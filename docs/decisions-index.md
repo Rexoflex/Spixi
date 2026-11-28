@@ -483,3 +483,16 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2119 🟡 | The resolutions; the re-based pins `d-ci`, `g-sparekeep` and (provisional, Damir confirms) `c-ci` row 10's one allowed qtools line. |
 | #2120 | The gates: smoke `BASELINE OK 7657 / the 2 KNOWN` (the full run on `2bf5af8`: 7656 pass + one timing row of `pins-s7b/swipe` red, "7b (#1219) NO JUMP"; that module alone: 9 / 9, #1827 (4)), CSH 967, size check PASS (app C# +83). |
 | #2121 | Session "Merge train 2" — the record. |
+
+### The token proof tool (`s1proof`, 2026-11-28, #2180–#2188, L349–L350, no packet)
+| Row | Rule |
+|---|---|
+| #2180 | `scripts/quality/token-equal.mjs`: equal code tokens of every changed app C# file, in every `#if` configuration; exit 0 / 1 / 2. |
+| #2181 | The lexer is the Roslyn of the installed .NET SDK (Damir, ruling #2161); its version is in every result; byte-checked. |
+| #2182 | The lexing rules: comments dropped (but the generated-code marker), directives kept, every inactive branch and every symbol view, the glued pairs, strict decoding. |
+| #2183 🟡 | The git and map side; a map run proves lexical equality modulo the map — binding is proven by the platform compiles; CAPTURE / LEFTOVER are best-effort. |
+| #2184 | `--js` (acorn's parser, every goal of the base, the line breaks before a token). |
+| #2185 | The pins `pins-s1proof/a-lexer`, `b-cases` (210 rows; 78 mutations of the tool red). |
+| #2186 | The real-data run: two whole comment-only commits in `0e85a4b8..b3e20d04`; 1,063 file verdicts agree with `classifyCs`. |
+| #2187 | The review (#46, Claude Opus readers). |
+| #2188 | Session `s1proof` — the record. #2189 stays empty. |

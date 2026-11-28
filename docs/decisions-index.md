@@ -510,3 +510,10 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2119 🟡 | The resolutions; the re-based pins `d-ci`, `g-sparekeep` and (provisional, Damir confirms) `c-ci` row 10's one allowed qtools line. |
 | #2120 | The gates: smoke `BASELINE OK 7657 / the 2 KNOWN` (the full run on `2bf5af8`: 7656 pass + one timing row of `pins-s7b/swipe` red, "7b (#1219) NO JUMP"; that module alone: 9 / 9, #1827 (4)), CSH 967, size check PASS (app C# +83). |
 | #2121 | Session "Merge train 2" — the record. |
+
+### Session imgurl fix (`imgurlfix`, 2026-11-28, #2122–#2126, L341–L342, no packet) — imgurl on the new base; the isolation check knows its iPhone / Mac media view
+- #2122 the media view = every trusted shell WebView on iPhone / Mac while `MediaOrigin` is ON; criteria (a), (b'), (c'), (d) with file:line; the census row + the `PLATFORM_VIEWS` entry (one each, both platforms).
+- #2123 the merge `031cb1a6` (e3d69266 into work/imgurl) and its resolutions; `pins-imgurl/b-page` re-based.
+- #2124 `pins-imgurlfix/a-nogrant` (criterion (d), 18 rows with breaks); the census cannot see an identical second site (L342).
+- #2125 🟡 least privilege (the scheme handler only on the chat page's WebView): recorded, not built (MC item, P113 line).
+- #2126 the record of the session (smoke, CSH, review, delivery).

@@ -48,7 +48,20 @@ read-only Claude Opus reader (the records and the re-based pins). CLEAN = 0 MAJO
 - **Full smoke:** on `22ee6cbc` `BASELINE OK — 7739 pass / the 2 KNOWN`; on `cac6ac4c` the run was killed by the memory group
   (OOM at 6.1 GB, not a test fault); on `61bbccb7` with `node --max-old-space-size=4608` `BASELINE OK — 7739 pass / the 2 KNOWN`.
 - **Round 3 (the last permitted):** the Fable 5.2 security reader (criteria (a), (b'), (c'), (d), the two entries, the merge
-  resolutions) + one fresh Claude Opus reader of the round-2 fixes, both on the final tree.
+  resolutions) + one fresh Claude Opus reader of the round-2 fixes, both on the final tree `6685fe2e`. A MAJOR in this round = STOP:
+  no push, no round 4, the question to Damir through the status doc and Mission Control (#46, #1606).
+- **Round 3, the round-2 fixes (Claude Opus, on `6685fe2e`):** CLEAN — MAJOR 0 · MINOR 1 · NIT 3. Doc corrections after the last round
+  (permitted): MINOR-1 the walk's A-6 runs before A-4 (A-4 empties the log buffer); NIT-1 L342 names the place of the break; NIT-3
+  this stop line. Recorded, not changed (a code file after the last round): NIT-2 — the n1 break text uses `scheme`, which is not in
+  scope in `ConnectHandler`; it would not compile, which a source pin does not need (a compilable form would be census-blind too).
+
+- **Round 3, security (Claude Fable 5.2, on `6685fe2e`):** CLEAN — MAJOR 0 · MINOR 3 · NIT 4. (a), (b'), (c'), (d) HOLD, read against the
+  code and MAUI 10.0.71 (`ElementHandler.cs` too). MINOR 1 (gate-diff FAIL: no row names the two changed checks) → doc rows added in the
+  gate doc's § Session imgurl, imgurlfix (gate-diff OK). MINOR 2, MINOR 3 (pin gaps: the body of `withMediaRule`; the `ConnectHandler`
+  delegates as unconditional), NIT 2 (`_mediaScheme` at disconnect), NIT 3 (gate-diff and `SetUrlSchemeHandler`) → recorded, #2127 (no
+  code change after the last round). NIT 1 (the longer window) → half a sentence in the census row; NIT 4 (#2122 wording) → fixed.
 
 ## 5 · Verdict
-(filled at the end)
+**CLEAN at round 3** (MAJOR per round: r1 0 (records; the security reader did not run) · r2 0 · r3 0). The code files of the push are
+byte-identical to what the round-3 readers read (`6685fe2e`): `git diff 6685fe2e HEAD` touches only docs (the gate doc's non-census
+section and one census verdict cell, the walk sheet, the records). Recorded, not fixed: #2127.

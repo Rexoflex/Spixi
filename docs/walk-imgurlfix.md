@@ -344,7 +344,7 @@ Result: Pass / Fail / N/A · note:
 
 imgurl A-6 (#46 r6 NIT). Chromium may log a failed subresource with its URL; a token there is already revoked and works in one WebView only.
 
-1. After A-1, before A-5, run this line.
+1. After A-1, before A-4 (A-4 empties the log buffer), run this line.
    ```
    $T = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer"; $f = "$T\imgurlfix-logcat-media.txt"; adb logcat -d | findstr spixi-media | Out-File $f; (Get-Content $f).Count
    ```

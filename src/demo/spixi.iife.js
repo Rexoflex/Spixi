@@ -20412,6 +20412,7 @@ function createWalletSend({
   seedNote.setAttribute('role', 'alert');
   seedNote.hidden = true;
   amtSec.append(seedNote);
+  let pendingNote = '';                                    // the note's text until its section is on screen
 
   /* sending EVERYTHING deserves a deliberate stop (Damir #136): explicit confirm, safe
      action autofocused (APG), only then the amount fills. ★ #1263: Max AND "Use max"
@@ -20561,6 +20562,7 @@ function createWalletSend({
     if (quoteTimer) { clearTimeout(quoteTimer); quoteTimer = null; }
     live.textContent = '';
     seedNote.hidden = true;                                // the note belongs to the scan that set it
+    pendingNote = '';
     showStep(1);
     sync();
     focusStep1();
@@ -20575,13 +20577,22 @@ function createWalletSend({
     onChange: (raw) => { state.amount = raw; if (raw) seedNote.hidden = true; sync(); },
   });
   el._setAmount = (v) => pad._set(v);                      // QR seeds (setSendAddress / setSendRecipient)
+  /* The note's text is written only while the note and its section are on screen, so a screen reader announces it. */
+  function showNote() {
+    if (!pendingNote) return;
+    seedNote.hidden = false;
+    seedNote.textContent = pendingNote;
+    pendingNote = '';
+  }
   /* A scanned amount under the strict rule: the whole text is a plain amount (foreignAmount) and the keypad holds that
      text, or the keypad is empty and the note says so. Nothing is repaired. */
   el._seedForeign = (text) => {
     const a = foreignAmount(text);
     pad._set(a === null ? '' : a);
-    seedNote.textContent = a === null ? (strings.qrAmountUnread || 'This QR code’s amount could not be read. Enter the amount yourself.') : '';
-    seedNote.hidden = a !== null;
+    seedNote.textContent = '';
+    seedNote.hidden = true;
+    pendingNote = a === null ? (strings.qrAmountUnread || 'This QR code’s amount could not be read. Enter the amount yourself.') : '';
+    if (!amtSec.hidden) showNote();
   };
   const cont = createButton({
     label: strings.reviewSend || 'Review', type: 'fill', size: 56, width: 'full',
@@ -20601,6 +20612,7 @@ function createWalletSend({
     recSec.hidden = n !== 1;
     amtSec.hidden = n !== 2;
     contWrap.hidden = n !== 2;
+    if (n === 2) showNote();
     // desktop hardware keys drive the pad only while step 2 is on screen and no
     // overlay (the review sheet, the Max confirm) is up
     if (n === 2) pad._keysOn(() => state.step === 2 && !(state.review && state.review.isOpen()), { primary: () => cont });   // Enter = Review when armed (MAJOR-1)

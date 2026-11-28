@@ -3,6 +3,7 @@
  * request logs one fixed line, pushes the running request's in-progress text again, returns false at once and starts
  * nothing (no second Task.Run body). An accepted run pushes its in-progress text ("Seeding…" or "Removing…") first, then
  * the result sentence of the work, and frees the gate in a finally (never on a timer). A run that could not be started frees the gate before tryStart returns.
+ * The result goes to the newest page that asked: a refused request replaces the push the result is sent to with its own.
  * The class holds no Core or MAUI call: the caller passes the push (SettingsPage: the setDevSeed push) and the work
  * (SDevSeed.seed / unseed), so scripts/csh/DevSeedGuardTests.cs runs this file as it is.
  * Compiled only under SPIXI_DEV_COEXIST, like SDevSeed.cs: a store build has no gate, no seed and no verbs. */
@@ -25,6 +26,8 @@ namespace SPIXI
 
         // null = free; else the in-progress text of the run that holds the gate (the flag and the text are one field)
         private string? current;
+        // where the result goes: the push of the newest request that asked while the run held the gate
+        private Action<string>? target;
 
         /// <summary>The in-progress text while a run holds the gate, else null.</summary>
         public string? inProgress => Volatile.Read(ref current);
@@ -40,18 +43,20 @@ namespace SPIXI
             if (held != null)
             {
                 Logging.info(RefusedLine);
+                Volatile.Write(ref target, push);
                 push(held);   // the page that asked shows the running request's text (a page loaded during the run had a count)
                 return false;
             }
+            Volatile.Write(ref target, push);
             try { start(() => run(text, push, work)); }
-            catch { Volatile.Write(ref current, null); throw; }   // the starter failed, so the body never began: nothing else frees the gate
+            catch { Volatile.Write(ref target, null); Volatile.Write(ref current, null); throw; }   // the starter failed, so the body never began: nothing else frees the gate
             return true;
         }
 
         private void run(string text, Action<string> push, Func<string> work)
         {
-            try { push(text); push(work()); }
-            finally { Volatile.Write(ref current, null); }
+            try { push(text); string result = work(); (Volatile.Read(ref target) ?? push)(result); }
+            finally { Volatile.Write(ref target, null); Volatile.Write(ref current, null); }
         }
     }
 }

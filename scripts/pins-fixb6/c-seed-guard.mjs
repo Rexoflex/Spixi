@@ -12,7 +12,7 @@
  *                 "light")`) sit INSIDE that call's argument list; the work returns `status`; the body holds no Task.Run, Task.Factory,
  *                 new Thread, ThreadPool or Parallel, and exactly one sendUiCommand (the push handed to the guard).
  *   c2 callers  — over every Spixi/**.cs (Resources/ excluded): `SDevSeed.seed(` and `SDevSeed.unseed(` are named once each, both in that
- *                 handler; `SDevSeedGuard` is named outside its own file only there (once); `.tryStart(` appears only in the guard file and
+ *                 handler; `SDevSeedGuard` is named outside its own file only there (once) and in the onLoad push `SDevSeedGuard.Shared.inProgress ?? SDevSeed.status()` (once); `.tryStart(` appears only in the guard file and
  *                 that once — every seed and remove request of the app meets the ONE gate.
  *   c3 guard    — Spixi/Utils/SDevSeedGuard.cs is wholly inside `#if SPIXI_DEV_COEXIST … #endif` (dev builds only, R5); it names no
  *                 timer or clock (Timer, Task.Delay, Thread.Sleep, CancellationTokenSource, Stopwatch, DateTime, TickCount: the gate never
@@ -28,6 +28,7 @@
  *   c1  SettingsPage `SDevSeedGuard.Shared.tryStart(unseed,` → `Task.Run(unseed,` → c1 (oneCall, workInside, noThread) and c2 (guardNamed, tryStart);
  *   c2  SettingsPage onLoad `"setDevSeed", SDevSeed.status());` → `"setDevSeed", SDevSeed.seed());` → c2 (seedOnce);
  *   c3  SDevSeedGuard.cs `#if SPIXI_DEV_COEXIST` → `#if DEBUG` → c3 (fenced);
+ *   c2b SettingsPage onLoad `SDevSeedGuard.Shared.inProgress ?? SDevSeed.status()` → `SDevSeed.status()` → c2 (guardNamed);
  *   c4  built settings.html `if (ds && ds.textContent !== state.devSeed.status)` → `if (!ds && …` → c4 (seeding, kept, result). */
 
 const SP = 'Spixi/Pages/Settings/SettingsPage.xaml.cs', GUARD = 'Spixi/Utils/SDevSeedGuard.cs', CSPROJ = 'scripts/csh/csh.csproj';
@@ -74,7 +75,8 @@ export default async function (h) {
     const r = {
       seedOnce: total('SDevSeed.seed(') === 1 && count(hv, 'SDevSeed.seed(') === 1,
       unseedOnce: total('SDevSeed.unseed(') === 1 && count(hv, 'SDevSeed.unseed(') === 1,
-      guardNamed: total('SDevSeedGuard', GUARD) === 1 && count(hv, 'SDevSeedGuard') === 1,
+      guardNamed: total('SDevSeedGuard', GUARD) === 2 && count(hv, 'SDevSeedGuard') === 1
+        && count(texts[SP], 'Utils.sendUiCommand(this, "setDevSeed", SDevSeedGuard.Shared.inProgress ?? SDevSeed.status());') === 1,
       tryStart: total('.tryStart(', GUARD) === 1 && count(hv, '.tryStart(') === 1,
       files: cs.length > 100,
     };
@@ -91,7 +93,7 @@ export default async function (h) {
       fenced: lines[0] === '#if SPIXI_DEV_COEXIST' && lines[lines.length - 1] === '#endif' && count(code, '#if') === 1 && count(code, '#endif') === 1,
       noTimer: !/\b(Timer|Task\.Delay|Thread\.Sleep|CancellationTokenSource|Stopwatch|DateTime|TickCount64|TickCount)\b/.test(code),
       cas: count(code, 'Interlocked.CompareExchange(ref current, text, null)') === 1,
-      freedInFinally: /finally \{ Volatile\.Write\(ref current, null\); \}/.test(runBody) && /^private void run\(string text, Action<string> push, Func<string> work\) \{ try \{ push\(text\); push\(work\(\)\); \}/.test(runBody),
+      freedInFinally: /finally \{ Volatile\.Write\(ref target, null\); Volatile\.Write\(ref current, null\); \}/.test(runBody) && /^private void run\(string text, Action<string> push, Func<string> work\) \{ try \{ push\(text\); string result = work\(\); \(Volatile\.Read\(ref target\) \?\? push\)\(result\); \}/.test(runBody),
       oneTaskRun: count(code, 'Task.Run(') === 1 && /public bool tryStart\(bool remove, Action<string> push, Func<string> work\) => tryStart\(remove, push, work, body => Task\.Run\(body\)\);/.test(norm(code)),
       texts: /public const string SeedingText = "Seeding…";/.test(code) && /public const string RemovingText = "Removing…";/.test(code),
       csh: rd(CSPROJ).includes('<Compile Include="../../Spixi/Utils/SDevSeedGuard.cs" />'),

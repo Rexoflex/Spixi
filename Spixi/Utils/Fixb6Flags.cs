@@ -4,8 +4,8 @@ using System;
 
 namespace SPIXI
 {
-    /* Two switches, one per change; OFF = the old path. QrAmountStrict: an amount that comes from outside the keypad (a
-     * scanned QR, a payment request) is taken only when the whole text is a plain amount, else the send page opens with
+    /* Two switches, one per change; OFF = the old path. QrAmountStrict: the amount of a scanned payment QR
+     * (`addr:send:<amount>`) is taken only when its whole text is a plain amount, else the send page opens with
      * no amount and says so. KnownContactPhoto: the "Already in your contacts" card shows the contact's photo. Absent = ON;
      * a stored 0 acts only in dev mode (S16PassRules.effectiveFlag); read lazily, once per process; the one [FLAGS] line
      * holds fixed words and 0|1 only. */

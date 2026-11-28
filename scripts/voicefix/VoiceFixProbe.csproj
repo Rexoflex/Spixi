@@ -28,7 +28,6 @@
     <Compile Include="../../Spixi/VoIP/OpusDecoder.cs" Link="App/OpusDecoder.cs" />
     <Compile Include="../../Spixi/Utils/ReplyQuote.cs" Link="App/ReplyQuote.cs" />
     <Compile Include="../../Spixi/Utils/FileRowRules.cs" Link="App/FileRowRules.cs" />
-    <Compile Include="SmallFixFlagsStub.cs" />
   </ItemGroup>
   <ItemGroup>
     <!-- the encoder clips (make-clip, a synthetic signal) are read from clips/ beside the program -->

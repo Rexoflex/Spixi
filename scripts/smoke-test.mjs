@@ -25780,7 +25780,7 @@ console.log('Session I ②: [CDPERF] chat-open instrument · the seed harness');
     '★ Seed harness: DETERMINISTIC addresses and message ids (a re-tap adds nothing; Core refuses duplicate ids) — idempotent by construction; ★ Session J: an existing contact is TOPPED UP to the profile\'s count, never skipped (heavy over light fills in place)');
   ok(/<DefineConstants Condition="'\$\(SpixiDevCoexist\)' == 'true'">\$\(DefineConstants\);SPIXI_DEV_COEXIST<\/DefineConstants>/.test(csproj),
     '★ Seed harness: the SPIXI_DEV_COEXIST symbol is defined by the SpixiDevCoexist property (#732) — a store build never passes it, so the symbol, the file, the push and the verbs are all absent there');
-  ok((sp.match(/#if SPIXI_DEV_COEXIST/g) || []).length === 3 && /Utils\.sendUiCommand\(this, "setDevSeed", SDevSeed\.status\(\)\);/.test(sp)
+  ok((sp.match(/#if SPIXI_DEV_COEXIST/g) || []).length === 3 && /Utils\.sendUiCommand\(this, "setDevSeed", SDevSeedGuard\.Shared\.inProgress \?\? SDevSeed\.status\(\)\);/.test(sp)
      && /private bool handleDevSeedVerb\(string current_url\)/.test(sp) && /current_url\.Equals\("ixian:devseed", StringComparison\.Ordinal\)/.test(sp) && /current_url\.Equals\("ixian:devunseed", StringComparison\.Ordinal\)/.test(sp)
      && /current_url\.Equals\("ixian:devseed:heavy", StringComparison\.Ordinal\)/.test(sp) && /SDevSeed\.seed\(heavy \? "heavy" : "light"\)/.test(sp),   /* ★ Session J: the third verb */
     '★ Seed harness: SettingsPage\'s three #if blocks — the setDevSeed push in onLoad, the Equals-dispatched verb pair, the helper — nothing dev reaches a store build\'s dispatch chain');

@@ -16,6 +16,8 @@
  *                   hold 12.50, the review sheet's exact-unit form sends 12.5 — the same number of 1e-8 units).
  *   b6 off        — cap absent: the loose seed's values (1e5 → 15, -5 → 5, "5 IXI" → 5, 9 decimals cut to 8, 007 → 7), no note.
  *   b7 key        — the sentence is the locale key qrAmountUnread of the built dictionary.
+ *   b8 announced  — the note's text is empty while its section is hidden and is written when step 2 shows the section
+ *                   (address path and contact path); a later plain scan leaves no sentence.
  * C# rows. c1–c3 EXECUTE the shipped text the way smoke GATE 30 does: the bodies of QrAmountRule.isStrictAmount /
  * strictScanPayload and of Utils.safeScanPayload / isPlainAmount are cut out by brace match, rewritten to JS token by
  * token, residue-checked and run as the chain safeScanPayload(strictScanPayload(payload, on)).
@@ -46,6 +48,9 @@
  *   wallet-send.js `pad._set(a === null ? '' : a)` → `… : '')`                         → b1, b2, b3, b5, c2
  *   wallet-send.js `seedNote.hidden = a !== null;` → `a === null;`                     → b1, b2, b3, b4, c2
  *   wallet-send.js the FIRST `_seedForeign(parts.slice(2).join(':'))` → `(parts[2])`   → b2 (the "1:2" row)
+ *   wallet-send.js `if (n === 2) showNote();` → `if (n === 1) showNote();`            → b2, b3, b4, b7, b8, c2
+ *   wallet-send.js `if (!amtSec.hidden) showNote();` → `showNote();`                   → b8 (written while hidden; the observed run)
+ *   wallet-send.js the SECOND `_seedForeign(parts.slice(2).join(':'))` → `(parts[2])`  → b3, b8 (the "1:2" and "5:1" rows)
  *   wallet-send.js the SECOND `if (el._strictSeed) {` → `if (!el._strictSeed) {`       → b3, b4, b6, b7, c2
  *   wallet-send.js `if (raw) seedNote.hidden = true;` → `if (!raw) …`                  → b4 (goesAtFirstKey)
  *   wallet-send.js toStep1 `seedNote.hidden = true;` → `false;`                        → b4, b6
@@ -190,7 +195,7 @@ export default async function (h) {
 
     v = await scan(ADA + ':send:12.5');
     const b3 = { step2AtOnce: v.dataset.step === '2', contact: v.querySelector('.c-wallet-send__pickedname').textContent === 'Ada', pad: padOf(v) === '12.5', noNote: noteOf(v).hidden };
-    for (const t of ['1e5', '-5', '5 IXI', '', '1.123456789', '１２', '0.']) {
+    for (const t of ['1e5', '-5', '5 IXI', '', '1.123456789', '１２', '0.', '1:2', '5:1']) {
       v = await scan(ADA + ':send:' + t);
       b3['refuses ' + JSON.stringify(t)] = v.querySelector('.c-wallet-send__pickedname').textContent === 'Ada' && refusedState(v);
     }
@@ -212,6 +217,32 @@ export default async function (h) {
     v = await scan(ADA);
     b4.bareKeepsAmount = padOf(v) === '3' && noteOf(v).hidden;
     ok(F(b4).length === 0, 'FIXB6 b4 note: the sentence goes at the first key and when the compose returns to step 1; a scan with no `send` tail (`<addr>`, `<addr>:ixi`) sets no note and leaves the amount as it was — failing: ' + JSON.stringify(F(b4)));
+
+    /* b8: the note's text is written only while the note and its section are on screen (a hidden section's text is not
+       announced by a screen reader) — every non-empty write is seen at the moment it happens through the setter. */
+    const writes = [];
+    const tcDesc = Object.getOwnPropertyDescriptor(s.W.Node.prototype, 'textContent');
+    Object.defineProperty(s.W.Node.prototype, 'textContent', {
+      configurable: true, get: tcDesc.get,
+      set(t) { if (this.classList && this.classList.contains('c-wallet-send__seednote') && t) writes.push(!this.closest('[hidden]')); tcDesc.set.call(this, t); },
+    });
+    const b8 = {};
+    s.push('quickScanResult', NEW + ':send:1e5');
+    await sleep(40);
+    v = view();
+    b8.addrStep1 = v.dataset.step === '1' && noteOf(v).textContent === '' && writes.length === 0;
+    click('Use this address'); await sleep(40);
+    b8.addrStep2 = v.dataset.step === '2' && noteOf(v).textContent === SENTENCE && !noteOf(v).hidden && shownAlerts(v).length === 1 && writes.length === 1 && writes[0] === true;
+    writes.length = 0;
+    v = await scan(ADA + ':send:5:1');
+    b8.contactStep2 = v.dataset.step === '2' && noteOf(v).textContent === SENTENCE && shownAlerts(v).length === 1 && writes.length === 1 && writes[0] === true;
+    writes.length = 0;
+    s.push('quickScanResult', NEW + ':send:1e5');           // the sentence is pending on step 1 when a plain scan replaces it
+    await sleep(40);
+    v = await scan(NEW + ':send:3');
+    b8.plainSeedDropsIt = padOf(v) === '3' && noteOf(v).textContent === '' && shownAlerts(v).length === 0;
+    Object.defineProperty(s.W.Node.prototype, 'textContent', { configurable: true, get: tcDesc.get, set: tcDesc.set });
+    ok(F(b8).length === 0, 'FIXB6 b8 announced: with the cap, a refused amount seeded while the amount section is hidden leaves the note\'s text EMPTY (step 1 shows no sentence) and the sentence is written only when step 2 shows the section — through the address path (Use this address) and the contact path (setSendRecipient) — every write seen while the note and its section are visible, and a later plain seed leaves no sentence — failing: ' + JSON.stringify(F(b8)) + ' ' + JSON.stringify(writes));
     s.close(); s = null;
 
     /* ───────── b5 · the same string from the QR to the send command ───────── */

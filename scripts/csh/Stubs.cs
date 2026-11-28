@@ -15,7 +15,7 @@ namespace IXICore { public static class Clock { public static long now = 10000; 
       int L = Math.Min(Math.Min((int)b[0], 4), b.Length - 1); if (L <= 0) return; id = new byte[L]; Array.Copy(b, 1, id, 0, L);
       if (b.Length > L + 1) sender = new Address("S" + b[L + 1]); } } }
 namespace IXICore.Meta { public static class Logging { public static List<string> lines = new List<string>();
-  public static void info(string f, params object[] a){ lines.Add(a.Length>0?string.Format(f,a):f);} public static void warn(string f, params object[] a){ warns.Add(a.Length>0?string.Format(f,a):f);} public static void error(string f, params object[] a){ string m = f; try { if (a.Length>0) m = string.Format(f,a); } catch (FormatException) { } lock (errors) { errors.Add(m); } }
+  public static void info(string f, params object[] a){ string m = a.Length>0?string.Format(f,a):f; lock (lines) { lines.Add(m); } } public static void warn(string f, params object[] a){ string m = a.Length>0?string.Format(f,a):f; lock (warns) { warns.Add(m); } } public static void error(string f, params object[] a){ string m = f; try { if (a.Length>0) m = string.Format(f,a); } catch (FormatException) { } lock (errors) { errors.Add(m); } }
   public static List<string> warns = new List<string>();
   public static List<string> errors = new List<string>(); } }   // ★ Session Safety #46 r1 (R1 MINOR-4): error lines are RECORDED (was a no-op; no test read it) so SafetyAppTests can check them for leaks; locked — the REAL MiniAppStorage loop logs from its own thread
 namespace Microsoft.Maui.ApplicationModel { public static class MainThread { public static bool IsMainThread => true; public static void BeginInvokeOnMainThread(Action a){ a(); } } }   // ★ P-1: P1Perf.framesAfter

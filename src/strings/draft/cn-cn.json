@@ -1041,5 +1041,5 @@
   "myAddressRowSub": "别人这样添加你",
   "momentAddrHelpTitle": "别人如何找到你",
   "momentAddrHelpBody": "Spixi 不使用电话号码。别人通过你的 Ixian 地址添加你。分享地址，或让对方扫描你的 QR 码。你可以在“我的地址”中找到它。",
-  "qrAmountUnread": "无法读取此二维码中的金额。请自行输入金额。"
+  "qrAmountUnread": "无法读取此 QR 码中的金额。请自行输入金额。"
 }

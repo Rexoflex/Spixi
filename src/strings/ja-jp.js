@@ -785,7 +785,7 @@ export const jajp = {
   privacyTitle: "プライバシーポリシー",
   proceed: "ロック解除",
   profilePhoto: "プロフィール写真",
-  qrAmountUnread: "このQRコードの金額を読み取れませんでした。金額はご自身で入力してください。",
+  qrAmountUnread: "この QR コードの金額を読み取れませんでした。金額はご自身で入力してください。",
   qrReceiveLabel: "QR コード：あなたの Ixian アドレス",
   ratingBody: "あなたのフィードバックが、アプリの改善に役立ちます。",
   ratingNo: "ちょっと微妙...",

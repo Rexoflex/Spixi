@@ -51,8 +51,8 @@ export default async function (h) {
   const NAMES = ['S17Bridge', 'S17Moments', 'V1IxiHelp', 'V1Hints'];
   const c = { one: capCalls.length === 1, pushHintsNext: /Utils\.sendUiCommand\(this, "setCaps", "composeSend[^;]*\);\s*pushHints\(\);/.test(ol) };
   const safe = expr.replace(/"[^"\\]*"/g, '').replace(/SpixiFlags\.(\w+)/g, (m, n) => (NAMES.includes(n) ? '' : '#'))
-    .replace(/MacfixaFlags\.(\w+)/g, (m, n) => (n === 'SwipeTouchLock' ? '' : '#'))
-    .replace(/Fixb6Flags\.(\w+)/g, (m, n) => (n === 'QrAmountStrict' ? '' : '#'));   // macfixa re-base: + the swipeTouchLock cap (last)
+    .replace(/MacfixaFlags\.(\w+)/g, (m, n) => (n === 'SwipeTouchLock' ? '' : '#'))   // macfixa re-base: + the swipeTouchLock cap
+    .replace(/Fixb6Flags\.(\w+)/g, (m, n) => (n === 'QrAmountStrict' ? '' : '#'));   // fixb6 re-base: + the qrAmountStrict cap (last)
   c.safe = expr.length > 0 && /^[\s+()?:&]*$/.test(safe);
   const bad = [];
   if (c.safe) {
@@ -72,7 +72,7 @@ export default async function (h) {
   }
   c.matrix = c.safe && bad.length === 0;
   ok(Object.values(c).every(Boolean),
-    '★ V1A-M (P31): home\'s setCaps — `ixihelp` only with S17Moments AND V1IxiHelp (after `moments`), `wordtips` only with V1Hints (after it), `swipeTouchLock` only with MacfixaFlags.SwipeTouchLock (last), every other cap unchanged in all 32 flag combinations; pushHints() still follows — ' + JSON.stringify(c) + (bad.length ? ' bad=' + bad.join(' | ') : ''));
+    '★ V1A-M (P31): home\'s setCaps — `ixihelp` only with S17Moments AND V1IxiHelp (after `moments`), `wordtips` only with V1Hints (after it), `swipeTouchLock` only with MacfixaFlags.SwipeTouchLock, `qrAmountStrict` only with Fixb6Flags.QrAmountStrict (last), every other cap unchanged in all 64 flag combinations; pushHints() still follows — ' + JSON.stringify(c) + (bad.length ? ' bad=' + bad.join(' | ') : ''));
 
   /* word — the dispatch order and the body */
   const nav = body(HP, 'private void onNavigating(object sender, WebNavigatingEventArgs e)');

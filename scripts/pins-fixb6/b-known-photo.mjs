@@ -6,8 +6,9 @@
  * URI (the setAvatarFor grammar). The in-shell host (home.html) keeps its roster lookup and still gets four arguments.
  *   b1 photo      — BEHAVIOUR (jsdom, the BUILT contact_new.html): a known contact pushed with a photo → the card's 32 px avatar is an
  *                   <img> whose src is exactly the pushed data URI;
- *   b2 initials   — the same push with "" → initials, no <img>;
- *   b3 off        — the four-argument push (what C# sends with the switch OFF, and an older exe) → initials, no <img>;
+ *   b2 initials   — the same push with "", right after the photo push of b1 → initials, no <img>;
+ *   b3 off        — the four-argument push (what C# sends with the switch OFF, and an older exe), pushed right after a photo push
+ *                   (b1 → b3), → initials, no <img>;
  *   b4 stale      — the field holds another address: an answer for the old address with a photo is not applied (the #435(b) checked
  *                   key); the next applied answer without a photo draws initials (each answer replaces the photo);
  *   b5 grammar    — a 5th argument that is not a base64 image data URI (a file path, a javascript: URL) → initials, no <img>;
@@ -23,6 +24,8 @@
  * DELIBERATE BREAKS (#802; one each in a full copy, then build-shells there for a src/shells edit):
  *   b1  contact_new.html `knownPhoto.address === addr` → `knownPhoto.address !== addr` → b1 red;
  *   b2/b5 contact_new.html `AVATAR_URI_RE.test(photo) ? photo : null` → `photo ? photo : null` → b5 red (b2 stays green: "" is falsy);
+ *   b2/b3 contact_new.html `src && kind === 'contact' ? { address: String(address || ''), src } : null;` → `… : knownPhoto;`
+ *       (a shell that keeps the last photo on an answer with none) → b2, b3 AND b5 red (each follows a photo push);
  *   b3  ContactNewPage `Fixb6Flags.KnownContactPhoto && page` → `true && page` → b6 red;
  *   b4  contacts-shell.js applyKnown `if (forAddr) { if (input.value` → `if (!forAddr) { if (input.value` → b4 red;
  *   b7  ContactNewPage: a `static readonly Dictionary<string, string> photoCache = new();` field → b7 red. */
@@ -56,6 +59,9 @@ export default async function (h) {
     s.push('onKnownAddress', 'contact', ANN, 'Ann', ANN, '');
     await sleep(40);
     r.b2 = avatar();
+    s.push('onKnownAddress', 'contact', ANN, 'Ann', ANN, PHOTO);   // a photo is on the card right before the four-argument push
+    await sleep(40);
+    r.b3pre = avatar();
     s.push('onKnownAddress', 'contact', ANN, 'Ann', ANN);
     await sleep(40);
     r.b3 = avatar();
@@ -83,7 +89,7 @@ export default async function (h) {
   ok(!!r.b1 && r.b1.shown && r.b1.av && r.b1.size === '32' && r.b1.src === PHOTO,
     'FIXB6 2 b1: a known contact pushed with a photo (onKnownAddress 5th argument) → the card\'s 32 px avatar is an <img> with exactly that data URI' + show('b1'));
   ok(ini(r.b2, 'A'), 'FIXB6 2 b2: a known contact without a photo ("" as the 5th argument) → the initials, no <img>' + show('b2'));
-  ok(ini(r.b3, 'A'), 'FIXB6 2 b3: the four-argument push (switch OFF in C#, or an older exe) → the initials, no <img> (the old card)' + show('b3'));
+  ok(!!r.b3pre && r.b3pre.src === PHOTO && ini(r.b3, 'A'), 'FIXB6 2 b3: the four-argument push (switch OFF in C#, or an older exe) → the initials, no <img> (the old card), also straight after an answer that showed a photo' + show('b3'));
   ok(!!r.b4 && !!r.b4.staleApplied && !r.b4.staleApplied.shown && ini(r.b4.next, 'B'),
     'FIXB6 2 b4: an answer with a photo for an address the field no longer holds is not applied (#435(b) checked key), and the next applied answer without a photo draws initials (each answer replaces the photo)' + show('b4'));
   ok(!!r.b5 && ini(r.b5.pathArg, 'A') && ini(r.b5.jsArg, 'A'),

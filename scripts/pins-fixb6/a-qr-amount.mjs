@@ -46,7 +46,8 @@
  *   money.js       foreignAmount `[0-9]{1,8})?$` → `{1,9})?$`                          → a1, a2, b2, b3, c3
  *   money.js       foreignAmount `(?:0|[1-9]` → `(?:0+|[1-9]`                          → a1, c3
  *   wallet-send.js `pad._set(a === null ? '' : a)` → `… : '')`                         → b1, b2, b3, b5, c2
- *   wallet-send.js `seedNote.hidden = a !== null;` → `a === null;`                     → b1, b2, b3, b4, c2
+ *   wallet-send.js `pendingNote = a === null ? …` → `a !== null ? …`                   → b1, b2, b3, b4, b7, b8, c2
+ *   wallet-send.js toStep1's `pendingNote = '';` removed                              → b8 (noTailDropsIt)
  *   wallet-send.js the FIRST `_seedForeign(parts.slice(2).join(':'))` → `(parts[2])`   → b2 (the "1:2" row)
  *   wallet-send.js `if (n === 2) showNote();` → `if (n === 1) showNote();`            → b2, b3, b4, b7, b8, c2
  *   wallet-send.js `if (!amtSec.hidden) showNote();` → `showNote();`                   → b8 (written while hidden; the observed run)
@@ -241,6 +242,13 @@ export default async function (h) {
     await sleep(40);
     v = await scan(NEW + ':send:3');
     b8.plainSeedDropsIt = padOf(v) === '3' && noteOf(v).textContent === '' && shownAlerts(v).length === 0;
+    s.push('quickScanResult', NEW + ':send:1e5');           // pending again on step 1, then a scan with NO send tail
+    await sleep(40);
+    s.push('quickScanResult', NEW);
+    await sleep(40);
+    click('Use this address'); await sleep(40);
+    v = view();
+    b8.noTailDropsIt = v.dataset.step === '2' && noteOf(v).textContent === '' && shownAlerts(v).length === 0;
     Object.defineProperty(s.W.Node.prototype, 'textContent', { configurable: true, get: tcDesc.get, set: tcDesc.set });
     ok(F(b8).length === 0, 'FIXB6 b8 announced: with the cap, a refused amount seeded while the amount section is hidden leaves the note\'s text EMPTY (step 1 shows no sentence) and the sentence is written only when step 2 shows the section — through the address path (Use this address) and the contact path (setSendRecipient) — every write seen while the note and its section are visible, and a later plain seed leaves no sentence — failing: ' + JSON.stringify(F(b8)) + ' ' + JSON.stringify(writes));
     s.close(); s = null;

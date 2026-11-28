@@ -356,7 +356,7 @@ namespace SPIXI
 #if SPIXI_DEV_COEXIST
             // ★ Session I ②: dev builds only — the About screen renders the seed-harness card
             // once this lands (Utils/SDevSeed.cs; store builds have no symbol and no push).
-            Utils.sendUiCommand(this, "setDevSeed", SDevSeedGuard.Shared.inProgress ?? SDevSeed.status());
+            Utils.sendUiCommand(this, "setDevSeed", SDevSeedGuard.Shared.watch(s => Utils.sendUiCommand(this, "setDevSeed", s)) ?? SDevSeed.status());
 #endif
 
             // S1: own IDENTITY address for the add-me QR/address block — PLAIN form, like

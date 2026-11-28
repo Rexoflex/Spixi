@@ -5,17 +5,16 @@
 // during a run returns false, starts nothing, logs the one fixed line and pushes the RUNNING request's text; an accepted run
 // pushes its in-progress text, then the result; after a run ends a new request runs; a body that throws frees the gate; a
 // starter that throws frees the gate; seed and remove share the gate; the result goes to the push of the newest request that
-// asked (a refused request replaces the target); the page-load choice `inProgress ?? status`
-// gives the in-progress text during a run.
+// asked (a refused request, or a page that loads during the run through watch, replaces the target); watch answers the
+// in-progress text during a run and null when free; a free gate holds no page.
 // NOT shown: that SettingsPage sends every seed verb through SDevSeedGuard.Shared and holds no other Task.Run of the seed
 // (pins-fixb6/c-seed-guard reads that as text); the card's text in the real WebView (the shell renders the pushed sentence verbatim).
-// DELIBERATE BREAKS (one mutation each in a full copy, then node scripts/run-csh.mjs; the red tests in the report of this item):
-//   g1 tryStart `Interlocked.CompareExchange(ref current, text, null)` → `Interlocked.CompareExchange(ref current, text, text)` (the gate is never taken)
-//   g2 run's `finally { Volatile.Write(ref current, null); }` → `finally { Volatile.Write(ref current, text); }` (the gate is never freed)
-//   g4 tryStart's refused branch `Volatile.Write(ref target, push);` removed → a_refused_request_takes_the_result_and_the_newest_wins and a_request_during_a_run_is_refused_and_keeps_the_text red
-//   g5 `inProgress => Volatile.Read(ref current)` → `=> null` → the_page_load_choice_is_the_in_progress_text_during_a_run red
-//   g3 tryStart's CompareExchange → a read, then a write (`Volatile.Read(ref current); if (held == null) Volatile.Write(…)`: not atomic;
-//      red by chance, not by construction — the race of 8 threads hit in round 64–142 of 400 in three runs)
+// DELIBERATE BREAKS (one mutation each in a full copy, then node scripts/run-csh.mjs; the red tests in brackets):
+//   g1 tryStart's lock `if (held == null) current = text;` → `if (held == null) { }` (the gate is never taken) [simultaneous_requests_start_one_body, a_request_during_a_run_is_refused_and_keeps_the_text, …]
+//   g2 run's finally `current = null;` → `current = text;` (the gate is never freed) [after_the_run_a_new_request_runs, …]
+//   g4 tryStart's lock `target = push;` → `if (held == null) target = push;` (a refused request does not take the result) [a_refused_request_takes_the_result_and_the_newest_wins, a_request_during_a_run_is_refused_and_keeps_the_text]
+//   g5 watch `if (current != null) target = push;` → removed [a_page_load_watch_gives_the_in_progress_text_during_a_run_only]
+//   g6 run's finally `target = null;` → removed [a_free_gate_after_the_result_keeps_no_target]
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -111,19 +110,35 @@ public class DevSeedGuardTests
     }
 
     [TestMethod]
-    public void the_page_load_choice_is_the_in_progress_text_during_a_run()
+    public void a_page_load_watch_gives_the_in_progress_text_during_a_run_only()
     {
         var g = new SDevSeedGuard();
-        const string idle = "57 seeded contacts";
-        Assert.AreEqual(idle, g.inProgress ?? idle, "free: the status text");
+        var idlePage = new Pushes();
+        Assert.AreEqual(null, g.watch(idlePage.add), "free: watch answers null (the page shows the status text)");
         using var started = new ManualResetEventSlim(false);
         using var release = new ManualResetEventSlim(false);
-        Assert.IsTrue(g.tryStart(true, _ => { }, () => { started.Set(); release.Wait(WaitMs); return "r"; }), "a remove is accepted");
+        var starter = new Pushes();
+        Assert.IsTrue(g.tryStart(true, starter.add, () => { started.Set(); release.Wait(WaitMs); return "Removed 57 seeded contacts."; }), "a remove is accepted");
         Assert.IsTrue(started.Wait(WaitMs), "the body runs");
-        Assert.AreEqual(SDevSeedGuard.RemovingText, g.inProgress ?? idle, "during the run: the in-progress text, not the status");
+        var loaded = new Pushes();
+        Assert.AreEqual(SDevSeedGuard.RemovingText, g.watch(loaded.add), "during the run: watch answers the in-progress text");
         release.Set();
         Assert.IsTrue(waitFree(g), "freed");
-        Assert.AreEqual(idle, g.inProgress ?? idle, "after the run: the status text again");
+        Assert.AreEqual("Removed 57 seeded contacts.", string.Join("|", loaded.all()), "the page that loaded during the run gets the result");
+        Assert.AreEqual(SDevSeedGuard.RemovingText, string.Join("|", starter.all()), "the starter page gets only its in-progress text");
+        Assert.AreEqual(0, idlePage.all().Length, "a watch while free changes nothing");
+        Assert.AreEqual(null, g.watch(new Pushes().add), "after the run: watch answers null again");
+    }
+
+    [TestMethod]
+    public void a_free_gate_after_the_result_keeps_no_target()
+    {
+        var g = new SDevSeedGuard();
+        var p = new Pushes();
+        Assert.IsTrue(g.tryStart(false, p.add, () => "one"), "accepted");
+        Assert.IsTrue(waitFree(g), "freed");
+        Assert.AreEqual("Seeding…|one", string.Join("|", p.all()), "the result is pushed when the gate frees (under the same lock)");
+        Assert.AreEqual(null, typeof(SDevSeedGuard).GetField("target", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(g), "no page is held once the gate is free");
     }
 
     [TestMethod]

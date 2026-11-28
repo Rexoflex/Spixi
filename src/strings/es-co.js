@@ -785,6 +785,7 @@ export const esco = {
   privacyTitle: "Política de Privacidad",
   proceed: "Desbloquear",
   profilePhoto: "Foto de perfil",
+  qrAmountUnread: "No se pudo leer el monto de este código QR. Escribe el monto a mano.",
   qrReceiveLabel: "Código QR: tu dirección Ixian",
   ratingBody: "Tu opinión nos ayuda a mejorar la aplicación.",
   ratingNo: "No mucho...",

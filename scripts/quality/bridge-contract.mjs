@@ -56,7 +56,7 @@
  * verbs it can form, else --check and --write fail; a C# test through a variable prefix only; everything lib-csharp's head
  * lists (no binding, no field taint, no Ixian-Core bodies). It guards against mistakes, not against an author who hides code.
  */
-import { writeFileSync, existsSync, realpathSync } from 'node:fs';
+import { writeFileSync, readFileSync, realpathSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -490,8 +490,8 @@ async function main(argv) {
   for (const d of unlisted) console.log('bridge-contract: DYNAMIC EMIT not listed in DYNAMIC_EMITS: ' + d.file + ' `' + d.shape + '` — read it and list the verbs it can form');
   const file = join(root, CONTRACT_FILE);
   let old = null;
-  if (existsSync(file)) {
-    try { old = JSON.parse(read(root, CONTRACT_FILE)); } catch (e) { if (mode === 'check') { console.error('bridge-contract: CANNOT READ ' + CONTRACT_FILE + ' — ' + e.message); return 2; } }
+  try { old = JSON.parse(readFileSync(file, 'utf8')); } catch (e) {
+    if (e.code !== 'ENOENT' && mode === 'check') { console.error('bridge-contract: CANNOT READ ' + CONTRACT_FILE + ' — ' + (e.code ? 'cannot read ' + CONTRACT_FILE + ': ' : '') + e.message); return 2; }
   }
   const fresh = toContract(an, (old && Array.isArray(old.parsers)) ? old.parsers : []);
   if (mode === 'write') {

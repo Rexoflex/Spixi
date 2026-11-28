@@ -784,6 +784,7 @@
   "privacyTitle": "Privacy Policy",
   "proceed": "Unlock",
   "profilePhoto": "Profile photo",
+  "qrAmountUnread": "This QR code’s amount could not be read. Enter the amount yourself.",
   "qrReceiveLabel": "QR code: your Ixian address",
   "ratingBody": "Your feedback helps us make it better.",
   "ratingNo": "Not so much…",

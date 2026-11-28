@@ -52,7 +52,7 @@ chat args · B64 bridge decode · H highlight. A held row (`QTOOLS-KNOWN`, contr
 | `parseMediaItems` | `src/shells/chat.html:1718` | C# JSON, thumbs gated by a regex; reads shell constants and state (`MEDIA_*`); the cut-out would need five more anchors. Next batch. |
 | `parseReactions`, `reactionEmoji` | `chat.html:3853`, `:3923` | peer emoji are folded to ❤️ unless in the six quick reactions or a skin-tone pair: the table is the guard; needs shell state (`myLikes`, `QUICK_REACTIONS`). Pinned by `pins-s8` (emoji-cases.json). |
 | `parseAppsFeed`, `feedEntryToApp` | `src/components/apps-feed.js:46`, `:25` | dormant: only the demos wire it. It passes `icon` / `url` / `github` through unfiltered into `img.src` (`apps-details.js:86`): the O-13 class the day a shell fetches the feed. |
-| `setSendAddress`, `setSendRecipient` (the `addr:send:amount` split) | `src/components/wallet-send.js:871`, `:901` | need the built send view; the amount goes through `sanitizeAmount` (M1), the address is shape-checked by C#. |
+| `setSendAddress`, `setSendRecipient` (the `addr:send:amount` split) | `src/components/wallet-send.js:871`, `:901` | need the built send view; with the cap `qrAmountStrict` the amount goes through `foreignAmount` (M5; pin `pins-fixb6/a-qr-amount` drives the built view), without it through `sanitizeAmount` (M1); the address is shape-checked by C#. |
 | `parseHintsState`, `moValidArg` | `src/components/glass-card.js:88`, `src/components/moment-sheet.js:230` | C# pushes (local state / a language or app id in a moment); not peer text. Both are strict validators (size cap, numeric range, whitelist); not tested here. |
 | C# twins (`LinkRule.cs`, `ReplyQuote.cs`, `S20FormatRules`) | `Spixi/Utils/` | C#: FsCheck is not in this batch. |
 
@@ -65,6 +65,8 @@ chat args · B64 bridge decode · H highlight. A held row (`QTOOLS-KNOWN`, contr
   non-decimal string (fail closed); `formatIxiAmount` passes a non-numeric string through as it is (documented); `b64ToUtf8` drops a leading
   U+FEFF (the legacy `TextDecoder` read) and `atob` throws on invalid base64.
 
+- **M5 (fixb6, `foreignAmount`, `money.js`):** an amount from outside the keypad (the QR seed `addr:send:<amount>`) — any text → `null` or the SAME text; taken exactly when the whole text is a plain amount (`(0|[1-9]\d{0,14})(\.\d{1,8})?`, an independent oracle); the taken value is exact and a fixed point of `sanitizeAmount` and `canonicalAmount`; four breaks (`M5-tail`, `M5-zeros`, `M5-16`, `M5-9dec`). It replaced the held row `M1-mangle` (the QR seed fed `sanitizeAmount` raw), which `fixb6` item 1 fixed behind `QrAmountStrict`; `sanitizeAmount` itself stays the keystroke filter (M1).
+
 ## Held (contract I5) — `QTOOLS-KNOWN <id>`; each row passes while its stored input reproduces the defect, and a second row proves a fixed copy turns it red
 
 | Id | Defect | Stored input | Where |
@@ -75,7 +77,6 @@ chat args · B64 bridge decode · H highlight. A held row (`QTOOLS-KNOWN`, contr
 | S1-inf | `parseSharedItems` lets `Infinity` through as a size | `[["a1",1,"media","","1e999",1700000000,0,null,0]]` | `shared-items.js:91` (`Number(size) \|\| 0`) |
 | M3-zeros | `formatIxiAmount` reads a sub-0.01 amount with a zero-padded integer part as zero (cosmetic; C# never sends leading zeros) | `00.002` → `00.00` | `money.js:335` (`int.replace(/,/g, '') === '0'`; the zero rule is at `:343`) |
 | N1-upper | `fileKind` labels by the upper-cased extension: `ß` becomes `SS`, so the label passes 4 chars (cosmetic) | `x.comß` → `COMSS` | `typed-bubbles.js:698` (`ext.toUpperCase()`; the 3-char branch the same) |
-| M1-mangle | `sanitizeAmount` keeps the digits of any text (`1e5` → 15, `-5` → 5, `5 IXI` → 5); right for a keystroke filter, wrong for the QR seed | `1e5`, `-5`, `5 IXI` | `money.js:32-40` |
 
 Not held (no reachable peer path): `createMessageBubble` with a quote `kind` that is an Object prototype key (`constructor`, `__proto__`) writes
 `function Object() { [native code] }` as the quote text and logs `icons: unknown icon` (`message-bubble.js:121-131`, `:156`: `{…}[kind]` and

@@ -113,6 +113,9 @@
     <Compile Include="../../Spixi/Utils/TrimRules.cs" />   <!-- the trim levels (tests: LifeTests.cs) -->
     <Compile Include="../../Spixi/Utils/MediaPushRules.cs" />   <!-- the chat page's picture-push value and media cap words (tests: MediaPushTests.cs; SingleChatPage.MediaOrigin.cs calls it) -->
     <Compile Include="../../Spixi/Utils/MediaGrants.cs" />   <!-- the media origin's grant table: the URL grammar, the owner binding, the document, the caps (tests: MediaGrantsTests.cs) -->
+    <Compile Include="../../Spixi/Utils/Fixb6Flags.cs" />   <!-- the two switches QrAmountStrict and KnownContactPhoto (tests: Fixb6FlagsTests.cs) -->
+    <Compile Include="../../Spixi/Utils/SDevSeedGuard.cs" />   <!-- the dev seed's one-run gate for seed light, seed heavy and remove (tests: DevSeedGuardTests.cs; SettingsPage.handleDevSeedVerb calls it) -->
+    <Compile Include="../../Spixi/Utils/QrAmountRule.cs" />   <!-- the amount of a scanned payment QR: the strict grammar and the step before Utils.safeScanPayload (tests: QrAmountTests.cs) -->
     <!-- The two REAL Opus wrappers and their interfaces over the Concentus model of StubsOpus.cs (tests: OpusManagedTests.cs) -->
     <Compile Include="../../Spixi/VoIP/OpusDecoder.cs" /><Compile Include="../../Spixi/VoIP/OpusEncoder.cs" /><Compile Include="../../Spixi/VoIP/IAudioDecoder.cs" /><Compile Include="../../Spixi/VoIP/IAudioEncoder.cs" /><Compile Include="../../Spixi/VoIP/CodecTools.cs" />
     <Compile Include="../../Spixi-UnitTests/PresenceDisplayTests.cs" />

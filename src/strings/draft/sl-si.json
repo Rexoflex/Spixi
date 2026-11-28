@@ -1118,5 +1118,6 @@
   "myAddressRow": "Moj naslov",
   "myAddressRowSub": "Da vas dodajo",
   "momentAddrHelpTitle": "Kako vas najdejo",
-  "momentAddrHelpBody": "Spixi ne uporablja telefonskih številk. Ljudje vas dodajo z vašim naslovom Ixian. Delite ga ali naj skenirajo vašo kodo QR. Najdete ga v razdelku »Moj naslov«."
+  "momentAddrHelpBody": "Spixi ne uporablja telefonskih številk. Ljudje vas dodajo z vašim naslovom Ixian. Delite ga ali naj skenirajo vašo kodo QR. Najdete ga v razdelku »Moj naslov«.",
+  "qrAmountUnread": "Zneska v tej kodi QR ni bilo mogoče prebrati. Znesek vnesite sami."
 }

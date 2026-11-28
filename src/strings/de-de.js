@@ -785,6 +785,7 @@ export const dede = {
   privacyTitle: "Datenschutzrichtlinie",
   proceed: "Entsperren",
   profilePhoto: "Profilfoto",
+  qrAmountUnread: "Der Betrag dieses QR-Codes konnte nicht gelesen werden. Gib den Betrag selbst ein.",
   qrReceiveLabel: "QR-Code: deine Ixian-Adresse",
   ratingBody: "Dein Feedback hilft uns, es zu verbessern.",
   ratingNo: "Nicht so sehr...",

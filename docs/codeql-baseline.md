@@ -103,3 +103,25 @@ None. 0 real, 0 needs BE.
   default branch of Rexoflex/Spixi is `master`. Push / pull request to `redesign/frontend` run; a manual `workflow_dispatch` run also needs the file on `master` (GitHub's rule).
 - `actions: read` is not granted (public repository; the codeql-action README asks only `security-events: write`, plus
   `contents: read` for a private one). If the first upload fails reading the workflow run, that permission is the fix.
+
+## The first CI run (pull request 32)
+The first CodeQL run in CI raised four alerts, all in the quality tooling (`scripts/quality/**`, `scripts/pins-qtools/**`), none in app code.
+
+| rule | file:line | fixed (how) or false (the reason) |
+|---|---|---|
+| js/regex/missing-regexp-anchor | `scripts/pins-qtools/e-props.mjs:640` | **fixed.** `/^harness|could not be built/` anchored only `harness`. It is now `/^(?:harness|mutant could not be built)/`: the only text the row can produce that holds "could not be built" is `mutant could not be built: …` (the build-failure catch on the line above), so the anchored form matches exactly the texts the loose form matched. |
+| js/insecure-temporary-file | `scripts/quality/a11y-scan.mjs:389` | **fixed.** Without `--out` the report was written to the fixed, guessable name `<tmpdir>/a11y-report.json`. It now goes into a new private folder made by `mkdtemp` (mode 0700, random name); the path is printed on the `Full report:` line as before. An explicit `--out` (the CI runner passes one under `$RUNNER_TEMP`) is used unchanged. |
+| js/file-system-race | `scripts/quality/bridge-contract.mjs:499` | **fixed.** `existsSync(file)` followed by a read is replaced by one read inside a `try`; "file not found" (ENOENT) means "no contract yet". Exit codes and messages are unchanged. |
+| js/file-data-in-outbound-network-request | `scripts/quality/a11y-scan.mjs:203` | **false.** The text for "Dismiss alert" → "False positive": `ws.send` writes to the DevTools socket of the headless Chrome this script starts itself, on `ws://127.0.0.1:<port>` (`--remote-debugging-address=127.0.0.1`, the URL is read from Chrome's own "DevTools listening on" line). The "file data" is the axe-core script read from `node_modules` and handed to that local browser to run on our own built shells; nothing is sent to a remote host (Chrome itself is also cut off from the network). |
+
+The three fixes close their alerts only when the next CI run scans the fixed files (alerts are closed by a new scan of the pushed commit, not by this edit); the false alert stays open until Damir dismisses it in the Security tab.
+
+**The text to paste** when Damir dismisses alert 4 ("Dismiss alert" → "False positive"; GitHub's comment box takes 280
+characters, this is 223): `ws.send goes only to the DevTools socket of the headless Chrome this script starts on 127.0.0.1
+(proxy and DNS cut off). The file data is the local axe-core script, run on our own built pages. Nothing reaches a remote host.`
+
+Notes: the anchored form of alert 1 is the stricter one (a counterexample or an error text that held "could not be built"
+in the middle would have matched the loose form); and of alert 3, one edge changed its message, not its exit code: a
+`docs` that is a FILE (ENOTDIR) said "— missing" and now says "— cannot read …: ENOTDIR" (exit 2 both times). A local run
+of `run-ci-checks.mjs` with no `RUNNER_TEMP` still passes the fixed name `<tmpdir>/a11y-report.json` as `--out` (CI passes a
+path under `RUNNER_TEMP`); CodeQL does not flag it (the path only goes to a child process).

@@ -470,6 +470,32 @@ export default async function (h) {
           must(back === c, v.loc + ': ' + c + ' → ' + JSON.stringify(disp) + ' → ' + JSON.stringify(back));
         },
         breaks: [{ id: 'M4-space', note: 'only an ASCII apostrophe is stripped as a grouper (the no-break space stays)', edits: [['components/money.js', 'let s = String(display == null ? \'\' : display).replace(/[\\s\']/g, \'\');', 'let s = String(display == null ? \'\' : display).replace(/[\']/g, \'\');']] }] },
+      { id: 'M5', name: 'money foreignAmount (an amount from outside the keypad, the QR seed): any text → null or the SAME text; taken only when the whole text is 1–15 ASCII digits (no leading zero but the single 0), optionally a dot and 1–8 digits; the taken text has exactly the value of its digits and passes sanitizeAmount and canonicalAmount unchanged', mods: ['money'], runs: 600,
+        examples: [['1e5'], ['-5'], ['5 IXI'], ['12.5'], ['007'], ['00.5'], ['１２'], ['1.123456789'], ['5\n'], ['999999999999999.99999999']],
+        arb: () => fc.oneof(
+          /* a fixed length per draw: the default size of fast-check keeps a free-length string near 10 chars, under the caps */
+          fc.tuple(fc.integer({ min: 1, max: 17 }).chain((n) => digitStr(n, n)), fc.option(fc.integer({ min: 0, max: 10 }).chain((n) => digitStr(n, n)), { nil: null })).map(([i, f]) => i + (f === null ? '' : '.' + f)),
+          fc.tuple(fc.integer({ min: 14, max: 17 }).chain((n) => digitStr(n, n)), fc.option(fc.integer({ min: 7, max: 10 }).chain((n) => digitStr(n, n)), { nil: null })).map(([i, f]) => i.replace(/^0+(?=\d)/, '') + (f === null ? '' : '.' + f)),
+          fc.tuple(digitStr(1, 15), digitStr(1, 8)).map(([i, f]) => i.replace(/^0+(?=\d)/, '') + '.' + f),
+          fc.tuple(fc.constantFrom('0', '00', '000'), digitStr(0, 5), fc.constantFrom('', '.5', '.')).map(([z, i, f]) => z + i + f),
+          fc.tuple(fc.constantFrom('', ' ', '-', '+', '0', '\n', '１'), digitStr(1, 6), fc.constantFrom('', '.5', 'e5', ' IXI', ',5', '.', '\n', ' ', '٣', '.5.5')).map(([a, i, b]) => a + i + b),
+          fc.array(fc.constantFrom('1', '2', '0', '.', ',', '-', '+', 'e', ' ', '٣', '5'), { maxLength: 14 }).map((a) => a.join('')),
+          anyStr),
+        pred: (M, x) => {
+          const o = M.money.foreignAmount(x);
+          must(o === null || o === x, 'the result ' + JSON.stringify(o) + ' is not the input text');
+          const parts = x.split('.'), digits = (z) => z.length > 0 && [...z].every((c) => c >= '0' && c <= '9');
+          const plain = parts.length <= 2 && digits(parts[0]) && parts[0].length <= 15 && !(parts[0].length > 1 && parts[0][0] === '0')
+            && (parts.length === 1 || (digits(parts[1]) && parts[1].length <= 8));
+          must((o !== null) === plain, (plain ? 'a plain amount was refused' : 'a text that is not a plain amount was taken'));
+          if (o === null) return;
+          must(M.money.toUnits(o) === BigInt(parts[0]) * 100000000n + BigInt(((parts[1] || '') + '00000000').slice(0, 8)), 'the taken text has another value');
+          must(M.money.sanitizeAmount(o) === o && M.money.canonicalAmount(o) === o, 'the taken text is changed further down the seed path');
+        },
+        breaks: [{ id: 'M5-tail', note: 'the end of the text is not tested (a unit or an exponent after the digits passes)', edits: [['components/money.js', '(?:\\.[0-9]{1,8})?$/.test(raw)', '(?:\\.[0-9]{1,8})?/.test(raw)']] },
+          { id: 'M5-zeros', note: 'leading zeros are taken', edits: [['components/money.js', '/^(?:0|[1-9][0-9]{0,14})', '/^(?:[0-9]{1,15})']] },
+          { id: 'M5-16', note: 'a 16th integer digit is taken (past the keypad\'s cap)', edits: [['components/money.js', '[1-9][0-9]{0,14})', '[1-9][0-9]{0,15})']] },
+          { id: 'M5-9dec', note: 'a 9th decimal is taken', edits: [['components/money.js', '(?:\\.[0-9]{1,8})?$/.test(raw)', '(?:\\.[0-9]{1,9})?$/.test(raw)']] }] },
       { id: 'P1', name: 'payment card: peer strings (amount, name, fiat) land as text — the element and attribute names equal those of a benign card of the same role and status', mods: ['typed'], runs: 150,
         arb: () => fc.record({ role: fc.constantFrom('request-in', 'request-out', 'sent', 'received'), status: fc.constantFrom('actionable', 'pending', 'processing', 'failed', 'completed', 'declined', 'canceled'), insufficient: fc.boolean(),
           amount: fc.oneof(anyStr, fc.constantFrom('<img src=x onerror=1>', '1e5', '-5', 'NaN', 'Infinity', '+12.5', '٣')), name: anyStr, fiat: fc.oneof(anyStr, fc.constantFrom('$5.00', '<$0.01')) }),
@@ -619,9 +645,6 @@ export default async function (h) {
       { id: 'S1-inf', mods: ['shared'], property: 'S1', defect: 'parseSharedItems passes Infinity through as a size (the JSON number 1e999 or the text "1e999"); C# never writes it, so no peer path is known',
         reproduces: (M) => { const it = M.shared.parseSharedItems('[["a1",1,"media","","1e999",1700000000,0,null,0]]'); return it.length === 1 && it[0].size === Infinity; },
         fix: [['components/shared-items.js', 'size: Number(size) || 0, ts: Number(ts) || 0,', 'size: Number.isFinite(Number(size)) ? Number(size) : 0, ts: Number(ts) || 0,']] },
-      { id: 'M1-mangle', mods: ['money'], property: 'M1', defect: 'sanitizeAmount keeps the digits of any text: 1e5 → 15, -5 → 5, "5 IXI" → 5 (right for a keystroke filter; the QR seed addr:send:<amount> feeds it raw)',
-        reproduces: (M) => M.money.sanitizeAmount('1e5') === '15' && M.money.sanitizeAmount('-5') === '5' && M.money.sanitizeAmount('5 IXI') === '5',
-        fix: [['components/money.js', 'let s = String(raw || \'\');', 'let s = String(raw || \'\'); if (/[^0-9.,\\s]/.test(s)) return \'\';']] },
     ];
 
     /* ───────────────────────────── run ───────────────────────────── */
@@ -637,7 +660,7 @@ export default async function (h) {
           const dir = mutantBase(b.edits);
           rb = execSpec(s, await loadMods(dir, s.mods), false);
         } catch (e) { rb = { ok: true, why: 'mutant could not be built: ' + String(e && e.message).slice(0, 200) }; }
-        ok(!rb.ok && !/^harness|could not be built/.test(rb.why || ''), 'QTOOLS break ' + b.id + ' (' + b.note + ') is caught by ' + s.id + (rb.ok ? ' — NOT CAUGHT' + (rb.why ? ' (' + rb.why + ')' : '') : ' — ' + String(rb.why).slice(0, 200)));
+        ok(!rb.ok && !/^(?:harness|mutant could not be built)/.test(rb.why || ''), 'QTOOLS break ' + b.id + ' (' + b.note + ') is caught by ' + s.id + (rb.ok ? ' — NOT CAUGHT' + (rb.why ? ' (' + rb.why + ')' : '') : ' — ' + String(rb.why).slice(0, 200)));
       }
     }
     for (const hd of PROPS_ONLY ? [] : HELD) {

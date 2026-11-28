@@ -785,6 +785,7 @@ export const ptbr = {
   privacyTitle: "Política de Privacidade",
   proceed: "Desbloquear",
   profilePhoto: "Foto de perfil",
+  qrAmountUnread: "Não foi possível ler o valor deste código QR. Digite o valor manualmente.",
   qrReceiveLabel: "Código QR: seu endereço Ixian",
   ratingBody: "Seu feedback nos ajuda a melhorar o aplicativo.",
   ratingNo: "Não muito...",

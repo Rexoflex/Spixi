@@ -65,3 +65,24 @@ changed; D runs in round 2 against the fixed tree and the round-1 dispositions b
 | C-M1…M5 | MAJOR | surviving mutations: the map reaching string text; the fixed point; `#elif` symbols; an append at the end of a file; four wrapper branches with no row | fixed: one row each, each red under its mutation (builder-c's table m1–m22) |
 | C-m1…m4 | MINOR | E rows with no message regex; strict BOM / UTF-16 decoding unpinned; ASCII map rule unpinned; the `?.` row pinned a false difference | fixed: message regexes, rows, the `?.` row is a PASS row now |
 | C-N1…N3 | NIT | no large real file in the pins; the rows abort (not FAIL) without dotnet; the "Self-check" sentences overclaim | the first two stated in the limits; the sentences reworded by builder-c |
+
+### Round 2 (auditors A, B, C + break-my-verdict reader D; fresh read-only Claude Opus, high effort) — NOT CLEAN: MAJOR 15 as reported (A 2 · B 2 · C 10 · D 1), 9 distinct
+The lexer side of the comment-only proof (the `s1words` use) had no MAJOR; every MAJOR is in the rename map, the git
+object ids, the `--js` goal or a branch without a pin. Fixed after the round on the tree read by round 3.
+| Id | Sev | Finding (short) | Disposition |
+|---|---|---|---|
+| A2-M1, C2-M1 | MAJOR | the map and the capture test used the raw text, not the bound name (`Total`, a Cf inside, `@Total`) | fixed: `Tok.Value` = ValueText; the rename and the capture test match by it |
+| A2-M2 (a), C2-M2 | MAJOR | the capture test read view 0 only | fixed: the `capture` command reads every view |
+| A2-M2 (b), C2-M3, D-M1 | MAJOR | the capture test read the changed file only (a partial class, a `using` in an unchanged file) | fixed: every app C# file of the base tree and every `Spixi/**.xaml` (x:Name, bindings); a CAPTURE row per file |
+| D-M1 (chain) | MAJOR | a chained map with an unchanged user of the middle name | fixed: chains and swaps are exit 2 |
+| A2-M2 (c) | MAJOR | names the language binds by pattern (query methods, GetEnumerator, Dispose …) | fixed: such a key or target is exit 2; the residual (names declared outside the repo, base-type members called by name) is a stated limit |
+| B2-M1 | MAJOR | an abbreviated blob id resolved as a ref name | fixed: `--no-abbrev`, full ids required |
+| B2-M2 | MAJOR | `--js` compared in one guessed goal; a .js → .mjs map | fixed: every goal the base parses in; a .js / .mjs map is a RENAME row |
+| C2-M4…M10 | MAJOR | seven surviving mutations (an `@` target, a 3-symbol view, the `consumed` guard, a JS deletion at the end,   / \r before a token, the other generated-code names, a non-app → app map) | fixed: one row each (builder-c) |
+| A2-m1, B2-m2, B2-m3, D-m2 | MINOR | limits: `dynamic`, enum / record ToString, CallerFilePath, `file` types, partial order, blobs vs checked-out files (.gitattributes), compiled C# outside isAppCs | fixed: in the head comments; the build files and every `.cs` are named |
+| A2-m2 | MINOR | the capture test also refuses an unrelated member of the same name (`Assembly.GetName`) | kept (strict, never a false pass); stated for `s1rename` in the handoff |
+| B2-m1 | MINOR | `--show-toplevel` follows a core.worktree to another repo | fixed: git runs in `--repo`; `--no-relative` |
+| B2-m4 | MINOR | the cache folder was not checked | fixed: owner and mode checked on POSIX |
+| C2-m1, C2-m2 | MINOR | the other Roslyn dll and the cache hash inputs unpinned | fixed: rows |
+| D-m1 | MINOR | base = head checks nothing and passes | fixed: exit 2 |
+| NITs | NIT | the parse-fail row wording, an astral Cf, the cache race, `"files": 0`, build files not named, `#pragma` ids renamed, the two loose E regexes | fixed (the `#pragma` rename is stated) |

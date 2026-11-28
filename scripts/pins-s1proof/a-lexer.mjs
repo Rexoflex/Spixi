@@ -5,10 +5,12 @@
  * `<line>\t<kind>\t<JSON text>` lines and asserts the exact tokens. Row 1 asks the built lexer (buildLexer() of the tree
  * under test) for its `version` line and checks that it names the installed SDK's Roslyn/bincore folder, that the compiler
  * assemblies beside tokeq.dll are byte copies of it, that `version` and `--tokens` refuse a changed copy (placed as the
- * cache entry of a private XDG_CACHE_HOME), and that the build sits in the user's cache folder, outside the tree.
+ * cache entry of a private XDG_CACHE_HOME; both compiler assemblies), that a cache folder open to others is refused, that a
+ * changed tool source is a new cache entry, and that the build sits in the user's cache folder, outside the tree.
  * Its limits: the rows are small shapes, not the real tree; they prove what Roslyn of THIS SDK gives for them (another SDK
  * may lex a future syntax otherwise, and the version row only names it); the mode row reads the cache folder only on a
- * POSIX file system; row 1 proves byte equality with the SDK's Roslyn/bincore assemblies, not that those assemblies are
+ * POSIX file system; the cache-key row runs a dotnet stand-in that refuses `build` (it proves a cache miss, not a
+ * build); row 1 proves byte equality with the SDK's Roslyn/bincore assemblies, not that those assemblies are
  * the ones `csc` of a device build uses; the rows read view 0 only (no symbols, every inactive branch lexed again; the
  * symbol views are rows of b-cases); the rows need `dotnet` and fail (never skip) without it; the first run builds the
  * lexer into the user's cache folder (some seconds).
@@ -19,7 +21,7 @@
  * holding the generated-code marker is a token.
  * Self-check: one token of Program.cs changed in a copy of the tree (node scripts/run-pins.mjs --root <copy>
  * pins-s1proof/a-lexer) turns the row of that code red. */
-import { mkdtempSync, rmSync, writeFileSync, readFileSync, existsSync, statSync, cpSync, appendFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync, readFileSync, existsSync, statSync, cpSync, appendFileSync, mkdirSync, chmodSync, symlinkSync, readdirSync } from 'node:fs';
 import { tmpdir, homedir } from 'node:os';
 import { join as pjoin, dirname, basename } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -77,6 +79,34 @@ export default async function ({ ok, root }) {
     const vt = spawnSync(process.execPath, [cliPath, '--tokens', tf], { encoding: 'utf8', env: { ...process.env, XDG_CACHE_HOME: xdg } });
     ok(vt.status === 2 && (vt.stdout || '') === '' && /not the SDK's own copy/.test(vt.stderr || ''),
       'S1PROOF-A 1 --tokens refuses a changed copy: the same cache entry with one byte appended to the compiler assembly → exit 2, no token line (exit ' + vt.status + ', ' + JSON.stringify((vt.stderr || '').trim().split('\n')[0]) + ')');
+    const xdgB = pjoin(tmp, 'xdgB'); const entryB = pjoin(xdgB, 'spixi-tokeq', basename(dirname(dirname(dll))));
+    cpSync(dirname(dirname(dll)), entryB, { recursive: true });
+    appendFileSync(pjoin(entryB, 'out', 'Microsoft.CodeAnalysis.dll'), Buffer.from([0]));
+    const vb = spawnSync(process.execPath, [cliPath, '--tokens', tf], { encoding: 'utf8', env: { ...process.env, XDG_CACHE_HOME: xdgB } });
+    ok(vb.status === 2 && (vb.stdout || '') === '' && /Microsoft\.CodeAnalysis\.dll is not the SDK's own copy/.test(vb.stderr || ''),
+      'S1PROOF-A 1 --tokens refuses a changed second assembly: Microsoft.CodeAnalysis.dll with one byte appended → exit 2 (exit ' + vb.status + ', ' + JSON.stringify((vb.stderr || '').trim().split('\n')[0]) + ')');
+    /* the cache folder must be the user's own and closed to others */
+    const xdgC = pjoin(tmp, 'xdgC'); mkdirSync(pjoin(xdgC, 'spixi-tokeq'), { recursive: true }); chmodSync(pjoin(xdgC, 'spixi-tokeq'), 0o777);
+    const vc = spawnSync(process.execPath, [cliPath, '--tokens', tf], { encoding: 'utf8', env: { ...process.env, XDG_CACHE_HOME: xdgC } });
+    ok(vc.status === 2 && (vc.stdout || '') === '' && /is not a folder of this user closed to others \(mode 777\)/.test(vc.stderr || ''),
+      'S1PROOF-A 1 cache open to others: a spixi-tokeq folder of mode 777 → exit 2, nothing built or run (exit ' + vc.status + ', ' + JSON.stringify((vc.stderr || '').trim().split('\n')[0]) + ')');
+    /* a changed tool source is a new cache entry: two copies of the tool, one with a comment added to Program.cs, a dotnet
+     * that refuses to build; the unchanged copy finds the cached entry, the changed one must build (and fails) */
+    const copyTool = (name, extra) => {
+      const t = pjoin(tmp, name); mkdirSync(pjoin(t, 'scripts'), { recursive: true });
+      cpSync(pjoin(root, 'scripts', 'quality'), pjoin(t, 'scripts', 'quality'), { recursive: true, filter: (src) => !/[\\/](bin|obj)([\\/]|$)/.test(src) });
+      cpSync(pjoin(root, 'scripts', 'size-lib.mjs'), pjoin(t, 'scripts', 'size-lib.mjs'));
+      symlinkSync(pjoin(root, 'node_modules'), pjoin(t, 'node_modules'));
+      if (extra) appendFileSync(pjoin(t, 'scripts', 'quality', 'tokeq', 'Program.cs'), extra);
+      return pjoin(t, 'scripts', 'quality', 'token-equal.mjs');
+    };
+    const xdgD = pjoin(tmp, 'xdgD'); cpSync(dirname(dirname(dll)), pjoin(xdgD, 'spixi-tokeq', basename(dirname(dirname(dll)))), { recursive: true });
+    const fakeDn = pjoin(tmp, 'fake-dotnet'); writeFileSync(fakeDn, '#!/bin/sh\nif [ "$1" = build ]; then echo "error: this row builds nothing" >&2; exit 1; fi\nexec dotnet "$@"\n'); chmodSync(fakeDn, 0o755);
+    const envD = { ...process.env, XDG_CACHE_HOME: xdgD, TOKEQ_DOTNET: fakeDn };
+    const d1 = spawnSync(process.execPath, [copyTool('t1', null), '--tokens', tf], { encoding: 'utf8', env: envD });
+    const d2 = spawnSync(process.execPath, [copyTool('t2', '\n// one more comment line\n'), '--tokens', tf], { encoding: 'utf8', env: envD });
+    ok(d1.status === 0 && /ClassKeyword/.test(d1.stdout || '') && d2.status === 2 && /the lexer build failed/.test(d2.stderr || '') && readdirSync(pjoin(xdgD, 'spixi-tokeq')).length === 1,
+      'S1PROOF-A 1 cache key: an unchanged copy of the tool reuses the cached lexer; a copy with one comment line added to Program.cs needs a new entry (its build is refused here → exit 2) (got ' + d1.status + ', ' + d2.status + ' ' + JSON.stringify((d2.stderr || '').trim().split('\n')[0]) + ')');
     ok(basename(dll) === 'tokeq.dll' && basename(dirname(dll)) === 'out' && dirname(dirname(dirname(dll))) === cache && !dll.startsWith(root + '/') && cmode === 0,
       'S1PROOF-A 1 build: the lexer is built in the user\'s cache folder <XDG_CACHE_HOME or ~/.cache>/spixi-tokeq/<hash>/out, never in the tree, the folder closed to group and others (' + dll + ', mode bits g/o ' + (cmode >= 0 ? cmode.toString(8) : 'missing') + ')');
 

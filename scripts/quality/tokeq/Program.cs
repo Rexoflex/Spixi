@@ -31,6 +31,8 @@
 //                                                     copies are checked byte for byte against it)
 //   tokeq tokens <file>                             → one line per token: <line>\t<kind>\t<text as JSON>
 //   tokeq checkmap <map.json>                       → nothing; exit 2 when the map is not valid
+//   tokeq capture <map.json> <list.jsonl>           → per list line {"id","file"}: {"id","name","line"} for each map target
+//                                                     that already names something in that file (any view)
 //   tokeq compare <manifest.jsonl> [--map <map.json>] → one JSON line per manifest line:
 //        {"id":…,"equal":true,"count":n} or
 //        {"id":…,"equal":false,"view":"<no symbols, every branch | symbols: A B>","index":i,"base":{"line","kind","text"}|null,"head":{…}|null}
@@ -47,7 +49,9 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Text;
 
-internal sealed record Tok(string Kind, string Text, int Line);
+// Value: the name the compiler binds, for an identifier (ValueText: escapes decoded, format characters and `@` removed);
+// null for every other token. The comparison uses Text (stricter); the rename map and the capture test use Value.
+internal sealed record Tok(string Kind, string Text, int Line, string? Value = null);
 
 internal sealed class TokeqError : Exception { public TokeqError(string m) : base(m) { } }
 
@@ -103,7 +107,8 @@ internal sealed class Pass
         if (!t.IsKind(SyntaxKind.EndOfFileToken))
         {
             if (t.IsKind(SyntaxKind.InterpolatedStringToken) && Interpolated(t, shift, list, depth)) { }
-            else list.Add(new Tok(t.Kind().ToString() + (glued ? "+glued" : ""), t.Text, Line(t.SpanStart + shift)));
+            else list.Add(new Tok(t.Kind().ToString() + (glued ? "+glued" : ""), t.Text, Line(t.SpanStart + shift),
+                t.IsKind(SyntaxKind.IdentifierToken) ? t.ValueText : null));
         }
         foreach (var tr in t.TrailingTrivia) Trivia(tr, shift, list, depth);
     }
@@ -213,7 +218,7 @@ internal static class Lexer
             {
                 var set = Enumerable.Range(0, arr.Length).Where(i => (mask & (1 << i)) != 0).Select(i => arr[i]).ToArray();
                 string name = set.Length == 0 ? "no symbols" : string.Join(" ", set);
-                if (!done.Add(name)) continue;
+                if (!done.Add(string.Join("\0", set))) continue;
                 var bp = new Pass(b, set); var hp = new Pass(h, set);
                 var bv = bp.List.Select(map).ToList();
                 if (!Same(bv, hp.List)) return ("symbols: " + name, bv, hp.List);
@@ -222,6 +227,32 @@ internal static class Lexer
                 if (syms.Count != before) { grew = true; break; }
             }
             if (!grew) return null;
+        }
+    }
+
+    // Every view of ONE text (view 0, then each subset of its condition symbols, to a fixed point): for the capture test.
+    internal static IEnumerable<List<Tok>> AllViews(string text)
+    {
+        var p0 = new Pass(text, null);
+        yield return p0.List;
+        var syms = new SortedSet<string>(p0.ConditionSymbols, StringComparer.Ordinal);
+        var done = new HashSet<string>(StringComparer.Ordinal);
+        while (true)
+        {
+            if (syms.Count > MaxSymbols) throw new TokeqError("more than " + MaxSymbols + " condition symbols: " + string.Join(" ", syms));
+            var arr = syms.ToArray();
+            bool grew = false;
+            for (int mask = 0; mask < (1 << arr.Length); mask++)
+            {
+                var set = Enumerable.Range(0, arr.Length).Where(i => (mask & (1 << i)) != 0).Select(i => arr[i]).ToArray();
+                if (!done.Add(string.Join("\0", set))) continue;
+                var pv = new Pass(text, set);
+                yield return pv.List;
+                int before = syms.Count;
+                syms.UnionWith(pv.ConditionSymbols);
+                if (syms.Count != before) { grew = true; break; }
+            }
+            if (!grew) yield break;
         }
     }
 
@@ -242,6 +273,7 @@ internal static class Program
             if (args.Length == 1 && args[0] == "version") return Version();
             if (args.Length == 2 && args[0] == "tokens") return Tokens(args[1]);
             if (args.Length == 2 && args[0] == "checkmap") { ReadMap(args[1]); return 0; }
+            if (args.Length == 3 && args[0] == "capture") return Capture(args[1], args[2]);
             if (args.Length >= 2 && args[0] == "compare")
             {
                 string? map = null;
@@ -270,7 +302,7 @@ internal static class Program
 
     private static int Usage()
     {
-        Console.Error.WriteLine("usage: tokeq version | tokeq tokens <file> | tokeq checkmap <map.json> | tokeq compare <manifest.jsonl> [--map <map.json>]");
+        Console.Error.WriteLine("usage: tokeq version | tokeq tokens <file> | tokeq checkmap <map.json> | tokeq capture <map.json> <list.jsonl> | tokeq compare <manifest.jsonl> [--map <map.json>]");
         return 2;
     }
 
@@ -319,18 +351,9 @@ internal static class Program
             string id = Str(root, "id"), bFile = Str(root, "base"), hFile = Str(root, "head");
             string bText = Read(bFile), hText = Read(hFile);
             var w = new Dictionary<string, object?> { ["id"] = id };
-            // A rename must not merge two names: a target that the base already uses (in any branch) and that is not itself
-            // renamed away would read the same after the map while the program binds differently.
-            var capture = map.Count == 0 ? null : Lexer.Lex(bText).FirstOrDefault(t => t.Kind == nameof(SyntaxKind.IdentifierToken)
-                && map.ContainsValue(t.Text.TrimStart('@')) && !map.ContainsKey(t.Text.TrimStart('@')));
-            int count = 0;
-            var view = capture != null ? null : Lexer.FirstDifferentView(bText, hText, t => Rename(t, map), out count);
-            if (capture != null)
-            {
-                w["equal"] = false; w["index"] = 0; w["view"] = "the map's target " + capture.Text + " already names something in the base";
-                w["base"] = new { line = capture.Line, kind = capture.Kind, text = capture.Text }; w["head"] = null;
-            }
-            else if (view == null) { w["equal"] = true; w["count"] = count; }
+            // (the capture test — a map target that the base already uses — is the `capture` command over the whole base tree)
+            var view = Lexer.FirstDifferentView(bText, hText, t => Rename(t, map), out int count);
+            if (view == null) { w["equal"] = true; w["count"] = count; }
             else
             {
                 var (vname, b, h) = view.Value;
@@ -347,12 +370,38 @@ internal static class Program
         return 0;
     }
 
+    // The map reaches an identifier by the name the compiler binds (Value), so `F\u006fo`, `Fo<U+200D>o` and `@Foo` are all
+    // Foo; the renamed token's text is the target, written plainly (with `@` kept), so the head must spell it plainly.
     private static Tok Rename(Tok t, Dictionary<string, string> map)
     {
-        if (t.Kind != nameof(SyntaxKind.IdentifierToken) || map.Count == 0) return t;
-        if (map.TryGetValue(t.Text, out var to)) return t with { Text = to };
-        if (t.Text.StartsWith('@') && map.TryGetValue(t.Text.Substring(1), out var to2)) return t with { Text = "@" + to2 };
-        return t;
+        if (t.Value == null || map.Count == 0) return t;
+        if (!map.TryGetValue(t.Value, out var to)) return t;
+        return t with { Text = (t.Text.StartsWith('@') ? "@" : "") + to, Value = to };
+    }
+
+    // capture <map.json> <list.jsonl>: every place where a TARGET of the map already names something in the base — an
+    // identifier token whose bound name is a target, in any view of any listed file (the wrapper lists every app C# file of
+    // the base tree). One JSON line per (file, name), the first line where it stands: {"id","name","line"}.
+    private static int Capture(string mapFile, string list)
+    {
+        var map = ReadMap(mapFile);
+        var targets = new HashSet<string>(map.Values, StringComparer.Ordinal);
+        var o = new StringBuilder();
+        foreach (var raw in File.ReadAllLines(list, new UTF8Encoding(false, true)))
+        {
+            if (raw.Length == 0) continue;
+            using var doc = JsonDocument.Parse(raw);
+            string id = Str(doc.RootElement, "id"), file = Str(doc.RootElement, "file");
+            if (targets.Count == 0) continue;
+            var first = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (var view in Lexer.AllViews(Read(file)))
+                foreach (var t in view)
+                    if (t.Value != null && targets.Contains(t.Value) && (!first.TryGetValue(t.Value, out int l) || t.Line < l)) first[t.Value] = t.Line;
+            foreach (var kv in first.OrderBy(k => k.Key, StringComparer.Ordinal))
+                o.Append(JsonSerializer.Serialize(new { id, name = kv.Key, line = kv.Value })).Append('\n');
+        }
+        Console.Out.Write(o.ToString());
+        return 0;
     }
 
     private static Dictionary<string, string> ReadMap(string file)
@@ -374,11 +423,25 @@ internal static class Program
                 if (e.Name == to) throw new TokeqError("map.identifiers: " + e.Name + " maps to itself");
                 if (map.ContainsKey(e.Name)) throw new TokeqError("map.identifiers: " + e.Name + " is given twice");
                 if (map.ContainsValue(to)) throw new TokeqError("map.identifiers: two names map to " + to + " (the map must be one to one)");
+                if (Pattern.Contains(e.Name) || Pattern.Contains(to)) throw new TokeqError("map.identifiers: " + (Pattern.Contains(e.Name) ? e.Name : to) + " is a name the language binds by pattern (rename it by hand)");
                 map[e.Name] = to;
             }
         }
+        foreach (var kv in map)
+            if (map.ContainsKey(kv.Value)) throw new TokeqError("map.identifiers: " + kv.Value + " is both a name and a target (no chains or swaps)");
         return map;
     }
+
+    // Names the compiler binds by pattern, with no token in our code that names them at the use (foreach, using, await,
+    // deconstruction, collection initializers, query expressions, indexers and ranges, the entry point, object members, the
+    // members of records and delegates). A map that names one could change a binding that no token shows.
+    private static readonly HashSet<string> Pattern = new HashSet<string>(StringComparer.Ordinal) {
+        "GetEnumerator", "GetAsyncEnumerator", "MoveNext", "MoveNextAsync", "Current", "Dispose", "DisposeAsync",
+        "GetAwaiter", "IsCompleted", "GetResult", "OnCompleted", "UnsafeOnCompleted", "Deconstruct", "Add",
+        "Select", "SelectMany", "Where", "OrderBy", "OrderByDescending", "ThenBy", "ThenByDescending", "GroupBy", "Join",
+        "GroupJoin", "Cast", "Length", "Count", "Slice", "Item", "GetPinnableReference", "Main", "ToString", "Equals",
+        "GetHashCode", "PrintMembers", "EqualityContract", "Finalize", "Invoke", "BeginInvoke", "EndInvoke", "Clone",
+        "HasValue", "Value", "GetValueOrDefault", "Create", "Builder" };
 
     // Names with a meaning of their own that SyntaxFacts does not list as contextual keywords.
     private static readonly HashSet<string> Reserved = new HashSet<string>(StringComparer.Ordinal) { "value", "dynamic", "args", "_", "nint", "nuint", "notnull", "unmanaged" };

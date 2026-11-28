@@ -4,38 +4,45 @@
  * commit; the `git` binary of the machine, a fixed name and address, signing off), then runs
  * `node scripts/quality/token-equal.mjs --repo <tmp> --base HEAD^ --head HEAD [--rename-map <file>] [--js]` of the tree
  * under test by child_process and asserts the exit code AND the key output line: the one row of the case (EQUAL / DIFF /
- * NEW / GONE / RENAME / MODE, with the file, the view of a C# DIFF row and for most DIFF rows the exact file:line on both
- * sides), the `not compared` line and the RESULT line. A break case must be red for exactly its reason: exactly one row
- * that is not EQUAL, for the file the case changed. An error case must be exit 2 with no RESULT line. All repositories
- * are removed at the end.
+ * NEW / GONE / RENAME / MODE / CAPTURE, with the file, the view of a DIFF row and for most DIFF rows the exact file:line
+ * on both sides), the `not compared` line and the RESULT line. A break case must be red for exactly its reason: exactly
+ * one row that is not EQUAL, for the file the case names. An error case must be exit 2 with no row, no RESULT line and
+ * its own message. All repositories are removed at the end.
  * Its limits: the cases are small shapes, not the real history (the real-data run is in the handoff); a pass proves
  * lexical equality as the Roslyn of this SDK and the pinned acorn read it, not that the code means the same; the symbol
  * views are the subsets of the symbols the file's own conditions name (the rows show a few shapes of a verbatim string
- * that runs past a directive, not every construct that can); the environment rows set GIT_DIR / GIT_WORK_TREE and
- * diff.relative only, not every GIT_* variable or config key; the rows need `git` and `dotnet` on the PATH (without them
- * they FAIL, never skip); a file under src/ is compared only with --js (a row below holds that); the rename map applies
- * to C# only.
+ * that runs past a directive, not every construct that can); the capture rows show one target per case (a partial class,
+ * a using, a symbol view, an escaped and a Cf spelling, a XAML x:Name), not every way a name can be bound; the
+ * environment rows set GIT_DIR / GIT_WORK_TREE, diff.relative, core.worktree and a shadowing tag only, not every GIT_*
+ * variable, config key or ref; the rows need `git` and `dotnet` on the PATH (without them they FAIL, never skip); a file
+ * under src/ is compared only with --js (a row below holds that); the rename map applies to C# only.
  * Cases: P pass (exit 0) — comment-only, reflow, a comment beside List<List<int>>, white space around a touching >>,
  * ?. and ?[ split by a space (the parser joins them), a comment in an inactive #if ANDROID, a trailing reason comment on
- * a catch line inside #if ANDROID, a doc comment, a BOM, a rename with the map (in code, a hole, an inactive branch), a
- * file rename with the map, non-app files only (the C# and Spixi/ ones named), a csproj only, a lower-case spixi/ path,
- * --js comment-only (module and script), a JS header comment above the first statement, src without --js,
- * comment-only edits in files with 5 and 10 condition symbols, a GIT_DIR of another repository in the caller's
- * environment · B break (exit 1) — a "// x" string, an #if condition,
- * code into a comment, the $"{x:/*}" shape, a format character in an identifier and in a path, a rename without the
- * map, a rename the map does not list, a map target that already names something in the base, the map not reaching
- * string text or a #region message, a new file, a deleted file, a file rename outside the map, a git -M rename to a
- * non-app path, a mapped rename to another kind of file or to / from a generated-code name, a header comment that
- * becomes the generated-code marker, a code token in an inactive #if and in an active and an inactive #else, >> / >>=
- * / .. split by a space, a verbatim string that runs past #else in one symbol view only (ANDROID; ANDROID and
- * SPIXI_DEV_COEXIST; two of 8 symbols; a symbol seen only in one view; a symbol named only in #elif), code appended at
- * the end (C# and JS), a file that became a symlink, diff.relative with --repo a subfolder, a GIT_DIR of another
- * repository, --js code, --js regex with //, a JS statement moved to its own line, a line break in a comment after
- * return, a JS head that parses only in another goal · E error (exit 2) — no arguments, an unknown argument, an
- * unknown revision, not a git repository, a map that is not JSON, an unknown map key, a keyword in the map (with and
- * without a C# change), a reserved or contextual name (var, nameof, field, value, dynamic, args, _, nint, nuint,
- * notnull, unmanaged; also as the target), a non-ASCII letter, two names or two files to one target, more than 10
- * condition symbols, TOKEQ_DOTNET that does not exist, C# text that is not valid in its encoding (UTF-8, UTF-8 with a
+ * a catch line inside #if ANDROID, a doc comment, a BOM, a rename with the map (in code, a hole, an inactive branch),
+ * escaped, Cf-spelled and @ base identifiers renamed by the map, a file rename with the map, non-app files only (the C#
+ * and Spixi/ ones named), a csproj only, a lower-case spixi/ path, build files (.gitattributes, Directory.Build.props,
+ * global.json named), --js comment-only (module and script; script only), a JS header comment above the first
+ * statement, src without --js, comment-only edits in files with 5 and 10 condition symbols, a GIT_DIR of another
+ * repository in the caller's environment · B break (exit 1) — a "// x" string, an #if condition, code into a comment,
+ * the $"{x:/*}" shape, a format character in an identifier and in a path (also an astral one), a rename without the
+ * map, a rename the map does not list, a CAPTURE (in the changed file, an unchanged partial class file, a using in
+ * another file, only in a symbol view, through an escaped and a Cf-spelled identifier, a XAML x:Name), the map not
+ * reaching string text or a #region message, a new file, a deleted file, a file rename outside the map, a git -M rename
+ * to a non-app path, a mapped rename while git -M pairs another deleted file, a mapped rename to another kind of file
+ * (also docs/*.txt → Spixi/*.cs) or to / from a generated-code name (.g.cs, .Designer.cs, .generated.cs, .g.i.cs,
+ * TemporaryGeneratedFile_), a header comment that becomes the generated-code marker, a code token in an inactive #if
+ * and in an active and an inactive #else, >> / >>= / .. split by a space, a verbatim string that runs past #else in
+ * one symbol view only (ANDROID; two and three symbols; two of 8 symbols; a symbol seen only in one view; a symbol
+ * named only in #elif), code appended at the end (C# and JS), a file that became a symlink, diff.relative with --repo a
+ * subfolder, a GIT_DIR of another repository, core.worktree set to another repository, a tag named like the head
+ * blob's short id, --js code, --js regex with //, a JS statement moved to its own line, a line break (LF, U+2028, CR)
+ * in a comment after return, a JS head that parses only in another goal, a JS comment that only the script goal reads
+ * (`<!--`), the last JS statement deleted, a mapped .js → .mjs rename · E error (exit 2) — no arguments, an unknown
+ * argument, an unknown revision, not a git repository, base and head the same commit, a map that is not JSON, an
+ * unknown map key, a keyword in the map (with and without a C# change), a reserved or contextual name (var, nameof,
+ * field, value, dynamic, args, _, nint, nuint, notnull, unmanaged; also as the target), a non-ASCII letter, two names or
+ * two files to one target, a chain and a swap, a pattern name as target (Select) and as key (GetEnumerator), more than
+ * 10 condition symbols, TOKEQ_DOTNET that does not exist, C# text that is not valid in its encoding (UTF-8, UTF-8 with a
  * BOM, UTF-16 with a lone surrogate), a src file that is not UTF-8, a changed path that is not UTF-8, --tokens with
  * --repo · S the output of a multi-file case is stable and sorted.
  * Self-check: one token of token-equal.mjs or Program.cs changed in a copy of the tree (node scripts/run-pins.mjs
@@ -75,7 +82,7 @@ export default async function ({ ok, root }) {
     const e = { ...process.env, ...(env || {}) }; if (!env || !('TOKEQ_DOTNET' in env)) delete e.TOKEQ_DOTNET;
     const r = spawnSync(process.execPath, [cliPath, ...args], { encoding: 'utf8', env: e });
     const lines = (r.stdout || '').split('\n').filter(Boolean);
-    const rows = lines.filter((l) => /^(EQUAL|DIFF|NEW|GONE|RENAME|MODE)\s/.test(l));
+    const rows = lines.filter((l) => /^(EQUAL|DIFF|NEW|GONE|RENAME|MODE|CAPTURE)\s/.test(l));
     return { code: r.status, out: r.stdout || '', err: r.stderr || '', lines, rows, bad: rows.filter((l) => !l.startsWith('EQUAL')), result: lines.find((l) => l.startsWith('RESULT ')) || '', nc: lines.find((l) => l.startsWith('not compared: ')) || '' };
   };
   const runOn = (repo, extra = [], env) => cli(['--repo', repo, '--base', 'HEAD^', '--head', 'HEAD', ...extra], env);
@@ -123,13 +130,15 @@ export default async function ({ ok, root }) {
     pass('P file rename with the map', mk({ 'Spixi/Old.cs': OLD }, { 'Spixi/Old.cs': null, 'Spixi/New.cs': OLD.replace(/Old/g, 'New') }), { extra: ['--rename-map', mapFile1], row: /^EQUAL  Spixi\/Old\.cs → Spixi\/New\.cs \(\d+ tokens\)$/ });
     const V = 'Spixi/Platforms/MacCatalyst/RocksDbSharp/V.cs';
     const r9 = pass('P non-app files only', mk({ [A]: X1, 'docs/x.md': 'a\n', 'scripts/x.cs': 'class S { int a = 1; }\n', [V]: X1 }, { 'docs/x.md': 'b\n', 'scripts/x.cs': 'class S { int a = 2; }\n', [V]: C('        int x = 2;\n') }), { compared: 0, nc: 3 });
-    ok(r9.nc === 'not compared: 3 changed files of other kinds (under Spixi/ or C#, look at them by hand: ' + V + ', scripts/x.cs)' && r9.rows.length === 0, 'S1PROOF-B P non-app lines: "not compared: 3 …" names the vendored RocksDbSharp file and scripts/x.cs for a look by hand, not docs/x.md; no row (got ' + JSON.stringify(r9.nc) + ')');
+    ok(r9.nc === 'not compared: 3 changed files of other kinds (under Spixi/, C# or build files, look at them by hand: ' + V + ', scripts/x.cs)' && r9.rows.length === 0, 'S1PROOF-B P non-app lines: "not compared: 3 …" names the vendored RocksDbSharp file and scripts/x.cs for a look by hand, not docs/x.md; no row (got ' + JSON.stringify(r9.nc) + ')');
     const r9b = pass('P a csproj change is not compared', mk({ [A]: X1, 'Spixi/Spixi.csproj': '<a/>\n' }, { 'Spixi/Spixi.csproj': '<b/>\n' }), { compared: 0, nc: 1 });
-    ok(/ \(under Spixi\/ or C#, look at them by hand: Spixi\/Spixi\.csproj\)$/.test(r9b.nc), 'S1PROOF-B P csproj named: a changed Spixi/*.csproj is named for a look by hand (got ' + JSON.stringify(r9b.nc) + ')');
+    ok(/ \(under Spixi\/, C# or build files, look at them by hand: Spixi\/Spixi\.csproj\)$/.test(r9b.nc), 'S1PROOF-B P csproj named: a changed Spixi/*.csproj is named for a look by hand (got ' + JSON.stringify(r9b.nc) + ')');
     const r9c = pass('P a lower-case spixi/ path is not compared', mk({ [A]: X1 }, { 'spixi/Evil.cs': 'class Evil { }\n' }), { compared: 0, nc: 1 });
-    ok(/ \(under Spixi\/ or C#, look at them by hand: spixi\/Evil\.cs\)$/.test(r9c.nc), 'S1PROOF-B P lower-case spixi/ named: spixi/Evil.cs (a case-insensitive checkout compiles it) is named for a look by hand (got ' + JSON.stringify(r9c.nc) + ')');
-    pass('P --js comment-only', mk({ 'src/a.js': '// c\nvar a = 1;\nvar b = 2;\n' }, { 'src/a.js': '// keeps the badge in step\n// a second line\nvar a = 1; /* x */\n/* y\n */ var b = 2;\n' }), { extra: ['--js'], row: /^EQUAL  src\/a\.js \(tokens equal \(module\)\)$/ });
-    pass('P --js header comment above the first statement', mk({ 'src/a.js': 'var a = 1;\nvar b = 2;\n' }, { 'src/a.js': '// what this page script does\n/* and why */\nvar a = 1;\nvar b = 2;\n' }), { extra: ['--js'], row: /^EQUAL  src\/a\.js \(tokens equal \(module\)\)$/ });
+    ok(/ \(under Spixi\/, C# or build files, look at them by hand: spixi\/Evil\.cs\)$/.test(r9c.nc), 'S1PROOF-B P lower-case spixi/ named: spixi/Evil.cs (a case-insensitive checkout compiles it) is named for a look by hand (got ' + JSON.stringify(r9c.nc) + ')');
+    const rbf = pass('P build files are not compared', mk({ [A]: X1, '.gitattributes': '* text\n', 'Directory.Build.props': '<a/>\n', 'global.json': '{}\n' }, { '.gitattributes': '* text eol=lf\n', 'Directory.Build.props': '<b/>\n', 'global.json': '{ }\n' }), { compared: 0, nc: 3 });
+    ok(rbf.nc === 'not compared: 3 changed files of other kinds (under Spixi/, C# or build files, look at them by hand: .gitattributes, Directory.Build.props, global.json)', 'S1PROOF-B P build files named: a changed .gitattributes, Directory.Build.props and global.json are named for a look by hand (got ' + JSON.stringify(rbf.nc) + ')');
+    pass('P --js comment-only', mk({ 'src/a.js': '// c\nvar a = 1;\nvar b = 2;\n' }, { 'src/a.js': '// keeps the badge in step\n// a second line\nvar a = 1; /* x */\n/* y\n */ var b = 2;\n' }), { extra: ['--js'], row: /^EQUAL  src\/a\.js \(tokens equal \(module, script\)\)$/ });
+    pass('P --js header comment above the first statement', mk({ 'src/a.js': 'var a = 1;\nvar b = 2;\n' }, { 'src/a.js': '// what this page script does\n/* and why */\nvar a = 1;\nvar b = 2;\n' }), { extra: ['--js'], row: /^EQUAL  src\/a\.js \(tokens equal \(module, script\)\)$/ });
     pass('P --js comment-only, a script', mk({ 'src/a.js': 'with (o) { a = 1; }\n' }, { 'src/a.js': 'with (o) { a = 1; } // the old page\n' }), { extra: ['--js'], row: /^EQUAL  src\/a\.js \(tokens equal \(script\)\)$/ });
     pass('P ?. split by a space (the parser joins it)', mk({ [A]: C('        var r = a?.b;\n        var q = a?[0];\n') }, { [A]: C('        var r = a? .b;\n        var q = a ? [0];\n') }));
     pass('P src without --js is not compared', mk({ 'src/a.js': 'var a = 1;\n' }, { 'src/a.js': 'var a = 2;\n' }), { compared: 0, nc: 1 });
@@ -154,12 +163,22 @@ export default async function ({ ok, root }) {
     brk('B >> split into > >', mk({ [A]: C('        int a = x >> 2;\n') }, { [A]: C('        int a = x > > 2;\n') }), /^DIFF   Spixi\/A\.cs \[no symbols, every branch\] · base Spixi\/A\.cs:5 ">" \(GreaterThanToken\+glued\) · head Spixi\/A\.cs:5 ">" \(GreaterThanToken\)$/);
     brk('B .. split into . .', mk({ [A]: C('        var r = i..j;\n') }, { [A]: C('        var r = i. .j;\n') }), /^DIFF   Spixi\/A\.cs \[no symbols, every branch\] · base Spixi\/A\.cs:5 "\." \(DotToken\+glued\) · head Spixi\/A\.cs:5 "\." \(DotToken\)$/);
     brk('B >>= split into > >=', mk({ [A]: C('        void M() { x >>= 2; }\n') }, { [A]: C('        void M() { x > >= 2; }\n') }), /^DIFF   Spixi\/A\.cs \[no symbols, every branch\] · base Spixi\/A\.cs:5 ">" \(GreaterThanToken\+glued\) · head Spixi\/A\.cs:5 ">" \(GreaterThanToken\)$/);
+    const HOLE3 = (cond, call) => C('#if ' + cond + '\n        string s = @"\n#else\n        /*\n#endif\n        "; ' + call + '(); /*\n#endif\n        */\n#endif\n');
     const MARK = '<' + 'auto-generated/>';
     brk('B a header comment becomes the generated-code marker', mk({ [A]: '// header\n' + X1 }, { [A]: '// ' + MARK + '\n' + X1 }), /^DIFF   Spixi\/A\.cs \[no symbols, every branch\] · base Spixi\/A\.cs:2 "namespace" \(NamespaceKeyword\) · head Spixi\/A\.cs:1 "\/\/ <auto-generated\/>" \(AutoGeneratedComment\)$/);
     brk('B a mapped rename to a generated-code name', mk({ [A]: X1 }, { [A]: null, 'Spixi/A.g.cs': X1 }), /^RENAME Spixi\/A\.cs → Spixi\/A\.g\.cs \(the new name marks the file as generated code for the compiler\)$/, ['--rename-map', mapFile({ files: { [A]: 'Spixi/A.g.cs' } })]);
     brk('B a mapped rename from a generated-code name', mk({ 'Spixi/A.Designer.cs': X1 }, { 'Spixi/A.Designer.cs': null, [A]: X1 }), /^RENAME Spixi\/A\.Designer\.cs → Spixi\/A\.cs \(the new name no longer marks the file as generated code for the compiler\)$/, ['--rename-map', mapFile({ files: { 'Spixi/A.Designer.cs': A } })]);
     const CAP = (second) => C('        static int Total = 1;\n        void M()\n        {\n            int ' + second + ' = 2;\n            Write(Total + ' + second + ');\n        }\n');
-    brk('B a map target that already names something in the base', mk({ [A]: CAP('Count') }, { [A]: CAP('Total') }), /^DIFF   Spixi\/A\.cs \[the map's target Total already names something in the base\] · base Spixi\/A\.cs:5 "Total" \(IdentifierToken\) · head Spixi\/A\.cs: end of file$/, ['--rename-map', mapFile({ identifiers: { Count: 'Total' } })]);
+    const mapHC = mapFile({ identifiers: { Helper: 'Config' } });
+    brk('B capture in the changed file', mk({ [A]: CAP('Amount') }, { [A]: CAP('Total') }), /^CAPTURE Spixi\/A\.cs \(the map's target Total already names something here at line 5\)$/, ['--rename-map', mapFile({ identifiers: { Amount: 'Total' } })]);
+    const PC = (name) => 'partial class P\n{\n    void ' + name + '() { }\n    void M() { ' + name + '(); }\n}\n';
+    brk('B capture in an unchanged partial class file', mk({ 'Spixi/P.cs': PC('Helper'), 'Spixi/P.Settings.cs': 'partial class P\n{\n    int Config = 1;\n}\n' }, { 'Spixi/P.cs': PC('Config') }), /^CAPTURE Spixi\/P\.Settings\.cs \(the map's target Config already names something here at line 3\)$/, ['--rename-map', mapHC]);
+    brk('B capture by a using in another file', mk({ 'Spixi/P.cs': PC('Helper'), 'Spixi/U.cs': 'using Config = N.Other;\nclass U { }\n' }, { 'Spixi/P.cs': PC('Config') }), /^CAPTURE Spixi\/U\.cs \(the map's target Config already names something here at line 1\)$/, ['--rename-map', mapHC]);
+    brk('B capture only in a symbol view', mk({ 'Spixi/P.cs': PC('Helper'), 'Spixi/U.cs': C('#if ANDROID\n        string s = @"\n#else\n        /*\n#endif\n        "; Config(); /*\n#endif\n        */\n#endif\n') }, { 'Spixi/P.cs': PC('Config') }), /^CAPTURE Spixi\/U\.cs \(the map's target Config already names something here at line 10\)$/, ['--rename-map', mapHC]);
+    brk('B capture through an escaped base identifier', mk({ 'Spixi/P.cs': PC('Helper'), 'Spixi/U.cs': 'class U { int Conf\\u0069g; }\n' }, { 'Spixi/P.cs': PC('Config') }), /^CAPTURE Spixi\/U\.cs \(the map's target Config already names something here at line 1\)$/, ['--rename-map', mapHC]);
+    brk('B capture through a Cf-spelled base identifier', mk({ 'Spixi/P.cs': PC('Helper'), 'Spixi/U.cs': 'class U { int Con\u200Bfig; }\n' }, { 'Spixi/P.cs': PC('Config') }), /^CAPTURE Spixi\/U\.cs \(the map's target Config already names something here at line 1\)$/, ['--rename-map', mapHC]);
+    brk('B capture by a XAML x:Name', mk({ 'Spixi/P.cs': PC('Helper'), 'Spixi/Pages/P.xaml': '<ContentPage>\n  <Label x:Name="Config" />\n</ContentPage>\n' }, { 'Spixi/P.cs': PC('Config') }), /^CAPTURE Spixi\/Pages\/P\.xaml \(the map's target Config already stands here at line 2\)$/, ['--rename-map', mapHC]);
+    pass('P escaped, Cf and @ base identifiers renamed by the map', mk({ [A]: C('        void F\\u006fo() { }\n        void M() { @Foo(); Fo\u200Bo(); }\n') }, { [A]: C('        void Bar() { }\n        void M() { @Bar(); Bar(); }\n') }), { extra: ['--rename-map', mapFB], row: /^EQUAL  Spixi\/A\.cs/ });
     brk('B the map does not reach string text', mk({ [A]: C('        string s = $"Foo{x}";\n') }, { [A]: C('        string s = $"Bar{x}";\n') }), /^DIFF   Spixi\/A\.cs \[no symbols, every branch\] · base Spixi\/A\.cs:5 "Foo" \(InterpolatedStringTextToken\) · head Spixi\/A\.cs:5 "Bar"/, ['--rename-map', mapFB]);
     brk('B the map does not reach a #region message', mk({ [A]: '#region Foo\n' + X1 + '#endregion\n' }, { [A]: '#region Bar\n' + X1 + '#endregion\n' }), /^DIFF   Spixi\/A\.cs \[no symbols, every branch\] · base Spixi\/A\.cs:1 "Foo" \(PreprocessingMessageTrivia\) · head Spixi\/A\.cs:1 "Bar"/, ['--rename-map', mapFB]);
     const FIX = (call) => C('#if A\n        string s = @"\n#else\n        /*\n#endif\n        ";\n#if B\n        void P() { ' + call + '(); }\n#endif\n        // */\n#endif\n');
@@ -188,6 +207,26 @@ export default async function ({ ok, root }) {
     gitIn(rel2, null, 'config', 'diff.relative', 'true');
     const g4 = cli(['--repo', pjoin(rel2, 'Spixi', 'sub'), '--base', 'HEAD^', '--head', 'HEAD']);
     ok(g4.code === 1 && g4.bad.length === 1 && /^DIFF   Spixi\/A\.cs /.test(g4.bad[0]), 'S1PROOF-B B diff.relative and --repo <repo>/Spixi/sub: the paths stay repository paths (exit 1, the DIFF row of Spixi/A.cs) (got ' + brief(g4) + ')');
+    brk('B a mapped rename to X.generated.cs', mk({ [A]: X1 }, { [A]: null, 'Spixi/A.generated.cs': X1 }), /^RENAME Spixi\/A\.cs → Spixi\/A\.generated\.cs \(the new name marks/, ['--rename-map', mapFile({ files: { [A]: 'Spixi/A.generated.cs' } })]);
+    brk('B a mapped rename to X.g.i.cs', mk({ [A]: X1 }, { [A]: null, 'Spixi/A.g.i.cs': X1 }), /^RENAME Spixi\/A\.cs → Spixi\/A\.g\.i\.cs \(the new name marks/, ['--rename-map', mapFile({ files: { [A]: 'Spixi/A.g.i.cs' } })]);
+    brk('B a mapped rename to TemporaryGeneratedFile_X.cs', mk({ [A]: X1 }, { [A]: null, 'Spixi/TemporaryGeneratedFile_A.cs': X1 }), /^RENAME Spixi\/A\.cs → Spixi\/TemporaryGeneratedFile_A\.cs \(the new name marks/, ['--rename-map', mapFile({ files: { [A]: 'Spixi/TemporaryGeneratedFile_A.cs' } })]);
+    brk('B a mapped rename from a text file into Spixi/', mk({ [A]: X1, 'docs/Evil.txt': OLD }, { 'docs/Evil.txt': null, 'Spixi/Evil.cs': OLD }), /^RENAME docs\/Evil\.txt → Spixi\/Evil\.cs \(the map renames it to another kind of file\)$/, ['--rename-map', mapFile({ files: { 'docs/Evil.txt': 'Spixi/Evil.cs' } })]);
+    brk('B a mapped rename while git -M pairs another deleted file', mk({ [A]: X1, 'Spixi/C.cs': X1 + '// c\n' }, { [A]: null, 'Spixi/C.cs': null, 'Spixi/B.cs': X1 + '// c\n' }), /^GONE   Spixi\/C\.cs \(a deleted file\)$/, ['--rename-map', mapFile({ files: { [A]: 'Spixi/B.cs' } })]);
+    const PATHAST = 'Spixi/a\u{E0001}b.cs';
+    const rast = brk('B an astral format character in a path', mk({ [PATHAST]: X1 }, { [PATHAST]: C('        int x = 2;\n') }), /^DIFF   Spixi\/a\\u\{E0001\}b\.cs \[no symbols, every branch\] · base Spixi\/a\\u\{E0001\}b\.cs:5 "1"/);
+    ok(!/[\u{E0001}󠀁]/u.test(rast.out), 'S1PROOF-B B an astral path never printed raw: neither U+E0001 nor a lone surrogate half is printed (got ' + JSON.stringify(rast.rows) + ')');
+    /* object ids: a tag named like the head blob's short id, pointing at the base blob, must not change the verdict */
+    const shadow = mk({ [A]: X1 }, { [A]: C('        int x = 2;\n') });
+    const baseBlob = gitIn(shadow, null, 'rev-parse', 'HEAD^:' + A);
+    for (const len of [7, 8, 9, 10, 11, 12]) gitIn(shadow, null, 'tag', gitIn(shadow, null, 'rev-parse', 'HEAD:' + A).slice(0, len), baseBlob);
+    gitIn(shadow, null, 'tag', gitIn(shadow, null, 'rev-parse', '--short', 'HEAD:' + A) + '', baseBlob, '-f');
+    brk('B a tag named like the head blob short id', shadow, /^DIFF   Spixi\/A\.cs \[no symbols, every branch\] · base Spixi\/A\.cs:5 "1" \(NumericLiteralToken\) · head Spixi\/A\.cs:5 "2"/);
+    /* core.worktree pointing at another repository: the verdict is about --repo */
+    const wt = mk({ [A]: X1 }, { [A]: C('        int x = 2;\n') });
+    const wtQuiet = mk({ [A]: X1 }, { [A]: C('        int x = 1; // c\n') });
+    gitIn(wt, null, 'config', 'core.worktree', wtQuiet);
+    brk('B core.worktree set to another repository', wt, /^DIFF   Spixi\/A\.cs \[no symbols, every branch\] · base Spixi\/A\.cs:5 "1" .* "2"/);
+    brk('B a string past #else only with three symbols', mk({ [A]: HOLE3('A && B && C', 'Good') }, { [A]: HOLE3('A && B && C', 'Evil') }), /^DIFF   Spixi\/A\.cs \[symbols: A B C\] · base Spixi\/A\.cs:10 "Good" \(IdentifierToken\) · head Spixi\/A\.cs:10 "Evil" \(IdentifierToken\)$/);
     const HOLE = (cond, call) => C('#if ' + cond + '\n        string s = @"\n#else\n        /*\n#endif\n        "; ' + call + '(); /*\n#endif\n        */\n#endif\n');
     brk('B string past #else only with ANDROID', mk({ [A]: HOLE('ANDROID', 'Good') }, { [A]: HOLE('ANDROID', 'Evil') }), /^DIFF   Spixi\/A\.cs \[symbols: ANDROID\] · base Spixi\/A\.cs:10 "Good" \(IdentifierToken\) · head Spixi\/A\.cs:10 "Evil" \(IdentifierToken\)$/);
     brk('B string past #else only with two symbols', mk({ [A]: HOLE('ANDROID && SPIXI_DEV_COEXIST', 'Good') }, { [A]: HOLE('ANDROID && SPIXI_DEV_COEXIST', 'Evil') }), /^DIFF   Spixi\/A\.cs \[symbols: ANDROID SPIXI_DEV_COEXIST\] · base Spixi\/A\.cs:10 "Good" \(IdentifierToken\) · head Spixi\/A\.cs:10 "Evil" \(IdentifierToken\)$/);
@@ -202,7 +241,12 @@ export default async function ({ ok, root }) {
     brk('B --js code appended at the end', mk({ 'src/a.js': 'var a = 1;\n' }, { 'src/a.js': 'var a = 1;\nvar b = 2;\n' }), /^DIFF   src\/a\.js \[module\] · base src\/a\.js: end of file · head src\/a\.js:2 "var" \(var\+nl\)$/, ['--js']);
     brk('B --js a statement moved to its own line', mk({ 'src/a.js': 'var a = 1; var b = 2;\n' }, { 'src/a.js': 'var a = 1;\nvar b = 2;\n' }), /^DIFF   src\/a\.js \[module\] · base src\/a\.js:1 "var" \(var\) · head src\/a\.js:2 "var" \(var\+nl\)$/, ['--js']);
     brk('B --js a line break inside a comment after return', mk({ 'src/a.js': 'function f() { return /* x */ y; }\n' }, { 'src/a.js': 'function f() { return /* x\n */ y; }\n' }), /^DIFF   src\/a\.js \[module\] · base src\/a\.js:1 "y" \(name\) · head src\/a\.js:2 "y" \(name\+nl\)$/, ['--js']);
-    brk('B --js the head parses only in another goal', mk({ 'src/a.js': 'var a = 1;\n' }, { 'src/a.js': 'var a = 1;\n<!-- a script-only comment\n' }), /^DIFF   src\/a\.js \[the head does not parse as a module: .+\] · base src\/a\.js: end of file · head src\/a\.js: end of file$/, ['--js']);
+    brk('B --js the head parses only in another goal', mk({ 'src/a.js': 'var a = 1;\n' }, { 'src/a.js': 'var a = 1;\n<!-- a script-only comment\n' }), /^DIFF   src\/a\.js \[the head does not parse as a module: [^\]]+\]$/, ['--js']);
+    brk('B --js a goal-dependent comment (the script reads <!--)', mk({ 'src/a.js': 'var a = 1, b = 2;\nvar r = a <!--b /*\ngood() //*/\n' }, { 'src/a.js': 'var a = 1, b = 2;\nvar r = a <!--b /*\nevil() //*/\n' }), /^DIFF   src\/a\.js \[script\] · base src\/a\.js:3 "good" \(name\+nl\) · head src\/a\.js:3 "evil" \(name\+nl\)$/, ['--js']);
+    brk('B --js a mapped .js → .mjs rename', mk({ 'src/a.js': 'var a = 1;\n' }, { 'src/a.js': null, 'src/a.mjs': 'var a = 1;\n' }), /^RENAME src\/a\.js → src\/a\.mjs \(a \.js \/ \.mjs rename changes how the file is loaded\)$/, ['--js', '--rename-map', mapFile({ files: { 'src/a.js': 'src/a.mjs' } })]);
+    brk('B --js the last statement deleted', mk({ 'src/a.js': 'var a = 1;\nvar b = 2;\n' }, { 'src/a.js': 'var a = 1;\n' }), /^DIFF   src\/a\.js \[module\] · base src\/a\.js:2 "var" \(var\+nl\) · head src\/a\.js: end of file$/, ['--js']);
+    brk('B --js a U+2028 inside a comment after return', mk({ 'src/a.js': 'function f() { return /* x */ y; }\n' }, { 'src/a.js': 'function f() { return /* x  */ y; }\n' }), /^DIFF   src\/a\.js \[module\] · base src\/a\.js:1 "y" \(name\) · head src\/a\.js:2 "y" \(name\+nl\)$/, ['--js']);
+    brk('B --js a CR inside a comment after return', mk({ 'src/a.js': 'function f() { return /* x */ y; }\n' }, { 'src/a.js': 'function f() { return /* x\r */ y; }\n' }), /^DIFF   src\/a\.js \[module\] · base src\/a\.js:1 "y" \(name\) · head src\/a\.js:2 "y" \(name\+nl\)$/, ['--js']);
     ok(/^token-equal: base [0-9a-f]{12} · head [0-9a-f]{12} · C# lexer Roslyn \d+\.\d+\.\d+\S* · map none$/.test(b1.lines[0]), 'S1PROOF-B head line: the two commits, the Roslyn version and the map (got ' + JSON.stringify(b1.lines[0]) + ')');
 
     /* ── E: errors, exit 2 ── */
@@ -211,7 +255,8 @@ export default async function ({ ok, root }) {
     err('E unknown argument', cli(['--repo', rq, '--base', 'HEAD^', '--head', 'HEAD', '--nope']), /unknown argument: --nope/);
     err('E unknown revision', cli(['--repo', rq, '--base', 'no-such-rev-1234', '--head', 'HEAD']), /ERROR not a commit: no-such-rev-1234/);
     const plain = pjoin(tmp, 'plain'); mkdirSync(plain);
-    err('E not a git repository', cli(['--repo', plain, '--base', 'HEAD^', '--head', 'HEAD']), /ERROR/);
+    err('E not a git repository', cli(['--repo', plain, '--base', 'HEAD^', '--head', 'HEAD']), /ERROR --repo: not a git repository: /);
+    err('E base and head the same commit', cli(['--repo', rq, '--base', 'HEAD', '--head', 'HEAD~0']), /--base and --head are the same commit/);
     err('E map not JSON', runOn(rq, ['--rename-map', mapFile('{ identifiers: ')]), /--rename-map: /);
     err('E map unknown key', runOn(rq, ['--rename-map', mapFile({ identifiers: { Foo: 'Bar' }, extra: 1 })]), /unknown key extra/);
     const kw = mapFile({ identifiers: { class: 'Klass' } });
@@ -222,9 +267,13 @@ export default async function ({ ok, root }) {
     err('E map reserved name as the target', runOn(rq, ['--rename-map', mapFile({ identifiers: { Foo: 'var' } })]), NPI);
     err('E map non-ASCII letter', runOn(rq, ['--rename-map', mapFile({ identifiers: { Facade: 'Fa\u00e7ade' } })]), NPI);
     err('E map two names to one target', runOn(rq, ['--rename-map', mapFile({ identifiers: { Foo: 'Same', Bar: 'Same' } })]), /two names map to Same/);
+    err('E map chain', runOn(rq, ['--rename-map', mapFile({ identifiers: { Foo: 'Bar', Bar: 'Baz' } })]), /Bar is both a name and a target \(no chains or swaps\)/);
+    err('E map swap', runOn(rq, ['--rename-map', mapFile({ identifiers: { Foo: 'Bar', Bar: 'Foo' } })]), /is both a name and a target \(no chains or swaps\)/);
+    err('E map pattern-name target', runOn(rq, ['--rename-map', mapFile({ identifiers: { Foo: 'Select' } })]), /Select is a name the language binds by pattern/);
+    err('E map pattern-name key', runOn(rq, ['--rename-map', mapFile({ identifiers: { GetEnumerator: 'Items' } })]), /GetEnumerator is a name the language binds by pattern/);
     err('E map two files to one target', runOn(rq, ['--rename-map', mapFile({ files: { 'Spixi/P.cs': 'Spixi/Q.cs', 'Spixi/R.cs': 'Spixi/Q.cs' } })]), /two files map to Spixi\/Q\.cs/);
     err('E 11 condition symbols', runOn(mk({ [A]: SYMS(11, 'one') }, { [A]: SYMS(11, 'two') })), /more than 10 condition symbols/);
-    err('E TOKEQ_DOTNET missing', runOn(rq, [], { TOKEQ_DOTNET: '/nonexistent' }), /ERROR/);
+    err('E TOKEQ_DOTNET missing', runOn(rq, [], { TOKEQ_DOTNET: '/nonexistent' }), /ERROR \/nonexistent: spawnSync \/nonexistent ENOENT/);
     err('E C# not UTF-8', runOn(mk({ [A]: 'class A { }\n' }, { [A]: Buffer.from([0x63, 0x6c, 0x61, 0x73, 0x73, 0x20, 0xff, 0x0a]) })), /not valid text/);
     err('E C# with a UTF-8 BOM and a bad byte', runOn(mk({ [A]: 'class A { }\n' }, { [A]: Buffer.from([0xef, 0xbb, 0xbf, 0x63, 0x6c, 0x61, 0x73, 0x73, 0x20, 0xc3, 0x28, 0x0a]) })), /not valid text/);
     err('E C# in UTF-16 with a lone surrogate', runOn(mk({ [A]: 'class A { }\n' }, { [A]: Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from('class A { int ', 'utf16le'), Buffer.from([0x00, 0xd8]), Buffer.from(' = 0; }\n', 'utf16le')]) })), /not valid text/);

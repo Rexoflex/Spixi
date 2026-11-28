@@ -17,8 +17,12 @@
  *   files: the old path (deleted in head) is compared with the new path (added in head); a pairing comes only from the map
  *     (git's rename detection, -M, only labels a rename the map does not name, as a difference). A mapped C# rename that
  *     makes the name a generated-code name for the compiler (*.g.cs, *.designer.cs …) or stops it being one is a difference.
- *   The identifiers must be one to one, and no target may already be an identifier of the base file (a merge of two
- *     names); such a pair is a difference.
+ *   The identifiers are matched by the name the compiler binds (escapes decoded, format characters and `@` removed); they
+ *     must be one to one, with no chain or swap (a target that is also a key) and no name the language binds by pattern
+ *     (GetEnumerator, Dispose, Add, Select, Deconstruct, ToString …): those are exit 2. No target may already name
+ *     something anywhere in the base tree — an identifier of any app C# file in any view, or a word in any .xaml file under
+ *     Spixi/: each such place is a CAPTURE row (a difference). The map also renames identifiers in #if
+ *     conditions and #pragma warning lists.
  *
  * Exit: 0 = every changed file of the compared kinds has equal tokens · 1 = a difference (printed as file:line of the
  * first differing token on each side), a new file, a deleted file, a rename outside the map, or a changed file that is not
@@ -30,17 +34,24 @@
  * (each subset lexed by the compiler's preprocessor; a DIFF row names the view: [no symbols, every branch] or
  * [symbols: A B]).
  * WHAT IT DOES NOT PROVE: that a comment says a true thing; that a file outside the compared kinds did not change (they are
- * counted as "not compared"; the ones under Spixi/ and every .cs are named); that a renamed name is renamed everywhere it is
- * bound: other files are the compile's proof, and a name bound by a string (XAML bindings, nameof / CallerMemberName
- * values, reflection, JSON) is outside both; that the compiled program is byte-equal where the compiler puts source text
- * or line numbers into it ([CallerArgumentExpression], [CallerLineNumber], #line, stack-trace lines);
+ * counted as "not compared"; the ones under Spixi/, every .cs and the build files are named — compiled C# outside isAppCs,
+ * as Spixi/Platforms/MacCatalyst/RocksDbSharp/** and Spixi-PushService/**, is named, not compared); the files the compiler
+ * reads are the CHECKED-OUT files, and this tool compares the committed blobs (a .gitattributes eol / ident / filter /
+ * working-tree-encoding rule can make them differ: a changed .gitattributes is named); that a rename is safe where the
+ * capture test cannot see: a target that only a name declared OUTSIDE the repository already uses (Ixian-Core, the
+ * framework, XAML-generated members, inherited members a base type calls by name) — a map target must be a new name;
+ * names bound by a string at run time (XAML bindings, nameof / CallerMemberName values, reflection, JSON, `dynamic`
+ * members, enum / record / anonymous-type ToString output); a mapped FILE rename changes [CallerFilePath] values, the
+ * metadata names of `file` types and the order of partial parts; that the compiled program is byte-equal where the
+ * compiler puts source text or line numbers into it ([CallerArgumentExpression], [CallerLineNumber], #line, stack-trace
+ * lines); --base equal to --head is exit 2;
  * that the Roslyn of this SDK lexes every future syntax like the compiler of another SDK (the version is printed); acorn is
  * not the WebView's JS engine (a token acorn reads differently from the engine is out of reach).
  * Needs: git and a .NET 8+ SDK on the PATH (TOKEQ_DOTNET names another dotnet). The lexer is built once per source hash
  * into the user's cache folder (never into the tree) and reused. */
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync, copyFileSync, realpathSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync, copyFileSync, realpathSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -58,7 +69,7 @@ class ToolError extends Error {}
 export const isPageJs = (p) => p.startsWith('src/') && /\.(js|mjs)$/i.test(p);
 
 /* one line of output must not carry a control character of the file (a path or a token text from the tree) */
-const clean = (s) => String(s).replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]|\p{Cf}/gu, (c) => '\\u' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
+const clean = (s) => String(s).replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]|\p{Cf}/gu, (c) => { const cp = c.codePointAt(0); return cp > 0xffff ? '\\u{' + cp.toString(16).toUpperCase() + '}' : '\\u' + cp.toString(16).toUpperCase().padStart(4, '0'); });
 /* a token text for a person: JSON, cut at 60 characters, and every format character (U+200D, U+202E, …: invisible or
  * reordering) written as \\uXXXX so that it shows */
 const show = (t) => clean(t.length > 60 ? JSON.stringify(t.slice(0, 57) + '…') : JSON.stringify(t));
@@ -119,14 +130,15 @@ function resolveRev(repo, rev) {
 export function rawDiff(repo, base, head, renames) {
   // --no-relative: a diff.relative setting must not cut the diff to a subfolder. The output is read as bytes: a path that
   // is not valid UTF-8 is an error (two such paths could decode to the same text and hide one file).
-  const raw = git(repo, ['diff', '--raw', '-z', '--no-relative', renames ? '-M' : '--no-renames', '--no-color', '--no-ext-diff', '--no-textconv', '--ignore-submodules=none', base, head, '--'], 'buffer');
+  // --no-abbrev: full object ids (an abbreviated id is resolved as a ref name first, and a ref can carry that name)
+  const raw = git(repo, ['diff', '--raw', '-z', '--no-abbrev', '--no-relative', renames ? '-M' : '--no-renames', '--no-color', '--no-ext-diff', '--no-textconv', '--ignore-submodules=none', base, head, '--'], 'buffer');
   let out;
   try { out = new TextDecoder('utf-8', { fatal: true }).decode(raw); } catch { throw new ToolError('git diff: a changed path is not valid UTF-8'); }
   const parts = out.split('\0');
   const list = [];
   for (let i = 0; i < parts.length - 1;) {
     const meta = parts[i++];
-    const m = /^:(\d{6}) (\d{6}) ([0-9a-f]+) ([0-9a-f]+) ([A-Z])(\d*)$/.exec(meta);
+    const m = /^:(\d{6}) (\d{6}) ([0-9a-f]{40}(?:[0-9a-f]{24})?) ([0-9a-f]{40}(?:[0-9a-f]{24})?) ([A-Z])(\d*)$/.exec(meta);
     if (!m) throw new ToolError('git diff --raw: a line this tool cannot read: ' + clean(meta));
     const status = m[5];
     const e = { status, oldMode: m[1], newMode: m[2], oldSha: m[3], newSha: m[4] };
@@ -146,8 +158,8 @@ function readMap(file) {
   try { m = JSON.parse(readFileSync(file, 'utf8')); } catch (e) { throw new UsageError('--rename-map: ' + clean(e.message)); }
   if (!m || typeof m !== 'object' || Array.isArray(m)) throw new UsageError('--rename-map: not a JSON object');
   for (const k of Object.keys(m)) if (k !== 'identifiers' && k !== 'files') throw new UsageError('--rename-map: unknown key ' + clean(k));
-  const files = m.files || {};
-  if (typeof files !== 'object' || Array.isArray(files)) throw new UsageError('--rename-map: "files" is not an object');
+  const files = m.files === undefined ? {} : m.files;
+  if (!files || typeof files !== 'object' || Array.isArray(files)) throw new UsageError('--rename-map: "files" is not an object');
   const targets = new Set();
   for (const [from, to] of Object.entries(files)) {
     if (typeof to !== 'string' || !to || !from || from === to) throw new UsageError('--rename-map: a bad file entry ' + clean(from));
@@ -155,7 +167,8 @@ function readMap(file) {
     targets.add(to);
   }
   if (m.identifiers !== undefined && (typeof m.identifiers !== 'object' || m.identifiers === null || Array.isArray(m.identifiers))) throw new UsageError('--rename-map: "identifiers" is not an object');
-  return { files, path: resolve(file) };
+  const identifiers = m.identifiers === undefined ? {} : m.identifiers;
+  return { files, identifiers, path: resolve(file) };
 }
 
 // ─────────────────────────────── the C# lexer ───────────────────────────────
@@ -175,6 +188,12 @@ function run(cmd, args, opts = {}) {
 export function buildLexer() {
   const cache = join(process.env.XDG_CACHE_HOME || join(homedir(), '.cache'), 'spixi-tokeq');
   mkdirSync(cache, { recursive: true, mode: 0o700 });
+  if (process.platform !== 'win32') {
+    // the cache must be ours and closed to others (XDG_CACHE_HOME may point anywhere); else a foreign dll could run here
+    const st = lstatSync(cache);
+    if (!st.isDirectory() || (typeof process.getuid === 'function' && st.uid !== process.getuid()) || (st.mode & 0o022) !== 0)
+      throw new ToolError('the lexer cache ' + cache + ' is not a folder of this user closed to others (mode ' + (st.mode & 0o777).toString(8) + ')');
+  }
   // the SDK version as the build sees it (the build runs below the cache folder, so a global.json of the caller's
   // folder does not count)
   const v = run(dotnet(), ['--version'], { cwd: cache });
@@ -184,7 +203,8 @@ export function buildLexer() {
   const dir = join(cache, h.digest('hex').slice(0, 16));
   const dll = join(dir, 'out', 'tokeq.dll');
   if (existsSync(dll)) return dll;
-  if (existsSync(dir)) rmSync(dir, { recursive: true, force: true });   // a broken entry of our own cache: build again
+  if (existsSync(dir) && !existsSync(dll)) rmSync(dir, { recursive: true, force: true });   // a broken entry of our own cache: build again
+  if (existsSync(dll)) return dll;   // another run finished it meanwhile
   const work = mkdtempSync(dir + '.build-');
   try {
     for (const f of TOOL_FILES) copyFileSync(join(TOOL_DIR, f), join(work, f));
@@ -262,11 +282,14 @@ export const generatedName = (p) => {
 
 /** → { base, head, roslyn, acorn, rows: [{ path, from?, kind, verdict, text | diff }], notCompared, otherSpixi, notes, pass } ; throws on errors */
 export async function runCheck({ repo: repoArg, base, head, map: mapFile, js }) {
-  let repo;
-  try { repo = git(repoArg, ['rev-parse', '--show-toplevel']).trim(); } catch (e) { throw new ToolError('--repo: not a git work tree: ' + clean(repoArg)); }
+  // git runs in --repo itself (not in a top level that a core.worktree setting could point elsewhere); --no-relative keeps
+  // a diff.relative setting from cutting the diff to that folder
+  const repo = repoArg;
+  try { git(repo, ['rev-parse', '--git-dir']); } catch (e) { throw new ToolError('--repo: not a git repository: ' + clean(repoArg)); }
   const baseSha = resolveRev(repo, base);
   const headSha = resolveRev(repo, head);
-  const map = mapFile ? readMap(mapFile) : { files: {}, path: null };
+  if (baseSha === headSha) throw new ToolError('--base and --head are the same commit (' + baseSha.slice(0, 12) + '): nothing would be checked');
+  const map = mapFile ? readMap(mapFile) : { files: {}, identifiers: {}, path: null };
   // The verdicts come from a diff WITHOUT rename detection: a path pair is compared only when the map names it (base
   // path deleted, head path added). git's rename detection (-M) only labels a new file that git sees as a rename the map
   // does not name.
@@ -281,7 +304,10 @@ export async function runCheck({ repo: repoArg, base, head, map: mapFile, js }) 
   const otherSpixi = [];   // changed files under Spixi/ that are not compared (a .csproj, .xaml, resource …): a look by hand
   // named for a look by hand: every changed file under Spixi/ (any letter case: a case-insensitive checkout compiles
   // spixi/X.cs too) and every .cs file that is not compared
-  const skip = (...paths) => { notCompared++; for (const p of paths) if ((/^spixi\//i.test(p) || /\.cs$/i.test(p)) && !otherSpixi.includes(p)) otherSpixi.push(p); };
+  // and every file that changes how the compiler reads the tree: .gitattributes (eol, ident, filters, encoding at checkout),
+  // .editorconfig, Directory.Build.* / Directory.Packages.props, *.csproj / *.props / *.targets, nuget.config, global.json
+  const BUILD_FILE = /(^|\/)(\.gitattributes|\.editorconfig|directory\.build\.[a-z]+|directory\.packages\.props|nuget\.config|global\.json)$|\.(csproj|props|targets|shproj|projitems)$/i;
+  const skip = (...paths) => { notCompared++; for (const p of paths) if ((/^spixi\//i.test(p) || /\.cs$/i.test(p) || BUILD_FILE.test(p)) && !otherSpixi.includes(p)) otherSpixi.push(p); };
   const addRow = (r) => rows.push(r);
   const REG = (mode) => REGULAR.has(mode);
   const gone = new Map(); const added = new Map();
@@ -294,6 +320,7 @@ export async function runCheck({ repo: repoArg, base, head, map: mapFile, js }) 
     const k = kindOf(to) || kindOf(from);
     if (!k) { skip(from, to); continue; }
     if (kindOf(to) !== kindOf(from)) { addRow({ path: to, from, kind: k, verdict: 'RENAME', text: 'the map renames it to another kind of file' }); continue; }
+    if (k === 'js' && /\.mjs$/i.test(from) !== /\.mjs$/i.test(to)) { addRow({ path: to, from, kind: k, verdict: 'RENAME', text: 'a .js / .mjs rename changes how the file is loaded' }); continue; }
     if (!REG(d.oldMode) || !REG(a.newMode)) { addRow({ path: to, from, kind: k, verdict: 'MODE', text: 'not a regular file on one side' }); continue; }
     if (k === 'cs' && generatedName(from) !== generatedName(to)) { addRow({ path: to, from, kind: k, verdict: 'RENAME', text: 'the new name ' + (generatedName(to) ? 'marks' : 'no longer marks') + ' the file as generated code for the compiler' }); continue; }
     pairs.push({ path: to, from, kind: k, oldSha: d.oldSha, newSha: a.newSha });
@@ -328,6 +355,35 @@ export async function runCheck({ repo: repoArg, base, head, map: mapFile, js }) 
     const dll = buildLexer();
     roslyn = lexer(dll, ['version']).trim().split(' ')[1] || '?';
     if (map.path) lexer(dll, ['checkmap', map.path]);   // the identifiers are checked even when no C# file changed
+    const targets = Object.values(map.identifiers);
+    if (targets.length) {
+      // The capture test: a target of the map that already names something ANYWHERE in the base — an identifier of any app
+      // C# file in any view (a partial class, a `using` in a file the commit does not touch), or a word in any other text
+      // file under Spixi/ (XAML x:Name, bindings, event handlers). The rename would then merge two names.
+      const tree = git(repo, ['ls-tree', '-r', '-z', '--full-tree', baseSha], 'buffer').toString('utf8').split('\0').filter(Boolean)
+        .map((l) => { const m = /^(\d{6}) (\w+) ([0-9a-f]{40}(?:[0-9a-f]{24})?)\t([\s\S]*)$/.exec(l); if (!m) throw new ToolError('git ls-tree: a line this tool cannot read'); return { mode: m[1], type: m[2], sha: m[3], path: m[4] }; })
+        .filter((e) => e.type === 'blob');
+      const list = [];
+      const wordRe = new RegExp('(^|[^A-Za-z0-9_])(' + targets.join('|') + ')(?![A-Za-z0-9_])');
+      tree.forEach((e, i) => {
+        if (isAppCs(e.path)) { const f = join(tmp, 'c' + i + '.cs'); writeFileSync(f, git(repo, ['cat-file', 'blob', e.sha], 'buffer')); list.push({ id: String(i), file: f, path: e.path }); return; }
+        if (!/^spixi\/.*\.xaml$/i.test(e.path)) return;   // XAML: x:Name fields, bindings, event handler names
+        const buf = git(repo, ['cat-file', 'blob', e.sha], 'buffer');
+        if (buf.includes(0)) return;   // a binary file
+        const lines = buf.toString('utf8').split('\n');
+        for (let n = 0; n < lines.length; n++) { const m = wordRe.exec(lines[n]); if (m) { addRow({ path: e.path, kind: 'map', verdict: 'CAPTURE', text: 'the map\'s target ' + m[2] + ' already stands here at line ' + (n + 1) }); break; } }
+      });
+      if (list.length) {
+        const lf = join(tmp, 'capture.jsonl');
+        writeFileSync(lf, list.map((x) => JSON.stringify({ id: x.id, file: x.file })).join('\n') + '\n');
+        const byId = new Map(list.map((x) => [x.id, x.path]));
+        for (const l of lexer(dll, ['capture', map.path, lf]).split('\n').filter(Boolean)) {
+          const r = JSON.parse(l);
+          if (!byId.has(r.id)) throw new ToolError('the lexer answered for an unknown file');
+          addRow({ path: byId.get(r.id), kind: 'map', verdict: 'CAPTURE', text: 'the map\'s target ' + r.name + ' already names something here at line ' + r.line });
+        }
+      }
+    }
     if (cs.length) {
       const lines = [];
       cs.forEach((p, i) => {
@@ -356,12 +412,18 @@ export async function runCheck({ repo: repoArg, base, head, map: mapFile, js }) 
         const dec = new TextDecoder('utf-8', { fatal: true });
         let bt, ht;
         try { bt = dec.decode(git(repo, ['cat-file', 'blob', p.oldSha], 'buffer')); ht = dec.decode(git(repo, ['cat-file', 'blob', p.newSha], 'buffer')); } catch (e) { if (e instanceof ToolError) throw e; throw new ToolError(p.path + ' is not valid UTF-8'); }
-        const b = jsTokens(ac, bt, null, p.from);
-        const h = jsTokens(ac, ht, b.goal, p.path);
-        if (h.toks === null) { addRow({ path: p.path, from: p.from, kind: 'js', verdict: 'DIFF', diff: { base: null, head: null, view: 'the head does not parse as a ' + b.goal + ': ' + h.error } }); continue; }
-        const d = firstDiff(b.toks, h.toks);
-        if (d === null) addRow({ path: p.path, from: p.from, kind: 'js', verdict: 'EQUAL', text: 'tokens equal (' + b.goal + ')' });
-        else addRow({ path: p.path, from: p.from, kind: 'js', verdict: 'DIFF', diff: { base: d.base, head: d.head, view: b.goal } });
+        // every goal the base parses in (a classic script may also parse as a module, and the two read `<!--` differently);
+        // the head must parse in each of them and give the same tokens in each
+        const goals = (/\.mjs$/i.test(p.from) ? ['module'] : ['module', 'script']).map((g) => jsTokens(ac, bt, g, p.from)).filter((x) => x.toks !== null);
+        if (!goals.length) throw new ToolError('acorn cannot read ' + p.from + ' in the base');
+        let row = null;
+        for (const b of goals) {
+          const h = jsTokens(ac, ht, b.goal, p.path);
+          if (h.toks === null) { row = { path: p.path, from: p.from, kind: 'js', verdict: 'DIFF', diff: { base: null, head: null, view: 'the head does not parse as a ' + b.goal + ': ' + h.error, noTokens: true } }; break; }
+          const d = firstDiff(b.toks, h.toks);
+          if (d !== null) { row = { path: p.path, from: p.from, kind: 'js', verdict: 'DIFF', diff: { base: d.base, head: d.head, view: b.goal } }; break; }
+        }
+        addRow(row || { path: p.path, from: p.from, kind: 'js', verdict: 'EQUAL', text: 'tokens equal (' + goals.map((g) => g.goal).join(', ') + ')' });
       }
     }
   } finally {
@@ -380,12 +442,13 @@ export function textReport(res, mapFile) {
   const at = (side, p, t) => (t ? clean(p) + ':' + t.line + ' ' + show(t.text) + ' (' + t.kind + ')' : clean(p) + ': end of file');
   for (const r of res.rows) {
     const name = clean(r.from && r.from !== r.path ? r.from + ' → ' + r.path : r.path);
-    if (r.verdict === 'DIFF') out.push('DIFF   ' + name + (r.diff.view ? ' [' + clean(r.diff.view) + ']' : '') + ' · base ' + at('base', r.from || r.path, r.diff.base) + ' · head ' + at('head', r.path, r.diff.head));
+    if (r.verdict === 'DIFF' && r.diff.noTokens) out.push('DIFF   ' + name + ' [' + clean(r.diff.view) + ']');
+    else if (r.verdict === 'DIFF') out.push('DIFF   ' + name + (r.diff.view ? ' [' + clean(r.diff.view) + ']' : '') + ' · base ' + at('base', r.from || r.path, r.diff.base) + ' · head ' + at('head', r.path, r.diff.head));
     else out.push(r.verdict.padEnd(6) + ' ' + name + ' (' + clean(r.text) + ')');
   }
   for (const n of res.notes) out.push('note: ' + clean(n));
   out.push('not compared: ' + res.notCompared + ' changed file' + (res.notCompared === 1 ? '' : 's') + ' of other kinds' +
-    (res.otherSpixi.length ? ' (under Spixi/ or C#, look at them by hand: ' + res.otherSpixi.slice(0, 5).map(clean).join(', ') + (res.otherSpixi.length > 5 ? ', … ' + (res.otherSpixi.length - 5) + ' more' : '') + ')' : ''));
+    (res.otherSpixi.length ? ' (under Spixi/, C# or build files, look at them by hand: ' + res.otherSpixi.slice(0, 5).map(clean).join(', ') + (res.otherSpixi.length > 5 ? ', … ' + (res.otherSpixi.length - 5) + ' more' : '') + ')' : ''));
   const bad = res.rows.filter((r) => r.verdict !== 'EQUAL').length;
   out.push(res.pass ? 'RESULT EQUAL (' + res.rows.length + ' file' + (res.rows.length === 1 ? '' : 's') + ' compared)' : 'RESULT DIFFERENT (' + bad + ' of ' + res.rows.length + ' files)');
   return out.join('\n') + '\n';

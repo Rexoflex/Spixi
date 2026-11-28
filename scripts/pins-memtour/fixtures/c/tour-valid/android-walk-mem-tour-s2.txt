@@ -1,0 +1,28 @@
+12-01 10:02:01.000 4242 4260 I DOTNET  : 12-01 10:02:01.0000|info|1: [P1] mem tag=s2 up=227 gc0=19 gc1=11 heapkb=20207 allockb=520007 commitkb=40207 fragkb=3027 wv=8 jheapkb=9027
+12-01 10:02:02.000 4242 4260 I DOTNET  : 12-01 10:02:02.0000|info|1: [P1] mem tag=tick up=223 gc0=15 gc1=7 heapkb=20203 allockb=520003 commitkb=40203 fragkb=3023 wv=4 jheapkb=9023
+12-01 10:02:03.000 4242 4260 I DOTNET  : 12-01 10:02:03.0000|info|1: [P1] chat read rows=50 passes=1 ms=12
+12-01 10:02:03.500 4242 4260 I DOTNET  : 12-01 10:02:03.5000|info|1: [P1] chat media thumbs=48 hit=0 pre=48 voice=0 vpre=0 held=0 q=0
+12-01 10:02:04.000 4242 4260 I DOTNET  : 12-01 10:02:04.0000|info|1: [WEBVIEW] WARNING [P1] shell send loadmore dt=14 (file:///android_asset/html/chat.html:123)
+12-01 10:02:04.100 4242 4260 I DOTNET  : 12-01 10:02:04.1000|info|1: [P1] chat load last-in-window=0 type=4 local=0
+12-01 10:02:10.000 4242 4260 I DOTNET  : 12-01 10:02:10.0000|info|1: [WEBVIEW] WARNING [P1] shell send viewimage dt=30 (file:///android_asset/html/chat.html:123)
+12-01 10:02:10.300 4242 4260 I DOTNET  : 12-01 10:02:10.3000|info|1: [WEBVIEW] WARNING [P1] shell overlay-open first=100 (file:///android_asset/html/chat.html:123)
+12-01 10:02:13.000 4242 4260 I DOTNET  : 12-01 10:02:13.0000|info|1: [WEBVIEW] WARNING [P1] shell send viewimage dt=31 (file:///android_asset/html/chat.html:123)
+12-01 10:02:13.300 4242 4260 I DOTNET  : 12-01 10:02:13.3000|info|1: [WEBVIEW] WARNING [P1] shell overlay-open first=101 (file:///android_asset/html/chat.html:123)
+12-01 10:02:16.000 4242 4260 I DOTNET  : 12-01 10:02:16.0000|info|1: [WEBVIEW] WARNING [P1] shell send viewimage dt=32 (file:///android_asset/html/chat.html:123)
+12-01 10:02:16.300 4242 4260 I DOTNET  : 12-01 10:02:16.3000|info|1: [WEBVIEW] WARNING [P1] shell overlay-open first=102 (file:///android_asset/html/chat.html:123)
+12-01 10:02:19.000 4242 4260 I DOTNET  : 12-01 10:02:19.0000|info|1: [WEBVIEW] WARNING [P1] shell send viewimage dt=33 (file:///android_asset/html/chat.html:123)
+12-01 10:02:19.300 4242 4260 I DOTNET  : 12-01 10:02:19.3000|info|1: [WEBVIEW] WARNING [P1] shell overlay-open first=103 (file:///android_asset/html/chat.html:123)
+12-01 10:02:22.000 4242 4260 I DOTNET  : 12-01 10:02:22.0000|info|1: [WEBVIEW] WARNING [P1] shell send viewimage dt=34 (file:///android_asset/html/chat.html:123)
+12-01 10:02:22.300 4242 4260 I DOTNET  : 12-01 10:02:22.3000|info|1: [WEBVIEW] WARNING [P1] shell overlay-open first=104 (file:///android_asset/html/chat.html:123)
+12-01 10:02:25.000 4242 4260 I DOTNET  : 12-01 10:02:25.0000|info|1: [WEBVIEW] WARNING [P1] shell send viewimage dt=35 (file:///android_asset/html/chat.html:123)
+12-01 10:02:25.300 4242 4260 I DOTNET  : 12-01 10:02:25.3000|info|1: [WEBVIEW] WARNING [P1] shell overlay-open first=105 (file:///android_asset/html/chat.html:123)
+12-01 10:02:28.000 4242 4260 I DOTNET  : 12-01 10:02:28.0000|info|1: [WEBVIEW] WARNING [P1] shell send viewimage dt=36 (file:///android_asset/html/chat.html:123)
+12-01 10:02:28.300 4242 4260 I DOTNET  : 12-01 10:02:28.3000|info|1: [WEBVIEW] WARNING [P1] shell overlay-open first=106 (file:///android_asset/html/chat.html:123)
+12-01 10:02:31.000 4242 4260 I DOTNET  : 12-01 10:02:31.0000|info|1: [WEBVIEW] WARNING [P1] shell send viewimage dt=37 (file:///android_asset/html/chat.html:123)
+12-01 10:02:31.300 4242 4260 I DOTNET  : 12-01 10:02:31.3000|info|1: [WEBVIEW] WARNING [P1] shell overlay-open first=107 (file:///android_asset/html/chat.html:123)
+12-01 10:02:34.000 4242 4260 I DOTNET  : 12-01 10:02:34.0000|info|1: [WEBVIEW] WARNING [P1] shell send viewimage dt=38 (file:///android_asset/html/chat.html:123)
+12-01 10:02:34.300 4242 4260 I DOTNET  : 12-01 10:02:34.3000|info|1: [WEBVIEW] WARNING [P1] shell overlay-open first=108 (file:///android_asset/html/chat.html:123)
+12-01 10:02:37.000 4242 4260 I DOTNET  : 12-01 10:02:37.0000|info|1: [WEBVIEW] WARNING [P1] shell send viewimage dt=39 (file:///android_asset/html/chat.html:123)
+12-01 10:02:37.300 4242 4260 I DOTNET  : 12-01 10:02:37.3000|info|1: [WEBVIEW] WARNING [P1] shell overlay-open first=109 (file:///android_asset/html/chat.html:123)
+12-01 10:02:50.000 4242 4260 I DOTNET  : 12-01 10:02:50.0000|info|1: [P1] mem tag=s2 up=220 gc0=12 gc1=4 heapkb=20200 allockb=520000 commitkb=40200 fragkb=3020 wv=1 jheapkb=9020
+12-01 10:02:55.000 4242 4260 I DOTNET  : 12-01 10:02:55.0000|info|1: [P1] mem tag=tick up=221 gc0=13 gc1=5 heapkb=20201 allockb=520001 commitkb=40201 fragkb=3021 wv=2 jheapkb=9021

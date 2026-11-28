@@ -6,6 +6,7 @@ Usage:
              [-Repeats 5] [-Serial <id>] [-Apk <path>] [-KillRenderer]
              [-Flags warmidle=<0|1>,sparerearm=<0|1>,sparekeep=<0|1>,noemptydetail=<0|1>] [-SeedIndex 0,50,51,52,55] [-HistorySeed 55]
   The cold start watch (opt-in, batch walktools2): -Steps coldstart-watch -Repeats 50
+  The memory tour (opt-in, batch memtour): -Steps mem-tour (ONE tour per run; may be combined with -Flags)
 
 Walk: pre-flight, then each step x Repeats (one screenshot + one DOTNET log pull per rep), run.json after
 every rep, then adb-walk-parse.ps1 -RunDir <run folder>; the exit code is the parser's.
@@ -195,6 +196,60 @@ Batch walktools2 (item 2) - the step coldstart-watch: opt-in (never in the defau
   without a year; the parser puts t0 into a year by the parse time and each event within 180 days of t0, so a run over New Year
   keeps its order; an event dated more than 180 days before t0 would land a year later, past the 60 s bound, and is not counted. A
   phone clock that is set (NTP, by hand) between t0 and the events can move an event out of or into the window.
+Batch memtour - the step mem-tour: opt-in (never in the default list), only when named in -Steps; it runs after mem-photos and before
+  coldstart-watch. ONE tour per run (-Repeats does not change it). Usage error before any adb command: with -Calibrate; with mem-tour in
+  -Steps, a timing key of the tour that is PRESENT but not a whole number in its range (memTourSettleSec 0..900, memTourReadGapSec 0..60,
+  memTourTrimSec 0..300, memTourBackgroundSec 0..900, memTourOpens 1..50 (at most the 50 text seed chats), memTourViewerOpens 1..20,
+  memTourTopSwipes 0..40). An ABSENT key, a missing screen (home, chat, viewer), the photo tap (taps.memPhotoTile when the key is present,
+  else taps.photoTile; run.json memTour.tap names the one used), swipes.historyOlder or timing.historyMaxSwipes 0 make the step a gap:
+  memTour.status skipped, every state skipped ("no data"), no command sent. It combines with -Flags: the restart of s0 makes a new
+  process, the s0 pull must hold its own switch state line equal to the asked state (none = stop no-state-line, another = stop
+  state-differs), and that pid becomes the proven process; every later read and pull must be of it (else stop unproven-process).
+  Seven states in a fixed order; each state: logcat -c at its start, its action, its settle, 3 reads memTourReadGapSec apart (Find-Renderer,
+  dumpsys meminfo of the app pid and of the renderer when it is CONFIRMED; files meminfo-tour-<state>-<1|2|3>-app.txt / -renderer.txt), then
+  its filtered log pull android-walk-mem-tour-<state>.txt. A read or a pull whose app pid is not the tour pid ENDS the tour.
+    s0  the PROVEN restart (the pid read before = exactly one, am force-stop, am start -W, coldStartSettleSec, exactly one different pid
+        after, our app in front, a home check whose PNG is deleted; not proven = the tour stops and the run sends no further input), then
+        the door am start -n <comp> --es memtag s0 --es gc 1 (the dev build logs one [P1] mem line and runs a forced collection),
+        memTourSettleSec, the reads, the pull.
+    s1  memTourOpens times: the fa intent of the text seed chat of index k = 0, 1, ... (the address THIS script derives, Get-DevSeedAddress;
+        masked as <seed-index k>), chatSettleMs, the chat check (PNG deleted), BACK, backSettleMs; a failed check sends no BACK at the check
+        and recovers by Invoke-EnsureHome (one recovery BACK, focus-guarded, only when our app is in front; else am start -W); the opens
+        whose check passed are counted (memTour.s1 asked / opened); memQuietSec; --es memtag s1; the reads.
+    s2  the fa intent of Seed 56 (index 55), chatSettleMs, the chat check, a wait (at most 4 s) for the [P1] chat media line, the pull
+        android-walk-mem-tour-s2-open.txt; readRows = rows= of its last [P1] chat read line, mediaThumbs = thumbs= of its last [P1] chat
+        media line (absent line = absent field). Gate 1: both present and > 0, else NO swipe and NO tap (gate empty). Then swipes
+        historyOlder (historySwipeMs apart) until ONE page request is counted (the shell send loadmore lines) or historyMaxSwipes (none =
+        gate nopage, no tap), then memTourTopSwipes more swipes; then memTourViewerOpens times: the chat check, the counts of the viewer
+        lines, the photo tap, the gate viewimage = one more and frames-overlay-open at least one more than before the tap, the viewer check
+        (screens.viewer, PNG deleted), BACK, backSettleMs, a bounded wait (4 s) for one more frames-overlay-close line. Gate 2: the first
+        failed open stops the taps (gate viewer); a foreign window after a tap gets no input: the app is restarted and the restart proven
+        (Invoke-FileReset; not proven = the run halts) and the tour ENDS (status stopped; with -Flags the run stops unproven-process). Then
+        home: the chat check (a failed one with our app in front: ONE BACK and the chat check again), BACK, the home check; memQuietSec;
+        --es memtag s2; the reads. Seed 56 has 100 messages and ONE older page, so ONE page request is the rule.
+    s3  the home check, am send-trim-memory <pkg> RUNNING_LOW (the existing shape), --es memtag s3, memTourTrimSec, the reads.
+    s4  the focus check, input keyevent 3 (HOME), memTourBackgroundSec, the reads (s4); then ONLY on POSITIVE proof that a window of
+        another app is in front (Get-MemTourFocus: the focus command exits 0 in time, the lines that are exactly mCurrentFocus=null (a
+        display with no focus) are skipped, at least one line is left, and every line left is a well-formed Window{<hex> u<n> <pkg>/<cls>}
+        of another package): am send-trim-memory <pkg> HIDDEN; when the trim succeeded (exit 0, no Exception or Error text) s4t is ok,
+        memTourTrimSec, the reads (s4t, no logcat -c, no dev tag of its own). Our app in front, a focus that cannot be proven or a failed
+        or refused trim = s4t is error with no reads (no trim is sent when the focus is not proven), and the tour goes on; the s4t note
+        names the cause by ONE fixed word, "could not be proven (<word>)": timeout, exit (a non-zero exit), shape (a line of any other
+        shape: the shade, a window without a package), noline (no line but null lines); never text from the phone. Then the return
+        am start -n <comp> --es memtag s4 (an am answer "brought to the front" is not a failure: MainActivity is SingleInstance, and the
+        s4 dev line in the s4 pull shows whether the extra arrived), the focus check (at most 5 s), the s4 pull (it holds the s4 and the
+        s4t lines; both states name it).
+    s5  the home check, am start -n <comp> --es memtag s5 --es gc 1, memTourTrimSec, the reads, the pull. The app stays on Chats.
+  Any other failure in a state (a failed command, a failed check where no recovery is defined, a pid change, an app dumpsys meminfo read
+  that gives no MEMINFO) makes that state error and ENDS the tour: the later states are skipped and the phone is left as the old steps leave it (Invoke-EnsureHome). run.json memTour
+  (only in a run whose tour started): status ok | error | skipped | stopped, note, pid (the tour pid), tap, states (s0, s1, s2, s3, s4, s4t,
+  s5: state, status, note, log, reads [ n, appPid, appFile, rendererPid, rendererFile ]), s1 { asked, opened }, s2 { openLog, readRows,
+  mediaThumbs, pageRequests, swipes, viewerAsked, viewerOpened, gate }; a value that was not read is absent, never 0. No PNG is kept
+  (shot-mem-tour-*.png are deleted at once and swept). It sends the two memtag shapes (gc 1 only with s0 and s5) and the HIDDEN trim, and
+  no other new command. Left changed on the phone: the app was force-stopped and cold-started once; two forced collections ran; the
+  trim levels RUNNING_LOW and HIDDEN were sent; the dev build's 60 s [P1] mem tick line runs for the rest of that app process (until
+  the next force-stop); the text seed chats 1..memTourOpens and Seed 56 were opened (their unread state changes), its photo viewer up
+  to memTourViewerOpens times.
 Inputs: a52s.json next to this script (timing, taps, swipes, screen probes or, for chat and viewer, probe sets; the package is pinned below);
         <repo>\Claude outputs\adbwalk\walk.local.json (optional, never in git): { "seedAddresses": [...],
         "imageChatAddress": "...", "fileChatAddress": "...", "voiceChatAddress": "...", "photoChatAddress": "..."
@@ -214,6 +269,9 @@ Safety rules (Assert-AdbCommand is an allowlist of every command shape this scri
   do not depend on the focus. After a screencap the focus is read again; a foreign result deletes the PNG.
 - coldstart-watch: the events buffer is cut ON THE PHONE by grep -o to times, pids, the six am_* tags of the pinned package with
   their numeric fields, and the numeric fields of killinfo (one exact command string; see the step above)
+- mem-tour: the memtag intent has exactly the shapes am start -n <comp> --es memtag s<0-5> and the same with --es gc 1 (the script sends gc 1
+  only with s0 and s5); the trim am send-trim-memory <pkg> HIDDEN is sent only after Get-MemTourFocus PROVED a window of another package in
+  front (any other answer of it = no trim; RUNNING_LOW stays the only trim sent in the foreground); no other trim level is allowed
 - the log pull is filtered ON THE PHONE by the app pid, the Core log stamp and the app's own token grammar
   ([P1] / [CDPERF] lines, "Starting Spixi", "Network client connected to <host:port>", "Received Hello: ...", and the
   ONE exact state line "[FLAGS] warmidle=<0|1> sparerearm=<0|1> sparekeep=<0|1> noemptydetail=<0|1>": no other
@@ -232,7 +290,8 @@ Safety rules (Assert-AdbCommand is an allowlist of every command shape this scri
 - left changed on the phone after a run: the dev app stays running in front with the keyguard dismissed (it
   was force-stopped and cold-started when the coldstart step or -Calibrate ran); the tabs Apps, Wallet and
   Account were opened when a tab step ran; the dev-seed chats were opened (their unread state changes); logcat buffer size 16M until reboot and a cleared
-  log buffer; with -Apk the build is replaced; with -KillRenderer the renderer may be killed; with -Flags the four
+  log buffer; with mem-tour see its paragraph above (a cold start, two forced collections, the trims, the dev tick line for the rest of
+  that process); with -Apk the build is replaced; with -KillRenderer the renderer may be killed; with -Flags the four
   developer preferences of the dev app are changed and STAY changed after the run (the next start of the app, by any
   means, runs with them), and the app was force-stopped twice and cold-started twice before the first step.
 - no seed address and no serial in the files the SCRIPT writes (walk.log, run.json, calibrate.json, device.txt,
@@ -272,12 +331,13 @@ $script:Utf8 = New-Object System.Text.UTF8Encoding($false)
 $script:Ws = [char[]]@(32, 9, 13, 10)
 $script:AllSteps = @('coldstart', 'mem-home', 'chat-intent', 'chat-tap', 'scroll', 'resume', 'resume-long', 'network', 'mem-end', 'mem-trim',
     'resume-now', 'resume-3s', 'chatinfo', 'tab-apps', 'tab-wallet', 'tab-account', 'history', 'scroll-image',
-    'scroll-files', 'scroll-voice', 'scroll-photos', 'viewer', 'downloads', 'open-seed', 'mem-photos', 'coldstart-watch')
+    'scroll-files', 'scroll-voice', 'scroll-photos', 'viewer', 'downloads', 'open-seed', 'mem-photos', 'mem-tour', 'coldstart-watch')
 # Walk steps 2: the new steps run AFTER the old ones, so every old row keeps its place and its meaning. scroll-image
 # runs only when it is named in -Steps (it needs the local key imageChatAddress, the image seed of speed batch 1a).
 # Batch filewalk: the five file-walk steps run after scroll-image and are opt-in too (local keys and new map keys).
 # Batch walktools2 (item 2): coldstart-watch is opt-in and comes last (it force-stops and cold-starts the app in every rep).
-$script:OptInSteps = @('scroll-image', 'scroll-files', 'scroll-voice', 'scroll-photos', 'viewer', 'downloads', 'open-seed', 'mem-photos', 'coldstart-watch')
+# Batch memtour: mem-tour is opt-in, after mem-photos and before coldstart-watch (ONE tour of seven states per run).
+$script:OptInSteps = @('scroll-image', 'scroll-files', 'scroll-voice', 'scroll-photos', 'viewer', 'downloads', 'open-seed', 'mem-photos', 'mem-tour', 'coldstart-watch')
 $script:DefaultSteps = @($script:AllSteps | Where-Object { $script:OptInSteps -cnotcontains $_ })
 # Batch filewalk: the local key of each file chat step (walk.local.json) and its index in $script:Seeds (-1 = no valid key).
 $script:FileChatKeys = @{ 'scroll-files' = 'fileChatAddress'; 'scroll-voice' = 'voiceChatAddress'; 'scroll-photos' = 'photoChatAddress' }
@@ -387,6 +447,22 @@ $script:WatchWaitSec = 10
 # no exception text, no other package name. Matched by exact string equality (PipedCmds), written to the existing phone file.
 $script:WatchEventRe = '^[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3} +[0-9]+ +[0-9]+ [A-Z] ((am_proc_start|am_proc_died|am_kill|am_crash|am_anr|am_wtf) *: \[[0-9]+(,[0-9]+)*,com\.ixilabs\.spixi\.dev(,-?[0-9]+)*[],]|killinfo *: \[-?[0-9]+(,-?[0-9]+)*)'
 $script:WatchEventsCmd = 'logcat -d -b events -v threadtime | grep -o -E ''' + $script:WatchEventRe + ''' > /data/local/tmp/adbwalk-log.txt'
+# Batch memtour (contract I4): the seven timing keys of the step mem-tour and their ranges (whole numbers). They are NOT in TimingKeys: an
+# absent key makes the step a gap ("no data", no input), a present key outside its range is a usage error when mem-tour is named in -Steps.
+$script:MemTourKeys = [ordered]@{ memTourSettleSec = @(0, 900); memTourReadGapSec = @(0, 60); memTourTrimSec = @(0, 300); memTourBackgroundSec = @(0, 900);
+    memTourOpens = @(1, 50); memTourViewerOpens = @(1, 20); memTourTopSwipes = @(0, 40) }
+# The text seed chats of the dev seed (Spixi/Utils/SDevSeed.cs Count = 50: index 0..49); s1 opens index 0..memTourOpens-1 of them.
+$script:MemTourTextSeeds = 50
+# The photo chat of s2: Seed 56 (index 55; 100 messages, ONE older page).
+$script:MemTourPhotoSeed = 55
+# The states of run.json memTour.states, in this order (s4t has no dev tag of its own: the memtag list is s0 .. s5).
+$script:MemTourStates = @('s0', 's1', 's2', 's3', 's4', 's4t', 's5')
+# The two dev lines s2 reads from its LOCAL open pull: rows= of "[P1] chat read" and thumbs= of "[P1] chat media" (the line shape of the pull filter).
+$script:MemTourLinePrefix = '^[0-9]{2}-[0-9]{2} [0-9:.]{12} +[0-9]+ +[0-9]+ [A-Z] DOTNET *: [0-9]{2}-[0-9]{2} [0-9:.]{8,16}\|[A-Za-z]{1,10}\|[0-9]{1,6}: '
+$script:MemTourReadRe = $script:MemTourLinePrefix + '\[P1\] chat read rows=([0-9]{1,9})( |\z)'
+$script:MemTourMediaRe = $script:MemTourLinePrefix + '\[P1\] chat media thumbs=([0-9]{1,9})( |\z)'
+# The bound of the focus check after the s4 return (polled once a second, fails closed at the end).
+$script:MemTourFrontWaitSec = 5
 
 $script:Mode = 'walk'
 $script:Hook = $false
@@ -443,6 +519,12 @@ $script:FlagsStop = ''
 $script:FlagsPid = ''
 $script:LastPullPid = ''
 $script:FlagsStopAfter = ''
+# Batch memtour: the tour record (run.json memTour; $null = the step did not start), the end flag, the recovery kind after an end ('ui' = one
+# bounded recovery with a BACK, 'front' = only bring the app to the front, '' = none: a proven restart or a halted run), the PNG counter.
+$script:MemTour = $null
+$script:MemTourEnded = $false
+$script:MemTourRecover = ''
+$script:MemTourShotN = 0
 
 # ---------------------------------------------------------------- text, log, console
 function Protect-Text([string]$Text) {
@@ -702,7 +784,9 @@ function Initialize-Allowlist {
         ('^am start -n ' + $ce + '\z'),
         ('^am start -n ' + $ce + ' --es fa [1-9A-HJ-NP-Za-km-z]{30,60}\z'),
         ('^am start -n ' + $ce + ' --es perfb1flags warmidle=[01],sparerearm=[01],sparekeep=[01],noemptydetail=[01]\z'),
+        ('^am start -n ' + $ce + ' --es memtag s[0-5]( --es gc 1)?\z'),
         ('^am send-trim-memory ' + $pe + ' RUNNING_LOW\z'),
+        ('^am send-trim-memory ' + $pe + ' HIDDEN\z'),
         '^logcat -c\z',
         '^logcat -G 16M\z',
         '^input tap [0-9]{1,5} [0-9]{1,5}\z',
@@ -1018,6 +1102,9 @@ function Get-StepGap([string]$Step) {
     # gaps keep their order and text). Item 4: history-seed-kNN needs the keys of history and the home check of the proven restart.
     if ($Step -eq 'downloads') { $need = @($need) + @('swipe:accountDownloads', 'screen:accountScrolled') }
     if ($Step -cmatch '\Ahistory-seed-k[0-9]{2}\z') { $need = @('swipe:historyOlder', 'screen:chat', 'screen:home', 'count:historyMaxSwipes') }
+    # Batch memtour (I4): the seven timing keys of the tour (an absent key is a gap), the three screens, the photo tap (taps.memPhotoTile when
+    # the key is present, else taps.photoTile), the history swipe and its count.
+    if ($Step -ceq 'mem-tour') { $need = @('mtime:', 'screen:home', 'screen:chat', 'screen:viewer', ('tap:' + (Get-MemTourTapName)), 'swipe:historyOlder', 'count:historyMaxSwipes') }
     foreach ($n in $need) {
         $kind, $name = $n -split ':', 2
         $gap = ''
@@ -1035,6 +1122,7 @@ function Get-StepGap([string]$Step) {
         }
         elseif ($kind -eq 'vimage') { if (-not $script:ImageViewerOk) { $gap = 'walk.local.json imageChatAddress is not the address of an image seed (Seed 51-53): viewer refused' } }
         elseif ($kind -eq 'seedidx') { if ($script:SeedIdx.Count -lt 1) { $gap = 'no -SeedIndex was given (open-seed needs the dev-seed indexes, 0-55)' } }
+        elseif ($kind -eq 'mtime') { foreach ($mk in @($script:MemTourKeys.Keys)) { if (-not $script:Tm.ContainsKey($mk)) { $gap = ('a52s.json has no timing.' + $mk); break } } }
         if ($gap) { return $gap }
     }
     return ''
@@ -1516,6 +1604,8 @@ function Save-RunJson([bool]$Finished) {
     if ($script:StepsReq -contains 'coldstart-watch') { $doc['coldstartWatch'] = [ordered]@{ waitSec = [int]$script:WatchWaitSec } }
     $doc['reps'] = $script:Reps
     $doc['memory'] = $script:Mem
+    # Batch memtour (I3): the tour object, only in a run whose tour started (every old run.json is unchanged).
+    if ($null -ne $script:MemTour) { $doc['memTour'] = Get-MemTourDoc }
     $doc['finished'] = $Finished
     Write-JsonFile (Join-Path $script:RunDir 'run.json') $doc
 }
@@ -2206,7 +2296,7 @@ function Clear-FileStepPngs {
     # #46 r2 (B2-2): also the restart checks of -Calibrate (cal-reset-NN.png).
     if (-not $script:RunDir -or -not (Test-Path -LiteralPath $script:RunDir)) { return }
     foreach ($f in @(Get-ChildItem -LiteralPath $script:RunDir -File -ErrorAction SilentlyContinue)) {
-        if ($f.Name -cmatch '^shot-(scroll-files|scroll-voice|scroll-photos|viewer|downloads|open-seed)-[A-Za-z0-9-]{1,40}\.png\z' -or $f.Name -cmatch '^cal-reset-[0-9]{2,4}\.png\z' -or $f.Name -cmatch '^shot-history-seed-k[0-9]{2}-reset-[0-9]{2,4}\.png\z') {
+        if ($f.Name -cmatch '^shot-(scroll-files|scroll-voice|scroll-photos|viewer|downloads|open-seed|mem-tour)-[A-Za-z0-9-]{1,40}\.png\z' -or $f.Name -cmatch '^cal-reset-[0-9]{2,4}\.png\z' -or $f.Name -cmatch '^shot-history-seed-k[0-9]{2}-reset-[0-9]{2,4}\.png\z') {
             if (Remove-LocalFile $f.FullName) { Write-WalkLog ('sweep: ' + $f.Name + ' deleted') }
             else { Say-Log ('  WARNING: a PNG of a file-walk step could not be deleted: ' + $f.Name + ' (delete it by hand)') }
         }
@@ -2826,6 +2916,588 @@ function Invoke-MemPhase([string]$Phase) {
     if ($script:FlagsStopAfter) { Stop-Flags $script:FlagsStopAfter }
 }
 
+# ---------------------------------------------------------------- batch memtour: the step mem-tour
+function Get-MemTourTapName {
+    # I4: taps.memPhotoTile when the key is PRESENT (it is then the only tap: an invalid one is a gap), else taps.photoTile.
+    if (Test-HasField (Get-Field $script:Cfg 'taps') 'memPhotoTile') { return 'memPhotoTile' }
+    return 'photoTile'
+}
+
+function Get-MemTourDoorCmd([string]$Tag) {
+    # I2: the ONE place that builds the memtag intent. Each shape is written out with its literal tag (the text of $Tag never reaches the
+    # command); gc 1 only with s0 and s5.
+    if ($Tag -ceq 's0') { return ('am start -n ' + $script:Comp + ' --es memtag s0 --es gc 1') }
+    if ($Tag -ceq 's1') { return ('am start -n ' + $script:Comp + ' --es memtag s1') }
+    if ($Tag -ceq 's2') { return ('am start -n ' + $script:Comp + ' --es memtag s2') }
+    if ($Tag -ceq 's3') { return ('am start -n ' + $script:Comp + ' --es memtag s3') }
+    if ($Tag -ceq 's4') { return ('am start -n ' + $script:Comp + ' --es memtag s4') }
+    if ($Tag -ceq 's5') { return ('am start -n ' + $script:Comp + ' --es memtag s5 --es gc 1') }
+    throw 'ADBWALK-REP: no intent shape for this state'
+}
+
+function Get-MemTourStepsText {
+    # The step list of the "walk:" console line: mem-tour runs ONE tour, so it is named "mem-tour (one tour)", and a run of mem-tour alone
+    # has no " x <repeats>". Without mem-tour the text is the old one, byte for byte.
+    $names = New-Object System.Collections.Generic.List[string]
+    foreach ($s in $script:StepsReq) {
+        if ($s -ceq 'mem-tour') { $names.Add('mem-tour (one tour)') } else { $names.Add([string]$s) }
+    }
+    $text = $names -join ', '
+    if ($script:StepsReq.Count -eq 1 -and $script:StepsReq[0] -ceq 'mem-tour') { return $text }
+    return ($text + ' x ' + $script:RepeatsN)
+}
+
+function Get-MemTourFocus {
+    # The background trim's own focus read. 'foreign' ONLY on positive proof: the allowlisted focus command exits 0 in time, it gives at
+    # least ONE well-formed, non-null mCurrentFocus=Window{<hex> u<n> <pkg>/<cls>} line, EVERY non-null line has that shape, and NONE names
+    # our package. A line that is exactly mCurrentFocus=null (a display with no focus, e.g. a second display) is skipped, as Test-AppFront
+    # skips it. Any other answer is ONE fixed reason word, checked in this order: 'timeout', 'exit' (a non-zero exit), 'shape' (a non-null
+    # line of any other shape: the shade or any window without a package), 'noline' (no non-null line), 'ours' (a line of our package).
+    # Only these fixed words leave this function, never the line: it may name another app.
+    $r = Invoke-Shell 'dumpsys window | grep -e mCurrentFocus='
+    if ($r.TimedOut) { return 'timeout' }
+    if ($r.ExitCode -ne 0) { return 'exit' }
+    $re = '^mCurrentFocus=Window\{[0-9a-f]{1,16} u[0-9]{1,3} ([A-Za-z0-9_.]{1,200})/[A-Za-z0-9_.]{1,200}\}\z'
+    $seen = 0
+    $ours = $false
+    foreach ($l in (Split-Lines $r.StdOut)) {
+        $t = Get-Clean $l
+        if (-not $t) { continue }
+        if ($t -ceq 'mCurrentFocus=null') { continue }
+        if (-not ($t -cmatch $re)) { return 'shape' }
+        $seen++
+        if (Test-Ordinal $Matches[1] $script:Pkg) { $ours = $true }
+    }
+    if ($seen -eq 0) { return 'noline' }
+    if ($ours) { return 'ours' }
+    return 'foreign'
+}
+
+function New-MemTour {
+    # The tour record. Get-MemTourDoc writes it in the order and with the field names of contract I3.
+    $t = @{ Status = 'ok'; Notes = (New-Object System.Collections.Generic.List[string]); AppPid = $null; Tap = (Get-MemTourTapName)
+        States = (New-Object System.Collections.Generic.List[object]); StateOf = @{}; S1 = $null; S2 = $null }
+    foreach ($sn in $script:MemTourStates) {
+        $st = @{ Name = $sn; Status = 'skipped'; Notes = (New-Object System.Collections.Generic.List[string]); Log = ''; Reads = (New-Object System.Collections.Generic.List[object]) }
+        $t.States.Add($st)
+        $t.StateOf[$sn] = $st
+    }
+    return $t
+}
+
+function Get-MemTourDoc {
+    # run.json memTour (I3): integers as numbers; a value that was not read is absent, never 0.
+    $t = $script:MemTour
+    $o = [ordered]@{ status = $t.Status; note = (Get-SafeNote ($t.Notes -join ', ')) }
+    if ($null -ne $t.AppPid) { $o['pid'] = [int]$t.AppPid }
+    $o['tap'] = $t.Tap
+    $sl = New-Object System.Collections.Generic.List[object]
+    foreach ($st in $t.States) {
+        $e = [ordered]@{ state = $st.Name; status = $st.Status; note = (Get-SafeNote ($st.Notes -join ', ')) }
+        if ($st.Log) { $e['log'] = $st.Log }
+        $e['reads'] = $st.Reads
+        $sl.Add($e)
+    }
+    $o['states'] = $sl
+    if ($null -ne $t.S1) { $o['s1'] = [ordered]@{ asked = [int]$t.S1['asked']; opened = [int]$t.S1['opened'] } }
+    if ($null -ne $t.S2) {
+        $s2 = [ordered]@{}
+        foreach ($k in @('openLog', 'readRows', 'mediaThumbs', 'pageRequests', 'swipes', 'viewerAsked', 'viewerOpened', 'gate')) {
+            if ($t.S2.ContainsKey($k)) { $s2[$k] = $t.S2[$k] }
+        }
+        $o['s2'] = $s2
+    }
+    return $o
+}
+
+function Add-MemTourNote($St, [string]$Text) {
+    if ($Text) { $St.Notes.Add((Protect-Text $Text)) }
+}
+
+function Get-MemTourEstimateSec {
+    # About one tour: the reads (about 5 s each) and pulls of seven states, plus each state's own waits.
+    if (Get-StepGap 'mem-tour') { return 5 }
+    $t = $script:Tm
+    $sum = 7 * (2 * $t['memTourReadGapSec'] + 15 + 3)
+    $sum += $t['coldStartSettleSec'] + 15 + $t['memTourSettleSec']
+    $sum += $t['memTourOpens'] * (($t['chatSettleMs'] + $t['backSettleMs']) / 1000 + 6) + $t['memQuietSec']
+    $sum += $t['chatSettleMs'] / 1000 + 15 + ($t['memTourTopSwipes'] + 4) * ($t['historySwipeMs'] / 1000 + 1) + $t['memTourViewerOpens'] * ($t['backSettleMs'] / 1000 + 12) + $t['memQuietSec']
+    $sum += 8 + $t['memTourTrimSec']
+    $sum += $t['memTourBackgroundSec'] + $t['memTourTrimSec'] + 8
+    $sum += 8 + $t['memTourTrimSec']
+    return [int]$sum
+}
+
+function Invoke-MemTourShot($St, [string]$Expect) {
+    # One screen check (focus, screenshot, focus, probes; the PNG is deleted in a finally by Invoke-FileShot, never kept). A failure adds its
+    # notes to the state; a pass adds none. Returns: the screen is $Expect.
+    $script:MemTourShotN++
+    $name = 'shot-mem-tour-' + $St.Name + '-' + $script:MemTourShotN.ToString('000', $script:Inv) + '.png'
+    $rec = New-Rep 'mem-tour' 0
+    $ok = Invoke-FileShot $rec $Expect $name
+    if (-not $ok) { foreach ($n in $rec.notes) { if ($n -cnotmatch '^PNG deleted \(') { Add-MemTourNote $St $n } } }
+    return [bool]$ok
+}
+
+function Stop-MemTourFlags($St, [string]$Code, [string]$Why) {
+    # -Flags: the state is recorded (error, the tour stopped, run.json written), then the run stops with the existing code.
+    $St.Status = 'error'
+    Add-MemTourNote $St $Why
+    $script:MemTourEnded = $true
+    $script:MemTour.Status = 'stopped'
+    Save-RunJson $false
+    Stop-Flags $Code
+}
+
+function Assert-MemTourPid($St, [string]$AppId, [string]$What) {
+    # Every read and every pull of the tour must be of the tour pid (the process proven by s0). Else the tour ENDS; with -Flags the run stops.
+    $tp = ''
+    if ($null -ne $script:MemTour.AppPid) { $tp = [string]$script:MemTour.AppPid }
+    if ($AppId -and $tp -and (Test-Ordinal $AppId $tp)) { return }
+    $script:MemTourRecover = 'front'
+    if ($script:FlagsAsked) { Stop-MemTourFlags $St 'unproven-process' ($What + ': the app process is not the proven process') }
+    throw ('ADBWALK-REP: ' + $What + ': the app process is not the process of the tour: the tour ends')
+}
+
+function Invoke-MemTourReads($St) {
+    # 3 reads memTourReadGapSec apart: Find-Renderer, the app meminfo, the renderer meminfo only when CONFIRMED.
+    for ($n = 1; $n -le 3; $n++) {
+        if ($n -gt 1) { Wait-Sec $script:Tm['memTourReadGapSec'] 'memTourReadGapSec' }
+        $f = Find-Renderer
+        $appId = ''
+        if ($f.AppPid) { $appId = [string]$f.AppPid }
+        else { Add-MemTourNote $St ('read ' + $n + ': ' + $f.Note) }
+        Assert-MemTourPid $St $appId ('read ' + $n)
+        $rd = [ordered]@{ n = $n; appPid = [int]$f.AppPid }
+        $St.Reads.Add($rd)
+        $appFile = 'meminfo-tour-' + $St.Name + '-' + $n + '-app.txt'
+        $e = Save-Meminfo $f.AppPid $appFile
+        if ($e) {
+            # A failed app read ENDS the tour (fail closed: the later states would carry a state that has no reads). No UI was touched, so
+            # the end only brings our app to the front (no recovery BACK).
+            $St.Status = 'error'
+            $script:MemTourRecover = 'front'
+            throw ('ADBWALK-REP: read ' + $n + ': ' + $e + ': the tour ends')
+        }
+        $rd['appFile'] = $appFile
+        if ($f.Confirmed -and $f.RendererPid) {
+            $rFile = 'meminfo-tour-' + $St.Name + '-' + $n + '-renderer.txt'
+            $e2 = Save-Meminfo $f.RendererPid $rFile
+            if ($e2) { Add-MemTourNote $St ('read ' + $n + ' renderer: ' + $e2) }
+            else { $rd['rendererPid'] = [int]$f.RendererPid; $rd['rendererFile'] = $rFile }
+        } elseif ($n -eq 1 -and $f.Note) {
+            Add-MemTourNote $St ('renderer: ' + $f.Note)
+        }
+        Save-RunJson $false
+    }
+}
+
+function Invoke-MemTourPull($St, [string]$LocalName) {
+    # The filtered log pull (Save-Log: the app pid, the emitter shapes), which must be of the tour pid.
+    $n = Save-Log $LocalName
+    if ($n) { Add-MemTourNote $St $n }
+    Assert-MemTourPid $St $script:LastPullPid 'the log pull'
+}
+
+function Invoke-MemTourDoor($St, [string]$Tag) {
+    # The memtag intent of the state (Get-MemTourDoorCmd: only the two allowlisted shapes, the literal tags).
+    $r = Invoke-Shell (Get-MemTourDoorCmd $Tag) 60
+    $am = Read-AmOutput ($r.StdOut + "`n" + $r.StdErr)
+    # The usual answer for the running app ("delivered to the running instance") is no news. MainActivity is SingleInstance: for the task
+    # in the background (the s4 return) am may answer "brought to the front" although OnNewIntent runs; that is not a failure, and the
+    # state's dev line in its pull shows whether the extra arrived (a fixed note). Every other am note is kept.
+    foreach ($an in $am.Notes) {
+        if ($an.Contains('delivered to the running instance')) { continue }
+        if ($an.Contains('task brought to the front')) { Add-MemTourNote $St ('am: task brought to the front (the ' + $Tag + ' dev line in the ' + $Tag + ' pull shows whether the extra arrived)'); continue }
+        Add-MemTourNote $St $an
+    }
+    if ($r.ExitCode -ne 0 -or $r.TimedOut -or $am.Error) { throw ('ADBWALK-REP: the intent of the state failed (exit ' + $r.ExitCode + ') ' + $am.Error) }
+}
+
+function Invoke-MemTourFa($St, [int]$Index, [string]$What) {
+    # The fa intent of a dev-seed chat with the address THIS script derives (Get-DevSeedAddress; masked as <seed-index k>), then chatSettleMs.
+    $addr = Get-DevSeedAddress $Index
+    $script:OpenSeedAddr[[string]$Index] = $addr
+    $r = Invoke-Shell ('am start -n ' + $script:Comp + ' --es fa ' + $addr)
+    $am = Read-AmOutput ($r.StdOut + "`n" + $r.StdErr)
+    if ($r.ExitCode -ne 0 -or $r.TimedOut -or $am.Error) { throw ('ADBWALK-REP: ' + $What + ': the fa intent failed (exit ' + $r.ExitCode + ') ' + $am.Error) }
+    Wait-Ms $script:Tm['chatSettleMs'] 'chatSettleMs'
+}
+
+function Invoke-MemTourHome($St) {
+    # The start of s3 and s5: the app in front (a bounded recovery), then a home check (PNG deleted). A failed check sends no input.
+    if (-not (Invoke-EnsureHome)) { throw 'ADBWALK-NOSCREEN: foreign window in front (the app did not come back)' }
+    if (-not (Invoke-MemTourShot $St 'home')) { throw 'ADBWALK-NOSCREEN: the home check failed: no input' }
+}
+
+function Stop-MemTourUnproven($St, [string]$Why) {
+    # s0: a restart that is not proven halts the run (no further input), as Invoke-FileReset does.
+    $script:Halted = $true
+    $script:HaltNote = 'run stopped: an app restart was not proven (no further input)'
+    $script:MemTourRecover = ''
+    Say-Log ('  mem-tour s0: restart NOT proven (' + $Why + '): the run sends no further input')
+    throw ('ADBWALK-REP: restart not proven: ' + $Why + ': the run stops')
+}
+
+function Invoke-MemTourS0($St) {
+    # The PROVEN restart: the pid read before (exactly one), logcat -c, am force-stop, am start -W, coldStartSettleSec, exactly one different
+    # pid after, our app in front, a home check whose PNG is deleted. It is written here and not through Reset-AppToChats, because that
+    # helper stops a -Flags run; with -Flags the s0 pull proves the switch state of the new process instead.
+    if (-not (Invoke-EnsureHome)) { throw 'ADBWALK-NOSCREEN: foreign window in front (the app did not come back)' }
+    $before = @(Get-Pids (Invoke-Shell ('pidof ' + $script:Pkg)).StdOut)
+    if ($before.Count -ne 1) { Stop-MemTourUnproven $St 'no single app pid before the restart' }
+    [void](Invoke-ShellReq 'logcat -c')
+    Say-Log '  mem-tour s0: planned restart (am force-stop, am start -W)'
+    [void](Invoke-Shell ('am force-stop ' + $script:Pkg))
+    [void](Invoke-Shell ('am start -W -n ' + $script:Comp) 60)
+    Wait-Sec $script:Tm['coldStartSettleSec'] 'coldStartSettleSec'
+    $after = @(Get-Pids (Invoke-Shell ('pidof ' + $script:Pkg)).StdOut)
+    $why = ''
+    if ($after.Count -ne 1) { $why = 'no single app pid after the restart' }
+    elseif (Test-Ordinal ([string]$before[0]) ([string]$after[0])) { $why = 'the app pid did not change' }
+    elseif (-not (Test-AppFront)) { $why = 'the app is not in front after the restart' }
+    else {
+        try { if (-not (Invoke-MemTourShot $St 'home')) { $why = 'the home check after the restart failed' } }
+        catch {
+            if (([string]$_.Exception.Message).StartsWith('ADBWALK-STOP:')) { throw }
+            $why = 'the home check after the restart failed'
+        }
+    }
+    if ($why) { Stop-MemTourUnproven $St $why }
+    $script:MemTour.AppPid = [int]$after[0]
+    Add-MemTourNote $St 'restart proven'
+    Say-Log '  mem-tour s0: restart proven: a new app process, Chats in front'
+    Invoke-MemTourDoor $St 's0'
+    Wait-Sec $script:Tm['memTourSettleSec'] 'memTourSettleSec'
+    Invoke-MemTourReads $St
+    Invoke-MemTourPull $St 'android-walk-mem-tour-s0.txt'
+    $St.Log = 'android-walk-mem-tour-s0.txt'
+    if ($script:FlagsAsked) {
+        # -Flags: the new process must log its own state line, equal to the asked state; it then becomes the proven process.
+        $states = @(Get-FlagStates (Join-Path $script:RunDir 'android-walk-mem-tour-s0.txt'))
+        if ($states.Count -eq 0) { Stop-MemTourFlags $St 'no-state-line' 'no switch state line in the log of this start' }
+        $script:FlagsLogged = $states[$states.Count - 1]
+        foreach ($fs in $states) {
+            if (-not (Test-Ordinal $fs $script:FlagsAskedState)) { $script:FlagsLogged = $fs; Stop-MemTourFlags $St 'state-differs' 'switch state differs from the asked state' }
+        }
+        $script:FlagsPid = $script:LastPullPid
+    }
+}
+
+function Invoke-MemTourS1($St) {
+    # memTourOpens text seed chats (index 0, 1, ...): the fa intent, the chat check, BACK. A failed check sends no BACK at the check and
+    # recovers by Invoke-EnsureHome (one recovery BACK only when our app is in front); only the opens whose check passed are counted.
+    [void](Invoke-ShellReq 'logcat -c')
+    $asked = [int]$script:Tm['memTourOpens']
+    $script:MemTour.S1 = @{ asked = $asked; opened = 0 }
+    for ($k = 0; $k -lt $asked; $k++) {
+        Invoke-MemTourFa $St $k ('open ' + ($k + 1))
+        if (Invoke-MemTourShot $St 'chat') {
+            $script:MemTour.S1['opened'] = [int]$script:MemTour.S1['opened'] + 1
+            Invoke-BackReq
+            Wait-Ms $script:Tm['backSettleMs'] 'backSettleMs'
+        } else {
+            Add-MemTourNote $St ('open ' + ($k + 1) + ': no BACK at the check (one recovery BACK only when our app is in front)')
+            $script:NeedRecover = $true; $script:LastFailed = $true
+            if (-not (Invoke-EnsureHome)) { throw 'ADBWALK-NOSCREEN: the app did not come back after a failed chat check' }
+        }
+    }
+    Save-RunJson $false
+    Wait-Sec $script:Tm['memQuietSec'] 'memQuietSec'
+    Invoke-MemTourDoor $St 's1'
+    Invoke-MemTourReads $St
+    Invoke-MemTourPull $St 'android-walk-mem-tour-s1.txt'
+    $St.Log = 'android-walk-mem-tour-s1.txt'
+}
+
+function Read-MemTourOpenLog([string]$Path) {
+    # The LOCAL open pull of s2: rows= of the LAST "[P1] chat read" line and thumbs= of the LAST "[P1] chat media" line ($null = no such line).
+    $o = @{ Rows = $null; Thumbs = $null }
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf) -or (New-Object System.IO.FileInfo($Path)).Length -gt 4194304) { return $o }
+    foreach ($line in ([regex]::Split([System.IO.File]::ReadAllText($Path), '\r\n|\n|\r'))) {
+        if ($line.Length -gt 1000) { continue }
+        $m = [regex]::Match($line, $script:MemTourReadRe)
+        if ($m.Success) { $o.Rows = [int]::Parse($m.Groups[1].Value, $script:Inv) }
+        $m2 = [regex]::Match($line, $script:MemTourMediaRe)
+        if ($m2.Success) { $o.Thumbs = [int]::Parse($m2.Groups[1].Value, $script:Inv) }
+    }
+    return $o
+}
+
+function Invoke-MemTourTop($St, $S2) {
+    # Swipes historyOlder until ONE page request is counted (or historyMaxSwipes: 'nopage'), then memTourTopSwipes more. Returns the gate word.
+    $c0 = Get-LoadMoreCount
+    if ($null -eq $c0) { throw 'ADBWALK-REP: cannot count the page requests in the phone log' }
+    $sw = 0
+    $got = 0
+    while ($sw -lt $script:Tm['historyMaxSwipes']) {
+        Assert-AppFront
+        [void](Invoke-ShellReq (Get-SwipeText 'historyOlder'))
+        $sw++
+        $S2['swipes'] = $sw
+        Wait-Ms $script:Tm['historySwipeMs'] 'historySwipeMs'
+        $c = Get-LoadMoreCount
+        if ($null -eq $c) { throw 'ADBWALK-REP: cannot count the page requests in the phone log' }
+        $got = $c - $c0
+        if ($got -ge 1) { break }
+    }
+    $S2['pageRequests'] = [int]$got
+    if ($got -lt 1) { return 'nopage' }
+    for ($i = 0; $i -lt $script:Tm['memTourTopSwipes']; $i++) {
+        Assert-AppFront
+        [void](Invoke-ShellReq (Get-SwipeText 'historyOlder'))
+        $sw++
+        $S2['swipes'] = $sw
+        Wait-Ms $script:Tm['historySwipeMs'] 'historySwipeMs'
+    }
+    $c = Get-LoadMoreCount
+    if ($null -ne $c) { $S2['pageRequests'] = [int]($c - $c0) }
+    return 'ok'
+}
+
+function Invoke-MemTourViewer($St, $S2) {
+    # memTourViewerOpens times: the chat check, the pid before the tap (the restart proof), the counts of the viewer lines, the photo tap, the
+    # gate (viewimage = ONE more, frames-overlay-open at least one more, the counts before the tap as the base), the viewer check, BACK,
+    # backSettleMs, a bounded wait for one more frames-overlay-close line. The first failed open stops the taps ('viewer'). A foreign window
+    # after a tap gets no input: the app is restarted and the restart proven (Invoke-FileReset), and the tour ends.
+    $asked = [int]$S2['viewerAsked']
+    $S2['viewerOpened'] = 0
+    $tap = $script:MemTour.Tap
+    for ($i = 1; $i -le $asked; $i++) {
+        if (-not (Invoke-MemTourShot $St 'chat')) { Add-MemTourNote $St ('viewer open ' + $i + ': the chat check before the tap failed'); return 'viewer' }
+        if (-not (Save-FileRepPid)) { Add-MemTourNote $St ('viewer open ' + $i + ': cannot read the app pid before the tap'); return 'viewer' }
+        Assert-MemTourPid $St $script:FileRepPid ('viewer open ' + $i)
+        $b1 = Get-LogCount 'viewimage'
+        $b2 = Get-LogCount 'overlayopen'
+        if ($null -eq $b1 -or $null -eq $b2) { Add-MemTourNote $St ('viewer open ' + $i + ': cannot count the viewer lines'); return 'viewer' }
+        Assert-AppFront
+        [void](Invoke-ShellReq (Get-TapText $tap))
+        $opened = $false
+        try {
+            if (-not (Wait-FileGate 'viewimage' 'overlayopen' $script:FileGateMs $b1 $b2)) { Add-MemTourNote $St ('viewer open ' + $i + ': the viewer did not open (gate)') }
+            elseif (-not (Invoke-MemTourShot $St 'viewer')) { Add-MemTourNote $St ('viewer open ' + $i + ': the viewer check failed') }
+            else {
+                $bc = Get-LogCount 'overlayclose'
+                if ($null -eq $bc) { Add-MemTourNote $St ('viewer open ' + $i + ': cannot count the close lines') }
+                else {
+                    Invoke-BackReq
+                    Wait-Ms $script:Tm['backSettleMs'] 'backSettleMs'
+                    if (Wait-LogCount 'overlayclose' $script:FilePullWaitMs $bc) { $opened = $true }
+                    else { Add-MemTourNote $St ('viewer open ' + $i + ': no close line') }
+                }
+            }
+        } catch {
+            if (([string]$_.Exception.Message).StartsWith('ADBWALK-STOP:')) { throw }
+            Add-MemTourNote $St ('viewer open ' + $i + ': ' + (Get-ErrText $_))
+        }
+        if (-not $opened) {
+            if (-not (Test-AppFront)) {
+                $S2['gate'] = 'viewer'
+                $script:MemTourRecover = ''
+                $rec = New-Rep 'mem-tour' 0
+                $proven = Invoke-FileReset $rec 'mem-tour s2: a foreign window is in front after the tap (the OS chooser?), no input to it'
+                foreach ($rn in $rec.notes) { Add-MemTourNote $St $rn }
+                # The proven restart is consumed here (no recovery BACK); not proven = Invoke-FileReset halted the run.
+                $script:FileResetOk = $false; $script:NeedRecover = $false; $script:LastFailed = $false
+                if ($proven) { throw 'ADBWALK-REP: the app was restarted after a tap: the tour ends' }
+                throw 'ADBWALK-REP: the restart after a tap is not proven: the run stops'
+            }
+            return 'viewer'
+        }
+        $S2['viewerOpened'] = [int]$S2['viewerOpened'] + 1
+    }
+    return 'ok'
+}
+
+function Invoke-MemTourChatHome($St) {
+    # The end of s2: BACK from the chat, checked. A failed chat check with our app in front (the viewer may still be open after a failed open):
+    # ONE BACK and the chat check again; still not the chat = no BACK (the state is an error).
+    if (-not (Invoke-MemTourShot $St 'chat')) {
+        Invoke-BackReq
+        Wait-Ms $script:Tm['backSettleMs'] 'backSettleMs'
+        if (-not (Invoke-MemTourShot $St 'chat')) { throw 'ADBWALK-NOSCREEN: the photo chat is not in front: no BACK' }
+    }
+    Invoke-BackReq
+    Wait-Ms $script:Tm['backSettleMs'] 'backSettleMs'
+    if (-not (Invoke-MemTourShot $St 'home')) { throw 'ADBWALK-NOSCREEN: the home check after the photo chat failed' }
+}
+
+function Invoke-MemTourS2($St) {
+    # Seed 56: the open, the open pull and Gate 1, the swipes to the top, the viewer opens and Gate 2, home, memQuietSec, the door, the reads.
+    [void](Invoke-ShellReq 'logcat -c')
+    $s2 = @{ viewerAsked = [int]$script:Tm['memTourViewerOpens'] }
+    $script:MemTour.S2 = $s2
+    Invoke-MemTourFa $St $script:MemTourPhotoSeed 'the photo chat'
+    if (-not (Invoke-MemTourShot $St 'chat')) { $s2['gate'] = 'chat'; throw 'ADBWALK-NOSCREEN: the photo chat check failed: no swipe, no tap' }
+    if (-not (Wait-LogCount 'chatmedia' $script:FilePullWaitMs)) { Add-MemTourNote $St 'no chat media line within 4 s' }
+    Invoke-MemTourPull $St 'android-walk-mem-tour-s2-open.txt'
+    $s2['openLog'] = 'android-walk-mem-tour-s2-open.txt'
+    $cnt = Read-MemTourOpenLog (Join-Path $script:RunDir 'android-walk-mem-tour-s2-open.txt')
+    if ($null -ne $cnt.Rows) { $s2['readRows'] = [int]$cnt.Rows }
+    if ($null -ne $cnt.Thumbs) { $s2['mediaThumbs'] = [int]$cnt.Thumbs }
+    Save-RunJson $false
+    # Gate 1: the open read rows and made thumbnails, else no swipe and no tap.
+    if ($null -eq $cnt.Rows -or $null -eq $cnt.Thumbs -or $cnt.Rows -lt 1 -or $cnt.Thumbs -lt 1) { $gate = 'empty'; $s2['viewerOpened'] = 0 }
+    else {
+        $gate = Invoke-MemTourTop $St $s2
+        if ($gate -ceq 'ok') { $gate = Invoke-MemTourViewer $St $s2 }
+        else { $s2['viewerOpened'] = 0 }
+    }
+    $s2['gate'] = $gate
+    if ($gate -cne 'ok') { Add-MemTourNote $St ('gate ' + $gate) }
+    Save-RunJson $false
+    Invoke-MemTourChatHome $St
+    Wait-Sec $script:Tm['memQuietSec'] 'memQuietSec'
+    Invoke-MemTourDoor $St 's2'
+    Invoke-MemTourReads $St
+    Invoke-MemTourPull $St 'android-walk-mem-tour-s2.txt'
+    $St.Log = 'android-walk-mem-tour-s2.txt'
+}
+
+function Invoke-MemTourS3($St) {
+    # Home, the foreground trim RUNNING_LOW (the existing shape), the door, memTourTrimSec, the reads.
+    [void](Invoke-ShellReq 'logcat -c')
+    Invoke-MemTourHome $St
+    [void](Invoke-ShellReq ('am send-trim-memory ' + $script:Pkg + ' RUNNING_LOW'))
+    Invoke-MemTourDoor $St 's3'
+    Wait-Sec $script:Tm['memTourTrimSec'] 'memTourTrimSec'
+    Invoke-MemTourReads $St
+    Invoke-MemTourPull $St 'android-walk-mem-tour-s3.txt'
+    $St.Log = 'android-walk-mem-tour-s3.txt'
+}
+
+function Invoke-MemTourS4($St, $Tt) {
+    # The focus check, HOME, memTourBackgroundSec, the reads (s4); the background trim only on POSITIVE proof of a foreign window
+    # (Get-MemTourFocus), memTourTrimSec, the reads (s4t; no logcat -c); the return (the s4 door), the focus check, the s4 pull (it holds the
+    # s4 and the s4t lines).
+    [void](Invoke-ShellReq 'logcat -c')
+    Assert-AppFront
+    [void](Invoke-ShellReq 'input keyevent 3')
+    Wait-Sec $script:Tm['memTourBackgroundSec'] 'memTourBackgroundSec'
+    Invoke-MemTourReads $St
+    # HIDDEN tells the app that its UI is hidden: it is sent ONLY after Get-MemTourFocus PROVED a window of another app in front (RUNNING_LOW
+    # stays the only trim sent in the foreground). Our app in front or a focus that cannot be proven = s4t is an error and no trim is sent.
+    $fc = Get-MemTourFocus
+    if ($fc -cne 'foreign') {
+        $Tt.Status = 'error'
+        if ($fc -ceq 'ours') { Add-MemTourNote $Tt 'our app is in front after the background wait: no background trim sent' }
+        else { Add-MemTourNote $Tt ('the focus after the background wait could not be proven (' + $fc + '): no background trim sent') }
+    } else {
+        $tr = Invoke-Shell ('am send-trim-memory ' + $script:Pkg + ' HIDDEN')
+        $ta = [string]$tr.StdOut + "`n" + [string]$tr.StdErr
+        # s4t is ok only after the trim succeeded. A non-zero exit (am exits 255 on an Exception), or an Exception or Error text with exit
+        # 0 (a process that is still in the foreground) = s4t is an error with no reads; the tour goes on to the return and s5.
+        if ($tr.ExitCode -ne 0 -or $tr.TimedOut) { $Tt.Status = 'error'; Add-MemTourNote $Tt ('the background trim failed (exit ' + $tr.ExitCode + ')') }
+        elseif ($ta -match 'Exception' -or $ta -match 'Error') { $Tt.Status = 'error'; Add-MemTourNote $Tt 'am refused the background trim' }
+        else {
+            $Tt.Status = 'ok'
+            Wait-Sec $script:Tm['memTourTrimSec'] 'memTourTrimSec'
+            try { Invoke-MemTourReads $Tt }
+            catch { $Tt.Status = 'error'; Add-MemTourNote $Tt (Get-ErrText $_); throw }
+        }
+    }
+    Save-RunJson $false
+    Invoke-MemTourDoor $St 's4'
+    $front = $false
+    for ($w = 0; $w -le $script:MemTourFrontWaitSec; $w++) {
+        if (Test-AppFront) { $front = $true; break }
+        if ($w -lt $script:MemTourFrontWaitSec) { Start-Sleep -Seconds 1 }
+    }
+    if (-not $front) { throw 'ADBWALK-NOSCREEN: our app did not come back to the front after the return' }
+    Invoke-MemTourPull $St 'android-walk-mem-tour-s4.txt'
+    $St.Log = 'android-walk-mem-tour-s4.txt'
+    if ($Tt.Status -cne 'skipped') { $Tt.Log = 'android-walk-mem-tour-s4.txt' }
+}
+
+function Invoke-MemTourS5($St) {
+    # Home, the forced collection (the s5 door with gc 1), memTourTrimSec, the reads. The app stays on Chats.
+    [void](Invoke-ShellReq 'logcat -c')
+    Invoke-MemTourHome $St
+    Invoke-MemTourDoor $St 's5'
+    Wait-Sec $script:Tm['memTourTrimSec'] 'memTourTrimSec'
+    Invoke-MemTourReads $St
+    Invoke-MemTourPull $St 'android-walk-mem-tour-s5.txt'
+    $St.Log = 'android-walk-mem-tour-s5.txt'
+}
+
+function Invoke-MemTourState([string]$Name) {
+    # One state of the tour. An exception ends the tour (the state is an error); a -Flags stop or a refused command (ADBWALK-STOP) is recorded
+    # and goes on to the main catch.
+    $st = $script:MemTour.StateOf[$Name]
+    $st.Status = 'ok'
+    try {
+        if ($Name -ceq 's0') { Invoke-MemTourS0 $st }
+        elseif ($Name -ceq 's1') { Invoke-MemTourS1 $st }
+        elseif ($Name -ceq 's2') { Invoke-MemTourS2 $st }
+        elseif ($Name -ceq 's3') { Invoke-MemTourS3 $st }
+        elseif ($Name -ceq 's4') { Invoke-MemTourS4 $st $script:MemTour.StateOf['s4t'] }
+        elseif ($Name -ceq 's5') { Invoke-MemTourS5 $st }
+    } catch {
+        $msg = [string]$_.Exception.Message
+        $st.Status = 'error'
+        $script:MemTourEnded = $true
+        if (-not $script:MemTour.Notes.Contains('the tour ended in ' + $Name)) { $script:MemTour.Notes.Add('the tour ended in ' + $Name) }
+        if ($msg.StartsWith('ADBWALK-STOP:')) {
+            $script:MemTour.Status = 'stopped'
+            Save-RunJson $false
+            throw
+        }
+        Add-MemTourNote $st (Get-ErrText $_)
+    }
+    Save-RunJson $false
+    $line = '[mem-tour ' + $Name + '] ' + $st.Status + ', ' + $st.Reads.Count + ' reads'
+    if ($st.Notes.Count -gt 0) { $line += ' - ' + (Get-SafeNote ($st.Notes -join ', ')) }
+    Say-Log $line
+    if ($Name -ceq 's4') {
+        $tt = $script:MemTour.StateOf['s4t']
+        $line2 = '[mem-tour s4t] ' + $tt.Status + ', ' + $tt.Reads.Count + ' reads'
+        if ($tt.Notes.Count -gt 0) { $line2 += ' - ' + (Get-SafeNote ($tt.Notes -join ', ')) }
+        Say-Log $line2
+    }
+}
+
+function Invoke-MemTourStep {
+    # Batch memtour: ONE tour of the states s0 .. s5 (s4t inside s4). A gap or a halted run = every state skipped, no command sent. A tour that
+    # ended early leaves the phone as the old steps do (Invoke-EnsureHome), unless the run is halted or the app was just restarted and proven.
+    $script:MemTour = New-MemTour
+    $script:MemTourEnded = $false
+    $script:MemTourRecover = 'ui'
+    $why = ''
+    if ($script:Halted) { $why = $script:HaltNote }
+    else { $why = Get-StepGap 'mem-tour' }
+    if ($why) {
+        $script:MemTour.Status = 'skipped'
+        $script:MemTour.Notes.Add((Protect-Text $why))
+        foreach ($st in $script:MemTour.States) { Add-MemTourNote $st $why }
+        Save-RunJson $false
+        Say-Log ('[mem-tour] skipped - ' + (Get-SafeNote $why))
+        return
+    }
+    Say-Log ('[mem-tour] the tour starts (tap ' + $script:MemTour.Tap + ')')
+    foreach ($sn in @('s0', 's1', 's2', 's3', 's4', 's5')) {
+        if ($script:MemTourEnded -or $script:Halted) {
+            foreach ($skn in @($sn, 's4t')) {
+                $sk = $script:MemTour.StateOf[$skn]
+                if ($sk.Status -ceq 'skipped' -and $sk.Notes.Count -eq 0) { Add-MemTourNote $sk 'the tour ended before this state' }
+            }
+            continue
+        }
+        Invoke-MemTourState $sn
+    }
+    if ($script:MemTourEnded) { $script:MemTour.Status = 'stopped' }
+    else {
+        foreach ($st in $script:MemTour.States) { if ($st.Status -cne 'ok') { $script:MemTour.Status = 'error' } }
+    }
+    Save-RunJson $false
+    Say-Log ('[mem-tour] ' + $script:MemTour.Status)
+    if ($script:MemTourEnded -and -not $script:Halted -and $script:MemTourRecover) {
+        $script:NeedRecover = $true
+        $script:LastFailed = ($script:MemTourRecover -ceq 'ui')
+        [void](Invoke-EnsureHome)
+    }
+    Clear-FileStepPngs
+}
+
 # ---------------------------------------------------------------- pre-flight
 function Get-PackageInfo {
     $r = Invoke-Shell ('dumpsys package ' + $script:Pkg + ' | grep -e versionName= -e versionCode= -e lastUpdateTime=')
@@ -3021,6 +3693,8 @@ function Get-EstimateSec {
         elseif ($s -eq 'mem-photos') { $sum += $t['memQuietSec'] + 6 }
         # Batch walktools2 (item 2): per rep the idle, the fixed wait and about 8 s of commands (a start that is not proven adds two pulls).
         elseif ($s -eq 'coldstart-watch') { $sum += $n * ($t['coldStartIdleSec'] + $script:WatchWaitSec + 8) }
+        # Batch memtour: ONE tour (not per rep); a gap = a few seconds.
+        elseif ($s -eq 'mem-tour') { $sum += Get-MemTourEstimateSec }
     }
     return [int]$sum
 }
@@ -3029,7 +3703,7 @@ function Invoke-Walk {
     $script:WalkStarted = $true
     Save-RunJson $false
     $est = Get-EstimateSec
-    Say-Log ('walk: ' + ($script:StepsReq -join ', ') + ' x ' + $script:RepeatsN + ' - estimate about ' + [math]::Ceiling($est / 60) + ' min')
+    Say-Log ('walk: ' + (Get-MemTourStepsText) + ' - estimate about ' + [math]::Ceiling($est / 60) + ' min')
     if ($script:FlagsAsked) { Invoke-FlagsSetup }
     foreach ($s in $script:StepsReq) {
         if ($s -eq 'coldstart') { Invoke-Step 'coldstart' $script:RepeatsN $false }
@@ -3054,6 +3728,7 @@ function Invoke-Walk {
         elseif ($s -eq 'viewer') { Invoke-ViewerStep }
         elseif ($s -eq 'open-seed') { Invoke-OpenSeedStep }
         elseif ($s -eq 'mem-photos') { Invoke-MemPhase 'photos' }
+        elseif ($s -eq 'mem-tour') { Invoke-MemTourStep }
         elseif ($s -eq 'resume') { Invoke-Step 'resume' $script:RepeatsN $true }
         elseif ($s -eq 'resume-long') { Invoke-Step 'resume-long' 1 $true }
         elseif ($s -eq 'network') { Invoke-Step 'network' 1 $false }
@@ -3727,6 +4402,11 @@ if ($want -contains 'coldstart-watch') {
     if ($Calibrate) { Exit-Usage 'the step coldstart-watch cannot be used with -Calibrate' }
     if ($script:FlagsAsked) { Exit-Usage 'the step coldstart-watch cannot be combined with -Flags (every rep restarts the app: the new process has no proven switch state)' }
 }
+# Batch memtour: mem-tour runs ONE tour of seven states (a proven restart first). Refused before any adb command with -Calibrate (a calibrate
+# runs no step). With -Flags it is allowed: the restart of s0 proves the switch state of its new process again.
+if ($want -contains 'mem-tour') {
+    if ($Calibrate) { Exit-Usage 'the step mem-tour cannot be used with -Calibrate' }
+}
 
 # Batch photo1a: -SeedIndex = the dev-seed indexes of open-seed (0..55, 0 = Seed 01; 1 to 8 values, no repeat). A string array
 # on purpose: with powershell -File a comma list reaches [int[]] as ONE number (0,50,51 -> 05051), so the script splits
@@ -3825,6 +4505,23 @@ foreach ($k in $script:TimingKeys) {
     if ($k.EndsWith('Ms', [System.StringComparison]::Ordinal)) { $max = 60000 }
     if (-not (Test-IsInt $v) -or $v -lt 0 -or $v -gt $max) { Exit-Usage ('a52s.json timing.' + $k + ' is not an integer 0..' + $max) }
     $script:Tm[$k] = [int]$v
+}
+# Batch memtour (I4): the seven keys of the tour, read only when mem-tour is named in -Steps (a run without it reads none of them). An absent
+# key stays out of $script:Tm (the step is a gap, Get-StepGap); a present key must be a whole number in its range, else a usage error before
+# any adb command. The addresses of the dev-seed chats the tour opens are derived here and armed as masks (<seed-index k>) at once.
+if ($script:StepsReq -contains 'mem-tour') {
+    foreach ($mk in @($script:MemTourKeys.Keys)) {
+        if (-not (Test-HasField $timing $mk)) { continue }
+        $mv = Get-Field $timing $mk
+        $mr = $script:MemTourKeys[$mk]
+        if (-not (Test-IsInt $mv) -or $mv -lt $mr[0] -or $mv -gt $mr[1]) { Exit-Usage ('a52s.json timing.' + $mk + ' is not an integer ' + $mr[0] + '..' + $mr[1]) }
+        $script:Tm[$mk] = [int]$mv
+    }
+    if ($script:Tm.ContainsKey('memTourOpens')) {
+        if ($script:Tm['memTourOpens'] -gt $script:MemTourTextSeeds) { Exit-Usage ('a52s.json timing.memTourOpens is more than the ' + $script:MemTourTextSeeds + ' text seed chats') }
+        for ($mi = 0; $mi -lt $script:Tm['memTourOpens']; $mi++) { $script:OpenSeedAddr[[string]$mi] = Get-DevSeedAddress $mi }
+    }
+    $script:OpenSeedAddr[[string]$script:MemTourPhotoSeed] = Get-DevSeedAddress $script:MemTourPhotoSeed
 }
 Initialize-Allowlist
 

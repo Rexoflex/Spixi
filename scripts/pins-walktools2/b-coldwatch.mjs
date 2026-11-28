@@ -152,13 +152,14 @@ export default async function (h) {
     inPipedOnce: countOf(piped, '$script:WatchEventsCmd,') === 1,
     usedOnly: countOf(fn('Save-WatchEvidence'), '$script:WatchEventsCmd') === 1 && countOf(D, '$script:WatchEventsCmd') === 3,   // the assignment, PipedCmds, Save-WatchEvidence
     shellSafe: !/['$`]/.test(EXPECT_RE) && EXPECT_RE.includes(PKG.replace(/\./g, '\\.')),
-    shellAllowFrozen: sha(lines(shellAllow).join('\n')) === BASE_SHELLALLOW_SHA,
+    // ★ memtour re-base (2026-11-28; after a look at `git diff e3d69266 -- scripts/device/adb-walk.ps1`): the ShellAllow block = the base + EXACTLY the two ShellAllow statements of the step mem-tour (the memtag start and the HIDDEN trim), each once, matched by equality; without them the block hashes to the base value again
+    shellAllowFrozen: (() => { const MEMTOUR = ["('^am start -n ' + $ce + ' --es memtag s[0-5]( --es gc 1)?\\z'),", "('^am send-trim-memory ' + $pe + ' HIDDEN\\z'),"]; const st = lines(shellAllow); return MEMTOUR.every((a) => st.filter((l) => l === a).length === 1) && sha(st.filter((l) => !MEMTOUR.includes(l)).join('\n')) === BASE_SHELLALLOW_SHA; })(),
     checkersFrozen: ['Test-ShellAllowed', 'Assert-AdbCommand', 'Get-LogPullCmd', 'Test-LocalPullTarget'].every((n) => fn(n).length > 0 && shaFn(n) === BASE_SHA[n]),
     cutJs: cutBad.length === 0,
     alphabetOnly: hostile.map(([l]) => cut(l)).filter(Boolean).every((s) => /^[0-9 :.,\[\]\-]*[A-Z][0-9 :.,\[\]\-]*$/.test(strip(s))),
   };
   ok(F(k1).length === 0,
-    '★ walktools2 B (k1 allowlist): the ONE new command shape is the exact whole string logcat -d -b events -v threadtime | grep -o -E \'<the held pattern>\' > /data/local/tmp/adbwalk-log.txt, in PipedCmds once and used only by Save-WatchEvidence; the pattern holds no quote, $ or backtick and names the pinned package; ShellAllow, Test-ShellAllowed, Assert-AdbCommand, Get-LogPullCmd and Test-LocalPullTarget are byte-identical to the base; run in JavaScript the pattern lets through only times, pids, one priority letter, the six am_* tags / killinfo, the pinned package and numeric fields (a crash message, a kill reason, another package, a sub-process, a DOTNET line do not pass) — failing: ' + JSON.stringify(F(k1)) + ' ' + JSON.stringify(cutBad));
+    '★ walktools2 B (k1 allowlist): the ONE new command shape is the exact whole string logcat -d -b events -v threadtime | grep -o -E \'<the held pattern>\' > /data/local/tmp/adbwalk-log.txt, in PipedCmds once and used only by Save-WatchEvidence; the pattern holds no quote, $ or backtick and names the pinned package; ShellAllow (the base + exactly the two memtour strings, re-based after a look at the diff), Test-ShellAllowed, Assert-AdbCommand, Get-LogPullCmd and Test-LocalPullTarget are byte-identical to the base; run in JavaScript the pattern lets through only times, pids, one priority letter, the six am_* tags / killinfo, the pinned package and numeric fields (a crash message, a kill reason, another package, a sub-process, a DOTNET line do not pass) — failing: ' + JSON.stringify(F(k1)) + ' ' + JSON.stringify(cutBad));
 
   /* ── k2 · opt-in ── */
   const listOf = (prefix) => { const i = D.indexOf(prefix); if (i < 0) return null; const e = D.indexOf(')', i); return [...D.slice(i, e).matchAll(/'([a-z0-9-]+)'/g)].map((m) => m[1]); };

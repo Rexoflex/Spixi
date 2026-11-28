@@ -483,3 +483,17 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2119 🟡 | The resolutions; the re-based pins `d-ci`, `g-sparekeep` and (provisional, Damir confirms) `c-ci` row 10's one allowed qtools line. |
 | #2120 | The gates: smoke `BASELINE OK 7657 / the 2 KNOWN` (the full run on `2bf5af8`: 7656 pass + one timing row of `pins-s7b/swipe` red, "7b (#1219) NO JUMP"; that module alone: 9 / 9, #1827 (4)), CSH 967, size check PASS (app C# +83). |
 | #2121 | Session "Merge train 2" — the record. |
+
+### Session Memory tour (`memtour`, 2026-11-28, #2150–#2159, L347–L348, no packet) — the adb walk step `mem-tour` and the dev line `[P1] mem`
+| Row | Rule |
+|---|---|
+| #2150 | The developer-build line `[P1] mem tag= up= gc0= gc1= heapkb= allockb= commitkb= fragkb= wv= jheapkb=` (`MemProbe.cs`, all in the dev fence); `wv` = attached WebViews. |
+| #2151 | The door: the extras `memtag` (s0 … s5 only) and `gc` (1) on `OnNewIntent`; a forced collection ≤ 1 per 5 s on a pool thread; the 60 s tick from the first accepted intent; no Developer-mode gate (log + collection only). |
+| #2152 | The walk step `mem-tour`: S0 … S5 + `s4t`, 3 reads per state, ONE tour per run, fail closed; Seed 56 has ONE older page (spec corrected). |
+| #2153 | Two new adb shapes only (`memtag`, `HIDDEN`); HIDDEN only on a positive proof that another window has the focus. |
+| #2154 | 2026-11-26 "the viewer did not open" = an empty image chat (the page, not the tap or the gate); the tour's Gate 1 / Gate 2. |
+| #2155 | The parser rows, the median of 3 reads, absent zero rows = 0, VALID / NOT VALID with withholding (exit 2). |
+| #2156 | `-Compare` (the difference of two runs) and `-Hand` (the 10-minute hand test as a command list). |
+| #2157 | The re-base of the old walk pins (exact admissions, old breaks red). |
+| #2158 | The gates: smoke 7682 / the 2 KNOWN, CSH 980, size PASS (app C# +55). |
+| #2159 | Session "Memory tour" — the record. |

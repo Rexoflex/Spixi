@@ -6,7 +6,8 @@
  * under test) for its `version` line and checks that it names the installed SDK's Roslyn/bincore folder, that the compiler
  * assemblies beside tokeq.dll are byte copies of it, that `version` and `--tokens` refuse a changed copy (placed as the
  * cache entry of a private XDG_CACHE_HOME; both compiler assemblies), that a cache folder open to others is refused, that a
- * changed tool source is a new cache entry, and that the build sits in the user's cache folder, outside the tree.
+ * changed tool source is a new cache entry, that `--tokens` names the version on stderr, and that the build sits in the
+ * user's cache folder, outside the tree.
  * Its limits: the rows are small shapes, not the real tree; they prove what Roslyn of THIS SDK gives for them (another SDK
  * may lex a future syntax otherwise, and the version row only names it); the mode row reads the cache folder only on a
  * POSIX file system; the cache-key row runs a dotnet stand-in that refuses `build` (it proves a cache miss, not a
@@ -109,6 +110,11 @@ export default async function ({ ok, root }) {
       'S1PROOF-A 1 cache key: an unchanged copy of the tool reuses the cached lexer; a copy with one comment line added to Program.cs needs a new entry (its build is refused here → exit 2) (got ' + d1.status + ', ' + d2.status + ' ' + JSON.stringify((d2.stderr || '').trim().split('\n')[0]) + ')');
     ok(basename(dll) === 'tokeq.dll' && basename(dirname(dll)) === 'out' && dirname(dirname(dirname(dll))) === cache && !dll.startsWith(root + '/') && cmode === 0,
       'S1PROOF-A 1 build: the lexer is built in the user\'s cache folder <XDG_CACHE_HOME or ~/.cache>/spixi-tokeq/<hash>/out, never in the tree, the folder closed to group and others (' + dll + ', mode bits g/o ' + (cmode >= 0 ? cmode.toString(8) : 'missing') + ')');
+
+    /* 1 the --tokens list names the Roslyn version on stderr; stdout holds only the token lines */
+    const tv = spawnSync(process.execPath, [cliPath, '--tokens', (() => { const f = pjoin(tmp, 'v.cs'); writeFileSync(f, 'class A { }\n'); return f; })()], { encoding: 'utf8' });
+    ok(tv.status === 0 && m && tv.stderr === 'token-equal: the tokens of Roslyn ' + m[1] + '\n' && !/Roslyn|token-equal/.test(tv.stdout) && tv.stdout.split('\n').filter(Boolean).every((l) => /^\d+\t\S+\t"/.test(l)),
+      'S1PROOF-A 1 --tokens version: stderr is "token-equal: the tokens of Roslyn ' + (m && m[1]) + '", stdout only token lines (got ' + JSON.stringify(tv.stderr) + ')');
 
     /* 2 comments and white space */
     const c2 = lex('// one\n/* two\n   lines */\n/// <summary>three</summary>\n/** four */\n   \t\n');

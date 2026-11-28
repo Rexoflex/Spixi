@@ -47,6 +47,8 @@
  * lines); --base equal to --head is exit 2;
  * that the Roslyn of this SDK lexes every future syntax like the compiler of another SDK (the version is printed); acorn is
  * not the WebView's JS engine (a token acorn reads differently from the engine is out of reach).
+ * Every result names the compiler: the head line and the RESULT line carry the Roslyn version (and acorn's with --js);
+ * --tokens writes it to stderr.
  * Needs: git and a .NET 8+ SDK on the PATH (TOKEQ_DOTNET names another dotnet). The lexer is built once per source hash
  * into the user's cache folder (never into the tree) and reused. */
 import { spawnSync } from 'node:child_process';
@@ -450,7 +452,9 @@ export function textReport(res, mapFile) {
   out.push('not compared: ' + res.notCompared + ' changed file' + (res.notCompared === 1 ? '' : 's') + ' of other kinds' +
     (res.otherSpixi.length ? ' (under Spixi/, C# or build files, look at them by hand: ' + res.otherSpixi.slice(0, 5).map(clean).join(', ') + (res.otherSpixi.length > 5 ? ', … ' + (res.otherSpixi.length - 5) + ' more' : '') + ')' : ''));
   const bad = res.rows.filter((r) => r.verdict !== 'EQUAL').length;
-  out.push(res.pass ? 'RESULT EQUAL (' + res.rows.length + ' file' + (res.rows.length === 1 ? '' : 's') + ' compared)' : 'RESULT DIFFERENT (' + bad + ' of ' + res.rows.length + ' files)');
+  // the compiler version is part of every result (Damir's ruling: the Roslyn of the installed SDK is the lexer)
+  out.push((res.pass ? 'RESULT EQUAL (' + res.rows.length + ' file' + (res.rows.length === 1 ? '' : 's') + ' compared)' : 'RESULT DIFFERENT (' + bad + ' of ' + res.rows.length + ' files)') +
+    ' · Roslyn ' + res.roslyn + (res.acorn ? ' · acorn ' + res.acorn : ''));
   return out.join('\n') + '\n';
 }
 
@@ -461,8 +465,9 @@ export async function main(argv) {
   try {
     if (o.tokens !== null) {
       const dll = buildLexer();
-      lexer(dll, ['version']);   // the byte check of the compiler copies
+      const ver = lexer(dll, ['version']).trim().split(' ')[1] || '?';   // also the byte check of the compiler copies
       process.stdout.write(lexer(dll, ['tokens', resolve(o.tokens)]));
+      process.stderr.write('token-equal: the tokens of Roslyn ' + clean(ver) + '\n');   // the token list stays on stdout
       return 0;
     }
     const res = await runCheck({ repo: o.repo, base: o.base, head: o.head, map: o.map, js: o.js });

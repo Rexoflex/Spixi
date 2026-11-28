@@ -5,7 +5,8 @@
  * `node scripts/quality/token-equal.mjs --repo <tmp> --base HEAD^ --head HEAD [--rename-map <file>] [--js]` of the tree
  * under test by child_process and asserts the exit code AND the key output line: the one row of the case (EQUAL / DIFF /
  * NEW / GONE / RENAME / MODE / CAPTURE, with the file, the view of a DIFF row and for most DIFF rows the exact file:line
- * on both sides), the `not compared` line and the RESULT line. A break case must be red for exactly its reason: exactly
+ * on both sides), the `not compared` line and the RESULT line with the Roslyn version (and the acorn version when a JS
+ * file was compared) that the lexer's `version` line and node_modules/acorn name. A break case must be red for exactly its reason: exactly
  * one row that is not EQUAL, for the file the case names. An error case must be exit 2 with no row, no RESULT line and
  * its own message. All repositories are removed at the end.
  * Its limits: the cases are small shapes, not the real history (the real-data run is in the handoff); a pass proves
@@ -44,16 +45,19 @@
  * two files to one target, a chain and a swap, a pattern name as target (Select) and as key (GetEnumerator), more than
  * 10 condition symbols, TOKEQ_DOTNET that does not exist, C# text that is not valid in its encoding (UTF-8, UTF-8 with a
  * BOM, UTF-16 with a lone surrogate), a src file that is not UTF-8, a changed path that is not UTF-8, --tokens with
- * --repo · S the output of a multi-file case is stable and sorted.
+ * --repo · V the versions in the RESULT line (C#, with JS, without JS) · S the output of a multi-file case is stable and
+ * sorted.
  * Self-check: one token of token-equal.mjs or Program.cs changed in a copy of the tree (node scripts/run-pins.mjs
  * --root <copy> pins-s1proof/b-cases) turns the row of that code red. */
-import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync, mkdirSync, readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 import { tmpdir } from 'node:os';
 import { join as pjoin, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 export default async function ({ ok, root }) {
   const cliPath = pjoin(root, 'scripts', 'quality', 'token-equal.mjs');
+  const te = await import(pathToFileURL(cliPath).href);
   const tmp = mkdtempSync(pjoin(tmpdir(), 's1proof-b-'));
   let n = 0;
 
@@ -83,22 +87,31 @@ export default async function ({ ok, root }) {
     const r = spawnSync(process.execPath, [cliPath, ...args], { encoding: 'utf8', env: e });
     const lines = (r.stdout || '').split('\n').filter(Boolean);
     const rows = lines.filter((l) => /^(EQUAL|DIFF|NEW|GONE|RENAME|MODE|CAPTURE)\s/.test(l));
-    return { code: r.status, out: r.stdout || '', err: r.stderr || '', lines, rows, bad: rows.filter((l) => !l.startsWith('EQUAL')), result: lines.find((l) => l.startsWith('RESULT ')) || '', nc: lines.find((l) => l.startsWith('not compared: ')) || '' };
+    // the RESULT line: the verdict, then ` · Roslyn <v>` and, when a JS file was compared, ` · acorn <v>`; `result` is the
+    // verdict part only when the line has exactly that shape (else the whole line, which no row expects)
+    const full = lines.find((l) => l.startsWith('RESULT ')) || '';
+    const rm = /^(RESULT .*?) · Roslyn (\S+)(?: · acorn (\S+))?$/.exec(full);
+    return { code: r.status, out: r.stdout || '', err: r.stderr || '', lines, rows, bad: rows.filter((l) => !l.startsWith('EQUAL')), full, result: rm ? rm[1] : full, roslyn: rm ? rm[2] : null, acorn: rm ? rm[3] || null : null, nc: lines.find((l) => l.startsWith('not compared: ')) || '' };
   };
   const runOn = (repo, extra = [], env) => cli(['--repo', repo, '--base', 'HEAD^', '--head', 'HEAD', ...extra], env);
-  const brief = (r) => 'exit ' + r.code + '; ' + JSON.stringify(r.rows) + ' ' + JSON.stringify(r.result) + (r.err ? ' stderr ' + JSON.stringify(r.err.trim().split('\n')[0]) : '');
+  /* the versions every verdict must name: the lexer's own `version` line and the installed acorn */
+  const ROSLYN = spawnSync('dotnet', [te.buildLexer(), 'version'], { encoding: 'utf8' }).stdout.trim().split(' ')[1];
+  const ACORN = JSON.parse(readFileSync(pjoin(root, 'node_modules', 'acorn', 'package.json'), 'utf8')).version;
+  const jsCompared = (r) => r.rows.some((l) => /^(EQUAL|DIFF) +src\/\S*\.m?js[ )]/.test(l) || /^(EQUAL|DIFF) +src\/\S* → src\/\S*\.m?js[ )]/.test(l));
+  const versions = (r) => r.roslyn === ROSLYN && r.acorn === (jsCompared(r) ? ACORN : null);
+  const brief = (r) => 'exit ' + r.code + '; ' + JSON.stringify(r.rows) + ' ' + JSON.stringify(r.full) + (r.err ? ' stderr ' + JSON.stringify(r.err.trim().split('\n')[0]) : '');
 
   /* exit 0: every row EQUAL and `row` (a RegExp) among them; `nc` the count of the not-compared line */
   const pass = (name, repo, { extra = [], row, compared = 1, nc = 0 } = {}) => {
     const r = runOn(repo, extra);
-    const good = r.code === 0 && r.bad.length === 0 && r.result === 'RESULT EQUAL (' + compared + ' file' + (compared === 1 ? '' : 's') + ' compared)' && (!row || r.rows.some((l) => row.test(l))) && r.nc.startsWith('not compared: ' + nc + ' ');
+    const good = r.code === 0 && versions(r) && r.bad.length === 0 && r.result === 'RESULT EQUAL (' + compared + ' file' + (compared === 1 ? '' : 's') + ' compared)' && (!row || r.rows.some((l) => row.test(l))) && r.nc.startsWith('not compared: ' + nc + ' ');
     ok(good, 'S1PROOF-B ' + name + ': exit 0, RESULT EQUAL (' + compared + ')' + (row ? ', a row ' + row : '') + ' (got ' + brief(r) + ')');
     return r;
   };
   /* exit 1 for exactly one reason: one non-EQUAL row, matching `row` */
   const brk = (name, repo, row, extra = []) => {
     const r = runOn(repo, extra);
-    const good = r.code === 1 && r.bad.length === 1 && row.test(r.bad[0]) && /^RESULT DIFFERENT \(1 of \d+ files?\)$/.test(r.result);
+    const good = r.code === 1 && versions(r) && r.bad.length === 1 && row.test(r.bad[0]) && /^RESULT DIFFERENT \(1 of \d+ files?\)$/.test(r.result);
     ok(good, 'S1PROOF-B ' + name + ': exit 1, exactly one row ' + row + ', RESULT DIFFERENT (got ' + brief(r) + ')');
     return r;
   };
@@ -195,7 +208,7 @@ export default async function ({ ok, root }) {
     const loud = mk({ [A]: X1 }, { [A]: C('        int x = 9;\n') });
     const quiet = mk({ [A]: X1 }, { [A]: C('        int x = 1; // c\n') });
     const g1 = runOn(quiet, [], { GIT_DIR: pjoin(loud, '.git'), GIT_WORK_TREE: loud });
-    ok(g1.code === 0 && g1.result === 'RESULT EQUAL (1 file compared)', 'S1PROOF-B P GIT_DIR of another repository: --repo <comment-only repo> with GIT_DIR / GIT_WORK_TREE of a repo with a code change → still exit 0 (got ' + brief(g1) + ')');
+    ok(g1.code === 0 && g1.result === 'RESULT EQUAL (1 file compared)' && versions(g1), 'S1PROOF-B P GIT_DIR of another repository: --repo <comment-only repo> with GIT_DIR / GIT_WORK_TREE of a repo with a code change → still exit 0 (got ' + brief(g1) + ')');
     const g2 = runOn(loud, [], { GIT_DIR: pjoin(quiet, '.git'), GIT_WORK_TREE: quiet });
     ok(g2.code === 1 && g2.bad.length === 1 && /^DIFF   Spixi\/A\.cs .* "1" .* "9"/.test(g2.bad[0]), 'S1PROOF-B B GIT_DIR of another repository: --repo <code-change repo> with GIT_DIR of a comment-only repo → still exit 1 (got ' + brief(g2) + ')');
     /* diff.relative in the repository's config, --repo a subfolder: the app file is still compared */
@@ -247,6 +260,15 @@ export default async function ({ ok, root }) {
     brk('B --js the last statement deleted', mk({ 'src/a.js': 'var a = 1;\nvar b = 2;\n' }, { 'src/a.js': 'var a = 1;\n' }), /^DIFF   src\/a\.js \[module\] · base src\/a\.js:2 "var" \(var\+nl\) · head src\/a\.js: end of file$/, ['--js']);
     brk('B --js a U+2028 inside a comment after return', mk({ 'src/a.js': 'function f() { return /* x */ y; }\n' }, { 'src/a.js': 'function f() { return /* x  */ y; }\n' }), /^DIFF   src\/a\.js \[module\] · base src\/a\.js:1 "y" \(name\) · head src\/a\.js:2 "y" \(name\+nl\)$/, ['--js']);
     brk('B --js a CR inside a comment after return', mk({ 'src/a.js': 'function f() { return /* x */ y; }\n' }, { 'src/a.js': 'function f() { return /* x\r */ y; }\n' }), /^DIFF   src\/a\.js \[module\] · base src\/a\.js:1 "y" \(name\) · head src\/a\.js:2 "y" \(name\+nl\)$/, ['--js']);
+    const hv = /· C# lexer Roslyn (\S+) ·/.exec(b1.lines[0]);
+    ok(b1.full === 'RESULT DIFFERENT (1 of 1 files) · Roslyn ' + ROSLYN && hv && hv[1] === ROSLYN && /^\d+\.\d+\.\d+/.test(ROSLYN),
+      'S1PROOF-B version C#: the RESULT line ends in " · Roslyn <v>", the same version as the head line and as `tokeq version` (' + ROSLYN + '; got ' + JSON.stringify(b1.full) + ')');
+    const jv = runOn(mk({ 'src/a.js': 'var a = 1;\n' }, { 'src/a.js': 'var a = 1; // c\n' }), ['--js']);
+    const jh = /· JS lexer acorn (\S+) ·/.exec(jv.lines[0] || '');
+    ok(jv.code === 0 && jv.full === 'RESULT EQUAL (1 file compared) · Roslyn ' + ROSLYN + ' · acorn ' + ACORN && jh && jh[1] === ACORN,
+      'S1PROOF-B version JS: with a compared JS file the RESULT line also ends in " · acorn <v>" of node_modules/acorn/package.json, as the head line (' + ACORN + '; got ' + JSON.stringify(jv.full) + ')');
+    const nv = runOn(mk({ 'src/a.js': 'var a = 1;\n' }, { 'src/a.js': 'var a = 1; // c\n' }));
+    ok(nv.code === 0 && nv.full === 'RESULT EQUAL (0 files compared) · Roslyn ' + ROSLYN, 'S1PROOF-B version without JS: no JS compared → the RESULT line names Roslyn only (got ' + JSON.stringify(nv.full) + ')');
     ok(/^token-equal: base [0-9a-f]{12} · head [0-9a-f]{12} · C# lexer Roslyn \d+\.\d+\.\d+\S* · map none$/.test(b1.lines[0]), 'S1PROOF-B head line: the two commits, the Roslyn version and the map (got ' + JSON.stringify(b1.lines[0]) + ')');
 
     /* ── E: errors, exit 2 ── */
@@ -291,7 +313,7 @@ export default async function ({ ok, root }) {
       { 'Spixi/Z.cs': null, 'Spixi/B.cs': C('        int x = 3;\n'), [A]: C('        int x = 1; // c\n'), 'Spixi/C/D.cs': 'class D { string q = "new"; }\n', 'docs/x.md': 'b\n' });
     const s1 = runOn(rs); const s2 = runOn(rs);
     const shape = s1.lines.slice(1).map((l) => l.split(' ')[0] + ' ' + (l.match(/Spixi\/\S+/) || [''])[0]);
-    ok(s1.code === 1 && s1.out === s2.out && s1.lines.length === 7 && JSON.stringify(shape) === JSON.stringify(['EQUAL Spixi/A.cs', 'DIFF Spixi/B.cs', 'NEW Spixi/C/D.cs', 'GONE Spixi/Z.cs', 'not ', 'RESULT ']) && s1.nc === 'not compared: 1 changed file of other kinds' && s1.result === 'RESULT DIFFERENT (3 of 4 files)',
+    ok(s1.code === 1 && s1.out === s2.out && s1.lines.length === 7 && JSON.stringify(shape) === JSON.stringify(['EQUAL Spixi/A.cs', 'DIFF Spixi/B.cs', 'NEW Spixi/C/D.cs', 'GONE Spixi/Z.cs', 'not ', 'RESULT ']) && s1.nc === 'not compared: 1 changed file of other kinds' && s1.result === 'RESULT DIFFERENT (3 of 4 files)' && versions(s1),
       'S1PROOF-B S stable: two runs print the same 7 lines; rows sorted by path (A EQUAL, B DIFF, C/D NEW, Z GONE), then not compared: 1, then RESULT DIFFERENT (3 of 4 files) (got ' + JSON.stringify(s1.lines) + ')');
   } finally { rmSync(tmp, { recursive: true, force: true }); }
 }

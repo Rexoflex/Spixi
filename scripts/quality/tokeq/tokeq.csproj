@@ -6,7 +6,7 @@
        machine with another SDK version, runs its own copy of Roslyn: the version is printed so that it can be compared). Nothing is
        restored from a feed and no binary is committed: nuget.config beside this file clears every source.
        Why not a pinned PackageReference with a lock file: the cloud twin's network refuses api.nuget.org (HTTP 403 at the
-       proxy, 2026-11-28); the question is in the status doc of session s1proof (DECISIONS row 2181).
+       proxy, 2026-11-28); Damir ruled to keep the Roslyn of the installed SDK and to name its version in every result.
        The target framework is the running SDK's own runtime (as scripts/csh/csh.csproj does), so any .NET 8+ SDK builds it
        with no reference-pack download. token-equal.mjs prints the Roslyn version of every run. -->
   <PropertyGroup>

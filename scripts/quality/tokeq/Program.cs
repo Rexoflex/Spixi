@@ -31,7 +31,8 @@
 //                                                     copies are checked byte for byte against it)
 //   tokeq tokens <file>                             → one line per token: <line>\t<kind>\t<text as JSON>
 //   tokeq checkmap <map.json>                       → nothing; exit 2 when the map is not valid
-//   tokeq capture <map.json> <list.jsonl> [--keys]  → per list line {"id","file"}: {"id","name","line"} for each map target (or key)
+//   tokeq capture <map.json> <list.jsonl> [--keys]  → per list line {"id","file"}: {"id","name","line"} for each map target (or key),
+//                                                     the name or its …Attribute form, in any view
 //                                                     that already names something in that file (any view)
 //   tokeq compare <manifest.jsonl> [--map <map.json>] → one JSON line per manifest line:
 //        {"id":…,"equal":true,"count":n} or
@@ -415,7 +416,7 @@ internal static class Program
         using var doc = JsonDocument.Parse(Read(file));
         var root = doc.RootElement;
         if (root.ValueKind != JsonValueKind.Object) throw new TokeqError("the map is not a JSON object");
-        NoDuplicateKeys(root, "the map");
+        NoDuplicateKeys(root, "map");
         var map = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var p in root.EnumerateObject())
         {

@@ -12,7 +12,7 @@
  * to JS.
  *
  * The rename map (JSON): {"identifiers": {"OldName": "NewName", …}, "files": {"old/path.cs": "new/path.cs", …}}
- *   identifiers: every base identifier token whose text is a key is read as its value (also inside inactive #if branches,
+ *   identifiers: every base identifier token whose bound name is a key is read as its value (also inside inactive #if branches,
  *     interpolation holes and #if conditions); nothing else may differ. A name inside a string literal is NOT renamed.
  *   files: the old path (deleted in head) is compared with the new path (added in head); a pairing comes only from the map
  *     (git's rename detection, -M, only labels a rename the map does not name, as a difference). A mapped C# rename that
@@ -30,8 +30,12 @@
  *     decoded) and the Android resource names (Spixi/Platforms/Android/Resources/: file names and the words of its
  *     .xml files); a name and its "…Attribute" form count together. A binding channel they do not read is outside the
  *     claim (see the limits).
- *   A mapped C# file rename that changes the platform folders of the path (Android, iOS, MacCatalyst, Windows) is a
- *     difference: other targets would compile it.
+ *   A mapped C# file rename that changes the platform folders of the path (Android, iOS, MacCatalyst, Windows) or
+ *     moves it into or out of a folder the build skips (bin, obj, a dot folder) is a difference: other targets would
+ *     compile it. A rename does not see a build file that names the path itself (Spixi.csproj adds
+ *     Platforms/iOS/iOSWebViewHandler.cs to the Mac build by name; scripts/csh/csh.csproj lists app files): the build
+ *     or CSH fails loudly there. An attribute class used as `[Foo]` needs both forms in the map (FooAttribute and Foo).
+ *     The XAML words include XML comments: an old name left in a XAML comment is a LEFTOVER (strict).
  *
  * Exit: 0 = every changed file of the compared kinds has equal tokens · 1 = a difference (printed as file:line of the
  * first differing token on each side), a new file, a deleted file, a rename outside the map, or a changed file that is not
@@ -286,20 +290,26 @@ function firstDiff(b, h) {
 
 const REGULAR = new Set(['100644', '100755']);
 
-/* a text file by its BOM (UTF-8, UTF-16 LE / BE; none = UTF-8), strictly: a bad byte, or a NUL in a file with no UTF-16
- * BOM, is an error (exit 2), never a skipped file */
+/* a text file by its BOM (UTF-8, UTF-16 LE / BE; none = UTF-8), strictly: a bad byte, a NUL character or a UTF-32 BOM
+ * is an error (exit 2), never a skipped file */
 export function decodeText(buf, path) {
   try {
-    if (buf[0] === 0xff && buf[1] === 0xfe) return new TextDecoder('utf-16le', { fatal: true }).decode(buf.subarray(2));
-    if (buf[0] === 0xfe && buf[1] === 0xff) return new TextDecoder('utf-16be', { fatal: true }).decode(buf.subarray(2));
-    if (buf.includes(0)) throw new Error('a NUL byte');
-    return new TextDecoder('utf-8', { fatal: true }).decode(buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf ? buf.subarray(3) : buf);
+    if ((buf[0] === 0xff && buf[1] === 0xfe && buf[2] === 0 && buf[3] === 0) || (buf[0] === 0 && buf[1] === 0 && buf[2] === 0xfe && buf[3] === 0xff)) throw new Error('a UTF-32 byte order mark');
+    let t;
+    if (buf[0] === 0xff && buf[1] === 0xfe) t = new TextDecoder('utf-16le', { fatal: true }).decode(buf.subarray(2));
+    else if (buf[0] === 0xfe && buf[1] === 0xff) t = new TextDecoder('utf-16be', { fatal: true }).decode(buf.subarray(2));
+    else t = new TextDecoder('utf-8', { fatal: true }).decode(buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf ? buf.subarray(3) : buf);
+    if (t.includes('\0')) throw new Error('a NUL character');
+    return t;
   } catch (e) { throw new ToolError(clean(path) + ' is not text this tool can read (' + clean(e.message) + ')'); }
 }
 
 /* the platform folder parts of a path (Spixi.csproj compiles **\\Android\\**, **\\iOS\\**, **\\MacCatalyst\\**, **\\Windows\\**
  * only for their own target), any letter case, sorted */
 export const platformParts = (p) => [...new Set(p.toLowerCase().split('/').slice(0, -1).filter((x) => ['android', 'ios', 'maccatalyst', 'windows', 'tizen'].includes(x)))].sort().join(',');
+
+/* a folder of the path that the SDK's default globs skip: bin, obj (any case) or a name that starts with a dot */
+export const skippedFolder = (p) => p.split('/').slice(0, -1).some((x) => /^(bin|obj)$/i.test(x) || x.startsWith('.'));
 
 /* the file names the C# compiler treats as generated code (GeneratedCodeUtilities.IsGeneratedCodeFile: nullable context
  * off): TemporaryGeneratedFile_* and *.designer.cs, *.generated.cs, *.g.cs, *.g.i.cs, any letter case */
@@ -350,6 +360,7 @@ export async function runCheck({ repo: repoArg, base, head, map: mapFile, js }) 
     if (kindOf(to) !== kindOf(from)) { addRow({ path: to, from, kind: k, verdict: 'RENAME', text: 'the map renames it to another kind of file' }); continue; }
     if (k === 'js' && /\.mjs$/i.test(from) !== /\.mjs$/i.test(to)) { addRow({ path: to, from, kind: k, verdict: 'RENAME', text: 'a .js / .mjs rename changes how the file is loaded' }); continue; }
     if (!REG(d.oldMode) || !REG(a.newMode)) { addRow({ path: to, from, kind: k, verdict: 'MODE', text: 'not a regular file on one side' }); continue; }
+    if (k === 'cs' && skippedFolder(from) !== skippedFolder(to)) { addRow({ path: to, from, kind: k, verdict: 'RENAME', text: 'the move goes ' + (skippedFolder(to) ? 'into' : 'out of') + ' a folder the build skips (bin, obj or a dot folder)' }); continue; }
     if (k === 'cs' && platformParts(from) !== platformParts(to)) { addRow({ path: to, from, kind: k, verdict: 'RENAME', text: 'the move changes the platform folders (' + (platformParts(from) || 'none') + ' → ' + (platformParts(to) || 'none') + '), so other targets compile it' }); continue; }
     if (k === 'cs' && generatedName(from) !== generatedName(to)) { addRow({ path: to, from, kind: k, verdict: 'RENAME', text: 'the new name ' + (generatedName(to) ? 'marks' : 'no longer marks') + ' the file as generated code for the compiler' }); continue; }
     pairs.push({ path: to, from, kind: k, oldSha: d.oldSha, newSha: a.newSha });
@@ -389,15 +400,16 @@ export async function runCheck({ repo: repoArg, base, head, map: mapFile, js }) 
     if (targets.length) {
       // The binding checks of a rename (best effort: the compiles of every platform are the proof, DECISIONS 2183):
       // CAPTURE  a target of the map already names something in the BASE tree (the rename would merge two names);
-      // LEFTOVER a key still names something in the HEAD tree outside the compared files (an old name left behind, e.g.
-      //          in a file that only one platform compiles).
+      // LEFTOVER a key still names something in the HEAD tree (an old name left behind, e.g. in a file that only one
+      //          platform compiles).
       // Read: every .cs file of the tree, any path (the app, the vendored RocksDbSharp, Spixi-PushService), every view; the
       // words of every Spixi/**.xaml (x:Name, bindings, handlers; decoded by BOM, XML character references decoded); the
       // Android resource names (file names under Spixi/Platforms/Android/Resources/ and the words of its .xml files —
       // they become members of the generated Resource class). A name and its "…Attribute" form count together.
-      const compared = new Set(cs.map((p) => p.path));
       const scan = (sha, names, side, verdict, skipPaths) => {
-        const tree = git(repo, ['ls-tree', '-r', '-z', '--full-tree', sha], 'buffer').toString('utf8').split('\0').filter(Boolean)
+        let listing;
+        try { listing = new TextDecoder('utf-8', { fatal: true }).decode(git(repo, ['ls-tree', '-r', '-z', '--full-tree', sha], 'buffer')); } catch (e) { if (e instanceof ToolError) throw e; throw new ToolError('git ls-tree: a path of the ' + side + ' tree is not valid UTF-8'); }
+        const tree = listing.split('\0').filter(Boolean)
           .map((l) => { const m = /^(\d{6}) (\w+) ([0-9a-f]{40}(?:[0-9a-f]{24})?)\t([\s\S]*)$/.exec(l); if (!m) throw new ToolError('git ls-tree: a line this tool cannot read'); return { mode: m[1], type: m[2], sha: m[3], path: m[4] }; })
           .filter((e) => e.type === 'blob' && !skipPaths.has(e.path));
         const forms = new Map();   // a spelled form → the map's name
@@ -410,11 +422,12 @@ export async function runCheck({ repo: repoArg, base, head, map: mapFile, js }) 
           const isXaml = /^spixi\/.*\.xaml$/i.test(e.path);
           const isRes = /^spixi\/platforms\/android\/resources\//i.test(e.path);
           if (!isCs && !isXaml && !isRes) return;
-          if (e.mode === '120000') { if (isCs || isXaml) addRow({ path: e.path, kind: 'map', verdict, text: 'a symbolic link: the ' + side + ' file it points to cannot be read here' }); return; }
+          // a symbolic link in any channel: what it points to cannot be read from the tree here
+          if (e.mode === '120000') { addRow({ path: e.path, kind: 'map', verdict, text: 'a symbolic link: the ' + side + ' file it points to cannot be read here' }); return; }
           if (isRes) {
             const stem = e.path.split('/').pop().replace(/\..*$/, '');
             if (forms.has(stem)) { addRow({ path: e.path, kind: 'map', verdict, text: what + forms.get(stem) + ' is the name of this Android resource' }); return; }
-            if (!/\.xml$/i.test(e.path)) return;
+            if (!isCs && !isXaml && !/\.xml$/i.test(e.path)) return;   // a .cs, .xaml or .xml in the folder is read below
           }
           if (isCs) { const f = join(tmp, side + i + '.cs'); writeFileSync(f, git(repo, ['cat-file', 'blob', e.sha], 'buffer')); list.push({ id: String(i), file: f, path: e.path }); return; }
           const text = decodeText(git(repo, ['cat-file', 'blob', e.sha], 'buffer'), e.path).replace(/&#x([0-9a-f]+);|&#(\d+);/gi, (m0, h, d) => String.fromCodePoint(parseInt(h || d, h ? 16 : 10)));
@@ -432,7 +445,9 @@ export async function runCheck({ repo: repoArg, base, head, map: mapFile, js }) 
         }
       };
       scan(baseSha, targets, 'base', 'CAPTURE', new Set());
-      scan(headSha, keys, 'head', 'LEFTOVER', compared);
+      // the compared head files too: after a complete rename they hold no key token (the comparison would differ), so a
+      // key form the comparison does not map (`[Foo]` for a key FooAttribute) is still found
+      scan(headSha, keys, 'head', 'LEFTOVER', new Set());
     }
     if (cs.length) {
       const lines = [];

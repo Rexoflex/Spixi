@@ -107,3 +107,19 @@ that list is the stated limit class (#1735).
 | B3-m2 | MINOR | `local-nuget/*.nupkg`, `.globalconfig` not named | named with the build files |
 | C3-m1 | MINOR | the version cut unpinned | fixed: a row against `csc -version` |
 | A3 NITs, C3 NITs, D3 NIT | NIT | the "text is a key" wording, more pattern names, the registration comment, the RESULT count wording | fixed (the RESULT counts rows of files and of the binding checks: kept, stated) |
+
+### Round 4 (A, B, C + break-my-verdict D; fresh read-only Claude Opus, high effort) — NOT CLEAN: MAJOR 8 as reported (A 0 · B 4 · C 4), about 6 distinct
+A CLEAN (0 · 0 · 4 NIT: "the lexer side holds"; the whole tree re-spaced with 0 token changes). D CLEAN (0 · 0 · 5 NIT; a
+realistic `s1words` run over 40 real files and a realistic `s1rename` run: EQUAL; "the head comment states every limit
+the tracks would meet"). Every MAJOR is in the map's binding scan or its pins. MAJOR per round: 11 → 15 → 15 → 8.
+| Id | Sev | Finding (short) | Disposition |
+|---|---|---|---|
+| B4-M1 | MAJOR | a `.cs` / `.xaml` under `Spixi/Platforms/Android/Resources/` was never read | fixed: read like any other; the stem check first |
+| B4-M2, C4-M4 (b) | MAJOR | a symlink in the resource folder (or a values `.xml`) was dropped | fixed: a symlink in any channel is a row |
+| B4-M3, C4-M4 (a) | MAJOR | a UTF-32 BOM read as UTF-16 | fixed: a UTF-32 BOM or a NUL after decoding is exit 2 |
+| B4-M4 | MAJOR | `ls-tree` paths decoded lossily (a skip by a look-alike path) | fixed: strict decoding, exit 2 |
+| C4-M1…M3 | MAJOR | unpinned: three of the four platform folders, UTF-16 BE, a symlinked XAML | fixed: rows (builder-c) |
+| B4-m1 | MINOR | a mapped move into `bin/`, `obj/` or a dot folder | fixed: a RENAME row |
+| B4-m2, A4-N1 | MINOR / NIT | an `…Attribute` key left as `[Foo]` in a compared file | fixed: LEFTOVER scans the compared head files too; the head comment says an attribute needs both forms in the map |
+| C4-m (q1, q3, q5, q9, q8/q12, q10/q11), C4-N (q13, q14) | MINOR / NIT | variant shapes of rules that had one row (`.CS`, a nine-patch stem, upper-case hex references, a XAML name on line 1, the strip-Attribute form, the build-file list, the Pattern loop reading its own set) | fixed: rows; the Pattern loop also compares a literal list |
+| D4-N1…N5, A4-N2…N4, B4-N | NIT | a XAML comment counts as a name (strict); a build file naming a path; wording; the contract's `capture` row; the records owed at export; `.axml` / `Resources/Images` not read; the lock pattern | fixed or stated in the head comment; the records land in the export |

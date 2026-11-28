@@ -48,7 +48,8 @@
  * that the Roslyn of this SDK lexes every future syntax like the compiler of another SDK (the version is printed); acorn is
  * not the WebView's JS engine (a token acorn reads differently from the engine is out of reach).
  * Every result names the compiler: the head line and the RESULT line carry the Roslyn version (and acorn's with --js);
- * --tokens writes it to stderr.
+ * --tokens writes it to stderr. The lexer is the Roslyn of the installed .NET SDK (Damir's ruling, DECISIONS 2181): two
+ * machines with different SDK versions lex with different compiler versions, so a proof is quoted with its version.
  * Needs: git and a .NET 8+ SDK on the PATH (TOKEQ_DOTNET names another dotnet). The lexer is built once per source hash
  * into the user's cache folder (never into the tree) and reused. */
 import { spawnSync } from 'node:child_process';

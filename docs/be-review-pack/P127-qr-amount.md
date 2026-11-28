@@ -28,7 +28,7 @@ The leading-zero forms are refused, not canonicalised: then the function is the 
 number is unchanged" is "the text is unchanged". Spixi's own receive QR carries no amount (`addr:ixi`), so only QRs
 of other makers can meet this.
 
-## The diff in words (app C# +30 code lines in one new file, `HomePage.xaml.cs` three lines edited in place, +0; src +31: `money.js`, `wallet-send.js`, `home.html`)
+## The diff in words (app C# +30 code lines in one new file, `HomePage.xaml.cs` three lines edited in place, +0; src +30: `money.js` +3, `wallet-send.js` +26, `home.html` +1)
 - C#: before `safeScanPayload`, `strictScanPayload` leaves every payload as it is, but a `send:` tail whose amount is not
   plain becomes `send:0.` — the fixed text `Refused`. `safeScanPayload` and `isPlainAmount` are untouched (smoke GATE 30
   still slices and runs them). **Why `0.`:** the shell must learn that an amount was there, and the frozen

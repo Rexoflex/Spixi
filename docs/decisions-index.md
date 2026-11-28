@@ -483,3 +483,19 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2119 🟡 | The resolutions; the re-based pins `d-ci`, `g-sparekeep` and (provisional, Damir confirms) `c-ci` row 10's one allowed qtools line. |
 | #2120 | The gates: smoke `BASELINE OK 7657 / the 2 KNOWN` (the full run on `2bf5af8`: 7656 pass + one timing row of `pins-s7b/swipe` red, "7b (#1219) NO JUMP"; that module alone: 9 / 9, #1827 (4)), CSH 967, size check PASS (app C# +83). |
 | #2121 | Session "Merge train 2" — the record. |
+
+### Fix batch 6 (`fixb6`, 2026-11-28, #2130–#2141, L343–L346, P127–P128) — the scanned QR amount, the known-contact photo, the dev seed gate, four CodeQL alerts, fixb5 leftovers
+| Row | Rule |
+|---|---|
+| #2130 | A scanned payment QR amount is taken only when its whole text is a plain amount; else no amount and one sentence; C# forwards a refused amount as `send:0.` before `safeScanPayload` (switch `QrAmountStrict`). |
+| #2131 🟡 | Leading-zero forms are refused, not canonicalised; at most 15 integer digits (the keypad's cap). |
+| #2132 | A peer's payment request and a mini app's `sendPayment` are not changed; a question for Damir. |
+| #2133 | The "Already in your contacts" card of the standalone add-contact page shows the contact row's photo (switch `KnownContactPhoto`). |
+| #2134 | The dev seed runs one request at a time (`SDevSeedGuard`, one lock, developer builds only, no switch); CORE-19. |
+| #2135 | The four CodeQL alerts: three fixed in the scripts, one false (the text to paste at the dismissal). |
+| #2136 | The fixb5 leftovers: the voicefix probe builds, the GATE 54 comment, a held Enter, the iPhone reveal guard row. |
+| #2137 | The two switches in `Fixb6Flags.cs`; item 3 has none (developer builds only); stage 2 list. |
+| #2138 | The size: R1 app C# +134 (+72 in a store build; 62 dev-only), src +35; R2, R5, R6 pass. |
+| #2139 | The review: CLEAN at r3 (MAJOR 1 · 0 · 0). |
+| #2140 | The gates: smoke `BASELINE OK 7690 / the 2 KNOWN`, CSH 995. |
+| #2141 | Session "Fix batch 6" — the record. |

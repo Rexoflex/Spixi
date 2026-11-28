@@ -51,6 +51,7 @@
  * 2026-11-22 (fixb3, operator block; after a look at the diff, #1596): the driver hash re-based again (acd8ed6e... -> 44ebb3b9...): the -HistorySeed
  *   state variable is renamed $script:HistorySeed -> $script:HistSeedIdx in six lines (a typed script parameter IS the script-scope variable; the
  *   first walk run stopped at the run.json line). No other byte changed; the parser is unchanged.
+ * 2026-11-28 (memtour, scope E; re-based after a look at `git diff e3d69266 -- scripts/device/`, contract-memtour § 4): the step mem-tour combines with -Flags: s0 restarts the app ONCE and proves the state line of the new process (the s0 pull is read by Get-FlagStates; no line = stop `no-state-line`, another state = `state-differs`), that pid becomes `$script:FlagsPid`, and every later read and pull of the tour is of it (else `unproven-process`). Re-based: GUARD noOtherExtra (the six literal memtag shapes of Get-MemTourDoorCmd are the only other `--es` writer), PROCESS pidSaved (the `$script:FlagsPid = $script:LastPullPid` assignments 2 -> 3, the third inside Invoke-MemTourS0 after its two stops), FROZEN: the two whole-file hashes and four NEW body keys by name and SHA-256 of their whole text (Get-MemTourDoorCmd, Invoke-MemTourS0, Stop-MemTourFlags, Assert-MemTourPid); every old frozen body key stayed green.
  * Deliberate breaks (#802): see the builder's report of batch perfb1toggle item 2. */
 import { createHash } from 'node:crypto';
 export default async function (h) {
@@ -155,7 +156,9 @@ export default async function (h) {
     setOnlyInBlock: count(D, '$script:FlagsAsked = ') === 2 && mainFlags.includes('$script:FlagsAsked = $flagsText') && /\$script:FlagsAsked = ''/.test(D),
     afterChecks: mainFlags.indexOf("Exit-Usage '-Flags cannot be used with -Calibrate'") > 0 && mainFlags.indexOf('-cnotmatch') > mainFlags.indexOf('-Calibrate') && mainFlags.indexOf('$script:FlagsAsked = $flagsText') > mainFlags.indexOf('-cnotmatch'),
     beforeAdb: D.indexOf("if ($PSBoundParameters.ContainsKey('Flags'))") > 0 && D.indexOf("if ($PSBoundParameters.ContainsKey('Flags'))") < D.indexOf('Initialize-Allowlist\n') && D.indexOf("if ($PSBoundParameters.ContainsKey('Flags'))") < D.indexOf('Invoke-Preflight\n    if'),
-    noOtherExtra: D.split('\n').filter((l) => l.includes("' --es ") && !l.includes('^am start')).every((l) => /' --es (fa|perfb1flags) '/.test(l)),   // only the old `fa` starts + this one
+    // re-based for memtour (after a look at the diff): the ONE other place that writes `--es` into a command is Get-MemTourDoorCmd (the six literal memtag shapes, frozen by SHA-256 of its whole text below and held by the allowlist pins); outside it only the old `fa` starts + this one
+    noOtherExtra: D.replace(fn(D, 'Get-MemTourDoorCmd') || '', '').split('\n').filter((l) => l.includes("' --es ") && !l.includes('^am start')).every((l) => /' --es (fa|perfb1flags) '/.test(l))
+      && count(fn(D, 'Get-MemTourDoorCmd') || '', "' --es memtag s") === 6 && !/--es (?!memtag s[0-5](?: --es gc 1)?')/.test((fn(D, 'Get-MemTourDoorCmd') || '').replace(/\n/g, ' ').replace(/ --es memtag/g, '').replace(/ --es gc 1/g, '')) && count(D, 'Get-MemTourDoorCmd') === 2,
   };
   ok(F(gd).length === 0,
     '★ perfb1toggle B: the `--es perfb1flags` start is built in ONE function (Invoke-FlagsSetup), called from ONE place under `if ($script:FlagsAsked)`; FlagsAsked is set only in the -Flags block, after the -Calibrate refusal and the anchored check, before the allowlist and any adb call — no extra without -Flags — failing: ' + JSON.stringify(F(gd)));
@@ -293,7 +296,8 @@ export default async function (h) {
     logPullSites: count(D, 'Invoke-LogPull $Rec') === 16,
     pidGuard: asrt.includes('if ($script:LastPullPid -and $script:FlagsPid -and (Test-Ordinal $script:LastPullPid $script:FlagsPid)) { return }') && asrt.includes("Stop-Flags 'unproven-process'") && asrt.includes("$Rec.status = 'error'"),
     pullGuard: lpull.includes("if ($script:FlagsAsked -and $Rec.step -cne 'coldstart') { Assert-FlagsPid $Rec }"),
-    pidSaved: sl.includes("$script:LastPullPid = [string]$ids[0]") && count(D, '$script:FlagsPid = $script:LastPullPid') === 2,
+    // re-based for memtour (after a look at the diff): `$script:FlagsPid = $script:LastPullPid` 2 -> 3, the third is the ONE assignment in Invoke-MemTourS0, after its own proof of the new process's state line (no-state-line / state-differs stop BEFORE it) and only under `if ($script:FlagsAsked)`
+    pidSaved: sl.includes("$script:LastPullPid = [string]$ids[0]") && count(D, '$script:FlagsPid = $script:LastPullPid') === 3 && (() => { const s0 = fn(D, 'Invoke-MemTourS0') || ''; const a = s0.indexOf('if ($script:FlagsAsked) {'), b = s0.indexOf("Stop-MemTourFlags $St 'no-state-line'"), c = s0.indexOf("Stop-MemTourFlags $St 'state-differs'"), d = s0.indexOf('$script:FlagsPid = $script:LastPullPid'); return count(s0, '$script:FlagsPid = $script:LastPullPid') === 1 && a > 0 && b > a && c > b && d > c; })(),
     coldNoLine: noLineBranch,
     resetStops: /am start -W -n[\s\S]*if \(\$script:FlagsAsked\) \{ Stop-Flags 'unproven-process' \}\s*\}$/.test(reset),
     memGuard: mem.includes('if ($script:FlagsAsked -and -not (Test-Ordinal ([string]$f.AppPid) $script:FlagsPid))') && mem.includes('if ($script:FlagsStopAfter) { Stop-Flags $script:FlagsStopAfter }'),
@@ -352,7 +356,14 @@ export default async function (h) {
     ['P', 'fn:Read-FlagStates', fnPS(PN, 'Read-FlagStates'), '0201061d55c360ad908557c4f981dc1cd4136aae2e01d25df3d06a7ffd1499af'],
     ['P', 'block:withheld-pair', blk(PN, '$withheld = ', '$memEntries.Clear() }'), '6b3046104e3f357d27a6a4e41f3083c6b91f4ac2dea3e6b9e7b32caa4a8bb857'],
     ['P', 'block:problem-map', blk(PN, "if ($fs.Problem -eq 'differs') {\n        $result", '    # --- summary.csv', false), 'bd0ee8f937b1a56c79e981fea5b4754c2b55921558975bcef39c254f55daf3f1'],
+    // ★ memtour re-base (2026-11-28; after a look at `git diff e3d69266 -- scripts/device/adb-walk.ps1`; contract § 4): with -Flags the tour restarts the app ONCE at s0 and proves the state line of the NEW process again; the four functions below carry that
+    // rule (the memtag intent builder, the s0 proof that becomes `$script:FlagsPid`, the stop with a -Flags code, the pid guard of every read and pull of the tour). Frozen by name and by the SHA-256 of their WHOLE text, in the style of the bodies above.
+    ['D', 'fn:Get-MemTourDoorCmd', fnPS(DN, 'Get-MemTourDoorCmd'), '6fd07d6db8b37bd81d7671a86306f646b7011e440ab57a95a77d000cdb3cc39e'],
+    ['D', 'fn:Invoke-MemTourS0', fnPS(DN, 'Invoke-MemTourS0'), '8fd003f412f87492c8e1cb0fdb90482e5b13e92c448cd2fb250b507f0140768e'],
+    ['D', 'fn:Stop-MemTourFlags', fnPS(DN, 'Stop-MemTourFlags'), '1fa4360a119a1f1b522757925586007f150963e0fe761bf94855c3d3caa8df3d'],
+    ['D', 'fn:Assert-MemTourPid', fnPS(DN, 'Assert-MemTourPid'), '5cb26148cd1a3e9b86e1e06c8f82edd0cd749c1765d61be89b6333d5de37e33c'],
   ];
+  if (process.env.PIN_DUMP) console.log('DUMPF', JSON.stringify({ frozen: frozen.map((r) => [r[1], r[2] === null ? null : sha(r[2])]), d: sha(DN), p: sha(PN) }));
   const fz = {};
   fz.matcher = mt === "{\n  $a = '}{' ; $b = \"`}\" + \"{\"; # } {\n  <# } #>\n  if ($x) { 1 }\n}";
   for (const [, key, body, want] of frozen) fz[key] = body !== null && sha(body) === want;
@@ -363,11 +374,15 @@ export default async function (h) {
   // the body keys above (the -Flags functions) did not move. 44ebb3b9ea1b… -> 161e786a9db5… (review round 1: 9502953e1b56… -> 161e786a9db5…; round 2: -> 074f7f0e65d1…)
   // ★ walktools2 re-base (2026-11-23): adb-walk.ps1 — the opt-in step coldstart-watch (the events pull shape WatchEventsCmd, Invoke-ColdWatchRep, Save-WatchEvidence, Save-WatchPull, the usage refusals with -Calibrate / -Flags, the help text, the estimate) and screens.home in the sets form (Get-ScreenGap, the load-time rule); the -Flags body keys above did not move. 074f7f0e65d1… -> 1ac3bf836ef0…
   // ★ walktools2 re-base, #46 round 1 (2026-11-23): fixer-b changed only the coldstart-watch code (driver: Test-WatchPidof, the try/finally of the watch rep, pidInAfter; parser: the class rules of Get-WatchRep / Get-WatchRows, the legend line); the statements of the base view are unchanged (checked: the same five removed lines as before)
-  fz['file:adb-walk.ps1'] = sha(DN) === '02ef800d4cbf3034f4edfcccb2ebbcf425f952e20c1a6a7e34f14e4a9167ab20';
+  // ★ memtour re-base (2026-11-28; after a look at `git diff e3d69266 -- scripts/device/adb-walk.ps1`): adb-walk.ps1 — the opt-in step mem-tour (the 27 *-MemTour* functions, the memtag / HIDDEN allowlist strings, the seven timing-key table, the run.json memTour line, the Get-StepGap / estimate / walk lines, the usage refusal with -Calibrate, the timing-key block, the sweep step name, the help text); the -Flags body keys above did not move, and the four tour bodies that carry the -Flags rule are frozen below. 02ef800d4cbf… -> 3ce3f8efa6f6…
+  // re-based for memtour round 1 (after a look at `git diff e3d69266 -- scripts/device/`): both whole-file hashes take the review fixes (Get-MemTourFocus, Get-MemTourStepsText, the S4 / Reads / Door edits, the `walk:` line; in the parser the absent-row rule and the page-request window). No -Flags body changed: the four frozen memtour bodies below keep their hashes.
+  // re-based for memtour round 2 (after a look at `git diff e3d69266 -- scripts/device/`): both whole-file hashes take the round-2 fixes (Get-MemTourFocus skips the null lines and returns ONE fixed reason word, the s4t and s1 notes, the help text; in the parser the zero-read marker compares with $script:TourZeroNote and two comments on the page-request window). No -Flags body changed: the four frozen memtour bodies below keep their hashes. b33e7bd6... -> 9ba69466...
+  fz['file:adb-walk.ps1'] = sha(DN) === '9ba69466ef7e7989506f799f992bb53845bc9b35ded21b40dfa225bfc1c3bbcc';
   // re-based walktools (item 3): adb-walk-parse.ps1 — the first-page rule X-SeedFirstPage (I-3a), the per-page rows (L entries, Get-WordTok,
   // X-PageGate / X-PageTok / X-PagePush / X-Page, New-PageDefs, New-Def $Arg, the insertmode note, two legend lines). 4a80770bf20b… -> e502ac2b6003… (review round 1: 873d647b6c7c… -> that)
   // ★ walktools2 re-base (2026-11-23): adb-walk-parse.ps1 — the step coldstart-watch (StepTable entry, Get-WatchRep / Get-WatchRows and their readers, the five count rows, the facts block, the legend line, the events file name). e502ac2b6003… -> 73c8dfa1ca0d…
-  fz['file:adb-walk-parse.ps1'] = sha(PN) === 'bff0b1dcff42f16d2766c7221232c14e121ff866f6bdf79147a2d94f211fcbe3';
+  // ★ memtour re-base (2026-11-28; after a look at `git diff e3d69266 -- scripts/device/adb-walk-parse.ps1`): adb-walk-parse.ps1 — the tour block (the memTour rows, gates, validity, the dev line rows, -Compare), -Hand, the Test-SafeName file-name rule, the legend line; the -Flags body keys above did not move (Get-FlagsStatus / Read-FlagStates untouched; Invoke-Main only gains the tour flags check `Get-TourFlagsDiffer` after Get-FlagsStatus). bff0b1dcff42… -> ff3c971fc1cd…
+  fz['file:adb-walk-parse.ps1'] = sha(PN) === '54e044c1aee310298bac0baf48268769aa8cd2b168344d762c2d5cf2c71b1230';   // memtour round 2: 21d95074... -> 54e044c1...
   for (const [sn, txt] of [['adb-walk.ps1', D], ['adb-walk-parse.ps1', P]]) {
     const seen = new Map();
     for (const m of txt.matchAll(/(?:^|[^\w-])(?:function|filter|workflow)\s+(?:(?:global|script|local|private):)?([\w-]+)/gi)) { const k = m[1].toLowerCase(); seen.set(k, (seen.get(k) || 0) + 1); }

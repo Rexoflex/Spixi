@@ -12,7 +12,7 @@
  *   h4 dark      — the dark set is on the SAME three points; well formed (#RRGGBB upper case, tol an integer 0–255, as the script's rules); apart from the light set:
  *                  at the points whose colour follows the theme (1 and 2) the dark value is outside BOTH tols of the light value; the light values do not pass the dark
  *                  set and the dark values do not pass the light set (matched < minMatch, with the script's arithmetic: every channel within tol)
- *   h5 rest      — every byte of the file outside the `"home": …` block equals the base (the text from the start to `"home":` plus the text from `"chat":` to the end, SHA-256)
+ *   h5 rest      — every byte of the file outside the `"home": …` block equals the base (the text from the start to `"home":` plus the text from `"chat":` to the end, SHA-256); re-based for memtour (after a look at the diff): but for the seven memTour* timing keys appended to `timing` (the one text segment, taken out before the hash; their names, order and values held by `memTourKeys`)
  * Deliberate breaks (#802): the builder's report, one one-token mutation per key in a COPY of the tree (`--root`-style scratch runner). */
 import { createHash } from 'node:crypto';
 
@@ -85,7 +85,15 @@ export default async function (h) {
   /* ── h5 · nothing else changed ── */
   const i = text.indexOf('"home":'), j = text.indexOf('"chat":');
   const rest = i > 0 && j > i ? text.slice(0, i) + text.slice(j) : '';
-  const h5 = { cut: rest.length > 0, sha: rest.length > 0 && sha(rest) === BASE_REST_SHA };
+  // ★ memtour re-base (2026-11-28; after a look at `git diff e3d69266 -- scripts/device/a52s.json`): the ONLY other change is the `timing` map gaining EXACTLY the seven keys of the step mem-tour with these values, appended after
+  // resumeLateTapMs (the text segment below, once); with that segment taken out (` }` back) the rest is the base's byte for byte. `memTourKeys` holds the seven names, their order and their values.
+  const MEMTOUR_SEG = ',\n              "memTourSettleSec": 60, "memTourReadGapSec": 5, "memTourTrimSec": 10, "memTourBackgroundSec": 60,\n              "memTourOpens": 30, "memTourViewerOpens": 10, "memTourTopSwipes": 8 }';
+  const MEMTOUR_KEYS = 'memTourSettleSec=60,memTourReadGapSec=5,memTourTrimSec=10,memTourBackgroundSec=60,memTourOpens=30,memTourViewerOpens=10,memTourTopSwipes=8';
+  const h5 = {
+    cut: rest.length > 0,
+    sha: rest.length > 0 && rest.split(MEMTOUR_SEG).length === 2 && sha(rest.replace(MEMTOUR_SEG, ' }')) === BASE_REST_SHA,
+    memTourKeys: !!map && !!map.timing && Object.entries(map.timing).slice(-7).map(([k, v]) => k + '=' + v).join() === MEMTOUR_KEYS && Object.keys(map.timing).filter((k) => /^memTour/.test(k)).length === 7,
+  };
   ok(F(h5).length === 0,
-    '★ walktools2 C (h5 rest): every byte of scripts/device/a52s.json outside the `"home": …` block is the base\'s (the text before `"home":` joined to the text from `"chat":`, SHA-256 ' + BASE_REST_SHA.slice(0, 12) + '…) — device, timing, taps, swipes and the other screens are untouched — failing: ' + JSON.stringify(F(h5)));
+    '★ walktools2 C (h5 rest): every byte of scripts/device/a52s.json outside the `"home": …` block is the base\'s (the text before `"home":` joined to the text from `"chat":`, SHA-256 ' + BASE_REST_SHA.slice(0, 12) + '…), but for the seven memTour* timing keys that the batch memtour appended to `timing` (exactly those names, order and values; re-based after a look at the diff) — device, the other timing keys, taps, swipes and the other screens are untouched — failing: ' + JSON.stringify(F(h5)));
 }

@@ -54,6 +54,8 @@
  *   o3 allowlist       — no new adb command shape: the allowlist functions are byte-identical; every command the new code sends passes it
  * 2026-11-22 (walktools, re-base pass; after a look at the diff, #1596 / #1634): the walk scripts changed in items 2 (probe `sets`, adb-walk.ps1) and 3 (per-page rows + the first-page rule, adb-walk-parse.ps1): d4 (BASE_FN_SHA Invoke-FileShot), h4d REWRITTEN to the
  *   I-3a rule, h4 / h4c (the table cuts end at the new closings; X-SeedPagesGate 3 -> 4 references), m1 (legend hash; defsClosing added), n1 (X-SeedFirstPage), o1 (both statement hashes); the exported cutParen takes the closing, stripText cuts the HistorySeedDefs table at its own closing.
+ * 2026-11-28 (memtour, scope E; re-based after a look at `git diff e3d69266 -- scripts/device/`, #1596): the batch adds the opt-in step mem-tour. stripText takes the batch's parts out as it does for the fixb3 parts, BY NAME and by line start (no wildcard), so BASE_DRV_VIEW_SHA and BASE_PAR_VIEW_SHA keep their base values: the 27 driver functions and the 21 parser functions the diff adds, the two usage / load blocks of the step, the three parser arrays, the single constants / state lines and the Invoke-Main blocks and lines (MEMTOUR_* lists), the two changed step-list lines and the changed sweep line put back (backDrv), the changed `$RunDir,` and `$re` lines put back (backPar). Re-based: d4 (Clear-FileStepPngs sites 7 -> 8 + the `mem-tour` sweep names), m1 (the sweep line's new text; two context hashes: the next statement is a memtour line), o1 (27 steps, mem-tour after mem-photos), o3 (Initialize-Allowlist = the base + exactly the three named statements; the two new shapes run through the extracted list, near misses refused), p1 (the parser parameters RunDir, Compare, Hand; the shadow self-test for the two new ones).
+ * Re-based again after review round 1 of memtour (after a look at `git diff e3d69266 -- scripts/device/`): the driver functions Get-MemTourFocus and Get-MemTourStepsText join MEMTOUR_DRV_FNS by name (29), the parser lines `$script:TourZeroLabels = ` and `$script:TourZeroNote = ` join MEMTOUR_ADDED_PAR, and the one changed old line, the `walk:` console line of Invoke-Walk, is put back to its base text in backDrv (exactly that line, exactly the one call replaced). The other changes of the round are inside functions already in the lists (Invoke-MemTourS4 / Reads / Door, Get-MemTbl, New-TourRowsOf, Get-TourModel).
  * Deliberate breaks (#802): the builder's report, one one-token mutation per key in a full copy. */
 import { createHash } from 'node:crypto';
 
@@ -91,8 +93,19 @@ export const HIST_DEFS_CLOSE = ') + $script:HistoryPageDefs }';          // walk
 const hit = (l, a) => (a instanceof RegExp ? a.test(l) : l.startsWith(a));
 
 // ── what this batch ADDED (removed before hashing) and the two lines it CHANGED (put back to the base form) ──
-export const NEW_DRV_FNS = ['Invoke-HistorySeedStep', 'Invoke-HistorySeedRestart', 'Invoke-HistorySeedRep', 'Invoke-CalAccountScroll', 'Invoke-CalHubBack', 'Clear-CalAccountPng'];
-export const DRV_BLOCKS = ["if ($PSBoundParameters.ContainsKey('HistorySeed')) {", "if (-not (Get-ScreenGap 'accountScrolled') -and -not (Get-TapGap 'accountDownloads')) {"];   // the -HistorySeed usage block; the load-time refusal of a weak accountScrolled (review round 1 m4)
+// ★ memtour re-base (2026-11-28; after a look at `git diff e3d69266 -- scripts/device/adb-walk.ps1`): the step mem-tour is taken out the same way, by NAME and by line start, so BASE_DRV_VIEW_SHA stays the base value:
+// the 25 functions `*-MemTour*` (every function the diff ADDS to the driver, listed one by one, no wildcard), the two usage / load blocks of the step, the single lines below (the constants and state variables, the
+// Get-StepGap need line and `mtime` kind, the run.json line, the estimate and walk lines) and the two changed list lines / the sweep pattern put back to the base form in backDrv. Nothing else of the tour is admitted.
+export const MEMTOUR_DRV_FNS = ['Get-MemTourTapName', 'Get-MemTourDoorCmd', 'New-MemTour', 'Get-MemTourDoc', 'Add-MemTourNote', 'Get-MemTourEstimateSec', 'Invoke-MemTourShot', 'Stop-MemTourFlags', 'Assert-MemTourPid', 'Invoke-MemTourReads', 'Invoke-MemTourPull', 'Invoke-MemTourDoor',
+  'Invoke-MemTourFa', 'Invoke-MemTourHome', 'Stop-MemTourUnproven', 'Invoke-MemTourS0', 'Invoke-MemTourS1', 'Read-MemTourOpenLog', 'Invoke-MemTourTop', 'Invoke-MemTourViewer', 'Invoke-MemTourChatHome', 'Invoke-MemTourS2', 'Invoke-MemTourS3', 'Invoke-MemTourS4', 'Invoke-MemTourS5',
+  'Invoke-MemTourState', 'Invoke-MemTourStep',
+  'Get-MemTourFocus', 'Get-MemTourStepsText'];   // re-based for memtour round 1 (after a look at the diff): the two driver functions the review fix adds, by name
+export const MEMTOUR_DRV_BLOCKS = ["if ($want -contains 'mem-tour') {", "if ($script:StepsReq -contains 'mem-tour') {"];   // the usage refusal with -Calibrate; the timing-key block of the step (reads, ranges, the derived seed masks)
+export const MEMTOUR_ADDED_DRV = ['$script:MemTourKeys = [ordered]@{', 'memTourOpens = @(1, 50); memTourViewerOpens = @(1, 20); memTourTopSwipes = @(0, 40) }', '$script:MemTourTextSeeds = ', '$script:MemTourPhotoSeed = ', '$script:MemTourStates = ', '$script:MemTourLinePrefix = ', '$script:MemTourReadRe = ', '$script:MemTourMediaRe = ',
+  '$script:MemTourFrontWaitSec = ', '$script:MemTour = $null', '$script:MemTourEnded = $false', "$script:MemTourRecover = ''", '$script:MemTourShotN = 0',
+  "if ($Step -ceq 'mem-tour') { $need = @(", "elseif ($kind -eq 'mtime') {", "if ($null -ne $script:MemTour) { $doc['memTour'] = Get-MemTourDoc }", "elseif ($s -eq 'mem-tour') { $sum += Get-MemTourEstimateSec }", "elseif ($s -eq 'mem-tour') { Invoke-MemTourStep }"];
+export const NEW_DRV_FNS = ['Invoke-HistorySeedStep', 'Invoke-HistorySeedRestart', 'Invoke-HistorySeedRep', 'Invoke-CalAccountScroll', 'Invoke-CalHubBack', 'Clear-CalAccountPng', ...MEMTOUR_DRV_FNS];   // + memtour (see above)
+export const DRV_BLOCKS = ["if ($PSBoundParameters.ContainsKey('HistorySeed')) {", "if (-not (Get-ScreenGap 'accountScrolled') -and -not (Get-TapGap 'accountDownloads')) {", ...MEMTOUR_DRV_BLOCKS];   // the -HistorySeed usage block; the load-time refusal of a weak accountScrolled (review round 1 m4)
 export const ADDED_DRV = [   // single driver lines (found by their start, so a mutated added line is still removed: o1 is about the OLD statements)
   '[string[]]$HistorySeed',
   '$script:HistSeedIdx = -1',
@@ -111,15 +124,38 @@ export const ADDED_DRV = [   // single driver lines (found by their start, so a 
   "if (@(Get-Field (Get-Field (Get-Field $script:Cfg 'screens') 'accountScrolled')",
   "if ($null -ne (Get-Field (Get-Field $script:Cfg 'screens') 'accountScrolled')",   // review round 2 m2: a present but invalid key is a usage error
   'Clear-CalAccountPng',   // review round 2 m2: the call at the end of Clear-FileStepPngs
+  ...MEMTOUR_ADDED_DRV,   // re-based for memtour (after a look at the diff)
 ];
 const backDrv = (l) => {
   if (l.trim() === '[string[]]$SeedIndex,') return '[string[]]$SeedIndex';   // review round 1 n5: -HistorySeed is the LAST parameter, so the SeedIndex line carries a comma now
   if (l.trim().startsWith("elseif ($s -eq 'downloads') { $sum += $n * ((3 * $t['scrollSettleMs'] + 3 * $t['tabSettleMs']) / 1000 + 19) }")) return l.replace("(3 * $t['scrollSettleMs'] + 3 * $t['tabSettleMs']) / 1000 + 19)", "(2 * $t['scrollSettleMs'] + 3 * $t['tabSettleMs']) / 1000 + 16)");   // review round 1 n2: the swipe + settle + check (~3 s) in the estimate
   if (l.trim().startsWith("foreach ($tn in @('tabAccount', 'tabChats'))")) return l.replace("'tabAccount', 'tabChats'", "'tabAccount', 'accountDownloads', 'tabChats'");
+  // re-based for memtour (after a look at the diff): the three CHANGED old lines put back — the two step lists lose exactly `'mem-tour', ` (between mem-photos and coldstart-watch), the sweep pattern loses exactly `|mem-tour`
+  if (l.trim().startsWith('$script:AllSteps = @(') || l.trim().startsWith("'scroll-files', 'scroll-voice', 'scroll-photos', 'viewer', 'downloads', 'open-seed', 'mem-photos', 'mem-tour', 'coldstart-watch')") || l.trim().startsWith('$script:OptInSteps = @(')) l = l.replace("'mem-photos', 'mem-tour', 'coldstart-watch')", "'mem-photos', 'coldstart-watch')");
+  // re-based for memtour round 1 (after a look at the diff): the one CHANGED old line of Invoke-Walk, the console line `walk:`, put back — its step text came from Get-MemTourStepsText, the base text joined the names itself
+  if (l.trim().startsWith("Say-Log ('walk: ' + (Get-MemTourStepsText) + ' - estimate about '")) return l.replace("(Get-MemTourStepsText)", "($script:StepsReq -join ', ') + ' x ' + $script:RepeatsN");
+  if (l.includes("-cmatch '^shot-(scroll-files|scroll-voice|scroll-photos|viewer|downloads|open-seed|mem-tour)-")) l = l.replace('|open-seed|mem-tour)-', '|open-seed)-');
   if (l.includes("-cmatch '^cal-reset-[0-9]{2,4}\\.png\\z' -or $f.Name -cmatch '^shot-history-seed-k")) return l.replace(/ -or \$f\.Name -cmatch '\^shot-history-seed-k[^']*'/, '');
   return l;
 };
-export const NEW_PAR_FNS = ['Test-HistorySeedName', 'Get-HistorySeedIndex', 'X-SeedPagesGate', 'X-SeedPage', 'X-SeedGated', 'X-SeedFirstPage'];   // round 3 (m1): the gate + the wrapper of the other rows
+// ★ memtour re-base (2026-11-28; after a look at `git diff e3d69266 -- scripts/device/adb-walk-parse.ps1`): the 20 functions the diff ADDS to the parser (the tour block and the -Hand reader), listed one by one, no wildcard.
+export const MEMTOUR_PAR_FNS = ['Read-MemText', 'Read-MemFile', 'Get-MemTbl', 'Get-MemKey', 'Get-MemVal', 'Read-TourLog', 'Get-TourHits', 'Get-TourLastTok', 'Get-TourDev', 'Get-TourInt', 'Format-TourWord', 'Get-TourFlagsDiffer', 'New-TourRowsOf', 'New-TourGateRow', 'Get-TourModel',
+  'Format-TourVerdict', 'Get-TourCompare', 'Format-TourCompare', 'Write-SummaryPair', 'Format-RowsCsv', 'Invoke-Hand'];
+const backPar = (l) => {   // re-based for memtour: the two lines of the base that the tour changed, put back (the RunDir parameter lost its comma back; the file-name rule loses the appended tour alternatives)
+  if (l.trim() === '[string]$RunDir,') return l.replace('$RunDir,', '$RunDir');
+  if (l.includes("+ ')\\z'") && l.trim().startsWith('$re = ') && l.includes("' + $tourAlt + ')\\z'")) return l.replace("' + $tourAlt + ')\\z'", ")\\z'");
+  return l;
+};
+export const NEW_PAR_FNS = ['Test-HistorySeedName', 'Get-HistorySeedIndex', 'X-SeedPagesGate', 'X-SeedPage', 'X-SeedGated', 'X-SeedFirstPage', ...MEMTOUR_PAR_FNS];   // round 3 (m1): the gate + the wrapper of the other rows
+// ★ memtour re-base (2026-11-28; after a look at the diff): the tour block of the parser is taken out by its statements — the three arrays (TourRows, DevRows, TourReadingRules), the single script-level lines, the blocks and lines of Invoke-Main that the diff adds
+// (the -Hand / -Compare refusal and call, the tour flags check, the tour step in the step list and in the loop, the NOT VALID exit, the verdict / photo-tap / reading-rules blocks, the compare section, the legend line, the files line), the two new
+// parameters (the RunDir line loses its comma back) and the file-name rule of Test-SafeName (the `$tourAlt` line, the `$re` line put back to its base text). Nothing else of the tour is admitted.
+export const MEMTOUR_PAR_ARRAYS = ['$script:TourRows = @(', '$script:DevRows = @(', '$script:TourReadingRules = @('];   // each ends at the first closing line `)` after its start
+export const MEMTOUR_PAR_BLOCKS = ["if ($Hand -and ($Compare -ne '')) {", "if (($null -ne $tourObj) -and ($fs.Mode -eq 'asked') -and ($fs.Problem -eq '')) {", 'if (Test-Same $step $script:TourStep) {', 'if (($null -ne $tour) -and (-not $tour.Valid)) {',
+  'if ($null -ne $tour) {', 'if ($null -ne $tour) {', 'if ($null -ne $tour) {'];   // the last three: the verdict block, the reading-rules block and the one-line files block, in file order
+export const MEMTOUR_ADDED_PAR = ["[string]$Compare = ''", '[switch]$Hand', '$tourAlt = ', '$script:TourStep = ', '$script:TourZeroLabels = ', '$script:TourZeroNote = ', '$script:TourPkg = ', '$script:TourStates = ', '$script:TourOpenLog = ', '$script:HandReads = ', '$script:Dash = ', '$script:Minus = ', '$script:NotValid = ', '$script:RxMemHead = ', '$script:RxMemLine = ',
+  '$script:RxMemAny = ', '$script:MemCache = ', 'if ($Hand) { return (Invoke-Hand $runPath) }', "$tourObj = Get-Prop $m 'memTour'", 'if (($null -ne $tourObj) -and (-not $stepList.Contains($script:TourStep))) { $stepList.Add($script:TourStep) }', '$tour = $null', "if ($Compare -ne '') { [void]$md.Append((Format-TourCompare $tour (Get-TourCompare $Compare))) }",
+  "'mem-tour'      = '- mem-tour <state>"];
 export const ADDED_PAR = [
   'SendLoadMore = @{',   // review round 2 NIT 2: the line def of `[P1] shell send loadmore`
   'if (Test-HistorySeedName $Name) { return $Name }',
@@ -129,10 +165,11 @@ export const ADDED_PAR = [
   "if (($histSeedK -ge 0) -and $steps.Contains('history'))",
   'Pages = $null',   // review round 1 m3: the page count of a rep in the context, read from run.json
   "$pg = Get-Num (Get-Prop $Entry 'pages')",
+  ...MEMTOUR_ADDED_PAR,   // re-based for memtour (after a look at the diff)
   'if (($null -ne $pg) -and (($pg -gt 1000)',
   '$c.Pages = $pg',
 ];
-export const PAR_BLOCKS = ['if ($histSeedK -ge 0) {'];
+export const PAR_BLOCKS = ['if ($histSeedK -ge 0) {', ...MEMTOUR_PAR_BLOCKS];
 
 // The text of both scripts WITHOUT this batch: its added parts removed, its two changed lines put back to the base form. Indentation and
 // everything else of the old statements is kept (comments are dropped by code()), so an OLDER pin (photo1a c8) can run its own removal on it.
@@ -152,9 +189,10 @@ export function stripText(drv, par) {
   for (const n of NEW_PAR_FNS) { const w = fnWhole(p, n); p = w ? p.replace(w, '') : p + '\n#MISSING ' + n; }
   for (const b of PAR_BLOCKS) p = cutBlock(p, b);
   p = cutParen(p, '$script:HistorySeedDefs = @(', SEED_DEFS_CLOSE);
+  for (const a of MEMTOUR_PAR_ARRAYS) p = cutParen(p, a);
   const pl = p.split('\n');
   for (const a of ADDED_PAR) { const j = pl.findIndex((l) => hit(l.trim(), a)); if (j >= 0) pl.splice(j, 1); else pl.push('#MISSING ' + a); }
-  return { drv: dl.map(backDrv).join('\n'), par: pl.join('\n') };
+  return { drv: dl.map(backDrv).join('\n'), par: pl.map(backPar).join('\n') };
 }
 // What o1 hashes leaves out the pieces that o2 / o3 (and h2 / d4) freeze separately and exactly (the log filter and the four allowlist
 // functions), so that a break of one of those turns ONLY its own key red.
@@ -331,7 +369,8 @@ export default async function (h) {
     sweepMatchesReset: ['shot-history-seed-k55-reset-01.png', 'shot-history-seed-k00-reset-12.png', 'shot-history-seed-k55-reset-0123.png', 'shot-history-seed-k55-reset-123.png'].every(matchesAny),   // n4: the reset counter is 2..4 digits, as cal-reset-NN
     sweepKeepsKept: ['shot-history-seed-k55-01.png', 'shot-history-seed-k55-01-pre.png', 'shot-history-01.png', 'shot-history-seed-k5-reset-01.png', 'shot-history-seed-k55-reset-1.png', 'shot-history-seed-k55-reset-12345.png', 'shot-history-seed-k55-reset-01.png.bak', 'xshot-history-seed-k55-reset-01.png', 'cal-17s-account-scrolled.png'].every((n) => !matchesAny(n)),
     sweepOldNames: ['shot-viewer-01.png', 'shot-downloads-02-pre.png', 'shot-open-seed-k05-cold-reset-01.png', 'cal-reset-01.png'].every(matchesAny),
-    sweepCallSites: count(D, 'Clear-FileStepPngs') === 7 && D.includes('try { Clear-FileStepPngs } catch { }'),
+    sweepMemTour: ['shot-mem-tour-s0-001.png', 'shot-mem-tour-s2-012.png'].every(matchesAny) && ['shot-mem-tour-s0-001.png.bak', 'shot-mem-tourx-s0-001.png', 'xshot-mem-tour-s0-001.png'].every((n) => !matchesAny(n)),   // re-based for memtour: the tour's check PNGs (named by Invoke-MemTourShot) are swept, nothing else of that name shape
+    sweepCallSites: count(D, 'Clear-FileStepPngs') === 8 && D.includes('try { Clear-FileStepPngs } catch { }') && (() => { const t = stm(fnD('Invoke-MemTourStep')); return t[t.length - 2] === 'Clear-FileStepPngs' && count(t.join('\n'), 'Clear-FileStepPngs') === 1; })(),   // re-based for memtour (after a look at the diff): 7 -> 8, the new one is the last statement of Invoke-MemTourStep
     // review round 2 (NIT 5): the history-seed step ends with the sweep, after its bounded recovery (as open-seed and the file steps)
     historySeedSweeps: (() => { const s = stm(fnD('Invoke-HistorySeedStep')); return s[s.length - 2] === 'Clear-FileStepPngs' && s[s.length - 3] === 'if ($script:NeedRecover -and -not $script:Halted) { [void](Invoke-EnsureHome) }' && s[s.length - 1] === '}' && count(fnD('Invoke-HistorySeedStep'), 'Clear-FileStepPngs') === 1; })(),
     // review round 2 (m2): the sweep also deletes cal-17s when screens.accountScrolled is set (and keeps it while the key is absent)
@@ -621,7 +660,7 @@ export default async function (h) {
     ["$script:CalHubSwipe = 'input swipe 540 2000 540 400 150'", ["820aa6c84588e30c"]],
     ["$script:CalHubReady = $false", ["91a82bad67cc069c","f476acb2286b2a82"]],
     ["if ($Step -eq 'downloads') { $need = @($need) + @('swipe:accountDownloads', 'screen:accountScrolled') }", ["0bb4dbe2a7db52d0"]],
-    ["if ($Step -cmatch '\\Ahistory-seed-k[0-9]{2}\\z') { $need = @('swipe:historyOlder', 'screen:chat', 'screen:home', 'count:historyMaxSwipes') }", ["cfcac9668ba400e2"]],
+    ["if ($Step -cmatch '\\Ahistory-seed-k[0-9]{2}\\z') { $need = @('swipe:historyOlder', 'screen:chat', 'screen:home', 'count:historyMaxSwipes') }", ["60f589e3479da4a6"]],   // ★ memtour re-base (2026-11-28; after a look at the diff): the text and the count are unchanged; only the context hash moved cfcac966... -> 60f589e3..., the next statement is now the memtour need line `if ($Step -ceq 'mem-tour') { $need = @('mtime:', ...) }` (named in MEMTOUR_ADDED_DRV)
     // ★ walktools2 re-base (2026-11-23): the next statement of each of these two lines is now a walktools2 line (run.json `coldstartWatch`, Complete-Rep `watch`), so only the context hash moved: b1a4af7313989c81 -> 45258ac138bd83a3, 60cb44e5e84656c9 -> 3985427942170052 (the line text and the count are unchanged)
     ["if ($script:HistSeedIdx -ge 0) { $doc['historySeed'] = [int]$script:HistSeedIdx }", ["45258ac138bd83a3"]],
     ["if ($Rec.ContainsKey('pages')) { $out['pages'] = [int]$Rec['pages'] }", ["3985427942170052"]],
@@ -636,12 +675,13 @@ export default async function (h) {
     ["[string[]]$SeedIndex,", ["f620d2e069b85e11"]],
     ["elseif ($s -eq 'downloads') { $sum += $n * ((3 * $t['scrollSettleMs'] + 3 * $t['tabSettleMs']) / 1000 + 19) }", ["1b71578c364cd419"]],
     ["foreach ($tn in @('tabAccount', 'tabChats')) { if (-not $gapDl) { $gapDl = Get-TapGap $tn } }", ["4e0c6040229d4f9b"]],
-    ["if ($f.Name -cmatch '^shot-(scroll-files|scroll-voice|scroll-photos|viewer|downloads|open-seed)-[A-Za-z0-9-]{1,40}\\.png\\z' -or $f.Name -cmatch '^cal-reset-[0-9]{2,4}\\.png\\z' -or $f.Name -cmatch '^shot-history-seed-k[0-9]{2}-reset-[0-9]{2,4}\\.png\\z') {", ["10103f7a92d8c2ff"]],
+    // ★ memtour re-base (2026-11-28; after a look at the diff): this line is the one CHANGED old line that m1 holds by text — the first pattern takes ONE more step name, `|mem-tour` after `open-seed` (the tour's check PNGs); the other two patterns and the context are unchanged
+    ["if ($f.Name -cmatch '^shot-(scroll-files|scroll-voice|scroll-photos|viewer|downloads|open-seed|mem-tour)-[A-Za-z0-9-]{1,40}\\.png\\z' -or $f.Name -cmatch '^cal-reset-[0-9]{2,4}\\.png\\z' -or $f.Name -cmatch '^shot-history-seed-k[0-9]{2}-reset-[0-9]{2,4}\\.png\\z') {", ["10103f7a92d8c2ff"]],
     ],
     par: [
     ["SendLoadMore = @{ Gram = $true; Label = 'shell send loadmore';             Rx = (New-Rx ($script:Cm + '\\[P1\\] shell send loadmore(?=\\s|$)')) }", ["10dc745acadda8a1"]],
     ["if (Test-HistorySeedName $Name) { return $Name }", ["8f1c9b107d2e568a"]],
-    ["$alt = $alt + '|history-seed-k(?:[0-4][0-9]|5[0-5])'", ["d3728d33b5a8bdf7"]],
+    ["$alt = $alt + '|history-seed-k(?:[0-4][0-9]|5[0-5])'", ["ca6024060f8af3bb"]],   // ★ memtour re-base (2026-11-28; after a look at the diff): the text and the count are unchanged; only the context hash moved d3728d33... -> ca602406..., the next statement is now the `$tourAlt = ...` line of Test-SafeName (named in MEMTOUR_ADDED_PAR)
     ["if (Test-HistorySeedName $k) { return @{ Kind = 'reps'; Reps = 'repeats'; Defs = $script:HistorySeedDefs } }", ["6fa54f8805e728cf"]],
     ["$histSeedK = Get-HistorySeedIndex $m", ["4ca6164c8dcea7d7"]],
     ["if (($histSeedK -ge 0) -and $steps.Contains('history')) { $steps[$steps.IndexOf('history')] = 'history-seed-k' + $histSeedK.ToString('00', $script:Inv) }", ["7a91814c41896d4c"]],
@@ -699,12 +739,12 @@ export default async function (h) {
     driverStatements: drvSha === BASE_DRV_VIEW_SHA,
     parserStatements: parSha === BASE_PAR_VIEW_SHA,
     noMissingAdded: !ov.drv.some((l) => l.startsWith('#MISSING')) && !ov.par.some((l) => l.startsWith('#MISSING')),
-    // ★ walktools2 re-base (2026-11-23): AllSteps holds 26 names now (the opt-in coldstart-watch is the new last one; the first five and the no-history-seed rule are unchanged)
-    stepsUnchanged: allSteps.length === 26 && allSteps.slice(0, 5).join() === 'coldstart,mem-home,chat-intent,chat-tap,scroll' && !allSteps.some((s) => s.startsWith('history-seed')),
+    // ★ walktools2 re-base (2026-11-23): AllSteps held 26 names (see the memtour re-base on the next line) (the opt-in coldstart-watch is the new last one; the first five and the no-history-seed rule are unchanged)
+    stepsUnchanged: allSteps.length === 27 && allSteps.indexOf('mem-tour') === allSteps.indexOf('mem-photos') + 1 && allSteps.indexOf('mem-tour') === allSteps.indexOf('coldstart-watch') - 1 && allSteps.slice(0, 5).join() === 'coldstart,mem-home,chat-intent,chat-tap,scroll' && !allSteps.some((s) => s.startsWith('history-seed')),   // re-based for memtour (after a look at the diff): 27 names, the new opt-in `mem-tour` between mem-photos and coldstart-watch
     oldHistoryBranch: stm(fnD('Invoke-Walk')).includes("elseif ($s -eq 'history') {") && stm(fnD('Invoke-Walk')).includes("Invoke-Step 'history' $script:RepeatsN $true"),
   };
   ok(F(o1).length === 0,
-    '★ fixb3 walk (o1 oldStatements): the statements of adb-walk.ps1 and adb-walk-parse.ps1 (comments and blank lines dropped), minus exactly the statements of this batch (six driver functions, the -HistorySeed block, the block inserted into Invoke-DownloadsRep between its `settings` gate and `logcat -c`, 17 single driver lines; six parser functions, the legend block, the HistorySeedDefs block, 10 single parser lines; m1 holds each of these lines by its exact text) with the two changed driver lines put back (the `tabAccount` / `accountDownloads` / `tabChats` list, the sweep line), (the driver view also leaves out the log filter line and the four allowlist functions: o2 / o3 freeze them exactly, so a break there turns only its own key red) hash to the SHA-256 of the statements of the base scripts (work/fixb3 @ 14ae57f2) — so without the new options every old step sends the same commands (the dry run: ' + 'same adb command list and a byte-identical summary.csv) — failing: ' + JSON.stringify(F(o1)) + ' got drv=' + drvSha.slice(0, 16) + ' par=' + parSha.slice(0, 16));
+    '★ fixb3 walk (o1 oldStatements): the statements of adb-walk.ps1 and adb-walk-parse.ps1 (comments and blank lines dropped), minus exactly the statements of this batch (six driver functions, the -HistorySeed block, the block inserted into Invoke-DownloadsRep between its `settings` gate and `logcat -c`, 17 single driver lines; six parser functions, the legend block, the HistorySeedDefs block, 10 single parser lines; m1 holds each of these lines by its exact text) with the two changed driver lines put back (the `tabAccount` / `accountDownloads` / `tabChats` list, the sweep line), (the driver view also leaves out the log filter line and the four allowlist functions: o2 / o3 freeze them exactly, so a break there turns only its own key red) hash to the SHA-256 of the statements of the base scripts (work/fixb3 @ 14ae57f2) — so without the new options every old step sends the same commands (the dry run: ' + 'same adb command list and a byte-identical summary.csv); re-based for memtour: also minus exactly the statements of the step mem-tour (the MEMTOUR_* lists: 27 driver functions, 21 parser functions, the named lines and blocks) with the three changed old lines put back — failing: ' + JSON.stringify(F(o1)) + ' got drv=' + drvSha.slice(0, 16) + ' par=' + parSha.slice(0, 16));
 
   /* ── o2 · the log filter ── */
   const logRe = (/\$script:LogRe = '((?:[^']|'')*)'/.exec(D) || [])[1] || '';
@@ -724,11 +764,15 @@ export default async function (h) {
   const allowJsList = allowRes.map(shapeJs);
   const passes = (c) => c.split(';').every((p) => allowJsList.some((r) => r.test(p.trim())));
   const faRe = allowRes.find((r) => r.includes('--es fa')) || '';
+  // the two memtour ShellAllow statements (trimmed, with the trailing comma), the ONLY command shapes this batch adds: the memtag intent (s0 .. s5, gc 1 only as the tail) and the HIDDEN trim
+  const MEMTOUR_ALLOW_TAG = "('^am start -n ' + $ce + ' --es memtag s[0-5]( --es gc 1)?\\z'),";
+  const MEMTOUR_ALLOW_HIDDEN = "('^am send-trim-memory ' + $pe + ' HIDDEN\\z'),";
   const o3 = {
     found: allowFn.length > 0,
     // ★ walktools2 re-base (2026-11-23): Test-ShellAllowed, Assert-AdbCommand and Get-LogPullCmd stay byte-identical to the base; Initialize-Allowlist = the base + exactly ONE statement, `$script:WatchEventsCmd,` (once): without that line its statements hash to the base value again (the exact string of the command is held by pins-walktools2/b-coldwatch k1)
     allowlistFrozen: ['Test-ShellAllowed', 'Assert-AdbCommand', 'Get-LogPullCmd'].every((n) => fnSha(DRV, n) === BASE_FN_SHA[n])
-      && (() => { const st = fnStm(code(DRV), 'Initialize-Allowlist'); return st.filter((l) => l === '$script:WatchEventsCmd,').length === 1 && sha(st.filter((l) => l !== '$script:WatchEventsCmd,').join('\n')) === BASE_FN_SHA['Initialize-Allowlist']; })(),
+      // ★ memtour re-base (2026-11-28; after a look at `git diff e3d69266 -- scripts/device/adb-walk.ps1`): Initialize-Allowlist = the base + exactly THREE statements, each once: `$script:WatchEventsCmd,` (walktools2) and the two memtour ShellAllow strings below; without them its statements hash to the base value again
+      && (() => { const st = fnStm(code(DRV), 'Initialize-Allowlist'); const ADDED = ['$script:WatchEventsCmd,', MEMTOUR_ALLOW_TAG, MEMTOUR_ALLOW_HIDDEN]; return ADDED.every((a) => st.filter((l) => l === a).length === 1) && sha(st.filter((l) => !ADDED.includes(l)).join('\n')) === BASE_FN_SHA['Initialize-Allowlist']; })(),
     newCommandsOnlyKnown: (() => {
       const cmds = [...(newBody + fnD('Invoke-CalAccountScroll') + fnD('Invoke-CalHubBack')).matchAll(/Invoke-(?:Shell|ShellReq|CalInput)[^\n]*?\(?'((?:am|input|logcat|date)[^']*)'/g)].map((m) => m[1]);
       return cmds.length > 0 && cmds.every((c) => !/^(am force-stop|pm |rm |kill|input text|settings)/.test(c));
@@ -736,10 +780,13 @@ export default async function (h) {
     noNewVerbs: !/input text|pm clear|uninstall|reboot|rm -r|\bsu\b/i.test(newBody + fnD('Invoke-CalAccountScroll') + fnD('Invoke-CalHubBack')),
     framePollSame: count(D, 'chatmedia = (') === 1 && count(D, "$script:LoadPollCmd = $script:LogCmd + ' | grep -c -e P1..shell.send.loadmore'") === 1,
     samplesPass: allowJsList.length > 10 && !allowRes.some((r) => r.includes('\u0000BAD')) && ['logcat -c', 'input swipe 540 2000 540 400 150', 'input tap 540 1100', 'input keyevent 4', 'date +%m-%dT%H:%M:%S.%N; input swipe 540 700 540 1900 150'].every((c) => passes(c)) && faRe.length > 0 && passes('am start -n com.ixilabs.spixi.dev/crc64.MainActivity --es fa ' + sampleAddr),
+    // re-based for memtour (after a look at the diff): the two new shapes, run through the extracted list; their near misses are refused (a sixth state, a gc value other than 1, another trim level, a longer tail)
+    memtourShapes: ['am start -n com.ixilabs.spixi.dev/crc64.MainActivity --es memtag s0', 'am start -n com.ixilabs.spixi.dev/crc64.MainActivity --es memtag s5 --es gc 1', 'am send-trim-memory com.ixilabs.spixi.dev HIDDEN', 'am send-trim-memory com.ixilabs.spixi.dev RUNNING_LOW'].every((c) => passes(c))
+      && ['am start -n com.ixilabs.spixi.dev/crc64.MainActivity --es memtag s6', 'am start -n com.ixilabs.spixi.dev/crc64.MainActivity --es memtag s1 --es gc 2', 'am start -n com.ixilabs.spixi.dev/crc64.MainActivity --es memtag s1 --es gc 1 --es x y', 'am start -n com.ixilabs.spixi.dev/crc64.MainActivity --es memtag tick', 'am send-trim-memory com.ixilabs.spixi.dev COMPLETE', 'am send-trim-memory com.ixilabs.spixi.dev HIDDEN 1'].every((c) => !passes(c)),
     refusesText: !passes('input text 1234') && !passes('pm clear com.ixilabs.spixi.dev') && !passes('input swipe 540 2000 540 400'),
   };
   ok(F(o3).length === 0,
-    '★ fixb3 walk (o3 allowlist): NO new adb command shape — Initialize-Allowlist, Test-ShellAllowed, Assert-AdbCommand and Get-LogPullCmd are byte-identical to the base (SHA-256 of their statements), the shapes the new code sends (logcat -c, the stamped / plain input swipe and tap, BACK, the fa intent with a derived address, the existing loadmore count poll) pass the extracted allowlist run in JavaScript, and `input text`, `pm clear` and a short swipe are refused — failing: ' + JSON.stringify(F(o3)));
+    '★ fixb3 walk (o3 allowlist): NO new adb command shape except the two of memtour (the memtag start `--es memtag s[0-5]( --es gc 1)?` and `am send-trim-memory <pkg> HIDDEN`, re-based after a look at the diff; Initialize-Allowlist = the base + exactly the WatchEventsCmd statement and those two) — Initialize-Allowlist, Test-ShellAllowed, Assert-AdbCommand and Get-LogPullCmd are byte-identical to the base (SHA-256 of their statements), the shapes the new code sends (logcat -c, the stamped / plain input swipe and tap, BACK, the fa intent with a derived address, the existing loadmore count poll) pass the extracted allowlist run in JavaScript, and `input text`, `pm clear` and a short swipe are refused — failing: ' + JSON.stringify(F(o3)));
   /* ── p1 · operator block 2026-11-22: no script-scope variable has the name of a script parameter ── */
   // The first walk run of the operator block stopped at once ("driver failure: RuntimeException (line 1348)"): the script parameter
   // `[string[]]$HistorySeed` IS the script-scope variable `$script:HistorySeed`, so `$script:HistorySeed = -1` kept the [string[]] type
@@ -751,11 +798,11 @@ export default async function (h) {
   const shadows = (raw, txt) => paramNames(raw).filter((n) => new RegExp('\\$script:' + n + '(?![A-Za-z0-9_])', 'i').test(txt) || new RegExp('^\\$' + n + '\\s*=', 'im').test(txt));
   const p1 = {
     driverParams: paramNames(DRV).join() === 'Serial,Apk,Steps,Repeats,Calibrate,KillRenderer,Flags,SeedIndex,HistorySeed',
-    parserParams: paramNames(PAR).join() === 'RunDir',
+    parserParams: paramNames(PAR).join() === 'RunDir,Compare,Hand',   // re-based for memtour (after a look at the diff): the parser gains exactly the parameters -Compare (string) and -Hand (switch)
     driverNoShadow: shadows(DRV, D).length === 0,
     parserNoShadow: shadows(PAR, P).length === 0,
     stateUntyped: count(D, '$script:HistSeedIdx = -1') === 1 && count(D, '$script:HistSeedIdx = $histNum') === 1 && count(D, '$script:HistSeedIdx = ') === 2,
-    oldBugRed: shadows(DRV, D.split('$script:HistSeedIdx').join('$script:HistorySeed')).join() === 'HistorySeed' && shadows(DRV, D + '\n$Flags = 1\n').join() === 'Flags',
+    oldBugRed: shadows(DRV, D.split('$script:HistSeedIdx').join('$script:HistorySeed')).join() === 'HistorySeed' && shadows(DRV, D + '\n$Flags = 1\n').join() === 'Flags' && shadows(PAR, P + '\n$script:Hand = 1\n').join() === 'Hand' && shadows(PAR, P + '\n$Compare = 1\n').join() === 'Compare',   // + memtour: the same self-test for the two new parser parameters
   };
   ok(F(p1).length === 0,
     '★ fixb3 walk (p1 paramShadow): no script-scope variable of adb-walk.ps1 or adb-walk-parse.ps1 has the name of a script parameter (names ignore case) — a typed parameter IS the script-scope variable, so `$script:HistorySeed = -1` kept [string[]] and the first walk of 2026-11-22 stopped at the run.json line; the -HistorySeed state is `$script:HistSeedIdx`, assigned exactly twice (-1, then the checked number); the old spelling and a top-level `$Flags = 1` turn the key red (self-test) — failing: ' + JSON.stringify(F(p1)));

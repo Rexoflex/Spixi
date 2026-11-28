@@ -5,6 +5,8 @@
  * extracted from the script text and run in a JavaScript RegExp (PowerShell `\A` -> `^`, `\z` -> `$`). What they cannot prove (a
  * fake-adb dry run on PowerShell 7.4.6 did: the command sequence of the old steps, the new steps, the refusals, the masks) is said
  * in the builder's report, not here. Nothing ran on a phone or on Windows PowerShell 5.1.
+ * 2026-11-28 (memtour review round 1): no change in this file; c8 follows the fixb3 stripText, which was re-based after a look at the diff (two driver functions by name, two parser lines, the `walk:` line put back).
+ * 2026-11-28 (memtour, scope E; re-based after a look at `git diff e3d69266 -- scripts/device/`): the batch adds the opt-in step mem-tour. c4 shellAllowFrozen (the base + exactly the two memtour ShellAllow strings, 31 -> 33), c6 tableUses 7 -> 10 / Protect-Text 9 -> 11 (the tour's own masks), c8 oldRows (pins-fixb3/c-walk stripText now takes the tour out by name; the two allow statements are taken out here by equality; 27 AllSteps, 10 OptInSteps, the sweep pattern with `mem-tour`), c9 lastTwo (`mem-tour` between mem-photos and coldstart-watch), c11 haltSetters 4 -> 5 (Stop-MemTourUnproven), c12 noRawLeak (the local `$sk` of Invoke-MemTourStep is a state object, four uses, named), c15 sweepFrozen (the 918f3c91... text + exactly `|mem-tour`). Each old deliberate break still turns its key red.
  * 2026-11-18 (fixb3, scope C-walk; re-based after a look at the diff): c6 tableUses 5 -> 7 ($script:OpenSeedAddr: the history-seed rep and the -HistorySeed block), c11 haltSetters 3 -> 4 (the unproven restart of a history-seed rep), c15 sweepFrozen (Clear-FileStepPngs 081b8903... -> 89d28c9e...: the third pattern for the history-seed reset PNG; round 2 (m2 b): 89d28c9e... -> 918f3c91...: + the last statement `Clear-CalAccountPng`, which deletes cal-17s-account-scrolled.png once screens.accountScrolled is set; the three patterns are unchanged), c8 oldRows: the statements are first taken through pins-fixb3/c-walk stripText (this batch's parts out), the frozen SHAs of this pin are UNCHANGED.
  *   c1 paramRefusal — `-SeedIndex` is `[string[]]` (a `-File` comma list reaches `[int[]]` as ONE number 0,50,51 -> 05051), split and
  *                     checked by the script: 1 to 8 values, each `\A[0-9]{1,2}\z`, 0..55, no repeat, not with -Calibrate / -Flags,
@@ -91,6 +93,9 @@ export const ADDED_DRV = [   // single driver lines this batch added (found by t
 ];
 export const SEEDBLOCK_START = "if ($PSBoundParameters.ContainsKey('SeedIndex')) {";
 export const NEW_PAR_FNS = ['Test-OpenSeedName', 'Get-TokMs', 'X-TokenMs', 'New-OpenSeedDefs', 'Get-SeedIndexes'];
+// ★ memtour re-base (2026-11-28; after a look at `git diff e3d69266 -- scripts/device/adb-walk.ps1`): the two ShellAllow statements the step mem-tour adds to Initialize-Allowlist, matched by EQUALITY (trimmed, with the trailing comma), each once
+// (this view does not leave Initialize-Allowlist out; the rest of the tour is taken out by pins-fixb3/c-walk stripText, which this view runs on first).
+export const MEMTOUR_ALLOW = ["('^am start -n ' + $ce + ' --es memtag s[0-5]( --es gc 1)?\\z'),", "('^am send-trim-memory ' + $pe + ' HIDDEN\\z'),"];
 export const ADDED_PAR = [
   'if (Test-OpenSeedName $Name)',
   'ChatOnloadMain = @{',
@@ -132,6 +137,7 @@ export function oldView(drv, par) {
   d = cutBlock(d, DRV_MASK_BLOCK_START);
   const dl = lines(d);
   for (const a of ADDED_DRV) { const j = dl.findIndex((l) => hit(l, a)); if (j >= 0) dl.splice(j, 1); else dl.push('#MISSING ' + a); }
+  for (const a of MEMTOUR_ALLOW) { const j = dl.indexOf(a); if (j >= 0) dl.splice(j, 1); else dl.push('#MISSING ' + a); }   // re-based for memtour
   // Parser: the same (whitespace runs are one space and a trailing comma is dropped: the tables are column-aligned).
   let p = code(par);
   p = cutBlock(p, PAR_ROUTE_BLOCK_START);
@@ -323,7 +329,8 @@ export default async function (h) {
     pipedDelta: pipedNow.filter((l) => l !== "$script:FramePoll['chatmedia']" && l !== '$script:WatchEventsCmd').join('\n') === BASE_PIPED.join('\n') && pipedNow.filter((l) => l === "$script:FramePoll['chatmedia']").length === 1 && pipedNow.filter((l) => l === '$script:WatchEventsCmd').length === 1 && pipedNow.length === BASE_PIPED.length + 2,
     framePollDelta: fpNow.filter((l) => l.startsWith('chatmedia =')).join('\n') === NEW_FP && fpNow.length === 16 && count(fpBlock, 'chatmedia') === 1,
     countOnly: !NEW_FP.includes('grep -E') && !NEW_FP.includes('>') && !NEW_FP.includes(';') && D.includes("$script:LogCmd = 'logcat -d -v threadtime -s DOTNET:I'"),
-    shellAllowFrozen: allowNow.join('\n') === BASE_ALLOW.join('\n') && allowNow.length === 31,
+    // ★ memtour re-base (2026-11-28; after a look at the diff): the base list + EXACTLY the two memtour strings, each once, in their two places (the memtag start right after the perfb1flags start, the HIDDEN trim right after RUNNING_LOW); 31 -> 33
+    shellAllowFrozen: (() => { const a = BASE_ALLOW.slice(); a.splice(a.findIndex((x) => x.includes('perfb1flags')) + 1, 0, "('^am start -n ' + $ce + ' --es memtag s[0-5]( --es gc 1)?\\z')"); a.splice(a.findIndex((x) => x.includes('RUNNING_LOW')) + 1, 0, "('^am send-trim-memory ' + $pe + ' HIDDEN\\z')"); return allowNow.join('\n') === a.join('\n') && allowNow.length === 33; })(),
     newFnSends: JSON.stringify(shellCalls) === JSON.stringify(["Invoke-ShellReq 'logcat -c')", "Invoke-ShellReq ($script:StampCmd + '; am start -n ' + $script:Comp + ' --es fa ' + $addr)"]),
     newFnHelpers: [...new Set([...newBody.matchAll(/\b(?:Invoke|Wait|Get|Set|Add|Save|Read|Complete|New|Test|Say|Write|Send|Start|Stop|Enter|Exit|Out|Remove|Clear|Reset)-[A-Za-z]+/g)].map((m) => m[0]))].sort().every((h) => ALLOWED_HELPERS.includes(h)),   // a SUBSET of the allowed names (fix round 1: dropping a helper is no finding, adding one is)
     newFnNoPipe: !/\|/.test(newBody.replace(/\|\|/g, '')),
@@ -360,10 +367,10 @@ export default async function (h) {
     found: prot.length > 0 && pAt > 0,
     maskLoop: prot.slice(pAt, pAt + 4).join('\n').replace("'<seed-index ' + $sk", "'<LABEL> ' + $sk").replace("'<seed ' + $sk", "'<LABEL> ' + $sk") === ["foreach ($sk in @($script:OpenSeedAddr.Keys)) {", '$sa = [string]$script:OpenSeedAddr[$sk]', "if ($sa) { $t = $t.Replace($sa, '<LABEL> ' + $sk + '>') }", '}'].join('\n'),   // the label itself is c12's (fix round 1)
     // (round 2: the ORDER of the two mask loops is c12's: sameAddressBoth)
-    tableUses: count(D, '$script:OpenSeedAddr') === 7 &&   // fixb3 item 4: + the mask entry of a history-seed rep (Invoke-HistorySeedRep) and the one filled before any adb command (-HistorySeed block)
+    tableUses: count(D, '$script:OpenSeedAddr') === 10 && count(fnD('Invoke-MemTourFa'), '$script:OpenSeedAddr') === 1 &&   // fixb3 item 4: + the mask entry of a history-seed rep (Invoke-HistorySeedRep) and the one filled before any adb command (-HistorySeed block); re-based for memtour (after a look at the diff): 7 -> 10, + the mask entry of Invoke-MemTourFa (the address is masked before the command is sent) and the two fills of the timing-key block of the step (the text seed indexes 0..memTourOpens-1 and Seed 56), before any adb command
       count(D, '$script:OpenSeedAddr = @{}') === 1,
     filledBeforeAdb: D.indexOf('foreach ($seedNum in $script:SeedIdx) { $script:OpenSeedAddr[') > 0 && D.indexOf('foreach ($seedNum in $script:SeedIdx) { $script:OpenSeedAddr[') < D.indexOf('\nInitialize-Allowlist\n'),
-    writersMask: ['Get-Cut', 'Get-SafeNote', 'ConvertTo-MaskedObject', 'Write-WalkLog', 'Say', 'Write-TextFile', 'Add-Note'].every((n) => fnD(n).includes('Protect-Text')) && count(D, 'Protect-Text') === 9,
+    writersMask: ['Get-Cut', 'Get-SafeNote', 'ConvertTo-MaskedObject', 'Write-WalkLog', 'Say', 'Write-TextFile', 'Add-Note'].every((n) => fnD(n).includes('Protect-Text')) && count(D, 'Protect-Text') === 11 && count(fnD('Add-MemTourNote'), 'Protect-Text') === 1 && count(fnD('Invoke-MemTourStep'), 'Protect-Text') === 1,   // re-based for memtour (after a look at the diff): 9 -> 11, the two new calls mask every note of the tour (Add-MemTourNote, the skipped-tour note of Invoke-MemTourStep)
     addrOnlyInCommand: newBody.split('\n').filter((l) => l.includes('$addr')).length === 3 && !newBody.split('\n').some((l) => l.includes('$addr') && /Say|Add-Note|Write-WalkLog|throw|Write-Host|Out-File/.test(l)),
     runJsonIntegers: D.includes("if ($script:SeedIdx.Count -gt 0) { $doc['seedIndex'] = [int[]]$script:SeedIdx }"),
     noNewSeedsAdd: count(D, '$script:Seeds.Add(') === 4,
@@ -439,9 +446,9 @@ export default async function (h) {
     driverStatements: drvSha === baseShas.BASE_DRV_VIEW_SHA,
     parserStatements: parSha === baseShas.BASE_PAR_VIEW_SHA,
     noMissingAdded: !ov.drv.some((l) => l.startsWith('#MISSING')) && !ov.par.some((l) => l.startsWith('#MISSING')),
-    allStepsPrefix: allSteps.slice(0, 23).join() === BASE23.join() && allSteps.length === 26,   // ★ walktools2 re-base (2026-11-23): 25 -> 26 names: the first 23 and open-seed, mem-photos unchanged, + `coldstart-watch` last (c9)
-    optInPrefix: optIn.slice(0, 6).join() === 'scroll-image,scroll-files,scroll-voice,scroll-photos,viewer,downloads' && optIn.length === 9,   // ★ walktools2 re-base (2026-11-23): 8 -> 9 (+ coldstart-watch last)
-    pngRegexNew: D.includes("$f.Name -cmatch '^shot-(scroll-files|scroll-voice|scroll-photos|viewer|downloads|open-seed)-[A-Za-z0-9-]{1,40}\\.png\\z'"),
+    allStepsPrefix: allSteps.slice(0, 23).join() === BASE23.join() && allSteps.length === 27,   // ★ walktools2 re-base (2026-11-23): 25 -> 26 names: the first 23 and open-seed, mem-photos unchanged, + `coldstart-watch` last (c9); re-based for memtour (after a look at the diff): 26 -> 27, + `mem-tour` between mem-photos and coldstart-watch (c9)
+    optInPrefix: optIn.slice(0, 6).join() === 'scroll-image,scroll-files,scroll-voice,scroll-photos,viewer,downloads' && optIn.length === 10,   // ★ walktools2 re-base (2026-11-23): 8 -> 9 (+ coldstart-watch last); re-based for memtour (after a look at the diff): 9 -> 10 (+ mem-tour before it)
+    pngRegexNew: D.includes("$f.Name -cmatch '^shot-(scroll-files|scroll-voice|scroll-photos|viewer|downloads|open-seed|mem-tour)-[A-Za-z0-9-]{1,40}\\.png\\z'"),   // re-based for memtour (after a look at the diff): the pattern takes ONE more step name, `mem-tour`, appended after open-seed
     defaultStepsRule: D.includes('$script:DefaultSteps = @($script:AllSteps | Where-Object { $script:OptInSteps -cnotcontains $_ })'),
     oldRoutes: ['Invoke-RepBody', 'Invoke-Step', 'Invoke-FileReset', 'Reset-AppToChats', 'Save-FileRepPid', 'Invoke-MemPhase'].every((n) => fnD(n).length > 0),
   };
@@ -456,7 +463,7 @@ export default async function (h) {
   const c9 = {
     found: allSteps.length > 0 && walkLoop.length > 0,
     // ★ walktools2 re-base (2026-11-23): mem-photos is still the LAST photo1a step (after open-seed); the one name after it is the opt-in coldstart-watch of walktools2, last in AllSteps and in OptInSteps
-    lastTwo: allSteps.slice(-3).join() === 'open-seed,mem-photos,coldstart-watch' && optIn.slice(-3).join() === 'open-seed,mem-photos,coldstart-watch',
+    lastTwo: allSteps.slice(-4).join() === 'open-seed,mem-photos,mem-tour,coldstart-watch' && optIn.slice(-4).join() === 'open-seed,mem-photos,mem-tour,coldstart-watch',   // re-based for memtour (after a look at the diff): ONE more opt-in name, `mem-tour`, between mem-photos and coldstart-watch; mem-photos stays the last photo1a step, right before it
     typedOrderLost: D.includes('else { $script:StepsReq = @($script:AllSteps | Where-Object { $want -contains $_ }) }') && order.join() === 'coldstart,mem-home,viewer,open-seed,mem-photos',
     memHomeBeforeChat: allSteps.indexOf('mem-home') === 1 && allSteps.indexOf('mem-home') < allSteps.indexOf('chat-intent') && allSteps.indexOf('mem-home') < allSteps.indexOf('open-seed'),
     walkBranches: walkLoop.includes("elseif ($s -eq 'open-seed') { Invoke-OpenSeedStep }") && walkLoop.includes("elseif ($s -eq 'mem-photos') { Invoke-MemPhase 'photos' }") && count(walkLoop, "Invoke-MemPhase 'photos'") === 1,
@@ -467,7 +474,7 @@ export default async function (h) {
     estimate: stm(fnD('Get-EstimateSec')).includes("elseif ($s -eq 'mem-photos') { $sum += $t['memQuietSec'] + 6 }"),
   };
   ok(F(c9).length === 0,
-    '★ photo1a walk (c9 memPhotosLast): `mem-photos` is the LAST photo1a step of AllSteps (after open-seed; walktools2 re-base: only the opt-in `coldstart-watch` comes after it, last in AllSteps and OptInSteps) and opt-in; the order typed in -Steps is lost (AllSteps order wins), so mem-home runs 2nd — before every chat step — and mem-photos last; the walk loop runs `Invoke-MemPhase \'photos\'` (files meminfo-photos-app.txt / -renderer.txt from the phase name, one row set like mem-end); the parser has the table entry, the file-name rule, the Files-section phase and a legend line — failing: ' + JSON.stringify(F(c9)));
+    '★ photo1a walk (c9 memPhotosLast): `mem-photos` is the LAST photo1a step of AllSteps (after open-seed; walktools2 re-base: only the opt-in `coldstart-watch` comes after it, last in AllSteps and OptInSteps; memtour re-base: the opt-in `mem-tour` comes right after it, before coldstart-watch) and opt-in; the order typed in -Steps is lost (AllSteps order wins), so mem-home runs 2nd — before every chat step — and mem-photos last; the walk loop runs `Invoke-MemPhase \'photos\'` (files meminfo-photos-app.txt / -renderer.txt from the phase name, one row set like mem-end); the parser has the table entry, the file-name rule, the Files-section phase and a legend line — failing: ' + JSON.stringify(F(c9)));
 
   /* ═══ fix round 1 (the reader's findings of 2026-11-17, scope C-walk): one key per finding ═══ */
   const SQ = String.fromCharCode(39);
@@ -520,7 +527,7 @@ export default async function (h) {
     noInput: !blk.some((l) => IOCMD.test(l)),
     beforeRestart: sp < restart.findIndex((l) => l.startsWith('if (-not (Invoke-FileReset')),
     haltedSkips: one[1] === 'if ($script:Halted) {' && one[3] === 'Add-Note $Rec $script:HaltNote',
-    haltSetters: nLine('$script:Halted = $true') === 4,   // fixb3 item 4: + the unproven restart of a history-seed rep (pins-fixb3/c-walk h2)
+    haltSetters: nLine('$script:Halted = $true') === 5 && count(fnD('Stop-MemTourUnproven'), '$script:Halted = $true') === 1,   // fixb3 item 4: + the unproven restart of a history-seed rep (pins-fixb3/c-walk h2); re-based for memtour (after a look at the diff): 4 -> 5, the fifth is the ONE setter in Stop-MemTourUnproven (the s0 restart of the tour was not proven: the run halts, no further input)
   };
   ok(F(c11).length === 0,
     '★ photo1a walk (c11 haltNoPid, F2): when the app pid cannot be read before the planned restart (none or several) the restart is NOT proven and the run HALTS exactly as Invoke-FileReset does — `$script:Halted = $true` and the same `$script:HaltNote` text (so the warm reps and every later index are skipped with that note, no further input), a note and a console line, then the old throw; no adb command in that branch — failing: ' + JSON.stringify(F(c11)));
@@ -549,7 +556,7 @@ export default async function (h) {
     oldRunsSame: maskSim('LISTADDRESSTEN OSADDRESSTEN', seeds10, {}) === '<seed 10> OSADDRESSTEN' && maskSim('LISTADDR3XXXXXXXX x', seeds10, {}) === '<seed 3> x',
     listLoopKept: protAll.includes("if ($s) { $t = $t.Replace([string]$s, '<seed ' + $i + '>') }"),
     safeNoteWords: safe('<seed-index 5> and <seed 5> and <seed-index 12>') === 'seed-index 5 and seed 5 and seed-index 12' && /^[A-Za-z0-9 _.,:=\/()%+-]*$/.test(safe('x <seed-index 55> y')) && safe('<seed-index 123>') === '?seed-index 123?',
-    noRawLeak: !/\$sk\b/.test(D.replace(/foreach \(\$sk in[^\n]*\n[^\n]*\n[^\n]*\n\s*\}/, '')),
+    noRawLeak: !/\$sk\b/.test(D.replace(fnD('Invoke-MemTourStep'), '').replace(/foreach \(\$sk in[^\n]*\n[^\n]*\n[^\n]*\n\s*\}/, '')) && (fnD('Invoke-MemTourStep').match(/\$sk\b/g) || []).length === 4 && fnD('Invoke-MemTourStep').includes("Add-MemTourNote $sk 'the tour ended before this state'"),   // re-based for memtour (after a look at the diff): Invoke-MemTourStep names its local variable of a skipped STATE object `$sk` (four uses: the assignment, the status test, the notes count, Add-MemTourNote with a fixed word text) - never an address, never printed; nowhere else
   };
   ok(F(c12).length === 0,
     '★ photo1a walk (c12 maskLabel, F3): the derived open-seed addresses are masked as `<seed-index k>` (k = the dev-seed INDEX) and the addresses of the walk.local.json list as `<seed i>` (i = the list POSITION): one label never means two chats; Get-SafeNote turns the new label into words like the old one (`seed-index k`, no `<` in a note); with an empty table (every old run) the output is the old one — failing: ' + JSON.stringify(F(c12)));
@@ -598,7 +605,7 @@ export default async function (h) {
     afterEveryIndex: step.indexOf('Clear-FileStepPngs') > step.lastIndexOf('}', step.indexOf('Clear-FileStepPngs') - 1) - 99 && step.indexOf('Clear-FileStepPngs') > step.indexOf('foreach ($k in $script:SeedIdx) {'),
     sweepCoversNames: ['shot-open-seed-k05-cold-01.png', 'shot-open-seed-k05-01.png', 'shot-open-seed-k05-cold-01-pre.png', 'shot-open-seed-k05-cold-reset-01.png', 'shot-open-seed-k55-warmup-00.png', 'shot-open-seed-k05-warmup-reset-01.png', 'shot-open-seed-k05-02.png'].every((n) => sj.test(n)),
     sweepRefuses: ['shot-open-seed-k05.txt', 'shot-chat-intent-01.png', 'android-walk-open-seed-k05-01.txt', 'shot-open-seed-' + 'k'.repeat(41) + '.png', 'xshot-open-seed-k05-01.png'].every((n) => !sj.test(n)),
-    sweepFrozen: fnSha(DRV, 'Clear-FileStepPngs') === '918f3c9130fcf47d6586f33f7b7cc69ddeb3f26fd6086df6d16db5964ad973dd',   // fixb3 item 4: + `-or $f.Name -cmatch '^shot-history-seed-k[0-9]{2}-reset-[0-9]{2,4}\\.png\\z'` (081b8903... -> 89d28c9e...; review round 1 n4: the counter is 2..4 digits); review round 2 (m2 b): 89d28c9e... -> 918f3c91... (+ the last statement `Clear-CalAccountPng`)
+    sweepFrozen: (() => { const st = lines(fnPS(code(DRV), 'Clear-FileStepPngs')).join('\n'); return count(st, '|open-seed|mem-tour)-') === 1 && sha(st.replace('|open-seed|mem-tour)-', '|open-seed)-')) === '918f3c9130fcf47d6586f33f7b7cc69ddeb3f26fd6086df6d16db5964ad973dd'; })(),   // re-based for memtour (after a look at the diff): the function = the 918f3c91... text with exactly ONE more step name in the first pattern, `|mem-tour` after `open-seed` (once); every other statement unchanged;   // fixb3 item 4: + `-or $f.Name -cmatch '^shot-history-seed-k[0-9]{2}-reset-[0-9]{2,4}\\.png\\z'` (081b8903... -> 89d28c9e...; review round 1 n4: the counter is 2..4 digits); review round 2 (m2 b): 89d28c9e... -> 918f3c91... (+ the last statement `Clear-CalAccountPng`)
     mainFinallyKept: D.includes('try { Clear-FileStepPngs } catch { }') && count(D, 'Clear-FileStepPngs') >= 5,
   };
   ok(F(c15).length === 0,

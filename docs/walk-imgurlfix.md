@@ -331,7 +331,7 @@ Result: Pass / Fail / N/A · note:
 
 imgurl A-1: W-1, W-2, W-4 on the phone.
 
-1. Open a chat with 10 or more photos, or Seed 56. Scroll through them.
+1. Open a chat with 10 or more local photos (sent or downloaded), or Seed 56. Scroll through them.
    You should see: Every tile shows its picture; no broken-picture icon; no tile stays empty.
 2. Tap a photo; swipe to the next photo of an album and back; tap Save.
    You should see: The full picture shows; the page back shows the thumbnail, then the picture; no "This image could not be opened" toast; Save works.
@@ -376,18 +376,23 @@ Result: Pass / Fail / N/A · note:
 
 imgurl A-4. The [TRIM] lines go into a file; you give only the count.
 
-1. Open Account, go back (it parks). Press Home. Wait 1 minute. Run this line.
+1. Run this line first: it empties the log buffer, so an older trim line cannot count.
+   ```
+   adb logcat -c
+   ```
+   You should see: It ends without an error.
+2. Open Account, go back (it parks). Press Home. Wait 1 minute. Run this line.
    ```
    $T = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer"; $f = "$T\imgurlfix-trim-a4.txt"; adb logcat -d | findstr /c:"[TRIM]" | Out-File $f; (Get-Content $f | Select-String "level=40 spare=[01] parked=1").Count
    ```
-   You should see: A number of **1 or more** (a line [TRIM] level=40 spare=0 or 1 parked=1). If it is 0: do step 2, then this step again.
-2. Only if step 1 gave 0: run this line, then step 1 again.
+   You should see: A number of **1 or more** (a line [TRIM] level=40 spare=0 or 1 parked=1). If it is 0: do step 3, then this step again.
+3. Only if step 2 gave 0: run this line, then step 2 again.
    ```
    adb shell am send-trim-memory com.ixilabs.spixi.dev BACKGROUND
    ```
    You should see: It ends without an error.
-3. Open Spixi again. Open Account.
-   You should see: Account opens and works. Write the count of step 1 in the note.
+4. Open Spixi again. Open Account.
+   You should see: Account opens and works. Write the count of step 2 in the note.
 
 Result: Pass / Fail / N/A · note:
 
@@ -416,7 +421,7 @@ imgurl A-END.
    You should see: Both are as before.
 2. Only if Spixi\bin\x64 was wiped anyway (else mark N/A): build Windows (Ctrl+F5), start once, close Spixi. Then run this line: it puts the page store copy of F-3 back.
    ```
-   $wv = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\Spixi\bin\x64\Debug\net10.0-windows10.0.19041.0\win-x64\Spixi.exe.WebView2\EBWebView"; $bk = (Get-ChildItem "$env:USERPROFILE\Documents" -Directory -Filter "Spixi-webview-copy-imgurlfix-*" | Sort-Object Name | Select-Object -Last 1).FullName; if (-not $bk) { throw 'no copy of the page store' }; $bk; Remove-Item -Recurse -Force $wv -ErrorAction Stop; Copy-Item -Recurse $bk $wv -ErrorAction Stop; Test-Path (Join-Path $wv 'Default')
+   $wv = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\Spixi\bin\x64\Debug\net10.0-windows10.0.19041.0\win-x64\Spixi.exe.WebView2\EBWebView"; $bk = (Get-ChildItem "$env:USERPROFILE\Documents" -Directory -Filter "Spixi-webview-copy-imgurlfix-*" | Sort-Object Name | Select-Object -Last 1).FullName; if (-not $bk) { throw 'no copy of the page store' }; $bk; if (Test-Path $wv) { Remove-Item -Recurse -Force $wv -ErrorAction Stop }; Copy-Item -Recurse $bk $wv -ErrorAction Stop; Test-Path (Join-Path $wv 'Default')
    ```
    You should see: It prints the path of the copy, then **True**. If Remove-Item fails: close every msedgewebview2 process (Task Manager) and run the line again.
 

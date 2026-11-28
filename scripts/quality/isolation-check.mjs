@@ -126,6 +126,7 @@ export const MARKERS = {
 export const PLATFORM_VIEWS = [
   { file: 'Spixi/Platforms/Android/WebViewRenderer.cs', at: 'SpixiWebviewRenderer2.CreateNativeControl', what: 'SpixiWebview', n: 1, reason: 'the Android renderer builds the native view of ONE MAUI WebView' },
   { file: 'Spixi/Platforms/iOS/iOSWebViewHandler.cs', at: 'iOSWebViewHandler.createIsolatedMiniAppView', what: 'MauiWKWebView', n: 1, reason: 'the mini-app WebView with its own non-persistent data store (row F-23)' },
+  { file: 'Spixi/Platforms/iOS/iOSWebViewHandler.cs', at: 'iOSWebViewHandler.createMediaView', what: 'MauiWKWebView', n: 1, reason: 'imgurl\'s media origin (#2035–#2057, P113; read by imgurlfix #2122): the native view of ONE MAUI WebView — every trusted shell WebView on iPhone and Mac Catalyst (the Mac compiles this file) while the switch MediaOrigin is ON; the switch OFF gives MAUI\'s own view. MAUI\'s own configuration + ONE scheme handler (census row SetUrlSchemeHandler); never a mini app (isTrustedHost fails closed)' },
 ];
 const PLATFORM_VIEW_RE = /(^|\.)(WebView|WKWebView|MauiWKWebView|SpixiWebview|WebView2|MauiWebView|CoreWebView2)$/;
 /** the MAUI web view types; a class of the tree whose base is one of them (by its written name) is one too */

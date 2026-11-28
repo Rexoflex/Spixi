@@ -16,9 +16,9 @@
  * BREAKS: the BREAKS table below — one row per detector: each ISO rule at least once, the wrapper of loadPage (ISO-1 and
  * ISO-2 through a base `loadShell`), a computed loadPage argument and a Raw/html file that is not a SHELLS output (ISO-3),
  * XAML `Source=`, a LoadRequest call and a Source on a variable declared as WebView (ISO-4), a HybridWebView, `new
- * WebView()` and a WebView subclass (ISO-6), File.WriteAllText with the URL in the base and `new Transaction` in the
+ * WebView()`, a WebView subclass and a second MauiWKWebView in createMediaView (ISO-6, imgurlfix), File.WriteAllText with the URL in the base and `new Transaction` in the
  * chat page (ISO-8), a new base verb and a mini-app verb that reaches path (ISO-9), a platform-specific EnableZoomControls
- * call and a XAML property element (ISO-10), CallDevToolsProtocolMethodAsync (ISO-12), createElement('iframe') in a bundle
+ * call, a XAML property element and a second scheme handler in createMediaView (ISO-10, imgurlfix), CallDevToolsProtocolMethodAsync (ISO-12), createElement('iframe') in a bundle
  * file (ISO-14); and two fail-closed rows: a listed unparsable file that gains a mark name, a NEW unparsable file that
  * names one (both a read error, exit 2). Every finding of a rule break must carry its real line (> 0).
  * Plus a fail-closed row: the census heading removed → a read error (exit 2), never a pass; and a row that every break was
@@ -32,7 +32,7 @@ const CHAT = 'Spixi/Pages/Chat/SingleChatPage.xaml.cs', SET = 'Spixi/Pages/Setti
   CONTRIB = 'Spixi/Pages/Contributors/ContributorsPage.xaml.cs', APPD = 'Spixi/Pages/MiniApps/AppDetailsPage.xaml.cs',
   MINI_X = 'Spixi/Pages/MiniApps/MiniAppPage.xaml', MINI = 'Spixi/Pages/MiniApps/MiniAppPage.xaml.cs',
   HOME_X = 'Spixi/Pages/Home/HomePage.xaml', HOME = 'Spixi/Pages/Home/HomePage.xaml.cs', BASE = 'Spixi/Utils/SpixiContentPage.cs',
-  AND = 'Spixi/Platforms/Android/WebViewRenderer.cs', CHAT_SRC = 'src/shells/chat.html', SENT_BUILT = 'Spixi/Resources/Raw/html/wallet_sent.html';
+  AND = 'Spixi/Platforms/Android/WebViewRenderer.cs', IOS = 'Spixi/Platforms/iOS/iOSWebViewHandler.cs', CHAT_SRC = 'src/shells/chat.html', SENT_BUILT = 'Spixi/Resources/Raw/html/wallet_sent.html';
 
 const SET_X = 'Spixi/Pages/Settings/SettingsPage.xaml', EMPTY = 'Spixi/Pages/Home/EmptyDetail.xaml.cs', TXCB = 'Spixi/Meta/SpixiTransactionInclusionCallbacks.cs',
   GLASS = 'src/components/glass-card.js', SET_WV = '<WebView x:Name="webView" Navigating="onNavigating" Navigated="onNavigated" VerticalOptions="Fill" HorizontalOptions="Fill"/>';
@@ -64,6 +64,8 @@ export const BREAKS = [
   { rule: 'ISO-6', why: 'a WebView subclass built in code', edits: [
     { file: EMPTY, append: '\nnamespace SPIXI { public class PaneWebView : Microsoft.Maui.Controls.WebView { } }\n' },
     { file: SET, from: SET_LOAD, to: SET_LOAD + ' var extra = new PaneWebView();' }] },
+  /* ★ imgurlfix (#2122): the PLATFORM_VIEWS entry of createMediaView admits exactly ONE MauiWKWebView there */
+  { rule: 'ISO-6', why: 'a second MauiWKWebView in createMediaView (imgurlfix: the entry is n 1)', edits: [{ file: IOS, from: 'var view = new MauiWKWebView(CoreGraphics.CGRect.Empty, this, configuration);', to: 'var view = new MauiWKWebView(CoreGraphics.CGRect.Empty, this, configuration); var view2 = new MauiWKWebView(CoreGraphics.CGRect.Empty, this, configuration);' }] },
   { rule: 'ISO-7', why: 'HomePage tests the chat-only verb chatreply', edits: [{ file: HOME, from: 'current_url.StartsWith("ixian:chatinfo:"', to: 'current_url.StartsWith("ixian:chatreply:"' }] },
   { rule: 'ISO-8', why: 'addTransaction in the base cdping branch', edits: [{ file: BASE, from: 'Utils.sendUiCommand(this, "cdpong", token);', to: 'IxianHandler.addTransaction(null, true);' }] },
   { rule: 'ISO-8', why: 'File.WriteAllText with the URL in the base cdping branch (path)', edits: [{ file: BASE, from: 'Utils.sendUiCommand(this, "cdpong", token);', to: 'System.IO.File.WriteAllText(url, token);' }] },
@@ -74,6 +76,9 @@ export const BREAKS = [
   { rule: 'ISO-10', why: 'SetAllowUniversalAccessFromFileURLs(true) added', edits: [{ file: AND, from: 'webView.Settings.AllowFileAccessFromFileURLs = true;', to: 'webView.Settings.AllowFileAccessFromFileURLs = true; webView.Settings.SetAllowUniversalAccessFromFileURLs(true);' }] },
   { rule: 'ISO-10', why: 'a platform-specific EnableZoomControls(true) call', edits: [{ file: SET, from: SET_LOAD, to: SET_LOAD + ' webView.On<Microsoft.Maui.Controls.PlatformConfiguration.Android>().EnableZoomControls(true);' }] },
   { rule: 'ISO-10', why: 'a XAML property element <WebView.MixedContentMode>', edits: [{ file: SET_X, from: SET_WV, to: SET_WV.replace('/>', '><WebView.MixedContentMode>AlwaysAllow</WebView.MixedContentMode></WebView>') }] },
+  /* ★ imgurlfix (#2122): the census row admits exactly the value `scheme, SPIXI.MediaGrants.Scheme` in this file; an identical second call in
+     the same file shares the row by design (the head of isolation-check.mjs) — pins-imgurlfix/a-nogrant n1 counts the calls in the whole tree */
+  { rule: 'ISO-10', why: 'a second scheme handler in createMediaView (imgurlfix: another scheme)', edits: [{ file: IOS, from: 'configuration.SetUrlSchemeHandler(scheme, SPIXI.MediaGrants.Scheme);', to: 'configuration.SetUrlSchemeHandler(scheme, SPIXI.MediaGrants.Scheme); configuration.SetUrlSchemeHandler(scheme, "spixi-files");' }] },
   { rule: 'ISO-11', why: 'DatabaseEnabled = false removed', edits: [{ file: AND, from: 'webView.Settings.DatabaseEnabled = false;', to: '' }] },
   { rule: 'ISO-12', why: 'EvaluateJavaScriptAsync in SettingsPage', edits: [{ file: SET, from: SET_LOAD, to: SET_LOAD + ' webView.EvaluateJavaScriptAsync("1");' }] },
   { rule: 'ISO-12', why: 'CallDevToolsProtocolMethodAsync outside its home', edits: [{ file: SET, from: SET_LOAD, to: SET_LOAD + ' core.CallDevToolsProtocolMethodAsync("Runtime.evaluate", "{}");' }] },

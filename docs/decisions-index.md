@@ -473,6 +473,33 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2029 | The #46 verdict of the batch. |
 | #2030 | Session "Quote box 2" — the record. |
 
+### Session Images by URL (`imgurl`, 2026-11-27, #2035–#2057, L319–L326, P113–P115) — items 1a–1c + 2 (items 3 / 4 out by #1972)
+| Row | Rule |
+|---|---|
+| #2035 🟡 | Item 1a: the grant table and the three request handlers (pictures by a local link C# serves; per WebView, 404 never network, no mini app). |
+| #2036 🟡 | New values on `setFileThumb` / `viewerImage` + the cap words `mediaOrigin`, `mediaKeep` (BE ask B-35). |
+| #2037 🟡 | Item 1b: the chat page's five call sites; the viewer first. |
+| #2038 🟡 | Item 1c: one grammar, one predicate, `<img src>` only; the keeper (≤ 64 per document). |
+| #2039 🟡 | Item 2: the Android 14+ trim hook drops the spare and the parked page at 40 / ≥ 60. |
+| #2040 ⇢ | Item 3: the renderer-death handler — STOPPED by rule 9, then REMOVED by #1972 (a new design later). |
+| #2041 ⇢ | Item 4: the Windows page store — REMOVED by #1972; batch `winstore` (the id follows the account). |
+| #2042 | The switches: three after #1972 (`MediaOrigin`, `MediaKeep`, `TrimHook`). |
+| #2043 🟡 | A granted picture outlives a delete until its document ends (recorded). |
+| #2044 | Scope readings; the size after #1972: +493 (under +700). |
+| #2045 ⏸ | The #46 verdict at r5: CLEAN not claimed (superseded by #2053). |
+| #2046 | The round-5 record (superseded by #2053). |
+| #2047 | The re-bases of other batches' pins. |
+| #2048 | The lab numbers (Chromium only; the keeper's re-fetch claim not reproduced). |
+| #2049 ⇢ | "Delete all data" misses an older Windows store; the `<id>` by path (r4, r5 M1) — moved to `winstore`. |
+| #2050 ⇢ | An app launched by activation may inherit the store variable — moved to `winstore`. |
+| #2051 | #1972 applied: items 3 and 4 removed whole; the re-bases after the removal; size +493. |
+| #2052 | The before-number on the base build (no door sets the switches OFF). |
+| #2053 | The #46 verdict at r6 and the session record. |
+| #2054 🟡 | The remote-media gate lives in the page store (an empty store loads remote media): later, before `winstore`. |
+| #2055 | The size check before the push; the R6 move of `convertToBot()` to `SingleChatPage.Bot.cs`. |
+| #2056 ⏸ | The permitted pass after round 6: not CLEAN (1 doc MAJOR; the move 0); not pushed. |
+| #2057 | The final doc-only pass (0 MAJOR) and the delivery of `work/imgurl`. |
+
 ### Session Mac blockers part A (`macfixa`, 2026-11-27, #2080–#2088, L331–L334, packets P121–P122)
 | Row | Rule |
 |---|---|
@@ -517,3 +544,13 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2067 | `CLAUDE.md` "Where we are now" of 2026-11-28 (the size rule, the walk debt, the merges up to train 2). |
 | #2068 | The #46 verdict of the batch. |
 | #2069 | Session "Docs batch 3" — the record. |
+
+### Session imgurl fix (`imgurlfix`, 2026-11-28, #2122–#2127, L341–L342, no packet) — imgurl on the new base; the isolation check knows its iPhone / Mac media view
+| Row | Rule |
+|---|---|
+| #2122 | The iPhone / Mac media view = every trusted shell WebView while `MediaOrigin` is ON; criteria (a), (b'), (c'), (d) with file:line; the census row + the `PLATFORM_VIEWS` entry (one each, both platforms). |
+| #2123 | The merge `031cb1a6` (`e3d69266` into `work/imgurl`) and its resolutions; `pins-imgurl/b-page` re-based. |
+| #2124 | `pins-imgurlfix/a-nogrant` (criterion (d), 18 rows with breaks); the census cannot see an identical second site (L342). |
+| #2125 🟡 | Least privilege (the scheme handler only on the chat page's WebView): recorded, not built (MC item, P113 line). |
+| #2126 | The record of the session (smoke, CSH, review: CLEAN at r3, delivery). |
+| #2127 🟡 | The round-3 findings recorded, not fixed: two pin gaps (the body of `withMediaRule`; the `ConnectHandler` delegates as unconditional), `_mediaScheme` at disconnect, gate-diff and `SetUrlSchemeHandler`. |

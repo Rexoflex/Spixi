@@ -110,6 +110,9 @@
     <Compile Include="../../Spixi/Utils/LockClockRules.cs" />   <!-- ★ lockb (#1825 (3)): the second clock of the lock delay (tests: LockClockTests.cs; App.OnResume calls it) -->
     <Compile Include="../../Spixi/Utils/MacSaveRules.cs" />   <!-- ★ macfixa item 1 (P121): the Mac save chooser buttons, the photo test by the leaf of C#'s path (for a received photo the peer's name after SafeFileName), the [MACSAVE] line (tests: MacSaveTests.cs; the Mac SFileOperations.share calls it) -->
     <Compile Include="../../Spixi/Utils/AppIconRules.cs" />   <!-- macfixa item 2 (P122): the home screen's small mini-app icon copies — the pure rules and the cache (tests: AppIconTests.cs; AppIconReencode.homeIcon calls it) -->
+    <Compile Include="../../Spixi/Utils/TrimRules.cs" />   <!-- the trim levels (tests: LifeTests.cs) -->
+    <Compile Include="../../Spixi/Utils/MediaPushRules.cs" />   <!-- the chat page's picture-push value and media cap words (tests: MediaPushTests.cs; SingleChatPage.MediaOrigin.cs calls it) -->
+    <Compile Include="../../Spixi/Utils/MediaGrants.cs" />   <!-- the media origin's grant table: the URL grammar, the owner binding, the document, the caps (tests: MediaGrantsTests.cs) -->
     <!-- The two REAL Opus wrappers and their interfaces over the Concentus model of StubsOpus.cs (tests: OpusManagedTests.cs) -->
     <Compile Include="../../Spixi/VoIP/OpusDecoder.cs" /><Compile Include="../../Spixi/VoIP/OpusEncoder.cs" /><Compile Include="../../Spixi/VoIP/IAudioDecoder.cs" /><Compile Include="../../Spixi/VoIP/IAudioEncoder.cs" /><Compile Include="../../Spixi/VoIP/CodecTools.cs" />
     <Compile Include="../../Spixi-UnitTests/PresenceDisplayTests.cs" />

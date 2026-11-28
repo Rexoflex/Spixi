@@ -443,27 +443,16 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2021 | The #46 verdict of the guard commits: CLEAN at s2-r2 (MAJOR 1 → 0); a second reader on the fix (deviation from "ONE reader"). |
 | #2022 | Session "Size rule, part 2" — the record (the patch applied, merged with `c211d7de`, pushed). |
 
-### Session Mac blockers part A (`macfixa`, 2026-11-27, #2080–#2088, L331–L334, packets P121–P122)
+### Session Quote box 2 (`quotebox2`, 2026-11-27, #2025–#2030, L315–L318, packets P111–P112)
 | Row | Rule |
 |---|---|
-| #2080 🟡 | The Mac save: a native "Choose Action" — Save File (the system save panel, a copy), Add to Photos (photos, add-only), Share File, Cancel (switch `MacSaveToFolder`, P121; LAUNCH BLOCKER). |
-| #2081 🟡 | The mini-app icons re-encoded once in C# (≤ 192 px PNG, ≤ 30,000 characters, never decoded inside `loadApps`) under `html/Apps/_icons/` (switch `AppIconReencode`, P122); the pop-in is shortened, not removed (`loading = 'lazy'`, owed). |
-| #2082 | The first tap after a swipe: an invisible fling; a sideways-locked swipe cancels its touchmoves (switch `SwipeTouchLock`, cap `swipeTouchLock`). |
-| #2083 | The rail at start: the first home document of a new WebView clears a pane flag left by a quit (`spixi.home.booted`; no switch). |
-| #2084 🟡 | The desktop address card fits or scrolls with its foot reachable; the new rules never take the QR under 185 px; no Share on the desktop by design (W9). |
-| #2085 ⏳ | The chip overflow: a dial (A fade + scroll, recommended · B wrap · C More chip); nothing built. |
-| #2086 | The `MacfixaFlags` block, the setCaps word and the re-based pins; `INDEX_KB_CEIL` 670 → 672. |
-| #2087 | Owed and recorded: `loading = 'lazy'` of the app icons, the other raw-icon users, the backup's outcome on the Mac, the Mac Store entitlements, two stale texts. |
-| #2088 | Session "Mac blockers part A" — the record. |
+| #2025 | The Windows REPLY C miss: not proven off the device and not narrowed (neither the other replies nor the walk's cut log exclude a read fault); open: a read fault · a throwing match · (a) row 515 not stored as seeded · (c) C pushed with no read in its index; no fix (item 2 not built). |
+| #2026 | One developer-build line `[QB2] reply match …` at every reply match (`#if SPIXI_DEV_COEXIST`, P112); its fields defined, and what each way is expected to leave (reasoning, not a decision rule); the walk with an evidence copy, the row-515 look and a fresh seed. |
+| #2027 🟡 | The Sent sweep after the forget at the chat-page Decline (`ixian:undorequest`) and the two `pendingDeletion` re-adds (switch `SweepOnForget`, P111); gate 18's fixed entry removed. |
+| #2028 | The re-bases of other batches' pins (histcs a6 / a7 / b2, fixb5 e5, fixb1 FLAGSFILE, lockb b7, s5 p0 (4)). |
+| #2029 | The #46 verdict of the batch. |
+| #2030 | Session "Quote box 2" — the record. |
 
-### Merge train 1 (`train1`, 2026-11-27, #2110–#2114, L339, no packet) — one branch for the batches of the night of 2026-11-26
-| Row | Rule |
-|---|---|
-| #2110 | In: `sizerule`, `applecc`, `macfixa`, one merge commit each, in the prompt's order. |
-| #2111 ⏳ | Out: `quotebox2` (the size check R6 fails on it; options a / b / c for Damir), `qtools`, `imgurl` (by the start line). |
-| #2112 | The resolutions: record files and the smoke registration only; two folds of "Where we are now". |
-| #2113 | The gates: smoke 7412 / the 2 KNOWN (one timing row green alone), CSH 946, size check PASS. |
-| #2114 | Session "Merge train 1" — the record. |
 ### Session Images by URL (`imgurl`, 2026-11-27, #2035–#2057, L319–L326, P113–P115) — items 1a–1c + 2 (items 3 / 4 out by #1972)
 | Row | Rule |
 |---|---|
@@ -490,3 +479,34 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2055 | The size check before the push; the R6 move of `convertToBot()` to `SingleChatPage.Bot.cs`. |
 | #2056 ⏸ | The permitted pass after round 6: not CLEAN (1 doc MAJOR; the move 0); not pushed. |
 | #2057 | The final doc-only pass (0 MAJOR) and the delivery of `work/imgurl`. |
+
+### Session Mac blockers part A (`macfixa`, 2026-11-27, #2080–#2088, L331–L334, packets P121–P122)
+| Row | Rule |
+|---|---|
+| #2080 🟡 | The Mac save: a native "Choose Action" — Save File (the system save panel, a copy), Add to Photos (photos, add-only), Share File, Cancel (switch `MacSaveToFolder`, P121; LAUNCH BLOCKER). |
+| #2081 🟡 | The mini-app icons re-encoded once in C# (≤ 192 px PNG, ≤ 30,000 characters, never decoded inside `loadApps`) under `html/Apps/_icons/` (switch `AppIconReencode`, P122); the pop-in is shortened, not removed (`loading = 'lazy'`, owed). |
+| #2082 | The first tap after a swipe: an invisible fling; a sideways-locked swipe cancels its touchmoves (switch `SwipeTouchLock`, cap `swipeTouchLock`). |
+| #2083 | The rail at start: the first home document of a new WebView clears a pane flag left by a quit (`spixi.home.booted`; no switch). |
+| #2084 🟡 | The desktop address card fits or scrolls with its foot reachable; the new rules never take the QR under 185 px; no Share on the desktop by design (W9). |
+| #2085 ⏳ | The chip overflow: a dial (A fade + scroll, recommended · B wrap · C More chip); nothing built. |
+| #2086 | The `MacfixaFlags` block, the setCaps word and the re-based pins; `INDEX_KB_CEIL` 670 → 672. |
+| #2087 | Owed and recorded: `loading = 'lazy'` of the app icons, the other raw-icon users, the backup's outcome on the Mac, the Mac Store entitlements, two stale texts. |
+| #2088 | Session "Mac blockers part A" — the record. |
+
+### Merge train 1 (`train1`, 2026-11-27, #2110–#2114, L339, no packet) — one branch for the batches of the night of 2026-11-26
+| Row | Rule |
+|---|---|
+| #2110 | In: `sizerule`, `applecc`, `macfixa`, one merge commit each, in the prompt's order. |
+| #2111 ⏳ | Out: `quotebox2` (the size check R6 fails on it; options a / b / c for Damir), `qtools`, `imgurl` (by the start line). |
+| #2112 | The resolutions: record files and the smoke registration only; two folds of "Where we are now". |
+| #2113 | The gates: smoke 7412 / the 2 KNOWN (one timing row green alone), CSH 946, size check PASS. |
+| #2114 | Session "Merge train 1" — the record. |
+
+### Merge train 2 (`train2`, 2026-11-28, #2117–#2121, L340, no packet) — `qtools` and `quotebox2` in one branch; `imgurl` out
+| Row | Rule |
+|---|---|
+| #2117 | In: `qtools`, `quotebox2`, one merge commit each, in the prompt's order; two resolution fixes of the review. |
+| #2118 ⏳ | Out: `imgurl` (qtools' isolation check: ISO-10, ISO-6 on its iOS media view; the fix is a security allow-list entry; options a / b / c for Damir). |
+| #2119 🟡 | The resolutions; the re-based pins `d-ci`, `g-sparekeep` and (provisional, Damir confirms) `c-ci` row 10's one allowed qtools line. |
+| #2120 | The gates: smoke `BASELINE OK 7657 / the 2 KNOWN` (the full run on `2bf5af8`: 7656 pass + one timing row of `pins-s7b/swipe` red, "7b (#1219) NO JUMP"; that module alone: 9 / 9, #1827 (4)), CSH 967, size check PASS (app C# +83). |
+| #2121 | Session "Merge train 2" — the record. |

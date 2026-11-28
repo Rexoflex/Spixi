@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The lexer of scripts/quality/token-equal.mjs: the C# compiler's own lexer (Roslyn), no package download.
+
+       Microsoft.CodeAnalysis and Microsoft.CodeAnalysis.CSharp are referenced from the RUNNING SDK's own compiler folder
+       (sdk/<version>/Roslyn/bincore) — the same assemblies that `csc` uses to build the app with this SDK. Nothing is
+       restored from a feed and no binary is committed: nuget.config beside this file clears every source.
+       Why not a pinned PackageReference with a lock file: the cloud twin's network refuses api.nuget.org (HTTP 403 at the
+       proxy, 2026-11-28); the question is in the status doc of session s1proof (DECISIONS row 2181).
+       The target framework is the running SDK's own runtime (as scripts/csh/csh.csproj does), so any .NET 8+ SDK builds it
+       with no reference-pack download. token-equal.mjs prints the Roslyn version of every run. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net$(BundledNETCoreAppTargetFrameworkVersion)</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <RoslynDir>$(NetCoreRoot)sdk/$(NETCoreSdkVersion)/Roslyn/bincore/</RoslynDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Microsoft.CodeAnalysis">
+      <HintPath>$(RoslynDir)Microsoft.CodeAnalysis.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="Microsoft.CodeAnalysis.CSharp">
+      <HintPath>$(RoslynDir)Microsoft.CodeAnalysis.CSharp.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <!-- `tokeq version` checks that the loaded Microsoft.CodeAnalysis*.dll are byte copies of the files in this folder -->
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>RoslynDir</_Parameter1>
+      <_Parameter2>$(RoslynDir)</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+  <Target Name="TokeqCheckRoslyn" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(RoslynDir)Microsoft.CodeAnalysis.CSharp.dll')" Text="tokeq: the SDK has no compiler folder at $(RoslynDir)" />
+  </Target>
+</Project>

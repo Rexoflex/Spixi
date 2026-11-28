@@ -1,6 +1,6 @@
 # Review brief — imgurlfix (2026-11-28)
 
-Session `imgurlfix` (DECISIONS #2122–#2129, L341–L342; prompt `claude/session-imgurlfix-prompt.md`, re-run
+Session `imgurlfix` (DECISIONS #2122–#2126 of the block #2122–#2129, L341–L342; prompt `claude/session-imgurlfix-prompt.md`, re-run
 `claude/session-imgurlfix-rerun.md`). Branch `work/imgurl`; base `redesign/frontend` @ `e3d69266`.
 
 ## 1 · What changed
@@ -12,7 +12,7 @@ Session `imgurlfix` (DECISIONS #2122–#2129, L341–L342; prompt `claude/sessio
    `scheme, SPIXI.MediaGrants.Scheme`), one `PLATFORM_VIEWS` entry in `scripts/quality/isolation-check.mjs`
    (`iOSWebViewHandler.createMediaView` · `MauiWKWebView` · n 1), two breaks in `scripts/pins-qtools/c-isolation.mjs`, the new pin
    `scripts/pins-imgurlfix/a-nogrant.mjs` and its smoke registration.
-3. The records (a later commit): DECISIONS #2122–#2125, L341–L342, the index, the status log, CLAUDE.md, the handoff, P113's line,
+3. The records (a later commit): DECISIONS #2122–#2126, L341–L342, the index, the status log, CLAUDE.md, the handoff, P113's line,
    the walk sheet `docs/walk-imgurlfix.md`, this brief.
 No app file changes in this session (`git diff 031cb1a6 HEAD -- Spixi/` is empty).
 

@@ -17,11 +17,11 @@
  *   n9 harness            the BEHAVIOUR rows exist in scripts/csh/MediaGrantsTests.cs over the REAL MediaGrants.cs: a WebView with a
  *                         server and the same document number that made no grant gets nothing of another's (and no byte);
  *                         MediaGrants.hostOk refuses the mini-app marker
- * LIMITS — read first (#1735). A SOURCE pin over the text of five C# files with comments removed (the smoke's stripCode) and whitespace
+ * LIMITS — read first (#1735). A SOURCE pin over the text of the C# files under Spixi/ (n1 and n8 read every one; the other keys read five of them by name) with comments removed (the smoke's stripCode) and whitespace
  * collapsed. It does not compile or run the iOS code (Damir's build and `apple-compile` do); it does not see a call written another way
  * (a method group, reflection, a helper, `this.` in front, a `using static`, a `#if` trick, a `\u` escape), a second partial of the
  * handler hidden in another way than a plain `SetUrlSchemeHandler` / `new MediaSchemeHandler(` text, or what WebKit does at run time
- * (that it routes the scheme only to the handler of the WebView that asked: Apple's contract, read in P113). n8 counts the text
+ * (that it routes the scheme only to the handler of the WebView that asked: not proven before the walk, P113 "Not proven before the walk"). n8 counts the text
  * `MediaGrants.grant(`; a caller through an alias is not seen. The behaviour half of (d) is n9's test, run by `node scripts/run-csh.mjs`.
  * DELIBERATE BREAKS (#802): the BREAKS table below — one mutation per key on an in-memory copy of the texts; each must turn EXACTLY its
  * own key red (a permanent self-test, one `ok` per break). The C# harness break of n9 is run by hand (DECISIONS #2122): tryServe's
@@ -92,7 +92,8 @@ const swapFile = (rel, from, to) => (t) => {
 };
 /* one mutation per key; each must turn EXACTLY its key red */
 export const BREAKS = [
-  { key: 'n1', why: 'a second scheme handler call in ConnectHandler', make: swapFile(IOS_F, 'base.ConnectHandler(platformView);', 'base.ConnectHandler(platformView); platformView.Configuration.SetUrlSchemeHandler(null, "spixi-media");') },
+  /* n1: an IDENTICAL second call (the same setting, file and value) — the case the census row cannot see (#2124, L342) */
+  { key: 'n1', why: 'an identical second SetUrlSchemeHandler call in createMediaView', make: swapFile(IOS_F, 'configuration.SetUrlSchemeHandler(scheme, SPIXI.MediaGrants.Scheme);', 'configuration.SetUrlSchemeHandler(scheme, SPIXI.MediaGrants.Scheme); configuration.SetUrlSchemeHandler(scheme, SPIXI.MediaGrants.Scheme);') },
   { key: 'n2', why: 'the gate loses `|| !isTrustedHost()`', make: swapFile(IOS_F, 'if (!SPIXI.ImgurlFlags.MediaOrigin || !isTrustedHost()) return null;', 'if (!SPIXI.ImgurlFlags.MediaOrigin) return null;') },
   { key: 'n3', why: 'isTrustedHost trusts the mini-app marker', make: swapFile(IOS_F, 'return !string.Equals(element.ClassId, "miniapp", StringComparison.Ordinal);', 'return true;') },
   { key: 'n4', why: 'CreatePlatformView tries the media view again for the mini-app branch', make: swapFile(IOS_F, 'createIsolatedMiniAppView() ?? base.CreatePlatformView();', 'createIsolatedMiniAppView() ?? createMediaView() ?? base.CreatePlatformView();') },

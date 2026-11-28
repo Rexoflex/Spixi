@@ -1,6 +1,6 @@
 # Walk imgurlfix — imgurl on the new base (train 1 + train 2), with its memory before / after
 
-Session `imgurlfix` (DECISIONS #2122–#2125; the prompt `claude/session-imgurlfix-prompt.md` and its re-run). ONE build per platform from the branch `work/imgurl`; ONE walk sitting. The same rows are on the page "Spixi walk — imgurl on the new base" (one card per row, numbered steps, a Copy button per command, Pass / Fail / N/A, a note, "Copy results"). This file and the page are made from ONE row list.
+Session `imgurlfix` (DECISIONS #2122–#2126; the prompt `claude/session-imgurlfix-prompt.md` and its re-run). ONE build per platform from the branch `work/imgurl`; ONE walk sitting. The same rows are on the page "Spixi walk — imgurl on the new base" (https://claude.ai/artifact/K5JW57bXjZhEkCLG8LxoMy) (one card per row, numbered steps, a Copy button per command, Pass / Fail / N/A, a note, "Copy results"). This file and the page are made from ONE row list.
 
 The rows of `docs/walk-imgurl.md`, copied whole (each Do text split into numbered steps, each Pass text kept; each card names its batch and its switch). The changes: the set-up F-0 … F-3 (the cards T-0 … T-3 of `docs/walk-train2.md` are the model; the page store is copied after the first start, so imgurl's S-2 / S-4 are gone and F-2 sets "Load pictures and GIFs" back by hand); the base build of the before-number is `e3d69266` (the base of this pull request, #2052) instead of `ae7b8303`; the seed check A-SEED (one press, #1977 (2)); every log line that the walk needs goes into a FILE in `Claude outputs\_transfer\` and the card asks for the count it prints; W-5 carries the URL by the DevTools clipboard (no command with a placeholder); the A-VIEW row is two cards (A-VIEW-1 after A-MEM-1, A-VIEW-2 after A-MEM-2); every card that installs says "open Spixi on the phone by hand".
 
@@ -225,7 +225,7 @@ Result: Pass / Fail / N/A · note:
 
 The memory numbers count only with full seed chats. Press the seed button ONCE: a second press starts a second run (#1977 (2)).
 
-1. On the phone: Account › About › the dev card › tap "Seed 50 · heavy" ONE time. Do not tap it again. Wait until it reports that the seed chats are made (on the PC this takes minutes).
+1. On the phone: Account › About › the dev card › tap "Seed 50 · heavy" ONE time. Do not tap it again. Wait until it reports that the seed chats are made (on the phone this takes minutes).
    You should see: It reports that the seed chats are made.
 2. Open the chat Seed 56.
    You should see: It shows its photos (about 96). If it shows none: stop and tell the main chat.
@@ -246,7 +246,7 @@ imgurl A-MEM-1. No viewer step (it fails on the phone): A-VIEW-1 is the viewer b
 
 Result: Pass / Fail / N/A · note:
 
-### A-VIEW-1 — The viewer by hand, then the memory lines (base build)  (`imgurl` · switch: MediaOrigin, MediaKeep)
+### A-VIEW-1 — The viewer by hand, then the memory lines (base build)  (`imgurl` · switch: none (the old path))
 
 imgurl A-VIEW, by hand (the adb walk has no viewer step that works on the phone). The four numbers go into a file; you give only the count.
 
@@ -334,9 +334,9 @@ imgurl A-1: W-1, W-2, W-4 on the phone.
 1. Open a chat with 10 or more photos, or Seed 56. Scroll through them.
    You should see: Every tile shows its picture; no broken-picture icon; no tile stays empty.
 2. Tap a photo; swipe to the next photo of an album and back; tap Save.
-   You should see: The full picture shows; no "This image could not be opened" toast; Save works.
-3. Reply to a photo; look at the reply strip; send; look at the quote in the bubble.
-   You should see: The strip and the quote show the photo's picture.
+   You should see: The full picture shows; the page back shows the thumbnail, then the picture; no "This image could not be opened" toast; Save works.
+3. Reply to a photo (long press › Reply); look at the reply strip; send; look at the quote in the bubble.
+   You should see: The strip and the quote show the photo's picture (no broken icon).
 
 Result: Pass / Fail / N/A · note:
 
@@ -344,7 +344,7 @@ Result: Pass / Fail / N/A · note:
 
 imgurl A-6 (#46 r6 NIT). Chromium may log a failed subresource with its URL; a token there is already revoked and works in one WebView only.
 
-1. After A-1, run this line.
+1. After A-1, before A-5, run this line.
    ```
    $T = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer"; $f = "$T\imgurlfix-logcat-media.txt"; adb logcat -d | findstr spixi-media | Out-File $f; (Get-Content $f).Count
    ```
@@ -378,9 +378,9 @@ imgurl A-4. The [TRIM] lines go into a file; you give only the count.
 
 1. Open Account, go back (it parks). Press Home. Wait 1 minute. Run this line.
    ```
-   $T = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer"; $f = "$T\imgurlfix-trim-a4.txt"; adb logcat -d | findstr /c:"[TRIM]" | Out-File $f; (Get-Content $f | Select-String "level=40").Count
+   $T = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer"; $f = "$T\imgurlfix-trim-a4.txt"; adb logcat -d | findstr /c:"[TRIM]" | Out-File $f; (Get-Content $f | Select-String "level=40 spare=[01] parked=1").Count
    ```
-   You should see: A number of **1 or more** (a line [TRIM] level=40 … parked=1). If it is 0: do step 2, then this step again.
+   You should see: A number of **1 or more** (a line [TRIM] level=40 spare=0 or 1 parked=1). If it is 0: do step 2, then this step again.
 2. Only if step 1 gave 0: run this line, then step 1 again.
    ```
    adb shell am send-trim-memory com.ixilabs.spixi.dev BACKGROUND
@@ -414,8 +414,11 @@ imgurl A-END.
 
 1. App lock Off; Developer mode as before.
    You should see: Both are as before.
-2. Only if Spixi\bin\x64 was wiped anyway: build Windows (Ctrl+F5), start once, close Spixi, then put the page store copy of F-3 back.
-   You should see: Spixi on Windows opens as before (else mark N/A).
+2. Only if Spixi\bin\x64 was wiped anyway (else mark N/A): build Windows (Ctrl+F5), start once, close Spixi. Then run this line: it puts the page store copy of F-3 back.
+   ```
+   $wv = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\Spixi\bin\x64\Debug\net10.0-windows10.0.19041.0\win-x64\Spixi.exe.WebView2\EBWebView"; $bk = (Get-ChildItem "$env:USERPROFILE\Documents" -Directory -Filter "Spixi-webview-copy-imgurlfix-*" | Sort-Object Name | Select-Object -Last 1).FullName; if (-not $bk) { throw 'no copy of the page store' }; $bk; Remove-Item -Recurse -Force $wv -ErrorAction Stop; Copy-Item -Recurse $bk $wv -ErrorAction Stop; Test-Path (Join-Path $wv 'Default')
+   ```
+   You should see: It prints the path of the copy, then **True**. If Remove-Item fails: close every msedgewebview2 process (Task Manager) and run the line again.
 
 Result: Pass / Fail / N/A · note:
 

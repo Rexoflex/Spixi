@@ -3,53 +3,60 @@
  * WHAT THIS PIN IS: a behaviour pin. Each case builds a small git repository in os.tmpdir() (a base commit and a head
  * commit; the `git` binary of the machine, a fixed name and address, signing off), then runs
  * `node scripts/quality/token-equal.mjs --repo <tmp> --base HEAD^ --head HEAD [--rename-map <file>] [--js]` of the tree
- * under test by child_process and asserts the exit code AND the key output line: the one row of the case (EQUAL / DIFF /
- * NEW / GONE / RENAME / MODE / CAPTURE, with the file, the view of a DIFF row and for most DIFF rows the exact file:line
- * on both sides), the `not compared` line and the RESULT line with the Roslyn version (and the acorn version when a JS
- * file was compared) that the lexer's `version` line and node_modules/acorn name. A break case must be red for exactly its reason: exactly
- * one row that is not EQUAL, for the file the case names. An error case must be exit 2 with no row, no RESULT line and
- * its own message. All repositories are removed at the end.
+ * under test by child_process and asserts the exit code AND the key output line: the row(s) of the case (EQUAL / DIFF /
+ * NEW / GONE / RENAME / MODE / CAPTURE / LEFTOVER, with the file, the view of a DIFF row and for most DIFF rows the
+ * exact file:line on both sides), the `not compared` line and the RESULT line with the Roslyn version (and the acorn
+ * version when a JS file was compared) that the lexer's `version` line and node_modules/acorn name. A break case must
+ * be red for exactly its reason: exactly the rows that are not EQUAL that the case names. An error case must be exit 2
+ * with no row, no RESULT line and its own message. All repositories are removed at the end.
  * Its limits: the cases are small shapes, not the real history (the real-data run is in the handoff); a pass proves
- * lexical equality as the Roslyn of this SDK and the pinned acorn read it, not that the code means the same; the symbol
- * views are the subsets of the symbols the file's own conditions name (the rows show a few shapes of a verbatim string
- * that runs past a directive, not every construct that can); the capture rows show one target per case (a partial class,
- * a using, a symbol view, an escaped and a Cf spelling, a XAML x:Name), not every way a name can be bound; the
- * environment rows set GIT_DIR / GIT_WORK_TREE, diff.relative, core.worktree and a shadowing tag only, not every GIT_*
- * variable, config key or ref; the rows need `git` and `dotnet` on the PATH (without them they FAIL, never skip); a file
- * under src/ is compared only with --js (a row below holds that); the rename map applies to C# only.
+ * lexical equality as the Roslyn of this SDK and the pinned acorn read it, not that the code means the same; a map run
+ * proves lexical equality modulo the map, and the CAPTURE / LEFTOVER rows pin a best-effort check with one shape per
+ * case, not every way a name can be bound (the platform compiles prove the binding); the symbol views are the subsets
+ * of the symbols the file's own conditions name (the rows show a few shapes of a verbatim string that runs past a
+ * directive, not every construct that can); the pattern-name rows read the set from Program.cs, so a name taken out of
+ * the set is not caught (only a set below 50 names is); the environment rows set GIT_DIR / GIT_WORK_TREE,
+ * diff.relative, core.worktree and a shadowing tag only, not every GIT_* variable, config key or ref; the rows need
+ * `git` and `dotnet` on the PATH (without them they FAIL, never skip); a file under src/ is compared only with --js (a
+ * row below holds that); the rename map applies to C# only.
  * Cases: P pass (exit 0) — comment-only, reflow, a comment beside List<List<int>>, white space around a touching >>,
  * ?. and ?[ split by a space (the parser joins them), a comment in an inactive #if ANDROID, a trailing reason comment on
  * a catch line inside #if ANDROID, a doc comment, a BOM, a rename with the map (in code, a hole, an inactive branch),
  * escaped, Cf-spelled and @ base identifiers renamed by the map, a file rename with the map, non-app files only (the C#
- * and Spixi/ ones named), a csproj only, a lower-case spixi/ path, build files (.gitattributes, Directory.Build.props,
- * global.json named), --js comment-only (module and script; script only), a JS header comment above the first
- * statement, src without --js, comment-only edits in files with 5 and 10 condition symbols, a GIT_DIR of another
- * repository in the caller's environment · B break (exit 1) — a "// x" string, an #if condition, code into a comment,
- * the $"{x:/*}" shape, a format character in an identifier and in a path (also an astral one), a rename without the
- * map, a rename the map does not list, a CAPTURE (in the changed file, an unchanged partial class file, a using in
- * another file, only in a symbol view, through an escaped and a Cf-spelled identifier, a XAML x:Name), the map not
- * reaching string text or a #region message, a new file, a deleted file, a file rename outside the map, a git -M rename
- * to a non-app path, a mapped rename while git -M pairs another deleted file, a mapped rename to another kind of file
- * (also docs/*.txt → Spixi/*.cs) or to / from a generated-code name (.g.cs, .Designer.cs, .generated.cs, .g.i.cs,
- * TemporaryGeneratedFile_), a header comment that becomes the generated-code marker, a code token in an inactive #if
- * and in an active and an inactive #else, >> / >>= / .. split by a space, a verbatim string that runs past #else in
- * one symbol view only (ANDROID; two and three symbols; two of 8 symbols; a symbol seen only in one view; a symbol
- * named only in #elif), code appended at the end (C# and JS), a file that became a symlink, diff.relative with --repo a
- * subfolder, a GIT_DIR of another repository, core.worktree set to another repository, a tag named like the head
- * blob's short id, --js code, --js regex with //, a JS statement moved to its own line, a line break (LF, U+2028, CR)
+ * and Spixi/ ones named), a csproj only, a lower-case spixi/ path, build files (.gitattributes, .globalconfig,
+ * Directory.Build.props, global.json, local-nuget/X.nupkg named), --js comment-only (module and script; script only), a
+ * JS header comment above the first statement, src without --js, comment-only edits in files with 5 and 10 condition
+ * symbols, a GIT_DIR of another repository in the caller's environment · B break (exit 1) — a "// x" string, an #if
+ * condition, code into a comment, the $"{x:/*}" shape, a format character in an identifier and in a path (also an
+ * astral one), a rename without the map, a rename the map does not list, a CAPTURE (in the changed file, an unchanged
+ * partial class file, a using in another file, only in a symbol view, only in a view the fixed point finds, through an
+ * escaped and a Cf-spelled identifier, the …Attribute form (C# and XAML), Spixi-PushService, RocksDbSharp, a XAML x:Name, a UTF-16
+ * XAML, XML character references, column 0 of line 3 of App.xaml, an Android resource file name and values file,
+ * --repo a subfolder), a LEFTOVER (a platform folder file, inside #if ANDROID of an unchanged file, an overload and its
+ * caller, an Android resource file name), a symlinked .cs in both trees, the map not reaching string text or a #region
+ * message, a new file, a deleted file, a file rename outside the map, a git -M rename to a non-app path, a mapped rename
+ * while git -M pairs another deleted file, a mapped rename to another kind of file (also docs/*.txt → Spixi/*.cs), into
+ * a platform folder, or to / from a generated-code name (.g.cs, .Designer.cs, .generated.cs, .g.i.cs,
+ * TemporaryGeneratedFile_), a header comment that becomes the generated-code marker, a code token in an inactive #if and
+ * in an active and an inactive #else, >> / >>= / .. split by a space, a verbatim string that runs past #else in one
+ * symbol view only (ANDROID; two and three symbols; two of 8 symbols; a symbol seen only in one view; a symbol named
+ * only in #elif), code appended at the end (C# and JS), a file that became a symlink, diff.relative with --repo a
+ * subfolder, a GIT_DIR of another repository, core.worktree set to another repository, a tag named like the head blob's
+ * short id, --js code, --js regex with //, a JS statement moved to its own line, a line break (LF, U+2028, U+2029, CR)
  * in a comment after return, a JS head that parses only in another goal, a JS comment that only the script goal reads
  * (`<!--`), the last JS statement deleted, a mapped .js → .mjs rename · E error (exit 2) — no arguments, an unknown
  * argument, an unknown revision, not a git repository, base and head the same commit, a map that is not JSON, an
- * unknown map key, a keyword in the map (with and without a C# change), a reserved or contextual name (var, nameof,
- * field, value, dynamic, args, _, nint, nuint, notnull, unmanaged; also as the target), a non-ASCII letter, two names or
- * two files to one target, a chain and a swap, a pattern name as target (Select) and as key (GetEnumerator), more than
- * 10 condition symbols, TOKEQ_DOTNET that does not exist, C# text that is not valid in its encoding (UTF-8, UTF-8 with a
- * BOM, UTF-16 with a lone surrogate), a src file that is not UTF-8, a changed path that is not UTF-8, --tokens with
- * --repo · V the versions in the RESULT line (C#, with JS, without JS) · S the output of a multi-file case is stable and
- * sorted.
+ * unknown map key, a duplicate JSON key (top level, in identifiers, in files), a keyword in the map (with and without a
+ * C# change), a reserved or contextual name (var, nameof, field, value, dynamic, args, _, nint, nuint, notnull,
+ * unmanaged; also as the target), a non-ASCII letter, two names or two files to one target, a chain and a swap, a
+ * pattern name as target (Select) and as key (GetEnumerator), every name of the Pattern set as key and as target, more
+ * than 10 condition symbols, TOKEQ_DOTNET that does not exist, C# text that is not valid in its encoding (UTF-8, UTF-8
+ * with a BOM, UTF-16 with a lone surrogate), a XAML with a NUL and no BOM, a src file that is not UTF-8, a changed path
+ * that is not UTF-8, --tokens with --repo · V the versions in the RESULT line (C#, with JS, without JS) · S the output
+ * of a multi-file case is stable and sorted.
  * Self-check: one token of token-equal.mjs or Program.cs changed in a copy of the tree (node scripts/run-pins.mjs
  * --root <copy> pins-s1proof/b-cases) turns the row of that code red. */
-import { mkdtempSync, rmSync, writeFileSync, mkdirSync, readFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync, mkdirSync, readFileSync, symlinkSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { tmpdir } from 'node:os';
 import { join as pjoin, dirname } from 'node:path';
@@ -72,7 +79,10 @@ export default async function ({ ok, root }) {
   const mk = (base, head) => {
     const repo = pjoin(tmp, 'r' + (++n)); mkdirSync(repo);
     gitIn(repo, null, 'init', '-q', '-b', 'main', '--template=');
-    write(repo, base); gitIn(repo, null, 'add', '-A'); gitIn(repo, null, 'commit', '-q', '-m', 'base');
+    write(repo, base);
+    // a symlink of the base is a real one in the work tree, so that the head commit keeps it
+    for (const [rel, body] of Object.entries(base)) if (body && body.symlink) { mkdirSync(dirname(pjoin(repo, rel)), { recursive: true }); symlinkSync(body.symlink, pjoin(repo, rel)); }
+    gitIn(repo, null, 'add', '-A'); gitIn(repo, null, 'commit', '-q', '-m', 'base');
     for (const [rel, body] of Object.entries(head)) if (body === null) gitIn(repo, null, 'rm', '-q', rel);
     write(repo, head); gitIn(repo, null, 'add', '-A');
     for (const [rel, body] of Object.entries(head)) {
@@ -86,7 +96,7 @@ export default async function ({ ok, root }) {
     const e = { ...process.env, ...(env || {}) }; if (!env || !('TOKEQ_DOTNET' in env)) delete e.TOKEQ_DOTNET;
     const r = spawnSync(process.execPath, [cliPath, ...args], { encoding: 'utf8', env: e });
     const lines = (r.stdout || '').split('\n').filter(Boolean);
-    const rows = lines.filter((l) => /^(EQUAL|DIFF|NEW|GONE|RENAME|MODE|CAPTURE)\s/.test(l));
+    const rows = lines.filter((l) => /^(EQUAL|DIFF|NEW|GONE|RENAME|MODE|CAPTURE|LEFTOVER)\s/.test(l));
     // the RESULT line: the verdict, then ` · Roslyn <v>` and, when a JS file was compared, ` · acorn <v>`; `result` is the
     // verdict part only when the line has exactly that shape (else the whole line, which no row expects)
     const full = lines.find((l) => l.startsWith('RESULT ')) || '';
@@ -113,6 +123,13 @@ export default async function ({ ok, root }) {
     const r = runOn(repo, extra);
     const good = r.code === 1 && versions(r) && r.bad.length === 1 && row.test(r.bad[0]) && /^RESULT DIFFERENT \(1 of \d+ files?\)$/.test(r.result);
     ok(good, 'S1PROOF-B ' + name + ': exit 1, exactly one row ' + row + ', RESULT DIFFERENT (got ' + brief(r) + ')');
+    return r;
+  };
+  /* exit 1 with exactly these non-EQUAL rows (each a RegExp, in output order) */
+  const brkN = (name, repo, rowsRe, extra = []) => {
+    const r = runOn(repo, extra);
+    const good = r.code === 1 && versions(r) && r.bad.length === rowsRe.length && rowsRe.every((re, i) => re.test(r.bad[i])) && /^RESULT DIFFERENT \(\d+ of \d+ files?\)$/.test(r.result);
+    ok(good, 'S1PROOF-B ' + name + ': exit 1, exactly the rows ' + rowsRe.join(' ') + ' (got ' + brief(r) + ')');
     return r;
   };
   /* exit 2, never a verdict */
@@ -148,8 +165,8 @@ export default async function ({ ok, root }) {
     ok(/ \(under Spixi\/, C# or build files, look at them by hand: Spixi\/Spixi\.csproj\)$/.test(r9b.nc), 'S1PROOF-B P csproj named: a changed Spixi/*.csproj is named for a look by hand (got ' + JSON.stringify(r9b.nc) + ')');
     const r9c = pass('P a lower-case spixi/ path is not compared', mk({ [A]: X1 }, { 'spixi/Evil.cs': 'class Evil { }\n' }), { compared: 0, nc: 1 });
     ok(/ \(under Spixi\/, C# or build files, look at them by hand: spixi\/Evil\.cs\)$/.test(r9c.nc), 'S1PROOF-B P lower-case spixi/ named: spixi/Evil.cs (a case-insensitive checkout compiles it) is named for a look by hand (got ' + JSON.stringify(r9c.nc) + ')');
-    const rbf = pass('P build files are not compared', mk({ [A]: X1, '.gitattributes': '* text\n', 'Directory.Build.props': '<a/>\n', 'global.json': '{}\n' }, { '.gitattributes': '* text eol=lf\n', 'Directory.Build.props': '<b/>\n', 'global.json': '{ }\n' }), { compared: 0, nc: 3 });
-    ok(rbf.nc === 'not compared: 3 changed files of other kinds (under Spixi/, C# or build files, look at them by hand: .gitattributes, Directory.Build.props, global.json)', 'S1PROOF-B P build files named: a changed .gitattributes, Directory.Build.props and global.json are named for a look by hand (got ' + JSON.stringify(rbf.nc) + ')');
+    const rbf = pass('P build files are not compared', mk({ [A]: X1, '.gitattributes': '* text\n', '.globalconfig': 'is_global = true\n', 'Directory.Build.props': '<a/>\n', 'global.json': '{}\n', 'local-nuget/X.nupkg': Buffer.from([0x50, 0x4b, 1]) }, { '.gitattributes': '* text eol=lf\n', '.globalconfig': 'is_global = false\n', 'Directory.Build.props': '<b/>\n', 'global.json': '{ }\n', 'local-nuget/X.nupkg': Buffer.from([0x50, 0x4b, 2]) }), { compared: 0, nc: 5 });
+    ok(rbf.nc === 'not compared: 5 changed files of other kinds (under Spixi/, C# or build files, look at them by hand: .gitattributes, .globalconfig, Directory.Build.props, global.json, local-nuget/X.nupkg)', 'S1PROOF-B P build files named: a changed .gitattributes, .globalconfig, Directory.Build.props, global.json and local-nuget/X.nupkg are named for a look by hand (got ' + JSON.stringify(rbf.nc) + ')');
     pass('P --js comment-only', mk({ 'src/a.js': '// c\nvar a = 1;\nvar b = 2;\n' }, { 'src/a.js': '// keeps the badge in step\n// a second line\nvar a = 1; /* x */\n/* y\n */ var b = 2;\n' }), { extra: ['--js'], row: /^EQUAL  src\/a\.js \(tokens equal \(module, script\)\)$/ });
     pass('P --js header comment above the first statement', mk({ 'src/a.js': 'var a = 1;\nvar b = 2;\n' }, { 'src/a.js': '// what this page script does\n/* and why */\nvar a = 1;\nvar b = 2;\n' }), { extra: ['--js'], row: /^EQUAL  src\/a\.js \(tokens equal \(module, script\)\)$/ });
     pass('P --js comment-only, a script', mk({ 'src/a.js': 'with (o) { a = 1; }\n' }, { 'src/a.js': 'with (o) { a = 1; } // the old page\n' }), { extra: ['--js'], row: /^EQUAL  src\/a\.js \(tokens equal \(script\)\)$/ });
@@ -240,6 +257,48 @@ export default async function ({ ok, root }) {
     gitIn(wt, null, 'config', 'core.worktree', wtQuiet);
     brk('B core.worktree set to another repository', wt, /^DIFF   Spixi\/A\.cs \[no symbols, every branch\] · base Spixi\/A\.cs:5 "1" .* "2"/);
     brk('B a string past #else only with three symbols', mk({ [A]: HOLE3('A && B && C', 'Good') }, { [A]: HOLE3('A && B && C', 'Evil') }), /^DIFF   Spixi\/A\.cs \[symbols: A B C\] · base Spixi\/A\.cs:10 "Good" \(IdentifierToken\) · head Spixi\/A\.cs:10 "Evil" \(IdentifierToken\)$/);
+    /* the binding checks of a rename: LEFTOVER (an old name left in the head outside the compared files) and the
+     * wider CAPTURE (every .cs of the tree, XAML in any encoding, Android resources, the …Attribute form) */
+    const mapMF = mapFile({ identifiers: { MacfixaFlags: 'MacFlags' } });
+    const FL = (n) => 'static class ' + n + ' { public static void Go() { } }\n';
+    brkN('B leftover in a platform folder file', mk({ 'Spixi/Flags.cs': FL('MacfixaFlags'), 'Spixi/Platforms/MacCatalyst/X.cs': 'class X { void M() { MacfixaFlags.Go(); } }\n' }, { 'Spixi/Flags.cs': FL('MacFlags') }),
+      [/^LEFTOVER Spixi\/Platforms\/MacCatalyst\/X\.cs \(the map's old name MacfixaFlags still names something here at line 1\)$/], ['--rename-map', mapMF]);
+    brkN('B leftover inside #if ANDROID of an unchanged file', mk({ 'Spixi/Flags.cs': FL('MacfixaFlags'), 'Spixi/U.cs': 'class U\n{\n#if ANDROID\n    void P() { MacfixaFlags.Go(); }\n#endif\n}\n' }, { 'Spixi/Flags.cs': FL('MacFlags') }),
+      [/^LEFTOVER Spixi\/U\.cs \(the map's old name MacfixaFlags still names something here at line 4\)$/], ['--rename-map', mapMF]);
+    brkN('B leftover by an overload and its caller', mk({ 'Spixi/P.cs': 'partial class P { void Foo(int a) { } }\n', 'Spixi/P2.cs': 'partial class P { void Foo(long a) { } }\n', 'Spixi/Q.cs': 'class Q { void M(P p) { p.Foo(1); } }\n' }, { 'Spixi/P.cs': 'partial class P { void Bar(int a) { } }\n' }),
+      [/^LEFTOVER Spixi\/P2\.cs \(the map's old name Foo still names something here at line 1\)$/, /^LEFTOVER Spixi\/Q\.cs \(the map's old name Foo still names something here at line 1\)$/], ['--rename-map', mapFB]);
+    brkN('B capture by the Attribute form', mk({ [A]: C('        [Foo] void M() { }\n'), 'Spixi/BarAttribute.cs': 'class BarAttribute : System.Attribute { }\n' }, { [A]: C('        [Bar] void M() { }\n') }),
+      [/^CAPTURE Spixi\/BarAttribute\.cs \(the map's target Bar already names something here at line 1\)$/], ['--rename-map', mapFB]);
+    brkN('B capture in Spixi-PushService', mk({ 'Spixi/P.cs': PC('Helper'), 'Spixi-PushService/T.cs': 'class T\n{\n    int Config;\n}\n' }, { 'Spixi/P.cs': PC('Config') }),
+      [/^CAPTURE Spixi-PushService\/T\.cs \(the map's target Config already names something here at line 3\)$/], ['--rename-map', mapHC]);
+    brkN('B capture in the vendored RocksDbSharp', mk({ 'Spixi/P.cs': PC('Helper'), [V]: 'class V { int Config; }\n' }, { 'Spixi/P.cs': PC('Config') }),
+      [/^CAPTURE Spixi\/Platforms\/MacCatalyst\/RocksDbSharp\/V\.cs \(the map's target Config already names something here at line 1\)$/], ['--rename-map', mapHC]);
+    brkN('B a symlinked .cs in both trees', mk({ 'Spixi/P.cs': PC('Helper'), 'Spixi/L.cs': { symlink: 'P.cs' } }, { 'Spixi/P.cs': PC('Config') }),
+      [/^CAPTURE Spixi\/L\.cs \(a symbolic link: the base file it points to cannot be read here\)$/, /^LEFTOVER Spixi\/L\.cs \(a symbolic link: the head file it points to cannot be read here\)$/], ['--rename-map', mapHC]);
+    const XU16 = Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from('<ContentPage>\n  <Label x:Name="Config" />\n</ContentPage>\n', 'utf16le')]);
+    brkN('B capture in a UTF-16 XAML', mk({ 'Spixi/P.cs': PC('Helper'), 'Spixi/Pages/U.xaml': XU16 }, { 'Spixi/P.cs': PC('Config') }),
+      [/^CAPTURE Spixi\/Pages\/U\.xaml \(the map's target Config already stands here at line 2\)$/], ['--rename-map', mapHC]);
+    brkN('B capture by the Attribute form in XAML', mk({ 'Spixi/P.cs': PC('Helper'), 'Spixi/Pages/A.xaml': '<ContentPage>\n  <local:ConfigAttribute />\n</ContentPage>\n' }, { 'Spixi/P.cs': PC('Config') }),
+      [/^CAPTURE Spixi\/Pages\/A\.xaml \(the map's target Config already stands here at line 2\)$/], ['--rename-map', mapHC]);
+    brkN('B capture through XML character references', mk({ 'Spixi/P.cs': PC('Helper'), 'Spixi/Pages/E.xaml': '<ContentPage>\n  <Label x:Name="Con&#102;i&#x67;" />\n</ContentPage>\n' }, { 'Spixi/P.cs': PC('Config') }),
+      [/^CAPTURE Spixi\/Pages\/E\.xaml \(the map's target Config already stands here at line 2\)$/], ['--rename-map', mapHC]);
+    brkN('B capture at column 0 of line 3 in App.xaml', mk({ 'Spixi/P.cs': PC('Helper'), 'Spixi/App.xaml': '<Application>\n  <x/>\nConfig\n</Application>\n' }, { 'Spixi/P.cs': PC('Config') }),
+      [/^CAPTURE Spixi\/App\.xaml \(the map's target Config already stands here at line 3\)$/], ['--rename-map', mapHC]);
+    const RES = 'Spixi/Platforms/Android/Resources/';
+    brkN('B capture by an Android resource file name', mk({ 'Spixi/P.cs': PC('Helper'), [RES + 'drawable/Config.png']: Buffer.from([0x89, 0x50, 0x4e, 0x47]) }, { 'Spixi/P.cs': PC('Config') }),
+      [/^CAPTURE Spixi\/Platforms\/Android\/Resources\/drawable\/Config\.png \(the map's target Config is the name of this Android resource\)$/], ['--rename-map', mapHC]);
+    brkN('B leftover by an Android resource file name', mk({ 'Spixi/P.cs': PC('Helper'), [RES + 'drawable/Helper.png']: Buffer.from([0x89, 0x50, 0x4e, 0x47]) }, { 'Spixi/P.cs': PC('Config') }),
+      [/^LEFTOVER Spixi\/Platforms\/Android\/Resources\/drawable\/Helper\.png \(the map's old name Helper is the name of this Android resource\)$/], ['--rename-map', mapHC]);
+    brkN('B capture by a name in an Android values file', mk({ 'Spixi/P.cs': PC('Helper'), [RES + 'values/strings.xml']: '<resources>\n  <string name="Config">x</string>\n</resources>\n' }, { 'Spixi/P.cs': PC('Config') }),
+      [/^CAPTURE Spixi\/Platforms\/Android\/Resources\/values\/strings\.xml \(the map's target Config already stands here at line 2\)$/], ['--rename-map', mapHC]);
+    const FIXC = C('#if A\n        string s = @"\n#else\n        /*\n#endif\n        ";\n#if B\n        void P() { Config(); }\n#endif\n        // */\n#endif\n');
+    brkN('B capture only in a view found by the fixed point', mk({ 'Spixi/P.cs': PC('Helper'), 'Spixi/U.cs': FIXC }, { 'Spixi/P.cs': PC('Config') }),
+      [/^CAPTURE Spixi\/U\.cs \(the map's target Config already names something here at line 12\)$/], ['--rename-map', mapHC]);
+    const sub = mk({ 'Spixi/P.cs': PC('Helper'), 'Spixi/U.cs': 'class U { int Config; }\n', 'docs/x.md': 'a\n' }, { 'Spixi/P.cs': PC('Config') });
+    const rsub = cli(['--repo', pjoin(sub, 'docs'), '--base', 'HEAD^', '--head', 'HEAD', '--rename-map', mapHC]);
+    ok(rsub.code === 1 && versions(rsub) && rsub.bad.length === 1 && /^CAPTURE Spixi\/U\.cs \(the map's target Config already names something here at line 1\)$/.test(rsub.bad[0]),
+      'S1PROOF-B B capture with --repo a subfolder: --repo <repo>/docs still reads the whole tree (CAPTURE Spixi/U.cs) (got ' + brief(rsub) + ')');
+    brk('B a mapped move into a platform folder', mk({ [A]: X1 }, { [A]: null, 'Spixi/Platforms/Windows/A.cs': X1 }), /^RENAME Spixi\/A\.cs → Spixi\/Platforms\/Windows\/A\.cs \(the move changes the platform folders \(none → windows\), so other targets compile it\)$/, ['--rename-map', mapFile({ files: { [A]: 'Spixi/Platforms/Windows/A.cs' } })]);
     const HOLE = (cond, call) => C('#if ' + cond + '\n        string s = @"\n#else\n        /*\n#endif\n        "; ' + call + '(); /*\n#endif\n        */\n#endif\n');
     brk('B string past #else only with ANDROID', mk({ [A]: HOLE('ANDROID', 'Good') }, { [A]: HOLE('ANDROID', 'Evil') }), /^DIFF   Spixi\/A\.cs \[symbols: ANDROID\] · base Spixi\/A\.cs:10 "Good" \(IdentifierToken\) · head Spixi\/A\.cs:10 "Evil" \(IdentifierToken\)$/);
     brk('B string past #else only with two symbols', mk({ [A]: HOLE('ANDROID && SPIXI_DEV_COEXIST', 'Good') }, { [A]: HOLE('ANDROID && SPIXI_DEV_COEXIST', 'Evil') }), /^DIFF   Spixi\/A\.cs \[symbols: ANDROID SPIXI_DEV_COEXIST\] · base Spixi\/A\.cs:10 "Good" \(IdentifierToken\) · head Spixi\/A\.cs:10 "Evil" \(IdentifierToken\)$/);
@@ -259,6 +318,7 @@ export default async function ({ ok, root }) {
     brk('B --js a mapped .js → .mjs rename', mk({ 'src/a.js': 'var a = 1;\n' }, { 'src/a.js': null, 'src/a.mjs': 'var a = 1;\n' }), /^RENAME src\/a\.js → src\/a\.mjs \(a \.js \/ \.mjs rename changes how the file is loaded\)$/, ['--js', '--rename-map', mapFile({ files: { 'src/a.js': 'src/a.mjs' } })]);
     brk('B --js the last statement deleted', mk({ 'src/a.js': 'var a = 1;\nvar b = 2;\n' }, { 'src/a.js': 'var a = 1;\n' }), /^DIFF   src\/a\.js \[module\] · base src\/a\.js:2 "var" \(var\+nl\) · head src\/a\.js: end of file$/, ['--js']);
     brk('B --js a U+2028 inside a comment after return', mk({ 'src/a.js': 'function f() { return /* x */ y; }\n' }, { 'src/a.js': 'function f() { return /* x  */ y; }\n' }), /^DIFF   src\/a\.js \[module\] · base src\/a\.js:1 "y" \(name\) · head src\/a\.js:2 "y" \(name\+nl\)$/, ['--js']);
+    brk('B --js a U+2029 inside a comment after return', mk({ 'src/a.js': 'function f() { return /* x */ y; }\n' }, { 'src/a.js': 'function f() { return /* x\u2029 */ y; }\n' }), /^DIFF   src\/a\.js \[module\] · base src\/a\.js:1 "y" \(name\) · head src\/a\.js:2 "y" \(name\+nl\)$/, ['--js']);
     brk('B --js a CR inside a comment after return', mk({ 'src/a.js': 'function f() { return /* x */ y; }\n' }, { 'src/a.js': 'function f() { return /* x\r */ y; }\n' }), /^DIFF   src\/a\.js \[module\] · base src\/a\.js:1 "y" \(name\) · head src\/a\.js:2 "y" \(name\+nl\)$/, ['--js']);
     const hv = /· C# lexer Roslyn (\S+) ·/.exec(b1.lines[0]);
     ok(b1.full === 'RESULT DIFFERENT (1 of 1 files) · Roslyn ' + ROSLYN && hv && hv[1] === ROSLYN && /^\d+\.\d+\.\d+/.test(ROSLYN),
@@ -293,6 +353,20 @@ export default async function ({ ok, root }) {
     err('E map swap', runOn(rq, ['--rename-map', mapFile({ identifiers: { Foo: 'Bar', Bar: 'Foo' } })]), /is both a name and a target \(no chains or swaps\)/);
     err('E map pattern-name target', runOn(rq, ['--rename-map', mapFile({ identifiers: { Foo: 'Select' } })]), /Select is a name the language binds by pattern/);
     err('E map pattern-name key', runOn(rq, ['--rename-map', mapFile({ identifiers: { GetEnumerator: 'Items' } })]), /GetEnumerator is a name the language binds by pattern/);
+    err('E map a duplicate identifiers key', runOn(rq, ['--rename-map', mapFile('{"identifiers":{"Foo":"Bar"},"identifiers":{"Baz":"Qux"}}')]), /the key identifiers is given twice/);
+    err('E map a duplicate key inside identifiers', runOn(rq, ['--rename-map', mapFile('{"identifiers":{"Foo":"Bar","Foo":"Baz"}}')]), /the key Foo is given twice/);
+    err('E map a duplicate key inside files', runOn(rq, ['--rename-map', mapFile('{"files":{"Spixi/P.cs":"Spixi/Q.cs","Spixi/P.cs":"Spixi/R.cs"}}')]), /the key Spixi\/P\.cs is given twice/);
+    err('E a XAML with a NUL and no BOM', runOn(mk({ 'Spixi/P.cs': PC('Helper'), 'Spixi/Pages/N.xaml': Buffer.from('<a x:Name="Q"/>\0\n') }, { 'Spixi/P.cs': PC('Config') }), ['--rename-map', mapHC]), /Spixi\/Pages\/N\.xaml is not text this tool can read/);
+    /* every name of the Pattern set, read from Program.cs of the tree under test, as key and as target */
+    const progSrc = readFileSync(pjoin(root, 'scripts', 'quality', 'tokeq', 'Program.cs'), 'utf8');
+    const pm = /HashSet<string> Pattern = new HashSet<string>\(StringComparer\.Ordinal\) \{([^}]*)\}/.exec(progSrc);
+    const PATTERN = pm ? [...pm[1].matchAll(/"([^"]+)"/g)].map((x) => x[1]) : [];
+    const lexDll = te.buildLexer();
+    const refused = (obj) => { const r = spawnSync('dotnet', [lexDll, 'checkmap', mapFile(obj)], { encoding: 'utf8' }); return r.status === 2 && /is a name the language binds by pattern/.test(r.stderr || ''); };
+    const badKey = PATTERN.filter((nm) => !refused({ identifiers: { [nm]: 'Zq' + nm } }));
+    const badTarget = PATTERN.filter((nm) => !refused({ identifiers: { Zq: nm } }));
+    ok(PATTERN.length >= 50 && badKey.length === 0, 'S1PROOF-B E every pattern name as a key: all ' + PATTERN.length + ' names of the Pattern set (at least 50) are refused (not refused: ' + JSON.stringify(badKey) + ')');
+    ok(PATTERN.length >= 50 && badTarget.length === 0, 'S1PROOF-B E every pattern name as a target: all ' + PATTERN.length + ' names of the Pattern set are refused (not refused: ' + JSON.stringify(badTarget) + ')');
     err('E map two files to one target', runOn(rq, ['--rename-map', mapFile({ files: { 'Spixi/P.cs': 'Spixi/Q.cs', 'Spixi/R.cs': 'Spixi/Q.cs' } })]), /two files map to Spixi\/Q\.cs/);
     err('E 11 condition symbols', runOn(mk({ [A]: SYMS(11, 'one') }, { [A]: SYMS(11, 'two') })), /more than 10 condition symbols/);
     err('E TOKEQ_DOTNET missing', runOn(rq, [], { TOKEQ_DOTNET: '/nonexistent' }), /ERROR \/nonexistent: spawnSync \/nonexistent ENOENT/);

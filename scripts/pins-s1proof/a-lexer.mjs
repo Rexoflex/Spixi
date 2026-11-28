@@ -6,7 +6,8 @@
  * under test) for its `version` line and checks that it names the installed SDK's Roslyn/bincore folder, that the compiler
  * assemblies beside tokeq.dll are byte copies of it, that `version` and `--tokens` refuse a changed copy (placed as the
  * cache entry of a private XDG_CACHE_HOME; both compiler assemblies), that a cache folder open to others is refused, that a
- * changed tool source is a new cache entry, that `--tokens` names the version on stderr, and that the build sits in the
+ * changed tool source is a new cache entry, that `--tokens` names the version on stderr, that the version equals
+ * `csc -version` of the SDK, and that the build sits in the
  * user's cache folder, outside the tree.
  * Its limits: the rows are small shapes, not the real tree; they prove what Roslyn of THIS SDK gives for them (another SDK
  * may lex a future syntax otherwise, and the version row only names it); the mode row reads the cache folder only on a
@@ -108,6 +109,9 @@ export default async function ({ ok, root }) {
     const d2 = spawnSync(process.execPath, [copyTool('t2', '\n// one more comment line\n'), '--tokens', tf], { encoding: 'utf8', env: envD });
     ok(d1.status === 0 && /ClassKeyword/.test(d1.stdout || '') && d2.status === 2 && /the lexer build failed/.test(d2.stderr || '') && readdirSync(pjoin(xdgD, 'spixi-tokeq')).length === 1,
       'S1PROOF-A 1 cache key: an unchanged copy of the tool reuses the cached lexer; a copy with one comment line added to Program.cs needs a new entry (its build is refused here → exit 2) (got ' + d1.status + ', ' + d2.status + ' ' + JSON.stringify((d2.stderr || '').trim().split('\n')[0]) + ')');
+    const csc = spawnSync('dotnet', [pjoin(bincore, 'csc.dll'), '-version'], { encoding: 'utf8' });
+    const cscVer = (csc.stdout || '').trim().split(/[ +]/)[0];
+    ok(csc.status === 0 && m && cscVer.length > 0 && m[1] === cscVer, 'S1PROOF-A 1 version is csc\'s: the Roslyn version equals `csc -version` of the SDK\'s Roslyn/bincore (cut at the build tag) (' + (m && m[1]) + ' vs ' + JSON.stringify((csc.stdout || '').trim()) + ')');
     ok(basename(dll) === 'tokeq.dll' && basename(dirname(dll)) === 'out' && dirname(dirname(dirname(dll))) === cache && !dll.startsWith(root + '/') && cmode === 0,
       'S1PROOF-A 1 build: the lexer is built in the user\'s cache folder <XDG_CACHE_HOME or ~/.cache>/spixi-tokeq/<hash>/out, never in the tree, the folder closed to group and others (' + dll + ', mode bits g/o ' + (cmode >= 0 ? cmode.toString(8) : 'missing') + ')');
 

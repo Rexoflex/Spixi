@@ -31,13 +31,13 @@
 //                                                     copies are checked byte for byte against it)
 //   tokeq tokens <file>                             → one line per token: <line>\t<kind>\t<text as JSON>
 //   tokeq checkmap <map.json>                       → nothing; exit 2 when the map is not valid
-//   tokeq capture <map.json> <list.jsonl>           → per list line {"id","file"}: {"id","name","line"} for each map target
+//   tokeq capture <map.json> <list.jsonl> [--keys]  → per list line {"id","file"}: {"id","name","line"} for each map target (or key)
 //                                                     that already names something in that file (any view)
 //   tokeq compare <manifest.jsonl> [--map <map.json>] → one JSON line per manifest line:
 //        {"id":…,"equal":true,"count":n} or
 //        {"id":…,"equal":false,"view":"<no symbols, every branch | symbols: A B>","index":i,"base":{"line","kind","text"}|null,"head":{…}|null}
 //      a manifest line: {"id":"…","base":"<file>","head":"<file>"}; the map: {"identifiers":{"Old":"New"},"files":{…}}
-//      (this tool reads only "identifiers": every base identifier token whose text is a key becomes its value).
+//      (this tool reads only "identifiers": every base identifier token whose bound name is a key becomes its value).
 // exit: 0 = the command ran (equality is in the output) · 2 = a usage, file, encoding or map error (nothing is a pass).
 using System;
 using System.Collections.Generic;
@@ -273,7 +273,8 @@ internal static class Program
             if (args.Length == 1 && args[0] == "version") return Version();
             if (args.Length == 2 && args[0] == "tokens") return Tokens(args[1]);
             if (args.Length == 2 && args[0] == "checkmap") { ReadMap(args[1]); return 0; }
-            if (args.Length == 3 && args[0] == "capture") return Capture(args[1], args[2]);
+            if (args.Length == 3 && args[0] == "capture") return Capture(args[1], args[2], false);
+            if (args.Length == 4 && args[0] == "capture" && args[3] == "--keys") return Capture(args[1], args[2], true);
             if (args.Length >= 2 && args[0] == "compare")
             {
                 string? map = null;
@@ -302,7 +303,7 @@ internal static class Program
 
     private static int Usage()
     {
-        Console.Error.WriteLine("usage: tokeq version | tokeq tokens <file> | tokeq checkmap <map.json> | tokeq capture <map.json> <list.jsonl> | tokeq compare <manifest.jsonl> [--map <map.json>]");
+        Console.Error.WriteLine("usage: tokeq version | tokeq tokens <file> | tokeq checkmap <map.json> | tokeq capture <map.json> <list.jsonl> [--keys] | tokeq compare <manifest.jsonl> [--map <map.json>]");
         return 2;
     }
 
@@ -379,13 +380,18 @@ internal static class Program
         return t with { Text = (t.Text.StartsWith('@') ? "@" : "") + to, Value = to };
     }
 
-    // capture <map.json> <list.jsonl>: every place where a TARGET of the map already names something in the base — an
-    // identifier token whose bound name is a target, in any view of any listed file (the wrapper lists every app C# file of
-    // the base tree). One JSON line per (file, name), the first line where it stands: {"id","name","line"}.
-    private static int Capture(string mapFile, string list)
+    // capture <map.json> <list.jsonl> [--keys]: every place where a TARGET of the map already names something (the wrapper
+    // lists every C# file of the BASE tree) — or, with --keys, where a KEY still names something (the wrapper lists the C#
+    // files of the HEAD tree that are not a compared pair: an old name left behind). An identifier token whose bound name
+    // is the name or the name + "Attribute" (`[Foo]` binds FooAttribute), in any view of any listed file. One JSON line
+    // per (file, name), the first line where it stands: {"id","name","line"}.
+    private static int Capture(string mapFile, string list, bool keys)
     {
         var map = ReadMap(mapFile);
-        var targets = new HashSet<string>(map.Values, StringComparer.Ordinal);
+        var targets = new HashSet<string>(StringComparer.Ordinal);
+        var named = new Dictionary<string, string>(StringComparer.Ordinal);   // the form found → the map's name
+        foreach (var n in keys ? (IEnumerable<string>)map.Keys : map.Values) { named[n] = n; named[n + "Attribute"] = n; if (n.EndsWith("Attribute") && n.Length > 9) named[n.Substring(0, n.Length - 9)] = n; }
+        foreach (var k in named.Keys) targets.Add(k);
         var o = new StringBuilder();
         foreach (var raw in File.ReadAllLines(list, new UTF8Encoding(false, true)))
         {
@@ -396,7 +402,7 @@ internal static class Program
             var first = new Dictionary<string, int>(StringComparer.Ordinal);
             foreach (var view in Lexer.AllViews(Read(file)))
                 foreach (var t in view)
-                    if (t.Value != null && targets.Contains(t.Value) && (!first.TryGetValue(t.Value, out int l) || t.Line < l)) first[t.Value] = t.Line;
+                    if (t.Value != null && targets.Contains(t.Value) && (!first.TryGetValue(named[t.Value], out int l) || t.Line < l)) first[named[t.Value]] = t.Line;
             foreach (var kv in first.OrderBy(k => k.Key, StringComparer.Ordinal))
                 o.Append(JsonSerializer.Serialize(new { id, name = kv.Key, line = kv.Value })).Append('\n');
         }
@@ -409,6 +415,7 @@ internal static class Program
         using var doc = JsonDocument.Parse(Read(file));
         var root = doc.RootElement;
         if (root.ValueKind != JsonValueKind.Object) throw new TokeqError("the map is not a JSON object");
+        NoDuplicateKeys(root, "the map");
         var map = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var p in root.EnumerateObject())
         {
@@ -441,7 +448,26 @@ internal static class Program
         "Select", "SelectMany", "Where", "OrderBy", "OrderByDescending", "ThenBy", "ThenByDescending", "GroupBy", "Join",
         "GroupJoin", "Cast", "Length", "Count", "Slice", "Item", "GetPinnableReference", "Main", "ToString", "Equals",
         "GetHashCode", "PrintMembers", "EqualityContract", "Finalize", "Invoke", "BeginInvoke", "EndInvoke", "Clone",
-        "HasValue", "Value", "GetValueOrDefault", "Create", "Builder" };
+        "HasValue", "Value", "GetValueOrDefault", "Create", "Builder",
+        // interpolated-string handlers and async method builders
+        "AppendLiteral", "AppendFormatted", "Start", "SetResult", "SetException", "Task", "AwaitOnCompleted",
+        "AwaitUnsafeOnCompleted", "SetStateMachine", "Attribute" };
+
+    // A JSON object that names a key twice is read differently by different readers (the wrapper's JSON.parse keeps the
+    // last one): refused at every level.
+    private static void NoDuplicateKeys(JsonElement e, string where)
+    {
+        if (e.ValueKind == JsonValueKind.Object)
+        {
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var p in e.EnumerateObject())
+            {
+                if (!seen.Add(p.Name)) throw new TokeqError(where + ": the key " + p.Name + " is given twice");
+                NoDuplicateKeys(p.Value, where + "." + p.Name);
+            }
+        }
+        else if (e.ValueKind == JsonValueKind.Array) foreach (var x in e.EnumerateArray()) NoDuplicateKeys(x, where);
+    }
 
     // Names with a meaning of their own that SyntaxFacts does not list as contextual keywords.
     private static readonly HashSet<string> Reserved = new HashSet<string>(StringComparer.Ordinal) { "value", "dynamic", "args", "_", "nint", "nuint", "notnull", "unmanaged" };

@@ -86,3 +86,24 @@ object ids, the `--js` goal or a branch without a pin. Fixed after the round on 
 | C2-m1, C2-m2 | MINOR | the other Roslyn dll and the cache hash inputs unpinned | fixed: rows |
 | D-m1 | MINOR | base = head checks nothing and passes | fixed: exit 2 |
 | NITs | NIT | the parse-fail row wording, an astral Cf, the cache race, `"files": 0`, build files not named, `#pragma` ids renamed, the two loose E regexes | fixed (the `#pragma` rename is stated) |
+
+### Round 3 (A, B, C + break-my-verdict D; fresh read-only Claude Opus, high effort) — NOT CLEAN: MAJOR 15 as reported (A 4 · B 3 · C 6 · D 2), about 8 distinct
+ALL on the rename map's binding checks or on pins; the comment-only proof (the `s1words` use) had no MAJOR (D: "the
+s1words path has no break"; A: "the lexer side holds"). MAJOR per round: 11 → 15 → 15. The map's binding side does not
+converge by adding channels one at a time, so the claim is made exact (the head comment, DECISIONS 2183): a map run proves
+lexical equality modulo the map; binding is proven by the compiles of every platform (plan § 2b G1 names them as the
+proof); CAPTURE and LEFTOVER are best-effort checks over the channels listed in the head comment, and a channel outside
+that list is the stated limit class (#1735).
+| Id | Sev | Finding (short) | Disposition |
+|---|---|---|---|
+| D3-M1, A3-M1 | MAJOR | an old name left in an unchanged file (a Mac-only file, an `#if ANDROID` branch, another overload) | fixed: the LEFTOVER check over the head tree |
+| D3-M2 | MAJOR | a mapped move into a platform folder changes which targets compile the file | fixed: a RENAME row when the platform folder parts differ |
+| A3-M2 | MAJOR | `[Foo]` binds `FooAttribute` | fixed: a name and its `…Attribute` form count together |
+| A3-M3, B3-M1, D3-m1 | MAJOR | compiled C# outside `isAppCs` (RocksDbSharp, Spixi-PushService), a symlinked `.cs` | fixed: every `.cs` of the tree; a symlink is a row |
+| B3-M2, C3-M6 | MAJOR | UTF-16 / entity-encoded XAML; Android resource names | fixed: decoded by BOM, references decoded, a NUL without BOM is exit 2; the resource names are read |
+| A3-M4, B3-M3 | MAJOR | a duplicate `identifiers` key gave the two halves different maps | fixed: any duplicate JSON key is exit 2 |
+| C3-M1…M5 | MAJOR | unpinned: the capture fixed point, the Pattern set, `--full-tree`, the XAML scan shapes, U+2029 | fixed: rows (builder-c) |
+| B3-m1 | MINOR | a target that the head adds in a file that is not compared | the LEFTOVER side reads the head tree for keys; a target the head adds elsewhere is a new declaration the compile sees (stated) |
+| B3-m2 | MINOR | `local-nuget/*.nupkg`, `.globalconfig` not named | named with the build files |
+| C3-m1 | MINOR | the version cut unpinned | fixed: a row against `csc -version` |
+| A3 NITs, C3 NITs, D3 NIT | NIT | the "text is a key" wording, more pattern names, the registration comment, the RESULT count wording | fixed (the RESULT counts rows of files and of the binding checks: kept, stated) |

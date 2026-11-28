@@ -18,11 +18,20 @@
  *     (git's rename detection, -M, only labels a rename the map does not name, as a difference). A mapped C# rename that
  *     makes the name a generated-code name for the compiler (*.g.cs, *.designer.cs …) or stops it being one is a difference.
  *   The identifiers are matched by the name the compiler binds (escapes decoded, format characters and `@` removed); they
- *     must be one to one, with no chain or swap (a target that is also a key) and no name the language binds by pattern
- *     (GetEnumerator, Dispose, Add, Select, Deconstruct, ToString …): those are exit 2. No target may already name
- *     something anywhere in the base tree — an identifier of any app C# file in any view, or a word in any .xaml file under
- *     Spixi/: each such place is a CAPTURE row (a difference). The map also renames identifiers in #if
- *     conditions and #pragma warning lists.
+ *     must be one to one, with no chain or swap (a target that is also a key), no duplicate JSON key, and no name the
+ *     language binds by pattern (GetEnumerator, Dispose, Add, Select, Deconstruct, ToString, AppendFormatted …): those
+ *     are exit 2. The map also renames identifiers in #if conditions and #pragma warning lists.
+ *   WHAT A MAP RUN PROVES: lexical equality modulo the map (the comparison above), nothing more. Whether every name still
+ *     binds to the same declaration is proven by the compiles of every target platform (the Windows job of redesign-ci,
+ *     apple-compile, the Android BUILD row), not by this tool. Two best-effort binding checks run beside it, each a
+ *     difference row (exit 1): CAPTURE — a target already names something in the BASE tree; LEFTOVER — a key still names
+ *     something in the HEAD tree outside the compared files (an old name left in a file that only one platform compiles).
+ *     They read every .cs file of the tree (any path) in every view, every Spixi/**.xaml (by BOM, character references
+ *     decoded) and the Android resource names (Spixi/Platforms/Android/Resources/: file names and the words of its
+ *     .xml files); a name and its "…Attribute" form count together. A binding channel they do not read is outside the
+ *     claim (see the limits).
+ *   A mapped C# file rename that changes the platform folders of the path (Android, iOS, MacCatalyst, Windows) is a
+ *     difference: other targets would compile it.
  *
  * Exit: 0 = every changed file of the compared kinds has equal tokens · 1 = a difference (printed as file:line of the
  * first differing token on each side), a new file, a deleted file, a rename outside the map, or a changed file that is not
@@ -38,8 +47,9 @@
  * as Spixi/Platforms/MacCatalyst/RocksDbSharp/** and Spixi-PushService/**, is named, not compared); the files the compiler
  * reads are the CHECKED-OUT files, and this tool compares the committed blobs (a .gitattributes eol / ident / filter /
  * working-tree-encoding rule can make them differ: a changed .gitattributes is named); that a rename is safe where the
- * capture test cannot see: a target that only a name declared OUTSIDE the repository already uses (Ixian-Core, the
- * framework, XAML-generated members, inherited members a base type calls by name) — a map target must be a new name;
+ * binding checks cannot see: a name declared OUTSIDE the repository (Ixian-Core, the framework, XAML-generated members,
+ * inherited members a base type calls by name), a name bound through a file kind they do not read — a map target must be
+ * a new name, and the compiles of every platform are the proof;
  * names bound by a string at run time (XAML bindings, nameof / CallerMemberName values, reflection, JSON, `dynamic`
  * members, enum / record / anonymous-type ToString output); a mapped FILE rename changes [CallerFilePath] values, the
  * metadata names of `file` types and the order of partial parts; that the compiled program is byte-equal where the
@@ -276,6 +286,21 @@ function firstDiff(b, h) {
 
 const REGULAR = new Set(['100644', '100755']);
 
+/* a text file by its BOM (UTF-8, UTF-16 LE / BE; none = UTF-8), strictly: a bad byte, or a NUL in a file with no UTF-16
+ * BOM, is an error (exit 2), never a skipped file */
+export function decodeText(buf, path) {
+  try {
+    if (buf[0] === 0xff && buf[1] === 0xfe) return new TextDecoder('utf-16le', { fatal: true }).decode(buf.subarray(2));
+    if (buf[0] === 0xfe && buf[1] === 0xff) return new TextDecoder('utf-16be', { fatal: true }).decode(buf.subarray(2));
+    if (buf.includes(0)) throw new Error('a NUL byte');
+    return new TextDecoder('utf-8', { fatal: true }).decode(buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf ? buf.subarray(3) : buf);
+  } catch (e) { throw new ToolError(clean(path) + ' is not text this tool can read (' + clean(e.message) + ')'); }
+}
+
+/* the platform folder parts of a path (Spixi.csproj compiles **\\Android\\**, **\\iOS\\**, **\\MacCatalyst\\**, **\\Windows\\**
+ * only for their own target), any letter case, sorted */
+export const platformParts = (p) => [...new Set(p.toLowerCase().split('/').slice(0, -1).filter((x) => ['android', 'ios', 'maccatalyst', 'windows', 'tizen'].includes(x)))].sort().join(',');
+
 /* the file names the C# compiler treats as generated code (GeneratedCodeUtilities.IsGeneratedCodeFile: nullable context
  * off): TemporaryGeneratedFile_* and *.designer.cs, *.generated.cs, *.g.cs, *.g.i.cs, any letter case */
 export const generatedName = (p) => {
@@ -309,7 +334,7 @@ export async function runCheck({ repo: repoArg, base, head, map: mapFile, js }) 
   // spixi/X.cs too) and every .cs file that is not compared
   // and every file that changes how the compiler reads the tree: .gitattributes (eol, ident, filters, encoding at checkout),
   // .editorconfig, Directory.Build.* / Directory.Packages.props, *.csproj / *.props / *.targets, nuget.config, global.json
-  const BUILD_FILE = /(^|\/)(\.gitattributes|\.editorconfig|directory\.build\.[a-z]+|directory\.packages\.props|nuget\.config|global\.json)$|\.(csproj|props|targets|shproj|projitems)$/i;
+  const BUILD_FILE = /(^|\/)(\.gitattributes|\.editorconfig|\.globalconfig|directory\.build\.[a-z]+|directory\.packages\.props|nuget\.config|global\.json)$|\.(csproj|props|targets|shproj|projitems|nupkg)$/i;
   const skip = (...paths) => { notCompared++; for (const p of paths) if ((/^spixi\//i.test(p) || /\.cs$/i.test(p) || BUILD_FILE.test(p)) && !otherSpixi.includes(p)) otherSpixi.push(p); };
   const addRow = (r) => rows.push(r);
   const REG = (mode) => REGULAR.has(mode);
@@ -325,6 +350,7 @@ export async function runCheck({ repo: repoArg, base, head, map: mapFile, js }) 
     if (kindOf(to) !== kindOf(from)) { addRow({ path: to, from, kind: k, verdict: 'RENAME', text: 'the map renames it to another kind of file' }); continue; }
     if (k === 'js' && /\.mjs$/i.test(from) !== /\.mjs$/i.test(to)) { addRow({ path: to, from, kind: k, verdict: 'RENAME', text: 'a .js / .mjs rename changes how the file is loaded' }); continue; }
     if (!REG(d.oldMode) || !REG(a.newMode)) { addRow({ path: to, from, kind: k, verdict: 'MODE', text: 'not a regular file on one side' }); continue; }
+    if (k === 'cs' && platformParts(from) !== platformParts(to)) { addRow({ path: to, from, kind: k, verdict: 'RENAME', text: 'the move changes the platform folders (' + (platformParts(from) || 'none') + ' → ' + (platformParts(to) || 'none') + '), so other targets compile it' }); continue; }
     if (k === 'cs' && generatedName(from) !== generatedName(to)) { addRow({ path: to, from, kind: k, verdict: 'RENAME', text: 'the new name ' + (generatedName(to) ? 'marks' : 'no longer marks') + ' the file as generated code for the compiler' }); continue; }
     pairs.push({ path: to, from, kind: k, oldSha: d.oldSha, newSha: a.newSha });
   }
@@ -358,34 +384,55 @@ export async function runCheck({ repo: repoArg, base, head, map: mapFile, js }) 
     const dll = buildLexer();
     roslyn = lexer(dll, ['version']).trim().split(' ')[1] || '?';
     if (map.path) lexer(dll, ['checkmap', map.path]);   // the identifiers are checked even when no C# file changed
+    const keys = Object.keys(map.identifiers);
     const targets = Object.values(map.identifiers);
     if (targets.length) {
-      // The capture test: a target of the map that already names something ANYWHERE in the base — an identifier of any app
-      // C# file in any view (a partial class, a `using` in a file the commit does not touch), or a word in any other text
-      // file under Spixi/ (XAML x:Name, bindings, event handlers). The rename would then merge two names.
-      const tree = git(repo, ['ls-tree', '-r', '-z', '--full-tree', baseSha], 'buffer').toString('utf8').split('\0').filter(Boolean)
-        .map((l) => { const m = /^(\d{6}) (\w+) ([0-9a-f]{40}(?:[0-9a-f]{24})?)\t([\s\S]*)$/.exec(l); if (!m) throw new ToolError('git ls-tree: a line this tool cannot read'); return { mode: m[1], type: m[2], sha: m[3], path: m[4] }; })
-        .filter((e) => e.type === 'blob');
-      const list = [];
-      const wordRe = new RegExp('(^|[^A-Za-z0-9_])(' + targets.join('|') + ')(?![A-Za-z0-9_])');
-      tree.forEach((e, i) => {
-        if (isAppCs(e.path)) { const f = join(tmp, 'c' + i + '.cs'); writeFileSync(f, git(repo, ['cat-file', 'blob', e.sha], 'buffer')); list.push({ id: String(i), file: f, path: e.path }); return; }
-        if (!/^spixi\/.*\.xaml$/i.test(e.path)) return;   // XAML: x:Name fields, bindings, event handler names
-        const buf = git(repo, ['cat-file', 'blob', e.sha], 'buffer');
-        if (buf.includes(0)) return;   // a binary file
-        const lines = buf.toString('utf8').split('\n');
-        for (let n = 0; n < lines.length; n++) { const m = wordRe.exec(lines[n]); if (m) { addRow({ path: e.path, kind: 'map', verdict: 'CAPTURE', text: 'the map\'s target ' + m[2] + ' already stands here at line ' + (n + 1) }); break; } }
-      });
-      if (list.length) {
-        const lf = join(tmp, 'capture.jsonl');
+      // The binding checks of a rename (best effort: the compiles of every platform are the proof, DECISIONS 2183):
+      // CAPTURE  a target of the map already names something in the BASE tree (the rename would merge two names);
+      // LEFTOVER a key still names something in the HEAD tree outside the compared files (an old name left behind, e.g.
+      //          in a file that only one platform compiles).
+      // Read: every .cs file of the tree, any path (the app, the vendored RocksDbSharp, Spixi-PushService), every view; the
+      // words of every Spixi/**.xaml (x:Name, bindings, handlers; decoded by BOM, XML character references decoded); the
+      // Android resource names (file names under Spixi/Platforms/Android/Resources/ and the words of its .xml files —
+      // they become members of the generated Resource class). A name and its "…Attribute" form count together.
+      const compared = new Set(cs.map((p) => p.path));
+      const scan = (sha, names, side, verdict, skipPaths) => {
+        const tree = git(repo, ['ls-tree', '-r', '-z', '--full-tree', sha], 'buffer').toString('utf8').split('\0').filter(Boolean)
+          .map((l) => { const m = /^(\d{6}) (\w+) ([0-9a-f]{40}(?:[0-9a-f]{24})?)\t([\s\S]*)$/.exec(l); if (!m) throw new ToolError('git ls-tree: a line this tool cannot read'); return { mode: m[1], type: m[2], sha: m[3], path: m[4] }; })
+          .filter((e) => e.type === 'blob' && !skipPaths.has(e.path));
+        const forms = new Map();   // a spelled form → the map's name
+        for (const n of names) { forms.set(n, n); forms.set(n + 'Attribute', n); if (/Attribute$/.test(n) && n.length > 9) forms.set(n.slice(0, -9), n); }
+        const wordRe = new RegExp('(^|[^A-Za-z0-9_])(' + [...forms.keys()].join('|') + ')(?![A-Za-z0-9_])');
+        const what = verdict === 'CAPTURE' ? "the map's target " : "the map's old name ";
+        const list = [];
+        tree.forEach((e, i) => {
+          const isCs = /\.cs$/i.test(e.path);
+          const isXaml = /^spixi\/.*\.xaml$/i.test(e.path);
+          const isRes = /^spixi\/platforms\/android\/resources\//i.test(e.path);
+          if (!isCs && !isXaml && !isRes) return;
+          if (e.mode === '120000') { if (isCs || isXaml) addRow({ path: e.path, kind: 'map', verdict, text: 'a symbolic link: the ' + side + ' file it points to cannot be read here' }); return; }
+          if (isRes) {
+            const stem = e.path.split('/').pop().replace(/\..*$/, '');
+            if (forms.has(stem)) { addRow({ path: e.path, kind: 'map', verdict, text: what + forms.get(stem) + ' is the name of this Android resource' }); return; }
+            if (!/\.xml$/i.test(e.path)) return;
+          }
+          if (isCs) { const f = join(tmp, side + i + '.cs'); writeFileSync(f, git(repo, ['cat-file', 'blob', e.sha], 'buffer')); list.push({ id: String(i), file: f, path: e.path }); return; }
+          const text = decodeText(git(repo, ['cat-file', 'blob', e.sha], 'buffer'), e.path).replace(/&#x([0-9a-f]+);|&#(\d+);/gi, (m0, h, d) => String.fromCodePoint(parseInt(h || d, h ? 16 : 10)));
+          const lines = text.split(/\r\n|\r|\n/);
+          for (let n = 0; n < lines.length; n++) { const m = wordRe.exec(lines[n]); if (m) { addRow({ path: e.path, kind: 'map', verdict, text: what + forms.get(m[2]) + (verdict === 'CAPTURE' ? ' already stands' : ' still stands') + ' here at line ' + (n + 1) }); break; } }
+        });
+        if (!list.length) return;
+        const lf = join(tmp, side + '-capture.jsonl');
         writeFileSync(lf, list.map((x) => JSON.stringify({ id: x.id, file: x.file })).join('\n') + '\n');
         const byId = new Map(list.map((x) => [x.id, x.path]));
-        for (const l of lexer(dll, ['capture', map.path, lf]).split('\n').filter(Boolean)) {
+        for (const l of lexer(dll, ['capture', map.path, lf, ...(verdict === 'LEFTOVER' ? ['--keys'] : [])]).split('\n').filter(Boolean)) {
           const r = JSON.parse(l);
           if (!byId.has(r.id)) throw new ToolError('the lexer answered for an unknown file');
-          addRow({ path: byId.get(r.id), kind: 'map', verdict: 'CAPTURE', text: 'the map\'s target ' + r.name + ' already names something here at line ' + r.line });
+          addRow({ path: byId.get(r.id), kind: 'map', verdict, text: what + r.name + (verdict === 'CAPTURE' ? ' already names something' : ' still names something') + ' here at line ' + r.line });
         }
-      }
+      };
+      scan(baseSha, targets, 'base', 'CAPTURE', new Set());
+      scan(headSha, keys, 'head', 'LEFTOVER', compared);
     }
     if (cs.length) {
       const lines = [];

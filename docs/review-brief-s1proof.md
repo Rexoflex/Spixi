@@ -7,8 +7,8 @@ security-only pass in this batch); one break-my-verdict reader each round. No fa
 ## 1 · What the batch is
 | Item | What landed | Where (files) | DECISIONS |
 |---|---|---|---|
-| 1 | The C# lexer: Roslyn of the running SDK (`sdk/<v>/Roslyn/bincore`), `SyntaxFactory.ParseTokens` with no symbol defined; comments and white space dropped; directives kept as tokens; the text of every inactive branch lexed again; interpolated strings split by the parser; strict decoding | `scripts/quality/tokeq/Program.cs`, `tokeq.csproj`, `nuget.config` | #2180, #2181, #2182 |
-| 2 | The node wrapper: `git diff --raw -z --no-renames` decides, `-M` only labels; the map pairs deleted + added paths and renames identifiers; exit 0 / 1 / 2; optional `--js` (acorn) | `scripts/quality/token-equal.mjs` | #2183, #2184 |
+| 1 | The C# lexer: Roslyn of the running SDK (`sdk/<v>/Roslyn/bincore`, byte-checked by `version`), `SyntaxFactory.ParseTokens`; view 0 = no symbol defined with the text of every inactive branch lexed again; one more view per subset of the condition symbols (to a fixed point, at most 10); comments and white space dropped, but a comment with the generated-code marker kept; directives kept as tokens; interpolated strings split by the parser; `>>`, `>>=`, `>>>`, `..` glued; the rename map one to one with no capture; strict decoding | `scripts/quality/tokeq/Program.cs`, `tokeq.csproj`, `nuget.config` | #2180, #2181, #2182 |
+| 2 | The node wrapper: `git diff --raw -z --no-relative --no-renames` at the top level with every `GIT_*` variable removed decides, `-M` only labels; paths must be valid UTF-8 and unique; the map pairs deleted + added paths (a rename into or out of a generated-code name is a difference); the not-compared files under `Spixi/` (any case) and every `.cs` are named; exit 0 / 1 / 2; optional `--js` (acorn's parser, the base's goal, a line break before a token is part of it) | `scripts/quality/token-equal.mjs` | #2183, #2184 |
 | 3 | The pins on temp git repos, every break of the prompt | `scripts/pins-s1proof/**`, ONE registration line in `scripts/smoke-test.mjs` | #2185 |
 | 4 | The real-data run over `0e85a4b8..b3e20d04` and a cross-check against `classifyCs` of `scripts/size-lib.mjs` | `docs/handoff-2026-11-28-s1proof.md` § 4 | #2186 |
 
@@ -44,3 +44,24 @@ no lock file (the cloud refuses `api.nuget.org`, #2181: a question for Damir).
 
 ## 5 · Verdict
 (written when the loop closes)
+
+### Round 1 (auditors A, B, C; fresh read-only Claude Opus, high effort) — NOT CLEAN: MAJOR 11 (A 2 · B 4 · C 5)
+The break-my-verdict reader D did not run in round 1: the three auditors already held 11 MAJOR on a tree that the fixes
+changed; D runs in round 2 against the fixed tree and the round-1 dispositions below.
+| Id | Sev | Finding (short) | Disposition |
+|---|---|---|---|
+| A-M1 | MAJOR | the rename map can merge two names (a target that the base already uses; two keys to one target) → EQUAL | fixed: one to one (exit 2) and a capture check (DIFF `[the map's target X already names something in the base]`) |
+| A-M2 | MAJOR | the compiler reads the generated-code marker comment (nullable context off) and generated-code file names | fixed: the marker comment is a token; a mapped rename into or out of a generated-code name is a RENAME difference |
+| A-m1 | MINOR | CallerArgumentExpression, CallerLineNumber, #line, stack lines are not in the limits | fixed: in both head comments |
+| A-m2 | MINOR | "the same assemblies that csc uses" overclaims (Visual Studio, other SDKs) | fixed: reworded in `tokeq.csproj` |
+| A-m3 | MINOR | "the compile proves" a rename — not for names bound by strings | fixed: the limit in both head comments |
+| A-N1…N7 | NIT | `?.` / `?[` glue is wrong (the parser joins across trivia); a decoded escape in a comment; `nint` / `nuint` / `notnull`; the contract's `view` key; Cf in `--tokens`; `#!` forms; parser recovery | fixed: the glue dropped for `?.` / `?[`, the comment, the reserved names, the contract, the Cf escape; the last two: no app effect (compile errors) |
+| B-M1 | MAJOR | `diff.relative` lets an app file escape | fixed: `--no-relative` and `--repo` resolved to the top level |
+| B-M2 | MAJOR | non-UTF-8 paths collapse into one key | fixed: the diff is read as bytes; an invalid path or a path listed twice is exit 2 |
+| B-M3 | MAJOR | `GIT_DIR` / `GIT_WORK_TREE` override `--repo` | fixed: every `GIT_*` variable removed; `GIT_NO_REPLACE_OBJECTS=1` |
+| B-M4 | MAJOR | `--js`: line terminators not compared (ASI); the goal chosen per side | fixed: `+nl` on every token but the first; both sides in the base's goal |
+| B-m1…m3 | MINOR | `spixi/` in lower case not named; Cf and C1 in printed paths and token texts | fixed |
+| B-N1…N6 | NIT | the SDK version from the caller's folder; a broken cache entry; acorn from the target repo; replace refs; `--tokens` details; counts | fixed: version from the cache folder, broken entry rebuilt, acorn only from the tool's own install, no replace refs, `--tokens` checks the copies and refuses `--repo`; counts left |
+| C-M1…M5 | MAJOR | surviving mutations: the map reaching string text; the fixed point; `#elif` symbols; an append at the end of a file; four wrapper branches with no row | fixed: one row each, each red under its mutation (builder-c's table m1–m22) |
+| C-m1…m4 | MINOR | E rows with no message regex; strict BOM / UTF-16 decoding unpinned; ASCII map rule unpinned; the `?.` row pinned a false difference | fixed: message regexes, rows, the `?.` row is a PASS row now |
+| C-N1…N3 | NIT | no large real file in the pins; the rows abort (not FAIL) without dotnet; the "Self-check" sentences overclaim | the first two stated in the limits; the sentences reworded by builder-c |

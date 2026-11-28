@@ -4,8 +4,8 @@
  * `node scripts/quality/token-equal.mjs --tokens <file>` of the tree under test (by child_process), then reads the
  * `<line>\t<kind>\t<JSON text>` lines and asserts the exact tokens. Row 1 asks the built lexer (buildLexer() of the tree
  * under test) for its `version` line and checks that it names the installed SDK's Roslyn/bincore folder, that the compiler
- * assemblies beside tokeq.dll are byte copies of it, that `version` refuses a changed copy, and that the build sits in the
- * user's cache folder, outside the tree.
+ * assemblies beside tokeq.dll are byte copies of it, that `version` and `--tokens` refuse a changed copy (placed as the
+ * cache entry of a private XDG_CACHE_HOME), and that the build sits in the user's cache folder, outside the tree.
  * Its limits: the rows are small shapes, not the real tree; they prove what Roslyn of THIS SDK gives for them (another SDK
  * may lex a future syntax otherwise, and the version row only names it); the mode row reads the cache folder only on a
  * POSIX file system; row 1 proves byte equality with the SDK's Roslyn/bincore assemblies, not that those assemblies are
@@ -15,7 +15,8 @@
  * Rows: 1 version and the SDK's compiler · 2 comments and white space give no token; a "// x" string is one token ·
  * 3 every #if / #elif / #else branch is lexed, with the directive tokens and conditions · 4 interpolated strings
  * ($"{x:/*}", a comment in a hole, a raw $"""…""") · 5 a Unicode format character stays in an identifier · 6 a #region
- * message is a token · 7 the JS helpers isPageJs and jsTokens.
+ * message is a token · 7 the JS helpers isPageJs and jsTokens (the goal, +nl, a fixed goal that fails, .mjs) · 8 a comment
+ * holding the generated-code marker is a token.
  * Self-check: one token of Program.cs changed in a copy of the tree (node scripts/run-pins.mjs --root <copy>
  * pins-s1proof/a-lexer) turns the row of that code red. */
 import { mkdtempSync, rmSync, writeFileSync, readFileSync, existsSync, statSync, cpSync, appendFileSync } from 'node:fs';
@@ -68,6 +69,14 @@ export default async function ({ ok, root }) {
       'S1PROOF-A 1 version refuses a changed copy: Microsoft.CodeAnalysis.CSharp.dll with one byte appended → exit 2, no version line (exit ' + vf.status + ', ' + JSON.stringify((vf.stderr || '').trim().split('\n')[0]) + ')');
     const cache = pjoin(process.env.XDG_CACHE_HOME || pjoin(homedir(), '.cache'), 'spixi-tokeq');
     const cmode = existsSync(cache) ? statSync(cache).mode & 0o077 : -1;
+    /* --tokens runs the same byte check first: the changed copy, placed as the cache entry of a private cache folder */
+    const xdg = pjoin(tmp, 'xdg'); const entry = pjoin(xdg, 'spixi-tokeq', basename(dirname(dirname(dll))));
+    cpSync(dirname(dirname(dll)), entry, { recursive: true });
+    appendFileSync(pjoin(entry, 'out', 'Microsoft.CodeAnalysis.CSharp.dll'), Buffer.from([0]));
+    const tf = pjoin(tmp, 'tok.cs'); writeFileSync(tf, 'class A { }\n');
+    const vt = spawnSync(process.execPath, [cliPath, '--tokens', tf], { encoding: 'utf8', env: { ...process.env, XDG_CACHE_HOME: xdg } });
+    ok(vt.status === 2 && (vt.stdout || '') === '' && /not the SDK's own copy/.test(vt.stderr || ''),
+      'S1PROOF-A 1 --tokens refuses a changed copy: the same cache entry with one byte appended to the compiler assembly → exit 2, no token line (exit ' + vt.status + ', ' + JSON.stringify((vt.stderr || '').trim().split('\n')[0]) + ')');
     ok(basename(dll) === 'tokeq.dll' && basename(dirname(dll)) === 'out' && dirname(dirname(dirname(dll))) === cache && !dll.startsWith(root + '/') && cmode === 0,
       'S1PROOF-A 1 build: the lexer is built in the user\'s cache folder <XDG_CACHE_HOME or ~/.cache>/spixi-tokeq/<hash>/out, never in the tree, the folder closed to group and others (' + dll + ', mode bits g/o ' + (cmode >= 0 ? cmode.toString(8) : 'missing') + ')');
 
@@ -118,8 +127,25 @@ export default async function ({ ok, root }) {
     ok(te.isPageJs('src/a.js') && te.isPageJs('src/x/b.mjs') && !te.isPageJs('src/a.css') && !te.isPageJs('scripts/a.js') && !te.isPageJs('Spixi/Resources/Raw/html/a.js'),
       'S1PROOF-A 7 isPageJs: src/**.js and .mjs only (not CSS, not scripts/, not the built html)');
     const acorn = await import(pathToFileURL(pjoin(root, 'node_modules', 'acorn', 'dist', 'acorn.mjs')).href);
-    const j = te.jsTokens(acorn, '\uFEFF// c\nvar r = /a[//]b/; /* d */ var s = "//";\n');
-    ok(same(j.map((t) => t.kind + ' ' + t.text), ['var var', 'name r', '= =', 'regexp /a[//]b/', '; ;', 'var var', 'name s', '= =', 'string "//"', '; ;']) && j[0].line === 2,
-      'S1PROOF-A 7 jsTokens: comments and the BOM dropped, a regex with // and a "//" string are one token each (got ' + JSON.stringify(j.map((t) => t.kind + ' ' + t.text)) + ')');
+    const kj = (r) => (r && r.toks ? r.toks.map((t) => t.kind + ' ' + t.text) : r);
+    const j = te.jsTokens(acorn, '﻿// c\nvar r = /a[//]b/; /* d */ var s = "//";\n', null, 'src/a.js');
+    ok(j.goal === 'module' && same(kj(j), ['var var', 'name r', '= =', 'regexp /a[//]b/', '; ;', 'var var', 'name s', '= =', 'string "//"', '; ;']) && j.toks[0].line === 2,
+      'S1PROOF-A 7 jsTokens: goal module, comments and the BOM dropped, a regex with // and a "//" string one token each, the first token carries no +nl although a comment line stands above it (got ' + JSON.stringify([j.goal, kj(j)]) + ')');
+    const jn = te.jsTokens(acorn, 'function f() { return /*\n*/ x; }\n', null, 'src/a.js');
+    const jn2 = te.jsTokens(acorn, 'function f() { return /* */ x; }\n', null, 'src/a.js');
+    const xKind = (r) => (r.toks.find((t) => t.text === 'x') || {}).kind;
+    ok(xKind(jn) === 'name+nl' && xKind(jn2) === 'name', 'S1PROOF-A 7 jsTokens +nl: a line break inside a comment before a token marks it (return /*⏎*/ x returns undefined) (got ' + xKind(jn) + ', ' + xKind(jn2) + ')');
+    const js1 = te.jsTokens(acorn, 'with (o) { a = 1; }\n', null, 'src/a.js');
+    const js2 = te.jsTokens(acorn, 'with (o) { a = 1; }\n', 'module', 'src/a.js');
+    ok(js1.goal === 'script' && js1.toks.length > 0 && js2.goal === 'module' && js2.toks === null && typeof js2.error === 'string' && js2.error.length > 0,
+      'S1PROOF-A 7 jsTokens goal: a script-only text is read as a script when no goal is given, and gives toks null with an error in a fixed module goal (got ' + JSON.stringify([js1.goal, js2.goal, js2.toks, js2.error]) + ')');
+    let threw = ''; try { te.jsTokens(acorn, 'with (o) { a = 1; }\n', null, 'src/a.mjs'); } catch (e) { threw = e.message; }
+    ok(/acorn cannot read the file/.test(threw), 'S1PROOF-A 7 jsTokens .mjs: a .mjs file is a module only (a script-only text throws) (got ' + JSON.stringify(threw) + ')');
+
+    /* 8 the generated-code marker in a comment is a token */
+    const mark = '<' + 'auto-generated/>'; const mark2 = '<' + 'AutoGenerated>';
+    const c8 = lex('// ' + mark + '\n/* ' + mark2 + ' */\n// a header\nclass A { }\n');
+    ok(c8.code === 0 && same(kt(c8.toks).slice(0, 3), ['AutoGeneratedComment // ' + mark, 'AutoGeneratedComment /* ' + mark2 + ' */', 'ClassKeyword class']),
+      'S1PROOF-A 8 generated marker: a comment holding the marker (any letter case, // or /* */) is a token; a plain comment is not (got ' + JSON.stringify(kt(c8.toks).slice(0, 3)) + ')');
   } finally { rmSync(tmp, { recursive: true, force: true }); }
 }

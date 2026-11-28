@@ -6,14 +6,19 @@
  * For a comment-only commit (or a rename commit with its map) this is the proof that no code token changed: each changed
  * app C# file (isAppCs of scripts/size-lib.mjs) is lexed on both sides by the C# compiler's own lexer (Roslyn, the small
  * project scripts/quality/tokeq/), comments and white space dropped, and the two token streams are compared.
- * --js adds the hand-written page scripts: every changed src/**.js / .mjs file, lexed by acorn (the parser that comes with
- * the pinned eslint), comments dropped. The rename map does not apply to JS.
+ * --js adds the hand-written page scripts: every changed src/**.js / .mjs file, lexed by acorn's parser (it comes with the
+ * pinned eslint), comments dropped; both sides in the base's goal (module or script); a line break before a token is part
+ * of the token (automatic semicolon insertion reads it, so a JS line reflow is a difference). The rename map does not apply
+ * to JS.
  *
  * The rename map (JSON): {"identifiers": {"OldName": "NewName", …}, "files": {"old/path.cs": "new/path.cs", …}}
  *   identifiers: every base identifier token whose text is a key is read as its value (also inside inactive #if branches,
  *     interpolation holes and #if conditions); nothing else may differ. A name inside a string literal is NOT renamed.
- *   files: the old path in base is compared with the new path in head (git's rename detection, -M, is used too: a rename
- *     that git finds and the map does not name is a difference).
+ *   files: the old path (deleted in head) is compared with the new path (added in head); a pairing comes only from the map
+ *     (git's rename detection, -M, only labels a rename the map does not name, as a difference). A mapped C# rename that
+ *     makes the name a generated-code name for the compiler (*.g.cs, *.designer.cs …) or stops it being one is a difference.
+ *   The identifiers must be one to one, and no target may already be an identifier of the base file (a merge of two
+ *     names); such a pair is a difference.
  *
  * Exit: 0 = every changed file of the compared kinds has equal tokens · 1 = a difference (printed as file:line of the
  * first differing token on each side), a new file, a deleted file, a rename outside the map, or a changed file that is not
@@ -25,7 +30,10 @@
  * (each subset lexed by the compiler's preprocessor; a DIFF row names the view: [no symbols, every branch] or
  * [symbols: A B]).
  * WHAT IT DOES NOT PROVE: that a comment says a true thing; that a file outside the compared kinds did not change (they are
- * counted as "not compared"); behaviour of files that did not change but depend on a renamed name (the compile proves that);
+ * counted as "not compared"; the ones under Spixi/ and every .cs are named); that a renamed name is renamed everywhere it is
+ * bound: other files are the compile's proof, and a name bound by a string (XAML bindings, nameof / CallerMemberName
+ * values, reflection, JSON) is outside both; that the compiled program is byte-equal where the compiler puts source text
+ * or line numbers into it ([CallerArgumentExpression], [CallerLineNumber], #line, stack-trace lines);
  * that the Roslyn of this SDK lexes every future syntax like the compiler of another SDK (the version is printed); acorn is
  * not the WebView's JS engine (a token acorn reads differently from the engine is out of reach).
  * Needs: git and a .NET 8+ SDK on the PATH (TOKEQ_DOTNET names another dotnet). The lexer is built once per source hash
@@ -50,10 +58,10 @@ class ToolError extends Error {}
 export const isPageJs = (p) => p.startsWith('src/') && /\.(js|mjs)$/i.test(p);
 
 /* one line of output must not carry a control character of the file (a path or a token text from the tree) */
-const clean = (s) => String(s).replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+const clean = (s) => String(s).replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]|\p{Cf}/gu, (c) => '\\u' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
 /* a token text for a person: JSON, cut at 60 characters, and every format character (U+200D, U+202E, …: invisible or
  * reordering) written as \\uXXXX so that it shows */
-const show = (t) => (t.length > 60 ? JSON.stringify(t.slice(0, 57) + '…') : JSON.stringify(t)).replace(/\p{Cf}/gu, (c) => '\\u' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
+const show = (t) => clean(t.length > 60 ? JSON.stringify(t.slice(0, 57) + '…') : JSON.stringify(t));
 
 function parseArgs(argv) {
   const o = { repo: '.', base: null, head: null, map: null, js: false, tokens: null };
@@ -64,7 +72,7 @@ function parseArgs(argv) {
       if (v === undefined || v === '' || v.startsWith('--')) throw new UsageError(a + ' needs a value');
       return v;
     };
-    if (a === '--repo') o.repo = val();
+    if (a === '--repo') { o.repo = val(); o.repoGiven = true; }
     else if (a === '--base') o.base = val();
     else if (a === '--head') o.head = val();
     else if (a === '--rename-map') o.map = val();
@@ -73,7 +81,7 @@ function parseArgs(argv) {
     else throw new UsageError('unknown argument: ' + clean(a));
   }
   if (o.tokens !== null) {
-    if (o.base || o.head || o.map || o.js) throw new UsageError('--tokens takes no other argument');
+    if (o.base || o.head || o.map || o.js || o.repoGiven) throw new UsageError('--tokens takes no other argument');
     return o;
   }
   if (!o.base || !o.head) throw new UsageError('give --base and --head');
@@ -82,9 +90,17 @@ function parseArgs(argv) {
 
 // ─────────────────────────────── git ───────────────────────────────
 
+/* the environment of every git call: no variable that points git at another repository, index, object store or config
+ * (GIT_DIR, GIT_WORK_TREE, GIT_CONFIG_PARAMETERS …), no replace refs (a local refs/replace could fake a blob) */
+const GIT_ENV = (() => {
+  const env = {};
+  for (const [k, v] of Object.entries(process.env)) if (!/^GIT_/i.test(k)) env[k] = v;
+  return { ...env, GIT_ATTR_NOSYSTEM: '1', GIT_CONFIG_NOSYSTEM: '1', GIT_NO_REPLACE_OBJECTS: '1', LC_ALL: 'C' };
+})();
+
 function git(repo, args, encoding = 'utf8') {
   const r = spawnSync('git', ['-C', repo, '-c', 'core.quotepath=false', ...args], {
-    encoding, maxBuffer: 1024 * 1024 * 1024, env: { ...process.env, GIT_ATTR_NOSYSTEM: '1', LC_ALL: 'C', GIT_CONFIG_NOSYSTEM: '1' },
+    encoding, maxBuffer: 1024 * 1024 * 1024, env: GIT_ENV,
   });
   if (r.error) throw new ToolError('git: ' + r.error.message);
   if (r.status !== 0) throw new ToolError('git ' + args.slice(0, 2).join(' ') + ': ' + clean(String(r.stderr || '').trim().split('\n')[0]));
@@ -101,7 +117,11 @@ function resolveRev(repo, rev) {
 
 /* git diff --raw -z (with -M when `renames`): [{ status, oldMode, newMode, oldSha, newSha, path, from }] */
 export function rawDiff(repo, base, head, renames) {
-  const out = git(repo, ['diff', '--raw', '-z', renames ? '-M' : '--no-renames', '--no-color', '--no-ext-diff', '--no-textconv', '--ignore-submodules=none', base, head, '--']);
+  // --no-relative: a diff.relative setting must not cut the diff to a subfolder. The output is read as bytes: a path that
+  // is not valid UTF-8 is an error (two such paths could decode to the same text and hide one file).
+  const raw = git(repo, ['diff', '--raw', '-z', '--no-relative', renames ? '-M' : '--no-renames', '--no-color', '--no-ext-diff', '--no-textconv', '--ignore-submodules=none', base, head, '--'], 'buffer');
+  let out;
+  try { out = new TextDecoder('utf-8', { fatal: true }).decode(raw); } catch { throw new ToolError('git diff: a changed path is not valid UTF-8'); }
   const parts = out.split('\0');
   const list = [];
   for (let i = 0; i < parts.length - 1;) {
@@ -114,6 +134,8 @@ export function rawDiff(repo, base, head, renames) {
     if (e.path === undefined || (e.from === undefined && (status === 'R' || status === 'C'))) throw new ToolError('git diff --raw: a cut line');
     list.push(e);
   }
+  const seen = new Set();
+  for (const e of list) { if (seen.has(e.path)) throw new ToolError('git diff: a path is listed twice: ' + clean(e.path)); seen.add(e.path); }
   return list;
 }
 
@@ -151,15 +173,18 @@ function run(cmd, args, opts = {}) {
  * The user's own cache folder (XDG_CACHE_HOME or ~/.cache), not the shared temp folder: another user of the machine cannot
  * put a dll there under the expected name. */
 export function buildLexer() {
-  const v = run(dotnet(), ['--version']);
+  const cache = join(process.env.XDG_CACHE_HOME || join(homedir(), '.cache'), 'spixi-tokeq');
+  mkdirSync(cache, { recursive: true, mode: 0o700 });
+  // the SDK version as the build sees it (the build runs below the cache folder, so a global.json of the caller's
+  // folder does not count)
+  const v = run(dotnet(), ['--version'], { cwd: cache });
   if (v.status !== 0) throw new ToolError('dotnet --version: ' + clean(String(v.stderr || v.stdout).trim()));
   const h = createHash('sha256').update(v.stdout.trim());
   for (const f of TOOL_FILES) h.update('\0' + f + '\0').update(readFileSync(join(TOOL_DIR, f)));
-  const cache = join(process.env.XDG_CACHE_HOME || join(homedir(), '.cache'), 'spixi-tokeq');
   const dir = join(cache, h.digest('hex').slice(0, 16));
   const dll = join(dir, 'out', 'tokeq.dll');
   if (existsSync(dll)) return dll;
-  mkdirSync(cache, { recursive: true, mode: 0o700 });
+  if (existsSync(dir)) rmSync(dir, { recursive: true, force: true });   // a broken entry of our own cache: build again
   const work = mkdtempSync(dir + '.build-');
   try {
     for (const f of TOOL_FILES) copyFileSync(join(TOOL_DIR, f), join(work, f));
@@ -181,27 +206,39 @@ function lexer(dll, args) {
 // ─────────────────────────────── the JS lexer ───────────────────────────────
 
 let acornMod = null;
-async function acorn(repoRoot) {
+async function acorn() {
   if (acornMod) return acornMod;
-  for (const base of [join(HERE, '..', '..'), repoRoot]) {
-    const p = join(base, 'node_modules', 'acorn', 'dist', 'acorn.mjs');
-    if (existsSync(p)) { acornMod = await import(pathToFileURL(p).href); return acornMod; }
-  }
-  throw new ToolError('acorn is not installed (run npm ci)');
+  // only the tool's own install (never the node_modules of the repository under check)
+  const p = join(HERE, '..', '..', 'node_modules', 'acorn', 'dist', 'acorn.mjs');
+  if (!existsSync(p)) throw new ToolError('acorn is not installed (run npm ci)');
+  acornMod = await import(pathToFileURL(p).href);
+  return acornMod;
 }
 
-export function jsTokens(ac, text) {
+/* The tokens of a page script, by acorn's parser (it drives the tokenizer, so a regex and a division are told apart by the
+ * grammar). `goal` = 'module' or 'script'; null = the goal of the file: module for .mjs, else module if it parses as one,
+ * else script. Both sides of a pair use the BASE's goal (an HTML-like comment `<!--` is a comment only in a script). A
+ * token's kind (but the first one's) ends in "+nl" when a line terminator stands before it (in white space or inside a comment): automatic
+ * semicolon insertion reads that (`return /* … ⏎ … *\/ x` returns undefined). → { goal, toks } */
+export function jsTokens(ac, text, goal, path = '') {
   const body = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
+  const goals = goal ? [goal] : /\.mjs$/i.test(path) ? ['module'] : ['module', 'script'];
   let last;
-  for (const sourceType of ['module', 'script']) {
+  for (const sourceType of goals) {
     try {
-      // the parser drives the tokenizer (a regex and a division are told apart by the grammar, not by a guess)
       const toks = [];
+      let prevEnd = 0;
       ac.parse(body, { ecmaVersion: 'latest', sourceType, allowHashBang: true, locations: true, allowReturnOutsideFunction: sourceType === 'script',
-        onToken: (t) => { if (t.type.label !== 'eof') toks.push({ kind: t.type.label, text: body.slice(t.start, t.end), line: t.loc.start.line }); } });
-      return toks;
+        onToken: (t) => {
+          // (the first token has no token before it: no semicolon can be inserted there, so a header comment is free)
+          const nl = toks.length > 0 && /[\n\r\u2028\u2029]/.test(body.slice(prevEnd, t.start));
+          prevEnd = t.end;
+          if (t.type.label !== 'eof') toks.push({ kind: t.type.label + (nl ? '+nl' : ''), text: body.slice(t.start, t.end), line: t.loc.start.line });
+        } });
+      return { goal: sourceType, toks };
     } catch (e) { last = e; }
   }
+  if (goal) return { goal, toks: null, error: clean(last && last.message) };
   throw new ToolError('acorn cannot read the file: ' + clean(last && last.message));
 }
 
@@ -216,8 +253,17 @@ function firstDiff(b, h) {
 
 const REGULAR = new Set(['100644', '100755']);
 
+/* the file names the C# compiler treats as generated code (GeneratedCodeUtilities.IsGeneratedCodeFile: nullable context
+ * off): TemporaryGeneratedFile_* and *.designer.cs, *.generated.cs, *.g.cs, *.g.i.cs, any letter case */
+export const generatedName = (p) => {
+  const f = p.split('/').pop().toLowerCase();
+  return f.startsWith('temporarygeneratedfile_') || /\.(designer|generated|g|g\.i)\.cs$/.test(f);
+};
+
 /** → { base, head, roslyn, acorn, rows: [{ path, from?, kind, verdict, text | diff }], notCompared, otherSpixi, notes, pass } ; throws on errors */
-export async function runCheck({ repo, base, head, map: mapFile, js }) {
+export async function runCheck({ repo: repoArg, base, head, map: mapFile, js }) {
+  let repo;
+  try { repo = git(repoArg, ['rev-parse', '--show-toplevel']).trim(); } catch (e) { throw new ToolError('--repo: not a git work tree: ' + clean(repoArg)); }
   const baseSha = resolveRev(repo, base);
   const headSha = resolveRev(repo, head);
   const map = mapFile ? readMap(mapFile) : { files: {}, path: null };
@@ -233,7 +279,9 @@ export async function runCheck({ repo, base, head, map: mapFile, js }) {
   const notes = [];
   let notCompared = 0;
   const otherSpixi = [];   // changed files under Spixi/ that are not compared (a .csproj, .xaml, resource …): a look by hand
-  const skip = (...paths) => { notCompared++; for (const p of paths) if (p.startsWith('Spixi/') && !otherSpixi.includes(p)) otherSpixi.push(p); };
+  // named for a look by hand: every changed file under Spixi/ (any letter case: a case-insensitive checkout compiles
+  // spixi/X.cs too) and every .cs file that is not compared
+  const skip = (...paths) => { notCompared++; for (const p of paths) if ((/^spixi\//i.test(p) || /\.cs$/i.test(p)) && !otherSpixi.includes(p)) otherSpixi.push(p); };
   const addRow = (r) => rows.push(r);
   const REG = (mode) => REGULAR.has(mode);
   const gone = new Map(); const added = new Map();
@@ -247,6 +295,7 @@ export async function runCheck({ repo, base, head, map: mapFile, js }) {
     if (!k) { skip(from, to); continue; }
     if (kindOf(to) !== kindOf(from)) { addRow({ path: to, from, kind: k, verdict: 'RENAME', text: 'the map renames it to another kind of file' }); continue; }
     if (!REG(d.oldMode) || !REG(a.newMode)) { addRow({ path: to, from, kind: k, verdict: 'MODE', text: 'not a regular file on one side' }); continue; }
+    if (k === 'cs' && generatedName(from) !== generatedName(to)) { addRow({ path: to, from, kind: k, verdict: 'RENAME', text: 'the new name ' + (generatedName(to) ? 'marks' : 'no longer marks') + ' the file as generated code for the compiler' }); continue; }
     pairs.push({ path: to, from, kind: k, oldSha: d.oldSha, newSha: a.newSha });
   }
   const renamedTo = new Map([...gitRenamedFrom].map(([to, from]) => [from, to]));
@@ -301,15 +350,18 @@ export async function runCheck({ repo, base, head, map: mapFile, js }) {
       });
     }
     if (jsPairs.length) {
-      const ac = await acorn(repo);
+      const ac = await acorn();
       acornVer = ac.version;
       for (const p of jsPairs) {
         const dec = new TextDecoder('utf-8', { fatal: true });
         let bt, ht;
         try { bt = dec.decode(git(repo, ['cat-file', 'blob', p.oldSha], 'buffer')); ht = dec.decode(git(repo, ['cat-file', 'blob', p.newSha], 'buffer')); } catch (e) { if (e instanceof ToolError) throw e; throw new ToolError(p.path + ' is not valid UTF-8'); }
-        const d = firstDiff(jsTokens(ac, bt), jsTokens(ac, ht));
-        if (d === null) addRow({ path: p.path, from: p.from, kind: 'js', verdict: 'EQUAL', text: 'tokens equal' });
-        else addRow({ path: p.path, from: p.from, kind: 'js', verdict: 'DIFF', diff: { base: d.base, head: d.head } });
+        const b = jsTokens(ac, bt, null, p.from);
+        const h = jsTokens(ac, ht, b.goal, p.path);
+        if (h.toks === null) { addRow({ path: p.path, from: p.from, kind: 'js', verdict: 'DIFF', diff: { base: null, head: null, view: 'the head does not parse as a ' + b.goal + ': ' + h.error } }); continue; }
+        const d = firstDiff(b.toks, h.toks);
+        if (d === null) addRow({ path: p.path, from: p.from, kind: 'js', verdict: 'EQUAL', text: 'tokens equal (' + b.goal + ')' });
+        else addRow({ path: p.path, from: p.from, kind: 'js', verdict: 'DIFF', diff: { base: d.base, head: d.head, view: b.goal } });
       }
     }
   } finally {
@@ -333,7 +385,7 @@ export function textReport(res, mapFile) {
   }
   for (const n of res.notes) out.push('note: ' + clean(n));
   out.push('not compared: ' + res.notCompared + ' changed file' + (res.notCompared === 1 ? '' : 's') + ' of other kinds' +
-    (res.otherSpixi.length ? ' (under Spixi/, look at them by hand: ' + res.otherSpixi.slice(0, 5).map(clean).join(', ') + (res.otherSpixi.length > 5 ? ', … ' + (res.otherSpixi.length - 5) + ' more' : '') + ')' : ''));
+    (res.otherSpixi.length ? ' (under Spixi/ or C#, look at them by hand: ' + res.otherSpixi.slice(0, 5).map(clean).join(', ') + (res.otherSpixi.length > 5 ? ', … ' + (res.otherSpixi.length - 5) + ' more' : '') + ')' : ''));
   const bad = res.rows.filter((r) => r.verdict !== 'EQUAL').length;
   out.push(res.pass ? 'RESULT EQUAL (' + res.rows.length + ' file' + (res.rows.length === 1 ? '' : 's') + ' compared)' : 'RESULT DIFFERENT (' + bad + ' of ' + res.rows.length + ' files)');
   return out.join('\n') + '\n';
@@ -346,6 +398,7 @@ export async function main(argv) {
   try {
     if (o.tokens !== null) {
       const dll = buildLexer();
+      lexer(dll, ['version']);   // the byte check of the compiler copies
       process.stdout.write(lexer(dll, ['tokens', resolve(o.tokens)]));
       return 0;
     }

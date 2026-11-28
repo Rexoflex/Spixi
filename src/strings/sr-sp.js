@@ -785,6 +785,7 @@ export const srsp = {
   privacyTitle: "Politika privatnosti",
   proceed: "Otključaj",
   profilePhoto: "Profilna fotografija",
+  qrAmountUnread: "Iznos iz ovog QR koda nije mogao da se pročita. Unesite iznos sami.",
   qrReceiveLabel: "QR kod: vaša Ixian adresa",
   ratingBody: "Vaše mišljenje nam pomaže da poboljšamo aplikaciju.",
   ratingNo: "Ne baš...",

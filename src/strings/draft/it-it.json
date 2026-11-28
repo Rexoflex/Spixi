@@ -1048,5 +1048,6 @@
   "myAddressRow": "Il mio indirizzo",
   "myAddressRowSub": "Per farti aggiungere",
   "momentAddrHelpTitle": "Come ti trovano",
-  "momentAddrHelpBody": "Spixi non usa numeri di telefono. Le persone ti aggiungono con il tuo indirizzo Ixian. Condividilo o fai scansionare il tuo codice QR. Lo trovi in “Il mio indirizzo”."
+  "momentAddrHelpBody": "Spixi non usa numeri di telefono. Le persone ti aggiungono con il tuo indirizzo Ixian. Condividilo o fai scansionare il tuo codice QR. Lo trovi in “Il mio indirizzo”.",
+  "qrAmountUnread": "Non è stato possibile leggere l’importo di questo codice QR. Inserisci tu l’importo."
 }

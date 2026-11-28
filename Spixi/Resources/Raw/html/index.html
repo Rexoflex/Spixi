@@ -12125,6 +12125,7 @@ html:root .c-app-item[data-layout="grid"][data-pressfade]:hover .c-app-item__ope
       if (!walletSendView && walletTakeover && walletTakeoverClose) walletTakeoverClose();
       if (!walletSendView) mountWalletSend();
       if (!walletSendView) return;
+      walletSendView._strictSeed = bridge.cap('qrAmountStrict');   // the scanned amount is taken whole or not at all (cap absent = the loose seed)
       const raw = String(data || '');
       // ★ W-f (Damir F5 2026-08-23): a scanned address that IS a contact picks the
       // CONTACT (nickname + avatar), not the raw-address glyph row. People only —

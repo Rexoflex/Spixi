@@ -1041,5 +1041,6 @@
   "myAddressRow": "自分のアドレス",
   "myAddressRowSub": "追加してもらう方法",
   "momentAddrHelpTitle": "見つけてもらう方法",
-  "momentAddrHelpBody": "Spixi は電話番号を使いません。相手はあなたの Ixian アドレスであなたを追加します。アドレスを共有するか、QR コードをスキャンしてもらいましょう。「自分のアドレス」で確認できます。"
+  "momentAddrHelpBody": "Spixi は電話番号を使いません。相手はあなたの Ixian アドレスであなたを追加します。アドレスを共有するか、QR コードをスキャンしてもらいましょう。「自分のアドレス」で確認できます。",
+  "qrAmountUnread": "このQRコードの金額を読み取れませんでした。金額はご自身で入力してください。"
 }

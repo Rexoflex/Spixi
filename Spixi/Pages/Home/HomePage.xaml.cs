@@ -2484,7 +2484,7 @@ namespace SPIXI
                  * character for character, so this cannot alter a number. Nothing that is
                  * parsed, signed or broadcast changes — the native confirm still re-reads
                  * recipient, amount and fee, and it is still the only thing that signs. */
-                Utils.sendUiCommand(this, "quickScanResult", Utils.safeScanPayload(payload));
+                payload = QrAmountRule.strictScanPayload(payload, Fixb6Flags.QrAmountStrict); Utils.sendUiCommand(this, "quickScanResult", Utils.safeScanPayload(payload));
             };
             await Navigation.PushAsync(scanPage, Config.defaultXamarinAnimations);
         }
@@ -2536,7 +2536,7 @@ namespace SPIXI
                         throw new Exception("address validation failed");
                     }
                     // ★ Handover sweep O-14: the same tail guard as quickScanForSend above.
-                    Utils.sendUiCommand(this, "quickScanResult", Utils.safeScanPayload(result));
+                    result = QrAmountRule.strictScanPayload(result, Fixb6Flags.QrAmountStrict); Utils.sendUiCommand(this, "quickScanResult", Utils.safeScanPayload(result));
                 }
                 catch (Exception ex)
                 {
@@ -2939,7 +2939,7 @@ namespace SPIXI
             // ★ S17 F (#1340, P28): + moments — setMoments / momentAnswer and the ixian:moment:* verbs (flag SpixiFlags.S17Moments).
             // ★ V1A-M M1 (P31): + ixihelp — the "What is IXI?" moment (an S17 moment: both flags). M2: + wordtips — the word tips'
             //   ixian:hint:done:<word id> (flag SpixiFlags.V1Hints).
-            Utils.sendUiCommand(this, "setCaps", "composeSend,hints,updateHelp,hintHelp" + (SpixiFlags.S17Bridge ? ",whatsnew" : "") + (SpixiFlags.S17Moments ? ",moments" : "") + (SpixiFlags.S17Moments && SpixiFlags.V1IxiHelp ? ",ixihelp" : "") + (SpixiFlags.V1Hints ? ",wordtips" : "") + (MacfixaFlags.SwipeTouchLock ? ",swipeTouchLock" : ""));
+            Utils.sendUiCommand(this, "setCaps", "composeSend,hints,updateHelp,hintHelp" + (SpixiFlags.S17Bridge ? ",whatsnew" : "") + (SpixiFlags.S17Moments ? ",moments" : "") + (SpixiFlags.S17Moments && SpixiFlags.V1IxiHelp ? ",ixihelp" : "") + (SpixiFlags.V1Hints ? ",wordtips" : "") + (MacfixaFlags.SwipeTouchLock ? ",swipeTouchLock" : "") + (Fixb6Flags.QrAmountStrict ? ",qrAmountStrict" : ""));
             pushHints();
             pushWhatsNew();
             SMoments.pushTo(this);   // ★ S17 F (#1340): the moment state (no-op with the flag OFF)

@@ -785,6 +785,7 @@ export const cncn = {
   privacyTitle: "隐私政策",
   proceed: "解锁",
   profilePhoto: "头像",
+  qrAmountUnread: "无法读取此二维码中的金额。请自行输入金额。",
   qrReceiveLabel: "QR 码：您的 Ixian 地址",
   ratingBody: "您的反馈对我们改进应用至关重要。",
   ratingNo: "不太喜欢…",

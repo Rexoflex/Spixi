@@ -71,6 +71,7 @@ import { icon } from './icons.js';
 import { createContactRow, createGlyphRow } from './contact-row.js';   // ★ W-j shared row
 import { createAmountPad, createAmountDisplay } from './amount-pad.js';   // ★ #1263: the in-app keypad (#607/#609 closed by construction)
 import { toUnits, canonicalAmount, groupAmountDisplay, fiatLine } from './money.js';   // #143 shared money module · ★ I-6 (#360) display grouping
+import { foreignAmount } from './money.js';   // the rule for an amount that comes from outside the keypad
 
 /* fromUnits is wallet-send-only (Max display); its inverse toUnits + the
    sanitize/canonical helpers now live in money.js (#143 dedupe). */
@@ -265,6 +266,12 @@ export function createWalletSend({
   fiat.hidden = true;
   amtBox.append(amtDisplay, fiat);
   amtSec.append(amtBox);
+  /* one line under the amount: a scanned amount that was not a plain amount was not filled in */
+  const seedNote = document.createElement('p');
+  seedNote.className = 'c-wallet-send__meta c-wallet-send__seednote';
+  seedNote.setAttribute('role', 'alert');
+  seedNote.hidden = true;
+  amtSec.append(seedNote);
 
   /* sending EVERYTHING deserves a deliberate stop (Damir #136): explicit confirm, safe
      action autofocused (APG), only then the amount fills. ★ #1263: Max AND "Use max"
@@ -413,6 +420,7 @@ export function createWalletSend({
     addrErr = false;
     if (quoteTimer) { clearTimeout(quoteTimer); quoteTimer = null; }
     live.textContent = '';
+    seedNote.hidden = true;                                // the note belongs to the scan that set it
     showStep(1);
     sync();
     focusStep1();
@@ -424,9 +432,17 @@ export function createWalletSend({
   /* ——— keypad + Review: the shared sticky money bar ——— */
   const pad = createAmountPad({
     display: amtDisplay, strings, decimals: 8,
-    onChange: (raw) => { state.amount = raw; sync(); },
+    onChange: (raw) => { state.amount = raw; if (raw) seedNote.hidden = true; sync(); },
   });
   el._setAmount = (v) => pad._set(v);                      // QR seeds (setSendAddress / setSendRecipient)
+  /* A scanned amount under the strict rule: the whole text is a plain amount (foreignAmount) and the keypad holds that
+     text, or the keypad is empty and the note says so. Nothing is repaired. */
+  el._seedForeign = (text) => {
+    const a = foreignAmount(text);
+    pad._set(a === null ? '' : a);
+    seedNote.textContent = a === null ? (strings.qrAmountUnread || 'This QR code’s amount could not be read. Enter the amount yourself.') : '';
+    seedNote.hidden = a !== null;
+  };
   const cont = createButton({
     label: strings.reviewSend || 'Review', type: 'fill', size: 56, width: 'full',
     icon: icon('arrow-up-right', { size: 20 }),
@@ -889,7 +905,9 @@ export function setSendAddress(el, scanned) {
   // FIRST ',' as the decimal. So the canonical '1.500' is 1.5 in every app language
   // (the pad's state is '.'-decimal, never a display string), and a non-canonical
   // QR '1,500' would also read 1.5 — the legacy QR format carries the canonical form.
-  if (parts[1] === 'send' && parts[2] && typeof el._setAmount === 'function') el._setAmount(parts[2]);
+  // strict (the host sets el._strictSeed): everything after `send:` is the amount text, taken whole or not at all
+  if (el._strictSeed) { if (parts[1] === 'send' && typeof el._seedForeign === 'function') el._seedForeign(parts.slice(2).join(':')); }
+  else if (parts[1] === 'send' && parts[2] && typeof el._setAmount === 'function') el._setAmount(parts[2]);
   return el;
 }
 
@@ -907,7 +925,9 @@ export function setSendRecipient(el, contact, scanned) {
   const addrRow = el.querySelector('.c-wallet-send__addrrow');
   if (addrRow) addrRow.setAttribute('aria-expanded', 'false');   // loop r1 A-5
   const parts = String(scanned || '').split(':');
-  if (parts[1] === 'send' && parts[2] && typeof el._setAmount === 'function') el._setAmount(parts[2]);
+  // strict (the host sets el._strictSeed): everything after `send:` is the amount text, taken whole or not at all
+  if (el._strictSeed) { if (parts[1] === 'send' && typeof el._seedForeign === 'function') el._seedForeign(parts.slice(2).join(':')); }
+  else if (parts[1] === 'send' && parts[2] && typeof el._setAmount === 'function') el._setAmount(parts[2]);
   el._pick({ ...contact, contact: true });
   return true;
 }

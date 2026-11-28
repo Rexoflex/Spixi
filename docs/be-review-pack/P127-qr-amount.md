@@ -2,7 +2,7 @@
 
 | Risk | Wallet / keys | Bridge change | Switch | Read |
 |---|---|---|---|---|
-| MEDIUM (payment code: which amount the send page shows after a scan; nothing that parses, signs or broadcasts changes) | none touched; the native confirm and `SPayments.handleSignSend` are unchanged | no new verb, no new push, no new shape: `quickScanResult` still carries `addr` · `addr:ixi` · `addr:send:<digits[.digits]>`; one cap word `qrAmountStrict` on the home `setCaps` push | `Fixb6Flags.QrAmountStrict` (`flagQrAmountStrict`, absent = ON; a stored 0 acts only in dev mode); OFF = the base path, byte for byte | 5 min |
+| MEDIUM (payment code: which amount the send page shows after a scan; nothing that parses, signs or broadcasts changes) | none touched; the native confirm and `SPayments.handleSignSend` are unchanged | no new verb, no new push, no new shape: `quickScanResult` carries `addr` · `addr:ixi` · `addr:send:<plain amount>` · `addr:send:0.` (a subset of the base's set); one cap word `qrAmountStrict` on the home `setCaps` push | `Fixb6Flags.QrAmountStrict` (`flagQrAmountStrict`, absent = ON; a stored 0 acts only in dev mode); OFF = the base path, byte for byte | 5 min |
 
 **Look here first:** `Spixi/Utils/QrAmountRule.cs` (30 code lines: `isStrictAmount`, `strictScanPayload`, `Refused`) · the two
 push lines of `HomePage.xaml.cs` (`quickScanForSend`, `processQRResult`): `<var> = QrAmountRule.strictScanPayload(<var>,
@@ -44,16 +44,15 @@ of other makers can meet this.
 | What could go wrong | What stops it | Proof |
 |---|---|---|
 | The page shows an amount the QR did not carry | whole-text grammar; the taken text is the input; refused → no amount | pin `a-qr-amount` a1, b1–b3; property `QTOOLS M5` (any text → null or the same text) |
-| The keypad, the fee query, the review sheet and the send command differ | a taken text is a fixed point of `sanitizeAmount`, `canonicalAmount` and the keypad's set | pin a3, b5 (QR text = keypad = `ixian:feeQuery` = sheet = the one `ixian:signSend`) |
+| The keypad, the fee query, the review sheet and the send command differ | a taken text is a fixed point of `sanitizeAmount`, `canonicalAmount` and the keypad's set | pin a3, b5 (QR text = keypad = `ixian:feeQuery` = sheet = the one `ixian:signSend`; a text with trailing fraction zeros, `12.50`, is sent as `12.5`: the same number of units, a different text) |
 | C# and the shell read the rule differently | one grammar; the C# text is executed beside the JS function | pin c3 (table + 3,000 generated texts); csh `QrAmountTests` (9 tests on the real class) |
 | The refused text is read as an amount | its value is zero everywhere; the rule refuses it | csh `the_refused_text_is_refused_and_zero`; pin b2, c2 |
 | The switch OFF differs from the base | OFF returns the same string object; the two sliced C# bodies and `sanitizeAmount` are the base's (SHA-256); the base seed statement stands behind `else` | pin c1, c5, b6; csh `off_gives_back_the_payload_itself` |
-| A third push skips the rule | GATE 30's walk (every push wraps `safeScanPayload`); two callers of `strictScanPayload`, no other | pin c4 (source text) |
+| A third push skips the rule | GATE 30's walk (every push wraps `safeScanPayload`); two callers of `strictScanPayload`, no other | pin c4 (source text; it counts the pushes of `HomePage.xaml.cs` only — a third push in another file would still meet the shell's rule, which refuses a loose amount on its own) |
 
 **Limits.** ⚠ C# UNCOMPILED here: `HomePage.xaml.cs` (the three edited lines), `QrAmountRule.cs` inside the app (it compiles and
 runs in csh). Not changed and still loose, for the BE engineer's eye: the LAST parse before signing, `new IxiNumber(string)`
 (`Ixian-Core/Utils/IxiNumber.cs:67`; cuts decimals past 8, reads `1.2.3` as 1.2, takes a sign and outer spaces) — it
 cannot change what this path sends (the shell emits digits with at most 8 decimals), but it is also the parse of a peer's
-payment request (`SPayments.handlePayRequest`, the request text is the peer's) and of a mini app's `sendPayment`; both
-show C#'s own parse in the native confirm. A screen reader's reading of the sentence and the note's look were not
+payment request (`SPayments.handlePayRequest`, the request text is the peer's; the sheet opens only for `^\d+(\.\d+)?$`, and the native confirm and the payment use ONE `IxiNumber`, so the confirm shows what is paid) and of a mini app's `sendPayment` (legacy, packet P61 (3): for two or more recipients the mini-app confirm shows only the first recipient and its amount, no fee). Neither is changed by this batch (a question for Damir in the session's status doc). A new exe with an OLD built shell (an incremental build that did not repackage `Raw/html`, #320) seeds `0.` into the keypad loosely: the keypad shows `0.` and the next digit makes `0.5`, visible on the keypad, the sheet and the confirm; a matched package cannot reach it. A screen reader's reading of the sentence and the note's look were not
 checked on a device. Stage 2 deletes the `else` seed statements, the cap test and the `strict` parameter.

@@ -115,3 +115,13 @@ The first CodeQL run in CI raised four alerts, all in the quality tooling (`scri
 | js/file-data-in-outbound-network-request | `scripts/quality/a11y-scan.mjs:203` | **false.** The text for "Dismiss alert" → "False positive": `ws.send` writes to the DevTools socket of the headless Chrome this script starts itself, on `ws://127.0.0.1:<port>` (`--remote-debugging-address=127.0.0.1`, the URL is read from Chrome's own "DevTools listening on" line). The "file data" is the axe-core script read from `node_modules` and handed to that local browser to run on our own built shells; nothing is sent to a remote host (Chrome itself is also cut off from the network). |
 
 The three fixes close their alerts only when the next CI run scans the fixed files (alerts are closed by a new scan of the pushed commit, not by this edit); the false alert stays open until Damir dismisses it in the Security tab.
+
+**The text to paste** when Damir dismisses alert 4 ("Dismiss alert" → "False positive"; GitHub's comment box takes 280
+characters, this is 223): `ws.send goes only to the DevTools socket of the headless Chrome this script starts on 127.0.0.1
+(proxy and DNS cut off). The file data is the local axe-core script, run on our own built pages. Nothing reaches a remote host.`
+
+Notes: the anchored form of alert 1 is the stricter one (a counterexample or an error text that held "could not be built"
+in the middle would have matched the loose form); and of alert 3, one edge changed its message, not its exit code: a
+`docs` that is a FILE (ENOTDIR) said "— missing" and now says "— cannot read …: ENOTDIR" (exit 2 both times). A local run
+of `run-ci-checks.mjs` with no `RUNNER_TEMP` still passes the fixed name `<tmpdir>/a11y-report.json` as `--out` (CI passes a
+path under `RUNNER_TEMP`); CodeQL does not flag it (the path only goes to a child process).

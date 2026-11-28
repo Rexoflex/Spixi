@@ -36,7 +36,7 @@ exe sends four (initials). `home.html` gets four arguments in every case. `docs/
 mark `path` (the handler now reaches `File.Exists` / `File.ReadAllBytes` in `Utils.imageToDataUri`).
 
 ## What a reviewer checks
-- The `path` mark: the WebView text only selects WHICH existing friend; the file is named by Core
+- The `path` mark (gate row: `docs/security-handover-gate.md`, section "Session Fix batch 6"; it supersedes "Read-only, no I/O" of the older `ixian:checkAddress:` row for this branch): the WebView text only selects WHICH existing friend; the file is named by Core
   (`LocalStorage.getAvatarPath`) from the friend's STORED address after the `ExtendedAddress` parse and the `FriendList` lookup —
   the same call the contact list row makes for every friend (`HomePage.xaml.cs:3334-3344`). No WebView path reaches a file op.
 - The bytes are the cached row value (`Utils.imageToDataUri`, `Utils.cs:136-189`, cleared at 128 entries); no new cache.

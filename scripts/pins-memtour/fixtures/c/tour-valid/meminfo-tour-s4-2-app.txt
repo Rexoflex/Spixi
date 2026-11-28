@@ -1,0 +1,56 @@
+Applications Memory Usage (in Kilobytes):
+Uptime: 70000000 Realtime: 70000000
+
+** MEMINFO in pid 4242 [com.ixilabs.spixi.dev] **
+                   Pss  Private  Private  SwapPss      Rss     Heap     Heap     Heap
+                 Total    Dirty    Clean    Dirty    Total     Size    Alloc     Free
+                ------   ------   ------   ------   ------   ------   ------   ------
+  Native Heap    64010    60010     7010    24010    66010   114010    94010    16010
+  Dalvik Heap    10010     9010     4040     4110    15010    18010    11010    11010
+ Dalvik Other     8010     7910     4020     4020     9010                           
+        Stack     6810     6710     4040     4810     6910                           
+       Ashmem     4180     4110     4010     4010     4610                           
+      Gfx dev    12010    11910     4010     4010    12110                           
+    Other dev     4030     4010     4026     4010     4390                           
+     .so mmap    23010     4910    20010     5110    42010                           
+    .jar mmap     5510     4010     4290     4010    21010                           
+    .apk mmap    18010     4210    13510     4270    22010                           
+    .ttf mmap     4017     4010     4010     4010     4034                           
+    .dex mmap    13610    13310     4340    13110    14010                           
+    .oat mmap     5110     4010     4370     4010    13410                           
+    .art mmap     5910     4950     4094     4060    22010                           
+   Other mmap     4480     4038     4360     4010     5110                           
+   EGL mtrack    45010    44910     4010     4010    45110                           
+    GL mtrack     9910     9810     4010     4010    10010                           
+      Unknown   304010   302010     5610    34010   305010                           
+        TOTAL   547647   503848   103770   133600   621784   132020   105020    27020
+ 
+ App Summary
+                       Pss(KB)                        Rss(KB)
+                        ------                         ------
+           Java Heap:    10410                          34010
+         Native Heap:    60010                          66010
+                Code:    41010                          99010
+               Stack:     6710                           6810
+            Graphics:    59010                          59010
+       Private Other:   304010
+              System:    84010
+             Unknown:                                  304010
+ 
+           TOTAL PSS:   564010            TOTAL RSS:   604010       TOTAL SWAP PSS:    74010
+ 
+ Objects
+               Views:       40         ViewRootImpl:        1
+         AppContexts:        9           Activities:        1
+              Assets:       32        AssetManagers:        0
+       Local Binders:       74        Proxy Binders:       59
+       Parcel memory:       25         Parcel count:       95
+    Death Recipients:        4             WebViews:        3
+ 
+ SQL
+         MEMORY_USED:      812
+  PAGECACHE_OVERFLOW:      180          MALLOC_SIZE:       46
+ 
+ DATABASES
+      pgsz     dbsz   Lookaside(b)          cache  Dbname
+         4       48             26         1/18/2  /data/user/0/com.ixilabs.spixi.dev/databases/quokkamarker.db

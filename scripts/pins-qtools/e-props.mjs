@@ -637,7 +637,7 @@ export default async function (h) {
           const dir = mutantBase(b.edits);
           rb = execSpec(s, await loadMods(dir, s.mods), false);
         } catch (e) { rb = { ok: true, why: 'mutant could not be built: ' + String(e && e.message).slice(0, 200) }; }
-        ok(!rb.ok && !/^harness|could not be built/.test(rb.why || ''), 'QTOOLS break ' + b.id + ' (' + b.note + ') is caught by ' + s.id + (rb.ok ? ' — NOT CAUGHT' + (rb.why ? ' (' + rb.why + ')' : '') : ' — ' + String(rb.why).slice(0, 200)));
+        ok(!rb.ok && !/^(?:harness|mutant could not be built)/.test(rb.why || ''), 'QTOOLS break ' + b.id + ' (' + b.note + ') is caught by ' + s.id + (rb.ok ? ' — NOT CAUGHT' + (rb.why ? ' (' + rb.why + ')' : '') : ' — ' + String(rb.why).slice(0, 200)));
       }
     }
     for (const hd of PROPS_ONLY ? [] : HELD) {

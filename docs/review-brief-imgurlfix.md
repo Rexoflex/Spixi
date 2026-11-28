@@ -36,7 +36,19 @@ the criteria against the code, the merge resolutions of `SpixiFlags.cs`, the gat
 read-only Claude Opus reader (the records and the re-based pins). CLEAN = 0 MAJOR, every MINOR fixed or recorded.
 
 ## 4 · Findings and fixes
-(filled per round)
+- **Round 1, security (Claude Fable 5.2, on `0ea37885`):** NOT RUN — the reader stopped at its start (19:40) on the account's Fable
+  limit (it resets at 23:00). No fallback model (#1606). It runs at 23:05 on the final tree (below).
+- **Round 1, records and pins (Claude Opus, on `22ee6cbc`):** CLEAN — MAJOR 0 · MINOR 8 · NIT 9. Fixed in `cac6ac4c` (the list:
+  its commit message): the n1 break as an identical call; the a-nogrant LIMITS; the smoke registration comment; a status-log
+  time; WK-IMGURL; the walk's A-4 count, A-1 texts, A-END restore line; the NITs.
+- **Round 2, the round-1 fixes (Claude Opus, on `cac6ac4c`, no execution):** CLEAN — MAJOR 0 · MINOR 1 · NIT 6. MINOR-A: the new n1
+  break sat inside `createMediaView`, so the whole-tree count was not proven. Fixed in `61bbccb7`: the census-blind call goes into
+  `ConnectHandler` (isolation check green on it, n1 red — observed on the real file); the NITs (LIMITS, #2126, A-1, A-4 buffer,
+  A-END guard).
+- **Full smoke:** on `22ee6cbc` `BASELINE OK — 7739 pass / the 2 KNOWN`; on `cac6ac4c` the run was killed by the memory group
+  (OOM at 6.1 GB, not a test fault); on `61bbccb7` with `node --max-old-space-size=4608` `BASELINE OK — 7739 pass / the 2 KNOWN`.
+- **Round 3 (the last permitted):** the Fable 5.2 security reader (criteria (a), (b'), (c'), (d), the two entries, the merge
+  resolutions) + one fresh Claude Opus reader of the round-2 fixes, both on the final tree.
 
 ## 5 · Verdict
 (filled at the end)

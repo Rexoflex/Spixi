@@ -111,6 +111,7 @@
     <Compile Include="../../Spixi/Utils/MacSaveRules.cs" />   <!-- ★ macfixa item 1 (P121): the Mac save chooser buttons, the photo test by the leaf of C#'s path (for a received photo the peer's name after SafeFileName), the [MACSAVE] line (tests: MacSaveTests.cs; the Mac SFileOperations.share calls it) -->
     <Compile Include="../../Spixi/Utils/AppIconRules.cs" />   <!-- macfixa item 2 (P122): the home screen's small mini-app icon copies — the pure rules and the cache (tests: AppIconTests.cs; AppIconReencode.homeIcon calls it) -->
     <Compile Include="../../Spixi/Utils/Fixb6Flags.cs" />   <!-- the two switches QrAmountStrict and KnownContactPhoto (tests: Fixb6FlagsTests.cs) -->
+    <Compile Include="../../Spixi/Utils/SDevSeedGuard.cs" />   <!-- the dev seed's one-run gate for seed light, seed heavy and remove (tests: DevSeedGuardTests.cs; SettingsPage.handleDevSeedVerb calls it) -->
     <!-- The two REAL Opus wrappers and their interfaces over the Concentus model of StubsOpus.cs (tests: OpusManagedTests.cs) -->
     <Compile Include="../../Spixi/VoIP/OpusDecoder.cs" /><Compile Include="../../Spixi/VoIP/OpusEncoder.cs" /><Compile Include="../../Spixi/VoIP/IAudioDecoder.cs" /><Compile Include="../../Spixi/VoIP/IAudioEncoder.cs" /><Compile Include="../../Spixi/VoIP/CodecTools.cs" />
     <Compile Include="../../Spixi-UnitTests/PresenceDisplayTests.cs" />

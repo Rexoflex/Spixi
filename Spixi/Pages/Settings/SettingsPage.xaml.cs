@@ -172,12 +172,12 @@ namespace SPIXI
             {
                 return false;
             }
-            Task.Run(() =>
+            SDevSeedGuard.Shared.tryStart(unseed, s => Utils.sendUiCommand(this, "setDevSeed", s), () =>   // ONE gate for the three verbs: a press while a run holds it starts nothing (Utils/SDevSeedGuard.cs)
             {
                 string status;
                 try { status = unseed ? SDevSeed.unseed() : SDevSeed.seed(heavy ? "heavy" : "light"); }
-                catch (Exception ex) { status = (seed ? "Seed" : "Remove") + " failed: " + ex.GetType().Name; Logging.error("[DEVSEED] " + ex.GetType().Name); }   // ★ #46 r1 S-1: the TYPE only — an IO message holds a full path
-                Utils.sendUiCommand(this, "setDevSeed", status);
+                catch (Exception ex) { status = (unseed ? "Remove" : "Seed") + " failed: " + ex.GetType().Name; Logging.error("[DEVSEED] " + ex.GetType().Name); }   // ★ #46 r1 S-1: the TYPE only — an IO message holds a full path
+                return status;   // the guard pushes it with setDevSeed, after its in-progress text
             });
             return true;
         }

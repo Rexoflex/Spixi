@@ -34501,10 +34501,9 @@ console.log('#907: the history window counts visible messages');
        (0) every chooser of an EARLIER clause leaves the DOM (its removal = its onDismiss ran), and none of them carries or
            re-acquires data-open while it lingers — the (a3) Scan chooser was dismissed INSIDE its enter frames (R3-1,
            overlay.js `if (!stack.some(…)) return;`); observed from its state now until its removal, whatever the frame count.
-           ⚠ The (a3) Scan chooser's 400 ms fallback runs `onDismiss: () => { addSheet = null; }` (src/bridge/contacts-page.js:295,
-           no identity check) and would clear the handle of the chooser opened HERE, so (a5)'s close would leave it open.
-           (a5) still depends on S1's OWN 400 ms fallback not firing before `viewS.close` (only a block of ≥ ~400 ms between
-           the Esc and the close does that); the real fix is the identity check in contacts-page.js (#1877), not this test;
+           The (a3) Scan chooser's 400 ms fallback runs `onDismiss: () => { if (addSheet === sheet) addSheet = null; }`
+           (src/bridge/contacts-page.js:295): the identity check keeps an older chooser's removal from clearing the handle of the
+           chooser opened HERE, so (a5)'s close finds that chooser whatever the timing of the older removals;
        (1) tap → S1 is on the stack, then S1 gets data-open (PRESENTED);
        (2) Esc → S1 is still in the DOM (the 400 ms exit fallback), without data-open and OFF the overlay stack — the re-tap
            goes in at once, inside that window, whatever the load;

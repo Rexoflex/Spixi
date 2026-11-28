@@ -4,7 +4,7 @@
        process once per switch set, so that one bad decode does not end the run. It prints counts, switch names and exit
        codes only. Full text: docs/voicefix-mechanisms.md and the head of Program.cs.
        It compiles the REAL files of the app (links, no copies): VoiceCodec.cs, SDevSeedPlan.cs (the dev seed's clips),
-       PhotoRules.cs (SDevSeedPlan needs it), IAudioDecoder.cs, OpusDecoder.cs. Concentus: the same version as Spixi.csproj (2.2.2) from NuGet, or -p:ConcentusDll=<a file> for
+       PhotoRules.cs, ReplyQuote.cs and FileRowRules.cs (SDevSeedPlan needs them), IAudioDecoder.cs, OpusDecoder.cs; SmallFixFlagsStub.cs (probe-only stand-ins: the one switch OpusDecoder reads, and Core's FriendMessageType). Concentus: the same version as Spixi.csproj (2.2.2) from NuGet, or -p:ConcentusDll=<a file> for
        a machine with no NuGet access (the cloud twin used the Concentus.dll of the Windows build output).
        The target framework follows the running SDK (as scripts/csh does): net10.0 with the .NET 10 SDK. -->
   <PropertyGroup>
@@ -26,6 +26,9 @@
     <Compile Include="../../Spixi/Utils/PhotoRules.cs" Link="App/PhotoRules.cs" />
     <Compile Include="../../Spixi/VoIP/IAudioDecoder.cs" Link="App/IAudioDecoder.cs" />
     <Compile Include="../../Spixi/VoIP/OpusDecoder.cs" Link="App/OpusDecoder.cs" />
+    <Compile Include="../../Spixi/Utils/ReplyQuote.cs" Link="App/ReplyQuote.cs" />
+    <Compile Include="../../Spixi/Utils/FileRowRules.cs" Link="App/FileRowRules.cs" />
+    <Compile Include="SmallFixFlagsStub.cs" />
   </ItemGroup>
   <ItemGroup>
     <!-- the encoder clips (make-clip, a synthetic signal) are read from clips/ beside the program -->

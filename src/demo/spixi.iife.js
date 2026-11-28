@@ -35403,7 +35403,7 @@ function buildCreate(st) {
   };
   next.addEventListener('click', toStep2);
   // Enter on the LAST field of the step runs the main button — only while it is on
-  nickIn.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !imeBusy(e) && !next.disabled) toStep2(); });
+  nickIn.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.repeat && !imeBusy(e) && !next.disabled) toStep2(); });
 
   const submit = () => {
     if (inFlight) return;
@@ -35466,7 +35466,7 @@ function buildCreate(st) {
     } catch { ctrl.fail(strings.createFailed || 'Something went wrong creating the account.'); } // #141-m4
   };
   cta.addEventListener('click', submit);
-  rp.input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !imeBusy(e) && !cta.disabled) submit(); });
+  rp.input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.repeat && !imeBusy(e) && !cta.disabled) submit(); });
 
   /* the photo on both steps: the picked photo, else step 1 asks for one (camera) and step 2
      shows the initial avatar — the avatar system IS the identity imagery */

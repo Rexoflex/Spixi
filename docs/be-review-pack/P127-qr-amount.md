@@ -28,7 +28,7 @@ The leading-zero forms are refused, not canonicalised: then the function is the 
 number is unchanged" is "the text is unchanged". Spixi's own receive QR carries no amount (`addr:ixi`), so only QRs
 of other makers can meet this.
 
-## The diff in words (app C# +30 code lines in one new file, `HomePage.xaml.cs` three lines edited in place, +0; src +19)
+## The diff in words (app C# +30 code lines in one new file, `HomePage.xaml.cs` three lines edited in place, +0; src +31: `money.js`, `wallet-send.js`, `home.html`)
 - C#: before `safeScanPayload`, `strictScanPayload` leaves every payload as it is, but a `send:` tail whose amount is not
   plain becomes `send:0.` — the fixed text `Refused`. `safeScanPayload` and `isPlainAmount` are untouched (smoke GATE 30
   still slices and runs them). **Why `0.`:** the shell must learn that an amount was there, and the frozen
@@ -38,12 +38,14 @@ of other makers can meet this.
   C# forwards only `addr`, `addr:ixi`, `addr:send:<plain amount>` and `addr:send:0.` — a subset of the base's set.
 - Shell: with the cap, the scan handler sets `_strictSeed`; the two seed functions give everything after `send:` to
   `_seedForeign`: a plain amount goes into the keypad as it is, any other text empties the keypad and shows the sentence
-  under the amount (gone at the first key or when the compose returns to step 1). Without the cap the base statement runs.
+  under the amount (gone at the first key or when the compose returns to step 1). The sentence is written only when the
+  amount step is on screen (a scan lands on step 1 first), so a screen reader announces it (pin b8). Without the cap the
+  base statement runs.
 
 ## Threat → rule → proof
 | What could go wrong | What stops it | Proof |
 |---|---|---|
-| The page shows an amount the QR did not carry | whole-text grammar; the taken text is the input; refused → no amount | pin `a-qr-amount` a1, b1–b3; property `QTOOLS M5` (any text → null or the same text) |
+| The page shows an amount the QR did not carry | whole-text grammar; the taken text is the input; refused → no amount | pin `a-qr-amount` a1, b1–b3, b8 (the sentence written on screen, never for a scan with no amount); property `QTOOLS M5` (any text → null or the same text) |
 | The keypad, the fee query, the review sheet and the send command differ | a taken text is a fixed point of `sanitizeAmount`, `canonicalAmount` and the keypad's set | pin a3, b5 (QR text = keypad = `ixian:feeQuery` = sheet = the one `ixian:signSend`; a text with trailing fraction zeros, `12.50`, is sent as `12.5`: the same number of units, a different text) |
 | C# and the shell read the rule differently | one grammar; the C# text is executed beside the JS function | pin c3 (table + 3,000 generated texts); csh `QrAmountTests` (9 tests on the real class) |
 | The refused text is read as an amount | its value is zero everywhere; the rule refuses it | csh `the_refused_text_is_refused_and_zero`; pin b2, c2 |

@@ -584,3 +584,15 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2157 | The re-base of the old walk pins (exact admissions, old breaks red). |
 | #2158 | The gates: smoke 7682 / the 2 KNOWN, CSH 980, size PASS (app C# +55). |
 | #2159 | Session "Memory tour" — the record. |
+
+### Merge train 3 (`train3`, 2026-11-29, #2200–#2207, L353, no packet) — `imgurl`, `fixb6`, `memtour` in one branch; none out
+| Row | Rule |
+|---|---|
+| #2200 | In: `imgurl` @ `f36c8af9`, `fixb6` @ `cf951016`, `memtour` @ `957e7731` on `b812b7a2`; one merge commit each, in that order; none out. |
+| #2201 | The resolutions (record files, gate doc, smoke registration, `csh.csproj`, the bundle rebuilt); which expected conflict places were real. |
+| #2202 | The gates: smoke `BASELINE OK 7797 / the 2 KNOWN`, CSH 1059, size PASS (R1 +688); the by-hand pwsh pins not run. |
+| #2203 🟡 | `gate-diff`: no gate row names memtour's `.gitattributes` line — inherited, recorded, owed. |
+| #2204 | The walk: ONE sheet `docs/walk-train3.md` = the page "Spixi walk — train 3"; the folded set-up; the `m013` rows V-0 / V-0-NEW. |
+| #2205 | The train holds the main chat's rulings #1979 (2) and #2162 (1)–(4) (quoted; their own rows come with the next docs batch). |
+| #2206 | The #46 verdict: CLEAN at round 1 (security and records). |
+| #2207 | Session "Merge train 3" — the record. |

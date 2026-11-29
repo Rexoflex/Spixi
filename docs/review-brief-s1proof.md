@@ -16,8 +16,10 @@ Not built, and why: no CI step (the prompt: a later batch; `redesign-ci.yml` is 
 no lock file (the cloud refuses `api.nuget.org`, #2181: a question for Damir).
 
 ## 2 · How to run
-- Tree: cloud twin of `work/s1proof` · range `e3d69266..HEAD` (base = "Merge pull request #32 from Rexoflex/work/train2")
-- Pipeline: none (no `src/` or shell file) · smoke of the base: `BASELINE OK 7657 / the 2 KNOWN` · Ixian-Core @097341a present
+- Tree: cloud twin of `work/s1proof` · range `e3d69266..HEAD` (base = "Merge pull request #32 from Rexoflex/work/train2"); after the
+  merge (#2215) read the batch as `git diff e2cc4ca9 HEAD` (the range above also holds train 3's commits)
+- Pipeline: none (no `src/` or shell file) · smoke of the base: `BASELINE OK 7657 / the 2 KNOWN` (`e3d69266`); of the merge base
+  `e2cc4ca9`: 7797 (#2216) · Ixian-Core @097341a present
 - The tool: `node scripts/quality/token-equal.mjs --base <rev> --head <rev> [--rename-map <file>] [--js]`;
   `--tokens <file>`; the lexer builds into `~/.cache/spixi-tokeq/<hash>/` (or `$XDG_CACHE_HOME`) on first use (about 10 s).
 - The pins: `node scripts/run-pins.mjs pins-s1proof/a-lexer pins-s1proof/b-cases` (`TZ=America/Los_Angeles`; needs
@@ -143,4 +145,17 @@ The fixes of round 5 before it (#2189): B5-M1 `skippedFolder` = the project's ow
 the XAML channel with `[\s\S]`; B5-M3 every symbolic link under `Spixi/` a row; A5-m1 `+inactive` on the tokens of a
 directive in an inactive region. Pins 219 (9 new rows; m78–m81 red). The tree read: `work/s1proof` merged with
 `redesign/frontend` @ `e2cc4ca9` (#2215).
-(the verdict of round 6: written when the round closes)
+**NOT CLEAN: MAJOR 2 (A 0 · B 0 · C 2 · D 0).** A CLEAN (0 · 1 · 1; 48,000 fuzz insertions against a full parse in 8
+configurations, 0 false passes besides A6-m1; 500 comment edits on real `Spixi/**.cs` files, all EQUAL). B CLEAN (0 · 1 · 3;
+the four round-5 fixes confirmed with repros and `dotnet msbuild -getItem:Compile`). D CLEAN (0 · 3 · 7). C NOT CLEAN
+(2 · 3 · 2; 10 own mutants, 3 killed). Stopped by #2164 (1): no round 7, nothing pushed (#2217).
+| Id | Sev | Finding (short) | Disposition |
+|---|---|---|---|
+| C6-M1 | MAJOR | the mode check of a mapped pair (`!REG(d.oldMode) \|\| !REG(a.newMode)`) has no row: `\|\|` → `&&` keeps 219 green; a mapped rename into a symbolic link then reads EQUAL, exit 0 | confirmed by the lead (the mutant run: only A-1 red, by the cache inside the copy); NOT fixed (stop). Fix: a brk row for a mapped rename into and out of a symbolic link |
+| C6-M2 | MAJOR | the old side of the mode check of a changed file (`!REG(e.oldMode)`) has no row: `e.oldMode` → `e.newMode` keeps 219 green; a symbolic link that became a regular file then reads EQUAL | confirmed by the lead; NOT fixed. Fix: a brk row "a symbolic link became a regular file" |
+| C6-m1…m3 | MINOR | the per-channel symbolic-link test now holds only for `.cs` outside `Spixi/` (no row there); no row for a lower-case `spixi/` symbolic link; no row for `src/x.JS` with `--js` | recorded, not fixed |
+| B6-m1 | MINOR | a gitlink (submodule) under `Spixi/` gives no row in the binding scan (the scan keeps only blobs); the tree has no submodule | recorded, not fixed (fix: a `commit` entry under `spixi/` is a row, as for mode 120000) |
+| A6-m1 | MINOR | an unterminated `/*` added at the end of a file reads EQUAL; it is a compile error (CS1035) in every configuration, caught by the Windows compile of `redesign-ci` | recorded, not fixed (fix: a lexer error in the head's trivia that the base lacks = DIFF, or a stated limit) |
+| D6-m1…m3 | MINOR | TL-S1PROOF said "delivered"; § 2 of this brief stale after the merge; the round-5 MINORs without a final disposition | fixed in the local branch (this record) |
+| B5-m1…m3, C5-m3…m6 | MINOR | the round-5 MINORs (see round 5) | recorded, not fixed (the last round) |
+| C6-n1, C6-n2, B6-n1…n3, A6-n1, D6-n1…n7 | NIT | a gitlink in the "named for a look by hand" list; the inactive-directives row checks 4 tokens; `OBJ` on Linux; a format character in a XAML name; `.editorconfig` `generated_code`; `Glued` inside a hole; old registration place in #2185, handoff and contract; the smoke comment's range; stale round-5 dispositions; the 82 mutations not checkable in the tree; L350's heap number; the CLAUDE.md bullet count; the 187 commits need a full clone | listed |

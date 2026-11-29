@@ -1,6 +1,6 @@
 # Handoff 2026-11-28 / 29 s1proof — the token proof tool (no app file, no walk; round 6 on 2026-11-29)
 
-Session `s1proof` (MC `s1proof`; DECISIONS #2180–#2189 and #2215–#2217, lessons L349–L350 and L356, no packet). Round 5 stopped NOT CLEAN; round 6 by Damir's ruling #2164 (1). Lead Claude
+Session `s1proof` (MC `s1proof`; DECISIONS #2180–#2189 and #2215–#2217, lessons L349–L350 and L356, no packet). Round 5 stopped NOT CLEAN; round 6 by Damir's ruling #2164 (1); round 6 stopped NOT CLEAN (#2217), nothing pushed. Lead Claude
 Opus; builder of the pins: Claude Opus (builder-c); #46 readers fresh and read-only at high effort: Claude Opus (#1606:
 no app code, no security-only pass). Prompt: project docs `claude/session-stage1-proof-prompt.md` + its addendum.
 
@@ -15,6 +15,9 @@ no app code, no security-only pass). Prompt: project docs `claude/session-stage1
   smoke `BASELINE OK 8016 / the 2 KNOWN` (= 7797 of the base + 219) · CSH `pass=1059 fail=0` · both `--check` gates ✓ ·
   cs-syntax-check ✓ · `node scripts/size-check.mjs --base e2cc4ca9 --head HEAD`: PASS (app C# ±0) (#2216). Round 5's run
   (no TZ, across UTC midnight): 7865 pass + the 2 KNOWN + 2 rows of lesson L214.
+- Round 6: NOT CLEAN (MAJOR 2, reader C: no pin row for the mode check of a mapped pair and for the old side of the
+  mode check of a changed file). Stopped by #2164 (1), nothing pushed; the branch is in the cloud session and in
+  `s1proof.bundle` (the round-6 copy). What is left: two brk rows; brief § 5 round 6.
 - ⚠ C# UNCOMPILED: none (no app C# file; the lexer project is built and run in the cloud twin).
 - Walk: none (cloud-only tooling; walk-debt exempt by the ★ text of #1472, ruling #1979 (2)).
 - No CI step (the prompt: a later batch). CodeQL of the pull request scans the new C# project and the two `.mjs` files

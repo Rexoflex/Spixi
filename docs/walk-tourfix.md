@@ -70,13 +70,17 @@ grep, or a `logcat` that did not end). It prints numbers only: no log line leave
 3. On the phone, open 30 chats by hand, one after the other: tap a chat, wait until its messages show, press BACK. Use the
    seed chats ("Seed 1" … "Seed 30"; scroll down for more). About 4 minutes.
    You should see: After each BACK, Chats is in front again. After 30 opens, Chats is in front.
-4. Run this line. It reads the filter text from the script, then takes five numbers on the phone and writes them to a file.
-   The step with the old filter can take up to 10 minutes. Do not touch the phone while it runs.
+4. Spixi must be open (step 1). Run this line. It reads the filter text from the script, then takes numbers on the phone
+   and writes them to a file. The step with the old filter can take up to 10 minutes. Do not touch the phone while it runs.
+   If no line shows after 15 minutes, press Ctrl+C and write "T-2 hung" into the note: that is cause (c), a read that does not end.
    ```
-   $s = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\scripts\device\adb-walk.ps1"; $re = (Get-Content $s | Where-Object { $_.StartsWith('$script:LogRe = ') } | Select-Object -First 1); $re = $re.Substring($re.IndexOf("'") + 1); $re = $re.Substring(0, $re.LastIndexOf("'")); $fx = " | grep -F -e '[P1]' -e '[CDPERF]' -e 'Starting Spixi ' -e 'Network client connected to ' -e 'Received Hello: Node version ' -e '[FLAGS] warmidle='"; $p = (adb -d shell pidof com.ixilabs.spixi.dev).Trim(); $lc = "logcat -d --pid=" + $p + " -v threadtime -s DOTNET:I"; $n = (adb -d shell ($lc + " | wc -l")).Trim(); $k = (adb -d shell ($lc + $fx + " | wc -l")).Trim(); $t1 = [int](Measure-Command { adb -d shell ($lc + " > /dev/null") }).TotalMilliseconds; $t2 = [int](Measure-Command { adb -d shell ($lc + " | grep -E '" + $re + "' > /dev/null") }).TotalMilliseconds; $t3 = [int](Measure-Command { adb -d shell ($lc + $fx + " | grep -E '" + $re + "' > /dev/null") }).TotalMilliseconds; $tc = (adb -d shell 'timeout -s 9 5 true; echo $?').Trim(); $line = "pid=" + $p + " lines=" + $n + " candidates=" + $k + " logcat_ms=" + $t1 + " old_filter_ms=" + $t2 + " new_filter_ms=" + $t3 + " timeout_rc=" + $tc; $t = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer"; New-Item -ItemType Directory -Force $t | Out-Null; $line | Out-File -Encoding ascii (Join-Path $t 'tourfix-measure.txt'); $line
+   $s = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\scripts\device\adb-walk.ps1"; $re = (Get-Content $s | Where-Object { $_.StartsWith('$script:LogRe = ') } | Select-Object -First 1); $re = $re.Substring($re.IndexOf("'") + 1); $re = $re.Substring(0, $re.LastIndexOf("'")); $fx = " | grep -F -e '[P1]' -e '[CDPERF]' -e 'Starting Spixi ' -e 'Network client connected to ' -e 'Received Hello: Node version ' -e '[FLAGS] warmidle='"; $p = (adb -d shell pidof com.ixilabs.spixi.dev).Trim(); $lc = "logcat -d --pid=" + $p + " -v threadtime -s DOTNET:I"; $n = (adb -d shell ($lc + " | wc -l")).Trim(); $k = (adb -d shell ($lc + $fx + " | wc -l")).Trim(); $t1 = [int](Measure-Command { adb -d shell ($lc + " > /dev/null") }).TotalMilliseconds; $t2 = [int](Measure-Command { adb -d shell ($lc + " | grep -E '" + $re + "' > /dev/null") }).TotalMilliseconds; $t3 = [int](Measure-Command { adb -d shell ($lc + $fx + " | grep -E '" + $re + "' > /dev/null") }).TotalMilliseconds; $tc = (adb -d shell 'timeout -s 9 5 sleep 1; echo $?').Trim(); $tb = (adb -d shell 'n=0; for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do timeout -s 9 5 true || n=$((n+1)); done; echo $n').Trim(); $um = (adb -d shell 'umask').Trim(); $line = "pid=" + $p + " lines=" + $n + " candidates=" + $k + " logcat_ms=" + $t1 + " old_filter_ms=" + $t2 + " new_filter_ms=" + $t3 + " timeout_rc=" + $tc + " timeout_plain_bad20=" + $tb + " umask=" + $um; $t = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer"; New-Item -ItemType Directory -Force $t | Out-Null; $line | Out-File -Encoding ascii (Join-Path $t 'tourfix-measure.txt'); $line
    ```
-   You should see: ONE line `pid=… lines=… candidates=… logcat_ms=… old_filter_ms=… new_filter_ms=… timeout_rc=0`. All values
-   are numbers. `timeout_rc=0` means the phone has the `timeout` command that the new pull needs. Write the line into the note.
+   You should see: ONE line `pid=… lines=… candidates=… logcat_ms=… old_filter_ms=… new_filter_ms=… timeout_rc=0
+   timeout_plain_bad20=… umask=…`. All values are numbers. `timeout_rc=0` means the phone has the `timeout` command that the
+   new pull needs. `timeout_plain_bad20` counts the wrong exits of 20 plain `timeout` runs of a command that ends at once (the
+   race that the new pull avoids; any number is information, not a fail). If `pid=` shows no number: open Spixi and run this
+   step again. Write the line into the note.
 
 Result: Pass / Fail / N/A · note:
 
@@ -86,15 +90,22 @@ About 17 minutes. The phone stays on USB with the screen on. Do not touch the ph
 it runs. The script restarts Spixi, opens 30 seed chats, opens the photo chat (Seed 56) and 10 photos, sends the app to the
 background for about 1.5 minutes, and brings it back. New in this batch: inside s1 and s2 the script pulls the log in parts
 (a line `mem-tour s1 part 1: … lines on the phone, … candidates, … pulled; logcat … ms, prefilter … ms, filter … ms` after
-every 8 chat opens and after every 4 photo opens).
+every 8 chat opens and after every 4 photo opens). Every log pull prints such a line: 12 in all (s0 1; s1 3 parts and the
+last pull; s2 the open pull, 2 parts and the last pull; s3 1; s4 1; s5 1).
 
 1. Run the tour line. It also writes the whole console to a file.
    ```
    $t = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer"; New-Item -ItemType Directory -Force $t | Out-Null; powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\scripts\device\adb-walk.ps1" -Steps mem-tour 2>&1 | Tee-Object -FilePath (Join-Path $t 'tourfix-tour-console.txt')
    ```
-   You should see: Lines `[mem-tour s0] ok, 3 reads` … `[mem-tour s5] ok, 3 reads`, the part lines of s1 (3) and s2 (2),
-   then `[mem-tour] ok`, and at the end the parser's line that names `summary.md`. A stop line: write its state and part
-   into the note (the whole console is in `tourfix-tour-console.txt`).
+   You should see: Lines `[mem-tour s0] ok, 3 reads` … `[mem-tour s5] ok, 3 reads`, the 12 pull lines, then `[mem-tour] ok`,
+   and at the end the parser's line that names `summary.md`, then the `RESULT:` line. A stop line (for example
+   `mem-tour s1 part 2: FAILED (…)`): write it into the note (the whole console is in `tourfix-tour-console.txt`).
+2. Only if the tour stopped because the USB link was lost: connect the phone again and run this line. It removes the two
+   phone files that the tour uses for a moment (the next run of the script also removes them).
+   ```
+   adb -d shell rm -f /data/local/tmp/adbwalk-raw.txt /data/local/tmp/adbwalk-cand.txt
+   ```
+   You should see: It returns with no text. (The link stayed: skip this step.)
 
 Result: Pass / Fail / N/A · note:
 
@@ -124,10 +135,14 @@ Result: Pass / Fail / N/A · note:
 Result: Pass / Fail / N/A · note:
 
 ## Reading the numbers (for the main chat)
-- T-2: `old_filter_ms` ≈ `lines` × the phone's cost per line of the long filter (the cloud measured about 6.5 ms per line on
-  bionic's regex engine, built from its sources). `old_filter_ms` far above 60,000 with `logcat_ms` small = the filter's cost
+- T-2: the cloud measured about 6.5 ms per line of the long filter on bionic's regex engine, built from its sources.
+  `old_filter_ms` far above 60,000 with `logcat_ms` small = the filter's cost
   (cause b); `logcat_ms` itself above 60,000 = the read did not end in time (cause c); `lines` alone tells the volume (cause a).
-  `new_filter_ms` ≈ `candidates` × the same cost: the prefilter's gain. The same numbers come per part in the "Log pulls" rows.
+  Both filter times include the read: `old_filter_ms` ≈ `logcat_ms` + `lines` × about 6.5 ms, `new_filter_ms` ≈ `logcat_ms` +
+  `candidates` × about 7 ms (`docs/contract-tourfix.md` § 0): the difference is the prefilter's gain. The same numbers come
+  per pull in the "Log pulls" rows.
+- The first part of s2 is the largest unit of the tour: the open, every swipe to the top and the first 4 photo opens. If a
+  tour stops there on a time limit, `timing.memTourPullSec` in `a52s.json` is the dial.
 - A part loses the lines that the app writes between its read and its `logcat -c` (a few seconds at a quiet point, after a
   BACK settled; no gate line and no `[P1] mem` line is written in that window).
 - The rest as `docs/walk-memtour.md` "Reading the numbers".

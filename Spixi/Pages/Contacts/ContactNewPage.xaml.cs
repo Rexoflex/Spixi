@@ -277,6 +277,15 @@ namespace SPIXI
                     // The 4th arg is the string we were ASKED about, echoed back: the shell
                     // correlates the async answer with the field's current value, and the
                     // ROUTING address can differ from what was typed.
+                    if (Fixb6Flags.KnownContactPhoto && page is ContactNewPage)
+                    {
+                        // This page holds no roster: a 5th argument carries the contact row's photo, from the row's
+                        // source (getAvatarPath of the stored friend → imageToDataUri and its bounded cache); "" = initials.
+                        string photo = Utils.imageToDataUri(IxianHandler.localStorage.getAvatarPath(known.walletAddress.ToString()) ?? "");
+                        Utils.sendUiCommand(page, "onKnownAddress", "contact", routing.ToString(), known.nickname == null ? "" : known.nickname,
+                            address, photo != null && photo.StartsWith("data:image/", StringComparison.Ordinal) ? photo : "");
+                        return;
+                    }
                     Utils.sendUiCommand(page, "onKnownAddress", "contact",
                         routing.ToString(), known.nickname == null ? "" : known.nickname, address);
                     return;

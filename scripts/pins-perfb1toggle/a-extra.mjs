@@ -24,7 +24,8 @@
  *   4 READER      — MainActivity.readPerfB1Extra: the whole body frozen (an intent marked LaunchedFromHistory is never read;
  *                   one GetStringExtra through the constant, inside try / catch (Exception) that does nothing); inside
  *                   `#if SPIXI_DEV_COEXIST`; tree-wide: GetStringExtra, ExtraName and the literal `perfb1flags` each at its
- *                   one known site, no ToUri anywhere (it would carry every extra into a string);
+ *                   one known site (GetStringExtra also twice in the dev-only Spixi/Utils/MemProbe.cs, held by
+ *                   pins-memtour/a-probe), no ToUri anywhere (it would carry every extra into a string);
  *   5 CALL SITES  — OnCreate ends `handleNotificationIntent(Intent);` + the guarded `if (bundle == null) { readPerfB1Extra(Intent); }`
  *                   (a fresh creation only: a re-created activity gets the same launch intent again); OnNewIntent is the
  *                   base call, the existing fa call (inline on the main thread: MainThread.BeginInvokeOnMainThread runs
@@ -216,7 +217,9 @@ export default async function (h) {
       guard: count(MA, SIG_READ) === 1 && devOnly(MA, rd.at, rd.end),
       historyGuard: count(MA, 'ActivityFlags.LaunchedFromHistory') === 1 && /^\{\s*try\s*\{\s*if \(intent == null \|\| \(intent\.Flags & ActivityFlags\.LaunchedFromHistory\) != 0\)\s*\{\s*return;\s*\}/.test(rd.text)
         && rd.text.indexOf('LaunchedFromHistory') < rd.text.indexOf('GetStringExtra('),
-      treeReads: inTree('GetStringExtra(') === MA_F + '×1' && toUri.length === 0 && inTree('PerfB1ExtraRules.ExtraName') === MA_F + '×1'
+      /* re-based for memtour: the one MemProbe.onIntent line in OnNewIntent's dev group — MemProbe.cs (dev-only, held by
+         pins-memtour/a-probe a3) reads its two fixed extras `memtag` and `gc`, so GetStringExtra is also named twice there */
+      treeReads: inTree('GetStringExtra(') === MA_F + '×1,Spixi/Utils/MemProbe.cs×2' && toUri.length === 0 && inTree('PerfB1ExtraRules.ExtraName') === MA_F + '×1'
         && inTree('perfb1flags') === RULES_F + '×1',
       oneRead: count(MA, 'GetStringExtra(') === 1 && count(rd.text, 'GetStringExtra(') === 1 && count(MA, /\.GetString\(/g) === base.getString
         && count(MA, /\bExtras\b/g) === base.extras && count(MA, /GetBundleExtra|GetParcelableExtra|GetSerializableExtra|GetCharSequenceExtra|GetStringArrayExtra|GetIntExtra|GetBooleanExtra/g) === 0,
@@ -224,7 +227,7 @@ export default async function (h) {
       oneHandOff: count(MA, 'SpixiFlags.storePerfB1Extra(') === 1 && count(rd.text, 'SpixiFlags.storePerfB1Extra(value);') === 1,
     };
     ok(F(r).length === 0,
-      '★ perfb1toggle A (4) READER: MainActivity.readPerfB1Extra (once, inside `#if SPIXI_DEV_COEXIST`) is exactly `try { if (intent == null || (intent.Flags & ActivityFlags.LaunchedFromHistory) != 0) { return; } string? value = intent.GetStringExtra(PerfB1ExtraRules.ExtraName); if (value != null) { SpixiFlags.storePerfB1Extra(value); } } catch (Exception) { }` — a hostile intent that throws at unparcel does nothing; GetStringExtra appears once in the file, no other extra read is added (the fa path\'s Extras / GetString unchanged); the name `perfb1flags` never appears in the file (only through the constant); tree-wide GetStringExtra and ExtraName only here, the literal only in PerfB1ExtraRules.cs, no ToUri; one hand-off — failing: ' + JSON.stringify(F(r)) + ' ' + JSON.stringify({ gse: inTree('GetStringExtra('), toUri, name: inTree('PerfB1ExtraRules.ExtraName'), lit: inTree('perfb1flags') }));
+      '★ perfb1toggle A (4) READER: MainActivity.readPerfB1Extra (once, inside `#if SPIXI_DEV_COEXIST`) is exactly `try { if (intent == null || (intent.Flags & ActivityFlags.LaunchedFromHistory) != 0) { return; } string? value = intent.GetStringExtra(PerfB1ExtraRules.ExtraName); if (value != null) { SpixiFlags.storePerfB1Extra(value); } } catch (Exception) { }` — a hostile intent that throws at unparcel does nothing; GetStringExtra appears once in the file, no other extra read is added (the fa path\'s Extras / GetString unchanged); the name `perfb1flags` never appears in the file (only through the constant); tree-wide ExtraName only here and GetStringExtra only here and twice in the dev-only MemProbe.cs, the literal only in PerfB1ExtraRules.cs, no ToUri; one hand-off — failing: ' + JSON.stringify(F(r)) + ' ' + JSON.stringify({ gse: inTree('GetStringExtra('), toUri, name: inTree('PerfB1ExtraRules.ExtraName'), lit: inTree('perfb1flags') }));
   }
 
   /* ── 5: CALL SITES ── */
@@ -234,7 +237,8 @@ export default async function (h) {
     const callAt = (b, s) => (b.start < 0 ? -1 : b.start + b.text.indexOf(s));
     const sha = (b) => (b.end > 0 ? createHash('sha256').update(MAraw.slice(b.start, b.end), 'utf8').digest('hex') : 'absent');
     // ★ coldstart1 (#1680, #1596): re-based after a look at the diff — the only change in OnCreate is 5 inserted mark lines (ActIn, ActBase, coldDraw, ActHold, ActOut); nothing else moved (base 92c0f7a9…); round 1 (F1): the coldDraw line now passes `this` (`SPIXI.P1Perf.coldDraw(this);`, the decor is read inside the dev body) — the only change since the first re-base, read over `git diff Spixi/Platforms/Android/MainActivity.cs`
-    const OC_FROZEN = '34da99dbc5e500f305806a0c7d288ac77d924c62a13ef9c5fbb3199031f947af', NI_FROZEN = '96273af77d8e2cf5c34d26d9c543be2e1cd9500e7b017db80c3388f57d45cd5c';
+    // re-based for memtour: the one MemProbe.onIntent line in OnNewIntent's dev group (NI_FROZEN and the onNewIntent shape; was 96273af7…, read over `git diff Spixi/Platforms/Android/MainActivity.cs`: one added line, nothing else moved)
+    const OC_FROZEN = '34da99dbc5e500f305806a0c7d288ac77d924c62a13ef9c5fbb3199031f947af', NI_FROZEN = '59bf55f8e91dc7f4a9feaeafaab981a7f5192c9165adade87eb7dba995f4265a';
     const c = {
       onCreateBody: sha(oc) === OC_FROZEN,
       onNewIntentBody: sha(ni) === NI_FROZEN,
@@ -242,7 +246,7 @@ export default async function (h) {
         && count(oc.text, 'readPerfB1Extra(') === 1 && devOnly(MA, callAt(oc, 'readPerfB1Extra(Intent);'), callAt(oc, 'readPerfB1Extra(Intent);') + 1),
       freshOnly: oc.at >= 0 && count(oc.text, 'if (bundle == null)') === 1 && count(oc.text, 'bundle') === 2
         && oc.text.indexOf('if (bundle == null)') < oc.text.indexOf('readPerfB1Extra(Intent);') && oc.text.indexOf('if (bundle == null)') > oc.text.indexOf('handleNotificationIntent(Intent);'),
-      onNewIntent: /^\{\s*base\.OnNewIntent\(intent\);\s*MainThread\.BeginInvokeOnMainThread\(\(\) => handleNotificationIntent\(intent\)\);\s*#if SPIXI_DEV_COEXIST\s*readPerfB1Extra\(intent\);\s*#endif\s*\}$/.test(ni.text)
+      onNewIntent: /^\{\s*base\.OnNewIntent\(intent\);\s*MainThread\.BeginInvokeOnMainThread\(\(\) => handleNotificationIntent\(intent\)\);\s*#if SPIXI_DEV_COEXIST\s*readPerfB1Extra\(intent\);\s*SPIXI\.MemProbe\.onIntent\(intent\);\s*#endif\s*\}$/.test(ni.text)
         && devOnly(MA, callAt(ni, 'readPerfB1Extra(intent);'), callAt(ni, 'readPerfB1Extra(intent);') + 1),
       everyMention: count(MA, 'readPerfB1Extra(') === 3 && inTree('readPerfB1Extra(') === MA_F + '×3'
         && inTree('storePerfB1Extra(') === MA_F + '×1,' + SF_F + '×1',

@@ -1,0 +1,53 @@
+Applications Memory Usage (in Kilobytes):
+Uptime: 70000000 Realtime: 70000000
+
+** MEMINFO in pid 5252 [com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0] **
+                   Pss  Private  Private  SwapPss      Rss     Heap     Heap     Heap
+                 Total    Dirty    Clean    Dirty    Total     Size    Alloc     Free
+                ------   ------   ------   ------   ------   ------   ------   ------
+  Native Heap    34562    32562     5562    12562    35562    54562    44562    10562
+  Dalvik Heap     5562     5462     4572     4582     6562     7562     6062     6062
+ Dalvik Other     5362     5262     4567     4567     5462                           
+        Stack     5162     5112     4572     4662     5212                           
+       Ashmem     4592     4582     4562     4562     4652                           
+    Other dev     4572     4562     4570     4562     4712                           
+     .so mmap    13562     4962    11562     5062    24562                           
+    .jar mmap     4762     4562     4602     4562     7562                           
+    .apk mmap     7562     4662     6562     4622     9562                           
+    .ttf mmap     4565     4562     4562     4562     4574                           
+    .dex mmap     5062     4962     4612     4862     5262                           
+    .oat mmap     4862     4562     4662     4562     6562                           
+    .art mmap     4962     4762     4582     4572     7562                           
+   Other mmap     4662     4570     4632     4562     4862                           
+      Unknown    94562    92562     4962    13562    95562                           
+        TOTAL   204373   187708    79143    86425   228232    62124    50624    16624
+ 
+ App Summary
+                       Pss(KB)                        Rss(KB)
+                        ------                         ------
+           Java Heap:     5762                           9562
+         Native Heap:    32562                          35562
+                Code:    16562                          34562
+               Stack:     5112                           5212
+            Graphics:     4562                           4562
+       Private Other:    94562
+              System:    24562
+             Unknown:                                   94562
+ 
+           TOTAL PSS:   154562            TOTAL RSS:   204562       TOTAL SWAP PSS:    24562
+ 
+ Objects
+               Views:       40         ViewRootImpl:        1
+         AppContexts:        9           Activities:        1
+              Assets:       32        AssetManagers:        0
+       Local Binders:       74        Proxy Binders:       59
+       Parcel memory:       25         Parcel count:       95
+    Death Recipients:        4             WebViews:        0
+ 
+ SQL
+         MEMORY_USED:      812
+  PAGECACHE_OVERFLOW:      180          MALLOC_SIZE:       46
+ 
+ DATABASES
+      pgsz     dbsz   Lookaside(b)          cache  Dbname
+         4       48             26         1/18/2  /data/user/0/com.google.android.webview/databases/quokkamarker.db

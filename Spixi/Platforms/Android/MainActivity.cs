@@ -788,6 +788,7 @@ public class MainActivity : MauiAppCompatActivity
         MainThread.BeginInvokeOnMainThread(() => handleNotificationIntent(intent));
 #if SPIXI_DEV_COEXIST
         readPerfB1Extra(intent);   // ★ perfb1toggle (#1595): the same store as OnCreate; no restart, no navigation
+        SPIXI.MemProbe.onIntent(intent);   // the [P1] mem line of the adb script (the memtag extra); log only, no navigation
 #endif
     }
 

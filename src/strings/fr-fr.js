@@ -785,6 +785,7 @@ export const frfr = {
   privacyTitle: "Politique de confidentialité",
   proceed: "Déverrouiller",
   profilePhoto: "Photo de profil",
+  qrAmountUnread: "Le montant de ce code QR n’a pas pu être lu. Saisissez le montant vous-même.",
   qrReceiveLabel: "Code QR : votre adresse Ixian",
   ratingBody: "Vos commentaires nous aident à améliorer l'application.",
   ratingNo: "Pas vraiment...",

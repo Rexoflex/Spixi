@@ -681,7 +681,8 @@ export function createAddContact({
   onCheckAddress, onSendRequest, onScan, onOpened, onBack, onViewContact,
   /* ★ #1360: OPTIONAL avatarFor(address) → an <img> src or null — the host's roster lookup for the
      known row's 32 px avatar (contacts-page.js passes one over the roster it holds; contact_new.html
-     holds no roster, so the row draws the deterministic placeholder from the nick + address). */
+     holds no roster and passes the photo C# gives with its onKnownAddress answer, else the row draws the
+     deterministic placeholder from the nick + address). */
   avatarFor,
   strings = getStrings(),
 } = {}) {

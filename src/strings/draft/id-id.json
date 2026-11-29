@@ -1041,5 +1041,6 @@
   "myAddressRow": "Alamat saya",
   "myAddressRowSub": "Agar Anda ditambahkan",
   "momentAddrHelpTitle": "Cara orang menemukan Anda",
-  "momentAddrHelpBody": "Spixi tidak memakai nomor telepon. Orang menambahkan Anda dengan alamat Ixian Anda. Bagikan alamat itu, atau biarkan mereka memindai kode QR Anda. Anda menemukannya di Alamat saya."
+  "momentAddrHelpBody": "Spixi tidak memakai nomor telepon. Orang menambahkan Anda dengan alamat Ixian Anda. Bagikan alamat itu, atau biarkan mereka memindai kode QR Anda. Anda menemukannya di Alamat saya.",
+  "qrAmountUnread": "Jumlah pada kode QR ini tidak dapat dibaca. Masukkan jumlahnya sendiri."
 }

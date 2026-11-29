@@ -1,0 +1,1 @@
+{ "note": "the s4 return (SingleInstance, the task in the background) is answered with brought to the front; OnNewIntent still runs", "broughtToFront": true }

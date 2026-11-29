@@ -129,7 +129,7 @@
  * BASELINE OK summary) and asserts the verdict. Packaged-run aware like pins-perflean/a-gates: with SPIXI_PACKAGED_FROM set
  * the script, the JSON and the anchor files are read from the COMMITTED tree it names.
  * THE REAL SHAPE of a lean run (scripts/smoke-test.mjs, its last lines): every row is printed on stdout (`  ✓ …` / `  ✗ …`); the end is ONE of
- * `BASELINE OK — <n> pass / the <k> KNOWN pre-exister(s): …` (stdout, last line, exit 0) · `smoke test CLEAN` (stdout, last line, exit 0) · `FAILED:` after an
+ * `BASELINE OK — <n> pass / the <k> KNOWN pre-exister(s): …` (stdout, last line, exit 0) · `smoke test CLEAN — <n> pass` (stdout, last line, exit 0) · `FAILED:` after an
  * empty line + one failure per line (stderr, exit 1) · `KNOWN pre-exister(s) ABSENT — …` after an empty line (stderr, exit 1). A lean run ends in the FAILED
  * block (its by-design rows are red); BASELINE OK exists only with no expected entry. The synthetic streams of rows 12–29 are built in that shape.
  * (#46 r2) The FAILED block runs to the END of stderr (a row-less failure after an empty line is judged); the ABSENT header and its `  ~ ` lines are a trailer; any other line after the header is not ok.
@@ -137,7 +137,8 @@
  *   ambiguous prefix) · 14 an expected entry not red the expected number of times fails (per entry, and `count`) · 15 a KNOWN
  *   pre-exister not red fails · 16 flag scoping (copy always, css / js per flag) · 17 no summary and no FAILED block = a crash ·
  *   18 a failure only in the stderr FAILED block is judged (also after an empty line; the ABSENT trailer; an unknown line after it) · 19 the JSON file (shape, reasons, no prefix overlap, every match
- *   anchored in a real row of smoke-test.mjs or scripts/pins-*) · 20 knownPreexisters (two strings, real rows, parser).
+ *   anchored in a real row of smoke-test.mjs or scripts/pins-*) · 20 knownPreexisters (the real list is EMPTY: exactly 0 strings; the parser on a synthetic source).
+ * The judge rows use a SYNTHETIC two-entry KNOWN list (two fixed strings) so every KNOWN rule stays exercised with an empty real list; row 20 alone reads the real list.
  *   (#46 r1 C-1 / C-3, rows 21–27:) 21 the crash that keeps the REAL labels (the three row labels of smoke-test.mjs that hold `BASELINE OK`) · 22 the normal
  *   end of a lean run, byDesign = the entries of copy + css + js · 23 line anchoring (`x FAILED:`, no empty line, twice, a ✓ row that spells the summary, a row after it,
  *   count / KNOWN / FAILED-block agreement, both streams, `includes` ≠ `startsWith`) · 24 leanVerdict (pure; every input alone) · 25 removeLinks (a link goes, its
@@ -1227,10 +1228,11 @@ export default async function (h) {
     }
     let EXP = null, expErr = '';
     try { EXP = JSON.parse(h.readFileSync(join(base, JSON_REL), 'utf8')); } catch (e) { expErr = e.message; }
-    const KNOWN = (() => { try { return KP(h.readFileSync(join(base, 'scripts/smoke-test.mjs'), 'utf8')); } catch (e) { return null; } })();
-    const bail = !EXP || typeof EXP !== 'object' || !KNOWN || !(EXP.copy || EXP.css || EXP.js);
+    const KNOWN_REAL = (() => { try { return KP(h.readFileSync(join(base, 'scripts/smoke-test.mjs'), 'utf8')); } catch (e) { return null; } })();   // the real list (row 20 only)
+    const KNOWN = ['synthetic known pre-exister one', 'synthetic known pre-exister two'];   // the list every judge row uses
+    const bail = !EXP || typeof EXP !== 'object' || !KNOWN_REAL || !(EXP.copy || EXP.css || EXP.js);
     if (bail) {
-      rowD('12–19', 'the judge rows need ' + JSON_REL + ' (valid JSON) and the KNOWN list of scripts/smoke-test.mjs', [expErr || (KNOWN ? 'the JSON holds no copy / css / js list' : 'knownPreexisters threw on the real smoke-test.mjs')]);
+      rowD('12–19', 'the judge rows need ' + JSON_REL + ' (valid JSON) and a readable KNOWN_PREEXISTERS of scripts/smoke-test.mjs', [expErr || (KNOWN_REAL ? 'the JSON holds no copy / css / js list' : 'knownPreexisters threw on the real smoke-test.mjs')]);
     }
 
     /* ---- synthetic suite output, in the suite's own format ---- */
@@ -1243,13 +1245,13 @@ export default async function (h) {
      * summary ('baseline' | 'clean' = the line the suite prints LAST on stdout, in its own format; a lean run never has one: its exit is the
      * FAILED block of stderr, scripts/smoke-test.mjs, the last ~45 lines), crash (no summary, no FAILED block: a stack trace)
      * The real streams: every row is console.log'ed (stdout: `  ✓ label` / `  ✗ label`); the end is ONE of
-     *   `\nBASELINE OK — <passes> pass / the <k> KNOWN pre-exister(s): …` (stdout, exit 0) · `\nsmoke test CLEAN` (stdout, exit 0) ·
+     *   `\nBASELINE OK — <passes> pass / the <k> KNOWN pre-exister(s): …` (stdout, exit 0) · `\nsmoke test CLEAN — <passes> pass` (stdout, exit 0) ·
      *   `\nFAILED:\n<one failure per line>` and / or `\nKNOWN pre-exister(s) ABSENT — …\n  ~ <known>` (stderr, exit 1) */
     const mkRun = (o) => {
       const reds = o.reds || [], passes = o.passes === undefined ? 3 : o.passes;
       let stdout = Array.from({ length: passes }, (_, i) => '  ✓ synthetic pass row ' + i).concat(reds.map((r) => '  ✗ ' + r)).join('\n') + '\n';
-      if (o.summary === 'baseline') stdout += '\nBASELINE OK — ' + passes + ' pass / the ' + reds.length + ' KNOWN pre-exister(s): #136 · B3\n';
-      else if (o.summary === 'clean') stdout += '\nsmoke test CLEAN\n';
+      if (o.summary === 'baseline') stdout += '\nBASELINE OK — ' + passes + ' pass / the ' + reds.length + ' KNOWN pre-exister(s): synthetic one · synthetic two\n';
+      else if (o.summary === 'clean') stdout += '\nsmoke test CLEAN — ' + passes + ' pass\n';
       if (o.crash) return { stdout, stderr: 'file:///x/smoke-test.mjs:1\nTypeError: synthetic crash\n    at synthetic (file:///x/smoke-test.mjs:1:1)' };
       if (o.summary) return { stdout, stderr: '' };
       const failed = o.failed || reds.filter((r) => !(KNOWN || []).some((k) => r.includes(k)));
@@ -1379,9 +1381,13 @@ export default async function (h) {
         const s = judge({ reds: KROWS, summary: 'baseline' }, ['css', 'js'], { copy: [], css: [], js: [] });   // the control: a summary in the suite's own shape (the KNOWN only, nothing expected) passes
         p.need(s.ok === true && s.summary === 'baseline', 'control with the BASELINE OK summary: ok=' + s.ok + ' summary=' + s.summary);
         const cl = JL({ stdout: mkRun({ reds: [], summary: 'clean' }).stdout, stderr: '', known: [], expected: { copy: [], css: [], js: [] }, flags: ['css', 'js'] });   // CLEAN = no red row at all (known: [] — the real KNOWN rows would be red)
-        p.need(cl.ok === true && cl.summary === 'clean', '"smoke test CLEAN" (last line, no red row) is a summary: ok=' + cl.ok + ' summary=' + cl.summary);
+        p.need(cl.ok === true && cl.summary === 'clean', '"smoke test CLEAN — <n> pass" (last line, n = the ✓ rows, no red row) is a summary: ok=' + cl.ok + ' summary=' + cl.summary);
+        const cnt3 = JL({ stdout: '  ✓ a\n  ✓ b\n\nsmoke test CLEAN — 3 pass\n', stderr: '', known: [], expected: { copy: [], css: [], js: [] }, flags: ['css', 'js'] });   // a CLEAN line whose count differs from the ✓ rows is not ok
+        p.need(cnt3.ok === false && cnt3.summary === 'clean' && cnt3.lines.some((l) => /does not belong to these rows: it says 3 pass, the run shows 2 ✓ rows/.test(l)), 'a CLEAN line with the wrong count (3 pass, 2 ✓ rows): ok=' + cnt3.ok + ' ' + cnt3.lines.slice(0, 2).join(' / ').slice(0, 160));
+        const bare = JL({ stdout: '  ✓ a\n\nsmoke test CLEAN\n', stderr: '', known: [], expected: { copy: [], css: [], js: [] }, flags: ['css', 'js'] });   // the bare line is no summary
+        p.need(bare.ok === false && bare.summary === null && has(bare, /did not reach its summary/), 'the bare "smoke test CLEAN" is no summary: ok=' + bare.ok + ' summary=' + bare.summary);
         p.need(c.summary === null && e.summary === null, 'a crash has summary null: ' + c.summary + ' / ' + e.summary);
-        rowD(17, 'a crash — the whole expected set red but NO summary and NO FAILED block (a stack trace on stderr), and empty / undefined streams: ok false with "did not reach its summary"; a summary line in the suite\'s own shape (BASELINE OK with the KNOWN only, or "smoke test CLEAN" with no red row) passes — the crash that keeps the real row labels is row 21', p);
+        rowD(17, 'a crash — the whole expected set red but NO summary and NO FAILED block (a stack trace on stderr), and empty / undefined streams: ok false with "did not reach its summary"; a summary line in the suite\'s own shape (BASELINE OK with the KNOWN only, or "smoke test CLEAN — <n> pass" with n = the ✓ rows and no red row) passes, a CLEAN count that differs from the ✓ rows is not ok and the bare "smoke test CLEAN" is no summary — the crash that keeps the real row labels is row 21', p);
       }
 
       /* ===== row 18 — a failure only in the stderr FAILED block ===== */
@@ -1404,7 +1410,7 @@ export default async function (h) {
         p.need(k2.ok === false && k2.lines.some((l) => l.includes(late)), 'two empty lines before the failure: ok=' + k2.ok);
         // the ABSENT trailer after the FAILED block (the real end of smoke-test.mjs): normal block + trailer is ok, an unknown line after the trailer header is NOT
         const tr = (extra) => { const r = mkRun({ reds: all }); return JL({ stdout: r.stdout, stderr: r.stderr + (extra || ''), known: KNOWN, expected: EXP, flags: ['css', 'js'] }); };
-        const ABS = '\nKNOWN pre-exister(s) ABSENT — silently fixed? Update KNOWN_PREEXISTERS:\n  ~ #136 · B3\n';
+        const ABS = '\nKNOWN pre-exister(s) ABSENT — silently fixed? Update KNOWN_PREEXISTERS:\n  ~ synthetic one · synthetic two\n';
         const t0 = tr(ABS);
         p.need(t0.ok === true && t0.summary === 'failed', 'FAILED block + the ABSENT trailer is ok (the normal end): ok=' + t0.ok + ' ' + t0.lines.filter((l) => /unknown|UNEXPECTED/.test(l)).join(' / '));
         const t1 = tr(ABS + 'stray line after the trailer\n');
@@ -1457,13 +1463,10 @@ export default async function (h) {
 
       /* ===== row 20 — knownPreexisters ===== */
       {
-        const p = P(), smokeSrc = h.readFileSync(join(base, 'scripts/smoke-test.mjs'), 'utf8').replace(/\\'/g, "'");
-        p.need(Array.isArray(KNOWN) && KNOWN.length === 2 && KNOWN.every((k) => typeof k === 'string' && k.length > 10), 'knownPreexisters returned ' + JSON.stringify(KNOWN).slice(0, 120) + ' (want exactly 2 strings)');
+        const p = P(), smokeSrc = h.readFileSync(join(base, 'scripts/smoke-test.mjs'), 'utf8');
+        p.need(Array.isArray(KNOWN_REAL) && KNOWN_REAL.length === 0, 'knownPreexisters returned ' + JSON.stringify(KNOWN_REAL).slice(0, 120) + ' (want exactly 0 strings: a new entry needs its own DECISIONS row and this row re-based)');
         const a = smokeSrc.indexOf('const KNOWN_PREEXISTERS = ['), b = a < 0 ? -1 : smokeSrc.indexOf('];', a);
-        const rest = a < 0 || b < 0 ? '' : smokeSrc.slice(0, a) + smokeSrc.slice(b);   // the file WITHOUT the array: the string must be a real row label elsewhere
-        const pinsText = (() => { let t = ''; const w = (rel) => { for (const d of h.readdirSync(join(base, rel), { withFileTypes: true })) { const r = rel + '/' + d.name; if (d.isDirectory()) w(r); else if (/\.m?js$/.test(d.name)) t += h.readFileSync(join(base, r), 'utf8').replace(/\\'/g, "'"); } }; for (const d of h.readdirSync(join(base, 'scripts'), { withFileTypes: true })) if (d.isDirectory() && /^pins-/.test(d.name) && d.name !== 'pins-perflean') w('scripts/' + d.name); return t; })();
         p.need(a >= 0 && b > a, 'the KNOWN_PREEXISTERS array is not in smoke-test.mjs');
-        for (const k of KNOWN || []) p.need(rest.includes(k) || pinsText.includes(k), '"' + String(k).slice(0, 50) + '…" is in no row of smoke-test.mjs or scripts/pins-* outside the list itself');
         /* the parser on a synthetic source: the array only, comments dropped, escapes undone, a missing array throws */
         const syn = "const x = ['no'];\nconst KNOWN_PREEXISTERS = [\n  'one \\'q\\' end',\n  /* 'dropped' */ 'two',\n  /* a comment\n   * with 'quotes' */\n  \"not single\".length && 'three',\n];\nconst after = ['nope'];";
         const got = (() => { try { return KP(syn); } catch (e) { return 'THROW ' + e.message; } })();
@@ -1472,7 +1475,7 @@ export default async function (h) {
         p.need(/KNOWN_PREEXISTERS not found/.test(thr), 'a source without the array must throw: ' + thr);
         const outer = [...free].filter((n) => !/^(String|Error|Array|Object|JSON|Set|Map|RegExp|Number|Math|Boolean|undefined)$/.test(n));
         p.need(outer.length === 0, 'the judge functions use names from outside themselves: ' + outer.join(', ') + ' (a `new Function` build cannot see them)');
-        rowD(20, 'knownPreexisters — returns exactly 2 strings from the real scripts/smoke-test.mjs, each in a real row label outside the list itself; on a synthetic source it reads the array only, drops /* */ comments, undoes \\\' escapes, and throws when the array is missing; both functions use no name from outside (free names seen: ' + [...free].join(',') + ')', p);
+        rowD(20, 'knownPreexisters — returns exactly 0 strings from the real scripts/smoke-test.mjs (the list is empty); on a synthetic source it reads the array only, drops /* */ comments, undoes \\\' escapes, and throws when the array is missing; both functions use no name from outside (free names seen: ' + [...free].join(',') + ')', p);
       }
 
       /* ================= rows 21–27 — #46 r1 C-1 / C-3: the END of a lean run judged line by line, the verdict, the links, the wiring ================= */
@@ -1553,17 +1556,17 @@ export default async function (h) {
           p.need(jl({ stdout: bl.stdout, stderr: '', known: KNOWN, expected: E0, flags: ['css'] }).ok === true, 'the BASELINE control (its own shape) is not ok');
           no('the BASELINE line followed by one more row', jl({ stdout: bl.stdout + '  ✓ one more row\n', stderr: '', known: KNOWN, expected: E0, flags: ['css'] }), /did not reach its summary/);
           const two = '  ✓ one\n' + KROWS.map((r) => '  ✗ ' + r).join('\n') + '\n\nBASELINE OK — ';
-          p.need(jl({ stdout: two + '1 pass / the 2 KNOWN pre-exister(s): #136 · B3\n', stderr: '', known: KNOWN, expected: E0, flags: [] }).ok === true, 'BASELINE OK — 1 pass with 1 ✓ row must pass');
-          no('BASELINE OK — 2 pass with 1 ✓ row', jl({ stdout: two + '2 pass / the 2 KNOWN pre-exister(s): #136 · B3\n', stderr: '', known: KNOWN, expected: E0, flags: [] }), /does not belong to these rows/);
+          p.need(jl({ stdout: two + '1 pass / the 2 KNOWN pre-exister(s): synthetic one · synthetic two\n', stderr: '', known: KNOWN, expected: E0, flags: [] }).ok === true, 'BASELINE OK — 1 pass with 1 ✓ row must pass');
+          no('BASELINE OK — 2 pass with 1 ✓ row', jl({ stdout: two + '2 pass / the 2 KNOWN pre-exister(s): synthetic one · synthetic two\n', stderr: '', known: KNOWN, expected: E0, flags: [] }), /does not belong to these rows/);
           no('BASELINE OK with a ✗ row outside the KNOWN set', jl({ stdout: '  ✓ one\n  ✗ an odd row\n' + KROWS.map((r) => '  ✗ ' + r).join('\n') + '\n\nBASELINE OK — 1 pass / the 3 KNOWN pre-exister(s): x\n', stderr: '', known: KNOWN, expected: E0, flags: [] }), /does not belong to these rows/);
           // CLEAN
-          p.need(jl({ stdout: '  ✓ a\n\nsmoke test CLEAN\n', stderr: '', known: [], expected: E0, flags: [] }).ok === true, 'smoke test CLEAN with no red row (control)');
-          no('smoke test CLEAN as the last line with ✗ rows', jl({ stdout: '  ✓ a\n  ✗ ' + KROWS[0] + '\n  ✗ ' + KROWS[1] + '\n\nsmoke test CLEAN\n', stderr: '', known: KNOWN, expected: E0, flags: [] }), /with 2 red row/);
-          no('smoke test CLEAN with a trailing row after it', jl({ stdout: '  ✓ a\n\nsmoke test CLEAN\n  ✓ b\n', stderr: '', known: [], expected: E0, flags: [] }), /did not reach its summary/);
-          no('a line "x smoke test CLEAN"', jl({ stdout: '  ✓ a\nx smoke test CLEAN\n', stderr: '', known: [], expected: E0, flags: [] }), /did not reach its summary/);
+          p.need(jl({ stdout: '  ✓ a\n\nsmoke test CLEAN — 1 pass\n', stderr: '', known: [], expected: E0, flags: [] }).ok === true, 'smoke test CLEAN — 1 pass with one ✓ row and no red row (control)');
+          no('smoke test CLEAN as the last line with ✗ rows', jl({ stdout: '  ✓ a\n  ✗ ' + KROWS[0] + '\n  ✗ ' + KROWS[1] + '\n\nsmoke test CLEAN — 1 pass\n', stderr: '', known: KNOWN, expected: E0, flags: [] }), /1 ✓ rows and 2 red row/);
+          no('smoke test CLEAN with a trailing row after it', jl({ stdout: '  ✓ a\n\nsmoke test CLEAN — 1 pass\n  ✓ b\n', stderr: '', known: [], expected: E0, flags: [] }), /did not reach its summary/);
+          no('a line "x smoke test CLEAN"', jl({ stdout: '  ✓ a\nx smoke test CLEAN — 1 pass\n', stderr: '', known: [], expected: E0, flags: [] }), /did not reach its summary/);
           // a summary on both streams
           no('BASELINE OK on stdout + a FAILED block on stderr', jl({ stdout: bl.stdout, stderr: '\nFAILED:\nsome row\n', known: KNOWN, expected: E0, flags: ['css'] }), /two summaries/);
-          no('smoke test CLEAN on stdout + a FAILED block on stderr', jl({ stdout: '  ✓ a\n\nsmoke test CLEAN\n', stderr: '\nFAILED:\nsome row\n', known: [], expected: E0, flags: [] }), /two summaries/);
+          no('smoke test CLEAN on stdout + a FAILED block on stderr', jl({ stdout: '  ✓ a\n\nsmoke test CLEAN — 1 pass\n', stderr: '\nFAILED:\nsome row\n', known: [], expected: E0, flags: [] }), /two summaries/);
           no('BASELINE OK on stdout + an ABSENT block on stderr', jl({ stdout: bl.stdout, stderr: '\nKNOWN pre-exister(s) ABSENT — silently fixed? Update KNOWN_PREEXISTERS:\n  ~ x\n', known: KNOWN, expected: E0, flags: ['css'] }), /two summaries/);
           // the ABSENT block: a whole line after an empty line, with the suite's own words
           const ab = '\nKNOWN pre-exister(s) ABSENT — silently fixed? Update KNOWN_PREEXISTERS:\n  ~ ' + KNOWN[1] + '\n';

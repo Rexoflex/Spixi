@@ -798,8 +798,7 @@ console.log('wallet.html');
   ok(rowsOf(ask).every((b) => !b.disabled) && rcta.disabled && rnext.disabled
     && ask.querySelector('.c-wallet-receive__hint').textContent === 'Pick at least one contact.',
     'W9: nothing arms without a pick — the rule line holds the FIRST condition (in place, no re-render) — ★ S11 H re-base (#1263): the amount cannot be typed before step 2');
-  ok(rowsOf(ask).length === 5 && !!ask.querySelector('.c-wallet-receive__none'),
-    'contact strip caps at 5 with the keep-typing note (#136 scaling)');
+  // the strip's cap (50 rows) and its "{n} more" note: scripts/pins-freezeprep/a-receive-cap.mjs (51 contacts)
   const picks = rowsOf(ask);
   picks[0].click();
   rnext.click();
@@ -5830,8 +5829,7 @@ console.log('missing-bits Batch B — B2 pattern default · B3 tx-details shell 
     && /setData\(amount, fee, time, txid, confirmed\)/.test(txShell)
     && /hideBackButton\(\) \{ sentHasBack = false; buildTopbar\(false\); \}/.test(txShell),   // #706 re-based: the swipe's flag turns off with the arrow
     'B3: wallet_sent.html carries the WalletSentPage contract (#270: the #258 §0 attachCallUi spread is RETIRED)');
-  ok(/clearEntries\(\) \{ model\.entries = \[\]; model\.received = false; \}/.test(txShell),
-    'B3: a lone clearEntries resets the BUFFER only (never blanks the rendered card)');
+  // a lone clearEntries keeps the rendered card (executed on the built shell): scripts/pins-freezeprep/b-clear-entries.mjs
   ok(/wallet_sent: \{ in: 'src\/shells\/wallet_sent\.html'/.test(buildShells)
     && /'empty_detail', 'wallet_sent'/.test(buildShells),
     'B3: build-shells maps wallet_sent + includes it in DEFAULT');
@@ -42679,33 +42677,22 @@ for (const mod of ['a-counter', 'b-checks', 'c-ci']) await (await import(new URL
 for (const mod of ['a-mac-save', 'b-icon', 'c-swipe', 'd-rail', 'e-addr-fit']) await (await import(new URL('./pins-macfixa/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // macfixa: a = the Mac save chooser (Save File / Add to Photos / Share File; a source pin, the rules run in csh MacSaveTests) · b = the home screen's small mini-app icon copies (a source pin; the rules run in csh AppIconTests; the pop-in harness b-icon-popin.mjs by hand) · c = a chat-row swipe locked sideways cancels its touchmoves under the cap swipeTouchLock (jsdom; the touch harness c-swipe-touch.mjs by hand, Chromium) · d = a pane flag left by a quit no longer lights Account at the next start (the built home shell, jsdom) · e = the desktop address dialog fits or scrolls with its foot reachable (the cascade by hand; the render e-addr-fit-render.mjs by hand, Chromium)
 for (const mod of ['c-isolation', 'c-contract', 'd-gatediff', 'e-props', 'f-runner']) await (await import(new URL('./pins-qtools/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the quality tooling (qtools, DECISIONS #2070–#2079): c-isolation = the isolation check (scripts/quality/isolation-check.mjs) is clean and each rule ISO-1…ISO-15 goes red on its own deliberate break · c-contract = docs/bridge-contract.json equals a fresh generate and each break names its verb · d-gatediff = the security-gate diff on a temp git fixture, one break per kind, no skip token · e-props = fast-check properties (fixed seed) over the JS parsers of peer input (scripts/quality/parsers.md), the QTOOLS-KNOWN rows hold the defects they found · f-runner = the CI runner's ENFORCED switch, its order and its pass rule on a temp git fixture
 for (const mod of ['a-sweep', 'b-matchlog']) await (await import(new URL('./pins-quotebox2/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // quotebox2: a = the Sent sweep after the forget at the undo and the two pendingDeletion re-adds, behind QuoteBox2Flags.SweepOnForget (a source pin; the switch runs in csh QuoteBox2Tests) · b = the dev-only [QB2] line of the reply match (SingleChatPage.tryReplyMatch, SingleChatPage.ReplyMatch.cs) in ONE SPIXI_DEV_COEXIST group, the base call when it is cut (a source pin)
+for (const mod of ['a-receive-cap', 'b-clear-entries', 'c-summary']) await (await import(new URL('./pins-freezeprep/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // freezeprep: a = the receive strip shows 50 rows and the "{n} more" note with 51 contacts (the demo page, jsdom) · b = a lone clearEntries keeps the rendered card, also through a re-render, and resets the buffer (the BUILT wallet_sent shell, real pushes) · c = the summary tail of this file, executed: 0 failures end on `smoke test CLEAN — <n> pass`, judged 'clean' by smoke-packaged's judgeLean
 
-/* #334 — baseline-honest summary (handoff-2026-08-11 QoL rider). The 4 known
- * pre-existers rendered as a red FAILED block and read as a broken run twice.
- * Exactly the known set → BASELINE OK + exit 0. Any OTHER failure — or a known
- * one ABSENT (a silent fix: update this list!) — keeps the red block + exit 1. */
+/* #334 — baseline-honest summary. A run whose failures are exactly the KNOWN set prints
+ * BASELINE OK + exit 0. Any OTHER failure — or a known one ABSENT (a silent fix: update this
+ * list!) — keeps the red block + exit 1. With no failure at all the last line is
+ * `smoke test CLEAN — <n> pass` + exit 0 (scripts/smoke-packaged.mjs judgeLean parses that
+ * line; scripts/pins-freezeprep/c-summary.mjs executes this tail). */
 const KNOWN_PREEXISTERS = [
-  'contact strip caps at 5 with the keep-typing note (#136 scaling)',
-  /* ★★ M5 IS GONE FROM THIS LIST, and it was retired by being READ rather than by being
-   * fixed. #837 (remove the Requests digit) touches M5's subject, and a row that is
-   * already red cannot absorb a second, real regression — "red for a known reason" and
-   * "red for a new one" are the same line in this summary. So the pin was re-read clause
-   * by clause: FOUR of its five passed, and the failing one names a feature that is LIVE.
-   * `directoryRoster` still reads `requestAddrs.has(c.address)` and still carries
-   * `pending` onto the row; iOS-26 folded the isGroup normalisation into that same map
-   * callback, so the pin's one-line ternary stopped matching code doing exactly what the
-   * pin describes. #771: the spelling moved, the property did not. The clause now asserts
-   * the property (and was mutation-checked by removing the badge for real), so M5 is
-   * green — 3 known pre-existers become 2. ⚠ If M5 goes red again it is NEW. */
-  'B3: a lone clearEntries resets the BUFFER only (never blanks the rendered card)',
-  /* ★★ Session T: five Session S pins were red at HEAD and are now RE-BASED, not listed.
-   * Session S changed the bubble grouping (#813 dial D), the row inset (#817), the composer
-   * and avatar inset (#818) and the pinned wash (#815) — all walked by Damir — and then
-   * PREDICTED a smoke number instead of running the suite, so HEAD has been red since it
-   * was committed. Each pin now carries the value its DECISIONS row or its own token
-   * comment records, with the dial cited, because the record is the authority — not the
-   * code, and not the pin's previous number. The sixth, A8, broke on #812's a11y fix and
-   * is now asserted by property rather than by literal markup. */
+  /* ★ EMPTY: no row is red by accepted fault (H-10, DECISIONS #2192). The last two entries,
+   * the receive strip's cap (#136) and the tx-detail buffer reset (B3), were stale
+   * assertions of the source text; their properties are executed now in
+   * scripts/pins-freezeprep/a-receive-cap.mjs and b-clear-entries.mjs. A row that is red
+   * for a known reason cannot absorb a second, real regression, so a new entry here needs
+   * its own DECISIONS row. Write only block comments inside this array: the readers of
+   * the list (smoke-packaged.mjs knownPreexisters, pins-perflean/d-package row 20) drop
+   * them and read every quoted string as an entry. */
 ];
 const unexpected = failures.filter((f) => !KNOWN_PREEXISTERS.some((k) => f.includes(k)));
 const missingKnown = KNOWN_PREEXISTERS.filter((k) => !failures.some((f) => f.includes(k)));
@@ -42724,5 +42711,5 @@ if (failures.length) {
     + KNOWN_PREEXISTERS.map((k) => k.split(':')[0].split(' (')[0]).join(' · '));
   process.exit(0);
 }
-console.log('\nsmoke test CLEAN');
+console.log('\nsmoke test CLEAN — ' + passes + ' pass');
 process.exit(0); // jsdom windows hold live timers (their cleanup would hang the run)

@@ -49,3 +49,28 @@ changes (#2160 (1)); no app file at all.
 
 ## 5 · Verdict
 <written when the loop closes>
+
+### Round 1 (`ee2f9dd5`; readers P, J, D — fresh Claude Opus, read-only, high effort)
+| Reader | MAJOR | MINOR | NIT | The MAJORs | Fixed in |
+|---|---:|---:|---:|---|---|
+| P (pins) | 3 | 5 | 6 | M1 B3 half carried (the `received` reset not held) · M2 `c-summary` ran the tail in sloppy mode (an undeclared variable passed) · M3 the break runner's control ran only the default modules (a single-id run could pass falsely) | `04ea3255` |
+| J (judge) | 0 | 2 | 4 | — (m1 the end anchor and the under-count unpinned; m2 the plain run's verdict line picked a row label) | `04ea3255` |
+| D (docs) | 1 | 5 | 9 | M1 `git ls-remote --tags origin freeze-v1` prints ONE line (the `^{}` ref does not end in the pattern) | `c121ec52` |
+
+Every MINOR fixed, except, recorded: J-m2 — the row-line filter of the plain run's verdict line has no pin of its own
+(`pins-leanfollow/c-plain-packaged` is outside the file areas; the line is printed only, GATE 2 is decided by the exit
+status). NITs fixed but: `.github/workflows/redesign-ci.yml` still says "the 2 KNOWN rows" in a comment (outside the file
+areas; #2192); the handoff keeps its own § 3 name (the merge-train notes the addendum asks for). New rows after round 1: 12
+(a 4 · b 4 · c 4); breaks 14 / 14.
+
+### Round 2 (`c121ec52`; readers X (code) and Y (docs) — fresh Claude Opus break-my-verdict readers, read-only)
+| Reader | MAJOR | MINOR | NIT | Findings | Fixed in |
+|---|---:|---:|---:|---|---|
+| X (code) | 0 | 1 | 3 | m1 the page-error guard of `b-clear-entries` missed the errors the native dispatcher catches and only logs (a throwing pushed command passed); NIT the CLEAN separator unpinned; NIT an unknown break id was dropped silently; NIT a bridge send inside a lone `clearEntries` passes the b rows | the round-2 fix commit |
+| Y (docs) | 0 | 3 | 9 | m1 `docs/process.md` "+ 9"; m2 C-2j: the `SPlatformUtils.cs` hit is a comment, `SLockDiag.cs` is the only emitter; m3 the `Get-FileHash … \| Format-Table` line loses the names in a normal console (and the `\|` in a table cell); NITs: wordings of #2192 / #2196, C-2k UNKNOWN in the handoff, "store probe line", the size roll of the log, "(expected)" for gate 23, the push run of CI first, the owed placeholders and #2197 / #2198, the final count not yet observed | the round-2 fix commit |
+
+Recorded, not changed: X-NIT 1 (a `bridge.send` inside a lone `clearEntries`) — the jsdom navigation notice of every
+bridge send is filtered, so the b rows cannot see it; the untouched `#288` source-text row of `scripts/smoke-test.mjs`
+(the exact `clearEntries` body) is red on such an edit, so the suite still catches it. New breaks: b7 (a throwing
+`clearEntries`), d-sep (any separator); breaks 16 / 16. Rows unchanged in number (12 new rows).
+

@@ -523,7 +523,7 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 |---|---|
 | #2190 | #136 re-based to its property: 51 contacts → 50 rows + the "1 more" note (`pins-freezeprep/a-receive-cap`). |
 | #2191 | B3 re-based to its property: a lone `clearEntries` keeps the card, also through the eye's re-render, and resets the buffer (`pins-freezeprep/b-clear-entries`, the built shell). |
-| #2192 | `KNOWN_PREEXISTERS` is empty (a new entry needs its own row); 0 failures end `smoke test CLEAN — <n> pass`; `judgeLean` and `d-package` re-based, rule unchanged; the tail executed (`c-summary`); the breaks 14 / 14. |
+| #2192 | `KNOWN_PREEXISTERS` is empty (a new entry needs its own row); 0 failures end `smoke test CLEAN — <n> pass`; `judgeLean` and `d-package` re-based, rule unchanged; the tail executed (`c-summary`); the breaks 16 / 16. |
 | #2193 | C-2a … C-2l move to stage 2 (#2160 (1)); the probe census on `b812b7a2` (`docs/freeze-probe-census.md`, `census.mjs`); the new done_when of `n-20261015-freeze-prep`. |
 | #2194 | C-1 at the tag: the one-line batch `loglimit` of the last train (#2160 (2)); the exact `Config.cs` edit, gate 23 before and after, the log rule for walks after the tag. |
 | #2195 | The tag steps and the baseline record for `freeze-v1` (`docs/freeze-baseline-v1.md`; G-1t). |

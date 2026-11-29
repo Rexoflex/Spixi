@@ -22,7 +22,7 @@ count; R5 = `probeHits` of `scripts/size-check.mjs` on store-compiled code lines
 own head comment lists the rest.
 
 ## 2 · Summary against the plan
-`b812b7a2` and `b3e20d04` give the SAME tables (the 37 commits between them add two app C# files, neither holds a probe):
+`b812b7a2` and `b3e20d04` give the SAME tables (the 37 commits between them add two app C# files, neither holds a store probe line; `SingleChatPage.ReplyMatch.cs` holds the fenced `[QB2]` developer line):
 the probes did not change since the plan was measured.
 
 | Probe | Ships (store build) | Fenced | Plan (`b3e20d04`) | Files |

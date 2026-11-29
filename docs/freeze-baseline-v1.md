@@ -58,8 +58,9 @@ matched against the end of the ref name.)
 ## 3 · The baseline to record at the tag (fill in; the `b812b7a2` column is for comparison only)
 Who fills what: the rows marked **(twin)** are filled by the main chat or a cloud session in the cloud twin (`npm ci`,
 `../Ixian-Core` @ `097341a`, `TZ=America/Los_Angeles`, a .NET SDK for CSH) on a clone checked out at the tag — or read
-from `redesign-ci` on the pull request of the last train (job "smoke + CSH + gates": the last line of its smoke log, the
-CSH line, the two `--check` steps). Damir runs only the rows marked **(PC)**: PowerShell, one line at a time, on the PC
+from `redesign-ci` — first its run on the push of `<merge>` to `redesign/frontend` (the exact tagged tree), else its run on
+the pull request of the last train (job "smoke + CSH + gates": the last line of its smoke log, the CSH line, the two
+`--check` steps). Damir runs only the rows marked **(PC)**: PowerShell, one line at a time, on the PC
 clone after `cd "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi"; git checkout freeze-v1` (and back
 with `cd "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi"; git checkout redesign/frontend`).
 
@@ -70,10 +71,18 @@ with `cd "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi"; git ch
 | CSH (twin) | `node scripts/run-csh.mjs` → `CSH pass=<n> fail=0` | 967 (train 2) | |
 | Size (app C#) (twin) | `node scripts/size-count.mjs --rev freeze-v1` (reads git objects only) — files · code · comment · blank · store-compiled · switches · files over 1,500 lines | 248 files · 64,791 code · 21,803 comment · 6,152 blank · store-compiled 62,328 · switches 48 · over 1,500 lines: 10 (parse errors 5) | |
 | Size (src) (twin) | the same command — files · code · comment · blank | 207 files · 58,445 code · 26,139 comment · 3,847 blank | |
-| Built shells (PC) | `cd "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi"; Get-FileHash -Algorithm SHA256 Spixi\Resources\Raw\html\*.html \| Format-Table Hash, Path -AutoSize` | § 3a | |
-| Bundle (PC) | `cd "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi"; Get-FileHash -Algorithm SHA256 Spixi\Resources\Raw\html\spixi.bundle.js` · `cd "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi"; (Get-Item Spixi\Resources\Raw\html\spixi.bundle.js).Length` | `DE9C827315906DDB3FCB819FCD0739E58725831F6B2F689290BACF493397467A` · 2,240,979 bytes | |
-| Gate 23 (twin) | the gate-23 row of the smoke log | `maxLogCount is 5 … present` | `maxLogCount is 1 … absent` |
+| Built shells (PC) | the first command of § 3b (one line per shell: the hash and the file name) | § 3a | |
+| Bundle (PC) | the second and third commands of § 3b | `DE9C827315906DDB3FCB819FCD0739E58725831F6B2F689290BACF493397467A` · 2,240,979 bytes | |
+| Gate 23 (twin) | the gate-23 row of the smoke log | `maxLogCount is 5 … present` | (expected: `maxLogCount is 1 … absent`) |
 | `build-shells --check` · `build-locales --check` (twin) | `node scripts/build-shells.mjs --check` · `node scripts/build-locales.mjs --check` | ✓ · ✓ | |
+
+### 3b · The (PC) commands (PowerShell, one line at a time)
+```powershell
+cd "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi"; Get-FileHash -Algorithm SHA256 Spixi\Resources\Raw\html\*.html | ForEach-Object { $_.Hash + "  " + (Split-Path $_.Path -Leaf) }
+cd "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi"; Get-FileHash -Algorithm SHA256 Spixi\Resources\Raw\html\spixi.bundle.js | ForEach-Object { $_.Hash }
+cd "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi"; (Get-Item Spixi\Resources\Raw\html\spixi.bundle.js).Length
+```
+(A `Format-Table` of the hash and the full path is wider than a normal console and loses the names.)
 
 ### 3a · The built shells at `b812b7a2` (SHA-256; for comparison — a shell whose hash differs at the tag changed after the base)
 The files are stored with LF line ends (`.gitattributes`: `* text=auto eol=lf`), so `Get-FileHash` on the Windows clone
@@ -103,7 +112,8 @@ gives the SHA-256 of the same bytes as the file's content in git (`git show <rev
 ## 4 · Walks after the tag: the log rule (#2160 (2) (ii))
 With `maxLogCount = 1` the app keeps the log of the current session and ONE previous session; every launch rolls it.
 So: a walk row that needs a log line copies the log to a file BEFORE any restart of the app (a restart starts a new log
-and the second restart loses the first). ⚠ No template carries this step yet: `docs/templates/walk-sheet.md` has the
+and the second restart loses the first), and promptly in a long session: Ixian-Core also rolls the log when it passes
+`maxLogSize` (Ixian-Core `Meta/Logging.cs`), so two size rolls lose the start of the session. ⚠ No template carries this step yet: `docs/templates/walk-sheet.md` has the
 "log extract to a file" rule (a file instead of the clipboard), not "before any restart". The step goes into the
 walk-sheet template with the batch `loglimit` (owed to the main chat's prompt of that batch; `docs/handoff-2026-11-29-freezeprep.md`
 § 4); until then a walk page written after the tag puts the copy step before each restart step by hand. The adb walk

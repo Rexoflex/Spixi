@@ -17,10 +17,10 @@ builders Claude Sonnet at high effort; readers fresh, read-only Claude Opus at h
   b-clear-entries 4 · c-summary 4>`; the two KNOWN rows were failures, so nothing is subtracted; `d-package` 29 rows before
   and after) · CSH: not run (no .NET SDK in this twin; no C# changed; 967 at train 2).
 - Checks: `build-shells --check` ✓ · `build-locales --check` ✓ · `node scripts/size-check.mjs --base origin/redesign/frontend
-  --head HEAD`: SIZE-CHECK · `node scripts/pins-freezeprep/breaks.mjs` → `BREAKS: 14/14 red for exactly their reason`.
+  --head HEAD`: SIZE-CHECK · `node scripts/pins-freezeprep/breaks.mjs` → `BREAKS: 16/16 red for exactly their reason`.
 - Review: REVIEW-VERDICT · brief `docs/review-brief-freezeprep.md`.
 - ⚠ C# UNCOMPILED: none (no C# file changed).
-- Definition of done (`docs/release-readiness.md` § S6): H-10 → DONE; C-2a … C-2l → OPEN, moved out of S6 to stage 2
+- Definition of done (`docs/release-readiness.md` § S6): H-10 → DONE; C-2a … C-2l → OPEN (C-2k UNKNOWN: no list), moved out of S6 to stage 2
   (#2193); C-1 → at the tag by `loglimit` (#2194); G-1, G-1t → OPEN with the new evidence (#2195, #2196).
 
 ## 1 · What this session did

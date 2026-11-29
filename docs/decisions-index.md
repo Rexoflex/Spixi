@@ -585,7 +585,7 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2158 | The gates: smoke 7682 / the 2 KNOWN, CSH 980, size PASS (app C# +55). |
 | #2159 | Session "Memory tour" — the record. |
 
-### The token proof tool (`s1proof`, 2026-11-28, #2180–#2188, L349–L350, no packet)
+### The token proof tool (`s1proof`, 2026-11-28 / 29, #2180–#2189, #2215–#2217, L349–L350, L356, no packet)
 | Row | Rule |
 |---|---|
 | #2180 | `scripts/quality/token-equal.mjs`: equal code tokens of every changed app C# file, in every `#if` configuration; exit 0 / 1 / 2. |
@@ -593,10 +593,14 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2182 | The lexing rules: comments dropped (but the generated-code marker), directives kept, every inactive branch and every symbol view, the glued pairs, strict decoding. |
 | #2183 🟡 | The git and map side; a map run proves lexical equality modulo the map — binding is proven by the platform compiles; CAPTURE / LEFTOVER are best-effort. |
 | #2184 | `--js` (acorn's parser, every goal of the base, the line breaks before a token). |
-| #2185 | The pins `pins-s1proof/a-lexer`, `b-cases` (210 rows; 78 mutations of the tool red). |
+| #2185 | The pins `pins-s1proof/a-lexer`, `b-cases` (219 rows; 82 mutations of the tool red). |
 | #2186 | The real-data run: two commits comment-only on app C# in `0e85a4b8..b3e20d04`; 1,063 file verdicts agree with `classifyCs`. |
-| #2187 ⏳ | The review (#46, Claude Opus readers): NOT CLEAN at round 5 — not delivered. |
-| #2188 | Session `s1proof` — the record (stopped, not pushed). #2189 stays empty. |
+| #2187 | The review (#46, Claude Opus readers), rounds 1–5. |
+| #2188 | Session `s1proof` — the record. |
+| #2189 | Round 6 (#2164 (1)): the four fixes of round 5 (the project's own bin / obj, line breaks in XAML paths, every symbolic link under Spixi/, inactive directives marked). |
+| #2215 | The merge of `redesign/frontend` @ `e2cc4ca9` into `work/s1proof`. |
+| #2216 | The gates of the final tree. |
+| #2217 | The round-6 review. |
 
 ### Merge train 3 (`train3`, 2026-11-29, #2200–#2207, L353, no packet) — `imgurl`, `fixb6`, `memtour` in one branch; none out
 | Row | Rule |

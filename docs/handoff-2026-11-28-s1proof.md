@@ -1,18 +1,20 @@
-# Handoff 2026-11-28 s1proof — the token proof tool (no app file, no walk)
+# Handoff 2026-11-28 / 29 s1proof — the token proof tool (no app file, no walk; round 6 on 2026-11-29)
 
-Session `s1proof` (MC `s1proof`; DECISIONS #2180–#2188, lessons L349–L350, no packet; #2189 stays EMPTY). Lead Claude
+Session `s1proof` (MC `s1proof`; DECISIONS #2180–#2189 and #2215–#2217, lessons L349–L350 and L356, no packet). Round 5 stopped NOT CLEAN; round 6 by Damir's ruling #2164 (1). Lead Claude
 Opus; builder of the pins: Claude Opus (builder-c); #46 readers fresh and read-only at high effort: Claude Opus (#1606:
 no app code, no security-only pass). Prompt: project docs `claude/session-stage1-proof-prompt.md` + its addendum.
 
 ## 0 · State
 - Commits (Damir's identity, unsigned): the lexer and the wrapper · the pins and the registration · the contract and
-  the review brief · the fixes of review rounds 1, 2, 3 and 4 · the version in every result (ruling #2161) · the head
-  comment of the version rule · the record (this file and the record files).
-- Branch `work/s1proof` from `redesign/frontend` @ `e3d69266` ("Merge pull request #32 from Rexoflex/work/train2").
-- Gates (cloud twin: Ixian-Core @ `097341a`, `npm ci` jsdom 29.1.1, .NET SDK 10.0.115 (Ubuntu `dotnet-sdk-10.0`), Roslyn
-  5.0.0-2.26529.108, Node 22.23.5, `TZ=America/Los_Angeles`): base smoke `BASELINE OK 7657 / the 2 KNOWN` · final smoke
-  the full smoke on `b693d77f` (run without `TZ=America/Los_Angeles`, across UTC midnight): 7865 pass + the 2 KNOWN + 2 rows of lesson L214 (`pins-s15/e-send-enter`, `pins-s20/p-send`: they fail in the first hour after local midnight; both modules pass alone) — 7867 = 7657 + 210 expected; the last full smoke with the TZ set was `BASELINE OK 7839 / the 2 KNOWN` on `795546e9` (= 7657 + 182) · CSH `pass=967 fail=0` (unchanged: no C# harness file) · both `--check` gates ✓ · cs-syntax-check 296 files ✓
-  · `node scripts/size-check.mjs --base e3d69266 --head HEAD`: PASS (R1 app C# 0, src 0; R2 0, R5 0, R6 0).
+  the review brief · the fixes of review rounds 1–5 and their pins · the version in every result (ruling #2161) · the
+  head comment of the version rule · the records · the merge of `redesign/frontend` @ `e2cc4ca9` (#2215).
+- Branch `work/s1proof` from `redesign/frontend` @ `e3d69266` ("Merge pull request #32 from Rexoflex/work/train2"),
+  merged with `redesign/frontend` @ `e2cc4ca9` (merge train 3).
+- Gates of the final tree (cloud twin: Ixian-Core @ `097341a`, `npm ci` jsdom 29.1.1, .NET SDK 10.0.115 (Ubuntu
+  `dotnet-sdk-10.0`), Roslyn 5.0.0-2.26529.108, Node 22.23.5, `TZ=America/Los_Angeles`, `node --max-old-space-size=4608`):
+  smoke `BASELINE OK 8016 / the 2 KNOWN` (= 7797 of the base + 219) · CSH `pass=1059 fail=0` · both `--check` gates ✓ ·
+  cs-syntax-check ✓ · `node scripts/size-check.mjs --base e2cc4ca9 --head HEAD`: PASS (app C# ±0) (#2216). Round 5's run
+  (no TZ, across UTC midnight): 7865 pass + the 2 KNOWN + 2 rows of lesson L214.
 - ⚠ C# UNCOMPILED: none (no app C# file; the lexer project is built and run in the cloud twin).
 - Walk: none (cloud-only tooling; walk-debt exempt by the ★ text of #1472, ruling #1979 (2)).
 - No CI step (the prompt: a later batch). CodeQL of the pull request scans the new C# project and the two `.mjs` files
@@ -30,7 +32,7 @@ no app code, no security-only pass). Prompt: project docs `claude/session-stage1
    difference (`DIFF <path> [<view>] · base <file:line> … · head <file:line> …`), a new or deleted file, a rename
    outside the map, a file that is not a regular file; 2 = an error, never a pass. The git and map rules: #2183; `--js`:
    #2184.
-3. `scripts/pins-s1proof/a-lexer.mjs` (25 rows) and `b-cases.mjs` (185 rows) — every break of the prompt, the round-1
+3. `scripts/pins-s1proof/a-lexer.mjs` (26 rows) and `b-cases.mjs` (193 rows) — every break of the prompt, the round-1
    findings, the errors; one registration line in `scripts/smoke-test.mjs` (after `pins-quotebox2`). #2185.
 
 ## 2 · Build and run (the exact commands)
@@ -41,7 +43,7 @@ no app code, no security-only pass). Prompt: project docs `claude/session-stage1
 - `TOKEQ_DOTNET=<path>` names another `dotnet`.
 - `--base` equal to `--head` is exit 2 (nothing would be checked); git runs with every `GIT_*` variable removed, full
   object ids and `--no-relative`; the cache folder must be the user's and closed to others.
-- The pins alone: `node scripts/run-pins.mjs pins-s1proof/a-lexer pins-s1proof/b-cases` → `RESULT pass=210 fail=0` (66 s).
+- The pins alone: `node scripts/run-pins.mjs pins-s1proof/a-lexer pins-s1proof/b-cases` → `RESULT pass=219 fail=0` (71 s).
 
 ## 3 · For the tracks that use it
 - `s1words` (comment-only): `node scripts/quality/token-equal.mjs --base <base> --head HEAD` → `RESULT EQUAL (n files
@@ -96,4 +98,4 @@ file's own conditions name (more than 10 = exit 2); `--js`: acorn, not the WebVi
   batch).
 
 ## 7 · Numbers
-DECISIONS #2180–#2188 used, #2189 EMPTY · lessons L349–L350 · no packet.
+DECISIONS #2180–#2189 and #2215–#2217 · lessons L349–L350, L356 · no packet.

@@ -137,3 +137,10 @@ a full parse in 7 configurations). C CLEAN (0 · 6 · 2; 25 own mutants, 13 kill
 | A5-m1 | MINOR | a map renames an `#if` symbol: a branch that holds only directives (`#nullable`, `#pragma`, `#line`) gives EQUAL though a build that defines the old symbol differs | NOT fixed. Fix direction: keep the map off directive tokens (strict), or mark a directive inactive in a symbol view |
 | B5-m1…m3, C5-m3…m6 | MINOR | `tizen` at any depth; JS build steps that read comment text (`build-demo-bundle`'s export regex); dotted Android values names; best-effort shapes without a row (a XAML name after `.`, a one-letter `…Attribute` stem, `.XML`, `nuget.config` in the build-file list) | NOT fixed; listed for the next round |
 | NITs | NIT | the capture usage text; `GIT_NO_REPLACE_OBJECTS` without a row; the RESULT wording; the CLAUDE.md bullet count; the 78 mutations only in builder-c's report | listed |
+
+### Round 6 (Damir's ruling #2164 (1): exactly one more round; A the comment-only proof and the lexer, B the rename map and its checks, C the pins and their breaks, D the records; fresh read-only Claude Opus, high effort)
+The fixes of round 5 before it (#2189): B5-M1 `skippedFolder` = the project's own `bin/` / `obj/` and dot folders; B5-M2
+the XAML channel with `[\s\S]`; B5-M3 every symbolic link under `Spixi/` a row; A5-m1 `+inactive` on the tokens of a
+directive in an inactive region. Pins 219 (9 new rows; m78–m81 red). The tree read: `work/s1proof` merged with
+`redesign/frontend` @ `e2cc4ca9` (#2215).
+(the verdict of round 6: written when the round closes)

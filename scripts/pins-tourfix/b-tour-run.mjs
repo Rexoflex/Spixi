@@ -13,9 +13,10 @@
  * LIMITS: the fake answers the tour command from its own model of the phone (contract I1: the stages on its state, the exit codes the scenario
  * sets); it proves the WALK's handling of each answer, not the phone's toybox (card T-2 of the walk sheet measures that); t0 runs the real
  * Test-ShellAllowed / Get-TourPullCmd taken out of the script by AST.
- *   t0 allowPS    — the real Test-ShellAllowed (by AST, timing.memTourPullSec 45) accepts Get-TourPullCmd 4301 and refuses near misses (another pid
- *                   in the body, a tail, N 46, the RE cut, a prefilter literal changed, `p=4301; rm -rf /`, 10 digits); Get-TourPullCmd is '' with
- *                   no memTourPullSec, with 4 and with 301; the two rm commands of the raw / cand file are accepted
+ *   t0 allowPS    - the real Test-ShellAllowed (by AST, timing.memTourPullSec 45) accepts Get-TourPullCmd 4301 (its head: the umask and the two
+ *                   traps; each stage wrapped) and refuses near misses (another pid in the body, a tail, N 46, the RE cut, a prefilter literal
+ *                   changed, `p=4301; rm -rf /`, 10 digits, the umask dropped, the HUP trap dropped, the filter stage not wrapped);
+ *                   Get-TourPullCmd is '' with no memTourPullSec, with 4 and with 301; the two rm commands of the raw / cand file are accepted
  *   t1 validTour  — scenario-valid with the map 8 / 4: exit 0, Tour: VALID; s1 parts p1 p2 p3 + its own pull, s2 the open pull + p1 p2 + its own
  *                   pull (run.json parts and pulls in order, partOpens 8, partViewer 4); each part pull is followed by `rm -f` of the log and
  *                   `logcat -c` in the trace, the open pull is not; 12 tour pull commands, no unknown command, no phone file left; the 12
@@ -29,6 +30,17 @@
  *   t6 c124       — the s2 final pull answers c = 124: `s2 final pull` + `the filter did not end in 45 s`, the three rm
  *   t7 localLimit — memTourPullSec 5: s1 part 1 gives no answer (the fake sleeps 40 s): `no answer in 35 s` (3 x 5 + 20), the three rm, and
  *                   the raw / cand files the fake left on its phone are gone
+ *   t8 pullFail   - s1 part 1 answers well, then the adb pull of the phone log fails: `s1 part 1: log pull failed: the tour ends`, the rm of
+ *                   the log right after the pull, no local part file
+ *   t9 kGtR       - the s0 final pull reports b = 0 and 99999 candidates (more than its lines on the phone): `answer not consistent` before any
+ *                   pull, the three rm
+ *   t10 emptyLog  - the s0 final pull answers c = 0 but the pulled log is empty: `answer not consistent` after the pull, the local file
+ *                   removed, the three rm
+ *   t11 earlierNote - the 2nd s1 chat open fails its check (a note in s1 first), then s1 part 2 answers a = 137: the FAILED line with the
+ *                   reason and the numbers reaches the console and walk.log
+ *   Every fail case: exactly ONE console line `  mem-tour <state> <part>: FAILED (<reason>)` (+ `; exits <a> <b> <c>, <r> lines on the phone,
+ *                   <k> candidates, logcat 12 ms, prefilter 3 ms, filter 40 ms` when the answer was parsed), the same line in walk.log; the
+ *                   recovery BACK (`recover: back once` in walk.log) only after a failed s2 open pull or s2 part (t4, t5), never after the others
  * Deliberate breaks (#802): the builder's report (--walk <mutated copy> --only <case>). */
 import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, rmSync, existsSync, readdirSync, chmodSync } from 'node:fs';
@@ -94,7 +106,8 @@ if (want('t0')) {
   let o0 = null; try { o0 = JSON.parse(readFileSync(o0f, 'utf8')); } catch { o0 = null; }
   const C = o0 ? o0.cmd : '';
   const NEAR = [C.replace('--pid=$p ', '--pid=4302 '), C + '; rm -rf /', C.replace('timeout -s 9 45 ', 'timeout -s 9 46 '), C.replace(" /data/local/tmp/adbwalk-cand.txt > /data/local/tmp/adbwalk-log.txt", "x /data/local/tmp/adbwalk-cand.txt > /data/local/tmp/adbwalk-log.txt"),
-    C.replace("-e '[P1]'", "-e '[P2]'"), 'p=4301; rm -rf /', C.replace('p=4301; ', 'p=1234567890; '), C + ' ', ' ' + C];
+    C.replace("-e '[P1]'", "-e '[P2]'"), 'p=4301; rm -rf /', C.replace('p=4301; ', 'p=1234567890; '), C + ' ', ' ' + C,
+    C.replace('umask 077; ', ''), C.replace("trap 'exit 129' HUP; ", ''), C.replace(`timeout -s 9 45 sh -c 'sleep 0.05; exec "$0" "$@"' grep -E `, 'timeout -s 9 45 grep -E ')];
   const okCases = [C, C.replace('p=4301; ', 'p=1; '), RM.raw, RM.cand, RM.log];
   const cf = join(work, 'cases-1.json'); writeFileSync(cf, JSON.stringify([...okCases, ...NEAR]));
   const of = join(work, 'out-1.json');
@@ -102,7 +115,7 @@ if (want('t0')) {
   let o = null; try { o = JSON.parse(readFileSync(of, 'utf8')); } catch { o = null; }
   const al = o ? [].concat(o.allowed) : [];
   const t = {
-    harness: !!o0 && !!o && C.startsWith('p=4301; t0=$(date +%s%N); timeout -s 9 45 logcat -d --pid=$p ') && C.endsWith('; echo tourpull $a $b $c $r $k $t0 $t1 $t2 $t3'),
+    harness: !!o0 && !!o && C.startsWith("p=4301; umask 077; trap 'rm -f /data/local/tmp/adbwalk-raw.txt /data/local/tmp/adbwalk-cand.txt' EXIT; trap 'exit 129' HUP; t0=$(date +%s%N); timeout -s 9 45 sh -c 'sleep 0.05; exec \"$0\" \"$@\"' logcat -d --pid=$p ") && C.endsWith('; echo tourpull $a $b $c $r $k $t0 $t1 $t2 $t3'),
     emptyGuards: !!o && o.none === '' && o.n4 === '' && o.n301 === '' && o.badPid === '',
     accepts: al.slice(0, okCases.length).every((x) => x === true),
     refuses: al.length === okCases.length + NEAR.length && al.slice(okCases.length).every((x) => x === false),
@@ -149,8 +162,9 @@ function fakeRun(scenario, timing = {}) {
   const dir = runs.length === 1 ? join(outRoot, runs[0]) : null;
   const run = dir && existsSync(join(dir, 'run.json')) ? JSON.parse(readFileSync(join(dir, 'run.json'), 'utf8')) : null;
   const sum = dir && existsSync(join(dir, 'summary.md')) ? readFileSync(join(dir, 'summary.md'), 'utf8') : '';
+  const walkLog = dir && existsSync(join(dir, 'walk.log')) ? readFileSync(join(dir, 'walk.log'), 'utf8') : '';
   const calls = tr.filter((x) => x[0] !== 'FOCUS' && x[0] !== 'UNKNOWN').map((x) => (x[0] === '-s' ? x.slice(2) : x));
-  return { code: r.code, out: r.out, tr, calls, dir, run, sum, files: dir ? readdirSync(dir) : [], phoneLeft: readdirSync(phoneDir).filter((f) => /-(raw|cand|log)\.txt$/.test(f)), unknown: tr.filter((x) => x[0] === 'UNKNOWN') };
+  return { code: r.code, out: r.out, tr, calls, dir, run, sum, walkLog, files: dir ? readdirSync(dir) : [], phoneLeft: readdirSync(phoneDir).filter((f) => /-(raw|cand|log)\.txt$/.test(f)), unknown: tr.filter((x) => x[0] === 'UNKNOWN') };
 }
 const isTour = (x) => x[0] === 'shell' && /^p=[0-9]+; /.test(x[1]);
 const stateOf = (X, s) => (X.run && X.run.memTour && X.run.memTour.states.find((e) => e.state === s)) || {};
@@ -204,7 +218,12 @@ if (want('t1')) {
 }
 
 /* ───────────── t2 .. t7 a tour pull that fails closed */
-const failCase = (key, label, scenario, timing, k, state, part, reason, extra = () => ({})) => {
+// The FAILED line of a fail case: exits = '<a> <b> <c>' when the answer was parsed (the fake's clock: 12 / 3 / 40 ms), else null.
+const esc = (x) => x.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
+const failedRe = (state, part, reason, exits) => new RegExp('^ {2}mem-tour ' + state + ' ' + part + ': FAILED \\(' + esc(reason) + '\\)'
+  + (exits ? '; exits ' + exits + ', [0-9]+ lines on the phone, [0-9]+ candidates, logcat 12 ms, prefilter 3 ms, filter 40 ms' : '') + '$');
+// opt: { exits, note (the throw text), rm: 'three' (right after the command) | 'pull' (after the pull) | 'none', noteInState (default true), back (0 | 1) }
+const failCase = (key, label, scenario, timing, k, state, part, reason, opt = {}, extra = () => ({})) => {
   if (!want(key)) return;
   const X = fakeRun(scenario, timing);
   const mt = X.run && X.run.memTour;
@@ -212,34 +231,48 @@ const failCase = (key, label, scenario, timing, k, state, part, reason, extra = 
   const order = ['s0', 's1', 's2', 's3', 's4', 's4t', 's5'];
   const later = order.slice(order.indexOf(state) + 1);
   const rest = afterTour(X, k);
-  const note = state + ' ' + part + ': the filtered log write failed (' + reason + '): the tour ends';
+  const note = opt.note || (state + ' ' + part + ': the filtered log write failed (' + reason + '): the tour ends');
+  const rm = opt.rm || 'three';
+  const cons = X.out.split(/\r?\n/), wl = X.walkLog.split(/\r?\n/);
+  const failedCons = cons.filter((l) => / FAILED \(/.test(l));
+  const fre = failedRe(state, part, reason, opt.exits || null);
+  const iPl = rest ? rest.findIndex((x) => x[0] === 'pull' && x[1] === '/data/local/tmp/adbwalk-log.txt') : -1;
   const t = {
     tourEnds: !!mt && mt.status === 'stopped' && (mt.note || '').includes('the tour ended in ' + state),
-    stateError: st.status === 'error' && (st.note || '').includes(note),
+    stateError: st.status === 'error' && (opt.noteInState === false || (st.note || '').includes(note)),
     laterSkipped: later.every((s) => stateOf(X, s).status === 'skipped'),
     kTourCmds: X.calls.filter(isTour).length === k,
-    threeRm: threeRm(rest),
-    noLogPullAfter: !!rest && !rest.some((x) => x[0] === 'pull' && x[1] === '/data/local/tmp/adbwalk-log.txt'),
+    rmRule: rm === 'three' ? threeRm(rest) : rm === 'pull' ? (iPl === 0 && rest[1][1] === RM.log && !rest.slice(2, 5).some((x) => x[1] === RM.raw)) : (iPl === 0 && rest[1][1] === RM.log && threeRm(rest.slice(2))),
+    noLogPullAfter: !!rest && (rm === 'three' ? !rest.some((x) => x[0] === 'pull' && x[1] === '/data/local/tmp/adbwalk-log.txt') : rest.filter((x) => x[0] === 'pull' && x[1] === '/data/local/tmp/adbwalk-log.txt').length === 1),
     noLaterDoor: !later.some((s) => sh(X).some((c) => c.includes('--es memtag ' + s))),
     restored: restored(X),
     notValid: /^Tour: NOT VALID/m.test(X.sum),
     noUnknown: X.unknown.length === 0,
     noPhoneFileLeft: X.phoneLeft.length === 0,
-    consoleNote: X.out.includes(note),
+    consoleNote: opt.noteInState === false || X.out.includes(note),
+    failedLine: failedCons.length === 1 && fre.test(failedCons[0]) && wl.filter((l) => / FAILED \(/.test(l)).length === 1 && wl.some((l) => /^[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3} /.test(l) && l.slice(13) === failedCons[0]),
+    recover: wl.filter((l) => l.endsWith(' recover: back once')).length === (opt.back || 0),
     ...extra(X, st, rest),
   };
-  ok(key + ' ' + label, F(t).length === 0, JSON.stringify(F(t)) + ' note=' + JSON.stringify(st.note) + '\n' + JSON.stringify(rest ? rest.slice(0, 4) : null) + '\n' + JSON.stringify(mt).slice(0, 900) + '\n' + X.out.slice(-1500));
+  ok(key + ' ' + label, F(t).length === 0, JSON.stringify(F(t)) + ' note=' + JSON.stringify(st.note) + ' failed=' + JSON.stringify(failedCons) + '\n' + JSON.stringify(rest ? rest.slice(0, 6) : null) + '\n' + JSON.stringify(mt).slice(0, 900) + '\n' + X.out.slice(-1500));
 };
-failCase('t2', 'a137 (s1 part 2: a = 137 -> logcat did not end in 45 s, the three rm, the tour ends in s1, Tour: NOT VALID)', 'scenario-tour-a137.json', { memTourOpens: 17 }, 3, 's1', 'part 2', 'logcat did not end in 45 s',
+failCase('t2', 'a137 (s1 part 2: a = 137 -> logcat did not end in 45 s, the three rm, the tour ends in s1, Tour: NOT VALID)', 'scenario-tour-a137.json', { memTourOpens: 17 }, 3, 's1', 'part 2', 'logcat did not end in 45 s', { exits: '137 1 1' },
   (X, st) => ({ s1PartsOne: JSON.stringify(st.parts) === JSON.stringify(['android-walk-mem-tour-s1-p1.txt']) && (st.pulls || []).length === 1 }));
-failCase('t3', 'a127 (s0 final pull: a = 127 -> the phone has no timeout command)', 'scenario-tour-a127.json', { memTourOpens: 3 }, 1, 's0', 'final pull', 'the phone has no timeout command');
-failCase('t4', 'garbage (s2 open pull: the answer is not readable)', 'scenario-tour-garbage.json', { memTourOpens: 3 }, 3, 's2', 'open pull', 'answer not readable',
+failCase('t3', 'a127 (s0 final pull: a = 127 -> the phone has no timeout command)', 'scenario-tour-a127.json', { memTourOpens: 3 }, 1, 's0', 'final pull', 'the phone has no timeout command', { exits: '127 0 0' });
+failCase('t4', 'garbage (s2 open pull: the answer is not readable; the recovery BACK in the photo chat)', 'scenario-tour-garbage.json', { memTourOpens: 3 }, 3, 's2', 'open pull', 'answer not readable', { back: 1 },
   (X) => ({ noSwipe: !sh(X).some((c) => /^input swipe /.test(c)) }));
-failCase('t5', 'b1c0 (s2 part 2: b = 1, c = 0 -> filter matched with no candidate)', 'scenario-tour-b1c0.json', { memTourOpens: 3 }, 5, 's2', 'part 2', 'filter matched with no candidate',
+failCase('t5', 'b1c0 (s2 part 2: b = 1, c = 0 -> filter matched with no candidate; the recovery BACK in the photo chat)', 'scenario-tour-b1c0.json', { memTourOpens: 3 }, 5, 's2', 'part 2', 'filter matched with no candidate', { exits: '0 1 0', back: 1 },
   (X, st) => ({ s2PartsOne: JSON.stringify(st.parts) === JSON.stringify(['android-walk-mem-tour-s2-p1.txt']) }));
-failCase('t6', 'c124 (s2 final pull: c = 124 -> the filter did not end in 45 s)', 'scenario-tour-c124.json', { memTourOpens: 3 }, 6, 's2', 'final pull', 'the filter did not end in 45 s');
-failCase('t7', 'localLimit (memTourPullSec 5, s1 part 1 never answers -> no answer in 35 s, the three rm remove the files the fake left)', 'scenario-tour-sleep.json', { memTourOpens: 9, memTourPullSec: 5 }, 2, 's1', 'part 1', 'no answer in 35 s',
+failCase('t6', 'c124 (s2 final pull: c = 124 -> the filter did not end in 45 s)', 'scenario-tour-c124.json', { memTourOpens: 3 }, 6, 's2', 'final pull', 'the filter did not end in 45 s', { exits: '0 0 124' });
+failCase('t7', 'localLimit (memTourPullSec 5, s1 part 1 never answers -> no answer in 35 s, the three rm remove the files the fake left)', 'scenario-tour-sleep.json', { memTourOpens: 9, memTourPullSec: 5 }, 2, 's1', 'part 1', 'no answer in 35 s', {},
   (X) => ({ fiveSecStages: (X.calls.find(isTour) || ['', ''])[1].split('timeout -s 9 5 ').length === 4 }));
+failCase('t8', 'pullFail (s1 part 1: a good answer, then the adb pull fails -> log pull failed, the tour ends)', 'scenario-tour-pullfail.json', { memTourOpens: 9 }, 2, 's1', 'part 1', 'log pull failed',
+  { exits: '0 1 1', rm: 'pull', note: 's1 part 1: log pull failed: the tour ends' }, (X) => ({ noLocalPart: !X.files.includes('android-walk-mem-tour-s1-p1.txt') }));
+failCase('t9', 'kGtR (s0 final pull: b = 0 and 99999 candidates > the lines on the phone -> answer not consistent, before the pull)', 'scenario-tour-kgtr.json', { memTourOpens: 3 }, 1, 's0', 'final pull', 'answer not consistent', { exits: '0 0 0' });
+failCase('t10', 'emptyLog (s0 final pull: c = 0 but the pulled log is empty -> answer not consistent after the pull, the local file removed)', 'scenario-tour-emptylog.json', { memTourOpens: 3 }, 1, 's0', 'final pull', 'answer not consistent',
+  { exits: '0 0 0', rm: 'after' }, (X) => ({ noLocalFile: !X.files.includes('android-walk-mem-tour-s0.txt') }));
+failCase('t11', 'earlierNote (a failed s1 chat check first, then s1 part 2: a = 137 -> the FAILED line in the console and walk.log)', 'scenario-tour-note-a137.json', { memTourOpens: 17 }, 3, 's1', 'part 2', 'logcat did not end in 45 s',
+  { exits: '137 1 1', noteInState: false }, (X, st) => ({ earlierNote: (st.note || '').includes('open 2: ') && !(st.note || '').includes('logcat did not end') }));
 
 const fails = results.filter(([, v]) => !v).length;
 console.log('\nb-tour-run: ' + (results.length - fails) + ' / ' + results.length + ' ok' + (fails ? ' — ' + fails + ' FAIL' : ''));

@@ -17,23 +17,35 @@
  * a helper the new code calls (Invoke-Shell, Invoke-Adb, Get-Pids, Remove-LocalFile, Read-TourLog, Get-Prop, Test-Same; the walk pins of other
  * batches hold those); the text of a note outside the lines held; summary.csv (unchanged by the contract; not held here).
  *   p1 command    — Get-TourPullCmd for pid 4301 and N 45 is EXACTLY the whole string of contract § 2 (written below, $script:LogRe inserted);
- *                   '' for a pid that is not 1..9 digits and for N not a whole number in 5..300 (its two guards, held by text, before the build)
+ *                   its head is `p=<pid>; umask 077;` then the EXIT trap that removes exactly the raw and the candidate file and the HUP trap
+ *                   `exit 129`; each of the three stages is wrapped in $script:TourStageWrap (sh -c 'sleep 0.05; exec "$0" "$@"': the toybox
+ *                   timeout race); '' for a pid that is not 1..9 digits and for N not a whole number in 5..300 (its two guards, held by text)
  *   p2 allowlist  — the `p=` branch of Test-ShellAllowed (8 statements) sits right after the printable-ASCII check and before the LogPull branch
  *                   and the `|` rule; it compares the WHOLE string (Test-Ordinal) with Get-TourPullCmd of the head pid; run in JavaScript it
  *                   accepts the command and refuses the near misses (another pid inside the body, `p=4301; rm -rf /`, a tail, N changed, the RE
- *                   changed, a prefilter literal changed or dropped, another file, a newline, no space, 10 digits, a leading space, `P=`)
+ *                   changed, a prefilter literal changed or dropped, another file, a newline, no space, 10 digits, a leading space, `P=`, the
+ *                   umask or a trap dropped or changed, a stage not wrapped, the wrap's sleep or exec changed)
  *   p3 whatLeaves — $script:LogRe, LogPullPrefix / Suffix, Get-LogPullCmd, Save-Log, PipedCmds, Assert-AdbCommand, Test-LocalPullTarget, PhoneShot,
  *                   PhoneLog and PhoneFiles are byte-identical to the base e2cc4ca9 (SHA-256); the last stage of the tour command is
  *                   `timeout -s 9 45 grep -E '<LogRe>' <cand> > /data/local/tmp/adbwalk-log.txt`; PhoneFiles holds exactly the shot and the log
  *                   (never raw / cand); the only pull of the tour pull is the phone log, as in Save-Log
- *   p4 prefilter  — every line that $script:LogRe accepts holds one of the six literals of the prefilter (generated lines of EACH alternative of
- *                   its message group and near misses); the six literals of the command = the six of the contract (in the pin and in the doc)
+ *   p4 prefilter  — STRUCTURE: each of the 5 alternatives of the message group of $script:LogRe has a required literal run (a run of literals
+ *                   and of groups of literals, every expansion of it) that holds one of the six literals of the prefilter, so no line that
+ *                   $script:LogRe accepts is dropped by the prefilter; SAMPLE: the same over lines GENERATED from $script:LogRe (each alternative,
+ *                   plus near misses); $script:LogRe itself is frozen by p3; the six literals of the command = the six of the contract (in the
+ *                   pin and in the doc)
  *   p5 cleanup    — the new ShellAllow line accepts exactly the raw and the candidate file (and the union of ShellAllow accepts exactly the four
- *                   phone files of the walk for `rm -f`); Restore-Phone removes shot, log, raw, cand (each its own try); Stop-TourLog = the three
- *                   rm -f (log, raw, cand) then the throw; every fail path of Save-TourLog after the command goes through Stop-TourLog
- *   p6 failTable  — the 12 fail lines of Save-TourLog in the contract order (§ 3: the local timeout, the answer, a = 127, a = 124 / 137, a != 0,
- *                   b / c = 124 / 137, b / c not 0 / 1, b = 1 and c = 0, the clock), the local limit 3 * N + 20, the answer regex of the contract
- *                   (run in JavaScript with the line-end rule of Save-TourLog), the start (= Save-Log's) and the success line / pulls entry
+ *                   phone files of the walk for `rm -f`); Restore-Phone removes shot, log, raw, cand (each its own try); Invoke-Preflight
+ *                   removes raw and cand (each its own try) right after Invoke-PendingRestore; Write-TourFail = the ONE FAILED line (fixed
+ *                   words and whole numbers: the exits and line counts when parsed, the times when the clock rose) and the recovery kind
+ *                   ('ui' only for the s2 parts and the open pull, else 'front'); Stop-TourLog = Write-TourFail, the three rm -f (log, raw,
+ *                   cand) then the throw; every fail path of Save-TourLog goes through Stop-TourLog, except the failed adb pull (Write-TourFail,
+ *                   then a throw that names the state, the part and "the tour ends")
+ *   p6 failTable  — the 14 fail lines of Save-TourLog in the contract order (§ 3: the local timeout, the answer, a = 127, a = 124 / 137, a != 0,
+ *                   b / c = 124 / 137, b / c not 0 / 1, b = 1 and c = 0, the clock, k > r or b = 0 not exactly when k >= 1; after the pull:
+ *                   the pulled count > k or c = 0 not exactly when it is >= 1, the local file removed), the parsed numbers passed from the
+ *                   a = 127 line on, the local limit 3 * N + 20, the answer regex of the contract (run in JavaScript with the ordinal line-end
+ *                   rule of Save-TourLog), the start (= Save-Log's) and the success line / pulls entry
  *   p7 parts      — s1: a part after open k+1 when (k+1) % memTourPartOpens = 0 and k+1 < asked, the last statement of the open loop; s2: a part
  *                   only in Invoke-MemTourViewer right after the success counter; Invoke-MemTourPart = the pull, the parts list, then logcat -c;
  *                   no other call (not in Invoke-MemTourTop, s0, s3, s4, s5); no logcat -c after the s2 open pull
@@ -69,6 +81,8 @@ const lines = (t) => t.split('\n').map((l) => l.trim()).filter(Boolean);
 const countOf = (t, s) => t.split(s).length - 1;
 const unq = (s) => s.replace(/''/g, "'");
 const jsRe = (ps) => new RegExp(ps.replace(/\\z$/, '$'));
+// Split a shell line on `; ` outside single quotes (the stage wrap holds `; ` inside its quotes).
+const splitTop = (c) => { const out = []; let cur = '', q = false; for (let i = 0; i < c.length; i++) { const ch = c[i]; if (ch === "'") q = !q; if (!q && c.startsWith('; ', i)) { out.push(cur); cur = ''; i++; continue; } cur += ch; } out.push(cur); return out; };
 const lit = (D, name) => { const m = new RegExp('^\\$script:' + name + " = '((?:[^']|'')*)'\\s*$", 'm').exec(D); return m ? unq(m[1]) : null; };
 const F = (o) => Object.entries(o).filter(([, v]) => v !== true).map(([k]) => k);
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -84,10 +98,13 @@ export const BASE = {
 };
 // The six literals of the prefilter, word for word from contract § 2.
 export const CONTRACT_SIX = ['[P1]', '[CDPERF]', 'Starting Spixi ', 'Network client connected to ', 'Received Hello: Node version ', '[FLAGS] warmidle='];
+// The wrap of each stage (contract section 2: the toybox timeout race) and the head of the command (the umask, the two traps).
+export const WRAP = `sh -c 'sleep 0.05; exec "$0" "$@"'`;
+export const HEAD = "p=4301; umask 077; trap 'rm -f /data/local/tmp/adbwalk-raw.txt /data/local/tmp/adbwalk-cand.txt' EXIT; trap 'exit 129' HUP; ";
 // Contract § 2, the whole command for pid 4301 and N 45; <LOGRE> = $script:LogRe unchanged.
-export const expectCmd = (logRe) => "p=4301; t0=$(date +%s%N); timeout -s 9 45 logcat -d --pid=$p -v threadtime -s DOTNET:I > /data/local/tmp/adbwalk-raw.txt; a=$?; t1=$(date +%s%N); "
-  + "timeout -s 9 45 grep -F -e '[P1]' -e '[CDPERF]' -e 'Starting Spixi ' -e 'Network client connected to ' -e 'Received Hello: Node version ' -e '[FLAGS] warmidle=' /data/local/tmp/adbwalk-raw.txt > /data/local/tmp/adbwalk-cand.txt; b=$?; t2=$(date +%s%N); "
-  + "timeout -s 9 45 grep -E '" + logRe + "' /data/local/tmp/adbwalk-cand.txt > /data/local/tmp/adbwalk-log.txt; c=$?; t3=$(date +%s%N); "
+export const expectCmd = (logRe) => HEAD + "t0=$(date +%s%N); timeout -s 9 45 " + WRAP + " logcat -d --pid=$p -v threadtime -s DOTNET:I > /data/local/tmp/adbwalk-raw.txt; a=$?; t1=$(date +%s%N); "
+  + "timeout -s 9 45 " + WRAP + " grep -F -e '[P1]' -e '[CDPERF]' -e 'Starting Spixi ' -e 'Network client connected to ' -e 'Received Hello: Node version ' -e '[FLAGS] warmidle=' /data/local/tmp/adbwalk-raw.txt > /data/local/tmp/adbwalk-cand.txt; b=$?; t2=$(date +%s%N); "
+  + "timeout -s 9 45 " + WRAP + " grep -E '" + logRe + "' /data/local/tmp/adbwalk-cand.txt > /data/local/tmp/adbwalk-log.txt; c=$?; t3=$(date +%s%N); "
   + 'r=$(wc -l < /data/local/tmp/adbwalk-raw.txt); k=$(wc -l < /data/local/tmp/adbwalk-cand.txt); rm -f /data/local/tmp/adbwalk-raw.txt /data/local/tmp/adbwalk-cand.txt; echo tourpull $a $b $c $r $k $t0 $t1 $t2 $t3';
 export const CONTRACT_ANSWER_RE = '^tourpull ([0-9]{1,3}) ([0-9]{1,3}) ([0-9]{1,3}) ([0-9]{1,9}) ([0-9]{1,9}) ([0-9]{1,20}) ([0-9]{1,20}) ([0-9]{1,20}) ([0-9]{1,20})\\z';
 export const SA_BRANCH = ["if ($Cmd.StartsWith('p=', [System.StringComparison]::Ordinal)) {", "if ($Cmd -cmatch '^p=([0-9]{1,9}); ') {", '$tp = Get-TourPullCmd $Matches[1]', 'if (-not $tp) { return $false }', 'return (Test-Ordinal $Cmd $tp)', '}', 'return $false', '}'];
@@ -101,7 +118,7 @@ const splitPlus = (e) => { const out = []; let cur = '', q = false; for (let i =
 export function evalTourCmd(D, pid, n) {
   const body = lines(fnPS(D, 'Get-TourPullCmd'));
   const env = { $ProcId: String(pid) };
-  for (const v of ['PhoneRaw', 'PhoneCand', 'PhoneLog', 'LogRe', 'TourPrefilter']) env['$script:' + v] = lit(D, v);
+  for (const v of ['PhoneRaw', 'PhoneCand', 'PhoneLog', 'LogRe', 'TourPrefilter', 'TourStageWrap']) env['$script:' + v] = lit(D, v);
   const keys = (/memTourPullSec = @\(([0-9]+), ([0-9]+)\)/.exec(D) || []);
   const bad = [];
   let ret = null;
@@ -187,9 +204,11 @@ export default async function (h) {
     badN: [4, 301, 0, 4.5, NaN, -45].every((n) => empty('4301', n)),
     guardsFirst: body1[1] === GUARD_PID && body1[2] === LOOKUPS[0] && body1[3] === LOOKUPS[1] && body1[4] === GUARD_N && iBuild > 4,
     oneSource: countOf(D, "$script:Tm['memTourPullSec']") === 2 && countOf(D, 'Get-TourPullCmd') === 3 && countOf(fn('Save-TourLog'), '$cmd = Get-TourPullCmd ([string]$ids[0])') === 1,
+    umaskTrapHead: e45.cmd.startsWith(HEAD + 't0=$(date +%s%N); ') && countOf(e45.cmd, 'umask ') === 1 && countOf(e45.cmd, 'trap ') === 2,
+    wrapThree: lit(D, 'TourStageWrap') === WRAP && countOf(e45.cmd, 'timeout -s 9 45 ' + WRAP + ' ') === 3 && countOf(e45.cmd, 'timeout ') === 3 && countOf(e45.cmd, 'sh -c ') === 3,
   };
   ok(F(p1).length === 0,
-    '★ tourfix A (p1 command): Get-TourPullCmd, evaluated from its own statements, builds for pid 4301 and N 45 EXACTLY the one-line command of contract § 2 (logcat of the pid to adbwalk-raw.txt, the grep -F prefilter of the six literals to adbwalk-cand.txt, the unchanged grep -E \'$script:LogRe\' to adbwalk-log.txt, each under timeout -s 9 N with its exit code and the phone clock, the two line counts, rm -f of raw and cand, `echo tourpull $a $b $c $r $k $t0 $t1 $t2 $t3`); it returns \'\' for a pid that is not 1..9 digits and for N not a whole number in 5..300 (its two guards, held by text, before the build); N is read only from timing.memTourPullSec — failing: ' + JSON.stringify(F(p1)) + ' bad=' + JSON.stringify(e45.bad) + (e45.cmd === want ? '' : '\n   got:  ' + e45.cmd.slice(0, 400) + '\n   want: ' + want.slice(0, 400)));
+    '★ tourfix A (p1 command): Get-TourPullCmd, evaluated from its own statements, builds for pid 4301 and N 45 EXACTLY the one-line command of contract § 2 (the head `p=4301; umask 077;`, the EXIT trap `rm -f` of exactly the raw and the candidate file, the HUP trap `exit 129`; each stage as `timeout -s 9 45 sh -c \'sleep 0.05; exec "$0" "$@"\' <command>`, the wrap against the toybox timeout race; logcat of the pid to adbwalk-raw.txt, the grep -F prefilter of the six literals to adbwalk-cand.txt, the unchanged grep -E \'$script:LogRe\' to adbwalk-log.txt, each under timeout -s 9 N with its exit code and the phone clock, the two line counts, rm -f of raw and cand, `echo tourpull $a $b $c $r $k $t0 $t1 $t2 $t3`); it returns \'\' for a pid that is not 1..9 digits and for N not a whole number in 5..300 (its two guards, held by text, before the build); N is read only from timing.memTourPullSec — failing: ' + JSON.stringify(F(p1)) + ' bad=' + JSON.stringify(e45.bad) + (e45.cmd === want ? '' : '\n   got:  ' + e45.cmd.slice(0, 400) + '\n   want: ' + want.slice(0, 400)));
 
   /* ── p2 · the allowlist branch ── */
   const sa = st('Test-ShellAllowed');
@@ -212,8 +231,11 @@ export default async function (h) {
   const NEAR = [
     C.replace('--pid=$p ', '--pid=4302 '), 'p=4301; rm -rf /', C + '; rm -rf /', C + ' ', C.replace('timeout -s 9 45 ', 'timeout -s 9 46 '), C.split('timeout -s 9 45 ').join('timeout -s 9 46 '),
     C.replace('{1,40}', '{1,41}'), C.replace(LOGRE, LOGRE.slice(0, -1)), C.replace("-e '[P1]'", "-e '[P2]'"), C.replace(" -e '[FLAGS] warmidle='", ''), C.replace('/data/local/tmp/adbwalk-raw.txt;', '/sdcard/adbwalk-raw.txt;'),
-    C.replace('rm -f /data/local/tmp/adbwalk-raw.txt /data/local/tmp/adbwalk-cand.txt', 'rm -f /data/local/tmp/adbwalk-raw.txt /data/local/tmp/adbwalk-shot.png'), C.replace('echo tourpull', 'cat /data/local/tmp/adbwalk-log.txt; echo tourpull'),
+    C.replace('; rm -f /data/local/tmp/adbwalk-raw.txt /data/local/tmp/adbwalk-cand.txt; echo ', '; rm -f /data/local/tmp/adbwalk-raw.txt /data/local/tmp/adbwalk-shot.png; echo '), C.replace('echo tourpull', 'cat /data/local/tmp/adbwalk-log.txt; echo tourpull'),
     C + '\n', C.replace('p=4301; ', 'p=4301;'), C.replace('p=4301; ', 'p=1234567890; '), ' ' + C, C.replace('p=4301; ', 'P=4301; '), C.replace('p=4301; ', 'p=4301 ; '), C.replace('\u0020', '\u00a0'),
+    C.replace('umask 077; ', ''), C.replace('umask 077; ', 'umask 022; '), C.replace(" EXIT; ", ' INT; '), C.replace("trap 'exit 129' HUP; ", ''), C.replace("trap 'rm -f /data/local/tmp/adbwalk-raw.txt /data/local/tmp/adbwalk-cand.txt' EXIT; ", ''),
+    C.replace("trap 'rm -f /data/local/tmp/adbwalk-raw.txt /data/local/tmp/adbwalk-cand.txt' EXIT", "trap 'rm -f /data/local/tmp/adbwalk-raw.txt /data/local/tmp/adbwalk-shot.png' EXIT"), C.replace('timeout -s 9 45 ' + WRAP + ' grep -E ', 'timeout -s 9 45 grep -E '),
+    C.split('sleep 0.05; ').join('sleep 0; '), C.replace('exec "$0" "$@"', '"$0" "$@"'), C.replace(WRAP + ' logcat ', WRAP + ' sh -c logcat '),
   ];
   const nearOpen = NEAR.map((c, i) => [i, model(c)]).filter(([, v]) => v !== false).map(([i, v]) => i + ':' + v);
   const p2 = {
@@ -221,11 +243,11 @@ export default async function (h) {
     afterAscii: iA > 0 && iB === iA + 1,
     beforeLogPullAndPipe: iL > iB + SA_BRANCH.length - 1 && iP > iL,
     accepts: model(C) === true && model(evalTourCmd(D, '1', 45).cmd) === true && model(evalTourCmd(D, '999999999', 45).cmd) === true,
-    nearMisses: NEAR.length === 20 && new Set(NEAR).size === 20 && !NEAR.includes(C) && nearOpen.length === 0,
+    nearMisses: NEAR.length === 30 && new Set(NEAR).size === 30 && !NEAR.includes(C) && nearOpen.length === 0,
     viaAssert: same(st('Assert-AdbCommand').filter((l) => l.includes("Test-Ordinal $verb 'shell'")), ["elseif (Test-Ordinal $verb 'shell') { $ok = ($A.Count -eq 2 -and (Test-ShellAllowed $A[1])) }"]),
   };
   ok(F(p2).length === 0,
-    '★ tourfix A (p2 allowlist): the `p=` branch of Test-ShellAllowed (8 statements, held by text) sits right after the printable-ASCII check and before the LogPull branch and the `|` rule; a command that starts with p= must match ^p=([0-9]{1,9}); and be ordinal-equal (Test-Ordinal) to Get-TourPullCmd of that pid, else it is refused; run in JavaScript it accepts the command (pids 4301, 1, 999999999) and refuses 20 near misses (another pid inside the body, `p=4301; rm -rf /`, a tail, a space, N 46 in one stage or all, the RE changed or cut, a prefilter literal changed or dropped, the raw file elsewhere, another file in the rm, an extra cat, a newline, no space after the head, 10 digits, a leading space, `P=`, a space before the semicolon, a no-break space) — failing: ' + JSON.stringify(F(p2)) + ' open=' + JSON.stringify(nearOpen));
+    '★ tourfix A (p2 allowlist): the `p=` branch of Test-ShellAllowed (8 statements, held by text) sits right after the printable-ASCII check and before the LogPull branch and the `|` rule; a command that starts with p= must match ^p=([0-9]{1,9}); and be ordinal-equal (Test-Ordinal) to Get-TourPullCmd of that pid, else it is refused; run in JavaScript it accepts the command (pids 4301, 1, 999999999) and refuses 30 near misses (another pid inside the body, `p=4301; rm -rf /`, a tail, a space, N 46 in one stage or all, the RE changed or cut, a prefilter literal changed or dropped, the raw file elsewhere, another file in the rm, an extra cat, a newline, no space after the head, 10 digits, a leading space, `P=`, a space before the semicolon, a no-break space, the umask dropped or 022, the EXIT trap on INT or dropped or naming the shot, the HUP trap dropped, the filter stage not wrapped, sleep 0 in the wrap, the wrap without exec, a stage wrapped twice) — failing: ' + JSON.stringify(F(p2)) + ' open=' + JSON.stringify(nearOpen));
 
   /* ── p3 · what leaves the phone ── */
   const shaFn = (n) => sha(lines(fn(n)).join('\n'));
@@ -233,7 +255,7 @@ export default async function (h) {
   const pipedSha = sha(lines(allow.slice(iPi, allow.indexOf('$pe = ', iPi))).join('\n'));
   const lineSha = (p) => sha(DL.filter((l) => l.startsWith(p)).join('\n'));
   const lineOne = (p) => DL.filter((l) => l.startsWith(p)).length === 1;
-  const stages = C.split('; ');
+  const stages = splitTop(C);
   const last = stages.filter((s) => s.includes(' > /data/local/tmp/adbwalk-log.txt'));
   const PULL = "$r = Invoke-Adb -AdbArgs @('pull', $script:PhoneLog, $local) -TimeoutSec 120";
   const stl = st('Save-TourLog');
@@ -241,20 +263,20 @@ export default async function (h) {
     frozenFns: ['Get-LogPullCmd', 'Save-Log', 'Test-LocalPullTarget', 'Assert-AdbCommand'].every((n) => fn(n).length > 0 && shaFn(n) === BASE[n]),
     frozenPiped: iPi >= 0 && pipedSha === BASE.piped,
     frozenLines: ['$script:LogRe ', '$script:LogPullPrefix ', '$script:LogPullSuffix ', '$script:PhoneShot ', '$script:PhoneLog ', '$script:PhoneFiles '].every((p) => lineOne(p) && lineSha(p) === BASE[p]),
-    lastStage: same(last, ["timeout -s 9 45 grep -E '" + LOGRE + "' /data/local/tmp/adbwalk-cand.txt > /data/local/tmp/adbwalk-log.txt"]) && countOf(C, '>') === 3 && countOf(C, 'adbwalk-log.txt') === 1,
+    lastStage: same(last, ['timeout -s 9 45 ' + WRAP + " grep -E '" + LOGRE + "' /data/local/tmp/adbwalk-cand.txt > /data/local/tmp/adbwalk-log.txt"]) && countOf(C, '>') === 3 && countOf(C, 'adbwalk-log.txt') === 1,
     rawCandNotPullable: lit(D, 'PhoneRaw') === '/data/local/tmp/adbwalk-raw.txt' && lit(D, 'PhoneCand') === '/data/local/tmp/adbwalk-cand.txt' && DL.includes('$script:PhoneFiles = @($script:PhoneShot, $script:PhoneLog)')
       && countOf(D, '$script:PhoneFiles') === 2 && !DL.some((l) => /pull/.test(l) && /PhoneRaw|PhoneCand|adbwalk-(raw|cand)/.test(l)),
     onePull: stl.filter((l) => l === PULL).length === 1 && stl.filter((l) => /Invoke-Adb/.test(l)).length === 1 && countOf(fn('Save-Log'), PULL) === 1
       && stl.indexOf("[void](Invoke-Shell ('rm -f ' + $script:PhoneLog))") === stl.indexOf(PULL) + 1,
   };
   ok(F(p3).length === 0,
-    '★ tourfix A (p3 whatLeaves): $script:LogRe, LogPullPrefix / Suffix, Get-LogPullCmd, Save-Log, PipedCmds, Assert-AdbCommand, Test-LocalPullTarget, PhoneShot, PhoneLog and PhoneFiles are byte-identical to the base e2cc4ca9 (SHA-256); the ONE stage of the tour command that writes the phone log is `timeout -s 9 45 grep -E \'<$script:LogRe>\' /data/local/tmp/adbwalk-cand.txt > /data/local/tmp/adbwalk-log.txt` (the old filter, on a subset of the lines); PhoneFiles = the shot and the log only (raw and cand are never pullable, no pull names them); Save-TourLog pulls only the phone log, as Save-Log, then rm -f of it — failing: ' + JSON.stringify(F(p3)));
+    '★ tourfix A (p3 whatLeaves): $script:LogRe, LogPullPrefix / Suffix, Get-LogPullCmd, Save-Log, PipedCmds, Assert-AdbCommand, Test-LocalPullTarget, PhoneShot, PhoneLog and PhoneFiles are byte-identical to the base e2cc4ca9 (SHA-256); the ONE stage of the tour command that writes the phone log is `timeout -s 9 45 sh -c \'sleep 0.05; exec "$0" "$@"\' grep -E \'<$script:LogRe>\' /data/local/tmp/adbwalk-cand.txt > /data/local/tmp/adbwalk-log.txt` (the old filter, on a subset of the lines); PhoneFiles = the shot and the log only (raw and cand are never pullable, no pull names them); Save-TourLog pulls only the phone log, as Save-Log, then rm -f of it — failing: ' + JSON.stringify(F(p3)));
 
   /* ── p4 · the prefilter covers every branch of $script:LogRe ── */
   const pre = lit(D, 'TourPrefilter') || '';
   const six = [...pre.matchAll(/-e '([^']*)'/g)].map((m) => m[1]);
   const docPath = join(root, 'docs/contract-tourfix.md');
-  const docLine = existsSync(docPath) ? (readFileSync(docPath, 'utf8').split('\n').find((l) => l.startsWith('p=<pid>; t0=')) || '') : '';
+  const docLine = existsSync(docPath) ? (readFileSync(docPath, 'utf8').split('\n').find((l) => l.startsWith('p=<pid>; umask 077; ')) || '') : '';
   const docSix = [...docLine.matchAll(/-e '([^']*)'/g)].map((m) => m[1]);
   let gen = { per: [], kept: 0, miss: [], err: '' };
   try {
@@ -284,15 +306,29 @@ export default async function (h) {
       gen.per.push(made + '/' + acc);
     }
     gen.alts = msg.alts.length;
+    // STRUCTURE: the required literal runs of each alternative (a run = consecutive literals and groups whose alternatives are all literal, with
+    // every expansion); an alternative is covered when one of its runs holds one of the six literals in EVERY expansion.
+    const cart = (A, B) => { const o = new Set(); for (const x of A) for (const y of B) o.add(x + y); return o; };
+    const litOnly = (nd) => {
+      if (nd.t === 'lit') return new Set([nd.s]);
+      if (nd.t === 'anchor') return new Set(['']);
+      if (nd.t === 'grp') { const o = new Set(); for (const al of nd.a.alts) { const L = litSeq(al); if (!L) return null; for (const x of L) o.add(x); } return o; }
+      if (nd.t === 'q' && nd.min === nd.max && nd.min >= 1) { const L = litOnly(nd.a); if (!L) return null; let o = new Set(['']); for (let k = 0; k < nd.min; k++) o = cart(o, L); return o; }
+      return null;
+    };
+    const litSeq = (sq) => { let o = new Set(['']); for (const it of sq.items) { const L = litOnly(it); if (!L) return null; o = cart(o, L); } return o; };
+    const runsOf = (sq) => { const out = []; let cur = new Set(['']); for (const it of sq.items) { const L = litOnly(it); if (L) cur = cart(cur, L); else { out.push(cur); cur = new Set(['']); } } out.push(cur); return out; };
+    gen.struct = msg.alts.map((al) => runsOf(al).some((R) => [...R].every((x) => six.some((l) => x.includes(l)))));
   } catch (e) { gen.err = String(e.message || e); }
   const p4 = {
-    sixFromCommand: same(six, CONTRACT_SIX) && pre === 'grep -F ' + CONTRACT_SIX.map((s) => "-e '" + s + "'").join(' ') && stages.filter((s) => s.startsWith('timeout -s 9 45 grep -F ')).length === 1,
+    sixFromCommand: same(six, CONTRACT_SIX) && pre === 'grep -F ' + CONTRACT_SIX.map((s) => "-e '" + s + "'").join(' ') && stages.filter((s) => s.startsWith('timeout -s 9 45 ' + WRAP + ' grep -F ')).length === 1,
+    structural: !gen.err && Array.isArray(gen.struct) && gen.struct.length === 5 && gen.struct.every((x) => x === true),
     sixFromDoc: same(docSix, CONTRACT_SIX),
     generated: !gen.err && gen.alts === 5 && gen.per.length === 5 && gen.per.every((x) => Number(x.split('/')[1]) >= 300),
     covered: !gen.err && gen.miss.length === 0 && gen.kept > 1500,
   };
   ok(F(p4).length === 0,
-    '★ tourfix A (p4 prefilter): every line that $script:LogRe accepts holds one of the six literals of the prefilter ([P1] · [CDPERF] · "Starting Spixi " · "Network client connected to " · "Received Hello: Node version " · "[FLAGS] warmidle="), so the prefilter only drops lines the filter drops too — a property test over lines GENERATED from $script:LogRe (300 per alternative of its message group, 5 alternatives, each with 6 random near misses, kept when $script:LogRe accepts them; ' + gen.kept + ' kept, per alternative made/accepted ' + gen.per.join(' ') + '); the six literals of $script:TourPrefilter equal the six of contract § 2 (in this pin and in docs/contract-tourfix.md) — failing: ' + JSON.stringify(F(p4)) + ' ' + gen.err + ' ' + JSON.stringify(gen.miss.slice(0, 3)) + ' six=' + JSON.stringify(six) + ' doc=' + JSON.stringify(docSix));
+    '★ tourfix A (p4 prefilter): every line that $script:LogRe accepts holds one of the six literals of the prefilter ([P1] · [CDPERF] · "Starting Spixi " · "Network client connected to " · "Received Hello: Node version " · "[FLAGS] warmidle="), so the prefilter only drops lines the filter drops too — the PROOF is structural: each of the 5 alternatives of the message group of $script:LogRe (frozen by p3) has a required literal run whose every expansion holds one of the six (' + JSON.stringify(gen.struct) + '); a SAMPLED property test adds lines GENERATED from $script:LogRe (300 per alternative of its message group, 5 alternatives, each with 6 random near misses, kept when $script:LogRe accepts them; ' + gen.kept + ' kept, per alternative made/accepted ' + gen.per.join(' ') + '); the six literals of $script:TourPrefilter equal the six of contract § 2 (in this pin and in docs/contract-tourfix.md) — failing: ' + JSON.stringify(F(p4)) + ' ' + gen.err + ' ' + JSON.stringify(gen.miss.slice(0, 3)) + ' six=' + JSON.stringify(six) + ' doc=' + JSON.stringify(docSix));
 
   /* ── p5 · cleanup ── */
   const iS = allow.indexOf('$script:ShellAllow = @(');
@@ -308,7 +344,14 @@ export default async function (h) {
   const rp = st('Restore-Phone');
   const RP4 = ['PhoneShot', 'PhoneLog', 'PhoneRaw', 'PhoneCand'].map((v) => "try { [void](Invoke-Shell ('rm -f ' + $script:" + v + ')) } catch { }');
   const iRp = rp.indexOf(RP4[0]);
-  const STOP = ['{', "[void](Invoke-Shell ('rm -f ' + $script:PhoneLog))", "[void](Invoke-Shell ('rm -f ' + $script:PhoneRaw))", "[void](Invoke-Shell ('rm -f ' + $script:PhoneCand))",
+  const FAILLINE = ['{', "$line = '  mem-tour ' + $St.Name + ' ' + $Part + ': FAILED (' + $Reason + ')'", 'if ($null -ne $Num) {',
+    "$line += '; exits ' + $Num.A + ' ' + $Num.B + ' ' + $Num.C + ', ' + $Num.R + ' lines on the phone, ' + $Num.K + ' candidates'",
+    "if ($null -ne $Num.Lm) { $line += ', logcat ' + $Num.Lm + ' ms, prefilter ' + $Num.Pm + ' ms, filter ' + $Num.Fm + ' ms' }", '}', 'Say-Log $line',
+    "if (($St.Name -ceq 's2') -and ($Part -cne 'final pull')) { $script:MemTourRecover = 'ui' } else { $script:MemTourRecover = 'front' }", '}'];
+  const PULLFAIL = ['if ($r.ExitCode -ne 0 -or $r.TimedOut -or -not (Test-Path -LiteralPath $local)) {', "$left = ''", "if (-not (Remove-LocalFile $local)) { $left = ', local file not deleted' }",
+    "$why = 'log ' + (Get-AdbWhy $r) + $left", 'Write-TourFail $St $Part $why $num', "throw ('ADBWALK-REP: ' + $St.Name + ' ' + $Part + ': ' + $why + ': the tour ends')", '}'];
+  const pf = st('Invoke-Preflight'), iPr = pf.indexOf('Invoke-PendingRestore');
+  const STOP = ['{', 'Write-TourFail $St $Part $Reason $Num', "[void](Invoke-Shell ('rm -f ' + $script:PhoneLog))", "[void](Invoke-Shell ('rm -f ' + $script:PhoneRaw))", "[void](Invoke-Shell ('rm -f ' + $script:PhoneCand))",
     "throw ('ADBWALK-REP: ' + $St.Name + ' ' + $Part + ': the filtered log write failed (' + $Reason + '): the tour ends')", '}'];
   const iCmd = stl.indexOf('$cmd = Get-TourPullCmd ([string]$ids[0])'), iPull = stl.indexOf(PULL);
   const failZone = iCmd > 0 && iPull > iCmd ? stl.slice(iCmd, iPull) : [];
@@ -317,32 +360,41 @@ export default async function (h) {
     rmExactlyTwo: RM_OK.every((c) => rmRe.test(c)) && RM_BAD.every((c) => !rmRe.test(c)),
     unionRm: ALL_RM.every((c) => all.some((r) => r.test(c))) && RM_BAD.filter((c) => !/log\.txt$|shot\.png$/.test(c)).every((c) => !all.some((r) => r.test(c))),
     restoreFour: iRp > 0 && same(rp.slice(iRp, iRp + 4), RP4) && RP4.every((l) => rp.filter((x) => x === l).length === 1),
-    stopBody: same(st('Stop-TourLog'), STOP) && /^function Stop-TourLog\(\$St, \[string\]\$Part, \[string\]\$Reason\) \{$/m.test(D),
-    everyFailStops: failZone.length > 10 && failZone.filter((l) => /\bthrow\b/.test(l)).length === 0 && failZone.filter((l) => l.includes('Stop-TourLog $St $Part ')).length === 12
-      && stl.filter((l) => l.includes('Stop-TourLog')).length === 12 && countOf(D, 'Stop-TourLog ') === 12,
+    preflightRm: iPr > 0 && pf[iPr + 1] === RP4[2] && pf[iPr + 2] === RP4[3] && countOf(D, RP4[2]) === 2 && countOf(D, RP4[3]) === 2,
+    stopBody: same(st('Stop-TourLog'), STOP) && /^function Stop-TourLog\(\$St, \[string\]\$Part, \[string\]\$Reason, \$Num = \$null\) \{$/m.test(D),
+    failLine: same(st('Write-TourFail'), FAILLINE) && /^function Write-TourFail\(\$St, \[string\]\$Part, \[string\]\$Reason, \$Num\) \{$/m.test(D) && countOf(D, 'Write-TourFail $St $Part ') === 2,
+    pullFailEnds: iPull > 0 && same(stl.slice(iPull + 2, iPull + 2 + PULLFAIL.length), PULLFAIL) && stl.filter((l) => /\bthrow\b/.test(l)).length === 2,
+    everyFailStops: failZone.length > 10 && failZone.filter((l) => /\bthrow\b/.test(l)).length === 0 && failZone.filter((l) => l.includes('Stop-TourLog $St $Part ')).length === 13
+      && stl.filter((l) => l.includes('Stop-TourLog')).length === 14 && countOf(D, 'Stop-TourLog ') === 14,
   };
   ok(F(p5).length === 0,
-    '★ tourfix A (p5 cleanup): the ONE new ShellAllow line \'^rm -f /data/local/tmp/adbwalk-(raw|cand)\\.txt\\z\' accepts exactly `rm -f` of the raw and of the candidate file (JavaScript: 12 near misses refused; the whole ShellAllow accepts `rm -f` of exactly the four phone files of the walk); Restore-Phone removes shot, log, raw and cand, each in its own try; Stop-TourLog = rm -f of the log, the raw and the candidate file, then the throw `ADBWALK-REP: <state> <part>: the filtered log write failed (<reason>): the tour ends`; every fail path of Save-TourLog between the command and the pull is one of its 12 Stop-TourLog calls (no other throw there) — failing: ' + JSON.stringify(F(p5)));
+    '★ tourfix A (p5 cleanup): the ONE new ShellAllow line \'^rm -f /data/local/tmp/adbwalk-(raw|cand)\\.txt\\z\' accepts exactly `rm -f` of the raw and of the candidate file (JavaScript: 12 near misses refused; the whole ShellAllow accepts `rm -f` of exactly the four phone files of the walk); Restore-Phone removes shot, log, raw and cand, each in its own try; Invoke-Preflight removes raw and cand (each its own try, right after Invoke-PendingRestore); Write-TourFail writes the ONE line `  mem-tour <state> <part>: FAILED (<reason>)` (+ `; exits <a> <b> <c>, <r> lines on the phone, <k> candidates` when parsed, + the three times when the clock rose) and sets the recovery (\'ui\' only for the s2 parts and the open pull, else \'front\'); Stop-TourLog = Write-TourFail, rm -f of the log, the raw and the candidate file, then the throw `ADBWALK-REP: <state> <part>: the filtered log write failed (<reason>): the tour ends`; every fail path of Save-TourLog between the command and the pull is one of its 13 Stop-TourLog calls (no other throw there), one more after the pull (the pulled count), and a failed adb pull = Write-TourFail and the throw `<state> <part>: log pull failed...: the tour ends` — failing: ' + JSON.stringify(F(p5)));
 
   /* ── p6 · the fail table ── */
   const FAILS = [
     "if (-not $cmd) { Stop-TourLog $St $Part 'no pull command' }",
     "if ($w.TimedOut) { Stop-TourLog $St $Part ('no answer in ' + $lim + ' s') }",
     "if ($w.ExitCode -ne 0 -or -not $m.Success) { Stop-TourLog $St $Part 'answer not readable' }",
-    "if ($a -eq 127) { Stop-TourLog $St $Part 'the phone has no timeout command' }",
-    "if ($a -eq 124 -or $a -eq 137) { Stop-TourLog $St $Part ('logcat did not end in ' + $n + ' s') }",
-    "if ($a -ne 0) { Stop-TourLog $St $Part ('logcat exit ' + $a) }",
-    "if ($b -eq 124 -or $b -eq 137) { Stop-TourLog $St $Part ('the prefilter did not end in ' + $n + ' s') }",
-    "if ($c -eq 124 -or $c -eq 137) { Stop-TourLog $St $Part ('the filter did not end in ' + $n + ' s') }",
-    "if ($b -ne 0 -and $b -ne 1) { Stop-TourLog $St $Part ('prefilter exit ' + $b) }",
-    "if ($c -ne 0 -and $c -ne 1) { Stop-TourLog $St $Part ('filter exit ' + $c) }",
-    "if ($b -eq 1 -and $c -eq 0) { Stop-TourLog $St $Part 'filter matched with no candidate' }",
-    "if (-not ($t0 -le $t1 -and $t1 -le $t2 -and $t2 -le $t3)) { Stop-TourLog $St $Part 'phone clock not readable' }",
+    "if ($a -eq 127) { Stop-TourLog $St $Part 'the phone has no timeout command' $num }",
+    "if ($a -eq 124 -or $a -eq 137) { Stop-TourLog $St $Part ('logcat did not end in ' + $n + ' s') $num }",
+    "if ($a -ne 0) { Stop-TourLog $St $Part ('logcat exit ' + $a) $num }",
+    "if ($b -eq 124 -or $b -eq 137) { Stop-TourLog $St $Part ('the prefilter did not end in ' + $n + ' s') $num }",
+    "if ($c -eq 124 -or $c -eq 137) { Stop-TourLog $St $Part ('the filter did not end in ' + $n + ' s') $num }",
+    "if ($b -ne 0 -and $b -ne 1) { Stop-TourLog $St $Part ('prefilter exit ' + $b) $num }",
+    "if ($c -ne 0 -and $c -ne 1) { Stop-TourLog $St $Part ('filter exit ' + $c) $num }",
+    "if ($b -eq 1 -and $c -eq 0) { Stop-TourLog $St $Part 'filter matched with no candidate' $num }",
+    "if (-not ($t0 -le $t1 -and $t1 -le $t2 -and $t2 -le $t3)) { Stop-TourLog $St $Part 'phone clock not readable' $num }",
+    "if (($kc -gt $rc) -or (($b -eq 0) -ne ($kc -ge 1))) { Stop-TourLog $St $Part 'answer not consistent' $num }",
+    "Stop-TourLog $St $Part ('answer not consistent' + $left) $num",
   ];
+  const NUM = ['$num = @{ A = $a; B = $b; C = $c; R = $rc; K = $kc; Lm = $null; Pm = $null; Fm = $null }', 'if ($t0 -le $t1 -and $t1 -le $t2 -and $t2 -le $t3) {',
+    '$num.Lm = [long][decimal]::Floor(($t1 - $t0) / 1000000)', '$num.Pm = [long][decimal]::Floor(($t2 - $t1) / 1000000)', '$num.Fm = [long][decimal]::Floor(($t3 - $t2) / 1000000)', '}'];
+  const AFTER = ['if (($nl -gt $kc) -or (($c -eq 0) -ne ($nl -ge 1))) {', "$left = ''", "if (-not (Remove-LocalFile $local)) { $left = ', local file not deleted' }", FAILS[13], '}', '$lm = $num.Lm', '$pm = $num.Pm', '$fm = $num.Fm'];
+  const NL = "$nl = $txt.Length - $txt.Replace(\"`n\", '').Length";
   const failsNow = stl.filter((l) => l.includes('Stop-TourLog $St $Part '));
   const LIMIT = ["$n = [int]$script:Tm['memTourPullSec']", '$lim = 3 * $n + 20', '$w = Invoke-Shell $cmd $lim'];
   const iN = stl.indexOf(LIMIT[0]);
-  const ANS = ['$ans = [string]$w.StdOut', 'if ($ans.EndsWith("`r`n")) { $ans = $ans.Substring(0, $ans.Length - 2) }', 'elseif ($ans.EndsWith("`n")) { $ans = $ans.Substring(0, $ans.Length - 1) }', "else { $ans = '' }", '$m = [regex]::Match($ans, $script:TourAnswerRe)'];
+  const ANS = ['$ans = [string]$w.StdOut', 'if ($ans.EndsWith("`r`n", [System.StringComparison]::Ordinal)) { $ans = $ans.Substring(0, $ans.Length - 2) }', 'elseif ($ans.EndsWith("`n", [System.StringComparison]::Ordinal)) { $ans = $ans.Substring(0, $ans.Length - 1) }', "else { $ans = '' }", '$m = [regex]::Match($ans, $script:TourAnswerRe)'];
   const ansRe = lit(D, 'TourAnswerRe') || '';
   const AR = ansRe ? new RegExp(ansRe.replace(/\\z$/, '$')) : /(?!)/;
   const answerOf = (out) => { let a = out; if (a.endsWith('\r\n')) a = a.slice(0, -2); else if (a.endsWith('\n')) a = a.slice(0, -1); else a = ''; return AR.test(a); };
@@ -360,10 +412,13 @@ export default async function (h) {
     answerRule: (() => { const i = stl.indexOf(ANS[0]); return i > 0 && same(stl.slice(i, i + 5), ANS) && stl[i + 5] === FAILS[2]; })(),
     answerJs: GOOD.every(answerOf) && BADA.every((x) => !answerOf(x)),
     startAsSaveLog: same(stl.slice(1, 1 + START.length), START) && same(sl.slice(1, 1 + START.length), START),
+    numbers: (() => { const i = stl.indexOf(NUM[0]); return i > 0 && same(stl.slice(i, i + NUM.length), NUM) && stl[i + NUM.length] === FAILS[3] && stl[i - 1].startsWith('$t3 = '); })(),
+    consistent: stl.indexOf(FAILS[12]) === stl.indexOf(FAILS[11]) + 1 && stl.indexOf(FAILS[12]) === stl.indexOf(PULL) - 1
+      && (() => { const i = stl.indexOf(NL); return i > 0 && same(stl.slice(i + 1, i + 1 + AFTER.length), AFTER) && stl[i + 1 + AFTER.length] === ENTRY; })(),
     successLine: stl.filter((l) => l === ENTRY).length === 1 && stl.filter((l) => l === SAY).length === 1 && stl[stl.length - 2] === "return ''" && stl.indexOf(SAY) === stl.length - 3,
   };
   ok(F(p6).length === 0,
-    '★ tourfix A (p6 failTable): Save-TourLog ends the tour (Stop-TourLog) in the order of contract § 3 — no pull command, `no answer in <L> s` (L = 3 * N + 20, the limit of the one Invoke-Shell), `answer not readable` (adb exit not 0, or stdout not exactly one line matching the contract answer regex; JavaScript: 3 answers accepted, 15 refused), a = 127 `the phone has no timeout command`, a = 124 / 137 `logcat did not end in <N> s`, a != 0 `logcat exit <a>`, b / c = 124 / 137 `the prefilter / filter did not end in <N> s`, b / c not 0 / 1 `prefilter / filter exit <x>`, b = 1 and c = 0 `filter matched with no candidate`, t not rising `phone clock not readable`; its start is the start of Save-Log (the local file, the one pid, $script:LastPullPid); success = one pulls entry (file, phoneLines, candidates, lines, logcatMs, prefilterMs, filterMs) and the one console + walk.log line of § 3 — failing: ' + JSON.stringify(F(p6)));
+    '★ tourfix A (p6 failTable): Save-TourLog ends the tour (Stop-TourLog) in the order of contract § 3 — no pull command, `no answer in <L> s` (L = 3 * N + 20, the limit of the one Invoke-Shell), `answer not readable` (adb exit not 0, or stdout not exactly one line matching the contract answer regex; JavaScript: 3 answers accepted, 15 refused), a = 127 `the phone has no timeout command`, a = 124 / 137 `logcat did not end in <N> s`, a != 0 `logcat exit <a>`, b / c = 124 / 137 `the prefilter / filter did not end in <N> s`, b / c not 0 / 1 `prefilter / filter exit <x>`, b = 1 and c = 0 `filter matched with no candidate`, t not rising `phone clock not readable`, k > r or b = 0 not exactly when k >= 1 `answer not consistent` (right before the pull) and, after the pull, the pulled count > k or c = 0 not exactly when it is >= 1 `answer not consistent` (the local file removed first); the parsed numbers ($num: the exits, the counts, the times only when the clock rose) built right after the parse and passed from the a = 127 line on; the line ends are matched ordinally; its start is the start of Save-Log (the local file, the one pid, $script:LastPullPid); success = one pulls entry (file, phoneLines, candidates, lines, logcatMs, prefilterMs, filterMs) and the one console + walk.log line of § 3 — failing: ' + JSON.stringify(F(p6)));
 
   /* ── p7 · the parts ── */
   const s1 = st('Invoke-MemTourS1'), vw = st('Invoke-MemTourViewer'), s2 = st('Invoke-MemTourS2');
@@ -422,6 +477,9 @@ export default async function (h) {
   const WHOLE = ['{', 'param($V)', "if (-not (($V -is [int]) -or ($V -is [long]) -or ($V -is [double]) -or ($V -is [decimal]))) { return 'not readable' }", '$d = [double]$V',
     "if ([double]::IsNaN($d) -or [double]::IsInfinity($d) -or ($d -lt 0) -or ($d -gt 1e12) -or ($d -ne [Math]::Floor($d))) { return 'not readable' }", 'return ([long]$d).ToString($script:Inv)', '}'];
   const row = pst('Format-TourPullRow');
+  // Get-TourFlagsDiffer: the derived part names are read whenever the plan has them (also with a wrong run.json list), before the own pull.
+  const FLAGS_PARTS = ['foreach ($pn in $plan.Names) {', '$pres = Read-FlagStates $pn $RunPath', 'foreach ($ln in $pres.Lines) { if (-not (Test-Same $ln $Asked)) { return $ln } }', '}', '$res = Read-FlagStates $exp $RunPath'];
+  const TS = [...(((/^\$script:TourStates = @\(([^)]*)\)$/m.exec(P) || [])[1] || '').matchAll(/'([^']*)'/g))].map((m) => m[1]);
   const main = pst('Invoke-Main');
   const PULLS_LINE = 'if ($null -ne $tour) { [void]$md.Append((Format-TourPulls $tour)) }';
   const iRules = main.indexOf('foreach ($l in $script:TourReadingRules) { [void]$md.Append($l + "`n") }');
@@ -430,6 +488,9 @@ export default async function (h) {
       && rsl.includes("$o.PartWhy = $State + ': log part ' + ($k + 1).ToString($script:Inv) + ' ' + $w") && rsl.includes("if ($o.PartWhy -ne '') { $o.Ok = $false; $o.Msgs = @() }"),
     modelUses: tm.includes('$plan = Get-TourPartPlan $t $e $s') && tm.includes('$x.Log = Read-TourStateLog $plan $s $lg $expLog $RunPath') && countOf(P, 'Read-TourStateLog ') === 2 && countOf(P, 'Get-TourPartPlan ') === 3 && countOf(pfn('Get-TourFlagsDiffer'), '$plan = Get-TourPartPlan $Tour $e $s') === 1,
     planFormulas: PLAN.every((l) => plan.filter((x) => x === l).length === 1),
+    flagsParts: (() => { const fd = pst('Get-TourFlagsDiffer'), i = fd.indexOf('$plan = Get-TourPartPlan $Tour $e $s'); return i > 0 && same(fd.slice(i + 1, i + 6), FLAGS_PARTS) && !fd.some((l) => l.includes('$plan.Why')); })(),
+    s2Withholds: (() => { const i = tm.indexOf("if (-not $info['s2'].PartBad) { $g2.Add($whyS2) }"); return i > 0 && tm[i + 1] === 'elseif ($withFrom -gt 3) { $withFrom = 3; $withWhy = $whyS2 }' && same(TS, ['s0', 's1', 's2', 's3', 's4', 's4t', 's5']); })(),
+    filesWhenRead: tm.filter((l) => l === "if ($x.Log.PartWhy -eq '') { foreach ($pf in $x.Log.Files) { $o.Files.Add($pf) } }").length === 1 && !tm.includes('foreach ($pf in $x.Log.Files) { $o.Files.Add($pf) }'),
     safeName: sn.filter((l) => l === TF_ALT).length === 1 && PART_OK.every((n) => RS.test(n)) && PART_BAD.every((n) => !RS.test(n)),
     wholeOnly: same(pst('Format-TourWhole'), WHOLE) && row.includes("foreach ($key in @('phoneLines', 'candidates', 'lines', 'logcatMs', 'prefilterMs', 'filterMs')) { $cells.Add((Format-TourWhole (Get-Prop $Pull $key))) }"),
     derivedNames: row.includes('foreach ($nm in $names) { if (Test-Same $fv $nm) { $file = Format-Span $nm } }') && row.includes("$file = 'not readable'") && row.filter((l) => l.includes('$cells.Add(')).length === 3
@@ -437,13 +498,13 @@ export default async function (h) {
     mainLine: main.filter((l) => l === PULLS_LINE).length === 1 && iRules > 0 && main.indexOf(PULLS_LINE) === iRules + 2 && countOf(P, 'Format-TourPulls') === 2,
   };
   ok(F(p9).length === 0,
-    '★ tourfix A (p9 parser): Read-TourStateLog reads each part (Read-TourLog) and joins their messages in order, THEN those of the own pull (one log; a failed part = `<state>: log part <k> missing|too large|unreadable` and no messages); Get-TourModel reads each state through it with the plan of Get-TourPartPlan, whose formulas are s1 floor((asked - 1) / partOpens) and s2 floor(min(viewerOpened, viewerAsked - 1) / partViewer), the names p1 .. p<n>, a list that differs = `<state>: the log parts are not the expected parts (<got> of <n>)`, one key alone = `memTour part keys not readable`; Test-SafeName admits exactly android-walk-mem-tour-(s1|s2)-p[1-9][0-9]?.txt (JavaScript: 5 accepted, 15 refused); the Log pulls table prints only whole numbers 0..1e12 (Format-TourWhole) and a file name only as the DERIVED name it equals; one guarded Invoke-Main line under the reading rules — failing: ' + JSON.stringify(F(p9)));
+    '★ tourfix A (p9 parser): Read-TourStateLog reads each part (Read-TourLog) and joins their messages in order, THEN those of the own pull (one log; a failed part = `<state>: log part <k> missing|too large|unreadable` and no messages); Get-TourModel reads each state through it with the plan of Get-TourPartPlan, whose formulas are s1 floor((asked - 1) / partOpens) and s2 floor(min(viewerOpened, viewerAsked - 1) / partViewer), the names p1 .. p<n>, a list that differs = `<state>: the log parts are not the expected parts (<got> of <n>)`, one key alone = `memTour part keys not readable`; Get-TourFlagsDiffer reads the derived part names (Get-TourPartPlan Names, no test of the plan reason: also with a wrong run.json list) before the own pull; a failed s2 part withholds s3 and every later state ($withFrom 3 with the s2 reason; $script:TourStates = s0 s1 s2 s3 s4 s4t s5); the file list names the part files only when every part was read (PartWhy \'\'); Test-SafeName admits exactly android-walk-mem-tour-(s1|s2)-p[1-9][0-9]?.txt (JavaScript: 5 accepted, 15 refused); the Log pulls table prints only whole numbers 0..1e12 (Format-TourWhole) and a file name only as the DERIVED name it equals; one guarded Invoke-Main line under the reading rules — failing: ' + JSON.stringify(F(p9)));
 
   /* ── p10 · ASCII, no BOM, the PowerShell 5.1 subset ── */
   const bytesD = readFileSync(join(root, 'scripts/device/adb-walk.ps1')), bytesP = readFileSync(join(root, 'scripts/device/adb-walk-parse.ps1'));
   const asciiOk = (b) => !b.some((x) => x > 0x7e || (x < 0x20 && x !== 0x0a && x !== 0x0d && x !== 0x09)) && !(b[0] === 0xef && b[1] === 0xbb && b[2] === 0xbf);
   const codeOnly = (l) => l.replace(/'(?:[^']|'')*'/g, "''").replace(/"(?:[^"`]|`.)*"/g, '""');
-  const added = ['Get-TourPullCmd', 'Stop-TourLog', 'Save-TourLog', 'Invoke-MemTourPart'].map(fn).concat(['Get-TourPartPlan', 'Read-TourStateLog', 'Format-TourWhole', 'Format-TourPullRow', 'Format-TourPulls'].map(pfn)).join('\n')
+  const added = ['Get-TourPullCmd', 'Write-TourFail', 'Stop-TourLog', 'Save-TourLog', 'Invoke-MemTourPart', 'Invoke-Preflight'].map(fn).concat(['Get-TourPartPlan', 'Read-TourStateLog', 'Format-TourWhole', 'Format-TourPullRow', 'Format-TourPulls'].map(pfn)).join('\n')
     + '\n' + SA_BRANCH.join('\n') + '\n' + PULLS_LINE + '\n' + TF_ALT;
   const addedCode = added.split('\n').map(codeOnly);
   const BAN = /\?\?|\?\.|&&|\|\||-AsHashtable|-Parallel|GetRelativePath|-AsByteStream|Join-String|Test-Json|utf8NoBOM|\s\?\s[^:]*\s:\s|\bclass\s|::new\(/;
@@ -453,5 +514,5 @@ export default async function (h) {
     noPidVar: !/\$pid\s*=/i.test(added),
   };
   ok(F(p10).length === 0,
-    '★ tourfix A (p10 ps51): adb-walk.ps1 and adb-walk-parse.ps1 are ASCII with no BOM (Windows PowerShell 5.1 reads them as the ANSI code page) and the code tourfix adds (the four driver and five parser functions, the `p=` branch, the part-name rule, the Invoke-Main line; string literals removed) uses none of ?? ?. && || a ternary -AsHashtable -Parallel GetRelativePath -AsByteStream Join-String Test-Json utf8NoBOM class ::new() and assigns no $PID — failing: ' + JSON.stringify(F(p10)) + ' ' + JSON.stringify(addedCode.filter((l) => BAN.test(l)).slice(0, 3)));
+    '★ tourfix A (p10 ps51): adb-walk.ps1 and adb-walk-parse.ps1 are ASCII with no BOM (Windows PowerShell 5.1 reads them as the ANSI code page) and the code tourfix adds (the five driver functions, Invoke-Preflight and the five parser functions, the `p=` branch, the part-name rule, the Invoke-Main line; string literals removed) uses none of ?? ?. && || a ternary -AsHashtable -Parallel GetRelativePath -AsByteStream Join-String Test-Json utf8NoBOM class ::new() and assigns no $PID — failing: ' + JSON.stringify(F(p10)) + ' ' + JSON.stringify(addedCode.filter((l) => BAN.test(l)).slice(0, 3)));
 }

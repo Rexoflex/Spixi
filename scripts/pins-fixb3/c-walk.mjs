@@ -57,8 +57,8 @@
  * 2026-11-28 (memtour, scope E; re-based after a look at `git diff e3d69266 -- scripts/device/`, #1596): the batch adds the opt-in step mem-tour. stripText takes the batch's parts out as it does for the fixb3 parts, BY NAME and by line start (no wildcard), so BASE_DRV_VIEW_SHA and BASE_PAR_VIEW_SHA keep their base values: the 27 driver functions and the 21 parser functions the diff adds, the two usage / load blocks of the step, the three parser arrays, the single constants / state lines and the Invoke-Main blocks and lines (MEMTOUR_* lists), the two changed step-list lines and the changed sweep line put back (backDrv), the changed `$RunDir,` and `$re` lines put back (backPar). Re-based: d4 (Clear-FileStepPngs sites 7 -> 8 + the `mem-tour` sweep names), m1 (the sweep line's new text; two context hashes: the next statement is a memtour line), o1 (27 steps, mem-tour after mem-photos), o3 (Initialize-Allowlist = the base + exactly the three named statements; the two new shapes run through the extracted list, near misses refused), p1 (the parser parameters RunDir, Compare, Hand; the shadow self-test for the two new ones).
  * Re-based again after review round 1 of memtour (after a look at `git diff e3d69266 -- scripts/device/`): the driver functions Get-MemTourFocus and Get-MemTourStepsText join MEMTOUR_DRV_FNS by name (29), the parser lines `$script:TourZeroLabels = ` and `$script:TourZeroNote = ` join MEMTOUR_ADDED_PAR, and the one changed old line, the `walk:` console line of Invoke-Walk, is put back to its base text in backDrv (exactly that line, exactly the one call replaced). The other changes of the round are inside functions already in the lists (Invoke-MemTourS4 / Reads / Door, Get-MemTbl, New-TourRowsOf, Get-TourModel).
  * tourfix (re-based after a look at `git diff e2cc4ca9 -- scripts/device/`, #1596): stripText first runs stripTourfix, which takes out the tour's log
- *   pull by NAME and by exact statement text (TOURFIX_* lists: four driver and five parser functions, the single lines, the `p=` branch of
- *   Test-ShellAllowed, the MemTourKeys row put back to its memtour form), so the memtour lists and both base view hashes apply unchanged (o1 and
+ *   pull by NAME and by line start (TOURFIX_* lists: five driver and five parser functions, the single lines, the `p=` branch of
+ *   Test-ShellAllowed; the two MemTourKeys rows by their exact text, put back to the memtour form), so the memtour lists and both base view hashes apply unchanged (o1 and
  *   photo1a c8 stay on their values); o3 admits the one rm line and the `p=` branch.
  * Deliberate breaks (#802): the builder's report, one one-token mutation per key in a full copy. */
 import { createHash } from 'node:crypto';
@@ -110,18 +110,20 @@ export const MEMTOUR_ADDED_DRV = ['$script:MemTourKeys = [ordered]@{', 'memTourO
   "if ($Step -ceq 'mem-tour') { $need = @(", "elseif ($kind -eq 'mtime') {", "if ($null -ne $script:MemTour) { $doc['memTour'] = Get-MemTourDoc }", "elseif ($s -eq 'mem-tour') { $sum += Get-MemTourEstimateSec }", "elseif ($s -eq 'mem-tour') { Invoke-MemTourStep }"];
 // ★ tourfix re-base (after a look at `git diff e2cc4ca9 -- scripts/device/adb-walk.ps1`, #1596): the tour's log pull is taken out FIRST, by NAME and by
 // line start (no wildcard; as the lists below, a mutated added line is still removed, so o1 stays about the OLD statements), and the memtour lists then
-// apply to the text of the memtour tree unchanged: the four functions the diff adds, the single script-level lines (the two phone files, the prefilter,
-// the answer regex), the rm line of the two pull files in ShellAllow, the two Restore-Phone rm lines, the `p=` branch of Test-ShellAllowed (the block
-// that starts right after the printable-ASCII check; its 8 statements are held by o3 and the allowlist pins), and the MemTourKeys row put back to its
-// memtour form (the last row loses exactly the three new ranges). The changed *-MemTour* functions are removed by name by the memtour list. Nothing
-// else of tourfix is admitted.
-export const TOURFIX_DRV_FNS = ['Get-TourPullCmd', 'Stop-TourLog', 'Save-TourLog', 'Invoke-MemTourPart'];
-export const TOURFIX_DRV_LINES = ['$script:PhoneRaw = ', '$script:PhoneCand = ', '$script:TourPrefilter = ', '$script:TourAnswerRe = ', "'^rm -f /data/local/tmp/adbwalk-(raw|",
-  "try { [void](Invoke-Shell ('rm -f ' + $script:PhoneRaw", "try { [void](Invoke-Shell ('rm -f ' + $script:PhoneCand", 'memTourPartViewer = '];
+// apply to the text of the memtour tree unchanged: the five functions the diff adds, the single script-level lines (the two phone files, the prefilter,
+// the stage wrap, the answer regex), the rm line of the two pull files in ShellAllow, the four rm lines of the raw / cand file (two in Restore-Phone, two
+// in Invoke-Preflight), the `p=` branch of Test-ShellAllowed (the block that starts right after the printable-ASCII check; its 8 statements are held by
+// o3 and the allowlist pins), and the MemTourKeys rows put back to their memtour form: the row whose trimmed text is exactly TOURFIX_KEYS_ROW becomes
+// its first part TOURFIX_KEYS_BACK, and the next line, whose trimmed text must be exactly TOURFIX_KEYS_NEXT, is removed (either text not exact = a
+// #MISSING line, so o1 goes red). The changed *-MemTour* functions are removed by name by the memtour list. Nothing else of tourfix is admitted.
+export const TOURFIX_DRV_FNS = ['Get-TourPullCmd', 'Write-TourFail', 'Stop-TourLog', 'Save-TourLog', 'Invoke-MemTourPart'];
+export const TOURFIX_DRV_LINES = ['$script:PhoneRaw = ', '$script:PhoneCand = ', '$script:TourPrefilter = ', '$script:TourStageWrap = ', '$script:TourAnswerRe = ', "'^rm -f /data/local/tmp/adbwalk-(raw|",
+  "try { [void](Invoke-Shell ('rm -f ' + $script:PhoneRaw", "try { [void](Invoke-Shell ('rm -f ' + $script:PhoneCand", "try { [void](Invoke-Shell ('rm -f ' + $script:PhoneRaw", "try { [void](Invoke-Shell ('rm -f ' + $script:PhoneCand"];
 export const TOURFIX_RM_ALLOW = "'^rm -f /data/local/tmp/adbwalk-(raw|cand)\\.txt\\z',";   // the exact rm line (o3)
 export const TOURFIX_SA_HEAD = "if ($Cmd.StartsWith('p=', [System.StringComparison]::Ordinal)) {";
 export const TOURFIX_SA_BRANCH = [TOURFIX_SA_HEAD, "if ($Cmd -cmatch '^p=([0-9]{1,9}); ') {", '$tp = Get-TourPullCmd $Matches[1]', 'if (-not $tp) { return $false }', 'return (Test-Ordinal $Cmd $tp)', '}', 'return $false', '}'];
-export const TOURFIX_KEYS_NOW = 'memTourOpens = @(1, 50); memTourViewerOpens = @(1, 20); memTourTopSwipes = @(0, 40); memTourPullSec';
+export const TOURFIX_KEYS_ROW = 'memTourOpens = @(1, 50); memTourViewerOpens = @(1, 20); memTourTopSwipes = @(0, 40); memTourPullSec = @(5, 300); memTourPartOpens = @(1, 50);';
+export const TOURFIX_KEYS_NEXT = 'memTourPartViewer = @(1, 20) }';
 export const TOURFIX_KEYS_BACK = 'memTourOpens = @(1, 50); memTourViewerOpens = @(1, 20); memTourTopSwipes = @(0, 40) }';
 // the parser: the five functions the diff adds, the part-name line of Test-SafeName and the one Invoke-Main line of the table "Log pulls (the tour)" (by line
 // start); Get-TourFlagsDiffer / Get-TourModel (changed) are removed by name by the memtour list.
@@ -136,8 +138,9 @@ export function stripTourfix(dCode, pCode) {
   d = (ia > 0 && ib > ia && d.slice(ia, ib).split('\n').length === 2) ? cutBlock(d, TOURFIX_SA_HEAD) : d + '\n#MISSING the p= branch';
   const dl = d.split('\n');
   for (const a of TOURFIX_DRV_LINES) dropStart(dl, a);
-  const kk = dl.findIndex((l) => l.trim().startsWith(TOURFIX_KEYS_NOW));
-  if (kk >= 0) dl[kk] = dl[kk].slice(0, dl[kk].indexOf(TOURFIX_KEYS_NOW)) + TOURFIX_KEYS_BACK; else dl.push('#MISSING ' + TOURFIX_KEYS_NOW);
+  const kk = dl.findIndex((l) => l.trim() === TOURFIX_KEYS_ROW);
+  if (kk >= 0 && kk + 1 < dl.length && dl[kk + 1].trim() === TOURFIX_KEYS_NEXT) { dl[kk] = dl[kk].slice(0, dl[kk].indexOf(TOURFIX_KEYS_ROW)) + TOURFIX_KEYS_BACK; dl.splice(kk + 1, 1); }
+  else dl.push('#MISSING ' + TOURFIX_KEYS_ROW + ' ' + TOURFIX_KEYS_NEXT);
   let p = pCode;
   for (const n of TOURFIX_PAR_FNS) { const w = fnWhole(p, n); p = w ? p.replace(w, '') : p + '\n#MISSING ' + n; }
   const pl = p.split('\n');

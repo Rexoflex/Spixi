@@ -16,7 +16,7 @@
  *                    file list of summary.md (once each; summary.csv has no part name: it is unchanged); Tour: VALID; with a `pulls` list per state summary.md has the table "Log pulls (the tour)"
  *                    with those rows, a non-whole number and a file that is not a derived name print "not readable"
  *   c2 missingPart  — s1 part 2 deleted: every s1 metric row "no data" with `s1: log part 2 missing`; Tour: NOT VALID naming it; s0 / s3 rows
- *                    unchanged
+ *                    unchanged; the file list of summary.md names no s1 part file (not every part was read) and still the s2 parts
  *   c3 wrongList    — s2 parts = [p1] only (2 expected): the s2 rows "no data" with `s2: the log parts are not the expected parts (1 of 2)`;
  *                    Tour: NOT VALID; and a list in another order (p2, p1) = the same reason (2 of 2)
  *   c4 oneKey       — only partOpens in run.json: `memTour part keys not readable` for s1 and s2 (once in the reasons), Tour: NOT VALID
@@ -24,6 +24,13 @@
  *                    with p1 p2 given: `s2: the log parts are not the expected parts (2 of 1)` (the two formulas, the "- 1" of each)
  *   c5 oldRun       — the original fixture (no part keys, no parts, no pulls): summary.csv and summary.md byte-identical to the base parser's
  *                    (git <base-ref>; the "Parsed (PC time)" line taken out), the same exit code
+ *   c7 flagsInPart  - -Flags (run.json flags.asked, the flags pull and the s0 pull hold the asked state): the split run = exit 0, Tour: VALID;
+ *                    a [FLAGS] line of another state in s1 part 2 = exit 4, "SWITCH STATE DIFFERS", every tour row "no data"; the same with a
+ *                    WRONG s1 parts list (p1 p3): the derived part names are read all the same = exit 4
+ *   c8 compareSplit - -Compare of two split runs (the fixture and tour-valid-b, each split the same way) = -Compare of the two unsplit runs:
+ *                    summary.csv byte-identical, summary.md identical outside the file list (the part names) and the "Parsed" line
+ *   c9 s2PartWithholds - s2 part 1 deleted: the s2 metric rows "no data" with `s2: log part 1 missing`; gate S2 not proven: every metric row
+ *                    of s3, s4, s4t and s5 "not valid" (withheld) with that reason; s0 / s1 printed as the unsplit run
  * Deliberate breaks (#802): the builder's report (--parser <mutated copy> --only <case>). */
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, cpSync, readFileSync, writeFileSync, existsSync, rmSync, unlinkSync } from 'node:fs';
@@ -52,12 +59,12 @@ const BASE = join(work, 'base-adb-walk-parse.ps1');
 writeFileSync(BASE, g.stdout);
 
 let nRun = 0;
-function runParser(parser, mutate) {
+function runParser(parser, mutate, args) {
   const dst = mkdtempSync(join(work, 'run-' + (nRun++) + '-'));
   cpSync(FIX, dst, { recursive: true });
   for (const f of ['summary.csv', 'summary.md']) { if (existsSync(join(dst, f))) unlinkSync(join(dst, f)); }
   if (mutate) mutate(dst);
-  const r = spawnSync(PWSH, ['-NoProfile', '-NonInteractive', '-File', parser, '-RunDir', dst], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const r = spawnSync(PWSH, ['-NoProfile', '-NonInteractive', '-File', parser, '-RunDir', dst, ...(args ? args(dst) : [])], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   const csv = existsSync(join(dst, 'summary.csv')) ? readFileSync(join(dst, 'summary.csv'), 'utf8') : '';
   const md = existsSync(join(dst, 'summary.md')) ? readFileSync(join(dst, 'summary.md'), 'utf8') : '';
   return { code: r.status, out: (r.stdout || '') + (r.stderr || ''), csv, md, rows: parseCsv(csv), dir: dst };
@@ -142,6 +149,7 @@ if (want('c2')) {
     s1NoData: META.filter((m) => !m.startsWith('dev ')).every((m) => rowOf(X, 'mem-tour s1', m).median === 'no data' && rowOf(X, 'mem-tour s1', m).note.includes(why)),
     notValid: tourLine(X.md).startsWith('Tour: NOT VALID') && tourLine(X.md).includes(why) && X.code === 2,
     othersKept: ['mem-tour s0', 'mem-tour s3'].every((s) => META.every((m) => rowOf(X, s, m).median === rowOf(U, s, m).median)),
+    noPartFilesListed: [P('s1', 1), P('s1', 3)].every((f) => !X.md.split('\n').includes('- `' + f + '`')) && X.md.split('\n').includes('- `' + P('s2', 1) + '`'),
   };
   ok('c2 missingPart (s1 part 2 deleted: s1 NO DATA "' + why + '", Tour: NOT VALID, s0 / s3 unchanged)', F(t).length === 0, JSON.stringify(F(t)) + ' ' + tourLine(X.md) + ' | ' + JSON.stringify(rowOf(X, 'mem-tour s1', 'Unknown Pss')));
 }
@@ -198,6 +206,60 @@ if (want('c6')) {
     s1Rows: rowOf(X, 'mem-tour s1', 'Unknown Pss').median === rowOf(U, 'mem-tour s1', 'Unknown Pss').median,
   };
   ok('c6 plan (s1 asked 32 -> 3 parts, s2 8 of 8 viewer opens -> 1 part: p1 p2 = "2 of 1")', F(t).length === 0, JSON.stringify(F(t)) + ' ' + tl);
+}
+
+/* -- c7 - -Flags: a [FLAGS] line of another state in a part -- */
+const ASK = 'warmidle=1,sparerearm=0,sparekeep=1,noemptydetail=0', STATE = 'warmidle=1 sparerearm=0 sparekeep=1 noemptydetail=0', OTHER = 'warmidle=0 sparerearm=0 sparekeep=1 noemptydetail=0';
+const FL = (state) => '12-01 10:00:00.500 4242 4260 I DOTNET  : 12-01 10:00:00.5000|info|1: [FLAGS] ' + state;
+const prepend = (d, f, line) => writeFileSync(join(d, f), line + '\n' + readFileSync(join(d, f), 'latin1'), 'latin1');
+const flagsRun = (d) => { const j = J(d); j.flags = { asked: ASK, logged: STATE, ok: true }; W(d, j); writeFileSync(join(d, 'android-walk-flags-00.txt'), FL(STATE) + '\r\n'); prepend(d, 'android-walk-mem-tour-s0.txt', FL(STATE)); };
+const resultLine = (md) => (md.split('\n').find((l) => l.startsWith('RESULT: ')) || '');
+if (want('c7')) {
+  const A = runParser(PARSER, (d) => { split(d); flagsRun(d); });
+  const D = runParser(PARSER, (d) => { split(d); flagsRun(d); prepend(d, P('s1', 2), FL(OTHER)); });
+  const Dw = runParser(PARSER, (d) => { split(d); flagsRun(d); prepend(d, P('s1', 2), FL(OTHER)); const j = J(d); st(j, 's1').parts = [P('s1', 1), P('s1', 3)]; W(d, j); });
+  const allNoData = (R) => R.rows.filter((r) => r.step.startsWith('mem-tour')).length > 50 && R.rows.filter((r) => r.step.startsWith('mem-tour')).every((r) => r.median === 'no data');
+  const t = {
+    provenSplitValid: A.code === 0 && /^Tour: VALID\s*$/m.test(A.md),
+    differsInPart: D.code === 4 && resultLine(D.md).includes('SWITCH STATE DIFFERS') && allNoData(D),
+    differsWrongList: Dw.code === 4 && resultLine(Dw.md).includes('SWITCH STATE DIFFERS') && allNoData(Dw),
+  };
+  ok('c7 flagsInPart (-Flags: the asked state proven in s0; another [FLAGS] state in s1 part 2 -> exit 4, also with a wrong parts list)', F(t).length === 0,
+    JSON.stringify(F(t)) + ' exits ' + A.code + '/' + D.code + '/' + Dw.code + ' | ' + resultLine(D.md) + ' | ' + resultLine(Dw.md) + ' | ' + tourLine(A.md));
+}
+
+/* -- c8 - -Compare of two split runs = of the two unsplit runs -- */
+if (want('c8')) {
+  const OTHERFIX = join(tree, 'scripts', 'pins-memtour', 'fixtures', 'c', 'tour-valid-b');
+  const other = (d, doSplit) => { const o = join(d, 'other'); cpSync(OTHERFIX, o, { recursive: true }); for (const f of ['summary.csv', 'summary.md']) { if (existsSync(join(o, f))) unlinkSync(join(o, f)); } if (doSplit) split(o); };
+  const arg = (d) => ['-Compare', join(d, 'other')];
+  const Uc = runParser(PARSER, (d) => other(d, false), arg);
+  const Sc = runParser(PARSER, (d) => { split(d); other(d, true); }, arg);
+  const norm = (R) => R.md.split('\n').filter((l) => !l.startsWith('- Parsed (PC time):') && !/^- `android-walk-mem-tour-s[12]-p[0-9]+\.txt`$/.test(l)).join('\n').split(R.dir).join('<DIR>');
+  const t = {
+    compareRan: Uc.md.includes('- Other run: `tour-valid-b` (Tour: VALID)') && Sc.md.includes('- Other run: `tour-valid-b` (Tour: VALID)'),
+    csvSame: Uc.csv.length > 1000 && Uc.csv === Sc.csv,
+    mdSame: norm(Uc) === norm(Sc) && Uc.md !== Sc.md,
+    exitSame: Uc.code === Sc.code,
+  };
+  const a = norm(Uc).split('\n'), b = norm(Sc).split('\n'), i = a.findIndex((l, k) => l !== b[k]);
+  ok('c8 compareSplit (-Compare of two split runs = -Compare of the two unsplit runs, outside the file list)', F(t).length === 0, JSON.stringify(F(t)) + ' first diff at ' + i + ': ' + JSON.stringify(a[i]) + ' vs ' + JSON.stringify(b[i]));
+}
+
+/* -- c9 - a missing s2 part withholds s3 and later -- */
+if (want('c9')) {
+  const X = runParser(PARSER, (d) => { split(d); rmSync(join(d, P('s2', 1))); });
+  const why = 's2: log part 1 missing';
+  const LATE = ['mem-tour s3', 'mem-tour s4', 'mem-tour s5'];
+  const nv = (r) => r.median === 'not valid' && r.min === 'not valid' && r.max === 'not valid' && r.note === 'withheld: ' + why;
+  const t = {
+    s2NoData: META.filter((m) => !m.startsWith('dev ')).every((m) => rowOf(X, 'mem-tour s2', m).median === 'no data' && rowOf(X, 'mem-tour s2', m).note.includes(why)),
+    laterWithheld: LATE.every((s) => META.every((m) => nv(rowOf(X, s, m)))) && ['Unknown Pss', 'TOTAL PSS', 'WebViews'].every((m) => nv(rowOf(X, 'mem-tour s4t', m))),
+    earlierKept: ['mem-tour s0', 'mem-tour s1'].every((s) => META.every((m) => rowOf(X, s, m).median === rowOf(U, s, m).median)),
+    notValid: tourLine(X.md).startsWith('Tour: NOT VALID') && tourLine(X.md).includes(why) && X.code === 2,
+  };
+  ok('c9 s2PartWithholds (s2 part 1 deleted: s2 NO DATA, s3 .. s5 and s4t "not valid" with "' + why + '", s0 / s1 unchanged)', F(t).length === 0,
+    JSON.stringify(F(t)) + ' ' + tourLine(X.md) + ' | ' + JSON.stringify(rowOf(X, 'mem-tour s3', 'Unknown Pss')) + ' | ' + JSON.stringify(rowOf(X, 'mem-tour s4t', 'Unknown Pss')));
 }
 
 const fails = results.filter(([, v]) => !v).length;

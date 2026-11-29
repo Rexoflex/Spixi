@@ -2302,7 +2302,8 @@ function Format-TourWord {
 
 function Get-TourFlagsDiffer {
     # -Flags: the first [FLAGS] state line in a pull of the tour that differs from the asked state ('' = none). The names are derived.
-    # Batch tourfix: a state's log parts (when its parts list is the expected one, Get-TourPartPlan) are read before its own pull.
+    # Batch tourfix: a state's log parts (the names derived by Get-TourPartPlan, also when the run.json parts list differs) are read before
+    # its own pull.
     param($Tour, [string]$Asked, [string]$RunPath)
     foreach ($e in @(Get-Prop $Tour 'states')) {
         if ($null -eq $e) { continue }
@@ -2312,11 +2313,9 @@ function Get-TourFlagsDiffer {
             $exp = 'android-walk-mem-tour-' + $s + '.txt'
             if (-not (Test-Same ([string](Get-Prop $e 'log')) $exp)) { continue }
             $plan = Get-TourPartPlan $Tour $e $s
-            if ($plan.Why -eq '') {
-                foreach ($pn in $plan.Names) {
-                    $pres = Read-FlagStates $pn $RunPath
-                    foreach ($ln in $pres.Lines) { if (-not (Test-Same $ln $Asked)) { return $ln } }
-                }
+            foreach ($pn in $plan.Names) {
+                $pres = Read-FlagStates $pn $RunPath
+                foreach ($ln in $pres.Lines) { if (-not (Test-Same $ln $Asked)) { return $ln } }
             }
             $res = Read-FlagStates $exp $RunPath
             foreach ($ln in $res.Lines) { if (-not (Test-Same $ln $Asked)) { return $ln } }
@@ -2466,7 +2465,7 @@ function Get-TourModel {
             }
             else {
                 $x.Log = Read-TourStateLog $plan $s $lg $expLog $RunPath
-                foreach ($pf in $x.Log.Files) { $o.Files.Add($pf) }
+                if ($x.Log.PartWhy -eq '') { foreach ($pf in $x.Log.Files) { $o.Files.Add($pf) } }
                 if ($x.Log.PartWhy -ne '') {
                     $x.PartBad = $true
                     $x.LogWhy = $x.Log.PartWhy
@@ -2585,8 +2584,10 @@ function Get-TourModel {
     if ($null -eq $s2Log) {
         $whyS2 = $info['s2'].LogWhy
         if ($whyS2 -eq '') { $whyS2 = 's2: no log pull' }
-        # Batch tourfix: a part failure of s2 is already its NO DATA reason (no second reason, no withholding from s2).
+        # Batch tourfix: a part failure of s2 is already its NO DATA reason (no second reason, no withholding from s2), but gate S2 is not
+        # proven: s3 and every later state are withheld with that reason.
         if (-not $info['s2'].PartBad) { $g2.Add($whyS2) }
+        elseif ($withFrom -gt 3) { $withFrom = 3; $withWhy = $whyS2 }
     }
     else {
         if ($null -eq $logPages) { if ($open.Ok) { $g2.Add('s2 gate: page requests not readable (' + $whyPages + ')') } }

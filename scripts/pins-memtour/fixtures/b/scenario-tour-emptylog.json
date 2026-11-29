@@ -1,0 +1,1 @@
+{ "note": "tourfix: the 1st tour pull (s0 final pull) answers c = 0 but the pulled log is empty", "tourPull": { "1": { "emptyLog": true } } }

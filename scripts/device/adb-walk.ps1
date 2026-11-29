@@ -262,7 +262,10 @@ Safety rules (Assert-AdbCommand is an allowlist of every command shape this scri
 - the only app this tool may drive is the pinned package com.ixilabs.spixi.dev (a52s.json must say the same)
 - never uninstall, pm clear, root, reboot, rm -r, input text (no PIN or password is ever typed)
 - install only with "install -r", and only an APK whose file name starts with the pinned package id
-- phone files only /data/local/tmp/adbwalk-shot.png and /data/local/tmp/adbwalk-log.txt (rm -f only these two)
+- phone files only /data/local/tmp/adbwalk-shot.png, /data/local/tmp/adbwalk-log.txt, /data/local/tmp/adbwalk-raw.txt and
+  /data/local/tmp/adbwalk-cand.txt (rm -f only these four). The raw and candidate files hold unfiltered app lines on the phone only, are
+  mode 0600 (umask 077), are never pulled, and are removed by the tour pull command itself, by its EXIT trap, on every fail path, in the
+  pre-flight and in the finally (Restore-Phone)
 - input events (tap, swipe, BACK) and screencap are sent only when our activity has the focus, checked in a
   separate adb call just before (a window that takes the focus in that gap can still receive one event).
   All other commands (am, svc, settings, logcat, dumpsys, kill of the confirmed renderer, HOME, the wake key)
@@ -281,16 +284,19 @@ Safety rules (Assert-AdbCommand is an allowlist of every command shape this scri
 - Batch tourfix: every pull of mem-tour sends ONE exact command (Get-TourPullCmd, matched by exact string equality) in three stages:
   logcat of the app pid to the phone file /data/local/tmp/adbwalk-raw.txt, the fixed-string prefilter (grep -F of the six literals that
   every branch of the filter needs) to /data/local/tmp/adbwalk-cand.txt, then the same grep -E filter to adbwalk-log.txt. Each stage
-  runs under the phone's own timeout -s 9 <memTourPullSec>; the local limit is 3 x memTourPullSec + 20 s; the one answer line (three
-  exit codes, two line counts, the phone clock) is checked and any other answer ends the tour with the three phone files removed. The
-  raw and candidate files are removed inside the command and in the finally (rm -f of exactly these two names) and are never pulled.
+  runs under the phone's own timeout -s 9 <memTourPullSec> as sh -c 'sleep 0.05; exec "$0" "$@"' <command> (so toybox timeout reports
+  the stage's own exit code); the command starts with umask 077 and the traps that remove the raw and candidate files at its exit and
+  on SIGHUP; the local limit is 3 x memTourPullSec + 20 s; the one answer line (three exit codes, two line counts, the phone clock) is
+  checked, also for consistency, and any other answer ends the tour with one FAILED line and the three phone files removed. The raw and
+  candidate files are removed inside the command, by its trap, in the pre-flight and in the finally (rm -f of exactly these two names)
+  and are never pulled.
   s1 pulls a part after every memTourPartOpens opens and s2 after every memTourPartViewer viewer opens
   (android-walk-mem-tour-<state>-p<k>.txt, then logcat -c). What leaves the phone is unchanged: only lines that the filter passes.
 - a notification of another app does not take the focus and can appear in a screenshot: run.json records
   device.dnd (Do not disturb) and the script warns when it is off or unknown
 - the only "settings put" restores stay_on_while_plugged_in to the value read at the start
 - finally: stay_on restored; Wi-Fi re-enabled when this run turned it off (the network step only runs when
-  Wi-Fi was enabled at its start and adb is on USB, so the restore target is always "enabled"); both phone
+  Wi-Fi was enabled at its start and adb is on USB, so the restore target is always "enabled"); the four phone
   files are removed with rm -f (the result is not checked); the lock removed. The pending restore is kept in restore-pending.json (it holds an unsalted,
   truncated SHA-256 of the serial, not the serial itself) until it succeeded; the next run on THAT phone applies it first (closing the
   window skips the finally block). Hook runs use their own .lock.hook, restore-pending.hook.json and
@@ -397,8 +403,9 @@ $script:TimingKeys = @('coldStartIdleSec', 'coldStartTimeoutSec', 'coldStartSett
 $script:PhoneShot = '/data/local/tmp/adbwalk-shot.png'
 $script:PhoneLog = '/data/local/tmp/adbwalk-log.txt'
 $script:PhoneFiles = @($script:PhoneShot, $script:PhoneLog)
-# Batch tourfix (contract I1): the two phone files of the tour pull command. They are NOT in PhoneFiles: they are never pulled; the
-# command removes them itself, and the fail-closed path and the finally remove them with rm -f.
+# Batch tourfix (contract I1): the two phone files of the tour pull command (mode 0600: the command sets umask 077). They are NOT in
+# PhoneFiles: they are never pulled; the command removes them itself and in its EXIT trap, and the fail-closed path, the pre-flight and the
+# finally remove them with rm -f.
 $script:PhoneRaw = '/data/local/tmp/adbwalk-raw.txt'
 $script:PhoneCand = '/data/local/tmp/adbwalk-cand.txt'
 # No space and no quote in the stamp format: the stamped shell commands stay quote-free.
@@ -436,8 +443,11 @@ $script:LogRe = '^[0-9]{2}-[0-9]{2} [0-9:.]{12} +[0-9]+ +[0-9]+ [A-Z] DOTNET *: 
 $script:LogPullPrefix = 'logcat -d --pid='
 $script:LogPullSuffix = ' -v threadtime -s DOTNET:I | grep -E ''' + $script:LogRe + ''' > /data/local/tmp/adbwalk-log.txt'
 # Batch tourfix (contract I1): the fixed-string prefilter of the tour pull. Every branch of $script:LogRe needs one of these six literals in
-# the message, so the prefilter only drops lines that the filter drops too. The answer line of the tour pull: nine whole numbers.
+# the message, so the prefilter only drops lines that the filter drops too.
 $script:TourPrefilter = 'grep -F -e ''[P1]'' -e ''[CDPERF]'' -e ''Starting Spixi '' -e ''Network client connected to '' -e ''Received Hello: Node version '' -e ''[FLAGS] warmidle='''
+# The wrap of each stage of the tour pull (Get-TourPullCmd): the stage's command and its arguments follow it, exec keeps the pid.
+$script:TourStageWrap = 'sh -c ''sleep 0.05; exec "$0" "$@"'''
+# The answer line of the tour pull: nine whole numbers.
 $script:TourAnswerRe = '^tourpull ([0-9]{1,3}) ([0-9]{1,3}) ([0-9]{1,3}) ([0-9]{1,9}) ([0-9]{1,9}) ([0-9]{1,20}) ([0-9]{1,20}) ([0-9]{1,20}) ([0-9]{1,20})\z'
 # Batch perfb1toggle (-Flags): time limits, the one pull name, the state line as the app logs it, the fixed stop texts.
 $script:FlagsStoredWaitSec = 30
@@ -763,18 +773,24 @@ function Invoke-Native([string]$File, [string]$ArgText, [int]$TimeoutSec) {
 function Get-LogPullCmd([string]$ProcId) { return ($script:LogPullPrefix + $ProcId + $script:LogPullSuffix) }
 
 function Get-TourPullCmd([string]$ProcId) {
-    # Batch tourfix (contract I1): the ONE tour pull command for this pid and N = timing.memTourPullSec, one line: logcat of the pid to the raw
-    # file, the fixed-string prefilter to the candidate file, the filter of the old pull ($script:LogRe unchanged) to the phone log; each stage
-    # under the phone's own timeout -s 9 N, its exit code and the phone clock kept; the line counts; the raw and candidate files removed; one
-    # answer line. '' (never equal to a sent command) when the pid is not 1..9 digits or N is not a whole number in its range.
+    # Batch tourfix (contract I1): the ONE tour pull command for this pid and N = timing.memTourPullSec, one line: umask 077 (adbd starts the
+    # shell with umask 0: every file the command writes is then mode 0600, readable by the shell user only); an EXIT trap that removes the raw
+    # and candidate files and a HUP trap that exits (adbd sends SIGHUP when the link ends: the EXIT trap still runs); logcat of the pid to the
+    # raw file, the fixed-string prefilter to the candidate file, the filter of the old pull ($script:LogRe unchanged) to the phone log; each
+    # stage under the phone's own timeout -s 9 N, its exit code and the phone clock kept; the line counts; the raw and candidate files removed;
+    # one answer line. Each stage runs as sh -c 'sleep 0.05; exec "$0" "$@"' <command> <args>: toybox timeout gives a wrong exit code when its
+    # child ends before its SIGCHLD handler is set; the short sleep lets the handler be set first, and exec keeps the pid, so the kill of a stage
+    # still reaches the command itself. '' (never equal to a sent command) when the pid is not 1..9 digits or N is not a whole number in its
+    # range.
     if ($ProcId -cnotmatch '^[0-9]{1,9}\z') { return '' }
     $nv = $script:Tm['memTourPullSec']
     $nr = $script:MemTourKeys['memTourPullSec']
     if (-not (Test-IsInt $nv) -or $nv -lt $nr[0] -or $nv -gt $nr[1]) { return '' }
-    $to = 'timeout -s 9 ' + ([int]$nv).ToString($script:Inv) + ' '
+    $to = 'timeout -s 9 ' + ([int]$nv).ToString($script:Inv) + ' ' + $script:TourStageWrap + ' '
     $raw = $script:PhoneRaw
     $cand = $script:PhoneCand
-    $c = 'p=' + $ProcId + '; t0=$(date +%s%N); ' + $to + 'logcat -d --pid=$p -v threadtime -s DOTNET:I > ' + $raw + '; a=$?; t1=$(date +%s%N); '
+    $c = 'p=' + $ProcId + '; umask 077; trap ''rm -f ' + $raw + ' ' + $cand + ''' EXIT; trap ''exit 129'' HUP; t0=$(date +%s%N); '
+    $c += $to + 'logcat -d --pid=$p -v threadtime -s DOTNET:I > ' + $raw + '; a=$?; t1=$(date +%s%N); '
     $c += $to + $script:TourPrefilter + ' ' + $raw + ' > ' + $cand + '; b=$?; t2=$(date +%s%N); '
     $c += $to + 'grep -E ''' + $script:LogRe + ''' ' + $cand + ' > ' + $script:PhoneLog + '; c=$?; t3=$(date +%s%N); '
     $c += 'r=$(wc -l < ' + $raw + '); k=$(wc -l < ' + $cand + '); rm -f ' + $raw + ' ' + $cand + '; echo tourpull $a $b $c $r $k $t0 $t1 $t2 $t3'
@@ -1460,9 +1476,25 @@ function Save-Log([string]$LocalName) {
     return ''
 }
 
-function Stop-TourLog($St, [string]$Part, [string]$Reason) {
-    # Batch tourfix (contract I2): a failed tour pull removes the three phone files (each its own rm -f) and ends the tour. $Reason is a fixed
-    # text with whole numbers only, never phone text.
+function Write-TourFail($St, [string]$Part, [string]$Reason, $Num) {
+    # Batch tourfix (contract I2): the ONE console + walk.log line of a failed tour pull, `  mem-tour <state> <part>: FAILED (<reason>)`, and
+    # when the answer was parsed ($Num not $null) `; exits <a> <b> <c>, <r> lines on the phone, <k> candidates` and, when the phone clock rose,
+    # `, logcat <ms> ms, prefilter <ms> ms, filter <ms> ms`. $Reason is a fixed text with whole numbers only, never phone text; $Num holds only
+    # whole numbers. The recovery after the end: 'ui' (one bounded recovery with a BACK) for the s2 pulls in the photo chat (the open pull and
+    # the parts), else 'front' (only the app brought to the front: no input was in flight).
+    $line = '  mem-tour ' + $St.Name + ' ' + $Part + ': FAILED (' + $Reason + ')'
+    if ($null -ne $Num) {
+        $line += '; exits ' + $Num.A + ' ' + $Num.B + ' ' + $Num.C + ', ' + $Num.R + ' lines on the phone, ' + $Num.K + ' candidates'
+        if ($null -ne $Num.Lm) { $line += ', logcat ' + $Num.Lm + ' ms, prefilter ' + $Num.Pm + ' ms, filter ' + $Num.Fm + ' ms' }
+    }
+    Say-Log $line
+    if (($St.Name -ceq 's2') -and ($Part -cne 'final pull')) { $script:MemTourRecover = 'ui' } else { $script:MemTourRecover = 'front' }
+}
+
+function Stop-TourLog($St, [string]$Part, [string]$Reason, $Num = $null) {
+    # Batch tourfix (contract I2): a failed tour pull writes its FAILED line (Write-TourFail), removes the three phone files (each its own
+    # rm -f) and ends the tour.
+    Write-TourFail $St $Part $Reason $Num
     [void](Invoke-Shell ('rm -f ' + $script:PhoneLog))
     [void](Invoke-Shell ('rm -f ' + $script:PhoneRaw))
     [void](Invoke-Shell ('rm -f ' + $script:PhoneCand))
@@ -1472,8 +1504,9 @@ function Stop-TourLog($St, [string]$Part, [string]$Reason) {
 function Save-TourLog([string]$LocalName, $St, [string]$Part) {
     # Batch tourfix (contract I2): the filtered log pull of the tour. The pid as Save-Log reads it; the command of Get-TourPullCmd with a local
     # limit of 3 x N + 20 s (longer than the phone's worst case 3 x N, so every stage on the phone has ended by its own timeout); its one answer
-    # line checked in a fixed order (fail closed: Stop-TourLog); the pull of the phone log as Save-Log does it; one pulls entry for the state and
-    # one console + walk.log line. Only fixed words and whole numbers reach a note, the console and walk.log. Returns a note ('' = pulled).
+    # line checked in a fixed order (fail closed: Stop-TourLog, with the parsed numbers once they are read); the pull of the phone log as
+    # Save-Log does it (a failed pull ends the tour); the answer checked against the pulled line count; one pulls entry for the state and one
+    # console + walk.log line. Only fixed words and whole numbers reach a note, the console and walk.log. Returns a note ('' = pulled).
     $local = Join-Path $script:RunDir $LocalName
     if (Test-Path -LiteralPath $local) { throw ('ADBWALK-REP: ' + $LocalName + ' exists already') }
     $script:LastPullPid = ''
@@ -1493,8 +1526,8 @@ function Save-TourLog([string]$LocalName, $St, [string]$Part) {
     if ($w.TimedOut) { Stop-TourLog $St $Part ('no answer in ' + $lim + ' s') }
     # Exactly one line: the answer with one line end (LF, or CR LF), nothing before or after it; adb itself exits 0.
     $ans = [string]$w.StdOut
-    if ($ans.EndsWith("`r`n")) { $ans = $ans.Substring(0, $ans.Length - 2) }
-    elseif ($ans.EndsWith("`n")) { $ans = $ans.Substring(0, $ans.Length - 1) }
+    if ($ans.EndsWith("`r`n", [System.StringComparison]::Ordinal)) { $ans = $ans.Substring(0, $ans.Length - 2) }
+    elseif ($ans.EndsWith("`n", [System.StringComparison]::Ordinal)) { $ans = $ans.Substring(0, $ans.Length - 1) }
     else { $ans = '' }
     $m = [regex]::Match($ans, $script:TourAnswerRe)
     if ($w.ExitCode -ne 0 -or -not $m.Success) { Stop-TourLog $St $Part 'answer not readable' }
@@ -1508,29 +1541,46 @@ function Save-TourLog([string]$LocalName, $St, [string]$Part) {
     $t1 = [decimal]::Parse($m.Groups[7].Value, $ns, $script:Inv)
     $t2 = [decimal]::Parse($m.Groups[8].Value, $ns, $script:Inv)
     $t3 = [decimal]::Parse($m.Groups[9].Value, $ns, $script:Inv)
+    # The parsed numbers for the FAILED line; the three times (whole ms) only when the phone clock rose.
+    $num = @{ A = $a; B = $b; C = $c; R = $rc; K = $kc; Lm = $null; Pm = $null; Fm = $null }
+    if ($t0 -le $t1 -and $t1 -le $t2 -and $t2 -le $t3) {
+        $num.Lm = [long][decimal]::Floor(($t1 - $t0) / 1000000)
+        $num.Pm = [long][decimal]::Floor(($t2 - $t1) / 1000000)
+        $num.Fm = [long][decimal]::Floor(($t3 - $t2) / 1000000)
+    }
     # toybox timeout: 137 = killed by signal 9, 124 = timed out otherwise, 127 = no such command.
-    if ($a -eq 127) { Stop-TourLog $St $Part 'the phone has no timeout command' }
-    if ($a -eq 124 -or $a -eq 137) { Stop-TourLog $St $Part ('logcat did not end in ' + $n + ' s') }
-    if ($a -ne 0) { Stop-TourLog $St $Part ('logcat exit ' + $a) }
-    if ($b -eq 124 -or $b -eq 137) { Stop-TourLog $St $Part ('the prefilter did not end in ' + $n + ' s') }
-    if ($c -eq 124 -or $c -eq 137) { Stop-TourLog $St $Part ('the filter did not end in ' + $n + ' s') }
-    if ($b -ne 0 -and $b -ne 1) { Stop-TourLog $St $Part ('prefilter exit ' + $b) }
-    if ($c -ne 0 -and $c -ne 1) { Stop-TourLog $St $Part ('filter exit ' + $c) }
-    if ($b -eq 1 -and $c -eq 0) { Stop-TourLog $St $Part 'filter matched with no candidate' }
-    if (-not ($t0 -le $t1 -and $t1 -le $t2 -and $t2 -le $t3)) { Stop-TourLog $St $Part 'phone clock not readable' }
+    if ($a -eq 127) { Stop-TourLog $St $Part 'the phone has no timeout command' $num }
+    if ($a -eq 124 -or $a -eq 137) { Stop-TourLog $St $Part ('logcat did not end in ' + $n + ' s') $num }
+    if ($a -ne 0) { Stop-TourLog $St $Part ('logcat exit ' + $a) $num }
+    if ($b -eq 124 -or $b -eq 137) { Stop-TourLog $St $Part ('the prefilter did not end in ' + $n + ' s') $num }
+    if ($c -eq 124 -or $c -eq 137) { Stop-TourLog $St $Part ('the filter did not end in ' + $n + ' s') $num }
+    if ($b -ne 0 -and $b -ne 1) { Stop-TourLog $St $Part ('prefilter exit ' + $b) $num }
+    if ($c -ne 0 -and $c -ne 1) { Stop-TourLog $St $Part ('filter exit ' + $c) $num }
+    if ($b -eq 1 -and $c -eq 0) { Stop-TourLog $St $Part 'filter matched with no candidate' $num }
+    if (-not ($t0 -le $t1 -and $t1 -le $t2 -and $t2 -le $t3)) { Stop-TourLog $St $Part 'phone clock not readable' $num }
+    # grep exits 0 exactly when it wrote a line: the candidates are a subset of the raw lines, and b = 0 exactly when there is a candidate.
+    if (($kc -gt $rc) -or (($b -eq 0) -ne ($kc -ge 1))) { Stop-TourLog $St $Part 'answer not consistent' $num }
     $r = Invoke-Adb -AdbArgs @('pull', $script:PhoneLog, $local) -TimeoutSec 120
     [void](Invoke-Shell ('rm -f ' + $script:PhoneLog))
     if ($r.ExitCode -ne 0 -or $r.TimedOut -or -not (Test-Path -LiteralPath $local)) {
         $left = ''
         if (-not (Remove-LocalFile $local)) { $left = ', local file not deleted' }
-        throw ('ADBWALK-REP: log ' + (Get-AdbWhy $r) + $left)
+        $why = 'log ' + (Get-AdbWhy $r) + $left
+        Write-TourFail $St $Part $why $num
+        throw ('ADBWALK-REP: ' + $St.Name + ' ' + $Part + ': ' + $why + ': the tour ends')
     }
     # The pulled lines: the LF bytes of the local file (ISO-8859-1 maps each byte to one char; an empty file = 0).
     $txt = [System.Text.Encoding]::GetEncoding(28591).GetString([System.IO.File]::ReadAllBytes($local))
     $nl = $txt.Length - $txt.Replace("`n", '').Length
-    $lm = [long][decimal]::Floor(($t1 - $t0) / 1000000)
-    $pm = [long][decimal]::Floor(($t2 - $t1) / 1000000)
-    $fm = [long][decimal]::Floor(($t3 - $t2) / 1000000)
+    # The pulled lines are a subset of the candidates, and c = 0 exactly when the filter wrote a line; else the local file goes.
+    if (($nl -gt $kc) -or (($c -eq 0) -ne ($nl -ge 1))) {
+        $left = ''
+        if (-not (Remove-LocalFile $local)) { $left = ', local file not deleted' }
+        Stop-TourLog $St $Part ('answer not consistent' + $left) $num
+    }
+    $lm = $num.Lm
+    $pm = $num.Pm
+    $fm = $num.Fm
     $St.Pulls.Add([ordered]@{ file = $LocalName; phoneLines = $rc; candidates = $kc; lines = [int]$nl; logcatMs = $lm; prefilterMs = $pm; filterMs = $fm })
     Say-Log ('  mem-tour ' + $St.Name + ' ' + $Part + ': ' + $rc + ' lines on the phone, ' + $kc + ' candidates, ' + $nl + ' pulled; logcat ' + $lm + ' ms, prefilter ' + $pm + ' ms, filter ' + $fm + ' ms')
     return ''
@@ -3742,6 +3792,10 @@ function Invoke-Preflight {
     if (-not (Test-Ordinal $model $want)) { Stop-Walk ('wrong phone: model ' + (Get-SafeNote $model) + ', a52s.json wants ' + $want) }
     # A run that was killed left its restore behind: apply it before any other gate, and before reading the "old" value.
     Invoke-PendingRestore
+    # The raw and candidate files of a tour pull that an earlier run left on the phone (a link lost before the command's trap ran): rm -f of
+    # exactly these two names; the result is not read (as in Restore-Phone).
+    try { [void](Invoke-Shell ('rm -f ' + $script:PhoneRaw)) } catch { }
+    try { [void](Invoke-Shell ('rm -f ' + $script:PhoneCand)) } catch { }
     $b = Invoke-Shell 'dumpsys battery'
     if ($b.StdOut -cnotmatch '(?m)^\s*level:\s*([0-9]{1,3})') { Stop-Walk 'cannot read the battery level' }
     $level = [int]$Matches[1]

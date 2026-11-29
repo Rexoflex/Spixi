@@ -5,7 +5,7 @@ packet. Lead Claude Opus. Builders Claude Opus at high effort. Readers (#46) fre
 security-only pass and for `scripts/device/adb-walk.ps1` (the log pull: what leaves the phone), Claude Opus for every other
 reader. Agents run only their own pin modules and never the full smoke; they never commit.
 
-## 0 · The finding and the mechanism (item A.1; full numbers in `docs/walk-tourfix.md` § "Mechanism")
+## 0 · The finding and the mechanism (item A.1; the numbers: this section and `docs/walk-tourfix.md` "Reading the numbers")
 Damir's run `20261129-1141` (WALK #2163): s1 did 30 chat opens and 3 reads; then `Save-Log` ran
 `logcat -d --pid=<pid> -v threadtime -s DOTNET:I | grep -E '<$script:LogRe>' > /data/local/tmp/adbwalk-log.txt` through
 `Invoke-Shell` with its default 60 s and hit `TIMEOUT after 60 s` (s0: 2,656 ms). The phone's `grep` is toybox; it calls
@@ -27,7 +27,7 @@ real line count of 30 chat opens, and whether `logcat -d` itself ended — card 
 |---|---|---|
 | Builder W (Opus) | `scripts/device/adb-walk.ps1`, `scripts/device/a52s.json` | A.2 |
 | Builder P (Opus) | `scripts/device/adb-walk-parse.ps1` | A.3 |
-| Builder T (Opus), after W and P | `scripts/pins-tourfix/**` (new), `scripts/pins-memtour/**`, the re-based old walk pins (named in § 6), ONE registration line in `scripts/smoke-test.mjs` | A.4, A.5 |
+| Builder T (Opus), after W and P | `scripts/pins-tourfix/**` (new), `scripts/pins-memtour/**`, the re-based old walk pins (named in § 7), ONE registration line in `scripts/smoke-test.mjs` | A.4, A.5 |
 | Builder B (Opus) | `docs/codeql-baseline.md` (a new section only) | B |
 | Lead | `docs/contract-tourfix.md`, `docs/walk-tourfix.md`, `docs/review-brief-tourfix.md`, the record files | A.1, A.6, export |
 
@@ -41,16 +41,31 @@ The tour's pulls (every `Invoke-MemTourPull`) use a NEW tour-only command; `Save
 from constants, the validated pid and `$script:Tm['memTourPullSec']` (= N):
 
 ```
-p=<pid>; t0=$(date +%s%N); timeout -s 9 <N> logcat -d --pid=$p -v threadtime -s DOTNET:I > /data/local/tmp/adbwalk-raw.txt; a=$?; t1=$(date +%s%N); timeout -s 9 <N> grep -F -e '[P1]' -e '[CDPERF]' -e 'Starting Spixi ' -e 'Network client connected to ' -e 'Received Hello: Node version ' -e '[FLAGS] warmidle=' /data/local/tmp/adbwalk-raw.txt > /data/local/tmp/adbwalk-cand.txt; b=$?; t2=$(date +%s%N); timeout -s 9 <N> grep -E '<$script:LogRe>' /data/local/tmp/adbwalk-cand.txt > /data/local/tmp/adbwalk-log.txt; c=$?; t3=$(date +%s%N); r=$(wc -l < /data/local/tmp/adbwalk-raw.txt); k=$(wc -l < /data/local/tmp/adbwalk-cand.txt); rm -f /data/local/tmp/adbwalk-raw.txt /data/local/tmp/adbwalk-cand.txt; echo tourpull $a $b $c $r $k $t0 $t1 $t2 $t3
+p=<pid>; umask 077; trap 'rm -f /data/local/tmp/adbwalk-raw.txt /data/local/tmp/adbwalk-cand.txt' EXIT; trap 'exit 129' HUP; t0=$(date +%s%N); timeout -s 9 <N> sh -c 'sleep 0.05; exec "$0" "$@"' logcat -d --pid=$p -v threadtime -s DOTNET:I > /data/local/tmp/adbwalk-raw.txt; a=$?; t1=$(date +%s%N); timeout -s 9 <N> sh -c 'sleep 0.05; exec "$0" "$@"' grep -F -e '[P1]' -e '[CDPERF]' -e 'Starting Spixi ' -e 'Network client connected to ' -e 'Received Hello: Node version ' -e '[FLAGS] warmidle=' /data/local/tmp/adbwalk-raw.txt > /data/local/tmp/adbwalk-cand.txt; b=$?; t2=$(date +%s%N); timeout -s 9 <N> sh -c 'sleep 0.05; exec "$0" "$@"' grep -E '<$script:LogRe>' /data/local/tmp/adbwalk-cand.txt > /data/local/tmp/adbwalk-log.txt; c=$?; t3=$(date +%s%N); r=$(wc -l < /data/local/tmp/adbwalk-raw.txt); k=$(wc -l < /data/local/tmp/adbwalk-cand.txt); rm -f /data/local/tmp/adbwalk-raw.txt /data/local/tmp/adbwalk-cand.txt; echo tourpull $a $b $c $r $k $t0 $t1 $t2 $t3
 ```
-(`<pid>` and `<N>` are the two values; everything else is literal, the `$script:LogRe` text inserted unchanged.)
+(`<pid>` and `<N>` are the two values; everything else is literal, the `$script:LogRe` text inserted unchanged; the stage wrap is
+`$script:TourStageWrap`.)
+- **Why each stage runs as `sh -c 'sleep 0.05; exec "$0" "$@"' <command> <args>` (the race):** toybox `timeout` (0.8.9,
+  `toys/other/timeout.c`) gives a wrong exit code when its child ends before its SIGCHLD handler is set (`handler` →
+  `siglongjmp`). Measured in the cloud (toybox 0.8.9, mksh): `timeout -s 9 45 true` wrong in 70 of 200 runs, `timeout -s 9 45 grep
+  -F -e '[P1]' <2-line file>` wrong in 95 of 200; the wrapped form 0 of 200. The short sleep lets the handler be set first; `exec`
+  keeps the pid, so the kill of a stage still reaches the command itself (137). The whole command: 0 wrong of 450 runs on tiny
+  inputs (a match; no candidate; a candidate with no match); a stage that runs longer than N gives 137 for that stage in 60 of 60.
+- **Why `umask 077`:** adbd starts the shell with umask 0, so a redirect makes a 0666 file in `/data/local/tmp`, readable by any app
+  that knows the name. With the umask the raw, candidate and log files are 0600 (measured: 600).
+- **Why the two traps:** adbd sends SIGHUP to the shell when the link ends; then the command's own `rm -f` never runs. The HUP trap
+  exits, and the EXIT trap removes the raw and candidate files (measured with mksh: SIGHUP to the shell or to its process group during
+  stage 1, 10 of 10 runs: both files gone, no answer line; without the traps the raw file stays, 3 of 3). The shell runs the trap when
+  the running stage has ended (a SIGHUP to the shell alone: about 2.4 s later, when the 3 s stage 1 of the test ended; at most N s). The
+  answer line of a normal run is unchanged (the trap writes nothing).
 - **What leaves the phone is unchanged:** the last stage is the same `grep -E '<$script:LogRe>'`; its input is a SUBSET of the
   app's lines; so the pulled file holds only lines that the old filter passes. The prefilter can only DROP lines: every
   branch of `$script:LogRe` requires one of the six literals in the message (`[P1] ` / `[CDPERF] ` via `\[(P1|CDPERF)\]`,
   `Starting Spixi `, `Network client connected to `, `Received Hello: Node version `, `[FLAGS] warmidle=`), so no line that
-  the old filter passes is dropped. The raw and candidate files live on the phone only for the time of the command (removed
-  inside it; also by the cleanup below); they are never in `$script:PhoneFiles` (never pullable). `/data/local/tmp` belongs to
-  the shell user; the raw lines are the app's own lines that are in the phone's log buffer already.
+  the old filter passes is dropped. The raw and candidate files hold unfiltered lines on the phone only, mode 0600, for the time of
+  the command: removed inside it, by its EXIT trap (also after a SIGHUP), on every fail path, in the pre-flight and in Restore-Phone;
+  they are never in `$script:PhoneFiles` (never pullable). `/data/local/tmp` belongs to the shell user; the raw lines are the app's own
+  lines that are in the phone's log buffer already.
 - **Why three stages through files and not one pipe:** each stage's own exit code is seen (`a`, `b`, `c`); in a pipe a stage
   that `timeout` killed leaves the next stage a short input and an exit of 0 (a silent cut). `timeout -s 9 N` kills a stage
   that runs longer than N s ON THE PHONE (toybox `timeout`: exit 137 for signal 9, 124 otherwise, 125 / 126 / 127 for its own
@@ -61,14 +76,19 @@ p=<pid>; t0=$(date +%s%N); timeout -s 9 <N> logcat -d --pid=$p -v threadtime -s 
   `^p=([0-9]{1,9}); ` and be ordinal-equal to `Get-TourPullCmd $Matches[1]`; anything else that starts with `p=` is refused.
   `Get-TourPullCmd` returns '' (never equal) when `memTourPullSec` is not a whole number in its range.
 - **New allowlist line (cleanup):** `'^rm -f /data/local/tmp/adbwalk-(raw|cand)\.txt\z'`. Restore-Phone gets one more
-  `try { [void](Invoke-Shell ('rm -f ' + $script:PhoneRaw)) } catch { }` and the same for `$script:PhoneCand`.
+  `try { [void](Invoke-Shell ('rm -f ' + $script:PhoneRaw)) } catch { }` and the same for `$script:PhoneCand`; Invoke-Preflight sends
+  the same two lines right after `Invoke-PendingRestore` (every run, once the phone is known; the result is not read): files that a
+  run left when its link ended before the trap ran.
 
 ## 3 · I2 — `Save-TourLog` (adb-walk.ps1, new; `Invoke-MemTourPull` calls it in place of `Save-Log`)
 Same start as `Save-Log` (local file must not exist; `pidof` → exactly one pid, else an empty local file and the note;
 `$script:LastPullPid`). Then `Invoke-Shell (Get-TourPullCmd $pid) <L>` with L = 3 × N + 20 (strictly longer than the phone's
 worst case 3 × N, so at a local timeout every stage on the phone has ended by its own `timeout`).
-Fail closed, in this order, each = remove the three phone files (`rm -f` log; `rm -f` raw; `rm -f` cand), then throw
-`ADBWALK-REP: <state> <part>: the filtered log write failed (<reason>): the tour ends`:
+Fail closed, in this order, each = Stop-TourLog: ONE console + walk.log line (Write-TourFail, fixed words and whole numbers only)
+`  mem-tour <state> <part>: FAILED (<reason>)`, plus, once the answer is parsed, `; exits <a> <b> <c>, <r> lines on the phone, <k>
+candidates` and, when the phone clock rose, `, logcat <ms> ms, prefilter <ms> ms, filter <ms> ms`; then remove the three phone files
+(`rm -f` log; `rm -f` raw; `rm -f` cand), then throw `ADBWALK-REP: <state> <part>: the filtered log write failed (<reason>): the tour
+ends`. (The FAILED line reaches the console and walk.log also when an earlier note of the state fills the 120 characters of its note.)
 | Case | reason |
 |---|---|
 | local timeout | `no answer in <L> s` |
@@ -80,8 +100,13 @@ Fail closed, in this order, each = remove the three phone files (`rm -f` log; `r
 | b ∉ {0,1} / c ∉ {0,1} | `prefilter exit <b>` / `filter exit <c>` |
 | b = 1 and c = 0 | `filter matched with no candidate` |
 | t not rising (t0 ≤ t1 ≤ t2 ≤ t3) | `phone clock not readable` |
+| k > r, or b = 0 not exactly when k ≥ 1 | `answer not consistent` |
+| after the pull: the pulled line count > k, or c = 0 not exactly when it is ≥ 1 (the local file is removed first) | `answer not consistent` |
 `<part>` = `part <k>` for a part, `open pull` for `android-walk-mem-tour-s2-open.txt`, `final pull` for the state's last pull.
-Then the existing pull (`adb pull` of `$script:PhoneLog`, 120 s) and `rm -f` of it, as `Save-Log` does.
+Then the existing pull (`adb pull` of `$script:PhoneLog`, 120 s) and `rm -f` of it, as `Save-Log` does. A failed pull = the local file
+removed, the FAILED line with the reason `log pull failed[ timeout][, local file not deleted]`, then the throw `ADBWALK-REP: <state>
+<part>: log pull failed[ timeout][, local file not deleted]: the tour ends`. After a failed tour pull the walk only brings the app to the front (recovery
+`front`), except for the s2 pulls in the photo chat (the open pull and the parts: recovery `ui`, one bounded BACK).
 On success: one entry in the state's `pulls` list (I4) and one console + walk-log line
 `  mem-tour <state> <part>: <r> lines on the phone, <k> candidates, <n> pulled; logcat <ms> ms, prefilter <ms> ms, filter <ms> ms`.
 
@@ -97,7 +122,7 @@ point (no input is in flight; the last BACK settled):
 - s0, s3, s4, s5: no part (short states).
 - A failed part = the throw of I2 (the state is an error, the tour ends, the `finally` restores the phone).
 Lines that the app writes between the snapshot of a part and its `logcat -c` are lost (seconds at a quiet point; the dev
-line and every gate line are written outside that window). Recorded in the gate doc and the walk sheet.
+line and every gate line are written outside that window). Recorded in the walk sheet; the gate-doc row is owed to the next docs batch (review brief § 1).
 
 ## 5 · I4 — run.json and a52s.json
 - `memTour` gets `partOpens` and `partViewer` (the two keys used; whole numbers) after `tap`.
@@ -117,25 +142,35 @@ line and every gate line are written outside that window). Recorded in the gate 
 - `parts` must equal exactly the list `android-walk-mem-tour-<state>-p1.txt … -p<n>.txt` of the expected n; else, or when a part
   file is missing / too large / unreadable: that state is NO DATA (its metric rows "no data", the reason `<state>: log part
   <k> missing` / `<state>: the log parts are not the expected parts (<got> of <n>)`) and the tour NOT VALID (the reason is in
-  the reasons list). `Tour: VALID` rules otherwise unchanged.
+  the reasons list). `Tour: VALID` rules otherwise unchanged. A part failure of s2 also leaves gate S2 not proven: s3 and every later
+  state are withheld (their metric rows "not valid") with that reason.
+- The file list of summary.md names a state's part files only when all its parts were read.
+- `-Flags`: `Get-TourFlagsDiffer` reads the part files of the derived names (`Get-TourPartPlan`), also when the run.json parts list is
+  wrong, before the state's own pull; a differing `[FLAGS]` line in a part = exit 4.
 - `Test-SafeName` / the file list admit `android-walk-mem-tour-(s1|s2)-p[1-9][0-9]?\.txt`.
 - summary.md: under the tour table, a table "Log pulls" (state, file, lines on the phone, candidates, pulled lines, logcat ms,
   prefilter ms, filter ms) from `pulls` (whole numbers only; a value that is not a whole number 0..1e12 = "not readable").
   summary.csv unchanged.
 
 ## 7 · Pins (A.4) — every new path with a deliberate break that goes red for exactly its reason (#802)
-`scripts/pins-tourfix/a-pull.mjs` (smoke): the exact text of `Get-TourPullCmd` for a fixed pid and N (whole string); the
-allowlist branch accepts it and refuses near misses (another pid in the body, another N, a `p=` command with a tail, `p=1;
-rm -rf /`, a changed RE); `$script:LogRe` and the old pull byte-identical; the six literals cover every branch of
-`$script:LogRe` (a JS property test over generated lines of every branch) and the raw / cand paths are not pullable; the new rm
-line accepts exactly the two names. `scripts/pins-tourfix/b-tour-run.mjs` (by hand, pwsh + the memtour fake adb taught the
-new command): a VALID tour with 3 + 2 parts; a part that times out on the phone (a = 137) ends the tour in s1 with a note that
-names the part, the three phone files removed, `stay_on_while_plugged_in` restored; a = 127; an unreadable answer; b = 1 and
-c = 0; a local timeout. `scripts/pins-tourfix/c-parser-run.mjs` (by hand, pwsh): parts counted once (viewer opens over parts);
-a missing part file → that state NO DATA, NOT VALID; a wrong parts list → NO DATA; an old run without parts → byte-identical.
-Re-based (every old break stays red): `pins-memtour/b-walk.mjs`, `b-walk-run.mjs`, `c-parser.mjs`, `c-parser-run.mjs`,
-`fixtures/b/fake-adb.mjs`, and those of `pins-walktools/**`, `pins-walktools2/**`, `pins-perfb1toggle/b-walk.mjs`,
-`pins-photo1a/c-walk.mjs` that hold a changed text (builder T names each).
+`scripts/pins-tourfix/a-pull.mjs` (smoke): the exact text of `Get-TourPullCmd` for a fixed pid and N (whole string: the umask,
+the two traps, the wrap of each stage); the allowlist branch accepts it and refuses near misses (another pid in the body, another
+N, a `p=` command with a tail, `p=1; rm -rf /`, a changed RE, the umask or a trap dropped or changed, a stage not wrapped);
+`$script:LogRe` and the old pull byte-identical; the six literals cover every branch of `$script:LogRe` (a structural check of the
+required literal run of each branch, and a JS property test over generated lines of every branch) and the raw / cand paths are not
+pullable; the new rm line accepts exactly the two names; the pre-flight rm; the FAILED line; the fail table with the consistency
+rule. `scripts/pins-tourfix/b-tour-run.mjs` (by hand, pwsh + the memtour fake adb taught the new command): a VALID tour with 3 + 2
+parts; a part that times out on the phone (a = 137) ends the tour in s1 with a note that names the part, the FAILED line, the three
+phone files removed, `stay_on_while_plugged_in` restored; a = 127; an unreadable answer; b = 1 and c = 0; a local timeout; a failed
+adb pull; k > r; c = 0 with an empty pulled log; a = 137 after an earlier note of the state (the FAILED line in the console and in
+walk.log). `scripts/pins-tourfix/c-parser-run.mjs` (by hand, pwsh): parts counted once (viewer opens over parts); a missing part
+file → that state NO DATA, NOT VALID; a missing s2 part → s3 and later withheld; a wrong parts list → NO DATA; an old run without
+parts → byte-identical; a differing `[FLAGS]` line in a part → exit 4 (also with a wrong parts list); `-Compare` of two split runs
+= of the two unsplit runs.
+Re-based (every old break stays red; exactly the files this batch changes): `pins-memtour/b-walk.mjs`, `b-walk-run.mjs`,
+`c-parser.mjs`, `fixtures/b/fake-adb.mjs` (and its new `scenario-tour-*.json`), `pins-walktools/b-screens.mjs`,
+`pins-walktools/c-parser.mjs`, `pins-walktools2/b-coldwatch.mjs`, `pins-walktools2/c-home-sets.mjs`,
+`pins-perfb1toggle/b-walk.mjs`, `pins-photo1a/c-walk.mjs`, `pins-fixb3/c-walk.mjs`, `pins-filewalk/b-walk-steps.mjs`.
 
 ## 8 · Stage 2 (R4)
 Nothing of this batch is deleted in stage 2: it is developer tooling under `scripts/` (no app line).

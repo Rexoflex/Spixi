@@ -785,6 +785,7 @@ export const ltlt = {
   privacyTitle: "Privatumo politika",
   proceed: "Atrakinti",
   profilePhoto: "Profilio nuotrauka",
+  qrAmountUnread: "Nepavyko nuskaityti šio QR kodo sumos. Įveskite sumą patys.",
   qrReceiveLabel: "QR kodas: jūsų Ixian adresas",
   ratingBody: "Jūsų atsiliepimai padeda mums ją tobulinti.",
   ratingNo: "Nelabai...",

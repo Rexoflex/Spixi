@@ -1,10 +1,11 @@
 <#
 adb-walk-parse.ps1 - turns the output folder of an adb-walk run into summary.md and summary.csv.
 
-Usage:   .\adb-walk-parse.ps1 -RunDir "<repo>\Claude outputs\adbwalk\<yyyyMMdd-HHmm>"
-Exit:    0 = every required row has data, 2 = at least one "no data" row, 3 = run.json missing or unreadable,
-         4 = a pulled log holds a switch state line that differs from the state asked with -Flags
-         (1 = the script itself failed; should not happen).
+Usage:   .\adb-walk-parse.ps1 -RunDir "<repo>\Claude outputs\adbwalk\<yyyyMMdd-HHmm>" [-Compare "<another run folder>"]
+         .\adb-walk-parse.ps1 -RunDir "<the hand-test folder>" -Hand
+Exit:    0 = every required row has data, 2 = at least one "no data" row (or a memory tour that is NOT VALID), 3 = run.json
+         missing or unreadable (or -Hand with -Compare), 4 = a pulled log holds a switch state line that differs from the state
+         asked with -Flags (1 = the script itself failed; should not happen).
 Switch state (batch perfb1toggle): summary.md names the state of the app's own [FLAGS] line, re-built from its four
          captured digits (no raw line is copied). A run with run.json flags.asked must show that state in the flags
          pull (android-walk-flags-00.txt, a fixed name): no state line there = "no data", exit 2; any different state
@@ -61,9 +62,45 @@ Step added in batch walktools2 (item 2): coldstart-watch. Five COUNT rows over t
          run.json does not mark proven: the tags with their offset in s from t0, the oom_adj / procstate of am_proc_died, the number of
          app-log lines and the shape word of the last one (P1, CDPERF, Starting Spixi, connect, Hello, FLAGS) - never a raw line; a rep
          with no data gets "rep N: no data (<a fixed reason>)".
+Step added in batch memtour: mem-tour (run.json memTour, contract docs/contract-memtour.md I3 and 5). Rows per state s0 s1 s2 s3 s4 s4t s5,
+         Step "mem-tour <state>": the 18 meminfo rows (Unknown Pss / Private Dirty / SwapPss, Native Heap Pss / SwapPss / Alloc, Dalvik Heap Pss,
+         Stack Pss, EGL mtrack Pss, GL mtrack Pss, Gfx dev Pss, Code Pss, TOTAL PSS, TOTAL SWAP PSS, TOTAL RSS, WebViews, renderer TOTAL PSS,
+         renderer Unknown Pss) = median / min / max over the state's 3 reads (n = 3; a value needs all 3, else "no data" with the reason). A
+         table row is read by its label at the line start and its column by position among the numbers of that line (a label twice =
+         not readable); a summary value by "<key>:" (exactly once). Android 14 dumpsys prints the rows Stack, Gfx dev, EGL mtrack and
+         GL mtrack only when a value is non-zero (Native Heap, Dalvik Heap and Unknown always): such a row absent from a whole table (the
+         single MEMINFO header and exactly one TOTAL row of the table) = 0 with the note "row absent = 0: dumpsys omits a zero row"; with
+         no single TOTAL row (a cut-off file) it stays "no data", and an always-printed row absent stays "no data". A meminfo file is read only under its derived name
+         meminfo-tour-<state>-<n>-<app|renderer>.txt, BOM-aware (UTF-8, UTF-16 with a BOM), and needs ONE "** MEMINFO in pid <n> [<proc>] **"
+         line: the app file of the tour pid and of the app package, the renderer file of rendererPid (renderer rows only for a confirmed
+         renderer). Then the 9 dev rows (dev up / gc0 / gc1 / heapkb / allockb / commitkb / fragkb / jheapkb / wv; not for s4t): the LAST
+         line of the state's pull android-walk-mem-tour-<state>.txt whose message is exactly the 11 tokens of the line "[P1] mem tag=<state>
+         up= gc0= gc1= heapkb= allockb= commitkb= fragkb= wv= jheapkb=" (whole numbers; -1 only for up, wv, jheapkb = n/a); any other
+         "[P1] mem" line is ignored and counted in the note; the dev rows are OPTIONAL (absent = n/a, never "no data", never exit 2).
+         Gate rows: mem-tour s1 "chat opens" (run.json s1.opened), mem-tour s2 "read rows" / "media thumbs" (rows= / thumbs= of the last
+         "[P1] chat read" / "[P1] chat media" line of android-walk-mem-tour-s2-open.txt), "page requests" (the "[P1] shell send loadmore"
+         lines AFTER the open: those of the s2 pull minus those of the open pull - the same start as the walk's count, whose base is read
+         right after the open pull; this window ends at the s2 pull, the walk's at its last top swipe, so a loadmore line after the walk's
+         last top swipe makes them disagree (NOT VALID, never silent); the open pull holding more = not readable), "viewer opens" (the
+         "[P1] shell send viewimage" lines of the s2 pull); each must equal its run.json field. VALID only when
+         memTour.status is ok, every state is ok with 3 reads of the tour pid, s1.opened = s1.asked, and in S2 read rows > 0, media thumbs > 0,
+         page requests >= 1, viewer opens = viewer asked, the walk's gate word ok, and run.json and the logs agree. A failed gate (or a read of
+         another pid) WITHHOLDS its state and every later state: their metric rows say "not valid" with the reason; S0 is printed when its
+         own reads are good. summary.md says "Tour: VALID" or "Tour: NOT VALID - <reasons>" and the reading rules under the table; NOT VALID
+         = exit 2. With -Flags the s0 pull must hold the asked [FLAGS] state line (the tour restarts the app), a pull of the tour with another
+         state line = exit 4. A run without memTour gives the summaries of the base parser byte for byte (the Parsed line aside).
+-Compare / -Hand (batch memtour): -Compare <another run folder> reads the tour of that run with the same rules (its run.json and the
+         derived file names only; nothing is written there) and adds the section "Difference (this run - the other run)" to summary.md: per
+         state and metric row the difference of the medians, "not valid" when the state is withheld in either run; summary.csv is not
+         changed. -Hand: -RunDir is the folder of the hand test (no run.json): meminfo-hand-<r0a|r0b|r0c|r1|r1b|r2|r3|r4|r5>-app.txt and an
+         optional -renderer.txt per read; the same 18 meminfo rows per read (Step "mem-hand <read>", n = 1; no renderer file = the renderer
+         rows n/a); an absent read has no rows; the hand test reads the DEV package only: an app file whose header process is not
+         com.ixilabs.spixi.dev is "no data" (the hand-test phone runs the dev build); exit 2 when a row of a read is "no data" or no read is there. -Hand with -Compare = a usage
+         error (exit 3, nothing written).
 
 Safety rules (this script is read by a security reviewer):
-- Reads ONLY files named by run.json inside -RunDir (plain file names; any name with a path part is refused).
+- Reads ONLY files named by run.json inside -RunDir (plain file names; any name with a path part is refused); with -Compare the same
+  in the other run folder; with -Hand only the derived hand file names in -RunDir.
 - Writes ONLY summary.md and summary.csv into -RunDir. No network, no adb, no other process, no other file.
 - The summaries hold step names, metric names, numbers, units, file names of the run folder, the run.json header
   fields and short fixed notes. No raw log line is ever copied; manifest text is reduced to printable ASCII.
@@ -75,7 +112,9 @@ Windows PowerShell 5.1 and PowerShell 7. ASCII only. Numbers always use the inva
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)]
-    [string]$RunDir
+    [string]$RunDir,
+    [string]$Compare = '',
+    [switch]$Hand
 )
 
 Set-StrictMode -Version Latest
@@ -203,7 +242,10 @@ function Test-SafeName {
     foreach ($k in $script:StepTable.Keys) { $keys.Add([regex]::Escape([string]$k)) }
     $alt = ($keys.ToArray() -join '|') + '|open-seed-k(?:[0-4][0-9]|5[0-5])(?:-cold)?'
     $alt = $alt + '|history-seed-k(?:[0-4][0-9]|5[0-5])'
-    $re = '^(shot-(' + $alt + ')-[0-9]{2}\.png|android-walk-(' + $alt + ')-[0-9]{2}\.txt|meminfo-(home|end|trim|photos)-(app|renderer)\.txt)\z'
+    # Batch memtour: + the files of the tour (contract I3: meminfo-tour-<state>-<1|2|3>-<app|renderer>.txt, android-walk-mem-tour-<state>.txt,
+    # the open pull android-walk-mem-tour-s2-open.txt) and of the hand test (-Hand: meminfo-hand-<read>-<app|renderer>.txt).
+    $tourAlt = '|meminfo-tour-(s0|s1|s2|s3|s4|s4t|s5)-[123]-(app|renderer)\.txt|android-walk-mem-tour-(s0|s1|s2|s2-open|s3|s4|s4t|s5)\.txt|meminfo-hand-(r0a|r0b|r0c|r1|r1b|r2|r3|r4|r5)-(app|renderer)\.txt'
+    $re = '^(shot-(' + $alt + ')-[0-9]{2}\.png|android-walk-(' + $alt + ')-[0-9]{2}\.txt|meminfo-(home|end|trim|photos)-(app|renderer)\.txt' + $tourAlt + ')\z'
     return [regex]::IsMatch($Name, $re)
 }
 
@@ -1858,6 +1900,770 @@ function Get-WatchRows {
 }
 
 # ---------------------------------------------------------------------------------------------------------------
+# Batch memtour (item C): the step mem-tour (run.json memTour, contract I3) and the hand test (-Hand). Per state the rows of its
+# 3 meminfo reads (median / min / max, a value needs all 3), the dev line of the app (I1, optional), the gate rows, the validity of
+# the tour and the withholding of a failed state and every later state. The meminfo text is read by FIXED labels of this table
+# (a row by its label at the line start, the column by its position among the numbers of that line; a summary value by its key
+# with a colon); only the numbers are kept. No raw line of a file reaches an output.
+# ---------------------------------------------------------------------------------------------------------------
+$script:TourStep = 'mem-tour'
+$script:TourPkg = 'com.ixilabs.spixi.dev'
+$script:TourStates = @('s0', 's1', 's2', 's3', 's4', 's4t', 's5')
+$script:TourOpenLog = 'android-walk-mem-tour-s2-open.txt'
+$script:HandReads = @('r0a', 'r0b', 'r0c', 'r1', 'r1b', 'r2', 'r3', 'r4', 'r5')
+# One spec per meminfo row: N = the row name, U = unit, F = app | rend (the file), K = tbl (a table row: L = its label, C = the
+# column, 0 = Pss Total, 1 = Private Dirty, 2 = Private Clean, 3 = SwapPss Dirty, 4 = Rss Total, 5 = Heap Size, 6 = Heap Alloc,
+# 7 = Heap Free) | key (L = the key before the colon, the first number after it).
+$script:TourRows = @(
+    @{ N = 'Unknown Pss';            U = 'kB';    F = 'app';  K = 'tbl'; L = 'Unknown';        C = 0 },
+    @{ N = 'Unknown Private Dirty';  U = 'kB';    F = 'app';  K = 'tbl'; L = 'Unknown';        C = 1 },
+    @{ N = 'Unknown SwapPss';        U = 'kB';    F = 'app';  K = 'tbl'; L = 'Unknown';        C = 3 },
+    @{ N = 'Native Heap Pss';        U = 'kB';    F = 'app';  K = 'tbl'; L = 'Native Heap';    C = 0 },
+    @{ N = 'Native Heap SwapPss';    U = 'kB';    F = 'app';  K = 'tbl'; L = 'Native Heap';    C = 3 },
+    @{ N = 'Native Heap Alloc';      U = 'kB';    F = 'app';  K = 'tbl'; L = 'Native Heap';    C = 6 },
+    @{ N = 'Dalvik Heap Pss';        U = 'kB';    F = 'app';  K = 'tbl'; L = 'Dalvik Heap';    C = 0 },
+    @{ N = 'Stack Pss';              U = 'kB';    F = 'app';  K = 'tbl'; L = 'Stack';          C = 0 },
+    @{ N = 'EGL mtrack Pss';         U = 'kB';    F = 'app';  K = 'tbl'; L = 'EGL mtrack';     C = 0 },
+    @{ N = 'GL mtrack Pss';          U = 'kB';    F = 'app';  K = 'tbl'; L = 'GL mtrack';      C = 0 },
+    @{ N = 'Gfx dev Pss';            U = 'kB';    F = 'app';  K = 'tbl'; L = 'Gfx dev';        C = 0 },
+    @{ N = 'Code Pss';               U = 'kB';    F = 'app';  K = 'key'; L = 'Code';           C = 0 },
+    @{ N = 'TOTAL PSS';              U = 'kB';    F = 'app';  K = 'key'; L = 'TOTAL PSS';      C = 0 },
+    @{ N = 'TOTAL SWAP PSS';         U = 'kB';    F = 'app';  K = 'key'; L = 'TOTAL SWAP PSS'; C = 0 },
+    @{ N = 'TOTAL RSS';              U = 'kB';    F = 'app';  K = 'key'; L = 'TOTAL RSS';      C = 0 },
+    @{ N = 'WebViews';               U = 'count'; F = 'app';  K = 'key'; L = 'WebViews';       C = 0 },
+    @{ N = 'renderer TOTAL PSS';     U = 'kB';    F = 'rend'; K = 'key'; L = 'TOTAL PSS';      C = 0 },
+    @{ N = 'renderer Unknown Pss';   U = 'kB';    F = 'rend'; K = 'tbl'; L = 'Unknown';        C = 0 }
+)
+# Android 14 dumpsys (ActivityThread.dumpMemInfoTable) prints an "other" row of the table only when one of its values is non-zero; Native
+# Heap, Dalvik Heap and Unknown are always printed. A row of THESE labels that is absent from a whole table reads as 0 (Get-MemTbl).
+$script:TourZeroLabels = @('Stack', 'Gfx dev', 'EGL mtrack', 'GL mtrack')
+$script:TourZeroNote = 'row absent = 0: dumpsys omits a zero row'
+# The dev rows: T = the token of the I1 line. OPTIONAL rows (absent = n/a, never "no data"); s4t has none.
+$script:DevRows = @(
+    @{ N = 'dev up';       U = 's';     T = 'up' },
+    @{ N = 'dev gc0';      U = 'count'; T = 'gc0' },
+    @{ N = 'dev gc1';      U = 'count'; T = 'gc1' },
+    @{ N = 'dev heapkb';   U = 'kB';    T = 'heapkb' },
+    @{ N = 'dev allockb';  U = 'kB';    T = 'allockb' },
+    @{ N = 'dev commitkb'; U = 'kB';    T = 'commitkb' },
+    @{ N = 'dev fragkb';   U = 'kB';    T = 'fragkb' },
+    @{ N = 'dev jheapkb';  U = 'kB';    T = 'jheapkb' },
+    @{ N = 'dev wv';       U = 'count'; T = 'wv' }
+)
+$script:TourReadingRules = @(
+    '- TOTAL PSS includes the zram swap: compare rows, not TOTAL.',
+    '- A difference under 30 MB (30,720 kB) counts only if all tours agree.',
+    '- S2 counts only with its gates.'
+)
+$script:Dash = [string][char]0x2014
+$script:Minus = [string][char]0x2212
+$script:NotValid = 'not valid'
+$script:RxMemHead = New-Rx '^\*\* MEMINFO in pid ([0-9]{1,9}) \[([A-Za-z0-9_.:-]{1,200})\] \*\*\z'
+# I1: exactly these 11 tokens in this order, whole numbers in invariant digits, -1 only for up, wv and jheapkb.
+$script:RxMemLine = New-Rx '^[A-Za-z]{1,10}\|[0-9]{1,6}: \[P1\] mem tag=(?<tag>s[0-5]|tick) up=(?<up>-1|0|[1-9][0-9]{0,11}) gc0=(?<gc0>0|[1-9][0-9]{0,11}) gc1=(?<gc1>0|[1-9][0-9]{0,11}) heapkb=(?<heapkb>0|[1-9][0-9]{0,11}) allockb=(?<allockb>0|[1-9][0-9]{0,11}) commitkb=(?<commitkb>0|[1-9][0-9]{0,11}) fragkb=(?<fragkb>0|[1-9][0-9]{0,11}) wv=(?<wv>-1|0|[1-9][0-9]{0,11}) jheapkb=(?<jheapkb>-1|0|[1-9][0-9]{0,11})[ \t]*\z'
+# Any other [P1] mem line is ignored (and counted in the note of the dev rows).
+$script:RxMemAny = New-Rx '^[A-Za-z]{1,10}\|[0-9]{1,6}: (?:\[WEBVIEW\] [A-Z]{1,12} )?\[P1\] mem(?: |\z)'
+$script:MemCache = New-Object System.Collections.Hashtable -ArgumentList ([StringComparer]::Ordinal)
+
+function Read-MemText {
+    # A meminfo file, BOM-aware: UTF-16 LE / BE with a BOM (the hand test writes its files with PowerShell), else UTF-8 (BOM dropped,
+    # invalid bytes replaced; never throws on content).
+    param([string]$Path)
+    $bytes = [System.IO.File]::ReadAllBytes($Path)
+    if (($bytes.Length -ge 2) -and ($bytes[0] -eq 0xFF) -and ($bytes[1] -eq 0xFE)) { return [System.Text.Encoding]::Unicode.GetString($bytes, 2, $bytes.Length - 2) }
+    if (($bytes.Length -ge 2) -and ($bytes[0] -eq 0xFE) -and ($bytes[1] -eq 0xFF)) { return [System.Text.Encoding]::BigEndianUnicode.GetString($bytes, 2, $bytes.Length - 2) }
+    $start = 0
+    if (($bytes.Length -ge 3) -and ($bytes[0] -eq 0xEF) -and ($bytes[1] -eq 0xBB) -and ($bytes[2] -eq 0xBF)) { $start = 3 }
+    $enc = New-Object System.Text.UTF8Encoding($false, $false)
+    return $enc.GetString($bytes, $start, $bytes.Length - $start)
+}
+
+function Read-MemFile {
+    # One meminfo file named $Name, accepted only when it equals the derived name $Expected and Test-SafeName accepts it (else it is
+    # never opened). Ok = the file has exactly ONE "** MEMINFO in pid <n> [<process>] **" line. Why holds no label (the caller adds it).
+    param($Name, [string]$Expected, [string]$RunPath)
+    $o = [pscustomobject]@{ Ok = $false; Why = ''; Name = ''; Lines = @(); HeadPid = $null; Proc = '' }
+    if (($null -eq $Name) -or ($Name -isnot [string]) -or ($Name.Length -eq 0)) { $o.Why = 'no meminfo file named'; return $o }
+    if ((-not (Test-Same $Name $Expected)) -or (-not (Test-SafeName $Expected))) { $o.Why = 'meminfo file name not accepted'; return $o }
+    $path = Join-Path $RunPath $Expected
+    if ($script:MemCache.ContainsKey($path)) { return $script:MemCache[$path] }
+    $o.Name = $Expected
+    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { $o.Why = 'file ' + $Expected + ' missing' }
+    else {
+        try {
+            if ((New-Object System.IO.FileInfo -ArgumentList $path).Length -gt 4194304) { throw 'toolarge' }
+            $keep = New-Object System.Collections.Generic.List[string]
+            $heads = 0
+            foreach ($line in [regex]::Split((Read-MemText $path), '\r\n|\n|\r')) {
+                if ($line.Length -gt 1000) { continue }
+                $keep.Add($line)
+                $hm = $script:RxMemHead.Match($line.Trim())
+                if ($hm.Success) { $heads++; $o.HeadPid = [long]::Parse($hm.Groups[1].Value, $script:Inv); $o.Proc = $hm.Groups[2].Value }
+            }
+            $o.Lines = $keep.ToArray()
+            if ($heads -ne 1) { $o.Why = 'no single MEMINFO header line in ' + $Expected; $o.HeadPid = $null; $o.Proc = '' }
+            else { $o.Ok = $true }
+        }
+        catch {
+            if ($_.Exception.Message -eq 'toolarge') { $o.Why = 'file ' + $Expected + ' too large' } else { $o.Why = 'file ' + $Expected + ' unreadable' }
+            $o.Lines = @()
+        }
+    }
+    $script:MemCache[$path] = $o
+    return $o
+}
+
+function Get-MemTbl {
+    # A table row: the line that is only the label (at the line start, after spaces) and 1 to 8 numbers; the column by its position.
+    # No such line, the line twice, or no such column = missing with the reason (fixed words, the label of MY table, the file name).
+    param($F, [string]$Label, [int]$Col)
+    $rx = New-Rx ('^[ \t]*' + [regex]::Escape($Label) + '((?:[ \t]+[0-9]{1,12}){1,8})[ \t]*\z')
+    $found = 0
+    $nums = ''
+    foreach ($line in $F.Lines) {
+        $mm = $rx.Match($line)
+        if ($mm.Success) { $found++; $nums = $mm.Groups[1].Value }
+    }
+    if ($found -eq 0) {
+        # A conditional row (TourZeroLabels) absent = 0 with the fixed note, ONLY in a whole table: the file has its single MEMINFO header
+        # (Read-MemFile) and exactly one TOTAL row of the table. A cut-off file, or any other label, stays missing.
+        $zero = $false
+        foreach ($zl in $script:TourZeroLabels) { if (Test-Same $zl $Label) { $zero = $true } }
+        if (-not $zero) { return (New-Res 'missing' $null ('no ' + $Label + ' row in ' + $F.Name)) }
+        $trx = New-Rx '^[ \t]*TOTAL(?:[ \t]+[0-9]{1,12}){1,8}[ \t]*\z'
+        $totals = 0
+        foreach ($line in $F.Lines) { if ($trx.IsMatch($line)) { $totals++ } }
+        if ((-not $F.Ok) -or ($totals -ne 1)) { return (New-Res 'missing' $null ('no ' + $Label + ' row in ' + $F.Name + ' (no single TOTAL row: the table may be cut off)')) }
+        return (New-Res 'value' ([double]0) $script:TourZeroNote)
+    }
+    if ($found -gt 1) { return (New-Res 'missing' $null ('the ' + $Label + ' row appears ' + $found.ToString($script:Inv) + ' times in ' + $F.Name + ' (not readable)')) }
+    $parts = [regex]::Split($nums.Trim(), '[ \t]+')
+    if ($Col -ge $parts.Length) { return (New-Res 'missing' $null ('the ' + $Label + ' row has no column ' + ($Col + 1).ToString($script:Inv) + ' in ' + $F.Name)) }
+    $v = [long]::Parse($parts[$Col], $script:Inv)
+    if ($v -gt 1000000000) { return (New-Res 'missing' $null ('the ' + $Label + ' row of ' + $F.Name + ' is not a readable number')) }
+    return (New-Res 'value' ([double]$v) '')
+}
+
+function Get-MemKey {
+    # A summary value: "<key>:" at the line start or after a space or tab, then the first number. Exactly once in the file.
+    param($F, [string]$Key)
+    $rx = New-Rx ('(?:^|[ \t])' + [regex]::Escape($Key) + ':[ \t]+([0-9]{1,12})(?![0-9])')
+    $found = 0
+    $num = ''
+    foreach ($line in $F.Lines) {
+        foreach ($mm in $rx.Matches($line)) { $found++; $num = $mm.Groups[1].Value }
+    }
+    if ($found -eq 0) { return (New-Res 'missing' $null ('no ' + $Key + ': in ' + $F.Name)) }
+    if ($found -gt 1) { return (New-Res 'missing' $null ($Key + ': appears ' + $found.ToString($script:Inv) + ' times in ' + $F.Name + ' (not readable)')) }
+    $v = [long]::Parse($num, $script:Inv)
+    if ($v -gt 1000000000) { return (New-Res 'missing' $null ($Key + ': in ' + $F.Name + ' is not a readable number')) }
+    return (New-Res 'value' ([double]$v) '')
+}
+
+function Get-MemVal {
+    # The value of one row spec in one read: $Rd = { App; Rend; AppWhy; RendWhy } (files of Read-MemFile or $null with the reason).
+    param($Rd, $Spec)
+    $f = $Rd.App
+    $why = $Rd.AppWhy
+    if ($Spec.F -eq 'rend') { $f = $Rd.Rend; $why = $Rd.RendWhy }
+    if ($null -eq $f) { return (New-Res 'missing' $null $why) }
+    if ($Spec.K -eq 'tbl') { return (Get-MemTbl $f $Spec.L $Spec.C) }
+    return (Get-MemKey $f $Spec.L)
+}
+
+function Read-TourLog {
+    # A pulled log of the tour, named $Name; accepted only when it equals $Expected and Test-SafeName accepts it (else never opened).
+    # Keeps the message part (after the app's own stamp) of the [P1] lines only, in file order. Never cached (-Compare reads a second run).
+    param($Name, [string]$Expected, [string]$RunPath)
+    $o = [pscustomobject]@{ Ok = $false; Why = ''; Name = ''; Msgs = @() }
+    if (($null -eq $Name) -or ($Name -isnot [string]) -or ($Name.Length -eq 0)) { $o.Why = 'no log file named in run.json'; return $o }
+    if ((-not (Test-Same $Name $Expected)) -or (-not (Test-SafeName $Expected))) { $o.Why = 'log file name not accepted'; return $o }
+    $o.Name = $Expected
+    $path = Join-Path $RunPath $Expected
+    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { $o.Why = 'log file ' + $Expected + ' missing'; return $o }
+    try {
+        if ((New-Object System.IO.FileInfo -ArgumentList $path).Length -gt 4194304) { throw 'toolarge' }
+        $msgs = New-Object System.Collections.Generic.List[string]
+        foreach ($line in [regex]::Split((Read-TextFile $path), '\r\n|\n|\r')) {
+            if ($line.Length -gt 1000) { continue }
+            if ($line.IndexOf('[P1]', [StringComparison]::Ordinal) -lt 0) { continue }
+            $m = $script:RxStamp.Match($line)
+            if (-not $m.Success) { continue }
+            $msgs.Add($line.Substring($m.Index + $m.Length))
+        }
+        $o.Msgs = $msgs.ToArray()
+        $o.Ok = $true
+    }
+    catch {
+        if ($_.Exception.Message -eq 'toolarge') { $o.Why = 'log file ' + $Expected + ' too large' } else { $o.Why = 'log file ' + $Expected + ' unreadable' }
+    }
+    return $o
+}
+
+function Get-TourHits {
+    # The tails of the messages of $Log that are lines of $LineDef (the same test as Get-Hits: the prefix and the token grammar).
+    param($Log, $LineDef)
+    $tails = New-Object System.Collections.Generic.List[string]
+    foreach ($msg in $Log.Msgs) {
+        $m = $LineDef.Rx.Match($msg)
+        if (-not $m.Success) { continue }
+        if ($LineDef.Gram) {
+            $tm = $script:RxTag.Match($msg)
+            if ((-not $tm.Success) -or (-not $script:RxGrammar.IsMatch($msg.Substring($tm.Length)))) { continue }
+        }
+        $tails.Add($msg.Substring($m.Index + $m.Length))
+    }
+    return ,$tails.ToArray()
+}
+
+function Get-TourLastTok {
+    # key=<int> (>= 0) of the LAST $LineDef line of $Log; $null when there is no such line or the token is not readable.
+    param($Log, $LineDef, [string]$Key)
+    $hits = Get-TourHits $Log $LineDef
+    if ($hits.Length -eq 0) { return $null }
+    $v = Get-Tok $hits[$hits.Length - 1] $Key
+    if (($null -eq $v) -or ($v -lt 0)) { return $null }
+    return [long]$v
+}
+
+function Get-TourDev {
+    # The LAST valid I1 line with tag=<state> in the state's pull. Ignored = the [P1] mem lines that are not the I1 shape.
+    param($Log, [string]$State)
+    $o = [pscustomobject]@{ Line = $null; Count = 0; Ignored = 0 }
+    foreach ($msg in $Log.Msgs) {
+        if (-not $script:RxMemAny.IsMatch($msg)) { continue }
+        $mm = $script:RxMemLine.Match($msg)
+        if (-not $mm.Success) { $o.Ignored++; continue }
+        if (-not (Test-Same $mm.Groups['tag'].Value $State)) { continue }
+        $o.Count++
+        $o.Line = $mm
+    }
+    return $o
+}
+
+function Get-TourInt {
+    # A whole number 0..1e9 of run.json, else $null.
+    param($V)
+    $n = Get-Num $V
+    if (($null -eq $n) -or ($n -ne [Math]::Floor($n))) { return $null }
+    return [long]$n
+}
+
+function Format-TourWord {
+    # A run.json status word as a FIXED word of this list, never the raw value.
+    param($V, [string[]]$Words)
+    foreach ($w in $Words) { if (Test-Same $V $w) { return $w } }
+    return 'not readable'
+}
+
+function Get-TourFlagsDiffer {
+    # -Flags: the first [FLAGS] state line in a pull of the tour that differs from the asked state ('' = none). The names are derived.
+    param($Tour, [string]$Asked, [string]$RunPath)
+    foreach ($e in @(Get-Prop $Tour 'states')) {
+        if ($null -eq $e) { continue }
+        $st = Get-Prop $e 'state'
+        foreach ($s in $script:TourStates) {
+            if (-not (Test-Same $st $s)) { continue }
+            $exp = 'android-walk-mem-tour-' + $s + '.txt'
+            if (-not (Test-Same ([string](Get-Prop $e 'log')) $exp)) { continue }
+            $res = Read-FlagStates $exp $RunPath
+            foreach ($ln in $res.Lines) { if (-not (Test-Same $ln $Asked)) { return $ln } }
+        }
+    }
+    return ''
+}
+
+function New-TourRowsOf {
+    # The rows of one state: the meminfo rows (median / min / max over the 3 reads), then the dev rows (not s4t).
+    # $Mode = data | nodata (reads not usable: $Why) | withheld ($Why). $Reads = 3 read objects; $Dev = Get-TourDev or $null ($DevWhy).
+    param([string]$Step, [string]$Mode, [string]$Why, $Reads, [bool]$WithDev, $Dev, [string]$DevWhy, [string]$DevFile)
+    $out = New-Object System.Collections.Generic.List[object]
+    foreach ($sp in $script:TourRows) {
+        if ($Mode -eq 'withheld') { $out.Add((New-Row $Step $sp.N '' $script:NotValid $script:NotValid $script:NotValid $sp.U ('withheld: ' + $Why) '' 'notvalid')); continue }
+        if ($Mode -eq 'nodata') { $out.Add((New-Row $Step $sp.N '' $script:NoData $script:NoData $script:NoData $sp.U $Why '' 'nodata')); continue }
+        $vals = New-Object System.Collections.Generic.List[double]
+        $whys = New-Object System.Collections.Generic.List[string]
+        $names = New-Object System.Collections.Generic.List[string]
+        $zeroReads = New-Object System.Collections.Generic.List[string]
+        for ($k = 0; $k -lt $Reads.Count; $k++) {
+            $rd = $Reads[$k]
+            $f = $rd.App
+            if ($sp.F -eq 'rend') { $f = $rd.Rend }
+            if (($null -ne $f) -and (-not $names.Contains($f.Name))) { $names.Add($f.Name) }
+            $r = Get-MemVal $rd $sp
+            if ($r.State -eq 'value') {
+                $vals.Add([double]$r.Value)
+                if ($r.Why -ceq $script:TourZeroNote) { $zeroReads.Add(($k + 1).ToString($script:Inv)) }
+            }
+            else { $whys.Add('read ' + ($k + 1).ToString($script:Inv) + ': ' + $r.Why) }
+        }
+        $files = ($names.ToArray() -join ' ')
+        if (($whys.Count -gt 0) -or ($vals.Count -ne 3)) {
+            $note = 'fewer than 3 reads'
+            if ($whys.Count -gt 0) { $note = $whys[0] }
+            if ($whys.Count -gt 1) { $note = $note + '; ' + ($whys.Count - 1).ToString($script:Inv) + ' more read(s) lack it' }
+            $out.Add((New-Row $Step $sp.N '' $script:NoData $script:NoData $script:NoData $sp.U $note $files 'nodata'))
+            continue
+        }
+        $arr = $vals.ToArray()
+        $med = Get-Median $arr
+        $mn = ($arr | Measure-Object -Minimum).Minimum
+        $mx = ($arr | Measure-Object -Maximum).Maximum
+        # The note names the reads whose conditional row was absent (= 0); '' when every read had the row.
+        $zn = ''
+        if ($zeroReads.Count -eq 3) { $zn = $script:TourZeroNote }
+        elseif ($zeroReads.Count -eq 1) { $zn = $script:TourZeroNote + ' (read ' + $zeroReads[0] + ')' }
+        elseif ($zeroReads.Count -eq 2) { $zn = $script:TourZeroNote + ' (reads ' + $zeroReads[0] + ', ' + $zeroReads[1] + ')' }
+        $out.Add((New-Row $Step $sp.N '3' (Format-Num $med) (Format-Num $mn) (Format-Num $mx) $sp.U $zn $files 'data'))
+    }
+    if (-not $WithDev) { return ,$out.ToArray() }
+    foreach ($dr in $script:DevRows) {
+        if ($Mode -eq 'withheld') { $out.Add((New-Row $Step $dr.N '' $script:NotValid $script:NotValid $script:NotValid $dr.U ('withheld: ' + $Why) '' 'notvalid')); continue }
+        if ($null -eq $Dev) { $out.Add((New-Row $Step $dr.N '' $script:NotAvail $script:NotAvail $script:NotAvail $dr.U $DevWhy '' 'optional')); continue }
+        $ign = ''
+        if ($Dev.Ignored -gt 0) { $ign = '; ' + $Dev.Ignored.ToString($script:Inv) + ' [P1] mem line(s) not in the I1 shape ignored' }
+        if ($null -eq $Dev.Line) { $out.Add((New-Row $Step $dr.N '' $script:NotAvail $script:NotAvail $script:NotAvail $dr.U ('no valid [P1] mem line with this tag in ' + $DevFile + $ign) $DevFile 'optional')); continue }
+        $txt = $Dev.Line.Groups[$dr.T].Value
+        if (Test-Same $txt '-1') { $out.Add((New-Row $Step $dr.N '' $script:NotAvail $script:NotAvail $script:NotAvail $dr.U ($dr.T + '=-1 (could not be read) in ' + $DevFile + $ign) $DevFile 'optional')); continue }
+        $v = Format-Num ([double]([long]::Parse($txt, $script:Inv)))
+        $out.Add((New-Row $Step $dr.N '1' $v $v $v $dr.U ('the last of ' + $Dev.Count.ToString($script:Inv) + ' valid line(s) with this tag' + $ign) $DevFile 'data'))
+    }
+    return ,$out.ToArray()
+}
+
+function New-TourGateRow {
+    # One gate row (a count, n = 1). $V = $null = "no data" with $Why. $Kind 'notvalid' = withheld (the switch state of the tour).
+    param([string]$Step, [string]$Name, $V, [string]$Note, [string]$Files, [bool]$Withheld, [string]$Why)
+    if ($Withheld) { return (New-Row $Step $Name '' $script:NotValid $script:NotValid $script:NotValid 'count' ('withheld: ' + $Why) '' 'notvalid') }
+    if ($null -eq $V) { return (New-Row $Step $Name '' $script:NoData $script:NoData $script:NoData 'count' $Note $Files 'nodata') }
+    $t = ([long]$V).ToString($script:Inv)
+    return (New-Row $Step $Name '1' $t $t $t 'count' $Note $Files 'data')
+}
+
+function Get-TourModel {
+    # The tour of one run: { Present; Valid; Reasons; Rows; Files; Withheld (state -> reason, '' = printed); Tap }.
+    # $Fs = Get-FlagsStatus of that run; $AllWithheld = the run's numbers are withheld (-Flags not proven / differs).
+    param($M, [string]$RunPath, $Fs, [bool]$AllWithheld)
+    $o = [pscustomobject]@{ Present = $false; Valid = $false; Reasons = (New-Object System.Collections.Generic.List[string]); Rows = (New-Object System.Collections.Generic.List[object]); Files = (New-Object System.Collections.Generic.List[string]); Withheld = @{}; Tap = '' }
+    $t = Get-Prop $M 'memTour'
+    if (($null -eq $t) -or ($t -isnot [System.Management.Automation.PSCustomObject])) {
+        $o.Reasons.Add('the tour did not run (no memTour in run.json)')
+        $o.Rows.Add((New-Row $script:TourStep 'tour' '' $script:NoData $script:NoData $script:NoData '' 'no memTour in run.json' 'run.json' 'nodata'))
+        foreach ($s in $script:TourStates) { $o.Withheld[$s] = 'the tour did not run' }
+        return $o
+    }
+    $o.Present = $true
+    $tap = Get-Prop $t 'tap'
+    foreach ($w in @('memPhotoTile', 'photoTile')) { if (Test-Same $tap $w) { $o.Tap = $w } }
+    if ($AllWithheld) {
+        # The switch state asked with -Flags is not proven or differs: no number of the tour is shown (as every other row of the run).
+        $why0 = 'the switch state asked with -Flags is not proven or differs'
+        $o.Reasons.Add($why0)
+        foreach ($s in $script:TourStates) {
+            $o.Withheld[$s] = $why0
+            foreach ($row in (New-TourRowsOf ($script:TourStep + ' ' + $s) 'nodata' ('numbers withheld: ' + $why0) @() (-not (Test-Same $s 's4t')) $null ('numbers withheld: ' + $why0) '')) {
+                if ($row.Kind -eq 'optional') { $row.Median = $script:NoData; $row.Min = $script:NoData; $row.Max = $script:NoData; $row.Kind = 'nodata' }
+                $o.Rows.Add($row)
+            }
+        }
+        return $o
+    }
+    $tst = Get-Prop $t 'status'
+    if (-not (Test-Same $tst 'ok')) { $o.Reasons.Add('memTour status ' + (Format-TourWord $tst @('error', 'skipped', 'stopped'))) }
+    $tourPid = Get-TourInt (Get-Prop $t 'pid')
+    if (($null -ne $tourPid) -and ($tourPid -lt 1)) { $tourPid = $null }
+    if ($null -eq $tourPid) { $o.Reasons.Add('no tour pid in run.json') }
+    # The states of run.json, by name (each known name exactly once).
+    $byName = @{}
+    $dupes = @{}
+    foreach ($e in @(Get-Prop $t 'states')) {
+        if ($null -eq $e) { continue }
+        $sn = Get-Prop $e 'state'
+        foreach ($s in $script:TourStates) {
+            if (Test-Same $sn $s) { if ($byName.ContainsKey($s)) { $dupes[$s] = $true } else { $byName[$s] = $e } }
+        }
+    }
+    # Per state: the reads (3, n = 1..3, the app pid = the tour pid, the derived names, readable files of that pid).
+    $info = @{}
+    $withFrom = $script:TourStates.Count
+    $withWhy = ''
+    for ($i = 0; $i -lt $script:TourStates.Count; $i++) {
+        $s = $script:TourStates[$i]
+        $x = [pscustomobject]@{ Why = ''; PidBad = $false; Reads = (New-Object System.Collections.Generic.List[object]); Log = $null; LogWhy = '' }
+        $info[$s] = $x
+        $e = $null
+        if ($dupes.ContainsKey($s)) { $x.Why = $s + ': the state appears more than once in run.json' }
+        elseif (-not $byName.ContainsKey($s)) { $x.Why = $s + ': not in run.json' }
+        else {
+            $e = $byName[$s]
+            $est = Get-Prop $e 'status'
+            if (-not (Test-Same $est 'ok')) { $x.Why = $s + ': status ' + (Format-TourWord $est @('error', 'skipped')) }
+        }
+        if ($null -ne $e) {
+            $expLog = 'android-walk-mem-tour-' + $s + '.txt'
+            if (Test-Same $s 's4t') { $expLog = 'android-walk-mem-tour-s4.txt' }
+            $lg = Get-Prop $e 'log'
+            if (Test-Same $s 's4t') {
+                if (Test-Same $lg 'android-walk-mem-tour-s4t.txt') { $expLog = 'android-walk-mem-tour-s4t.txt' }
+                if (Test-Same $lg $expLog) { $o.Files.Add($expLog) }
+            }
+            else {
+                $x.Log = Read-TourLog $lg $expLog $RunPath
+                if (-not $x.Log.Ok) { $x.LogWhy = $s + ': ' + $x.Log.Why; $x.Log = $null } else { $o.Files.Add($expLog) }
+            }
+        }
+        if (($x.Why -eq '') -and ($null -ne $e)) {
+            $reads = @(Get-Prop $e 'reads')
+            $rl = New-Object System.Collections.Generic.List[object]
+            foreach ($r in $reads) { if ($null -ne $r) { $rl.Add($r) } }
+            if ($rl.Count -ne 3) { $x.Why = $s + ': ' + $rl.Count.ToString($script:Inv) + ' reads in run.json (needs 3)' }
+            for ($n = 1; ($n -le 3) -and ($x.Why -eq ''); $n++) {
+                $lab = $s + ' read ' + $n.ToString($script:Inv)
+                $hit = @($rl | Where-Object { (Get-TourInt (Get-Prop $_ 'n')) -eq $n })
+                if ($hit.Count -ne 1) { $x.Why = $lab + ': not in run.json once'; break }
+                $r = $hit[0]
+                $appPid = Get-TourInt (Get-Prop $r 'appPid')
+                if (($null -eq $appPid) -or ($null -eq $tourPid) -or ($appPid -ne $tourPid)) { $x.PidBad = $true; $x.Why = $lab + ': a read of another pid than the tour pid'; break }
+                $base = 'meminfo-tour-' + $s + '-' + $n.ToString($script:Inv)
+                $app = Read-MemFile (Get-Prop $r 'appFile') ($base + '-app.txt') $RunPath
+                if (-not $app.Ok) { $x.Why = $lab + ': ' + $app.Why; break }
+                if ($app.HeadPid -ne $tourPid) { $x.PidBad = $true; $x.Why = $lab + ': a read of another pid than the tour pid (the file)'; break }
+                if (-not (Test-Same $app.Proc $script:TourPkg)) { $x.Why = $lab + ': the app meminfo file is not of the app package'; break }
+                $o.Files.Add($app.Name)
+                $rd = [pscustomobject]@{ App = $app; Rend = $null; AppWhy = ''; RendWhy = '' }
+                $rPid = Get-TourInt (Get-Prop $r 'rendererPid')
+                $rFile = Get-Prop $r 'rendererFile'
+                if (($null -eq $rPid) -or ($null -eq $rFile)) { $rd.RendWhy = 'no confirmed renderer in run.json' }
+                else {
+                    $rend = Read-MemFile $rFile ($base + '-renderer.txt') $RunPath
+                    if (-not $rend.Ok) { $rd.RendWhy = $rend.Why }
+                    elseif ($rend.HeadPid -ne $rPid) { $rd.RendWhy = 'the renderer meminfo file is of another pid than rendererPid' }
+                    else { $rd.Rend = $rend; $o.Files.Add($rend.Name) }
+                }
+                $x.Reads.Add($rd)
+            }
+        }
+        if ($x.Why -ne '') { $o.Reasons.Add($x.Why) }
+        if ($x.PidBad -and ($i -lt $withFrom)) { $withFrom = $i; $withWhy = $s + ': a read of another pid than the tour pid' }
+    }
+    # -Flags: the tour restarts the app in S0; the new process must log the asked state in the S0 pull.
+    if ($Fs.Mode -eq 'asked') {
+        $proven = $false
+        if (Test-Same ([string](Get-Prop $byName['s0'] 'log')) 'android-walk-mem-tour-s0.txt') {
+            $fr = Read-FlagStates 'android-walk-mem-tour-s0.txt' $RunPath
+            $proven = ($fr.Lines.Count -gt 0)
+            foreach ($ln in $fr.Lines) { if (-not (Test-Same $ln $Fs.Asked)) { $proven = $false } }
+        }
+        if (-not $proven) {
+            $fw = 'the switch state of the tour process is not proven (no [FLAGS] line of the asked state in the s0 pull)'
+            $o.Reasons.Add($fw)
+            $withFrom = 0
+            $withWhy = $fw
+        }
+    }
+    # Gate S1: every asked text-chat open passed its chat check.
+    $s1 = Get-Prop $t 's1'
+    $asked1 = Get-TourInt (Get-Prop $s1 'asked')
+    $opened1 = Get-TourInt (Get-Prop $s1 'opened')
+    $g1 = ''
+    if (($null -eq $asked1) -or ($null -eq $opened1) -or ($asked1 -lt 1)) { $g1 = 's1 gate: the chat opens are not in run.json' }
+    elseif ($opened1 -ne $asked1) { $g1 = 's1 gate: ' + $opened1.ToString($script:Inv) + ' of ' + $asked1.ToString($script:Inv) + ' chat opens' }
+    if ($g1 -ne '') { $o.Reasons.Add($g1); if ($withFrom -gt 1) { $withFrom = 1; $withWhy = $g1 } }
+    # Gate S2: the photo chat has rows and thumbnails (the open pull), one page request and every viewer open (the s2 pull); the
+    # parser reads the logs on its own and each value must equal its run.json field.
+    $s2 = Get-Prop $t 's2'
+    $g2 = New-Object System.Collections.Generic.List[string]
+    $open = Read-TourLog (Get-Prop $s2 'openLog') $script:TourOpenLog $RunPath
+    $logRows = $null
+    $logThumbs = $null
+    if ($open.Ok) {
+        $o.Files.Add($open.Name)
+        $logRows = Get-TourLastTok $open $script:L.ChatRead 'rows'
+        $logThumbs = Get-TourLastTok $open $script:L.ChatMedia 'thumbs'
+    }
+    $s2Log = $info['s2'].Log
+    $logPages = $null
+    $logViewer = $null
+    $whyPages = ''
+    if ($null -ne $s2Log) {
+        $logViewer = [long](Get-TourHits $s2Log $script:L.SendViewImage).Length
+        # The same start as the walk's count (its base is read right after the open pull): the s2 pull holds the whole state (logcat -c at
+        # its start), so a loadmore sent during the open is in both pulls and is not counted. This window ends at the s2 pull, the walk's at
+        # its last top swipe: a loadmore line after the walk's last top swipe makes them disagree (NOT VALID, never silent).
+        if ($open.Ok) {
+            $pd = [long](Get-TourHits $s2Log $script:L.SendLoadMore).Length - [long](Get-TourHits $open $script:L.SendLoadMore).Length
+            if ($pd -ge 0) { $logPages = $pd }
+            else { $whyPages = 'the open pull holds more [P1] shell send loadmore lines than the s2 pull' }
+        }
+        else { $whyPages = 's2: the open pull: ' + $open.Why }
+    }
+    $jsRows = Get-TourInt (Get-Prop $s2 'readRows')
+    $jsThumbs = Get-TourInt (Get-Prop $s2 'mediaThumbs')
+    $jsPages = Get-TourInt (Get-Prop $s2 'pageRequests')
+    $jsAsked = Get-TourInt (Get-Prop $s2 'viewerAsked')
+    $jsOpened = Get-TourInt (Get-Prop $s2 'viewerOpened')
+    $gateWord = Get-Prop $s2 'gate'
+    $agree = { param($a, $b) return ((($null -eq $a) -and ($null -eq $b)) -or (($null -ne $a) -and ($null -ne $b) -and ($a -eq $b))) }
+    $whyRows = ''
+    $whyThumbs = ''
+    if (-not $open.Ok) { $whyRows = 's2: the open pull: ' + $open.Why; $whyThumbs = $whyRows; $g2.Add($whyRows) }
+    else {
+        if ($null -eq $logRows) { $whyRows = 'no [P1] chat read line with rows= in ' + $open.Name; $g2.Add('s2 gate: no read rows') }
+        elseif ($logRows -le 0) { $g2.Add('s2 gate: read rows 0') }
+        if ($null -eq $logThumbs) { $whyThumbs = 'no [P1] chat media line with thumbs= in ' + $open.Name; $g2.Add('s2 gate: no media thumbs') }
+        elseif ($logThumbs -le 0) { $g2.Add('s2 gate: media thumbs 0') }
+    }
+    if ($open.Ok -and (-not (& $agree $logRows $jsRows))) { $g2.Add('run.json and the log disagree on read rows') }
+    if ($open.Ok -and (-not (& $agree $logThumbs $jsThumbs))) { $g2.Add('run.json and the log disagree on media thumbs') }
+    $whyS2 = ''
+    if ($null -eq $s2Log) { $whyS2 = $info['s2'].LogWhy; if ($whyS2 -eq '') { $whyS2 = 's2: no log pull' }; $g2.Add($whyS2) }
+    else {
+        if ($null -eq $logPages) { if ($open.Ok) { $g2.Add('s2 gate: page requests not readable (' + $whyPages + ')') } }
+        elseif ($logPages -lt 1) { $g2.Add('s2 gate: no page request') }
+        if (($null -eq $jsAsked) -or ($jsAsked -lt 1)) { $g2.Add('s2 gate: the viewer opens asked are not in run.json') }
+        elseif ($logViewer -ne $jsAsked) { $g2.Add('s2 gate: ' + $logViewer.ToString($script:Inv) + ' of ' + $jsAsked.ToString($script:Inv) + ' viewer opens') }
+    }
+    if (($null -ne $logPages) -and (-not (& $agree $logPages $jsPages))) { $g2.Add('run.json and the log disagree on page requests') }
+    if (($null -ne $s2Log) -and (-not (& $agree $logViewer $jsOpened))) { $g2.Add('run.json and the log disagree on viewer opens') }
+    if (-not (Test-Same $gateWord 'ok')) { $g2.Add('s2 gate: the walk says ' + (Format-TourWord $gateWord @('empty', 'nopage', 'viewer', 'chat'))) }
+    foreach ($gw in $g2) { $o.Reasons.Add($gw) }
+    if (($g2.Count -gt 0) -and ($withFrom -gt 2)) { $withFrom = 2; $withWhy = $g2[0] }
+    # The rows, state by state; a withheld state prints "not valid" in every metric row (the gate rows stay: they show why).
+    $flagsOut = ($withFrom -eq 0) -and ($withWhy.StartsWith('the switch state', [StringComparison]::Ordinal))
+    for ($i = 0; $i -lt $script:TourStates.Count; $i++) {
+        $s = $script:TourStates[$i]
+        $x = $info[$s]
+        $step = $script:TourStep + ' ' + $s
+        $withDev = -not (Test-Same $s 's4t')
+        $devFile = ''
+        $dev = $null
+        $devWhy = $x.LogWhy
+        if ($null -ne $x.Log) { $dev = Get-TourDev $x.Log $s; $devFile = $x.Log.Name }
+        elseif ($devWhy -eq '') { $devWhy = $s + ': no log pull' }
+        $mode = 'data'
+        $why = ''
+        if ($i -ge $withFrom) { $mode = 'withheld'; $why = $withWhy; $o.Withheld[$s] = $withWhy }
+        else {
+            $o.Withheld[$s] = ''
+            if ($x.Why -ne '') { $mode = 'nodata'; $why = $x.Why }
+        }
+        foreach ($row in (New-TourRowsOf $step $mode $why $x.Reads.ToArray() $withDev $dev $devWhy $devFile)) { $o.Rows.Add($row) }
+        if (Test-Same $s 's1') {
+            $n1 = ''
+            if ($null -ne $asked1) { $n1 = 'of ' + $asked1.ToString($script:Inv) + ' asked (run.json)' }
+            if ($null -eq $opened1) { $n1 = 's1: no chat opens in run.json' }
+            $o.Rows.Add((New-TourGateRow $step 'chat opens' $opened1 $n1 'run.json' $flagsOut $withWhy))
+        }
+        if (Test-Same $s 's2') {
+            $of = $open.Name
+            $sf = ''
+            if ($null -ne $s2Log) { $sf = $s2Log.Name }
+            $nr = $whyRows
+            if ($nr -eq '') { $nr = 'the last [P1] chat read line of the open pull' }
+            $nt = $whyThumbs
+            if ($nt -eq '') { $nt = 'the last [P1] chat media line of the open pull' }
+            $np = 'the [P1] shell send loadmore lines of the s2 pull after the open (s2 pull minus open pull)'
+            $nv = 'the [P1] shell send viewimage lines of the s2 pull'
+            if ($null -ne $jsAsked) { $nv = $nv + ', of ' + $jsAsked.ToString($script:Inv) + ' asked (run.json)' }
+            if ($null -eq $s2Log) { $np = $whyS2; $nv = $whyS2 }
+            elseif ($null -eq $logPages) { $np = $whyPages }
+            $pf = $sf
+            if (($sf -ne '') -and $open.Ok) { $pf = $sf + ' ' + $of }
+            $o.Rows.Add((New-TourGateRow $step 'read rows' $logRows $nr $of $flagsOut $withWhy))
+            $o.Rows.Add((New-TourGateRow $step 'media thumbs' $logThumbs $nt $of $flagsOut $withWhy))
+            $o.Rows.Add((New-TourGateRow $step 'page requests' $logPages $np $pf $flagsOut $withWhy))
+            $o.Rows.Add((New-TourGateRow $step 'viewer opens' $logViewer $nv $sf $flagsOut $withWhy))
+        }
+    }
+    $o.Valid = ($o.Reasons.Count -eq 0)
+    return $o
+}
+
+function Format-TourVerdict {
+    # "Tour: VALID" or "Tour: NOT VALID <em dash> <reasons>" (at most 8 reasons, then the number of the others).
+    param($T)
+    if ($T.Valid) { return 'Tour: VALID' }
+    $rs = @($T.Reasons.ToArray() | Select-Object -First 8)
+    $txt = ($rs -join '; ')
+    if ($T.Reasons.Count -gt 8) { $txt = $txt + '; and ' + ($T.Reasons.Count - 8).ToString($script:Inv) + ' more' }
+    return ('Tour: NOT VALID ' + $script:Dash + ' ' + $txt)
+}
+
+function Get-TourCompare {
+    # -Compare: the tour of the other run folder, read with the same rules (run.json and the derived file names only; nothing is
+    # written there). Returns { Ok; Why; Run; Model }.
+    param([string]$Other)
+    $o = [pscustomobject]@{ Ok = $false; Why = ''; Run = ''; Model = $null }
+    $op = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Other)
+    if (-not (Test-Path -LiteralPath $op -PathType Container)) { $o.Why = 'the other run folder is not found'; return $o }
+    $mp = Join-Path $op 'run.json'
+    if (-not (Test-Path -LiteralPath $mp -PathType Leaf)) { $o.Why = 'the other run has no run.json'; return $o }
+    $om = $null
+    try { $om = (Read-TextFile $mp) | ConvertFrom-Json }
+    catch { $o.Why = 'the run.json of the other run cannot be read as JSON'; return $o }
+    if (($null -eq $om) -or ($om -isnot [System.Management.Automation.PSCustomObject])) { $o.Why = 'the run.json of the other run is not a JSON object'; return $o }
+    $sch = Get-Num (Get-Prop $om 'schema')
+    if (($null -eq $sch) -or ($sch -ne 1)) { $o.Why = 'the run.json of the other run has no schema 1'; return $o }
+    $oreps = New-Object System.Collections.Generic.List[object]
+    foreach ($r in @(Get-Prop $om 'reps')) { if ($null -ne $r) { $oreps.Add($r) } }
+    $ofs = Get-FlagsStatus $om $oreps $op
+    $ot = Get-Prop $om 'memTour'
+    if (($null -ne $ot) -and ($ofs.Mode -eq 'asked') -and ($ofs.Problem -eq '')) {
+        $odl = Get-TourFlagsDiffer $ot $ofs.Asked $op
+        if ($odl -ne '') { $ofs.Problem = 'differs' }
+    }
+    $ow = (($ofs.Mode -eq 'asked') -and ($ofs.Problem -ne ''))
+    $o.Model = Get-TourModel $om $op $ofs $ow
+    $o.Run = Format-Safe (Get-Prop $om 'run') 60
+    $o.Ok = $true
+    return $o
+}
+
+function Format-TourCompare {
+    # The section "Difference (this run - the other run)" of summary.md: per state and metric row the difference of the medians;
+    # "not valid" when the state is withheld in either run; "no data" / "n/a" when either median is missing.
+    param($This, $Cmp)
+    $sb = New-Object System.Text.StringBuilder
+    [void]$sb.Append("`nDifference (this run " + $script:Minus + " the other run)`n`n")
+    if (-not $Cmp.Ok) { [void]$sb.Append('- The other run cannot be compared: ' + $Cmp.Why + "`n"); return $sb.ToString() }
+    $runTxt = '`not in run.json`'
+    if ($Cmp.Run.Length -gt 0) { $runTxt = Format-Span $Cmp.Run }
+    [void]$sb.Append('- Other run: ' + $runTxt + ' (' + (Format-TourVerdict $Cmp.Model) + ")`n")
+    if (($null -eq $This) -or (-not $This.Present)) { [void]$sb.Append("- This run has no memory tour: nothing to compare`n"); return $sb.ToString() }
+    if (-not $Cmp.Model.Present) { [void]$sb.Append("- The other run has no memory tour: nothing to compare`n"); return $sb.ToString() }
+    [void]$sb.Append("`n| Step | Metric | This run | Other run | Difference | Unit |`n|---|---|---|---|---|---|`n")
+    $idx = @{}
+    foreach ($r in $Cmp.Model.Rows) { $idx[$r.Step + '|' + $r.Metric] = $r }
+    $metricNames = New-Object System.Collections.Generic.List[string]
+    foreach ($sp in $script:TourRows) { $metricNames.Add($sp.N) }
+    foreach ($dr in $script:DevRows) { $metricNames.Add($dr.N) }
+    foreach ($r in $This.Rows) {
+        if (-not $metricNames.Contains($r.Metric)) { continue }
+        $st = $r.Step.Substring($script:TourStep.Length + 1)
+        $other = $null
+        if ($idx.ContainsKey($r.Step + '|' + $r.Metric)) { $other = $idx[$r.Step + '|' + $r.Metric] }
+        $a = $r.Median
+        $b = $script:NoData
+        if ($null -ne $other) { $b = $other.Median }
+        $d = ''
+        $wThis = [string]$This.Withheld[$st]
+        $wOther = [string]$Cmp.Model.Withheld[$st]
+        if (($wThis -ne '') -or ($wOther -ne '') -or ($r.Kind -eq 'notvalid') -or (($null -ne $other) -and ($other.Kind -eq 'notvalid'))) { $d = $script:NotValid }
+        elseif (($r.Kind -eq 'data') -and ($null -ne $other) -and ($other.Kind -eq 'data')) {
+            $d = Format-Num ([double]::Parse($a, $script:Inv) - [double]::Parse($b, $script:Inv))
+        }
+        elseif (($r.Kind -eq 'nodata') -or ($null -eq $other) -or ($other.Kind -eq 'nodata')) { $d = $script:NoData }
+        else { $d = $script:NotAvail }
+        [void]$sb.Append('| ' + (Format-Span $r.Step) + ' | ' + $r.Metric + ' | ' + $a + ' | ' + $b + ' | ' + $d + ' | ' + $r.Unit + " |`n")
+    }
+    return $sb.ToString()
+}
+
+function Write-SummaryPair {
+    # Writes summary.csv and summary.md into the folder (the same refusal as Invoke-Main: an existing link or folder = exit 3).
+    param([string]$RunPath, [string]$Csv, [string]$Md, [string]$Result, [int]$Code)
+    $mdPath = Join-Path $RunPath 'summary.md'
+    $csvPath = Join-Path $RunPath 'summary.csv'
+    foreach ($target in @($mdPath, $csvPath)) {
+        $item = Get-Item -LiteralPath $target -Force -ErrorAction SilentlyContinue
+        if ($null -ne $item) {
+            if ((($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) -or $item.PSIsContainer) {
+                Write-Host ('refused: ' + (Split-Path -Leaf $target) + ' exists and is a link or a folder')
+                Write-Host 'RESULT: REFUSED TO WRITE (exit 3)'
+                return 3
+            }
+        }
+    }
+    foreach ($target in @($mdPath, $csvPath)) {
+        if (Test-Path -LiteralPath $target) { Remove-Item -LiteralPath $target -Force }
+    }
+    Write-Utf8 $csvPath $Csv
+    Write-Utf8 $mdPath $Md
+    Write-Host $mdPath
+    Write-Host $Result
+    return $Code
+}
+
+function Format-RowsCsv {
+    # The csv text of rows (the same columns and cell rules as Invoke-Main).
+    param($Rows)
+    $csv = New-Object System.Text.StringBuilder
+    [void]$csv.Append("step,metric,n,median,min,max,unit,note,files`n")
+    foreach ($r in $Rows) {
+        $cells = @((Protect-Csv $r.Step), (Protect-Csv $r.Metric), $r.N, $r.Median, $r.Min, $r.Max, (Protect-Csv $r.Unit), (Protect-Csv $r.Note), (Protect-Csv $r.Files))
+        $out = New-Object System.Collections.Generic.List[string]
+        foreach ($cell in $cells) { $out.Add((Format-CsvCell ([string]$cell))) }
+        [void]$csv.Append(($out.ToArray() -join ',') + "`n")
+    }
+    return $csv.ToString()
+}
+
+function Invoke-Hand {
+    # -Hand: the folder of the 10-minute hand test: meminfo-hand-<read>-app.txt (+ optional -renderer.txt), no run.json. The rows of
+    # each read that is there (Step "mem-hand <read>", n = 1); an absent read = no rows; the names are derived, never listed.
+    param([string]$RunPath)
+    $rows = New-Object System.Collections.Generic.List[object]
+    $files = New-Object System.Collections.Generic.List[string]
+    $readsFound = 0
+    foreach ($rn in $script:HandReads) {
+        $appName = 'meminfo-hand-' + $rn + '-app.txt'
+        if (-not (Test-Path -LiteralPath (Join-Path $RunPath $appName) -PathType Leaf)) { continue }
+        $readsFound++
+        $step = 'mem-hand ' + $rn
+        $app = Read-MemFile $appName $appName $RunPath
+        $rd = [pscustomobject]@{ App = $null; Rend = $null; AppWhy = ''; RendWhy = '' }
+        if (-not $app.Ok) { $rd.AppWhy = $app.Why }
+        elseif (-not (Test-Same $app.Proc $script:TourPkg)) { $rd.AppWhy = 'the app meminfo file ' + $appName + ' is not of the app package' }
+        else { $rd.App = $app }
+        $files.Add($appName)
+        $rendName = 'meminfo-hand-' + $rn + '-renderer.txt'
+        $hasRend = Test-Path -LiteralPath (Join-Path $RunPath $rendName) -PathType Leaf
+        if ($hasRend) {
+            $files.Add($rendName)
+            $rend = Read-MemFile $rendName $rendName $RunPath
+            if ($rend.Ok) { $rd.Rend = $rend } else { $rd.RendWhy = $rend.Why }
+        }
+        foreach ($sp in $script:TourRows) {
+            if (($sp.F -eq 'rend') -and (-not $hasRend)) { $rows.Add((New-Row $step $sp.N '' $script:NotAvail $script:NotAvail $script:NotAvail $sp.U 'no renderer file for this read' '' 'optional')); continue }
+            $r = Get-MemVal $rd $sp
+            $fn = $appName
+            if ($sp.F -eq 'rend') { $fn = $rendName }
+            if ($r.State -ne 'value') { $rows.Add((New-Row $step $sp.N '' $script:NoData $script:NoData $script:NoData $sp.U $r.Why $fn 'nodata')); continue }
+            $v = Format-Num $r.Value
+            $rows.Add((New-Row $step $sp.N '1' $v $v $v $sp.U $r.Why $fn 'data'))
+        }
+    }
+    $noData = 0
+    foreach ($r in $rows) { if ($r.Kind -eq 'nodata') { $noData++ } }
+    $result = 'RESULT: OK'
+    $code = 0
+    if ($readsFound -eq 0) { $result = 'RESULT: NO DATA - no hand read file in the folder'; $code = 2 }
+    elseif ($noData -gt 0) { $result = 'RESULT: NO DATA in ' + $noData.ToString($script:Inv) + ' rows'; $code = 2 }
+    $now = Get-Date
+    $md = New-Object System.Text.StringBuilder
+    [void]$md.Append("# Hand memory test summary`n`n")
+    [void]$md.Append("- Folder: the hand test (-Hand; no run.json, the reads meminfo-hand-<read>-app.txt / -renderer.txt)`n")
+    [void]$md.Append('- Reads found: ' + $readsFound.ToString($script:Inv) + ' of ' + $script:HandReads.Count.ToString($script:Inv) + "`n")
+    [void]$md.Append('- Parsed (PC time): ' + $now.ToString('yyyy-MM-dd HH:mm:ss', $script:Inv) + "`n`n")
+    [void]$md.Append($result + "`n`n")
+    [void]$md.Append("| Step | Metric | n | Median | Min | Max | Unit | Note | Files |`n")
+    [void]$md.Append("|---|---|---|---|---|---|---|---|---|`n")
+    foreach ($r in $rows) {
+        $cells = @((Format-Span $r.Step), $r.Metric, $r.N, $r.Median, $r.Min, $r.Max, $r.Unit, (Format-Span $r.Note), (Format-Span (Format-MdFiles $r.Files)))
+        $out = New-Object System.Collections.Generic.List[string]
+        foreach ($cell in $cells) { $out.Add((Format-MdCell ([string]$cell))) }
+        [void]$md.Append('| ' + ($out.ToArray() -join ' | ') + " |`n")
+    }
+    [void]$md.Append("`nReading rules`n`n")
+    foreach ($l in $script:TourReadingRules) { [void]$md.Append($l + "`n") }
+    [void]$md.Append("`nEvery row is one read (n = 1); an absent read has no rows; the renderer rows are n/a for a read without a renderer file.`n")
+    [void]$md.Append("`nFiles`n`n")
+    if ($files.Count -eq 0) { [void]$md.Append("- (none)`n") }
+    foreach ($f in $files) { [void]$md.Append('- ' + (Format-Span $f) + "`n") }
+    return (Write-SummaryPair $RunPath (Format-RowsCsv $rows) $md.ToString() $result $code)
+}
+
+# ---------------------------------------------------------------------------------------------------------------
 # Output
 # ---------------------------------------------------------------------------------------------------------------
 function Format-MdCell {
@@ -1903,6 +2709,13 @@ function Invoke-Main {
         Write-Host 'RESULT: RUN.JSON UNUSABLE (exit 3)'
         return 3
     }
+    # Batch memtour: -Hand reads the hand-test folder (no run.json); -Compare is for a tour only.
+    if ($Hand -and ($Compare -ne '')) {
+        Write-Host 'usage: -Compare cannot be combined with -Hand'
+        Write-Host 'RESULT: USAGE ERROR (exit 3)'
+        return 3
+    }
+    if ($Hand) { return (Invoke-Hand $runPath) }
 
     # --- the manifest -----------------------------------------------------------------------------------------
     $manifestPath = Join-Path $runPath 'run.json'
@@ -1953,6 +2766,12 @@ function Invoke-Main {
     # not proven or differs, no number is shown. The reps and the memory entries are emptied, so every metric row takes the
     # existing "no data" form (a run that stopped before its steps looks the same).
     $fs = Get-FlagsStatus $m $reps $runPath
+    # Batch memtour: with -Flags, a [FLAGS] line of another state in a pull of the tour = the state differs (exit 4).
+    $tourObj = Get-Prop $m 'memTour'
+    if (($null -ne $tourObj) -and ($fs.Mode -eq 'asked') -and ($fs.Problem -eq '')) {
+        $tourDiff = Get-TourFlagsDiffer $tourObj $fs.Asked $runPath
+        if ($tourDiff -ne '') { $fs.Problem = 'differs'; $fs.Logged = $tourDiff }
+    }
     $withheld = (($fs.Mode -eq 'asked') -and ($fs.Problem -ne ''))
     if ($withheld) { $reps.Clear(); $memEntries.Clear() }
 
@@ -2004,11 +2823,20 @@ function Invoke-Main {
     foreach ($s in $steps) { $stepList.Add($s) }
     # -KillRenderer is a switch of the driver, not a step: show it when the manifest has such a rep.
     if ((-not $stepList.Contains('killrenderer')) -and $stepRepCount.ContainsKey('killrenderer')) { $stepList.Add('killrenderer') }
+    # Batch memtour: the tour is shown when run.json has memTour, also when mem-tour is not in stepsRequested.
+    if (($null -ne $tourObj) -and (-not $stepList.Contains($script:TourStep))) { $stepList.Add($script:TourStep) }
+    $tour = $null
     # Batch walktools2 (item 2): the facts lines of the cold start watch (only a run that asked for the step prints them).
     $watchRan = $false
     $watchFacts = @()
 
     foreach ($step in $stepList) {
+        if (Test-Same $step $script:TourStep) {
+            # Batch memtour: the rows of the tour, state by state (Get-TourModel).
+            $tour = Get-TourModel $m $runPath $fs $withheld
+            foreach ($trow in $tour.Rows) { $rows.Add($trow) }
+            continue
+        }
         $safeStep = Format-Safe $step 40
         $def = Get-StepDef $step
         if ($null -eq $def) {
@@ -2135,6 +2963,12 @@ function Invoke-Main {
         $result = $resPrefix + 'NO DATA - no step produced a value'
         $exitCode = 2
     }
+    # Batch memtour: a tour that is NOT VALID is exit 2.
+    if (($null -ne $tour) -and (-not $tour.Valid)) {
+        if ($exitCode -eq 0) { $result = $resPrefix + 'TOUR NOT VALID' }
+        else { $result = $result + '; the memory tour is NOT VALID' }
+        $exitCode = 2
+    }
     # The switch state (batch perfb1toggle): a different state is exit 4; an unproven asked state is "no data".
     if ($fs.Problem -eq 'differs') {
         $result = $resPrefix + 'SWITCH STATE DIFFERS from the state asked with -Flags (exit 4)'
@@ -2198,6 +3032,10 @@ function Invoke-Main {
     [void]$md.Append('- Parsed (PC time): ' + $now.ToString('yyyy-MM-dd HH:mm:ss', $script:Inv) + "`n`n")
     if (Test-Same $dnd 'off') { [void]$md.Append("Note: Do not disturb was off - a notification of another app can be in a screenshot`n`n") }
     [void]$md.Append($result + "`n`n")
+    if ($null -ne $tour) {
+        [void]$md.Append((Format-TourVerdict $tour) + "`n`n")
+        if ($tour.Tap -ne '') { [void]$md.Append('Photo tap of the tour: `' + $tour.Tap + '`' + "`n`n") }
+    }
     [void]$md.Append("| Step | Metric | n | Median | Min | Max | Unit | Note | Files |`n")
     [void]$md.Append("|---|---|---|---|---|---|---|---|---|`n")
     foreach ($r in $rows) {
@@ -2206,6 +3044,11 @@ function Invoke-Main {
         foreach ($cell in $cells) { $out.Add((Format-MdCell ([string]$cell))) }
         [void]$md.Append('| ' + ($out.ToArray() -join ' | ') + " |`n")
     }
+    if ($null -ne $tour) {
+        [void]$md.Append("`nReading rules of the memory tour`n`n")
+        foreach ($l in $script:TourReadingRules) { [void]$md.Append($l + "`n") }
+    }
+    if ($Compare -ne '') { [void]$md.Append((Format-TourCompare $tour (Get-TourCompare $Compare))) }
     [void]$md.Append("`nEvery metric is one value per rep (median / min / max over the reps); times are the phone clock.`n`n")
     [void]$md.Append("Legend`n`n")
     $legend = @(
@@ -2241,6 +3084,7 @@ function Invoke-Main {
         'downloads'     = '- downloads: t0 = the tap on Downloads in the Account tab; tap -> loaddownloads sent dt= = `dt=` of the first `[P1] shell send loaddownloads` line with dt >= 0; tap -> list shown first= = `first=` of the first `[P1] shell subscreen-open` line with first >= 0; list frames = `drop=` / `max=` of the first `[P1] shell frames-subscreen-open` line; the scroll and long-task rows (`shell scroll` / `shell longtask` lines) count only lines from stamp2 (the first swipe) on.'
         'open-seed'     = '- open-seed k=<k>: the dev-seed chat of index k (0 = Seed 01), opened by the notification intent (address derived by the script); t0 = before the intent; the warm rows (n = repeats) come first, then the same rows prefixed `cold ` (one rep, after a proven restart of the app). intent -> present / present ms= / attach spare= as for chat-intent (required). Optional rows (n/a on a build without the line, never exit 2): onload-main ms= = `ms=` of the first `[P1] chat onload-main` line; read ms= / passes / rows = the first `[P1] chat read` line; batch json= = `json=` of the first `[CDPERF] chat batch` line; shell paint= / glass= = the first `[CDPERF] chat-shell n=` line; media thumbs / hit / pre / voice / vpre = the first `[P1] chat media` line (written once, 2 s after the present).'
         'mem-photos'    = '- mem-photos: the app and renderer PSS read last (after open-seed), as mem-end.'
+        'mem-tour'      = '- mem-tour <state> (s0 fresh start, s1 30 text-chat opens, s2 the photo chat to its top + the viewer opens, s3 trim in the foreground, s4 60 s in the background, s4t after the background trim, s5 the forced collection): per state 3 `dumpsys meminfo` reads of the app (and of the confirmed renderer); median / min / max over the 3 reads, a value needs all 3. Table rows by their label and column (Pss Total, Private Dirty, SwapPss Dirty, Heap Alloc); Code Pss, TOTAL PSS / SWAP PSS / RSS and WebViews from the App Summary and Objects. dev rows (optional, n/a when absent): the last valid `[P1] mem tag=<state>` line of the state pull (n = 1; s4t has none). Gate rows: chat opens (run.json), read rows / media thumbs (the last `[P1] chat read` / `[P1] chat media` line of the open pull), page requests / viewer opens (the `[P1] shell send loadmore` / `[P1] shell send viewimage` lines of the s2 pull); each must equal its run.json field. A failed gate withholds its state and every later state (`not valid`); a NOT VALID tour is exit 2.'
         'coldstart-watch' = '- coldstart-watch: COUNTS over the reps (n = the reps asked; median = min = max = the count). Per rep: am force-stop, the idle, logcat -c, t0 + `am start -W`, pidof at once (the pid of the start), the fixed wait (run.json coldstartWatch.waitSec), stamp2 + pidof, the focus check. starts = the reps; in front after <n> s = exactly one pid after the wait, the pid of the start, and our app in front (proven); a start that was not proven is read from its events pull (only times, pids, tags and numeric fields; an event counts only when its own time is >= t0 and <= stamp2 + 60 s and its pid is the pid of the start, or with no pid read a pid that an `am_proc_start` of the package in the window names) and its app log: not in front, process alive = the pid of the start is among the pids after the wait, not in front, and no `am_proc_died` / `am_kill` / `killinfo` of it; ends with a kill = an `am_kill` or `killinfo` of that pid; ends with no kill = an end with no kill (with a pid: the pid is gone after the wait or an `am_proc_died` of it; with no pid read: an `am_proc_died` of a started pid). A not-proven start whose evidence is missing, failed or holds no `am_proc_start` of the start, a start with no pid read and no end event, and a start whose pid and another pid are there after the wait with the app in front = "no data" in every row (exit 2).'
     }
     foreach ($k in $legendNew.Keys) {
@@ -2298,6 +3142,7 @@ function Invoke-Main {
         & $addFile (Get-Prop $me 'appFile') $expA
         & $addFile (Get-Prop $me 'rendererFile') $expR
     }
+    if ($null -ne $tour) { foreach ($tf in $tour.Files) { & $addFile $tf $tf } }
     if ($fileLines.Count -eq 0) { [void]$md.Append("- (none named in run.json)`n") }
     foreach ($l in $fileLines) { [void]$md.Append($l + "`n") }
 

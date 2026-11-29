@@ -785,6 +785,7 @@ export const ruru = {
   privacyTitle: "Политика конфиденциальности",
   proceed: "Разблокировать",
   profilePhoto: "Фото профиля",
+  qrAmountUnread: "Не удалось прочитать сумму в этом QR-коде. Введите сумму сами.",
   qrReceiveLabel: "QR-код: ваш адрес Ixian",
   ratingBody: "Ваши отзывы помогают нам сделать его лучше.",
   ratingNo: "Не очень...",

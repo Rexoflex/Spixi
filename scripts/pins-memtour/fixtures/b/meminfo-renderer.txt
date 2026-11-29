@@ -1,0 +1,41 @@
+Applications Memory Usage (in Kilobytes):
+Uptime: 81234567 Realtime: 81234567
+
+** MEMINFO in pid {PID} [com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0] **
+                   Pss  Private  Private  SwapPss      Rss     Heap     Heap     Heap
+                 Total    Dirty    Clean    Dirty    Total     Size    Alloc     Free
+                ------   ------   ------   ------   ------   ------   ------   ------
+  Native Heap    21234    21100        8      345    22400    30112    25000     5112
+  Dalvik Heap      734      700        0       12     2000     3000     2000     1000
+ Dalvik Other      456      400        0        2      800
+        Stack      334      334        0        0      400
+      Gfx dev     2345     2345        0        0     2345
+    Other dev       16        0       16        0      100
+     .so mmap     8456      234     6000       10    30000
+    .apk mmap     1567        0     1000        0     9000
+   Other mmap      145        8      100        0      900
+      Unknown    44567    44500        0     1678    45000
+        TOTAL    95000    69621     7124     2047   113000    33112    27000     6112
+
+ App Summary
+                       Pss(KB)                        Rss(KB)
+                        ------                         ------
+           Java Heap:      700                           2000
+         Native Heap:    21100                          22400
+                Code:     7234                          39000
+               Stack:      334                            400
+            Graphics:     2345                           2345
+       Private Other:    45032
+              System:    18255
+             Unknown:                                   46855
+
+           TOTAL PSS:    95000            TOTAL RSS:   113000       TOTAL SWAP PSS:     2047
+
+ Objects
+               Views:        0         ViewRootImpl:        0
+         AppContexts:        2           Activities:        0
+              Assets:        4        AssetManagers:        0
+       Local Binders:        8        Proxy Binders:       20
+       Parcel memory:        3         Parcel count:       12
+    Death Recipients:        0             WebViews:        0
+

@@ -51,26 +51,28 @@ export default async function (h) {
   const NAMES = ['S17Bridge', 'S17Moments', 'V1IxiHelp', 'V1Hints'];
   const c = { one: capCalls.length === 1, pushHintsNext: /Utils\.sendUiCommand\(this, "setCaps", "composeSend[^;]*\);\s*pushHints\(\);/.test(ol) };
   const safe = expr.replace(/"[^"\\]*"/g, '').replace(/SpixiFlags\.(\w+)/g, (m, n) => (NAMES.includes(n) ? '' : '#'))
-    .replace(/MacfixaFlags\.(\w+)/g, (m, n) => (n === 'SwipeTouchLock' ? '' : '#'));   // macfixa re-base: + the swipeTouchLock cap (last)
+    .replace(/MacfixaFlags\.(\w+)/g, (m, n) => (n === 'SwipeTouchLock' ? '' : '#'))   // macfixa re-base: + the swipeTouchLock cap
+    .replace(/Fixb6Flags\.(\w+)/g, (m, n) => (n === 'QrAmountStrict' ? '' : '#'));   // fixb6 re-base: + the qrAmountStrict cap (last)
   c.safe = expr.length > 0 && /^[\s+()?:&]*$/.test(safe);
   const bad = [];
   if (c.safe) {
-    const fn = new Function('SpixiFlags', 'MacfixaFlags', 'return ' + expr + ';');
-    for (let b = 0; b < 32; b++) {
+    const fn = new Function('SpixiFlags', 'MacfixaFlags', 'Fixb6Flags', 'return ' + expr + ';');
+    for (let b = 0; b < 64; b++) {
       const F = { S17Bridge: !!(b & 1), S17Moments: !!(b & 2), V1IxiHelp: !!(b & 4), V1Hints: !!(b & 8) };
-      const caps = String(fn(F, { SwipeTouchLock: !!(b & 16) })).split(',');
+      const caps = String(fn(F, { SwipeTouchLock: !!(b & 16) }, { QrAmountStrict: !!(b & 32) })).split(',');
       const want = ['composeSend', 'hints', 'updateHelp', 'hintHelp'];
       if (F.S17Bridge) want.push('whatsnew');
       if (F.S17Moments) want.push('moments');
       if (F.S17Moments && F.V1IxiHelp) want.push('ixihelp');
       if (F.V1Hints) want.push('wordtips');
       if (b & 16) want.push('swipeTouchLock');
+      if (b & 32) want.push('qrAmountStrict');
       if (caps.join(',') !== want.join(',')) bad.push(JSON.stringify(F) + ' → ' + caps.join(','));
     }
   }
   c.matrix = c.safe && bad.length === 0;
   ok(Object.values(c).every(Boolean),
-    '★ V1A-M (P31): home\'s setCaps — `ixihelp` only with S17Moments AND V1IxiHelp (after `moments`), `wordtips` only with V1Hints (after it), `swipeTouchLock` only with MacfixaFlags.SwipeTouchLock (last), every other cap unchanged in all 32 flag combinations; pushHints() still follows — ' + JSON.stringify(c) + (bad.length ? ' bad=' + bad.join(' | ') : ''));
+    '★ V1A-M (P31): home\'s setCaps — `ixihelp` only with S17Moments AND V1IxiHelp (after `moments`), `wordtips` only with V1Hints (after it), `swipeTouchLock` only with MacfixaFlags.SwipeTouchLock, `qrAmountStrict` only with Fixb6Flags.QrAmountStrict (last), every other cap unchanged in all 64 flag combinations; pushHints() still follows — ' + JSON.stringify(c) + (bad.length ? ' bad=' + bad.join(' | ') : ''));
 
   /* word — the dispatch order and the body */
   const nav = body(HP, 'private void onNavigating(object sender, WebNavigatingEventArgs e)');

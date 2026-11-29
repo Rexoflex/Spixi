@@ -473,6 +473,33 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2029 | The #46 verdict of the batch. |
 | #2030 | Session "Quote box 2" — the record. |
 
+### Session Images by URL (`imgurl`, 2026-11-27, #2035–#2057, L319–L326, P113–P115) — items 1a–1c + 2 (items 3 / 4 out by #1972)
+| Row | Rule |
+|---|---|
+| #2035 🟡 | Item 1a: the grant table and the three request handlers (pictures by a local link C# serves; per WebView, 404 never network, no mini app). |
+| #2036 🟡 | New values on `setFileThumb` / `viewerImage` + the cap words `mediaOrigin`, `mediaKeep` (BE ask B-35). |
+| #2037 🟡 | Item 1b: the chat page's five call sites; the viewer first. |
+| #2038 🟡 | Item 1c: one grammar, one predicate, `<img src>` only; the keeper (≤ 64 per document). |
+| #2039 🟡 | Item 2: the Android 14+ trim hook drops the spare and the parked page at 40 / ≥ 60. |
+| #2040 ⇢ | Item 3: the renderer-death handler — STOPPED by rule 9, then REMOVED by #1972 (a new design later). |
+| #2041 ⇢ | Item 4: the Windows page store — REMOVED by #1972; batch `winstore` (the id follows the account). |
+| #2042 | The switches: three after #1972 (`MediaOrigin`, `MediaKeep`, `TrimHook`). |
+| #2043 🟡 | A granted picture outlives a delete until its document ends (recorded). |
+| #2044 | Scope readings; the size after #1972: +493 (under +700). |
+| #2045 ⏸ | The #46 verdict at r5: CLEAN not claimed (superseded by #2053). |
+| #2046 | The round-5 record (superseded by #2053). |
+| #2047 | The re-bases of other batches' pins. |
+| #2048 | The lab numbers (Chromium only; the keeper's re-fetch claim not reproduced). |
+| #2049 ⇢ | "Delete all data" misses an older Windows store; the `<id>` by path (r4, r5 M1) — moved to `winstore`. |
+| #2050 ⇢ | An app launched by activation may inherit the store variable — moved to `winstore`. |
+| #2051 | #1972 applied: items 3 and 4 removed whole; the re-bases after the removal; size +493. |
+| #2052 | The before-number on the base build (no door sets the switches OFF). |
+| #2053 | The #46 verdict at r6 and the session record. |
+| #2054 🟡 | The remote-media gate lives in the page store (an empty store loads remote media): later, before `winstore`. |
+| #2055 | The size check before the push; the R6 move of `convertToBot()` to `SingleChatPage.Bot.cs`. |
+| #2056 ⏸ | The permitted pass after round 6: not CLEAN (1 doc MAJOR; the move 0); not pushed. |
+| #2057 | The final doc-only pass (0 MAJOR) and the delivery of `work/imgurl`. |
+
 ### Session Mac blockers part A (`macfixa`, 2026-11-27, #2080–#2088, L331–L334, packets P121–P122)
 | Row | Rule |
 |---|---|
@@ -517,3 +544,55 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2067 | `CLAUDE.md` "Where we are now" of 2026-11-28 (the size rule, the walk debt, the merges up to train 2). |
 | #2068 | The #46 verdict of the batch. |
 | #2069 | Session "Docs batch 3" — the record. |
+
+### Session imgurl fix (`imgurlfix`, 2026-11-28, #2122–#2127, L341–L342, no packet) — imgurl on the new base; the isolation check knows its iPhone / Mac media view
+| Row | Rule |
+|---|---|
+| #2122 | The iPhone / Mac media view = every trusted shell WebView while `MediaOrigin` is ON; criteria (a), (b'), (c'), (d) with file:line; the census row + the `PLATFORM_VIEWS` entry (one each, both platforms). |
+| #2123 | The merge `031cb1a6` (`e3d69266` into `work/imgurl`) and its resolutions; `pins-imgurl/b-page` re-based. |
+| #2124 | `pins-imgurlfix/a-nogrant` (criterion (d), 18 rows with breaks); the census cannot see an identical second site (L342). |
+| #2125 🟡 | Least privilege (the scheme handler only on the chat page's WebView): recorded, not built (MC item, P113 line). |
+| #2126 | The record of the session (smoke, CSH, review: CLEAN at r3, delivery). |
+| #2127 🟡 | The round-3 findings recorded, not fixed: two pin gaps (the body of `withMediaRule`; the `ConnectHandler` delegates as unconditional), `_mediaScheme` at disconnect, gate-diff and `SetUrlSchemeHandler`. |
+
+### Fix batch 6 (`fixb6`, 2026-11-28, #2130–#2141, L343–L346, P127–P128) — the scanned QR amount, the known-contact photo, the dev seed gate, four CodeQL alerts, fixb5 leftovers
+| Row | Rule |
+|---|---|
+| #2130 | A scanned payment QR amount is taken only when its whole text is a plain amount; else no amount and one sentence; C# forwards a refused amount as `send:0.` before `safeScanPayload` (switch `QrAmountStrict`). |
+| #2131 🟡 | Leading-zero forms are refused, not canonicalised; at most 15 integer digits (the keypad's cap). |
+| #2132 | A peer's payment request and a mini app's `sendPayment` are not changed; a question for Damir. |
+| #2133 | The "Already in your contacts" card of the standalone add-contact page shows the contact row's photo (switch `KnownContactPhoto`). |
+| #2134 | The dev seed runs one request at a time (`SDevSeedGuard`, one lock, developer builds only, no switch); CORE-19. |
+| #2135 | The four CodeQL alerts: three fixed in the scripts, one false (the text to paste at the dismissal). |
+| #2136 | The fixb5 leftovers: the voicefix probe builds, the GATE 54 comment, a held Enter, the iPhone reveal guard row. |
+| #2137 | The two switches in `Fixb6Flags.cs`; item 3 has none (developer builds only); stage 2 list. |
+| #2138 | The size: R1 app C# +134 (+72 in a store build; 62 dev-only), src +35; R2, R5, R6 pass. |
+| #2139 | The review: CLEAN at r3 (MAJOR 1 · 0 · 0). |
+| #2140 | The gates: smoke `BASELINE OK 7690 / the 2 KNOWN`, CSH 995. |
+| #2141 | Session "Fix batch 6" — the record. |
+
+### Session Memory tour (`memtour`, 2026-11-28, #2150–#2159, L347–L348, no packet) — the adb walk step `mem-tour` and the dev line `[P1] mem`
+| Row | Rule |
+|---|---|
+| #2150 | The developer-build line `[P1] mem tag= up= gc0= gc1= heapkb= allockb= commitkb= fragkb= wv= jheapkb=` (`MemProbe.cs`, all in the dev fence); `wv` = attached WebViews. |
+| #2151 | The door: the extras `memtag` (s0 … s5 only) and `gc` (1) on `OnNewIntent`; a forced collection ≤ 1 per 5 s on a pool thread; the 60 s tick from the first accepted intent; no Developer-mode gate (log + collection only). |
+| #2152 | The walk step `mem-tour`: S0 … S5 + `s4t`, 3 reads per state, ONE tour per run, fail closed; Seed 56 has ONE older page (spec corrected). |
+| #2153 | Two new adb shapes only (`memtag`, `HIDDEN`); HIDDEN only on a positive proof that another window has the focus. |
+| #2154 | 2026-11-26 "the viewer did not open" = an empty image chat (the page, not the tap or the gate); the tour's Gate 1 / Gate 2. |
+| #2155 | The parser rows, the median of 3 reads, absent zero rows = 0, VALID / NOT VALID with withholding (exit 2). |
+| #2156 | `-Compare` (the difference of two runs) and `-Hand` (the 10-minute hand test as a command list). |
+| #2157 | The re-base of the old walk pins (exact admissions, old breaks red). |
+| #2158 | The gates: smoke 7682 / the 2 KNOWN, CSH 980, size PASS (app C# +55). |
+| #2159 | Session "Memory tour" — the record. |
+
+### Merge train 3 (`train3`, 2026-11-29, #2200–#2207, L353, no packet) — `imgurl`, `fixb6`, `memtour` in one branch; none out
+| Row | Rule |
+|---|---|
+| #2200 | In: `imgurl` @ `f36c8af9`, `fixb6` @ `cf951016`, `memtour` @ `957e7731` on `b812b7a2`; one merge commit each, in that order; none out. |
+| #2201 | The resolutions (record files, gate doc, smoke registration, `csh.csproj`, the bundle rebuilt); which expected conflict places were real. |
+| #2202 | The gates: smoke `BASELINE OK 7797 / the 2 KNOWN`, CSH 1059, size PASS (R1 +688); the by-hand pwsh pins not run. |
+| #2203 🟡 | `gate-diff`: no gate row names memtour's `.gitattributes` line — inherited, recorded, owed. |
+| #2204 | The walk: ONE sheet `docs/walk-train3.md` = the page "Spixi walk — train 3"; the folded set-up; the `m013` rows V-0 / V-0-NEW. |
+| #2205 | The train holds the main chat's rulings #1979 (2) and #2162 (1)–(4) (quoted; their own rows come with the next docs batch). |
+| #2206 | The #46 verdict: CLEAN at round 1 (security and records). |
+| #2207 | Session "Merge train 3" — the record. |

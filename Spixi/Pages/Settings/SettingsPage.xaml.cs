@@ -172,12 +172,12 @@ namespace SPIXI
             {
                 return false;
             }
-            Task.Run(() =>
+            SDevSeedGuard.Shared.tryStart(unseed, s => Utils.sendUiCommand(this, "setDevSeed", s), () =>   // ONE gate for the three verbs: a press while a run holds it starts nothing (Utils/SDevSeedGuard.cs)
             {
                 string status;
                 try { status = unseed ? SDevSeed.unseed() : SDevSeed.seed(heavy ? "heavy" : "light"); }
-                catch (Exception ex) { status = (seed ? "Seed" : "Remove") + " failed: " + ex.GetType().Name; Logging.error("[DEVSEED] " + ex.GetType().Name); }   // ★ #46 r1 S-1: the TYPE only — an IO message holds a full path
-                Utils.sendUiCommand(this, "setDevSeed", status);
+                catch (Exception ex) { status = (unseed ? "Remove" : "Seed") + " failed: " + ex.GetType().Name; Logging.error("[DEVSEED] " + ex.GetType().Name); }   // ★ #46 r1 S-1: the TYPE only — an IO message holds a full path
+                return status;   // the guard pushes it with setDevSeed, after its in-progress text
             });
             return true;
         }
@@ -356,7 +356,7 @@ namespace SPIXI
 #if SPIXI_DEV_COEXIST
             // ★ Session I ②: dev builds only — the About screen renders the seed-harness card
             // once this lands (Utils/SDevSeed.cs; store builds have no symbol and no push).
-            Utils.sendUiCommand(this, "setDevSeed", SDevSeed.status());
+            Utils.sendUiCommand(this, "setDevSeed", SDevSeedGuard.Shared.watch(s => Utils.sendUiCommand(this, "setDevSeed", s)) ?? SDevSeed.status());
 #endif
 
             // S1: own IDENTITY address for the add-me QR/address block — PLAIN form, like

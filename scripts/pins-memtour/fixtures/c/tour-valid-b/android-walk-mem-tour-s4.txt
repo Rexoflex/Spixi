@@ -1,0 +1,4 @@
+12-01 10:04:01.000 4343 4361 I DOTNET  : 12-01 10:04:01.0000|info|1: [P1] mem tag=s4 up=352 gc0=26 gc1=18 heapkb=20412 allockb=540012 commitkb=40412 fragkb=3052 wv=13 jheapkb=9052
+12-01 10:04:02.000 4343 4361 I DOTNET  : 12-01 10:04:02.0000|info|1: [P1] mem tag=tick up=348 gc0=22 gc1=14 heapkb=20408 allockb=540008 commitkb=40408 fragkb=3048 wv=9 jheapkb=9048
+12-01 10:04:50.000 4343 4361 I DOTNET  : 12-01 10:04:50.0000|info|1: [P1] mem tag=s4 up=345 gc0=19 gc1=11 heapkb=20405 allockb=540005 commitkb=40405 fragkb=3045 wv=6 jheapkb=9045
+12-01 10:04:55.000 4343 4361 I DOTNET  : 12-01 10:04:55.0000|info|1: [P1] mem tag=tick up=346 gc0=20 gc1=12 heapkb=20406 allockb=540006 commitkb=40406 fragkb=3046 wv=7 jheapkb=9046

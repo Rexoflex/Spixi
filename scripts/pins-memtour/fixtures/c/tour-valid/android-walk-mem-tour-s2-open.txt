@@ -1,0 +1,2 @@
+12-01 10:02:03.000 4242 4260 I DOTNET  : 12-01 10:02:03.0000|info|1: [P1] chat read rows=50 passes=1 ms=12
+12-01 10:02:03.500 4242 4260 I DOTNET  : 12-01 10:02:03.5000|info|1: [P1] chat media thumbs=48 hit=0 pre=48 voice=0 vpre=0 held=0 q=0

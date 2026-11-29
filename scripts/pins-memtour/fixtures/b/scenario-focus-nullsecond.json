@@ -1,0 +1,1 @@
+{ "note": "after HOME the focus answer is the launcher line and a null line (a second display with no focus): the null line is skipped, a foreign window is proven, the HIDDEN trim is sent (s4t ok)", "bgFocus": "nullsecond" }

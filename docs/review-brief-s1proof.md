@@ -159,3 +159,10 @@ the four round-5 fixes confirmed with repros and `dotnet msbuild -getItem:Compil
 | D6-m1…m3 | MINOR | TL-S1PROOF said "delivered"; § 2 of this brief stale after the merge; the round-5 MINORs without a final disposition | fixed in the local branch (this record) |
 | B5-m1…m3, C5-m3…m6 | MINOR | the round-5 MINORs (see round 5) | recorded, not fixed (the last round) |
 | C6-n1, C6-n2, B6-n1…n3, A6-n1, D6-n1…n7 | NIT | a gitlink in the "named for a look by hand" list; the inactive-directives row checks 4 tokens; `OBJ` on Linux; a format character in a XAML name; `.editorconfig` `generated_code`; `Glued` inside a hole; old registration place in #2185, handoff and contract; the smoke comment's range; stale round-5 dispositions; the 82 mutations not checkable in the tree; L350's heap number; the CLAUDE.md bullet count; the 187 commits need a full clone | listed |
+
+### The fix-only pass (Damir's ruling #2166; ONE fresh read-only Claude Opus reader at high effort: the new rows, their mutants, the merge) — CLEAN: 0 · 0 · 1
+The rows of #2250 for C6-M1 / C6-M2; the merge of `redesign/frontend` @ `97fd14599` (#2251). The reader reproduced both
+mutants (c6m3: the two mapped rows red, 220 / 222; c6m4: 'B a symlink became a file' red, 221 / 222; each an EQUAL with
+exit 0), ran two one-side mutants of the mapped-pair check (each mapped row holds its own side), read the raw diffs of
+the three repos, and found the merge holds only resolutions. NIT: no blank line before the next section of the index
+(fixed). C6-M1 and C6-M2: fixed. The MINORs of rounds 5 and 6: recorded, not fixed.

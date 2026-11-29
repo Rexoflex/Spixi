@@ -234,7 +234,7 @@ namespace SPIXI
             return status;
         }
 
-        /* ★ perfb1 seed: the image chats (SDevSeedPlan.imagePlan). Runs on the seed's own thread (SettingsPage Task.Run).
+        /* ★ perfb1 seed: the image chats (SDevSeedPlan.imagePlan). Runs on the seed's own thread (SDevSeedGuard's Task.Run).
          * A re-seed is a top-up like the fifty: Core refuses an id it holds (FriendList.cs:258), a photo file that is
          * there with OUR bytes is kept (SDevSeedPlan.fileState / fileAction: SHA-256), so nothing is written twice; a file
          * with our name and other bytes is refused (counted, never overwritten, never adopted). Never throws; the

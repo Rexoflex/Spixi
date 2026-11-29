@@ -99,6 +99,7 @@
     <Compile Include="../../Spixi/Utils/FixB1Rules.cs" />   <!-- ★ fixb1 (P50 / P51): the [FLAGS] line, the Windows confirm's answer rule, the divider line state (tests: FixB1Tests.cs; SpixiFlags.init, SConfirm and HomePage call it) -->
     <Compile Include="../../Spixi/Utils/FixB2Rules.cs" />   <!-- ★ fixb2 (item 3; item 4 adds its members): the Windows confirm's focus step — which part may take the focus, the accent state (tests: FixB2ConfirmTests.cs; SConfirm calls it) -->
     <Compile Include="../../Spixi/Utils/ColdStartRules.cs" />   <!-- ★ coldstart1 (#1680): the cold-start marks' pure rule — 33 tokens, the one-shot slots, the flush + the logger anchor (tests: ColdStartTests.cs; P1Perf.cold / coldFlush call it on Android only) -->
+    <Compile Include="../../Spixi/Utils/MemProbe.cs" />   <!-- memtour (I1 / I2): the [P1] mem line's pure half — the tag list, the 5 s forced-collection gate, the body, emit (tests: MemProbeTests.cs; MainActivity.OnNewIntent calls MemProbe.onIntent on Android only) -->
     <Compile Include="../../Spixi/Utils/PhotoOpenRules.cs" />   <!-- ★ photo1a (PO-0 / PO-1 / PO-5): the [FLAGS] line, the media hold after the paint signal, the re-check rule, the counts line, the one-pass row arguments (tests: PhotoOpenTests.cs) -->
     <Compile Include="../../Spixi/Utils/UiCommandText.cs" />   <!-- ★ photo1a (ruling 1736): the ONE builder of the executeUiCommand( text, shared by Utils.sendUiCommand and the off-thread push (tests: PhotoOpenTests.cs) -->
     <Compile Include="../../Spixi/Utils/ChatMediaStoreRules.cs" /><Compile Include="../../Spixi/Utils/ChatMediaStore.cs" />   <!-- ★ photo1a (PO-3 / PO-6): the thumbnail + peaks store (engine + glue), the LRU, the delete paths' calls (tests: ChatMediaStoreTests.cs, with its own harness stubs of FileSystem / WalletStorage / IxianHandler) -->
@@ -110,6 +111,12 @@
     <Compile Include="../../Spixi/Utils/LockClockRules.cs" />   <!-- ★ lockb (#1825 (3)): the second clock of the lock delay (tests: LockClockTests.cs; App.OnResume calls it) -->
     <Compile Include="../../Spixi/Utils/MacSaveRules.cs" />   <!-- ★ macfixa item 1 (P121): the Mac save chooser buttons, the photo test by the leaf of C#'s path (for a received photo the peer's name after SafeFileName), the [MACSAVE] line (tests: MacSaveTests.cs; the Mac SFileOperations.share calls it) -->
     <Compile Include="../../Spixi/Utils/AppIconRules.cs" />   <!-- macfixa item 2 (P122): the home screen's small mini-app icon copies — the pure rules and the cache (tests: AppIconTests.cs; AppIconReencode.homeIcon calls it) -->
+    <Compile Include="../../Spixi/Utils/TrimRules.cs" />   <!-- the trim levels (tests: LifeTests.cs) -->
+    <Compile Include="../../Spixi/Utils/MediaPushRules.cs" />   <!-- the chat page's picture-push value and media cap words (tests: MediaPushTests.cs; SingleChatPage.MediaOrigin.cs calls it) -->
+    <Compile Include="../../Spixi/Utils/MediaGrants.cs" />   <!-- the media origin's grant table: the URL grammar, the owner binding, the document, the caps (tests: MediaGrantsTests.cs) -->
+    <Compile Include="../../Spixi/Utils/Fixb6Flags.cs" />   <!-- the two switches QrAmountStrict and KnownContactPhoto (tests: Fixb6FlagsTests.cs) -->
+    <Compile Include="../../Spixi/Utils/SDevSeedGuard.cs" />   <!-- the dev seed's one-run gate for seed light, seed heavy and remove (tests: DevSeedGuardTests.cs; SettingsPage.handleDevSeedVerb calls it) -->
+    <Compile Include="../../Spixi/Utils/QrAmountRule.cs" />   <!-- the amount of a scanned payment QR: the strict grammar and the step before Utils.safeScanPayload (tests: QrAmountTests.cs) -->
     <!-- The two REAL Opus wrappers and their interfaces over the Concentus model of StubsOpus.cs (tests: OpusManagedTests.cs) -->
     <Compile Include="../../Spixi/VoIP/OpusDecoder.cs" /><Compile Include="../../Spixi/VoIP/OpusEncoder.cs" /><Compile Include="../../Spixi/VoIP/IAudioDecoder.cs" /><Compile Include="../../Spixi/VoIP/IAudioEncoder.cs" /><Compile Include="../../Spixi/VoIP/CodecTools.cs" />
     <Compile Include="../../Spixi-UnitTests/PresenceDisplayTests.cs" />

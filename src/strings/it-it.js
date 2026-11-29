@@ -785,6 +785,7 @@ export const itit = {
   privacyTitle: "Informativa sulla privacy",
   proceed: "Sblocca",
   profilePhoto: "Foto profilo",
+  qrAmountUnread: "Non è stato possibile leggere l’importo di questo codice QR. Inserisci tu l’importo.",
   qrReceiveLabel: "QR code: il tuo indirizzo Ixian",
   ratingBody: "Il tuo feedback ci aiuta a migliorare.",
   ratingNo: "Non molto...",

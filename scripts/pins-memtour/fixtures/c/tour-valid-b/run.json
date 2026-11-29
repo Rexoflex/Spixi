@@ -1,0 +1,254 @@
+{
+  "schema": 1,
+  "tool": "adb-walk",
+  "run": "tour-valid-b",
+  "mode": "walk",
+  "device": {
+    "model": "synthetic",
+    "release": "14",
+    "refresh": "renderFrameRate=60",
+    "dnd": "on"
+  },
+  "app": {
+    "package": "com.ixilabs.spixi.dev",
+    "versionName": "0.0.0",
+    "versionCode": "1"
+  },
+  "flags": {
+    "asked": null,
+    "logged": "not read",
+    "ok": true
+  },
+  "repeats": 1,
+  "stepsRequested": [
+    "mem-tour"
+  ],
+  "memory": [],
+  "reps": [],
+  "finished": true,
+  "memTour": {
+    "status": "ok",
+    "note": "quokkamarker",
+    "pid": 4343,
+    "tap": "memPhotoTile",
+    "states": [
+      {
+        "state": "s0",
+        "status": "ok",
+        "note": "quokkamarker note",
+        "log": "android-walk-mem-tour-s0.txt",
+        "reads": [
+          {
+            "n": 1,
+            "appPid": 4343,
+            "appFile": "meminfo-tour-s0-1-app.txt",
+            "rendererPid": 5252,
+            "rendererFile": "meminfo-tour-s0-1-renderer.txt"
+          },
+          {
+            "n": 2,
+            "appPid": 4343,
+            "appFile": "meminfo-tour-s0-2-app.txt",
+            "rendererPid": 5252,
+            "rendererFile": "meminfo-tour-s0-2-renderer.txt"
+          },
+          {
+            "n": 3,
+            "appPid": 4343,
+            "appFile": "meminfo-tour-s0-3-app.txt",
+            "rendererPid": 5252,
+            "rendererFile": "meminfo-tour-s0-3-renderer.txt"
+          }
+        ]
+      },
+      {
+        "state": "s1",
+        "status": "ok",
+        "note": "quokkamarker note",
+        "log": "android-walk-mem-tour-s1.txt",
+        "reads": [
+          {
+            "n": 1,
+            "appPid": 4343,
+            "appFile": "meminfo-tour-s1-1-app.txt",
+            "rendererPid": 5252,
+            "rendererFile": "meminfo-tour-s1-1-renderer.txt"
+          },
+          {
+            "n": 2,
+            "appPid": 4343,
+            "appFile": "meminfo-tour-s1-2-app.txt",
+            "rendererPid": 5252,
+            "rendererFile": "meminfo-tour-s1-2-renderer.txt"
+          },
+          {
+            "n": 3,
+            "appPid": 4343,
+            "appFile": "meminfo-tour-s1-3-app.txt",
+            "rendererPid": 5252,
+            "rendererFile": "meminfo-tour-s1-3-renderer.txt"
+          }
+        ]
+      },
+      {
+        "state": "s2",
+        "status": "ok",
+        "note": "quokkamarker note",
+        "log": "android-walk-mem-tour-s2.txt",
+        "reads": [
+          {
+            "n": 1,
+            "appPid": 4343,
+            "appFile": "meminfo-tour-s2-1-app.txt",
+            "rendererPid": 5252,
+            "rendererFile": "meminfo-tour-s2-1-renderer.txt"
+          },
+          {
+            "n": 2,
+            "appPid": 4343,
+            "appFile": "meminfo-tour-s2-2-app.txt",
+            "rendererPid": 5252,
+            "rendererFile": "meminfo-tour-s2-2-renderer.txt"
+          },
+          {
+            "n": 3,
+            "appPid": 4343,
+            "appFile": "meminfo-tour-s2-3-app.txt",
+            "rendererPid": 5252,
+            "rendererFile": "meminfo-tour-s2-3-renderer.txt"
+          }
+        ]
+      },
+      {
+        "state": "s3",
+        "status": "ok",
+        "note": "quokkamarker note",
+        "log": "android-walk-mem-tour-s3.txt",
+        "reads": [
+          {
+            "n": 1,
+            "appPid": 4343,
+            "appFile": "meminfo-tour-s3-1-app.txt",
+            "rendererPid": 5252,
+            "rendererFile": "meminfo-tour-s3-1-renderer.txt"
+          },
+          {
+            "n": 2,
+            "appPid": 4343,
+            "appFile": "meminfo-tour-s3-2-app.txt",
+            "rendererPid": 5252,
+            "rendererFile": "meminfo-tour-s3-2-renderer.txt"
+          },
+          {
+            "n": 3,
+            "appPid": 4343,
+            "appFile": "meminfo-tour-s3-3-app.txt",
+            "rendererPid": 5252,
+            "rendererFile": "meminfo-tour-s3-3-renderer.txt"
+          }
+        ]
+      },
+      {
+        "state": "s4",
+        "status": "ok",
+        "note": "quokkamarker note",
+        "log": "android-walk-mem-tour-s4.txt",
+        "reads": [
+          {
+            "n": 1,
+            "appPid": 4343,
+            "appFile": "meminfo-tour-s4-1-app.txt",
+            "rendererPid": 5252,
+            "rendererFile": "meminfo-tour-s4-1-renderer.txt"
+          },
+          {
+            "n": 2,
+            "appPid": 4343,
+            "appFile": "meminfo-tour-s4-2-app.txt",
+            "rendererPid": 5252,
+            "rendererFile": "meminfo-tour-s4-2-renderer.txt"
+          },
+          {
+            "n": 3,
+            "appPid": 4343,
+            "appFile": "meminfo-tour-s4-3-app.txt",
+            "rendererPid": 5252,
+            "rendererFile": "meminfo-tour-s4-3-renderer.txt"
+          }
+        ]
+      },
+      {
+        "state": "s4t",
+        "status": "ok",
+        "note": "quokkamarker note",
+        "log": "android-walk-mem-tour-s4.txt",
+        "reads": [
+          {
+            "n": 1,
+            "appPid": 4343,
+            "appFile": "meminfo-tour-s4t-1-app.txt",
+            "rendererPid": 5252,
+            "rendererFile": "meminfo-tour-s4t-1-renderer.txt"
+          },
+          {
+            "n": 2,
+            "appPid": 4343,
+            "appFile": "meminfo-tour-s4t-2-app.txt",
+            "rendererPid": 5252,
+            "rendererFile": "meminfo-tour-s4t-2-renderer.txt"
+          },
+          {
+            "n": 3,
+            "appPid": 4343,
+            "appFile": "meminfo-tour-s4t-3-app.txt",
+            "rendererPid": 5252,
+            "rendererFile": "meminfo-tour-s4t-3-renderer.txt"
+          }
+        ]
+      },
+      {
+        "state": "s5",
+        "status": "ok",
+        "note": "quokkamarker note",
+        "log": "android-walk-mem-tour-s5.txt",
+        "reads": [
+          {
+            "n": 1,
+            "appPid": 4343,
+            "appFile": "meminfo-tour-s5-1-app.txt",
+            "rendererPid": 5252,
+            "rendererFile": "meminfo-tour-s5-1-renderer.txt"
+          },
+          {
+            "n": 2,
+            "appPid": 4343,
+            "appFile": "meminfo-tour-s5-2-app.txt",
+            "rendererPid": 5252,
+            "rendererFile": "meminfo-tour-s5-2-renderer.txt"
+          },
+          {
+            "n": 3,
+            "appPid": 4343,
+            "appFile": "meminfo-tour-s5-3-app.txt",
+            "rendererPid": 5252,
+            "rendererFile": "meminfo-tour-s5-3-renderer.txt"
+          }
+        ]
+      }
+    ],
+    "s1": {
+      "asked": 30,
+      "opened": 30
+    },
+    "s2": {
+      "openLog": "android-walk-mem-tour-s2-open.txt",
+      "readRows": 50,
+      "mediaThumbs": 48,
+      "pageRequests": 1,
+      "swipes": 6,
+      "viewerAsked": 10,
+      "viewerOpened": 10,
+      "gate": "ok"
+    }
+  }
+}

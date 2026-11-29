@@ -1,0 +1,1 @@
+{ "note": "the 4th app dumpsys meminfo (the first s1 read) gives no MEMINFO: s1 error and the tour ENDS", "meminfoFailAt": 4 }

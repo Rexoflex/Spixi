@@ -70,6 +70,12 @@
  * 2026-11-22 (fixb3, operator block; after a look at the diff, #1596): the driver hash re-based again (acd8ed6e... -> 44ebb3b9...): the -HistorySeed
  *   state variable is renamed $script:HistorySeed -> $script:HistSeedIdx in six lines (a typed script parameter IS the script-scope variable; the
  *   first walk run stopped at the run.json line). No other byte changed; the parser is unchanged.
+ * 2026-11-28 (memtour review round 2, re-based after a look at `git diff e3d69266 -- scripts/device/`): b24 only - the two whole-file hashes and the
+ *   script-level remainder hashes of both files take the round-2 fixes (driver: Get-MemTourFocus skips the null lines and names ONE fixed word, the s4t
+ *   and s1 notes, the help text; parser: the zero-read marker compares with $script:TourZeroNote, two comments on the page-request window); no function
+ *   hash of the diagnostics moved; every semantic key b1-b23 stayed green without a change.
+ * 2026-11-28 (memtour review round 1, re-based after a look at `git diff e3d69266 -- scripts/device/`): b24 only — the two whole-file hashes, the script-level remainder hashes of both files and the Invoke-Walk function hash (its `walk:` line) take the review fixes; every semantic key b1-b23 stayed green without a change.
+ * 2026-11-28 (memtour, scope E; re-based after a look at `git diff e3d69266 -- scripts/device/`, #1596): the batch adds ONE opt-in step `mem-tour`. Re-based, each to the batch's exact additions only: b1 (the name `mem-tour` between mem-photos and coldstart-watch, opt-in), b2 (ShellAllow = the base + EXACTLY the memtag start `--es memtag s[0-5]( --es gc 1)?` and the HIDDEN trim, 31 -> 33, in their two places), b6 (the a52s.json hash + a member that holds the seven memTour* timing keys with their values), b7 (Wait-FileGate callers 4 -> 5: the one in Invoke-MemTourViewer), b10 (the legend entry `mem-tour`; the third `$stepList.Add(` line, only when run.json has memTour), b12 (Invoke-FileShot callers 4 -> 5: Invoke-MemTourShot), b15 (the sweep names `mem-tour`; Clear-FileStepPngs sites 7 -> 8, the last statement of Invoke-MemTourStep), b17 (FilePullWaitMs uses 2 -> 4: the two bounded waits of the tour), b21 (Save-FileRepPid 9 -> 10 / FileRepPid 7 -> 8: the one read before the viewer tap of the tour), b24 (both raw hashes, the moved function diagnostics). Each old deliberate break still turns its key red; the memtour proof breaks (a third allow string, mem-tour in the default list, an eighth timing key ...) are listed in the memtour report.
  * Deliberate breaks (#802, the filewalk pins report): one-token mutations in a full copy of the tree, each red for the named key(s). */
 import { createHash } from 'node:crypto';
 export default async function (h) {
@@ -112,6 +118,7 @@ export default async function (h) {
   const idx = (st, pred) => st.findIndex(pred);
   const NEW5 = ['scroll-files', 'scroll-voice', 'scroll-photos', 'viewer', 'downloads'];
   const WALKTOOLS2 = ['coldstart-watch'];   // ★ walktools2 re-base (2026-11-23): one more opt-in step, LAST in AllSteps / OptInSteps (b1, b10)
+  const MEMTOUR = ['mem-tour'];   // ★ memtour re-base (2026-11-28, after a look at `git diff e3d69266 -- scripts/device/adb-walk.ps1`): ONE more opt-in step, named exactly `mem-tour`, after mem-photos and before coldstart-watch (b1, b10)
   const PHOTO1A = ['open-seed', 'mem-photos'];   // photo1a (2026-11-17): two more opt-in steps at the END of AllSteps / OptInSteps (b1, b10 re-based)
   const BASE17 = ['coldstart', 'mem-home', 'chat-intent', 'chat-tap', 'scroll', 'resume', 'resume-long', 'network', 'mem-end', 'mem-trim', 'resume-now', 'resume-3s', 'chatinfo', 'tab-apps', 'tab-wallet', 'tab-account', 'history'];
   // an input call = anything that sends a tap / swipe / key / start to the phone
@@ -124,9 +131,9 @@ export default async function (h) {
   const defLine = D.split('\n').map((l) => l.trim()).filter((l) => l.startsWith('$script:DefaultSteps ='));
   const b1 = {
     found: all.length > 0 && opt.length > 0,
-    allOrder: all.join() === [...BASE17, 'scroll-image', ...NEW5, ...PHOTO1A, ...WALKTOOLS2].join(),
+    allOrder: all.join() === [...BASE17, 'scroll-image', ...NEW5, ...PHOTO1A, ...MEMTOUR, ...WALKTOOLS2].join(),   // re-based for memtour (after a look at the diff): `mem-tour` between mem-photos and coldstart-watch, nowhere else
     afterScrollImage: all.indexOf('scroll-image') === 17 && NEW5.every((s, i) => all[18 + i] === s),
-    optIn: opt.join() === ['scroll-image', ...NEW5, ...PHOTO1A, ...WALKTOOLS2].join(),
+    optIn: opt.join() === ['scroll-image', ...NEW5, ...PHOTO1A, ...MEMTOUR, ...WALKTOOLS2].join(),   // re-based for memtour (after a look at the diff): the same one name, opt-in (so it is not in the default list: defaultList still = the 17 old steps)
     defaultRule: defLine.length === 1 && defLine[0] === '$script:DefaultSteps = @($script:AllSteps | Where-Object { $script:OptInSteps -cnotcontains $_ })',
     defaultList: defJs.join() === BASE17.join() && NEW5.every((s) => !defJs.includes(s)),
     oneAssign: count(D, '$script:DefaultSteps =') === 1 && count(D, '$script:OptInSteps =') === 1 && count(D, '$script:AllSteps =') === 1,
@@ -134,7 +141,7 @@ export default async function (h) {
     namedKeepOrder: D.includes('else { $script:StepsReq = @($script:AllSteps | Where-Object { $want -contains $_ }) }'),
   };
   ok(F(b1).length === 0,
-    '★ filewalk walk steps (b1 steps): scroll-files, scroll-voice, scroll-photos, viewer and downloads are in AllSteps right after scroll-image (contract order) and are OPT-IN — OptInSteps = scroll-image + the five, DefaultSteps = AllSteps minus OptInSteps = the 17 old steps, a named list keeps the AllSteps order — failing: ' + JSON.stringify(F(b1)));
+    '★ filewalk walk steps (b1 steps): scroll-files, scroll-voice, scroll-photos, viewer and downloads are in AllSteps right after scroll-image (contract order) and are OPT-IN — OptInSteps = scroll-image + the five, DefaultSteps = AllSteps minus OptInSteps = the 17 old steps, a named list keeps the AllSteps order (re-based for memtour: the later opt-in steps open-seed, mem-photos, mem-tour — exactly that name, after mem-photos — and coldstart-watch stand at the end) — failing: ' + JSON.stringify(F(b1)));
 
   /* ── b2 · the allowlist: only the five count polls are new; the filter is byte-identical ── */
   // FROZEN copies of the base (efcde241) lists, one line of the script text each (a trailing comma cut)
@@ -201,6 +208,11 @@ export default async function (h) {
     "flagsstored = ($script:LogCmd + ' | grep -c -e FLAGS..perfb1.extra.stored')",
     "flagsstate = ($script:LogCmd + ' | grep -c -e FLAGS..warmidle=')"
   ];
+  // ★ re-based for memtour (after a look at `git diff e3d69266 -- scripts/device/adb-walk.ps1`): ShellAllow gains EXACTLY two strings (by text, once each, in these two places):
+  // the memtag intent (right after the perfb1flags start) and the HIDDEN trim (right after RUNNING_LOW); every other entry and its order = the base.
+  const MEMTOUR_ALLOW_TAG = "('^am start -n ' + $ce + ' --es memtag s[0-5]( --es gc 1)?\\z')";
+  const MEMTOUR_ALLOW_HIDDEN = "('^am send-trim-memory ' + $pe + ' HIDDEN\\z')";
+  const ALLOW_NOW_EXPECT = (() => { const a = BASE_ALLOW.slice(); const i = a.findIndex((x) => x.includes('perfb1flags')); a.splice(i + 1, 0, MEMTOUR_ALLOW_TAG); const j = a.findIndex((x) => x.includes('RUNNING_LOW')); a.splice(j + 1, 0, MEMTOUR_ALLOW_HIDDEN); return a; })();
   const allowFn = fnD('Initialize-Allowlist');
   const pipedNow = listItems(allowFn, '$script:PipedCmds = @('), allowNow = listItems(allowFn, '$script:ShellAllow = @(');
   const WATCH_PIPED = ['$script:WatchEventsCmd'];   // ★ walktools2 re-base (2026-11-23): the base + the eight count polls + exactly ONE more PipedCmds string, the events pull of coldstart-watch (exact string held by pins-walktools2/b-coldwatch k1)
@@ -224,7 +236,7 @@ export default async function (h) {
     found: allowFn.length > 0 && pipedNow.length > 0 && allowNow.length > 0 && fpBlock.length > 0,
     pipedBase: pipedNow.filter((x) => !NEW_PIPED.includes(x) && !WATCH_PIPED.includes(x)).join('\n') === BASE_PIPED.join('\n'),
     pipedFive: NEW_PIPED.concat(WATCH_PIPED).every((x) => pipedNow.filter((y) => y === x).length === 1) && pipedNow.length === BASE_PIPED.length + 9,
-    shellAllowSame: allowNow.join('\n') === BASE_ALLOW.join('\n') && allowNow.length === 31,
+    shellAllowSame: allowNow.join('\n') === ALLOW_NOW_EXPECT.join('\n') && allowNow.length === 33 && allowNow.filter((x) => x === MEMTOUR_ALLOW_TAG).length === 1 && allowNow.filter((x) => x === MEMTOUR_ALLOW_HIDDEN).length === 1,   // re-based for memtour (after a look at the diff): the base's 31 + the two memtour strings = 33
     framePollBase: BASE_FP.every((l) => fpNow.includes(l)) && fpNow.length === BASE_FP.length + 8,
     fiveExact: fpCmds.join('\n') === NEW_CMDS.join('\n'),
     countOnly: fpNew.length === 8 && fpNew.every((l) => !l.includes('grep -E') && !l.includes('>') && !l.includes(';')) && D.includes("$script:LogCmd = 'logcat -d -v threadtime -s DOTNET:I'"),
@@ -233,7 +245,7 @@ export default async function (h) {
     newFnNoPipe: !/\|/.test(fnD('Invoke-FileChatRep') + fnD('Invoke-ViewerRep') + fnD('Invoke-ViewerStep') + fnD('Invoke-DownloadsRep') + fnD('Wait-FileGate')),
   };
   ok(F(b2).length === 0,
-    '★ filewalk walk steps (b2 allowlist): the ONLY new allowlist entries are SEVEN count polls: the five gates (`logcat -d -v threadtime -s DOTNET:I | grep -c -e P1..shell.send.viewimage / .frames-overlay-open / .send.loaddownloads / .frames-subscreen-open / .frames-subscreen-close`) and the two mirror waits (`... -e P1..shell.scroll` / `... -e P1..shell.frames-overlay-close`), in FramePoll and PipedCmds; ShellAllow and the rest of PipedCmds / FramePoll = a frozen copy of the base; $script:LogRe is byte-identical to the base (529 chars, SHA-256) and every line the five steps read still passes it — failing: ' + JSON.stringify(F(b2)) + ' fpNew=' + JSON.stringify(fpNew.length));
+    '★ filewalk walk steps (b2 allowlist): the ONLY new allowlist entries are SEVEN count polls: the five gates (`logcat -d -v threadtime -s DOTNET:I | grep -c -e P1..shell.send.viewimage / .frames-overlay-open / .send.loaddownloads / .frames-subscreen-open / .frames-subscreen-close`) and the two mirror waits (`... -e P1..shell.scroll` / `... -e P1..shell.frames-overlay-close`), in FramePoll and PipedCmds; ShellAllow = a frozen copy of the base plus EXACTLY the two memtour strings (the memtag start `--es memtag s[0-5]( --es gc 1)?` and `am send-trim-memory <pkg> HIDDEN`, re-based for memtour after a look at the diff; PipedCmds / FramePoll get nothing from memtour); the rest of PipedCmds / FramePoll = a frozen copy of the base; $script:LogRe is byte-identical to the base (529 chars, SHA-256) and every line the five steps read still passes it — failing: ' + JSON.stringify(F(b2)) + ' fpNew=' + JSON.stringify(fpNew.length));
 
   /* ── b3 · no `input text`, no new file on the phone, no pm / uninstall ── */
   const NEWFN = ['Set-RepStamp2', 'ConvertTo-Base58', 'Get-DevSeedAddress', 'Clear-FileStepPngs', 'Invoke-FileShot', 'Invoke-FileShotCheck', 'Invoke-FilePreCheck', 'Invoke-FileReset', 'Wait-FilePull', 'Wait-FileGate', 'Invoke-FileChatRep', 'Invoke-ViewerRep', 'Invoke-ViewerStep', 'Invoke-DownloadsRep', 'Test-CalGateShot', 'Invoke-CalReset', 'Invoke-CalFileTaps'];
@@ -325,10 +337,14 @@ export default async function (h) {
   // ★ walktools operator block 2026-11-23 (#1879; re-based after a look at the diff): screens.chat and screens.viewer in the `sets`
   // form (light / dark, chrome-only probes, minMatch = the probe count); every other key unchanged. Was 898fad40…29ce8 (fixb3).
   // ★ walktools2 re-base (2026-11-23; after a look at the diff, #1596 / #1634): ONLY screens.home moved, to the `sets` form (light = the old three probes byte for byte, minMatch 3; dark = three new probes); every other key and byte unchanged. Was 9e1ece07…ca461.
-  const CAL_A52_SHA = 'c1262db563a0ba800e3d5a5a001f204550b325d518384f24a44c0109fb75f38e';
+  // ★ memtour re-base (2026-11-28; after a look at `git diff e3d69266 -- scripts/device/a52s.json`): ONLY `timing` moved — exactly the seven keys of the step mem-tour were appended (the
+  // `memTourTiming` member below holds their names, order and values); no tap, swipe or screen byte changed. Was c1262db5…f38e (walktools2).
+  const CAL_A52_SHA = '9d9d0aaaf8c1c418a3569a9fd5594280d6fc6493eb1d439929c2f3abaed22c4c';
+  const MEMTOUR_TIMING = 'memTourSettleSec=60,memTourReadGapSec=5,memTourTrimSec=10,memTourBackgroundSec=60,memTourOpens=30,memTourViewerOpens=10,memTourTopSwipes=8';
   const b6 = {
     found: !!cfgReal.taps,
     sha: sha(A52) === CAL_A52_SHA,
+    memTourTiming: Object.entries(cfgReal.timing || {}).filter(([k]) => /^memTour/.test(k)).map(([k, v]) => k + '=' + v).join() === MEMTOUR_TIMING && Object.keys(cfgReal.timing || {}).slice(-7).join() === MEMTOUR_TIMING.split(',').map((x) => x.split('=')[0]).join(),   // re-based for memtour (after a look at the diff): exactly the seven new timing keys, last in `timing`, with these values
     tapKeys: Object.keys(cfgReal.taps || {}).join() === 'chatRow1,chatHeader,tabChats,tabApps,tabWallet,tabAccount,photoTile,accountDownloads',
     screenKeys: Object.keys(cfgReal.screens || {}).join() === 'home,chat,chatinfo,viewer,accountScrolled,downloads',
     hasDownloadsKey: !!(cfgReal.screens && cfgReal.screens.downloads),   // fixb3: screens.downloads from the proof calibrate of 2026-11-22
@@ -337,7 +353,7 @@ export default async function (h) {
     realDownloadsGap: gapOf('downloads', cfgReal, true) === '',
   };
   ok(F(b6).length === 0,
-    '★ filewalk walk steps (b6 a52sCalibrated): scripts/device/a52s.json is the calibrated file (SHA-256 c6947496…): taps.photoTile and screens.viewer from the calibrate runs of 2026-11-17, taps.accountDownloads and screens.downloads absent (the Downloads row is below the first screen of the Account hub) — the real file gives `viewer` no gap and `downloads` the gap taps.accountDownloads; a later edit re-bases this key — failing: ' + JSON.stringify(F(b6)));
+    '★ filewalk walk steps (b6 a52sCalibrated): scripts/device/a52s.json is the calibrated file (SHA-256 c6947496…; re-based for memtour: 9d9d0aaa…, the seven memTour* timing keys added, nothing else): taps.photoTile and screens.viewer from the calibrate runs of 2026-11-17, taps.accountDownloads and screens.downloads absent (the Downloads row is below the first screen of the Account hub) — the real file gives `viewer` no gap and `downloads` the gap taps.accountDownloads; a later edit re-bases this key — failing: ' + JSON.stringify(F(b6)));
 
   /* ── b7 · a failed gate sends no second input: Invoke-FileReset (restart only) first and only ── */
   const matchStm = (x, p) => (typeof p === 'string' ? x === p : p.test(x));
@@ -369,7 +385,7 @@ export default async function (h) {
     fileChatNoSwipeOnBadShot: fc[fcScreen + 1] === 'Invoke-LogPull $Rec' && fc[fcScreen + 2] === "throw 'X'" && fc[fcScreen + 3] === '}' && idx(fc, (l) => /Get-SwipeText|Invoke-BackReq/.test(l)) > fcScreen + 3,
     gateOneAndAny: /\(\$a - \$BaseOne\) -gt 1\) \{ Write-WalkLog[^\n]*return \$false \}/.test(gateFn),
     gatePass: gateFn.includes('if ($null -ne $a -and $null -ne $b -and ($a - $BaseOne) -eq 1 -and ($b - $BaseAny) -ge 1) {') && count(gateFn, 'return $true') === 1 && count(gateFn, 'return $false') === 2,
-    gateNoTimerFree: gateFn.includes('if ($sw.ElapsedMilliseconds -ge $TimeoutMs) {') && gateFn.includes('Get-LogCount $OneKey') && gateFn.includes('Get-LogCount $AnyKey') && D.includes('$script:FileGateMs = 6000') && count(D, 'Wait-FileGate ') === 4,
+    gateNoTimerFree: gateFn.includes('if ($sw.ElapsedMilliseconds -ge $TimeoutMs) {') && gateFn.includes('Get-LogCount $OneKey') && gateFn.includes('Get-LogCount $AnyKey') && D.includes('$script:FileGateMs = 6000') && count(D, 'Wait-FileGate ') === 5 && count(fnD('Invoke-MemTourViewer'), 'Wait-FileGate ') === 1 && fnD('Invoke-MemTourViewer').includes("if (-not (Wait-FileGate 'viewimage' 'overlayopen' $script:FileGateMs $b1 $b2)) { Add-MemTourNote"),   // re-based for memtour (after a look at the diff): the gate callers 4 -> 5, the fifth is the ONE call in Invoke-MemTourViewer (the same viewimage / overlayopen gate with the counts read before the tap as its base; a failed gate there adds a note and sends no input, the same fail-closed words)
     calAccountReset: calFn.includes("[void](Invoke-CalReset $Cal ('cal-17 failed (' + $why + ')'))") && /if \(\$why\) \{[\s\S]*?Invoke-CalReset[\s\S]*?return\s*\}/.test(calFn) && !calFn.includes('Reset-AppToChats'),
   };
   ok(F(b7).length === 0,
@@ -490,8 +506,8 @@ export default async function (h) {
     lineDefs: LDEF.every((l) => pl.includes(l)),
     tableTail: tableKeys.slice(-8).join() === 'scroll-image,scroll-files,scroll-voice,scroll-photos,viewer,downloads,open-seed,coldstart-watch',   // ★ walktools2 re-base (2026-11-23): + coldstart-watch, the one new last entry
     oldRowsKept: count(P, 'X-Scroll $c') === 6 && count(P, 'X-Long $c') === 4 && count(P, 'X-Am $c') === 2,   // the counts of the base: the old rows still use the NON-windowed extractors
-    absentNoRow: count(P, '$stepList.Add(') === 2 && P.includes('foreach ($s in $steps) { $stepList.Add($s) }') && count(P, '$steps.Add(') === 1 && count(P, 'foreach ($step in $stepList) {') === 1,
-    legendOnlyIfInRun: P.includes('if ($stepList.Contains([string]$k)) { [void]$md.Append($legendNew[$k] + "`n") }') && [...legendBlock.matchAll(/^\s*'([a-z-]+)'\s*= '/gm)].map((m) => m[1]).join() === [...NEW5, ...PHOTO1A, ...WALKTOOLS2].join(),
+    absentNoRow: count(P, '$stepList.Add(') === 3 && P.includes('foreach ($s in $steps) { $stepList.Add($s) }') && count(P, '$steps.Add(') === 1 && count(P, 'foreach ($step in $stepList) {') === 1 && count(P, '    if (($null -ne $tourObj) -and (-not $stepList.Contains($script:TourStep))) { $stepList.Add($script:TourStep) }\n') === 1,   // re-based for memtour (after a look at the diff): `$stepList.Add(` 2 -> 3, the third is the ONE line that adds the tour step only when run.json HAS a memTour object (a run without it adds no step, no row, no legend line, as before)
+    legendOnlyIfInRun: P.includes('if ($stepList.Contains([string]$k)) { [void]$md.Append($legendNew[$k] + "`n") }') && [...legendBlock.matchAll(/^\s*'([a-z-]+)'\s*= '/gm)].map((m) => m[1]).join() === [...NEW5, ...PHOTO1A, ...MEMTOUR, ...WALKTOOLS2].join(),   // re-based for memtour (after a look at the diff): one more legend entry, `mem-tour`, between mem-photos and coldstart-watch
     windowedFrom: hf.includes('foreach ($h in (Get-Hits $C $LineDef).Items) {') && hf.includes('if ($h.Stamp -ge $C.T2) { $hits.Add($h) }'),
     readyT2: tr.includes('$r = Test-Ready $C') && tr.includes("if ($null -eq $C.T2) { return (New-Res 'missing' $null $C.T2Why) }"),
     windowedUse: [xt, xs, xl].every((f) => f.includes('Test-ReadyT2 $C') && !f.includes('Test-Ready $C') && f.includes('Get-HitsFrom $C')) && xs.includes('Get-HitsFrom $C $script:L.Scroll') && xl.includes('Get-HitsFrom $C $script:L.Long') && xt.includes('Get-HitsFrom $C $LineDef'),
@@ -544,12 +560,12 @@ export default async function (h) {
     found: ROUTE_FNS.every((n) => fnD(n).length > 0),
     noRawShot: ROUTE_FNS.every((n) => stm(fnD(n)).every((l) => !RAWSHOT.test(l))),
     noOldRoutes: !/\bInvoke-ShotCheck\b|\bInvoke-PreCheck\b/.test(newBody),
-    fileShotCallers: ['Invoke-FileShotCheck', 'Invoke-FilePreCheck', 'Invoke-FileReset'].every((n) => count(fnD(n), 'Invoke-FileShot ') === 1) && fileShotCalls === 4,   // the three callers (the definition has no space after the name) + fixb3 item 3: the scrolled-hub check in Invoke-DownloadsRep
+    fileShotCallers: ['Invoke-FileShotCheck', 'Invoke-FilePreCheck', 'Invoke-FileReset'].every((n) => count(fnD(n), 'Invoke-FileShot ') === 1) && count(fnD('Invoke-MemTourShot'), 'Invoke-FileShot ') === 1 && fileShotCalls === 5,   // re-based for memtour (after a look at the diff): callers 4 -> 5, the fifth is the ONE call in Invoke-MemTourShot (the tour's screen check: PNG deleted in the finally, never recorded); the three callers (the definition has no space after the name) + fixb3 item 3: the scrolled-hub check in Invoke-DownloadsRep
     saveShotOnlyThere: ['Invoke-FileShot'].every((n) => count(fnD(n), 'Save-Shot') === 1) && ROUTE_FNS.filter((n) => n !== 'Invoke-FileShot').every((n) => count(fnD(n), 'Save-Shot') === 0),
     repsUseWrappers: [['Invoke-FileChatRep', 1], ['Invoke-ViewerRep', 2], ['Invoke-DownloadsRep', 2]].every(([n, c]) => count(fnD(n), 'Invoke-FileShotCheck') + count(fnD(n), 'Invoke-FilePreCheck') === c),
   };
   ok(F(b12).length === 0,
-    '★ filewalk walk steps (b12 shotRoutes): scroll-files|voice|photos, viewer and downloads (and the restart proof) take a screenshot ONLY through Invoke-FileShot — directly in Invoke-FileReset or through Invoke-FileShotCheck / Invoke-FilePreCheck — never by Save-Shot, Test-Screen, screencap, Invoke-ShotCheck or Invoke-PreCheck in ANY call form (those two keep a PNG); Save-Shot is called once in Invoke-FileShot, which has exactly three callers — failing: ' + JSON.stringify(F(b12)));
+    '★ filewalk walk steps (b12 shotRoutes): scroll-files|voice|photos, viewer and downloads (and the restart proof) take a screenshot ONLY through Invoke-FileShot — directly in Invoke-FileReset or through Invoke-FileShotCheck / Invoke-FilePreCheck — never by Save-Shot, Test-Screen, screencap, Invoke-ShotCheck or Invoke-PreCheck in ANY call form (those two keep a PNG); Save-Shot is called once in Invoke-FileShot, which has exactly three callers (the two wrappers and the restart proof) plus the one scrolled-hub call of `downloads` and, re-based for memtour, the one call of Invoke-MemTourShot — failing: ' + JSON.stringify(F(b12)));
 
   /* ── b13 · the new steps restart ONLY through Invoke-FileReset, which PROVES the restart or halts ── */
   const rs = stm(fnD('Invoke-FileReset'));
@@ -593,18 +609,18 @@ export default async function (h) {
   const walkLoop = fnD('Invoke-Walk');
   const b15 = {
     found: sweep.length > 0 && SWEEP_RE.length > 0,
-    regexExact: SWEEP_RE === '^shot-(scroll-files|scroll-voice|scroll-photos|viewer|downloads|open-seed)-[A-Za-z0-9-]{1,40}\\.png\\z' && SWEEP_RE2 === '^cal-reset-[0-9]{2,4}\\.png\\z' && count(sweep, '-cmatch') === 3 && sweep.includes("if ($f.Name -cmatch '" + SWEEP_RE + "' -or $f.Name -cmatch '" + SWEEP_RE2 + "' -or $f.Name -cmatch '^shot-history-seed-k[0-9]{2}-reset-[0-9]{2,4}\\.png\\z') {"),   // fixb3 item 4: + the reset PNG of history-seed (pins-fixb3/c-walk d4)
+    regexExact: SWEEP_RE === '^shot-(scroll-files|scroll-voice|scroll-photos|viewer|downloads|open-seed|mem-tour)-[A-Za-z0-9-]{1,40}\\.png\\z' && SWEEP_RE2 === '^cal-reset-[0-9]{2,4}\\.png\\z' && count(sweep, '-cmatch') === 3 && sweep.includes("if ($f.Name -cmatch '" + SWEEP_RE + "' -or $f.Name -cmatch '" + SWEEP_RE2 + "' -or $f.Name -cmatch '^shot-history-seed-k[0-9]{2}-reset-[0-9]{2,4}\\.png\\z') {"),   // fixb3 item 4: + the reset PNG of history-seed (pins-fixb3/c-walk d4); re-based for memtour (after a look at the diff): the first pattern takes ONE more step name, `mem-tour` (the tour's check PNGs shot-mem-tour-<state>-NNN.png, deleted at once by Invoke-FileShot and swept here), appended last; the two other patterns are unchanged
     calReset: ['cal-reset-01.png', 'cal-reset-12.png', 'cal-reset-0123.png'].every((n) => sj2.test(n)) && ['cal-reset-1.png', 'cal-reset-12345.png', 'cal-reset-01.png.bak', 'cal-reset-01.PNG', 'cal-17-downloads.png', 'cal-16-home-after-viewer.png', 'cal-17a-home-before.png', 'shot-home-reset-01.png'].every((n) => !sj2.test(n)),
     behaviour: ['shot-viewer-01.png', 'shot-downloads-02-pre.png', 'shot-scroll-files-03.png', 'shot-scroll-voice-reset-01.png', 'shot-scroll-photos-01-pre.png'].every((n) => sj.test(n)) && ['shot-scroll-image-01.png', 'shot-scroll-01.png', 'shot-home-01.png', 'cal-17-downloads.png', 'shot-viewer-01.png.bak', 'shot-viewer-01.PNG', 'shot-viewer-../x.png'].every((n) => !sj.test(n)),
     deletes: sweep.includes('if (Remove-LocalFile $f.FullName) { Write-WalkLog (\'sweep: \' + $f.Name + \' deleted\') }') && sweep.includes('Get-ChildItem -LiteralPath $script:RunDir -File'),
-    callSites: count(D, 'Clear-FileStepPngs') === 7,   // fixb3 review round 2 (NIT 5): + the end of Invoke-HistorySeedStep
+    callSites: count(D, 'Clear-FileStepPngs') === 8 && (() => { const t = stm(fnD('Invoke-MemTourStep')); return t[t.length - 1] === '}' && t[t.length - 2] === 'Clear-FileStepPngs' && count(t.join('\n'), 'Clear-FileStepPngs') === 1; })(),   // re-based for memtour (after a look at the diff): 7 -> 8, the new one is the LAST statement of Invoke-MemTourStep (after the ended-tour recovery); the other seven sites are unchanged   // fixb3 review round 2 (NIT 5): + the end of Invoke-HistorySeedStep
     calSweep: (() => { const c = stm(fnD('Invoke-Calibrate')), i = c.indexOf('Invoke-CalFileTaps $cal'); return i > 0 && c[i + 1] === 'Clear-FileStepPngs' && count(c.join('\n'), 'Clear-FileStepPngs') === 1; })(),
     viewerEnd: (() => { const v = stm(fnD('Invoke-ViewerStep')); return v[v.length - 1] === '}' && v[v.length - 2] === 'Clear-FileStepPngs' && v[v.length - 3] === '$script:ViewerReopen = $false'; })(),
     fileStepsEnd: /elseif \(\$script:FileChatKeys\.ContainsKey\(\$s\) -or \$s -eq 'downloads'\) \{\s*Invoke-Step \$s \$script:RepeatsN \$true\s*if \(\$script:NeedRecover[^\n]*\n\s*Clear-FileStepPngs\s*\}/.test(walkLoop),
     mainFinally: mainFin.includes('Restore-Phone') && /Restore-Phone\s*try \{ Clear-FileStepPngs \} catch \{ \}\s*if \(\$script:WalkStarted\)/.test(mainFin),
   };
   ok(F(b15).length === 0,
-    '★ filewalk walk steps (b15 pngSweep): Clear-FileStepPngs deletes every shot-<step>-*.png of the five steps (anchored name regex, the extracted pattern accepts the rep / pre / reset names and refuses the others) and runs at the end of each new step (viewer: last statement of Invoke-ViewerStep; the chat and downloads steps: after Invoke-Step) and in the main finally before Save-RunJson, and in -Calibrate right after Invoke-CalFileTaps and at the end of Invoke-OpenSeedStep (photo1a fix round 1, F6) (6 call sites); a second pattern sweeps the restart checks cal-reset-NN.png (2-4 digits, nothing else of the calibration) — failing: ' + JSON.stringify(F(b15)));
+    '★ filewalk walk steps (b15 pngSweep): Clear-FileStepPngs deletes every shot-<step>-*.png of the five steps (anchored name regex, the extracted pattern accepts the rep / pre / reset names and refuses the others) and runs at the end of each new step (viewer: last statement of Invoke-ViewerStep; the chat and downloads steps: after Invoke-Step) and in the main finally before Save-RunJson, and in -Calibrate right after Invoke-CalFileTaps and at the end of Invoke-OpenSeedStep (photo1a fix round 1, F6) (6 call sites; re-based for memtour: 8 text sites, the new one the last statement of Invoke-MemTourStep, and `mem-tour` joins the step names of the first pattern); a second pattern sweeps the restart checks cal-reset-NN.png (2-4 digits, nothing else of the calibration) — failing: ' + JSON.stringify(F(b15)));
 
   /* ── b16 · the seed addresses: the keys must EQUAL the derived dev-seed addresses ── */
   const ALPHA = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
@@ -637,7 +653,7 @@ export default async function (h) {
   const pairs = (st, wait) => { const i = idx(st, (l) => l === wait); return i > 0 && st[i + 1] === 'Invoke-LogPull $Rec'; };
   const b17 = {
     found: wfp.length > 0 && waitMs > 0,
-    bounded: waitMs >= 1 && waitMs <= 4000 && count(D, '$script:FilePullWaitMs') === 2,
+    bounded: waitMs >= 1 && waitMs <= 4000 && count(D, '$script:FilePullWaitMs') === 4 && count(fnD('Invoke-MemTourViewer'), 'Wait-LogCount \'overlayclose\' $script:FilePullWaitMs $bc') === 1 && count(fnD('Invoke-MemTourS2'), 'Wait-LogCount \'chatmedia\' $script:FilePullWaitMs') === 1,   // re-based for memtour (after a look at the diff): the constant is used 2 -> 4 times, the two new uses are the tour's own bounded waits (the close line after a viewer BACK in Invoke-MemTourViewer, the chat media line in Invoke-MemTourS2), each one Wait-LogCount poll loop bounded by the SAME <= 4000 ms; neither stands before an Invoke-LogPull of a filewalk step
     waitText: wfp.includes("if (-not (Wait-LogCount $Key $script:FilePullWaitMs $Above)) { Add-Note $Rec ('pulled before all ' + $Key + ' lines were in the log') }") && !wfp.some((l) => /Start-Sleep|while|Wait-Ms/.test(l)),
     waitCountBounded: fnD('Wait-LogCount').includes('if ($sw.ElapsedMilliseconds -ge $TimeoutMs) {') && /no frames line[^\n]*\n?[^\n]*return \$false/.test(fnD('Wait-LogCount')),
     chatPair: pairs(fc, "Wait-FilePull $Rec 'scrolllines' ($sbase + 1)"),
@@ -721,7 +737,7 @@ export default async function (h) {
   const b21 = {
     found: spSt.length > 0 && rsSt.length > 0 && vPid > 0 && dPid > 0,
     saveText: spSt.join('\n') === ['{', "$script:FileRepPid = ''", "$ids = @(Get-Pids (Invoke-Shell ('pidof ' + $script:Pkg)).StdOut)", "if ($ids.Count -eq 1) { $script:FileRepPid = [string]$ids[0]; return $true }", 'return $false', '}'].join('\n'),
-    pidVarUses: count(D, '$script:FileRepPid') === 7 && count(D, 'Save-FileRepPid') === 9,   // fixb3 item 4: + the proven restart of a history-seed rep
+    pidVarUses: count(D, '$script:FileRepPid') === 8 && count(D, 'Save-FileRepPid') === 10 && (() => { const mv = fnD('Invoke-MemTourViewer'); const a = mv.indexOf('if (-not (Save-FileRepPid)) {'), b = mv.indexOf('Assert-MemTourPid $St $script:FileRepPid'), t = mv.indexOf('[void](Invoke-ShellReq (Get-TapText $tap))'); return count(mv, 'Save-FileRepPid') === 1 && count(mv, '$script:FileRepPid') === 1 && a > 0 && b > a && t > b && /^if \(-not \(Save-FileRepPid\)\) \{ Add-MemTourNote \$St \('viewer open ' \+ \$i \+ ': cannot read the app pid before the tap'\); return 'viewer' \}$/m.test(mv.split('\n').map((l) => l.trim()).join('\n')); })(),   // fixb3 item 4: + the proven restart of a history-seed rep; re-based for memtour (after a look at the diff): $script:FileRepPid 7 -> 8 and Save-FileRepPid 9 -> 10, the new ones are the ONE read in Invoke-MemTourViewer, before the photo tap (a failed read adds a note and returns: no tap) and the one pid compare of Assert-MemTourPid against it
     viewerBeforeTap: count(vw.join('\n'), PIDTHROW) === 1 && vw[vPid - 1] === "Invoke-FilePreCheck $Rec 'chat'" && vw[vPid + 1] === 'Assert-AppFront' && vPid < vTry && vTry < vTap && vw.slice(vPid, vTap).filter((l) => INPUT.test(l)).length === 0,
     downloadsBeforeTap: count(dl.join('\n'), PIDTHROW) === 1 && dl[dPid - 1] === "Invoke-FilePreCheck $Rec 'home'" && dl[dPid + 1] === 'Assert-AppFront' && dl[dPid + 2] === 'try {' && dl[dPid + 3] === TAB && dPid < dTab,
     calBeforeTap: consec(cft, CAL15) >= 0 && consec(cft, CAL17) >= 0 && count(fnD('Invoke-CalFileTaps'), 'Save-FileRepPid') === 2,
@@ -729,7 +745,7 @@ export default async function (h) {
     resetNoShotBeforeProof: rsElse === rsAt + RSPROOF.length - 2 && rsShot > rsElse && count(fnD('Invoke-FileReset'), 'Invoke-FileShot ') === 1 && rsSt.slice(0, rsElse).every((l) => !SHOTANY.test(l)),
   };
   ok(F(b21).length === 0,
-    '★ filewalk walk steps (b21 repPid): Save-FileRepPid (exactly one app pid, else false) runs right after the pre-check and BEFORE the first tap command of every viewer and downloads rep (a failed read throws: no tap), and before the cal-15 and cal-17 taps (a failed read: the try is not taken); Invoke-FileReset compares the exactly-one pid read after the restart with the STORED pid (no stored pid = not proven) and takes its home screenshot only in the final `else` of the proof chain, after the pid and focus checks — failing: ' + JSON.stringify(F(b21)));
+    '★ filewalk walk steps (b21 repPid): Save-FileRepPid (exactly one app pid, else false) runs right after the pre-check and BEFORE the first tap command of every viewer and downloads rep (a failed read throws: no tap), and before the cal-15 and cal-17 taps (a failed read: the try is not taken); Invoke-FileReset compares the exactly-one pid read after the restart with the STORED pid (no stored pid = not proven) and takes its home screenshot only in the final `else` of the proof chain, after the pid and focus checks; re-based for memtour: the tour viewer open reads the pid once before its photo tap (Invoke-MemTourViewer, a failed read = no tap) — failing: ' + JSON.stringify(F(b21)));
 
   /* ── b22 · WHO takes a screenshot (whole file) and WHAT the new functions may call ── */
   const allFns = [...D.matchAll(/^function ([\w-]+)/gm)].map((m) => m[1]);
@@ -803,12 +819,13 @@ export default async function (h) {
   // function hashes follow (review rounds 1 + 2 of walktools re-based them again (round 2: only the driver script level moved: Get-ScreenGap `1 or 2 sets`, the compact counts of Get-ProbeVerdict, Get-PreCheckText): success notes dropped, Invoke-FileShot back to its pre-batch text, Get-PreCheckText, Get-NoPair, the equal-counts rule); Get-EstimateSec and Invoke-Walk: the text did not change in this batch - their diagnostic constants were already stale on the base (the diagnostics are not the verdict) and are refreshed.
     // ★ walktools2 re-base (2026-11-23; after a look at the diff, #1596 / #1634): driver 074f7f0e65d1... -> 1ac3bf836ef0..., parser e502ac2b6003... -> 73c8dfa1ca0d... — the diff is the step coldstart-watch (driver: the two list lines, WatchWaitSec / WatchEventRe / WatchEventsCmd, the PipedCmds entry, Save-WatchPull / Save-WatchEvidence / Invoke-ColdWatchRep, the run.json / Complete-Rep / Invoke-RepBody / Get-EstimateSec / Invoke-Walk lines, the usage refusals, the help text, the calibrate note) and the home `sets` form (Get-ScreenGap, the load block); parser: only added code (the StepTable entry, the Watch* regexes and helpers, Get-WatchRep, Get-WatchRows, the Invoke-Main branch + facts block + legend line); moved (diagnostic): driver Initialize-Allowlist, Complete-Rep, Invoke-RepBody, Get-EstimateSec, Invoke-Walk, Invoke-Calibrate + the script level; parser Invoke-Main + the script level.
   // ★ walktools2 re-base, #46 round 1 (2026-11-23): only coldstart-watch code changed (driver Test-WatchPidof, try/finally, pidInAfter: script level; parser Invoke-Main + script level); raw hashes 1ac3bf83... -> 02ef800d..., 73c8dfa1... -> bff0b1dc...
-  const B24_DRIVER_SHA = '02ef800d4cbf3034f4edfcccb2ebbcf425f952e20c1a6a7e34f14e4a9167ab20', B24_PARSER_SHA = 'bff0b1dcff42f16d2766c7221232c14e121ff866f6bdf79147a2d94f211fcbe3', B24_DRIVER_REST = '296fc06595ef37ba1ff59aba6e4468363c5cc8f09b0de2019f48a07d0d45946d', B24_PARSER_REST = '856cc85d3ebb9e49f77e2e267c7db5fd17b0b99de7239ff5900796bb32e651da';   // the guard (…_SHA) and the diagnostics
+  // ★ memtour re-base (2026-11-28; after a look at `git diff e3d69266 -- scripts/device/adb-walk.ps1 scripts/device/adb-walk-parse.ps1`, #1596): driver 02ef800d... -> 3ce3f8ef..., parser bff0b1dc... -> ff3c971f.... The diff is ONLY the step mem-tour: driver = the two list lines, the MemTourKeys table and its constants, the memtag / HIDDEN ShellAllow strings, the Get-StepGap line + the `mtime` kind, the Save-RunJson memTour line, the Clear-FileStepPngs step name, the *-MemTour* functions, the Get-EstimateSec / Invoke-Walk lines, the usage refusal, the timing-key block and the help text; parser = the memTour rows / gates / validity / -Compare / -Hand code (script level + Invoke-Main branches + the legend line). Moved (diagnostic): driver Clear-FileStepPngs, Initialize-Allowlist, Get-StepGap, Get-EstimateSec, Invoke-Walk + the script level; parser Invoke-Main + the script level; every other function hash is unchanged.
+  const B24_DRIVER_SHA = '9ba69466ef7e7989506f799f992bb53845bc9b35ded21b40dfa225bfc1c3bbcc', B24_PARSER_SHA = '54e044c1aee310298bac0baf48268769aa8cd2b168344d762c2d5cf2c71b1230', B24_DRIVER_REST = '5e0a83b696718fb206b3abf01351fe97002dcdf9f71a63b0b0ca8390e191a6c6', B24_PARSER_REST = 'efe067774bf163043c71c1e4a51d19adf1e73634643676a927239f4c1686cfe1';   // the guard (..._SHA) and the diagnostics
   const B24_DRIVER_FN = {
     "Set-RepStamp2": "b810fbc48072ef35d08d2ad824f4e6b32b4ec4ee9d169ea01ce27580003a56c7",
     "ConvertTo-Base58": "607782670e7e397d660daaca5f441110ec9e8366c0a8d87ecd05073e3977faa9",
     "Get-DevSeedAddress": "63a55df1d170cb1ae768c7357397e92ada7a2750ae1ed9b49ca34fcde562b238",
-    "Clear-FileStepPngs": "d3b77fac2cf76256ea01c85c99da9aaa1fe8c2257952f15e84440ac828fc81b0",
+    "Clear-FileStepPngs": "5437e5dace407a6e9af65271656c1d542d09017bd1e1564c63eb76204c5122b5",
     "Invoke-FileShot": "4c7b63d9c74bde808e00c4575175317d0e5803676bd9fac2e6c4c491df350b94",
     "Invoke-FileShotCheck": "a3c8d12dbfcea83a5b7fa56fac20afee557eb1b911e6af0b11ca54c288f4181d",
     "Invoke-FilePreCheck": "f0dae6671306203ae309e7cf1288e90c227bc1f37485b30c31521d8ea711237e",
@@ -824,12 +841,12 @@ export default async function (h) {
     "Test-CalGateShot": "9c83fa0e99af74c7022972b7777bff0d7857a86ed3660378a0433db945ed55ed",
     "Invoke-CalReset": "2ab8f9c3169234021d24ced742f94944cb6290a6a34fc4b842cf0ce2d1bd2d90",
     "Invoke-CalFileTaps": "f6e50cac81fb22e3c396a018f6c73684856678b5ffc8ceb228032044995d6a64",
-    "Initialize-Allowlist": "05d73b0d2fde3ce945fe5bb97edc85dcc3e07eeaf6191b81a0c6ac7b6d730eaf",
-    "Get-StepGap": "f273e5567fbb8d75444c09f6fefe1c0faf01e3ae86cb342b6df9826bca87ef68",
+    "Initialize-Allowlist": "e2a5459de7a86e166911842f9bd852201f3226c36b1892dfc736b967edcb5836",
+    "Get-StepGap": "af19302b140fca9da11c311dda038dbdc87260f46ff76d81e42beeb355c0fab3",
     "Complete-Rep": "e64bd3b0bfeb0fdebc166a48a0c3996b8a6d3600bb74d01c0ef7e0134070dc29",
     "Invoke-RepBody": "7ac3df34c9f0e8a1135ef177a1bc7463de1590e8adc9bfa315fb4e94b7ebff53",
-    "Get-EstimateSec": "7dd3259cd6355a29dbe0ef8c8452410752473998240ac381a22f7b601d47851f",
-    "Invoke-Walk": "41626700cd858e9662043348151a112a31d1d94ac5df2603b8d9cafc1247085a",
+    "Get-EstimateSec": "d60e4711b13e75522fb00b5d214b062729f6674e4f960214cf73546f28579827",
+    "Invoke-Walk": "f3d227ca790ba0334f3c98a07a1115be85f9a087f9d578d79d42f081321fa405",
     "Invoke-CalNewTaps": "82a90e9586891a4405e24aa9578a48f17c33bd0a7edadae48d5960ca6580f335",
     "Invoke-Calibrate": "68600c6702d3d47c281f89ddd848764afa868a0c353c5bf1a19d0ccff6a63a6a",
     "Assert-AppFront": "2ab25b07f54f84768f166a7285067b238b633ff02a73fc890e6dd4896c6c63f8",
@@ -866,7 +883,7 @@ export default async function (h) {
     "X-LongW": "ed3d79f0bad44ed63f2b7fba766feb2f9bb6b3d6a378db4c7f0934cc028d0328",
     "New-Ctx": "aa47f939777d49b4c86a96b784fea317c6ed33dbb5aa1340a1e40898eaf630b6",
     "New-RepCtx": "cb832a0d05945c1ea40f885ee5b4b92ad107cff24693e78971e7e23d8fe2ac91",
-    "Invoke-Main": "795f70a2bf741a18f4a1191c73954fe0b7360eb9b3cba727d9a81c8d8e4ceb70",
+    "Invoke-Main": "c4b153118ce5b4f2d1b24ed59c2b8d6a59f2082797f94385801e6220c9c406a1",
     "Get-Hits": "59e531bfb6a713b9643b8cf057ffd6e8c387a03407bb36e4f27fc5dbfa27436e",
     "Test-Ready": "6113f1d735b818943964016e113a5f8657e9aeb9bc283c37963f7a46eb71cd61",
     "Get-Tok": "095e09a4141a5101c6df2cf550d3983012464626f3e29d9710ca250c34539361",

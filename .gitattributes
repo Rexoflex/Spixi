@@ -81,3 +81,7 @@ local-nuget/README.md                    -linguist-vendored diff
 # tarball, which is what the workflow already does for generated output.
 # #920: vendored upstream source (linguist + diff noise)
 Spixi/Platforms/MacCatalyst/RocksDbSharp/** linguist-vendored=true -diff
+
+# memtour: the meminfo and log fixtures of the memory tour pins are kept byte for byte as adb returns them on Windows
+# (CRLF line ends, padded table rows, one UTF-16 file); the parser pins read those exact bytes.
+scripts/pins-memtour/fixtures/** -text

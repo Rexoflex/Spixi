@@ -1,0 +1,1 @@
+{ "note": "-Flags: every start logs the asked state, but the app process changes right after the s2 door", "flagsLines": ["warmidle=1 sparerearm=0 sparekeep=0 noemptydetail=0"], "pidChangeAfterTag": "s2" }

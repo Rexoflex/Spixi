@@ -1143,5 +1143,6 @@
   "myAddressRow": "Adresa ime",
   "myAddressRowSub": "Si ju shtojnë",
   "momentAddrHelpTitle": "Si ju gjejnë",
-  "momentAddrHelpBody": "Spixi nuk përdor numra telefoni. Njerëzit ju shtojnë me adresën tuaj Ixian. Ndajeni ose lërini ta skanojnë kodin tuaj QR. E gjeni te Adresa ime."
+  "momentAddrHelpBody": "Spixi nuk përdor numra telefoni. Njerëzit ju shtojnë me adresën tuaj Ixian. Ndajeni ose lërini ta skanojnë kodin tuaj QR. E gjeni te Adresa ime.",
+  "qrAmountUnread": "Shuma e këtij kodi QR nuk mund të lexohej. Shkruajeni vetë shumën."
 }

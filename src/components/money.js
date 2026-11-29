@@ -395,3 +395,11 @@ export function zeroAmount(value) {
   if (!m) return false;
   return /^0*$/.test(m[2].replace(/,/g, '')) && /^0*$/.test(m[3] || '');
 }
+
+/** An amount that comes from OUTSIDE the keypad (a scanned QR): the WHOLE text is a plain amount, or null.
+ *  Plain = ASCII digits only: 1 to 15 integer digits (the keypad's cap, amount-pad.js PAD_INT_MAX) with no leading
+ *  zero except the single "0", then optionally '.' and 1 to 8 digits. No sign, exponent, unit, space or ','.
+ *  The result is the input text itself: nothing is cut, stripped or rewritten, so the number cannot differ. */
+export function foreignAmount(raw) {
+  return typeof raw === 'string' && /^(?:0|[1-9][0-9]{0,14})(?:\.[0-9]{1,8})?$/.test(raw) ? raw : null;
+}

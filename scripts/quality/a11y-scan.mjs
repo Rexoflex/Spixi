@@ -23,7 +23,7 @@
  *
  * USAGE: node scripts/quality/a11y-scan.mjs [--out <report.json>] [--html-dir <dir>] [--only a.html,b.html]
  *          [--shots <dir>] [--page-timeout <s>] [--total-timeout <s>]
- *   --out            default <os.tmpdir()>/a11y-report.json (the folder is created)
+ *   --out            default <a new private folder in os.tmpdir()>/a11y-report.json (the folder is created; the path is printed)
  *   --html-dir       default <repo>/Spixi/Resources/Raw/html (every *.html in it is scanned)
  *   --only           scan only these file names (a test of the scan itself)
  *   --shots          also write one PNG per page run to this folder
@@ -41,7 +41,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const arg = (n, d) => { const i = process.argv.indexOf(n); return i > -1 && process.argv[i + 1] ? process.argv[i + 1] : d; };
-const outPath = resolve(arg('--out', join(tmpdir(), 'a11y-report.json')));
+let outPath = arg('--out', '') ? resolve(arg('--out', '')) : '';
 const htmlDir = resolve(arg('--html-dir', join(repo, 'Spixi/Resources/Raw/html')));
 const only = arg('--only', '') ? arg('--only', '').split(',').map((s) => s.trim()).filter(Boolean) : null;
 const shotsDir = arg('--shots', '') ? resolve(arg('--shots', '')) : null;
@@ -359,6 +359,7 @@ try {
   await launch();
   wire();
   chromeVersion = (await send('Browser.getVersion', {}, undefined, 10000)).product;
+  if (!outPath) outPath = join(mkdtempSync(join(tmpdir(), 'a11y-report-')), 'a11y-report.json');
   mkdirSync(dirname(outPath), { recursive: true });
   if (shotsDir) mkdirSync(shotsDir, { recursive: true });
   outer: for (const f of shells) for (const view of VIEWS) for (const theme of THEMES) {

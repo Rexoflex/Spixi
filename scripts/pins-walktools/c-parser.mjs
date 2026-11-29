@@ -34,6 +34,7 @@
  *   h pageCounts   — review round 1 (M2): a page row of kind K has a value only when the K lines and the page requests (`shell send loadmore` lines) are
  *                    equal in number (C# kinds read / push: the `chat loadmore in` lines too when they exist); else n/a `<n> "<kind>" lines for <m> page requests (cannot pair)`
  *   i pairOrder    — review round 1 (M2): `C# loadmore in -> push` needs both counts equal to the page requests, push K not before loadmore K, and push K before loadmore K+1
+ * 2026-11-28 (memtour, scope E; re-based after a look at `git diff e3d69266 -- scripts/device/adb-walk-parse.ps1`): d oldFunctions admits exactly the 21 new functions of the tour block and -Hand (MEMTOUR_FNS, once each, no wildcard) and the ONE changed old function Test-SafeName (its `$tourAlt` statement out and its `$re` text put back = the base statements, MEMTOUR_SAFENAME); the function count is 108 (68 + 4 + 7 + 8 + 21).
  * Deliberate breaks (#802): the builder's report, one one-token mutation per key in a full copy. */
 import { createHash } from 'node:crypto';
 
@@ -78,6 +79,15 @@ export const NEW_FNS = ['Get-WordTok', 'X-PageGate', 'Get-NoPair', 'X-PageTok', 
 // ★ walktools2 re-base (2026-11-23; after a look at the diff, #1596 / #1634): the parser gained the opt-in step coldstart-watch — exactly ONE step table entry (`'coldstart-watch' = @{ Kind = 'coldwatch' }`, c stepTable) and exactly EIGHT new functions (d), nothing else among the old statements
 // (Invoke-Main, already a CHANGED function, got the branch + facts block + legend line); the 68 old functions keep the base hash.
 export const WATCH_FNS = ['Get-WatchFileName', 'Get-WatchNumList', 'Read-WatchEvents', 'Get-WatchShape', 'Read-WatchAppLog', 'Format-WatchSec', 'Get-WatchRep', 'Get-WatchRows'];
+// ★ memtour re-base (2026-11-28; after a look at `git diff e3d69266 -- scripts/device/adb-walk-parse.ps1`): the parser gained the tour block and -Hand — exactly TWENTY-ONE new functions (d, once each, listed one by one) and ONE changed old function, Test-SafeName (the file-name rule: the
+// `$tourAlt = ...` statement and the `$re` statement that appends it); it is held by its base statements with exactly that statement taken out and the `$re` text put back (MEMTOUR_SAFENAME). Invoke-Main is already a CHANGED function; the 68 old functions keep the base hash.
+export const MEMTOUR_FNS = ['Read-MemText', 'Read-MemFile', 'Get-MemTbl', 'Get-MemKey', 'Get-MemVal', 'Read-TourLog', 'Get-TourHits', 'Get-TourLastTok', 'Get-TourDev', 'Get-TourInt', 'Format-TourWord', 'Get-TourFlagsDiffer', 'New-TourRowsOf', 'New-TourGateRow', 'Get-TourModel',
+  'Format-TourVerdict', 'Get-TourCompare', 'Format-TourCompare', 'Write-SummaryPair', 'Format-RowsCsv', 'Invoke-Hand'];
+export const MEMTOUR_SAFENAME_LINES = [   // the two statements of Test-SafeName that memtour adds / changes, by their EXACT text (held here, not only taken out of the hash)
+  "$tourAlt = '|meminfo-tour-(s0|s1|s2|s3|s4|s4t|s5)-[123]-(app|renderer)\\.txt|android-walk-mem-tour-(s0|s1|s2|s2-open|s3|s4|s4t|s5)\\.txt|meminfo-hand-(r0a|r0b|r0c|r1|r1b|r2|r3|r4|r5)-(app|renderer)\\.txt'",
+  "$re = '^(shot-(' + $alt + ')-[0-9]{2}\\.png|android-walk-(' + $alt + ')-[0-9]{2}\\.txt|meminfo-(home|end|trim|photos)-(app|renderer)\\.txt' + $tourAlt + ')\\z'",
+];
+export const MEMTOUR_SAFENAME = (st) => st.filter((l) => !l.startsWith('$tourAlt = ')).map((l) => (l.startsWith('$re = ') ? l.replace("' + $tourAlt + ')\\z'", ")\\z'") : l));   // Test-SafeName's statements back to the base form
 export const WATCH_TABLE_LINE = "'coldstart-watch' = @{ Kind = 'coldwatch' }";
 export const _h = { sha, code, lines, fnPS, fnStm, fnNames, psMatch, tableText };
 
@@ -98,8 +108,8 @@ export function oldBlocks(par) {   // the four held old blocks of a parser text,
 }
 export function oldFnHash(par) {
   const P = code(par);
-  const names = fnNames(P).filter((n) => !CHANGED_FNS.includes(n) && !NEW_FNS.includes(n) && !WATCH_FNS.includes(n));
-  const rows = names.map((n) => n + ':' + sha(fnStm(P, n).join('\n'))).sort();
+  const names = fnNames(P).filter((n) => !CHANGED_FNS.includes(n) && !NEW_FNS.includes(n) && !WATCH_FNS.includes(n) && !MEMTOUR_FNS.includes(n));
+  const rows = names.map((n) => n + ':' + sha((n === 'Test-SafeName' ? MEMTOUR_SAFENAME(fnStm(P, n)) : fnStm(P, n)).join('\n'))).sort();   // re-based for memtour: Test-SafeName with its two memtour statements put back
   return { hash: sha(rows.join('\n')), n: names.length, all: fnNames(P).length };
 }
 
@@ -180,12 +190,13 @@ export default async function (h) {
   const allNames = fnNames(P);
   const d = {
     hash: of.hash === BASE.fns,
-    count: of.n === BASE.fnCount && allNames.length === BASE.fnCount + CHANGED_FNS.length + NEW_FNS.length + WATCH_FNS.length,
+    count: of.n === BASE.fnCount && allNames.length === BASE.fnCount + CHANGED_FNS.length + NEW_FNS.length + WATCH_FNS.length + MEMTOUR_FNS.length,   // re-based for memtour (after a look at the diff): + the 21 functions of the tour block and -Hand
+    safeNameLines: (() => { const st = fnStm(P, 'Test-SafeName'); return MEMTOUR_SAFENAME_LINES.every((l) => st.filter((x) => x === l).length === 1); })(),   // re-based for memtour: the two memtour statements of Test-SafeName, held by their exact text
     changedExist: CHANGED_FNS.every((n) => allNames.filter((x) => x === n).length === 1),
-    newOnce: NEW_FNS.concat(WATCH_FNS).every((n) => allNames.filter((x) => x === n).length === 1),
+    newOnce: NEW_FNS.concat(WATCH_FNS, MEMTOUR_FNS).every((n) => allNames.filter((x) => x === n).length === 1),
   };
   ok(F(d).length === 0,
-    '★ walktools parser (d oldFunctions): every function of the base parser except New-Def, Get-DataRow, X-SeedFirstPage and Invoke-Main is byte-identical (SHA-256 of its statements, comments dropped; ' + BASE.fnCount + ' functions) and the seven new functions (Get-WordTok, X-PageGate, Get-NoPair, X-PageTok, X-PagePush, X-Page, New-PageDefs) exist once each; walktools2 re-base: plus the eight new functions of the step coldstart-watch (Get-WatchFileName, Get-WatchNumList, Read-WatchEvents, Get-WatchShape, Read-WatchAppLog, Format-WatchSec, Get-WatchRep, Get-WatchRows), once each, and the ONE step table entry of c — failing: ' + JSON.stringify(F(d)));
+    '★ walktools parser (d oldFunctions): every function of the base parser except New-Def, Get-DataRow, X-SeedFirstPage and Invoke-Main is byte-identical (SHA-256 of its statements, comments dropped; ' + BASE.fnCount + ' functions) and the seven new functions (Get-WordTok, X-PageGate, Get-NoPair, X-PageTok, X-PagePush, X-Page, New-PageDefs) exist once each; walktools2 re-base: plus the eight new functions of the step coldstart-watch (Get-WatchFileName, Get-WatchNumList, Read-WatchEvents, Get-WatchShape, Read-WatchAppLog, Format-WatchSec, Get-WatchRep, Get-WatchRows), once each, and the ONE step table entry of c; memtour re-base: plus the 21 new functions of the tour block and -Hand (Read-MemText ... Invoke-Hand, once each) and ONE changed old function, Test-SafeName, whose base statements are the hashed ones once its `$tourAlt` statement is taken out and its `$re` text put back — failing: ' + JSON.stringify(F(d)));
 
   /* ── e · the first-page rule: three branches in order ── */
   const fp = stm('X-SeedFirstPage');

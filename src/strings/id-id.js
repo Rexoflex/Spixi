@@ -785,6 +785,7 @@ export const idid = {
   privacyTitle: "Kebijakan Privasi",
   proceed: "Buka kunci",
   profilePhoto: "Foto profil",
+  qrAmountUnread: "Jumlah pada kode QR ini tidak dapat dibaca. Masukkan jumlahnya sendiri.",
   qrReceiveLabel: "Kode QR: alamat Ixian Anda",
   ratingBody: "Masukan Anda dapat membantu kami membuatnya lebih baik.",
   ratingNo: "Tidak begitu...",

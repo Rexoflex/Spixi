@@ -91,7 +91,8 @@ export const bodyOf = (t, sig) => (t.split(sig).length - 1 !== 1 ? '' : blockAt(
 export const rest = (hp) => {
   const caps = /Utils\.sendUiCommand\(this, "setCaps",[^\n]*;/g;
   return norm(hp.split(BASE_LINE).join('').replace(/icon = MacfixaFlags\.AppIconReencode\b[^;\n]*;/g, '')
-    .replace(/if \(!forceRefresh && !UIHelpers\.shouldRefreshApps\b[^\n]*/g, '').replace(/if \(S11AppsRules\.reloadChatPages\([^\n]*/g, '').replace(caps, ''));
+    .replace(/if \(!forceRefresh && !UIHelpers\.shouldRefreshApps\b[^\n]*/g, '').replace(/if \(S11AppsRules\.reloadChatPages\([^\n]*/g, '').replace(caps, '')
+    .replace(/\b(?:payload|result) = QrAmountRule\.strictScanPayload\([^;\n]*; /g, ''));
 };
 
 export default async function (h) {

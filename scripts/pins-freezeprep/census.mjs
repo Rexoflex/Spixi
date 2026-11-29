@@ -56,7 +56,7 @@ const PLAN = {
     'Spixi/Pages/Home/HomePage.xaml.cs': 34, 'Spixi/App.xaml.cs': 13, 'Spixi/Platforms/Android/MainActivity.cs': 11 },
   p1PerfRaw: { total: 211, files: 21 },
   r5: { total: 380, files: 40, 'Spixi/Utils/SpixiContentPage.cs': 92, 'Spixi/Pages/Chat/SingleChatPage.xaml.cs': 49,
-    'Spixi/Pages/Home/HomePage.xaml.cs': 48, 'Spixi/App.xaml.cs': 36, 'Spixi/Pages/Lock/LockPage.xaml.cs': 16 },
+    'Spixi/Pages/Home/HomePage.xaml.cs': 48, 'Spixi/App.xaml.cs': 36, 'Spixi/Pages/Launch/LockPage.xaml.cs': 16 },
   whole: { PushFetchProbe: { code: 215 }, SLockDiag: { code: 80 }, P1Perf: { fenced: 316, code: 413 } },
   callers: { PushFetchProbe: { lines: 11, files: 4 }, SLockDiag: { lines: 45, files: 4 }, P1Perf: { lines: 211, files: 21 } },
   pageCdperf: { 'src/shells/chat.html': 24, 'src/shells/settings.html': 5, 'src/shells/home.html': 1,

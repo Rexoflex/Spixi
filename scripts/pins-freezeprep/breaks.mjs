@@ -8,8 +8,9 @@
  *   4. `node scripts/run-pins.mjs --root <copy> <pins>` (pins: the break's own list, else the three freezeprep modules); its rows
  *      (`  ✓ …` / `  ✗ …`) are parsed;
  *   5. PASS when every `expectRed` prefix matches a red row AND no other row of the run is red.
- * Before the breaks a CONTROL runs the same pins on an unedited copy, rebuilt both ways: 0 red, and the rebuilt built files must
- * equal the committed ones (else a break's red could come from the rebuild itself). The temp copies are always deleted.
+ * Before the breaks a CONTROL runs the UNION of the pin modules of the selected breaks (each break's own `pins`, else the three
+ * freezeprep modules) on an unedited copy, rebuilt both ways: 0 red in that union, and the rebuilt built files must equal the
+ * committed ones (else a break's red could come from the rebuild itself). The temp copies are always deleted.
  * Exit 1 unless every break (and the control) is as expected. Prints `BREAKS: k/n red for exactly their reason`.
  * LIMITS: the break set is the one written down in the break files; a regression nobody wrote there is not covered. */
 import { spawnSync } from 'node:child_process';
@@ -81,14 +82,13 @@ const same = (a, b) => existsSync(a) && existsSync(b) && readFileSync(a).equals(
 let good = 0, total = 0, controlOk = true;
 const pinsOf = (b) => (b && b.pins && b.pins.length ? b.pins : DEFAULT_PINS);
 
-// the control: no edit, both rebuilds
+// the control: no edit, both rebuilds, the union of the selected breaks' pin modules
 {
-  total += 0;
   let verdict;
   try {
     const copy = makeCopy();
     rebuild(copy, 'both');
-    const rows = runPins(copy, DEFAULT_PINS);
+    const rows = runPins(copy, [...new Set(selected.flatMap(pinsOf))]);
     const red = rows.filter((r) => !r.pass);
     const builtSame = [['src/demo/spixi.iife.js'], ['Spixi/Resources/Raw/html/wallet_sent.html']].every(([f]) => same(join(copy, f), join(tree, f)));
     controlOk = red.length === 0 && rows.length > 0 && builtSame;

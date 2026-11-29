@@ -146,7 +146,8 @@ try {
   const lines = (r.stdout || '').trim().split('\n');
   const reds = lines.filter((l) => /✗/.test(l));
   console.log(reds.map((l) => '  ' + l.slice(0, 220)).join('\n'));
-  const verdict = lines.reverse().find((l) => /BASELINE OK|smoke test CLEAN/.test(l));
+  // a row line (`  ✓ ` / `  ✗ `) is never the verdict: a row label may hold the summary words
+  const verdict = lines.filter((l) => !/^\s*[✓✗] /.test(l)).reverse().find((l) => /BASELINE OK|smoke test CLEAN/.test(l));
   console.log('smoke-packaged: ' + (verdict || '(no verdict line — see FAILED below)'));
   if (r.stderr && r.status !== 0) console.error(r.stderr.trim().split('\n').slice(-12).join('\n'));
   // (no process.exit inside the try: it would skip the clean-up below, which removes the links before the recursive delete)
@@ -221,7 +222,7 @@ function knownPreexisters(smokeSrc) {
 /** Judge a lean suite run by its row lists. → { ok, lines[], passes, byDesign, known, summary }
  *
  *  ★ #46 r1 C-1 — THE SUMMARY IS A WHOLE LINE IN THE SUITE'S OWN FORMAT (scripts/smoke-test.mjs, its last lines), never
- *  a phrase anywhere in the output: three always-green row labels hold "BASELINE OK" (smoke-test.mjs:20269, 30579, 31234),
+ *  a phrase anywhere in the output: three always-green row labels of smoke-test.mjs hold "BASELINE OK" (d-package row 21 finds them by text),
  *  so a test of the whole stdout judged a suite that died after the last listed row as finished. The suite ends in
  *  exactly one of four ways, each printed after its last row and followed only by process.exit:
  *    'baseline'  the LAST non-empty stdout line is  `BASELINE OK — <n> pass / the <k> KNOWN pre-exister(s): …`  (exit 0)

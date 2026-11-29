@@ -48,7 +48,21 @@ changes (#2160 (1)); no app file at all.
 - Accepted (do not re-open): Q3 (a), Q4 (b) with the main chat's order (the flip in the last train), Q5 (a) — #2160.
 
 ## 5 · Verdict
-<written when the loop closes>
+**CLEAN at r3** (MAJOR 4 · 0 · 0; MINOR 12 · 4 · 0; NIT 19 · 12 · 6). Readers by the prompt: fresh, read-only Claude Opus
+at high effort, each round new instances (r1 P, J, D · r2 X, Y · r3 Z); no Fable reader (no app file, `Config.cs`
+untouched). Every MAJOR and MINOR fixed, except two recorded with their reason (r1 J-m2: the plain run's verdict-line
+filter has no pin of its own — the pin that would hold it is `pins-leanfollow/c-plain-packaged`, outside the file
+areas, and GATE 2 is decided by the exit status; r2 X-NIT 1: a `bridge.send` inside a lone `clearEntries` — the
+`#288` source-text row catches it). Round 3's NITs: N2, N4, N6 and the handoff part of N1 fixed in the docs (rule 8
+permits doc corrections); recorded, not changed (code files stay byte-identical to what r3 read): N1 the break lists
+in the head comments of `b-clear-entries.mjs` and `breaks-ab.mjs` stop at b6 · N3 the row-17 message of
+`d-package` prints the `xtra` / `plur` values only · N5 `breaks.mjs` drops the breaks of a renamed export or a missing
+module silently (direction: fail when a break file exists without its export).
+Code files at the verdict = as r3 read them (SHA-256): `a-receive-cap.mjs` d38097e2… · `b-clear-entries.mjs` 67a959da… ·
+`breaks-ab.mjs` 91e7f0a3… · `breaks-cd.mjs` 9d6c510f… · `breaks.mjs` ab049a80… · `c-summary.mjs` d1f5d697… ·
+`census.mjs` b3371d01… · `scripts/smoke-test.mjs` 8ad5ed14… · `scripts/smoke-packaged.mjs` dc0ebd0b… ·
+`scripts/pins-perflean/d-package.mjs` 814c43ab… (the full hashes: `claude/session-freezeprep-status.md`).
+The full smoke ONCE after the last fix, on a frozen copy of `e687af38` with these hashes: `smoke test CLEAN — 7669 pass` (0 failures, about 55 minutes).
 
 ### Round 1 (`ee2f9dd5`; readers P, J, D — fresh Claude Opus, read-only, high effort)
 | Reader | MAJOR | MINOR | NIT | The MAJORs | Fixed in |
@@ -66,11 +80,16 @@ areas; #2192); the handoff keeps its own § 3 name (the merge-train notes the ad
 ### Round 2 (`c121ec52`; readers X (code) and Y (docs) — fresh Claude Opus break-my-verdict readers, read-only)
 | Reader | MAJOR | MINOR | NIT | Findings | Fixed in |
 |---|---:|---:|---:|---|---|
-| X (code) | 0 | 1 | 3 | m1 the page-error guard of `b-clear-entries` missed the errors the native dispatcher catches and only logs (a throwing pushed command passed); NIT the CLEAN separator unpinned; NIT an unknown break id was dropped silently; NIT a bridge send inside a lone `clearEntries` passes the b rows | the round-2 fix commit |
-| Y (docs) | 0 | 3 | 9 | m1 `docs/process.md` "+ 9"; m2 C-2j: the `SPlatformUtils.cs` hit is a comment, `SLockDiag.cs` is the only emitter; m3 the `Get-FileHash … \| Format-Table` line loses the names in a normal console (and the `\|` in a table cell); NITs: wordings of #2192 / #2196, C-2k UNKNOWN in the handoff, "store probe line", the size roll of the log, "(expected)" for gate 23, the push run of CI first, the owed placeholders and #2197 / #2198, the final count not yet observed | the round-2 fix commit |
+| X (code) | 0 | 1 | 3 | m1 the page-error guard of `b-clear-entries` missed the errors the native dispatcher catches and only logs (a throwing pushed command passed); NIT the CLEAN separator unpinned; NIT an unknown break id was dropped silently; NIT a bridge send inside a lone `clearEntries` passes the b rows | `b3333f4b` |
+| Y (docs) | 0 | 3 | 9 | m1 `docs/process.md` "+ 9"; m2 C-2j: the `SPlatformUtils.cs` hit is a comment, `SLockDiag.cs` is the only emitter; m3 the `Get-FileHash … \| Format-Table` line loses the names in a normal console (and the `\|` in a table cell); NITs: wordings of #2192 / #2196, C-2k UNKNOWN in the handoff, "store probe line", the size roll of the log, "(expected)" for gate 23, the push run of CI first, the owed placeholders and #2197 / #2198, the final count not yet observed | `e687af38` |
 
 Recorded, not changed: X-NIT 1 (a `bridge.send` inside a lone `clearEntries`) — the jsdom navigation notice of every
 bridge send is filtered, so the b rows cannot see it; the untouched `#288` source-text row of `scripts/smoke-test.mjs`
 (the exact `clearEntries` body) is red on such an edit, so the suite still catches it. New breaks: b7 (a throwing
 `clearEntries`), d-sep (any separator); breaks 16 / 16. Rows unchanged in number (12 new rows).
+
+### Round 3 (`e687af38`; reader Z — a fresh Claude Opus break-my-verdict reader, read-only)
+MAJOR 0 · MINOR 0 · NIT 6. The round-2 fixes held (the dispatcher's logged errors fail a b row — also the "not a
+function" branch; b7, d-sep, the unknown-id refusal; the § 3b PowerShell lines valid in 5.1; the size-roll sentence true
+against Ixian-Core `Meta/Logging.cs`); no MAJOR over the whole batch. NITs: § 5 above.
 

@@ -8,7 +8,8 @@ Time for Damir: about 5 minutes for § 2, about 2 more for the (PC) rows of § 3
 ## 1 · Before the tag: the log limit (batch `loglimit`, the last train — NOT in `freezeprep`)
 The checklist row C-1 (`docs/freeze-checklist-v1.md`). It is the LAST change before the tag, so that the walks of the
 trains before it keep their rotated logs (#2160 (2) (i)). One file: `Spixi/Meta/Config.cs` (no other file, no pin
-edit — gate 23 is written for exactly this flip).
+edit — gate 23 is written for exactly this flip). One app comment goes stale with it, `Spixi/Utils/Utils.cs:453`
+("`maxLogCount` is 5"): change it in the same batch (a comment only) or leave it to the stage-2 comment work.
 
 | | Line (at `b812b7a2`) | Text before | Text after |
 |---|---|---|---|

@@ -17,8 +17,8 @@ builders Claude Sonnet at high effort; readers fresh, read-only Claude Opus at h
   b-clear-entries 4 · c-summary 4>`; the two KNOWN rows were failures, so nothing is subtracted; `d-package` 29 rows before
   and after) · CSH: not run (no .NET SDK in this twin; no C# changed; 967 at train 2).
 - Checks: `build-shells --check` ✓ · `build-locales --check` ✓ · `node scripts/size-check.mjs --base origin/redesign/frontend
-  --head HEAD`: SIZE-CHECK · `node scripts/pins-freezeprep/breaks.mjs` → `BREAKS: 16/16 red for exactly their reason`.
-- Review: REVIEW-VERDICT · brief `docs/review-brief-freezeprep.md`.
+  --head HEAD`: PASS (R2 0 · R5 0 · R6 0; R1 app C# ±0, `src/**` ±0) · `node scripts/pins-freezeprep/breaks.mjs` → `BREAKS: 16/16 red for exactly their reason`.
+- Review: CLEAN at r3 (MAJOR 4 · 0 · 0; #2197) · brief `docs/review-brief-freezeprep.md` (§ 5: the rounds, the recorded NITs, the code hashes).
 - ⚠ C# UNCOMPILED: none (no C# file changed).
 - Definition of done (`docs/release-readiness.md` § S6): H-10 → DONE; C-2a … C-2l → OPEN (C-2k UNKNOWN: no list), moved out of S6 to stage 2
   (#2193); C-1 → at the tag by `loglimit` (#2194); G-1, G-1t → OPEN with the new evidence (#2195, #2196).
@@ -26,9 +26,9 @@ builders Claude Sonnet at high effort; readers fresh, read-only Claude Opus at h
 ## 1 · What this session did
 | Item | Result | Evidence | DoD row |
 |---|---|---|---|
-| 1 | #136 re-based: 51 contacts → 50 rows + "1 more" (the bundle's real component) | `scripts/pins-freezeprep/a-receive-cap.mjs`; breaks a1, a2 | H-10 |
-| 2 | B3 re-based: a lone `clearEntries` keeps the card, also through the eye; the buffer reset | `scripts/pins-freezeprep/b-clear-entries.mjs` (built `wallet_sent.html`); breaks b1–b3 | H-10 |
-| 3 | `KNOWN_PREEXISTERS` empty; `smoke test CLEAN — <n> pass`; `judgeLean` + `d-package` re-based; the tail executed | `scripts/smoke-test.mjs` (tail, one registration line), `scripts/smoke-packaged.mjs`, `scripts/pins-perflean/d-package.mjs`, `scripts/pins-freezeprep/c-summary.mjs`; breaks c-bare, c-stale, d-count | H-10 |
+| 1 | #136 re-based: 51 contacts → 50 rows + "1 more" (the bundle's real component) | `scripts/pins-freezeprep/a-receive-cap.mjs`; breaks a1–a3 | H-10 |
+| 2 | B3 re-based: a lone `clearEntries` keeps the card, also through the eye; the buffer reset | `scripts/pins-freezeprep/b-clear-entries.mjs` (built `wallet_sent.html`); breaks b1–b7 | H-10 |
+| 3 | `KNOWN_PREEXISTERS` empty; `smoke test CLEAN — <n> pass`; `judgeLean` + `d-package` re-based; the tail executed | `scripts/smoke-test.mjs` (tail, one registration line), `scripts/smoke-packaged.mjs`, `scripts/pins-perflean/d-package.mjs`, `scripts/pins-freezeprep/c-summary.mjs`; breaks c-bare, c-stale, c-undecl, c-base, d-count, d-sep | H-10 |
 | 4 | The probe census on `b812b7a2` (= the plan's numbers at `b3e20d04`; three wordings made exact) | `docs/freeze-probe-census.md`; `node scripts/pins-freezeprep/census.mjs --rev <rev>` | C-2* |
 | 5 | C-2a … C-2l to stage 2 (#2160 (1)); C-1 at the tag in batch `loglimit` (#2160 (2)) | #2193, #2194; the checklist and § S6 | C-1, C-2* |
 | 6 | The tag steps and the baseline record | `docs/freeze-baseline-v1.md` | G-1t |
@@ -50,6 +50,9 @@ None (no app file; the addendum (5): no BUILD row).
   from the two lines this batch removed (the receive block, the Batch B block).
 - Their handoffs and status docs say `BASELINE OK n / the 2 KNOWN`: on the merged tree read that as `smoke test CLEAN —
   n + 12 pass`.
+- Train 3 (`work/train3` @ `e88306db`, `claude/session-train3-status.md`) holds those three branches and NOT this one: its
+  `BASELINE OK — 7797 pass / the 2 KNOWN` becomes `smoke test CLEAN — 7809 pass` on a tree that holds both (the
+  expected sum; the merge of the second one runs it). Its rows #2200–#2207 and L353 do not overlap this block.
 
 ## 4 · Open questions and dials
 None. For the main chat:

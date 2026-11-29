@@ -199,7 +199,7 @@ Callers in OTHER app C# files (code lines that name the class; strings and comme
 | C-2f | `[KBDIAG]` · `[M5]` | 1 — `message-menu.js` [+ bundle] · 3 — `ContactNewPage.xaml.cs`, `MacCatalyst/AppDelegate.cs`, `message-menu.js` [+ bundle] | 2 · 4 incl. the bundle — unchanged |
 | C-2g | `[M6]` | 2 — `SpixiContentPage.cs`, `src/styles/base.css` | 2 |
 | C-2h | `[CALLSWAP]` | 1 — `CallPage.xaml.cs` (6 lines) | 1 |
-| C-2j | `[LOCKDIAG]` · `SPIXI_DEV_COEXIST` | 2 — `SLockDiag.cs`, Android `SPlatformUtils.cs` · 18 C# files + `Spixi.csproj` + 4 src | 2 · 12 C# |
+| C-2j | `[LOCKDIAG]` · `SPIXI_DEV_COEXIST` | 2 — `SLockDiag.cs`, Android `SPlatformUtils.cs` · 18 C# files + `Spixi.csproj` + 4 src (+ the demo bundle, 2 lines) | 2 · 12 C# |
 | C-2k | the other tags | NOTIFDIAG 8 · RESTOREDIAG 4 [+1] · CRASHDIAG 4 · DEVSEED 3 · L14 3 · WEBVIEW 3 · NICK 3 · KBTRAY 2 · DIVIDER 2 · WALLETDIAG 2 · SCANDIAG 2 · PRESENCE 2 · APNSDIAG 1 · MEMDIAG 1 · WV2 1 · SPEAKER 1 · CALLPAINT 1 | the same |
 | C-2l | `[P1]` | 29 (19 C# + 10 src) [+ bundle 18 lines] | 27 (17 C#) |
 

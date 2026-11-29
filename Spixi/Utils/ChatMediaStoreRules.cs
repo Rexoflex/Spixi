@@ -21,33 +21,36 @@
  *      changed source, another account's or chat's file under the right name, or two rows with the same id but other
  *      files all give another key hash: a miss. A read checks every header field and the payload's own shape (a
  *      thumbnail: <= ThumbMaxBytes, starts FF D8 FF; peaks: peaksInfoOk). Any mismatch is a miss and the file is
- *      deleted; a missing file is a plain miss, and a read that fails half way deletes the file. The payload hash
- *      catches a torn write; the source tag
- *      (16 bytes of SHA-256("spixi-media-src:" + acct16 + ":" + full path), zeros for an inline row) lets
- *      deleteSource remove the previews of a deleted file without knowing its message.
+ *      deleted; a missing file is a plain miss, and any other read fault (a failed open too) deletes the file. The
+ *      payload hash catches a torn write; the source tag (16 bytes of SHA-256("spixi-media-src:" + acct16 + ":" +
+ *      full path), zeros for an inline row) lets deleteSource remove the previews of a deleted file without knowing
+ *      its message.
  *   3. WRITES: a C#-named temp file in the same folder (<32 hex>.tmp, never read), then a move over the final name.
- *      A failed write leaves no file that passes the read checks. Writes and deletes run under ONE lock; only the
- *      tree delete of a folder that was renamed into the trash (and the source scan and wipeKind's walk) runs off it.
+ *      A failed write leaves no file that passes the read checks. Writes and deletes run under ONE lock, but for the
+ *      tree delete of a folder renamed into the trash, the source scan, wipeKind's walk and the removal of a failed
+ *      put's own temp file.
  *   4. DELETES: deleteMessage (both kinds of one message), deleteChat (the chat's folder), deleteSource, wipe (the
  *      whole root), wipeKind (every file of one kind), sweepOrphans (what no delete path named). A folder leaves by
  *      ONE rename under the lock (to a trash name of C#'s own inside the root); the tree delete runs off the caller's
- *      thread. No listing and no delete follows a link (a reparse point) at the time of its check. Each folder is listed whole and on its own
- *      before anything in it is renamed or deleted; a folder that left after its parent was listed has no entries
+ *      thread (the sweep, which runs off it already, deletes its trees in line). No listing and no delete follows a
+ *      link (a reparse point) at the time of its check. Each folder is listed whole and on its own before anything in
+ *      it is renamed or deleted; a folder that left after its parent was listed has no entries
  *      and never ends the listing of the others. What a sweep or a wipe renamed is tree-deleted however it ended.
  *   5. GENERATIONS: a put that was being made when a delete ran must not put the file back, however late it comes.
  *      Every delete draws a new number from ONE growing counter (seq): a chat's number (deleteChat, deleteMessage, the
  *      chat sweep) or the account's (deleteSource, wipe, wipeKind, the sweep of an account folder); a chat's
  *      generation is the greater of the two. The caller reads it before it decodes and hands it back with the put; a
- *      put (and the caller's memory entry, through ifCurrent) is refused when the number moved. No clock is read for this. A
- *      deleted message is also remembered by name (bounded, for the process), so a job that starts after the delete
+ *      put (and the caller's memory entry, through ifCurrent) is refused when the number moved. No clock is read for this.
+ *      A deleted message is also remembered by name (bounded, for the process), so a job that starts after the delete
  *      is refused too.
  *   6. BOUND: at most MaxFilesPerAccount files and MaxBytesPerAccount bytes in an account folder. A write that would
- *      pass either runs the prune first: every file that is not a store name and older than StrayMinAgeMs goes (a
- *      temp a kill left), then the
- *      oldest store files (write time, then name) until PruneKeep files and PruneKeepBytes bytes are left. The count
- *      is taken once per process and kept in step.
+ *      pass either runs the prune first: every file that is not a store name goes when its write time is older than
+ *      StrayMinAgeMs or in the future (a temp a kill left), then the oldest store files (write time, then name) until
+ *      PruneKeep files and PruneKeepBytes bytes are left. The count is taken when it is not known (at the first
+ *      put, and after a delete that marks it unknown) and kept in step.
  *   7. NOTHING ELSE: no log line (no path, name, id or address can leak), no network, nothing new crosses the bridge.
- *      Every store operation never throws (the pure text rules expect the non-null inputs their callers pass).
+ *      Every store operation never throws (the pure text and header rules expect the well-formed inputs their
+ *      callers pass).
  * A change of what the thumbnail maker (SThumbnail.makeJpeg) or the peaks maker emits must bump KindThumbText /
  * KindPeaksText (and so the file extension): Android keeps the cache over an app update. */
 using System;
@@ -639,7 +642,7 @@ namespace SPIXI
                     dropFile(s, new FileInfo(path), true);
                 }
             }
-            catch { }   // best effort: a file that cannot go now fails its checks again at the next read
+            catch { }   // best effort: a file that cannot go now is read and checked again at the next get
         }
 
         /** Delete `f` (a link: as a link) and keep the count in step. `strictLength`: a length that cannot be read makes
@@ -1026,7 +1029,7 @@ namespace SPIXI
                     }
                 }
             }
-            catch { }   // never throws: a file that stays is not served once its name is dead; a prune or a wipe takes it
+            catch { }   // never throws: a file that stays is never put back once its name is dead (a get still reads it); a prune or a wipe takes it
         }
 
         /** A chat's history is deleted / the contact is removed / the group is left: the chat's generation moves (no put
@@ -1051,7 +1054,7 @@ namespace SPIXI
                 }
                 if (trash != null) { later(() => deleteTree(trash, 0)); }
             }
-            catch { }   // never throws: the generation moved, so nothing in a folder that stays is put back; a prune or a wipe takes it
+            catch { }   // never throws: once the generation moved, nothing in a folder that stays is put back; a later sweep (when the chat left the list), a prune or a wipe takes it
         }
 
         /** A source FILE was deleted from the device: the ACCOUNT's generation moves (the file can belong to a message of
@@ -1230,7 +1233,7 @@ namespace SPIXI
                     lock (writeLock) { recountRoot(full, false); }
                 });
             }
-            catch { }   // never throws: the generations moved
+            catch { }   // never throws: what could not go now is taken by a later wipe or prune
         }
 
         /** THE ORPHAN SWEEP: what no delete path named (a request declined on the Chats list, a room the server dissolved,

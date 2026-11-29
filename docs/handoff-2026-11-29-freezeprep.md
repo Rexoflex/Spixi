@@ -13,11 +13,11 @@ builders Claude Sonnet at high effort; readers fresh, read-only Claude Opus at h
   `claude/session-freezeprep-status.md`); the main chat decides whether it rides train 3 (addendum 10) · merge = Damir.
 - CI (`redesign-ci`): not run at the time of this commit — it runs on the pull request.
 - Smoke: base `BASELINE OK — 7657 pass / the 2 KNOWN` (cloud twin, `npm ci` → jsdom 29.1.1, `../Ixian-Core` @ `097341a`,
-  Node 22.23.5, `TZ=America/Los_Angeles`) · final tree: `smoke test CLEAN — 7666 pass` (0 failures; = 7657 + 9: `pins-freezeprep/<a-receive-cap 3 ·
-  b-clear-entries 3 · c-summary 3>`; the two KNOWN rows were failures, so nothing is subtracted; `d-package` 29 rows before
+  Node 22.23.5, `TZ=America/Los_Angeles`) · final tree: `smoke test CLEAN — 7669 pass` (0 failures; = 7657 + 12: `pins-freezeprep/<a-receive-cap 4 ·
+  b-clear-entries 4 · c-summary 4>`; the two KNOWN rows were failures, so nothing is subtracted; `d-package` 29 rows before
   and after) · CSH: not run (no .NET SDK in this twin; no C# changed; 967 at train 2).
 - Checks: `build-shells --check` ✓ · `build-locales --check` ✓ · `node scripts/size-check.mjs --base origin/redesign/frontend
-  --head HEAD`: SIZE-CHECK · `node scripts/pins-freezeprep/breaks.mjs` → `BREAKS: 8/8 red for exactly their reason`.
+  --head HEAD`: SIZE-CHECK · `node scripts/pins-freezeprep/breaks.mjs` → `BREAKS: 14/14 red for exactly their reason`.
 - Review: REVIEW-VERDICT · brief `docs/review-brief-freezeprep.md`.
 - ⚠ C# UNCOMPILED: none (no C# file changed).
 - Definition of done (`docs/release-readiness.md` § S6): H-10 → DONE; C-2a … C-2l → OPEN, moved out of S6 to stage 2
@@ -39,7 +39,7 @@ None (no app file; the addendum (5): no BUILD row).
 
 ## 3 · For the merge train (addendum 7)
 - After this merge, a green run of any branch that holds this base ends `smoke test CLEAN — <n> pass` (0 failures);
-  `BASELINE OK n / the 2 KNOWN` is no longer printed. A branch's own count = its old count + 9.
+  `BASELINE OK n / the 2 KNOWN` is no longer printed. A branch's own count = its old count + 12.
 - A branch that re-bases `scripts/pins-perflean/d-package.mjs` or parses the summary line (`scripts/smoke-packaged.mjs`)
   takes THIS version.
 - Read on `origin` at 2026-11-29 00:50: `work/imgurl` @ `f36c8af9`, `work/fixb6` @ `cf951016`, `work/memtour` @
@@ -49,11 +49,16 @@ None (no app file; the addendum (5): no BUILD row).
   batches. imgurl also changes inline rows (`CHAT_KB_CEIL`, the tip cap, `dropCalls`, GATE 42), fixb6 two rows — far
   from the two lines this batch removed (the receive block, the Batch B block).
 - Their handoffs and status docs say `BASELINE OK n / the 2 KNOWN`: on the merged tree read that as `smoke test CLEAN —
-  n + 9 pass`.
+  n + 12 pass`.
 
 ## 4 · Open questions and dials
-None. For the main chat: the new done_when of `n-20261015-freeze-prep` (in its `check` field and #2193); the batch
-`loglimit` (one line of `Config.cs`, `docs/freeze-baseline-v1.md` § 1) in the last train.
+None. For the main chat:
+- the new done_when of `n-20261015-freeze-prep` (in its `check` field and #2193);
+- the batch `loglimit` (the three lines of `Config.cs`, `docs/freeze-baseline-v1.md` § 1) in the last train — its prompt
+  should also add the walk step "copy the log to a file BEFORE any restart of the app" to `docs/templates/walk-sheet.md`
+  (`docs/freeze-baseline-v1.md` § 4: no template carries it yet; this batch changed only the "2 KNOWN" sentences of the
+  templates, addendum 6);
+- the (twin) rows of the baseline record (`docs/freeze-baseline-v1.md` § 3) at the tag: a cloud session or CI.
 
 ## 5 · Recorded, not changed
 - `.github/workflows/redesign-ci.yml` (near the smoke step) still names "the 2 KNOWN rows" in a comment (outside the
@@ -70,6 +75,6 @@ None. For the main chat: the new done_when of `n-20261015-freeze-prep` (in its `
 None needed for this batch (no build, no walk). To read the branch:
 ```powershell
 cd "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi"; git fetch origin
-cd "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi"; git log --oneline redesign/frontend..origin/work/freezeprep
+cd "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi"; git log --oneline origin/redesign/frontend..origin/work/freezeprep
 ```
 At the freeze call: `docs/freeze-baseline-v1.md` § 2.

@@ -7,7 +7,8 @@ gates that sit before it). Damir ticks each box (a session only writes the state
 (the generated demo bundle; it follows its sources). Smoke now **5687** (re-measured before the tag) · CSH **344**.
 
 **Re-measured 2026-11-29 by `freezeprep`** on `redesign/frontend` @ `b812b7a2` (DECISIONS #2196): every "Current state" cell
-below is true on that tree plus this batch; a changed cell starts with **(fp)**, and its old text is in git history. The
+below is true on that tree plus this batch; a changed cell holds **(fp)** before the new text (at its start, or after
+the old text that it keeps); a replaced old text is in git history. The
 probe counts: `docs/freeze-probe-census.md`. The tag steps and the baseline record: `docs/freeze-baseline-v1.md`.
 Smoke of record **7657** + this batch's rows, 0 failures (`smoke test CLEAN — <n> pass`) · CSH **967**.
 
@@ -22,7 +23,7 @@ Smoke of record **7657** + this batch's rows, 0 failures (`smoke test CLEAN — 
 | [ ] | C-2f | 0 `[KBDIAG]` / 0 `[M5]` | (fp) **MOVED to stage 2** (#2193); `[KBDIAG]` 2 files (`message-menu.js` + demo) · `[M5]` 4 files (2 C#) — unchanged | us (stage 2) | pin ABSENT |
 | [ ] | C-2g | `[M6]` removed or kept by a row | (fp) **MOVED to stage 2** (#2193); 2 files — `SpixiContentPage.cs`, `src/styles/base.css` (unchanged); no keep row | us (stage 2) | pin ABSENT, or a DECISIONS keep row |
 | [ ] | C-2h | 0 `[CALLSWAP]` | (fp) **MOVED to stage 2** (#2193); 1 file — `CallPage.xaml.cs`; F-0b-a still has no closing row | us (stage 2) | F-0b-a closed → pin ABSENT |
-| [ ] | C-2j | `[LOCKDIAG]` + `SPIXI_DEV_COEXIST` retired or kept | (fp) `[LOCKDIAG]` 2 C# files: the whole file `SLockDiag.cs` goes under the dev fence in **stage 1** (track `s1devfiles`, #2160 (1)); its line in Android `SPlatformUtils.cs` is **stage 2** (#2193) · `SPIXI_DEV_COEXIST` now 18 C# files + `Spixi.csproj` + 4 src — a fence, not a probe: the store-release gate refuses it (O-35) | us + Damir | pin, or a DECISIONS keep row (#916) |
+| [ ] | C-2j | `[LOCKDIAG]` + `SPIXI_DEV_COEXIST` retired or kept | (fp) **MOVED out of the freeze** (#2193): `[LOCKDIAG]` 2 C# files: the whole file `SLockDiag.cs` goes under the dev fence in **stage 1** (track `s1devfiles`, #2160 (1)); its line in Android `SPlatformUtils.cs` is **stage 2** (#2193) · `SPIXI_DEV_COEXIST` now 18 C# files + `Spixi.csproj` + 4 src — a fence, not a probe: the store-release gate refuses it (O-35) | us + Damir (stage 1 / stage 2) | pin, or a DECISIONS keep row (#916) |
 | [ ] | C-2k | KEEP list of the other probe tags | (fp) **MOVED to stage 2** (#2193): still no list; the counts are unchanged (`docs/freeze-probe-census.md` § 4). Files at S13: NOTIFDIAG 8 · RESTOREDIAG 5 · CRASHDIAG 4 · DEVSEED 3 · L14 3 · WEBVIEW 3 · NICK 3 · KBTRAY 2 · DIVIDER 2 · WALLETDIAG 2 · SCANDIAG 2 · PRESENCE 2 · APNSDIAG 1 · MEMDIAG 1 · WV2 1 · SPEAKER 1 · CALLPAINT 1 | Damir → us | DECISIONS row with the KEEP set → one pin asserts the rest at 0 |
 | [ ] | C-2l | `[P1]` probes retired or kept | (fp) **MOVED to stage 2** (#2193); now 29 files (19 C# + 10 src) + the demo bundle; 194 store code lines name `P1Perf` (16 files); the whole files `PushFetchProbe.cs` (215 store code lines) and `SLockDiag.cs` (80) are **stage 1** (`s1devfiles`); `P1Perf.cs` keeps its 97 store stub lines | Damir → us | KEEP / retire per probe (row), then pin |
 | [ ] | H-10 | The 2 KNOWN smoke failures (#136 · B3) | (fp) **FIXED by `freezeprep`** (Q5 (a) of #2160; #2190–#2192): both rows re-based to their property (`scripts/pins-freezeprep/a-receive-cap.mjs`, `b-clear-entries.mjs`, each with its deliberate breaks); `KNOWN_PREEXISTERS` is empty; a run with 0 failures ends `smoke test CLEAN — <n> pass` | Damir + us | fixed, or a DECISIONS row accepts them for release |
@@ -31,7 +32,7 @@ Smoke of record **7657** + this batch's rows, 0 failures (`smoke test CLEAN — 
 
 | ☐ | ID | Item | Current state | Owner | Closes it |
 |---|---|---|---|---|---|
-| [ ] | G-1 | Final smoke count locked WITH the Core sibling + freeze row + full-app #46 CLEAN | (fp) smoke 7657 · CSH 967 on `e3d69266` (train 2; `b812b7a2` is a docs merge) + this batch's rows, 0 failures; the freeze call is scheduled for 2026-12-03 (#1971 (5), the endgame plan); no freeze DECISIONS row yet; the full-code review (#46 of the whole app) comes after stage 1 (`m171`) | Damir + us | DECISIONS freeze row naming the counts + a #46 verdict CLEAN |
+| [ ] | G-1 | Final smoke count locked WITH the Core sibling + freeze row + full-app #46 CLEAN | (fp) smoke 7657 · CSH 967 on `e3d69266` (train 2; `b812b7a2` is a docs merge) + this batch's rows, 0 failures; the freeze call is planned for Thu 2026-12-03 (the endgame plan § 5; #1971 (5): "Wed or Thu"); no freeze DECISIONS row yet; the full-code review (#46 of the whole app) comes after stage 1 (`m171`) | Damir + us | DECISIONS freeze row naming the counts + a #46 verdict CLEAN |
 | [ ] | G-1t | `freeze-v1` + `pre-strip` free on origin; tag + baseline artifacts | (fp) the steps and the record are written: `docs/freeze-baseline-v1.md` (#2195); not checked yet (Damir runs `git ls-remote --tags origin` at the freeze call) | Damir | `git ls-remote --tags origin` clean; tag set; bundle size + hash, shell hashes, smoke output, HEAD recorded |
 
 ## C · Walk and quality gates before the tag

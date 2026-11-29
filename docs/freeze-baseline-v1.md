@@ -3,7 +3,7 @@
 Written by session `freezeprep` (2026-11-29; DECISIONS #2194, #2195). Damir runs § 2 at the freeze call, on the merge commit of
 the last train (endgame plan § 1e; no session tags, ★ COMMIT AND PUSH RULE). § 1 is the one-line batch `loglimit` that
 comes BEFORE the tag (#2160 (2)). § 3 is the record to fill at the tag; § 4 the rule for walks after it.
-Time for Damir: about 5 minutes for § 2, about 5 more to fill § 3 from the CI run.
+Time for Damir: about 5 minutes for § 2, about 2 more for the (PC) rows of § 3.
 
 ## 1 · Before the tag: the log limit (batch `loglimit`, the last train — NOT in `freezeprep`)
 The checklist row C-1 (`docs/freeze-checklist-v1.md`). It is the LAST change before the tag, so that the walks of the
@@ -49,32 +49,35 @@ Expected: the hash and the message of `<merge>` ("Merge pull request #<n> from R
 ```powershell
 cd "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi"; git tag -a freeze-v1 <merge> -m "freeze-v1"
 cd "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi"; git push origin freeze-v1
-cd "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi"; git ls-remote --tags origin freeze-v1
+cd "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi"; git ls-remote --tags origin "freeze-v1*"
 ```
-Expected: the last line shows two lines for `refs/tags/freeze-v1` (the tag object and `refs/tags/freeze-v1^{}`); the
-`^{}` line carries `<merge>`.
+Expected: two lines — `<tag object> refs/tags/freeze-v1` and `<merge> refs/tags/freeze-v1^{}`; the hash of the `^{}`
+line is `<merge>`. (With the bare name `freeze-v1`, without the `*`, git prints only the first line: the pattern is
+matched against the end of the ref name.)
 
 ## 3 · The baseline to record at the tag (fill in; the `b812b7a2` column is for comparison only)
-The smoke and CSH numbers come from `redesign-ci` on the pull request of the last train (job "smoke + CSH + gates"; the
-last line of its smoke log and the CSH line) or from a run on the tag in the cloud twin (`npm ci`, `../Ixian-Core` @
-`097341a`, `TZ=America/Los_Angeles`). The other values: the PowerShell lines below, on the PC clone checked out at the tag
-(`git checkout freeze-v1`, then back with `git checkout redesign/frontend`).
+Who fills what: the rows marked **(twin)** are filled by the main chat or a cloud session in the cloud twin (`npm ci`,
+`../Ixian-Core` @ `097341a`, `TZ=America/Los_Angeles`, a .NET SDK for CSH) on a clone checked out at the tag — or read
+from `redesign-ci` on the pull request of the last train (job "smoke + CSH + gates": the last line of its smoke log, the
+CSH line, the two `--check` steps). Damir runs only the rows marked **(PC)**: PowerShell, one line at a time, on the PC
+clone after `cd "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi"; git checkout freeze-v1` (and back
+with `cd "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi"; git checkout redesign/frontend`).
 
 | What | How | At `b812b7a2` (freezeprep base) | At `freeze-v1` |
 |---|---|---|---|
-| HEAD | `git rev-parse freeze-v1^{}` | `b812b7a282c5a457805ad6dd779517fbf35eedf2` | |
-| Smoke | the last line: `smoke test CLEAN — <n> pass` (0 failures, no KNOWN row; since `freezeprep`) | `BASELINE OK — 7657 pass / the 2 KNOWN` (before `freezeprep`) | |
-| CSH | `node scripts/run-csh.mjs` → `CSH pass=<n> fail=0` | 967 (train 2) | |
-| Size (app C#) | `node scripts/size-count.mjs --rev freeze-v1` — files · code · comment · blank · store-compiled · switches · files over 1,500 lines | 248 files · 64,791 code · 21,803 comment · 6,152 blank · store-compiled 62,328 · switches 48 · over 1,500 lines: 10 (parse errors 5) | |
-| Size (src) | the same command — files · code · comment · blank | 207 files · 58,445 code · 26,139 comment · 3,847 blank | |
-| Built shells | `Get-FileHash -Algorithm SHA256 Spixi\Resources\Raw\html\*.html \| Format-Table Hash, Path -AutoSize` | § 3a | |
-| Bundle | `Get-FileHash -Algorithm SHA256 Spixi\Resources\Raw\html\spixi.bundle.js` · `(Get-Item Spixi\Resources\Raw\html\spixi.bundle.js).Length` | `DE9C827315906DDB3FCB819FCD0739E58725831F6B2F689290BACF493397467A` · 2,240,979 bytes | |
-| Gate 23 | the gate-23 row of the smoke log | `maxLogCount is 5 … present` | `maxLogCount is 1 … absent` |
-| `build-shells --check` · `build-locales --check` | `node scripts/build-shells.mjs --check` · `node scripts/build-locales.mjs --check` | ✓ · ✓ | |
+| HEAD (PC) | `cd "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi"; git rev-parse "freeze-v1^{commit}"` (quoted: PowerShell reads a bare `{}` as a script block) | `b812b7a282c5a457805ad6dd779517fbf35eedf2` | |
+| Smoke (twin) | the last line: `smoke test CLEAN — <n> pass` (0 failures, no KNOWN row; since `freezeprep`) | `BASELINE OK — 7657 pass / the 2 KNOWN` (before `freezeprep`) | |
+| CSH (twin) | `node scripts/run-csh.mjs` → `CSH pass=<n> fail=0` | 967 (train 2) | |
+| Size (app C#) (twin) | `node scripts/size-count.mjs --rev freeze-v1` (reads git objects only) — files · code · comment · blank · store-compiled · switches · files over 1,500 lines | 248 files · 64,791 code · 21,803 comment · 6,152 blank · store-compiled 62,328 · switches 48 · over 1,500 lines: 10 (parse errors 5) | |
+| Size (src) (twin) | the same command — files · code · comment · blank | 207 files · 58,445 code · 26,139 comment · 3,847 blank | |
+| Built shells (PC) | `cd "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi"; Get-FileHash -Algorithm SHA256 Spixi\Resources\Raw\html\*.html \| Format-Table Hash, Path -AutoSize` | § 3a | |
+| Bundle (PC) | `cd "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi"; Get-FileHash -Algorithm SHA256 Spixi\Resources\Raw\html\spixi.bundle.js` · `cd "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi"; (Get-Item Spixi\Resources\Raw\html\spixi.bundle.js).Length` | `DE9C827315906DDB3FCB819FCD0739E58725831F6B2F689290BACF493397467A` · 2,240,979 bytes | |
+| Gate 23 (twin) | the gate-23 row of the smoke log | `maxLogCount is 5 … present` | `maxLogCount is 1 … absent` |
+| `build-shells --check` · `build-locales --check` (twin) | `node scripts/build-shells.mjs --check` · `node scripts/build-locales.mjs --check` | ✓ · ✓ | |
 
 ### 3a · The built shells at `b812b7a2` (SHA-256; for comparison — a shell whose hash differs at the tag changed after the base)
-The files are stored with LF line ends (`.gitattributes`: `eol=lf`), so `Get-FileHash` on the Windows clone gives the same
-hash as the git blob. 18 shells:
+The files are stored with LF line ends (`.gitattributes`: `* text=auto eol=lf`), so `Get-FileHash` on the Windows clone
+gives the SHA-256 of the same bytes as the file's content in git (`git show <rev>:<path> | sha256sum`). 18 shells:
 
 | Shell | SHA-256 |
 |---|---|
@@ -100,6 +103,8 @@ hash as the git blob. 18 shells:
 ## 4 · Walks after the tag: the log rule (#2160 (2) (ii))
 With `maxLogCount = 1` the app keeps the log of the current session and ONE previous session; every launch rolls it.
 So: a walk row that needs a log line copies the log to a file BEFORE any restart of the app (a restart starts a new log
-and the second restart loses the first). The walk-sheet template carries the "log extract to a file" rule
-(`docs/templates/walk-sheet.md`); a walk page written after the tag puts the copy step before each restart step. The
-adb walk already cuts its logs per step (#2160 (2) (iii)).
+and the second restart loses the first). ⚠ No template carries this step yet: `docs/templates/walk-sheet.md` has the
+"log extract to a file" rule (a file instead of the clipboard), not "before any restart". The step goes into the
+walk-sheet template with the batch `loglimit` (owed to the main chat's prompt of that batch; `docs/handoff-2026-11-29-freezeprep.md`
+§ 4); until then a walk page written after the tag puts the copy step before each restart step by hand. The adb walk
+already cuts its logs per step (#2160 (2) (iii)).

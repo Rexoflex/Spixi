@@ -99,7 +99,7 @@ calls + definitions = 14 lines (plan 14).
 | Pages/Chat/SingleChatPage.xaml.cs | 49 | 49 | 0 |
 | Pages/Home/HomePage.xaml.cs | 48 | 48 | 0 |
 | App.xaml.cs | 36 | 36 | 0 |
-| Pages/Launch/LockPage.xaml.cs | 16 | - | 0 |
+| Pages/Launch/LockPage.xaml.cs | 16 | 16 | 0 |
 | Platforms/Android/MainActivity.cs | 13 | - | 0 |
 | Platforms/Android/SPushService.cs | 13 | - | 0 |
 | Network/StreamProcessor.cs | 12 | - | 0 |
@@ -190,7 +190,7 @@ Callers in OTHER app C# files (code lines that name the class; strings and comme
 
 (Plan total for [CDPERF] page script: 24 + 5 + 1 + 1 = 31.)
 
-## 4 · The checklist's own tags (`docs/freeze-checklist-v1.md` C-2b … C-2k; files by `git grep -l`, `Spixi/` + `src/`, without `Spixi/Resources/Raw` and the generated demo bundle; the bundle in brackets)
+## 4 · The checklist's own tags (`docs/freeze-checklist-v1.md` C-2a … C-2l; files by `git grep -l`, `Spixi/` + `src/`, without `Spixi/Resources/Raw` and the generated demo bundle; the bundle in brackets)
 | Row | Tag | Files at `b812b7a2` | At S13 (2026-10-09) |
 |---|---|---|---|
 | C-2a | `[CDPERF]` | 14 (10 C# + 4 src) [+ bundle 1] | 15 incl. the bundle — unchanged |

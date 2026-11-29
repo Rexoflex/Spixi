@@ -9,7 +9,17 @@
  * (mediaBody), `[P1] boot hold ms= why=`, `[P1] mem tag=...`; the shell lines arrive through the WebView console route as
  * `[WEBVIEW] WARNING [P1] shell ... (file:///android_asset/html/<shell>.html:<line>)` (WebViewRenderer.cs OnConsoleMessage; p1.js p1Sent /
  * p1Shown: `shell send <verb> dt=`, `shell <what> first=`, `shell frames-<what> n= drop= max=`). Every line logged is also appended to
- * FAKEADB_LINES (when set), and the filtered pull applies the command's own grep -E pattern (the walk's $script:LogRe), as the phone does. */
+ * FAKEADB_LINES (when set), and the filtered pull applies the command's own grep -E pattern (the walk's $script:LogRe), as the phone does.
+ * Batch tourfix: the tour pull command (contract docs/contract-tourfix.md I1, one `shell` argument that starts with `p=<digits>; `) is known
+ * when it equals, as a whole string, the command rebuilt here from its pid, its N and its own grep -E pattern (tourCmd below; any other `p=`
+ * text is UNKNOWN). The three stages run on the fake's state: raw = the DOTNET lines of that pid since the last logcat -c (the phone file
+ * FAKEADB_PHONE-raw.txt), the prefilter keeps the lines that hold one of the six literals (-cand.txt), the filter keeps those its pattern
+ * passes (written to the phone log); the command's own rm -f removes raw and cand; the answer is `tourpull a b c r k t0 t1 t2 t3` (a = 0,
+ * b / c = 0 when the stage kept a line, else 1; t = a rising phone clock in ns). Scenario field `tourPull` (optional; absent = every pull
+ * ok): an object keyed by the tour pull index (1, 2, ... in call order) with any of { a, b, c } (the exit code reported for that stage),
+ * `answer: "garbage"` (the answer line is not readable) or `sleepSec` (the fake writes raw and cand, saves its state, sleeps that long and
+ * exits WITHOUT writing the state again: the walk's local limit ends the call). The old pull command and every old answer are unchanged;
+ * `rm -f` of the raw / cand file removes only that file (`rm -f` of the shot or the log removes both, as before). */
 import { readFileSync, writeFileSync, appendFileSync, existsSync, copyFileSync, unlinkSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -19,6 +29,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const S = JSON.parse(readFileSync(process.env.FAKEADB_SCENARIO, 'utf8'));
 const stF = process.env.FAKEADB_STATE;
 const PHONE_SHOT = process.env.FAKEADB_PHONE + '-shot.png', PHONE_LOG = process.env.FAKEADB_PHONE + '-log.txt';
+const PHONE_RAW = process.env.FAKEADB_PHONE + '-raw.txt', PHONE_CAND = process.env.FAKEADB_PHONE + '-cand.txt';
 const st = existsSync(stF) ? JSON.parse(readFileSync(stF, 'utf8'))
   : { pid: S.startRunning === false ? null : 4301, nextPid: 4302, screen: S.startRunning === false ? 'none' : 'home', prev: 'home', lines: [], swipes: 0, t: 0, tags: [] };
 let a = process.argv.slice(2);
@@ -90,7 +101,40 @@ if (c.startsWith('logcat -d --pid=')) {
   const mine = st.lines.filter((l) => l.pid === p && (!re || re.test(l.line))).map((l) => l.line + '\n').join('');
   writeFileSync(PHONE_LOG, mine); out('', mine ? 0 : 1);
 }
+// tourfix: the two phone files of the tour pull, each removed alone; the old rm commands as before (both the shot and the log).
+if (c === 'rm -f /data/local/tmp/adbwalk-raw.txt' || c === 'rm -f /data/local/tmp/adbwalk-cand.txt') { try { unlinkSync(c.endsWith('raw.txt') ? PHONE_RAW : PHONE_CAND); } catch { /* none */ } out(''); }
 if (c.startsWith('rm -f ')) { for (const f of [PHONE_SHOT, PHONE_LOG]) { try { unlinkSync(f); } catch { /* none */ } } out(''); }
+// tourfix: the tour pull command (contract I1), rebuilt from its pid, N and grep -E pattern and compared as a whole string.
+const RAWP = '/data/local/tmp/adbwalk-raw.txt', CANDP = '/data/local/tmp/adbwalk-cand.txt', LOGP = '/data/local/tmp/adbwalk-log.txt';
+const SIX = ['[P1]', '[CDPERF]', 'Starting Spixi ', 'Network client connected to ', 'Received Hello: Node version ', '[FLAGS] warmidle='];
+const tourCmd = (pid, n, re) => 'p=' + pid + '; t0=$(date +%s%N); timeout -s 9 ' + n + ' logcat -d --pid=$p -v threadtime -s DOTNET:I > ' + RAWP + '; a=$?; t1=$(date +%s%N); timeout -s 9 ' + n
+  + ' grep -F ' + SIX.map((x) => "-e '" + x + "'").join(' ') + ' ' + RAWP + ' > ' + CANDP + '; b=$?; t2=$(date +%s%N); timeout -s 9 ' + n + " grep -E '" + re + "' " + CANDP + ' > ' + LOGP
+  + '; c=$?; t3=$(date +%s%N); r=$(wc -l < ' + RAWP + '); k=$(wc -l < ' + CANDP + '); rm -f ' + RAWP + ' ' + CANDP + '; echo tourpull $a $b $c $r $k $t0 $t1 $t2 $t3';
+if (c.startsWith('p=')) {
+  const h = /^p=([0-9]{1,9}); t0=\$\(date \+%s%N\); timeout -s 9 ([0-9]{1,3}) /.exec(c);
+  const g = /; timeout -s 9 [0-9]{1,3} grep -E '(.*)' \/data\/local\/tmp\/adbwalk-cand\.txt > /.exec(c);
+  if (h && g && c === tourCmd(h[1], h[2], g[1])) {
+    const p = Number(h[1]), re = new RegExp(g[1]);
+    st.tourN = (st.tourN || 0) + 1;
+    const ov = (S.tourPull && S.tourPull[String(st.tourN)]) || {};
+    const raw = st.lines.filter((l) => l.pid === p).map((l) => l.line);
+    const cand = raw.filter((l) => SIX.some((x) => l.includes(x)));
+    const keep = cand.filter((l) => re.test(l));
+    const txt = (xs) => xs.map((l) => l + '\n').join('');
+    writeFileSync(PHONE_RAW, txt(raw)); writeFileSync(PHONE_CAND, txt(cand)); writeFileSync(PHONE_LOG, txt(keep));
+    if (ov.sleepSec) {   // the phone is still at work: raw and cand stay; the walk's local limit ends this call (no state write after the sleep)
+      writeFileSync(stF, JSON.stringify(st));
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ov.sleepSec * 1000);
+      process.exit(0);
+    }
+    for (const f of [PHONE_RAW, PHONE_CAND]) { try { unlinkSync(f); } catch { /* none */ } }
+    const ex = { a: 0, b: cand.length ? 0 : 1, c: keep.length ? 0 : 1 };
+    for (const k of ['a', 'b', 'c']) if (k in ov) ex[k] = ov[k];
+    const t0 = 1764583200000000000n + BigInt(st.tourN) * 10000000000n, t1 = t0 + 12000000n, t2 = t1 + 3000000n, t3 = t2 + 40000000n;
+    if (ov.answer === 'garbage') out('tourpull x\n');
+    out(['tourpull', ex.a, ex.b, ex.c, raw.length, cand.length, t0, t1, t2, t3].join(' ') + '\n');
+  }
+}
 if (c === 'am force-stop ' + PKG) { st.pid = null; st.screen = 'none'; out(''); }
 if (c === 'am start -W -n ' + COMP || c === 'am start -n ' + COMP) {
   const cold = st.pid == null; toFront();

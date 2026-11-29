@@ -6,6 +6,8 @@
  * fake-adb dry run on PowerShell 7.4.6 did: the command sequence of the old steps, the new steps, the refusals, the masks) is said
  * in the builder's report, not here. Nothing ran on a phone or on Windows PowerShell 5.1.
  * 2026-11-28 (memtour review round 1): no change in this file; c8 follows the fixb3 stripText, which was re-based after a look at the diff (two driver functions by name, two parser lines, the `walk:` line put back).
+ * tourfix (re-based after a look at `git diff e2cc4ca9 -- scripts/device/`): c4 shellAllowFrozen (+ exactly the rm line of the two tour pull files, 33 -> 34);
+ *   c8 follows the fixb3 stripText, which takes the tour's log pull out first (stripTourfix), so the base view hashes are unchanged.
  * 2026-11-28 (memtour, scope E; re-based after a look at `git diff e3d69266 -- scripts/device/`): the batch adds the opt-in step mem-tour. c4 shellAllowFrozen (the base + exactly the two memtour ShellAllow strings, 31 -> 33), c6 tableUses 7 -> 10 / Protect-Text 9 -> 11 (the tour's own masks), c8 oldRows (pins-fixb3/c-walk stripText now takes the tour out by name; the two allow statements are taken out here by equality; 27 AllSteps, 10 OptInSteps, the sweep pattern with `mem-tour`), c9 lastTwo (`mem-tour` between mem-photos and coldstart-watch), c11 haltSetters 4 -> 5 (Stop-MemTourUnproven), c12 noRawLeak (the local `$sk` of Invoke-MemTourStep is a state object, four uses, named), c15 sweepFrozen (the 918f3c91... text + exactly `|mem-tour`). Each old deliberate break still turns its key red.
  * 2026-11-18 (fixb3, scope C-walk; re-based after a look at the diff): c6 tableUses 5 -> 7 ($script:OpenSeedAddr: the history-seed rep and the -HistorySeed block), c11 haltSetters 3 -> 4 (the unproven restart of a history-seed rep), c15 sweepFrozen (Clear-FileStepPngs 081b8903... -> 89d28c9e...: the third pattern for the history-seed reset PNG; round 2 (m2 b): 89d28c9e... -> 918f3c91...: + the last statement `Clear-CalAccountPng`, which deletes cal-17s-account-scrolled.png once screens.accountScrolled is set; the three patterns are unchanged), c8 oldRows: the statements are first taken through pins-fixb3/c-walk stripText (this batch's parts out), the frozen SHAs of this pin are UNCHANGED.
  *   c1 paramRefusal — `-SeedIndex` is `[string[]]` (a `-File` comma list reaches `[int[]]` as ONE number 0,50,51 -> 05051), split and
@@ -62,8 +64,8 @@ const psMatch = (t, from) => {   // the first {...} at/after `from`; skips '..' 
   }
   return null;
 };
-const fnPS = (t, name) => { const m = new RegExp('^function ' + name.replace(/-/g, '\\-') + '\\b', 'm').exec(t); return m ? (psMatch(t, m.index) || '') : ''; };
-const fnWhole = (t, name) => { const m = new RegExp('^function ' + name.replace(/-/g, '\\-') + '\\b', 'm').exec(t); if (!m) return ''; const b = psMatch(t, m.index); return b ? t.slice(m.index, t.indexOf(b, m.index) + b.length) : ''; };
+const fnPS = (t, name) => { const m = new RegExp('^function ' + name.replace(/[\\^$.*+?()[\]{}|-]/g, '\\$&') + '\\b', 'm').exec(t); return m ? (psMatch(t, m.index) || '') : ''; };
+const fnWhole = (t, name) => { const m = new RegExp('^function ' + name.replace(/[\\^$.*+?()[\]{}|-]/g, '\\$&') + '\\b', 'm').exec(t); if (!m) return ''; const b = psMatch(t, m.index); return b ? t.slice(m.index, t.indexOf(b, m.index) + b.length) : ''; };
 const lines = (t) => t.split('\n').map((l) => l.trim()).filter(Boolean);
 const lit = (t, lhs) => { const i = t.indexOf(lhs); if (i < 0) return null; const m = /^\s*(?:New-Rx\s+)?'((?:[^']|'')*)'/.exec(t.slice(i + lhs.length)); return m ? m[1].replace(/''/g, "'") : null; };
 const js = (re) => new RegExp(re.replace(/\\A/g, '^').replace(/\\z/g, '$'));
@@ -330,7 +332,9 @@ export default async function (h) {
     framePollDelta: fpNow.filter((l) => l.startsWith('chatmedia =')).join('\n') === NEW_FP && fpNow.length === 16 && count(fpBlock, 'chatmedia') === 1,
     countOnly: !NEW_FP.includes('grep -E') && !NEW_FP.includes('>') && !NEW_FP.includes(';') && D.includes("$script:LogCmd = 'logcat -d -v threadtime -s DOTNET:I'"),
     // ★ memtour re-base (2026-11-28; after a look at the diff): the base list + EXACTLY the two memtour strings, each once, in their two places (the memtag start right after the perfb1flags start, the HIDDEN trim right after RUNNING_LOW); 31 -> 33
-    shellAllowFrozen: (() => { const a = BASE_ALLOW.slice(); a.splice(a.findIndex((x) => x.includes('perfb1flags')) + 1, 0, "('^am start -n ' + $ce + ' --es memtag s[0-5]( --es gc 1)?\\z')"); a.splice(a.findIndex((x) => x.includes('RUNNING_LOW')) + 1, 0, "('^am send-trim-memory ' + $pe + ' HIDDEN\\z')"); return allowNow.join('\n') === a.join('\n') && allowNow.length === 33; })(),
+    shellAllowFrozen: (() => { const a = BASE_ALLOW.slice(); a.splice(a.findIndex((x) => x.includes('perfb1flags')) + 1, 0, "('^am start -n ' + $ce + ' --es memtag s[0-5]( --es gc 1)?\\z')"); a.splice(a.findIndex((x) => x.includes('RUNNING_LOW')) + 1, 0, "('^am send-trim-memory ' + $pe + ' HIDDEN\\z')");
+      // ★ tourfix re-base (after a look at `git diff e2cc4ca9 -- scripts/device/adb-walk.ps1`): + EXACTLY the rm line of the two tour pull files, right after the old rm line; 33 -> 34
+      a.splice(a.indexOf("'^rm -f /data/local/tmp/adbwalk-(shot\\.png|log\\.txt)\\z'") + 1, 0, "'^rm -f /data/local/tmp/adbwalk-(raw|cand)\\.txt\\z'"); return allowNow.join('\n') === a.join('\n') && allowNow.length === 34; })(),
     newFnSends: JSON.stringify(shellCalls) === JSON.stringify(["Invoke-ShellReq 'logcat -c')", "Invoke-ShellReq ($script:StampCmd + '; am start -n ' + $script:Comp + ' --es fa ' + $addr)"]),
     newFnHelpers: [...new Set([...newBody.matchAll(/\b(?:Invoke|Wait|Get|Set|Add|Save|Read|Complete|New|Test|Say|Write|Send|Start|Stop|Enter|Exit|Out|Remove|Clear|Reset)-[A-Za-z]+/g)].map((m) => m[0]))].sort().every((h) => ALLOWED_HELPERS.includes(h)),   // a SUBSET of the allowed names (fix round 1: dropping a helper is no finding, adding one is)
     newFnNoPipe: !/\|/.test(newBody.replace(/\|\|/g, '')),

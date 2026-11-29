@@ -68,6 +68,12 @@
  *   r18 meminfoFail — the first s1 app meminfo read gives no MEMINFO: s1 error and the tour ENDS (s2 .. s5 skipped, no later tour command).
  *   r19 broughtFront — the s4 return is answered "brought to the front" (SingleInstance): no failure, the fixed s4 note (the s4 dev line in the
  *                    s4 pull shows whether the extra arrived), never "intent not delivered".
+ * Re-based for tourfix (contract docs/contract-tourfix.md; the batch's own by-hand runner is scripts/pins-tourfix/b-tour-run.mjs): the fake adb
+ *   knows the tour pull command (fixtures/b/fake-adb.mjs); the harness of r1 sets timing.memTourPullSec (45, the map's value) so the real
+ *   Test-ShellAllowed can rebuild the tour command; r1 admits exactly ONE more ShellAllow entry (the rm line of the two tour pull files, 33 -> 34);
+ *   the tokens: a tour pull is `L`, the old pull command `OL` (so a tour pull through the old command breaks the order); r2 expects the
+ *   parts of contract I3 (`L C` after s1 opens 8, 16, 24 and after viewer opens 4, 8 with the map's 8 / 4); r7 admits exactly the two
+ *   `rm -f` of the raw and candidate files right after the last `rm -f` of the log (Restore-Phone in the finally of every run).
  * Deliberate breaks (#802): the builder's report (--walk <mutated copy>, r12: --parser <mutated copy>). */
 import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, rmSync, existsSync, readdirSync, chmodSync } from 'node:fs';
@@ -112,7 +118,7 @@ for (const s of ['s0', 's1', 's2', 's3', 's4', 's5']) { MEMTAG.push('am start -n
 const HIDDEN = 'am send-trim-memory ' + PKG + ' HIDDEN';
 
 /* ───────────── r1 the allowlist table (constants + functions by AST) */
-const HARNESS = String.raw`param([string]$Script, [string]$CasesFile, [string]$OutFile, [string]$PullDir)
+const HARNESS = String.raw`param([string]$Script, [string]$CasesFile, [string]$OutFile, [string]$PullDir, [int]$PullSec = 45)
 $ErrorActionPreference = 'Stop'
 $text = [System.IO.File]::ReadAllText($Script)
 $i0 = $text.IndexOf('$script:PinnedPackage = ')
@@ -121,7 +127,8 @@ if ($i0 -lt 0 -or $i1 -le $i0) { throw 'constants block not found' }
 Invoke-Expression $text.Substring($i0, $i1 - $i0)
 $tokens = $null; $errs = $null
 $ast = [System.Management.Automation.Language.Parser]::ParseInput($text, [ref]$tokens, [ref]$errs)
-$want = @('Get-LogPullCmd', 'Initialize-Allowlist', 'Test-Ordinal', 'Test-ShellAllowed', 'Test-LocalPullTarget', 'Test-ApkName', 'Assert-AdbCommand', 'Stop-Walk')
+$want = @('Get-LogPullCmd', 'Initialize-Allowlist', 'Test-Ordinal', 'Test-ShellAllowed', 'Test-LocalPullTarget', 'Test-ApkName', 'Assert-AdbCommand', 'Stop-Walk', 'Get-TourPullCmd', 'Test-IsInt')
+$script:Tm['memTourPullSec'] = $PullSec
 foreach ($f in $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] }, $false)) { if ($want -contains $f.Name) { Invoke-Expression $f.Extent.Text } }
 $script:Pkg = $script:PinnedPackage
 $script:RunDir = $PullDir
@@ -197,8 +204,9 @@ if (want('r1')) {
       baseAcceptsOld: idx(n0, n1).every((i) => res(B, i)),
       baseRefusesNear: idx(n1, B.cases.length).every((i) => ref(B, i)),
       pipedAndLogPullAccepted: !pipedN.error && pipedN.cases.length === N.piped.length + 1 && pipedN.cases.every((c) => c.allowed && !c.threw),
-      shellAllowDelta: baseAllow.length === 31 && newAllow.length === 33 && added.length === 2 && baseAllow.every((x) => newAllow.includes(x))
-        && added.includes('^am start -n com\\.ixilabs\\.spixi\\.dev/[A-Za-z0-9_.]+ --es memtag s[0-5]( --es gc 1)?\\z') && added.includes('^am send-trim-memory com\\.ixilabs\\.spixi\\.dev HIDDEN\\z'),
+      shellAllowDelta: baseAllow.length === 31 && newAllow.length === 34 && added.length === 3 && baseAllow.every((x) => newAllow.includes(x))   // re-based for tourfix: + the rm line of the two tour pull files
+        && added.includes('^am start -n com\\.ixilabs\\.spixi\\.dev/[A-Za-z0-9_.]+ --es memtag s[0-5]( --es gc 1)?\\z') && added.includes('^am send-trim-memory com\\.ixilabs\\.spixi\\.dev HIDDEN\\z')
+        && added.includes('^rm -f /data/local/tmp/adbwalk-(raw|cand)\\.txt\\z'),
       pipedUnchanged: JSON.stringify(N.piped) === JSON.stringify(B.piped),
       trimRuleIsTheBase: !trN.error && !trB.error && trN.cases.every((c) => c.allowed && !c.threw)
         && trB.cases.slice(0, TRIMMED.length).every((c) => !c.allowed && c.threw) && trB.cases.slice(TRIMMED.length).every((c) => c.allowed && !c.threw),
@@ -275,7 +283,8 @@ function tokens(cmds) {
     else if (c === 'am send-trim-memory ' + PKG + ' RUNNING_LOW') t.push('RL');
     else if (c === HIDDEN) t.push('HID');
     else if (/^dumpsys meminfo /.test(c)) t.push('M');
-    else if (/^logcat -d --pid=/.test(c)) t.push('L');
+    else if (/^p=[0-9]+; /.test(c)) t.push('L');   // re-based for tourfix: the tour pull command
+    else if (/^logcat -d --pid=/.test(c)) t.push('OL');   // the old pull command (no tour pull uses it)
   }
   return t.join(' ');
 }
@@ -285,10 +294,13 @@ const SEED55 = seedAddr(55);
 const rep = (s, n) => Array(n).fill(s).join(' ');
 const READS = rep('M', 6);
 // The expected tour (contract § 4), with memTourOpens = o, memTourViewerOpens = v, the swipes until the page + memTourTopSwipes = sw.
-const expectTour = (o, sw, v) => [
+// Re-based for tourfix (contract I3): a part (`L C`, the pull then logcat -c) after s1 open k when k % po = 0 and k < o, and after viewer open i
+// when i % pv = 0 and i < v (po / pv = the map's memTourPartOpens / memTourPartViewer, 8 / 4).
+const withParts = (one, n, every) => Array.from({ length: n }, (_, i) => one + ((i + 1) % every === 0 && i + 1 < n ? ' L C' : '')).join(' ');
+const expectTour = (o, sw, v, po = 8, pv = 4) => [
   'C K W P Ds0g', READS, 'L',
-  'C', rep('F P B', o), 'Ds1', READS, 'L',
-  'C F56 P L', rep('S', sw), rep('P T P B', v), 'P B P Ds2', READS, 'L',
+  'C', withParts('F P B', o, po), 'Ds1', READS, 'L',
+  'C F56 P L', rep('S', sw), withParts('P T P B', v, pv), 'P B P Ds2', READS, 'L',
   'C P RL Ds3', READS, 'L',
   'C H', READS, 'HID', READS, 'Ds4 L',
   'C P Ds5g', READS, 'L',
@@ -427,11 +439,18 @@ if (want('r7')) {
   const N = fakeRun('scenario-old.json', args);
   const B = fakeRun('scenario-old.json', args, { walkText: baseWalkText, mapText: baseMapText });
   const norm = (X) => X.calls.map((x) => (x[0] === 'pull' || x[0] === 'install' ? [x[0], x[1], basename(x[2] || '')] : x)).map((x) => JSON.stringify(x));
-  const n = norm(N), b = norm(B);
+  // re-based for tourfix: Restore-Phone (the finally of every run) sends two more commands, `rm -f` of the raw and of the candidate file, right
+  // after the last `rm -f` of the log; exactly those two are taken out at exactly that place before the compare.
+  const RM_LOG = JSON.stringify(['shell', 'rm -f /data/local/tmp/adbwalk-log.txt']);
+  const RM_TWO = [JSON.stringify(['shell', 'rm -f /data/local/tmp/adbwalk-raw.txt']), JSON.stringify(['shell', 'rm -f /data/local/tmp/adbwalk-cand.txt'])];
+  const n0 = norm(N), iLog = n0.lastIndexOf(RM_LOG);
+  const twoRm = iLog >= 0 && n0[iLog + 1] === RM_TWO[0] && n0[iLog + 2] === RM_TWO[1] && n0.filter((x) => RM_TWO.includes(x)).length === 2;
+  const n = twoRm ? n0.slice(0, iLog + 1).concat(n0.slice(iLog + 3)) : n0, b = norm(B);
   const firstDiff = n.findIndex((x, i) => x !== b[i]);
   const t = {
     bothExit0: N.code === 0 && B.code === 0,
     sameCommands: n.length > 30 && n.length === b.length && firstDiff < 0,
+    twoFinallyRm: twoRm,
     noMemTour: !!N.run && !('memTour' in N.run) && !!B.run && !('memTour' in B.run),
     sameKeys: !!N.run && !!B.run && JSON.stringify(Object.keys(N.run)) === JSON.stringify(Object.keys(B.run)),
     sameWalkLine: walkLine(N).length === 1 && JSON.stringify(walkLine(N)) === JSON.stringify(walkLine(B)) && / x 2 - estimate about /.test(walkLine(N)[0]),

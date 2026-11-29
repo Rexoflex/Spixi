@@ -1,0 +1,1 @@
+{ "note": "tourfix: the 1st tour pull (s0 final pull) answers a = 127 (the phone has no timeout command)", "tourPull": { "1": { "a": 127 } } }

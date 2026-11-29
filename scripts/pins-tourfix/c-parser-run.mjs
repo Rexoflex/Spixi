@@ -1,0 +1,205 @@
+#!/usr/bin/env node
+/* ==== tourfix · C (BY HAND) — runs the REAL scripts/device/adb-walk-parse.ps1 on PowerShell 7 over run folders built at run time from the
+ * memtour fixture scripts/pins-memtour/fixtures/c/tour-valid (its s1 / s2 logs split into part files, run.json given the part keys), and
+ * prints ok / FAIL per case (contract docs/contract-tourfix.md I5).
+ *
+ *   node scripts/pins-tourfix/c-parser-run.mjs [--pwsh pwsh] [--parser <adb-walk-parse.ps1>] [--base-ref e2cc4ca9] [--only c1,c5]
+ *
+ * NEEDS pwsh (PowerShell 7, tested with 7.4.6 on Linux) and git (the base parser). NOT in the smoke (CI has no PowerShell step): the in-smoke
+ * pin is a-pull.mjs p9 (source text). Exit 0 = every case ok, 1 = a FAIL, 2 = no pwsh / no base. Every folder is made with mkdtemp; the repo is
+ * never written. The fixture is SYNTHETIC (pid 4242, invented numbers). LIMITS: the split is of the fixture's own lines (every line in exactly
+ * one file, in order), so it proves that the parser reads the parts and the own pull as ONE log; it does not prove the walk wrote them so
+ * (scripts/pins-tourfix/b-tour-run.mjs t1). Nothing here ran on Windows PowerShell 5.1.
+ *   c1 counted once — run.json partOpens 8, partViewer 4; s1 = p1 p2 p3 + its pull, s2 = p1 p2 + its pull (the 28 lines split 12 / 8 / 8; the
+ *                    last s2 dev line sits in the own pull, so a wrong join order changes the dev rows): every row (step, metric, n, median, min,
+ *                    max, unit, note) equals the unsplit run; s2 viewer opens 10 (over the parts), page requests 1; the five part files are in the
+ *                    file list of summary.md (once each; summary.csv has no part name: it is unchanged); Tour: VALID; with a `pulls` list per state summary.md has the table "Log pulls (the tour)"
+ *                    with those rows, a non-whole number and a file that is not a derived name print "not readable"
+ *   c2 missingPart  — s1 part 2 deleted: every s1 metric row "no data" with `s1: log part 2 missing`; Tour: NOT VALID naming it; s0 / s3 rows
+ *                    unchanged
+ *   c3 wrongList    — s2 parts = [p1] only (2 expected): the s2 rows "no data" with `s2: the log parts are not the expected parts (1 of 2)`;
+ *                    Tour: NOT VALID; and a list in another order (p2, p1) = the same reason (2 of 2)
+ *   c4 oneKey       — only partOpens in run.json: `memTour part keys not readable` for s1 and s2 (once in the reasons), Tour: NOT VALID
+ *   c6 plan         — s1 asked = opened = 32 (31 / 8 -> 3 parts: no reason for s1) and s2 viewerAsked = viewerOpened = 8 (min(8, 7) / 4 -> 1 part)
+ *                    with p1 p2 given: `s2: the log parts are not the expected parts (2 of 1)` (the two formulas, the "- 1" of each)
+ *   c5 oldRun       — the original fixture (no part keys, no parts, no pulls): summary.csv and summary.md byte-identical to the base parser's
+ *                    (git <base-ref>; the "Parsed (PC time)" line taken out), the same exit code
+ * Deliberate breaks (#802): the builder's report (--parser <mutated copy> --only <case>). */
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, mkdirSync, cpSync, readFileSync, writeFileSync, existsSync, rmSync, unlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const tree = resolve(here, '..', '..');
+const argv = process.argv.slice(2);
+const opt = (n, d) => { const i = argv.indexOf(n); return i >= 0 && argv[i + 1] ? argv[i + 1] : d; };
+const PWSH = opt('--pwsh', 'pwsh');
+const PARSER = resolve(opt('--parser', join(tree, 'scripts/device/adb-walk-parse.ps1')));
+const BASE_REF = opt('--base-ref', 'e2cc4ca9');
+const ONLY = opt('--only', '').split(',').filter(Boolean);
+const want = (k) => ONLY.length === 0 || ONLY.includes(k);
+const FIX = join(tree, 'scripts', 'pins-memtour', 'fixtures', 'c', 'tour-valid');
+const probe = spawnSync(PWSH, ['-NoProfile', '-NonInteractive', '-Command', '$PSVersionTable.PSVersion.ToString()'], { encoding: 'utf8' });
+if (probe.error || probe.status !== 0) { console.error('c-parser-run: PowerShell (' + PWSH + ') is not available: this pin needs pwsh'); process.exit(2); }
+console.log('pwsh ' + probe.stdout.trim() + ' · parser ' + PARSER + ' · base ' + BASE_REF);
+const work = mkdtempSync(join(tmpdir(), 'tourfix-parse-'));
+process.on('exit', () => { try { rmSync(work, { recursive: true, force: true }); } catch { /* best effort */ } });
+const g = spawnSync('git', ['-C', tree, 'show', BASE_REF + ':scripts/device/adb-walk-parse.ps1'], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+if (g.status !== 0 || g.stdout.length < 1000) { console.error('c-parser-run: cannot read the base parser (git show ' + BASE_REF + ')'); process.exit(2); }
+const BASE = join(work, 'base-adb-walk-parse.ps1');
+writeFileSync(BASE, g.stdout);
+
+let nRun = 0;
+function runParser(parser, mutate) {
+  const dst = mkdtempSync(join(work, 'run-' + (nRun++) + '-'));
+  cpSync(FIX, dst, { recursive: true });
+  for (const f of ['summary.csv', 'summary.md']) { if (existsSync(join(dst, f))) unlinkSync(join(dst, f)); }
+  if (mutate) mutate(dst);
+  const r = spawnSync(PWSH, ['-NoProfile', '-NonInteractive', '-File', parser, '-RunDir', dst], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const csv = existsSync(join(dst, 'summary.csv')) ? readFileSync(join(dst, 'summary.csv'), 'utf8') : '';
+  const md = existsSync(join(dst, 'summary.md')) ? readFileSync(join(dst, 'summary.md'), 'utf8') : '';
+  return { code: r.status, out: (r.stdout || '') + (r.stderr || ''), csv, md, rows: parseCsv(csv), dir: dst };
+}
+function parseCsv(text) {
+  const rows = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(cell); cell = ''; }
+    else if (c === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += c;
+  }
+  return rows.slice(1).map((r) => ({ step: r[0], metric: r[1], n: r[2], median: r[3], min: r[4], max: r[5], unit: r[6], note: r[7], files: r[8] || '' }));
+}
+const results = [];
+const ok = (name, cond, detail) => { results.push([name, !!cond]); console.log((cond ? '  ok   ' : '  FAIL ') + name + (cond ? '' : ' — ' + String(detail).slice(0, 1500))); };
+const F = (o) => Object.entries(o).filter(([, v]) => v !== true).map(([k]) => k);
+const J = (d) => JSON.parse(readFileSync(join(d, 'run.json'), 'utf8'));
+const W = (d, o) => writeFileSync(join(d, 'run.json'), JSON.stringify(o, null, 2));
+const st = (j, s) => j.memTour.states.find((x) => x.state === s);
+const rowOf = (res, step, metric) => res.rows.find((r) => r.step === step && r.metric === metric) || { median: '<row missing>', note: '<row missing>', files: '' };
+const tourLine = (md) => (md.split('\n').find((l) => l.startsWith('Tour: ')) || '');
+const noFiles = (rows) => rows.map((r) => [r.step, r.metric, r.n, r.median, r.min, r.max, r.unit, r.note].join('|'));
+const P = (s, k) => 'android-walk-mem-tour-' + s + '-p' + k + '.txt';
+
+// The split of tour-valid: s1 (4 lines) = p1 [1], p2 [2], p3 [3], own [4]; s2 (28 lines) = p1 [1..12], p2 [13..20], own [21..28].
+const SPLIT = { s1: [[0, 1], [1, 2], [2, 3], [3, 4]], s2: [[0, 12], [12, 20], [20, 28]] };
+function split(d, { pulls = false } = {}) {
+  for (const [s, cuts] of Object.entries(SPLIT)) {
+    const own = join(d, 'android-walk-mem-tour-' + s + '.txt');
+    const ls = readFileSync(own, 'latin1').split('\n').filter((l, i, a) => i < a.length - 1 || l !== '');
+    if (ls.length !== cuts[cuts.length - 1][1]) throw new Error(s + ' has ' + ls.length + ' lines, the split expects ' + cuts[cuts.length - 1][1]);
+    cuts.forEach(([a, b], k) => writeFileSync(k === cuts.length - 1 ? own : join(d, P(s, k + 1)), ls.slice(a, b).map((l) => l + '\n').join(''), 'latin1'));
+  }
+  const j = J(d);
+  j.memTour.partOpens = 8; j.memTour.partViewer = 4;
+  st(j, 's1').parts = [P('s1', 1), P('s1', 2), P('s1', 3)];
+  st(j, 's2').parts = [P('s2', 1), P('s2', 2)];
+  if (pulls) {
+    const e = (file, n) => ({ file, phoneLines: 100 + n, candidates: 10 + n, lines: n, logcatMs: 12, prefilterMs: 3, filterMs: 40 });
+    st(j, 's0').pulls = [e('android-walk-mem-tour-s0.txt', 4)];
+    st(j, 's1').pulls = [e(P('s1', 1), 1), e(P('s1', 2), 1), e(P('s1', 3), 1), e('android-walk-mem-tour-s1.txt', 1)];
+    st(j, 's2').pulls = [e('android-walk-mem-tour-s2-open.txt', 2), e(P('s2', 1), 12), e(P('s2', 2), 8), e('android-walk-mem-tour-s2.txt', 8)];
+    st(j, 's3').pulls = [{ file: '../android-walk-mem-tour-s3.txt', phoneLines: 1.5, candidates: -1, lines: '4', logcatMs: 1e13, prefilterMs: 0, filterMs: 0 }];
+  }
+  W(d, j);
+}
+const META = ['Unknown Pss', 'TOTAL PSS', 'Native Heap Alloc', 'WebViews', 'dev up', 'dev gc0', 'dev heapkb', 'dev wv'];
+
+const U = runParser(PARSER);                         // the unsplit fixture, the parser under test
+
+/* ── c1 · every line counted once ── */
+if (want('c1')) {
+  const S = runParser(PARSER, (d) => split(d));
+  const T = runParser(PARSER, (d) => split(d, { pulls: true }));
+  const md = T.md.split('\n'), it = md.indexOf('### Log pulls (the tour)');
+  const rows = it < 0 ? [] : md.slice(it + 4).filter((l) => l.startsWith('| '));
+  const t = {
+    unsplitValid: /^Tour: VALID\s*$/m.test(U.md) && U.rows.length > 100,
+    sameRows: JSON.stringify(noFiles(S.rows)) === JSON.stringify(noFiles(U.rows)),
+    viewerOverParts: rowOf(S, 'mem-tour s2', 'viewer opens').median === '10' && rowOf(S, 'mem-tour s2', 'page requests').median === '1',
+    devFromOwnPull: ['dev up', 'dev gc0', 'dev heapkb'].every((m) => rowOf(S, 'mem-tour s2', m).median === rowOf(U, 'mem-tour s2', m).median && rowOf(S, 'mem-tour s2', m).median !== 'n/a'),
+    partFilesListed: [P('s1', 1), P('s1', 2), P('s1', 3), P('s2', 1), P('s2', 2)].every((f) => S.md.split('\n').filter((l) => l === '- `' + f + '`').length === 1) && !/-p[0-9]\.txt/.test(U.md) && !/-p[0-9]\.txt/.test(S.csv),
+    valid: /^Tour: VALID\s*$/m.test(S.md) && S.code === U.code,
+    sameRowsWithPulls: JSON.stringify(noFiles(T.rows)) === JSON.stringify(noFiles(U.rows)) && T.csv === S.csv,
+    table: it > 0 && md[it + 2] === '| state | file | lines on the phone | candidates | pulled lines | logcat ms | prefilter ms | filter ms |' && rows.length === 10
+      && rows[1] === '| `s1` | `android-walk-mem-tour-s1-p1.txt` | 101 | 11 | 1 | 12 | 3 | 40 |' && rows[5] === '| `s2` | `android-walk-mem-tour-s2-open.txt` | 102 | 12 | 2 | 12 | 3 | 40 |'
+      && rows[9] === '| `s3` | not readable | not readable | not readable | not readable | not readable | 0 | 0 |',
+    noTableWithoutPulls: !S.md.includes('### Log pulls (the tour)'),
+  };
+  ok('c1 countedOnce (s1 p1..p3 + own, s2 p1 p2 + own: every row = the unsplit run, viewer opens 10 over the parts, the dev rows from the last line, Tour: VALID, the Log pulls table)', F(t).length === 0,
+    JSON.stringify(F(t)) + ' viewer=' + rowOf(S, 'mem-tour s2', 'viewer opens').median + ' ' + tourLine(S.md) + '\n' + JSON.stringify(noFiles(S.rows).filter((x, i) => x !== noFiles(U.rows)[i]).slice(0, 4)) + '\n' + rows.join('\n') + '\n' + S.out.slice(-600));
+}
+
+/* ── c2 · a missing part file ── */
+if (want('c2')) {
+  const X = runParser(PARSER, (d) => { split(d); rmSync(join(d, P('s1', 2))); });
+  const why = 's1: log part 2 missing';
+  const t = {
+    s1NoData: META.filter((m) => !m.startsWith('dev ')).every((m) => rowOf(X, 'mem-tour s1', m).median === 'no data' && rowOf(X, 'mem-tour s1', m).note.includes(why)),
+    notValid: tourLine(X.md).startsWith('Tour: NOT VALID') && tourLine(X.md).includes(why) && X.code === 2,
+    othersKept: ['mem-tour s0', 'mem-tour s3'].every((s) => META.every((m) => rowOf(X, s, m).median === rowOf(U, s, m).median)),
+  };
+  ok('c2 missingPart (s1 part 2 deleted: s1 NO DATA "' + why + '", Tour: NOT VALID, s0 / s3 unchanged)', F(t).length === 0, JSON.stringify(F(t)) + ' ' + tourLine(X.md) + ' | ' + JSON.stringify(rowOf(X, 'mem-tour s1', 'Unknown Pss')));
+}
+
+/* ── c3 · a parts list that is not the expected one ── */
+if (want('c3')) {
+  const X = runParser(PARSER, (d) => { split(d); const j = J(d); st(j, 's2').parts = [P('s2', 1)]; W(d, j); });
+  const Y = runParser(PARSER, (d) => { split(d); const j = J(d); st(j, 's2').parts = [P('s2', 2), P('s2', 1)]; W(d, j); });
+  const why1 = 's2: the log parts are not the expected parts (1 of 2)', why2 = 's2: the log parts are not the expected parts (2 of 2)';
+  const t = {
+    s2NoData: ['Unknown Pss', 'TOTAL PSS', 'WebViews'].every((m) => rowOf(X, 'mem-tour s2', m).median === 'no data' && rowOf(X, 'mem-tour s2', m).note.includes(why1)),
+    notValid: tourLine(X.md).startsWith('Tour: NOT VALID') && tourLine(X.md).includes(why1),
+    order: ['Unknown Pss', 'TOTAL PSS'].every((m) => rowOf(Y, 'mem-tour s2', m).median === 'no data' && rowOf(Y, 'mem-tour s2', m).note.includes(why2)) && tourLine(Y.md).includes(why2),
+    s1Kept: META.every((m) => rowOf(X, 'mem-tour s1', m).median === rowOf(U, 'mem-tour s1', m).median),
+  };
+  ok('c3 wrongList (s2 parts [p1] of 2, [p2, p1]: s2 NO DATA with the reason, Tour: NOT VALID, s1 unchanged)', F(t).length === 0, JSON.stringify(F(t)) + ' ' + tourLine(X.md) + ' | ' + tourLine(Y.md) + ' | ' + JSON.stringify(rowOf(X, 'mem-tour s2', 'Unknown Pss')));
+}
+
+/* ── c4 · only one part key ── */
+if (want('c4')) {
+  const X = runParser(PARSER, (d) => { split(d); const j = J(d); delete j.memTour.partViewer; W(d, j); });
+  const why = 'memTour part keys not readable';
+  const tl = tourLine(X.md);
+  const t = {
+    s1s2NoData: ['mem-tour s1', 'mem-tour s2'].every((s) => rowOf(X, s, 'Unknown Pss').median === 'no data' && rowOf(X, s, 'Unknown Pss').note.includes(why)),
+    onceInReasons: tl.startsWith('Tour: NOT VALID') && tl.split(why).length === 2,
+    s0Kept: META.every((m) => rowOf(X, 'mem-tour s0', m).median === rowOf(U, 'mem-tour s0', m).median),
+  };
+  ok('c4 oneKey (partOpens without partViewer: "' + why + '" for s1 and s2, once in the reasons, Tour: NOT VALID)', F(t).length === 0, JSON.stringify(F(t)) + ' ' + tl);
+}
+
+/* ── c5 · an old run parses byte for byte as before ── */
+if (want('c5')) {
+  const B = runParser(BASE);
+  const norm = (md) => md.split('\n').filter((l) => !l.startsWith('- Parsed (PC time):')).join('\n').split(B.dir).join('<DIR>');
+  const normN = (md, dir) => md.split('\n').filter((l) => !l.startsWith('- Parsed (PC time):')).join('\n').split(dir).join('<DIR>');
+  const t = {
+    csvSame: U.csv.length > 1000 && U.csv === B.csv,
+    mdSame: normN(U.md, U.dir) === norm(B.md),
+    exitSame: U.code === B.code,
+  };
+  ok('c5 oldRun (the fixture without part keys: summary.csv and summary.md byte-identical to the base parser ' + BASE_REF + ', the same exit)', F(t).length === 0, JSON.stringify(F(t)) + ' exit ' + U.code + ' vs ' + B.code);
+}
+
+/* ── c6 · the expected count follows asked / viewer opens (the two formulas) ── */
+if (want('c6')) {
+  // s1 asked = opened = 32: floor(31 / 8) = 3 parts (p1..p3 given: no parts reason); s2 viewerAsked = viewerOpened = 8: floor(min(8, 7) / 4) = 1
+  // part, but p1 p2 are given: `s2: the log parts are not the expected parts (2 of 1)`.
+  const X = runParser(PARSER, (d) => { split(d); const j = J(d); j.memTour.s1 = { asked: 32, opened: 32 }; j.memTour.s2.viewerAsked = 8; j.memTour.s2.viewerOpened = 8; W(d, j); });
+  const tl = tourLine(X.md);
+  const t = {
+    s2Reason: tl.startsWith('Tour: NOT VALID') && tl.includes('s2: the log parts are not the expected parts (2 of 1)'),
+    noS1Reason: !tl.includes('s1: the log parts') && !tl.includes('s1: log part'),
+    s1Rows: rowOf(X, 'mem-tour s1', 'Unknown Pss').median === rowOf(U, 'mem-tour s1', 'Unknown Pss').median,
+  };
+  ok('c6 plan (s1 asked 32 -> 3 parts, s2 8 of 8 viewer opens -> 1 part: p1 p2 = "2 of 1")', F(t).length === 0, JSON.stringify(F(t)) + ' ' + tl);
+}
+
+const fails = results.filter(([, v]) => !v).length;
+console.log('\nc-parser-run (tourfix): ' + (results.length - fails) + ' / ' + results.length + ' ok' + (fails ? ' — ' + fails + ' FAIL' : ''));
+process.exit(fails ? 1 : 0);

@@ -56,6 +56,10 @@
  *   I-3a rule, h4 / h4c (the table cuts end at the new closings; X-SeedPagesGate 3 -> 4 references), m1 (legend hash; defsClosing added), n1 (X-SeedFirstPage), o1 (both statement hashes); the exported cutParen takes the closing, stripText cuts the HistorySeedDefs table at its own closing.
  * 2026-11-28 (memtour, scope E; re-based after a look at `git diff e3d69266 -- scripts/device/`, #1596): the batch adds the opt-in step mem-tour. stripText takes the batch's parts out as it does for the fixb3 parts, BY NAME and by line start (no wildcard), so BASE_DRV_VIEW_SHA and BASE_PAR_VIEW_SHA keep their base values: the 27 driver functions and the 21 parser functions the diff adds, the two usage / load blocks of the step, the three parser arrays, the single constants / state lines and the Invoke-Main blocks and lines (MEMTOUR_* lists), the two changed step-list lines and the changed sweep line put back (backDrv), the changed `$RunDir,` and `$re` lines put back (backPar). Re-based: d4 (Clear-FileStepPngs sites 7 -> 8 + the `mem-tour` sweep names), m1 (the sweep line's new text; two context hashes: the next statement is a memtour line), o1 (27 steps, mem-tour after mem-photos), o3 (Initialize-Allowlist = the base + exactly the three named statements; the two new shapes run through the extracted list, near misses refused), p1 (the parser parameters RunDir, Compare, Hand; the shadow self-test for the two new ones).
  * Re-based again after review round 1 of memtour (after a look at `git diff e3d69266 -- scripts/device/`): the driver functions Get-MemTourFocus and Get-MemTourStepsText join MEMTOUR_DRV_FNS by name (29), the parser lines `$script:TourZeroLabels = ` and `$script:TourZeroNote = ` join MEMTOUR_ADDED_PAR, and the one changed old line, the `walk:` console line of Invoke-Walk, is put back to its base text in backDrv (exactly that line, exactly the one call replaced). The other changes of the round are inside functions already in the lists (Invoke-MemTourS4 / Reads / Door, Get-MemTbl, New-TourRowsOf, Get-TourModel).
+ * tourfix (re-based after a look at `git diff e2cc4ca9 -- scripts/device/`, #1596): stripText first runs stripTourfix, which takes out the tour's log
+ *   pull by NAME and by exact statement text (TOURFIX_* lists: four driver and five parser functions, the single lines, the `p=` branch of
+ *   Test-ShellAllowed, the MemTourKeys row put back to its memtour form), so the memtour lists and both base view hashes apply unchanged (o1 and
+ *   photo1a c8 stay on their values); o3 admits the one rm line and the `p=` branch.
  * Deliberate breaks (#802): the builder's report, one one-token mutation per key in a full copy. */
 import { createHash } from 'node:crypto';
 
@@ -104,6 +108,42 @@ export const MEMTOUR_DRV_BLOCKS = ["if ($want -contains 'mem-tour') {", "if ($sc
 export const MEMTOUR_ADDED_DRV = ['$script:MemTourKeys = [ordered]@{', 'memTourOpens = @(1, 50); memTourViewerOpens = @(1, 20); memTourTopSwipes = @(0, 40) }', '$script:MemTourTextSeeds = ', '$script:MemTourPhotoSeed = ', '$script:MemTourStates = ', '$script:MemTourLinePrefix = ', '$script:MemTourReadRe = ', '$script:MemTourMediaRe = ',
   '$script:MemTourFrontWaitSec = ', '$script:MemTour = $null', '$script:MemTourEnded = $false', "$script:MemTourRecover = ''", '$script:MemTourShotN = 0',
   "if ($Step -ceq 'mem-tour') { $need = @(", "elseif ($kind -eq 'mtime') {", "if ($null -ne $script:MemTour) { $doc['memTour'] = Get-MemTourDoc }", "elseif ($s -eq 'mem-tour') { $sum += Get-MemTourEstimateSec }", "elseif ($s -eq 'mem-tour') { Invoke-MemTourStep }"];
+// ★ tourfix re-base (after a look at `git diff e2cc4ca9 -- scripts/device/adb-walk.ps1`, #1596): the tour's log pull is taken out FIRST, by NAME and by
+// line start (no wildcard; as the lists below, a mutated added line is still removed, so o1 stays about the OLD statements), and the memtour lists then
+// apply to the text of the memtour tree unchanged: the four functions the diff adds, the single script-level lines (the two phone files, the prefilter,
+// the answer regex), the rm line of the two pull files in ShellAllow, the two Restore-Phone rm lines, the `p=` branch of Test-ShellAllowed (the block
+// that starts right after the printable-ASCII check; its 8 statements are held by o3 and the allowlist pins), and the MemTourKeys row put back to its
+// memtour form (the last row loses exactly the three new ranges). The changed *-MemTour* functions are removed by name by the memtour list. Nothing
+// else of tourfix is admitted.
+export const TOURFIX_DRV_FNS = ['Get-TourPullCmd', 'Stop-TourLog', 'Save-TourLog', 'Invoke-MemTourPart'];
+export const TOURFIX_DRV_LINES = ['$script:PhoneRaw = ', '$script:PhoneCand = ', '$script:TourPrefilter = ', '$script:TourAnswerRe = ', "'^rm -f /data/local/tmp/adbwalk-(raw|",
+  "try { [void](Invoke-Shell ('rm -f ' + $script:PhoneRaw", "try { [void](Invoke-Shell ('rm -f ' + $script:PhoneCand", 'memTourPartViewer = '];
+export const TOURFIX_RM_ALLOW = "'^rm -f /data/local/tmp/adbwalk-(raw|cand)\\.txt\\z',";   // the exact rm line (o3)
+export const TOURFIX_SA_HEAD = "if ($Cmd.StartsWith('p=', [System.StringComparison]::Ordinal)) {";
+export const TOURFIX_SA_BRANCH = [TOURFIX_SA_HEAD, "if ($Cmd -cmatch '^p=([0-9]{1,9}); ') {", '$tp = Get-TourPullCmd $Matches[1]', 'if (-not $tp) { return $false }', 'return (Test-Ordinal $Cmd $tp)', '}', 'return $false', '}'];
+export const TOURFIX_KEYS_NOW = 'memTourOpens = @(1, 50); memTourViewerOpens = @(1, 20); memTourTopSwipes = @(0, 40); memTourPullSec';
+export const TOURFIX_KEYS_BACK = 'memTourOpens = @(1, 50); memTourViewerOpens = @(1, 20); memTourTopSwipes = @(0, 40) }';
+// the parser: the five functions the diff adds, the part-name line of Test-SafeName and the one Invoke-Main line of the table "Log pulls (the tour)" (by line
+// start); Get-TourFlagsDiffer / Get-TourModel (changed) are removed by name by the memtour list.
+export const TOURFIX_PAR_FNS = ['Get-TourPartPlan', 'Read-TourStateLog', 'Format-TourWhole', 'Format-TourPullRow', 'Format-TourPulls'];
+export const TOURFIX_PAR_LINES = ["$tourAlt = $tourAlt + '|android-walk-mem-tour-", 'if ($null -ne $tour) { [void]$md.Append((Format-TourPulls '];
+const dropStart = (ls, want) => { const j = ls.findIndex((l) => l.trim().startsWith(want)); if (j >= 0) ls.splice(j, 1); else ls.push('#MISSING ' + want); };
+export function stripTourfix(dCode, pCode) {
+  let d = dCode;
+  for (const n of TOURFIX_DRV_FNS) { const w = fnWhole(d, n); d = w ? d.replace(w, '') : d + '\n#MISSING ' + n; }
+  const ia = d.indexOf("if ($Cmd -cmatch '[^\\x20-\\x7E]') { return $false }\n");
+  const ib = d.indexOf(TOURFIX_SA_HEAD);
+  d = (ia > 0 && ib > ia && d.slice(ia, ib).split('\n').length === 2) ? cutBlock(d, TOURFIX_SA_HEAD) : d + '\n#MISSING the p= branch';
+  const dl = d.split('\n');
+  for (const a of TOURFIX_DRV_LINES) dropStart(dl, a);
+  const kk = dl.findIndex((l) => l.trim().startsWith(TOURFIX_KEYS_NOW));
+  if (kk >= 0) dl[kk] = dl[kk].slice(0, dl[kk].indexOf(TOURFIX_KEYS_NOW)) + TOURFIX_KEYS_BACK; else dl.push('#MISSING ' + TOURFIX_KEYS_NOW);
+  let p = pCode;
+  for (const n of TOURFIX_PAR_FNS) { const w = fnWhole(p, n); p = w ? p.replace(w, '') : p + '\n#MISSING ' + n; }
+  const pl = p.split('\n');
+  for (const a of TOURFIX_PAR_LINES) dropStart(pl, a);
+  return { d: dl.join('\n'), p: pl.join('\n') };
+}
 export const NEW_DRV_FNS = ['Invoke-HistorySeedStep', 'Invoke-HistorySeedRestart', 'Invoke-HistorySeedRep', 'Invoke-CalAccountScroll', 'Invoke-CalHubBack', 'Clear-CalAccountPng', ...MEMTOUR_DRV_FNS];   // + memtour (see above)
 export const DRV_BLOCKS = ["if ($PSBoundParameters.ContainsKey('HistorySeed')) {", "if (-not (Get-ScreenGap 'accountScrolled') -and -not (Get-TapGap 'accountDownloads')) {", ...MEMTOUR_DRV_BLOCKS];   // the -HistorySeed usage block; the load-time refusal of a weak accountScrolled (review round 1 m4)
 export const ADDED_DRV = [   // single driver lines (found by their start, so a mutated added line is still removed: o1 is about the OLD statements)
@@ -174,7 +214,8 @@ export const PAR_BLOCKS = ['if ($histSeedK -ge 0) {', ...MEMTOUR_PAR_BLOCKS];
 // The text of both scripts WITHOUT this batch: its added parts removed, its two changed lines put back to the base form. Indentation and
 // everything else of the old statements is kept (comments are dropped by code()), so an OLDER pin (photo1a c8) can run its own removal on it.
 export function stripText(drv, par) {
-  let d = code(drv);
+  const tf = stripTourfix(code(drv), code(par));   // re-based for tourfix: its parts out first (the text of the memtour tree, comments dropped)
+  let d = tf.d;
   for (const n of NEW_DRV_FNS) { const w = fnWhole(d, n); d = w ? d.replace(w, '') : d + '\n#MISSING ' + n; }
   for (const b of DRV_BLOCKS) d = cutBlock(d, b);
   // the inserted block of Invoke-DownloadsRep: everything between the `settings` gate and `logcat -c` (the anchors are OLD statements)
@@ -185,7 +226,7 @@ export function stripText(drv, par) {
   d = (a1 < 0 || a2 < a1e) ? d + '\n#MISSING downloads block' : d.replace(DL, DL.slice(0, a1e) + DL.slice(a2));
   const dl = d.split('\n');
   for (const a of ADDED_DRV) { const j = dl.findIndex((l) => hit(l.trim(), a)); if (j >= 0) dl.splice(j, 1); else dl.push('#MISSING ' + a); }
-  let p = code(par);
+  let p = tf.p;
   for (const n of NEW_PAR_FNS) { const w = fnWhole(p, n); p = w ? p.replace(w, '') : p + '\n#MISSING ' + n; }
   for (const b of PAR_BLOCKS) p = cutBlock(p, b);
   p = cutParen(p, '$script:HistorySeedDefs = @(', SEED_DEFS_CLOSE);
@@ -770,9 +811,12 @@ export default async function (h) {
   const o3 = {
     found: allowFn.length > 0,
     // ★ walktools2 re-base (2026-11-23): Test-ShellAllowed, Assert-AdbCommand and Get-LogPullCmd stay byte-identical to the base; Initialize-Allowlist = the base + exactly ONE statement, `$script:WatchEventsCmd,` (once): without that line its statements hash to the base value again (the exact string of the command is held by pins-walktools2/b-coldwatch k1)
-    allowlistFrozen: ['Test-ShellAllowed', 'Assert-AdbCommand', 'Get-LogPullCmd'].every((n) => fnSha(DRV, n) === BASE_FN_SHA[n])
+    // ★ tourfix re-base (after a look at `git diff e2cc4ca9 -- scripts/device/adb-walk.ps1`): Test-ShellAllowed = the base + exactly the 8 statements of the `p=` branch (TOURFIX_SA_BRANCH) right after the printable-ASCII check; without them it hashes to the base value again (the tour pull command itself: pins-tourfix/a-pull p1 / p2)
+    allowlistFrozen: ['Assert-AdbCommand', 'Get-LogPullCmd'].every((n) => fnSha(DRV, n) === BASE_FN_SHA[n])
+      && (() => { const st = fnStm(code(DRV), 'Test-ShellAllowed'); const k = st.indexOf("if ($Cmd -cmatch '[^\\x20-\\x7E]') { return $false }"); return k > 0 && JSON.stringify(st.slice(k + 1, k + 1 + TOURFIX_SA_BRANCH.length)) === JSON.stringify(TOURFIX_SA_BRANCH) && sha(st.slice(0, k + 1).concat(st.slice(k + 1 + TOURFIX_SA_BRANCH.length)).join('\n')) === BASE_FN_SHA['Test-ShellAllowed']; })()
       // ★ memtour re-base (2026-11-28; after a look at `git diff e3d69266 -- scripts/device/adb-walk.ps1`): Initialize-Allowlist = the base + exactly THREE statements, each once: `$script:WatchEventsCmd,` (walktools2) and the two memtour ShellAllow strings below; without them its statements hash to the base value again
-      && (() => { const st = fnStm(code(DRV), 'Initialize-Allowlist'); const ADDED = ['$script:WatchEventsCmd,', MEMTOUR_ALLOW_TAG, MEMTOUR_ALLOW_HIDDEN]; return ADDED.every((a) => st.filter((l) => l === a).length === 1) && sha(st.filter((l) => !ADDED.includes(l)).join('\n')) === BASE_FN_SHA['Initialize-Allowlist']; })(),
+      // ★ tourfix re-base (after a look at the diff): + exactly ONE more statement, the rm line of the two tour pull files (TOURFIX_RM_ALLOW), once
+      && (() => { const st = fnStm(code(DRV), 'Initialize-Allowlist'); const ADDED = ['$script:WatchEventsCmd,', MEMTOUR_ALLOW_TAG, MEMTOUR_ALLOW_HIDDEN, TOURFIX_RM_ALLOW]; return ADDED.every((a) => st.filter((l) => l === a).length === 1) && sha(st.filter((l) => !ADDED.includes(l)).join('\n')) === BASE_FN_SHA['Initialize-Allowlist']; })(),
     newCommandsOnlyKnown: (() => {
       const cmds = [...(newBody + fnD('Invoke-CalAccountScroll') + fnD('Invoke-CalHubBack')).matchAll(/Invoke-(?:Shell|ShellReq|CalInput)[^\n]*?\(?'((?:am|input|logcat|date)[^']*)'/g)].map((m) => m[1]);
       return cmds.length > 0 && cmds.every((c) => !/^(am force-stop|pm |rm |kill|input text|settings)/.test(c));
@@ -786,7 +830,7 @@ export default async function (h) {
     refusesText: !passes('input text 1234') && !passes('pm clear com.ixilabs.spixi.dev') && !passes('input swipe 540 2000 540 400'),
   };
   ok(F(o3).length === 0,
-    '★ fixb3 walk (o3 allowlist): NO new adb command shape except the two of memtour (the memtag start `--es memtag s[0-5]( --es gc 1)?` and `am send-trim-memory <pkg> HIDDEN`, re-based after a look at the diff; Initialize-Allowlist = the base + exactly the WatchEventsCmd statement and those two) — Initialize-Allowlist, Test-ShellAllowed, Assert-AdbCommand and Get-LogPullCmd are byte-identical to the base (SHA-256 of their statements), the shapes the new code sends (logcat -c, the stamped / plain input swipe and tap, BACK, the fa intent with a derived address, the existing loadmore count poll) pass the extracted allowlist run in JavaScript, and `input text`, `pm clear` and a short swipe are refused — failing: ' + JSON.stringify(F(o3)));
+    '★ fixb3 walk (o3 allowlist): NO new adb command shape except the two of memtour (the memtag start `--es memtag s[0-5]( --es gc 1)?` and `am send-trim-memory <pkg> HIDDEN`, re-based after a look at the diff; Initialize-Allowlist = the base + exactly the WatchEventsCmd statement and those two) and the two of tourfix (the rm line of the two tour pull files in Initialize-Allowlist; the `p=` branch of Test-ShellAllowed, 8 statements right after the printable-ASCII check, re-based after a look at the diff) — Initialize-Allowlist, Test-ShellAllowed, Assert-AdbCommand and Get-LogPullCmd are byte-identical to the base (SHA-256 of their statements), the shapes the new code sends (logcat -c, the stamped / plain input swipe and tap, BACK, the fa intent with a derived address, the existing loadmore count poll) pass the extracted allowlist run in JavaScript, and `input text`, `pm clear` and a short swipe are refused — failing: ' + JSON.stringify(F(o3)));
   /* ── p1 · operator block 2026-11-22: no script-scope variable has the name of a script parameter ── */
   // The first walk run of the operator block stopped at once ("driver failure: RuntimeException (line 1348)"): the script parameter
   // `[string[]]$HistorySeed` IS the script-scope variable `$script:HistorySeed`, so `$script:HistorySeed = -1` kept the [string[]] type

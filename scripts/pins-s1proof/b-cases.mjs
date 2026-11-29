@@ -47,7 +47,9 @@
  * TemporaryGeneratedFile_), a header comment that becomes the generated-code marker, a code token in an inactive #if and
  * in an active and an inactive #else, >> / >>= / .. split by a space, a verbatim string that runs past #else in one
  * symbol view only (ANDROID; two and three symbols; two of 8 symbols; a symbol seen only in one view; a symbol named
- * only in #elif), code appended at the end (C# and JS), a file that became a symlink, diff.relative with --repo a
+ * only in #elif), code appended at the end (C# and JS), a file that became a symlink and a symlink that became a file,
+ * a mapped rename into a symlink and out of one (each symlink's target text is the code itself, so a read of the blob
+ * would say EQUAL), diff.relative with --repo a
  * subfolder, a GIT_DIR of another repository, core.worktree set to another repository, a tag named like the head blob's
  * short id, --js code, --js regex with //, a JS statement moved to its own line, a line break (LF, U+2028, U+2029, CR)
  * in a comment after return, a JS head that parses only in another goal, a JS comment that only the script goal reads
@@ -374,6 +376,22 @@ export default async function ({ ok, root }) {
     pass('P comment-only, 10 symbols (the limit)', mk({ [A]: SYMS(10, 'one') }, { [A]: SYMS(10, 'two') }));
     brk('B a string past a directive in an 8-symbol file', mk({ [A]: SYMS(7, 'x') + HOLE('S3 && SPIXI_DEV_COEXIST', 'Good') }, { [A]: SYMS(7, 'x') + HOLE('S3 && SPIXI_DEV_COEXIST', 'Evil') }), /^DIFF   Spixi\/A\.cs \[symbols: S3 SPIXI_DEV_COEXIST\] · base Spixi\/A\.cs:\d+ "Good" \(IdentifierToken\) · head Spixi\/A\.cs:\d+ "Evil"/);
     brk('B a file became a symlink', mk({ [A]: X1, 'Spixi/L.cs': X1 }, { 'Spixi/L.cs': { symlink: 'A.cs' } }), /^MODE   Spixi\/L\.cs \(not a regular file on one side\)$/);
+    /* the mode checks of a mapped pair (either side a symlink) and of a changed file (the OLD side a symlink); a symlink
+     * of the base is put in the index only (its target text, here the code X1, is no path in the work tree) */
+    const mkIdx = (baseFiles, baseLinks, headFiles, headGone) => {
+      const repo = pjoin(tmp, 'r' + (++n)); mkdirSync(repo);
+      gitIn(repo, null, 'init', '-q', '-b', 'main', '--template=');
+      write(repo, baseFiles); for (const rel of Object.keys(baseFiles)) gitIn(repo, null, 'add', '--', rel);
+      for (const [rel, target] of Object.entries(baseLinks)) gitIn(repo, null, 'update-index', '--add', '--cacheinfo', '120000,' + gitIn(repo, target, 'hash-object', '-w', '--stdin') + ',' + rel);
+      gitIn(repo, null, 'commit', '-q', '-m', 'base');
+      for (const rel of headGone) gitIn(repo, null, 'update-index', '--force-remove', '--', rel);
+      write(repo, headFiles); for (const rel of Object.keys(headFiles)) gitIn(repo, null, 'add', '--', rel);
+      gitIn(repo, null, 'commit', '-q', '-m', 'head');
+      return repo;
+    };
+    brk('B a mapped rename into a symlink', mk({ [A]: X1 }, { [A]: null, 'Spixi/B.cs': { symlink: X1 } }), /^MODE   Spixi\/A\.cs → Spixi\/B\.cs \(not a regular file on one side\)$/, ['--rename-map', mapFile({ files: { [A]: 'Spixi/B.cs' } })]);
+    brk('B a mapped rename out of a symlink', mkIdx({ 'Spixi/K.cs': X1 }, { [A]: X1 }, { 'Spixi/B.cs': X1 }, [A]), /^MODE   Spixi\/A\.cs → Spixi\/B\.cs \(not a regular file on one side\)$/, ['--rename-map', mapFile({ files: { [A]: 'Spixi/B.cs' } })]);
+    brk('B a symlink became a file', mkIdx({ [A]: X1 }, { 'Spixi/L.cs': X1 }, { 'Spixi/L.cs': X1 }, []), /^MODE   Spixi\/L\.cs \(not a regular file on one side\)$/);
     brk('B --js code', mk({ 'src/a.js': '// c\nvar a = 1;\n' }, { 'src/a.js': '// c\nvar a = 2;\n' }), /^DIFF   src\/a\.js \[module\] · base src\/a\.js:2 "1" \(num\) · head src\/a\.js:2 "2" \(num\)$/, ['--js']);
     brk('B --js regex with escaped //', mk({ 'src/a.js': 'var r = /a\\/\\/b/; var k = 1;\n' }, { 'src/a.js': 'var r = /a\\/\\/c/; var k = 1;\n' }), /^DIFF   src\/a\.js \[module\] · base src\/a\.js:1 .*\(regexp\) · head src\/a\.js:1 .*\(regexp\)$/, ['--js']);
     brk('B --js regex with a bare //', mk({ 'src/a.js': 'var r = /a[//]b/; var k = 1;\n' }, { 'src/a.js': 'var r = /a[//]c/; var k = 1;\n' }), /^DIFF   src\/a\.js \[module\] · base src\/a\.js:1 "\/a\[\/\/\]b\/" \(regexp\) · head src\/a\.js:1 "\/a\[\/\/\]c\/" \(regexp\)$/, ['--js']);

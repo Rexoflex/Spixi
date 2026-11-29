@@ -11,7 +11,7 @@ no app code, no security-only pass). Prompt: project docs `claude/session-stage1
 - Branch `work/s1proof` from `redesign/frontend` @ `e3d69266` ("Merge pull request #32 from Rexoflex/work/train2").
 - Gates (cloud twin: Ixian-Core @ `097341a`, `npm ci` jsdom 29.1.1, .NET SDK 10.0.115 (Ubuntu `dotnet-sdk-10.0`), Roslyn
   5.0.0-2.26529.108, Node 22.23.5, `TZ=America/Los_Angeles`): base smoke `BASELINE OK 7657 / the 2 KNOWN` · final smoke
-  `BASELINE OK 7867 / the 2 KNOWN` (= 7657 + 210, the new pins) · CSH `pass=967 fail=0` (unchanged: no C# harness file) · both `--check` gates ✓ · cs-syntax-check 296 files ✓
+  the full smoke on `b693d77f` (run without `TZ=America/Los_Angeles`, across UTC midnight): 7865 pass + the 2 KNOWN + 2 rows of lesson L214 (`pins-s15/e-send-enter`, `pins-s20/p-send`: they fail in the first hour after local midnight; both modules pass alone) — 7867 = 7657 + 210 expected; the last full smoke with the TZ set was `BASELINE OK 7839 / the 2 KNOWN` on `795546e9` (= 7657 + 182) · CSH `pass=967 fail=0` (unchanged: no C# harness file) · both `--check` gates ✓ · cs-syntax-check 296 files ✓
   · `node scripts/size-check.mjs --base e3d69266 --head HEAD`: PASS (R1 app C# 0, src 0; R2 0, R5 0, R6 0).
 - ⚠ C# UNCOMPILED: none (no app C# file; the lexer project is built and run in the cloud twin).
 - Walk: none (cloud-only tooling; walk-debt exempt by the ★ text of #1472, ruling #1979 (2)).
@@ -22,8 +22,8 @@ no app code, no security-only pass). Prompt: project docs `claude/session-stage1
 1. `scripts/quality/tokeq/` — a `dotnet` console project (`Program.cs`, `tokeq.csproj`, `nuget.config` with every source
    cleared). It references `Microsoft.CodeAnalysis.dll` and `Microsoft.CodeAnalysis.CSharp.dll` from the running SDK's own
    compiler folder (`$(NetCoreRoot)sdk/$(NETCoreSdkVersion)/Roslyn/bincore/`); `tokeq version` exits 2 unless the loaded
-   copies equal those files byte for byte (#2181). Modes: `version`, `tokens <file>`, `checkmap <map>`, `compare
-   <manifest> [--map]`. The lexing rules: #2182.
+   copies equal those files byte for byte (#2181). Modes: `version`, `tokens <file>`, `checkmap <map>`, `capture <map> <list> [--keys]`,
+   `compare <manifest> [--map]`. The lexing rules: #2182.
 2. `scripts/quality/token-equal.mjs` — the command:
    `node scripts/quality/token-equal.mjs [--repo <dir>] --base <rev> --head <rev> [--rename-map <file>] [--js]`
    and `--tokens <file>`. Exit 0 = every changed app C# file (`isAppCs`) has equal tokens in every view; 1 = a

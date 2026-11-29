@@ -43,7 +43,7 @@ no lock file (the cloud refuses `api.nuget.org`, #2181: a question for Damir).
   review that it works and what it costs, not whether Damir should allow it
 
 ## 5 · Verdict
-(written when the loop closes)
+**NOT CLEAN at round 5 — CLEAN not claimed; the batch is NOT delivered (the prompt: not CLEAN at round 5 → stop, push nothing).** MAJOR per round, all readers: 11 → 15 → 15 → 8 → 4. The comment-only proof (the `s1words` use) had no MAJOR after round 1; every later MAJOR was in the rename map's binding checks, in pins, or (round 5, D) in the records.
 
 ### Round 1 (auditors A, B, C; fresh read-only Claude Opus, high effort) — NOT CLEAN: MAJOR 11 (A 2 · B 4 · C 5)
 The break-my-verdict reader D did not run in round 1: the three auditors already held 11 MAJOR on a tree that the fixes
@@ -123,3 +123,17 @@ the tracks would meet"). Every MAJOR is in the map's binding scan or its pins. M
 | B4-m2, A4-N1 | MINOR / NIT | an `…Attribute` key left as `[Foo]` in a compared file | fixed: LEFTOVER scans the compared head files too; the head comment says an attribute needs both forms in the map |
 | C4-m (q1, q3, q5, q9, q8/q12, q10/q11), C4-N (q13, q14) | MINOR / NIT | variant shapes of rules that had one row (`.CS`, a nine-patch stem, upper-case hex references, a XAML name on line 1, the strip-Attribute form, the build-file list, the Pattern loop reading its own set) | fixed: rows; the Pattern loop also compares a literal list |
 | D4-N1…N5, A4-N2…N4, B4-N | NIT | a XAML comment counts as a name (strict); a build file naming a path; wording; the contract's `capture` row; the records owed at export; `.axml` / `Resources/Images` not read; the lock pattern | fixed or stated in the head comment; the records land in the export |
+
+### Round 5 (A, B, C + break-my-verdict / records reader D; fresh read-only Claude Opus, high effort) — NOT CLEAN: MAJOR 4 (A 0 · B 3 · C 0 · D 1)
+A CLEAN (0 · 1 · 4; a fuzzer over all 336 tracked `.cs` files: 14,370 white-space / comment mutants, 0 false passes against
+a full parse in 7 configurations). C CLEAN (0 · 6 · 2; 25 own mutants, 13 killed, survivors only weaken best-effort shapes).
+| Id | Sev | Finding (short) | Disposition |
+|---|---|---|---|
+| B5-M1 (C5-m1) | MAJOR (C: MINOR) | `skippedFolder` treats `bin` / `obj` at any depth as skipped; MSBuild skips only the project's own `bin/` and `obj/` (checked with `dotnet msbuild -getItem:Compile`) | NOT fixed (stop). Fix direction: count `bin` / `obj` only as the first folder under `Spixi/`; dot folders at any depth |
+| B5-M2 | MAJOR | `isXaml` uses `.`, which does not match a line-break character in a path (git and macOS allow one) | NOT fixed. Fix direction: `[\s\S]*`, or two tests |
+| B5-M3 (C5-m2) | MAJOR (C: MINOR) | a directory symlink above a channel (`Spixi/Platforms/Android/Resources` → `res/`, `Spixi/Views` → `shared/`) is neither followed nor a row | NOT fixed. Fix direction: every mode-120000 entry under `spixi/` is a row |
+| D5-M1 | MAJOR (records) | the records quoted `BASELINE OK 7867` with the TZ, but the last run had no TZ (7865 + 2 L214 rows) | fixed in the local branch: the records quote what was observed |
+| D5-m1, D5-m2 | MINOR | the placeholders of #2187; the handoff's modes without `capture` | fixed in the local branch |
+| A5-m1 | MINOR | a map renames an `#if` symbol: a branch that holds only directives (`#nullable`, `#pragma`, `#line`) gives EQUAL though a build that defines the old symbol differs | NOT fixed. Fix direction: keep the map off directive tokens (strict), or mark a directive inactive in a symbol view |
+| B5-m1…m3, C5-m3…m6 | MINOR | `tizen` at any depth; JS build steps that read comment text (`build-demo-bundle`'s export regex); dotted Android values names; best-effort shapes without a row (a XAML name after `.`, a one-letter `…Attribute` stem, `.XML`, `nuget.config` in the build-file list) | NOT fixed; listed for the next round |
+| NITs | NIT | the capture usage text; `GIT_NO_REPLACE_OBJECTS` without a row; the RESULT wording; the CLAUDE.md bullet count; the 78 mutations only in builder-c's report | listed |

@@ -493,6 +493,6 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2183 🟡 | The git and map side; a map run proves lexical equality modulo the map — binding is proven by the platform compiles; CAPTURE / LEFTOVER are best-effort. |
 | #2184 | `--js` (acorn's parser, every goal of the base, the line breaks before a token). |
 | #2185 | The pins `pins-s1proof/a-lexer`, `b-cases` (210 rows; 78 mutations of the tool red). |
-| #2186 | The real-data run: two whole comment-only commits in `0e85a4b8..b3e20d04`; 1,063 file verdicts agree with `classifyCs`. |
-| #2187 | The review (#46, Claude Opus readers). |
-| #2188 | Session `s1proof` — the record. #2189 stays empty. |
+| #2186 | The real-data run: two commits comment-only on app C# in `0e85a4b8..b3e20d04`; 1,063 file verdicts agree with `classifyCs`. |
+| #2187 ⏳ | The review (#46, Claude Opus readers): NOT CLEAN at round 5 — not delivered. |
+| #2188 | Session `s1proof` — the record (stopped, not pushed). #2189 stays empty. |

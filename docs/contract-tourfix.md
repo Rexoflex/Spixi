@@ -184,7 +184,7 @@ phone files removed, `stay_on_while_plugged_in` restored; a = 127; an unreadable
 adb pull; k > r; c = 0 with an empty pulled log; a = 137 after an earlier note of the state (the FAILED line in the console and in
 walk.log); the PC-side line check (a pulled line that `$script:LogRe` refuses, and a binary-check answer `Binary file … matches`:
 `answer not consistent`, the local file removed, the tour ends); a toybox without `-a` (`prefilter exit 2`); NUL lines with `-a` (VALID); a pulled file that cannot be read on the PC. `scripts/pins-tourfix/c-parser-run.mjs` (by hand, pwsh): parts counted once (viewer opens over parts); a missing part
-file → that state NO DATA, NOT VALID; a missing s2 part → s3 and later withheld; a wrong parts list → NO DATA; an old run without
+file, or one over 4 MB → that state NO DATA, NOT VALID; a missing s2 part → s3 and later withheld; a wrong parts list → NO DATA; an old run without
 parts → byte-identical; a differing `[FLAGS]` line in a part → exit 4 (also with a wrong parts list); `-Compare` of two split runs
 = of the two unsplit runs; one part key alone or a key not a whole number ≥ 1 → `memTour part keys not readable`; the `− 1` of
 each formula; one expected part.

@@ -62,7 +62,8 @@ grep, or a `logcat` that did not end). It prints numbers only: no log line leave
 
 1. Open Spixi on the phone. Unlock it if it asks. Go to Chats.
    You should see: Chats with your test account.
-2. Run this line. It sets the phone's log buffer to 16 MB (as the tour does) and empties it.
+2. Run this line. It sets the phone's log buffer to 16 MB (as the tour does) and empties it. If the first command prints
+   that it failed: write the line into the note and go on (the counts can then be cut by a smaller buffer).
    ```
    adb -d logcat -G 16M; adb -d logcat -c
    ```

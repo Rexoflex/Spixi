@@ -4,7 +4,7 @@ File name: `docs/contract-<batch>.md`. The lead writes it BEFORE any agent start
 Every agent gets this file plus its own row. An agent that needs a file outside its row stops and asks the lead.
 
 ## 1 · Base
-- Tree: `work/<batch>` @ "<commit message>" · baseline: `BASELINE OK <n> / the 2 KNOWN (#136 · B3)` · CSH <n> ·
+- Tree: `work/<batch>` @ "<commit message>" · baseline: `smoke test CLEAN — <n> pass` (0 failures, #2192) · CSH <n> ·
   tools: jsdom 29.1.1 · eslint 10.14.0 · globals 17.14.0 · tree-sitter 0.25.1 · tree-sitter-c-sharp 0.23.5 (L160; they come from `npm ci`, the committed lock; never `npm audit fix`)
 - Must hold for everyone: the PARAMOUNT isolation invariant · C# touches no risky parts · the frozen bridge (#1312,
   #1478: own switch, old path = the fallback) · the security handover gate triggers · edit `src/`, never

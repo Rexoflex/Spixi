@@ -29,7 +29,7 @@ asked for on 2026-11-27, `claude/talk-rulings-2026-11-27-c.md`; Ctrl+F5 of 2026-
 ## Structure (keep it)
 - Title `Walk #<batch> — <platforms>`, one-line sub: what this walk checks.
 - **Before you start** (ordered list): pull / apply → FULL pipeline (bundle BEFORE shells) → smoke, expect
-  `BASELINE OK — <n> / the 2 KNOWN (#136 · B3)` = "your last count + this round's new checks" → wipe `Spixi\obj` +
+  `smoke test CLEAN — <n> pass` (0 failures, #2192) = "your last count + this round's new checks" → wipe `Spixi\obj` +
   `Spixi\bin` if C# changed — and on iPhone / Mac / Android also when the html changed (incremental builds do not repackage
   Raw html, #320/#449) → the build commands per platform (Windows = Visual Studio builds and the walk starts Spixi with **Ctrl+F5** (#1844 (1)), **never `dotnet build`** #663; Android
   `dotnet build Spixi\Spixi.csproj -f net10.0-android -c Debug` then `-t:Run`; iPhone `devicectl`; Mac

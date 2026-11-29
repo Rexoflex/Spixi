@@ -278,6 +278,14 @@ Safety rules (Assert-AdbCommand is an allowlist of every command shape this scri
   [FLAGS] line passes).
   Contact addresses and other Core lines do not match; tokens of [a-z0-9_.=-] could in theory still carry
   lower-case text, and the connect line carries the node host:port.
+- Batch tourfix: every pull of mem-tour sends ONE exact command (Get-TourPullCmd, matched by exact string equality) in three stages:
+  logcat of the app pid to the phone file /data/local/tmp/adbwalk-raw.txt, the fixed-string prefilter (grep -F of the six literals that
+  every branch of the filter needs) to /data/local/tmp/adbwalk-cand.txt, then the same grep -E filter to adbwalk-log.txt. Each stage
+  runs under the phone's own timeout -s 9 <memTourPullSec>; the local limit is 3 x memTourPullSec + 20 s; the one answer line (three
+  exit codes, two line counts, the phone clock) is checked and any other answer ends the tour with the three phone files removed. The
+  raw and candidate files are removed inside the command and in the finally (rm -f of exactly these two names) and are never pulled.
+  s1 pulls a part after every memTourPartOpens opens and s2 after every memTourPartViewer viewer opens
+  (android-walk-mem-tour-<state>-p<k>.txt, then logcat -c). What leaves the phone is unchanged: only lines that the filter passes.
 - a notification of another app does not take the focus and can appear in a screenshot: run.json records
   device.dnd (Do not disturb) and the script warns when it is off or unknown
 - the only "settings put" restores stay_on_while_plugged_in to the value read at the start
@@ -389,6 +397,10 @@ $script:TimingKeys = @('coldStartIdleSec', 'coldStartTimeoutSec', 'coldStartSett
 $script:PhoneShot = '/data/local/tmp/adbwalk-shot.png'
 $script:PhoneLog = '/data/local/tmp/adbwalk-log.txt'
 $script:PhoneFiles = @($script:PhoneShot, $script:PhoneLog)
+# Batch tourfix (contract I1): the two phone files of the tour pull command. They are NOT in PhoneFiles: they are never pulled; the
+# command removes them itself, and the fail-closed path and the finally remove them with rm -f.
+$script:PhoneRaw = '/data/local/tmp/adbwalk-raw.txt'
+$script:PhoneCand = '/data/local/tmp/adbwalk-cand.txt'
 # No space and no quote in the stamp format: the stamped shell commands stay quote-free.
 $script:StampCmd = 'date +%m-%dT%H:%M:%S.%N'
 $script:LogCmd = 'logcat -d -v threadtime -s DOTNET:I'
@@ -423,6 +435,10 @@ $script:FramePoll = @{
 $script:LogRe = '^[0-9]{2}-[0-9]{2} [0-9:.]{12} +[0-9]+ +[0-9]+ [A-Z] DOTNET *: [0-9]{2}-[0-9]{2} [0-9:.]{8,16}\|[A-Za-z]{1,10}\|[0-9]{1,6}: ((\[WEBVIEW\] [A-Z]{1,12} )?\[(P1|CDPERF)\] [a-z0-9_.=-]{1,40}( [a-z0-9_.=-]{1,40}){0,15}( \(file:///android_asset/html/[a-z.]{0,24}:[0-9]{1,6}\))?$|Starting Spixi [a-z0-9.-]{1,24} \([a-z0-9.-]{1,24}\)$|Network client connected to [A-Za-z0-9-]{1,24}(\.[A-Za-z0-9-]{1,24}){0,7}:[0-9]{1,5}$|Received Hello: Node version [0-9]{1,6}$|\[FLAGS\] warmidle=[01] sparerearm=[01] sparekeep=[01] noemptydetail=[01]$)'
 $script:LogPullPrefix = 'logcat -d --pid='
 $script:LogPullSuffix = ' -v threadtime -s DOTNET:I | grep -E ''' + $script:LogRe + ''' > /data/local/tmp/adbwalk-log.txt'
+# Batch tourfix (contract I1): the fixed-string prefilter of the tour pull. Every branch of $script:LogRe needs one of these six literals in
+# the message, so the prefilter only drops lines that the filter drops too. The answer line of the tour pull: nine whole numbers.
+$script:TourPrefilter = 'grep -F -e ''[P1]'' -e ''[CDPERF]'' -e ''Starting Spixi '' -e ''Network client connected to '' -e ''Received Hello: Node version '' -e ''[FLAGS] warmidle='''
+$script:TourAnswerRe = '^tourpull ([0-9]{1,3}) ([0-9]{1,3}) ([0-9]{1,3}) ([0-9]{1,9}) ([0-9]{1,9}) ([0-9]{1,20}) ([0-9]{1,20}) ([0-9]{1,20}) ([0-9]{1,20})\z'
 # Batch perfb1toggle (-Flags): time limits, the one pull name, the state line as the app logs it, the fixed stop texts.
 $script:FlagsStoredWaitSec = 30
 $script:FlagsStateWaitSec = 45
@@ -447,10 +463,12 @@ $script:WatchWaitSec = 10
 # no exception text, no other package name. Matched by exact string equality (PipedCmds), written to the existing phone file.
 $script:WatchEventRe = '^[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3} +[0-9]+ +[0-9]+ [A-Z] ((am_proc_start|am_proc_died|am_kill|am_crash|am_anr|am_wtf) *: \[[0-9]+(,[0-9]+)*,com\.ixilabs\.spixi\.dev(,-?[0-9]+)*[],]|killinfo *: \[-?[0-9]+(,-?[0-9]+)*)'
 $script:WatchEventsCmd = 'logcat -d -b events -v threadtime | grep -o -E ''' + $script:WatchEventRe + ''' > /data/local/tmp/adbwalk-log.txt'
-# Batch memtour (contract I4): the seven timing keys of the step mem-tour and their ranges (whole numbers). They are NOT in TimingKeys: an
-# absent key makes the step a gap ("no data", no input), a present key outside its range is a usage error when mem-tour is named in -Steps.
+# Batch memtour (contract I4) and batch tourfix (contract I4): the ten timing keys of the step mem-tour and their ranges (whole numbers). They
+# are NOT in TimingKeys: an absent key makes the step a gap ("no data", no input), a present key outside its range is a usage error when
+# mem-tour is named in -Steps.
 $script:MemTourKeys = [ordered]@{ memTourSettleSec = @(0, 900); memTourReadGapSec = @(0, 60); memTourTrimSec = @(0, 300); memTourBackgroundSec = @(0, 900);
-    memTourOpens = @(1, 50); memTourViewerOpens = @(1, 20); memTourTopSwipes = @(0, 40) }
+    memTourOpens = @(1, 50); memTourViewerOpens = @(1, 20); memTourTopSwipes = @(0, 40); memTourPullSec = @(5, 300); memTourPartOpens = @(1, 50);
+    memTourPartViewer = @(1, 20) }
 # The text seed chats of the dev seed (Spixi/Utils/SDevSeed.cs Count = 50: index 0..49); s1 opens index 0..memTourOpens-1 of them.
 $script:MemTourTextSeeds = 50
 # The photo chat of s2: Seed 56 (index 55; 100 messages, ONE older page).
@@ -744,6 +762,25 @@ function Invoke-Native([string]$File, [string]$ArgText, [int]$TimeoutSec) {
 
 function Get-LogPullCmd([string]$ProcId) { return ($script:LogPullPrefix + $ProcId + $script:LogPullSuffix) }
 
+function Get-TourPullCmd([string]$ProcId) {
+    # Batch tourfix (contract I1): the ONE tour pull command for this pid and N = timing.memTourPullSec, one line: logcat of the pid to the raw
+    # file, the fixed-string prefilter to the candidate file, the filter of the old pull ($script:LogRe unchanged) to the phone log; each stage
+    # under the phone's own timeout -s 9 N, its exit code and the phone clock kept; the line counts; the raw and candidate files removed; one
+    # answer line. '' (never equal to a sent command) when the pid is not 1..9 digits or N is not a whole number in its range.
+    if ($ProcId -cnotmatch '^[0-9]{1,9}\z') { return '' }
+    $nv = $script:Tm['memTourPullSec']
+    $nr = $script:MemTourKeys['memTourPullSec']
+    if (-not (Test-IsInt $nv) -or $nv -lt $nr[0] -or $nv -gt $nr[1]) { return '' }
+    $to = 'timeout -s 9 ' + ([int]$nv).ToString($script:Inv) + ' '
+    $raw = $script:PhoneRaw
+    $cand = $script:PhoneCand
+    $c = 'p=' + $ProcId + '; t0=$(date +%s%N); ' + $to + 'logcat -d --pid=$p -v threadtime -s DOTNET:I > ' + $raw + '; a=$?; t1=$(date +%s%N); '
+    $c += $to + $script:TourPrefilter + ' ' + $raw + ' > ' + $cand + '; b=$?; t2=$(date +%s%N); '
+    $c += $to + 'grep -E ''' + $script:LogRe + ''' ' + $cand + ' > ' + $script:PhoneLog + '; c=$?; t3=$(date +%s%N); '
+    $c += 'r=$(wc -l < ' + $raw + '); k=$(wc -l < ' + $cand + '); rm -f ' + $raw + ' ' + $cand + '; echo tourpull $a $b $c $r $k $t0 $t1 $t2 $t3'
+    return $c
+}
+
 function Initialize-Allowlist {
     # Every piped command the script sends, as a whole string; nothing else may hold a "|".
     $script:PipedCmds = @(
@@ -809,6 +846,7 @@ function Initialize-Allowlist {
         '^svc wifi (enable|disable)\z',
         '^screencap -p /data/local/tmp/adbwalk-shot\.png\z',
         '^rm -f /data/local/tmp/adbwalk-(shot\.png|log\.txt)\z',
+        '^rm -f /data/local/tmp/adbwalk-(raw|cand)\.txt\z',
         ('^pidof ' + $pe + '\z'),
         '^kill [0-9]{1,9}\z'
     )
@@ -820,6 +858,16 @@ function Test-ShellAllowed([string]$Cmd) {
     if ($script:ShellAllow.Count -eq 0) { return $false }
     # Printable ASCII only: no zero-width, soft hyphen, NUL or other look-alike in a shell string.
     if ($Cmd -cmatch '[^\x20-\x7E]') { return $false }
+    # The tour pull (batch tourfix, contract I1): built again from the pid of its head and compared as a whole string; any other command
+    # that starts with p= is refused.
+    if ($Cmd.StartsWith('p=', [System.StringComparison]::Ordinal)) {
+        if ($Cmd -cmatch '^p=([0-9]{1,9}); ') {
+            $tp = Get-TourPullCmd $Matches[1]
+            if (-not $tp) { return $false }
+            return (Test-Ordinal $Cmd $tp)
+        }
+        return $false
+    }
     # The filtered log pull: built again from the validated pid and compared as a whole string.
     if ($Cmd.StartsWith($script:LogPullPrefix, [System.StringComparison]::Ordinal)) {
         $rest = $Cmd.Substring($script:LogPullPrefix.Length)
@@ -1102,7 +1150,7 @@ function Get-StepGap([string]$Step) {
     # gaps keep their order and text). Item 4: history-seed-kNN needs the keys of history and the home check of the proven restart.
     if ($Step -eq 'downloads') { $need = @($need) + @('swipe:accountDownloads', 'screen:accountScrolled') }
     if ($Step -cmatch '\Ahistory-seed-k[0-9]{2}\z') { $need = @('swipe:historyOlder', 'screen:chat', 'screen:home', 'count:historyMaxSwipes') }
-    # Batch memtour (I4): the seven timing keys of the tour (an absent key is a gap), the three screens, the photo tap (taps.memPhotoTile when
+    # Batch memtour (I4): the timing keys of the tour ($script:MemTourKeys) (an absent key is a gap), the three screens, the photo tap (taps.memPhotoTile when
     # the key is present, else taps.photoTile), the history swipe and its count.
     if ($Step -ceq 'mem-tour') { $need = @('mtime:', 'screen:home', 'screen:chat', 'screen:viewer', ('tap:' + (Get-MemTourTapName)), 'swipe:historyOlder', 'count:historyMaxSwipes') }
     foreach ($n in $need) {
@@ -1412,6 +1460,82 @@ function Save-Log([string]$LocalName) {
     return ''
 }
 
+function Stop-TourLog($St, [string]$Part, [string]$Reason) {
+    # Batch tourfix (contract I2): a failed tour pull removes the three phone files (each its own rm -f) and ends the tour. $Reason is a fixed
+    # text with whole numbers only, never phone text.
+    [void](Invoke-Shell ('rm -f ' + $script:PhoneLog))
+    [void](Invoke-Shell ('rm -f ' + $script:PhoneRaw))
+    [void](Invoke-Shell ('rm -f ' + $script:PhoneCand))
+    throw ('ADBWALK-REP: ' + $St.Name + ' ' + $Part + ': the filtered log write failed (' + $Reason + '): the tour ends')
+}
+
+function Save-TourLog([string]$LocalName, $St, [string]$Part) {
+    # Batch tourfix (contract I2): the filtered log pull of the tour. The pid as Save-Log reads it; the command of Get-TourPullCmd with a local
+    # limit of 3 x N + 20 s (longer than the phone's worst case 3 x N, so every stage on the phone has ended by its own timeout); its one answer
+    # line checked in a fixed order (fail closed: Stop-TourLog); the pull of the phone log as Save-Log does it; one pulls entry for the state and
+    # one console + walk.log line. Only fixed words and whole numbers reach a note, the console and walk.log. Returns a note ('' = pulled).
+    $local = Join-Path $script:RunDir $LocalName
+    if (Test-Path -LiteralPath $local) { throw ('ADBWALK-REP: ' + $LocalName + ' exists already') }
+    $script:LastPullPid = ''
+    $p = Invoke-Shell ('pidof ' + $script:Pkg)
+    $ids = @(Get-Pids $p.StdOut)
+    if ($ids.Count -eq 1) { $script:LastPullPid = [string]$ids[0] }
+    if ($ids.Count -ne 1) {
+        [System.IO.File]::WriteAllBytes($local, (New-Object byte[] 0))
+        if ($ids.Count -eq 0) { return 'app not running at pull' }
+        return 'several app pids at pull'
+    }
+    $cmd = Get-TourPullCmd ([string]$ids[0])
+    if (-not $cmd) { Stop-TourLog $St $Part 'no pull command' }
+    $n = [int]$script:Tm['memTourPullSec']
+    $lim = 3 * $n + 20
+    $w = Invoke-Shell $cmd $lim
+    if ($w.TimedOut) { Stop-TourLog $St $Part ('no answer in ' + $lim + ' s') }
+    # Exactly one line: the answer with one line end (LF, or CR LF), nothing before or after it; adb itself exits 0.
+    $ans = [string]$w.StdOut
+    if ($ans.EndsWith("`r`n")) { $ans = $ans.Substring(0, $ans.Length - 2) }
+    elseif ($ans.EndsWith("`n")) { $ans = $ans.Substring(0, $ans.Length - 1) }
+    else { $ans = '' }
+    $m = [regex]::Match($ans, $script:TourAnswerRe)
+    if ($w.ExitCode -ne 0 -or -not $m.Success) { Stop-TourLog $St $Part 'answer not readable' }
+    $ns = [System.Globalization.NumberStyles]::None
+    $a = [int]::Parse($m.Groups[1].Value, $ns, $script:Inv)
+    $b = [int]::Parse($m.Groups[2].Value, $ns, $script:Inv)
+    $c = [int]::Parse($m.Groups[3].Value, $ns, $script:Inv)
+    $rc = [int]::Parse($m.Groups[4].Value, $ns, $script:Inv)
+    $kc = [int]::Parse($m.Groups[5].Value, $ns, $script:Inv)
+    $t0 = [decimal]::Parse($m.Groups[6].Value, $ns, $script:Inv)
+    $t1 = [decimal]::Parse($m.Groups[7].Value, $ns, $script:Inv)
+    $t2 = [decimal]::Parse($m.Groups[8].Value, $ns, $script:Inv)
+    $t3 = [decimal]::Parse($m.Groups[9].Value, $ns, $script:Inv)
+    # toybox timeout: 137 = killed by signal 9, 124 = timed out otherwise, 127 = no such command.
+    if ($a -eq 127) { Stop-TourLog $St $Part 'the phone has no timeout command' }
+    if ($a -eq 124 -or $a -eq 137) { Stop-TourLog $St $Part ('logcat did not end in ' + $n + ' s') }
+    if ($a -ne 0) { Stop-TourLog $St $Part ('logcat exit ' + $a) }
+    if ($b -eq 124 -or $b -eq 137) { Stop-TourLog $St $Part ('the prefilter did not end in ' + $n + ' s') }
+    if ($c -eq 124 -or $c -eq 137) { Stop-TourLog $St $Part ('the filter did not end in ' + $n + ' s') }
+    if ($b -ne 0 -and $b -ne 1) { Stop-TourLog $St $Part ('prefilter exit ' + $b) }
+    if ($c -ne 0 -and $c -ne 1) { Stop-TourLog $St $Part ('filter exit ' + $c) }
+    if ($b -eq 1 -and $c -eq 0) { Stop-TourLog $St $Part 'filter matched with no candidate' }
+    if (-not ($t0 -le $t1 -and $t1 -le $t2 -and $t2 -le $t3)) { Stop-TourLog $St $Part 'phone clock not readable' }
+    $r = Invoke-Adb -AdbArgs @('pull', $script:PhoneLog, $local) -TimeoutSec 120
+    [void](Invoke-Shell ('rm -f ' + $script:PhoneLog))
+    if ($r.ExitCode -ne 0 -or $r.TimedOut -or -not (Test-Path -LiteralPath $local)) {
+        $left = ''
+        if (-not (Remove-LocalFile $local)) { $left = ', local file not deleted' }
+        throw ('ADBWALK-REP: log ' + (Get-AdbWhy $r) + $left)
+    }
+    # The pulled lines: the LF bytes of the local file (ISO-8859-1 maps each byte to one char; an empty file = 0).
+    $txt = [System.Text.Encoding]::GetEncoding(28591).GetString([System.IO.File]::ReadAllBytes($local))
+    $nl = $txt.Length - $txt.Replace("`n", '').Length
+    $lm = [long][decimal]::Floor(($t1 - $t0) / 1000000)
+    $pm = [long][decimal]::Floor(($t2 - $t1) / 1000000)
+    $fm = [long][decimal]::Floor(($t3 - $t2) / 1000000)
+    $St.Pulls.Add([ordered]@{ file = $LocalName; phoneLines = $rc; candidates = $kc; lines = [int]$nl; logcatMs = $lm; prefilterMs = $pm; filterMs = $fm })
+    Say-Log ('  mem-tour ' + $St.Name + ' ' + $Part + ': ' + $rc + ' lines on the phone, ' + $kc + ' candidates, ' + $nl + ' pulled; logcat ' + $lm + ' ms, prefilter ' + $pm + ' ms, filter ' + $fm + ' ms')
+    return ''
+}
+
 # ---------------------------------------------------------------- processes and memory
 function Get-ServiceBlocks([string]$Text) {
     # A block starts at a line containing "ServiceRecord{".
@@ -1568,6 +1692,8 @@ function Restore-Phone {
     }
     try { [void](Invoke-Shell ('rm -f ' + $script:PhoneShot)) } catch { }
     try { [void](Invoke-Shell ('rm -f ' + $script:PhoneLog)) } catch { }
+    try { [void](Invoke-Shell ('rm -f ' + $script:PhoneRaw)) } catch { }
+    try { [void](Invoke-Shell ('rm -f ' + $script:PhoneCand)) } catch { }
     if ($allOk) { try { [System.IO.File]::Delete($script:PendingPath) } catch { } }
     else { $script:RestoreFailed = $true; $msgs.Add('finally: the pending restore file is kept: the next run applies it first') }
     foreach ($m in $msgs) { try { Write-WalkLog $m; Say $m } catch { } }
@@ -2978,7 +3104,8 @@ function New-MemTour {
     $t = @{ Status = 'ok'; Notes = (New-Object System.Collections.Generic.List[string]); AppPid = $null; Tap = (Get-MemTourTapName)
         States = (New-Object System.Collections.Generic.List[object]); StateOf = @{}; S1 = $null; S2 = $null }
     foreach ($sn in $script:MemTourStates) {
-        $st = @{ Name = $sn; Status = 'skipped'; Notes = (New-Object System.Collections.Generic.List[string]); Log = ''; Reads = (New-Object System.Collections.Generic.List[object]) }
+        $st = @{ Name = $sn; Status = 'skipped'; Notes = (New-Object System.Collections.Generic.List[string]); Log = ''; Reads = (New-Object System.Collections.Generic.List[object])
+            Parts = (New-Object System.Collections.Generic.List[string]); Pulls = (New-Object System.Collections.Generic.List[object]) }
         $t.States.Add($st)
         $t.StateOf[$sn] = $st
     }
@@ -2991,10 +3118,15 @@ function Get-MemTourDoc {
     $o = [ordered]@{ status = $t.Status; note = (Get-SafeNote ($t.Notes -join ', ')) }
     if ($null -ne $t.AppPid) { $o['pid'] = [int]$t.AppPid }
     $o['tap'] = $t.Tap
+    # Batch tourfix (I4): the two part sizes of the tour (each only when read: a value not read is absent, never 0).
+    if ($script:Tm.ContainsKey('memTourPartOpens')) { $o['partOpens'] = [int]$script:Tm['memTourPartOpens'] }
+    if ($script:Tm.ContainsKey('memTourPartViewer')) { $o['partViewer'] = [int]$script:Tm['memTourPartViewer'] }
     $sl = New-Object System.Collections.Generic.List[object]
     foreach ($st in $t.States) {
         $e = [ordered]@{ state = $st.Name; status = $st.Status; note = (Get-SafeNote ($st.Notes -join ', ')) }
         if ($st.Log) { $e['log'] = $st.Log }
+        if ($st.Parts.Count -ge 1) { $e['parts'] = $st.Parts }
+        if ($st.Pulls.Count -ge 1) { $e['pulls'] = $st.Pulls }
         $e['reads'] = $st.Reads
         $sl.Add($e)
     }
@@ -3025,6 +3157,9 @@ function Get-MemTourEstimateSec {
     $sum += 8 + $t['memTourTrimSec']
     $sum += $t['memTourBackgroundSec'] + $t['memTourTrimSec'] + 8
     $sum += 8 + $t['memTourTrimSec']
+    # Batch tourfix (I3): about 5 s per planned part of s1 and of s2.
+    $sum += 5 * [math]::Floor(($t['memTourOpens'] - 1) / $t['memTourPartOpens'])
+    $sum += 5 * [math]::Floor(($t['memTourViewerOpens'] - 1) / $t['memTourPartViewer'])
     return [int]$sum
 }
 
@@ -3092,11 +3227,23 @@ function Invoke-MemTourReads($St) {
     }
 }
 
-function Invoke-MemTourPull($St, [string]$LocalName) {
-    # The filtered log pull (Save-Log: the app pid, the emitter shapes), which must be of the tour pid.
-    $n = Save-Log $LocalName
+function Invoke-MemTourPull($St, [string]$LocalName, [string]$Part) {
+    # The filtered log pull of the tour (Save-TourLog: the three-stage command, the same filter), which must be of the tour pid. $Part names
+    # the pull in its notes: 'final pull', 'open pull' or 'part <k>'.
+    $n = Save-TourLog $LocalName $St $Part
     if ($n) { Add-MemTourNote $St $n }
     Assert-MemTourPid $St $script:LastPullPid 'the log pull'
+}
+
+function Invoke-MemTourPart($St) {
+    # Batch tourfix (I3): one part of s1 or s2 at a quiet point: the pull android-walk-mem-tour-<state>-p<k>.txt (k = 1, 2, ...), its name in
+    # the state's parts list, then logcat -c (the next part or the final pull holds only lines written after it).
+    $pk = $St.Parts.Count + 1
+    $name = 'android-walk-mem-tour-' + $St.Name + '-p' + $pk.ToString($script:Inv) + '.txt'
+    Invoke-MemTourPull $St $name ('part ' + $pk)
+    $St.Parts.Add($name)
+    [void](Invoke-ShellReq 'logcat -c')
+    Save-RunJson $false
 }
 
 function Invoke-MemTourDoor($St, [string]$Tag) {
@@ -3170,7 +3317,7 @@ function Invoke-MemTourS0($St) {
     Invoke-MemTourDoor $St 's0'
     Wait-Sec $script:Tm['memTourSettleSec'] 'memTourSettleSec'
     Invoke-MemTourReads $St
-    Invoke-MemTourPull $St 'android-walk-mem-tour-s0.txt'
+    Invoke-MemTourPull $St 'android-walk-mem-tour-s0.txt' 'final pull'
     $St.Log = 'android-walk-mem-tour-s0.txt'
     if ($script:FlagsAsked) {
         # -Flags: the new process must log its own state line, equal to the asked state; it then becomes the proven process.
@@ -3201,12 +3348,14 @@ function Invoke-MemTourS1($St) {
             $script:NeedRecover = $true; $script:LastFailed = $true
             if (-not (Invoke-EnsureHome)) { throw 'ADBWALK-NOSCREEN: the app did not come back after a failed chat check' }
         }
+        # Batch tourfix (I3): a part after every memTourPartOpens opens (the last BACK settled or the recovery done), never after the last open.
+        if ((($k + 1) % $script:Tm['memTourPartOpens']) -eq 0 -and ($k + 1) -lt $asked) { Invoke-MemTourPart $St }
     }
     Save-RunJson $false
     Wait-Sec $script:Tm['memQuietSec'] 'memQuietSec'
     Invoke-MemTourDoor $St 's1'
     Invoke-MemTourReads $St
-    Invoke-MemTourPull $St 'android-walk-mem-tour-s1.txt'
+    Invoke-MemTourPull $St 'android-walk-mem-tour-s1.txt' 'final pull'
     $St.Log = 'android-walk-mem-tour-s1.txt'
 }
 
@@ -3305,6 +3454,8 @@ function Invoke-MemTourViewer($St, $S2) {
             return 'viewer'
         }
         $S2['viewerOpened'] = [int]$S2['viewerOpened'] + 1
+        # Batch tourfix (I3): a part after every memTourPartViewer successful opens (the close line seen, BACK settled), never after the last.
+        if (($i % $script:Tm['memTourPartViewer']) -eq 0 -and $i -lt $asked) { Invoke-MemTourPart $St }
     }
     return 'ok'
 }
@@ -3330,7 +3481,7 @@ function Invoke-MemTourS2($St) {
     Invoke-MemTourFa $St $script:MemTourPhotoSeed 'the photo chat'
     if (-not (Invoke-MemTourShot $St 'chat')) { $s2['gate'] = 'chat'; throw 'ADBWALK-NOSCREEN: the photo chat check failed: no swipe, no tap' }
     if (-not (Wait-LogCount 'chatmedia' $script:FilePullWaitMs)) { Add-MemTourNote $St 'no chat media line within 4 s' }
-    Invoke-MemTourPull $St 'android-walk-mem-tour-s2-open.txt'
+    Invoke-MemTourPull $St 'android-walk-mem-tour-s2-open.txt' 'open pull'
     $s2['openLog'] = 'android-walk-mem-tour-s2-open.txt'
     $cnt = Read-MemTourOpenLog (Join-Path $script:RunDir 'android-walk-mem-tour-s2-open.txt')
     if ($null -ne $cnt.Rows) { $s2['readRows'] = [int]$cnt.Rows }
@@ -3350,7 +3501,7 @@ function Invoke-MemTourS2($St) {
     Wait-Sec $script:Tm['memQuietSec'] 'memQuietSec'
     Invoke-MemTourDoor $St 's2'
     Invoke-MemTourReads $St
-    Invoke-MemTourPull $St 'android-walk-mem-tour-s2.txt'
+    Invoke-MemTourPull $St 'android-walk-mem-tour-s2.txt' 'final pull'
     $St.Log = 'android-walk-mem-tour-s2.txt'
 }
 
@@ -3362,7 +3513,7 @@ function Invoke-MemTourS3($St) {
     Invoke-MemTourDoor $St 's3'
     Wait-Sec $script:Tm['memTourTrimSec'] 'memTourTrimSec'
     Invoke-MemTourReads $St
-    Invoke-MemTourPull $St 'android-walk-mem-tour-s3.txt'
+    Invoke-MemTourPull $St 'android-walk-mem-tour-s3.txt' 'final pull'
     $St.Log = 'android-walk-mem-tour-s3.txt'
 }
 
@@ -3404,7 +3555,7 @@ function Invoke-MemTourS4($St, $Tt) {
         if ($w -lt $script:MemTourFrontWaitSec) { Start-Sleep -Seconds 1 }
     }
     if (-not $front) { throw 'ADBWALK-NOSCREEN: our app did not come back to the front after the return' }
-    Invoke-MemTourPull $St 'android-walk-mem-tour-s4.txt'
+    Invoke-MemTourPull $St 'android-walk-mem-tour-s4.txt' 'final pull'
     $St.Log = 'android-walk-mem-tour-s4.txt'
     if ($Tt.Status -cne 'skipped') { $Tt.Log = 'android-walk-mem-tour-s4.txt' }
 }
@@ -3416,7 +3567,7 @@ function Invoke-MemTourS5($St) {
     Invoke-MemTourDoor $St 's5'
     Wait-Sec $script:Tm['memTourTrimSec'] 'memTourTrimSec'
     Invoke-MemTourReads $St
-    Invoke-MemTourPull $St 'android-walk-mem-tour-s5.txt'
+    Invoke-MemTourPull $St 'android-walk-mem-tour-s5.txt' 'final pull'
     $St.Log = 'android-walk-mem-tour-s5.txt'
 }
 
@@ -4506,7 +4657,7 @@ foreach ($k in $script:TimingKeys) {
     if (-not (Test-IsInt $v) -or $v -lt 0 -or $v -gt $max) { Exit-Usage ('a52s.json timing.' + $k + ' is not an integer 0..' + $max) }
     $script:Tm[$k] = [int]$v
 }
-# Batch memtour (I4): the seven keys of the tour, read only when mem-tour is named in -Steps (a run without it reads none of them). An absent
+# Batch memtour (I4): the timing keys of the tour ($script:MemTourKeys), read only when mem-tour is named in -Steps (a run without it reads none of them). An absent
 # key stays out of $script:Tm (the step is a gap, Get-StepGap); a present key must be a whole number in its range, else a usage error before
 # any adb command. The addresses of the dev-seed chats the tour opens are derived here and armed as masks (<seed-index k>) at once.
 if ($script:StepsReq -contains 'mem-tour') {

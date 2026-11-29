@@ -45,7 +45,7 @@ If a ★ rule or a ✅ DECISIONS row would have to change: do not change it; wri
   needs Damir's PC or a device is not exempt by itself — the main chat asks Damir each time)>.
 - Baseline in YOUR environment (cloud twin with ../Ixian-Core @097341a): first `npm ci` (the lockfile pins every
   tool, L160, #1831; never `npm audit fix`)
-  → the --check gates green → smoke `BASELINE OK <n> / the 2 KNOWN (#136 · B3)` → `CSH pass=<n> fail=0`. A different
+  → the --check gates green → smoke `smoke test CLEAN — <n> pass` (0 failures, #2192) → `CSH pass=<n> fail=0`. A different
   number: check the tool versions, say so, stop (#681). ONE full smoke at a time, nothing that executes beside it
   (L75, L153); start it detached and poll.
 Rules: lead = <Opus | Fable 5.2> (#1612); sub-agents at high effort (Haiku mechanical · Sonnet standard build · Opus
@@ -102,7 +102,7 @@ stop that item.
 Contract first: docs/contract-<batch>.md (docs/templates/agent-contract.md) — disjoint file ownership, one agent per
 item, own scratch folders; agents run only their own pin modules, never the full smoke, never commit.
 Code: every gate in docs/process.md §G2 — mechanism first, the FULL pipeline with the bundle BEFORE the shells, pins
-that pass the deliberate-break test (#802), pin-sweep --working, smoke BASELINE OK <n> / the 2 KNOWN (#136 · B3) with
+that pass the deliberate-break test (#802), pin-sweep --working, smoke `smoke test CLEAN — <n> pass` (0 failures, #2192) with
 the delta = the new pins, CSH. List changed C# as "⚠ C# UNCOMPILED". A source-text pin states its limits in its first
 version; a gap of the stated class that a reader finds later is a NIT, not a MAJOR (#1735, #1746). Every gate that the
 batch claims runs on the tree that the last reader reads: the full smoke and every packaged or built run on the final

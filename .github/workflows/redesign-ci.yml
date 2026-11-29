@@ -158,8 +158,8 @@ jobs:
 
     # Only for a step that itself failed (or was cut by a time limit): the smoke's own FAILED: / ABSENT block and the
     # last 5 lines of that step's log (passing rows left out), at most 10 annotations per step. Nothing is published for
-    # a passing step. The 2 KNOWN rows are not in the FAILED: block; after a log that was CUT, the last 5 lines can be
-    # any rows the smoke had just printed, a KNOWN row included.
+    # a passing step. A clean smoke run prints no FAILED: block; after a log that was CUT, the last 5 lines can be
+    # any rows the smoke had just printed.
     - name: Publish failure details as annotations
       if: ${{ failure() || cancelled() }}
       working-directory: .

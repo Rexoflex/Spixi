@@ -74,16 +74,16 @@ grep, or a `logcat` that did not end). It prints numbers only: no log line leave
    one after the other. It prints each value and adds it to the file at once. The step with the old filter can take 10
    minutes or more. Do not touch the phone while it runs.
    ```
-   $s = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\scripts\device\adb-walk.ps1"; $re = (Get-Content $s | Where-Object { $_.StartsWith('$script:LogRe = ') } | Select-Object -First 1); $re = $re.Substring($re.IndexOf("'") + 1); $re = $re.Substring(0, $re.LastIndexOf("'")); $fx = " | grep -F -e '[P1]' -e '[CDPERF]' -e 'Starting Spixi ' -e 'Network client connected to ' -e 'Received Hello: Node version ' -e '[FLAGS] warmidle='"; $t = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer"; New-Item -ItemType Directory -Force $t | Out-Null; $f = Join-Path $t 'tourfix-measure.txt'; Set-Content -Encoding ascii $f 'tourfix T-2'; function W($v) { Add-Content -Encoding ascii $f $v; $v }; $p = "$(adb -d shell pidof com.ixilabs.spixi.dev)".Trim(); W ("pid=" + $p); W ("timeout_rc=" + "$(adb -d shell 'timeout -s 9 5 sleep 1; echo $?')".Trim()); W ("timeout_plain_bad20=" + "$(adb -d shell 'n=0; for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do timeout -s 9 5 true || n=$((n+1)); done; echo $n')".Trim()); W ("grep_a_rc=" + "$(adb -d shell 'echo x | grep -a -F -e x > /dev/null; echo $?')".Trim()); W ("umask=" + "$(adb -d shell 'umask')".Trim()); $lc = "logcat -d --pid=" + $p + " -v threadtime -s DOTNET:I"; W ("lines=" + "$(adb -d shell ($lc + ' | wc -l'))".Trim()); W ("candidates=" + "$(adb -d shell ($lc + $fx + ' | wc -l'))".Trim()); W ("logcat_ms=" + [int](Measure-Command { adb -d shell ($lc + " > /dev/null") }).TotalMilliseconds); W ("old_filter_ms=" + [int](Measure-Command { adb -d shell ($lc + " | grep -E '" + $re + "' > /dev/null") }).TotalMilliseconds); W ("new_filter_ms=" + [int](Measure-Command { adb -d shell ($lc + $fx + " | grep -E '" + $re + "' > /dev/null") }).TotalMilliseconds)
+   $s = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\scripts\device\adb-walk.ps1"; $re = (Get-Content $s | Where-Object { $_.StartsWith('$script:LogRe = ') } | Select-Object -First 1); $re = $re.Substring($re.IndexOf("'") + 1); $re = $re.Substring(0, $re.LastIndexOf("'")); $fx = " | grep -F -e '[P1]' -e '[CDPERF]' -e 'Starting Spixi ' -e 'Network client connected to ' -e 'Received Hello: Node version ' -e '[FLAGS] warmidle='"; $t = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer"; New-Item -ItemType Directory -Force $t | Out-Null; $f = Join-Path $t 'tourfix-measure.txt'; Set-Content -Encoding ascii $f 'tourfix T-2'; function W($v) { Add-Content -Encoding ascii $f $v; $v }; $p = "$(adb -d shell pidof com.ixilabs.spixi.dev)".Trim(); W ("pid=" + $p); W ("timeout_rc=" + "$(adb -d shell 'timeout -s 9 5 sleep 1; echo $?')".Trim()); W ("timeout_plain_bad20=" + "$(adb -d shell 'n=0; for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do timeout -s 9 5 true || n=$((n+1)); done; echo $n')".Trim()); W ("grep_a_rc=" + "$(adb -d shell 'echo x | grep -a -F -e x > /dev/null; echo $?')".Trim()); W ("umask=" + "$(adb -d shell 'umask')".Trim()); $lc = "logcat -d --pid=" + $p + " -v threadtime -s DOTNET:I"; W ("lines=" + "$(adb -d shell ($lc + ' | wc -l'))".Trim()); W ("candidates=" + "$(adb -d shell ($lc + $fx + ' | wc -l'))".Trim()); W ("logcat_ms=" + [int](Measure-Command { adb -d shell ($lc + " > /dev/null") }).TotalMilliseconds); W ("new_filter_ms=" + [int](Measure-Command { adb -d shell ($lc + $fx + " | grep -E '" + $re + "' > /dev/null") }).TotalMilliseconds); W ("old_filter_ms=" + [int](Measure-Command { adb -d shell ($lc + " | grep -E '" + $re + "' > /dev/null") }).TotalMilliseconds)
    ```
    You should see: Ten lines, one after the other: `pid=…`, `timeout_rc=0`, `timeout_plain_bad20=…`, `grep_a_rc=0`, `umask=…`,
-   `lines=…`, `candidates=…`, `logcat_ms=…`, `old_filter_ms=…`, `new_filter_ms=…`. All values are numbers. `timeout_rc=0` and
+   `lines=…`, `candidates=…`, `logcat_ms=…`, `new_filter_ms=…`, `old_filter_ms=…`. All values are numbers. `timeout_rc=0` and
    `grep_a_rc=0` mean the phone has the `timeout` command and the `grep -a` option that the new pull needs.
    `timeout_plain_bad20` counts the wrong exits of 20 plain `timeout` runs of a command that ends at once (the race that the
    new pull avoids; any number is information, not a fail). If `pid=` shows no number: open Spixi and run this step again.
    If no new line shows for 15 minutes: press Ctrl+C. The file keeps every value taken so far. Write the last line it
    shows into the note: the last line `umask=`, `lines=` or `candidates=` = the read of the log did not end (cause c); the
-   last line `logcat_ms=` = the old filter did not end (cause b).
+   last line `logcat_ms=` = the new filter did not end; the last line `new_filter_ms=` = the old filter did not end (cause b).
 
 Result: Pass / Fail / N/A · note:
 
@@ -100,13 +100,14 @@ last pull; s2 the open pull, 2 parts and the last pull; s3 1; s4 1; s5 1).
    ```
    $t = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer"; New-Item -ItemType Directory -Force $t | Out-Null; powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\scripts\device\adb-walk.ps1" -Steps mem-tour 2>&1 | Tee-Object -FilePath (Join-Path $t 'tourfix-tour-console.txt')
    ```
-   You should see: Lines `[mem-tour s0] ok, 3 reads` … `[mem-tour s5] ok, 3 reads`, the 12 pull lines, then `[mem-tour] ok`,
+   You should see: per state its pull lines, then its line `[mem-tour s0] ok, 3 reads` … `[mem-tour s5] ok, 3 reads` (12 pull
+   lines in all), then `[mem-tour] ok`,
    and at the end the parser's line that names `summary.md`, then the `RESULT:` line. A stop line (for example
    `mem-tour s1 part 2: FAILED (…)`): write it into the note (the whole console is in `tourfix-tour-console.txt`).
-2. Only if the tour stopped because the USB link was lost: connect the phone again and run this line. It removes the two
+2. Only if the tour stopped because the USB link was lost: connect the phone again and run this line. It removes the three
    phone files that the tour uses for a moment (the next run of the script also removes them).
    ```
-   adb -d shell rm -f /data/local/tmp/adbwalk-raw.txt /data/local/tmp/adbwalk-cand.txt
+   adb -d shell rm -f /data/local/tmp/adbwalk-raw.txt /data/local/tmp/adbwalk-cand.txt /data/local/tmp/adbwalk-log.txt
    ```
    You should see: It returns with no text. (The link stayed: skip this step.)
 
@@ -117,7 +118,7 @@ Result: Pass / Fail / N/A · note:
 1. Run this line. It prints the verdict, the gate rows and the log-pull rows of the newest walk run, and copies its two
    summaries to the transfer folder.
    ```
-   $run = (Get-ChildItem "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\Claude outputs\adbwalk" -Directory | Where-Object { $_.Name -match '^[0-9]{8}-[0-9]{4}' } | Sort-Object Name | Select-Object -Last 1).FullName; $t = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer"; New-Item -ItemType Directory -Force $t | Out-Null; Copy-Item (Join-Path $run 'summary.md') (Join-Path $t 'tourfix-summary.md'); Copy-Item (Join-Path $run 'summary.csv') (Join-Path $t 'tourfix-summary.csv'); $run; Select-String -Path (Join-Path $run 'summary.md') -Pattern '^RESULT','^Tour:','chat opens','read rows','media thumbs','page requests','viewer opens','^### Log pulls','^\| `s[0-5]` \| `android-walk-mem-tour-' | ForEach-Object { $_.Line }
+   $run = (Get-ChildItem "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\Claude outputs\adbwalk" -Directory | Where-Object { $_.Name -match '^[0-9]{8}-[0-9]{4}' } | Sort-Object Name | Select-Object -Last 1).FullName; $t = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer"; New-Item -ItemType Directory -Force $t | Out-Null; Copy-Item (Join-Path $run 'summary.md') (Join-Path $t 'tourfix-summary.md'); Copy-Item (Join-Path $run 'summary.csv') (Join-Path $t 'tourfix-summary.csv'); $run; Select-String -Path (Join-Path $run 'summary.md') -Pattern '^RESULT','^Tour:','^\| `mem-tour s[12]` \| (chat opens|read rows|media thumbs|page requests|viewer opens) \|','^### Log pulls','^\| `s[0-5]` \| `android-walk-mem-tour-' | ForEach-Object { $_.Line }
    ```
    You should see: `Tour: VALID`; the rows `chat opens` 30, `read rows` above 0, `media thumbs` above 0, `page requests` 1 or
    more, `viewer opens` 10; under "Log pulls" one row per pull: s0 1, s1 4 (`-p1`, `-p2`, `-p3`, the last pull), s2 4 (the
@@ -142,7 +143,8 @@ Result: Pass / Fail / N/A · note:
   `old_filter_ms` far above 60,000 with `logcat_ms` small = the filter's cost
   (cause b); `logcat_ms` itself above 60,000 = the read did not end in time (cause c); `lines` alone tells the volume (cause a).
   Both filter times include the read (in a pipe the read and the filter overlap): `old_filter_ms` is at most `logcat_ms` +
-  `lines` × about 6.5 ms and about `lines` × 6.5 ms when the filter dominates; `new_filter_ms` likewise with `candidates` × about 7 ms (`docs/contract-tourfix.md` § 0): the difference is the prefilter's gain. The same numbers come
+  `lines` × the per-line cost (the cloud: about 6.5 ms; the phone's own ≈ `old_filter_ms` / `lines` when the filter dominates);
+  `new_filter_ms` likewise with `candidates` (the cloud: about 7 ms per candidate) (`docs/contract-tourfix.md` § 0): the difference is the prefilter's gain. The same numbers come
   per pull in the "Log pulls" rows.
 - The first part of s2 is the largest unit of the tour: the open, every swipe to the top and the first 4 photo opens. If a
   tour stops there on a time limit, `timing.memTourPullSec` in `a52s.json` is the dial.

@@ -16,7 +16,7 @@ The verdict is written back into § 5 when the loop closes (#660).
 Not built, and why: no app line (scope); no change of `.github/**` and no dismissal (Damir's call); no change of `scripts/smoke-test.mjs` beyond one registration line (other sessions change it now); the gate-doc rows of the new adb shape are owed to the next docs batch (the gate doc is outside this batch's file areas).
 
 ## 2 · How to run
-- Tree: the cloud twin of `work/tourfix` · range `origin/redesign/frontend..HEAD`. Rounds 1 read the branch on the base `e2cc4ca9`; from round 2 the branch holds the merge of `redesign/frontend` @ `97fd1459` (pull request 35, `freezeprep`), so the range is the batch as it will land.
+- Tree: the cloud twin of `work/tourfix` · range `origin/redesign/frontend..HEAD`. Round 1 read the branch on the base `e2cc4ca9`; from round 2 the branch holds the merge of `redesign/frontend` @ `97fd1459` (pull request 35, `freezeprep`), so the range is the batch as it will land.
 - Pipeline: none (no shell, CSS, string or C# change). Smoke before the build, on `e2cc4ca9`: `BASELINE OK 7797 / the 2 KNOWN` (one load-timing row red in the full run, its module alone 7 / 7, the class of #1827 (4)) · CSH 1059 · Ixian-Core @ `097341a` present · pwsh 7.4.6 present (the by-hand runners run here).
 - After the merge of `97fd1459` the smoke has no KNOWN set (#2210): a clean run prints `smoke test CLEAN — <n> pass`; expected for this branch: 7809 of `freezeprep` + 10 of `pins-tourfix/a-pull` = 7819.
 

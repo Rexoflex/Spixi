@@ -93,3 +93,36 @@ MAJOR 0 · MINOR 0 · NIT 6. The round-2 fixes held (the dispatcher's logged err
 function" branch; b7, d-sep, the unknown-id refusal; the § 3b PowerShell lines valid in 5.1; the size-roll sentence true
 against Ixian-Core `Meta/Logging.cs`); no MAJOR over the whole batch. NITs: § 5 above.
 
+## 6 · Second run: the merge of train 3 (2026-11-29, #2210)
+Scope: the merge commit (`git show --cc`), the record files, the smoke registration and the summary code, the CI comment
+and the `d-ci` re-base. Checks of the brief: no hunk of the first run lost (`git diff c9f696de HEAD` = what train 3
+brought + the resolutions); no hunk of train 3 lost (`git diff origin/redesign/frontend HEAD` = the first run's change +
+the resolutions); the imgurlfix allow-list entries and every app file byte-identical to `origin/redesign/frontend`.
+
+### Round 1 (`a1421ee` = the same trees as `3ef60c39`; one fresh read-only Claude Opus reader at high effort, git reads only)
+MAJOR 1 · MINOR 2 · NIT 2. Checks A–G PASS (file sets, blobs, the smoke tail byte-identical, rows in number order, the
+nine word-for-word copies of the status log, the allow-list entries, the d-ci swap fail-closed). MAJOR: the two new
+commits carried another e-mail address than the branch's (L355) — fixed: both commits re-created with Damir's identity on
+the same trees (`5fa828a3`, `3ef60c39`). Recorded, not changed: MINOR the bullet "Running beside it" of `CLAUDE.md` is
+stale (kept whole by the rule "both sides' bullets"; the next docs batch or the main chat replaces it); MINOR #2210 and
+7809 cited before they existed (true since the record commit and the smoke run); NIT no permanent break row for the d-ci
+swap (two breaks run by hand, #2210); NIT the Mac line no longer names P129 (the old line is in the status log).
+
+### Round 2 (`d0daf930`; a fresh read-only Claude Opus break-my-verdict reader at high effort, git reads only)
+MAJOR 1 · MINOR 3 · NIT 2. The round-1 fix held: author and committer of `5fa828a3`, `3ef60c39` and the record are the
+branch's identity, unsigned; the trees equal the round-1 trees (`aa239a1d`, `50a53b43`); the merge re-checked file by
+file (`git merge-file` of the seven shared files; every one-side file byte-identical to its side; the smoke tail the same
+SHA-256; no app file differs). MAJOR: the hash `3ef60c33` in row 2210 and in this section named no commit (`3ef60c39`) —
+fixed in the record. MINOR, fixed in the record: row 2210 had no source and status cells; the gate-diff item of the CI
+comment (`check-changed .github/workflows/redesign-ci.yml:161 .github/workflows/redesign-ci.yml → row: MISSING`, a warning only) was not recorded — now
+🟡 in row 2210, owed: one gate row; the ledger sentence of `CLAUDE.md` lacked L355. NIT: L355 had its decision in the
+text, not in its column (fixed); the round-1 NITs agreed.
+
+### Round 3 (`c9330018`; a fresh read-only Claude Opus break-my-verdict reader at high effort, git reads only) — the last permitted round
+MAJOR 0 · MINOR 1 · NIT 3. Every round-2 fix verified (the hash, the two cells of row 2210, the 🟡 gate-diff item, the
+ledger with L355, the column of L355); every cited hash resolves; the trees of the merge and the CI commit unchanged; the
+column shapes of row 2210 and L355 match their neighbours; the identity the same on all four commits, unsigned; no pin
+reads a changed record line. MINOR: row 2210 pointed to this round before it was written (true with this section). NIT:
+the gate-diff line was quoted without its token (corrected); two true number-block sentences beyond the named fixes;
+the round-2 NITs named only in part. **Verdict: CLEAN at round 3** (MAJOR 1 · 1 · 0). After this round only documents
+changed: this section and the gate-diff quote in row 2210 and § 6; commits 1 and 2 are as the three readers read them.

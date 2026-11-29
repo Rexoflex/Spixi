@@ -609,3 +609,8 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2205 | The train holds the main chat's rulings #1979 (2) and #2162 (1)–(4) (quoted; their own rows come with the next docs batch). |
 | #2206 | The #46 verdict: CLEAN at round 1 (security and records). |
 | #2207 | Session "Merge train 3" — the record. |
+
+### Session Freeze prep, second run (`freezeprep`, 2026-11-29, #2210, L355, no packet) — the branch on the new base (train 3)
+| Row | Rule |
+|---|---|
+| #2210 | ONE merge of `redesign/frontend` @ `e2cc4ca9` into `work/freezeprep`; the resolutions; the CI comment and the `d-ci` re-base; the gates: `smoke test CLEAN — 7809 pass`, CSH 1059; the review. |

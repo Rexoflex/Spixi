@@ -60,4 +60,7 @@ export const BREAKS_AB = [
   { id: 'b6', file: SHELL, find: CLEAR,
     replace: "clearEntries() { staging.entries = []; staging.received = false; const c = document.querySelector('.tx-cap'); if (c) c.hidden = true; },",
     rebuild: 'shells', built: BUILT_SHELL, expectRed: [B_KEEP] },
+  // b7: a lone clearEntries throws inside the native dispatcher, which only logs it → every row that pushes clearEntries fails on the logged page error
+  { id: 'b7', file: SHELL, find: CLEAR, replace: 'clearEntries() { staging.entries = []; staging.received = false; staging.pending.length = 0; },',
+    rebuild: 'shells', built: BUILT_SHELL, expectRed: [B_KEEP, B_RERENDER, B_RESET, B_RECEIVED] },
 ];

@@ -1390,7 +1390,9 @@ export default async function (h) {
         const E0 = { copy: [], css: [], js: [] }, two17 = '  ✓ a\n  ✓ b\n\n';
         const xtra = JL({ stdout: two17 + 'smoke test CLEAN — 2 pass extra\n', stderr: '', known: [], expected: E0, flags: [] });   // the line ends at "pass"
         const plur = JL({ stdout: two17 + 'smoke test CLEAN — 2 passes\n', stderr: '', known: [], expected: E0, flags: [] });
-        p.need(xtra.ok === false && xtra.summary === null && has(xtra, /did not reach its summary/) && plur.ok === false && plur.summary === null && has(plur, /did not reach its summary/), 'a CLEAN line that does not END at "pass" is no summary: "2 pass extra" ok=' + xtra.ok + ' summary=' + xtra.summary + ', "2 passes" ok=' + plur.ok + ' summary=' + plur.summary);
+        const hyph = JL({ stdout: two17 + 'smoke test CLEAN - 2 pass\n', stderr: '', known: [], expected: E0, flags: [] });   // the separator is one space, an em dash, one space
+        const dbl = JL({ stdout: two17 + 'smoke test CLEAN  2 pass\n', stderr: '', known: [], expected: E0, flags: [] });
+        p.need(xtra.ok === false && xtra.summary === null && has(xtra, /did not reach its summary/) && plur.ok === false && plur.summary === null && has(plur, /did not reach its summary/) && hyph.summary === null && hyph.ok === false && dbl.summary === null && dbl.ok === false, 'a CLEAN line that does not END at "pass" is no summary: "2 pass extra" ok=' + xtra.ok + ' summary=' + xtra.summary + ', "2 passes" ok=' + plur.ok + ' summary=' + plur.summary);
         const under = JL({ stdout: two17 + 'smoke test CLEAN — 1 pass\n', stderr: '', known: [], expected: E0, flags: [] });   // a count BELOW the ✓ rows is not ok either
         p.need(under.ok === false && under.summary === 'clean' && under.lines.some((l) => /does not belong to these rows: it says 1 pass, the run shows 2 ✓ rows/.test(l)), 'a CLEAN line with a count below the ✓ rows (1 pass, 2 ✓ rows): ok=' + under.ok + ' ' + under.lines.slice(0, 2).join(' / ').slice(0, 160));
         p.need(c.summary === null && e.summary === null, 'a crash has summary null: ' + c.summary + ' / ' + e.summary);

@@ -54,4 +54,14 @@ export const BREAKS_CD = [
     // judgeLean no longer compares the CLEAN count with the ✓ rows: only the d-package row with the wrong-count control (17) goes red; c3 uses matching counts and stays green
     expectRed: [D + '(17) '],
   },
+  {
+    id: 'd-sep',
+    file: 'scripts/smoke-packaged.mjs',
+    find: "const cm = /^smoke test CLEAN — (\\d+) pass$/",
+    replace: "const cm = /^smoke test CLEAN\\W+(\\d+) pass$/",
+    rebuild: null,
+    pins: ['pins-freezeprep/c-summary', 'pins-perflean/d-package'],
+    // judgeLean takes any separator: the hyphen and the double-space controls of d-package row 17 go red; c3 reads the real line and stays green
+    expectRed: [D + '(17) '],
+  },
 ];

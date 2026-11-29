@@ -12,7 +12,9 @@
  *         counterparty and the old one is gone (a clearEntries that resets nothing would carry the stale entry into the next burst);
  *   (iv)  the received flag IS reset: a received burst (setReceivedMode) reads "Received from" and "+"; then a lone clearEntries and a
  *         SEND burst in the same pane read "Sent to" and "-", not "Received from" and "+".
- * Each property runs in its own window; a page error (jsdomError) in a window fails its row. It does not prove: the C# side (which
+ * Each property runs in its own window; a page error in a window fails its row: a jsdomError, and an error that the native
+ * dispatcher catches and only logs (`executeUiCommand dispatch failed` / `executeUiCommand: not a function`, src/bridge/native.js),
+ * so a pushed command that throws cannot pass as a no-op. It does not prove: the C# side (which
  * pushes, and when), the card's layout, or any device behaviour. The break proofs are data in scripts/pins-freezeprep/breaks-ab.mjs,
  * run by breaks.mjs (b1 the card is emptied · b2 the committed model is reset · b3 clearEntries does nothing · b4 the received flag
  * is not reset · b5 the committed data is reset · b6 the card is hidden). */
@@ -25,6 +27,8 @@ export default async function ({ ok, root, readFileSync, join, JSDOM, VirtualCon
     const vc = new VirtualConsole();
     // the shell's bridge sends ixian: commands by navigating, which jsdom reports as "not implemented"; every other page error counts
     vc.on('jsdomError', (e) => { if (!/^Not implemented: navigation/.test(String(e.message))) errs.push(String(e.message)); });
+    // the dispatcher catches a throwing pushed command and only console.errors it: that counts as a page error too
+    vc.on('error', (...a) => { const m = a.map((x) => (x && x.message) || String(x)).join(' '); if (/^executeUiCommand/.test(m)) errs.push(m); });
     const dom = new JSDOM(html, {
       runScripts: 'dangerously', resources: 'usable', pretendToBeVisual: true,
       url: 'file://' + built, virtualConsole: vc,

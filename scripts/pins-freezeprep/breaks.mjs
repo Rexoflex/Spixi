@@ -31,6 +31,8 @@ for (const [file, name] of [['./breaks-ab.mjs', 'BREAKS_AB'], ['./breaks-cd.mjs'
   BREAKS = BREAKS.concat(mod[name] || []);
 }
 const wanted = process.argv.slice(2);
+const unknown = wanted.filter((id) => !BREAKS.some((b) => b.id === id));
+if (unknown.length) { console.error('breaks: unknown break id(s): ' + unknown.join(' ') + ' (known: ' + BREAKS.map((b) => b.id).join(' ') + ')'); process.exit(2); }
 const selected = wanted.length ? BREAKS.filter((b) => wanted.includes(b.id)) : BREAKS;
 if (!selected.length) { console.error('breaks: no break selected (known: ' + BREAKS.map((b) => b.id).join(' ') + ')'); process.exit(2); }
 

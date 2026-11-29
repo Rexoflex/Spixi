@@ -35,7 +35,8 @@
  * by hash: ANY edit of a body (a fix too) turns it red and needs a re-base of the two constants after a look at the diff. a4 is by
  * name, not by type or argument (the store compile of the session, contract I3, and the walk's store-flag build are the type
  * proof). a6's word scan reads text (a name inside a string or comment counts), and reads files up to 5 MB that hold no NUL (a symlink or a larger file is not read; a read error is a hit). The
- * walks of a4 and a6 skip only the project-level Spixi/bin and Spixi/obj (and, a6, node_modules); a4 reads the files size-lib
+ * walk of a4 skips only the project-level Spixi/bin and Spixi/obj; a6 skips every node_modules folder and a bin / obj folder
+ * only where its parent folder holds a project file (Spixi/, scripts/csh/, …: the folders MSBuild writes); a4 reads the files size-lib
  * isAppCs accepts (no vendored RocksDbSharp folder).
  * Not duplicated here: the guard `S8 P1 probe log rule` of pins-s8/cs-wiring holds PushFetchProbe's per-member fence by regex;
  * this pin holds the whole store text by equality and covers SLockDiag.
@@ -193,14 +194,15 @@ export default async function ({ ok, root, stripCode, readFileSync, readdirSync,
   const csprojState = { compilesProbe: count(csproj, '../../Spixi/Utils/PushFetchProbe.cs'), defines, namesFormat: csproj.includes(W_FMT) };
   const wordRe = new RegExp('\\b(?:' + [W_RULES, W_TESTS, W_CORE].join('|') + ')\\b');
   const hits = [];
+  /* a bin / obj folder is skipped only beside a project file (the folders MSBuild writes and leaves out); a nested one is read */
+  const projectDir = (dir) => readdirSync(join(root, dir)).some((n) => /\.(cs|fs|vb)proj$/i.test(n));
   const scan = (dir) => {
     for (const e of readdirSync(join(root, dir), { withFileTypes: true })) {
       const low = e.name.toLowerCase(), p = dir + '/' + e.name;
-      if (e.isDirectory()) { if (low !== 'node_modules' && low !== 'bin' && low !== 'obj') scan(p); continue; }
+      if (e.isDirectory()) { if (low !== 'node_modules' && !((low === 'bin' || low === 'obj') && projectDir(dir))) scan(p); continue; }
       if (!e.isFile()) continue;
-      if (statSync(join(root, p)).size > 5 * 1024 * 1024) continue;
       let buf;
-      try { buf = readFileSync(join(root, p)); } catch (err) { hits.push(p + ' (unreadable)'); continue; }
+      try { if (statSync(join(root, p)).size > 5 * 1024 * 1024) continue; buf = readFileSync(join(root, p)); } catch (err) { hits.push(p + ' (unreadable)'); continue; }
       const s = typeof buf === 'string' ? buf : buf.toString('latin1');
       if (s.slice(0, 8000).includes('\0')) continue;
       if (wordRe.test(s)) hits.push(p);

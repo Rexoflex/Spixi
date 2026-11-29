@@ -31,7 +31,7 @@
  *         only when the red rows are exactly the expected ones of
  *         scripts/pins-perflean/lean-expected-reds.json (per active flag, plus its list "copy" =
  *         the rows that are red in EVERY packaged copy; EMPTY since leanfollow: the copy is a git work tree now)
- *         plus the 2 KNOWN — judged by the row lists (judgeLean: the suite's summary must be a
+ *         plus the KNOWN set (the suite's KNOWN_PREEXISTERS; empty today) — judged by the row lists (judgeLean: the suite's summary must be a
  *         whole line in its own format and agree with the rows) AND by the suite process
  *         (leanVerdict: its exit status must fit that summary; a signal or a spawn error fails),
  *         not by the exit status alone (a lean run exits 1 by design). The lean run also links
@@ -146,7 +146,8 @@ try {
   const lines = (r.stdout || '').trim().split('\n');
   const reds = lines.filter((l) => /✗/.test(l));
   console.log(reds.map((l) => '  ' + l.slice(0, 220)).join('\n'));
-  const verdict = lines.reverse().find((l) => /BASELINE OK|smoke test CLEAN/.test(l));
+  // a row line (`  ✓ ` / `  ✗ `) is never the verdict: a row label may hold the summary words
+  const verdict = lines.filter((l) => !/^\s*[✓✗] /.test(l)).reverse().find((l) => /BASELINE OK|smoke test CLEAN/.test(l));
   console.log('smoke-packaged: ' + (verdict || '(no verdict line — see FAILED below)'));
   if (r.stderr && r.status !== 0) console.error(r.stderr.trim().split('\n').slice(-12).join('\n'));
   // (no process.exit inside the try: it would skip the clean-up below, which removes the links before the recursive delete)
@@ -221,15 +222,15 @@ function knownPreexisters(smokeSrc) {
 /** Judge a lean suite run by its row lists. → { ok, lines[], passes, byDesign, known, summary }
  *
  *  ★ #46 r1 C-1 — THE SUMMARY IS A WHOLE LINE IN THE SUITE'S OWN FORMAT (scripts/smoke-test.mjs, its last lines), never
- *  a phrase anywhere in the output: three always-green row labels hold "BASELINE OK" (smoke-test.mjs:20269, 30579, 31234),
+ *  a phrase anywhere in the output: three always-green row labels of smoke-test.mjs hold "BASELINE OK" (d-package row 21 finds them by text),
  *  so a test of the whole stdout judged a suite that died after the last listed row as finished. The suite ends in
  *  exactly one of four ways, each printed after its last row and followed only by process.exit:
  *    'baseline'  the LAST non-empty stdout line is  `BASELINE OK — <n> pass / the <k> KNOWN pre-exister(s): …`  (exit 0)
- *    'clean'     the LAST non-empty stdout line is exactly  `smoke test CLEAN`                                (exit 0)
+ *    'clean'     the LAST non-empty stdout line is exactly  `smoke test CLEAN — <n> pass`                       (exit 0)
  *    'failed'    stderr holds the line  `FAILED:`  exactly once, after an empty line (the '\nFAILED:\n' block)     (exit 1)
  *    'absent'    no FAILED block, and a stderr line that starts  `KNOWN pre-exister(s) ABSENT — `  after an empty line (exit 1)
- *  A row line (`  ✓ …` / `  ✗ …`) can never be one of them. The summary must also AGREE with the rows: 'baseline' →
- *  the ✓ count is <n> and no ✗ row outside the KNOWN set; 'clean' → no ✗ row; 'failed' → every ✗ row outside the KNOWN
+ *  The bare `smoke test CLEAN` (no count) is not the suite's format and is no summary. A row line (`  ✓ …` / `  ✗ …`) can never be one of them. The summary must also AGREE with the rows: 'baseline' →
+ *  the ✓ count is <n> and no ✗ row outside the KNOWN set; 'clean' → the ✓ count is <n> and no ✗ row; 'failed' → every ✗ row outside the KNOWN
  *  set is a line of the FAILED block; 'absent' → no ✗ row outside the KNOWN set. What this proves: the suite reached the
  *  summary code after its LAST registration (the summary is printed only there), and the summary belongs to these rows.
  *  The exit status, the signal and a spawn error of the suite process are judged by leanVerdict (below). */
@@ -248,7 +249,8 @@ function judgeLean({ stdout, stderr, known, expected, flags }) {
   while (last >= 0 && out[last].trim() === '') last--;
   const tail = last >= 0 ? out[last] : '';
   const bm = /^BASELINE OK — (\d+) pass \/ the (\d+) KNOWN pre-exister\(s\): /.exec(tail);
-  const outSum = bm ? 'baseline' : tail === 'smoke test CLEAN' ? 'clean' : null;
+  const cm = /^smoke test CLEAN — (\d+) pass$/.exec(tail);
+  const outSum = bm ? 'baseline' : cm ? 'clean' : null;
   const errSum = fb >= 0 ? 'failed' : ab >= 0 ? 'absent' : null;
   // #46 r2 C-6: the block is EVERY non-empty line from `FAILED:` to the end of stderr (smoke-test.mjs prints nothing
   // after it but its own trailer: an empty line, `KNOWN pre-exister(s) ABSENT — silently fixed? Update KNOWN_PREEXISTERS:`
@@ -276,7 +278,7 @@ function judgeLean({ stdout, stderr, known, expected, flags }) {
   const knownRows = reds.filter((r) => known.some((k) => r.includes(k)));
   const otherReds = reds.filter((r) => !knownRows.includes(r));
   if (summary === 'baseline' && (Number(bm[1]) !== passes || otherReds.length)) { ok = false; lines.push('the BASELINE OK line does not belong to these rows: it says ' + bm[1] + ' pass, the run shows ' + passes + ' ✓ rows and ' + otherReds.length + ' red row(s) outside the KNOWN set'); }
-  if (summary === 'clean' && reds.length) { ok = false; lines.push('"smoke test CLEAN" with ' + reds.length + ' red row(s)'); }
+  if (summary === 'clean' && (Number(cm[1]) !== passes || reds.length)) { ok = false; lines.push('the CLEAN line does not belong to these rows: it says ' + cm[1] + ' pass, the run shows ' + passes + ' ✓ rows and ' + reds.length + ' red row(s)'); }
   if (summary === 'absent' && otherReds.length) { ok = false; lines.push('the ABSENT block without a FAILED block, but ' + otherReds.length + ' red row(s) outside the KNOWN set'); }
   if (unknownTail.length) { ok = false; lines.push('unknown line(s) after the suite\'s ABSENT block (' + unknownTail.length + '): ' + unknownTail[0].slice(0, 160)); }
   if (summary === 'failed') { const miss = otherReds.filter((r) => !block.includes(r)); if (miss.length) { ok = false; lines.push('the FAILED block does not list ' + miss.length + ' red row(s) of this run (not its summary?): ' + miss[0].slice(0, 160)); } }

@@ -585,6 +585,19 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2158 | The gates: smoke 7682 / the 2 KNOWN, CSH 980, size PASS (app C# +55). |
 | #2159 | Session "Memory tour" — the record. |
 
+### Session Freeze prep (`freezeprep`, 2026-11-29, #2190–#2198, L351–L352, no packet) — no app file, no walk
+| Row | Rule |
+|---|---|
+| #2190 | #136 re-based to its property: 51 contacts → 50 rows + the "1 more" note (`pins-freezeprep/a-receive-cap`). |
+| #2191 | B3 re-based to its property: a lone `clearEntries` keeps the card, also through the eye's re-render, and resets the buffer (`pins-freezeprep/b-clear-entries`, the built shell). |
+| #2192 | `KNOWN_PREEXISTERS` is empty (a new entry needs its own row); 0 failures end `smoke test CLEAN — <n> pass`; `judgeLean` and `d-package` re-based, rule unchanged; the tail executed (`c-summary`); the breaks 16 / 16. |
+| #2193 | C-2a … C-2l move to stage 2 (#2160 (1)); the probe census on `b812b7a2` (`docs/freeze-probe-census.md`, `census.mjs`); the new done_when of `n-20261015-freeze-prep`. |
+| #2194 | C-1 at the tag: the one-line batch `loglimit` of the last train (#2160 (2)); the exact `Config.cs` edit, gate 23 before and after, the log rule for walks after the tag. |
+| #2195 | The tag steps and the baseline record for `freeze-v1` (`docs/freeze-baseline-v1.md`; G-1t). |
+| #2196 | `docs/freeze-checklist-v1.md` and `docs/release-readiness.md` § S6 re-measured on `b812b7a2` ("(fp)" cells; no box ticked). |
+| #2197 | The #46 verdict of the batch. |
+| #2198 | Session "Freeze prep" — the record. |
+
 ### Merge train 3 (`train3`, 2026-11-29, #2200–#2207, L353, no packet) — `imgurl`, `fixb6`, `memtour` in one branch; none out
 | Row | Rule |
 |---|---|
@@ -597,6 +610,10 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2206 | The #46 verdict: CLEAN at round 1 (security and records). |
 | #2207 | Session "Merge train 3" — the record. |
 
+### Session Freeze prep, second run (`freezeprep`, 2026-11-29, #2210, L355, no packet) — the branch on the new base (train 3)
+| Row | Rule |
+|---|---|
+| #2210 | ONE merge of `redesign/frontend` @ `e2cc4ca9` into `work/freezeprep`; the resolutions; the CI comment and the `d-ci` re-base; the gates: `smoke test CLEAN — 7809 pass`, CSH 1059; the review. |
 ### Stage 1 · track `s1devfiles` (2026-11-29, #2230–#2239, L359–L360, no packet) — dead code out; `PushFetchProbe` and `SLockDiag` behind the dev fence as stubs; the dev-only list
 | Row | Rule |
 |---|---|

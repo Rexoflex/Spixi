@@ -87,7 +87,7 @@ another run has this batch; for a restart Damir sets it Ready again in the main 
    beside it** (L75, L153).
 5. **Integrate + gates.** The lead copies back the changed files, runs the pipeline (bundle BEFORE shells) and every
    gate of `docs/process.md` § G2, the deliberate break of every new pin (#802), the full smoke
-   (`BASELINE OK n / the 2 KNOWN`, delta = the new pins) and CSH.
+   (`smoke test CLEAN — n pass`, 0 failures, delta = the new pins; #2192) and CSH.
 6. **#46 loop** after the green smoke, until CLEAN, **before the batch leaves the machine** (`docs/process.md`).
    #1474 is in force (#1503): between rounds the lead runs the pins its fix touches (first grep `smoke-test.mjs` for
    the tokens of every edited line, L84; an INLINE smoke pin touched = the full smoke at once); the full smoke runs

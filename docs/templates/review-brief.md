@@ -12,8 +12,8 @@ Not built, and why: <list>
 
 ## 2 · How to run
 - Tree: <PC tree | container twin of "<commit message>"> · range `<base>..<head>` (or the working-tree diff)
-- Pipeline: <FULL | build-shells only | none> · smoke before: `BASELINE OK <n>` · Ixian-Core @097341a <present / absent>
-- Known failures: the 2 KNOWN (#136 · B3)
+- Pipeline: <FULL | build-shells only | none> · smoke before: `smoke test CLEAN — <n> pass` · Ixian-Core @097341a <present / absent>
+- Known failures: none — 0 failures: `smoke test CLEAN` with the pass count (#2192)
 
 ## 3 · Auditor scopes (disjoint)
 | Auditor | Scope (files) | Focus |

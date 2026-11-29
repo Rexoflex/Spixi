@@ -1485,15 +1485,16 @@ function Write-TourFail($St, [string]$Part, [string]$Reason, $Num) {
     # Batch tourfix (contract I2): the ONE console + walk.log line of a failed tour pull, `  mem-tour <state> <part>: FAILED (<reason>)`, and
     # when the answer was parsed ($Num not $null) `; exits <a> <b> <c>, <r> lines on the phone, <k> candidates` and, when the phone clock rose,
     # `, logcat <ms> ms, prefilter <ms> ms, filter <ms> ms`. $Reason is a fixed text with whole numbers only, never phone text; $Num holds only
-    # whole numbers. The recovery after the end: 'ui' (one bounded recovery with a BACK) for the s2 pulls in the photo chat (the open pull and
-    # the parts), else 'front' (only the app brought to the front: no input was in flight).
+    # whole numbers. The recovery after the end, set before the line is written (a failed write keeps no old kind): 'ui' (one bounded
+    # recovery with a BACK) for the s2 pulls in the photo chat (the open pull and the parts), else 'front' (only the app brought to the
+    # front: no input was in flight).
     $line = '  mem-tour ' + $St.Name + ' ' + $Part + ': FAILED (' + $Reason + ')'
     if ($null -ne $Num) {
         $line += '; exits ' + $Num.A + ' ' + $Num.B + ' ' + $Num.C + ', ' + $Num.R + ' lines on the phone, ' + $Num.K + ' candidates'
         if ($null -ne $Num.Lm) { $line += ', logcat ' + $Num.Lm + ' ms, prefilter ' + $Num.Pm + ' ms, filter ' + $Num.Fm + ' ms' }
     }
-    Say-Log $line
     if (($St.Name -ceq 's2') -and ($Part -cne 'final pull')) { $script:MemTourRecover = 'ui' } else { $script:MemTourRecover = 'front' }
+    Say-Log $line
 }
 
 function Stop-TourLog($St, [string]$Part, [string]$Reason, $Num = $null) {
@@ -1580,15 +1581,20 @@ function Save-TourLog([string]$LocalName, $St, [string]$Part) {
         throw ('ADBWALK-REP: ' + $St.Name + ' ' + $Part + ': ' + $why + ': the tour ends')
     }
     # The pulled lines: the LF bytes of the local file (ISO-8859-1 maps each byte to one char; an empty file = 0).
-    $txt = [System.Text.Encoding]::GetEncoding(28591).GetString([System.IO.File]::ReadAllBytes($local))
-    $nl = $txt.Length - $txt.Replace("`n", '').Length
     # Every pulled line passes $script:LogRe as a .NET regex ([regex]::IsMatch: case-sensitive; a line is the text before its LF, so the $ of
     # $script:LogRe matches only at the end of the line, as grep matches a line without its LF), and the file is empty or ends with a LF. A
     # line the filter did not pass (for example "Binary file <name> matches" of a grep that ran its binary check) or a cut last line counts.
+    # A local file that cannot be read (an exception of the read or of the check, for example a sharing violation on Windows) counts as one
+    # refused line: the check below removes the local file and ends the tour.
+    $nl = 0
     $nb = 0
-    $pl = $txt.Split([char]10)
-    for ($q = 0; $q -lt ($pl.Length - 1); $q++) { if (-not [regex]::IsMatch($pl[$q], $script:LogRe)) { $nb++ } }
-    if ($pl[$pl.Length - 1].Length -ne 0) { $nb++ }
+    try {
+        $txt = [System.Text.Encoding]::GetEncoding(28591).GetString([System.IO.File]::ReadAllBytes($local))
+        $nl = $txt.Length - $txt.Replace("`n", '').Length
+        $pl = $txt.Split([char]10)
+        for ($q = 0; $q -lt ($pl.Length - 1); $q++) { if (-not [regex]::IsMatch($pl[$q], $script:LogRe)) { $nb++ } }
+        if ($pl[$pl.Length - 1].Length -ne 0) { $nb++ }
+    } catch { $nb = 1 }
     # The pulled lines are a subset of the candidates, c = 0 exactly when the filter wrote a line, and every pulled line passes the filter;
     # else the local file goes.
     if (($nl -gt $kc) -or (($c -eq 0) -ne ($nl -ge 1)) -or ($nb -ne 0)) {
@@ -3815,8 +3821,9 @@ function Invoke-Preflight {
     if (-not (Test-Ordinal $model $want)) { Stop-Walk ('wrong phone: model ' + (Get-SafeNote $model) + ', a52s.json wants ' + $want) }
     # A run that was killed left its restore behind: apply it before any other gate, and before reading the "old" value.
     Invoke-PendingRestore
-    # The raw and candidate files of a tour pull that an earlier run left on the phone (a link lost before the command's trap ran): rm -f of
-    # exactly these two names; the result is not read (as in Restore-Phone).
+    # The phone log, the raw and the candidate file of a tour pull that an earlier run left on the phone (a link lost before the command's
+    # trap or the walk's rm ran): rm -f of exactly these three names; the result is not read (as in Restore-Phone).
+    try { [void](Invoke-Shell ('rm -f ' + $script:PhoneLog)) } catch { }
     try { [void](Invoke-Shell ('rm -f ' + $script:PhoneRaw)) } catch { }
     try { [void](Invoke-Shell ('rm -f ' + $script:PhoneCand)) } catch { }
     $b = Invoke-Shell 'dumpsys battery'

@@ -87,6 +87,8 @@
  *   command, the FAILED line, the consistency checks, the pre-flight rm; in the parser the parts of -Flags, the s2 withholding, the file list).
  *   Review round 2 of tourfix: b24 only (the driver raw hash and its script-level remainder; -a on both greps of the tour command, the HUP / PIPE
  *   trap, the PC-side line check of Save-TourLog, the recovery kind before the two part-path throws, the help text and comments; parser unchanged).
+ *   Review round 3 of tourfix: b24 only (the driver raw hash and its script-level remainder; the read + line check of Save-TourLog in one try, the
+ *   recovery kind before the FAILED line, the pre-flight rm of the phone log, comments; parser unchanged).
  * Deliberate breaks (#802, the filewalk pins report): one-token mutations in a full copy of the tree, each red for the named key(s). */
 import { createHash } from 'node:crypto';
 export default async function (h) {
@@ -849,7 +851,10 @@ export default async function (h) {
   // tourfix review round 2 (after a look at `git diff HEAD -- scripts/device/`): driver 25997968... -> c9c4ee6e..., parser unchanged (84a397d9...). Only the tour's log pull: -a on the prefilter
   // ($script:TourPrefilter) and on the filter stage of Get-TourPullCmd, the trap `exit 129` on HUP PIPE, the PC-side line check of Save-TourLog ($script:LogRe as a .NET regex on every pulled
   // line), the recovery kind before the `exists already` throw (Save-TourLog) and before the part's logcat -c (Invoke-MemTourPart), the help text and comments; only the driver's script-level remainder moved.
-  const B24_DRIVER_SHA = 'c9c4ee6eac070b923067628192fcda89276e4667c662816fd8ece71d310fd233', B24_PARSER_SHA = '84a397d9fb3a1a6eb7466bc567698a082f93ced0f672ddeb8ee5b19b27454b32', B24_DRIVER_REST = 'bae658789c780368bed0b0a0e0294c9e4dcaa6c81f5e3fbdfb63cafa090be007', B24_PARSER_REST = '2ebe63e8f474602ec0b9ffb9c6acff7119e7668c496a4e1c39d990d15edf74fe';   // the guard (..._SHA) and the diagnostics
+  // tourfix review round 3 (after a look at `git diff HEAD -- scripts/device/`): driver c9c4ee6e... -> 43dcfa8c..., parser unchanged (84a397d9...). Only the tour's log pull: the read and the
+  // line check of Save-TourLog in one try (a read that throws = one refused line), the recovery kind set before the FAILED line (Write-TourFail), the pre-flight rm of the phone log
+  // (Invoke-Preflight), comments; only the driver's script-level remainder moved.
+  const B24_DRIVER_SHA = '43dcfa8c1911685752272a6271c8fb009b94878170bc8daa93776a94c3a73474', B24_PARSER_SHA = '84a397d9fb3a1a6eb7466bc567698a082f93ced0f672ddeb8ee5b19b27454b32', B24_DRIVER_REST = 'f74f5152a2167e60d630639d7ac667776c02622b774e30bc4a6fe85700dcfd76', B24_PARSER_REST = '2ebe63e8f474602ec0b9ffb9c6acff7119e7668c496a4e1c39d990d15edf74fe';   // the guard (..._SHA) and the diagnostics
   const B24_DRIVER_FN = {
     "Set-RepStamp2": "b810fbc48072ef35d08d2ad824f4e6b32b4ec4ee9d169ea01ce27580003a56c7",
     "ConvertTo-Base58": "607782670e7e397d660daaca5f441110ec9e8366c0a8d87ecd05073e3977faa9",

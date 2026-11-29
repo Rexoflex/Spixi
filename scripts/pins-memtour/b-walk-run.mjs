@@ -74,7 +74,7 @@
  *   the tokens: a tour pull is `L`, the old pull command `OL` (so a tour pull through the old command breaks the order); r2 expects the
  *   parts of contract I3 (`L C` after s1 opens 8, 16, 24 and after viewer opens 4, 8 with the map's 8 / 4); r7 admits exactly the two
  *   `rm -f` of the raw and candidate files right after the last `rm -f` of the log (Restore-Phone in the finally of every run) and the same two
- *   right before `dumpsys battery` (Invoke-Preflight, after Invoke-PendingRestore).
+ *   right before `dumpsys battery` (Invoke-Preflight, after Invoke-PendingRestore; review round 3: with the `rm -f` of the log before them).
  * Deliberate breaks (#802): the builder's report (--walk <mutated copy>, r12: --parser <mutated copy>). */
 import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, rmSync, existsSync, readdirSync, chmodSync } from 'node:fs';
@@ -445,11 +445,12 @@ if (want('r7')) {
   const RM_LOG = JSON.stringify(['shell', 'rm -f /data/local/tmp/adbwalk-log.txt']);
   const RM_TWO = [JSON.stringify(['shell', 'rm -f /data/local/tmp/adbwalk-raw.txt']), JSON.stringify(['shell', 'rm -f /data/local/tmp/adbwalk-cand.txt'])];
   // re-based for tourfix review round 1: Invoke-Preflight sends the same two `rm -f` right before `dumpsys battery` (after Invoke-PendingRestore);
-  // exactly those two are taken out at exactly that place too.
+  // re-based for tourfix review round 3 (S3-4): and the `rm -f` of the log right before them; exactly those three are taken out at exactly that
+  // place too.
   const BAT = JSON.stringify(['shell', 'dumpsys battery']);
   const n00 = norm(N), iBat = n00.indexOf(BAT);
-  const preRm = iBat >= 2 && n00[iBat - 2] === RM_TWO[0] && n00[iBat - 1] === RM_TWO[1];
-  const n0 = preRm ? n00.slice(0, iBat - 2).concat(n00.slice(iBat)) : n00, iLog = n0.lastIndexOf(RM_LOG);
+  const preRm = iBat >= 3 && n00[iBat - 3] === RM_LOG && n00[iBat - 2] === RM_TWO[0] && n00[iBat - 1] === RM_TWO[1];
+  const n0 = preRm ? n00.slice(0, iBat - 3).concat(n00.slice(iBat)) : n00, iLog = n0.lastIndexOf(RM_LOG);
   const twoRm = iLog >= 0 && n0[iLog + 1] === RM_TWO[0] && n0[iLog + 2] === RM_TWO[1] && n0.filter((x) => RM_TWO.includes(x)).length === 2;
   const n = twoRm ? n0.slice(0, iLog + 1).concat(n0.slice(iLog + 3)) : n0, b = norm(B);
   const firstDiff = n.findIndex((x, i) => x !== b[i]);
@@ -457,7 +458,7 @@ if (want('r7')) {
     bothExit0: N.code === 0 && B.code === 0,
     sameCommands: n.length > 30 && n.length === b.length && firstDiff < 0,
     twoFinallyRm: twoRm,
-    twoPreflightRm: preRm,
+    threePreflightRm: preRm,
     noMemTour: !!N.run && !('memTour' in N.run) && !!B.run && !('memTour' in B.run),
     sameKeys: !!N.run && !!B.run && JSON.stringify(Object.keys(N.run)) === JSON.stringify(Object.keys(B.run)),
     sameWalkLine: walkLine(N).length === 1 && JSON.stringify(walkLine(N)) === JSON.stringify(walkLine(B)) && / x 2 - estimate about /.test(walkLine(N)[0]),

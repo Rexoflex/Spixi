@@ -47,6 +47,10 @@
  *   t14 noDashA   - (round 2) the s0 final pull on a toybox without -a: b = c = 2 -> `prefilter exit 2`, the three rm, the tour ends
  *   t15 nulLines  - (round 2) the s0 final pull with a NUL line first in raw and a NUL line as the first candidate: with -a the fake models
  *                   no binary check, the tour is VALID and the pulled s0 file is byte-identical to the s0 file of scenario-valid
+ *   t16 unreadable - (round 3) the s0 final pull answers c = 1 (no line: the counts alone are consistent with an empty file), but the pulled
+ *                   local file cannot be read on the PC (the fake leaves an empty directory at the target, so ReadAllBytes throws): only the
+ *                   catch's refused line ends it, `answer not consistent` after the pull, the local target removed, the three rm, the tour
+ *                   ends. LIMIT: a directory models a read that throws; a sharing violation on Windows is not run here
  *   Every fail case: exactly ONE console line `  mem-tour <state> <part>: FAILED (<reason>)` (+ `; exits <a> <b> <c>, <r> lines on the phone,
  *                   <k> candidates, logcat 12 ms, prefilter 3 ms, filter 40 ms` when the answer was parsed), the same line in walk.log; the
  *                   recovery BACK (`recover: back once` in walk.log) only after a failed s2 open pull or s2 part (t4, t5), never after the others
@@ -289,6 +293,8 @@ failCase('t12', 'refusedLine (s0 final pull: a pulled line that $script:LogRe re
   { exits: '0 0 0', rm: 'after' }, (X) => ({ noLocalFile: !X.files.includes('android-walk-mem-tour-s0.txt') }));
 failCase('t13', 'binary (s0 final pull: "Binary file ... matches" lines of a grep that ran its binary check -> answer not consistent after the pull)', 'scenario-tour-binary.json', { memTourOpens: 3 }, 1, 's0', 'final pull', 'answer not consistent',
   { exits: '0 0 0', rm: 'after' }, (X) => ({ noLocalFile: !X.files.includes('android-walk-mem-tour-s0.txt') }));
+failCase('t16', 'unreadable (s0 final pull: the pulled local file cannot be read on the PC -> answer not consistent after the pull, the local target removed)', 'scenario-tour-pulldir.json', { memTourOpens: 3 }, 1, 's0', 'final pull', 'answer not consistent',
+  { exits: '0 0 1', rm: 'after' }, (X) => ({ noLocalTarget: !X.files.includes('android-walk-mem-tour-s0.txt') && !!X.dir && !existsSync(join(X.dir, 'android-walk-mem-tour-s0.txt')) }));
 failCase('t14', 'noDashA (s0 final pull on a toybox without -a: b = c = 2 -> prefilter exit 2)', 'scenario-tour-noa.json', { memTourOpens: 3 }, 1, 's0', 'final pull', 'prefilter exit 2', { exits: '0 2 2' });
 
 /* ───────────── t15 NUL lines with -a: the same pull */

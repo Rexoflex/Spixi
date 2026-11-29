@@ -88,8 +88,8 @@ p=<pid>; umask 077; trap 'rm -f /data/local/tmp/adbwalk-raw.txt /data/local/tmp/
   `Get-TourPullCmd` returns '' (never equal) when `memTourPullSec` is not a whole number in its range.
 - **New allowlist line (cleanup):** `'^rm -f /data/local/tmp/adbwalk-(raw|cand)\.txt\z'`. Restore-Phone gets one more
   `try { [void](Invoke-Shell ('rm -f ' + $script:PhoneRaw)) } catch { }` and the same for `$script:PhoneCand`; Invoke-Preflight sends
-  the same two lines right after `Invoke-PendingRestore` (every run, once the phone is known; the result is not read): files that a
-  run left when its link ended before the trap ran.
+  the `rm -f` of `$script:PhoneLog` and the same two lines right after `Invoke-PendingRestore` (every run, once the phone is known;
+  the result is not read): files that a run left when its link ended before the trap ran (the filtered log too).
 
 ## 3 · I2 — `Save-TourLog` (adb-walk.ps1, new; `Invoke-MemTourPull` calls it in place of `Save-Log`)
 Same start as `Save-Log` (local file must not exist; `pidof` → exactly one pid, else an empty local file and the note;
@@ -115,11 +115,13 @@ ends`. (The FAILED line reaches the console and walk.log also when an earlier no
 | k > r, or b = 0 not exactly when k ≥ 1 | `answer not consistent` |
 | after the pull: the pulled line count > k, or c = 0 not exactly when it is ≥ 1 (the local file is removed first) | `answer not consistent` |
 | after the pull, the PC-side line check: a pulled line (the text before its LF) that `[regex]::IsMatch(<line>, $script:LogRe)` refuses (for example `Binary file … matches`), or a last line without its LF (the same `if` as the row above; the local file is removed first) | `answer not consistent` |
+| after the pull: the pulled file cannot be read on the PC (an exception of the read or of the line check, for example a sharing violation on Windows: the `try` around both counts it as one refused line; the same `if`, the local file is removed first) | `answer not consistent` |
 `<part>` = `part <k>` for a part, `open pull` for `android-walk-mem-tour-s2-open.txt`, `final pull` for the state's last pull.
 Then the existing pull (`adb pull` of `$script:PhoneLog`, 120 s) and `rm -f` of it, as `Save-Log` does. A failed pull = the local file
 removed, the FAILED line with the reason `log pull failed[ timeout][, local file not deleted]`, then the throw `ADBWALK-REP: <state>
 <part>: log pull failed[ timeout][, local file not deleted]: the tour ends`. After a failed tour pull the walk only brings the app to the front (recovery
-`front`), except for the s2 pulls in the photo chat (the open pull and the parts: recovery `ui`, one bounded BACK).
+`front`), except for the s2 pulls in the photo chat (the open pull and the parts: recovery `ui`, one bounded BACK). Write-TourFail
+sets the kind BEFORE it writes the FAILED line, so a failed log write cannot leave a stale kind.
 The two throws on the part path that are not a Stop-TourLog set the recovery kind by the same rule first: the `exists already` throw
 of Save-TourLog, and a failed `logcat -c` after a part (Invoke-MemTourPart; after a good `logcat -c` the kind of the state is back).
 On success: one entry in the state's `pulls` list (I4) and one console + walk-log line

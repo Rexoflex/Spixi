@@ -59,7 +59,8 @@
  * tourfix (re-based after a look at `git diff e2cc4ca9 -- scripts/device/`, #1596): stripText first runs stripTourfix, which takes out the tour's log
  *   pull by NAME and by line start (TOURFIX_* lists: five driver and five parser functions, the single lines, the `p=` branch of
  *   Test-ShellAllowed; the two MemTourKeys rows by their exact text, put back to the memtour form), so the memtour lists and both base view hashes apply unchanged (o1 and
- *   photo1a c8 stay on their values); o3 admits the one rm line and the `p=` branch.
+ *   photo1a c8 stay on their values); o3 admits the one rm line and the `p=` branch. Review round 3 (S3-4): + the phone log rm line of
+ *   Invoke-Preflight (TOURFIX_DRV_LAST: the last of exactly two lines with that start; the first is the base line of Restore-Phone).
  * Deliberate breaks (#802): the builder's report, one one-token mutation per key in a full copy. */
 import { createHash } from 'node:crypto';
 
@@ -119,6 +120,9 @@ export const MEMTOUR_ADDED_DRV = ['$script:MemTourKeys = [ordered]@{', 'memTourO
 export const TOURFIX_DRV_FNS = ['Get-TourPullCmd', 'Write-TourFail', 'Stop-TourLog', 'Save-TourLog', 'Invoke-MemTourPart'];
 export const TOURFIX_DRV_LINES = ['$script:PhoneRaw = ', '$script:PhoneCand = ', '$script:TourPrefilter = ', '$script:TourStageWrap = ', '$script:TourAnswerRe = ', "'^rm -f /data/local/tmp/adbwalk-(raw|",
   "try { [void](Invoke-Shell ('rm -f ' + $script:PhoneRaw", "try { [void](Invoke-Shell ('rm -f ' + $script:PhoneCand", "try { [void](Invoke-Shell ('rm -f ' + $script:PhoneRaw", "try { [void](Invoke-Shell ('rm -f ' + $script:PhoneCand"];
+// tourfix review round 3 (S3-4, after a look at the diff): Invoke-Preflight also removes the phone log, right before its raw line; Restore-Phone holds the
+// same line since the base, so that one stays: the LAST of exactly two lines with this start is taken out (not two = a #MISSING line, so o1 goes red).
+export const TOURFIX_DRV_LAST = "try { [void](Invoke-Shell ('rm -f ' + $script:PhoneLog";
 export const TOURFIX_RM_ALLOW = "'^rm -f /data/local/tmp/adbwalk-(raw|cand)\\.txt\\z',";   // the exact rm line (o3)
 export const TOURFIX_SA_HEAD = "if ($Cmd.StartsWith('p=', [System.StringComparison]::Ordinal)) {";
 export const TOURFIX_SA_BRANCH = [TOURFIX_SA_HEAD, "if ($Cmd -cmatch '^p=([0-9]{1,9}); ') {", '$tp = Get-TourPullCmd $Matches[1]', 'if (-not $tp) { return $false }', 'return (Test-Ordinal $Cmd $tp)', '}', 'return $false', '}'];
@@ -138,6 +142,8 @@ export function stripTourfix(dCode, pCode) {
   d = (ia > 0 && ib > ia && d.slice(ia, ib).split('\n').length === 2) ? cutBlock(d, TOURFIX_SA_HEAD) : d + '\n#MISSING the p= branch';
   const dl = d.split('\n');
   for (const a of TOURFIX_DRV_LINES) dropStart(dl, a);
+  const iLast = dl.map((l, j) => (l.trim().startsWith(TOURFIX_DRV_LAST) ? j : -1)).filter((j) => j >= 0);
+  if (iLast.length === 2) dl.splice(iLast[1], 1); else dl.push('#MISSING ' + TOURFIX_DRV_LAST);
   const kk = dl.findIndex((l) => l.trim() === TOURFIX_KEYS_ROW);
   if (kk >= 0 && kk + 1 < dl.length && dl[kk + 1].trim() === TOURFIX_KEYS_NEXT) { dl[kk] = dl[kk].slice(0, dl[kk].indexOf(TOURFIX_KEYS_ROW)) + TOURFIX_KEYS_BACK; dl.splice(kk + 1, 1); }
   else dl.push('#MISSING ' + TOURFIX_KEYS_ROW + ' ' + TOURFIX_KEYS_NEXT);

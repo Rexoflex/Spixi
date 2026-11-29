@@ -18,11 +18,12 @@
  *                    number and a file that is not a derived name print "not readable"
  *   c2 missingPart  — s1 part 2 deleted: every s1 metric row "no data" with `s1: log part 2 missing`; Tour: NOT VALID naming it; s0 / s3 rows
  *                    unchanged; the file list of summary.md names no s1 part file (not every part was read), still the s1 own pull (it was
- *                    read) and still the s2 parts
+ *                    read) and still the s2 parts; (round 3) s1 part 2 over 4 MB: the same with `s1: log part 2 too large`
  *   c3 wrongList    — s2 parts = [p1] only (2 expected): the s2 rows "no data" with `s2: the log parts are not the expected parts (1 of 2)`;
  *                    Tour: NOT VALID; and a list in another order (p2, p1) = the same reason (2 of 2)
  *   c4 oneKey       — only partOpens in run.json: `memTour part keys not readable` for s1 and s2 (once in the reasons), Tour: NOT VALID;
- *                    the same reason and exit 2 for partOpens 0 and for partViewer 8.5 (a key that is not a whole number >= 1)
+ *                    the same reason and exit 2 for partOpens 0 and for partViewer 8.5 (a key that is not a whole number >= 1); (round 3)
+ *                    only partOpens AND no parts list in s1 / s2: the same reason for s1 and s2 (s1 and s2 take parts by their names)
  *   c6 plan         — s1 asked = opened = 32 (31 / 8 -> 3 parts: no reason for s1) and s2 viewerAsked = viewerOpened = 8 (min(8, 7) / 4 -> 1 part)
  *                    with p1 p2 given: `s2: the log parts are not the expected parts (2 of 1)` (the two formulas, the "- 1" of each)
  *   c5 oldRun       — the original fixture (no part keys, no parts, no pulls): summary.csv and summary.md byte-identical to the base parser's
@@ -36,6 +37,8 @@
  *                    summary.csv byte-identical, summary.md identical outside the file list (the part names) and the "Parsed" line
  *   c9 s2PartWithholds - s2 part 1 deleted: the s2 metric rows "no data" with `s2: log part 1 missing`; gate S2 not proven: every metric row
  *                    of s3, s4, s4t and s5 "not valid" (withheld) with that reason; s0 / s1 printed as the unsplit run
+ *   c10 onePart     - (round 3) partOpens 15, partViewer 50 (s1 asked 30 -> floor(29 / 15) = 1 part; s2 10 of 10 -> 0 parts): s1 = p1 (its lines
+ *                    1-3) + its own pull (line 4), s2 unsplit, s1 parts [p1]: every row equals the unsplit run, Tour: VALID, p1 in the file list
  * Deliberate breaks (#802): the builder's report (--parser <mutated copy> --only <case>). */
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, cpSync, readFileSync, writeFileSync, existsSync, rmSync, unlinkSync } from 'node:fs';
@@ -153,6 +156,9 @@ if (want('c1')) {
 /* ── c2 · a missing part file ── */
 if (want('c2')) {
   const X = runParser(PARSER, (d) => { split(d); rmSync(join(d, P('s1', 2))); });
+  // round 3 (P3-3): part 2 over the 4 MB limit of Read-TourLog (its own line, then spaces up to 4194305 bytes and a LF).
+  const L = runParser(PARSER, (d) => { split(d); const f = join(d, P('s1', 2)), b = readFileSync(f); writeFileSync(f, Buffer.concat([b, Buffer.alloc(4194305 - b.length, 0x20), Buffer.from('\n')])); });
+  const whyL = 's1: log part 2 too large';
   const why = 's1: log part 2 missing';
   const t = {
     s1NoData: META.filter((m) => !m.startsWith('dev ')).every((m) => rowOf(X, 'mem-tour s1', m).median === 'no data' && rowOf(X, 'mem-tour s1', m).note.includes(why)),
@@ -160,8 +166,10 @@ if (want('c2')) {
     othersKept: ['mem-tour s0', 'mem-tour s3'].every((s) => META.every((m) => rowOf(X, s, m).median === rowOf(U, s, m).median)),
     noPartFilesListed: [P('s1', 1), P('s1', 3)].every((f) => !X.md.split('\n').includes('- `' + f + '`')) && X.md.split('\n').includes('- `' + P('s2', 1) + '`'),
     ownPullListed: X.md.split('\n').filter((l) => l === '- `android-walk-mem-tour-s1.txt`').length === 1,
+    tooLarge: META.filter((m) => !m.startsWith('dev ')).every((m) => rowOf(L, 'mem-tour s1', m).median === 'no data' && rowOf(L, 'mem-tour s1', m).note.includes(whyL))
+      && tourLine(L.md).startsWith('Tour: NOT VALID') && tourLine(L.md).includes(whyL) && L.code === 2,
   };
-  ok('c2 missingPart (s1 part 2 deleted: s1 NO DATA "' + why + '", Tour: NOT VALID, s0 / s3 unchanged)', F(t).length === 0, JSON.stringify(F(t)) + ' ' + tourLine(X.md) + ' | ' + JSON.stringify(rowOf(X, 'mem-tour s1', 'Unknown Pss')));
+  ok('c2 missingPart (s1 part 2 deleted: s1 NO DATA "' + why + '", Tour: NOT VALID, s0 / s3 unchanged; part 2 over 4 MB: "' + whyL + '")', F(t).length === 0, JSON.stringify(F(t)) + ' ' + tourLine(X.md) + ' | ' + JSON.stringify(rowOf(X, 'mem-tour s1', 'Unknown Pss')) + ' | ' + tourLine(L.md));
 }
 
 /* ── c3 · a parts list that is not the expected one ── */
@@ -183,6 +191,8 @@ if (want('c4')) {
   const X = runParser(PARSER, (d) => { split(d); const j = J(d); delete j.memTour.partViewer; W(d, j); });
   const Z = runParser(PARSER, (d) => { split(d); const j = J(d); j.memTour.partOpens = 0; W(d, j); });
   const H = runParser(PARSER, (d) => { split(d); const j = J(d); j.memTour.partViewer = 8.5; W(d, j); });
+  // round 3 (P3-2): one key alone and no parts list in s1 / s2: the reason comes from the state names alone.
+  const N = runParser(PARSER, (d) => { split(d); const j = J(d); delete j.memTour.partViewer; delete st(j, 's1').parts; delete st(j, 's2').parts; W(d, j); });
   const why = 'memTour part keys not readable';
   const tl = tourLine(X.md);
   const bad = (R) => R.code === 2 && tourLine(R.md).startsWith('Tour: NOT VALID') && tourLine(R.md).split(why).length === 2
@@ -193,8 +203,9 @@ if (want('c4')) {
     s0Kept: META.every((m) => rowOf(X, 'mem-tour s0', m).median === rowOf(U, 'mem-tour s0', m).median),
     partOpens0: bad(Z),
     partViewerHalf: bad(H),
+    noListsByName: bad(N),
   };
-  ok('c4 oneKey (partOpens without partViewer, partOpens 0, partViewer 8.5: "' + why + '" for s1 and s2, once in the reasons, Tour: NOT VALID, exit 2)', F(t).length === 0, JSON.stringify(F(t)) + ' ' + tl + ' | ' + Z.code + ' ' + tourLine(Z.md) + ' | ' + H.code + ' ' + tourLine(H.md));
+  ok('c4 oneKey (partOpens without partViewer, partOpens 0, partViewer 8.5: "' + why + '" for s1 and s2, once in the reasons, Tour: NOT VALID, exit 2)', F(t).length === 0, JSON.stringify(F(t)) + ' ' + tl + ' | ' + Z.code + ' ' + tourLine(Z.md) + ' | ' + H.code + ' ' + tourLine(H.md) + ' | ' + N.code + ' ' + tourLine(N.md));
 }
 
 /* ── c5 · an old run parses byte for byte as before ── */
@@ -276,6 +287,25 @@ if (want('c9')) {
   };
   ok('c9 s2PartWithholds (s2 part 1 deleted: s2 NO DATA, s3 .. s5 and s4t "not valid" with "' + why + '", s0 / s1 unchanged)', F(t).length === 0,
     JSON.stringify(F(t)) + ' ' + tourLine(X.md) + ' | ' + JSON.stringify(rowOf(X, 'mem-tour s3', 'Unknown Pss')) + ' | ' + JSON.stringify(rowOf(X, 'mem-tour s4t', 'Unknown Pss')));
+}
+
+/* -- c10 - exactly one expected part (round 3, P3-1) -- */
+if (want('c10')) {
+  const X = runParser(PARSER, (d) => {
+    const own = join(d, 'android-walk-mem-tour-s1.txt');
+    const ls = readFileSync(own, 'latin1').split('\n').filter((l, i, a) => i < a.length - 1 || l !== '');
+    if (ls.length !== 4) throw new Error('s1 has ' + ls.length + ' lines, c10 expects 4');
+    writeFileSync(join(d, P('s1', 1)), ls.slice(0, 3).map((l) => l + '\n').join(''), 'latin1');
+    writeFileSync(own, ls[3] + '\n', 'latin1');
+    const j = J(d); j.memTour.partOpens = 15; j.memTour.partViewer = 50; st(j, 's1').parts = [P('s1', 1)]; W(d, j);
+  });
+  const t = {
+    sameRows: JSON.stringify(noFiles(X.rows)) === JSON.stringify(noFiles(U.rows)) && X.rows.length === U.rows.length,
+    valid: /^Tour: VALID\s*$/m.test(X.md) && X.code === U.code,
+    partListed: X.md.split('\n').filter((l) => l === '- `' + P('s1', 1) + '`').length === 1 && !X.md.includes(P('s2', 1)),
+  };
+  ok('c10 onePart (partOpens 15, partViewer 50: s1 = p1 (lines 1-3) + its pull (line 4), s1 parts [p1]: every row = the unsplit run, Tour: VALID, p1 listed)', F(t).length === 0,
+    JSON.stringify(F(t)) + ' ' + tourLine(X.md) + '\n' + JSON.stringify(noFiles(X.rows).filter((x, i) => x !== noFiles(U.rows)[i]).slice(0, 4)));
 }
 
 const fails = results.filter(([, v]) => !v).length;

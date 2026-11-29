@@ -27,9 +27,10 @@
  * bytes, the NUL line is the first candidate), `binaryCheck: true` (both greps
  * run the binary check although the command has -a: the answer of a grep that ran it), `noDashA: true` (a toybox without -a: both greps
  * print nothing and exit 2) or `refusedLine: true` (the first line of the phone log gets " X" at its end: a line the walk's pattern
- * refuses). The old pull command and every old answer are unchanged;
+ * refuses) or `pullDir: true` (round 3: the next adb pull of the phone log exits 0 but leaves an empty directory at the local target, so the
+ * walk's read of the pulled file throws). The old pull command and every old answer are unchanged;
  * `rm -f` of the raw / cand file removes only that file (`rm -f` of the shot or the log removes both, as before). */
-import { readFileSync, writeFileSync, appendFileSync, existsSync, copyFileSync, unlinkSync } from 'node:fs';
+import { readFileSync, writeFileSync, appendFileSync, existsSync, copyFileSync, unlinkSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -90,6 +91,7 @@ if (a[0] === 'devices') out('List of devices attached\nFAKESERIAL0001\tdevice\n\
 if (a[0] === 'pull') {
   const src = a[1] === '/data/local/tmp/adbwalk-shot.png' ? PHONE_SHOT : a[1] === '/data/local/tmp/adbwalk-log.txt' ? PHONE_LOG : null;
   if (src === PHONE_LOG && st.pullFail) { st.pullFail = false; out('adb: error: failed to copy\n', 1); }
+  if (src === PHONE_LOG && st.pullDir && existsSync(src)) { st.pullDir = false; mkdirSync(a[2]); out('1 file pulled'); }
   if (src && existsSync(src)) { copyFileSync(src, a[2]); out('1 file pulled'); }
   out('', 1);
 }
@@ -157,6 +159,7 @@ if (c.startsWith('p=')) {
     for (const k of ['a', 'b', 'c', 'k']) if (k in ov) ex[k] = ov[k];
     if (ov.emptyLog) writeFileSync(PHONE_LOG, '');   // the phone log is empty although the answer says c = 0
     if (ov.pullFail) st.pullFail = true;             // the next pull of the phone log fails
+    if (ov.pullDir) st.pullDir = true;               // the next pull of the phone log leaves a directory at the local target
     const t0 = 1764583200000000000n + BigInt(st.tourN) * 10000000000n, t1 = t0 + 12000000n, t2 = t1 + 3000000n, t3 = t2 + 40000000n;
     if (ov.answer === 'garbage') out('tourpull x\n');
     out(['tourpull', ex.a, ex.b, ex.c, raw.length, ex.k, t0, t1, t2, t3].join(' ') + '\n');

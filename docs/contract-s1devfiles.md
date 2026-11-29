@@ -70,3 +70,6 @@ store stubs (the heads and the `#else` answers) can go with them — one commit 
 ## 7 · Escalation log
 | Item | Attempt | Model | Result | Next |
 |---|---|---|---|---|
+| 1 | 1 | sonnet | built; two names left in `scripts/pins-s20/f-vectors.json` (outside the row) | the lead changed that about text and `pins-s20/f-grammar.mjs`'s message itself (#2231) |
+| 2 | 1 | opus | built, CSH 1059, store compile 0 / 0 | — |
+| 3 | 1 | sonnet | built, 9 / 9, every break red | review fixes by the lead (#2238) |

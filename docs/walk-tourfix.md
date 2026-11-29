@@ -1,0 +1,133 @@
+# Walk — tourfix (the memory tour's log pull)
+
+Batch `tourfix` (branch `work/tourfix`; DECISIONS #2218–#2229). Android only: Damir's Galaxy A52s on USB. The same cards are
+published as the page "Spixi walk — tourfix" (link in `claude/session-tourfix-status.md`). One card at a time: do each
+numbered step, compare with "You should see", then mark the card Pass / Fail / N/A with a note. Output the main chat must
+read goes into a FILE under `C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer\`.
+
+**NO build and NO install in this walk.** The phone keeps the dev build of train 3 (it has the `[P1] mem` line that the tour
+reads). This batch changes only the walk scripts on the PC.
+
+★ L149: your test account and its data stay. Never Delete account, never `adb uninstall`, never `pm clear`. The walk script
+refuses these commands too; it sends no IXI and types no text.
+
+What this walk proves: (1) the numbers that tell WHICH cause stopped the tour on 2026-11-29 (T-2); (2) ONE tour of the step
+`mem-tour` runs to its end with the new log pull, and its `summary.md` says `Tour: VALID` (T-3, T-4).
+
+Three rules of WALK #2163 hold on every card: no step needs the clipboard after a Copy button of an earlier step; a read
+takes whole output (never "the lines after a mark"); a line that makes a folder prints no error when it is there already.
+
+## T-0 — Get the branch on the PC  (`tourfix` · switch: none)
+
+1. Run the first line (no changed file may show; else save it first).
+   ```
+   cd "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi"; git status -sb
+   ```
+   You should see: `## ` and the current branch, with no changed file listed.
+2. Run the next line.
+   ```
+   cd "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi"; git fetch origin
+   ```
+   You should see: It ends without an error.
+3. Run the next line.
+   ```
+   cd "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi"; git switch work/tourfix
+   ```
+   You should see: `Switched to a new branch 'work/tourfix'` and `set up to track 'origin/work/tourfix'` (or: already on it).
+4. Run the next line. It prints two hashes.
+   ```
+   cd "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi"; git pull --ff-only; git rev-parse HEAD origin/work/tourfix
+   ```
+   You should see: The two hashes are equal.
+
+Result: Pass / Fail / N/A · note:
+
+## T-1 — The two scripts parse in Windows PowerShell 5.1  (`tourfix` · switch: none)
+
+The cloud ran the by-hand pins with PowerShell 7.4.6. Your PC runs the walk with Windows PowerShell 5.1. This card checks
+that 5.1 reads both changed scripts without a syntax error. It runs nothing on the phone.
+
+1. Run this line. It writes the result to a file and prints it.
+   ```
+   $t = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer"; New-Item -ItemType Directory -Force $t | Out-Null; $o = foreach ($f in @('adb-walk.ps1', 'adb-walk-parse.ps1')) { $e = $null; [void][System.Management.Automation.Language.Parser]::ParseFile((Join-Path "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\scripts\device" $f), [ref]$null, [ref]$e); $f + ' errors=' + $e.Count }; $o | Out-File -Encoding ascii (Join-Path $t 'tourfix-ps51-parse.txt'); $o; $PSVersionTable.PSVersion.ToString()
+   ```
+   You should see: `adb-walk.ps1 errors=0`, `adb-walk-parse.ps1 errors=0`, and a version that starts with `5.1`.
+
+Result: Pass / Fail / N/A · note:
+
+## T-2 — MEASURE: what 30 chat opens write, and how long the filter takes  (`tourfix` · switch: none)
+
+This card tells us afterwards which cause stopped the tour (the log volume, the cost of the long filter in the phone's
+grep, or a `logcat` that did not end). It prints numbers only: no log line leaves the phone. The phone stays on USB.
+
+1. Open Spixi on the phone. Unlock it if it asks. Go to Chats.
+   You should see: Chats with your test account.
+2. Run this line. It empties the phone's log buffer.
+   ```
+   adb -d logcat -c
+   ```
+   You should see: It returns with no text.
+3. On the phone, open 30 chats by hand, one after the other: tap a chat, wait until its messages show, press BACK. Use the
+   seed chats ("Seed 1" … "Seed 30"; scroll down for more). About 4 minutes.
+   You should see: After each BACK, Chats is in front again. After 30 opens, Chats is in front.
+4. Run this line. It reads the filter text from the script, then takes five numbers on the phone and writes them to a file.
+   The step with the old filter can take up to 10 minutes. Do not touch the phone while it runs.
+   ```
+   $s = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\scripts\device\adb-walk.ps1"; $re = (Get-Content $s | Where-Object { $_.StartsWith('$script:LogRe = ') } | Select-Object -First 1); $re = $re.Substring($re.IndexOf("'") + 1); $re = $re.Substring(0, $re.LastIndexOf("'")); $fx = " | grep -F -e '[P1]' -e '[CDPERF]' -e 'Starting Spixi ' -e 'Network client connected to ' -e 'Received Hello: Node version ' -e '[FLAGS] warmidle='"; $p = (adb -d shell pidof com.ixilabs.spixi.dev).Trim(); $lc = "logcat -d --pid=" + $p + " -v threadtime -s DOTNET:I"; $n = (adb -d shell ($lc + " | wc -l")).Trim(); $k = (adb -d shell ($lc + $fx + " | wc -l")).Trim(); $t1 = [int](Measure-Command { adb -d shell ($lc + " > /dev/null") }).TotalMilliseconds; $t2 = [int](Measure-Command { adb -d shell ($lc + " | grep -E '" + $re + "' > /dev/null") }).TotalMilliseconds; $t3 = [int](Measure-Command { adb -d shell ($lc + $fx + " | grep -E '" + $re + "' > /dev/null") }).TotalMilliseconds; $tc = (adb -d shell 'timeout -s 9 5 true; echo $?').Trim(); $line = "pid=" + $p + " lines=" + $n + " candidates=" + $k + " logcat_ms=" + $t1 + " old_filter_ms=" + $t2 + " new_filter_ms=" + $t3 + " timeout_rc=" + $tc; $t = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer"; New-Item -ItemType Directory -Force $t | Out-Null; $line | Out-File -Encoding ascii (Join-Path $t 'tourfix-measure.txt'); $line
+   ```
+   You should see: ONE line `pid=… lines=… candidates=… logcat_ms=… old_filter_ms=… new_filter_ms=… timeout_rc=0`. All values
+   are numbers. `timeout_rc=0` means the phone has the `timeout` command that the new pull needs. Write the line into the note.
+
+Result: Pass / Fail / N/A · note:
+
+## T-3 — The tour, once, no switches  (`tourfix` · switch: none)
+
+About 17 minutes. The phone stays on USB with the screen on. Do not touch the phone or the PC mouse on the phone window while
+it runs. The script restarts Spixi, opens 30 seed chats, opens the photo chat (Seed 56) and 10 photos, sends the app to the
+background for about 1.5 minutes, and brings it back. New in this batch: inside s1 and s2 the script pulls the log in parts
+(a line `mem-tour s1 part 1: … lines on the phone, … candidates, … pulled; logcat … ms, prefilter … ms, filter … ms` after
+every 8 chat opens and after every 4 photo opens).
+
+1. Run the tour line. It also writes the whole console to a file.
+   ```
+   $t = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer"; New-Item -ItemType Directory -Force $t | Out-Null; powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\scripts\device\adb-walk.ps1" -Steps mem-tour 2>&1 | Tee-Object -FilePath (Join-Path $t 'tourfix-tour-console.txt')
+   ```
+   You should see: Lines `[mem-tour s0] ok, 3 reads` … `[mem-tour s5] ok, 3 reads`, the part lines of s1 (3) and s2 (2),
+   then `[mem-tour] ok`, and at the end the parser's line that names `summary.md`. A stop line: write its state and part
+   into the note (the whole console is in `tourfix-tour-console.txt`).
+
+Result: Pass / Fail / N/A · note:
+
+## T-4 — Is the tour VALID?  (`tourfix` · switch: none)
+
+1. Run this line. It prints the verdict, the gate rows and the log-pull rows of the newest walk run, and copies its two
+   summaries to the transfer folder.
+   ```
+   $run = (Get-ChildItem "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\Claude outputs\adbwalk" -Directory | Where-Object { $_.Name -match '^[0-9]{8}-[0-9]{4}' } | Sort-Object Name | Select-Object -Last 1).FullName; $t = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer"; New-Item -ItemType Directory -Force $t | Out-Null; Copy-Item (Join-Path $run 'summary.md') (Join-Path $t 'tourfix-summary.md'); Copy-Item (Join-Path $run 'summary.csv') (Join-Path $t 'tourfix-summary.csv'); $run; Select-String -Path (Join-Path $run 'summary.md') -Pattern '^RESULT','^Tour:','chat opens','read rows','media thumbs','page requests','viewer opens','android-walk-mem-tour-s' | ForEach-Object { $_.Line }
+   ```
+   You should see: `Tour: VALID`; the rows `chat opens` 30, `read rows` above 0, `media thumbs` above 0, `page requests` 1 or
+   more, `viewer opens` 10; under "Log pulls" one row per pull: s0 1, s1 4 (`-p1`, `-p2`, `-p3`, the last pull), s2 4 (the
+   open pull, `-p1`, `-p2`, the last pull), s3 1, s4 1, s5 1. `Tour: NOT VALID — …`: write the line into the note (it names the
+   reason). The main chat reads `tourfix-summary.md`.
+
+Result: Pass / Fail / N/A · note:
+
+## T-5 — Where the files are  (`tourfix` · switch: none)
+
+1. Run this line. It lists the files of this walk in the transfer folder.
+   ```
+   Get-ChildItem "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer" -Filter 'tourfix-*' | ForEach-Object { $_.Name + '  ' + $_.Length }
+   ```
+   You should see: `tourfix-ps51-parse.txt`, `tourfix-measure.txt`, `tourfix-tour-console.txt`, `tourfix-summary.md`,
+   `tourfix-summary.csv`, each with a size above 0. Write the newest run folder name (printed by T-4) into the note.
+
+Result: Pass / Fail / N/A · note:
+
+## Reading the numbers (for the main chat)
+- T-2: `old_filter_ms` ≈ `lines` × the phone's cost per line of the long filter (the cloud measured about 6.5 ms per line on
+  bionic's regex engine, built from its sources). `old_filter_ms` far above 60,000 with `logcat_ms` small = the filter's cost
+  (cause b); `logcat_ms` itself above 60,000 = the read did not end in time (cause c); `lines` alone tells the volume (cause a).
+  `new_filter_ms` ≈ `candidates` × the same cost: the prefilter's gain. The same numbers come per part in the "Log pulls" rows.
+- A part loses the lines that the app writes between its read and its `logcat -c` (a few seconds at a quiet point, after a
+  BACK settled; no gate line and no `[P1] mem` line is written in that window).
+- The rest as `docs/walk-memtour.md` "Reading the numbers".

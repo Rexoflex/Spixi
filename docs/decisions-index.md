@@ -614,3 +614,13 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | Row | Rule |
 |---|---|
 | #2210 | ONE merge of `redesign/frontend` @ `e2cc4ca9` into `work/freezeprep`; the resolutions; the CI comment and the `d-ci` re-base; the gates: `smoke test CLEAN — 7809 pass`, CSH 1059; the review. |
+
+### Stage 1 · lean media (`s1leanmedia`, 2026-11-29, #2240–#2245, L361–L362, no packet) — `ChatMediaStoreRules.cs` 1,746 → 1,032 code lines, the same behaviour
+| Row | Rule |
+|---|---|
+| #2240 | The lean rewrite of the media store engine: the same surface and behaviour, kind (c) = 0, catches without a reason 40 → 0, `scripts/csh` byte-identical; b12 lists `dropFile(`. |
+| #2241 | The differential test (old and new class over the same random operations, the whole temp tree compared): 0 differences; not committed (the transfer folder). |
+| #2242 🟡 | The store's link checks hold at the time of the check only (inherited from `photo1a`): a fix batch or a gate line — Damir's choice. |
+| #2243 | The #46 verdict: CLEAN at round 3 (MAJOR 0 · 0 · 0); the round-3 comment wording recorded for `s1words`. |
+| #2244 | The walk: Android only; no row deletes the test account; the wipe and the bound are proved in the cloud. |
+| #2245 | Session `s1leanmedia` — the record. |

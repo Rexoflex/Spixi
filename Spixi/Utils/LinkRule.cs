@@ -40,7 +40,7 @@ namespace SPIXI
         }
 
         /** ★ S20 F (#46 r1 MINOR-1, #1378): the links WITH their positions — src/components/link-rule.js urlSpans (the format
-         *  strip keeps a URL opaque to the marks, S20FormatRules). The same rule as extract, which now reads it. */
+         *  strip, stripFormat of src/components/msg-format.js, keeps a URL opaque to the marks). The same rule as extract, which reads it. */
         public static List<Span> spans(string? text)
         {
             List<Span> outList = new List<Span>();

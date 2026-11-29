@@ -54,7 +54,7 @@ chat args · B64 bridge decode · H highlight. A held row (`QTOOLS-KNOWN`, contr
 | `parseAppsFeed`, `feedEntryToApp` | `src/components/apps-feed.js:46`, `:25` | dormant: only the demos wire it. It passes `icon` / `url` / `github` through unfiltered into `img.src` (`apps-details.js:86`): the O-13 class the day a shell fetches the feed. |
 | `setSendAddress`, `setSendRecipient` (the `addr:send:amount` split) | `src/components/wallet-send.js:871`, `:901` | need the built send view; with the cap `qrAmountStrict` the amount goes through `foreignAmount` (M5; pin `pins-fixb6/a-qr-amount` drives the built view), without it through `sanitizeAmount` (M1); the address is shape-checked by C#. |
 | `parseHintsState`, `moValidArg` | `src/components/glass-card.js:88`, `src/components/moment-sheet.js:230` | C# pushes (local state / a language or app id in a moment); not peer text. Both are strict validators (size cap, numeric range, whitelist); not tested here. |
-| C# twins (`LinkRule.cs`, `ReplyQuote.cs`, `S20FormatRules`) | `Spixi/Utils/` | C#: FsCheck is not in this batch. |
+| C# twins (`LinkRule.cs`, `ReplyQuote.cs`) | `Spixi/Utils/` | C#: FsCheck is not in this batch. |
 
 ## What the tests do not prove
 

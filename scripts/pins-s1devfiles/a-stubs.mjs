@@ -29,12 +29,14 @@
  *                    and HomePage.xaml.cs still calls it. (The three names are built from pieces below, so that this file
  *                    does not hold them itself.)
  * SOURCE PIN (#1735) — LIMITS: source text and the size-lib classifier, not the compiler. A shadow type of the same name, a
- * `using` alias, a call by reflection, a `#define` in a file this pin does not read are not seen. The store text is what size-lib's
+ * `using` alias or a `using static` of the class (a bare member name), a call by reflection, a `#define` in a file this pin does not read are not seen. The store text is what size-lib's
  * #if evaluator keeps with DEBUG / SPIXI_DEV_COEXIST / SPIXI_CSH false (every other symbol unknown, an unknown branch is kept); a
  * csproj that defines SPIXI_DEV_COEXIST in a store build is held by the O-35 gate of Spixi.csproj, not here. a3 holds the bodies
  * by hash: ANY edit of a body (a fix too) turns it red and needs a re-base of the two constants after a look at the diff. a4 is by
  * name, not by type or argument (the store compile of the session, contract I3, and the walk's store-flag build are the type
- * proof). a6's word scan reads text (a name inside a string or comment counts), and reads files up to 5 MB that hold no NUL.
+ * proof). a6's word scan reads text (a name inside a string or comment counts), and reads files up to 5 MB that hold no NUL (a symlink or a larger file is not read; a read error is a hit). The
+ * walks of a4 and a6 skip only the project-level Spixi/bin and Spixi/obj (and, a6, node_modules); a4 reads the files size-lib
+ * isAppCs accepts (no vendored RocksDbSharp folder).
  * Not duplicated here: the guard `S8 P1 probe log rule` of pins-s8/cs-wiring holds PushFetchProbe's per-member fence by regex;
  * this pin holds the whole store text by equality and covers SLockDiag.
  * DELIBERATE BREAKS (#802; one token or one line in a full copy, `node scripts/run-pins.mjs --root <copy> pins-s1devfiles/a-stubs`;
@@ -48,6 +50,7 @@
  *   restore  the deleted S20 format-rules file copied back into Spixi/Utils -> a6 (filesExist.rules);
  *   word     (extra) a text file src/zz-test.txt holding `fetchApp` + `Core(` as a whole word -> a6 (wordHits). */
 import { createHash } from 'node:crypto';
+import { statSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 const PF = 'Spixi/Utils/PushFetchProbe.cs', SL = 'Spixi/Meta/SLockDiag.cs';
@@ -153,8 +156,8 @@ export default async function ({ ok, root, stripCode, readFileSync, readdirSync,
   const walk = (dir, out) => {
     for (const e of readdirSync(join(root, dir), { withFileTypes: true })) {
       const low = e.name.toLowerCase();
-      if (e.isDirectory()) { if (low !== 'bin' && low !== 'obj' && low !== 'rocksdbsharp') walk(dir + '/' + e.name, out); }
-      else if (/\.cs$/i.test(e.name)) out.push(dir + '/' + e.name);
+      if (e.isDirectory()) { if (!(dir === 'Spixi' && (low === 'bin' || low === 'obj'))) walk(dir + '/' + e.name, out); }
+      else if (/\.cs$/i.test(e.name) && lib.isAppCs(dir + '/' + e.name)) out.push(dir + '/' + e.name);
     }
     return out;
   };
@@ -195,9 +198,9 @@ export default async function ({ ok, root, stripCode, readFileSync, readdirSync,
       const low = e.name.toLowerCase(), p = dir + '/' + e.name;
       if (e.isDirectory()) { if (low !== 'node_modules' && low !== 'bin' && low !== 'obj') scan(p); continue; }
       if (!e.isFile()) continue;
+      if (statSync(join(root, p)).size > 5 * 1024 * 1024) continue;
       let buf;
-      try { buf = readFileSync(join(root, p)); } catch { continue; }
-      if (typeof buf !== 'string' && buf.length > 5 * 1024 * 1024) continue;
+      try { buf = readFileSync(join(root, p)); } catch (err) { hits.push(p + ' (unreadable)'); continue; }
       const s = typeof buf === 'string' ? buf : buf.toString('latin1');
       if (s.slice(0, 8000).includes('\0')) continue;
       if (wordRe.test(s)) hits.push(p);

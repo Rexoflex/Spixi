@@ -15,8 +15,8 @@
  * Log rule (handover gate): the line carries COUNTS and SpixiMessage type codes only — never a hash, an id or an
  * address. The keys below are the first 8 bytes of a SHA-256 and never leave this class.
  *
- * DEV-ONLY: the bodies compile only under SPIXI_DEV_COEXIST (each returns at once unless P1Perf.enabled); a store
- * build keeps the heads that the callers use, as no-ops. Thread-safe (one lock).
+ * DEV-ONLY: the bodies compile only under SPIXI_DEV_COEXIST (each member a caller uses returns at once unless
+ * P1Perf.enabled); a store build keeps the heads that the callers use, as no-ops. Thread-safe (one lock).
  */
 using System;
 using System.Collections.Generic;

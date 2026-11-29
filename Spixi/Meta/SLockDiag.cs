@@ -10,8 +10,9 @@ namespace SPIXI.Meta
     /// Damir's explicit call for this batch: the lock surface has only just started
     /// working, F3 has had TWO wrong fixes in one day, and a third guess is worse than
     /// no change at all. So this batch ships the MEASUREMENT and changes no lock
-    /// behaviour whatsoever. In a dev build every method here writes a log line and
-    /// returns; in a store build every method body is empty.
+    /// behaviour whatsoever. In a dev build every public method marks a phase in the log
+    /// (bar repaints only when they bear on a lock) and returns; in a store build every
+    /// method body is empty.
     ///
     /// HOW DAMIR READS IT: dev mode is 10 taps on the "Chats" title → the Dev screen
     /// renders `ixian.log` and can share it. Every line below is tagged `[LOCKDIAG]`,
@@ -66,7 +67,7 @@ namespace SPIXI.Meta
                 }
                 Logging.info(TAG + " ===== cycle start: " + reason + " =====");
             }
-            catch (Exception) { }   // a diagnostic must never throw into the pause path
+            catch (Exception) { }   // a diagnostic must never throw into its caller (the pause path is time-critical)
 #endif
         }
 
@@ -97,7 +98,7 @@ namespace SPIXI.Meta
                 Logging.info(TAG + " +" + ms + "ms [" + c + "] " + phase
                     + (string.IsNullOrEmpty(detail) ? "" : " · " + detail));
             }
-            catch (Exception) { }   // a diagnostic must never throw into the pause path
+            catch (Exception) { }   // a diagnostic must never throw into its caller (the pause path is time-critical)
 #endif
         }
 

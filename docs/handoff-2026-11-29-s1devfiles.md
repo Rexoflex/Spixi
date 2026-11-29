@@ -5,13 +5,13 @@ session: #2230–#2239 (all used) · lessons L359–L360 (both used) · no packe
 
 ## 0 · State
 - Branch: `work/s1devfiles` from `redesign/frontend` @ "Merge pull request #34 from Rexoflex/work/train3" (`e2cc4ca9`) ·
-  commits `375033ec` dead code · `d4f03299` the probes · `138ac7e5` the pins and the list · `f7cbff53` contract, brief, walk sheet · `73b54836` and `8f89e4ff` the review fixes · the record commit (these docs) · push: made AFTER the export commit, each commit read back through the GitHub API (#1546 (3)) ·
+  commits `375033ec` dead code · `d4f03299` the probes · `138ac7e5` the pins and the list · `f7cbff53` contract, brief, walk sheet · `73b54836` and `8f89e4ff` the review fixes · `b8d5c009` the record · `f5992f47` the merge of `redesign/frontend` @ `97fd1459` (pull request 35, `freezeprep`) · the post-merge record commit; ⚠ pushed twice (the first push before the base merge, the lead's error; #2239) · push: made AFTER the export commit, each commit read back through the GitHub API (#1546 (3)) ·
   pull request: Damir opens it with https://github.com/Rexoflex/Spixi/compare/redesign/frontend...work/s1devfiles?expand=1
   (title and description: the status doc `claude/session-s1devfiles-status.md`) · it rides **train 4**: the train session
   merges this branch with the others of its train (#1979 (2)) · merge = Damir (a merge commit, #1505).
 - CI (`redesign-ci`): not run at the time of this commit — it runs on the pull request.
 - Smoke: `BASELINE OK — 7806 pass / the 2 KNOWN (#136 · B3)` (the one full run on the final tree) · cloud twin + Ixian-Core @097341a · `npm ci` (jsdom 29.1.1), Node 22.23.5, .NET SDK 10.0.115,
-  `TZ=America/Los_Angeles` · delta +9 = `pins-s1devfiles/a-stubs` 6 + `b-devonly` 3 · CSH **1054** (= 1059 − the 5 tests of
+  `TZ=America/Los_Angeles` · delta +9 = `pins-s1devfiles/a-stubs` 6 + `b-devonly` 3 · merged with `redesign/frontend` @ `97fd1459` (freezeprep: no KNOWN rows): `smoke test CLEAN — 7818 pass` (= 7809 + 9) · CSH **1054** (= 1059 − the 5 tests of
   `S20FormatTests.cs`). The baseline run of the base had one timing false-fail, `fixb4 1 (d)` (#2237).
 - Checks: `build-shells --check` ✓ · `build-locales --check` ✓ · `cs-syntax-check` 306 files ✓ · `size-check --base e2cc4ca9`
   PASS (R2 0, R5 0, R6 0) · no pipeline step (no `src/` or shell change).

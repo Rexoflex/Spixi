@@ -53,4 +53,4 @@ files (Q2 (a)); `P1Perf.cs` (its store lines are the heads its 194 calls need, p
 | 3 | `8f89e4ff` | R3 (the round-2 fix) | Claude Opus | 0 · 0 · 4 | recorded (#2238): project files matched by name, case ignored · "read error" wording · the 5 MB roll not measured · `Directory.Build.props` road |
 
 Recorded, not fixed (owner named in #2238): S-NIT-2 (roads past the O-35 gate), S-NIT-3 / S-NIT-4 (store lock path: no log trace, less work), S-NIT-5 (the BE pack and gate doc citations of `SLockDiag.cs`), A-NIT-4 / 6 (comments that name fenced members: stage 2), C-NIT-5 (a thrown error stops the run).
-The code files are committed as the round-3 reader read them (no code change after round 3); the export commit changes only record files.
+The code files are committed as the round-3 reader read them (no code change after round 3); the export commit changes only record files. The merge of `redesign/frontend` @ `97fd1459` (`f5992f47`) changed only the record files and the smoke registration; the code files stayed byte-identical (`git diff 8f89e4ff f5992f47` on them is empty).

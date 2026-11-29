@@ -21,30 +21,33 @@
  *      changed source, another account's or chat's file under the right name, or two rows with the same id but other
  *      files all give another key hash: a miss. A read checks every header field and the payload's own shape (a
  *      thumbnail: <= ThumbMaxBytes, starts FF D8 FF; peaks: peaksInfoOk). Any mismatch is a miss and the file is
- *      deleted; a missing file or an IO error is a plain miss. The payload hash catches a torn write; the source tag
+ *      deleted; a missing file is a plain miss, and a read that fails half way deletes the file. The payload hash
+ *      catches a torn write; the source tag
  *      (16 bytes of SHA-256("spixi-media-src:" + acct16 + ":" + full path), zeros for an inline row) lets
  *      deleteSource remove the previews of a deleted file without knowing its message.
  *   3. WRITES: a C#-named temp file in the same folder (<32 hex>.tmp, never read), then a move over the final name.
- *      A failed write leaves no file that passes the read checks. Writes and deletes run under ONE lock.
+ *      A failed write leaves no file that passes the read checks. Writes and deletes run under ONE lock; only the
+ *      tree delete of a folder that was renamed into the trash (and the source scan and wipeKind's walk) runs off it.
  *   4. DELETES: deleteMessage (both kinds of one message), deleteChat (the chat's folder), deleteSource, wipe (the
  *      whole root), wipeKind (every file of one kind), sweepOrphans (what no delete path named). A folder leaves by
  *      ONE rename under the lock (to a trash name of C#'s own inside the root); the tree delete runs off the caller's
- *      thread. No listing and no delete follows a link (a reparse point). Each folder is listed whole and on its own
+ *      thread. No listing and no delete follows a link (a reparse point) at the time of its check. Each folder is listed whole and on its own
  *      before anything in it is renamed or deleted; a folder that left after its parent was listed has no entries
  *      and never ends the listing of the others. What a sweep or a wipe renamed is tree-deleted however it ended.
  *   5. GENERATIONS: a put that was being made when a delete ran must not put the file back, however late it comes.
  *      Every delete draws a new number from ONE growing counter (seq): a chat's number (deleteChat, deleteMessage, the
  *      chat sweep) or the account's (deleteSource, wipe, wipeKind, the sweep of an account folder); a chat's
  *      generation is the greater of the two. The caller reads it before it decodes and hands it back with the put; a
- *      put (and the caller's memory entry, through ifCurrent) is refused when the number moved. No clock is read. A
+ *      put (and the caller's memory entry, through ifCurrent) is refused when the number moved. No clock is read for this. A
  *      deleted message is also remembered by name (bounded, for the process), so a job that starts after the delete
  *      is refused too.
  *   6. BOUND: at most MaxFilesPerAccount files and MaxBytesPerAccount bytes in an account folder. A write that would
- *      pass either runs the prune first: every file that is not a store name goes (a temp a kill left), then the
+ *      pass either runs the prune first: every file that is not a store name and older than StrayMinAgeMs goes (a
+ *      temp a kill left), then the
  *      oldest store files (write time, then name) until PruneKeep files and PruneKeepBytes bytes are left. The count
  *      is taken once per process and kept in step.
  *   7. NOTHING ELSE: no log line (no path, name, id or address can leak), no network, nothing new crosses the bridge.
- *      Every public member never throws.
+ *      Every store operation never throws (the pure text rules expect the non-null inputs their callers pass).
  * A change of what the thumbnail maker (SThumbnail.makeJpeg) or the peaks maker emits must bump KindThumbText /
  * KindPeaksText (and so the file extension): Android keeps the cache over an app update. */
 using System;
@@ -601,13 +604,16 @@ namespace SPIXI
             }
         }
 
-        /** Open `path` for a read that lets a write or a delete through, and fill `buf` as far as the file goes; the bytes read. */
-        private static int readInto(string path, byte[] buf)
+        /** Open `path` for a read that lets a write or a delete through, then fill `into` (null: a new buffer of `size`
+         *  bytes, made only once the file is open) as far as the file goes; the buffer, and the bytes read in `n`. */
+        private static byte[] readInto(string path, byte[]? into, int size, out int n)
         {
             using FileStream fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            int n = 0, r;
+            byte[] buf = into ?? new byte[size];
+            n = 0;
+            int r;
             while (n < buf.Length && (r = fs.Read(buf, n, buf.Length - n)) > 0) { n += r; }
-            return n;
+            return buf;
         }
 
         /** The whole file when it is there; an EMPTY array when it is longer than `max` (so the caller deletes it); null
@@ -616,8 +622,7 @@ namespace SPIXI
         {
             try
             {
-                byte[] buf = new byte[max + 1];
-                int n = readInto(path, buf);
+                byte[] buf = readInto(path, null, max + 1, out int n);
                 return n > max ? Array.Empty<byte>() : buf[..n];
             }
             catch (IOException e) when (e is FileNotFoundException || e is DirectoryNotFoundException) { return null; }   // not there: a plain miss
@@ -1021,7 +1026,7 @@ namespace SPIXI
                     }
                 }
             }
-            catch { }   // never throws: a file that stays is never put back (its name is dead); a prune or a wipe takes it
+            catch { }   // never throws: a file that stays is not served once its name is dead; a prune or a wipe takes it
         }
 
         /** A chat's history is deleted / the contact is removed / the group is left: the chat's generation moves (no put
@@ -1046,7 +1051,7 @@ namespace SPIXI
                 }
                 if (trash != null) { later(() => deleteTree(trash, 0)); }
             }
-            catch { }   // never throws: the generation moved; a folder that stays is swept later
+            catch { }   // never throws: the generation moved, so nothing in a folder that stays is put back; a prune or a wipe takes it
         }
 
         /** A source FILE was deleted from the device: the ACCOUNT's generation moves (the file can belong to a message of
@@ -1110,7 +1115,10 @@ namespace SPIXI
         }
 
         private static bool headerHasTag(string path, byte[] head, byte[] tag)
-            => readInto(path, head) == head.Length && sameAt(head, MagicAt, magic, magic.Length) && sameAt(head, SourceTagAt, tag, 16);
+        {
+            readInto(path, head, 0, out int n);
+            return n == head.Length && sameAt(head, MagicAt, magic, magic.Length) && sameAt(head, SourceTagAt, tag, 16);
+        }
 
         /** Every state under `full` (a store root) is counted again at its next put; with `bump` its account generation
          *  moves first. Under writeLock. */
@@ -1151,7 +1159,7 @@ namespace SPIXI
                             if (!link && e is not DirectoryInfo) { e.Delete(); }
                             else { leave(e, link, full, true, trash); }
                         }
-                        catch { }   // best effort: an entry that cannot go now goes with a later wipe or sweep
+                        catch { }   // best effort: an entry that cannot go now goes with a later wipe
                     }
                 }
             }
@@ -1363,11 +1371,11 @@ namespace SPIXI
                         else if (e is DirectoryInfo) { deleteTree(e.FullName, depth + 1); }
                         else { e.Delete(); }
                     }
-                    catch { }   // what cannot go now stays (and so does its folder) until a later sweep
+                    catch { }   // what cannot go now stays (and so does its folder); a later sweep, prune or wipe takes it
                 }
                 Directory.Delete(dir, false);
             }
-            catch { }   // never throws: a tree that stays waits in the trash for a later sweep
+            catch { }   // never throws: what stays (in the trash, or a chat folder that could not be renamed) waits for a later sweep, prune or wipe
         }
     }
 }

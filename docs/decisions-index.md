@@ -517,3 +517,16 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2067 | `CLAUDE.md` "Where we are now" of 2026-11-28 (the size rule, the walk debt, the merges up to train 2). |
 | #2068 | The #46 verdict of the batch. |
 | #2069 | Session "Docs batch 3" — the record. |
+
+### Session Freeze prep (`freezeprep`, 2026-11-29, #2190–#2198, L351–L352, no packet) — no app file, no walk
+| Row | Rule |
+|---|---|
+| #2190 | #136 re-based to its property: 51 contacts → 50 rows + the "1 more" note (`pins-freezeprep/a-receive-cap`). |
+| #2191 | B3 re-based to its property: a lone `clearEntries` keeps the card, also through the eye's re-render, and resets the buffer (`pins-freezeprep/b-clear-entries`, the built shell). |
+| #2192 | `KNOWN_PREEXISTERS` is empty (a new entry needs its own row); 0 failures end `smoke test CLEAN — <n> pass`; `judgeLean` and `d-package` re-based, rule unchanged; the tail executed (`c-summary`); the breaks 8 / 8. |
+| #2193 | C-2a … C-2l move to stage 2 (#2160 (1)); the probe census on `b812b7a2` (`docs/freeze-probe-census.md`, `census.mjs`); the new done_when of `n-20261015-freeze-prep`. |
+| #2194 | C-1 at the tag: the one-line batch `loglimit` of the last train (#2160 (2)); the exact `Config.cs` edit, gate 23 before and after, the log rule for walks after the tag. |
+| #2195 | The tag steps and the baseline record for `freeze-v1` (`docs/freeze-baseline-v1.md`; G-1t). |
+| #2196 | `docs/freeze-checklist-v1.md` and `docs/release-readiness.md` § S6 re-measured on `b812b7a2` ("(fp)" cells; no box ticked). |
+| #2197 | The #46 verdict of the batch. |
+| #2198 | Session "Freeze prep" — the record. |

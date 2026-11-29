@@ -31,7 +31,7 @@
  *     .xml files); a name and its "…Attribute" form count together. A binding channel they do not read is outside the
  *     claim (see the limits).
  *   A mapped C# file rename that changes the platform folders of the path (Android, iOS, MacCatalyst, Windows) or
- *     moves it into or out of a folder the build skips (bin, obj, a dot folder) is a difference: other targets would
+ *     moves it into or out of a folder the build skips (the project's own bin/ or obj/, a dot folder) is a difference: other targets would
  *     compile it. A rename does not see a build file that names the path itself (Spixi.csproj adds
  *     Platforms/iOS/iOSWebViewHandler.cs to the Mac build by name; scripts/csh/csh.csproj lists app files): the build
  *     or CSH fails loudly there. An attribute class used as `[Foo]` needs both forms in the map (FooAttribute and Foo).
@@ -308,8 +308,13 @@ export function decodeText(buf, path) {
  * only for their own target), any letter case, sorted */
 export const platformParts = (p) => [...new Set(p.toLowerCase().split('/').slice(0, -1).filter((x) => ['android', 'ios', 'maccatalyst', 'windows', 'tizen'].includes(x)))].sort().join(',');
 
-/* a folder of the path that the SDK's default globs skip: bin, obj (any case) or a name that starts with a dot */
-export const skippedFolder = (p) => p.split('/').slice(0, -1).some((x) => /^(bin|obj)$/i.test(x) || x.startsWith('.'));
+/* a folder of the path that the SDK's default globs skip: the project's OWN bin/ and obj/ (BaseOutputPath,
+ * BaseIntermediateOutputPath: the first folder under the project folder, here the first folder of the repository such as
+ * Spixi/ — a nested Spixi/Sub/bin/ IS compiled), any letter case, and a folder whose name starts with a dot, at any depth */
+export const skippedFolder = (p) => {
+  const dirs = p.split('/').slice(0, -1);
+  return (dirs.length >= 2 && /^(bin|obj)$/i.test(dirs[1])) || dirs.some((x) => x.startsWith('.'));
+};
 
 /* the file names the C# compiler treats as generated code (GeneratedCodeUtilities.IsGeneratedCodeFile: nullable context
  * off): TemporaryGeneratedFile_* and *.designer.cs, *.generated.cs, *.g.cs, *.g.i.cs, any letter case */
@@ -419,8 +424,11 @@ export async function runCheck({ repo: repoArg, base, head, map: mapFile, js }) 
         const list = [];
         tree.forEach((e, i) => {
           const isCs = /\.cs$/i.test(e.path);
-          const isXaml = /^spixi\/.*\.xaml$/i.test(e.path);
+          const isXaml = /^spixi\/[\s\S]*\.xaml$/i.test(e.path);   // [\s\S]: a path may hold a line-break character
           const isRes = /^spixi\/platforms\/android\/resources\//i.test(e.path);
+          // a symbolic link anywhere under Spixi/ (also a folder link above a channel, e.g. Spixi/Platforms/Android/Resources
+          // or Spixi/Views): what it points to is compiled from another path and cannot be read here
+          if (e.mode === '120000' && /^spixi\//i.test(e.path)) { addRow({ path: e.path, kind: 'map', verdict, text: 'a symbolic link: the ' + side + ' file it points to cannot be read here' }); return; }
           if (!isCs && !isXaml && !isRes) return;
           // a symbolic link in any channel: what it points to cannot be read from the tree here
           if (e.mode === '120000') { addRow({ path: e.path, kind: 'map', verdict, text: 'a symbolic link: the ' + side + ' file it points to cannot be read here' }); return; }

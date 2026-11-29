@@ -140,8 +140,13 @@ internal sealed class Pass
             // choose the symbol views.
             var st = tr.GetStructure()!;
             ExpressionSyntaxCollect(st);
+            int from = list.Count;
             foreach (var t in st.DescendantTokens(descendIntoTrivia: false))
                 Token(t, shift, list, depth);
+            // A directive in an inactive region (`#nullable`, `#pragma`, `#line` … inside a false `#if`) does nothing in this
+            // view: its tokens carry "+inactive", so a renamed condition symbol that switches such a branch is a difference.
+            if (st is Microsoft.CodeAnalysis.CSharp.Syntax.DirectiveTriviaSyntax d && !d.IsActive)
+                for (int i = from; i < list.Count; i++) list[i] = list[i] with { Kind = list[i].Kind + "+inactive" };
             return;
         }
         // any other trivia (a #region / #error message, a conflict marker, a kind this tool does not know): kept as a

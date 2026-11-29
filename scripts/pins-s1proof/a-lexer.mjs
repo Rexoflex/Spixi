@@ -17,7 +17,8 @@
  * symbol views are rows of b-cases); the rows need `dotnet` and fail (never skip) without it; the first run builds the
  * lexer into the user's cache folder (some seconds).
  * Rows: 1 version and the SDK's compiler · 2 comments and white space give no token; a "// x" string is one token ·
- * 3 every #if / #elif / #else branch is lexed, with the directive tokens and conditions · 4 interpolated strings
+ * 3 every #if / #elif / #else branch is lexed, with the directive tokens and conditions; a directive in an inactive
+ * region carries +inactive · 4 interpolated strings
  * ($"{x:/*}", a comment in a hole, a raw $"""…""") · 5 a Unicode format character stays in an identifier · 6 a #region
  * message is a token · 7 the JS helpers isPageJs and jsTokens (the goal, +nl, a fixed goal that fails, .mjs) · 8 a comment
  * holding the generated-code marker is a token.
@@ -138,6 +139,11 @@ export default async function ({ ok, root }) {
     ok(c3.code === 0 && same(kt(c3.toks), want3), 'S1PROOF-A 3 #if/#elif/#else: the tokens of every branch (inactive ones too) and the directives with ANDROID and IOS, in order (got ' + JSON.stringify(kt(c3.toks)) + ')');
     const foo = c3.toks.find((t) => t.text === 'Foo'); const bar = c3.toks.find((t) => t.text === 'Bar');
     ok(foo && foo.line === 4 && bar && bar.line === 6, 'S1PROOF-A 3 lines: a token of an inactive branch carries its own file line (Foo 4, Bar 6; got ' + (foo && foo.line) + ', ' + (bar && bar.line) + ')');
+
+    const c3n = lex('class A\n{\n#if ANDROID\n#if X\n    int a;\n#endif\n#pragma warning disable CS1\n#endif\n}\n');
+    const inact = c3n.toks.filter((t) => /\+inactive$/.test(t.kind)).map((t) => t.line + ' ' + t.kind);
+    ok(c3n.code === 0 && inact.includes('4 HashToken+inactive') && inact.includes('4 IdentifierToken+inactive') && inact.includes('6 EndIfKeyword+inactive') && inact.includes('7 PragmaKeyword+inactive') && !c3n.toks.some((t) => t.line === 3 && /\+inactive/.test(t.kind)) && !c3n.toks.some((t) => t.line === 8 && /\+inactive/.test(t.kind)),
+      'S1PROOF-A 3 inactive directives: a nested #if X and a #pragma inside an inactive #if ANDROID carry +inactive on every token; the active #if / #endif do not (got ' + JSON.stringify(inact) + ')');
 
     /* 4 interpolated strings */
     const c4 = lex('class A { string t = $"{x:/*}"; int z = 1; /* */ }\n');

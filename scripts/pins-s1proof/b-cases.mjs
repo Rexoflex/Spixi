@@ -25,7 +25,8 @@
  * escaped, Cf-spelled and @ base identifiers renamed by the map, a file rename with the map, non-app files only (the C#
  * and Spixi/ ones named), .editorconfig and a scripts/x.CS named, a csproj only, a lower-case spixi/ path, build files (.gitattributes, .globalconfig,
  * Directory.Build.props, global.json, local-nuget/X.nupkg named), --js comment-only (module and script; script only), a
- * JS header comment above the first statement, src without --js, comment-only edits in files with 5 and 10 condition
+ * JS header comment above the first statement, a mapped move into a nested obj folder (Spixi/Lib/obj), a comment edit
+ * beside a directive in an inactive branch, src without --js, comment-only edits in files with 5 and 10 condition
  * symbols, a GIT_DIR of another repository in the caller's environment · B break (exit 1) — a "// x" string, an #if
  * condition, code into a comment, the $"{x:/*}" shape, a format character in an identifier and in a path (also an
  * astral one), a rename without the map, a rename the map does not list, a CAPTURE (in the changed file, an unchanged
@@ -36,11 +37,13 @@
  * (also a nine-patch stem), values file and .xaml, --repo a subfolder), a LEFTOVER (a platform folder file, inside #if
  * ANDROID of an unchanged file, an overload and its caller, an Android resource file name, a .cs under the resource
  * folder, an Attribute short form left in the compared file), a symlinked .cs, .xaml and Android values file in both
- * trees, the map not reaching string text or a #region
+ * trees, a symlinked FOLDER above a channel (Spixi/Platforms/Android/Resources, Spixi/Views), XAML paths that hold a
+ * line break (LF, U+2028), a renamed condition symbol that switches directives of an inactive region, the map not reaching string text or a #region
  * message, a new file, a deleted file, a file rename outside the map, a git -M rename to a non-app path, a mapped rename
  * while git -M pairs another deleted file, a mapped rename to another kind of file (also docs/*.txt → Spixi/*.cs), into
  * each platform folder (android, ios, maccatalyst, windows, a mixed-case one), into or out of a folder the build skips
- * (obj, BIN, a dot folder), or to / from a generated-code name (.g.cs, .Designer.cs, .generated.cs, .g.i.cs,
+ * (obj, BIN, a dot folder; bin / obj only as the first folder under Spixi/, so Spixi/bin/a → Spixi/Sub/bin is "out
+ * of" and Spixi/Sub/obj → Spixi/obj is "into"), or to / from a generated-code name (.g.cs, .Designer.cs, .generated.cs, .g.i.cs,
  * TemporaryGeneratedFile_), a header comment that becomes the generated-code marker, a code token in an inactive #if and
  * in an active and an inactive #else, >> / >>= / .. split by a space, a verbatim string that runs past #else in one
  * symbol view only (ANDROID; two and three symbols; two of 8 symbols; a symbol seen only in one view; a symbol named
@@ -309,6 +312,25 @@ export default async function ({ ok, root }) {
     const PRES = (cls) => C('        class ' + cls + ' : System.Attribute { }\n        [Preserve] void M() { }\n');
     brkN('B leftover of an Attribute short form in the compared file', mk({ [A]: PRES('PreserveAttribute') }, { [A]: PRES('KeepAttribute') }),
       [/^LEFTOVER Spixi\/A\.cs \(the map's old name PreserveAttribute still names something here at line 6\)$/], ['--rename-map', mapFile({ identifiers: { PreserveAttribute: 'KeepAttribute' } })]);
+    /* a XAML path that holds a line-break character (U+2028, LF): still a XAML file of the scan */
+    const mapON = mapFile({ identifiers: { OldName: 'NewName' } });
+    const nl = pjoin(tmp, 'nlpath'); mkdirSync(nl); gitIn(nl, null, 'init', '-q', '-b', 'main', '--template='); write(nl, { 'Spixi/P.cs': PC('OldName') }); gitIn(nl, null, 'add', '-A');
+    const blobN = gitIn(nl, '<ContentPage>\n  <Label x:Name="OldName" />\n</ContentPage>\n', 'hash-object', '-w', '--stdin');
+    const uiN = spawnSync('git', ['-C', nl, 'update-index', '-z', '--index-info'], { input: Buffer.from('100644 ' + blobN + '\tSpixi/a b/Page.xaml\0' + '100644 ' + blobN + '\tSpixi/a\nb/Page.xaml\0', 'utf8') });
+    gitIn(nl, null, 'commit', '-q', '-m', 'base'); write(nl, { 'Spixi/P.cs': PC('NewName') }); gitIn(nl, null, 'add', 'Spixi/P.cs'); gitIn(nl, null, 'commit', '-q', '-m', 'head');
+    const rnl = uiN.status === 0 ? runOn(nl, ['--rename-map', mapON]) : { code: -1, bad: [], rows: [], full: 'update-index failed', roslyn: null, acorn: null, result: '' };
+    ok(rnl.code === 1 && versions(rnl) && rnl.bad.length === 2 && rnl.bad[0] === 'LEFTOVER Spixi/a\\u000Ab/Page.xaml (the map\'s old name OldName still stands here at line 2)' && rnl.bad[1] === 'LEFTOVER Spixi/a\\u2028b/Page.xaml (the map\'s old name OldName still stands here at line 2)',
+      'S1PROOF-B B XAML paths with a line break: Spixi/a<LF>b/Page.xaml and Spixi/a<U+2028>b/Page.xaml are scanned (two LEFTOVER rows, the paths escaped) (got ' + brief(rnl) + ')');
+    /* a symbolic link of a FOLDER above a channel */
+    brkN('B a symlinked Android resource folder', mk({ 'Spixi/P.cs': PC('OldName'), 'res/drawable/NewName.png': Buffer.from([0x89, 0x50]), 'Spixi/Platforms/Android/Resources': { symlink: '../../../res' } }, { 'Spixi/P.cs': PC('NewName') }),
+      [/^CAPTURE Spixi\/Platforms\/Android\/Resources \(a symbolic link: the base file it points to cannot be read here\)$/, /^LEFTOVER Spixi\/Platforms\/Android\/Resources \(a symbolic link: the head file it points to cannot be read here\)$/], ['--rename-map', mapON]);
+    brkN('B a symlinked Spixi/Views folder', mk({ 'Spixi/P.cs': PC('OldName'), 'shared/Page.xaml': '<Label x:Name="NewName" />\n', 'Spixi/Views': { symlink: '../shared' } }, { 'Spixi/P.cs': PC('NewName') }),
+      [/^CAPTURE Spixi\/Views \(a symbolic link: the base file it points to cannot be read here\)$/, /^LEFTOVER Spixi\/Views \(a symbolic link: the head file it points to cannot be read here\)$/], ['--rename-map', mapON]);
+    /* a directive in an inactive region: a renamed condition symbol that switches it is a difference */
+    const INAC = (n) => 'class ' + n + ' {}\n#if ' + n + '\n#nullable disable\n#pragma warning disable CS8618\n#line 500\n#endif\nclass C { string s; }\n';
+    brk('B a renamed symbol switches inactive directives', mk({ [A]: INAC('Foo') }, { [A]: INAC('Bar') }), /^DIFF   Spixi\/A\.cs \[symbols: (Bar|Foo)\] · base Spixi\/A\.cs:3 "#" \(HashToken(\+inactive)?\) · head Spixi\/A\.cs:3 "#" \(HashToken(\+inactive)?\)$/, ['--rename-map', mapFB]);
+    const INA2 = (note) => C('#if ANDROID\n#pragma warning disable CS1591\n        // ' + note + '\n        void P() { }\n#endif\n');
+    pass('P a comment edit beside a directive in an inactive branch', mk({ [A]: INA2('one') }, { [A]: INA2('two') }), { row: /^EQUAL  Spixi\/A\.cs/ });
     brkN('B capture by the Attribute form in XAML', mk({ 'Spixi/P.cs': PC('Helper'), 'Spixi/Pages/A.xaml': '<ContentPage>\n  <local:ConfigAttribute />\n</ContentPage>\n' }, { 'Spixi/P.cs': PC('Config') }),
       [/^CAPTURE Spixi\/Pages\/A\.xaml \(the map's target Config already stands here at line 2\)$/], ['--rename-map', mapHC]);
     brkN('B capture through XML character references', mk({ 'Spixi/P.cs': PC('Helper'), 'Spixi/Pages/E.xaml': '<ContentPage>\n  <Label x:Name="Con&#102;i&#x67;" />\n</ContentPage>\n' }, { 'Spixi/P.cs': PC('Config') }),
@@ -338,8 +360,11 @@ export default async function ({ ok, root }) {
     brk('B a mapped move out of Spixi/obj', mk({ 'Spixi/obj/A.cs': X1 }, { 'Spixi/obj/A.cs': null, [A]: X1 }), /^RENAME Spixi\/obj\/A\.cs → Spixi\/A\.cs \(the move goes out of a folder the build skips \(bin, obj or a dot folder\)\)$/, ['--rename-map', mapFile({ files: { 'Spixi/obj/A.cs': A } })]);
     ok(te.platformParts('Spixi/Platforms/MacCatalyst/X.cs') === 'maccatalyst' && te.platformParts('Spixi/platforms/IOS/Android/X.cs') === 'android,ios' && te.platformParts('Spixi/Windows.cs') === '' && te.platformParts('Spixi/Tizen/a/X.cs') === 'tizen' && te.platformParts('Spixi/X.cs') === '',
       'S1PROOF-B unit platformParts: folder parts only, any case, sorted, the file name not counted (got ' + JSON.stringify([te.platformParts('Spixi/platforms/IOS/Android/X.cs'), te.platformParts('Spixi/Windows.cs')]) + ')');
-    ok(te.skippedFolder('Spixi/obj/X.cs') && te.skippedFolder('Spixi/Bin/X.cs') && te.skippedFolder('Spixi/.vs/X.cs') && !te.skippedFolder('Spixi/.X.cs') && !te.skippedFolder('Spixi/objects/X.cs') && !te.skippedFolder('Spixi/X.cs'),
-      'S1PROOF-B unit skippedFolder: bin / obj (any case) and a dot folder; not a dot file, not objects/');
+    ok(te.skippedFolder('Spixi/obj/X.cs') && te.skippedFolder('Spixi/Bin/X.cs') && te.skippedFolder('Spixi/.vs/X.cs') && te.skippedFolder('Spixi/A/.y/B.cs') && !te.skippedFolder('Spixi/Lib/obj/A.cs') && !te.skippedFolder('Spixi/Sub/bin/X.cs') && !te.skippedFolder('Spixi/.X.cs') && !te.skippedFolder('Spixi/objects/X.cs') && !te.skippedFolder('Spixi/X.cs'),
+      'S1PROOF-B unit skippedFolder: bin / obj (any case) only as the first folder under the project folder, a dot folder at any depth; not Spixi/Lib/obj/, not a dot file, not objects/');
+    brk('B a mapped move from Spixi/bin/a to Spixi/Sub/bin', mk({ 'Spixi/bin/a/X.cs': X1 }, { 'Spixi/bin/a/X.cs': null, 'Spixi/Sub/bin/X.cs': X1 }), /^RENAME Spixi\/bin\/a\/X\.cs → Spixi\/Sub\/bin\/X\.cs \(the move goes out of a folder the build skips \(bin, obj or a dot folder\)\)$/, ['--rename-map', mapFile({ files: { 'Spixi/bin/a/X.cs': 'Spixi/Sub/bin/X.cs' } })]);
+    brk('B a mapped move from Spixi/Sub/obj to Spixi/obj', mk({ 'Spixi/Sub/obj/X.cs': X1 }, { 'Spixi/Sub/obj/X.cs': null, 'Spixi/obj/X.cs': X1 }), /^RENAME Spixi\/Sub\/obj\/X\.cs → Spixi\/obj\/X\.cs \(the move goes into a folder the build skips \(bin, obj or a dot folder\)\)$/, ['--rename-map', mapFile({ files: { 'Spixi/Sub/obj/X.cs': 'Spixi/obj/X.cs' } })]);
+    pass('P a mapped move into a nested obj folder (it is compiled)', mk({ [A]: X1 }, { [A]: null, 'Spixi/Lib/obj/A.cs': X1 }), { extra: ['--rename-map', mapFile({ files: { [A]: 'Spixi/Lib/obj/A.cs' } })], row: /^EQUAL  Spixi\/A\.cs → Spixi\/Lib\/obj\/A\.cs \(\d+ tokens\)$/ });
     brk('B a mapped move into a platform folder', mk({ [A]: X1 }, { [A]: null, 'Spixi/Platforms/Windows/A.cs': X1 }), /^RENAME Spixi\/A\.cs → Spixi\/Platforms\/Windows\/A\.cs \(the move changes the platform folders \(none → windows\), so other targets compile it\)$/, ['--rename-map', mapFile({ files: { [A]: 'Spixi/Platforms/Windows/A.cs' } })]);
     const HOLE = (cond, call) => C('#if ' + cond + '\n        string s = @"\n#else\n        /*\n#endif\n        "; ' + call + '(); /*\n#endif\n        */\n#endif\n');
     brk('B string past #else only with ANDROID', mk({ [A]: HOLE('ANDROID', 'Good') }, { [A]: HOLE('ANDROID', 'Evil') }), /^DIFF   Spixi\/A\.cs \[symbols: ANDROID\] · base Spixi\/A\.cs:10 "Good" \(IdentifierToken\) · head Spixi\/A\.cs:10 "Evil" \(IdentifierToken\)$/);

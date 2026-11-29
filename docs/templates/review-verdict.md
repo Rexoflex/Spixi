@@ -23,5 +23,5 @@ withdrawn claim. Survivors at close: <n>.
 - <dial / residual — owner — DECISIONS row>
 
 ## Final numbers
-Suite (<environment>): **BASELINE OK — <n> / the 2 KNOWN** (#136 · B3), <+n vs m>. Checks: <list ✓>.
+Suite (<environment>): **`smoke test CLEAN — <n> pass`** (0 failures, #2192), <+n vs m>. Checks: <list ✓>.
 ⚠ C# UNCOMPILED: <files>.

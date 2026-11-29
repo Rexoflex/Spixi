@@ -1,0 +1,51 @@
+# Review brief — freezeprep (Freeze prep, #2190–#2198)
+
+Work order for the #46 loop (`docs/process.md`). Written BEFORE round 1. The verdict goes into § 5.
+Readers by the prompt: fresh, read-only Claude Opus for every reader (no app behaviour change, no wallet / key /
+bridge code; `Config.cs` is not changed, so no Fable 5.2 reader).
+
+## 1 · What the batch is
+| Item | What landed | Where (files) | DECISIONS |
+|---|---|---|---|
+| 1 | #136 re-based to its property: 51 contacts → 50 rows + the "1 more" note, executed on the bundle's component | `scripts/pins-freezeprep/a-receive-cap.mjs`; the inline row removed in `scripts/smoke-test.mjs` (receive block) | #2190 |
+| 2 | B3 re-based to its property: a lone `clearEntries` keeps the card (also through the eye's re-render) and resets the buffer, executed on the BUILT shell | `scripts/pins-freezeprep/b-clear-entries.mjs`; the inline row removed (Batch B block) | #2191 |
+| 3 | `KNOWN_PREEXISTERS` empty; `smoke test CLEAN — <n> pass`; `judgeLean` reads it; `d-package` rows 12–23 on a synthetic KNOWN list, row 20 = the real list empty; the tail executed | `scripts/smoke-test.mjs` (the tail, one registration line), `scripts/smoke-packaged.mjs` (`judgeLean`), `scripts/pins-perflean/d-package.mjs`, `scripts/pins-freezeprep/c-summary.mjs` | #2192 |
+| — | The deliberate breaks of items 1–3 (by hand) | `scripts/pins-freezeprep/breaks.mjs`, `breaks-ab.mjs`, `breaks-cd.mjs` | #2190–#2192 |
+| 4 | The probe census on `b812b7a2` (a read-only report) | `scripts/pins-freezeprep/census.mjs`, `docs/freeze-probe-census.md` | #2193 |
+| 5 | C-2a … C-2l to stage 2 (Q3 (a)); C-1 at the tag by batch `loglimit` (Q4 (b)) | `docs/freeze-checklist-v1.md`, `docs/release-readiness.md` § S6 | #2193, #2194 |
+| 6 | The tag steps and the baseline record | `docs/freeze-baseline-v1.md` | #2195 |
+| — | The checklist and § S6 re-measured; the "2 KNOWN" sentences | the two docs above; `docs/templates/*`, `docs/process.md`, `docs/orchestration.md` | #2196 |
+| export | The record | `DECISIONS.md` #2190–#2198, `docs/decisions-index.md`, `docs/lessons.md` L351–L352, `docs/status-log.md`, `docs/handoff-2026-11-29-freezeprep.md`, `docs/contract-freezeprep.md`, `CLAUDE.md`, this file | #2197, #2198 |
+
+Not built, and why: the `maxLogCount` flip (`Config.cs`) — batch `loglimit`, last train (#2160 (2)); no `[CDPERF]` line
+changes (#2160 (1)); no app file at all.
+
+## 2 · How to run
+- Tree: the review copy named in your prompt (a plain copy of the work tree of `work/freezeprep`; the base is
+  `b812b7a2` "Merge pull request #33 from Rexoflex/work/docsb3"). `git diff b812b7a2` in it shows every change
+  (the new files are untracked: `git status --short`).
+- Sources: `/home/claude/srcdocs/` — the prompt `claude_session-freezeprep-prompt.md`, its addendum
+  `claude_session-freezeprep-addendum.md` (the addendum wins), the rulings `claude_talk-rulings-2026-11-28-e.md` (#2160),
+  the endgame plan `claude_endgame-plan-2026-11-28.md` (§ 1b, § 1d, § 1e).
+- You may run: `TZ=America/Los_Angeles node scripts/run-pins.mjs pins-freezeprep/a-receive-cap pins-freezeprep/b-clear-entries pins-freezeprep/c-summary pins-perflean/d-package`
+  (about 30 s), `node scripts/pins-freezeprep/breaks.mjs [<id> …]` (about 2 min; temp copies under /tmp, deleted),
+  `node scripts/pins-freezeprep/census.mjs --rev b812b7a2`, `git` commands, and your own mutation in a COPY of the review
+  tree (`cp -a`, then `run-pins --root <copy>`). Do NOT run `scripts/smoke-test.mjs` (the full suite) and do not edit
+  the review tree.
+- Smoke: base `BASELINE OK — 7657 pass / the 2 KNOWN`; the candidate tree's full run: § 5.
+
+## 3 · Reader scopes (disjoint)
+| Reader | Scope (files) | Focus |
+|---|---|---|
+| P (pins) | `scripts/pins-freezeprep/{a-receive-cap,b-clear-entries,c-summary,breaks,breaks-ab,breaks-cd}.mjs`; the `scripts/smoke-test.mjs` diff | does each row prove its property, and fail when the behaviour breaks (derive your own breaks, not only the listed ones)? can a row pass vacuously (a mount that never renders, a push that never lands, a regex on the wrong text)? is the old row's property fully carried (#136: the cap AND the note; B3: the card kept AND the buffer reset)? the tail cut of c-summary — does it execute the code that really runs at the end of the suite? the break runner: can it report "red for exactly its reason" wrongly (a label prefix that matches two rows, a rebuild that fails silently, a copy that misses a file)? |
+| J (judge) | `scripts/smoke-packaged.mjs` diff, `scripts/pins-perflean/d-package.mjs` diff | is every rule of `judgeLean` and of rows 12–23 unchanged except the CLEAN parse? does the synthetic KNOWN list keep every KNOWN rule exercised (a row that went vacuous)? is row 20's removed loop safe? the CLEAN regex — the exact characters the suite prints (em dash, spaces, the count); a CLEAN line that another stream or a row can forge; the plain packaged run (`:149`) and `pins-leanfollow/c-plain-packaged` |
+| D (docs) | `docs/freeze-probe-census.md`, `scripts/pins-freezeprep/census.mjs` (as a report), `docs/freeze-baseline-v1.md`, `docs/freeze-checklist-v1.md`, `docs/release-readiness.md` § S6 (and its path row), `docs/templates/*`, `docs/process.md`, `docs/orchestration.md`, `DECISIONS.md` #2190–#2198, `docs/decisions-index.md`, `docs/lessons.md`, `docs/status-log.md`, the handoff, `CLAUDE.md` | each fact against the tree and the sources: the census numbers (re-run it), the tag commands (PowerShell, one line each, the expected output of `git ls-remote`), the `Config.cs` edit against gate 23 (`scripts/smoke-test.mjs`, the row `★★ gate 23 THE CONTRACT AS A PAIR` and its two neighbours) — would the edit pass, would it break any other pin?, the checklist cells (each "(fp)" cell true at `b812b7a2`; the DECISIONS rows they cite say that), Q3 / Q4 / Q5 as #2160 rules them, no box ticked, the page's state set |
+
+## 4 · Non-negotiables and accepted dials
+- Must hold: no app file changed (`Spixi/**`, `src/**`, built html) · no `[CDPERF]` line changed (#2160 (1)) · `Config.cs`
+  untouched (#2160 (2)) · the BASELINE OK and ABSENT branches of the summary unchanged · the d-package rules unchanged ·
+  a comment says what or why · no attribution line · rows only in the block #2190–#2199, lessons L351–L352.
+- Accepted (do not re-open): Q3 (a), Q4 (b) with the main chat's order (the flip in the last train), Q5 (a) — #2160.
+
+## 5 · Verdict
+<written when the loop closes>

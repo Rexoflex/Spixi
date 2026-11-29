@@ -113,9 +113,9 @@ ends`. (The FAILED line reaches the console and walk.log also when an earlier no
 | b = 1 and c = 0 | `filter matched with no candidate` |
 | t not rising (t0 ≤ t1 ≤ t2 ≤ t3) | `phone clock not readable` |
 | k > r, or b = 0 not exactly when k ≥ 1 | `answer not consistent` |
-| after the pull: the pulled line count > k, or c = 0 not exactly when it is ≥ 1 (the local file is removed first) | `answer not consistent` |
-| after the pull, the PC-side line check: a pulled line (the text before its LF) that `[regex]::IsMatch(<line>, $script:LogRe)` refuses (for example `Binary file … matches`), or a last line without its LF (the same `if` as the row above; the local file is removed first) | `answer not consistent` |
-| after the pull: the pulled file cannot be read on the PC (an exception of the read or of the line check, for example a sharing violation on Windows: the `try` around both counts it as one refused line; the same `if`, the local file is removed first) | `answer not consistent` |
+| after the pull: the pulled line count > k, or c = 0 not exactly when it is ≥ 1 (the local file is removed first) | `answer not consistent[, local file not deleted]` |
+| after the pull, the PC-side line check: a pulled line (the text before its LF) that `[regex]::IsMatch(<line>, $script:LogRe)` refuses (for example `Binary file … matches`), or a last line without its LF (the same `if` as the row above; the local file is removed first) | `answer not consistent[, local file not deleted]` |
+| after the pull: the pulled file cannot be read on the PC (an exception of the read or of the line check, for example a sharing violation on Windows: the `try` around both counts it as one refused line; the same `if`, the local file is removed first) | `answer not consistent[, local file not deleted]` |
 `<part>` = `part <k>` for a part, `open pull` for `android-walk-mem-tour-s2-open.txt`, `final pull` for the state's last pull.
 Then the existing pull (`adb pull` of `$script:PhoneLog`, 120 s) and `rm -f` of it, as `Save-Log` does. A failed pull = the local file
 removed, the FAILED line with the reason `log pull failed[ timeout][, local file not deleted]`, then the throw `ADBWALK-REP: <state>
@@ -183,10 +183,11 @@ parts; a part that times out on the phone (a = 137) ends the tour in s1 with a n
 phone files removed, `stay_on_while_plugged_in` restored; a = 127; an unreadable answer; b = 1 and c = 0; a local timeout; a failed
 adb pull; k > r; c = 0 with an empty pulled log; a = 137 after an earlier note of the state (the FAILED line in the console and in
 walk.log); the PC-side line check (a pulled line that `$script:LogRe` refuses, and a binary-check answer `Binary file … matches`:
-`answer not consistent`, the local file removed, the tour ends). `scripts/pins-tourfix/c-parser-run.mjs` (by hand, pwsh): parts counted once (viewer opens over parts); a missing part
+`answer not consistent`, the local file removed, the tour ends); a toybox without `-a` (`prefilter exit 2`); NUL lines with `-a` (VALID); a pulled file that cannot be read on the PC. `scripts/pins-tourfix/c-parser-run.mjs` (by hand, pwsh): parts counted once (viewer opens over parts); a missing part
 file → that state NO DATA, NOT VALID; a missing s2 part → s3 and later withheld; a wrong parts list → NO DATA; an old run without
 parts → byte-identical; a differing `[FLAGS]` line in a part → exit 4 (also with a wrong parts list); `-Compare` of two split runs
-= of the two unsplit runs.
+= of the two unsplit runs; one part key alone or a key not a whole number ≥ 1 → `memTour part keys not readable`; the `− 1` of
+each formula; one expected part.
 Re-based (every old break stays red; exactly the files this batch changes): `pins-memtour/b-walk.mjs`, `b-walk-run.mjs`,
 `c-parser.mjs`, `fixtures/b/fake-adb.mjs` (and its new `scenario-tour-*.json`), `pins-walktools/b-screens.mjs`,
 `pins-walktools/c-parser.mjs`, `pins-walktools2/b-coldwatch.mjs`, `pins-walktools2/c-home-sets.mjs`,

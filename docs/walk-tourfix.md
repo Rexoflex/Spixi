@@ -5,7 +5,7 @@ published as the page "Spixi walk — tourfix" (link in `claude/session-tourfix-
 numbered step, compare with "You should see", then mark the card Pass / Fail / N/A with a note. Output the main chat must
 read goes into a FILE under `C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer\`.
 
-**NO build and NO install in this walk.** The phone keeps the dev build of train 3 (it has the `[P1] mem` line that the tour
+NO build and NO install in this walk. The phone keeps the dev build of train 3 (it has the `[P1] mem` line that the tour
 reads). This batch changes only the walk scripts on the PC.
 
 ★ L149: your test account and its data stay. Never Delete account, never `adb uninstall`, never `pm clear`. The walk script
@@ -62,13 +62,13 @@ grep, or a `logcat` that did not end). It prints numbers only: no log line leave
 
 1. Open Spixi on the phone. Unlock it if it asks. Go to Chats.
    You should see: Chats with your test account.
-2. Run this line. It empties the phone's log buffer.
+2. Run this line. It sets the phone's log buffer to 16 MB (as the tour does) and empties it.
    ```
-   adb -d logcat -c
+   adb -d logcat -G 16M; adb -d logcat -c
    ```
    You should see: It returns with no text.
 3. On the phone, open 30 chats by hand, one after the other: tap a chat, wait until its messages show, press BACK. Use the
-   seed chats ("Seed 1" … "Seed 30"; scroll down for more). About 4 minutes.
+   seed chats ("Seed 01" … "Seed 30"; scroll down for more). About 4 minutes.
    You should see: After each BACK, Chats is in front again. After 30 opens, Chats is in front.
 4. Spixi must be open (step 1). Run this line. It reads the filter text from the script, then takes the numbers on the phone
    one after the other. It prints each value and adds it to the file at once. The step with the old filter can take 10
@@ -148,6 +148,7 @@ Result: Pass / Fail / N/A · note:
   per pull in the "Log pulls" rows.
 - The first part of s2 is the largest unit of the tour: the open, every swipe to the top and the first 4 photo opens. If a
   tour stops there on a time limit, `timing.memTourPullSec` in `a52s.json` is the dial.
+- T-2 uses the tour's 16 MB log buffer (step 2), so its counts are not cut by a smaller buffer after a reboot.
 - A part loses the lines that the app writes between its read and its `logcat -c` (a few seconds at a quiet point, after a
   BACK settled; no gate line and no state line `[P1] mem tag=s<n>` is written in that window; a 60 s `tag=tick` line can
   fall there, and the tour does not read it).

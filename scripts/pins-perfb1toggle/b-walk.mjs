@@ -56,6 +56,8 @@
  *   pid rule and $script:LastPullPid as Save-Log); FROZEN re-bases fn:Invoke-MemTourS0 (one token: the pull name 'final pull') and the two whole-file
  *   hashes; no other -Flags body moved. Review round 1 of tourfix: the two whole-file hashes again (the umask / traps / stage wrap of the tour
  *   command, the FAILED line, the consistency checks, the pre-flight rm; in the parser the parts of -Flags, the s2 withholding, the file list).
+ *   Review round 2 of tourfix: the driver's whole-file hash only (-a on both greps, the HUP / PIPE trap, the PC-side line check, the recovery kind
+ *   before the two part-path throws).
  * Deliberate breaks (#802): see the builder's report of batch perfb1toggle item 2. */
 import { createHash } from 'node:crypto';
 export default async function (h) {
@@ -385,7 +387,8 @@ export default async function (h) {
   // re-based for memtour round 2 (after a look at `git diff e3d69266 -- scripts/device/`): both whole-file hashes take the round-2 fixes (Get-MemTourFocus skips the null lines and returns ONE fixed reason word, the s4t and s1 notes, the help text; in the parser the zero-read marker compares with $script:TourZeroNote and two comments on the page-request window). No -Flags body changed: the four frozen memtour bodies below keep their hashes. b33e7bd6... -> 9ba69466...
   // ★ tourfix re-base (after a look at `git diff e2cc4ca9 -- scripts/device/adb-walk.ps1`): adb-walk.ps1 — the tour's log pull (Get-TourPullCmd, Save-TourLog / Stop-TourLog, the `p=` allowlist branch, the rm line of the two pull files and its two Restore-Phone lines, Invoke-MemTourPart and the parts of s1 / s2, the three timing keys, the pull names, the help text); the only -Flags body that moved is Invoke-MemTourS0 (its pull name, above). 9ba69466... -> 34ced808...
   // tourfix review round 1 (after a look at `git diff work/tourfix@e6c7bd9d -- scripts/device/adb-walk.ps1`): the tour pull command gets the umask, the two traps and the stage wrap ($script:TourStageWrap), Write-TourFail (the FAILED line, the recovery kind), the consistency checks and the failed-pull end of Save-TourLog, the two pre-flight rm lines of the raw / cand file, the help text; no -Flags body moved. 34ced808... -> 25997968...
-  fz['file:adb-walk.ps1'] = sha(DN) === '25997968bbed81d78ed1ce2bd1b853a814f0cbe2062f10d8c48f2e115545e619';
+  // tourfix review round 2 (after a look at `git diff HEAD -- scripts/device/adb-walk.ps1`): -a on both greps of the tour pull command ($script:TourPrefilter and the filter stage of Get-TourPullCmd), the trap on HUP PIPE, the PC-side line check of Save-TourLog, the recovery kind before the two part-path throws (Save-TourLog `exists already`, Invoke-MemTourPart logcat -c), the help text; no -Flags body moved. 25997968... -> c9c4ee6e...
+  fz['file:adb-walk.ps1'] = sha(DN) === 'c9c4ee6eac070b923067628192fcda89276e4667c662816fd8ece71d310fd233';
   // re-based walktools (item 3): adb-walk-parse.ps1 — the first-page rule X-SeedFirstPage (I-3a), the per-page rows (L entries, Get-WordTok,
   // X-PageGate / X-PageTok / X-PagePush / X-Page, New-PageDefs, New-Def $Arg, the insertmode note, two legend lines). 4a80770bf20b… -> e502ac2b6003… (review round 1: 873d647b6c7c… -> that)
   // ★ walktools2 re-base (2026-11-23): adb-walk-parse.ps1 — the step coldstart-watch (StepTable entry, Get-WatchRep / Get-WatchRows and their readers, the five count rows, the facts block, the legend line, the events file name). e502ac2b6003… -> 73c8dfa1ca0d…

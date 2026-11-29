@@ -14,19 +14,24 @@
  *                    last s2 dev line sits in the own pull, so a wrong join order changes the dev rows): every row (step, metric, n, median, min,
  *                    max, unit, note) equals the unsplit run; s2 viewer opens 10 (over the parts), page requests 1; the five part files are in the
  *                    file list of summary.md (once each; summary.csv has no part name: it is unchanged); Tour: VALID; with a `pulls` list per state summary.md has the table "Log pulls (the tour)"
- *                    with those rows, a non-whole number and a file that is not a derived name print "not readable"
+ *                    whose 10 rows equal the expected list (s0; s1 p1 p2 p3 + its pull; s2 the open pull, p1 p2 + its pull; s3), a non-whole
+ *                    number and a file that is not a derived name print "not readable"
  *   c2 missingPart  — s1 part 2 deleted: every s1 metric row "no data" with `s1: log part 2 missing`; Tour: NOT VALID naming it; s0 / s3 rows
- *                    unchanged; the file list of summary.md names no s1 part file (not every part was read) and still the s2 parts
+ *                    unchanged; the file list of summary.md names no s1 part file (not every part was read), still the s1 own pull (it was
+ *                    read) and still the s2 parts
  *   c3 wrongList    — s2 parts = [p1] only (2 expected): the s2 rows "no data" with `s2: the log parts are not the expected parts (1 of 2)`;
  *                    Tour: NOT VALID; and a list in another order (p2, p1) = the same reason (2 of 2)
- *   c4 oneKey       — only partOpens in run.json: `memTour part keys not readable` for s1 and s2 (once in the reasons), Tour: NOT VALID
+ *   c4 oneKey       — only partOpens in run.json: `memTour part keys not readable` for s1 and s2 (once in the reasons), Tour: NOT VALID;
+ *                    the same reason and exit 2 for partOpens 0 and for partViewer 8.5 (a key that is not a whole number >= 1)
  *   c6 plan         — s1 asked = opened = 32 (31 / 8 -> 3 parts: no reason for s1) and s2 viewerAsked = viewerOpened = 8 (min(8, 7) / 4 -> 1 part)
  *                    with p1 p2 given: `s2: the log parts are not the expected parts (2 of 1)` (the two formulas, the "- 1" of each)
  *   c5 oldRun       — the original fixture (no part keys, no parts, no pulls): summary.csv and summary.md byte-identical to the base parser's
  *                    (git <base-ref>; the "Parsed (PC time)" line taken out), the same exit code
  *   c7 flagsInPart  - -Flags (run.json flags.asked, the flags pull and the s0 pull hold the asked state): the split run = exit 0, Tour: VALID;
  *                    a [FLAGS] line of another state in s1 part 2 = exit 4, "SWITCH STATE DIFFERS", every tour row "no data"; the same with a
- *                    WRONG s1 parts list (p1 p3): the derived part names are read all the same = exit 4
+ *                    WRONG s1 parts list (p1 p3): the derived part names are read all the same = exit 4. LIMIT: with part keys that are not
+ *                    readable (absent alone, 0, not whole) the plan has no names, so -Flags reads no part file; the tour is NOT VALID then
+ *                    anyway (c4) and the walk always writes both keys; not a case here
  *   c8 compareSplit - -Compare of two split runs (the fixture and tour-valid-b, each split the same way) = -Compare of the two unsplit runs:
  *                    summary.csv byte-identical, summary.md identical outside the file list (the part names) and the "Parsed" line
  *   c9 s2PartWithholds - s2 part 1 deleted: the s2 metric rows "no data" with `s2: log part 1 missing`; gate S2 not proven: every metric row
@@ -118,6 +123,12 @@ const META = ['Unknown Pss', 'TOTAL PSS', 'Native Heap Alloc', 'WebViews', 'dev 
 
 const U = runParser(PARSER);                         // the unsplit fixture, the parser under test
 
+// The expected rows of "Log pulls (the tour)" for split(d, { pulls: true }), in order.
+const R_ = (s, f, n) => '| `' + s + '` | `' + f + '` | ' + (100 + n) + ' | ' + (10 + n) + ' | ' + n + ' | 12 | 3 | 40 |';
+const TABLE = [R_('s0', 'android-walk-mem-tour-s0.txt', 4), R_('s1', P('s1', 1), 1), R_('s1', P('s1', 2), 1), R_('s1', P('s1', 3), 1), R_('s1', 'android-walk-mem-tour-s1.txt', 1),
+  R_('s2', 'android-walk-mem-tour-s2-open.txt', 2), R_('s2', P('s2', 1), 12), R_('s2', P('s2', 2), 8), R_('s2', 'android-walk-mem-tour-s2.txt', 8),
+  '| `s3` | not readable | not readable | not readable | not readable | not readable | 0 | 0 |'];
+
 /* ── c1 · every line counted once ── */
 if (want('c1')) {
   const S = runParser(PARSER, (d) => split(d));
@@ -132,9 +143,7 @@ if (want('c1')) {
     partFilesListed: [P('s1', 1), P('s1', 2), P('s1', 3), P('s2', 1), P('s2', 2)].every((f) => S.md.split('\n').filter((l) => l === '- `' + f + '`').length === 1) && !/-p[0-9]\.txt/.test(U.md) && !/-p[0-9]\.txt/.test(S.csv),
     valid: /^Tour: VALID\s*$/m.test(S.md) && S.code === U.code,
     sameRowsWithPulls: JSON.stringify(noFiles(T.rows)) === JSON.stringify(noFiles(U.rows)) && T.csv === S.csv,
-    table: it > 0 && md[it + 2] === '| state | file | lines on the phone | candidates | pulled lines | logcat ms | prefilter ms | filter ms |' && rows.length === 10
-      && rows[1] === '| `s1` | `android-walk-mem-tour-s1-p1.txt` | 101 | 11 | 1 | 12 | 3 | 40 |' && rows[5] === '| `s2` | `android-walk-mem-tour-s2-open.txt` | 102 | 12 | 2 | 12 | 3 | 40 |'
-      && rows[9] === '| `s3` | not readable | not readable | not readable | not readable | not readable | 0 | 0 |',
+    table: it > 0 && md[it + 2] === '| state | file | lines on the phone | candidates | pulled lines | logcat ms | prefilter ms | filter ms |' && JSON.stringify(rows) === JSON.stringify(TABLE),
     noTableWithoutPulls: !S.md.includes('### Log pulls (the tour)'),
   };
   ok('c1 countedOnce (s1 p1..p3 + own, s2 p1 p2 + own: every row = the unsplit run, viewer opens 10 over the parts, the dev rows from the last line, Tour: VALID, the Log pulls table)', F(t).length === 0,
@@ -150,6 +159,7 @@ if (want('c2')) {
     notValid: tourLine(X.md).startsWith('Tour: NOT VALID') && tourLine(X.md).includes(why) && X.code === 2,
     othersKept: ['mem-tour s0', 'mem-tour s3'].every((s) => META.every((m) => rowOf(X, s, m).median === rowOf(U, s, m).median)),
     noPartFilesListed: [P('s1', 1), P('s1', 3)].every((f) => !X.md.split('\n').includes('- `' + f + '`')) && X.md.split('\n').includes('- `' + P('s2', 1) + '`'),
+    ownPullListed: X.md.split('\n').filter((l) => l === '- `android-walk-mem-tour-s1.txt`').length === 1,
   };
   ok('c2 missingPart (s1 part 2 deleted: s1 NO DATA "' + why + '", Tour: NOT VALID, s0 / s3 unchanged)', F(t).length === 0, JSON.stringify(F(t)) + ' ' + tourLine(X.md) + ' | ' + JSON.stringify(rowOf(X, 'mem-tour s1', 'Unknown Pss')));
 }
@@ -171,14 +181,20 @@ if (want('c3')) {
 /* ── c4 · only one part key ── */
 if (want('c4')) {
   const X = runParser(PARSER, (d) => { split(d); const j = J(d); delete j.memTour.partViewer; W(d, j); });
+  const Z = runParser(PARSER, (d) => { split(d); const j = J(d); j.memTour.partOpens = 0; W(d, j); });
+  const H = runParser(PARSER, (d) => { split(d); const j = J(d); j.memTour.partViewer = 8.5; W(d, j); });
   const why = 'memTour part keys not readable';
   const tl = tourLine(X.md);
+  const bad = (R) => R.code === 2 && tourLine(R.md).startsWith('Tour: NOT VALID') && tourLine(R.md).split(why).length === 2
+    && ['mem-tour s1', 'mem-tour s2'].every((s) => rowOf(R, s, 'Unknown Pss').median === 'no data' && rowOf(R, s, 'Unknown Pss').note.includes(why));
   const t = {
     s1s2NoData: ['mem-tour s1', 'mem-tour s2'].every((s) => rowOf(X, s, 'Unknown Pss').median === 'no data' && rowOf(X, s, 'Unknown Pss').note.includes(why)),
     onceInReasons: tl.startsWith('Tour: NOT VALID') && tl.split(why).length === 2,
     s0Kept: META.every((m) => rowOf(X, 'mem-tour s0', m).median === rowOf(U, 'mem-tour s0', m).median),
+    partOpens0: bad(Z),
+    partViewerHalf: bad(H),
   };
-  ok('c4 oneKey (partOpens without partViewer: "' + why + '" for s1 and s2, once in the reasons, Tour: NOT VALID)', F(t).length === 0, JSON.stringify(F(t)) + ' ' + tl);
+  ok('c4 oneKey (partOpens without partViewer, partOpens 0, partViewer 8.5: "' + why + '" for s1 and s2, once in the reasons, Tour: NOT VALID, exit 2)', F(t).length === 0, JSON.stringify(F(t)) + ' ' + tl + ' | ' + Z.code + ' ' + tourLine(Z.md) + ' | ' + H.code + ' ' + tourLine(H.md));
 }
 
 /* ── c5 · an old run parses byte for byte as before ── */

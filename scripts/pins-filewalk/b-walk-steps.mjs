@@ -85,6 +85,8 @@
  *   Invoke-Main). Every semantic key b1, b4, b5, b7-b23 stayed green without a change; each old deliberate break still turns its key red.
  *   Review round 1 of tourfix: b24 only (the two raw hashes and the two script-level remainders; the umask, traps and stage wrap of the tour
  *   command, the FAILED line, the consistency checks, the pre-flight rm; in the parser the parts of -Flags, the s2 withholding, the file list).
+ *   Review round 2 of tourfix: b24 only (the driver raw hash and its script-level remainder; -a on both greps of the tour command, the HUP / PIPE
+ *   trap, the PC-side line check of Save-TourLog, the recovery kind before the two part-path throws, the help text and comments; parser unchanged).
  * Deliberate breaks (#802, the filewalk pins report): one-token mutations in a full copy of the tree, each red for the named key(s). */
 import { createHash } from 'node:crypto';
 export default async function (h) {
@@ -844,7 +846,10 @@ export default async function (h) {
   // tourfix review round 1 (after a look at `git diff work/tourfix@e6c7bd9d -- scripts/device/`): driver 34ced808... -> 25997968..., parser 4299ea8c... -> 84a397d9.... Only the tour's log pull: driver = the umask, the two traps and
   // the stage wrap of Get-TourPullCmd ($script:TourStageWrap), Write-TourFail, the parsed numbers / consistency checks / failed-pull end of Save-TourLog, the two pre-flight rm lines (Invoke-Preflight), the help text and comments; parser =
   // Get-TourFlagsDiffer (the derived part names always), Get-TourModel (the s2 withholding, the file list); no diagnostic function hash moved, only the two script-level remainders.
-  const B24_DRIVER_SHA = '25997968bbed81d78ed1ce2bd1b853a814f0cbe2062f10d8c48f2e115545e619', B24_PARSER_SHA = '84a397d9fb3a1a6eb7466bc567698a082f93ced0f672ddeb8ee5b19b27454b32', B24_DRIVER_REST = 'b62482878b3f2af6e2614db8a5d34c287ba1e4d1d77aaeee595c2f7bb664a0ee', B24_PARSER_REST = '2ebe63e8f474602ec0b9ffb9c6acff7119e7668c496a4e1c39d990d15edf74fe';   // the guard (..._SHA) and the diagnostics
+  // tourfix review round 2 (after a look at `git diff HEAD -- scripts/device/`): driver 25997968... -> c9c4ee6e..., parser unchanged (84a397d9...). Only the tour's log pull: -a on the prefilter
+  // ($script:TourPrefilter) and on the filter stage of Get-TourPullCmd, the trap `exit 129` on HUP PIPE, the PC-side line check of Save-TourLog ($script:LogRe as a .NET regex on every pulled
+  // line), the recovery kind before the `exists already` throw (Save-TourLog) and before the part's logcat -c (Invoke-MemTourPart), the help text and comments; only the driver's script-level remainder moved.
+  const B24_DRIVER_SHA = 'c9c4ee6eac070b923067628192fcda89276e4667c662816fd8ece71d310fd233', B24_PARSER_SHA = '84a397d9fb3a1a6eb7466bc567698a082f93ced0f672ddeb8ee5b19b27454b32', B24_DRIVER_REST = 'bae658789c780368bed0b0a0e0294c9e4dcaa6c81f5e3fbdfb63cafa090be007', B24_PARSER_REST = '2ebe63e8f474602ec0b9ffb9c6acff7119e7668c496a4e1c39d990d15edf74fe';   // the guard (..._SHA) and the diagnostics
   const B24_DRIVER_FN = {
     "Set-RepStamp2": "b810fbc48072ef35d08d2ad824f4e6b32b4ec4ee9d169ea01ce27580003a56c7",
     "ConvertTo-Base58": "607782670e7e397d660daaca5f441110ec9e8366c0a8d87ecd05073e3977faa9",

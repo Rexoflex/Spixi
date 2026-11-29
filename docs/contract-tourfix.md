@@ -17,7 +17,8 @@ unchanged, toybox's call shape, a SYNTHETIC 40,000-line log): the program has **
 old filter took 248 s for 8.4 MB where GNU grep takes 0.024 s; toybox's fixed-string scan takes 0.9 µs per line. So the
 filter's time ≈ the app's line count × about 6.5 ms (on this x86 core): 60 s ≈ 9,000 lines. The prefilter of I1 cuts the
 lines that reach the engine to the candidates (16 % of this synthetic log; the share on the phone is measured by T-2 and by
-each tour pull); the output is byte-identical (`cmp`). The candidates still cost about 7 ms each, so the parts (I3) stay
+each tour pull); with `-a` on both greps the pulled file is byte-identical to the old pipe's (`cmp`, § 2: also for a NUL or a bad UTF-8
+byte in the first 256 bytes of the raw or the candidate file). The candidates still cost about 7 ms each, so the parts (I3) stay
 needed. What this does NOT prove: the phone's absolute speed (another CPU, the Samsung build of toybox and bionic), the
 real line count of 30 chat opens, and whether `logcat -d` itself ended — card T-2 and the numbers of every tour pull
 (I2) measure those.
@@ -41,28 +42,38 @@ The tour's pulls (every `Invoke-MemTourPull`) use a NEW tour-only command; `Save
 from constants, the validated pid and `$script:Tm['memTourPullSec']` (= N):
 
 ```
-p=<pid>; umask 077; trap 'rm -f /data/local/tmp/adbwalk-raw.txt /data/local/tmp/adbwalk-cand.txt' EXIT; trap 'exit 129' HUP; t0=$(date +%s%N); timeout -s 9 <N> sh -c 'sleep 0.05; exec "$0" "$@"' logcat -d --pid=$p -v threadtime -s DOTNET:I > /data/local/tmp/adbwalk-raw.txt; a=$?; t1=$(date +%s%N); timeout -s 9 <N> sh -c 'sleep 0.05; exec "$0" "$@"' grep -F -e '[P1]' -e '[CDPERF]' -e 'Starting Spixi ' -e 'Network client connected to ' -e 'Received Hello: Node version ' -e '[FLAGS] warmidle=' /data/local/tmp/adbwalk-raw.txt > /data/local/tmp/adbwalk-cand.txt; b=$?; t2=$(date +%s%N); timeout -s 9 <N> sh -c 'sleep 0.05; exec "$0" "$@"' grep -E '<$script:LogRe>' /data/local/tmp/adbwalk-cand.txt > /data/local/tmp/adbwalk-log.txt; c=$?; t3=$(date +%s%N); r=$(wc -l < /data/local/tmp/adbwalk-raw.txt); k=$(wc -l < /data/local/tmp/adbwalk-cand.txt); rm -f /data/local/tmp/adbwalk-raw.txt /data/local/tmp/adbwalk-cand.txt; echo tourpull $a $b $c $r $k $t0 $t1 $t2 $t3
+p=<pid>; umask 077; trap 'rm -f /data/local/tmp/adbwalk-raw.txt /data/local/tmp/adbwalk-cand.txt' EXIT; trap 'exit 129' HUP PIPE; t0=$(date +%s%N); timeout -s 9 <N> sh -c 'sleep 0.05; exec "$0" "$@"' logcat -d --pid=$p -v threadtime -s DOTNET:I > /data/local/tmp/adbwalk-raw.txt; a=$?; t1=$(date +%s%N); timeout -s 9 <N> sh -c 'sleep 0.05; exec "$0" "$@"' grep -a -F -e '[P1]' -e '[CDPERF]' -e 'Starting Spixi ' -e 'Network client connected to ' -e 'Received Hello: Node version ' -e '[FLAGS] warmidle=' /data/local/tmp/adbwalk-raw.txt > /data/local/tmp/adbwalk-cand.txt; b=$?; t2=$(date +%s%N); timeout -s 9 <N> sh -c 'sleep 0.05; exec "$0" "$@"' grep -a -E '<$script:LogRe>' /data/local/tmp/adbwalk-cand.txt > /data/local/tmp/adbwalk-log.txt; c=$?; t3=$(date +%s%N); r=$(wc -l < /data/local/tmp/adbwalk-raw.txt); k=$(wc -l < /data/local/tmp/adbwalk-cand.txt); rm -f /data/local/tmp/adbwalk-raw.txt /data/local/tmp/adbwalk-cand.txt; echo tourpull $a $b $c $r $k $t0 $t1 $t2 $t3
 ```
 (`<pid>` and `<N>` are the two values; everything else is literal, the `$script:LogRe` text inserted unchanged; the stage wrap is
 `$script:TourStageWrap`.)
 - **Why each stage runs as `sh -c 'sleep 0.05; exec "$0" "$@"' <command> <args>` (the race):** toybox `timeout` (0.8.9,
   `toys/other/timeout.c`) gives a wrong exit code when its child ends before its SIGCHLD handler is set (`handler` →
-  `siglongjmp`). Measured in the cloud (toybox 0.8.9, mksh): `timeout -s 9 45 true` wrong in 70 of 200 runs, `timeout -s 9 45 grep
-  -F -e '[P1]' <2-line file>` wrong in 95 of 200; the wrapped form 0 of 200. The short sleep lets the handler be set first; `exec`
+  `siglongjmp`). Measured in the cloud (toybox 0.8.9, mksh): plain `timeout` lost the exit code in 70 to 150 of 200 runs, by load
+  (`timeout -s 9 45 true`, `timeout -s 9 45 grep -F -e '[P1]' <2-line file>`; the numbers differ between runs); the wrapped form in 0
+  of 200. The short sleep lets the handler be set first; `exec`
   keeps the pid, so the kill of a stage still reaches the command itself (137). The whole command: 0 wrong of 450 runs on tiny
   inputs (a match; no candidate; a candidate with no match); a stage that runs longer than N gives 137 for that stage in 60 of 60.
 - **Why `umask 077`:** adbd starts the shell with umask 0, so a redirect makes a 0666 file in `/data/local/tmp`, readable by any app
   that knows the name. With the umask the raw, candidate and log files are 0600 (measured: 600).
-- **Why the two traps:** adbd sends SIGHUP to the shell when the link ends; then the command's own `rm -f` never runs. The HUP trap
-  exits, and the EXIT trap removes the raw and candidate files (measured with mksh: SIGHUP to the shell or to its process group during
-  stage 1, 10 of 10 runs: both files gone, no answer line; without the traps the raw file stays, 3 of 3). The shell runs the trap when
-  the running stage has ended (a SIGHUP to the shell alone: about 2.4 s later, when the 3 s stage 1 of the test ended; at most N s). The
-  answer line of a normal run is unchanged (the trap writes nothing).
-- **What leaves the phone is unchanged:** the last stage is the same `grep -E '<$script:LogRe>'`; its input is a SUBSET of the
-  app's lines; so the pulled file holds only lines that the old filter passes. The prefilter can only DROP lines: every
-  branch of `$script:LogRe` requires one of the six literals in the message (`[P1] ` / `[CDPERF] ` via `\[(P1|CDPERF)\]`,
-  `Starting Spixi `, `Network client connected to `, `Received Hello: Node version `, `[FLAGS] warmidle=`), so no line that
-  the old filter passes is dropped. The raw and candidate files hold unfiltered lines on the phone only, mode 0600, for the time of
+- **Why the two traps:** adbd sends SIGHUP to the shell when the link ends; then the command's own `rm -f` never runs. The HUP / PIPE trap
+  exits (SIGPIPE too: a shell whose output pipe is gone), and the EXIT trap removes the raw and candidate files (measured with mksh: SIGHUP
+  to the shell or to its process group during stage 1, 10 of 10 runs: both files gone, no answer line; without the traps the raw file
+  stays, 3 of 3; SIGPIPE to the shell during stage 1: 5 of 5 both files gone with `HUP PIPE`, 0 of 5 with `HUP` alone). The shell runs the
+  trap when the running stage has ended (a SIGHUP to the shell alone: about 2.4 s later, when the 3 s stage 1 of the test ended; at most N
+  s). The answer line of a normal run is unchanged (the trap writes nothing). Nothing relies on the shell's exit status after a signal
+  (mksh with the EXIT trap exits 0 after `exit 129`, measured); the walk sees only that no answer line came (`answer not readable` or the
+  local timeout).
+- **What leaves the phone is unchanged, on two conditions:** (1) `-a` on both greps. Toybox `grep` (`toys/posix/grep.c`) checks the
+  first 256 bytes of an input it can seek (a FILE, not the old pull's pipe); a NUL or a bad UTF-8 byte there turns each matching line into
+  `Binary file <name> matches`. With `-a` there is no such check, so the last stage is the old filter on a SUBSET of the app's lines and
+  writes only lines that the old filter passes; a toybox without `-a` exits 2 (`prefilter exit 2`, fail closed). Measured in the cloud
+  (toybox 0.8.9, mksh; logcat replaced by `cat` of the input): for a valid input, a bad byte or a NUL in the first 256 bytes of the raw
+  file, and a bad byte or a NUL in the first candidate line, the pulled file equals the old pipe's (`cmp`, 5 of 5); without `-a` the
+  raw cases gave `tourpull 0 0 1 …` with 0 lines pulled and the candidate cases 51 `Binary file …-cand.txt matches` lines. (2) The
+  PC-side line check (§ 3): every pulled line must pass `$script:LogRe` as a .NET regex, else the tour ends. The prefilter can only DROP
+  lines: every branch of `$script:LogRe` requires one of the six literals in the message (`[P1] ` / `[CDPERF] ` via
+  `\[(P1|CDPERF)\]`, `Starting Spixi `, `Network client connected to `, `Received Hello: Node version `, `[FLAGS] warmidle=`), so no
+  line that the old filter passes is dropped. The raw and candidate files hold unfiltered lines on the phone only, mode 0600, for the time of
   the command: removed inside it, by its EXIT trap (also after a SIGHUP), on every fail path, in the pre-flight and in Restore-Phone;
   they are never in `$script:PhoneFiles` (never pullable). `/data/local/tmp` belongs to the shell user; the raw lines are the app's own
   lines that are in the phone's log buffer already.
@@ -91,8 +102,9 @@ candidates` and, when the phone clock rose, `, logcat <ms> ms, prefilter <ms> ms
 ends`. (The FAILED line reaches the console and walk.log also when an earlier note of the state fills the 120 characters of its note.)
 | Case | reason |
 |---|---|
+| no command (the pid or N not accepted by `Get-TourPullCmd`; the first Stop-TourLog) | `no pull command` |
 | local timeout | `no answer in <L> s` |
-| stdout not exactly one line matching `^tourpull ([0-9]{1,3}) ([0-9]{1,3}) ([0-9]{1,3}) ([0-9]{1,9}) ([0-9]{1,9}) ([0-9]{1,20}) ([0-9]{1,20}) ([0-9]{1,20}) ([0-9]{1,20})\z` | `answer not readable` |
+| adb's own exit ≠ 0, or stdout not exactly one line matching `^tourpull ([0-9]{1,3}) ([0-9]{1,3}) ([0-9]{1,3}) ([0-9]{1,9}) ([0-9]{1,9}) ([0-9]{1,20}) ([0-9]{1,20}) ([0-9]{1,20}) ([0-9]{1,20})\z` | `answer not readable` |
 | a = 127 | `the phone has no timeout command` |
 | a = 124 or 137 | `logcat did not end in <N> s` |
 | a ≠ 0 | `logcat exit <a>` |
@@ -102,11 +114,14 @@ ends`. (The FAILED line reaches the console and walk.log also when an earlier no
 | t not rising (t0 ≤ t1 ≤ t2 ≤ t3) | `phone clock not readable` |
 | k > r, or b = 0 not exactly when k ≥ 1 | `answer not consistent` |
 | after the pull: the pulled line count > k, or c = 0 not exactly when it is ≥ 1 (the local file is removed first) | `answer not consistent` |
+| after the pull, the PC-side line check: a pulled line (the text before its LF) that `[regex]::IsMatch(<line>, $script:LogRe)` refuses (for example `Binary file … matches`), or a last line without its LF (the same `if` as the row above; the local file is removed first) | `answer not consistent` |
 `<part>` = `part <k>` for a part, `open pull` for `android-walk-mem-tour-s2-open.txt`, `final pull` for the state's last pull.
 Then the existing pull (`adb pull` of `$script:PhoneLog`, 120 s) and `rm -f` of it, as `Save-Log` does. A failed pull = the local file
 removed, the FAILED line with the reason `log pull failed[ timeout][, local file not deleted]`, then the throw `ADBWALK-REP: <state>
 <part>: log pull failed[ timeout][, local file not deleted]: the tour ends`. After a failed tour pull the walk only brings the app to the front (recovery
 `front`), except for the s2 pulls in the photo chat (the open pull and the parts: recovery `ui`, one bounded BACK).
+The two throws on the part path that are not a Stop-TourLog set the recovery kind by the same rule first: the `exists already` throw
+of Save-TourLog, and a failed `logcat -c` after a part (Invoke-MemTourPart; after a good `logcat -c` the kind of the state is back).
 On success: one entry in the state's `pulls` list (I4) and one console + walk-log line
 `  mem-tour <state> <part>: <r> lines on the phone, <k> candidates, <n> pulled; logcat <ms> ms, prefilter <ms> ms, filter <ms> ms`.
 
@@ -146,7 +161,9 @@ line and every gate line are written outside that window). Recorded in the walk 
   state are withheld (their metric rows "not valid") with that reason.
 - The file list of summary.md names a state's part files only when all its parts were read.
 - `-Flags`: `Get-TourFlagsDiffer` reads the part files of the derived names (`Get-TourPartPlan`), also when the run.json parts list is
-  wrong, before the state's own pull; a differing `[FLAGS]` line in a part = exit 4.
+  wrong, before the state's own pull; a differing `[FLAGS]` line in a part = exit 4. Limit: with part keys that are not readable
+  (`partOpens` / `partViewer` absent alone or not a whole number ≥ 1) the plan has no names, so `-Flags` reads no part file; the tour is
+  NOT VALID then anyway, and the walk always writes both keys.
 - `Test-SafeName` / the file list admit `android-walk-mem-tour-(s1|s2)-p[1-9][0-9]?\.txt`.
 - summary.md: under the tour table, a table "Log pulls" (state, file, lines on the phone, candidates, pulled lines, logcat ms,
   prefilter ms, filter ms) from `pulls` (whole numbers only; a value that is not a whole number 0..1e12 = "not readable").
@@ -163,7 +180,8 @@ rule. `scripts/pins-tourfix/b-tour-run.mjs` (by hand, pwsh + the memtour fake ad
 parts; a part that times out on the phone (a = 137) ends the tour in s1 with a note that names the part, the FAILED line, the three
 phone files removed, `stay_on_while_plugged_in` restored; a = 127; an unreadable answer; b = 1 and c = 0; a local timeout; a failed
 adb pull; k > r; c = 0 with an empty pulled log; a = 137 after an earlier note of the state (the FAILED line in the console and in
-walk.log). `scripts/pins-tourfix/c-parser-run.mjs` (by hand, pwsh): parts counted once (viewer opens over parts); a missing part
+walk.log); the PC-side line check (a pulled line that `$script:LogRe` refuses, and a binary-check answer `Binary file … matches`:
+`answer not consistent`, the local file removed, the tour ends). `scripts/pins-tourfix/c-parser-run.mjs` (by hand, pwsh): parts counted once (viewer opens over parts); a missing part
 file → that state NO DATA, NOT VALID; a missing s2 part → s3 and later withheld; a wrong parts list → NO DATA; an old run without
 parts → byte-identical; a differing `[FLAGS]` line in a part → exit 4 (also with a wrong parts list); `-Compare` of two split runs
 = of the two unsplit runs.

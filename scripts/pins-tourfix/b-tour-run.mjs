@@ -14,8 +14,9 @@
  * sets); it proves the WALK's handling of each answer, not the phone's toybox (card T-2 of the walk sheet measures that); t0 runs the real
  * Test-ShellAllowed / Get-TourPullCmd taken out of the script by AST.
  *   t0 allowPS    - the real Test-ShellAllowed (by AST, timing.memTourPullSec 45) accepts Get-TourPullCmd 4301 (its head: the umask and the two
- *                   traps; each stage wrapped) and refuses near misses (another pid in the body, a tail, N 46, the RE cut, a prefilter literal
- *                   changed, `p=4301; rm -rf /`, 10 digits, the umask dropped, the HUP trap dropped, the filter stage not wrapped);
+ *                   traps, the second on HUP PIPE; each stage wrapped; both greps with -a) and refuses near misses (another pid in the body, a
+ *                   tail, N 46, the RE cut, a prefilter literal changed, `p=4301; rm -rf /`, 10 digits, the umask dropped, the HUP / PIPE trap
+ *                   dropped or without PIPE, the filter stage not wrapped, -a dropped from either grep);
  *                   Get-TourPullCmd is '' with no memTourPullSec, with 4 and with 301; the two rm commands of the raw / cand file are accepted
  *   t1 validTour  — scenario-valid with the map 8 / 4: exit 0, Tour: VALID; s1 parts p1 p2 p3 + its own pull, s2 the open pull + p1 p2 + its own
  *                   pull (run.json parts and pulls in order, partOpens 8, partViewer 4); each part pull is followed by `rm -f` of the log and
@@ -38,6 +39,14 @@
  *                   removed, the three rm
  *   t11 earlierNote - the 2nd s1 chat open fails its check (a note in s1 first), then s1 part 2 answers a = 137: the FAILED line with the
  *                   reason and the numbers reaches the console and walk.log
+ *   t12 refusedLine - (round 2, the PC-side line check) the s0 final pull answers well, but the first pulled line has " X" at its end (a line
+ *                   $script:LogRe refuses): `answer not consistent` after the pull, the local file removed, the three rm, the tour ends
+ *   t13 binary    - (round 2) the s0 final pull: a NUL line is the first candidate and the fake's greps run toybox's binary check (the answer
+ *                   of a grep without -a): the pulled log holds only `Binary file /data/local/tmp/adbwalk-cand.txt matches` lines, c = 0 and
+ *                   the count fits: `answer not consistent` after the pull, the local file removed, the tour ends
+ *   t14 noDashA   - (round 2) the s0 final pull on a toybox without -a: b = c = 2 -> `prefilter exit 2`, the three rm, the tour ends
+ *   t15 nulLines  - (round 2) the s0 final pull with a NUL line first in raw and a NUL line as the first candidate: with -a the fake models
+ *                   no binary check, the tour is VALID and the pulled s0 file is byte-identical to the s0 file of scenario-valid
  *   Every fail case: exactly ONE console line `  mem-tour <state> <part>: FAILED (<reason>)` (+ `; exits <a> <b> <c>, <r> lines on the phone,
  *                   <k> candidates, logcat 12 ms, prefilter 3 ms, filter 40 ms` when the answer was parsed), the same line in walk.log; the
  *                   recovery BACK (`recover: back once` in walk.log) only after a failed s2 open pull or s2 part (t4, t5), never after the others
@@ -107,7 +116,8 @@ if (want('t0')) {
   const C = o0 ? o0.cmd : '';
   const NEAR = [C.replace('--pid=$p ', '--pid=4302 '), C + '; rm -rf /', C.replace('timeout -s 9 45 ', 'timeout -s 9 46 '), C.replace(" /data/local/tmp/adbwalk-cand.txt > /data/local/tmp/adbwalk-log.txt", "x /data/local/tmp/adbwalk-cand.txt > /data/local/tmp/adbwalk-log.txt"),
     C.replace("-e '[P1]'", "-e '[P2]'"), 'p=4301; rm -rf /', C.replace('p=4301; ', 'p=1234567890; '), C + ' ', ' ' + C,
-    C.replace('umask 077; ', ''), C.replace("trap 'exit 129' HUP; ", ''), C.replace(`timeout -s 9 45 sh -c 'sleep 0.05; exec "$0" "$@"' grep -E `, 'timeout -s 9 45 grep -E ')];
+    C.replace('umask 077; ', ''), C.replace("trap 'exit 129' HUP PIPE; ", ''), C.replace(`timeout -s 9 45 sh -c 'sleep 0.05; exec "$0" "$@"' grep -a -E `, 'timeout -s 9 45 grep -a -E '),
+    C.replace("trap 'exit 129' HUP PIPE; ", "trap 'exit 129' HUP; "), C.replace(' grep -a -F ', ' grep -F '), C.replace(' grep -a -E ', ' grep -E ')];
   const okCases = [C, C.replace('p=4301; ', 'p=1; '), RM.raw, RM.cand, RM.log];
   const cf = join(work, 'cases-1.json'); writeFileSync(cf, JSON.stringify([...okCases, ...NEAR]));
   const of = join(work, 'out-1.json');
@@ -115,7 +125,7 @@ if (want('t0')) {
   let o = null; try { o = JSON.parse(readFileSync(of, 'utf8')); } catch { o = null; }
   const al = o ? [].concat(o.allowed) : [];
   const t = {
-    harness: !!o0 && !!o && C.startsWith("p=4301; umask 077; trap 'rm -f /data/local/tmp/adbwalk-raw.txt /data/local/tmp/adbwalk-cand.txt' EXIT; trap 'exit 129' HUP; t0=$(date +%s%N); timeout -s 9 45 sh -c 'sleep 0.05; exec \"$0\" \"$@\"' logcat -d --pid=$p ") && C.endsWith('; echo tourpull $a $b $c $r $k $t0 $t1 $t2 $t3'),
+    harness: !!o0 && !!o && C.startsWith("p=4301; umask 077; trap 'rm -f /data/local/tmp/adbwalk-raw.txt /data/local/tmp/adbwalk-cand.txt' EXIT; trap 'exit 129' HUP PIPE; t0=$(date +%s%N); timeout -s 9 45 sh -c 'sleep 0.05; exec \"$0\" \"$@\"' logcat -d --pid=$p ") && C.split(' grep -a ').length === 3 && C.endsWith('; echo tourpull $a $b $c $r $k $t0 $t1 $t2 $t3'),
     emptyGuards: !!o && o.none === '' && o.n4 === '' && o.n301 === '' && o.badPid === '',
     accepts: al.slice(0, okCases.length).every((x) => x === true),
     refuses: al.length === okCases.length + NEAR.length && al.slice(okCases.length).every((x) => x === false),
@@ -175,8 +185,10 @@ const threeRm = (rest) => !!rest && rest.length >= 3 && rest[0][0] === 'shell' &
 const restored = (X) => { const i = X.calls.map((x) => x.join(' ')).lastIndexOf('shell settings put global stay_on_while_plugged_in 0'); return i > 0 && X.out.includes('finally: stay_on_while_plugged_in restored to 0'); };
 
 /* ───────────── t1 a VALID tour with its parts */
+let VALID = null;   // the run of t1, reused by t15
 if (want('t1')) {
   const X = fakeRun('scenario-valid.json');
+  VALID = X;
   const mt = X.run && X.run.memTour;
   const s1 = stateOf(X, 's1'), s2 = stateOf(X, 's2');
   const P = (s, k) => 'android-walk-mem-tour-' + s + '-p' + k + '.txt';
@@ -273,6 +285,31 @@ failCase('t10', 'emptyLog (s0 final pull: c = 0 but the pulled log is empty -> a
   { exits: '0 0 0', rm: 'after' }, (X) => ({ noLocalFile: !X.files.includes('android-walk-mem-tour-s0.txt') }));
 failCase('t11', 'earlierNote (a failed s1 chat check first, then s1 part 2: a = 137 -> the FAILED line in the console and walk.log)', 'scenario-tour-note-a137.json', { memTourOpens: 17 }, 3, 's1', 'part 2', 'logcat did not end in 45 s',
   { exits: '137 1 1', noteInState: false }, (X, st) => ({ earlierNote: (st.note || '').includes('open 2: ') && !(st.note || '').includes('logcat did not end') }));
+failCase('t12', 'refusedLine (s0 final pull: a pulled line that $script:LogRe refuses -> answer not consistent after the pull, the local file removed)', 'scenario-tour-refused.json', { memTourOpens: 3 }, 1, 's0', 'final pull', 'answer not consistent',
+  { exits: '0 0 0', rm: 'after' }, (X) => ({ noLocalFile: !X.files.includes('android-walk-mem-tour-s0.txt') }));
+failCase('t13', 'binary (s0 final pull: "Binary file ... matches" lines of a grep that ran its binary check -> answer not consistent after the pull)', 'scenario-tour-binary.json', { memTourOpens: 3 }, 1, 's0', 'final pull', 'answer not consistent',
+  { exits: '0 0 0', rm: 'after' }, (X) => ({ noLocalFile: !X.files.includes('android-walk-mem-tour-s0.txt') }));
+failCase('t14', 'noDashA (s0 final pull on a toybox without -a: b = c = 2 -> prefilter exit 2)', 'scenario-tour-noa.json', { memTourOpens: 3 }, 1, 's0', 'final pull', 'prefilter exit 2', { exits: '0 2 2' });
+
+/* ───────────── t15 NUL lines with -a: the same pull */
+if (want('t15')) {
+  const X = fakeRun('scenario-tour-nul.json');
+  const V = VALID || fakeRun('scenario-valid.json');
+  const f = 'android-walk-mem-tour-s0.txt';
+  const rd = (Y) => { try { return readFileSync(join(Y.dir, f)); } catch { return null; } };
+  const a = rd(X), b = rd(V);
+  const p0 = (stateOf(X, 's0').pulls || [])[0] || {}, v0 = (stateOf(V, 's0').pulls || [])[0] || {};
+  const t = {
+    exit0: X.code === 0,
+    tourValid: /^Tour: VALID\s*$/m.test(X.sum),
+    sameFile: !!a && !!b && a.length > 0 && a.equals(b),
+    noNulNoBinary: !!a && !a.includes(0) && !a.toString('latin1').includes('Binary file'),
+    counts: p0.phoneLines === v0.phoneLines + 5 && p0.candidates === v0.candidates + 1 && p0.lines === v0.lines,
+    noUnknown: X.unknown.length === 0,
+    noPhoneFileLeft: X.phoneLeft.length === 0,
+  };
+  ok('t15 nulLines (a NUL line first in raw and as the first candidate: with -a the s0 pull is byte-identical to the valid run, Tour: VALID)', F(t).length === 0, JSON.stringify(F(t)) + ' ' + JSON.stringify([p0, v0]) + '\n' + X.out.slice(-1200));
+}
 
 const fails = results.filter(([, v]) => !v).length;
 console.log('\nb-tour-run: ' + (results.length - fails) + ' / ' + results.length + ' ok' + (fails ? ' — ' + fails + ' FAIL' : ''));

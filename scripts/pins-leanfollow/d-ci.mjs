@@ -84,9 +84,17 @@ const BASE_INSTALL = ['    # Every version is pinned to what the 2026-11-11 run 
   '    # with a full smoke run on the new version.',
   '    - name: Install test tools (the ONE npm line, versions pinned)',
   '      run: npm i --no-save jsdom@29.1.1 eslint@10.14.0 globals@17.14.0 tree-sitter@0.25.1 tree-sitter-c-sharp@0.23.5', ''].join('\n');
+/* ★ freezeprep re-base (2026-11-29, after a look at the diff, #1596 / #1634; #2210): the known list of the smoke is empty since #2192, so the comment above the
+ * annotation step no longer names "the 2 KNOWN rows". Row 17 puts the EXACT new two comment lines back to the EXACT base lines (found once) before it hashes; any
+ * other change of those lines is red here. No step, key or run line moved. The base hash constant below is unchanged. */
+const KNOWN_COMMENT = ['    # a passing step. A clean smoke run prints no FAILED: block; after a log that was CUT, the last 5 lines can be',
+  '    # any rows the smoke had just printed.', ''].join('\n');
+const BASE_KNOWN_COMMENT = ['    # a passing step. The 2 KNOWN rows are not in the FAILED: block; after a log that was CUT, the last 5 lines can be',
+  '    # any rows the smoke had just printed, a KNOWN row included.', ''].join('\n');
 function baseShaOk(t) {
   let s = t;
   for (const [from, to] of SIZE_SWAPS) { if (s.split(from).length !== 2) return false; s = s.replace(from, () => to); }   // the size step re-base: the two swaps, each found once
+  if (s.split(KNOWN_COMMENT).length !== 2) return false; s = s.replace(KNOWN_COMMENT, () => BASE_KNOWN_COMMENT);   // ★ freezeprep re-base: the comment, found once, back to the base text
   const a = s.indexOf('    # Proves, with two parsers'); const b = s.indexOf('    # Only for a step that itself failed');
   if (a < 0 || b < a || s.indexOf('    # Proves, with two parsers', a + 1) >= 0) return false;
   const region = s.slice(a, b);   // the size step re-base: the size step lines are found once inside the cut region, and its three steps are the only steps in it (the region is then cut as before)

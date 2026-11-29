@@ -11,7 +11,7 @@ block; it writes the next prompt (`claude/session-<name>-prompt.md`).
   description to paste are in the status doc and in Mission Control; the session does not open it, #1546) · merge = Damir (a merge commit, #1505)
 - Delivery without push access (fallback): <PC tree, in place / patches + tarball + SHA256> · commit message file(s): <list>
 - CI (`redesign-ci`): <not run yet at the time of this commit — it runs on the pull request that Damir opens; the main chat reads it | fallback: not run, Damir's push starts it>
-- Smoke: `BASELINE OK — <n> / the 2 KNOWN (#136 · B3)` · environment: <PC | cloud twin + Ixian-Core @097341a> · tool versions: <jsdom …> · delta <+n> = <new pins> · CSH <n>
+- Smoke: `smoke test CLEAN — <n> pass` (0 failures; no KNOWN row since #2192) · environment: <PC | cloud twin + Ixian-Core @097341a> · tool versions: <jsdom …> · delta <+n> = <new pins> · CSH <n>
 - Checks: pin-sweep --working read · build-shells --check · extract-strings --check · generate-icons --check · build-legal-docs --check · i18n-lint · pseudo 9/9 · verify-locales · cs-syntax-check — not run, and why: <list>
 - Review: <CLEAN at rN | CLEAN not claimed at rN — why (= the batch is NOT done; the owed round goes into the next prompt — docs/process.md loop step 7)> · brief `docs/review-brief-<batch>.md` · models: <lead, builders, reviewers>
 - ⚠ C# UNCOMPILED: <files> (the next build is the first compile; CI compiles Windows only)

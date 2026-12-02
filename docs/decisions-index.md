@@ -684,3 +684,16 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2290 | Session `mediagate` — the record. |
 | #2291 🟡 | Rule 9 on pin a4's timer harness: the limit (a deadline timer, the clock unmoved) stated in the pin; the source has one writer of the gate's state; question for Damir (a) accept / (b) a moving clock in a later batch. |
 | #2292 🟡 | Rule 9 on the walk's copy-and-restore cards: gone; Off is set in S-1, the empty store comes from S-3's standard wipe (or `winstore`'s first start); question for Damir (a) keep / (b) a rename set-aside in a later batch. |
+
+### Merge train 4 (`train4`, 2026-12-03, #2296–#2304, L375–L376, no packet) — `tourfix` first, then `s1devfiles`, `s1leanmedia`, `memlean`, `winstore`, `mediagate` in one branch; none out
+| Row | Rule |
+|---|---|
+| #2296 | In: the six heads on `135f2127`; `tourfix` first (pull request 37 not merged at the start; it keeps its own pull request); one merge commit each; none out. |
+| #2297 | The resolutions (record files, smoke registration, switch blocks, gate doc, pack README, the FLAGSFILE comment lines); which expected conflict places were real; the helper fault redone before any push. |
+| #2298 | The cross-batch pin re-bases: FLAGSFILE once; `pins-memlean/d-flags` bounded at MemoryFlags' own brace; the eighth dev-only file in `docs/review-scope-dev-only.md`. 🟡 the textual bound. |
+| #2299 | The gates: `smoke test CLEAN — 8113 pass`, CSH 1115, both `--check` gates, size PASS (R1 −486), the four by-hand pwsh pins. |
+| #2300 🟡 | Recorded, not fixed: inherited gate-diff gaps; the missing index sections of `tourfix` and `memlean`; rows behind the tree. |
+| #2301 | The walk: ONE sheet `docs/walk-train4.md` = the page "Spixi walk — train 4"; the folded set-up; the order for the empty page store; the tour path. |
+| #2302 | The train holds the rulings #1979 (2), #2169 (1)–(4), WALK #2171, #2172 (1)–(4) (quoted). |
+| #2303 | The #46 verdict: CLEAN at round 2 (security round 1 NOT CLEAN on two cross-batch pin faults, fixed). |
+| #2304 | Session "Merge train 4" — the record. |

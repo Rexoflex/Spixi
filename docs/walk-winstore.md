@@ -33,9 +33,9 @@ L149: your test account and its data stay. The copies hold your wallet and your 
    You should see: It prints **copied** or **none**. No error.
 5. Run this line. It copies the native settings file of Spixi (App lock, Developer mode, the switches …; one file for every data folder) and keeps its path in a text file. W-13 puts it back after W-3 and W-12 changed it. (The stored password is in another shared store: after W-3 and W-12 Spixi asks for it once.)
    ```
-   $p = (Get-ChildItem "$env:LOCALAPPDATA" -Filter preferences.dat -Recurse -Depth 3 -ErrorAction SilentlyContinue | Where-Object { [IO.File]::ReadAllText($_.FullName) -match '"(lockenabled|paymentauth|walletpass|backupReminderTimestamp|devMode)"' } | Select-Object -First 1).FullName; if ($p) { Copy-Item $p "$env:USERPROFILE\Documents\Spixi-prefs-copy-winstore-S1.dat" -Force; Set-Content "$env:USERPROFILE\Documents\Spixi-prefs-path-winstore.txt" $p; $p } else { 'no preferences file' }
+   $all = @(Get-ChildItem "$env:LOCALAPPDATA" -Filter preferences.dat -Recurse -Depth 3 -ErrorAction SilentlyContinue | Where-Object { [IO.File]::ReadAllText($_.FullName) -match '"(lockenabled|paymentauth|walletpass|backupReminderTimestamp|devMode)"' }); if ($all.Count -ne 1) { throw ("found " + $all.Count + " settings files, not 1: stop and ask in the main chat") }; $p = $all[0].FullName; Copy-Item $p "$env:USERPROFILE\Documents\Spixi-prefs-copy-winstore-S1.dat" -Force; Set-Content "$env:USERPROFILE\Documents\Spixi-prefs-path-winstore.txt" $p; $p
    ```
-   You should see: It prints the path of **preferences.dat** (or "no preferences file": then note it, and W-5 and W-13 step 2 are N/A).
+   You should see: It prints the path of ONE **preferences.dat**. An error "found … settings files, not 1": STOP the walk and ask in the main chat (W-3 and W-12 must not run without this copy).
 
 Result: Pass / Fail / N/A · note:
 
@@ -47,7 +47,7 @@ Your fork clone switches to work/winstore.
    ```
    cd "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi"; git status -sb
    ```
-   You should see: **## **and the current branch, with no changed file listed.
+   You should see: **##** and the current branch, with no changed file listed.
 2. Run the next line.
    ```
    cd "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi"; git fetch origin
@@ -73,7 +73,7 @@ Result: Pass / Fail / N/A · note:
 
 ### S-3 — The Windows build (wipe, then Ctrl+F5)  (`winstore` · switch: none)
 
-C# changed: wipe, then Ctrl+F5. Never dotnet build for Windows (#663). This build keeps the page store outside Spixi\bin. Its FIRST start shows an empty page store once (no pins, no drafts; the old store is not moved, ruling 1969 option B).
+C# changed: wipe, then Ctrl+F5. Never dotnet build for Windows (#663). This build keeps the page store outside Spixi\bin. Its FIRST start shows an empty page store once (no pins, no drafts; the old store is not moved, ruling 1969 option B; on a re-walk the store keeps the earlier walk's values).
 
 1. Close Visual Studio and Spixi. Run this line.
    ```
@@ -82,7 +82,7 @@ C# changed: wipe, then Ctrl+F5. Never dotnet build for Windows (#663). This buil
    You should see: It prints **wiped**.
 2. Open SPIXI.sln, select the **Debug** configuration and the Windows target. Press **Ctrl+F5**.
    You should see: Spixi starts with your test account. A build error: paste it in the main chat (the first Windows compile on the PC of WindowsWebViewHandler.cs, WebViewStoreFolder.cs, SFileOperations.cs, SettingsPage.xaml.cs, SpixiFlags.cs, WebViewStoreRules.cs; redesign-ci compiles them first on the pull request).
-3. Go to Account › Privacy. Set "Load pictures and GIFs" as S-1 noted (the new store is empty: it reads On).
+3. Go to Account › Privacy. Set "Load pictures and GIFs" as S-1 noted (first walk: the new store is empty, it reads On; a re-walk keeps the earlier value).
    You should see: The switch is as S-1 noted.
 4. Close Spixi.
    You should see: Spixi is closed.
@@ -195,7 +195,7 @@ Result: Pass / Fail / N/A · note:
 
 ### W-5 — The switch OFF uses the old store beside Spixi.exe  (`winstore` · switch: WinStoreFolder (this card turns it OFF and back ON))
 
-The switch is a developer preference: a stored 0 acts only with Developer mode ON. The line edits the preferences file of Spixi (a copy is made first) and the last step puts the copy back.
+The switch is a developer preference: a stored 0 acts only with Developer mode ON. The line edits the preferences file of Spixi (a copy is made first) and step 7 puts the copy back.
 
 1. Start Spixi with **Ctrl+F5**. Turn **Developer mode ON** (as in earlier walks). Note whether it was ON before. Close Spixi.
    You should see: Spixi is closed; Developer mode is ON.

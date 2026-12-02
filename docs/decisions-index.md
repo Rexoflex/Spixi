@@ -647,3 +647,13 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2237 🟡 | The baseline run's one timing false-fail `fixb4 1 (d)` (a fixed 900 ms wait); green alone and in the quiet final run; owed to its pin. |
 | #2238 | The gates (smoke 7806 / the 2 KNOWN, CSH 1054, size PASS, R1 −161, store −402) and the #46 verdict. |
 | #2239 | Session `s1devfiles` — the record. |
+
+### Stage 1 · lean media (`s1leanmedia`, 2026-11-29, #2240–#2245, L361–L362, no packet) — `ChatMediaStoreRules.cs` 1,746 → 1,032 code lines, the same behaviour
+| Row | Rule |
+|---|---|
+| #2240 | The lean rewrite of the media store engine: the same surface and behaviour, kind (c) = 0, catches without a reason 40 → 0, `scripts/csh` byte-identical; b12 lists `dropFile(`. |
+| #2241 | The differential test (old and new class over the same random operations, the whole temp tree compared): 0 differences; not committed (the transfer folder). |
+| #2242 🟡 | The store's link checks hold at the time of the check only (inherited from `photo1a`): a fix batch or a gate line — Damir's choice. |
+| #2243 | The #46 verdict: CLEAN at round 3 (MAJOR 0 · 0 · 0); the round-3 comment wording recorded for `s1words`. |
+| #2244 | The walk: Android only; no row deletes the test account; the wipe and the bound are proved in the cloud. |
+| #2245 | Session `s1leanmedia` — the record. |

@@ -1,0 +1,249 @@
+/* ==== mediagate a — the chat shell's gate for remote pictures: C#'s word in the setCaps list AND the page key ====
+ * What it proves, on the BUILT Spixi/Resources/Raw/html/chat.html in jsdom, through the shell's own pushes (executeUiCommand,
+ * base64 arguments, C#'s order: onChatScreenReady, setChatMode, setCaps, clearMessages, the rows, messagesDone,
+ * onChatScreenLoaded). The page store is an in-memory localStorage the pin installs before the shell parses (jsdom gives a
+ * file: page none); "empty store" = that store with no key.
+ *   a1 Off word      — empty store + a list with `mediaAutoOff`: a received tenor GIF and a received giphy GIF are tap-to-load
+ *                      tiles (idle, no src), 0 remote requests, and an app invite with a remote icon has no <img> (the
+ *                      monogram tile). A list that holds BOTH words, in either order, is Off.
+ *   a2 On word       — `mediaAutoOn` + empty store: both GIFs load (one request each), the app icon <img> src is the URL.
+ *   a3 neither word  — a list with neither word: the key alone decides, as before the word existed — absent → loads,
+ *                      'on' → loads, 'off' → tap tiles and no icon.
+ *   a4 before setCaps — the history arrives and paints BEFORE any setCaps: 0 requests, tap tiles, no icon; 700 ms later
+ *                      still 0 (no timer opens it); then a list with `mediaAutoOn` → the log renders ONCE more (each row
+ *                      built once) and the GIFs load (1 request each), the icon too; with `reply` in that list, ONE render too.
+ *   a5 one tap       — word Off, two GIFs: a tap on the first loads that one only (1 request, the second stays a tap tile);
+ *                      after its `load` and a re-render (a live text row) the second URL is still never requested.
+ *   a6 stricter      — `mediaAutoOn` + the key 'off' → no load, no icon; and `mediaAutoOn` + an empty store that turns 'off'
+ *                      while the chat is open → the next render builds tap tiles.
+ *   a7 the list only — the words are read from the setCaps ARGUMENT: `SPIXI_ENV.capabilities.mediaAutoOn` with no setCaps →
+ *                      still closed; `SPIXI_ENV.capabilities.mediaAutoOff` + a list with neither word + an empty store → loads.
+ *   a8 later lists   — after Off, a later list with neither word changes nothing (still closed, no render of a load); a later
+ *                      list with `mediaAutoOn` opens it (one more render). After On, a later list with neither word keeps it.
+ *   a9 a store that throws — getItem throws: Off → closed; On → loads; neither word → loads (as before the word); no setCaps
+ *                      → closed.
+ * LIMITS: jsdom lays nothing out and loads no image. A "request" = a write of a remote http(s) URL to an <img> src (the
+ *   property or the attribute) — the shell's only way to ask the WebView for a remote picture; a fetch(), a CSS url() or a
+ *   <link> is not counted (the shell's sinks for a peer's URL are the two <img> the rows below name). "Loads" = that write +
+ *   the tile leaves `idle`; the bytes never arrive. `load` is DISPATCHED by the pin (a5). The C# half (which word, when) is
+ *   csh MediaAutoTests and pin b; the real WebView's own store is the walk's.
+ * Deliberate breaks (#802): scripts/pins-mediagate/breaks.mjs — one token each in a full copy of the tree (the BUILT chat.html).
+ */
+const TENOR = 'https://media.tenor.com/abcDEF123/tenor.gif';
+const GIPHY = 'https://media1.giphy.com/media/xyz/giphy.gif';
+const ICON = 'https://apps.spixi.io/icons/chess.png';
+const KEY = 'spixi.media.autoload';
+const T0 = 1699963440;   // 2023-11-14 12:04:00 UTC: the rows span 3 minutes, one local day in every zone
+
+export default async function (h) {
+  const { ok, root, join, readFileSync, JSDOM, VirtualConsole, sleep } = h;
+  const html = join(root, 'Spixi/Resources/Raw/html/chat.html');
+  const T = '★ mediagate';
+  const b64 = (x) => Buffer.from(String(x), 'utf8').toString('base64');
+  const F = (o) => Object.entries(o).filter(([, v]) => v !== true).map(([k]) => k);
+
+  /* store: a Map (the page store) or 'throw' (every read and write throws); env: SPIXI_ENV.capabilities before the shell parses */
+  const boot = async ({ store = new Map(), env = null } = {}) => {
+    const errs = [];
+    const reqs = [];
+    const vc = new VirtualConsole();
+    vc.on('jsdomError', (e) => { const m = String(e.message); if (!/navigation|Not implemented|Could not parse CSS/i.test(m)) errs.push(m); });
+    const dom = new JSDOM(readFileSync(html, 'utf8'), {
+      runScripts: 'dangerously', resources: 'usable', pretendToBeVisual: true, url: 'file://' + html + '?mobile=1', virtualConsole: vc,
+      beforeParse(w) {
+        w.matchMedia = (q) => ({ matches: false, media: q, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} });
+        try { w.HTMLCanvasElement.prototype.getContext = () => null; } catch (e) { /* none */ }
+        w.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
+        w.Element.prototype.scrollIntoView = function () {};
+        const sym = Object.getOwnPropertySymbols(w.location).find((s) => s.description === 'impl');
+        const impl = sym ? w.location[sym] : null;
+        if (impl) Object.defineProperty(impl, 'href', { configurable: true, get() { return 'file://' + html; }, set() {} });
+        const boom = () => { throw new w.Error('store'); };
+        Object.defineProperty(w, 'localStorage', { configurable: true, value: store === 'throw'
+          ? { getItem: boom, setItem: boom, removeItem: boom, clear: boom, key: boom, get length() { return boom(); } }
+          : { getItem: (k) => (store.has(String(k)) ? store.get(String(k)) : null), setItem: (k, v) => { store.set(String(k), String(v)); },
+            removeItem: (k) => { store.delete(String(k)); }, clear: () => store.clear(), key: (i) => [...store.keys()][i] ?? null, get length() { return store.size; } } });
+        if (env) w.SPIXI_ENV = { capabilities: env };
+        /* the request spy: every remote http(s) URL written to an <img> src, as a property or as an attribute */
+        const remote = (v) => { try { return /^https?:$/.test(new w.URL(String(v), 'file://' + html).protocol); } catch (e) { return false; } };
+        const P = w.HTMLImageElement.prototype;
+        const dsc = Object.getOwnPropertyDescriptor(P, 'src');
+        Object.defineProperty(P, 'src', { configurable: true, get() { return dsc.get.call(this); }, set(v) { if (remote(v)) reqs.push(String(v)); dsc.set.call(this, v); } });
+        const setAttr = w.Element.prototype.setAttribute;
+        w.Element.prototype.setAttribute = function (n, v) { if (this instanceof w.HTMLImageElement && String(n).toLowerCase() === 'src' && remote(v)) reqs.push(String(v)); return setAttr.call(this, n, v); };
+      },
+    });
+    await sleep(1600);
+    const W = dom.window, d = W.document;
+    const push = (fn, ...a) => W.executeUiCommand(W[fn], ...a.map((x) => (x == null ? null : b64(x))));
+    /* how often each row was built: every node with a data-msgid that enters #messages */
+    const built = {};
+    new W.MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) { if (n.nodeType !== 1) continue; for (const el of [n, ...n.querySelectorAll('[data-msgid]')]) { const id = el.getAttribute && el.getAttribute('data-msgid'); if (id) built[id] = (built[id] || 0) + 1; } } })
+      .observe(d.getElementById('messages'), { childList: true, subtree: true });
+    return { dom, W, d, push, errs, reqs, store, built };
+  };
+  const gif = (id, url, dt) => ['addThem', id, 'addrPeer', 'Ana', '', url, String(T0 + dt), 'True', 'True', 'True', 'False', 'False'];
+  const app = (id, dt) => ['addAppRequest', id, 'app.' + id, 'Chess', ICON, 'addrPeer', 'Ana', '', String(T0 + dt), 'False', 'True', 'False', '', ''];
+  const ROWS = [gif('g1', TENOR, 0), gif('g2', GIPHY, 60), app('ap1', 120)];
+  /* caps === undefined → NO setCaps push at all */
+  const open = async ({ caps, rows = ROWS, store, env } = {}) => {
+    const s = await boot({ store, env });
+    s.push('onChatScreenReady', 'addrPeer');
+    s.push('setChatMode', '0', '0', '', 'False');
+    if (caps !== undefined) s.push('setCaps', caps);
+    s.push('clearMessages', 'false');
+    for (const r of rows) s.push(r[0], ...r.slice(1));
+    s.push('messagesDone');
+    s.push('onChatScreenLoaded');
+    await sleep(300);
+    return s;
+  };
+  const rowOf = (s, id) => s.d.querySelector('#messages [data-msgid="' + id + '"]');
+  const tile = (s, id) => { const r = rowOf(s, id); return r && r.querySelector('.c-mbubble[data-kind="gif"]'); };
+  const img = (s, id) => { const t = tile(s, id); return t && t.querySelector('.c-mbubble__img'); };
+  const isTap = (s, id) => { const t = tile(s, id), i = img(s, id); return !!t && !!i && t.dataset.state === 'idle' && !i.hasAttribute('src'); };
+  const isLoading = (s, id, url) => { const t = tile(s, id), i = img(s, id); return !!t && !!i && t.dataset.state !== 'idle' && i.getAttribute('src') === url; };
+  const icon = (s, id) => { const r = rowOf(s, id); return r && r.querySelector('.c-tcard__app-icon'); };
+  const noIcon = (s, id) => { const ic = icon(s, id); return !!ic && !ic.querySelector('img') && !!ic.querySelector('.c-tcard__app-initial'); };
+  const hasIcon = (s, id) => { const ic = icon(s, id), im = ic && ic.querySelector('img'); return !!im && im.getAttribute('src') === ICON; };
+  const count = (s, url) => s.reqs.filter((u) => u === url).length;
+  /* the two faces of the three rows */
+  const closed = (s) => ({ tenorTap: isTap(s, 'g1'), giphyTap: isTap(s, 'g2'), noIcon: noIcon(s, 'ap1'), noRequest: s.reqs.length === 0, noErr: !s.errs.length });
+  const opened = (s) => ({ tenorLoads: isLoading(s, 'g1', TENOR), giphyLoads: isLoading(s, 'g2', GIPHY), iconSet: hasIcon(s, 'ap1'),
+    oneRequestEach: count(s, TENOR) === 1 && count(s, GIPHY) === 1 && count(s, ICON) === 1 && s.reqs.length === 3, noErr: !s.errs.length });
+  const live = async (s, id) => { s.push('addThem', id, 'addrPeer', 'Ana', '', 'words ' + id, String(T0 + 170), 'True', 'True', 'True', 'False', 'False'); await sleep(200); };
+  const pre = (o, p) => Object.fromEntries(Object.entries(o).map(([k, v]) => [p + k, v]));
+
+  /* a1 — the Off word, an empty store */
+  {
+    const s = await open({ caps: 'reply,edit,mediaAutoOff' });
+    const r = { ...closed(s), storeEmpty: s.store.size === 0 };
+    s.dom.window.close();
+    for (const [k, caps] of [['bothOnFirst', 'mediaAutoOn,mediaAutoOff'], ['bothOffFirst', 'reply, mediaAutoOff ,mediaAutoOn']]) {
+      const b = await open({ caps });
+      r[k] = F(closed(b)).length === 0;
+      b.dom.window.close();
+    }
+    ok(F(r).length === 0, T + ' a1 Off word: an EMPTY page store + a setCaps list with `mediaAutoOff` → the received tenor and giphy GIFs are tap-to-load tiles (idle, no src), 0 remote requests, the app invite with a remote icon has no <img> (the monogram); a list with both words (either order) is Off — failing: ' + JSON.stringify(F(r)));
+  }
+
+  /* a2 — the On word, an empty store */
+  {
+    const s = await open({ caps: 'reply,edit,mediaAutoOn' });
+    const r = { ...opened(s), storeEmpty: s.store.size === 0 };
+    s.dom.window.close();
+    ok(F(r).length === 0, T + ' a2 On word: `mediaAutoOn` + an EMPTY page store → both GIFs load (their <img> src is the URL, one request each) and the app icon <img> src is the remote URL — failing: ' + JSON.stringify(F(r)) + ' requests ' + JSON.stringify(s.reqs));
+  }
+
+  /* a3 — a list with neither word: the key alone */
+  {
+    const absent = await open({ caps: 'reply,edit' });
+    const on = await open({ caps: 'reply,edit', store: new Map([[KEY, 'on']]) });
+    const off = await open({ caps: 'reply,edit', store: new Map([[KEY, 'off']]) });
+    const empty = await open({ caps: '' });
+    const r = { ...pre(opened(absent), 'absent.'), ...pre(opened(on), 'keyOn.'), ...pre(closed(off), 'keyOff.'), ...pre(opened(empty), 'emptyList.') };
+    for (const s of [absent, on, off, empty]) s.dom.window.close();
+    ok(F(r).length === 0, T + ' a3 neither word: a setCaps list with neither word (an older exe, or the switch OFF) → the page key alone decides, as before the word: absent → loads, \'on\' → loads, \'off\' → tap tiles, no icon, 0 requests; an empty list is such a list — failing: ' + JSON.stringify(F(r)));
+  }
+
+  /* a4 — the history before any setCaps, then the On word */
+  {
+    const s = await open({ caps: undefined });
+    const r = pre(closed(s), 'before.');
+    r.painted = !!rowOf(s, 'g1') && !s.d.querySelector('#messages .chat-boot');
+    await sleep(700);
+    r.noTimerOpens = s.reqs.length === 0 && isTap(s, 'g1') && noIcon(s, 'ap1');
+    const b0 = { ...s.built };
+    s.push('setCaps', 'edit,mediaAutoOn');   // no `reply`: the render below is the gate's own
+    await sleep(300);
+    Object.assign(r, pre(opened(s), 'after.'));
+    r.oneRender = ['g1', 'g2', 'ap1'].every((id) => (s.built[id] || 0) - (b0[id] || 0) === 1);
+    s.dom.window.close();
+    /* the same with `reply` in the list (its own late render and the gate's are ONE render) */
+    const w = await open({ caps: undefined });
+    const w0 = { ...w.built };
+    w.push('setCaps', 'reply,edit,mediaAutoOn');
+    await sleep(300);
+    Object.assign(r, pre(opened(w), 'withReply.'));
+    r['withReply.oneRender'] = ['g1', 'g2', 'ap1'].every((id) => (w.built[id] || 0) - (w0[id] || 0) === 1);
+    w.dom.window.close();
+    ok(F(r).length === 0, T + ' a4 before setCaps: the history paints BEFORE any setCaps → 0 remote requests, tap tiles, no icon, and 700 ms later still 0 (no timer opens the gate); then a list with `mediaAutoOn` → ONE more render (each row built once more) and the GIFs and the icon load, one request each; with `reply` in the same list it is still ONE render — failing: ' + JSON.stringify(F(r)) + ' requests ' + JSON.stringify(s.reqs));
+  }
+
+  /* a5 — a tap loads that one item only */
+  {
+    const s = await open({ caps: 'reply,edit,mediaAutoOff', rows: [gif('g1', TENOR, 0), gif('g2', GIPHY, 60)] });
+    const r = { bothTap: isTap(s, 'g1') && isTap(s, 'g2') && s.reqs.length === 0 };
+    tile(s, 'g1').click();
+    await sleep(60);
+    r.tapLoadsIt = isLoading(s, 'g1', TENOR) && count(s, TENOR) === 1;
+    r.onlyIt = s.reqs.length === 1 && isTap(s, 'g2');
+    const im = img(s, 'g1');
+    im.dispatchEvent(new s.W.Event('load'));
+    await sleep(200);
+    await live(s, 'lv1');
+    r.reRendered = !!rowOf(s, 'lv1');
+    r.otherNeverAsked = count(s, GIPHY) === 0 && isTap(s, 'g2');
+    r.tappedStays = !!tile(s, 'g1') && tile(s, 'g1').dataset.state !== 'idle';
+    r.noErr = !s.errs.length;
+    s.dom.window.close();
+    ok(F(r).length === 0, T + ' a5 one tap: word Off, two GIFs → a tap on the first loads that one only (1 request, the second stays a tap tile); after its load and a re-render the tapped tile is still open and the second URL was never requested — failing: ' + JSON.stringify(F(r)) + ' requests ' + JSON.stringify(s.reqs));
+  }
+
+  /* a6 — the stricter source wins */
+  {
+    const s = await open({ caps: 'reply,edit,mediaAutoOn', store: new Map([[KEY, 'off']]) });
+    const r = pre(closed(s), 'keyOff.');
+    s.dom.window.close();
+    const t = await open({ caps: 'reply,edit,mediaAutoOn' });
+    r.openFirst = F(opened(t)).length === 0;
+    t.store.set(KEY, 'off');   // Account › Privacy turned it Off while this chat is open
+    const n0 = t.reqs.length;
+    await live(t, 'lv2');
+    r.offAtNextRender = !!rowOf(t, 'lv2') && isTap(t, 'g1') && isTap(t, 'g2') && noIcon(t, 'ap1') && t.reqs.length === n0;
+    t.dom.window.close();
+    ok(F(r).length === 0, T + ' a6 stricter source: `mediaAutoOn` + the page key \'off\' → no load (tap tiles, no icon, 0 requests); and with the word On, a key that turns \'off\' while the chat is open holds at the next render — failing: ' + JSON.stringify(F(r)));
+  }
+
+  /* a7 — the words come from the setCaps argument only */
+  {
+    const a = await open({ caps: undefined, env: { mediaAutoOn: true } });
+    const b = await open({ caps: 'reply,edit', env: { mediaAutoOff: true } });
+    const r = { ...pre(closed(a), 'envOnNoList.'), ...pre(opened(b), 'envOffListNone.') };
+    r.envSeen = a.W.SPIXI_ENV.capabilities.mediaAutoOn === true && b.W.SPIXI_ENV.capabilities.mediaAutoOff === true;
+    a.dom.window.close(); b.dom.window.close();
+    ok(F(r).length === 0, T + ' a7 the list only: `SPIXI_ENV.capabilities.mediaAutoOn` with no setCaps opens nothing (still closed), and `SPIXI_ENV.capabilities.mediaAutoOff` does not close a document whose setCaps list has neither word (empty store → loads) — the words are read from the setCaps argument only — failing: ' + JSON.stringify(F(r)));
+  }
+
+  /* a8 — later lists */
+  {
+    const s = await open({ caps: 'reply,edit,mediaAutoOff' });
+    const r = { closedFirst: F(closed(s)).length === 0 };
+    s.push('setCaps', 'reply,edit,voice');
+    await sleep(250);
+    r.neitherKeepsOff = F(closed(s)).length === 0;
+    const b0 = { ...s.built };
+    s.push('setCaps', 'mediaAutoOn');
+    await sleep(300);
+    r.onOpens = F(opened(s)).length === 0;
+    r.oneRender = ['g1', 'g2', 'ap1'].every((id) => (s.built[id] || 0) - (b0[id] || 0) === 1);
+    const n0 = s.reqs.length;
+    s.push('setCaps', 'reply');
+    await sleep(250);
+    await live(s, 'lv3');
+    r.neitherKeepsOn = !!rowOf(s, 'lv3') && isLoading(s, 'g1', TENOR) && hasIcon(s, 'ap1') && s.reqs.length > n0;
+    s.dom.window.close();
+    ok(F(r).length === 0, T + ' a8 later lists: after Off, a later list with neither word changes nothing (still closed, 0 requests); a later list with `mediaAutoOn` opens it with ONE more render; after On, a later list with neither word keeps it open at the next render — failing: ' + JSON.stringify(F(r)));
+  }
+
+  /* a9 — a store that throws */
+  {
+    const off = await open({ caps: 'reply,mediaAutoOff', store: 'throw' });
+    const on = await open({ caps: 'reply,mediaAutoOn', store: 'throw' });
+    const none = await open({ caps: 'reply', store: 'throw' });
+    const wait = await open({ caps: undefined, store: 'throw' });
+    const r = { ...pre(closed(off), 'off.'), ...pre(opened(on), 'on.'), ...pre(opened(none), 'neither.'), ...pre(closed(wait), 'noList.') };
+    for (const s of [off, on, none, wait]) s.dom.window.close();
+    ok(F(r).length === 0, T + ' a9 a store that throws: the page store throws on every read → Off: closed · On: loads (the word decides) · neither word: loads (as before the word) · no setCaps: closed — failing: ' + JSON.stringify(F(r)));
+  }
+}

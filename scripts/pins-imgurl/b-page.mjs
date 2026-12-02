@@ -27,7 +27,7 @@
  *   b6 teardown   — OnDisappearing: `if (isDisposed) { dropMediaBatch(); mediaRevoke(); }`; mediaRevoke calls
  *                   MediaGrants.revokeOwner on the owner mediaBeginDocument kept; beginDocument / revokeOwner / grant are called
  *                   only in the partial (no other page file names them).
- *   b7 caps       — the statement after `caps += SpixiFlags.Photo1bChatCaps;` is `caps += mediaOriginCaps();`, then setCaps;
+ *   b7 caps       — the statement after `caps += SpixiFlags.Photo1bChatCaps;` is `caps += mediaOriginCaps() + MediaAutoFlags.capWord(…);`, then setCaps;
  *                   mediaOriginCaps asks serving only with the switch ON, records mediaUrlDoc, and answers capsText(on, serving,
  *                   on && ImgurlFlags.MediaKeep); capsText is the § 3 table; the cap words are written nowhere else in C#.
  *   b8 old path   — SingleChatPage.xaml.cs with the five call-site statements reverted and convertToBot() put back before
@@ -58,7 +58,10 @@ export const VIEW_LINE = 'if (mediaUrlFor(doc)) uri = await viewerValueAsync(doc
 export const VIEW_OLD = 'uri = await ViewerImage.dataUriOfAsync(file, stillWanted);';
 export const THUMB_LINE = 'string? uri = mediaUrlFor(job.doc) ? mediaThumbValue(fi, job, out bool hit) : chatThumbFor(fi, job.id, job.gen, out hit);';
 export const THUMB_OLD = 'string? uri = chatThumbFor(fi, job.id, job.gen, out bool hit);';
-export const DOC_LINE = 'mediaBeginDocument();', REVOKE_LINE = 'mediaRevoke();', CAPS_LINE = 'caps += mediaOriginCaps();';
+/* ★ mediagate re-base (2026-12-02, after a look at the diff of the page: ONE changed line, 0 added): the caps statement also appends the word of
+   "Load pictures and GIFs" — `+ MediaAutoFlags.capWord(MediaAutoFlags.AutoWord, SAutoDownload.loadPictures)` (pins-mediagate/b-page b1 holds it);
+   b5 / b7 / b8 read the statement whole, their rules are unchanged. Was: 'caps += mediaOriginCaps();' */
+export const DOC_LINE = 'mediaBeginDocument();', REVOKE_LINE = 'mediaRevoke();', CAPS_LINE = 'caps += mediaOriginCaps() + MediaAutoFlags.capWord(MediaAutoFlags.AutoWord, SAutoDownload.loadPictures);';
 /* SHA-256 at the base ae7b8303 (stripCode; whitespace collapsed): the page; ViewerImage's three untouched bodies */
 export const BASE = {
   page: '301589073b4336566be49446abb03f671aae7833b2617033167fe0327acb72c9',
@@ -219,7 +222,7 @@ export default async function (h) {
     wordsOnce: capWordFiles.length === 1 && capWordFiles[0] === RULES_F,
   };
   ok(F(b7).length === 0,
-    '★ imgurl b7 caps (item 1b, § 3 Caps): `caps += mediaOriginCaps();` follows the Photo1bChatCaps line and precedes setCaps; mediaOrigin only with the switch ON and MediaGrants.serving, mediaKeep only beside it with its switch ON, and mediaUrlDoc records the document that declared it; the cap words live only in MediaPushRules.cs (' + JSON.stringify(capWordFiles) + ') — failing: ' + JSON.stringify(F(b7)));
+    '★ imgurl b7 caps (item 1b, § 3 Caps): `' + CAPS_LINE + '` follows the Photo1bChatCaps line and precedes setCaps; mediaOrigin only with the switch ON and MediaGrants.serving, mediaKeep only beside it with its switch ON, and mediaUrlDoc records the document that declared it; the cap words live only in MediaPushRules.cs (' + JSON.stringify(capWordFiles) + ') — failing: ' + JSON.stringify(F(b7)));
 
   /* ── b8 · the old path ── */
   const b8 = {

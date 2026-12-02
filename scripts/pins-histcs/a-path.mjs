@@ -293,7 +293,9 @@ const CUTS = [I_INS, I_JUMP, I_DEFER, PPJ_DEFER, II_A, II_B, III_INS, IV_INS, EA
 /* ★ histcs #46 r1: the two texts that REPLACE base text (new → base): the file branch's wrap (F2) and pushPendingJump's take (F1) */
 /* ★ imgurl re-base (after a look at the diff): the media origin's call sites — three inserted statements (cut) and two replaced
    statements (put back to the base text); every other byte of the rest stays the base's */
-const IMG_CUTS = ['mediaRevoke();', 'mediaBeginDocument();', 'caps += mediaOriginCaps();'];
+/* ★ mediagate re-base (2026-12-02, after a look at the diff: ONE changed line of the page, 0 added): the media-origin caps statement also appends
+   `MediaAutoFlags.capWord(…)` — it is cut WHOLE as before, so a7 still holds "the rest of the file = the base" (pins-mediagate/b-page b1 holds the statement) */
+const IMG_CUTS = ['mediaRevoke();', 'mediaBeginDocument();', 'caps += mediaOriginCaps() + MediaAutoFlags.capWord(MediaAutoFlags.AutoWord, SAutoDownload.loadPictures);'];
 const IMG_REPLACES = [
   ['string? uri = mediaUrlFor(job.doc) ? mediaThumbValue(fi, job, out bool hit) : chatThumbFor(fi, job.id, job.gen, out hit);', 'string? uri = chatThumbFor(fi, job.id, job.gen, out bool hit);'],
   ['if (mediaUrlFor(doc)) uri = await viewerValueAsync(doc, hexId, file, stillWanted); else uri = await ViewerImage.dataUriOfAsync(file, stillWanted);', 'uri = await ViewerImage.dataUriOfAsync(file, stillWanted);'],

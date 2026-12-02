@@ -641,7 +641,7 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2283 🟡 | Two cap words `mediaAutoOn` / `mediaAutoOff` on the chat page's existing `setCaps` (switch `MediaAutoFlags.AutoWord`); the shell's gate: closed before the first `setCaps`, closed on Off, the stricter of the word and the page key on On, the page key alone with no word. |
 | #2284 🟡 | Option A of three ("the stricter source wins"); the limits inside one open document. |
 | #2285 | The proofs: `pins-mediagate/a-shell`, `b-page` (13 rows), 24 breaks, csh `MediaAutoTests` (10); eight re-bases (seven pin files and the smoke's inline gate 4). |
-| #2286 🟡 | Question for Damir: the Settings row still reads the page store and fills C#'s copy — options (a)–(d), before `winstore` ships. |
+| #2286 🟡 | Question for Damir: the Settings row still reads the page store and fills C#'s copy; a chat document opened before an Off keeps its word — options (a)–(e), before `winstore` ships. |
 | #2287 🟡 | The walk's "switch OFF" cards are N/A: no device input for the switch. |
 | #2288 | The base (`135f2127`, pull request 36) and the numbers. |
 | #2289 | The review (#46). |

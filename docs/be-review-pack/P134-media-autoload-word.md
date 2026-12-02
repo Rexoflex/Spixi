@@ -7,7 +7,7 @@
 **Look here first:** `src/shells/chat.html:9087-9093` (`mediaWord`, `mediaAutoloadOn()`) and `:7796-7810` (`setCaps`) ·
 `Spixi/Pages/Chat/SingleChatPage.xaml.cs:2051` (the caps line) · `Spixi/Utils/SpixiFlags.cs:1053` (`MediaAutoFlags`).
 
-**DECISIONS:** #2283–#2286 (this batch) · #2168 (Damir: C# gives the value; its own batch; behind a switch) · #2054 (the finding) ·
+**DECISIONS:** #2283–#2286, #2291 (this batch) · #2168 (Damir: C# gives the value; its own batch; behind a switch) · #2054 (the finding) ·
 #1312 / #1478 (own switch, old path = fallback) · #242 (the cap grammar) · #82 (a remote fetch tells the host the reader's IP).
 
 ## What the gate protected, and the hole
@@ -87,7 +87,7 @@ neither: the shell waits for the first `setCaps` (every exe since the tip result
 ## Tests
 Pins `pins-mediagate/a-shell` (the BUILT chat shell, real pushes, an in-memory page store: 0 remote `<img>` src writes for
 `wait` / `off`, one per tile for `on`, both key states for `none`, one tap = one item, the stricter source, the list-only rule,
-later lists, a store that throws; every pending timer and frame run before the closed check, with the clock unmoved — a deadline timer is not caught, #2291; an end-state sweep of the
+later lists, a store that throws; in a4, every pending timer and frame run before the closed check, with the clock unmoved — a deadline timer, a timer in the Off state and a string handler are not covered, #2291; an end-state sweep of the
 document for remote media) and `b-page` b1–b4 (source text of the call site and the block; limits in its head); 24
 deliberate breaks (`pins-mediagate/breaks.mjs`, by hand: each red for exactly its reason); csh `MediaAutoTests` (10: the word
 for each mirror value and switch state; absent = ON; a stored 0 only in dev mode; the `[FLAGS]` line).

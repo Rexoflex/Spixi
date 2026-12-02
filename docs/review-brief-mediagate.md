@@ -84,4 +84,21 @@ round 2: 2 (one harness class, now a stated limit by rule 9; one walk-sheet safe
 over the round-2 corrections (documents and one pin head comment; no code); about 15 minutes; no full smoke is owed (no code
 line changed since the smoke of `d64f5496`).
 
-**Round 3:** (pending)
+**Round 3** (HEAD `361363ea`; one fresh reader R3, Claude Opus): NOT CLEAN 2 · 3 · 9 — both MAJORs in the walk: (1) the
+published page was still the first version (the round-2 sheet fixes were in the Markdown file only; the page is rebuilt from the
+file by one script after every sheet change); (2) a partial copy in W-2 counted as whole, and the stop text sent Damir to W-END.
+Fixed: W-2 copies each place into a `.part` folder and renames it only after the whole copy; a clean-up step that refuses when a
+copied place is already gone; the stop text says only "rename the folder"; W-END refuses an unfinished copy; W-END step 4 removes
+the copy with no error when it is absent; S-1 keeps a spare copy of the store beside Spixi.exe before S-3's wipe; the page
+republished (version `1796236180-6ca7`) and its 17 commands and 40 "You should see" lines compared one to one with the file; the
+card tags no longer split wrongly. MINOR: the a4 row text and comment state the clock limit; the handoff's L373, #2286 options
+(a)–(e) and the last-commit line. NITs: the index (a)–(e); P134 cites #2291 and names the three a4 limits; the handoff's tile
+wording; S-0 "a GIF tile or picture (not a blue link)" and "the browser, not the GIPHY app"; the S-2 bold; the I-1 sentence.
+Recorded: R3 NIT-3 (the precise form of "one writer": `mediaWord` has one writer, `setCaps`; `chat.html` never writes
+`spixi.media.autoload`; `loadedMedia` grows only on an image `load` event — true, the shorter form kept).
+
+**Cost before round 4:** MAJOR per round — 0 · 2 · 2; every MAJOR since round 1 is in the walk sheet or a pin's harness, none
+in the app code (unchanged since the smoke of `d64f5496`). Round 4 is one fresh Claude Opus reader over the round-3 corrections
+and the published page (about 15 minutes). Round 5 is the last permitted round.
+
+**Round 4:** (pending)

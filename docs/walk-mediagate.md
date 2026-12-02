@@ -1,6 +1,6 @@
 # Walk — mediagate (C# gives "Load pictures and GIFs" to the chat page)
 
-The same cards are the page "Spixi walk — mediagate" (https://claude.ai/artifact/3tJBCbYvu8GaHydPUZyc6T; one card per row, numbered steps, a Copy button per command, Pass / Fail / N/A, a note, "Copy results"). This file and the page are made from ONE row list.
+The same cards are the page "Spixi walk — mediagate" (https://claude.ai/artifact/3tJBCbYvu8GaHydPUZyc6T, version `1796236180-6ca7`, built from this file by one script: the commands and the "You should see" lines are compared one to one; one card per row, numbered steps, a Copy button per command, Pass / Fail / N/A, a note, "Copy results"). This file and the page are made from ONE row list.
 
 Batch `mediagate` (branch `work/mediagate`; switch `MediaAutoFlags.AutoWord`, preference `flagMediaAutoWord`, absent = ON). It rides merge train 4 with `winstore` (ruling 1979 (2)): the train session folds the set-up cards S-1 … S-3 and A-0 / A-BUILD into the train's own set-up and keeps the W- and A- rows whole. What the rows prove: with "Load pictures and GIFs" Off in Spixi's settings and an EMPTY page store, a chat shows a GIF from tenor or giphy as a tile that waits for a tap — it does not load the GIF by itself.
 
@@ -17,11 +17,11 @@ Two limits by design (no row tests them; do not log them as fails): a switch cha
 The rows need ONE chat between the phone and the Windows test account that holds a GIF as a picture TILE (a GIPHY link, or a direct `media.tenor.com` / `i.giphy.com` link). The keyboard's GIF button sends a Tenor PAGE link (`tenor.com/view/…`): Spixi shows it as a blue link, never as a tile, so it does not count.
 
 1. Look for such a chat on Windows.
-   You should see: A chat with a GIF shown as a picture (not a blue link). There is one: write its contact name in the note and go to S-1.
-2. There is none: on the phone, open giphy.com in the browser (or the GIPHY app). Open any GIF. Tap Share, then Copy link (it starts with `https://giphy.com/gifs/`).
+   You should see: A chat with a GIF that shows as a GIF tile or picture (not a blue link). There is one: write its contact name in the note and go to S-1.
+2. There is none: on the phone, open giphy.com in the browser (not the GIPHY app: it can copy a short `gph.is` link). Open any GIF. Tap Share, then Copy link (it starts with `https://giphy.com/gifs/`).
    You should see: The link is copied.
 3. Open the chat with the Windows test account in Spixi on the phone. Paste the link as the WHOLE message. Send it.
-   You should see: The message shows as a GIF picture on the phone. Within a minute it shows on Windows too. A blue link = not a GIPHY link: do step 2 again.
+   You should see: The message shows as a GIF tile or picture on the phone (not a blue link). Within a minute it shows on Windows too. A blue link = not a GIPHY link: do step 2 again.
 
 Result: Pass / Fail / N/A · note:
 
@@ -34,6 +34,11 @@ Result: Pass / Fail / N/A · note:
    Copy-Item -Recurse "$env:USERPROFILE\Documents\Spixi" ("$env:USERPROFILE\Documents\Spixi-copy-mediagate-" + (Get-Date -Format yyyyMMdd-HHmm))
    ```
    You should see: A folder **Spixi-copy-mediagate-…** is in Documents.
+3. Run this line too. It keeps a spare copy of the page store beside Spixi.exe (S-3's wipe empties that place); it prints False when there is none.
+   ```
+   $old = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\Spixi\bin\x64\Debug\net10.0-windows10.0.19041.0\win-x64\Spixi.exe.WebView2"; if (Test-Path $old) { Copy-Item -Recurse $old ("$env:USERPROFILE\Documents\Spixi-webview-before-mediagate-" + (Get-Date -Format yyyyMMdd-HHmm)) -ErrorAction Stop }; Test-Path $old
+   ```
+   You should see: **True** (a folder **Spixi-webview-before-mediagate-…** is in Documents) or **False** (no store there).
 
 Result: Pass / Fail / N/A · note:
 
@@ -43,7 +48,7 @@ Result: Pass / Fail / N/A · note:
    ```
    cd "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi"; git status -sb
    ```
-   You should see: **## **and the current branch, with no changed file listed.
+   You should see: A line that starts with **##** and names the current branch, with no changed file listed.
 2. Run the next line.
    ```
    cd "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi"; git fetch origin
@@ -116,12 +121,17 @@ Result: Pass / Fail / N/A · note:
 
 The page store is where the page keeps pins, drafts and its copy of "Load pictures and GIFs". These lines copy it, then remove it. The two places: beside `Spixi.exe` (the build folder) and `%LOCALAPPDATA%\Spixi\WebView2` (with the batch `winstore` in the build). The lines take whichever exists.
 
-1. Spixi is closed. Run this line (the copy). It stops if an older copy is there.
+1. Close Spixi. Close every msedgewebview2 process (Task Manager). Run this line (the copy). Each place is copied into a folder that ends in `.part` and gets its final name only when the copy is whole. It stops if an older copy folder is there.
    ```
-   $old = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\Spixi\bin\x64\Debug\net10.0-windows10.0.19041.0\win-x64\Spixi.exe.WebView2"; $new = "$env:LOCALAPPDATA\Spixi\WebView2"; $bk = "$env:USERPROFILE\Documents\Spixi-webview-copy-mediagate"; if (Test-Path $bk) { throw "A copy is already there: run W-END first, or rename the folder Spixi-webview-copy-mediagate" }; New-Item -ItemType Directory $bk | Out-Null; if (Test-Path $old) { Copy-Item -Recurse $old "$bk\old" -ErrorAction Stop }; if (Test-Path $new) { Copy-Item -Recurse $new "$bk\new" -ErrorAction Stop }; Get-ChildItem $bk | Select-Object -ExpandProperty Name
+   $old = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\Spixi\bin\x64\Debug\net10.0-windows10.0.19041.0\win-x64\Spixi.exe.WebView2"; $new = "$env:LOCALAPPDATA\Spixi\WebView2"; $bk = "$env:USERPROFILE\Documents\Spixi-webview-copy-mediagate"; if (Test-Path $bk) { throw "A copy folder is already there: rename the folder Spixi-webview-copy-mediagate in Documents, then run this line again" }; New-Item -ItemType Directory $bk | Out-Null; if (Test-Path $old) { Copy-Item -Recurse $old "$bk\old.part" -ErrorAction Stop; Rename-Item "$bk\old.part" "old" -ErrorAction Stop }; if (Test-Path $new) { Copy-Item -Recurse $new "$bk\new.part" -ErrorAction Stop; Rename-Item "$bk\new.part" "new" -ErrorAction Stop }; Get-ChildItem $bk | Select-Object -ExpandProperty Name
    ```
-   You should see: It prints **old**, or **new**, or both. It prints nothing: the page store is not in either place — stop, mark Fail and write "no store found". A red error: do not go on; write it in the note.
-2. Run this line (the remove). It removes a place only when its copy is there.
+   You should see: It prints **old**, or **new**, or both — never a name that ends in `.part`. Nothing printed: the page store is in neither place — stop, mark Fail, write "no store found", and run the clean-up line of step 2. A red error: the store is not touched; close every msedgewebview2 process, run the clean-up line of step 2, then this line again.
+2. Only after a red error or "nothing printed" in step 1: run this clean-up line, then go back to step 1 (or stop after "nothing printed"). After a good step 1, skip this step. It refuses when a copied store place is already gone, because its copy is then the only one.
+   ```
+   $old = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\Spixi\bin\x64\Debug\net10.0-windows10.0.19041.0\win-x64\Spixi.exe.WebView2"; $new = "$env:LOCALAPPDATA\Spixi\WebView2"; $bk = "$env:USERPROFILE\Documents\Spixi-webview-copy-mediagate"; if (((Test-Path "$bk\old") -and -not (Test-Path $old)) -or ((Test-Path "$bk\new") -and -not (Test-Path $new))) { throw "A store place is gone and its copy is here: the copy is the only one. Do not remove it; write this in the note" }; Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $bk; Test-Path $bk
+   ```
+   You should see: **False**.
+3. Run this line (the remove). It removes a place only when its copy is there.
    ```
    $old = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\Spixi\bin\x64\Debug\net10.0-windows10.0.19041.0\win-x64\Spixi.exe.WebView2"; $new = "$env:LOCALAPPDATA\Spixi\WebView2"; $bk = "$env:USERPROFILE\Documents\Spixi-webview-copy-mediagate"; if ((Test-Path $old) -and -not (Test-Path "$bk\old")) { throw "No copy of the store beside Spixi.exe: do step 1" }; if ((Test-Path $new) -and -not (Test-Path "$bk\new")) { throw "No copy of the store in LOCALAPPDATA: do step 1" }; if (Test-Path $old) { Remove-Item -Recurse -Force $old }; if (Test-Path $new) { Remove-Item -Recurse -Force $new }; Test-Path $old, $new
    ```
@@ -168,7 +178,7 @@ Your pins, drafts and other page settings come back from the copy of W-2. (Witho
 
 1. Close Spixi. Run this line (the put-back). It stops before it removes anything when the copy is not there.
    ```
-   $old = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\Spixi\bin\x64\Debug\net10.0-windows10.0.19041.0\win-x64\Spixi.exe.WebView2"; $new = "$env:LOCALAPPDATA\Spixi\WebView2"; $bk = "$env:USERPROFILE\Documents\Spixi-webview-copy-mediagate"; if (-not (Test-Path $bk)) { throw "No copy: W-2 did not run" }; if (Test-Path "$bk\old") { if (Test-Path $old) { Remove-Item -Recurse -Force $old -ErrorAction Stop }; Copy-Item -Recurse "$bk\old" $old -ErrorAction Stop }; if (Test-Path "$bk\new") { if (Test-Path $new) { Remove-Item -Recurse -Force $new -ErrorAction Stop }; New-Item -ItemType Directory -Force (Split-Path $new) | Out-Null; Copy-Item -Recurse "$bk\new" $new -ErrorAction Stop }; Test-Path $old, $new
+   $old = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\Spixi\bin\x64\Debug\net10.0-windows10.0.19041.0\win-x64\Spixi.exe.WebView2"; $new = "$env:LOCALAPPDATA\Spixi\WebView2"; $bk = "$env:USERPROFILE\Documents\Spixi-webview-copy-mediagate"; if (-not (Test-Path $bk)) { throw "No copy: W-2 did not run" }; if ((Test-Path "$bk\old.part") -or (Test-Path "$bk\new.part")) { throw "An unfinished copy is there: do not put it back; write this in the note" }; if (Test-Path "$bk\old") { if (Test-Path $old) { Remove-Item -Recurse -Force $old -ErrorAction Stop }; Copy-Item -Recurse "$bk\old" $old -ErrorAction Stop }; if (Test-Path "$bk\new") { if (Test-Path $new) { Remove-Item -Recurse -Force $new -ErrorAction Stop }; New-Item -ItemType Directory -Force (Split-Path $new) | Out-Null; Copy-Item -Recurse "$bk\new" $new -ErrorAction Stop }; Test-Path $old, $new
    ```
    You should see: **True** for each place that W-2 step 1 printed (old → the first, new → the second). A red error: close every msedgewebview2 process (Task Manager) and run the line again.
 2. Press **Ctrl+F5**. Look at the chat list.
@@ -177,7 +187,7 @@ Your pins, drafts and other page settings come back from the copy of W-2. (Witho
    You should see: The switch is as S-1 noted.
 4. Only when step 2 passed: run this line (it removes the copy of W-2, so a later walk can make a new one).
    ```
-   Remove-Item -Recurse -Force "$env:USERPROFILE\Documents\Spixi-webview-copy-mediagate"; Test-Path "$env:USERPROFILE\Documents\Spixi-webview-copy-mediagate"
+   Remove-Item -Recurse -Force -ErrorAction SilentlyContinue "$env:USERPROFILE\Documents\Spixi-webview-copy-mediagate"; Test-Path "$env:USERPROFILE\Documents\Spixi-webview-copy-mediagate"
    ```
    You should see: **False**.
 
@@ -239,6 +249,6 @@ Result: Pass / Fail / N/A · note:
 
 ### I-1 — iPhone and Mac: later  (`mediagate` · switch: AutoWord)
 
-The Apple rows come with the next Apple walk: the iPhone dev build and the Mac build of a tree with this batch; then W-1, W-3 (on the iPhone and the Mac the page store is emptied only by a new install or "Delete all data" in a second account, so I-1 checks W-1 and the tap of W-4), W-4. Mark **N/A** today.
+The Apple rows come with the next Apple walk, on the iPhone dev build and the Mac build of a tree with this batch. On the iPhone and the Mac the page store is emptied only by a new install or by "Delete all data" in a second account, so the Apple walk does W-1 (Off: the GIF waits for a tap) and W-4 (a tap loads that one GIF). Mark **N/A** today.
 
 Result: Pass / Fail / N/A · note:

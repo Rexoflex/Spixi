@@ -208,7 +208,7 @@ export default async function (h) {
     const r = pre(closed(s), 'before.');
     r.painted = !!rowOf(s, 'g1') && !s.d.querySelector('#messages .chat-boot');
     await sleep(700);
-    /* no timer opens it: run every callback the page still has pending (a 5 s timer included), then render the log once more */
+    /* no pending timer opens it: run every callback the page still has pending (a 5 s timer included; the clock is NOT moved, see LIMITS), then render the log once more */
     r.timersPending = s.pend.size > 0;
     r.timersRan = flush(s) > 0;
     await live(s, 'lv0');
@@ -227,7 +227,7 @@ export default async function (h) {
     Object.assign(r, pre(opened(w), 'withReply.'));
     r['withReply.oneRender'] = ['g1', 'g2', 'ap1'].every((id) => (w.built[id] || 0) - (w0[id] || 0) === 1);
     w.dom.window.close();
-    ok(F(r).length === 0, T + ' a4 before setCaps: the history paints BEFORE any setCaps → 0 remote requests, tap tiles, no icon, and 700 ms later, after every pending timer / interval / frame callback of the page was run by hand and a live row re-rendered the log, still closed with 0 (no timer opens the gate); then a list with `mediaAutoOn` → ONE more render (each row built once more) and the GIFs and the icon load, one request each; with `reply` in the same list it is still ONE render — failing: ' + JSON.stringify(F(r)) + ' requests ' + JSON.stringify(s.reqs));
+    ok(F(r).length === 0, T + ' a4 before setCaps: the history paints BEFORE any setCaps → 0 remote requests, tap tiles, no icon, and 700 ms later, after every pending timer / interval / frame callback of the page was run by hand and a live row re-rendered the log, still closed with 0 (no pending timer, run with the clock unmoved, opens the gate — LIMITS); then a list with `mediaAutoOn` → ONE more render (each row built once more) and the GIFs and the icon load, one request each; with `reply` in the same list it is still ONE render — failing: ' + JSON.stringify(F(r)) + ' requests ' + JSON.stringify(s.reqs));
   }
 
   /* a5 — a tap loads that one item only */

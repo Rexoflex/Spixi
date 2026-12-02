@@ -4,7 +4,7 @@ Read this FIRST, then DECISIONS #2283–#2291. Number block of this session: #22
 stays empty) · lessons L372–L373 (used: both) · packet P134. The main chat gives the next block; it writes the next prompt.
 
 ## 0 · State
-- Branch: `work/mediagate` @ its last commit ("Media gate: the export …", read back after the push) · base: `redesign/frontend` @ "Merge pull request #36 from Rexoflex/work/s1proof"
+- Branch: `work/mediagate` @ its last commit (the review record of the last round, read back after the push) · base: `redesign/frontend` @ "Merge pull request #36 from Rexoflex/work/s1proof"
   (`135f2127`) · push: made AFTER this commit, each commit read back through the GitHub API (#1546 (3)) · pull request: Damir
   opens it with the compare link `https://github.com/Rexoflex/Spixi/compare/redesign/frontend...work/mediagate?expand=1`
   (the title and the description to paste are in the status doc `claude/session-mediagate-status.md`; the session does not
@@ -30,12 +30,12 @@ stays empty) · lessons L372–L373 (used: both) · packet P134. The main chat g
 | Proofs | pins `pins-mediagate/a-shell`, `b-page`; breaks; csh `MediaAutoTests` (10); eight re-bases (seven pin files and the smoke's inline gate 4) | #2285 | — |
 | Review | round 1 CLEAN (0 MAJOR); the fix round; round 2 in the brief § 5 | #2289, the brief § 5 | — |
 
-The gate's callers (`src/shells/chat.html`): `:1706` offer preview (local data:) · **`:2990` the tenor / giphy tile (REMOTE)** ·
+The gate's callers (`src/shells/chat.html`): `:1706` offer preview (local data:) · **`:2990` the media tile of an allow-listed host: tenor / giphy media, `apps.spixi.io` (REMOTE)** ·
 **`:3464` the app-invite icon (REMOTE)** · `:6095` the render key · `:7798` / `:7809` the handler · `:8213` the auto-download
 moment (no fetch) · `:8291` `setOfferPreview` (local data:).
 
 ## 2 · Walk
-Sheet: `docs/walk-mediagate.md` = the Artifact "Spixi walk — mediagate" (https://claude.ai/artifact/3tJBCbYvu8GaHydPUZyc6T) (17 cards: S-0 … S-3, W-BUILD, W-1 … W-6, W-END, A-0,
+Sheet: `docs/walk-mediagate.md` = the Artifact "Spixi walk — mediagate" (https://claude.ai/artifact/3tJBCbYvu8GaHydPUZyc6T, version `1796236180-6ca7`; rebuild and republish it from this file after any change of the sheet) (17 cards: S-0 … S-3, W-BUILD, W-1 … W-6, W-END, A-0,
 A-BUILD, A-1, A-2, I-1; Windows + Android; Apple later). Result: owed (train 4). W-6 and A-2 (the switch OFF) are N/A by design (#2287).
 
 ## 3 · Proposed next steps (the main chat decides)
@@ -51,7 +51,7 @@ page store and also after a visit to Account › Privacy.
 ## 4 · Open questions and dials
 | For | Question (with its options) | Blocks |
 |---|---|---|
-| Damir | #2286: the Settings row on an empty store — (a) the chat shell seeds the key · (b) C# gives the Settings page the word · (c) C# does not raise its copy on a pick-only send · (d) record only | `winstore` shipping (it adds routes to an empty store) |
+| Damir | #2286: the Settings row on an empty store, and a chat document opened before an Off — (a) the chat shell seeds the key · (b) C# gives the Settings page the word · (c) C# does not raise its copy on a pick-only send · (d) record only · (e) C# re-sends the word to open chat pages when its copy changes; the lead's view: (b) or (c), with (e) | `winstore` shipping (it adds routes to an empty store) |
 | Damir | #2287: a Developer row for the switch, so the walk can turn it off? | nothing (the pins hold the OFF path) |
 | Damir | #2291: pin a4's timer harness does not move the clock (a deadline timer is not caught) — (a) accept the stated limit · (b) a moving clock and a one-writer source key in a later batch, with its own review | nothing (the code has one writer of the gate's state, inside setCaps) |
 
@@ -62,7 +62,7 @@ page store and also after a visit to Account › Privacy.
 
 ## 6 · Lessons (also appended to docs/lessons.md)
 - L372 — A walk card that turns a switch OFF needs a device input for that switch: check the Developer page (`ixian:devflash:*`) or the adb walk's `-Flags` before a prompt or a sheet promises the card (#2287).
-- L373 — A pin that says "no timer opens the gate" must run the pending timers (record them, run them, then assert), not wait a fixed time: a wait proves only its own length (#2289).
+- L373 — A pin that says "no timer opens the gate" must record and run the page's pending timers AND move the page clock with them, then assert: a fixed wait proves only its own length, and a run with the clock unmoved misses a deadline check. Write that limit into the pin before the first reader, or the harness invites rule 9 (#2289, #2291).
 
 ## 7 · Repo commands for Damir (PowerShell, one line at a time, no `&&`)
 ```

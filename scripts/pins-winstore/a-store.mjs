@@ -13,8 +13,8 @@
  *                      named twice in ALL the C# under Spixi/Platforms/Windows/ (the guard's lambda and setUp's catch)
  *   w4 id-path         the id file is `Path.Combine(Config.spixiUserFolder, WebViewStoreRules.IdFileName)`; every call of
  *                      `WebViewStoreRules.folder(` takes `localAppData, readIdFile() ?? writeNewId()` or `localAppData, readIdFile()`;
- *                      readIdFile reads only a file with `f.Length <= WebViewStoreRules.IdMaxBytes`, passes the text through readId and
- *                      catches nothing (a read that throws fails the set-up closed and never replaces a good id)
+ *                      readIdFile opens the file ONCE (a FileStream), reads at most IdMaxBytes, passes the text through readId and catches
+ *                      only FileNotFound / DirectoryNotFound (every other failure fails the set-up closed and never replaces a good id)
  *   w5 launch          every `Process.Start(` of the C# under Spixi/Platforms/Windows/ stands inside the argument of
  *                      `WebViewStoreFolder.launch(` (today: SFileOperations.open only), and launch delegates to `guard.launch(start)`
  *   w6 cancel          the handler subscribes `core.LaunchingExternalUriScheme` once, only under `if (WebViewStoreFolder.owned)` after an
@@ -29,7 +29,7 @@
  *                      the devMode read, a throwing store gives 1, the line `"[FLAGS] winstore folder="`
  *   w10 off-is-old     lineOld is `"[WVSTORE] folder=old"`, lineNew `"[WVSTORE] folder=new"`, failedLine holds the exception TYPE only (no
  *                      `.Message`), and no Logging call of WebViewStoreFolder.cs takes a variable that holds a path or the id (only the
- *                      constants, setUp()'s return and `"wipe: page store threw: " + ex.GetType().Name`)
+ *                      constants, setUp()'s return and `"wipe: page store threw: " + ex.GetType().Name`, twice: a delete, the whole wipe)
  * LIMITS — read first (#1735). A SOURCE pin over the text of the C# files named above with comments removed (the smoke's stripCode) and
  * whitespace collapsed (w7 reads the line of SettingsPage.xaml.cs before collapsing). It does not compile or run Windows code (Damir's build
  * does; the csh rows run only the pure rules and the guard over a fake environment); it does not see a call written another way (an alias,
@@ -121,9 +121,9 @@ export function keys(t) {
   r.w4 = count(folder, 'private static string idFile => Path.Combine(Config.spixiUserFolder, WebViewStoreRules.IdFileName);') === 1
     && count(folder, 'idFile') >= 2 && count(folder, 'Config.spixiUserFolder') === 1
     && folderCalls.length === 2 && folderCalls.every((c) => c.args === 'localAppData, readIdFile() ?? writeNewId()' || c.args === 'localAppData, readIdFile()')
-    && readId === '{ var f = new FileInfo(idFile); return f.Exists && f.Length <= WebViewStoreRules.IdMaxBytes ? WebViewStoreRules.readId(File.ReadAllText(idFile)) : null; }'
+    && readId === '{ try { using var fs = new FileStream(idFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete); byte[] buf = new byte[WebViewStoreRules.IdMaxBytes]; return fs.Length <= WebViewStoreRules.IdMaxBytes ? WebViewStoreRules.readId(System.Text.Encoding.UTF8.GetString(buf, 0, fs.ReadAtLeast(buf, buf.Length, false))) : null; } catch (Exception e) when (e is FileNotFoundException || e is DirectoryNotFoundException) { return null; } }'
     && count(allWin, 'WebViewStoreRules.folder(') === 2
-    && count(folder, 'File.ReadAllText(') === 1 && count(folder, 'WebViewStoreRules.readId(File.ReadAllText(idFile))') === 1
+    && count(folder, 'File.ReadAllText(') === 0 && count(folder, 'WebViewStoreRules.readId(') === 1 && count(allWin, 'new FileStream(idFile') === 1
     && body(folder, 'private static string writeNewId()').includes('WebViewStoreRules.newId(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16))');
 
   /* w5 */
@@ -136,7 +136,7 @@ export function keys(t) {
     && count(folder, 'public static void launch(Action start) => guard.launch(start);') === 1;
 
   /* w6 */
-  r.w6 = count(handler, 'core.LaunchingExternalUriScheme -= Core_LaunchingExternalUriScheme; if (WebViewStoreFolder.owned) core.LaunchingExternalUriScheme += Core_LaunchingExternalUriScheme;') === 1
+  r.w6 = count(handler, 'try { core.LaunchingExternalUriScheme -= Core_LaunchingExternalUriScheme; if (WebViewStoreFolder.owned) core.LaunchingExternalUriScheme += Core_LaunchingExternalUriScheme; } catch (Exception) { }') === 1
     && count(handler, 'LaunchingExternalUriScheme +=') === 1 && count(handler, 'LaunchingExternalUriScheme -=') === 1
     && count(handler, 'private void Core_LaunchingExternalUriScheme(object? sender, CoreWebView2LaunchingExternalUriSchemeEventArgs args) => args.Cancel = true;') === 1;
 
@@ -172,8 +172,8 @@ export function keys(t) {
   r.w10 = rules.includes('public const string lineNew = "[WVSTORE] folder=new", lineOld = "[WVSTORE] folder=old";')
     && rules.includes('public static string failedLine(Exception ex) => "[WVSTORE] folder=failed (" + ex.GetType().Name + ")";')
     && !rules.includes('.Message') && !folder.includes('.Message') && !rules.includes('Logging')
-    && count(folder, 'Logging') === logArgs.length && logArgs.length === 2 && logArgs.every((c) => logOk(c.args))
-    && count(folder, 'ex.GetType().Name') === 1;
+    && count(folder, 'Logging') === logArgs.length && logArgs.length === 3 && logArgs.every((c) => logOk(c.args))
+    && count(folder, 'ex.GetType().Name') === 2;
   return r;
 }
 

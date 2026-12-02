@@ -31,8 +31,12 @@ namespace Spixi.Platforms.Windows
                 /* The WebView2 browser process was started with the store variable in its environment, and an external
                  * scheme that the runtime launches by itself would hand that variable to the started app: with the
                  * variable ours, the runtime launches nothing (C#'s own launches remove it, WebViewStoreFolder.launch). */
-                core.LaunchingExternalUriScheme -= Core_LaunchingExternalUriScheme;
-                if (WebViewStoreFolder.owned) core.LaunchingExternalUriScheme += Core_LaunchingExternalUriScheme;
+                try
+                {
+                    core.LaunchingExternalUriScheme -= Core_LaunchingExternalUriScheme;
+                    if (WebViewStoreFolder.owned) core.LaunchingExternalUriScheme += Core_LaunchingExternalUriScheme;
+                }
+                catch (Exception) { }   // a runtime without the event: the media server below still comes up
 
                 /* The media origin: the handler above answers the media URLs for this WebView from here on. Never for a mini
                  * app, never with the switch OFF (MediaGrants.hostOk), never for a host this code cannot name. */

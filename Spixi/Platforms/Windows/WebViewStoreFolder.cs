@@ -66,12 +66,18 @@ public static class WebViewStoreFolder
         return id;
     }
 
-    /** The id in the file, or null: absent, longer than IdMaxBytes or not an id. A read that THROWS throws on (the set-up
-     *  fails closed for this run and keeps the id for the next; a passing fault never replaces a good id). Never writes. */
+    /** The id in the file, or null: absent (FileNotFound / DirectoryNotFound only), longer than IdMaxBytes or not an id. Every
+     *  other failure THROWS on (the set-up fails closed for this run and keeps the id for the next; a passing fault never
+     *  replaces a good id). One handle: the length checked and at most IdMaxBytes read from it. Never writes. */
     private static string? readIdFile()
     {
-        var f = new FileInfo(idFile);
-        return f.Exists && f.Length <= WebViewStoreRules.IdMaxBytes ? WebViewStoreRules.readId(File.ReadAllText(idFile)) : null;
+        try
+        {
+            using var fs = new FileStream(idFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            byte[] buf = new byte[WebViewStoreRules.IdMaxBytes];
+            return fs.Length <= WebViewStoreRules.IdMaxBytes ? WebViewStoreRules.readId(System.Text.Encoding.UTF8.GetString(buf, 0, fs.ReadAtLeast(buf, buf.Length, false))) : null;
+        }
+        catch (Exception e) when (e is FileNotFoundException || e is DirectoryNotFoundException) { return null; }
     }
 
     /** Starts another program without the variable: the started program must not inherit this store. */
@@ -88,6 +94,6 @@ public static class WebViewStoreFolder
                 try { if (Directory.Exists(path)) Directory.Delete(path, true); } catch (Exception ex) { Logging.error("wipe: page store threw: " + ex.GetType().Name); }
             }
         }
-        catch (Exception) { }
+        catch (Exception ex) { Logging.error("wipe: page store threw: " + ex.GetType().Name); }   // e.g. the id file unreadable: nothing is deleted
     }
 }

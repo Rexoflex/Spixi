@@ -6,10 +6,10 @@
 //   b1 isId `[0-9a-f]` → `[0-9a-fA-F]` [is_id_exactly_32_lower_hex]
 //   b2 isInside: `if (full(path!) == full(parent!)) return true;` first in the try [is_inside_strict_child_only]
 //   b3 wipeTargets: the newFolder's ` && !same(newFolder, inUse, ignoreCase)` removed [wipe_targets_never_the_one_in_use]
+//   b4 StoreVarGuard.launch: `try { start(); } finally { set(o); }` → `start(); set(o);` [guard_launch_restores_after_a_throw]
 //   b5 StoreVarGuard.reassert: `Owned != null && ` removed [guard_reassert_not_owned_keeps_a_user_value]
 //   b6 isId `\\z` → `$` [is_id_refuses_a_trailing_newline]
 //   b7 StoreVarGuard.own: `Owned = folder;` before `set(folder);` [guard_own_owns_nothing_when_the_set_throws]
-//   b4 StoreVarGuard.launch: `try { start(); } finally { set(o); }` → `start(); set(o);` [guard_launch_restores_after_a_throw]
 using System;
 using System.Collections.Generic;
 using System.IO;

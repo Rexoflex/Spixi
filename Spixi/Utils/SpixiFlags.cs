@@ -1045,4 +1045,58 @@ namespace SPIXI
         public static string flagsLine(int b) => "[FLAGS] imgurl mediaorigin=" + (b & 1) + " mediakeep=" + (b >> 1 & 1)
             + " trimhook=" + (b >> 2 & 1);
     }
+
+    /* Three switches, one per change; OFF = the old path. MemCollect: one full collection off the UI thread when the app
+     * goes to the background (Android: about 3 s after OnPause, or in the trim hook after its drops; once per entry).
+     * CacheTrim: SharedItems keeps no previews after its push, and the Android trim hook drops the caches that refill on
+     * demand. InvSkipBlock: an announced block above the last accepted AND the network height is not put into the
+     * inventory cache. Absent = ON; a stored 0 acts only in dev mode (S16PassRules.effectiveFlag). Read lazily, once per
+     * process; the state line is dev-build only (MemoryFlagsLine: fixed words and 0|1). */
+    public static class MemoryFlags
+    {
+        public const string MemCollectKey = "flagMemCollect";
+        public const string CacheTrimKey = "flagCacheTrim";
+        public const string InvSkipBlockKey = "flagInvSkipBlock";
+        public static bool MemCollect => (bits() & 1) != 0;
+        public static bool CacheTrim => (bits() & 2) != 0;
+        public static bool InvSkipBlock => (bits() & 4) != 0;
+        private static int state = -1;   // -1 = not read yet, else the three switches as bits 1, 2, 4
+
+        private static int bits()
+        {
+            int b = System.Threading.Volatile.Read(ref state);
+            if (b >= 0) return b;
+            b = read();
+            if (System.Threading.Interlocked.CompareExchange(ref state, b, -1) == -1)
+            {
+#if SPIXI_DEV_COEXIST
+                MemoryFlagsLine.state(b);   // dev build only (R5)
+#endif
+            }
+            return System.Threading.Volatile.Read(ref state);
+        }
+
+        /** A store that throws keeps all three ON. Logs nothing. */
+        internal static int read()
+        {
+            bool dev = false;
+            int c = 1, t = 1, s = 1;
+            try
+            {
+                dev = Preferences.Default.Get("devMode", false);
+                c = Preferences.Default.Get(MemCollectKey, 1);
+                t = Preferences.Default.Get(CacheTrimKey, 1);
+                s = Preferences.Default.Get(InvSkipBlockKey, 1);
+            }
+            catch (Exception)
+            {
+                dev = false;
+            }
+            return (S16PassRules.effectiveFlag(dev, c) ? 1 : 0) | (S16PassRules.effectiveFlag(dev, t) ? 2 : 0)
+                | (S16PassRules.effectiveFlag(dev, s) ? 4 : 0);
+        }
+
+        public static string flagsBody(int b) => "flags memlean memcollect=" + (b & 1) + " cachetrim=" + (b >> 1 & 1)
+            + " invskipblock=" + (b >> 2 & 1);
+    }
 }

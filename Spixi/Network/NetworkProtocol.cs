@@ -706,6 +706,13 @@ namespace SPIXI.Network
                                 break;
                         }
 
+                        // A block above the last accepted and the network height would stay pending, unrequested (InvSkipRules)
+                        if (item.type == InventoryItemTypes.block && MemoryFlags.InvSkipBlock
+                            && InvSkipRules.skipBeforeAdd(((InventoryItemBlock)item).blockNum, last_accepted_block_height, CoreProtocolMessage.determineHighestNetworkBlockNum))
+                        {
+                            continue;
+                        }
+
                         PendingInventoryItem? pii = InventoryCache.Instance.add(item, endpoint, false);
                         if (pii == null)
                         {

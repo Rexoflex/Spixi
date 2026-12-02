@@ -97,6 +97,16 @@ Step added in batch memtour: mem-tour (run.json memTour, contract docs/contract-
          rows n/a); an absent read has no rows; the hand test reads the DEV package only: an app file whose header process is not
          com.ixilabs.spixi.dev is "no data" (the hand-test phone runs the dev build); exit 2 when a row of a read is "no data" or no read is there. -Hand with -Compare = a usage
          error (exit 3, nothing written).
+Batch tourfix (contract docs/contract-tourfix.md I5): the walk pulls the log of s1 and s2 in parts (run.json memTour.partOpens and
+         partViewer; per state "parts", the file names android-walk-mem-tour-<s1|s2>-p<k>.txt, and "pulls"). A state's log is its parts in
+         order, then its own pull, read as one log (each file read as before; every line counts once, because a part is followed by
+         logcat -c); the s2 open pull stays a log of its own. Expected parts: s1 = floor((s1.asked - 1) / partOpens), s2 =
+         floor(min(s2.viewerOpened, s2.viewerAsked - 1) / partViewer), every other state 0; a run.json with neither key expects none (such a
+         run parses as before). A parts list that is not exactly p1 .. p<n> of the expected n, a part that is missing, too large or unreadable,
+         or part keys that cannot be read (one key alone, not a whole number >= 1) make that state "no data" with the reason, and the tour NOT
+         VALID. summary.md gets the table "Log pulls (the tour)" under the tour's reading rules: per pulls entry the state, the file (a derived
+         name only) and six whole numbers (lines on the phone, candidates, pulled lines, logcat / prefilter / filter ms); summary.csv is not
+         changed.
 
 Safety rules (this script is read by a security reviewer):
 - Reads ONLY files named by run.json inside -RunDir (plain file names; any name with a path part is refused); with -Compare the same
@@ -245,6 +255,8 @@ function Test-SafeName {
     # Batch memtour: + the files of the tour (contract I3: meminfo-tour-<state>-<1|2|3>-<app|renderer>.txt, android-walk-mem-tour-<state>.txt,
     # the open pull android-walk-mem-tour-s2-open.txt) and of the hand test (-Hand: meminfo-hand-<read>-<app|renderer>.txt).
     $tourAlt = '|meminfo-tour-(s0|s1|s2|s3|s4|s4t|s5)-[123]-(app|renderer)\.txt|android-walk-mem-tour-(s0|s1|s2|s2-open|s3|s4|s4t|s5)\.txt|meminfo-hand-(r0a|r0b|r0c|r1|r1b|r2|r3|r4|r5)-(app|renderer)\.txt'
+    # Batch tourfix (contract I5): + the log parts of s1 and s2 (android-walk-mem-tour-<s1|s2>-p<1..99>.txt).
+    $tourAlt = $tourAlt + '|android-walk-mem-tour-(s1|s2)-p[1-9][0-9]?\.txt'
     $re = '^(shot-(' + $alt + ')-[0-9]{2}\.png|android-walk-(' + $alt + ')-[0-9]{2}\.txt|meminfo-(home|end|trim|photos)-(app|renderer)\.txt' + $tourAlt + ')\z'
     return [regex]::IsMatch($Name, $re)
 }
@@ -2100,6 +2112,138 @@ function Read-TourLog {
     return $o
 }
 
+function Get-TourPartPlan {
+    # Batch tourfix (contract I5): the log parts that one state of the tour must have. N = the expected count: s1 = floor((s1.asked - 1) /
+    # partOpens); s2 = floor(min(s2.viewerOpened, s2.viewerAsked - 1) / partViewer); 0 when a count is missing or < 1; every other state 0;
+    # 0 everywhere when memTour has neither partOpens nor partViewer. Names = android-walk-mem-tour-<state>-p1.txt .. -p<N>.txt.
+    # Why = '' or the NO DATA reason: the part keys not readable (one key alone, or a key that is not a whole number >= 1; for s1, s2 and
+    # every state that lists parts), or the run.json parts list of the state (absent = empty) not equal to Names.
+    param($Tour, $Entry, [string]$State)
+    $o = [pscustomobject]@{ N = 0; Names = @(); Why = '' }
+    $got = New-Object System.Collections.Generic.List[object]
+    $pp = $null
+    if ($null -ne $Entry) { $pp = $Entry.PSObject.Properties['parts'] }
+    if (($null -ne $pp) -and ($null -ne $pp.Value)) {
+        if ($pp.Value -is [System.Array]) { foreach ($v in $pp.Value) { $got.Add($v) } } else { $got.Add($pp.Value) }
+    }
+    $takes = (Test-Same $State 's1') -or (Test-Same $State 's2')
+    $po = $null
+    $pv = $null
+    if ($null -ne $Tour) { $po = $Tour.PSObject.Properties['partOpens']; $pv = $Tour.PSObject.Properties['partViewer'] }
+    if (($null -ne $po) -or ($null -ne $pv)) {
+        $kOpen = $null
+        $kView = $null
+        if ($null -ne $po) { $kOpen = Get-TourInt $po.Value }
+        if ($null -ne $pv) { $kView = Get-TourInt $pv.Value }
+        if (($null -eq $kOpen) -or ($null -eq $kView) -or ($kOpen -lt 1) -or ($kView -lt 1)) {
+            if ($takes -or ($got.Count -gt 0)) { $o.Why = 'memTour part keys not readable' }
+            return $o
+        }
+        if (Test-Same $State 's1') {
+            $asked = Get-TourInt (Get-Prop (Get-Prop $Tour 's1') 'asked')
+            if (($null -ne $asked) -and ($asked -ge 1)) { $o.N = [long][Math]::Floor([double]($asked - 1) / [double]$kOpen) }
+        }
+        if (Test-Same $State 's2') {
+            $s2 = Get-Prop $Tour 's2'
+            $vo = Get-TourInt (Get-Prop $s2 'viewerOpened')
+            $va = Get-TourInt (Get-Prop $s2 'viewerAsked')
+            if (($null -ne $vo) -and ($null -ne $va) -and ($vo -ge 1) -and ($va -ge 1)) {
+                $top = [Math]::Min([long]$vo, [long]$va - 1)
+                $o.N = [long][Math]::Floor([double]$top / [double]$kView)
+            }
+        }
+    }
+    $bad = $State + ': the log parts are not the expected parts (' + $got.Count.ToString($script:Inv) + ' of ' + $o.N.ToString($script:Inv) + ')'
+    # A part name has at most two digits (Test-SafeName): more than 99 expected parts cannot be named.
+    if ($o.N -gt 99) { $o.Why = $bad; return $o }
+    $names = New-Object System.Collections.Generic.List[string]
+    for ($k = 1; $k -le $o.N; $k++) { $names.Add('android-walk-mem-tour-' + $State + '-p' + $k.ToString($script:Inv) + '.txt') }
+    $o.Names = $names.ToArray()
+    if ($got.Count -ne $names.Count) { $o.Why = $bad; return $o }
+    for ($k = 0; $k -lt $names.Count; $k++) {
+        if (-not (Test-Same $got[$k] $names[$k])) { $o.Why = $bad; return $o }
+    }
+    return $o
+}
+
+function Read-TourStateLog {
+    # Batch tourfix (contract I5): the log of one state = its parts in order (Get-TourPartPlan), then its own pull, each read by
+    # Read-TourLog (the same name checks, the 4 MB limit and the [P1]-only messages), as ONE log object: Msgs = the messages of the parts
+    # in order, then those of the own pull; Name = the own pull's name. Files = the part names that were read; OwnOk = the own pull was read.
+    # PartWhy = '' or the NO DATA reason of the parts: the plan's reason, or "<state>: log part <k> missing | too large | unreadable" (the
+    # first part that failed); then Ok is false and Msgs empty. With no part this is the Read-TourLog object of the own pull (Ok, Why, Name,
+    # Msgs) plus Files, PartWhy and OwnOk.
+    param($Plan, [string]$State, $Name, [string]$Expected, [string]$RunPath)
+    $own = Read-TourLog $Name $Expected $RunPath
+    $o = [pscustomobject]@{ Ok = $own.Ok; Why = $own.Why; Name = $own.Name; Msgs = $own.Msgs; Files = (New-Object System.Collections.Generic.List[string]); PartWhy = ''; OwnOk = $own.Ok }
+    if ($Plan.Why -ne '') { $o.PartWhy = $Plan.Why }
+    elseif ($Plan.Names.Length -gt 0) {
+        $joined = New-Object System.Collections.Generic.List[string]
+        for ($k = 0; $k -lt $Plan.Names.Length; $k++) {
+            $pn = $Plan.Names[$k]
+            $p = Read-TourLog $pn $pn $RunPath
+            if ($p.Ok) {
+                $o.Files.Add($p.Name)
+                foreach ($mg in $p.Msgs) { $joined.Add($mg) }
+                continue
+            }
+            if ($o.PartWhy -ne '') { continue }
+            $w = 'unreadable'
+            if ($p.Why.EndsWith(' missing', [StringComparison]::Ordinal)) { $w = 'missing' }
+            elseif ($p.Why.EndsWith(' too large', [StringComparison]::Ordinal)) { $w = 'too large' }
+            $o.PartWhy = $State + ': log part ' + ($k + 1).ToString($script:Inv) + ' ' + $w
+        }
+        foreach ($mg in $own.Msgs) { $joined.Add($mg) }
+        $o.Msgs = $joined.ToArray()
+    }
+    if ($o.PartWhy -ne '') { $o.Ok = $false; $o.Msgs = @() }
+    return $o
+}
+
+function Format-TourWhole {
+    # Batch tourfix: a whole number 0..1e12 of run.json (a JSON number) as invariant digits, else 'not readable'.
+    param($V)
+    if (-not (($V -is [int]) -or ($V -is [long]) -or ($V -is [double]) -or ($V -is [decimal]))) { return 'not readable' }
+    $d = [double]$V
+    if ([double]::IsNaN($d) -or [double]::IsInfinity($d) -or ($d -lt 0) -or ($d -gt 1e12) -or ($d -ne [Math]::Floor($d))) { return 'not readable' }
+    return ([long]$d).ToString($script:Inv)
+}
+
+function Format-TourPullRow {
+    # Batch tourfix: one row of the table "Log pulls (the tour)" from one run.json pulls entry of a state. The file is printed only when it
+    # equals a name derived for that state (its parts p1 .. p99 for s1 and s2, its own pull, the s4 pull for s4t, the s2 open pull for s2);
+    # the six numbers only as whole numbers 0..1e12 (Format-TourWhole). Else 'not readable'.
+    param([string]$State, $Pull)
+    $names = New-Object System.Collections.Generic.List[string]
+    $names.Add('android-walk-mem-tour-' + $State + '.txt')
+    if (Test-Same $State 's4t') { $names.Add('android-walk-mem-tour-s4.txt') }
+    if (Test-Same $State 's2') { $names.Add($script:TourOpenLog) }
+    if ((Test-Same $State 's1') -or (Test-Same $State 's2')) {
+        for ($k = 1; $k -le 99; $k++) { $names.Add('android-walk-mem-tour-' + $State + '-p' + $k.ToString($script:Inv) + '.txt') }
+    }
+    $fv = Get-Prop $Pull 'file'
+    $file = 'not readable'
+    foreach ($nm in $names) { if (Test-Same $fv $nm) { $file = Format-Span $nm } }
+    $cells = New-Object System.Collections.Generic.List[string]
+    $cells.Add((Format-Span $State))
+    $cells.Add($file)
+    foreach ($key in @('phoneLines', 'candidates', 'lines', 'logcatMs', 'prefilterMs', 'filterMs')) { $cells.Add((Format-TourWhole (Get-Prop $Pull $key))) }
+    return ('| ' + ($cells.ToArray() -join ' | ') + ' |')
+}
+
+function Format-TourPulls {
+    # Batch tourfix: the section "### Log pulls (the tour)" of summary.md (one row per run.json pulls entry, in state order); '' when the run
+    # has no memory tour or no state has pulls (the summary is then what it is without this section).
+    param($T)
+    if (($null -eq $T) -or (-not $T.Present) -or ($T.Pulls.Count -eq 0)) { return '' }
+    $sb = New-Object System.Text.StringBuilder
+    [void]$sb.Append("`n### Log pulls (the tour)`n`n")
+    [void]$sb.Append("| state | file | lines on the phone | candidates | pulled lines | logcat ms | prefilter ms | filter ms |`n")
+    [void]$sb.Append("|---|---|---|---|---|---|---|---|`n")
+    foreach ($row in $T.Pulls) { [void]$sb.Append($row + "`n") }
+    return $sb.ToString()
+}
+
 function Get-TourHits {
     # The tails of the messages of $Log that are lines of $LineDef (the same test as Get-Hits: the prefix and the token grammar).
     param($Log, $LineDef)
@@ -2158,6 +2302,8 @@ function Format-TourWord {
 
 function Get-TourFlagsDiffer {
     # -Flags: the first [FLAGS] state line in a pull of the tour that differs from the asked state ('' = none). The names are derived.
+    # Batch tourfix: a state's log parts (the names derived by Get-TourPartPlan, also when the run.json parts list differs) are read before
+    # its own pull.
     param($Tour, [string]$Asked, [string]$RunPath)
     foreach ($e in @(Get-Prop $Tour 'states')) {
         if ($null -eq $e) { continue }
@@ -2166,6 +2312,11 @@ function Get-TourFlagsDiffer {
             if (-not (Test-Same $st $s)) { continue }
             $exp = 'android-walk-mem-tour-' + $s + '.txt'
             if (-not (Test-Same ([string](Get-Prop $e 'log')) $exp)) { continue }
+            $plan = Get-TourPartPlan $Tour $e $s
+            foreach ($pn in $plan.Names) {
+                $pres = Read-FlagStates $pn $RunPath
+                foreach ($ln in $pres.Lines) { if (-not (Test-Same $ln $Asked)) { return $ln } }
+            }
             $res = Read-FlagStates $exp $RunPath
             foreach ($ln in $res.Lines) { if (-not (Test-Same $ln $Asked)) { return $ln } }
         }
@@ -2241,10 +2392,11 @@ function New-TourGateRow {
 }
 
 function Get-TourModel {
-    # The tour of one run: { Present; Valid; Reasons; Rows; Files; Withheld (state -> reason, '' = printed); Tap }.
+    # The tour of one run: { Present; Valid; Reasons; Rows; Files; Withheld (state -> reason, '' = printed); Tap; Pulls }.
     # $Fs = Get-FlagsStatus of that run; $AllWithheld = the run's numbers are withheld (-Flags not proven / differs).
+    # Batch tourfix: Pulls = the rows of the table "Log pulls (the tour)" (Format-TourPullRow; empty when the numbers are withheld).
     param($M, [string]$RunPath, $Fs, [bool]$AllWithheld)
-    $o = [pscustomobject]@{ Present = $false; Valid = $false; Reasons = (New-Object System.Collections.Generic.List[string]); Rows = (New-Object System.Collections.Generic.List[object]); Files = (New-Object System.Collections.Generic.List[string]); Withheld = @{}; Tap = '' }
+    $o = [pscustomobject]@{ Present = $false; Valid = $false; Reasons = (New-Object System.Collections.Generic.List[string]); Rows = (New-Object System.Collections.Generic.List[object]); Files = (New-Object System.Collections.Generic.List[string]); Withheld = @{}; Tap = ''; Pulls = (New-Object System.Collections.Generic.List[string]) }
     $t = Get-Prop $M 'memTour'
     if (($null -eq $t) -or ($t -isnot [System.Management.Automation.PSCustomObject])) {
         $o.Reasons.Add('the tour did not run (no memTour in run.json)')
@@ -2289,7 +2441,7 @@ function Get-TourModel {
     $withWhy = ''
     for ($i = 0; $i -lt $script:TourStates.Count; $i++) {
         $s = $script:TourStates[$i]
-        $x = [pscustomobject]@{ Why = ''; PidBad = $false; Reads = (New-Object System.Collections.Generic.List[object]); Log = $null; LogWhy = '' }
+        $x = [pscustomobject]@{ Why = ''; PidBad = $false; Reads = (New-Object System.Collections.Generic.List[object]); Log = $null; LogWhy = ''; PartBad = $false }
         $info[$s] = $x
         $e = $null
         if ($dupes.ContainsKey($s)) { $x.Why = $s + ': the state appears more than once in run.json' }
@@ -2303,14 +2455,27 @@ function Get-TourModel {
             $expLog = 'android-walk-mem-tour-' + $s + '.txt'
             if (Test-Same $s 's4t') { $expLog = 'android-walk-mem-tour-s4.txt' }
             $lg = Get-Prop $e 'log'
+            # Batch tourfix (contract I5): the state's log parts; a parts list that is not the expected one, or a part that cannot be read,
+            # makes the state NO DATA (its Why) and leaves it with no log.
+            $plan = Get-TourPartPlan $t $e $s
             if (Test-Same $s 's4t') {
                 if (Test-Same $lg 'android-walk-mem-tour-s4t.txt') { $expLog = 'android-walk-mem-tour-s4t.txt' }
                 if (Test-Same $lg $expLog) { $o.Files.Add($expLog) }
+                if ($plan.Why -ne '') { $x.PartBad = $true; if ($x.Why -eq '') { $x.Why = $plan.Why } }
             }
             else {
-                $x.Log = Read-TourLog $lg $expLog $RunPath
-                if (-not $x.Log.Ok) { $x.LogWhy = $s + ': ' + $x.Log.Why; $x.Log = $null } else { $o.Files.Add($expLog) }
+                $x.Log = Read-TourStateLog $plan $s $lg $expLog $RunPath
+                if ($x.Log.PartWhy -eq '') { foreach ($pf in $x.Log.Files) { $o.Files.Add($pf) } }
+                if ($x.Log.PartWhy -ne '') {
+                    $x.PartBad = $true
+                    $x.LogWhy = $x.Log.PartWhy
+                    if ($x.Why -eq '') { $x.Why = $x.Log.PartWhy }
+                    if ($x.Log.OwnOk) { $o.Files.Add($expLog) }
+                    $x.Log = $null
+                }
+                elseif (-not $x.Log.Ok) { $x.LogWhy = $s + ': ' + $x.Log.Why; $x.Log = $null } else { $o.Files.Add($expLog) }
             }
+            foreach ($pe in @(Get-Prop $e 'pulls')) { if ($null -ne $pe) { $o.Pulls.Add((Format-TourPullRow $s $pe)) } }
         }
         if (($x.Why -eq '') -and ($null -ne $e)) {
             $reads = @(Get-Prop $e 'reads')
@@ -2343,7 +2508,7 @@ function Get-TourModel {
                 $x.Reads.Add($rd)
             }
         }
-        if ($x.Why -ne '') { $o.Reasons.Add($x.Why) }
+        if (($x.Why -ne '') -and (-not $o.Reasons.Contains($x.Why))) { $o.Reasons.Add($x.Why) }
         if ($x.PidBad -and ($i -lt $withFrom)) { $withFrom = $i; $withWhy = $s + ': a read of another pid than the tour pid' }
     }
     # -Flags: the tour restarts the app in S0; the new process must log the asked state in the S0 pull.
@@ -2416,7 +2581,14 @@ function Get-TourModel {
     if ($open.Ok -and (-not (& $agree $logRows $jsRows))) { $g2.Add('run.json and the log disagree on read rows') }
     if ($open.Ok -and (-not (& $agree $logThumbs $jsThumbs))) { $g2.Add('run.json and the log disagree on media thumbs') }
     $whyS2 = ''
-    if ($null -eq $s2Log) { $whyS2 = $info['s2'].LogWhy; if ($whyS2 -eq '') { $whyS2 = 's2: no log pull' }; $g2.Add($whyS2) }
+    if ($null -eq $s2Log) {
+        $whyS2 = $info['s2'].LogWhy
+        if ($whyS2 -eq '') { $whyS2 = 's2: no log pull' }
+        # Batch tourfix: a part failure of s2 is already its NO DATA reason (no second reason, no withholding from s2), but gate S2 is not
+        # proven: s3 and every later state are withheld with that reason.
+        if (-not $info['s2'].PartBad) { $g2.Add($whyS2) }
+        elseif ($withFrom -gt 3) { $withFrom = 3; $withWhy = $whyS2 }
+    }
     else {
         if ($null -eq $logPages) { if ($open.Ok) { $g2.Add('s2 gate: page requests not readable (' + $whyPages + ')') } }
         elseif ($logPages -lt 1) { $g2.Add('s2 gate: no page request') }
@@ -3048,6 +3220,8 @@ function Invoke-Main {
         [void]$md.Append("`nReading rules of the memory tour`n`n")
         foreach ($l in $script:TourReadingRules) { [void]$md.Append($l + "`n") }
     }
+    # Batch tourfix: the table "Log pulls (the tour)" ('' when no state of the tour has pulls).
+    if ($null -ne $tour) { [void]$md.Append((Format-TourPulls $tour)) }
     if ($Compare -ne '') { [void]$md.Append((Format-TourCompare $tour (Get-TourCompare $Compare))) }
     [void]$md.Append("`nEvery metric is one value per rep (median / min / max over the reps); times are the phone clock.`n`n")
     [void]$md.Append("Legend`n`n")

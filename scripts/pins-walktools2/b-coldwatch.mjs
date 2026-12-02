@@ -69,10 +69,10 @@ const psMatch = (t, from) => {   // the first {...} at/after `from`; skips '..' 
   }
   return null;
 };
-const fnPS = (t, name) => { const m = new RegExp('^function ' + name.replace(/-/g, '\\-') + '\\b', 'm').exec(t); return m ? (psMatch(t, m.index) || '') : ''; };
+const fnPS = (t, name) => { const m = new RegExp('^function ' + name.replace(/[\\^$.*+?()[\]{}|-]/g, '\\$&') + '\\b', 'm').exec(t); return m ? (psMatch(t, m.index) || '') : ''; };
 const lines = (t) => t.split('\n').map((l) => l.trim()).filter(Boolean);
 const countOf = (t, s) => t.split(s).length - 1;
-const defs = (t, n) => (t.match(new RegExp('^function ' + n.replace(/-/g, '\\-') + '\\b', 'gmi')) || []).length;
+const defs = (t, n) => (t.match(new RegExp('^function ' + n.replace(/[\\^$.*+?()[\]{}|-]/g, '\\$&') + '\\b', 'gmi')) || []).length;
 
 const PKG = 'com.ixilabs.spixi.dev';
 export const EXPECT_RE = "^[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3} +[0-9]+ +[0-9]+ [A-Z] ((am_proc_start|am_proc_died|am_kill|am_crash|am_anr|am_wtf) *: \\[[0-9]+(,[0-9]+)*,com\\.ixilabs\\.spixi\\.dev(,-?[0-9]+)*[],]|killinfo *: \\[-?[0-9]+(,-?[0-9]+)*)";
@@ -144,22 +144,26 @@ export default async function (h) {
     [L('killinfo', '[4302,x,secret]'), '12-01 10:01:03.400  1500  1600 I killinfo: [4302'],
   ];
   const cutBad = hostile.filter(([l, want]) => cut(l) !== want).map(([l]) => l.slice(0, 60));
-  const strip = (s) => s.replace(/\b(am_proc_start|am_proc_died|am_kill|am_crash|am_anr|am_wtf|killinfo)\b/g, '').replace(new RegExp(PKG.replace(/\./g, '\\.'), 'g'), '');
+  const strip = (s) => s.replace(/\b(am_proc_start|am_proc_died|am_kill|am_crash|am_anr|am_wtf|killinfo)\b/g, '').replace(new RegExp(PKG.replace(/[\\^$.*+?()[\]{}|-]/g, '\\$&'), 'g'), '');
+  const TOURFIX_SA_BRANCH = ["if ($Cmd.StartsWith('p=', [System.StringComparison]::Ordinal)) {", "if ($Cmd -cmatch '^p=([0-9]{1,9}); ') {", '$tp = Get-TourPullCmd $Matches[1]', 'if (-not $tp) { return $false }', 'return (Test-Ordinal $Cmd $tp)', '}', 'return $false', '}'];
+  const TOURFIX_RM = "'^rm -f /data/local/tmp/adbwalk-(raw|cand)\\.txt\\z',";
+  const saNoTour = (st) => { const k = st.indexOf("if ($Cmd -cmatch '[^\\x20-\\x7E]') { return $false }"); return k > 0 && JSON.stringify(st.slice(k + 1, k + 1 + TOURFIX_SA_BRANCH.length)) === JSON.stringify(TOURFIX_SA_BRANCH) ? st.slice(0, k + 1).concat(st.slice(k + 1 + TOURFIX_SA_BRANCH.length)) : ['#MISSING the p= branch']; };
   const k1 = {
     reExact: DL.filter((x) => x === RE_LINE).length === 1 && reOfScript === EXPECT_RE,
     cmdExact: DL.filter((x) => x === CMD_LINE).length === 1,
     oneAssignEach: countOf(D, '$script:WatchEventRe =') === 1 && countOf(D, '$script:WatchEventsCmd =') === 1,
     inPipedOnce: countOf(piped, '$script:WatchEventsCmd,') === 1,
     usedOnly: countOf(fn('Save-WatchEvidence'), '$script:WatchEventsCmd') === 1 && countOf(D, '$script:WatchEventsCmd') === 3,   // the assignment, PipedCmds, Save-WatchEvidence
-    shellSafe: !/['$`]/.test(EXPECT_RE) && EXPECT_RE.includes(PKG.replace(/\./g, '\\.')),
+    shellSafe: !/['$`]/.test(EXPECT_RE) && EXPECT_RE.includes(PKG.replace(/[\\^$.*+?()[\]{}|-]/g, '\\$&')),
     // ★ memtour re-base (2026-11-28; after a look at `git diff e3d69266 -- scripts/device/adb-walk.ps1`): the ShellAllow block = the base + EXACTLY the two ShellAllow statements of the step mem-tour (the memtag start and the HIDDEN trim), each once, matched by equality; without them the block hashes to the base value again
-    shellAllowFrozen: (() => { const MEMTOUR = ["('^am start -n ' + $ce + ' --es memtag s[0-5]( --es gc 1)?\\z'),", "('^am send-trim-memory ' + $pe + ' HIDDEN\\z'),"]; const st = lines(shellAllow); return MEMTOUR.every((a) => st.filter((l) => l === a).length === 1) && sha(st.filter((l) => !MEMTOUR.includes(l)).join('\n')) === BASE_SHELLALLOW_SHA; })(),
-    checkersFrozen: ['Test-ShellAllowed', 'Assert-AdbCommand', 'Get-LogPullCmd', 'Test-LocalPullTarget'].every((n) => fn(n).length > 0 && shaFn(n) === BASE_SHA[n]),
+    // ★ tourfix re-base (after a look at `git diff e2cc4ca9 -- scripts/device/adb-walk.ps1`): + EXACTLY the rm line of the two tour pull files (once); Test-ShellAllowed = the base + exactly the 8 statements of the `p=` branch right after the printable-ASCII check
+    shellAllowFrozen: (() => { const MEMTOUR = ["('^am start -n ' + $ce + ' --es memtag s[0-5]( --es gc 1)?\\z'),", "('^am send-trim-memory ' + $pe + ' HIDDEN\\z'),", TOURFIX_RM]; const st = lines(shellAllow); return MEMTOUR.every((a) => st.filter((l) => l === a).length === 1) && sha(st.filter((l) => !MEMTOUR.includes(l)).join('\n')) === BASE_SHELLALLOW_SHA; })(),
+    checkersFrozen: ['Assert-AdbCommand', 'Get-LogPullCmd', 'Test-LocalPullTarget'].every((n) => fn(n).length > 0 && shaFn(n) === BASE_SHA[n]) && sha(saNoTour(lines(fn('Test-ShellAllowed'))).join('\n')) === BASE_SHA['Test-ShellAllowed'],   // re-based for tourfix: Test-ShellAllowed without the `p=` branch
     cutJs: cutBad.length === 0,
     alphabetOnly: hostile.map(([l]) => cut(l)).filter(Boolean).every((s) => /^[0-9 :.,\[\]\-]*[A-Z][0-9 :.,\[\]\-]*$/.test(strip(s))),
   };
   ok(F(k1).length === 0,
-    '★ walktools2 B (k1 allowlist): the ONE new command shape is the exact whole string logcat -d -b events -v threadtime | grep -o -E \'<the held pattern>\' > /data/local/tmp/adbwalk-log.txt, in PipedCmds once and used only by Save-WatchEvidence; the pattern holds no quote, $ or backtick and names the pinned package; ShellAllow (the base + exactly the two memtour strings, re-based after a look at the diff), Test-ShellAllowed, Assert-AdbCommand, Get-LogPullCmd and Test-LocalPullTarget are byte-identical to the base; run in JavaScript the pattern lets through only times, pids, one priority letter, the six am_* tags / killinfo, the pinned package and numeric fields (a crash message, a kill reason, another package, a sub-process, a DOTNET line do not pass) — failing: ' + JSON.stringify(F(k1)) + ' ' + JSON.stringify(cutBad));
+    '★ walktools2 B (k1 allowlist): the ONE new command shape is the exact whole string logcat -d -b events -v threadtime | grep -o -E \'<the held pattern>\' > /data/local/tmp/adbwalk-log.txt, in PipedCmds once and used only by Save-WatchEvidence; the pattern holds no quote, $ or backtick and names the pinned package; ShellAllow (the base + exactly the two memtour strings and the tourfix rm line of the two tour pull files, re-based after a look at the diff), Test-ShellAllowed (but for the 8 statements of the tourfix `p=` branch), Assert-AdbCommand, Get-LogPullCmd and Test-LocalPullTarget are byte-identical to the base; run in JavaScript the pattern lets through only times, pids, one priority letter, the six am_* tags / killinfo, the pinned package and numeric fields (a crash message, a kill reason, another package, a sub-process, a DOTNET line do not pass) — failing: ' + JSON.stringify(F(k1)) + ' ' + JSON.stringify(cutBad));
 
   /* ── k2 · opt-in ── */
   const listOf = (prefix) => { const i = D.indexOf(prefix); if (i < 0) return null; const e = D.indexOf(')', i); return [...D.slice(i, e).matchAll(/'([a-z0-9-]+)'/g)].map((m) => m[1]); };
@@ -247,7 +251,7 @@ export default async function (h) {
     noRawLine: !/\$line|\.Msg\b/.test(wr + rows) && !/Msg\s*=/.test(rapp) && has(rapp, '$shape = Get-WatchShape ($line.Substring($m.Index + $m.Length))') && has(pfn('Invoke-Main'), "foreach ($wf in $watchFacts) { [void]$md.Append('- ' + (Format-MdCell ([string]$wf)) + \"`n\") }"),
     shapeWordsFixed: (pfn('Get-WatchShape').match(/return '([^']*)'/g) || []).length === 9,
     parserTakesThePhoneCut: parserTakes,
-    sameTags: tagsInParser === TAGS.join('|') && amRe.includes(PKG.replace(/\./g, '\\.')),
+    sameTags: tagsInParser === TAGS.join('|') && amRe.includes(PKG.replace(/[\\^$.*+?()[\]{}|-]/g, '\\$&')),
   };
   ok(F(k6).length === 0,
     '★ walktools2 B (k6 parserRows): the step table entry and the Invoke-Main branch; the five COUNT rows starts / in front after <n> s / ends with no kill / ends with a kill / not in front, process alive; an event counts only when its own time is in [t0, stamp2 + 60 s] and its pid is the pid of the start (no pid: a pid of an am_proc_start of the package in the window); an am_proc_start of the start is required; a kill = am_kill or killinfo; any rep that cannot be read makes every row "no data"; Get-WatchRep and Get-WatchRows never touch a raw line, the app-log reader keeps a count, a stamp and a fixed shape word; the parser regexes take every line the phone cut lets through and name the same six tags and the package — failing: ' + JSON.stringify(F(k6)));

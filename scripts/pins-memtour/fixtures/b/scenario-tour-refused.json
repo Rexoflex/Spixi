@@ -1,0 +1,1 @@
+{ "note": "tourfix r2: the 1st tour pull (s0 final pull) writes a phone log whose first line the walk's pattern refuses (the PC-side line check)", "tourPull": { "1": { "refusedLine": true } } }

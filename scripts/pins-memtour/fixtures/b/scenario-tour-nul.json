@@ -1,0 +1,1 @@
+{ "note": "tourfix r2: the 1st tour pull (s0 final pull): a NUL line first in raw (no literal) and a NUL line as the first candidate; with -a the pull is the same as without them", "tourPull": { "1": { "nulRaw": true, "nulCand": true } } }

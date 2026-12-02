@@ -41,7 +41,13 @@
  *   b9 definitions — each new function is defined exactly once (names ignore case)
  *   b10 ps51       — the script is ASCII with no BOM, and the new functions use none of ?? ?. && || -AsHashtable -Parallel
  *                    GetRelativePath -AsByteStream (Windows PowerShell 5.1 runs the walk; text only: it does not prove 5.1 parses it)
- * Deliberate breaks (#802): the builder's report, one one-token mutation per key in a full copy of the tree. */
+ * Deliberate breaks (#802): the builder's report, one one-token mutation per key in a full copy of the tree.
+ * Re-based for tourfix (contract docs/contract-tourfix.md; after a look at `git diff e2cc4ca9 -- scripts/device/`): b1 admits EXACTLY the
+ *   batch's two allowlist additions — the ShellAllow line `'^rm -f /data/local/tmp/adbwalk-(raw|cand)\.txt\z'` (once, right after the old
+ *   rm line; 33 -> 34) and the `p=` branch of Test-ShellAllowed (TOURFIX_SA_BRANCH: exactly these 8 statements, right after the
+ *   printable-ASCII check; without them the function hashes to the base again); b7 admits the three new timing keys memTourPullSec 45,
+ *   memTourPartOpens 8, memTourPartViewer 4 and their ranges (5..300, 1..50, 1..20) appended to MemTourKeys. Every other check of b1 and b7
+ *   is unchanged; the tour pull itself is pinned by scripts/pins-tourfix/a-pull.mjs. */
 import { createHash } from 'node:crypto';
 
 const sha = (x) => createHash('sha256').update(x).digest('hex');
@@ -62,10 +68,10 @@ const psMatch = (t, from) => {   // the first {...} at/after `from`; skips '..' 
   }
   return null;
 };
-const fnPS = (t, name) => { const m = new RegExp('^function ' + name.replace(/-/g, '\\-') + '\\b', 'm').exec(t); return m ? (psMatch(t, m.index) || '') : ''; };
+const fnPS = (t, name) => { const m = new RegExp('^function ' + name.replace(/[\\^$.*+?()[\]{}|-]/g, '\\$&') + '\\b', 'm').exec(t); return m ? (psMatch(t, m.index) || '') : ''; };
 const lines = (t) => t.split('\n').map((l) => l.trim()).filter(Boolean);
 const countOf = (t, s) => t.split(s).length - 1;
-const defs = (t, n) => (t.match(new RegExp('^function ' + n.replace(/-/g, '\\-') + '\\b', 'gmi')) || []).length;
+const defs = (t, n) => (t.match(new RegExp('^function ' + n.replace(/[\\^$.*+?()[\]{}|-]/g, '\\$&') + '\\b', 'gmi')) || []).length;
 
 const PKG = 'com.ixilabs.spixi.dev';
 const COMP = PKG + '/crc64e0b33a801f5f9986.MainActivity';
@@ -96,6 +102,13 @@ export const NEW_ALLOW = [
   "('^am start -n ' + $ce + ' --es memtag s[0-5]( --es gc 1)?\\z')",
   "('^am send-trim-memory ' + $pe + ' HIDDEN\\z')",
 ];
+// Re-based for tourfix: the ONE new ShellAllow line (the cleanup of the two tour pull files) and the `p=` branch of Test-ShellAllowed, by exact text.
+export const TOURFIX_ALLOW = ["'^rm -f /data/local/tmp/adbwalk-(raw|cand)\\.txt\\z'"];
+export const TOURFIX_SA_BRANCH = [
+  "if ($Cmd.StartsWith('p=', [System.StringComparison]::Ordinal)) {", "if ($Cmd -cmatch '^p=([0-9]{1,9}); ') {", '$tp = Get-TourPullCmd $Matches[1]',
+  'if (-not $tp) { return $false }', 'return (Test-Ordinal $Cmd $tp)', '}', 'return $false', '}',
+];
+export const TOURFIX_SA_AFTER = "if ($Cmd -cmatch '[^\\x20-\\x7E]') { return $false }";
 export const NEW_FNS = ['Get-MemTourTapName', 'Get-MemTourDoorCmd', 'Get-MemTourStepsText', 'Get-MemTourFocus', 'New-MemTour', 'Get-MemTourDoc', 'Add-MemTourNote', 'Get-MemTourEstimateSec',
   'Invoke-MemTourShot', 'Stop-MemTourFlags', 'Assert-MemTourPid', 'Invoke-MemTourReads', 'Invoke-MemTourPull', 'Invoke-MemTourDoor', 'Invoke-MemTourFa',
   'Invoke-MemTourHome', 'Stop-MemTourUnproven', 'Invoke-MemTourS0', 'Invoke-MemTourS1', 'Read-MemTourOpenLog', 'Invoke-MemTourTop', 'Invoke-MemTourViewer',
@@ -138,6 +151,10 @@ export default async function (h) {
   const F = (o) => Object.entries(o).filter(([, v]) => v !== true).map(([k]) => k);
   const has = (t, s) => t.includes(s);
   const shaFn = (n) => sha(lines(fn(n)).join('\n'));
+  // re-based for tourfix: Test-ShellAllowed = the base + exactly the 8 statements of the `p=` branch right after the printable-ASCII check (else '' = red)
+  const saBase = () => { const l = lines(fn('Test-ShellAllowed')); const k = l.indexOf(TOURFIX_SA_AFTER);
+    if (k < 0 || l.filter((x) => x === TOURFIX_SA_AFTER).length !== 1 || JSON.stringify(l.slice(k + 1, k + 1 + TOURFIX_SA_BRANCH.length)) !== JSON.stringify(TOURFIX_SA_BRANCH)) return '';
+    return sha(l.slice(0, k + 1).concat(l.slice(k + 1 + TOURFIX_SA_BRANCH.length)).join('\n')); };
   const DL = lines(D);
   const NEWBODY = NEW_FNS.map(fn).join('\n');
 
@@ -147,9 +164,9 @@ export default async function (h) {
   const piped = iP < 0 ? '' : allow.slice(iP, allow.indexOf('$pe = ', iP));
   const iS = allow.indexOf('$script:ShellAllow = @(');
   const saLines = iS < 0 ? [] : lines(allow.slice(iS)).slice(1, -2).map((x) => x.replace(/,$/, ''));
-  const oldEntries = saLines.filter((x) => !NEW_ALLOW.includes(x));
+  const oldEntries = saLines.filter((x) => !NEW_ALLOW.includes(x) && !TOURFIX_ALLOW.includes(x));
   const expand = (line) => {   // the PowerShell entry -> a JavaScript regex (the escaped package, \z -> $)
-    const pe = PKG.replace(/\./g, '\\.'), ce = pe + '/[A-Za-z0-9_.]+';
+    const pe = PKG.replace(/[\\^$.*+?()[\]{}|-]/g, '\\$&'), ce = pe + '/[A-Za-z0-9_.]+';
     const parts = line.replace(/^\(|\)$/g, '').split(' + ').map((p) => (p === '$ce' ? ce : p === '$pe' ? pe : p.replace(/^'|'$/g, '')));
     return new RegExp(parts.join('').replace(/\\z$/, '$'));
   };
@@ -162,16 +179,17 @@ export default async function (h) {
   const badHid = ['COMPLETE', 'BACKGROUND', 'MODERATE', 'RUNNING_LOW', 'RUNNING_CRITICAL', 'hidden', ' HIDDEN', 'HIDDENX'].map((x) => 'am send-trim-memory ' + PKG + ' ' + x).concat(['am send-trim-memory com.ixilabs.spixi HIDDEN']);
   const jsBad = [...goodTag.filter((c) => !reTag.test(c)), ...badTag.filter((c) => reTag.test(c) || reHid.test(c)), ...(reHid.test('am send-trim-memory ' + PKG + ' HIDDEN') ? [] : ['HIDDEN refused']), ...badHid.filter((c) => reHid.test(c) || reTag.test(c))];
   const b1 = {
-    twoNewOnce: NEW_ALLOW.every((x) => saLines.filter((y) => y === x).length === 1) && saLines.length === 33,
+    twoNewOnce: NEW_ALLOW.every((x) => saLines.filter((y) => y === x).length === 1) && saLines.length === 34,   // re-based for tourfix: 33 -> 34 (tourfixRm)
+    tourfixRm: saLines.filter((y) => y === TOURFIX_ALLOW[0]).length === 1 && saLines[saLines.indexOf(TOURFIX_ALLOW[0]) - 1] === "'^rm -f /data/local/tmp/adbwalk-(shot\\.png|log\\.txt)\\z'",
     oldEntriesFrozen: oldEntries.length === 31 && sha(oldEntries.join('\n')) === BASE_SHELLALLOW_ENTRIES_SHA,
     pipedFrozen: sha(lines(piped).join('\n')) === BASE_PIPED_SHA,
-    checkersFrozen: ['Test-ShellAllowed', 'Assert-AdbCommand', 'Get-LogPullCmd', 'Test-LocalPullTarget'].every((n) => fn(n).length > 0 && shaFn(n) === BASE_SHA[n]),
+    checkersFrozen: ['Assert-AdbCommand', 'Get-LogPullCmd', 'Test-LocalPullTarget'].every((n) => fn(n).length > 0 && shaFn(n) === BASE_SHA[n]) && saBase() === BASE_SHA['Test-ShellAllowed'],   // re-based for tourfix: Test-ShellAllowed without the `p=` branch
     logReFrozen: DL.filter((l) => l.startsWith('$script:LogRe ')).length === 1 && sha(DL.filter((l) => l.startsWith('$script:LogRe ')).join('\n')) === BASE_LOGRE_SHA,
     peCe: has(allow, "$pe = [regex]::Escape($script:Pkg)\n") && has(allow, "$ce = $pe + '/[A-Za-z0-9_.]+'\n"),
     jsBehaviour: jsBad.length === 0,
   };
   ok(F(b1).length === 0,
-    '★ memtour B (b1 allowlist): ShellAllow = the 31 entries of the base e3d69266 + EXACTLY the two new lines (memtag s[0-5] with an optional " --es gc 1", the HIDDEN trim of the pinned package); PipedCmds, Test-ShellAllowed, Assert-AdbCommand, Get-LogPullCmd, Test-LocalPullTarget and $script:LogRe are byte-identical to the base; run in JavaScript the new patterns accept the 12 memtag shapes and HIDDEN and refuse s6, S1, gc 0, gc before memtag, ;rm, --ez, another package and the other trim levels — failing: ' + JSON.stringify(F(b1)) + ' ' + JSON.stringify(jsBad));
+    '★ memtour B (b1 allowlist): ShellAllow = the 31 entries of the base e3d69266 + EXACTLY the two new lines (memtag s[0-5] with an optional " --es gc 1", the HIDDEN trim of the pinned package) + (re-based for tourfix) the rm line of the two tour pull files right after the old rm line; PipedCmds, Test-ShellAllowed (but for the 8 statements of the tourfix `p=` branch right after the printable-ASCII check), Assert-AdbCommand, Get-LogPullCmd, Test-LocalPullTarget and $script:LogRe are byte-identical to the base; run in JavaScript the new patterns accept the 12 memtag shapes and HIDDEN and refuse s6, S1, gc 0, gc before memtag, ;rm, --ez, another package and the other trim levels — failing: ' + JSON.stringify(F(b1)) + ' ' + JSON.stringify(jsBad));
 
   /* ── b2 · the HIDDEN trim only behind "our app is NOT in front" ── */
   const s4 = fn('Invoke-MemTourS4'), s4raw = rfn('Invoke-MemTourS4');
@@ -277,21 +295,23 @@ export default async function (h) {
   /* ── b7 · a52s.json and the ranges ── */
   let map = null; try { map = JSON.parse(rawFile('scripts/device/a52s.json')); } catch { map = null; }
   const WANT = { memTourSettleSec: 60, memTourReadGapSec: 5, memTourTrimSec: 10, memTourBackgroundSec: 60, memTourOpens: 30, memTourViewerOpens: 10, memTourTopSwipes: 8 };
+  const WANT_TOURFIX = { memTourPullSec: 45, memTourPartOpens: 8, memTourPartViewer: 4 };   // re-based for tourfix: the three keys of the tour pull and its parts
   const rest = map ? JSON.parse(JSON.stringify(map)) : null;
-  if (rest) for (const k of Object.keys(WANT)) delete rest.timing[k];
+  if (rest) for (const k of Object.keys(WANT).concat(Object.keys(WANT_TOURFIX))) delete rest.timing[k];
   const iKeys = D.indexOf('$script:MemTourKeys = [ordered]@{');
   const keysText = iKeys < 0 ? '' : lines(psMatch(D, iKeys) || '').join(' ');
   const b7 = {
     values: !!map && Object.entries(WANT).every(([k, v]) => map.timing[k] === v),
+    tourfixValues: !!map && Object.entries(WANT_TOURFIX).every(([k, v]) => map.timing[k] === v) && Object.keys(map.timing).slice(-10).join() === Object.keys(WANT).concat(Object.keys(WANT_TOURFIX)).join(),
     noMemPhotoTile: !!map && !('memPhotoTile' in map.taps),
     restIsBase: !!rest && sha(JSON.stringify(rest)) === BASE_MAP_SHA,
-    ranges: keysText === '{ memTourSettleSec = @(0, 900); memTourReadGapSec = @(0, 60); memTourTrimSec = @(0, 300); memTourBackgroundSec = @(0, 900); memTourOpens = @(1, 50); memTourViewerOpens = @(1, 20); memTourTopSwipes = @(0, 40) }',
+    ranges: keysText === '{ memTourSettleSec = @(0, 900); memTourReadGapSec = @(0, 60); memTourTrimSec = @(0, 300); memTourBackgroundSec = @(0, 900); memTourOpens = @(1, 50); memTourViewerOpens = @(1, 20); memTourTopSwipes = @(0, 40); memTourPullSec = @(5, 300); memTourPartOpens = @(1, 50); memTourPartViewer = @(1, 20) }',   // re-based for tourfix: + the three ranges
     notInTimingKeys: !/memTour/.test(DL.filter((l) => l.startsWith('$script:TimingKeys') || l.startsWith("'scrollSettleMs'") || l.startsWith("'tabSettleMs'")).join(' ')),
     usageWhenAsked: has(D, "if ($script:StepsReq -contains 'mem-tour') {\n    foreach ($mk in @($script:MemTourKeys.Keys)) {") && has(D, "if (-not (Test-IsInt $mv) -or $mv -lt $mr[0] -or $mv -gt $mr[1]) { Exit-Usage ('a52s.json timing.' + $mk + ' is not an integer ' + $mr[0] + '..' + $mr[1]) }")
       && has(D, "if ($script:Tm['memTourOpens'] -gt $script:MemTourTextSeeds) {") && DL.includes('$script:MemTourTextSeeds = 50'),
   };
   ok(F(b7).length === 0,
-    '★ memtour B (b7 map): a52s.json timing has memTourSettleSec 60, memTourReadGapSec 5, memTourTrimSec 10, memTourBackgroundSec 60, memTourOpens 30, memTourViewerOpens 10, memTourTopSwipes 8, NO taps.memPhotoTile, and every other value equal to the base map; the script checks the seven keys (whole numbers in their ranges, memTourOpens at most the 50 text seed chats) only when mem-tour is named, outside TimingKeys — failing: ' + JSON.stringify(F(b7)));
+    '★ memtour B (b7 map): a52s.json timing has memTourSettleSec 60, memTourReadGapSec 5, memTourTrimSec 10, memTourBackgroundSec 60, memTourOpens 30, memTourViewerOpens 10, memTourTopSwipes 8 (re-based for tourfix: then memTourPullSec 45, memTourPartOpens 8, memTourPartViewer 4, last, with the ranges 5..300, 1..50, 1..20), NO taps.memPhotoTile, and every other value equal to the base map; the script checks the seven keys (whole numbers in their ranges, memTourOpens at most the 50 text seed chats) only when mem-tour is named, outside TimingKeys — failing: ' + JSON.stringify(F(b7)));
 
   /* ── b8 · the reused helpers are unchanged ── */
   const helpers = ['Invoke-FileShot', 'Invoke-FileReset', 'Find-Renderer', 'Save-Meminfo', 'Save-Log', 'Wait-FileGate', 'Test-AppFront', 'Invoke-EnsureHome', 'Reset-AppToChats', 'Get-FlagStates', 'Stop-Flags', 'Test-ApkName'];

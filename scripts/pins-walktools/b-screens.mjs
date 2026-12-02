@@ -29,6 +29,7 @@
  *                    VALUES are not pinned (the operator block fills them); the proposed values of the mechanisms doc are valid; the rule texts reject what
  *                    they must (both forms, unknown / duplicate name, 5 sets, sets on another screen)
  *   k8 definitions — each new function is defined exactly once
+ * ★ tourfix re-base (after a look at `git diff e2cc4ca9 -- scripts/device/adb-walk.ps1`): k6 allowlistFrozen admits exactly the rm line of the two tour pull files in Initialize-Allowlist and the 8 statements of the `p=` branch of Test-ShellAllowed (right after the printable-ASCII check); nothing else of this pin moved.
  * ★ memtour re-base (2026-11-28; after a look at `git diff e3d69266 -- scripts/device/adb-walk.ps1`): k6 allowlistFrozen = the base + exactly the three statements `$script:WatchEventsCmd,` and the two memtour ShellAllow strings (each once, matched by equality); nothing else of this pin moved.
  * ★ walktools2 re-base (2026-11-23; after a look at the diff, #1596 / #1634): screens.home may hold sets too (k2 gapRule / usageBlock, k7 specGap / noSetsOutsideChatViewer / rejectOtherScreen + acceptHomeSets); k6 allowlistFrozen = the base + the ONE `$script:WatchEventsCmd,` line of Initialize-Allowlist.
  * Deliberate breaks (#802): the builder's report, one one-token mutation per key in a full copy of the tree (run with a scratch runner). */
@@ -52,7 +53,7 @@ const psMatch = (t, from) => {   // the first {...} at/after `from`; skips '..' 
   }
   return null;
 };
-const fnPS = (t, name) => { const m = new RegExp('^function ' + name.replace(/-/g, '\\-') + '\\b', 'm').exec(t); return m ? (psMatch(t, m.index) || '') : ''; };
+const fnPS = (t, name) => { const m = new RegExp('^function ' + name.replace(/[\\^$.*+?()[\]{}|-]/g, '\\$&') + '\\b', 'm').exec(t); return m ? (psMatch(t, m.index) || '') : ''; };
 const lines = (t) => t.split('\n').map((l) => l.trim()).filter(Boolean);
 const countOf = (t, s) => t.split(s).length - 1;
 const js = (re) => new RegExp(re.replace(/\\A/g, '^').replace(/\\z/g, '$'));
@@ -170,18 +171,23 @@ export default async function (h) {
   /* ── k6 · no new input ── */
   const newBody = NEW_FNS.map(fn).join('\n') + '\n' + tProbes + '\n' + tScreen;
   const shaFn = (n) => sha(lines(fn(n)).join('\n'));
-  const MEMTOUR_ALLOW = ["('^am start -n ' + $ce + ' --es memtag s[0-5]( --es gc 1)?\\z'),", "('^am send-trim-memory ' + $pe + ' HIDDEN\\z'),"];   // memtour: the memtag intent (s0 .. s5, gc 1 only as the tail) and the HIDDEN trim; EXACTLY these two, by equality
+  const MEMTOUR_ALLOW = ["('^am start -n ' + $ce + ' --es memtag s[0-5]( --es gc 1)?\\z'),", "('^am send-trim-memory ' + $pe + ' HIDDEN\\z'),"];
+  // ★ tourfix re-base (after a look at `git diff e2cc4ca9 -- scripts/device/adb-walk.ps1`): Initialize-Allowlist + exactly ONE more statement, the rm line of the two tour pull files (once); Test-ShellAllowed = the base + exactly the 8 statements of the `p=` branch right after the printable-ASCII check
+  const TOURFIX_SA_BRANCH = ["if ($Cmd.StartsWith('p=', [System.StringComparison]::Ordinal)) {", "if ($Cmd -cmatch '^p=([0-9]{1,9}); ') {", '$tp = Get-TourPullCmd $Matches[1]', 'if (-not $tp) { return $false }', 'return (Test-Ordinal $Cmd $tp)', '}', 'return $false', '}'];
+  const TOURFIX_RM = "'^rm -f /data/local/tmp/adbwalk-(raw|cand)\\.txt\\z',";
+  const saNoTour = (st) => { const k = st.indexOf("if ($Cmd -cmatch '[^\\x20-\\x7E]') { return $false }"); return k > 0 && JSON.stringify(st.slice(k + 1, k + 1 + TOURFIX_SA_BRANCH.length)) === JSON.stringify(TOURFIX_SA_BRANCH) ? st.slice(0, k + 1).concat(st.slice(k + 1 + TOURFIX_SA_BRANCH.length)) : ['#MISSING the p= branch']; };   // memtour: the memtag intent (s0 .. s5, gc 1 only as the tail) and the HIDDEN trim; EXACTLY these two, by equality
   const k6 = {
     // ★ walktools2 re-base (2026-11-23): Test-ShellAllowed, Assert-AdbCommand and Get-LogPullCmd stay byte-identical to the base; Initialize-Allowlist = the base + exactly ONE statement, `$script:WatchEventsCmd,` (once): without that line its statements hash to the base value again (the exact string of the command is held by pins-walktools2/b-coldwatch k1)
     allowlistFrozen: Object.entries(ALLOWLIST_FN_SHA).every(([n, s]) => fn(n).length > 0 && (n === 'Initialize-Allowlist'
-      ? (() => { const st = lines(fn(n)); const ADDED = ['$script:WatchEventsCmd,', ...MEMTOUR_ALLOW]; return ADDED.every((a) => st.filter((l) => l === a).length === 1) && sha(st.filter((l) => !ADDED.includes(l)).join('\n')) === s; })()   // ★ memtour re-base (2026-11-28; after a look at the diff): the base + exactly THREE statements, each once (WatchEventsCmd and the two memtour ShellAllow strings)
+      ? (() => { const st = lines(fn(n)); const ADDED = ['$script:WatchEventsCmd,', ...MEMTOUR_ALLOW, TOURFIX_RM]; return ADDED.every((a) => st.filter((l) => l === a).length === 1) && sha(st.filter((l) => !ADDED.includes(l)).join('\n')) === s; })()   // ★ memtour re-base (2026-11-28; after a look at the diff): the base + exactly THREE statements, each once (WatchEventsCmd and the two memtour ShellAllow strings)
+      : n === 'Test-ShellAllowed' ? sha(saNoTour(lines(fn(n))).join('\n')) === s   // re-based for tourfix: without the `p=` branch
       : shaFn(n) === s)),
     newFunctionsSendNothing: NEW_FNS.every((n) => fn(n).length > 0) && !/Invoke-(Shell|ShellReq|Adb|CalInput|Back)|Assert-AdbCommand|Start-Process|adb\b/.test(newBody),
     noVerbWords: !/input text|input tap|input swipe|keyevent|pm clear|uninstall|reboot|rm -r|\bsu\b|am start|force-stop|settings put/i.test(newBody),
     noNewVerbInUsageBlock: !/Invoke-(Shell|Adb)/.test(blockText),
   };
   ok(F(k6).length === 0,
-    '★ walktools B (k6 noNewInput): NO new adb command shape and no typed input (walktools2 re-base: Initialize-Allowlist = the base + the ONE PipedCmds line `$script:WatchEventsCmd,`; memtour re-base: + exactly the two ShellAllow strings of the step mem-tour, `--es memtag s[0-5]( --es gc 1)?` and `am send-trim-memory <pkg> HIDDEN`) — Initialize-Allowlist, Test-ShellAllowed, Assert-AdbCommand and Get-LogPullCmd are byte-identical to the base (SHA-256 of their statements); the five new functions plus Test-Probes / Test-Screen send nothing (no Invoke-Shell / Invoke-Adb / Invoke-CalInput) and hold no verb word of the safety list; the load-time block sends nothing — failing: ' + JSON.stringify(F(k6)));
+    '★ walktools B (k6 noNewInput): NO new adb command shape and no typed input (walktools2 re-base: Initialize-Allowlist = the base + the ONE PipedCmds line `$script:WatchEventsCmd,`; memtour re-base: + exactly the two ShellAllow strings of the step mem-tour, `--es memtag s[0-5]( --es gc 1)?` and `am send-trim-memory <pkg> HIDDEN`; tourfix re-base: + the rm line of the two tour pull files, and the 8 statements of the `p=` branch of Test-ShellAllowed) — Initialize-Allowlist, Test-ShellAllowed, Assert-AdbCommand and Get-LogPullCmd are byte-identical to the base (SHA-256 of their statements); the five new functions plus Test-Probes / Test-Screen send nothing (no Invoke-Shell / Invoke-Adb / Invoke-CalInput) and hold no verb word of the safety list; the load-time block sends nothing — failing: ' + JSON.stringify(F(k6)));
 
   /* ── k7 · the real map under the rules (re-implemented in JS) ── */
   const hexRe = js((/-cnotmatch '(\^#\[0-9A-Fa-f\]\{6\}\\z)'/.exec(listGap) || [])[1] || '(?!)');
@@ -255,7 +261,7 @@ export default async function (h) {
     '★ walktools B (k7 realMap): scripts/device/a52s.json parses and every screen in it is valid under the rules of Get-ScreenGap (re-implemented in JavaScript with the hex and name regexes cut out of the script text); only home, chat and viewer may hold sets (walktools2 re-base), accountScrolled stays in the old form, no screen holds both forms; the proposed chat / viewer sets of the mechanisms doc are valid; both forms, an unknown / wrong-case / missing / duplicate name, 5 and 0 sets, sets on any other screen and a bad set are all rejected with the old and the new texts — the VALUES of the map are NOT pinned (the operator block fills them) — failing: ' + JSON.stringify(F(k7)));
 
   /* ── k8 · each new function once ── */
-  const defs = (n) => (D.match(new RegExp('^function ' + n.replace(/-/g, '\\-') + '\\b', 'gmi')) || []).length;
+  const defs = (n) => (D.match(new RegExp('^function ' + n.replace(/[\\^$.*+?()[\]{}|-]/g, '\\$&') + '\\b', 'gmi')) || []).length;
   const k8 = Object.fromEntries(NEW_FNS.concat(['Get-ScreenGap', 'Test-Probes', 'Test-Screen']).map((n) => [n + ' once', defs(n) === 1]));
   ok(F(k8).length === 0,
     '★ walktools B (k8 definitions): Test-HasField, Get-ProbeListGap, Get-ScreenProbeSets, Test-ProbeSetPixels, Get-ProbeVerdict, Get-ScreenGap, Test-Probes and Test-Screen are each defined exactly ONCE (a later definition of the same name, names ignore case, would replace the one the other keys read) — failing: ' + JSON.stringify(F(k8)));

@@ -3,8 +3,8 @@
 // Linux paths; the rules are separator-agnostic (Path.*). NOT shown here: Platforms/Windows/WebViewStoreFolder.cs (the
 // file I/O, the process variable, the log line) and the call sites — Windows-only; the source pins read those.
 // DELIBERATE BREAKS (one mutation each in a copy of WebViewStoreRules.cs, then node scripts/run-csh.mjs; the red test):
-//   b1 isId `[0-9a-f]` → `[0-9a-fA-F]` [is_id_exactly_32_lower_hex]
-//   b2 isInside: `if (full(path!) == full(parent!)) return true;` first in the try [is_inside_strict_child_only]
+//   b1 isId `[0-9a-f]` → `[0-9a-fA-F]` [is_id_exactly_32_lower_hex, read_id_trims_and_refuses_junk, folder_only_for_an_id]
+//   b2 isInside: `if (full(path!) == full(parent!)) return true;` first in the try [is_inside_strict_child_only, wipe_targets_refuses_a_new_folder_outside_root]
 //   b3 wipeTargets: the newFolder's ` && !same(newFolder, inUse, ignoreCase)` removed [wipe_targets_never_the_one_in_use]
 //   b4 StoreVarGuard.launch: `try { start(); } finally { set(o); }` → `start(); set(o);` [guard_launch_restores_after_a_throw]
 //   b5 StoreVarGuard.reassert: `Owned != null && ` removed [guard_reassert_not_owned_keeps_a_user_value]

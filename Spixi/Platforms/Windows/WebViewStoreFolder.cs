@@ -66,18 +66,18 @@ public static class WebViewStoreFolder
         return id;
     }
 
-    /** The id in the file, or null: absent (FileNotFound / DirectoryNotFound only), longer than IdMaxBytes or not an id. Every
-     *  other failure THROWS on (the set-up fails closed for this run and keeps the id for the next; a passing fault never
-     *  replaces a good id). One handle: the length checked and at most IdMaxBytes read from it. Never writes. */
+    /** The id in the file, or null: absent (FileNotFound only), longer than IdMaxBytes or not an id. Every other failure
+     *  THROWS on, also a file another process holds open for writing (the set-up fails closed for this run and keeps the id
+     *  for the next). One handle: the length checked and at most IdMaxBytes read from it; a UTF-8 BOM is skipped. Never writes. */
     private static string? readIdFile()
     {
         try
         {
-            using var fs = new FileStream(idFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var fs = new FileStream(idFile, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
             byte[] buf = new byte[WebViewStoreRules.IdMaxBytes];
-            return fs.Length <= WebViewStoreRules.IdMaxBytes ? WebViewStoreRules.readId(System.Text.Encoding.UTF8.GetString(buf, 0, fs.ReadAtLeast(buf, buf.Length, false))) : null;
+            return fs.Length <= WebViewStoreRules.IdMaxBytes ? WebViewStoreRules.readId(System.Text.Encoding.UTF8.GetString(buf, 0, fs.ReadAtLeast(buf, buf.Length, false)).TrimStart('\uFEFF')) : null;
         }
-        catch (Exception e) when (e is FileNotFoundException || e is DirectoryNotFoundException) { return null; }
+        catch (FileNotFoundException) { return null; }
     }
 
     /** Starts another program without the variable: the started program must not inherit this store. */

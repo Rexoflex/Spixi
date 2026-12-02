@@ -13,8 +13,8 @@
  *                      named twice in ALL the C# under Spixi/Platforms/Windows/ (the guard's lambda and setUp's catch)
  *   w4 id-path         the id file is `Path.Combine(Config.spixiUserFolder, WebViewStoreRules.IdFileName)`; every call of
  *                      `WebViewStoreRules.folder(` takes `localAppData, readIdFile() ?? writeNewId()` or `localAppData, readIdFile()`;
- *                      readIdFile opens the file ONCE (a FileStream), reads at most IdMaxBytes, passes the text through readId and catches
- *                      only FileNotFound / DirectoryNotFound (every other failure fails the set-up closed and never replaces a good id)
+ *                      readIdFile opens the file ONCE (a FileStream that shares no write), reads at most IdMaxBytes, passes the text
+ *                      through readId and catches only FileNotFound (every other failure fails the set-up closed and keeps the id)
  *   w5 launch          every `Process.Start(` of the C# under Spixi/Platforms/Windows/ stands inside the argument of
  *                      `WebViewStoreFolder.launch(` (today: SFileOperations.open only), and launch delegates to `guard.launch(start)`
  *   w6 cancel          the handler subscribes `core.LaunchingExternalUriScheme` once, only under `if (WebViewStoreFolder.owned)` after an
@@ -121,7 +121,7 @@ export function keys(t) {
   r.w4 = count(folder, 'private static string idFile => Path.Combine(Config.spixiUserFolder, WebViewStoreRules.IdFileName);') === 1
     && count(folder, 'idFile') >= 2 && count(folder, 'Config.spixiUserFolder') === 1
     && folderCalls.length === 2 && folderCalls.every((c) => c.args === 'localAppData, readIdFile() ?? writeNewId()' || c.args === 'localAppData, readIdFile()')
-    && readId === '{ try { using var fs = new FileStream(idFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete); byte[] buf = new byte[WebViewStoreRules.IdMaxBytes]; return fs.Length <= WebViewStoreRules.IdMaxBytes ? WebViewStoreRules.readId(System.Text.Encoding.UTF8.GetString(buf, 0, fs.ReadAtLeast(buf, buf.Length, false))) : null; } catch (Exception e) when (e is FileNotFoundException || e is DirectoryNotFoundException) { return null; } }'
+    && readId === "{ try { using var fs = new FileStream(idFile, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete); byte[] buf = new byte[WebViewStoreRules.IdMaxBytes]; return fs.Length <= WebViewStoreRules.IdMaxBytes ? WebViewStoreRules.readId(System.Text.Encoding.UTF8.GetString(buf, 0, fs.ReadAtLeast(buf, buf.Length, false)).TrimStart('\\uFEFF')) : null; } catch (FileNotFoundException) { return null; } }"
     && count(allWin, 'WebViewStoreRules.folder(') === 2
     && count(folder, 'File.ReadAllText(') === 0 && count(folder, 'WebViewStoreRules.readId(') === 1 && count(allWin, 'new FileStream(idFile') === 1
     && body(folder, 'private static string writeNewId()').includes('WebViewStoreRules.newId(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16))');
@@ -200,7 +200,7 @@ const TEXT = {
   w1: 'CreatePlatformView is exactly `WebViewStoreFolder.ensure(); return base.CreatePlatformView();` (the variable is set before any WebView2 environment)',
   w2: 'setUp makes the folder, THEN guard.own(folder) (the variable LAST; the one `guard.own(` of the file); its catch removes the variable',
   w3: 'the switch OFF branch of ensure() is the line `lineOld` with no setUp; OFF with a variable not ours → inUse null; SetEnvironmentVariable only in the guard\'s lambda and setUp\'s catch (all Windows C#)',
-  w4: 'the id file is Config.spixiUserFolder + IdFileName; only `readIdFile() ?? writeNewId()` / `readIdFile()` reaches folder(; a read only up to IdMaxBytes, through readId, with no catch',
+  w4: 'the id file is Config.spixiUserFolder + IdFileName; only `readIdFile() ?? writeNewId()` / `readIdFile()` reaches folder(; a read only up to IdMaxBytes on one handle that shares no write, through readId, catching only FileNotFound',
   w5: 'every Process.Start( under Spixi/Platforms/Windows/ is inside WebViewStoreFolder.launch(; launch delegates to guard.launch(start)',
   w6: 'the external-scheme handler is subscribed only when the variable is ours (after an unconditional -=), and its body is `args.Cancel = true`',
   w7: 'one `WebViewStoreWipe.run();` in wipeEverything, after the wallet delete (the balances line); run() calls only wipeOtherStores() under #if WINDOWS; the one Directory.Delete takes a path of wipeTargets',

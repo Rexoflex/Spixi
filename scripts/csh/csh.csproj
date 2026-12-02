@@ -113,6 +113,7 @@
     <Compile Include="../../Spixi/Utils/AppIconRules.cs" />   <!-- macfixa item 2 (P122): the home screen's small mini-app icon copies — the pure rules and the cache (tests: AppIconTests.cs; AppIconReencode.homeIcon calls it) -->
     <Compile Include="../../Spixi/Utils/TrimRules.cs" />   <!-- the trim levels (tests: LifeTests.cs) -->
     <Compile Include="../../Spixi/Utils/MemoryFlagsLine.cs" />   <!-- memlean: the dev state line of MemoryFlags (SpixiFlags.cs calls it inside #if SPIXI_DEV_COEXIST; tests: MemoryFlagsTests.cs) -->
+    <Compile Include="../../Spixi/Utils/MemCollectRules.cs" />   <!-- memlean L1 (MemCollect): the background-entry gate and the trim levels that collect (tests: MemCollectTests.cs; BackgroundMemory.cs calls it on Android only) -->
     <Compile Include="../../Spixi/Utils/CacheTrimRules.cs" />   <!-- memlean L2: the cache trim's level rule and shell keep list (tests: CacheTrimTests.cs) -->
     <Compile Include="../../Spixi/Utils/MediaPushRules.cs" />   <!-- the chat page's picture-push value and media cap words (tests: MediaPushTests.cs; SingleChatPage.MediaOrigin.cs calls it) -->
     <Compile Include="../../Spixi/Utils/MediaGrants.cs" />   <!-- the media origin's grant table: the URL grammar, the owner binding, the document, the caps (tests: MediaGrantsTests.cs) -->

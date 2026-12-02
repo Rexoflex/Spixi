@@ -35,7 +35,7 @@ moment (no fetch) · `:8291` `setOfferPreview` (local data:).
 
 ## 2 · Walk
 Sheet: `docs/walk-mediagate.md` = the Artifact "Spixi walk — mediagate" (https://claude.ai/artifact/3tJBCbYvu8GaHydPUZyc6T, version
-`1796236814-7467`; rebuild it from the sheet and republish after any change) — 15 cards: S-0 … S-3, W-BUILD, W-3, W-4, W-5,
+`1796237768-9e22`; rebuild it from the sheet and republish after any change) — 15 cards: S-0 … S-3, W-BUILD, W-3, W-4, W-5,
 W-6, W-END, A-0, A-BUILD, A-1, A-2, I-1; Windows + Android; Apple later. Result: owed (train 4). W-6 and A-2 (the switch OFF) are
 N/A by design (#2287). No card copies, removes or puts back a page store (#2292): Off is set in S-1, the empty store comes from
 S-3's wipe (or `winstore`'s FIRST start with this data folder; on a re-walk W-3 proves only the Off).

@@ -136,4 +136,4 @@ ab9007c8de327957 · `Spixi/Resources/Raw/html/chat.html` a503237047f5cb5c · `sc
 `scripts/pins-mediagate/a-shell.mjs` 95be348adab7bc2e · `b-page.mjs` 90f09eb3deed495e · `breaks.mjs` b5387876476305c9 ·
 `scripts/pins-s4/fixr4.mjs` be5c76bf47513f1c · `scripts/smoke-test.mjs` c15031cd215b0437. The app code is unchanged since the
 full smoke of `d64f5496` (`smoke test CLEAN — 8044 pass`); after it only a pin's row text and comments changed (rounds 2–3), so
-the full smoke runs once more on the final tree before the push (its line: below).
+the full smoke ran once more on the final tree before the push: `smoke test CLEAN — 8044 pass` (0 failures) on `a4b10d12`.

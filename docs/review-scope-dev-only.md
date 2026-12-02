@@ -15,6 +15,7 @@ Scope: every `Spixi/**/*.cs` file that `isAppCs` of the lib accepts (it leaves o
 | `Spixi/Utils/ColdStartRules.cs` | 124 | 2 | The pure half of the developer cold-start marks (`[P1] cold <token> t=<ms>`). |
 | `Spixi/Utils/DevLogTail.cs` | 118 | 4 | Mirrors Core's `ixian.log` file to logcat on Android developer builds. |
 | `Spixi/Utils/MemProbe.cs` | 54 | 4 | The memory readings of the adb script: the `memtag` intent extra logs one `[P1] mem` line. |
+| `Spixi/Utils/MemoryFlagsLine.cs` | 7 | 2 | The developer-build state line of the three memory switches of `memlean` (`[P1] flags memlean …`); added by merge train 4 (the file came with `memlean`, the list with `s1devfiles`). |
 | `Spixi/Utils/PerfB1ExtraRules.cs` | 69 | 2 | Parses the `perfb1flags` launch-intent extra that sets the four batch-1a switches. |
 | `Spixi/Utils/SDevSeed.cs` | 690 | 2 | The seed harness: deterministic contacts with history written through the real message store. |
 | `Spixi/Utils/SDevSeedGuard.cs` | 64 | 2 | The one-request-at-a-time gate of the seed harness. |

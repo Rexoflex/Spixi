@@ -1749,14 +1749,14 @@ namespace SPIXI
          *          (Platforms/iOS/iOSWebViewHandler.createIsolatedMiniAppView). That is a
          *          separate, in-memory store: deliberately NOT one store per app, and it does
          *          not outlive the app anyway.
-         *        · Windows and MacCatalyst — no platform file overrides the data store, so
-         *          every WebView shares one, the mini-app WebView included.
-         *      What this step actually relies on is narrower and true everywhere: NO platform
-         *      file separates one SPIXI SHELL from another, so the keys this app wrote are in
-         *      one store and one shell can clear them for all of them.
-         *      ⚠ THE REVERSAL: give any shell its own data store — a WebView2
-         *      UserDataFolder or ProfileName, a WKWebsiteDataStore, an Android profile — and
-         *      "delete all data" becomes silently partial. Change this step in the same commit.
+         *        · Windows — every WebView shares ONE store, the folder the Windows handler picks
+         *          (switch WinStoreFolder ON: under local app data, one per account by the id file in
+         *          the data folder; OFF or a failed set-up: beside Spixi.exe). The push clears the
+         *          spixi.* keys of that store; WebViewStoreWipe.run() deletes the store folder this
+         *          run does NOT use (it holds an earlier build's or the other switch position's keys).
+         *        · MacCatalyst — no platform file overrides the data store.
+         *      NO platform file separates one SPIXI SHELL from another, so one shell clears the keys
+         *      of all of them; a shell with its own data store would need its own step here.
          * Then goToWelcome(). No alert: landing on welcome IS the confirmation (#288). */
         private void wipeEverything()
         {
@@ -1764,7 +1764,7 @@ namespace SPIXI
             // async EvaluateJavaScriptAsync into THIS page's WebView; queued here it runs
             // while the heavy filesystem work below is still going, long before goToWelcome
             // parks + disposes the page. (Step 6 in the enumeration; order is for safety.)
-            try { Utils.sendUiCommand(this, "wipeLocalState"); } catch (Exception ex) { Logging.error("wipe: local state push threw: " + ex); }
+            try { Utils.sendUiCommand(this, "wipeLocalState"); } catch (Exception ex) { Logging.error("wipe: local state push threw: " + ex); } WebViewStoreWipe.run();
 
             // 1. stop everything that holds files open
             try { NetworkUtils.isolate(); } catch (Exception ex) { Logging.error("wipe: isolate threw: " + ex); }

@@ -10,6 +10,9 @@ namespace Spixi.Platforms.Windows
 {
     public class WindowsWebViewHandler : WebViewHandler
     {
+        /* The store folder is set up before the first WebView exists, so every WebView2 environment reads it. */
+        protected override WebView2 CreatePlatformView() { WebViewStoreFolder.ensure(); return base.CreatePlatformView(); }
+
         protected override void ConnectHandler(WebView2 platformView)
         {
             base.ConnectHandler(platformView);
@@ -24,6 +27,12 @@ namespace Spixi.Platforms.Windows
                 core.WebResourceRequested += CoreWebView2_WebResourceRequested;
 
                 dropMiniAppPrivileges(core);   // ★ Session Safety (O-02, P37)
+
+                /* The WebView2 browser process was started with the store variable in its environment, and an external
+                 * scheme that the runtime launches by itself would hand that variable to the started app: with the
+                 * variable ours, the runtime launches nothing (C#'s own launches remove it, WebViewStoreFolder.launch). */
+                core.LaunchingExternalUriScheme -= Core_LaunchingExternalUriScheme;
+                if (WebViewStoreFolder.owned) core.LaunchingExternalUriScheme += Core_LaunchingExternalUriScheme;
 
                 /* The media origin: the handler above answers the media URLs for this WebView from here on. Never for a mini
                  * app, never with the switch OFF (MediaGrants.hostOk), never for a host this code cannot name. */
@@ -85,6 +94,8 @@ namespace Spixi.Platforms.Windows
             core.DownloadStarting -= MiniApp_DownloadStarting;   // ★ #46 r1 (R2 MINOR-5): Android / iOS parity — a mini app saves nothing
             core.DownloadStarting += MiniApp_DownloadStarting;
         }
+
+        private void Core_LaunchingExternalUriScheme(object? sender, CoreWebView2LaunchingExternalUriSchemeEventArgs args) => args.Cancel = true;
 
         // ★ Session Safety (O-02, #46 r1): a mini-app download is cancelled — no silent file in the user's Downloads folder.
         private void MiniApp_DownloadStarting(object? sender, CoreWebView2DownloadStartingEventArgs args)

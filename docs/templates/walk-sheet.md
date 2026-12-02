@@ -55,21 +55,29 @@ asked for on 2026-11-27, `claude/talk-rulings-2026-11-27-c.md`; Ctrl+F5 of 2026-
     `DirectoryNotFoundException` (#584); also not shown by the log: W-3 (10 minutes idle did not fit), W-4 (no restore),
     W-9. On Android a fresh account needs an emulator or a spare phone (`claude/talk-session-status.md`, Sessions,
     `defaultsb`).
-    **Windows: where the page store and `ixian.cfg` live** (WALK #1835; item `n-20261123-win-webview-store-in-build-folder`):
-    both are in the build folder beside `Spixi.exe` (the configuration folder is, in the clone,
-    `Spixi\bin\x64\Debug\net10.0-windows10.0.19041.0\win-x64`: the page store is `…\win-x64\Spixi.exe.WebView2\EBWebView`,
-    the file is `…\win-x64\ixian.cfg`; `ixian.cfg` is read from the app's working folder, `Spixi/Meta/Config.cs:112`,
-    `:150-152`, `:258`). So a wipe of `Spixi\bin` EMPTIES the page store and DELETES `ixian.cfg`; a search of `%LOCALAPPDATA%`
-    finds nothing. A sheet therefore (1) copies the page store AFTER the first start of the new build (after the wipe and the Ctrl+F5 start),
-    from that fixed full path — it does not search for it; (2) makes every `ixian.cfg` step a full PowerShell line with the
-    full path and no placeholder (no `<…>`, no "open or create the file"): one line each for setting the folder, the restore
-    folder and removing the line; the put-back of the store is one line with the same fixed path; (3) does not ask for "the
-    old build first" after a wipe (the old build cannot be started; the page-store values of an existing account then show
-    the values of an empty store: Load pictures On, List density Comfortable, WALK #1835 W-1) — W-1 says what the page-store values read; a native value noted at the first start of the new build is the
-    test account's own value (the wipe does not touch it) and serves the put-back row — when the batch changes no native
-    value of an EXISTING account; a batch that changes a native value of an existing account compares with the test
-    account's known setting instead; and when an earlier walk changed the test account's value, W-1 is information only (note
-    the value, mark P when noted; the put-back row restores what W-1 saw; `docs/walk-defaultsb.md` W-1). A row that may be walked alone
+    **Windows: where the page store and `ixian.cfg` live** (WALK #1835; L293 as changed by batch `winstore`, #2269, L368):
+    with the switch `WinStoreFolder` ON (the default from the build that holds `winstore`) the page store of EVERY data folder is
+    outside the build folder, in `%LOCALAPPDATA%\Spixi\WebView2\` in a sub-folder named by the 32 characters of the file
+    `webview-store.id` of that data folder (`Documents\Spixi\webview-store.id` for the test account; a second data folder has
+    its own). So a wipe of `Spixi\bin` no longer touches the page store, and a second data folder no longer clears the test
+    account's keys. `ixian.cfg` is still in the build folder (`Spixi\bin\x64\Debug\net10.0-windows10.0.19041.0\win-x64\ixian.cfg`,
+    read from the app's working folder, `Spixi/Meta/Config.cs:112`, `:150-152`, `:258`): the wipe still DELETES it, so every
+    `ixian.cfg` step stays a full PowerShell line with the full path and no placeholder (no `<…>`, no "open or create the
+    file"): one line each for setting the folder, the restore folder and removing the line. A sheet therefore (1) needs no
+    copy and no put-back of the page store for a wipe or for a second data folder any more; L149 stays: a row that changes
+    page data copies the data folder AND the page stores with one fixed full line (`$s = "$env:LOCALAPPDATA\Spixi\WebView2";
+    if (Test-Path $s) { Copy-Item -Recurse $s ("$env:USERPROFILE\Documents\Spixi-webview2-copy-" + (Get-Date -Format yyyyMMdd-HHmm)) }`);
+    (2) a row that needs an EMPTY store for the test account deletes that account's sub-folder on purpose with one full line,
+    Spixi closed (the wipe no longer does it by accident); (3) a build BEFORE `winstore` (or the switch OFF, `[WVSTORE]
+    folder=old`) still keeps the store beside `Spixi.exe` (`…\win-x64\Spixi.exe.WebView2\EBWebView`), where the old rule holds:
+    the wipe empties it, copy it AFTER the first start from that fixed full path (never by a search), and "start the old build
+    first" cannot follow a wipe. The first start of the build that holds `winstore` shows an empty page store ONCE (the old
+    store is not moved, #1969 option B): W-1 of that walk says what the page-store values read (Load pictures On, List density
+    Comfortable, WALK #1835 W-1); a native value noted at the first start of the new build is the test account's own value
+    and serves the put-back row — when the batch changes no native value of an EXISTING account; a batch that changes a
+    native value of an existing account compares with the test account's known setting instead; and when an earlier walk
+    changed the test account's value, W-1 is information only (note the value, mark P when noted; the put-back row restores
+    what W-1 saw; `docs/walk-defaultsb.md` W-1). A row that may be walked alone
     again names the rows it needs first, and the clean-up of the second data folders comes before it. The model sheets: `docs/walk-fixb4.md` (Windows set-up) and
     `docs/walk-defaultsb.md`.
 - **Marks**: Pass / Fail / N/A buttons + a note on EVERY row, PASS included (#843). State in `localStorage` under a

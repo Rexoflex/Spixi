@@ -18,7 +18,7 @@ auto-download offer (no fetch) · :8287 `setOfferPreview` (data:, local).
 
 | Option | What | Grade | Why |
 |---|---|---|---|
-| **A (built)** — the main chat's design, with "the stricter source wins" | two cap words `mediaAutoOn` / `mediaAutoOff` on the existing `setCaps`, only with the switch ON; the shell: before the first `setCaps` closed; a word → the word AND the key not `'off'`; neither word → the key alone | **A** | closes the hole on every platform; no verb, no push name, no key; an in-page Off in an open chat holds at the next render as today; the key cannot re-open what C# says is Off |
+| **A (built)** — the main chat's design, with "the stricter source wins" | two cap words `mediaAutoOn` / `mediaAutoOff` on the existing `setCaps`, only with the switch ON; the shell: before the first `setCaps` closed; a word → the word AND the key not `'off'`; neither word → the key alone | **A** | closes the hole on every platform; no verb, no push name, no key; an in-page Off in an open chat holds at the next render as today for a GIF not loaded yet in that conversation (a GIF that already loaded stays, as before: `loadedMedia`); the key cannot re-open what C# says is Off |
 | B — the word replaces the key | as A, but a word decides alone | C | an Off flipped in Settings while a chat is open (desktop split view: two WebViews) loads media until that chat reloads — weaker than today |
 | C — A + the chat shell seeds the key | as A, and on `mediaAutoOff` with an ABSENT key the chat shell writes `'off'` into the page store, so the Settings row shows Off too | B | also closes the Settings-row side (below), but adds a new writer of a `spixi.*` key in the chat document and changes what another shell shows — outside this item's file areas; a question for Damir |
 
@@ -58,8 +58,12 @@ The shell's rule (one state, `mediaWord` = `wait` · `none` · `on` · `off`, st
   (a list with neither) → `none` only while the state is `wait` (a later list without a word does not undo a word).
 - `none` → the old expression: `localStorage.getItem('spixi.media.autoload') !== 'off'` (a storage throw → true, as today).
 - `on` → true unless the key reads `'off'` (the stricter source wins: an in-page Off in an open chat holds at the next render,
-  as today); a storage throw → the word decides.
-- `off` → false (the key cannot re-open it inside this document; the next opened conversation gets the fresh word).
+  as today, for a GIF not loaded yet in this conversation — a URL that already loaded stays open, `loadedMedia`, inherited);
+  a storage throw → the word decides.
+- `off` → false (the key cannot re-open it inside this document; the next opened conversation gets the fresh word). An On set in
+  Settings while this document is open does not reach it (C# sends the word once per document): the chat stays tap-to-load and an
+  offer preview C# sends meanwhile is dropped, until the conversation is opened again. A later list with `mediaAutoOn` does turn
+  `off` into `on` (only C# sends `setCaps`, once per document; a re-send on a mirror change would use it).
 - When the value of `mediaAutoloadOn()` changes because of a `setCaps`, and the first render is done, the log re-renders ONCE
   (`renderLog()`, as the `reply` cap does).
 - The words are read ONLY from the `setCaps` argument — never from `SPIXI_ENV.capabilities` or another push.
@@ -91,7 +95,7 @@ the hashed pins re-based (name, old/new hash, note) · anything seen outside the
 ## 6 · Stage 2 (R4)
 | Switch | Old path (what stage 2 deletes) | Plumbing | Pins |
 |---|---|---|---|
-| `MediaAutoFlags.AutoWord` (`flagMediaAutoWord`) | the `""` branch of `capWord` and the shell's `none` state (the key alone) once every exe sends a word | the flags block, the `[FLAGS]` line, the csh switch rows | `pins-mediagate` row 3 (neither word) |
+| `MediaAutoFlags.AutoWord` (`flagMediaAutoWord`) | the `""` branch of `capWord` and the shell's `none` state (the key alone) once every exe sends a word | the flags block, the `[FLAGS]` line, the csh switch rows (`switch_off_gives_no_word`, the switch=false half of `word_in_a_caps_list`, every `flags_*` test) | `pins-mediagate` a3 (neither word, `emptyList.`), a7 `envOffListNone.`, a9 `neither.`; b1 `CAPS_LINE`, b2 key, b3 `reads` / `capWord` / `line`; breaks s5, p2, p4, c2–c5; the re-based copies of the caps line (s6b, s7, s9, imgurl b-page, histcs a7); the `FLAGS_FROZEN` hash of g-sparekeep; the smoke inline `'none'` supply of gate 4 (~:30196). ⚠ Trap: once `none` is gone, `pins-s4/fixr4`'s `setCaps('')` leaves the document in `wait`, so m5 must then send a real word |
 
 ## 7 · Escalation log
 | Item | Attempt | Model | Result | Next |

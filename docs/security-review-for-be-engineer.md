@@ -107,6 +107,7 @@ The refusal logs the scheme only, never the peer-authored string.
 | `spixi.exdel.<addr>` | deleted-tail excerpt hint (Q12) | **text DROPPED — now `{del, t, kind}` only, DECISIONS #254** |
 | `spixi.likes.*` / `spixi.mentions.seen.*` / `spixi.pins` / `spixi.app.declined.*` / `spixi.exdel.*` (keys) | contact **addresses** + interaction metadata | ⚠ metadata / address disclosure |
 | `spixi.chat.pattern` / `.textscale` / `landtab` / theme | UI prefs | benign |
+| `spixi.media.autoload` | the "Load pictures and GIFs" choice (`'on'` / `'off'`; absent = on) | ⚠ privacy gate: a mini-app in a shared partition could write `'on'`. Since the batch `mediagate` (P134, #2283) the chat page also takes C#'s own copy as a cap word, and the stricter of the two wins, so the key alone can no longer re-open an Off that C# holds; the Settings row still reads the key (#2286) |
 
 **What the FE did (zero-C#):** the Q12 hint was about to persist a capped line of **counterpart-authored** message text; the loop **dropped the field** rather than widen the exposure (#254). Text tails degrade to an empty excerpt. Reversible if you confirm isolation.
 

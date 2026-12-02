@@ -17,14 +17,14 @@ The loop stops at round 5 (`docs/orchestration.md` § 5). ONE risky thing in thi
 | switch | `WinStoreFlags.WinStoreFolder` (`flagWinStoreFolder`, absent ON, a stored 0 acts only in dev mode) | `Spixi/Utils/SpixiFlags.cs` (the last block) | #2273 |
 | 6 packet | P132: the six security questions and the six findings, with file:line | `docs/be-review-pack/P132-win-store-follows-account.md`, the gate section | #2271 |
 | 7 walk | `docs/walk-winstore.md` = the page "Spixi walk — winstore" (18 cards, Windows) | | #2274 |
-| tests | csh `WebViewStoreTests` (22); pins `scripts/pins-winstore/a-store.mjs`; re-based: `pins-defaultsb/a-defaults` d8, `pins-fixb1/g-sparekeep` FLAGSFILE, `pins-imgurl/d-life` d6 | | |
+| tests | csh `WebViewStoreTests` (25); pins `scripts/pins-winstore/a-store.mjs`; re-based: `pins-defaultsb/a-defaults` d8, `pins-fixb1/g-sparekeep` FLAGSFILE, `pins-imgurl/d-life` d6 | | |
 
 Not built, and why: the remote-media gate (batch `mediagate`, #2168) · a move of the old store (#1969 option B) · a wrap of
 `openExternal` (frozen by gate 16; this batch may add one line to `scripts/smoke-test.mjs`) · the mini-app partition (O-03).
 
 ## 2 · How to run
 - Tree: the container clone, branch `work/winstore` (base `origin/redesign/frontend` = `97fd1459`); range `origin/redesign/frontend..HEAD`.
-- Pipeline: none (C# and docs only; `src/**` 0 lines). Smoke before: `smoke test CLEAN — 7809 pass`; CSH 1059 → 1081.
+- Pipeline: none (C# and docs only; `src/**` 0 lines). Smoke before: `smoke test CLEAN — 7809 pass`; CSH 1059 → 1084.
 - Readers: git and file reads only (no node, no dotnet: the lead runs those; L317). Ixian-Core @ `097341a` beside the clone.
 - MAUI reference (pinned `Microsoft.Maui.Controls` 10.0.71): `/home/claude/ext/maui/WebViewHandler.Windows.cs`, `MauiWebView.cs`.
 

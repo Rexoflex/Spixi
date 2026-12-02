@@ -12,7 +12,7 @@ cfgNew / cfgOff (in W-3, W-4, W-12, W-13) are the second-data-folder lines of th
 
 ### S-1 — Copy the data folder and the page stores FIRST (Spixi closed)  (`winstore` · switch: none)
 
-L149: your test account and its data stay. The copies hold your wallet and your page data: they stay on this PC. Never Delete account on the test account; the walk sends no IXI.
+L149: your test account and its data stay. The copies hold your wallet and your page data: they stay on this PC. Never Delete account on the test account; the walk sends no IXI. A walk run again: first run W-13 step 5 (the old second data folder and its store must be gone), and unpin the chat of W-2.
 
 1. Before you close Spixi (the build you have now): note the switch "Load pictures and GIFs" (Account › Privacy), App lock On or Off, and whether Developer mode is ON. Then close Spixi. (Spixi does not start: write "not noted".)
    You should see: The three are in the note; Spixi is closed.
@@ -31,11 +31,11 @@ L149: your test account and its data stay. The copies hold your wallet and your 
    $o = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\Spixi\bin\x64\Debug\net10.0-windows10.0.19041.0\win-x64\Spixi.exe.WebView2"; if (Test-Path $o) { Copy-Item -Recurse $o ("$env:USERPROFILE\Documents\Spixi-oldstore-copy-winstore-" + (Get-Date -Format yyyyMMdd-HHmm)); 'copied' } else { 'none' }
    ```
    You should see: It prints **copied** or **none**. No error.
-5. Run this line. It copies the native settings file of Spixi (App lock, the stored password, Developer mode …; one file for every data folder). W-13 puts it back after W-3 and W-12 changed it.
+5. Run this line. It copies the native settings file of Spixi (App lock, Developer mode, the switches …; one file for every data folder) and keeps its path in a text file. W-13 puts it back after W-3 and W-12 changed it. (The stored password is in another shared store: after W-3 and W-12 Spixi asks for it once.)
    ```
-   $p = (Get-ChildItem "$env:LOCALAPPDATA" -Filter preferences.dat -Recurse -Depth 3 -ErrorAction SilentlyContinue | Where-Object { [IO.File]::ReadAllText($_.FullName) -match '"(lockenabled|paymentauth|walletpass|backupReminderTimestamp|devMode)"' } | Select-Object -First 1).FullName; if ($p) { Copy-Item $p "$env:USERPROFILE\Documents\Spixi-prefs-copy-winstore-S1.dat" -Force; $p } else { 'no preferences file' }
+   $p = (Get-ChildItem "$env:LOCALAPPDATA" -Filter preferences.dat -Recurse -Depth 3 -ErrorAction SilentlyContinue | Where-Object { [IO.File]::ReadAllText($_.FullName) -match '"(lockenabled|paymentauth|walletpass|backupReminderTimestamp|devMode)"' } | Select-Object -First 1).FullName; if ($p) { Copy-Item $p "$env:USERPROFILE\Documents\Spixi-prefs-copy-winstore-S1.dat" -Force; Set-Content "$env:USERPROFILE\Documents\Spixi-prefs-path-winstore.txt" $p; $p } else { 'no preferences file' }
    ```
-   You should see: It prints the path of **preferences.dat** (or "no preferences file": then note it).
+   You should see: It prints the path of **preferences.dat** (or "no preferences file": then note it, and W-5 and W-13 step 2 are N/A).
 
 Result: Pass / Fail / N/A · note:
 
@@ -119,16 +119,16 @@ After the wipe and the first start (S-3), Spixi is closed.
    Test-Path "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\Spixi\bin\x64\Debug\net10.0-windows10.0.19041.0\win-x64\Spixi.exe.WebView2"
    ```
    You should see: **False** (no Spixi.exe.WebView2 beside Spixi.exe).
-2. Run this line. It prints the folder names under the new store folder.
-   ```
-   $s = "$env:LOCALAPPDATA\Spixi\WebView2"; if (Test-Path $s) { Get-ChildItem $s -Directory | Select-Object -ExpandProperty Name } else { 'no folder' }
-   ```
-   You should see: ONE name of **32** letters and digits (0–9, a–f).
-3. Run this line. It prints the id file of your data folder.
+2. Run this line. It prints the id file of your data folder.
    ```
    Get-Content "$env:USERPROFILE\Documents\Spixi\webview-store.id"
    ```
-   You should see: The **same 32 characters** as in step 2.
+   You should see: **32** letters and digits (0–9, a–f).
+3. Run this line. It tests the store folder named by that id.
+   ```
+   $a = (Get-Content "$env:USERPROFILE\Documents\Spixi\webview-store.id" -Raw).Trim(); Test-Path "$env:LOCALAPPDATA\Spixi\WebView2\$a"
+   ```
+   You should see: **True**.
 
 Result: Pass / Fail / N/A · note:
 
@@ -155,7 +155,7 @@ Result: Pass / Fail / N/A · note:
 
 ### W-3 — A second data folder gets its own empty store  (`winstore` · switch: WinStoreFolder)
 
-A new account is made ONLY in the second data folder SpixiWalkWinstore (never Delete account on the test account). The native settings are ONE file for every data folder: creating this account turns App lock On and stores its password there for the test account too; W-13 puts the S-1 copy back. A walk run again: run W-13 step 5 first (the old SpixiWalkWinstore must be gone).
+A new account is made ONLY in the second data folder SpixiWalkWinstore (never Delete account on the test account). The native settings are ONE file for every data folder: creating this account turns App lock On for the test account too (W-13 puts the S-1 copy back), and the stored password is shared too (the test account asks for it once later). From now on App lock may show at a start: type the password of the account that opens.
 
 1. Spixi is closed. Run cfgNew.
    ```
@@ -201,12 +201,12 @@ The switch is a developer preference: a stored 0 acts only with Developer mode O
    You should see: Spixi is closed; Developer mode is ON.
 2. Run this line (Spixi closed). It copies the preferences file to Documents, then sets the switch to 0.
    ```
-   $p = (Get-ChildItem "$env:LOCALAPPDATA" -Filter preferences.dat -Recurse -Depth 3 -ErrorAction SilentlyContinue | Where-Object { [IO.File]::ReadAllText($_.FullName) -match '"devMode":"True"' } | Select-Object -First 1).FullName; if (-not $p) { throw 'no preferences file with Developer mode on' }; Copy-Item $p "$env:USERPROFILE\Documents\Spixi-prefs-copy-winstore.dat" -Force; $t = [IO.File]::ReadAllText($p); $t = $t -replace ',"flagWinStoreFolder":"[01]"', '' -replace '"flagWinStoreFolder":"[01]",', ''; $t = $t -replace '"devMode":"True"', '"devMode":"True","flagWinStoreFolder":"0"'; [IO.File]::WriteAllText($p, $t); ([regex]::Matches($t, '"flagWinStoreFolder":"0"')).Count
+   $p = (Get-Content "$env:USERPROFILE\Documents\Spixi-prefs-path-winstore.txt" -ErrorAction Stop | Select-Object -First 1); if (-not (Test-Path $p)) { throw 'the preferences file of S-1 is not there' }; if ([IO.File]::ReadAllText($p) -notmatch '"devMode":"True"') { throw 'Developer mode is not on' }; Copy-Item $p "$env:USERPROFILE\Documents\Spixi-prefs-copy-winstore.dat" -Force; $t = [IO.File]::ReadAllText($p); $t = $t -replace ',"flagWinStoreFolder":"[01]"', '' -replace '"flagWinStoreFolder":"[01]",', ''; $t = $t -replace '"devMode":"True"', '"devMode":"True","flagWinStoreFolder":"0"'; [IO.File]::WriteAllText($p, $t); ([regex]::Matches($t, '"flagWinStoreFolder":"0"')).Count
    ```
    You should see: It prints **1**.
 3. Start Spixi with **Ctrl+F5** (no wipe). Open the chats list.
    You should see: Your test account; the chat of W-2 is **not** pinned (the old store is empty).
-4. The control for W-10 (switch OFF): press **F12** (DevTools of the page) › Console. Run this line. Then close the prompt or the mail window without sending, and close DevTools.
+4. The control for W-10 (switch OFF): press **F12** (DevTools of the page) › Console. Run this line (if DevTools refuses the paste, type **allow pasting**, press Enter and paste again). Then close the prompt or the mail window without sending, and close DevTools.
    ```
    var f = document.createElement('iframe'); f.src = 'mailto:walk@example.invalid'; document.body.appendChild(f)
    ```
@@ -223,7 +223,7 @@ The switch is a developer preference: a stored 0 acts only with Developer mode O
    You should see: **True** (the old store is beside Spixi.exe again).
 7. Run this line (Spixi closed). It puts the copy of the preferences file back.
    ```
-   $p = (Get-ChildItem "$env:LOCALAPPDATA" -Filter preferences.dat -Recurse -Depth 3 -ErrorAction SilentlyContinue | Where-Object { [IO.File]::ReadAllText($_.FullName) -match '"devMode":"True"' } | Select-Object -First 1).FullName; if (-not $p) { throw 'no preferences file with Developer mode on' }; $c = "$env:USERPROFILE\Documents\Spixi-prefs-copy-winstore.dat"; if (-not (Test-Path $c)) { throw 'no copy of the preferences file' }; Copy-Item $c $p -Force; ([regex]::Matches([IO.File]::ReadAllText($p), 'flagWinStoreFolder')).Count
+   $p = (Get-Content "$env:USERPROFILE\Documents\Spixi-prefs-path-winstore.txt" -ErrorAction Stop | Select-Object -First 1); if (-not (Test-Path $p)) { throw 'the preferences file of S-1 is not there' }; if ([IO.File]::ReadAllText($p) -notmatch '"devMode":"True"') { throw 'Developer mode is not on' }; $c = "$env:USERPROFILE\Documents\Spixi-prefs-copy-winstore.dat"; if (-not (Test-Path $c)) { throw 'no copy of the preferences file' }; Copy-Item $c $p -Force; ([regex]::Matches([IO.File]::ReadAllText($p), 'flagWinStoreFolder')).Count
    ```
    You should see: It prints **0**.
 8. Start Spixi with **Ctrl+F5**. Open the chats list. Close Spixi.
@@ -279,7 +279,7 @@ Result: Pass / Fail / N/A · note:
 
 Route: the WebView2 runtime's own launch of an external link in a frame (it would pass the variable of its browser process; a top-frame link is already stopped by the page's navigation handler). With the switch ON Spixi cancels it. W-5 step 4 was the control (OFF: the prompt appeared).
 
-1. In Spixi, open the chats list. Press **F12** (DevTools of the page) › Console. Run this line.
+1. In Spixi, open the chats list. Press **F12** (DevTools of the page) › Console. Run this line (if DevTools refuses the paste, type **allow pasting**, press Enter and paste again).
    ```
    var f = document.createElement('iframe'); f.src = 'mailto:walk@example.invalid'; document.body.appendChild(f)
    ```
@@ -315,7 +315,7 @@ Result: Pass / Fail / N/A · note:
 
 ### W-12 — "Delete account" (all data) in the SECOND data folder  (`winstore` · switch: WinStoreFolder)
 
-ONLY in SpixiWalkWinstore, the account of W-3. Never in the test account. The store IN USE stays (its WebViews hold it open); its spixi keys are cleared as before. The store NOT in use (here the old one beside Spixi.exe from W-5) is deleted. Delete account also clears EVERY native setting of the app (App lock, the stored password, Developer mode … of the test account too): W-13 puts the S-1 copy back.
+ONLY in SpixiWalkWinstore, the account of W-3. Never in the test account. The store IN USE stays (its WebViews hold it open); its spixi keys are cleared as before. The store NOT in use (here the old one beside Spixi.exe from W-5) is deleted. Delete account also clears EVERY native setting of the app (App lock, Developer mode, the switches … of the test account too) and the stored password: W-13 puts the S-1 copy back and the test account asks for its password once.
 
 1. Spixi is closed. Run this line.
    ```
@@ -327,7 +327,7 @@ ONLY in SpixiWalkWinstore, the account of W-3. Never in the test account. The st
    $cfg = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\Spixi\bin\x64\Debug\net10.0-windows10.0.19041.0\win-x64\ixian.cfg"; $old = @(); if (Test-Path $cfg) { $old = @(Get-Content $cfg | Where-Object { $_ -notmatch '^\s*spixiUserFolder' }) }; Set-Content $cfg ($old + "spixiUserFolder = SpixiWalkWinstore"); Get-Content $cfg
    ```
    You should see: It prints the file with **spixiUserFolder = SpixiWalkWinstore**.
-3. Start Spixi with **Ctrl+F5**. Check the name: it is the account of W-3. Account › Delete data… › **Delete account**, confirm.
+3. Start Spixi with **Ctrl+F5**. If it asks the password: the password of W-3. Check the name: it is the account of W-3. Account › Delete data… › **Delete account**, confirm.
    You should see: The welcome screen shows.
 4. Close Spixi. Run this line.
    ```
@@ -353,7 +353,7 @@ Spixi is closed.
    You should see: **False** or **True** (no error).
 2. Run this line (Spixi closed). It puts back the native settings file that S-1 copied (W-3 and W-12 changed it).
    ```
-   $c = "$env:USERPROFILE\Documents\Spixi-prefs-copy-winstore-S1.dat"; if (-not (Test-Path $c)) { throw 'no S-1 copy of the preferences file' }; $p = (Get-ChildItem "$env:LOCALAPPDATA" -Filter preferences.dat -Recurse -Depth 3 -ErrorAction SilentlyContinue | Where-Object { [IO.File]::ReadAllText($_.FullName) -match '"(lockenabled|paymentauth|walletpass|backupReminderTimestamp|devMode)"' } | Select-Object -First 1).FullName; if (-not $p) { throw 'no preferences file' }; Copy-Item $c $p -Force; 'put back'
+   $c = "$env:USERPROFILE\Documents\Spixi-prefs-copy-winstore-S1.dat"; if (-not (Test-Path $c)) { throw 'no S-1 copy of the preferences file' }; $p = (Get-Content "$env:USERPROFILE\Documents\Spixi-prefs-path-winstore.txt" -ErrorAction Stop | Select-Object -First 1); if (-not (Test-Path $p)) { throw 'the preferences file of S-1 is not there' }; Copy-Item $c $p -Force; 'put back'
    ```
    You should see: It prints **put back**.
 3. Start Spixi with **Ctrl+F5**. If it asks the password: the TEST account's password. Open the chats list.
@@ -370,7 +370,7 @@ Result: Pass / Fail / N/A · note:
 
 ### W-GATE — For the gate (batch mediagate): the empty-store routes  (`winstore` · switch: none (information))
 
-The routes of this build that give a page store with no spixi keys (each can read "Load pictures and GIFs" as ON until batch mediagate seeds it from C#): (1) the FIRST start with the switch ON — every existing user once (S-3); (2) a failed set-up ([WVSTORE] folder=failed (Type)) — the old store beside Spixi.exe, empty after a wipe of Spixi\bin or in a new install folder; (3) an id file that is lost or holds something that is not an id — a NEW id and an empty folder (the old folder stays under WebView2, out of reach; an id file that cannot be READ is route 2 for that run and keeps its id); (4) a second data folder (W-3), or a data folder copied to another PC — its own store; (5) the switch turned OFF (W-5: the old store) or back ON; (6) "Delete account" — the store in use loses its spixi keys (as before), the next account in that folder starts with none; (7) a Program Files or new-folder install with the switch OFF — WebView2 does not start there at all (no store); (8) not proven reachable: a WebView whose WebView2 environment starts while Spixi starts another program (the default store beside Spixi.exe for that WebView). Not a route any more: a wipe of Spixi\bin (W-2).
+The routes of this build that give a page store with no spixi keys (each can read "Load pictures and GIFs" as ON until batch mediagate seeds it from C#): (1) the FIRST start with the switch ON — every existing user once (S-3); (2) a failed set-up ([WVSTORE] folder=failed (Type)) — the old store beside Spixi.exe, empty after a wipe of Spixi\bin or in a new install folder; (3) an id file that is lost or holds something that is not an id — a NEW id and an empty folder (the old folder stays under WebView2, out of reach; an id file that cannot be READ is route 2 for that run and keeps its id); (4) a second data folder (W-3), or a data folder copied to another PC — its own store; (5) the switch turned OFF (W-5: the old store) or back ON; (6) "Delete account" — the store in use loses its spixi keys (as before), the next account in that folder starts with none; (7) a Program Files install (a folder that is not writable) with the switch OFF — WebView2 does not start there at all (no store); (8) not proven reachable: a WebView whose WebView2 environment starts while Spixi starts another program (the default store beside Spixi.exe for that WebView). Not a route any more: a wipe of Spixi\bin (W-2).
 
 1. Read the list above. Walk the gate of batch mediagate on the routes that its sheet names.
    You should see: P when read.

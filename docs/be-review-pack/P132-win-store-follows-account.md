@@ -22,9 +22,11 @@ inside `Spixi\bin` (a wipe empties pins, drafts, density and appearance); for a 
   Documents keeps the store; a second data folder has its own; a data folder copied to another PC gets a new empty store
   there). The file's text is used only when it is exactly an id (`WebViewStoreRules.isId`), and only when the file is at most
   64 bytes; absent, too long or not an id → a NEW id is written over it (the old `<id>` folder, if any, stays under
-  `WebView2\`, out of reach — an empty-store route, below). A read that THROWS (a lock, an offline cloud placeholder) does
-  NOT replace the id: the set-up fails closed for that run (`folder=failed (IOException)`, the old store) and the next start
-  reads the same id (review round 1, F M-1). The id is never logged. A data folder COPIED on the same PC carries the id and
+  `WebView2\`, out of reach — an empty-store route, below). The file is opened ONCE (`FileStream`): it counts as absent only on
+  `FileNotFoundException` / `DirectoryNotFoundException`; every other failure (a lock, an offline cloud placeholder, a network
+  Documents that drops) does NOT replace the id: the set-up fails closed for that run (`folder=failed (<Type>)`, the old store)
+  and the next start reads the same id (review rounds 1 and 2: F M-1, the round-2 MINOR-1 on `FileInfo.Exists`, which reads a
+  path error as "absent"). The length is checked on that handle and at most 64 bytes are read. The id is never logged. A data folder COPIED on the same PC carries the id and
   so shares the store of its source (#1972 (1): the store follows the account's folder); the walk says never to run a copy
   as a second data folder.
 - **how WebView2 gets it:** the process variable `WEBVIEW2_USER_DATA_FOLDER`, set once in the handler's `CreatePlatformView`
@@ -54,11 +56,11 @@ inside `Spixi\bin` (a wipe empties pins, drafts, density and appearance); for a 
 | # | Finding | Answer | Where |
 |---|---|---|---|
 | 1 | the id must follow the ACCOUNT, not the data-folder PATH | a random id in a C#-named file inside the data folder; never a hash of a path; never a value from a page | `WebViewStoreFolder.cs` `setUp` / `readIdFile` / `writeNewId`; `WebViewStoreRules.cs` `isId`, `readId`, `newId`, `folder` |
-| 2 | "Delete all data" reaches only the store it runs in | the SMALLER answer: the wipe also deletes, AFTER the wallet's delete (step 4), the store folder this run does NOT use — the old store beside `Spixi.exe` (switch ON) or the account's new folder (switch OFF or a failed set-up). The store in use cannot be deleted while its WebViews hold it open; its `spixi.*` keys are cleared by the `wipeLocalState` push as before. Only `wipeTargets`' paths are deleted: the new folder only strictly inside `%LOCALAPPDATA%\Spixi\WebView2\`, the old one only when it is exactly `AppContext.BaseDirectory\Spixi.exe.WebView2`; never the one in use; nothing when the store in use is not known (`ensure` never ran, or the switch is OFF while a variable that is not ours is set: a user's own folder is never guessed). The old store beside `Spixi.exe` was shared by every data folder of that install (as at the base), so the wipe in one account also removes the old-store keys of another — the privacy direction. Not chosen: deleting the old store at the first good start (a delete with no user action, its own switch, more code; it would also remove the switch's fallback data) | `SettingsPage.xaml.cs:1840` → `WebViewStoreWipe.run()` → `WebViewStoreFolder.wipeOtherStores`; csh `wipe_targets_*` |
+| 2 | "Delete all data" reaches only the store it runs in | the SMALLER answer: the wipe also deletes, AFTER the wallet's delete (step 4), the store folder this run does NOT use — the old store beside `Spixi.exe` (switch ON) or the account's new folder (switch OFF or a failed set-up). The store in use cannot be deleted while its WebViews hold it open; its `spixi.*` keys are cleared by the `wipeLocalState` push as before. Only `wipeTargets`' paths are deleted: the new folder only strictly inside `%LOCALAPPDATA%\Spixi\WebView2\`, the old one only when it is exactly `AppContext.BaseDirectory\Spixi.exe.WebView2`; never the one in use; nothing when the store in use is not known (`ensure` never ran, or the switch is OFF while a variable that is not ours is set: a user's own folder is never guessed). The old store beside `Spixi.exe` was shared by every data folder of that install (as at the base), so the wipe in one account also removes the old-store keys of another — the privacy direction. When the id file cannot be READ at the wipe (switch OFF or a failed set-up), nothing is deleted and one line `wipe: page store threw: <Type>` is logged: the account's folder under local app data keeps its keys until a later wipe (round 2, MINOR-2). The id file itself survives "Delete all data" (the wipe deletes named files only), so the next account of that data folder uses the same, key-cleared store folder. Not chosen: deleting the old store at the first good start (a delete with no user action, its own switch, more code; it would also remove the switch's fallback data) | `SettingsPage.xaml.cs:1840` → `WebViewStoreWipe.run()` → `WebViewStoreFolder.wipeOtherStores`; csh `wipe_targets_*` |
 | 3 | a started app may inherit the variable | every launch route of the Windows app, next table | |
 | 4 | the remote-media gate on an empty store | answered by batch `mediagate` (#2168); this batch lists its empty-store routes (below) | `docs/walk-winstore.md` W-GATE |
 | 5 | the pump window of ShellExecuteEx | the guard removes the variable only while it holds the folder this process set. A WebView MADE inside the window (a message pumped during the launch) puts it back in `CreatePlatformView` (`reassert`: the store wins) — that WebView gets the right store; the started app MAY then inherit it. NOT closed: a control made BEFORE the window whose environment starts INSIDE it (a `Source` first set later from a pumped callback, or a re-creation) gets the default store beside `Spixi.exe` for its life — not reachable today (every page sets `Source` in its constructor, above), not proven either way, no walk row can show it; recorded as a gate row and as empty-store route (8). A direction if it ever matters: `ensure()` before the handler's `Source` mapping | `StoreVarGuard.reassert`, csh `guard_reassert_wins_during_a_launch`, `guard_reassert_not_owned_keeps_a_user_value` |
-| 6 | a user's own pre-set `WEBVIEW2_USER_DATA_FOLDER` | switch ON: overwritten by the account's folder (or removed when the set-up fails); switch OFF: left as it is (the base), and the wipe then deletes nothing (the store in use is not known) | `WebViewStoreFolder.ensure` / `setUp` |
+| 6 | a user's own pre-set `WEBVIEW2_USER_DATA_FOLDER` | switch ON: overwritten by the account's folder (or removed when the set-up fails); switch OFF: left as it is (the base), and the wipe then deletes nothing (the store in use is not known); the log still says `folder=old` (the switch's word, not the folder WebView2 uses) | `WebViewStoreFolder.ensure` / `setUp` |
 
 ## Launch routes (finding 3, L323)
 | Route | How Spixi starts it | State |
@@ -67,7 +69,8 @@ inside `Spixi\bin` (a wipe empties pins, drafts, density and appearance); for a 
 | `Utils.openExternal` web (`Browser.Default.OpenAsync`) and mail (`Launcher.Default.OpenAsync`) | MAUI 10.0.71 → `Windows.System.Launcher.LaunchUriAsync` (`Browser.windows.cs`, `Launcher.windows.cs`; WinRT: whether the started app is a child of Spixi and gets its environment is not documented) | **OPEN, not wrapped in this batch**: `openExternal` is the one external-open method and its body is frozen token for token by the inline smoke pin "gate 16" (a change is its own security review, and this batch may add only one line to `scripts/smoke-test.mjs`). Walk W-8 (web) and W-9 (mail) with Process Explorer › Environment decide: the started process is not under `Spixi.exe` or has no `WEBVIEW2_USER_DATA_FOLDER` → closed; else a follow-up wraps the hand-off in `WebViewStoreFolder.launch` with the gate-16 re-base. The gate row stays open until both pass |
 | A link with an external scheme (`mailto:`, `tel:`, `ms-settings:` …) that the WebView2 runtime launches itself, in a host WebView | the WebView2 browser process (started by Spixi WITH the variable) | a TOP-frame navigation is already cancelled by the page's own navigation handler before the runtime gets to it (`HomePage.xaml.cs:984`, `MiniAppPage.xaml.cs:116`; the event is raised after `NavigationStarting`); a FRAME navigation is not seen by MAUI → **closed by cancel**: with the variable ours, every `CoreWebView2.LaunchingExternalUriScheme` of a host WebView is cancelled (`WindowsWebViewHandler.cs:34-35`, `:98`). No shell uses such a link. Walk W-10 (an iframe), with its control in W-5 (switch OFF: the prompt appears) |
 | The same inside a POPUP window of the runtime (`target="_blank"` of the launch shell's legal links, `src/components/launch-shell.js:1026-1031`; `window.open` in a shell; a mini app with `WinAppMarker` OFF) | the runtime's own popup, which holds no handler of ours | **OPEN, not proven** (review round 1, S MINOR 2): an external link on the remote page in that popup could launch with the variable. Handling `NewWindowRequested` for every WebView would stop the legal links (a product decision). Gate row |
-| The Win32 file-open dialog (`SFilePicker.cs:174`, `:356`, `GetOpenFileNameW` in Spixi's process) and the `FileSaver` picker (`SFileOperations.cs:51`) | a program the user starts from inside the dialog (its context menu) is a child of `Spixi.exe` | **OPEN, not proven**; the user's own action inside a system dialog. Gate row |
+| The Win32 file-open dialog (`SFilePicker.cs:174`, `:404`, `GetOpenFileNameW` in Spixi's process) and the `FileSaver` picker (`SFileOperations.cs:51`) | a program the user starts from inside the dialog (its context menu) is a child of `Spixi.exe` | **OPEN, not proven**; the user's own action inside a system dialog. Gate row |
+| The WebView2 runtime's own dialogs: its context menu ("Save as", "Print"), Ctrl+P, a mini app's `<input type=file>` chooser (no file sets `AreDefaultContextMenusEnabled` or `AreBrowserAcceleratorKeysEnabled`) | they run in the browser process, which holds the variable | **OPEN, not proven** (round 2, N2): the same class as the file dialog. Gate row |
 | `Share.RequestAsync` (Settings, Home, Dev: the Windows share sheet) | WinRT `DataTransferManager`; the target app is activated by the shell broker | not wrapped: the share UI is the OS broker's, not a child of Spixi (not proven; no walk row — a Process Explorer check of a share target is optional) |
 | WebView2's own download "Open" | the WebView2 browser process | a mini app's download is cancelled (O-02, `MiniApp_DownloadStarting`); no shell starts a download. Not proven for a shell; no route known |
 | The WebView2 browser and renderer processes | started by WebView2 with the variable | intended: they ARE Spixi's store |
@@ -77,7 +80,7 @@ inside `Spixi\bin` (a wipe empties pins, drafts, density and appearance); for a 
 store, empty after a wipe of `Spixi\bin` or in a new install folder · (3) the id file lost or not an id: a new
 id and an empty folder · (4) a second data folder, or a data folder copied to another PC · (5) the switch turned OFF or back
 ON · (6) "Delete all data": the store in use loses its `spixi.*` keys, the next account in that folder starts with none ·
-(7) a Program Files or new-folder install with the switch OFF (no store at all) · (8) not proven reachable: an environment that starts
+(7) a Program Files install (a folder that is not writable) with the switch OFF (no store at all) · (8) not proven reachable: an environment that starts
 inside a launch window (finding 5). An id file that cannot be READ is route (2) for that run and keeps its id. No longer a
 route: a wipe of `Spixi\bin`.
 
@@ -95,16 +98,21 @@ route: a wipe of `Spixi\bin`.
 ## Limits (stated)
 - ⚠ C# UNCOMPILED in the cloud: `WebViewStoreFolder.cs`, `WindowsWebViewHandler.cs`, `SFileOperations.cs`, the Windows arm
   of `WebViewStoreWipe.run`, the call site in `SettingsPage.xaml.cs`; `redesign-ci` compiles Windows on the pull request.
-  csh compiles and runs `WebViewStoreRules.cs` (22 tests) and `WinStoreFlags`.
+  csh compiles and runs `WebViewStoreRules.cs` and `WinStoreFlags` (25 tests; CSH 1059 → 1084).
 - Not proven before the walk: whether the WinRT launcher hands the variable on (W-8, W-9); that the cancel
   of `LaunchingExternalUriScheme` covers every external launch of the runtime (W-10); a Program Files start (W-11).
 - The old store of earlier builds (beside `Spixi.exe`) is not moved: testers see an empty page store once.
-- Residuals recorded, not fixed (review round 1): an orphaned `<id>` folder (a lost or damaged id file, or `Documents\Spixi`
+- Residuals recorded, not fixed (review rounds 1 and 2): an orphaned `<id>` folder (a lost or damaged id file, or `Documents\Spixi`
   deleted by hand) stays under `%LOCALAPPDATA%\Spixi\WebView2\` for ever, with drafts and pins in plain text — no code path
   deletes it (deleting siblings would hit another data folder's store); its owner is the installer's removal (question 5) ·
   containment is by TEXT (`Path.GetFullPath`, `Path.IsPathFullyQualified`): a same-user junction at `%LOCALAPPDATA%\Spixi` or
-  `…\WebView2` redirects the folder and the wipe (no gain for a same-user attacker; .NET's recursive delete removes a junction
-  or symlink as a link and does not descend into it) · the `.tmp` write of the id follows a planted link (it needs write
+  `…\WebView2` redirects the folder and the wipe (no gain for a same-user attacker at one integrity level; with Spixi run
+  elevated a medium-integrity junction redirects the elevated writes and the wipe — the class is legacy, the data folder is
+  user-writable too; .NET's recursive delete removes a junction or symlink as a link and does not descend into it) · the `.tmp` write of the id follows a planted link (it needs write
   access to the data folder, which holds the wallet) · no write probe: a folder that exists but is not writable lets the set-up
   succeed and WebView2 fail later (what WebView2 shows then: not proven; W-11 is the nearest row) · a power loss right after
-  the first write can leave an empty id file → a new id at the next start.
+  the first write can leave an empty id file → a new id at the next start · with no local app data folder the id file is still
+  written before the set-up fails (harmless) · a sync client's handle on the new `.tmp` in a synced Documents can fail the
+  replacing move (`folder=failed`, retried at the next start; not proven, the walk on a synced Documents shows it) · the
+  launch window's "not reachable today" rests on WinUI reading the variable inside the `Source` setter (MAUI's half is
+  proven, WinUI's is not in any source here).

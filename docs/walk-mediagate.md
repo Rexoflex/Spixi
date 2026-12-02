@@ -1,6 +1,6 @@
 # Walk — mediagate (C# gives "Load pictures and GIFs" to the chat page)
 
-The same cards are the page "Spixi walk — mediagate" (one card per row, numbered steps, a Copy button per command, Pass / Fail / N/A, a note, "Copy results"). This file and the page are made from ONE row list.
+The same cards are the page "Spixi walk — mediagate" (https://claude.ai/artifact/3tJBCbYvu8GaHydPUZyc6T; one card per row, numbered steps, a Copy button per command, Pass / Fail / N/A, a note, "Copy results"). This file and the page are made from ONE row list.
 
 Batch `mediagate` (branch `work/mediagate`; switch `MediaAutoFlags.AutoWord`, preference `flagMediaAutoWord`, absent = ON). It rides merge train 4 with `winstore` (ruling 1979 (2)): the train session folds the set-up cards S-1 … S-3 and A-0 / A-BUILD into the train's own set-up and keeps the W- and A- rows whole. What the rows prove: with "Load pictures and GIFs" Off in Spixi's settings and an EMPTY page store, a chat shows a GIF from tenor or giphy as a tile that waits for a tap — it does not load the GIF by itself.
 
@@ -14,18 +14,22 @@ Two limits by design (no row tests them; do not log them as fails): a switch cha
 
 ### S-0 — A chat with a GIF (once, before S-1)  (`mediagate` · switch: none)
 
-The rows need ONE chat between the phone and the Windows test account that holds a GIF from the keyboard (tenor or giphy).
+The rows need ONE chat between the phone and the Windows test account that holds a GIF as a picture TILE (a GIPHY link, or a direct `media.tenor.com` / `i.giphy.com` link). The keyboard's GIF button sends a Tenor PAGE link (`tenor.com/view/…`): Spixi shows it as a blue link, never as a tile, so it does not count.
 
 1. Look for such a chat on Windows.
-   You should see: A chat with a GIF picture in it. There is one: write its contact name in the note and go to S-1.
-2. There is none: on the phone, open the chat with the Windows test account. Tap the keyboard's GIF button. Pick any GIF. Send it.
-   You should see: The GIF shows in the chat on the phone. Within a minute it shows on Windows too.
+   You should see: A chat with a GIF shown as a picture (not a blue link). There is one: write its contact name in the note and go to S-1.
+2. There is none: on the phone, open giphy.com in the browser (or the GIPHY app). Open any GIF. Tap Share, then Copy link (it starts with `https://giphy.com/gifs/`).
+   You should see: The link is copied.
+3. Open the chat with the Windows test account in Spixi on the phone. Paste the link as the WHOLE message. Send it.
+   You should see: The message shows as a GIF picture on the phone. Within a minute it shows on Windows too. A blue link = not a GIPHY link: do step 2 again.
 
 Result: Pass / Fail / N/A · note:
 
 ### S-1 — Copy the data folder FIRST (Windows)  (`mediagate set-up` · switch: none)
 
-1. Close Spixi. Run this line.
+1. Start the Spixi you have now. Go to Account › Privacy. Write in the note how "Load pictures and GIFs" is (On or Off). W-END sets it back to this value.
+   You should see: The switch shows your value.
+2. Close Spixi. Run this line.
    ```
    Copy-Item -Recurse "$env:USERPROFILE\Documents\Spixi" ("$env:USERPROFILE\Documents\Spixi-copy-mediagate-" + (Get-Date -Format yyyyMMdd-HHmm))
    ```
@@ -65,7 +69,7 @@ Result: Pass / Fail / N/A · note:
 
 ### S-3 — The Windows build (wipe, then Ctrl+F5)  (`mediagate set-up` · switch: none)
 
-C# and the chat html changed: wipe, then Ctrl+F5. Never dotnet build for Windows (#663).
+C# and the chat html changed: wipe, then Ctrl+F5. Never dotnet build for Windows (#663). Without the batch `winstore` in the build, the wipe also empties the page store (it lives beside Spixi.exe): pins, drafts and the switch "Load pictures and GIFs" show their defaults once (WALK #1835). With `winstore` the page store stays in `%LOCALAPPDATA%\Spixi\WebView2`.
 
 1. Close Visual Studio. Run this line.
    ```
@@ -99,7 +103,7 @@ Result: Pass / Fail / N/A · note:
 
 This writes the page's key AND Spixi's own copy of the setting.
 
-1. Press **Ctrl+F5**. Go to Account › Privacy. Note how "Load pictures and GIFs" is now (On or Off) in the note. Set it **Off**.
+1. Press **Ctrl+F5**. Go to Account › Privacy. Set "Load pictures and GIFs" **Off**. If it already shows Off, tap it twice (On, then Off), so Spixi's own copy is Off too.
    You should see: The switch shows Off.
 2. Open the chat of S-0.
    You should see: The GIF shows as a tile with a play button. It does not move.
@@ -112,16 +116,16 @@ Result: Pass / Fail / N/A · note:
 
 The page store is where the page keeps pins, drafts and its copy of "Load pictures and GIFs". These lines copy it, then remove it. The two places: beside `Spixi.exe` (the build folder) and `%LOCALAPPDATA%\Spixi\WebView2` (with the batch `winstore` in the build). The lines take whichever exists.
 
-1. Spixi is closed. Run this line (the copy).
+1. Spixi is closed. Run this line (the copy). It stops if an older copy is there.
    ```
-   $old = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\Spixi\bin\x64\Debug\net10.0-windows10.0.19041.0\win-x64\Spixi.exe.WebView2"; $new = "$env:LOCALAPPDATA\Spixi\WebView2"; $bk = "$env:USERPROFILE\Documents\Spixi-webview-copy-mediagate"; Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $bk; New-Item -ItemType Directory -Force $bk | Out-Null; if (Test-Path $old) { Copy-Item -Recurse $old "$bk\old" }; if (Test-Path $new) { Copy-Item -Recurse $new "$bk\new" }; Get-ChildItem $bk | Select-Object -ExpandProperty Name
+   $old = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\Spixi\bin\x64\Debug\net10.0-windows10.0.19041.0\win-x64\Spixi.exe.WebView2"; $new = "$env:LOCALAPPDATA\Spixi\WebView2"; $bk = "$env:USERPROFILE\Documents\Spixi-webview-copy-mediagate"; if (Test-Path $bk) { throw "A copy is already there: run W-END first, or rename the folder Spixi-webview-copy-mediagate" }; New-Item -ItemType Directory $bk | Out-Null; if (Test-Path $old) { Copy-Item -Recurse $old "$bk\old" -ErrorAction Stop }; if (Test-Path $new) { Copy-Item -Recurse $new "$bk\new" -ErrorAction Stop }; Get-ChildItem $bk | Select-Object -ExpandProperty Name
    ```
-   You should see: It prints **old**, or **new**, or both.
-2. Run this line (the remove).
+   You should see: It prints **old**, or **new**, or both. It prints nothing: the page store is not in either place — stop, mark Fail and write "no store found". A red error: do not go on; write it in the note.
+2. Run this line (the remove). It removes a place only when its copy is there.
    ```
-   $old = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\Spixi\bin\x64\Debug\net10.0-windows10.0.19041.0\win-x64\Spixi.exe.WebView2"; $new = "$env:LOCALAPPDATA\Spixi\WebView2"; Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $old, $new; Test-Path $old, $new
+   $old = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\Spixi\bin\x64\Debug\net10.0-windows10.0.19041.0\win-x64\Spixi.exe.WebView2"; $new = "$env:LOCALAPPDATA\Spixi\WebView2"; $bk = "$env:USERPROFILE\Documents\Spixi-webview-copy-mediagate"; if ((Test-Path $old) -and -not (Test-Path "$bk\old")) { throw "No copy of the store beside Spixi.exe: do step 1" }; if ((Test-Path $new) -and -not (Test-Path "$bk\new")) { throw "No copy of the store in LOCALAPPDATA: do step 1" }; if (Test-Path $old) { Remove-Item -Recurse -Force $old }; if (Test-Path $new) { Remove-Item -Recurse -Force $new }; Test-Path $old, $new
    ```
-   You should see: **False** and **False**.
+   You should see: **False** and **False**. True or a red error: close every msedgewebview2 process (Task Manager) and run the line again.
 
 Result: Pass / Fail / N/A · note:
 
@@ -149,27 +153,33 @@ Result: Pass / Fail / N/A · note:
    You should see: The switch shows On.
 2. Close Spixi. Press **Ctrl+F5**. Open the chat of S-0.
    You should see: The GIF loads and plays by itself, with no tap.
+
 Result: Pass / Fail / N/A · note:
 
 ### W-6 — The switch OFF (the old path)  (`mediagate` · switch: AutoWord)
 
-This build has no Developer row for `flagMediaAutoWord` on Windows or Android (like the switches of `imgurl`), so the walk cannot turn it off. The pins hold the OFF path: `scripts/pins-mediagate/a-shell.mjs` (a `setCaps` with neither word: the key alone decides, both key states) and the C# harness `MediaAutoTests` (switch OFF → no word). Mark **N/A**.
+This build has no Developer row for `flagMediaAutoWord` on Windows or Android (like the switches of `imgurl`), so the walk cannot turn it off. The pins hold the OFF path: `scripts/pins-mediagate/a-shell.mjs` (a `setCaps` with neither word: the key alone decides, both key states) and the C# harness `MediaAutoTests` (switch OFF → no word). Do NOT use the Developer row named `mediagate` (`ixian:devflash:mediagate`): it is an older, different security switch (`MediaInputGate`, the microphone and the clipboard). Mark **N/A**.
 
 Result: Pass / Fail / N/A · note:
 
 ### W-END — Put the page store back  (`mediagate` · switch: none)
 
-Your pins, drafts and other page settings come back from the copy of W-2.
+Your pins, drafts and other page settings come back from the copy of W-2. (Without `winstore`, S-3's wipe had already reset them once: the copy holds what the page had at W-2.)
 
-1. Close Spixi. Run this line.
+1. Close Spixi. Run this line (the put-back). It stops before it removes anything when the copy is not there.
    ```
-   $old = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\Spixi\bin\x64\Debug\net10.0-windows10.0.19041.0\win-x64\Spixi.exe.WebView2"; $new = "$env:LOCALAPPDATA\Spixi\WebView2"; $bk = "$env:USERPROFILE\Documents\Spixi-webview-copy-mediagate"; if (Test-Path "$bk\old") { Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $old; Copy-Item -Recurse "$bk\old" $old }; if (Test-Path "$bk\new") { Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $new; New-Item -ItemType Directory -Force (Split-Path $new) | Out-Null; Copy-Item -Recurse "$bk\new" $new }; Test-Path $old, $new
+   $old = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\Spixi\bin\x64\Debug\net10.0-windows10.0.19041.0\win-x64\Spixi.exe.WebView2"; $new = "$env:LOCALAPPDATA\Spixi\WebView2"; $bk = "$env:USERPROFILE\Documents\Spixi-webview-copy-mediagate"; if (-not (Test-Path $bk)) { throw "No copy: W-2 did not run" }; if (Test-Path "$bk\old") { if (Test-Path $old) { Remove-Item -Recurse -Force $old -ErrorAction Stop }; Copy-Item -Recurse "$bk\old" $old -ErrorAction Stop }; if (Test-Path "$bk\new") { if (Test-Path $new) { Remove-Item -Recurse -Force $new -ErrorAction Stop }; New-Item -ItemType Directory -Force (Split-Path $new) | Out-Null; Copy-Item -Recurse "$bk\new" $new -ErrorAction Stop }; Test-Path $old, $new
    ```
-   You should see: **True** for each place that W-2 step 1 printed (old → the first, new → the second).
+   You should see: **True** for each place that W-2 step 1 printed (old → the first, new → the second). A red error: close every msedgewebview2 process (Task Manager) and run the line again.
 2. Press **Ctrl+F5**. Look at the chat list.
    You should see: The pins you had at W-2 are back.
-3. Go to Account › Privacy. Set "Load pictures and GIFs" as W-1 noted it (if it already shows that value, tap it twice, so Spixi's own copy matches it too).
-   You should see: The switch is as you had it before W-1.
+3. Go to Account › Privacy. Set "Load pictures and GIFs" as S-1 noted it (if it already shows that value, tap it twice, so Spixi's own copy matches it too).
+   You should see: The switch is as S-1 noted.
+4. Only when step 2 passed: run this line (it removes the copy of W-2, so a later walk can make a new one).
+   ```
+   Remove-Item -Recurse -Force "$env:USERPROFILE\Documents\Spixi-webview-copy-mediagate"; Test-Path "$env:USERPROFILE\Documents\Spixi-webview-copy-mediagate"
+   ```
+   You should see: **False**.
 
 Result: Pass / Fail / N/A · note:
 
@@ -208,7 +218,7 @@ Result: Pass / Fail / N/A · note:
 
 ### A-1 — Off: the GIF waits for a tap  (`mediagate` · switch: AutoWord)
 
-1. Account › Privacy. Note how "Load pictures and GIFs" is now (On or Off). Set it **Off**.
+1. Account › Privacy. Note how "Load pictures and GIFs" is now (On or Off). Set it **Off**. If it already shows Off, tap it twice (On, then Off), so Spixi's own copy is Off too.
    You should see: The switch shows Off.
 2. Open the chat of S-0.
    You should see: The GIF shows as a tile with a play button. It does not load or move by itself.
@@ -221,7 +231,7 @@ Result: Pass / Fail / N/A · note:
 
 ### A-2 — The switch OFF (the old path)  (`mediagate` · switch: AutoWord)
 
-No Developer row for `flagMediaAutoWord` on Android (see W-6). The pins hold the OFF path. Mark **N/A**.
+No Developer row for `flagMediaAutoWord` on Android (see W-6). The pins hold the OFF path. Do NOT use the Developer row named `mediagate` (`ixian:devflash:mediagate`): it is an older, different security switch (`MediaInputGate`, the microphone and the clipboard). Mark **N/A**.
 
 Result: Pass / Fail / N/A · note:
 

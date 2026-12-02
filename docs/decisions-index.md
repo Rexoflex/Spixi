@@ -635,14 +635,15 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 |---|---|
 | #2210 | ONE merge of `redesign/frontend` @ `e2cc4ca9` into `work/freezeprep`; the resolutions; the CI comment and the `d-ci` re-base; the gates: `smoke test CLEAN — 7809 pass`, CSH 1059; the review. |
 
-### Session Media gate (`mediagate`, 2026-12-02, #2283–#2290, L372–L373, P134) — C# gives "Load pictures and GIFs" to the chat page
+### Session Media gate (`mediagate`, 2026-12-02, #2283–#2291, L372–L373, P134) — C# gives "Load pictures and GIFs" to the chat page
 | Row | Rule |
 |---|---|
 | #2283 🟡 | Two cap words `mediaAutoOn` / `mediaAutoOff` on the chat page's existing `setCaps` (switch `MediaAutoFlags.AutoWord`); the shell's gate: closed before the first `setCaps`, closed on Off, the stricter of the word and the page key on On, the page key alone with no word. |
 | #2284 🟡 | Option A of three ("the stricter source wins"); the limits inside one open document. |
-| #2285 | The proofs: `pins-mediagate/a-shell`, `b-page` (13 rows), 24 breaks, csh `MediaAutoTests` (10); seven re-based pins. |
+| #2285 | The proofs: `pins-mediagate/a-shell`, `b-page` (13 rows), 24 breaks, csh `MediaAutoTests` (10); eight re-bases (seven pin files and the smoke's inline gate 4). |
 | #2286 🟡 | Question for Damir: the Settings row still reads the page store and fills C#'s copy — options (a)–(d), before `winstore` ships. |
 | #2287 🟡 | The walk's "switch OFF" cards are N/A: no device input for the switch. |
 | #2288 | The base (`135f2127`, pull request 36) and the numbers. |
 | #2289 | The review (#46). |
 | #2290 | Session `mediagate` — the record. |
+| #2291 🟡 | Rule 9 on pin a4's timer harness: the limit (a deadline timer, the clock unmoved) stated in the pin; the source has one writer of the gate's state; question for Damir (a) accept / (b) a moving clock in a later batch. |

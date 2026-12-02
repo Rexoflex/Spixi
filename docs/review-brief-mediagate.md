@@ -54,4 +54,34 @@ older orphan comment above `voiceInfo`) · C NIT-4 (a tap in `wait`, then an Off
 inherent to a source pin) · P NIT-5 (the trailing comment of the caps line; changing the line again re-bases five pins) · P NIT-6
 (the throwing-store test throws at the first read only) · P NIT-7 (the batch word in the log string, the `[FLAGS] imgurl` precedent).
 
-**Round 2:** (pending)
+**Round 2** (HEAD `d64f5496`, smoke `smoke test CLEAN — 8044 pass` on that tree, after the last code fix):
+
+| Reader | Model | MAJOR · MINOR · NIT | Verdict |
+|---|---|---|---|
+| S2 security-only (the fix round + the security records) | Claude Fable 5.2 | 0 · 1 · 8 | CLEAN |
+| P2 the pin fixes | Claude Opus | 1 · 1 · 7 | NOT CLEAN |
+| D records | Claude Opus | 1 · 6 · 9 | NOT CLEAN |
+
+- P2 MAJOR-1 (a4 runs pending timers with the clock unmoved: a deadline timer stays green) and MINOR-1 (no timer run in the
+  Off state): the SAME harness as round 1's P MINOR-1 — two rounds in a row, a new class each. Rule 9 (L325): no third fix round
+  on it; its LIMITS state the gap in the pin's own text; the guarantee is the source's one writer of the gate's state, inside
+  `setCaps` (`chat.html:7805`); the choice to Damir: #2291. After the statement the class is a NIT (#1735).
+- D MAJOR-1 (W-2 could overwrite the only page-store copy on a second run; the remove did not check the copy): fixed — W-2
+  stops when a copy exists, copies with `-ErrorAction Stop`, removes a place only when its copy is there; W-END stops when no
+  copy exists and removes the copy only after the pins are back. D MINOR: P134's break count (24); lesson cells; S-0 asks for a
+  GIPHY link (a keyboard GIF is a Tenor page link: a blue link, never a tile); S-3 says what the wipe does, S-1 notes the value,
+  W-END restores it; W-1 / A-1 tap twice when it already shows Off; W-2 "nothing printed = stop", the msedgewebview2 hint. D NITs:
+  P134 `:9093`; the README time cell and the switch name; "eight re-bases"; the W-5 blank line; the status-log blank line;
+  cs-syntax-check 307 ✓ in the handoff; the ruling quote in #2290. Recorded: `b-page.mjs:23` names breaks p1 … p4 (p5 exists; a
+  comment of a pin read by the round-2 reader); the stale lines of `CLAUDE.md` that were stale at the base.
+- S2: the fifth route (a chat document opened before an Off keeps its word) in P134, the gate row, the BE row and #2286 with
+  option (e); P134's citations, MacCatalyst, the switch-ON condition, the Developer row named `mediagate` (older switch) also on
+  W-6 / A-2; the existing type-only log line. Recorded: P2 NIT-1 … NIT-7 (the guards, string handlers, the sweep's regex and its
+  other elements, a6 / a5 without the sweep, a8's 250 ms window, `norm` in string literals, a writer through `KEY_LOAD_PICTURES`).
+
+**Cost before round 3** (Damir is not in this session; recorded here and in the status doc): MAJOR per round — round 1: 0;
+round 2: 2 (one harness class, now a stated limit by rule 9; one walk-sheet safety fix). Round 3 is ONE fresh Claude Opus reader
+over the round-2 corrections (documents and one pin head comment; no code); about 15 minutes; no full smoke is owed (no code
+line changed since the smoke of `d64f5496`).
+
+**Round 3:** (pending)

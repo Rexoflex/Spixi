@@ -1,7 +1,7 @@
 # Handoff 2026-12-02 — mediagate: the chat page takes C#'s word for "Load pictures and GIFs" (walk-ready)
 
-Read this FIRST, then DECISIONS #2283–#2290. Number block of this session: #2283–#2292 (used: #2283–#2290; #2291–#2292
-stay empty) · lessons L372–L373 (used: both) · packet P134. The main chat gives the next block; it writes the next prompt.
+Read this FIRST, then DECISIONS #2283–#2291. Number block of this session: #2283–#2292 (used: #2283–#2291; #2292
+stays empty) · lessons L372–L373 (used: both) · packet P134. The main chat gives the next block; it writes the next prompt.
 
 ## 0 · State
 - Branch: `work/mediagate` @ its last commit ("Media gate: the export …", read back after the push) · base: `redesign/frontend` @ "Merge pull request #36 from Rexoflex/work/s1proof"
@@ -12,7 +12,7 @@ stay empty) · lessons L372–L373 (used: both) · packet P134. The main chat gi
 - CI (`redesign-ci`): not run yet at the time of this commit — it runs on the pull request that Damir opens; the main chat reads it.
 - Smoke: `smoke test CLEAN — 8044 pass` (0 failures; = 8031 + 13) on the merged tree · cloud twin + Ixian-Core @097341a · jsdom 29.1.1 (`npm ci`), .NET SDK
   10.0.115, `TZ=America/Los_Angeles`, `node --max-old-space-size=4608` · delta = the new pin rows of `pins-mediagate` · CSH 1069 (= 1059 + 10).
-- Checks: build-shells --check ✓ · build-locales --check ✓ · size-check PASS (R2 0 · R5 0 · R6 0) · size-count app C# code +24
+- Checks: build-shells --check ✓ · build-locales --check ✓ · cs-syntax-check 307 ✓ (round-2 reader D) · size-check PASS (R2 0 · R5 0 · R6 0) · size-count app C# code +24
   (budget +35), src code +4 (budget +40) · `pins-mediagate/breaks.mjs` `BREAKS: 24/24 red for exactly their reason`. Not run: the Windows / Android builds (CI and the walk).
 - Review: round 1 CLEAN (0 MAJOR); the fix round; round 2 in the brief § 5 · brief `docs/review-brief-mediagate.md` · models: lead Claude Opus; builder Claude Fable 5.2; fixer
   Claude Sonnet; readers Claude Fable 5.2 (security, chat.html), Claude Opus (pins and C#, records).
@@ -27,7 +27,7 @@ stay empty) · lessons L372–L373 (used: both) · packet P134. The main chat gi
 | The mechanism | the gate read only the page key (absent = On); C#'s copy `SAutoDownload.loadPictures` has two writers (`SettingsPage.xaml.cs:1132`, `LaunchPage.xaml.cs:815`) and was never sent to the chat page; `setCaps` goes once per document before the history (`SingleChatPage.xaml.cs:2052`, `:2150`) | `docs/contract-mediagate.md` § 0 | — |
 | Three graded options | A built (the stricter source wins); B (the word alone) C; C (A + seed the key) B | contract § 0, #2284 | — |
 | The gate | two cap words on the existing `setCaps`; the shell's `wait / off / on / none` | `chat.html:9087-9093`, `:7796-7810`; `SpixiFlags.cs:1053`; P134; #2283 | — |
-| Proofs | pins `pins-mediagate/a-shell`, `b-page`; breaks; csh `MediaAutoTests` (10); seven re-based pins | #2285 | — |
+| Proofs | pins `pins-mediagate/a-shell`, `b-page`; breaks; csh `MediaAutoTests` (10); eight re-bases (seven pin files and the smoke's inline gate 4) | #2285 | — |
 | Review | round 1 CLEAN (0 MAJOR); the fix round; round 2 in the brief § 5 | #2289, the brief § 5 | — |
 
 The gate's callers (`src/shells/chat.html`): `:1706` offer preview (local data:) · **`:2990` the tenor / giphy tile (REMOTE)** ·
@@ -35,7 +35,7 @@ The gate's callers (`src/shells/chat.html`): `:1706` offer preview (local data:)
 moment (no fetch) · `:8291` `setOfferPreview` (local data:).
 
 ## 2 · Walk
-Sheet: `docs/walk-mediagate.md` = the Artifact "Spixi walk — mediagate" (17 cards: S-0 … S-3, W-BUILD, W-1 … W-6, W-END, A-0,
+Sheet: `docs/walk-mediagate.md` = the Artifact "Spixi walk — mediagate" (https://claude.ai/artifact/3tJBCbYvu8GaHydPUZyc6T) (17 cards: S-0 … S-3, W-BUILD, W-1 … W-6, W-END, A-0,
 A-BUILD, A-1, A-2, I-1; Windows + Android; Apple later). Result: owed (train 4). W-6 and A-2 (the switch OFF) are N/A by design (#2287).
 
 ## 3 · Proposed next steps (the main chat decides)
@@ -53,6 +53,7 @@ page store and also after a visit to Account › Privacy.
 |---|---|---|
 | Damir | #2286: the Settings row on an empty store — (a) the chat shell seeds the key · (b) C# gives the Settings page the word · (c) C# does not raise its copy on a pick-only send · (d) record only | `winstore` shipping (it adds routes to an empty store) |
 | Damir | #2287: a Developer row for the switch, so the walk can turn it off? | nothing (the pins hold the OFF path) |
+| Damir | #2291: pin a4's timer harness does not move the clock (a deadline timer is not caught) — (a) accept the stated limit · (b) a moving clock and a one-writer source key in a later batch, with its own review | nothing (the code has one writer of the gate's state, inside setCaps) |
 
 ## 5 · Recorded, not changed
 - `off` can be turned `on` by a later `setCaps` word (#2284): only C# sends `setCaps`; kept for a future re-send.

@@ -11,7 +11,8 @@
  *                      'on' → loads, 'off' → tap tiles and no icon.
  *   a4 before setCaps — the history arrives and paints BEFORE any setCaps: 0 requests, tap tiles, no icon; 700 ms later
  *                      still 0 after EVERY pending timer, interval and animation-frame callback the page registered was run by
- *                      the pin (repeatedly, bounded) and a live row re-rendered the log — no timer opens the gate; then a list
+ *                      the pin (repeatedly, bounded, with the page clock NOT moved) and a live row re-rendered the log — no
+ *                      pending timer that does not read the clock opens the gate (see LIMITS); then a list
  *                      with `mediaAutoOn` → the log renders ONCE more (each row built once) and the GIFs load (1 request each),
  *                      the icon too; with `reply` in that list, ONE render too.
  *   a5 one tap       — word Off, two GIFs: a tap on the first loads that one only (1 request, the second stays a tap tile);
@@ -32,7 +33,10 @@
  *   a CSS stylesheet or <style> rule, a <link>, fetch / XHR / WebSocket, a real network request, an element that held a remote
  *   URL and was removed again before the check. "Loads" = the write + the tile leaves `idle`; the bytes never arrive. `load`
  *   is DISPATCHED by the pin (a5). The timers the pin runs by hand (a4) are those the page registered through setTimeout /
- *   setInterval / requestAnimationFrame on its own window; a promise, a MessageChannel or an event the page waits for is not.
+ *   setInterval / requestAnimationFrame on its own window, given as a function; a string handler, a promise, a MessageChannel or
+ *   an event the page waits for is not. The clock (performance.now, Date) does NOT move when the pin runs a callback early: a
+ *   timer that waits for a deadline (a "fall back after N seconds") is NOT caught by a4, and no row runs the timers in the Off
+ *   state; the source has one writer of the gate's state, inside setCaps — the review of the diff holds that, not this pin.
  *   The C# half (which word, when) is csh MediaAutoTests and pin b; the real WebView's own store is the walk's.
  * Deliberate breaks (#802): scripts/pins-mediagate/breaks.mjs — one edit each in a full copy of the tree (the BUILT chat.html).
  */

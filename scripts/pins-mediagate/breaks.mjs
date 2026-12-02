@@ -20,14 +20,14 @@ const tree = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const BUILT = 'Spixi/Resources/Raw/html/chat.html', SCP = 'Spixi/Pages/Chat/SingleChatPage.xaml.cs', FLAGS = 'Spixi/Utils/SpixiFlags.cs';
 const A = ['pins-mediagate/a-shell'], B = ['pins-mediagate/b-page'];
 const p = (prefix, keys) => keys.map((k) => prefix + k);
-const CLOSED = ['tenorTap', 'giphyTap', 'noIcon', 'noRequest'], OPENED = ['tenorLoads', 'giphyLoads', 'iconSet', 'oneRequestEach'];
+const CLOSED = ['tenorTap', 'giphyTap', 'noIcon', 'noRequest', 'noRemote'], OPENED = ['tenorLoads', 'giphyLoads', 'iconSet', 'oneRequestEach'];
 
 const BREAKS = [
   /* ── the shell (pin a) ── */
   { id: 's1', kind: 'pins', pins: A, file: BUILT, why: 'the gate does not close on the Off state',
     find: "if (mediaWord === 'wait' || mediaWord === 'off') return false;", replace: "if (mediaWord === 'wait' || mediaWord === 'offf') return false;",
     red: { a1: [...CLOSED, 'bothOnFirst', 'bothOffFirst'], a5: ['bothTap', 'onlyIt', 'otherNeverAsked'], a8: ['closedFirst', 'neitherKeepsOff', 'oneRender'], a9: p('off.', CLOSED) } },
-  { id: 's2', kind: 'pins', pins: A, file: BUILT, why: 'On wins when a list holds both words',
+  { id: 's2', kind: 'pins', pins: A, file: BUILT, why: 'one edit: On wins when a list holds both words',
     find: "words.includes('mediaAutoOff') ? 'off' : (words.includes('mediaAutoOn') ? 'on' : ", replace: "words.includes('mediaAutoOn') ? 'on' : (words.includes('mediaAutoOff') ? 'off' : ",
     red: { a1: ['bothOnFirst', 'bothOffFirst'] } },
   { id: 's3', kind: 'pins', pins: A, file: BUILT, why: 'the On word closes the gate',
@@ -44,14 +44,14 @@ const BREAKS = [
     red: { a3: p('keyOff.', CLOSED), a6: [...p('keyOff.', CLOSED), 'offAtNextRender'] } },
   { id: 's7', kind: 'pins', pins: A, file: BUILT, why: 'not closed before the first setCaps',
     find: "if (mediaWord === 'wait' || mediaWord === 'off') return false;", replace: "if (mediaWord === 'waitt' || mediaWord === 'off') return false;",
-    red: { a4: [...p('before.', CLOSED), 'noTimerOpens', 'oneRender', ...p('withReply.', ['oneRequestEach'])], a7: p('envOnNoList.', CLOSED), a9: p('noList.', CLOSED) } },
+    red: { a4: [...p('before.', CLOSED), 'noTimerOpens', 'oneRender', ...p('after.', ['oneRequestEach']), ...p('withReply.', ['oneRequestEach'])], a7: p('envOnNoList.', CLOSED), a9: p('noList.', CLOSED) } },
   { id: 's8', kind: 'pins', pins: A, file: BUILT, why: 'no render when a setCaps changes the gate after the first paint',
     find: '|| autoBefore !== mediaAutoloadOn()) && firstRenderDone) renderLog();', replace: '|| autoBefore === mediaAutoloadOn()) && firstRenderDone) renderLog();',
-    red: { a4: [...p('after.', OPENED), 'oneRender'], a8: ['onOpens', 'oneRender'] } },
+    red: { a4: [...p('after.', OPENED), 'oneRender'], a8: ['onOpens', 'oneRender', 'neitherNoRender', 'laterNoRender'] } },
   { id: 's9', kind: 'pins', pins: A, file: BUILT, why: 'one tap opens every tile at the next render',
     find: 'autoload: mediaAutoloadOn() || loadedMedia.has(media.url),', replace: 'autoload: mediaAutoloadOn() || loadedMedia.size > 0,',
     red: { a5: ['otherNeverAsked'] } },
-  { id: 's10', kind: 'pins', pins: A, file: BUILT, why: 'the Off word is read from the capability table, not from the list',
+  { id: 's10', kind: 'pins', pins: A, file: BUILT, why: 'one edit: the Off word is read from the capability table, not from the list',
     find: "words.includes('mediaAutoOff') ? 'off' : ", replace: "bridge.cap('mediaAutoOff') ? 'off' : ",
     red: { a7: p('envOffListNone.', OPENED), a8: ['onOpens', 'oneRender', 'neitherKeepsOn'] } },
   { id: 's11', kind: 'pins', pins: A, file: BUILT, why: 'a store that throws closes the gate under On and under no word',
@@ -59,8 +59,14 @@ const BREAKS = [
     red: { a9: [...p('on.', OPENED), ...p('neither.', OPENED)] } },
   { id: 's12', kind: 'pins', pins: A, file: BUILT, why: 'the remote app icon does not ask the gate',
     find: '((remoteIcon && mediaAutoloadOn()) ? rawIcon : null)', replace: '((remoteIcon || mediaAutoloadOn()) ? rawIcon : null)',
-    red: { a1: ['noIcon', 'noRequest', 'bothOnFirst', 'bothOffFirst'], a3: p('keyOff.', ['noIcon', 'noRequest']), a4: [...p('before.', ['noIcon', 'noRequest']), 'noTimerOpens', ...p('after.', ['oneRequestEach']), ...p('withReply.', ['oneRequestEach'])],
-      a6: [...p('keyOff.', ['noIcon', 'noRequest']), 'offAtNextRender'], a7: p('envOnNoList.', ['noIcon', 'noRequest']), a8: ['closedFirst', 'neitherKeepsOff', 'onOpens'], a9: [...p('off.', ['noIcon', 'noRequest']), ...p('noList.', ['noIcon', 'noRequest'])] } },
+    red: { a1: ['noIcon', 'noRequest', 'noRemote', 'bothOnFirst', 'bothOffFirst'], a3: p('keyOff.', ['noIcon', 'noRequest', 'noRemote']), a4: [...p('before.', ['noIcon', 'noRequest', 'noRemote']), 'noTimerOpens', ...p('after.', ['oneRequestEach']), ...p('withReply.', ['oneRequestEach'])],
+      a6: [...p('keyOff.', ['noIcon', 'noRequest', 'noRemote']), 'offAtNextRender'], a7: p('envOnNoList.', ['noIcon', 'noRequest', 'noRemote']), a8: ['closedFirst', 'neitherKeepsOff', 'onOpens'], a9: [...p('off.', ['noIcon', 'noRequest', 'noRemote']), ...p('noList.', ['noIcon', 'noRequest', 'noRemote'])] } },
+  { id: 's13', kind: 'pins', pins: A, file: BUILT, why: 'a 5 s timer frees the wait state and re-renders',
+    find: "  let mediaWord = 'wait';", replace: "  let mediaWord = 'wait'; setTimeout(() => { if (mediaWord === 'wait') { mediaWord = 'none'; renderLog(); } }, 5000);",
+    red: { a4: ['noTimerOpens', 'after.oneRequestEach', 'oneRender'] } },
+  { id: 's14', kind: 'pins', pins: A, file: BUILT, why: 'every later setCaps re-renders the log, whether or not the gate changed',
+    find: '|| autoBefore !== mediaAutoloadOn()) && firstRenderDone) renderLog();', replace: '|| true) && firstRenderDone) renderLog();',
+    red: { a8: ['neitherNoRender', 'laterNoRender'] } },
   /* ── the page and the block (pin b) ── */
   { id: 'p1', kind: 'pins', pins: B, file: SCP, why: 'the page sends the opposite of the mirror',
     find: 'MediaAutoFlags.capWord(MediaAutoFlags.AutoWord, SAutoDownload.loadPictures);', replace: 'MediaAutoFlags.capWord(MediaAutoFlags.AutoWord, !SAutoDownload.loadPictures);',
@@ -74,6 +80,9 @@ const BREAKS = [
   { id: 'p4', kind: 'pins', pins: B, file: FLAGS, why: 'the [FLAGS] line carries the whole number',
     find: '"[FLAGS] mediagate autoword=" + (b & 1);', replace: '"[FLAGS] mediagate autoword=" + b;',
     red: { b3: ['line'] } },
+  { id: 'p5', kind: 'pins', pins: B, file: 'Spixi/Pages/Settings/SettingsPage.xaml.cs', why: 'a third writer of the mirror through its preference key',
+    find: 'SAutoDownload.loadPictures = autoDlPictures;', replace: 'SAutoDownload.loadPictures = autoDlPictures; Preferences.Default.Set("photoAutoDlLoadPictures", autoDlPictures);',
+    red: { b2: ['mirrorKey'] } },
   /* ── the C# rule, executed (csh MediaAutoTests) ── */
   { id: 'c1', kind: 'csh', file: FLAGS, why: 'the word is the opposite of the mirror',
     find: '=> !switchOn ? "" : loadPictures ? ",mediaAutoOn"', replace: '=> !switchOn ? "" : !loadPictures ? ",mediaAutoOn"',

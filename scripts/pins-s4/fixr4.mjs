@@ -50,8 +50,8 @@ export default async function (h) {
     const loadOf = (t) => t.querySelector('.c-mbubble__img').dispatchEvent(new W.Event('load'));
     const chat = () => {
       push('onChatScreenReady', 'addrPeer');
-      push('setCaps', '');   // C#'s setCaps comes before the history; a list with neither media word = the page key decides (m5's 'off')
       push('setChatMode', '0', '0', '', 'False');
+      push('setCaps', '');   // C#'s order: setChatMode, then ONE setCaps before the history; a list with neither media word keeps m5 on the page key
       push('setPhotoPreviews', 'True');
       push('clearMessages', 'false');
     };

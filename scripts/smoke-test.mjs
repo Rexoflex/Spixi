@@ -30209,7 +30209,7 @@ console.log('★★ handover-gate fix batch — the security pins');
       store.set('spixi.media.autoload', 'off');
       const offNow = api.mediaAutoloadOn();
       ok(defOn === true && offNow === false,
-        '★ gate 4: remote media still LOADS BY DEFAULT (legacy parity, Damir 2026-07-08) and only the exact string "off" turns it off — the surviving half of the pin this one replaces');
+        '★ gate 4: remote media still LOADS BY DEFAULT once a setCaps list without the Off word has arrived (the key-alone state; legacy parity, Damir 2026-07-08) and only the exact string "off" turns it off — the surviving half of the pin this one replaces');
       ok(/autoload: mediaAutoloadOn\(\) \|\| loadedMedia\.has\(media\.url\)/.test(builtChat),
         '★ gate 4: the tile still reads `mediaAutoloadOn() || loadedMedia.has(media.url)` — only the SET\'s lifetime changed, so a tap still survives a bridge re-render inside one conversation and no longer survives the conversation');
       dom.window.close();

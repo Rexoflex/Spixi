@@ -10,24 +10,31 @@
  *   a3 neither word  — a list with neither word: the key alone decides, as before the word existed — absent → loads,
  *                      'on' → loads, 'off' → tap tiles and no icon.
  *   a4 before setCaps — the history arrives and paints BEFORE any setCaps: 0 requests, tap tiles, no icon; 700 ms later
- *                      still 0 (no timer opens it); then a list with `mediaAutoOn` → the log renders ONCE more (each row
- *                      built once) and the GIFs load (1 request each), the icon too; with `reply` in that list, ONE render too.
+ *                      still 0 after EVERY pending timer, interval and animation-frame callback the page registered was run by
+ *                      the pin (repeatedly, bounded) and a live row re-rendered the log — no timer opens the gate; then a list
+ *                      with `mediaAutoOn` → the log renders ONCE more (each row built once) and the GIFs load (1 request each),
+ *                      the icon too; with `reply` in that list, ONE render too.
  *   a5 one tap       — word Off, two GIFs: a tap on the first loads that one only (1 request, the second stays a tap tile);
  *                      after its `load` and a re-render (a live text row) the second URL is still never requested.
  *   a6 stricter      — `mediaAutoOn` + the key 'off' → no load, no icon; and `mediaAutoOn` + an empty store that turns 'off'
  *                      while the chat is open → the next render builds tap tiles.
  *   a7 the list only — the words are read from the setCaps ARGUMENT: `SPIXI_ENV.capabilities.mediaAutoOn` with no setCaps →
  *                      still closed; `SPIXI_ENV.capabilities.mediaAutoOff` + a list with neither word + an empty store → loads.
- *   a8 later lists   — after Off, a later list with neither word changes nothing (still closed, no render of a load); a later
- *                      list with `mediaAutoOn` opens it (one more render). After On, a later list with neither word keeps it.
+ *   a8 later lists   — after Off, a later list with neither word changes nothing (still closed, and NO re-render: the gate's
+ *                      value did not change); a later list with `mediaAutoOn` opens it (ONE more render). After On, a later list
+ *                      with neither word keeps it, again with NO re-render.
  *   a9 a store that throws — getItem throws: Off → closed; On → loads; neither word → loads (as before the word); no setCaps
  *                      → closed.
- * LIMITS: jsdom lays nothing out and loads no image. A "request" = a write of a remote http(s) URL to an <img> src (the
- *   property or the attribute) — the shell's only way to ask the WebView for a remote picture; a fetch(), a CSS url() or a
- *   <link> is not counted (the shell's sinks for a peer's URL are the two <img> the rows below name). "Loads" = that write +
- *   the tile leaves `idle`; the bytes never arrive. `load` is DISPATCHED by the pin (a5). The C# half (which word, when) is
- *   csh MediaAutoTests and pin b; the real WebView's own store is the walk's.
- * Deliberate breaks (#802): scripts/pins-mediagate/breaks.mjs — one token each in a full copy of the tree (the BUILT chat.html).
+ * LIMITS: jsdom lays nothing out and loads no image. A "request" = a write of a remote http(s) URL to an <img> src through the
+ *   `src` property or setAttribute('src') (the spy). What the spy cannot see, the closed-state check covers only as an END STATE:
+ *   no <img> whose src is http(s) or protocol-relative, no <img srcset> / <source srcset>, no style attribute with a remote
+ *   url(), anywhere in the document (a markup-parsed <img>, setAttributeNS, a srcset, a `//host/x` all end there). NOT covered:
+ *   a CSS stylesheet or <style> rule, a <link>, fetch / XHR / WebSocket, a real network request, an element that held a remote
+ *   URL and was removed again before the check. "Loads" = the write + the tile leaves `idle`; the bytes never arrive. `load`
+ *   is DISPATCHED by the pin (a5). The timers the pin runs by hand (a4) are those the page registered through setTimeout /
+ *   setInterval / requestAnimationFrame on its own window; a promise, a MessageChannel or an event the page waits for is not.
+ *   The C# half (which word, when) is csh MediaAutoTests and pin b; the real WebView's own store is the walk's.
+ * Deliberate breaks (#802): scripts/pins-mediagate/breaks.mjs — one edit each in a full copy of the tree (the BUILT chat.html).
  */
 const TENOR = 'https://media.tenor.com/abcDEF123/tenor.gif';
 const GIPHY = 'https://media1.giphy.com/media/xyz/giphy.gif';
@@ -46,6 +53,7 @@ export default async function (h) {
   const boot = async ({ store = new Map(), env = null } = {}) => {
     const errs = [];
     const reqs = [];
+    const pend = new Map();   // id → { run, every }: the timers and animation frames the page registered and has not yet fired or cleared
     const vc = new VirtualConsole();
     vc.on('jsdomError', (e) => { const m = String(e.message); if (!/navigation|Not implemented|Could not parse CSS/i.test(m)) errs.push(m); });
     const dom = new JSDOM(readFileSync(html, 'utf8'), {
@@ -69,6 +77,19 @@ export default async function (h) {
         const P = w.HTMLImageElement.prototype;
         const dsc = Object.getOwnPropertyDescriptor(P, 'src');
         Object.defineProperty(P, 'src', { configurable: true, get() { return dsc.get.call(this); }, set(v) { if (remote(v)) reqs.push(String(v)); dsc.set.call(this, v); } });
+        /* the timer spy: every callback the page schedules is kept until it fires or is cleared, so the pin can run them all by hand */
+        for (const [name, clr, every] of [['setTimeout', 'clearTimeout', false], ['setInterval', 'clearInterval', true], ['requestAnimationFrame', 'cancelAnimationFrame', false]]) {
+          const orig = w[name].bind(w), clear = w[clr].bind(w), frame = name === 'requestAnimationFrame';
+          const keyOf = (id) => (frame ? 'f' : 't') + id;   // timers and frames count their ids apart
+          w[name] = (fn, ...a) => {
+            if (typeof fn !== 'function') return orig(fn, ...a);
+            const run = () => fn(...(frame ? [w.performance.now()] : a.slice(1)));
+            const id = orig(() => { if (!every) pend.delete(keyOf(id)); return run(); }, ...(frame ? [] : a.slice(0, 1)));
+            pend.set(keyOf(id), { run, every, cancel: () => clear(id) });
+            return id;
+          };
+          w[clr] = (id) => { pend.delete(keyOf(id)); return clear(id); };
+        }
         const setAttr = w.Element.prototype.setAttribute;
         w.Element.prototype.setAttribute = function (n, v) { if (this instanceof w.HTMLImageElement && String(n).toLowerCase() === 'src' && remote(v)) reqs.push(String(v)); return setAttr.call(this, n, v); };
       },
@@ -80,7 +101,7 @@ export default async function (h) {
     const built = {};
     new W.MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) { if (n.nodeType !== 1) continue; for (const el of [n, ...n.querySelectorAll('[data-msgid]')]) { const id = el.getAttribute && el.getAttribute('data-msgid'); if (id) built[id] = (built[id] || 0) + 1; } } })
       .observe(d.getElementById('messages'), { childList: true, subtree: true });
-    return { dom, W, d, push, errs, reqs, store, built };
+    return { dom, W, d, push, errs, reqs, store, built, pend };
   };
   const gif = (id, url, dt) => ['addThem', id, 'addrPeer', 'Ana', '', url, String(T0 + dt), 'True', 'True', 'True', 'False', 'False'];
   const app = (id, dt) => ['addAppRequest', id, 'app.' + id, 'Chess', ICON, 'addrPeer', 'Ana', '', String(T0 + dt), 'False', 'True', 'False', '', ''];
@@ -107,8 +128,28 @@ export default async function (h) {
   const noIcon = (s, id) => { const ic = icon(s, id); return !!ic && !ic.querySelector('img') && !!ic.querySelector('.c-tcard__app-initial'); };
   const hasIcon = (s, id) => { const ic = icon(s, id), im = ic && ic.querySelector('img'); return !!im && im.getAttribute('src') === ICON; };
   const count = (s, url) => s.reqs.filter((u) => u === url).length;
+  /* the end state of the document: every place a remote picture URL could stand that the request spy does not see */
+  const REMOTE = /^\s*(?:https?:)?\/\//i, REMOTE_CSS = /url\(\s*['"]?\s*(?:https?:)?\/\//i;
+  const sweepOf = (s) => [
+    ...[...s.d.querySelectorAll('img')].filter((e) => REMOTE.test(e.getAttribute('src') || '')).map(() => 'img src'),
+    ...[...s.d.querySelectorAll('img[srcset], source[srcset]')].map((e) => e.localName + ' srcset'),
+    ...[...s.d.querySelectorAll('[style]')].filter((e) => REMOTE_CSS.test(e.getAttribute('style') || '')).map(() => 'style url()'),
+  ];
+  /* run every pending timer / interval / frame callback by hand, a bounded number of passes (a callback may schedule more);
+     → how many callbacks ran. A throwing callback is ignored: the question is only whether the gate opened. */
+  const flush = (s) => {
+    let ran = 0;
+    for (let pass = 0; pass < 6 && s.pend.size; pass++) {
+      for (const [id, t] of [...s.pend]) {
+        if (!t.every) { s.pend.delete(id); t.cancel(); }
+        try { t.run(); } catch (e) { /* ignored */ }
+        ran += 1;
+      }
+    }
+    return ran;
+  };
   /* the two faces of the three rows */
-  const closed = (s) => ({ tenorTap: isTap(s, 'g1'), giphyTap: isTap(s, 'g2'), noIcon: noIcon(s, 'ap1'), noRequest: s.reqs.length === 0, noErr: !s.errs.length });
+  const closed = (s) => ({ tenorTap: isTap(s, 'g1'), giphyTap: isTap(s, 'g2'), noIcon: noIcon(s, 'ap1'), noRequest: s.reqs.length === 0, noRemote: sweepOf(s).length === 0, noErr: !s.errs.length });
   const opened = (s) => ({ tenorLoads: isLoading(s, 'g1', TENOR), giphyLoads: isLoading(s, 'g2', GIPHY), iconSet: hasIcon(s, 'ap1'),
     oneRequestEach: count(s, TENOR) === 1 && count(s, GIPHY) === 1 && count(s, ICON) === 1 && s.reqs.length === 3, noErr: !s.errs.length });
   const live = async (s, id) => { s.push('addThem', id, 'addrPeer', 'Ana', '', 'words ' + id, String(T0 + 170), 'True', 'True', 'True', 'False', 'False'); await sleep(200); };
@@ -118,6 +159,17 @@ export default async function (h) {
   {
     const s = await open({ caps: 'reply,edit,mediaAutoOff' });
     const r = { ...closed(s), storeEmpty: s.store.size === 0 };
+    /* the sweep must SEE what the request spy cannot: each form below is put into the document as markup, then removed */
+    r.sweepSees = ['<img src="https://h.example/x.gif">', '<img src="//h.example/x.gif">', '<img srcset="//h.example/x.gif 1x">',
+      '<picture><source srcset="https://h.example/x.gif"><img></picture>', '<i style="background:url(https://h.example/x.gif)"></i>',
+      '<i style="background: url( \'//h.example/x.gif\' )"></i>'].every((m) => {
+      const el = s.d.createElement('div'), n0 = sweepOf(s).length;
+      s.d.body.appendChild(el);
+      el.innerHTML = m;
+      const seen = sweepOf(s).length > n0;
+      el.remove();
+      return seen;
+    });
     s.dom.window.close();
     for (const [k, caps] of [['bothOnFirst', 'mediaAutoOn,mediaAutoOff'], ['bothOffFirst', 'reply, mediaAutoOff ,mediaAutoOn']]) {
       const b = await open({ caps });
@@ -152,7 +204,11 @@ export default async function (h) {
     const r = pre(closed(s), 'before.');
     r.painted = !!rowOf(s, 'g1') && !s.d.querySelector('#messages .chat-boot');
     await sleep(700);
-    r.noTimerOpens = s.reqs.length === 0 && isTap(s, 'g1') && noIcon(s, 'ap1');
+    /* no timer opens it: run every callback the page still has pending (a 5 s timer included), then render the log once more */
+    r.timersPending = s.pend.size > 0;
+    r.timersRan = flush(s) > 0;
+    await live(s, 'lv0');
+    r.noTimerOpens = !!rowOf(s, 'lv0') && s.reqs.length === 0 && F(closed(s)).length === 0;
     const b0 = { ...s.built };
     s.push('setCaps', 'edit,mediaAutoOn');   // no `reply`: the render below is the gate's own
     await sleep(300);
@@ -167,7 +223,7 @@ export default async function (h) {
     Object.assign(r, pre(opened(w), 'withReply.'));
     r['withReply.oneRender'] = ['g1', 'g2', 'ap1'].every((id) => (w.built[id] || 0) - (w0[id] || 0) === 1);
     w.dom.window.close();
-    ok(F(r).length === 0, T + ' a4 before setCaps: the history paints BEFORE any setCaps → 0 remote requests, tap tiles, no icon, and 700 ms later still 0 (no timer opens the gate); then a list with `mediaAutoOn` → ONE more render (each row built once more) and the GIFs and the icon load, one request each; with `reply` in the same list it is still ONE render — failing: ' + JSON.stringify(F(r)) + ' requests ' + JSON.stringify(s.reqs));
+    ok(F(r).length === 0, T + ' a4 before setCaps: the history paints BEFORE any setCaps → 0 remote requests, tap tiles, no icon, and 700 ms later, after every pending timer / interval / frame callback of the page was run by hand and a live row re-rendered the log, still closed with 0 (no timer opens the gate); then a list with `mediaAutoOn` → ONE more render (each row built once more) and the GIFs and the icon load, one request each; with `reply` in the same list it is still ONE render — failing: ' + JSON.stringify(F(r)) + ' requests ' + JSON.stringify(s.reqs));
   }
 
   /* a5 — a tap loads that one item only */
@@ -219,21 +275,25 @@ export default async function (h) {
   {
     const s = await open({ caps: 'reply,edit,mediaAutoOff' });
     const r = { closedFirst: F(closed(s)).length === 0 };
+    const a0 = { ...s.built };
     s.push('setCaps', 'reply,edit,voice');
     await sleep(250);
     r.neitherKeepsOff = F(closed(s)).length === 0;
+    r.neitherNoRender = ['g1', 'g2', 'ap1'].every((id) => (s.built[id] || 0) - (a0[id] || 0) === 0);   // the gate's value did not change: no render
     const b0 = { ...s.built };
     s.push('setCaps', 'mediaAutoOn');
     await sleep(300);
     r.onOpens = F(opened(s)).length === 0;
     r.oneRender = ['g1', 'g2', 'ap1'].every((id) => (s.built[id] || 0) - (b0[id] || 0) === 1);
     const n0 = s.reqs.length;
+    const c0 = { ...s.built };
     s.push('setCaps', 'reply');
     await sleep(250);
+    r.laterNoRender = ['g1', 'g2', 'ap1'].every((id) => (s.built[id] || 0) - (c0[id] || 0) === 0);
     await live(s, 'lv3');
     r.neitherKeepsOn = !!rowOf(s, 'lv3') && isLoading(s, 'g1', TENOR) && hasIcon(s, 'ap1') && s.reqs.length > n0;
     s.dom.window.close();
-    ok(F(r).length === 0, T + ' a8 later lists: after Off, a later list with neither word changes nothing (still closed, 0 requests); a later list with `mediaAutoOn` opens it with ONE more render; after On, a later list with neither word keeps it open at the next render — failing: ' + JSON.stringify(F(r)));
+    ok(F(r).length === 0, T + ' a8 later lists: after Off, a later list with neither word changes nothing (still closed, 0 requests, NO re-render); a later list with `mediaAutoOn` opens it with ONE more render; after On, a later list with neither word re-renders nothing and keeps it open at the next render — failing: ' + JSON.stringify(F(r)));
   }
 
   /* a9 — a store that throws */

@@ -5,19 +5,22 @@
  * the compiler, a word built from pieces ("mediaAuto" + "Off"), or a second push reached through another member is not seen
  * (the diff review and the Windows compile hold those). What the shell does with the word is pin a (pins-mediagate/a-shell).
  * The mirror's VALUE at run time (SAutoDownload.loadPictures, written by the Settings verb and the new-account default) is the
- * walk's; this pin holds only that no third writer exists.
+ * walk's. b2 sees two shapes only: an assignment written `SAutoDownload.loadPictures =` outside the two known writers, and the
+ * key literal `photoAutoDlLoadPictures` outside SAutoDownload.cs. A write through another name, an alias, reflection, or a
+ * Preferences call whose key is built from pieces is not seen (the diff review holds those).
  *   b1 site     — onLoad: the statement after `caps += SpixiFlags.Photo1bChatCaps;` is `caps += mediaOriginCaps() +
  *                 MediaAutoFlags.capWord(MediaAutoFlags.AutoWord, SAutoDownload.loadPictures);`, then the setCaps push; once in
  *                 the page; before onLoad's first `loadMessages(` (the history); the page holds ONE "setCaps" literal.
  *   b2 one door — over every C# file of Spixi/: `MediaAutoFlags` is named only in SpixiFlags.cs and (twice, on the one line) in
  *                 SingleChatPage.xaml.cs; the words mediaAutoOn / mediaAutoOff stand in a string literal only in SpixiFlags.cs;
  *                 the key "flagMediaAutoWord" only in SpixiFlags.cs; `SAutoDownload.loadPictures =` (a write of the mirror)
- *                 only in SettingsPage.xaml.cs and LaunchPage.xaml.cs, once each.
+ *                 only in SettingsPage.xaml.cs and LaunchPage.xaml.cs, once each; the literal `photoAutoDlLoadPictures` in
+ *                 exactly one file, SAutoDownload.cs, once.
  *   b3 block    — the MediaAutoFlags class: capWord is `!switchOn ? "" : loadPictures ? ",mediaAutoOn" : ",mediaAutoOff"`; the
  *                 block reads two preferences (devMode, its own key), writes none, logs ONE line (`Logging.info(flagsLine(b))`),
  *                 pushes nothing, and flagsLine is fixed words + one bit; it is the last type of the namespace.
  *   b4 harness  — csh.csproj compiles the REAL Spixi/Utils/SpixiFlags.cs; scripts/csh/MediaAutoTests.cs holds ≥ 7 tests.
- * DELIBERATE BREAKS (#802): scripts/pins-mediagate/breaks.mjs (p1 … p4), one token each in a full copy of the tree. */
+ * DELIBERATE BREAKS (#802): scripts/pins-mediagate/breaks.mjs (p1 … p4), one edit each in a full copy of the tree. */
 import { norm, bodyOf, exprOf } from '../pins-imgurl/b-page.mjs';
 
 export const SCP_F = 'Spixi/Pages/Chat/SingleChatPage.xaml.cs', FLAGS_F = 'Spixi/Utils/SpixiFlags.cs';
@@ -51,15 +54,17 @@ export default async function (h) {
   const filesWith = (re) => csAll.filter((f) => re.test(code[f])).sort();
   const namers = filesWith(/\bMediaAutoFlags\b/), wordFiles = filesWith(/"[^"\n]*\bmediaAuto(?:On|Off)\b[^"\n]*"/), keyFiles = filesWith(/flagMediaAutoWord/);
   const writers = csAll.filter((f) => /SAutoDownload\s*\.\s*loadPictures\s*=(?!=)/.test(code[f])).sort();
+  const mirrorKeyFiles = csAll.filter((f) => code[f].includes('photoAutoDlLoadPictures')).sort();
   const writes = csAll.reduce((n, f) => n + count(code[f], /SAutoDownload\s*\.\s*loadPictures\s*=(?!=)/g), 0);
   const b2 = {
     namers: JSON.stringify(namers) === JSON.stringify([SCP_F, FLAGS_F]) && count(SCP, /\bMediaAutoFlags\b/g) === 2,
     words: JSON.stringify(wordFiles) === JSON.stringify([FLAGS_F]),
     key: JSON.stringify(keyFiles) === JSON.stringify([FLAGS_F]) && count(FLAGS, 'flagMediaAutoWord') === 1,
     mirrorWriters: JSON.stringify(writers) === JSON.stringify(['Spixi/Pages/Launch/LaunchPage.xaml.cs', 'Spixi/Pages/Settings/SettingsPage.xaml.cs']) && writes === 2,
+    mirrorKey: JSON.stringify(mirrorKeyFiles) === JSON.stringify(['Spixi/Meta/SAutoDownload.cs']) && count(code['Spixi/Meta/SAutoDownload.cs'] || '', 'photoAutoDlLoadPictures') === 1,
   };
-  ok(F(b2).length === 0, T + ' b2 one door: over ' + csAll.length + ' C# files of Spixi/ — MediaAutoFlags is named only in SpixiFlags.cs and on the one line of SingleChatPage.xaml.cs; the words mediaAutoOn / mediaAutoOff and the key flagMediaAutoWord stand only in SpixiFlags.cs; the mirror SAutoDownload.loadPictures is written only by SettingsPage and LaunchPage (once each) — failing: ' + JSON.stringify(F(b2))
-    + ' ' + JSON.stringify({ namers, wordFiles, keyFiles, writers, writes }));
+  ok(F(b2).length === 0, T + ' b2 one door: over ' + csAll.length + ' C# files of Spixi/ — MediaAutoFlags is named only in SpixiFlags.cs and on the one line of SingleChatPage.xaml.cs; the words mediaAutoOn / mediaAutoOff and the key flagMediaAutoWord stand only in SpixiFlags.cs; the mirror SAutoDownload.loadPictures is assigned (in the `SAutoDownload.loadPictures =` shape) only by SettingsPage and LaunchPage (once each), and its key literal photoAutoDlLoadPictures stands only in SAutoDownload.cs — failing: ' + JSON.stringify(F(b2))
+    + ' ' + JSON.stringify({ namers, wordFiles, keyFiles, writers, writes, mirrorKeyFiles }));
 
   /* ── b3 · the block ── */
   const block = bodyOf(FLAGS, 'public static class MediaAutoFlags');
@@ -67,12 +72,12 @@ export default async function (h) {
   const at = FLAGS.indexOf('public static class MediaAutoFlags');
   const b3 = {
     found: block.length > 200,
-    capWord: exprOf(block, 'public static string capWord(bool switchOn, bool loadPictures)') === '=> !switchOn ? "" : loadPictures ? ",mediaAutoOn" : ",mediaAutoOff";',
+    capWord: norm(exprOf(block, 'public static string capWord(bool switchOn, bool loadPictures)')) === '=> !switchOn ? "" : loadPictures ? ",mediaAutoOn" : ",mediaAutoOff";',
     reads: count(nB, 'Preferences.Default.Get(') === 2 && nB.includes('Preferences.Default.Get("devMode", false)') && nB.includes('Preferences.Default.Get(AutoWordKey, 1)')
       && nB.includes('return S16PassRules.effectiveFlag(dev, s) ? 1 : 0;'),
     noWrite: !/Preferences\s*\.\s*Default\s*\.\s*(?:Set|Remove|Clear)\b/.test(block) && !/\bFile\b|\bDirectory\b/.test(block),
     oneLog: count(nB, /\bLogging\s*\./g) === 1 && nB.includes('Logging.info(flagsLine(b))'),
-    line: exprOf(block, 'public static string flagsLine(int b)') === '=> "[FLAGS] mediagate autoword=" + (b & 1);',
+    line: norm(exprOf(block, 'public static string flagsLine(int b)')) === '=> "[FLAGS] mediagate autoword=" + (b & 1);',
     noPush: !/sendUiCommand|sendBuiltCommand|executeUiCommand/.test(block),
     last: at > 0 && block.length > 0 && FLAGS.slice(FLAGS.indexOf(block, at) + block.length).replace(/\s+/g, '') === '}',
   };

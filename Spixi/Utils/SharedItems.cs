@@ -46,6 +46,15 @@ namespace SPIXI
          * and ignores it). The shell offers "Delete from this device" / "Show in Downloads" only for received + local. */
         public bool received = false;
         [JsonIgnore] public FriendMessage? message = null;   // C# ONLY — re-checked at delete time (the path can be reused, #46 r5 R5-3)
+
+        /** The same item without its thumbnail (MemoryFlags.CacheTrim: resolve()'s cache needs no data: URI). Every other
+         *  field is the same value; `message` is the same object. */
+        internal SharedItem withoutThumb()
+        {
+            SharedItem copy = (SharedItem)MemberwiseClone();
+            copy.thumb = null;
+            return copy;
+        }
     }
 
     public static class SharedItems
@@ -167,6 +176,15 @@ namespace SPIXI
         private static readonly object thumbLock = new object();
         private static readonly Dictionary<string, string?> thumbCache = new Dictionary<string, string?>(StringComparer.Ordinal);
         private const int ThumbCacheMax = 200;   // (#46 r1 A5) ≤ 200 × ≤ 64 KB
+
+        /** MemoryFlags.CacheTrim (SpixiContentPage.cacheTrim): the thumbnails go; thumbOf decodes again on its next miss. */
+        internal static void dropThumbs()
+        {
+            lock (thumbLock)
+            {
+                thumbCache.Clear();
+            }
+        }
 
         internal static byte[] readHead(string path)   // ★ #1166 V-3: ViewerImage reads the same 16 bytes
         {
@@ -439,6 +457,12 @@ namespace SPIXI
                     return;
                 }
                 string key = friend.walletAddress.ToString();
+                if (MemoryFlags.CacheTrim)
+                {
+                    /* the thumbnails were made for the push the caller already serialized; nothing reads `thumb` after this
+                     * call, so the cache keeps a copy of each item without it (same order, every other field the same) */
+                    items = items.Select(x => x.withoutThumb()).ToList();
+                }
                 lock (cacheLock)
                 {
                     lastScan[key] = items;

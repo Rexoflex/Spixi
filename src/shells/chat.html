@@ -2984,9 +2984,9 @@
       timestamp: rec.ts,
       gutter: mode.isMulti && !isSent,
       strings: window.SL || {},
-      // legacy parity (Damir 2026-07-08): LOAD BY DEFAULT — or, with the pref off,
-      // a tile the user opened IN THIS SESSION stays open across a bridge re-render.
-      // The set does not outlive the conversation, so the preference wins on re-entry.
+      // loads by itself only while mediaAutoloadOn() says so (C#'s word and the page key); a URL
+      // that LOADED in this conversation (tapped, or loaded while the gate was open) stays open
+      // across a re-render. The set does not outlive the conversation, so the gate wins on re-entry.
       autoload: mediaAutoloadOn() || loadedMedia.has(media.url),
       onOpen: () => openMediaViewer({ host: overlayHost, src: media.url, kind: media.kind, alt: label, strings: window.SL || {} }),
       // the tile grows from its placeholder box to the GIF's full size on load —
@@ -8281,7 +8281,7 @@
 
     /* ★★ S11 G (#1258 + #1263 c, 🟡 NEW push, BE ask): setOfferPreview(<message id hex>, <data uri>) — the small preview of a
      * RECEIVED photo offer (the sender's, re-encoded by C# through its bounded decoder). Accepted ONLY when previews are
-     * on, "Load pictures and GIFs" is on (this shell's own switch, read again here), the value is a base64 JPEG data: URI
+     * on, "Load pictures and GIFs" is on (mediaAutoloadOn: C#'s word and the page key, read again here), the value is a base64 JPEG data: URI
      * (FILE_THUMB_RE) of at most OFFER_PV_MAX characters, and the id is a RECEIVED image file row of this conversation
      * that is not on this device yet; anything else is ignored silently. The value only ever becomes the tile's blurred
      * preview <img src> (setTilePreview — no other sink). */

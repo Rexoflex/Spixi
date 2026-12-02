@@ -126,4 +126,4 @@ The files it CHANGED · per pin / test: the command, the green line, the break a
 ## 7 · Escalation log
 | Item | Attempt | Model | Result | Next |
 |---|---|---|---|---|
-| A | 1 | Opus | built; CSH 1081 (1084 after round 1) (1059 + 22); 4 rule breaks red; R1 +176 app C# code lines (budget +90); 7 existing pin rows red (3 hashed / list pins in scope; `pins-s9/a3-wiring` and 3 inline rows of smoke gate 16 hold `openExternal`) | lead: compacted to +155 (same API and behaviour; the wipe shim folded into the rules file), `openExternal` reverted (gate 16), the overrun → a question for Damir |
+| A | 1 | Opus | built; CSH 1081 (1059 + 22; 1084 = + 3 after review round 1); 4 rule breaks red; R1 +176 app C# code lines (budget +90); 7 existing pin rows red (3 hashed / list pins in scope; `pins-s9/a3-wiring` and 3 inline rows of smoke gate 16 hold `openExternal`) | lead: compacted to +155 (same API and behaviour; the wipe shim folded into the rules file), `openExternal` reverted (gate 16), the overrun → a question for Damir; +159 after the review fixes (rounds 1–3) |

@@ -634,3 +634,16 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | Row | Rule |
 |---|---|
 | #2210 | ONE merge of `redesign/frontend` @ `e2cc4ca9` into `work/freezeprep`; the resolutions; the CI comment and the `d-ci` re-base; the gates: `smoke test CLEAN — 7809 pass`, CSH 1059; the review. |
+
+### Session winstore (`winstore`, 2026-12-02, #2268–#2276, L368–L371, P132) — the Windows page store follows the account
+| Row | Rule |
+|---|---|
+| #2268 | The mechanism: the process variable `WEBVIEW2_USER_DATA_FOLDER`, set once in `CreatePlatformView` before the base; (b) an explicit environment and (c) graded, not built. |
+| #2269 | The folder `%LOCALAPPDATA%\Spixi\WebView2\` + a random 32-hex id in `webview-store.id` of the data folder; only "not found" is absent; every other read failure fails closed. |
+| #2270 | Fail closed: the variable last, a failure removes it; one `[WVSTORE] folder=new / old / failed (<Type>)` line. |
+| #2271 | The launch routes: `SFileOperations.open` guarded; the runtime's external-scheme launch cancelled; `openExternal` NOT changed (gate 16) — OPEN until walk W-8 / W-9; P132. |
+| #2272 | "Delete all data" deletes the store folder not in use, after the wallet; only `wipeTargets`' paths. |
+| #2273 🟡 | The switch `WinStoreFolder`; R1 +159 against the budget +90 (a question for Damir). |
+| #2274 | The walk sheet `docs/walk-winstore.md` = the page "Spixi walk — winstore" (18 cards, Windows). |
+| #2275 | The #46 verdict: CLEAN at round 4. |
+| #2276 | Session `winstore` — the record (merge of `redesign/frontend` @ `135f2127`, the gates, the delivery). |

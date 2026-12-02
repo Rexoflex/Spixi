@@ -41,8 +41,41 @@ Not built, and why: the remote-media gate (batch `mediagate`, #2168) · a move o
   no new verb, push, cap or `spixi.*` key.
 - Accepted (do not re-open): #1969 option B (no move) · #1972 (1) the id follows the account (a random id in a C#-named file in
   the data folder) · #2168 the gate is batch `mediagate` · the folder under local app data, not `Documents` (the research § 3).
-- Known and stated: R1 is +155 app C# code lines against the budget +90 (a question for Damir in the status doc); the WinRT
+- Known and stated: R1 is +159 app C# code lines against the budget +90 (a question for Damir in the status doc); the WinRT
   launch route is OPEN until the walk.
 
 ## 5 · Verdict
-(written when the loop closes)
+
+**CLEAN at round 4** (0 MAJOR; every MINOR fixed or recorded below). The code and pin files are committed exactly as the round-4
+readers read them (commit `93c44103`, the tree `ef89619d`): SHA-256 (first 12) `WebViewStoreFolder.cs` 8a010fe95642 ·
+`WebViewStoreRules.cs` e8dcf6947696 · `WindowsWebViewHandler.cs` d172ef89bed2 · `SFileOperations.cs` f63c4baf93bf ·
+`SettingsPage.xaml.cs` 827a5ad7e2d8 · `SpixiFlags.cs` 2310e6c63303 · `scripts/csh/WebViewStoreTests.cs` 8a5c629a8c74 ·
+`scripts/pins-winstore/a-store.mjs` c2a5ca551351. After round 4 only documents changed (P132, the gate rows, the walk sheet,
+the record): doc corrections, as rule 8 of the loop permits.
+
+| Round | Reader (model) | MAJOR · MINOR · NIT | What was fixed |
+|---|---|---|---|
+| 1 | S security (Fable 5.2) | 0 · 4 · 5 | the gate rows (media gate, OPEN routes, launch window, orphan stores); the wipe after the wallet; `IsPathFullyQualified`; P132 claims |
+| 1 | F the store file (Fable 5.2) | 0 · 2 · 8 | a read that throws fails closed (M-1); OFF with a foreign variable → nothing deleted (M-2); `ensure` whole in a try |
+| 1 | O pins, walk, docs (Opus) | **2** · 5 · 7 | W-10 could not fail (an iframe + a control in W-5); W-3 / W-12 changed the shared native settings with no copy (S-1 / W-13); the Environment tab always; csh gaps (3 tests + breaks) |
+| 2 | security + store file (Fable 5.2) | 0 · 2 · 9 | the id file opened once ("absent" only on not found); a wipe that cannot read the id logs it; the cancel subscription in a try; the runtime's dialogs in the OPEN list |
+| 2 | pins, walk, docs (Opus) | **1** · 3 · 8 | W-13 could not find the settings file after W-12 (S-1 keeps its path); the password store named; test counts |
+| 3 | security + store file (Fable 5.2) | 0 · 2 · 5 | no write sharing on the id read; `DirectoryNotFound` no longer "absent"; a BOM skipped |
+| 3 | pins, walk, docs (Opus) | 0 · 4 · 4 | exactly one settings file or stop; P132 line numbers; the gate count; the w4 message |
+| 4 | security + store file (Fable 5.2) | 0 · 2 · 6 | (docs only) the gate rows qualified: "in use as C# knows it", the cancel fails open without the event |
+| 4 | pins, walk, docs (Opus) | 0 · 1 · 3 | (docs only) S-1 refuses a settings file an interrupted run left with the switch; the re-walk note; W-GATE route 7; the key list |
+
+Cost before round 3 (skill rule 10): MAJOR per round 2 → 1 → 0; one more round = two fresh readers (Fable 5.2 + Opus) and one
+full smoke (about 70 minutes). Damir is not in this session; no reader model was changed.
+
+Recorded, not fixed (each with its reason; P132 and the gate section carry them): `Utils.openExternal` not wrapped (gate 16;
+walk W-8 / W-9 decide) · a runtime popup, the file-open dialog / `FileSaver`, `Share`, the runtime's download "Open" and its
+own dialogs: OPEN, not proven · the launch window (an environment that starts inside a launch; MAUI's half proven, WinUI's
+not) · orphaned store folders (the installer's removal) · containment by path text; the `.tmp` write follows a link; no write
+probe; a permanent fault gives `folder=failed` at every start; `folder=failed (DirectoryNotFoundException)` has two causes ·
+the cancel subscription fails open on a runtime without the event · a registry policy against the variable (not proven).
+
+Disclosures: in round 1 reader F fetched one public file of the WinUI source with curl (`microsoft-ui-xaml` main,
+`WebView2.cpp`) before the lead's note; in round 4 the Opus reader read a summary of the public MAUI source page of
+`Preferences` (source.dot.net). No project file or data was sent; both points are marked "not proven for the pinned build"
+where they matter. The readers ran while the full smoke ran (git and file reads only, no node or dotnet; L317).

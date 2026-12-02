@@ -7,22 +7,24 @@
  *                      (the variable is set before the first environment of any WebView is made)
  *   w2 last-step       in setUp `Directory.CreateDirectory(folder);` comes before `guard.own(folder);`; `guard.own(` is in the file ONCE;
  *                      setUp's catch removes the variable (a throw before the last step sets nothing)
- *   w3 off-sets-nothing ensure() logs `WinStoreFlags.WinStoreFolder ? setUp() : WebViewStoreRules.lineOld` (OFF: no setUp, nothing set);
- *                      `setUp(` is named twice (the declaration and that one call); `SetEnvironmentVariable` is named twice (the guard's
- *                      lambda and setUp's catch)
+ *   w3 off-sets-nothing ensure() reads `bool on = WinStoreFlags.WinStoreFolder;` and logs `on ? setUp() : WebViewStoreRules.lineOld` (OFF:
+ *                      no setUp, nothing set); OFF with a variable that is not ours leaves the store in use unknown (`inUse` null: the
+ *                      wipe deletes nothing); `setUp(` is named twice (the declaration and that one call); `SetEnvironmentVariable` is
+ *                      named twice in ALL the C# under Spixi/Platforms/Windows/ (the guard's lambda and setUp's catch)
  *   w4 id-path         the id file is `Path.Combine(Config.spixiUserFolder, WebViewStoreRules.IdFileName)`; every call of
  *                      `WebViewStoreRules.folder(` takes `localAppData, readIdFile() ?? writeNewId()` or `localAppData, readIdFile()`;
- *                      readIdFile reads only a file with `f.Length <= WebViewStoreRules.IdMaxBytes` and passes the text through readId
+ *                      readIdFile reads only a file with `f.Length <= WebViewStoreRules.IdMaxBytes`, passes the text through readId and
+ *                      catches nothing (a read that throws fails the set-up closed and never replaces a good id)
  *   w5 launch          every `Process.Start(` of the C# under Spixi/Platforms/Windows/ stands inside the argument of
  *                      `WebViewStoreFolder.launch(` (today: SFileOperations.open only), and launch delegates to `guard.launch(start)`
  *   w6 cancel          the handler subscribes `core.LaunchingExternalUriScheme` once, only under `if (WebViewStoreFolder.owned)` after an
  *                      unconditional `-=`, and its handler body is exactly `args.Cancel = true`
- *   w7 wipe            SettingsPage.xaml.cs holds ONE `WebViewStoreWipe.run();`, on the line of the `wipeLocalState` push inside
- *                      wipeEverything; WebViewStoreWipe.run calls only `WebViewStoreFolder.wipeOtherStores()` inside `#if WINDOWS`; the
+ *   w7 wipe            SettingsPage.xaml.cs holds ONE `WebViewStoreWipe.run();`, on the line of `IxianHandler.balances.Clear();` inside
+ *                      wipeEverything, after the wallet's delete (step 4); WebViewStoreWipe.run calls only `WebViewStoreFolder.wipeOtherStores()` inside `#if WINDOWS`; the
  *                      ONE `Directory.Delete(` of WebViewStoreFolder.cs takes `path` from the ONE `foreach (string path in
  *                      WebViewStoreRules.wipeTargets(` loop
  *   w8 harness         scripts/csh/WebViewStoreTests.cs holds the test methods of the rules (isId, readId, folder, isInside, wipeTargets,
- *                      the guard, the switch) and scripts/csh/csh.csproj compiles the REAL WebViewStoreRules.cs
+ *                      the guard, the switch, the constants) and scripts/csh/csh.csproj compiles the REAL WebViewStoreRules.cs
  *   w9 switch          WinStoreFlags: the key "flagWinStoreFolder", `Get(WinStoreFolderKey, 1)` (absent = ON), S16PassRules.effectiveFlag with
  *                      the devMode read, a throwing store gives 1, the line `"[FLAGS] winstore folder="`
  *   w10 off-is-old     lineOld is `"[WVSTORE] folder=old"`, lineNew `"[WVSTORE] folder=new"`, failedLine holds the exception TYPE only (no
@@ -84,7 +86,8 @@ const TEST_NAMES = ['is_id_exactly_32_lower_hex', 'read_id_trims_and_refuses_jun
   'wipe_targets_nothing_without_in_use', 'wipe_targets_never_the_one_in_use', 'wipe_targets_deletes_the_other_store', 'wipe_targets_refuses_a_new_folder_outside_root',
   'wipe_targets_refuses_an_old_folder_that_is_not_the_old_store', 'guard_own_sets', 'guard_launch_removes_during_start_and_restores', 'guard_launch_restores_after_a_throw',
   'guard_launch_not_owned_touches_nothing', 'guard_launch_another_value_touches_nothing', 'guard_nested_launch_leaves_it_removed', 'guard_reassert_wins_during_a_launch',
-  'win_store_flag_read_rules', 'win_store_flag_throwing_store_is_on', 'win_store_flag_line_and_lazy_read'];
+  'win_store_flag_read_rules', 'win_store_flag_throwing_store_is_on', 'win_store_flag_line_and_lazy_read', 'constants', 'new_id_takes_16_bytes',
+  'root_and_old_store_need_a_rooted_folder', 'guard_reassert_not_owned_keeps_a_user_value', 'is_id_refuses_a_trailing_newline', 'guard_own_owns_nothing_when_the_set_throws'];
 
 /** the keys that hold for these texts: t = { win: [{ rel, code }] (every .cs under Spixi/Platforms/Windows, comments removed, whitespace collapsed),
  *  rules, flags, tests, csproj (comments removed, whitespace collapsed), settingsRaw (comments removed, lines kept) } */
@@ -104,9 +107,12 @@ export function keys(t) {
 
   /* w3 */
   const ensure = body(folder, 'public static void ensure()');
-  r.w3 = ensure.includes('try { Logging.info(WinStoreFlags.WinStoreFolder ? setUp() : WebViewStoreRules.lineOld); } catch (Exception) { }')
+  const allWin = t.win.map((f) => f.code).join(' ');
+  r.w3 = ensure.includes('bool on = WinStoreFlags.WinStoreFolder;') && count(ensure, 'WinStoreFlags.WinStoreFolder') === 1
+    && ensure.includes('Logging.info(on ? setUp() : WebViewStoreRules.lineOld);')
+    && ensure.includes('inUse = on || Environment.GetEnvironmentVariable(WebViewStoreRules.Variable) == null ? WebViewStoreRules.oldStore(AppContext.BaseDirectory) : null;')
     && count(ensure, 'setUp(') === 1 && count(folder, 'setUp(') === 2 && !ensure.includes('own(')
-    && count(folder, 'SetEnvironmentVariable') === 2
+    && count(allWin, 'SetEnvironmentVariable') === 2 && count(folder, 'SetEnvironmentVariable') === 2
     && count(folder, 'v => Environment.SetEnvironmentVariable(WebViewStoreRules.Variable, v)') === 1 && count(setUp, 'Environment.SetEnvironmentVariable(WebViewStoreRules.Variable, null)') === 1;
 
   /* w4 */
@@ -115,7 +121,8 @@ export function keys(t) {
   r.w4 = count(folder, 'private static string idFile => Path.Combine(Config.spixiUserFolder, WebViewStoreRules.IdFileName);') === 1
     && count(folder, 'idFile') >= 2 && count(folder, 'Config.spixiUserFolder') === 1
     && folderCalls.length === 2 && folderCalls.every((c) => c.args === 'localAppData, readIdFile() ?? writeNewId()' || c.args === 'localAppData, readIdFile()')
-    && readId.includes('var f = new FileInfo(idFile); return f.Exists && f.Length <= WebViewStoreRules.IdMaxBytes ? WebViewStoreRules.readId(File.ReadAllText(idFile)) : null;')
+    && readId === '{ var f = new FileInfo(idFile); return f.Exists && f.Length <= WebViewStoreRules.IdMaxBytes ? WebViewStoreRules.readId(File.ReadAllText(idFile)) : null; }'
+    && count(allWin, 'WebViewStoreRules.folder(') === 2
     && count(folder, 'File.ReadAllText(') === 1 && count(folder, 'WebViewStoreRules.readId(File.ReadAllText(idFile))') === 1
     && body(folder, 'private static string writeNewId()').includes('WebViewStoreRules.newId(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16))');
 
@@ -138,7 +145,8 @@ export function keys(t) {
   const wipeLines = wipeBody.split('\n').filter((l) => l.includes('WebViewStoreWipe.run();'));
   const wipeOther = body(folder, 'public static void wipeOtherStores()');
   r.w7 = count(t.settingsRaw, 'WebViewStoreWipe.run();') === 1 && count(t.settingsRaw, 'WebViewStoreWipe') === 1
-    && wipeLines.length === 1 && wipeLines[0].includes('Utils.sendUiCommand(this, "wipeLocalState");')
+    && wipeLines.length === 1 && wipeLines[0].includes('try { IxianHandler.balances.Clear(); }')
+    && wipeBody.indexOf('ws.deleteWallet()') > 0 && wipeBody.indexOf('WebViewStoreWipe.run();') > wipeBody.indexOf('ws.deleteWallet()')
     && body(rules, 'internal static void run()') === '{ #if WINDOWS global::Spixi.Platforms.Windows.WebViewStoreFolder.wipeOtherStores(); #endif }'
     && count(folder, 'Directory.Delete(') === 1 && count(wipeOther, 'Directory.Delete(path, true)') === 1
     && count(folder, 'foreach (string path in WebViewStoreRules.wipeTargets(') === 1
@@ -160,7 +168,7 @@ export function keys(t) {
   /* w10 */
   const WIPE_LOG = '"wipe: page store threw: " + ex.GetType().Name';
   const logArgs = calls(folder, 'Logging.info(').concat(calls(folder, 'Logging.error('), calls(folder, 'Logging.warn('), calls(folder, 'Logging.warning('));
-  const logOk = (a) => a === WIPE_LOG || (a !== null && a.replace(/WinStoreFlags\.WinStoreFolder|setUp\(\)|WebViewStoreRules\.(lineOld|lineNew)|[?:\s]/g, '') === '');
+  const logOk = (a) => a === WIPE_LOG || (a !== null && a.replace(/\bon\b|setUp\(\)|WebViewStoreRules\.(lineOld|lineNew)|[?:\s]/g, '') === '');
   r.w10 = rules.includes('public const string lineNew = "[WVSTORE] folder=new", lineOld = "[WVSTORE] folder=old";')
     && rules.includes('public static string failedLine(Exception ex) => "[WVSTORE] folder=failed (" + ex.GetType().Name + ")";')
     && !rules.includes('.Message') && !folder.includes('.Message') && !rules.includes('Logging')
@@ -177,7 +185,7 @@ const swapWin = (rel, from, to) => swapIn((t) => { const f = t.win.find((x) => x
 export const BREAKS = [
   { key: 'w1', why: 'CreatePlatformView calls base first, ensure() after', make: swapWin(HANDLER_F, '{ WebViewStoreFolder.ensure(); return base.CreatePlatformView(); }', '{ var v = base.CreatePlatformView(); WebViewStoreFolder.ensure(); return v; }') },
   { key: 'w2', why: 'guard.own(folder) before Directory.CreateDirectory(folder)', make: swapWin(FOLDER_F, 'Directory.CreateDirectory(folder); guard.own(folder);', 'guard.own(folder); Directory.CreateDirectory(folder);') },
-  { key: 'w3', why: 'the OFF branch of ensure() calls setUp()', make: swapWin(FOLDER_F, 'WinStoreFlags.WinStoreFolder ? setUp() : WebViewStoreRules.lineOld', 'WinStoreFlags.WinStoreFolder ? setUp() : setUp()') },
+  { key: 'w3', why: 'the OFF branch of ensure() calls setUp()', make: swapWin(FOLDER_F, 'on ? setUp() : WebViewStoreRules.lineOld', 'on ? setUp() : setUp()') },
   { key: 'w4', why: 'the text of the id file goes to folder( directly', make: swapWin(FOLDER_F, 'WebViewStoreRules.folder(localAppData, readIdFile() ?? writeNewId())', 'WebViewStoreRules.folder(localAppData, File.ReadAllText(idFile))') },
   { key: 'w5', why: 'a second Process.Start outside launch( in SFileOperations', make: swapWin(SFO_F, 'public static void open(string filepath) {', 'public static void open(string filepath) { Process.Start("x");') },
   { key: 'w6', why: 'the external-scheme handler sets args.Cancel = false', make: swapWin(HANDLER_F, 'CoreWebView2LaunchingExternalUriSchemeEventArgs args) => args.Cancel = true;', 'CoreWebView2LaunchingExternalUriSchemeEventArgs args) => args.Cancel = false;') },
@@ -191,11 +199,11 @@ const NAMES = { w1: 'order', w2: 'last-step', w3: 'off-sets-nothing', w4: 'id-pa
 const TEXT = {
   w1: 'CreatePlatformView is exactly `WebViewStoreFolder.ensure(); return base.CreatePlatformView();` (the variable is set before any WebView2 environment)',
   w2: 'setUp makes the folder, THEN guard.own(folder) (the variable LAST; the one `guard.own(` of the file); its catch removes the variable',
-  w3: 'the switch OFF branch of ensure() is the line `lineOld` with no setUp; SetEnvironmentVariable only in the guard\'s lambda and setUp\'s catch',
-  w4: 'the id file is Config.spixiUserFolder + IdFileName; only `readIdFile() ?? writeNewId()` / `readIdFile()` reaches folder(; a read only up to IdMaxBytes, through readId',
+  w3: 'the switch OFF branch of ensure() is the line `lineOld` with no setUp; OFF with a variable not ours → inUse null; SetEnvironmentVariable only in the guard\'s lambda and setUp\'s catch (all Windows C#)',
+  w4: 'the id file is Config.spixiUserFolder + IdFileName; only `readIdFile() ?? writeNewId()` / `readIdFile()` reaches folder(; a read only up to IdMaxBytes, through readId, with no catch',
   w5: 'every Process.Start( under Spixi/Platforms/Windows/ is inside WebViewStoreFolder.launch(; launch delegates to guard.launch(start)',
   w6: 'the external-scheme handler is subscribed only when the variable is ours (after an unconditional -=), and its body is `args.Cancel = true`',
-  w7: 'one `WebViewStoreWipe.run();` on the wipeLocalState line of wipeEverything; run() calls only wipeOtherStores() under #if WINDOWS; the one Directory.Delete takes a path of wipeTargets',
+  w7: 'one `WebViewStoreWipe.run();` in wipeEverything, after the wallet delete (the balances line); run() calls only wipeOtherStores() under #if WINDOWS; the one Directory.Delete takes a path of wipeTargets',
   w8: 'the csh rows of the rules, the guard and the switch exist (WebViewStoreTests.cs) and csh.csproj compiles the REAL WebViewStoreRules.cs',
   w9: 'WinStoreFlags: the key flagWinStoreFolder, absent = ON (Get(…, 1)), dev-only 0 through effectiveFlag, a throwing store = ON, the one [FLAGS] winstore line',
   w10: 'the fixed log words (lineOld / lineNew / failedLine with the exception TYPE only) and no Logging call that takes a path or the id',
@@ -214,7 +222,7 @@ export default async function ({ ok, root, stripCode, readFileSync, readdirSync,
   };
   const win = walk(WIN_DIR).map((rel) => ({ rel, code: norm(stripCode(read(rel))) }));
   const t = {
-    win, rules: norm(stripCode(read(RULES_F))), flags: stripCode(read(FLAGS_F)), tests: norm(stripCode(read(TESTS_F))),
+    win, rules: norm(stripCode(read(RULES_F))), flags: norm(stripCode(read(FLAGS_F))), tests: norm(stripCode(read(TESTS_F))),
     csproj: norm(stripCode(read(CSPROJ_F))), settingsRaw: stripCode(read(SETTINGS_F)),
   };
   const tree = keys(t);

@@ -5,7 +5,10 @@
 // DELIBERATE BREAKS (one mutation each in a copy of WebViewStoreRules.cs, then node scripts/run-csh.mjs; the red test):
 //   b1 isId `[0-9a-f]` → `[0-9a-fA-F]` [is_id_exactly_32_lower_hex]
 //   b2 isInside: `if (full(path!) == full(parent!)) return true;` first in the try [is_inside_strict_child_only]
-//   b3 wipeTargets: the newFolder's `&& !string.Equals(full(newFolder!), use, cmp)` removed [wipe_targets_never_the_one_in_use]
+//   b3 wipeTargets: the newFolder's ` && !same(newFolder, inUse, ignoreCase)` removed [wipe_targets_never_the_one_in_use]
+//   b5 StoreVarGuard.reassert: `Owned != null && ` removed [guard_reassert_not_owned_keeps_a_user_value]
+//   b6 isId `\\z` → `$` [is_id_refuses_a_trailing_newline]
+//   b7 StoreVarGuard.own: `Owned = folder;` before `set(folder);` [guard_own_owns_nothing_when_the_set_throws]
 //   b4 StoreVarGuard.launch: `try { start(); } finally { set(o); }` → `start(); set(o);` [guard_launch_restores_after_a_throw]
 using System;
 using System.Collections.Generic;
@@ -297,6 +300,33 @@ public class WebViewStoreTests
         int writes = env.writes.Count;
         g.reassert();
         Assert.AreEqual(writes, env.writes.Count, "already ours: no write");
+    }
+
+    [TestMethod]
+    public void guard_reassert_not_owned_keeps_a_user_value()
+    {
+        var env = new FakeEnv { value = Path.Combine("/", "users", "own") };
+        var g = env.guard();
+        g.reassert();
+        Assert.AreEqual(0, env.writes.Count, "Owned null (switch OFF or a failed set-up): a user's own value is not touched");
+        Assert.AreEqual(Path.Combine("/", "users", "own"), env.value);
+    }
+
+    [TestMethod]
+    public void is_id_refuses_a_trailing_newline()
+    {
+        Assert.IsFalse(WebViewStoreRules.isId(Id + "\n"), "a newline after the id is not an id (\\z, not $)");
+        Assert.AreEqual(null, WebViewStoreRules.folder(Lad, Id + "\n"), "and it never reaches a path");
+    }
+
+    [TestMethod]
+    public void guard_own_owns_nothing_when_the_set_throws()
+    {
+        var g = new StoreVarGuard(() => null, v => throw new InvalidOperationException("no environment"));
+        bool threw = false;
+        try { g.own(New); } catch (InvalidOperationException) { threw = true; }
+        Assert.IsTrue(threw, "the set's exception goes on to the caller (the set-up's catch)");
+        Assert.AreEqual(null, g.Owned, "a set that throws leaves nothing owned: no launch or reassert acts on it");
     }
 
     private static Preferences P => Preferences.Default;

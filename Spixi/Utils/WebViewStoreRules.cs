@@ -57,14 +57,16 @@ internal static class WebViewStoreRules
 
     private static StringComparison cmp(bool ignoreCase) => ignoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
     private static bool same(string? a, string? b, bool ignoreCase) => rooted(a) && rooted(b) && string.Equals(full(a!), full(b!), cmp(ignoreCase));
-    private static bool rooted(string? p) => !string.IsNullOrEmpty(p) && Path.IsPathRooted(p);
+    private static bool rooted(string? p) => !string.IsNullOrEmpty(p) && Path.IsPathFullyQualified(p);
     private static string full(string p) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(p));
 }
 
 /* The process variable around the start of another program. WebView2 reads it when an environment is made, and every
  * program this process starts inherits it: a launch removes it while the program starts, then puts it back. Only the
- * value this process set is touched (a user's own value, a failed set-up, the switch OFF: nothing). The two calls are
- * injected so that scripts/csh tests a fake environment. */
+ * value this process set is touched (a user's own value, a failed set-up, the switch OFF: nothing). UI thread only (every
+ * caller is a navigation handler): no lock. Not closed: an environment that starts INSIDE the launch (a message pumped
+ * by the shell call) gets the default store; a WebView made there puts the variable back (reassert), and the started
+ * program may then inherit it. The two calls are injected so that scripts/csh tests a fake environment. */
 internal sealed class StoreVarGuard(Func<string?> get, Action<string?> set)
 {
     /** The folder this process set, or null. */

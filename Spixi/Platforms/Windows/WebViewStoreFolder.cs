@@ -8,8 +8,8 @@ namespace Spixi.Platforms.Windows;
 
 /* The one data store of every WebView on Windows. Switch WinStoreFolder ON: a folder per account under local app data,
  * named by the id file in the data folder, given to WebView2 by the process variable that every default environment
- * reads (set before the first WebView, so no environment is made without it). OFF, or a set-up that fails: the variable
- * is not ours and WebView2 keeps its default beside Spixi.exe. Every path is built here from the data folder, two system
+ * reads when it is made (set before the first WebView exists, and put back before every later one). OFF, or a set-up that
+ * fails: the variable is not ours and WebView2 keeps its default beside Spixi.exe. Every path is built here from the data folder, two system
  * folders and fixed names (WebViewStoreRules); the log holds fixed words only, never a path or the id. */
 public static class WebViewStoreFolder
 {
@@ -28,10 +28,16 @@ public static class WebViewStoreFolder
     {
         lock (guard)
         {
-            if (started) { guard.reassert(); return; }
-            started = true;
-            inUse = WebViewStoreRules.oldStore(AppContext.BaseDirectory);
-            try { Logging.info(WinStoreFlags.WinStoreFolder ? setUp() : WebViewStoreRules.lineOld); } catch (Exception) { }   // OFF: nothing set, a user's own variable stays
+            try
+            {
+                if (started) { guard.reassert(); return; }
+                started = true;
+                bool on = WinStoreFlags.WinStoreFolder;
+                // the store this run uses, for the wipe: OFF with a variable that is not ours → not known (nothing is deleted)
+                inUse = on || Environment.GetEnvironmentVariable(WebViewStoreRules.Variable) == null ? WebViewStoreRules.oldStore(AppContext.BaseDirectory) : null;
+                Logging.info(on ? setUp() : WebViewStoreRules.lineOld);   // OFF: nothing set, a user's own variable stays
+            }
+            catch (Exception) { }
         }
     }
 
@@ -60,11 +66,12 @@ public static class WebViewStoreFolder
         return id;
     }
 
-    /** The id in the file, or null: absent, unreadable, longer than IdMaxBytes or not an id. Never writes. */
+    /** The id in the file, or null: absent, longer than IdMaxBytes or not an id. A read that THROWS throws on (the set-up
+     *  fails closed for this run and keeps the id for the next; a passing fault never replaces a good id). Never writes. */
     private static string? readIdFile()
     {
-        try { var f = new FileInfo(idFile); return f.Exists && f.Length <= WebViewStoreRules.IdMaxBytes ? WebViewStoreRules.readId(File.ReadAllText(idFile)) : null; }
-        catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { return null; }
+        var f = new FileInfo(idFile);
+        return f.Exists && f.Length <= WebViewStoreRules.IdMaxBytes ? WebViewStoreRules.readId(File.ReadAllText(idFile)) : null;
     }
 
     /** Starts another program without the variable: the started program must not inherit this store. */

@@ -635,7 +635,7 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 |---|---|
 | #2210 | ONE merge of `redesign/frontend` @ `e2cc4ca9` into `work/freezeprep`; the resolutions; the CI comment and the `d-ci` re-base; the gates: `smoke test CLEAN — 7809 pass`, CSH 1059; the review. |
 
-### Session Media gate (`mediagate`, 2026-12-02, #2283–#2291, L372–L373, P134) — C# gives "Load pictures and GIFs" to the chat page
+### Session Media gate (`mediagate`, 2026-12-02, #2283–#2292, L372–L373, P134) — C# gives "Load pictures and GIFs" to the chat page
 | Row | Rule |
 |---|---|
 | #2283 🟡 | Two cap words `mediaAutoOn` / `mediaAutoOff` on the chat page's existing `setCaps` (switch `MediaAutoFlags.AutoWord`); the shell's gate: closed before the first `setCaps`, closed on Off, the stricter of the word and the page key on On, the page key alone with no word. |
@@ -647,3 +647,4 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2289 | The review (#46). |
 | #2290 | Session `mediagate` — the record. |
 | #2291 🟡 | Rule 9 on pin a4's timer harness: the limit (a deadline timer, the clock unmoved) stated in the pin; the source has one writer of the gate's state; question for Damir (a) accept / (b) a moving clock in a later batch. |
+| #2292 🟡 | Rule 9 on the walk's copy-and-restore cards: gone; Off is set in S-1, the empty store comes from S-3's standard wipe (or `winstore`'s first start); question for Damir (a) keep / (b) a rename set-aside in a later batch. |

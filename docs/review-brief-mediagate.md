@@ -101,4 +101,20 @@ Recorded: R3 NIT-3 (the precise form of "one writer": `mediaWord` has one writer
 in the app code (unchanged since the smoke of `d64f5496`). Round 4 is one fresh Claude Opus reader over the round-3 corrections
 and the published page (about 15 minutes). Round 5 is the last permitted round.
 
-**Round 4:** (pending)
+**Round 4** (HEAD `eb1a587a`; one fresh reader R4, Claude Opus): NOT CLEAN 1 · 3 · 4 — the clean-up step of W-2 could remove
+the only copy once Spixi had re-created the store, and the stop text pointed to it; MINOR: a rename after a finished copy restored
+the wrong store; W-END before W-2 with an old copy; S-1's spare copy had no `.part` step. The page equalled the sheet (17 commands,
+40 "You should see" lines). Rounds 2, 3 and 4 each found a NEW class of data risk in the same copy-and-restore cards: rule 9 (L325)
+— no further fix round on them. They are removed (#2292): no card copies, removes or puts back a page store; Off is set in S-1 in
+the walker's current build (Spixi's own copy, outside the page store); the empty store is S-3's standard wipe (or `winstore`'s
+first start); W-BUILD's first chat open and W-3 read the tap tile; W-END sets the switch back. S-1's spare copy is gone with them.
+Recorded: R4 NIT-2 (a 261-character WebView2 path can stop `Remove-Item` in S-3, as in every sheet's wipe; train 3 had no such
+stop), R4 NIT-4 (S-1's data-folder copy has no `-ErrorAction Stop`; nothing in the walk deletes the data folder). The page
+republished (version `1796236814-7467`; 11 commands and 33 "You should see" lines compared one to one with the sheet; the only
+remove lines left are the two standard build-folder wipes).
+
+**Cost before round 5:** MAJOR per round — 0 · 2 · 2 · 1; none in the app code (unchanged since the smoke of `d64f5496`). Round 5
+is the LAST permitted round: one fresh Claude Opus reader over the round-4 corrections and the whole record set. After it no
+code changes; a non-MAJOR finding is recorded with its reason; a MAJOR = "CLEAN not claimed", nothing pushed.
+
+**Round 5:** (pending)

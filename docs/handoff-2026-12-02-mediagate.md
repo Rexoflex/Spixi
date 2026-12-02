@@ -1,7 +1,6 @@
 # Handoff 2026-12-02 — mediagate: the chat page takes C#'s word for "Load pictures and GIFs" (walk-ready)
 
-Read this FIRST, then DECISIONS #2283–#2291. Number block of this session: #2283–#2292 (used: #2283–#2291; #2292
-stays empty) · lessons L372–L373 (used: both) · packet P134. The main chat gives the next block; it writes the next prompt.
+Read this FIRST, then DECISIONS #2283–#2292. Number block of this session: #2283–#2292 (used: all) · lessons L372–L373 (used: both) · packet P134. The main chat gives the next block; it writes the next prompt.
 
 ## 0 · State
 - Branch: `work/mediagate` @ its last commit (the review record of the last round, read back after the push) · base: `redesign/frontend` @ "Merge pull request #36 from Rexoflex/work/s1proof"
@@ -14,7 +13,7 @@ stays empty) · lessons L372–L373 (used: both) · packet P134. The main chat g
   10.0.115, `TZ=America/Los_Angeles`, `node --max-old-space-size=4608` · delta = the new pin rows of `pins-mediagate` · CSH 1069 (= 1059 + 10).
 - Checks: build-shells --check ✓ · build-locales --check ✓ · cs-syntax-check 307 ✓ (round-2 reader D) · size-check PASS (R2 0 · R5 0 · R6 0) · size-count app C# code +24
   (budget +35), src code +4 (budget +40) · `pins-mediagate/breaks.mjs` `BREAKS: 24/24 red for exactly their reason`. Not run: the Windows / Android builds (CI and the walk).
-- Review: round 1 CLEAN (0 MAJOR); the fix round; round 2 in the brief § 5 · brief `docs/review-brief-mediagate.md` · models: lead Claude Opus; builder Claude Fable 5.2; fixer
+- Review: rounds 1–5: the brief § 5 and DECISIONS #2289 · brief `docs/review-brief-mediagate.md` · models: lead Claude Opus; builder Claude Fable 5.2; fixer
   Claude Sonnet; readers Claude Fable 5.2 (security, chat.html), Claude Opus (pins and C#, records).
 - ⚠ C# UNCOMPILED: `Spixi/Utils/SpixiFlags.cs` (the `MediaAutoFlags` block; the C# harness compiles it against stubs) and
   `Spixi/Pages/Chat/SingleChatPage.xaml.cs:2051` (the caps line). The next build is the first compile; CI compiles Windows.
@@ -28,15 +27,18 @@ stays empty) · lessons L372–L373 (used: both) · packet P134. The main chat g
 | Three graded options | A built (the stricter source wins); B (the word alone) C; C (A + seed the key) B | contract § 0, #2284 | — |
 | The gate | two cap words on the existing `setCaps`; the shell's `wait / off / on / none` | `chat.html:9087-9093`, `:7796-7810`; `SpixiFlags.cs:1053`; P134; #2283 | — |
 | Proofs | pins `pins-mediagate/a-shell`, `b-page`; breaks; csh `MediaAutoTests` (10); eight re-bases (seven pin files and the smoke's inline gate 4) | #2285 | — |
-| Review | round 1 CLEAN (0 MAJOR); the fix round; round 2 in the brief § 5 | #2289, the brief § 5 | — |
+| Review | rounds 1–5: the brief § 5 and DECISIONS #2289 | #2289, the brief § 5 | — |
 
 The gate's callers (`src/shells/chat.html`): `:1706` offer preview (local data:) · **`:2990` the media tile of an allow-listed host: tenor / giphy media, `apps.spixi.io` (REMOTE)** ·
 **`:3464` the app-invite icon (REMOTE)** · `:6095` the render key · `:7798` / `:7809` the handler · `:8213` the auto-download
 moment (no fetch) · `:8291` `setOfferPreview` (local data:).
 
 ## 2 · Walk
-Sheet: `docs/walk-mediagate.md` = the Artifact "Spixi walk — mediagate" (https://claude.ai/artifact/3tJBCbYvu8GaHydPUZyc6T, version `1796236180-6ca7`; rebuild and republish it from this file after any change of the sheet) (17 cards: S-0 … S-3, W-BUILD, W-1 … W-6, W-END, A-0,
-A-BUILD, A-1, A-2, I-1; Windows + Android; Apple later). Result: owed (train 4). W-6 and A-2 (the switch OFF) are N/A by design (#2287).
+Sheet: `docs/walk-mediagate.md` = the Artifact "Spixi walk — mediagate" (https://claude.ai/artifact/3tJBCbYvu8GaHydPUZyc6T, version
+`1796236814-7467`; rebuild it from the sheet and republish after any change) — 15 cards: S-0 … S-3, W-BUILD, W-3, W-4, W-5,
+W-6, W-END, A-0, A-BUILD, A-1, A-2, I-1; Windows + Android; Apple later. Result: owed (train 4). W-6 and A-2 (the switch OFF) are
+N/A by design (#2287). No card copies, removes or puts back a page store (#2292): Off is set in S-1, the empty store comes from
+S-3's wipe (or `winstore`'s first start).
 
 ## 3 · Proposed next steps (the main chat decides)
 Outcome: an account with "Load pictures and GIFs" Off loads no remote GIF, picture or app icon without a tap, also with an empty
@@ -53,6 +55,7 @@ page store and also after a visit to Account › Privacy.
 |---|---|---|
 | Damir | #2286: the Settings row on an empty store, and a chat document opened before an Off — (a) the chat shell seeds the key · (b) C# gives the Settings page the word · (c) C# does not raise its copy on a pick-only send · (d) record only · (e) C# re-sends the word to open chat pages when its copy changes; the lead's view: (b) or (c), with (e) | `winstore` shipping (it adds routes to an empty store) |
 | Damir | #2287: a Developer row for the switch, so the walk can turn it off? | nothing (the pins hold the OFF path) |
+| Damir | #2292: the walk's empty store — (a) S-3's standard wipe (or `winstore`'s first start), no walker-run copy or delete · (b) a rename set-aside in a later batch | nothing |
 | Damir | #2291: pin a4's timer harness does not move the clock (a deadline timer is not caught) — (a) accept the stated limit · (b) a moving clock and a one-writer source key in a later batch, with its own review | nothing (the code has one writer of the gate's state, inside setCaps) |
 
 ## 5 · Recorded, not changed

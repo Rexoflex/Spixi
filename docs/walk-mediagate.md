@@ -1,6 +1,6 @@
 # Walk — mediagate (C# gives "Load pictures and GIFs" to the chat page)
 
-The same cards are the page "Spixi walk — mediagate" (https://claude.ai/artifact/3tJBCbYvu8GaHydPUZyc6T, version `1796236180-6ca7`, built from this file by one script: the commands and the "You should see" lines are compared one to one; one card per row, numbered steps, a Copy button per command, Pass / Fail / N/A, a note, "Copy results"). This file and the page are made from ONE row list.
+The same cards are the page "Spixi walk — mediagate" (https://claude.ai/artifact/3tJBCbYvu8GaHydPUZyc6T, built from this file by one script: the commands and the "You should see" lines are compared one to one; one card per row, numbered steps, a Copy button per command, Pass / Fail / N/A, a note, "Copy results"). This file and the page are made from ONE row list.
 
 Batch `mediagate` (branch `work/mediagate`; switch `MediaAutoFlags.AutoWord`, preference `flagMediaAutoWord`, absent = ON). It rides merge train 4 with `winstore` (ruling 1979 (2)): the train session folds the set-up cards S-1 … S-3 and A-0 / A-BUILD into the train's own set-up and keeps the W- and A- rows whole. What the rows prove: with "Load pictures and GIFs" Off in Spixi's settings and an EMPTY page store, a chat shows a GIF from tenor or giphy as a tile that waits for a tap — it does not load the GIF by itself.
 
@@ -8,7 +8,9 @@ Batch `mediagate` (branch `work/mediagate`; switch `MediaAutoFlags.AutoWord`, pr
 
 Two limits by design (no row tests them; do not log them as fails): a switch change made while a chat is OPEN reaches that chat only when it is opened again (an On) or at its next redraw for GIFs not loaded yet (an Off) — every row below closes Spixi or re-opens the chat after a change.
 
-⚠ Known gap (not this batch; a question for Damir in the status doc): while the page store is EMPTY, Account › Privacy shows "Load pictures and GIFs" as **On** even when Spixi keeps Off. Between W-2 and W-5, do **not** touch Account › Privacy (neither that switch nor "Download photos automatically").
+⚠ Known gap (not this batch; a question for Damir in the status doc): while the page store is EMPTY, Account › Privacy shows "Load pictures and GIFs" as **On** even when Spixi keeps Off. From S-3 until W-5, do **not** open Account › Privacy (neither that switch nor "Download photos automatically").
+
+No card of this sheet copies, removes or puts back a page store: the empty store comes from the standard wipe of S-3 (or, with `winstore` in the build, from its first start), as in every walk with a wipe (WALK #1835). The earlier cards W-1 (Off) and W-2 (copy and remove the store) are gone: their copy-and-restore lines drew a new data-risk finding in each of three review rounds (rule 9, DECISIONS 2292); "Off" is now set in S-1, before the wipe.
 
 ## 0 · Set-up
 
@@ -25,20 +27,19 @@ The rows need ONE chat between the phone and the Windows test account that holds
 
 Result: Pass / Fail / N/A · note:
 
-### S-1 — Copy the data folder FIRST (Windows)  (`mediagate set-up` · switch: none)
+### S-1 — Set Off, then copy the data folder FIRST (Windows)  (`mediagate set-up` · switch: none)
 
-1. Start the Spixi you have now. Go to Account › Privacy. Write in the note how "Load pictures and GIFs" is (On or Off). W-END sets it back to this value.
+Spixi keeps its own copy of "Load pictures and GIFs" outside the page store; this card sets it Off before the wipe of S-3 empties the page store.
+
+1. Start the Spixi you have now (any build of November 2026 or newer). Go to Account › Privacy. Write in the note how "Load pictures and GIFs" is (On or Off). W-END sets it back to this value.
    You should see: The switch shows your value.
-2. Close Spixi. Run this line.
+2. Set "Load pictures and GIFs" **Off**. If it already shows Off, tap it twice (On, then Off), so Spixi's own copy is Off too.
+   You should see: The switch shows Off.
+3. Close Spixi. Run this line.
    ```
    Copy-Item -Recurse "$env:USERPROFILE\Documents\Spixi" ("$env:USERPROFILE\Documents\Spixi-copy-mediagate-" + (Get-Date -Format yyyyMMdd-HHmm))
    ```
-   You should see: A folder **Spixi-copy-mediagate-…** is in Documents.
-3. Run this line too. It keeps a spare copy of the page store beside Spixi.exe (S-3's wipe empties that place); it prints False when there is none.
-   ```
-   $old = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\Spixi\bin\x64\Debug\net10.0-windows10.0.19041.0\win-x64\Spixi.exe.WebView2"; if (Test-Path $old) { Copy-Item -Recurse $old ("$env:USERPROFILE\Documents\Spixi-webview-before-mediagate-" + (Get-Date -Format yyyyMMdd-HHmm)) -ErrorAction Stop }; Test-Path $old
-   ```
-   You should see: **True** (a folder **Spixi-webview-before-mediagate-…** is in Documents) or **False** (no store there).
+   You should see: A folder **Spixi-copy-mediagate-…** is in Documents, and no red error.
 
 Result: Pass / Fail / N/A · note:
 
@@ -74,7 +75,7 @@ Result: Pass / Fail / N/A · note:
 
 ### S-3 — The Windows build (wipe, then Ctrl+F5)  (`mediagate set-up` · switch: none)
 
-C# and the chat html changed: wipe, then Ctrl+F5. Never dotnet build for Windows (#663). Without the batch `winstore` in the build, the wipe also empties the page store (it lives beside Spixi.exe): pins, drafts and the switch "Load pictures and GIFs" show their defaults once (WALK #1835). With `winstore` the page store stays in `%LOCALAPPDATA%\Spixi\WebView2`.
+C# and the chat html changed: wipe, then Ctrl+F5. Never dotnet build for Windows (#663). Without the batch `winstore` in the build, the wipe also empties the page store (it lives beside Spixi.exe): pins, drafts and the switch "Load pictures and GIFs" show their defaults once (WALK #1835). With `winstore` in the build, its first start uses a new, empty page store in `%LOCALAPPDATA%\Spixi\WebView2` (in train 4 this card comes before the `winstore` cards). W-3 needs this empty store: until W-BUILD, do not open a chat and do not open Account › Privacy.
 
 1. Close Visual Studio. Run this line.
    ```
@@ -94,8 +95,8 @@ Result: Pass / Fail / N/A · note:
 
 Only this build writes the `[FLAGS] mediagate` line. The line goes into a file; you give only the count.
 
-1. Press **Ctrl+F5** in Visual Studio. Open the chat of S-0. Close Spixi.
-   You should see: Spixi started and showed the chat.
+1. Press **Ctrl+F5** in Visual Studio. Open the chat of S-0. Look at the GIF for 10 seconds (W-3 asks about it). Close Spixi.
+   You should see: Spixi started and showed the chat. Write in the note what the GIF did: a tile with a play button that did not move, or it played.
 2. Run this line.
    ```
    $T = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer"; New-Item -ItemType Directory -Force $T | Out-Null; $f = "$T\mediagate-win-flags.txt"; Select-String -Path "$env:USERPROFILE\Documents\Spixi\ixian.log" -SimpleMatch "[FLAGS] mediagate autoword=1" | Out-File $f; (Get-Content $f | Where-Object { $_ -match 'FLAGS' }).Count
@@ -104,48 +105,15 @@ Only this build writes the `[FLAGS] mediagate` line. The line goes into a file; 
 
 Result: Pass / Fail / N/A · note:
 
-### W-1 — Set "Load pictures and GIFs" Off  (`mediagate` · switch: AutoWord)
-
-This writes the page's key AND Spixi's own copy of the setting.
-
-1. Press **Ctrl+F5**. Go to Account › Privacy. Set "Load pictures and GIFs" **Off**. If it already shows Off, tap it twice (On, then Off), so Spixi's own copy is Off too.
-   You should see: The switch shows Off.
-2. Open the chat of S-0.
-   You should see: The GIF shows as a tile with a play button. It does not move.
-3. Close Spixi.
-   You should see: Spixi is closed.
-
-Result: Pass / Fail / N/A · note:
-
-### W-2 — Empty the page store (copy it first)  (`mediagate` · switch: AutoWord)
-
-The page store is where the page keeps pins, drafts and its copy of "Load pictures and GIFs". These lines copy it, then remove it. The two places: beside `Spixi.exe` (the build folder) and `%LOCALAPPDATA%\Spixi\WebView2` (with the batch `winstore` in the build). The lines take whichever exists.
-
-1. Close Spixi. Close every msedgewebview2 process (Task Manager). Run this line (the copy). Each place is copied into a folder that ends in `.part` and gets its final name only when the copy is whole. It stops if an older copy folder is there.
-   ```
-   $old = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\Spixi\bin\x64\Debug\net10.0-windows10.0.19041.0\win-x64\Spixi.exe.WebView2"; $new = "$env:LOCALAPPDATA\Spixi\WebView2"; $bk = "$env:USERPROFILE\Documents\Spixi-webview-copy-mediagate"; if (Test-Path $bk) { throw "A copy folder is already there: rename the folder Spixi-webview-copy-mediagate in Documents, then run this line again" }; New-Item -ItemType Directory $bk | Out-Null; if (Test-Path $old) { Copy-Item -Recurse $old "$bk\old.part" -ErrorAction Stop; Rename-Item "$bk\old.part" "old" -ErrorAction Stop }; if (Test-Path $new) { Copy-Item -Recurse $new "$bk\new.part" -ErrorAction Stop; Rename-Item "$bk\new.part" "new" -ErrorAction Stop }; Get-ChildItem $bk | Select-Object -ExpandProperty Name
-   ```
-   You should see: It prints **old**, or **new**, or both — never a name that ends in `.part`. Nothing printed: the page store is in neither place — stop, mark Fail, write "no store found", and run the clean-up line of step 2. A red error: the store is not touched; close every msedgewebview2 process, run the clean-up line of step 2, then this line again.
-2. Only after a red error or "nothing printed" in step 1: run this clean-up line, then go back to step 1 (or stop after "nothing printed"). After a good step 1, skip this step. It refuses when a copied store place is already gone, because its copy is then the only one.
-   ```
-   $old = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\Spixi\bin\x64\Debug\net10.0-windows10.0.19041.0\win-x64\Spixi.exe.WebView2"; $new = "$env:LOCALAPPDATA\Spixi\WebView2"; $bk = "$env:USERPROFILE\Documents\Spixi-webview-copy-mediagate"; if (((Test-Path "$bk\old") -and -not (Test-Path $old)) -or ((Test-Path "$bk\new") -and -not (Test-Path $new))) { throw "A store place is gone and its copy is here: the copy is the only one. Do not remove it; write this in the note" }; Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $bk; Test-Path $bk
-   ```
-   You should see: **False**.
-3. Run this line (the remove). It removes a place only when its copy is there.
-   ```
-   $old = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\Spixi\bin\x64\Debug\net10.0-windows10.0.19041.0\win-x64\Spixi.exe.WebView2"; $new = "$env:LOCALAPPDATA\Spixi\WebView2"; $bk = "$env:USERPROFILE\Documents\Spixi-webview-copy-mediagate"; if ((Test-Path $old) -and -not (Test-Path "$bk\old")) { throw "No copy of the store beside Spixi.exe: do step 1" }; if ((Test-Path $new) -and -not (Test-Path "$bk\new")) { throw "No copy of the store in LOCALAPPDATA: do step 1" }; if (Test-Path $old) { Remove-Item -Recurse -Force $old }; if (Test-Path $new) { Remove-Item -Recurse -Force $new }; Test-Path $old, $new
-   ```
-   You should see: **False** and **False**. True or a red error: close every msedgewebview2 process (Task Manager) and run the line again.
-
-Result: Pass / Fail / N/A · note:
-
 ### W-3 — The empty store: the GIF waits for a tap  (`mediagate` · switch: AutoWord)
 
-The proof of the batch. Do NOT open Account › Privacy in this card (the known gap above).
+The proof of the batch: "Load pictures and GIFs" is Off in Spixi's own copy (S-1) and the page store is empty (S-3). Do NOT open Account › Privacy in this card (the known gap above).
 
-1. Press **Ctrl+F5**. Open the chat of S-0. Wait 10 seconds.
+1. Read your note of W-BUILD step 1.
+   You should see: The GIF was a tile with a play button and did not move.
+2. Press **Ctrl+F5**. Open the chat of S-0. Wait 10 seconds.
    You should see: The GIF shows as a tile with a play button. It does **not** load or move by itself. (Before this batch it loaded and played.)
-2. Scroll the chat up and down once.
+3. Scroll the chat up and down once.
    You should see: The tile still waits; no GIF plays.
 
 Result: Pass / Fail / N/A · note:
@@ -172,24 +140,12 @@ This build has no Developer row for `flagMediaAutoWord` on Windows or Android (l
 
 Result: Pass / Fail / N/A · note:
 
-### W-END — Put the page store back  (`mediagate` · switch: none)
+### W-END — The switch as before  (`mediagate` · switch: none)
 
-Your pins, drafts and other page settings come back from the copy of W-2. (Without `winstore`, S-3's wipe had already reset them once: the copy holds what the page had at W-2.)
-
-1. Close Spixi. Run this line (the put-back). It stops before it removes anything when the copy is not there.
-   ```
-   $old = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\Spixi\bin\x64\Debug\net10.0-windows10.0.19041.0\win-x64\Spixi.exe.WebView2"; $new = "$env:LOCALAPPDATA\Spixi\WebView2"; $bk = "$env:USERPROFILE\Documents\Spixi-webview-copy-mediagate"; if (-not (Test-Path $bk)) { throw "No copy: W-2 did not run" }; if ((Test-Path "$bk\old.part") -or (Test-Path "$bk\new.part")) { throw "An unfinished copy is there: do not put it back; write this in the note" }; if (Test-Path "$bk\old") { if (Test-Path $old) { Remove-Item -Recurse -Force $old -ErrorAction Stop }; Copy-Item -Recurse "$bk\old" $old -ErrorAction Stop }; if (Test-Path "$bk\new") { if (Test-Path $new) { Remove-Item -Recurse -Force $new -ErrorAction Stop }; New-Item -ItemType Directory -Force (Split-Path $new) | Out-Null; Copy-Item -Recurse "$bk\new" $new -ErrorAction Stop }; Test-Path $old, $new
-   ```
-   You should see: **True** for each place that W-2 step 1 printed (old → the first, new → the second). A red error: close every msedgewebview2 process (Task Manager) and run the line again.
-2. Press **Ctrl+F5**. Look at the chat list.
-   You should see: The pins you had at W-2 are back.
-3. Go to Account › Privacy. Set "Load pictures and GIFs" as S-1 noted it (if it already shows that value, tap it twice, so Spixi's own copy matches it too).
+1. Go to Account › Privacy. Set "Load pictures and GIFs" as S-1 noted it (if it already shows that value, tap it twice, so Spixi's own copy matches it too).
    You should see: The switch is as S-1 noted.
-4. Only when step 2 passed: run this line (it removes the copy of W-2, so a later walk can make a new one).
-   ```
-   Remove-Item -Recurse -Force -ErrorAction SilentlyContinue "$env:USERPROFILE\Documents\Spixi-webview-copy-mediagate"; Test-Path "$env:USERPROFILE\Documents\Spixi-webview-copy-mediagate"
-   ```
-   You should see: **False**.
+2. Close Spixi.
+   You should see: Spixi is closed. (Without `winstore`, the pins and drafts of the page store were reset by S-3's wipe, as in every walk with a wipe; the account and its chats are in the data folder and its copy of S-1.)
 
 Result: Pass / Fail / N/A · note:
 
@@ -249,6 +205,6 @@ Result: Pass / Fail / N/A · note:
 
 ### I-1 — iPhone and Mac: later  (`mediagate` · switch: AutoWord)
 
-The Apple rows come with the next Apple walk, on the iPhone dev build and the Mac build of a tree with this batch. On the iPhone and the Mac the page store is emptied only by a new install or by "Delete all data" in a second account, so the Apple walk does W-1 (Off: the GIF waits for a tap) and W-4 (a tap loads that one GIF). Mark **N/A** today.
+The Apple rows come with the next Apple walk, on the iPhone dev build and the Mac build of a tree with this batch. On the iPhone and the Mac the page store is emptied only by a new install or by "Delete all data" in a second account, so the Apple walk does the steps of A-1 there (Off: the GIF waits for a tap; a tap loads that one GIF). Mark **N/A** today.
 
 Result: Pass / Fail / N/A · note:

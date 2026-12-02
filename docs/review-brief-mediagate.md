@@ -117,4 +117,23 @@ remove lines left are the two standard build-folder wipes).
 is the LAST permitted round: one fresh Claude Opus reader over the round-4 corrections and the whole record set. After it no
 code changes; a non-MAJOR finding is recorded with its reason; a MAJOR = "CLEAN not claimed", nothing pushed.
 
-**Round 5:** (pending)
+**Round 5 — the last permitted round** (HEAD `57a7ce2f`; one fresh reader R5, Claude Opus): **CLEAN** 0 · 1 · 6. The round-4
+delta is documents only; pins 13/13, CSH 1069; the page (version `1796236814-7467`) equals the sheet (15 cards, 11 commands, 33
+"You should see" lines); no card can lose data beyond the accepted wipe; S-1's Off lives in MAUI `Preferences` under
+`%LOCALAPPDATA%` and survives the wipe; every citation checked; commits clean. Corrected after the round (documents only,
+permitted): MINOR-1 (with `winstore`, only its FIRST start with this data folder gives an empty store; on a re-walk W-3 proves
+only the Off — S-3, the sheet's head, #2292, the handoff); NIT-1 (W-END: "with or without `winstore`"); NIT-2 (L373's wait
+with its reference point); NIT-3 (`csh.csproj` is changed only by `winstore`); NIT-4 (the status-log entry names rounds 1–5);
+NIT-5 (S-0: a GIF, not a still picture). Recorded: NIT-6 (A-BUILD's wipe of `Spixi\obj` with Visual Studio open fails visibly,
+no data risk; the class of R4 NIT-2).
+
+## Verdict
+**CLEAN at round 5** (rounds: 0 · 2 · 2 · 1 · 0 MAJOR; no MAJOR in the app code in any round). Two items closed by rule 9 with a
+question for Damir: #2291 (pin a4's timer harness: the limit stated) and #2292 (the walk's copy-and-restore cards: removed).
+The code files are committed exactly as the round-4 and round-5 readers read them (unchanged since `eb1a587a`; SHA-256, first 16):
+`Spixi/Utils/SpixiFlags.cs` eaef5cc30ad946da · `Spixi/Pages/Chat/SingleChatPage.xaml.cs` 2f7b86d53a949f86 · `src/shells/chat.html`
+ab9007c8de327957 · `Spixi/Resources/Raw/html/chat.html` a503237047f5cb5c · `scripts/csh/MediaAutoTests.cs` c83ecdf50569e3e1 ·
+`scripts/pins-mediagate/a-shell.mjs` 95be348adab7bc2e · `b-page.mjs` 90f09eb3deed495e · `breaks.mjs` b5387876476305c9 ·
+`scripts/pins-s4/fixr4.mjs` be5c76bf47513f1c · `scripts/smoke-test.mjs` c15031cd215b0437. The app code is unchanged since the
+full smoke of `d64f5496` (`smoke test CLEAN — 8044 pass`); after it only a pin's row text and comments changed (rounds 2–3), so
+the full smoke runs once more on the final tree before the push (its line: below).

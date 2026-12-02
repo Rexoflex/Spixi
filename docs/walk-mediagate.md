@@ -10,7 +10,7 @@ Two limits by design (no row tests them; do not log them as fails): a switch cha
 
 ⚠ Known gap (not this batch; a question for Damir in the status doc): while the page store is EMPTY, Account › Privacy shows "Load pictures and GIFs" as **On** even when Spixi keeps Off. From S-3 until W-5, do **not** open Account › Privacy (neither that switch nor "Download photos automatically").
 
-No card of this sheet copies, removes or puts back a page store: the empty store comes from the standard wipe of S-3 (or, with `winstore` in the build, from its first start), as in every walk with a wipe (WALK #1835). The earlier cards W-1 (Off) and W-2 (copy and remove the store) are gone: their copy-and-restore lines drew a new data-risk finding in each of three review rounds (rule 9, DECISIONS 2292); "Off" is now set in S-1, before the wipe.
+No card of this sheet copies, removes or puts back a page store: the empty store comes from the standard wipe of S-3 (or, with `winstore` in the build, from its FIRST start with this data folder — see S-3), as in every walk with a wipe (WALK #1835). The earlier cards W-1 (Off) and W-2 (copy and remove the store) are gone: their copy-and-restore lines drew a new data-risk finding in each of three review rounds (rule 9, DECISIONS 2292); "Off" is now set in S-1, before the wipe.
 
 ## 0 · Set-up
 
@@ -19,7 +19,7 @@ No card of this sheet copies, removes or puts back a page store: the empty store
 The rows need ONE chat between the phone and the Windows test account that holds a GIF as a picture TILE (a GIPHY link, or a direct `media.tenor.com` / `i.giphy.com` link). The keyboard's GIF button sends a Tenor PAGE link (`tenor.com/view/…`): Spixi shows it as a blue link, never as a tile, so it does not count.
 
 1. Look for such a chat on Windows.
-   You should see: A chat with a GIF that shows as a GIF tile or picture (not a blue link). There is one: write its contact name in the note and go to S-1.
+   You should see: A chat with a GIF (not a still picture, not a blue link) that shows as a GIF tile or plays. There is one: write its contact name in the note and go to S-1.
 2. There is none: on the phone, open giphy.com in the browser (not the GIPHY app: it can copy a short `gph.is` link). Open any GIF. Tap Share, then Copy link (it starts with `https://giphy.com/gifs/`).
    You should see: The link is copied.
 3. Open the chat with the Windows test account in Spixi on the phone. Paste the link as the WHOLE message. Send it.
@@ -75,7 +75,7 @@ Result: Pass / Fail / N/A · note:
 
 ### S-3 — The Windows build (wipe, then Ctrl+F5)  (`mediagate set-up` · switch: none)
 
-C# and the chat html changed: wipe, then Ctrl+F5. Never dotnet build for Windows (#663). Without the batch `winstore` in the build, the wipe also empties the page store (it lives beside Spixi.exe): pins, drafts and the switch "Load pictures and GIFs" show their defaults once (WALK #1835). With `winstore` in the build, its first start uses a new, empty page store in `%LOCALAPPDATA%\Spixi\WebView2` (in train 4 this card comes before the `winstore` cards). W-3 needs this empty store: until W-BUILD, do not open a chat and do not open Account › Privacy.
+C# and the chat html changed: wipe, then Ctrl+F5. Never dotnet build for Windows (#663). Without the batch `winstore` in the build, the wipe also empties the page store (it lives beside Spixi.exe): pins, drafts and the switch "Load pictures and GIFs" show their defaults once (WALK #1835). With `winstore` in the build, its first start uses a new, empty page store in `%LOCALAPPDATA%\Spixi\WebView2` (in train 4 this card comes before the `winstore` cards). Only the FIRST start of a `winstore` build with this data folder gives an empty store: on a re-walk, or when S-1 ran in a `winstore` build, the store keeps S-1's Off and W-3 proves only the Off — write that in the W-3 note. W-3 needs the empty store: until W-BUILD, do not open a chat and do not open Account › Privacy.
 
 1. Close Visual Studio. Run this line.
    ```
@@ -145,7 +145,7 @@ Result: Pass / Fail / N/A · note:
 1. Go to Account › Privacy. Set "Load pictures and GIFs" as S-1 noted it (if it already shows that value, tap it twice, so Spixi's own copy matches it too).
    You should see: The switch is as S-1 noted.
 2. Close Spixi.
-   You should see: Spixi is closed. (Without `winstore`, the pins and drafts of the page store were reset by S-3's wipe, as in every walk with a wipe; the account and its chats are in the data folder and its copy of S-1.)
+   You should see: Spixi is closed. (With or without `winstore`, the pins and drafts of the page store beside Spixi.exe were reset by S-3's wipe, as in every walk with a wipe; the account and its chats are in the data folder and its copy of S-1.)
 
 Result: Pass / Fail / N/A · note:
 

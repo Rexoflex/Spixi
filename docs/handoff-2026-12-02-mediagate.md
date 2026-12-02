@@ -38,13 +38,13 @@ Sheet: `docs/walk-mediagate.md` = the Artifact "Spixi walk — mediagate" (https
 `1796236814-7467`; rebuild it from the sheet and republish after any change) — 15 cards: S-0 … S-3, W-BUILD, W-3, W-4, W-5,
 W-6, W-END, A-0, A-BUILD, A-1, A-2, I-1; Windows + Android; Apple later. Result: owed (train 4). W-6 and A-2 (the switch OFF) are
 N/A by design (#2287). No card copies, removes or puts back a page store (#2292): Off is set in S-1, the empty store comes from
-S-3's wipe (or `winstore`'s first start).
+S-3's wipe (or `winstore`'s FIRST start with this data folder; on a re-walk W-3 proves only the Off).
 
 ## 3 · Proposed next steps (the main chat decides)
 Outcome: an account with "Load pictures and GIFs" Off loads no remote GIF, picture or app icon without a tap, also with an empty
 page store and also after a visit to Account › Privacy.
 1. Rule #2286 (the Settings row and C#'s copy) before `winstore` ships.
-2. Train 4: merge `work/mediagate` with `work/winstore` (the shared files: `SpixiFlags.cs`, `csh.csproj`, `smoke-test.mjs` —
+2. Train 4: merge `work/mediagate` with `work/winstore` (the shared files: `SpixiFlags.cs`, `smoke-test.mjs` (and `csh.csproj`, where only `winstore` adds lines) —
    each batch its own block / lines), one walk.
 3. Later items (recorded, not owed by this batch): a Developer row for `flagMediaAutoWord` (#2287); the double render of
    `setPhotoPreviews` before the history (reader C's note, inherited); `loadedMedia` holds auto-loaded URLs too (an Off in an

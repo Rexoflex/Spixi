@@ -13,7 +13,7 @@ The loop stops at round 5 (`docs/orchestration.md` § 5). ONE risky thing in thi
 | 2 folder + id | `%LOCALAPPDATA%\Spixi\WebView2\` + a random 32-hex id kept in `webview-store.id` of the data folder | `Spixi/Utils/WebViewStoreRules.cs`, `Spixi/Platforms/Windows/WebViewStoreFolder.cs` | #2269 |
 | 3 fail closed | the variable set LAST, a failure removes it (the old store beside `Spixi.exe`), one fixed log line | `WebViewStoreFolder.cs` | #2270 |
 | 4 launch routes | `SFileOperations.open` inside `WebViewStoreFolder.launch` (`StoreVarGuard`); `LaunchingExternalUriScheme` cancelled while the variable is ours; `Utils.openExternal` NOT changed (gate 16) → OPEN, walk W-8 / W-9 | `SFileOperations.cs`, `WindowsWebViewHandler.cs`, `WebViewStoreRules.cs` | #2271 |
-| 5 "Delete all data" | the store folder NOT in use is deleted (`wipeTargets`); the step-6 comment rewritten | `SettingsPage.xaml.cs:1767` (+ comment `:1749-1759`), `WebViewStoreRules.cs`, `WebViewStoreFolder.cs` | #2272 |
+| 5 "Delete all data" | the store folder NOT in use is deleted (`wipeTargets`); the step-6 comment rewritten | `SettingsPage.xaml.cs:1840` (+ comment `:1749-1759`), `WebViewStoreRules.cs`, `WebViewStoreFolder.cs` | #2272 |
 | switch | `WinStoreFlags.WinStoreFolder` (`flagWinStoreFolder`, absent ON, a stored 0 acts only in dev mode) | `Spixi/Utils/SpixiFlags.cs` (the last block) | #2273 |
 | 6 packet | P132: the six security questions and the six findings, with file:line | `docs/be-review-pack/P132-win-store-follows-account.md`, the gate section | #2271 |
 | 7 walk | `docs/walk-winstore.md` = the page "Spixi walk — winstore" (18 cards, Windows) | | #2274 |

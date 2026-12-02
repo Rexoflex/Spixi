@@ -68,7 +68,10 @@ asked for on 2026-11-27, `claude/talk-rulings-2026-11-27-c.md`; Ctrl+F5 of 2026-
     page data copies the data folder AND the page stores with one fixed full line (`$s = "$env:LOCALAPPDATA\Spixi\WebView2";
     if (Test-Path $s) { Copy-Item -Recurse $s ("$env:USERPROFILE\Documents\Spixi-webview2-copy-" + (Get-Date -Format yyyyMMdd-HHmm)) }`);
     (2) a row that needs an EMPTY store for the test account deletes that account's sub-folder on purpose with one full line,
-    Spixi closed (the wipe no longer does it by accident); (3) a build BEFORE `winstore` (or the switch OFF, `[WVSTORE]
+    Spixi closed (the wipe no longer does it by accident); (2a) the NATIVE settings (App lock, the stored password, Developer
+    mode, the switches) are still ONE file for every data folder (`preferences.dat` of MAUI under local app data): a create or
+    a "Delete account" in a second data folder changes them for the test account too, so such a row copies that file first and
+    puts it back after (`docs/walk-winstore.md` S-1 / W-13); (3) a build BEFORE `winstore` (or the switch OFF, `[WVSTORE]
     folder=old`) still keeps the store beside `Spixi.exe` (`…\win-x64\Spixi.exe.WebView2\EBWebView`), where the old rule holds:
     the wipe empties it, copy it AFTER the first start from that fixed full path (never by a search), and "start the old build
     first" cannot follow a wipe. The first start of the build that holds `winstore` shows an empty page store ONCE (the old

@@ -195,12 +195,6 @@ namespace SPIXI
             public string? filepath = null;
         }
 
-        public static async System.Threading.Tasks.Task<MiniApp?> fetchAppCore(string url)
-        {
-            var (app, _) = await fetchAppCoreWithReason(url);
-            return app;
-        }
-
         /// <summary>★ A4 (Session AD): the fetch plus WHY it failed, for `showUrlError(reason)`.</summary>
         public static async System.Threading.Tasks.Task<(MiniApp? app, string reason)> fetchAppCoreWithReason(string url)
         {

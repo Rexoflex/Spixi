@@ -634,3 +634,16 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | Row | Rule |
 |---|---|
 | #2210 | ONE merge of `redesign/frontend` @ `e2cc4ca9` into `work/freezeprep`; the resolutions; the CI comment and the `d-ci` re-base; the gates: `smoke test CLEAN — 7809 pass`, CSH 1059; the review. |
+### Stage 1 · track `s1devfiles` (2026-11-29, #2230–#2239, L359–L360, no packet) — dead code out; `PushFetchProbe` and `SLockDiag` behind the dev fence as stubs; the dev-only list
+| Row | Rule |
+|---|---|
+| #2230 | In: steps A, C (no move), D of the endgame plan by Damir's answers Q6 (a), Q2 (a), Q13 (a) of #1979 (quoted); rides train 4. |
+| #2231 | `S20FormatRules.cs` with its harness test and `AppNewPage.fetchAppCore` deleted (no caller); four texts that named the class changed with them. |
+| #2232 | The two whole-file probes: every body inside `#if SPIXI_DEV_COEXIST`; the caller-used heads stay with the store answers (`note` → `ClsOff`, `touched` → `false`); no caller changed; store lines 47 and 39. |
+| #2233 | CI compiles only the Debug (developer) side of the fence: a store-only branch is proven by a scratch store compile and the walk's store-flag builds. |
+| #2234 | `docs/review-scope-dev-only.md`: the 7 wholly fenced files, held equal to the tree by `pins-s1devfiles/b-devonly`; what a store package is (the O-35 flag and its passed line). |
+| #2235 | The pin `pins-s1devfiles/a-stubs` (store text by equality, dev bodies by hash, callers by name, counts, deletions) and its limits. |
+| #2236 | The walk: `docs/walk-s1devfiles.md` = the page "Spixi walk — s1devfiles" (W + A BUILD rows; the store APK never installed). |
+| #2237 🟡 | The baseline run's one timing false-fail `fixb4 1 (d)` (a fixed 900 ms wait); green alone and in the quiet final run; owed to its pin. |
+| #2238 | The gates (smoke 7806 / the 2 KNOWN, CSH 1054, size PASS, R1 −161, store −402) and the #46 verdict. |
+| #2239 | Session `s1devfiles` — the record. |

@@ -10,7 +10,9 @@ namespace SPIXI.Meta
     /// Damir's explicit call for this batch: the lock surface has only just started
     /// working, F3 has had TWO wrong fixes in one day, and a third guess is worse than
     /// no change at all. So this batch ships the MEASUREMENT and changes no lock
-    /// behaviour whatsoever. Every method here writes a log line and returns.
+    /// behaviour whatsoever. In a dev build every public method marks a phase in the log
+    /// (bar repaints only when they bear on a lock) and returns; in a store build every
+    /// method body is empty.
     ///
     /// HOW DAMIR READS IT: dev mode is 10 taps on the "Chats" title → the Dev screen
     /// renders `ixian.log` and can share it. Every line below is tagged `[LOCKDIAG]`,
@@ -44,15 +46,18 @@ namespace SPIXI.Meta
     /// </summary>
     public static class SLockDiag
     {
+#if SPIXI_DEV_COEXIST
         private const string TAG = "[LOCKDIAG]";
         private static readonly Stopwatch clock = new Stopwatch();
         private static readonly object sync = new object();
         private static string cycle = "";
+#endif
 
         /// <summary>Begin a new lock cycle and reset the relative clock. Called from the
         /// pause hook and from the resume path.</summary>
         public static void startCycle(string reason)
         {
+#if SPIXI_DEV_COEXIST
             try
             {
                 lock (sync)
@@ -62,12 +67,14 @@ namespace SPIXI.Meta
                 }
                 Logging.info(TAG + " ===== cycle start: " + reason + " =====");
             }
-            catch (Exception) { }
+            catch (Exception) { }   // a diagnostic must never throw into its caller (the pause path is time-critical)
+#endif
         }
 
         /// <summary>Stamp a phase with the milliseconds since the cycle started.</summary>
         public static void mark(string phase, string detail = "")
         {
+#if SPIXI_DEV_COEXIST
             try
             {
                 long ms;
@@ -91,7 +98,8 @@ namespace SPIXI.Meta
                 Logging.info(TAG + " +" + ms + "ms [" + c + "] " + phase
                     + (string.IsNullOrEmpty(detail) ? "" : " · " + detail));
             }
-            catch (Exception) { }
+            catch (Exception) { }   // a diagnostic must never throw into its caller (the pause path is time-critical)
+#endif
         }
 
         /// <summary>
@@ -102,17 +110,20 @@ namespace SPIXI.Meta
         public static void authGates(string where, bool uiReady, bool pageVisible,
             bool authAttempted, bool authDeferred, string branch)
         {
+#if SPIXI_DEV_COEXIST
             mark("auth/" + where,
                 "uiReady=" + uiReady
                 + " pageVisible=" + pageVisible
                 + " authAttempted=" + authAttempted
                 + " authDeferred=" + authDeferred
                 + " → " + branch);
+#endif
         }
 
         /// <summary>★ F2 — a system-bar repaint actually happened, and with what.</summary>
         public static void barsRepainted(string pageKind, string bottom, string top)
         {
+#if SPIXI_DEV_COEXIST
             /* ⚠ AUDIT MINOR: this fires on EVERY repaint — every home tab switch, every
              * theme sweep, every settings visit — and the class doc promises that one
              * search for [LOCKDIAG] finds the story of a LOCK cycle. Unfiltered it would
@@ -124,8 +135,10 @@ namespace SPIXI.Meta
                 return;
             }
             mark("bars/repaint", pageKind + " bottom=" + bottom + " top=" + top);
+#endif
         }
 
+#if SPIXI_DEV_COEXIST
         private static bool isLockRelated(string pageKind)
         {
             if (!string.IsNullOrEmpty(pageKind) && pageKind.IndexOf("Lock", StringComparison.OrdinalIgnoreCase) >= 0)
@@ -138,12 +151,15 @@ namespace SPIXI.Meta
                 return clock.IsRunning && cycle == "pause";
             }
         }
+#endif
 
         /// <summary>★ F2 — a point where the bars were NOT repainted, and the code path
         /// that skipped it. The pause-presented lock is the suspect.</summary>
         public static void barsNotRepainted(string where)
         {
+#if SPIXI_DEV_COEXIST
             mark("bars/skip", where);
+#endif
         }
     }
 }

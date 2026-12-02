@@ -53,7 +53,7 @@ pin that cannot fail for its reason. MINOR = a real defect with low cost. NIT = 
   requests; C — the in-range announcer disconnects before the request: the old code could fall back to the earlier
   announcer, the new one sends nothing and the item stays pending; D — the network height is computed twice (the new check,
   then the old branch).
-- Over budget: R1 +205 app C# code lines (budget +120) — recorded with its reason in the status doc; not a finding by itself.
+- Over budget: R1 +206 app C# code lines (budget +120) — recorded with its reason in the status doc; not a finding by itself.
 
 ## 5 · Verdict
 **CLEAN at round 3 of 5** (#2261). Readers by #1606, each fresh and read-only at high effort, none a builder: the security-only

@@ -5,16 +5,19 @@ File name: `docs/handoff-2026-12-02-memlean.md`. Read this FIRST, then DECISIONS
 three). The main chat gives the next block; it writes the next prompt.
 
 ## 0 · State
-- Branch: `work/memlean` @ the record commit (this file) · base: `redesign/frontend` @ `97fd1459` ("Merge pull request #35
-  from Rexoflex/work/freezeprep"; it had not moved at the push) · push: made AFTER this commit, each commit read back through
+- Branch: `work/memlean` @ the record commit (this file) · built on `redesign/frontend` @ `97fd1459` ("Merge pull request #35
+  from Rexoflex/work/freezeprep"); the base moved before the push to `135f2127` ("Merge pull request #36 from
+  Rexoflex/work/s1proof"), merged into the branch by ONE merge commit `e229d0e1` (conflicts only in the record files and
+  the smoke registration line: both sides kept, the base first; two old "Where we are now" bullets folded) · push: made AFTER this commit, each commit read back through
   the GitHub API (#1546 (3)) · pull request: Damir opens it with the compare link
   `https://github.com/Rexoflex/Spixi/compare/redesign/frontend...work/memlean?expand=1` (the title and the description to
   paste are in `claude/session-memlean-status.md`; the session does not open it, #1546) · merge = Damir (a merge commit, #1505).
 - CI (`redesign-ci`): not run at the time of this commit — it runs on the pull request that Damir opens; the main chat reads it.
 - Smoke (cloud twin, Ixian-Core @ `097341a`, `npm ci` → jsdom 29.1.1, .NET SDK 10.0.115, Node 22.23.5,
-  `TZ=America/Los_Angeles`, `--max-old-space-size=4608`): base `smoke test CLEAN — 7809 pass` · final tree (round 3, the
-  code of the push): `smoke test CLEAN — 7838 pass` + 1 load-timing row in that run (`pins-fixb1/f-scrollbar` 1c, 0 states — the class of #1827 (4), the row the `tourfix` base run also saw; that module alone 7 / 7 twice) = 7839 rows = 7809 + 30 · delta +30 = the new pin rows (`pins-memlean` a 8 · b 7 · c 5 · d 4 · e 6) · CSH `pass=1085 fail=0` (= 1059 + 26: MemCollect 9,
-  CacheTrim 6, InvSkip 7, MemoryFlags 4) · both `--check` gates ✓ · `size-check` PASS (R2 1 marker of 5, R5 0, R6 0).
+  `TZ=America/Los_Angeles`, `--max-old-space-size=4608`): **the merged tree: `smoke test CLEAN — 8061 pass`** (= 8031 of
+  `135f2127` + 30; nothing ran beside it) · before the merge: base `smoke test CLEAN — 7809 pass` · the round-3 tree (the code
+  of the push): `smoke test CLEAN — 7838 pass` + 1 load-timing row in that run (`pins-fixb1/f-scrollbar` 1c, 0 states — the class of #1827 (4), the row the `tourfix` base run also saw; that module alone 7 / 7 twice) = 7839 rows = 7809 + 30 · delta +30 = the new pin rows (`pins-memlean` a 8 · b 7 · c 5 · d 4 · e 6) · CSH `pass=1085 fail=0` (= 1059 + 26: MemCollect 9,
+  CacheTrim 6, InvSkip 7, MemoryFlags 4) · both `--check` gates ✓ · `size-check` PASS (R2 0, R5 0, R6 0).
 - Review: #46 **CLEAN at round 3 of 5** (MAJOR per round 1 · 0 · 0) · brief `docs/review-brief-memlean.md` § 5 (#2261) ·
   models: lead Claude Opus; builders Claude Opus (three, one per lever, and their fix rounds); readers fresh and read-only at
   high effort: Claude Fable 5.2 (the security-only pass and `NetworkProtocol.cs` whole, every round), Claude Opus (the other
@@ -36,7 +39,7 @@ three). The main chat gives the next block; it writes the next prompt.
 | L5 InvSkipBlock (P131) | mechanism proved in a narrower form (TIV's header clears an accepted block's item); a block above both heights is not added; the request bytes unchanged | #2256; csh `InvSkipTests` 7; pin c-invskip c1–c5; Fable 5.2 reader N / N2 | WK-MEMLEAN |
 | walk door | `scripts/pins-memlean/walk-switches.sh` (`run-as … sh -s 0\|1`), the default preference file only; never the secure store | #2257; pin e-walk e1–e6 | WK-MEMLEAN |
 | re-bases | `pins-fixb1/g-sparekeep`, `pins-coldstart1/a-lines`, `pins-fixb3/b-delete-history` | #2258 | — |
-| size | R1 +207 app C# code lines against +120 (reason in #2259) | `size-count` | — |
+| size | R1 +206 app C# code lines against +120 (store-compiled +197; reason in #2259); R2 0 · R5 0 · R6 0 | `size-count`, `size-check` | — |
 | Core cause | `processCache()` has no caller (one line, no ask) | #2260 | — |
 
 ### The cache table (L2, found in the tree; P130 has the thread-safety column)

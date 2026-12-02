@@ -585,6 +585,26 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2158 | The gates: smoke 7682 / the 2 KNOWN, CSH 980, size PASS (app C# +55). |
 | #2159 | Session "Memory tour" — the record. |
 
+### The token proof tool (`s1proof`, 2026-11-28 / 29, #2180–#2189, #2215–#2217, #2250–#2252, L349–L350, L356, L363, no packet)
+| Row | Rule |
+|---|---|
+| #2180 | `scripts/quality/token-equal.mjs`: equal code tokens of every changed app C# file, in every `#if` configuration; exit 0 / 1 / 2. |
+| #2181 | The lexer is the Roslyn of the installed .NET SDK (Damir, ruling #2161); its version is in every result; byte-checked. |
+| #2182 | The lexing rules: comments dropped (but the generated-code marker), directives kept, every inactive branch and every symbol view, the glued pairs, strict decoding. |
+| #2183 🟡 | The git and map side; a map run proves lexical equality modulo the map — binding is proven by the platform compiles; CAPTURE / LEFTOVER are best-effort. |
+| #2184 | `--js` (acorn's parser, every goal of the base, the line breaks before a token). |
+| #2185 | The pins `pins-s1proof/a-lexer`, `b-cases` (219 rows; 82 mutations of the tool red). |
+| #2186 | The real-data run: two commits comment-only on app C# in `0e85a4b8..b3e20d04`; 1,063 file verdicts agree with `classifyCs`. |
+| #2187 | The review (#46, Claude Opus readers), rounds 1–5. |
+| #2188 | Session `s1proof` — the record. |
+| #2189 | Round 6 (#2164 (1)): the four fixes of round 5 (the project's own bin / obj, line breaks in XAML paths, every symbolic link under Spixi/, inactive directives marked). |
+| #2215 | The merge of `redesign/frontend` @ `e2cc4ca9` into `work/s1proof`. |
+| #2216 | The gates of the final tree. |
+| #2217 | The round-6 review. |
+| #2250 | The fix-only pass (#2166): three pin rows for the two mode checks (222 rows); no tool code changed. |
+| #2251 | The merge of `redesign/frontend` @ `97fd14599` (freeze prep) and the gates of the final tree (`smoke test CLEAN — 8031 pass`). |
+| #2252 | The one reader of the fix-only pass (CLEAN) and the delivery. |
+
 ### Session Freeze prep (`freezeprep`, 2026-11-29, #2190–#2198, L351–L352, no packet) — no app file, no walk
 | Row | Rule |
 |---|---|

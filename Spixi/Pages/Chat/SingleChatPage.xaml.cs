@@ -2048,7 +2048,7 @@ namespace SPIXI
             }
 #endif
             caps += SpixiFlags.Photo1bChatCaps;   // ★ photo1b (#1641 / #1742): the shell switches (contract-photo1b § 4)
-            caps += mediaOriginCaps();   // mediaOrigin / mediaKeep (MediaOrigin partial); "" with the switch OFF or no handler serving
+            caps += mediaOriginCaps() + MediaAutoFlags.capWord(MediaAutoFlags.AutoWord, SAutoDownload.loadPictures);   // the MediaOrigin partial's caps, then mediaAutoOn / mediaAutoOff; "" = switch OFF
             Utils.sendUiCommand(this, "setCaps", caps);
             SMoments.pushTo(this);   // ★ S17 F (#1340): the moment state (no-op with the flag OFF)
 

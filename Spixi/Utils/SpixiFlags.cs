@@ -1045,4 +1045,39 @@ namespace SPIXI
         public static string flagsLine(int b) => "[FLAGS] imgurl mediaorigin=" + (b & 1) + " mediakeep=" + (b >> 1 & 1)
             + " trimhook=" + (b >> 2 & 1);
     }
+
+    /* One switch. ON: the chat page's setCaps list carries C#'s copy of "Load pictures and GIFs" (SAutoDownload.loadPictures)
+     * as the cap word mediaAutoOn or mediaAutoOff, so a chat page whose own store is empty still knows an Off. OFF = the old
+     * path: no word, the page's stored key alone decides. Absent = ON; a stored 0 acts only in dev mode
+     * (S16PassRules.effectiveFlag). Read lazily, once per process; the one [FLAGS] line holds fixed words and 0|1 only. */
+    public static class MediaAutoFlags
+    {
+        public const string AutoWordKey = "flagMediaAutoWord";
+        public static bool AutoWord => bits() != 0;
+        private static int state = -1;   // -1 = not read yet
+
+        private static int bits()
+        {
+            int b = System.Threading.Volatile.Read(ref state);
+            if (b >= 0) return b;
+            b = read();
+            if (System.Threading.Interlocked.CompareExchange(ref state, b, -1) == -1) { try { Logging.info(flagsLine(b)); } catch (Exception) { } }
+            return System.Threading.Volatile.Read(ref state);
+        }
+
+        /** A store that throws keeps it ON. Logs nothing. */
+        internal static int read()
+        {
+            bool dev = false;
+            int s = 1;
+            try { dev = Preferences.Default.Get("devMode", false); s = Preferences.Default.Get(AutoWordKey, 1); }
+            catch (Exception) { dev = false; }
+            return S16PassRules.effectiveFlag(dev, s) ? 1 : 0;
+        }
+
+        /** The word for the setCaps list; "" with the switch OFF. */
+        public static string capWord(bool switchOn, bool loadPictures) => !switchOn ? "" : loadPictures ? ",mediaAutoOn" : ",mediaAutoOff";
+
+        public static string flagsLine(int b) => "[FLAGS] mediagate autoword=" + (b & 1);
+    }
 }

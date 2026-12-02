@@ -1099,4 +1099,30 @@ namespace SPIXI
         public static string flagsBody(int b) => "flags memlean memcollect=" + (b & 1) + " cachetrim=" + (b >> 1 & 1)
             + " invskipblock=" + (b >> 2 & 1);
     }
+
+    /* One switch; OFF = the old path. WinStoreFolder: on Windows every WebView keeps its data in one folder per account
+     * under local app data (Platforms/Windows/WebViewStoreFolder.cs), else in the WebView2 default beside Spixi.exe.
+     * Absent = ON; a stored 0 acts only in dev mode (S16PassRules.effectiveFlag); read once per process, at the first use;
+     * the one [FLAGS] line holds fixed words and 0|1 only. */
+    public static class WinStoreFlags
+    {
+        public const string WinStoreFolderKey = "flagWinStoreFolder";
+        private static int state = -1;   // -1 = not read yet, else 0|1
+        public static bool WinStoreFolder => (System.Threading.Volatile.Read(ref state) >= 0 ? state : first()) == 1;
+
+        private static int first()
+        {
+            if (System.Threading.Interlocked.CompareExchange(ref state, read(), -1) == -1) { try { Logging.info(flagsLine(state)); } catch (Exception) { } }
+            return System.Threading.Volatile.Read(ref state);
+        }
+
+        /** A store that throws keeps it ON. Logs nothing. */
+        internal static int read()
+        {
+            try { return S16PassRules.effectiveFlag(Preferences.Default.Get("devMode", false), Preferences.Default.Get(WinStoreFolderKey, 1)) ? 1 : 0; }
+            catch (Exception) { return 1; }
+        }
+
+        public static string flagsLine(int b) => "[FLAGS] winstore folder=" + (b & 1);
+    }
 }

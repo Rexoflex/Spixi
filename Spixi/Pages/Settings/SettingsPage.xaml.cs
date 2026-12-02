@@ -1749,14 +1749,14 @@ namespace SPIXI
          *          (Platforms/iOS/iOSWebViewHandler.createIsolatedMiniAppView). That is a
          *          separate, in-memory store: deliberately NOT one store per app, and it does
          *          not outlive the app anyway.
-         *        · Windows and MacCatalyst — no platform file overrides the data store, so
-         *          every WebView shares one, the mini-app WebView included.
-         *      What this step actually relies on is narrower and true everywhere: NO platform
-         *      file separates one SPIXI SHELL from another, so the keys this app wrote are in
-         *      one store and one shell can clear them for all of them.
-         *      ⚠ THE REVERSAL: give any shell its own data store — a WebView2
-         *      UserDataFolder or ProfileName, a WKWebsiteDataStore, an Android profile — and
-         *      "delete all data" becomes silently partial. Change this step in the same commit.
+         *        · Windows — every WebView shares ONE store, the folder the Windows handler picks
+         *          (switch WinStoreFolder ON: under local app data, one per account by the id file in
+         *          the data folder; OFF or a failed set-up: beside Spixi.exe). The push clears the
+         *          spixi.* keys of that store; WebViewStoreWipe.run(), after step 4, deletes the store
+         *          folder this run does NOT use (an earlier build's or the other switch position's keys).
+         *        · MacCatalyst — no platform file overrides the data store.
+         *      NO platform file separates one SPIXI SHELL from another, so one shell clears the keys
+         *      of all of them; a shell with its own data store would need its own step here.
          * Then goToWelcome(). No alert: landing on welcome IS the confirmation (#288). */
         private void wipeEverything()
         {
@@ -1837,7 +1837,7 @@ namespace SPIXI
             }
             catch (Exception ex) { Logging.error("wipe: deleteWallet threw: " + ex); }
             try { IxianHandler.wallets.Clear(); } catch (Exception ex) { Logging.error("wipe: wallet list threw: " + ex); }
-            try { IxianHandler.balances.Clear(); } catch (Exception ex) { Logging.error("wipe: balances threw: " + ex); }
+            try { IxianHandler.balances.Clear(); } catch (Exception ex) { Logging.error("wipe: balances threw: " + ex); } WebViewStoreWipe.run();   // after the wallet: the WebView store folder this run does not use
             /* ★ F5-3 r3 (#553, verdict R-3): the wipe hands the node BACK to the launch
              * flow — reset the started-once marker so App.EnsureNodeRunning stays out
              * of the post-wipe restore exactly as it stays out of a first boot. Without

@@ -9701,11 +9701,10 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
    * direct media EXTENSION or a known direct-media host (media.tenor.com,
    * mediaN.giphy.com) — so a random page URL stays a link (a page URL wouldn't
    * load as an <img> anyway).
-   * ⚠ TWO SENTENCES HERE WERE UNTRUE and are corrected (#772). Autoload does NOT
-   * stay off: `mediaAutoloadOn()` defaults ON, and Account → Privacy now writes the
-   * key that turns it off. A non-direct host no longer reaches "the tile's retry
-   * state" either — it is not a tile at all, because the host allow-list below
-   * rejects it and the message renders as a confirm-to-open link.
+   * The tile loads by itself only while `mediaAutoloadOn()` says so: C#'s word in the
+   * setCaps list and the key that Account → Privacy writes, the stricter of the two;
+   * else it waits for a tap. A non-direct host is not a tile at all: the host
+   * allow-list below rejects it and the message renders as a confirm-to-open link.
    * NOTE: website OpenGraph meta cards are NOT wired — fetching
    * a site's meta from the WebView is CORS-blocked; that needs a proxy or
    * sender-composed meta (§82). */
@@ -9844,9 +9843,9 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       timestamp: rec.ts,
       gutter: mode.isMulti && !isSent,
       strings: window.SL || {},
-      // legacy parity (Damir 2026-07-08): LOAD BY DEFAULT — or, with the pref off,
-      // a tile the user opened IN THIS SESSION stays open across a bridge re-render.
-      // The set does not outlive the conversation, so the preference wins on re-entry.
+      // loads by itself only while mediaAutoloadOn() says so (C#'s word and the page key); a URL
+      // that LOADED in this conversation (tapped, or loaded while the gate was open) stays open
+      // across a re-render. The set does not outlive the conversation, so the gate wins on re-entry.
       autoload: mediaAutoloadOn() || loadedMedia.has(media.url),
       onOpen: () => openMediaViewer({ host: overlayHost, src: media.url, kind: media.kind, alt: label, strings: window.SL || {} }),
       // the tile grows from its placeholder box to the GIF's full size on load —
@@ -14655,13 +14654,18 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 
     setCaps(list) {
       const replyBefore = bridge.cap('reply');
-      String(list || '').split(',').forEach((c) => {
-        c = c.trim();
+      const autoBefore = mediaAutoloadOn();
+      const words = String(list || '').split(',').map((c) => c.trim());
+      words.forEach((c) => {
         if (c) bridge.capabilities[c] = true;
       });
+      /* C#'s word for "Load pictures and GIFs" is read from THIS list only: Off wins over On; a list with neither word
+         ends the wait and never undoes a word (the gate: mediaAutoloadOn) */
+      mediaWord = words.includes('mediaAutoOff') ? 'off' : (words.includes('mediaAutoOn') ? 'on' : (mediaWord === 'wait' ? 'none' : mediaWord));
       /* ★ #1198: the menu reads reply / edit at OPEN time (menuOptsFor getters), but the desktop hover button is BUILT
-         per row — a `reply` that lands after the first paint re-renders once so the rows gain it */
-      if (!replyBefore && bridge.cap('reply') && firstRenderDone) renderLog();
+         per row — a `reply` that lands after the first paint re-renders once so the rows gain it; a changed media gate
+         re-renders in the same one render */
+      if (((!replyBefore && bridge.cap('reply')) || autoBefore !== mediaAutoloadOn()) && firstRenderDone) renderLog();
       syncMediaKeep();
       // The `media` capability is one of the attach gates. The ⊕ re-derives by itself:
       // every handler in this object is wrapped at bridge.exposeAll (X8).
@@ -15136,7 +15140,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 
     /* ★★ S11 G (#1258 + #1263 c, 🟡 NEW push, BE ask): setOfferPreview(<message id hex>, <data uri>) — the small preview of a
      * RECEIVED photo offer (the sender's, re-encoded by C# through its bounded decoder). Accepted ONLY when previews are
-     * on, "Load pictures and GIFs" is on (this shell's own switch, read again here), the value is a base64 JPEG data: URI
+     * on, "Load pictures and GIFs" is on (mediaAutoloadOn: C#'s word and the page key, read again here), the value is a base64 JPEG data: URI
      * (FILE_THUMB_RE) of at most OFFER_PV_MAX characters, and the id is a RECEIVED image file row of this conversation
      * that is not on this device yet; anything else is ignored silently. The value only ever becomes the tile's blurred
      * preview <img src> (setTilePreview — no other sink). */
@@ -15923,10 +15927,11 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     } catch (_) {}
   }
 
-  /* Remote media (GIF/image) load policy — legacy parity: load by default, from an
-     allow-listed host only (ALLOWED_MEDIA_URL, above). The pref defaults ON, and
-     Account -> Privacy writes 'off' to spixi.media.autoload. Every render reads the
-     key, so a change applies to each conversation opened after it.
+  /* Remote media (GIF/image) load policy: from an allow-listed host only (ALLOWED_MEDIA_URL,
+     above), and only while "Load pictures and GIFs" is on. Two sources say so, and the
+     stricter one wins: C#'s word in the setCaps list (mediaWord) and this page's key
+     spixi.media.autoload (Account -> Privacy writes 'on' / 'off'; absent = on). Before the
+     first setCaps of a document nothing loads by itself. Every render reads both.
      ★★ THE REMEMBERED SET IS SESSION-ONLY NOW (security sweep C-1 and verifier miss
      (2)). It was persisted per peer under spixi.media.loaded.<address>. That had two
      defects. The value was PEER-AUTHORED text — a URL taken out of a received message
@@ -15936,9 +15941,13 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
      preference must win, so the set dies with the conversation.
      #82 security note in be-cutover-brief (loading remote media reveals the reader's
      IP to the host). */
+  /* C#'s word, set by setCaps only and never reset inside a document: 'wait' = no setCaps yet (closed, and no timer
+     opens it) · 'none' = a list with neither word (the key alone decides) · 'on' · 'off' (the key cannot re-open it). */
+  let mediaWord = 'wait';
   const MEDIA_AUTOLOAD_KEY = 'spixi.media.autoload';
   const MEDIA_LOADED_LEGACY_PREFIX = 'spixi.media.loaded.';   // retired key — removed on sight
   function mediaAutoloadOn() {
+    if (mediaWord === 'wait' || mediaWord === 'off') return false;
     try { return localStorage.getItem(MEDIA_AUTOLOAD_KEY) !== 'off'; } catch (_) { return true; }
   }
   function resetLoadedMedia() {

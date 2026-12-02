@@ -51,6 +51,7 @@ export default async function (h) {
     const chat = () => {
       push('onChatScreenReady', 'addrPeer');
       push('setChatMode', '0', '0', '', 'False');
+      push('setCaps', '');   // C#'s order: setChatMode, then ONE setCaps before the history; a list with neither media word keeps m5 on the page key
       push('setPhotoPreviews', 'True');
       push('clearMessages', 'false');
     };

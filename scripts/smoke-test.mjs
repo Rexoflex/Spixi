@@ -30193,10 +30193,10 @@ console.log('★★ handover-gate fix batch — the security pins');
         setItem: (k, v) => { writes.push(k); store.set(k, v); },
         removeItem: (k) => { store.delete(k); },
       };
-      const api = new dom.window.Function('localStorage', 'identity', 'loadedMediaBox',
+      const api = new dom.window.Function('localStorage', 'identity', 'loadedMediaBox', 'mediaWord',   /* ★ mediagate re-base (2026-12-02): the gate also reads `mediaWord` (C#'s word, declared above the slice). It is SUPPLIED here as 'none' — the state a setCaps list with neither word leaves, where the key alone decides — so the rule below is unchanged; the slice is not rewritten. The other states: pins-mediagate/a-shell. */
         'let loadedMedia = loadedMediaBox.set;\n' + slice
         + '\nreturn { mediaAutoloadOn, resetLoadedMedia, rememberLoadedMedia, peek: () => loadedMedia };')(
-        fakeLs, { address: PEER }, { set: new dom.window.Set() });
+        fakeLs, { address: PEER }, { set: new dom.window.Set() }, 'none');
       api.resetLoadedMedia();
       const migrated = !store.has('spixi.media.loaded.' + PEER) && store.has('spixi.media.loaded.' + OTHER);
       api.rememberLoadedMedia('https://a.tenor.com/x.gif');
@@ -30209,7 +30209,7 @@ console.log('★★ handover-gate fix batch — the security pins');
       store.set('spixi.media.autoload', 'off');
       const offNow = api.mediaAutoloadOn();
       ok(defOn === true && offNow === false,
-        '★ gate 4: remote media still LOADS BY DEFAULT (legacy parity, Damir 2026-07-08) and only the exact string "off" turns it off — the surviving half of the pin this one replaces');
+        '★ gate 4: remote media still LOADS BY DEFAULT once a setCaps list without the Off word has arrived (the key-alone state; legacy parity, Damir 2026-07-08) and only the exact string "off" turns it off — the surviving half of the pin this one replaces');
       ok(/autoload: mediaAutoloadOn\(\) \|\| loadedMedia\.has\(media\.url\)/.test(builtChat),
         '★ gate 4: the tile still reads `mediaAutoloadOn() || loadedMedia.has(media.url)` — only the SET\'s lifetime changed, so a tap still survives a bridge re-render inside one conversation and no longer survives the conversation');
       dom.window.close();
@@ -42689,6 +42689,7 @@ for (const mod of ['a-pull']) await (await import(new URL('./pins-tourfix/' + mo
 for (const mod of ['a-stubs', 'b-devonly']) await (await import(new URL('./pins-s1devfiles/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ★ s1devfiles (#2232, #2234): the two probe files behind the dev fence as stubs; the dev-only list of docs/review-scope-dev-only.md
 for (const mod of ['a-collect', 'b-cachetrim', 'c-invskip', 'd-flags', 'e-walk']) await (await import(new URL('./pins-memlean/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // memlean (memory levers): a = L1 MemCollect, the collection on the way to the background (the calls, OFF = no call, off the UI thread; the gate runs in csh MemCollectTests) · b = L2 CacheTrim, the thumb-less chat-info list and the trim-hook drops (each under its owner's lock, OFF = nothing; the rule runs in csh CacheTrimTests) · c = L5 InvSkipBlock, the check before the inventory add (OFF = the old order; the rule runs in csh InvSkipTests) · d = the three switches (MemoryFlags; csh MemoryFlagsTests) · e = the walk's switch door walk-switches.sh, executed under sh on a temp preference file
 for (const mod of ['a-store']) await (await import(new URL('./pins-winstore/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the Windows page store (WinStoreFlags.WinStoreFolder, packet P132): a-store = the order in CreatePlatformView, the variable set last, OFF sets nothing, the id path, the launches inside the guard, the external-scheme cancel, the wipe's paths, the csh rows, the switch, the fixed log words; one in-memory break per key
+for (const mod of ['a-shell', 'b-page']) await (await import(new URL('./pins-mediagate/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // mediagate: a = the chat shell's gate for remote pictures (the BUILT chat.html, real pushes, an in-memory page store): closed before the first setCaps, C#'s word mediaAutoOn / mediaAutoOff from the setCaps list only, Off wins, the stricter of the word and the page key, a list with neither word = the key alone, one tap loads one tile, one re-render when a setCaps changes the gate · b = the C# call site and the MediaAutoFlags block (source text, limits in its head; the rule runs in csh MediaAutoTests)
 
 /* #334 — baseline-honest summary. A run whose failures are exactly the KNOWN set prints
  * BASELINE OK + exit 0. Any OTHER failure — or a known one ABSENT (a silent fix: update this

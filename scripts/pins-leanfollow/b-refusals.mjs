@@ -66,6 +66,7 @@ import { realpathSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join as pjoin, dirname as pdirname, resolve as presolve } from 'node:path';
+import { stripXmlComments } from '../lib/strip-xml-comments.mjs';
 
 /* round 6 (L-1): the source of the small Raw/html of every scratch tree. smoke-packaged sets SPIXI_PACKAGED_FROM to the ORIGINAL committed folder and runs the suite in a copy whose stylesheet is already stripped; read at module start (children get an env without it, see `env` below) */
 const PKG_FROM = (() => { const v = process.env.SPIXI_PACKAGED_FROM; try { return v && statSync(v).isDirectory() ? presolve(v) : null; } catch (_) { return null; } })();
@@ -376,7 +377,7 @@ export default async function (h) {
 
   /* ---------- the csproj rows (source text read as XML elements; comments stripped first) ---------- */
   const csRaw = readRaw(pjoin(root, 'Spixi/Spixi.csproj'), 'utf8').replace(/^﻿/, '');
-  const cs = csRaw.replace(/<!--[\s\S]*?-->/g, '');
+  const cs = stripXmlComments(csRaw);
   const ATTR = /([\w.]+)="([^"]*)"/g;
   const targetBody = (name) => { const m = new RegExp('<Target\\b[^>]*\\bName="' + name + '"[^>]*>([\\s\\S]*?)<\\/Target>').exec(cs); return m ? m[1] : null; };
   /* the child elements of a target body in order: { tag, attrs, at } for self-closing and open tags of the first level and the Errors */

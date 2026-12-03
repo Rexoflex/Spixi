@@ -51,6 +51,7 @@
  * re-based by imgurl: processThumb's store call is now the chatThumbFor arm of `mediaUrlFor(job.doc) ? mediaThumbValue(fi, job, out bool hit) :
  *   chatThumbFor(fi, job.id, job.gen, out hit)` — updated b10 jobsPassGen to that statement (the URL arm's job.gen: pins-imgurl/b-page b2). */
 import { createHash } from 'node:crypto';
+import { stripXmlComments } from '../lib/strip-xml-comments.mjs';
 
 const count = (t, s) => (typeof s === 'string' ? t.split(s).length - 1 : (t.match(s) || []).length);
 const norm = (x) => x.replace(/\s+/g, ' ').trim();
@@ -264,7 +265,7 @@ export default async function (h) {
       && csh(EN, /public bool put\(char kind, string\? chat, string\? idHex, string\? sourceVersion, byte\[\]\? payload\)/)
       && count(ST.m, /\bharnessOn\b/g) === [...ST.m.matchAll(/\bharnessOn\b/g)].filter((x) => JSON.stringify(regionsAt(ST.m, x.index)) === '["SPIXI_CSH"]').length,
     noPublicSeam: !/public static[^;(]*\b(harnessOn|harnessChats|harnessLater)\b/.test(ST.m + EN.m),
-    nobodyAssigns: OUTSIDE.every((x) => !seamRe.test(x.m)) && !seamRe.test(raw('scripts/csh/csh.csproj').replace(/<!--[\s\S]*?-->/g, '').replace(/SPIXI_CSH/g, '')),
+    nobodyAssigns: OUTSIDE.every((x) => !seamRe.test(x.m)) && !seamRe.test(stripXmlComments(raw('scripts/csh/csh.csproj')).replace(/SPIXI_CSH/g, '')),
     cshOnlyDefines: count(raw('scripts/csh/csh.csproj'), '<DefineConstants>$(DefineConstants);SPIXI_CSH</DefineConstants>') === 1 && !/SPIXI_CSH/.test(raw('Spixi/Spixi.csproj')),
     noFriendAssembly: TREE.every((x) => !/InternalsVisibleTo/.test(x.m)) && !/InternalsVisibleTo/.test(raw('Spixi/Spixi.csproj')),
   };
@@ -428,7 +429,7 @@ export default async function (h) {
     notOutside: TREE.every((x) => x.f === STORE_F || x.f === ENGINE_F || !sweepNames.test(x.m)) && !/\b(sweepOrphans|sweepSoon|runLater)\b/.test(raw('scripts/csh/csh.csproj')),
     oneCallEach: count(ST.m, 'sweepSoon(') === 2 && count(ST.m, 'e.sweepOrphans(') === 1 && count(ST.m, 'sweepOrphans(') === 1 && count(ST.m, 'ChatMediaStoreRules.runLater(') === 1
       && norm(body(ST, 'private static ChatMediaStoreRules? engine()')).includes('sweepSoon(e);') && count(EN.m, 'public int sweepOrphans(') === 1 && count(EN.m, /\bsweepOrphans\(/g) === 1,
-    offThread: /ChatMediaStoreRules\.runLater\(\(\) =>\s*\{[\s\S]*e\.sweepOrphans\(/.test(norm(body(ST, 'private static void sweepSoon(ChatMediaStoreRules e)')).replace(/ /g, ' ')) || /runLater\(\(\) => \{[^]*e\.sweepOrphans\(/.test(norm(body(ST, 'private static void sweepSoon(ChatMediaStoreRules e)'))),
+    offThread: /ChatMediaStoreRules\.runLater\(\(\) =>\s*\{[\s\S]*e\.sweepOrphans\(/.test(norm(body(ST, 'private static void sweepSoon(ChatMediaStoreRules e)'))) || /runLater\(\(\) => \{[^]*e\.sweepOrphans\(/.test(norm(body(ST, 'private static void sweepSoon(ChatMediaStoreRules e)'))),
   };
   ok(F(b11).length === 0,
     '★ photo1a b11 sweepOnlyInStore (round 1, F2): the orphan sweep is the store\'s own — `sweepOrphans` / `sweepSoon` / `runLater` (and the helpers chatsKnown / chatsNow / takeSweep / giveSweepBack) are named in no file outside ChatMediaStore.cs and ChatMediaStoreRules.cs (no page, no delete path, no csh project item calls them); the glue calls `sweepSoon` from engine() only and `sweepOrphans` once, inside the off-thread work that `runLater` starts — failing: ' + JSON.stringify(F(b11)));

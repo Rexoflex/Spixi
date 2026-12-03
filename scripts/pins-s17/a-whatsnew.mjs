@@ -157,9 +157,9 @@ export default async function (h) {
         && /if \(SpixiFlags\.S17Bridge && S17Rules\.parseTopSurface\(current_url, out int topKind\) && topKind != topSurfaceKind\)/.test(sp)
         && /string\? c = SpixiFlags\.S17Bridge \? S17Rules\.topSurfaceColor\(topSurfaceKind,/.test(sp),
       launchWritesNothing: !/whatsnew|S17Rules/.test(lp),
-      tableNamesThisBuild: !!cfg && new RegExp("'" + cfg[1].replace(/\./g, '\\.') + "': Object\\.freeze\\(\\[").test(wn),
+      tableNamesThisBuild: !!cfg && new RegExp("'" + cfg[1].replace(/[\\^$.*+?()[\]{}|-]/g, '\\$&') + "': Object\\.freeze\\(\\[").test(wn),
       /* #46 r1 m8: the About row's "· 6 new things" is a STRING — it must name this release's slide count (update it with the table) */
-      subCount: (() => { try { const t = wn.match(new RegExp("'" + (cfg ? cfg[1] : 'x').replace(/\./g, '\\.') + "': Object\\.freeze\\(\\[([^\\]]*)\\]")); const n = t ? t[1].split(',').filter((x) => x.trim()).length : -1; return n > 0 && JSON.parse(rd('src/strings/en-us.json')).whatsNewSub.indexOf('· ' + n + ' ') > 0; } catch (e) { return false; } })(),
+      subCount: (() => { try { const t = wn.match(new RegExp("'" + (cfg ? cfg[1] : 'x').replace(/[\\^$.*+?()[\]{}|-]/g, '\\$&') + "': Object\\.freeze\\(\\[([^\\]]*)\\]")); const n = t ? t[1].split(',').filter((x) => x.trim()).length : -1; return n > 0 && JSON.parse(rd('src/strings/en-us.json')).whatsNewSub.indexOf('· ' + n + ' ') > 0; } catch (e) { return false; } })(),
     };
     ok(Object.values(R).every(Boolean), '★ S17 A (#1338 / #1339, P26) C#: the S17Bridge flag (dev switch, the S16 rule) gates the whatsnew cap, the setWhatsNew push (show = the stored seen version differs), both verbs and the topsurface override; LaunchPage writes NO seen (Damir 20:43: a fresh install — create or restore — gets the card once); the FE slide table names THIS build\'s Config.version — ' + JSON.stringify({ R, version: cfg && cfg[1] }));
   } catch (e) {

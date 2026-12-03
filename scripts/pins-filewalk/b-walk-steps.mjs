@@ -118,7 +118,7 @@ export default async function (h) {
     }
     return null;
   };
-  const fnPS = (t, name) => { const m = new RegExp('^function ' + name.replace(/-/g, '\\-') + '\\b', 'm').exec(t); return m ? (psMatch(t, m.index) || '') : ''; };
+  const fnPS = (t, name) => { const m = new RegExp('^function ' + name.replace(/[\\^$.*+?()[\]{}|-]/g, '\\$&') + '\\b', 'm').exec(t); return m ? (psMatch(t, m.index) || '') : ''; };
   const fnD = (name) => fnPS(D, name);   // the body without comment lines
   const stm = (body) => body.split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#')).map((l) => l.replace(/throw '[^']*'/g, "throw 'X'"));
   const lit = (t, lhs) => {   // the single-quoted literal assigned to `lhs` (a PowerShell '' is one quote)
@@ -136,7 +136,6 @@ export default async function (h) {
   const BASE17 = ['coldstart', 'mem-home', 'chat-intent', 'chat-tap', 'scroll', 'resume', 'resume-long', 'network', 'mem-end', 'mem-trim', 'resume-now', 'resume-3s', 'chatinfo', 'tab-apps', 'tab-wallet', 'tab-account', 'history'];
   // an input call = anything that sends a tap / swipe / key / start to the phone
   const INPUT = /Invoke-ShellReq|Invoke-Shell\b|Invoke-BackReq|Invoke-Back\b|Get-TapText|Get-SwipeText|Invoke-Adb|Invoke-CalInput|\binput |am start/;
-  const SHOT = /^(Invoke-ShotCheck|Invoke-PreCheck|Save-Shot|Save-CalShot|Test-Screen)\b|screencap/;
 
   /* ── b1 · the five steps are opt-in, after scroll-image ── */
   const all = psList(D, '$script:AllSteps = ') || [], opt = psList(D, '$script:OptInSteps = ') || [];
@@ -823,7 +822,7 @@ export default async function (h) {
   const bufD = rawBuf('scripts/device/adb-walk.ps1'), bufP = rawBuf('scripts/device/adb-walk-parse.ps1');
   const shaB = (b) => createHash('sha256').update(b).digest('hex');
   const lat = (b) => Buffer.from(b).toString('latin1'), unl = (t) => Buffer.from(t, 'latin1');
-  const spanOf = (t, n) => { const m = new RegExp('^function ' + n.replace(/-/g, '\\-') + '(?![\\w-])', 'm').exec(t); if (!m) return null; const body = psMatch(t, m.index); if (body === null) return null; const o = t.indexOf(body, m.index); return [m.index, o + body.length]; };
+  const spanOf = (t, n) => { const m = new RegExp('^function ' + n.replace(/[\\^$.*+?()[\]{}|-]/g, '\\$&') + '(?![\\w-])', 'm').exec(t); if (!m) return null; const body = psMatch(t, m.index); if (body === null) return null; const o = t.indexOf(body, m.index); return [m.index, o + body.length]; };
   const diag = (buf, names) => { const t = lat(buf); const out = {}; let rem = t; const cuts = []; for (const n of names) { const sp = spanOf(t, n); out[n] = sp ? shaB(unl(t.slice(sp[0], sp[1]))) : 'MISSING'; if (sp) cuts.push(sp); } cuts.sort((a, b) => b[0] - a[0]); for (const [a, b] of cuts) rem = rem.slice(0, a) + rem.slice(b); return { fns: out, rest: shaB(unl(rem)) }; };
   const NEWD = ['Set-RepStamp2', 'ConvertTo-Base58', 'Get-DevSeedAddress', 'Clear-FileStepPngs', 'Invoke-FileShot', 'Invoke-FileShotCheck', 'Invoke-FilePreCheck', 'Invoke-FileReset', 'Save-FileRepPid', 'Get-ScrollBase', 'Wait-FilePull', 'Wait-FileGate',
     'Invoke-FileChatRep', 'Invoke-ViewerRep', 'Invoke-ViewerStep', 'Invoke-DownloadsRep', 'Test-CalGateShot', 'Invoke-CalReset', 'Invoke-CalFileTaps'];

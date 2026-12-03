@@ -36,7 +36,7 @@ import { createServer as createHttpsServer } from 'node:https';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { readFileSync, writeFileSync, existsSync, statSync, realpathSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, realpathSync, openSync, fstatSync, closeSync, constants } from 'node:fs';
 import { join, extname, normalize, sep, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -67,9 +67,16 @@ const server = createServer((req, res) => {
     const m = /^\/(base|new)(\/.*)$/.exec(u);
     const dir = m && DIRS[m[1]];
     const p = dir ? normalize(join(dir, m[2])) : '';
-    if (!dir || !p.startsWith(dir + sep) || !existsSync(p) || !statSync(p).isFile() || !realpathSync(p).startsWith(realpathSync(dir) + sep)) { res.writeHead(404); res.end(); return; }
-    res.writeHead(200, { 'content-type': TYPES[extname(p)] || 'application/octet-stream' });
-    res.end(readFileSync(p));
+    if (!dir || !p.startsWith(dir + sep)) { res.writeHead(404); res.end(); return; }
+    let fd = -1;
+    try {   // only a path that resolves inside the served folder is opened; no wait on a FIFO or a device
+      if (realpathSync(p).startsWith(realpathSync(dir) + sep)) fd = openSync(p, constants.O_RDONLY | (constants.O_NONBLOCK || 0));
+    } catch (_) { /* no such file: 404 below */ }
+    try {   // the regular-file check is made on the open handle that is read; the served-folder check reads the path, before and after the open
+      if (fd < 0 || !fstatSync(fd).isFile() || !realpathSync(p).startsWith(realpathSync(dir) + sep)) { res.writeHead(404); res.end(); return; }
+      res.writeHead(200, { 'content-type': TYPES[extname(p)] || 'application/octet-stream' });
+      res.end(readFileSync(fd));
+    } finally { if (fd >= 0) closeSync(fd); }
   } catch (e) { if (!res.headersSent) res.writeHead(400); res.end(); }
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));

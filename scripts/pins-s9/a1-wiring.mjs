@@ -30,6 +30,7 @@
  *   M16  addFile: `voicePlayedArg(message, fVoice)` → `""`                                      → M16 played arg 19
  * #46 round 1 (M17–M23 + re-shaped M5/M8/M9/M10/M11/M14), each broken on purpose — see the A1 #46 r1 report
  */
+import { stripXmlComments } from '../lib/strip-xml-comments.mjs';
 export default async function (h) {
   const { ok, root, stripCode, readFileSync, join } = h;
   const rd = (p) => readFileSync(join(root, p), 'utf8');
@@ -61,7 +62,7 @@ export default async function (h) {
   const IFP = stripCode(rd('Spixi/Platforms/iOS/SFilePicker.cs'));
   const MFP = stripCode(rd('Spixi/Platforms/MacCatalyst/SFilePicker.cs'));
   const WFP = stripCode(rd('Spixi/Platforms/Windows/SFilePicker.cs'));
-  const MAN = rd('Spixi/Platforms/Android/AndroidManifest.xml').replace(/<!--[\s\S]*?-->/g, '');
+  const MAN = stripXmlComments(rd('Spixi/Platforms/Android/AndroidManifest.xml'));
   /* the media region: from the PreparedSend class to onAcceptFile */
   const REG = SCP.slice(SCP.indexOf('private sealed class PreparedSend'), SCP.indexOf('public void onAcceptFile('));
 
@@ -263,7 +264,7 @@ export default async function (h) {
 
   /* ———— M15 (r1): the Sent copies never reach a device backup ———— */
   await guard('S9 A1 M15 Sent backups', async () => {
-    const xs = ['backup_rules', 'data_extraction_rules'].map((n) => rd('Spixi/Platforms/Android/Resources/xml/' + n + '.xml').replace(/<!--[\s\S]*?-->/g, ''));
+    const xs = ['backup_rules', 'data_extraction_rules'].map((n) => stripXmlComments(rd('Spixi/Platforms/Android/Resources/xml/' + n + '.xml')));
     const ens = bodyOf(SCP, 'private static void ensureSentFolder(string dir)');
     ok((xs[0].match(/<exclude domain="file" path="Documents\/Spixi\/Sent" \/>/g) || []).length === 1
       && (xs[1].match(/<exclude domain="file" path="Documents\/Spixi\/Sent" \/>/g) || []).length === 2

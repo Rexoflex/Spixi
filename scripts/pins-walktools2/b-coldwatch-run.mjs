@@ -187,7 +187,7 @@ foreach ($c in $cases) {
   ];
   const g = spawnSync('grep', ['-o', '-E', EXPECT_RE], { input: lines.join('\n') + '\n', encoding: 'utf8' });
   const outs = (g.stdout || '').split('\n').filter(Boolean);
-  const strip = (s) => s.replace(/\b(am_proc_start|am_proc_died|am_kill|am_crash|am_anr|am_wtf|killinfo)\b/g, '').replace(new RegExp(PKG.replace(/\./g, '\\.'), 'g'), '');
+  const strip = (s) => s.replace(/\b(am_proc_start|am_proc_died|am_kill|am_crash|am_anr|am_wtf|killinfo)\b/g, '').replace(new RegExp(PKG.replace(/[\\^$.*+?()[\]{}|-]/g, '\\$&'), 'g'), '');
   const alphabet = outs.every((s) => /^[0-9 :.,\[\]\-]*[A-Z][0-9 :.,\[\]\-]*$/.test(strip(s)) && strip(s).replace(/[^A-Z]/g, '').length === 1);
   const want = [
     '12-01 10:01:03.400  1500  1600 I am_crash: [0,4302,' + PKG + ',948485700,',
@@ -461,7 +461,7 @@ function scenarioFromFixture() {
   const t = {
     exit0: X.code === 0,
     noUnknown: !X.trace.some((a) => a[0] === 'UNKNOWN'),
-    noInput: !cmds.some((c) => /^input (tap|swipe|text)|keyevent 4|screencap/.test(c)),
+    noInput: !cmds.some((c) => /^input (tap|swipe|text)/.test(c) || /keyevent 4|screencap/.test(c)),
     eventsExact: cmds.filter((c) => c.startsWith('logcat -d -b')).every((c) => c === EXPECT_CMD) && cmds.filter((c) => c === EXPECT_CMD).length === 4,
     evidenceBeforeClear: orderOk,
     frontRepNoPull: frontRepClean,

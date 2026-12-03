@@ -44,7 +44,7 @@ export default async function (h) {
     }
   };
   walk(css, []);
-  const decl = (body, prop) => { const m = new RegExp('(?:^|[;\\s])' + prop.replace(/-/g, '\\-') + '\\s*:\\s*([^;]+)').exec(body); return m ? m[1].trim() : null; };
+  const decl = (body, prop) => { const m = new RegExp('(?:^|[;\\s])' + prop.replace(/[\\^$.*+?()[\]{}|-]/g, '\\$&') + '\\s*:\\s*([^;]+)').exec(body); return m ? m[1].trim() : null; };
   const unread = rules.filter((r) => /\.c-unread-divider\b/.test(r.sel));
   const base = unread.find((r) => r.sel === '.c-unread-divider' && r.ctx.length === 0);
   const pill = rules.find((r) => r.sel === '.c-datesep__pill' && r.ctx.length === 0);

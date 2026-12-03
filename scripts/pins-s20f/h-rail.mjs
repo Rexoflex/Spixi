@@ -31,7 +31,7 @@ export default async function (h) {
     const { W, d } = s;
     const warns = [];
     const cw = W.console.warn;
-    W.console.warn = (...a) => { const m = a.map(String).join(' '); if (/^\[RAIL\]|rail-stuck/.test(m)) warns.push(m); else try { cw.apply(W.console, a); } catch (e) {} };
+    W.console.warn = (...a) => { const m = a.map(String).join(' '); if (/^\[RAIL\]/.test(m) || /rail-stuck/.test(m)) warns.push(m); else try { cw.apply(W.console, a); } catch (e) {} };
     const rail = () => { const b = d.querySelector('.c-bottomnav__item[aria-current]'); return b ? b.dataset.id : ''; };
     const tap = (id) => d.querySelector('.c-bottomnav__item[data-id="' + id + '"]').click();
     const sawPane = () => { W.localStorage.setItem(KEY, '1'); W.dispatchEvent(new W.StorageEvent('storage', { key: KEY, newValue: '1' })); };

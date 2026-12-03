@@ -617,7 +617,7 @@ export default async function (h) {
         try {
           for (const f of order) w.eval(readRaw(pjoin(dirOf, f), 'utf8') + '\n//# sourceURL=' + f);
           const S = w.SpixiStrings, I = w.SpixiIcons, X = w.Spixi;
-          const frames = (stack, file) => String(stack).split('\n').map((l) => new RegExp(file.replace(/\./g, '\\.') + ':(\\d+):').exec(l)).filter(Boolean).map((m) => +m[1]);
+          const frames = (stack, file) => String(stack).split('\n').map((l) => new RegExp(file.replace(/[\\^$.*+?()[\]{}|-]/g, '\\$&') + ':(\\d+):').exec(l)).filter(Boolean).map((m) => +m[1]);
           R.strings = ser({ enUS: S.enUS, locales: S.locales });
           R.stringsKeys = Object.keys(S).map((k) => k + ':' + typeof S[k]).join(',');
           R.stringsGet = ser(['en-us', 'de-de', 'xx-yy', 'pseudo'].map((c) => { const d = S.get(c); return c === 'pseudo' ? String(d.hello) : d; }));

@@ -547,9 +547,11 @@ export default async function (h) {
       if (ctl.code !== 0 || !/GATE 1 OK — lean css,js: .* the 3 external scripts keep their lines/.test(ctl.stdout)) p.push('the untouched both-flags package: ' + brief2(ctl) + ' (want exit 0, "the 3 external scripts keep their lines")');
       const v = variant(Pboth.dir, 'oos');
       const f = pjoin(v, 'js/html5-qrcode.min.js');
-      if (!existsSync(f)) p.push('js/html5-qrcode.min.js is not a shipped file any more — pick another out-of-scope file');
+      let b = null;
+      try { b = readRaw(f); } catch (e) { if (e.code !== 'ENOENT' && e.code !== 'ENOTDIR') throw e; }   // one read decides "shipped": no separate exists check before the write below
+      if (b === null) p.push('js/html5-qrcode.min.js is not a shipped file any more — pick another out-of-scope file');
       else {
-        const b = readRaw(f); const i = b.findIndex((c) => c >= 0x61 && c <= 0x7a); const nb = Buffer.from(b); nb[i] -= 32;   // ONE byte: a lower-case letter becomes upper case
+        const i = b.findIndex((c) => c >= 0x61 && c <= 0x7a); const nb = Buffer.from(b); nb[i] -= 32;   // ONE byte: a lower-case letter becomes upper case
         writeFileSync(f, nb);
         if (Buffer.compare(b, nb) === 0 || nb.length !== b.length) p.push('the one-byte change did not apply');
         const r = sr(T1, ['--check', v, '--lean-css', '--lean-js']);

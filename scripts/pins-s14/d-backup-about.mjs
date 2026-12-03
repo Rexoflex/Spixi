@@ -13,6 +13,7 @@
  * hint-art violet), the tile stands off the band in both themes.
  * Deliberate breaks: see the S14 D report. */
 import { aKit } from '../pins-s11/a-kit.mjs';
+import { stripXmlComments } from '../lib/strip-xml-comments.mjs';
 export default async function (h) {
   const { ok, root, readFileSync, join, sleep } = h;
   const K = aKit(h);
@@ -131,7 +132,7 @@ export default async function (h) {
       }
       return hits;
     };
-    const appSvg = readFileSync(join(root, 'Spixi/Resources/AppIcon/appicon.svg'), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+    const appSvg = stripXmlComments(readFileSync(join(root, 'Spixi/Resources/AppIcon/appicon.svg'), 'utf8'));
     const ground = (appSvg.match(/<rect width="1024" height="1024" fill="(#[0-9A-Fa-f]{6})"\/>/) || [])[1];
     const stops = [...appSvg.matchAll(/<stop offset="([\d.]+)" stop-color="(#[0-9A-Fa-f]{6})" stop-opacity="([\d.]+)"\/>/g)].map((m) => ({ o: +m[1], c: m[2].toLowerCase(), a: +m[3] }));
     const rad = appSvg.match(/cx="1024" cy="0" r="([\d.]+)"/);

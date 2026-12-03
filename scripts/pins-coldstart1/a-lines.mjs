@@ -46,6 +46,7 @@
  * ⚠ A later edit of P1Perf.cs (any batch) re-bases P1_WHOLE and the member hashes after a look at the diff (#1596). */
 import { createHash } from 'node:crypto';
 import { readFileSync as readBytes } from 'node:fs';
+import { stripXmlComments } from '../lib/strip-xml-comments.mjs';
 
 const sha = (s) => createHash('sha256').update(s, 'utf8').digest('hex');
 const count = (t, s) => (typeof s === 'string' ? t.split(s).length - 1 : (t.match(s) || []).length);
@@ -495,7 +496,7 @@ export default async function (h) {
 
   /* ── 5: HARNESS ── */
   {
-    const CSH = raw('scripts/csh/csh.csproj').replace(/<!--[\s\S]*?-->/g, '');
+    const CSH = stripXmlComments(raw('scripts/csh/csh.csproj'));
     const TF = 'scripts/csh/ColdStartTests.cs';
     const T = existsSync(join(root, TF)) ? mask(raw(TF)) : '';
     const TESTS = ['names_are_the_enum_names_in_order', 'every_token_passes_the_grammar_and_the_length', 'every_body_passes_the_p1_line_rule_at_the_two_ends',

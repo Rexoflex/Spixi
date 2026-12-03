@@ -3,6 +3,7 @@
  * The pure rules (S10MediaRules: nextKey / parseDrop / hapticFallback / hapticWord / argbToken; PhotoRules: FileTier /
  * maxFileBytes / MaxReceiveBytes) are EXECUTED in scripts/csh (S10MediaTests.cs). The call sites are MAUI-bound and compile
  * nowhere in this container, so they are pinned on comment-stripped source (stripCode keeps string literals). */
+import { stripXmlComments } from '../lib/strip-xml-comments.mjs';
 export default async function (h) {
   const { ok, root, stripCode, readFileSync, existsSync, join } = h;
   const rd = (p) => readFileSync(join(root, p), 'utf8');
@@ -28,7 +29,7 @@ export default async function (h) {
   const SCP = stripCode(rd('Spixi/Pages/Chat/SingleChatPage.xaml.cs'));
   const SCB = stripCode(rd('Spixi/Utils/SpixiContentPage.cs'));
   const PR = stripCode(rd('Spixi/Utils/PhotoRules.cs'));
-  const MAN = rd('Spixi/Platforms/Android/AndroidManifest.xml').replace(/<!--[\s\S]*?-->/g, '');
+  const MAN = stripXmlComments(rd('Spixi/Platforms/Android/AndroidManifest.xml'));
 
   /* ———— P1-a: the 🟡 verb — an Ordinal prefix next to mediaCancel, the payload straight to onMediaDrop ———— */
   await guard('S10 A P1 mediaDrop verb', async () => {

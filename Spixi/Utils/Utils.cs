@@ -136,6 +136,9 @@ namespace SPIXI
         private const int ImageUriCacheMax = 128;   // ★ #1086: bound the avatar data-URI cache
         private static readonly ConcurrentDictionary<string, (DateTime mtime, string uri)> imageUriCache = new();
 
+        /** MemoryFlags.CacheTrim (SpixiContentPage.cacheTrim): the avatar data URIs go; imageToDataUri reads the file again. */
+        internal static void dropImageUris() => imageUriCache.Clear();
+
         public static string imageToDataUri(string path)
         {
             if (string.IsNullOrEmpty(path)) return path;

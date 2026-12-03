@@ -146,6 +146,7 @@ public class MainApplication : MauiApplication
 		bool on = SPIXI.ImgurlFlags.TrimHook;
 		if (!on) return;
 		try { SPIXI.SpixiContentPage.lifeTrim((int)level, on); } catch (Exception) { }   // a failed drop keeps the views: the next trim or Node.onLowMemory tries again
+		SPIXI.BackgroundMemory.afterTrim((int)level);   // MemoryFlags.MemCollect / CacheTrim; never throws
 	}
 
 	protected override MauiApp CreateMauiApp() => MauiProgram.CreateMauiApp();

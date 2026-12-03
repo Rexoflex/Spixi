@@ -634,3 +634,66 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | Row | Rule |
 |---|---|
 | #2210 | ONE merge of `redesign/frontend` @ `e2cc4ca9` into `work/freezeprep`; the resolutions; the CI comment and the `d-ci` re-base; the gates: `smoke test CLEAN — 7809 pass`, CSH 1059; the review. |
+### Stage 1 · track `s1devfiles` (2026-11-29, #2230–#2239, L359–L360, no packet) — dead code out; `PushFetchProbe` and `SLockDiag` behind the dev fence as stubs; the dev-only list
+| Row | Rule |
+|---|---|
+| #2230 | In: steps A, C (no move), D of the endgame plan by Damir's answers Q6 (a), Q2 (a), Q13 (a) of #1979 (quoted); rides train 4. |
+| #2231 | `S20FormatRules.cs` with its harness test and `AppNewPage.fetchAppCore` deleted (no caller); four texts that named the class changed with them. |
+| #2232 | The two whole-file probes: every body inside `#if SPIXI_DEV_COEXIST`; the caller-used heads stay with the store answers (`note` → `ClsOff`, `touched` → `false`); no caller changed; store lines 47 and 39. |
+| #2233 | CI compiles only the Debug (developer) side of the fence: a store-only branch is proven by a scratch store compile and the walk's store-flag builds. |
+| #2234 | `docs/review-scope-dev-only.md`: the 7 wholly fenced files, held equal to the tree by `pins-s1devfiles/b-devonly`; what a store package is (the O-35 flag and its passed line). |
+| #2235 | The pin `pins-s1devfiles/a-stubs` (store text by equality, dev bodies by hash, callers by name, counts, deletions) and its limits. |
+| #2236 | The walk: `docs/walk-s1devfiles.md` = the page "Spixi walk — s1devfiles" (W + A BUILD rows; the store APK never installed). |
+| #2237 🟡 | The baseline run's one timing false-fail `fixb4 1 (d)` (a fixed 900 ms wait); green alone and in the quiet final run; owed to its pin. |
+| #2238 | The gates (smoke 7806 / the 2 KNOWN, CSH 1054, size PASS, R1 −161, store −402) and the #46 verdict. |
+| #2239 | Session `s1devfiles` — the record. |
+
+### Stage 1 · lean media (`s1leanmedia`, 2026-11-29, #2240–#2245, L361–L362, no packet) — `ChatMediaStoreRules.cs` 1,746 → 1,032 code lines, the same behaviour
+| Row | Rule |
+|---|---|
+| #2240 | The lean rewrite of the media store engine: the same surface and behaviour, kind (c) = 0, catches without a reason 40 → 0, `scripts/csh` byte-identical; b12 lists `dropFile(`. |
+| #2241 | The differential test (old and new class over the same random operations, the whole temp tree compared): 0 differences; not committed (the transfer folder). |
+| #2242 🟡 | The store's link checks hold at the time of the check only (inherited from `photo1a`): a fix batch or a gate line — Damir's choice. |
+| #2243 | The #46 verdict: CLEAN at round 3 (MAJOR 0 · 0 · 0); the round-3 comment wording recorded for `s1words`. |
+| #2244 | The walk: Android only; no row deletes the test account; the wipe and the bound are proved in the cloud. |
+| #2245 | Session `s1leanmedia` — the record. |
+
+### Session winstore (`winstore`, 2026-12-02, #2268–#2276, L368–L371, P132) — the Windows page store follows the account
+| Row | Rule |
+|---|---|
+| #2268 | The mechanism: the process variable `WEBVIEW2_USER_DATA_FOLDER`, set once in `CreatePlatformView` before the base; (b) an explicit environment and (c) graded, not built. |
+| #2269 | The folder `%LOCALAPPDATA%\Spixi\WebView2\` + a random 32-hex id in `webview-store.id` of the data folder; only "not found" is absent; every other read failure fails closed. |
+| #2270 | Fail closed: the variable last, a failure removes it; one `[WVSTORE] folder=new / old / failed (<Type>)` line. |
+| #2271 | The launch routes: `SFileOperations.open` guarded; the runtime's external-scheme launch cancelled; `openExternal` NOT changed (gate 16) — OPEN until walk W-8 / W-9; P132. |
+| #2272 | "Delete all data" deletes the store folder not in use, after the wallet; only `wipeTargets`' paths. |
+| #2273 🟡 | The switch `WinStoreFolder`; R1 +159 against the budget +90 (a question for Damir). |
+| #2274 | The walk sheet `docs/walk-winstore.md` = the page "Spixi walk — winstore" (18 cards, Windows). |
+| #2275 | The #46 verdict: CLEAN at round 4. |
+| #2276 | Session `winstore` — the record (merge of `redesign/frontend` @ `135f2127`, the gates, the delivery). |
+
+### Session Media gate (`mediagate`, 2026-12-02, #2283–#2292, L372–L373, P134) — C# gives "Load pictures and GIFs" to the chat page
+| Row | Rule |
+|---|---|
+| #2283 🟡 | Two cap words `mediaAutoOn` / `mediaAutoOff` on the chat page's existing `setCaps` (switch `MediaAutoFlags.AutoWord`); the shell's gate: closed before the first `setCaps`, closed on Off, the stricter of the word and the page key on On, the page key alone with no word. |
+| #2284 🟡 | Option A of three ("the stricter source wins"); the limits inside one open document. |
+| #2285 | The proofs: `pins-mediagate/a-shell`, `b-page` (13 rows), 24 breaks, csh `MediaAutoTests` (10); eight re-bases (seven pin files and the smoke's inline gate 4). |
+| #2286 🟡 | Question for Damir: the Settings row still reads the page store and fills C#'s copy; a chat document opened before an Off keeps its word — options (a)–(e), before `winstore` ships. |
+| #2287 🟡 | The walk's "switch OFF" cards are N/A: no device input for the switch. |
+| #2288 | The base (`135f2127`, pull request 36) and the numbers. |
+| #2289 | The review (#46). |
+| #2290 | Session `mediagate` — the record. |
+| #2291 🟡 | Rule 9 on pin a4's timer harness: the limit (a deadline timer, the clock unmoved) stated in the pin; the source has one writer of the gate's state; question for Damir (a) accept / (b) a moving clock in a later batch. |
+| #2292 🟡 | Rule 9 on the walk's copy-and-restore cards: gone; Off is set in S-1, the empty store comes from S-3's standard wipe (or `winstore`'s first start); question for Damir (a) keep / (b) a rename set-aside in a later batch. |
+
+### Merge train 4 (`train4`, 2026-12-03, #2296–#2304, L375–L376, no packet) — `tourfix` first, then `s1devfiles`, `s1leanmedia`, `memlean`, `winstore`, `mediagate` in one branch; none out
+| Row | Rule |
+|---|---|
+| #2296 | In: the six heads on `135f2127`; `tourfix` first (pull request 37 not merged at the start; it keeps its own pull request); one merge commit each; none out. |
+| #2297 | The resolutions (record files, smoke registration, switch blocks, gate doc, pack README, the FLAGSFILE comment lines); which expected conflict places were real; the helper fault redone before any push. |
+| #2298 | The cross-batch pin re-bases: FLAGSFILE once; `pins-memlean/d-flags` bounded at MemoryFlags' own brace; the eighth dev-only file in `docs/review-scope-dev-only.md`. 🟡 the textual bound. |
+| #2299 | The gates: `smoke test CLEAN — 8113 pass`, CSH 1115, both `--check` gates, size PASS (R1 −486), the four by-hand pwsh pins. |
+| #2300 🟡 | Recorded, not fixed: inherited gate-diff gaps; the missing index sections of `tourfix` and `memlean`; rows behind the tree. |
+| #2301 | The walk: ONE sheet `docs/walk-train4.md` = the page "Spixi walk — train 4"; the folded set-up; the order for the empty page store; the tour path. |
+| #2302 | The train holds the rulings #1979 (2), #2169 (1)–(4), WALK #2171, #2172 (1)–(4) (quoted). |
+| #2303 | The #46 verdict: CLEAN at round 2 (security round 1 NOT CLEAN on two cross-batch pin faults, fixed). |
+| #2304 | Session "Merge train 4" — the record. |

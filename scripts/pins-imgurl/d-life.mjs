@@ -1,10 +1,11 @@
 /* ==== imgurl item 2: the trim hook (ImgurlFlags.TrimHook, P115; ruling #1738 (3)). The pure rule runs in csh (LifeTests.cs).
- * Items 3 (the renderer-death handler) and 4 (the Windows page store) left this batch by #1972: d6 holds that nothing of them is
- * left in Spixi/**.
+ * Item 3 (the renderer-death handler) left this batch by #1972: d6 holds that nothing of it is left in Spixi/**. Item 4 (the Windows
+ * page store) left it too and is back as its OWN batch (ruling #1972 option (a), 2026-12-02): scripts/pins-winstore/a-store.mjs holds it;
+ * d6 no longer lists its names (`WinStoreFolder`, `WebViewStore`, `WEBVIEW2_USER_DATA_FOLDER`); the rule of d6 for item 3 is unchanged.
  * SOURCE PIN (#1735) — LIMITS: MainApplication.cs and SpixiContentPage.Life.cs are MAUI-bound and UNCOMPILED here (Android by
  * nobody before Damir's build). The keys hold the comment-stripped TEXT with whitespace collapsed, not bindings: a shadow type
  * named ImgurlFlags, an alias, a `#define`, a csproj `Compile Remove` or reflection is not seen (the diff review and the build hold
- * those). d6 is a list of names: code of items 3 / 4 under another name is not seen. What Android does at a trim level is the
+ * those). d6 is a list of names: code of item 3 under another name is not seen. What Android does at a trim level is the
  * platform's; the walk proves it.
  *   d1 trim base first — MainApplication.OnTrimMemory: the first statement is `base.OnTrimMemory(level);`.
  *   d2 trim switch     — `bool on = SPIXI.ImgurlFlags.TrimHook; if (!on) return;` right after base, and only then the one
@@ -14,8 +15,8 @@
  *                        item 3 is gone).
  *   d4 no path logged  — every Logging call of SpixiContentPage.Life.cs takes TrimRules.line(…).
  *   d5 harness         — csh.csproj compiles the REAL TrimRules.cs; LifeTests.cs holds ≥ 6 tests.
- *   d6 items 3 + 4 out — none of `RendererGone`, `WinStoreFolder`, `WebViewStore`, `WebViewLife`, `OnRenderProcessGone`,
- *                        `ProcessFailed`, `webViewWebContentProcessDidTerminate`, `WEBVIEW2_USER_DATA_FOLDER`, `lifeGone`,
+ *   d6 item 3 out      — none of `RendererGone`, `WebViewLife`, `OnRenderProcessGone`,
+ *                        `ProcessFailed`, `webViewWebContentProcessDidTerminate`, `lifeGone`,
  *                        `lifeRebuild` is named in the comment-stripped Spixi/**.cs or in Spixi.csproj / csh.csproj.
  * DELIBERATE BREAKS (#802; each in a full copy, `node scripts/run-pins.mjs --root <copy> pins-imgurl/d-life`; each gives
  * `RESULT pass=5 fail=1` with only its own row red, except d1 (d1 + d2 red: d2's gate starts with the base call) and d4 (d3 + d4
@@ -81,8 +82,10 @@ export default async function (h) {
     'imgurl d5: csh compiles the REAL TrimRules.cs; LifeTests.cs holds ' + tests + ' tests (≥ 6)');
 
   /* d6 — nothing of items 3 and 4 is left (#1972) */
-  const gone = ['RendererGone', 'WinStoreFolder', 'WebViewStore', 'WebViewLife', 'OnRenderProcessGone', 'ProcessFailed', 'webViewWebContentProcessDidTerminate', 'WEBVIEW2_USER_DATA_FOLDER', 'lifeGone', 'lifeRebuild'];
+  // winstore re-base (2026-12-02): item 4 (the Windows page store) is back as its OWN batch by ruling #1972 (option (a): the id follows the account); its names
+  // `WinStoreFolder`, `WebViewStore`, `WEBVIEW2_USER_DATA_FOLDER` leave this list and scripts/pins-winstore/a-store.mjs holds that batch. Every item-3 name stays.
+  const gone = ['RendererGone', 'WebViewLife', 'OnRenderProcessGone', 'ProcessFailed', 'webViewWebContentProcessDidTerminate', 'lifeGone', 'lifeRebuild'];
   const projText = raw('Spixi/Spixi.csproj') + raw('scripts/csh/csh.csproj');
   const left = gone.filter((n) => filesWith(n).length > 0 || projText.includes(n)).map((n) => n + ' @ ' + (filesWith(n).join(',') || 'csproj'));
-  ok(left.length === 0, 'imgurl d6: nothing of items 3 (the renderer-death handler) and 4 (the Windows page store) is left in Spixi/**.cs or the two csproj files (#1972)' + (left.length ? ' — ' + left.join(' | ') : ''));
+  ok(left.length === 0, 'imgurl d6: nothing of item 3 (the renderer-death handler) is left in Spixi/**.cs or the two csproj files (#1972; item 4, the Windows page store, is its own batch: scripts/pins-winstore)' + (left.length ? ' — ' + left.join(' | ') : ''));
 }

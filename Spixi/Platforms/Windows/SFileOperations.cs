@@ -15,11 +15,11 @@ namespace Spixi
     {
         public static void open(string filepath)
         {
-            Process.Start(new ProcessStartInfo
+            Platforms.Windows.WebViewStoreFolder.launch(() => Process.Start(new ProcessStartInfo
             {
                 FileName = filepath,
                 UseShellExecute = true
-            });
+            }));
         }
 
         /* ★ S12 D (#1266 / #1267 — WALK #1266: the viewer's Save sent `savephoto` 8× on Windows, C# logged nothing). The

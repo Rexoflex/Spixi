@@ -36,7 +36,12 @@
  *   chatStream: `if (SystemLineRules.isReservedId(` → `if (csm.Sequence == 0 && SystemLineRules.isReservedId(` → G4 reserved ids (M1)
  *   SingleChatPage.OnAppearing: drop `pushReadReceipts();`                                             → PR5 re-appear (N4)
  * #46 round 4 (fixer F4):
- *   HomePage remove: drop `SAppDeclines.clear(friend.walletAddress.ToString());`                       → A4 per-contact declines (MINOR-3) */
+ *   HomePage remove: drop `SAppDeclines.clear(friend.walletAddress.ToString());`                       → A4 per-contact declines (MINOR-3)
+ * The dev fence of PushFetchProbe (each entry body = `#if SPIXI_DEV_COEXIST` · the dev body · [`#else` + the one store
+ * return] · `#endif`; every other member wholly fenced; the two breaks above still turn the same guard red):
+ *   PushFetchProbe.begin: the body's first line `if (!P1Perf.enabled)` moved above `#if SPIXI_DEV_COEXIST` → P1 probe log rule
+ *   PushFetchProbe: the `#endif` after `clockMs` moved below `begin()` (a field + a head inside the fence)   → P1 probe log rule
+ *   PushFetchProbe.note: the store branch `return ClsOff;` → `return ClsNew;`                              → P1 probe log rule */
 import { readdirSync, statSync } from 'node:fs';
 
 // ★ photo1a re-base (2026-11-17): S8 PR1 receipts + typing — round 1 put the msgRead gate back to the OLD live read (no once-per-load value); the pin is the original statement again, plus one read only and no rowOnce.
@@ -258,23 +263,55 @@ export default async function (h) {
     ok(notif && sound && unread, 'S8 G5 Node guards (#46 r1 C-NIT-3): no notification, no in-app sound and no unread for the added-to-group line {7} — ' + JSON.stringify({ notif, sound, unread }));
   });
 
-  /* ———— P1 log rule (#46 r1 C-MINOR-1): every PushFetchProbe entry point is a no-op unless P1Perf.enabled; the ONE log call is in line(), built from counters + codes ———— */
+  /* ———— P1 log rule (#46 r1 C-MINOR-1): every PushFetchProbe entry point is a no-op unless P1Perf.enabled; the ONE log call is in line(), built from counters + codes.
+     The dev fence: each entry body opens with `#if SPIXI_DEV_COEXIST` and closes with `#endif` (nothing of the body outside it), the store
+     branch is the one `return` the callers read before (note → ClsOff, touched → false) or empty, and the text a store build compiles is
+     exactly the usings, ClsOff and the five heads. Limits: comment-stripped source text; the #if reader knows only SPIXI_DEV_COEXIST
+     (any other directive in the file fails the store-text check); the compile itself is the scratch store build and the walk's. ———— */
   await guard('S8 P1 probe log rule', async () => {
     const PF = stripCode(rd('Spixi/Utils/PushFetchProbe.cs'));
     const heads = { begin: 'internal static void begin()', note: 'internal static int note(', noteCode: 'internal static void noteCode(', touched: 'internal static bool touched', line: 'internal static void line(' };
+    const storeAnswer = { begin: null, note: 'return ClsOff;', noteCode: null, touched: 'return false;', line: null };
     const guarded = {};
+    const fenced = {};
     for (const [k, h] of Object.entries(heads)) {
       let b = bodyOf(PF, h);
       if (k === 'touched') b = bodyOf(b, 'get');
-      guarded[k] = /^\{\s*if \(!P1Perf\.enabled(\)| \|\| )[^{]*\{\s*return( [A-Za-z]+)?;\s*\}/.test(b);
+      const dirs = (b.match(/^[ \t]*#[ \t]*\w+.*$/gm) || []).map((d) => d.trim());
+      const tail = storeAnswer[k] === null ? '' : '#else\\s*' + storeAnswer[k].replace(/[().]/g, '\\$&') + '\\s*';
+      fenced[k] = new RegExp('^\\{[ \\t]*\\n#if SPIXI_DEV_COEXIST[ \\t]*\\n[\\s\\S]*\\n' + tail + '#endif[ \\t]*\\n\\s*\\}$').test(b)
+        && JSON.stringify(dirs) === JSON.stringify(storeAnswer[k] === null ? ['#if SPIXI_DEV_COEXIST', '#endif'] : ['#if SPIXI_DEV_COEXIST', '#else', '#endif']);
+      guarded[k] = /^\{\s*#if SPIXI_DEV_COEXIST\s*if \(!P1Perf\.enabled(\)| \|\| )[^{]*\{\s*return( [A-Za-z]+)?;\s*\}/.test(b);
     }
+    /* the text a store build compiles: SPIXI_DEV_COEXIST false, its #else branch kept; any other directive = unreadable (null) */
+    const storeText = (() => {
+      const out = [];
+      const st = [];
+      for (const l of PF.split('\n')) {
+        const d = /^[ \t]*#[ \t]*(\w+)[ \t]*(.*?)[ \t]*$/.exec(l);
+        if (d) {
+          if (d[1] === 'if' && d[2] === 'SPIXI_DEV_COEXIST') st.push('dev');
+          else if (d[1] === 'else' && st[st.length - 1] === 'dev') st[st.length - 1] = 'store';
+          else if (d[1] === 'endif' && st.length > 0) st.pop();
+          else return null;
+          continue;
+        }
+        if (!st.includes('dev')) out.push(l);
+      }
+      return st.length === 0 ? out.join(' ').replace(/\s+/g, ' ').trim() : null;
+    })();
+    const storeSkeleton = storeText === 'using System; using System.Collections.Generic; using System.Security.Cryptography; using IXICore; '
+      + 'namespace SPIXI { internal static class PushFetchProbe { internal const int ClsOff = 0; '
+      + 'internal static void begin() { } internal static int note(byte[]? bytes) { return ClsOff; } internal static void noteCode(int cls, int code) { } '
+      + 'internal static bool touched { get { return false; } } internal static void line(string where, bool ran, ulong got) { } } }';
     const lineBody = bodyOf(PF, 'internal static void line(');
     const logCalls = (PF.match(/Logging\.|P1Perf\.line\(|Console\.|Debug\.|Trace\./g) || []).length;
-    const lineOnly = /^\{\s*if \(!P1Perf\.enabled\)\s*\{\s*return;\s*\}\s*string body;\s*lock \(gate\)\s*\{\s*body = format\(where, ran, got, nNew, nRep, nReid, nFix, codes\);\s*\}\s*P1Perf\.line\(body\);\s*\}$/.test(lineBody);
+    const lineOnly = /^\{\s*#if SPIXI_DEV_COEXIST\s*if \(!P1Perf\.enabled\)\s*\{\s*return;\s*\}\s*string body;\s*lock \(gate\)\s*\{\s*body = format\(where, ran, got, nNew, nRep, nReid, nFix, codes\);\s*\}\s*P1Perf\.line\(body\);\s*#endif\s*\}$/.test(lineBody);
     const fmtSig = /internal static string format\(string where, bool ran, ulong got, int newCount, int repCount, int reidCount, int fixCount, IList<int> codeList\)/.test(PF);
     const usingCore = /^\s*using IXICore;\s*$/m.test(PF);
-    ok(Object.values(guarded).every(Boolean) && logCalls === 1 && lineOnly && fmtSig && usingCore,
-      'S8 P1 probe log rule (#46 r1 C-MINOR-1 / A-MAJOR-1): begin / note / noteCode / touched / line return at once unless P1Perf.enabled; the ONLY log call is P1Perf.line(body) in line(), body = format(counters, codes) — no key, id or hash can reach a log; `using IXICore;` (StreamMessage) — ' + JSON.stringify({ guarded, logCalls, lineOnly, fmtSig, usingCore }));
+    ok(Object.values(guarded).every(Boolean) && Object.values(fenced).every(Boolean) && storeSkeleton && logCalls === 1 && lineOnly && fmtSig && usingCore,
+      'S8 P1 probe log rule (#46 r1 C-MINOR-1 / A-MAJOR-1): begin / note / noteCode / touched / line return at once unless P1Perf.enabled; the ONLY log call is P1Perf.line(body) in line(), body = format(counters, codes) — no key, id or hash can reach a log; `using IXICore;` (StreamMessage); the dev fence: each entry body is wholly inside `#if SPIXI_DEV_COEXIST` (store answer: note → ClsOff, touched → false, the void ones empty) and a store build compiles only the usings, ClsOff and the five heads — '
+      + JSON.stringify({ guarded, fenced, storeSkeleton, logCalls, lineOnly, fmtSig, usingCore }) + (storeSkeleton ? '' : ' · store text: ' + JSON.stringify(storeText)));
   });
 
   /* ———— PR4 (#46 r1 X5 / A-MINOR-5): the privacy switches reach every open chat ———— */

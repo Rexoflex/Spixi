@@ -15,7 +15,8 @@
  * Log rule (handover gate): the line carries COUNTS and SpixiMessage type codes only — never a hash, an id or an
  * address. The keys below are the first 8 bytes of a SHA-256 and never leave this class.
  *
- * DEV-ONLY: every method returns at once unless P1Perf.enabled (SPIXI_DEV_COEXIST). Thread-safe (one lock).
+ * DEV-ONLY: the bodies compile only under SPIXI_DEV_COEXIST (each member a caller uses returns at once unless
+ * P1Perf.enabled); a store build keeps the heads that the callers use, as no-ops. Thread-safe (one lock).
  */
 using System;
 using System.Collections.Generic;
@@ -26,12 +27,13 @@ namespace SPIXI
 {
     internal static class PushFetchProbe
     {
+        internal const int ClsOff = 0;
+#if SPIXI_DEV_COEXIST
         internal const int Cap = 4096;        // per seen-set, FIFO evict
         internal const int MaxCodes = 4;      // distinct type codes listed per line — ★ #46 r1 (A-NIT-3): 4 × ≤ 3 chars keeps `codes=` ≤ 21 (the 40-char token)
         internal const int MaxCodeValue = 999; // a code above this (or below 0) is listed as `x`
         internal const long CooldownMs = 50;  // a fetch that returns faster than this with no note never reached the server
 
-        internal const int ClsOff = 0;
         internal const int ClsNew = 1;
         internal const int ClsRep = 2;
         internal const int ClsReid = 3;
@@ -52,10 +54,12 @@ namespace SPIXI
 
         /** ★ #46 r1 (C-NIT-4): the clock (ms) — Stopwatch in the app; csh injects a fake one so `touched` is tested without wall time. */
         internal static Func<long> clockMs = () => P1Perf.msSince(0);
+#endif
 
         /** Reset the per-pass counters (the seen-sets stay). Call right before the fetch. */
         internal static void begin()
         {
+#if SPIXI_DEV_COEXIST
             if (!P1Perf.enabled)
             {
                 return;
@@ -70,11 +74,13 @@ namespace SPIXI
                 codes.Clear();
                 t0Ms = clockMs();
             }
+#endif
         }
 
         /** Classify one mailbox message. Returns ClsNew / ClsRep / ClsReid / ClsFix (ClsOff when disabled or on any failure). */
         internal static int note(byte[]? bytes)
         {
+#if SPIXI_DEV_COEXIST
             if (!P1Perf.enabled || bytes == null)
             {
                 return ClsOff;
@@ -109,11 +115,15 @@ namespace SPIXI
             {
                 return ClsOff;
             }
+#else
+            return ClsOff;
+#endif
         }
 
         /** Record the SpixiMessage type code of a `rep` / `reid` entry (Core decrypted it; distinct, at most MaxCodes). */
         internal static void noteCode(int cls, int code)
         {
+#if SPIXI_DEV_COEXIST
             if (!P1Perf.enabled || (cls != ClsRep && cls != ClsReid))
             {
                 return;
@@ -125,6 +135,7 @@ namespace SPIXI
                     codes.Add(code);
                 }
             }
+#endif
         }
 
         /** The fetch reached the server in this pass: a message was noted, or it took at least CooldownMs.
@@ -134,6 +145,7 @@ namespace SPIXI
         {
             get
             {
+#if SPIXI_DEV_COEXIST
                 if (!P1Perf.enabled)
                 {
                     return false;
@@ -142,12 +154,16 @@ namespace SPIXI
                 {
                     return nNotes > 0 || clockMs() - t0Ms >= CooldownMs;
                 }
+#else
+                return false;
+#endif
             }
         }
 
         /** `[P1] push fetch got= new= rep= reid= fix= ran= codes= where=` (counts + type codes only). */
         internal static void line(string where, bool ran, ulong got)
         {
+#if SPIXI_DEV_COEXIST
             if (!P1Perf.enabled)
             {
                 return;
@@ -158,8 +174,10 @@ namespace SPIXI
                 body = format(where, ran, got, nNew, nRep, nReid, nFix, codes);
             }
             P1Perf.line(body);
+#endif
         }
 
+#if SPIXI_DEV_COEXIST
         /** Pure: the line body. Codes are joined with `_` (the [P1] token grammar has no comma); none → `-`; at most
          *  MaxCodes, each 0–MaxCodeValue or `x` (★ #46 r1 A-NIT-3: the token stays ≤ 40 chars whatever Core decodes). */
         internal static string format(string where, bool ran, ulong got, int newCount, int repCount, int reidCount, int fixCount, IList<int> codeList)
@@ -259,5 +277,6 @@ namespace SPIXI
                 t0Ms = clockMs();
             }
         }
+#endif
     }
 }

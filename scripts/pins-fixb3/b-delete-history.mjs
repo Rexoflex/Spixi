@@ -258,7 +258,8 @@ export default async function (h) {
   const k6 = {
     found: SCANB.length > 200 && REMB.length > 20,
     scanWrite: /if \(remember\)\s*\{\s*lock \(cacheLock\)\s*\{\s*lastScan\[friend\.walletAddress\.ToString\(\)\] = items;\s*\}\s*\}/.test(SCANB) && count(SCANB, /\blastScan\b/g) === 1,
-    rememberWhole: norm(REMB) === norm('{ try { if (friend == null || friend.walletAddress == null || items == null) { return; } string key = friend.walletAddress.ToString(); lock (cacheLock) { lastScan[key] = items; } } catch (Exception) { } }'),
+    /* re-based by memlean (2026-12-02, `git diff 97fd1459 -- Spixi/Utils/SharedItems.cs` read): ONE insertion before the lock — with MemoryFlags.CacheTrim ON the list is replaced by a copy of its items without `thumb` (pins-memlean/b-cachetrim b1 / b-off hold it); the write under cacheLock is the same statement. Was the body without the `if (MemoryFlags.CacheTrim) { … }` block. */
+    rememberWhole: norm(REMB) === norm('{ try { if (friend == null || friend.walletAddress == null || items == null) { return; } string key = friend.walletAddress.ToString(); if (MemoryFlags.CacheTrim) { items = items.Select(x => x.withoutThumb()).ToList(); } lock (cacheLock) { lastScan[key] = items; } } catch (Exception) { } }'),
     everyUseLocked: count(SI, /\blastScan\b/g) === 4
       && count(SI, /lock \(cacheLock\)\s*\{\s*(?:lastScan\[[^\]]+\] = items;|if \(!lastScan\.TryGetValue\()/g) === 3
       && count(SI, 'private static readonly Dictionary<string, List<SharedItem>> lastScan') === 1,

@@ -435,8 +435,11 @@ export default async function (h) {
 
   /* ── b12 · G1 (Fable round 2): no file operation through a link at the account / chat folder ──
      The engine's `linked(chatDir)` (the root, the account folder or the chat folder is a link) comes BEFORE every file operation of get, put, discard and deleteMessage;
-     deleteChat looks at the root and the account folder (linkDir) before it renames anything. The first-IO test is a list of the operation names, applied to each body. */
-  const IO_RE = /\b(new FileInfo\(|new DirectoryInfo\(|File\.\w+\(|Directory\.\w+\(|new FileStream\(|readBounded\(|discard\(|removeLink\(|lengthOf\(|countAndSweep\(|prune\(|toTrash\(|deleteTree\()/;
+     deleteChat looks at the root and the account folder (linkDir) before it renames anything. The first-IO test is a list of the operation names, applied to each body.
+     The list names the engine's IO helpers that these five bodies call (`dropFile(` deletes a file or a link for discard and deleteMessage); a helper that does IO
+     and is not in the list (`readInto`, `survey`, `leave`, `realDir`, … are not: no checked body calls them today) is not seen by this test, and the helpers' own
+     bodies are not read here (the C# harness holds their behaviour). */
+  const IO_RE = /\b(new FileInfo\(|new DirectoryInfo\(|File\.\w+\(|Directory\.\w+\(|new FileStream\(|readBounded\(|discard\(|dropFile\(|removeLink\(|lengthOf\(|countAndSweep\(|prune\(|toTrash\(|deleteTree\()/;
   const firstIo = (t) => { const m = IO_RE.exec(t); return m ? m.index : -1; };
   const eGet = norm(body(EN, 'public byte[]? get(char kind, string? chat, string? idHex, string? sourceVersion)'));
   const ePut = norm(body(EN, 'public bool put(char kind, string? chat, string? idHex, string? sourceVersion, byte[]? payload, long gen)'));

@@ -116,6 +116,7 @@ public static class MauiProgram
 
                     android.OnResume((activity) =>
                     {
+                        SPIXI.BackgroundMemory.onResume();   // first: a pending background collection is refused from here on
                         Logging.info("Android OnResume - ensuring Node is running");
                         App.isInForeground = true;
                         Node.resume();
@@ -136,6 +137,7 @@ public static class MauiProgram
                         SPIXI.CoreMessageWriter.writeArrivalsNow();   // ★ 7b (#1223 (a)): pending arrivals first, then the plain flush
                         IxianHandler.localStorage?.flush();
                         Node.pause();
+                        SPIXI.BackgroundMemory.onPause();   // MemoryFlags.MemCollect: one collection about 3 s into the background
                     });
 
                     android.OnApplicationLowMemory(app =>

@@ -1045,4 +1045,119 @@ namespace SPIXI
         public static string flagsLine(int b) => "[FLAGS] imgurl mediaorigin=" + (b & 1) + " mediakeep=" + (b >> 1 & 1)
             + " trimhook=" + (b >> 2 & 1);
     }
+
+    /* Three switches, one per change; OFF = the old path. MemCollect: one full collection off the UI thread when the app
+     * goes to the background (Android: about 3 s after OnPause, or in the trim hook after its drops; once per entry).
+     * CacheTrim: SharedItems keeps no previews after its push, and the Android trim hook drops the caches that refill on
+     * demand. InvSkipBlock: an announced block above the last accepted AND the network height is not put into the
+     * inventory cache. Absent = ON; a stored 0 acts only in dev mode (S16PassRules.effectiveFlag). Read lazily, once per
+     * process; the state line is dev-build only (MemoryFlagsLine: fixed words and 0|1). */
+    public static class MemoryFlags
+    {
+        public const string MemCollectKey = "flagMemCollect";
+        public const string CacheTrimKey = "flagCacheTrim";
+        public const string InvSkipBlockKey = "flagInvSkipBlock";
+        public static bool MemCollect => (bits() & 1) != 0;
+        public static bool CacheTrim => (bits() & 2) != 0;
+        public static bool InvSkipBlock => (bits() & 4) != 0;
+        private static int state = -1;   // -1 = not read yet, else the three switches as bits 1, 2, 4
+
+        private static int bits()
+        {
+            int b = System.Threading.Volatile.Read(ref state);
+            if (b >= 0) return b;
+            b = read();
+            if (System.Threading.Interlocked.CompareExchange(ref state, b, -1) == -1)
+            {
+#if SPIXI_DEV_COEXIST
+                MemoryFlagsLine.state(b);   // dev build only (R5)
+#endif
+            }
+            return System.Threading.Volatile.Read(ref state);
+        }
+
+        /** A store that throws keeps all three ON. Logs nothing. */
+        internal static int read()
+        {
+            bool dev = false;
+            int c = 1, t = 1, s = 1;
+            try
+            {
+                dev = Preferences.Default.Get("devMode", false);
+                c = Preferences.Default.Get(MemCollectKey, 1);
+                t = Preferences.Default.Get(CacheTrimKey, 1);
+                s = Preferences.Default.Get(InvSkipBlockKey, 1);
+            }
+            catch (Exception)
+            {
+                dev = false;
+            }
+            return (S16PassRules.effectiveFlag(dev, c) ? 1 : 0) | (S16PassRules.effectiveFlag(dev, t) ? 2 : 0)
+                | (S16PassRules.effectiveFlag(dev, s) ? 4 : 0);
+        }
+
+        public static string flagsBody(int b) => "flags memlean memcollect=" + (b & 1) + " cachetrim=" + (b >> 1 & 1)
+            + " invskipblock=" + (b >> 2 & 1);
+    }
+
+    /* One switch; OFF = the old path. WinStoreFolder: on Windows every WebView keeps its data in one folder per account
+     * under local app data (Platforms/Windows/WebViewStoreFolder.cs), else in the WebView2 default beside Spixi.exe.
+     * Absent = ON; a stored 0 acts only in dev mode (S16PassRules.effectiveFlag); read once per process, at the first use;
+     * the one [FLAGS] line holds fixed words and 0|1 only. */
+    public static class WinStoreFlags
+    {
+        public const string WinStoreFolderKey = "flagWinStoreFolder";
+        private static int state = -1;   // -1 = not read yet, else 0|1
+        public static bool WinStoreFolder => (System.Threading.Volatile.Read(ref state) >= 0 ? state : first()) == 1;
+
+        private static int first()
+        {
+            if (System.Threading.Interlocked.CompareExchange(ref state, read(), -1) == -1) { try { Logging.info(flagsLine(state)); } catch (Exception) { } }
+            return System.Threading.Volatile.Read(ref state);
+        }
+
+        /** A store that throws keeps it ON. Logs nothing. */
+        internal static int read()
+        {
+            try { return S16PassRules.effectiveFlag(Preferences.Default.Get("devMode", false), Preferences.Default.Get(WinStoreFolderKey, 1)) ? 1 : 0; }
+            catch (Exception) { return 1; }
+        }
+
+        public static string flagsLine(int b) => "[FLAGS] winstore folder=" + (b & 1);
+    }
+
+    /* One switch. ON: the chat page's setCaps list carries C#'s copy of "Load pictures and GIFs" (SAutoDownload.loadPictures)
+     * as the cap word mediaAutoOn or mediaAutoOff, so a chat page whose own store is empty still knows an Off. OFF = the old
+     * path: no word, the page's stored key alone decides. Absent = ON; a stored 0 acts only in dev mode
+     * (S16PassRules.effectiveFlag). Read lazily, once per process; the one [FLAGS] line holds fixed words and 0|1 only. */
+    public static class MediaAutoFlags
+    {
+        public const string AutoWordKey = "flagMediaAutoWord";
+        public static bool AutoWord => bits() != 0;
+        private static int state = -1;   // -1 = not read yet
+
+        private static int bits()
+        {
+            int b = System.Threading.Volatile.Read(ref state);
+            if (b >= 0) return b;
+            b = read();
+            if (System.Threading.Interlocked.CompareExchange(ref state, b, -1) == -1) { try { Logging.info(flagsLine(b)); } catch (Exception) { } }
+            return System.Threading.Volatile.Read(ref state);
+        }
+
+        /** A store that throws keeps it ON. Logs nothing. */
+        internal static int read()
+        {
+            bool dev = false;
+            int s = 1;
+            try { dev = Preferences.Default.Get("devMode", false); s = Preferences.Default.Get(AutoWordKey, 1); }
+            catch (Exception) { dev = false; }
+            return S16PassRules.effectiveFlag(dev, s) ? 1 : 0;
+        }
+
+        /** The word for the setCaps list; "" with the switch OFF. */
+        public static string capWord(bool switchOn, bool loadPictures) => !switchOn ? "" : loadPictures ? ",mediaAutoOn" : ",mediaAutoOff";
+
+        public static string flagsLine(int b) => "[FLAGS] mediagate autoword=" + (b & 1);
+    }
 }

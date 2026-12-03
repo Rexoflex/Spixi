@@ -1,6 +1,6 @@
 /* ==== S20 F (#1378) — the formatting grammar: every vector in f-vectors.json through the SHIPPED bundle ====
  * On the BUILT chat.html (jsdom) — window.Spixi.parseFormat / stripFormat / renderFormat, i.e. msg-format.js as it ships
- * in spixi.bundle.js: for each vector, parse = `shape` and strip = `strip` (the same file builder S's C# strip reads);
+ * in spixi.bundle.js: for each vector, parse = `shape` and strip = `strip` (the app has no C# strip);
  * renderFormat builds the matching DOM (b → strong.c-fmt-b, i → em, s → s, code → code.c-fmt-code, pre → pre.c-fmt-pre)
  * with its text = the strip text minus the block-adjacent newlines; plain runs reach onText, code never does.
  * Cost: a 64 000-char run of openers / a run of backticks strips in < 1.5 s (the O(n log n) closer search — a quadratic
@@ -44,7 +44,7 @@ export default async function (h) {
         if (i + 1 < shape.length && Array.isArray(shape[i + 1]) && shape[i + 1][0] === 'pre' && t.endsWith('\n')) t = t.slice(0, -1);
         return t;
       }).filter((n) => n !== '');
-      for (const v of [...V.vectors, ...(V.pending || [])]) {   /* ★ #46 r1: + the pending set (JS passes; the C# mirror follows) */
+      for (const v of [...V.vectors, ...(V.pending || [])]) {   /* ★ #46 r1: + the pending set (empty) */
         const got = JSON.stringify(S.parseFormat(v.in));
         if (got !== JSON.stringify(v.shape)) r.shape.push(JSON.stringify(v.in) + ' → ' + got);
         const st = S.stripFormat(v.in);
@@ -67,7 +67,7 @@ export default async function (h) {
     }
   } finally { s.W.close(); }
   ok(api && V.vectors.length >= 16 && !r.shape.length && !r.strip.length && !r.render.length,
-    '★ S20 F (#1378): the ' + V.vectors.length + ' + ' + (V.pending || []).length + ' pending formatting vectors (f-vectors.json, shared with the C# strip) — parse = shape, strip = strip, render = the DOM shape (strong / em / s / code / pre, DOM-built) on the BUILT bundle' +
+    '★ S20 F (#1378): the ' + V.vectors.length + ' + ' + (V.pending || []).length + ' pending formatting vectors (f-vectors.json) — parse = shape, strip = strip, render = the DOM shape (strong / em / s / code / pre, DOM-built) on the BUILT bundle' +
     (r.shape.length + r.strip.length + r.render.length ? ' — shape ✗ ' + r.shape.join(' ; ') + ' · strip ✗ ' + r.strip.join(' ; ') + ' · render ✗ ' + r.render.join(' ; ') : '') + (api ? '' : ' — window.Spixi has no parseFormat / stripFormat / renderFormat'));
   ok(onTextCode === true, '★ S20 F: onText (the mention + linkify hand-off) receives the plain runs only — never the inside of `code` or a ``` block' + (onTextCode === true ? '' : ' (got ' + onTextCode + ')'));
   ok(cost !== null && cost < 1500, '★ S20 F: 64 000-char crafted runs (openers, backticks, letter-glued marks) strip in < 1.5 s — measured ' + cost + ' ms (the #235 DoS class)');

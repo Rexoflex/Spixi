@@ -34,6 +34,8 @@
  *   h pageCounts   — review round 1 (M2): a page row of kind K has a value only when the K lines and the page requests (`shell send loadmore` lines) are
  *                    equal in number (C# kinds read / push: the `chat loadmore in` lines too when they exist); else n/a `<n> "<kind>" lines for <m> page requests (cannot pair)`
  *   i pairOrder    — review round 1 (M2): `C# loadmore in -> push` needs both counts equal to the page requests, push K not before loadmore K, and push K before loadmore K+1
+ * tourfix (re-based after a look at `git diff e2cc4ca9 -- scripts/device/adb-walk-parse.ps1`): d admits exactly the five new functions (TOURFIX_FNS, once each)
+ *   and the one new Test-SafeName statement (the part names, by exact text, right after the memtour line); the base hash and count are unchanged.
  * 2026-11-28 (memtour, scope E; re-based after a look at `git diff e3d69266 -- scripts/device/adb-walk-parse.ps1`): d oldFunctions admits exactly the 21 new functions of the tour block and -Hand (MEMTOUR_FNS, once each, no wildcard) and the ONE changed old function Test-SafeName (its `$tourAlt` statement out and its `$re` text put back = the base statements, MEMTOUR_SAFENAME); the function count is 108 (68 + 4 + 7 + 8 + 21).
  * Deliberate breaks (#802): the builder's report, one one-token mutation per key in a full copy. */
 import { createHash } from 'node:crypto';
@@ -59,7 +61,7 @@ const psMatch = (t, from) => {   // the first {...} at/after `from`; skips '..' 
 };
 const lines = (t) => t.split('\n').map((l) => l.trim()).filter(Boolean);
 const fnNames = (t) => [...t.matchAll(/^function ([A-Za-z]+-[A-Za-z0-9]+)\b/gm)].map((m) => m[1]);
-const fnPS = (t, name) => { const m = new RegExp('^function ' + name.replace(/-/g, '\\-') + '\\b', 'm').exec(t); return m ? (psMatch(t, m.index) || '') : ''; };
+const fnPS = (t, name) => { const m = new RegExp('^function ' + name.replace(/[\\^$.*+?()[\]{}|-]/g, '\\$&') + '\\b', 'm').exec(t); return m ? (psMatch(t, m.index) || '') : ''; };
 const fnStm = (t, n) => lines(fnPS(t, n));
 const js = (re) => new RegExp(re.replace(/\\A/g, '^').replace(/\\z/g, '$'));
 // the text of a `$script:X = @(` ... `\n)` table (to the first line that is only `)` or starts with `) `), start line included, closing line excluded
@@ -88,6 +90,11 @@ export const MEMTOUR_SAFENAME_LINES = [   // the two statements of Test-SafeName
   "$re = '^(shot-(' + $alt + ')-[0-9]{2}\\.png|android-walk-(' + $alt + ')-[0-9]{2}\\.txt|meminfo-(home|end|trim|photos)-(app|renderer)\\.txt' + $tourAlt + ')\\z'",
 ];
 export const MEMTOUR_SAFENAME = (st) => st.filter((l) => !l.startsWith('$tourAlt = ')).map((l) => (l.startsWith('$re = ') ? l.replace("' + $tourAlt + ')\\z'", ")\\z'") : l));   // Test-SafeName's statements back to the base form
+// ★ tourfix re-base (after a look at `git diff e2cc4ca9 -- scripts/device/adb-walk-parse.ps1`): the parser gains the log parts and the table "Log pulls (the tour)" — exactly FIVE new
+// functions (TOURFIX_FNS, once each, listed one by one) and ONE more statement of Test-SafeName, the part-name line held by its exact text (TOURFIX_SAFENAME_LINE; with it Test-SafeName holds exactly two
+// `$tourAlt = ` statements, the memtour one and this one, so MEMTOUR_SAFENAME takes out no other line). Get-TourFlagsDiffer / Get-TourModel are memtour functions and Invoke-Main a CHANGED function; the 68 old functions keep the base hash.
+export const TOURFIX_FNS = ['Get-TourPartPlan', 'Read-TourStateLog', 'Format-TourWhole', 'Format-TourPullRow', 'Format-TourPulls'];
+export const TOURFIX_SAFENAME_LINE = "$tourAlt = $tourAlt + '|android-walk-mem-tour-(s1|s2)-p[1-9][0-9]?\\.txt'";
 export const WATCH_TABLE_LINE = "'coldstart-watch' = @{ Kind = 'coldwatch' }";
 export const _h = { sha, code, lines, fnPS, fnStm, fnNames, psMatch, tableText };
 
@@ -108,7 +115,7 @@ export function oldBlocks(par) {   // the four held old blocks of a parser text,
 }
 export function oldFnHash(par) {
   const P = code(par);
-  const names = fnNames(P).filter((n) => !CHANGED_FNS.includes(n) && !NEW_FNS.includes(n) && !WATCH_FNS.includes(n) && !MEMTOUR_FNS.includes(n));
+  const names = fnNames(P).filter((n) => !CHANGED_FNS.includes(n) && !NEW_FNS.includes(n) && !WATCH_FNS.includes(n) && !MEMTOUR_FNS.includes(n) && !TOURFIX_FNS.includes(n));   // re-based for tourfix: + TOURFIX_FNS
   const rows = names.map((n) => n + ':' + sha((n === 'Test-SafeName' ? MEMTOUR_SAFENAME(fnStm(P, n)) : fnStm(P, n)).join('\n'))).sort();   // re-based for memtour: Test-SafeName with its two memtour statements put back
   return { hash: sha(rows.join('\n')), n: names.length, all: fnNames(P).length };
 }
@@ -190,10 +197,11 @@ export default async function (h) {
   const allNames = fnNames(P);
   const d = {
     hash: of.hash === BASE.fns,
-    count: of.n === BASE.fnCount && allNames.length === BASE.fnCount + CHANGED_FNS.length + NEW_FNS.length + WATCH_FNS.length + MEMTOUR_FNS.length,   // re-based for memtour (after a look at the diff): + the 21 functions of the tour block and -Hand
-    safeNameLines: (() => { const st = fnStm(P, 'Test-SafeName'); return MEMTOUR_SAFENAME_LINES.every((l) => st.filter((x) => x === l).length === 1); })(),   // re-based for memtour: the two memtour statements of Test-SafeName, held by their exact text
+    count: of.n === BASE.fnCount && allNames.length === BASE.fnCount + CHANGED_FNS.length + NEW_FNS.length + WATCH_FNS.length + MEMTOUR_FNS.length + TOURFIX_FNS.length,   // re-based for tourfix: + the five functions of the log parts and the pulls table   // re-based for memtour (after a look at the diff): + the 21 functions of the tour block and -Hand
+    safeNameLines: (() => { const st = fnStm(P, 'Test-SafeName'); return MEMTOUR_SAFENAME_LINES.every((l) => st.filter((x) => x === l).length === 1)
+      && st.filter((x) => x === TOURFIX_SAFENAME_LINE).length === 1 && st.filter((x) => x.startsWith('$tourAlt = ')).length === 2 && st.indexOf(TOURFIX_SAFENAME_LINE) === st.indexOf(MEMTOUR_SAFENAME_LINES[0]) + 1; })(),   // re-based for tourfix: + the part-name line right after the memtour line, exactly two `$tourAlt = ` statements   // re-based for memtour: the two memtour statements of Test-SafeName, held by their exact text
     changedExist: CHANGED_FNS.every((n) => allNames.filter((x) => x === n).length === 1),
-    newOnce: NEW_FNS.concat(WATCH_FNS, MEMTOUR_FNS).every((n) => allNames.filter((x) => x === n).length === 1),
+    newOnce: NEW_FNS.concat(WATCH_FNS, MEMTOUR_FNS, TOURFIX_FNS).every((n) => allNames.filter((x) => x === n).length === 1),
   };
   ok(F(d).length === 0,
     '★ walktools parser (d oldFunctions): every function of the base parser except New-Def, Get-DataRow, X-SeedFirstPage and Invoke-Main is byte-identical (SHA-256 of its statements, comments dropped; ' + BASE.fnCount + ' functions) and the seven new functions (Get-WordTok, X-PageGate, Get-NoPair, X-PageTok, X-PagePush, X-Page, New-PageDefs) exist once each; walktools2 re-base: plus the eight new functions of the step coldstart-watch (Get-WatchFileName, Get-WatchNumList, Read-WatchEvents, Get-WatchShape, Read-WatchAppLog, Format-WatchSec, Get-WatchRep, Get-WatchRows), once each, and the ONE step table entry of c; memtour re-base: plus the 21 new functions of the tour block and -Hand (Read-MemText ... Invoke-Hand, once each) and ONE changed old function, Test-SafeName, whose base statements are the hashed ones once its `$tourAlt` statement is taken out and its `$re` text put back — failing: ' + JSON.stringify(F(d)));

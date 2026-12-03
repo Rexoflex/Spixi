@@ -12,6 +12,7 @@
  *   h4 dark      — the dark set is on the SAME three points; well formed (#RRGGBB upper case, tol an integer 0–255, as the script's rules); apart from the light set:
  *                  at the points whose colour follows the theme (1 and 2) the dark value is outside BOTH tols of the light value; the light values do not pass the dark
  *                  set and the dark values do not pass the light set (matched < minMatch, with the script's arithmetic: every channel within tol)
+ *   (tourfix re-base, after a look at `git diff e2cc4ca9 -- scripts/device/a52s.json`: h5 also takes out the one new timing line of the three tourfix keys; `tourfixKeys` holds them)
  *   h5 rest      — every byte of the file outside the `"home": …` block equals the base (the text from the start to `"home":` plus the text from `"chat":` to the end, SHA-256); re-based for memtour (after a look at the diff): but for the seven memTour* timing keys appended to `timing` (the one text segment, taken out before the hash; their names, order and values held by `memTourKeys`)
  * Deliberate breaks (#802): the builder's report, one one-token mutation per key in a COPY of the tree (`--root`-style scratch runner). */
 import { createHash } from 'node:crypto';
@@ -88,12 +89,18 @@ export default async function (h) {
   // ★ memtour re-base (2026-11-28; after a look at `git diff e3d69266 -- scripts/device/a52s.json`): the ONLY other change is the `timing` map gaining EXACTLY the seven keys of the step mem-tour with these values, appended after
   // resumeLateTapMs (the text segment below, once); with that segment taken out (` }` back) the rest is the base's byte for byte. `memTourKeys` holds the seven names, their order and their values.
   const MEMTOUR_SEG = ',\n              "memTourSettleSec": 60, "memTourReadGapSec": 5, "memTourTrimSec": 10, "memTourBackgroundSec": 60,\n              "memTourOpens": 30, "memTourViewerOpens": 10, "memTourTopSwipes": 8 }';
+  // ★ tourfix re-base (after a look at `git diff e2cc4ca9 -- scripts/device/a52s.json`): the `timing` map gains EXACTLY the three keys of the tour pull and its parts, on one new line after memTourTopSwipes (the text segment below, once); with it taken out
+  // (` }` back) the memtour segment and the rest are as before. `tourfixKeys` holds the three names, their order and their values.
+  const TOURFIX_SEG = ',\n              "memTourPullSec": 45, "memTourPartOpens": 8, "memTourPartViewer": 4 }';
+  const TOURFIX_KEYS = 'memTourPullSec=45,memTourPartOpens=8,memTourPartViewer=4';
+  const rest0 = rest.split(TOURFIX_SEG).length === 2 ? rest.replace(TOURFIX_SEG, ' }') : '';
   const MEMTOUR_KEYS = 'memTourSettleSec=60,memTourReadGapSec=5,memTourTrimSec=10,memTourBackgroundSec=60,memTourOpens=30,memTourViewerOpens=10,memTourTopSwipes=8';
   const h5 = {
     cut: rest.length > 0,
-    sha: rest.length > 0 && rest.split(MEMTOUR_SEG).length === 2 && sha(rest.replace(MEMTOUR_SEG, ' }')) === BASE_REST_SHA,
-    memTourKeys: !!map && !!map.timing && Object.entries(map.timing).slice(-7).map(([k, v]) => k + '=' + v).join() === MEMTOUR_KEYS && Object.keys(map.timing).filter((k) => /^memTour/.test(k)).length === 7,
+    sha: rest0.length > 0 && rest0.split(MEMTOUR_SEG).length === 2 && sha(rest0.replace(MEMTOUR_SEG, ' }')) === BASE_REST_SHA,   // re-based for tourfix: the tourfix segment out first
+    memTourKeys: !!map && !!map.timing && Object.entries(map.timing).slice(-10, -3).map(([k, v]) => k + '=' + v).join() === MEMTOUR_KEYS && Object.keys(map.timing).filter((k) => /^memTour/.test(k)).length === 10,   // re-based for tourfix: the seven memtour keys, then the three tourfix keys (10)
+    tourfixKeys: !!map && !!map.timing && Object.entries(map.timing).slice(-3).map(([k, v]) => k + '=' + v).join() === TOURFIX_KEYS,
   };
   ok(F(h5).length === 0,
-    '★ walktools2 C (h5 rest): every byte of scripts/device/a52s.json outside the `"home": …` block is the base\'s (the text before `"home":` joined to the text from `"chat":`, SHA-256 ' + BASE_REST_SHA.slice(0, 12) + '…), but for the seven memTour* timing keys that the batch memtour appended to `timing` (exactly those names, order and values; re-based after a look at the diff) — device, the other timing keys, taps, swipes and the other screens are untouched — failing: ' + JSON.stringify(F(h5)));
+    '★ walktools2 C (h5 rest): every byte of scripts/device/a52s.json outside the `"home": …` block is the base\'s (the text before `"home":` joined to the text from `"chat":`, SHA-256 ' + BASE_REST_SHA.slice(0, 12) + '…), but for the seven memTour* timing keys that the batch memtour appended to `timing` and the three that the batch tourfix appended after them (memTourPullSec 45, memTourPartOpens 8, memTourPartViewer 4; exactly those names, order and values; re-based after a look at the diff) — device, the other timing keys, taps, swipes and the other screens are untouched — failing: ' + JSON.stringify(F(h5)));
 }

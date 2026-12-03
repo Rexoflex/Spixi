@@ -76,6 +76,19 @@
  *   hash of the diagnostics moved; every semantic key b1-b23 stayed green without a change.
  * 2026-11-28 (memtour review round 1, re-based after a look at `git diff e3d69266 -- scripts/device/`): b24 only — the two whole-file hashes, the script-level remainder hashes of both files and the Invoke-Walk function hash (its `walk:` line) take the review fixes; every semantic key b1-b23 stayed green without a change.
  * 2026-11-28 (memtour, scope E; re-based after a look at `git diff e3d69266 -- scripts/device/`, #1596): the batch adds ONE opt-in step `mem-tour`. Re-based, each to the batch's exact additions only: b1 (the name `mem-tour` between mem-photos and coldstart-watch, opt-in), b2 (ShellAllow = the base + EXACTLY the memtag start `--es memtag s[0-5]( --es gc 1)?` and the HIDDEN trim, 31 -> 33, in their two places), b6 (the a52s.json hash + a member that holds the seven memTour* timing keys with their values), b7 (Wait-FileGate callers 4 -> 5: the one in Invoke-MemTourViewer), b10 (the legend entry `mem-tour`; the third `$stepList.Add(` line, only when run.json has memTour), b12 (Invoke-FileShot callers 4 -> 5: Invoke-MemTourShot), b15 (the sweep names `mem-tour`; Clear-FileStepPngs sites 7 -> 8, the last statement of Invoke-MemTourStep), b17 (FilePullWaitMs uses 2 -> 4: the two bounded waits of the tour), b21 (Save-FileRepPid 9 -> 10 / FileRepPid 7 -> 8: the one read before the viewer tap of the tour), b24 (both raw hashes, the moved function diagnostics). Each old deliberate break still turns its key red; the memtour proof breaks (a third allow string, mem-tour in the default list, an eighth timing key ...) are listed in the memtour report.
+ * Re-based for tourfix (contract docs/contract-tourfix.md; after a look at `git diff e2cc4ca9 -- scripts/device/`, #1596): the tour's log pull
+ *   gets its own three-stage command (pinned by scripts/pins-tourfix/a-pull.mjs). Re-based, each to the batch's exact additions only: b2 (ShellAllow
+ *   = the memtour list + EXACTLY the rm line of the two tour pull files, right after the old rm line, 33 -> 34), b3 (the phone paths: the base
+ *   set + exactly the raw and candidate files of the tour pull and the rm pattern of those two names; PhoneFiles unchanged), b6 (the a52s.json
+ *   hash + a member that holds the three new timing keys memTourPullSec 45, memTourPartOpens 8, memTourPartViewer 4, last in `timing`), b24 (both
+ *   raw hashes, the two script-level remainders and the moved function diagnostics Initialize-Allowlist, Get-StepGap (a comment), parser
+ *   Invoke-Main). Every semantic key b1, b4, b5, b7-b23 stayed green without a change; each old deliberate break still turns its key red.
+ *   Review round 1 of tourfix: b24 only (the two raw hashes and the two script-level remainders; the umask, traps and stage wrap of the tour
+ *   command, the FAILED line, the consistency checks, the pre-flight rm; in the parser the parts of -Flags, the s2 withholding, the file list).
+ *   Review round 2 of tourfix: b24 only (the driver raw hash and its script-level remainder; -a on both greps of the tour command, the HUP / PIPE
+ *   trap, the PC-side line check of Save-TourLog, the recovery kind before the two part-path throws, the help text and comments; parser unchanged).
+ *   Review round 3 of tourfix: b24 only (the driver raw hash and its script-level remainder; the read + line check of Save-TourLog in one try, the
+ *   recovery kind before the FAILED line, the pre-flight rm of the phone log, comments; parser unchanged).
  * Deliberate breaks (#802, the filewalk pins report): one-token mutations in a full copy of the tree, each red for the named key(s). */
 import { createHash } from 'node:crypto';
 export default async function (h) {
@@ -212,7 +225,9 @@ export default async function (h) {
   // the memtag intent (right after the perfb1flags start) and the HIDDEN trim (right after RUNNING_LOW); every other entry and its order = the base.
   const MEMTOUR_ALLOW_TAG = "('^am start -n ' + $ce + ' --es memtag s[0-5]( --es gc 1)?\\z')";
   const MEMTOUR_ALLOW_HIDDEN = "('^am send-trim-memory ' + $pe + ' HIDDEN\\z')";
-  const ALLOW_NOW_EXPECT = (() => { const a = BASE_ALLOW.slice(); const i = a.findIndex((x) => x.includes('perfb1flags')); a.splice(i + 1, 0, MEMTOUR_ALLOW_TAG); const j = a.findIndex((x) => x.includes('RUNNING_LOW')); a.splice(j + 1, 0, MEMTOUR_ALLOW_HIDDEN); return a; })();
+  // ★ re-based for tourfix (after a look at `git diff e2cc4ca9 -- scripts/device/adb-walk.ps1`): + EXACTLY the rm line of the two tour pull files (raw, cand), right after the old rm line of the shot and the log
+  const TOURFIX_ALLOW_RM = "'^rm -f /data/local/tmp/adbwalk-(raw|cand)\\.txt\\z'";
+  const ALLOW_NOW_EXPECT = (() => { const a = BASE_ALLOW.slice(); const i = a.findIndex((x) => x.includes('perfb1flags')); a.splice(i + 1, 0, MEMTOUR_ALLOW_TAG); const j = a.findIndex((x) => x.includes('RUNNING_LOW')); a.splice(j + 1, 0, MEMTOUR_ALLOW_HIDDEN); const k = a.indexOf("'^rm -f /data/local/tmp/adbwalk-(shot\\.png|log\\.txt)\\z'"); a.splice(k + 1, 0, TOURFIX_ALLOW_RM); return a; })();
   const allowFn = fnD('Initialize-Allowlist');
   const pipedNow = listItems(allowFn, '$script:PipedCmds = @('), allowNow = listItems(allowFn, '$script:ShellAllow = @(');
   const WATCH_PIPED = ['$script:WatchEventsCmd'];   // ★ walktools2 re-base (2026-11-23): the base + the eight count polls + exactly ONE more PipedCmds string, the events pull of coldstart-watch (exact string held by pins-walktools2/b-coldwatch k1)
@@ -236,7 +251,7 @@ export default async function (h) {
     found: allowFn.length > 0 && pipedNow.length > 0 && allowNow.length > 0 && fpBlock.length > 0,
     pipedBase: pipedNow.filter((x) => !NEW_PIPED.includes(x) && !WATCH_PIPED.includes(x)).join('\n') === BASE_PIPED.join('\n'),
     pipedFive: NEW_PIPED.concat(WATCH_PIPED).every((x) => pipedNow.filter((y) => y === x).length === 1) && pipedNow.length === BASE_PIPED.length + 9,
-    shellAllowSame: allowNow.join('\n') === ALLOW_NOW_EXPECT.join('\n') && allowNow.length === 33 && allowNow.filter((x) => x === MEMTOUR_ALLOW_TAG).length === 1 && allowNow.filter((x) => x === MEMTOUR_ALLOW_HIDDEN).length === 1,   // re-based for memtour (after a look at the diff): the base's 31 + the two memtour strings = 33
+    shellAllowSame: allowNow.join('\n') === ALLOW_NOW_EXPECT.join('\n') && allowNow.length === 34 && allowNow.filter((x) => x === MEMTOUR_ALLOW_TAG).length === 1 && allowNow.filter((x) => x === MEMTOUR_ALLOW_HIDDEN).length === 1 && allowNow.filter((x) => x === TOURFIX_ALLOW_RM).length === 1,   // re-based for tourfix (after a look at the diff): + the rm line of the two tour pull files = 34   // re-based for memtour (after a look at the diff): the base's 31 + the two memtour strings = 33
     framePollBase: BASE_FP.every((l) => fpNow.includes(l)) && fpNow.length === BASE_FP.length + 8,
     fiveExact: fpCmds.join('\n') === NEW_CMDS.join('\n'),
     countOnly: fpNew.length === 8 && fpNew.every((l) => !l.includes('grep -E') && !l.includes('>') && !l.includes(';')) && D.includes("$script:LogCmd = 'logcat -d -v threadtime -s DOTNET:I'"),
@@ -252,6 +267,8 @@ export default async function (h) {
   const newBody = NEWFN.map(fnD).join('\n');
   const uniq = (a) => [...new Set(a)].sort();
   const BASE_PATHS = ['/data/local/tmp/adbwalk-(shot\\.png', '/data/local/tmp/adbwalk-log.txt', '/data/local/tmp/adbwalk-shot.png', '/data/local/tmp/adbwalk-shot\\.png\\z'];
+  // ★ re-based for tourfix (after a look at the diff): + exactly the two phone files of the tour pull ($script:PhoneRaw / PhoneCand) and the rm pattern of those two names (never in PhoneFiles: never pulled)
+  const TOURFIX_PATHS = ['/data/local/tmp/adbwalk-(raw', '/data/local/tmp/adbwalk-cand.txt', '/data/local/tmp/adbwalk-raw.txt'];
   const shellLits = uniq([...newBody.matchAll(/'([^'\n]*)'/g)].map((m) => m[1]).filter((s) => /^(; )?(logcat|am |input |date|dumpsys|pm |svc|wm|rm |settings (get|put)|kill|getprop|cmd |screencap|pidof)/.test(s)));
   const b3 = {
     found: newBody.length > 0 && NEWFN.every((n) => fnD(n).length > 0),
@@ -259,7 +276,7 @@ export default async function (h) {
     inputKinds: uniq([...D.matchAll(/'(?:\^|; )?input\s+([a-z]+)/g)].map((m) => m[1])).join() === 'keyevent,swipe,tap' && [...allowFn.matchAll(/'\^input ([a-z]+)/g)].map((m) => m[1]).join() === 'tap,swipe,keyevent',
     noPmClear: !/\buninstall\b/.test(D + P) && !/pm\s+(clear|uninstall|install|grant|revoke|disable|enable)/.test(D + P) && [...D.matchAll(/\bpm\s+(\w+)/g)].every((m) => m[1] === 'path'),
     adbVerbs: uniq([...D.matchAll(/Test-Ordinal \$verb '([\w-]+)'/g)].map((m) => m[1])).join() === 'devices,install,pull,shell,start-server',
-    phonePaths: uniq([...D.matchAll(/\/(?:data|sdcard|storage|mnt)\/[^\s'"|)]*/g)].map((m) => m[0])).join('\n') === BASE_PATHS.join('\n') && D.includes('$script:PhoneFiles = @($script:PhoneShot, $script:PhoneLog)'),
+    phonePaths: uniq([...D.matchAll(/\/(?:data|sdcard|storage|mnt)\/[^\s'"|)]*/g)].map((m) => m[0])).join('\n') === uniq(BASE_PATHS.concat(TOURFIX_PATHS)).join('\n') && D.includes('$script:PhoneFiles = @($script:PhoneShot, $script:PhoneLog)') && count(D, '$script:PhoneFiles = ') === 1,   // re-based for tourfix: + the two tour pull files (TOURFIX_PATHS)
     newFnNoPaths: !/\/(data|sdcard|storage|mnt)\b|screencap|\bpush\b|\bpull\b|install|\brm\b| > /.test(newBody.replace(/Wait-Ms[^\n]*/g, '')),
     newFnShell: shellLits.join('\n') === ['; am start -n ', '; input keyevent 4', 'am start -n ', 'logcat -c', 'pidof '].join('\n'),
     newFnTaps: uniq([...newBody.matchAll(/Get-TapText '(\w+)'/g)].map((m) => m[1])).join() === 'accountDownloads,photoTile,tabAccount,tabChats' && uniq([...newBody.matchAll(/Get-SwipeText '(\w+)'/g)].map((m) => m[1])).join() === 'accountDownloads,chatNewer,chatOlder',
@@ -339,12 +356,16 @@ export default async function (h) {
   // ★ walktools2 re-base (2026-11-23; after a look at the diff, #1596 / #1634): ONLY screens.home moved, to the `sets` form (light = the old three probes byte for byte, minMatch 3; dark = three new probes); every other key and byte unchanged. Was 9e1ece07…ca461.
   // ★ memtour re-base (2026-11-28; after a look at `git diff e3d69266 -- scripts/device/a52s.json`): ONLY `timing` moved — exactly the seven keys of the step mem-tour were appended (the
   // `memTourTiming` member below holds their names, order and values); no tap, swipe or screen byte changed. Was c1262db5…f38e (walktools2).
-  const CAL_A52_SHA = '9d9d0aaaf8c1c418a3569a9fd5594280d6fc6493eb1d439929c2f3abaed22c4c';
+  // ★ tourfix re-base (after a look at `git diff e2cc4ca9 -- scripts/device/a52s.json`): ONLY `timing` moved — exactly the three keys of the tour pull and its parts were appended after the seven memtour keys
+  // (the `tourfixTiming` member below holds their names, order and values); no tap, swipe or screen byte changed. Was 9d9d0aaa…2c4c (memtour).
+  const CAL_A52_SHA = 'cb21156bf49867c361c8eb82a943cbc19c3988ef9f0cf83d8cd5aa87225e747f';
+  const TOURFIX_TIMING = 'memTourPullSec=45,memTourPartOpens=8,memTourPartViewer=4';
   const MEMTOUR_TIMING = 'memTourSettleSec=60,memTourReadGapSec=5,memTourTrimSec=10,memTourBackgroundSec=60,memTourOpens=30,memTourViewerOpens=10,memTourTopSwipes=8';
   const b6 = {
     found: !!cfgReal.taps,
     sha: sha(A52) === CAL_A52_SHA,
-    memTourTiming: Object.entries(cfgReal.timing || {}).filter(([k]) => /^memTour/.test(k)).map(([k, v]) => k + '=' + v).join() === MEMTOUR_TIMING && Object.keys(cfgReal.timing || {}).slice(-7).join() === MEMTOUR_TIMING.split(',').map((x) => x.split('=')[0]).join(),   // re-based for memtour (after a look at the diff): exactly the seven new timing keys, last in `timing`, with these values
+    memTourTiming: Object.entries(cfgReal.timing || {}).filter(([k]) => /^memTour/.test(k)).map(([k, v]) => k + '=' + v).join() === MEMTOUR_TIMING + ',' + TOURFIX_TIMING && Object.keys(cfgReal.timing || {}).slice(-10, -3).join() === MEMTOUR_TIMING.split(',').map((x) => x.split('=')[0]).join(),   // re-based for tourfix: the seven memtour keys, then the three tourfix keys
+    tourfixTiming: Object.keys(cfgReal.timing || {}).slice(-3).map((k) => k + '=' + cfgReal.timing[k]).join() === TOURFIX_TIMING,   // re-based for tourfix (after a look at the diff): exactly the three new timing keys, last in `timing`, with these values   // re-based for memtour (after a look at the diff): exactly the seven new timing keys, last in `timing`, with these values
     tapKeys: Object.keys(cfgReal.taps || {}).join() === 'chatRow1,chatHeader,tabChats,tabApps,tabWallet,tabAccount,photoTile,accountDownloads',
     screenKeys: Object.keys(cfgReal.screens || {}).join() === 'home,chat,chatinfo,viewer,accountScrolled,downloads',
     hasDownloadsKey: !!(cfgReal.screens && cfgReal.screens.downloads),   // fixb3: screens.downloads from the proof calibrate of 2026-11-22
@@ -820,7 +841,20 @@ export default async function (h) {
     // ★ walktools2 re-base (2026-11-23; after a look at the diff, #1596 / #1634): driver 074f7f0e65d1... -> 1ac3bf836ef0..., parser e502ac2b6003... -> 73c8dfa1ca0d... — the diff is the step coldstart-watch (driver: the two list lines, WatchWaitSec / WatchEventRe / WatchEventsCmd, the PipedCmds entry, Save-WatchPull / Save-WatchEvidence / Invoke-ColdWatchRep, the run.json / Complete-Rep / Invoke-RepBody / Get-EstimateSec / Invoke-Walk lines, the usage refusals, the help text, the calibrate note) and the home `sets` form (Get-ScreenGap, the load block); parser: only added code (the StepTable entry, the Watch* regexes and helpers, Get-WatchRep, Get-WatchRows, the Invoke-Main branch + facts block + legend line); moved (diagnostic): driver Initialize-Allowlist, Complete-Rep, Invoke-RepBody, Get-EstimateSec, Invoke-Walk, Invoke-Calibrate + the script level; parser Invoke-Main + the script level.
   // ★ walktools2 re-base, #46 round 1 (2026-11-23): only coldstart-watch code changed (driver Test-WatchPidof, try/finally, pidInAfter: script level; parser Invoke-Main + script level); raw hashes 1ac3bf83... -> 02ef800d..., 73c8dfa1... -> bff0b1dc...
   // ★ memtour re-base (2026-11-28; after a look at `git diff e3d69266 -- scripts/device/adb-walk.ps1 scripts/device/adb-walk-parse.ps1`, #1596): driver 02ef800d... -> 3ce3f8ef..., parser bff0b1dc... -> ff3c971f.... The diff is ONLY the step mem-tour: driver = the two list lines, the MemTourKeys table and its constants, the memtag / HIDDEN ShellAllow strings, the Get-StepGap line + the `mtime` kind, the Save-RunJson memTour line, the Clear-FileStepPngs step name, the *-MemTour* functions, the Get-EstimateSec / Invoke-Walk lines, the usage refusal, the timing-key block and the help text; parser = the memTour rows / gates / validity / -Compare / -Hand code (script level + Invoke-Main branches + the legend line). Moved (diagnostic): driver Clear-FileStepPngs, Initialize-Allowlist, Get-StepGap, Get-EstimateSec, Invoke-Walk + the script level; parser Invoke-Main + the script level; every other function hash is unchanged.
-  const B24_DRIVER_SHA = '9ba69466ef7e7989506f799f992bb53845bc9b35ded21b40dfa225bfc1c3bbcc', B24_PARSER_SHA = '54e044c1aee310298bac0baf48268769aa8cd2b168344d762c2d5cf2c71b1230', B24_DRIVER_REST = '5e0a83b696718fb206b3abf01351fe97002dcdf9f71a63b0b0ca8390e191a6c6', B24_PARSER_REST = 'efe067774bf163043c71c1e4a51d19adf1e73634643676a927239f4c1686cfe1';   // the guard (..._SHA) and the diagnostics
+  // ★ tourfix re-base (after a look at `git diff e2cc4ca9 -- scripts/device/adb-walk.ps1 scripts/device/adb-walk-parse.ps1`, #1596): driver 9ba69466... -> 34ced808..., parser 54e044c1... -> 4299ea8c.... The diff is ONLY the tour's log pull:
+  // driver = the help text, PhoneRaw / PhoneCand, TourPrefilter / TourAnswerRe, Get-TourPullCmd, the rm line of ShellAllow, the `p=` branch of Test-ShellAllowed, the three MemTourKeys ranges, Stop-TourLog / Save-TourLog, the two rm lines of
+  // Restore-Phone, Invoke-MemTourPart and the part calls / pull names in the *-MemTour* functions, two comments (Get-StepGap, the timing-key block); parser = the help text, the part name rule of Test-SafeName, Get-TourPartPlan / Read-TourStateLog /
+  // Format-TourWhole / Format-TourPullRow / Format-TourPulls, the parts in Get-TourFlagsDiffer / Get-TourModel and the one Invoke-Main line of the table. Moved diagnostics: Initialize-Allowlist, Get-StepGap, parser Invoke-Main and both script levels.
+  // tourfix review round 1 (after a look at `git diff work/tourfix@e6c7bd9d -- scripts/device/`): driver 34ced808... -> 25997968..., parser 4299ea8c... -> 84a397d9.... Only the tour's log pull: driver = the umask, the two traps and
+  // the stage wrap of Get-TourPullCmd ($script:TourStageWrap), Write-TourFail, the parsed numbers / consistency checks / failed-pull end of Save-TourLog, the two pre-flight rm lines (Invoke-Preflight), the help text and comments; parser =
+  // Get-TourFlagsDiffer (the derived part names always), Get-TourModel (the s2 withholding, the file list); no diagnostic function hash moved, only the two script-level remainders.
+  // tourfix review round 2 (after a look at `git diff HEAD -- scripts/device/`): driver 25997968... -> c9c4ee6e..., parser unchanged (84a397d9...). Only the tour's log pull: -a on the prefilter
+  // ($script:TourPrefilter) and on the filter stage of Get-TourPullCmd, the trap `exit 129` on HUP PIPE, the PC-side line check of Save-TourLog ($script:LogRe as a .NET regex on every pulled
+  // line), the recovery kind before the `exists already` throw (Save-TourLog) and before the part's logcat -c (Invoke-MemTourPart), the help text and comments; only the driver's script-level remainder moved.
+  // tourfix review round 3 (after a look at `git diff HEAD -- scripts/device/`): driver c9c4ee6e... -> 43dcfa8c..., parser unchanged (84a397d9...). Only the tour's log pull: the read and the
+  // line check of Save-TourLog in one try (a read that throws = one refused line), the recovery kind set before the FAILED line (Write-TourFail), the pre-flight rm of the phone log
+  // (Invoke-Preflight), comments; only the driver's script-level remainder moved.
+  const B24_DRIVER_SHA = '43dcfa8c1911685752272a6271c8fb009b94878170bc8daa93776a94c3a73474', B24_PARSER_SHA = '84a397d9fb3a1a6eb7466bc567698a082f93ced0f672ddeb8ee5b19b27454b32', B24_DRIVER_REST = 'f74f5152a2167e60d630639d7ac667776c02622b774e30bc4a6fe85700dcfd76', B24_PARSER_REST = '2ebe63e8f474602ec0b9ffb9c6acff7119e7668c496a4e1c39d990d15edf74fe';   // the guard (..._SHA) and the diagnostics
   const B24_DRIVER_FN = {
     "Set-RepStamp2": "b810fbc48072ef35d08d2ad824f4e6b32b4ec4ee9d169ea01ce27580003a56c7",
     "ConvertTo-Base58": "607782670e7e397d660daaca5f441110ec9e8366c0a8d87ecd05073e3977faa9",
@@ -841,8 +875,8 @@ export default async function (h) {
     "Test-CalGateShot": "9c83fa0e99af74c7022972b7777bff0d7857a86ed3660378a0433db945ed55ed",
     "Invoke-CalReset": "2ab8f9c3169234021d24ced742f94944cb6290a6a34fc4b842cf0ce2d1bd2d90",
     "Invoke-CalFileTaps": "f6e50cac81fb22e3c396a018f6c73684856678b5ffc8ceb228032044995d6a64",
-    "Initialize-Allowlist": "e2a5459de7a86e166911842f9bd852201f3226c36b1892dfc736b967edcb5836",
-    "Get-StepGap": "af19302b140fca9da11c311dda038dbdc87260f46ff76d81e42beeb355c0fab3",
+    "Initialize-Allowlist": "527d071c80d9003362e7a9c3a56aa64cc6d9f114963da64b17193ff6ec29984d",
+    "Get-StepGap": "1ff092b2757c3dd21297310e856588b05850feeac9b46e9b26ec742771dc403f",
     "Complete-Rep": "e64bd3b0bfeb0fdebc166a48a0c3996b8a6d3600bb74d01c0ef7e0134070dc29",
     "Invoke-RepBody": "7ac3df34c9f0e8a1135ef177a1bc7463de1590e8adc9bfa315fb4e94b7ebff53",
     "Get-EstimateSec": "d60e4711b13e75522fb00b5d214b062729f6674e4f960214cf73546f28579827",
@@ -883,7 +917,7 @@ export default async function (h) {
     "X-LongW": "ed3d79f0bad44ed63f2b7fba766feb2f9bb6b3d6a378db4c7f0934cc028d0328",
     "New-Ctx": "aa47f939777d49b4c86a96b784fea317c6ed33dbb5aa1340a1e40898eaf630b6",
     "New-RepCtx": "cb832a0d05945c1ea40f885ee5b4b92ad107cff24693e78971e7e23d8fe2ac91",
-    "Invoke-Main": "c4b153118ce5b4f2d1b24ed59c2b8d6a59f2082797f94385801e6220c9c406a1",
+    "Invoke-Main": "607ff9bc19ae4f253da1bd0d47e3c928ff73008cc6632a232b99e7bf3af3e116",
     "Get-Hits": "59e531bfb6a713b9643b8cf057ffd6e8c387a03407bb36e4f27fc5dbfa27436e",
     "Test-Ready": "6113f1d735b818943964016e113a5f8657e9aeb9bc283c37963f7a46eb71cd61",
     "Get-Tok": "095e09a4141a5101c6df2cf550d3983012464626f3e29d9710ca250c34539361",

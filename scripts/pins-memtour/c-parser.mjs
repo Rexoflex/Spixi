@@ -35,7 +35,13 @@
  *                    GetRelativePath -AsByteStream, Join-Path with 3+ arguments)
  *   j mainHooks    — Invoke-Main: the -Hand branch before run.json is read; the tour rows from Get-TourModel at the step mem-tour; every new output line
  *                    behind `$null -ne $tour` or `$Compare -ne ''` (a run without memTour writes what the base wrote)
- * Deliberate breaks (#802): the builder's report, one one-token mutation per key in a full copy. */
+ * Deliberate breaks (#802): the builder's report, one one-token mutation per key in a full copy.
+ * Re-based for tourfix (contract docs/contract-tourfix.md I5; after a look at `git diff e2cc4ca9 -- scripts/device/adb-walk-parse.ps1`): g admits
+ *   EXACTLY the five functions the batch adds (TOURFIX_FNS: Get-TourPartPlan, Read-TourStateLog, Format-TourWhole, Format-TourPullRow,
+ *   Format-TourPulls), each once; they join NEW_FNS, so h (no raw line) and i (ps51) read them too. The other changes of the batch sit in
+ *   Test-SafeName, Invoke-Main (both CHANGED_FNS) and the memtour functions Get-TourFlagsDiffer / Get-TourModel (NEW_FNS); no base function
+ *   moved (the base hash and count are unchanged). The parts themselves are pinned by scripts/pins-tourfix/a-pull.mjs p9 and the by-hand
+ *   scripts/pins-tourfix/c-parser-run.mjs. */
 import { createHash } from 'node:crypto';
 
 const sha = (x) => createHash('sha256').update(x).digest('hex');
@@ -56,7 +62,7 @@ const psMatch = (t, from) => {   // the first {...} at/after `from`; skips '..' 
   return null;
 };
 const fnNames = (t) => [...t.matchAll(/^function ([A-Za-z]+-[A-Za-z0-9]+)\b/gm)].map((m) => m[1]);
-const fnText = (t, name) => { const m = new RegExp('^function ' + name.replace(/-/g, '\\-') + '\\b', 'm').exec(t); return m ? 'function ' + name + ' ' + (psMatch(t, m.index) || '') : ''; };
+const fnText = (t, name) => { const m = new RegExp('^function ' + name.replace(/[\\^$.*+?()[\]{}|-]/g, '\\$&') + '\\b', 'm').exec(t); return m ? 'function ' + name + ' ' + (psMatch(t, m.index) || '') : ''; };
 const stm = (t, name) => fnText(t, name).split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
 const js = (re) => new RegExp(re.replace(/\\A/g, '^').replace(/\\z/g, '$'));
 const lit = (line) => { const m = /'((?:[^']|'')*)'\s*$/.exec(line); return m ? m[1].replace(/''/g, "'") : null; };
@@ -68,7 +74,8 @@ export const BASE = {
   fnCount: 85,                                                                         // the base functions but CHANGED_FNS
 };
 export const CHANGED_FNS = ['Test-SafeName', 'Invoke-Main'];
-export const NEW_FNS = ['Read-MemText', 'Read-MemFile', 'Get-MemTbl', 'Get-MemKey', 'Get-MemVal', 'Read-TourLog', 'Get-TourHits', 'Get-TourLastTok', 'Get-TourDev', 'Get-TourInt', 'Format-TourWord', 'Get-TourFlagsDiffer', 'New-TourRowsOf', 'New-TourGateRow', 'Get-TourModel', 'Format-TourVerdict', 'Get-TourCompare', 'Format-TourCompare', 'Write-SummaryPair', 'Format-RowsCsv', 'Invoke-Hand'];
+export const TOURFIX_FNS = ['Get-TourPartPlan', 'Read-TourStateLog', 'Format-TourWhole', 'Format-TourPullRow', 'Format-TourPulls'];   // re-based for tourfix: the five new parser functions
+export const NEW_FNS = ['Read-MemText', 'Read-MemFile', 'Get-MemTbl', 'Get-MemKey', 'Get-MemVal', 'Read-TourLog', 'Get-TourHits', 'Get-TourLastTok', 'Get-TourDev', 'Get-TourInt', 'Format-TourWord', 'Get-TourFlagsDiffer', 'New-TourRowsOf', 'New-TourGateRow', 'Get-TourModel', 'Format-TourVerdict', 'Get-TourCompare', 'Format-TourCompare', 'Write-SummaryPair', 'Format-RowsCsv', 'Invoke-Hand', ...TOURFIX_FNS];
 export const ROWS = [
   ['Unknown Pss', 'kB', 'app', 'tbl', 'Unknown', 0], ['Unknown Private Dirty', 'kB', 'app', 'tbl', 'Unknown', 1], ['Unknown SwapPss', 'kB', 'app', 'tbl', 'Unknown', 3],
   ['Native Heap Pss', 'kB', 'app', 'tbl', 'Native Heap', 0], ['Native Heap SwapPss', 'kB', 'app', 'tbl', 'Native Heap', 3], ['Native Heap Alloc', 'kB', 'app', 'tbl', 'Native Heap', 6],

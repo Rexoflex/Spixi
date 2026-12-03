@@ -1,0 +1,1 @@
+{ "note": "tourfix: the 2nd tour pull (s1 part 1 with memTourOpens 9) gives no answer for 40 s (memTourPullSec 5: the local limit 35 s ends it)", "tourPull": { "2": { "sleepSec": 40 } } }

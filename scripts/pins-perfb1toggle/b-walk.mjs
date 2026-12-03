@@ -52,6 +52,13 @@
  *   state variable is renamed $script:HistorySeed -> $script:HistSeedIdx in six lines (a typed script parameter IS the script-scope variable; the
  *   first walk run stopped at the run.json line). No other byte changed; the parser is unchanged.
  * 2026-11-28 (memtour, scope E; re-based after a look at `git diff e3d69266 -- scripts/device/`, contract-memtour § 4): the step mem-tour combines with -Flags: s0 restarts the app ONCE and proves the state line of the new process (the s0 pull is read by Get-FlagStates; no line = stop `no-state-line`, another state = `state-differs`), that pid becomes `$script:FlagsPid`, and every later read and pull of the tour is of it (else `unproven-process`). Re-based: GUARD noOtherExtra (the six literal memtag shapes of Get-MemTourDoorCmd are the only other `--es` writer), PROCESS pidSaved (the `$script:FlagsPid = $script:LastPullPid` assignments 2 -> 3, the third inside Invoke-MemTourS0 after its two stops), FROZEN: the two whole-file hashes and four NEW body keys by name and SHA-256 of their whole text (Get-MemTourDoorCmd, Invoke-MemTourS0, Stop-MemTourFlags, Assert-MemTourPid); every old frozen body key stayed green.
+ * tourfix (re-based after a look at `git diff e2cc4ca9 -- scripts/device/`, contract-tourfix I1-I5): the tour pulls through Save-TourLog (the same
+ *   pid rule and $script:LastPullPid as Save-Log); FROZEN re-bases fn:Invoke-MemTourS0 (one token: the pull name 'final pull') and the two whole-file
+ *   hashes; no other -Flags body moved. Review round 1 of tourfix: the two whole-file hashes again (the umask / traps / stage wrap of the tour
+ *   command, the FAILED line, the consistency checks, the pre-flight rm; in the parser the parts of -Flags, the s2 withholding, the file list).
+ *   Review round 2 of tourfix: the driver's whole-file hash only (-a on both greps, the HUP / PIPE trap, the PC-side line check, the recovery kind
+ *   before the two part-path throws). Review round 3 of tourfix: the driver's whole-file hash only (the read + line check of Save-TourLog in one
+ *   try, the recovery kind before the FAILED line, the pre-flight rm of the phone log).
  * Deliberate breaks (#802): see the builder's report of batch perfb1toggle item 2. */
 import { createHash } from 'node:crypto';
 export default async function (h) {
@@ -114,7 +121,7 @@ export default async function (h) {
   const flagAlts = alts.filter((a) => a.includes('FLAGS'));
   const STATE_ALT = '\\[FLAGS\\] warmidle=[01] sparerearm=[01] sparekeep=[01] noemptydetail=[01]$';
   const stamp = '05-20 12:00:00.123 4242 4243 I DOTNET  : 05-20 12:00:00.1234|info|7: ';
-  const full = js(logRe.replace(/\)$/, ')'));   // `$` ends are already JS-compatible
+  const full = js(logRe);   // `$` ends are already JS-compatible
   const pass = (msg) => full.test(stamp + msg);
   const acceptL = [
     '[FLAGS] warmidle=1 sparerearm=1 sparekeep=0 noemptydetail=1', '[FLAGS] warmidle=0 sparerearm=0 sparekeep=1 noemptydetail=0',
@@ -333,7 +340,7 @@ export default async function (h) {
     }
     return null;
   };
-  const fnPS = (t, name) => { const m = new RegExp('^function ' + name.replace(/-/g, '\\-') + '\\b', 'm').exec(t); return m ? psMatch(t, m.index) : null; };
+  const fnPS = (t, name) => { const m = new RegExp('^function ' + name.replace(/[\\^$.*+?()[\]{}|-]/g, '\\$&') + '\\b', 'm').exec(t); return m ? psMatch(t, m.index) : null; };
   const blk = (t, from, to, incl = true) => { const i = t.indexOf(from); if (i < 0 || t.indexOf(from, i + 1) >= 0) return null; const j = t.indexOf(to, i + from.length); if (j < 0) return null; return t.slice(i, incl ? j + to.length : j); };
   const blkBrace = (t, m) => { const i = t.indexOf(m); if (i < 0 || t.indexOf(m, i + 1) >= 0) return null; const b = psMatch(t, i); return b === null ? null : t.slice(i, t.indexOf(b, i) + b.length); };
   // matcher self-test: braces inside strings / comments / here-strings do not count; the end is the real one
@@ -359,7 +366,9 @@ export default async function (h) {
     // ★ memtour re-base (2026-11-28; after a look at `git diff e3d69266 -- scripts/device/adb-walk.ps1`; contract § 4): with -Flags the tour restarts the app ONCE at s0 and proves the state line of the NEW process again; the four functions below carry that
     // rule (the memtag intent builder, the s0 proof that becomes `$script:FlagsPid`, the stop with a -Flags code, the pid guard of every read and pull of the tour). Frozen by name and by the SHA-256 of their WHOLE text, in the style of the bodies above.
     ['D', 'fn:Get-MemTourDoorCmd', fnPS(DN, 'Get-MemTourDoorCmd'), '6fd07d6db8b37bd81d7671a86306f646b7011e440ab57a95a77d000cdb3cc39e'],
-    ['D', 'fn:Invoke-MemTourS0', fnPS(DN, 'Invoke-MemTourS0'), '8fd003f412f87492c8e1cb0fdb90482e5b13e92c448cd2fb250b507f0140768e'],
+    // re-based for tourfix (after a look at `git diff e2cc4ca9 -- scripts/device/adb-walk.ps1`): Invoke-MemTourS0 changed by ONE token only — its pull names the part, `Invoke-MemTourPull $St 'android-walk-mem-tour-s0.txt' 'final pull'`
+    // (the pull runs through Save-TourLog, which sets $script:LastPullPid as Save-Log does; the -Flags proof of the s0 pull and the FlagsPid assignment are unchanged). 8fd003f4... -> 806b174d...
+    ['D', 'fn:Invoke-MemTourS0', fnPS(DN, 'Invoke-MemTourS0'), '806b174dd26bf61fa089f4a8fceba79a4db971b29d340cb54904acc95c2ebabd'],
     ['D', 'fn:Stop-MemTourFlags', fnPS(DN, 'Stop-MemTourFlags'), '1fa4360a119a1f1b522757925586007f150963e0fe761bf94855c3d3caa8df3d'],
     ['D', 'fn:Assert-MemTourPid', fnPS(DN, 'Assert-MemTourPid'), '5cb26148cd1a3e9b86e1e06c8f82edd0cd749c1765d61be89b6333d5de37e33c'],
   ];
@@ -377,12 +386,18 @@ export default async function (h) {
   // ★ memtour re-base (2026-11-28; after a look at `git diff e3d69266 -- scripts/device/adb-walk.ps1`): adb-walk.ps1 — the opt-in step mem-tour (the 27 *-MemTour* functions, the memtag / HIDDEN allowlist strings, the seven timing-key table, the run.json memTour line, the Get-StepGap / estimate / walk lines, the usage refusal with -Calibrate, the timing-key block, the sweep step name, the help text); the -Flags body keys above did not move, and the four tour bodies that carry the -Flags rule are frozen below. 02ef800d4cbf… -> 3ce3f8efa6f6…
   // re-based for memtour round 1 (after a look at `git diff e3d69266 -- scripts/device/`): both whole-file hashes take the review fixes (Get-MemTourFocus, Get-MemTourStepsText, the S4 / Reads / Door edits, the `walk:` line; in the parser the absent-row rule and the page-request window). No -Flags body changed: the four frozen memtour bodies below keep their hashes.
   // re-based for memtour round 2 (after a look at `git diff e3d69266 -- scripts/device/`): both whole-file hashes take the round-2 fixes (Get-MemTourFocus skips the null lines and returns ONE fixed reason word, the s4t and s1 notes, the help text; in the parser the zero-read marker compares with $script:TourZeroNote and two comments on the page-request window). No -Flags body changed: the four frozen memtour bodies below keep their hashes. b33e7bd6... -> 9ba69466...
-  fz['file:adb-walk.ps1'] = sha(DN) === '9ba69466ef7e7989506f799f992bb53845bc9b35ded21b40dfa225bfc1c3bbcc';
+  // ★ tourfix re-base (after a look at `git diff e2cc4ca9 -- scripts/device/adb-walk.ps1`): adb-walk.ps1 — the tour's log pull (Get-TourPullCmd, Save-TourLog / Stop-TourLog, the `p=` allowlist branch, the rm line of the two pull files and its two Restore-Phone lines, Invoke-MemTourPart and the parts of s1 / s2, the three timing keys, the pull names, the help text); the only -Flags body that moved is Invoke-MemTourS0 (its pull name, above). 9ba69466... -> 34ced808...
+  // tourfix review round 1 (after a look at `git diff work/tourfix@e6c7bd9d -- scripts/device/adb-walk.ps1`): the tour pull command gets the umask, the two traps and the stage wrap ($script:TourStageWrap), Write-TourFail (the FAILED line, the recovery kind), the consistency checks and the failed-pull end of Save-TourLog, the two pre-flight rm lines of the raw / cand file, the help text; no -Flags body moved. 34ced808... -> 25997968...
+  // tourfix review round 2 (after a look at `git diff HEAD -- scripts/device/adb-walk.ps1`): -a on both greps of the tour pull command ($script:TourPrefilter and the filter stage of Get-TourPullCmd), the trap on HUP PIPE, the PC-side line check of Save-TourLog, the recovery kind before the two part-path throws (Save-TourLog `exists already`, Invoke-MemTourPart logcat -c), the help text; no -Flags body moved. 25997968... -> c9c4ee6e...
+  // tourfix review round 3 (after a look at `git diff HEAD -- scripts/device/adb-walk.ps1`): the read and the line check of Save-TourLog in one try (a read that throws = one refused line), the recovery kind set before the FAILED line (Write-TourFail), the pre-flight rm of the phone log (Invoke-Preflight), comments; no -Flags body moved; c9c4ee6e... -> 43dcfa8c...
+  fz['file:adb-walk.ps1'] = sha(DN) === '43dcfa8c1911685752272a6271c8fb009b94878170bc8daa93776a94c3a73474';
   // re-based walktools (item 3): adb-walk-parse.ps1 — the first-page rule X-SeedFirstPage (I-3a), the per-page rows (L entries, Get-WordTok,
   // X-PageGate / X-PageTok / X-PagePush / X-Page, New-PageDefs, New-Def $Arg, the insertmode note, two legend lines). 4a80770bf20b… -> e502ac2b6003… (review round 1: 873d647b6c7c… -> that)
   // ★ walktools2 re-base (2026-11-23): adb-walk-parse.ps1 — the step coldstart-watch (StepTable entry, Get-WatchRep / Get-WatchRows and their readers, the five count rows, the facts block, the legend line, the events file name). e502ac2b6003… -> 73c8dfa1ca0d…
   // ★ memtour re-base (2026-11-28; after a look at `git diff e3d69266 -- scripts/device/adb-walk-parse.ps1`): adb-walk-parse.ps1 — the tour block (the memTour rows, gates, validity, the dev line rows, -Compare), -Hand, the Test-SafeName file-name rule, the legend line; the -Flags body keys above did not move (Get-FlagsStatus / Read-FlagStates untouched; Invoke-Main only gains the tour flags check `Get-TourFlagsDiffer` after Get-FlagsStatus). bff0b1dcff42… -> ff3c971fc1cd…
-  fz['file:adb-walk-parse.ps1'] = sha(PN) === '54e044c1aee310298bac0baf48268769aa8cd2b168344d762c2d5cf2c71b1230';   // memtour round 2: 21d95074... -> 54e044c1...
+  // ★ tourfix re-base (after a look at `git diff e2cc4ca9 -- scripts/device/adb-walk-parse.ps1`): adb-walk-parse.ps1 — the log parts of s1 / s2 (Get-TourPartPlan, Read-TourStateLog, the parts in Get-TourFlagsDiffer / Get-TourModel), the table "Log pulls (the tour)" (Format-TourWhole / Format-TourPullRow / Format-TourPulls, one Invoke-Main line), the part name rule of Test-SafeName, the help text; Get-FlagsStatus / Read-FlagStates untouched. 54e044c1... -> 4299ea8c...
+  // tourfix review round 1 (after a look at the diff): adb-walk-parse.ps1 - Get-TourFlagsDiffer reads the derived part names also with a wrong parts list, a failed s2 part withholds s3 and later, the file list names the part files only when all were read; Get-FlagsStatus / Read-FlagStates untouched. 4299ea8c... -> 84a397d9...
+  fz['file:adb-walk-parse.ps1'] = sha(PN) === '84a397d9fb3a1a6eb7466bc567698a082f93ced0f672ddeb8ee5b19b27454b32';   // memtour round 2: 21d95074... -> 54e044c1...
   for (const [sn, txt] of [['adb-walk.ps1', D], ['adb-walk-parse.ps1', P]]) {
     const seen = new Map();
     for (const m of txt.matchAll(/(?:^|[^\w-])(?:function|filter|workflow)\s+(?:(?:global|script|local|private):)?([\w-]+)/gi)) { const k = m[1].toLowerCase(); seen.set(k, (seen.get(k) || 0) + 1); }
@@ -390,7 +405,7 @@ export default async function (h) {
   }
   // R3-1: PowerShell runs the definition that is in scope LAST, so a frozen function must be defined exactly ONCE in its file
   // (any indent, any letter case, `function` / `filter`), and no alias / function: drive line may name it.
-  const nameRe = (n) => n.replace(/[-.]/g, '\\$&');
+  const nameRe = (n) => n.replace(/[\\^$.*+?()[\]{}|-]/g, '\\$&');
   for (const [w, key] of frozen.map((r) => [r[0], r[1]])) {
     if (!key.startsWith('fn:')) continue;
     const name = key.slice(3), txt = w === 'D' ? D : P;

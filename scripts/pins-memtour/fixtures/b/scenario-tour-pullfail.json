@@ -1,0 +1,1 @@
+{ "note": "tourfix: the 2nd tour pull (s1 part 1 with memTourOpens 9) answers well, then the adb pull of the phone log fails", "tourPull": { "2": { "pullFail": true } } }

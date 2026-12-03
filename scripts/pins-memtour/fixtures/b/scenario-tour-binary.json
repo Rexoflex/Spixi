@@ -1,0 +1,1 @@
+{ "note": "tourfix r2: the 1st tour pull (s0 final pull): a NUL line is the first candidate and both greps run the binary check (the answer of a grep without -a: Binary file ... matches lines)", "tourPull": { "1": { "nulCand": true, "binaryCheck": true } } }

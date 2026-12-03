@@ -1,0 +1,1 @@
+{ "note": "tourfix: the 2nd s1 chat open is covered by a dialog of another app (a note in s1 first), then the 3rd tour pull (s1 part 2 with memTourOpens 17) answers a = 137", "s1ForeignOpen": 2, "tourPull": { "3": { "a": 137 } } }

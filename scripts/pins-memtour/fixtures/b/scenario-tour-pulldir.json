@@ -1,0 +1,1 @@
+{ "note": "tourfix r3: the 1st tour pull (s0 final pull) answers c = 1 (no line), and the adb pull leaves a directory at the local target: the pulled file cannot be read on the PC", "tourPull": { "1": { "pullDir": true, "c": 1 } } }

@@ -42,6 +42,8 @@ const SET_LINE = "if (mediaSwitch) mediaSwitch.setAttribute('aria-checked', Stri
 const WORDS_LINE = "const words = String(list || '').split(',').map((c) => c.trim());";
 /* s13: every key that reads the re-sent word in the parked document (the hub at the park, Privacy mounted before it, both directions) */
 const S13_WORD = ['p1.off', 'p1.sends0', 'p1r.on', 'p1r.sends1', 'p2.inPlace', 'p2.off', 'p2.sends0', 'p2r.inPlace', 'p2r.on', 'p2r.sends1'];
+/* s14 (review round 4): the warm path's real order with Privacy mounted, phone and pane — every key that reads the word there */
+const WARM_P = (keys) => ['warm.phone.', 'warm.pane.'].flatMap((m) => keys.map((k) => m + k));
 const READER_GET = 'Preferences.Default.Get(KEY_LOAD_PICTURES, true);\n                }\n                catch (Exception e)\n                {\n                    Logging.error("SAutoDownload.loadPicturesRead';
 
 const BREAKS = [
@@ -56,12 +58,18 @@ const BREAKS = [
       s12: ['a.thenOff', 'a.sends0', 'b.off'],
       /* s13: the re-sent Off shows On (in place, after the re-present) and a pick sends …:1; the Off documents (P2r before its
          On, the reverse CONTROL) show On, and the CONTROL's pick sends …:1 */
-      s13: ['p1.off', 'p1.sends0', 'p2.inPlace', 'p2.off', 'p2.sends0', 'p2r.off', 'ctlr.staleOff', 'ctlr.sends0'] } },
+      s13: ['p1.off', 'p1.sends0', 'p2.inPlace', 'p2.off', 'p2.sends0', 'p2r.off', 'ctlr.staleOff', 'ctlr.sends0'],
+      /* s14 (round 4): the warm path's Off shows On in place and after onRepresented, and a pick sends …:1 (phone, pane) */
+      s14: WARM_P(['inPlace', 'off', 'sends0']) } },
   { id: 't2', kind: 'pins', pins: S, file: SET_BUILT, why: 'a pick sends the stored key, not the word (the route that raised the copy)',
     find: "(mediaRowOn() ? '1' : '0')", replace: "(mediaAutoloadPref() ? '1' : '0')",
     red: { s2: ['absent.sends0', 'keyOn.sends0', 'removed.sends0'], s4: ['sends1'], s9: ['later.offSends0', 'later.onSends1'], s10: ['off.sends0'], s12: ['a.sends0', 'b.sends1'],
       /* s13: the picks after the re-present send the key (empty → …:1, 'off' → …:0); the CONTROL's key equals its old word */
-      s13: ['p1.sends0', 'p1r.sends1', 'p2.sends0', 'p2r.sends1'] } },
+      s13: ['p1.sends0', 'p1r.sends1', 'p2.sends0', 'p2r.sends1',
+        /* round 4: the control `ctl` holds the key 'off' under its word On, so its pick sends the key (…:0) */
+        'ctl.sends1'],
+      /* s14 (round 4): the warm path's pick after the Off word sends the empty key (…:1) */
+      s14: WARM_P(['sends0']) } },
   { id: 't3', kind: 'pins', pins: S, file: SET_BUILT, why: "the user's flip does not become the word",
     find: FLIP_LINE, replace: '',
     red: { s3: S3_NO_WORD, s7: S7_TAP } },
@@ -73,7 +81,9 @@ const BREAKS = [
     /* s6: the row starts Off, so the flip is an On (…:1, key 'on', a rebuilt screen On); the key 'off' half reads Off either way */
     red: { s6: ['absent.rowOn', 'absent.pickSends1', 'absent.flipSends0', 'absent.flipWritesKey', 'absent.rebuiltOff'], s7: ['none.on'], s8: ['envOffListNone.rowOn', 'envOffListNone.sends1'], s10: ['neither.rowOn', 'neither.sends1'],
       /* s11: a mounted row under a list of neither word reads Off, and its tap goes from Off (…:1) */
-      s11: S11_KEY_TAP } },
+      s11: S11_KEY_TAP,
+      /* s14 (round 4): the warm documents start under a list of neither word with an empty store, so they read Off before the word */
+      s14: WARM_P(['on']) } },
   { id: 't6', kind: 'pins', pins: S, file: SET_BUILT, why: 'a mounted Privacy screen is not told the word',
     find: SET_LINE, replace: '',
     /* s7: the switch stays Off under the On word, so the tap flips it to On (…:1, key 'on', row On) and the last Off word leaves it On (both document forms) */
@@ -81,7 +91,9 @@ const BREAKS = [
       /* s11: the mounted row stays Off under a list of neither word (its tap goes from Off); s12: the re-sent word does not move the row (a pick still sends the word) */
       s11: S11_KEY_TAP, s12: ['a.thenOff', 'b.thenOn'],
       /* s13: the row mounted before the park does not move while parked; the screen onRepresented rebuilds shows the word */
-      s13: ['p2.inPlace', 'p2r.inPlace'] } },
+      s13: ['p2.inPlace', 'p2r.inPlace'],
+      /* s14 (round 4): the warm path's mounted row does not move at the word; the screen onRepresented rebuilds shows it */
+      s14: WARM_P(['inPlace']) } },
   { id: 't7', kind: 'pins', pins: S, file: SET_BUILT, why: 'the On word is read from the capability table, not from the list',
     find: "(words.includes('mediaAutoOn') ? 'on' : ", replace: "(bridge.cap('mediaAutoOn') ? 'on' : ",
     /* s9: the table still holds mediaAutoOn from the earlier list with both words, so a later list without a word reads On */
@@ -101,7 +113,11 @@ const BREAKS = [
       /* s11: a Privacy screen built before any list shows the key (absent / 'on' = On); the screen opened after the On word shows the key 'off' */
       s11: [...S11_WAIT, 'phone.wordTaken', 'pane.wordTaken'],
       /* s13: a screen built after the re-present shows the key (empty → On, 'off' → Off); the in-place moves and the picks keep the word */
-      s13: ['p1.off', 'p1r.on', 'p2.off', 'p2r.on'] } },
+      s13: ['p1.off', 'p1r.on', 'p2.off', 'p2r.on',
+        /* round 4: the control `ctl` (word On, key 'off') builds its screen from the key: Off */
+        'ctl.staleOn'],
+      /* s14 (round 4): the screen onRepresented rebuilds on the warm path shows the empty key (On); the in-place move and the pick keep the word */
+      s14: WARM_P(['off']) } },
   { id: 't11', kind: 'pins', pins: S, file: SET_BUILT, why: 'a flip whose key write failed still changes the word and is sent',
     find: '} catch (e) { ctrl.fail(); return; }', replace: '} catch (e) { ctrl.fail(); }',
     red: { s10: ['on.flipSendsNothing', 'on.wordKept'] } },
@@ -113,7 +129,9 @@ const BREAKS = [
     red: { s3: S3_NO_WORD, s7: S7_TAP } },
   { id: 't14', kind: 'pins', pins: S, file: SET_BUILT, why: 'in pane mode the word moves a switch outside the detail pane (the mounted row is not told)',
     find: MOVE_LINE, replace: "const mediaSwitch = (paneMode ? masterWrap : root).querySelector('.c-settings-privacy .c-settings__switch');",
-    red: { s7: ['pane.thenOn', 'pane.tapSends0', 'pane.tapKeyOff', 'pane.tapRowOff', 'pane.thenOff'], s11: ['old.paneAbsent.key', 'old.paneAbsent.tapSends'] } },
+    red: { s7: ['pane.thenOn', 'pane.tapSends0', 'pane.tapKeyOff', 'pane.tapRowOff', 'pane.thenOff'], s11: ['old.paneAbsent.key', 'old.paneAbsent.tapSends'],
+      /* s14 (round 4): the warm path's pane row does not move in place (the screen onRepresented rebuilds shows the word) */
+      s14: ['warm.pane.inPlace'] } },
   { id: 't15', kind: 'pins', pins: S, file: SET_BUILT, why: 'the word moves the FIRST switch of the document, whatever screen holds it (the scope of the in-place move is lost)',
     find: MOVE_LINE, replace: "const mediaSwitch = (paneMode ? detailWrap : root).querySelector('.c-settings__switch');",
     /* s11: phone — the hub's App lock is written Off and stays Off until the On list (a word-only list rebuilds no hub since
@@ -135,23 +153,35 @@ const BREAKS = [
   { id: 't19', kind: 'pins', pins: S, file: SET_BUILT, why: 'the re-present forgets the word (the page key decides again)',
     find: 'onRepresented() {', replace: "onRepresented() { mediaWord = 'none';",
     /* P1 / P2: the empty store reads On; P1r / P2r: the key 'off' reads Off. The in-place moves come before onRepresented and
-       hold; the CONTROL documents read the key as their old word does (empty → On, 'off' → Off), so they stay green */
-    red: { s13: ['p1.off', 'p1.sends0', 'p1r.on', 'p1r.sends1', 'p2.off', 'p2.sends0', 'p2r.on', 'p2r.sends1'] } },
+       hold. Round 4: the control `ctl` holds the key 'off' OPPOSITE to its word On, so it reads Off and its pick sends …:0 (red
+       in the control itself); `ctlr` (word Off, key 'off') reads the key as its word does and stays green. s14: the warm
+       path's documents (empty store) read On after onRepresented and a pick sends …:1 (phone, pane) */
+    red: { s13: ['p1.off', 'p1.sends0', 'p1r.on', 'p1r.sends1', 'p2.off', 'p2.sends0', 'p2r.on', 'p2r.sends1', 'ctl.staleOn', 'ctl.sends1'],
+      s14: WARM_P(['off', 'sends0']) } },
   { id: 't20', kind: 'pins', pins: S, file: SET_BUILT, why: 'a list of the word alone rebuilds the hub and flushes a save (the round-3 fix undone)',
     find: 'if (words.some(isWord) && words.every((c) => !c || isWord(c))) return;', replace: '',
-    red: { s14: ['sameHub', 'dirty.noApply', 'dirty.noToast', 'dirty.sameHub'] } },
+    /* round 4: the warm path's word-only list queues a rebuild that lands after onRepresented (`warm.sameHub`); the load
+       lists of realOn / realOff take the base path either way */
+    red: { s14: ['sameHub', 'dirty.noApply', 'dirty.noToast', 'dirty.sameHub', 'warm.sameHub'] } },
   { id: 't21', kind: 'pins', pins: S, file: SET_BUILT, why: 'a one-word list sends the auto-download setting with the new word (the list itself sends)',
     find: WORD_LINE, replace: WORD_LINE + " if (words.filter(Boolean).length === 1 && bridge.cap('photoAutoDl')) sendAutoDl(state.photoAutoDl);",
-    red: { s12: ['a.listSendsNothing', 'b.listSendsNothing'], s13: ['p1.quiet', 'p1r.quiet', 'p2.quiet', 'p2r.quiet'], s14: ['nothingSent'] } },
+    /* s14 round 4: the warm path's one-word list sends too (the hub document and the two Privacy documents hold photoAutoDl) */
+    red: { s12: ['a.listSendsNothing', 'b.listSendsNothing'], s13: ['p1.quiet', 'p1r.quiet', 'p2.quiet', 'p2r.quiet'], s14: ['nothingSent', 'warm.quiet', ...WARM_P(['quiet'])] } },
   { id: 't22', kind: 'pins', pins: S, file: SET_BUILT, why: 'a one-word list deletes every cap first',
     find: WORDS_LINE, replace: WORDS_LINE + ' if (words.filter(Boolean).length === 1) for (const k of Object.keys(bridge.capabilities)) delete bridge.capabilities[k];',
     /* s11: the rebuilt hub has no Notifications row. s13: the parked lists are one word, so the screen built after the re-present
        has no auto-download row (the photoAutoDl cap is gone) and no pick is made — a missing row is a false key, not a throw */
-    red: { s11: ['phone.capsKept', 'pane.capsKept'], s13: ['p1.sends0', 'p1r.sends1', 'p2.sends0', 'p2r.sends1'] } },
+    red: { s11: ['phone.capsKept', 'pane.capsKept'], s13: ['p1.sends0', 'p1r.sends1', 'p2.sends0', 'p2r.sends1'],
+      /* s14 round 4: the same on the warm path — the screen onRepresented rebuilds has no auto-download row, so no pick is made */
+      s14: WARM_P(['sends0']) } },
   { id: 't23', kind: 'pins', pins: S, file: SET_BUILT, why: 'a parked document rebuilds its hub on a push (the latch no longer stops a rebuild) — the proof of s13 `parked`',
     find: "if (exiting || rebuildQueued) return;          // no rebuild once the page is exiting (flicker guard, #199)\n    rebuildQueued = true;\n    requestAnimationFrame(() => { rebuildQueued = false; if (!exiting) rebuildHub(); });",
     replace: "if (rebuildQueued) return;\n    rebuildQueued = true;\n    requestAnimationFrame(() => { rebuildQueued = false; rebuildHub(); });",
     red: { s13: ['p1.parked'] } },
+  /* ── review round 4: C#'s load list with the word LAST takes the base path (s14 realOn / realOff) ── */
+  { id: 't24', kind: 'pins', pins: S, file: SET_BUILT, why: 'a list that ENDS in a word is read as the word alone (C#\'s load list, the word last, skips the rebuild and the flush)',
+    find: 'if (words.some(isWord) && words.every((c) => !c || isWord(c))) return;', replace: 'if (isWord(words[words.length - 1])) return;',
+    red: { s14: ['realOn.newHub', 'realOn.apply', 'realOn.toast', 'realOff.newHub', 'realOff.apply', 'realOff.toast'] } },
   /* ── the chat shell (pin a-chat) ── */
   { id: 'h1', kind: 'pins', pins: C, file: CHAT_BUILT, why: 'a re-sent Off is not taken by an open document (On → Off)',
     find: "words.includes('mediaAutoOff') ? 'off' : ", replace: "(mediaWord === 'wait' && words.includes('mediaAutoOff')) ? 'off' : ",
@@ -240,6 +270,9 @@ const BREAKS = [
     red: { k6: ['prefix', 'noExit'] } },
   { id: 'k5f', kind: 'pins', pins: K, file: TESTS, why: 'a test of the real SAutoDownload.cs is renamed (the count of tests holds)',
     find: 'public void reader_absent_is_on()', replace: 'public void reader_absent_reads_on()',
+    red: { k5: ['harness'] } },
+  { id: 'k5g', kind: 'pins', pins: K, file: TESTS, why: 'the attribute of a test of the real SAutoDownload.cs is commented out (the name and its text stand; csh no longer runs it)',
+    find: '    [TestMethod]\n    public void reader_absent_is_on()', replace: '    // [TestMethod]\n    public void reader_absent_is_on()',
     red: { k5: ['harness'] } },
   { id: 'k5e', kind: 'pins', pins: K, file: FLAGS, why: 'two unknown reads count as "no change" (an unknown copy is not re-sent as Off)',
     find: '(before == null || before != after)', replace: '(before != after)',

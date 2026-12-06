@@ -47,7 +47,8 @@
  *                   and resendWord is `resendOn && (before == null || before != after) ? MediaAutoFlags.capWord(autoWordOn,
  *                   after == true) : ""` over `bool?` reads (an unknown copy is Off); ONE log call (`Logging.info(flagsLine(state))`), fixed
  *                   words and two bits; no preference write, no file, no push. csh.csproj compiles the real SpixiFlags.cs
- *                   and the real SAutoDownload.cs, and MediaWordTests.cs holds ≥ 22 tests (the count of review round 2) and calls
+ *                   and the real SAutoDownload.cs, and MediaWordTests.cs (read through the same comment strip as every
+ *                   other key: a `// [TestMethod]` is not counted, break k5g) holds ≥ 22 tests (the count of review round 2) and calls
  *                   both word rules, the reader, the old getter and the setter; the five tests of the real
  *                   SAutoDownload.cs stand BY NAME, once each, each under its [TestMethod]:
  *                   reader_a_throwing_store_is_unknown, old_getter_a_throwing_store_is_on_inherited, reader_absent_is_on,
@@ -62,8 +63,9 @@
  *                   "setCaps" (k1 sendOnce); `prefix` — the body's text from its `{` to the call is exactly
  *                   `{ BackupPage.pushBackupStatus(this); exitLatchTick = 0; pushIgnoredRequests(); resendSettingsWord();`
  *                   and `noExit` — no `return`, `throw` or `goto` stands in that span (a statement that leaves the method
- *                   before the call is red).
- * DELIBERATE BREAKS (#802): scripts/pins-mediagate2/breaks-a.mjs — k1a–b, k2a–g, k3a–e, k4a–b, k5a–f, k6a–e (and p6w for
+ *                   before the call is red). `noExit` is a belt behind `prefix`: `prefix` fixes the whole span, so
+ *                   `noExit` cannot be red while `prefix` is green; it is kept so that a re-based `prefix` keeps the rule.
+ * DELIBERATE BREAKS (#802): scripts/pins-mediagate2/breaks-a.mjs — k1a–b, k2a–g, k3a–e, k4a–b, k5a–g, k6a–e (and p6w for
  * pins-mediagate/b-page), one edit each in a full copy of the tree.
  * Re-based for the fail-closed word (2026-12-06, after a look at the diff of the two partials, SAutoDownload.cs and the
  * MediaWordFlags block): k2 / k3 / k5 hold the new text, k2 also holds the reader; every rule above is kept.
@@ -194,7 +196,10 @@ export default async function (h) {
   const block = bodyOf(FLAGS, 'public static class MediaWordFlags'), nB = norm(block);
   const autoBlock = bodyOf(FLAGS, 'public static class MediaAutoFlags');
   const autoEnd = autoBlock ? FLAGS.indexOf(autoBlock) + autoBlock.length : -1, at = FLAGS.indexOf('public static class MediaWordFlags');
-  const proj = raw('scripts/csh/csh.csproj'), tests = raw('scripts/csh/MediaWordTests.cs');
+  const proj = raw('scripts/csh/csh.csproj');
+  /* the tests through the same comment strip as every other key (review round 4): a `// [TestMethod]` in front of a test is
+     not an attribute, so it is neither counted nor taken as the test's own (break k5g) */
+  const tests = rd('scripts/csh/MediaWordTests.cs');
   /* the five tests of review round 2 over the real SAutoDownload.cs, each by name, once, under its [TestMethod] */
   const SAD_TESTS = ['reader_a_throwing_store_is_unknown', 'old_getter_a_throwing_store_is_on_inherited', 'reader_absent_is_on', 'reader_stored_value', 'setter_stores_the_value'];
   const k5 = {

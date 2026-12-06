@@ -1,7 +1,7 @@
 /* ==== mediagate2 a-settings — Settings › Privacy "Load pictures and GIFs" shows C#'s word, and a pick sends it back ====
  * What it proves, on the BUILT Spixi/Resources/Raw/html/settings.html in jsdom, through the shell's own pushes
- * (executeUiCommand, base64 arguments: setCaps, setPhotoAutoDl, openScreen, setLockEnabled, setNickname, and for s13 C#'s
- * park and re-present: onExitRequest, setCapDev, onRepresented) and real clicks on the row, the sheet, the switch and the
+ * (executeUiCommand, base64 arguments: setCaps, setPhotoAutoDl, openScreen, setLockEnabled, setNickname, and for s13 / s14 C#'s
+ * park and re-present: onExitRequest, setLastBackup, setIgnoredRequests, setCapDev, onRepresented) and real clicks on the row, the sheet, the switch and the
  * hub's App lock switch. The page store is an in-memory localStorage the kit installs before the shell parses; "empty store" = no key.
  * The outgoing commands are captured at the Location href setter. The word is C#'s text, appended to a caps list as C#
  * appends it (",mediaAutoOn" / ",mediaAutoOff").
@@ -44,8 +44,10 @@
  *                        sends `…:0` (the empty store would read On; the shell writes no key); the reverse: Off (the page key
  *                        'off') then `,mediaAutoOn` → On in place and a pick sends `…:1`, the key stays 'off'; `listSendsNothing` (both
  *                        halves) — the one-word list itself sends nothing (a pick sends the word, the list does not).
- *   s13 the parked document — C#'s real order on a document that PARKED: onExitRequest → `ixian:back` (a second request
- *                        sends nothing: `back`); while parked the word alone, then setCapDev('0') — the parked document
+ *   s13 the parked document — C#'s real order on a document that PARKED (each loaded as C#'s onLoad pushes: the list, then
+ *                        the backup stamp and the Declined list): onExitRequest → `ixian:back` (a second request sends
+ *                        nothing: `back`); while parked the SAME stamp (setLastBackup), the SAME Declined list
+ *                        (setIgnoredRequests), the word alone, then setCapDev('0') (onRepresentedNative's order) — the parked document
  *                        sends nothing (`quiet`), and the hub does not rebuild (`p1.parked`: the dev cap of the first
  *                        list is revoked, so a document that is not latched would replace its hub) — then onRepresented.
  *                        P1 (the hub on screen at the park): On (store empty) → `,mediaAutoOff` → Privacy opened after
@@ -54,7 +56,8 @@
  *                        moves the row in place while parked (`inPlace`), onRepresented REBUILDS the screen (`rebuilt`: a
  *                        new node) and it shows the word; a pick sends it. The CONTROL (`ctl` / `ctlr`: the same order with
  *                        NO re-sent list) shows the old word and a pick sends it (`…:1` / `…:0`) — the re-sent list is
- *                        what changes the value, not the re-present itself.
+ *                        what changes the value, not the re-present itself; `ctl` holds the page key 'off' OPPOSITE to its
+ *                        word On, so a re-present that drops the word for the key is red in the control too (break t19).
  *   s14 a warm hub      — a document that is NOT parked with the hub on screen (settingsApply on): `,mediaAutoOff` keeps
  *                        the SAME hub node (`sameHub`) and sends nothing; after an App lock tap (`ixian:lock:on`; onLock
  *                        sets dirtyLock and waits for C#'s echo) `,mediaAutoOn` sends no `ixian:apply:`, shows no
@@ -62,6 +65,14 @@
  *                        (`,mediaAutoOff,encpass`) rebuilds the hub and flushes (`ixian:apply:Ana`, one toast) — on a
  *                        second document after the same tap; the empty list '' rebuilds and flushes too, on a third (the
  *                        base path; each document is dirty by its own tap, so a fault of one phase does not move another).
+ *                        `realOn` / `realOff` — C#'s LOAD list in its order with the word LAST (LOAD_LIST + `,mediaAutoOn` /
+ *                        `,mediaAutoOff`), each on its own dirty document: a new hub node, `ixian:apply:Ana`, one toast (a
+ *                        rule that reads only the last name is break t24). `warm` — the warm path's real order on a document
+ *                        that never exited (the same stamp, the same Declined list, `,mediaAutoOff`, setCapDev('0'),
+ *                        onRepresented, then three settles): the hub on screen is the SAME node and nothing is sent;
+ *                        `warm.phone` / `warm.pane` — the same order with Privacy mounted (phone; the detail pane of
+ *                        ?pane=1): the row moves in place at the word, nothing is sent, after onRepresented the row shows Off
+ *                        and a pick sends `…:0`.
  * LIMITS: jsdom lays nothing out; "shows" = the switch's aria-checked. The row's label is the English string. C#'s half
  *   (which word, when it is sent, the write of the copy) is csh MediaWordTests and pin a-cs; the real WebView's store and
  *   the real push order are the walk's. s5's "no auto-download row" holds only for a document whose caps come from setCaps
@@ -69,17 +80,27 @@
  *   mounts (the hub, Notifications) and the switches they hold in this build; a screen it does not mount is not covered. s12 / s13
  *   hold what the shell does with the one-word list (s13 in C#'s order of SpixiContentPage's re-present, phone mode only: the
  *   park is narrow-only; the pane's exit heal is not driven); that C# sends it on each re-present is pin a-cs k6 (text); not walked (no walk route changes the copy while Account is
- *   parked); the WebView order is the BE review's.
+ *   parked); the WebView order is the BE review's. The word-only rule (`words.some(isWord) && words.every(…)`) is pinned for
+ *   the lists C# sends: its two load-list shapes with the word LAST (s14 realOn / realOff) and its one-word lists `,mediaAutoOn` /
+ *   `,mediaAutoOff` (SpixiFlags.cs:1159; s12–s14). Other word-only shapes (both words with no other cap, a word with empty
+ *   entries in the middle) are not sent by C# and not pinned. LOAD_LIST is an Android build's list without the flag-gated caps
+ *   (whatsnew, topsurface, moments, addrhelp) and the dev cap. s14 `warm` sends setCapDev('0') to a document without the dev
+ *   cap (a no-op, as on a phone not in dev mode); a revoked dev cap rebuilds the hub, as before this batch.
  * Deliberate breaks (#802): scripts/pins-mediagate2/breaks-a.mjs — one edit each (the BUILT settings.html, or the source
  *   and a rebuild). */
 import { aKit, KEY } from './a-kit.mjs';
 
 const LABEL = 'Load pictures and GIFs';
+/* C#'s backup stamp (unix seconds) and Declined list, pushed at load and again, the SAME, on a re-present (s13, s14) */
+const STAMP = '1764000000', IGN = 'AbcDeclined1';
 /* a part of C#'s settings list (SettingsPage.onLoad); the word follows it as C# appends it */
 const CAPS = 'settingsApply,photoPreviews,readReceipts,typing,hideOnline,photoAutoDl';
+/* C#'s whole load list in its order (SettingsPage.xaml.cs:261-316, an Android build: the fixed caps and paymentAuth /
+   pushProvider / rate; the flag-gated whatsnew, topsurface, moments, addrhelp and the dev cap left out); the word follows it */
+const LOAD_LIST = 'settingsApply,backupInline,downloadsInline,encpass,encpassInline,globalNotifications,ignoredRequests,callRingtone,paymentAuth,pushProvider,readReceipts,typing,hideOnline,photoAutoDl,rate,hints,photoPreviews';
 
 export default async function (h) {
-  const { boot, need, settle, row } = aKit(h);
+  const { boot, need, until, settle, row } = aKit(h);
   const T = '★ mediagate2';
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -396,7 +417,7 @@ export default async function (h) {
     r.noErr = quiet(a) && quiet(b);
   });
 
-  await row(T + ' s13 the parked document: C#\'s real order on a document that PARKED (onExitRequest → ixian:back; a second request sends nothing; a cap change while parked rebuilds nothing) — the word alone, setCapDev(\'0\'), onRepresented: Privacy opened after it shows the re-sent word and a pick sends it (On → `,mediaAutoOff` → Off and …:0, no key; Off with the key \'off\' → `,mediaAutoOn` → On and …:1, the key stays); with Privacy mounted BEFORE the exit the row moves in place while parked and the screen onRepresented rebuilds shows the word; the parked document sends nothing; the CONTROL (the same order with no re-sent list) shows the old word and a pick sends it', async (r, keep) => {
+  await row(T + ' s13 the parked document: C#\'s real order on a document that PARKED (onExitRequest → ixian:back; a second request sends nothing; a cap change while parked rebuilds nothing) — the word alone, setCapDev(\'0\'), onRepresented: Privacy opened after it shows the re-sent word and a pick sends it (On → `,mediaAutoOff` → Off and …:0, no key; Off with the key \'off\' → `,mediaAutoOn` → On and …:1, the key stays); with Privacy mounted BEFORE the exit the row moves in place while parked and the screen onRepresented rebuilds shows the word; the parked document sends nothing; the CONTROL (the same order with no re-sent list; one control with the page key opposite to its word) shows the old word and a pick sends it; the re-present also pushes the same backup stamp and Declined list first, as onRepresentedNative does', async (r, keep) => {
     const hubOf = (s) => s.d.querySelector('.c-settings--hub');
     /* the park: HomePage asks the pane to close; the shell answers ixian:back and latches */
     const park = async (s, pre) => {
@@ -407,10 +428,15 @@ export default async function (h) {
       await settle(s);
       r[pre + 'back'] = same(s.sent.slice(n0), ['ixian:back']);
     };
-    /* C#'s re-present (SpixiContentPage: onRepresentedNative, then onRepresented): SettingsPage sends the word alone
-       (resendSettingsWord; none for the control), then setCapDev; `quiet` = the parked document sent nothing */
+    /* C#'s onLoad pushes after its setCaps (SettingsPage.xaml.cs:316-319): the backup stamp and the Declined list */
+    const loaded = async (opts) => { const s = await open(keep, opts); s.push('setLastBackup', STAMP); s.push('setIgnoredRequests', IGN); await settle(s); return s; };
+    /* C#'s re-present (SpixiContentPage: onRepresentedNative, then onRepresented; SettingsPage.xaml.cs:1452-1470): the SAME
+       stamp (pushBackupStatus), the SAME Declined list (pushIgnoredRequests), the word alone (resendSettingsWord; none for the
+       control), then setCapDev; `quiet` = the parked document sent nothing */
     const represent = async (s, pre, word) => {
       const n0 = s.sent.length;
+      s.push('setLastBackup', STAMP);
+      s.push('setIgnoredRequests', IGN);
       if (word) s.push('setCaps', word);
       s.push('setCapDev', '0');
       await settle(s);
@@ -422,7 +448,7 @@ export default async function (h) {
     const LIST_ON = CAPS + ',dev,mediaAutoOn', LIST_OFF = CAPS + ',dev,mediaAutoOff';
 
     /* P1 — the hub on screen at the park; Privacy opened after the re-present */
-    const p1 = await open(keep, { caps: LIST_ON });
+    const p1 = await loaded({ caps: LIST_ON });
     const h0 = hubOf(p1);
     await park(p1, 'p1.');
     const shown1 = await represent(p1, 'p1.', ',mediaAutoOff');
@@ -432,7 +458,7 @@ export default async function (h) {
     r['p1.off'] = isOn(p1) === false;
     r['p1.sends0'] = same(await pickIf(p1, 'always', 'Always'), ['ixian:photoAutoDl:always:0']);
     r['p1.noKey'] = !p1.store.has(KEY);
-    const p1r = await open(keep, { caps: LIST_OFF, store: new Map([[KEY, 'off']]) });
+    const p1r = await loaded({ caps: LIST_OFF, store: new Map([[KEY, 'off']]) });
     await park(p1r, 'p1r.');
     await (await represent(p1r, 'p1r.', ',mediaAutoOn'))();
     await openPrivacy(p1r);
@@ -440,14 +466,15 @@ export default async function (h) {
     r['p1r.sends1'] = same(await pickIf(p1r, 'wifi', 'Wi-Fi only'), ['ixian:photoAutoDl:wifi:1']);
     r['p1r.keyKept'] = p1r.store.get(KEY) === 'off';
 
-    /* the CONTROL — no re-sent list: the parked document keeps the old word, and a pick would send it */
-    const c = await open(keep, { caps: LIST_ON });
+    /* the CONTROL — no re-sent list: the parked document keeps the old word, and a pick would send it. `ctl` holds the page
+       key 'off' OPPOSITE to its word On, so a re-present that forgot the word (the key decides) turns the control itself red */
+    const c = await loaded({ caps: LIST_ON, store: new Map([[KEY, 'off']]) });
     await park(c, 'ctl.');
     await (await represent(c, 'ctl.', ''))();
     await openPrivacy(c);
     r['ctl.staleOn'] = isOn(c) === true;
     r['ctl.sends1'] = same(await pickIf(c, 'always', 'Always'), ['ixian:photoAutoDl:always:1']);
-    const cr = await open(keep, { caps: LIST_OFF, store: new Map([[KEY, 'off']]) });
+    const cr = await loaded({ caps: LIST_OFF, store: new Map([[KEY, 'off']]) });
     await park(cr, 'ctlr.');
     await (await represent(cr, 'ctlr.', ''))();
     await openPrivacy(cr);
@@ -455,7 +482,7 @@ export default async function (h) {
     r['ctlr.sends0'] = same(await pickIf(cr, 'wifi', 'Wi-Fi only'), ['ixian:photoAutoDl:wifi:0']);
 
     /* P2 — Privacy mounted BEFORE the exit: the row moves in place while parked; onRepresented rebuilds the screen */
-    const p2 = await open(keep, { caps: LIST_ON });
+    const p2 = await loaded({ caps: LIST_ON });
     await openPrivacy(p2);
     const m2 = media(p2);
     r['p2.on'] = isOn(p2) === true;
@@ -467,7 +494,7 @@ export default async function (h) {
     r['p2.off'] = isOn(p2) === false;
     r['p2.sends0'] = same(await pickIf(p2, 'always', 'Always'), ['ixian:photoAutoDl:always:0']);
     r['p2.noKey'] = !p2.store.has(KEY);
-    const p2r = await open(keep, { caps: LIST_OFF, store: new Map([[KEY, 'off']]) });
+    const p2r = await loaded({ caps: LIST_OFF, store: new Map([[KEY, 'off']]) });
     await openPrivacy(p2r);
     const m2r = media(p2r);
     r['p2r.off'] = isOn(p2r) === false;
@@ -482,7 +509,7 @@ export default async function (h) {
     r.noErr = [p1, p1r, c, cr, p2, p2r].every(quiet);
   });
 
-  await row(T + ' s14 a warm hub: a document that is NOT parked, with the hub on screen (settingsApply on) — the list `,mediaAutoOff` keeps the SAME hub node and sends nothing; after the App lock tap (dirty, waiting for C#\'s echo) the list `,mediaAutoOn` sends no ixian:apply:, shows no "Settings saved" toast and keeps the hub; a list with the word AND another cap (`,mediaAutoOff,encpass`) rebuilds the hub and flushes (ixian:apply:<nick>, the toast) — on a second document after the same tap; the empty list \'\' does the same on a third', async (r, keep) => {
+  await row(T + ' s14 a warm hub: a document that is NOT parked, with the hub on screen (settingsApply on) — the list `,mediaAutoOff` keeps the SAME hub node and sends nothing; after the App lock tap (dirty, waiting for C#\'s echo) the list `,mediaAutoOn` sends no ixian:apply:, shows no "Settings saved" toast and keeps the hub; a list with the word AND another cap (`,mediaAutoOff,encpass`) rebuilds the hub and flushes (ixian:apply:<nick>, the toast) — on a second document after the same tap; the empty list \'\' does the same on a third; C#\'s load list with the word LAST (`mediaAutoOn`, `mediaAutoOff`) does the same, each on its own dirty document; the warm path\'s real order (the same stamp, the same Declined list, the word alone, setCapDev(\'0\'), onRepresented) keeps the hub node and sends nothing, and with Privacy mounted (phone, pane) moves the row in place and a pick sends the new word', async (r, keep) => {
     const hubOf = (s) => s.d.querySelector('.c-settings--hub');
     const lock = (s) => [...s.d.querySelectorAll('.c-settings--hub .c-settings__switch')].find((x) => x.getAttribute('aria-label') === 'App lock') || null;
     const applies = (s, from) => s.sent.slice(from).filter((x) => x.startsWith('ixian:apply:'));
@@ -537,6 +564,63 @@ export default async function (h) {
     await settle(e);
     r['empty.apply'] = same(applies(e, n), ['ixian:apply:Ana']);
     r['empty.toast'] = toasts(e) === 1;
-    r.noErr = quiet(s) && quiet(c) && quiet(e);
+    /* review round 4 (1): C#'s LOAD list in its own order with the word LAST (SettingsPage.xaml.cs:261-316) takes the base path
+       — a rebuild and the flush — with `mediaAutoOn` and with `mediaAutoOff`, each on its own document made dirty by its own tap.
+       A rule that read only the LAST name ("a list that ends in a word is the word alone") is red here (break t24). */
+    const real = [];
+    for (const [k, word] of [['realOn.', ',mediaAutoOn'], ['realOff.', ',mediaAutoOff']]) {
+      const x = await warm();
+      real.push(x);
+      const x0 = hubOf(x);
+      await tap(x, k);
+      n = x.sent.length;
+      x.push('setCaps', LOAD_LIST + word);
+      r[k + 'newHub'] = await until(() => hubOf(x) && hubOf(x) !== x0);
+      await settle(x);
+      r[k + 'apply'] = same(applies(x, n), ['ixian:apply:Ana']);
+      r[k + 'toast'] = toasts(x) === 1;
+    }
+    /* review round 4 (2): the WARM path's real order on a document that never exited (C#'s onRepresentedNative, then the base
+       class's onRepresented): the SAME stamp, the SAME Declined list, the word alone, setCapDev('0') (no dev cap: a no-op),
+       onRepresented — then a few frames. The hub on screen keeps its node (no rebuild one frame after onRepresented) and
+       nothing is sent; with Privacy mounted (phone, and the detail pane of ?pane=1) the row moves in place at the word and a
+       pick after onRepresented sends the new word. */
+    const reOrder = async (x, word) => { x.push('setLastBackup', STAMP); x.push('setIgnoredRequests', IGN); x.push('setCaps', word); x.push('setCapDev', '0'); };
+    const frames = async (x) => { for (let i = 0; i < 3; i += 1) await settle(x); };
+    const w = await warm();
+    w.push('setLastBackup', STAMP);
+    w.push('setIgnoredRequests', IGN);
+    await frames(w);
+    const w0 = hubOf(w);
+    n = w.sent.length;
+    await reOrder(w, ',mediaAutoOff');
+    w.push('onRepresented');
+    await frames(w);
+    r['warm.sameHub'] = !!w0 && hubOf(w) === w0 && w0.isConnected;
+    r['warm.quiet'] = w.sent.length === n;
+    const warmP = [];
+    for (const [k, query] of [['warm.phone.', ''], ['warm.pane.', 'pane=1']]) {
+      const x = keep(await boot('settings.html', { query }));
+      warmP.push(x);
+      x.push('setCaps', CAPS);
+      x.push('setPhotoAutoDl', 'off');
+      x.push('setNickname', 'Ana');
+      x.push('setLastBackup', STAMP);
+      x.push('setIgnoredRequests', IGN);
+      await frames(x);
+      await openPrivacy(x);
+      const m0 = media(x);
+      r[k + 'on'] = isOn(x) === true && (!query || !!m0.closest('.sd-detail'));   // the empty store under a list of neither word
+      n = x.sent.length;
+      await reOrder(x, ',mediaAutoOff');
+      await settle(x);
+      r[k + 'inPlace'] = isOn(x) === false && media(x) === m0;
+      x.push('onRepresented');
+      await frames(x);
+      r[k + 'quiet'] = x.sent.length === n;
+      r[k + 'off'] = isOn(x) === false;
+      r[k + 'sends0'] = same(autoRow(x) ? await pick(x, 'always', 'Always') : ['<no auto-download row>'], ['ixian:photoAutoDl:always:0']);
+    }
+    r.noErr = [s, c, e, ...real, w, ...warmP].every(quiet);
   });
 }

@@ -2551,6 +2551,10 @@
       mediaWord = words.includes('mediaAutoOff') ? 'off' : (words.includes('mediaAutoOn') ? 'on' : (mediaWord === 'wait' ? 'none' : mediaWord));
       const mediaSwitch = (paneMode ? detailWrap : root).querySelector('.c-settings-privacy .c-settings__switch');
       if (mediaSwitch) mediaSwitch.setAttribute('aria-checked', String(mediaRowOn()));
+      /* A list of the word alone (C#'s send on a re-present) grants no cap that a build or the save gate reads: no
+         rebuild and no save flush, so a hub on screen is not replaced and no edit is saved without a user act. */
+      const isWord = (c) => c === 'mediaAutoOn' || c === 'mediaAutoOff';
+      if (words.some(isWord) && words.every((c) => !c || isWord(c))) return;
       // iOS-20 (#283): the hub's Change-password row visibility reads
       // bridge.cap('encpass') at BUILD time — if the hub happened to render
       // before this push landed (boot ordering), rebuild so the row appears.

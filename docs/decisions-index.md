@@ -706,7 +706,7 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2318 🟡 | Six Developer rows (`SwitchRowRules`): `mediaautoword`, `mediasettings`, `mediaresend`, `memcollect`, `cachetrim`, `invskipblock`; dev mode on + 0 / 1; the second argument of `setFlagsDevSafety`; 1 = ON. |
 | #2319 | `walk-switches.sh` stays as "Debug builds only" (names #2257; #2174). |
 | #2320 | Item 0: the chat-shell pin's fixed boot wait crashed the whole smoke; condition waits, no throw leaves the module; the harness finding for a later batch. |
-| #2321 | The proofs: 31 smoke rows, csh +22, breaks 51 / 22 / 24, six re-based pins. |
-| #2322 | The base (`a522c5c6`), the baseline in two parts, the numbers, R1 +71 / +70. |
+| #2321 | The proofs: 34 smoke rows, csh +27, breaks 64 / 22 / 24, six re-based pins. |
+| #2322 | The base (`a522c5c6`), the baseline in two parts, the numbers, R1 +94 / +70 (the review fixes). |
 | #2323 | The review (#46). |
 | #2324 | Session `mediagate2` — the record (the first run stopped on the Fable limit; resumed from the saved patches). |

@@ -6,7 +6,8 @@
 
 **Look here first:** `src/shells/settings.html:763-764` (`mediaWord`, `mediaRowOn()`), `:1692-1694` (`sendAutoDl`), `:1834`
 (the row), `:1850` (the user's flip), `:2543-2553` (`setCaps`) · `Spixi/Pages/Settings/SettingsPage.xaml.cs:316` (the caps line,
-edited in place) · `Spixi/Pages/Settings/SettingsPage.MediaWord.cs` (`mediaWordCap()`) · `Spixi/Utils/SpixiFlags.cs:1172`
+edited in place), `:1458` (`onRepresentedNative`: the call of `resendSettingsWord()`, edited in place) ·
+`Spixi/Pages/Settings/SettingsPage.MediaWord.cs` (`mediaWordCap()`, `resendSettingsWord()`) · `Spixi/Utils/SpixiFlags.cs:1172`
 (`MediaWordFlags`).
 
 **DECISIONS:** #2316, #2317 (this batch) · #2286 (the question: the Settings row reads the page store and fills C#'s copy) ·
@@ -41,6 +42,15 @@ private static string mediaWordCap() => MediaWordFlags.settingsWord(MediaWordFla
 reads the copy with `SAutoDownload.loadPicturesRead` (null on a failed read) and gives the Off word for "unknown": a failed read
 shows the row Off and makes a pick send `:0`, never `:1` (found by two readers in review; without it a failed read became a
 stored On at the next pick).
+**Again on every re-present (review round 2).** A parked Account page (#315) is shown again WITHOUT `onLoad`. Without a new
+word its document would keep the word of its load for the life of the process: an On that another Settings document set Off
+since (a narrow desktop race leaves two Settings documents; a pick in the parked one would send that On back and raise the
+copy), or the Off of one failed read. So `onRepresentedNative` calls `resendSettingsWord()`: a list of the ONE word of a new
+read on the same `setCaps` push (`",mediaAutoOn"` / `",mediaAutoOff"`; the shell skips the empty first entry, sets the word,
+moves the mounted row in place; the phone document's rebuild runs in the `onRepresented` that follows). With the switch OFF the
+word is `""` and nothing is sent (the old path). The pushes run in call order before `onRepresented`; a pick in the few
+milliseconds between the reveal and the script still carries the old word (it needs the auto-download sheet open at that
+instant). One log line on a failure: `resendSettingsWord failed: <exception type>`.
 The settings shell keeps ONE state, `mediaWord`, set only from the `setCaps` argument (never from `SPIXI_ENV.capabilities`):
 
 | State | When | The row shows | A pick sends `:<0\|1>` |
@@ -54,8 +64,10 @@ place. The user's flip: the key is written first (a failed write fails the switc
 with the cap, the word becomes `next` and `sendAutoDl` carries it.
 
 ## What a wrong word could do
-- A forged or wrong `mediaAutoOn` in the Settings list: the row shows On and a pick sends `:1` — C#'s copy was already On
-  (the word IS C#'s copy); nothing changes. The chat page still applies the stricter of its word and its key (P134).
+- A wrong `mediaAutoOn` in the Settings list (C#'s copy Off): the row shows On and a pick sends `:1` — that raises the copy.
+  Only C# (`:316`, `resendSettingsWord`) or script inside the Settings document can produce a word, and such script can send
+  the verb itself (inherited). A STALE word (the copy changed since the word was sent) is the case that the re-present send
+  closes; the word is C#'s copy at the document's load or last re-present, then the user's own flips in this document. The chat page still applies the stricter of its word and its key (P134).
 - A missing word (the switch OFF, an older exe): the old path, word for word (the `none` state).
 - No `setCaps` at all: the row shows Off and no send is possible (no cap).
 - The word carries one bit the account already set; no page value, address or account data. No new log line in this half
@@ -69,8 +81,13 @@ with the cap, the word becomes `next` and `sendAutoDl` carries it.
 - With the switch OFF it can do what it could before this batch.
 
 ## Recorded limits
+- Developer mode only: with `flagMediaAutoWord` OFF (stored 0) and this switch ON, the chat pages get no word and obey the page
+  key alone (absent = On), while the Settings row shows C#'s copy (Off for a new account): the row can say Off while a chat
+  loads pictures. The base showed the key in both places. Each switch stays its own (#1478); walk card W-AUTOOFF makes this
+  state on purpose.
 - The user's flip: the shell's word becomes the flipped value at once; C# sends no word back after the write. If C#'s write
-  fails, the row shows the flip while C#'s copy keeps the old value until the Settings page loads again (the next pick sends
+  fails, the row shows the flip while C#'s copy keeps the old value until the Settings page is shown again or loads again (then the row shows C#'s value — route R4 when the
+  flip was an Off; until then the next pick sends
   the flipped value again, the user's own choice). A flip whose page-store write throws fails back and sends nothing
   (inherited; with C# as the source an Off could be sent anyway — a later item).
 - With no `setCaps` at all (a lost push, a browser preview) the row stays Off and a flip writes the key only (no cap).

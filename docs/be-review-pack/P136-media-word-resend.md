@@ -29,7 +29,9 @@ if (!isDisposed && friend != null && selfAvatarDoc && word.Length > 0) Utils.sen
 - The copy is read before and BACK after the write with `SAutoDownload.loadPicturesRead` (null = the read failed). Fail
   closed: the word is On only when the read-back said On; an unknown read-back gives Off; an unknown read forces a send (a word
   a page already has changes nothing in its shell). Two known reads that agree (no change, or a failed write) tell no page.
-- Nothing is sent when the switch is OFF or when there is no word (`MediaAutoFlags.AutoWord` OFF).
+- Nothing is sent when the switch is OFF or when there is no word (`MediaAutoFlags.AutoWord` OFF). With `Resend` OFF the
+  verb's write is as before; the copy is still read two times around it (on a throwing store two log lines with the exception
+  TYPE at most), and nothing is sent.
 - One computation: the rule that csh `MediaWordTests` runs is the word the pages send.
 - `selfAvatarDoc` is set in `SingleChatPage.onLoad` (`:1812`) in the same main-thread call that sends the document's own
   `setCaps` (`:2052`), and it is never reset: it means "a document of this page ran `onLoad`". A page none of whose

@@ -65,4 +65,36 @@ file areas; P137) · E1 MINOR-2 / E2 NIT-2 (C# sends no word back after the flip
 at HEAD; the first-switch position, held by pin s7) · S NIT-4 (inherited: a flip whose page-store write throws sends nothing) ·
 `src/components/settings-screens.js` comments (outside the file areas).
 
-**Round 2**: (written when it closes)
+**Final-tree smoke, try 1 of 2** (`d1f171c9`, the base `a3d501cb` merged in): the run reached its end — 8176 rows, 8175 pass, 1 red =
+`fixb4 1 (d)` (`pins-fixb4/a-slide4`, a fixed-wait timing row of a module this batch did not change; alone `pass=6 fail=0` two times of
+two). The split proof of #2179 (2) holds for that tree.
+
+**Round 2** (`d1f171c9`; five fresh read-only readers at high effort; the counts of § 1 and § 2 are those of round 1 — after round 1:
+`MediaWordTests` 17, `breaks-a` 51, `breaks-b` 22, CSH 1137):
+
+| Reader | Model | MAJOR · MINOR · NIT | Verdict |
+|---|---|---|---|
+| S security-only | Claude Fable 5.2 | 0 · 2 · 6 | CLEAN |
+| E1 `src/shells/settings.html` privacy row | Claude Fable 5.2 | 0 · 1 · 3 | CLEAN |
+| E2 the C# that sends the word | Claude Fable 5.2 | 0 · 0 · 4 | CLEAN |
+| F the round-1 fixes, pins, the merge, size | Claude Opus | 0 · 1 · 5 | CLEAN |
+| D records | Claude Opus | 0 · 6 · 11 | CLEAN |
+
+Fixed after round 2 (commits `b425848b`, `d1c8daa6`, `c1c4e82c` and the records commit after them): S MINOR-1 / MINOR-2 / E1 NIT-2 —
+a parked Account page is shown again without `onLoad`, so its word could stay stale (an On set Off since in another Settings document,
+which a pick would send back; the Off of one failed read): C# sends the word again on every re-present (`resendSettingsWord()`,
+`SettingsPage.MediaWord.cs`, called on the existing line `SettingsPage.xaml.cs:1458`; a Claude Fable 5.2 builder) · F MINOR — the reader
+`loadPicturesRead` in the file's own format (R1 now +94 against +70, counted without packing, #2322) · E2 NIT-3 (the comment) · E1 MINOR
+(s11: the in-place move touches no other switch; break t15) · E1 NIT-1 (s11: the old path of a mounted row; break t16) · s12 (a one-word
+list of a re-present) · F NIT (break c12) · E2 NIT-1 (`SAutoDownload.cs` compiled in csh, 5 tests, breaks c13–c16) · the a-cs re-base
+(k2, k4, new k6, breaks k6a–d, k2g) · the hash re-base of `pins-defaultsb/a-defaults` (`661fda2f…` → `a4bb7c0e…`, one line in place) ·
+D MINOR-1 … 6, NIT-7 … 17, F NIT-1 … 3, S NIT-1 … 6, E2 NIT-2, NIT-4 (records: the R4 wording of the gate row and P135, the walk's Off
+steps, the merged base in the handoff and the status log, the codeqlfix sub-block back in its entry, the contract, line numbers, the
+counts, the dev-only combinations). Numbers after the fixes: `pins-mediagate2` 34 rows (pass 34), CSH `pass=1142 fail=0`
+(= 1115 + 27), `breaks-a` 64 / 64, `breaks-b` 22 / 22, `pins-mediagate/breaks` 24 / 24, both `--check` gates ✓, `size-check` PASS.
+Recorded, not changed: F NIT (`scripts/pins-codeqlfix/source-files.mjs` still exempts `pins-mediagate` / `pins-memlean`; outside the
+file areas, for a later tooling batch) · S residual of the fix (a pick in the few milliseconds between the reveal and the re-present
+script still carries the old word; it needs the auto-download sheet open at that instant; P135) · the walk does not make a parked
+re-present with a changed copy; the pins hold it (s12, k6).
+
+**Round 3**: (written when it closes)

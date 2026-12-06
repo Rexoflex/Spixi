@@ -10,9 +10,9 @@ P135–P137; P138 stays empty). The main chat gives the next block; it writes th
   the compare link `https://github.com/Rexoflex/Spixi/compare/redesign/frontend...work/mediagate2?expand=1` (the title and the
   description to paste are in `claude/session-mediagate2-status.md` and in Mission Control) · merge = Damir (a merge commit, #1505).
 - CI (`redesign-ci`): not run at the time of this commit — it runs on the pull request that Damir opens.
-- Smoke: the final tree (the merged tree) — 8176 rows = 8145 of the base + 31, by the split proof of #2179 (2): `docs/review-brief-mediagate2.md` § 5 (the integrated tree before review, on `a522c5c6`: `smoke test CLEAN — 8144
+- Smoke: the final tree (the merged tree) — 8179 rows = 8145 of the base + 34 (try 1 of 2 ran on `d1f171c9` with 8176 = 8145 + 31; the try on the final tree: brief § 5), by the split proof of #2179 (2): `docs/review-brief-mediagate2.md` § 5 (the integrated tree before review, on `a522c5c6`: `smoke test CLEAN — 8144
   pass` = 8113 + 31) · cloud twin, `npm ci` → jsdom 29.1.1, `../Ixian-Core` @ `097341a`, .NET SDK 10.0.115,
-  `TZ=America/Los_Angeles` · CSH **1137** (= 1115 + 22).
+  `TZ=America/Los_Angeles` · CSH **1142** (= 1115 + 27).
 - Checks: `build-shells --check` ✓ · `build-locales --check` ✓ · `cs-syntax-check` ✓ (the Fable builder) · `size-check` PASS.
 - Review: `docs/review-brief-mediagate2.md` § 5 · models: lead Claude Opus; builders Claude Opus (item 0, item B, the rest of
   item A's tests, the pin re-bases) and Claude Fable 5.2 (item A's code, first run, and its review fix); readers Claude Fable 5.2
@@ -27,7 +27,7 @@ P135–P137; P138 stays empty). The main chat gives the next block; it writes th
 ## 1 · What this session did
 | Item | Result | Evidence | DoD row |
 |---|---|---|---|
-| A1 the Settings word | the row "Load pictures and GIFs" shows C#'s copy (Off before the first list, Off when C# cannot read it); a pick sends it back; only the user's flip changes it | `src/shells/settings.html:763-764`, `:1692-1694`, `:1834`, `:1850`, `:2551-2553`; `SettingsPage.xaml.cs:316`; `SettingsPage.MediaWord.cs`; pins `a-settings`, `a-cs`; csh `MediaWordTests`; #2316; P135 | — |
+| A1 the Settings word | the row "Load pictures and GIFs" shows C#'s copy (Off before the first list, Off when C# cannot read it; sent again each time a parked Account page is shown again, review round 2); a pick sends it back; only the user's flip changes it | `src/shells/settings.html:763-764`, `:1692-1694`, `:1834`, `:1850`, `:2551-2553`; `SettingsPage.xaml.cs:316`; `SettingsPage.MediaWord.cs`; pins `a-settings`, `a-cs`; csh `MediaWordTests`; #2316; P135 | — |
 | A2 the re-send | the Settings verb's write tells every open chat page the ONE fail-closed word | `SettingsPage.MediaWord.cs` `writeLoadPictures`; `SingleChatPage.MediaWord.cs`; pin `a-chat`; #2317; P136 | — |
 | B the Developer rows | six rows, the switch door of the walks; `walk-switches.sh` kept as Debug-only | `SwitchRowRules.cs`; `DevPage.xaml.cs:278-286`, `:427-442`; `src/shells/dev.html`; pins `b-dev`, `b-cs`; csh `SwitchRowTests`; #2318, #2319; P137 | — |
 | 0 the crashing pin | condition waits; no throw leaves the module | `scripts/pins-mediagate/a-shell.mjs`; #2320 | — |
@@ -57,7 +57,7 @@ Outcome: a user who set "Load pictures and GIFs" Off sees Off in Settings on an 
 - In the default configuration (S20G ON) the re-send reaches no page; an Off → On re-send does not replay skipped offer
   previews; `SingleChatPage.onLoad` builds its own word from the getter that is On on a failed read (P136; P134 route 4).
 - The comment of `src/components/settings-screens.js:966-987` still calls the media row frontend-only (outside the file areas).
-- R1 +71 against +70 (#2322).
+- R1 +94 against +70 (#2322: the review fixes, counted without packing).
 
 ## 6 · Lessons (also appended to docs/lessons.md)
 - L379 — a jsdom pin waits for the shell's ready signal and keeps every throw inside the module (#2320).

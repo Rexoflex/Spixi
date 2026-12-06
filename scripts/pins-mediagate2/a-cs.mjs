@@ -8,7 +8,8 @@
  * Windows compile hold those). k2 `reader` holds the reader's text; its behaviour is run in csh. k1's line limits are upper limits (the two page files may shrink). k3's `docField` holds
  * the text between two statements of onLoad, not the thread the page runs on. k6 holds the call's PLACE in onRepresentedNative
  * and the body of resendSettingsWord; it cannot prove that the base class runs onRepresentedNative on every re-present of the
- * parked page, that the push reaches a loaded document, or its order at run time against a pick the user makes (the walk). k4 walks Spixi/**.cs; it sees the shapes
+ * parked page, that the push reaches a loaded document, or its order at run time against a pick the user makes (not walked: no walk route changes the copy while Account is parked;
+ * the WebView order is the BE review's). k4 walks Spixi/**.cs; it sees the shapes
  * `SAutoDownload.loadPictures =`, `onMediaWordChanged`, `MediaWordFlags.<name>` and the two key literals only. What the two
  * shells do with the word is pins a-settings and a-chat; the VALUE of the copy at run time is the walk's.
  *   k1 two lines  — SettingsPage.xaml.cs: in onLoad the statement before the ONE setCaps push of the page is

@@ -45,7 +45,8 @@
  *   the real push order are the walk's. s5's "no auto-download row" holds only for a document whose caps come from setCaps
  *   (C# sets no SPIXI_ENV). Promise, message and network waits of the page are not driven. s11 (a) covers the screens it
  *   mounts (the hub, Notifications) and the switches they hold in this build; a screen it does not mount is not covered. s12
- *   holds what the shell does with the one-word list; that C# sends it on each re-present is pin a-cs k6 (text) and the walk.
+ *   holds what the shell does with the one-word list; that C# sends it on each re-present is pin a-cs k6 (text); not walked (no walk route changes the copy while Account is
+ *   parked); the WebView order is the BE review's.
  * Deliberate breaks (#802): scripts/pins-mediagate2/breaks-a.mjs — one edit each (the BUILT settings.html, or the source
  *   and a rebuild). */
 import { aKit, KEY } from './a-kit.mjs';

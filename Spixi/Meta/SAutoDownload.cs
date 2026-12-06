@@ -75,6 +75,20 @@ namespace SPIXI.Meta
         }
 
         /// <summary>The copy, or null when the read throws (logged by TYPE): unknown, for a caller that fails closed.</summary>
-        public static bool? loadPicturesRead { get { try { return Preferences.Default.Get(KEY_LOAD_PICTURES, true); } catch (Exception e) { Logging.error("SAutoDownload.loadPicturesRead get failed: " + e.GetType().Name); return null; } } }
+        public static bool? loadPicturesRead
+        {
+            get
+            {
+                try
+                {
+                    return Preferences.Default.Get(KEY_LOAD_PICTURES, true);
+                }
+                catch (Exception e)
+                {
+                    Logging.error("SAutoDownload.loadPicturesRead get failed: " + e.GetType().Name);
+                    return null;
+                }
+            }
+        }
     }
 }

@@ -1455,7 +1455,7 @@ namespace SPIXI
         {
             BackupPage.pushBackupStatus(this);
             exitLatchTick = 0;   // ★ S14 #46 r1 (MIN-1): a re-presented Account may exit again
-            pushIgnoredRequests();   // ★ #983 (review r1, MINOR-5): a decline made while Account was parked
+            pushIgnoredRequests(); resendSettingsWord();   // ★ #983 (review r1, MINOR-5): a decline made while Account was parked; the MediaWord partial: the Settings word again on a re-present
             // ★ S9 (loop m6): dev mode is toggled on the HOME shell; a parked Account keeps
             // the caps of its onLoad. Re-grant the `dev` cap on every re-present so the row
             // appears (or leaves) with the preference, not with the next cold load.

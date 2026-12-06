@@ -1,0 +1,262 @@
+// EXECUTED: the REAL MediaWordFlags of Spixi/Utils/SpixiFlags.cs (read, of, the two lazy properties, flagsLine, resendWord) over
+// the stubbed Preferences / Logging of Stubs.cs + StubsS16.cs, with the REAL MediaAutoFlags.capWord beside it.
+// Shown here: the two switches (their keys, absent = ON, a stored 0 acts only in dev mode, each its own key only, a throwing
+// store = ON); the [FLAGS] line (fixed words, 0|1); the lazy read with ONE line per process; the settings word per switch and
+// copy; the re-send rule: nothing is sent when the copy did not change, when the Resend switch is OFF, or when there is no
+// word (MediaAutoFlags.AutoWord OFF), else the word of the NEW copy.
+// NOT shown: the two partials (SettingsPage.MediaWord.cs, SingleChatPage.MediaWord.cs) and the two edited lines of
+// SettingsPage.xaml.cs are MAUI-bound and not compiled here — that they call these members is pins-mediagate2/a-cs (text);
+// what the two shells do with the word is pins-mediagate2/a-settings and a-chat.
+// DELIBERATE BREAKS: scripts/pins-mediagate2/breaks-a.mjs (c1 … c9), one mutation each in a copy, then node scripts/run-csh.mjs.
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using System.Text.RegularExpressions;
+using Microsoft.Maui.Storage;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using SPIXI;
+
+[TestClass]
+public class MediaWordTests
+{
+    private static Preferences P => Preferences.Default;
+    private static List<string> Lines => IXICore.Meta.Logging.lines;
+
+    private static void freshProcess()
+    {
+        typeof(MediaWordFlags).GetField("state", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, -1);
+        typeof(MediaAutoFlags).GetField("state", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, -1);
+        Lines.Clear();
+    }
+
+    /** One body over its own preference dictionary; the dictionary found is put back. */
+    private static void store(Action body)
+    {
+        var before = new Dictionary<string, string>(P.d);
+        try { P.d.Clear(); freshProcess(); body(); }
+        finally { P.d.Clear(); foreach (var kv in before) P.d[kv.Key] = kv.Value; freshProcess(); }
+    }
+
+    private static int readWith(bool? dev, int? word, int? resend)
+    {
+        P.d.Clear();
+        if (dev != null) P.Set("devMode", dev.Value);
+        if (word != null) P.Set(MediaWordFlags.SettingsWordKey, word.Value);
+        if (resend != null) P.Set(MediaWordFlags.ResendKey, resend.Value);
+        Lines.Clear();
+        int b = MediaWordFlags.read();
+        Assert.AreEqual(0, Lines.Count, "read() logs nothing");
+        return b;
+    }
+
+    /* ===================== the two switches ===================== */
+
+    [TestMethod]
+    public void flags_keys()
+    {
+        Assert.AreEqual("flagMediaSettingsWord", MediaWordFlags.SettingsWordKey);
+        Assert.AreEqual("flagMediaWordResend", MediaWordFlags.ResendKey);
+    }
+
+    [TestMethod]
+    public void flags_absent_is_on()
+    {
+        store(() =>
+        {
+            foreach (bool? dev in new bool?[] { null, false, true })
+            {
+                Assert.AreEqual(3, readWith(dev, null, null), "no key (dev " + dev + ") → both ON");
+            }
+            foreach (int v in new[] { 1, 2, -1, int.MaxValue, int.MinValue })
+            {
+                Assert.AreEqual(3, readWith(true, v, v), "stored " + v + " in dev mode → both ON: only a 0 turns one off");
+            }
+        });
+    }
+
+    [TestMethod]
+    public void flags_stored_zero_acts_only_in_dev_mode()
+    {
+        store(() =>
+        {
+            Assert.AreEqual(2, readWith(true, 0, null), "dev on + settings 0 → the settings word OFF, the re-send ON");
+            Assert.AreEqual(1, readWith(true, null, 0), "dev on + resend 0 → the re-send OFF, the settings word ON");
+            Assert.AreEqual(0, readWith(true, 0, 0), "dev on + both 0 → both OFF");
+            Assert.AreEqual(3, readWith(false, 0, 0), "dev off + both 0 → both ON");
+            Assert.AreEqual(3, readWith(null, 0, 0), "dev absent + both 0 → both ON");
+        });
+    }
+
+    [TestMethod]
+    public void flags_bits_from_stored_values()
+    {
+        Assert.AreEqual(3, MediaWordFlags.of(false, 0, 0), "dev off: a stored 0 does not act");
+        Assert.AreEqual(0, MediaWordFlags.of(true, 0, 0));
+        Assert.AreEqual(1, MediaWordFlags.of(true, 1, 0), "bit 1 = the settings word");
+        Assert.AreEqual(2, MediaWordFlags.of(true, 0, 1), "bit 2 = the re-send");
+        Assert.AreEqual(3, MediaWordFlags.of(true, 1, 1));
+    }
+
+    [TestMethod]
+    public void flags_own_switches()
+    {
+        store(() =>
+        {
+            P.d.Clear();
+            P.Set("devMode", true);
+            P.Set(MediaAutoFlags.AutoWordKey, 0);
+            P.Set(ImgurlFlags.MediaOriginKey, 0);
+            P.Set(MemoryFlags.CacheTrimKey, 0);
+            Assert.AreEqual(3, MediaWordFlags.read(), "another switch's stored 0 leaves both ON");
+            P.d.Clear();
+            P.Set("devMode", true);
+            P.Set(MediaWordFlags.SettingsWordKey, 0);
+            P.Set(MediaWordFlags.ResendKey, 0);
+            Assert.AreEqual(0, MediaWordFlags.read(), "their own 0 turns each off");
+            Assert.AreEqual(1, MediaAutoFlags.read(), "…and leaves the chat word's switch ON");
+        });
+    }
+
+    /** The stub throws by a null dictionary, so the FIRST read (devMode) throws. */
+    [TestMethod]
+    public void flags_a_throwing_store_is_on()
+    {
+        Preferences was = Preferences.Default;
+        try
+        {
+            Preferences.Default = new Preferences { d = null! };
+            freshProcess();
+            Assert.AreEqual(3, MediaWordFlags.read(), "a throwing store: both ON");
+            Assert.AreEqual(0, Lines.Count, "read() logs nothing on a throw");
+            Assert.IsTrue(MediaWordFlags.SettingsWord, "the property: ON");
+            Assert.IsTrue(MediaWordFlags.Resend, "the property: ON");
+        }
+        finally
+        {
+            Preferences.Default = was;
+            freshProcess();
+        }
+    }
+
+    [TestMethod]
+    public void flags_line_text()
+    {
+        Assert.AreEqual("[FLAGS] mediaword settings=0 resend=0", MediaWordFlags.flagsLine(0));
+        Assert.AreEqual("[FLAGS] mediaword settings=1 resend=0", MediaWordFlags.flagsLine(1));
+        Assert.AreEqual("[FLAGS] mediaword settings=0 resend=1", MediaWordFlags.flagsLine(2));
+        Assert.AreEqual("[FLAGS] mediaword settings=1 resend=1", MediaWordFlags.flagsLine(3));
+        var grammar = new Regex(@"^\[FLAGS\] mediaword settings=[01] resend=[01]\z");
+        foreach (int b in new[] { 0, 1, 2, 3, 4, 7, -1, int.MaxValue, int.MinValue })
+        {
+            Assert.IsTrue(grammar.IsMatch(MediaWordFlags.flagsLine(b)), "fixed words and 0|1 for " + b);
+        }
+    }
+
+    [TestMethod]
+    public void flags_read_lazily_one_line()
+    {
+        store(() =>
+        {
+            P.Set("devMode", true);
+            P.Set(MediaWordFlags.SettingsWordKey, 0);
+            Assert.AreEqual(0, Lines.Count, "nothing read or logged before the first use");
+            Assert.IsFalse(MediaWordFlags.SettingsWord);
+            Assert.IsTrue(MediaWordFlags.Resend);
+            P.Set(MediaWordFlags.SettingsWordKey, 1);
+            P.Set(MediaWordFlags.ResendKey, 0);
+            Assert.IsFalse(MediaWordFlags.SettingsWord, "a store change after the first read acts at the next start");
+            Assert.IsTrue(MediaWordFlags.Resend, "a store change after the first read acts at the next start");
+            Assert.AreEqual("[FLAGS] mediaword settings=0 resend=1", string.Join("|", Lines), "ONE line, at the first read");
+        });
+        store(() =>
+        {
+            Assert.IsTrue(MediaWordFlags.Resend, "absent: ON");
+            Assert.IsTrue(MediaWordFlags.SettingsWord, "absent: ON");
+            Assert.AreEqual("[FLAGS] mediaword settings=1 resend=1", string.Join("|", Lines));
+        });
+    }
+
+    /* ===================== the settings word ===================== */
+
+    /** The Settings page appends capWord(SettingsWord, the copy) to its setCaps list. */
+    [TestMethod]
+    public void settings_word_follows_the_copy_and_its_switch()
+    {
+        store(() =>
+        {
+            Assert.AreEqual(",mediaAutoOn", MediaAutoFlags.capWord(MediaWordFlags.SettingsWord, true), "switch ON by default: the copy's On is told");
+            Assert.AreEqual(",mediaAutoOff", MediaAutoFlags.capWord(MediaWordFlags.SettingsWord, false), "switch ON by default: the copy's Off is told");
+        });
+        store(() =>
+        {
+            P.Set("devMode", true);
+            P.Set(MediaWordFlags.SettingsWordKey, 0);
+            Assert.AreEqual("", MediaAutoFlags.capWord(MediaWordFlags.SettingsWord, true), "switch OFF: no word (the shell reads its own key)");
+            Assert.AreEqual("", MediaAutoFlags.capWord(MediaWordFlags.SettingsWord, false), "switch OFF: no word, whatever the copy says");
+        });
+    }
+
+    /* ===================== the re-send rule ===================== */
+
+    [TestMethod]
+    public void resend_nothing_when_the_copy_did_not_change()
+    {
+        foreach (bool v in new[] { false, true })
+        {
+            Assert.AreEqual("", MediaWordFlags.resendWord(true, v, v, true), "unchanged copy (" + v + "): nothing is sent");
+        }
+    }
+
+    [TestMethod]
+    public void resend_nothing_with_its_switch_off()
+    {
+        Assert.AreEqual("", MediaWordFlags.resendWord(false, true, false, true), "Resend OFF, On → Off: nothing is sent (the old path)");
+        Assert.AreEqual("", MediaWordFlags.resendWord(false, false, true, true), "Resend OFF, Off → On: nothing is sent (the old path)");
+    }
+
+    [TestMethod]
+    public void resend_nothing_without_a_word()
+    {
+        Assert.AreEqual("", MediaWordFlags.resendWord(true, true, false, false), "the chat word's switch OFF, On → Off: no word, nothing is sent");
+        Assert.AreEqual("", MediaWordFlags.resendWord(true, false, true, false), "the chat word's switch OFF, Off → On: no word, nothing is sent");
+    }
+
+    [TestMethod]
+    public void resend_word_is_the_new_copy()
+    {
+        Assert.AreEqual(",mediaAutoOff", MediaWordFlags.resendWord(true, true, false, true), "On → Off: the Off word");
+        Assert.AreEqual(",mediaAutoOn", MediaWordFlags.resendWord(true, false, true, true), "Off → On: the On word");
+        var shape = new Regex(@"^(,mediaAuto(On|Off))?\z");
+        foreach (bool r in new[] { false, true })
+            foreach (bool a in new[] { false, true })
+                foreach (bool b in new[] { false, true })
+                    foreach (bool w in new[] { false, true })
+                    {
+                        string word = MediaWordFlags.resendWord(r, a, b, w);
+                        Assert.IsTrue(shape.IsMatch(word), "the shape of '" + word + "'");
+                        Assert.AreEqual(r && a != b && w, word.Length > 0, "sent only with the switch ON, a changed copy and a word (" + r + ", " + a + ", " + b + ", " + w + ")");
+                    }
+    }
+
+    /** The whole rule with both switches read from the store: the stored 0 of each one stops the re-send. */
+    [TestMethod]
+    public void resend_reads_both_switches()
+    {
+        store(() =>
+        {
+            Assert.AreEqual(",mediaAutoOff", MediaWordFlags.resendWord(MediaWordFlags.Resend, true, false, MediaAutoFlags.AutoWord), "both ON by default");
+        });
+        store(() =>
+        {
+            P.Set("devMode", true);
+            P.Set(MediaWordFlags.ResendKey, 0);
+            Assert.AreEqual("", MediaWordFlags.resendWord(MediaWordFlags.Resend, true, false, MediaAutoFlags.AutoWord), "Resend stored 0 in dev mode");
+        });
+        store(() =>
+        {
+            P.Set("devMode", true);
+            P.Set(MediaAutoFlags.AutoWordKey, 0);
+            Assert.AreEqual("", MediaWordFlags.resendWord(MediaWordFlags.Resend, true, false, MediaAutoFlags.AutoWord), "the chat word's switch stored 0 in dev mode");
+        });
+    }
+}

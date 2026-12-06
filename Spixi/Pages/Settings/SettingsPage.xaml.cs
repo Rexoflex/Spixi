@@ -313,7 +313,7 @@ namespace SPIXI
             {
                 caps += ",dev";
             }
-            Utils.sendUiCommand(this, "setCaps", caps);
+            caps += mediaWordCap(); Utils.sendUiCommand(this, "setCaps", caps);   // the MediaWord partial: the word mediaAutoOn / mediaAutoOff of the stored picture setting (none with its switch OFF)
             HomePage.pushWhatsNewTo(this);       // ★ S17 (#1338): the About row's "New" badge (no-op with the flag OFF)
             SMoments.pushTo(this);               // ★ S17 F (#1340): the moment state (a pending language asks; no-op with the flag OFF)
             BackupPage.pushBackupStatus(this);   // ★ S2 (Session AD): the Backup row's status
@@ -1129,7 +1129,7 @@ namespace SPIXI
                 if (S11ChatRules.parseAutoDownloadVerb(current_url.Substring("ixian:photoAutoDl:".Length), out string autoDl, out bool autoDlPictures))
                 {
                     SAutoDownload.setting = autoDl;
-                    SAutoDownload.loadPictures = autoDlPictures;
+                    writeLoadPictures(autoDlPictures);   // the MediaWord partial: the write, then the open chat pages hear a changed copy
                 }
                 Utils.sendUiCommand(this, "setPhotoAutoDl", SAutoDownload.setting);
             }

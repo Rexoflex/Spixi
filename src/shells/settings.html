@@ -757,6 +757,11 @@
   function mediaAutoloadPref() {
     try { return localStorage.getItem(MEDIA_AUTOLOAD_KEY) !== 'off'; } catch (e) { return true; }
   }
+  /* C#'s word for the same setting, set by setCaps from its list only: 'wait' = no list yet (the row shows Off) · 'none' = a
+     list with neither word (the stored key decides, as before the word) · 'on' · 'off' (C#'s copy: the row shows it and a
+     pick in the auto-download sheet sends it back unchanged; only the user's flip of the row changes it). */
+  let mediaWord = 'wait';
+  function mediaRowOn() { return mediaWord === 'none' ? mediaAutoloadPref() : mediaWord === 'on'; }
 
   /* —— exit — the ONLY persist path is ixian:save, which persists nick + promotes
    * avatar-tmp + broadcasts AND pops the page (SettingsPage.onSaveSettings:221).
@@ -1681,11 +1686,11 @@
     bridge.send(verb + (next ? 'on' : 'off'));
   }
   /* ★ S11 C (#1262): the auto-download pick rides its own latch (a string, not a switch): optimistic in the sheet,
-     resolved by the setPhotoAutoDl echo, failed back after NOTIF_ACK_MS. The verb carries the CURRENT "Load pictures"
-     value too — C#'s mirror of this document's localStorage key (it never auto-downloads while pictures are off). */
+     resolved by the setPhotoAutoDl echo, failed back after NOTIF_ACK_MS. The verb carries the "Load pictures" value the
+     row shows too (mediaRowOn: C#'s word, or the stored key without one) — it never auto-downloads while pictures are off. */
   let autoDlPending = null;
   function sendAutoDl(val) {
-    bridge.send('ixian:photoAutoDl:' + val + ':' + (mediaAutoloadPref() ? '1' : '0'));
+    bridge.send('ixian:photoAutoDl:' + val + ':' + (mediaRowOn() ? '1' : '0'));
   }
   function latchAutoDl(val, ctrl) {
     if (autoDlPending) { clearTimeout(autoDlPending.timer); try { autoDlPending.ctrl.fail(); } catch (e) {} }
@@ -1826,7 +1831,7 @@
          takes hold in each conversation opened after it.
          ★ S8 (#1234): read receipts / typing / hide online have verbs now (cap-gated rows below). */
       case 'privacy': return createPrivacy({
-        mediaAutoload: mediaAutoloadPref(),
+        mediaAutoload: mediaRowOn(),   // C#'s word; the stored key only when C# sent none
         photoPreviews: state.photoPreviews,   // ★ #1133: the setPhotoPreviews seed / echo
         readReceipts: state.readReceipts, typingIndicators: state.typingIndicators, hideOnline: state.hideOnline,   // ★ S8 (#1234)
         capabilities: { readReceipts: bridge.cap('readReceipts'), typing: bridge.cap('typing'), hideOnline: bridge.cap('hideOnline') },
@@ -1839,8 +1844,12 @@
             localStorage.setItem(MEDIA_AUTOLOAD_KEY, next ? 'on' : 'off');
             ctrl.done();
           } catch (e) { ctrl.fail(); return; }
-          /* ★ S11 C (#1262): C#'s mirror follows the switch (photo auto-download never runs while pictures are off) */
-          if (bridge.cap('photoAutoDl')) sendAutoDl(state.photoAutoDl);
+          /* ★ S11 C (#1262): C#'s mirror follows the switch (photo auto-download never runs while pictures are off). The
+             user's flip is the one change of C#'s word made here: told to C#, the word becomes `next` and the send carries it. */
+          if (bridge.cap('photoAutoDl')) {
+            if (mediaWord === 'on' || mediaWord === 'off') mediaWord = next ? 'on' : 'off';
+            sendAutoDl(state.photoAutoDl);
+          }
         },
         /* ★ #1133 (A5 #1124): C# holds this one (SChatPrefs.photoPreviews), so it rides the
            NOTIF-2 latch: optimistic, resolved by the setPhotoPreviews echo, failed back after
@@ -2532,10 +2541,16 @@
     // Shell + C# ship in one commit, but the gate keeps an OLD exe with a NEW
     // shell (or vice versa) from emitting a verb nobody dispatches.
     setCaps(list) {
-      String(list || '').split(',').forEach((c) => {
-        c = c.trim();
+      const words = String(list || '').split(',').map((c) => c.trim());
+      words.forEach((c) => {
         if (c) bridge.capabilities[c] = true;
       });
+      /* C#'s word for "Load pictures and GIFs" is read from THIS list only: Off wins over On; a list with neither word
+         ends the wait and never undoes a word. The Privacy screen keeps its node across a rebuild, so its media switch
+         (the screen's first switch) moves in place. */
+      mediaWord = words.includes('mediaAutoOff') ? 'off' : (words.includes('mediaAutoOn') ? 'on' : (mediaWord === 'wait' ? 'none' : mediaWord));
+      const mediaSwitch = (paneMode ? detailWrap : root).querySelector('.c-settings-privacy .c-settings__switch');
+      if (mediaSwitch) mediaSwitch.setAttribute('aria-checked', String(mediaRowOn()));
       // iOS-20 (#283): the hub's Change-password row visibility reads
       // bridge.cap('encpass') at BUILD time — if the hub happened to render
       // before this push landed (boot ordering), rebuild so the row appears.

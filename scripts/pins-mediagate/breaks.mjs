@@ -80,19 +80,24 @@ const BREAKS = [
   { id: 'p4', kind: 'pins', pins: B, file: FLAGS, why: 'the [FLAGS] line carries the whole number',
     find: '"[FLAGS] mediagate autoword=" + (b & 1);', replace: '"[FLAGS] mediagate autoword=" + b;',
     red: { b3: ['line'] } },
-  { id: 'p5', kind: 'pins', pins: B, file: 'Spixi/Pages/Settings/SettingsPage.xaml.cs', why: 'a third writer of the mirror through its preference key',
-    find: 'SAutoDownload.loadPictures = autoDlPictures;', replace: 'SAutoDownload.loadPictures = autoDlPictures; Preferences.Default.Set("photoAutoDlLoadPictures", autoDlPictures);',
+  /* ★ re-based for the media word in the Settings page: the Settings verb's one write of the mirror moved, unchanged, to the partial
+     SettingsPage.MediaWord.cs (writeLoadPictures), so p5 edits it there; the fault and the planned red are unchanged */
+  { id: 'p5', kind: 'pins', pins: B, file: 'Spixi/Pages/Settings/SettingsPage.MediaWord.cs', why: 'a third writer of the mirror through its preference key',
+    find: 'SAutoDownload.loadPictures = value;', replace: 'SAutoDownload.loadPictures = value; Preferences.Default.Set("photoAutoDlLoadPictures", value);',
     red: { b2: ['mirrorKey'] } },
   /* ── the C# rule, executed (csh MediaAutoTests) ── */
   { id: 'c1', kind: 'csh', file: FLAGS, why: 'the word is the opposite of the mirror',
     find: '=> !switchOn ? "" : loadPictures ? ",mediaAutoOn"', replace: '=> !switchOn ? "" : !loadPictures ? ",mediaAutoOn"',
-    red: ['word_follows_the_mirror', 'word_in_a_caps_list', 'flags_read_lazily_one_line'] },
+    red: ['word_follows_the_mirror', 'word_in_a_caps_list', 'flags_read_lazily_one_line'],
+    also: ['resend_reads_both_switches', 'resend_word_is_the_new_copy', 'settings_word_follows_the_copy_and_its_switch'] },
   { id: 'c2', kind: 'csh', file: FLAGS, why: 'a word with the switch OFF, none with it ON',
     find: '=> !switchOn ? "" : loadPictures', replace: '=> switchOn ? "" : loadPictures',
-    red: ['word_follows_the_mirror', 'switch_off_gives_no_word', 'word_in_a_caps_list', 'flags_read_lazily_one_line'] },
+    red: ['word_follows_the_mirror', 'switch_off_gives_no_word', 'word_in_a_caps_list', 'flags_read_lazily_one_line'],
+    also: ['resend_nothing_without_a_word', 'resend_reads_both_switches', 'resend_word_is_the_new_copy', 'settings_word_follows_the_copy_and_its_switch'] },
   { id: 'c3', kind: 'csh', file: FLAGS, why: 'an absent key reads 0',
     find: 'Preferences.Default.Get(AutoWordKey, 1)', replace: 'Preferences.Default.Get(AutoWordKey, 0)',
-    red: ['flags_absent_is_on', 'flags_own_switch'] },
+    red: ['flags_absent_is_on', 'flags_own_switch'],
+    also: ['flags_own_switches'] },
   { id: 'c4', kind: 'csh', file: FLAGS, why: 'a stored 0 acts outside dev mode',
     find: '            return S16PassRules.effectiveFlag(dev, s) ? 1 : 0;\n        }\n\n        /** The word for the setCaps list', replace: '            return S16PassRules.effectiveFlag(true, s) ? 1 : 0;\n        }\n\n        /** The word for the setCaps list',
     red: ['flags_stored_zero_acts_only_in_dev_mode'] },
@@ -153,7 +158,10 @@ function runCsh() {
   if (!m) throw new Error('the harness did not run: ' + out.slice(-800));
   const lines = [...out.matchAll(/^ {2}✗ (.*)$/gmu)].map((x) => x[1]);
   const mine = lines.map((l) => (/^MediaAutoTests\.(\w+)/.exec(l) || [])[1]).filter(Boolean).sort();
-  return { mine, others: lines.filter((l) => !/^MediaAutoTests\./.test(l)), pass: Number(m[1]), fail: Number(m[2]) };
+  /* ★ re-based for the media word in the Settings page: MediaWordTests calls the same capWord and MediaAutoFlags.read, so a break of
+     them also turns those tests red; each break lists them in `also` (exactly), any other red test still fails the break */
+  const word = lines.map((l) => (/^MediaWordTests\.(\w+)/.exec(l) || [])[1]).filter(Boolean).sort();
+  return { mine, word, others: lines.filter((l) => !/^MediaAutoTests\./.test(l) && !/^MediaWordTests\./.test(l)), pass: Number(m[1]), fail: Number(m[2]) };
 }
 const sortRed = (o) => Object.fromEntries(Object.keys(o).sort().map((k) => [k, o[k].slice().sort()]));
 
@@ -179,8 +187,8 @@ for (const b of selected) {
     writeFileSync(file, text.split(b.find).join(b.replace));
     if (b.kind === 'csh') {
       const got = runCsh();
-      pass = same(got.mine, b.red.slice().sort()) && got.others.length === 0;
-      verdict = 'BREAK ' + b.id + ' (' + b.why + '): ' + (pass ? 'red for exactly its reason' : 'MISMATCH — planned ' + JSON.stringify(b.red.slice().sort())) + ' — red ' + JSON.stringify(got.mine) + (got.others.length ? ' · OTHER RED ' + JSON.stringify(got.others.slice(0, 5)) : '');
+      pass = same(got.mine, b.red.slice().sort()) && same(got.word, (b.also || []).slice().sort()) && got.others.length === 0;
+      verdict = 'BREAK ' + b.id + ' (' + b.why + '): ' + (pass ? 'red for exactly its reason' : 'MISMATCH — planned ' + JSON.stringify(b.red.slice().sort())) + ' — red ' + JSON.stringify(got.mine) + (got.word.length || b.also ? ' · MediaWordTests red ' + JSON.stringify(got.word) : '') + (got.others.length ? ' · OTHER RED ' + JSON.stringify(got.others.slice(0, 5)) : '');
     } else {
       const got = sortRed(runPins(b.pins).red), plan = sortRed(b.red);
       pass = same(got, plan);

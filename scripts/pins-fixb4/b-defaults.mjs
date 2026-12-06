@@ -207,7 +207,8 @@ export default async function (h) {
   const hN = norm(helper.text);
   const guardAt = hN.indexOf('if (args != null) {'), ruleAt = hN.indexOf('if (PageDefaultsRules.mirrorLoadPicturesOff(args)) { SAutoDownload.loadPictures = false; }');
   const b5 = {
-    writers: sorted(writers) === sorted({ 'LaunchPage.xaml.cs': 1, 'SettingsPage.xaml.cs': 1 }),
+    /* ★ re-based for the media word in the Settings page: the Settings verb's one write of the mirror moved, unchanged, from SettingsPage.xaml.cs to its partial SettingsPage.MediaWord.cs (writeLoadPictures); rule unchanged (two writers, once each) */
+    writers: sorted(writers) === sorted({ 'LaunchPage.xaml.cs': 1, 'SettingsPage.MediaWord.cs': 1 }),
     keyOnlyInStore: sorted(keyStr) === sorted({ 'SAutoDownload.cs': 1 }),
     inHelper: (helper.text.match(MIRROR_W) || []).length === 1,
     guarded: guardAt > 0 && ruleAt > guardAt && (hN.match(/SAutoDownload\.loadPictures = false;/g) || []).length === 1,

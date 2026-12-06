@@ -1,0 +1,45 @@
+# Review brief — mediagate2 (#2316–#2324)
+
+Work order for the #46 adversarial loop (`docs/process.md`). Written BEFORE round 1. The verdict goes into § 5.
+
+## 1 · What the batch is
+| Item | What landed | Where (files) | DECISIONS |
+|---|---|---|---|
+| A1 — the Settings word | C# adds its copy of "Load pictures and GIFs" (`SAutoDownload.loadPictures`) to the SETTINGS page's existing `setCaps` list as `mediaAutoOn` / `mediaAutoOff`, behind its own switch `MediaWordFlags.SettingsWord` (`flagMediaSettingsWord`, absent = ON; OFF = no word = the old path). The settings shell keeps `mediaWord` (`wait` / `none` / `on` / `off`, from the `setCaps` argument only): the Privacy row shows the word (Off before the first list); every `ixian:photoAutoDl:` send that is not the user's flip carries the word; the user's flip writes the key as before and becomes the word. | `src/shells/settings.html` (+ built), `Spixi/Pages/Settings/SettingsPage.MediaWord.cs` (new), `SettingsPage.xaml.cs:316` (one line edited in place), `Spixi/Utils/SpixiFlags.cs` (`MediaWordFlags`) | #2316 |
+| A2 — the re-send | When the `ixian:photoAutoDl:` verb changes C#'s copy (read back after the write), C# sends `setCaps` with the chat word again to every open chat page whose document ran `onLoad`, behind its own switch `MediaWordFlags.Resend` (`flagMediaWordResend`; OFF = no re-send). No chat shell change (the shell already takes a later word, #2284). | `SettingsPage.MediaWord.cs` (`writeLoadPictures`), `SettingsPage.xaml.cs:1132` (one line edited in place), `Spixi/Pages/Chat/SingleChatPage.MediaWord.cs` (new), `MediaWordFlags.resendWord` | #2317 |
+| B — the Developer rows | Six rows on the Developer page (`mediaautoword`, `mediasettings`, `mediaresend`, `memcollect`, `cachetrim`, `invskipblock`): ONE table `SwitchRowRules`, one `DevPage` branch before the catch-all `ixian:devflash:` (dev mode on + `parseFlagTail`, then `pushFlagsDev`), the positions as the SECOND argument of the existing push `window.setFlagsDevSafety`; polarity 1 = ON = the new path; fixed English labels that name the key and say "next start". The `run-as` door `walk-switches.sh` is kept with the head "Debug builds only". | `src/shells/dev.html` (+ built), `Spixi/Pages/Dev/DevPage.xaml.cs`, `Spixi/Utils/SwitchRowRules.cs` (new), `scripts/pins-memlean/walk-switches.sh` (head) | #2318, #2319 |
+| 0 — the pin that crashed the smoke | `scripts/pins-mediagate/a-shell.mjs`: the fixed 1600 ms boot wait is a condition wait (30 s limit), every row runs in a guard, no throw leaves the module. | `scripts/pins-mediagate/a-shell.mjs` | #2320 |
+| tests | pins `scripts/pins-mediagate2/a-settings`, `a-chat`, `a-cs` (helper `a-kit`), `b-dev`, `b-cs` (31 rows, one smoke line); csh `MediaWordTests` (14), `SwitchRowTests` (5); break runners `breaks-a` (42), `breaks-b` (21), `pins-mediagate/breaks.mjs` (24, re-based: p5 edits the moved write; c1–c3 list the `MediaWordTests` that call the same `capWord`); re-based pins `pins-defaultsb/a-defaults` (hash), `pins-fixb1/g-sparekeep` (FLAGSFILE hash), `pins-fixb4/b-defaults`, `pins-s11/c-wiring`, `pins-s4/nav`, `pins-mediagate/b-page` (each with a note, rule unchanged) | `scripts/**` | #2321 |
+
+Not built, and why: no chat shell change (the shell already re-renders once on a later word; pin `a-chat` proves it on the shell as it was). No hook in `LaunchPage.xaml.cs:815` (account creation: no chat page exists). Option A2 / A3 of the contract (§ 0): not chosen.
+
+## 2 · How to run
+- Tree: `/home/claude/spixi` = `work/mediagate2` (working tree) on base `redesign/frontend` @ `a522c5c6` · range: the working-tree diff against `a522c5c6`.
+- Pipeline: FULL (`extract-strings` → `build-locales` → `build-strings-iife` → `build-demo-bundle` → `build-shells`); both `--check` gates ✓.
+- Smoke before round 1: see § 5 (the run of the integrated tree). Base: `smoke test CLEAN — 8113 pass` reproduced in two parts (8100 rows to the known crash of `pins-mediagate/a-shell`, 0 red; that module and `b-page` alone 13 / 13 two times of two). CSH `pass=1134 fail=0` (= 1115 + 14 + 5). Ixian-Core @097341a at `../Ixian-Core`.
+- Pins: `node scripts/run-pins.mjs pins-mediagate2/a-settings pins-mediagate2/a-chat pins-mediagate2/a-cs pins-mediagate2/b-dev pins-mediagate2/b-cs pins-mediagate/a-shell pins-mediagate/b-page`; the breaks by hand: `node scripts/pins-mediagate2/breaks-a.mjs`, `breaks-b.mjs`, `node scripts/pins-mediagate/breaks.mjs`.
+- Known failures: none — 0 failures (`smoke test CLEAN`, #2192).
+- The contract: `docs/contract-mediagate2.md` (the routes R1–R4, options A1 / A2 / A3, the S20G finding, interfaces I-1 … I-5).
+
+## 3 · Readers (fresh, read-only; by #1606, the prompt and ruling #2331)
+| Reader | Model | Scope (files) | Focus |
+|---|---|---|---|
+| S — security-only pass | Claude Fable 5.2 | the whole diff | does the batch only CLOSE an exposure? no new fetch, sink, key, verb name, push name, `spixi.*` key, log value; can a wrong, missing or forged word raise C#'s copy or open more than before? can a page value reach C#'s copy except by the user's flip? the Developer rows: stored only with dev mode on, no row for another switch, no new push name; C# touches no risky parts; the gate rows |
+| E1 — `src/shells/settings.html`, the privacy row | Claude Fable 5.2 | the diff of `src/shells/settings.html` + every caller of `mediaAutoloadPref`, `mediaRowOn`, `sendAutoDl`, `mediaWord` + the built shell | the state machine (`wait` / `none` / `on` / `off`): order of `let mediaWord` vs. its first use; is there ANY path on which the page's key (not the user's flip) reaches an `ixian:photoAutoDl:` send while a word is set? can a read of the row show On before C# said On? the flip's failure path; a mounted screen; pane mode; an older exe (no word) |
+| E2 — the C# files that send the word | Claude Fable 5.2 | `Spixi/Pages/Settings/SettingsPage.MediaWord.cs`, `Spixi/Pages/Chat/SingleChatPage.MediaWord.cs`, the two edited lines of `SettingsPage.xaml.cs`, `MediaWordFlags` in `SpixiFlags.cs`, `Utils.getChatPages`, `SingleChatPage.onLoad` around `selfAvatarDoc`, `SAutoDownload.cs` | threading (the verb's thread, `getChatPages` while pages change), exceptions (a page that throws; the copy's write that fails), the read-back, `selfAvatarDoc` as "the document ran onLoad" (reloads, a page reused for another conversation), the word when `AutoWord` is OFF; does it compile by reading (⚠ UNCOMPILED: MAUI) |
+| P — pins, csh, item 0 | Claude Opus | `scripts/pins-mediagate2/a-*.mjs`, `breaks-a.mjs`, `scripts/csh/MediaWordTests.cs`, `scripts/pins-mediagate/a-shell.mjs`, `scripts/pins-mediagate/breaks.mjs`, `b-page.mjs`, the re-based pins | does each pin fail when the behaviour breaks? are the re-bases honest (the rule unchanged; each hash re-base after a look at the diff)? the condition waits (no fixed boot sleep; a wait that runs out is a red row, never a throw); a source pin states its limits (#1735) |
+| B — item B | Claude Opus | `src/shells/dev.html`, `DevPage.xaml.cs`, `SwitchRowRules.cs`, `SwitchRowTests.cs`, `scripts/pins-mediagate2/b-*.mjs`, `breaks-b.mjs`, `walk-switches.sh` | the branch order (no earlier branch takes a name), dev mode + tail, the echo, the second argument's grammar, the labels, polarity; R1 / R2 / R5 / R6 |
+| D — records (export round) | Claude Opus | the export docs: P135–P137, the gate rows, DECISIONS #2316–#2324, lessons L379–L381, the walk sheet, the handoff, the contract | the docs say what the code does (file:line); no claim that the pins do not prove; the walk sheet against the final code (no `run-as`, Ctrl+F5, "wait 5 seconds", the 5 MiB log buffer, the empty store route) |
+
+## 4 · Non-negotiables and accepted dials
+- Must hold: the PARAMOUNT isolation invariant · WebView composes, C# signs · no WebView path into a file op · no
+  URL/address/name/text in logs · bundle BEFORE shells · no new verb name, push name or `spixi.*` key (#1312 / #1478: each change
+  its own switch, old path = the fallback) · fail closed, never freed by a timer (L157) · R6: `SettingsPage.xaml.cs` and
+  `SingleChatPage.xaml.cs` get no added line.
+- Accepted (do not re-open): ruling #2172 (3) "Settings shows C#'s value" (options (b) + (e) of #2286; C# is the one source of
+  truth) · #2172 (4) and #2177 (1) the Developer rows for the four named switches (+ the two of item A) · option A1 of the contract
+  (its R4 gap is recorded, A2 is the alternative) · the cap-word carrier (#242 grammar, no new push) · the second argument of
+  `setFlagsDevSafety` in place of a new push name.
+
+## 5 · Verdict
+(written when the loop closes)

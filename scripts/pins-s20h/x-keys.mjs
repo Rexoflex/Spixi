@@ -11,6 +11,7 @@
  *       CoreLocation symbols, the keys come back with an honest text and THIS clause changes with that decision.
  * Deliberate breaks (S20H report): ① LockPage back to intro-restore-file-invalidpassword-title → (1) fails naming that key
  *   and (2) fails; ② NSLocationWhenInUseUsageDescription put back in the iOS plist → (3) fails naming it. */
+import { stripXmlComments } from '../lib/strip-xml-comments.mjs';
 const RUNTIME_KEYS = ['LockAuthPending', 'SpixiThemeName', 'LaunchBootView', 'devMode', 'miniAppsStartNoteHidden', 'AndroidInsetLeft', 'AndroidInsetTop', 'AndroidInsetRight', 'AndroidInsetBottom', 'apps-not-sure-text', 'Platform', 'hourCycle'];
 export default async function (h) {
   const { ok, root, stripCode, readFileSync, readdirSync, existsSync, join } = h;
@@ -72,7 +73,7 @@ export default async function (h) {
   ok(alertKeys[0] === 'intro-retry-invalidpassword-title' && alertKeys[1] === 'intro-retry-invalidpassword-text' && !alertKeys.some((k) => /global-lock-invalidpassword/.test(k)) && files.length >= 14 && absent.length === 0,
     `★ S20H X-1: the lock screen's wrong-password alert asks for intro-retry-invalidpassword-title / -text (LaunchPage's case), present and non-empty in all 14 lang files; not the fingerprint alert's keys — ${JSON.stringify({ alertKeys, files: files.length, absent })}`);
 
-  const plist = (p) => (existsSync(join(root, p)) ? readFileSync(join(root, p), 'utf8').replace(/<!--[\s\S]*?-->/g, '') : null);
+  const plist = (p) => (existsSync(join(root, p)) ? stripXmlComments(readFileSync(join(root, p), 'utf8')) : null);
   const ios = plist('Spixi/Platforms/iOS/Info.plist');
   const mac = plist('Spixi/Platforms/MacCatalyst/Info.plist');
   const locKeys = (s) => (s ? [...s.matchAll(/<key>\s*(NSLocation\w*)\s*<\/key>/g)].map((m) => m[1]) : ['(file missing)']);

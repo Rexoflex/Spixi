@@ -278,7 +278,7 @@ export default async function (h) {
       let b = bodyOf(PF, h);
       if (k === 'touched') b = bodyOf(b, 'get');
       const dirs = (b.match(/^[ \t]*#[ \t]*\w+.*$/gm) || []).map((d) => d.trim());
-      const tail = storeAnswer[k] === null ? '' : '#else\\s*' + storeAnswer[k].replace(/[().]/g, '\\$&') + '\\s*';
+      const tail = storeAnswer[k] === null ? '' : '#else\\s*' + storeAnswer[k].replace(/[\\^$.*+?()[\]{}|-]/g, '\\$&') + '\\s*';
       fenced[k] = new RegExp('^\\{[ \\t]*\\n#if SPIXI_DEV_COEXIST[ \\t]*\\n[\\s\\S]*\\n' + tail + '#endif[ \\t]*\\n\\s*\\}$').test(b)
         && JSON.stringify(dirs) === JSON.stringify(storeAnswer[k] === null ? ['#if SPIXI_DEV_COEXIST', '#endif'] : ['#if SPIXI_DEV_COEXIST', '#else', '#endif']);
       guarded[k] = /^\{\s*#if SPIXI_DEV_COEXIST\s*if \(!P1Perf\.enabled(\)| \|\| )[^{]*\{\s*return( [A-Za-z]+)?;\s*\}/.test(b);

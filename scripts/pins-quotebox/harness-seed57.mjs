@@ -34,7 +34,7 @@
  * origin (WebSockets are not routed; the shell opens none). One run at a time; never beside the full smoke (L153).
  * Exit 0 = ran (the table is the result) · 1 = the run failed (the server is closed) · 2 = the setup cannot run. */
 import { createServer } from 'node:http';
-import { readFileSync, existsSync, statSync, realpathSync } from 'node:fs';
+import { readFileSync, existsSync, realpathSync, openSync, fstatSync, closeSync, constants } from 'node:fs';
 import { join, dirname, extname, normalize, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -103,8 +103,15 @@ const server = createServer((req, res) => {
   try {
     const u = decodeURIComponent(String(req.url || '/').split('?')[0]);
     const p = normalize(join(HTML_DIR, u));
-    if (!p.startsWith(HTML_DIR + sep) || !existsSync(p) || !statSync(p).isFile() || !realpathSync(p).startsWith(HTML_REAL + sep)) { res.writeHead(404); res.end(); return; }
-    const body = readFileSync(p);
+    if (!p.startsWith(HTML_DIR + sep)) { res.writeHead(404); res.end(); return; }
+    let fd = -1, body;
+    try {   // only a path that resolves inside the served folder is opened; no wait on a FIFO or a device
+      if (realpathSync(p).startsWith(HTML_REAL + sep)) fd = openSync(p, constants.O_RDONLY | (constants.O_NONBLOCK || 0));
+    } catch (_) { /* no such file: 404 below */ }
+    try {   // the regular-file check is made on the open handle that is read; the served-folder check reads the path, before and after the open
+      if (fd < 0 || !fstatSync(fd).isFile() || !realpathSync(p).startsWith(HTML_REAL + sep)) { res.writeHead(404); res.end(); return; }
+      body = readFileSync(fd);
+    } finally { if (fd >= 0) closeSync(fd); }
     res.writeHead(200, { 'content-type': TYPES[extname(p)] || 'application/octet-stream' });
     res.end(body);
   } catch (e) { if (!res.headersSent) res.writeHead(400); res.end(); }   // a malformed escape or an unreadable file ends the request, never the run

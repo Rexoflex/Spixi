@@ -53,6 +53,7 @@
 import { createHash } from 'node:crypto';
 import { statSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { stripXmlComments } from '../lib/strip-xml-comments.mjs';
 
 const PF = 'Spixi/Utils/PushFetchProbe.cs', SL = 'Spixi/Meta/SLockDiag.cs';
 /* SHA-256 of the dev text (see a3) of the two files as they were before the batch (item 2); the normalization below applied to
@@ -187,7 +188,7 @@ export default async function ({ ok, root, stripCode, readFileSync, readdirSync,
     's1devfiles A (a5 counts): store-compiled code lines (directive lines included) of each probe are at most ' + MAX_STORE_LINES + ' ' + JSON.stringify({ PushFetchProbe: pf.lines, SLockDiag: sl.lines }));
 
   /* ---- a6 ---- */
-  const csproj = existsSync(join(root, 'scripts/csh/csh.csproj')) ? readFileSync(join(root, 'scripts/csh/csh.csproj'), 'utf8').replace(/<!--[\s\S]*?-->/g, '') : '';
+  const csproj = existsSync(join(root, 'scripts/csh/csh.csproj')) ? stripXmlComments(readFileSync(join(root, 'scripts/csh/csh.csproj'), 'utf8')) : '';
   const count = (t, s) => t.split(s).length - 1;
   const defines = (csproj.match(/<DefineConstants>[^<]*<\/DefineConstants>/g) || []).filter((d) => /\bSPIXI_DEV_COEXIST\b/.test(d)).length;
   const files = { rules: existsSync(join(root, 'Spixi/Utils/' + W_RULES + '.cs')), tests: existsSync(join(root, 'scripts/csh/' + W_TESTS + '.cs')) };

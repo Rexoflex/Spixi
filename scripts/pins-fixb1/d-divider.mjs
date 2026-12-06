@@ -46,6 +46,7 @@
  * (XAML: `xamlText` / `gripText`; code: `mentions` / `applyBody` / `hoverBody` / `noPropertyWrites`). Restored. */
 import { createHash } from 'node:crypto';
 import { readFileSync as readBytes } from 'node:fs';
+import { stripXmlComments } from '../lib/strip-xml-comments.mjs';
 export default async function (h) {
   const { ok, root, stripCode, readFileSync, readdirSync, existsSync, join } = h;
   const raw = (f) => readFileSync(join(root, f), 'utf8').replace(/^﻿/, '').replace(/\r\n/g, '\n');
@@ -73,7 +74,7 @@ export default async function (h) {
 
   /* ── XAML ── */
   /* ★ #46 r3 (R3-4): the XAML is read RAW with only the XML comments removed — stripCode is a C# stripper and dropped the text after a `//` inside an attribute value */
-  const X = raw('Spixi/Pages/Home/HomePage.xaml').replace(/<!--[\s\S]*?-->/g, '');
+  const X = stripXmlComments(raw('Spixi/Pages/Home/HomePage.xaml'));
   const el = (name) => { const m = new RegExp('<BoxView x:Name="' + name + '"([^>]*)/>').exec(X); return m ? { at: m.index, attrs: Object.fromEntries([...m[1].matchAll(/([\w.:]+)="([^"]*)"/g)].map((a) => [a[1], a[2]])) } : null; };
   const line = el('paneDividerLine'), grip = el('paneDivider');
   const iWeb = X.indexOf('<WebView x:Name="webView"');
@@ -156,7 +157,7 @@ export default async function (h) {
   const TT = /TargetType\s*=\s*(["'])\s*(?:\{\s*(?:\w+:)?Type\s+)?(?:\w+:)?(\w+)\s*\}?\s*\1/;
   const boxStyleTexts = [];
   for (const f of treeXaml('Spixi').filter((x) => x.endsWith('.xaml'))) {
-    const t = raw(f).replace(/<!--[\s\S]*?-->/g, '');
+    const t = stripXmlComments(raw(f));
     for (const m of t.matchAll(/<(?:\w+:)?Style\b[^>]*?(?:\/>|>[\s\S]*?<\/(?:\w+:)?Style>)/g)) {
       const tt = TT.exec(m[0].split('>')[0]);
       if (tt && ['BoxView', 'View', 'VisualElement', 'Element', 'BindableObject'].includes(tt[2])) boxStyleTexts.push({ file: f, text: nz(m[0]) });

@@ -45,6 +45,7 @@
  *   → `.ActionSheet` → a9 · show() `host.PresentViewController(vc, true, null);` deleted → a9 · show() `== null ? gone + 1` →
  *   `!= null ? gone + 1` → a9. */
 import { createHash } from 'node:crypto';
+import { stripXmlComments } from '../lib/strip-xml-comments.mjs';
 
 export const MAC_F = 'Spixi/Platforms/MacCatalyst/SFileOperations.cs';
 export const BACKUP_F = 'Spixi/Pages/Settings/BackupPage.xaml.cs';
@@ -189,7 +190,7 @@ export default async function (h) {
   /* ── a7 · two log lines, fixed words; C#'s own strings ── */
   const langDir = 'Spixi/Resources/Raw/lang';
   const tables = existsSync(join(root, langDir)) ? readdirSync(join(root, langDir)).filter((f) => /^[a-z]{2}-[a-z]{2}\.txt$/.test(f)) : [];
-  const has = (f, k) => new RegExp('^' + k.replace(/-/g, '\\-') + '\\s*=', 'm').test(raw(langDir + '/' + f));
+  const has = (f, k) => new RegExp('^' + k.replace(/[\\^$.*+?()[\]{}|-]/g, '\\$&') + '\\s*=', 'm').test(raw(langDir + '/' + f));
   const slArgs = [...MAC.matchAll(/\bSL\(\s*("[a-z-]+"|SPIXI\.MacSaveRules\.keyOf\(opt\)|string key),/g)].map((m) => m[1]);
   const keyLits = slArgs.filter((a) => a.startsWith('"')).map((a) => a.slice(1, -1)).concat((rd('Spixi/Utils/MacSaveRules.cs').match(/"global-[a-z-]+"/g) || []).map((a) => a.slice(1, -1)));
   const a7 = {
@@ -204,7 +205,7 @@ export default async function (h) {
     '★ macfixa a7 lines (P121): the Mac file logs two lines (`[MACSAVE] failed (<Type>)` and MacSaveRules.logLine — fixed words), no message, path or name; its strings are C#\'s own (SL(key, English)); the old keys exist in all 14 tables, each new key (' + NEW_KEYS.join(', ') + ') in all or none — failing: ' + JSON.stringify(F(a7)));
 
   /* ── a8 · the harness runs the REAL rules ── */
-  const csproj = raw('scripts/csh/csh.csproj').replace(/<!--[\s\S]*?-->/g, '');
+  const csproj = stripXmlComments(raw('scripts/csh/csh.csproj'));
   const rules = rd('Spixi/Utils/MacSaveRules.cs');
   const a8 = {
     compiled: count(csproj, '<Compile Include="../../Spixi/Utils/MacSaveRules.cs" />') === 1,

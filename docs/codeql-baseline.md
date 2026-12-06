@@ -274,3 +274,127 @@ X1 … X11 and X13 … X17 give the SAME pattern text as before for every input 
 1. **Fix every (T), dismiss the rest one by one.** Fixes: **1 edit** (T1, two lines of `a-handler-breaks.mjs`) closes **2** alerts. Dismissals: **60** (X1 … X17 are applied in tourfix and close at the next scan of the merged tree; 77 without tourfix), each with its D text. Cost: 60 dismissals in the Security tab, one comment each; the imgurl breaks runner run once by hand. Stops covering: nothing in the scan. A dismissed alert stays closed for its line; the same pattern in a NEW pin opens a new alert, which is read again.
 2. **Fix every (T) and (R).** Edits after tourfix: **51 lines in 9 files** (8 escapes, 20 comment strips, 7 no-op replaces, 6 `execSync`, 3 tag patterns, 2 ReDoS, 2 ranges, 1 race, plus T1); at `e2cc4ca9`, before tourfix: **68 lines in 16 files** (66 lines carry the 72 (R) alerts, as each of the six shell lines carries two; plus T1, 2 lines). By pattern: 24 escapes (E; X1 … X17 among them), 20 comment strips (one shared strip-to-a-fixed-point helper; not proved that the query accepts it), 8 no-op replaces deleted, 6 `execSync` → `execFileSync` (closes 12), 3 tag patterns (`<\/script[^>]*>`, flag `i`), 2 ReDoS (`[^\n]*` → `[^\r\n]*`), 2 ranges (`À-ÖØ-Þ`; `À-ÖØ-öø-ÿ`), 1 race (read from a descriptor), T1. Hashed pins to re-base: **none** (`git grep` of each file name over `scripts/`: no SHA table holds any of them; the three readers of `smoke-test.mjs` text — quotebox2 a4 at `LEGACY_G3`, perflean d-package at `KNOWN_PREEXISTERS`, the smoke's own Session J block at lines 14063 – 14088 — read no alert line). Then **5** dismissals (F). Cost: 39 lines of `smoke-test.mjs` = the full smoke (L84); the deliberate breaks of each edited pin re-run (#802); a CI CodeQL run to see which alerts close. The `i` flag and the two range edits change what 5 smoke checks see (stricter for the ranges, wider for the tags), so a new red is possible. Stops covering: nothing.
 3. **A `paths-ignore` for the test scripts.** Two globs under `paths-ignore` in `.github/codeql/codeql-config.yml`: `scripts/smoke-test.mjs` and `scripts/pins-*/**`. They take out 78 of the 79 alerts; `scripts/quality/a11y-scan.mjs:203` stays and is dismissed (D11). Cost: one config edit (by a session that may change `.github/**`; not tourfix), its row in "Paths ignored" above, the next scan of `redesign/frontend`; check in that run that the pins are out of the database (`*` inside one segment; the config's header allows `**` only as a whole segment). Of what CI runs, these are no longer scanned: `scripts/smoke-test.mjs` (step Smoke) and every pin module it loads from `scripts/pins-*/` (406 `.mjs` / `.js` files in 56 folders at `e2cc4ca9`, 416 in 58 on this branch after the merge of `97fd1459`; the fixtures are out already), `scripts/pins-perflean/x-parser-crosscheck.mjs` (its own step) and `scripts/pins-perflean/msbuild-harness/run.mjs` (its own step). The by-hand tools in those folders go out too (the `*-run.mjs` and `*-breaks.mjs` runners, `pins-imgurl/lab-media.mjs`, `pins-quotebox/harness-seed57.mjs`). Still scanned: `scripts/quality/**` (`run-ci-checks`, `gate-diff`, `isolation-check`, `bridge-contract`, `a11y-scan`), `build-shells.mjs`, `build-locales.mjs`, `run-csh.mjs`, `size-check.mjs`, `scripts/lib/**`, the generators the smoke starts (`generate-icons`, `extract-strings`, `build-legal-docs`, `i18n-overflow-audit`, `strip-release`), `run-pins.mjs`, `smoke-packaged.mjs`. Stops covering: the only two (T) rows of this list are in `scripts/pins-imgurl/`; with this ignore they would not have been seen.
+
+## Batch codeqlfix (2026-12-03): every (T) and (R) row of the test scripts fixed
+Ruling #2169 (4), option 2. Twin scan as in "Commands (the twin)": CodeQL 2.27.6 (`codeql-bundle-v2.27.6`, SHA-256 `ebdb5704…b1b4b`,
+still the default CLI of the pinned `github/codeql-action` v4.39.5), both languages, `security-extended`, the config of the
+repository (`analyze` with `--ram` set: one run without it stopped with exit 99, the second run with the same inputs passed).
+Before = `redesign/frontend` @ `a522c5c6`; after = the final tree of `work/codeqlfix`. C#: 0 results before and after.
+
+| rule | before | after | after: where |
+|---|---:|---:|---|
+| `js/incomplete-multi-character-sanitization` | 44 | 2 | `lib/inline.mjs` (outside this batch) |
+| `js/incomplete-sanitization` | 28 | 6 | 1 (F) in a pin · 4 outside · `src/components/wallet-shell.js` |
+| `js/shell-command-injection-from-environment` | 10 | 4 | `smoke-packaged.mjs` (outside) |
+| `js/regex/missing-regexp-anchor` | 9 | 6 | (F) |
+| `js/identity-replacement` | 9 | 0 | |
+| `js/bad-tag-filter` | 9 | 5 | outside |
+| `js/indirect-command-line-injection` | 6 | 0 | |
+| `js/redos` | 5 | 1 | `lib/lean-strip.mjs` (outside) |
+| `js/file-system-race` | 5 | 1 | `pixel-gate.mjs` (outside) |
+| `js/bad-code-sanitization` | 4 | 4 | (F) |
+| `js/overly-large-range` | 3 | 1 | `i18n-overflow-audit.mjs` (outside) |
+| `js/insecure-temporary-file` | 2 | 0 | |
+| `js/incomplete-url-substring-sanitization` | 1 | 1 | (F) |
+| `js/file-access-to-http` | 1 | 1 | (F) `quality/a11y-scan.mjs` (alert 4 of pull request 32; this CLI names the rule `js/file-access-to-http`) |
+| **total** | **136** | **32** | |
+
+The 136 rows of the base are more than the 79 alerts of pull request 34: the check run of a pull request shows only the
+alerts on lines that pull request changed. X1 … X17 are not in the base scan (they closed with pull request 37): 17 of 17 gone.
+Rows the triage did not hold, read by its rule (line numbers of `a522c5c6`): `pins-s1proof/b-cases.mjs:357`, `:360`, `pins-s8/cs-wiring.mjs:281`,
+`pins-macfixa/a-mac-save.mjs:192` (R, escapes) · `pins-s1devfiles/a-stubs.mjs:190`, `pins-macfixa/a-mac-save.mjs:207` (R,
+strips) · `pins-macfixa/a-mac-save.mjs:117` (F, D10; line 118 of the final tree) · and the pin rows of "Findings" (2026-11-27) that the triage did not list.
+
+### Fixed: 104 rows in 41 files (the line numbers of `a522c5c6`)
+The helper: `scripts/lib/strip-xml-comments.mjs` (`stripXmlComments`). Its scan proof came first, on one call site
+(`pins-s10/a-wiring.mjs`: the call site and the helper raise nothing; an unchanged copy of the file in the same scan raises
+the row). Every changed line gives the same verdict as before on the real inputs of the base tree: the differential proof
+(every value each changed expression took in a full smoke run of the instrumented base tree; old and new expression on each)
+and the checks per pattern are in `docs/review-brief-codeqlfix.md` § 2. Pin: `scripts/pins-codeqlfix/` (three modules, eight
+deliberate breaks).
+
+| rule | rows | pattern | sites |
+|---|---:|---|---|
+| `js/incomplete-multi-character-sanitization` | 42 | one-pass `<!-- … -->` strip → `stripXmlComments(…)` (the shared helper, a strip to a fixed point) | `pins-coldstart1/a-lines.mjs:498` · `pins-fixb1/b-dialog-colors.mjs:24` · `pins-fixb1/d-divider.mjs:76` · `pins-fixb1/d-divider.mjs:159` · `pins-fixb2/a-confirm-focus.mjs:231` · `pins-fixb2/b-divider.mjs:61` · `pins-fixb2/b-hairline-sweep.mjs:36` · `pins-fixb2/d-pay-confirm.mjs:440` · `pins-fixb5/f-opus-managed.mjs:112` · `pins-imgurl/b-page.mjs:263` · `pins-leanfollow/b-refusals.mjs:379` · `pins-macfixa/a-mac-save.mjs:207` · `pins-macfixa/b-icon.mjs:229` · `pins-memtour/a-probe.mjs:210` · `pins-perfb1toggle/a-extra.mjs:294` · `pins-perflean/d-package.mjs:159` · `pins-perflean/d-package.mjs:1174` · `pins-photo1a/b-store.mjs:267` · `pins-s10/a-wiring.mjs:31` · `pins-s14/a1-backup-back.mjs:35` · `pins-s14/d-backup-about.mjs:134` · `pins-s15/d-build.mjs:26` · `pins-s15/d-build.mjs:111` · `pins-s16/a-sec.mjs:250` · `pins-s1devfiles/a-stubs.mjs:190` · `pins-s20g/h-csharp.mjs:189` · `pins-s20h/x-keys.mjs:75` · `pins-s9/a1-wiring.mjs:64` · `pins-s9/a1-wiring.mjs:266` · `smoke-test.mjs:6007` · `smoke-test.mjs:6046` · `smoke-test.mjs:14709` · `smoke-test.mjs:19047` · `smoke-test.mjs:23903` · `smoke-test.mjs:24203` · `smoke-test.mjs:24786` · `smoke-test.mjs:24876` · `smoke-test.mjs:31417` · `smoke-test.mjs:36668` · `smoke-test.mjs:40546` · `smoke-test.mjs:40637` · `smoke-test.mjs:42518` |
+| `js/incomplete-sanitization` | 22 | partial RegExp escape → the full escape E | `pins-filewalk/b-walk-steps.mjs:121` · `pins-filewalk/b-walk-steps.mjs:826` · `pins-fixb2/c-unread-pill.mjs:47` · `pins-fixb3/c-walk.mjs:86` · `pins-fixb3/c-walk.mjs:87` · `pins-imgurl/b-page.mjs:206` · `pins-macfixa/a-mac-save.mjs:192` · `pins-perflean/c-js.mjs:620` · `pins-perflean/d-package.mjs:552` · `pins-s17/a-whatsnew.mjs:160` · `pins-s17/a-whatsnew.mjs:162` · `pins-s1proof/b-cases.mjs:357` · `pins-s1proof/b-cases.mjs:360` · `pins-s8/cs-wiring.mjs:281` · `pins-walktools2/b-coldwatch-run.mjs:190` · `smoke-test.mjs:7873` · `smoke-test.mjs:35699` · `smoke-test.mjs:36125` · `smoke-test.mjs:36507` · `smoke-test.mjs:36533` · `smoke-test.mjs:36534` · `smoke-test.mjs:40993` |
+| `js/regex/missing-regexp-anchor` | 3 | `^A` or `B` in one pattern split into two tests (h-rail, b-coldwatch-run); `SHOT` deleted (never read: filewalk) | `pins-filewalk/b-walk-steps.mjs:139` · `pins-s20f/h-rail.mjs:34` · `pins-walktools2/b-coldwatch-run.mjs:464` |
+| `js/identity-replacement` | 9 | no-op replace → the call deleted | `pins-fixb3/c-walk.mjs:630` · `pins-fixb3/c-walk.mjs:631` · `pins-photo1a/b-store.mjs:431` · `smoke-test.mjs:14825` · `smoke-test.mjs:16133` · `smoke-test.mjs:16294` · `smoke-test.mjs:16500` · `smoke-test.mjs:16541` · `smoke-test.mjs:16545` |
+| `js/insecure-temporary-file` | 2 | T1: a private `mkdtempSync` folder, removed at the end of the run | `pins-imgurl/a-handler-breaks.mjs:90` · `pins-imgurl/a-handler-breaks.mjs:92` |
+| `js/file-system-race` | 4 | one read in `try` (ENOENT = absent) or open once and check the open handle (`fstatSync`); one edge no pin sees, in the by-hand servers `lab-media` and `harness-seed57`: a file that exists but cannot be opened answers 404 (before: 200 with an empty body in `lab-media`, 400 in `harness-seed57`); a FIFO or a device answers 404 as before (the open does not wait: `O_NONBLOCK`), and only a path that resolves inside the served folder is opened | `pins-imgurl/lab-media.mjs:72` · `pins-perflean/a-gates.mjs:553` · `pins-perflean/b-css.mjs:157` · `pins-quotebox/harness-seed57.mjs:107` |
+| `js/redos` | 4 | the ambiguous repetition removed, the same language (smoke: the `\r?` inside the group dropped; d-package: `((?:\s*Q(?:\s*(?:,\s*)?Q)*\s*,?)?)`) | `pins-perflean/d-package.mjs:167` · `pins-perflean/d-package.mjs:183` · `smoke-test.mjs:8359` · `smoke-test.mjs:14684` |
+| `js/bad-tag-filter` | 4 | script-tag pattern → the end tag `<\/script(?:[\t\n\f\r /][^>]*)?>` (the HTML rule) with flags `gi` (smoke) · `<[sS][cC][rR][iI][pP][tT]` (photo1b, the other alternatives unchanged) | `pins-photo1b/d-lines.mjs:92` · `smoke-test.mjs:35781` · `smoke-test.mjs:36755` · `smoke-test.mjs:36935` |
+| `js/indirect-command-line-injection` | 6 | the same six calls (no shell) | `smoke-test.mjs:12479` · `smoke-test.mjs:25918` · `smoke-test.mjs:25924` · `smoke-test.mjs:25948` · `smoke-test.mjs:25984` · `smoke-test.mjs:35395` |
+| `js/shell-command-injection-from-environment` | 6 | `execSync(<one string>)` → `execFileSync(process.execPath, [script, …args], <same options>)`, no shell | `smoke-test.mjs:12479` · `smoke-test.mjs:25918` · `smoke-test.mjs:25924` · `smoke-test.mjs:25948` · `smoke-test.mjs:25984` · `smoke-test.mjs:35395` |
+| `js/overly-large-range` | 2 | the same character set without overlap (`À-ſ`, `À-Ž`) | `smoke-test.mjs:12490` · `smoke-test.mjs:12507` |
+
+### Left: 32 rows, each with its reading
+**(F), in this batch's file areas (12) and `scripts/quality/**` (1): the list for Damir to dismiss** (Security tab → Code scanning →
+the alert → "Dismiss alert"; file:line of the final tree of `work/codeqlfix`; reason "False positive" for all 13; D12 … D14 are new texts, below):
+
+| file:line (final tree) | rule | text to paste |
+|---|---|---|
+| `scripts/smoke-test.mjs:24964` | `js/regex/missing-regexp-anchor` | D9 |
+| `scripts/smoke-test.mjs:36355` | `js/regex/missing-regexp-anchor` | D9 |
+| `scripts/pins-s11/a-copy.mjs:23` | `js/regex/missing-regexp-anchor` | D9 |
+| `scripts/pins-s11/a-cs.mjs:48` | `js/regex/missing-regexp-anchor` | D9 |
+| `scripts/pins-s15/d-build.mjs:127` | `js/regex/missing-regexp-anchor` | D9 |
+| `scripts/pins-s20f/c-code.mjs:77` | `js/regex/missing-regexp-anchor` | D14 |
+| `scripts/pins-fixb3/c-walk.mjs:781` | `js/bad-code-sanitization` | D10 |
+| `scripts/pins-histcs/a-path.mjs:563` | `js/bad-code-sanitization` | D10 |
+| `scripts/pins-macfixa/a-mac-save.mjs:118` | `js/bad-code-sanitization` | D10 |
+| `scripts/pins-perfb1toggle/b-walk.mjs:171` | `js/bad-code-sanitization` | D10 |
+| `scripts/pins-s20/f-linkcap.mjs:34` | `js/incomplete-url-substring-sanitization` | D12 |
+| `scripts/pins-perflean/a-gates.mjs:139` | `js/incomplete-sanitization` | D13 |
+| `scripts/quality/a11y-scan.mjs:203` | `js/file-access-to-http` | D11 |
+
+Proofs: D9 — each pattern tests that a repo file or a value read from one contains a text (a GitHub path, a download
+path, an app group id, a giphy host in the chat source, the licence link); an anchor would make the test wrong. D14 — the
+pattern tests the link that jsdom renders from a fixed test message (`pins-s20f/c-code.mjs:33`). D10 — `JSON.stringify(F(…))` only joins the names of the failed checks into an `ok` label.
+D12 — `textContent.includes('https://ixian.io')` asserts what a rendered test bubble shows. D13 — the replace of the first
+line break plants exactly ONE marker in a copy of a repo file (a mutant), and the row then requires exactly one added
+carrier. D11 — as in "The first CI run (pull request 32)".
+
+| id | chars | text |
+|---|---:|---|
+| D12 | 198 | Not a URL or host check. The test asserts that the text of a rendered chat bubble contains the link text https://ixian.io. It decides nothing about where a request goes. No outside input reaches it. |
+| D14 | 189 | Not a URL or host check. The test asserts that a link rendered from a fixed test message contains the text a.com. It decides nothing about where a request goes. No outside input reaches it. |
+| D13 | 221 | Not a sanitizer. The test replaces only the first line break on purpose: it adds ONE marker to a copy of a repo file and then checks that exactly one added marker is found. Replacing every line break would break the test. |
+
+**(R), outside this batch's file areas (18; the question in `claude/session-codeqlfix-status.md`):** the prompt's file
+areas held `scripts/smoke-test.mjs` and the pins; these rows are in build generators and other tools, read "false" in
+"Findings" above (2026-11-27) and (R) by the triage's rule. Not edited. Options: (a) Damir dismisses them ("Used in tests"
+for the test tools, "False positive" for the build scripts) with the texts below · (b) a later tooling batch fixes them
+(`lib/inline.mjs`, `build-shells.mjs`, `lib/lean-strip.mjs` and `extract-strings.mjs` make the shipped html or its strings,
+so that batch needs a byte-equal build of every shell; `smoke-packaged.mjs` needs a packaged run).
+
+| file:line | rule | text |
+|---|---|---|
+| `scripts/build-shells.mjs:352` | `js/incomplete-sanitization` | O1 |
+| `scripts/build-test-shells.mjs:64` · `scripts/extract-strings.mjs:302` · `scripts/lib/inline.mjs:109`, `:135`, `:164` | `js/bad-tag-filter` | O2 |
+| `scripts/lib/inline.mjs:163` (×2) | `js/incomplete-multi-character-sanitization` | O3 |
+| `scripts/extract-strings.mjs:465`, `:485` (×2) | `js/incomplete-sanitization` | O4 |
+| `scripts/i18n-overflow-audit.mjs:113` | `js/overly-large-range` | O5 |
+| `scripts/lib/lean-strip.mjs:1871` | `js/redos` | O6 |
+| `scripts/smoke-packaged.mjs:132`, `:136`, `:369`, `:373` | `js/shell-command-injection-from-environment` | O7 |
+| `scripts/pixel-gate.mjs:367` | `js/file-system-race` | O8 |
+
+| id | chars | text |
+|---|---:|---|
+| O1 | 161 | Build script. The pattern is built from a constant token name of this repository (letters and hyphens). It checks the generated CSS. No outside input reaches it. |
+| O2 | 212 | Build or test script. The pattern reads the script tags of our own shell pages, written in lower case. It is not an HTML filter for outside input; its output is our own built page or a copy that is only searched. |
+| O3 | 180 | Build-time check. It removes our own inlined style and script blocks from a built page to search the rest for stray references. The result is only searched, never rendered or sent. |
+| O4 | 173 | Build script. It escapes the pipe sign of our own English strings for a markdown table in a report file. No outside input reaches it, and the app does not render the report. |
+| O5 | 171 | Audit script over the string files of this repository. Two CJK ranges overlap, which only repeats characters already in the class. No security effect and no outside input. |
+| O6 | 165 | Packaging script. The pattern runs once on a CSS file of our own tree that stripped to nothing. No outside input reaches it, so a slow match can only slow the build. |
+| O7 | 189 | Test script. It runs node on a script of this repository. The paths come from the script folder and its own private temp copy; CI does not run it. A pull request author can already edit it. |
+| O8 | 161 | Test tool run by hand. It copies html files of this repository into its own temp folder. Only the operator can change those files between the check and the read. |
+
+**App code (1):** `src/components/wallet-shell.js:284` (`js/incomplete-sanitization`) — read false in "Findings" (the `CSS.escape`
+fallback); in the base scan too; not touched (no app file in this batch). If Damir dismisses it ("False positive"), W1:
+"Shipped code, fallback branch only. It runs only when CSS.escape is missing (every target WebView has it). The txid comes
+from C#; the worst case is a wrong row or none in a DOM query, not an HTML or code sink." (210 characters)
+
+### For a new pin
+1. A comment strip: `stripXmlComments(text)` from `scripts/lib/strip-xml-comments.mjs`, never a one-pass `.replace(/<!--[\s\S]*?-->/g, '')` (`pins-codeqlfix` c-sweep turns red). The strip is not a parser (CDATA; in html `<!-->`, `--!>`, `<!<!--`): a check that a text is absent after it holds for ordinary comments, not against a spelling made on purpose.
+2. A text inside a RegExp: the full escape `.replace(/[\\^$.*+?()[\]{}|-]/g, '\\$&')`, not a part of it (no `u` / `v` flag on that RegExp).
+3. A child process: `execFileSync(process.execPath, [script, ...args], options)` — no shell, no command string.

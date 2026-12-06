@@ -50,6 +50,7 @@
  * OFF — the `"cancel"` of askAsync's last log line → `"cancel2"` (outside `#if WINDOWS`); RULES — focusPart `defaultButton == 3` →
  * `defaultButton != 0`; HARNESS — the FixB2Rules.cs Compile line removed from csh.csproj. */
 import { createHash } from 'node:crypto';
+import { stripXmlComments } from '../lib/strip-xml-comments.mjs';
 export default async function (h) {
   const { ok, root, stripCode, readFileSync, readdirSync, existsSync, join } = h;
   const raw = (f) => readFileSync(join(root, f), 'utf8').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
@@ -228,7 +229,7 @@ export default async function (h) {
     + (ru.item3Exact ? '' : ' ' + JSON.stringify({ firstDiff, got: item3.slice(Math.max(0, firstDiff - 40), firstDiff + 80), want: EXPECTED_ITEM3.slice(Math.max(0, firstDiff - 40), firstDiff + 80) })));
 
   /* ── HARNESS ── */
-  const CSH = raw('scripts/csh/csh.csproj').replace(/<!--[\s\S]*?-->/g, '');
+  const CSH = stripXmlComments(raw('scripts/csh/csh.csproj'));
   const T = existsSync(join(root, 'scripts/csh/FixB2ConfirmTests.cs')) ? stripCode(raw('scripts/csh/FixB2ConfirmTests.cs')) : '';
   const TESTS = ['focus_part_only_for_a_close_default', 'may_take_focus_only_the_cancel_text_on_the_close_part', 'may_take_focus_refuses_ok_and_other_parts', 'accent_state_only_for_a_focused_close_default'];
   const hz = {

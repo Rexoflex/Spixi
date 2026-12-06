@@ -52,6 +52,7 @@
  *   store    MemProbe.cs `internal static class MemProbe` → `internal static class MemProbeX` → a4 (names, declared);
  *   harness  csh.csproj `Utils/MemProbe.cs" />` → `Utils/MemProbe2.cs" />` → a5 (compiles). */
 import { createHash } from 'node:crypto';
+import { stripXmlComments } from '../lib/strip-xml-comments.mjs';
 
 export const MP_F = 'Spixi/Utils/MemProbe.cs', MA_F = 'Spixi/Platforms/Android/MainActivity.cs', CSH_F = 'scripts/csh/csh.csproj',
   TEST_F = 'scripts/csh/MemProbeTests.cs';
@@ -207,7 +208,7 @@ export default async function (h) {
 
   /* ── a5 · the harness ── */
   {
-    const CSH = raw(CSH_F).replace(/<!--[\s\S]*?-->/g, '');
+    const CSH = stripXmlComments(raw(CSH_F));
     const T = stripCode(raw(TEST_F));
     const missing = TESTS.filter((m) => !new RegExp('\\[TestMethod\\]\\s*public void ' + m + '\\(\\)').test(T));
     const a5 = {

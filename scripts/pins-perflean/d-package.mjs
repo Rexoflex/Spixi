@@ -152,11 +152,12 @@
 import { EXTERNAL_JS } from '../lib/lean-gates.mjs';
 import { resolve as presolve, posix as pposix, dirname as pdirname } from 'node:path';
 import { createHash } from 'node:crypto';
+import { stripXmlComments } from '../lib/strip-xml-comments.mjs';
 
 export default async function (h) {
   const { ok, root, readFileSync, join } = h;
   const raw = readFileSync(join(root, 'Spixi/Spixi.csproj'), 'utf8').replace(/^﻿/, '');
-  const cs = raw.replace(/<!--[\s\S]*?-->/g, '');
+  const cs = stripXmlComments(raw);
   const T = '★ perflean P-06/P-07 packaging';
 
   /* ---------- the evaluator (shape of pins-s15/d-build.mjs) ---------- */
@@ -164,7 +165,7 @@ export default async function (h) {
   const STAMP_NAME = 'spixi-lean.stamp';
   class RuntimeCond extends Error {}   // a condition that needs the real disk or items: not evaluated here (the belt pins its text)
   /* $([MSBuild]::NormalizeDirectory(…)) / NormalizePath(…): Linux Path.Combine + GetFullPath (empty part skipped, rooted part restarts, . / .. resolved) */
-  const PFN = /\$\(\[MSBuild\]::(NormalizeDirectory|NormalizePath)\(((?:\s*(?:'[^']*'|`[^`]*`)\s*,?)*)\)\)/g;
+  const PFN = /\$\(\[MSBuild\]::(NormalizeDirectory|NormalizePath)\(((?:\s*(?:'[^']*'|`[^`]*`)(?:\s*(?:,\s*)?(?:'[^']*'|`[^`]*`))*\s*,?)?)\)\)/g;   // args = quoted parts, between two of them white space and at most one comma (the white space between two parts has one owner: no exponential backtracking)
   /* MSBuild keeps a property value escaped and unescapes %XX where it uses it (a Condition operand, a task parameter): %74rue = true, %2E = . */
   const unesc = (v) => (v || '').replace(/%([0-9A-Fa-f]{2})/g, (_, x) => String.fromCharCode(parseInt(x, 16)));
   const expandSimple = (s, P) => s
@@ -180,7 +181,7 @@ export default async function (h) {
     }), P);
     /* leanfollow R2: the Condition `$([MSBuild]::NormalizeDirectory(a, b).StartsWith(`prefix`, System.StringComparison.OrdinalIgnoreCase))` (the inner NormalizeDirectory of the prefix and every $(X) are expanded above
      * already): the normalized directory, compared with the prefix by StartsWith, ordinal ignore-case (modelled by lower-casing both); the result is the word true / false */
-    const out2 = out.replace(/\$\(\[MSBuild\]::NormalizeDirectory\(((?:\s*(?:'[^']*'|`[^`]*`)\s*,?)*)\)\.StartsWith\(`([^`]*)`,\s*System\.StringComparison\.OrdinalIgnoreCase\)\)/g, (_, args, prefix) => {
+    const out2 = out.replace(/\$\(\[MSBuild\]::NormalizeDirectory\(((?:\s*(?:'[^']*'|`[^`]*`)(?:\s*(?:,\s*)?(?:'[^']*'|`[^`]*`))*\s*,?)?)\)\.StartsWith\(`([^`]*)`,\s*System\.StringComparison\.OrdinalIgnoreCase\)\)/g, (_, args, prefix) => {
       const parts = [...args.matchAll(/'([^']*)'|`([^`]*)`/g)].map((m) => (m[1] !== undefined ? m[1] : m[2]));
       let r = pposix.resolve(...parts.filter((x) => x !== ''));
       if (!r.endsWith('/')) r += '/';
@@ -549,7 +550,7 @@ export default async function (h) {
   const STALE = new RegExp('^Spixi lean packaging: every lean switch is off, but ' + OWN.replace(/[.\\/]/g, '\\$&') + ' exists: a LEAN build ran in this obj folder, and the bin or publish folder can still hold its lean files \\(a copy by timestamp keeps them\\)\\. ' + WIPE);
   const DEVRE = (v, cfg) => new RegExp('^Spixi lean packaging: a lean package is allowed only in a dev build before the ruling of the lean defaults, and SpixiDevCoexist is \'' + v + '\' \\(Configuration=' + cfg + '\\)\\. Pass -p:SpixiDevCoexist=true \\(the package id is com\\.ixilabs\\.spixi\\.dev on Android\\), or remove the lean property' + WHERE + ' for a production-id build\\.$');
   const TFRE = (tf) => new RegExp('^Spixi lean packaging: a lean package is allowed only for Android before the ruling of the lean defaults, and TargetFramework is \'' + tf.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\': only there SpixiDevCoexist=true moves the app id to com\\.ixilabs\\.spixi\\.dev; an iOS, Mac or Windows package keeps the production id\\. Build with -f net10\\.0-android, or remove the lean property' + WHERE + '\\.$');
-  const APPIDRE = (id, dev, tf) => new RegExp('^Spixi lean packaging: a lean package is allowed only with the dev app id before the ruling of the lean defaults, and ApplicationId is \'' + id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\' \\(SpixiDevCoexist=' + dev + ', TargetFramework=' + tf.replace(/[.]/g, '\\.') + '\\): the id is decided when the project file is read, so a SpixiDevCoexist that is set later \\(a \\.csproj\\.user file, a Directory\\.Build\\.targets file\\) or an ApplicationId on the build line does not give the dev id\\. Pass -p:SpixiDevCoexist=true -f net10\\.0-android on the build line, or remove the lean property' + WHERE + '\\.$');
+  const APPIDRE = (id, dev, tf) => new RegExp('^Spixi lean packaging: a lean package is allowed only with the dev app id before the ruling of the lean defaults, and ApplicationId is \'' + id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\' \\(SpixiDevCoexist=' + dev + ', TargetFramework=' + tf.replace(/[\\^$.*+?()[\]{}|-]/g, '\\$&') + '\\): the id is decided when the project file is read, so a SpixiDevCoexist that is set later \\(a \\.csproj\\.user file, a Directory\\.Build\\.targets file\\) or an ApplicationId on the build line does not give the dev id\\. Pass -p:SpixiDevCoexist=true -f net10\\.0-android on the build line, or remove the lean property' + WHERE + '\\.$');
   const WORDRE = (k, v, what, fix) => new RegExp('^Spixi lean packaging: ' + k + '=\'' + v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\' is not true or false, and a lean build needs a clear answer \\(such a value skips ' + what + '\\)\\. ' + fix + ', or remove the property' + WHERE + '\\.$');
   const STORE = (css, js) => new RegExp('^Spixi lean packaging: a store build \\(SpixiStoreRelease=true\\) cannot be lean before the ruling of the lean defaults \\(SpixiLeanCss=' + css + ', SpixiLeanJs=' + js + '\\)\\. Remove the lean property' + WHERE + '\\.$');
   const rf = {
@@ -1171,7 +1172,7 @@ export default async function (h) {
        * comment in a props / targets file; -p: / /p: / -property: with the name in an rsp) */
       const setsIt = /\.rsp$/.test(n)
         ? /(^|\s)[-/](p|property):\S*?\b(SpixiLean\w*|SpixiStoreRelease|SpixiDevCoexist|DesignTimeBuild)\s*=/im.test(txt)
-        : /<(SpixiLean\w*|SpixiStoreRelease|SpixiDevCoexist|DesignTimeBuild)\b/.test(txt.replace(/<!--[\s\S]*?-->/g, ''));
+        : /<(SpixiLean\w*|SpixiStoreRelease|SpixiDevCoexist|DesignTimeBuild)\b/.test(stripXmlComments(txt));
       if (setsIt) above.push(f + ' sets or passes a watched property');
     }
   }

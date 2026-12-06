@@ -33,6 +33,7 @@
  *   #46 r1 (fix report): ⑥ `fromSettings = true;` moved below the close call → account fails (order). ⑦ the outer try of
  *   confirmReplaceThenRestore removed → ask fails (fence). ⑧ the chooseStash line deleted → keep fails. ⑨ the restore-previous
  *   exclude dropped from device-transfer → backup fails. ⑩ dev.html setFlagsDevS20G's row push removed → dev fails. */
+import { stripXmlComments } from '../lib/strip-xml-comments.mjs';
 export default async function (h) {
   const { ok, root, stripCode, readFileSync, readdirSync, join } = h;
   const rd = (f) => stripCode(readFileSync(join(root, f), 'utf8'));
@@ -186,7 +187,7 @@ export default async function (h) {
   ok(files.length === 14 && missing.length === 0 && l.enEqualsFallback && l.cancelKey,
     '★ S20G P0 (2): the replace question\'s 3 keys (+ #46 r1 the stash-busy text) exist in all 14 lang files (English until the translators\' pass) and the C# ?? fallbacks equal en-us.txt verbatim; Cancel reuses global-dialog-cancel — ' + JSON.stringify(l));
   /* backup — #46 r1 (A-2): restore-previous/ is excluded from every Android list (≤11 · 12+ cloud · 12+ transfer) */
-  const xml = (f) => readFileSync(join(root, 'Spixi/Platforms/Android/Resources/xml', f), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+  const xml = (f) => stripXmlComments(readFileSync(join(root, 'Spixi/Platforms/Android/Resources/xml', f), 'utf8'));
   const listOf = (x, sec) => { const m = x.match(new RegExp('<' + sec + '>([\\s\\S]*?)</' + sec + '>')); return m ? [...m[1].matchAll(/<exclude domain="(\w+)" path="([^"]+)"\s*\/>/g)].map((y) => y[1] + ':' + y[2]) : []; };
   const der = xml('data_extraction_rules.xml');
   const lists = [listOf(xml('backup_rules.xml'), 'full-backup-content'), listOf(der, 'cloud-backup'), listOf(der, 'device-transfer')];

@@ -20,10 +20,11 @@
  * the Release plist App Group changed (restEqual) · `/Claude outputs/` removed from .gitignore (caps) · `/mem-*.txt`
  * widened to `/*.md` (keep: README.md ignored). #46 r1 (fixer Z): an UNANCHORED `*.md` appended to .gitignore (keep:
  * README.md + docs/*.md ignored — the old matcher passed it). */
+import { stripXmlComments } from '../lib/strip-xml-comments.mjs';
 export default async function (h) {
   const { ok, root, readFileSync, existsSync, join } = h;
   const rd = (f) => readFileSync(join(root, f), 'utf8').replace(/^﻿/, '');
-  const csproj = rd('Spixi/Spixi.csproj').replace(/<!--[\s\S]*?-->/g, '');
+  const csproj = stripXmlComments(rd('Spixi/Spixi.csproj'));
 
   /* ---- a minimal MSBuild condition / property evaluator (only the shapes this csproj uses) ---- */
   const expand = (s, P) => s
@@ -108,7 +109,7 @@ export default async function (h) {
   const ent = (cfg, tf, extra = {}) => safe(() => evaluate({ Configuration: cfg, TargetFramework: tf, ...extra }).CodesignEntitlements || '(none)');   // ★ S15 merge: production only for a STORE build (#807 walk builds keep development)
   const e = { iosDebug: ent('Debug', 'net10.0-ios'), iosWalkRelease: ent('Release', 'net10.0-ios'), iosRelease: ent('Release', 'net10.0-ios', S), android: ent('Release', 'net10.0-android'), mac: ent('Release', 'net10.0-maccatalyst') };
   const plistDict = (f) => {
-    const x = rd(f).replace(/<!--[\s\S]*?-->/g, '');
+    const x = stripXmlComments(rd(f));
     const d = {}; for (const m of x.matchAll(/<key>([^<]+)<\/key>\s*(<string>[^<]*<\/string>|<array>[\s\S]*?<\/array>|<true\/>|<false\/>)/g)) d[m[1]] = m[2].replace(/\s+/g, '');
     return d;
   };

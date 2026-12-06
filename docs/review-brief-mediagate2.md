@@ -86,7 +86,7 @@ which a pick would send back; the Off of one failed read): C# sends the word aga
 `SettingsPage.MediaWord.cs`, called on the existing line `SettingsPage.xaml.cs:1458`; a Claude Fable 5.2 builder) · F MINOR — the reader
 `loadPicturesRead` in the file's own format (R1 now +94 against +70, counted without packing, #2322) · E2 NIT-3 (the comment) · E1 MINOR
 (s11: the in-place move touches no other switch; break t15) · E1 NIT-1 (s11: the old path of a mounted row; break t16) · s12 (a one-word
-list of a re-present) · F NIT (break c12) · E2 NIT-1 (`SAutoDownload.cs` compiled in csh, 5 tests, breaks c13–c16) · the a-cs re-base
+list of a re-present) · F NIT (breaks c12 and k5e) · E2 NIT-1 (`SAutoDownload.cs` compiled in csh, 5 tests, breaks c13–c16) · the a-cs re-base
 (k2, k4, new k6, breaks k6a–d, k2g) · the hash re-base of `pins-defaultsb/a-defaults` (`661fda2f…` → `a4bb7c0e…`, one line in place) ·
 D MINOR-1 … 6, NIT-7 … 17, F NIT-1 … 3, S NIT-1 … 6, E2 NIT-2, NIT-4 (records: the R4 wording of the gate row and P135, the walk's Off
 steps, the merged base in the handoff and the status log, the codeqlfix sub-block back in its entry, the contract, line numbers, the

@@ -93,7 +93,7 @@ C# and the html changed: wipe, then Ctrl+F5. Never dotnet build for Windows (#66
    ```
    You should see: It prints **wiped**. **NOT wiped**: close every Spixi and Visual Studio window and run it again.
 2. Open SPIXI.sln, select the **Debug** configuration and the Windows target. Press **Ctrl+F5**.
-   You should see: Spixi starts with your test account. A build error: paste it in the main chat (the first compile of this C#: SettingsPage.MediaWord.cs, SingleChatPage.MediaWord.cs, SwitchRowRules.cs, the MediaWordFlags block of SpixiFlags.cs, two changed lines of SettingsPage.xaml.cs, DevPage.xaml.cs; redesign-ci compiles them first on the pull request).
+   You should see: Spixi starts with your test account. A build error: paste it in the main chat (the first compile of this C#: SettingsPage.MediaWord.cs, SingleChatPage.MediaWord.cs, SwitchRowRules.cs, the MediaWordFlags block of SpixiFlags.cs, three changed lines of SettingsPage.xaml.cs, the reader of SAutoDownload.cs, DevPage.xaml.cs; redesign-ci compiles them first on the pull request).
 3. Close Spixi.
    You should see: Spixi is closed.
 

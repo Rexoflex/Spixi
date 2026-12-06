@@ -48,9 +48,14 @@ since (a narrow desktop race leaves two Settings documents; a pick in the parked
 copy), or the Off of one failed read. So `onRepresentedNative` calls `resendSettingsWord()`: a list of the ONE word of a new
 read on the same `setCaps` push (`",mediaAutoOn"` / `",mediaAutoOff"`; the shell skips the empty first entry, sets the word,
 moves the mounted row in place; the phone document's rebuild runs in the `onRepresented` that follows). With the switch OFF the
-word is `""` and nothing is sent (the old path). The pushes run in call order before `onRepresented`; a pick in the few
-milliseconds between the reveal and the script still carries the old word (it needs the auto-download sheet open at that
-instant). One log line on a failure: `resendSettingsWord failed: <exception type>`.
+word is `""` and nothing is sent (the old path). The pushes are POSTED to the main thread in call order before `onRepresented`;
+the reveal (`revealStage`, the chrome pass, `updateScreen`) runs inline in the same turn before any posted script reaches the
+WebView, so a pick in the rest of that turn plus the evaluate still carries the old word (it needs the auto-download sheet open at that
+instant). One log line on a failure: `resendSettingsWord failed: <exception type>`. With the switch OFF `mediaWordCap()` still
+reads the copy at each load and re-present (on a throwing store one log line each time, nothing sent).
+**Proof of the re-present send:** pin `a-settings` s12 (what the shell does with the one-word list) and pin `a-cs` k6 (the call's
+place and the method's text). No walk card makes a parked re-present with a changed copy, and the C# is not compiled yet (the
+Windows compile of `redesign-ci`); the WebView order is for the BE review.
 The settings shell keeps ONE state, `mediaWord`, set only from the `setCaps` argument (never from `SPIXI_ENV.capabilities`):
 
 | State | When | The row shows | A pick sends `:<0\|1>` |
@@ -70,8 +75,9 @@ with the cap, the word becomes `next` and `sendAutoDl` carries it.
   closes; the word is C#'s copy at the document's load or last re-present, then the user's own flips in this document. The chat page still applies the stricter of its word and its key (P134).
 - A missing word (the switch OFF, an older exe): the old path, word for word (the `none` state).
 - No `setCaps` at all: the row shows Off and no send is possible (no cap).
-- The word carries one bit the account already set; no page value, address or account data. No new log line in this half
-  (the switch's one `[FLAGS]` line is shared with P136).
+- The word carries one bit the account already set; no page value, address or account data. Two new log lines in this half,
+  fixed text and an exception TYPE: `resendSettingsWord failed: <type>` and `SAutoDownload.loadPicturesRead get failed: <type>`
+  (the reader's line is shared with P136); the switch's one `[FLAGS]` line is shared with P136.
 
 ## What a mini-app in a shared partition (MAJOR #4) can still do, and what it cannot
 - It can still write or remove `spixi.media.autoload`. A chat document opened LATER reads the stricter of C#'s word and that key
@@ -92,7 +98,7 @@ with the cap, the word becomes `next` and `sendAutoDl` carries it.
   (inherited; with C# as the source an Off could be sent anyway — a later item).
 - With no `setCaps` at all (a lost push, a browser preview) the row stays Off and a flip writes the key only (no cap).
 - The in-place move finds the media switch as the first switch of `.c-settings-privacy` (the component always builds it
-  first; pin `a-settings` s7 checks that no other switch moves in the phone layout; in the pane layout it checks the in-place
+  first; pin `a-settings` s11 checks that no other switch of the hub or the Notifications screen moves, phone and pane; s7 checks that no other switch moves in the phone layout; in the pane layout it checks the in-place
   move only).
 
 ## Inherited, unchanged

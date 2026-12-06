@@ -18,7 +18,7 @@ P135–P137; P138 stays empty). The main chat gives the next block; it writes th
   item A's tests, the pin re-bases) and Claude Fable 5.2 (item A's code, first run, and its review fix); readers Claude Fable 5.2
   (security-only, the settings privacy row, the C# sender) and Claude Opus (pins, Developer rows, records).
 - ⚠ C# UNCOMPILED: `Spixi/Pages/Settings/SettingsPage.MediaWord.cs`, `Spixi/Pages/Chat/SingleChatPage.MediaWord.cs`,
-  `Spixi/Pages/Settings/SettingsPage.xaml.cs` (two lines and a comment), `Spixi/Meta/SAutoDownload.cs` (one reader),
+  `Spixi/Pages/Settings/SettingsPage.xaml.cs` (three lines edited in place, `:316`, `:1132`, `:1458`, and a comment), `Spixi/Meta/SAutoDownload.cs` (one reader),
   `Spixi/Pages/Dev/DevPage.xaml.cs` (csh compiles `SpixiFlags.cs` and `SwitchRowRules.cs`). CI compiles Windows; the walk's
   Android build is the first Android compile.
 - Definition of done: no row of `docs/release-readiness.md` changed.
@@ -58,6 +58,8 @@ Outcome: a user who set "Load pictures and GIFs" Off sees Off in Settings on an 
   previews; `SingleChatPage.onLoad` builds its own word from the getter that is On on a failed read (P136; P134 route 4).
 - The comment of `src/components/settings-screens.js:966-987` still calls the media row frontend-only (outside the file areas).
 - R1 +94 against +70 (#2322: the review fixes, counted without packing).
+- The re-present word: a pick in the few milliseconds between the reveal of a parked Account page and the script still
+  carries the old word; no walk card makes a parked re-present with a changed copy (pins s12 and k6 hold it; P135).
 
 ## 6 · Lessons (also appended to docs/lessons.md)
 - L379 — a jsdom pin waits for the shell's ready signal and keeps every throw inside the module (#2320).

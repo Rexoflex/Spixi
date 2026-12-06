@@ -5,7 +5,7 @@
 | LOW (developer surface: a row stores 0 / 1 in its own switch key, only with Developer mode on; each switch acts at the next start and a stored 0 acts only in dev mode) | none | none new: the EXISTING verb family `ixian:devflash:<name>:<0\|1>` with six new names, and a SECOND argument of the EXISTING push `window.setFlagsDevSafety` (`"a,b,c,d,e,f"`); no verb name, no push name, no `spixi.*` key | none of its own (#1312 rule 1: developer surface); each row is the door of one switch | 3 min |
 
 **Look here first:** `Spixi/Utils/SwitchRowRules.cs` (the one table, the verb map, the positions argument) ·
-`Spixi/Pages/Dev/DevPage.xaml.cs:278-289` (the branch, before the catch-all `ixian:devflash:`), `:430-445` (`pushFlagsDev`) ·
+`Spixi/Pages/Dev/DevPage.xaml.cs:278-286` (the branch, before the catch-all `ixian:devflash:`), `:427-442` (`pushFlagsDev`) ·
 `src/shells/dev.html:267-277` (`flagsDevRows`, `SWITCH_ROWS`), `:312`, `:439-446` (`setFlagsDevSafety(v, w)`).
 
 **DECISIONS:** #2318, #2319 (this batch) · rulings #2172 (4), #2174, #2177 (1) (quoted in the prompt; not in the repo) · #2257

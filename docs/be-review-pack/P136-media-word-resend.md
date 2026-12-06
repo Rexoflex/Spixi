@@ -5,7 +5,7 @@
 | LOW (an Off now closes an open conversation for media not loaded yet; an On opens only what the chat page's own gate allows, P134) | none | none new: the EXISTING `setCaps` push of the chat document, sent again with ONE fixed word (`,mediaAutoOn` / `,mediaAutoOff`); no verb, no push name, no argument, no `spixi.*` key | `MediaWordFlags.Resend` (`flagMediaWordResend`, absent = ON; a stored 0 acts only in dev mode), OFF = no re-send: an open chat page keeps the word of its load, as before | 4 min |
 
 **Look here first:** `Spixi/Pages/Settings/SettingsPage.MediaWord.cs` (`writeLoadPictures`) · `Spixi/Pages/Settings/SettingsPage.xaml.cs:1132`
-(the verb's write, edited in place) · `Spixi/Pages/Chat/SingleChatPage.MediaWord.cs` (`onMediaWordChanged`) · `Spixi/Utils/SpixiFlags.cs:1169`
+(the verb's write, edited in place) · `Spixi/Pages/Chat/SingleChatPage.MediaWord.cs` (`onMediaWordChanged`) · `Spixi/Utils/SpixiFlags.cs:1172`
 (`MediaWordFlags.resendWord`) · `src/shells/chat.html` `setCaps` and `mediaAutoloadOn()` (unchanged; P134).
 
 **DECISIONS:** #2317 (this batch) · #2286 (e) (the question's re-send option) · #2283–#2285 (P134) · #1312 / #1478.

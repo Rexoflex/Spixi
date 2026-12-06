@@ -2,11 +2,11 @@
 
 | Risk | Wallet / keys | Bridge change | Switch | Read |
 |---|---|---|---|---|
-| LOW (it only closes: a pick of the auto-download sheet can no longer raise C#'s copy; the user's own flip is the one raise) | none | none new: the two fixed cap words of P134 (`mediaAutoOn` / `mediaAutoOff`, #242 grammar) on the EXISTING `setCaps` push of the Settings page; no verb, no push name, no argument, no `spixi.*` key | `MediaWordFlags.SettingsWord` (`flagMediaSettingsWord`, absent = ON; a stored 0 acts only in dev mode), OFF = no word: the row and the pick read the page key, as before | 5 min |
+| LOW (a pick of the auto-download sheet can no longer raise C#'s copy; the user's own flip is the one raise; in route R4 a pick no longer lowers it either — recorded below) | none | none new: the two fixed cap words of P134 (`mediaAutoOn` / `mediaAutoOff`, #242 grammar) on the EXISTING `setCaps` push of the Settings page; no verb, no push name, no argument, no `spixi.*` key | `MediaWordFlags.SettingsWord` (`flagMediaSettingsWord`, absent = ON; a stored 0 acts only in dev mode), OFF = no word: the row and the pick read the page key, as before | 5 min |
 
 **Look here first:** `src/shells/settings.html:763-764` (`mediaWord`, `mediaRowOn()`), `:1692-1694` (`sendAutoDl`), `:1834`
 (the row), `:1850` (the user's flip), `:2543-2553` (`setCaps`) · `Spixi/Pages/Settings/SettingsPage.xaml.cs:316` (the caps line,
-edited in place) · `Spixi/Pages/Settings/SettingsPage.MediaWord.cs` (`mediaWordCap()`) · `Spixi/Utils/SpixiFlags.cs:1169`
+edited in place) · `Spixi/Pages/Settings/SettingsPage.MediaWord.cs` (`mediaWordCap()`) · `Spixi/Utils/SpixiFlags.cs:1172`
 (`MediaWordFlags`).
 
 **DECISIONS:** #2316, #2317 (this batch) · #2286 (the question: the Settings row reads the page store and fills C#'s copy) ·
@@ -27,7 +27,7 @@ The routes by which a PAGE value reached C#'s copy (contract § 0):
 | R1 | a pick in the auto-download sheet | carries the WORD's value (C#'s copy), never the key: it cannot raise the copy |
 | R2 | the user's flip of the row | writes the key as before and sends `next`; the shell's word becomes `next` (the user's own choice is the one raise) |
 | R3 | the key changed by another writer (a new account's launch shell, a mini-app, a cleared store), then R1 | closed: R1 no longer reads the key |
-| R4 | an Off set under an exe without the `photoAutoDl` cap, or an Off whose write to C# failed (C#'s copy On, the key `'off'`) | the row shows On (C#'s value) while the chat page obeys the key Off (the stricter source wins, P134). A pick now sends `:1` and keeps C#'s copy On, where the base sent the key's `:0` and LOWERED it: C#'s own readers of the copy (the photo auto-download decision `SingleChatPage.xaml.cs:4106`, the offer previews `:8316`, `:8324`, the thumbnails `:8463`) follow the row, not the page key. The user's next flip makes both agree. Recorded, not changed: it is option A1 as ruled ("Settings shows C#'s value"); option A2 of the contract (the row and the pick = the stricter of word and key) is the alternative that keeps the base's lowering |
+| R4 | an Off set under an exe without the `photoAutoDl` cap, or an Off whose write to C# failed (C#'s copy On, the key `'off'`) | the row shows On (C#'s value) while the chat page obeys the key Off (the stricter source wins, P134). A pick now sends `:1` and keeps C#'s copy On, where the base sent the key's `:0` and LOWERED it: C#'s own readers of the copy (the photo auto-download decision `SingleChatPage.xaml.cs:4106`, the offer previews `:8316`, `:8324`, the thumbnails `:8463`) follow the row, not the page key. The user's next flip makes both agree. Recorded, not changed: it is option A1 as ruled ("Settings shows C#'s value"); option A2 of the contract (the row and the pick = the stricter of word and key) is the alternative that keeps the base's lowering. **Open question for Damir:** keep A1, or take A2 in a later batch |
 
 ## The change
 ```csharp
@@ -75,7 +75,8 @@ with the cap, the word becomes `next` and `sendAutoDl` carries it.
   (inherited; with C# as the source an Off could be sent anyway — a later item).
 - With no `setCaps` at all (a lost push, a browser preview) the row stays Off and a flip writes the key only (no cap).
 - The in-place move finds the media switch as the first switch of `.c-settings-privacy` (the component always builds it
-  first; pin `a-settings` s7 checks that no other switch moves, phone and pane layout).
+  first; pin `a-settings` s7 checks that no other switch moves in the phone layout; in the pane layout it checks the in-place
+  move only).
 
 ## Inherited, unchanged
 The `ixian:photoAutoDl:` handler still stores the tail it is sent (C# cannot tell a pick from a flip; the shell decides what it

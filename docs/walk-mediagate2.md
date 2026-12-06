@@ -110,7 +110,7 @@ Only this build shows the six new rows and writes the [FLAGS] mediaword line. Th
 1. Wait 5 seconds. Press **Ctrl+F5**. Open Account › Developer › the card "Release flags (a change acts after a restart)".
    You should see: At the end of the card, six new rows, each ON: **Load pictures word to chats — flagMediaAutoWord** · **Settings row shows the Load pictures value of C# — flagMediaSettingsWord** · **Load pictures change re-sent to open chats — flagMediaWordResend** · **Android: collect memory when the app goes to the background — flagMemCollect** · **Shared items keep no preview copies; Android: trim caches in the background — flagCacheTrim** · **Keep announced blocks above the last accepted height and the network height out of the inventory — flagInvSkipBlock** (each label ends with "(next start)"). The older row "Voice and paste only in the open chat" (its verb name is mediagate) is a DIFFERENT switch: no card of this walk touches it.
 2. Open Account › Privacy. Look at "Load pictures and GIFs". Close Spixi.
-   You should see: It shows the value S-NOTE noted (this build shows Spixi's own copy).
+   You should see: It shows the value S-NOTE noted (this build shows Spixi's own copy). One exception is not a fail: if Spixi's copy and the page store disagreed before this build (an Off set under an old build), the row now shows Spixi's copy — write both values in the note.
 3. Run this line.
    ```
    $T = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer"; New-Item -ItemType Directory -Force $T | Out-Null; $f = "$T\mediagate2-win-build.txt"; Copy-Item "$env:USERPROFILE\Documents\Spixi\ixian.log" $f -Force; (Select-String -Path $f -SimpleMatch "[FLAGS] mediaword settings=1 resend=1").Count
@@ -140,7 +140,7 @@ The route: card W-GATE of docs/walk-train4.md, route (3), "an id file that is lo
    ```
    You should see: **True**. An error "a set-aside id is already there": run W-BACK first, then this card again.
 2. Wait 5 seconds. Press **Ctrl+F5**. Look at the chats list.
-   You should see: No chat is pinned (an empty page store; your pins come back in W-BACK).
+   You should see: No chat is pinned (an empty page store; your pins come back in W-BACK). If you had no pinned chat, this step proves nothing: W-SETOFF step 2 proves the empty store later.
 3. Open Account › Privacy.
    You should see: "Load pictures and GIFs" shows **Off** (the store is empty: before this batch it showed On).
 
@@ -215,7 +215,7 @@ Spixi is closed. The empty store folder that W-EMPTY made stays under %LOCALAPPD
 
 Result: Pass / Fail / N/A · note:
 
-### W-OPEN — An open chat: On without a reopen, and Off at once  (`item A` · switch: Resend, S20G (this card turns S20G OFF))
+### W-OPEN — An open chat: On without a reopen; Off keeps new GIFs closed  (`item A` · switch: Resend, S20G (this card turns S20G OFF))
 
 With the switch S20G ON (the default) opening Account CLOSES the open chat, so no chat is open when the setting changes. This card turns S20G OFF (the older path: the chat stays under Account) to test the re-send; W-S20G turns it back ON.
 
@@ -226,7 +226,7 @@ With the switch S20G ON (the default) opening Account CLOSES the open chat, so n
 3. Keep the chat open. Open Account (the rail) › Privacy. Set "Load pictures and GIFs" **On**. Close Account (back): the chat is under it.
    You should see: The chat is still open. The GIF **loads and plays by itself**, with no reopen (before this batch it waited until the chat was opened again).
 4. Keep the chat open. Open Account › Privacy. Set "Load pictures and GIFs" **Off**. Close Account. On the phone, send a NEW GIPHY link in this chat (S-0 step 2).
-   You should see: On Windows the NEW GIF arrives as a tile with a play button and does not load. (The GIF that already played may keep playing: a picture that loaded stays, as before.)
+   You should see: On Windows the NEW GIF arrives as a tile with a play button and does not load. (The GIF that already played may keep playing: a picture that loaded stays, as before.) The old path passes this step too (the flip writes the page key Off and the chat reads it); only step 3 proves the re-send on a device — the Off re-send is proven by pin a-chat c1.
 5. Close Spixi. Run this line.
    ```
    $T = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer"; New-Item -ItemType Directory -Force $T | Out-Null; $f = "$T\mediagate2-win-open.txt"; Copy-Item "$env:USERPROFILE\Documents\Spixi\ixian.log" $f -Force; (Select-String -Path $f -SimpleMatch "[FLAGS] mediaword settings=1 resend=1").Count
@@ -376,7 +376,7 @@ The phone has no walk route to an EMPTY page store (it would need pm clear, whic
 
 Result: Pass / Fail / N/A · note:
 
-### A-OPEN — An open chat: On without a reopen, and Off at once (phone, landscape)  (`item A` · switch: Resend, S20G (this card turns S20G OFF and back ON))
+### A-OPEN — An open chat: On without a reopen; Off keeps new GIFs closed (phone, landscape)  (`item A` · switch: Resend, S20G (this card turns S20G OFF and back ON))
 
 With S20G ON (the default) opening Account closes the chat. The phone reaches Account while a chat stays open only in the wide layout (landscape, the rail at the side). If your phone shows no rail in landscape: mark N/A with that note (W-OPEN proves it on Windows).
 
@@ -392,7 +392,7 @@ With S20G ON (the default) opening Account closes the chat. The phone reaches Ac
 4. Keep the chat open. Tap Account on the rail › Privacy. Set "Load pictures and GIFs" **On**. Go back: the chat is under Account.
    You should see: The GIF **loads and plays by itself**, with no reopen.
 5. Account › Privacy: set it **Off**. Go back to the chat. On Windows, send a NEW GIPHY link in this chat.
-   You should see: On the phone the NEW GIF arrives as a tile and does not load.
+   You should see: On the phone the NEW GIF arrives as a tile and does not load. (The old path passes this step too; only step 4 proves the re-send on a device — the Off re-send is proven by pin a-chat c1.)
 6. Open Account › Developer › the card "Release flags (a change acts after a restart)". Turn the row **Restore keeps contacts, Account closes the chat (S20G)** **ON**. Run the stop line; open Spixi by hand. Turn the phone back to portrait.
    ```
    adb -d shell am force-stop com.ixilabs.spixi.dev

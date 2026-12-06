@@ -5,12 +5,12 @@ File name: `docs/handoff-2026-12-06-mediagate2.md`. Read this FIRST, then DECISI
 P135–P137; P138 stays empty). The main chat gives the next block; it writes the next prompt.
 
 ## 0 · State
-- Branch: `work/mediagate2` · base: `redesign/frontend` @ "Merge pull request #38 from Rexoflex/work/train4" (`a522c5c6`) ·
+- Branch: `work/mediagate2` · base: `redesign/frontend` @ "Merge pull request #39 from Rexoflex/work/codeqlfix" (`a3d501cb`, merged into the branch; the batch started on `a522c5c6`) ·
   push: made AFTER the last commit, each commit read back through the GitHub API (#1546 (3)) · pull request: Damir opens it with
   the compare link `https://github.com/Rexoflex/Spixi/compare/redesign/frontend...work/mediagate2?expand=1` (the title and the
   description to paste are in `claude/session-mediagate2-status.md` and in Mission Control) · merge = Damir (a merge commit, #1505).
 - CI (`redesign-ci`): not run at the time of this commit — it runs on the pull request that Damir opens.
-- Smoke: the final tree — `docs/review-brief-mediagate2.md` § 5 (the integrated tree before review: `smoke test CLEAN — 8144
+- Smoke: the final tree (the merged tree) — 8176 rows = 8145 of the base + 31, by the split proof of #2179 (2): `docs/review-brief-mediagate2.md` § 5 (the integrated tree before review, on `a522c5c6`: `smoke test CLEAN — 8144
   pass` = 8113 + 31) · cloud twin, `npm ci` → jsdom 29.1.1, `../Ixian-Core` @ `097341a`, .NET SDK 10.0.115,
   `TZ=America/Los_Angeles` · CSH **1137** (= 1115 + 22).
 - Checks: `build-shells --check` ✓ · `build-locales --check` ✓ · `cs-syntax-check` ✓ (the Fable builder) · `size-check` PASS.

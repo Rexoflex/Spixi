@@ -264,6 +264,17 @@
   let flagsDevS20G = null;   // ★ S20G (P30, #46 r1 A-4): the S20G switch, its own push the same way
   let flagsDevV1 = null;     // ★ V1A-M (P31): [ixihelp, hints] — the V1IxiHelp + V1Hints switches, their own push "<0|1>,<0|1>"
   let flagsDevSafety = null; // ★ Session Safety (P33–P37): the six safety switches, their own push "a,b,c,d,e,f" (SafetyRules.devFlagsArg)
+  let flagsDevRows = null;   // the six switch rows of SwitchRowRules.Rows: setFlagsDevSafety's SECOND argument "a,b,c,d,e,f"
+  /* The rows of SwitchRowRules.Rows, in its order (1 = the switch ON = the new path, as the safety rows). Fixed English: a
+     developer surface whose labels name the preference key; each switch is read once per start. */
+  const SWITCH_ROWS = [
+    ['mediaautoword', 'Load pictures word to chats — flagMediaAutoWord (not the voice and paste row; next start)'],
+    ['mediasettings', 'Settings row shows the Load pictures value of C# — flagMediaSettingsWord (next start)'],
+    ['mediaresend', 'Load pictures change re-sent to open chats — flagMediaWordResend (next start)'],
+    ['memcollect', 'Collect memory when the app goes to the background — flagMemCollect (next start)'],
+    ['cachetrim', 'Trim caches when memory is low — flagCacheTrim (next start)'],
+    ['invskipblock', 'Keep announced blocks above the height out of the inventory — flagInvSkipBlock (next start)'],
+  ];
   const RESET_QUIET_MS = 1000;   // ★ S19 F8 (#1371): taps on Reset moment sheets inside this window after one are ignored
   let lastResetAt = -1e9;
   function mountFlagsDev() {
@@ -298,6 +309,7 @@
       rows.push(['historylock', strings.devFlagsHistoryLock || 'Delete all history or downloads asks to unlock (Safety S-6)', flagsDevSafety[4]]);
       rows.push(['winappmarker', strings.devFlagsWinAppMarker || 'Windows mini app: no DevTools, no permissions (Safety O-02)', flagsDevSafety[5]]);
     }
+    if (flagsDevRows !== null) SWITCH_ROWS.forEach(([name, label], i) => rows.push([name, label, flagsDevRows[i]]));
     rows.forEach(([name, label, own], i) => {
       const row = document.createElement('div');
       row.className = 'c-settings__row c-settings__row--static';
@@ -422,11 +434,14 @@
     },
     /* ★ Session Safety (P33–P37): the six safety switches ("a,b,c,d,e,f", each 0 | 1, exactly — SafetyRules.devFlagsArg
        order: safeappid, safestorage, safepick, nativeconfirm, historylock, winappmarker); C# pushes it after setFlagsDevV1.
-       Anything else is ignored. */
-    setFlagsDevSafety(v) {
+       Anything else is ignored. The second argument: the six SwitchRowRules rows, the same grammar; anything else (or none)
+       shows none of them. */
+    setFlagsDevSafety(v, w) {
       const m = /^([01]),([01]),([01]),([01]),([01]),([01])$/.exec(String(v || ''));
       if (!m) return;
       flagsDevSafety = m.slice(1).map((x) => x === '1');
+      const r = /^([01]),([01]),([01]),([01]),([01]),([01])$/.exec(String(w || ''));
+      flagsDevRows = r ? r.slice(1).map((x) => x === '1') : null;
       mountFlagsDev();
     },
   };

@@ -5,11 +5,14 @@
 // copy; the re-send rule: nothing is sent when two known reads of the copy agree, when the Resend switch is OFF, or when
 // there is no word (MediaAutoFlags.AutoWord OFF), else the word of the copy read BACK; FAIL CLOSED: a copy that could not be
 // read (null) is Off in both words, and no word is On unless a read said On.
-// NOT shown: the two partials (SettingsPage.MediaWord.cs, SingleChatPage.MediaWord.cs), the two edited lines of
-// SettingsPage.xaml.cs and the reader SAutoDownload.loadPicturesRead (null on a throwing read) are MAUI-bound and not
-// compiled here — that they call these members is pins-mediagate2/a-cs (text); what the two shells do with the word is
-// pins-mediagate2/a-settings and a-chat.
-// DELIBERATE BREAKS: scripts/pins-mediagate2/breaks-a.mjs (c1 … c9), one mutation each in a copy, then node scripts/run-csh.mjs.
+// Also EXECUTED: the REAL Spixi/Meta/SAutoDownload.cs (compiled since review round 2): the reader loadPicturesRead (absent =
+// On, a stored value, a throwing store = null with ONE error line of a fixed text and the exception TYPE), the old getter
+// loadPictures (a throwing store = On: the INHERITED fail-open, recorded here, not changed) and the setter (the key
+// photoAutoDlLoadPictures; a throwing store logs and does not throw).
+// NOT shown: the two partials (SettingsPage.MediaWord.cs, SingleChatPage.MediaWord.cs) and the edited lines of
+// SettingsPage.xaml.cs are MAUI-bound and not compiled here — that they call these members is pins-mediagate2/a-cs (text);
+// what the two shells do with the word is pins-mediagate2/a-settings and a-chat.
+// DELIBERATE BREAKS: scripts/pins-mediagate2/breaks-a.mjs (c1 … c16), one mutation each in a copy, then node scripts/run-csh.mjs.
 using System;
 using System.Collections.Generic;
 using System.Reflection;
@@ -17,6 +20,7 @@ using System.Text.RegularExpressions;
 using Microsoft.Maui.Storage;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SPIXI;
+using SPIXI.Meta;
 
 [TestClass]
 public class MediaWordTests
@@ -315,6 +319,88 @@ public class MediaWordTests
             P.Set("devMode", true);
             P.Set(MediaAutoFlags.AutoWordKey, 0);
             Assert.AreEqual("", MediaWordFlags.resendWord(MediaWordFlags.Resend, true, false, MediaAutoFlags.AutoWord), "the chat word's switch stored 0 in dev mode");
+        });
+    }
+
+    /* ===================== the copy: SAutoDownload (the real file) ===================== */
+
+    private const string CopyKey = "photoAutoDlLoadPictures";
+    private static List<string> Errors => IXICore.Meta.Logging.errors;
+
+    /** A store whose every read and write throws (the stub's dictionary is null): the body runs, the store is put back. */
+    private static void throwingStore(Action body)
+    {
+        Preferences was = Preferences.Default;
+        try { Preferences.Default = new Preferences { d = null! }; lock (Errors) { Errors.Clear(); } body(); }
+        finally { Preferences.Default = was; lock (Errors) { Errors.Clear(); } }
+    }
+
+    /** Fail closed at the source: a read that throws is unknown (null), logged once with a fixed text and the TYPE only. */
+    [TestMethod]
+    public void reader_a_throwing_store_is_unknown()
+    {
+        throwingStore(() =>
+        {
+            Assert.IsTrue(SAutoDownload.loadPicturesRead == null, "a throwing store: the reader gives null (unknown)");
+            Assert.AreEqual(1, Errors.Count, "one error line");
+            Assert.AreEqual("SAutoDownload.loadPicturesRead get failed: NullReferenceException", Errors[0], "a fixed text and the exception TYPE");
+        });
+    }
+
+    /** INHERITED, recorded: the old getter fails OPEN (On) on a throwing store; this batch reads the copy through the reader. */
+    [TestMethod]
+    public void old_getter_a_throwing_store_is_on_inherited()
+    {
+        throwingStore(() =>
+        {
+            Assert.IsTrue(SAutoDownload.loadPictures, "a throwing store: the old getter gives true (inherited fail-open)");
+            Assert.AreEqual(1, Errors.Count, "one error line");
+            Assert.AreEqual("SAutoDownload.loadPictures get failed: NullReferenceException", Errors[0], "a fixed text and the exception TYPE");
+        });
+    }
+
+    [TestMethod]
+    public void reader_absent_is_on()
+    {
+        store(() =>
+        {
+            Assert.IsTrue(SAutoDownload.loadPicturesRead == true, "no key: the reader gives true");
+            Assert.IsTrue(SAutoDownload.loadPictures, "no key: the old getter gives true");
+        });
+    }
+
+    [TestMethod]
+    public void reader_stored_value()
+    {
+        store(() =>
+        {
+            P.Set(CopyKey, false);
+            Assert.IsTrue(SAutoDownload.loadPicturesRead == false, "a stored false: the reader gives false");
+            Assert.IsFalse(SAutoDownload.loadPictures, "a stored false: the old getter gives false");
+            P.Set(CopyKey, true);
+            Assert.IsTrue(SAutoDownload.loadPicturesRead == true, "a stored true: the reader gives true");
+            P.Set("photoAutoDownload", "False");
+            Assert.IsTrue(SAutoDownload.loadPicturesRead == true, "the other key of the class is not read");
+        });
+    }
+
+    /** The setter stores the value under the key the reader reads; a throwing store logs (TYPE only) and does not throw. */
+    [TestMethod]
+    public void setter_stores_the_value()
+    {
+        store(() =>
+        {
+            SAutoDownload.loadPictures = false;
+            Assert.AreEqual("False", P.d.TryGetValue(CopyKey, out var v0) ? v0 : "<absent>", "false is stored under " + CopyKey);
+            Assert.AreEqual(1, P.d.Count, "one key written");
+            SAutoDownload.loadPictures = true;
+            Assert.AreEqual("True", P.d.TryGetValue(CopyKey, out var v1) ? v1 : "<absent>", "true is stored under " + CopyKey);
+        });
+        throwingStore(() =>
+        {
+            SAutoDownload.loadPictures = false;   // must not throw
+            Assert.AreEqual(1, Errors.Count, "one error line");
+            Assert.AreEqual("SAutoDownload.loadPictures set failed: NullReferenceException", Errors[0], "a fixed text and the exception TYPE");
         });
     }
 }

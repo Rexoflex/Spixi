@@ -26,10 +26,26 @@
  *                        nor an On.
  *   s10 a store that throws — On word → On and `…:1` (a failed flip sends nothing and leaves the word); Off word → Off and
  *                        `…:0`; neither word → On and `…:1` (as before the word); no setCaps → Off.
+ *   s11 the scope of the move — (a) with the HUB mounted (after setLockEnabled('True'): its App lock switch is On) and then
+ *                        with the Notifications screen mounted (its first switch "Allow notifications" is On), the lists
+ *                        `,mediaAutoOff` and `,mediaAutoOn` move NO switch of the document: every `.c-settings__switch`
+ *                        keeps its aria-checked, and no aria-checked write changes a value (a MutationObserver over the
+ *                        document, so a write that a later rebuild hides is seen too); phone and pane mode; the word was
+ *                        taken (a Privacy screen opened after it shows On over the page key 'off'). (b) the old path of a
+ *                        MOUNTED row: Privacy opened with no list (Off), then a list with neither word → the row equals the
+ *                        page key in place (the same switch node): absent → On, 'off' → Off, 'on' → On (pane mode: absent →
+ *                        On), and a tap of the row goes from that value (`…:0` from On, `…:1` from Off; the screen was built
+ *                        before the photoAutoDl cap, so it has no auto-download row to pick in).
+ *   s12 the re-present — a Privacy screen mounted with the word On (from a full list), then the ONE-word list `,mediaAutoOff`
+ *                        (as C#'s resendSettingsWord sends it, with its leading comma) → the row shows Off in place and a pick
+ *                        sends `…:0` (the empty store would read On; the shell writes no key); the reverse: Off (the page key
+ *                        'off') then `,mediaAutoOn` → On in place and a pick sends `…:1`, the key stays 'off'.
  * LIMITS: jsdom lays nothing out; "shows" = the switch's aria-checked. The row's label is the English string. C#'s half
  *   (which word, when it is sent, the write of the copy) is csh MediaWordTests and pin a-cs; the real WebView's store and
  *   the real push order are the walk's. s5's "no auto-download row" holds only for a document whose caps come from setCaps
- *   (C# sets no SPIXI_ENV). Promise, message and network waits of the page are not driven.
+ *   (C# sets no SPIXI_ENV). Promise, message and network waits of the page are not driven. s11 (a) covers the screens it
+ *   mounts (the hub, Notifications) and the switches they hold in this build; a screen it does not mount is not covered. s12
+ *   holds what the shell does with the one-word list; that C# sends it on each re-present is pin a-cs k6 (text) and the walk.
  * Deliberate breaks (#802): scripts/pins-mediagate2/breaks-a.mjs — one edit each (the BUILT settings.html, or the source
  *   and a rebuild). */
 import { aKit, KEY } from './a-kit.mjs';
@@ -265,5 +281,82 @@ export default async function (h) {
     const wait = await open(keep, { store: 'throw' });
     await openPrivacy(wait);
     r['noList.rowOff'] = isOn(wait) === false;
+  });
+
+  await row(T + ' s11 the scope of the move: with the HUB mounted (App lock On after setLockEnabled(\'True\')) and then the Notifications screen mounted, the lists `,mediaAutoOff` and `,mediaAutoOn` move no `.c-settings__switch` of the document (each keeps its aria-checked; no aria-checked write changes a value), phone and pane mode, and the word was taken; the old path of a MOUNTED row: Privacy opened with no list (Off), then a list with neither word → the row equals the page key in place (absent → On, \'off\' → Off, \'on\' → On; pane: absent → On) and a tap goes from that value', async (r, keep) => {
+    const states = (s) => [...s.d.querySelectorAll('.c-settings__switch')].map((x) => x.getAttribute('aria-label') + '=' + x.getAttribute('aria-checked'));
+    /* every aria-checked write on a switch that changes its value, while the document is watched */
+    const watch = (s) => {
+      const w = [];
+      new s.W.MutationObserver((ms) => { for (const m of ms) { const x = m.target; if (x.classList && x.classList.contains('c-settings__switch') && m.oldValue !== x.getAttribute('aria-checked')) w.push(x.getAttribute('aria-label') + ':' + m.oldValue + '>' + x.getAttribute('aria-checked')); } })
+        .observe(s.d, { subtree: true, attributes: true, attributeFilter: ['aria-checked'], attributeOldValue: true });
+      return w;
+    };
+    const lists = async (s, pre) => {
+      const before = states(s), w = watch(s);
+      for (const [k, list] of [['off', ',mediaAutoOff'], ['on', ',mediaAutoOn']]) {
+        s.push('setCaps', list);
+        await settle(s);
+        r[pre + k + 'Kept'] = before.length > 0 && same(states(s), before);
+      }
+      r[pre + 'noWrite'] = w.length === 0;
+    };
+    for (const [mode, query] of [['phone', ''], ['pane', 'pane=1']]) {
+      const s = keep(await boot('settings.html', { query, store: new Map([[KEY, 'off']]) }));
+      s.push('setCaps', CAPS + ',globalNotifications');
+      s.push('setLockEnabled', 'True');
+      await settle(s);
+      r[mode + '.hub'] = states(s).includes('App lock=true') && !media(s);
+      await lists(s, mode + '.hub.');
+      const nRow = s.d.querySelector('[data-setting-key="notifications"]');
+      if (!nRow) throw new Error('no Notifications row on the hub (' + mode + ')');
+      nRow.click();
+      await need('the Notifications screen (' + mode + ')', () => states(s).some((x) => x.startsWith('Allow notifications=')));
+      r[mode + '.notif'] = states(s).includes('Allow notifications=true') && !media(s);
+      await lists(s, mode + '.notif.');
+      s.push('openScreen', 'privacy');
+      await need('the Privacy screen (' + mode + ')', () => media(s));
+      r[mode + '.wordTaken'] = isOn(s) === true;
+      r[mode + '.noErr'] = quiet(s);
+    }
+    for (const [name, store, query, want] of [['absent', new Map(), '', true], ['keyOff', new Map([[KEY, 'off']]), '', false], ['keyOn', new Map([[KEY, 'on']]), '', true], ['paneAbsent', new Map(), 'pane=1', true]]) {
+      const s = keep(await boot('settings.html', { query, store }));
+      await settle(s);
+      await openPrivacy(s);
+      const m0 = media(s);
+      r['old.' + name + '.waitOff'] = isOn(s) === false;
+      s.push('setCaps', CAPS);
+      await settle(s);
+      r['old.' + name + '.key'] = isOn(s) === want;
+      r['old.' + name + '.sameNode'] = m0.isConnected && media(s) === m0;
+      /* the screen was built before the photoAutoDl cap, so it has no auto-download row (it keeps its node); a tap of the row
+         goes from the value it shows and now tells C# (the cap is there) */
+      r['old.' + name + '.tapSends'] = same(await flip(s), ['ixian:photoAutoDl:off:' + (want ? '0' : '1')]);
+      r['old.' + name + '.noErr'] = quiet(s);
+    }
+  });
+
+  await row(T + ' s12 the re-present: a Privacy screen mounted with the word On (a full list, the store empty), then the ONE-word list `,mediaAutoOff` (as resendSettingsWord sends it) → Off in place, a pick sends ixian:photoAutoDl:<setting>:0 and no key is written; the reverse (Off with the page key \'off\', then `,mediaAutoOn`) → On in place, a pick sends …:1, the key stays \'off\'', async (r, keep) => {
+    const a = await open(keep, { caps: CAPS + ',mediaAutoOn' });
+    await openPrivacy(a);
+    const a0 = media(a);
+    r['a.on'] = isOn(a) === true;
+    a.push('setCaps', ',mediaAutoOff');
+    await settle(a);
+    r['a.thenOff'] = isOn(a) === false;
+    r['a.sameNode'] = a0.isConnected && media(a) === a0;
+    r['a.sends0'] = same(await pick(a, 'always', 'Always'), ['ixian:photoAutoDl:always:0']);
+    r['a.noKey'] = a.store.size === 0;
+    const b = await open(keep, { caps: CAPS + ',mediaAutoOff', store: new Map([[KEY, 'off']]) });
+    await openPrivacy(b);
+    const b0 = media(b);
+    r['b.off'] = isOn(b) === false;
+    b.push('setCaps', ',mediaAutoOn');
+    await settle(b);
+    r['b.thenOn'] = isOn(b) === true;
+    r['b.sameNode'] = b0.isConnected && media(b) === b0;
+    r['b.sends1'] = same(await pick(b, 'wifi', 'Wi-Fi only'), ['ixian:photoAutoDl:wifi:1']);
+    r['b.keyKept'] = b.store.get(KEY) === 'off' && b.store.size === 1;
+    r.noErr = quiet(a) && quiet(b);
   });
 }

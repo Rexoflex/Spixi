@@ -33,6 +33,13 @@ const WORD_LINE = "mediaWord = words.includes('mediaAutoOff') ? 'off' : (words.i
 const S3_NO_WORD = ['on.sends1', 'on.pickSends1', 'on.rebuiltOn', 'off.writesKey'];
 /* s7: after the move to On the tap's Off does not become the word, so the tap still sends …:1 (both document forms) */
 const S7_TAP = ['wait.tapSends0', 'pane.tapSends0'];
+/* s11 (b): the old path of a MOUNTED row — the cases whose page key reads On (absent, 'on', absent in pane mode) */
+const OLD_ON = ['old.absent', 'old.keyOn', 'old.paneAbsent'];
+const S11_KEY_TAP = OLD_ON.flatMap((c) => [c + '.key', c + '.tapSends']);
+const S11_WAIT = OLD_ON.map((c) => c + '.waitOff');
+const MOVE_LINE = "const mediaSwitch = (paneMode ? detailWrap : root).querySelector('.c-settings-privacy .c-settings__switch');";
+const SET_LINE = "if (mediaSwitch) mediaSwitch.setAttribute('aria-checked', String(mediaRowOn()));";
+const READER_GET = 'Preferences.Default.Get(KEY_LOAD_PICTURES, true);\n                }\n                catch (Exception e)\n                {\n                    Logging.error("SAutoDownload.loadPicturesRead';
 
 const BREAKS = [
   /* ── the settings shell (pin a-settings) ── */
@@ -41,24 +48,30 @@ const BREAKS = [
     /* s3: the row starts On, so the first flip is an Off (key 'off', switch Off) that still reads On (…:1, a rebuilt screen On);
        s7: the tap's Off word is sent as On (…:1), and the last Off word shows On (both document forms) */
     red: { s1: ['rowOff'], s2: ['absent.sends0', 'keyOn.rowOff', 'keyOn.sends0', 'removed.sends0'], s3: ['startsOff', 'on.writesKey', 'on.rowOn', 'off.sends0', 'off.pickSends0', 'off.rebuiltOff'],
-      s7: ['wait.tapSends0', 'wait.thenOff', 'pane.tapSends0', 'pane.thenOff', 'none.thenOff'], s9: ['bothOnFirst', 'bothOffFirst', 'later.keepsOff', 'later.offSends0'], s10: ['off.rowOff', 'off.sends0'] } },
+      s7: ['wait.tapSends0', 'wait.thenOff', 'pane.tapSends0', 'pane.thenOff', 'none.thenOff'], s9: ['bothOnFirst', 'bothOffFirst', 'later.keepsOff', 'later.offSends0'], s10: ['off.rowOff', 'off.sends0'],
+      /* s12: the re-sent Off shows On and a pick sends …:1; the Off document of the reverse half shows On before its On */
+      s12: ['a.thenOff', 'a.sends0', 'b.off'] } },
   { id: 't2', kind: 'pins', pins: S, file: SET_BUILT, why: 'a pick sends the stored key, not the word (the route that raised the copy)',
     find: "(mediaRowOn() ? '1' : '0')", replace: "(mediaAutoloadPref() ? '1' : '0')",
-    red: { s2: ['absent.sends0', 'keyOn.sends0', 'removed.sends0'], s4: ['sends1'], s9: ['later.offSends0', 'later.onSends1'], s10: ['off.sends0'] } },
+    red: { s2: ['absent.sends0', 'keyOn.sends0', 'removed.sends0'], s4: ['sends1'], s9: ['later.offSends0', 'later.onSends1'], s10: ['off.sends0'], s12: ['a.sends0', 'b.sends1'] } },
   { id: 't3', kind: 'pins', pins: S, file: SET_BUILT, why: "the user's flip does not become the word",
     find: FLIP_LINE, replace: '',
     red: { s3: S3_NO_WORD, s7: S7_TAP } },
   { id: 't4', kind: 'pins', pins: S, file: SET_BUILT, why: 'before the first setCaps the stored key decides (not closed)',
     find: "let mediaWord = 'wait';", replace: "let mediaWord = 'none';",
-    red: { s5: ['absent.rowOff', 'absent.flipWritesKey', 'keyOn.rowOff'], s7: ['wait.off', 'pane.off'], s8: ['envOnNoList.rowOff'], s10: ['noList.rowOff'] } },
+    red: { s5: ['absent.rowOff', 'absent.flipWritesKey', 'keyOn.rowOff'], s7: ['wait.off', 'pane.off'], s8: ['envOnNoList.rowOff'], s10: ['noList.rowOff'], s11: S11_WAIT } },
   { id: 't5', kind: 'pins', pins: S, file: SET_BUILT, why: 'a list with neither word reads Off (the old path is lost)',
     find: "(mediaWord === 'wait' ? 'none' : mediaWord));", replace: "(mediaWord === 'wait' ? 'off' : mediaWord));",
     /* s6: the row starts Off, so the flip is an On (…:1, key 'on', a rebuilt screen On); the key 'off' half reads Off either way */
-    red: { s6: ['absent.rowOn', 'absent.pickSends1', 'absent.flipSends0', 'absent.flipWritesKey', 'absent.rebuiltOff'], s7: ['none.on'], s8: ['envOffListNone.rowOn', 'envOffListNone.sends1'], s10: ['neither.rowOn', 'neither.sends1'] } },
+    red: { s6: ['absent.rowOn', 'absent.pickSends1', 'absent.flipSends0', 'absent.flipWritesKey', 'absent.rebuiltOff'], s7: ['none.on'], s8: ['envOffListNone.rowOn', 'envOffListNone.sends1'], s10: ['neither.rowOn', 'neither.sends1'],
+      /* s11: a mounted row under a list of neither word reads Off, and its tap goes from Off (…:1) */
+      s11: S11_KEY_TAP } },
   { id: 't6', kind: 'pins', pins: S, file: SET_BUILT, why: 'a mounted Privacy screen is not told the word',
-    find: "if (mediaSwitch) mediaSwitch.setAttribute('aria-checked', String(mediaRowOn()));", replace: '',
+    find: SET_LINE, replace: '',
     /* s7: the switch stays Off under the On word, so the tap flips it to On (…:1, key 'on', row On) and the last Off word leaves it On (both document forms) */
-    red: { s7: ['wait.thenOn', 'wait.tapSends0', 'wait.tapKeyOff', 'wait.tapRowOff', 'wait.thenOff', 'pane.thenOn', 'pane.tapSends0', 'pane.tapKeyOff', 'pane.tapRowOff', 'pane.thenOff', 'none.thenOff'] } },
+    red: { s7: ['wait.thenOn', 'wait.tapSends0', 'wait.tapKeyOff', 'wait.tapRowOff', 'wait.thenOff', 'pane.thenOn', 'pane.tapSends0', 'pane.tapKeyOff', 'pane.tapRowOff', 'pane.thenOff', 'none.thenOff'],
+      /* s11: the mounted row stays Off under a list of neither word (its tap goes from Off); s12: the re-sent word does not move the row (a pick still sends the word) */
+      s11: S11_KEY_TAP, s12: ['a.thenOff', 'b.thenOn'] } },
   { id: 't7', kind: 'pins', pins: S, file: SET_BUILT, why: 'the On word is read from the capability table, not from the list',
     find: "(words.includes('mediaAutoOn') ? 'on' : ", replace: "(bridge.cap('mediaAutoOn') ? 'on' : ",
     /* s9: the table still holds mediaAutoOn from the earlier list with both words, so a later list without a word reads On */
@@ -74,19 +87,30 @@ const BREAKS = [
     /* every built screen shows the key (absent or a throwing store = On); the sends still carry the word. s3: the row starts On, so both
        flips go the other way (Off first: …:0, key 'off', a rebuilt screen Off; then On: …:1, key 'on', a rebuilt screen On) */
     red: { s1: ['rowOff'], s2: ['keyOn.rowOff'], s3: ['startsOff', 'on.sends1', 'on.writesKey', 'on.rowOn', 'on.pickSends1', 'on.rebuiltOn', 'off.sends0', 'off.writesKey', 'off.pickSends0', 'off.rebuiltOff'],
-      s4: ['rowOn'], s5: ['absent.rowOff', 'absent.flipWritesKey', 'keyOn.rowOff'], s7: ['wait.off', 'pane.off'], s8: ['envOnNoList.rowOff'], s9: ['bothOnFirst', 'bothOffFirst', 'later.keepsOff', 'later.keepsOn'], s10: ['off.rowOff', 'noList.rowOff'] } },
+      s4: ['rowOn'], s5: ['absent.rowOff', 'absent.flipWritesKey', 'keyOn.rowOff'], s7: ['wait.off', 'pane.off'], s8: ['envOnNoList.rowOff'], s9: ['bothOnFirst', 'bothOffFirst', 'later.keepsOff', 'later.keepsOn'], s10: ['off.rowOff', 'noList.rowOff'],
+      /* s11: a Privacy screen built before any list shows the key (absent / 'on' = On); the screen opened after the On word shows the key 'off' */
+      s11: [...S11_WAIT, 'phone.wordTaken', 'pane.wordTaken'] } },
   { id: 't11', kind: 'pins', pins: S, file: SET_BUILT, why: 'a flip whose key write failed still changes the word and is sent',
     find: '} catch (e) { ctrl.fail(); return; }', replace: '} catch (e) { ctrl.fail(); }',
     red: { s10: ['on.flipSendsNothing', 'on.wordKept'] } },
   { id: 't12', kind: 'pins', pins: S, file: SET_BUILT, why: 'the shell writes the stored key from an Off word (a new automatic write)',
     find: WORD_LINE, replace: WORD_LINE + " try { if (mediaWord === 'off') localStorage.setItem(MEDIA_AUTOLOAD_KEY, 'off'); } catch (e) {}",
-    red: { s1: ['storeEmpty'], s2: ['absent.noKey', 'keyOn.keyKept'] } },
+    red: { s1: ['storeEmpty'], s2: ['absent.noKey', 'keyOn.keyKept'], s12: ['a.noKey'] } },
   { id: 't13', kind: 'pins', pins: S, file: SET_SRC, build: true, built: SET_BUILT, why: "the SOURCE loses the flip's word, then the shells are rebuilt",
     find: FLIP_LINE, replace: '',
     red: { s3: S3_NO_WORD, s7: S7_TAP } },
   { id: 't14', kind: 'pins', pins: S, file: SET_BUILT, why: 'in pane mode the word moves a switch outside the detail pane (the mounted row is not told)',
-    find: "const mediaSwitch = (paneMode ? detailWrap : root).querySelector('.c-settings-privacy .c-settings__switch');", replace: "const mediaSwitch = (paneMode ? masterWrap : root).querySelector('.c-settings-privacy .c-settings__switch');",
-    red: { s7: ['pane.thenOn', 'pane.tapSends0', 'pane.tapKeyOff', 'pane.tapRowOff', 'pane.thenOff'] } },
+    find: MOVE_LINE, replace: "const mediaSwitch = (paneMode ? masterWrap : root).querySelector('.c-settings-privacy .c-settings__switch');",
+    red: { s7: ['pane.thenOn', 'pane.tapSends0', 'pane.tapKeyOff', 'pane.tapRowOff', 'pane.thenOff'], s11: ['old.paneAbsent.key', 'old.paneAbsent.tapSends'] } },
+  { id: 't15', kind: 'pins', pins: S, file: SET_BUILT, why: 'the word moves the FIRST switch of the document, whatever screen holds it (the scope of the in-place move is lost)',
+    find: MOVE_LINE, replace: "const mediaSwitch = (paneMode ? detailWrap : root).querySelector('.c-settings__switch');",
+    /* s11: phone — the hub's App lock is written Off (a rebuild puts it back: only the observer sees it) and the Notifications
+       screen's "Allow notifications" is turned Off (it keeps its node); pane — the hub is outside the detail pane, the
+       Notifications screen is not. The On list writes the same value back. The Privacy screen's first switch IS the media switch. */
+    red: { s11: ['phone.hub.noWrite', 'phone.notif.offKept', 'phone.notif.noWrite', 'pane.notif.offKept', 'pane.notif.noWrite'] } },
+  { id: 't16', kind: 'pins', pins: S, file: SET_BUILT, why: 'a mounted row is told the word only (the page key of the old path is lost in place)',
+    find: SET_LINE, replace: "if (mediaSwitch) mediaSwitch.setAttribute('aria-checked', String(mediaWord === 'on'));",
+    red: { s11: S11_KEY_TAP } },
   /* ── the chat shell (pin a-chat) ── */
   { id: 'h1', kind: 'pins', pins: C, file: CHAT_BUILT, why: 'a re-sent Off is not taken by an open document (On → Off)',
     find: "words.includes('mediaAutoOff') ? 'off' : ", replace: "(mediaWord === 'wait' && words.includes('mediaAutoOff')) ? 'off' : ",
@@ -131,8 +155,11 @@ const BREAKS = [
     find: 'bool? before = SAutoDownload.loadPicturesRead;', replace: 'bool? before = SAutoDownload.loadPictures;',
     red: { k2: ['write', 'whole', 'writeReader'] } },
   { id: 'k2f', kind: 'pins', pins: K, file: SAD, why: 'the reader returns On when the read throws (not unknown)',
-    find: 'e.GetType().Name); return null; }', replace: 'e.GetType().Name); return true; }',
+    find: 'return null;', replace: 'return true;',
     red: { k2: ['reader'] } },
+  { id: 'k2g', kind: 'pins', pins: K, file: SPW, why: "the re-present's catch logs the exception's message (a value)",
+    find: '"resendSettingsWord failed: " + e.GetType().Name', replace: '"resendSettingsWord failed: " + e.Message',
+    red: { k2: ['resend', 'whole', 'oneLog'] } },
   { id: 'k3a', kind: 'pins', pins: K, file: SCW, why: 'the chat page sends without the document check',
     find: '&& selfAvatarDoc && word.Length > 0)', replace: '&& word.Length > 0)',
     red: { k3: ['hear', 'whole'] } },
@@ -154,6 +181,21 @@ const BREAKS = [
   { id: 'k4b', kind: 'pins', pins: K, file: SCP, why: 'the document field is reset by a second statement',
     find: 'selfAvatarDoc = true;', replace: 'selfAvatarDoc = true; selfAvatarDoc = false;',
     red: { k4: ['docFieldWrites'] } },
+  { id: 'k6a', kind: 'pins', pins: K, file: SP, why: 'a parked page shown again is not told the word (the call left onRepresentedNative)',
+    find: 'pushIgnoredRequests(); resendSettingsWord();', replace: 'pushIgnoredRequests();',
+    red: { k6: ['call', 'callLine', 'onlyCaller'] } },
+  { id: 'k6b', kind: 'pins', pins: K, file: SP, why: 'onLoad sends the word twice (a second caller)',
+    find: 'pushIgnoredRequests();               // ★ #978', replace: 'pushIgnoredRequests(); resendSettingsWord();               // ★ #978',
+    red: { k6: ['onlyCaller'] } },
+  { id: 'k6c', kind: 'pins', pins: K, file: SPW, why: 'an empty word is sent (the switch OFF would end the old path)',
+    find: 'if (word.Length > 0) Utils.sendUiCommand(this, "setCaps", word);', replace: 'Utils.sendUiCommand(this, "setCaps", word);',
+    red: { k2: ['resend', 'whole'], k6: ['guard'] } },
+  { id: 'k6d', kind: 'pins', pins: K, file: SPW, why: 'the re-present sends a constant word, not the copy as read',
+    find: 'string word = mediaWordCap();', replace: 'string word = ",mediaAutoOn";',
+    red: { k2: ['resend', 'whole'], k6: ['fixedWord'] } },
+  { id: 'k5e', kind: 'pins', pins: K, file: FLAGS, why: 'two unknown reads count as "no change" (an unknown copy is not re-sent as Off)',
+    find: '(before == null || before != after)', replace: '(before != after)',
+    red: { k5: ['resend'] } },
   { id: 'k5a', kind: 'pins', pins: K, file: FLAGS, why: 'the re-send rule does not ask its switch',
     find: 'resendOn && (before == null || before != after) ?', replace: '(before == null || before != after) ?',
     red: { k5: ['resend'] } },
@@ -205,6 +247,22 @@ const BREAKS = [
   { id: 'c11', kind: 'csh', file: FLAGS, why: 'the re-sent word reads an unknown read-back as On (fails open)',
     find: 'MediaAutoFlags.capWord(autoWordOn, after == true) : "";', replace: 'MediaAutoFlags.capWord(autoWordOn, after != false) : "";',
     red: ['resend_unknown_read_sends_off_or_a_known_on_read_back', 'resend_never_on_without_a_read_back_of_on'] },
+  { id: 'c12', kind: 'csh', file: FLAGS, why: 'two unknown reads count as "no change" (nothing is sent when neither read is known)',
+    find: '(before == null || before != after)', replace: '(before != after)',
+    red: ['resend_unknown_read_sends_off_or_a_known_on_read_back', 'resend_never_on_without_a_read_back_of_on'] },
+  /* ── the reader, the old getter and the setter, executed (csh MediaWordTests over the REAL SAutoDownload.cs) ── */
+  { id: 'c13', kind: 'csh', file: SAD, why: 'the reader returns Off on a throwing store (a known value, not unknown)',
+    find: 'return null;', replace: 'return false;',
+    red: ['reader_a_throwing_store_is_unknown'] },
+  { id: 'c14', kind: 'csh', file: SAD, why: 'the reader reads another key of the class',
+    find: READER_GET, replace: READER_GET.replace('KEY_LOAD_PICTURES', 'KEY_SETTING'),
+    red: ['reader_stored_value'] },
+  { id: 'c15', kind: 'csh', file: SAD, why: 'the setter stores the value under another key',
+    find: 'Preferences.Default.Set(KEY_LOAD_PICTURES, value);', replace: 'Preferences.Default.Set(KEY_SETTING, value);',
+    red: ['setter_stores_the_value'] },
+  { id: 'c16', kind: 'csh', file: SAD, why: 'the old getter turns Off on a throwing store (the recorded inherited fail-open changes unseen)',
+    find: 'return true;', replace: 'return false;',
+    red: ['old_getter_a_throwing_store_is_on_inherited'] },
 ];
 
 const wanted = process.argv.slice(2);

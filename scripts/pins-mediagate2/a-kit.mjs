@@ -2,7 +2,8 @@
  * base64 arguments, the outgoing ixian: commands captured at the Location href setter, an in-memory page store installed
  * before the shell parses. Not a pin module (not in the loader list) — imported by a-settings and a-chat.
  * WAITS: every wait is a CONDITION with an upper limit (LIMIT, 20 s): the boot waits for the shell's own ready signal (the
- * captured `ixian:onload`, sent at the window's load event) and for its push handlers. A wait that runs out throws INSIDE the
+ * captured `ixian:onload`, sent at the window's load event), for the document's readyState `complete`, and for the two
+ * functions it pushes through, `window.executeUiCommand` and `window.setCaps`, to exist. A wait that runs out throws INSIDE the
  * caller's row (`row` below catches it), so the row is red with the reason and nothing leaves the module.
  * `settle` (two animation frames of the page, then 30 ms) is not a boot wait: it lets the page's own queued frame and the
  * bridge's outbox run before a check that something did NOT happen. */

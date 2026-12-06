@@ -17,7 +17,9 @@
  *                        the flip Off writes 'off' and sends `…:0`; a key another writer removed reads On again (`…:1`);
  *                        the key 'off' → Off and `…:0`.
  *   s7 a mounted screen — a Privacy screen mounted before the word shows the word when it arrives, in place (the same
- *                        node), in both directions; no other switch of the screen moves.
+ *                        node), in both directions; after the move to On a tap sends the user's new value (`…:0`, the
+ *                        key 'off', the row Off); the same moves in pane mode (`?pane=1`, the screen in the detail pane);
+ *                        no other switch of the screen moves.
  *   s8 the list only   — the word is read from the setCaps ARGUMENT: `SPIXI_ENV.capabilities.mediaAutoOn` with no setCaps
  *                        → Off; with a list of neither word the key decides whatever SPIXI_ENV.capabilities holds.
  *   s9 lists           — a list with both words (either order) is Off; a later list without a word undoes neither an Off
@@ -167,18 +169,34 @@ export default async function (h) {
     r.noErr = quiet(a) && quiet(b);
   });
 
-  await row(T + ' s7 a mounted screen: a Privacy screen mounted BEFORE the word shows the word when it arrives, in place (the same switch node) — Off → `mediaAutoOn` → On → `mediaAutoOff` → Off; from a list with neither word too, and no other switch of the screen moves', async (r, keep) => {
+  await row(T + ' s7 a mounted screen: a Privacy screen mounted BEFORE the word shows the word when it arrives, in place (the same switch node) — Off → `mediaAutoOn` → On, then a tap sends ixian:photoAutoDl:off:0, writes \'off\' and shows Off → `mediaAutoOn` → On → `mediaAutoOff` → Off; the same in pane mode (?pane=1); from a list with neither word too, and no other switch of the screen moves', async (r, keep) => {
+    /* the moves on one document whose Privacy screen is open and that has had no setCaps yet; keys under `pre` */
+    const moves = async (s, pre) => {
+      const m0 = media(s);
+      r[pre + 'off'] = isOn(s) === false;
+      s.push('setCaps', CAPS + ',mediaAutoOn');
+      await settle(s);
+      r[pre + 'thenOn'] = isOn(s) === true;
+      r[pre + 'sameNode'] = m0.isConnected && media(s) === m0;
+      r[pre + 'tapSends0'] = same(await flip(s), ['ixian:photoAutoDl:off:0']);
+      r[pre + 'tapKeyOff'] = s.store.get(KEY) === 'off';
+      r[pre + 'tapRowOff'] = isOn(s) === false && media(s) === m0;
+      s.push('setCaps', ',mediaAutoOn');
+      await settle(s);
+      r[pre + 'againOn'] = isOn(s) === true && media(s) === m0;
+      s.push('setCaps', ',mediaAutoOff');
+      await settle(s);
+      r[pre + 'thenOff'] = isOn(s) === false && media(s) === m0;
+    };
     const a = await open(keep, {});
     await openPrivacy(a);
-    const m0 = media(a);
-    r['wait.off'] = isOn(a) === false;
-    a.push('setCaps', CAPS + ',mediaAutoOn');
-    await settle(a);
-    r['wait.thenOn'] = isOn(a) === true;
-    r['wait.sameNode'] = m0.isConnected && media(a) === m0;
-    a.push('setCaps', ',mediaAutoOff');
-    await settle(a);
-    r['wait.thenOff'] = isOn(a) === false && media(a) === m0;
+    await moves(a, 'wait.');
+    const pn = keep(await boot('settings.html', { query: 'pane=1' }));
+    await settle(pn);
+    r['pane.mode'] = !!pn.d.querySelector('.sd-detail') && !!pn.d.querySelector('.sd-master');
+    await openPrivacy(pn);
+    r['pane.inDetail'] = !!media(pn) && !!media(pn).closest('.sd-detail');
+    await moves(pn, 'pane.');
     const b = await open(keep, { caps: CAPS });
     await openPrivacy(b);
     const others = () => [...b.d.querySelectorAll('.c-settings-privacy .c-settings__switch')].filter((x) => x !== media(b)).map((x) => x.getAttribute('aria-label') + '=' + x.getAttribute('aria-checked'));
@@ -188,7 +206,7 @@ export default async function (h) {
     await settle(b);
     r['none.thenOff'] = isOn(b) === false && media(b) === n0;
     r['none.othersStay'] = same(others(), o0);
-    r.noErr = quiet(a) && quiet(b);
+    r.noErr = quiet(a) && quiet(b) && quiet(pn);
   });
 
   await row(T + ' s8 the list only: `SPIXI_ENV.capabilities.mediaAutoOn` with no setCaps → the row shows Off; with a list of neither word the key decides whatever SPIXI_ENV.capabilities holds (mediaAutoOn + key \'off\' → Off and …:0; mediaAutoOff + empty store → On and …:1) — the word is read from the setCaps argument only', async (r, keep) => {

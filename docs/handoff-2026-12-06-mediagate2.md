@@ -10,7 +10,7 @@ P135–P137; P138 stays empty). The main chat gives the next block; it writes th
   the compare link `https://github.com/Rexoflex/Spixi/compare/redesign/frontend...work/mediagate2?expand=1` (the title and the
   description to paste are in `claude/session-mediagate2-status.md` and in Mission Control) · merge = Damir (a merge commit, #1505).
 - CI (`redesign-ci`): not run at the time of this commit — it runs on the pull request that Damir opens.
-- Smoke: the final tree (the merged tree) — 8179 rows = 8145 of the base + 34 (try 1 of 2 ran on `d1f171c9` with 8176 = 8145 + 31; the try on the final tree: brief § 5), by the split proof of #2179 (2): `docs/review-brief-mediagate2.md` § 5 (the integrated tree before review, on `a522c5c6`: `smoke test CLEAN — 8144
+- Smoke: the final tree (the merged tree) — 8181 rows = 8145 of the base + 36 (try 1 of 2 ran on `d1f171c9` with 8176 = 8145 + 31; the try on the final tree: brief § 5), by the split proof of #2179 (2): `docs/review-brief-mediagate2.md` § 5 (the integrated tree before review, on `a522c5c6`: `smoke test CLEAN — 8144
   pass` = 8113 + 31) · cloud twin, `npm ci` → jsdom 29.1.1, `../Ixian-Core` @ `097341a`, .NET SDK 10.0.115,
   `TZ=America/Los_Angeles` · CSH **1142** (= 1115 + 27).
 - Checks: `build-shells --check` ✓ · `build-locales --check` ✓ · `cs-syntax-check` ✓ (the Fable builder) · `size-check` PASS.
@@ -59,7 +59,10 @@ Outcome: a user who set "Load pictures and GIFs" Off sees Off in Settings on an 
 - The comment of `src/components/settings-screens.js:966-987` still calls the media row frontend-only (outside the file areas).
 - R1 +94 against +70 (#2322: the review fixes, counted without packing).
 - The re-present word: a pick in the few milliseconds between the reveal of a parked Account page and the script still
-  carries the old word; no walk card makes a parked re-present with a changed copy (pins s12 and k6 hold it; P135).
+  carries the old word; no walk card makes a parked re-present with a changed copy (pins s12, s13 and k6 hold it; P135).
+- Inherited, outside the file areas: while a phone Account page is parked, `setCapDev` cannot rebuild the hub (`scheduleRebuild`
+  stops on `exiting`) and `onRepresented` keeps a mounted hub, so a dev cap revoked while parked can leave the Developer row until
+  the next rebuild.
 
 ## 6 · Lessons (also appended to docs/lessons.md)
 - L379 — a jsdom pin waits for the shell's ready signal and keeps every throw inside the module (#2320).

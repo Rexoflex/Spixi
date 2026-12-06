@@ -47,10 +47,15 @@ word its document would keep the word of its load for the life of the process: a
 since (a narrow desktop race leaves two Settings documents; a pick in the parked one would send that On back and raise the
 copy), or the Off of one failed read. So `onRepresentedNative` calls `resendSettingsWord()`: a list of the ONE word of a new
 read on the same `setCaps` push (`",mediaAutoOn"` / `",mediaAutoOff"`; the shell skips the empty first entry, sets the word,
-moves the mounted row in place; the phone document's rebuild runs in the `onRepresented` that follows). With the switch OFF the
+moves the mounted row in place; a list of the word alone neither rebuilds the hub nor flushes a save — review round 3: on the
+warm-parked phone document, which never ran its exit, the base handler rebuilt the whole hub one frame after `onRepresented`, and
+its `autoSave()` could flush a dirty edit with no user act; `settings.html` `setCaps` returns after the in-place move for such a
+list; a screen that `onRepresented` rebuilds reads the word through `mediaRowOn()`). With the switch OFF the
 word is `""` and nothing is sent (the old path). The pushes are POSTED to the main thread in call order before `onRepresented`;
 the reveal (`revealStage`, the chrome pass, `updateScreen`) runs inline in the same turn before any posted script reaches the
-WebView, so a pick in the rest of that turn plus the evaluate still carries the old word (it needs the auto-download sheet open at that
+WebView, so a pick in the rest of that turn plus the evaluate still carries the old word (and a FLIP there: the older word lands after
+it and moves the row back — row On, C#'s copy Off, key `'off'`, so the next pick sends `:1`; it needs input while C# holds the
+stage input-dead (`SpixiContentPage.cs:1587-1592`) with Privacy mounted) (it needs the auto-download sheet open at that
 instant). One log line on a failure: `resendSettingsWord failed: <exception type>`. With the switch OFF `mediaWordCap()` still
 reads the copy at each load and re-present (on a throwing store one log line each time, nothing sent).
 **Proof of the re-present send:** pin `a-settings` s12 (what the shell does with the one-word list) and pin `a-cs` k6 (the call's

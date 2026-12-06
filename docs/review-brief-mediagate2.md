@@ -97,4 +97,30 @@ file areas, for a later tooling batch) · S residual of the fix (a pick in the f
 script still carries the old word; it needs the auto-download sheet open at that instant; P135) · the walk does not make a parked
 re-present with a changed copy; the pins hold it (s12, k6).
 
-**Round 3**: (written when it closes)
+**Round 3** (`fc4d5489`; five fresh read-only readers at high effort):
+
+| Reader | Model | MAJOR · MINOR · NIT | Verdict |
+|---|---|---|---|
+| S security-only | Claude Fable 5.2 | 0 · 1 · 3 | CLEAN |
+| E1 `src/shells/settings.html` privacy row | Claude Fable 5.2 | 0 · 2 · 4 | CLEAN |
+| E2 the C# that sends the word | Claude Fable 5.2 | 0 · 0 · 4 | CLEAN |
+| F the round-2 fixes, pins, size | Claude Opus | 0 · 0 · 5 | CLEAN |
+| D records | Claude Opus | 0 · 3 · 7 | CLEAN |
+
+Fixed after round 3 (commits `ad08ef43`, `dca97c4a`, `3218064d`, `90f93269` and the records commit after them): E1 MINOR-1 / NIT-3 /
+E2 NIT-2 / F NIT-4 — a word-only `setCaps` list ran `scheduleRebuild()` and `autoSave()`: on the warm-parked phone document (it never
+ran its exit) the hub was rebuilt one frame after `onRepresented` and a dirty edit could be flushed with no user act; `setCaps` now
+returns after the in-place move for a list of the word alone (a Claude Fable 5.2 builder; `src/**` code +2) · S MINOR / E1 MINOR-2 —
+no pin drove a PARKED document: row s13 (the real order exit → word → `setCapDev` → `onRepresented`, both directions, Privacy mounted
+or not, with a control that shows the stale word) and breaks t17–t19, t23 · s14 (the warm hub keeps its node and flushes no save;
+another cap or an empty list as before) and break t20 · E1 NIT-1 (`listSendsNothing`, break t21) · E1 NIT-4 (`capsKept`, break t22) ·
+E2 NIT-1 (k6 `prefix` / `noExit`, break k6e) · E2 NIT-4, F NIT-1 (pin texts) · F NIT-5 (k5 names the five tests, break k5f) · the
+records (D MINOR-1 … 3, NIT-1 … 7; S NIT-1 … 3; F NIT-2, NIT-3: three edited lines of `SettingsPage.xaml.cs` everywhere, the log lines
+of P135, the proof of the re-present send and its posted order, a flip in the window, the older catch-all log line, the packing
+clause of #2322, the escalation log). Numbers after the fixes: `pins-mediagate2` 36 rows (pass 36), CSH `pass=1142 fail=0`,
+`breaks-a` 73 / 73 (t15 gained s11 `phone.hub.offKept` by the shell fix), `breaks-b` 22 / 22, `pins-mediagate/breaks` 24 / 24 (both
+unchanged by round 3), both `--check` gates ✓, `size-check` PASS, R1 +94, `src/**` code +22. Recorded, not changed: inherited —
+while a phone document is parked `setCapDev` cannot rebuild the hub (`scheduleRebuild` stops on `exiting`) and `onRepresented` keeps
+a mounted hub, so a dev cap revoked while parked can leave the Developer row until the next rebuild (outside the file areas).
+
+**Round 4**: (written when it closes)

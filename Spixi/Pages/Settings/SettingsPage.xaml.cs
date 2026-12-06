@@ -1120,10 +1120,10 @@ namespace SPIXI
                 foreach (var chat_page in Utils.getChatPages()) chat_page.onPhotoPreviewsChanged();   // ★ #46 r1 A-M1: a chat alive under Account gets no OnAppearing — tell it now (each page catches its own failure)
                 if (!SChatPrefs.photoPreviews) ChatMediaStore.wipeThumbs();   // ★ photo1a review round 1 (F3): the switch went OFF — no kept thumbnail stays at rest or in memory (the peaks stay; never throws)
             }
-            /* ★ S11 C (#1262, 🟡 new verb): `ixian:photoAutoDl:<off|wifi|always>:<0|1>` — the auto-download setting + the
-             * current "Load pictures and GIFs" value (the shell's own switch; C# keeps a mirror so it never downloads while
-             * pictures are off). Exact grammar (S11ChatRules.parseAutoDownloadVerb) or nothing is stored; then echo the
-             * STORED setting (the photoPreviews grammar). Fixed words only — nothing of it is logged. */
+            /* ★ S11 C (#1262, 🟡 new verb): `ixian:photoAutoDl:<off|wifi|always>:<0|1>` — the auto-download setting + one bit
+             * for "Load pictures and GIFs": the user's flip of the row, or C#'s own word sent back by a pick (the shell's key
+             * only when C# sent no word). C# stores the bit as its copy, so it never downloads while pictures are off. Exact
+             * grammar (S11ChatRules.parseAutoDownloadVerb) or nothing is stored; then echo the STORED setting. Fixed words only — nothing of it is logged. */
             else if (current_url.StartsWith("ixian:photoAutoDl:", StringComparison.Ordinal))
             {
                 if (S11ChatRules.parseAutoDownloadVerb(current_url.Substring("ixian:photoAutoDl:".Length), out string autoDl, out bool autoDlPictures))

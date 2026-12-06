@@ -1,12 +1,14 @@
-// EXECUTED: the REAL MediaWordFlags of Spixi/Utils/SpixiFlags.cs (read, of, the two lazy properties, flagsLine, resendWord) over
-// the stubbed Preferences / Logging of Stubs.cs + StubsS16.cs, with the REAL MediaAutoFlags.capWord beside it.
+// EXECUTED: the REAL MediaWordFlags of Spixi/Utils/SpixiFlags.cs (read, of, the two lazy properties, flagsLine, settingsWord,
+// resendWord) over the stubbed Preferences / Logging of Stubs.cs + StubsS16.cs, with the REAL MediaAutoFlags.capWord beside it.
 // Shown here: the two switches (their keys, absent = ON, a stored 0 acts only in dev mode, each its own key only, a throwing
 // store = ON); the [FLAGS] line (fixed words, 0|1); the lazy read with ONE line per process; the settings word per switch and
-// copy; the re-send rule: nothing is sent when the copy did not change, when the Resend switch is OFF, or when there is no
-// word (MediaAutoFlags.AutoWord OFF), else the word of the NEW copy.
-// NOT shown: the two partials (SettingsPage.MediaWord.cs, SingleChatPage.MediaWord.cs) and the two edited lines of
-// SettingsPage.xaml.cs are MAUI-bound and not compiled here — that they call these members is pins-mediagate2/a-cs (text);
-// what the two shells do with the word is pins-mediagate2/a-settings and a-chat.
+// copy; the re-send rule: nothing is sent when two known reads of the copy agree, when the Resend switch is OFF, or when
+// there is no word (MediaAutoFlags.AutoWord OFF), else the word of the copy read BACK; FAIL CLOSED: a copy that could not be
+// read (null) is Off in both words, and no word is On unless a read said On.
+// NOT shown: the two partials (SettingsPage.MediaWord.cs, SingleChatPage.MediaWord.cs), the two edited lines of
+// SettingsPage.xaml.cs and the reader SAutoDownload.loadPicturesRead (null on a throwing read) are MAUI-bound and not
+// compiled here — that they call these members is pins-mediagate2/a-cs (text); what the two shells do with the word is
+// pins-mediagate2/a-settings and a-chat.
 // DELIBERATE BREAKS: scripts/pins-mediagate2/breaks-a.mjs (c1 … c9), one mutation each in a copy, then node scripts/run-csh.mjs.
 using System;
 using System.Collections.Generic;
@@ -178,22 +180,42 @@ public class MediaWordTests
 
     /* ===================== the settings word ===================== */
 
-    /** The Settings page appends capWord(SettingsWord, the copy) to its setCaps list. */
+    /** The Settings page appends settingsWord(SettingsWord, the copy as read) to its setCaps list. */
     [TestMethod]
     public void settings_word_follows_the_copy_and_its_switch()
     {
         store(() =>
         {
-            Assert.AreEqual(",mediaAutoOn", MediaAutoFlags.capWord(MediaWordFlags.SettingsWord, true), "switch ON by default: the copy's On is told");
-            Assert.AreEqual(",mediaAutoOff", MediaAutoFlags.capWord(MediaWordFlags.SettingsWord, false), "switch ON by default: the copy's Off is told");
+            Assert.AreEqual(",mediaAutoOn", MediaWordFlags.settingsWord(MediaWordFlags.SettingsWord, true), "switch ON by default: the copy's On is told");
+            Assert.AreEqual(",mediaAutoOff", MediaWordFlags.settingsWord(MediaWordFlags.SettingsWord, false), "switch ON by default: the copy's Off is told");
         });
         store(() =>
         {
             P.Set("devMode", true);
             P.Set(MediaWordFlags.SettingsWordKey, 0);
-            Assert.AreEqual("", MediaAutoFlags.capWord(MediaWordFlags.SettingsWord, true), "switch OFF: no word (the shell reads its own key)");
-            Assert.AreEqual("", MediaAutoFlags.capWord(MediaWordFlags.SettingsWord, false), "switch OFF: no word, whatever the copy says");
+            foreach (bool? copy in new bool?[] { true, false, null })
+            {
+                Assert.AreEqual("", MediaWordFlags.settingsWord(MediaWordFlags.SettingsWord, copy), "switch OFF: no word (the shell reads its own key), whatever the copy says");
+            }
         });
+    }
+
+    /** Fail closed: a copy that could not be read never shows On; On needs a read that said On. */
+    [TestMethod]
+    public void settings_word_unknown_copy_is_off()
+    {
+        Assert.AreEqual(",mediaAutoOff", MediaWordFlags.settingsWord(true, null), "unknown copy, switch ON: the Off word");
+        Assert.AreEqual("", MediaWordFlags.settingsWord(false, null), "unknown copy, switch OFF: no word");
+        store(() =>
+        {
+            Assert.AreEqual(",mediaAutoOff", MediaWordFlags.settingsWord(MediaWordFlags.SettingsWord, null), "unknown copy, the switch read from the store (ON by default): the Off word");
+        });
+        foreach (bool on in new[] { false, true })
+            foreach (bool? copy in new bool?[] { true, false, null })
+            {
+                Assert.AreEqual(on && copy == true, MediaWordFlags.settingsWord(on, copy) == ",mediaAutoOn", "On only for the switch ON and a read that said On (" + on + ", " + copy + ")");
+                Assert.AreEqual(MediaAutoFlags.capWord(on, copy == true), MediaWordFlags.settingsWord(on, copy), "the word of capWord with an unknown copy as Off (" + on + ", " + copy + ")");
+            }
     }
 
     /* ===================== the re-send rule ===================== */
@@ -235,6 +257,42 @@ public class MediaWordTests
                         string word = MediaWordFlags.resendWord(r, a, b, w);
                         Assert.IsTrue(shape.IsMatch(word), "the shape of '" + word + "'");
                         Assert.AreEqual(r && a != b && w, word.Length > 0, "sent only with the switch ON, a changed copy and a word (" + r + ", " + a + ", " + b + ", " + w + ")");
+                    }
+    }
+
+    /** Fail closed: with a read that failed, the page is told the Off word, or On only when the read-back said On. */
+    [TestMethod]
+    public void resend_unknown_read_sends_off_or_a_known_on_read_back()
+    {
+        Assert.AreEqual(",mediaAutoOff", MediaWordFlags.resendWord(true, null, null, true), "both reads unknown: the Off word");
+        Assert.AreEqual(",mediaAutoOff", MediaWordFlags.resendWord(true, true, null, true), "On, then an unknown read-back: the Off word, never On");
+        Assert.AreEqual(",mediaAutoOff", MediaWordFlags.resendWord(true, false, null, true), "Off, then an unknown read-back: the Off word");
+        Assert.AreEqual(",mediaAutoOff", MediaWordFlags.resendWord(true, null, false, true), "unknown, then a read-back of Off: the Off word");
+        Assert.AreEqual(",mediaAutoOn", MediaWordFlags.resendWord(true, null, true, true), "unknown, then a read-back of On: the On word of that read");
+        foreach (bool? a in new bool?[] { true, false, null })
+            foreach (bool? b in new bool?[] { true, false, null })
+            {
+                Assert.AreEqual("", MediaWordFlags.resendWord(false, a, b, true), "Resend OFF: nothing, also with an unknown read (" + a + ", " + b + ")");
+                Assert.AreEqual("", MediaWordFlags.resendWord(true, a, b, false), "no word (the chat word's switch OFF): nothing, also with an unknown read (" + a + ", " + b + ")");
+            }
+    }
+
+    /** The whole rule over the three states of each read: On is sent only from a read-back that said On. */
+    [TestMethod]
+    public void resend_never_on_without_a_read_back_of_on()
+    {
+        var states = new bool?[] { true, false, null };
+        foreach (bool r in new[] { false, true })
+            foreach (bool w in new[] { false, true })
+                foreach (bool? a in states)
+                    foreach (bool? b in states)
+                    {
+                        string word = MediaWordFlags.resendWord(r, a, b, w);
+                        string at = " (" + r + ", " + a + ", " + b + ", " + w + ")";
+                        bool send = r && w && !(a != null && b != null && a == b);
+                        Assert.AreEqual(send, word.Length > 0, "sent with both switches ON unless two known reads agree" + at);
+                        if (send) Assert.AreEqual(b == true ? ",mediaAutoOn" : ",mediaAutoOff", word, "the word of the read-back, an unknown one as Off" + at);
+                        if (b != true) Assert.IsFalse(word == ",mediaAutoOn", "never On without a read-back of On" + at);
                     }
     }
 

@@ -260,7 +260,7 @@
     setDownloadsAvatars,             // ★ S10 F7 (#1254): the From sheet's sender avatars
     createChatAppearance, setSettingsSaveVisible,
     createNotificationsScreen,       // ★ NOTIF-2: built since #147, dark until now
-    createPrivacy,                   // ★ security sweep E-1b: the media-autoload switch (FE-only)
+    createPrivacy,                   // ★ security sweep E-1b: the media-autoload switch (shows C#'s word)
     createSettingsIgnored,           // ★ #978 (#970): Declined requests — the un-block path
     createEncPassScreen, ENC_DELIM,
     attachPressFeedback,
@@ -1189,9 +1189,9 @@
          keeps the row hidden instead of showing switches whose verbs nothing handles. */
       capabilities: {
         contributors: true, downloads: true,
-        // ★ security sweep E-1b: a FRONTEND capability. The Privacy screen's media
-        // switch writes localStorage only, so nothing on the C# side declares it and
-        // the row is available on every build. The two §9 rows stay verb-gated.
+        // ★ security sweep E-1b: no C# cap declares the Privacy screen's media switch, so the
+        // row is on every build. It shows C#'s word (mediaRowOn); a flip writes the stored key
+        // and tells C# when the `photoAutoDl` cap is there. The two §9 rows stay verb-gated.
         mediaAutoload: true,
         changePassword: bridge.cap('encpass'),
         globalNotifications: bridge.cap('globalNotifications'),
@@ -1820,14 +1820,14 @@
         hintsOn: state.hintsOn,
         onHints: bridge.cap('hints') ? (next, ctrl) => { latchNotif('hintsOn', next, ctrl); } : undefined,
       });
-      /* ★★ security sweep E-1b — THE OPT-OUT THAT DID NOT EXIST.
-         `chat.html` gates remote media (and the app-invite publisher icon) behind
-         `spixi.media.autoload`, and its comment told the reader to "write 'off' to opt
-         out" — but NOTHING in the tree ever wrote that key, so both gates were
-         permanently on and the documented control was fiction (#772).
-         This row writes it. It is FE-only, exactly like the chat-appearance
-         preferences one case below: same document, same localStorage origin, no verb
-         and no C# change. `chat.html` reads the key on every render, so the choice
+      /* ★★ security sweep E-1b — the opt-out of remote media, "Load pictures and GIFs".
+         `chat.html` gates remote media (and the app-invite publisher icon) behind the
+         stored key `spixi.media.autoload` and behind C#'s word; an Off of either closes
+         the gate. This row is the user's writer of the key (#772): a flip writes it
+         in this document's localStorage and, with the `photoAutoDl` cap, tells C# on
+         the `ixian:photoAutoDl:` verb, and C# stores its copy. The row SHOWS C#'s word
+         (mediaRowOn); the stored key decides the row only when C# sent no word.
+         `chat.html` reads the key on every render, so the choice
          takes hold in each conversation opened after it.
          ★ S8 (#1234): read receipts / typing / hide online have verbs now (cap-gated rows below). */
       case 'privacy': return createPrivacy({

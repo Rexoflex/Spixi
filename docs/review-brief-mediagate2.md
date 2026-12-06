@@ -42,4 +42,27 @@ Not built, and why: no chat shell change (the shell already re-renders once on a
   `setFlagsDevSafety` in place of a new push name.
 
 ## 5 · Verdict
-(written when the loop closes)
+**Round 1** (`c95bba3d`, after `smoke test CLEAN — 8144 pass` on that tree; five fresh read-only readers at high effort):
+
+| Reader | Model | MAJOR · MINOR · NIT | Verdict |
+|---|---|---|---|
+| S security-only | Claude Fable 5.2 | 0 · 3 · 8 | CLEAN |
+| E1 `src/shells/settings.html` privacy row | Claude Fable 5.2 | 0 · 4 · 3 | CLEAN |
+| E2 the C# that sends the word | Claude Fable 5.2 | 0 · 2 · 6 | CLEAN |
+| P pins, csh, item 0 | Claude Opus | 0 · 2 · 4 | CLEAN |
+| B the Developer rows | Claude Opus | 0 · 1 · 4 | CLEAN |
+
+Fixed after round 1 (commits `b2bf26ac`, `afa7d054`, `24c1d141` and the export): E2 MINOR-2 / E1 MINOR-1 — a failed read of C#'s
+copy made the word On, and a pick could store it (a Claude Fable 5.2 builder: `SAutoDownload.loadPicturesRead`, the fail-closed
+`MediaWordFlags.settingsWord` / `resendWord`, ONE word for all pages — also E2 NIT-5) · E2 MINOR-1 / S NIT-1 / NIT-6 (the partial's
+header claim) · E1 MINOR-4 / S NIT-5 / E2 NIT-1 / NIT-3 (stale comments in `SAutoDownload.cs`, `SettingsPage.xaml.cs:1123-1126`,
+`settings.html`) · B MINOR-1, NIT-1 (labels), NIT-2 (`walk-switches.sh` body), NIT-4 (break s9) · P MINOR-1 (s7 pane layout +
+break t14), MINOR-2 (a tap after the in-place move), NIT-1 (p5w → p6w), NIT-2–4 · S MINOR-3 (the old gate rows and the P134 line
+corrected) · S MINOR-1 / E1 MINOR-3 (R4 recorded completely: contract § 0, P135, #2316, a question for Damir) · S NIT-2, NIT-3,
+NIT-7, NIT-8, E2 NIT-4, NIT-6 (contract, P136). The R1 budget: item B gave back 6 code lines by format (+76 → +71 with the reader).
+Recorded, not changed: S MINOR-2 / B NIT-3 (a stored 0 survives leaving Developer mode: `SpixiFlags.leaveDevMode()` is outside the
+file areas; P137) · E1 MINOR-2 / E2 NIT-2 (C# sends no word back after the flip's write; P135) · E1 NIT-1–3 (unreachable with C#
+at HEAD; the first-switch position, held by pin s7) · S NIT-4 (inherited: a flip whose page-store write throws sends nothing) ·
+`src/components/settings-screens.js` comments (outside the file areas).
+
+**Round 2**: (written when it closes)

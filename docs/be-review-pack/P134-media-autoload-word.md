@@ -78,7 +78,7 @@ preview C# sends meanwhile is dropped, until the conversation is opened again.
 
 The log tag: `[FLAGS] mediagate autoword=<0|1>` (this switch) is not the `mediagate=` token of the older line
 `[FLAGS] securepass=… mediagate=…` (`S16PassRules.cs:52`, the switch `MediaInputGate` of P25). Two switches, two lines. The Developer page row named `mediagate` (`ixian:devflash:mediagate`) is that OLDER switch
-(`MediaInputGateKey`, `DevPage.xaml.cs:233-246`), not this one; this switch has no Developer row (#2287).
+(`MediaInputGateKey`, `DevPage.xaml.cs:233-246`), not this one; this switch had no Developer row (#2287) until P137 gave it the row `mediaautoword` (#2318).
 
 ## Shape and compatibility
 An older shell ignores the two words (`bridge.capabilities[c] = true` for any word; nothing reads them). An older exe sends

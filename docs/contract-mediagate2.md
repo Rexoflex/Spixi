@@ -10,7 +10,10 @@ and its addendum; the rulings are quoted there, not in the repo). Mission Contro
 true, a failed read = true) has two writers: the `ixian:photoAutoDl:<off|wifi|always>:<0|1>` handler
 (`Spixi/Pages/Settings/SettingsPage.xaml.cs:1127-1135`, the `:0|1` tail is the PAGE's value) and the new-account default
 (`Spixi/Pages/Launch/LaunchPage.xaml.cs:815`, a fixed `false`, during account creation: no chat page exists then — no
-account, no contact, no conversation).
+account, no contact, no conversation). A third route back to "absent = On": the account wipe's `Preferences.Default.Clear()`
+(`SettingsPage.xaml.cs` `wipeEverything`); the parked Settings page is disposed and the next account writes Off. The getter
+returns On when its read throws (`SAutoDownload.cs`); the words of this batch read the copy through `loadPicturesRead` (null on
+a failed read) and fail closed (review round 1).
 **The routes by which the PAGE's value overwrites C#'s copy** (every one ends in the handler above):
 | # | Route | Sender (`src/shells/settings.html`) | The page value it carries |
 |---|---|---|---|
@@ -33,8 +36,10 @@ undoes a word (#2284). Nothing tells an open chat page when C#'s copy changes (#
 | A2 — the row shows the stricter of word and key | as A1, but the row (and the value R1 carries) = word On AND key not `'off'` | B | the row would always show what the chat obeys, also in R4 (key `'off'`, C# On) — but then Settings does NOT show C#'s value in that case, against the ruling's text; a pick in that state would lower C#'s copy (closing only) |
 | A3 — the settings shell aligns the key to the word | as A1, and on a word the shell writes the key to match | C | one value everywhere, but in R4 it would turn a user's stored `'off'` into `'on'` without a tap: it RAISES an exposure for exactly the user this batch is for; a new automatic write of a `spixi.*` key |
 **A1 is built.** Its one stated gap (contract § 3, the packet): in R4 the row shows On (C#'s value) while the chat obeys the key
-`'off'` — the chat loads LESS than the row says; the user's next flip makes both agree. Recorded for Damir in the status doc
-(option A2 is the alternative), not a stop: it opens nothing.
+`'off'` — the chat page loads LESS than the row says; but a pick then sends `:1` and keeps C#'s copy On, where the base sent the
+key's `:0` and lowered it, so C#'s own readers of the copy (the photo auto-download decision, the offer previews, the
+thumbnails) follow the row. The user's next flip makes both agree. Recorded for Damir in the status doc (option A2 is the
+alternative that keeps the base's lowering), not a stop: it is A1 as ruled.
 
 **The re-send (#2286 (e)), its OWN switch:** when the handler changes C#'s copy (old ≠ new, the value read back after the
 write), C# sends `setCaps` with `MediaAutoFlags.capWord(MediaAutoFlags.AutoWord, SAutoDownload.loadPictures)` to every chat
@@ -85,7 +90,7 @@ packets P135–P138, gate rows, the walk sheet).
 | I-1 the switch keys | `MediaAutoFlags.AutoWordKey` = `"flagMediaAutoWord"` (exists) · `MemoryFlags.MemCollectKey` / `CacheTrimKey` / `InvSkipBlockKey` (exist) · NEW `MediaWordFlags.SettingsWordKey` = `"flagMediaSettingsWord"` · NEW `MediaWordFlags.ResendKey` = `"flagMediaWordResend"` — `public const string` in `SpixiFlags.cs`; int prefs, absent = 1 (ON), a stored 0 acts only in dev mode (`S16PassRules.effectiveFlag`), read once per process, a throwing store = ON | A (new two) | B |
 | I-2 the switches | `MediaWordFlags.SettingsWord` (bool), `MediaWordFlags.Resend` (bool); one state line at first read, fixed words: `[FLAGS] mediaword settings=<0\|1> resend=<0\|1>` (the `MediaAutoFlags` pattern, `SpixiFlags.cs:1133-1162`) | A | the walk sheet |
 | I-3 the settings word | the settings document's existing `setCaps` list gets `MediaAutoFlags.capWord(MediaWordFlags.SettingsWord, SAutoDownload.loadPictures)` appended (`",mediaAutoOn"` / `",mediaAutoOff"` / `""`) — `:316` edited in place, `caps += mediaWordCap();` | A (C#) | A (settings shell) |
-| I-4 the re-send | `SingleChatPage.onMediaWordChanged()` (public, main thread, never throws, logs a failure by TYPE only): sends `setCaps` with `MediaAutoFlags.capWord(MediaAutoFlags.AutoWord, SAutoDownload.loadPictures)` when that word is not `""` and this page's document has had its `onLoad` `setCaps` (`selfAvatarDoc`, set in the same main-thread call as that push); called by the Settings partial for every `Utils.getChatPages()` page only when `MediaWordFlags.Resend` is ON and the copy's value changed | A | A |
+| I-4 the re-send | `SingleChatPage.onMediaWordChanged(string word)` (public, main thread, never throws, logs a failure by TYPE only): sends the ONE word the Settings partial computed with `MediaWordFlags.resendWord` (fail closed: On only when the read-back said On) on `setCaps`, when it is not `""` and a document of this page ran `onLoad` (`selfAvatarDoc`, set in the same main-thread call as that push and never reset); called for every `Utils.getChatPages()` page only when the word is not `""` (`MediaWordFlags.Resend` ON, `AutoWord` ON, the copy changed or a read was unknown) | A | A |
 | I-5 the Developer rows | six names, ONE table in `SwitchRowRules` (the `SafetyRules.DevSwitchNames` / `PerfB1Rules.devSwitchVerb` pattern), in this order: `mediaautoword` → I-1 `flagMediaAutoWord` · `mediasettings` → `flagMediaSettingsWord` · `mediaresend` → `flagMediaWordResend` · `memcollect` → `flagMemCollect` · `cachetrim` → `flagCacheTrim` · `invskipblock` → `flagInvSkipBlock`; verb `ixian:devflash:<name>:<0\|1>` (1 = the switch ON = the new path, the polarity of the newest family, Session Safety; stated on the card); stored ONLY with dev mode on and `S16PassRules.parseFlagTail`, then the existing `pushFlagsDev()`; the branch sits BEFORE the catch-all `ixian:devflash:` branch and no earlier branch takes a name; the positions ride a SECOND argument of the EXISTING push `window.setFlagsDevSafety` (`"a,b,c,d,e,f"`, the stored values, absent = 1, in the table order) — no new push name; a dev.html without the second argument shows no new row; labels name the key and say "acts at the next start"; the row for `flagMediaAutoWord` is NOT the older row `mediagate` (`MediaInputGate`): its label says so | B | the walk sheet |
 
 A change to this table goes through the lead; both sides get the new text.
@@ -131,3 +136,6 @@ The Developer rows (item B) are developer surface: stage 2 removes each row with
 | Item | Attempt | Model | Result | Next |
 |---|---|---|---|---|
 | A | 1 (2026-12-03) | Claude Fable 5.2 | code and pins written, pins green; stopped by the account's Fable limit before the breaks runner ended | the rest of the test code by a Claude Opus builder (#2331 (1)) |
+| A | 2 (2026-12-06) | Claude Opus | the breaks runner: 42 / 42 red for exactly their reason, no change needed | review round 1 |
+| A | 3 (2026-12-06, review fix) | Claude Fable 5.2 | a failed read of the copy made the word On (two readers): `SAutoDownload.loadPicturesRead`, the fail-closed `settingsWord` / `resendWord`, one word for all pages; comments | the pins re-based by a Claude Opus builder |
+| B | 2 (2026-12-06, review fix) | Claude Opus | the labels say where a switch acts; six code lines less by format; break s9 | — |

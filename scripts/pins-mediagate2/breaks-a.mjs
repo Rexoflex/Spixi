@@ -39,6 +39,9 @@ const S11_KEY_TAP = OLD_ON.flatMap((c) => [c + '.key', c + '.tapSends']);
 const S11_WAIT = OLD_ON.map((c) => c + '.waitOff');
 const MOVE_LINE = "const mediaSwitch = (paneMode ? detailWrap : root).querySelector('.c-settings-privacy .c-settings__switch');";
 const SET_LINE = "if (mediaSwitch) mediaSwitch.setAttribute('aria-checked', String(mediaRowOn()));";
+const WORDS_LINE = "const words = String(list || '').split(',').map((c) => c.trim());";
+/* s13: every key that reads the re-sent word in the parked document (the hub at the park, Privacy mounted before it, both directions) */
+const S13_WORD = ['p1.off', 'p1.sends0', 'p1r.on', 'p1r.sends1', 'p2.inPlace', 'p2.off', 'p2.sends0', 'p2r.inPlace', 'p2r.on', 'p2r.sends1'];
 const READER_GET = 'Preferences.Default.Get(KEY_LOAD_PICTURES, true);\n                }\n                catch (Exception e)\n                {\n                    Logging.error("SAutoDownload.loadPicturesRead';
 
 const BREAKS = [
@@ -50,10 +53,15 @@ const BREAKS = [
     red: { s1: ['rowOff'], s2: ['absent.sends0', 'keyOn.rowOff', 'keyOn.sends0', 'removed.sends0'], s3: ['startsOff', 'on.writesKey', 'on.rowOn', 'off.sends0', 'off.pickSends0', 'off.rebuiltOff'],
       s7: ['wait.tapSends0', 'wait.thenOff', 'pane.tapSends0', 'pane.thenOff', 'none.thenOff'], s9: ['bothOnFirst', 'bothOffFirst', 'later.keepsOff', 'later.offSends0'], s10: ['off.rowOff', 'off.sends0'],
       /* s12: the re-sent Off shows On and a pick sends …:1; the Off document of the reverse half shows On before its On */
-      s12: ['a.thenOff', 'a.sends0', 'b.off'] } },
+      s12: ['a.thenOff', 'a.sends0', 'b.off'],
+      /* s13: the re-sent Off shows On (in place, after the re-present) and a pick sends …:1; the Off documents (P2r before its
+         On, the reverse CONTROL) show On, and the CONTROL's pick sends …:1 */
+      s13: ['p1.off', 'p1.sends0', 'p2.inPlace', 'p2.off', 'p2.sends0', 'p2r.off', 'ctlr.staleOff', 'ctlr.sends0'] } },
   { id: 't2', kind: 'pins', pins: S, file: SET_BUILT, why: 'a pick sends the stored key, not the word (the route that raised the copy)',
     find: "(mediaRowOn() ? '1' : '0')", replace: "(mediaAutoloadPref() ? '1' : '0')",
-    red: { s2: ['absent.sends0', 'keyOn.sends0', 'removed.sends0'], s4: ['sends1'], s9: ['later.offSends0', 'later.onSends1'], s10: ['off.sends0'], s12: ['a.sends0', 'b.sends1'] } },
+    red: { s2: ['absent.sends0', 'keyOn.sends0', 'removed.sends0'], s4: ['sends1'], s9: ['later.offSends0', 'later.onSends1'], s10: ['off.sends0'], s12: ['a.sends0', 'b.sends1'],
+      /* s13: the picks after the re-present send the key (empty → …:1, 'off' → …:0); the CONTROL's key equals its old word */
+      s13: ['p1.sends0', 'p1r.sends1', 'p2.sends0', 'p2r.sends1'] } },
   { id: 't3', kind: 'pins', pins: S, file: SET_BUILT, why: "the user's flip does not become the word",
     find: FLIP_LINE, replace: '',
     red: { s3: S3_NO_WORD, s7: S7_TAP } },
@@ -71,7 +79,9 @@ const BREAKS = [
     /* s7: the switch stays Off under the On word, so the tap flips it to On (…:1, key 'on', row On) and the last Off word leaves it On (both document forms) */
     red: { s7: ['wait.thenOn', 'wait.tapSends0', 'wait.tapKeyOff', 'wait.tapRowOff', 'wait.thenOff', 'pane.thenOn', 'pane.tapSends0', 'pane.tapKeyOff', 'pane.tapRowOff', 'pane.thenOff', 'none.thenOff'],
       /* s11: the mounted row stays Off under a list of neither word (its tap goes from Off); s12: the re-sent word does not move the row (a pick still sends the word) */
-      s11: S11_KEY_TAP, s12: ['a.thenOff', 'b.thenOn'] } },
+      s11: S11_KEY_TAP, s12: ['a.thenOff', 'b.thenOn'],
+      /* s13: the row mounted before the park does not move while parked; the screen onRepresented rebuilds shows the word */
+      s13: ['p2.inPlace', 'p2r.inPlace'] } },
   { id: 't7', kind: 'pins', pins: S, file: SET_BUILT, why: 'the On word is read from the capability table, not from the list',
     find: "(words.includes('mediaAutoOn') ? 'on' : ", replace: "(bridge.cap('mediaAutoOn') ? 'on' : ",
     /* s9: the table still holds mediaAutoOn from the earlier list with both words, so a later list without a word reads On */
@@ -89,13 +99,15 @@ const BREAKS = [
     red: { s1: ['rowOff'], s2: ['keyOn.rowOff'], s3: ['startsOff', 'on.sends1', 'on.writesKey', 'on.rowOn', 'on.pickSends1', 'on.rebuiltOn', 'off.sends0', 'off.writesKey', 'off.pickSends0', 'off.rebuiltOff'],
       s4: ['rowOn'], s5: ['absent.rowOff', 'absent.flipWritesKey', 'keyOn.rowOff'], s7: ['wait.off', 'pane.off'], s8: ['envOnNoList.rowOff'], s9: ['bothOnFirst', 'bothOffFirst', 'later.keepsOff', 'later.keepsOn'], s10: ['off.rowOff', 'noList.rowOff'],
       /* s11: a Privacy screen built before any list shows the key (absent / 'on' = On); the screen opened after the On word shows the key 'off' */
-      s11: [...S11_WAIT, 'phone.wordTaken', 'pane.wordTaken'] } },
+      s11: [...S11_WAIT, 'phone.wordTaken', 'pane.wordTaken'],
+      /* s13: a screen built after the re-present shows the key (empty → On, 'off' → Off); the in-place moves and the picks keep the word */
+      s13: ['p1.off', 'p1r.on', 'p2.off', 'p2r.on'] } },
   { id: 't11', kind: 'pins', pins: S, file: SET_BUILT, why: 'a flip whose key write failed still changes the word and is sent',
     find: '} catch (e) { ctrl.fail(); return; }', replace: '} catch (e) { ctrl.fail(); }',
     red: { s10: ['on.flipSendsNothing', 'on.wordKept'] } },
   { id: 't12', kind: 'pins', pins: S, file: SET_BUILT, why: 'the shell writes the stored key from an Off word (a new automatic write)',
     find: WORD_LINE, replace: WORD_LINE + " try { if (mediaWord === 'off') localStorage.setItem(MEDIA_AUTOLOAD_KEY, 'off'); } catch (e) {}",
-    red: { s1: ['storeEmpty'], s2: ['absent.noKey', 'keyOn.keyKept'], s12: ['a.noKey'] } },
+    red: { s1: ['storeEmpty'], s2: ['absent.noKey', 'keyOn.keyKept'], s12: ['a.noKey'], s13: ['p1.noKey', 'p2.noKey'] } },
   { id: 't13', kind: 'pins', pins: S, file: SET_SRC, build: true, built: SET_BUILT, why: "the SOURCE loses the flip's word, then the shells are rebuilt",
     find: FLIP_LINE, replace: '',
     red: { s3: S3_NO_WORD, s7: S7_TAP } },
@@ -104,13 +116,42 @@ const BREAKS = [
     red: { s7: ['pane.thenOn', 'pane.tapSends0', 'pane.tapKeyOff', 'pane.tapRowOff', 'pane.thenOff'], s11: ['old.paneAbsent.key', 'old.paneAbsent.tapSends'] } },
   { id: 't15', kind: 'pins', pins: S, file: SET_BUILT, why: 'the word moves the FIRST switch of the document, whatever screen holds it (the scope of the in-place move is lost)',
     find: MOVE_LINE, replace: "const mediaSwitch = (paneMode ? detailWrap : root).querySelector('.c-settings__switch');",
-    /* s11: phone — the hub's App lock is written Off (a rebuild puts it back: only the observer sees it) and the Notifications
-       screen's "Allow notifications" is turned Off (it keeps its node); pane — the hub is outside the detail pane, the
-       Notifications screen is not. The On list writes the same value back. The Privacy screen's first switch IS the media switch. */
-    red: { s11: ['phone.hub.noWrite', 'phone.notif.offKept', 'phone.notif.noWrite', 'pane.notif.offKept', 'pane.notif.noWrite'] } },
+    /* s11: phone — the hub's App lock is written Off and stays Off until the On list (a word-only list rebuilds no hub since
+       review round 3) and the Notifications screen's "Allow notifications" is turned Off (it keeps its node); pane — the hub is
+       outside the detail pane, the Notifications screen is not. The On list writes the same value back. The Privacy screen's
+       first switch IS the media switch. */
+    red: { s11: ['phone.hub.offKept', 'phone.hub.noWrite', 'phone.notif.offKept', 'phone.notif.noWrite', 'pane.notif.offKept', 'pane.notif.noWrite'] } },
   { id: 't16', kind: 'pins', pins: S, file: SET_BUILT, why: 'a mounted row is told the word only (the page key of the old path is lost in place)',
     find: SET_LINE, replace: "if (mediaSwitch) mediaSwitch.setAttribute('aria-checked', String(mediaWord === 'on'));",
     red: { s11: S11_KEY_TAP } },
+  /* ── review round 3: the parked document (s13), the warm hub (s14), the list sends nothing (s12), the caps are kept (s11) ── */
+  { id: 't17', kind: 'pins', pins: S, file: SET_BUILT, why: 'a parked document (exiting) ignores every setCaps list',
+    find: WORDS_LINE, replace: 'if (exiting) return; ' + WORDS_LINE,
+    /* the row moves nowhere while parked, and the screen built after onRepresented shows the OLD word (a pick sends it) */
+    red: { s13: S13_WORD } },
+  { id: 't18', kind: 'pins', pins: S, file: SET_BUILT, why: 'a parked document does not take the word (the list is read, the word is not)',
+    find: WORD_LINE, replace: 'if (!exiting) ' + WORD_LINE,
+    red: { s13: S13_WORD } },
+  { id: 't19', kind: 'pins', pins: S, file: SET_BUILT, why: 'the re-present forgets the word (the page key decides again)',
+    find: 'onRepresented() {', replace: "onRepresented() { mediaWord = 'none';",
+    /* P1 / P2: the empty store reads On; P1r / P2r: the key 'off' reads Off. The in-place moves come before onRepresented and
+       hold; the CONTROL documents read the key as their old word does (empty → On, 'off' → Off), so they stay green */
+    red: { s13: ['p1.off', 'p1.sends0', 'p1r.on', 'p1r.sends1', 'p2.off', 'p2.sends0', 'p2r.on', 'p2r.sends1'] } },
+  { id: 't20', kind: 'pins', pins: S, file: SET_BUILT, why: 'a list of the word alone rebuilds the hub and flushes a save (the round-3 fix undone)',
+    find: 'if (words.some(isWord) && words.every((c) => !c || isWord(c))) return;', replace: '',
+    red: { s14: ['sameHub', 'dirty.noApply', 'dirty.noToast', 'dirty.sameHub'] } },
+  { id: 't21', kind: 'pins', pins: S, file: SET_BUILT, why: 'a one-word list sends the auto-download setting with the new word (the list itself sends)',
+    find: WORD_LINE, replace: WORD_LINE + " if (words.filter(Boolean).length === 1 && bridge.cap('photoAutoDl')) sendAutoDl(state.photoAutoDl);",
+    red: { s12: ['a.listSendsNothing', 'b.listSendsNothing'], s13: ['p1.quiet', 'p1r.quiet', 'p2.quiet', 'p2r.quiet'], s14: ['nothingSent'] } },
+  { id: 't22', kind: 'pins', pins: S, file: SET_BUILT, why: 'a one-word list deletes every cap first',
+    find: WORDS_LINE, replace: WORDS_LINE + ' if (words.filter(Boolean).length === 1) for (const k of Object.keys(bridge.capabilities)) delete bridge.capabilities[k];',
+    /* s11: the rebuilt hub has no Notifications row. s13: the parked lists are one word, so the screen built after the re-present
+       has no auto-download row (the photoAutoDl cap is gone) and no pick is made — a missing row is a false key, not a throw */
+    red: { s11: ['phone.capsKept', 'pane.capsKept'], s13: ['p1.sends0', 'p1r.sends1', 'p2.sends0', 'p2r.sends1'] } },
+  { id: 't23', kind: 'pins', pins: S, file: SET_BUILT, why: 'a parked document rebuilds its hub on a push (the latch no longer stops a rebuild) — the proof of s13 `parked`',
+    find: "if (exiting || rebuildQueued) return;          // no rebuild once the page is exiting (flicker guard, #199)\n    rebuildQueued = true;\n    requestAnimationFrame(() => { rebuildQueued = false; if (!exiting) rebuildHub(); });",
+    replace: "if (rebuildQueued) return;\n    rebuildQueued = true;\n    requestAnimationFrame(() => { rebuildQueued = false; rebuildHub(); });",
+    red: { s13: ['p1.parked'] } },
   /* ── the chat shell (pin a-chat) ── */
   { id: 'h1', kind: 'pins', pins: C, file: CHAT_BUILT, why: 'a re-sent Off is not taken by an open document (On → Off)',
     find: "words.includes('mediaAutoOff') ? 'off' : ", replace: "(mediaWord === 'wait' && words.includes('mediaAutoOff')) ? 'off' : ",
@@ -183,7 +224,8 @@ const BREAKS = [
     red: { k4: ['docFieldWrites'] } },
   { id: 'k6a', kind: 'pins', pins: K, file: SP, why: 'a parked page shown again is not told the word (the call left onRepresentedNative)',
     find: 'pushIgnoredRequests(); resendSettingsWord();', replace: 'pushIgnoredRequests();',
-    red: { k6: ['call', 'callLine', 'onlyCaller'] } },
+    /* prefix / noExit: the span from the body's `{` to the call does not exist without the call */
+    red: { k6: ['call', 'callLine', 'onlyCaller', 'prefix', 'noExit'] } },
   { id: 'k6b', kind: 'pins', pins: K, file: SP, why: 'onLoad sends the word twice (a second caller)',
     find: 'pushIgnoredRequests();               // ★ #978', replace: 'pushIgnoredRequests(); resendSettingsWord();               // ★ #978',
     red: { k6: ['onlyCaller'] } },
@@ -193,6 +235,12 @@ const BREAKS = [
   { id: 'k6d', kind: 'pins', pins: K, file: SPW, why: 'the re-present sends a constant word, not the copy as read',
     find: 'string word = mediaWordCap();', replace: 'string word = ",mediaAutoOn";',
     red: { k2: ['resend', 'whole'], k6: ['fixedWord'] } },
+  { id: 'k6e', kind: 'pins', pins: K, file: SP, why: 'the re-present leaves onRepresentedNative before the call (a return in front of it)',
+    find: 'exitLatchTick = 0;   // ★ S14 #46 r1 (MIN-1): a re-presented Account may exit again', replace: 'exitLatchTick = 0; if (isPaneMode) return;   // ★ S14 #46 r1 (MIN-1): a re-presented Account may exit again',
+    red: { k6: ['prefix', 'noExit'] } },
+  { id: 'k5f', kind: 'pins', pins: K, file: TESTS, why: 'a test of the real SAutoDownload.cs is renamed (the count of tests holds)',
+    find: 'public void reader_absent_is_on()', replace: 'public void reader_absent_reads_on()',
+    red: { k5: ['harness'] } },
   { id: 'k5e', kind: 'pins', pins: K, file: FLAGS, why: 'two unknown reads count as "no change" (an unknown copy is not re-sent as Off)',
     find: '(before == null || before != after)', replace: '(before != after)',
     red: { k5: ['resend'] } },

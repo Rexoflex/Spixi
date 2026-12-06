@@ -6,8 +6,10 @@
  * bindings: a shadow member or type of the same name, a `#define`, a csproj `Compile Remove`, reflection, an overload picked
  * by the compiler, a word built from pieces, or a call reached through another member is not seen (the diff review and the
  * Windows compile hold those). k2 `reader` holds the reader's text; its behaviour is run in csh. k1's line limits are upper limits (the two page files may shrink). k3's `docField` holds
- * the text between two statements of onLoad, not the thread the page runs on. k6 holds the call's PLACE in onRepresentedNative
- * and the body of resendSettingsWord; it cannot prove that the base class runs onRepresentedNative on every re-present of the
+ * the text between two statements of onLoad, not the thread the page runs on. k6 holds the call's PLACE in onRepresentedNative,
+ * the text before it and the body of resendSettingsWord; it cannot prove that the two calls before it return (an exception
+ * thrown by BackupPage.pushBackupStatus or pushIgnoredRequests leaves the method before the call — the base class catches it
+ * and logs its type — and is not seen in text), nor that the base class runs onRepresentedNative on every re-present of the
  * parked page, that the push reaches a loaded document, or its order at run time against a pick the user makes (not walked: no walk route changes the copy while Account is parked;
  * the WebView order is the BE review's). k4 walks Spixi/**.cs; it sees the shapes
  * `SAutoDownload.loadPictures =`, `onMediaWordChanged`, `MediaWordFlags.<name>` and the two key literals only. What the two
@@ -46,15 +48,23 @@
  *                   after == true) : ""` over `bool?` reads (an unknown copy is Off); ONE log call (`Logging.info(flagsLine(state))`), fixed
  *                   words and two bits; no preference write, no file, no push. csh.csproj compiles the real SpixiFlags.cs
  *                   and the real SAutoDownload.cs, and MediaWordTests.cs holds ≥ 22 tests (the count of review round 2) and calls
- *                   both word rules, the reader, the old getter and the setter.
+ *                   both word rules, the reader, the old getter and the setter; the five tests of the real
+ *                   SAutoDownload.cs stand BY NAME, once each, each under its [TestMethod]:
+ *                   reader_a_throwing_store_is_unknown, old_getter_a_throwing_store_is_on_inherited, reader_absent_is_on,
+ *                   reader_stored_value, setter_stores_the_value (a renamed or dropped one is red here, not only in the
+ *                   count; that each test asserts what its name says is the test's own text and csh's run).
  *   k6 re-present — SettingsPage.xaml.cs: onRepresentedNative (its body found by brace matching) calls
  *                   `resendSettingsWord();` once, on the line of `pushIgnoredRequests();`; over every C# file of Spixi/ the
  *                   name stands only in the page (that one call) and the partial (its declaration and the text of its own
  *                   failure log): no other caller, so onLoad does not send it twice; the method's one assignment of the word
  *                   is `string word = mediaWordCap();` and its one push is `if (word.Length > 0) Utils.sendUiCommand(this,
  *                   "setCaps", word);` (nothing with the switch OFF); the page still holds ONE `mediaWordCap(` and ONE
- *                   "setCaps" (k1 sendOnce).
- * DELIBERATE BREAKS (#802): scripts/pins-mediagate2/breaks-a.mjs (k1a … k6e), one edit each in a full copy of the tree.
+ *                   "setCaps" (k1 sendOnce); `prefix` — the body's text from its `{` to the call is exactly
+ *                   `{ BackupPage.pushBackupStatus(this); exitLatchTick = 0; pushIgnoredRequests(); resendSettingsWord();`
+ *                   and `noExit` — no `return`, `throw` or `goto` stands in that span (a statement that leaves the method
+ *                   before the call is red).
+ * DELIBERATE BREAKS (#802): scripts/pins-mediagate2/breaks-a.mjs — k1a–b, k2a–g, k3a–e, k4a–b, k5a–f, k6a–e (and p6w for
+ * pins-mediagate/b-page), one edit each in a full copy of the tree.
  * Re-based for the fail-closed word (2026-12-06, after a look at the diff of the two partials, SAutoDownload.cs and the
  * MediaWordFlags block): k2 / k3 / k5 hold the new text, k2 also holds the reader; every rule above is kept.
  * Re-based for the re-present (2026-12-06, review round 2, after a look at the diff of the two Settings files and SAutoDownload.cs:
@@ -86,6 +96,7 @@ const RESEND_BODY = '{ try { string word = mediaWordCap(); if (word.Length > 0) 
   + 'catch (System.Exception e) { IXICore.Meta.Logging.warn("resendSettingsWord failed: " + e.GetType().Name); } }';
 const SPW_TEXT = 'using SPIXI.Meta; namespace SPIXI; public partial class SettingsPage { ' + CAP_SIG + ' ' + CAP_EXPR + ' ' + RESEND_SIG + ' ' + RESEND_BODY + ' ' + WRITE_SIG + ' ' + WRITE_BODY + ' }';
 const REP_SIG = 'protected internal override void onRepresentedNative()', REP_CALL = 'pushIgnoredRequests(); resendSettingsWord();';
+const REP_HEAD = '{ BackupPage.pushBackupStatus(this); exitLatchTick = 0; ' + REP_CALL;
 const HEAR_SIG = 'public void onMediaWordChanged(string word)';
 const HEAR_BODY = '{ try { '
   + 'if (!isDisposed && friend != null && selfAvatarDoc && word.Length > 0) Utils.sendUiCommand(this, "setCaps", word); } '
@@ -137,7 +148,7 @@ export default async function (h) {
     /* the ONE push of the file: the fixed word, inside resendSettingsWord */
     onePush: count(SPW, /\bsendUiCommand\b/g) === 1 && count(resendB, 'Utils.sendUiCommand(this, "setCaps", word);') === 1,
   };
-  ok(F(k2).length === 0, T + ' k2 Settings partial: SettingsPage.MediaWord.cs is exactly mediaWordCap (MediaWordFlags.settingsWord of the switch SettingsWord and the copy), resendSettingsWord and writeLoadPictures (read the copy, write it, read it back, compute the ONE word MediaWordFlags.resendWord(Resend, before, after, AutoWord) and give it to each chat page only when it is not "") and resendSettingsWord (mediaWordCap() alone on "setCaps" only when it is not "", the catch logging the exception TYPE: the file\'s one push and one log); both read the copy through SAutoDownload.loadPicturesRead only; no preference or file; the reader returns Preferences.Default.Get(KEY_LOAD_PICTURES, true) and, in its catch, logs the exception TYPE and returns null — failing: ' + JSON.stringify(F(k2)));
+  ok(F(k2).length === 0, T + ' k2 Settings partial: SettingsPage.MediaWord.cs is exactly mediaWordCap (MediaWordFlags.settingsWord of the switch SettingsWord and the copy), resendSettingsWord (mediaWordCap() alone on "setCaps" only when it is not "", the catch logging the exception TYPE: the file\'s one push and one log) and writeLoadPictures (read the copy, write it, read it back, compute the ONE word MediaWordFlags.resendWord(Resend, before, after, AutoWord) and give it to each chat page only when it is not ""); both read the copy through SAutoDownload.loadPicturesRead only; no preference or file; the reader returns Preferences.Default.Get(KEY_LOAD_PICTURES, true) and, in its catch, logs the exception TYPE and returns null — failing: ' + JSON.stringify(F(k2)));
 
   /* ── k3 · the chat partial, and the page it leaves alone ── */
   const scLoad = bodyOf(SCP, 'private void onLoad()');
@@ -184,6 +195,8 @@ export default async function (h) {
   const autoBlock = bodyOf(FLAGS, 'public static class MediaAutoFlags');
   const autoEnd = autoBlock ? FLAGS.indexOf(autoBlock) + autoBlock.length : -1, at = FLAGS.indexOf('public static class MediaWordFlags');
   const proj = raw('scripts/csh/csh.csproj'), tests = raw('scripts/csh/MediaWordTests.cs');
+  /* the five tests of review round 2 over the real SAutoDownload.cs, each by name, once, under its [TestMethod] */
+  const SAD_TESTS = ['reader_a_throwing_store_is_unknown', 'old_getter_a_throwing_store_is_on_inherited', 'reader_absent_is_on', 'reader_stored_value', 'setter_stores_the_value'];
   const k5 = {
     found: block.length > 200 && count(FLAGS, /\bclass\s+MediaWordFlags\b/g) === 1,
     after: autoEnd > 0 && at > autoEnd && FLAGS.slice(autoEnd, at).trim() === '',
@@ -198,13 +211,16 @@ export default async function (h) {
     noWrite: !/Preferences\s*\.\s*Default\s*\.\s*(?:Set|Remove|Clear)\b/.test(block) && !/\bFile\b|\bDirectory\b/.test(block),
     noPush: !/sendUiCommand|sendBuiltCommand|executeUiCommand/.test(block),
     harness: count(proj, '<Compile Include="../../Spixi/Utils/SpixiFlags.cs" />') === 1 && count(proj, '<Compile Include="../../Spixi/Meta/SAutoDownload.cs" />') === 1 && count(tests, '[TestMethod]') >= 22
+      && SAD_TESTS.every((n) => count(tests, new RegExp('\\[TestMethod\\]\\s*public void ' + n + '\\(\\)', 'g')) === 1 && count(tests, new RegExp('\\b' + n + '\\b', 'g')) === 1)
       && /SAutoDownload\.loadPicturesRead\b/.test(tests) && /SAutoDownload\.loadPictures = /.test(tests)
       && /MediaWordFlags\.read\(\)/.test(tests) && /MediaWordFlags\.of\(/.test(tests) && /MediaWordFlags\.flagsLine\(/.test(tests) && /MediaWordFlags\.resendWord\(/.test(tests) && /MediaWordFlags\.settingsWord\(/.test(tests),
   };
-  ok(F(k5).length === 0, T + ' k5 block: MediaWordFlags follows MediaAutoFlags directly — the keys flagMediaSettingsWord / flagMediaWordResend; read() makes three reads (devMode, each key with the default 1) and a throwing store gives both ON; of() uses S16PassRules.effectiveFlag per bit; settingsWord is `MediaAutoFlags.capWord(switchOn, copy == true)` and resendWord is `resendOn && (before == null || before != after) ? MediaAutoFlags.capWord(autoWordOn, after == true) : ""` (an unknown copy is Off); ONE log call (flagsLine: fixed words + two bits); no preference write, file or push; csh compiles the real SpixiFlags.cs and SAutoDownload.cs, and MediaWordTests.cs holds ≥ 22 tests calling both word rules, the reader and the setter — failing: ' + JSON.stringify(F(k5)));
+  ok(F(k5).length === 0, T + ' k5 block: MediaWordFlags follows MediaAutoFlags directly — the keys flagMediaSettingsWord / flagMediaWordResend; read() makes three reads (devMode, each key with the default 1) and a throwing store gives both ON; of() uses S16PassRules.effectiveFlag per bit; settingsWord is `MediaAutoFlags.capWord(switchOn, copy == true)` and resendWord is `resendOn && (before == null || before != after) ? MediaAutoFlags.capWord(autoWordOn, after == true) : ""` (an unknown copy is Off); ONE log call (flagsLine: fixed words + two bits); no preference write, file or push; csh compiles the real SpixiFlags.cs and SAutoDownload.cs, and MediaWordTests.cs holds ≥ 22 tests calling both word rules, the reader and the setter, among them by name reader_a_throwing_store_is_unknown, old_getter_a_throwing_store_is_on_inherited, reader_absent_is_on, reader_stored_value and setter_stores_the_value — failing: ' + JSON.stringify(F(k5)));
 
   /* ── k6 · the re-present ── */
   const repB = bodyOf(SP, REP_SIG);
+  /* the body from its `{` to the call: nothing in that span can leave the method in the text (no return, no throw, no goto) */
+  const repTo = repB.indexOf('resendSettingsWord();') >= 0 ? repB.slice(0, repB.indexOf('resendSettingsWord();') + 'resendSettingsWord();'.length) : '';
   const callLines = repB.split('\n').filter((l) => l.includes('pushIgnoredRequests();')).map((l) => norm(l));
   const namedIn = filesWith(/\bresendSettingsWord\b/);
   const k6 = {
@@ -215,6 +231,8 @@ export default async function (h) {
       && count(SPW, RESEND_SIG) === 1 && count(norm(bodyOf(SP, 'private void onLoad()')), 'resendSettingsWord') === 0,
     fixedWord: count(resendB, /\bword\s*=(?!=)/g) === 1 && count(norm(resendB), 'string word = mediaWordCap();') === 1,
     guard: count(norm(resendB), 'if (word.Length > 0) Utils.sendUiCommand(this, "setCaps", word);') === 1,
+    prefix: norm(repTo) === REP_HEAD,
+    noExit: repTo.length > 0 && !/\b(?:return|throw|goto)\b/.test(repTo),
   };
-  ok(F(k6).length === 0, T + ' k6 re-present: SettingsPage.onRepresentedNative calls `resendSettingsWord();` once, on the line of `pushIgnoredRequests();`; no other C# file of Spixi/ and no other place of the page names it (onLoad does not); its one word is `string word = mediaWordCap();` and it is sent on "setCaps" only when `word.Length > 0` (the page keeps ONE mediaWordCap( and ONE "setCaps": k1 sendOnce) — failing: ' + JSON.stringify(F(k6)) + ' ' + JSON.stringify({ namedIn, callLines }));
+  ok(F(k6).length === 0, T + ' k6 re-present: SettingsPage.onRepresentedNative calls `resendSettingsWord();` once, on the line of `pushIgnoredRequests();`; no other C# file of Spixi/ and no other place of the page names it (onLoad does not); its one word is `string word = mediaWordCap();` and it is sent on "setCaps" only when `word.Length > 0` (the page keeps ONE mediaWordCap( and ONE "setCaps": k1 sendOnce); the body from its `{` to the call is exactly `BackupPage.pushBackupStatus(this); exitLatchTick = 0; pushIgnoredRequests(); resendSettingsWord();` (no return, throw or goto before the call) — failing: ' + JSON.stringify(F(k6)) + ' ' + JSON.stringify({ namedIn, callLines }));
 }

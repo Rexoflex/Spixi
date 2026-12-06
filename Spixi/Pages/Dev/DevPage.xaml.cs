@@ -280,10 +280,7 @@ namespace SPIXI
                 /* `ixian:devflash:<name>:<0|1>` for the six names of SwitchRowRules.Rows → the key of the same row;
                  * no earlier branch takes one of the names. The safety switches' rules exactly: dev mode on and "0" / "1", or
                  * nothing is stored; acts at the next start. The echo is the existing pushFlagsDev (its second argument). */
-                try
-                {
-                    if (Preferences.Default.Get("devMode", false) && S16PassRules.parseFlagTail(rowTail, out int value)) Preferences.Default.Set(rowKey, value);
-                }
+                try { if (Preferences.Default.Get("devMode", false) && S16PassRules.parseFlagTail(rowTail, out int value)) Preferences.Default.Set(rowKey, value); }
                 catch (Exception ex) { Logging.warn("DevPage: flag switch failed: " + ex.GetType().Name); }
                 pushFlagsDev();
             }

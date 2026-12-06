@@ -40,7 +40,7 @@ const BREAKS = [
     find: 'rows.push([name, label, flagsDevRows[i]])', replace: 'rows.unshift([name, label, flagsDevRows[i]])',
     red: { d3: ['afterSafety', 'order'] } },
   { id: 's6', kind: 'pins', pins: D, file: SRC, why: 'a label does not name its key',
-    find: "'Trim caches when memory is low — flagCacheTrim (next start)'", replace: "'Trim caches when memory is low (next start)'",
+    find: "Android: trim caches in the background — flagCacheTrim (next start)'", replace: "Android: trim caches in the background (next start)'",
     red: { d3: ['labels'] } },
   { id: 's7', kind: 'pins', pins: D, file: SRC, why: 'the flagMediaAutoWord row no longer says it is not the voice and paste row',
     find: 'flagMediaAutoWord (not the voice and paste row; next start)', replace: 'flagMediaAutoWord (next start)',
@@ -48,6 +48,9 @@ const BREAKS = [
   { id: 's8', kind: 'pins', pins: D, file: SRC, why: 'the rows show before C# sends their positions',
     find: 'let flagsDevRows = null;', replace: 'let flagsDevRows = [true, true, true, true, true, true];',
     red: { d1: ['noRow'] } },   // d2's one-argument push sets the rows to none again
+  { id: 's9', kind: 'pins', pins: D, file: SRC, why: 'a label does not say it acts at the next start',
+    find: "'Load pictures change re-sent to open chats — flagMediaWordResend (next start)'", replace: "'Load pictures change re-sent to open chats — flagMediaWordResend'",
+    red: { d3: ['labels'] } },
   /* ── the page (pin b-cs) ── */
   { id: 'p1', kind: 'pins', pins: C, file: DP, why: 'an earlier branch takes the verbs of the six names',
     find: 'else if (SwitchRowRules.devSwitchVerb(current_url, out string rowKey, out string rowTail))',

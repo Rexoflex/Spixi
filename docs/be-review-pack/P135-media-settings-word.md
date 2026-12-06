@@ -5,7 +5,7 @@
 | LOW (a pick of the auto-download sheet can no longer raise C#'s copy; the user's own flip is the one raise; in route R4 a pick no longer lowers it either — recorded below) | none | none new: the two fixed cap words of P134 (`mediaAutoOn` / `mediaAutoOff`, #242 grammar) on the EXISTING `setCaps` push of the Settings page; no verb, no push name, no argument, no `spixi.*` key | `MediaWordFlags.SettingsWord` (`flagMediaSettingsWord`, absent = ON; a stored 0 acts only in dev mode), OFF = no word: the row and the pick read the page key, as before | 5 min |
 
 **Look here first:** `src/shells/settings.html:763-764` (`mediaWord`, `mediaRowOn()`), `:1692-1694` (`sendAutoDl`), `:1834`
-(the row), `:1850` (the user's flip), `:2543-2553` (`setCaps`) · `Spixi/Pages/Settings/SettingsPage.xaml.cs:316` (the caps line,
+(the row), `:1850` (the user's flip), `:2543-2567` (`setCaps`; `:2554-2557` the early return for a word-only list) · `Spixi/Pages/Settings/SettingsPage.xaml.cs:316` (the caps line,
 edited in place), `:1458` (`onRepresentedNative`: the call of `resendSettingsWord()`, edited in place) ·
 `Spixi/Pages/Settings/SettingsPage.MediaWord.cs` (`mediaWordCap()`, `resendSettingsWord()`) · `Spixi/Utils/SpixiFlags.cs:1172`
 (`MediaWordFlags`).
@@ -51,15 +51,18 @@ moves the mounted row in place; a list of the word alone neither rebuilds the hu
 warm-parked phone document, which never ran its exit, the base handler rebuilt the whole hub one frame after `onRepresented`, and
 its `autoSave()` could flush a dirty edit with no user act; `settings.html` `setCaps` returns after the in-place move for such a
 list; a screen that `onRepresented` rebuilds reads the word through `mediaRowOn()`). With the switch OFF the
-word is `""` and nothing is sent (the old path). The pushes are POSTED to the main thread in call order before `onRepresented`;
-the reveal (`revealStage`, the chrome pass, `updateScreen`) runs inline in the same turn before any posted script reaches the
-WebView, so a pick in the rest of that turn plus the evaluate still carries the old word (and a FLIP there: the older word lands after
-it and moves the row back — row On, C#'s copy Off, key `'off'`, so the next pick sends `:1`; it needs input while C# holds the
-stage input-dead (`SpixiContentPage.cs:1587-1592`) with Privacy mounted) (it needs the auto-download sheet open at that
-instant). One log line on a failure: `resendSettingsWord failed: <exception type>`. With the switch OFF `mediaWordCap()` still
+word is `""` and nothing is sent (the old path). C# hands the pushes to the WebView in call order — the word, `setCapDev`, then
+`onRepresented` — before the stage is revealed (`SpixiContentPage.cs:1577-1586`; from the main thread the deliveries run inline,
+`:682-688`). The parked Account pane does not slide, so the stage is input-live in the same turn it becomes visible
+(`:1587-1591`, `:6237`); nothing in C# blocks input until the word has run. The guard is the order inside the WebView: a script
+handed over before the reveal runs before a later input. If an input could still come first (for the BE review): a pick would
+carry the old word (it needs the auto-download sheet open), and a flip on the mounted Privacy row would be followed by the older
+word, which moves the row back — row On, C#'s copy Off, key `'off'`, and the next pick sends `:1`. The later item of "Recorded
+limits" (C# sends the word back after the verb's write) would close the flip case. One log line on a failure: `resendSettingsWord failed: <exception type>`. With the switch OFF `mediaWordCap()` still
 reads the copy at each load and re-present (on a throwing store one log line each time, nothing sent).
-**Proof of the re-present send:** pin `a-settings` s12 (what the shell does with the one-word list) and pin `a-cs` k6 (the call's
-place and the method's text). No walk card makes a parked re-present with a changed copy, and the C# is not compiled yet (the
+**Proof of the re-present send:** pin `a-settings` s12 (what the shell does with the one-word list), s13 (the parked document in
+the real order: exit, the word, `setCapDev`, `onRepresented`), s14 (the warm hub: no rebuild, no save flush) and pin `a-cs` k6
+(the call's place and the method's text). No walk card makes a parked re-present with a changed copy, and the C# is not compiled yet (the
 Windows compile of `redesign-ci`); the WebView order is for the BE review.
 The settings shell keeps ONE state, `mediaWord`, set only from the `setCaps` argument (never from `SPIXI_ENV.capabilities`):
 
@@ -92,6 +95,9 @@ with the cap, the word becomes `next` and `sendAutoDl` carries it.
 - With the switch OFF it can do what it could before this batch.
 
 ## Recorded limits
+- Inherited, outside the file areas: while a phone Account page is parked, `setCapDev` cannot rebuild the hub
+  (`scheduleRebuild` stops on `exiting`) and `onRepresented` keeps a mounted hub, so a dev cap revoked while parked can leave the
+  Developer row until the next rebuild (harmless: C# checks `devMode` again, `SettingsPage.xaml.cs:422`).
 - Developer mode only: with `flagMediaAutoWord` OFF (stored 0) and this switch ON, the chat pages get no word and obey the page
   key alone (absent = On), while the Settings row shows C#'s copy (Off for a new account): the row can say Off while a chat
   loads pictures. The base showed the key in both places. Each switch stays its own (#1478); walk card W-AUTOOFF makes this

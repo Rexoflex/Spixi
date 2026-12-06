@@ -65,5 +65,6 @@ where the base kept that document closed until it was opened again.
 
 ## Log
 `[FLAGS] mediaword settings=<0|1> resend=<0|1>` — once per process at the first read of either switch; fixed words and two bits
-(shared with P135). `onMediaWordChanged failed: <exception type>` — fixed words and a type name. No value of the page or the
+(shared with P135). `onMediaWordChanged failed: <exception type>` — fixed words and a type name. `SAutoDownload.loadPicturesRead
+get failed: <exception type>` — the reader's line, shared with P135. No value of the page or the
 account reaches a log line.

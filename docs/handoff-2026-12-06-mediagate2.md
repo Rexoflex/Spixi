@@ -27,7 +27,7 @@ P135–P137; P138 stays empty). The main chat gives the next block; it writes th
 ## 1 · What this session did
 | Item | Result | Evidence | DoD row |
 |---|---|---|---|
-| A1 the Settings word | the row "Load pictures and GIFs" shows C#'s copy (Off before the first list, Off when C# cannot read it; sent again each time a parked Account page is shown again, review round 2); a pick sends it back; only the user's flip changes it | `src/shells/settings.html:763-764`, `:1692-1694`, `:1834`, `:1850`, `:2551-2553`; `SettingsPage.xaml.cs:316`; `SettingsPage.MediaWord.cs`; pins `a-settings`, `a-cs`; csh `MediaWordTests`; #2316; P135 | — |
+| A1 the Settings word | the row "Load pictures and GIFs" shows C#'s copy (Off before the first list, Off when C# cannot read it; sent again each time a parked Account page is shown again, review round 2); a pick sends it back; only the user's flip changes it | `src/shells/settings.html:763-764`, `:1692-1694`, `:1834`, `:1850`, `:2551-2557`; `SettingsPage.xaml.cs:316`, `:1458`; `SettingsPage.MediaWord.cs`; pins `a-settings`, `a-cs`; csh `MediaWordTests`; #2316; P135 | — |
 | A2 the re-send | the Settings verb's write tells every open chat page the ONE fail-closed word | `SettingsPage.MediaWord.cs` `writeLoadPictures`; `SingleChatPage.MediaWord.cs`; pin `a-chat`; #2317; P136 | — |
 | B the Developer rows | six rows, the switch door of the walks; `walk-switches.sh` kept as Debug-only | `SwitchRowRules.cs`; `DevPage.xaml.cs:278-286`, `:427-442`; `src/shells/dev.html`; pins `b-dev`, `b-cs`; csh `SwitchRowTests`; #2318, #2319; P137 | — |
 | 0 the crashing pin | condition waits; no throw leaves the module | `scripts/pins-mediagate/a-shell.mjs`; #2320 | — |
@@ -58,8 +58,8 @@ Outcome: a user who set "Load pictures and GIFs" Off sees Off in Settings on an 
   previews; `SingleChatPage.onLoad` builds its own word from the getter that is On on a failed read (P136; P134 route 4).
 - The comment of `src/components/settings-screens.js:966-987` still calls the media row frontend-only (outside the file areas).
 - R1 +94 against +70 (#2322: the review fixes, counted without packing).
-- The re-present word: a pick in the few milliseconds between the reveal of a parked Account page and the script still
-  carries the old word; no walk card makes a parked re-present with a changed copy (pins s12, s13 and k6 hold it; P135).
+- The re-present word: C# hands the word to the WebView before the reveal; the stage is input-live from the reveal, so the
+  guard is script-before-input order in the WebView (for the BE review); an input that came first would meet the old word; no walk card makes a parked re-present with a changed copy (pins s12, s13 and k6 hold it; P135).
 - Inherited, outside the file areas: while a phone Account page is parked, `setCapDev` cannot rebuild the hub (`scheduleRebuild`
   stops on `exiting`) and `onRepresented` keeps a mounted hub, so a dev cap revoked while parked can leave the Developer row until
   the next rebuild.

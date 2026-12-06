@@ -14,7 +14,7 @@ Work order for the #46 adversarial loop (`docs/process.md`). Written BEFORE roun
 Not built, and why: no chat shell change (the shell already re-renders once on a later word; pin `a-chat` proves it on the shell as it was). No hook in `LaunchPage.xaml.cs:815` (account creation: no chat page exists). Option A2 / A3 of the contract (§ 0): not chosen.
 
 ## 2 · How to run
-- Tree: `/home/claude/spixi` = `work/mediagate2` (working tree) on base `redesign/frontend` @ `a522c5c6` · range: the working-tree diff against `a522c5c6`.
+- Tree: `/home/claude/spixi` = `work/mediagate2` (working tree) on base `redesign/frontend` @ `a522c5c6` · range: the working-tree diff against `a522c5c6` (round 1). Rounds 2 and later: the committed tree with `redesign/frontend` @ `a3d501cb` merged in, range `a3d501cb..HEAD` (round 2 `d1f171c9`, round 3 `fc4d5489`, round 4 `b00b7190`).
 - Pipeline: FULL (`extract-strings` → `build-locales` → `build-strings-iife` → `build-demo-bundle` → `build-shells`); both `--check` gates ✓.
 - Smoke before round 1: see § 5 (the run of the integrated tree). Base: `smoke test CLEAN — 8113 pass` reproduced in two parts (8100 rows to the known crash of `pins-mediagate/a-shell`, 0 red; that module and `b-page` alone 13 / 13 two times of two). CSH `pass=1134 fail=0` (= 1115 + 14 + 5). Round 2: the tree `d1f171c9` (the base `a3d501cb` merged in; range `a3d501cb..d1f171c9`), CSH `pass=1137 fail=0` (= 1115 + 17 + 5). Ixian-Core @097341a at `../Ixian-Core`.
 - Pins: `node scripts/run-pins.mjs pins-mediagate2/a-settings pins-mediagate2/a-chat pins-mediagate2/a-cs pins-mediagate2/b-dev pins-mediagate2/b-cs pins-mediagate/a-shell pins-mediagate/b-page`; the breaks by hand: `node scripts/pins-mediagate2/breaks-a.mjs`, `breaks-b.mjs`, `node scripts/pins-mediagate/breaks.mjs`.
@@ -123,4 +123,24 @@ unchanged by round 3), both `--check` gates ✓, `size-check` PASS, R1 +94, `src
 while a phone document is parked `setCapDev` cannot rebuild the hub (`scheduleRebuild` stops on `exiting`) and `onRepresented` keeps
 a mounted hub, so a dev cap revoked while parked can leave the Developer row until the next rebuild (outside the file areas).
 
-**Round 4**: (written when it closes)
+**Round 4** (`b00b7190`; five fresh read-only readers at high effort):
+
+| Reader | Model | MAJOR · MINOR · NIT | Verdict |
+|---|---|---|---|
+| S security-only | Claude Fable 5.2 | 0 · 1 · 2 | CLEAN |
+| E1 `src/shells/settings.html` privacy row | Claude Fable 5.2 | 0 · 1 · 3 | CLEAN |
+| E2 the C# that sends the word | Claude Fable 5.2 | 0 · 0 · 3 | CLEAN |
+| F the round-3 fixes, pins, size | Claude Opus | 0 · 0 · 4 | CLEAN |
+| D records | Claude Opus | 0 · 3 · 8 | CLEAN |
+
+No app code changed after round 4. Fixed after round 4 (pins and records only; commits after `b00b7190`): E1 MINOR (no row held that a
+list in C#'s load shape — the word LAST — still rebuilds and flushes: s14 phase and break t24) · E1 NIT / F NIT-4 (the warm path's real
+order in s14) · F NIT-2 (s13 pushes `setLastBackup` and `setIgnoredRequests` before the word) · F NIT-3 (a control with a key opposite to
+its word) · E1 NIT (the two-entry shape stated in the head) · E2 NIT-1 (k5 reads the tests through the comment strip; break k5g) · E2
+NIT-2 (`noExit` stated as a belt) · S MINOR / D MINOR-1 (P135: the word is handed to the WebView before the reveal, the stage is
+input-live from the reveal, the guard is script-before-input order in the WebView — for the BE review; the flip case) · D MINOR-2, S
+NIT-2, E2 NIT-3, F NIT-1 (P135 cites `:2543-2567`, #2316 and the handoff the early return `:2554-2557`; the proof line names s12–s14
+and k6) · D MINOR-3 (§ 5 holds the final run below) · S NIT-1, D NIT-2 (the gate row and the handoff name the flip variant) · D NIT-1,
+3–8 (contract, status log, #2323, P136 log, handoff evidence, § 2, the inherited dev-row note in P135).
+
+**Round 5**: (written when it closes)

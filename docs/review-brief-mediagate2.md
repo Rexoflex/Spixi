@@ -142,5 +142,9 @@ input-live from the reveal, the guard is script-before-input order in the WebVie
 NIT-2, E2 NIT-3, F NIT-1 (P135 cites `:2543-2567`, #2316 and the handoff the early return `:2554-2557`; the proof line names s12–s14
 and k6) · D MINOR-3 (§ 5 holds the final run below) · S NIT-1, D NIT-2 (the gate row and the handoff name the flip variant) · D NIT-1,
 3–8 (contract, status log, #2323, P136 log, handoff evidence, § 2, the inherited dev-row note in P135).
+Numbers after the round 4 fixes (`91ef6239`): `pins-mediagate2` 36 rows (pass 36; the new checks are keys of s13 / s14), `breaks-a`
+75 (t24, k5g new; the last full run 74 / 75 — break h4 of the untouched `a-chat` row missed two keys late in the 45-minute run, its
+`setTimeout(renderLog, 0)`, and was red for exactly its reason alone three times of three), CSH `pass=1142 fail=0`, `build-shells
+--check` ✓. No app code changed after round 3.
 
 **Round 5**: (written when it closes)

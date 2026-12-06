@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync as readFileSyncRaw, readdirSync, existsSync, statSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-
+import { stripXmlComments } from './lib/strip-xml-comments.mjs';
 /* CRLF NORMALIZATION ON READ (#340; handoff-2026-08-16 "the CRLF smoke brittleness").
  * On a Windows checkout three pins failed with no code change behind them — #148③,
  * #309b, #315. Reproduced deliberately: converting exactly those three source files to
@@ -6004,8 +6004,8 @@ console.log('missing-bits Batch B — B2 pattern default · B3 tx-details shell 
             const full = join(dir, f.name);
             if (f.isDirectory()) walkUse(full);
             else if (/\.(css|html)$/.test(f.name) && !full.endsWith('base.css')) {
-              const t = readFileSync(full, 'utf8')
-                .replace(/\/\*[\s\S]*?\*\//g, '').replace(/<!--[\s\S]*?-->/g, '')
+              const t = stripXmlComments(readFileSync(full, 'utf8')
+                .replace(/\/\*[\s\S]*?\*\//g, ''))
                 .replace(/probeMeasure\([^)]*\)/g, '');
               if (/var\(--safe-top\)/.test(t)) bare.push(f.name);
             }
@@ -6043,7 +6043,7 @@ console.log('missing-bits Batch B — B2 pattern default · B3 tx-details shell 
        * mutation-dead class this suite has been bitten by before (#340 r2). */
       /* One legitimate raw reader survives: the dev-HUD probe MEASURES env() on purpose,
        * to print it beside the variable so a wrong number can be attributed. */
-      const codeOnly = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/<!--[\s\S]*?-->/g, '')
+      const codeOnly = (t) => stripXmlComments(t.replace(/\/\*[\s\S]*?\*\//g, ''))
         .replace(/probeMeasure\([^)]*\)/g, '');
       const walkCss = (dir) => {
         for (const f of readdirSync(dir, { withFileTypes: true })) {
@@ -7870,7 +7870,7 @@ console.log('#315 — Account as a peer tab (iOS-46 route (a): park + re-present
       const tokAll = readFileSync(join(root, 'src/styles/tokens.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
       const blockMap = (sel) => {
         const m = {};
-        const re = new RegExp('(?:^|\\n)' + sel.replace(/[[\]]/g, '\\$&') + '\\s*\\{([^}]*)\\}', 'g');
+        const re = new RegExp('(?:^|\\n)' + sel.replace(/[\\^$.*+?()[\]{}|-]/g, '\\$&') + '\\s*\\{([^}]*)\\}', 'g');
         for (const b of tokAll.matchAll(re)) for (const d of b[1].matchAll(/--([\w-]+)\s*:\s*([^;]+);/g)) m['--' + d[1]] = d[2].trim();
         return m;
       };
@@ -8356,7 +8356,7 @@ console.log('W7 — Change wallet password covers the Account pane it opens from
   const hpW7 = readFileSync(join(root, 'Spixi/Pages/Home/HomePage.xaml.cs'), 'utf8');
   ok(/sp\.closeSublevelOverlays\(\);\s*\r?\n\s*removePage\(sp\);/.test(hpW7),
     '★ #340 (B-MAJOR-1, scenario B): requestSettingsOverlayExit\'s DIRECT-close branch sweeps too — pageLoaded is cleared synchronously by reload(), and an OS theme flip reloads every overlay, so "Account + password pane open, theme flips, tap a tab" lands on that branch and bypasses the shell\'s own exit sweep');
-  ok(/op\.stage\.Margin = new Thickness\(0\);\s*(\r?\n\s*\/\/[^\n]*)*\r?\n\s*op\.stageMargin = new Thickness\(0\);/.test(scpW7),
+  ok(/op\.stage\.Margin = new Thickness\(0\);\s*(\n\s*\/\/[^\n]*)*\r?\n\s*op\.stageMargin = new Thickness\(0\);/.test(scpW7),
     '#340 (B-MINOR-1): rehomeOverlay moves the op\'s stageMargin MEMORY with the real margin — otherwise a sublevel opened from a rehomed overlay inherits a phantom inset and leaves a live uncovered strip of its opener, which is the W7 failure itself');
 }
 
@@ -12475,8 +12475,8 @@ console.log('N-batch — static pins (N5 · N22 · N24 · N36 · N38 · N2a · N
      * PATH when invoked via an absolute node. */
     let overflowOk = true, overflowTail = '';
     try {
-      const { execSync } = await import('node:child_process');
-      overflowTail = execSync(JSON.stringify(process.execPath) + ' ' + JSON.stringify(join(root, 'scripts/i18n-overflow-audit.mjs')), { encoding: 'utf8' }).trim().split('\n').pop();
+      const { execFileSync } = await import('node:child_process');
+      overflowTail = execFileSync(process.execPath, [join(root, 'scripts/i18n-overflow-audit.mjs')], { encoding: 'utf8' }).trim().split('\n').pop();
     } catch (e) { overflowOk = false; overflowTail = String(e.stdout || e.message).trim().split('\n').slice(-3).join(' · '); }
     ok(overflowOk && /NO BREAKERS/.test(overflowTail),
       'N4 GATE: i18n-overflow-audit reports NO BREAKERS on harvested labels — ' + overflowTail);
@@ -12487,7 +12487,7 @@ console.log('N-batch — static pins (N5 · N22 · N24 · N36 · N38 · N2a · N
      * future BE-side legacy refresh would silently revert the fix (#285/#288
      * stale-regeneration class). en FE canon is sentence-case; the 7 older
      * locales keep their inherited caps (logged residual, copy-round scope). */
-    const isShout = (v) => { const L = String(v).replace(/[^A-Za-zÀ-žĀ-ſ]/g, ''); return L.length >= 4 && L === L.toUpperCase(); };
+    const isShout = (v) => { const L = String(v).replace(/[^A-Za-zÀ-ſ]/g, ''); return L.length >= 4 && L === L.toUpperCase(); };
     for (const code of ['it-it', 'id-id', 'lt-lt']) {
       const dict4 = JSON.parse(read('src/strings/' + code + '.json'));
       const shouty = ['declined', 'pending', 'txPending', 'txConfirmed', 'unlocked'].filter((k) => isShout(dict4[k]));
@@ -12504,7 +12504,7 @@ console.log('N-batch — static pins (N5 · N22 · N24 · N36 · N38 · N2a · N
        * predicate — pin the three surfaces with an uppercase-run check.
        * Latin-only by design (r3 N2 logged): extend to \p{Lu} when the 7
        * older locales' caps ride the copy round. */
-      const midShout = (v) => /[A-ZÀ-ŽĀ-Ž]{4,}/.test(String(v));
+      const midShout = (v) => /[A-ZÀ-Ž]{4,}/.test(String(v));
       const idMid = ['lockTitle', 'payYouSent', 'paySentYou'].filter((k) => midShout(idDict[k]));   /* ★ re-based by S20 Q (#1440 J1): the payment titles retired (paymentSent / paymentReceived) — the role labels are the bubble's words now */
       ok(idMid.length === 0,
         'N4 r3: the id-id lock title + payment bubble titles carry no mid-value shout' + (idMid.length ? ' — SHOUTING: ' + idMid.join(', ') : ''));
@@ -14681,7 +14681,7 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
      * the plugin showed no prompt — NotAvailable / Denied). The reveal still comes FIRST and unconditionally; between it and the alert statement stand only comment lines and the one
      * exact line `if (LockShellRules.alertAfterPrompt(LockbFlags.NoAlertNoCredential, result.Status.ToString()))` with its `{`. Break: the `if` moved above `revealPasswordForm();`
      * → red; the reveal moved into the `if` → red; another statement between → red (run 2026-11-23). */
-    ok(/revealPasswordForm\(\);\s*\r?\n(?:\s*\/\/[^\n]*\r?\n)*\s*if \(LockShellRules\.alertAfterPrompt\(LockbFlags\.NoAlertNoCredential, result\.Status\.ToString\(\)\)\)(?:[ \t]*\/\/[^\n]*)?\s*\r?\n\s*\{\s*\r?\n\s*_ = displaySpixiAlert/.test(lpCs),
+    ok(/revealPasswordForm\(\);\s*\r?\n(?:\s*\/\/[^\n]*\n)*\s*if \(LockShellRules\.alertAfterPrompt\(LockbFlags\.NoAlertNoCredential, result\.Status\.ToString\(\)\)\)(?:[ \t]*\/\/[^\n]*)?\s*\r?\n\s*\{\s*\r?\n\s*_ = displaySpixiAlert/.test(lpCs),
       '★ #457 (★ lockb re-base 2026-11-23: the alert is behind the R4 `if`): when the prompt resolves WITHOUT authenticating, the hold is released before the alert (and before the decision about it) — the password field is the way forward from there');
     // Comment-STRIPPED: the docblock inside this catch explains what it does, so an
     // unstripped window either has to be widened until it proves nothing, or it matches
@@ -14706,7 +14706,7 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
     {
       // Comment-stripped, so the docblock that NAMES the carrier is not counted as a
       // second reader of it. Exactly one live site, or two places decide the hold.
-      const builtNC = lockBuilt.replace(/\/\*[\s\S]*?\*\//g, '').replace(/<!--[\s\S]*?-->/g, '');
+      const builtNC = stripXmlComments(lockBuilt.replace(/\/\*[\s\S]*?\*\//g, ''));
       ok((builtNC.match(/\*SL\{LockAuthPending\}/g) || []).length === 1,
         '#457: exactly ONE live reader of the carrier in the built shell — nowhere else can hold the form by accident');
     }
@@ -14822,7 +14822,7 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
   ok(/string caps = "settingsApply,backupInline,downloadsInline,encpass,encpassInline,globalNotifications(?:,ignoredRequests)?(?:,callRingtone)?"/.test(setPage),   // ★ #978 appended ,ignoredRequests — the guarantee (globalNotifications is in the unconditional set) is unchanged   // PA1 (#525) appended ,paymentAuth — W-g (2026-08-24) made it a gated append; prefix pin, guarantee unchanged
     '★ NOTIF-2: SettingsPage pushes the globalNotifications capability. createNotificationsScreen has been BUILT since #147 and gated on it, and the production shell never set it — a screen that shipped dark for months');
   for (const verb of ['ixian:notifEnabled:', 'ixian:notifSenderName:', 'ixian:notifSounds:']) {
-    ok(new RegExp('StartsWith\\("' + verb.replace(/:/g, ':') + '"').test(setPage),
+    ok(new RegExp('StartsWith\\("' + verb + '"').test(setPage),
       `NOTIF-2: SettingsPage dispatches ${verb}`);
   }
   ok(/setNotifEnabled[\s\S]{0,400}setNotifSenderName[\s\S]{0,400}setNotifSounds/.test(setPage),
@@ -16130,7 +16130,7 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
     '★ 4.3: no Logging.trace on the sound path. The shipped app DROPS trace — Config.logVerbosity is info|warn|error = 14 and trace = 1, so `14 & 1 == 0` (Ixian-Core Logging.cs:191). My own checklist item was therefore unfalsifiable, and a sound path throwing on every message would have said nothing at all');
   // Comment-stripped: the explanatory block between these two statements is longer than
   // any sane window, and a window sized to fit prose is a window that stops testing.
-  ok(/bool firstMiss = !isMissing\(filePath\);\s*markMissing\(filePath\);\s*if \(firstMiss\)\s*\{\s*Logging\.warn/.test(andNC.replace(/\s+/g, ' ').replace(/ /g, ' ')) || /bool firstMiss = !isMissing\(filePath\);[\s\S]*?if \(firstMiss\)[\s\S]{0,80}?Logging\.warn/.test(andNC),
+  ok(/bool firstMiss = !isMissing\(filePath\);\s*markMissing\(filePath\);\s*if \(firstMiss\)\s*\{\s*Logging\.warn/.test(andNC.replace(/\s+/g, ' ')) || /bool firstMiss = !isMissing\(filePath\);[\s\S]*?if \(firstMiss\)[\s\S]{0,80}?Logging\.warn/.test(andNC),
     '★ 4.3: reported at WARN and only ONCE per asset — observable without becoming the flood that would bury the [LOCKDIAG] evidence');
 }
 
@@ -16291,7 +16291,7 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
   {
     const oi = nseNC.indexOf('OnNotificationReceived');
     const body = nseNC.slice(oi);
-    ok(/if \(action == SPushService\.PushAction\.ShowRaw\)\s*\{\s*return;/.test(body.replace(/\s+/g, ' ').replace(/ /g, ' ')) || /ShowRaw\)[\s\S]{0,60}?return;/.test(body),
+    ok(/if \(action == SPushService\.PushAction\.ShowRaw\)\s*\{\s*return;/.test(body.replace(/\s+/g, ' ')) || /ShowRaw\)[\s\S]{0,60}?return;/.test(body),
       '★ #503: ShowRaw returns WITHOUT PreventDefault — an unattributable push still reaches the user as OneSignal\'s own row. Same fail-open direction as shouldDisplayRawPush: a push we cannot read is not one we may drop');
     ok(body.indexOf('PreventDefault(true)') > body.indexOf('ShowRaw'),
       '#503: the discard happens only AFTER the ShowRaw escape');
@@ -16497,7 +16497,7 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
     '★ #505: the desktop no longer locks on BACKGROUNDING. MAUI raises OnSleep on window DEACTIVATION on WinUI and the window stays fully visible — so "you clicked a browser" was being read as "you walked away", and no length of grace can fix a wrong signal');
   ok(!/private const bool locksOnBackground/.test(appNC),
     '★ #505: static readonly, NOT const. A compile-time constant makes both call sites constant-condition branches and raises CS0162 unreachable-code — one project setting away from being a build error that lands on Damir');
-  ok(/if \(!locksOnBackground\)\s*\{\s*return;/.test(appNC.replace(/\s+/g, ' ').replace(/ /g, ' ')) || /if \(!locksOnBackground\)[\s\S]{0,40}?return;/.test(appNC),
+  ok(/if \(!locksOnBackground\)\s*\{\s*return;/.test(appNC.replace(/\s+/g, ' ')) || /if \(!locksOnBackground\)[\s\S]{0,40}?return;/.test(appNC),
     '★ #505: markBackgrounded does not stamp on desktop. The stamp is what makes the resume path treat a focus change as an absence');
   ok(/if \(locksOnBackground && isLockEnabled\(\)/.test(appNC),
     '★ #505: and the resume-lock branch is gated on the same predicate — a window ACTIVATION must not lock');
@@ -16538,11 +16538,11 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
   ok(/if \(minutes < MIN_IDLE_MINUTES\) minutes = MIN_IDLE_MINUTES;/.test(idleNC)
      && /if \(minutes > MAX_IDLE_MINUTES\) minutes = MAX_IDLE_MINUTES;/.test(idleNC),
     '★ #505: and CLAMPED. A preference is editable, and a zero would lock the app on every poll while the user is typing — precisely the defect this row exists to remove');
-  ok(/if \(running\)\s*\{\s*return;\s*\}\s*running = true;/.test(idleNC.replace(/\s+/g, ' ').replace(/ /g, ' ')) || /if \(running\)[\s\S]{0,60}?running = true;/.test(idleNC),
+  ok(/if \(running\)\s*\{\s*return;\s*\}\s*running = true;/.test(idleNC.replace(/\s+/g, ' ')) || /if \(running\)[\s\S]{0,60}?running = true;/.test(idleNC),
     '#505: start() is idempotent — OnWindowCreated can fire more than once');
   {
     const loopBody = idleNC.slice(idleNC.indexOf('while (true)'));
-    ok(/while \(true\)\s*\{\s*try/.test(loopBody.replace(/\s+/g, ' ').replace(/ /g, ' ')),
+    ok(/while \(true\)\s*\{\s*try/.test(loopBody.replace(/\s+/g, ' ')),
       '★ #505: the try sits INSIDE the loop. Outside it, one bad poll ends the watcher — and an app lock that silently stops existing for the rest of the session has nothing on screen to say so');
   }
   ok(/Spixi\.SDesktopIdle\.start\(\);/.test(strip(progCs)),
@@ -19044,7 +19044,7 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
      * Now the light theme is a full peer of the night one — its own ground (#175595,
      * Damir) and its own mark. */
     ok(/windowSplashScreenBackground">#175595</.test(vl)
-      && /windowSplashScreenAnimatedIcon">@drawable\/spixi_splash_icon</.test(vl.replace(/<!--[\s\S]*?-->/g, '')),
+      && /windowSplashScreenAnimatedIcon">@drawable\/spixi_splash_icon</.test(stripXmlComments(vl)),
       '★ L16 (was C5): the LIGHT splash is a peer of the night one — Damir\'s #175595 and OUR mark, so no launcher-icon background layer is drawn inside the mask');
     /* ★ L16 shrank the mark on Damir's ask, so the 1.75 literal is gone. The size claim
      * moved to the session-C block, where it is COMPUTED against the 66% safe circle
@@ -23900,7 +23900,7 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
      pin. A defect class closed in one place and left open in another is the failure this
      loop keeps paying for (#798). */
   const stripJs = (js) => js.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-  const stripXml = (x) => x.replace(/<!--[\s\S]*?-->/g, '');
+  const stripXml = (x) => stripXmlComments(x);
 
   /* —— L18 · the logotype ink —————————————————————————————————————————————— */
   {
@@ -24200,7 +24200,7 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
            the Windows icon to explain the scope would turn this negative red against a
            correct file. That is the exact failure the L16 pin a few hundred lines up records
            having hit — the third time this class has cost this file a red. */
-        const stripXml = (t) => t.replace(/<!--[\s\S]*?-->/g, '');
+        const stripXml = (t) => stripXmlComments(t);
         ok(!/appicon_windows/.test(stripXml(rdC('Spixi/Platforms/Android/Resources/values/styles.xml')))
           && !/appicon_windows/.test(mainAct),
           '★ E1b: nothing on the ANDROID side references the Windows icon. L17\'s wire (MainActivity → @mipmap/appicon) is untouched — adding a platform file must not become a second icon on a platform that already had one, which is exactly the failure L17 shipped');
@@ -24783,8 +24783,7 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
        https:// or data: URI. `(?<![:/])` is the URL-safe form. The retired ids legitimately
        appear in the migration comments that DOCUMENT the retirement, which is exactly what a
        negative sweep must not trip on. */
-    const stripHtmlThenJs = (x) => x
-      .replace(/<!--[\s\S]*?-->/g, '')
+    const stripHtmlThenJs = (x) => stripXmlComments(x)
       .replace(/\/\*[\s\S]*?\*\//g, '')
       .replace(/(?<![:/])\/\/[^\n]*/g, '');
     for (const f of ['Spixi/Resources/Raw/html/chat.html', 'Spixi/Resources/Raw/html/settings.html']) {
@@ -24873,7 +24872,7 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
   /* ★ M1/M18: XML negatives. stripCode() handles // and slash-star; an .xml or .csproj
      comment is <!-- -->, so an element can be commented OUT and still be "found". */
   {
-    const stripX = (x) => x.replace(/<!--[\s\S]*?-->/g, '');
+    const stripX = (x) => stripXmlComments(x);
     let csp = '';
     try { csp = stripX(rdF('Spixi/Spixi.csproj')); } catch (_) { csp = ''; }
     const icons = csp.match(/<MauiIcon [^>]*\/>/g) || [];
@@ -25895,7 +25894,7 @@ console.log('Session H ⑥: ixian:call stays Equals');
 console.log('Session H ⑥: the artifact gates');
 {
   const rdF = (pth) => readFileSync(join(root, pth), 'utf8');
-  const { execSync } = await import('node:child_process');
+  const { execFileSync } = await import('node:child_process');
   /* ★★ C MAJOR-1: the STALE-SHIPPED-SHELL gate. Before this, a tree where somebody
      forgot to run build-shells passed BASELINE OK with the feature absent from the
      artifacts the app loads (mutation A: slide wiring stripped from the BUILT shells,
@@ -25915,13 +25914,13 @@ console.log('Session H ⑥: the artifact gates');
     const packagedFrom = process.env.SPIXI_PACKAGED_FROM;
     if (packagedFrom) {
       try {
-        tail = execSync(JSON.stringify(process.execPath) + ' ' + JSON.stringify(join(packagedFrom, '..', '..', '..', '..', 'scripts/strip-release.mjs')) + ' --check ' + JSON.stringify(join(root, 'Spixi/Resources/Raw/html')), { encoding: 'utf8' }).trim().split('\n').pop();
+        tail = execFileSync(process.execPath, [join(packagedFrom, '..', '..', '..', '..', 'scripts/strip-release.mjs'), '--check', join(root, 'Spixi/Resources/Raw/html')], { encoding: 'utf8' }).trim().split('\n').pop();
       } catch (e) { ok1 = false; tail = String(e.stdout || e.stderr || e.message).trim().split('\n').slice(-4).join(' · '); }
       ok(ok1 && /GATE 1 OK/.test(tail),
         '★★ Session N GATE 1 (packaged run): strip-release --check — the packaged tree ≡ strip(committed) and nothing else moved — ' + tail);
     } else {
       try {
-        tail = execSync(JSON.stringify(process.execPath) + ' ' + JSON.stringify(join(root, 'scripts/build-shells.mjs')) + ' --check', { encoding: 'utf8' }).trim().split('\n').pop();
+        tail = execFileSync(process.execPath, [join(root, 'scripts/build-shells.mjs'), '--check'], { encoding: 'utf8' }).trim().split('\n').pop();
       } catch (e) { ok1 = false; tail = String(e.stdout || e.message).trim().split('\n').slice(-4).join(' · '); }
       ok(ok1 && /every generated artifact matches a fresh build/.test(tail),
         '★★ C MAJOR-1 GATE: build-shells --check — every SHIPPED shell matches a fresh in-memory build (a stale Raw/html can no longer pass the suite) — ' + tail);
@@ -25945,7 +25944,7 @@ console.log('Session H ⑥: the artifact gates');
   {
     let ok3 = true, tail = '';
     try {
-      tail = execSync(JSON.stringify(process.execPath) + ' ' + JSON.stringify(join(root, 'scripts/extract-strings.mjs')) + ' --check', { encoding: 'utf8' }).trim().split('\n').pop();
+      tail = execFileSync(process.execPath, [join(root, 'scripts/extract-strings.mjs'), '--check'], { encoding: 'utf8' }).trim().split('\n').pop();
     } catch (e) { ok3 = false; tail = String(e.stdout || e.message).trim().split('\n').slice(-4).join(' · '); }
     ok(ok3 && /en-us\.json matches the sweep/.test(tail),
       '★ C MINOR-3 GATE: extract-strings --check — a new `strings.key || \'English\'` fallback can no longer ship English in 13 locales with every gate green — ' + tail);
@@ -25974,14 +25973,14 @@ console.log('Session H ⑥: the artifact gates');
 console.log('Session I ①: legal docs baked at build time (#733)');
 {
   const rdF = (pth) => readFileSync(join(root, pth), 'utf8');
-  const { execSync } = await import('node:child_process');
+  const { execFileSync } = await import('node:child_process');
   const { holdReasons, HOLD_MARKERS, toSheetDialect } = await import('./lib/legal-docs.mjs');
   /* ★★ THE STALE-BAKE GATE (the C MAJOR-1 shape): legal-docs.js is a generated artifact;
      a hand edit or a forgotten rebuild must fail the suite, not ship. */
   {
     let okB = true, tail = '';
     try {
-      tail = execSync(JSON.stringify(process.execPath) + ' ' + JSON.stringify(join(root, 'scripts/build-legal-docs.mjs')) + ' --check', { encoding: 'utf8' }).trim().split('\n').pop();
+      tail = execFileSync(process.execPath, [join(root, 'scripts/build-legal-docs.mjs'), '--check'], { encoding: 'utf8' }).trim().split('\n').pop();
     } catch (e) { okB = false; tail = String(e.stdout || e.message).trim().split('\n').slice(-4).join(' · '); }
     ok(okB && /legal-docs\.js matches a fresh bake/.test(tail),
       '★★ #733 GATE: build-legal-docs --check — src/components/legal-docs.js matches a fresh bake of docs/legal (a stale or hand-edited legal artifact cannot pass the suite) — ' + tail);
@@ -31414,7 +31413,7 @@ console.log('★★ handover-gate fix batch — the security pins');
        references also drop; a continuation line ending in an operator or `)`; a JS
        template literal, which `maskCsG` does not mask and `stripCode` does not treat as a
        string; and a CSS at-rule or bare selector line, which `cssFrag17` does not count. */
-    const noHtml17 = (t) => t.replace(/<!--[\s\S]*?-->/g, '');
+    const noHtml17 = (t) => stripXmlComments(t);
     const naiveSh17 = {
       blockFirst: (t) => noHtml17(t).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '').replace(/(^|[^:])\/\/.*$/gm, '$1'),
       lineFirst: (t) => noHtml17(t).replace(/^[ \t]*\/\/.*$/gm, '').replace(/(^|[^:])\/\/.*$/gm, '$1').replace(/\/\*[\s\S]*?\*\//g, ''),
@@ -35389,10 +35388,10 @@ console.log('GATE 63: icon sources ≡ registry (#862)');
   /* (a) --check EXISTS and it PASSES: the committed registry equals a fresh generation.
      Run, not read — a flag that is declared but never consulted is the C MINOR-3 lesson. */
   {
-    const { execSync } = await import('node:child_process');
+    const { execFileSync } = await import('node:child_process');
     let okA = true, tail = '';
     try {
-      tail = execSync(JSON.stringify(process.execPath) + ' ' + JSON.stringify(join(root, 'scripts/generate-icons.mjs')) + ' --check', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim().split('\n').pop();
+      tail = execFileSync(process.execPath, [join(root, 'scripts/generate-icons.mjs'), '--check'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim().split('\n').pop();
     } catch (e) { okA = false; tail = String(e.stderr || e.stdout || e.message).trim().split('\n').slice(0, 2).join(' · ').slice(0, 400); }
     ok(/const CHECK_ONLY = process\.argv\.includes\('--check'\);/.test(gen63) && /if \(CHECK_ONLY\) \{/.test(gen63)
        && gen63.indexOf('if (CHECK_ONLY) {') < gen63.indexOf('writeFileSync(OUT_ESM'),
@@ -35696,7 +35695,7 @@ console.log('★ Session Y — contact details, the premium pass (#873/#875/#876
   const tokAll = readFileSync(join(root, 'src/styles/tokens.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   const blockMap = (sel) => {
     const m = {};
-    const re = new RegExp('(?:^|\\n)' + sel.replace(/[[\]]/g, '\\$&') + '\\s*\\{([^}]*)\\}', 'g');
+    const re = new RegExp('(?:^|\\n)' + sel.replace(/[\\^$.*+?()[\]{}|-]/g, '\\$&') + '\\s*\\{([^}]*)\\}', 'g');
     for (const b of tokAll.matchAll(re)) for (const dcl of b[1].matchAll(/--([\w-]+)\s*:\s*([^;]+);/g)) m['--' + dcl[1]] = dcl[2].trim();
     return m;
   };
@@ -35778,7 +35777,7 @@ console.log('★ AND-45 — the bottom inset travels into the shells');
     const styles = [...raw.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => stripCssComments(m[1])).join('\n');
     if (/env\(safe-area-inset-bottom/.test(styles)) stray.push('src/shells/' + f);
     if (/style="[^"]*env\(safe-area-inset-bottom/.test(raw)) stray.push('src/shells/' + f + ' (style attr)');
-    const scripts = [...raw.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]).join('\n');
+    const scripts = [...raw.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script(?:[\t\n\f\r /][^>]*)?>/gi)].map((m) => m[1]).join('\n');
     /* the exact head text, as a STRING (a regex of a regex is how a pin stops matching what it reads) */
     const HEAD_B = "function b(v){if(/^\\d{1,3}(\\.\\d{1,2})?$/.test(String(v)))document.documentElement.style.setProperty('--android-inset-bottom',v+'px');}b('*SL{AndroidInsetBottom}');window.setInsetBottom=b;";
     if (scripts.includes(HEAD_B)) heads += 1;
@@ -36122,7 +36121,7 @@ console.log('★ AND-45 — the bottom inset travels into the shells');
           for (const sel of sels) {
             if (!/^\.[\w-]+$/.test(sel)) continue;   // a plain class = the card itself (a descendant rule is not the card)
             const control = /cursor:\s*pointer;/.test(body);
-            const hoverRules = [...c.matchAll(/(?:^|\n)([^{}\n][^{}]*:hover[^{}]*)\{([^}]*)\}/g)].filter((r) => r[1].split(',').some((x) => new RegExp('^\\s*' + sel.replace(/\./g, '\\.') + '(?::[\\w-]+(?:\\([^)]*\\))?)*:hover(?::[\\w-]+(?:\\([^)]*\\))?)*\\s*$').test(x)));
+            const hoverRules = [...c.matchAll(/(?:^|\n)([^{}\n][^{}]*:hover[^{}]*)\{([^}]*)\}/g)].filter((r) => r[1].split(',').some((x) => new RegExp('^\\s*' + sel.replace(/[\\^$.*+?()[\]{}|-]/g, '\\$&') + '(?::[\\w-]+(?:\\([^)]*\\))?)*:hover(?::[\\w-]+(?:\\([^)]*\\))?)*\\s*$').test(x)));
             cards.push(f + ' ' + sel + (control ? ' (control)' : ''));
             if (control && hoverRules.length === 0) { bad.push(f + ' ' + sel + ' → control with NO hover'); continue; }
             for (const r of hoverRules) {
@@ -36504,7 +36503,7 @@ console.log('#912: backup exclusions, the html copy skip, and the start clock');
      under src/styles/components for a mobile `.c-sheet` max-height and require each one to
      SUBTRACT --safe-top (the two bottom sheets must be the exact cap; the anchored menu has
      its own safe-region cap) — a later re-declaration without the inset fails here */
-  const capsOf = (css, sel) => { const re = new RegExp(sel.replace(/[.\-\[\]()]/g, '\\$&') + ' \\{([^}]*)\\}', 'g'); const out = []; let m; while ((m = re.exec(css))) { const v = (/max-height: ([^;]+);/.exec(m[1]) || [])[1]; if (v) out.push(v); } return out; };
+  const capsOf = (css, sel) => { const re = new RegExp(sel.replace(/[\\^$.*+?()[\]{}|-]/g, '\\$&') + ' \\{([^}]*)\\}', 'g'); const out = []; let m; while ((m = re.exec(css))) { const v = (/max-height: ([^;]+);/.exec(m[1]) || [])[1]; if (v) out.push(v); } return out; };
   const capOf = (css, sel) => { const c = capsOf(css, sel); return c.length ? c[c.length - 1] : null; };
   const capSheet = capOf(cssAC('src/styles/components/overlay.css'), ':root:not([data-desktop]) .c-sheet');
   const capAddr = capOf(cssAC('src/styles/components/wallet-receive.css'), ':root:not([data-desktop]) .c-sheet--addr');
@@ -36530,8 +36529,8 @@ console.log('#912: backup exclusions, the html copy skip, and the start clock');
 {
   const rdX = (p) => readFileSync(join(root, p), 'utf8');
   const csX = (p) => stripCode(rdX(p));
-  const plistString = (xml, key) => { const m = new RegExp('<key>' + key.replace(/\./g, '\\.') + '</key>\\s*<string>([^<]*)</string>').exec(xml); return m ? m[1] : null; };
-  const plistArray = (xml, key) => { const m = new RegExp('<key>' + key.replace(/\./g, '\\.') + '</key>\\s*<array>([\\s\\S]*?)</array>').exec(xml); return m ? [...m[1].matchAll(/<string>([^<]*)<\/string>/g)].map((x) => x[1]) : null; };
+  const plistString = (xml, key) => { const m = new RegExp('<key>' + key.replace(/[\\^$.*+?()[\]{}|-]/g, '\\$&') + '</key>\\s*<string>([^<]*)</string>').exec(xml); return m ? m[1] : null; };
+  const plistArray = (xml, key) => { const m = new RegExp('<key>' + key.replace(/[\\^$.*+?()[\]{}|-]/g, '\\$&') + '</key>\\s*<array>([\\s\\S]*?)</array>').exec(xml); return m ? [...m[1].matchAll(/<string>([^<]*)<\/string>/g)].map((x) => x[1]) : null; };
   const appCsproj = rdX('Spixi/Spixi.csproj'), extCsproj = rdX('Spixi-PushService/Spixi-PushService.csproj');
   const appEnt = rdX('Spixi/Platforms/iOS/Entitlements.plist'), extEnt = rdX('Spixi-PushService/Entitlements.plist');
   const extInfo = rdX('Spixi-PushService/Info.plist');
@@ -36665,7 +36664,7 @@ console.log('#912: backup exclusions, the html copy skip, and the start clock');
      gets AllowUnsafeBlocks, and no longer references the public RocksDB package (twice-defined types) */
   /* the csproj is XML: a `<!-- -->` block satisfies (or defeats) a raw sweep exactly as a
      JS comment does (#771) — every clause below reads the COMMENT-STRIPPED document */
-  const csproj = rdM('Spixi/Spixi.csproj').replace(/<!--[\s\S]*?-->/g, '');
+  const csproj = stripXmlComments(rdM('Spixi/Spixi.csproj'));
   const removeOthers = /<ItemGroup Condition="\$\(TargetFramework\.Contains\('-maccatalyst'\)\) != true">\s*<Compile Remove="\*\*\\MacCatalyst\\\*\*\\\*\.cs" \/>/.test(csproj);
   const unsafeCat = /<PropertyGroup Condition="\$\(TargetFramework\.Contains\('-maccatalyst'\)\)">\s*<AllowUnsafeBlocks>true<\/AllowUnsafeBlocks>\s*<\/PropertyGroup>/.test(csproj);
   const unsafeElsewhere = (csproj.match(/<AllowUnsafeBlocks>/g) || []).length;
@@ -36752,7 +36751,7 @@ console.log('#912: backup exclusions, the html copy skip, and the start clock');
 {
   const rdR = (p) => readFileSync(join(root, p), 'utf8');
   const shells = readdirSync(join(root, 'src/shells')).filter((f) => f.endsWith('.html')).sort();
-  const scriptsOf = (raw) => [...stripCode(raw).matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]);   // stripCode first: an HTML-commented script is NOT a script
+  const scriptsOf = (raw) => [...stripCode(raw).matchAll(/<script\b[^>]*>([\s\S]*?)<\/script(?:[\t\n\f\r /][^>]*)?>/gi)].map((m) => m[1]);   // stripCode first: an HTML-commented script is NOT a script
   /* ① base.css: both side vars are max(env(), var()) — the SAME rule as top and bottom */
   const baseR = stripCssComments(rdR('src/styles/base.css'));
   const sideL = /:root \{ --safe-left: max\(env\(safe-area-inset-left, 0px\), var\(--android-inset-left, 0px\)\); \}/.test(baseR);
@@ -36932,7 +36931,7 @@ console.log('#912: backup exclusions, the html copy skip, and the start clock');
   /* ② the handler EVERY shell head defines is executed: the pushed value lands in --android-inset-top,
      junk is refused — the same walk as #922 ②, for the top */
   const shells = readdirSync(join(root, 'src/shells')).filter((f) => f.endsWith('.html')).sort();
-  const scriptsOf = (raw) => [...stripCode(raw).matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+  const scriptsOf = (raw) => [...stripCode(raw).matchAll(/<script\b[^>]*>([\s\S]*?)<\/script(?:[\t\n\f\r /][^>]*)?>/gi)].map((m) => m[1]);
   const fails = [];
   for (const f of shells) {
     const head = scriptsOf(rdR('src/shells/' + f)).find((sc) => /AndroidInsetTop/.test(sc));
@@ -40543,7 +40542,7 @@ console.log('#1082 — typing dots in the chat row');
   const handshakes = home.match(/excerpt = \{ type: 'typing', text: \(strings && strings\.handshakeEstablishing\)[^}]*\}/g) || [];
   const handshakeClean = handshakes.length === 2 && handshakes.every((h) => !/dots/.test(h));
   /* the link is LIVE (not inside an HTML comment) and the BUILT home document carries the wave (review MINOR) */
-  const linked = /<link rel="stylesheet" href="\.\.\/styles\/components\/typing-indicator\.css">/.test(rd82('src/shells/home.html').replace(/<!--[\s\S]*?-->/g, ''))
+  const linked = /<link rel="stylesheet" href="\.\.\/styles\/components\/typing-indicator\.css">/.test(stripXmlComments(rd82('src/shells/home.html')))
     && /@keyframes c-typing-wave/.test(rd82('Spixi/Resources/Raw/html/index.html'));
   /* the rules live in chatlist-item.css (a stylesheet home loads), the dot is the topbar's 4px, and the row rule
      sets NO animation (the reduced-motion stop in typing-indicator.css must keep winning) */
@@ -40634,7 +40633,7 @@ console.log('#1086 — the office-walk fix round (A1, B1–B15)');
 
   /* —— B1 + B15: the Mac idiom and the fetch background mode —— */
   {
-    const pl = rdX('Spixi/Platforms/MacCatalyst/Info.plist').replace(/<!--[\s\S]*?-->/g, '');
+    const pl = stripXmlComments(rdX('Spixi/Platforms/MacCatalyst/Info.plist'));
     const fam = (/<key>UIDeviceFamily<\/key>\s*<array>([\s\S]*?)<\/array>/.exec(pl) || [null, ''])[1];
     const modes = (/<key>UIBackgroundModes<\/key>\s*<array>([\s\S]*?)<\/array>/.exec(pl) || [null, ''])[1];
     ok(/<integer>6<\/integer>/.test(fam),
@@ -40990,7 +40989,7 @@ console.log('#1086 — the office-walk fix round (A1, B1–B15)');
     const bad = [];
     for (const [f, pfx] of pairs) {
       const css = stripCssComments(rdX(f));
-      const rule = (sel) => (new RegExp('\\.' + sel.replace(/-/g, '\\-') + ' \\{([^}]*)\\}').exec(css) || [null, ''])[1];
+      const rule = (sel) => (new RegExp('\\.' + sel.replace(/[\\^$.*+?()[\]{}|-]/g, '\\$&') + ' \\{([^}]*)\\}').exec(css) || [null, ''])[1];
       const nm = rule(pfx + '__name'), inp = rule(pfx + '__nick-input'), row = rule(pfx + '__name-row');
       const v = (r, k) => ((new RegExp(k + ':\\s*([^;]+);').exec(r)) || [null, ''])[1].trim();
       if (!v(nm, 'font-size') || v(inp, 'font-size') !== v(nm, 'font-size')) bad.push(f + ' font-size ' + v(inp, 'font-size') + ' vs ' + v(nm, 'font-size'));
@@ -42515,7 +42514,7 @@ console.log('#1101–#1107 — session 1');
       '★ A3 (#1126) · S17 E (#1336) re-base: each Downloads file leads with the render\'s KIND tile — the family colour + a glyph + the format tag (PDF; a photo cell carries JPG), no tag when there is no extension, no state badge, aria-hidden — classified by the SAME fileKind the chat\'s tile uses; the CSS ships in settings + downloads — ' + JSON.stringify(r) + ' errs: ' + errs.slice(0, 2).join(' | '));
   }
 
-  const stripHtmlCommentsS3 = (h) => h.replace(/<!--[\s\S]*?-->/g, '');   /* (#46 r1 C-13) */
+  const stripHtmlCommentsS3 = (h) => stripXmlComments(h);   /* (#46 r1 C-13) */
   /* —— P-1 stamp set (#1127, TEMPORARY — retire with the set): one grammar, dev-only, nothing installed when off —— */
   {
     const p1src = rdS2('src/components/p1.js');
@@ -42690,6 +42689,7 @@ for (const mod of ['a-stubs', 'b-devonly']) await (await import(new URL('./pins-
 for (const mod of ['a-collect', 'b-cachetrim', 'c-invskip', 'd-flags', 'e-walk']) await (await import(new URL('./pins-memlean/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // memlean (memory levers): a = L1 MemCollect, the collection on the way to the background (the calls, OFF = no call, off the UI thread; the gate runs in csh MemCollectTests) · b = L2 CacheTrim, the thumb-less chat-info list and the trim-hook drops (each under its owner's lock, OFF = nothing; the rule runs in csh CacheTrimTests) · c = L5 InvSkipBlock, the check before the inventory add (OFF = the old order; the rule runs in csh InvSkipTests) · d = the three switches (MemoryFlags; csh MemoryFlagsTests) · e = the walk's switch door walk-switches.sh, executed under sh on a temp preference file
 for (const mod of ['a-store']) await (await import(new URL('./pins-winstore/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the Windows page store (WinStoreFlags.WinStoreFolder, packet P132): a-store = the order in CreatePlatformView, the variable set last, OFF sets nothing, the id path, the launches inside the guard, the external-scheme cancel, the wipe's paths, the csh rows, the switch, the fixed log words; one in-memory break per key
 for (const mod of ['a-shell', 'b-page']) await (await import(new URL('./pins-mediagate/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // mediagate: a = the chat shell's gate for remote pictures (the BUILT chat.html, real pushes, an in-memory page store): closed before the first setCaps, C#'s word mediaAutoOn / mediaAutoOff from the setCaps list only, Off wins, the stricter of the word and the page key, a list with neither word = the key alone, one tap loads one tile, one re-render when a setCaps changes the gate · b = the C# call site and the MediaAutoFlags block (source text, limits in its head; the rule runs in csh MediaAutoTests)
+for (const mod of ['a-strip', 'b-escape', 'c-sweep']) await (await import(new URL('./pins-codeqlfix/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the shared comment strip (fixed point), the full RegExp escape, and a sweep: no one-pass <!-- strip in the smoke or the pins, no shell call in the smoke
 for (const mod of ['a-settings', 'a-chat', 'a-cs', 'b-dev', 'b-cs']) await (await import(new URL('./pins-mediagate2/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the Settings word and the Developer rows: a-settings = the BUILT settings shell's "Load pictures and GIFs" row from C#'s word (mediaAutoOn / mediaAutoOff on its setCaps list; Off before the first list; a pick sends the word, only the user's flip changes it) · a-chat = an OPEN conversation of the BUILT chat shell takes a re-sent word (on → off, off → on, one re-render, no rebuild when nothing changes) · a-cs = the Settings partial, the chat partial and the MediaWordFlags block (source text, limits in its head; the rule runs in csh MediaWordTests) · b-dev = the six Developer rows of the BUILT dev shell (the second argument of setFlagsDevSafety, one verb per tap) · b-cs = the DevPage branch and push and SwitchRowRules (source text; the rule runs in csh SwitchRowTests)
 
 /* #334 — baseline-honest summary. A run whose failures are exactly the KNOWN set prints

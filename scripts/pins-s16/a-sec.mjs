@@ -16,6 +16,7 @@
  *   MAJOR #9 — Android OnPermissionRequest keys on the ClassId "scan" marker (ScanPage.xaml only; r1 M1), never the URL;
  *        r2: no C# ClassId assignment by any spelling, no ScanMarker outside the rule, ScanPage refuses file: on Android.
  * Deliberate breaks: each check was broken on purpose and failed for its own key (see the S16 a-sec r1 report). */
+import { stripXmlComments } from '../lib/strip-xml-comments.mjs';
 export default async function (h) {
   const { ok, root, stripCode, readFileSync, readdirSync, join } = h;
   const raw = (f) => readFileSync(join(root, f), 'utf8');
@@ -247,7 +248,7 @@ export default async function (h) {
     else { if (/Property\s*=\s*["']ClassId["']|x:Static[^}]*ScanMarker/.test(t)) forge.push(q + ':xaml');
       /* ★ #46 r3 (m1): EVERY XAML spelling (double / single quotes, a property element, a setter) — the only ClassId tokens
          outside comments are MiniAppPage's "miniapp" and ScanPage's "scan" attributes */
-      const xt = t.replace(/<!--[\s\S]*?-->/g, '');
+      const xt = stripXmlComments(t);
       for (const m of xt.matchAll(/\bClassId\b/g)) xamlTok.push(q); } } } };
   walkX('Spixi');
   const SCANX = rd('Spixi/Pages/Scan/ScanPage.xaml');

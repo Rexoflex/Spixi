@@ -31,6 +31,7 @@
  *   `decoder.start(); CreateDecoder(16000, 1);` → f4 (bareCreate); `global using OF = global::Concentus.OpusCodecFactory;` added
  *   → f4 (noUsingStaticOrAlias). */
 import { createHash } from 'node:crypto';
+import { stripXmlComments } from '../lib/strip-xml-comments.mjs';
 
 export const DEC_F = 'Spixi/VoIP/OpusDecoder.cs', ENC_F = 'Spixi/VoIP/OpusEncoder.cs';
 export const SETTER = '{ if (SmallFixFlags.OpusManagedOnly) OpusCodecFactory.AttemptToUseNativeLibrary = false; }';
@@ -109,7 +110,7 @@ export default async function (h) {
     '★ fixb5 f5 old path: each start() with the helper call taken out is its base 0eda93f5 body (SHA-256) — with the switch OFF the property is never written (the helper\'s `if`) and the base statements run — failing: ' + JSON.stringify(F(f5)) + ' got ' + sha(rest(decStart)).slice(0, 12) + ' ' + sha(rest(encStart)).slice(0, 12));
 
   /* ── f6 · the harness runs the REAL wrappers ── */
-  const csproj = raw('scripts/csh/csh.csproj').replace(/<!--[\s\S]*?-->/g, '');
+  const csproj = stripXmlComments(raw('scripts/csh/csh.csproj'));
   const tests = stripCode(raw('scripts/csh/OpusManagedTests.cs'));
   const f6 = {
     compiled: count(csproj, '<Compile Include="../../Spixi/VoIP/OpusDecoder.cs" />') === 1 && count(csproj, '<Compile Include="../../Spixi/VoIP/OpusEncoder.cs" />') === 1,

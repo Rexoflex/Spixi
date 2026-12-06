@@ -1,16 +1,22 @@
 /* ==== imgurl · A — the deliberate breaks of pins-imgurl/a-handler.mjs (#802). BY HAND, not a pin and not in the smoke:
  *   node scripts/pins-imgurl/a-handler-breaks.mjs [key …]
- * Each row is ONE mutation of one file in a FULL COPY of the tree (made once with `cp -a` in the system temp folder, or in $IMGURL_MUT;
- * the files named in FILES are refreshed from this tree on every run). The pin runs in the copy; the red keys are printed next to the
+ * Each row is ONE mutation of one file in a FULL COPY of the tree (made with `cp -a` in a new private folder of the system temp folder
+ * on each run and removed at its end, or made once in $IMGURL_MUT, which is kept; the files named in FILES are refreshed from this tree on every run). The pin runs in the copy; the red keys are printed next to the
  * keys planned (`key` + `also`), then the file is put back. Exit 0 = every break went red exactly as planned and the copy is green again.
  * A break that reds a second key says so beforehand (`also`), with the reason (`note`). */
 import { spawnSync } from 'node:child_process';
-import { readFileSync, writeFileSync, existsSync, copyFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, copyFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
-const SRC = join(dirname(fileURLToPath(import.meta.url)), '..', '..'), MUT = process.env.IMGURL_MUT || join(tmpdir(), 'imgurl-a-handler-mut');
+const SRC = join(dirname(fileURLToPath(import.meta.url)), '..', '..'), MUT = process.env.IMGURL_MUT || join(mkdtempSync(join(tmpdir(), 'imgurl-a-handler-mut-')), 'tree');
+// The private copy goes with the run: at its end and at every process.exit. Ctrl+C stops the child pin run too, and run() then
+// exits (130); a SIGTERM sent to this process alone ends it after the break that is running (the loop below is synchronous).
+if (!process.env.IMGURL_MUT) {
+  process.on('exit', () => rmSync(dirname(MUT), { recursive: true, force: true }));
+  for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => process.exit(130));
+}
 const AND = 'Spixi/Platforms/Android/WebViewRenderer.cs', WIN = 'Spixi/Platforms/Windows/WindowsWebViewHandler.cs', IOS = 'Spixi/Platforms/iOS/iOSWebViewHandler.cs',
   SCH = 'Spixi/Platforms/iOS/MediaSchemeHandler.cs', GR = 'Spixi/Utils/MediaGrants.cs', PROJ = 'Spixi/Spixi.csproj', CSH = 'scripts/csh/csh.csproj',
   SAFE = 'Spixi/Utils/SafetyRules.cs';
@@ -73,6 +79,7 @@ if (!existsSync(MUT)) { const r = spawnSync('cp', ['-a', SRC, MUT], { encoding: 
 const refresh = () => { for (const f of FILES) { mkdirSync(dirname(join(MUT, f)), { recursive: true }); copyFileSync(join(SRC, f), join(MUT, f)); } };
 const run = () => {
   const r = spawnSync('node', ['scripts/run-pins.mjs', 'pins-imgurl/a-handler'], { cwd: MUT, encoding: 'utf8' });
+  if (r.signal) process.exit(130);   // the pin run was stopped by a signal (Ctrl+C): no row is read from it
   const out = (r.stdout || '') + (r.stderr || '');
   return { result: (/RESULT pass=\d+ fail=\d+/.exec(out) || ['NO RESULT: ' + out.slice(-300)])[0], red: [...out.matchAll(/^FAIL: imgurl (\w+) (.*)$/gm)].map((m) => ({ key: m[1], line: m[0] })) };
 };

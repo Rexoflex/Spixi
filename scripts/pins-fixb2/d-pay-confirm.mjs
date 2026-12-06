@@ -70,6 +70,7 @@
  * `Spixi/Utils/Fifth.CS` with the call; H4 a fifth call in Utils.cs with U+200B inside the entry's name → red `noFormatCharacter`. */
 import { createHash } from 'node:crypto';
 import { readFileSync as readBytes } from 'node:fs';   // the file as it is on disk (no CRLF normalisation; a BOM kept)
+import { stripXmlComments } from '../lib/strip-xml-comments.mjs';
 export default async function (h) {
   const { ok, root, stripCode, readdirSync, existsSync, join } = h;
   const exact = (f) => (existsSync(join(root, f)) ? readBytes(join(root, f)).toString('utf8') : '');
@@ -437,7 +438,7 @@ export default async function (h) {
   const T = existsSync(join(root, 'scripts/csh/FixB2PayTests.cs')) ? stripCode(exact('scripts/csh/FixB2PayTests.cs')) : '';
   const TESTS = ['pay_flags_line_text', 'use_safe_dialog_needs_both_switches', 'only_the_confirm_button_is_yes', 'pay_flags_defaults_and_dev_mode',
     'pay_flags_leave_the_older_lines_alone', 'plain_confirm_holds_the_gate_like_a_confirm'];
-  const CSH = exact('scripts/csh/csh.csproj').replace(/<!--[\s\S]*?-->/g, '');
+  const CSH = stripXmlComments(exact('scripts/csh/csh.csproj'));
   const ru = {
     found: count(FRraw, '// ── item 4 ──') === 1 && count(FRraw, '// ── end item 4 ──') === 1 && FRraw.indexOf('// ── end item 3 ──') < i4a,
     item4Exact: item4 === EXPECTED_ITEM4,

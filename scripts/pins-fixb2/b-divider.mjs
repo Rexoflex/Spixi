@@ -30,6 +30,7 @@
  *              `= show`, and `show` (read from applyPaneDividerLine and EVALUATED for every state with the switch false) is never true;
  *              the hover handlers exist only inside `if (SpixiFlags.DividerHoverLine)`.
  * Deliberate breaks (#802, fixb2 builder-b report; each a one-token mutation in a full temp copy, then restored): see the report. */
+import { stripXmlComments } from '../lib/strip-xml-comments.mjs';
 export default async function (h) {
   const { ok, root, stripCode, readFileSync, join } = h;
   const raw = (f) => readFileSync(join(root, f), 'utf8').replace(/^﻿/, '').replace(/\r\n/g, '\n');
@@ -58,7 +59,7 @@ export default async function (h) {
     '★ fixb2 item 2 HAIRLINE: the visible divider hairline is ONE rule `:root[data-desktop] body::after` (content \'\' · fixed · top 0 · bottom 0 · inset-inline-end e · width var(--outline-width-1), nothing else that moves it) in src/shells/home.html AND the built index.html, the same e and token width t in both — failing: ' + JSON.stringify(F(hr)) + ' ' + JSON.stringify({ hs, hb }));
 
   /* ── COLUMN + POSITION: the XAML ── */
-  const X = raw('Spixi/Pages/Home/HomePage.xaml').replace(/<!--[\s\S]*?-->/g, '');
+  const X = stripXmlComments(raw('Spixi/Pages/Home/HomePage.xaml'));
   const attrsOf = (src) => Object.fromEntries([...src.matchAll(/([\w.:]+)="([^"]*)"/g)].map((a) => [a[1], a[2]]));
   const el = (re) => { const m = re.exec(X); return m ? attrsOf(m[1]) : null; };
   const WA = el(/<WebView x:Name="webView"([^>]*)\/>/) || {}, LA = el(/<BoxView x:Name="paneDividerLine"([^>]*)\/>/) || {}, GA = el(/<BoxView x:Name="paneDivider"([^>]*)\/>/) || {};

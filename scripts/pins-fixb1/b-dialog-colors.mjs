@@ -18,10 +18,11 @@
  * Deliberate breaks (#802, one at a time, restored): night value back to #3050BD → red `nightContrast` + `nightDiffers`;
  * the android:colorAccent line removed → red `bothSpellings`; parent → Theme.AppCompat.Dialog.Alert → red `parent`.
  * No run-time switch (a resource-only change); a revert = the three edits (colors.xml, values-night/colors.xml, styles.xml). */
+import { stripXmlComments } from '../lib/strip-xml-comments.mjs';
 export default async function (h) {
   const { ok, root, readFileSync, existsSync, join } = h;
   const R = 'Spixi/Platforms/Android/Resources/';
-  const read = (f) => (existsSync(join(root, R + f)) ? readFileSync(join(root, R + f), 'utf8').replace(/<!--[\s\S]*?-->/g, '') : '');
+  const read = (f) => (existsSync(join(root, R + f)) ? stripXmlComments(readFileSync(join(root, R + f), 'utf8')) : '');
   const F = (o) => Object.entries(o).filter(([, v]) => v !== true).map(([k]) => k);
 
   const styles = read('values/styles.xml');

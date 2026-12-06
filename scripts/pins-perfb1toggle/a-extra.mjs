@@ -42,6 +42,7 @@
  * Deliberate breaks: the perfb1toggle builder-app report. */
 import { createHash } from 'node:crypto';
 import { readFileSync as readBytes } from 'node:fs';   // #46 r4 R4-4: raw text, CRLF NOT normalised (a lone CR must be seen)
+import { stripXmlComments } from '../lib/strip-xml-comments.mjs';
 export default async function (h) {
   const { ok, root, readFileSync, readdirSync, existsSync, join } = h;
   const raw = (f) => readFileSync(join(root, f), 'utf8').replace(/^﻿/, '').replace(/\r\n/g, '\n');
@@ -291,7 +292,7 @@ export default async function (h) {
 
   /* ── 8: HARNESS ── */
   {
-    const CSH = raw('scripts/csh/csh.csproj').replace(/<!--[\s\S]*?-->/g, '');
+    const CSH = stripXmlComments(raw('scripts/csh/csh.csproj'));
     const TF = 'scripts/csh/PerfB1ExtraTests.cs';
     const T = existsSync(join(root, TF)) ? mask(raw(TF)) : '';
     const TESTS = ['extra_name_and_stored_line', 'canon_example_is_51_characters_and_parses', 'all_sixteen_legal_values', 'dev_mode_off_refuses_every_legal_value',

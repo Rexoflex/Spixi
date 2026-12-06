@@ -148,7 +148,9 @@ export default async function (h) {
     /** change one file of a package, run `fn`, put the exact bytes back (delete when it did not exist) */
     const withFile = (dir, rel, mutate, fn) => {
       const p = pjoin(dir, rel);
-      const had = existsSync(p), orig = had ? readRaw(p) : null;
+      let orig = null;
+      try { orig = readRaw(p); } catch (e) { if (e.code !== 'ENOENT' && e.code !== 'ENOTDIR') throw e; }   // one read decides "had": no separate exists check before the write-back
+      const had = orig !== null;
       try {
         const bad = mutate(had ? orig.toString('utf8') : null, p);
         if (bad) return { bad };

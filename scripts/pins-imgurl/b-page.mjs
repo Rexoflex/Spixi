@@ -51,6 +51,7 @@
  * b10 the csh.csproj line names MediaPushRulez.cs [compiled] · b11 the Release of the second stillWanted branch dropped [body] ·
  * b11 wantedHeld's catch returns true [held] · b11 jpegHeld's finally Release dropped [releases] (b8 red too: the base decode). */
 import { createHash } from 'node:crypto';
+import { stripXmlComments } from '../lib/strip-xml-comments.mjs';
 
 export const SCP_F = 'Spixi/Pages/Chat/SingleChatPage.xaml.cs', PART_F = 'Spixi/Pages/Chat/SingleChatPage.MediaOrigin.cs';
 export const VI_F = 'Spixi/Utils/ViewerImage.cs', RULES_F = 'Spixi/Utils/MediaPushRules.cs';
@@ -203,7 +204,7 @@ export default async function (h) {
   const b6 = {
     site: onDis.includes('base.OnDisappearing(); if (isDisposed) { dropMediaBatch(); ' + REVOKE_LINE + ' } }') && count(SCP, REVOKE_LINE) === 1,
     body: revoke === '{ if (Interlocked.Exchange(ref mediaOwner, null) is WeakReference<WebView> had && had.TryGetTarget(out WebView? owner)) MediaGrants.revokeOwner(owner); }',
-    onlyPartial: ['MediaGrants.beginDocument(', 'MediaGrants.revokeOwner(', 'MediaGrants.grant('].every((s) => { const c = callers(new RegExp(s.replace(/[.()]/g, '\\$&'))); return c.length === 1 && c[0] === PART_F; })
+    onlyPartial: ['MediaGrants.beginDocument(', 'MediaGrants.revokeOwner(', 'MediaGrants.grant('].every((s) => { const c = callers(new RegExp(s.replace(/[\\^$.*+?()[\]{}|-]/g, '\\$&'))); return c.length === 1 && c[0] === PART_F; })
       && count(PART, 'MediaGrants.grant(') === 1 && count(PART, 'MediaGrants.revokeOwner(') === 1 && count(PART, 'MediaGrants.beginDocument(') === 1,
   };
   ok(F(b6).length === 0,
@@ -260,7 +261,7 @@ export default async function (h) {
     '★ imgurl b9 no new door (item 1b; the frozen bridge, ★ C# touches no risky parts): the partial holds no string literal (no push name, no log text), no Logging, no push, and no file op but `new FileInfo(fi.FullName)` of C#\'s own FileInfo (' + JSON.stringify(fileOps) + '); the page still has two "setFileThumb" and one "viewerImage" — failing: ' + JSON.stringify(F(b9)));
 
   /* ── b10 · the harness runs the REAL rule ── */
-  const csproj = raw('scripts/csh/csh.csproj').replace(/<!--[\s\S]*?-->/g, '');
+  const csproj = stripXmlComments(raw('scripts/csh/csh.csproj'));
   const tests = stripCode(raw('scripts/csh/MediaPushTests.cs'));
   const b10 = {
     compiled: count(csproj, '<Compile Include="../../Spixi/Utils/MediaPushRules.cs" />') === 1 && !/Compile Remove/.test(csproj),

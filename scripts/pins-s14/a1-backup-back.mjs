@@ -20,6 +20,7 @@
  * Deliberate breaks (F2), each failed its key: AddCallback under #if DEBUG / in the #else of #if ANDROID (notInIf; under #if
  * ANDROID stays green) · `cb.Enabled = false` / `.Remove()` in OnCreate (neverOff) · the bracket's Enabled = false dropped
  * (neverOff + refusedDefault) · route word "Default" (logGrammar). */
+import { stripXmlComments } from '../lib/strip-xml-comments.mjs';
 export default async function (h) {
   const { ok, root, stripCode, readFileSync, existsSync, join } = h;
   const rd = (f) => readFileSync(join(root, f), 'utf8');
@@ -32,7 +33,7 @@ export default async function (h) {
   const DOMAIN_ROOT = { file: FILES, root: PKG_DATA, sharedpref: PKG_DATA + '/shared_prefs', database: PKG_DATA + '/databases' };
 
   const listOf = (xml, section) => {
-    const m = xml.replace(/<!--[\s\S]*?-->/g, '').match(new RegExp('<' + section + '>([\\s\\S]*?)</' + section + '>'));
+    const m = stripXmlComments(xml).match(new RegExp('<' + section + '>([\\s\\S]*?)</' + section + '>'));
     return m ? [...m[1].matchAll(/<exclude domain="(\w+)" path="([^"]+)"\s*\/>/g)].map((x) => ({ domain: x[1], path: x[2] })) : [];
   };
   const der = rd('Spixi/Platforms/Android/Resources/xml/data_extraction_rules.xml');

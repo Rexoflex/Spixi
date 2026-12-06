@@ -83,8 +83,8 @@ const psMatch = (t, from) => {   // the first {...} at/after `from`; skips '..' 
   }
   return null;
 };
-const fnPS = (t, name) => { const m = new RegExp('^function ' + name.replace(/-/g, '\\-') + '\\b', 'm').exec(t); return m ? (psMatch(t, m.index) || '') : ''; };
-const fnWhole = (t, name) => { const m = new RegExp('^function ' + name.replace(/-/g, '\\-') + '\\b', 'm').exec(t); if (!m) return ''; const b = psMatch(t, m.index); return b ? t.slice(m.index, t.indexOf(b, m.index) + b.length) : ''; };
+const fnPS = (t, name) => { const m = new RegExp('^function ' + name.replace(/[\\^$.*+?()[\]{}|-]/g, '\\$&') + '\\b', 'm').exec(t); return m ? (psMatch(t, m.index) || '') : ''; };
+const fnWhole = (t, name) => { const m = new RegExp('^function ' + name.replace(/[\\^$.*+?()[\]{}|-]/g, '\\$&') + '\\b', 'm').exec(t); if (!m) return ''; const b = psMatch(t, m.index); return b ? t.slice(m.index, t.indexOf(b, m.index) + b.length) : ''; };
 const lines = (t) => t.split('\n').map((l) => l.trim()).filter(Boolean);
 const js = (re) => new RegExp(re.replace(/\\A/g, '^').replace(/\\z/g, '$'));
 const psList = (t, lhs) => { const i = t.indexOf(lhs); if (i < 0) return null; const o = t.indexOf('@(', i); const e = t.indexOf(')', o); return (o < 0 || e < 0) ? null : [...t.slice(o, e).matchAll(/'([^']*)'/g)].map((m) => m[1]); };
@@ -627,8 +627,8 @@ export default async function (h) {
   const lmRe = (/SendLoadMore = @\{ Gram = \$true; Label = 'shell send loadmore';\s+Rx = \(New-Rx \(\$script:Cm \+ '([^']*)'\)\) \}/.exec(P) || [])[1] || '';
   const csRe = (/LoadMoreIn\s+= @\{ Gram = \$true; Label = 'chat loadmore in';\s+Rx = \(New-Rx \(\$script:Cm \+ '([^']*)'\)\) \}/.exec(P) || [])[1] || '';
   const CmJs = /^[A-Za-z]{1,10}\|[0-9]{1,6}: (?:\[WEBVIEW\] [A-Z]{1,12} )?/;
-  const lmJs = lmRe ? new RegExp(CmJs.source.replace(/^\^/, '^') + lmRe) : /(?!)/;
-  const csJs = csRe ? new RegExp(CmJs.source.replace(/^\^/, '^') + csRe) : /(?!)/;
+  const lmJs = lmRe ? new RegExp(CmJs.source + lmRe) : /(?!)/;
+  const csJs = csRe ? new RegExp(CmJs.source + csRe) : /(?!)/;
   const h4d = {
     found: sfp.length > 0 && cmpM.length > 0 && c1M.length > 0 && c2M.length > 0 && b2M.length > 0 && b3M.length > 0 && b4M.length > 0,
     statements: sfp.length === SFP_WANT.length && sfp.every((l, n) => l === SFP_WANT[n]),

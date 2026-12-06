@@ -89,7 +89,7 @@ export default async function (h) {
   const pick = (warns) => Object.fromEntries(Object.keys(PREFIX).map((k) => [k, warns.filter((w) => PREFIX[k].test(w))]));
   const L = pick(on.warns);
   const charsOk = (line) => /^(\[CDPERF\] chat-shell|\[P1\] shell) [a-z=0-9 ]+$/.test(line);
-  const hostileHit = on.warns.concat(off.warns).filter((w) => /onerror|<script|‮|Mallory|<b>|e0001|e0003|addrPeer/.test(w));
+  const hostileHit = on.warns.concat(off.warns).filter((w) => /onerror|<[sS][cC][rR][iI][pP][tT]|‮|Mallory|<b>|e0001|e0003|addrPeer/.test(w));
   const vals = {
     split: L.split[0] && /photo=(\d+) voice=(\d+)/.exec(L.split[0]),
     late: L.late[0] && /thumbs=(\d+) voice=(\d+)/.exec(L.late[0]),

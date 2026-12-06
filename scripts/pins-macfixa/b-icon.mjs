@@ -56,6 +56,7 @@
  *   Windows `CreateAsync(<codec id>, input)` → `CreateAsync(input)` → b6 (windows); `DoNotColorManage` →
  *   `ColorManageToSRgb` → b6 (windows); get's catch: `e.GetType().Name` → `e.Message` → b7 (lines, typeOnly). */
 import { createHash } from 'node:crypto';
+import { stripXmlComments } from '../lib/strip-xml-comments.mjs';
 
 export const HP_F = 'Spixi/Pages/Home/HomePage.xaml.cs', GLUE_F = 'Spixi/Utils/AppIconReencode.cs', RULES_F = 'Spixi/Utils/AppIconRules.cs';
 export const LINE = 'icon = MacfixaFlags.AppIconReencode ? AppIconReencode.homeIcon(app.id, icon) : Utils.imageToDataUri(icon);';
@@ -226,7 +227,7 @@ export default async function (h) {
     '★ macfixa b7 log: the two new files log the fixed words `App icon: no small copy`, alone or with an exception TYPE name in brackets; no message, no stack, no path, no app id — failing: ' + JSON.stringify(F(b7)) + ' got ' + JSON.stringify(logs));
 
   /* ── b8 · the harness runs the REAL rules ── */
-  const csproj = raw('scripts/csh/csh.csproj').replace(/<!--[\s\S]*?-->/g, '');
+  const csproj = stripXmlComments(raw('scripts/csh/csh.csproj'));
   const tests = stripCode(raw('scripts/csh/AppIconTests.cs'));
   const b8 = {
     compiled: count(csproj, '<Compile Include="../../Spixi/Utils/AppIconRules.cs" />') === 1,

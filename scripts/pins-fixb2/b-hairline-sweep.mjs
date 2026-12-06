@@ -20,6 +20,7 @@
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { stripXmlComments } from '../lib/strip-xml-comments.mjs';
 const argv = process.argv.slice(2);
 let root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const ri = argv.indexOf('--root');
@@ -33,7 +34,7 @@ const DESK_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (K
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /* ── the line, from the XAML (the source of its position) ── */
-const X = readFileSync(join(root, 'Spixi/Pages/Home/HomePage.xaml'), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+const X = stripXmlComments(readFileSync(join(root, 'Spixi/Pages/Home/HomePage.xaml'), 'utf8'));
 const attrs = (name) => { const m = new RegExp('<BoxView x:Name="' + name + '"([^>]*)/>').exec(X); return m ? Object.fromEntries([...m[1].matchAll(/([\w.:]+)="([^"]*)"/g)].map((a) => [a[1], a[2]])) : null; };
 const LA = attrs('paneDividerLine');
 const web = /<WebView x:Name="webView"([^>]*)\/>/.exec(X);

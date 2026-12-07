@@ -90,6 +90,9 @@ export default async function (h) {
   const nB = norm(block);
   const at = FLAGS.indexOf('public static class MediaAutoFlags');
   const wordBlock = bodyOf(FLAGS, 'public static class MediaWordFlags');   // the one type that follows (see the re-base note at b2)
+  /* re-based by idlefix item 2: after MediaWordFlags the one class UnobservedFlags may follow as the last type (its own block:
+     pins-idlefix/b-cs c5 / c6, csh UnobservedLogTests); nothing else; rule unchanged. */
+  const unobsBlock = bodyOf(FLAGS, 'public static class UnobservedFlags');
   const b3 = {
     found: block.length > 200,
     capWord: norm(exprOf(block, 'public static string capWord(bool switchOn, bool loadPictures)')) === '=> !switchOn ? "" : loadPictures ? ",mediaAutoOn" : ",mediaAutoOff";',
@@ -100,7 +103,8 @@ export default async function (h) {
     line: norm(exprOf(block, 'public static string flagsLine(int b)')) === '=> "[FLAGS] mediagate autoword=" + (b & 1);',
     noPush: !/sendUiCommand|sendBuiltCommand|executeUiCommand/.test(block),
     last: at > 0 && block.length > 0 && wordBlock.length > 0
-      && FLAGS.slice(FLAGS.indexOf(block, at) + block.length).replace(/\s+/g, '') === ('public static class MediaWordFlags' + wordBlock + '}').replace(/\s+/g, ''),
+      && FLAGS.slice(FLAGS.indexOf(block, at) + block.length).replace(/\s+/g, '') === ('public static class MediaWordFlags' + wordBlock
+        + (unobsBlock ? 'public static class UnobservedFlags' + unobsBlock : '') + '}').replace(/\s+/g, ''),
   };
   ok(F(b3).length === 0, T + ' b3 block: MediaAutoFlags — capWord is `!switchOn ? "" : loadPictures ? ",mediaAutoOn" : ",mediaAutoOff"`; the block reads devMode and its own key through S16PassRules.effectiveFlag, writes no preference and no file, logs ONE line (flagsLine: fixed words + one bit), pushes nothing, and only the MediaWordFlags class follows it in the namespace — failing: ' + JSON.stringify(F(b3)));
 

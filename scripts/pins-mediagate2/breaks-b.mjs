@@ -1,4 +1,4 @@
-/* The Developer rows of six switches — the deliberate-break runner (#802). BY HAND, not a pin and not part of the smoke:
+/* The Developer rows of seven switches — the deliberate-break runner (#802). BY HAND, not a pin and not part of the smoke:
  *   node scripts/pins-mediagate2/breaks-b.mjs [<break id> …]
  * ONE temp copy of the tree (every tracked file plus every untracked-not-ignored file, as bytes; `node_modules` and
  * `../Ixian-Core` linked beside it). A CONTROL runs first on the unedited copy (0 red). Then, per break: ONE replacement in ONE
@@ -10,6 +10,9 @@
  *   kind 'csh'  — `node scripts/run-csh.mjs` in the copy; PASS = the red tests are exactly `red` (SwitchRowTests.<name>) and no
  *                 other test is red.
  * Exit 1 unless the control and every selected break are as planned. Prints `BREAKS: k/n red for exactly their reason`.
+ * Re-based by idlefix item 2: a seventh row, and the second argument is checked against SWITCH_ROWS.length (no fixed grammar) —
+ * s1 / s3 find the new check line, s2 lets more values than rows pass, s8 starts with seven rows; every planned red row is
+ * unchanged.
  * LIMITS: the break set is the one written here; a regression nobody wrote here is not covered. A break that turns several
  * rows red says so in `red`, with the reason in `why`. */
 import { spawnSync } from 'node:child_process';
@@ -25,13 +28,13 @@ const D = ['pins-mediagate2/b-dev'], C = ['pins-mediagate2/b-cs'];
 const BREAKS = [
   /* ── the dev shell (pin b-dev; the source edited, the shell rebuilt) ── */
   { id: 's1', kind: 'pins', pins: D, file: SRC, why: 'the second argument is not read: no new row ever',
-    find: "flagsDevRows = r ? r.slice(1).map((x) => x === '1') : null;", replace: 'flagsDevRows = null;',
+    find: "flagsDevRows = parts.length === SWITCH_ROWS.length && parts.every((x) => x === '0' || x === '1') ? parts.map((x) => x === '1') : null;", replace: 'flagsDevRows = null;',
     red: { d3: ['afterSafety', 'labels', 'notMediaGate', 'order', 'rows', 'states'], d4: ['eachSendsItsVerb'], d5: ['goodFirst'] } },
-  { id: 's2', kind: 'pins', pins: D, file: SRC, why: 'the second grammar is not anchored at its end (seven digits pass)',
-    find: "const r = /^([01]),([01]),([01]),([01]),([01]),([01])$/.exec(String(w || ''));", replace: "const r = /^([01]),([01]),([01]),([01]),([01]),([01])/.exec(String(w || ''));",
+  { id: 's2', kind: 'pins', pins: D, file: SRC, why: 'the second argument takes more values than rows (eight values pass)',
+    find: 'parts.length === SWITCH_ROWS.length &&', replace: 'parts.length >= SWITCH_ROWS.length &&',
     red: { d5: ['badSecond'] } },
   { id: 's3', kind: 'pins', pins: D, file: SRC, why: 'a one-argument push keeps the rows of an earlier push',
-    find: "flagsDevRows = r ? r.slice(1).map((x) => x === '1') : null;", replace: "if (r) flagsDevRows = r.slice(1).map((x) => x === '1');",
+    find: "flagsDevRows = parts.length === SWITCH_ROWS.length && parts.every((x) => x === '0' || x === '1') ? parts.map((x) => x === '1') : null;", replace: "if (parts.length === SWITCH_ROWS.length && parts.every((x) => x === '0' || x === '1')) flagsDevRows = parts.map((x) => x === '1');",
     red: { d5: ['oneArgLater'] } },
   { id: 's4', kind: 'pins', pins: D, file: SRC, why: 'the rows show the opposite of the stored digit',
     find: 'rows.push([name, label, flagsDevRows[i]])', replace: 'rows.push([name, label, !flagsDevRows[i]])',
@@ -46,7 +49,7 @@ const BREAKS = [
     find: 'flagMediaAutoWord (not the voice and paste row; next start)', replace: 'flagMediaAutoWord (next start)',
     red: { d3: ['notMediaGate'] } },
   { id: 's8', kind: 'pins', pins: D, file: SRC, why: 'the rows show before C# sends their positions',
-    find: 'let flagsDevRows = null;', replace: 'let flagsDevRows = [true, true, true, true, true, true];',
+    find: 'let flagsDevRows = null;', replace: 'let flagsDevRows = [true, true, true, true, true, true, true];',
     red: { d1: ['noRow'] } },   // d2's one-argument push sets the rows to none again
   { id: 's9', kind: 'pins', pins: D, file: SRC, why: 'a label does not say it acts at the next start',
     find: "'Load pictures change re-sent to open chats — flagMediaWordResend (next start)'", replace: "'Load pictures change re-sent to open chats — flagMediaWordResend'",
@@ -84,10 +87,10 @@ const BREAKS = [
     red: ['every_name_maps_to_its_key', 'store_only_in_dev_mode_with_a_good_tail', 'table_order_and_keys'] },
   { id: 'k2', kind: 'csh', file: RU, why: 'a name matches without its colon',
     find: 'PerfB1Rules.DevFlashPrefix + r.Name + ":", StringComparison.Ordinal', replace: 'PerfB1Rules.DevFlashPrefix + r.Name, StringComparison.Ordinal',
-    red: ['other_verbs_are_refused'] },
+    red: ['other_verbs_are_refused', 'unobservedlimit_row'] },   // re-based by idlefix item 2: the seventh row's test refuses `unobservedlimit` without its colon too
   { id: 'k3', kind: 'csh', file: RU, why: 'the name is matched without letter case',
     find: 'StringComparison.Ordinal)', replace: 'StringComparison.OrdinalIgnoreCase)',
-    red: ['other_verbs_are_refused'] },
+    red: ['other_verbs_are_refused', 'unobservedlimit_row'] },   // re-based by idlefix item 2: the seventh row's test refuses `UNOBSERVEDLIMIT` too
   { id: 'k4', kind: 'csh', file: RU, why: 'a read that throws reads 0',
     find: 'catch (Exception) { return "1"; }', replace: 'catch (Exception) { return "0"; }',
     red: ['positions_argument'] },

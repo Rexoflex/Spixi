@@ -679,7 +679,6 @@
   "notifCallRingtone": "Suoneria chiamate",
   "notifFailed": "Impossibile aggiornare le notifiche.",
   "notifPushProvider": "Consegna immediata tramite OneSignal",
-  "notifPushProviderOffAndroid": "Disattivato: a OneSignal non viene più inviato nulla e questo dispositivo risulta disiscritto. Spixi controlla da solo i nuovi messaggi e ti avvisa quando li trova, quindi possono arrivare un po’ più tardi. Il record che OneSignal ha già non viene cancellato da questa opzione.",
   "notifPushProviderOffIos": "Disattivato: a OneSignal non viene più inviato nulla e questo dispositivo risulta disiscritto. I nuovi messaggi compaiono quando apri Spixi. Il record che OneSignal ha già non viene cancellato da questa opzione.",
   "notifPushProviderOn": "Attivo: OneSignal sveglia questo dispositivo appena arriva un messaggio. OneSignal riceve un token di notifica per questo dispositivo e vede il suo indirizzo IP. Non vede mai i tuoi messaggi né i tuoi contatti.",
   "notifSender": "Mostra il nome del mittente",

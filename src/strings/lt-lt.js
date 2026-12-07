@@ -680,7 +680,6 @@ export const ltlt = {
   notifCallRingtone: "Skambučio melodija",
   notifFailed: "Nepavyko atnaujinti pranešimų.",
   notifPushProvider: "Momentinis pristatymas per „OneSignal“",
-  notifPushProviderOffAndroid: "Išjungta: „OneSignal“ daugiau nieko nesiunčiama ir šis įrenginys ten atsisakytas. „Spixi“ pati tikrina naujas žinutes ir praneša jas radusi, todėl jos gali atkeliauti kiek vėliau. Įrašo, kurį „OneSignal“ jau turi, šis jungiklis neištrina.",
   notifPushProviderOffIos: "Išjungta: „OneSignal“ daugiau nieko nesiunčiama ir šis įrenginys ten atsisakytas. Naujas žinutes matote atidarę „Spixi“. Įrašo, kurį „OneSignal“ jau turi, šis jungiklis neištrina.",
   notifPushProviderOn: "Įjungta: „OneSignal“ pažadina šį įrenginį vos atėjus žinutei. „OneSignal“ gauna šio įrenginio pranešimų raktą ir mato jo IP adresą. Jūsų žinučių ir kontaktų jis niekada nemato.",
   notifSender: "Rodyti siuntėjo vardą",

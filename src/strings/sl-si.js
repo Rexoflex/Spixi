@@ -680,7 +680,6 @@ export const slsi = {
   notifCallRingtone: "Zvonjenje ob klicu",
   notifFailed: "Obvestil ni bilo mogoče posodobiti.",
   notifPushProvider: "Takojšnja dostava prek OneSignal",
-  notifPushProviderOffAndroid: "Izklopljeno: OneSignalu se ne pošlje nič več in ta naprava je tam odjavljena. Spixi sam preverja nova sporočila in vas obvesti, ko jih najde, zato lahko prispejo nekoliko pozneje. Zapisa, ki ga OneSignal že ima, to stikalo ne izbriše.",
   notifPushProviderOffIos: "Izklopljeno: OneSignalu se ne pošlje nič več in ta naprava je tam odjavljena. Nova sporočila vidite, ko odprete Spixi. Zapisa, ki ga OneSignal že ima, to stikalo ne izbriše.",
   notifPushProviderOn: "Vklopljeno: OneSignal zbudi to napravo takoj, ko prispe sporočilo. OneSignal prejme potisni žeton za to napravo in vidi njen naslov IP. Vaših sporočil in stikov nikoli ne vidi.",
   notifSender: "Prikaži ime pošiljatelja",

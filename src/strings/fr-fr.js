@@ -680,7 +680,6 @@ export const frfr = {
   notifCallRingtone: "Sonnerie d'appel",
   notifFailed: "Impossible de mettre à jour les notifications.",
   notifPushProvider: "Livraison instantanée via OneSignal",
-  notifPushProviderOffAndroid: "Désactivé : plus rien n’est envoyé à OneSignal et cet appareil y est désabonné. Spixi vérifie lui-même les nouveaux messages et vous prévient quand il en trouve ; ils peuvent donc arriver un peu plus tard. L’enregistrement que OneSignal détient déjà n’est pas supprimé par ce réglage.",
   notifPushProviderOffIos: "Désactivé : plus rien n’est envoyé à OneSignal et cet appareil y est désabonné. Les nouveaux messages apparaissent quand vous ouvrez Spixi. L’enregistrement que OneSignal détient déjà n’est pas supprimé par ce réglage.",
   notifPushProviderOn: "Activé : OneSignal réveille cet appareil dès qu’un message arrive. OneSignal reçoit un jeton de notification pour cet appareil et voit son adresse IP. Il ne voit jamais vos messages ni vos contacts.",
   notifSender: "Afficher le nom de l’expéditeur",

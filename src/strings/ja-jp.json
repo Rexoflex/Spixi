@@ -679,7 +679,6 @@
   "notifCallRingtone": "着信音",
   "notifFailed": "通知設定を更新できませんでした。",
   "notifPushProvider": "OneSignal による即時配信",
-  "notifPushProviderOffAndroid": "オフ: OneSignal には今後何も送信されず、この端末は OneSignal で購読解除されます。Spixi が自分で新着メッセージを確認し、見つけたときに通知するため、少し遅れて届くことがあります。OneSignal がすでに保持している記録はこのスイッチでは削除されません。",
   "notifPushProviderOffIos": "オフ: OneSignal には今後何も送信されず、この端末は OneSignal で購読解除されます。新しいメッセージは Spixi を開いたときに表示されます。OneSignal がすでに保持している記録はこのスイッチでは削除されません。",
   "notifPushProviderOn": "オン: メッセージが届くとすぐに OneSignal がこの端末を起こします。OneSignal はこの端末のプッシュトークンを受け取り、IP アドレスを認識します。メッセージや連絡先を見ることはありません。",
   "notifSender": "送信者名を表示",

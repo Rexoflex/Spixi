@@ -4,7 +4,11 @@
  * clearMessages, the rows, messagesDone, onChatScreenLoaded):
  *   sa blank page    — a booted document that got no push (the pre-warmed blank page): no CSS rule that runs `infinite`
  *                      matches an element of it, in the mobile and the desktop form, for every value of the root
- *                      attributes below; the spinner is on screen and its rule is `chat-boot-spin 0.8s linear 8`.
+ *                      attributes below; the spinner is on screen and its rule is `chat-boot-spin 0.8s linear 8`; no
+ *                      other rule that matches the spinner node sets an `animation` / `animation-*` property; nothing
+ *                      restarts the spinner in the blank page (the node read at boot is the same connected object after
+ *                      the wait, and no child list under #messages changed); `restartBootSpinner(` stands exactly twice
+ *                      in the code of the built shell (its definition and the one call in onChatScreenReady).
  *   sb restart       — onChatScreenReady(<address>) before the first render puts a NEW spinner node of the same class in
  *                      the same place, synchronously (checked when the push returns, before any timer or frame); after
  *                      the first render the same push leaves every child node of #messages as it was (the same objects,
@@ -13,7 +17,9 @@
  *   sc first render  — the first render removes the `.chat-boot` node: C#'s order, the order after a second attach push,
  *                      and the 500 ms fallback of an attach with no history pushes.
  *   sd reduced motion — a `@media (prefers-reduced-motion: reduce)` block holds a rule for `.chat-boot__spinner` with
- *                      `animation: none` (or `animation-name: none`).
+ *                      `animation: none` (or `animation-name: none`), and it wins the cascade: its selector is exactly
+ *                      the spinner rule's selector (the same specificity), it comes AFTER the spinner rule in CSSOM order,
+ *                      and the spinner rule's animation is not `!important`.
  * LIMITS (source-text / CSSOM pin, #1735): jsdom computes no animation and no layout, so "runs infinite" is read from
  *   the declarations of the rules (`animation`, `animation-iteration-count`, their -webkit- forms), not from a running
  *   animation; a rule whose `@media` / `@supports` condition is false still counts (every block is walked);
@@ -32,6 +38,20 @@
  *   page fails the row; a Web Animation started another way, a canvas, a video and a GIF are not seen. That the browser
  *   restarts the CSS animation of a new element is the engine's rule (CSS Animations Level 1), not a row here: sb proves
  *   the new node, the render pair and the walk prove the ring.
+ *   RESTART WATCH (sa): the wait after boot is 7 s, so a timer restart in the blank page with a period up to about 7 s
+ *   (counted from the load event) is seen; a longer period, or a restart after a later event, is not. The watch is a
+ *   MutationObserver on #messages (childList, subtree) from the return of the boot to the end of the sweep, plus the
+ *   identity of the node read at boot. The call count is source text: `restartBootSpinner(` in the built shell with its
+ *   comments stripped (stripCode) — a call through an alias or a computed name is not counted (the watch still sees a
+ *   restart that runs in the blank page). OTHER ANIMATION RULES (sa): every style rule of the CSSOM (all blocks walked)
+ *   whose selector (stripped as above) matches the spinner node in the blank page, for every root-attribute value, and
+ *   that sets a property named `animation` / `animation-*` / `-webkit-animation*` — other than the spinner rule and the
+ *   reduced-motion rule — fails the row; a rule that matches only in another state of the page is not seen. CASCADE (sd):
+ *   the order and the equal selector are read from the CSSOM; jsdom computes no cascade, so a rule of higher specificity
+ *   elsewhere that sets `animation` is the job of the OTHER ANIMATION RULES check of sa, not of sd.
+ *   NO BREAK FOR THE HELPER'S `!firstRenderDone` GUARD: after the first render no spinner node exists, so a helper
+ *   without that guard behaves the same and no pin can see it; sb proves the behaviour (the log children keep their
+ *   identity after the first render), not the guard.
  * Deliberate breaks (#802): scripts/pins-idlefix/breaks-a.mjs — one edit each in the BUILT chat.html (one in src/ + build). */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -80,7 +100,7 @@ function styleRules(d) {
       const kind = (r.constructor && r.constructor.name) || '';
       if (r.type === 7 || /Keyframes/.test(kind)) continue;
       if (r.type === 3 && r.styleSheet) { walk(r.styleSheet.cssRules, media); continue; }
-      if (typeof r.selectorText === 'string' && r.style) out.push({ rule: r, media });
+      if (typeof r.selectorText === 'string' && r.style) out.push({ rule: r, media, at: out.length });
       if (r.cssRules && typeof r.selectorText !== 'string') walk(r.cssRules, [...media, norm(r.media ? r.media.mediaText : r.conditionText || kind)]);
     }
   };
@@ -88,9 +108,16 @@ function styleRules(d) {
   return out;
 }
 const infiniteDecls = (st) => ANIM_PROPS.filter((p) => /\binfinite\b/i.test(st.getPropertyValue(p) || ''));
+/* the names of the animation properties a rule sets */
+const animNames = (st) => { const n = []; for (let i = 0; i < st.length; i++) if (/^(?:-webkit-)?animation(?:-|$)/i.test(st[i])) n.push(st[i]); return n; };
+const isReduced = (x) => x.media.some((m) => /prefers-reduced-motion:\s*reduce/i.test(m));
+/* the spinner rule (top level, the exact selector, an animation) and the reduced-motion rule of it */
+const spinRules = (rules) => rules.filter((x) => x.media.length === 0 && norm(x.rule.selectorText) === SPIN && norm(x.rule.style.getPropertyValue('animation')));
+const reducedRules = (rules) => rules.filter((x) => isReduced(x) && splitTop(x.rule.selectorText).some((sel) => norm(sel) === SPIN)
+  && (norm(x.rule.style.getPropertyValue('animation')) === 'none' || norm(x.rule.style.getPropertyValue('animation-name')) === 'none'));
 
 export default async function (h) {
-  const { root, join, JSDOM, VirtualConsole, stripCssComments, sleep } = h;
+  const { root, join, JSDOM, VirtualConsole, stripCssComments, stripCode, sleep } = h;
   const { until, need, settle, row, b64 } = aKit(h);
   const T = '★ idlefix';
   const HTML = join(root, 'Spixi/Resources/Raw/html/chat.html');
@@ -139,11 +166,18 @@ export default async function (h) {
     s.push('onChatScreenLoaded');
   };
 
-  /* the blank-page sweep of one document form: → the keys it adds to r */
-  const sweep = async (r, keep, form, query) => {
+  /* a blank document of one form, with its restart watch: the spinner node read at boot and every child-list change
+     under #messages from here to the end of the sweep */
+  const watch = async (keep, query) => {
     const s = keep(await boot(query));
+    s.sp0 = spinner(s);
+    s.logChanges = 0;
+    new s.W.MutationObserver((ms) => { s.logChanges += ms.length; }).observe(box(s), { childList: true, subtree: true });
+    return s;
+  };
+  /* the blank-page sweep of one document form: → the keys it adds to r */
+  const sweep = async (r, s, form) => {
     await settle(s);
-    await sleep(700);                     // past the fallback armed at load (500 ms): it paints nothing without a peer
     const d = s.d, el = d.documentElement;
     r[form + '.spinnerShown'] = !!spinner(s) && box(s).children.length === 1;
     /* coverage: the `infinite` declarations of the text against the ones the CSSOM holds */
@@ -162,9 +196,16 @@ export default async function (h) {
     const keys = Object.keys(ROOT_VARIANTS);
     const saved = keys.map((k) => el.getAttribute(k));
     const combos = keys.reduce((acc, k) => acc.flatMap((c) => ROOT_VARIANTS[k].map((v) => ({ ...c, [k]: v }))), [{}]);
-    const hits = new Set(), bad = new Set();
+    const hits = new Set(), bad = new Set(), other = new Set();
+    const sp = spinner(s), own = new Set([...spinRules(rules), ...reducedRules(rules)].map((x) => x.rule));
+    const animRules = rules.filter((x) => !own.has(x.rule) && animNames(x.rule.style).length);
     for (const c of combos) {
       for (const k of keys) { if (c[k] == null) el.removeAttribute(k); else el.setAttribute(k, c[k]); }
+      for (const x of animRules) {
+        for (const sel of splitTop(x.rule.selectorText)) {
+          try { if (sp && sp.matches(matchable(sel))) other.add(sel); } catch (e) { bad.add(sel); }
+        }
+      }
       for (const x of inf) {
         for (const sel of splitTop(x.rule.selectorText)) {
           const m = matchable(sel);
@@ -176,6 +217,8 @@ export default async function (h) {
     r[form + '.noInfinite'] = hits.size === 0 && bad.size === 0;
     for (const sel of hits) r[form + '.infinite(' + keyOf(sel) + ')'] = false;
     for (const sel of bad) r[form + '.unparsed(' + keyOf(sel) + ')'] = false;
+    r[form + '.noOtherAnim'] = other.size === 0 && !!sp;
+    for (const sel of other) r[form + '.otherAnim(' + keyOf(sel) + ')'] = false;
     r[form + '.ruleCount'] = inf.length > 0;
     /* inline animations, SMIL, Element.animate */
     const inline = [...d.querySelectorAll('[style]')].filter((e) => /animation[^;]*\binfinite\b/i.test(e.getAttribute('style') || '')
@@ -185,17 +228,26 @@ export default async function (h) {
     r[form + '.noSmilIndefinite'] = smil.length === 0;
     r[form + '.animateUnread'] = s.animateReads.length === 0;
     r[form + '.noErr'] = s.errs.length === 0;
+    r[form + '.noLogMutation'] = s.logChanges === 0;
+    r[form + '.sameSpinner'] = !!s.sp0 && spinner(s) === s.sp0 && s.sp0.isConnected;
     return rules;
   };
 
-  await row(T + ' sa blank page: a booted chat document that got NO push (mobile and desktop form, every value of the root attributes) — no CSS rule that runs `infinite` matches any of its elements (CSSOM of the built shell, @media / @supports walked, every infinite declaration of the text found in the CSSOM), no inline / SMIL / Element.animate loop; the spinner is shown and its rule is exactly `chat-boot-spin 0.8s linear 8` (8 turns of 0.8 s)', async (r, keep) => {
-    const rules = await sweep(r, keep, 'mobile', 'mobile=1');
-    await sweep(r, keep, 'desktop', 'desktop=1');
-    const own = rules.filter((x) => x.media.length === 0 && norm(x.rule.selectorText) === SPIN && norm(x.rule.style.getPropertyValue('animation')));
+  await row(T + ' sa blank page: a booted chat document that got NO push (mobile and desktop form, every value of the root attributes) — no CSS rule that runs `infinite` matches any of its elements (CSSOM of the built shell, @media / @supports walked, every infinite declaration of the text found in the CSSOM), no inline / SMIL / Element.animate loop; the spinner is shown and its rule is exactly `chat-boot-spin 0.8s linear 8` (8 turns of 0.8 s); no other rule that matches the spinner node sets an animation property; nothing restarts the spinner in the blank page within 7 s (the same node, no change under #messages); `restartBootSpinner(` stands only at its definition and its one call in onChatScreenReady', async (r, keep) => {
+    const m = await watch(keep, 'mobile=1'), dk = await watch(keep, 'desktop=1');
+    await sleep(7000);                    // the restart watch: longer than a restart period up to about 7 s (the head)
+    const rules = await sweep(r, m, 'mobile');
+    await sweep(r, dk, 'desktop');
+    const own = spinRules(rules);
     r.spinRuleOnce = own.length === 1;
     const st = own.length ? own[own.length - 1].rule.style : null;
     r.spin8 = !!st && norm(st.getPropertyValue('animation')) === 'chat-boot-spin 0.8s linear 8'
       && !norm(st.getPropertyValue('animation-iteration-count')) && !norm(st.getPropertyValue('animation-duration'));
+    /* the call sites, source text of the built shell (comments stripped): the definition and the one call in onChatScreenReady */
+    const code = stripCode(readFileSync(HTML, 'utf8'));
+    const ocr = code.slice(code.indexOf('    onChatScreenReady(address) {'), code.indexOf('\n    },', code.indexOf('    onChatScreenReady(address) {')));
+    r.callSites = (code.match(/restartBootSpinner\(/g) || []).length === 2 && (code.match(/function restartBootSpinner\(address\) \{/g) || []).length === 1
+      && (ocr.match(/restartBootSpinner\(address\);/g) || []).length === 1;
   });
 
   await row(T + ' sb restart: onChatScreenReady(<address>) before the first render replaces the spinner by a NEW node of the same class in the same place, synchronously (when the push returns); after the first render the push leaves every child of #messages the same object; with an empty address the spinner is the same node', async (r, keep) => {
@@ -252,12 +304,15 @@ export default async function (h) {
     r.noErr = a.errs.length === 0 && b.errs.length === 0 && c.errs.length === 0;
   });
 
-  await row(T + ' sd reduced motion: a `@media (prefers-reduced-motion: reduce)` block of the built chat shell holds a rule for `.chat-boot__spinner` with `animation: none` (or `animation-name: none`)', async (r, keep) => {
+  await row(T + ' sd reduced motion: a `@media (prefers-reduced-motion: reduce)` block of the built chat shell holds a rule for `.chat-boot__spinner` with `animation: none` (or `animation-name: none`) that wins the cascade: the same selector as the spinner rule, AFTER it in CSSOM order, and the spinner rule\'s animation is not `!important`', async (r, keep) => {
     const s = keep(await boot('mobile=1'));
-    const hit = styleRules(s.d).filter((x) => x.media.some((m) => /prefers-reduced-motion:\s*reduce/i.test(m))
-      && splitTop(x.rule.selectorText).some((sel) => norm(sel) === SPIN)
-      && (norm(x.rule.style.getPropertyValue('animation')) === 'none' || norm(x.rule.style.getPropertyValue('animation-name')) === 'none'));
+    const rules = styleRules(s.d);
+    const hit = reducedRules(rules), spin = spinRules(rules);
     r.reducedRule = hit.length >= 1;
+    const last = hit.length ? hit[hit.length - 1] : null, sr = spin.length ? spin[spin.length - 1] : null;
+    r.sameSelector = !!last && norm(last.rule.selectorText) === SPIN;
+    r.reducedAfter = !!last && !!sr && last.at > sr.at;
+    r.notImportant = !!sr && sr.rule.style.getPropertyPriority('animation') !== 'important' && !/!\s*important/i.test(sr.rule.style.getPropertyValue('animation'));
     r.noErr = s.errs.length === 0;
   });
 }

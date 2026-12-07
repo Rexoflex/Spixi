@@ -25,6 +25,9 @@ const REDUCED = '@media (prefers-reduced-motion: reduce) { .chat-boot__spinner {
 const CALL = '      restartBootSpinner(address);          //';
 const BOTH = (keys) => ['mobile.', 'desktop.'].flatMap((f) => keys.map((k) => f + k));
 const SPIN_RED = ['spin8', ...BOTH(['noInfinite', 'infinite(.chat-boot__spinner)'])];
+const SPIN_RULE = '  .chat-boot__spinner {\n    width: 28px; height: 28px; border-radius: 50%;\n    border: 3px solid var(--border-subtle, rgba(128,128,128,0.22));\n    border-top-color: var(--icon-accent, #1892ce);\n    animation: chat-boot-spin 0.8s linear 8;\n  }\n  @keyframes chat-boot-spin { to { transform: rotate(360deg); } }\n';
+const SIGNAL = '\n    armFirstPaintFallback();\n';
+const RESTARTED = BOTH(['noLogMutation', 'sameSpinner']);
 
 const BREAKS = [
   /* ── sa: the blank page runs no endless animation; the spinner runs 8 turns ── */
@@ -43,13 +46,26 @@ const BREAKS = [
   { id: 'a5', file: BUILT, why: 'the spinner runs 9 turns (not exactly 8)',
     find: RULE8, replace: 'animation: chat-boot-spin 0.8s linear 9;',
     red: { sa: ['spin8'] } },
+  /* review round 1: a restart in the blank page, a second call site, another animation rule on the spinner node */
+  { id: 'a6', file: BUILT, why: 'a timer restarts the spinner in the blank page (setInterval of 6 s in signalReady)',
+    find: SIGNAL, replace: "\n    armFirstPaintFallback(); setInterval(() => restartBootSpinner('x'), 6000);\n",
+    red: { sa: [...RESTARTED, 'callSites'] } },
+  { id: 'a6b', file: BUILT, why: 'a 1 s timer in signalReady clones the spinner node itself (no helper call: only the restart watch sees it)',
+    find: SIGNAL, replace: "\n    armFirstPaintFallback(); setInterval(() => { const n = box.querySelector('.chat-boot__spinner'); if (n) n.replaceWith(n.cloneNode(false)); }, 1000);\n",
+    red: { sa: RESTARTED } },
+  { id: 'a7', file: BUILT, why: 'a second call site of the helper (onChatScreenLoaded)',
+    find: 'onChatScreenLoaded() {', replace: 'onChatScreenLoaded() { restartBootSpinner(identity.address);',
+    red: { sa: ['callSites'] } },
+  { id: 'a8', file: BUILT, why: 'a more specific rule gives the spinner node another iteration count',
+    find: REDUCED, replace: REDUCED + '\n  #messages .chat-boot__spinner { animation-iteration-count: 1000000; }',
+    red: { sa: BOTH(['noOtherAnim', 'otherAnim(#messages .chat-boot__spinner)']) } },
   /* ── sb: the restart at attach ── */
-  { id: 'b1', file: BUILT, why: 'onChatScreenReady no longer restarts the spinner (the call is gone)',
+  { id: 'b1', file: BUILT, why: 'onChatScreenReady no longer restarts the spinner (the call is gone; sa `callSites` counts the missing call)',
     find: CALL, replace: '      //',
-    red: { sb: ['oldGone', 'syncReplaced'] } },
-  { id: 'b2', file: BUILT, why: 'the restart waits for a timer (not synchronous)',
+    red: { sa: ['callSites'], sb: ['oldGone', 'syncReplaced'] } },
+  { id: 'b2', file: BUILT, why: 'the restart waits for a timer (not synchronous; sa `callSites` reads the call as no longer the plain statement)',
     find: CALL, replace: '      setTimeout(() => restartBootSpinner(address), 0);          //',
-    red: { sb: ['oldGone', 'syncReplaced'] } },
+    red: { sa: ['callSites'], sb: ['oldGone', 'syncReplaced'] } },
   { id: 'b3', file: BUILT, why: 'the restart ignores an empty address (a page with no peer restarts its spinner)',
     find: 'const s = address && !firstRenderDone ?', replace: 'const s = !firstRenderDone ?',
     red: { sb: ['empty.same', 'null.same'] } },
@@ -58,9 +74,15 @@ const BREAKS = [
     find: 'box.replaceChildren(frag);', replace: "box.replaceChildren(...box.querySelectorAll('.chat-boot'), frag);",
     red: { sb: ['done.noBoot'], sc: ['csOrder.gone', 'fallback.gone', 'twice.gone'] } },
   /* ── sd: reduced motion ── */
-  { id: 'd1', file: BUILT, why: 'the reduced-motion rule of the spinner is gone',
+  { id: 'd1', file: BUILT, why: 'the reduced-motion rule of the spinner is gone (its selector and its order cannot be read either)',
     find: REDUCED, replace: '',
-    red: { sd: ['reducedRule'] } },
+    red: { sd: ['reducedAfter', 'reducedRule', 'sameSelector'] } },
+  { id: 'd2', file: BUILT, why: 'the reduced-motion line stands ABOVE the spinner rule (present, but the cascade runs the animation)',
+    find: SPIN_RULE + '  ' + REDUCED + '\n', replace: '  ' + REDUCED + '\n' + SPIN_RULE,
+    red: { sd: ['reducedAfter'] } },
+  { id: 'd3', file: BUILT, why: 'the spinner animation is !important (the reduced-motion rule cannot win)',
+    find: RULE8, replace: 'animation: chat-boot-spin 0.8s linear 8 !important;',
+    red: { sd: ['notImportant'] } },
 ];
 
 const wanted = process.argv.slice(2);

@@ -150,9 +150,11 @@ export default async function (h) {
       await until(() => s2.d.querySelector('.c-dev-flags [data-flag="v1hints"]'), STEP_MS);
       const bad = {};
       for (const w of ['0,1', '1,1,1,1,1,1', '2,1,1,1,1,1,1', '1,1,1,1,1,1,1,1', '']) {
+        /* a good push first, so the bad one has something to change: the wait is for the rows to go, not for the safety rows */
+        s2.push('setFlagsDevSafety', SAFE_ARG, '1,1,1,1,1,1,1');
+        const shown = await until(() => s2.named(NAMES).length === NAMES.length, STEP_MS);
         s2.push('setFlagsDevSafety', SAFE_ARG, w);
-        await until(() => s2.named(SAFETY).length === 6, STEP_MS);
-        bad[JSON.stringify(w)] = s2.named(NAMES).length === 0 && safetyKept(s2);
+        bad[JSON.stringify(w)] = shown && await until(() => s2.named(NAMES).length === 0, STEP_MS) && safetyKept(s2);
       }
       d5.badSecond = Object.values(bad).every(Boolean) || JSON.stringify(bad);
       s2.push('setFlagsDevSafety', SAFE_ARG, '1,1,1,1,1,1,1');

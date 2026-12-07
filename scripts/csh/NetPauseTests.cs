@@ -2,9 +2,11 @@
 // table row by row, the thaw rule, the switch rule (default OFF; a stored 1 / 0 acts only in dev mode), the transfer rule,
 // and the driver over a fake INetPauseEffects (a settable clock, holds, a socket count, effects that throw on demand; the
 // calls recorded in order): no pause before WaitMs or in the foreground; the pause after WaitMs (the gates shut, then both
-// managers); a call or a transfer holds it off and undoes it; the sweep only with a socket; the thaw at the return; the undo
-// of both managers and both gates when one step threw; no public method throws; the gates saved once per pause; the log
-// words and the whole seconds.
+// managers); a call or a transfer holds it off and undoes it; the sweep only with a socket; the thaw at the return only when
+// the timer is late (WaitMs + ThawSlackMs after its last run or the entry) and no call or transfer holds it off; an activity
+// create cancels only a push-started entry that has not paused; a second entry gets a new stamp; the undo of both managers
+// and both gates when one step threw (a gate restore that threw keeps the gates held and retries; int.MaxValue is never
+// saved as an old value); no public method throws; the gates saved once per pause; the log words and the whole seconds.
 // NOT shown: NetPauseAndroid.cs (the Android effects), the MauiProgram hooks and the TransferManager read are not compiled
 // here (the Android build compiles them; source-text pins hold their text).
 using System;
@@ -23,7 +25,7 @@ public class NetPauseTests
     {
         public long now = 1_000_000;
         public bool call, transfer;
-        public int conn, forced = 3, plain = 30, armed = -2;
+        public int conn, forced = 3, plain = 30, armed = -2, reads;
         public readonly List<string> calls = new List<string>(), logs = new List<string>();
         public readonly HashSet<string> boom = new HashSet<string>(), boomOnce = new HashSet<string>();
 
@@ -38,7 +40,7 @@ public class NetPauseTests
         public void pauseStream() => act("pauseStream");
         public void resumeClients() => act("resumeClients");
         public void resumeStream() => act("resumeStream");
-        public int gate(bool f) { hit("gate"); return f ? forced : plain; }
+        public int gate(bool f) { reads++; hit("gate"); return f ? forced : plain; }
         public void setGate(bool f, int v) { calls.Add("setGate:" + (f ? "forced" : "plain") + "=" + (v == int.MaxValue ? "max" : v.ToString())); hit("setGate"); if (f) forced = v; else plain = v; }
         public void log(string line) { hit("log"); logs.Add(line); }
         public string seq() { string s = string.Join(",", calls); calls.Clear(); return s; }
@@ -72,13 +74,20 @@ public class NetPauseTests
         Assert.AreEqual(NetPauseStep.Idle, NetPauseRules.step(true, N * 2, true, false, 0), "paused, no socket: idle");
     }
 
+    private const int Late = N + NetPauseRules.ThawSlackMs;
+
     [TestMethod]
     public void thaw_rule()
     {
-        Assert.IsTrue(NetPauseRules.thaw(true, N, false), "due and not paused: thaw");
-        Assert.IsFalse(NetPauseRules.thaw(true, N - 1, false), "not due");
-        Assert.IsFalse(NetPauseRules.thaw(true, N * 3, true), "already paused");
-        Assert.IsFalse(NetPauseRules.thaw(false, N * 3, false), "not in the background");
+        Assert.AreEqual(2_000, NetPauseRules.ThawSlackMs, "the slack");
+        Assert.IsTrue(NetPauseRules.thaw(true, Late, false, Late, false), "due, the timer late, no hold: thaw");
+        Assert.IsTrue(NetPauseRules.thaw(true, N * 6, false, N * 5, false), "due, the last run long ago: thaw");
+        Assert.IsFalse(NetPauseRules.thaw(true, N - 1, false, Late, false), "not due");
+        Assert.IsFalse(NetPauseRules.thaw(true, N * 3, true, N * 3, false), "already paused");
+        Assert.IsFalse(NetPauseRules.thaw(false, N * 3, false, N * 3, false), "not in the background");
+        Assert.IsFalse(NetPauseRules.thaw(true, N * 3, false, N * 3, true), "a call or a transfer holds it off");
+        Assert.IsFalse(NetPauseRules.thaw(true, N * 3, false, Late - 1, false), "the timer ran on time (1 ms short of late)");
+        Assert.IsFalse(NetPauseRules.thaw(true, 10_500, false, 10_500, false), "10.5 s, the timer not run yet: not late");
     }
 
     [TestMethod]
@@ -116,6 +125,23 @@ public class NetPauseTests
         Assert.IsTrue(!d.Paused && fx.seq() == "" && fx.armed == 1, "1 ms short: still no pause");
         d.onBackground("screen");
         Assert.AreEqual(1, fx.armed, "a second entry keeps the first stamp: the rest is armed");
+    }
+
+    [TestMethod]
+    public void a_second_background_entry_starts_a_new_stamp()
+    {
+        var fx = new Fx();
+        var d = background(fx);
+        tick(d, fx, N);
+        d.onResume();
+        Assert.IsTrue(!d.Paused && fx.seq() == PauseSeq + "," + UndoSeq, "a full cycle: entry, pause, return");
+        fx.logs.Clear();
+        fx.now += N * 3;   // time in front
+        d.onBackground("screen");
+        Assert.AreEqual(N, fx.armed, "the second entry is stamped now: armed the whole WaitMs");
+        fx.now += 1000;
+        d.onResume();
+        Assert.IsTrue(fx.seq() == "" && fx.logs.Count == 0, "a return 1 s later: no pause call, no thaw line (" + string.Join("|", fx.logs) + ")");
     }
 
     [TestMethod]
@@ -233,6 +259,75 @@ public class NetPauseTests
         Assert.IsTrue(fx.seq() == "" && fx.logs.Count == 0, "not due: no thaw, nothing to undo");
     }
 
+    /** A hold read true at the timer, then the process slept 60 s with the hold still on: the return does nothing. */
+    private static void return_during_a_hold(Fx fx, string what)
+    {
+        var d = background(fx);
+        tick(d, fx, N);
+        Assert.IsTrue(!d.Paused && fx.seq() == "", what + ": held at N");
+        fx.logs.Clear();
+        fx.now += N * 6;
+        d.onResume();
+        Assert.AreEqual("", fx.seq(), what + ": no pause call and no undo effect at the return");
+        Assert.AreEqual(0, fx.logs.Count, what + ": no thaw line (" + string.Join("|", fx.logs) + ")");
+        Assert.IsTrue(!d.Paused && !d.InBackground && fx.forced == 3 && fx.plain == 30 && fx.armed == -1, what + ": all as before, the timer off");
+    }
+
+    [TestMethod]
+    public void return_during_a_call_no_thaw() => return_during_a_hold(new Fx { call = true }, "a call");
+
+    [TestMethod]
+    public void return_during_a_transfer_no_thaw() => return_during_a_hold(new Fx { transfer = true }, "a transfer");
+
+    [TestMethod]
+    public void return_after_an_unpause_during_the_hold_no_thaw()
+    {
+        var fx = new Fx();
+        var d = background(fx);
+        tick(d, fx, N);
+        fx.transfer = true;
+        tick(d, fx, N);
+        Assert.IsTrue(!d.Paused && fx.seq() == PauseSeq + "," + UndoSeq, "paused, then undone by the transfer");
+        fx.logs.Clear();
+        fx.now += N * 6;
+        d.onResume();
+        Assert.IsTrue(fx.seq() == "" && fx.logs.Count == 0, "the transfer still runs: no pause call, no thaw line, no undo");
+        Assert.IsTrue(!d.Paused && !d.InBackground && fx.forced == 3 && fx.plain == 30, "all as before");
+    }
+
+    [TestMethod]
+    public void return_10_5_s_after_the_entry_before_the_timer_no_thaw()
+    {
+        var fx = new Fx();
+        var d = background(fx);
+        fx.now += 10_500;   // due, but the timer (armed N) has not run yet: not late
+        d.onResume();
+        Assert.IsTrue(fx.seq() == "" && fx.logs.Count == 0, "no thaw, nothing to undo (" + string.Join("|", fx.logs) + ")");
+        Assert.IsTrue(!d.Paused && !d.InBackground && fx.armed == -1, "in front, the timer off");
+    }
+
+    [TestMethod]
+    public void return_long_after_the_last_hold_run_thaws()
+    {
+        var fx = new Fx { call = true };
+        var d = background(fx);
+        tick(d, fx, N);
+        fx.call = false;
+        fx.now += 5_000;   // the timer ran on time 5 s ago (Hold): it is not late
+        d.onResume();
+        Assert.IsTrue(fx.seq() == "" && !fx.logs.Any(l => l.Contains("thaw")), "a timer on time: no thaw");
+        fx = new Fx { call = true };
+        d = background(fx);
+        tick(d, fx, N);
+        fx.call = false;
+        fx.logs.Clear();
+        fx.now += N * 6;   // the hold ended, then the process slept: no timer run for 60 s
+        d.onResume();
+        Assert.AreEqual(PauseSeq + "," + UndoSeq, fx.seq(), "the thaw: the pause, then the undo");
+        Assert.AreEqual("[BGPAUSE] thaw why=late bg=70|[BGPAUSE] pause why=thaw bg=70|[BGPAUSE] resume why=screen bg=70", string.Join("|", fx.logs), "the three lines");
+        Assert.IsTrue(!d.Paused && !d.InBackground && fx.forced == 3 && fx.plain == 30 && fx.armed == -1, "all back");
+    }
+
     [TestMethod]
     public void return_undoes_both_when_pauseStream_threw()
     {
@@ -261,8 +356,47 @@ public class NetPauseTests
         Assert.IsTrue(fx.forced == int.MaxValue && fx.plain == 30, "the plain gate back although the forced one threw");
         Assert.IsTrue(!d.Paused && !d.InBackground, "not paused");
         d.onBackground("screen");
+        fx.now += 1000;
+        d.onResume();
+        Assert.AreEqual("resumeClients,resumeStream,setGate:forced=3,setGate:plain=30", fx.seq(), "the gate stays held: the next return tries again");
+        Assert.IsTrue(fx.forced == 3 && fx.plain == 30, "both gates back at the next return");
+        d.onBackground("screen");
         tick(d, fx, N);
         Assert.AreEqual(PauseSeq, fx.seq(), "the next pause runs again");
+        d.onResume();
+        Assert.IsTrue(fx.forced == 3 && fx.plain == 30, "after the next clean cycle: the old values, never int.MaxValue");
+    }
+
+    [TestMethod]
+    public void a_restore_that_threw_keeps_the_saved_values()
+    {
+        var fx = new Fx();
+        var d = background(fx);
+        tick(d, fx, N);
+        fx.boomOnce.Add("setGate");
+        d.onResume();
+        Assert.IsTrue(fx.forced == int.MaxValue && fx.plain == 30, "the forced restore threw");
+        int reads = fx.reads;
+        d.onBackground("screen");
+        tick(d, fx, N);
+        Assert.AreEqual(reads, fx.reads, "the next pause does not read (and save) the held gate");
+        d.onResume();
+        Assert.IsTrue(fx.forced == 3 && fx.plain == 30, "the next clean cycle: the old values back");
+    }
+
+    [TestMethod]
+    public void a_gate_read_of_max_is_never_saved()
+    {
+        var fx = new Fx { forced = int.MaxValue };
+        var d = background(fx);
+        tick(d, fx, N);
+        d.onResume();
+        Assert.IsTrue(fx.forced == 3 && fx.plain == 30, "a read of int.MaxValue keeps the earlier value (before any save: CoreConfig's default 3)");
+        fx.plain = int.MaxValue;
+        d.onBackground("screen");
+        tick(d, fx, N);
+        d.onResume();
+        Assert.IsTrue(fx.forced == 3 && fx.plain == 30, "the earlier saved value 30 kept");
     }
 
     [TestMethod]
@@ -316,6 +450,31 @@ public class NetPauseTests
         Assert.IsFalse(d.InBackground, "in front");
         tick(d, fx, N * 2);
         Assert.IsTrue(!d.Paused && fx.seq() == "", "the timer does nothing");
+    }
+
+    [TestMethod]
+    public void activity_create_after_a_screen_entry_keeps_the_timer()
+    {
+        var fx = new Fx();
+        var d = background(fx);
+        d.onActivityCreate();   // a third-party activity, or one destroyed before its resume: OnResume may not follow
+        Assert.IsTrue(d.InBackground, "a screen entry stays until onResume");
+        tick(d, fx, N);
+        Assert.IsTrue(d.Paused && fx.seq() == PauseSeq, "the timer still pauses at N");
+    }
+
+    [TestMethod]
+    public void activity_create_while_paused_stays_paused_until_onResume()
+    {
+        var fx = new Fx();
+        var d = background(fx, "start");
+        tick(d, fx, N);
+        Assert.IsTrue(d.Paused && fx.seq() == PauseSeq, "a push-started node paused at N");
+        d.onActivityCreate();
+        Assert.IsTrue(d.Paused && d.InBackground && fx.seq() == "", "an activity create does not undo and does not leave the background");
+        d.onResume();
+        Assert.AreEqual(UndoSeq, fx.seq(), "onResume undoes");
+        Assert.IsTrue(!d.Paused && !d.InBackground && fx.forced == 3 && fx.plain == 30, "all back");
     }
 
     [TestMethod]

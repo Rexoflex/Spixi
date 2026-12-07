@@ -25113,7 +25113,7 @@ console.log('P2 (#708): the push-provider opt-out — row, latch, verb, apply');
   ok(/open Spixi/.test(offIos.textContent) && !/checks for new messages/.test(offIos.textContent)
      && /open Spixi/.test(offAnd.textContent) && !/checks for new messages/.test(offAnd.textContent)
      && offIos.textContent === offAnd.textContent,
-    '★★ #708 EXECUTED (re-based, #2341 (2)): with the switch OFF the NOTE is the same on both platforms — "when you open Spixi", never "checks for new messages itself" (nothing arrives in the background with the push off) — the #712 claim boundaries moved, they did not vanish');
+    '★★ #708 EXECUTED (re-based, #2341 (2)): with the switch OFF the NOTE is the same on both platforms — "when you open Spixi", never "checks for new messages itself" (with the push off no background fetch or wake-up is promised) — the #712 claim boundaries moved, they did not vanish');
   {
     /* ★ #1050 RE-BASE (Damir PR.17): the display rows share ONE card (#735 §9 sheet 3b, held); the OneSignal row is its
        OWN card, and its note is that card's FOOTNOTE — the next sibling of the card inside the card's wrap, never inside a card. */

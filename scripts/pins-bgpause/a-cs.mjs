@@ -4,8 +4,9 @@
  * four hooks in MauiProgram.cs, the switch-OFF path (the old handlers word for word), the calls the batch must not make, the
  * compile guards, the dev fence of the log, the transfer read and its one stamp, the switch block and its Developer row.
  *   a1 hooks      — in Spixi/MauiProgram.cs each of the four guarded lines `if (SPIXI.NetPauseFlags.Pause)
- *                   SPIXI.NetPauseAndroid.Driver.<m>(<arg>);` stands exactly once and is the ONLY use of NetPauseFlags /
- *                   NetPauseAndroid there; all four sit in the `events.AddAndroid(android => …)` body inside the `#if ANDROID`
+ *                   SPIXI.NetPauseAndroid.Driver.<m>(<arg>);` stands exactly once (the OnPause one guarded
+ *                   `if (SPIXI.NetPauseFlags.Pause && !SPIXI.NetPauseAndroid.visible(activity))`: no pause while Spixi stays on
+ *                   screen) and is the ONLY use of NetPauseFlags / NetPauseAndroid there; all four sit in the `events.AddAndroid(android => …)` body inside the `#if ANDROID`
  *                   block of ConfigureLifecycleEvents; onActivityCreate directly after `_shutdownCts?.Cancel();` in OnCreate;
  *                   onResume directly after `SPIXI.BackgroundMemory.onResume();` (the first statement of OnResume) and before
  *                   Node.resume(), App.EnsureNodeRunning(), both wakeReconnectLoop() and forceSendKeepAlive; onBackground("screen")
@@ -22,7 +23,8 @@
  *                   Node.resume(), Node.stop() hash to the base. (No other pin holds these three bodies: the pins that name
  *                   Spixi/Meta/Node.cs read other members.)
  *   a4 compile    — the class NetPauseAndroid is declared once, in Spixi/Platforms/Android/NetPauseAndroid.cs (the MAUI SDK
- *                   compiles Platforms/Android (all files) for the Android target only); every other use in every .cs file of Spixi/ stands inside
+ *                   compiles Platforms/Android (all files) for the Android target only), and so is its `visible(Activity)`
+ *                   (MainActivity.OnPause's rule: SDK >= N and multi-window or picture in picture; a throw = false); every other use in every .cs file of Spixi/ stands inside
  *                   an `#if ANDROID` region (the `#else` part of one is not inside); NetPauseRules.cs is pure (its usings
  *                   are System only, no MAUI, Android, IXICore, Preferences or Logging); csh.csproj compiles NetPauseRules.cs
  *                   and not the Android file; NetPauseTests.cs exists.
@@ -34,13 +36,19 @@
  *   a7 switch     — SpixiFlags.cs: the block NetPauseFlags once, PauseKey "flagNetPause" (used nowhere else), the read through
  *                   Get(PauseKey, -1) and NetPauseRules.effective, once per process, the one [FLAGS] line; NetPauseRules.DefaultOn
  *                   is false (THE default: the walk turns it on).
+ *   a9 effects    — NetPauseAndroid.cs (never compiled by the harness) member by member, comment-stripped and whitespace-collapsed,
+ *                   word for word: nowMs = SystemClock.ElapsedRealtime(); arm = the ONE Timer, Timeout.Infinite for ms < 0, the
+ *                   callback Driver.onTimer(); callActive = the two VoIP reads; transferActive = transferRuns(lastTransferActivity(),
+ *                   Clock.getTimestamp()); connected = the sum of both managers' getConnectedClients().Length (a throw = 0); each
+ *                   pause / resume to its own manager; gate / setGate: true → requestPresenceForcedTimeout, false →
+ *                   requestPresenceTimeout (both directions); visible(Activity); log = Logging.info only inside the dev fence.
  *   a8 / a8b / a8c the Developer row — a8 C#: SwitchRowRules.Rows ends with ("netpause", NetPauseFlags.PauseKey), DevPage reads
  *                   the positions with Get(k, NetPauseFlags.rowAbsent(k)); a8b the dev shell source and the BUILT shell: the
  *                   row `netpause` with its label last in SWITCH_ROWS and the second argument parsed against
  *                   SWITCH_ROWS.length; a8c BEHAVIOUR on the BUILT dev.html in jsdom: setFlagsDevSafety with seven values shows
  *                   seven switch rows, the last one `netpause` with its state; a tap sends ixian:devflash:netpause:1; six, eight
  *                   or a bad value show no switch row; the safety rows stay.
- * LIMITS: a1 … a8b read the comment-stripped TEXT (stripCode; string literals kept), not the compiled code: the files
+ * LIMITS: a1 … a9 (not a8c) read the comment-stripped TEXT (stripCode; string literals kept), not the compiled code: the files
  *   MauiProgram.cs, NetPauseAndroid.cs, TransferManager.cs, SpixiFlags.cs and DevPage.xaml.cs are compiled by the real build
  *   only (⚠ UNCOMPILED here; csh compiles NetPauseRules.cs and the SpixiFlags / SwitchRowRules blocks). A call built at run time
  *   (reflection, a delegate, a string-built name), a call reached through another member, a `#define` / `#undef`, a csproj
@@ -48,7 +56,9 @@
  *   lines in the handlers, not that the lambda runs (the MAUI order of the lifecycle events is the contract's, read in the MAUI
  *   source, and the walk's). a2 holds the old text, not the old behaviour (a changed callee elsewhere is a2-blind; the base
  *   hashes below must be re-made when a LATER change of MauiProgram.cs or Node.cs is intended — re-base them from the new
- *   tree after reading its diff); a fault inside a body that a hash does not cover (the NetPause code itself) is csh's.
+ *   tree after reading its diff); a fault inside a body that a hash does not cover: the rules and the driver (NetPauseRules.cs)
+ *   are csh's; NetPauseAndroid.cs is held as TEXT by a9 (each member word for word) and its behaviour (the real Core calls, the
+ *   clock, the timer, the VoIP and transfer reads, visible on a device) is proved only by the walk.
  *   a3 sees spelled calls only; its added-lines regions are the ones named above (a call added elsewhere in those files is
  *   a2's / the review's). The `#if` tracker of a4 / a5 follows `#if` / `#elif` / `#else` / `#endif` with `&&` conjunctions of
  *   plain symbols; an `||`, a `#define` or a symbol set by the csproj is not read. a8c is jsdom: nothing is laid out and the
@@ -125,7 +135,9 @@ export default async function (h) {
   const RULES = rd('Spixi/Utils/NetPauseRules.cs'), ANDR = rd('Spixi/Platforms/Android/NetPauseAndroid.cs');
   const TM = rd('Spixi/Data/TransferManager.cs'), FL = rd('Spixi/Utils/SpixiFlags.cs');
   const G = (m, a = '') => 'if (SPIXI.NetPauseFlags.Pause) SPIXI.NetPauseAndroid.Driver.' + m + '(' + a + ');';
-  const gCreate = G('onActivityCreate'), gResume = G('onResume'), gScreen = G('onBackground', '"screen"'), gStart = G('onBackground', '"start"');
+  const VIS = ' && !SPIXI.NetPauseAndroid.visible(activity)';
+  const gCreate = G('onActivityCreate'), gResume = G('onResume'), gStart = G('onBackground', '"start"');
+  const gScreen = G('onBackground', '"screen"').replace('Pause)', 'Pause' + VIS + ')');
   const REG = 'android.OnApplicationCreate(app => { ' + gStart + ' });';
   const SIG = { create: 'android.OnCreate((activity, bundle) =>', destroy: 'android.OnDestroy((activity) =>', resume: 'android.OnResume((activity) =>', pause: 'android.OnPause((activity) =>' };
 
@@ -145,7 +157,7 @@ export default async function (h) {
       resumeOnce: count(MP, gResume) === 1,
       screenOnce: count(MP, gScreen) === 1,
       startOnce: count(MP, gStart) === 1 && count(MP, REG) === 1,
-      onlyOurs: count(MP, 'NetPauseAndroid') === 4 && count(MP, 'NetPauseFlags') === 4 && count(MP, 'Driver.') === 4,
+      onlyOurs: count(MP, 'NetPauseAndroid') === 5 && count(MP, 'NetPauseFlags') === 4 && count(MP, 'Driver.') === 4 && count(MP, 'visible(') === 1,
       androidBlock: !!add && lifecycle >= 0 && at.every((i) => i > add[0] && i < add[1] && i > lifecycle) && lineSet.length === 4 && lineSet.every((r) => r.syms.has('ANDROID')),
       createAfterCancel: nz(hCreate).includes('_shutdownCts?.Cancel(); ' + gCreate + ' }'),
       resumeSecond: hResume.startsWith('{ SPIXI.BackgroundMemory.onResume(); ' + gResume + ' '),
@@ -154,15 +166,15 @@ export default async function (h) {
       pauseBetweenAndLast: hPause.endsWith('Node.pause(); ' + gScreen + ' SPIXI.BackgroundMemory.onPause(); }'),
       registrationApart: reg > 0 && !!add && reg > add[0] && reg < add[1] && spans.every((s) => s && !(reg > s[0] && reg < s[1])),
     };
-    row('a1', 'MauiProgram.cs: the four guarded hook lines — each once and the only use, in the #if ANDROID lifecycle block, OnCreate after `_shutdownCts?.Cancel();`, OnResume right after BackgroundMemory.onResume() and before Node.resume() and every wake, OnPause between Node.pause() and BackgroundMemory.onPause() (still last), onBackground("start") in the one OnApplicationCreate outside the four handlers', a1);
+    row('a1', 'MauiProgram.cs: the four guarded hook lines — each once and the only use, in the #if ANDROID lifecycle block, OnCreate after `_shutdownCts?.Cancel();`, OnResume right after BackgroundMemory.onResume() and before Node.resume() and every wake, OnPause (guarded by !visible(activity)) between Node.pause() and BackgroundMemory.onPause() (still last), onBackground("start") in the one OnApplicationCreate outside the four handlers', a1);
   }
 
   /* a2 the switch-OFF path */
   {
-    const guard = /if \(SPIXI\.NetPauseFlags\.Pause\) SPIXI\.NetPauseAndroid\.Driver\.(?:onActivityCreate\(\)|onResume\(\)|onBackground\("(?:screen|start)"\));/g;
+    const guard = /if \(SPIXI\.NetPauseFlags\.Pause(?: && !SPIXI\.NetPauseAndroid\.visible\(activity\))?\) SPIXI\.NetPauseAndroid\.Driver\.(?:onActivityCreate\(\)|onResume\(\)|onBackground\("(?:screen|start)"\));/g;
     const off = (sig) => nz(body(MP, sig).replace(guard, ''));
     const lines = raw('Spixi/MauiProgram.cs').split('\n');
-    const guardLine = /^\s*if \(SPIXI\.NetPauseFlags\.Pause\) SPIXI\.NetPauseAndroid\.Driver\.(?:onActivityCreate\(\)|onResume\(\)|onBackground\("screen"\));\s*(?:\/\/.*)?$/;
+    const guardLine = /^\s*if \(SPIXI\.NetPauseFlags\.Pause(?: && !SPIXI\.NetPauseAndroid\.visible\(activity\))?\) SPIXI\.NetPauseAndroid\.Driver\.(?:onActivityCreate\(\)|onResume\(\)|onBackground\("screen"\));\s*(?:\/\/.*)?$/;
     const regLine = /^\s*android\.OnApplicationCreate\(app => \{ if \(SPIXI\.NetPauseFlags\.Pause\) SPIXI\.NetPauseAndroid\.Driver\.onBackground\("start"\); \}\);\s*(?:\/\/.*)?$/;
     const gi = lines.map((l, i) => (guardLine.test(l) ? i : -1)).filter((i) => i >= 0);
     const ri = lines.map((l, i) => (regLine.test(l) ? i : -1)).filter((i) => i >= 0);
@@ -214,8 +226,11 @@ export default async function (h) {
     for (const f of outside) for (const r of regions(rd(f))) if (r.line.includes('NetPauseAndroid')) { uses++; if (!r.syms.has('ANDROID')) unguarded.push(f.replace('Spixi/', '')); }
     const usings = [...RULES.matchAll(/^\s*using\s+([\w.]+)\s*;/gm)].map((m) => m[1]);
     const csh = raw('scripts/csh/csh.csproj');
+    const VSIG = 'internal static bool visible(global::Android.App.Activity a)';
+    const visDecl = ALL.filter((f) => /\bbool\s+visible\s*\(/.test(rd(f)));
     const a4 = {
       oneClassInAndroidFolder: decl.length === 1 && decl[0] === 'Spixi/Platforms/Android/NetPauseAndroid.cs',
+      visibleInAndroidFile: visDecl.length === 1 && visDecl[0] === 'Spixi/Platforms/Android/NetPauseAndroid.cs' && count(ANDR, VSIG) === 1,
       usesSeen: uses >= 4,
       usesInsideAndroid: unguarded.length === 0,
       rulesUsingsSystemOnly: usings.length >= 1 && usings.every((u) => u === 'System'),
@@ -224,7 +239,7 @@ export default async function (h) {
       cshNotAndroid: !/NetPauseAndroid/.test(csh) && !/Platforms\/Android/.test(csh),
       testsExist: existsSync(join(root, 'scripts/csh/NetPauseTests.cs')) && /\[TestClass\]\s*public class NetPauseTests/.test(raw('scripts/csh/NetPauseTests.cs')),
     };
-    row('a4', 'NetPauseAndroid is declared once, under Platforms/Android/; every use outside it stands inside #if ANDROID (' + uses + ' uses read); NetPauseRules.cs is pure (System only); csh compiles the rules and tests, not the Android file' + (unguarded.length ? ' — unguarded in ' + unguarded.join(',') : ''), a4);
+    row('a4', 'NetPauseAndroid is declared once, under Platforms/Android/, with its visible(Activity); every use outside it stands inside #if ANDROID (' + uses + ' uses read); NetPauseRules.cs is pure (System only); csh compiles the rules and tests, not the Android file' + (unguarded.length ? ' — unguarded in ' + unguarded.join(',') : ''), a4);
   }
 
   /* a5 the dev fence */
@@ -283,6 +298,31 @@ export default async function (h) {
       defaultOff: count(RULES, 'public const bool DefaultOn = false;') === 1 && count(RULES, 'DefaultOn') === 2,
     };
     row('a7', 'SpixiFlags.cs: NetPauseFlags once, PauseKey "flagNetPause", read once per process through Get(PauseKey, -1) and NetPauseRules.effective, the one [FLAGS] netpause line; NetPauseRules.DefaultOn = false', a7);
+  }
+
+  /* a9 the Android effects, member by member (the harness never compiles this file) */
+  {
+    const A9 = nz(ANDR);
+    const has = (t) => count(A9, t) === 1;
+    const fenced = nz(regions(ANDR).filter((r) => !r.directive && r.syms.has('SPIXI_DEV_COEXIST')).map((r) => r.line).join('\n'));
+    const a9 = {
+      driver: has('internal static readonly NetPauseDriver Driver = new NetPauseDriver(new NetPauseAndroid());'),
+      nowMs: has('public long nowMs() => global::Android.OS.SystemClock.ElapsedRealtime();'),
+      arm: has('public void arm(int ms) { if (ms >= 0 || timer != null) (timer ??= new Timer(_ => Driver.onTimer())).Change(ms < 0 ? Timeout.Infinite : ms, Timeout.Infinite); }'),
+      callActive: has('public bool callActive() => VoIP.VoIPManager.currentCallInitiated != 0 || VoIP.VoIPManager.currentCallStartedTime > 0;'),
+      transferActive: has('public bool transferActive() => NetPauseRules.transferRuns(TransferManager.lastTransferActivity(), Clock.getTimestamp());'),
+      connected: has('public int connected() => count(() => NetworkClientManager.getConnectedClients().Length) + count(() => StreamClientManager.getConnectedClients().Length);'),
+      countHelper: has('private static int count(Func<int> read) { try { return read(); } catch (Exception) { return 0; } }'),
+      pauseClients: has('public void pauseClients() => NetworkClientManager.pause();'),
+      pauseStream: has('public void pauseStream() => StreamClientManager.pause();'),
+      resumeClients: has('public void resumeClients() => NetworkClientManager.resume();'),
+      resumeStream: has('public void resumeStream() => StreamClientManager.resume();'),
+      gate: has('public int gate(bool forced) => forced ? CoreConfig.requestPresenceForcedTimeout : CoreConfig.requestPresenceTimeout;'),
+      setGate: has('public void setGate(bool forced, int value) { if (forced) CoreConfig.requestPresenceForcedTimeout = value; else CoreConfig.requestPresenceTimeout = value; }'),
+      visible: has('internal static bool visible(global::Android.App.Activity a) { try { return global::Android.OS.Build.VERSION.SdkInt >= global::Android.OS.BuildVersionCodes.N && (a.IsInMultiWindowMode || a.IsInPictureInPictureMode); } catch (Exception) { return false; } }'),
+      log: fenced === 'public void log(string line) => Logging.info(line);',
+    };
+    row('a9', 'NetPauseAndroid.cs member by member, word for word: the clock SystemClock.ElapsedRealtime, the ONE timer (Timeout.Infinite for ms < 0, the callback Driver.onTimer), the two VoIP reads, the transfer read, the socket sum of both managers (a throw = 0), each pause / resume to its own manager, gate / setGate true → requestPresenceForcedTimeout and false → requestPresenceTimeout, visible = SDK >= N and multi-window or picture in picture (a throw = false), log = Logging.info only inside the dev fence', a9);
   }
 
   /* a8 the Developer row — C# */
@@ -390,9 +430,11 @@ export default async function (h) {
 
         const none = {};
         for (const w of ['1,0,1,0,0,1', '1,0,1,0,0,1,0,1', '1,0,1,0,0,1,2', '']) {
+          /* a good push first, so the bad one has something to change: the wait is for the rows to go, not for the safety rows */
+          push('setFlagsDevSafety', SAFE, '1,0,1,0,0,1,0');
+          const shown = await until(() => switches().length === 7, STEP_MS);
           push('setFlagsDevSafety', SAFE, w);
-          await until(() => named(SAFETY).length === 6, STEP_MS);
-          none[JSON.stringify(w)] = switches().length === 0 && safetyKept();
+          none[JSON.stringify(w)] = shown && await until(() => switches().length === 0, STEP_MS) && safetyKept();
         }
         a8c.sixEightBadNone = Object.values(none).every(Boolean) || JSON.stringify(none);
         push('setFlagsDevSafety', SAFE, '0,0,0,0,0,0,1');

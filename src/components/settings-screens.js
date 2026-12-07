@@ -1192,8 +1192,8 @@ export function createNotificationsScreen({
        metadata and an IP address kept reaching a US third party with notifications off.
        This switch is the genuine choice — off skips the SDK (iOS) / withdraws consent and
        opts the subscription out (Android). ⚠ THE COST IS THE SAME ON BOTH PLATFORMS AND THE
-       ROW SAYS SO: with the push off there is no wake-up in the background, so nothing
-       arrives until the app is opened. Threema built a feature out of exactly this choice
+       ROW SAYS SO: with the push off no wake-up and no fetch in the background is promised;
+       new messages may appear only when the app is opened. Threema built a feature out of exactly this choice
        (Threema Push); almost nobody else offers it. The cap comes from C#, which pushes
        it only where a push provider exists (never on Windows, where SPushService is a
        stub — a switch that changes nothing is a lie). */

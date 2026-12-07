@@ -21,7 +21,8 @@
  *                 exactly one file, SAutoDownload.cs, once.
  *   b3 block    — the MediaAutoFlags class: capWord is `!switchOn ? "" : loadPictures ? ",mediaAutoOn" : ",mediaAutoOff"`; the
  *                 block reads two preferences (devMode, its own key), writes none, logs ONE line (`Logging.info(flagsLine(b))`),
- *                 pushes nothing, and flagsLine is fixed words + one bit; only the MediaWordFlags class follows it in the namespace.
+ *                 pushes nothing, and flagsLine is fixed words + one bit; only the MediaWordFlags class follows it in the namespace
+ *                 (and, after it, the NetPauseFlags class: the `last` key accepts that one tail).
  *   b4 harness  — csh.csproj compiles the REAL Spixi/Utils/SpixiFlags.cs; scripts/csh/MediaAutoTests.cs holds ≥ 7 tests.
  * DELIBERATE BREAKS (#802): scripts/pins-mediagate/breaks.mjs (p1 … p4), one edit each in a full copy of the tree.
  * Re-based for the Developer rows (2026-12-04): b2 `namers` also allows Spixi/Utils/SwitchRowRules.cs when it names MediaAutoFlags ONCE,
@@ -107,7 +108,7 @@ export default async function (h) {
       && [''].concat(netBlock.length ? ['public static class NetPauseFlags' + netBlock] : []).some((tail) => FLAGS.slice(FLAGS.indexOf(block, at) + block.length).replace(/\s+/g, '')
         === ('public static class MediaWordFlags' + wordBlock + tail + '}').replace(/\s+/g, '')),
   };
-  ok(F(b3).length === 0, T + ' b3 block: MediaAutoFlags — capWord is `!switchOn ? "" : loadPictures ? ",mediaAutoOn" : ",mediaAutoOff"`; the block reads devMode and its own key through S16PassRules.effectiveFlag, writes no preference and no file, logs ONE line (flagsLine: fixed words + one bit), pushes nothing, and only the MediaWordFlags class follows it in the namespace — failing: ' + JSON.stringify(F(b3)));
+  ok(F(b3).length === 0, T + ' b3 block: MediaAutoFlags — capWord is `!switchOn ? "" : loadPictures ? ",mediaAutoOn" : ",mediaAutoOff"`; the block reads devMode and its own key through S16PassRules.effectiveFlag, writes no preference and no file, logs ONE line (flagsLine: fixed words + one bit), pushes nothing, and only the MediaWordFlags class (and, after it, the NetPauseFlags class) follows it in the namespace — failing: ' + JSON.stringify(F(b3)));
 
   /* ── b4 · the harness ── */
   const proj = raw('scripts/csh/csh.csproj'), tests = raw('scripts/csh/MediaAutoTests.cs');

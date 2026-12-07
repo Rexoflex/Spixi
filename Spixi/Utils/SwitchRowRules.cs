@@ -25,9 +25,9 @@ public static class SwitchRowRules
         return i >= 0;
     }
 
-    /** "a,b,c,d,e,f": the stored value of each key in the Rows order, read through `read` (the caller passes the store read
-     *  with the default 1, so an absent key is 1); a stored 0 → "0", any other value → "1"; a read that throws → "1" for
-     *  that key; no reader → "1" each. Never throws. */
+    /** One 0|1 per row in the Rows order: the stored value of each key, read through `read` (absent = the caller's default;
+     *  DevPage: NetPauseFlags.rowAbsent); a stored 0 → "0", any other value → "1"; a read that throws → "1" for that key; no
+     *  reader → "1" each. Never throws. */
     public static string positionsArg(Func<string, int>? read) => string.Join(",",
         Array.ConvertAll(Rows, r => { try { return read == null || read(r.Key) != 0 ? "1" : "0"; } catch (Exception) { return "1"; } }));
 }

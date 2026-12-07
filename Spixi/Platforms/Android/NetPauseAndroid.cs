@@ -22,6 +22,8 @@ internal sealed class NetPauseAndroid : INetPauseEffects
     private static int count(Func<int> read) { try { return read(); } catch (Exception) { return 0; } }
     public void pauseClients() => NetworkClientManager.pause(); public void pauseStream() => StreamClientManager.pause();
     public void resumeClients() => NetworkClientManager.resume(); public void resumeStream() => StreamClientManager.resume();
+    /** Spixi stays on screen at this pause (split screen, picture in picture: MainActivity.OnPause's rule); a throw = false. */
+    internal static bool visible(global::Android.App.Activity a) { try { return global::Android.OS.Build.VERSION.SdkInt >= global::Android.OS.BuildVersionCodes.N && (a.IsInMultiWindowMode || a.IsInPictureInPictureMode); } catch (Exception) { return false; } }
     public int gate(bool forced) => forced ? CoreConfig.requestPresenceForcedTimeout : CoreConfig.requestPresenceTimeout;
     public void setGate(bool forced, int value) { if (forced) CoreConfig.requestPresenceForcedTimeout = value; else CoreConfig.requestPresenceTimeout = value; }
 

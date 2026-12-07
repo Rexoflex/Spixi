@@ -9,7 +9,7 @@
  *   b2 push ON    — the note is the "on" text, word for word, on both platforms (the ruling does not change it).
  *   b3 no key left — no file of Spixi/Resources/Raw/html, src/strings or src/demo holds the retired key `notifPushProviderOffAndroid`.
  * LIMITS: the platform is the user agent of the jsdom window, not a device; the pin does not prove what the app does in the
- * background (that nothing arrives with the push off is the C# side's fact, read in the contract, not here); it reads the
+ * background (that no background fetch or wake-up is promised with the push off is the C# side's fact, read in the contract, not here); it reads the
  * English strings the shell loads, not every locale's wording (b3 only proves the retired key is gone from every locale file);
  * the hand-picked "on" text is a literal here, so a deliberate wording change of that note re-bases this row. */
 import { aKit } from '../pins-mediagate2/a-kit.mjs';

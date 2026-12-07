@@ -141,7 +141,7 @@ public static class MauiProgram
                         SPIXI.CoreMessageWriter.writeArrivalsNow();   // ★ 7b (#1223 (a)): pending arrivals first, then the plain flush
                         IxianHandler.localStorage?.flush();
                         Node.pause();
-                        if (SPIXI.NetPauseFlags.Pause) SPIXI.NetPauseAndroid.Driver.onBackground("screen");   // the pause timer starts
+                        if (SPIXI.NetPauseFlags.Pause && !SPIXI.NetPauseAndroid.visible(activity)) SPIXI.NetPauseAndroid.Driver.onBackground("screen");   // the pause timer starts
                         SPIXI.BackgroundMemory.onPause();   // MemoryFlags.MemCollect: one collection about 3 s into the background
                     });
 

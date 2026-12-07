@@ -11,8 +11,7 @@
  *   kind 'csh'  — `node scripts/run-csh.mjs` in the copy; PASS = the red tests are exactly `red` (NetPauseTests.<name>) and no
  *                 other test is red. Every csh break mutates Spixi/Utils/NetPauseRules.cs.
  * Exit 1 unless the control and every selected break are as planned. Prints `BREAKS: k/n red for exactly their reason`.
- * LIMITS: the break set is the one written here; a regression nobody wrote here is not covered (the `if (!held)` guard of the
- *   driver's pause has no break: no test can reach it). A break that turns several rows red says so in `red`, with the reason in `why`. */
+ * LIMITS: the break set is the one written here; a regression nobody wrote here is not covered. A break that turns several rows red says so in `red`, with the reason in `why`. */
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -27,7 +26,7 @@ const DP = 'Spixi/Pages/Dev/DevPage.xaml.cs', NODE = 'Spixi/Meta/Node.cs', CSHP 
 const A = ['pins-bgpause/a-cs'];
 const GC = 'if (SPIXI.NetPauseFlags.Pause) SPIXI.NetPauseAndroid.Driver.onActivityCreate();';
 const GR = 'if (SPIXI.NetPauseFlags.Pause) SPIXI.NetPauseAndroid.Driver.onResume();';
-const GS = 'if (SPIXI.NetPauseFlags.Pause) SPIXI.NetPauseAndroid.Driver.onBackground("screen");';
+const GS = 'if (SPIXI.NetPauseFlags.Pause && !SPIXI.NetPauseAndroid.visible(activity)) SPIXI.NetPauseAndroid.Driver.onBackground("screen");';
 const REG = 'android.OnApplicationCreate(app => { if (SPIXI.NetPauseFlags.Pause) SPIXI.NetPauseAndroid.Driver.onBackground("start"); });';
 const SWITCH_PARSE = "const r = String(w || '').split(',');\n      flagsDevRows = r.length === SWITCH_ROWS.length && r.every((x) => x === '0' || x === '1') ? r.map((x) => x === '1') : null;";
 const SWITCH_LABEL = "flagNetPause (default OFF; next start)";
@@ -50,12 +49,17 @@ const BREAKS = [
     red: { a1: ['androidBlock', 'createAfterCancel', 'createOnce', 'onlyOurs'], a2: ['guardLines', 'onCreate', 'wholeFile'] } },
   { id: 'h4', kind: 'pins', pins: A, file: MP, why: 'the push-started node enters the background as "screen"',
     find: REG, replace: REG.replace('"start"', '"screen"'),
-    /* a1: the "start" line is gone and "screen" is named twice; a2: the registration line no longer matches, so the file differs from the base */
-    red: { a1: ['androidBlock', 'registrationApart', 'screenOnce', 'startOnce'], a2: ['blankPair', 'registrationLine', 'wholeFile'] } },
+    /* a1: the "start" line is gone (screenOnce stays green: the OnPause line carries the visible guard, so the new "screen" line is not
+       the OnPause form); a2: the registration line no longer matches, so the file differs from the base */
+    red: { a1: ['androidBlock', 'registrationApart', 'startOnce'], a2: ['blankPair', 'registrationLine', 'wholeFile'] } },
   { id: 'h5', kind: 'pins', pins: A, file: MP, why: 'the OnCreate hook is called twice',
     find: '                        ' + GC, replace: '                        ' + GC + '\n                        ' + GC,
     /* a2: four guarded lines instead of three (the base file and body are still reached, every guard line is taken out) */
     red: { a1: ['androidBlock', 'createAfterCancel', 'createOnce', 'onlyOurs'], a2: ['guardLines'] } },
+  { id: 'h6', kind: 'pins', pins: A, file: MP, why: 'the OnPause hook loses its visible(activity) guard (a pause while Spixi stays on screen in split screen)',
+    find: GS, replace: GS.replace(' && !SPIXI.NetPauseAndroid.visible(activity)', ''),
+    /* a1 only: the guarded OnPause line is gone; a2 takes either form out, so the OFF path is still the base */
+    red: { a1: ['androidBlock', 'onlyOurs', 'pauseBetweenAndLast', 'screenOnce'] } },
   /* ── a2 the switch-OFF path ── */
   { id: 'o1', kind: 'pins', pins: A, file: MP, why: 'an old line of OnPause changed (the flag set to true)',
     find: 'App.isInForeground = false;', replace: 'App.isInForeground = true;',
@@ -69,7 +73,7 @@ const BREAKS = [
   /* ── a3 the calls that must not be made ── */
   { id: 'c1', kind: 'pins', pins: A, file: ANDR, why: 'NetworkUtils.isolate() added to pauseClients',
     find: 'public void pauseClients() => NetworkClientManager.pause();', replace: 'public void pauseClients() { NetworkClientManager.pause(); NetworkUtils.isolate(); }',
-    red: { a3: ['NetPauseAndroid.cs: isolate('] } },
+    red: { a3: ['NetPauseAndroid.cs: isolate('], a9: ['pauseClients'] } },
   { id: 'c2', kind: 'pins', pins: A, file: ANDR, why: 'a stop of the pending-message processor added',
     find: 'private static int count(Func<int> read)', replace: 'private static void z() { PendingMessageProcessor.stop(); }\n    private static int count(Func<int> read)',
     red: { a3: ['NetPauseAndroid.cs: .stop( / .start(', 'NetPauseAndroid.cs: pendingMessageProcessor'] } },
@@ -98,6 +102,9 @@ const BREAKS = [
   { id: 'g5', kind: 'pins', pins: A, file: RULES, why: 'the rules file takes an IXICore using',
     find: 'using System;\n\nnamespace SPIXI;', replace: 'using System;\nusing IXICore;\n\nnamespace SPIXI;',
     red: { a4: ['rulesPure', 'rulesUsingsSystemOnly'] } },
+  { id: 'g6', kind: 'pins', pins: A, file: ANDR, why: 'visible() reads a throw as "on screen" (no pause at all on an odd device)',
+    find: '(a.IsInMultiWindowMode || a.IsInPictureInPictureMode); } catch (Exception) { return false; }', replace: '(a.IsInMultiWindowMode || a.IsInPictureInPictureMode); } catch (Exception) { return true; }',
+    red: { a9: ['visible'] } },
   /* ── a5 the dev fence ── */
   { id: 'f1', kind: 'pins', pins: A, file: RULES, why: 'the log of the driver stands outside #if SPIXI_DEV_COEXIST',
     find: '#if SPIXI_DEV_COEXIST\n        quiet(() => fx.log(', replace: '#if DEBUG\n        quiet(() => fx.log(',
@@ -145,33 +152,117 @@ const BREAKS = [
   { id: 'r5', kind: 'pins', pins: A, file: SRC, why: 'the netpause row is gone from the dev shell',
     find: "    ['netpause', 'Android: pause the network 10 s after the app leaves the screen — flagNetPause (default OFF; next start)'],\n", replace: '',
     red: { a8b: ['built.label', 'built.names', 'src.label', 'src.names'], a8c: [...SEVEN, 'sixEightBadNone'] } },
+  /* ── a9 the Android effects, member by member ── */
+  { id: 'n1', kind: 'pins', pins: A, file: ANDR, why: 'pauseClients pauses the stream manager',
+    find: 'public void pauseClients() => NetworkClientManager.pause();', replace: 'public void pauseClients() => StreamClientManager.pause();',
+    red: { a9: ['pauseClients'] } },
+  { id: 'n2', kind: 'pins', pins: A, file: ANDR, why: 'pauseStream pauses the client manager',
+    find: 'public void pauseStream() => StreamClientManager.pause();', replace: 'public void pauseStream() => NetworkClientManager.pause();',
+    red: { a9: ['pauseStream'] } },
+  { id: 'n3', kind: 'pins', pins: A, file: ANDR, why: 'resumeClients pauses instead of resuming',
+    find: 'public void resumeClients() => NetworkClientManager.resume();', replace: 'public void resumeClients() => NetworkClientManager.pause();',
+    red: { a9: ['resumeClients'] } },
+  { id: 'n4', kind: 'pins', pins: A, file: ANDR, why: 'resumeStream pauses the stream manager (nothing resumes it)',
+    find: 'public void resumeStream() => StreamClientManager.resume();', replace: 'public void resumeStream() => StreamClientManager.pause();',
+    red: { a9: ['resumeStream'] } },
+  { id: 'n5', kind: 'pins', pins: A, file: ANDR, why: 'gate reads the two gates swapped',
+    find: 'forced ? CoreConfig.requestPresenceForcedTimeout : CoreConfig.requestPresenceTimeout;', replace: 'forced ? CoreConfig.requestPresenceTimeout : CoreConfig.requestPresenceForcedTimeout;',
+    red: { a9: ['gate'] } },
+  { id: 'n6', kind: 'pins', pins: A, file: ANDR, why: 'setGate writes the two gates swapped',
+    find: 'if (forced) CoreConfig.requestPresenceForcedTimeout = value; else CoreConfig.requestPresenceTimeout = value;', replace: 'if (forced) CoreConfig.requestPresenceTimeout = value; else CoreConfig.requestPresenceForcedTimeout = value;',
+    red: { a9: ['setGate'] } },
+  { id: 'n7', kind: 'pins', pins: A, file: ANDR, why: 'nowMs reads a clock that stops in deep sleep',
+    find: 'global::Android.OS.SystemClock.ElapsedRealtime()', replace: 'Environment.TickCount64',
+    red: { a9: ['nowMs'] } },
+  { id: 'n8', kind: 'pins', pins: A, file: ANDR, why: 'arm(-1) fires the timer at once instead of stopping it',
+    find: 'ms < 0 ? Timeout.Infinite : ms', replace: 'ms < 0 ? 0 : ms',
+    red: { a9: ['arm'] } },
+  { id: 'n9', kind: 'pins', pins: A, file: ANDR, why: 'the timer callback is not onTimer',
+    find: '_ => Driver.onTimer()', replace: '_ => Driver.onResume()',
+    red: { a9: ['arm'] } },
+  { id: 'n10', kind: 'pins', pins: A, file: ANDR, why: 'callActive is always false (a call never holds the pause off)',
+    find: '=> VoIP.VoIPManager.currentCallInitiated != 0 || VoIP.VoIPManager.currentCallStartedTime > 0;', replace: '=> false;',
+    red: { a9: ['callActive'] } },
+  { id: 'n11', kind: 'pins', pins: A, file: ANDR, why: 'transferActive ignores the transfer read',
+    find: 'TransferManager.lastTransferActivity(), Clock.getTimestamp()', replace: '0, Clock.getTimestamp()',
+    red: { a9: ['transferActive'] } },
+  { id: 'n12', kind: 'pins', pins: A, file: ANDR, why: 'connected counts only the client manager (no sweep for a stream socket)',
+    find: ' + count(() => StreamClientManager.getConnectedClients().Length)', replace: '',
+    red: { a9: ['connected'] } },
+  { id: 'n13', kind: 'pins', pins: A, file: ANDR, why: 'a socket count that throws counts as 1',
+    find: 'return read(); } catch (Exception) { return 0; }', replace: 'return read(); } catch (Exception) { return 1; }',
+    red: { a9: ['countHelper'] } },
+  { id: 'n14', kind: 'pins', pins: A, file: ANDR, why: 'the fenced log writes at warn level',
+    find: 'public void log(string line) => Logging.info(line);', replace: 'public void log(string line) => Logging.warn(line);',
+    red: { a9: ['log'] } },
+  { id: 'n15', kind: 'pins', pins: A, file: ANDR, why: 'the driver field is not readonly',
+    find: 'internal static readonly NetPauseDriver Driver', replace: 'internal static NetPauseDriver Driver',
+    red: { a9: ['driver'] } },
   /* ── the rules, executed (csh NetPauseTests; each mutates NetPauseRules.cs) ── */
   { id: 'k1', kind: 'csh', file: RULES, why: 'the undo skips resumeStream',
     find: 'quiet(fx.resumeClients); quiet(fx.resumeStream);', replace: 'quiet(fx.resumeClients);',
-    red: ['a_hold_while_paused_undoes', 'no_public_method_throws_when_every_effect_throws', 'pause_after_N_gates_then_both_managers', 'return_undoes_both_when_pauseStream_threw',
-      'return_undoes_both_when_setGate_threw_once', 'thaw_at_the_return_pauses_then_undoes'] },
+    /* every test that reads the whole undo sequence */
+    red: ['a_hold_while_paused_undoes', 'a_second_background_entry_starts_a_new_stamp', 'activity_create_while_paused_stays_paused_until_onResume',
+      'no_public_method_throws_when_every_effect_throws', 'pause_after_N_gates_then_both_managers', 'return_after_an_unpause_during_the_hold_no_thaw',
+      'return_long_after_the_last_hold_run_thaws', 'return_undoes_both_when_pauseStream_threw', 'return_undoes_both_when_setGate_threw_once',
+      'thaw_at_the_return_pauses_then_undoes'] },
   { id: 'k2', kind: 'csh', file: RULES, why: 'the undo restores only one gate (the plain one stays shut)',
-    find: ' quiet(() => fx.setGate(false, savedPlain));', replace: '',
-    red: ['a_hold_while_paused_undoes', 'gates_saved_once_per_pause', 'pause_after_N_gates_then_both_managers', 'return_undoes_both_when_pauseStream_threw',
+    find: 'put(true, savedForced) & put(false, savedPlain)', replace: 'put(true, savedForced)',
+    /* every test that reads the whole undo sequence or the plain gate after a return */
+    red: ['a_gate_read_of_max_is_never_saved', 'a_hold_while_paused_undoes', 'a_restore_that_threw_keeps_the_saved_values', 'a_second_background_entry_starts_a_new_stamp',
+      'activity_create_while_paused_stays_paused_until_onResume', 'gates_saved_once_per_pause', 'pause_after_N_gates_then_both_managers',
+      'return_after_an_unpause_during_the_hold_no_thaw', 'return_long_after_the_last_hold_run_thaws', 'return_undoes_both_when_pauseStream_threw',
       'return_undoes_both_when_setGate_threw_once', 'thaw_at_the_return_pauses_then_undoes'] },
   { id: 'k3', kind: 'csh', file: RULES, why: 'step pauses before WaitMs (the Wait row is gone)',
     find: ' bgMs < WaitMs ? NetPauseStep.Wait :', replace: '',
     red: ['no_pause_before_N', 'step_table_row_by_row'] },
   { id: 'k4', kind: 'csh', file: RULES, why: 'a hold no longer blocks the pause (only a paused hold acts)',
     find: 'hold ? (paused ? NetPauseStep.Unpause : NetPauseStep.Hold)', replace: 'hold && paused ? NetPauseStep.Unpause',
-    red: ['a_call_holds_the_pause_off', 'a_transfer_holds_the_pause_off', 'step_table_row_by_row'] },
+    /* the return tests of a call / transfer hold: the timer pauses during the hold, so the return undoes it */
+    red: ['a_call_holds_the_pause_off', 'a_transfer_holds_the_pause_off', 'return_during_a_call_no_thaw', 'return_during_a_transfer_no_thaw',
+      'return_long_after_the_last_hold_run_thaws', 'step_table_row_by_row'] },
   { id: 'k5', kind: 'csh', file: RULES, why: 'a hold while paused no longer undoes',
     find: 'hold ? (paused ? NetPauseStep.Unpause : NetPauseStep.Hold)', replace: 'hold ? NetPauseStep.Hold',
-    red: ['a_hold_while_paused_undoes', 'step_table_row_by_row'] },
+    red: ['a_hold_while_paused_undoes', 'return_after_an_unpause_during_the_hold_no_thaw', 'step_table_row_by_row'] },
   { id: 'k6', kind: 'csh', file: RULES, why: 'the thaw rule is off (thaw returns false)',
-    find: 'inBg && !paused && bgMs >= WaitMs;', replace: 'false;',
-    red: ['thaw_at_the_return_pauses_then_undoes', 'thaw_rule'] },
+    find: 'inBg && !paused && !hold && bgMs >= WaitMs && sinceLastRunMs >= WaitMs + ThawSlackMs;', replace: 'false;',
+    red: ['return_long_after_the_last_hold_run_thaws', 'thaw_at_the_return_pauses_then_undoes', 'thaw_rule'] },
+  { id: 'k11', kind: 'csh', file: RULES, why: 'the thaw rule ignores a hold (a return during a call or a transfer pauses every socket)',
+    find: 'inBg && !paused && !hold && bgMs', replace: 'inBg && !paused && bgMs',
+    red: ['return_after_an_unpause_during_the_hold_no_thaw', 'return_during_a_call_no_thaw', 'return_during_a_transfer_no_thaw', 'thaw_rule'] },
+  { id: 'k12', kind: 'csh', file: RULES, why: 'the thaw slack is gone (a timer that is only due, not late, thaws)',
+    find: 'sinceLastRunMs >= WaitMs + ThawSlackMs', replace: 'sinceLastRunMs >= WaitMs',
+    red: ['return_10_5_s_after_the_entry_before_the_timer_no_thaw', 'thaw_rule'] },
+  { id: 'k13', kind: 'csh', file: RULES, why: 'onResume does not read the holds (the driver passes no hold to the thaw rule)',
+    find: 'inBg && !paused && holds(out _)', replace: 'false',
+    red: ['return_after_an_unpause_during_the_hold_no_thaw', 'return_during_a_call_no_thaw', 'return_during_a_transfer_no_thaw'] },
+  { id: 'k14', kind: 'csh', file: RULES, why: 'a timer run in the background does not stamp lastRun (a timer on time reads as late)',
+    find: '{ lastRun = since + bg; arm(', replace: '{ arm(',
+    red: ['return_long_after_the_last_hold_run_thaws'] },
+  { id: 'k15', kind: 'csh', file: RULES, why: 'an activity create cancels every background entry (also a screen entry and a pause)',
+    find: 'if (inBg && entry == "start" && !paused) inBg = false;', replace: 'inBg = false;',
+    red: ['activity_create_after_a_screen_entry_keeps_the_timer', 'activity_create_while_paused_stays_paused_until_onResume'] },
+  { id: 'k16', kind: 'csh', file: RULES, why: 'a second background entry keeps the first stamp (the old since)',
+    find: 'lastRun = since = fx.nowMs();', replace: 'lastRun = since = since == 0 ? fx.nowMs() : since;',
+    red: ['a_second_background_entry_starts_a_new_stamp'] },
+  { id: 'k17', kind: 'csh', file: RULES, why: 'a gate restore that threw still clears held (no retry; the next pause saves again)',
+    find: 'if (held) held = !(put(true, savedForced) & put(false, savedPlain));', replace: 'if (held) { put(true, savedForced); put(false, savedPlain); } held = false;',
+    red: ['a_restore_that_threw_keeps_the_saved_values', 'return_undoes_both_when_setGate_threw_once'] },
+  { id: 'k18', kind: 'csh', file: RULES, why: 'a gate read of int.MaxValue is saved as the old value',
+    find: 'if (f != int.MaxValue) savedForced = f;', replace: 'savedForced = f;',
+    red: ['a_gate_read_of_max_is_never_saved'] },
+  { id: 'k19', kind: 'csh', file: RULES, why: 'the pause saves the gates again while they are held',
+    find: 'if (!held) quiet(() => { int f', replace: 'if (true) quiet(() => { int f',
+    red: ['a_restore_that_threw_keeps_the_saved_values'] },
   { id: 'k7', kind: 'csh', file: RULES, why: 'the sweep runs with connected == 0',
     find: 'connected > 0 ? NetPauseStep.Sweep', replace: 'connected >= 0 ? NetPauseStep.Sweep',
     red: ['step_table_row_by_row', 'sweep_only_with_a_socket'] },
   { id: 'k8', kind: 'csh', file: RULES, why: 'onResume puts the gates back but leaves paused true',
-    find: 'paused = held = false;', replace: 'held = false;',
-    red: ['a_hold_while_paused_undoes', 'no_public_method_throws_when_every_effect_throws', 'pause_after_N_gates_then_both_managers', 'return_undoes_both_when_pauseStream_threw',
+    find: '        paused = false;\n', replace: '',
+    /* every test that reads Paused after an undo, or a later pause that a stuck `paused` turns into a sweep */
+    red: ['a_gate_read_of_max_is_never_saved', 'a_hold_while_paused_undoes', 'a_second_background_entry_starts_a_new_stamp',
+      'activity_create_while_paused_stays_paused_until_onResume', 'no_public_method_throws_when_every_effect_throws', 'pause_after_N_gates_then_both_managers',
+      'return_after_an_unpause_during_the_hold_no_thaw', 'return_long_after_the_last_hold_run_thaws', 'return_undoes_both_when_pauseStream_threw',
       'return_undoes_both_when_setGate_threw_once', 'thaw_at_the_return_pauses_then_undoes'] },
   { id: 'k9', kind: 'csh', file: RULES, why: 'effective gives ON for an absent key',
     find: '? stored == 1 : DefaultOn;', replace: '? stored == 1 : (stored == -1 || DefaultOn);',

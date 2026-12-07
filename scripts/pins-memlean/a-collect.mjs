@@ -86,9 +86,9 @@ export default async function (h) {
 
   /* a1 — the two lifecycle calls (onPause the last statement of its lambda, onResume the first), and nowhere else */
   const maui = rd(MAUI_F);
-  /* re-based: the network pause switch's guarded lines (one in OnResume right after onResume(), one in OnPause right before onPause()) are taken out before the
+  /* re-based: the network pause switch's guarded lines (one in OnResume right after onResume(), one in OnPause right before onPause()) (the OnPause one also guarded by `&& !SPIXI.NetPauseAndroid.visible(activity)`) are taken out before the
      comparison; the rule is unchanged (the old statements in order, the memory call first / last) and the place of those lines is held by the source pin of the network pause hooks */
-  const ours = (t) => norm(t.replace(/if \(SPIXI\.NetPauseFlags\.Pause\) SPIXI\.NetPauseAndroid\.Driver\.(?:onResume\(\)|onBackground\("screen"\));/g, ''));
+  const ours = (t) => norm(t.replace(/if \(SPIXI\.NetPauseFlags\.Pause(?: && !SPIXI\.NetPauseAndroid\.visible\(activity\))?\) SPIXI\.NetPauseAndroid\.Driver\.(?:onResume\(\)|onBackground\("screen"\));/g, ''));
   const pause = ours(blockAt(maui, maui.indexOf('android.OnPause((activity) =>')));
   const resume = ours(blockAt(maui, maui.indexOf('android.OnResume((activity) =>')));
   const PAUSE = '{ Logging.info("Android OnPause - app going to background"); App.isInForeground = false; SPIXI.CoreMessageWriter.writeArrivalsNow(); IxianHandler.localStorage?.flush(); Node.pause(); SPIXI.BackgroundMemory.onPause(); }';

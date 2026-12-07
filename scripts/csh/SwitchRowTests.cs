@@ -131,6 +131,7 @@ public class SwitchRowTests
             Preferences.Default.Set("flagInvSkipBlock", -1);
             Assert.AreEqual("0,1,1,1,0,1,0", SwitchRowRules.positionsArg(devRead), "mixed: a stored 0 → 0, anything else (7, -1, absent) → 1, in the table order");
         });
+        // the Developer row of a default-OFF switch (netpause) shows ON on a throwing store while the switch itself is OFF: a dev-only display gap, recorded
         Assert.AreEqual("1,1,1,1,1,1,1", SwitchRowRules.positionsArg(k => throw new InvalidOperationException("store")), "a store that throws → 1 each");
         Assert.AreEqual("0,1,0,1,0,1,0", SwitchRowRules.positionsArg(k => k == "flagMediaSettingsWord" || k == "flagMemCollect" || k == "flagInvSkipBlock" ? throw new InvalidOperationException("store") : 0),
             "a read that throws → 1 for that key only");

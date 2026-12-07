@@ -26,7 +26,7 @@ const D = ['pins-idlefix/b-dev'], C = ['pins-idlefix/b-cs'];
 const CALL = 'UnobservedLogRules.Shared.handle(UnobservedFlags.RateLimit, Environment.TickCount64, () => unobservedTaskExceptionEventArgs.Exception.ToString(), s => Logging.error(s), Logging.flush);';
 const U = (xs) => xs.map((x) => 'UnobservedLogTests.' + x);
 const S = (xs) => xs.map((x) => 'SwitchRowTests.' + x);
-const LABEL_ROW = "    ['unobservedlimit', 'Unobserved task exceptions: no disk write; one full entry, then one count line per 10 s — flagUnobservedRateLimit (next start)'],\n";
+const LABEL_ROW = "    ['unobservedlimit', 'Unobserved task exceptions: no log flush per exception; one full entry, then one count line per 10 s window — flagUnobservedRateLimit (next start)'],\n";
 
 const BREAKS = [
   /* ── the C# text (pin b-cs) ── */
@@ -82,7 +82,7 @@ const BREAKS = [
     replace: "if (parts.length === SWITCH_ROWS.length && parts.every((x) => x === '0' || x === '1')) flagsDevRows = parts.map((x) => x === '1');",
     red: { e4: ['noRow'] } },
   { id: 's3', kind: 'pins', pins: D, file: SRC, why: 'the label does not name its key',
-    find: 'one count line per 10 s — flagUnobservedRateLimit (next start)', replace: 'one count line per 10 s (next start)',
+    find: 'one count line per 10 s window — flagUnobservedRateLimit (next start)', replace: 'one count line per 10 s window (next start)',
     red: { e1: ['aria', 'label'] } },
   { id: 's4', kind: 'pins', pins: D, file: SRC, why: 'the seventh row reads the sixth digit (e3 starts from a 7th value 0, so its first tap sends 0)',
     find: 'rows.push([name, label, flagsDevRows[i]])', replace: 'rows.push([name, label, flagsDevRows[Math.min(i, 5)]])',

@@ -18,7 +18,7 @@
  *   is the stored flagUnobservedRateLimit, absent = 1; the verb stores it in dev mode only) is csh SwitchRowTests and
  *   pins-mediagate2/b-cs. Deliberate breaks (#802): scripts/pins-idlefix/breaks-b.mjs. */
 const NAME = 'unobservedlimit';
-const LABEL = 'Unobserved task exceptions: no disk write; one full entry, then one count line per 10 s — flagUnobservedRateLimit (next start)';
+const LABEL = 'Unobserved task exceptions: no log flush per exception; one full entry, then one count line per 10 s window — flagUnobservedRateLimit (next start)';
 const OTHERS = ['mediaautoword', 'mediasettings', 'mediaresend', 'memcollect', 'cachetrim', 'invskipblock'];
 const BOOT_MS = 60000, STEP_MS = 10000;
 

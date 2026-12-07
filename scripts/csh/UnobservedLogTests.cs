@@ -105,7 +105,7 @@ public class UnobservedLogTests
     [TestMethod]
     public void the_count_line()
     {
-        var re = new Regex(@"^Unobserved task exceptions: \d+ more within 10 s, not logged in full$");
+        var re = new Regex(@"^Unobserved task exceptions: \d+ more in the same window, not logged in full$");
         foreach (int n in new[] { 1, 50, 12345 })
         {
             string l = UnobservedLogRules.countLine(n);

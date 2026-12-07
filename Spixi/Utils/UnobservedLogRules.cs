@@ -7,9 +7,10 @@
  * is not built. The first call after a window first writes ONE count line for the window that ended (fixed words and the
  * number: no exception text, no address), when the count is above 0, then its own full entry. No timer and no thread: an
  * idle app gains no wake-up, so a count that no later call follows is not written.
- * The clock is the caller's Environment.TickCount64 (milliseconds, monotonic: a sleep or a clock change cannot turn it back);
- * a value below the window start opens a new window. Any thread may call: the window state is read and written under one
- * lock, and the delegates run outside it. The caller's try / catch keeps the handler from throwing. */
+ * The clock is the caller's Environment.TickCount64 (milliseconds, monotonic: a sleep or a clock change cannot turn it back;
+ * on Android, iOS and Mac it counts awake time only, so a window can span a device sleep — that only counts more, it never
+ * writes more); a value below the window start opens a new window. Any thread may call: the window state is read and
+ * written under one lock, and the delegates run outside it. The caller's try / catch keeps the handler from throwing. */
 namespace SPIXI;
 
 public sealed class UnobservedLogRules
@@ -28,5 +29,5 @@ public sealed class UnobservedLogRules
     }
 
     /** The count line: fixed words and the number only. */
-    public static string countLine(int n) => "Unobserved task exceptions: " + n + " more within 10 s, not logged in full";
+    public static string countLine(int n) => "Unobserved task exceptions: " + n + " more in the same window, not logged in full";
 }

@@ -99,7 +99,7 @@ About 15 minutes.
 Only this build shows the new Developer row and writes the [FLAGS] idlefix line at every start. The line goes into a file; you give only the count.
 
 1. Wait 5 seconds. Press **Ctrl+F5**. Open Account › Developer › the card "Release flags (a change acts after a restart)".
-   You should see: The last row of the card is **Unobserved task exceptions: no disk write; one full entry, then one count line per 10 s — flagUnobservedRateLimit (next start)**, and it is ON.
+   You should see: The last row of the card is **Unobserved task exceptions: no log flush per exception; one full entry, then one count line per 10 s window — flagUnobservedRateLimit (next start)**, and it is ON.
 2. Close Spixi. Run this line.
    ```
    $T = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer"; New-Item -ItemType Directory -Force $T | Out-Null; $f = "$T\idlefix-win-build.txt"; Copy-Item "$env:USERPROFILE\Documents\Spixi\ixian.log" $f -Force; (Select-String -Path $f -SimpleMatch "[FLAGS] idlefix unobservedlimit=1").Count
@@ -113,7 +113,7 @@ Result: Pass / Fail / N/A · note:
 The ring that shows while a chat loads now turns 8 times (about 6 seconds) and stops; it turns again when a chat is attached and its messages are not shown yet. A normal open looks as before: the ring (often too short to see), then the conversation.
 
 1. Wait 5 seconds. Press **Ctrl+F5**. Make the window narrow (one column: the chats list only). Stay on Chats for 10 seconds. Open a chat with many messages.
-   You should see: The chat opens as before: a TURNING ring (if you see it at all), then the conversation. Never a ring that stands still, never an empty white or dark box.
+   You should see: The chat opens as before: a TURNING ring (if you see it at all), then the conversation. Never an empty white or dark box. A ring that stops after about 6 seconds of a very slow open is expected (not a fail); write it in the note.
 2. Go back to Chats. Make the window wide (the split view: the chats list and the chat side by side). Wait 10 seconds. Open another chat. Then open a third chat.
    You should see: Each chat opens in the right pane as before: a turning ring (if seen), then the conversation.
 3. Close Spixi.
@@ -125,14 +125,14 @@ Result: Pass / Fail / N/A · note:
 
 The switch is read once per start; the state line is written at every start. A stored 0 acts only in Developer mode (S-NOTE).
 
-1. Wait 5 seconds. Press **Ctrl+F5**. Open Account › Developer › the card "Release flags (a change acts after a restart)". Turn the row **Unobserved task exceptions: no disk write; one full entry, then one count line per 10 s — flagUnobservedRateLimit** **OFF**.
+1. Wait 5 seconds. Press **Ctrl+F5**. Open Account › Developer › the card "Release flags (a change acts after a restart)". Turn the row **Unobserved task exceptions: no log flush per exception; one full entry, then one count line per 10 s window — flagUnobservedRateLimit** **OFF**.
    You should see: The row shows OFF.
 2. Close Spixi. Wait 5 seconds (a start right after a close can leave Spixi with no window). Press **Ctrl+F5**. Wait until Chats shows. Close Spixi. Run this line.
    ```
    $T = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer"; New-Item -ItemType Directory -Force $T | Out-Null; $f = "$T\idlefix-win-sw-off.txt"; Copy-Item "$env:USERPROFILE\Documents\Spixi\ixian.log" $f -Force; (Select-String -Path $f -SimpleMatch "[FLAGS] idlefix unobservedlimit=" | Select-Object -Last 1).Line
    ```
    You should see: The line `[FLAGS] idlefix unobservedlimit=0` (the last state line of the log).
-3. Wait 5 seconds. Press **Ctrl+F5**. Open Account › Developer › the card "Release flags (a change acts after a restart)". Turn the row **Unobserved task exceptions: no disk write; one full entry, then one count line per 10 s — flagUnobservedRateLimit** **ON**. Close Spixi. Wait 5 seconds (a start right after a close can leave Spixi with no window). Press **Ctrl+F5**. Wait until Chats shows. Close Spixi. Run this line.
+3. Wait 5 seconds. Press **Ctrl+F5**. Open Account › Developer › the card "Release flags (a change acts after a restart)". Turn the row **Unobserved task exceptions: no log flush per exception; one full entry, then one count line per 10 s window — flagUnobservedRateLimit** **ON**. Close Spixi. Wait 5 seconds (a start right after a close can leave Spixi with no window). Press **Ctrl+F5**. Wait until Chats shows. Close Spixi. Run this line.
    ```
    $T = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer"; New-Item -ItemType Directory -Force $T | Out-Null; $f = "$T\idlefix-win-sw-on.txt"; Copy-Item "$env:USERPROFILE\Documents\Spixi\ixian.log" $f -Force; (Select-String -Path $f -SimpleMatch "[FLAGS] idlefix unobservedlimit=" | Select-Object -Last 1).Line
    ```
@@ -143,7 +143,7 @@ Result: Pass / Fail / N/A · note:
 ### W-END — As before  (`set-up` · switch: none)
 
 1. Wait 5 seconds. Press **Ctrl+F5**. Open Account › Developer › the card "Release flags (a change acts after a restart)".
-   You should see: The row **Unobserved task exceptions: no disk write; one full entry, then one count line per 10 s — flagUnobservedRateLimit** is ON.
+   You should see: The row **Unobserved task exceptions: no log flush per exception; one full entry, then one count line per 10 s window — flagUnobservedRateLimit** is ON.
 2. Developer mode as S-NOTE noted. Close Spixi.
    You should see: The settings are as before the walk.
 
@@ -198,7 +198,7 @@ Result: Pass / Fail / N/A · note:
 ### A-BUILD — Is this the new build? (phone)  (`idlefix item 2 (the exception log)` · switch: flagUnobservedRateLimit)
 
 1. Open Account › Developer › the card "Release flags (a change acts after a restart)".
-   You should see: The last row is **Unobserved task exceptions: no disk write; one full entry, then one count line per 10 s — flagUnobservedRateLimit (next start)**, and it is ON.
+   You should see: The last row is **Unobserved task exceptions: no log flush per exception; one full entry, then one count line per 10 s window — flagUnobservedRateLimit (next start)**, and it is ON.
 2. Run this line. It stops Spixi and empties the log.
    ```
    adb -d shell am force-stop com.ixilabs.spixi.dev; adb -d logcat -c
@@ -226,7 +226,7 @@ The first tap comes before the hidden spare chat page is ready (or while it warm
    ```
    You should see: It ends without an error.
 2. Open Spixi by hand. As soon as the chats list shows, tap the first chat (within about 2 seconds).
-   You should see: The chat opens as before: a TURNING ring (if you see it at all), then the conversation. Never a ring that stands still, never an empty box.
+   You should see: The chat opens as before: a TURNING ring (if you see it at all), then the conversation. Never an empty box. A ring that stops after about 6 seconds of a very slow open is expected (not a fail); write it in the note.
 3. Go back to Chats. Wait 10 seconds. Open the same chat again.
    You should see: The same: a turning ring (if seen), then the conversation.
 4. Go back to Chats. Run this line at once. It prints the last two open lines.
@@ -260,9 +260,9 @@ The phone is the Galaxy A52s on the cable. The script stops and starts Spixi, ta
 
 1. Run this line. It keeps the result of 2026-12-06 under a new name (only the first time).
    ```
-   $d = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\Claude outputs\_transfer"; if (Test-Path "$d\battery-a52s-3-before-idlefix.txt") { 'already kept' } else { Copy-Item "$d\battery-a52s-3.txt" "$d\battery-a52s-3-before-idlefix.txt"; 'kept' }
+   $d = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\Claude outputs\_transfer"; if (Test-Path "$d\battery-a52s-3-before-idlefix.txt") { 'already kept' } elseif (Test-Path "$d\battery-a52s-3.txt") { Copy-Item "$d\battery-a52s-3.txt" "$d\battery-a52s-3-before-idlefix.txt"; 'kept' } else { 'no earlier result' }
    ```
-   You should see: It prints **kept** or **already kept**.
+   You should see: It prints **kept**, **already kept** or **no earlier result**. The script lives in the transfer folder of the Spixi folder (the main chat's card M-1).
 2. Do not touch the phone from now on. Run the script line.
    ```
    powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\Claude outputs\_transfer\battery-a52s-3.ps1"
@@ -286,9 +286,9 @@ With no network, the connection tries time out in the background; each abandoned
    You should see: 2 minutes have passed.
 3. Run this line at once (adb works over the cable in flight mode).
    ```
-   $T = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer"; New-Item -ItemType Directory -Force $T | Out-Null; $f = "$T\idlefix-android-blog.txt"; adb -d logcat -d -v time -s DOTNET | Out-File -Encoding utf8 $f; $t = @(Select-String -Path $f -SimpleMatch "were not observed" | ForEach-Object { [datetime]::ParseExact($_.Line.Substring(0, 18), "MM-dd HH:mm:ss.fff", $null) }); $g = 999; for ($i = 1; $i -lt $t.Count; $i++) { $x = ($t[$i] - $t[$i - 1]).TotalSeconds; if ($x -lt $g) { $g = $x } }; "full=" + $t.Count + " countLines=" + (Select-String -Path $f -SimpleMatch "Unobserved task exceptions:").Count + " minGapSeconds=" + [math]::Round($g, 1)
+   $T = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer"; New-Item -ItemType Directory -Force $T | Out-Null; $f = "$T\idlefix-android-blog.txt"; adb -d logcat -d -s DOTNET | Out-File -Encoding utf8 $f; $ci = [Globalization.CultureInfo]::InvariantCulture; $t = @(Select-String -Path $f -SimpleMatch "were not observed" | ForEach-Object { $m = [regex]::Match($_.Line, "(\d\d-\d\d \d\d:\d\d:\d\d\.\d{4})\|error\|"); if ($m.Success) { [datetime]::ParseExact($m.Groups[1].Value, "MM-dd HH:mm:ss.ffff", $ci) } }); $g = 999; for ($i = 1; $i -lt $t.Count; $i++) { $x = ($t[$i] - $t[$i - 1]).TotalSeconds; if ($x -lt $g) { $g = $x } }; "full=" + $t.Count + " countLines=" + (Select-String -Path $f -SimpleMatch "Unobserved task exceptions:").Count + " minGapSeconds=" + [math]::Round($g, 1)
    ```
-   You should see: `full=… countLines=… minGapSeconds=…`. Pass: **full is 0 or 1**, or **minGapSeconds is 10 or more** (no two full entries less than 10 seconds apart). full=0: N/A. Write the line in the note.
+   You should see: `full=… countLines=… minGapSeconds=…` (the times are Spixi's own log stamps, not the logcat times). Pass: **full is 0 or 1**, or **minGapSeconds is 10 or more** (no two full entries less than 10 seconds apart). full=0: N/A. Write the line in the note.
 4. Turn flight mode OFF. Open Spixi.
    You should see: Spixi connects again (the title shows no "connecting" after a short time).
 
@@ -298,7 +298,7 @@ Result: Pass / Fail / N/A · note:
 
 The switch is read once per start; the state line is written at every start. Each count line runs AT ONCE after its steps (the small log buffer).
 
-1. Open Account › Developer › the card "Release flags (a change acts after a restart)". Turn the row **Unobserved task exceptions: no disk write; one full entry, then one count line per 10 s — flagUnobservedRateLimit** **OFF**.
+1. Open Account › Developer › the card "Release flags (a change acts after a restart)". Turn the row **Unobserved task exceptions: no log flush per exception; one full entry, then one count line per 10 s window — flagUnobservedRateLimit** **OFF**.
    You should see: The row shows OFF.
 2. Run this line. It stops Spixi and empties the log.
    ```
@@ -321,7 +321,7 @@ Result: Pass / Fail / N/A · note:
 ### A-END — As before  (`set-up` · switch: none)
 
 1. Open Account › Developer › the card "Release flags (a change acts after a restart)".
-   You should see: The row **Unobserved task exceptions: no disk write; one full entry, then one count line per 10 s — flagUnobservedRateLimit** is ON.
+   You should see: The row **Unobserved task exceptions: no log flush per exception; one full entry, then one count line per 10 s window — flagUnobservedRateLimit** is ON.
 2. Account › Privacy: App lock as T-A0 noted. Developer mode as T-A0 noted.
    You should see: The settings are as before the walk.
 

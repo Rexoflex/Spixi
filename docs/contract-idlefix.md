@@ -92,7 +92,8 @@ for it; builder-b: `dev.html` and what changes for it). The lead runs `build-she
   gains no wake-up; a count that no later exception follows is not written (accepted, stated in the packet).
   `countLine(n)`: fixed words and the number only — no exception text, no address.
 - The clock: `Environment.TickCount64` (milliseconds; monotonic on every target — a sleep or a wall-clock change cannot turn
-  it back; the report, Q3: Core's 10-second rule fails on wall-clock time). A value below the window start opens a new window.
+  it back; the report, Q3: Core's 10-second rule fails on wall-clock time). A value below the window start opens a new window. On Android, iOS and Mac it counts awake time only (review round 1):
+  a window can span a device sleep, so the count line names no time span (`… more in the same window, not logged in full`).
 - The handler body: ONE statement in the existing `try` — `UnobservedLogRules.Shared.handle(UnobservedFlags.RateLimit,
   Environment.TickCount64, () => unobservedTaskExceptionEventArgs.Exception.ToString(), s => Logging.error(s), Logging.flush);`
   — the line `Logging.flush();` goes, so `App.xaml.cs` shrinks by one line (R6). The existing `try { } catch { }` stays: the
@@ -146,4 +147,4 @@ Item 1 has no switch (#2338 (3)): nothing for stage 2.
 | Item | Attempt | Model | Result | Next |
 |---|---|---|---|---|
 | 1 | 1 | Opus | built; the joined call line turned the inline pin L1·12 red | the lead: the call on its own line (attempt 1, same agent) → green |
-| 2 | 1 | Opus | built; R1 +32 against +30 | the lead folded the `lock` block onto one line (−3) → +29 |
+| 2 | 1 | Opus | built; R1 +32 against +30 | the lead folded the `lock` block onto one line → +28 (`size-count --base 5b12266b`) |

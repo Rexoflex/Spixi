@@ -7,7 +7,7 @@ round 1. The VERDICT is written back into § 5 when the loop closes (#660).
 | Item | What landed | Where (files) | DECISIONS |
 |---|---|---|---|
 | 1 · the boot spinner (the batch's ONE risky thing: the first paint of the chat page) | the spinner of the chat page turns 8 times (6.4 s) and stops; `onChatScreenReady` with a peer and the first render not done puts a fresh copy of the spinner node in place, so a slow open after attach shows a moving ring again; no switch (#2338 (3)) | `src/shells/chat.html` (the rule `:333-338`, the helper `restartBootSpinner` `:6338-6342` beside `armFirstPaintFallback`, one call line `:7583` in `onChatScreenReady` after the unchanged base line) + the built shell | #2351 |
-| 2 · no disk write per unobserved task exception | behind its own switch `UnobservedFlags.RateLimit` (`flagUnobservedRateLimit`, default ON, a stored 0 acts in dev mode only): the first exception of a 10 s window is logged in full as before, each further one is only counted, the next call after the window writes ONE count line; never `Logging.flush()`; OFF = today's two calls; a Developer row | `Spixi/Utils/UnobservedLogRules.cs` (new), `Spixi/App.xaml.cs` (the handler body only), `Spixi/Utils/SpixiFlags.cs` (a new last class + one call in `init()`), `Spixi/Utils/SwitchRowRules.cs` (one row), `src/shells/dev.html` (one row) + the built shell | #2352 |
+| 2 · no disk write per unobserved task exception | behind its own switch `UnobservedFlags.RateLimit` (`flagUnobservedRateLimit`, default ON, a stored 0 acts in dev mode only): the first exception of a 10 s window is logged in full as before, each further one is only counted, the next call after the window writes ONE count line; never `Logging.flush()`; OFF = today's two calls; a Developer row | `Spixi/Utils/UnobservedLogRules.cs` (new), `Spixi/App.xaml.cs` (the handler body only), `Spixi/Utils/SpixiFlags.cs` (a new last class + one call in `init()`), `Spixi/Utils/SwitchRowRules.cs` (one row), `src/shells/dev.html` (one row; the second argument of `setFlagsDevSafety` is checked against `SWITCH_ROWS.length` in place of a fixed six — it also governs the six rows of `mediagate2`) + the built shell | #2352 |
 | proofs | pins `scripts/pins-idlefix/**`, csh tests, re-based pins | `scripts/**` | #2353 |
 
 Not built, and why: the parked Account page that can animate while hidden (#2338 (4): measure only; `settings.html` is out of
@@ -40,7 +40,10 @@ research rejects `IsVisible` and `CHAT_SPARE_ENABLED`).
   A-IDLE · a count with no later exception is not written (no timer, by design) · the comments that still say "six" rows in
   files of earlier batches (`SwitchRowRules.cs` head, `DevPage.xaml.cs:280`, `:427`, `csh.csproj`): left unchanged so that
   the shared lines of merge train 5 stay as small as possible (the addendum § 3); a later docs batch can word them without a
-  count.
+  count — also the `positionsArg` doc comment of `SwitchRowRules.cs` (`"a,b,c,d,e,f"`), the `pins-mediagate2` registration
+  comment of `scripts/smoke-test.mjs` ("the six Developer rows") and the texts of P137 ("six digits", "all six") (review
+  round 1) · the restart is unconditional: a ring that still turns jumps back to angle 0 once (invisible on a staged open;
+  #2351) · the three commits before `c13aad56` are red on the size row of the built `chat.html` (no history rewrite; #2354).
 
 ## 5 · Verdict
 (written when the loop closes)

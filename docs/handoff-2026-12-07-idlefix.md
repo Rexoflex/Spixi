@@ -28,7 +28,7 @@ chat gives the next block; it writes the next prompt.
 ## 1 · What this session did
 | Item | Result | Evidence | DoD row |
 |---|---|---|---|
-| 1 the boot spinner | 8 turns (6.4 s) and stop; a fresh copy of the node turns again at `onChatScreenReady` with a peer before the first render; the look of a normal open is unchanged (render pair pixel-equal, light and dark) | `src/shells/chat.html:333-340`, `:6338-6342`, `:7583`; pin `pins-idlefix/a-spin`; `breaks-a.mjs` 10 / 10; #2351 | — |
+| 1 the boot spinner | 8 turns (6.4 s) and stop; a fresh copy of the node turns again at `onChatScreenReady` with a peer before the first render; the look of a normal open is unchanged (render pair pixel-equal, light and dark) | `src/shells/chat.html:333-340`, `:6338-6342`, `:7583`; pin `pins-idlefix/a-spin`; `breaks-a.mjs` 16 / 16; #2351 | — |
 | 2 the exception log | switch `UnobservedFlags.RateLimit` ON: no flush; one full entry per 10 s window; one count line by the next exception after the window; OFF = the old two calls; a seventh Developer row | `Spixi/App.xaml.cs:1598`; `Spixi/Utils/UnobservedLogRules.cs`; `Spixi/Utils/SpixiFlags.cs:298`, `:1209-1226`; `SwitchRowRules.cs:16`; `src/shells/dev.html:277`, `:443-445`; csh `UnobservedLogTests`, `SwitchRowTests`; pins `b-cs`, `b-dev`; `breaks-b.mjs` 31 / 31; #2352; P139 | — |
 
 ## 2 · Walk

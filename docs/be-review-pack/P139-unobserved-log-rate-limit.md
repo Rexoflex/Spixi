@@ -7,7 +7,8 @@
 **Look here first:** `Spixi/App.xaml.cs` `TaskSchedulerOnUnobservedTaskException` (the body is one call) ·
 `Spixi/Utils/UnobservedLogRules.cs` (new, pure: the window, the count, the count line) · `Spixi/Utils/SpixiFlags.cs` the class
 `UnobservedFlags` (the last class) and its call at the top of `SpixiFlags.init()` · `Spixi/Utils/SwitchRowRules.cs` (the seventh
-row) · `src/shells/dev.html` `SWITCH_ROWS`.
+row) · `src/shells/dev.html` `SWITCH_ROWS` and `setFlagsDevSafety` (its second argument is now checked against the row
+count, `SWITCH_ROWS.length`, in place of a fixed six: as strict, each value exactly 0 or 1, anything else shows no row).
 
 **DECISIONS:** #2352 (this item) · rulings #2335 (1) and #2338 (2) (Damir 2026-12-06: "No write + rate limit"; quoted in the
 session prompt, not in the repo) · #1312 / #1478 (own switch, the old path as the fallback) · P137 (the Developer rows).
@@ -22,27 +23,37 @@ forced disk write (the battery research, Q3 and Q6; lever 4).
 ## What changes (the switch ON, the default)
 - No `Logging.flush()` from this handler.
 - The first exception of a 10-second window is logged in full, exactly as before (`Logging.error(exception.ToString())`).
-- Each further exception inside the window is only counted; its text is not even built.
+- Each further exception inside the window is only counted; its text is not even built. The rule does not compare
+  exceptions: ANY unobserved exception inside the window is counted, also one of another cause in the same finalizer pass.
 - The next exception after the window first writes ONE line for the window that ended —
-  `Unobserved task exceptions: <n> more within 10 s, not logged in full` (fixed words and a number: no exception text, no
+  `Unobserved task exceptions: <n> more in the same window, not logged in full` (fixed words and a number: no exception text, no
   address) — then its own full entry, and opens a new window.
 - No timer and no thread: an idle app gains no wake-up. So a count that no later exception follows is never written (stated, by
   design).
 - The clock is `Environment.TickCount64` (monotonic: a sleep or a wall-clock change cannot turn it back; a value below the window
-  start opens a new window). The window state is under one lock; the handler runs on any thread (mostly the finalizer thread).
+  start opens a new window). On Android, iOS and Mac it counts awake time only (Windows counts sleep too), so a window can span
+  a device sleep: that only counts more, it never writes more, and the count line names no time span. The window state is under one lock; the handler runs on any thread (mostly the finalizer thread).
   The handler's existing `try { } catch { }` stays, so it never throws.
 - One state line per start: `[FLAGS] idlefix unobservedlimit=<0|1>`.
 
 ## What you lose, what you keep
-- **Lose:** the full text of exceptions 2 to n of a burst (their count stays), and the forced write: a crash right after an
-  unobserved exception may lose the last queued log lines that the old flush would have written. (A crash goes through
-  `CurrentDomainOnUnhandledException`, which keeps its own flush — unchanged.)
+- **Lose:** the full text of every exception after the first one of a window, of ANY kind (their count stays; which one of a
+  finalizer pass is logged in full is not chosen), and the forced write. The forced write matters only for an end of the
+  process that does not pass the managed crash handler (an OS kill in the background, a native crash): the lines queued in the
+  last moment can be lost, bounded by the log thread's own flush about every 2 s (Ixian-Core `Meta/Logging.cs:296-306`). A
+  managed crash goes through `CurrentDomainOnUnhandledException`, which keeps its own flush — unchanged.
 - **Keep:** the first full text of every burst, the count of the rest, the switch (Developer row "Unobserved task exceptions …"
   OFF + a restart = the old path), and every other log line.
 
 ## The switch OFF
 `UnobservedLogRules.handle` with `on = false` calls `error(text())` then `flush()` for every exception — today's two calls in
 today's order (the harness test proves the order and that no count line or window exists).
+
+## Recorded, not changed
+- A stored 0 of `flagUnobservedRateLimit` survives leaving Developer mode: `ixian:disableDevMode`
+  (`HomePage.xaml.cs:1903-1921`) removes the keys of the S16 and perfb1 switches only — the gap P137 records for its six rows
+  holds for this seventh key too. The effect is the old path (more log, the flush), and it needs Developer mode both times. The
+  fix belongs in the leave-dev-mode path (outside this batch's file areas) — a later item.
 
 ## What it does not do
 - It does not mark the exceptions observed (`SetObserved()`): on .NET 5 and later an unobserved task exception never ends the

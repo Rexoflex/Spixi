@@ -26,6 +26,8 @@
  * DELIBERATE BREAKS (#802): scripts/pins-mediagate/breaks.mjs (p1 … p4), one edit each in a full copy of the tree.
  * Re-based for the Developer rows (2026-12-04): b2 `namers` also allows Spixi/Utils/SwitchRowRules.cs when it names MediaAutoFlags ONCE,
  * as `MediaAutoFlags.AutoWordKey` (the row's store key: no read of the switch, no word); rule unchanged.
+ * Re-based: b3 `last` — MediaWordFlags follows MediaAutoFlags and is COMPLETE (its closing brace is followed by the namespace's, or by the whole
+ * NetPauseFlags class and then the namespace's); nothing else stands between or after; rule unchanged.
  * Re-based for the fail-closed word (2026-12-06, after a look at the diff): the chat partial SingleChatPage.MediaWord.cs no
  * longer names MediaAutoFlags (it sends the word the Settings partial gives it), so b2 `namers` drops it from the closed
  * list — a tighter door; rule unchanged. */
@@ -90,6 +92,7 @@ export default async function (h) {
   const nB = norm(block);
   const at = FLAGS.indexOf('public static class MediaAutoFlags');
   const wordBlock = bodyOf(FLAGS, 'public static class MediaWordFlags');   // the one type that follows (see the re-base note at b2)
+  const netBlock = bodyOf(FLAGS, 'public static class NetPauseFlags');   // the class after it, when the file holds one (the network pause switch)
   const b3 = {
     found: block.length > 200,
     capWord: norm(exprOf(block, 'public static string capWord(bool switchOn, bool loadPictures)')) === '=> !switchOn ? "" : loadPictures ? ",mediaAutoOn" : ",mediaAutoOff";',
@@ -100,7 +103,9 @@ export default async function (h) {
     line: norm(exprOf(block, 'public static string flagsLine(int b)')) === '=> "[FLAGS] mediagate autoword=" + (b & 1);',
     noPush: !/sendUiCommand|sendBuiltCommand|executeUiCommand/.test(block),
     last: at > 0 && block.length > 0 && wordBlock.length > 0
-      && FLAGS.slice(FLAGS.indexOf(block, at) + block.length).replace(/\s+/g, '') === ('public static class MediaWordFlags' + wordBlock + '}').replace(/\s+/g, ''),
+      && FLAGS.slice(FLAGS.indexOf(block, at) + block.length).replace(/\s+/g, '').startsWith(('public static class MediaWordFlags' + wordBlock).replace(/\s+/g, ''))
+      && [''].concat(netBlock.length ? ['public static class NetPauseFlags' + netBlock] : []).some((tail) => FLAGS.slice(FLAGS.indexOf(block, at) + block.length).replace(/\s+/g, '')
+        === ('public static class MediaWordFlags' + wordBlock + tail + '}').replace(/\s+/g, '')),
   };
   ok(F(b3).length === 0, T + ' b3 block: MediaAutoFlags — capWord is `!switchOn ? "" : loadPictures ? ",mediaAutoOn" : ",mediaAutoOff"`; the block reads devMode and its own key through S16PassRules.effectiveFlag, writes no preference and no file, logs ONE line (flagsLine: fixed words + one bit), pushes nothing, and only the MediaWordFlags class follows it in the namespace — failing: ' + JSON.stringify(F(b3)));
 

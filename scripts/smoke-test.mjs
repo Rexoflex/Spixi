@@ -25111,8 +25111,9 @@ console.log('P2 (#708): the push-provider opt-out — row, latch, verb, apply');
      && !/^Off:/.test(subOf(withIos)) && !/^Off:/.test(subOf(withAnd)),
     '★★ #735 §9 EXECUTED: the OneSignal SUB is the same state-neutral sentence on iOS and Android — it says what the switch does, never "Off: …" under a switch that is on');
   ok(/open Spixi/.test(offIos.textContent) && !/checks for new messages/.test(offIos.textContent)
-     && /checks for new messages/.test(offAnd.textContent) && !/open Spixi/.test(offAnd.textContent),
-    '★★ #708 EXECUTED (re-based): with the switch OFF the NOTE names the platform cost — iOS "when you open Spixi", Android "checks for new messages itself" — the #712 claim boundaries moved, they did not vanish');
+     && /open Spixi/.test(offAnd.textContent) && !/checks for new messages/.test(offAnd.textContent)
+     && offIos.textContent === offAnd.textContent,
+    '★★ #708 EXECUTED (re-based, #2341 (2)): with the switch OFF the NOTE is the same on both platforms — "when you open Spixi", never "checks for new messages itself" (nothing arrives in the background with the push off) — the #712 claim boundaries moved, they did not vanish');
   {
     /* ★ #1050 RE-BASE (Damir PR.17): the display rows share ONE card (#735 §9 sheet 3b, held); the OneSignal row is its
        OWN card, and its note is that card's FOOTNOTE — the next sibling of the card inside the card's wrap, never inside a card. */
@@ -25180,10 +25181,12 @@ console.log('P2 (#708): the push-provider opt-out — row, latch, verb, apply');
      what happens per state). The four remaining keys keep the property; the retired one must be GONE, not orphaned. */
   ok(!/^  notifPushProviderSub: "/m.test(rdF('src/strings/en-us.js')) && !/"notifPushProviderSub":/.test(rdF('src/strings/de-de.json')),
     '★ #1041: the retired OneSignal sub key is gone from en-us and the drafts (no orphan translation)');
-  for (const k of ['notifPushProvider', 'notifPushProviderOn', 'notifPushProviderOffAndroid', 'notifPushProviderOffIos']) {
+  for (const k of ['notifPushProvider', 'notifPushProviderOn', 'notifPushProviderOffIos']) {
     ok(new RegExp('^  ' + k + ': "', 'm').test(rdF('src/strings/en-us.js')) && new RegExp('"' + k + '":').test(rdF('src/strings/de-de.json')),
       '#708 [i18n]: ' + k + ' is extracted into en-us and drafted (de-de as the probe; verify-locales holds the other eleven)');
   }
+  ok(!/notifPushProviderOffAndroid/.test(rdF('src/strings/en-us.js')) && !/notifPushProviderOffAndroid/.test(rdF('src/strings/de-de.json')) && !/notifPushProviderOffAndroid/.test(stripCode(rdF('src/components/settings-screens.js'))),
+    '★ #2341 (2): the Android-only OFF note key is gone from en-us, de-de and the component (one OFF note for both platforms)');
   ok(!/notifPushProviderSubAndroid|notifPushProviderSubIos/.test(rdF('src/strings/en-us.js')) && !/notifPushProviderSubAndroid|notifPushProviderSubIos/.test(stripCode(rdF('src/components/settings-screens.js'))),
     '★ Session I (#735 §9): the "Off: …" sub keys are GONE from the dictionary and the component — a sub that names a state under a switch in the other state was the confusion');
 }
@@ -25264,9 +25267,10 @@ console.log('#711 / #712: floating composer + the notifications sub-labels');
   const offI = mk({ platform: 'ios', pushProvider: false }).querySelector('.c-settings-notifs__push-note');
   ok(on && /push token/.test(on.textContent) && /never sees your messages/.test(on.textContent) && on.getAttribute('aria-live') === 'polite',
     '★★ #712 EXECUTED: ON → the note says what OneSignal receives (a push token, the IP) and what it never sees (messages, contacts), in a polite live region');
-  ok(offA && /unsubscribed there/.test(offA.textContent) && /checks for new messages itself/.test(offA.textContent) && /not deleted/.test(offA.textContent)
-     && offI && /when you open Spixi/.test(offI.textContent) && /not deleted/.test(offI.textContent) && !/checks for new messages itself/.test(offI.textContent),
-    '★★ #712 EXECUTED: OFF → the note says the device is unsubscribed, what delivery becomes on THIS platform, and — honestly — that OneSignal\'s existing record is NOT deleted by the switch');
+  ok(offA && /unsubscribed there/.test(offA.textContent) && /when you open Spixi/.test(offA.textContent) && /not deleted/.test(offA.textContent) && !/checks for new messages itself/.test(offA.textContent)
+     && offI && /unsubscribed there/.test(offI.textContent) && /when you open Spixi/.test(offI.textContent) && /not deleted/.test(offI.textContent) && !/checks for new messages itself/.test(offI.textContent)
+     && offA.textContent === offI.textContent,
+    '★★ #712 EXECUTED (re-based, #2341 (2)): OFF → the note says the device is unsubscribed, what delivery becomes (nothing until Spixi is opened, the same on both platforms), and — honestly — that OneSignal\'s existing record is NOT deleted by the switch');
   ok(!mk({ platform: 'android', pushProvider: true, onPushProvider: undefined }).querySelector('.c-settings-notifs__push-note'),
     '#712: no row → no note');
 }
@@ -42691,6 +42695,7 @@ for (const mod of ['a-store']) await (await import(new URL('./pins-winstore/' + 
 for (const mod of ['a-shell', 'b-page']) await (await import(new URL('./pins-mediagate/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // mediagate: a = the chat shell's gate for remote pictures (the BUILT chat.html, real pushes, an in-memory page store): closed before the first setCaps, C#'s word mediaAutoOn / mediaAutoOff from the setCaps list only, Off wins, the stricter of the word and the page key, a list with neither word = the key alone, one tap loads one tile, one re-render when a setCaps changes the gate · b = the C# call site and the MediaAutoFlags block (source text, limits in its head; the rule runs in csh MediaAutoTests)
 for (const mod of ['a-strip', 'b-escape', 'c-sweep']) await (await import(new URL('./pins-codeqlfix/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the shared comment strip (fixed point), the full RegExp escape, and a sweep: no one-pass <!-- strip in the smoke or the pins, no shell call in the smoke
 for (const mod of ['a-settings', 'a-chat', 'a-cs', 'b-dev', 'b-cs']) await (await import(new URL('./pins-mediagate2/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the Settings word and the Developer rows: a-settings = the BUILT settings shell's "Load pictures and GIFs" row from C#'s word (mediaAutoOn / mediaAutoOff on its setCaps list; Off before the first list; a pick sends the word, only the user's flip changes it) · a-chat = an OPEN conversation of the BUILT chat shell takes a re-sent word (on → off, off → on, one re-render, no rebuild when nothing changes) · a-cs = the Settings partial, the chat partial and the MediaWordFlags block (source text, limits in its head; the rule runs in csh MediaWordTests) · b-dev = the six Developer rows of the BUILT dev shell (the second argument of setFlagsDevSafety, one verb per tap) · b-cs = the DevPage branch and push and SwitchRowRules (source text; the rule runs in csh SwitchRowTests)
+for (const mod of ['a-cs', 'b-note']) await (await import(new URL('./pins-bgpause/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the network pause in the background (Android) and the push-off note: a-cs = the four lifecycle hooks and the switch-OFF path by hash, the forbidden calls, the compile guard, the dev fence, the transfer read, the switch block, the Developer row (source text, limits in its head; a8c on the BUILT dev shell; the rules run in csh NetPauseTests) · b-note = the BUILT settings shell: the same "off" note on Android and the iPhone, the retired key gone
 
 /* #334 — baseline-honest summary. A run whose failures are exactly the KNOWN set prints
  * BASELINE OK + exit 0. Any OTHER failure — or a known one ABSENT (a silent fix: update this

@@ -1,4 +1,4 @@
-# Handoff 2026-12-07 — idlefix: the chat page's boot spinner stops; no disk write per unobserved task exception (WALK-READY, rides merge train 5)
+# Handoff 2026-12-07 — idlefix: the chat page's boot spinner stops; no forced log flush per unobserved task exception (WALK-READY, rides merge train 5)
 
 File name: `docs/handoff-2026-12-07-idlefix.md`. Read this FIRST, then DECISIONS #2351–#2356. Number block of this session:
 #2351–#2360 (used: #2351–#2356; #2357–#2360 stay empty) · lessons L382–L383 (used: both) · packet P139 (used). The main
@@ -15,7 +15,7 @@ chat gives the next block; it writes the next prompt.
   **1156** (= 1142 + 14). The first final run was red on ONE row, the size ceiling of the built `chat.html` (L382, #2354).
 - Checks: `build-shells --check` ✓ · `build-locales --check` ✓ · `size-check` PASS (R2 0, R5 0, R6 0) · R1 +28 (budget +30) ·
   `src/**` +6 (budget +15).
-- Review: review: `docs/review-brief-idlefix.md` § 5 · brief `docs/review-brief-idlefix.md` · models: lead Claude Opus; builders Claude Opus (both items);
+- Review: CLEAN at round 2 (0 MAJOR in both rounds; six readers) · brief `docs/review-brief-idlefix.md` § 5 · models: lead Claude Opus; builders Claude Opus (both items);
   readers Claude Fable 5.2 (security-only; the boot and first-paint path of `chat.html`) and Claude Opus (the C# rule and the
   switch; the pins and the records).
 - ⚠ C# UNCOMPILED: `Spixi/App.xaml.cs` (the body of `TaskSchedulerOnUnobservedTaskException`). The harness compiles
@@ -46,7 +46,7 @@ small change per item.
 ## 4 · Open questions and dials
 | For | Question (with its options) | Blocks |
 |---|---|---|
-| — | none | — |
+| Damir | The pin `pins-idlefix/a-spin` has two recorded gaps (review round 2, reader X): an in-place restart of the spinner (a class or style toggle) and `-webkit-animation … !important` in the spinner rule. Options: (a) add the two checks as a small pin item in merge train 5 (Recommended: two lines and two breaks, tested by the reader); (b) in a later batch; (c) keep them as stated limits. | nothing (the code has neither form) |
 
 ## 5 · Recorded, not changed
 - Comments in files of earlier batches still say "six" rows (`SwitchRowRules.cs` head, `DevPage.xaml.cs:280`, `:427`,

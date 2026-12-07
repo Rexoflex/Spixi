@@ -1,4 +1,4 @@
-# P139 · NO DISK WRITE PER UNOBSERVED TASK EXCEPTION; ONE FULL ENTRY, THEN A COUNT (batch idlefix, item 2)
+# P139 · NO FORCED LOG FLUSH PER UNOBSERVED TASK EXCEPTION; ONE FULL ENTRY, THEN A COUNT (batch idlefix, item 2)
 
 | Risk | Wallet / keys | Bridge change | Switch | Read |
 |---|---|---|---|---|
@@ -40,7 +40,7 @@ forced disk write (the battery research, Q3 and Q6; lever 4).
 - **Lose:** the full text of every exception after the first one of a window, of ANY kind (their count stays; which one of a
   finalizer pass is logged in full is not chosen), and the forced write. The forced write matters only for an end of the
   process that does not pass the managed crash handler (an OS kill in the background, a native crash): the lines queued in the
-  last moment can be lost, bounded by the log thread's own flush about every 2 s (Ixian-Core `Meta/Logging.cs:296-306`). A
+  last moment can be lost, bounded by the log thread's own flush about every 2 s (Ixian-Core `Meta/Logging.cs:297-307`; on Core's wall-clock seconds, so after a clock set-back the bound is the stream buffer until the clock catches up). A
   managed crash goes through `CurrentDomainOnUnhandledException`, which keeps its own flush — unchanged.
 - **Keep:** the first full text of every burst, the count of the rest, the switch (Developer row "Unobserved task exceptions …"
   OFF + a restart = the old path), and every other log line.

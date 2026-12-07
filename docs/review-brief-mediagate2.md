@@ -65,7 +65,7 @@ file areas; P137) · E1 MINOR-2 / E2 NIT-2 (C# sends no word back after the flip
 at HEAD; the first-switch position, held by pin s7) · S NIT-4 (inherited: a flip whose page-store write throws sends nothing) ·
 `src/components/settings-screens.js` comments (outside the file areas).
 
-**Final-tree smoke, try 1 of 2** (`d1f171c9`, the base `a3d501cb` merged in): the run reached its end — 8176 rows, 8175 pass, 1 red =
+**Full smoke, try 1 of 2 on `d1f171c9`** (not the final tree: app code changed after it in `d1c8daa6` and `3218064d`; the base `a3d501cb` merged in): the run reached its end — 8176 rows, 8175 pass, 1 red =
 `fixb4 1 (d)` (`pins-fixb4/a-slide4`, a fixed-wait timing row of a module this batch did not change; alone `pass=6 fail=0` two times of
 two). The split proof of #2179 (2) holds for that tree.
 
@@ -139,12 +139,12 @@ order in s14) · F NIT-2 (s13 pushes `setLastBackup` and `setIgnoredRequests` be
 its word) · E1 NIT (the two-entry shape stated in the head) · E2 NIT-1 (k5 reads the tests through the comment strip; break k5g) · E2
 NIT-2 (`noExit` stated as a belt) · S MINOR / D MINOR-1 (P135: the word is handed to the WebView before the reveal, the stage is
 input-live from the reveal, the guard is script-before-input order in the WebView — for the BE review; the flip case) · D MINOR-2, S
-NIT-2, E2 NIT-3, F NIT-1 (P135 cites `:2543-2567`, #2316 and the handoff the early return `:2554-2557`; the proof line names s12–s14
-and k6) · D MINOR-3 (§ 5 holds the final run below) · S NIT-1, D NIT-2 (the gate row and the handoff name the flip variant) · D NIT-1,
+NIT-2, E2 NIT-3, F NIT-1, E1 NIT-3 (P135 cites `:2543-2567`, #2316 and the handoff the early return `:2554-2557`; the proof line names s12–s14
+and k6) · D MINOR-3 (§ 5 holds the full run on the final tree at the end, after round 5) · S NIT-1, D NIT-2 (the gate row and the handoff name the flip variant) · D NIT-1,
 3–8 (contract, status log, #2323, P136 log, handoff evidence, § 2, the inherited dev-row note in P135).
 Numbers after the round 4 fixes (`91ef6239`): `pins-mediagate2` 36 rows (pass 36; the new checks are keys of s13 / s14), `breaks-a`
 75 (t24, k5g new; the last full run 74 / 75 — break h4 of the untouched `a-chat` row missed two keys late in the 45-minute run, its
 `setTimeout(renderLog, 0)`, and was red for exactly its reason alone three times of three), CSH `pass=1142 fail=0`, `build-shells
---check` ✓. No app code changed after round 3.
+--check` ✓. No app code changed after round 4 (the last app change is `3218064d`, after round 3).
 
 **Round 5**: (written when it closes)

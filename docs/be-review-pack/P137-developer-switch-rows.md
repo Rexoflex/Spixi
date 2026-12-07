@@ -13,7 +13,7 @@
 polarity).
 
 ## The rows
-| Name (`data-flag`, verb name) | Key | Switch | Label (fixed English; each ends "(next start)") |
+| Name (`data-flag`, verb name) | Key | Switch | Label (fixed English; each ends with "next start)") |
 |---|---|---|---|
 | `mediaautoword` | `flagMediaAutoWord` | `MediaAutoFlags.AutoWord` (P134) | "Load pictures word to chats — flagMediaAutoWord (not the voice and paste row; next start)" |
 | `mediasettings` | `flagMediaSettingsWord` | `MediaWordFlags.SettingsWord` (P135) | "Settings row shows the Load pictures value of C# — flagMediaSettingsWord (next start)" |
@@ -37,7 +37,8 @@ Polarity: 1 = the switch ON = the new path (the newest family, Session Safety). 
 
 ## What it does not do
 - It adds no row for any other switch, and it changes no switch's default: absent = ON for all six.
-- It is not a door for a store build: a stored 0 acts only in dev mode (`S16PassRules.effectiveFlag`) and every switch reads its
+- It is not a door without Developer mode: the rows compile into every build, a store build too (no `#if`), and a user who
+  turns Developer mode on can store a 0; a stored 0 acts only while Developer mode is on (`S16PassRules.effectiveFlag`) and every switch reads its
   key once per process.
 
 ## Recorded, not changed

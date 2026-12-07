@@ -52,8 +52,9 @@ warm-parked phone document, which never ran its exit, the base handler rebuilt t
 its `autoSave()` could flush a dirty edit with no user act; `settings.html` `setCaps` returns after the in-place move for such a
 list; a screen that `onRepresented` rebuilds reads the word through `mediaRowOn()`). With the switch OFF the
 word is `""` and nothing is sent (the old path). C# hands the pushes to the WebView in call order — the word, `setCapDev`, then
-`onRepresented` — before the stage is revealed (`SpixiContentPage.cs:1577-1586`; from the main thread the deliveries run inline,
-`:682-688`). The parked Account pane does not slide, so the stage is input-live in the same turn it becomes visible
+`onRepresented` — before the stage is revealed (`SpixiContentPage.cs:1577-1586`; from the main thread the deliveries run inline:
+`:634-646` `evaluateJavascript` → `MainThread.BeginInvokeOnMainThread`, which MAUI runs inline on the main thread — a framework
+rule, assumed here; `:670-673`, the comment `:682-688`). The parked Account pane does not slide, so the stage is input-live in the same turn it becomes visible
 (`:1587-1591`, `:6237`); nothing in C# blocks input until the word has run. The guard is the order inside the WebView: a script
 handed over before the reveal runs before a later input. If an input could still come first (for the BE review): a pick would
 carry the old word (it needs the auto-download sheet open), and a flip on the mounted Privacy row would be followed by the older
@@ -107,7 +108,7 @@ with the cap, the word becomes `next` and `sendAutoDl` carries it.
   flip was an Off; until then the next pick sends
   the flipped value again, the user's own choice). A flip whose page-store write throws fails back and sends nothing
   (inherited; with C# as the source an Off could be sent anyway — a later item).
-- With no `setCaps` at all (a lost push, a browser preview) the row stays Off and a flip writes the key only (no cap).
+- With no `setCaps` at all (a lost push, a browser preview) the row reads Off at every build, and a flip moves the switch and writes the key only (no cap, nothing sent; unreachable in the app: `onLoad` always sends the list).
 - The in-place move finds the media switch as the first switch of `.c-settings-privacy` (the component always builds it
   first; pin `a-settings` s11 checks that no other switch of the hub or the Notifications screen moves, phone and pane; s7 checks that no other switch moves in the phone layout; in the pane layout it checks the in-place
   move only).

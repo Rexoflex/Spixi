@@ -59,7 +59,8 @@ Outcome: a user who set "Load pictures and GIFs" Off sees Off in Settings on an 
 - The comment of `src/components/settings-screens.js:966-987` still calls the media row frontend-only (outside the file areas).
 - R1 +94 against +70 (#2322: the review fixes, counted without packing).
 - The re-present word: C# hands the word to the WebView before the reveal; the stage is input-live from the reveal, so the
-  guard is script-before-input order in the WebView (for the BE review); an input that came first would meet the old word; no walk card makes a parked re-present with a changed copy (pins s12, s13 and k6 hold it; P135).
+  guard is script-before-input order in the WebView (for the BE review); an input that came first would meet the old word (a flip there is moved back by the older word: row On, C#'s copy Off, key
+  `'off'`, and the next pick sends `:1`); no walk card makes a parked re-present with a changed copy (pins s12–s14 and k6 hold it; P135).
 - Inherited, outside the file areas: while a phone Account page is parked, `setCapDev` cannot rebuild the hub (`scheduleRebuild`
   stops on `exiting`) and `onRepresented` keeps a mounted hub, so a dev cap revoked while parked can leave the Developer row until
   the next rebuild.

@@ -18,7 +18,7 @@ a failed read) and fail closed (review round 1).
 | # | Route | Sender (`src/shells/settings.html`) | The page value it carries |
 |---|---|---|---|
 | R1 | a pick in the "Download photos automatically" sheet | `latchAutoDl` `:1690-1695` → `sendAutoDl` `:1687-1689` | `mediaAutoloadPref()` `:757-759` = the key `spixi.media.autoload`, absent = On, a throwing store = On |
-| R2 | the user's flip of "Load pictures and GIFs" | `onMediaAutoload` `:1834-1844` → `sendAutoDl` | the key just written (`next`) |
+| R2 | the user's flip of "Load pictures and GIFs" | `onMediaAutoload` `:1835-1844` → `sendAutoDl` | the key just written (`next`) |
 | R3 | the key changed by another writer, then R1 | the launch shell (`src/shells/launch.html:422`, a new account: `'off'`), a mini-app in a shared partition (MAJOR #4 of the BE review doc), a cleared store | whatever the key now holds; an EMPTY store reads On |
 | R4 | an Off set under an exe without the `photoAutoDl` cap | `:1843` sends nothing (no cap) | none: C#'s copy stays absent = On while the key says `'off'` |
 No other `ixian:photoAutoDl:` sender exists in `src/` (`grep -rn "photoAutoDl:" src` → `settings.html:1688` only; the component

@@ -260,7 +260,7 @@
     setDownloadsAvatars,             // ★ S10 F7 (#1254): the From sheet's sender avatars
     createChatAppearance, setSettingsSaveVisible,
     createNotificationsScreen,       // ★ NOTIF-2: built since #147, dark until now
-    createPrivacy,                   // ★ security sweep E-1b: the media-autoload switch (FE-only)
+    createPrivacy,                   // ★ security sweep E-1b: the media-autoload switch (shows C#'s word)
     createSettingsIgnored,           // ★ #978 (#970): Declined requests — the un-block path
     createEncPassScreen, ENC_DELIM,
     attachPressFeedback,
@@ -757,6 +757,11 @@
   function mediaAutoloadPref() {
     try { return localStorage.getItem(MEDIA_AUTOLOAD_KEY) !== 'off'; } catch (e) { return true; }
   }
+  /* C#'s word for the same setting, set by setCaps from its list only: 'wait' = no list yet (the row shows Off) · 'none' = a
+     list with neither word (the stored key decides, as before the word) · 'on' · 'off' (C#'s copy: the row shows it and a
+     pick in the auto-download sheet sends it back unchanged; only the user's flip of the row changes it). */
+  let mediaWord = 'wait';
+  function mediaRowOn() { return mediaWord === 'none' ? mediaAutoloadPref() : mediaWord === 'on'; }
 
   /* —— exit — the ONLY persist path is ixian:save, which persists nick + promotes
    * avatar-tmp + broadcasts AND pops the page (SettingsPage.onSaveSettings:221).
@@ -1184,9 +1189,9 @@
          keeps the row hidden instead of showing switches whose verbs nothing handles. */
       capabilities: {
         contributors: true, downloads: true,
-        // ★ security sweep E-1b: a FRONTEND capability. The Privacy screen's media
-        // switch writes localStorage only, so nothing on the C# side declares it and
-        // the row is available on every build. The two §9 rows stay verb-gated.
+        // ★ security sweep E-1b: no C# cap declares the Privacy screen's media switch, so the
+        // row is on every build. It shows C#'s word (mediaRowOn); a flip writes the stored key
+        // and tells C# when the `photoAutoDl` cap is there. The two §9 rows stay verb-gated.
         mediaAutoload: true,
         changePassword: bridge.cap('encpass'),
         globalNotifications: bridge.cap('globalNotifications'),
@@ -1681,11 +1686,11 @@
     bridge.send(verb + (next ? 'on' : 'off'));
   }
   /* ★ S11 C (#1262): the auto-download pick rides its own latch (a string, not a switch): optimistic in the sheet,
-     resolved by the setPhotoAutoDl echo, failed back after NOTIF_ACK_MS. The verb carries the CURRENT "Load pictures"
-     value too — C#'s mirror of this document's localStorage key (it never auto-downloads while pictures are off). */
+     resolved by the setPhotoAutoDl echo, failed back after NOTIF_ACK_MS. The verb carries the "Load pictures" value the
+     row shows too (mediaRowOn: C#'s word, or the stored key without one) — it never auto-downloads while pictures are off. */
   let autoDlPending = null;
   function sendAutoDl(val) {
-    bridge.send('ixian:photoAutoDl:' + val + ':' + (mediaAutoloadPref() ? '1' : '0'));
+    bridge.send('ixian:photoAutoDl:' + val + ':' + (mediaRowOn() ? '1' : '0'));
   }
   function latchAutoDl(val, ctrl) {
     if (autoDlPending) { clearTimeout(autoDlPending.timer); try { autoDlPending.ctrl.fail(); } catch (e) {} }
@@ -1815,18 +1820,18 @@
         hintsOn: state.hintsOn,
         onHints: bridge.cap('hints') ? (next, ctrl) => { latchNotif('hintsOn', next, ctrl); } : undefined,
       });
-      /* ★★ security sweep E-1b — THE OPT-OUT THAT DID NOT EXIST.
-         `chat.html` gates remote media (and the app-invite publisher icon) behind
-         `spixi.media.autoload`, and its comment told the reader to "write 'off' to opt
-         out" — but NOTHING in the tree ever wrote that key, so both gates were
-         permanently on and the documented control was fiction (#772).
-         This row writes it. It is FE-only, exactly like the chat-appearance
-         preferences one case below: same document, same localStorage origin, no verb
-         and no C# change. `chat.html` reads the key on every render, so the choice
+      /* ★★ security sweep E-1b — the opt-out of remote media, "Load pictures and GIFs".
+         `chat.html` gates remote media (and the app-invite publisher icon) behind the
+         stored key `spixi.media.autoload` and behind C#'s word; an Off of either closes
+         the gate. This row is the user's writer of the key (#772): a flip writes it
+         in this document's localStorage and, with the `photoAutoDl` cap, tells C# on
+         the `ixian:photoAutoDl:` verb, and C# stores its copy. The row SHOWS C#'s word
+         (mediaRowOn); the stored key decides the row only when C# sent no word.
+         `chat.html` reads the key on every render, so the choice
          takes hold in each conversation opened after it.
          ★ S8 (#1234): read receipts / typing / hide online have verbs now (cap-gated rows below). */
       case 'privacy': return createPrivacy({
-        mediaAutoload: mediaAutoloadPref(),
+        mediaAutoload: mediaRowOn(),   // C#'s word; the stored key only when C# sent none
         photoPreviews: state.photoPreviews,   // ★ #1133: the setPhotoPreviews seed / echo
         readReceipts: state.readReceipts, typingIndicators: state.typingIndicators, hideOnline: state.hideOnline,   // ★ S8 (#1234)
         capabilities: { readReceipts: bridge.cap('readReceipts'), typing: bridge.cap('typing'), hideOnline: bridge.cap('hideOnline') },
@@ -1839,8 +1844,12 @@
             localStorage.setItem(MEDIA_AUTOLOAD_KEY, next ? 'on' : 'off');
             ctrl.done();
           } catch (e) { ctrl.fail(); return; }
-          /* ★ S11 C (#1262): C#'s mirror follows the switch (photo auto-download never runs while pictures are off) */
-          if (bridge.cap('photoAutoDl')) sendAutoDl(state.photoAutoDl);
+          /* ★ S11 C (#1262): C#'s mirror follows the switch (photo auto-download never runs while pictures are off). The
+             user's flip is the one change of C#'s word made here: told to C#, the word becomes `next` and the send carries it. */
+          if (bridge.cap('photoAutoDl')) {
+            if (mediaWord === 'on' || mediaWord === 'off') mediaWord = next ? 'on' : 'off';
+            sendAutoDl(state.photoAutoDl);
+          }
         },
         /* ★ #1133 (A5 #1124): C# holds this one (SChatPrefs.photoPreviews), so it rides the
            NOTIF-2 latch: optimistic, resolved by the setPhotoPreviews echo, failed back after
@@ -2532,10 +2541,20 @@
     // Shell + C# ship in one commit, but the gate keeps an OLD exe with a NEW
     // shell (or vice versa) from emitting a verb nobody dispatches.
     setCaps(list) {
-      String(list || '').split(',').forEach((c) => {
-        c = c.trim();
+      const words = String(list || '').split(',').map((c) => c.trim());
+      words.forEach((c) => {
         if (c) bridge.capabilities[c] = true;
       });
+      /* C#'s word for "Load pictures and GIFs" is read from THIS list only: Off wins over On; a list with neither word
+         ends the wait and never undoes a word. The Privacy screen keeps its node across a rebuild, so its media switch
+         (the screen's first switch) moves in place. */
+      mediaWord = words.includes('mediaAutoOff') ? 'off' : (words.includes('mediaAutoOn') ? 'on' : (mediaWord === 'wait' ? 'none' : mediaWord));
+      const mediaSwitch = (paneMode ? detailWrap : root).querySelector('.c-settings-privacy .c-settings__switch');
+      if (mediaSwitch) mediaSwitch.setAttribute('aria-checked', String(mediaRowOn()));
+      /* A list of the word alone (C#'s send on a re-present) grants no cap that a build or the save gate reads: no
+         rebuild and no save flush, so a hub on screen is not replaced and no edit is saved without a user act. */
+      const isWord = (c) => c === 'mediaAutoOn' || c === 'mediaAutoOff';
+      if (words.some(isWord) && words.every((c) => !c || isWord(c))) return;
       // iOS-20 (#283): the hub's Change-password row visibility reads
       // bridge.cap('encpass') at BUILD time — if the hub happened to render
       // before this push landed (boot ordering), rebuild so the row appears.

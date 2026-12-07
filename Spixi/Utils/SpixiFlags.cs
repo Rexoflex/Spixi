@@ -1160,4 +1160,48 @@ namespace SPIXI
 
         public static string flagsLine(int b) => "[FLAGS] mediagate autoword=" + (b & 1);
     }
+
+    /* Two switches, one per change; OFF = the old path. SettingsWord: the Settings page's setCaps list carries C#'s copy of
+     * "Load pictures and GIFs" as mediaAutoOn / mediaAutoOff, so the Privacy row shows that copy and a pick in the
+     * auto-download sheet sends it back unchanged. Resend: when the Settings verb changes the copy, every open chat page is
+     * sent its word again. Absent = ON; a stored 0 acts only in dev mode (S16PassRules.effectiveFlag). Read lazily, once per
+     * process; the one [FLAGS] line holds fixed words and 0|1 only.
+     * The two word rules take the copy as read by SAutoDownload.loadPicturesRead (null = the read failed) and FAIL CLOSED:
+     * a word is On only when a read said On (`== true`); an unknown copy is Off. So a failed read can show the Settings row
+     * Off and close an open chat, and can never show On, send On, or make a pick send On back to the copy. */
+    public static class MediaWordFlags
+    {
+        public const string SettingsWordKey = "flagMediaSettingsWord";
+        public const string ResendKey = "flagMediaWordResend";
+        public static bool SettingsWord => (bits() & 1) != 0;
+        public static bool Resend => (bits() & 2) != 0;
+        private static int state = -1;   // -1 = not read yet, else the two switches as bits 1, 2
+
+        private static int bits()
+        {
+            if (System.Threading.Volatile.Read(ref state) < 0 && System.Threading.Interlocked.CompareExchange(ref state, read(), -1) == -1) { try { Logging.info(flagsLine(state)); } catch (Exception) { } }
+            return System.Threading.Volatile.Read(ref state);
+        }
+
+        /** A store that throws keeps both ON. Logs nothing. */
+        internal static int read()
+        {
+            try { return of(Preferences.Default.Get("devMode", false), Preferences.Default.Get(SettingsWordKey, 1), Preferences.Default.Get(ResendKey, 1)); }
+            catch (Exception) { return 3; }
+        }
+
+        /** The two switches as bits 1, 2 from the stored values. */
+        internal static int of(bool dev, int word, int resend) => (S16PassRules.effectiveFlag(dev, word) ? 1 : 0) | (S16PassRules.effectiveFlag(dev, resend) ? 2 : 0);
+
+        /** The word for the Settings page's setCaps list; "" with the switch OFF; an unknown copy is Off. */
+        public static string settingsWord(bool switchOn, bool? copy) => MediaAutoFlags.capWord(switchOn, copy == true);
+
+        /** The ONE word every open chat page is sent again, from the copy read before the write and read back after it;
+         *  "" = nothing is sent: the Resend switch OFF, no word at all (MediaAutoFlags.AutoWord OFF), or two KNOWN reads
+         *  that agree. Else (the copy changed, or a read is unknown) the word of the read-back: On only when the read-back
+         *  said On, Off for an Off or an unknown read-back. A word a page already has changes nothing in its shell. */
+        public static string resendWord(bool resendOn, bool? before, bool? after, bool autoWordOn) => resendOn && (before == null || before != after) ? MediaAutoFlags.capWord(autoWordOn, after == true) : "";
+
+        public static string flagsLine(int b) => "[FLAGS] mediaword settings=" + (b & 1) + " resend=" + (b >> 1 & 1);
+    }
 }

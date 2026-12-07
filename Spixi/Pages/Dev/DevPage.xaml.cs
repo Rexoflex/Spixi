@@ -275,6 +275,15 @@ namespace SPIXI
                 }
                 pushContainerDev();
             }
+            else if (SwitchRowRules.devSwitchVerb(current_url, out string rowKey, out string rowTail))
+            {
+                /* `ixian:devflash:<name>:<0|1>` for the six names of SwitchRowRules.Rows → the key of the same row;
+                 * no earlier branch takes one of the names. The safety switches' rules exactly: dev mode on and "0" / "1", or
+                 * nothing is stored; acts at the next start. The echo is the existing pushFlagsDev (its second argument). */
+                try { if (Preferences.Default.Get("devMode", false) && S16PassRules.parseFlagTail(rowTail, out int value)) Preferences.Default.Set(rowKey, value); }
+                catch (Exception ex) { Logging.warn("DevPage: flag switch failed: " + ex.GetType().Name); }
+                pushFlagsDev();
+            }
             else if (current_url.StartsWith("ixian:devflash:", StringComparison.Ordinal))
             {
                 /* ★ S11 C (#1262, 🟡 new verb, dev surface): `ixian:devflash:<candidate|grounds|input>:<0|1>` — the 10-FLASH
@@ -415,6 +424,9 @@ namespace SPIXI
             // ★ Session Safety (P33–P37): the six safety switches, their own guarded push after the V1A-M one (an older dev.html
             //   ignores it)
             int xi = 1, xs = 1, xp = 1, xc = 1, xh = 1, xw = 1;
+            // the six SwitchRowRules rows ride the second argument "a,b,c,d,e,f" (absent = 1; positionsArg catches each read: a
+            //   read that throws = 1)
+            string rows = SwitchRowRules.positionsArg(k => Preferences.Default.Get(k, 1));
             try
             {
                 xi = Preferences.Default.Get(SpixiFlags.SafeAppIdKey, 1);
@@ -427,7 +439,7 @@ namespace SPIXI
             catch (Exception)
             {
             }
-            Utils.sendUiCommand(this, "window.setFlagsDevSafety", SafetyRules.devFlagsArg(xi, xs, xp, xc, xh, xw));
+            Utils.sendUiCommand(this, "window.setFlagsDevSafety", SafetyRules.devFlagsArg(xi, xs, xp, xc, xh, xw), rows);
         }
 
         /** ★ Session Safety (P33–P37): `ixian:devflash:<name>:<tail>` for a name in SafetyRules.DevSwitchNames → the matching

@@ -114,9 +114,11 @@ export default async function (h) {
       'System.IO.Path.GetFileName(message.filePath)', 'Utils.hidesParticipants(friend)', 'FriendList.getFriend(senderAddress)', 'ft.groupAddress = friend.walletAddress;',
       'TransferManager.prepareIncomingFileTransfer(ft)', 'TransferManager.acceptFile(senderFriend, ft.uid)'];
     const inOrder = (b) => seq.every((t, i) => b.indexOf(t) >= 0 && (i === 0 || b.indexOf(seq[i - 1]) < b.indexOf(t)));
+    /* ★ re-based for the media word in the Settings page: `verb` — the write of the mirror is the call `writeLoadPictures(autoDlPictures);`
+       (the partial SettingsPage.MediaWord.cs makes the same assignment; pins-mediagate2/a-cs k1 / k2 hold both); rule unchanged */
     const r = {
       cap: /caps \+= ",photoAutoDl";/.test(SP) && /Utils\.sendUiCommand\(this, "setPhotoAutoDl", SAutoDownload\.setting\);/.test(SP),
-      verb: /else if \(current_url\.StartsWith\("ixian:photoAutoDl:", StringComparison\.Ordinal\)\)\s*\{\s*if \(S11ChatRules\.parseAutoDownloadVerb\(current_url\.Substring\("ixian:photoAutoDl:"\.Length\), out string autoDl, out bool autoDlPictures\)\)\s*\{\s*SAutoDownload\.setting = autoDl;\s*SAutoDownload\.loadPictures = autoDlPictures;\s*\}\s*Utils\.sendUiCommand\(this, "setPhotoAutoDl", SAutoDownload\.setting\);\s*\}/.test(SP),
+      verb: /else if \(current_url\.StartsWith\("ixian:photoAutoDl:", StringComparison\.Ordinal\)\)\s*\{\s*if \(S11ChatRules\.parseAutoDownloadVerb\(current_url\.Substring\("ixian:photoAutoDl:"\.Length\), out string autoDl, out bool autoDlPictures\)\)\s*\{\s*SAutoDownload\.setting = autoDl;\s*writeLoadPictures\(autoDlPictures\);\s*\}\s*Utils\.sendUiCommand\(this, "setPhotoAutoDl", SAutoDownload\.setting\);\s*\}/.test(SP),
       header: /if \(!fm\.localSender\)\s*\{\s*SingleChatPage\.maybeAutoDownload\(friend, fm, data\.channel\);\s*\}/.test(hdr)
         && before(hdr, 'if (fm != null)', 'SingleChatPage.maybeAutoDownload(') && before(hdr, 'fm.fileSize = transfer.fileSize;', 'SingleChatPage.maybeAutoDownload('),
       /* ★ S11 C2 (#1263, R3-MAJOR-4 — W1): the hook WHOLE — the guards (incoming · not completed · a transfer id · Off first,

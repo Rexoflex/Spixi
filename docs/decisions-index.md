@@ -697,3 +697,16 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2302 | The train holds the rulings #1979 (2), #2169 (1)–(4), WALK #2171, #2172 (1)–(4) (quoted). |
 | #2303 | The #46 verdict: CLEAN at round 2 (security round 1 NOT CLEAN on two cross-batch pin faults, fixed). |
 | #2304 | Session "Merge train 4" — the record. |
+
+### Session Media gate 2 (`mediagate2`, 2026-12-06, #2316–#2324, L379–L381, P135–P137) — the Settings row shows C#'s copy, C# sends the word again, the Developer rows
+| Row | Rule |
+|---|---|
+| #2316 🟡 | The Settings page's `setCaps` carries C#'s word (switch `MediaWordFlags.SettingsWord`); the row shows it (Off before the first list), a pick sends it back, only the user's flip changes it; fail closed on a failed read (`SAutoDownload.loadPicturesRead`); option A1 of three; the R4 gap recorded. |
+| #2317 🟡 | The re-send: the Settings verb's write of the copy tells every open chat page the ONE fail-closed word (switch `MediaWordFlags.Resend`); with S20G ON no chat is open then. |
+| #2318 🟡 | Six Developer rows (`SwitchRowRules`): `mediaautoword`, `mediasettings`, `mediaresend`, `memcollect`, `cachetrim`, `invskipblock`; dev mode on + 0 / 1; the second argument of `setFlagsDevSafety`; 1 = ON. |
+| #2319 | `walk-switches.sh` stays as "Debug builds only" (names #2257; #2174). |
+| #2320 | Item 0: the chat-shell pin's fixed boot wait crashed the whole smoke; condition waits, no throw leaves the module; the harness finding for a later batch. |
+| #2321 | The proofs: 36 smoke rows, csh +27, breaks 75 / 22 / 24, six re-based pins. |
+| #2322 | The base (`a522c5c6`), the baseline in two parts, the numbers, R1 +94 / +70 (the review fixes). |
+| #2323 | The review (#46). |
+| #2324 | Session `mediagate2` — the record (the first run stopped on the Fable limit; resumed from the saved patches). |

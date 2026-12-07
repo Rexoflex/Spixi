@@ -1,9 +1,11 @@
-# The memlean walk's switch door (docs/walk-memlean.md, card A-SW): sets the three memory switches of the dev build in the
+# Debug builds only: Android refuses `run-as` on the Release walk build (made with -c Release -p:SpixiDevCoexist=true:
+# "run-as: package not debuggable"); the walk turns the switches with the Developer rows (ixian:devflash:<name>:<0|1>).
+# A Debug build's switch door (the walk uses the Developer rows): sets the three memory switches of the dev package in the
 # file of MAUI's Preferences.Default (Android's default shared preferences, <package>_preferences.xml) — 0 = OFF, 1 = ON.
 # It never opens another file: the MAUI secure store (<package>.microsoft.maui.essentials.preferences.xml, the wallet
 # password) is not touched. The app reads the switches at its next start; a stored 0 acts only with Developer mode on.
-# The walk pushes this file, then the phone's shell feeds it to a shell that runs as the app (the dev build is
-# debuggable), with the app stopped:
+# On a Debug build: push this file, then the phone's shell feeds it to a shell that runs as the app (`run-as`), with the
+# app stopped:
 #   adb -d push walk-switches.sh /data/local/tmp/memlean-switches.sh
 #   adb -d shell am force-stop com.ixilabs.spixi.dev
 #   adb -d shell "run-as com.ixilabs.spixi.dev sh -s 0 < /data/local/tmp/memlean-switches.sh"

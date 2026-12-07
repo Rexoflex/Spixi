@@ -329,10 +329,7 @@
   /* boot spinner — fills the log while the JS bundle parses + C# pushes the
      conversation; the first renderLogNow() clears #messages and removes it. */
   .chat-boot { flex: 1; display: flex; align-items: center; justify-content: center; }
-  /* ★ #346: the ring's box — without it the span is an empty inline box that paints nothing.
-     8 turns (6.4 s), never infinite: an endless animation draws a compositor frame at the
-     display rate for as long as the page is visible, the hidden pre-warmed page too;
-     restartBootSpinner gives a slow open after attach 8 turns more. */
+  /* ★ #346: the ring's box (an empty inline span paints nothing). 8 turns, not infinite: a hidden page would draw frames for ever. */
   .chat-boot__spinner {
     width: 28px; height: 28px; border-radius: 50%;
     border: 3px solid var(--border-subtle, rgba(128,128,128,0.22));
@@ -6338,9 +6335,7 @@
   function armFirstPaintFallback() {
     setTimeout(() => { if (!firstRenderDone && !bursting && identity.address) renderLogNow(); }, 500);
   }
-  /* At attach with a known peer, before the first render: a fresh copy of the spinner, because a new element starts
-   * its CSS animation from the start — a slow open still shows a moving ring, while a blank pre-warmed page (no peer,
-   * no push) stops drawing frames after its 8 turns. No timer, no frame, no reflow. */
+  /* A fresh copy starts its CSS animation again: a slow open after attach shows a moving ring. No timer, no frame. */
   function restartBootSpinner(address) {
     const s = address && !firstRenderDone ? box.querySelector('.chat-boot__spinner') : null;
     if (s) s.replaceWith(s.cloneNode(false));
@@ -7585,7 +7580,7 @@
     onChatScreenReady(address) {
       refreshPatternPrefsIfChanged();      // ★ Session P: a pre-warmed document re-reads the appearance prefs at attach (text size, pattern, ground)
       if (!firstRenderDone) armFirstPaintFallback();   // ★ Session P: the peer is known now — the spinner may not stick (see armFirstPaintFallback)
-      restartBootSpinner(address);          // the peer is known: a ring that stopped turns again until the first render (restartBootSpinner checks firstRenderDone and the address itself)
+      restartBootSpinner(address);          // a stopped ring turns again before the first render
       exitChatSelect();                    // per-peer reset: a selection (and its contextual
                                            // topbar) must never survive into another conversation
       closeSendTakeover();                 // round-2 MINOR: an open money cover must not strand into peer B

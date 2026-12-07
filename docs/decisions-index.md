@@ -710,3 +710,15 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2322 | The base (`a522c5c6`), the baseline in two parts, the numbers, R1 +94 / +70 (the review fixes). |
 | #2323 | The review (#46). |
 | #2324 | Session `mediagate2` — the record (the first run stopped on the Fable limit; resumed from the saved patches). |
+
+### Session bgpause (`bgpause`, 2026-12-07, #2361–#2368, L384–L386, P140) — the network pause in the background on Android, the honest note for push off
+| Row | Rule |
+|---|---|
+| #2361 🟡 | Android: 10 s after the screen is left (or a push starts the process), no call and no transfer → the two presence gates held, both client managers paused; the sweep; the return: thaw rule first, then the undo; switch `NetPauseFlags.Pause`, default OFF. |
+| #2362 🟡 | The Developer row `netpause`: DevPage reads its key with absent = OFF (`rowAbsent`); `dev.html` takes as many positions as it has rows. |
+| #2363 🟡 | A call or a transfer found while paused undoes the pause. |
+| #2364 🟡 | One stamp in `sendFileData` and `TransferManager.lastTransferActivity()`; a transfer runs = a packet within 30 s. |
+| #2365 | The push-off note on Android = the iPhone text; the key `notifPushProviderOffAndroid` retires. |
+| #2366 | The proofs: 13 smoke rows, csh +18, breaks 42 / 3 (+ the re-based runners), six re-based pins. |
+| #2367 | The base (`5b12266b`), the numbers, R1 +135 / +120. |
+| #2368 | The review (#46) and the session (rides merge train 5). |

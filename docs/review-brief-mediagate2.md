@@ -143,8 +143,40 @@ NIT-2, E2 NIT-3, F NIT-1, E1 NIT-3 (P135 cites `:2543-2567`, #2316 and the hando
 and k6) · D MINOR-3 (§ 5 holds the full run on the final tree at the end, after round 5) · S NIT-1, D NIT-2 (the gate row and the handoff name the flip variant) · D NIT-1,
 3–8 (contract, status log, #2323, P136 log, handoff evidence, § 2, the inherited dev-row note in P135).
 Numbers after the round 4 fixes (`91ef6239`): `pins-mediagate2` 36 rows (pass 36; the new checks are keys of s13 / s14), `breaks-a`
-75 (t24, k5g new; the last full run 74 / 75 — break h4 of the untouched `a-chat` row missed two keys late in the 45-minute run, its
-`setTimeout(renderLog, 0)`, and was red for exactly its reason alone three times of three), CSH `pass=1142 fail=0`, `build-shells
+75 (t24, k5g new; the builder's full run 74 / 75 — break h4 of the untouched `a-chat` row missed two keys: its injected
+`setTimeout(renderLog, 0)` is coalesced when the timer runs before the queued frame, a frame-phase order of jsdom (round 5,
+reader F); red for exactly its reason alone three times of three, and 75 / 75 in reader F's full run), CSH `pass=1142 fail=0`, `build-shells
 --check` ✓. No app code changed after round 4 (the last app change is `3218064d`, after round 3).
 
-**Round 5**: (written when it closes)
+**Round 5** (`2b903b11`, the LAST permitted round; five fresh read-only readers at high effort):
+
+| Reader | Model | MAJOR · MINOR · NIT | Verdict |
+|---|---|---|---|
+| S security-only | Claude Fable 5.2 | 0 · 1 · 3 | CLEAN |
+| E1 `src/shells/settings.html` privacy row | Claude Fable 5.2 | 0 · 0 · 4 | CLEAN |
+| E2 the C# that sends the word | Claude Fable 5.2 | 0 · 0 · 4 | CLEAN |
+| F the round-4 pins, all breaks, size | Claude Opus | 0 · 1 · 1 | CLEAN |
+| D records | Claude Opus | 0 · 2 · 6 | CLEAN |
+
+After round 5 no code or pin file changed (the code and pin files equal `2b903b11`, the tree round 5 read; `git diff 2b903b11 HEAD --
+Spixi src scripts` is empty). Records fixed (doc corrections, commit `168a9e41` and the commit of this verdict): S MINOR (P137: the rows
+compile into every build, a store build too; a stored 0 acts only while Developer mode is on) · S NIT-1–3 (the gate row: the switch keys
+are also read by the position push; the reload case of the re-send row; § 5 wording) · E1 NIT-3 (P135: the no-list sentence) · E2
+NIT-3 (P135: the inline delivery cite and the MAUI rule as an assumption) · D MINOR-1 (§ 5: "after round 4") · D MINOR-2 (the final
+run below; the heading of try 1 names its tree) · D NIT-1–7 (the handoff's flip case and s12–s14, P135 cite, the walk's label ends,
+the contract line, the fix-list credit). Recorded, not changed (a code or pin change after the last round is not allowed; each with the
+direction of a fix for a later batch): F MINOR — break h4 (`scripts/pins-mediagate2/breaks-a.mjs:192-194`) injects a coalescable
+second render, so its red set depends on jsdom's frame phase; it is a fault of the break runner, not of the pin `a-chat` (its row
+calls `renderLog()` once and cannot go red by this mechanism on an unchanged tree); direction: inject `{ renderLog();
+setTimeout(renderLogNow, 0); }` · F NIT / D NIT (`a-settings.mjs:431` cites `:316-319`; the Declined push is `:320`) · E2 NIT-1 (no
+key holds the `[TestClass]` attribute of `MediaWordTests`; `b-cs.mjs:114` reads the raw file; direction: one key on the stripped text
+and a break) · E2 NIT-2 (the three composed senders are held by text only — the stated limit; about 25 lines of stubs would let csh
+run both partials) · E2 NIT-4 (`SAutoDownload.cs:21` still calls the key "the mirror"; an unchanged line) · E1 NIT-1 (no row holds
+what the `wait` state SENDS: unreachable in the app, nothing sets `SPIXI_ENV`) · E1 NIT-2 (s14 `warm.*` starts from a list of neither
+word, a pair C# cannot send in one process) · E1 NIT-4 (s14 `realOn` / `realOff` send the load list as a second list).
+
+**The full smoke on the final tree** (`168a9e41`; code and pin files = `2b903b11`; try 2 of 2; cloud twin, `npm ci` → jsdom 29.1.1,
+`../Ixian-Core` @ `097341a`, .NET SDK 10.0.115, `TZ=America/Los_Angeles`; one run, 59 minutes, nothing else running):
+**`smoke test CLEAN — 8181 pass`** (0 failures; = 8145 of `a3d501cb` + 36 of `pins-mediagate2`). CSH `pass=1142 fail=0`.
+
+**Verdict: CLEAN at round 5** (MAJOR per round 0 · 0 · 0 · 0 · 0).

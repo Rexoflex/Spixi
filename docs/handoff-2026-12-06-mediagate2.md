@@ -10,13 +10,13 @@ P135–P137; P138 stays empty). The main chat gives the next block; it writes th
   the compare link `https://github.com/Rexoflex/Spixi/compare/redesign/frontend...work/mediagate2?expand=1` (the title and the
   description to paste are in `claude/session-mediagate2-status.md` and in Mission Control) · merge = Damir (a merge commit, #1505).
 - CI (`redesign-ci`): not run at the time of this commit — it runs on the pull request that Damir opens.
-- Smoke: the final tree (the merged tree) — 8181 rows = 8145 of the base + 36 (try 1 of 2 ran on `d1f171c9` with 8176 = 8145 + 31; the try on the final tree: brief § 5), by the split proof of #2179 (2): `docs/review-brief-mediagate2.md` § 5 (the integrated tree before review, on `a522c5c6`: `smoke test CLEAN — 8144
+- Smoke: the final tree (the merged tree) — **`smoke test CLEAN — 8181 pass`** (= 8145 of the base + 36; try 2 of 2, observed 2026-12-07; try 1 ran on `d1f171c9` with 8176 = 8145 + 31 by the split proof of #2179 (2)): `docs/review-brief-mediagate2.md` § 5 (the integrated tree before review, on `a522c5c6`: `smoke test CLEAN — 8144
   pass` = 8113 + 31) · cloud twin, `npm ci` → jsdom 29.1.1, `../Ixian-Core` @ `097341a`, .NET SDK 10.0.115,
   `TZ=America/Los_Angeles` · CSH **1142** (= 1115 + 27).
 - Checks: `build-shells --check` ✓ · `build-locales --check` ✓ · `cs-syntax-check` ✓ (the Fable builder) · `size-check` PASS.
-- Review: `docs/review-brief-mediagate2.md` § 5 · models: lead Claude Opus; builders Claude Opus (item 0, item B, the rest of
-  item A's tests, the pin re-bases) and Claude Fable 5.2 (item A's code, first run, and its review fix); readers Claude Fable 5.2
-  (security-only, the settings privacy row, the C# sender) and Claude Opus (pins, Developer rows, records).
+- Review: CLEAN at round 5 (MAJOR per round 0 · 0 · 0 · 0 · 0), `docs/review-brief-mediagate2.md` § 5 · models: lead Claude Opus; builders Claude Opus (item 0, item B, the rest of
+  item A's tests, the pin re-bases, the pins of review rounds 2 to 4) and Claude Fable 5.2 (item A's code, first run, and its three review fixes); readers Claude Fable 5.2
+  (security-only, the settings privacy row, the C# sender) and Claude Opus (pins, Developer rows, the fixes, records); five rounds.
 - ⚠ C# UNCOMPILED: `Spixi/Pages/Settings/SettingsPage.MediaWord.cs`, `Spixi/Pages/Chat/SingleChatPage.MediaWord.cs`,
   `Spixi/Pages/Settings/SettingsPage.xaml.cs` (three lines edited in place, `:316`, `:1132`, `:1458`, and a comment), `Spixi/Meta/SAutoDownload.cs` (one reader),
   `Spixi/Pages/Dev/DevPage.xaml.cs` (csh compiles `SpixiFlags.cs` and `SwitchRowRules.cs`). CI compiles Windows; the walk's

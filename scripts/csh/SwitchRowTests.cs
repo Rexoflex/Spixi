@@ -1,5 +1,6 @@
-// The Developer rows of six switches — SwitchRowRules, EXECUTED: the table (names and keys, in the contract's order), the dev
-// verb map, the positions argument of the second setFlagsDevSafety argument, and the store decision of the DevPage branch
+// The Developer rows of seven switches — SwitchRowRules, EXECUTED: the table (names and keys, in the contract's order), the dev
+// verb map, the positions argument of the second setFlagsDevSafety argument (as DevPage reads it: absent = 1, the netpause
+// row absent = 0 through NetPauseFlags.rowAbsent), and the store decision of the DevPage branch
 // (dev mode on AND a known name AND parseFlagTail) run over the stubbed Preferences. The DevPage branch itself is MAUI-bound:
 // scripts/pins-mediagate2/b-cs.mjs pins its text (the same three tests, before the catch-all, then pushFlagsDev).
 using System;
@@ -12,8 +13,8 @@ using SPIXI;
 [TestClass]
 public class SwitchRowTests
 {
-    private static readonly string[] WantNames = { "mediaautoword", "mediasettings", "mediaresend", "memcollect", "cachetrim", "invskipblock" };
-    private static readonly string[] WantKeys = { "flagMediaAutoWord", "flagMediaSettingsWord", "flagMediaWordResend", "flagMemCollect", "flagCacheTrim", "flagInvSkipBlock" };
+    private static readonly string[] WantNames = { "mediaautoword", "mediasettings", "mediaresend", "memcollect", "cachetrim", "invskipblock", "netpause" };
+    private static readonly string[] WantKeys = { "flagMediaAutoWord", "flagMediaSettingsWord", "flagMediaWordResend", "flagMemCollect", "flagCacheTrim", "flagInvSkipBlock", "flagNetPause" };
 
     /** The DevPage branch's store decision, word for word: dev mode on, a name of the table, a tail of exactly "0" / "1". */
     private static bool apply(bool devMode, string? url)
@@ -27,7 +28,10 @@ public class SwitchRowTests
         return false;
     }
 
-    /** Runs `body` with the six keys absent, then puts back what the store held before. */
+    /** DevPage's reader, word for word: the stored int, absent = NetPauseFlags.rowAbsent (1, the netpause row 0). */
+    private static int devRead(string k) => Preferences.Default.Get(k, NetPauseFlags.rowAbsent(k));
+
+    /** Runs `body` with the seven keys absent, then puts back what the store held before. */
     private static void withCleanKeys(Action body)
     {
         var d = Preferences.Default.d;
@@ -47,7 +51,7 @@ public class SwitchRowTests
         Assert.AreEqual(string.Join(",", WantNames), string.Join(",", SwitchRowRules.Rows.Select(r => r.Name)), "the names in the contract's order");
         Assert.AreEqual(string.Join(",", WantKeys), string.Join(",", SwitchRowRules.Rows.Select(r => r.Key)), "the keys in the same order");
         Assert.AreEqual(MediaAutoFlags.AutoWordKey + "," + MediaWordFlags.SettingsWordKey + "," + MediaWordFlags.ResendKey + ","
-            + MemoryFlags.MemCollectKey + "," + MemoryFlags.CacheTrimKey + "," + MemoryFlags.InvSkipBlockKey, string.Join(",", SwitchRowRules.Rows.Select(r => r.Key)),
+            + MemoryFlags.MemCollectKey + "," + MemoryFlags.CacheTrimKey + "," + MemoryFlags.InvSkipBlockKey + "," + NetPauseFlags.PauseKey, string.Join(",", SwitchRowRules.Rows.Select(r => r.Key)),
             "the keys are the switch consts");
         foreach (string n in SwitchRowRules.Rows.Select(r => r.Name))
         {
@@ -75,7 +79,7 @@ public class SwitchRowTests
         foreach (string bad in new[] { "ixian:devflash:mediaauto:1", "ixian:devflash:media:1", "ixian:devflash:mem:0", "ixian:devflash:cache:1",
             "ixian:devflash:mediaautowordx:1", "ixian:devflash:mediaautoword", "ixian:devflash:memcollect", "ixian:devflash:mediagate:1",
             "ixian:devflash:safeappid:0", "ixian:devflash:warmidle:1", "ixian:devflash:candidate:1", "ixian:devflash:MEDIAAUTOWORD:1",
-            "ixian:devflash:Memcollect:0", "IXIAN:DEVFLASH:cachetrim:0", "ixian:devflashcachetrim:0", "ixian:cachetrim:0", "cachetrim:0", "" })
+            "ixian:devflash:Memcollect:0", "IXIAN:DEVFLASH:cachetrim:0", "ixian:devflash:netpaus:1", "ixian:devflash:netpausex:1", "ixian:devflash:netpause", "ixian:devflash:NETPAUSE:1", "ixian:devflashcachetrim:0", "ixian:cachetrim:0", "cachetrim:0", "" })
         {
             Assert.IsFalse(SwitchRowRules.devSwitchVerb(bad, out string key, out string tail), "refused: '" + bad + "'");
             Assert.IsTrue(key == "" && tail == "", "a refused verb gives key '' and tail '' ('" + bad + "')");
@@ -108,7 +112,9 @@ public class SwitchRowTests
             }
             Assert.IsTrue(apply(true, "ixian:devflash:mediaresend:1"), "mediaresend:1 stored");
             Assert.AreEqual(1, Preferences.Default.Get("flagMediaWordResend", 0), "flagMediaWordResend = 1, only that key");
-            Assert.AreEqual("0,0,1,0,0,0", SwitchRowRules.positionsArg(k => Preferences.Default.Get(k, 1)), "the echo reads the stored values");
+            Assert.AreEqual("0,0,1,0,0,0,0", SwitchRowRules.positionsArg(devRead), "the echo reads the stored values");
+            Assert.IsTrue(apply(true, "ixian:devflash:netpause:1"), "netpause:1 stored");
+            Assert.AreEqual("0,0,1,0,0,0,1", SwitchRowRules.positionsArg(devRead), "the netpause row ON");
         });
     }
 
@@ -117,16 +123,17 @@ public class SwitchRowTests
     {
         withCleanKeys(() =>
         {
-            Assert.AreEqual("1,1,1,1,1,1", SwitchRowRules.positionsArg(k => Preferences.Default.Get(k, 1)), "all absent → 1 each");
+            Assert.AreEqual("1,1,1,1,1,1,0", SwitchRowRules.positionsArg(devRead), "all absent → 1 each, the netpause row 0 (default OFF)");
+            Assert.AreEqual("1,1,1,1,1,1,1", SwitchRowRules.positionsArg(k => Preferences.Default.Get(k, 1)), "a reader with absent = 1 → 1 each");
             Preferences.Default.Set("flagMediaAutoWord", 0);
             Preferences.Default.Set("flagMediaWordResend", 7);
             Preferences.Default.Set("flagCacheTrim", 0);
             Preferences.Default.Set("flagInvSkipBlock", -1);
-            Assert.AreEqual("0,1,1,1,0,1", SwitchRowRules.positionsArg(k => Preferences.Default.Get(k, 1)), "mixed: a stored 0 → 0, anything else (7, -1, absent) → 1, in the table order");
+            Assert.AreEqual("0,1,1,1,0,1,0", SwitchRowRules.positionsArg(devRead), "mixed: a stored 0 → 0, anything else (7, -1, absent) → 1, in the table order");
         });
-        Assert.AreEqual("1,1,1,1,1,1", SwitchRowRules.positionsArg(k => throw new InvalidOperationException("store")), "a store that throws → 1 each");
-        Assert.AreEqual("0,1,0,1,0,1", SwitchRowRules.positionsArg(k => k == "flagMediaSettingsWord" || k == "flagMemCollect" || k == "flagInvSkipBlock" ? throw new InvalidOperationException("store") : 0),
+        Assert.AreEqual("1,1,1,1,1,1,1", SwitchRowRules.positionsArg(k => throw new InvalidOperationException("store")), "a store that throws → 1 each");
+        Assert.AreEqual("0,1,0,1,0,1,0", SwitchRowRules.positionsArg(k => k == "flagMediaSettingsWord" || k == "flagMemCollect" || k == "flagInvSkipBlock" ? throw new InvalidOperationException("store") : 0),
             "a read that throws → 1 for that key only");
-        Assert.AreEqual("1,1,1,1,1,1", SwitchRowRules.positionsArg(null), "no reader → 1 each (the default before the read)");
+        Assert.AreEqual("1,1,1,1,1,1,1", SwitchRowRules.positionsArg(null), "no reader → 1 each (the default before the read)");
     }
 }

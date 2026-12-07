@@ -139,14 +139,14 @@ Push is ON (S-BG). The pause starts about 10 s after Spixi leaves the screen; wh
    ```
    $T = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer"; New-Item -ItemType Directory -Force $T | Out-Null; $f = "$T\bgpause-a-bg1a.txt"; adb -d logcat -d | Out-File -Encoding utf8 $f; $s = Get-Content $f; "pause=" + ($s | Select-String -SimpleMatch "[BGPAUSE] pause").Count + " " + "bg=" + (($s | Select-String -Pattern '\[BGPAUSE\] pause why=\w+ bg=(\d+)' | Select-Object -Last 1).Matches.Groups[1].Value) + " " + "isolate=" + ($s | Select-String -SimpleMatch "Isolating network clients").Count + " " + "reconnect=" + ($s | Select-String -SimpleMatch "--> Reconnecting to").Count + " " + "connect=" + ($s | Select-String -SimpleMatch "Network client connected to").Count + " " + "timeout=" + ($s | Select-String -SimpleMatch "hasn't received any data").Count + " " + "timeoutex=" + ($s | Select-String -SimpleMatch "TimeoutException").Count
    ```
-   You should see: **pause=1**, **bg=** 10 to 12, **reconnect=0**, **timeout=0**, **timeoutex=0**. (connect=0 is expected; a number above 0 is not a fail when card A-BG-SB1 counts no lost message: write it.)
+   You should see: **pause=1**, **bg=** 10 to 12, **reconnect=0**, **timeout=0**, **timeoutex=0**. Write **connect** (0 is expected; Core opens a socket by itself for a message still queued to a contact shown online, and the sweep closes it within 10 s: a number above 0 is then not a fail).
 4. Open Spixi (tap the Spixi icon, not the notification). Count to 3.
    You should see: Within 3 seconds the top bar shows no "Connecting". Open the chat with the Motorola: "bg one" is there.
 5. Run this line at once.
    ```
-   $T = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer"; New-Item -ItemType Directory -Force $T | Out-Null; $f = "$T\bgpause-a-bg1b.txt"; adb -d logcat -d | Out-File -Encoding utf8 $f; $s = Get-Content $f; "resume=" + ($s | Select-String -SimpleMatch "[BGPAUSE] resume").Count + " " + "timeout=" + ($s | Select-String -SimpleMatch "hasn't received any data").Count + " " + "timeoutex=" + ($s | Select-String -SimpleMatch "TimeoutException").Count + " " + "sectornodes=" + ($s | Select-String -SimpleMatch "getSectorNodes").Count
+   $T = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer"; New-Item -ItemType Directory -Force $T | Out-Null; $f = "$T\bgpause-a-bg1b.txt"; adb -d logcat -d | Out-File -Encoding utf8 $f; $s = Get-Content $f; "resume=" + ($s | Select-String -SimpleMatch "[BGPAUSE] resume").Count + " " + "timeout=" + ($s | Select-String -SimpleMatch "hasn't received any data").Count + " " + "timeoutex=" + ($s | Select-String -SimpleMatch "TimeoutException").Count + " " + "firstconnect=" + $($r = $s | Select-String -SimpleMatch '[BGPAUSE] resume' | Select-Object -Last 1; $c = if ($r) { $s[$r.LineNumber..($s.Count - 1)] | Select-String -SimpleMatch 'Network client connected to' | Select-Object -First 1 }; if ($r -and $c) { [math]::Round(([datetime]::ParseExact($c.Line.Substring(6, 12), 'HH:mm:ss.fff', $null) - [datetime]::ParseExact($r.Line.Substring(6, 12), 'HH:mm:ss.fff', $null)).TotalSeconds, 1) } else { 'none' }) + " " + "sectornodes=" + ($s | Select-String -SimpleMatch "(code: getSectorNodes)").Count
    ```
-   You should see: **resume=1**, **timeout=0**, **timeoutex=0**. Write the number of **sectornodes** in the note (ruling #2341 (3): counted, not judged).
+   You should see: **resume=1**, **timeout=0**, **timeoutex=0**. Write **firstconnect** (the seconds from the return to the first connected client: a payment in that window has no relay, #2369 — the walk sends no IXI) and **sectornodes** (the DUPLICATE sector-node requests that Core logs; a lower bound of the requests per resume, ruling #2341 (3): counted, not judged) in the note.
 
 Result: Pass / Fail / N/A · note:
 
@@ -178,7 +178,7 @@ A ring while paused comes by push. When a call is set up the pause is undone (a 
    ```
    $T = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer"; New-Item -ItemType Directory -Force $T | Out-Null; $f = "$T\bgpause-a-bg4.txt"; adb -d logcat -d | Out-File -Encoding utf8 $f; $s = Get-Content $f; "pause=" + ($s | Select-String -SimpleMatch "[BGPAUSE] pause").Count + " " + "resumecall=" + ($s | Select-String -SimpleMatch "[BGPAUSE] resume why=call").Count + " " + "holdcall=" + ($s | Select-String -SimpleMatch "[BGPAUSE] hold why=call").Count
    ```
-   You should see: **pause=1**. Write the other numbers in the note.
+   You should see: **pause=** 1 or more (after the decline the next tick pauses again). Write the other numbers in the note.
 
 Result: Pass / Fail / N/A · note:
 
@@ -198,8 +198,15 @@ No pause while a call is set up or active.
    $T = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer"; New-Item -ItemType Directory -Force $T | Out-Null; $f = "$T\bgpause-a-bg5.txt"; adb -d logcat -d | Out-File -Encoding utf8 $f; $s = Get-Content $f; "pause=" + ($s | Select-String -SimpleMatch "[BGPAUSE] pause").Count + " " + "holdcall=" + ($s | Select-String -SimpleMatch "[BGPAUSE] hold why=call").Count
    ```
    You should see: **pause=0** and **holdcall=** 1 or more.
-4. End the call. Open Spixi.
-   You should see: Spixi is open; the call ended.
+4. Keep the call on. Open Spixi (the call screen or the app). Talk for 15 seconds.
+   You should see: Both sides still hear each other (a return during a call never pauses).
+5. Run this line at once.
+   ```
+   $T = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer"; New-Item -ItemType Directory -Force $T | Out-Null; $f = "$T\bgpause-a-bg5b.txt"; adb -d logcat -d | Out-File -Encoding utf8 $f; $s = Get-Content $f; "pause=" + ($s | Select-String -SimpleMatch "[BGPAUSE] pause").Count + " " + "thaw=" + ($s | Select-String -SimpleMatch "[BGPAUSE] thaw").Count
+   ```
+   You should see: **pause=0** and **thaw=0**.
+6. End the call.
+   You should see: The call ended.
 
 Result: Pass / Fail / N/A · note:
 
@@ -231,7 +238,7 @@ Item 2 (ruling #2341 (2)): with push Off, the Android note now says what is true
 1. Account › Notifications. Turn **Instant delivery via OneSignal** **Off**. Read the note under it.
    You should see: The note says: "Off: nothing more is sent to OneSignal and this device is unsubscribed there. **New messages appear when you open Spixi.** The record OneSignal already holds is not deleted by this switch." It does NOT say "Spixi checks for new messages itself".
 2. Go to Chats. Press Home. Wait 2 minutes. On the Motorola send "bg seven" to the TEST account. Wait 30 seconds.
-   You should see: A notification may come or not (push is Off): both are a pass; write which.
+   You should see: Write in the note whether a notification came. Either way this step passes; a notification with push Off is a privacy finding for the main chat (an open Check item: does the opt-out reach OneSignal?).
 3. Open Spixi. Open the chat with the Motorola. Wait 30 seconds.
    You should see: "bg seven" is in the chat.
 4. Account › Notifications. Turn **Instant delivery via OneSignal** back **On**. Read the note.
@@ -265,7 +272,7 @@ Result: Pass / Fail / N/A · note:
 
 ### A-BG-9 — bgpause BG-9: another app first (frozen before the pause)  (`item 1` · switch: flagNetPause ON)
 
-When another app is opened after Spixi, Android can freeze Spixi about 10 s later — before or after the pause. Either way, back in Spixi there is no burst of time-outs (the thaw rule pauses first, then connects once).
+When another app is opened after Spixi, Android can freeze Spixi about 10 s later — before or after the pause. If the pause ran first, nothing times out. If the freeze came first, Core can log time-outs at the unfreeze itself (its 10-second rule, Core ask NETPAUSE-3); the thaw rule then pauses and connects once, so there is no reconnect storm.
 
 1. Spixi on Chats. Run this line (it empties the log). Press Home. Open another app (for example the Camera). Wait 60 seconds in it.
    ```
@@ -278,7 +285,7 @@ When another app is opened after Spixi, Android can freeze Spixi about 10 s late
    ```
    $T = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer"; New-Item -ItemType Directory -Force $T | Out-Null; $f = "$T\bgpause-a-bg9.txt"; adb -d logcat -d | Out-File -Encoding utf8 $f; $s = Get-Content $f; "pause=" + ($s | Select-String -SimpleMatch "[BGPAUSE] pause").Count + " " + "thaw=" + ($s | Select-String -SimpleMatch "[BGPAUSE] thaw").Count + " " + "resume=" + ($s | Select-String -SimpleMatch "[BGPAUSE] resume").Count + " " + "timeout=" + ($s | Select-String -SimpleMatch "hasn't received any data").Count + " " + "timeoutex=" + ($s | Select-String -SimpleMatch "TimeoutException").Count
    ```
-   You should see: **pause=1** (by the timer or the thaw), **resume=1**, **timeout=0**, **timeoutex=0**. Write **thaw** (0 or 1).
+   You should see: **pause=1** (by the timer or the thaw) and **resume=1**. With **thaw=0**: **timeout=0** and **timeoutex=0**. With **thaw=1**: time-outs can come at the unfreeze — write the numbers; the pass is the "Connecting" bar gone within 3 seconds.
 
 Result: Pass / Fail / N/A · note:
 
@@ -334,7 +341,7 @@ The research's card SB-1 with the script battery-a52s-5.ps1 (made by the main ch
    powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\Claude outputs\_transfer\battery-a52s-5.ps1" on
    ```
    You should see: **END OK**. Open the chat with the Motorola: "sb off" and "sb on" are there.
-6. Tell the main chat: the files battery-a52s-5-off.txt and battery-a52s-5-on.txt are there.
+6. Tell the main chat: the files battery-a52s-5-off.txt and battery-a52s-5-on.txt are there (beside the script, in C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\Claude outputs\_transfer).
    You should see: The main chat reads them and gives the verdict.
 
 Result: Pass / Fail / N/A · note:

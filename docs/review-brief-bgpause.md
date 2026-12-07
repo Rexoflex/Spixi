@@ -40,4 +40,44 @@ Not built, and why: lever 7 (one sector-node request per resume, #2341 (3): coun
   two holds).
 
 ## 5 · Verdict
-(written after each round)
+**Smoke before round 1:** the committed tree `58234ce2` — `smoke test CLEAN — 8194 pass` (= 8181 + 13; observed 2026-12-07 20:12 UTC,
+cloud twin, `npm ci` → jsdom 29.1.1, `../Ixian-Core` @ `097341a`, .NET SDK 10.0.115, `TZ=America/Los_Angeles`, `--max-old-space-size=4608`);
+CSH `pass=1160 fail=0`; both `--check` gates ✓; `size-check` PASS.
+
+**Round 1** (`58234ce2`; five fresh read-only readers at high effort):
+
+| Reader | Model | MAJOR · MINOR · NIT | Verdict |
+|---|---|---|---|
+| S security-only | Claude Fable 5.2 | 1 · 1 · 3 | FINDINGS |
+| E the pause code and its resume path | Claude Fable 5.2 | 1 · 3 · 2 | FINDINGS |
+| P the proofs | Claude Opus | 2 · 1 · 4 | FINDINGS |
+| N item 2 and the Developer row | Claude Opus | 0 · 0 · 5 | FINDINGS (NIT only) |
+| D records | Claude Opus | 0 · 4 · 6 | FINDINGS |
+
+Dispositions of round 1:
+- E MAJOR (the thaw rule ran during a hold: a return during a call or a transfer isolated every socket) → FIXED (#2370 (1)):
+  `thaw` needs no hold and a late timer (`ThawSlackMs`); csh tests + breaks.
+- S MAJOR (a payment confirmed in the first seconds after a return can be built with no relay and is sent to nobody; inherited
+  missing guard, made common by the pause) → RECORDED as a provisional row, not built here (payment code is outside the lead and
+  the file areas): #2369 — the switch stays OFF by default until a fail-closed guard exists (its own batch, Claude Fable 5.2 lead);
+  Core ask NETPAUSE-4; P140, the gate row and the BE addendum say so; card A-BG-1 measures the window (`firstconnect`); a question
+  for Damir (status doc, Mission Control).
+- P MAJOR 1 (no pin held the Android effects' mapping to Core) → FIXED: row a9 of `a-cs` + one break per member; the LIMITS line
+  corrected. P MAJOR 2 (only the first background entry was tested to arm the full N) → FIXED: a test of a second entry + a break.
+- E MINOR (`onActivityCreate` cancelled any entry) → FIXED (#2370 (2)). E MINOR (split-screen / picture in picture) → FIXED
+  (#2370 (3)). E MINOR / D MINOR (P140 said a message for a contact shown online waits for the reopen; Core's pending loop calls
+  `connectTo(relay)` directly, `PendingMessageProcessor.cs:459`) → FIXED in P140, #2361, NETPAUSE-1, the walk text.
+- P MINOR (a gate restore that threw cleared `held`, so the next pause saved `int.MaxValue`) → FIXED (the gate stays held; no
+  `int.MaxValue` is ever saved) + test + break.
+- S MINOR (the push-off note's first sentence vs. pushes seen with push Off) → RECORDED: the sentence is in both texts at the
+  baseline (inherited); the gate row names the open Check item; card A-BG-7 reports a notification instead of passing it.
+- D MINOR (`sectornodes` counted a word no info line holds) → FIXED: the card counts Core's duplicate warn line
+  `(code: getSectorNodes)` and calls it a lower bound. D MINOR (A-BG-9 expected no time-out also in the frozen-first branch) →
+  FIXED (judged by `thaw`). D MINOR (A-BG-4 expected exactly one pause) → FIXED (one or more).
+- NITs: the stale comments (SwitchRowRules `positionsArg`, `csh.csproj`, `DevPage.xaml.cs` wrap, `settings-screens.js` "nothing
+  arrives") → FIXED; the comments that still name the platform cost in `src/shells/settings.html:1638`, `:1810` → RECORDED (that shell is
+  outside the file areas; `platform` stays a passed, unused argument); the stored 1 that survives leaving Developer mode → RECORDED in
+  P140 (the class of P137); a wipe acts at the next start → RECORDED in P140; the in-flight `reconnect()` that can outlive `isolate()` →
+  RECORDED (P140 limits, NETPAUSE-1); the transfer stamp outside the switch → RECORDED (#2361, #2364, P140); #2366 / #2367 / lessons /
+  gate wording → FIXED; the Developer row of a default-OFF switch shows ON on a throwing store → RECORDED (a comment in
+  `SwitchRowTests.cs`; dev-only display); b-page label, a8c / d5 waits → FIXED.

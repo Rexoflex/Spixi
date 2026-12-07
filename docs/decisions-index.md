@@ -719,6 +719,6 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2363 🟡 | A call or a transfer found while paused undoes the pause. |
 | #2364 🟡 | One stamp in `sendFileData` and `TransferManager.lastTransferActivity()`; a transfer runs = a packet within 30 s. |
 | #2365 | The push-off note on Android = the iPhone text; the key `notifPushProviderOffAndroid` retires. |
-| #2366 | The proofs: 13 smoke rows, csh +18, breaks 42 / 3 (+ the re-based runners), six re-based pins. |
-| #2367 | The base (`5b12266b`), the numbers, R1 +135 / +120. |
+| #2366 | The proofs: 14 smoke rows, csh +28, breaks 68 / 3 (+ the re-based runners), six re-based pins. |
+| #2367 | The base (`5b12266b`), the numbers, R1 +139 / +120. |
 | #2368 | The review (#46) and the session (rides merge train 5). |

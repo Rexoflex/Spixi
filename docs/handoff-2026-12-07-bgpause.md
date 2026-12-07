@@ -10,10 +10,10 @@ P141 stays empty). The main chat gives the next block; it writes the next prompt
   batch rides merge train 5 with `idlefix` (ruling #2345 (2)); the compare link for reading:
   `https://github.com/Rexoflex/Spixi/compare/redesign/frontend...work/bgpause?expand=1`.
 - CI (`redesign-ci`): runs on the train's pull request.
-- Smoke: the committed tree — `smoke test CLEAN — 8194 pass` (= 8181 + 13; the observed run: `docs/review-brief-bgpause.md` § 5) ·
-  cloud twin, `npm ci` → jsdom 29.1.1, `../Ixian-Core` @ `097341a`, .NET SDK 10.0.115, `TZ=America/Los_Angeles` · CSH **1160**
-  (= 1142 + 18).
-- Checks: `build-shells --check` ✓ · `build-locales --check` ✓ · `size-check` PASS (R2 0 · R5 0 · R6 0); R1 app C# +135 (budget +120, #2367).
+- Smoke: the committed tree — `smoke test CLEAN — 8195 pass` (= 8181 + 14; the observed run: `docs/review-brief-bgpause.md` § 5) ·
+  cloud twin, `npm ci` → jsdom 29.1.1, `../Ixian-Core` @ `097341a`, .NET SDK 10.0.115, `TZ=America/Los_Angeles` · CSH **1170**
+  (= 1142 + 28).
+- Checks: `build-shells --check` ✓ · `build-locales --check` ✓ · `size-check` PASS (R2 0 · R5 0 · R6 0); R1 app C# +139 (budget +120, #2367).
 - Review: `docs/review-brief-bgpause.md` § 5 · models: lead Claude Opus; builders Claude Opus (item 1 code + csh) and Claude Sonnet
   (item 2; item 1's pins and re-bases); readers Claude Fable 5.2 (security-only; the pause code and its resume path) and Claude Opus
   (the proofs; item 2 and the Developer row; the records).

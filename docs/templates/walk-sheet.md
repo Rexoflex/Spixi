@@ -26,6 +26,53 @@ asked for on 2026-11-27, `claude/talk-rulings-2026-11-27-c.md`; Ctrl+F5 of 2026-
 - ⚠ The model sheet predates three of these rules: its T-4 says "Spixi starts" after `adb install`, Q2-0 / Q2-W7 /
   Q2-S3 copy the log extract to the clipboard, and Q2-S1 does not say "press it once". Fix them in your copy.
 
+## Automatic cards (batch walkauto; the Android walk on the Galaxy A52s)
+A walk may carry a plan file `docs/walk-<batch>.plan.json` beside its sheet. The script `scripts/device/adb-walk.ps1 -Plan <file>`
+then does the switch cards of the plan with no tap and no typed line from Damir: per card it restarts Spixi, reads the rows' state
+lines, opens Account › Developer by its fixed texts, taps only the rows whose state differs, saves a screenshot, and (when it tapped a
+row) restarts again; it proves each wanted state with the app's own state line. It writes ONE results file and copies it to
+`Claude outputs\_transfer\<batch>-auto-results.md`; it stops at the first fault (the cards after it are "Not run").
+- **The page has an AUTO card** before the hand cards (one per plan file, see below). Its one step is the command (on the page a full
+  line: the batch name in place of `<batch>`, no placeholder):
+  ```
+  $T = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer"; New-Item -ItemType Directory -Force $T | Out-Null; powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\scripts\device\adb-walk.ps1" -Plan "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\docs\walk-<batch>.plan.json" 2>&1 | Tee-Object -FilePath "$T\<batch>-auto-console.txt"; "exit=" + $LASTEXITCODE
+  ```
+  You should see: the line **RESULT: PASS** and **exit=0** (both: exit=0 alone is not enough). Then: "Tell the main chat that the results
+  file is in _transfer". After Ctrl+C or a closed window the results file says `RESULT: FAIL (… stopped at <ID>)` or `RESULT: FAIL
+  (the run did not finish …` and names the rows that may be changed; with no results file in _transfer, look for `results.md` in the
+  newest run folder `C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\Claude outputs\adbwalk\auto-…` (the console names it) (none there either = the run changed no row); give the main chat
+  `<batch>-auto-console.txt` too, and do the put-back card. The main chat reads
+  `<batch>-auto-results.md` and records each card's line; a Fail line names the card, the reason, the wanted and the logged state lines.
+- **What may go into a plan:** only Developer rows of the card "Release flags (a change acts after a restart)" set to 0 or 1, by their
+  short name (the table `$script:AutoRows` of the script), and the state lines that prove them (the table `$script:AutoShapes`: fixed
+  words and 0 / 1). A card with no rows only checks its state lines (a BUILD check).
+- **What may NOT go into a plan:** any other tap, text or screen (a chat to read, a picture to look at, Account › Privacy, a send, a
+  restore), a row of another card or page, a memory tour, a Windows step. Those stay hand cards. A walk whose switch steps sit between
+  hand steps (a tour between OFF and ON) gives each run of switch steps its own plan file (`docs/walk-<batch>-<n>.plan.json`, n = 1, 2, …)
+  and its own AUTO card (AUTO-1, AUTO-2, …) at that place; the plan's `batch` is `<batch>a<n>` (e.g. `mediagate2a1`), so each AUTO card
+  has its own results file in _transfer. The command of AUTO-n uses `-Plan …\docs\walk-<batch>-<n>.plan.json` and the console file
+  `$T\<batch>a<n>-auto-console.txt` (each card its own full line on the page).
+- **Before AUTO:** Developer mode is ON (the script never does the 10 taps; with it off the run stops with one line), the Spixi language
+  is English (the script looks for the English texts), the phone is on USB, unlocked, Do not disturb ON with no exceptions and no end
+  time (the run stops when it is off; a notification could take a tap), App lock Off, Account opened once by hand (a one-time sheet
+  such as "How people find you" is then gone), and no contact of the test account calls during the run (close Spixi on the other
+  test devices: an incoming call page would lie over the Account hub). The rows the plan sets STAY set after the run: the put-back card sets them back.
+- **The proof after a merge of the script:** the self-test line (`-SelfTest` in place of `-Plan <file>` in the command above; batch
+  `selftest`: its files are `_transfer\selftest-auto-results.md` and, by the tee, `selftest-auto-console.txt`) turns the
+  row "New-word tips (V1A)" OFF and ON again and passes only when the row is as it was at the start: the row must be ON before it (with
+  it OFF the self-test ends `RESULT: FAIL (2 of 2 cards passed; a row differs from the start)` and leaves the row ON).
+- **Read the exit before you report:** `exit=0` with the line `RESULT: PASS` = every card passed; `exit=5` = a card failed or did not
+  run (the results file says which), or the self-test's row differs from the start; `exit=1` = a driver failure, a restore failure (results.md then ends with the line `RESTORE FAILED: …`)
+  or the run did not start its cards: read the console; a results file, if there is one, names the cards that ran.
+
+## The count line of a compare card (A-CMP)
+The parser writes the heading of the compare section with a minus sign (U+2212): "Difference (this run − the other run)". A count line
+searches the part BEFORE the sign, so the same line works whatever sign the heading has (WALK #2344: a search with a hyphen found 0):
+```
+(Select-String -Path (Join-Path $T '<batch>-compare-summary.md') -SimpleMatch 'Difference (this run ').Count
+```
+You should see: **1**.
+
 ## Structure (keep it)
 - Title `Walk #<batch> — <platforms>`, one-line sub: what this walk checks.
 - **Before you start** (ordered list): pull / apply → FULL pipeline (bundle BEFORE shells) → smoke, expect

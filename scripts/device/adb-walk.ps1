@@ -7,6 +7,8 @@ Usage:
              [-Flags warmidle=<0|1>,sparerearm=<0|1>,sparekeep=<0|1>,noemptydetail=<0|1>] [-SeedIndex 0,50,51,52,55] [-HistorySeed 55]
   The cold start watch (opt-in, batch walktools2): -Steps coldstart-watch -Repeats 50
   The memory tour (opt-in, batch memtour): -Steps mem-tour (ONE tour per run; may be combined with -Flags)
+  The automatic cards (batch walkauto): -Plan <plan.json> [-KeepUiRead] [-Serial <id>]
+  The self-test of the automatic cards (batch walkauto): -SelfTest [-KeepUiRead] [-Serial <id>]
 
 Walk: pre-flight, then each step x Repeats (one screenshot + one DOTNET log pull per rep), run.json after
 every rep, then adb-walk-parse.ps1 -RunDir <run folder>; the exit code is the parser's.
@@ -250,6 +252,104 @@ Batch memtour - the step mem-tour: opt-in (never in the default list), only when
   trim levels RUNNING_LOW and HIDDEN were sent; the dev build's 60 s [P1] mem tick line runs for the rest of that app process (until
   the next force-stop); the text seed chats 1..memTourOpens and Seed 56 were opened (their unread state changes), its photo viewer up
   to memTourViewerOpens times.
+Batch walkauto - the automatic cards (-Plan, -SelfTest): the script sets rows of the Developer card "Release flags (a change acts after a
+  restart)" of the dev build and proves each state by the app's own state lines. Developer mode must be ON (set by hand), the app language
+  English (the script looks for the English texts) and Do not disturb ON (in mode auto the pre-flight STOPS, exit 1 before any input, when
+  zen_mode is 0 or cannot be read: a notification can take a tap; it is read again at the start of each card: 0 = that card fails "Do not
+  disturb is off", a failed, timed-out or unknown read = "the Do not disturb state could not be read", and the run stops). Mode auto: no step, no run.json, no parser. Usage error (exit 1,
+  one line, before any adb command): -Plan with -SelfTest; either with -Calibrate, -Flags, -Steps, -SeedIndex, -HistorySeed,
+  -KillRenderer, -Apk or -Repeats; -KeepUiRead without one of them; any fault of the plan; a
+  gap in a map key the cards use (taps.tabAccount, swipes.chatOlder, swipes.chatNewer, screens.home; taps.chatRow1 and screens.chat when
+  a card needs a chat). -Serial is allowed.
+  The plan file (at most 64 KB, UTF-8, read by a strict JSON reader: a duplicate key is refused): { "schema": 1, "batch": "<a-z0-9, 2 to
+  24>", "cards": [ { "id": "<A-Z, then A-Z 0-9 -, at most 24>", "rows": { "<row>": 0 | 1, ... }, "expect": [ "<state line>", ... ] } ] }
+  with exactly these keys, 1 to 20 cards, unique ids. A row is a name of $script:AutoRows (the 20 rows of the card); its value is the
+  JSON number 0 or 1 (not "0", not true, not 0.0). An expect line (1 to 11 per card) is exactly one state line of $script:AutoShapes with
+  0 or 1 in each field, each state line at most once per card; every row of rows has its state line in expect with the same value. The
+  plan is data: no coordinate, no shell text, no navigation text, no step name. -SelfTest runs the built-in plan "selftest": ST-OFF
+  (v1hints 0, expect [FLAGS] v1hints=0) and ST-ON (v1hints 1, expect [FLAGS] v1hints=1); its RESULT is PASS only when both cards pass and
+  no row differs from the start.
+  One card: (1) a PROVEN restart (the pid before; none is allowed only before the first proven restart of the run; am force-stop,
+  logcat -c, am start -W, coldStartSettleSec, exactly one different pid after, our app in front, a home check whose PNG is deleted; not
+  proven = the card fails and the run sends no further input); (2) the triggers of the card's state lines: chat = the focus check, the tap
+  taps.chatRow1, chatSettleMs, the chat check (PNG deleted), BACK, backSettleMs, the home check; background = the focus check (our app in
+  front, else no key), input keyevent 3 (HOME),
+  3 s, am start -n <comp>, our app in front within 5 s, the home check; always the Account tab (the focus check, the tap taps.tabAccount,
+  one more frames-tab-account line and one more SettingsPage line within 3 x tabSettleMs); then a count poll per trigger (15 s, a count
+  only); (3) the Developer page: a screen read of the Account hub (the hub is there when a node's text or content-desc STARTS WITH "How
+  to use Spixi", the exact text included, no space needed: it is only looked for, never tapped (on the phone each hub row is ONE leaf
+  Button whose text is the label and its sub-line); the entry and the page box are searched only inside the WebView of the hub marker,
+  the rows and their page box only inside the WebView of the card title (another WebView of the dump is never searched; hub markers, or
+  card titles, in more than one WebView = the card fails: the Account hub / the Developer page is ambiguous; the entry is only a
+  clickable android.widget.Button with the whole text "Developer", the hub row's own Button);
+  absent = the card fails; the entry is a node whose WHOLE text or content-desc is "Developer" (that row has no sub-line); absent = the
+  run STOPS with one line: Developer mode is off (or the app language is not English: the script looks for the English texts), turn it on
+  by hand, this script never does the 10 taps; two such nodes that are not nested = the card fails, ambiguous), the entry scrolled into
+  the page box and tapped at its centre, screen reads (at most 3, 3 s apart) until the page title "Developer", the
+  card title and a Switch node with exactly the label of every row of the card are there (else the card fails and no row is tapped);
+  (4) the state pull a of the restart pid (another pid = the card fails) to android-walk-auto-<id>-a.txt; each state line is re-built from
+  its digits, the last line of each state line counts, a state line of the card that is missing fails the card, the start state of each
+  row is the first value read in the run; (5) a tap ONLY on each row of rows whose logged value differs from the wanted one (each tap after
+  a fresh screen read; the row scrolled into the page box, its old state kept, the row marked "not proven", the provisional results.md
+  written (a run-folder file that cannot be written = the card fails with NO tap), the focus checked (a foreign window: the old state back,
+  no tap) and the tap at the centre of its Switch node AT ONCE, 1500 ms after it); (6) the screenshot shot-auto-<id>.png of the
+  Developer page (its own sequence: the focus check, umask 077; rm -f of the phone shot file; screencap to it, the focus check (a foreign
+  window: the phone file removed, NO pull, screenshot none), the pull, rm -f, the focus check again; a PNG that is not verified is
+  deleted in a finally); (7) when a row
+  was tapped: a proven restart, the triggers, the state pull b (android-walk-auto-<id>-b.txt); without a tap the pull a is the proof; (8)
+  Pass only when every expect line equals the re-built last line of its state line in the
+  proof pull; no second try. A Fail stops the run (the later cards are Not run). The last action of a run that is not halted: am
+  force-stop, am start -W (the app on Chats).
+  The screen read: the focus check, ONE command umask 077; rm -f /data/local/tmp/adbwalk-ui.xml; uiautomator dump
+  /data/local/tmp/adbwalk-ui.xml (the phone file is mode 0600, and a stale file can never be pulled as a new read), the focus check again
+  (a foreign window: the phone file is removed, nothing is pulled, the card fails), the pull to ui-NN.xml in the run folder, rm -f of the
+  phone file; the XML is read with DTD processing prohibited, no resolver, at most 8 MB; a node of another package refuses the whole read;
+  only class, bounds, scrollable, clickable and the text / content-desc that equal a navigation text or a row label are kept in memory (a
+  text that starts with "How to use Spixi" is kept as the fixed word "How to use Spixi" alone, never the rest of the node text); the
+  local file is deleted at once, in a finally that starts before the pull (kept only with -KeepUiRead, a debug switch, and only a read that
+  was parsed: the raw read then holds the text of the page, the Account hub data and the app log of the Developer page; the run says so in
+  one WARNING line at its start, writes the marker keep-ui.txt into its run folder and gives the count of the kept files at its end). A
+  killed window (not Ctrl+C) between the pull of a read and its delete can leave one ui-NN.xml in that run folder: at its start an auto
+  run deletes, in the older run folders of its kind in the adbwalk folder (auto-<stamp> of a device run, hook-auto-<stamp> of a hook run),
+  the ui-[0-9]{2,4}.xml direct children of a folder that holds no keep-ui.txt and the shot-autochk-[0-9]{2,4}.png direct children of
+  every such folder; a folder or file that is a link is skipped; nothing else is touched. A read with no node below the WebView is read again
+  after 3 s (at most 3 reads). The page box = the scrollable node with the largest area; a node is in view when it is at least 40 x 40 px,
+  wholly inside the box, its top at least 150 px below the top of the box (the band where a heads-up notification can sit), its centre (the
+  tap point) not above the floor y = 450 px of the screen whatever the box (a One UI heads-up), and its centre is not covered by another
+  scroller; a node above the box, in that band or with its centre above the floor gets swipes.chatOlder (the swipe brings it lower), any
+  other swipes.chatNewer; every auto swipe is input swipe x y1 x y2 ms with x = the page box left + 20 and y1, y2, ms of that swipe in the
+  map (a y1 or y2 outside the page box, in its band or above the floor = the card fails: the swipe of the map is outside the page box);
+  then scrollSettleMs, a new read, at most 12 swipes per node; two swipes in a row that do not move the page = the card fails at once (row
+  not reachable by scrolling); a swipe did not move the page when the node has a positive height and the same bounds, or, for a node
+  clamped to zero height, when every labelled Switch node with a positive height inside the box has the same bounds as before (no such
+  node: it counts as a move).
+  Output: Claude outputs\adbwalk\auto-<yyyyMMdd-HHmm>\ (hook: hook-auto-...): walk.log, results.md, shot-auto-<id>.png (KEPT: it shows
+  the Developer page with its log box; it stays on the PC), android-walk-auto-<id>-a.txt / -b.txt (the state lines only), ui-NN.xml only
+  with -KeepUiRead; the home and chat checks photograph to shot-autochk-NN.png (a name no card id can make), deleted at once and swept.
+  The copy of results.md: <the folder above the repo>\Claude outputs\_transfer\<batch>-auto-results.md, written only when that Claude
+  outputs folder exists (else one note line: no transfer copy) (hook run: <adbwalk folder>\_transfer-hook\); after the lock and before the
+  pre-flight an existing FILE of that name is deleted (a failed delete = exit 1 with one line), so a run that ends before the cards
+  leaves no results file for its batch; a temp file of the same name + .tmp can exist only while a write runs or after a killed one: the
+  next run of the batch deletes it the same way. A row tap needs the provisional results.md AND, when the transfer base folder exists, its
+  copy written (each with one retry after 300 ms); when neither the run-folder file nor the copy got the FINAL text the exit is 1. The script writes ONLY <batch>-auto-results.md into the transfer folder; the command of the walk
+  page tees the console (its masked lines) into _transfer\<batch>-auto-console.txt, a file this script never deletes (Tee-Object holds it
+  open). A PROVISIONAL results.md and copy (RESULT: FAIL (the run did not finish: <n> of <m> cards passed so far)) are written before and
+  after each row tap, after each state pull and after a card passes, so a killed run still names the rows it changed; the end of the run
+  overwrites them; on a stop path the finally writes the results BEFORE the phone restore. The final results.md and the copy are written
+  through a temp file and a move (the run-folder file with one retry; the copy whatever that result), then the console lines; a failed
+  phone restore after them appends ONE line to both: "RESTORE FAILED: the phone is still changed (stay_on / Wi-Fi); the next run
+  applies restore-pending.json first." results.md: the card lines (Pass with the proof lines, Fail with the reason, the
+  wanted and the logged lines - "logged (pull a, before the tap)" when the card tapped a row and its proof pull b is missing -, Not run),
+  "stopped at" = the first card that did not pass (Fail or Not run), the fixed line "The screenshots shot-auto-*.png show the
+  app log of the Developer page: they stay on this PC.", the rows that now differ from the start state (and the rows tapped but not
+  proven), a WARNING line when a safety row (securepass, mediagate, safeappid, safestorage, safepick, nativeconfirm, historylock,
+  winappmarker) ends at 0 or not proven, the RESULT line; the plan file name only when it matches [A-Za-z0-9._-]{1,80}, else the fixed
+  words "(a plan file)"; the same screenshot, rows, WARNING and RESULT lines on the console, on every stop path. Exit: 0 = RESULT PASS,
+  5 = a card failed or did not run, 1 = usage, driver failure, lock, pre-flight. Left changed on the phone: the rows the plan sets STAY
+  changed (the next start of the app, by any means, runs with them; the self-test ends with v1hints ON); the app was force-stopped and
+  cold-started at least twice per card that taps a row; the first chat of the list was opened when a card needs a chat (its unread state
+  changes); the app was sent to the background when a card needs the memory line; the Account hub and the Developer page were opened;
+  each screen read connects the UI automation service for a moment (accessibility services pause during a dump).
 Inputs: a52s.json next to this script (timing, taps, swipes, screen probes or, for chat and viewer, probe sets; the package is pinned below);
         <repo>\Claude outputs\adbwalk\walk.local.json (optional, never in git): { "seedAddresses": [...],
         "imageChatAddress": "...", "fileChatAddress": "...", "voiceChatAddress": "...", "photoChatAddress": "..."
@@ -260,10 +360,13 @@ Exit:   0 ok - 1 driver failure (bad arguments, pre-flight, crash, a -Flags stop
 
 Safety rules (Assert-AdbCommand is an allowlist of every command shape this script can send):
 - the only app this tool may drive is the pinned package com.ixilabs.spixi.dev (a52s.json must say the same)
+- the pre-flight checks the phone model (getprop ro.product.model) against a52s.json device.model (SM-A528B) before any input: a phone of
+  another model is refused (every mode, the automatic cards too)
 - never uninstall, pm clear, root, reboot, rm -r, input text (no PIN or password is ever typed)
 - install only with "install -r", and only an APK whose file name starts with the pinned package id
-- phone files only /data/local/tmp/adbwalk-shot.png, /data/local/tmp/adbwalk-log.txt, /data/local/tmp/adbwalk-raw.txt and
-  /data/local/tmp/adbwalk-cand.txt (rm -f only these four). The raw and candidate files hold unfiltered app lines on the phone only, are
+- phone files only /data/local/tmp/adbwalk-shot.png, /data/local/tmp/adbwalk-log.txt, /data/local/tmp/adbwalk-raw.txt,
+  /data/local/tmp/adbwalk-cand.txt and /data/local/tmp/adbwalk-ui.xml (batch walkauto: the screen read) (rm -f only these five). The raw
+  and candidate files hold unfiltered app lines on the phone only, are
   mode 0600 (umask 077), are never pulled, and are removed by the tour pull command itself, by its EXIT trap, on every fail path, in the
   pre-flight and in the finally (Restore-Phone)
 - input events (tap, swipe, BACK) and screencap are sent only when our activity has the focus, checked in a
@@ -296,11 +399,30 @@ Safety rules (Assert-AdbCommand is an allowlist of every command shape this scri
   s1 pulls a part after every memTourPartOpens opens and s2 after every memTourPartViewer viewer opens
   (android-walk-mem-tour-<state>-p<k>.txt, then logcat -c). What leaves the phone: only lines that the filter passes.
 - a notification of another app does not take the focus and can appear in a screenshot: run.json records
-  device.dnd (Do not disturb) and the script warns when it is off or unknown
+  device.dnd (Do not disturb) and the script warns when it is off or unknown; in mode auto (-Plan, -SelfTest) the pre-flight STOPS
+  instead (exit 1 before any input), because such a notification can take a tap
 - the only "settings put" restores stay_on_while_plugged_in to the value read at the start
+- Batch walkauto, the screen read: ONE phone file /data/local/tmp/adbwalk-ui.xml (umask 077; rm -f of it; uiautomator dump to it, as one
+  command: mode 0600 and never a stale read; its pull to ui-NN.xml of the run folder only, rm -f after every read, in the pre-flight and
+  in the finally of an auto run); the focus is checked before and after the dump (a
+  foreign window: no pull, the phone file removed); any node of another package refuses the read; the local file is deleted at once
+  unless -KeepUiRead; no text of a node is written to a file or the console except the fixed navigation texts and the row labels
+- Batch walkauto, the navigation: the script looks for and taps ONLY the three fixed texts of $script:AutoNav ("How to use Spixi" is
+  only looked for; "Developer" is tapped on the Account hub; the card title is only looked for) and the Switch node of a row named in the
+  card's rows; every other tap is taps.chatRow1 or taps.tabAccount; no text of a plan is ever tapped or searched, no text is typed
+- Batch walkauto, the state pull: logcat -d --pid=<the proven pid> -v threadtime -s DOTNET:I | grep -E '<$script:AutoRe>' to the phone log
+  file, one exact command (Get-AutoPullCmd, matched by exact string equality); the filter passes only the Core stamp and the 11 state lines
+  of fixed words with 0 or 1 in each field; every pulled line must pass it on the PC too (else the file is deleted and the card fails)
+- Batch walkauto: Developer mode off (no Developer entry on the Account hub) = the run stops with one line; the script never does the
+  10 taps that turn Developer mode on
+- Batch walkauto, the tap band: a node is tapped only when its top is at least 150 px below the top of the page box and its tap point is
+  not above y = 450 px of the screen (a heads-up notification sits there and does not take the focus); no swipe point lies there either;
+  the screenshot of the Developer page has its own command umask 077; rm -f /data/local/tmp/adbwalk-shot.png; screencap -p
+  /data/local/tmp/adbwalk-shot.png (mode 0600 on the phone, never an old file)
 - finally: stay_on restored; Wi-Fi re-enabled when this run turned it off (the network step only runs when
-  Wi-Fi was enabled at its start and adb is on USB, so the restore target is always "enabled"); the four phone
-  files are removed with rm -f (the result is not checked); the lock removed. The pending restore is kept in restore-pending.json (it holds an unsalted,
+  Wi-Fi was enabled at its start and adb is on USB, so the restore target is always "enabled"); the phone
+  files are removed with rm -f (the four of every mode, and the fifth, the ui file, in an auto run; the result is not checked); the lock
+  removed. The pending restore is kept in restore-pending.json (it holds an unsalted,
   truncated SHA-256 of the serial, not the serial itself) until it succeeded; the next run on THAT phone applies it first (closing the
   window skips the finally block). Hook runs use their own .lock.hook, restore-pending.hook.json and
   adb-walk-refused.hook.log.
@@ -334,7 +456,10 @@ param(
     [switch]$KillRenderer,
     [string[]]$Flags,
     [string[]]$SeedIndex,
-    [string[]]$HistorySeed
+    [string[]]$HistorySeed,
+    [string]$Plan,
+    [switch]$SelfTest,
+    [switch]$KeepUiRead
 )
 
 $ErrorActionPreference = 'Stop'
@@ -440,6 +565,11 @@ $script:FramePoll = @{
     overlayclose = ($script:LogCmd + ' | grep -c -e P1..shell.frames-overlay-close')
     # Batch photo1a (open-seed): the app's "[P1] chat media" line, which the app writes 2 s after the present (a count only).
     chatmedia = ($script:LogCmd + ' | grep -c -e P1..chat.media')
+    # Batch walkauto: the state lines that a card waits for before its state pull (a count only).
+    autostart = ($script:LogCmd + ' | grep -c -e FLAGS..s20g=')
+    autoword = ($script:LogCmd + ' | grep -c -e FLAGS..mediagate.autoword=')
+    automediaword = ($script:LogCmd + ' | grep -c -e FLAGS..mediaword.settings=')
+    automemlean = ($script:LogCmd + ' | grep -c -e P1..flags.memlean')
 }
 # The ONE command that may hold quotes, brackets and a redirect: matched by exact string equality.
 $script:LogRe = '^[0-9]{2}-[0-9]{2} [0-9:.]{12} +[0-9]+ +[0-9]+ [A-Z] DOTNET *: [0-9]{2}-[0-9]{2} [0-9:.]{8,16}\|[A-Za-z]{1,10}\|[0-9]{1,6}: ((\[WEBVIEW\] [A-Z]{1,12} )?\[(P1|CDPERF)\] [a-z0-9_.=-]{1,40}( [a-z0-9_.=-]{1,40}){0,15}( \(file:///android_asset/html/[a-z.]{0,24}:[0-9]{1,6}\))?$|Starting Spixi [a-z0-9.-]{1,24} \([a-z0-9.-]{1,24}\)$|Network client connected to [A-Za-z0-9-]{1,24}(\.[A-Za-z0-9-]{1,24}){0,7}:[0-9]{1,5}$|Received Hello: Node version [0-9]{1,6}$|\[FLAGS\] warmidle=[01] sparerearm=[01] sparekeep=[01] noemptydetail=[01]$)'
@@ -494,6 +624,96 @@ $script:MemTourReadRe = $script:MemTourLinePrefix + '\[P1\] chat read rows=([0-9
 $script:MemTourMediaRe = $script:MemTourLinePrefix + '\[P1\] chat media thumbs=([0-9]{1,9})( |\z)'
 # The bound of the focus check after the s4 return (polled once a second, fails closed at the end).
 $script:MemTourFrontWaitSec = 5
+# Batch walkauto (-Plan, -SelfTest): the 20 rows of the Developer card "Release flags (a change acts after a restart)" in the card's
+# order (src/shells/dev.html), each with its exact English label, the key of its state line and its field in that line. The em dash
+# (U+2014) and the curly apostrophe (U+2019) are written as [char] values: this file has no BOM, and Windows PowerShell 5.1 reads a
+# file without a BOM as ANSI.
+$script:AutoRows = [ordered]@{
+    securepass = @{ Label = 'Wallet password in secure storage'; Shape = 'start16'; Field = 'securepass' }
+    mediagate = @{ Label = 'Voice and paste only in the open chat'; Shape = 'start16'; Field = 'mediagate' }
+    s17 = @{ Label = ('What' + [char]0x2019 + 's new and the About bar ink (S17)'); Shape = 's17bridge'; Field = 's17bridge' }
+    s17m = @{ Label = 'Moment sheets (S17)'; Shape = 's17moments'; Field = 's17moments' }
+    s20size = @{ Label = 'File size on sent files (S20)'; Shape = 's20filesize'; Field = 's20filesize' }
+    s20g = @{ Label = 'Restore keeps contacts, Account closes the chat (S20G)'; Shape = 's20g'; Field = 's20g' }
+    v1ixihelp = @{ Label = 'What is IXI moment (V1A)'; Shape = 'v1ixihelp'; Field = 'v1ixihelp' }
+    v1hints = @{ Label = 'New-word tips (V1A)'; Shape = 'v1hints'; Field = 'v1hints' }
+    safeappid = @{ Label = 'Mini app id check (Safety S-2)'; Shape = 'safety'; Field = 'safeappid' }
+    safestorage = @{ Label = 'Mini app storage stays in its folder (Safety S-1)'; Shape = 'safety'; Field = 'safestorage' }
+    safepick = @{ Label = 'Picked file name is a base name (Safety S-3)'; Shape = 'safety'; Field = 'safepick' }
+    nativeconfirm = @{ Label = 'System confirm before remove, leave, kick, ban (Safety S-5)'; Shape = 'safety'; Field = 'nativeconfirm' }
+    historylock = @{ Label = 'Delete all history or downloads asks to unlock (Safety S-6)'; Shape = 'safety'; Field = 'historylock' }
+    winappmarker = @{ Label = 'Windows mini app: no DevTools, no permissions (Safety O-02)'; Shape = 'safety'; Field = 'winappmarker' }
+    mediaautoword = @{ Label = ('Load pictures word to chats ' + [char]0x2014 + ' flagMediaAutoWord (not the voice and paste row; next start)'); Shape = 'autoword'; Field = 'autoword' }
+    mediasettings = @{ Label = ('Settings row shows the Load pictures value of C# ' + [char]0x2014 + ' flagMediaSettingsWord (next start)'); Shape = 'mediaword'; Field = 'settings' }
+    mediaresend = @{ Label = ('Load pictures change re-sent to open chats ' + [char]0x2014 + ' flagMediaWordResend (next start)'); Shape = 'mediaword'; Field = 'resend' }
+    memcollect = @{ Label = ('Android: collect memory when the app goes to the background ' + [char]0x2014 + ' flagMemCollect (next start)'); Shape = 'memlean'; Field = 'memcollect' }
+    cachetrim = @{ Label = ('Shared items keep no preview copies; Android: trim caches in the background ' + [char]0x2014 + ' flagCacheTrim (next start)'); Shape = 'memlean'; Field = 'cachetrim' }
+    invskipblock = @{ Label = ('Keep announced blocks above the last accepted height and the network height out of the inventory ' + [char]0x2014 + ' flagInvSkipBlock (next start)'); Shape = 'memlean'; Field = 'invskipblock' }
+}
+# The 11 state lines of these rows as the app logs them ({field} = 0 or 1) and what makes the app write each one: start = every start
+# (SpixiFlags.init), chat = the first chat opened in the process, account = the Account page loaded, background = the app sent to the background.
+$script:AutoShapes = [ordered]@{
+    start16 = @{ Text = '[FLAGS] securepass={securepass} mediagate={mediagate}'; Trigger = 'start' }
+    s17bridge = @{ Text = '[FLAGS] s17bridge={s17bridge}'; Trigger = 'start' }
+    s17moments = @{ Text = '[FLAGS] s17moments={s17moments}'; Trigger = 'start' }
+    s20filesize = @{ Text = '[FLAGS] s20filesize={s20filesize}'; Trigger = 'start' }
+    s20g = @{ Text = '[FLAGS] s20g={s20g}'; Trigger = 'start' }
+    v1ixihelp = @{ Text = '[FLAGS] v1ixihelp={v1ixihelp}'; Trigger = 'start' }
+    v1hints = @{ Text = '[FLAGS] v1hints={v1hints}'; Trigger = 'start' }
+    safety = @{ Text = '[FLAGS] safeappid={safeappid} safestorage={safestorage} safepick={safepick} nativeconfirm={nativeconfirm} historylock={historylock} winappmarker={winappmarker}'; Trigger = 'start' }
+    autoword = @{ Text = '[FLAGS] mediagate autoword={autoword}'; Trigger = 'chat' }
+    mediaword = @{ Text = '[FLAGS] mediaword settings={settings} resend={resend}'; Trigger = 'account' }
+    memlean = @{ Text = '[P1] flags memlean memcollect={memcollect} cachetrim={cachetrim} invskipblock={invskipblock}'; Trigger = 'background' }
+}
+# The fixed navigation texts: the ONLY texts the script looks for to tap (the Account hub, its Developer entry, the card title). No text
+# of a plan file is ever tapped or searched.
+$script:AutoNav = @{ Hub = 'How to use Spixi'; Entry = 'Developer'; Card = 'Release flags (a change acts after a restart)' }
+# The filter of the state pull: the Core log stamp and the 11 state lines, each field 0 or 1; no other class, no other line. The load
+# block checks that it equals the text built from $script:AutoShapes. Matched as a whole command string (Get-AutoPullCmd).
+$script:AutoRe = '^[0-9]{2}-[0-9]{2} [0-9:.]{12} +[0-9]+ +[0-9]+ [A-Z] DOTNET *: [0-9]{2}-[0-9]{2} [0-9:.]{8,16}\|[A-Za-z]{1,10}\|[0-9]{1,6}: (\[FLAGS\] securepass=[01] mediagate=[01]|\[FLAGS\] s17bridge=[01]|\[FLAGS\] s17moments=[01]|\[FLAGS\] s20filesize=[01]|\[FLAGS\] s20g=[01]|\[FLAGS\] v1ixihelp=[01]|\[FLAGS\] v1hints=[01]|\[FLAGS\] safeappid=[01] safestorage=[01] safepick=[01] nativeconfirm=[01] historylock=[01] winappmarker=[01]|\[FLAGS\] mediagate autoword=[01]|\[FLAGS\] mediaword settings=[01] resend=[01]|\[P1\] flags memlean memcollect=[01] cachetrim=[01] invskipblock=[01])$'
+$script:AutoPullSuffix = ' -v threadtime -s DOTNET:I | grep -E ''' + $script:AutoRe + ''' > /data/local/tmp/adbwalk-log.txt'
+# The count poll of each trigger (a key of $script:FramePoll) and its bound.
+$script:AutoPollKey = @{ start = 'autostart'; chat = 'autoword'; account = 'automediaword'; background = 'automemlean' }
+$script:AutoPollMs = 15000
+# The one phone file of the screen read, the read limits, the scroll limit, the wait after a row tap.
+$script:PhoneUi = '/data/local/tmp/adbwalk-ui.xml'
+$script:AutoUiMaxBytes = 8388608
+$script:AutoReadTries = 3
+$script:AutoReadGapSec = 3
+$script:AutoMaxSwipes = 12
+$script:AutoTapSettleMs = 1500
+$script:AutoMinSide = 40
+# The band below the top of the page box where a heads-up notification can sit (it does not take the focus): no tap there. The x of every
+# auto swipe: the page box left + this inset (y and time of the map's swipe), away from the boxes inside the page.
+$script:AutoTapBandPx = 150
+$script:AutoSwipeInsetPx = 20
+# The floor of every tap point and swipe point in screen coordinates (a One UI heads-up can sit above it), whatever the page box.
+$script:AutoTapFloorPx = 450
+# The marker of a run with -KeepUiRead: the sweep of older auto run folders leaves their ui-NN.xml alone.
+$script:AutoKeepMarker = 'keep-ui.txt'
+# The rows whose 0 at the end of a run gets the WARNING line (the safety rows of the card), the fixed screenshot line, the plan file name rule.
+$script:AutoSafetyRows = @('securepass', 'mediagate', 'safeappid', 'safestorage', 'safepick', 'nativeconfirm', 'historylock', 'winappmarker')
+$script:AutoShotLine = 'The screenshots shot-auto-*.png show the app log of the Developer page: they stay on this PC.'
+$script:AutoPlanNameRe = '^[A-Za-z0-9._-]{1,80}\z'
+# The built-in self-test plan (-SelfTest): it is read and checked by the same code as a plan file.
+$script:AutoSelfTestJson = '{ "schema": 1, "batch": "selftest", "cards": [ { "id": "ST-OFF", "rows": { "v1hints": 0 }, "expect": [ "[FLAGS] v1hints=0" ] }, { "id": "ST-ON", "rows": { "v1hints": 1 }, "expect": [ "[FLAGS] v1hints=1" ] } ] }'
+# The auto run: the plan, the proven pid, the counters, the start state and the state now of each row, the card results.
+$script:AutoPlan = $null
+$script:AutoPlanName = ''
+$script:AutoPid = ''
+$script:AutoRestartN = 0
+$script:AutoUiN = 0
+$script:AutoCheckN = 0
+$script:AutoStart = @{}
+$script:AutoNow = @{}
+$script:AutoResults = New-Object System.Collections.Generic.List[object]
+$script:AutoCurrent = $null
+$script:AutoStarted = $false
+$script:AutoWritten = $false
+$script:AutoFailWhy = ''
+$script:AutoExit = 1
+$script:AutoShapeRe = @{}
+$script:AutoKeep = $null
 
 $script:Mode = 'walk'
 $script:Hook = $false
@@ -775,6 +995,13 @@ function Invoke-Native([string]$File, [string]$ArgText, [int]$TimeoutSec) {
 
 function Get-LogPullCmd([string]$ProcId) { return ($script:LogPullPrefix + $ProcId + $script:LogPullSuffix) }
 
+function Get-AutoPullCmd([string]$ProcId) {
+    # Batch walkauto: the state pull of one pid, filtered ON THE PHONE by $script:AutoRe. '' (never equal to a sent command) for a pid that
+    # is not 1..9 digits.
+    if ($ProcId -cnotmatch '^[0-9]{1,9}\z') { return '' }
+    return ($script:LogPullPrefix + $ProcId + $script:AutoPullSuffix)
+}
+
 function Get-TourPullCmd([string]$ProcId) {
     # Batch tourfix (contract I1): the ONE tour pull command for this pid and N = timing.memTourPullSec, one line: umask 077 (adbd starts the
     # shell with umask 0: every file the command writes is then mode 0600, readable by the shell user only); an EXIT trap that removes the raw
@@ -823,6 +1050,10 @@ function Initialize-Allowlist {
         $script:FramePoll['scrolllines'],
         $script:FramePoll['overlayclose'],
         $script:FramePoll['chatmedia'],
+        $script:FramePoll['autostart'],
+        $script:FramePoll['autoword'],
+        $script:FramePoll['automediaword'],
+        $script:FramePoll['automemlean'],
         $script:WatchEventsCmd,
         'dumpsys window | grep -e mCurrentFocus=',
         'dumpsys window | grep -e mDreamingLockscreen= -e isKeyguardShowing= -e mShowingLockscreen= -e mKeyguardShowing= -e mCurrentFocus=',
@@ -868,6 +1099,9 @@ function Initialize-Allowlist {
         '^screencap -p /data/local/tmp/adbwalk-shot\.png\z',
         '^rm -f /data/local/tmp/adbwalk-(shot\.png|log\.txt)\z',
         '^rm -f /data/local/tmp/adbwalk-(raw|cand)\.txt\z',
+        '^uiautomator dump /data/local/tmp/adbwalk-ui\.xml\z',
+        '^rm -f /data/local/tmp/adbwalk-ui\.xml\z',
+        '^umask 077\z',
         ('^pidof ' + $pe + '\z'),
         '^kill [0-9]{1,9}\z'
     )
@@ -889,10 +1123,14 @@ function Test-ShellAllowed([string]$Cmd) {
         }
         return $false
     }
-    # The filtered log pull: built again from the validated pid and compared as a whole string.
+    # The filtered log pull and the state pull of batch walkauto (the same prefix): both built again from the validated pid and compared
+    # as a whole string.
     if ($Cmd.StartsWith($script:LogPullPrefix, [System.StringComparison]::Ordinal)) {
         $rest = $Cmd.Substring($script:LogPullPrefix.Length)
-        if ($rest -cmatch '^([0-9]{1,9}) ') { return (Test-Ordinal $Cmd (Get-LogPullCmd $Matches[1])) }
+        if ($rest -cmatch '^([0-9]{1,9}) ') {
+            $pullPid = $Matches[1]
+            return ((Test-Ordinal $Cmd (Get-LogPullCmd $pullPid)) -or (Test-Ordinal $Cmd (Get-AutoPullCmd $pullPid)))
+        }
         return $false
     }
     if ($Cmd.Contains('|')) {
@@ -922,6 +1160,18 @@ function Test-LocalPullTarget([string]$Path) {
     return ([System.IO.Path]::GetFileName($full) -cmatch '^(shot|android-walk|cal)-[A-Za-z0-9-]{1,60}\.(png|txt)\z')
 }
 
+function Test-UiPullTarget([string]$Path) {
+    # Batch walkauto: the screen read is pulled only to ui-NN.xml (2 to 4 digits), a direct child of the current run folder.
+    if (-not $script:RunDir) { return $false }
+    try {
+        $full = [System.IO.Path]::GetFullPath($Path)
+        $rd = [System.IO.Path]::GetFullPath($script:RunDir)
+    } catch { return $false }
+    $parent = [System.IO.Path]::GetDirectoryName($full)
+    if (-not [string]::Equals($parent, $rd, [System.StringComparison]::OrdinalIgnoreCase)) { return $false }
+    return ([System.IO.Path]::GetFileName($full) -cmatch '^ui-[0-9]{2,4}\.xml\z')
+}
+
 function Test-ApkName([string]$Path) {
     $name = [System.IO.Path]::GetFileName($Path)
     return ($name -cmatch ('^' + [regex]::Escape($script:PinnedPackage) + '(-|_|\.apk\z)') -and $name -cmatch '\.apk\z')
@@ -936,7 +1186,9 @@ function Assert-AdbCommand([string[]]$A) {
         elseif (Test-Ordinal $verb 'pull') {
             $known = $false
             foreach ($pf in $script:PhoneFiles) { if (Test-Ordinal $pf $A[1]) { $known = $true } }
-            $ok = ($A.Count -eq 3 -and $known -and (Test-LocalPullTarget $A[2]))
+            # Batch walkauto: the screen read goes ONLY to a ui-NN.xml name; the old phone files ONLY to the old names (Test-LocalPullTarget).
+            if (Test-Ordinal $A[1] $script:PhoneUi) { $ok = ($A.Count -eq 3 -and (Test-UiPullTarget $A[2])) }
+            else { $ok = ($A.Count -eq 3 -and $known -and (Test-LocalPullTarget $A[2])) }
         }
         elseif (Test-Ordinal $verb 'shell') { $ok = ($A.Count -eq 2 -and (Test-ShellAllowed $A[1])) }
     }
@@ -1768,6 +2020,8 @@ function Restore-Phone {
     try { [void](Invoke-Shell ('rm -f ' + $script:PhoneLog)) } catch { }
     try { [void](Invoke-Shell ('rm -f ' + $script:PhoneRaw)) } catch { }
     try { [void](Invoke-Shell ('rm -f ' + $script:PhoneCand)) } catch { }
+    # Batch walkauto: the phone file of the screen read (only an auto run writes it).
+    if ($script:Mode -eq 'auto') { try { [void](Invoke-Shell ('rm -f ' + $script:PhoneUi)) } catch { } }
     if ($allOk) { try { [System.IO.File]::Delete($script:PendingPath) } catch { } }
     else { $script:RestoreFailed = $true; $msgs.Add('finally: the pending restore file is kept: the next run applies it first') }
     foreach ($m in $msgs) { try { Write-WalkLog $m; Say $m } catch { } }
@@ -3826,6 +4080,8 @@ function Invoke-Preflight {
     try { [void](Invoke-Shell ('rm -f ' + $script:PhoneLog)) } catch { }
     try { [void](Invoke-Shell ('rm -f ' + $script:PhoneRaw)) } catch { }
     try { [void](Invoke-Shell ('rm -f ' + $script:PhoneCand)) } catch { }
+    # Batch walkauto: the screen read that an earlier auto run left on the phone.
+    if ($script:Mode -eq 'auto') { try { [void](Invoke-Shell ('rm -f ' + $script:PhoneUi)) } catch { } }
     $b = Invoke-Shell 'dumpsys battery'
     if ($b.StdOut -cnotmatch '(?m)^\s*level:\s*([0-9]{1,3})') { Stop-Walk 'cannot read the battery level' }
     $level = [int]$Matches[1]
@@ -3866,6 +4122,8 @@ function Invoke-Preflight {
     $zen = Get-Clean (Invoke-Shell 'settings get global zen_mode').StdOut
     $script:Dnd = ''
     if ($zen -cmatch '^[1-3]\z') { $script:Dnd = 'on' } elseif ($zen -cmatch '^0\z') { $script:Dnd = 'off' }
+    # Batch walkauto: a heads-up notification does not take the focus and can take a tap; the automatic cards need Do not disturb ON.
+    if ($script:Mode -eq 'auto' -and $script:Dnd -cne 'on') { Stop-Walk 'Do not disturb is off: turn it on for the automatic cards (a notification can take a tap)' }
     if ($script:Dnd -eq 'off') { Say-Log 'WARNING: Do not disturb is off: a notification of another app can appear in a screenshot (turn it on for unattended runs)' }
     elseif (-not $script:Dnd) { Say-Log 'WARNING: Do not disturb state unknown: a notification of another app can appear in a screenshot (turn it on for unattended runs)' }
 
@@ -4534,6 +4792,1173 @@ function Invoke-Calibrate {
     Write-JsonFile (Join-Path $script:RunDir 'calibrate.json') $cal
 }
 
+# ---------------------------------------------------------------- batch walkauto: the automatic cards (-Plan, -SelfTest)
+function Get-AutoShapeParts([string]$Text) {
+    # The fixed parts and the field names of one shape text: '[FLAGS] a={a} b={b}' -> parts '[FLAGS] a=', ' b=', '' and fields a, b.
+    $lits = New-Object System.Collections.Generic.List[string]
+    $fields = New-Object System.Collections.Generic.List[string]
+    $pos = 0
+    foreach ($m in [regex]::Matches($Text, '\{([a-z0-9]{1,20})\}')) {
+        $lits.Add($Text.Substring($pos, $m.Index - $pos))
+        $fields.Add($m.Groups[1].Value)
+        $pos = $m.Index + $m.Length
+    }
+    $lits.Add($Text.Substring($pos))
+    return @{ Lits = $lits; Fields = $fields }
+}
+
+function Initialize-AutoShapes {
+    # Per shape: the pattern of an expect line of a plan (each field a group of [01]) and of a pulled log line (the Core stamp first); the
+    # texts the screen read may keep. Returns '' or why the tables do not agree (checked before any adb command).
+    $alt = New-Object System.Collections.Generic.List[string]
+    $script:AutoShapeRe = @{}
+    foreach ($key in @($script:AutoShapes.Keys)) {
+        $parts = Get-AutoShapeParts ([string]$script:AutoShapes[$key].Text)
+        # Every fixed part: letters, digits, space, = and the two brackets only (no quote, no other regex meta); an empty part only at the end.
+        for ($i = 0; $i -lt $parts.Lits.Count; $i++) {
+            $lt = [string]$parts.Lits[$i]
+            if ($lt.Length -eq 0 -and $i -eq $parts.Lits.Count - 1) { continue }
+            if ($lt -cnotmatch '^[A-Za-z0-9 =\[\]]+\z') { return ('the state line ' + $key + ' has a fixed part outside A-Z a-z 0-9 space = [ ]') }
+        }
+        $core = ''
+        $grep = ''
+        for ($i = 0; $i -lt $parts.Lits.Count; $i++) {
+            $core += [regex]::Escape($parts.Lits[$i])
+            $grep += $parts.Lits[$i].Replace('[', '\[').Replace(']', '\]')
+            if ($i -lt $parts.Fields.Count) { $core += '([01])'; $grep += '[01]' }
+        }
+        $alt.Add($grep)
+        $script:AutoShapeRe[$key] = @{ Lits = $parts.Lits; Fields = $parts.Fields; Plan = ('\A' + $core + '\z'); Line = ($script:MemTourLinePrefix + $core + '\z') }
+    }
+    $built = $script:MemTourLinePrefix + '(' + ($alt -join '|') + ')$'
+    if (-not (Test-Ordinal $built $script:AutoRe)) { return 'the state pull filter is not the one built from the state line table' }
+    $seen = @{}
+    foreach ($name in @($script:AutoRows.Keys)) {
+        $row = $script:AutoRows[$name]
+        if (-not $script:AutoShapeRe.ContainsKey([string]$row.Shape)) { return ('the row ' + $name + ' names an unknown state line') }
+        if (-not $script:AutoShapeRe[[string]$row.Shape].Fields.Contains([string]$row.Field)) { return ('the row ' + $name + ' names a field that its state line does not have') }
+        if ($seen.ContainsKey([string]$row.Field)) { return ('two rows name the field ' + $row.Field) }
+        $seen[[string]$row.Field] = $true
+    }
+    $script:AutoKeep = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::Ordinal)
+    foreach ($t in @($script:AutoNav.Hub, $script:AutoNav.Entry, $script:AutoNav.Card)) { [void]$script:AutoKeep.Add($t) }
+    foreach ($name in @($script:AutoRows.Keys)) { [void]$script:AutoKeep.Add([string]$script:AutoRows[$name].Label) }
+    return ''
+}
+
+# ---- the plan: a strict reader for its small JSON grammar (objects, arrays, strings, numbers kept as their raw text; a duplicate key is
+# refused), then the plan rules. The plan is data: no coordinate, no shell text, no navigation text, no step name.
+function Stop-AutoPlan([string]$Why) { throw ('ADBWALK-PLAN: ' + $Why) }
+
+function Skip-AutoJsonWs {
+    while ($script:AjI -lt $script:AjT.Length) {
+        $c = [int]$script:AjT[$script:AjI]
+        if ($c -eq 32 -or $c -eq 9 -or $c -eq 10 -or $c -eq 13) { $script:AjI++ } else { return }
+    }
+}
+
+function Read-AutoJsonString {
+    # At the opening quote. Escapes: \" \\ \/ \uXXXX only; no raw control character.
+    $script:AjI++
+    $sb = New-Object System.Text.StringBuilder
+    while ($script:AjI -lt $script:AjT.Length) {
+        $c = [int]$script:AjT[$script:AjI]
+        if ($c -eq 34) { $script:AjI++; return $sb.ToString() }
+        if ($c -lt 32) { Stop-AutoPlan ('a control character in a string at position ' + $script:AjI) }
+        if ($c -eq 92) {
+            if ($script:AjI + 1 -ge $script:AjT.Length) { break }
+            $e = [int]$script:AjT[$script:AjI + 1]
+            if ($e -eq 34 -or $e -eq 92 -or $e -eq 47) { [void]$sb.Append([char]$e); $script:AjI += 2; continue }
+            if ($e -eq 117 -and $script:AjI + 6 -le $script:AjT.Length) {
+                $hex = $script:AjT.Substring($script:AjI + 2, 4)
+                if ($hex -cmatch '\A[0-9A-Fa-f]{4}\z') { [void]$sb.Append([char][Convert]::ToInt32($hex, 16)); $script:AjI += 6; continue }
+            }
+            Stop-AutoPlan ('an escape that is not \" \\ \/ or \uXXXX at position ' + $script:AjI)
+        }
+        [void]$sb.Append([char]$c)
+        $script:AjI++
+    }
+    Stop-AutoPlan 'a string has no end'
+}
+
+function Read-AutoJsonValue([int]$Depth) {
+    # One value as @{ K = obj | arr | str | num | lit; V = ... }; an object keeps its keys in a case-sensitive dictionary.
+    if ($Depth -gt 8) { Stop-AutoPlan 'the JSON is nested too deep' }
+    Skip-AutoJsonWs
+    if ($script:AjI -ge $script:AjT.Length) { Stop-AutoPlan 'the JSON ends too early' }
+    $c = [int]$script:AjT[$script:AjI]
+    if ($c -eq 123 -or $c -eq 91) {
+        $isObj = ($c -eq 123)
+        $close = 93
+        if ($isObj) { $close = 125 }
+        $script:AjI++
+        $d = New-Object 'System.Collections.Generic.Dictionary[string,object]' ([System.StringComparer]::Ordinal)
+        $list = New-Object System.Collections.Generic.List[object]
+        Skip-AutoJsonWs
+        if ($script:AjI -lt $script:AjT.Length -and [int]$script:AjT[$script:AjI] -eq $close) {
+            $script:AjI++
+            if ($isObj) { return @{ K = 'obj'; V = $d } }
+            return @{ K = 'arr'; V = $list }
+        }
+        while ($true) {
+            if ($isObj) {
+                Skip-AutoJsonWs
+                if ($script:AjI -ge $script:AjT.Length -or [int]$script:AjT[$script:AjI] -ne 34) { Stop-AutoPlan ('a key is expected at position ' + $script:AjI) }
+                $k = Read-AutoJsonString
+                if ($d.ContainsKey($k)) { Stop-AutoPlan ('a duplicate key at position ' + $script:AjI) }
+                Skip-AutoJsonWs
+                if ($script:AjI -ge $script:AjT.Length -or [int]$script:AjT[$script:AjI] -ne 58) { Stop-AutoPlan ('a colon is expected at position ' + $script:AjI) }
+                $script:AjI++
+                $d.Add($k, (Read-AutoJsonValue ($Depth + 1)))
+            } else {
+                $list.Add((Read-AutoJsonValue ($Depth + 1)))
+            }
+            Skip-AutoJsonWs
+            if ($script:AjI -ge $script:AjT.Length) { Stop-AutoPlan 'the JSON ends too early' }
+            $n = [int]$script:AjT[$script:AjI]
+            $script:AjI++
+            if ($n -eq 44) { continue }
+            if ($n -eq $close) {
+                if ($isObj) { return @{ K = 'obj'; V = $d } }
+                return @{ K = 'arr'; V = $list }
+            }
+            Stop-AutoPlan ('a comma or the end of a list is expected at position ' + ($script:AjI - 1))
+        }
+    }
+    if ($c -eq 34) { return @{ K = 'str'; V = (Read-AutoJsonString) } }
+    if ($c -eq 45 -or ($c -ge 48 -and $c -le 57)) {
+        $m = [regex]::Match($script:AjT.Substring($script:AjI), '\A-?(0|[1-9][0-9]{0,30})(\.[0-9]{1,30})?([eE][+-]?[0-9]{1,5})?')
+        if (-not $m.Success) { Stop-AutoPlan ('a bad number at position ' + $script:AjI) }
+        $script:AjI += $m.Length
+        return @{ K = 'num'; V = $m.Value }
+    }
+    foreach ($lit in @('true', 'false', 'null')) {
+        if ($script:AjI + $lit.Length -le $script:AjT.Length -and (Test-Ordinal $script:AjT.Substring($script:AjI, $lit.Length) $lit)) {
+            $script:AjI += $lit.Length
+            return @{ K = 'lit'; V = $lit }
+        }
+    }
+    Stop-AutoPlan ('an unexpected character at position ' + $script:AjI)
+}
+
+function Read-AutoJson([string]$Text) {
+    $script:AjT = $Text
+    $script:AjI = 0
+    $v = Read-AutoJsonValue 0
+    Skip-AutoJsonWs
+    if ($script:AjI -ne $script:AjT.Length) { Stop-AutoPlan ('text after the end of the JSON at position ' + $script:AjI) }
+    return $v
+}
+
+function Assert-AutoKeys($Obj, [string[]]$Names, [string]$What) {
+    # Exactly these keys (case-sensitive), each once.
+    if ($Obj.V.Count -ne $Names.Count) { Stop-AutoPlan ($What + ' must have exactly the keys ' + ($Names -join ', ')) }
+    foreach ($nm in $Names) { if (-not $Obj.V.ContainsKey($nm)) { Stop-AutoPlan ($What + ' must have exactly the keys ' + ($Names -join ', ')) } }
+}
+
+function ConvertTo-AutoPlan($Root) {
+    # The plan rules (contract 3.4). Returns @{ Batch; Cards }; a card = @{ Id; Lower; Rows (row -> '0' | '1'); Expect; Shapes; Want (shape ->
+    # line); WantField (field -> '0' | '1') }.
+    if ($Root.K -cne 'obj') { Stop-AutoPlan 'the plan is not a JSON object' }
+    Assert-AutoKeys $Root @('schema', 'batch', 'cards') 'the plan'
+    $sc = $Root.V['schema']
+    if ($sc.K -cne 'num' -or $sc.V -cne '1') { Stop-AutoPlan 'schema must be the number 1' }
+    $bt = $Root.V['batch']
+    if ($bt.K -cne 'str' -or $bt.V -cnotmatch '\A[a-z0-9]{2,24}\z') { Stop-AutoPlan 'batch must be 2 to 24 characters a-z 0-9' }
+    $cs = $Root.V['cards']
+    if ($cs.K -cne 'arr' -or $cs.V.Count -lt 1 -or $cs.V.Count -gt 20) { Stop-AutoPlan 'cards must be a list of 1 to 20 cards' }
+    $rowNames = @($script:AutoRows.Keys)
+    $shapeKeys = @($script:AutoShapes.Keys)
+    $ids = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::Ordinal)
+    $cards = New-Object System.Collections.Generic.List[object]
+    $n = 0
+    foreach ($cn in $cs.V) {
+        $n++
+        $w = 'card ' + $n
+        if ($cn.K -cne 'obj') { Stop-AutoPlan ($w + ' is not an object') }
+        Assert-AutoKeys $cn @('id', 'rows', 'expect') $w
+        $idn = $cn.V['id']
+        if ($idn.K -cne 'str' -or $idn.V -cnotmatch '\A[A-Z][A-Z0-9-]{0,23}\z') { Stop-AutoPlan ($w + ': id must be A-Z first, then up to 23 characters A-Z 0-9 -') }
+        $id = [string]$idn.V
+        if (-not $ids.Add($id)) { Stop-AutoPlan ($w + ': the id ' + $id + ' is used twice') }
+        $w = 'card ' + $id
+        $rn = $cn.V['rows']
+        if ($rn.K -cne 'obj') { Stop-AutoPlan ($w + ': rows must be an object') }
+        $rows = [ordered]@{}
+        foreach ($rk in @($rn.V.Keys)) {
+            if ($rowNames -cnotcontains $rk) { Stop-AutoPlan ($w + ': rows names a row that is not on the Developer card') }
+            $rv = $rn.V[$rk]
+            if ($rv.K -cne 'num' -or ($rv.V -cne '0' -and $rv.V -cne '1')) { Stop-AutoPlan ($w + ': the value of the row ' + $rk + ' must be the number 0 or 1') }
+            $rows[$rk] = [string]$rv.V
+        }
+        $en = $cn.V['expect']
+        if ($en.K -cne 'arr' -or $en.V.Count -lt 1 -or $en.V.Count -gt 11) { Stop-AutoPlan ($w + ': expect must be a list of 1 to 11 state lines') }
+        $expect = New-Object System.Collections.Generic.List[string]
+        $shapes = New-Object System.Collections.Generic.List[string]
+        $want = @{}
+        $wantField = @{}
+        $e = 0
+        foreach ($ln in $en.V) {
+            $e++
+            if ($ln.K -cne 'str') { Stop-AutoPlan ($w + ': expect line ' + $e + ' is not a string') }
+            $hitKey = ''
+            $hitM = $null
+            foreach ($sk in $shapeKeys) {
+                $m = [regex]::Match([string]$ln.V, $script:AutoShapeRe[$sk].Plan)
+                if ($m.Success) { $hitKey = $sk; $hitM = $m; break }
+            }
+            if (-not $hitKey) { Stop-AutoPlan ($w + ': expect line ' + $e + ' is not a state line of the Developer card with 0 or 1 in each field') }
+            if ($shapes.Contains($hitKey)) { Stop-AutoPlan ($w + ': the state line ' + $hitKey + ' is in expect twice') }
+            $shapes.Add($hitKey)
+            $expect.Add([string]$ln.V)
+            $want[$hitKey] = [string]$ln.V
+            $fl = $script:AutoShapeRe[$hitKey].Fields
+            for ($i = 0; $i -lt $fl.Count; $i++) { $wantField[$fl[$i]] = $hitM.Groups[$i + 1].Value }
+        }
+        foreach ($rk in @($rows.Keys)) {
+            $row = $script:AutoRows[$rk]
+            if (-not $shapes.Contains([string]$row.Shape)) { Stop-AutoPlan ($w + ': the row ' + $rk + ' has no expect line of its state line ' + $row.Shape) }
+            if (-not (Test-Ordinal ([string]$wantField[[string]$row.Field]) ([string]$rows[$rk]))) { Stop-AutoPlan ($w + ': the row ' + $rk + ' wants ' + $rows[$rk] + ', its expect line says ' + $wantField[[string]$row.Field]) }
+        }
+        $cards.Add(@{ Id = $id; Lower = $id.ToLowerInvariant(); Rows = $rows; Expect = $expect; Shapes = $shapes; Want = $want; WantField = $wantField })
+    }
+    return @{ Batch = [string]$bt.V; Cards = $cards }
+}
+
+function Read-AutoPlanText([string]$Text) {
+    # Returns the plan or throws ADBWALK-PLAN with a fixed reason (no text of the plan is shown).
+    if ($Text.Length -gt 0 -and [int]$Text[0] -eq 0xFEFF) { $Text = $Text.Substring(1) }
+    return (ConvertTo-AutoPlan (Read-AutoJson $Text))
+}
+
+# ---- the run
+function Stop-AutoCard([string]$Why) {
+    # A card Fail: the reason is a fixed text with row names, shape keys and file names only.
+    $script:AutoFailWhy = $Why
+    throw 'ADBWALK-AUTOFAIL: the card failed'
+}
+
+function Get-AutoStopLine {
+    return ('Developer mode is off (or the app language is not English: the script looks for the English texts): there is no Account ' + [char]0x203A + ' Developer entry. Turn Developer mode on by hand; this script never does the 10 taps.')
+}
+
+function Test-AutoDnd {
+    # '' when Do not disturb is ON (settings get global zen_mode answers 1, 2 or 3); else why: 0 = "Do not disturb is off"; a failed or
+    # timed-out read, or any other answer = "the Do not disturb state could not be read" (fail closed).
+    $r = Invoke-Shell 'settings get global zen_mode'
+    $z = Get-Clean $r.StdOut
+    if ($r.ExitCode -ne 0 -or $r.TimedOut -or $z -cnotmatch '^[0-3]\z') { return 'the Do not disturb state could not be read' }
+    if ($z -ceq '0') { return 'Do not disturb is off' }
+    return ''
+}
+
+function Read-AutoPids {
+    # The app pids, or $null when the pidof answer cannot be read.
+    $r = Invoke-Shell ('pidof ' + $script:Pkg)
+    if (-not (Test-WatchPidof $r $false)) { return $null }
+    return ,@(Get-Pids $r.StdOut)
+}
+
+function Invoke-AutoCheck([string]$Expect) {
+    # A screen check (focus, screenshot, focus, probes); the PNG is deleted at once (Invoke-FileShot). Returns: the screen is $Expect.
+    $script:AutoCheckN++
+    $rec = New-Rep 'auto' 0
+    $ok = $false
+    try { $ok = Invoke-FileShot $rec $Expect ('shot-autochk-' + $script:AutoCheckN.ToString('00', $script:Inv) + '.png') }
+    catch {
+        $m = [string]$_.Exception.Message
+        if (-not ($m.StartsWith('ADBWALK-REP:') -or $m.StartsWith('ADBWALK-NOSCREEN:'))) { throw }
+        Add-Note $rec (Get-ErrText $_)
+        $ok = $false
+    }
+    foreach ($note in $rec.notes) { Write-WalkLog ('  ' + $Expect + ' check: ' + $note) }
+    return [bool]$ok
+}
+
+function Invoke-AutoRestart([string]$Why) {
+    # A PROVEN restart: the pid before (none only before the first proven restart of the run), am force-stop, logcat -c, am start -W,
+    # coldStartSettleSec, exactly one pid after and different from before, our app in front, a home check whose PNG is deleted. Not proven:
+    # the run is halted (no further input) and the card fails.
+    Say-Log ('  ' + $Why + ': the app is restarted (am force-stop, am start -W)')
+    $why = ''
+    $before = ''
+    $ids = Read-AutoPids
+    if ($null -eq $ids) { $why = 'the app pid could not be read before the restart' }
+    elseif ($ids.Count -gt 1) { $why = 'several app pids before the restart' }
+    elseif ($ids.Count -eq 0 -and $script:AutoRestartN -gt 0) { $why = 'no app pid before the restart' }
+    elseif ($ids.Count -eq 1) { $before = [string]$ids[0] }
+    if (-not $why) {
+        $f = Invoke-Shell ('am force-stop ' + $script:Pkg)
+        $lc = Invoke-Shell 'logcat -c'
+        if ($f.ExitCode -ne 0 -or $f.TimedOut) { $why = 'am force-stop failed' }
+        elseif ($lc.ExitCode -ne 0 -or $lc.TimedOut) { $why = 'logcat -c failed' }
+    }
+    if (-not $why) {
+        $s = Invoke-Shell ('am start -W -n ' + $script:Comp) 60
+        $am = Read-AmOutput ($s.StdOut + "`n" + $s.StdErr)
+        if ($s.ExitCode -ne 0 -or $s.TimedOut -or $am.Error) { $why = 'am start -W failed' }
+    }
+    if (-not $why) {
+        Wait-Sec $script:Tm['coldStartSettleSec'] 'coldStartSettleSec'
+        $after = Read-AutoPids
+        if ($null -eq $after -or $after.Count -ne 1) { $why = 'no single app pid after the restart' }
+        elseif ($before -and (Test-Ordinal $before ([string]$after[0]))) { $why = 'the app pid did not change' }
+        elseif (-not (Test-AppFront)) { $why = 'the app is not in front after the restart' }
+        elseif (-not (Invoke-AutoCheck 'home')) { $why = 'the home check after the restart failed' }
+        else { $script:AutoPid = [string]$after[0] }
+    }
+    if ($why) {
+        $script:Halted = $true
+        $script:HaltNote = 'run stopped: an app restart was not proven (no further input)'
+        Say-Log ('  restart NOT proven (' + $why + '): the run sends no further input')
+        Stop-AutoCard ('restart not proven: ' + $why)
+    }
+    $script:AutoRestartN++
+    Say-Log '  restart proven: a new app process, Chats in front'
+}
+
+function Get-AutoNeeds($Card) {
+    # The triggers of the card's state lines (start, chat, account, background).
+    $t = @{}
+    foreach ($sk in $Card.Shapes) { $t[[string]$script:AutoShapes[$sk].Trigger] = $true }
+    return $t
+}
+
+function Invoke-AutoTriggers($Card) {
+    # From Chats after a proven restart: the chat (the first chat row, the chat check, BACK, the home check), the background (HOME, 3 s,
+    # am start -n, our app in front within 5 s, the home check), then always the Account tab (its frames line and the SettingsPage line),
+    # then a bounded count poll per trigger (a count only; a missing line is found by the state pull).
+    $need = Get-AutoNeeds $Card
+    if ($need.ContainsKey('chat')) {
+        if (-not (Test-AppFront)) { Stop-AutoCard 'foreign window in front (no tap on the first chat)' }
+        [void](Invoke-ShellReq (Get-TapText 'chatRow1'))
+        Wait-Ms $script:Tm['chatSettleMs'] 'chatSettleMs'
+        if (-not (Invoke-AutoCheck 'chat')) { Stop-AutoCard 'the chat did not open (the chat check failed)' }
+        if (-not (Invoke-Back)) { Stop-AutoCard 'foreign window in front (BACK not sent)' }
+        Wait-Ms $script:Tm['backSettleMs'] 'backSettleMs'
+        if (-not (Invoke-AutoCheck 'home')) { Stop-AutoCard 'the home check after the chat failed' }
+    }
+    if ($need.ContainsKey('background')) {
+        Assert-AppFront
+        [void](Invoke-ShellReq 'input keyevent 3')
+        Wait-Sec 3 'the app in the background'
+        [void](Invoke-ShellReq ('am start -n ' + $script:Comp) 60)
+        $front = $false
+        for ($i = 0; $i -lt 5 -and -not $front; $i++) { Start-Sleep -Seconds 1; $front = Test-AppFront }
+        if (-not $front) { Stop-AutoCard 'the app did not come back to the front within 5 s' }
+        if (-not (Invoke-AutoCheck 'home')) { Stop-AutoCard 'the home check after the background failed' }
+    }
+    $baseTab = Get-LogCount 'account'
+    $basePage = Get-LogCount 'settings'
+    if ($null -eq $baseTab -or $null -eq $basePage) { Stop-AutoCard 'the frames count could not be read before the Account tab' }
+    if (-not (Test-AppFront)) { Stop-AutoCard 'foreign window in front (no tap on the Account tab)' }
+    [void](Invoke-ShellReq (Get-TapText 'tabAccount'))
+    $to = 3 * $script:Tm['tabSettleMs']
+    if (-not (Wait-LogCount 'account' $to $baseTab)) { Stop-AutoCard 'the Account tab did not show (no frames line)' }
+    if (-not (Wait-LogCount 'settings' $to $basePage)) { Stop-AutoCard 'the Account page did not show (no frames line)' }
+    foreach ($tk in @('start', 'chat', 'account', 'background')) {
+        if (-not $need.ContainsKey($tk)) { continue }
+        if (-not (Wait-LogCount $script:AutoPollKey[$tk] $script:AutoPollMs)) { Write-WalkLog ('no ' + $tk + ' state line counted within ' + $script:AutoPollMs + ' ms (the state pull decides)') }
+    }
+}
+
+function Get-AutoKept([string]$Text) {
+    # The screen read keeps only the fixed navigation texts and the row labels; every other text is dropped at once. The hub row is ONE leaf
+    # node whose text is its label and its sub-line: a text that starts with $script:AutoNav.Hub (no space needed: it is only looked for,
+    # never tapped) is kept as that fixed word alone.
+    if ($Text -and $script:AutoKeep.Contains($Text)) { return $Text }
+    if ($Text -and $Text.StartsWith($script:AutoNav.Hub, [System.StringComparison]::Ordinal)) { return $script:AutoNav.Hub }
+    return ''
+}
+
+function Read-AutoXml([string]$Path) {
+    # The XML of one screen read: DTD processing prohibited, no resolver, at most 8 MB. Returns @{ Why; Nodes; InWv } (Why '' = read).
+    # A node of another package refuses the whole read. Per node: class, the kept text and content-desc, bounds, scrollable, clickable, and
+    # Wv = the Id of its nearest android.webkit.WebView ancestor (-1: none).
+    if ((New-Object System.IO.FileInfo($Path)).Length -gt $script:AutoUiMaxBytes) { return @{ Why = 'larger than 8 MB' } }
+    $set = New-Object System.Xml.XmlReaderSettings
+    $set.DtdProcessing = [System.Xml.DtdProcessing]::Prohibit
+    $set.XmlResolver = $null
+    $set.MaxCharactersInDocument = $script:AutoUiMaxBytes
+    $set.IgnoreComments = $true
+    $set.IgnoreProcessingInstructions = $true
+    $set.IgnoreWhitespace = $true
+    $nodes = New-Object System.Collections.Generic.List[object]
+    $wv = New-Object System.Collections.Generic.List[int]
+    $wvId = New-Object System.Collections.Generic.List[int]
+    $inWv = 0
+    $fs = $null
+    $xr = $null
+    try {
+        $fs = [System.IO.File]::OpenRead($Path)
+        $xr = [System.Xml.XmlReader]::Create($fs, $set)
+        while ($xr.Read()) {
+            if ($xr.NodeType -eq [System.Xml.XmlNodeType]::EndElement) {
+                if ($wv.Count -gt 0 -and $wv[$wv.Count - 1] -eq $xr.Depth) { $wv.RemoveAt($wv.Count - 1); $wvId.RemoveAt($wvId.Count - 1) }
+                continue
+            }
+            if ($xr.NodeType -ne [System.Xml.XmlNodeType]::Element) { continue }
+            if ($xr.Depth -eq 0) {
+                if ($xr.LocalName -cne 'hierarchy') { return @{ Why = 'not a screen read' } }
+                continue
+            }
+            if ($xr.LocalName -cne 'node') { return @{ Why = 'an element that is not a node' } }
+            if (-not (Test-Ordinal ([string]$xr.GetAttribute('package')) $script:Pkg)) { return @{ Why = 'a node of another package' } }
+            $cls = [string]$xr.GetAttribute('class')
+            $n = @{ Cls = $cls; Text = (Get-AutoKept ([string]$xr.GetAttribute('text'))); Desc = (Get-AutoKept ([string]$xr.GetAttribute('content-desc')))
+                Scroll = ([string]$xr.GetAttribute('scrollable') -ceq 'true'); Click = ([string]$xr.GetAttribute('clickable') -ceq 'true')
+                InWv = ($wv.Count -gt 0); Ok = $false; L = 0; T = 0; R = 0; B = 0; Id = $nodes.Count; Wv = -1 }
+            if ($wvId.Count -gt 0) { $n.Wv = $wvId[$wvId.Count - 1] }
+            $bm = [regex]::Match([string]$xr.GetAttribute('bounds'), '\A\[(-?[0-9]{1,6}),(-?[0-9]{1,6})\]\[(-?[0-9]{1,6}),(-?[0-9]{1,6})\]\z')
+            if ($bm.Success) {
+                $n.L = [int]$bm.Groups[1].Value; $n.T = [int]$bm.Groups[2].Value; $n.R = [int]$bm.Groups[3].Value; $n.B = [int]$bm.Groups[4].Value
+                $n.Ok = ($n.R -ge $n.L -and $n.B -ge $n.T)
+            }
+            if ($n.InWv) { $inWv++ }
+            $nodes.Add($n)
+            if ($nodes.Count -gt 20000) { return @{ Why = 'more than 20000 nodes' } }
+            if ((Test-Ordinal $cls 'android.webkit.WebView') -and -not $xr.IsEmptyElement) { $wv.Add($xr.Depth); $wvId.Add($n.Id) }
+        }
+    } catch {
+        return @{ Why = 'not well-formed XML, or a DTD' }
+    } finally {
+        if ($xr) { $xr.Dispose() }
+        if ($fs) { $fs.Dispose() }
+    }
+    return @{ Why = ''; Nodes = $nodes; InWv = $inWv }
+}
+
+function Read-AutoDump {
+    # ONE screen read: the focus check, ONE command (umask 077: the phone file is mode 0600; rm -f first: a stale file is never pulled as a
+    # new read; uiautomator dump to the one phone file), the focus check again (a foreign window: the phone file is removed, nothing is
+    # pulled, the card fails), the pull to ui-NN.xml, rm -f of the phone file, the XML read, and the local file deleted in a finally that
+    # starts before the pull (kept only with -KeepUiRead, and only a read that was parsed and not refused). Returns @{ Kind = ok | empty |
+    # failed; Nodes }.
+    if (-not (Test-AppFront)) { Stop-AutoCard 'foreign window in front (no screen read)' }
+    if ($script:AutoUiN -ge 9999) { Stop-AutoCard 'more than 9999 screen reads in one run' }
+    $script:AutoUiN++
+    $name = 'ui-' + $script:AutoUiN.ToString('00', $script:Inv) + '.xml'
+    $local = Join-Path $script:RunDir $name
+    if (Test-Path -LiteralPath $local) { Stop-AutoCard ($name + ' exists already') }
+    $d = Invoke-Shell ('umask 077; rm -f ' + $script:PhoneUi + '; uiautomator dump ' + $script:PhoneUi) 30
+    if (-not (Test-AppFront)) {
+        [void](Invoke-Shell ('rm -f ' + $script:PhoneUi))
+        Stop-AutoCard 'foreign window during the screen read'
+    }
+    if ($d.ExitCode -ne 0 -or $d.TimedOut) {
+        [void](Invoke-Shell ('rm -f ' + $script:PhoneUi))
+        return @{ Kind = 'failed' }
+    }
+    $keep = $false
+    try {
+        $p = Invoke-Adb -AdbArgs @('pull', $script:PhoneUi, $local) -TimeoutSec 60
+        [void](Invoke-Shell ('rm -f ' + $script:PhoneUi))
+        if ($p.ExitCode -ne 0 -or $p.TimedOut -or -not (Test-Path -LiteralPath $local -PathType Leaf)) { return @{ Kind = 'failed' } }
+        $x = Read-AutoXml $local
+        if ($x.Why) { Stop-AutoCard ('the screen read was refused (' + $x.Why + ')') }
+        $keep = [bool]$KeepUiRead
+        if ($x.InWv -eq 0) { return @{ Kind = 'empty' } }
+        return @{ Kind = 'ok'; Nodes = $x.Nodes }
+    } finally {
+        if (-not $keep) {
+            if (-not (Remove-LocalFile $local)) { Say-Log ('  WARNING: the screen read ' + $name + ' could not be deleted (delete it by hand)') }
+        }
+    }
+}
+
+function Read-AutoScreen {
+    # A screen read with content: an empty read (no node below the WebView) or a failed dump is read again after 3 s; at most 3 reads.
+    $last = ''
+    for ($i = 1; $i -le $script:AutoReadTries; $i++) {
+        if ($i -gt 1) { Wait-Sec $script:AutoReadGapSec 'the screen read again' }
+        $r = Read-AutoDump
+        if ($r.Kind -ceq 'ok') { return ,$r.Nodes }
+        $last = [string]$r.Kind
+        Write-WalkLog ('screen read ' + $i + ' of ' + $script:AutoReadTries + ': ' + $last)
+    }
+    if ($last -ceq 'empty') { Stop-AutoCard ('the screen read stayed empty (' + $script:AutoReadTries + ' reads)') }
+    Stop-AutoCard ('the screen read failed (' + $script:AutoReadTries + ' reads)')
+}
+
+function Find-AutoNodes($Nodes, [string]$Text, [switch]$SwitchOnly, $Scope = $null) {
+    # The nodes whose WHOLE text or content-desc is $Text (ordinal); with -SwitchOnly only nodes of the class android.widget.Switch; with
+    # -Scope only the nodes inside the WebView of that Id.
+    $out = New-Object System.Collections.Generic.List[object]
+    foreach ($n in $Nodes) {
+        if ($SwitchOnly -and -not (Test-Ordinal $n.Cls 'android.widget.Switch')) { continue }
+        if ($null -ne $Scope -and $n.Wv -ne $Scope) { continue }
+        if ((Test-Ordinal $n.Text $Text) -or (Test-Ordinal $n.Desc $Text)) { $out.Add($n) }
+    }
+    return ,$out
+}
+
+function Get-AutoArea($N) { return ([long]($N.R - $N.L) * [long]($N.B - $N.T)) }
+
+function Test-AutoHolds($Outer, $Inner) {
+    return ($Outer.Ok -and $Inner.Ok -and $Inner.L -ge $Outer.L -and $Inner.T -ge $Outer.T -and $Inner.R -le $Outer.R -and $Inner.B -le $Outer.B)
+}
+
+function Get-AutoCentre($N) {
+    return @{ X = [int][math]::Floor(($N.L + $N.R) / 2); Y = [int][math]::Floor(($N.T + $N.B) / 2) }
+}
+
+function Get-AutoWvOf($Nodes, [string]$Text, [string]$What) {
+    # The WebView (its Id) of the nodes whose whole text or content-desc is $Text; $null when there is none (or they are in no WebView).
+    # The nodes of that text in more than one WebView (or in a WebView and outside any) = the card fails: "the $What is ambiguous".
+    $seen = New-Object System.Collections.Generic.List[int]
+    foreach ($n in $Nodes) {
+        if (((Test-Ordinal $n.Text $Text) -or (Test-Ordinal $n.Desc $Text)) -and -not $seen.Contains([int]$n.Wv)) { $seen.Add([int]$n.Wv) }
+    }
+    if ($seen.Count -gt 1) { Stop-AutoCard ('the ' + $What + ' is ambiguous in the screen read') }
+    if ($seen.Count -eq 0 -or $seen[0] -lt 0) { return $null }
+    return $seen[0]
+}
+
+function Get-AutoPageBox($Nodes, $Scope = $null) {
+    # The page box = the bounds of the scrollable node with the largest area (with -Scope: among the scrollers of that WebView).
+    $best = $null
+    $area = [long]0
+    foreach ($n in $Nodes) {
+        if (-not $n.Scroll -or -not $n.Ok) { continue }
+        if ($null -ne $Scope -and $n.Wv -ne $Scope) { continue }
+        $a = Get-AutoArea $n
+        if ($a -gt $area) { $area = $a; $best = $n }
+    }
+    return $best
+}
+
+function Test-AutoInView($N, $Box, $Nodes) {
+    # In view: at least 40 x 40 px, wholly inside the page box, its top at least $script:AutoTapBandPx below the top of the box (the band of
+    # a heads-up notification), its centre (the tap point) not above the floor $script:AutoTapFloorPx of the screen whatever the box, and its
+    # centre is not covered by another scroller that does not hold it.
+    if (-not $N.Ok) { return $false }
+    if (($N.B - $N.T) -lt $script:AutoMinSide -or ($N.R - $N.L) -lt $script:AutoMinSide) { return $false }
+    if (-not (Test-AutoHolds $Box $N)) { return $false }
+    if ($N.T -lt ($Box.T + $script:AutoTapBandPx)) { return $false }
+    $c = Get-AutoCentre $N
+    if ($c.Y -lt $script:AutoTapFloorPx) { return $false }
+    foreach ($s in $Nodes) {
+        if (-not $s.Scroll -or -not $s.Ok -or $s.Id -eq $Box.Id) { continue }
+        $inside = ($c.X -ge $s.L -and $c.X -lt $s.R -and $c.Y -ge $s.T -and $c.Y -lt $s.B)
+        if ($inside -and -not (Test-AutoHolds $s $N)) { return $false }
+    }
+    return $true
+}
+
+function Get-AutoEntryNode($Nodes) {
+    # The Developer entry of the Account hub ($script:AutoNav.Entry, the WHOLE text): a clickable android.widget.Button inside the WebView of
+    # the hub marker (another WebView of the dump is never searched; hub markers in two WebViews = ambiguous). Several such Buttons: each two
+    # of them must be nested, else the read is ambiguous (the card fails); of nested ones the smallest.
+    $scope = Get-AutoWvOf $Nodes $script:AutoNav.Hub 'Account hub'
+    if ($null -eq $scope) { return $null }
+    # Only a CLICKABLE android.widget.Button is the entry (the hub row is one leaf Button); any other class is not the entry.
+    $m = New-Object System.Collections.Generic.List[object]
+    foreach ($n in (Find-AutoNodes $Nodes $script:AutoNav.Entry -Scope $scope)) { if ($n.Click -and (Test-Ordinal $n.Cls 'android.widget.Button')) { $m.Add($n) } }
+    if ($m.Count -eq 0) { return $null }
+    if ($m.Count -eq 1) { return $m[0] }
+    for ($i = 0; $i -lt $m.Count; $i++) {
+        for ($j = $i + 1; $j -lt $m.Count; $j++) {
+            if (-not ((Test-AutoHolds $m[$i] $m[$j]) -or (Test-AutoHolds $m[$j] $m[$i]))) { Stop-AutoCard 'the Developer entry is ambiguous in the screen read' }
+        }
+    }
+    $click = New-Object System.Collections.Generic.List[object]
+    foreach ($n in $m) { if ($n.Click) { $click.Add($n) } }
+    if ($click.Count -eq 1) { return $click[0] }
+    $small = $null
+    foreach ($n in $m) { if ($n.Ok -and ($null -eq $small -or (Get-AutoArea $n) -lt (Get-AutoArea $small))) { $small = $n } }
+    if ($null -eq $small) { Stop-AutoCard 'the Developer entry is ambiguous in the screen read' }
+    foreach ($n in $m) { if (-not (Test-AutoHolds $n $small)) { Stop-AutoCard 'the Developer entry is ambiguous in the screen read' } }
+    return $small
+}
+
+function Get-AutoRowNode($Nodes, [string]$Name) {
+    # The Switch node with exactly the label of the row, inside the WebView of the card title; two = the card fails (ambiguous); none = $null.
+    $scope = Get-AutoWvOf $Nodes $script:AutoNav.Card 'Developer page'
+    if ($null -eq $scope) { return $null }
+    $m = Find-AutoNodes $Nodes ([string]$script:AutoRows[$Name].Label) -SwitchOnly -Scope $scope
+    if ($m.Count -gt 1) { Stop-AutoCard ('two Switch nodes have the label of the row ' + $Name + ' (ambiguous)') }
+    if ($m.Count -eq 1) { return $m[0] }
+    return $null
+}
+
+function Get-AutoSwipeText([string]$Swipe, $Box) {
+    # The auto swipe: input swipe x y1 x y2 ms, x = the page box left + $script:AutoSwipeInsetPx, y1 / y2 / ms of the map's swipe $Swipe.
+    # Returns @{ Cmd; Why }: Why when a point is off the screen, or y1 or y2 lies outside the page box, in its band or above the floor.
+    $sw = Get-Field (Get-Field $script:Cfg 'swipes') $Swipe
+    $x = [int]$Box.L + $script:AutoSwipeInsetPx
+    $y1 = [int](Get-Field $sw 'y1')
+    $y2 = [int](Get-Field $sw 'y2')
+    if (-not (Test-OnScreen $x $y1) -or -not (Test-OnScreen $x $y2)) { return @{ Cmd = ''; Why = 'the swipe x of the page box is off the screen' } }
+    $top = [Math]::Max([int]$Box.T + $script:AutoTapBandPx, $script:AutoTapFloorPx)
+    foreach ($y in @($y1, $y2)) {
+        if ($y -lt $top -or $y -ge [int]$Box.B) { return @{ Cmd = ''; Why = 'the swipe of the map is outside the page box' } }
+    }
+    return @{ Cmd = ('input swipe ' + $x + ' ' + $y1 + ' ' + $x + ' ' + $y2 + ' ' + [int](Get-Field $sw 'ms')); Why = '' }
+}
+
+function Test-AutoPageStill($Old, $New, $Box) {
+    # For a target clamped to zero height: the page did not move when every labelled Switch node with a positive height inside the box has
+    # the same bounds as the Switch node of that label before the swipe; no such node = $false (the swipe counts as a move).
+    $n = 0
+    foreach ($s in $New) {
+        if (-not (Test-Ordinal $s.Cls 'android.widget.Switch') -or -not $s.Ok -or $s.B -le $s.T -or -not (Test-AutoHolds $Box $s)) { continue }
+        $label = $s.Desc
+        if (-not $label) { $label = $s.Text }
+        if (-not $label) { continue }
+        $prev = $null
+        foreach ($o in $Old) {
+            if ((Test-Ordinal $o.Cls 'android.widget.Switch') -and ((Test-Ordinal $o.Desc $label) -or (Test-Ordinal $o.Text $label))) { $prev = $o; break }
+        }
+        if ($null -eq $prev -or $prev.L -ne $s.L -or $prev.T -ne $s.T -or $prev.R -ne $s.R -or $prev.B -ne $s.B) { return $false }
+        $n++
+    }
+    return ($n -gt 0)
+}
+
+function Find-AutoInView([string]$Kind, [string]$Name, $Nodes) {
+    # Scroll the entry ($Kind entry) or the row $Name ($Kind row) into the page box: a node above the box or in the band below its top (its
+    # top less than $script:AutoTapBandPx below the box top, so also zero-height bounds at the top edge) -> swipes.chatOlder (it moves lower),
+    # or with its centre above the floor -> swipes.chatOlder, else swipes.chatNewer, each at x = the box left + $script:AutoSwipeInsetPx;
+    # scrollSettleMs; read again; at most 12 swipes; two swipes in a row that do not move the page = the card fails at once (a swipe does not
+    # move the page when the node has a positive height and the same bounds, or, for a node clamped to zero height, when every labelled
+    # Switch node with a positive height inside the box has the same bounds as before; no such node = the swipe counts as a move).
+    # Returns @{ Node; Nodes } of a node in view.
+    $swipes = 0
+    $still = 0
+    $last = $null
+    $lastNodes = $null
+    while ($true) {
+        if ($Kind -ceq 'entry') { $node = Get-AutoEntryNode $Nodes } else { $node = Get-AutoRowNode $Nodes $Name }
+        if ($null -eq $node) {
+            if ($Kind -ceq 'entry') { Stop-AutoCard 'the Developer entry left the screen read while scrolling' }
+            Stop-AutoCard ('row not on the page: ' + $Name)
+        }
+        if ($Kind -ceq 'entry') { $scope = Get-AutoWvOf $Nodes $script:AutoNav.Hub 'Account hub' } else { $scope = Get-AutoWvOf $Nodes $script:AutoNav.Card 'Developer page' }
+        $box = Get-AutoPageBox $Nodes $scope
+        if ($null -eq $box) { Stop-AutoCard 'the screen read has no scrollable page' }
+        if (Test-AutoInView $node $box $Nodes) { return @{ Node = $node; Nodes = $Nodes } }
+        if ($null -ne $last) {
+            if ($node.B -gt $node.T) { $isStill = ($node.L -eq $last.L -and $node.T -eq $last.T -and $node.R -eq $last.R -and $node.B -eq $last.B) }
+            else { $isStill = Test-AutoPageStill $lastNodes $Nodes $box }
+            if ($isStill) { $still++ } else { $still = 0 }
+            if ($still -ge 2) { Stop-AutoCard ('row not reachable by scrolling: ' + $Name) }
+        }
+        if ($swipes -ge $script:AutoMaxSwipes) { Stop-AutoCard ('row not reachable by scrolling: ' + $Name) }
+        $sw = 'chatNewer'
+        if ($node.Ok -and ($node.T -lt ($box.T + $script:AutoTapBandPx) -or (Get-AutoCentre $node).Y -lt $script:AutoTapFloorPx)) { $sw = 'chatOlder' }
+        $st = Get-AutoSwipeText $sw $box
+        if (-not $st.Cmd) { Stop-AutoCard ($st.Why + ' (' + $Name + ')') }
+        if (-not (Test-AppFront)) { Stop-AutoCard 'foreign window in front (no swipe)' }
+        [void](Invoke-ShellReq $st.Cmd)
+        $swipes++
+        $last = $node
+        $lastNodes = $Nodes
+        Wait-Ms $script:Tm['scrollSettleMs'] 'scrollSettleMs'
+        $Nodes = Read-AutoScreen
+    }
+}
+
+function Invoke-AutoTap($Node, [string]$What, [string]$Row = '') {
+    # The tap at the centre of a node in view, never above the floor $script:AutoTapFloorPx. A row ($Row): its old state is kept, the row is
+    # marked "not proven" (and the card Tapped), the provisional results.md is written (the run-folder file MUST be written, else the card
+    # fails with no tap), then the focus check and the input tap AT ONCE, then the second provisional write. A failed focus check puts the
+    # old state back (no tap was sent). A tap that reaches the phone while its adb call fails is still named in the rows line.
+    $c = Get-AutoCentre $Node
+    if (-not (Test-OnScreen $c.X $c.Y)) { Stop-AutoCard ('the tap point of ' + $What + ' is off the screen') }
+    if ($c.Y -lt $script:AutoTapFloorPx) { Stop-AutoCard ('the tap point of ' + $What + ' is above the floor of ' + $script:AutoTapFloorPx + ' px') }
+    if ($Row) {
+        $had = $script:AutoNow.ContainsKey($Row)
+        $old = $script:AutoNow[$Row]
+        $oldTapped = $false
+        if ($script:AutoCurrent) { $oldTapped = [bool]$script:AutoCurrent.Tapped }
+        $script:AutoNow[$Row] = 'not proven'
+        if ($script:AutoCurrent) { $script:AutoCurrent.Tapped = $true }
+        $back = {
+            if ($had) { $script:AutoNow[$Row] = $old } else { [void]$script:AutoNow.Remove($Row) }
+            if ($script:AutoCurrent) { $script:AutoCurrent.Tapped = $oldTapped }
+        }
+        if (-not (Write-AutoProvisional)) { & $back; Stop-AutoCard 'the results file could not be written: no tap' }
+        if (-not (Test-AppFront)) { & $back; [void](Write-AutoProvisional); Stop-AutoCard ('foreign window in front (no tap on ' + $What + ')') }
+    } elseif (-not (Test-AppFront)) { Stop-AutoCard ('foreign window in front (no tap on ' + $What + ')') }
+    [void](Invoke-ShellReq ('input tap ' + $c.X + ' ' + $c.Y))
+    if ($Row) { [void](Write-AutoProvisional) }
+    Write-WalkLog ('tap on ' + $What + ' at ' + $c.X + ',' + $c.Y)
+}
+
+function Get-AutoPageRows($Card) {
+    # The rows the page must show for this card: the rows of its rows and every row whose field is in one of its expect lines.
+    $out = New-Object System.Collections.Generic.List[string]
+    foreach ($name in @($script:AutoRows.Keys)) {
+        if ($Card.Rows.Contains($name) -or $Card.Shapes.Contains([string]$script:AutoRows[$name].Shape)) { $out.Add($name) }
+    }
+    return ,$out
+}
+
+function Open-AutoDevPage($Card) {
+    # The Account hub (AutoNav.Hub) -> its Developer entry (AutoNav.Entry), scrolled into the page box and tapped -> the Developer page with
+    # its title and the card title (AutoNav.Card) and every row of the card as a Switch node. No row is tapped here.
+    $nodes = $null
+    $hub = $false
+    $entry = $null
+    for ($i = 1; $i -le $script:AutoReadTries; $i++) {
+        if ($i -gt 1) { Wait-Sec $script:AutoReadGapSec 'the Account hub' }
+        $nodes = Read-AutoScreen
+        $hub = ($null -ne (Get-AutoWvOf $nodes $script:AutoNav.Hub 'Account hub'))
+        $entry = $null
+        if ($hub) { $entry = Get-AutoEntryNode $nodes }
+        if ($hub -and $null -ne $entry) { break }
+    }
+    if (-not $hub) { Stop-AutoCard 'the Account hub is not in the screen read' }
+    if ($null -eq $entry) { throw 'ADBWALK-AUTOSTOP: developer mode off' }
+    $hit = Find-AutoInView 'entry' $script:AutoNav.Entry $nodes
+    Invoke-AutoTap $hit.Node 'the Developer entry'
+    $need = Get-AutoPageRows $Card
+    $open = $false
+    for ($i = 1; $i -le $script:AutoReadTries; $i++) {
+        if ($i -gt 1) { Wait-Sec $script:AutoReadGapSec 'the Developer page' }
+        $nodes = Read-AutoScreen
+        $cardWv = Get-AutoWvOf $nodes $script:AutoNav.Card 'Developer page'
+        $open = ($null -ne $cardWv -and (Find-AutoNodes $nodes $script:AutoNav.Entry -Scope $cardWv).Count -gt 0)
+        if (-not $open) { continue }
+        $all = $true
+        foreach ($rn in $need) { if ($null -eq (Get-AutoRowNode $nodes $rn)) { $all = $false } }
+        if ($all) { break }
+    }
+    if (-not $open) { Stop-AutoCard ('the Developer page did not open (no page title and card title in ' + $script:AutoReadTries + ' screen reads)') }
+    foreach ($rn in $need) { if ($null -eq (Get-AutoRowNode $nodes $rn)) { Stop-AutoCard ('row not on the page: ' + $rn) } }
+    Say-Log ('  the Developer page is open; rows of the card found: ' + $need.Count)
+    return ,$nodes
+}
+
+function Read-AutoStates([string]$Path) {
+    # The state lines of one state pull. Every line must pass $script:AutoRe and one shape on the PC too (else Bad); each line is RE-BUILT
+    # from its captured digits (no raw line is kept); the last line of each shape counts. Returns @{ Bad; States (shape -> line); Values
+    # (field -> '0' | '1') }.
+    $o = @{ Bad = $false; States = @{}; Values = @{} }
+    try {
+        if (-not (Test-Path -LiteralPath $Path -PathType Leaf) -or (New-Object System.IO.FileInfo($Path)).Length -gt 4194304) { $o.Bad = $true; return $o }
+        foreach ($line in [regex]::Split([System.IO.File]::ReadAllText($Path), '\r\n|\n|\r')) {
+            if ($line.Length -eq 0) { continue }
+            if ($line.Length -gt 1000 -or -not [regex]::IsMatch($line, $script:AutoRe)) { $o.Bad = $true; return $o }
+            $hit = $false
+            foreach ($sk in @($script:AutoShapes.Keys)) {
+                $m = [regex]::Match($line, $script:AutoShapeRe[$sk].Line)
+                if (-not $m.Success) { continue }
+                $fl = $script:AutoShapeRe[$sk].Fields
+                $lits = $script:AutoShapeRe[$sk].Lits
+                $txt = $lits[0]
+                for ($i = 0; $i -lt $fl.Count; $i++) {
+                    $dg = $m.Groups[$i + 1].Value
+                    $txt += $dg + $lits[$i + 1]
+                    $o.Values[$fl[$i]] = $dg
+                }
+                $o.States[$sk] = $txt
+                $hit = $true
+                break
+            }
+            if (-not $hit) { $o.Bad = $true; return $o }
+        }
+    } catch { $o.Bad = $true }
+    return $o
+}
+
+function Update-AutoRowState($Values) {
+    # The start state of a row is the first value read in the run; the state now is the last value read.
+    foreach ($name in @($script:AutoRows.Keys)) {
+        $f = [string]$script:AutoRows[$name].Field
+        if (-not $Values.ContainsKey($f)) { continue }
+        if (-not $script:AutoStart.ContainsKey($name)) { $script:AutoStart[$name] = [string]$Values[$f] }
+        $script:AutoNow[$name] = [string]$Values[$f]
+    }
+}
+
+function Save-AutoPull($Card, [string]$Part) {
+    # The state pull of the proven pid (Get-AutoPullCmd: filtered ON THE PHONE), pulled to android-walk-auto-<id>-<part>.txt. Another pid
+    # = the card fails (process changed).
+    $name = 'android-walk-auto-' + $Card.Lower + '-' + $Part + '.txt'
+    $local = Join-Path $script:RunDir $name
+    if (Test-Path -LiteralPath $local) { Stop-AutoCard ($name + ' exists already') }
+    $ids = Read-AutoPids
+    if ($null -eq $ids -or $ids.Count -ne 1 -or -not (Test-Ordinal ([string]$ids[0]) $script:AutoPid)) { Stop-AutoCard 'process changed' }
+    $w = Invoke-Shell (Get-AutoPullCmd $script:AutoPid)
+    # grep's status: 1 = no line (an empty file), not an error.
+    if ($w.TimedOut -or ($w.ExitCode -ne 0 -and $w.ExitCode -ne 1)) {
+        [void](Invoke-Shell ('rm -f ' + $script:PhoneLog))
+        Stop-AutoCard ('the state pull failed (the filter on the phone, exit ' + $w.ExitCode + ')')
+    }
+    $r = Invoke-Adb -AdbArgs @('pull', $script:PhoneLog, $local) -TimeoutSec 120
+    [void](Invoke-Shell ('rm -f ' + $script:PhoneLog))
+    if ($r.ExitCode -ne 0 -or $r.TimedOut -or -not (Test-Path -LiteralPath $local -PathType Leaf)) {
+        [void](Remove-LocalFile $local)
+        Stop-AutoCard 'the state pull failed (pull)'
+    }
+    $st = Read-AutoStates $local
+    if ($st.Bad) {
+        [void](Remove-LocalFile $local)
+        Stop-AutoCard ('the state pull holds a line outside the filter (' + $name + ' deleted)')
+    }
+    Update-AutoRowState $st.Values
+    Write-WalkLog ('state pull ' + $name + ': ' + $st.States.Count + ' state lines')
+    return $st
+}
+
+function Save-AutoShot($Card) {
+    # The screenshot of the Developer page, KEPT in the run folder (it shows the page's log box: it never leaves the PC). Its own sequence:
+    # the focus check, umask 077; rm -f; screencap (the phone file is mode 0600 and never an old one), the focus check (a foreign window: no
+    # pull), the pull, rm -f of the phone file, the focus check again; a PNG
+    # that is not verified (a failed pull, a foreign window after the screencap, anything that throws) is deleted in the finally. Returns the
+    # file name, or '' when there is none.
+    $name = 'shot-auto-' + $Card.Lower + '.png'
+    $local = Join-Path $script:RunDir $name
+    if (Test-Path -LiteralPath $local) { Say-Log ('  no screenshot of the Developer page: ' + $name + ' exists already'); return '' }
+    if (-not (Test-AppFront)) { Say-Log '  foreign window in front: no screenshot of the Developer page'; return '' }
+    $verified = $false
+    try {
+        $s = Invoke-Shell ('umask 077; rm -f ' + $script:PhoneShot + '; screencap -p ' + $script:PhoneShot)
+        if ($s.ExitCode -ne 0 -or $s.TimedOut) { Say-Log ('  no screenshot of the Developer page: screencap failed (exit ' + $s.ExitCode + ')'); return '' }
+        # The focus right after the screencap: a foreign window = the phone file removed (in the finally), NO pull.
+        if (-not (Test-AppFront)) { Say-Log '  foreign window during the screenshot: no pull'; return '' }
+        $r = Invoke-Adb -AdbArgs @('pull', $script:PhoneShot, $local) -TimeoutSec 120
+        [void](Invoke-Shell ('rm -f ' + $script:PhoneShot))
+        if ($r.ExitCode -ne 0 -or $r.TimedOut -or -not (Test-Path -LiteralPath $local -PathType Leaf)) { Say-Log ('  no screenshot of the Developer page: ' + (Get-AdbWhy $r)); return '' }
+        if (-not (Test-AppFront)) { Say-Log '  foreign window during the screenshot: the PNG is deleted'; return '' }
+        $verified = $true
+        return $name
+    } finally {
+        if (-not $verified) {
+            try { [void](Invoke-Shell ('rm -f ' + $script:PhoneShot)) } catch { }
+            if (-not (Remove-LocalFile $local)) { Say-Log ('  WARNING: ' + $name + ' could not be deleted (delete it by hand)') }
+        }
+    }
+}
+
+function Get-AutoLines($Card, $States) {
+    # The logged lines of the card's state lines, in the order of its expect list ('' when none was logged).
+    $out = New-Object System.Collections.Generic.List[string]
+    if ($null -eq $States) { return '' }
+    foreach ($sk in $Card.Shapes) { if ($States.ContainsKey($sk)) { $out.Add([string]$States[$sk]) } }
+    return ($out -join '; ')
+}
+
+function Invoke-AutoCard($Card) {
+    # One card (contract 3.6). A Fail throws (Stop-AutoCard); the result is in $script:AutoResults from the start.
+    $res = @{ Id = $Card.Id; Status = 'Fail'; Reason = 'the run stopped (a driver failure or Ctrl+C)'; Logged = $null; Shot = ''; Stop = $false; Tapped = $false; PullB = $false }
+    $script:AutoCurrent = $res
+    $script:AutoResults.Add($res)
+    Say-Log ('[auto ' + $Card.Id + '] start')
+    # Do not disturb is read again at the start of each card (it can be turned off during the run).
+    $dnd = Test-AutoDnd
+    if ($dnd) { Stop-AutoCard $dnd }
+    Invoke-AutoRestart 'the card starts'
+    Invoke-AutoTriggers $Card
+    $nodes = Open-AutoDevPage $Card
+    $a = Save-AutoPull $Card 'a'
+    $res.Logged = $a.States
+    [void](Write-AutoProvisional)
+    # Every row tap follows a fresh screen read (taken after the state pull).
+    $nodes = $null
+    foreach ($sk in $Card.Shapes) { if (-not $a.States.ContainsKey($sk)) { Stop-AutoCard ('state line missing: ' + $sk) } }
+    $tapped = 0
+    foreach ($name in @($script:AutoRows.Keys)) {
+        if (-not $Card.Rows.Contains($name)) { continue }
+        $f = [string]$script:AutoRows[$name].Field
+        if (Test-Ordinal ([string]$a.Values[$f]) ([string]$Card.Rows[$name])) { continue }
+        if ($null -eq $nodes) { $nodes = Read-AutoScreen }
+        $hit = Find-AutoInView 'row' $name $nodes
+        Invoke-AutoTap $hit.Node ('the row ' + $name) $name
+        $tapped++
+        Say-Log ('  the row ' + $name + ' was tapped (changed, not proven)')
+        Wait-Ms $script:AutoTapSettleMs 'after a row tap'
+        $nodes = $null
+    }
+    $res.Shot = Save-AutoShot $Card
+    $proof = $a
+    if ($tapped -gt 0) {
+        Invoke-AutoRestart 'the proof of the card'
+        Invoke-AutoTriggers $Card
+        $proof = Save-AutoPull $Card 'b'
+        $res.Logged = $proof.States
+        $res.PullB = $true
+        [void](Write-AutoProvisional)
+        foreach ($sk in $Card.Shapes) { if (-not $proof.States.ContainsKey($sk)) { Stop-AutoCard ('state line missing: ' + $sk) } }
+    } else {
+        Say-Log '  no row differs from the wanted value: no tap, the first state pull is the proof'
+    }
+    foreach ($sk in $Card.Shapes) {
+        if (-not (Test-Ordinal ([string]$proof.States[$sk]) ([string]$Card.Want[$sk]))) { Stop-AutoCard 'the logged state differs from the wanted state' }
+    }
+    $res.Status = 'Pass'
+    $res.Reason = ''
+    [void](Write-AutoProvisional)
+    Say-Log ('[auto ' + $Card.Id + '] Pass')
+}
+
+function Get-AutoDiffText {
+    # The rows that now differ from the start state (and the rows tapped but not proven), in the card's order.
+    $parts = New-Object System.Collections.Generic.List[string]
+    foreach ($name in @($script:AutoRows.Keys)) {
+        if (-not $script:AutoNow.ContainsKey($name)) { continue }
+        $now = [string]$script:AutoNow[$name]
+        $start = 'unknown'
+        if ($script:AutoStart.ContainsKey($name)) { $start = [string]$script:AutoStart[$name] }
+        if (($now -ceq 'not proven') -or -not (Test-Ordinal $start $now)) { $parts.Add($name + ' (start ' + $start + ', now ' + $now + ')') }
+    }
+    if ($parts.Count -eq 0) { return 'none' }
+    return ($parts -join ', ')
+}
+
+function Get-AutoResultText([bool]$Provisional) {
+    # The lines of results.md. A card line per card (Pass, Fail, Not run), the screenshot line, the rows line, the safety WARNING line,
+    # the RESULT line. "stopped at" = the first card whose result is not Pass (Fail or Not run). A Fail line after taps whose proof pull b
+    # is missing names its values as those of pull a. $Provisional: the RESULT line says the run did not finish (no exit code is set).
+    $dot = ' ' + [char]0x00B7 + ' '
+    $cards = $script:AutoPlan.Cards
+    $lines = New-Object System.Collections.Generic.List[string]
+    $lines.Add('# Automatic cards ' + [char]0x2014 + ' ' + $script:AutoPlan.Batch)
+    $lines.Add('Run: ' + $script:RunName + $dot + 'plan: ' + $script:AutoPlanName + $dot + $cards.Count + ' cards')
+    $passed = 0
+    $stoppedAt = ''
+    foreach ($card in $cards) {
+        $res = $null
+        foreach ($r in $script:AutoResults) { if (Test-Ordinal $r.Id $card.Id) { $res = $r } }
+        if ($null -eq $res) {
+            if (-not $stoppedAt) { $stoppedAt = $card.Id }
+            $lines.Add('- ' + $card.Id + ': Not run')
+            continue
+        }
+        $shot = [string]$res.Shot
+        if (-not $shot) { $shot = 'none' }
+        if ($res.Status -ceq 'Pass') {
+            $passed++
+            $lines.Add('- ' + $card.Id + ': Pass' + $dot + 'proof: ' + (Get-AutoLines $card $res.Logged) + $dot + 'screenshot: ' + $shot)
+            continue
+        }
+        if (-not $stoppedAt) { $stoppedAt = $card.Id }
+        $logged = Get-AutoLines $card $res.Logged
+        if (-not $logged) { $logged = 'none' }
+        $from = '; logged: '
+        if ($res.Tapped -and -not $res.PullB) { $from = '; logged (pull a, before the tap): ' }
+        $lines.Add('- ' + $card.Id + ': Fail' + $dot + $res.Reason + $dot + 'wanted: ' + ($card.Expect -join '; ') + $from + $logged + $dot + 'screenshot: ' + $shot)
+    }
+    $lines.Add($script:AutoShotLine)
+    $diff = Get-AutoDiffText
+    $rowsLine = 'Rows that now differ from the start: ' + $diff
+    $lines.Add($rowsLine)
+    $safeLine = Get-AutoSafetyLine
+    if ($safeLine) { $lines.Add($safeLine) }
+    $n = $cards.Count
+    $exit = 5
+    if ($Provisional) {
+        $resultLine = 'RESULT: FAIL (the run did not finish: ' + $passed + ' of ' + $n + ' cards passed so far)'
+    } elseif ($passed -eq $n -and (-not $SelfTest -or $diff -ceq 'none')) {
+        $resultLine = 'RESULT: PASS (' + $n + ' of ' + $n + ' cards)'
+        $exit = 0
+    } elseif ($passed -eq $n) {
+        $resultLine = 'RESULT: FAIL (' + $n + ' of ' + $n + ' cards passed; a row differs from the start)'
+    } else {
+        $resultLine = 'RESULT: FAIL (' + $passed + ' of ' + $n + ' cards passed; stopped at ' + $stoppedAt + ')'
+    }
+    $lines.Add($resultLine)
+    return @{ Text = (($lines -join "`r`n") + "`r`n"); Rows = $rowsLine; Safe = $safeLine; Result = $resultLine; Exit = $exit }
+}
+
+function Write-AutoFile([string]$Path, [string]$Text) {
+    # A results file through a temp file + move (as Write-Pending): a crash mid-write never leaves a half file. Returns: written.
+    try {
+        $tmp = $Path + '.tmp'
+        [System.IO.File]::WriteAllText($tmp, (Protect-Text $Text), $script:Utf8)
+        if ([System.IO.File]::Exists($Path)) { [System.IO.File]::Replace($tmp, $Path, [NullString]::Value) }
+        else { [System.IO.File]::Move($tmp, $Path) }
+        return $true
+    } catch {
+        try { if ([System.IO.File]::Exists($Path + '.tmp')) { [System.IO.File]::Delete($Path + '.tmp') } } catch { }
+        Write-WalkLog ('a results file could not be written: ' + [System.IO.Path]::GetFileName($Path) + ' (' + $_.Exception.GetType().Name + ')')
+        return $false
+    }
+}
+
+function Write-AutoProvisional {
+    # A PROVISIONAL results.md and transfer copy (the RESULT line: the run did not finish), written before and after each row tap, after each
+    # state pull and after a card passes, so a run that is killed (no finally) still leaves the rows it changed. Local writes only, no console
+    # line; the final write of Write-AutoResults overwrites it. Each file gets one retry after 300 ms. Returns: the run-folder results.md was
+    # written AND, when the transfer base folder exists, the transfer copy too (a row tap needs both).
+    if ($script:AutoWritten -or $null -eq $script:AutoPlan -or -not $script:RunDir) { return $false }
+    $ok = $false
+    try {
+        $rt = Get-AutoResultText $true
+        $runFile = Join-Path $script:RunDir 'results.md'
+        $ok = Write-AutoFile $runFile $rt.Text
+        if (-not $ok) { Start-Sleep -Milliseconds 300; $ok = Write-AutoFile $runFile $rt.Text }
+        $tr = Get-AutoTransfer
+        if ($tr.BaseOk) {
+            [void][System.IO.Directory]::CreateDirectory($tr.Dir)
+            $copyOk = Write-AutoFile $tr.Path $rt.Text
+            if (-not $copyOk) { Start-Sleep -Milliseconds 300; $copyOk = Write-AutoFile $tr.Path $rt.Text }
+            $ok = ($ok -and $copyOk)
+        }
+    } catch { $ok = $false; Write-WalkLog ('the provisional results.md could not be written: ' + $_.Exception.GetType().Name) }
+    return $ok
+}
+
+function Write-AutoResults {
+    # results.md in the run folder and its copy for the transfer folder; the rows line, the RESULT line and the copy's place on the console.
+    # Called once: at the end of the run, else in the finally (a STOP, a driver failure, Ctrl+C), there BEFORE the phone restore. The
+    # run-folder file (temp + move, one retry) and the transfer copy (temp + move, whatever the first result) are written FIRST, then the
+    # console lines; AutoWritten is set once the writes were tried.
+    if ($script:AutoWritten -or $null -eq $script:AutoPlan -or -not $script:RunDir) { return }
+    $rt = Get-AutoResultText $false
+    $script:AutoExit = $rt.Exit
+    $text = $rt.Text
+    $runFile = Join-Path $script:RunDir 'results.md'
+    $runOk = Write-AutoFile $runFile $text
+    if (-not $runOk) { Start-Sleep -Milliseconds 300; $runOk = Write-AutoFile $runFile $text }
+    $shown = 'the transfer copy'
+    $copyLine = ''
+    $copyOk = $false
+    try {
+        $tr = Get-AutoTransfer
+        $shown = $tr.Shown
+        if (-not $tr.BaseOk) { $copyLine = 'no transfer copy: the folder Claude outputs is not beside the repo' }
+        else {
+            [void][System.IO.Directory]::CreateDirectory($tr.Dir)
+            if (Write-AutoFile $tr.Path $text) { $copyOk = $true; $copyLine = 'results: ' + $shown }
+            else { $copyLine = 'WARNING: the copy ' + $shown + ' could not be written: results.md is in the run folder' }
+        }
+    } catch { $copyLine = 'WARNING: the copy ' + $shown + ' could not be written: results.md is in the run folder' }
+    $script:AutoWritten = $true
+    # Neither the run-folder file nor the copy holds the final text: exit 1 (a driver failure), not the card result.
+    if (-not $runOk -and -not $copyOk) { $script:AutoExit = 1 }
+    Say-Log $script:AutoShotLine
+    Say-Log $rt.Rows
+    if ($rt.Safe) { Say-Log $rt.Safe }
+    Say-Log $rt.Result
+    if (-not $runOk) { Say-Log 'WARNING: results.md could not be written in the run folder: the lines above are the results' }
+    Say-Log $copyLine
+}
+
+function Add-AutoRestoreLine {
+    # After Restore-Phone of an auto run whose results were written: a failed restore adds ONE fixed line to results.md and the copy.
+    if (-not $script:AutoWritten -or -not $script:RestoreFailed) { return }
+    $line = 'RESTORE FAILED: the phone is still changed (stay_on / Wi-Fi); the next run applies restore-pending.json first.' + "`r`n"
+    try { [System.IO.File]::AppendAllText((Join-Path $script:RunDir 'results.md'), $line, $script:Utf8) } catch { }
+    try {
+        $tr = Get-AutoTransfer
+        if ($tr.BaseOk -and (Test-Path -LiteralPath $tr.Path -PathType Leaf)) { [System.IO.File]::AppendAllText($tr.Path, $line, $script:Utf8) }
+    } catch { }
+}
+
+function Get-AutoSafetyLine {
+    # The WARNING line when a safety row of the card ends at 0 or not proven ('' when none does), the rows in the card's order.
+    $off = New-Object System.Collections.Generic.List[string]
+    foreach ($name in $script:AutoSafetyRows) {
+        if (-not $script:AutoNow.ContainsKey($name)) { continue }
+        $now = [string]$script:AutoNow[$name]
+        if ($now -ceq '0' -or $now -ceq 'not proven') { $off.Add($name) }
+    }
+    if ($off.Count -eq 0) { return '' }
+    return ('WARNING: a safety row is OFF or not proven at the end: ' + ($off -join ', ') + '. Set it back ON before you use this phone for anything else.')
+}
+
+function Get-AutoTransfer {
+    # The copy of results.md: <the folder above the repo>\Claude outputs\_transfer\<batch>-auto-results.md (a hook run:
+    # <adbwalk folder>\_transfer-hook\). BaseOk: the folder it belongs in exists (<the folder above the repo>\Claude outputs; a hook run:
+    # the adbwalk folder).
+    $file = $script:AutoPlan.Batch + '-auto-results.md'
+    $sep = [string][System.IO.Path]::DirectorySeparatorChar
+    if ($script:Hook) {
+        $base = $script:Root
+        $dir = Join-Path $base '_transfer-hook'
+        $shown = 'Claude outputs' + $sep + 'adbwalk' + $sep + '_transfer-hook' + $sep + $file
+    } else {
+        $base = Join-Path ([System.IO.Path]::GetDirectoryName($script:RepoPath)) 'Claude outputs'
+        $dir = Join-Path $base '_transfer'
+        $shown = 'Claude outputs' + $sep + '_transfer' + $sep + $file
+    }
+    return @{ Dir = $dir; Path = (Join-Path $dir $file); Shown = $shown; BaseOk = (Test-Path -LiteralPath $base -PathType Container) }
+}
+
+function Clear-AutoTransfer {
+    # Before the pre-flight: an existing copy of this batch's results in the transfer folder is deleted, so a run that ends before the
+    # cards leaves no results file for its batch. A failed delete stops the run (exit 1, one line).
+    # The temp file of a write (the same name + .tmp, left by a killed write) goes too.
+    $tr = Get-AutoTransfer
+    foreach ($p in @($tr.Path, ($tr.Path + '.tmp'))) {
+        if (-not (Test-Path -LiteralPath $p -PathType Leaf)) { continue }
+        if (-not (Remove-LocalFile $p) -or (Test-Path -LiteralPath $p)) { Stop-Walk ('the old copy ' + [System.IO.Path]::GetFileName($p) + ' in the transfer folder could not be deleted: delete it by hand') }
+        Write-WalkLog ('the old copy ' + [System.IO.Path]::GetFileName($p) + ' in the transfer folder was deleted')
+    }
+}
+
+function Clear-AutoOldReads {
+    # A killed window (not Ctrl+C) between the pull of a read and its delete can leave one ui-NN.xml (or a check picture) in its run folder.
+    # At the start of an auto run, in the older run folders of this kind (auto-<stamp> of a device run, hook-auto-<stamp> of a hook run) of
+    # the adbwalk folder: ui-[0-9]{2,4}.xml direct children are deleted unless that folder holds the -KeepUiRead marker, and
+    # shot-autochk-[0-9]{2,4}.png direct children always. A folder or a file that is a link (LinkType set) is skipped. Nothing else is touched.
+    $re = '^auto-[0-9]{8}-[0-9]{4}(-[0-9]{1,4})?\z'
+    if ($script:Hook) { $re = '^hook-auto-[0-9]{8}-[0-9]{4}(-[0-9]{1,4})?\z' }
+    $n = 0
+    foreach ($d in @(Get-ChildItem -LiteralPath $script:Root -Directory -ErrorAction SilentlyContinue)) {
+        if ($d.Name -cnotmatch $re -or (Test-Ordinal $d.Name $script:RunName)) { continue }
+        if ($d.LinkType) { continue }
+        $keep = (Test-Path -LiteralPath (Join-Path $d.FullName $script:AutoKeepMarker))
+        foreach ($f in @(Get-ChildItem -LiteralPath $d.FullName -File -ErrorAction SilentlyContinue)) {
+            if ($f.LinkType) { continue }
+            $isRead = ($f.Name -cmatch '^ui-[0-9]{2,4}\.xml\z')
+            $isChk = ($f.Name -cmatch '^shot-autochk-[0-9]{2,4}\.png\z')
+            if (-not ($isChk -or ($isRead -and -not $keep))) { continue }
+            if (Remove-LocalFile $f.FullName) { $n++ } else { Say-Log ('  WARNING: an old file ' + $d.Name + '/' + $f.Name + ' could not be deleted (delete it by hand)') }
+        }
+    }
+    if ($n -gt 0) { Write-WalkLog ('sweep: ' + $n + ' old files (screen reads, check pictures) of earlier auto runs deleted') }
+}
+
+function Clear-AutoFiles {
+    # The sweep of an auto run: no check PNG, and no screen read unless -KeepUiRead.
+    if (-not $script:RunDir -or -not (Test-Path -LiteralPath $script:RunDir)) { return }
+    foreach ($f in @(Get-ChildItem -LiteralPath $script:RunDir -File -ErrorAction SilentlyContinue)) {
+        if ($f.Name -cmatch '^shot-autochk-[0-9]{2,4}\.png\z' -or (-not $KeepUiRead -and $f.Name -cmatch '^ui-[0-9]{2,4}\.xml\z')) {
+            if (Remove-LocalFile $f.FullName) { Write-WalkLog ('sweep: ' + $f.Name + ' deleted') }
+            else { Say-Log ('  WARNING: ' + $f.Name + ' could not be deleted (delete it by hand)') }
+        }
+    }
+}
+
+function Invoke-AutoRun {
+    # The cards in plan order. The first Fail (or the Developer mode stop) ends the run: the later cards are Not run. The last action of
+    # a run that is not halted: am force-stop, am start -W (the app on Chats). A driver failure goes on to the main catch; the finally
+    # writes the results.
+    $script:AutoStarted = $true
+    $cards = $script:AutoPlan.Cards
+    Say-Log ('auto: ' + $cards.Count + ' cards of the batch ' + $script:AutoPlan.Batch + ' (plan: ' + $script:AutoPlanName + ')')
+    foreach ($card in $cards) {
+        try { Invoke-AutoCard $card }
+        catch {
+            $m = [string]$_.Exception.Message
+            $res = $script:AutoCurrent
+            if ($m.StartsWith('ADBWALK-AUTOFAIL:')) { $res.Reason = $script:AutoFailWhy }
+            elseif ($m.StartsWith('ADBWALK-AUTOSTOP:')) { $res.Reason = Get-AutoStopLine; $res.Stop = $true }
+            elseif ($m.StartsWith('ADBWALK-REP:') -or $m.StartsWith('ADBWALK-NOSCREEN:')) { $res.Reason = Get-ErrText $_ }
+            else {
+                if ($res) { $res.Reason = 'driver failure: ' + ((Get-ErrText $_) -replace '^driver: ', '') }
+                throw
+            }
+            if ($res.Stop) {
+                Write-WalkLog ('STOP: ' + $res.Reason)
+                Say ('STOP: ' + $res.Reason.Replace([string][char]0x203A, '>'))
+            } else {
+                Say-Log ('[auto ' + $card.Id + '] Fail - ' + $res.Reason)
+            }
+            break
+        }
+    }
+    if (-not $script:Halted) {
+        Say-Log 'auto: the app is restarted on Chats (am force-stop, am start -W)'
+        [void](Invoke-Shell ('am force-stop ' + $script:Pkg))
+        [void](Invoke-Shell ('am start -W -n ' + $script:Comp) 60)
+    }
+    try { Write-AutoResults } catch { try { Say-Log ('WARNING: results.md could not be written: ' + $_.Exception.GetType().Name) } catch { } }
+}
+
 # ---------------------------------------------------------------- lock
 function Enter-Lock {
     $script:LockPath = Join-Path $script:Root ('.lock' + $script:LockSuffix)
@@ -4600,6 +6025,39 @@ function Exit-Usage([string]$Why) {
     exit 1
 }
 
+# Batch walkauto: -Plan / -SelfTest (mode auto). Every usage check of the mode, and the whole check of the plan, come before any adb command.
+$autoAsked = ($PSBoundParameters.ContainsKey('Plan') -or $SelfTest)
+if ($PSBoundParameters.ContainsKey('Plan') -and $SelfTest) { Exit-Usage '-Plan and -SelfTest cannot be used together' }
+if ($KeepUiRead -and -not $autoAsked) { Exit-Usage '-KeepUiRead needs -Plan or -SelfTest' }
+if ($autoAsked) {
+    foreach ($autoBad in @('Calibrate', 'Flags', 'Steps', 'SeedIndex', 'HistorySeed', 'KillRenderer', 'Apk', 'Repeats')) {
+        if ($PSBoundParameters.ContainsKey($autoBad)) { Exit-Usage ('-' + $autoBad + ' cannot be used with -Plan or -SelfTest') }
+    }
+    $autoTableWhy = Initialize-AutoShapes
+    if ($autoTableWhy) { Exit-Usage ('internal: ' + $autoTableWhy) }
+    $autoText = ''
+    if ($SelfTest) {
+        $autoText = $script:AutoSelfTestJson
+        $script:AutoPlanName = 'the built-in self-test'
+    } else {
+        if (-not $Plan) { Exit-Usage '-Plan needs the path of a plan file' }
+        $autoPath = ''
+        try { $autoPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Plan) } catch { Exit-Usage '-Plan is not a valid path' }
+        if (-not (Test-Path -LiteralPath $autoPath -PathType Leaf)) { Exit-Usage '-Plan names no file' }
+        if ((New-Object System.IO.FileInfo($autoPath)).Length -gt 65536) { Exit-Usage 'the plan file is larger than 64 KB' }
+        try { $autoText = (New-Object System.Text.UTF8Encoding($false, $true)).GetString([System.IO.File]::ReadAllBytes($autoPath)) } catch { Exit-Usage 'the plan file is not UTF-8 text' }
+        # The plan file name reaches results.md and the console only when it is a plain name; else fixed words.
+        $script:AutoPlanName = [System.IO.Path]::GetFileName($autoPath)
+        if ($script:AutoPlanName -cnotmatch $script:AutoPlanNameRe) { $script:AutoPlanName = '(a plan file)' }
+    }
+    try { $script:AutoPlan = Read-AutoPlanText $autoText }
+    catch {
+        $autoMsg = [string]$_.Exception.Message
+        if ($autoMsg.StartsWith('ADBWALK-PLAN: ', [System.StringComparison]::Ordinal)) { Exit-Usage ('plan: ' + $autoMsg.Substring(14)) }
+        Exit-Usage ('plan: the plan could not be read (' + $_.Exception.GetType().Name + ')')
+    }
+    $script:Mode = 'auto'
+}
 if ($Calibrate) { $script:Mode = 'calibrate' }
 if ($PSBoundParameters.ContainsKey('Flags')) {
     # Batch perfb1toggle: exactly the canonical state, anchored and case-sensitive; an array (PowerShell call) is joined.
@@ -4759,6 +6217,22 @@ if ($script:StepsReq -contains 'mem-tour') {
     $script:OpenSeedAddr[[string]$script:MemTourPhotoSeed] = Get-DevSeedAddress $script:MemTourPhotoSeed
 }
 Initialize-Allowlist
+# Batch walkauto: every map key the cards use must be valid (a gap is a usage error, before any adb command). The first chat row and the chat
+# check only when a card needs a chat.
+if ($script:Mode -eq 'auto') {
+    $autoKeys = @('tap:tabAccount', 'swipe:chatOlder', 'swipe:chatNewer', 'screen:home')
+    foreach ($autoCard in $script:AutoPlan.Cards) {
+        if ((Get-AutoNeeds $autoCard).ContainsKey('chat')) { $autoKeys = @($autoKeys) + @('tap:chatRow1', 'screen:chat'); break }
+    }
+    foreach ($autoKey in $autoKeys) {
+        $autoKind, $autoName = $autoKey -split ':', 2
+        $autoGap = ''
+        if ($autoKind -eq 'tap') { $autoGap = Get-TapGap $autoName }
+        elseif ($autoKind -eq 'swipe') { $autoGap = Get-SwipeGap $autoName }
+        else { $autoGap = Get-ScreenGap $autoName }
+        if ($autoGap) { Exit-Usage ('-Plan / -SelfTest need ' + $autoKey + ': ' + $autoGap) }
+    }
+}
 
 $script:RepoPath = [System.IO.Path]::GetFullPath((Join-Path (Join-Path $PSScriptRoot '..') '..')).TrimEnd([System.IO.Path]::DirectorySeparatorChar)
 $script:Root = Join-Path (Join-Path $script:RepoPath 'Claude outputs') 'adbwalk'
@@ -4835,6 +6309,7 @@ try {
     $prefix = ''
     if ($script:Hook) { $prefix = 'hook-' }
     if ($script:Mode -eq 'calibrate') { $prefix += 'calibrate-' }
+    elseif ($script:Mode -eq 'auto') { $prefix += 'auto-' }
     $stamp = (Get-Date).ToString('yyyyMMdd-HHmm', $script:Inv)
     $dir = Join-Path $script:Root ($prefix + $stamp)
     $n = 2
@@ -4845,18 +6320,35 @@ try {
     $script:WalkLog = Join-Path $dir 'walk.log'
     if ($script:Hook) { Write-WalkLog ('TEST HOOK: adb is replaced by ' + [System.IO.Path]::GetFileName($script:AdbPath) + ' - NOT a device run') }
     Say-Log ('adb-walk ' + $script:Mode + ' ' + $script:RunName + ' (package ' + $script:Pkg + ', seeds ' + @($script:Seeds | Where-Object { $_ }).Count + ')')
+    # Batch walkauto: the raw reads of -KeepUiRead hold the page text; the old copy of this batch's results goes before the pre-flight.
+    if ($script:Mode -eq 'auto' -and $KeepUiRead) {
+        Say-Log 'WARNING: -KeepUiRead: the raw screen reads ui-NN.xml hold the page text (the Account hub data, the app log) and stay in the run folder'
+        Write-TextFile (Join-Path $script:RunDir $script:AutoKeepMarker) ('This run kept its raw screen reads (-KeepUiRead): the ui-NN.xml files hold the page text.' + "`r`n")
+    }
+    if ($script:Mode -eq 'auto') { Clear-AutoTransfer; Clear-AutoOldReads }
 
     Invoke-Preflight
-    if ($script:Mode -eq 'calibrate') { Invoke-Calibrate } else { Invoke-Walk }
+    if ($script:Mode -eq 'calibrate') { Invoke-Calibrate }
+    elseif ($script:Mode -eq 'auto') { Invoke-AutoRun }
+    else { Invoke-Walk }
     $ok = $true
 } catch {
     $m = [string]$_.Exception.Message
     if ($m.StartsWith('ADBWALK-STOP:')) { Say-Log ('STOP: ' + (Get-ErrText $_)) }
     else { Say-Log ('driver failure: ' + ((Get-ErrText $_) -replace '^driver: ', '')) }
 } finally {
+    # Batch walkauto: the results with the changed rows on every stop path (a STOP, a driver failure, Ctrl+C) are written FIRST, a local
+    # write before the adb calls of the phone restore (a closed window or a second Ctrl+C can end the process during them).
+    if ($script:Mode -eq 'auto' -and $script:AutoStarted) { try { Write-AutoResults } catch { try { Say 'WARNING: results.md could not be written' } catch { } } }
     Restore-Phone
+    if ($script:Mode -eq 'auto') { try { Add-AutoRestoreLine } catch { } }
     try { Clear-FileStepPngs } catch { }
     if ($script:WalkStarted) { try { Save-RunJson $ok } catch { } }
+    # Batch walkauto: the sweep.
+    if ($script:Mode -eq 'auto') {
+        try { Clear-AutoFiles } catch { }
+        if ($KeepUiRead) { try { Say-Log ('-KeepUiRead: ' + @(Get-ChildItem -LiteralPath $script:RunDir -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -cmatch '^ui-[0-9]{2,4}\.xml\z' }).Count + ' raw screen reads kept in the run folder (ui-NN.xml)') } catch { } }
+    }
     Exit-Lock
 }
 
@@ -4868,6 +6360,12 @@ function Exit-Final([int]$Code) {
 
 $runShown = ''
 if ($script:RunDir) { $runShown = 'Claude outputs' + [System.IO.Path]::DirectorySeparatorChar + 'adbwalk' + [System.IO.Path]::DirectorySeparatorChar + $script:RunName }
+# Batch walkauto: no run.json and no parser: 0 = RESULT PASS, 5 = a card failed or did not run, 1 = a driver failure.
+if ($script:Mode -eq 'auto') {
+    if ($runShown) { Say ('run folder: ' + $runShown) }
+    if (-not $ok) { Exit-Final 1 }
+    Exit-Final $script:AutoExit
+}
 if (-not $ok) {
     if ($runShown) { Say ('run folder: ' + $runShown) }
     if ($script:WalkStarted) { Say 'run.json has finished=false; adb-walk-parse.ps1 -RunDir <run folder> still reads it' }

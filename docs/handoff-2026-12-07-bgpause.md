@@ -10,9 +10,9 @@ P141 stays empty). The main chat gives the next block; it writes the next prompt
   batch rides merge train 5 with `idlefix` (ruling #2345 (2)); the compare link for reading:
   `https://github.com/Rexoflex/Spixi/compare/redesign/frontend...work/bgpause?expand=1`.
 - CI (`redesign-ci`): runs on the train's pull request.
-- Smoke: the committed tree — 8195 rows (= 8181 + 14; the observed runs, with the one known late-run timing row: `docs/review-brief-bgpause.md` § 5) ·
-  cloud twin, `npm ci` → jsdom 29.1.1, `../Ixian-Core` @ `097341a`, .NET SDK 10.0.115, `TZ=America/Los_Angeles` · CSH **1171**
-  (= 1142 + 29).
+- Smoke: the committed tree — `smoke test CLEAN — 8195 pass` (= 8181 + 14; the runs: `docs/review-brief-bgpause.md` § 5) ·
+  cloud twin, `npm ci` → jsdom 29.1.1, `../Ixian-Core` @ `097341a`, .NET SDK 10.0.115, `TZ=America/Los_Angeles` · CSH **1174**
+  (= 1142 + 32).
 - Checks: `build-shells --check` ✓ · `build-locales --check` ✓ · `size-check` PASS (R2 0 · R5 0 · R6 0); R1 app C# +139 (budget +120, #2367).
 - Review: `docs/review-brief-bgpause.md` § 5 · models: lead Claude Opus; builders Claude Opus (item 1 code + csh) and Claude Sonnet
   (item 2; item 1's pins and re-bases); readers Claude Fable 5.2 (security-only; the pause code and its resume path) and Claude Opus
@@ -21,7 +21,8 @@ P141 stays empty). The main chat gives the next block; it writes the next prompt
   Windows compile of the CI skips it), `Spixi/MauiProgram.cs` (four lines inside `#if ANDROID`: Android build only too),
   `Spixi/Data/TransferManager.cs` (one field, one stamp, one read), `Spixi/Pages/Dev/DevPage.xaml.cs` (`:429` and two comments).
   csh compiles `NetPauseRules.cs`, `SpixiFlags.cs`, `SwitchRowRules.cs`.
-- Definition of done: one new row, `WK-BGPAUSE` (`docs/release-readiness.md`, OPEN: the walk is owed).
+- Definition of done: two new rows in `docs/release-readiness.md`: `WK-BGPAUSE` (OPEN: the walk is owed) and `G-NETPAUSE` (OPEN: the
+  payment guard before the default turns ON, #2369).
 - Still owed: the walk (Windows + Android, with the measure card SB-1 and the script `battery-a52s-5.ps1` that the main chat makes);
   the Apple rows later; the default of the switch: the default ON needs BOTH a good measure AND the zero-relay payment guard of #2369 (its own batch); then a ruling and its own one-line change (`NetPauseRules.DefaultOn`).
 
@@ -48,8 +49,10 @@ when it comes back, and loses no message.
 ## 4 · Questions for Damir
 Q-1 (#2369, does not stop this batch — the switch ships OFF): a payment confirmed in the first seconds after a return (also right
 after the device-credential screen of the payment confirm) can be built with no relay and is sent to nobody while the page says sent.
-Options: (a) a small guard batch (Claude Fable 5.2 lead) before the default turns ON — recommended; (b) the switch stays OFF for v1;
-(c) only the Core ask NETPAUSE-4. Recorded for the walk: the measure is half of the default (#2337 (4)); lever 7 is counted as a lower
+Its mirror case: no relay at the confirm's fee, relays at the send → the wallet pays more than it showed. Options: (a) a small guard
+batch (Claude Fable 5.2 lead) before the default turns ON — recommended; (b) the switch stays OFF for v1; (c) only the Core ask
+NETPAUSE-4. And for the BE handover (the gate row): the guard exists, or Damir accepts the Developer row (ten taps in any build) as the
+residue, or the row acts only in a developer build. Recorded for the walk: the measure is half of the default (#2337 (4)); lever 7 is counted as a lower
 bound (`sectornodes=` of card A-BG-1, Core's duplicate warn line, #2341 (3)).
 
 ## 5 · PowerShell (Damir's PC) — read the branch

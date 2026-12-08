@@ -233,7 +233,7 @@ Result: Pass / Fail / N/A · note:
 
 ### A-BG-7 — bgpause BG-7 + item 2: push OFF — the note, then Home 2 minutes  (`item 1 + item 2` · switch: flagNetPause ON; the note has no switch)
 
-Item 2 (ruling #2341 (2)): with push Off, the Android note now says what is true — nothing arrives until Spixi is opened. Then the pause with push Off.
+Item 2 (ruling #2341 (2)): with push Off, the Android note now says what is true — new messages appear when Spixi is opened. Then the pause with push Off.
 
 1. Account › Notifications. Turn **Instant delivery via OneSignal** **Off**. Read the note under it.
    You should see: The note says: "Off: nothing more is sent to OneSignal and this device is unsubscribed there. **New messages appear when you open Spixi.** The record OneSignal already holds is not deleted by this switch." It does NOT say "Spixi checks for new messages itself".

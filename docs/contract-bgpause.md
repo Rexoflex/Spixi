@@ -96,7 +96,7 @@ red line · the size of its change · what it could not prove (⚠ C# UNCOMPILED
 ## 6 · Stage 2 (R4, #1963 (8))
 | Switch | Old path (what stage 2 deletes) | Plumbing | Pins |
 |---|---|---|---|
-| `NetPauseFlags.Pause` (`flagNetPause`) | if the measure makes it ON for good: the guard of the four hooks (the switch-OFF path = the handlers without our lines); if the measure kills it: the four hooks, `NetPauseRules.cs`, `NetPauseAndroid.cs`, the `TransferManager` read and stamp | the key, the flag block, the Developer row `netpause` (table line, dev.html row, the `rowAbsent` read) | `pins-bgpause/a-cs` switch-OFF rows; csh `NetPauseTests` `effective` rows |
+| `NetPauseFlags.Pause` (`flagNetPause`) | if the measure makes it ON for good (and the payment guard of #2369 exists): the guard of the four hooks (the switch-OFF path = the handlers without our lines); if the measure kills it: the four hooks, `NetPauseRules.cs`, `NetPauseAndroid.cs`, the `TransferManager` read and stamp | the key, the flag block, the Developer row `netpause` (table line, dev.html row, the `rowAbsent` read) | `pins-bgpause/a-cs` switch-OFF rows; csh `NetPauseTests` `effective` rows |
 Item 2 has no switch (the text is true with the pause ON and OFF, #2341 (2)).
 
 ## 7 · Escalation log
@@ -107,3 +107,4 @@ Item 2 has no switch (the text is true with the pause ON and OFF, #2341 (2)).
 | 1-pins | 1 (2026-12-07) | Claude Sonnet | `a-cs` (10 rows), `breaks-a` 42 / 42 (10 of them `csh` mutations); six pins and `pins-mediagate2/breaks-b.mjs` re-based; 98 modules `RESULT pass=840 fail=0` | the full smoke, then the #46 loop |
 | 1-code | 2 (2026-12-07, review round 1) | Claude Opus | #2370: the thaw only when late and not held; `onActivityCreate` for a start entry only; the split-screen guard; the gates kept held after a restore that threw; a9 holds the Android file; csh +10 (1170); breaks 68 / 68 | review round 2 |
 | 1-code | 3 (2026-12-08, review round 2) | Claude Opus | #2371: a start entry older than `WaitMs` is not cancelled; a9 rejects an explicit interface member; comments; `pins-mediagate2/breaks-b.mjs` s1 / s3 re-planned | review round 3 |
+| 1-pins | 4 (2026-12-08, review round 3) | Claude Opus (tests only; the agent ended with the cloud restart before its report, the lead checked and finished its files) | the age boundary of `onActivityCreate` (3 csh tests: `WaitMs` − 1, `WaitMs`, 30 s; breaks k21 / k22); a6 holds the whole `lastTransferActivity()` body (break t5); csh 1174; breaks 73 / 73 | review round 4 |

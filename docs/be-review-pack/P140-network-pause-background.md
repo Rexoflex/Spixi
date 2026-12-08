@@ -38,7 +38,8 @@ from a timer:
 - The clock: `Android.OS.SystemClock.ElapsedRealtime()` (CLOCK_BOOTTIME: it counts deep sleep and a frozen process). The timer is
   ONE `System.Threading.Timer`; while the phone sleeps it does not fire, and the clock decides at the next fire.
 - A node that a push started with no activity: `OnApplicationCreate` (MAUI raises it after our `App` was built, `MauiApplication.OnCreate`)
-  arms the same timer; an activity's `OnCreate` cancels only that `start` entry (a normal start). No `Node.cs` or `App.xaml.cs` line.
+  arms the same timer; an activity's `OnCreate` cancels that `start` entry only while it is younger than 10 s and not paused (a
+  normal start); an overdue one stays for the thaw at `OnResume` (#2371). No `Node.cs` or `App.xaml.cs` line.
 - Split-screen or picture in picture: an `OnPause` while Spixi stays visible starts no pause (`NetPauseAndroid.visible`, the rule
   `MainActivity.OnPause` uses for the lock). Limit: the rule cannot tell "stays visible" from "leaves the screen while its window is
   in multi-window mode" (Home or screen off from split-screen, a freeform window): then no pause runs for that stay (the old path); and
@@ -53,8 +54,8 @@ from a timer:
 | A call offer during the pause | it needs push (as today after a freeze); the ring sets `currentCallInitiated`, the next tick (≤ 10 s) undoes the pause | `VoIPManager.cs:180`; `NetPauseRules.step` → `Unpause` |
 | A call in progress | held: no pause | `NetPauseRules.step` → `Hold` |
 | A file transfer | held while a packet moved in the last 30 s; a stalled transfer is paused and resumes at the reopen (`TransferManager.onUpdate` re-requests after 60 s) | `TransferManager.lastTransferActivity()`, `NetPauseRules.transferRuns` |
-| A payment confirmed in the first seconds after a return (#2369) — also right after the payment confirm's device-credential screen (a separate activity that pauses MainActivity, `SPayments.cs:634-640`; 10 s there start the pause) | the relays are picked from the connected clients with a hello (`Spixi/Meta/Node.cs:1563`); right after the undo the list can be empty: the transaction is kept as pending and sent to nobody, Core's resend sends to nobody, the page says sent; the confirm's fee was computed with no relay (`:1530-1535`). Inherited (the same after any freeze > 10 s); the switch stays OFF until a guard exists | `Node.cs:931-946`; Core `Transaction/TransactionInclusion.cs:1141-1155`; `Spixi/Utils/SPayments.cs:357-365` |
-| The user with push off | nothing arrives until the reopen (the main loop that polls the mailbox is already paused by `Node.pause()`); the settings note says so (item 2) | `src/components/settings-screens.js` (the "off" note) |
+| A payment confirmed in the first seconds after a return (#2369) — the mirror case too: no relay when the confirm computes the fee, relays at the send, so the wallet pays more than it showed (`SPayments.cs:332`, `:357`) — also right after the payment confirm's device-credential screen (a separate activity that pauses MainActivity, `SPayments.cs:634-640`; 10 s there start the pause) | the relays are picked from the connected clients with a hello (`Spixi/Meta/Node.cs:1563`); right after the undo the list can be empty: the transaction is kept as pending and sent to nobody, Core's resend sends to nobody, the page says sent; the confirm's fee was computed with no relay (`:1530-1535`). Inherited (the same after any freeze > 10 s); the switch stays OFF until a guard exists | `Node.cs:931-946`; Core `Transaction/TransactionInclusion.cs:1141-1155`; `Spixi/Utils/SPayments.cs:357-365` |
+| The user with push off | no message arrives in the background before the reopen unless push or a socket that Core reopens carries it (the main loop that polls the mailbox is already paused by `Node.pause()`); the settings note says so (item 2) | `src/components/settings-screens.js` (the "off" note) |
 
 ## Four backend asks (`core-asks.md` rows NETPAUSE-1 … 4); the first three would make the pause clean
 1. `connectTo` honours the managers' `paused` flag (`Network/NetworkClientManagerBase.cs:294-420`) — today our gates hold the
@@ -73,8 +74,10 @@ from a timer:
   `handleDisconnectedClients` already started (`Network/NetworkClientManagerBase.cs:717`) and whose stop phase ends after our
   `isolate()` cleared the list can open a socket that no list holds (`Network/NetworkClient.cs:133-174`) — milliseconds, most likely on
   the thaw path; part of NETPAUSE-1.
-- Recorded, equal to the switch-OFF behaviour: a push-started entry whose pause is overdue is cancelled by an activity's `OnCreate`
-  (no thaw on that path); a late SWEEP at the return is not run (only a late pause is); a gate restore that throws is retried only at
+- Recorded, equal to the switch-OFF behaviour: a young push-started entry is cancelled by ANY activity create, also one that never
+  resumes (a trampoline that finishes in `onCreate`): then no pause runs for that process life; a manager resume that throws is not
+  retried (`paused` is cleared; not reachable with the Android effects: a null-safe flag write, or a null manager that holds nothing);
+  a late SWEEP at the return is not run (only a late pause is); a gate restore that throws is retried only at
   the next return (the Android `setGate` is a plain static write).
 - Developer mode is ten taps in any build (`src/shells/home.html:872-888`), so the row is a door for any user who finds it; a stored 1
   survives leaving Developer mode (the perfb1 keys are removed at `ixian:disableDevMode`, `HomePage.xaml.cs:1909-1916`; this key is

@@ -118,3 +118,34 @@ Dispositions of round 2:
 - P2 MINOR (`pins-mediagate2/breaks-b.mjs` s1 / s3 planned sets stale after the stricter d5) → FIXED (24 / 24). P2 NIT (a9 did not reject
   an explicit interface member) → FIXED (a key + a break). P2 NIT (a registration comment "six") → FIXED. D2 NITs (contract § 3 / § 7,
   L386's example, `SwitchRowRules.cs:5`, A-BG-1's intro, the two `_transfer` folders named) → FIXED.
+
+**Smoke before round 3:** the committed tree `139bd566` — `smoke test CLEAN — 8195 pass` (= 8181 + 14; observed 2026-12-08, the same
+setup as above); CSH `pass=1171 fail=0`; both `--check` gates ✓; `size-check` PASS; R1 +139.
+
+**Round 3** (`139bd566`; four fresh read-only readers at high effort):
+
+| Reader | Model | MAJOR | Verdict |
+|---|---|---|---|
+| S3 security-only | Claude Fable 5.2 | 0 | FINDINGS (MINOR / NIT only) |
+| E3 the pause code and the round-2 fixes | Claude Fable 5.2 | 0 | FINDINGS (MINOR / NIT only) |
+| P3 the proofs | Claude Opus | 1 | FINDINGS |
+| D3 records | Claude Opus | 0 | FINDINGS (MINOR / NIT only) |
+
+MAJOR per round: 4 · 1 · 1. The code under `Spixi/` is unchanged by the round-3 fixes (tests, pins and records only).
+
+Dispositions of round 3:
+- P3 MAJOR (the age rule of `onActivityCreate` was tested only at 0 and 3,600,000 ms; the mutants `< 1` and `< 60_000` stayed green)
+  → FIXED: csh boundary tests at `WaitMs − 1`, `WaitMs` and 30,000 ms + two csh breaks k21 / k22 (`NetPauseTests` 32, `CSH pass=1174 fail=0`; `breaks-a` 73 / 73: 51 pin breaks, 22 csh mutations).
+- P3 NIT (a test comment did not name `!paused`) → FIXED. P3 NIT (a6 held only part of `lastTransferActivity()`) → FIXED: a6 holds the
+  whole comment-stripped body + a `Math.Min` break t5.
+- The records (MINOR / NIT of S3, E3, D3) → FIXED: P140 and #2361 state the age rule (only a `start` entry younger than `WaitMs` and not
+  paused is cancelled); #2366 / #2367 carry the CSH number and the test count in plain words; `CLAUDE.md`, the status log, the handoff and
+  #2367 carry the observed `smoke test CLEAN — 8195 pass`; the handoff's definition-of-done line names both new rows (WK-BGPAUSE,
+  G-NETPAUSE); the mirror case of #2369 (no relay when the confirm computes the fee, relays at the send: the wallet pays more than it
+  showed, `SPayments.cs:332` / `:357`) in #2369, G-NETPAUSE, P140 and the handoff Q-1; the handover choice of the gate row in Q-1 and
+  G-NETPAUSE; contract § 6 names the guard as a precondition of the default ON; P140 limits name the manager resume that throws (not
+  retried; not reachable with the Android effects) and the trampoline activity that cancels a young start entry; the BE addendum, the
+  pack README and the gate row name the socket Core reopens (closed by the sweep within 10 s); card A-BG-7 and P140 say "new messages
+  appear when Spixi is opened" (the page republished).
+- NIT (`NetPauseRules.DefaultOn` is a pointer only: `NetPauseFlags` reads it through `effective`) → RECORDED: the constant is the one
+  place a later batch changes; no second copy exists.

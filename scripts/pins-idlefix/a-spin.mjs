@@ -7,7 +7,7 @@
  *                      attributes below; the spinner is on screen and its rule is `chat-boot-spin 0.8s linear 8`; no
  *                      other rule that matches the spinner node sets an `animation` / `animation-*` property; nothing
  *                      restarts the spinner in the blank page (the node read at boot is the same connected object after
- *                      the wait, and no child list under #messages changed); `restartBootSpinner(` stands exactly twice
+ *                      the wait, and no child list and no attribute under #messages changed); `restartBootSpinner(` stands exactly twice
  *                      in the code of the built shell (its definition and the one call in onChatScreenReady).
  *   sb restart       — onChatScreenReady(<address>) before the first render puts a NEW spinner node of the same class in
  *                      the same place, synchronously (checked when the push returns, before any timer or frame); after
@@ -19,7 +19,8 @@
  *   sd reduced motion — a `@media (prefers-reduced-motion: reduce)` block holds a rule for `.chat-boot__spinner` with
  *                      `animation: none` (or `animation-name: none`), and it wins the cascade: its selector is exactly
  *                      the spinner rule's selector (the same specificity), it comes AFTER the spinner rule in CSSOM order,
- *                      and the spinner rule's animation is not `!important`.
+ *                      and no animation-family declaration of the spinner rule (`animation`, `animation-*`, their
+ *                      `-webkit-` forms) has the priority `important`.
  * LIMITS (source-text / CSSOM pin, #1735): jsdom computes no animation and no layout, so "runs infinite" is read from
  *   the declarations of the rules (`animation`, `animation-iteration-count`, their -webkit- forms), not from a running
  *   animation; a rule whose `@media` / `@supports` condition is false still counts (every block is walked);
@@ -40,7 +41,7 @@
  *   the new node, the render pair and the walk prove the ring.
  *   RESTART WATCH (sa): the wait after boot is 7 s, so a timer restart in the blank page with a period up to about 7 s
  *   (counted from the load event) is seen; a longer period, or a restart after a later event, is not. The watch is a
- *   MutationObserver on #messages (childList, subtree) from the return of the boot to the end of the sweep, plus the
+ *   MutationObserver on #messages (childList, attributes, subtree) from the return of the boot to the end of the sweep, plus the
  *   identity of the node read at boot. The call count is source text: `restartBootSpinner(` in the built shell with its
  *   comments stripped (stripCode) — a call through an alias or a computed name is not counted (the watch still sees a
  *   restart that runs in the blank page). OTHER ANIMATION RULES (sa): every style rule of the CSSOM (all blocks walked)
@@ -52,6 +53,9 @@
  *   NO BREAK FOR THE HELPER'S `!firstRenderDone` GUARD: after the first render no spinner node exists, so a helper
  *   without that guard behaves the same and no pin can see it; sb proves the behaviour (the log children keep their
  *   identity after the first render), not the guard.
+ *   MERGE TRAIN 5 (ruling 2387, the two recorded gaps of review round 2): the watch of sa also observes attributes, so a
+ *   restart IN PLACE (a class or style toggle on the spinner or an ancestor under #messages) is seen; sd refuses the
+ *   priority `important` on every animation-family declaration of the spinner rule, the -webkit- form included.
  * Deliberate breaks (#802): scripts/pins-idlefix/breaks-a.mjs — one edit each in the BUILT chat.html (one in src/ + build). */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -172,7 +176,7 @@ export default async function (h) {
     const s = keep(await boot(query));
     s.sp0 = spinner(s);
     s.logChanges = 0;
-    new s.W.MutationObserver((ms) => { s.logChanges += ms.length; }).observe(box(s), { childList: true, subtree: true });
+    new s.W.MutationObserver((ms) => { s.logChanges += ms.length; }).observe(box(s), { childList: true, attributes: true, subtree: true });
     return s;
   };
   /* the blank-page sweep of one document form: → the keys it adds to r */
@@ -304,7 +308,7 @@ export default async function (h) {
     r.noErr = a.errs.length === 0 && b.errs.length === 0 && c.errs.length === 0;
   });
 
-  await row(T + ' sd reduced motion: a `@media (prefers-reduced-motion: reduce)` block of the built chat shell holds a rule for `.chat-boot__spinner` with `animation: none` (or `animation-name: none`) that wins the cascade: the same selector as the spinner rule, AFTER it in CSSOM order, and the spinner rule\'s animation is not `!important`', async (r, keep) => {
+  await row(T + ' sd reduced motion: a `@media (prefers-reduced-motion: reduce)` block of the built chat shell holds a rule for `.chat-boot__spinner` with `animation: none` (or `animation-name: none`) that wins the cascade: the same selector as the spinner rule, AFTER it in CSSOM order, and no animation-family declaration of the spinner rule (the -webkit- form too) is `!important`', async (r, keep) => {
     const s = keep(await boot('mobile=1'));
     const rules = styleRules(s.d);
     const hit = reducedRules(rules), spin = spinRules(rules);
@@ -312,7 +316,8 @@ export default async function (h) {
     const last = hit.length ? hit[hit.length - 1] : null, sr = spin.length ? spin[spin.length - 1] : null;
     r.sameSelector = !!last && norm(last.rule.selectorText) === SPIN;
     r.reducedAfter = !!last && !!sr && last.at > sr.at;
-    r.notImportant = !!sr && sr.rule.style.getPropertyPriority('animation') !== 'important' && !/!\s*important/i.test(sr.rule.style.getPropertyValue('animation'));
+    r.notImportant = !!sr && sr.rule.style.getPropertyPriority('animation') !== 'important' && !/!\s*important/i.test(sr.rule.style.getPropertyValue('animation'))
+      && spin.every((x) => animNames(x.rule.style).every((n) => x.rule.style.getPropertyPriority(n) !== 'important' && !/!\s*important/i.test(x.rule.style.getPropertyValue(n))));   // merge train 5 (2387): every animation-family declaration, the -webkit- form too
     r.noErr = s.errs.length === 0;
   });
 }

@@ -9,6 +9,8 @@
  * `build: true`: the edit is in src/, `node scripts/build-shells.mjs` runs in the copy before the pin, and the source and the
  * built shell are put back after it (the proof that the pin follows the source through the build).
  * Exit 1 unless the control and every selected break are as planned. Prints `BREAKS: k/n red for exactly their reason`.
+ * Merge train 5 (ruling 2387): a9 (an in-place restart, seen by the attribute watch of sa) and d4 (a -webkit-animation with
+ *   !important in the spinner rule, refused by sd).
  * LIMITS: the break set is the one written here; a regression nobody wrote here is not covered. A break that turns several
  * keys or rows red says so in `red`, with the reason in `why`. */
 import { spawnSync } from 'node:child_process';
@@ -82,6 +84,13 @@ const BREAKS = [
     red: { sd: ['reducedAfter'] } },
   { id: 'd3', file: BUILT, why: 'the spinner animation is !important (the reduced-motion rule cannot win)',
     find: RULE8, replace: 'animation: chat-boot-spin 0.8s linear 8 !important;',
+    red: { sd: ['notImportant'] } },
+  /* merge train 5 (ruling 2387): the two recorded gaps of review round 2, one break each */
+  { id: 'a9', file: BUILT, why: 'a 1 s timer in signalReady restarts the spinner IN PLACE (a class toggle with a reflow: the same node, no child-list change; only the attribute watch sees it)',
+    find: SIGNAL, replace: "\n    armFirstPaintFallback(); setInterval(() => { const n = box.querySelector('.chat-boot__spinner'); if (n) { n.classList.add('chat-boot__restart'); void n.offsetWidth; n.classList.remove('chat-boot__restart'); } }, 1000);\n",
+    red: { sa: BOTH(['noLogMutation']) } },
+  { id: 'd4', file: BUILT, why: 'the spinner rule adds a -webkit-animation with !important (an alias that beats the reduced-motion rule)',
+    find: RULE8, replace: RULE8 + ' -webkit-animation: chat-boot-spin 0.8s linear 8 !important;',
     red: { sd: ['notImportant'] } },
 ];
 

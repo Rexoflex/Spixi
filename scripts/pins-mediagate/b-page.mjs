@@ -21,14 +21,15 @@
  *                 exactly one file, SAutoDownload.cs, once.
  *   b3 block    — the MediaAutoFlags class: capWord is `!switchOn ? "" : loadPictures ? ",mediaAutoOn" : ",mediaAutoOff"`; the
  *                 block reads two preferences (devMode, its own key), writes none, logs ONE line (`Logging.info(flagsLine(b))`),
- *                 pushes nothing, and flagsLine is fixed words + one bit; only the MediaWordFlags class follows it in the namespace
- *                 (and, after it, the NetPauseFlags class: the `last` key accepts that one tail).
+ *                 pushes nothing, and flagsLine is fixed words + one bit; only the MediaWordFlags class follows it in the namespace,
+ *                 then exactly the UnobservedFlags class, then exactly the NetPauseFlags class (merge train 5: the `last` key requires both).
  *   b4 harness  — csh.csproj compiles the REAL Spixi/Utils/SpixiFlags.cs; scripts/csh/MediaAutoTests.cs holds ≥ 7 tests.
  * DELIBERATE BREAKS (#802): scripts/pins-mediagate/breaks.mjs (p1 … p4), one edit each in a full copy of the tree.
  * Re-based for the Developer rows (2026-12-04): b2 `namers` also allows Spixi/Utils/SwitchRowRules.cs when it names MediaAutoFlags ONCE,
  * as `MediaAutoFlags.AutoWordKey` (the row's store key: no read of the switch, no word); rule unchanged.
  * Re-based: b3 `last` — MediaWordFlags follows MediaAutoFlags and is COMPLETE (its closing brace is followed by the namespace's, or by the whole
- * NetPauseFlags class and then the namespace's); nothing else stands between or after; rule unchanged.
+ * NetPauseFlags class and then the namespace's); nothing else stands between or after; rule unchanged. Merge train 5: the tail is now
+ * exactly the whole UnobservedFlags class, then the whole NetPauseFlags class, then the namespace's brace.
  * Re-based for the fail-closed word (2026-12-06, after a look at the diff): the chat partial SingleChatPage.MediaWord.cs no
  * longer names MediaAutoFlags (it sends the word the Settings partial gives it), so b2 `namers` drops it from the closed
  * list — a tighter door; rule unchanged. */

@@ -749,3 +749,17 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2383 | The review (#46). |
 | #2384 | Session `walkauto` — the record. |
 | #2385 | A change after CLEAN: three CodeQL alerts of the walk pins fixed (pull request 41); fresh reader CLEAN; smoke 8194. |
+
+### Merge train 5 (`train5`, 2026-12-08, #2406–#2415, L389–L390, no packet) — `idlefix` then `bgpause` in one branch; none out
+| Row | Rule |
+|---|---|
+| #2406 | In: the two heads on `a40d7d6f` (case B: pull request 41 merged); idlefix first; one merge commit each; none out. |
+| #2407 | The resolutions: eight Developer rows (idlefix seventh), idlefix's length test kept, the SpixiFlags blocks in order, the records; which expected conflict places were real. |
+| #2408 🟡 (3) | Faults with no git conflict: two silent `=== 7`, each batch's own dev-shell pin, walkauto w1 with the closed list `NOT_AUTO` (the adb walk does not set the two rows yet). |
+| #2409 | FLAGSFILE re-based once (`f5811049…`); the four other named hashed pins need no re-base. |
+| #2410 | The pin item of #2387: `pins-idlefix/a-spin` attributes watch and no important animation declaration; breaks a9, d4. |
+| #2411 | The gates: `smoke test CLEAN — 8223 pass`, CSH 1191, both `--check` gates, the breaks, size PASS (R1 +167; bgpause's overrun reported). |
+| #2412 | The walk: ONE sheet `docs/walk-train5.md` = the page "Spixi walk — train 5"; the folded set-up; two put-back cards; no AUTO card. |
+| #2413 | The train holds the rulings #1979 (2), #2345 (2), WALK #2344, #2346 (3), #2387 and bgpause's #2369 (quoted). |
+| #2414 | The #46 verdict. |
+| #2415 | Session "Merge train 5" — the record. |

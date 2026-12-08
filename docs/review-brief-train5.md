@@ -1,0 +1,74 @@
+# Review brief — merge train 5 (`train5`: idlefix, bgpause)
+
+Branch `work/train5` from `redesign/frontend` @ `a40d7d6f` (the merge of pull request 41, `walkauto`: case B of the
+prompt). Two `--no-ff` merges, then four commits of the train. No feature of the train itself. Readers: fresh, read-only,
+high effort; findings with `file:line`; MAJOR / MINOR / NIT.
+
+| Commit | What |
+|---|---|
+| `c728796` | Merge work/idlefix (`726247f5`) — conflicts only in record files and the smoke registration |
+| `0168cf4` | Merge work/bgpause (`b1afffdb`) — the shared app, shell and test files, the hashed FLAGSFILE pin, the record files |
+| `414f048` | Three pins re-based for the eight Developer rows (no git conflict) |
+| `9cb8746` | `pins-idlefix/a-spin` closes its two recorded gaps (ruling #2387; pin and breaks only) |
+| `398e8fd` | csh: DevPage's reader over the eight merged rows (test code only) |
+| (records) | DECISIONS #2406–#2415, lessons L389–L390, the walk sheet, this brief, the handoff, the status log, `CLAUDE.md` |
+
+## 1 · The resolutions (merge 2 unless named)
+- `Spixi/Utils/SwitchRowRules.cs:14-18` — the table `Rows`: the base's six pairs unchanged, then
+  `("unobservedlimit", UnobservedFlags.RateLimitKey),` (idlefix), then `("netpause", NetPauseFlags.PauseKey) };` (bgpause):
+  eight rows, the text the prompt rules. The head comment and the `positionsArg` comment are bgpause's (git merged them).
+- `src/shells/dev.html:277-278` — the rows `unobservedlimit`, then `netpause`, after `invskipblock` (the order of `Rows`).
+  `:438-446`: the comment and the length test of `setFlagsDevSafety`'s second argument are idlefix's
+  (`parts.length === SWITCH_ROWS.length && parts.every((x) => x === '0' || x === '1')`); bgpause's spelling of the same test
+  (`r.length === … && r.every(…)`) is NOT added. Both mean: split at commas, exactly `SWITCH_ROWS.length` values, each `0` or
+  `1`, else no row. The built `Spixi/Resources/Raw/html/dev.html` = `build-shells` of this source (179,773 → 179,901 bytes).
+- `Spixi/Utils/SpixiFlags.cs` — idlefix's `UnobservedFlags.read();` is the FIRST statement of `init()` (`:298`); the classes at
+  the end of the namespace: `MediaWordFlags` (`:1173`) → `UnobservedFlags` (`:1214`, idlefix, 20 lines with the init line) →
+  `NetPauseFlags` (`:1231`, bgpause, 24 lines). `git diff 5b12266b -- Spixi/Utils/SpixiFlags.cs`: 44 added, 0 deleted, no `#if`.
+- `Spixi/Pages/Dev/DevPage.xaml.cs:429` (bgpause only, byte-identical to its branch): `Get(k, NetPauseFlags.rowAbsent(k))`;
+  `rowAbsent` gives 1 for every key but `flagNetPause`, so idlefix's absent row shows ON (csh
+  `SwitchRowTests.eight_rows_devpage_reader_absent`, commit `398e8fd`).
+- `scripts/csh/csh.csproj:124-128` — bgpause's comment of the `SwitchRowRules.cs` line, idlefix's `UnobservedLogRules.cs`
+  line, bgpause's `NetPauseRules.cs` line.
+- `scripts/csh/SwitchRowTests.cs` — eight names and keys; bgpause's `devRead` (DevPage's reader); every digit string widened to
+  eight digits by its own rule; idlefix's test `unobservedlimit_row` kept whole.
+- `scripts/smoke-test.mjs:42697-42700` — `pins-mediagate2` (bgpause's comment), `pins-walkauto` (the base), `pins-idlefix`,
+  `pins-bgpause`; bgpause's three re-based inline rows and its one new inline row (git merged them).
+- Pins whose rule both batches re-based for "their" seventh row (merge 2): `scripts/pins-mediagate/b-page.mjs` b3 (after
+  `MediaWordFlags` exactly `UnobservedFlags`, then exactly `NetPauseFlags`, then the brace) · `scripts/pins-mediagate2/b-cs.mjs`
+  (eight names and keys, the pair count 8 — git had merged both sides' `=== 7` silently) · `b-dev.mjs` (eight rows; `DIG` of
+  eight digits — the same silent `7`; bad counts 7 and 9) · `breaks-b.mjs` (the `parts` spelling; the red sets of bgpause,
+  whose d5 pushes a good argument before each bad one; s8 with eight rows; 24 breaks).
+- `scripts/pins-fixb1/g-sparekeep.mjs:124` FLAGSFILE re-based ONCE to the merged file: idlefix `d7000b59…` / bgpause
+  `086efd83…` → `f5811049…` (rule unchanged). Named by the prompt, NOT re-based (green with the branch values on the merged
+  tree): `pins-histcs/a-path` a8, `pins-defaultsb/a-defaults` d7, `pins-coldstart1/a-lines` `mpCreate`, `pins-lockb/b-csharp` b7.
+- The record files: rows and sections in number order (DECISIONS, the index, the lessons, the packet rows P139 · P140 ·
+  P142), sections and entries base first, then idlefix, then bgpause (the gate doc, the BE addendum, the status log); the
+  "Total" sentence of `docs/be-review-pack/README.md` = the base's + idlefix's + bgpause's.
+
+## 2 · Faults with no git conflict (commit `414f048`)
+- `scripts/pins-idlefix/b-dev.mjs` e1–e4 and `scripts/pins-bgpause/a-cs.mjs` a8b / a8c held a seven-row table → eight rows,
+  the same rules; a-cs matches the length test in idlefix's spelling; `pins-bgpause/breaks-a.mjs` `SWITCH_PARSE` likewise.
+- `scripts/pins-walkauto/a-auto.mjs` w1 (the base): the 20 rows of `$script:AutoRows` in `scripts/device/adb-walk.ps1` must
+  equal the card's rows; the card now has 22. The prompt forbids a change under `scripts/device/**` and wants no AUTO card for
+  the two rows. Re-base: the closed list `NOT_AUTO = ['unobservedlimit', 'netpause']`, each exactly once in `SWITCH_ROWS`
+  and in `SwitchRowRules.Rows`; the 20 = the card without them; any other new row stays red. Five breaks in a scratch copy,
+  each red in w1 only (a third new row; netpause off the list; netpause twice; a kept label changed; unobservedlimit missing
+  from `Rows`).
+
+## 3 · Byte-identical to their branches (check them)
+`Spixi/Utils/UnobservedLogRules.cs`, the handler of unobserved task exceptions in `Spixi/App.xaml.cs`, the function
+`restartBootSpinner` with the spinner rule of `src/shells/chat.html` (idlefix); `Spixi/Utils/NetPauseRules.cs`,
+`Spixi/Platforms/Android/NetPauseAndroid.cs`, the four lines of `Spixi/MauiProgram.cs` and their places relative to the two
+`BackgroundMemory` lines, the three lines of `Spixi/Data/TransferManager.cs` (bgpause; it changes no line of
+`Spixi/Meta/Node.cs` and of `Spixi/App.xaml.cs`). Every file that one side changed is byte-identical to that side (18 idlefix,
+66 bgpause, 73 base files). The BUILT chat and dev shells are what the generators give from the merged source (both
+`--check` gates pass). In `SpixiFlags.cs` each batch's block is whole and no line of another block changed. In
+`SwitchRowRules.Rows` and in the row list of `dev.html` the eight rows have the SAME order, and each name maps to its own key.
+
+## 4 · Not in scope
+The batches' own code and design (each CLEAN in its own review: idlefix r2, bgpause r5). The question of the payment guard
+(#2369, bgpause): Damir's. The size overrun of bgpause (+139 against +120, #2367): reported, Damir rules at the pull request.
+
+## 5 · Verdict
+(written after the review)

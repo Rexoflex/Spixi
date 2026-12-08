@@ -34,7 +34,9 @@
  *                   directly after the `transfer == null` return), and lastTransferActivity() that reads it and the incoming
  *                   list under `lock (incomingTransfers)`, its WHOLE body word for word (comment-stripped, whitespace-collapsed:
  *                   Math.Max of the sent stamp and the newest stamp of an open incoming transfer, DefaultIfEmpty(0));
- *                   the outgoing and incoming lists keep their declarations.
+ *                   the outgoing and incoming lists keep their declarations. NOT proven by a6: that an incoming transfer writes
+ *                   `lastTimeStamp` and when `completed` / `fileStream` change (base code, TransferManager.cs, not read by the
+ *                   row), and that the read compiles — the walk (a transfer during the background) is the proof.
  *   a7 switch     — SpixiFlags.cs: the block NetPauseFlags once, PauseKey "flagNetPause" (used nowhere else), the read through
  *                   Get(PauseKey, -1) and NetPauseRules.effective, once per process, the one [FLAGS] line; NetPauseRules.DefaultOn
  *                   is false (THE default: the walk turns it on).

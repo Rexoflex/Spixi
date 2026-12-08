@@ -5,7 +5,8 @@
 // managers); a call or a transfer holds it off and undoes it; the sweep only with a socket; the thaw at the return only when
 // the timer is late (WaitMs + ThawSlackMs after its last run or the entry) and no call or transfer holds it off; an activity
 // create cancels only a push-started entry younger than WaitMs (both sides of the boundary: WaitMs - 1 cancelled; WaitMs and
-// 30 s kept, they thaw at the return; a paused entry is at least WaitMs old); a second entry gets a new stamp; the undo of both managers
+// 30 s kept, they thaw at the return; the age counted from the entry, also after a hold run; a paused entry is kept, also
+// with a clock read that throws); a second entry gets a new stamp; the undo of both managers
 // and both gates when one step threw (a gate restore that threw keeps the gates held and retries; int.MaxValue is never
 // saved as an old value); no public method throws; the gates saved once per pause; the log words and the whole seconds.
 // NOT shown: NetPauseAndroid.cs (the Android effects), the MauiProgram hooks and the TransferManager read are not compiled
@@ -518,7 +519,7 @@ public class NetPauseTests
     }
 
     /** A paused start entry is at least WaitMs old (the timer pauses at bg >= WaitMs), so the AGE term of onActivityCreate keeps
-     *  it here; the `!paused` term adds nothing on a working clock (it acts only when the clock read throws: ago = 0). */
+     *  it here; the `!paused` term acts only when the clock read throws (ago = 0): see the test with the clock that throws below. */
     [TestMethod]
     public void activity_create_while_paused_stays_paused_until_onResume()
     {
@@ -531,6 +532,38 @@ public class NetPauseTests
         d.onResume();
         Assert.AreEqual(UndoSeq, fx.seq(), "onResume undoes");
         Assert.IsTrue(!d.Paused && !d.InBackground && fx.forced == 3 && fx.plain == 30, "all back");
+    }
+
+    /** The age is counted from the ENTRY, not from the last timer run: a Hold at N stamps the last run, an activity create 1 s
+     *  later sees an entry N + 1 s old and keeps it; the next run after the hold pauses. */
+    [TestMethod]
+    public void activity_create_after_a_hold_run_keeps_the_start_entry()
+    {
+        var fx = new Fx { call = true };
+        var d = background(fx, "start");
+        tick(d, fx, N);
+        Assert.IsTrue(!d.Paused && fx.seq() == "", "a call holds the pause at N");
+        fx.now += 1_000;
+        d.onActivityCreate();
+        Assert.IsTrue(d.InBackground, "the entry is N + 1 s old: kept");
+        fx.call = false;
+        tick(d, fx, N);
+        Assert.IsTrue(d.Paused && fx.seq() == PauseSeq, "the next run after the hold pauses");
+    }
+
+    /** The `!paused` term: with a clock read that throws at the create (ago = 0), a paused start entry stays in the background. */
+    [TestMethod]
+    public void activity_create_with_a_clock_that_throws_keeps_a_paused_start_entry()
+    {
+        var fx = new Fx();
+        var d = background(fx, "start");
+        tick(d, fx, N);
+        Assert.IsTrue(d.Paused && fx.seq() == PauseSeq, "paused at N");
+        fx.boomOnce.Add("now");
+        d.onActivityCreate();
+        Assert.IsTrue(d.Paused && d.InBackground && fx.seq() == "", "still paused and in the background");
+        d.onResume();
+        Assert.AreEqual(UndoSeq, fx.seq(), "onResume undoes");
     }
 
     [TestMethod]

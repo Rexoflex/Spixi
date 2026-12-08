@@ -51,9 +51,12 @@
  *   a8 / a8b / a8c the Developer row — a8 C#: SwitchRowRules.Rows ends with ("netpause", NetPauseFlags.PauseKey), DevPage reads
  *                   the positions with Get(k, NetPauseFlags.rowAbsent(k)); a8b the dev shell source and the BUILT shell: the
  *                   row `netpause` with its label last in SWITCH_ROWS and the second argument parsed against
- *                   SWITCH_ROWS.length; a8c BEHAVIOUR on the BUILT dev.html in jsdom: setFlagsDevSafety with seven values shows
- *                   seven switch rows, the last one `netpause` with its state; a tap sends ixian:devflash:netpause:1; six, eight
+ *                   SWITCH_ROWS.length; a8c BEHAVIOUR on the BUILT dev.html in jsdom: setFlagsDevSafety with eight values shows
+ *                   eight switch rows, the last one `netpause` with its state; a tap sends ixian:devflash:netpause:1; seven, nine
  *                   or a bad value show no switch row; the safety rows stay.
+ *   Re-based by merge train 5 (with idlefix's seventh row `unobservedlimit`): eight rows, `netpause` still the last; the length
+ *                   parse is matched in the idlefix spelling (`parts`, the same test); the keys sevenRows / sevenAgain /
+ *                   sixEightBadNone keep their names (breaks-a names them); every rule is unchanged.
  * LIMITS: a1 … a9 (not a8c) read the comment-stripped TEXT (stripCode; string literals kept), not the compiled code: the files
  *   MauiProgram.cs, NetPauseAndroid.cs, TransferManager.cs, SpixiFlags.cs and DevPage.xaml.cs are compiled by the real build
  *   only (⚠ UNCOMPILED here; csh compiles NetPauseRules.cs and the SpixiFlags / SwitchRowRules blocks). A call built at run time
@@ -85,7 +88,7 @@ const BASE = {
   nodeResume: '8c6e754b151d15fd41c58dcf21b7405f046414b6d501b1bef3e0c13522d235a2',
   nodeStop: '2f1c830bb0d03d8de83a0640728d4feba30999519cbd0dfefc13a514225e63e0',
 };
-const ROW_NAMES = ['mediaautoword', 'mediasettings', 'mediaresend', 'memcollect', 'cachetrim', 'invskipblock', 'netpause'];
+const ROW_NAMES = ['mediaautoword', 'mediasettings', 'mediaresend', 'memcollect', 'cachetrim', 'invskipblock', 'unobservedlimit', 'netpause'];
 const SAFETY = ['safeappid', 'safestorage', 'safepick', 'nativeconfirm', 'historylock', 'winappmarker'];
 const BOOT_MS = 60000, STEP_MS = 10000;
 
@@ -360,7 +363,7 @@ export default async function (h) {
       return {
         names: JSON.stringify(rows.map((r) => r[0])) === JSON.stringify(ROW_NAMES),
         label: last[0] === 'netpause' && last[1].includes('flagNetPause') && /default OFF/.test(last[1]) && /next start/.test(last[1]),
-        parseLength: count(t, 'r.length === SWITCH_ROWS.length && r.every((x) => x === \'0\' || x === \'1\')') === 1,
+        parseLength: count(t, 'parts.length === SWITCH_ROWS.length && parts.every((x) => x === \'0\' || x === \'1\')') === 1,
         noSixGrammar: count(t, 'const r = /^([01]),([01]),([01]),([01]),([01]),([01])$/') === 0,
       };
     };
@@ -417,13 +420,13 @@ export default async function (h) {
         const safetyKept = () => SAFETY.every((n, i) => state(n) === SAFE_WANT[i]);
         const switches = () => named(ROW_NAMES);
 
-        push('setFlagsDevSafety', SAFE, '1,0,1,0,0,1,0');
-        a8c.sevenRows = await until(() => switches().length === 7, STEP_MS);
+        push('setFlagsDevSafety', SAFE, '1,0,1,0,0,1,1,0');
+        a8c.sevenRows = await until(() => switches().length === 8, STEP_MS);
         const all = flags().map((b) => b.dataset.flag);
         const mine = all.filter((n) => ROW_NAMES.includes(n));
         a8c.order = JSON.stringify(mine) === JSON.stringify(ROW_NAMES) && all[all.length - 1] === 'netpause';
         a8c.afterSafety = all.indexOf('netpause') > all.indexOf('winappmarker') && all.indexOf('winappmarker') >= 0;
-        a8c.states = ROW_NAMES.every((n, i) => state(n) === String('1,0,1,0,0,1,0'.split(',')[i] === '1'));
+        a8c.states = ROW_NAMES.every((n, i) => state(n) === String('1,0,1,0,0,1,1,0'.split(',')[i] === '1'));
         const nb = d.querySelector('.c-dev-flags [data-flag="netpause"]');
         const label = nb && nb.closest('[data-row="switch"]') && nb.closest('[data-row="switch"]').querySelector('.c-settings__row-label');
         a8c.label = !!label && label.textContent.includes('flagNetPause') && /next start/.test(label.textContent) && nb.getAttribute('aria-label') === label.textContent && nb.getAttribute('role') === 'switch';
@@ -439,16 +442,16 @@ export default async function (h) {
         } else a8c.tapSends1 = false;
 
         const none = {};
-        for (const w of ['1,0,1,0,0,1', '1,0,1,0,0,1,0,1', '1,0,1,0,0,1,2', '']) {
+        for (const w of ['1,0,1,0,0,1,1', '1,0,1,0,0,1,1,0,1', '1,0,1,0,0,1,1,2', '']) {
           /* a good push first, so the bad one has something to change: the wait is for the rows to go, not for the safety rows */
-          push('setFlagsDevSafety', SAFE, '1,0,1,0,0,1,0');
-          const shown = await until(() => switches().length === 7, STEP_MS);
+          push('setFlagsDevSafety', SAFE, '1,0,1,0,0,1,1,0');
+          const shown = await until(() => switches().length === 8, STEP_MS);
           push('setFlagsDevSafety', SAFE, w);
           none[JSON.stringify(w)] = shown && await until(() => switches().length === 0, STEP_MS) && safetyKept();
         }
         a8c.sixEightBadNone = Object.values(none).every(Boolean) || JSON.stringify(none);
-        push('setFlagsDevSafety', SAFE, '0,0,0,0,0,0,1');
-        a8c.sevenAgain = await until(() => switches().length === 7, STEP_MS) && state('netpause') === 'true';
+        push('setFlagsDevSafety', SAFE, '0,0,0,0,0,0,0,1');
+        a8c.sevenAgain = await until(() => switches().length === 8, STEP_MS) && state('netpause') === 'true';
         push('setFlagsDevSafety', SAFE);
         a8c.oneArgNone = await until(() => switches().length === 0, STEP_MS) && safetyKept();
       }
@@ -458,6 +461,6 @@ export default async function (h) {
     } finally {
       try { if (s) s.window.close(); } catch (e) { /* none */ }
     }
-    row('a8c', 'BEHAVIOUR on the built dev shell: setFlagsDevSafety with seven values shows seven switch rows, the last netpause with its state and label; a tap sends ixian:devflash:netpause:1; six, eight or a bad value show none; the safety rows stay', a8c);
+    row('a8c', 'BEHAVIOUR on the built dev shell: setFlagsDevSafety with eight values shows eight switch rows, the last netpause with its state and label; a tap sends ixian:devflash:netpause:1; seven, nine or a bad value show none; the safety rows stay', a8c);
   }
 }

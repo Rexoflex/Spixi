@@ -28,9 +28,9 @@ const GC = 'if (SPIXI.NetPauseFlags.Pause) SPIXI.NetPauseAndroid.Driver.onActivi
 const GR = 'if (SPIXI.NetPauseFlags.Pause) SPIXI.NetPauseAndroid.Driver.onResume();';
 const GS = 'if (SPIXI.NetPauseFlags.Pause && !SPIXI.NetPauseAndroid.visible(activity)) SPIXI.NetPauseAndroid.Driver.onBackground("screen");';
 const REG = 'android.OnApplicationCreate(app => { if (SPIXI.NetPauseFlags.Pause) SPIXI.NetPauseAndroid.Driver.onBackground("start"); });';
-const SWITCH_PARSE = "const r = String(w || '').split(',');\n      flagsDevRows = r.length === SWITCH_ROWS.length && r.every((x) => x === '0' || x === '1') ? r.map((x) => x === '1') : null;";
+const SWITCH_PARSE = "const parts = String(w || '').split(',');\n      flagsDevRows = parts.length === SWITCH_ROWS.length && parts.every((x) => x === '0' || x === '1') ? parts.map((x) => x === '1') : null;";   // merge train 5: the idlefix spelling of the same test
 const SWITCH_LABEL = "flagNetPause (default OFF; next start)";
-/* the shell rows of a8c that read a row of the seven: every key that needs the seven values to arrive */
+/* the shell rows of a8c that read a row of the eight (seven before merge train 5): every key that needs the eight values to arrive */
 const SEVEN = ['afterSafety', 'label', 'order', 'sevenAgain', 'sevenRows', 'states', 'tapSends1'];
 
 const BREAKS = [
@@ -147,7 +147,7 @@ const BREAKS = [
     red: { a8: ['readerRowAbsent'] } },
   { id: 'r3', kind: 'pins', pins: A, file: SRC, why: 'the six-value parse of the second argument put back',
     find: SWITCH_PARSE, replace: "const r = /^([01]),([01]),([01]),([01]),([01]),([01])$/.exec(String(w || ''));\n      flagsDevRows = r ? r.slice(1).map((x) => x === '1') : null;",
-    /* a8b: both shells lose the SWITCH_ROWS.length parse and take the six-value grammar back; a8c: seven values give no row, six values give six rows */
+    /* a8b: both shells lose the SWITCH_ROWS.length parse and take the six-value grammar back; a8c: eight values give no row, six values give six rows */
     red: { a8b: ['built.noSixGrammar', 'built.parseLength', 'src.noSixGrammar', 'src.parseLength'], a8c: [...SEVEN, 'sixEightBadNone'] } },
   { id: 'r4', kind: 'pins', pins: A, file: SRC, why: 'the netpause row label does not name its key',
     find: SWITCH_LABEL, replace: '(default OFF; next start)',

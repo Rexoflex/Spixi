@@ -18,6 +18,11 @@
  *                  fallback strings, then SWITCH_ROWS) by name AND exact label (the curly apostrophe and the em dashes as [char] values: the
  *                  file stays ASCII); the names of Spixi/Utils/SwitchRowRules.cs Rows = the last six, in order; each Shape a key of AutoShapes
  *                  and each Field a {field} of that shape's text, exactly once over the table
+ *                  Re-based by merge train 5 (idlefix + bgpause, no git conflict): the card has two more rows, `unobservedlimit` and
+ *                  `netpause`, that the walk script does not set (the train's prompt: no AUTO card for them, no file of
+ *                  scripts/device/** changed). They are the closed list NOT_AUTO: each must stand exactly once in SWITCH_ROWS and in
+ *                  SwitchRowRules.Rows, and the 20 rows of the table = the card's rows without them; any other new row is red as
+ *                  before. A later batch that adds them to $script:AutoRows empties NOT_AUTO. Every other rule is unchanged.
  *   w2 shapes    — $script:AutoShapes: the 11 keys in the contract's order with their triggers; each text's fixed words and its {fields} =
  *                  the literals of the C# builder that writes the line (S16PassRules.flagsLine, S17Rules.flagLine, S17MomentRules.flagLine,
  *                  S11MediaRules.fileSizeFlagLine, S20GRules.flagLine, V1AMRules.flagLineIxiHelp / flagLineHints, SafetyRules.flagsLine,
@@ -174,7 +179,9 @@ export default async function (h) {
   const swText = (() => { const i = dev.indexOf('const SWITCH_ROWS = ['); return i < 0 ? '' : dev.slice(i, dev.indexOf('];', i)); })();
   const swRows = [...swText.matchAll(/\['([a-z0-9]+)', '((?:[^'\\]|\\.)*)'\]/g)].map((m) => [m[1], m[2]]);
   const order = mfd.indexOf("rows.push(['winappmarker'") > 0 && mfd.indexOf('SWITCH_ROWS.forEach(') > mfd.indexOf("rows.push(['winappmarker'");
-  const want20 = [...devRows, ...swRows];
+  const NOT_AUTO = ['unobservedlimit', 'netpause'];   // merge train 5: card rows the walk script does not set (see w1 above)
+  const notAutoOnce = (names) => NOT_AUTO.every((n) => names.filter((x) => x === n).length === 1);
+  const want20 = [...devRows, ...swRows.filter(([n]) => !NOT_AUTO.includes(n))];
   const srr = rd('Spixi/Utils/SwitchRowRules.cs');
   const srrNames = [...(/Rows = \{([\s\S]*?)\};/.exec(srr) || ['', ''])[1].matchAll(/\("([a-z0-9]+)", /g)].map((m) => m[1]);
   const shapeLines = tableLines(D, 'AutoShapes') || [];
@@ -185,9 +192,9 @@ export default async function (h) {
   const allFields = shapes.flatMap((s) => (s.text ? fieldsOf(s.text) : []));
   const w1 = {
     found: rows.length === 20 && rows.every((r) => !r.bad && r.label !== null),
-    devRead: devRows.length === 14 && swRows.length === 6 && order,
+    devRead: devRows.length === 14 && swRows.length === 6 + NOT_AUTO.length && notAutoOnce(swRows.map(([n]) => n)) && order,
     namesLabels: same(rows.map((r) => [r.name, r.label]), want20.map(([n, l]) => [n, l.replace(/\\'/g, "'")])),
-    switchRowRules: srrNames.length === 6 && same(srrNames, rows.slice(14).map((r) => r.name)),
+    switchRowRules: srrNames.length === 6 + NOT_AUTO.length && notAutoOnce(srrNames) && same(srrNames.filter((n) => !NOT_AUTO.includes(n)), rows.slice(14).map((r) => r.name)),
     fieldMap: rows.every((r) => ROW_FIELD[r.name] === r.field),
     shapeField: rows.every((r) => !!shapeOf(r.shape) && fieldsOf(shapeOf(r.shape).text).includes(r.field)),
     eachFieldOnce: allFields.length === 20 && new Set(allFields).size === 20 && same([...allFields].sort(), rows.map((r) => r.field).sort()),

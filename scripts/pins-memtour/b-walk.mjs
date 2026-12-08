@@ -108,6 +108,18 @@ export const TOURFIX_SA_BRANCH = [
   "if ($Cmd.StartsWith('p=', [System.StringComparison]::Ordinal)) {", "if ($Cmd -cmatch '^p=([0-9]{1,9}); ') {", '$tp = Get-TourPullCmd $Matches[1]',
   'if (-not $tp) { return $false }', 'return (Test-Ordinal $Cmd $tp)', '}', 'return $false', '}',
 ];
+// re-based by walkauto: the batch's shapes, word for word. ShellAllow gains EXACTLY these two lines (the screen read of the auto cards and its cleanup, right
+// after the tourfix rm line), PipedCmds gains EXACTLY the four count polls of the state lines, Test-ShellAllowed's LogPull branch is the base's one-line
+// `if ($rest -cmatch ...) { return (Test-Ordinal $Cmd (Get-LogPullCmd $Matches[1])) }` written over four lines that also accept Get-AutoPullCmd of the
+// same pid, Assert-AdbCommand's pull line is the base's one `$ok = (...Test-LocalPullTarget $A[2])` as the else of one new if for the ui file. Each is
+// put back to its base text before the base hash is compared (the rule "the base, byte for byte, but for the named additions" holds; BASE_* unchanged).
+// walkauto round 2 (after a look at the diff): + exactly ONE more ShellAllow line, the piece `'^umask 077\z'` (the screen read is ONE command `umask 077; rm -f <ui file>; uiautomator dump <ui file>`, the Developer-page screenshot `umask 077; screencap -p <shot>`; each piece must pass its own line, so umask is allowed only as the exact word pair `umask 077`), right after the ui rm line and before the pidof line: 36 -> 37.
+export const WALKAUTO_ALLOW = ["'^uiautomator dump /data/local/tmp/adbwalk-ui\\.xml\\z'", "'^rm -f /data/local/tmp/adbwalk-ui\\.xml\\z'", "'^umask 077\\z'"];
+export const WALKAUTO_PIPED = ["$script:FramePoll['autostart'],", "$script:FramePoll['autoword'],", "$script:FramePoll['automediaword'],", "$script:FramePoll['automemlean'],"];
+export const WALKAUTO_SA_NEW = ["if ($rest -cmatch '^([0-9]{1,9}) ') {", '$pullPid = $Matches[1]', 'return ((Test-Ordinal $Cmd (Get-LogPullCmd $pullPid)) -or (Test-Ordinal $Cmd (Get-AutoPullCmd $pullPid)))', '}'];
+export const WALKAUTO_SA_BASE = ["if ($rest -cmatch '^([0-9]{1,9}) ') { return (Test-Ordinal $Cmd (Get-LogPullCmd $Matches[1])) }"];
+export const WALKAUTO_AA_NEW = ["if (Test-Ordinal $A[1] $script:PhoneUi) { $ok = ($A.Count -eq 3 -and (Test-UiPullTarget $A[2])) }", 'else { $ok = ($A.Count -eq 3 -and $known -and (Test-LocalPullTarget $A[2])) }'];
+export const WALKAUTO_AA_BASE = ['$ok = ($A.Count -eq 3 -and $known -and (Test-LocalPullTarget $A[2]))'];
 export const TOURFIX_SA_AFTER = "if ($Cmd -cmatch '[^\\x20-\\x7E]') { return $false }";
 export const NEW_FNS = ['Get-MemTourTapName', 'Get-MemTourDoorCmd', 'Get-MemTourStepsText', 'Get-MemTourFocus', 'New-MemTour', 'Get-MemTourDoc', 'Add-MemTourNote', 'Get-MemTourEstimateSec',
   'Invoke-MemTourShot', 'Stop-MemTourFlags', 'Assert-MemTourPid', 'Invoke-MemTourReads', 'Invoke-MemTourPull', 'Invoke-MemTourDoor', 'Invoke-MemTourFa',
@@ -155,6 +167,13 @@ export default async function (h) {
   const saBase = () => { const l = lines(fn('Test-ShellAllowed')); const k = l.indexOf(TOURFIX_SA_AFTER);
     if (k < 0 || l.filter((x) => x === TOURFIX_SA_AFTER).length !== 1 || JSON.stringify(l.slice(k + 1, k + 1 + TOURFIX_SA_BRANCH.length)) !== JSON.stringify(TOURFIX_SA_BRANCH)) return '';
     return sha(l.slice(0, k + 1).concat(l.slice(k + 1 + TOURFIX_SA_BRANCH.length)).join('\n')); };
+  // re-based by walkauto: put the named additions of a function back to the base text (each exactly once, else '' = red), then hash
+  const unSplice = (l, nw, bs) => { const k = l.findIndex((x, i) => JSON.stringify(l.slice(i, i + nw.length)) === JSON.stringify(nw));
+    if (k < 0 || l.filter((x, i) => JSON.stringify(l.slice(i, i + nw.length)) === JSON.stringify(nw)).length !== 1) return null; return l.slice(0, k).concat(bs, l.slice(k + nw.length)); };
+  const saBaseWA = () => { const l = lines(fn('Test-ShellAllowed')); const k = l.indexOf(TOURFIX_SA_AFTER);
+    if (k < 0 || l.filter((x) => x === TOURFIX_SA_AFTER).length !== 1 || JSON.stringify(l.slice(k + 1, k + 1 + TOURFIX_SA_BRANCH.length)) !== JSON.stringify(TOURFIX_SA_BRANCH)) return '';
+    const u = unSplice(l.slice(0, k + 1).concat(l.slice(k + 1 + TOURFIX_SA_BRANCH.length)), WALKAUTO_SA_NEW, WALKAUTO_SA_BASE); return u ? sha(u.join('\n')) : ''; };
+  const aaBaseWA = () => { const u = unSplice(lines(fn('Assert-AdbCommand')), WALKAUTO_AA_NEW, WALKAUTO_AA_BASE); return u ? sha(u.join('\n')) : ''; };
   const DL = lines(D);
   const NEWBODY = NEW_FNS.map(fn).join('\n');
 
@@ -164,7 +183,7 @@ export default async function (h) {
   const piped = iP < 0 ? '' : allow.slice(iP, allow.indexOf('$pe = ', iP));
   const iS = allow.indexOf('$script:ShellAllow = @(');
   const saLines = iS < 0 ? [] : lines(allow.slice(iS)).slice(1, -2).map((x) => x.replace(/,$/, ''));
-  const oldEntries = saLines.filter((x) => !NEW_ALLOW.includes(x) && !TOURFIX_ALLOW.includes(x));
+  const oldEntries = saLines.filter((x) => !NEW_ALLOW.includes(x) && !TOURFIX_ALLOW.includes(x) && !WALKAUTO_ALLOW.includes(x));
   const expand = (line) => {   // the PowerShell entry -> a JavaScript regex (the escaped package, \z -> $)
     const pe = PKG.replace(/[\\^$.*+?()[\]{}|-]/g, '\\$&'), ce = pe + '/[A-Za-z0-9_.]+';
     const parts = line.replace(/^\(|\)$/g, '').split(' + ').map((p) => (p === '$ce' ? ce : p === '$pe' ? pe : p.replace(/^'|'$/g, '')));
@@ -179,11 +198,12 @@ export default async function (h) {
   const badHid = ['COMPLETE', 'BACKGROUND', 'MODERATE', 'RUNNING_LOW', 'RUNNING_CRITICAL', 'hidden', ' HIDDEN', 'HIDDENX'].map((x) => 'am send-trim-memory ' + PKG + ' ' + x).concat(['am send-trim-memory com.ixilabs.spixi HIDDEN']);
   const jsBad = [...goodTag.filter((c) => !reTag.test(c)), ...badTag.filter((c) => reTag.test(c) || reHid.test(c)), ...(reHid.test('am send-trim-memory ' + PKG + ' HIDDEN') ? [] : ['HIDDEN refused']), ...badHid.filter((c) => reHid.test(c) || reTag.test(c))];
   const b1 = {
-    twoNewOnce: NEW_ALLOW.every((x) => saLines.filter((y) => y === x).length === 1) && saLines.length === 34,   // re-based for tourfix: 33 -> 34 (tourfixRm)
+    twoNewOnce: NEW_ALLOW.every((x) => saLines.filter((y) => y === x).length === 1) && saLines.length === 37,   // re-based for tourfix: 33 -> 34 (tourfixRm); re-based by walkauto: 34 -> 37 (walkautoUi: the screen read, its rm line and the `umask 077` piece, held by text below)
     tourfixRm: saLines.filter((y) => y === TOURFIX_ALLOW[0]).length === 1 && saLines[saLines.indexOf(TOURFIX_ALLOW[0]) - 1] === "'^rm -f /data/local/tmp/adbwalk-(shot\\.png|log\\.txt)\\z'",
+    walkautoUi: WALKAUTO_ALLOW.every((x) => saLines.filter((y) => y === x).length === 1) && saLines.indexOf(WALKAUTO_ALLOW[0]) === saLines.indexOf(TOURFIX_ALLOW[0]) + 1 && saLines.indexOf(WALKAUTO_ALLOW[1]) === saLines.indexOf(WALKAUTO_ALLOW[0]) + 1 && saLines.indexOf(WALKAUTO_ALLOW[2]) === saLines.indexOf(WALKAUTO_ALLOW[1]) + 1,   // re-based by walkauto
     oldEntriesFrozen: oldEntries.length === 31 && sha(oldEntries.join('\n')) === BASE_SHELLALLOW_ENTRIES_SHA,
-    pipedFrozen: sha(lines(piped).join('\n')) === BASE_PIPED_SHA,
-    checkersFrozen: ['Assert-AdbCommand', 'Get-LogPullCmd', 'Test-LocalPullTarget'].every((n) => fn(n).length > 0 && shaFn(n) === BASE_SHA[n]) && saBase() === BASE_SHA['Test-ShellAllowed'],   // re-based for tourfix: Test-ShellAllowed without the `p=` branch
+    pipedFrozen: WALKAUTO_PIPED.every((x) => lines(piped).filter((y) => y === x).length === 1) && sha(lines(piped).filter((x) => !WALKAUTO_PIPED.includes(x)).join('\n')) === BASE_PIPED_SHA,   // re-based by walkauto: minus exactly the four count polls of WALKAUTO_PIPED
+    checkersFrozen: ['Get-LogPullCmd', 'Test-LocalPullTarget'].every((n) => fn(n).length > 0 && shaFn(n) === BASE_SHA[n]) && aaBaseWA() === BASE_SHA['Assert-AdbCommand'] && saBaseWA() === BASE_SHA['Test-ShellAllowed'],   // re-based by walkauto: Assert-AdbCommand and Test-ShellAllowed with the named walkauto lines (WALKAUTO_AA_NEW, WALKAUTO_SA_NEW) put back to the base text   // re-based for tourfix: Test-ShellAllowed without the `p=` branch
     logReFrozen: DL.filter((l) => l.startsWith('$script:LogRe ')).length === 1 && sha(DL.filter((l) => l.startsWith('$script:LogRe ')).join('\n')) === BASE_LOGRE_SHA,
     peCe: has(allow, "$pe = [regex]::Escape($script:Pkg)\n") && has(allow, "$ce = $pe + '/[A-Za-z0-9_.]+'\n"),
     jsBehaviour: jsBad.length === 0,

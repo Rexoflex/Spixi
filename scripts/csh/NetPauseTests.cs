@@ -4,8 +4,8 @@
 // calls recorded in order): no pause before WaitMs or in the foreground; the pause after WaitMs (the gates shut, then both
 // managers); a call or a transfer holds it off and undoes it; the sweep only with a socket; the thaw at the return only when
 // the timer is late (WaitMs + ThawSlackMs after its last run or the entry) and no call or transfer holds it off; an activity
-// create cancels only a push-started entry that has not paused and is younger than WaitMs (an older one thaws at the
-// return); a second entry gets a new stamp; the undo of both managers
+// create cancels only a push-started entry younger than WaitMs (both sides of the boundary: WaitMs - 1 cancelled; WaitMs and
+// 30 s kept, they thaw at the return; a paused entry is at least WaitMs old); a second entry gets a new stamp; the undo of both managers
 // and both gates when one step threw (a gate restore that threw keeps the gates held and retries; int.MaxValue is never
 // saved as an old value); no public method throws; the gates saved once per pause; the log words and the whole seconds.
 // NOT shown: NetPauseAndroid.cs (the Android effects), the MauiProgram hooks and the TransferManager read are not compiled
@@ -467,6 +467,45 @@ public class NetPauseTests
         Assert.IsTrue(!d.Paused && !d.InBackground && fx.forced == 3 && fx.plain == 30 && fx.armed == -1, "all back");
     }
 
+    /** The age boundary of onActivityCreate, from below: 1 ms before WaitMs (the timer not run yet) a start entry is cancelled. */
+    [TestMethod]
+    public void activity_create_1_ms_before_N_cancels_a_start_entry()
+    {
+        var fx = new Fx();
+        var d = background(fx, "start");
+        fx.now += N - 1;
+        d.onActivityCreate();
+        Assert.IsFalse(d.InBackground, "1 ms short of WaitMs: the start entry is cancelled");
+        tick(d, fx, N * 6);   // the armed timer runs late
+        Assert.IsTrue(!d.Paused && fx.seq() == "" && fx.logs.Count == 0, "a late timer run does nothing: no pause call, no line");
+        d.onResume();
+        Assert.IsTrue(fx.seq() == "" && fx.logs.Count == 0, "onResume: no thaw, nothing to undo (" + string.Join("|", fx.logs) + ")");
+        Assert.IsTrue(!d.Paused && !d.InBackground && fx.forced == 3 && fx.plain == 30 && fx.armed == -1, "in front, the gates untouched, the timer off");
+    }
+
+    /** A start entry kept by onActivityCreate, then onResume late (no timer run since the entry): the thaw. */
+    private static void kept_start_entry_thaws(long createAt, long resumeAt, string bgSeconds)
+    {
+        var fx = new Fx();
+        var d = background(fx, "start");
+        fx.now += createAt;   // the timer (armed N) has not run: the process was suspended
+        d.onActivityCreate();
+        Assert.IsTrue(d.InBackground && !d.Paused && fx.seq() == "" && fx.logs.Count == 0, createAt + " ms: the start entry stays, nothing run yet");
+        fx.now += resumeAt - createAt;
+        d.onResume();
+        Assert.AreEqual(PauseSeq + "," + UndoSeq, fx.seq(), "the thaw: the pause, then the undo");
+        Assert.AreEqual("[BGPAUSE] thaw why=late bg=" + bgSeconds + "|[BGPAUSE] pause why=thaw bg=" + bgSeconds + "|[BGPAUSE] resume why=screen bg=" + bgSeconds, string.Join("|", fx.logs), "the three lines");
+        Assert.IsTrue(!d.Paused && !d.InBackground && fx.forced == 3 && fx.plain == 30 && fx.armed == -1, "all back, the timer off");
+    }
+
+    /** The age boundary of onActivityCreate, from above: at exactly WaitMs the start entry is kept; onResume at WaitMs + ThawSlackMs thaws. */
+    [TestMethod]
+    public void activity_create_at_N_keeps_a_start_entry_for_the_thaw() => kept_start_entry_thaws(N, Late, "12");
+
+    /** A mid cutoff: at 30 s the start entry is kept; onResume at once thaws. */
+    [TestMethod]
+    public void activity_create_at_30_s_keeps_a_start_entry_for_the_thaw() => kept_start_entry_thaws(30_000, 30_000, "30");
+
     [TestMethod]
     public void activity_create_after_a_screen_entry_keeps_the_timer()
     {
@@ -478,6 +517,8 @@ public class NetPauseTests
         Assert.IsTrue(d.Paused && fx.seq() == PauseSeq, "the timer still pauses at N");
     }
 
+    /** A paused start entry is at least WaitMs old (the timer pauses at bg >= WaitMs), so the AGE term of onActivityCreate keeps
+     *  it here; the `!paused` term adds nothing on a working clock (it acts only when the clock read throws: ago = 0). */
     [TestMethod]
     public void activity_create_while_paused_stays_paused_until_onResume()
     {

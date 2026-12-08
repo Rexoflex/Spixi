@@ -32,7 +32,9 @@
  *                   `#if SPIXI_DEV_COEXIST`; NetPauseAndroid.log calls Logging.info only inside it (outside, the body is empty).
  *   a6 transfer   — TransferManager.cs: ONE new field `lastSentPacketAt`, ONE write of it (the Volatile.Write in sendFileData
  *                   directly after the `transfer == null` return), and lastTransferActivity() that reads it and the incoming
- *                   list under `lock (incomingTransfers)`; the outgoing and incoming lists keep their declarations.
+ *                   list under `lock (incomingTransfers)`, its WHOLE body word for word (comment-stripped, whitespace-collapsed:
+ *                   Math.Max of the sent stamp and the newest stamp of an open incoming transfer, DefaultIfEmpty(0));
+ *                   the outgoing and incoming lists keep their declarations.
  *   a7 switch     — SpixiFlags.cs: the block NetPauseFlags once, PauseKey "flagNetPause" (used nowhere else), the read through
  *                   Get(PauseKey, -1) and NetPauseRules.effective, once per process, the one [FLAGS] line; NetPauseRules.DefaultOn
  *                   is false (THE default: the walk turns it on).
@@ -278,10 +280,12 @@ export default async function (h) {
       readOnce: count(TM, 'public static long lastTransferActivity()') === 1 && count(last, 'Volatile.Read(ref lastSentPacketAt)') === 1,
       underLock: last.startsWith('{ lock (incomingTransfers) return ') && last.indexOf('Volatile.Read(ref lastSentPacketAt)') > last.indexOf('lock (incomingTransfers)')
         && last.includes('incomingTransfers.Where(f => !f.completed && f.fileStream != null)') && !last.includes('outgoingTransfers'),
+      /* the whole body word for word: the newer of the two stamps (Math.Max), the open incoming transfers' stamps, 0 when none */
+      wholeBody: last === '{ lock (incomingTransfers) return Math.Max(Volatile.Read(ref lastSentPacketAt), incomingTransfers.Where(f => !f.completed && f.fileStream != null).Select(f => Interlocked.Read(ref f.lastTimeStamp)).DefaultIfEmpty(0).Max()); }',
       outgoingDecl: count(TM, 'static List<FileTransfer> outgoingTransfers = new List<FileTransfer>();') === 1,
       incomingDecl: count(TM, 'static List<FileTransfer> incomingTransfers = new List<FileTransfer>();') === 1,
     };
-    row('a6', 'TransferManager.cs: ONE field lastSentPacketAt, ONE write (Volatile.Write in sendFileData right after the `transfer == null` return), lastTransferActivity() reads it and the incoming list under lock (incomingTransfers); the two lists keep their declarations', a6);
+    row('a6', 'TransferManager.cs: ONE field lastSentPacketAt, ONE write (Volatile.Write in sendFileData right after the `transfer == null` return), lastTransferActivity() reads it and the incoming list under lock (incomingTransfers), its whole body word for word; the two lists keep their declarations', a6);
   }
 
   /* a7 the switch block */

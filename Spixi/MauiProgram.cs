@@ -71,7 +71,7 @@ public static class MauiProgram
 
                         // Cancel any pending shutdown if a new activity starts
                         _shutdownCts?.Cancel();
-                        if (SPIXI.NetPauseFlags.Pause) SPIXI.NetPauseAndroid.Driver.onActivityCreate();   // in front again: no timer pause from here on
+                        if (SPIXI.NetPauseFlags.Pause) SPIXI.NetPauseAndroid.Driver.onActivityCreate();   // cancels a young push-started entry
                     });
 
                     android.OnApplicationCreate(app => { if (SPIXI.NetPauseFlags.Pause) SPIXI.NetPauseAndroid.Driver.onBackground("start"); });   // a push started the node: OnPause never runs

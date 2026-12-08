@@ -2,7 +2,8 @@
  * verb map `ixian:devflash:<name>:<tail>` and the positions argument that rides the second argument of the existing push
  * `window.setFlagsDevSafety`. No MAUI, no Core type: the harness runs it (scripts/csh/SwitchRowTests.cs). DevPage stores a
  * value only with dev mode on and S16PassRules.parseFlagTail ("0" / "1"); every switch reads its key once per process, so a
- * change acts at the next start, and a stored 0 acts only in dev mode (S16PassRules.effectiveFlag; a stored 1 too for a switch whose default is OFF). */
+ * change acts at the next start, and a stored 0 acts only in dev mode (S16PassRules.effectiveFlag); for a switch whose default is OFF a stored 1 acts only in dev mode
+ * too (NetPauseRules.effective). */
 using System;
 
 namespace SPIXI;

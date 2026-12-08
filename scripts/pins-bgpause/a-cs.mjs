@@ -41,7 +41,9 @@
  *                   callback Driver.onTimer(); callActive = the two VoIP reads; transferActive = transferRuns(lastTransferActivity(),
  *                   Clock.getTimestamp()); connected = the sum of both managers' getConnectedClients().Length (a throw = 0); each
  *                   pause / resume to its own manager; gate / setGate: true → requestPresenceForcedTimeout, false →
- *                   requestPresenceTimeout (both directions); visible(Activity); log = Logging.info only inside the dev fence.
+ *                   requestPresenceTimeout (both directions); visible(Activity); log = Logging.info only inside the dev fence; no
+ *                   explicit interface member (an `INetPauseEffects.` qualifier outside the class declaration line), so the
+ *                   members held here are the ones the driver calls.
  *   a8 / a8b / a8c the Developer row — a8 C#: SwitchRowRules.Rows ends with ("netpause", NetPauseFlags.PauseKey), DevPage reads
  *                   the positions with Get(k, NetPauseFlags.rowAbsent(k)); a8b the dev shell source and the BUILT shell: the
  *                   row `netpause` with its label last in SWITCH_ROWS and the second argument parsed against
@@ -321,8 +323,10 @@ export default async function (h) {
       setGate: has('public void setGate(bool forced, int value) { if (forced) CoreConfig.requestPresenceForcedTimeout = value; else CoreConfig.requestPresenceTimeout = value; }'),
       visible: has('internal static bool visible(global::Android.App.Activity a) { try { return global::Android.OS.Build.VERSION.SdkInt >= global::Android.OS.BuildVersionCodes.N && (a.IsInMultiWindowMode || a.IsInPictureInPictureMode); } catch (Exception) { return false; } }'),
       log: fenced === 'public void log(string line) => Logging.info(line);',
+      noExplicit: count(ANDR, 'internal sealed class NetPauseAndroid : INetPauseEffects\n') === 1
+        && !ANDR.split('\n').filter((l) => l.trim() !== 'internal sealed class NetPauseAndroid : INetPauseEffects').some((l) => /\bINetPauseEffects\s*\./.test(l)),
     };
-    row('a9', 'NetPauseAndroid.cs member by member, word for word: the clock SystemClock.ElapsedRealtime, the ONE timer (Timeout.Infinite for ms < 0, the callback Driver.onTimer), the two VoIP reads, the transfer read, the socket sum of both managers (a throw = 0), each pause / resume to its own manager, gate / setGate true → requestPresenceForcedTimeout and false → requestPresenceTimeout, visible = SDK >= N and multi-window or picture in picture (a throw = false), log = Logging.info only inside the dev fence', a9);
+    row('a9', 'NetPauseAndroid.cs member by member, word for word: the clock SystemClock.ElapsedRealtime, the ONE timer (Timeout.Infinite for ms < 0, the callback Driver.onTimer), the two VoIP reads, the transfer read, the socket sum of both managers (a throw = 0), each pause / resume to its own manager, gate / setGate true → requestPresenceForcedTimeout and false → requestPresenceTimeout, visible = SDK >= N and multi-window or picture in picture (a throw = false), log = Logging.info only inside the dev fence; no explicit INetPauseEffects. member', a9);
   }
 
   /* a8 the Developer row — C# */

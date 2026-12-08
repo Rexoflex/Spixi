@@ -64,9 +64,11 @@ public sealed class NetPauseDriver(INetPauseEffects fx)
         arm(Math.Clamp(NetPauseRules.WaitMs - ago(since), 0, NetPauseRules.WaitMs));
     });
 
-    /** An activity is created: it cancels only a push-started entry that has not paused yet. A screen entry and a pause stay
-     *  until OnResume (which may not follow: a third-party activity, an activity destroyed before its resume). */
-    public void onActivityCreate() => guard(() => { if (inBg && entry == "start" && !paused) inBg = false; });
+    /** An activity is created: it cancels only a push-started entry that has not paused yet and is younger than WaitMs. An
+     *  older one (its pause overdue: the timer late in a suspended process) stays for the thaw at OnResume, or the timer; a
+     *  screen entry and a pause stay until OnResume (which may not follow: a third-party activity, an activity destroyed
+     *  before its resume). */
+    public void onActivityCreate() => guard(() => { if (inBg && entry == "start" && !paused && ago(since) < NetPauseRules.WaitMs) inBg = false; });
 
     public void onTimer() => guard(() =>
     {

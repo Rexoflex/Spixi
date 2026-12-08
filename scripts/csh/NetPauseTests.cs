@@ -4,7 +4,8 @@
 // calls recorded in order): no pause before WaitMs or in the foreground; the pause after WaitMs (the gates shut, then both
 // managers); a call or a transfer holds it off and undoes it; the sweep only with a socket; the thaw at the return only when
 // the timer is late (WaitMs + ThawSlackMs after its last run or the entry) and no call or transfer holds it off; an activity
-// create cancels only a push-started entry that has not paused; a second entry gets a new stamp; the undo of both managers
+// create cancels only a push-started entry that has not paused and is younger than WaitMs (an older one thaws at the
+// return); a second entry gets a new stamp; the undo of both managers
 // and both gates when one step threw (a gate restore that threw keeps the gates held and retries; int.MaxValue is never
 // saved as an old value); no public method throws; the gates saved once per pause; the log words and the whole seconds.
 // NOT shown: NetPauseAndroid.cs (the Android effects), the MauiProgram hooks and the TransferManager read are not compiled
@@ -450,6 +451,20 @@ public class NetPauseTests
         Assert.IsFalse(d.InBackground, "in front");
         tick(d, fx, N * 2);
         Assert.IsTrue(!d.Paused && fx.seq() == "", "the timer does nothing");
+    }
+
+    [TestMethod]
+    public void activity_create_keeps_an_overdue_start_entry_for_the_thaw()
+    {
+        var fx = new Fx();
+        var d = background(fx, "start");
+        fx.now += 3_600_000;   // the process suspended before the timer ran; opened an hour later from the notification
+        d.onActivityCreate();
+        Assert.IsTrue(d.InBackground && !d.Paused && fx.seq() == "", "an overdue push-started entry stays, nothing run yet");
+        d.onResume();
+        Assert.AreEqual(PauseSeq + "," + UndoSeq, fx.seq(), "the thaw: the pause, then the undo");
+        Assert.AreEqual("[BGPAUSE] thaw why=late bg=3600|[BGPAUSE] pause why=thaw bg=3600|[BGPAUSE] resume why=screen bg=3600", string.Join("|", fx.logs), "the three lines");
+        Assert.IsTrue(!d.Paused && !d.InBackground && fx.forced == 3 && fx.plain == 30 && fx.armed == -1, "all back");
     }
 
     [TestMethod]

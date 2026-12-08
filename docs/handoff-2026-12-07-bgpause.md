@@ -1,7 +1,7 @@
 # Handoff 2026-12-07 — bgpause: the network pause in the background on Android, the honest note for push off (WALK-READY, merge train 5)
 
-File name: `docs/handoff-2026-12-07-bgpause.md`. Read this FIRST, then DECISIONS #2361–#2368. Number block of this session:
-#2361–#2375 (used: #2361–#2368; #2369–#2375 stay empty) · lessons L384–L386 (used: all three) · packets P140–P141 (used: P140;
+File name: `docs/handoff-2026-12-07-bgpause.md`. Read this FIRST, then DECISIONS #2361–#2371 (#2369: the payment window — the switch stays OFF until a guard exists). Number block of this session:
+#2361–#2375 (used: #2361–#2371; #2372–#2375 stay empty) · lessons L384–L386 (used: all three) · packets P140–P141 (used: P140;
 P141 stays empty). The main chat gives the next block; it writes the next prompt.
 
 ## 0 · State
@@ -10,9 +10,9 @@ P141 stays empty). The main chat gives the next block; it writes the next prompt
   batch rides merge train 5 with `idlefix` (ruling #2345 (2)); the compare link for reading:
   `https://github.com/Rexoflex/Spixi/compare/redesign/frontend...work/bgpause?expand=1`.
 - CI (`redesign-ci`): runs on the train's pull request.
-- Smoke: the committed tree — `smoke test CLEAN — 8195 pass` (= 8181 + 14; the observed run: `docs/review-brief-bgpause.md` § 5) ·
-  cloud twin, `npm ci` → jsdom 29.1.1, `../Ixian-Core` @ `097341a`, .NET SDK 10.0.115, `TZ=America/Los_Angeles` · CSH **1170**
-  (= 1142 + 28).
+- Smoke: the committed tree — 8195 rows (= 8181 + 14; the observed runs, with the one known late-run timing row: `docs/review-brief-bgpause.md` § 5) ·
+  cloud twin, `npm ci` → jsdom 29.1.1, `../Ixian-Core` @ `097341a`, .NET SDK 10.0.115, `TZ=America/Los_Angeles` · CSH **1171**
+  (= 1142 + 29).
 - Checks: `build-shells --check` ✓ · `build-locales --check` ✓ · `size-check` PASS (R2 0 · R5 0 · R6 0); R1 app C# +139 (budget +120, #2367).
 - Review: `docs/review-brief-bgpause.md` § 5 · models: lead Claude Opus; builders Claude Opus (item 1 code + csh) and Claude Sonnet
   (item 2; item 1's pins and re-bases); readers Claude Fable 5.2 (security-only; the pause code and its resume path) and Claude Opus
@@ -23,7 +23,7 @@ P141 stays empty). The main chat gives the next block; it writes the next prompt
   csh compiles `NetPauseRules.cs`, `SpixiFlags.cs`, `SwitchRowRules.cs`.
 - Definition of done: one new row, `WK-BGPAUSE` (`docs/release-readiness.md`, OPEN: the walk is owed).
 - Still owed: the walk (Windows + Android, with the measure card SB-1 and the script `battery-a52s-5.ps1` that the main chat makes);
-  the Apple rows later; the default of the switch (a later ruling after the measure, its own one-line change: `NetPauseRules.DefaultOn`).
+  the Apple rows later; the default of the switch: the default ON needs BOTH a good measure AND the zero-relay payment guard of #2369 (its own batch); then a ruling and its own one-line change (`NetPauseRules.DefaultOn`).
 
 ## 1 · What this session did
 | Item | Result | Evidence | DoD row |
@@ -42,12 +42,15 @@ argument off / on, 10 minutes, the per-thread CPU at B0 and B3, the log counts o
 Outcome: an Android phone that keeps Spixi alive in the background holds no socket 10 s after Spixi leaves the screen, connects once
 when it comes back, and loses no message.
 1. Merge train 5 joins `work/idlefix` and `work/bgpause` (the shared places: `claude/session-bgpause-status.md`).
-2. The walk; then the ruling on the default (`NetPauseRules.DefaultOn`).
-3. Later batch: the two stale C# comments of #2365 (`SNotificationPrefs.cs:155-162`, `SPushService.cs:184-186`).
+2. The walk. 3. The zero-relay payment guard (#2369, its own batch, a Claude Fable 5.2 lead; also: remove `flagNetPause` at `ixian:disableDevMode` as the perfb1 keys are, `HomePage.xaml.cs:1909-1916`). Only then the ruling on the default (`NetPauseRules.DefaultOn`).
+4. Later batch: the two stale C# comments of #2365 (`SNotificationPrefs.cs:155-162`, `SPushService.cs:184-186`).
 
 ## 4 · Questions for Damir
-None that stop this batch. Recorded for the walk: the measure decides the default (#2337 (4)); lever 7 is counted
-(`sectornodes=` of card A-BG-1, #2341 (3)).
+Q-1 (#2369, does not stop this batch — the switch ships OFF): a payment confirmed in the first seconds after a return (also right
+after the device-credential screen of the payment confirm) can be built with no relay and is sent to nobody while the page says sent.
+Options: (a) a small guard batch (Claude Fable 5.2 lead) before the default turns ON — recommended; (b) the switch stays OFF for v1;
+(c) only the Core ask NETPAUSE-4. Recorded for the walk: the measure is half of the default (#2337 (4)); lever 7 is counted as a lower
+bound (`sectornodes=` of card A-BG-1, Core's duplicate warn line, #2341 (3)).
 
 ## 5 · PowerShell (Damir's PC) — read the branch
 ```

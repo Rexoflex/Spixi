@@ -8,7 +8,7 @@
 `Spixi/Platforms/Android/NetPauseAndroid.cs` (the four Core calls, the two presence gates, the clock, the timer) · `Spixi/MauiProgram.cs`
 (the four guarded lines in the Android lifecycle: `OnCreate`, `OnResume`, `OnPause`, `OnApplicationCreate`).
 
-**DECISIONS:** #2361–#2368 (this batch) · rulings #2335 (3), #2337 (4), #2341 (quoted in the prompt; not in the repo) · #1312 / #1478 (own
+**DECISIONS:** #2361–#2371 (this batch; #2369 the payment window, #2370 the review-round-1 fixes) · rulings #2335 (3), #2337 (4), #2341 (quoted in the prompt; not in the repo) · #1312 / #1478 (own
 switch, old path = the fallback) · #1972 (3) (one risky thing per batch) · #545 (a pause that nothing resumes = "no network").
 Design source: option B of the research `claude/samsung-background-research-2026-12-06.md` (project doc) with its findings M1–M4.
 
@@ -19,7 +19,7 @@ from a timer:
 |---|---|---|
 | `NetworkClientManager.pause()` · `StreamClientManager.pause()` (`Network/NetworkClientManager.cs:69-72`, `Network/StreamClientManager.cs:64-67`) | 10 s after the activity's `OnPause` (or after a process start with no activity), when no call is set up or active and no file transfer runs; again each 10 s while paused if any client is connected (the sweep) | `paused = true` + `isolate()`: no socket, the reconnect loops idle (`NetworkClientManagerBase.cs:126`) |
 | `NetworkClientManager.resume()` · `StreamClientManager.resume()` (`:74-77`, `:69-72`) | first thing in the activity's `OnResume` (after memlean's `BackgroundMemory.onResume()`); also when a call or a transfer starts while paused | `paused = false`; the existing `wakeReconnectLoop()` ×2 + `forceSendKeepAlive` follow in their old order |
-| `CoreConfig.requestPresenceTimeout` / `requestPresenceForcedTimeout` (`Meta/CoreConfig.cs:224-225`) | set to `int.MaxValue` at the pause (the values before are saved once); put back at the undo | while paused, `fetchFriendsPresence` (`Streaming/CoreStreamProcessor.cs:2997`, `:3002`) returns at its gate, so the pending-message loop and a receipt do not call `connectTo` (finding M1 of the research). Holds while Unix time < 2^31 (2038) |
+| `CoreConfig.requestPresenceTimeout` / `requestPresenceForcedTimeout` (`Meta/CoreConfig.cs:224-225`) | set to `int.MaxValue` at the pause (the values before are saved once); put back at the undo | while paused, `fetchFriendsPresence` (`Streaming/CoreStreamProcessor.cs:2997`, `:3002`) returns at its gate, so the PRESENCE path (a contact not marked online) does not call `connectTo` (finding M1 of the research). Not held: the pending loop's and a receipt's DIRECT `connectTo(relay)` for a contact marked online (`PendingMessageProcessor.cs:459`, `CoreStreamProcessor.cs:146-147`; the sweep closes those sockets). Holds while Unix time < 2^31 (2038) |
 **Not used, on purpose:** `NetworkUtils.isolate()` (it also restarts `NetworkServer` with a 1 s sleep and leaves a listening socket,
 `Network/NetworkServer.cs:140-144`, `:189-196`); `resumeNetworkOperations()`; a stop or start of the pending-message processor (a
 `sendMessage` while stopped drops the message, `Streaming/PendingMessageProcessor.cs:264-271`); `Node.stop()` (the bodies of
@@ -40,7 +40,9 @@ from a timer:
 - A node that a push started with no activity: `OnApplicationCreate` (MAUI raises it after our `App` was built, `MauiApplication.OnCreate`)
   arms the same timer; an activity's `OnCreate` cancels only that `start` entry (a normal start). No `Node.cs` or `App.xaml.cs` line.
 - Split-screen or picture in picture: an `OnPause` while Spixi stays visible starts no pause (`NetPauseAndroid.visible`, the rule
-  `MainActivity.OnPause` uses for the lock).
+  `MainActivity.OnPause` uses for the lock). Limit: the rule cannot tell "stays visible" from "leaves the screen while its window is
+  in multi-window mode" (Home or screen off from split-screen, a freeform window): then no pause runs for that stay (the old path); and
+  on Android 7–9 an `OnPause` just before the window enters split-screen still starts the entry.
 
 ## The send path, case by case (no case drops a message; a delay until the reopen is the accepted cost)
 | Case | What happens | The line that decides |
@@ -51,7 +53,7 @@ from a timer:
 | A call offer during the pause | it needs push (as today after a freeze); the ring sets `currentCallInitiated`, the next tick (≤ 10 s) undoes the pause | `VoIPManager.cs:180`; `NetPauseRules.step` → `Unpause` |
 | A call in progress | held: no pause | `NetPauseRules.step` → `Hold` |
 | A file transfer | held while a packet moved in the last 30 s; a stalled transfer is paused and resumes at the reopen (`TransferManager.onUpdate` re-requests after 60 s) | `TransferManager.lastTransferActivity()`, `NetPauseRules.transferRuns` |
-| A payment confirmed in the first seconds after a return (#2369) | the relays are picked from the connected clients with a hello (`Spixi/Meta/Node.cs:1563`); right after the undo the list can be empty: the transaction is kept as pending and sent to nobody, Core's resend sends to nobody, the page says sent; the confirm's fee was computed with no relay (`:1530-1535`). Inherited (the same after any freeze > 10 s); the switch stays OFF until a guard exists | `Node.cs:931-946`; Core `Transaction/TransactionInclusion.cs:1141-1155`; `Spixi/Utils/SPayments.cs:357-365` |
+| A payment confirmed in the first seconds after a return (#2369) — also right after the payment confirm's device-credential screen (a separate activity that pauses MainActivity, `SPayments.cs:634-640`; 10 s there start the pause) | the relays are picked from the connected clients with a hello (`Spixi/Meta/Node.cs:1563`); right after the undo the list can be empty: the transaction is kept as pending and sent to nobody, Core's resend sends to nobody, the page says sent; the confirm's fee was computed with no relay (`:1530-1535`). Inherited (the same after any freeze > 10 s); the switch stays OFF until a guard exists | `Node.cs:931-946`; Core `Transaction/TransactionInclusion.cs:1141-1155`; `Spixi/Utils/SPayments.cs:357-365` |
 | The user with push off | nothing arrives until the reopen (the main loop that polls the mailbox is already paused by `Node.pause()`); the settings note says so (item 2) | `src/components/settings-screens.js` (the "off" note) |
 
 ## Four backend asks (`core-asks.md` rows NETPAUSE-1 … 4); the first three would make the pause clean
@@ -71,6 +73,12 @@ from a timer:
   `handleDisconnectedClients` already started (`Network/NetworkClientManagerBase.cs:717`) and whose stop phase ends after our
   `isolate()` cleared the list can open a socket that no list holds (`Network/NetworkClient.cs:133-174`) — milliseconds, most likely on
   the thaw path; part of NETPAUSE-1.
+- Recorded, equal to the switch-OFF behaviour: a push-started entry whose pause is overdue is cancelled by an activity's `OnCreate`
+  (no thaw on that path); a late SWEEP at the return is not run (only a late pause is); a gate restore that throws is retried only at
+  the next return (the Android `setGate` is a plain static write).
+- Developer mode is ten taps in any build (`src/shells/home.html:872-888`), so the row is a door for any user who finds it; a stored 1
+  survives leaving Developer mode (the perfb1 keys are removed at `ixian:disableDevMode`, `HomePage.xaml.cs:1909-1916`; this key is
+  not — a task of the guard batch, #2369).
 - With the switch OFF a build still reads `flagNetPause` once (the state line), runs the one transfer stamp (`TransferManager.sendFileData`)
   and the Developer row's `rowAbsent` read; nothing pauses.
 - The sweep reads `getConnectedClients()` of both managers every 10 s while paused (two short locks and two small arrays); a client
@@ -91,5 +99,5 @@ restart (the class P137 recorded for a stored 0; here the surviving value is the
 
 ## ONE question for you
 Is a pause of the two client managers from a timer (with the presence gates held) safe against the internals you know — for
-example a `connectTo` in flight when `isolate()` runs, or a `pause()` while `start()` of a manager runs? If one of the three asks
+example a `connectTo` in flight when `isolate()` runs, or a `pause()` while `start()` of a manager runs? If one of the four asks
 above is cheap for you, which?

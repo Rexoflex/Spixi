@@ -1019,9 +1019,9 @@ Damir's ruling #1750 (main chat). Each change has its own switch (#1478); OFF = 
 | D-1 fixed (P98, `NoAlertNoCredential`) | `SetResultAsync`: no alert for `NotAvailable` / `Denied`; the form as before | not a bypass; every other status keeps the alert |
 | R1-1 fixed on Android (P99, `SecondClock`) | the absence must ALSO be inside the window on `SystemClock.ElapsedRealtime` (twin stamps; an override that can only turn "inside" into "outside") | only more locks; iPhone / Mac keep the wall clock (a question, #1921); the own-intent return is still on the wall clock (inherited, #1920) |
 
-## Background pause addendum (2026-12-07, #2361–#2368) — Android pauses your two client managers in the background (no Ixian-Core change, no wire change, no bridge change)
+## Background pause addendum (2026-12-07, #2361–#2371) — Android pauses your two client managers in the background (no Ixian-Core change, no wire change, no bridge change)
 
-Damir's rulings #2335 (3), #2337 (4), #2341 (main chat). One switch (#1478), `NetPauseFlags.Pause` (`flagNetPause`), **default OFF**; OFF = the old path, word for word. Packet P140; Core asks NETPAUSE-1 … 3 in `docs/be-review-pack/core-asks.md`.
+Damir's rulings #2335 (3), #2337 (4), #2341 (main chat). One switch (#1478), `NetPauseFlags.Pause` (`flagNetPause`), **default OFF** (default ON only after the payment guard of #2369); OFF = the old path in the lifecycle handlers (a build still reads the switch once, runs one transfer stamp and the Developer row's read). Packet P140; Core asks NETPAUSE-1 … 4 in `docs/be-review-pack/core-asks.md`.
 
 | Change | What moves | Your read |
 |---|---|---|

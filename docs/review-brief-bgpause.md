@@ -81,3 +81,40 @@ Dispositions of round 1:
   RECORDED (P140 limits, NETPAUSE-1); the transfer stamp outside the switch → RECORDED (#2361, #2364, P140); #2366 / #2367 / lessons /
   gate wording → FIXED; the Developer row of a default-OFF switch shows ON on a throwing store → RECORDED (a comment in
   `SwitchRowTests.cs`; dev-only display); b-page label, a8c / d5 waits → FIXED.
+
+**Smoke before round 2:** the committed tree `5b632f19` — 8195 rows (= 8181 + 14): 8194 ✓ and ONE ✗, `pins-fixb1/f-scrollbar`
+row 1c (`threw W.executeUiCommand is not a function`: the shell had not booted inside the module's fixed 900 ms wait), the known
+late-run timing row (#2226, #2313); the module alone `RESULT pass=7 fail=0` two times of two on `5b632f19` (the lead) and two of two
+on `5b632f19` and on the base `5b12266b` (reader P2); the batch does not change that module or `settings.html` (byte-identical to the
+base). CSH `pass=1170 fail=0`; both `--check` gates ✓; `size-check` PASS; R1 +139.
+
+**Round 2** (`5b632f19`; four fresh read-only readers at high effort; the row N items read by D2):
+
+| Reader | Model | MAJOR · MINOR · NIT | Verdict |
+|---|---|---|---|
+| S2 security-only (and the disposition of #2369) | Claude Fable 5.2 | 1 · 5 · 3 | FINDINGS |
+| E2 the pause code and the round-1 fixes | Claude Fable 5.2 | 0 · 2 · 4 | FINDINGS |
+| P2 the proofs | Claude Opus | 0 · 1 · 2 | FINDINGS |
+| D2 records + row N | Claude Opus | 0 · 7 · 7 | FINDINGS |
+
+Dispositions of round 2:
+- S2 MAJOR (the handoff and the walk end card said the default waits only for the measure; #2369 says it also needs the payment
+  guard) → FIXED in every record: the handoff (numbers, still owed, next steps, Q-1), the walk (head and A-BG-END), `CLAUDE.md`, the
+  status log, `release-readiness.md` (new row G-NETPAUSE), the index, P140, `core-asks.md`, the BE addendum, the gate row (the handover
+  choice).
+- S2 / D2 MINOR (records omitted #2369 / #2370; the ranges #2361–#2368; "three asks") → FIXED. S2 MINOR (the payment confirm's own
+  credential screen can be the background stay) → RECORDED in #2369, P140, G-NETPAUSE (the guard batch must cover it). S2 MINOR
+  (Developer mode is reachable in any build; a stored 1 survives leaving it; the perfb1 precedent removes opt-in keys at
+  `disableDevMode`) → RECORDED in #2369 and P140 as a task of the guard batch (`HomePage.xaml.cs` is outside the file areas). S2 MINOR
+  (the walk did not say "no IXI while the row is ON"; A-BG-END had no restart) → FIXED. S2 / D2 MINOR (the smoke record claimed a CLEAN
+  line that no run printed after the fixes) → FIXED (this section; the records say 8195 rows with the known row).
+- D2 MINOR: the handoff number block → FIXED; #2367 R1 → FIXED; P140 table row of the gates → FIXED (the presence path only; the
+  direct relay connects named); A-BG-9 judged also by `bg=` → FIXED; `firstconnect` now to the first "Received Hello" and called a lower
+  bound → FIXED.
+- E2 MINOR (an overdue start entry cancelled by an activity's `OnCreate`) → FIXED (#2371). E2 MINOR (the split-screen rule cannot tell
+  "visible" from "left the screen in multi-window mode") → RECORDED (P140 limits, #2370: then the old path). E2 NITs (no late sweep at
+  the return; the hold read on every quick return; a restore that threw is retried only at the next return) → RECORDED (P140; equal to
+  the switch-OFF behaviour or not reachable with the Android effects). E2 / S2 NIT (`MauiProgram.cs:74` comment) → FIXED.
+- P2 MINOR (`pins-mediagate2/breaks-b.mjs` s1 / s3 planned sets stale after the stricter d5) → FIXED (24 / 24). P2 NIT (a9 did not reject
+  an explicit interface member) → FIXED (a key + a break). P2 NIT (a registration comment "six") → FIXED. D2 NITs (contract § 3 / § 7,
+  L386's example, `SwitchRowRules.cs:5`, A-BG-1's intro, the two `_transfer` folders named) → FIXED.

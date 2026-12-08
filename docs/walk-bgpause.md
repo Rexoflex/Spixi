@@ -2,7 +2,7 @@
 
 The same cards are the page "Spixi walk — bgpause" (one card per row, numbered steps, a Copy button per command, Pass / Fail / N/A, a note, "Copy results"). This file and the page are made from ONE row list. The train (merge train 5) joins these cards with the cards of `idlefix` into ONE page; each card names its batch and its switch, and no card needs a build of its own.
 
-The batch `bgpause` (`work/bgpause`, rides merge train 5): on Android, with its switch flagNetPause ON, Spixi pauses its network 10 s after it leaves the screen (and 10 s after a push starts it with no screen), never during a call or a file transfer, and connects once when it comes back (item 1); and with push Off the Android note says that new messages appear when you open Spixi (item 2, no switch). The switch ships OFF; the walk turns it ON by its Developer row. Each card names its item and its switch. ★ L149 — your test account and its data stay. **Never** Delete account on the test account, never `adb uninstall`, never `pm clear`; every install is `adb -d install -r` of `com.ixilabs.spixi.dev` (on the train page). ★ Windows = Ctrl+F5, never `dotnet build` for a run; after a close, wait 5 seconds. `adb install` does not start the app: open Spixi by hand. A log extract goes only to a file in `Claude outputs\_transfer\`; the card asks only for the numbers it prints. A switch row acts at the NEXT start. Your daily Motorola only SENDS. At the end press **Copy results** and paste them in the main chat.
+The batch `bgpause` (`work/bgpause`, rides merge train 5): on Android, with its switch flagNetPause ON, Spixi pauses its network 10 s after it leaves the screen (and 10 s after a push starts it with no screen), never during a call or a file transfer, and connects once when it comes back (item 1); and with push Off the Android note says that new messages appear when you open Spixi (item 2, no switch). The switch ships OFF; the walk turns it ON by its Developer row. ★ While the row is ON, send NO IXI from the test account: a payment right after a return may not be sent (#2369). Each card names its item and its switch. ★ L149 — your test account and its data stay. **Never** Delete account on the test account, never `adb uninstall`, never `pm clear`; every install is `adb -d install -r` of `com.ixilabs.spixi.dev` (on the train page). ★ Windows = Ctrl+F5, never `dotnet build` for a run; after a close, wait 5 seconds. `adb install` does not start the app: open Spixi by hand. A log extract goes only to a file in `Claude outputs\_transfer\`; the card asks only for the numbers it prints. A switch row acts at the NEXT start. Your daily Motorola only SENDS. At the end press **Copy results** and paste them in the main chat.
 
 Made from ONE row list (this page and docs/walk-bgpause.md). The Android rows BG-1 … BG-10 and the measure card SB-1 are the walk rows and the card of option B of the research claude/samsung-background-research-2026-12-06.md, with the log words of this build; BG-10 uses am kill (a force-stopped app gets no push).
 
@@ -126,7 +126,7 @@ Result: Pass / Fail / N/A · note:
 
 ### A-BG-1 — bgpause BG-1 + BG-2: Home, a message by push, then back  (`item 1` · switch: flagNetPause ON)
 
-Push is ON (S-BG). The pause starts about 10 s after Spixi leaves the screen; while it is paused no connection is tried; the message comes by push; back in Spixi it connects once.
+Push is ON (S-BG). The pause starts about 10 s after Spixi leaves the screen; while it is paused Spixi tries no connection by itself (Core can open one for a receipt or a queued message to a contact shown online; the pause closes it within 10 s); the message comes by push; back in Spixi it connects once.
 
 1. Spixi is open on Chats and connected. Run this line (it empties the log).
    ```
@@ -139,14 +139,14 @@ Push is ON (S-BG). The pause starts about 10 s after Spixi leaves the screen; wh
    ```
    $T = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer"; New-Item -ItemType Directory -Force $T | Out-Null; $f = "$T\bgpause-a-bg1a.txt"; adb -d logcat -d | Out-File -Encoding utf8 $f; $s = Get-Content $f; "pause=" + ($s | Select-String -SimpleMatch "[BGPAUSE] pause").Count + " " + "bg=" + (($s | Select-String -Pattern '\[BGPAUSE\] pause why=\w+ bg=(\d+)' | Select-Object -Last 1).Matches.Groups[1].Value) + " " + "isolate=" + ($s | Select-String -SimpleMatch "Isolating network clients").Count + " " + "reconnect=" + ($s | Select-String -SimpleMatch "--> Reconnecting to").Count + " " + "connect=" + ($s | Select-String -SimpleMatch "Network client connected to").Count + " " + "timeout=" + ($s | Select-String -SimpleMatch "hasn't received any data").Count + " " + "timeoutex=" + ($s | Select-String -SimpleMatch "TimeoutException").Count
    ```
-   You should see: **pause=1**, **bg=** 10 to 12, **reconnect=0**, **timeout=0**, **timeoutex=0**. Write **connect** (0 is expected; Core opens a socket by itself for a message still queued to a contact shown online, and the sweep closes it within 10 s: a number above 0 is then not a fail).
+   You should see: **pause=1**, **bg=** 10 to 12, **reconnect=0**, **timeout=0**, **timeoutex=0**. Write **connect** (Core opens a socket by itself for the receipt of "bg one" or a message still queued to a contact shown online, and the pause closes it within 10 s: any number is a pass; write it).
 4. Open Spixi (tap the Spixi icon, not the notification). Count to 3.
    You should see: Within 3 seconds the top bar shows no "Connecting". Open the chat with the Motorola: "bg one" is there.
 5. Run this line at once.
    ```
-   $T = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer"; New-Item -ItemType Directory -Force $T | Out-Null; $f = "$T\bgpause-a-bg1b.txt"; adb -d logcat -d | Out-File -Encoding utf8 $f; $s = Get-Content $f; "resume=" + ($s | Select-String -SimpleMatch "[BGPAUSE] resume").Count + " " + "timeout=" + ($s | Select-String -SimpleMatch "hasn't received any data").Count + " " + "timeoutex=" + ($s | Select-String -SimpleMatch "TimeoutException").Count + " " + "firstconnect=" + $($r = $s | Select-String -SimpleMatch '[BGPAUSE] resume' | Select-Object -Last 1; $c = if ($r) { $s[$r.LineNumber..($s.Count - 1)] | Select-String -SimpleMatch 'Network client connected to' | Select-Object -First 1 }; if ($r -and $c) { [math]::Round(([datetime]::ParseExact($c.Line.Substring(6, 12), 'HH:mm:ss.fff', $null) - [datetime]::ParseExact($r.Line.Substring(6, 12), 'HH:mm:ss.fff', $null)).TotalSeconds, 1) } else { 'none' }) + " " + "sectornodes=" + ($s | Select-String -SimpleMatch "(code: getSectorNodes)").Count
+   $T = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer"; New-Item -ItemType Directory -Force $T | Out-Null; $f = "$T\bgpause-a-bg1b.txt"; adb -d logcat -d | Out-File -Encoding utf8 $f; $s = Get-Content $f; "resume=" + ($s | Select-String -SimpleMatch "[BGPAUSE] resume").Count + " " + "timeout=" + ($s | Select-String -SimpleMatch "hasn't received any data").Count + " " + "timeoutex=" + ($s | Select-String -SimpleMatch "TimeoutException").Count + " " + "firstconnect=" + $($r = $s | Select-String -SimpleMatch '[BGPAUSE] resume' | Select-Object -Last 1; $c = if ($r) { $s[$r.LineNumber..($s.Count - 1)] | Select-String -SimpleMatch 'Received Hello' | Select-Object -First 1 }; if ($r -and $c) { [math]::Round(([datetime]::ParseExact($c.Line.Substring(6, 12), 'HH:mm:ss.fff', $null) - [datetime]::ParseExact($r.Line.Substring(6, 12), 'HH:mm:ss.fff', $null)).TotalSeconds, 1) } else { 'none' }) + " " + "sectornodes=" + ($s | Select-String -SimpleMatch "(code: getSectorNodes)").Count
    ```
-   You should see: **resume=1**, **timeout=0**, **timeoutex=0**. Write **firstconnect** (the seconds from the return to the first connected client: a payment in that window has no relay, #2369 — the walk sends no IXI) and **sectornodes** (the DUPLICATE sector-node requests that Core logs; a lower bound of the requests per resume, ruling #2341 (3): counted, not judged) in the note.
+   You should see: **resume=1**, **timeout=0**, **timeoutex=0**. Write **firstconnect** (the seconds from the return to the first hello — a lower bound of the window in which a payment has no relay, #2369; the walk sends no IXI) and **sectornodes** (the DUPLICATE sector-node requests that Core logs; a lower bound of the requests per resume, ruling #2341 (3): counted, not judged) in the note.
 
 Result: Pass / Fail / N/A · note:
 
@@ -283,9 +283,9 @@ When another app is opened after Spixi, Android can freeze Spixi about 10 s late
    You should see: Within 3 seconds the top bar shows no "Connecting".
 3. Run this line at once.
    ```
-   $T = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer"; New-Item -ItemType Directory -Force $T | Out-Null; $f = "$T\bgpause-a-bg9.txt"; adb -d logcat -d | Out-File -Encoding utf8 $f; $s = Get-Content $f; "pause=" + ($s | Select-String -SimpleMatch "[BGPAUSE] pause").Count + " " + "thaw=" + ($s | Select-String -SimpleMatch "[BGPAUSE] thaw").Count + " " + "resume=" + ($s | Select-String -SimpleMatch "[BGPAUSE] resume").Count + " " + "timeout=" + ($s | Select-String -SimpleMatch "hasn't received any data").Count + " " + "timeoutex=" + ($s | Select-String -SimpleMatch "TimeoutException").Count
+   $T = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer"; New-Item -ItemType Directory -Force $T | Out-Null; $f = "$T\bgpause-a-bg9.txt"; adb -d logcat -d | Out-File -Encoding utf8 $f; $s = Get-Content $f; "pause=" + ($s | Select-String -SimpleMatch "[BGPAUSE] pause").Count + " " + "bg=" + (($s | Select-String -Pattern '\[BGPAUSE\] pause why=\w+ bg=(\d+)' | Select-Object -Last 1).Matches.Groups[1].Value) + " " + "thaw=" + ($s | Select-String -SimpleMatch "[BGPAUSE] thaw").Count + " " + "resume=" + ($s | Select-String -SimpleMatch "[BGPAUSE] resume").Count + " " + "timeout=" + ($s | Select-String -SimpleMatch "hasn't received any data").Count + " " + "timeoutex=" + ($s | Select-String -SimpleMatch "TimeoutException").Count
    ```
-   You should see: **pause=1** (by the timer or the thaw) and **resume=1**. With **thaw=0**: **timeout=0** and **timeoutex=0**. With **thaw=1**: time-outs can come at the unfreeze — write the numbers; the pass is the "Connecting" bar gone within 3 seconds.
+   You should see: **pause=1** and **resume=1**. With **bg=** 10 to 12 and **thaw=0** (the pause ran before any freeze): **timeout=0** and **timeoutex=0**. With a larger **bg** or **thaw=1** (the freeze came first; the late timer or the thaw paused): time-outs can come at the unfreeze — write the numbers; the pass is the "Connecting" bar gone within 3 seconds.
 
 Result: Pass / Fail / N/A · note:
 
@@ -348,11 +348,21 @@ Result: Pass / Fail / N/A · note:
 
 ### A-BG-END — bgpause: as before  (`set-up` · switch: flagNetPause (back OFF))
 
-The switch ships OFF (ruling #2337 (4)); the measure decides a later default.
+The switch ships OFF (ruling #2337 (4)); a later default ON needs a good measure AND the payment guard of #2369. The row acts at the next start, so this card restarts Spixi.
 
 1. Open Account › Developer › the card "Release flags (a change acts after a restart)". Turn the row **Android: pause the network 10 s after the app leaves the screen — flagNetPause (default OFF; next start)** **OFF**.
    You should see: The row shows OFF.
-2. Account › Notifications: **Instant delivery via OneSignal** as S-BG noted.
+2. Run this line. It stops Spixi on the phone and empties the log. Then open Spixi on the phone by hand.
+   ```
+   adb -d shell am force-stop com.ixilabs.spixi.dev; adb -d logcat -c
+   ```
+   You should see: Spixi opens.
+3. Run this line at once.
+   ```
+   $T = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer"; New-Item -ItemType Directory -Force $T | Out-Null; $f = "$T\bgpause-a-end.txt"; adb -d logcat -d | Out-File -Encoding utf8 $f; $s = Get-Content $f; "off=" + ($s | Select-String -SimpleMatch "[FLAGS] netpause pause=0").Count + " " + "on=" + ($s | Select-String -SimpleMatch "[FLAGS] netpause pause=1").Count
+   ```
+   You should see: **off=1** (or more) and **on=0**.
+4. Account › Notifications: **Instant delivery via OneSignal** as S-BG noted.
    You should see: As before the walk.
 
 Result: Pass / Fail / N/A · note:

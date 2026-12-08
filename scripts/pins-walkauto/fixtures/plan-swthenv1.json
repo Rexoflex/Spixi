@@ -1,0 +1,5 @@
+{ "schema": 1, "batch": "swthenv1", "cards": [
+  { "id": "A-SW-OFF", "rows": { "mediaautoword": 0, "mediasettings": 0, "mediaresend": 0 },
+    "expect": [ "[FLAGS] mediagate autoword=0", "[FLAGS] mediaword settings=0 resend=0" ] },
+  { "id": "V1-OFF", "rows": { "v1hints": 0 }, "expect": [ "[FLAGS] v1hints=0" ] },
+  { "id": "V1-ON", "rows": { "v1hints": 1 }, "expect": [ "[FLAGS] v1hints=1" ] } ] }

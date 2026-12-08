@@ -1,7 +1,7 @@
 # Review brief — merge train 5 (`train5`: idlefix, bgpause)
 
 Branch `work/train5` from `redesign/frontend` @ `a40d7d6f` (the merge of pull request 41, `walkauto`: case B of the
-prompt). Two `--no-ff` merges, then four commits of the train. No feature of the train itself. Readers: fresh, read-only,
+prompt). Two `--no-ff` merges, then the train's own commits (pins, tests, comments, records). No feature of the train itself. Readers: fresh, read-only,
 high effort; findings with `file:line`; MAJOR / MINOR / NIT.
 
 | Commit | What |
@@ -11,6 +11,9 @@ high effort; findings with `file:line`; MAJOR / MINOR / NIT.
 | `414f048` | Three pins re-based for the eight Developer rows (no git conflict) |
 | `9cb8746` | `pins-idlefix/a-spin` closes its two recorded gaps (ruling #2387; pin and breaks only) |
 | `398e8fd` | csh: DevPage's reader over the eight merged rows (test code only) |
+| `f743ee2` | The head comment of `pins-mediagate/b-page` (security round 1, NIT-1; comment only) |
+| `0e47533` | `pins-idlefix/breaks-b` k1 re-based to the merged table (found by the break run after round 1) |
+| (round-1 fixes) | Records reader round 1: MINOR-1, NIT-1, NIT-2 (records); NIT-3 (comments of `a-spin` and the why text of break a9) |
 | (records) | DECISIONS #2406–#2415, lessons L389–L390, the walk sheet, this brief, the handoff, the status log, `CLAUDE.md` |
 
 ## 1 · The resolutions (merge 2 unless named)
@@ -61,8 +64,8 @@ high effort; findings with `file:line`; MAJOR / MINOR / NIT.
 `restartBootSpinner` with the spinner rule of `src/shells/chat.html` (idlefix); `Spixi/Utils/NetPauseRules.cs`,
 `Spixi/Platforms/Android/NetPauseAndroid.cs`, the four lines of `Spixi/MauiProgram.cs` and their places relative to the two
 `BackgroundMemory` lines, the three lines of `Spixi/Data/TransferManager.cs` (bgpause; it changes no line of
-`Spixi/Meta/Node.cs` and of `Spixi/App.xaml.cs`). Every file that one side changed is byte-identical to that side (18 idlefix,
-66 bgpause, 73 base files). The BUILT chat and dev shells are what the generators give from the merged source (both
+`Spixi/Meta/Node.cs` and of `Spixi/App.xaml.cs`). Every file that one side changed is byte-identical to that side at the merge commit `0168cf4` (18
+idlefix, 66 bgpause, 73 base files; the train's later commits re-base six of them). The BUILT chat and dev shells are what the generators give from the merged source (both
 `--check` gates pass). In `SpixiFlags.cs` each batch's block is whole and no line of another block changed. In
 `SwitchRowRules.Rows` and in the row list of `dev.html` the eight rows have the SAME order, and each name maps to its own key.
 

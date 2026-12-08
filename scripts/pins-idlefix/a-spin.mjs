@@ -7,8 +7,9 @@
  *                      attributes below; the spinner is on screen and its rule is `chat-boot-spin 0.8s linear 8`; no
  *                      other rule that matches the spinner node sets an `animation` / `animation-*` property; nothing
  *                      restarts the spinner in the blank page (the node read at boot is the same connected object after
- *                      the wait, and no child list and no attribute under #messages changed); `restartBootSpinner(` stands exactly twice
- *                      in the code of the built shell (its definition and the one call in onChatScreenReady).
+ *                      the wait, and no child list and no attribute under #messages changed); `restartBootSpinner(`
+ *                      stands exactly twice in the code of the built shell (its definition and the one call in
+ *                      onChatScreenReady).
  *   sb restart       — onChatScreenReady(<address>) before the first render puts a NEW spinner node of the same class in
  *                      the same place, synchronously (checked when the push returns, before any timer or frame); after
  *                      the first render the same push leaves every child node of #messages as it was (the same objects,
@@ -55,7 +56,9 @@
  *   identity after the first render), not the guard.
  *   MERGE TRAIN 5 (ruling 2387, the two recorded gaps of review round 2): the watch of sa also observes attributes, so a
  *   restart IN PLACE (a class or style toggle on the spinner or an ancestor under #messages) is seen; sd refuses the
- *   priority `important` on every animation-family declaration of the spinner rule, the -webkit- form included.
+ *   priority `important` on every animation-family declaration of the spinner rule, the -webkit- form included. NOT seen
+ *   by the watch: a restart by a class or style toggle ABOVE #messages (on <body> or <html>) or by an edit of a stylesheet
+ *   (no mutation under #messages); the call count and the OTHER ANIMATION RULES check stay the guard there.
  * Deliberate breaks (#802): scripts/pins-idlefix/breaks-a.mjs — one edit each in the BUILT chat.html (one in src/ + build). */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';

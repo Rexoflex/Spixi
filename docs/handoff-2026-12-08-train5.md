@@ -8,7 +8,8 @@ line of its own.
 - Branch `work/train5` from `redesign/frontend` @ `a40d7d6f` (the merge of pull request 41, `walkauto`: case B of the
   prompt). Commits, in order: `c728796` (merge `work/idlefix` @ `726247f5`) · `0168cf4` (merge `work/bgpause` @ `b1afffdb`) ·
   `414f048` (three pins re-based for the eight rows, #2408) · `9cb8746` (the pin item of #2387, #2410) · `398e8fd` (the csh
-  test of DevPage's reader, #2407) · `f743ee2` (a pin comment, review NIT-1) · the record commit. Author and committer
+  test of DevPage's reader, #2407) · `f743ee2` (a pin comment, security round 1 NIT-1) · `bda5ca8` (the records) · `0e47533`
+  (`pins-idlefix/breaks-b` k1 re-based, #2408) · the round-1 fix commit (records and pin comments) · the verdict commit. Author and committer
   Damir's identity, unsigned.
 - Gates (#2411): smoke `smoke test CLEAN — 8223 pass` (= 8194 + 15 idlefix + 14 bgpause), CSH `pass=1191 fail=0`, both
   `--check` gates, cs-syntax-check 320 files, the break runners as planned, size PASS (R1 app C# +167: idlefix +28 of +30,
@@ -78,5 +79,8 @@ idlefix's "the last row" (now the second-to-last) and the put-back order (W-T5-E
   acquired by Runner" = GitHub capacity; the main chat checks that the runs started). Build once, walk
   `docs/walk-train5.md`, merge when CI is green and the walk is read.
 - The main chat: `battery-a52s-5.ps1` before the walk (A-BG-SB1); the size overrun of bgpause (#2367) for Damir's ruling.
-- 🟡 #2408 (3): the two rows in the adb walk's table (a later tooling batch). bgpause's own 🟡 rows (#2369: the payment
+- 🟡 #2408 (3): the two rows in the adb walk's table (a later tooling batch).
+- For the next sheet of idlefix's cards (kept word for word here, review round 1 NIT-4): A-SW step 4 says "Run the stop line
+  of step 2 again" without the command on that step; B-LOG-1 reads `adb -d logcat -d -s DOTNET` (a tag filter: the DOTNET
+  lines of the run, not the whole log). bgpause's own 🟡 rows (#2369: the payment
   guard, Damir's question) are unchanged.

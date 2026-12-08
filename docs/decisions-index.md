@@ -755,7 +755,7 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 |---|---|
 | #2406 | In: the two heads on `a40d7d6f` (case B: pull request 41 merged); idlefix first; one merge commit each; none out. |
 | #2407 | The resolutions: eight Developer rows (idlefix seventh), idlefix's length test kept, the SpixiFlags blocks in order, the records; which expected conflict places were real. |
-| #2408 🟡 (3) | Faults with no git conflict: two silent `=== 7`, each batch's own dev-shell pin, walkauto w1 with the closed list `NOT_AUTO` (the adb walk does not set the two rows yet). |
+| #2408 🟡 (3) | Faults with no git conflict: a silent `=== 7` and a seven-digit sample, each batch's own dev-shell pin, idlefix's break k1, walkauto w1 with the closed list `NOT_AUTO` (the adb walk does not set the two rows yet). |
 | #2409 | FLAGSFILE re-based once (`f5811049…`); the four other named hashed pins need no re-base. |
 | #2410 | The pin item of #2387: `pins-idlefix/a-spin` attributes watch and no important animation declaration; breaks a9, d4. |
 | #2411 | The gates: `smoke test CLEAN — 8223 pass`, CSH 1191, both `--check` gates, the breaks, size PASS (R1 +167; bgpause's overrun reported). |

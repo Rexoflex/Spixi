@@ -86,7 +86,7 @@ const BREAKS = [
     find: RULE8, replace: 'animation: chat-boot-spin 0.8s linear 8 !important;',
     red: { sd: ['notImportant'] } },
   /* merge train 5 (ruling 2387): the two recorded gaps of review round 2, one break each */
-  { id: 'a9', file: BUILT, why: 'a 1 s timer in signalReady restarts the spinner IN PLACE (a class toggle with a reflow: the same node, no child-list change; only the attribute watch sees it)',
+  { id: 'a9', file: BUILT, why: 'a 1 s timer in signalReady toggles a class on the spinner with a reflow (the attribute mutation of an in-place restart: the same node, no child-list change; only the attribute watch sees it)',
     find: SIGNAL, replace: "\n    armFirstPaintFallback(); setInterval(() => { const n = box.querySelector('.chat-boot__spinner'); if (n) { n.classList.add('chat-boot__restart'); void n.offsetWidth; n.classList.remove('chat-boot__restart'); } }, 1000);\n",
     red: { sa: BOTH(['noLogMutation']) } },
   { id: 'd4', file: BUILT, why: 'the spinner rule adds a -webkit-animation with !important (an alias that beats the reduced-motion rule)',

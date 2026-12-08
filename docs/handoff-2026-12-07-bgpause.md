@@ -11,8 +11,8 @@ P141 stays empty). The main chat gives the next block; it writes the next prompt
   `https://github.com/Rexoflex/Spixi/compare/redesign/frontend...work/bgpause?expand=1`.
 - CI (`redesign-ci`): runs on the train's pull request.
 - Smoke: the committed tree — `smoke test CLEAN — 8195 pass` (= 8181 + 14; the runs: `docs/review-brief-bgpause.md` § 5) ·
-  cloud twin, `npm ci` → jsdom 29.1.1, `../Ixian-Core` @ `097341a`, .NET SDK 10.0.115, `TZ=America/Los_Angeles` · CSH **1174**
-  (= 1142 + 32).
+  cloud twin, `npm ci` → jsdom 29.1.1, `../Ixian-Core` @ `097341a`, .NET SDK 10.0.115, `TZ=America/Los_Angeles` · CSH **1176**
+  (= 1142 + 34).
 - Checks: `build-shells --check` ✓ · `build-locales --check` ✓ · `size-check` PASS (R2 0 · R5 0 · R6 0); R1 app C# +139 (budget +120, #2367).
 - Review: `docs/review-brief-bgpause.md` § 5 · models: lead Claude Opus; builders Claude Opus (item 1 code + csh) and Claude Sonnet
   (item 2; item 1's pins and re-bases); readers Claude Fable 5.2 (security-only; the pause code and its resume path) and Claude Opus

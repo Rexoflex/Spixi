@@ -149,3 +149,31 @@ Dispositions of round 3:
   appear when Spixi is opened" (the page republished).
 - NIT (`NetPauseRules.DefaultOn` is a pointer only: `NetPauseFlags` reads it through `effective`) → RECORDED: the constant is the one
   place a later batch changes; no second copy exists.
+
+**Before round 4:** the committed tree `77399039` (the round-3 fixes: tests, pins and records; no file under `Spixi/` changed) — CSH
+`pass=1174 fail=0`; `pins-bgpause/a-cs` + `b-note` `RESULT pass=14 fail=0`; `breaks-a` 73 / 73; `size-check` PASS. The full smoke runs
+once after the last fix (#1503): below.
+
+**Round 4** (`77399039`; two fresh read-only readers at high effort: the app code is unchanged since round 3, which the two Claude
+Fable 5.2 readers passed with 0 MAJOR):
+
+| Reader | Model | MAJOR · MINOR · NIT | Verdict |
+|---|---|---|---|
+| P4 the proofs | Claude Opus | 0 · 1 · 2 | FINDINGS |
+| D4 records | Claude Opus | 0 · 1 · 5 | FINDINGS |
+
+MAJOR per round: 4 · 1 · 1 · 0.
+
+Dispositions of round 4:
+- P4 MINOR (the age of the start entry could be read from the last timer run: the mutant `ago(lastRun)` stayed green; after a hold run
+  an activity create would cancel an old entry) → FIXED: csh test `activity_create_after_a_hold_run_keeps_the_start_entry` + break k24.
+- P4 NIT (the `!paused` term of `onActivityCreate` was not held; stated in the test comment) → FIXED: csh test
+  `activity_create_with_a_clock_that_throws_keeps_a_paused_start_entry` + break k25. P4 NIT (no `<= WaitMs` break; the a6 limit did not
+  name the base writers it does not read) → FIXED: break k23; the a6 head names `lastTimeStamp`, `completed`, `fileStream` as base code
+  the row does not read (the walk is the proof).
+- D4 MINOR (`docs/decisions-index.md` #2366 still said csh +29, breaks 70 / 3) → FIXED. D4 NITs → FIXED: #2369 `:357` and
+  `handleSignSend`; contract I-3 (`held` stays true when a restore threw); P140 trampoline limit ("until a Spixi activity later leaves
+  the screen"); NETPAUSE-4 keeps only the Core half (Core has no `prepareTransactionFrom`: the null return is the app-side guard of
+  #2369) in `core-asks.md`, P140 and #2369; the smoke line names the tree it was observed on (the final run below).
+- Numbers after the fixes: `NetPauseTests` 34, `CSH pass=1176 fail=0` (= 1142 + 34); `breaks-a` 76 / 76 (51 pin breaks, 25 csh
+  mutations).

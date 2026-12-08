@@ -64,7 +64,7 @@ from a timer:
 2. A back-off in the reconnect loop and a reset of `totalReconnects` (`:120-156`, `:678-736`; `NetworkClient.cs:97-98`).
 3. A monotonic clock (or a ping before the verdict) for the 10-second "no data" rule (`Network/NetworkRemoteEndpoint.cs:459-464`):
    after any freeze longer than 10 s nearly every working socket is dropped at the thaw.
-4. A resend with an empty relay list broadcasts, or `prepareTransactionFrom` returns null with no relay (#2369).
+4. A resend with an empty relay list broadcasts (the app-side half — Spixi's `Node.prepareTransactionFrom` returns null with no relay — is the guard batch of #2369).
 
 ## Limits (recorded, not hidden)
 - MAUI raises `App.OnResume` (Window.Resumed, at the activity's `OnRestart`) BEFORE the activity's `OnResume` handler of
@@ -75,7 +75,7 @@ from a timer:
   `isolate()` cleared the list can open a socket that no list holds (`Network/NetworkClient.cs:133-174`) — milliseconds, most likely on
   the thaw path; part of NETPAUSE-1.
 - Recorded, equal to the switch-OFF behaviour: a young push-started entry is cancelled by ANY activity create, also one that never
-  resumes (a trampoline that finishes in `onCreate`): then no pause runs for that process life; a manager resume that throws is not
+  resumes (a trampoline that finishes in `onCreate`): then no pause runs until a Spixi activity later leaves the screen; a manager resume that throws is not
   retried (`paused` is cleared; not reachable with the Android effects: a null-safe flag write, or a null manager that holds nothing);
   a late SWEEP at the return is not run (only a late pause is); a gate restore that throws is retried only at
   the next return (the Android `setGate` is a plain static write).

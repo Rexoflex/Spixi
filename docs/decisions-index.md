@@ -719,7 +719,7 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2363 🟡 | A call or a transfer found while paused undoes the pause. |
 | #2364 🟡 | One stamp in `sendFileData` and `TransferManager.lastTransferActivity()`; a transfer runs = a packet within 30 s. |
 | #2365 | The push-off note on Android = the iPhone text; the key `notifPushProviderOffAndroid` retires. |
-| #2366 | The proofs: 14 smoke rows, csh +29, breaks 70 / 3 (+ the re-based runners), six re-based pins. |
+| #2366 | The proofs: 14 smoke rows, csh +34, breaks 76 / 3 (+ the re-based runners), six re-based pins. |
 | #2367 | The base (`5b12266b`), the numbers, R1 +139 / +120. |
 | #2368 | The review (#46) and the session (rides merge train 5). |
 | #2369 🟡 | A payment right after a return can be built with no relay (an inherited missing guard): the switch stays OFF until a guard batch (release-readiness G-NETPAUSE); Core ask NETPAUSE-4. |

@@ -226,7 +226,13 @@ export default async function (h) {
   const MEMTOUR_ALLOW_HIDDEN = "('^am send-trim-memory ' + $pe + ' HIDDEN\\z')";
   // ★ re-based for tourfix (after a look at `git diff e2cc4ca9 -- scripts/device/adb-walk.ps1`): + EXACTLY the rm line of the two tour pull files (raw, cand), right after the old rm line of the shot and the log
   const TOURFIX_ALLOW_RM = "'^rm -f /data/local/tmp/adbwalk-(raw|cand)\\.txt\\z'";
-  const ALLOW_NOW_EXPECT = (() => { const a = BASE_ALLOW.slice(); const i = a.findIndex((x) => x.includes('perfb1flags')); a.splice(i + 1, 0, MEMTOUR_ALLOW_TAG); const j = a.findIndex((x) => x.includes('RUNNING_LOW')); a.splice(j + 1, 0, MEMTOUR_ALLOW_HIDDEN); const k = a.indexOf("'^rm -f /data/local/tmp/adbwalk-(shot\\.png|log\\.txt)\\z'"); a.splice(k + 1, 0, TOURFIX_ALLOW_RM); return a; })();
+  // ★ walkauto re-base (after a look at the diff): ShellAllow gains EXACTLY two lines, right after the tour rm line (the screen read of the auto cards and its cleanup: 34 -> 36); PipedCmds gains EXACTLY the four count polls of the state lines (autostart, autoword, automediaword, automemlean: 9 -> 13 above the base); FramePoll gains the same four (each a count only, so the countOnly rule below covers them: 8 -> 12)
+  // walkauto round 2: + exactly ONE more ShellAllow line, the piece `'^umask 077\z'` (ONE command `umask 077; rm -f <ui file>; uiautomator dump <ui file>` and the screenshot of the Developer page `umask 077; screencap -p <shot>` are checked piece by piece), right after the ui rm line: 36 -> 37
+  const WALKAUTO_ALLOW = ["'^uiautomator dump /data/local/tmp/adbwalk-ui\\.xml\\z'", "'^rm -f /data/local/tmp/adbwalk-ui\\.xml\\z'", "'^umask 077\\z'"];
+  const WALKAUTO_POLLS = ['autostart', 'autoword', 'automediaword', 'automemlean'];
+  const WALKAUTO_PIPED = WALKAUTO_POLLS.map((k) => "$script:FramePoll['" + k + "']");
+  const WALKAUTO_CMDS = ['FLAGS..s20g=', 'FLAGS..mediagate.autoword=', 'FLAGS..mediaword.settings=', 'P1..flags.memlean'].map((t) => 'logcat -d -v threadtime -s DOTNET:I | grep -c -e ' + t);
+  const ALLOW_NOW_EXPECT = (() => { const a = BASE_ALLOW.slice(); const i = a.findIndex((x) => x.includes('perfb1flags')); a.splice(i + 1, 0, MEMTOUR_ALLOW_TAG); const j = a.findIndex((x) => x.includes('RUNNING_LOW')); a.splice(j + 1, 0, MEMTOUR_ALLOW_HIDDEN); const k = a.indexOf("'^rm -f /data/local/tmp/adbwalk-(shot\\.png|log\\.txt)\\z'"); a.splice(k + 1, 0, TOURFIX_ALLOW_RM); a.splice(k + 2, 0, ...WALKAUTO_ALLOW); return a; })();
   const allowFn = fnD('Initialize-Allowlist');
   const pipedNow = listItems(allowFn, '$script:PipedCmds = @('), allowNow = listItems(allowFn, '$script:ShellAllow = @(');
   const WATCH_PIPED = ['$script:WatchEventsCmd'];   // ★ walktools2 re-base (2026-11-23): the base + the eight count polls + exactly ONE more PipedCmds string, the events pull of coldstart-watch (exact string held by pins-walktools2/b-coldwatch k1)
@@ -248,12 +254,12 @@ export default async function (h) {
     '[P1] shell scroll settings ms=480 n=29 drop=1 max=35'];
   const b2 = {
     found: allowFn.length > 0 && pipedNow.length > 0 && allowNow.length > 0 && fpBlock.length > 0,
-    pipedBase: pipedNow.filter((x) => !NEW_PIPED.includes(x) && !WATCH_PIPED.includes(x)).join('\n') === BASE_PIPED.join('\n'),
-    pipedFive: NEW_PIPED.concat(WATCH_PIPED).every((x) => pipedNow.filter((y) => y === x).length === 1) && pipedNow.length === BASE_PIPED.length + 9,
-    shellAllowSame: allowNow.join('\n') === ALLOW_NOW_EXPECT.join('\n') && allowNow.length === 34 && allowNow.filter((x) => x === MEMTOUR_ALLOW_TAG).length === 1 && allowNow.filter((x) => x === MEMTOUR_ALLOW_HIDDEN).length === 1 && allowNow.filter((x) => x === TOURFIX_ALLOW_RM).length === 1,   // re-based for tourfix (after a look at the diff): + the rm line of the two tour pull files = 34   // re-based for memtour (after a look at the diff): the base's 31 + the two memtour strings = 33
-    framePollBase: BASE_FP.every((l) => fpNow.includes(l)) && fpNow.length === BASE_FP.length + 8,
-    fiveExact: fpCmds.join('\n') === NEW_CMDS.join('\n'),
-    countOnly: fpNew.length === 8 && fpNew.every((l) => !l.includes('grep -E') && !l.includes('>') && !l.includes(';')) && D.includes("$script:LogCmd = 'logcat -d -v threadtime -s DOTNET:I'"),
+    pipedBase: pipedNow.filter((x) => !NEW_PIPED.includes(x) && !WATCH_PIPED.includes(x) && !WALKAUTO_PIPED.includes(x)).join('\n') === BASE_PIPED.join('\n'),
+    pipedFive: NEW_PIPED.concat(WATCH_PIPED, WALKAUTO_PIPED).every((x) => pipedNow.filter((y) => y === x).length === 1) && pipedNow.length === BASE_PIPED.length + 13,   // re-based by walkauto: + 9 -> + 13 (the four state polls)
+    shellAllowSame: allowNow.join('\n') === ALLOW_NOW_EXPECT.join('\n') && allowNow.length === 37 && allowNow.filter((x) => x === MEMTOUR_ALLOW_TAG).length === 1 && allowNow.filter((x) => x === MEMTOUR_ALLOW_HIDDEN).length === 1 && allowNow.filter((x) => x === TOURFIX_ALLOW_RM).length === 1 && WALKAUTO_ALLOW.every((w) => allowNow.filter((x) => x === w).length === 1),   // re-based by walkauto: 34 -> 37 (the two ui lines and the `umask 077` piece, held by text above); re-based for tourfix (after a look at the diff): + the rm line of the two tour pull files = 34   // re-based for memtour (after a look at the diff): the base's 31 + the two memtour strings = 33
+    framePollBase: BASE_FP.every((l) => fpNow.includes(l)) && fpNow.length === BASE_FP.length + 12,   // re-based by walkauto: + 8 -> + 12
+    fiveExact: fpCmds.join('\n') === NEW_CMDS.concat(WALKAUTO_CMDS).join('\n'),   // re-based by walkauto: the four state polls appended, in this order
+    countOnly: fpNew.length === 12 && fpNew.every((l) => !l.includes('grep -E') && !l.includes('>') && !l.includes(';')) && D.includes("$script:LogCmd = 'logcat -d -v threadtime -s DOTNET:I'"),
     logReSame: logRe.length === 529 && sha(logRe) === BASE_LOGRE_SHA,
     linesPass: LINES.every((m) => full.test(stamp + m)),
     newFnNoPipe: !/\|/.test(fnD('Invoke-FileChatRep') + fnD('Invoke-ViewerRep') + fnD('Invoke-ViewerStep') + fnD('Invoke-DownloadsRep') + fnD('Wait-FileGate')),
@@ -268,6 +274,7 @@ export default async function (h) {
   const BASE_PATHS = ['/data/local/tmp/adbwalk-(shot\\.png', '/data/local/tmp/adbwalk-log.txt', '/data/local/tmp/adbwalk-shot.png', '/data/local/tmp/adbwalk-shot\\.png\\z'];
   // ★ re-based for tourfix (after a look at the diff): + exactly the two phone files of the tour pull ($script:PhoneRaw / PhoneCand) and the rm pattern of those two names (never in PhoneFiles: never pulled)
   const TOURFIX_PATHS = ['/data/local/tmp/adbwalk-(raw', '/data/local/tmp/adbwalk-cand.txt', '/data/local/tmp/adbwalk-raw.txt'];
+  const WALKAUTO_PATHS = ['/data/local/tmp/adbwalk-ui.xml', '/data/local/tmp/adbwalk-ui\\.xml\\z'];   // ★ walkauto re-base: the ONE new phone file, the screen read of the auto cards ($script:PhoneUi, the two ShellAllow regexes; the help text is comment, outside D); no other new path
   const shellLits = uniq([...newBody.matchAll(/'([^'\n]*)'/g)].map((m) => m[1]).filter((s) => /^(; )?(logcat|am |input |date|dumpsys|pm |svc|wm|rm |settings (get|put)|kill|getprop|cmd |screencap|pidof)/.test(s)));
   const b3 = {
     found: newBody.length > 0 && NEWFN.every((n) => fnD(n).length > 0),
@@ -275,7 +282,7 @@ export default async function (h) {
     inputKinds: uniq([...D.matchAll(/'(?:\^|; )?input\s+([a-z]+)/g)].map((m) => m[1])).join() === 'keyevent,swipe,tap' && [...allowFn.matchAll(/'\^input ([a-z]+)/g)].map((m) => m[1]).join() === 'tap,swipe,keyevent',
     noPmClear: !/\buninstall\b/.test(D + P) && !/pm\s+(clear|uninstall|install|grant|revoke|disable|enable)/.test(D + P) && [...D.matchAll(/\bpm\s+(\w+)/g)].every((m) => m[1] === 'path'),
     adbVerbs: uniq([...D.matchAll(/Test-Ordinal \$verb '([\w-]+)'/g)].map((m) => m[1])).join() === 'devices,install,pull,shell,start-server',
-    phonePaths: uniq([...D.matchAll(/\/(?:data|sdcard|storage|mnt)\/[^\s'"|)]*/g)].map((m) => m[0])).join('\n') === uniq(BASE_PATHS.concat(TOURFIX_PATHS)).join('\n') && D.includes('$script:PhoneFiles = @($script:PhoneShot, $script:PhoneLog)') && count(D, '$script:PhoneFiles = ') === 1,   // re-based for tourfix: + the two tour pull files (TOURFIX_PATHS)
+    phonePaths: uniq([...D.matchAll(/\/(?:data|sdcard|storage|mnt)\/[^\s'"|)]*/g)].map((m) => m[0])).join('\n') === uniq(BASE_PATHS.concat(TOURFIX_PATHS, WALKAUTO_PATHS)).join('\n') && D.includes('$script:PhoneFiles = @($script:PhoneShot, $script:PhoneLog)') && count(D, '$script:PhoneFiles = ') === 1,   // re-based for tourfix: + the two tour pull files (TOURFIX_PATHS)
     newFnNoPaths: !/\/(data|sdcard|storage|mnt)\b|screencap|\bpush\b|\bpull\b|install|\brm\b| > /.test(newBody.replace(/Wait-Ms[^\n]*/g, '')),
     newFnShell: shellLits.join('\n') === ['; am start -n ', '; input keyevent 4', 'am start -n ', 'logcat -c', 'pidof '].join('\n'),
     newFnTaps: uniq([...newBody.matchAll(/Get-TapText '(\w+)'/g)].map((m) => m[1])).join() === 'accountDownloads,photoTile,tabAccount,tabChats' && uniq([...newBody.matchAll(/Get-SwipeText '(\w+)'/g)].map((m) => m[1])).join() === 'accountDownloads,chatNewer,chatOlder',
@@ -580,7 +587,8 @@ export default async function (h) {
     found: ROUTE_FNS.every((n) => fnD(n).length > 0),
     noRawShot: ROUTE_FNS.every((n) => stm(fnD(n)).every((l) => !RAWSHOT.test(l))),
     noOldRoutes: !/\bInvoke-ShotCheck\b|\bInvoke-PreCheck\b/.test(newBody),
-    fileShotCallers: ['Invoke-FileShotCheck', 'Invoke-FilePreCheck', 'Invoke-FileReset'].every((n) => count(fnD(n), 'Invoke-FileShot ') === 1) && count(fnD('Invoke-MemTourShot'), 'Invoke-FileShot ') === 1 && fileShotCalls === 5,   // re-based for memtour (after a look at the diff): callers 4 -> 5, the fifth is the ONE call in Invoke-MemTourShot (the tour's screen check: PNG deleted in the finally, never recorded); the three callers (the definition has no space after the name) + fixb3 item 3: the scrolled-hub check in Invoke-DownloadsRep
+    fileShotCallers: ['Invoke-FileShotCheck', 'Invoke-FilePreCheck', 'Invoke-FileReset'].every((n) => count(fnD(n), 'Invoke-FileShot ') === 1) && count(fnD('Invoke-MemTourShot'), 'Invoke-FileShot ') === 1 && count(fnD('Invoke-AutoCheck'), 'Invoke-FileShot ') === 1 && fileShotCalls === 6,   // re-based by walkauto: callers 5 -> 6, the sixth is the ONE call in Invoke-AutoCheck (the screen check of the auto cards: focus, screencap, focus, probes, the PNG deleted at once inside Invoke-FileShot, never recorded)
+    //   re-based for memtour (after a look at the diff): callers 4 -> 5, the fifth is the ONE call in Invoke-MemTourShot (the tour's screen check: PNG deleted in the finally, never recorded); the three callers (the definition has no space after the name) + fixb3 item 3: the scrolled-hub check in Invoke-DownloadsRep
     saveShotOnlyThere: ['Invoke-FileShot'].every((n) => count(fnD(n), 'Save-Shot') === 1) && ROUTE_FNS.filter((n) => n !== 'Invoke-FileShot').every((n) => count(fnD(n), 'Save-Shot') === 0),
     repsUseWrappers: [['Invoke-FileChatRep', 1], ['Invoke-ViewerRep', 2], ['Invoke-DownloadsRep', 2]].every(([n, c]) => count(fnD(n), 'Invoke-FileShotCheck') + count(fnD(n), 'Invoke-FilePreCheck') === c),
   };
@@ -625,7 +633,8 @@ export default async function (h) {
   const SWEEP_RE = (/-cmatch '([^']*)'/.exec(sweep) || [])[1] || '';
   const SWEEP_RE2 = (/-cmatch '[^']*' -or \$f\.Name -cmatch '([^']*)'/.exec(sweep) || [])[1] || '';
   const sj = SWEEP_RE ? js(SWEEP_RE) : /(?!)/, sj2 = SWEEP_RE2 ? js(SWEEP_RE2) : /(?!)/;
-  const mainFin = (() => { const i = D.indexOf('} finally {\n    Restore-Phone'); return i < 0 ? '' : D.slice(i, D.indexOf('Exit-Lock', i)); })();
+  // re-based by walkauto round 3: the anchor moved, the rule did not - the main finally still runs Restore-Phone, then Clear-FileStepPngs, then Save-RunJson (the regex below is unchanged); the ONE line before Restore-Phone is the auto results write (a local write before the adb calls of the restore; round 4: its WARNING is inside its own try / catch), and the ONE optional line between Restore-Phone and the sweep is `if ($script:Mode -eq 'auto') { try { Add-AutoRestoreLine } catch { } }` (named word for word in the regex)
+  const mainFin = (() => { const i = D.indexOf("} finally {\n    if ($script:Mode -eq 'auto' -and $script:AutoStarted) { try { Write-AutoResults } catch { try { Say 'WARNING: results.md could not be written' } catch { } } }\n    Restore-Phone"); return i < 0 ? '' : D.slice(i, D.indexOf('Exit-Lock', i)); })();
   const walkLoop = fnD('Invoke-Walk');
   const b15 = {
     found: sweep.length > 0 && SWEEP_RE.length > 0,
@@ -637,7 +646,7 @@ export default async function (h) {
     calSweep: (() => { const c = stm(fnD('Invoke-Calibrate')), i = c.indexOf('Invoke-CalFileTaps $cal'); return i > 0 && c[i + 1] === 'Clear-FileStepPngs' && count(c.join('\n'), 'Clear-FileStepPngs') === 1; })(),
     viewerEnd: (() => { const v = stm(fnD('Invoke-ViewerStep')); return v[v.length - 1] === '}' && v[v.length - 2] === 'Clear-FileStepPngs' && v[v.length - 3] === '$script:ViewerReopen = $false'; })(),
     fileStepsEnd: /elseif \(\$script:FileChatKeys\.ContainsKey\(\$s\) -or \$s -eq 'downloads'\) \{\s*Invoke-Step \$s \$script:RepeatsN \$true\s*if \(\$script:NeedRecover[^\n]*\n\s*Clear-FileStepPngs\s*\}/.test(walkLoop),
-    mainFinally: mainFin.includes('Restore-Phone') && /Restore-Phone\s*try \{ Clear-FileStepPngs \} catch \{ \}\s*if \(\$script:WalkStarted\)/.test(mainFin),
+    mainFinally: mainFin.includes('Restore-Phone') && /Restore-Phone\s*(?:if \(\$script:Mode -eq 'auto'\) \{ try \{ Add-AutoRestoreLine \} catch \{ \} \}\s*)?try \{ Clear-FileStepPngs \} catch \{ \}\s*if \(\$script:WalkStarted\)/.test(mainFin),
   };
   ok(F(b15).length === 0,
     '★ filewalk walk steps (b15 pngSweep): Clear-FileStepPngs deletes every shot-<step>-*.png of the five steps (anchored name regex, the extracted pattern accepts the rep / pre / reset names and refuses the others) and runs at the end of each new step (viewer: last statement of Invoke-ViewerStep; the chat and downloads steps: after Invoke-Step) and in the main finally before Save-RunJson, and in -Calibrate right after Invoke-CalFileTaps and at the end of Invoke-OpenSeedStep (photo1a fix round 1, F6) (6 call sites; re-based for memtour: 8 text sites, the new one the last statement of Invoke-MemTourStep, and `mem-tour` joins the step names of the first pattern); a second pattern sweeps the restart checks cal-reset-NN.png (2-4 digits, nothing else of the calibration) — failing: ' + JSON.stringify(F(b15)));
@@ -787,8 +796,9 @@ export default async function (h) {
   const callDiff = Object.entries(CALLS).filter(([n, want]) => nameSet(fnD(n)).join() !== want.join()).map(([n]) => n);
   const b22 = {
     found: allFns.length > 100 && Object.keys(CALLS).every((n) => fnD(n).length > 0),
-    saveShotCallers: allFns.filter((n) => /\bSave-Shot\b/.test(noStr(fnD(n)))).sort().join() === 'Invoke-FileShot,Invoke-PreCheck,Invoke-ShotCheck,Save-CalShot' && count(D, 'Save-Shot') === 5,   // + the definition
-    screencapOnly: allFns.filter((n) => /screencap/.test(fnD(n))).join() === 'Initialize-Allowlist,Save-Shot' && count(D, 'screencap') === 2 && /screencap -p ' \+ \$script:PhoneShot/.test(fnD('Save-Shot')),
+    saveShotCallers: allFns.filter((n) => /\bSave-Shot\b/.test(noStr(fnD(n)))).sort().join() === 'Invoke-FileShot,Invoke-PreCheck,Invoke-ShotCheck,Save-CalShot' && count(D, 'Save-Shot') === 5,   // + the definition. walkauto round 2 (after a look at the diff): back to the base list - Save-AutoShot no longer calls Save-Shot (it has its own focus / screencap / pull / rm / focus sequence, held by screencapOnly below); the round-1 re-base that named it is gone
+    //   (+ the definition)
+    screencapOnly: allFns.filter((n) => /screencap/.test(fnD(n))).join() === 'Initialize-Allowlist,Save-Shot,Save-AutoShot' && count(D, 'screencap') === 4 && /screencap -p ' \+ \$script:PhoneShot/.test(fnD('Save-Shot')) && count(fnD('Save-AutoShot'), 'screencap') === 2 && /* the command and the words of its failure line `screencap failed` */ count(fnD('Save-AutoShot'), "Invoke-Shell ('umask 077; rm -f ' + $script:PhoneShot + '; screencap -p ' + $script:PhoneShot)") === 1 /* re-based by walkauto round 3: the command is `umask 077; rm -f <shot>; screencap -p <shot>` (a stale phone file is removed first; every piece is an old or round-2 allow-list line, no new entry) */ && count(fnD('Save-AutoShot'), 'Save-Shot') === 0,   // re-based by walkauto round 2 (after a look at the diff): + exactly ONE more place that names screencap, Save-AutoShot (the Developer-page screenshot of an auto card: focus check, `umask 077; rm -f <shot>; screencap -p <shot>` (round 3), pull, rm -f of the phone file, focus check; a PNG not verified is deleted in the finally; kept in the run folder only, auto mode only)
     noTopLevelShot: !/\bSave-Shot\b|screencap/.test(allFns.reduce((t, n) => t.replace(fnD(n), ''), D).replace(/^function [\w-]+/gm, '').replace(/'(?:[^'\n]|'')*'/g, "''").replace(/^\s*\n/gm, '').replace(/function Save-Shot\(\[string\]\$LocalName\)/, '')),
     callSets: callDiff.length === 0,
     newFnsNoRawShot: ['Invoke-FileChatRep', 'Invoke-ViewerRep', 'Invoke-DownloadsRep', 'Invoke-ViewerStep', 'Invoke-FileReset'].every((n) => !nameSet(fnD(n)).some((c) => /^(Save-Shot|Save-CalShot|Invoke-ShotCheck|Invoke-PreCheck|Test-Screen)$/.test(c))),
@@ -853,7 +863,12 @@ export default async function (h) {
   // tourfix review round 3 (after a look at `git diff HEAD -- scripts/device/`): driver c9c4ee6e... -> 43dcfa8c..., parser unchanged (84a397d9...). Only the tour's log pull: the read and the
   // line check of Save-TourLog in one try (a read that throws = one refused line), the recovery kind set before the FAILED line (Write-TourFail), the pre-flight rm of the phone log
   // (Invoke-Preflight), comments; only the driver's script-level remainder moved.
-  const B24_DRIVER_SHA = '43dcfa8c1911685752272a6271c8fb009b94878170bc8daa93776a94c3a73474', B24_PARSER_SHA = '84a397d9fb3a1a6eb7466bc567698a082f93ced0f672ddeb8ee5b19b27454b32', B24_DRIVER_REST = 'f74f5152a2167e60d630639d7ac667776c02622b774e30bc4a6fe85700dcfd76', B24_PARSER_REST = '2ebe63e8f474602ec0b9ffb9c6acff7119e7668c496a4e1c39d990d15edf74fe';   // the guard (..._SHA) and the diagnostics
+  // ★ walkauto re-base (after a look at `diff base new` of scripts/device/adb-walk.ps1; the parser is byte-identical, no new parser rule): driver 43dcfa8c... -> b134e7bc... (B24_DRIVER_REST f74f5152... -> c3d3b69f..., Initialize-Allowlist 527d071c... -> aad79623...). The diff is ONLY the automatic cards (-Plan / -SelfTest): the help text, the AutoRows / AutoShapes / AutoNav / AutoRe tables and constants, the three new param names after [string[]]$HistorySeed, the four count polls of FramePoll and PipedCmds, the two ShellAllow lines of the screen read, Get-AutoPullCmd and the LogPull branch of Test-ShellAllowed, Test-UiPullTarget and the pull branch of Assert-AdbCommand, the rm lines of Restore-Phone and Invoke-Preflight, the Auto* functions, the dispatch line, plus one bullet of the head comment's Safety rules (the pre-flight phone-model check; comment only, so only the raw hash and the script-level remainder move); no old step code. Moved (diagnostic): Initialize-Allowlist + the script level.
+  // ★ walkauto round 2 (after a look at the diff of the round-1-fixed script; the parser is still byte-identical): driver b134e7bc... -> 2c5eb1fa... (B24_DRIVER_REST c3d3b69f... -> b52db86b..., Initialize-Allowlist aad79623... -> d2cf54b1...). New in the old functions: ONE ShellAllow entry `'^umask 077\z',` (a piece of the screen-read command and of the screenshot command), the Do-not-disturb STOP line of Invoke-Preflight in mode auto, the head comment (the fifth phone file named in the bullets); everything else is walkauto code (changed Auto* functions, Get-AutoSwipeText / Get-AutoSafetyLine / Get-AutoTransfer / Clear-AutoTransfer, seven constants lines). Moved (diagnostic): Initialize-Allowlist + the script level.
+  // ★ walkauto round 3 (after a look at the diff; no old function moved, the parser is byte-identical): driver 2c5eb1fa... -> 5f5eb87a... (B24_DRIVER_REST b52db86b... -> 6c608022...; no function hash moved). New in the main block: the auto results are written before Restore-Phone in the main finally, the start of the main try writes the keep-ui.txt marker with -KeepUiRead and calls Clear-AutoTransfer / Clear-AutoOldReads; the auto screenshot command gained `rm -f <shot>`; new walkauto functions and two constants. Moved (diagnostic): the script level only.
+  // ★ walkauto round 4 (after a look at the diff; no old function moved, the parser is byte-identical): driver 5f5eb87a... -> cb47e291... (B24_DRIVER_REST 6c608022... -> c6d48f1b...). New: the main finally's WARNING inside its own try / catch, the call Add-AutoRestoreLine right after Restore-Phone, the new functions Get-AutoWvOf / Write-AutoFile / Add-AutoRestoreLine, changed walkauto functions. Moved (diagnostic): the script level only.
+  // ★ walkauto round 5 (after a look at the diff; only walkauto functions changed, no old function and no main-block line; the parser is byte-identical): driver cb47e291... -> 746429f0... (B24_DRIVER_REST c6d48f1b... -> e833196c...). Moved (diagnostic): the script level only.
+  const B24_DRIVER_SHA = '746429f0c822ba0894bdd0fb40fb5b27f7c24c5342a8032740af955e5f34e056', B24_PARSER_SHA = '84a397d9fb3a1a6eb7466bc567698a082f93ced0f672ddeb8ee5b19b27454b32', B24_DRIVER_REST = 'e833196c4e509f22a7b187612e66ba1c4aa1a82af79d158cadc90315916f2512', B24_PARSER_REST = '2ebe63e8f474602ec0b9ffb9c6acff7119e7668c496a4e1c39d990d15edf74fe';   // the guard (..._SHA) and the diagnostics
   const B24_DRIVER_FN = {
     "Set-RepStamp2": "b810fbc48072ef35d08d2ad824f4e6b32b4ec4ee9d169ea01ce27580003a56c7",
     "ConvertTo-Base58": "607782670e7e397d660daaca5f441110ec9e8366c0a8d87ecd05073e3977faa9",
@@ -874,7 +889,7 @@ export default async function (h) {
     "Test-CalGateShot": "9c83fa0e99af74c7022972b7777bff0d7857a86ed3660378a0433db945ed55ed",
     "Invoke-CalReset": "2ab8f9c3169234021d24ced742f94944cb6290a6a34fc4b842cf0ce2d1bd2d90",
     "Invoke-CalFileTaps": "f6e50cac81fb22e3c396a018f6c73684856678b5ffc8ceb228032044995d6a64",
-    "Initialize-Allowlist": "527d071c80d9003362e7a9c3a56aa64cc6d9f114963da64b17193ff6ec29984d",
+    "Initialize-Allowlist": "d2cf54b147b8f3d22782aa21d9ff7160d520ae3a92ecd5ded5442e2556f74c7a",
     "Get-StepGap": "1ff092b2757c3dd21297310e856588b05850feeac9b46e9b26ec742771dc403f",
     "Complete-Rep": "e64bd3b0bfeb0fdebc166a48a0c3996b8a6d3600bb74d01c0ef7e0134070dc29",
     "Invoke-RepBody": "7ac3df34c9f0e8a1135ef177a1bc7463de1590e8adc9bfa315fb4e94b7ebff53",

@@ -153,6 +153,91 @@ export function stripTourfix(dCode, pCode) {
   for (const a of TOURFIX_PAR_LINES) dropStart(pl, a);
   return { d: dl.join('\n'), p: pl.join('\n') };
 }
+// ★ walkauto re-base (round 4 wording; the parser is byte-identical): the automatic cards (-Plan / -SelfTest) are taken out FIRST, by NAME, by block and by line, as tourfix and memtour are (no wildcard): the 57 functions the diff ADDS (the Auto* family,
+// Get-AutoPullCmd and Test-UiPullTarget; WALKAUTO_DRV_FNS), the two tables AutoRows / AutoShapes, FIVE blocks (the `if ($autoAsked) {` usage block, the -KeepUiRead warning block, and `if ($script:Mode -eq 'auto') {` for the map-key check, the finally sweep, the final exit),
+// the WHOLE-LINE statements by exact trimmed equality (WALKAUTO_DRV_EXACT: 3 parameters, 4 FramePoll polls, 3 usage lines, the prefix line, the Do-not-disturb STOP, the Clear line, the results write, the Add-AutoRestoreLine line), the 36 script-level constants / state variables by their start AND the SHA-256 of their exact trimmed text (WALKAUTO_DRV_LINES;
+// a changed or extended line = #MISSING), the two `rm -f <ui file>` lines of Restore-Phone / Invoke-Preflight (equality, exactly two), the three ShellAllow lines (the ui dump, the ui rm, the `umask 077` piece) and the four FramePoll entries of PipedCmds, and the dispatch line
+// (the base's one `if (calibrate) { Invoke-Calibrate } else { Invoke-Walk }` is put back). The two changed allowlist branches are put back (WALKAUTO_PUTBACK); the allowlist functions are in O1_EXCLUDED_FNS (o3 holds them). Nothing else of walkauto is admitted.
+export const WALKAUTO_DRV_FNS = ['Get-AutoPullCmd', 'Test-UiPullTarget', 'Get-AutoShapeParts', 'Initialize-AutoShapes', 'Stop-AutoPlan', 'Skip-AutoJsonWs', 'Read-AutoJsonString', 'Read-AutoJsonValue', 'Read-AutoJson', 'Assert-AutoKeys', 'ConvertTo-AutoPlan', 'Read-AutoPlanText', 'Stop-AutoCard', 'Get-AutoStopLine', 'Test-AutoDnd', 'Read-AutoPids', 'Invoke-AutoCheck', 'Invoke-AutoRestart', 'Get-AutoNeeds', 'Invoke-AutoTriggers', 'Get-AutoKept', 'Read-AutoXml', 'Read-AutoDump', 'Read-AutoScreen', 'Find-AutoNodes', 'Get-AutoArea', 'Test-AutoHolds', 'Get-AutoCentre', 'Get-AutoWvOf', 'Get-AutoPageBox', 'Test-AutoInView', 'Get-AutoEntryNode', 'Get-AutoRowNode', 'Get-AutoSwipeText', 'Test-AutoPageStill', 'Find-AutoInView', 'Invoke-AutoTap', 'Get-AutoPageRows', 'Open-AutoDevPage', 'Read-AutoStates', 'Update-AutoRowState', 'Save-AutoPull', 'Save-AutoShot', 'Get-AutoLines', 'Invoke-AutoCard', 'Get-AutoDiffText', 'Get-AutoResultText', 'Write-AutoFile', 'Write-AutoProvisional', 'Write-AutoResults', 'Add-AutoRestoreLine', 'Get-AutoSafetyLine', 'Get-AutoTransfer', 'Clear-AutoTransfer', 'Clear-AutoOldReads', 'Clear-AutoFiles', 'Invoke-AutoRun'];   // walkauto round 4: 57 names (the Auto* family, Get-AutoPullCmd and Test-UiPullTarget; round 4 adds Get-AutoWvOf, Write-AutoFile, Add-AutoRestoreLine)   // walkauto round 3: 54 names (+ Test-AutoDnd, Test-AutoPageStill, Get-AutoResultText, Write-AutoProvisional, Clear-AutoOldReads)   // walkauto round 2: 49 names (the four new ones: Get-AutoSwipeText, Get-AutoSafetyLine, Get-AutoTransfer, Clear-AutoTransfer)
+export const WALKAUTO_DRV_TABLES = ['$script:AutoRows = [ordered]@{', '$script:AutoShapes = [ordered]@{'];   // each is a brace block
+export const WALKAUTO_DRV_BLOCKS = ['if ($autoAsked) {', "if ($script:Mode -eq 'auto' -and $KeepUiRead) {\n        Say-Log ", "if ($script:Mode -eq 'auto') {\n    $autoKeys = @(", "if ($script:Mode -eq 'auto') {\n        try { Clear-AutoFiles } catch { }", "if ($script:Mode -eq 'auto') {\n    if ($runShown)"];
+// Round 4 (reader P NIT1): the lines that are WHOLE fixed statements are dropped by EXACT trimmed equality (a tail appended to one, e.g. `; $script:Halted = $true`, no longer hides: the line is not found = #MISSING, o1 red).
+export const WALKAUTO_DRV_EXACT = ['[string]$Plan,', '[switch]$SelfTest,', '[switch]$KeepUiRead',
+  "autostart = ($script:LogCmd + ' | grep -c -e FLAGS..s20g=')", "autoword = ($script:LogCmd + ' | grep -c -e FLAGS..mediagate.autoword=')", "automediaword = ($script:LogCmd + ' | grep -c -e FLAGS..mediaword.settings=')", "automemlean = ($script:LogCmd + ' | grep -c -e P1..flags.memlean')",
+  "$autoAsked = ($PSBoundParameters.ContainsKey('Plan') -or $SelfTest)", "if ($PSBoundParameters.ContainsKey('Plan') -and $SelfTest) { Exit-Usage '-Plan and -SelfTest cannot be used together' }", "if ($KeepUiRead -and -not $autoAsked) { Exit-Usage '-KeepUiRead needs -Plan or -SelfTest' }",
+  "elseif ($script:Mode -eq 'auto') { $prefix += 'auto-' }", "if ($script:Mode -eq 'auto' -and $script:Dnd -cne 'on') { Stop-Walk 'Do not disturb is off: turn it on for the automatic cards (a notification can take a tap)' }",
+  "if ($script:Mode -eq 'auto') { Clear-AutoTransfer; Clear-AutoOldReads }",
+  "if ($script:Mode -eq 'auto' -and $script:AutoStarted) { try { Write-AutoResults } catch { try { Say 'WARNING: results.md could not be written' } catch { } } }",
+  "if ($script:Mode -eq 'auto') { try { Add-AutoRestoreLine } catch { } }"];
+// The script-level constants and state variables (`$script:AutoX = <value>`; round 5, reader P4-N1): each is found by its start AND held by the first 16 hex of the SHA-256 of its EXACT trimmed text, value included
+// (a fixed value, so nothing after the value can hide: `= $(Set-Variable ...; 15000)` and `= 40; Set-Variable ...` both change the hash). A line that is not found, or whose hash differs, is a #MISSING line (o1 red).
+// Deliberate edits of a value re-base its hash after a look at the diff.
+export const WALKAUTO_DRV_LINES = [
+  ['$script:AutoNav = ', '4a9b2b23cba36b09'],
+  ['$script:AutoRe = ', 'bafc3997092ea670'],
+  ['$script:AutoPullSuffix = ', '51429fd3221120a2'],
+  ['$script:AutoPollKey = ', '319f38d402edb0c2'],
+  ['$script:AutoPollMs = ', '9e56fe21e639d266'],
+  ['$script:PhoneUi = ', '6d4379bf79321102'],
+  ['$script:AutoUiMaxBytes = ', '35fc4ac2a30f17e0'],
+  ['$script:AutoReadTries = ', 'de6790fd0489dd8f'],
+  ['$script:AutoReadGapSec = ', 'db96f1540c7312c1'],
+  ['$script:AutoMaxSwipes = ', '3a0025d9a15c48c4'],
+  ['$script:AutoTapSettleMs = ', '8f7ebd454278cd06'],
+  ['$script:AutoMinSide = ', 'e8a263df60608cff'],
+  ['$script:AutoTapBandPx = ', '54a317fd4f5a0378'],
+  ['$script:AutoSwipeInsetPx = ', '9e3b48bcec51a8ad'],
+  ['$script:AutoSafetyRows = ', '53e7a72bb2b08de3'],
+  ['$script:AutoShotLine = ', 'e092145ec76becac'],
+  ['$script:AutoPlanNameRe = ', 'a0ac1a5069e95f17'],
+  ['$script:AutoSelfTestJson = ', 'caa17487ceb0d8c3'],
+  ['$script:AutoPlan = ', '53a10daddccfdef9'],
+  ['$script:AutoPlanName = ', 'd357bb7eef4bff43'],
+  ['$script:AutoPid = ', '546b925eb4041c9e'],
+  ['$script:AutoRestartN = ', '3affdddfbcc85a7f'],
+  ['$script:AutoUiN = ', '4fc2e2acef94452e'],
+  ['$script:AutoCheckN = ', 'c011424de83a0c38'],
+  ['$script:AutoStart = ', '3cfe1e9ea53ae598'],
+  ['$script:AutoNow = ', '81c9d49ba84c2757'],
+  ['$script:AutoResults = ', 'b5aff2f9962ff18c'],
+  ['$script:AutoCurrent = ', 'dde7092e7fdb753e'],
+  ['$script:AutoStarted = ', 'b46195a080a40b3f'],
+  ['$script:AutoWritten = ', '95cba310427cc446'],
+  ['$script:AutoFailWhy = ', '207763da06b9bf1e'],
+  ['$script:AutoExit = ', 'ea512705d5ec6595'],
+  ['$script:AutoShapeRe = ', '1c0c136a83ed3897'],
+  ['$script:AutoKeep = ', '20f23f84c609963b'],
+  ['$script:AutoTapFloorPx = ', '7b9ba8dc9edc3eb7'],
+  ['$script:AutoKeepMarker = ', '15f23bfa4e57cff4']
+];
+export const WALKAUTO_DRV_RM = "if ($script:Mode -eq 'auto') { try { [void](Invoke-Shell ('rm -f ' + $script:PhoneUi)) } catch { } }";   // exactly two: Restore-Phone and Invoke-Preflight
+export const WALKAUTO_DISPATCH_NEW = "if ($script:Mode -eq 'calibrate') { Invoke-Calibrate }\n    elseif ($script:Mode -eq 'auto') { Invoke-AutoRun }\n    else { Invoke-Walk }";
+export const WALKAUTO_DISPATCH_BASE = "if ($script:Mode -eq 'calibrate') { Invoke-Calibrate } else { Invoke-Walk }";
+// The allowlist part of walkauto, put back to the base for the views that do NOT leave the allowlist functions out (pins-photo1a c8; o1 here excludes them and o3 holds them exactly): the two ui lines of ShellAllow and the four FramePoll
+// entries of PipedCmds are dropped (each once), Test-ShellAllowed's LogPull branch (four statements) and Assert-AdbCommand's pull line (two statements) are replaced by their one base statement.
+export const WALKAUTO_DRV_ALLOW = ["'^uiautomator dump /data/local/tmp/adbwalk-ui\\.xml\\z',", "'^rm -f /data/local/tmp/adbwalk-ui\\.xml\\z',", "'^umask 077\\z',", "$script:FramePoll['autostart'],", "$script:FramePoll['autoword'],", "$script:FramePoll['automediaword'],", "$script:FramePoll['automemlean'],"];
+export const WALKAUTO_PUTBACK = [
+  [["if ($rest -cmatch '^([0-9]{1,9}) ') {", '$pullPid = $Matches[1]', 'return ((Test-Ordinal $Cmd (Get-LogPullCmd $pullPid)) -or (Test-Ordinal $Cmd (Get-AutoPullCmd $pullPid)))', '}'], ["if ($rest -cmatch '^([0-9]{1,9}) ') { return (Test-Ordinal $Cmd (Get-LogPullCmd $Matches[1])) }"]],
+  [["if (Test-Ordinal $A[1] $script:PhoneUi) { $ok = ($A.Count -eq 3 -and (Test-UiPullTarget $A[2])) }", 'else { $ok = ($A.Count -eq 3 -and $known -and (Test-LocalPullTarget $A[2])) }'], ['$ok = ($A.Count -eq 3 -and $known -and (Test-LocalPullTarget $A[2]))']],
+];
+export function stripWalkauto(dCode) {
+  let d = dCode;
+  for (const n of WALKAUTO_DRV_FNS) { const w = fnWhole(d, n); d = w ? d.replace(w, '') : d + '\n#MISSING ' + n; }
+  for (const b of WALKAUTO_DRV_TABLES) d = cutBlock(d, b);
+  for (const b of WALKAUTO_DRV_BLOCKS) d = cutBlock(d, b);
+  d = d.includes(WALKAUTO_DISPATCH_NEW) ? d.replace(WALKAUTO_DISPATCH_NEW, WALKAUTO_DISPATCH_BASE) : d + '\n#MISSING the auto dispatch';
+  const dl = d.split('\n');
+  const rm = dl.map((l, j) => (l.trim() === WALKAUTO_DRV_RM ? j : -1)).filter((j) => j >= 0);
+  if (rm.length === 2) { dl.splice(rm[1], 1); dl.splice(rm[0], 1); } else dl.push('#MISSING ' + WALKAUTO_DRV_RM);
+  for (const a of WALKAUTO_DRV_EXACT) { const j = dl.map((l, i) => (l.trim() === a ? i : -1)).filter((i) => i >= 0); if (j.length === 1) dl.splice(j[0], 1); else dl.push('#MISSING ' + a); }
+  for (const [a, h] of WALKAUTO_DRV_LINES) { const j = dl.findIndex((l) => l.trim().startsWith(a)); if (j >= 0 && sha(dl[j].trim()).slice(0, 16) === h) dl.splice(j, 1); else dl.push('#MISSING ' + a); }
+  for (const a of WALKAUTO_DRV_ALLOW) { const j = dl.map((l, i) => (l.trim() === a ? i : -1)).filter((i) => i >= 0); if (j.length === 1) dl.splice(j[0], 1); else dl.push('#MISSING ' + a); }
+  for (const [nw, bs] of WALKAUTO_PUTBACK) {
+    const hits = dl.map((l, i) => i).filter((i) => nw.every((x, k) => (dl[i + k] || '').trim() === x));
+    if (hits.length === 1) dl.splice(hits[0], nw.length, ...bs); else dl.push('#MISSING ' + nw[0]);
+  }
+  return dl.join('\n');
+}
 export const NEW_DRV_FNS = ['Invoke-HistorySeedStep', 'Invoke-HistorySeedRestart', 'Invoke-HistorySeedRep', 'Invoke-CalAccountScroll', 'Invoke-CalHubBack', 'Clear-CalAccountPng', ...MEMTOUR_DRV_FNS];   // + memtour (see above)
 export const DRV_BLOCKS = ["if ($PSBoundParameters.ContainsKey('HistorySeed')) {", "if (-not (Get-ScreenGap 'accountScrolled') -and -not (Get-TapGap 'accountDownloads')) {", ...MEMTOUR_DRV_BLOCKS];   // the -HistorySeed usage block; the load-time refusal of a weak accountScrolled (review round 1 m4)
 export const ADDED_DRV = [   // single driver lines (found by their start, so a mutated added line is still removed: o1 is about the OLD statements)
@@ -223,7 +308,7 @@ export const PAR_BLOCKS = ['if ($histSeedK -ge 0) {', ...MEMTOUR_PAR_BLOCKS];
 // The text of both scripts WITHOUT this batch: its added parts removed, its two changed lines put back to the base form. Indentation and
 // everything else of the old statements is kept (comments are dropped by code()), so an OLDER pin (photo1a c8) can run its own removal on it.
 export function stripText(drv, par) {
-  const tf = stripTourfix(code(drv), code(par));   // re-based for tourfix: its parts out first (the text of the memtour tree, comments dropped)
+  const tf = stripTourfix(stripWalkauto(code(drv)), code(par));   // re-based for tourfix: its parts out first (the text of the memtour tree, comments dropped)
   let d = tf.d;
   for (const n of NEW_DRV_FNS) { const w = fnWhole(d, n); d = w ? d.replace(w, '') : d + '\n#MISSING ' + n; }
   for (const b of DRV_BLOCKS) d = cutBlock(d, b);
@@ -453,7 +538,7 @@ export default async function (h) {
   const at = (s) => D.indexOf(s);
   const h1 = {
     found: hsBlock.length > 0 && paramBlock.length > 0,
-    paramLast: (() => { const pl = stm(paramBlock); return pl[pl.length - 1] === '[string[]]$HistorySeed' && pl[pl.length - 2] === '[string[]]$SeedIndex,'; })(),   // review round 1 n5: -HistorySeed is the LAST parameter
+    paramLast: (() => { const pl = stm(paramBlock); return pl.length >= 4 && pl[pl.length - 4] === '[string[]]$HistorySeed,' && pl[pl.length - 5] === '[string[]]$SeedIndex,' && pl[pl.length - 3] === '[string]$Plan,' && pl[pl.length - 2] === '[switch]$SelfTest,' && pl[pl.length - 1] === '[switch]$KeepUiRead'; })(),   // review round 1 n5: -HistorySeed is the LAST parameter; re-based by walkauto: it is the last OLD parameter, followed by exactly -Plan, -SelfTest, -KeepUiRead (the comma moved to it; the block of the -HistorySeed usage is unchanged)
     stringArray: /\[string\[\]\]\$HistorySeed\b/.test(paramBlock) && !/\[int\[?\]?\]?\$HistorySeed/.test(D) && count(D, '$HistorySeed') === 2,
     noCalibrate: hb[1] === "if ($Calibrate) { Exit-Usage '-HistorySeed cannot be used with -Calibrate' }",
     oneNumberRegex: histRe === '\\A[0-9]{1,2}\\z' && hb.includes("$histText = (@($HistorySeed) | ForEach-Object { [string]$_ }) -join ','"),
@@ -704,7 +789,7 @@ export default async function (h) {
   // exact trimmed text, its number of occurrences, and the SHA-256 of the two statements around it (a moved line changes its context).
   const HELD = {
     drv: [
-    ["[string[]]$HistorySeed", ["5844618caabc25b7"]],
+    ["[string[]]$HistorySeed,", ["350471be96df76ce"]],   // re-based by walkauto: the line gained its comma (three parameters follow) and its context is now `[string[]]$SeedIndex,` / `[string]$Plan,` (350471be...); the text and the count are otherwise unchanged
     ["$script:HistSeedIdx = -1", ["b8217b09e50647e3"]],
     ["$script:HistorySeedStep = ''", ["21ff2ca24b381945"]],
     ["$script:CalHubSwipe = 'input swipe 540 2000 540 400 150'", ["820aa6c84588e30c"]],
@@ -722,7 +807,7 @@ export default async function (h) {
     ["if (@(Get-Field (Get-Field (Get-Field $script:Cfg 'screens') 'accountScrolled') 'probes').Count -gt 16) { Exit-Usage 'a52s.json screens.accountScrolled has more than 16 probes' }", ["67cf3bfcee068036"]],
     ["if ($null -ne (Get-Field (Get-Field $script:Cfg 'screens') 'accountScrolled') -and (Get-ScreenGap 'accountScrolled')) { Exit-Usage ('a52s.json screens.accountScrolled is invalid (' + (Get-ScreenGap 'accountScrolled') + '): fix it, or remove the key (only an absent key keeps the calibrate picture)') }", ["d3aac8d73831a151"]],
     ["Clear-CalAccountPng", ["dc805d1d3aa2d873"]],
-    ["[string[]]$SeedIndex,", ["f620d2e069b85e11"]],
+    ["[string[]]$SeedIndex,", ["35e0396058681673"]],   // re-based by walkauto: only the context hash moved f620d2e0... -> 35e03960... (the next statement is now `[string[]]$HistorySeed,`); the text and the count are unchanged
     ["elseif ($s -eq 'downloads') { $sum += $n * ((3 * $t['scrollSettleMs'] + 3 * $t['tabSettleMs']) / 1000 + 19) }", ["1b71578c364cd419"]],
     ["foreach ($tn in @('tabAccount', 'tabChats')) { if (-not $gapDl) { $gapDl = Get-TapGap $tn } }", ["4e0c6040229d4f9b"]],
     // ★ memtour re-base (2026-11-28; after a look at the diff): this line is the one CHANGED old line that m1 holds by text — the first pattern takes ONE more step name, `|mem-tour` after `open-seed` (the tour's check PNGs); the other two patterns and the context are unchanged
@@ -817,15 +902,22 @@ export default async function (h) {
   // the two memtour ShellAllow statements (trimmed, with the trailing comma), the ONLY command shapes this batch adds: the memtag intent (s0 .. s5, gc 1 only as the tail) and the HIDDEN trim
   const MEMTOUR_ALLOW_TAG = "('^am start -n ' + $ce + ' --es memtag s[0-5]( --es gc 1)?\\z'),";
   const MEMTOUR_ALLOW_HIDDEN = "('^am send-trim-memory ' + $pe + ' HIDDEN\\z'),";
+  // walkauto round 2: + exactly ONE more ShellAllow statement, the piece `'^umask 077\z',` (the screen read is ONE command `umask 077; rm -f <ui file>; uiautomator dump <ui file>`, the Developer-page screenshot is `umask 077; screencap -p <shot>`; each piece must pass its own line)
+  const WALKAUTO_ALLOW = ["'^uiautomator dump /data/local/tmp/adbwalk-ui\\.xml\\z',", "'^rm -f /data/local/tmp/adbwalk-ui\\.xml\\z',", "'^umask 077\\z',", "$script:FramePoll['autostart'],", "$script:FramePoll['autoword'],", "$script:FramePoll['automediaword'],", "$script:FramePoll['automemlean'],"];
+  const WALKAUTO_SA = [["if ($rest -cmatch '^([0-9]{1,9}) ') {", '$pullPid = $Matches[1]', 'return ((Test-Ordinal $Cmd (Get-LogPullCmd $pullPid)) -or (Test-Ordinal $Cmd (Get-AutoPullCmd $pullPid)))', '}'], ["if ($rest -cmatch '^([0-9]{1,9}) ') { return (Test-Ordinal $Cmd (Get-LogPullCmd $Matches[1])) }"]];
+  const WALKAUTO_AA = [["if (Test-Ordinal $A[1] $script:PhoneUi) { $ok = ($A.Count -eq 3 -and (Test-UiPullTarget $A[2])) }", 'else { $ok = ($A.Count -eq 3 -and $known -and (Test-LocalPullTarget $A[2])) }'], ['$ok = ($A.Count -eq 3 -and $known -and (Test-LocalPullTarget $A[2]))']];
+  const waBack = (st, [nw, bs]) => { const hits = st.map((x, i) => i).filter((i) => JSON.stringify(st.slice(i, i + nw.length)) === JSON.stringify(nw)); return hits.length === 1 ? st.slice(0, hits[0]).concat(bs, st.slice(hits[0] + nw.length)) : ['#MISSING the walkauto lines']; };
   const o3 = {
     found: allowFn.length > 0,
     // ★ walktools2 re-base (2026-11-23): Test-ShellAllowed, Assert-AdbCommand and Get-LogPullCmd stay byte-identical to the base; Initialize-Allowlist = the base + exactly ONE statement, `$script:WatchEventsCmd,` (once): without that line its statements hash to the base value again (the exact string of the command is held by pins-walktools2/b-coldwatch k1)
     // ★ tourfix re-base (after a look at `git diff e2cc4ca9 -- scripts/device/adb-walk.ps1`): Test-ShellAllowed = the base + exactly the 8 statements of the `p=` branch (TOURFIX_SA_BRANCH) right after the printable-ASCII check; without them it hashes to the base value again (the tour pull command itself: pins-tourfix/a-pull p1 / p2)
-    allowlistFrozen: ['Assert-AdbCommand', 'Get-LogPullCmd'].every((n) => fnSha(DRV, n) === BASE_FN_SHA[n])
-      && (() => { const st = fnStm(code(DRV), 'Test-ShellAllowed'); const k = st.indexOf("if ($Cmd -cmatch '[^\\x20-\\x7E]') { return $false }"); return k > 0 && JSON.stringify(st.slice(k + 1, k + 1 + TOURFIX_SA_BRANCH.length)) === JSON.stringify(TOURFIX_SA_BRANCH) && sha(st.slice(0, k + 1).concat(st.slice(k + 1 + TOURFIX_SA_BRANCH.length)).join('\n')) === BASE_FN_SHA['Test-ShellAllowed']; })()
+    // ★ walkauto re-base (after a look at the diff): Get-LogPullCmd stays byte-identical; Assert-AdbCommand's pull line and Test-ShellAllowed's LogPull branch are put back to their base text (WALKAUTO_AA_* / WALKAUTO_SA_*, the named walkauto lines: the ui file goes to Test-UiPullTarget, every other file to the unchanged Test-LocalPullTarget; the state pull Get-AutoPullCmd is accepted next to Get-LogPullCmd for the same pid) before the base hash is compared; Initialize-Allowlist = the above + exactly SEVEN more statements, each once (the two ui lines and the `umask 077` piece of ShellAllow, the four FramePoll entries of PipedCmds)
+    allowlistFrozen: fnSha(DRV, 'Get-LogPullCmd') === BASE_FN_SHA['Get-LogPullCmd']
+      && (() => { const st = waBack(fnStm(code(DRV), 'Assert-AdbCommand'), WALKAUTO_AA); return sha(st.join('\n')) === BASE_FN_SHA['Assert-AdbCommand']; })()
+      && (() => { const st = fnStm(code(DRV), 'Test-ShellAllowed'); const k = st.indexOf("if ($Cmd -cmatch '[^\\x20-\\x7E]') { return $false }"); return k > 0 && JSON.stringify(st.slice(k + 1, k + 1 + TOURFIX_SA_BRANCH.length)) === JSON.stringify(TOURFIX_SA_BRANCH) && sha(waBack(st.slice(0, k + 1).concat(st.slice(k + 1 + TOURFIX_SA_BRANCH.length)), WALKAUTO_SA).join('\n')) === BASE_FN_SHA['Test-ShellAllowed']; })()
       // ★ memtour re-base (2026-11-28; after a look at `git diff e3d69266 -- scripts/device/adb-walk.ps1`): Initialize-Allowlist = the base + exactly THREE statements, each once: `$script:WatchEventsCmd,` (walktools2) and the two memtour ShellAllow strings below; without them its statements hash to the base value again
       // ★ tourfix re-base (after a look at the diff): + exactly ONE more statement, the rm line of the two tour pull files (TOURFIX_RM_ALLOW), once
-      && (() => { const st = fnStm(code(DRV), 'Initialize-Allowlist'); const ADDED = ['$script:WatchEventsCmd,', MEMTOUR_ALLOW_TAG, MEMTOUR_ALLOW_HIDDEN, TOURFIX_RM_ALLOW]; return ADDED.every((a) => st.filter((l) => l === a).length === 1) && sha(st.filter((l) => !ADDED.includes(l)).join('\n')) === BASE_FN_SHA['Initialize-Allowlist']; })(),
+      && (() => { const st = fnStm(code(DRV), 'Initialize-Allowlist'); const ADDED = ['$script:WatchEventsCmd,', MEMTOUR_ALLOW_TAG, MEMTOUR_ALLOW_HIDDEN, TOURFIX_RM_ALLOW, ...WALKAUTO_ALLOW]; return ADDED.every((a) => st.filter((l) => l === a).length === 1) && sha(st.filter((l) => !ADDED.includes(l)).join('\n')) === BASE_FN_SHA['Initialize-Allowlist']; })(),
     newCommandsOnlyKnown: (() => {
       const cmds = [...(newBody + fnD('Invoke-CalAccountScroll') + fnD('Invoke-CalHubBack')).matchAll(/Invoke-(?:Shell|ShellReq|CalInput)[^\n]*?\(?'((?:am|input|logcat|date)[^']*)'/g)].map((m) => m[1]);
       return cmds.length > 0 && cmds.every((c) => !/^(am force-stop|pm |rm |kill|input text|settings)/.test(c));
@@ -850,7 +942,7 @@ export default async function (h) {
   const paramNames = (t) => { const i = t.indexOf('\nparam('); if (i < 0) return []; const e = t.indexOf('\n)\n', i); return [...t.slice(i, e < 0 ? undefined : e).matchAll(/^\s*\[[A-Za-z.]+(?:\[\])?\]\s*\$([A-Za-z_][A-Za-z0-9_]*)/gm)].map((m) => m[1]); };
   const shadows = (raw, txt) => paramNames(raw).filter((n) => new RegExp('\\$script:' + n + '(?![A-Za-z0-9_])', 'i').test(txt) || new RegExp('^\\$' + n + '\\s*=', 'im').test(txt));
   const p1 = {
-    driverParams: paramNames(DRV).join() === 'Serial,Apk,Steps,Repeats,Calibrate,KillRenderer,Flags,SeedIndex,HistorySeed',
+    driverParams: paramNames(DRV).join() === 'Serial,Apk,Steps,Repeats,Calibrate,KillRenderer,Flags,SeedIndex,HistorySeed,Plan,SelfTest,KeepUiRead',   // re-based by walkauto: the batch appends exactly -Plan (string), -SelfTest (switch), -KeepUiRead (switch) after -HistorySeed; the rule (no script-scope variable has the name of a parameter) holds: the state of the mode is $script:AutoPlan / $script:AutoPlanName, never $script:Plan
     parserParams: paramNames(PAR).join() === 'RunDir,Compare,Hand',   // re-based for memtour (after a look at the diff): the parser gains exactly the parameters -Compare (string) and -Hand (switch)
     driverNoShadow: shadows(DRV, D).length === 0,
     parserNoShadow: shadows(PAR, P).length === 0,

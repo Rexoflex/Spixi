@@ -1,0 +1,14 @@
+{ "schema": 1, "batch": "mediagate2", "cards": [
+  { "id": "A-BUILD", "rows": {},
+    "expect": [ "[FLAGS] mediagate autoword=1", "[FLAGS] mediaword settings=1 resend=1", "[P1] flags memlean memcollect=1 cachetrim=1 invskipblock=1" ] },
+  { "id": "A-SW-OFF", "rows": { "mediaautoword": 0, "mediasettings": 0, "mediaresend": 0 },
+    "expect": [ "[FLAGS] mediagate autoword=0", "[FLAGS] mediaword settings=0 resend=0" ] },
+  { "id": "A-SW-ON", "rows": { "mediaautoword": 1, "mediasettings": 1, "mediaresend": 1 },
+    "expect": [ "[FLAGS] mediagate autoword=1", "[FLAGS] mediaword settings=1 resend=1" ] },
+  { "id": "A-TOUR-OFF-SW", "rows": { "memcollect": 0, "cachetrim": 0, "invskipblock": 0 },
+    "expect": [ "[P1] flags memlean memcollect=0 cachetrim=0 invskipblock=0" ] },
+  { "id": "A-TOUR-ON-SW", "rows": { "memcollect": 1, "cachetrim": 1, "invskipblock": 1 },
+    "expect": [ "[P1] flags memlean memcollect=1 cachetrim=1 invskipblock=1" ] },
+  { "id": "A-END-1", "rows": { "mediaautoword": 1, "mediasettings": 1, "mediaresend": 1, "memcollect": 1, "cachetrim": 1, "invskipblock": 1, "s20g": 1 },
+    "expect": [ "[FLAGS] mediagate autoword=1", "[FLAGS] mediaword settings=1 resend=1", "[P1] flags memlean memcollect=1 cachetrim=1 invskipblock=1", "[FLAGS] s20g=1" ] }
+] }

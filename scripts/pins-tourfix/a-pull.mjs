@@ -101,8 +101,8 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 // ── the frozen base values (e2cc4ca9; the same method as pins-memtour/b-walk: trimmed non-empty lines of the brace-matched body, comments dropped) ──
 export const BASE = {
   'Get-LogPullCmd': '11401bdd230fe9d0245955048f6d99162e4a75fb17b2646b4f8d89fb7dcc56e1', 'Save-Log': 'fa18a650472b10cf3be9f0b1f782b7ca4c25db63bffaa0cdd5710075dc6d37d3',
-  'Test-LocalPullTarget': '5e7530be71bd6891ea4d8af5d4b29c9db88a428e96e7b5bb193c411053b07668', 'Assert-AdbCommand': '6907f808b2b25b6d46feb2973ad67a10649c48b724df88a17ebb69cf548e3ca6',
-  piped: '8b71f3ef2eeaabfa1eda70b74f4d7029bdca737cb029f80d1256e89aa02895e8',
+  'Test-LocalPullTarget': '5e7530be71bd6891ea4d8af5d4b29c9db88a428e96e7b5bb193c411053b07668', 'Assert-AdbCommand': '98bb3adbea326492f87258383668f840741a2e1e5f69c7599dafe3173ee391ef', // re-based by walkauto: THIS VALUE IS THE WALKAUTO TREE'S, NOT THE BASE'S (the constant keeps its name BASE; the base value of this function is 6907f808...): the pull branch of Assert-AdbCommand now sends the phone file adbwalk-ui.xml to Test-UiPullTarget (a ui-NN.xml of the run folder) and every other file still to Test-LocalPullTarget (byte-identical); the old pull rule holds
+  piped: '9f402ea1c24da7baa463f1132b6e907c7cef4c74bd440a5e2e80a0e1e9ec2024', // re-based by walkauto: THIS VALUE IS THE WALKAUTO TREE'S, NOT THE BASE'S (the base value is 8b71f3ef...): PipedCmds = the base list + exactly the four count polls FramePoll autostart / autoword / automediaword / automemlean (each `| grep -c -e ...`, a count only); no entry removed or changed
   '$script:LogRe ': '496b7254ecc65bd682a6981ef64d24a12010deb4e29fa828f7612a814b2f1251', '$script:LogPullPrefix ': 'df5727deb1033f2bd896620e46cbb56434b02425f282832cc6e211ac87f9fea6',
   '$script:LogPullSuffix ': 'ad1bc80ab342a4e0762f7f2e763ebd9ab173eb8cbb5db56ff77d76cfff2c9b79', '$script:PhoneShot ': 'a84e818f12d4e704bf7a8d477766081b3968ce4878f2570a655491ce0f688623',
   '$script:PhoneLog ': 'e21b69ef839bd97dea5bb1fb89abbb262430c23d427cfc9c1cec2f044be29587', '$script:PhoneFiles ': '7520645693e5e11429a53119fb4e781a2399c98a318a35607a3f44e8a3533ab9',

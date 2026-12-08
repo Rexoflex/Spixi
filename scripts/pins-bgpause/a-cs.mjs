@@ -181,7 +181,18 @@ export default async function (h) {
   /* a2 the switch-OFF path */
   {
     const guard = /if \(SPIXI\.NetPauseFlags\.Pause(?: && !SPIXI\.NetPauseAndroid\.visible\(activity\))?\) SPIXI\.NetPauseAndroid\.Driver\.(?:onActivityCreate\(\)|onResume\(\)|onBackground\("(?:screen|start)"\));/g;
-    const off = (sig) => nz(body(MP, sig).replace(guard, ''));
+    /* CodeQL js/incomplete-multi-character-sanitization (pull request 42): the strip repeats until nothing changes (the shape of
+       scripts/lib/strip-xml-comments.mjs, DECISIONS 2307). On the repo's files one pass already removes every guarded line, so the
+       text and the rule are the same; a cut that joins its two sides into a new guarded line is removed too. */
+    const off = (sig) => {
+      let s = body(MP, sig);
+      let prev;
+      do {
+        prev = s;
+        s = s.replace(guard, '');
+      } while (s !== prev);
+      return nz(s);
+    };
     const lines = raw('Spixi/MauiProgram.cs').split('\n');
     const guardLine = /^\s*if \(SPIXI\.NetPauseFlags\.Pause(?: && !SPIXI\.NetPauseAndroid\.visible\(activity\))?\) SPIXI\.NetPauseAndroid\.Driver\.(?:onActivityCreate\(\)|onResume\(\)|onBackground\("screen"\));\s*(?:\/\/.*)?$/;
     const regLine = /^\s*android\.OnApplicationCreate\(app => \{ if \(SPIXI\.NetPauseFlags\.Pause\) SPIXI\.NetPauseAndroid\.Driver\.onBackground\("start"\); \}\);\s*(?:\/\/.*)?$/;

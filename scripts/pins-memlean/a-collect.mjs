@@ -88,7 +88,18 @@ export default async function (h) {
   const maui = rd(MAUI_F);
   /* re-based: the network pause switch's guarded lines (one in OnResume right after onResume(), one in OnPause right before onPause()) (the OnPause one also guarded by `&& !SPIXI.NetPauseAndroid.visible(activity)`) are taken out before the
      comparison; the rule is unchanged (the old statements in order, the memory call first / last) and the place of those lines is held by the source pin of the network pause hooks */
-  const ours = (t) => norm(t.replace(/if \(SPIXI\.NetPauseFlags\.Pause(?: && !SPIXI\.NetPauseAndroid\.visible\(activity\))?\) SPIXI\.NetPauseAndroid\.Driver\.(?:onResume\(\)|onBackground\("screen"\));/g, ''));
+  /* CodeQL js/incomplete-multi-character-sanitization (pull request 42): the strip repeats until nothing changes (the shape of
+     scripts/lib/strip-xml-comments.mjs, DECISIONS 2307). On the repo's files one pass already removes both lines, so the text and the
+     rule are the same. */
+  const ours = (t) => {
+    let s = t;
+    let prev;
+    do {
+      prev = s;
+      s = s.replace(/if \(SPIXI\.NetPauseFlags\.Pause(?: && !SPIXI\.NetPauseAndroid\.visible\(activity\))?\) SPIXI\.NetPauseAndroid\.Driver\.(?:onResume\(\)|onBackground\("screen"\));/g, '');
+    } while (s !== prev);
+    return norm(s);
+  };
   const pause = ours(blockAt(maui, maui.indexOf('android.OnPause((activity) =>')));
   const resume = ours(blockAt(maui, maui.indexOf('android.OnResume((activity) =>')));
   const PAUSE = '{ Logging.info("Android OnPause - app going to background"); App.isInForeground = false; SPIXI.CoreMessageWriter.writeArrivalsNow(); IxianHandler.localStorage?.flush(); Node.pause(); SPIXI.BackgroundMemory.onPause(); }';

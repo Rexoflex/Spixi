@@ -154,4 +154,28 @@ public class SwitchRowTests
         }
         Assert.AreEqual(6, Array.FindIndex(SwitchRowRules.Rows, r => r.Name == "unobservedlimit"), "the seventh row: the 7th digit of the positions argument");
     }
+
+    [TestMethod]
+    public void eight_rows_devpage_reader_absent()
+    {
+        // merge train 5: DevPage's reader over the merged table — an absent key shows the switch's own default: ON for the seven
+        // rows whose switch is absent = ON (unobservedlimit included, as idlefix says), OFF only for netpause (default OFF)
+        Assert.AreEqual(8, SwitchRowRules.Rows.Length, "eight rows");
+        Assert.AreEqual(6, Array.FindIndex(SwitchRowRules.Rows, r => r.Name == "unobservedlimit" && r.Key == UnobservedFlags.RateLimitKey), "unobservedlimit is the 7th row");
+        Assert.AreEqual(7, Array.FindIndex(SwitchRowRules.Rows, r => r.Name == "netpause" && r.Key == NetPauseFlags.PauseKey), "netpause is the 8th row");
+        for (int i = 0; i < SwitchRowRules.Rows.Length; i++)
+        {
+            Assert.AreEqual(SwitchRowRules.Rows[i].Name == "netpause" ? 0 : 1, NetPauseFlags.rowAbsent(SwitchRowRules.Rows[i].Key), SwitchRowRules.Rows[i].Name + ": its absent value");
+        }
+        withCleanKeys(() =>
+        {
+            string[] got = SwitchRowRules.positionsArg(devRead).Split(',');
+            Assert.AreEqual(8, got.Length, "one digit per row");
+            for (int i = 0; i < got.Length; i++)
+            {
+                Assert.AreEqual(SwitchRowRules.Rows[i].Name == "netpause" ? "0" : "1", got[i], SwitchRowRules.Rows[i].Name + " absent → its digit");
+            }
+            Assert.AreEqual("1", got[6], "the absent unobservedlimit row shows ON");
+        });
+    }
 }

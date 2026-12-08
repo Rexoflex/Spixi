@@ -10,7 +10,8 @@ P141 stays empty). The main chat gives the next block; it writes the next prompt
   batch rides merge train 5 with `idlefix` (ruling #2345 (2)); the compare link for reading:
   `https://github.com/Rexoflex/Spixi/compare/redesign/frontend...work/bgpause?expand=1`.
 - CI (`redesign-ci`): runs on the train's pull request.
-- Smoke: the committed tree — `smoke test CLEAN — 8195 pass` (= 8181 + 14; the runs: `docs/review-brief-bgpause.md` § 5) ·
+- Smoke: 8195 rows (= 8181 + 14) — `smoke test CLEAN — 8195 pass` on `139bd566`; on the final tree `93fa968f` 8194 ✓ + the known
+  late-run timing row `pins-fixb1/f-scrollbar` (the module alone `RESULT pass=7 fail=0` 2 / 2, #2313; `docs/review-brief-bgpause.md` § 5) ·
   cloud twin, `npm ci` → jsdom 29.1.1, `../Ixian-Core` @ `097341a`, .NET SDK 10.0.115, `TZ=America/Los_Angeles` · CSH **1176**
   (= 1142 + 34).
 - Checks: `build-shells --check` ✓ · `build-locales --check` ✓ · `size-check` PASS (R2 0 · R5 0 · R6 0); R1 app C# +139 (budget +120, #2367).

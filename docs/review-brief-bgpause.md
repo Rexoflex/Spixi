@@ -203,3 +203,10 @@ Dispositions of round 5 (no code or test file changed after this round; only the
 `NetPauseRules.cs` `2b56a7245217` · `NetPauseAndroid.cs` `eeae3ebf6b04` · `MauiProgram.cs` `025c51f78a10` · `TransferManager.cs`
 `d9397abd0e5b` · `SpixiFlags.cs` `086efd8394ab` · `NetPauseTests.cs` `64fe4d98a2a2` · `a-cs.mjs` `f12ba0847d1d` · `breaks-a.mjs`
 `a823ecfd5636`.
+
+**The final smoke (#1503, once after the last fix):** the committed tree `93fa968f` (2026-12-08 13:23–14:24 UTC, the setup above) —
+8195 rows: 8194 ✓ and ONE ✗, `pins-fixb1/f-scrollbar` row 1c (`threw W.executeUiCommand is not a function`), the known late-run
+timing row (#2226, #2313); the module alone `RESULT pass=7 fail=0` two times of two on `93fa968f`. The batch does not change that
+module or `settings.html`. Since the last CLEAN line (`smoke test CLEAN — 8195 pass` on `139bd566`) the smoke modules changed only in
+`pins-bgpause/a-cs.mjs` (row a6, the same row count; `a-cs` + `b-note` alone `RESULT pass=14 fail=0`). Both `--check` gates ✓;
+`size-check` PASS; CSH `pass=1176 fail=0`.

@@ -64,3 +64,13 @@ changed files of the tree match `r5` byte for byte except `docs/templates/walk-s
 
 Full smoke on the final tree: `smoke test CLEAN — 8194 pass` (= 8181 + 13; the run before it on the same code had one timing miss, `pins-fixb1/f-scrollbar`, green alone 2 / 2). By hand on the final tree: `b-auto-run: 62 / 62 ok` (reader P5);
 the 13 in-smoke walk modules `RESULT pass=151 fail=0`.
+
+## 5a · A change after CLEAN (#2385)
+Pull request 41 (head `54810a65`): CodeQL found three new high alerts in this batch's test scripts — `scripts/pins-walkauto/a-auto.mjs:241`
+(twice: the two replace calls escaped `[` and `]` but not a backslash) and `scripts/pins-walkauto/b-auto-run.mjs:809` (`/^am |uiautomator/`,
+misleading precedence). Fixed in commit `68623e3`, nothing dismissed, `.github` untouched: one escape class `[\\[\]]` in a-auto and in
+`fixtures/contract.mjs`; c37 = `startsWith('am ') || includes('uiautomator')` (a command that only contains uiautomator still counts).
+`adb-walk.ps1` unchanged (`746429f0…`). Evidence: old = new on every sample and all 11 shapes; break (`]` out of the class) → a-auto w3 / w4
+red; a-auto 13 / 13; `b-auto-run: 62 / 62 ok`; fresh read-only Claude Opus reader on `68623e3`: **CLEAN** (0 MAJOR · 0 MINOR · 2 NITs, no
+change: the comments still say "[ and ] escaped"; a backslash dropped from the class leaves the pins green, as no shape holds one);
+full smoke `smoke test CLEAN — 8194 pass`.

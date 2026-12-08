@@ -711,7 +711,7 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2323 | The review (#46). |
 | #2324 | Session `mediagate2` — the record (the first run stopped on the Fable limit; resumed from the saved patches). |
 
-### Session walkauto (`walkauto`, 2026-12-08, #2376–#2384, L387–L388, P142) — the adb walk's automatic cards (tooling)
+### Session walkauto (`walkauto`, 2026-12-08, #2376–#2385, L387–L388, P142) — the adb walk's automatic cards (tooling)
 | Row | Rule |
 |---|---|
 | #2376 | `adb-walk.ps1 -Plan`: a Developer row is found by its exact label in a screen read and proven by the app's own state line after a restart (the read holds no switch state); three fixed navigation texts; Developer mode off = one stop line. |
@@ -723,3 +723,4 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2382 | Eight old walk pins re-based, rule unchanged. |
 | #2383 | The review (#46). |
 | #2384 | Session `walkauto` — the record. |
+| #2385 | A change after CLEAN: three CodeQL alerts of the walk pins fixed (pull request 41); fresh reader CLEAN; smoke 8194. |

@@ -1,7 +1,7 @@
 # Handoff 2026-12-08 — walkauto: the adb walk's automatic cards (DELIVERED, NO WALK — tooling)
 
-File name: `docs/handoff-2026-12-08-walkauto.md`. Read this FIRST, then DECISIONS #2376–#2384. Number block of this session:
-#2376–#2385 (used: #2376–#2384; #2385 stays empty) · lessons L387–L388 (used: both) · packet P142 (used).
+File name: `docs/handoff-2026-12-08-walkauto.md`. Read this FIRST, then DECISIONS #2376–#2385. Number block of this session:
+#2376–#2385 (used: all, #2385 = the CodeQL fix after CLEAN) · lessons L387–L388 (used: both) · packet P142 (used).
 The main chat gives the next block; it writes the next prompt.
 
 ## 0 · State
@@ -9,7 +9,8 @@ The main chat gives the next block; it writes the next prompt.
   the push) · push: made AFTER the last commit, each commit read back through the GitHub API (#1546 (3)) · pull request: Damir opens it
   with the compare link `https://github.com/Rexoflex/Spixi/compare/redesign/frontend...work/walkauto?expand=1` (the title and the
   description to paste are in `claude/session-walkauto-status.md`) · merge = Damir (a merge commit, #1505).
-- CI (`redesign-ci`): not run at the time of this commit — it runs on the pull request that Damir opens.
+- CI: pull request 41 (head `54810a65`): CodeQL found three high alerts in the walk pins → fixed after CLEAN in `68623e3` (#2385; a fresh
+  reader CLEAN; smoke 8194); the two Mac jobs were cancelled for GitHub capacity. `redesign-ci` runs again on the new head.
 - Smoke: the final tree `smoke test CLEAN — 8194 pass` (= 8181 + 13 of `pins-walkauto/a-auto`) · cloud twin, `npm ci` → jsdom 29.1.1,
   `../Ixian-Core` @ `097341a`, .NET SDK 10.0.115, pwsh 7.4.6, `TZ=America/Los_Angeles` · CSH 1142 (no C# changed).
   By hand (pwsh 7.4.6, Linux): `node scripts/pins-walkauto/b-auto-run.mjs --pwsh pwsh` → `b-auto-run: 62 / 62 ok`; `pins-tourfix/b-tour-run` 17 / 17.

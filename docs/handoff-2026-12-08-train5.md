@@ -16,6 +16,11 @@ line of its own.
   `--check` gates, cs-syntax-check 320 files, the break runners as planned, size PASS (R1 app C# +167: idlefix +28 of +30,
   bgpause +139 of +120 — the overrun of 19, #2367, is Damir's to rule at the pull request).
 - Review (#2414): CLEAN at round 2 — `docs/review-brief-train5.md` § 5.
+- A change after CLEAN (the main chat's note on pull request 42, head `d7a69f99`): two CodeQL alerts "Incomplete
+  multi-character sanitization" in `pins-bgpause/a-cs` (`off`) and `pins-memlean/a-collect` (`ours`) fixed in the code by a
+  replace loop until nothing changes (#2307's shape; nothing dismissed) — `1e4dbdd`; breaks as before; `smoke test CLEAN —
+  8223 pass` on `1e4dbdd`; a fresh reader CLEAN (brief § 5a). No app file differs from `d7a69f99`: the build of that head
+  stays valid for the walk.
 - ⚠ C# UNCOMPILED (#2415): idlefix `Spixi/App.xaml.cs` (the handler); bgpause `Spixi/Platforms/Android/NetPauseAndroid.cs`
   and the four lines of `Spixi/MauiProgram.cs` (Android only: the FIRST compile is Damir's Android walk build, T-ABUILD),
   `Spixi/Data/TransferManager.cs`, `Spixi/Pages/Dev/DevPage.xaml.cs`. `redesign-ci` compiles the Windows side first.

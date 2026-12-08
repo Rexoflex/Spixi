@@ -95,3 +95,22 @@ The batches' own code and design (each CLEAN in its own review: idlefix r2, bgpa
   seven re-based files) and NIT-2 (the handoff's "two `=== 7`") → fixed in the verdict commit (docs only).
 - After the security reader's tree `398e8fd` no app file, no file of `scripts/device/**` and no security rule changed:
   `git diff 398e8fd` lists only docs and four pin files (comments, the why text of break a9, break k1).
+
+## 5a · A change after CLEAN (the main chat's note on pull request 42, head `d7a69f99`)
+CodeQL found two new high alerts `js/incomplete-multi-character-sanitization`: `scripts/pins-bgpause/a-cs.mjs:184` (`off`, row
+a2) and `scripts/pins-memlean/a-collect.mjs:91` (`ours`, row a1) — a one-pass replace that takes the guarded network-pause
+lines out of C# source text. Fix `1e4dbdd`: each repeats the same replace until nothing changes (the shape of
+`scripts/lib/strip-xml-comments.mjs`, #2307); the regexes byte-identical; nothing dismissed; only the two pin files changed.
+
+| Check | Result |
+|---|---|
+| The same text on the repo's `MauiProgram.cs` | one pass removes the guarded line of each handler body (3 for `off`, 2 for `ours`); a second pass changes nothing |
+| Pins | `pins-bgpause/a-cs` + `pins-memlean/a-collect` 19 / 19 |
+| Breaks | `pins-bgpause/breaks-a` 76 / 76; the two memlean a1 breaks of its head comment: each `pass=7 fail=1`, only a1 red |
+| Full smoke on `1e4dbdd` | `smoke test CLEAN — 8223 pass` (0 failures) |
+| Round 3: a fresh read-only Claude Opus | CLEAN — MAJOR 0 · MINOR 0 · NIT 2 |
+
+Round-3 NIT-1 (the record said "all 4" for `off`; it sees 3 handler bodies) → fixed in #2414. NIT-2 (the a-cs loop takes the
+regex by a variable, not a literal as the helper does; the flagged call did the same) → kept; the CodeQL run of the push is
+the proof. The reader's note on the meaning: the forms differ only on interleaved guard text; there bgpause a2 (`wholeFile`)
+and a1 (the call count) stay red, so the set of pins is not looser. No app file differs from `d7a69f99`.

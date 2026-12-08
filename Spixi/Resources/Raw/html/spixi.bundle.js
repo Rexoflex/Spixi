@@ -32221,7 +32221,7 @@ function createNotificationsScreen({
   callRingtone = true,           // ★ E-W4 (#1118): matches the C# default (KEY_CALL_RINGTONE = true)
   isDesktop = typeof document === 'object' && document.documentElement.hasAttribute('data-desktop'),
   pushProvider = true,           // ★ P2 (#708): the third-party push opt-out; C# default TRUE
-  platform = '',                 // 'android' | 'ios' | '' — the opt-out COSTS something different on each, and the row says which
+  platform = '',                 // 'android' | 'ios' | '' — the shell passes it; the push note is the same text on both
   capabilities = {},             // { globalNotifications, pushProvider }
   onBack,
   onEnabled, onPreviews, onSounds,   // (next, ctrl) — §9
@@ -32291,11 +32291,9 @@ function createNotificationsScreen({
        only: the OneSignal SDK still initialised and still registered, so a token, device
        metadata and an IP address kept reaching a US third party with notifications off.
        This switch is the genuine choice — off skips the SDK (iOS) / withdraws consent and
-       opts the subscription out (Android). ⚠ THE COST DIFFERS BY PLATFORM AND THE ROW
-       SAYS SO: Android polls and raises a LOCAL notification (messages arrive on the
-       poll instead of instantly); iOS has no wake-up without the remote push, so nothing
-       arrives until the app is opened. The sub-label is chosen by `platform`, never by
-       guessing from the screen size. Threema built a feature out of exactly this choice
+       opts the subscription out (Android). ⚠ THE COST IS THE SAME ON BOTH PLATFORMS AND THE
+       ROW SAYS SO: with the push off no wake-up and no fetch in the background is promised;
+       new messages may appear only when the app is opened. Threema built a feature out of exactly this choice
        (Threema Push); almost nobody else offers it. The cap comes from C#, which pushes
        it only where a push provider exists (never on Windows, where SPushService is a
        stub — a switch that changes nothing is a lie). */
@@ -32339,9 +32337,7 @@ function createNotificationsScreen({
       pushWrap.append(note);   // ★ #1050: the footnote of the OneSignal card, inside its wrap (under the card, never inside it)
       note.textContent = pushProvider
         ? (strings.notifPushProviderOn || 'On: OneSignal wakes this device the moment a message arrives. OneSignal receives a push token for this device and sees its IP address. It never sees your messages or your contacts.')
-        : (platform === 'ios'
-          ? (strings.notifPushProviderOffIos || 'Off: nothing more is sent to OneSignal and this device is unsubscribed there. New messages appear when you open Spixi. The record OneSignal already holds is not deleted by this switch.')
-          : (strings.notifPushProviderOffAndroid || 'Off: nothing more is sent to OneSignal and this device is unsubscribed there. Spixi checks for new messages itself and notifies you when it finds some, so they can arrive a little later. The record OneSignal already holds is not deleted by this switch.'));
+        : (strings.notifPushProviderOffIos || 'Off: nothing more is sent to OneSignal and this device is unsubscribed there. New messages appear when you open Spixi. The record OneSignal already holds is not deleted by this switch.');
     }
   }
   if (!body.children.length) groupWrap.remove();   // ★ #1050: never an empty card (e.g. only the push row rendered)

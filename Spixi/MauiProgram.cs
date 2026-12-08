@@ -71,7 +71,10 @@ public static class MauiProgram
 
                         // Cancel any pending shutdown if a new activity starts
                         _shutdownCts?.Cancel();
+                        if (SPIXI.NetPauseFlags.Pause) SPIXI.NetPauseAndroid.Driver.onActivityCreate();   // cancels a young push-started entry
                     });
+
+                    android.OnApplicationCreate(app => { if (SPIXI.NetPauseFlags.Pause) SPIXI.NetPauseAndroid.Driver.onBackground("start"); });   // a push started the node: OnPause never runs
 
                     android.OnDestroy((activity) =>
                     {
@@ -117,6 +120,7 @@ public static class MauiProgram
                     android.OnResume((activity) =>
                     {
                         SPIXI.BackgroundMemory.onResume();   // first: a pending background collection is refused from here on
+                        if (SPIXI.NetPauseFlags.Pause) SPIXI.NetPauseAndroid.Driver.onResume();   // before Node.resume: the network back as it was
                         Logging.info("Android OnResume - ensuring Node is running");
                         App.isInForeground = true;
                         Node.resume();
@@ -137,6 +141,7 @@ public static class MauiProgram
                         SPIXI.CoreMessageWriter.writeArrivalsNow();   // ★ 7b (#1223 (a)): pending arrivals first, then the plain flush
                         IxianHandler.localStorage?.flush();
                         Node.pause();
+                        if (SPIXI.NetPauseFlags.Pause && !SPIXI.NetPauseAndroid.visible(activity)) SPIXI.NetPauseAndroid.Driver.onBackground("screen");   // the pause timer starts
                         SPIXI.BackgroundMemory.onPause();   // MemoryFlags.MemCollect: one collection about 3 s into the background
                     });
 

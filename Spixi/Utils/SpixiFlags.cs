@@ -1224,4 +1224,28 @@ namespace SPIXI
 
         public static string flagsLine(bool on) => "[FLAGS] idlefix unobservedlimit=" + (on ? 1 : 0);
     }
+
+    /* One switch; OFF = the old path. Pause (Android): the network pause in the background (NetPauseRules.cs,
+     * Platforms/Android/NetPauseAndroid.cs). Absent = OFF (NetPauseRules.DefaultOn); a stored 1 or 0 acts only in dev mode
+     * (NetPauseRules.effective); read once per process, at the first use; the one [FLAGS] line holds fixed words and 0|1 only. */
+    public static class NetPauseFlags
+    {
+        public const string PauseKey = "flagNetPause";
+        private static int state = -1;   // -1 = not read yet, else 0|1
+        public static bool Pause => (System.Threading.Volatile.Read(ref state) >= 0 ? state : first()) == 1;
+
+        private static int first()
+        {
+            if (System.Threading.Interlocked.CompareExchange(ref state, read(), -1) == -1) { try { Logging.info(flagsLine(state)); } catch (Exception) { } }
+            return System.Threading.Volatile.Read(ref state);
+        }
+
+        /** A store that throws gives the default. Logs nothing. */
+        internal static int read() { try { return NetPauseRules.effective(Preferences.Default.Get("devMode", false), Preferences.Default.Get(PauseKey, -1)) ? 1 : 0; } catch (Exception) { return NetPauseRules.DefaultOn ? 1 : 0; } }
+
+        /** The absent value of a Developer row's key: this switch's default for its own key, 1 for any other. */
+        public static int rowAbsent(string key) => key == PauseKey ? (NetPauseRules.DefaultOn ? 1 : 0) : 1;
+
+        public static string flagsLine(int b) => "[FLAGS] netpause pause=" + b;
+    }
 }

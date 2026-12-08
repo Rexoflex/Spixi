@@ -680,7 +680,6 @@ export const cncn = {
   notifCallRingtone: "来电铃声",
   notifFailed: "无法更新通知设置。",
   notifPushProvider: "通过 OneSignal 即时送达",
-  notifPushProviderOffAndroid: "关闭：不再向 OneSignal 发送任何内容，此设备已在其平台取消订阅。Spixi 会自行检查新消息并在发现时通知您，因此消息可能稍晚到达。OneSignal 已保存的记录不会因此开关而删除。",
   notifPushProviderOffIos: "关闭：不再向 OneSignal 发送任何内容，此设备已在其平台取消订阅。打开 Spixi 时即可看到新消息。OneSignal 已保存的记录不会因此开关而删除。",
   notifPushProviderOn: "开启：消息一到，OneSignal 就会唤醒此设备。OneSignal 会收到此设备的推送令牌并看到其 IP 地址，但绝不会看到您的消息或联系人。",
   notifSender: "显示发送者名称",

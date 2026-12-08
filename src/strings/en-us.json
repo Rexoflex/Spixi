@@ -679,7 +679,6 @@
   "notifCallRingtone": "Call ringtone",
   "notifFailed": "Couldn’t update notifications.",
   "notifPushProvider": "Instant delivery via OneSignal",
-  "notifPushProviderOffAndroid": "Off: nothing more is sent to OneSignal and this device is unsubscribed there. Spixi checks for new messages itself and notifies you when it finds some, so they can arrive a little later. The record OneSignal already holds is not deleted by this switch.",
   "notifPushProviderOffIos": "Off: nothing more is sent to OneSignal and this device is unsubscribed there. New messages appear when you open Spixi. The record OneSignal already holds is not deleted by this switch.",
   "notifPushProviderOn": "On: OneSignal wakes this device the moment a message arrives. OneSignal receives a push token for this device and sees its IP address. It never sees your messages or your contacts.",
   "notifSender": "Show sender name",

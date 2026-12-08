@@ -21,11 +21,14 @@
  *                 exactly one file, SAutoDownload.cs, once.
  *   b3 block    — the MediaAutoFlags class: capWord is `!switchOn ? "" : loadPictures ? ",mediaAutoOn" : ",mediaAutoOff"`; the
  *                 block reads two preferences (devMode, its own key), writes none, logs ONE line (`Logging.info(flagsLine(b))`),
- *                 pushes nothing, and flagsLine is fixed words + one bit; only the MediaWordFlags class follows it in the namespace.
+ *                 pushes nothing, and flagsLine is fixed words + one bit; only the MediaWordFlags class follows it in the namespace
+ *                 (and, after it, the NetPauseFlags class: the `last` key accepts that one tail).
  *   b4 harness  — csh.csproj compiles the REAL Spixi/Utils/SpixiFlags.cs; scripts/csh/MediaAutoTests.cs holds ≥ 7 tests.
  * DELIBERATE BREAKS (#802): scripts/pins-mediagate/breaks.mjs (p1 … p4), one edit each in a full copy of the tree.
  * Re-based for the Developer rows (2026-12-04): b2 `namers` also allows Spixi/Utils/SwitchRowRules.cs when it names MediaAutoFlags ONCE,
  * as `MediaAutoFlags.AutoWordKey` (the row's store key: no read of the switch, no word); rule unchanged.
+ * Re-based: b3 `last` — MediaWordFlags follows MediaAutoFlags and is COMPLETE (its closing brace is followed by the namespace's, or by the whole
+ * NetPauseFlags class and then the namespace's); nothing else stands between or after; rule unchanged.
  * Re-based for the fail-closed word (2026-12-06, after a look at the diff): the chat partial SingleChatPage.MediaWord.cs no
  * longer names MediaAutoFlags (it sends the word the Settings partial gives it), so b2 `namers` drops it from the closed
  * list — a tighter door; rule unchanged. */
@@ -93,6 +96,9 @@ export default async function (h) {
   /* re-based by idlefix item 2: after MediaWordFlags the one class UnobservedFlags may follow as the last type (its own block:
      pins-idlefix/b-cs c5 / c6, csh UnobservedLogTests); nothing else; rule unchanged. */
   const unobsBlock = bodyOf(FLAGS, 'public static class UnobservedFlags');
+  const netBlock = bodyOf(FLAGS, 'public static class NetPauseFlags');   // the class after UnobservedFlags (the network pause switch)
+  /* merge train 5: both re-bases together — after MediaWordFlags exactly the class UnobservedFlags (idlefix), then exactly
+     the class NetPauseFlags (bgpause), then the namespace's brace; nothing else; rule unchanged. */
   const b3 = {
     found: block.length > 200,
     capWord: norm(exprOf(block, 'public static string capWord(bool switchOn, bool loadPictures)')) === '=> !switchOn ? "" : loadPictures ? ",mediaAutoOn" : ",mediaAutoOff";',
@@ -103,10 +109,11 @@ export default async function (h) {
     line: norm(exprOf(block, 'public static string flagsLine(int b)')) === '=> "[FLAGS] mediagate autoword=" + (b & 1);',
     noPush: !/sendUiCommand|sendBuiltCommand|executeUiCommand/.test(block),
     last: at > 0 && block.length > 0 && wordBlock.length > 0
+      && unobsBlock.length > 0 && netBlock.length > 0
       && FLAGS.slice(FLAGS.indexOf(block, at) + block.length).replace(/\s+/g, '') === ('public static class MediaWordFlags' + wordBlock
-        + (unobsBlock ? 'public static class UnobservedFlags' + unobsBlock : '') + '}').replace(/\s+/g, ''),
+        + 'public static class UnobservedFlags' + unobsBlock + 'public static class NetPauseFlags' + netBlock + '}').replace(/\s+/g, ''),
   };
-  ok(F(b3).length === 0, T + ' b3 block: MediaAutoFlags — capWord is `!switchOn ? "" : loadPictures ? ",mediaAutoOn" : ",mediaAutoOff"`; the block reads devMode and its own key through S16PassRules.effectiveFlag, writes no preference and no file, logs ONE line (flagsLine: fixed words + one bit), pushes nothing, and only the MediaWordFlags class follows it in the namespace — failing: ' + JSON.stringify(F(b3)));
+  ok(F(b3).length === 0, T + ' b3 block: MediaAutoFlags — capWord is `!switchOn ? "" : loadPictures ? ",mediaAutoOn" : ",mediaAutoOff"`; the block reads devMode and its own key through S16PassRules.effectiveFlag, writes no preference and no file, logs ONE line (flagsLine: fixed words + one bit), pushes nothing, and only the MediaWordFlags class, then the UnobservedFlags class, then the NetPauseFlags class follow it in the namespace — failing: ' + JSON.stringify(F(b3)));
 
   /* ── b4 · the harness ── */
   const proj = raw('scripts/csh/csh.csproj'), tests = raw('scripts/csh/MediaAutoTests.cs');

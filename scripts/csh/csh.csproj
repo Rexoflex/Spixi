@@ -121,10 +121,11 @@
     <Compile Include="../../Spixi/Utils/SDevSeedGuard.cs" />   <!-- the dev seed's one-run gate for seed light, seed heavy and remove (tests: DevSeedGuardTests.cs; SettingsPage.handleDevSeedVerb calls it) -->
     <Compile Include="../../Spixi/Utils/QrAmountRule.cs" />   <!-- the amount of a scanned payment QR: the strict grammar and the step before Utils.safeScanPayload (tests: QrAmountTests.cs) -->
     <Compile Include="../../Spixi/Utils/WebViewStoreRules.cs" />   <!-- the Windows WebView store: the id, the folder, the wipe targets, the launch guard of the process variable (tests: WebViewStoreTests.cs; WinStoreFlags of SpixiFlags.cs too) -->
-    <Compile Include="../../Spixi/Utils/SwitchRowRules.cs" />   <!-- the Developer rows of six switches: the name and key table, the dev verb map, the positions argument (tests: SwitchRowTests.cs; DevPage calls it) -->
+    <Compile Include="../../Spixi/Utils/SwitchRowRules.cs" />   <!-- the Developer rows of the runtime switches: the name and key table, the dev verb map, the positions argument (tests: SwitchRowTests.cs; DevPage calls it) -->
     <Compile Include="../../Spixi/Utils/UnobservedLogRules.cs" />   <!-- the log rule of the unobserved task exception handler: no flush, one full entry, then one count line per window (tests: UnobservedLogTests.cs; UnobservedFlags of SpixiFlags.cs too) -->
     <!-- the Settings word and the re-send: the MediaWordFlags block of SpixiFlags.cs (compiled above) and MediaAutoFlags.capWord (tests: MediaWordTests.cs, beside this file) -->
     <Compile Include="../../Spixi/Meta/SAutoDownload.cs" />   <!-- the copy of "Load pictures and GIFs": the reader loadPicturesRead (null on a throwing store), the old getter and the setter, over the Preferences / Logging of Stubs.cs (tests: MediaWordTests.cs) -->
+    <Compile Include="../../Spixi/Utils/NetPauseRules.cs" />   <!-- the network pause in the background: the rules and the driver over its effects (tests: NetPauseTests.cs, beside this file; the NetPauseFlags block of SpixiFlags.cs reads it) -->
     <!-- The two REAL Opus wrappers and their interfaces over the Concentus model of StubsOpus.cs (tests: OpusManagedTests.cs) -->
     <Compile Include="../../Spixi/VoIP/OpusDecoder.cs" /><Compile Include="../../Spixi/VoIP/OpusEncoder.cs" /><Compile Include="../../Spixi/VoIP/IAudioDecoder.cs" /><Compile Include="../../Spixi/VoIP/IAudioEncoder.cs" /><Compile Include="../../Spixi/VoIP/CodecTools.cs" />
     <Compile Include="../../Spixi-UnitTests/PresenceDisplayTests.cs" />

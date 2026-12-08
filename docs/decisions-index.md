@@ -721,6 +721,21 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2355 | The review (#46): CLEAN at round 2; two gaps of the pin `a-spin` recorded (no third fix round on a source-scanning pin), a choice for Damir. |
 | #2356 | Session `idlefix` — the record (rides merge train 5; no pull request of its own). |
 
+### Session bgpause (`bgpause`, 2026-12-07, #2361–#2371, L384–L386, P140) — the network pause in the background on Android, the honest note for push off
+| Row | Rule |
+|---|---|
+| #2361 🟡 | Android: 10 s after the screen is left (or a push starts the process), no call and no transfer → the two presence gates held, both client managers paused; the sweep; the return: thaw rule first, then the undo; switch `NetPauseFlags.Pause`, default OFF. |
+| #2362 🟡 | The Developer row `netpause`: DevPage reads its key with absent = OFF (`rowAbsent`); `dev.html` takes as many positions as it has rows. |
+| #2363 🟡 | A call or a transfer found while paused undoes the pause. |
+| #2364 🟡 | One stamp in `sendFileData` and `TransferManager.lastTransferActivity()`; a transfer runs = a packet within 30 s. |
+| #2365 | The push-off note on Android = the iPhone text; the key `notifPushProviderOffAndroid` retires. |
+| #2366 | The proofs: 14 smoke rows, csh +34, breaks 76 / 3 (+ the re-based runners), six re-based pins. |
+| #2367 | The base (`5b12266b`), the numbers, R1 +139 / +120. |
+| #2368 | The review (#46) and the session (rides merge train 5). |
+| #2369 🟡 | A payment right after a return can be built with no relay (an inherited missing guard): the switch stays OFF until a guard batch (release-readiness G-NETPAUSE); Core ask NETPAUSE-4. |
+| #2370 🟡 | Round-1 fixes: the thaw only when the timer was late and nothing holds; an activity's `OnCreate` cancels only a push-started entry; no entry while Spixi stays visible in split-screen. |
+| #2371 🟡 | Round-2 fixes: an overdue push-started entry is not cancelled; a9 rejects an explicit interface member; the guard precondition in every record. |
+
 ### Session walkauto (`walkauto`, 2026-12-08, #2376–#2385, L387–L388, P142) — the adb walk's automatic cards (tooling)
 | Row | Rule |
 |---|---|

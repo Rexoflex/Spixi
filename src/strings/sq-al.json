@@ -679,7 +679,6 @@
   "notifCallRingtone": "Zilja e telefonatës",
   "notifFailed": "Njoftimet nuk u përditësuan.",
   "notifPushProvider": "Dorëzim i menjëhershëm përmes OneSignal",
-  "notifPushProviderOffAndroid": "Joaktiv: OneSignal-it nuk i dërgohet më asgjë dhe kjo pajisje çregjistrohet atje. Spixi kontrollon vetë për mesazhe të reja dhe ju njofton kur i gjen, prandaj ato mund të mbërrijnë pak më vonë. Ky çelës nuk e fshin regjistrimin që OneSignal mban tashmë.",
   "notifPushProviderOffIos": "Joaktiv: OneSignal-it nuk i dërgohet më asgjë dhe kjo pajisje çregjistrohet atje. Mesazhet e reja shfaqen kur hapni Spixi-n. Ky çelës nuk e fshin regjistrimin që OneSignal mban tashmë.",
   "notifPushProviderOn": "Aktiv: OneSignal e zgjon këtë pajisje sapo mbërrin një mesazh. OneSignal merr një token push për këtë pajisje dhe sheh adresën e saj IP. Ai nuk i sheh kurrë mesazhet ose kontaktet tuaja.",
   "notifSender": "Shfaq emrin e dërguesit",

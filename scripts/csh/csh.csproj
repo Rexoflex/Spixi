@@ -122,6 +122,7 @@
     <Compile Include="../../Spixi/Utils/QrAmountRule.cs" />   <!-- the amount of a scanned payment QR: the strict grammar and the step before Utils.safeScanPayload (tests: QrAmountTests.cs) -->
     <Compile Include="../../Spixi/Utils/WebViewStoreRules.cs" />   <!-- the Windows WebView store: the id, the folder, the wipe targets, the launch guard of the process variable (tests: WebViewStoreTests.cs; WinStoreFlags of SpixiFlags.cs too) -->
     <Compile Include="../../Spixi/Utils/SwitchRowRules.cs" />   <!-- the Developer rows of six switches: the name and key table, the dev verb map, the positions argument (tests: SwitchRowTests.cs; DevPage calls it) -->
+    <Compile Include="../../Spixi/Utils/UnobservedLogRules.cs" />   <!-- the log rule of the unobserved task exception handler: no flush, one full entry, then one count line per window (tests: UnobservedLogTests.cs; UnobservedFlags of SpixiFlags.cs too) -->
     <!-- the Settings word and the re-send: the MediaWordFlags block of SpixiFlags.cs (compiled above) and MediaAutoFlags.capWord (tests: MediaWordTests.cs, beside this file) -->
     <Compile Include="../../Spixi/Meta/SAutoDownload.cs" />   <!-- the copy of "Load pictures and GIFs": the reader loadPicturesRead (null on a throwing store), the old getter and the setter, over the Preferences / Logging of Stubs.cs (tests: MediaWordTests.cs) -->
     <!-- The two REAL Opus wrappers and their interfaces over the Concentus model of StubsOpus.cs (tests: OpusManagedTests.cs) -->

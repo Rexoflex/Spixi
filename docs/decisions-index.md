@@ -711,6 +711,16 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2323 | The review (#46). |
 | #2324 | Session `mediagate2` — the record (the first run stopped on the Fable limit; resumed from the saved patches). |
 
+### Session Idle fix (`idlefix`, 2026-12-07, #2351–#2356, L382–L383, P139) — the chat page's boot spinner stops; no forced log flush per unobserved task exception
+| Row | Rule |
+|---|---|
+| #2351 | The boot spinner of `chat.html` turns 8 times (6.4 s) and stops; at `onChatScreenReady` with a peer before the first render a fresh copy of the node turns again (no timer, no frame; no switch). C# never sends that push to a blank spare. |
+| #2352 🟡 | The unobserved task exception handler (switch `UnobservedFlags.RateLimit`, `flagUnobservedRateLimit`): no `Logging.flush()`; one full entry per 10 s window, the rest as one count line written by the next exception; OFF = the old two calls; a seventh Developer row; the shell checks the row count. |
+| #2353 | The proofs: 15 smoke rows (`pins-idlefix`), csh +14, breaks 16 / 31 / 22 / 66, eight re-based pins, the render pair. |
+| #2354 | The base (`5b12266b`), the baseline, the size ceiling of the built `chat.html` (138 characters left), R1 +28 / +30. |
+| #2355 | The review (#46): CLEAN at round 2; two gaps of the pin `a-spin` recorded (no third fix round on a source-scanning pin), a choice for Damir. |
+| #2356 | Session `idlefix` — the record (rides merge train 5; no pull request of its own). |
+
 ### Session walkauto (`walkauto`, 2026-12-08, #2376–#2385, L387–L388, P142) — the adb walk's automatic cards (tooling)
 | Row | Rule |
 |---|---|

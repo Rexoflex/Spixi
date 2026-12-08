@@ -12,7 +12,8 @@ public static class SwitchRowRules
     /** The rows in the order of the positions argument: the name (dev.html `data-flag`, the verb's name) and its key. */
     public static readonly (string Name, string Key)[] Rows = { ("mediaautoword", MediaAutoFlags.AutoWordKey),
         ("mediasettings", MediaWordFlags.SettingsWordKey), ("mediaresend", MediaWordFlags.ResendKey),
-        ("memcollect", MemoryFlags.MemCollectKey), ("cachetrim", MemoryFlags.CacheTrimKey), ("invskipblock", MemoryFlags.InvSkipBlockKey) };
+        ("memcollect", MemoryFlags.MemCollectKey), ("cachetrim", MemoryFlags.CacheTrimKey), ("invskipblock", MemoryFlags.InvSkipBlockKey),
+        ("unobservedlimit", UnobservedFlags.RateLimitKey) };
 
     /** `ixian:devflash:<name>:<tail>` for a name of Rows → its key and the tail after "<name>:" (the caller checks the tail
      *  with S16PassRules.parseFlagTail). Any other verb (another name, a prefix of a name, no ':' after the name, null) →

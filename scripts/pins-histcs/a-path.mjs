@@ -309,7 +309,7 @@ const REPLACES = [[FILE_NEW, FILE_BASE], [PPJ_NEW_MID, PPJ_BASE_MID], [QB2_FORGE
 const BASE = {
   onLoadMoreBody: '1654585d367832a696da37dff471c581df9f2cc854f0eaa50dd7c368fa98883d',
   sclRest: 'bb80f7ab9a79221ae83680e42dbb94a993b69cebe0a3a3e6b34a8ad1df108396',
-  flagsRest: '01ea238585608e5697a17b500dc749153d29215dcbb33bbe9ae08fb075e448ee',   // ★ histcs merge re-base (2026-11-23, the merge of work/fixb4 @ 8ce1215d, ruling 1834): = flagsRest(SpixiFlags.cs at 8ce1215d), after a look at the diff — fixb4 added 36 lines outside the histcs block (its block + `readFixb4();` after `readPhoto1b();`), 0 deleted; the merged file minus the histcs block = the fixb4 file exactly. Superseded f211ffbd… (338d30f4)
+  flagsRest: '2ecedf5fc68b37c7751c17ea9940177d4b61cbe2746f736b67e8992e90188170',   // re-based by idlefix item 2: `UnobservedFlags.read();` added to init as its FIRST statement (init still ends with `readPhoto1b(); readFixb4();`) and the UnobservedFlags class appended after MediaWordFlags; rule unchanged — after a look at `git diff 5b12266b -- Spixi/Utils/SpixiFlags.cs` (20 lines added, 0 deleted, no #if, no line names HistcsFlags). Previous: 01ea238585608e5697a17b500dc749153d29215dcbb33bbe9ae08fb075e448ee — ★ histcs merge re-base (2026-11-23, the merge of work/fixb4 @ 8ce1215d, ruling 1834): = flagsRest(SpixiFlags.cs at 8ce1215d), after a look at the diff — fixb4 added 36 lines outside the histcs block (its block + `readFixb4();` after `readPhoto1b();`), 0 deleted; the merged file minus the histcs block = the fixb4 file exactly. Superseded f211ffbd… (338d30f4)
 };
 
 /* ★ histcs #46 r1 — the frozen values of the NEW code (a11), computed with regionHashes() over SingleChatPage.xaml.cs;

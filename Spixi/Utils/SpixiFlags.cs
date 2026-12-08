@@ -295,6 +295,7 @@ namespace SPIXI
 
         public static void init()
         {
+            UnobservedFlags.read();
             bool dev = false;
             int sp = 1, mg = 1, sb = 1, sm = 1, fs = 1, sg = 1;
             int vi = 1, vh = 1;   // ★ V1A-M M1 / M2
@@ -1203,5 +1204,24 @@ namespace SPIXI
         public static string resendWord(bool resendOn, bool? before, bool? after, bool autoWordOn) => resendOn && (before == null || before != after) ? MediaAutoFlags.capWord(autoWordOn, after == true) : "";
 
         public static string flagsLine(int b) => "[FLAGS] mediaword settings=" + (b & 1) + " resend=" + (b >> 1 & 1);
+    }
+
+    /* One switch; OFF = the old path. RateLimit: the unobserved task exception handler (App.xaml.cs) never flushes the log;
+     * it logs one full entry, then one count line per 10 s window (UnobservedLogRules). OFF: every exception in full, then a
+     * flush. Absent = ON; a stored 0 acts only in dev mode (S16PassRules.effectiveFlag); a store that throws keeps it ON. Read
+     * once, by SpixiFlags.init, before App.xaml.cs subscribes the handler, so its one [FLAGS] line is in the log of every
+     * start; the line holds fixed words and 0|1 only. */
+    public static class UnobservedFlags
+    {
+        public const string RateLimitKey = "flagUnobservedRateLimit";
+        public static bool RateLimit { get; private set; } = true;
+
+        internal static void read()
+        {
+            try { RateLimit = S16PassRules.effectiveFlag(Preferences.Default.Get("devMode", false), Preferences.Default.Get(RateLimitKey, 1)); } catch (Exception) { RateLimit = true; }
+            try { Logging.info(flagsLine(RateLimit)); } catch (Exception) { }
+        }
+
+        public static string flagsLine(bool on) => "[FLAGS] idlefix unobservedlimit=" + (on ? 1 : 0);
     }
 }

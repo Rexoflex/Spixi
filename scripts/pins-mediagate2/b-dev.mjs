@@ -1,23 +1,25 @@
-/* ==== The Developer rows of six switches — the dev shell, EXECUTED on the BUILT Spixi/Resources/Raw/html/dev.html in jsdom.
+/* ==== The Developer rows of seven switches — the dev shell, EXECUTED on the BUILT Spixi/Resources/Raw/html/dev.html in jsdom.
  * C#'s pushes go through the shell's own executeUiCommand with base64 arguments (DevPage's order: setCaps, setFlashDev,
  * setFlagsDev, setFlagsDevS20, setFlagsDevS20G, setFlagsDevV1, setFlagsDevSafety); the outgoing `ixian:` commands are caught
  * at the Location href setter. The boot is a CONDITION wait (the push handlers exist, the screen body is built, ixian:onload
  * was sent) with a generous limit; a boot or a send that does not come in time is a red row, never a throw out of the module.
- *   d1 before        — after the boot and the flag pushes up to setFlagsDevV1, no row of the six names exists.
- *   d2 one argument  — setFlagsDevSafety with ONE argument: the six safety rows with their states, none of the six new rows.
- *   d3 two arguments — the second argument "1,0,1,0,0,1": six new rows in the card of the safety rows, after them, in the
+ *   d1 before        — after the boot and the flag pushes up to setFlagsDevV1, no row of the seven names exists.
+ *   d2 one argument  — setFlagsDevSafety with ONE argument: the six safety rows with their states, none of the seven new rows.
+ *   d3 two arguments — the second argument "1,0,1,0,0,1,0": seven new rows in the card of the safety rows, after them, in the
  *                      order of SwitchRowRules.Rows, each `aria-checked` from its digit; each label names its key and says
  *                      it acts at the next start (the aria-label is the label); the flagMediaAutoWord row says it is not the
  *                      voice and paste row (`mediagate`); the safety rows keep their states.
  *   d4 taps          — a tap on each new row sends exactly `ixian:devflash:<name>:<1|0>` (the new state, 1 = ON) and flips it
  *                      at once (optimistic); one command per tap.
- *   d5 bad second    — "0,1", "2,1,1,1,1,1", "1,1,1,1,1,1,1", "" and a later ONE-argument push after a good one: no new row,
+ *   d5 bad second    — "0,1", "2,1,1,1,1,1,1", "1,1,1,1,1,1", "1,1,1,1,1,1,1,1", "" and a later ONE-argument push after a good one: no new row,
  *                      the six safety rows still shown with their states.
  *   d6 no error      — no page error in either boot.
+ * Re-based by idlefix item 2: a seventh row (unobservedlimit, flagUnobservedRateLimit) — the names, the keys and the digit counts
+ *   take seven; every rule is unchanged (pins-idlefix/b-dev holds the seventh row's own label and verb).
  * LIMITS: jsdom lays nothing out (no row is measured or seen); the labels are compared as text; C#'s side (which values it
  *   sends) is b-cs and csh SwitchRowTests. Deliberate breaks (#802): scripts/pins-mediagate2/breaks-b.mjs. */
-const NAMES = ['mediaautoword', 'mediasettings', 'mediaresend', 'memcollect', 'cachetrim', 'invskipblock'];
-const KEYS = ['flagMediaAutoWord', 'flagMediaSettingsWord', 'flagMediaWordResend', 'flagMemCollect', 'flagCacheTrim', 'flagInvSkipBlock'];
+const NAMES = ['mediaautoword', 'mediasettings', 'mediaresend', 'memcollect', 'cachetrim', 'invskipblock', 'unobservedlimit'];
+const KEYS = ['flagMediaAutoWord', 'flagMediaSettingsWord', 'flagMediaWordResend', 'flagMemCollect', 'flagCacheTrim', 'flagInvSkipBlock', 'flagUnobservedRateLimit'];
 const SAFETY = ['safeappid', 'safestorage', 'safepick', 'nativeconfirm', 'historylock', 'winappmarker'];
 const BOOT_MS = 60000, STEP_MS = 10000;
 
@@ -92,9 +94,9 @@ export default async function (h) {
       d2.safetyStates = safetyKept(s);
       d2.noRow = s.named(NAMES).length === 0;
 
-      const DIG = '1,0,1,0,0,1', want = DIG.split(',').map((x) => String(x === '1'));
+      const DIG = '1,0,1,0,0,1,0', want = DIG.split(',').map((x) => String(x === '1'));
       s.push('setFlagsDevSafety', SAFE_ARG, DIG);
-      d3.rows = await until(() => s.named(NAMES).length === 6, STEP_MS);
+      d3.rows = await until(() => s.named(NAMES).length === 7, STEP_MS);
       const all = s.flags().map((b) => b.dataset.flag);
       const mine = all.filter((n) => NAMES.includes(n));
       d3.order = JSON.stringify(mine) === JSON.stringify(NAMES);
@@ -132,9 +134,9 @@ export default async function (h) {
   } finally {
     close(s);
   }
-  ok(F(d1).length === 0, T + ' d1 no row of the six names before C# sends their positions — failing: ' + JSON.stringify(F(d1)) + (d1.boot ? ' ' + d1.boot : ''));
-  ok(F(d2).length === 0, T + ' d2 a ONE-argument setFlagsDevSafety shows the six safety rows with their states and none of the six new rows — failing: ' + JSON.stringify(F(d2)));
-  ok(F(d3).length === 0, T + ' d3 the second argument "1,0,1,0,0,1": six new rows in the flags card after the safety rows, in the SwitchRowRules order, each aria-checked from its digit, each label names its key and says "next start", the flagMediaAutoWord row is not the voice and paste row — failing: ' + JSON.stringify(F(d3)));
+  ok(F(d1).length === 0, T + ' d1 no row of the seven names before C# sends their positions — failing: ' + JSON.stringify(F(d1)) + (d1.boot ? ' ' + d1.boot : ''));
+  ok(F(d2).length === 0, T + ' d2 a ONE-argument setFlagsDevSafety shows the six safety rows with their states and none of the seven new rows — failing: ' + JSON.stringify(F(d2)));
+  ok(F(d3).length === 0, T + ' d3 the second argument "1,0,1,0,0,1,0": seven new rows in the flags card after the safety rows, in the SwitchRowRules order, each aria-checked from its digit, each label names its key and says "next start", the flagMediaAutoWord row is not the voice and paste row — failing: ' + JSON.stringify(F(d3)));
   ok(F(d4).length === 0, T + ' d4 a tap on each new row flips it at once and sends exactly ixian:devflash:<name>:<1|0> (one command) — failing: ' + JSON.stringify(F(d4)) + (typeof d4.eachSendsItsVerb === 'string' ? ' ' + d4.eachSendsItsVerb : ''));
 
   /* —— boot 2: d5 —— */
@@ -147,14 +149,14 @@ export default async function (h) {
       s2.seed();
       await until(() => s2.d.querySelector('.c-dev-flags [data-flag="v1hints"]'), STEP_MS);
       const bad = {};
-      for (const w of ['0,1', '2,1,1,1,1,1', '1,1,1,1,1,1,1', '']) {
+      for (const w of ['0,1', '2,1,1,1,1,1,1', '1,1,1,1,1,1', '1,1,1,1,1,1,1,1', '']) {
         s2.push('setFlagsDevSafety', SAFE_ARG, w);
         await until(() => s2.named(SAFETY).length === 6, STEP_MS);
         bad[JSON.stringify(w)] = s2.named(NAMES).length === 0 && safetyKept(s2);
       }
       d5.badSecond = Object.values(bad).every(Boolean) || JSON.stringify(bad);
-      s2.push('setFlagsDevSafety', SAFE_ARG, '1,1,1,1,1,1');
-      d5.goodFirst = await until(() => s2.named(NAMES).length === 6, STEP_MS);
+      s2.push('setFlagsDevSafety', SAFE_ARG, '1,1,1,1,1,1,1');
+      d5.goodFirst = await until(() => s2.named(NAMES).length === 7, STEP_MS);
       s2.push('setFlagsDevSafety', SAFE_ARG);
       d5.oneArgLater = await until(() => s2.named(NAMES).length === 0, STEP_MS) && safetyKept(s2);
     }
@@ -164,7 +166,7 @@ export default async function (h) {
   } finally {
     close(s2);
   }
-  ok(F(d5).length === 0, T + ' d5 a bad second argument ("0,1", "2,1,1,1,1,1", "1,1,1,1,1,1,1", "") and a later one-argument push show no new row; the safety rows stay with their states — failing: ' + JSON.stringify(F(d5)) + (typeof d5.badSecond === 'string' ? ' ' + d5.badSecond : '') + (d5.boot ? ' ' + d5.boot : ''));
+  ok(F(d5).length === 0, T + ' d5 a bad second argument ("0,1", "2,1,1,1,1,1,1", "1,1,1,1,1,1", "1,1,1,1,1,1,1,1", "") and a later one-argument push show no new row; the safety rows stay with their states — failing: ' + JSON.stringify(F(d5)) + (typeof d5.badSecond === 'string' ? ' ' + d5.badSecond : '') + (d5.boot ? ' ' + d5.boot : ''));
 
   const d6 = { boot1: Array.isArray(errs1) && errs1.length === 0, boot2: Array.isArray(errs2) && errs2.length === 0 };
   ok(F(d6).length === 0, T + ' d6 no page error in either boot — failing: ' + JSON.stringify(F(d6)) + ' ' + JSON.stringify([errs1, errs2]).slice(0, 300));

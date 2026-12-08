@@ -1595,8 +1595,7 @@ public partial class App : Application
     {
         try
         {
-            Logging.error(unobservedTaskExceptionEventArgs.Exception.ToString());
-            Logging.flush();
+            UnobservedLogRules.Shared.handle(UnobservedFlags.RateLimit, Environment.TickCount64, () => unobservedTaskExceptionEventArgs.Exception.ToString(), s => Logging.error(s), Logging.flush);
         }
         catch
         {

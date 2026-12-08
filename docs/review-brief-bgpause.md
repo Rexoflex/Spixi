@@ -177,3 +177,29 @@ Dispositions of round 4:
   #2369) in `core-asks.md`, P140 and #2369; the smoke line names the tree it was observed on (the final run below).
 - Numbers after the fixes: `NetPauseTests` 34, `CSH pass=1176 fail=0` (= 1142 + 34); `breaks-a` 76 / 76 (51 pin breaks, 25 csh
   mutations).
+
+**Round 5 — the last permitted round** (`3d2d019a`; one fresh read-only reader at high effort, on the round-4 fixes and every place
+they touch):
+
+| Reader | Model | MAJOR · MINOR · NIT | Verdict |
+|---|---|---|---|
+| P5 the proofs and the records of the round-4 fixes | Claude Opus | 0 · 0 · 2 | **CLEAN** |
+
+MAJOR per round: 4 · 1 · 1 · 0 · 0. The reader ran `breaks-a.mjs k1 k2 k4 k15 k20 k22 k23 k24 k25` → 9 / 9, the pins 14 / 14, CSH 1176;
+it counted 34 tests and 76 breaks (51 + 25) and found the numbers equal in every record.
+
+Dispositions of round 5 (no code or test file changed after this round; only the doc correction below):
+- NIT (`NetPauseRules.cs:123`: no test holds the 0 that `ago` returns when the clock throws; the mutant `return long.MaxValue` stays
+  green — with it a clock that throws after the entry would pause at once) → RECORDED: no record claims that value as proven, and the
+  Android clock (`SystemClock.ElapsedRealtime`, row a9) does not throw; the fix direction for a later batch: one assert that a clock
+  which throws during a timer run does not pause. The comment "(ago = 0)" of the clock-throw test describes the k25 mutant (on HEAD
+  `!paused` short-circuits and the clock is not read at the create) — RECORDED with the same NIT.
+- NIT (`docs/contract-bgpause.md` § 7, the round-4 row said "the reader verified both tests" before any reader had) → FIXED (the
+  round-5 reader verified them: k23–k25 red alone).
+- Not a finding (the reader's note): the mutant `!paused` → `!held` differs only when the clock read AND a gate read throw; not
+  reachable with the Android effects.
+
+**Verdict: CLEAN at round 5.** The code and test files are byte-identical to the reader's copy at `3d2d019a` (SHA-256, first 12):
+`NetPauseRules.cs` `2b56a7245217` · `NetPauseAndroid.cs` `eeae3ebf6b04` · `MauiProgram.cs` `025c51f78a10` · `TransferManager.cs`
+`d9397abd0e5b` · `SpixiFlags.cs` `086efd8394ab` · `NetPauseTests.cs` `64fe4d98a2a2` · `a-cs.mjs` `f12ba0847d1d` · `breaks-a.mjs`
+`a823ecfd5636`.

@@ -128,8 +128,9 @@ const BREAKS = [
     find: '"[FLAGS] idlefix unobservedlimit="', replace: '"[FLAGS] idlefix unobserved="',
     red: U(['flags_a_throwing_store_is_on', 'flags_line']) },
   { id: 'k1', kind: 'csh', file: RU, why: 'the seventh pair is not in the table',
-    find: '("invskipblock", MemoryFlags.InvSkipBlockKey),\n        ("unobservedlimit", UnobservedFlags.RateLimitKey) };', replace: '("invskipblock", MemoryFlags.InvSkipBlockKey) };',
-    red: S(['every_name_maps_to_its_key', 'positions_argument', 'store_only_in_dev_mode_with_a_good_tail', 'table_order_and_keys', 'unobservedlimit_row']) },
+    find: '("invskipblock", MemoryFlags.InvSkipBlockKey),\n        ("unobservedlimit", UnobservedFlags.RateLimitKey),\n', replace: '("invskipblock", MemoryFlags.InvSkipBlockKey),\n',
+    /* merge train 5: the merged table has netpause after it, so the pair goes with its own line; the train's eight-row test is red too */
+    red: S(['eight_rows_devpage_reader_absent', 'every_name_maps_to_its_key', 'positions_argument', 'store_only_in_dev_mode_with_a_good_tail', 'table_order_and_keys', 'unobservedlimit_row']) },
 ];
 
 const wanted = process.argv.slice(2);

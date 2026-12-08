@@ -238,7 +238,7 @@ export default async function (h) {
   const LOGRE = lit(D, 'LogRe') || '';
   const head = LOGRE.slice(0, LOGRE.indexOf(': ((') + 2);
   const AUTORE = lit(D, 'AutoRe') || '';
-  const built = head + '(' + shapes.map((s) => (s.text || '').replace(/\[/g, '\\[').replace(/\]/g, '\\]').replace(/\{[a-z0-9]+\}/g, '[01]')).join('|') + ')$';
+  const built = head + '(' + shapes.map((s) => (s.text || '').replace(/[\\[\]]/g, '\\$&').replace(/\{[a-z0-9]+\}/g, '[01]')).join('|') + ')$';
   const group = AUTORE.startsWith(head) ? AUTORE.slice(head.length) : '';
   const classes = group.replace(/\\[[\]]/g, '').match(/\[[^\]]*\]/g) || [];
   let R = null; try { R = new RegExp(AUTORE); } catch { R = null; }

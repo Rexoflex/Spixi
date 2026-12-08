@@ -53,7 +53,7 @@ export const lineOf = (key, val) => SHAPES.find((s) => s[0] === key)[1].replace(
 // $script:LogRe of the base (byte-identical by contract § 3.3); the auto pattern shares its line head.
 export const LOG_HEAD = '^[0-9]{2}-[0-9]{2} [0-9:.]{12} +[0-9]+ +[0-9]+ [A-Z] DOTNET *: [0-9]{2}-[0-9]{2} [0-9:.]{8,16}\\|[A-Za-z]{1,10}\\|[0-9]{1,6}: ';
 // § 3.3: the 11 shapes, each {x} -> [01], [ and ] escaped, joined by | (the alternation; the table cell writes it \| for markdown).
-export const AUTO_RE = LOG_HEAD + '(' + SHAPES.map((s) => s[1].replace(/\[/g, '\\[').replace(/\]/g, '\\]').replace(/\{[a-z0-9]+\}/g, '[01]')).join('|') + ')$';
+export const AUTO_RE = LOG_HEAD + '(' + SHAPES.map((s) => s[1].replace(/[\\[\]]/g, '\\$&').replace(/\{[a-z0-9]+\}/g, '[01]')).join('|') + ')$';
 export const LOGCMD = 'logcat -d -v threadtime -s DOTNET:I';
 export const autoPullCmd = (pid) => 'logcat -d --pid=' + pid + ' -v threadtime -s DOTNET:I | grep -E \'' + AUTO_RE + '\' > /data/local/tmp/adbwalk-log.txt';
 export const POLLS = { autostart: LOGCMD + ' | grep -c -e FLAGS..s20g=', autoword: LOGCMD + ' | grep -c -e FLAGS..mediagate.autoword=',

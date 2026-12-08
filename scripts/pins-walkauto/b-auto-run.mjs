@@ -806,7 +806,7 @@ if (want('c37')) {
   const after = z3 < 0 ? [] : X.tr.slice(z3 + 1);
   const iFinal = after.findIndex((x) => x[0] === 'shell' && x[1] === 'am force-stop ' + PKG);
   const t = { exit5: X.code === 5, firstPass: (L[2] || '').startsWith('- ST-OFF: Pass · '), dndFail: (L[3] || '').startsWith('- ST-ON: Fail · Do not disturb is off · '),
-    stopped: L.includes('RESULT: FAIL (1 of 2 cards passed; stopped at ST-ON)'), noInput: z3 > 0 && iFinal >= 0 && !after.slice(0, iFinal).some((x) => x[0] === 'shell' && (isInput(x[1]) || /^am |uiautomator/.test(x[1]))) };
+    stopped: L.includes('RESULT: FAIL (1 of 2 cards passed; stopped at ST-ON)'), noInput: z3 > 0 && iFinal >= 0 && !after.slice(0, iFinal).some((x) => x[0] === 'shell' && (isInput(x[1]) || x[1].startsWith('am ') || x[1].includes('uiautomator'))) };
   ok('c37 dndMid (Do not disturb off between two cards: the next card fails "Do not disturb is off" before any input)', F(t).length === 0, JSON.stringify(F(t)) + detail(X));
 }
 if (want('c38')) {

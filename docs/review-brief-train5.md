@@ -65,7 +65,7 @@ high effort; findings with `file:line`; MAJOR / MINOR / NIT.
 `Spixi/Platforms/Android/NetPauseAndroid.cs`, the four lines of `Spixi/MauiProgram.cs` and their places relative to the two
 `BackgroundMemory` lines, the three lines of `Spixi/Data/TransferManager.cs` (bgpause; it changes no line of
 `Spixi/Meta/Node.cs` and of `Spixi/App.xaml.cs`). Every file that one side changed is byte-identical to that side at the merge commit `0168cf4` (18
-idlefix, 66 bgpause, 73 base files; the train's later commits re-base six of them). The BUILT chat and dev shells are what the generators give from the merged source (both
+idlefix, 66 bgpause, 73 base files; the train's later commits re-base seven of them). The BUILT chat and dev shells are what the generators give from the merged source (both
 `--check` gates pass). In `SpixiFlags.cs` each batch's block is whole and no line of another block changed. In
 `SwitchRowRules.Rows` and in the row list of `dev.html` the eight rows have the SAME order, and each name maps to its own key.
 
@@ -74,4 +74,24 @@ The batches' own code and design (each CLEAN in its own review: idlefix r2, bgpa
 (#2369, bgpause): Damir's. The size overrun of bgpause (+139 against +120, #2367): reported, Damir rules at the pull request.
 
 ## 5 · Verdict
-(written after the review)
+**CLEAN at round 2.** Readers fresh, read-only, high effort, each in its own worktree of the tree it read (#1606).
+
+| Round | Tree | Reader · model | Result |
+|---|---|---|---|
+| 1 | `398e8fd` | security-only, every merge resolution · Claude Fable 5.2 | CLEAN — MAJOR 0 · MINOR 0 · NIT 3 |
+| 1 | `bda5ca8` | the records, the smoke registration, the walk sheet, the pin item · Claude Opus | CLEAN — MAJOR 0 · MINOR 2 · NIT 4 |
+| 2 | `577ca4f` | every change after round 1 (fresh) · Claude Opus | CLEAN — MAJOR 0 · MINOR 1 · NIT 2 |
+
+- Security NIT-1 (the head comment of `pins-mediagate/b-page` said the tail was optional) → fixed `f743ee2`. NIT-2 (the key
+  names `sevenRows`, `sevenAgain`, `sixEightBadNone` of `pins-bgpause/a-cs` now mean eight rows) → kept, disclosed in the
+  pin's head (the breaks name them). NIT-3 (idlefix's gate section keeps its branch line numbers) → kept whole; § 1 gives the
+  merged lines.
+- Records MINOR-1 (`f743ee2` not named) and NIT-1, NIT-2, NIT-3 → fixed `9415353`; MINOR-2 (results written before the run
+  and the verdict) → the verdict commit writes what was observed: the full run on `577ca4f` read 8222 ✓ + the known late-run
+  timing row `pins-fixb1/f-scrollbar` 1c, green alone 2 / 2 (#2313, #1827 (4)); NIT-4 (two lines of idlefix's sheet: A-SW
+  step 4 has no command; B-LOG-1 reads the DOTNET tag only) → kept word for word, noted in the handoff § 3.
+- After round 1 the break run found k1 of `pins-idlefix/breaks-b` (`0e47533`): its `find` held idlefix's text of the table.
+- Round 2 MINOR-1 (#2415 named the push before it) → true once pushed; the status doc gives the read-back. NIT-1 ("six" →
+  seven re-based files) and NIT-2 (the handoff's "two `=== 7`") → fixed in the verdict commit (docs only).
+- After the security reader's tree `398e8fd` no app file, no file of `scripts/device/**` and no security rule changed:
+  `git diff 398e8fd` lists only docs and four pin files (comments, the why text of break a9, break k1).

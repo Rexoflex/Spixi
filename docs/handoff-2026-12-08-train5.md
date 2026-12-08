@@ -11,10 +11,11 @@ line of its own.
   test of DevPage's reader, #2407) · `f743ee2` (a pin comment, security round 1 NIT-1) · `bda5ca8` (the records) · `0e47533`
   (`pins-idlefix/breaks-b` k1 re-based, #2408) · the round-1 fix commit (records and pin comments) · the verdict commit. Author and committer
   Damir's identity, unsigned.
-- Gates (#2411): smoke `smoke test CLEAN — 8223 pass` (= 8194 + 15 idlefix + 14 bgpause), CSH `pass=1191 fail=0`, both
+- Gates (#2411): smoke 8223 rows (= 8194 + 15 idlefix + 14 bgpause): one full run on `577ca4f` read 8222 ✓ + the
+  known late-run timing row `pins-fixb1/f-scrollbar` 1c, green alone 2 / 2 (#2313, #1827 (4)); CSH `pass=1191 fail=0`, both
   `--check` gates, cs-syntax-check 320 files, the break runners as planned, size PASS (R1 app C# +167: idlefix +28 of +30,
   bgpause +139 of +120 — the overrun of 19, #2367, is Damir's to rule at the pull request).
-- Review (#2414): `docs/review-brief-train5.md` § 5.
+- Review (#2414): CLEAN at round 2 — `docs/review-brief-train5.md` § 5.
 - ⚠ C# UNCOMPILED (#2415): idlefix `Spixi/App.xaml.cs` (the handler); bgpause `Spixi/Platforms/Android/NetPauseAndroid.cs`
   and the four lines of `Spixi/MauiProgram.cs` (Android only: the FIRST compile is Damir's Android walk build, T-ABUILD),
   `Spixi/Data/TransferManager.cs`, `Spixi/Pages/Dev/DevPage.xaml.cs`. `redesign-ci` compiles the Windows side first.
@@ -25,8 +26,8 @@ line of its own.
 - The merges and their resolutions (#2407; every place with its lines in `docs/review-brief-train5.md` § 1). The one place
   where "no line of either changed" could not hold — the closing `};` of `SwitchRowRules.Rows` — was resolved as ruled:
   eight rows, idlefix's seventh, bgpause's eighth.
-- Faults that git did not show (#2408): two `=== 7` lines of the mediagate2 pins that BOTH batches had raised from six to
-  seven (git kept them); each batch's own dev-shell pin (`pins-idlefix/b-dev` e1–e4, `pins-bgpause/a-cs` a8b / a8c); the
+- Faults that git did not show (#2408): a `=== 7` line and a seven-digit sample of the mediagate2 pins that BOTH batches had
+  raised from six to seven (git kept them); each batch's own dev-shell pin (`pins-idlefix/b-dev` e1–e4, `pins-bgpause/a-cs` a8b / a8c); the
   base's `pins-walkauto/a-auto` w1, which holds the adb walk's row table equal to every Developer row (closed list
   `NOT_AUTO`; 🟡: a later batch adds the two rows to `scripts/device/adb-walk.ps1`).
 - The FLAGSFILE re-base (#2409), the pin item of #2387 (#2410), the csh test of the eight rows (#2407).

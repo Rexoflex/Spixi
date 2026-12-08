@@ -10,7 +10,7 @@ chat gives the next block; it writes the next prompt.
   own** — the batch rides merge train 5 with `bgpause` (ruling #2345 (2); the addendum of 2026-12-07 § 4); the compare link
   for reading: `https://github.com/Rexoflex/Spixi/compare/redesign/frontend...work/idlefix?expand=1`.
 - CI (`redesign-ci`): runs on the train's pull request (the batch's "2 CI runs" are the train's).
-- Smoke: **`smoke test CLEAN — 8196 pass`** (= 8181 of the base + 15 of `pins-idlefix`) on the final tree · cloud twin
+- Smoke: **`smoke test CLEAN — 8196 pass`** (= 8181 of the base + 15 of `pins-idlefix`) on `939d6103` and on `d13a3202` (the code of the final tree); on the final tree (records only after it) 8195 green + the known timing row `pins-fixb1/f-scrollbar` 1c, green alone 2 / 2 · cloud twin
   (2 cores), `npm ci` → jsdom 29.1.1, `../Ixian-Core` @ `097341a`, .NET SDK 10.0.115, `TZ=America/Los_Angeles` · CSH
   **1156** (= 1142 + 14). The first final run was red on ONE row, the size ceiling of the built `chat.html` (L382, #2354).
 - Checks: `build-shells --check` ✓ · `build-locales --check` ✓ · `size-check` PASS (R2 0, R5 0, R6 0) · R1 +28 (budget +30) ·

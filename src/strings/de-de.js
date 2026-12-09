@@ -23,6 +23,8 @@ export const dede = {
   accepting: "Wird akzeptiert…",
   account: "Konto",
   actionFailed: "Etwas ist schiefgelaufen. Versuch es erneut.",
+  addAgain: "Erneut hinzufügen",
+  addAgainLine: "Nutze das, wenn Nachrichten mit {name} nicht ankommen.",
   addApp: "App hinzufügen",
   addContact: "Kontakt hinzufügen",
   addContactBadAddress: "Das sieht nicht nach einer Spixi-Adresse aus.",

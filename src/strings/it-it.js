@@ -23,6 +23,8 @@ export const itit = {
   accepting: "Accettazione…",
   account: "Account",
   actionFailed: "Qualcosa è andato storto. Riprova.",
+  addAgain: "Aggiungi di nuovo",
+  addAgainLine: "Usalo quando i messaggi con {name} non arrivano.",
   addApp: "Aggiungi app",
   addContact: "Aggiungi Contatto",
   addContactBadAddress: "Questo non sembra un indirizzo Spixi.",

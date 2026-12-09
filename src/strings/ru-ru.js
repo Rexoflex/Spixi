@@ -23,6 +23,8 @@ export const ruru = {
   accepting: "Принятие…",
   account: "Аккаунт",
   actionFailed: "Что-то пошло не так. Попробуйте ещё раз.",
+  addAgain: "Добавить снова",
+  addAgainLine: "Используйте это, если сообщения с {name} не доходят.",
   addApp: "Добавить",
   addContact: "Добавить контакт",
   addContactBadAddress: "Это не похоже на адрес Spixi.",

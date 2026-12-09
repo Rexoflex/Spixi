@@ -23,6 +23,8 @@ export const jajp = {
   accepting: "承認中…",
   account: "アカウント",
   actionFailed: "問題が発生しました。もう一度お試しください。",
+  addAgain: "再追加",
+  addAgainLine: "{name} とのメッセージが届かないときに使います。",
   addApp: "アプリを追加",
   addContact: "連絡先を追加",
   addContactBadAddress: "これは Spixi アドレスではないようです。",

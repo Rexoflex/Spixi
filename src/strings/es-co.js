@@ -23,6 +23,8 @@ export const esco = {
   accepting: "Aceptando…",
   account: "Cuenta",
   actionFailed: "Algo salió mal. Inténtalo de nuevo.",
+  addAgain: "Agregar de nuevo",
+  addAgainLine: "Úsalo cuando los mensajes con {name} no lleguen.",
   addApp: "Agregar app",
   addContact: "Agregar contacto",
   addContactBadAddress: "Eso no parece una dirección de Spixi.",

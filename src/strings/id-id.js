@@ -23,6 +23,8 @@ export const idid = {
   accepting: "Menerima…",
   account: "Akun",
   actionFailed: "Terjadi kesalahan. Coba lagi.",
+  addAgain: "Tambahkan lagi",
+  addAgainLine: "Gunakan ini saat pesan dengan {name} tidak sampai.",
   addApp: "Tambah aplikasi",
   addContact: "Kirim permintaan kontak",
   addContactBadAddress: "Itu sepertinya bukan alamat Spixi.",

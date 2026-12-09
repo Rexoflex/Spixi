@@ -1,0 +1,86 @@
+# Review brief — pushoff (#2431–#2439)
+
+Work order for the #46 adversarial loop (`docs/process.md`). Written BEFORE round 1. The verdict is written into § 5 when
+the loop closes (#660). Readers are fresh and read-only (#1471): **Claude Fable 5.2 for the security-only pass and for
+`Spixi/Platforms/Android/SPushService.cs`** (the file where an error costs most), Claude Opus for every other reader
+(#1606). A reader gets this brief and the tree, never the lead's chat.
+
+## 1 · What the batch is
+| Item | What landed | Where (files) | DECISIONS |
+|---|---|---|---|
+| 1 | On Android, when "Instant delivery via OneSignal" goes Off: consent is withdrawn first, the app sends OneSignal's own opt-out request itself (ONE `PATCH …/apps/<app>/subscriptions/<id>`; a fixed User-Agent, no redirect, no cookie), then the SDK's model is opted out locally; only the server's answer sets the stored proof; owed until proven (the switch, a node start, a connectivity change; a held automatic trigger runs once, one gap later); a phone already Off is repaired at its next start; On gives consent and calls `OptIn()` always. No switch of its own (#1321) | `Spixi/Utils/PushUnsubRules.cs` (new, pure) · `Spixi/Platforms/Android/SPushService.cs` (`initialize()` one call; `applyPushProviderPreference()`; new `sendUnsubscribeIfOwed`) · `Spixi/Meta/SNotificationPrefs.cs` (`pushUnsubDone`) · `scripts/csh/PushUnsubTests.cs` + one `Compile` line of `scripts/csh/csh.csproj` · `scripts/pins-pushoff/a-cs.mjs`, `breaks-a.mjs` · the inline pin "★★ #708 [Android]" of `scripts/smoke-test.mjs` (re-based) | #2431–#2435 |
+| 2 | The group avatar value: a read (no value of another user reaches a picture address unchecked; C# holds it) and one pin module; NO app change | `scripts/pins-pushoff/b-avatar.mjs`, `breaks-b.mjs` | #2436 |
+| — | One registration line in `scripts/smoke-test.mjs` (after the `pins-bgpause` line); the records: `docs/contract-pushoff.md`, P144, the gate section, the BE review addendum, two `docs/release-readiness.md` rows, `docs/walk-pushoff.md`, the handoff, the status-log entry, lessons L394–L395, `CLAUDE.md` "Where we are now" | docs | #2437–#2439 |
+
+Not built, and why: the SDK's GET requests with consent withheld (found, question Q-1, #2434: outside the scope of the
+prompt) · a check of the row avatar argument in the chat shell (item 2 is "read and test"; the chat page has 138 characters
+left under its ceiling) · anything on the iPhone (the prompt: Android only; walk card I-1).
+
+The design and the SDK facts it rests on: `docs/contract-pushoff.md` § 2 (the mechanism table and the four ways) and § 4.
+The SDK sources are on this machine: `/home/claude/sdk/dotnet` (OneSignalSDK.DotNet, tag 6.1.9) and `/home/claude/sdk/android`
+(OneSignal Android SDK, tag 5.9.3). **A reader of item 1 checks the SDK facts in those sources, not in the contract.**
+
+Other pins that read the changed files (the builder's grep for `applyPushProviderPreference`, `ConsentGiven`, `OptOut`,
+`OptIn`, `notif_push`, `pushProviderEnabled`): smoke `[prefs]` `:25153`, `[SettingsPage]` `:25158`, `[iOS]` `:25169`, the
+Windows / Mac stubs `:25175`, the census of catches that log a bare exception `:32532` (the new catch logs the type name
+only), the `initialize()` checks `:15453-15460`, `pins-s8/cs-wiring`, `pins-s15/b-native` — none holds a changed line; the
+full smoke is the proof.
+
+## 2 · How to run
+- Tree: the cloud twin `/home/claude/spixi`, branch `work/pushoff` on base `279e4c0b` ("Merge pull request 42 from
+  Rexoflex/work/train5"); `git log 279e4c0b..HEAD` and `git diff 279e4c0b` show the batch. The commits are local: nothing
+  is pushed before the verdict.
+- Pipeline: none (C#, pins and docs; no `src/**` change, no built shell change). Smoke before:
+  `smoke test CLEAN — 8223 pass` (observed 2026-12-09 19:14–20:16 UTC on the untouched base) · CSH before 1191 ·
+  `../Ixian-Core` @ `097341a` present · .NET SDK 10.0.115 · jsdom 29.1.1.
+- A reader may run: `node scripts/run-pins.mjs pins-pushoff/a-cs`, `node scripts/run-pins.mjs pins-pushoff/b-avatar`,
+  `node scripts/run-csh.mjs`, `node scripts/cs-syntax-check.mjs`, single breaks of the two break runners by id — in a COPY
+  of the tree for anything that writes. Never the full smoke; never an edit of the tree; no commit.
+- Known failures: none. ⚠ The cloud cannot compile `SPushService.cs` (Android only) or `SNotificationPrefs.cs`: a compile
+  error that a reader can see by reading (a wrong type, a missing `using`, an ambiguous name, a wrong signature of an SDK,
+  MAUI or .NET member) is a MAJOR.
+
+## 3 · Auditor scopes (disjoint)
+| Auditor | Model | Scope (files) | Focus |
+|---|---|---|---|
+| A | Claude Fable 5.2 | `Spixi/Platforms/Android/SPushService.cs` (the whole diff), `Spixi/Utils/PushUnsubRules.cs`, `Spixi/Meta/SNotificationPrefs.cs` (the diff); the SDK sources | security-only pass + correctness of the riskiest file: when consent is given and withdrawn on every path (the switch, the start, the continuation, the connectivity handler, a failure of any step); does any path give the SDK consent while the preference is Off or leave it given; what exactly leaves the phone after Off, how often, to whom; the request text against the SDK's own (`SubscriptionBackendService.kt`, `JSONConverter.kt`); the checks of the id and the token; threading (the lock, the epoch, the busy flag, re-entry from the continuation); the marker's every write; the log lines (no id, token, URL, body, exception text); will it compile (types, names, `using`s, signatures in the SDK / MAUI / .NET sources); the "C# touches no risky parts" fence; the rules R2 (a comment says what or why, never history), R5, R6; the claims of P144 and of the gate section against the code |
+| B | Claude Opus | `scripts/csh/PushUnsubTests.cs`, `scripts/pins-pushoff/a-cs.mjs`, `scripts/pins-pushoff/breaks-a.mjs`, the re-based inline pin and the registration line of `scripts/smoke-test.mjs`, `scripts/csh/csh.csproj` | does each test and each pin key fail when the behaviour breaks (derive breaks of your own; do not trust the listed ones); are the cases derived from the rule tables of the contract (§ 4.1), not from the code; a source-text pin states its limits in its first version, and a gap of the stated class is a NIT (#1735); the three CodeQL patterns (an escape that does not escape the backslash; a regular expression with a misleading anchor; a `replace` of a multi-character pattern that is not repeated until nothing changes); the re-based inline pin keeps its rule |
+| C | Claude Opus | item 2: `scripts/pins-pushoff/b-avatar.mjs`, `scripts/pins-pushoff/breaks-b.mjs`; the claim of #2436 against `src/shells/chat.html`, the built `Spixi/Resources/Raw/html/chat.html`, `Spixi/Pages/Chat/SingleChatPage.xaml.cs`, `Spixi/Utils/Utils.cs`, the fork point `0e85a4b8` (`git show 0e85a4b8:<path>`); and the records: `docs/walk-pushoff.md` (every card against the code's log words and the standing walk rules), P144, the gate section, the two release-readiness rows, the DECISIONS rows, the handoff | is the read of #2436 true (find a C# place that sends an avatar value made from another user's text, or show there is none); does the behaviour pin fail when the shell's check breaks; the stated limits; the walk cards: can each "You should see" be seen with THIS build (the exact log words), no placeholder in angle brackets, never `adb uninstall` / `pm clear`, `adb -d` in every adb line, a log extract to a file; do the records say only what the code does |
+
+## 4 · Non-negotiables and accepted dials
+- Must hold: the PARAMOUNT isolation invariant (#220 / #221) · C# touches no risky parts · no id, token, URL, address, name
+  or text in logs · the frozen bridge (the verb `ixian:notifPushProvider:` and its caller are unchanged) ·
+  `SettingsPage.xaml.cs` and `Node.cs` do not grow (R6) and are byte-equal to the base · `Spixi/Platforms/iOS/**`, `src/**`,
+  the built shells, `SpixiFlags.cs`, `SwitchRowRules.cs`, `dev.html`, the decision code of an incoming push are untouched ·
+  the batch name is not an identifier, a file name of app code or in a comment of app code.
+- Accepted (do not re-open): the fix goes before the launch (ruling 2393) · with the switch Off the app may send ONE
+  unsubscribe call, at the switch and once at the next start of a phone that is already Off; offline = sent when online
+  again, also after a restart; no new text on the page (ruling 2395 (1) (2)) · no switch of its own (#1321) · Android only
+  (the prompt) · item 2 is read and test, a finding is not fixed here (ruling 2395 (3), 2396) · the way W2 and the lead's
+  reading of the prompt's rule (#2432 🟡: a reader may attack whether W2 keeps the rule's intent, not that it was chosen) ·
+  the limits that P144 "Known limits" records (a reader says if one of them is worse than recorded).
+- R1: the budget is app C# +45 code lines; the batch is over it (the count and the reason: the status doc and #2437).
+
+## 4a · Round 1 so far, and what round 2 attacks
+Reader A (Claude Fable 5.2, the security-only pass and `SPushService.cs`) read the tree at `0cc67df`: **0 MAJOR · 5 MINOR ·
+3 NIT**. It read BEFORE a full smoke of the changed tree (the pins, CSH and the gates were green) — a deviation from the
+fixed order, recorded in the handoff § 5. The fixes are the commits `062f923` and the one after it:
+
+| Finding of reader A | Fix |
+|---|---|
+| MINOR 1 — a held automatic trigger was dropped (a try with no answer, then the network back within 60 s: nothing tried again) | `PushUnsubStep.Later` + ONE deferred call (`Task.Delay(GapMs)`, one pending at a time). Not fixed, recorded in P144 "Known limits": a try with no answer or no proof is not repeated on a timer; an Off before the SDK has a server id |
+| MINOR 2 — the client followed redirects and kept cookies | `HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }`; a 3xx is no proof (a test row) |
+| MINOR 3 — "three values OneSignal already holds" is not sure for the token | the records corrected (P144, the gate section, the contract) |
+| MINOR 4 — OneSignal's server can switch the SDK's gate off (`requires_user_privacy_consent`) | recorded as a condition (P144 "Known limits", the gate section, #2431 (7)); inherited since P1, with Q-1 |
+| MINOR 5 — "`OptIn()` always queues `enabled:true`" is false with the OS permission denied | the comment and the records reworded |
+| NIT 6 — the continuation could leave busy set | nothing that can throw stands before the lock block |
+| NIT 7 — the Off branch skipped the app's call when `OptOut()` threw | the order: consent withdrawn → the app's call → `OptOut()` → the log line |
+| NIT 8 — record details (a path, the `Accept` header, the width of a known limit) | corrected |
+| the reader's notes | the false sentence of the P2 comment in `initialize()` corrected; a log line for "owed, not sent" |
+| (the lead, after round 1) the size gate, first run on a commit, failed rule R5 for six lines with the tag `[NOTIFDIAG]` | the two diagnostic lines inside `#if SPIXI_DEV_COEXIST`; the catch's error line untagged; the three existing lines byte-equal to the base |
+
+Round 1 for scopes B and C and a FRESH reader of scope A over these fixes (round 2 for that scope) run on the tree that
+the full smoke ran on.
+
+## 5 · Verdict
+(written when the loop closes)

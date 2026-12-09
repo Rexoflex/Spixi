@@ -4,16 +4,17 @@
  * (null when a part fails its check). No MAUI, no Core type: the harness runs it (scripts/csh/PushUnsubTests.cs). */
 namespace SPIXI;
 
-public enum PushUnsubStep { None, Send, Done }
+public enum PushUnsubStep { None, Send, Done, Later }
 
 public static class PushUnsubRules
 {
     public const long GapMs = 60000;   // an automatic trigger (the phone online again) waits this long after the last try
 
-    /** Send only when: Off, not yet proven, the SDK up, online, no call in flight, an automatic trigger not within GapMs of
-     *  the last try, a server id (a UUID; "" = none yet) and a token of the allowed characters. */
+    /** Send only when: Off, not yet proven, the SDK up, online, no call in flight, a server id (a UUID; "" = none yet), a token
+     *  of the allowed characters, and not an automatic trigger within GapMs of the last try — that alone gives Later (try
+     *  again one gap later); any other failing condition gives None. */
     public static PushUnsubStep atTrigger(bool enabled, bool done, bool ready, bool online, bool busy, bool auto, long sinceLastMs, string? id, string? token) =>
-        !enabled && !done && ready && online && !busy && !(auto && sinceLastMs < GapMs) && isUuid(id) && isToken(token) ? PushUnsubStep.Send : PushUnsubStep.None;
+        !enabled && !done && ready && online && !busy && isUuid(id) && isToken(token) ? (auto && sinceLastMs < GapMs ? PushUnsubStep.Later : PushUnsubStep.Send) : PushUnsubStep.None;
 
     /** moved = the switch is used between the send and the answer: the answer is stale (Off at the answer = ask again). Otherwise only
      *  OneSignal's server answer proves it: 2xx (disabled) or 404 / 410 (no such subscription); anything else stays owed. */

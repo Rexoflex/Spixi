@@ -181,8 +181,9 @@ namespace Spixi
              * else. */
             /* ★★ P2 (#708): CONSENT FOLLOWS THE USER'S CHOICE. With the push provider switched
              * off, consent is WITHHELD — registerEarly armed ConsentRequired before Initialize,
-             * so a withheld consent means the SDK transmits nothing (no token, no device
-             * metadata, no IP). The OS notification permission is still requested below: the
+             * so the SDK's gate refuses every request that has a method (its GET requests still
+             * pass), and the app sends its one unsubscribe request itself below. The OS
+             * notification permission is still requested below: the
              * app raises LOCAL notifications for polled messages (Node.mainLoop →
              * fetchPushMessages with fireLocalNotification on Android) and those need it too.
              * ⚠ Whether OneSignal's RequestPermissionAsync still prompts while consent is
@@ -237,12 +238,14 @@ namespace Spixi
         /* ★★ P2 (#708) — THE RUNTIME HALF OF THE OPT-OUT. Called by SettingsPage on the
          * ixian:notifPushProvider verb, after the preference is stored.
          *   OFF → consent is withdrawn FIRST: from then on the SDK's gate refuses every non-GET
-         *         request (its GET requests still pass). OptOut then sets the SDK's own model to
-         *         opted out; its update request waits in the SDK's queue and cannot leave. So the
-         *         app sends OneSignal's opt-out request itself (sendUnsubscribeIfOwed), and only
-         *         the server's answer marks it done (SNotificationPrefs.pushUnsubDone).
+         *         request (its GET requests still pass). Then the app sends OneSignal's opt-out
+         *         request itself (sendUnsubscribeIfOwed; only the server's answer marks it done,
+         *         SNotificationPrefs.pushUnsubDone), whatever OptOut does after it: OptOut sets the
+         *         SDK's own model to opted out, and its update request waits in the SDK's queue.
          *   ON  → consent given, initialize() when the permission step has not completed in this
-         *         process, then OptIn always: the SDK queues `enabled:true` whatever its model holds.
+         *         process, then OptIn always: the SDK always queues an update, whose `enabled` is
+         *         true only when its status is subscribed and a token exists (false with the OS
+         *         notification permission denied).
          * Every use, under `unsubSync`, counts up `switchUses` and clears the marker: an answer that
          * arrives after a later use is stale (PushUnsubRules.atAnswer), and an Off always owes a
          * fresh proof. Withdrawn consent clears nothing: the id, the token and the SDK's queue stay. */
@@ -269,9 +272,9 @@ namespace Spixi
                 else
                 {
                     OneSignal.ConsentGiven = false;
+                    sendUnsubscribeIfOwed(false);
                     OneSignal.User.PushSubscription.OptOut();
                     Logging.info("[NOTIFDIAG] push provider OFF (P2) — consent withdrawn, local opt-out set");
-                    sendUnsubscribeIfOwed(false);
                 }
             }
             catch (Exception e)
@@ -286,16 +289,17 @@ namespace Spixi
          * (initialize), the HTTP continuation and the connectivity handler. `unsubSync` guards unsubHttp, unsubBusy,
          * unsubLastMs, unsubHooked, switchUses (a plain long, read and written only under it) and every write of the
          * marker, so a count-up and the marker it clears cannot interleave with an answer. unsubLastMs starts one gap
-         * back, so a first automatic try is never held. */
+         * back, so a first automatic try is never held. unsubDeferred = one held automatic trigger waits for its gap. */
         private static readonly object unsubSync = new object(); private static System.Net.Http.HttpClient? unsubHttp;
-        private static bool unsubBusy = false, unsubHooked = false; private static long unsubLastMs = -SPIXI.PushUnsubRules.GapMs, switchUses = 0;
+        private static bool unsubBusy = false, unsubHooked = false, unsubDeferred = false; private static long unsubLastMs = -SPIXI.PushUnsubRules.GapMs, switchUses = 0;
 
         /// <summary>Sends OneSignal's opt-out request for this device (ONE PATCH, PushUnsubRules.url / body) when it is
         /// owed and PushUnsubRules.atTrigger allows a try; one call at a time. Only an answer that proves it sets
         /// SNotificationPrefs.pushUnsubDone. While it is owed the connectivity change is hooked, once per process
         /// (auto = true: held for GapMs after the last try); the switch and the start pass auto = false. Never throws;
         /// never touches consent or the SDK's opt-in state. A fixed User-Agent, so the platform's default (with the device
-        /// model and the OS build) is not sent. Logs fixed words, the status and an exception's TYPE name only: never the
+        /// model and the OS build) is not sent; no redirect is followed and no cookie kept, so the body and a proof come only
+        /// from OneSignal's own answer. Logs fixed words, the status and an exception's TYPE name only: never the
         /// id, the token, the url, the body or an exception's text.</summary>
         private static void sendUnsubscribeIfOwed(bool auto)
         {
@@ -310,24 +314,28 @@ namespace Spixi
                     // the switch state, the marker and the count are read together: a later use marks the answer stale
                     bool enabled = SPIXI.Meta.SNotificationPrefs.pushProviderEnabled, done = SPIXI.Meta.SNotificationPrefs.pushUnsubDone; uses = switchUses;
                     long now = System.Environment.TickCount64;
-                    bool send = url != null && body != null && SPIXI.PushUnsubRules.atTrigger(enabled, done, ready, online, unsubBusy, auto, now - unsubLastMs, id, token) == SPIXI.PushUnsubStep.Send;
+                    SPIXI.PushUnsubStep go = url == null || body == null ? SPIXI.PushUnsubStep.None : SPIXI.PushUnsubRules.atTrigger(enabled, done, ready, online, unsubBusy, auto, now - unsubLastMs, id, token);
                     if (!enabled && !done && !unsubHooked) { Microsoft.Maui.Networking.Connectivity.Current.ConnectivityChanged += (o, a) => sendUnsubscribeIfOwed(true); unsubHooked = true; }
-                    if (!send) return;
-                    unsubBusy = mine = true; unsubLastMs = now; http = unsubHttp ??= new System.Net.Http.HttpClient() { Timeout = TimeSpan.FromSeconds(15) };
+                    // a held automatic trigger runs once more, one gap later; it cannot loop: it is held again only when a try ran
+                    // less than GapMs before it, and a call that is not held sends or stops
+                    if (go == SPIXI.PushUnsubStep.Later && !unsubDeferred) { unsubDeferred = true; System.Threading.Tasks.Task.Delay((int)SPIXI.PushUnsubRules.GapMs).ContinueWith(t => { lock (unsubSync) unsubDeferred = false; sendUnsubscribeIfOwed(true); }); }
+                    if (go != SPIXI.PushUnsubStep.Send && !auto && !enabled && !done) Logging.info("[NOTIFDIAG] push unsubscribe owed, not sent");
+                    if (go != SPIXI.PushUnsubStep.Send) return;
+                    unsubBusy = mine = true; unsubLastMs = now; http = unsubHttp ??= new System.Net.Http.HttpClient(new System.Net.Http.HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }) { Timeout = TimeSpan.FromSeconds(15) };
                 }
                 var request = new System.Net.Http.HttpRequestMessage(System.Net.Http.HttpMethod.Patch, url) { Content = new System.Net.Http.StringContent(body!, System.Text.Encoding.UTF8, "application/json") };
                 request.Headers.TryAddWithoutValidation("User-Agent", "Spixi");
                 http.SendAsync(request).ContinueWith(task =>
                 {
-                    // the exception is read here (observed), so the unobserved-task log never writes its text
-                    int status = 0; if (task.IsCompletedSuccessfully) { status = (int)task.Result.StatusCode; task.Result.Dispose(); } else _ = task.Exception;
-                    request.Dispose(); SPIXI.PushUnsubStep step;
+                    int status = task.IsCompletedSuccessfully ? (int)task.Result.StatusCode : 0; SPIXI.PushUnsubStep step;
                     lock (unsubSync)
                     {
                         unsubBusy = false;
                         step = SPIXI.PushUnsubRules.atAnswer(status, SPIXI.Meta.SNotificationPrefs.pushProviderEnabled, switchUses != uses);
                         if (step == SPIXI.PushUnsubStep.Done) SPIXI.Meta.SNotificationPrefs.pushUnsubDone = true;
                     }
+                    // the exception is read here (observed), so the unobserved-task log never writes its text
+                    if (task.IsCompletedSuccessfully) task.Result.Dispose(); else _ = task.Exception; request.Dispose();
                     if (step == SPIXI.PushUnsubStep.Send) sendUnsubscribeIfOwed(false);
                     Logging.info("[NOTIFDIAG] push unsubscribe answer=" + status);
                 });

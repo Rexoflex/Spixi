@@ -3,8 +3,8 @@
  * every refusal class). This module pins, in source text, the Android caller (Spixi/Platforms/Android/SPushService.cs, compiled
  * by the real Android build only), the marker (Spixi/Meta/SNotificationPrefs.cs) and the files the batch must not touch.
  *   a1 off order   — the Off branch (the `else` of `if (enabled)` in applyPushProviderPreference) writes `OneSignal.ConsentGiven =
- *                    false;` FIRST, then `OneSignal.User.PushSubscription.OptOut();`, then the Off log line, then
- *                    `sendUnsubscribeIfOwed(false);`; it gives no consent.
+ *                    false;` FIRST, then `sendUnsubscribeIfOwed(false);` (so the app's call does not depend on the SDK's local
+ *                    opt-out), then `OneSignal.User.PushSubscription.OptOut();`, then the Off log line LAST; it gives no consent.
  *   a2 consent     — the file writes ConsentGiven exactly three times: `= true;` only in the On branch, `= false;` only in the Off
  *                    branch, and the preference line `OneSignal.ConsentGiven = SPIXI.Meta.SNotificationPrefs.pushProviderEnabled;`
  *                    in initialize(); no other spelling (`OneSignalNative.ConsentGiven`, a second write) stands in the code.
@@ -23,17 +23,23 @@
  *                    SPIXI.Meta.Config.oneSignalAppId, id)` and `PushUnsubRules.body(token)`; `SendAsync(` once in the file;
  *                    the request carries exactly ONE added header, `request.Headers.TryAddWithoutValidation("User-Agent", "Spixi");`
  *                    (two string literals: the platform's default agent names the device model and the OS build), and the
- *                    method has no `DefaultRequestHeaders` and no other `.Headers.` call.
- *   a6 new logs    — the new method has exactly two Logging calls, word for word `Logging.info("[NOTIFDIAG] push unsubscribe answer="
- *                    + status);` (status the int of the HTTP code or 0) and, in its catch, `Logging.error("[NOTIFDIAG] push
+ *                    method has no `DefaultRequestHeaders` and no other `.Headers.` call; the one client is built on
+ *                    `new System.Net.Http.HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }` (no redirect re-sends
+ *                    the body elsewhere, no cookie rides a later try).
+ *   a6 new logs    — the new method has exactly three Logging calls, word for word `Logging.info("[NOTIFDIAG] push unsubscribe answer="
+ *                    + status);` (status the int of the HTTP code or 0), `Logging.info("[NOTIFDIAG] push unsubscribe owed, not
+ *                    sent");` (no argument; in the decision lock, only when not sent, not automatic, Off and not done) and, in its catch, `Logging.error("[NOTIFDIAG] push
  *                    unsubscribe failed: " + e.GetType().Name);`; every log argument of the method is a fixed literal followed only
  *                    by `+ status` or `+ e.GetType().Name` (so never the exception object, the id, the token, the url or the body).
  *   a7 the key     — SNotificationPrefs.cs: `KEY_PUSH_UNSUB_DONE = "notif_push_unsub_done"` (the string once in Spixi/), the
  *                    property `pushUnsubDone` reads getBool(KEY_PUSH_UNSUB_DONE, false) and writes setBool(KEY_PUSH_UNSUB_DONE,
  *                    value); the pushProviderEnabled property is unchanged.
  *   a8 the method  — sendUnsubscribeIfOwed is declared once (private static, one bool), has no ConsentGiven, OptIn or OptOut; it is
- *                    called four times: initialize() (false, inside `if (!…pushProviderEnabled)` right after the consent line and
- *                    its log), the Off branch (false), the connectivity handler (true) and the continuation (false); the hook is
+ *                    called five times: initialize() (false, inside `if (!…pushProviderEnabled)` right after the consent line and
+ *                    its log), the Off branch (false), the connectivity handler (true), the deferred call (true) and the
+ *                    continuation (false); the deferred call: exactly one `Task.Delay(` in the file, of `(int)PushUnsubRules.GapMs`,
+ *                    only under `go == Later && !unsubDeferred`, its continuation clears the flag under the lock and calls with
+ *                    true; the HTTP continuation has no Dispose and no `.Exception` read before its lock block; the hook is
  *                    added once per process while it is owed (`!enabled && !done && !unsubHooked`, whether or not this call
  *                    sends; the flag set after the `+=`); busy is cleared in the
  *                    continuation and in the catch (only when this call set it); the HttpClient has a 15 s timeout; the trigger
@@ -130,13 +136,13 @@ export default async function (h) {
     const c = at(offB, C_FALSE), o = at(offB, OPT_OUT), l = at(offB, W_OFF), k = at(offB, CALL0);
     const a1 = {
       offFound: offB.length > 0,
-      consentFirst: c >= 0 && o > c && nz(offB).startsWith('{ ' + C_FALSE),
+      consentFirst: c >= 0 && nz(offB).startsWith('{ ' + C_FALSE),
+      callBeforeOptOut: k > c && o > k,
       optOutBeforeLog: o >= 0 && l > o,
-      logBeforeCall: l >= 0 && k > l,
-      callLast: k >= 0 && nz(offB).endsWith(CALL0 + ' }'),
+      logLast: l >= 0 && count(offB.slice(l), ';') === 1,
       noConsentGiven: !offB.includes(C_TRUE) && count(offB, 'ConsentGiven') === 1,
     };
-    row('a1', 'SPushService.cs, the Off branch of applyPushProviderPreference: ConsentGiven = false FIRST, then OptOut(), then the Off log line, then sendUnsubscribeIfOwed(false) last; no consent given there', a1);
+    row('a1', 'SPushService.cs, the Off branch of applyPushProviderPreference: ConsentGiven = false FIRST, then sendUnsubscribeIfOwed(false), then OptOut(), then the Off log line last; no consent given there', a1);
   }
 
   /* a2 the consent writes */
@@ -199,24 +205,27 @@ export default async function (h) {
       oneSend: count(AND, 'SendAsync(') === 1 && meth.includes('http.SendAsync(request).ContinueWith(task =>'),
       fixedAgent: count(meth, '.Headers') === 1 && meth.includes('request.Headers.TryAddWithoutValidation("User-Agent", "Spixi");')
         && !meth.includes('DefaultRequestHeaders') && at(meth, 'request.Headers.') < at(meth, 'http.SendAsync(request)'),
+      handler: count(AND, 'HttpClientHandler') === 1 && meth.includes('new System.Net.Http.HttpClient(new System.Net.Http.HttpClientHandler { AllowAutoRedirect = false, UseCookies = false })'),
     };
-    row('a5', 'the host api.onesignal.com stands only in PushUnsubRules.cs (once); HttpMethod.Patch once in Spixi/, in SPushService.cs, with the url and the body from PushUnsubRules; one SendAsync; one fixed header, User-Agent: Spixi', a5);
+    row('a5', 'the host api.onesignal.com stands only in PushUnsubRules.cs (once); HttpMethod.Patch once in Spixi/, in SPushService.cs, with the url and the body from PushUnsubRules; one SendAsync; one fixed header, User-Agent: Spixi; no redirect, no cookie', a5);
   }
 
   /* a6 the two new log lines */
   {
     const calls = [...meth.matchAll(/\bLogging\.(\w+)\s*\(/g)].map((m) => m[1] + '(' + args(meth, m.index) + ')');
     const ANSWER = 'info("[NOTIFDIAG] push unsubscribe answer=" + status)', FAILED = 'error("[NOTIFDIAG] push unsubscribe failed: " + e.GetType().Name)';
+    const OWED = 'if (go != SPIXI.PushUnsubStep.Send && !auto && !enabled && !done) Logging.info("[NOTIFDIAG] push unsubscribe owed, not sent");';
     const catchB = body(meth, 'catch (Exception e)');
     const a6 = {
-      twoCalls: calls.length === 2 && count(meth, 'Logging') === 2,
+      logCount: calls.length === 3 && count(meth, 'Logging') === 3,
+      owedShape: count(meth, 'owed, not sent') === 1 && body(meth, 'lock (unsubSync)').includes(OWED),
       answerShape: calls.includes(ANSWER) && cont.includes('Logging.' + ANSWER + ';'),
       failedShape: calls.includes(FAILED) && catchB.includes('Logging.' + FAILED + ';'),
-      statusInt: cont.includes('int status = 0; if (task.IsCompletedSuccessfully) { status = (int)task.Result.StatusCode; task.Result.Dispose(); } else _ = task.Exception;'),
+      statusInt: cont.includes('int status = task.IsCompletedSuccessfully ? (int)task.Result.StatusCode : 0;'),
       /* a whitelist, whole: a fixed literal, then only `+ status` or `+ e.GetType().Name` */
       noSecretArgs: calls.every((c) => /^\w+\("[^"\\]*"(?: \+ (?:status|e\.GetType\(\)\.Name))*\)$/.test(c)),
     };
-    row('a6', 'sendUnsubscribeIfOwed logs exactly `[NOTIFDIAG] push unsubscribe answer=<int status>` and, in its catch, `[NOTIFDIAG] push unsubscribe failed: <exception TYPE name>`; no argument names the exception, the id, the token, the url, the body', a6);
+    row('a6', 'sendUnsubscribeIfOwed logs exactly `[NOTIFDIAG] push unsubscribe answer=<int status>`, `[NOTIFDIAG] push unsubscribe owed, not sent` (not automatic, owed, not sent) and, in its catch, `[NOTIFDIAG] push unsubscribe failed: <exception TYPE name>`; no argument names the exception, the id, the token, the url, the body', a6);
   }
 
   /* a7 the marker's key and default */
@@ -240,18 +249,22 @@ export default async function (h) {
       noConsent: meth.length > 0 && !meth.includes('ConsentGiven'),
       noOptIn: meth.length > 0 && !meth.includes('OptIn'),
       noOptOut: meth.length > 0 && !meth.includes('OptOut'),
-      fourCalls: calls.length === 4 && calls.filter((c) => c === 'true').length === 1,
+      callers: calls.length === 5 && calls.filter((c) => c === 'true').length === 2,
       initCall: /OneSignal\.ConsentGiven = SPIXI\.Meta\.SNotificationPrefs\.pushProviderEnabled;\s*if \(!SPIXI\.Meta\.SNotificationPrefs\.pushProviderEnabled\)\s*\{\s*Logging\.info\("\[NOTIFDIAG\] push provider OFF by user choice \(P2\)[^"]*"\);\s*sendUnsubscribeIfOwed\(false\);\s*\}/.test(init),
-      hookOnce: /if \(!enabled && !done && !unsubHooked\)\s*\{\s*Microsoft\.Maui\.Networking\.Connectivity\.Current\.ConnectivityChanged \+= \(o, a\) => sendUnsubscribeIfOwed\(true\);\s*unsubHooked = true;\s*\}\s*if \(!send\) return;/.test(meth)
+      hookOnce: /if \(!enabled && !done && !unsubHooked\)\s*\{\s*Microsoft\.Maui\.Networking\.Connectivity\.Current\.ConnectivityChanged \+= \(o, a\) => sendUnsubscribeIfOwed\(true\);\s*unsubHooked = true;\s*\}/.test(meth)
         && count(AND, 'ConnectivityChanged') === 1,
       contFrees: nz(body(cont, 'lock (unsubSync)')).startsWith('{ unsubBusy = false;'),
       catchFrees: catchB.startsWith('{ if (mine) lock (unsubSync) unsubBusy = false;') && meth.includes('unsubBusy = mine = true;'),
-      timeout15: count(AND, 'new System.Net.Http.HttpClient(') === 1 && meth.includes('http = unsubHttp ??= new System.Net.Http.HttpClient() { Timeout = TimeSpan.FromSeconds(15) };'),
-      ruleRead: meth.includes('bool send = url != null && body != null && SPIXI.PushUnsubRules.atTrigger(enabled, done, ready, online, unsubBusy, auto, now - unsubLastMs, id, token) == SPIXI.PushUnsubStep.Send;')
+      timeout15: count(AND, 'new System.Net.Http.HttpClient(') === 1 && meth.includes('http = unsubHttp ??= new System.Net.Http.HttpClient(') && meth.includes(') { Timeout = TimeSpan.FromSeconds(15) };'),
+      deferred: count(AND, 'Task.Delay(') === 1 && count(AND, 'unsubDeferred = true') === 1
+        && body(meth, 'lock (unsubSync)').includes('if (go == SPIXI.PushUnsubStep.Later && !unsubDeferred) { unsubDeferred = true; System.Threading.Tasks.Task.Delay((int)SPIXI.PushUnsubRules.GapMs).ContinueWith(t => { lock (unsubSync) unsubDeferred = false; sendUnsubscribeIfOwed(true); }); }'),
+      contOrder: at(cont, 'lock (unsubSync)') > 0 && !/Dispose|\.Exception/.test(cont.slice(0, at(cont, 'lock (unsubSync)'))),
+      ruleRead: meth.includes('SPIXI.PushUnsubStep go = url == null || body == null ? SPIXI.PushUnsubStep.None : SPIXI.PushUnsubRules.atTrigger(enabled, done, ready, online, unsubBusy, auto, now - unsubLastMs, id, token);')
+        && meth.includes('if (go != SPIXI.PushUnsubStep.Send) return;')
         && meth.includes('long now = System.Environment.TickCount64;')
         && body(meth, 'lock (unsubSync)').includes('bool enabled = SPIXI.Meta.SNotificationPrefs.pushProviderEnabled, done = SPIXI.Meta.SNotificationPrefs.pushUnsubDone; uses = switchUses;'),
     };
-    row('a8', 'sendUnsubscribeIfOwed: declared once, no ConsentGiven / OptIn / OptOut; called by initialize() (Off, after the consent line), the Off branch, the connectivity hook (once per process, whenever owed) and the continuation; busy freed on both paths; a 15 s client; the rule read with the live busy flag, the clock and, under the lock, the switch state, the marker and the count', a8);
+    row('a8', 'sendUnsubscribeIfOwed: declared once, no ConsentGiven / OptIn / OptOut; called by initialize() (Off, after the consent line), the Off branch, the connectivity hook (once per process, whenever owed), one deferred call (a held automatic trigger, one gap later) and the continuation (nothing disposed before its lock); busy freed on both paths; a 15 s client; the rule read with the live busy flag, the clock and, under the lock, the switch state, the marker and the count', a8);
   }
 
   /* a9 the files this batch must not touch */

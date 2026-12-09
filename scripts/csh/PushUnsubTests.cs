@@ -1,7 +1,8 @@
 // The Android push unsubscribe — PushUnsubRules of Spixi/Utils/PushUnsubRules.cs, EXECUTED. The cases come from the two tables
-// of docs/contract-pushoff.md § 4.1, not from the code: atTrigger row by row (each input on its own, from a state where every
-// other input allows a try), the gap of an automatic trigger at its edges, atAnswer row by row (moved Off / moved On / 2xx /
-// 404 and 410 / every other status), the exact url and body texts, and every refusal class of url (an id with a slash, a
+// of docs/contract-pushoff.md § 4.1 (and the Later step of review round 1), not from the code: atTrigger row by row (each input
+// on its own, from a state where every other input allows a try), an automatic trigger within the gap (Later when the gap alone
+// holds, None when another condition fails too; the switch and the start never held), the gap at its edges, atAnswer row by row
+// (moved Off / moved On / 2xx / 404 and 410 / a 3xx / every other status), the exact url and body texts, and every refusal class of url (an id with a slash, a
 // dot-dot, a query mark, 35 and 37 characters, a non-hex letter, a bad app id) and of body (a token with a quote, a
 // backslash, a space, a control character, empty, 4,097 characters).
 // NOT shown: SPushService.cs (the Android caller: the SDK reads, the PATCH, the marker, the hook) is compiled by the Android
@@ -18,7 +19,7 @@ public class PushUnsubTests
     private const string App = "af20710d-7d68-4038-94a4-2896f3029263";
     private const string Id = "1b2c3d4e-5f60-4a7b-8c9d-0e1f2a3b4c5d";
     private const string Token = "dXk3_Ab-9z:APA91bH-x9Yz_0Q";
-    private const PushUnsubStep None = PushUnsubStep.None, Send = PushUnsubStep.Send, Done = PushUnsubStep.Done;
+    private const PushUnsubStep None = PushUnsubStep.None, Send = PushUnsubStep.Send, Done = PushUnsubStep.Done, Later = PushUnsubStep.Later;
 
     /** atTrigger from the state where every input allows a try; one argument changed per call. */
     private static PushUnsubStep trig(bool enabled = false, bool done = false, bool ready = true, bool online = true, bool busy = false,
@@ -50,12 +51,29 @@ public class PushUnsubTests
     public void trigger_busy_is_none() => Assert.AreEqual(None, trig(busy: true), "one call at a time");
 
     [TestMethod]
-    public void trigger_auto_is_held_within_the_gap_the_switch_never()
+    public void trigger_auto_within_the_gap_is_later()
     {
-        Assert.AreEqual(None, trig(auto: true, since: 0), "an automatic trigger right after a try is held");
-        Assert.AreEqual(None, trig(auto: true, since: PushUnsubRules.GapMs - 1), "an automatic trigger 1 ms before the gap ends is held");
+        Assert.AreEqual(Later, trig(auto: true, since: 0), "an automatic trigger right after a try: later");
+        Assert.AreEqual(Later, trig(auto: true, since: PushUnsubRules.GapMs - 1), "an automatic trigger 1 ms before the gap ends: later");
+    }
+
+    [TestMethod]
+    public void trigger_switch_and_start_are_never_held()
+    {
         Assert.AreEqual(Send, trig(auto: false, since: 0), "the switch and the start are never held");
         Assert.AreEqual(Send, trig(auto: false, since: PushUnsubRules.GapMs - 1), "the switch and the start are never held (inside the gap)");
+    }
+
+    [TestMethod]
+    public void trigger_held_and_another_failing_is_none()
+    {
+        Assert.AreEqual(None, trig(auto: true, enabled: true), "held, and On");
+        Assert.AreEqual(None, trig(auto: true, done: true), "held, and proven");
+        Assert.AreEqual(None, trig(auto: true, ready: false), "held, and the SDK not up");
+        Assert.AreEqual(None, trig(auto: true, online: false), "held, and offline");
+        Assert.AreEqual(None, trig(auto: true, busy: true), "held, and a call in flight");
+        Assert.AreEqual(None, trig(auto: true, id: ""), "held, and no server id");
+        Assert.AreEqual(None, trig(auto: true, token: null), "held, and no token");
     }
 
     [TestMethod]
@@ -115,6 +133,13 @@ public class PushUnsubTests
     {
         foreach (int s in new[] { 0, -1, 100, 199, 300, 301, 304, 400, 401, 403, 405, 409, 429, 500, 502, 503, 504 })
             Assert.AreEqual(None, PushUnsubRules.atAnswer(s, false, false), "not proven: status " + s);
+    }
+
+    [TestMethod]
+    public void answer_3xx_is_none()
+    {
+        foreach (int s in new[] { 301, 302, 307, 308 })
+            Assert.AreEqual(None, PushUnsubRules.atAnswer(s, false, false), "a redirect is not followed and proves nothing: status " + s);
     }
 
     [TestMethod]

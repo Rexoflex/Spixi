@@ -25162,9 +25162,9 @@ console.log('P2 (#708): the push-provider opt-out — row, latch, verb, apply');
   const and = cs('Spixi/Platforms/Android/SPushService.cs');
   ok(/OneSignal\.ConsentGiven = SPIXI\.Meta\.SNotificationPrefs\.pushProviderEnabled;/.test(and) && !/OneSignal\.ConsentGiven = true;\s*\n\s*\/\* ★ #494/.test(and)
      && /public static bool pushProviderSupported\(\) \{ return true; \}/.test(and)
-     && /OneSignal\.User\.PushSubscription\.OptOut\(\);\s*OneSignal\.ConsentGiven = false;/.test(and)
-     && /OneSignal\.ConsentGiven = true;\s*if \(!isInitialized\)\s*\{\s*initialize\(\);\s*\}\s*else\s*\{\s*OneSignal\.User\.PushSubscription\.OptIn\(\);/.test(and),
-    '★★ #708 [Android]: consent FOLLOWS the preference at initialize() (registerEarly armed ConsentRequired, so withheld consent = the SDK transmits nothing), and the runtime apply does OptOut + consent withdrawn / consent given + OptIn (or a fresh initialize)');
+     && /OneSignal\.ConsentGiven = false;\s*OneSignal\.User\.PushSubscription\.OptOut\(\);/.test(and)
+     && /OneSignal\.ConsentGiven = true;\s*if \(!isInitialized\)\s*\{\s*initialize\(\);\s*\}\s*OneSignal\.User\.PushSubscription\.OptIn\(\);/.test(and),
+    '★★ #708 [Android]: consent FOLLOWS the preference at initialize() (registerEarly armed ConsentRequired, so withheld consent = the SDK\'s gate refuses every non-GET request), and the runtime apply withdraws consent BEFORE OptOut (Off) / gives consent, runs initialize() when not initialised and then calls OptIn always (On)');
   const ios = cs('Spixi/Platforms/iOS/SPushService.cs');
   ok(/if \(!SPIXI\.Meta\.SNotificationPrefs\.pushProviderEnabled\)\s*\{\s*Logging\.info\([^;]*\);\s*return;\s*\}\s*isInitializing = true;/.test(ios)
      && /public static bool pushProviderSupported\(\) \{ return true; \}/.test(ios)

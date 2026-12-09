@@ -1,0 +1,274 @@
+/* ==== pushoff a-cs — the push opt-out reaches OneSignal (Android): what the C# harness cannot reach.
+ * The RULES run in the C# harness (scripts/csh/PushUnsubTests.cs: atTrigger and atAnswer row by row, the url and body texts and
+ * every refusal class). This module pins, in source text, the Android caller (Spixi/Platforms/Android/SPushService.cs, compiled
+ * by the real Android build only), the marker (Spixi/Meta/SNotificationPrefs.cs) and the files the batch must not touch.
+ *   a1 off order   — the Off branch (the `else` of `if (enabled)` in applyPushProviderPreference) writes `OneSignal.ConsentGiven =
+ *                    false;` FIRST, then `OneSignal.User.PushSubscription.OptOut();`, then the Off log line, then
+ *                    `sendUnsubscribeIfOwed(false);`; it gives no consent.
+ *   a2 consent     — the file writes ConsentGiven exactly three times: `= true;` only in the On branch, `= false;` only in the Off
+ *                    branch, and the preference line `OneSignal.ConsentGiven = SPIXI.Meta.SNotificationPrefs.pushProviderEnabled;`
+ *                    in initialize(); no other spelling (`OneSignalNative.ConsentGiven`, a second write) stands in the code.
+ *   a3 marker      — every write `pushUnsubDone = <v>;` in every .cs file of Spixi/: exactly two, both in SPushService.cs; `= true`
+ *                    once, inside the ContinueWith lambda of sendUnsubscribeIfOwed, inside its `lock (unsubSync)` block, directly
+ *                    under `if (step == SPIXI.PushUnsubStep.Done)` with `step = SPIXI.PushUnsubRules.atAnswer(status, …,
+ *                    switchUses != uses);` in the same block; `= false` once, in `lock (unsubSync) { switchUses++; … = false; }`,
+ *                    the statement after the preference read at the top of applyPushProviderPreference (before its try: every
+ *                    use, On and Off). The epoch: `switchUses` is used four times (the field, the count-up, `uses = switchUses;`
+ *                    inside the lock of the send decision, the test in the answer lock) and no Interlocked stands in the file.
+ *   a4 on order    — the On branch: `ConsentGiven = true;` first, then `if (!isInitialized) { initialize(); }`,
+ *                    then `OneSignal.User.PushSubscription.OptIn();` OUTSIDE that test (no `else`, one `isInitialized` in the
+ *                    branch); OptIn stands once in the file.
+ *   a5 one door    — `api.onesignal.com` stands (comment-stripped) only in Spixi/Utils/PushUnsubRules.cs, once; `HttpMethod.Patch`
+ *                    once in all of Spixi/, in SPushService.cs, in the request built from `PushUnsubRules.url(
+ *                    SPIXI.Meta.Config.oneSignalAppId, id)` and `PushUnsubRules.body(token)`; `SendAsync(` once in the file;
+ *                    the request carries exactly ONE added header, `request.Headers.TryAddWithoutValidation("User-Agent", "Spixi");`
+ *                    (two string literals: the platform's default agent names the device model and the OS build), and the
+ *                    method has no `DefaultRequestHeaders` and no other `.Headers.` call.
+ *   a6 new logs    — the new method has exactly two Logging calls, word for word `Logging.info("[NOTIFDIAG] push unsubscribe answer="
+ *                    + status);` (status the int of the HTTP code or 0) and, in its catch, `Logging.error("[NOTIFDIAG] push
+ *                    unsubscribe failed: " + e.GetType().Name);`; every log argument of the method is a fixed literal followed only
+ *                    by `+ status` or `+ e.GetType().Name` (so never the exception object, the id, the token, the url or the body).
+ *   a7 the key     — SNotificationPrefs.cs: `KEY_PUSH_UNSUB_DONE = "notif_push_unsub_done"` (the string once in Spixi/), the
+ *                    property `pushUnsubDone` reads getBool(KEY_PUSH_UNSUB_DONE, false) and writes setBool(KEY_PUSH_UNSUB_DONE,
+ *                    value); the pushProviderEnabled property is unchanged.
+ *   a8 the method  — sendUnsubscribeIfOwed is declared once (private static, one bool), has no ConsentGiven, OptIn or OptOut; it is
+ *                    called four times: initialize() (false, inside `if (!…pushProviderEnabled)` right after the consent line and
+ *                    its log), the Off branch (false), the connectivity handler (true) and the continuation (false); the hook is
+ *                    added once per process while it is owed (`!enabled && !done && !unsubHooked`, whether or not this call
+ *                    sends; the flag set after the `+=`); busy is cleared in the
+ *                    continuation and in the catch (only when this call set it); the HttpClient has a 15 s timeout; the trigger
+ *                    reads the rule with the live busy flag and the clock.
+ *   a9 untouched   — Spixi/Platforms/iOS/SPushService.cs, Spixi/Pages/Settings/SettingsPage.xaml.cs and Spixi/Meta/Node.cs are
+ *                    byte-equal to the base 279e4c0b (SHA-256 of the text as the harness reads it: UTF-8, CRLF → LF, BOM kept).
+ *   a10 kept words — the walk's proof script counts these substrings: `push provider OFF (P2)` once in the file, in the Off
+ *                    branch; `push provider ON (P2)` once, in the On branch; `push provider OFF by user choice (P2)` once, in
+ *                    initialize(); `applyPushProviderPreference({0}) failed` once, in the catch of applyPushProviderPreference.
+ * LIMITS: a source-text pin reads TEXT (stripCode: comments out, string literals kept), not behaviour: SPushService.cs and
+ *   SNotificationPrefs.cs are compiled by the real build only (⚠ UNCOMPILED here; csh compiles PushUnsubRules.cs). It cannot see
+ *   what the compiler sees: a preprocessor branch, a partial class elsewhere, an alias, a shadow type of the same name, an
+ *   overload the compiler picks, a call built at run time (reflection, a delegate) or reached through another member. It holds
+ *   the ORDER and the PLACE of the named statements, not every path between them (a throw between two of them, a thread that
+ *   runs between them). The branches are found by brace matching after `if (enabled)` and the next `else`; the lambda after
+ *   `ContinueWith(task =>`. a9 holds bytes, not behaviour: re-make its three values from the new tree after reading the diff
+ *   when a LATER batch changes one of those files on purpose.
+ * Base hashes (a9): `sha256sum` of the three files of the base tree 279e4c0b (no CR in them, so the CRLF → LF read is the same
+ *   bytes).
+ * Deliberate breaks (#802): scripts/pins-pushoff/breaks-a.mjs. */
+import { createHash } from 'node:crypto';
+import { readdirSync as readDir } from 'node:fs';
+
+const BASE = {
+  'Spixi/Platforms/iOS/SPushService.cs': '1479ee6143c2e45f3dc1eecb67a7d9eb94a65d3fbf2b18e0c1cc590bae9452c6',
+  'Spixi/Pages/Settings/SettingsPage.xaml.cs': 'a4bb7c0e2693e1bc7473a85661360b772b3ec081a7f059be3ab7712db7724902',
+  'Spixi/Meta/Node.cs': '9e8c5afbbb50a177f4584eaa83d18b503a722c853273f7471a5d3b006f33c05f',
+};
+
+export default async function (h) {
+  const { ok, root, stripCode, readFileSync, join } = h;
+  const T = '★ pushoff';
+  const raw = (f) => readFileSync(join(root, f), 'utf8');
+  const rd = (f) => stripCode(raw(f));
+  const sha = (s) => createHash('sha256').update(s, 'utf8').digest('hex');
+  const nz = (s) => s.replace(/\s+/g, ' ').trim();
+  const count = (t, s) => t.split(s).length - 1;
+  const F = (o) => Object.entries(o).filter(([, v]) => v !== true).map(([k]) => k);
+  const row = (id, text, keys) => ok(F(keys).length === 0, T + ' ' + id + ' ' + text + ' — failing: ' + JSON.stringify(F(keys)));
+
+  /* the brace-matched span [open, close+1) after `sig` (string and char literals skipped); null when absent */
+  const span = (t, sig, from = 0) => {
+    const i = t.indexOf(sig, from); if (i < 0) return null;
+    const o = t.indexOf('{', i + sig.length - 1); if (o < 0) return null;
+    let d = 0;
+    for (let k = o; k < t.length; k++) {
+      const c = t[k];
+      if (c === '"' || c === "'") { k++; while (k < t.length && t[k] !== c) { if (t[k] === '\\') k++; k++; } continue; }
+      if (c === '{') d++; else if (c === '}' && --d === 0) return [o, k + 1];
+    }
+    return null;
+  };
+  const body = (t, sig, from = 0) => { const s = span(t, sig, from); return s ? t.slice(s[0], s[1]) : ''; };
+  /* the text between the open paren after `at` and its matching close paren */
+  const args = (t, at) => {
+    const o = t.indexOf('(', at); if (o < 0) return '';
+    let d = 0;
+    for (let k = o; k < t.length; k++) {
+      const c = t[k];
+      if (c === '"') { k++; while (k < t.length && t[k] !== '"') { if (t[k] === '\\') k++; k++; } continue; }
+      if (c === '(') d++; else if (c === ')' && --d === 0) return t.slice(o + 1, k);
+    }
+    return '';
+  };
+  const csFiles = (dir = 'Spixi') => readDir(join(root, dir), { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? (e.name === 'obj' || e.name === 'bin' || e.name === 'node_modules' ? [] : csFiles(dir + '/' + e.name)) : (e.name.endsWith('.cs') ? [dir + '/' + e.name] : []));
+  const ALL = csFiles();
+
+  const P_AND = 'Spixi/Platforms/Android/SPushService.cs', P_NP = 'Spixi/Meta/SNotificationPrefs.cs', P_RU = 'Spixi/Utils/PushUnsubRules.cs';
+  const AND = rd(P_AND), NP = rd(P_NP);
+  const APPLY_SIG = 'public static void applyPushProviderPreference()', INIT_SIG = 'public static void initialize()';
+  const METH_SIG = 'private static void sendUnsubscribeIfOwed(bool auto)';
+  const applyS = span(AND, APPLY_SIG);
+  const apply = applyS ? AND.slice(applyS[0], applyS[1]) : '';
+  const onS = span(apply, 'if (enabled)');
+  const onB = onS ? apply.slice(onS[0], onS[1]) : '';
+  const elseAt = onS ? apply.indexOf('else', onS[1]) : -1;
+  const offB = elseAt >= 0 && /^else\s*\{/.test(apply.slice(elseAt)) ? body(apply, 'else', elseAt) : '';
+  const init = body(AND, INIT_SIG);
+  const methS = span(AND, METH_SIG);
+  const meth = methS ? AND.slice(methS[0], methS[1]) : '';
+  const cont = body(meth, 'ContinueWith(task =>');
+  const at = (t, s) => t.indexOf(s);
+
+  const C_FALSE = 'OneSignal.ConsentGiven = false;', C_TRUE = 'OneSignal.ConsentGiven = true;';
+  const C_PREF = 'OneSignal.ConsentGiven = SPIXI.Meta.SNotificationPrefs.pushProviderEnabled;';
+  const OPT_OUT = 'OneSignal.User.PushSubscription.OptOut();', OPT_IN = 'OneSignal.User.PushSubscription.OptIn();';
+  const CALL0 = 'sendUnsubscribeIfOwed(false);';
+  const W_OFF = 'push provider OFF (P2)', W_ON = 'push provider ON (P2)', W_USER = 'push provider OFF by user choice (P2)';
+  const W_FAIL = 'applyPushProviderPreference({0}) failed';
+
+  /* a1 the Off order */
+  {
+    const c = at(offB, C_FALSE), o = at(offB, OPT_OUT), l = at(offB, W_OFF), k = at(offB, CALL0);
+    const a1 = {
+      offFound: offB.length > 0,
+      consentFirst: c >= 0 && o > c && nz(offB).startsWith('{ ' + C_FALSE),
+      optOutBeforeLog: o >= 0 && l > o,
+      logBeforeCall: l >= 0 && k > l,
+      callLast: k >= 0 && nz(offB).endsWith(CALL0 + ' }'),
+      noConsentGiven: !offB.includes(C_TRUE) && count(offB, 'ConsentGiven') === 1,
+    };
+    row('a1', 'SPushService.cs, the Off branch of applyPushProviderPreference: ConsentGiven = false FIRST, then OptOut(), then the Off log line, then sendUnsubscribeIfOwed(false) last; no consent given there', a1);
+  }
+
+  /* a2 the consent writes */
+  {
+    const writes = [...AND.matchAll(/\bConsentGiven\s*=\s*([^;]*);/g)].map((m) => m[1].trim());
+    const a2 = {
+      threeWrites: count(AND, 'ConsentGiven') === 3 && writes.length === 3,
+      trueOnlyOn: count(AND, C_TRUE) === 1 && onB.includes(C_TRUE),
+      falseOnlyOff: count(AND, C_FALSE) === 1 && offB.includes(C_FALSE),
+      prefInInit: count(AND, C_PREF) === 1 && init.includes(C_PREF),
+      noNativeConsent: !/OneSignalNative\s*\.\s*ConsentGiven/.test(AND),
+    };
+    row('a2', 'SPushService.cs: ConsentGiven is written three times — true only in the On branch, false only in the Off branch, the preference line only in initialize()', a2);
+  }
+
+  /* a3 the marker writes */
+  {
+    const sites = ALL.flatMap((f) => [...rd(f).matchAll(/\bpushUnsubDone\s*=\s*([^;]*);/g)].map((m) => f + ':' + m[1].trim()));
+    const DONE = 'if (step == SPIXI.PushUnsubStep.Done) SPIXI.Meta.SNotificationPrefs.pushUnsubDone = true;';
+    const STEP = 'step = SPIXI.PushUnsubRules.atAnswer(status, SPIXI.Meta.SNotificationPrefs.pushProviderEnabled, switchUses != uses);';
+    const TOP = '{ bool enabled = SPIXI.Meta.SNotificationPrefs.pushProviderEnabled; lock (unsubSync) { switchUses++; SPIXI.Meta.SNotificationPrefs.pushUnsubDone = false; } try {';
+    const lockC = body(cont, 'lock (unsubSync)');
+    const a3 = {
+      twoWrites: sites.length === 2 && sites.every((s) => s.startsWith(P_AND + ':')),
+      trueOnce: sites.filter((s) => s.endsWith(':true')).length === 1 && count(AND, 'pushUnsubDone = true') === 1,
+      trueInLock: lockC.includes(DONE),
+      underAtAnswer: at(lockC, STEP) >= 0 && at(lockC, DONE) > at(lockC, STEP),
+      falseAtTop: sites.filter((s) => s.endsWith(':false')).length === 1 && nz(apply).startsWith(TOP) && !onB.includes('pushUnsubDone') && !offB.includes('pushUnsubDone'),
+      epoch: count(AND, 'switchUses') === 4 && count(AND, 'switchUses++;') === 1 && body(meth, 'lock (unsubSync)').includes('uses = switchUses;')
+        && !AND.includes('Interlocked'),
+    };
+    row('a3', 'the marker pushUnsubDone is written twice in Spixi/: true once, in the lock of the HTTP continuation under `atAnswer(…, switchUses != uses) == Done`; false once, with the count-up, in the lock at the top of applyPushProviderPreference (every use)', a3);
+  }
+
+  /* a4 the On order */
+  {
+    const c = at(onB, C_TRUE), i = at(onB, 'if (!isInitialized)'), p = at(onB, OPT_IN);
+    const test = body(onB, 'if (!isInitialized)');
+    const a4 = {
+      consentFirst: nz(onB).startsWith('{ ' + C_TRUE),
+      consentBeforeInit: c >= 0 && i > c,
+      initWhenNot: nz(test) === '{ initialize(); }',
+      optInAfter: p > i && i >= 0,
+      optInOutsideTest: !test.includes('OptIn') && !/\belse\b/.test(onB) && count(onB, 'isInitialized') === 1,
+      optInOnce: count(AND, OPT_IN) === 1 && count(AND, 'OptIn(') === 1,
+    };
+    row('a4', 'SPushService.cs, the On branch: ConsentGiven = true first, initialize() when !isInitialized, then OptIn() always (outside the isInitialized test, no else); OptIn once in the file', a4);
+  }
+
+  /* a5 one door to OneSignal's server */
+  {
+    const hostFiles = ALL.filter((f) => rd(f).includes('api.onesignal.com'));
+    const patchFiles = ALL.filter((f) => rd(f).includes('HttpMethod.Patch'));
+    const a5 = {
+      hostOnlyRules: hostFiles.length === 1 && hostFiles[0] === P_RU,
+      hostOnce: count(rd(P_RU), 'api.onesignal.com') === 1,
+      patchOnce: patchFiles.length === 1 && patchFiles[0] === P_AND && count(AND, 'HttpMethod.Patch') === 1,
+      fromRules: meth.includes('SPIXI.PushUnsubRules.url(SPIXI.Meta.Config.oneSignalAppId, id)') && meth.includes('SPIXI.PushUnsubRules.body(token)')
+        && meth.includes('new System.Net.Http.HttpRequestMessage(System.Net.Http.HttpMethod.Patch, url) { Content = new System.Net.Http.StringContent(body!, System.Text.Encoding.UTF8, "application/json") };'),
+      oneSend: count(AND, 'SendAsync(') === 1 && meth.includes('http.SendAsync(request).ContinueWith(task =>'),
+      fixedAgent: count(meth, '.Headers') === 1 && meth.includes('request.Headers.TryAddWithoutValidation("User-Agent", "Spixi");')
+        && !meth.includes('DefaultRequestHeaders') && at(meth, 'request.Headers.') < at(meth, 'http.SendAsync(request)'),
+    };
+    row('a5', 'the host api.onesignal.com stands only in PushUnsubRules.cs (once); HttpMethod.Patch once in Spixi/, in SPushService.cs, with the url and the body from PushUnsubRules; one SendAsync; one fixed header, User-Agent: Spixi', a5);
+  }
+
+  /* a6 the two new log lines */
+  {
+    const calls = [...meth.matchAll(/\bLogging\.(\w+)\s*\(/g)].map((m) => m[1] + '(' + args(meth, m.index) + ')');
+    const ANSWER = 'info("[NOTIFDIAG] push unsubscribe answer=" + status)', FAILED = 'error("[NOTIFDIAG] push unsubscribe failed: " + e.GetType().Name)';
+    const catchB = body(meth, 'catch (Exception e)');
+    const a6 = {
+      twoCalls: calls.length === 2 && count(meth, 'Logging') === 2,
+      answerShape: calls.includes(ANSWER) && cont.includes('Logging.' + ANSWER + ';'),
+      failedShape: calls.includes(FAILED) && catchB.includes('Logging.' + FAILED + ';'),
+      statusInt: cont.includes('int status = 0; if (task.IsCompletedSuccessfully) { status = (int)task.Result.StatusCode; task.Result.Dispose(); } else _ = task.Exception;'),
+      /* a whitelist, whole: a fixed literal, then only `+ status` or `+ e.GetType().Name` */
+      noSecretArgs: calls.every((c) => /^\w+\("[^"\\]*"(?: \+ (?:status|e\.GetType\(\)\.Name))*\)$/.test(c)),
+    };
+    row('a6', 'sendUnsubscribeIfOwed logs exactly `[NOTIFDIAG] push unsubscribe answer=<int status>` and, in its catch, `[NOTIFDIAG] push unsubscribe failed: <exception TYPE name>`; no argument names the exception, the id, the token, the url, the body', a6);
+  }
+
+  /* a7 the marker's key and default */
+  {
+    const prop = nz(body(NP, 'public static bool pushUnsubDone'));
+    const a7 = {
+      keyConst: NP.includes('private const string KEY_PUSH_UNSUB_DONE = "notif_push_unsub_done";'),
+      keyOnce: ALL.filter((f) => rd(f).includes('notif_push_unsub_done')).length === 1 && count(NP, 'notif_push_unsub_done') === 1,
+      defaultFalse: prop === '{ get { return getBool(KEY_PUSH_UNSUB_DONE, false); } set { setBool(KEY_PUSH_UNSUB_DONE, value); } }',
+      providerKept: nz(body(NP, 'public static bool pushProviderEnabled')) === '{ get { return getBool(KEY_PUSH_PROVIDER, true); } set { setBool(KEY_PUSH_PROVIDER, value); } }',
+    };
+    row('a7', 'SNotificationPrefs.cs: pushUnsubDone under the key notif_push_unsub_done (once in Spixi/), default FALSE, through getBool / setBool; pushProviderEnabled unchanged', a7);
+  }
+
+  /* a8 the method */
+  {
+    const calls = [...AND.matchAll(/sendUnsubscribeIfOwed\((true|false)\)/g)].map((m) => m[1]);
+    const catchB = nz(body(meth, 'catch (Exception e)'));
+    const a8 = {
+      declaredOnce: count(AND, 'sendUnsubscribeIfOwed(bool') === 1 && count(AND, METH_SIG) === 1,
+      noConsent: meth.length > 0 && !meth.includes('ConsentGiven'),
+      noOptIn: meth.length > 0 && !meth.includes('OptIn'),
+      noOptOut: meth.length > 0 && !meth.includes('OptOut'),
+      fourCalls: calls.length === 4 && calls.filter((c) => c === 'true').length === 1,
+      initCall: /OneSignal\.ConsentGiven = SPIXI\.Meta\.SNotificationPrefs\.pushProviderEnabled;\s*if \(!SPIXI\.Meta\.SNotificationPrefs\.pushProviderEnabled\)\s*\{\s*Logging\.info\("\[NOTIFDIAG\] push provider OFF by user choice \(P2\)[^"]*"\);\s*sendUnsubscribeIfOwed\(false\);\s*\}/.test(init),
+      hookOnce: /if \(!enabled && !done && !unsubHooked\)\s*\{\s*Microsoft\.Maui\.Networking\.Connectivity\.Current\.ConnectivityChanged \+= \(o, a\) => sendUnsubscribeIfOwed\(true\);\s*unsubHooked = true;\s*\}\s*if \(!send\) return;/.test(meth)
+        && count(AND, 'ConnectivityChanged') === 1,
+      contFrees: nz(body(cont, 'lock (unsubSync)')).startsWith('{ unsubBusy = false;'),
+      catchFrees: catchB.startsWith('{ if (mine) lock (unsubSync) unsubBusy = false;') && meth.includes('unsubBusy = mine = true;'),
+      timeout15: count(AND, 'new System.Net.Http.HttpClient(') === 1 && meth.includes('http = unsubHttp ??= new System.Net.Http.HttpClient() { Timeout = TimeSpan.FromSeconds(15) };'),
+      ruleRead: meth.includes('bool send = url != null && body != null && SPIXI.PushUnsubRules.atTrigger(enabled, done, ready, online, unsubBusy, auto, now - unsubLastMs, id, token) == SPIXI.PushUnsubStep.Send;')
+        && meth.includes('long now = System.Environment.TickCount64;')
+        && body(meth, 'lock (unsubSync)').includes('bool enabled = SPIXI.Meta.SNotificationPrefs.pushProviderEnabled, done = SPIXI.Meta.SNotificationPrefs.pushUnsubDone; uses = switchUses;'),
+    };
+    row('a8', 'sendUnsubscribeIfOwed: declared once, no ConsentGiven / OptIn / OptOut; called by initialize() (Off, after the consent line), the Off branch, the connectivity hook (once per process, whenever owed) and the continuation; busy freed on both paths; a 15 s client; the rule read with the live busy flag, the clock and, under the lock, the switch state, the marker and the count', a8);
+  }
+
+  /* a9 the files this batch must not touch */
+  {
+    const a9 = Object.fromEntries(Object.entries(BASE).map(([f, v]) => [f, sha(raw(f)) === v]));
+    row('a9', 'the iOS SPushService.cs, SettingsPage.xaml.cs and Node.cs are byte-equal to the base 279e4c0b (SHA-256)', a9);
+  }
+
+  /* a10 the words the walk's proof script counts */
+  {
+    const catchA = body(apply, 'catch (Exception e)');
+    const a10 = {
+      offWord: count(AND, W_OFF) === 1 && offB.includes(W_OFF),
+      onWord: count(AND, W_ON) === 1 && onB.includes(W_ON),
+      userWord: count(AND, W_USER) === 1 && init.includes(W_USER),
+      failWord: count(AND, W_FAIL) === 1 && catchA.includes('Logging.error("' + W_FAIL + ': {1}", enabled, e);'),
+    };
+    row('a10', 'the kept log words: `push provider OFF (P2)` in the Off branch, `push provider ON (P2)` in the On branch, `push provider OFF by user choice (P2)` in initialize(), `applyPushProviderPreference({0}) failed` in its catch — each once in the file', a10);
+  }
+}

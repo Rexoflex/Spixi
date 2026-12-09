@@ -16,9 +16,11 @@ The legacy app answered a request for an address that is already a contact with 
 commit `0e85a4b8`, `ContactNewPage.xaml.cs:180-201`). Its repair, when messages with one contact stop (after a restore, or keys
 out of step), was by hand: delete the contact, add it again; the new request is answered by Core on the other side with no
 question when that side had approved us. "Add again" runs those two steps in one tap, after a native confirmation that says
-that the history is deleted. It calls only code you know: `FriendList.removeFriend`, then the same clears, `addFriend`,
-`save`, `SRequestIgnore.remove`, `StreamProcessor.sendContactRequest` and `HomePage.writeRequestSentMarker` that the re-add of
-a contact with `pendingDeletion` already runs — by the same lines of `addContactCore`, not a copy.
+that the history is deleted. It calls only code you know: the app's own Remove of a contact (`SContacts.removeContact(friend,
+false, …)`, the body of the contact page's Remove: `FriendList.removeFriend` and the clears of every per-contact store,
+including the kept media), then the add tail of `addContactCore` that the re-add of a contact with `pendingDeletion` already
+runs (`addFriend`, `save`, `SRequestIgnore.remove`, `StreamProcessor.sendContactRequest`, `HomePage.writeRequestSentMarker`)
+— by calls, not a copy. The `pendingDeletion` branch itself is unchanged.
 
 ## What is new
 1. **WHO may start it:** a button on the card, shown only when C# sends the offer word (`AddAgainRules.mayOffer`: a normal
@@ -28,21 +30,27 @@ a contact with `pendingDeletion` already runs — by the same lines of `addConta
    removed or sent before a NATIVE "yes" (`SConfirm.askAsync`, verb `RemoveContact`: the safety confirm — outside every
    WebView, one at a time, refused while another alert is up or the app lock is up, an OK faster than 600 ms is Cancel; on
    Windows the safe-default dialog). The dialog names the contact from C#'s stored entry (`SafetyRules.dialogName`).
-2. **The check of `removeFriend`'s answer:** for "Add again" a `false` (Core: the address is a user of a stored group) stops
-   at once: nothing more is changed, no request, the user gets a plain native message. (The `pendingDeletion` path still
-   ignores the answer, as the base does.)
+2. **A participant of a stored group is refused before anything is removed:** after the "yes", `SContacts.sharedGroups` (the
+   app's public twin of Core's private `isFriendInGroup`) not empty → nothing is changed, no request, a plain native message.
+   So Core's `removeFriend` is not called for it (and its warning line with the address is not written on this path). A Remove
+   that still does not answer `ok` (a race) → no add, no request, an error line on the page (`[ADDAGAIN] failed`).
 3. **After the "yes"** the contact is looked up again; only the SAME stored entry, still in an offered state, is added again
    (`ReferenceEquals`), else nothing is changed (`[ADDAGAIN] moved`). One request at a time app-wide (a static latch from the
-   confirmation to the answer): a second request while one runs is answered "un-latch" and changes nothing.
+   confirmation to the answer): a second request while one runs is answered "un-latch" and changes nothing. A request runs only
+   for the address that the page's last `checkAddress` answer offered the button for, once (so a fast Send of a known address
+   gets the "already added" answer, not the dialog).
+4. **The open conversation of the removed entry is closed** (`Utils.getChatPage` resolved before the remove, popped when the old
+   entry is gone), as the other remove sites do — a page bound to the removed `Friend` must not stay on screen and write to the
+   new entry's files.
 
 ## The diff, in short
 ```csharp
 // ContactNewPage.addContactCore(address, out name, Friend? addAgain = null) — the known branch:
-if (old_friend.pendingDeletion || (addAgain != null && ReferenceEquals(old_friend, addAgain)))
+if (old_friend.pendingDeletion) { /* the base: removeFriend + five clears, unchanged */ }
+else if (addAgain != null && ReferenceEquals(old_friend, addAgain))
 {
-    if (!FriendList.removeFriend(old_friend) && !old_friend.pendingDeletion)
-        return AddContactOutcome.RemoveRefused;   // new outcome; only the add-again call can get it
-    // the five clears of the base, unchanged …
+    if (SContacts.sharedGroups(old_friend).Count > 0) return AddContactOutcome.RemoveRefused;          // nothing removed
+    if (SContacts.removeContact(old_friend, false, out _) != "ok") return AddContactOutcome.RemoveFailed;
 }
 else return AddContactOutcome.AlreadyContact;
 // … the base tail: addFriend(Normal, RequestSent, …), save, SRequestIgnore.remove, sendContactRequest, the marker
@@ -56,26 +64,32 @@ previews as text, never as markup; the chat itself is its own WebView) can send
 `ixian:request:` + the address of a real contact. With the switch ON that opens the native confirmation "Add (name) again?"
 for that contact. **A user who taps "Add again" on a confirmation he did not ask for loses the chat history with that contact
 on this device** (and its photo; the contact comes back with a new request). The page cannot answer the dialog, cannot stack
-it (one at a time; other alerts are dropped while it is up), and cannot time a double tap onto it (600 ms rule). Before the
-batch the same page could already make the user re-add a contact with `pendingDeletion` with no question at all.
+it (one at a time; other alerts are dropped while it is up — that drop needs `SpixiFlags.NativeConfirm` ON, which only
+Developer mode can turn off; the confirmation is asked in both states), and cannot time a double tap onto it (600 ms rule). Before the
+batch the same page could already make the user re-add a contact with `pendingDeletion` with no question at all. Recorded
+(#46 r1 S NIT-1): the dialog names the contact by its stored name (a peer-chosen, not unique word; the short address only when
+there is no name or the name is the address) — the words are the main chat's draft that Damir checks at the walk.
 
 ## Logs
 `[FLAGS] addagain on=<0|1>` once per start; per "yes" ONE line `[ADDAGAIN] sent|group|moved|failed` (fixed words); the
 confirmation's existing line `[CONFIRM] removecontact ok|cancel|busy|fast`. Core's own `removeFriend` warning for a group
-participant (with the address) is Core's legacy line; the add-again path can reach it, as the base's `pendingDeletion` path can.
+participant (with the address) is Core's legacy line, reached at the base by every Remove of a group participant
+(`SContacts.removeContact`); the add-again path does not reach it (the group check comes first).
 
 ## Shape and compatibility
 `onKnownAddress(kind, routing, nick, asked[, photo[, offer]])`: when C# offers, it sends all six (photo `""` where it has
 none: always in the home shell); when it does not offer, it sends exactly the base's 4 or 5 arguments. An older shell ignores
 the 6th argument (no button). An older exe never sends the word (no button). No `spixi.*` key, no file path from a WebView,
-no fetch.
+no fetch. `docs/bridge-contract.json`: the verb `request` gains the mark `path` (its handler now reaches the Remove's file
+deletes — Core's history and avatar files, the media store's folder — all named by C# from the stored contact).
 
 ## What a reviewer checks
 - `addContactCore`: the add-again entry is the entry `getFriend` returns now; the base path for `pendingDeletion` is the
   same calls in the same order; no key or handshake field is written (`handshakeStatus`, `state`, the keys).
 - The order in `AddAgainRules.runOne`: nothing before `await confirm`; the lookup again after it.
 - A known limit: `removeFriend` deletes the history file and the avatar BEFORE it removes the list entry, so the rare
-  `false` from "entry no longer in the list" (a race) comes after the deletes; the user then sees the group message.
+  `false` from "entry no longer in the list" (a race) comes after the deletes; the user then sees the "could not finish"
+  line, not a quiet un-latch.
 
 ## Tests
 CSH `AddAgainRulesTests` (the offer table, the order, the refusals, the latch, the texts). Pins `pins-renewkeys/a-card`

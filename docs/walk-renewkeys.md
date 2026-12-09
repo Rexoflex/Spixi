@@ -397,7 +397,7 @@ The Developer row **Add contact: "Add again" on the already-in-your-contacts car
    ```
    You should see: It ends without an error.
 3. Contacts › Add contact › "Enter or paste a Spixi address". Paste the address of your second account. Tap **Add again**. Wait 1 second. Tap **Add again** in the dialog.
-   You should see: A plain message: "**(the name) is in a group. Leave the group before you add this contact again.**" with OK. Tap OK. The card is usable again.
+   You should see: A plain message: "**(the name) is in a group. Leave the group before you add this contact again.**" with OK. Tap OK. Under the address the same sentence shows as a red line; the row "(the name) is already in your contacts." stays; the Add again row is gone; **Send request** stays grey (it cannot be tapped).
 4. Run this line at once.
    ```
    $T = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer"; New-Item -ItemType Directory -Force $T | Out-Null; $f = "$T\renewkeys-a-group.txt"; adb -d logcat -d | Out-File -Encoding utf8 $f; $m = @(Select-String -Path $f -Pattern '\[(CONFIRM\] removecontact|ADDAGAIN\])' | ForEach-Object { [regex]::Match($_.Line, '\[(CONFIRM|ADDAGAIN)\].*').Value }); "lines=" + $m.Count; $m
@@ -422,8 +422,8 @@ The Developer row **Add contact: "Add again" on the already-in-your-contacts car
 
 1. On Windows (Spixi open; else wait 5 seconds and press **Ctrl+F5**): Contacts › the A52s TEST account › its contact page. Copy its address.
    You should see: The address is copied. (It does not copy: on the A52s send your own address as a message to the second account, and copy it from the message on Windows.)
-2. Make the window WIDE (the detail pane on the right shows). Contacts › **Add contact**.
-   You should see: The separate Add contact page opens in the RIGHT column (host 1), not inside the contacts list.
+2. Make the window WIDE (the detail pane on the right shows). Chats › open the chat with the A52s TEST account: it shows in the RIGHT column with its messages. Then press the new-chat button (**+**) › **Add contact**.
+   You should see: The separate Add contact page opens in the RIGHT column over the chat (host 1), not inside the contacts list.
 3. Paste the address.
    You should see: The card "(the name of the A52s TEST account) is already in your contacts." with **View contact** and **Add again**, and the line "Use this when messages with (the name) do not arrive."
 4. Click **Add again**.
@@ -436,7 +436,7 @@ The Developer row **Add contact: "Add again" on the already-in-your-contacts car
    ```
    You should see: The LAST line is `[CONFIRM] removecontact cancel`, and no `[ADDAGAIN]` line is listed. Write the **lines=** number.
 7. Click **Add again**. Wait 1 second. Click **Add again** in the dialog.
-   You should see: The page closes (the chat may open). In Contacts the A52s account shows its address as its name and the "request sent" look. Its chat on Windows is empty but for the "request sent" note.
+   You should see: The page closes. The right column does NOT show the old conversation with its messages (it is empty, or it shows the new chat with only the "request sent" note). In Contacts the A52s account shows its address as its name and the "request sent" look. Its chat on Windows is empty but for the "request sent" note.
 8. Run this line.
    ```
    $T = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer"; New-Item -ItemType Directory -Force $T | Out-Null; $f = "$T\renewkeys-win-host1-yes.txt"; Copy-Item "$env:USERPROFILE\Documents\SpixiWalkAddAgain\ixian.log" $f -Force; $m = @(Select-String -Path $f -Pattern '\[(CONFIRM\] removecontact|ADDAGAIN\])' | ForEach-Object { [regex]::Match($_.Line, '\[(CONFIRM|ADDAGAIN)\].*').Value }); "lines=" + $m.Count; $m | Select-Object -Last 3

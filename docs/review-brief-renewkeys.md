@@ -6,7 +6,7 @@ into § 5 when the loop closes (#660). Contract: `docs/contract-renewkeys.md` (�
 ## 1 · What the batch is
 | Item | What landed | Where (files) | DECISIONS |
 |---|---|---|---|
-| 1 | Ruling 2389 ("One button: delete + add"): on the Add contact card "(name) is already in your contacts" a second button "Add again" with the line "Use this when messages with (name) do not arrive."; C# offers it with an optional 6th argument of `onKnownAddress` (`addagain`); the button sends the existing `ixian:request:` + C#'s address; C# (one entry for both hosts) asks a NATIVE confirmation that names the contact and says that its history is deleted, then removes the contact and adds it again by the code of the base's `pendingDeletion` re-add; a group participant (`removeFriend` false) changes nothing more and gets a plain message. Switch `AddAgainFlags.On` (`flagAddAgain`, default ON), a ninth Developer row | `Spixi/Utils/AddAgainRules.cs` (new, pure), `Spixi/Utils/SAddAgain.cs` (new), `Spixi/Pages/Contacts/ContactNewPage.xaml.cs`, `Spixi/Pages/Home/HomePage.xaml.cs` (one line in place), `Spixi/Utils/SpixiFlags.cs`, `Spixi/Utils/SwitchRowRules.cs`, `Spixi/Resources/Raw/lang/*.txt`; `src/components/contacts-shell.js`, `src/shells/contact_new.html`, `src/bridge/contacts-page.js`, `src/shells/home.html`, `src/shells/dev.html`, `src/strings/**` + the built files; `scripts/csh/AddAgainRulesTests.cs`, `scripts/pins-renewkeys/**`, re-based pins; docs | #2416–#2421 |
+| 1 | Ruling 2389 ("One button: delete + add"): on the Add contact card "(name) is already in your contacts" a second button "Add again" with the line "Use this when messages with (name) do not arrive."; C# offers it with an optional 6th argument of `onKnownAddress` (`addagain`); the button sends the existing `ixian:request:` + C#'s address; C# (one entry for both hosts) asks a NATIVE confirmation that names the contact and says that its history is deleted, then removes the contact by the app's own Remove (`SContacts.removeContact`) and adds it again by the add tail of the base's `pendingDeletion` re-add; a group participant (checked first, `SContacts.sharedGroups`) changes nothing and gets a plain message; the open conversation of the removed entry is closed. Switch `AddAgainFlags.On` (`flagAddAgain`, default ON), a ninth Developer row | `Spixi/Utils/AddAgainRules.cs` (new, pure), `Spixi/Utils/SAddAgain.cs` (new), `Spixi/Pages/Contacts/ContactNewPage.xaml.cs`, `Spixi/Pages/Home/HomePage.xaml.cs` (one line in place), `Spixi/Utils/SpixiFlags.cs`, `Spixi/Utils/SwitchRowRules.cs`, `Spixi/Resources/Raw/lang/*.txt`; `src/components/contacts-shell.js`, `src/shells/contact_new.html`, `src/bridge/contacts-page.js`, `src/shells/home.html`, `src/shells/dev.html`, `src/strings/**` + the built files; `scripts/csh/AddAgainRulesTests.cs`, `scripts/pins-renewkeys/**`, re-based pins; docs | #2416–#2421 |
 
 Not built, and why: the contact page and the chat row menu as doors (v1.0.x, ruling 2349); a pre-check of group membership
 before the dialog (Core's `isFriendInGroup` is private; the prompt orders the check after the "yes").
@@ -36,4 +36,23 @@ before the dialog (Core's `isFriendInGroup` is private; the prompt orders the ch
   history does NOT stay; the "request sent" look is allowed), the group case gives a plain message after the "yes".
 
 ## 5 · Verdict
-(open)
+(open — the round log below)
+
+### Round 1 (2026-12-09; tree `14e1fcd5` = 4 commits on `279e4c0b`) — NOT CLEAN: MAJOR 2 · MINOR 6 · NIT 17
+| Reader | Finding | Disposition |
+|---|---|---|
+| C (Fable 5.2) MAJOR-1 · S MINOR-1 | the open conversation of the removed entry stays on screen in a wide window (FAB → Add contact over the chat), bound to the removed `Friend`: its writes reach the new entry's files | fixed: `SAddAgain.Effects.run` resolves `Utils.getChatPage` before the remove and pops it when the old entry is gone (as `HomePage` `removecontact`) |
+| P (Opus) MAJOR | `b-cs` b4 does not hold most of `SAddAgain.cs` (switch arguments, the snapshot, the outcome map, the answers): mutations S1–S6 survive | fixed: `SAddAgain.cs` held whole + word rows; one break per mutation |
+| S MINOR-2 · C MINOR-1 | the five `pendingDeletion` clears miss the kept media (`ChatMediaStore.deleteChat`), the favourite, the sighting of a LIVE contact | fixed: the remove step is the app's own Remove `SContacts.removeContact(friend, false, …)`; the `pendingDeletion` branch is the base text again |
+| C MINOR-2 | a throw or a failed Remove after the yes gave the quiet un-latch | fixed: `Answer.Failed` + `contact-new-addagain-failed` (14 files) on the error line |
+| B (Opus) MINOR-1 | after the group refusal `setError` cleared the known row: Send then sent the known address and opened the dialog | fixed: a refusal with a reason keeps the known row; the again row hides; the error line shows |
+| B MINOR-3 | sq-al showed the English "Add again" (no draft; sq-al reuses no lang value) | fixed: draft `addAgain` |
+| P MINOR | no pin that nothing is sent before the click (S8 survived) | fixed: a-card counts sends from the mount |
+| B NIT-2 | a Send in the 250 ms debounce window reaches the dialog | fixed: a request runs only for the address the page's last answer offered, once (`AddAgainRules.noteOffer`) |
+| S NIT-3 | an empty dialog text still asked | fixed: empty title / text / OK → un-latch, no dialog |
+| S NIT-2 · C NIT-3 · C NIT-4 | the group case after `removeFriend` (Core logs the address; the race false read as "group"); `RemoveRefused` reachable by structure only | fixed by the `sharedGroups` check before the Remove and the separate branch |
+| B NIT-4 · NIT-5 · NIT-6 | the again row not announced; focus lost after "no"; a nick equal to the address printed whole | fixed: role=status; focus back on the button; the short address |
+| B NIT-7 | the light render shows Send in the primary colour | recorded: the base shows the same (`disabled=true`, the same computed colour on `279e4c0b`) — inherited, not this batch |
+| S NIT-1 | the dialog names the contact by name only | recorded: the words are the main chat's draft that Damir checks at the walk; P143 says it |
+| S NIT-4 · NIT-5 · C NIT-1 · C NIT-2 · P NIT 3–5 | doc and comment words (NativeConfirm clause, four log words, "today's", stale pin texts, the base verb lists, the p0 window) | fixed in the docs, the comments and the pins |
+

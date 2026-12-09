@@ -11,7 +11,11 @@
  * value. In it: setAvatarFor(A, <hostile>) and setAvatarFor(B, <a real 1x1 PNG>) BEFORE the rows, the rows carry "" as their
  * avatar argument; later setAvatarFor(B, <hostile>) over B's drawn picture. The ten hostile values: javascript:alert(1) ·
  * http://evil.example/a.png · https://evil.example/a.png · //evil.example/a.png · file:///data/data/x/a.png · data:text/html,<script>1</script> ·
- * data:image/svg+xml,<svg …/> · ../../x.png · x" onerror="1 · '><img src=x>.
+ * data:image/svg+xml,<svg …/> · ../../x.png · x" onerror="1 · '><img src=x>; and 21 near misses of AVATAR_URI_RE, each one part away
+ * from a valid value (see HOSTILE): the `^` (a remote head before a valid tail: caretBypass; a leading space / newline), the `$` (a bad
+ * tail behind a valid head: dollarBypass), the media-type list (a base64 SVG, bmp, a parameter after the type), no `i` flag (the scheme,
+ * the type, `;BASE64,` in capitals), `;base64,` missing or `;base64;`, the tail (empty; a quote, space, #, %, `-_`; a newline inside
+ * and at the end; `=` inside).
  *   b1 no leak     — per value: no img gets the value (or its distinctive part) as src — as an attribute, as the property, or as a
  *                    write the spy saw (img.src, setAttribute src / srcset) — no srcset anywhere, no inline style with a url() that
  *                    holds it, no attribute of any element holds it, and the only img src left in the document is the control PNG.
@@ -19,6 +23,8 @@
  *                    `data-placeholder` and a numeric `data-hue`, content inside it (initials or the glyph), and no img.
  *   b3 control     — sender B's rows show the real PNG: an `img.c-avatar__img` in each row, its src attribute and its src property
  *                    equal to the PNG, no placeholder mark, and the spy saw the PNG written (so the pin cannot pass by drawing nothing).
+ *                    Keys jpeg, webp, gif, tailChars (`+` and `/` in the tail), padding (`==`): in one more document, one sender each
+ *                    with a VALID value of that part — what the expression must still ADMIT; a list or a class that lost it turns that key red.
  *   b4 repaint     — per value: setAvatarFor(B, <hostile>) over the drawn PNG drops it: B's rows are placeholders again and the
  *                    b1 sweep is clean after it (the in-place repaint writes nothing of the value).
  *
@@ -37,13 +43,15 @@
  *                    Utils.imageToDataUri(avatar), avatarForRow(avatar, resolvedSender); each of the six stands at least once
  *                    (`coversAll`); no `out` / `ref` / `++` of `avatar` (`noOutRef`); `avatarKey` is made from resolvedSender or
  *                    friend.walletAddress only (`keyDef`); and no assignment to `avatar` stands between its declaration
- *                    `string avatar = "";` and the block (`beforeBlock`).
+ *                    `string avatar = "";` and the block (`beforeBlock`: the bare identifier `avatar` does not stand in that gap at all,
+ *                    so an `out avatar`, a tuple deconstruction or a plain assignment there are all seen).
  *
  * LIMITS. b5 and b6 are a source-text pin: they read text, not behaviour; they cannot see what the compiler sees (a preprocessor
  *   branch, a partial class elsewhere, an alias, an overload); they hold ONLY the two named blocks (avatarForRow's body and the avatar
  *   block of the row builder) and the declaration-to-block gap of `avatar`: a NEW avatar source outside those blocks (another method
  *   that calls sendUiCommand with "setAvatarFor" / "setAvatar" / "addContact" / "setSelfAvatar", or a later assignment to `avatar`
- *   after the block) is NOT seen by this pin. The hashes hold the text, not what getAvatarPath, imageToDataUri, oneToOneRowAvatar or
+ *   after the block; a row push AFTER the held block that puts another value than `avatar` in the avatar position — the block holds how
+ *   `avatar` is made, not that each later push passes it) is NOT seen by this pin. The hashes hold the text, not what getAvatarPath, imageToDataUri, oneToOneRowAvatar or
  *   Core's LocalStorage do: those bodies are other files and other pins (the base answer: Base58 address in, local path or data: URI
  *   out). A hash is a tripwire: a deliberate change of a held block is re-based by reading the diff, never by copying the new hash.
  *   The behaviour rows hold setAvatarFor only. The shell does NOT check the row's own avatar argument (resolveAvatar), setAvatar or
@@ -51,9 +59,10 @@
  *   so this pin proves what the shell does with a hostile setAvatarFor and what C# may send, not that those three entries are safe.
  *   jsdom lays nothing out and decodes no image: an img with a bad src stays in the document (no error event, no fallback swap),
  *   so a leaked value is seen at its src; a real WebView would drop it to the gradient after the decode error. The spy sees
- *   writes through the img `src` / `srcset` property and setAttribute only; a markup-parsed img (innerHTML), setAttributeNS and a CSS
- *   rule in a stylesheet are seen only as an END STATE (the sweep reads img src, [srcset], every attribute value, inline style).
- *   Not covered: fetch / XHR, a real network request, an element that held the value and was removed again before the check
+ *   writes through the img `src` / `srcset` property and setAttribute only; a markup-parsed img (innerHTML) and setAttributeNS are seen only
+ *   as an END STATE (the sweep reads img src, [srcset], every attribute value, inline style). A stylesheet rule (<style> text,
+ *   insertRule, a CSS file) is NOT seen at all. Only the chat shell's AVATAR_URI_RE is held (home.html and contact_new.html carry
+ *   their own copy; no row here). Not covered: fetch / XHR, a real network request, an element that held the value and was removed again before the check
  *   (the spy still has its write), the other shells (home, contact_details, call).
  * WAITS: each document is pushed to only once the shell is READY (polled every 20 ms, at most 30 s): the window `load` ran,
  *   `ixian:onload` was sent, executeUiCommand and every handler the pin pushes are page functions, #messages exists. Not ready in
@@ -81,6 +90,37 @@ const HOSTILE = [
   ['dotdot', '../../x.png', ['../../x', 'x.png']],
   ['quoteAttr', 'x" onerror="1', ['onerror']],
   ['angle', "'><img src=x>", ["'><img", 'src=x']],
+  /* near misses: each is ONE part of AVATAR_URI_RE away from a valid value. Each carries its own token (zq<n>y) as the distinctive part:
+     the control PNG holds `data:image/png;base64,` itself, so that text cannot be a part. */
+  ['caretBypass', 'https://evil.example/a.png#data:image/png;base64,ZQ1Y', ['evil.example', 'zq1y']],   // the `^`: a valid tail behind a remote head
+  ['dollarBypass', 'data:image/png;base64,ZQ2Y" onerror="1', ['zq2y']],                                  // the `$`: a valid head behind a bad tail
+  ['svgB64', 'data:image/svg+xml;base64,ZQ3Y', ['zq3y']],                                                // the media-type list: a base64 SVG
+  ['bmp', 'data:image/bmp;base64,ZQ4Y', ['zq4y']],                                                       // the list: a type outside it
+  ['paramType', 'data:image/png;charset=x;base64,ZQ5Y', ['zq5y']],                                       // the list: a parameter after the type
+  ['upperScheme', 'DATA:image/png;base64,ZQ6Y', ['zq6y']],                                               // no `i` flag: the scheme in capitals
+  ['upperType', 'data:IMAGE/PNG;base64,ZQ7Y', ['zq7y']],                                                 // no `i` flag: the type in capitals
+  ['upperBase64', 'data:image/png;BASE64,ZQ8Y', ['zq8y']],                                               // no `i` flag: `;BASE64,`
+  ['leadSpace', ' data:image/png;base64,ZQ9Y', ['zq9y']],                                                // the `^`: a space before the head
+  ['leadNewline', '\ndata:image/png;base64,ZQAY', ['zqay']],                                             // the `^`: a newline before the head
+  ['noBase64', 'data:image/png,ZQBY', ['zqby']],                                                         // `;base64` missing
+  ['semiBase64', 'data:image/png;base64;ZQCY', ['zqcy']],                                                // `;base64;` instead of `;base64,`
+  ['emptyTail', 'data:image/png;base64,', []],                                                           // the `+` of the tail (no part: the sweep sees an img src that is not the control)
+  ['tailQuote', 'data:image/png;base64,ZQDY"ZQEY', ['zqdy']],                                            // a character outside base64: a quote
+  ['tailSpace', 'data:image/png;base64,ZQFY ZQGY', ['zqfy']],                                            // … a space
+  ['tailHash', 'data:image/png;base64,ZQHY#ZQIY', ['zqhy']],                                             // … `#`
+  ['tailPercent', 'data:image/png;base64,ZQJY%41ZQKY', ['zqjy']],                                        // … `%`
+  ['tailUrlSafe', 'data:image/png;base64,ZQLY-_ZQMY', ['zqly']],                                         // … the URL-safe alphabet
+  ['tailNewlineMid', 'data:image/png;base64,ZQNY\nZQOY', ['zqny']],                                      // a newline inside the tail
+  ['tailNewlineEnd', 'data:image/png;base64,ZQPY\n', ['zqpy']],                                          // a newline at the end (a JS `$` does not match before it)
+  ['tailEqMid', 'data:image/png;base64,ZQQY=ZQRY', ['zqqy']],                                            // `=` inside the tail (`=*` only at the end)
+];
+/* the positive controls beside the PNG of every document: one valid value per part the expression must still ADMIT. [key of b3, sender, value] */
+const VALID = [
+  ['jpeg', '2gHq8ZkTxVfm4UuBnR7cYpDsW1eLaJ9oXtKiC3vMhNzE', 'data:image/jpeg;base64,AAAA'],
+  ['webp', '6mPd5RwSyQbF8jAcGnT2uVxL7hKeZ4oYiD9sBtNrWq1H', 'data:image/webp;base64,UklGRgAA'],
+  ['gif', '8cVt3NfLkXaE5yZpRhUq2JbMwD7sGoT4iCnB9xKmPe6A', 'data:image/gif;base64,R0lGODlhAQAB'],
+  ['tailChars', '9aEr4TgMbPzWc6VnYkQd3HuLsF8jXoA5iBtNm2CwRy7D', 'data:image/png;base64,AA+/AA+/'],
+  ['padding', '7fKs2WpNxHcQ5gTbVrZe9JdMuA4yLoE8iXnBt3CmRk6G', 'data:image/png;base64,AAAA=='],
 ];
 const CS = 'Spixi/Pages/Chat/SingleChatPage.xaml.cs';
 /* the expected hashes: SHA-256 hex of the comment-stripped, whitespace-collapsed text of the two held blocks of the base tree 279e4c0b.
@@ -175,7 +215,7 @@ function sourceRows(h) {
       coversAll: found.length > 0 && ALLOWED.every(([, re]) => found.some((a) => re.test(a))),
       noOutRef: block.length > 0 && !/\b(?:out|ref)\s+(?:var\s+|string\??\s+)?avatar\b/.test(block) && !/(?<![\w.])avatar\s*(?:\+\+|--)/.test(block),
       keyDef: block.length > 0 && count(block, KEYDEF) === 1 && count(block, 'avatarKey =') === 1,
-      beforeBlock: anchors && gap.length > 0 && assigns(gap).length === 0,
+      beforeBlock: anchors && gap.length > 0 && !/(?<![\w.@])avatar(?!\w)/.test(gap) && assigns(gap).length === 0,
     };
     row('b6', 'the avatar block of the row builder (from `prefix = "addThem";` to `avatar = avatarForRow(avatar, resolvedSender);`) makes the group row avatar only from '
       + 'getAvatarPath(<the sender / the friend address>), the placeholder name, the once-per-load oneToOneRowAvatar, Utils.imageToDataUri(avatar) and avatarForRow; '
@@ -291,7 +331,7 @@ async function behaviourRows(h, doms) {
   };
 
   const r1 = {}, r2 = {}, r4 = {};
-  const r3 = { img: true, srcAttr: true, srcProp: true, writeSeen: true };
+  const r3 = { img: true, srcAttr: true, srcProp: true, writeSeen: true, ...Object.fromEntries(VALID.map(([k]) => [k, true])) };
   const notes = [];
   for (const [label, H, parts] of HOSTILE) {
     const k = doms.length;
@@ -328,6 +368,31 @@ async function behaviourRows(h, doms) {
       r1[label] = r2[label] = r4[label] = false;
       for (const x of Object.keys(r3)) r3[x] = false;
       notes.push(label + ' threw: ' + String((e && e.stack) || e).split('\n').slice(0, 2).join(' | '));
+    } finally { for (const dm of doms.slice(k)) { try { dm.window.close(); } catch (e) { /* closed */ } } }
+  }
+  /* the positive controls of the other media types and of the tail: ONE document, one received row per sender, each must show its own value */
+  {
+    const k = doms.length;
+    try {
+      const s = await boot();
+      const { push } = s;
+      push('onChatScreenReady', GROUP);
+      push('setChatMode', '1', '0', '', 'False');
+      push('clearMessages', 'false');
+      for (const [, addr, val] of VALID) push('setAvatarFor', addr, val);
+      VALID.forEach(([key, addr], n) => push('addThem', 'v' + key, addr, 'Cy' + n, '', 'hello ' + key, String(T0 + 60 * n), 'True', 'True', 'True', 'False', 'False'));
+      push('messagesDone');
+      push('onChatScreenLoaded');
+      await until(() => VALID.every(([key]) => avatarsOf(s, 'v' + key).length > 0), RENDER_LIMIT);
+      await frame(s); await frame(s);
+      for (const [key, , val] of VALID) {
+        const a = avatarsOf(s, 'v' + key);
+        r3[key] = a.length > 0 && a.every((e) => { const i = e.querySelector('img.c-avatar__img'); return !!i && !e.hasAttribute('data-placeholder') && i.getAttribute('src') === val && i.src === val; });
+      }
+    } catch (e) {
+      if (e instanceof NotReady) throw e;
+      for (const [key] of VALID) r3[key] = false;
+      notes.push('controls threw: ' + String((e && e.stack) || e).split('\n').slice(0, 2).join(' | '));
     } finally { for (const dm of doms.slice(k)) { try { dm.window.close(); } catch (e) { /* closed */ } } }
   }
   const extra = notes.length ? ' — seen: ' + notes.slice(0, 4).join(' ; ') : '';

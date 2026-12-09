@@ -20,8 +20,18 @@ const tree = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const PIN = ['pins-pushoff/b-avatar'];
 const SRC = 'src/shells/chat.html', HTML_DIR = 'Spixi/Resources/Raw/html';
 const CS = 'Spixi/Pages/Chat/SingleChatPage.xaml.cs';
-/* the ten hostile labels of b-avatar.mjs: the failing keys of b1, b2, b4 */
-const LABELS = ['angle', 'dataHtml', 'dataSvg', 'dotdot', 'file', 'http', 'https', 'javascript', 'protocolRelative', 'quoteAttr'];
+/* the hostile labels of b-avatar.mjs (10 + 21 near misses): the failing keys of b1, b2, b4 */
+const ORIGINAL = ['angle', 'dataHtml', 'dataSvg', 'dotdot', 'file', 'http', 'https', 'javascript', 'protocolRelative', 'quoteAttr'];
+const NEAR = ['bmp', 'caretBypass', 'dollarBypass', 'emptyTail', 'leadNewline', 'leadSpace', 'noBase64', 'paramType', 'semiBase64', 'svgB64', 'tailEqMid',
+  'tailHash', 'tailNewlineEnd', 'tailNewlineMid', 'tailPercent', 'tailQuote', 'tailSpace', 'tailUrlSafe', 'upperBase64', 'upperScheme', 'upperType'];
+const LABELS = [...ORIGINAL, ...NEAR];
+const PNG_KEYS = ['img', 'srcAttr', 'srcProp', 'writeSeen'];
+const VALID_KEYS = ['gif', 'jpeg', 'padding', 'tailChars', 'webp'];
+/* the expression of the chat shell, and one edit of it: none grows the built file (each is the same length or shorter) */
+const RE = 'const AVATAR_URI_RE = /^data:image\\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+=*$/;';
+const reEdit = (to) => [{ file: SRC, find: RE, replace: to }];
+const RE_PARTS = { open: 'const AVATAR_URI_RE = /', head: '^data:image\\/', types: '(png|jpeg|webp|gif)', b64: ';base64,', cls: '[A-Za-z0-9+/]', plus: '+', pad: '=*', end: '$/;' };
+const reWith = (o) => { const p = { ...RE_PARTS, ...o }; return p.open + p.head + p.types + p.b64 + p.cls + p.plus + p.pad + p.end; };
 /* the test of setAvatarFor (the one with the next line `if ((avatarByAddr…`; setSelfAvatar's own line stays) */
 const TEST = "const u = typeof uri === 'string' && AVATAR_URI_RE.test(uri) ? uri : null;\n      if ((avatarByAddr.get(a) || null) === u) return;";
 const TEST_BREAK = (t) => TEST.replace("typeof uri === 'string' && AVATAR_URI_RE.test(uri) ? uri : null", t);
@@ -31,10 +41,36 @@ const BREAKS = [
   { id: 's1', build: 'chat', why: 'setAvatarFor keeps every string (`uri ? uri : null`): a hostile value becomes the avatar img src of its sender',
     edits: [{ file: SRC, find: TEST, replace: TEST_BREAK('uri ? uri : null') }],
     red: { b1: LABELS, b2: LABELS, b4: LABELS } },
+  { id: 's3', build: 'chat', why: 'the `^` of AVATAR_URI_RE dropped: a valid tail behind a remote head, a leading space or newline is admitted',
+    edits: reEdit(reWith({ head: 'data:image\\/' })), red: { b1: ['caretBypass', 'leadNewline', 'leadSpace'], b2: ['caretBypass', 'leadNewline', 'leadSpace'], b4: ['caretBypass', 'leadNewline', 'leadSpace'] } },
+  { id: 's4', build: 'chat', why: 'the `$` dropped: a valid head behind any tail is admitted',
+    edits: reEdit(reWith({ end: '/;' })),
+    red: (() => { const k = ['dollarBypass', 'tailEqMid', 'tailHash', 'tailNewlineEnd', 'tailNewlineMid', 'tailPercent', 'tailQuote', 'tailSpace', 'tailUrlSafe']; return { b1: k, b2: k, b4: k }; })() },
+  { id: 's5', build: 'chat', why: 'the media-type list lost webp and gif and gained `svg.xml` (the `.` takes the `+`): a base64 SVG is admitted',
+    edits: reEdit(reWith({ types: '(png|jpeg|svg.xml)' })), red: { b1: ['svgB64'], b2: ['svgB64'], b4: ['svgB64'], b3: ['gif', 'webp'] } },
+  { id: 's5b', build: 'chat', why: 'the media type is `(.+)`: svg+xml, bmp and a parameter after the type are admitted',
+    edits: reEdit(reWith({ types: '(.+)' })), red: { b1: ['bmp', 'paramType', 'svgB64'], b2: ['bmp', 'paramType', 'svgB64'], b4: ['bmp', 'paramType', 'svgB64'] } },
+  { id: 's6', build: 'chat', why: 'the tail is `.+`: a quote, space, #, %, url-safe characters, `=` inside are admitted (a newline is not: `.` stops at it)',
+    edits: reEdit(reWith({ cls: '.', plus: '+', pad: '', end: '$/;' })),
+    red: (() => { const k = ['dollarBypass', 'tailEqMid', 'tailHash', 'tailPercent', 'tailQuote', 'tailSpace', 'tailUrlSafe']; return { b1: k, b2: k, b4: k }; })() },
+  { id: 's7', build: 'chat', why: 'jpeg removed from the list: the jpeg control does not show', edits: reEdit(reWith({ types: '(png|webp|gif)' })), red: { b3: ['jpeg'] } },
+  { id: 's8', build: 'chat', why: 'webp removed from the list: the webp control does not show', edits: reEdit(reWith({ types: '(png|jpeg|gif)' })), red: { b3: ['webp'] } },
+  { id: 's9', build: 'chat', why: 'gif removed from the list: the gif control does not show', edits: reEdit(reWith({ types: '(png|jpeg|webp)' })), red: { b3: ['gif'] } },
+  { id: 's10', build: 'chat', why: 'png removed from the list: the PNG control and the two PNG tail controls do not show', edits: reEdit(reWith({ types: '(jpeg|webp|gif)' })),
+    red: { b3: [...PNG_KEYS, 'padding', 'tailChars'] } },
+  { id: 's11', build: 'chat', why: 'the tail class lost `+` and `/`: the tailChars control does not show', edits: reEdit(reWith({ cls: '[A-Za-z0-9]' })), red: { b3: ['tailChars'] } },
+  { id: 's12', build: 'chat', why: 'the padding `=*` removed: the PNG control (it ends in `==`) and the padding control do not show', edits: reEdit(reWith({ pad: '' })),
+    red: { b3: [...PNG_KEYS, 'padding'] } },
+  { id: 's13', build: 'chat', why: 'the tail `+` is `*`: an empty tail is admitted', edits: reEdit(reWith({ plus: '*' })), red: { b1: ['emptyTail'], b2: ['emptyTail'], b4: ['emptyTail'] } },
+  { id: 's14', build: 'chat', why: 'the `i` flag added (and `A-Z` dropped from the class to keep the size): the capitals of the scheme, the type and `;BASE64,` are admitted',
+    edits: reEdit(reWith({ cls: '[a-z0-9+/]', end: '$/i;' })),
+    red: { b1: ['upperBase64', 'upperScheme', 'upperType'], b2: ['upperBase64', 'upperScheme', 'upperType'], b4: ['upperBase64', 'upperScheme', 'upperType'] } },
+  { id: 's15', build: 'chat', why: 'the comma after `;base64` is `.` (any character): `;base64;` is admitted', edits: reEdit(reWith({ b64: ';base64.' })),
+    red: { b1: ['semiBase64'], b2: ['semiBase64'], b4: ['semiBase64'] } },
   /* ── b3 — the control: a valid picture no longer shows ── */
   { id: 's2', build: 'chat', why: 'setAvatarFor keeps nothing (`null`): a real PNG does not show — only the control can see it (the hostile rows stay clean)',
     edits: [{ file: SRC, find: TEST, replace: TEST_BREAK('null') }],
-    red: { b3: ['img', 'srcAttr', 'srcProp', 'writeSeen'] } },
+    red: { b3: [...PNG_KEYS, ...VALID_KEYS] } },
   /* ── b5 — avatarForRow ── */
   { id: 'c1', why: 'the "data:" test of the guard is spelled "dat:" (a value that starts with "dat" passes)',
     edits: [{ file: CS, find: '!avatar.StartsWith("data:", StringComparison.Ordinal)', replace: '!avatar.StartsWith("dat:", StringComparison.Ordinal)' }],
@@ -72,6 +108,12 @@ const BREAKS = [
     red: { b6: ['anchors', 'assignAllowed', 'beforeBlock', 'coversAll', 'hash', 'keyDef', 'noOutRef'] } },
   { id: 'c11', why: 'an assignment to `avatar` between its declaration and the block (outside the hashed text)',
     edits: [{ file: CS, find: 'string avatar = "";', replace: 'string avatar = ""; avatar = friend.nickname;' }],
+    red: { b6: ['beforeBlock'] } },
+  { id: 'c12', why: 'an `out avatar` argument between the declaration and the block (the old `assigns` test did not see it)',
+    edits: [{ file: CS, find: 'string avatar = "";', replace: 'string avatar = ""; resolvedSenderByMsgId.TryGetValue(message.senderNick ?? "", out avatar);' }],
+    red: { b6: ['beforeBlock'] } },
+  { id: 'c13', why: 'a tuple deconstruction into `avatar` between the declaration and the block',
+    edits: [{ file: CS, find: 'string avatar = "";', replace: 'string avatar = ""; (avatar, nick) = (message.senderNick, nick);' }],
     red: { b6: ['beforeBlock'] } },
 ];
 

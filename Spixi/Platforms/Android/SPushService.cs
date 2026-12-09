@@ -193,7 +193,7 @@ namespace Spixi
             OneSignal.ConsentGiven = SPIXI.Meta.SNotificationPrefs.pushProviderEnabled;
             if (!SPIXI.Meta.SNotificationPrefs.pushProviderEnabled)
             {
-                Logging.info("[NOTIFDIAG] push provider OFF by user choice (P2) — consent withheld");
+                Logging.info("[NOTIFDIAG] push provider OFF by user choice (P2) — consent withheld, SDK transmits nothing");
                 sendUnsubscribeIfOwed(false);   // owed until OneSignal's server answers it (SNotificationPrefs.pushUnsubDone)
             }
 
@@ -267,14 +267,14 @@ namespace Spixi
                         initialize();
                     }
                     OneSignal.User.PushSubscription.OptIn();
-                    Logging.info("[NOTIFDIAG] push provider ON (P2) — consent given, opt-in queued");
+                    Logging.info("[NOTIFDIAG] push provider ON (P2) — consent given, subscription opted in");
                 }
                 else
                 {
                     OneSignal.ConsentGiven = false;
                     sendUnsubscribeIfOwed(false);
                     OneSignal.User.PushSubscription.OptOut();
-                    Logging.info("[NOTIFDIAG] push provider OFF (P2) — consent withdrawn, local opt-out set");
+                    Logging.info("[NOTIFDIAG] push provider OFF (P2) — subscription opted out, consent withdrawn");
                 }
             }
             catch (Exception e)
@@ -299,8 +299,9 @@ namespace Spixi
         /// (auto = true: held for GapMs after the last try); the switch and the start pass auto = false. Never throws;
         /// never touches consent or the SDK's opt-in state. A fixed User-Agent, so the platform's default (with the device
         /// model and the OS build) is not sent; no redirect is followed and no cookie kept, so the body and a proof come only
-        /// from OneSignal's own answer. Logs fixed words, the status and an exception's TYPE name only: never the
-        /// id, the token, the url, the body or an exception's text.</summary>
+        /// from OneSignal's own answer. Logs fixed words, the status and an exception's TYPE name only, never the id, the
+        /// token, the url, the body or an exception's text: the two [NOTIFDIAG] lines in developer builds only, the error
+        /// line always.</summary>
         private static void sendUnsubscribeIfOwed(bool auto)
         {
             bool mine = false;   // this call set unsubBusy
@@ -319,7 +320,9 @@ namespace Spixi
                     // a held automatic trigger runs once more, one gap later; it cannot loop: it is held again only when a try ran
                     // less than GapMs before it, and a call that is not held sends or stops
                     if (go == SPIXI.PushUnsubStep.Later && !unsubDeferred) { unsubDeferred = true; System.Threading.Tasks.Task.Delay((int)SPIXI.PushUnsubRules.GapMs).ContinueWith(t => { lock (unsubSync) unsubDeferred = false; sendUnsubscribeIfOwed(true); }); }
+#if SPIXI_DEV_COEXIST
                     if (go != SPIXI.PushUnsubStep.Send && !auto && !enabled && !done) Logging.info("[NOTIFDIAG] push unsubscribe owed, not sent");
+#endif
                     if (go != SPIXI.PushUnsubStep.Send) return;
                     unsubBusy = mine = true; unsubLastMs = now; http = unsubHttp ??= new System.Net.Http.HttpClient(new System.Net.Http.HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }) { Timeout = TimeSpan.FromSeconds(15) };
                 }
@@ -337,10 +340,12 @@ namespace Spixi
                     // the exception is read here (observed), so the unobserved-task log never writes its text
                     if (task.IsCompletedSuccessfully) task.Result.Dispose(); else _ = task.Exception; request.Dispose();
                     if (step == SPIXI.PushUnsubStep.Send) sendUnsubscribeIfOwed(false);
+#if SPIXI_DEV_COEXIST
                     Logging.info("[NOTIFDIAG] push unsubscribe answer=" + status);
+#endif
                 });
             }
-            catch (Exception e) { if (mine) lock (unsubSync) unsubBusy = false; Logging.error("[NOTIFDIAG] push unsubscribe failed: " + e.GetType().Name); }
+            catch (Exception e) { if (mine) lock (unsubSync) unsubBusy = false; Logging.error("push unsubscribe failed: " + e.GetType().Name); }
         }
 
         public static void setTag(string tag)

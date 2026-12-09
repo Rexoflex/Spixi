@@ -28,8 +28,11 @@
  *                    the body elsewhere, no cookie rides a later try).
  *   a6 new logs    — the new method has exactly three Logging calls, word for word `Logging.info("[NOTIFDIAG] push unsubscribe answer="
  *                    + status);` (status the int of the HTTP code or 0), `Logging.info("[NOTIFDIAG] push unsubscribe owed, not
- *                    sent");` (no argument; in the decision lock, only when not sent, not automatic, Off and not done) and, in its catch, `Logging.error("[NOTIFDIAG] push
- *                    unsubscribe failed: " + e.GetType().Name);`; every log argument of the method is a fixed literal followed only
+ *                    sent");` (no argument; in the decision lock, only when not sent, not automatic, Off and not done) — these two
+ *                    each alone between `#if SPIXI_DEV_COEXIST` and `#endif` (a store build writes neither: size rule R5; stripCode
+ *                    keeps preprocessor lines) — and, in its catch, outside any fence and with no bracket tag, `Logging.error("[NOTIFDIAG] push
+ *                    `Logging.error("push unsubscribe failed: " + e.GetType().Name);`; the method has exactly these two fences and no
+ *                    `#else`; every log argument of the method is a fixed literal followed only
  *                    by `+ status` or `+ e.GetType().Name` (so never the exception object, the id, the token, the url or the body).
  *   a7 the key     — SNotificationPrefs.cs: `KEY_PUSH_UNSUB_DONE = "notif_push_unsub_done"` (the string once in Spixi/), the
  *                    property `pushUnsubDone` reads getBool(KEY_PUSH_UNSUB_DONE, false) and writes setBool(KEY_PUSH_UNSUB_DONE,
@@ -46,9 +49,12 @@
  *                    reads the rule with the live busy flag and the clock.
  *   a9 untouched   — Spixi/Platforms/iOS/SPushService.cs, Spixi/Pages/Settings/SettingsPage.xaml.cs and Spixi/Meta/Node.cs are
  *                    byte-equal to the base 279e4c0b (SHA-256 of the text as the harness reads it: UTF-8, CRLF → LF, BOM kept).
- *   a10 kept words — the walk's proof script counts these substrings: `push provider OFF (P2)` once in the file, in the Off
- *                    branch; `push provider ON (P2)` once, in the On branch; `push provider OFF by user choice (P2)` once, in
- *                    initialize(); `applyPushProviderPreference({0}) failed` once, in the catch of applyPushProviderPreference.
+ *   a10 kept lines — the walk's proof script counts these substrings, and size rule R5 counts an edited [NOTIFDIAG] line as new:
+ *                    the three log statements are the BASE statements whole (`… push provider OFF (P2) — subscription opted out,
+ *                    consent withdrawn");` once, in the Off branch; `… push provider ON (P2) — consent given, subscription opted
+ *                    in");` once, in the On branch; `… push provider OFF by user choice (P2) — consent withheld, SDK transmits
+ *                    nothing");` once, in initialize()); `applyPushProviderPreference({0}) failed` once, in the catch of
+ *                    applyPushProviderPreference.
  * LIMITS: a source-text pin reads TEXT (stripCode: comments out, string literals kept), not behaviour: SPushService.cs and
  *   SNotificationPrefs.cs are compiled by the real build only (⚠ UNCOMPILED here; csh compiles PushUnsubRules.cs). It cannot see
  *   what the compiler sees: a preprocessor branch, a partial class elsewhere, an alias, a shadow type of the same name, an
@@ -130,6 +136,9 @@ export default async function (h) {
   const CALL0 = 'sendUnsubscribeIfOwed(false);';
   const W_OFF = 'push provider OFF (P2)', W_ON = 'push provider ON (P2)', W_USER = 'push provider OFF by user choice (P2)';
   const W_FAIL = 'applyPushProviderPreference({0}) failed';
+  const L_OFF = 'Logging.info("[NOTIFDIAG] push provider OFF (P2) — subscription opted out, consent withdrawn");';
+  const L_ON = 'Logging.info("[NOTIFDIAG] push provider ON (P2) — consent given, subscription opted in");';
+  const L_USER = 'Logging.info("[NOTIFDIAG] push provider OFF by user choice (P2) — consent withheld, SDK transmits nothing");';
 
   /* a1 the Off order */
   {
@@ -213,19 +222,22 @@ export default async function (h) {
   /* a6 the two new log lines */
   {
     const calls = [...meth.matchAll(/\bLogging\.(\w+)\s*\(/g)].map((m) => m[1] + '(' + args(meth, m.index) + ')');
-    const ANSWER = 'info("[NOTIFDIAG] push unsubscribe answer=" + status)', FAILED = 'error("[NOTIFDIAG] push unsubscribe failed: " + e.GetType().Name)';
+    const ANSWER = 'info("[NOTIFDIAG] push unsubscribe answer=" + status)', FAILED = 'error("push unsubscribe failed: " + e.GetType().Name)';
     const OWED = 'if (go != SPIXI.PushUnsubStep.Send && !auto && !enabled && !done) Logging.info("[NOTIFDIAG] push unsubscribe owed, not sent");';
     const catchB = body(meth, 'catch (Exception e)');
     const a6 = {
       logCount: calls.length === 3 && count(meth, 'Logging') === 3,
-      owedShape: count(meth, 'owed, not sent') === 1 && body(meth, 'lock (unsubSync)').includes(OWED),
+      owedShape: count(meth, 'owed, not sent') === 1 && body(meth, 'lock (unsubSync)').includes('\n#if SPIXI_DEV_COEXIST\n                    ' + OWED + '\n#endif\n'),
+      answerFenced: cont.includes('\n#if SPIXI_DEV_COEXIST\n                    Logging.' + ANSWER + ';\n#endif\n'),
+      fences: count(meth, '#if SPIXI_DEV_COEXIST\n') === 2 && count(meth, '#if') === 2 && count(meth, '#endif') === 2 && !meth.includes('#else'),
+      failedUntagged: !catchB.includes('[') && !catchB.includes('#'),
       answerShape: calls.includes(ANSWER) && cont.includes('Logging.' + ANSWER + ';'),
       failedShape: calls.includes(FAILED) && catchB.includes('Logging.' + FAILED + ';'),
       statusInt: cont.includes('int status = task.IsCompletedSuccessfully ? (int)task.Result.StatusCode : 0;'),
       /* a whitelist, whole: a fixed literal, then only `+ status` or `+ e.GetType().Name` */
       noSecretArgs: calls.every((c) => /^\w+\("[^"\\]*"(?: \+ (?:status|e\.GetType\(\)\.Name))*\)$/.test(c)),
     };
-    row('a6', 'sendUnsubscribeIfOwed logs exactly `[NOTIFDIAG] push unsubscribe answer=<int status>`, `[NOTIFDIAG] push unsubscribe owed, not sent` (not automatic, owed, not sent) and, in its catch, `[NOTIFDIAG] push unsubscribe failed: <exception TYPE name>`; no argument names the exception, the id, the token, the url, the body', a6);
+    row('a6', 'sendUnsubscribeIfOwed logs exactly `[NOTIFDIAG] push unsubscribe answer=<int status>` and `[NOTIFDIAG] push unsubscribe owed, not sent` (not automatic, owed, not sent), each inside `#if SPIXI_DEV_COEXIST`, and, in its catch, untagged and unfenced, `push unsubscribe failed: <exception TYPE name>`; no argument names the exception, the id, the token, the url, the body', a6);
   }
 
   /* a7 the marker's key and default */
@@ -277,11 +289,11 @@ export default async function (h) {
   {
     const catchA = body(apply, 'catch (Exception e)');
     const a10 = {
-      offWord: count(AND, W_OFF) === 1 && offB.includes(W_OFF),
-      onWord: count(AND, W_ON) === 1 && onB.includes(W_ON),
-      userWord: count(AND, W_USER) === 1 && init.includes(W_USER),
+      offWord: count(AND, W_OFF) === 1 && offB.includes(L_OFF),
+      onWord: count(AND, W_ON) === 1 && onB.includes(L_ON),
+      userWord: count(AND, W_USER) === 1 && init.includes(L_USER),
       failWord: count(AND, W_FAIL) === 1 && catchA.includes('Logging.error("' + W_FAIL + ': {1}", enabled, e);'),
     };
-    row('a10', 'the kept log words: `push provider OFF (P2)` in the Off branch, `push provider ON (P2)` in the On branch, `push provider OFF by user choice (P2)` in initialize(), `applyPushProviderPreference({0}) failed` in its catch — each once in the file', a10);
+    row('a10', 'the kept log lines, the base statements whole: `push provider OFF (P2) — …` in the Off branch, `push provider ON (P2) — …` in the On branch, `push provider OFF by user choice (P2) — …` in initialize(), `applyPushProviderPreference({0}) failed` in its catch — each once in the file', a10);
   }
 }

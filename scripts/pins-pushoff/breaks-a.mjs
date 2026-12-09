@@ -23,7 +23,9 @@ const AND = 'Spixi/Platforms/Android/SPushService.cs', NP = 'Spixi/Meta/SNotific
 const IOS = 'Spixi/Platforms/iOS/SPushService.cs', SP = 'Spixi/Pages/Settings/SettingsPage.xaml.cs', NODE = 'Spixi/Meta/Node.cs';
 const A = ['pins-pushoff/a-cs'];
 const I20 = '                    ', I16 = '                ', I24 = '                        ';
-const OFF_LOG = 'Logging.info("[NOTIFDIAG] push provider OFF (P2) — consent withdrawn, local opt-out set");';
+const OFF_LOG = 'Logging.info("[NOTIFDIAG] push provider OFF (P2) — subscription opted out, consent withdrawn");';
+const ANSWER_LINE = 'Logging.info("[NOTIFDIAG] push unsubscribe answer=" + status);';
+const OWED_LINE = 'if (go != SPIXI.PushUnsubStep.Send && !auto && !enabled && !done) Logging.info("[NOTIFDIAG] push unsubscribe owed, not sent");';
 const AFTER_SEND = 'unsubLastMs = now;';
 const DEFER = '                    if (go == SPIXI.PushUnsubStep.Later && !unsubDeferred) { unsubDeferred = true; System.Threading.Tasks.Task.Delay((int)SPIXI.PushUnsubRules.GapMs).ContinueWith(t => { lock (unsubSync) unsubDeferred = false; sendUnsubscribeIfOwed(true); }); }';
 const STATUS = '                    int status = task.IsCompletedSuccessfully ? (int)task.Result.StatusCode : 0; SPIXI.PushUnsubStep step;';
@@ -122,9 +124,9 @@ const BREAKS = [
   /* ── a6 the new log lines ── */
   { id: 'l1', kind: 'pins', pins: A, file: AND, why: 'the answer line carries the subscription id',
     find: 'Logging.info("[NOTIFDIAG] push unsubscribe answer=" + status);', replace: 'Logging.info("[NOTIFDIAG] push unsubscribe answer=" + status + " id=" + id);',
-    red: { a6: ['answerShape', 'noSecretArgs'] } },
+    red: { a6: ['answerFenced', 'answerShape', 'noSecretArgs'] } },
   { id: 'l2', kind: 'pins', pins: A, file: AND, why: 'the catch logs the exception object',
-    find: '"[NOTIFDIAG] push unsubscribe failed: " + e.GetType().Name', replace: '"[NOTIFDIAG] push unsubscribe failed: " + e',
+    find: '"push unsubscribe failed: " + e.GetType().Name', replace: '"push unsubscribe failed: " + e',
     red: { a6: ['failedShape', 'noSecretArgs'] } },
   { id: 'l3', kind: 'pins', pins: A, file: AND, why: 'a third log line in the method',
     find: AFTER_SEND, replace: AFTER_SEND + ' Logging.info("[NOTIFDIAG] push unsubscribe sent");',
@@ -203,6 +205,24 @@ const BREAKS = [
     find: STATUS + '\n', replace: STATUS + '\n' + I20 + 'request.Dispose();\n', red: { a8: ['contOrder'] } },
   { id: 'f2', kind: 'pins', pins: A, file: AND, why: 'the exception is read before the answer lock',
     find: STATUS + '\n', replace: STATUS + '\n' + I20 + '_ = task.Exception;\n', red: { a8: ['contOrder'] } },
+  { id: 'z1', kind: 'pins', pins: A, file: AND, why: 'the answer line moved out of its dev fence (a store build writes it)',
+    find: '#if SPIXI_DEV_COEXIST\n' + I20 + ANSWER_LINE + '\n#endif\n', replace: I20 + ANSWER_LINE + '\n',
+    red: { a6: ['answerFenced', 'fences'] } },
+  { id: 'z2', kind: 'pins', pins: A, file: AND, why: 'the owed line moved out of its dev fence',
+    find: '#if SPIXI_DEV_COEXIST\n' + I20 + OWED_LINE + '\n#endif\n', replace: I20 + OWED_LINE + '\n',
+    red: { a6: ['fences', 'owedShape'] } },
+  { id: 'z3', kind: 'pins', pins: A, file: AND, why: 'the answer line fenced by DEBUG, not SPIXI_DEV_COEXIST',
+    find: '#if SPIXI_DEV_COEXIST\n' + I20 + ANSWER_LINE, replace: '#if DEBUG\n' + I20 + ANSWER_LINE,
+    red: { a6: ['answerFenced', 'fences'] } },
+  { id: 'z4', kind: 'pins', pins: A, file: AND, why: 'the error line of the catch given the [NOTIFDIAG] tag (an unfenced probe)',
+    find: '"push unsubscribe failed: "', replace: '"[NOTIFDIAG] push unsubscribe failed: "',
+    red: { a6: ['failedShape', 'failedUntagged'] } },
+  { id: 'z5', kind: 'pins', pins: A, file: AND, why: 'a kept line\'s words changed after the dash (an edited probe line)',
+    find: 'consent given, subscription opted in', replace: 'consent given, opt-in queued',
+    red: { a10: ['onWord'] } },
+  { id: 'z6', kind: 'pins', pins: A, file: AND, why: 'the initialize() line\'s words changed after the dash',
+    find: 'consent withheld, SDK transmits nothing', replace: 'consent withheld',
+    red: { a10: ['userWord'] } },
   { id: 'g1', kind: 'pins', pins: A, file: AND, why: 'the owed line is written for automatic triggers too (a flood at connectivity changes)',
     find: '!auto && !enabled && !done) Logging.info', replace: '!enabled && !done) Logging.info', red: { a6: ['owedShape'] } },
   { id: 'g2', kind: 'pins', pins: A, file: AND, why: 'the owed line removed',
@@ -220,7 +240,7 @@ const BREAKS = [
     red: { a9: [NODE] } },
   /* ── a10 the kept words ── */
   { id: 'w1', kind: 'pins', pins: A, file: AND, why: 'the Off line loses its counted words',
-    find: 'push provider OFF (P2) — consent withdrawn', replace: 'push provider off (P2) — consent withdrawn',
+    find: 'push provider OFF (P2) — subscription opted out', replace: 'push provider off (P2) — subscription opted out',
     red: { a1: ['logLast', 'optOutBeforeLog'], a10: ['offWord'] } },
   { id: 'w2', kind: 'pins', pins: A, file: AND, why: 'the On line loses its counted words',
     find: 'push provider ON (P2)', replace: 'push provider ON(P2)',

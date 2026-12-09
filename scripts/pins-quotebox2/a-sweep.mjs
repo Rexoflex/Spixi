@@ -61,7 +61,7 @@ export const SIG = {
 };
 const SITE = {
   undo: { file: SCP_F, branch: 'if (requestRemoved)', forget: 'SentSweepOnForget.forget(friend.walletAddress.ToString());' },
-  add: { file: CNP_F, branch: 'if (old_friend.pendingDeletion || (addAgain != null && ReferenceEquals(old_friend, addAgain)))',   // renewkeys re-base: the heal branch also takes the add-again entry
+  add: { file: CNP_F, branch: 'if (old_friend.pendingDeletion)',
      forget: 'SentSweepOnForget.forget(old_friend.walletAddress?.ToString());' },
   guarded: { file: SCB_F, branch: 'if (existing != null && existing.pendingDeletion)', forget: 'SentSweepOnForget.forget(existing.walletAddress?.ToString());' },
 };
@@ -91,12 +91,12 @@ export const blockAt = (t, from) => {
 export const blockOf = (t, sig) => (t.split(sig).length - 1 !== 1 ? '' : blockAt(t, t.indexOf(sig) + sig.length).text);
 /** a block with the base callee given back — compared with the base block (★ size re-base: was "the new statement taken out") */
 export const rest = (block) => norm(block.split(CALL_NEW).join(CALL_BASE));
-/* renewkeys re-base: the heal branch of addContactCore also runs for the entry the user confirmed for "Add again" and answers RemoveRefused when
-   Core refuses the remove of a non-pending entry. With that condition and that refusal given back as the base statements, the block is the base
-   block again (the rule is unchanged: switch OFF = the base statements). split/join: every occurrence, no regex. */
-export const AGAIN_NEW = 'if (old_friend.pendingDeletion || (addAgain != null && ReferenceEquals(old_friend, addAgain))) { if (!FriendList.removeFriend(old_friend) && !old_friend.pendingDeletion) { return AddContactOutcome.RemoveRefused; }';
-export const AGAIN_BASE = 'if (old_friend.pendingDeletion) { FriendList.removeFriend(old_friend);';
-export const restAdd = (block) => rest(block).split(AGAIN_NEW).join(AGAIN_BASE);
+/* renewkeys re-base: addContactCore holds one more branch, a separate `else if` for the entry the user confirmed for "Add again" (the pendingDeletion
+   branch, with its forget call, is the base text). With that branch taken out the block is the base block again (the rule is unchanged: switch OFF
+   = the base statements). split/join: every occurrence, no regex. */
+export const AGAIN_NEW = 'else if (addAgain != null && ReferenceEquals(old_friend, addAgain)) { if (SContacts.sharedGroups(old_friend).Count > 0) { return AddContactOutcome.RemoveRefused; } if (SContacts.removeContact(old_friend, false, out _) != "ok") { return AddContactOutcome.RemoveFailed; } }';
+export const AGAIN_BASE = '';
+export const restAdd = (block) => rest(block).split(AGAIN_NEW).join(AGAIN_BASE).replace(/ +/g, ' ');
 
 export default async function (h) {
   const { ok, root, stripCode, readFileSync, readdirSync, existsSync, join } = h;

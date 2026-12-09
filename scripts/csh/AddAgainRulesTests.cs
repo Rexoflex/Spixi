@@ -48,6 +48,7 @@ public class AddAgainRulesTests
             { "contact-new-addagain-text", "The chat with {0} is deleted, then a new request goes out." },
             { "contact-new-addagain-ok", "Add again" },
             { "contact-new-addagain-group", "{0} is in a group." },
+            { "contact-new-addagain-failed", "{0} could not be added again." },
         };
         public bool findThrows, runThrows, answerThrows;
         public string confirmMode = "wait";   // wait | throw | fault | cancel
@@ -136,7 +137,14 @@ public class AddAgainRulesTests
         Assert.IsFalse(AddAgainRules.isBusy, "the latch is free after the answer");
     }
 
-    private static bool Start(Fx fx, string address = ADDR, bool on = true, bool already = true) => AddAgainRules.tryStart(on, already, address, fx);
+    /** One request from a page: by default a NEW page whose last answer offered the button for `address` (noteOffer), the way the host's
+     *  answerCheckAddress does it; offer: false = the page never showed the button. */
+    private static bool Start(Fx fx, string address = ADDR, bool on = true, bool already = true, object? page = null, bool offer = true)
+    {
+        object p = page ?? new object();
+        if (offer) AddAgainRules.noteOffer(p, address);
+        return AddAgainRules.tryStart(on, already, p, address, fx);
+    }
 
     // ───────────── the state table of § 1b ─────────────
 
@@ -212,7 +220,7 @@ public class AddAgainRulesTests
         Assert.AreEqual(0, AddAgainRules.StateRequestSent, "FriendState.RequestSent = 0");
         Assert.AreEqual(2, AddAgainRules.StateApproved, "FriendState.Approved = 2");
         Assert.AreEqual(4, Enum.GetValues(typeof(AddAgainRules.RunResult)).Length, "four run results");
-        Assert.AreEqual(3, Enum.GetValues(typeof(AddAgainRules.Answer)).Length, "three answers");
+        Assert.AreEqual(4, Enum.GetValues(typeof(AddAgainRules.Answer)).Length, "four answers (Unlatch, Group, Sent, Failed)");
     }
 
     // ───────────── tryStart refusals: false, and nothing is called ─────────────
@@ -230,8 +238,10 @@ public class AddAgainRulesTests
             Assert.IsFalse(Start(other, already: false), "an outcome that is not AlreadyContact \u2192 false");
             Assert.AreEqual("", other.seq(), "another outcome: nothing called");
             var nul = F((ADDR, C(e)));
-            Assert.IsFalse(AddAgainRules.tryStart(true, true, null, nul), "a null address \u2192 false");
-            Assert.IsFalse(AddAgainRules.tryStart(true, true, "", nul), "an empty address \u2192 false");
+            object pg = new object();
+            AddAgainRules.noteOffer(pg, ADDR);
+            Assert.IsFalse(AddAgainRules.tryStart(true, true, pg, null, nul), "a null address \u2192 false");
+            Assert.IsFalse(AddAgainRules.tryStart(true, true, pg, "", nul), "an empty address \u2192 false");
             Assert.AreEqual("", nul.seq(), "null / empty address: nothing called");
             var none = F();
             Assert.IsFalse(Start(none), "no stored contact \u2192 false");
@@ -402,7 +412,7 @@ public class AddAgainRulesTests
     }
 
     [TestMethod]
-    public void a_run_result_of_moved_or_a_run_that_throws_unlatches_and_logs_its_word()
+    public void a_run_result_of_moved_unlatches_and_a_failed_or_throwing_run_answers_failed()
     {
         Guard(() =>
         {
@@ -416,13 +426,15 @@ public class AddAgainRulesTests
             failed.runThrows = true;
             Assert.IsTrue(Start(failed));
             Answer(failed, true);
-            Assert.AreEqual("find,confirm,find,run,log:[ADDAGAIN] failed,answer:Unlatch", failed.seq(), "run threw: the failed line, Unlatch");
+            Assert.AreEqual("find,confirm,find,run,log:[ADDAGAIN] failed,answer:Failed", failed.seq(), "run threw: the failed line, the Failed answer (never a quiet Unlatch)");
+            Assert.AreEqual("Bob could not be added again.", failed.answers[0].m, "the Failed answer carries the failed text with the name");
             Assert.AreEqual(1, failed.ran.Count, "run was called once, not retried");
             var asFailed = F((ADDR, C(e)));
             asFailed.result = AddAgainRules.RunResult.Failed;
             Assert.IsTrue(Start(asFailed));
             Answer(asFailed, true);
-            Assert.AreEqual("find,confirm,find,run,log:[ADDAGAIN] failed,answer:Unlatch", asFailed.seq(), "run answered Failed: the same");
+            Assert.AreEqual("find,confirm,find,run,log:[ADDAGAIN] failed,answer:Failed", asFailed.seq(), "run answered Failed: the same");
+            Assert.AreEqual("Bob could not be added again.", asFailed.answers[0].m, "the failed text holds the name");
         });
     }
 
@@ -565,11 +577,13 @@ public class AddAgainRulesTests
             for (int i = 0; i < N; i++) fxs[i] = F((ADDR, C(e)));
             var go = new ManualResetEventSlim(false);
             var rets = new bool[N];
+            var pages = new object[N];
+            for (int i = 0; i < N; i++) pages[i] = new object();
             var threads = new Thread[N];
             for (int i = 0; i < N; i++)
             {
                 int k = i;
-                threads[i] = new Thread(() => { go.Wait(); rets[k] = AddAgainRules.tryStart(true, true, ADDR, fxs[k]); });
+                threads[i] = new Thread(() => { go.Wait(); AddAgainRules.noteOffer(pages[k], ADDR); rets[k] = AddAgainRules.tryStart(true, true, pages[k], ADDR, fxs[k]); });
                 threads[i].Start();
             }
             go.Set();
@@ -701,6 +715,188 @@ public class AddAgainRulesTests
         var all = new HashSet<string>();
         for (int v = -3; v < 12; v++) all.Add(AddAgainRules.logLine((AddAgainRules.RunResult)v));
         Assert.AreEqual("[ADDAGAIN] failed|[ADDAGAIN] group|[ADDAGAIN] moved|[ADDAGAIN] sent", string.Join("|", all.OrderBy(s => s, StringComparer.Ordinal)), "exactly four lines over 15 values");
+    }
+
+    // ───────────── the page's offer (a request runs only for the address the page's last answer offered, once) ─────────────
+
+    [TestMethod]
+    public void a_request_without_an_offer_for_that_page_and_address_is_not_ours()
+    {
+        Guard(() =>
+        {
+            object e = new object();
+            var none = F((ADDR, C(e)));
+            Assert.IsFalse(Start(none, offer: false), "no offer ever noted for the page \u2192 false");
+            Assert.AreEqual("", none.seq(), "no offer: not even the lookup");
+            const string OTHER = "4JsLSmAF4yp3j1T5gcrAkiFF2fYJSe4XM7rJBngtPmPUx";
+            object pg = new object();
+            AddAgainRules.noteOffer(pg, OTHER);
+            var wrong = F((ADDR, C(e)));
+            Assert.IsFalse(Start(wrong, page: pg, offer: false), "an offer for ANOTHER address \u2192 false");
+            Assert.AreEqual("", wrong.seq(), "another address: nothing called");
+            AddAgainRules.noteOffer(pg, ADDR.ToLowerInvariant());
+            Assert.IsFalse(Start(wrong, page: pg, offer: false), "the address is compared exactly (ordinal), not by case");
+            Assert.AreEqual("", wrong.seq(), "a case difference: nothing called");
+            Assert.IsFalse(Start(wrong, address: "", page: pg, offer: false), "an empty address is never offered");
+            Assert.IsFalse(AddAgainRules.isBusy, "a refusal never takes the latch");
+        });
+    }
+
+    [TestMethod]
+    public void an_offer_is_consumed_by_one_request()
+    {
+        Guard(() =>
+        {
+            object e = new object(), pg = new object();
+            var first = F((ADDR, C(e)));
+            Assert.IsTrue(Start(first, page: pg), "the offered request is handled");
+            Answer(first, false);
+            var again = F((ADDR, C(e)));
+            Assert.IsFalse(Start(again, page: pg, offer: false), "a second request for the same address without a new offer \u2192 false");
+            Assert.AreEqual("", again.seq(), "the consumed offer: nothing called");
+            AddAgainRules.noteOffer(pg, ADDR);
+            Assert.IsTrue(Start(again, page: pg, offer: false), "a new offer opens the next request");
+            Answer(again, false);
+        });
+    }
+
+    [TestMethod]
+    public void an_offer_is_consumed_even_when_the_row_is_not_offered_or_the_latch_is_busy()
+    {
+        Guard(() =>
+        {
+            object e = new object(), pg = new object();
+            var bot = F((ADDR, C(e, bot: true)));
+            Assert.IsFalse(Start(bot, page: pg), "a row that is not offered \u2192 false");
+            Assert.AreEqual("find", bot.seq(), "only the lookup");
+            bot.store[ADDR] = C(e);
+            Assert.IsFalse(Start(bot, page: pg, offer: false), "the offer is gone after that request, whatever it answered");
+            var first = F((ADDR, C(e)));
+            Assert.IsTrue(Start(first));
+            var second = F((ADDR, C(e)));
+            object pg2 = new object();
+            Assert.IsTrue(Start(second, page: pg2), "a request while one is open is answered Unlatch");
+            second.store[ADDR] = C(e);
+            Assert.IsFalse(Start(second, page: pg2, offer: false), "and its offer is consumed too");
+            Answer(first, false);
+        });
+    }
+
+    [TestMethod]
+    public void noteOffer_with_an_empty_address_clears_the_offer()
+    {
+        Guard(() =>
+        {
+            object e = new object(), pg = new object();
+            AddAgainRules.noteOffer(pg, ADDR);
+            AddAgainRules.noteOffer(pg, "");
+            var fx = F((ADDR, C(e)));
+            Assert.IsFalse(Start(fx, page: pg, offer: false), "noteOffer(page, \"\") clears the page's offer");
+            Assert.AreEqual("", fx.seq(), "nothing called");
+            AddAgainRules.noteOffer(pg, ADDR);
+            AddAgainRules.noteOffer(pg, null!);
+            Assert.IsFalse(Start(fx, page: pg, offer: false), "a null routing clears it too");
+            AddAgainRules.noteOffer(pg, ADDR);
+            const string OTHER = "4JsLSmAF4yp3j1T5gcrAkiFF2fYJSe4XM7rJBngtPmPUx";
+            AddAgainRules.noteOffer(pg, OTHER);
+            Assert.IsFalse(Start(fx, page: pg, offer: false), "a later offer REPLACES the earlier one (the old address is no longer offered)");
+            Assert.AreEqual("", fx.seq(), "nothing called");
+        });
+    }
+
+    [TestMethod]
+    public void offers_are_per_page()
+    {
+        Guard(() =>
+        {
+            object e = new object(), a = new object(), b = new object();
+            AddAgainRules.noteOffer(a, ADDR);
+            var fxb = F((ADDR, C(e)));
+            Assert.IsFalse(Start(fxb, page: b, offer: false), "page A's offer does not open page B");
+            Assert.AreEqual("", fxb.seq(), "page B: nothing called");
+            var fxa = F((ADDR, C(e)));
+            Assert.IsTrue(Start(fxa, page: a, offer: false), "page A's own offer is still there after B's refusal");
+            Answer(fxa, false);
+            AddAgainRules.noteOffer(a, ADDR);
+            AddAgainRules.noteOffer(b, "");
+            Assert.IsFalse(Start(fxb, page: b, offer: false), "clearing B's offer leaves A's alone and B refused");
+            Assert.IsTrue(Start(fxa, page: a, offer: false), "A is still offered");
+            Answer(fxa, false, 1);
+        });
+    }
+
+    // ───────────── a missing text: no dialog ─────────────
+
+    [TestMethod]
+    public void an_empty_title_text_or_ok_unlatches_and_never_asks()
+    {
+        Guard(() =>
+        {
+            object e = new object();
+            foreach (string key in new[] { "contact-new-addagain-title", "contact-new-addagain-text", "contact-new-addagain-ok" })
+            {
+                foreach (string how in new[] { "missing", "empty" })
+                {
+                    var fx = F((ADDR, C(e)));
+                    if (how == "missing") fx.sl.Remove(key); else fx.sl[key] = "";
+                    Assert.IsTrue(Start(fx), key + " " + how + ": handled here");
+                    Wait();
+                    Assert.AreEqual("find,answer:Unlatch", fx.seq(), key + " " + how + ": Unlatch, confirm never called, nothing run or logged");
+                    Assert.AreEqual(0, fx.asked.Count + fx.gates.Count + fx.ran.Count + fx.logs.Count, key + " " + how + ": no dialog, run or log");
+                    Assert.AreEqual("", fx.answers[0].m, key + " " + how + ": no message");
+                    Assert.IsFalse(AddAgainRules.isBusy, key + " " + how + ": the latch is free");
+                }
+            }
+        });
+    }
+
+    // ───────────── a remove or an add that did not finish ─────────────
+
+    [TestMethod]
+    public void a_failed_run_answers_failed_with_the_name_and_never_a_quiet_unlatch()
+    {
+        Guard(() =>
+        {
+            object e = new object();
+            foreach (bool throws in new[] { false, true })
+            {
+                var fx = F((ADDR, C(e)));
+                if (throws) fx.runThrows = true; else fx.result = AddAgainRules.RunResult.Failed;
+                Assert.IsTrue(Start(fx));
+                Answer(fx, true);
+                Assert.AreEqual(1, fx.answers.Count, (throws ? "a throwing run" : "RunResult.Failed") + ": ONE answer");
+                Assert.AreEqual(AddAgainRules.Answer.Failed, fx.answers[0].a, (throws ? "a throwing run" : "RunResult.Failed") + ": the answer is Failed, not Unlatch");
+                Assert.AreEqual("Bob could not be added again.", fx.answers[0].m, "the failed text holds the name");
+                Assert.AreEqual("[ADDAGAIN] failed", fx.logs[0], "the failed line");
+            }
+            var nameless = F((ADDR, C(e, nick: null)));
+            nameless.result = AddAgainRules.RunResult.Failed;
+            Assert.IsTrue(Start(nameless));
+            Answer(nameless, true);
+            Assert.AreEqual(SHORT + " could not be added again.", nameless.answers[0].m, "no stored name: the short address");
+        });
+    }
+
+    [TestMethod]
+    public void failedText_puts_the_name_only_into_the_zero_argument()
+    {
+        var sl = new Dictionary<string, string?> { { "contact-new-addagain-failed", "{0}: not added again ({0})." } };
+        Func<string, string?> lookup = k => sl.TryGetValue(k, out var v) ? v : null;
+        Assert.AreEqual("Bob: not added again (Bob).", AddAgainRules.failedText("Bob", lookup), "every {0}");
+        foreach (string hostile in new[] { "{0}", "{1}", "{{0}}", "$&", "$1", "a}b", "{name}", "%s", "{0:X}" })
+            Assert.AreEqual(hostile + ": not added again (" + hostile + ").", AddAgainRules.failedText(hostile, lookup), "the name '" + hostile + "' stays literal in the failed text");
+        sl["contact-new-addagain-failed"] = "{0 not added";
+        Assert.AreEqual("{0 not added Bob", AddAgainRules.failedText("Bob", lookup), "a stray brace \u2192 the text, a space, the name");
+        Assert.AreEqual("", AddAgainRules.failedText("Bob", k => null), "a missing key gives an empty text, no throw");
+        Guard(() =>
+        {
+            object e = new object();
+            var fx = F((ADDR, C(e, nick: "{1} $& a}b")));
+            fx.result = AddAgainRules.RunResult.Failed;
+            Assert.IsTrue(Start(fx));
+            Answer(fx, true);
+            Assert.AreEqual("{1} $& a}b could not be added again.", fx.answers[0].m, "a hostile nick stays literal in the answer of a real request");
+        });
     }
 
     // ───────────── the switch ─────────────

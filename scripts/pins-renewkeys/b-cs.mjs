@@ -16,15 +16,22 @@
  *                        (`Utils.sendUiCommand(this, "onRequestResult", "0", msg);`) the file hashes to the base file (SHA-256 of the
  *                        exact text, the base commit 279e4c0b).
  *   b3 ContactNewPage  — (onRequest) `SAddAgain.tryStart(` stands once in the file, inside the `AddContactOutcome.AlreadyContact` block of
- *                        onRequest, BEFORE the alert and the answer, the block word for word; (answerCheckAddress) the 6-argument push
- *                        stands twice, each only inside `if (offer.Length > 0) { … return; }`, the 4- and 5-argument calls of today stay
- *                        word for word, the offer word is composed by `SAddAgain.offerWord(known)` once; (addContactCore) the known branch
- *                        is `if (old_friend.pendingDeletion || (addAgain != null && ReferenceEquals(old_friend, addAgain)))`: removeFriend
- *                        ONCE, then the five clears in order, `RemoveRefused` only when removeFriend is false AND not pendingDeletion;
- *                        the enum gets `RemoveRefused` LAST.
- *   b4 SAddAgain.cs    — confirm = SConfirm.askAsync with ConfirmVerb.RemoveContact (no other verb); find = FriendList.getFriend of the
- *                        RoutingAddress of an ExtendedAddress (the only FriendList call); run = ContactNewPage.addContactCore(address,
- *                        out sentName, (Friend)entry) (the only call that removes or adds); no write of a Friend field, and none of the
+ *                        onRequest, BEFORE the alert and the answer, the block word for word; (answerCheckAddress) `SAddAgain.forgetOffer(page);`
+ *                        is its FIRST statement, the offer word is composed by `SAddAgain.offerWord(page, known, routing.ToString())` once,
+ *                        the 6-argument push stands twice, each only inside `if (offer.Length > 0) { … return; }`, the 4- and 5-argument calls
+ *                        of today stay word for word; (addContactCore) the `if (old_friend.pendingDeletion)` branch is the BASE text (word for
+ *                        word, comments aside), the add-again path is a SEPARATE `else if (addAgain != null && ReferenceEquals(old_friend,
+ *                        addAgain))` after it: `SContacts.sharedGroups(old_friend).Count > 0` → RemoveRefused BEFORE `SContacts.removeContact(
+ *                        old_friend, false, out _) != "ok"` → RemoveFailed (each call once, never leaving shared groups), then today's
+ *                        `else { return AlreadyContact; }`; the enum gets `RemoveRefused, RemoveFailed` LAST.
+ *   b4 SAddAgain.cs    — held WHOLE (the comment-stripped, white-space-collapsed text by SHA-256, the way b2 holds HomePage; a red `whole` with
+ *                        every member green = an edit between the members) and member by member: offerWord (AddAgainFlags.On, noteOffer of the
+ *                        routing or ""), forgetOffer, tryStart (AddAgainFlags.On, AlreadyContact, the page), snapshot (type, bot, approved, state,
+ *                        pendingDeletion, nickname, address), run (`Utils.getChatPage(old)` BEFORE addContactCore; popPageAsync only inside
+ *                        `chat != null && !ReferenceEquals(FriendList.getFriend(old.walletAddress), old)`; the outcome mapping Sent / RemoveRefused /
+ *                        RemoveFailed / _), answer (Sent: finishSent or "1"; Group: the 3-argument displaySpixiAlert then "0"; everything else "0"
+ *                        with the message); confirm = SConfirm.askAsync with ConfirmVerb.RemoveContact; find = FriendList.getFriend of the
+ *                        RoutingAddress (the only other FriendList call is in run); no remove or add of its own; no write of a Friend field, and none of the
  *                        names `handshakeStatus`, `aesKey`, `chachaKey`, `ecdhPrivateKey`, `mlKemPrivateKey`,
  *                        `lastReceivedHandshakeMessageTimestamp`, `.state =` in SAddAgain.cs, AddAgainRules.cs, SwitchRowRules.cs, the AddAgainFlags
  *                        block, ContactNewPage.xaml.cs or the changed line of HomePage; exactly ONE Logging call in SAddAgain.cs (the log
@@ -36,7 +43,7 @@
  *   b6 the word        — the word `renewkeys` (any case) is in no file NAME and no text of app code: Spixi/**.cs and .xaml, the built shells
  *                        and the language files of Spixi/Resources/Raw, src/** (all text files).
  *   b7 the harness     — csh.csproj compiles AddAgainRules.cs once and not SAddAgain.cs; AddAgainRulesTests.cs exists; AddAgainRules.cs is
- *                        pure (usings System, System.Threading, System.Threading.Tasks only; no MAUI, Core, Preferences, Logging).
+ *                        pure (usings System, System.Runtime.CompilerServices, System.Threading, System.Threading.Tasks only; no MAUI, Core, Preferences, Logging).
  * LIMITS (a source-text pin states them in its first version, #1735): the files ContactNewPage.xaml.cs, SAddAgain.cs, HomePage.xaml.cs and
  *   SpixiFlags.cs are compiled by the real build only (UNCOMPILED here); this holds the comment-stripped TEXT, not the compiled code: a
  *   shadow type, an alias, a #define, a reflection call, a call reached through another member, or an overload the compiler picks is not
@@ -46,6 +53,9 @@
  *   from pieces is not seen. b2's "only that line changed" rests on the whole-file hash of the base (made once, from the base blob), so a
  *   change elsewhere in the file is seen, a line moved with its text kept is not. b3's blocks are word for word, so an edit of another
  *   line inside them is red; the edits OUTSIDE the three members are the diff review's. b6 reads names and text, not binary files.
+ * VERBS / KEYS / PUSHES (b1) are SUPERSETS: they were made from the raw text of the tree of the batch, comments included, while the
+ *   rows read the comment-stripped text; a word that stood only in a comment of the base is allowed by them and a new word has to be added to a
+ *   list by hand (see above). SA_SHA (b4) is bound to the exact text of SAddAgain.cs: a deliberate edit of that file re-hashes it.
  * Base hash (b2): the SHA-256 of `git show 279e4c0b:Spixi/Pages/Home/HomePage.xaml.cs` read as UTF-8, CRLF to LF, the exact text.
  * Deliberate breaks (#802): scripts/pins-renewkeys/breaks-a.mjs. */
 import { createHash } from 'node:crypto';
@@ -165,15 +175,14 @@ export default async function (h) {
   const FOUR = 'Utils.sendUiCommand(page, "onKnownAddress", "contact", routing.ToString(), known.nickname == null ? "" : known.nickname, address); return;';
   const CORE_SIG = 'public static AddContactOutcome addContactCore(string recipient_address_string, out string? contactName, Friend? addAgain = null)';
   const core = body(CNP, CORE_SIG);
-  const COND = 'if (old_friend.pendingDeletion || (addAgain != null && ReferenceEquals(old_friend, addAgain)))';
-  const ci = core.indexOf(COND);
-  const ciSpan = ci >= 0 ? spanAt(core, ci + COND.length - 1) : null;
-  const known = ciSpan ? norm(core.slice(ci, ciSpan[1])) : '';
-  const afterKnown = ciSpan ? norm(core.slice(ciSpan[1], ciSpan[1] + 400)) : '';
-  const CLEARS = ['SReactionFlags.clear(old_friend.walletAddress?.ToString());', 'SAppDeclines.clear(old_friend.walletAddress?.ToString());', 'SentSweepOnForget.forget(old_friend.walletAddress?.ToString());',
-    'CoreMessageWriter.arrivals.forgetAddress(old_friend.walletAddress.ToString());', 'SNotificationPrefs.forgetContact(old_friend.walletAddress?.ToString());'];
-  const REFUSE = 'if (!FriendList.removeFriend(old_friend) && !old_friend.pendingDeletion) { return AddContactOutcome.RemoveRefused; }';
-  const at = (s) => known.indexOf(s);
+  /* the pendingDeletion branch is the BASE text (279e4c0b), word for word: the add-again path is a SEPARATE `else if` after it */
+  const PD = 'if (old_friend.pendingDeletion)';
+  const BASE_PENDING = 'if (old_friend.pendingDeletion) { FriendList.removeFriend(old_friend); SReactionFlags.clear(old_friend.walletAddress?.ToString()); SAppDeclines.clear(old_friend.walletAddress?.ToString()); SentSweepOnForget.forget(old_friend.walletAddress?.ToString()); CoreMessageWriter.arrivals.forgetAddress(old_friend.walletAddress.ToString()); SNotificationPrefs.forgetContact(old_friend.walletAddress?.ToString()); UIHelpers.shouldRefreshContacts = true; }';
+  const AGAIN_BRANCH = 'else if (addAgain != null && ReferenceEquals(old_friend, addAgain)) { if (SContacts.sharedGroups(old_friend).Count > 0) { return AddContactOutcome.RemoveRefused; } if (SContacts.removeContact(old_friend, false, out _) != "ok") { return AddContactOutcome.RemoveFailed; } } else { return AddContactOutcome.AlreadyContact; }';
+  const pdAt = core.indexOf(PD);
+  const pdSpan = pdAt >= 0 ? spanAt(core, pdAt + PD.length - 1) : null;
+  const pending = pdSpan ? norm(core.slice(pdAt, pdSpan[1])) : '';
+  const afterPending = pdSpan ? norm(core.slice(pdSpan[1], pdSpan[1] + 700)) : '';
   const b3 = {
     tryStartOnce: count(CNP, 'SAddAgain.tryStart(') === 1 && count(onReq, 'SAddAgain.tryStart(') === 1,
     insideAlready: count(alreadyBlock, 'SAddAgain.tryStart(this, recipient_address_string, outcome)') === 1 && count(onReq, ALREADY) === 1,
@@ -181,32 +190,54 @@ export default async function (h) {
       && alreadyBlock.indexOf('SAddAgain.tryStart(') < alreadyBlock.indexOf('"onRequestResult"'),
     exactBlock: alreadyBlock === WANT_ALREADY,
     otherOutcomes: count(onReq, 'SAddAgain') === 1,
-    offerOnce: count(acb, 'SAddAgain.offerWord(known)') === 1 && count(acb, 'SAddAgain') === 1 && count(acb, /string offer = SAddAgain\.offerWord\(known\);/g) === 1,
+    forgetFirst: norm(body(CNP, ACB_SIG)).startsWith('{ SAddAgain.forgetOffer(page); try {') && count(acb, 'SAddAgain.forgetOffer(page);') === 1,
+    offerOnce: count(acb, 'SAddAgain.offerWord(page, known, routing.ToString())') === 1 && count(acb, 'SAddAgain') === 2 && count(acb, /string offer = SAddAgain\.offerWord\(page, known, routing\.ToString\(\)\);/g) === 1,
     sixTwice: count(acb, '"onKnownAddress", "contact"') === 4 && count(acb, ', offer);') === 2 && count(acb, SIX_PHOTO) === 1 && count(acb, SIX_PLAIN) === 1,
     sixOnlyWithOffer: count(acb, /(?:photoArg|""), offer\);/g) === 2 && acb.split(', offer);').every((_, i, a) => i === a.length - 1 || /if \(offer\.Length > 0\) \{ Utils\.sendUiCommand\([^;]*$/.test(a[i])),
     todayFive: count(acb, FIVE) === 1, todayFour: count(acb, FOUR) === 1,
     offerTokens: count(acb, /\boffer\b/g) === 5,
     coreSig: count(CNP, CORE_SIG) === 1 && count(core, /\baddAgain\b/g) === 2 && count(CNP, /\baddAgain\b/g) === 3,
-    coreCond: known.startsWith(COND + ' { ' + REFUSE + ' ') && count(core, COND) === 1,
-    removeOnce: count(core, 'FriendList.removeFriend(') === 1 && count(known, 'FriendList.removeFriend(old_friend)') === 1,
-    refuseOnly: count(core, 'AddContactOutcome.RemoveRefused') === 1 && known.indexOf(REFUSE) > 0,
-    clearsInOrder: CLEARS.every((s) => count(known, s) === 1 && count(core, s) === 1) && CLEARS.every((s, i) => i === 0 || at(CLEARS[i - 1]) < at(s))
-      && at(REFUSE) < at(CLEARS[0]) && at(CLEARS[4]) < at('UIHelpers.shouldRefreshContacts = true;'),
-    elseAlready: afterKnown.startsWith('else { return AddContactOutcome.AlreadyContact; }'),
-    enumLast: count(CNP, 'public enum AddContactOutcome { Sent, InvalidAddress, SelfAddress, AlreadyContact, RemoveRefused }') === 1,
+    pendingIsBase: pending === BASE_PENDING && count(core, PD) === 1,
+    againBranch: afterPending.startsWith(AGAIN_BRANCH),
+    sharedBeforeRemove: afterPending.indexOf('SContacts.sharedGroups(') > 0 && afterPending.indexOf('SContacts.sharedGroups(') < afterPending.indexOf('SContacts.removeContact('),
+    sharedOnce: count(core, 'SContacts.sharedGroups(') === 1 && count(CNP, 'sharedGroups(') === 1,
+    removeOnce: count(core, 'SContacts.removeContact(') === 1 && count(CNP, 'removeContact(') === 1 && count(core, 'SContacts.removeContact(old_friend, false, out _) != "ok"') === 1,
+    removeFriendOnce: count(core, 'FriendList.removeFriend(') === 1 && count(CNP, 'FriendList.removeFriend(') === 1,
+    refuseOnce: count(core, 'AddContactOutcome.RemoveRefused') === 1 && count(core, 'AddContactOutcome.RemoveFailed') === 1,
+    elseAlready: afterPending.endsWith('else { return AddContactOutcome.AlreadyContact; }') || afterPending.includes('else { return AddContactOutcome.AlreadyContact; } } contactName'),
+    enumLast: count(CNP, 'public enum AddContactOutcome { Sent, InvalidAddress, SelfAddress, AlreadyContact, RemoveRefused, RemoveFailed }') === 1,
   };
-  row('b3', 'ContactNewPage: onRequest calls SAddAgain.tryStart only inside the AlreadyContact branch and before the alert; answerCheckAddress sends the 6-argument form only when offer.Length > 0 and keeps today\'s 4- and 5-argument calls; addContactCore\'s known branch removes, clears five times and refuses only when removeFriend is false and not pendingDeletion', b3);
+  row('b3', 'ContactNewPage: onRequest calls SAddAgain.tryStart only inside the AlreadyContact branch and before the alert; answerCheckAddress starts with forgetOffer, composes the offer by SAddAgain.offerWord(page, known, routing.ToString()), sends the 6-argument form only when offer.Length > 0 and keeps today\'s 4- and 5-argument calls; addContactCore keeps the pendingDeletion branch as the BASE text and adds a separate else-if for the add-again entry: sharedGroups check (RemoveRefused) BEFORE removeContact(old_friend, false, ...) (RemoveFailed unless "ok"), then the base add tail', b3);
 
   /* ───────────── b4 SAddAgain.cs ───────────── */
   const afl = body(SF, 'public static class AddAgainFlags');
   const sa = norm(SA), ar = norm(AR);
+  /* SAddAgain.cs held WHOLE: the comment-stripped text, white space collapsed (SHA-256, the way b2 holds HomePage); the members then word for word, so a red row names the member */
+  const SA_SHA = '91766ef14a11cd4d06451d2be970c393a789e8bab4f659ce897de0e9dea8e213';
+  const M_OFFERWORD = 'public static string offerWord(SpixiContentPage page, Friend known, string routing) { string word = AddAgainRules.offerWord(AddAgainFlags.On, snapshot(known)); AddAgainRules.noteOffer(page, word.Length > 0 ? routing : ""); return word; }';
+  const M_FORGET = 'public static void forgetOffer(SpixiContentPage page) => AddAgainRules.noteOffer(page, "");';
+  const M_TRYSTART = 'public static bool tryStart(SpixiContentPage page, string address, ContactNewPage.AddContactOutcome outcome) => AddAgainRules.tryStart(AddAgainFlags.On, outcome == ContactNewPage.AddContactOutcome.AlreadyContact, page, address, new Effects(page));';
+  const M_SNAPSHOT = 'private static AddAgainContact? snapshot(Friend? f) => f == null ? null : new AddAgainContact(f, (int)f.type, f.bot, f.approved, (int)f.state, f.pendingDeletion, f.nickname, f.walletAddress?.ToString() ?? "");';
+  const M_RUN = 'public AddAgainRules.RunResult run(object entry, string address) { Friend old = (Friend)entry; SingleChatPage? chat = Utils.getChatPage(old); ContactNewPage.AddContactOutcome outcome = ContactNewPage.addContactCore(address, out sentName, old); if (chat != null && !ReferenceEquals(FriendList.getFriend(old.walletAddress), old)) { try { chat.popPageAsync(); } catch (Exception) { } } return outcome switch { ContactNewPage.AddContactOutcome.Sent => AddAgainRules.RunResult.Sent, ContactNewPage.AddContactOutcome.RemoveRefused => AddAgainRules.RunResult.Refused, ContactNewPage.AddContactOutcome.RemoveFailed => AddAgainRules.RunResult.Failed, _ => AddAgainRules.RunResult.Moved, }; }';
+  const M_ANSWER = 'public void answer(AddAgainRules.Answer a, string message) { if (a == AddAgainRules.Answer.Sent) { if (page is ContactNewPage cnp) cnp.finishSent(sentName); else Utils.sendUiCommand(page, "onRequestResult", "1", ""); return; } if (a == AddAgainRules.Answer.Group) page.displaySpixiAlert("", message, SpixiLocalization._SL("global-dialog-ok")); Utils.sendUiCommand(page, "onRequestResult", "0", message); }';
+  const runBody = body(SA, 'public AddAgainRules.RunResult run(object entry, string address)');
+  const runN = norm(runBody);
   const b4 = {
+    whole: sha(sa) === SA_SHA,
+    offerWord: count(sa, M_OFFERWORD) === 1 && count(sa, 'AddAgainFlags.On') === 2,
+    forgetOffer: count(sa, M_FORGET) === 1,
+    tryStart: count(sa, M_TRYSTART) === 1,
+    snapshot: count(sa, M_SNAPSHOT) === 1,
+    runMember: count(sa, M_RUN) === 1,
+    chatBeforeCore: runN.indexOf('Utils.getChatPage(old)') > 0 && runN.indexOf('Utils.getChatPage(old)') < runN.indexOf('ContactNewPage.addContactCore(') && count(sa, 'Utils.getChatPage(') === 1,
+    popOnlyWhenGone: count(sa, '.popPageAsync(') === 1 && runN.indexOf('if (chat != null && !ReferenceEquals(FriendList.getFriend(old.walletAddress), old))') > runN.indexOf('ContactNewPage.addContactCore(')
+      && runN.indexOf('.popPageAsync(') > runN.indexOf('if (chat != null && !ReferenceEquals('),
+    answerMember: count(sa, M_ANSWER) === 1 && count(sa, 'displaySpixiAlert(') === 1,
     confirm: count(sa, 'public Task<bool> confirm(string title, string text, string ok) => SConfirm.askAsync(page, SafetyRules.ConfirmVerb.RemoveContact, title, text, ok);') === 1
       && count(sa, 'ConfirmVerb.') === 1 && count(sa, 'SConfirm.') === 1,
-    find: count(sa, 'public AddAgainContact? find(string address) => snapshot(FriendList.getFriend(new ExtendedAddress(address).RoutingAddress));') === 1 && count(sa, 'FriendList.') === 1,
-    run: count(sa, 'public AddAgainRules.RunResult run(object entry, string address) => ContactNewPage.addContactCore(address, out sentName, (Friend)entry) switch') === 1
-      && count(sa, 'addContactCore(') === 1 && !/removeFriend|addFriend|sendContactRequest|\.save\(/.test(sa),
-    noFriendWrite: !/\b(?:f|entry|friend|known|old_friend)\s*\.\s*\w+\s*(?:=(?!=)|\+=|-=|\+\+|--)/.test(sa) && !/\b(?:Entry|Friend)\s*\.\s*\w+\s*=(?!=)/.test(ar),
+    find: count(sa, 'public AddAgainContact? find(string address) => snapshot(FriendList.getFriend(new ExtendedAddress(address).RoutingAddress));') === 1 && count(sa, /\bFriendList\./g) === 2,
+    onlyCore: count(sa, 'addContactCore(') === 1 && !/removeFriend|addFriend|sendContactRequest|\.save\(|removeContact/.test(sa),
+    noFriendWrite: !/\b(?:f|entry|friend|known|old_friend|old)\s*\.\s*\w+\s*(?:=(?!=)|\+=|-=|\+\+|--)/.test(sa) && !/\b(?:Entry|Friend)\s*\.\s*\w+\s*=(?!=)/.test(ar),
     noHandshakeNames: !FORBIDDEN.test(SA) && !FORBIDDEN.test(AR) && !FORBIDDEN.test(RU) && !FORBIDDEN.test(afl) && !FORBIDDEN.test(CNP) && !FORBIDDEN.test(norm(lineAt ? lineAt[0] : '')),
     oneLoggingCall: count(SA, /\bLogging\s*\./g) === 1 && count(sa, 'public void log(string line) => IXICore.Meta.Logging.info(line);') === 1,
     logFromRules: count(AR, 'fx.log(') === 1 && count(ar, 'fx.log(logLine(r));') === 1 && !/\bLogging\s*\./.test(AR),
@@ -214,7 +245,7 @@ export default async function (h) {
     answersOnly: count(sa, 'Utils.sendUiCommand(page, "onRequestResult", ') === 2 && count(sa, 'sendUiCommand(') === 2,
     nameInUiCommandOnly: count(sa, 'cnp.finishSent(sentName)') === 1,
   };
-  row('b4', 'SAddAgain.cs: confirm is SConfirm.askAsync with ConfirmVerb.RemoveContact, find is FriendList.getFriend of the routing address, run is ContactNewPage.addContactCore with the found entry; no write of a Friend field or handshake name; exactly one Logging call, its argument from AddAgainRules.logLine', b4);
+  row('b4', 'SAddAgain.cs held whole (comment-stripped text, SHA-256) and member by member: offerWord and forgetOffer note the page offer, tryStart passes the page, snapshot reads the stored contact (type, bot, approved, state, pendingDeletion, nickname, address), run resolves the chat page BEFORE addContactCore and pops it only when the old entry is gone, answer (Sent: finishSent or "1"; Group: the 3-argument alert then "0"; else "0" with the message); confirm is SConfirm.askAsync with ConfirmVerb.RemoveContact; find is FriendList.getFriend of the routing address; no write of a Friend field or handshake name; one Logging call', b4);
 
   /* ───────────── b5 the switch ───────────── */
   const init = body(SF, 'public static void init()');
@@ -266,7 +297,7 @@ export default async function (h) {
   const b7 = {
     compiled: count(proj, '<Compile Include="../../Spixi/Utils/AddAgainRules.cs" />') === 1 && !/<Compile Include="[^"]*SAddAgain\.cs"/.test(proj),
     tests: existsSync(join(root, 'scripts/csh/AddAgainRulesTests.cs')) && /\[TestClass\]\s*public class AddAgainRulesTests/.test(raw('scripts/csh/AddAgainRulesTests.cs')),
-    usings: same(usings, ['System', 'System.Threading', 'System.Threading.Tasks']),
+    usings: same(usings, ['System', 'System.Runtime.CompilerServices', 'System.Threading', 'System.Threading.Tasks']),
     pure: !/Microsoft\.Maui|IXICore|\bPreferences\s*\.|\bLogging\s*\./.test(AR),
   };
   row('b7', 'the harness compiles AddAgainRules.cs once (not SAddAgain.cs) with AddAgainRulesTests; the rules file is pure (System usings only, no MAUI, Core, Preferences or Logging)', b7);

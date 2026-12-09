@@ -97,6 +97,7 @@ export default async function (h) {
     knownShown: !!c.known && !c.known.hidden,
     view: !!c.viewBtn && !c.viewBtn.hidden && c.viewBtn.textContent.trim() === 'View contact',
     againShown: !!c.again && !c.again.hidden,
+    role: c.again ? c.again.getAttribute('role') : null,
     label: c.againBtn ? c.againBtn.textContent.trim() : null,
     line: c.againText ? c.againText.textContent : null,
     inCard: !!c.group && !!c.again && c.group.contains(c.again) && c.again.previousElementSibling === c.known,
@@ -140,6 +141,9 @@ export default async function (h) {
     offered('');
     await sleep(40);
     r.lines.none = { text: c.againText.textContent, want: LINE(SHORT), kids: c.againText.children.length };
+    offered(ANN);   // the stored name IS the address: the line shows the short address, never the long one
+    await sleep(40);
+    r.lines.same = { text: c.againText.textContent, want: LINE(SHORT), kids: c.againText.children.length };
 
     /* a1: the offered card */
     offered('Alice');
@@ -154,7 +158,8 @@ export default async function (h) {
     await sleep(100);
     r.guard = { disabled: c.send.disabled, sent: requests(s, g0) };
 
-    /* a4: one click */
+    /* a4: one click — and until it, the card has sent no request of its own (an offer never sends; only the click does) */
+    r.reqBefore = s.sent.filter((x) => /^ixian:request:/.test(x)).length;
     const k0 = s.sent.length;
     c.againBtn.click();
     await until(() => s.sent.length > k0, 3000);
@@ -170,7 +175,7 @@ export default async function (h) {
     /* a6: the quiet answer */
     s.push('onRequestResult', '0', '');
     await sleep(100);
-    r.quiet = { errHidden: c.err.hidden, errText: c.err.textContent, usable: usable(c), againShown: !c.again.hidden, knownShown: !c.known.hidden };
+    r.quiet = { errHidden: c.err.hidden, errText: c.err.textContent, usable: usable(c), againShown: !c.again.hidden, knownShown: !c.known.hidden, focusBack: W.document.activeElement === c.againBtn };
     const k2 = s.sent.length;
     c.againBtn.click();
     await until(() => s.sent.length > k2, 3000);
@@ -178,7 +183,14 @@ export default async function (h) {
     r.again2 = requests(s, k2);
     s.push('onRequestResult', '0', GROUP);
     await sleep(100);
-    r.group = { errShown: !c.err.hidden, errText: c.err.textContent, usable: usable(c) };
+    r.group = { errShown: !c.err.hidden, errText: c.err.textContent, usable: usable(c), againHidden: c.again.hidden, knownShown: !c.known.hidden, sendDisabled: c.send.disabled };
+    /* the refusal keeps the known answer: the Send guard still refuses the address (Send, a synthetic click and Enter send nothing) */
+    const k4 = s.sent.length;
+    c.send.click();
+    c.send.dispatchEvent(new W.MouseEvent('click', { bubbles: true }));
+    c.input.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await sleep(100);
+    r.group.sent = requests(s, k4);
 
     /* the control: the same quiet answer after a SEND click of an unknown address shows the default error line */
     await type(NEW);
@@ -370,7 +382,7 @@ export default async function (h) {
   const fb = (key) => { const at = shellSrc.indexOf('strings.' + key + " || '"); if (at < 0 || shellSrc.indexOf('strings.' + key + " || '", at + 1) >= 0) return null; const from = at + ('strings.' + key + " || '").length; return shellSrc.slice(from, shellSrc.indexOf("'", from)); };
   row('a1', 'host 1 (contact_new.html): onKnownAddress with the 6th argument `addagain` → the known row keeps "View contact" and the next row, in the same card, shows an "Add again" button and the line for Alice; Send stays disabled; the component\'s English fallbacks are the English strings', {
     ran: !r1.threw && r1.found === true, known: s.knownShown === true, view: s.view === true, again: s.againShown === true, label: s.label === 'Add again',
-    line: s.line === LINE('Alice'), inCard: s.inCard === true, sendDisabled: s.sendDisabled === true,
+    line: s.line === LINE('Alice'), inCard: s.inCard === true, sendDisabled: s.sendDisabled === true, status: s.role === 'status',
     fallbackLabel: fb('addAgain') === 'Add again' && fb('addAgain') === en.addAgain,
     fallbackLine: fb('addAgainLine') === 'Use this when messages with {name} do not arrive.' && fb('addAgainLine') === en.addAgainLine,
   });
@@ -381,30 +393,34 @@ export default async function (h) {
     knownKept: bad.filter(([k]) => !/^(?:self|no address)/.test(k)).every(([, v]) => v.known === true),
   });
   const ln = r1.lines || {};
-  row('a3', 'host 1: the nick reaches the line as text only ($&x, a $-mix and {name} literal; <b>x</b> makes no element); no nick → the short address', {
-    ran: !r1.threw && Object.keys(ln).length === NICKS.length + 1,
+  row('a3', 'host 1: the nick reaches the line as text only ($&x, a $-mix and {name} literal; <b>x</b> makes no element); no nick, or the address as the nick → the short address', {
+    ran: !r1.threw && Object.keys(ln).length === NICKS.length + 2,
     ...Object.fromEntries(Object.entries(ln).map(([k, v]) => [k, v.text === v.want && v.kids === 0])),
   });
   const ck = r1.click || {};
-  row('a4', 'host 1: ONE click on "Add again" → exactly one message, `ixian:request:` + the address C# gave (not the typed text), the button in flight, the field disabled; a second click, a synthetic click and Enter send nothing', {
+  row('a4', 'host 1: ONE click on "Add again" → exactly one message, `ixian:request:` + the address C# gave (not the typed text), the button in flight, the field disabled; a second click, a synthetic click and Enter send nothing; before the first click the card sent no ixian:request: at all (offers, variants, the Send guard)', {
     ran: !r1.threw && !!r1.click,
     oneMessage: Array.isArray(ck.msgs) && ck.msgs.length === 1,
     exactVerb: Array.isArray(ck.msgs) && ck.msgs[0] === REQ(ANN),
     notTyped: Array.isArray(ck.msgs) && !ck.msgs.includes(REQ(TYPED)) && TYPED !== ANN,
     inflight: ck.inflight === true,
     secondClick: !!r1.second && r1.second.sent.length === 0 && r1.second.inflight === true,
+    noAutoSend: r1.reqBefore === 0,
   });
   row('a5', 'host 1: with the known row up the Send button is disabled; a click on it and Enter in the field send nothing', {
     ran: !r1.threw && !!r1.guard, disabled: !!r1.guard && r1.guard.disabled === true, nothingSent: !!r1.guard && r1.guard.sent.length === 0,
   });
   const q = r1.quiet || {}, g = r1.group || {}, cc = r1.control || {};
-  row('a6', 'host 1: onRequestResult("0","") → no error line, the Add again button usable again, the field enabled, a new click sends the request again; ("0", <group text>) shows the text; the control (a Send of an unknown address, the same answer) shows the default error line', {
+  row('a6', 'host 1: onRequestResult("0","") → no error line, the Add again button usable again and focused, the field enabled, a new click sends the request again; ("0", <group text>) shows the text, hides the Add again row, KEEPS the known row and the disabled Send, and Send / Enter send nothing; the control (a Send of an unknown address, the same answer) shows the default error line', {
     ran: !r1.threw && !!r1.quiet,
     noErrorLine: q.errHidden === true && q.errText === '',
+    focusBack: q.focusBack === true,
     usableAgain: q.usable === true && q.againShown === true && q.knownShown === true,
     clickAgain: Array.isArray(r1.again2) && r1.again2.length === 1 && r1.again2[0] === REQ(ANN),
     groupText: g.errShown === true && g.errText === GROUP,
     groupUsable: g.usable === true,
+    groupAgainHidden: g.againHidden === true, groupKnownKept: g.knownShown === true, groupSendDisabled: g.sendDisabled === true,
+    groupNothingSent: Array.isArray(g.sent) && g.sent.length === 0,
     controlSent: Array.isArray(cc.sent) && cc.sent[0] === REQ(NEW),
     controlShowsError: cc.errShown === true && typeof cc.errText === 'string' && cc.errText.length > 0 && cc.errText !== GROUP,
   });
@@ -417,18 +433,20 @@ export default async function (h) {
   row('a8', 'host 2 (the home shell, the contacts takeover): the same offer (View contact and Add again in one card), the same no-offer rows, the same line rules', {
     path: r2.path === true, ran: !r2.threw && r2.found === true,
     known: s2s.knownShown === true, view: s2s.view === true, again: s2s.againShown === true, label: s2s.label === 'Add again', line: s2s.line === LINE('Alice'),
-    inCard: s2s.inCard === true, sendDisabled: s2s.sendDisabled === true,
+    inCard: s2s.inCard === true, sendDisabled: s2s.sendDisabled === true, status: s2s.role === 'status',
     variantsRan: bad2.length === Object.keys(VARIANTS).length + 2, variantControl: bad2.length > 0 && bad2.every(([, v]) => v.control === true),
     variantsHidden: bad2.length > 0 && bad2.every(([, v]) => v.hidden === true),
-    lines: Object.keys(ln2).length === NICKS.length + 1 && Object.values(ln2).every((v) => v.text === v.want && v.kids === 0),
+    lines: Object.keys(ln2).length === NICKS.length + 2 && Object.values(ln2).every((v) => v.text === v.want && v.kids === 0),
   });
   const ck2 = r2.click || {}, q2 = r2.quiet || {}, g2 = r2.group || {}, c2 = r2.control || {}, t2 = r2.tail || {};
-  row('a9', 'host 2: the click sends exactly `ixian:request:` + the address (a second click nothing; Send disabled and Enter send nothing); ("0","") is quiet and the button usable; ("0", <group text>) shows the text; the control Send shows the default error; ("1","") closes the add panel', {
+  row('a9', 'host 2: the click sends exactly `ixian:request:` + the address (a second click nothing; Send disabled and Enter send nothing); ("0","") is quiet and the button usable; ("0", <group text>) shows the text, hides the row and keeps the known row with Send refusing; before the first click no request was sent; the control Send shows the default error; ("1","") closes the add panel', {
     path: r2.path === true, ran: !r2.threw && !!r2.click,
     oneMessage: Array.isArray(ck2.msgs) && ck2.msgs.length === 1 && ck2.msgs[0] === REQ(ANN), inflight: ck2.inflight === true,
     secondClick: !!r2.second && r2.second.sent.length === 0, guard: !!r2.guard && r2.guard.disabled === true && r2.guard.sent.length === 0,
-    quiet: q2.errHidden === true && q2.errText === '' && q2.usable === true, clickAgain: Array.isArray(r2.again2) && r2.again2.length === 1 && r2.again2[0] === REQ(ANN),
+    quiet: q2.errHidden === true && q2.errText === '' && q2.usable === true && q2.focusBack === true, clickAgain: Array.isArray(r2.again2) && r2.again2.length === 1 && r2.again2[0] === REQ(ANN),
     groupText: g2.errShown === true && g2.errText === GROUP, controlError: c2.errShown === true && typeof c2.errText === 'string' && c2.errText.length > 0 && c2.errText !== GROUP,
+    noAutoSend: r2.reqBefore === 0,
+    groupKept: g2.againHidden === true && g2.knownShown === true && g2.sendDisabled === true && Array.isArray(g2.sent) && g2.sent.length === 0,
     lastClick: Array.isArray(t2.reqs) && t2.reqs.length === 1 && t2.reqs[0] === REQ(ANN),
     panelClosed: r2.closed === true, nothingMore: Array.isArray(t2.afterClose) && t2.afterClose.length === 0,
   });

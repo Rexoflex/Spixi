@@ -192,11 +192,13 @@ namespace SPIXI
          * wedge, it was logged as a BE fix that never came, and hosting the screen in the
          * shell is what finally forces the honest answer.
          * ⚠ The presentation stays with each host. Nothing here alerts, pops or pushes. */
-        public enum AddContactOutcome { Sent, InvalidAddress, SelfAddress, AlreadyContact, RemoveRefused }
+        public enum AddContactOutcome { Sent, InvalidAddress, SelfAddress, AlreadyContact, RemoveRefused, RemoveFailed }
 
-        /* `addAgain` (SAddAgain, after a native yes): the stored entry the user confirmed — it is removed and added again by the
-         * same steps as a contact with pendingDeletion, but a refused remove (Core: a participant of a group) changes nothing
-         * more and answers RemoveRefused. Another entry under the address → AlreadyContact, nothing changed. */
+        /* `addAgain` (SAddAgain, after a native yes): the stored entry the user confirmed. It is removed by the app's own Remove of
+         * a contact (SContacts.removeContact: the history, the photo, the kept media, the favourite, the sighting, the per-contact
+         * stores; never a group leave), then added again by the tail below. A participant of a stored group is refused BEFORE
+         * anything is removed (RemoveRefused); a remove that does not answer "ok" → RemoveFailed, no add. Another entry under the
+         * address → AlreadyContact, nothing changed. Only this call can get the two Remove outcomes. */
         public static AddContactOutcome addContactCore(string recipient_address_string, out string? contactName, Friend? addAgain = null)
         {
             contactName = null;
@@ -224,18 +226,26 @@ namespace SPIXI
             Friend? old_friend = FriendList.getFriend(recipient_address);
             if (old_friend != null)
             {
-                if (old_friend.pendingDeletion || (addAgain != null && ReferenceEquals(old_friend, addAgain)))
+                if (old_friend.pendingDeletion)
                 {
-                    if (!FriendList.removeFriend(old_friend) && !old_friend.pendingDeletion)
-                    {
-                        return AddContactOutcome.RemoveRefused;
-                    }
+                    FriendList.removeFriend(old_friend);
                     SReactionFlags.clear(old_friend.walletAddress?.ToString());    // #46 r1 A-M3 (#1148 (4)): the re-added contact starts without the old heart
                     SAppDeclines.clear(old_friend.walletAddress?.ToString());   // ★ S8 r4
                     SentSweepOnForget.forget(old_friend.walletAddress?.ToString());   // ★ S9: the joined rows, played clips and photo groups leave with it too
                     CoreMessageWriter.arrivals.forgetAddress(old_friend.walletAddress.ToString());   // ★ P0 #1155: the re-added contact starts with no kept arrival
                     SNotificationPrefs.forgetContact(old_friend.walletAddress?.ToString());   // ★ S15 (O-06, #1293): the re-added contact starts unmuted
                     UIHelpers.shouldRefreshContacts = true;
+                }
+                else if (addAgain != null && ReferenceEquals(old_friend, addAgain))
+                {
+                    if (SContacts.sharedGroups(old_friend).Count > 0)
+                    {
+                        return AddContactOutcome.RemoveRefused;
+                    }
+                    if (SContacts.removeContact(old_friend, false, out _) != "ok")
+                    {
+                        return AddContactOutcome.RemoveFailed;
+                    }
                 }
                 else
                 {
@@ -267,6 +277,7 @@ namespace SPIXI
          * the home shell can never disagree about what a request would do. */
         public static void answerCheckAddress(SpixiContentPage page, string address)
         {
+            SAddAgain.forgetOffer(page);   // every answer replaces the page's last offer of "Add again"
             try
             {
                 ExtendedAddress ext = new ExtendedAddress(address);
@@ -283,7 +294,7 @@ namespace SPIXI
                     // The 4th arg is the string we were ASKED about, echoed back: the shell
                     // correlates the async answer with the field's current value, and the
                     // ROUTING address can differ from what was typed.
-                    string offer = SAddAgain.offerWord(known);   // "addagain" = the card shows "Add again": a 6th argument
+                    string offer = SAddAgain.offerWord(page, known, routing.ToString());   // "addagain" = the card shows "Add again": a 6th argument
                     if (Fixb6Flags.KnownContactPhoto && page is ContactNewPage)
                     {
                         // This page holds no roster: a 5th argument carries the contact row's photo, from the row's

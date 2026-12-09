@@ -23,7 +23,7 @@ export const sqal = {
   accepting: "Po pranohet…",
   account: "Llogaria",
   actionFailed: "Diçka shkoi keq. Provoni përsëri.",
-  addAgain: "Add again",
+  addAgain: "Shto përsëri",
   addAgainLine: "Përdoreni kur mesazhet me {name} nuk arrijnë.",
   addApp: "Shto aplikacion",
   addContact: "Shto kontakt",

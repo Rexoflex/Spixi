@@ -244,6 +244,7 @@ contact-new-addagain-title = Pridėti {0} dar kartą?
 contact-new-addagain-text = Pokalbio su {0} istorija šiame įrenginyje bus ištrinta. Tada Spixi išsiųs naują kontakto prašymą.
 contact-new-addagain-ok = Pridėti dar kartą
 contact-new-addagain-group = {0} yra grupėje. Prieš vėl pridėdami šį kontaktą, palikite grupę.
+contact-new-addagain-failed = Spixi nepavyko dar kartą pridėti {0}. Patikrinkite kontaktus ir bandykite dar kartą.
 contact-new-scan = Nuskaityti
 contact-new-scan-help = Arba nuskaitykite QR kodą
 contact-new-send = Siųsti

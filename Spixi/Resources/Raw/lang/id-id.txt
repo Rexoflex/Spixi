@@ -244,6 +244,7 @@ contact-new-addagain-title = Tambahkan {0} lagi?
 contact-new-addagain-text = Riwayat obrolan dengan {0} di perangkat ini dihapus. Setelah itu, Spixi mengirim permintaan kontak baru.
 contact-new-addagain-ok = Tambahkan lagi
 contact-new-addagain-group = {0} ada di dalam grup. Keluar dari grup sebelum Anda menambahkan kontak ini lagi.
+contact-new-addagain-failed = Spixi tidak dapat menambahkan {0} lagi. Periksa kontak Anda, lalu coba lagi.
 contact-new-scan = Pindai
 contact-new-scan-help = Atau pindai kode QR
 contact-new-send = Kirim

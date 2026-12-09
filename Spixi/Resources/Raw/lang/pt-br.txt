@@ -246,6 +246,7 @@ contact-new-addagain-title = Adicionar {0} novamente?
 contact-new-addagain-text = O histórico da conversa com {0} neste dispositivo é apagado. Depois, o Spixi envia um novo pedido de contato.
 contact-new-addagain-ok = Adicionar novamente
 contact-new-addagain-group = {0} está em um grupo. Saia do grupo antes de adicionar este contato novamente.
+contact-new-addagain-failed = O Spixi não conseguiu adicionar {0} novamente. Verifique seus contatos e tente de novo.
 contact-new-scan = Escanear
 contact-new-scan-help = Ou escaneie um código QR
 contact-new-send = Enviar

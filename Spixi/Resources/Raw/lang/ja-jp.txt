@@ -244,6 +244,7 @@ contact-new-addagain-title = {0} を再追加しますか？
 contact-new-addagain-text = この端末での {0} とのチャット履歴は削除されます。その後、Spixi が新しい連絡先リクエストを送信します。
 contact-new-addagain-ok = 再追加
 contact-new-addagain-group = {0} はグループに参加しています。この連絡先を再追加する前に、グループから退出してください。
+contact-new-addagain-failed = Spixi は {0} を再追加できませんでした。連絡先を確認してから、もう一度お試しください。
 contact-new-scan = スキャン
 contact-new-scan-help = または QR コードをスキャン
 contact-new-send = 送信

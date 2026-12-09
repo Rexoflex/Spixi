@@ -1253,7 +1253,7 @@ namespace SPIXI
     /* One switch; OFF = the old path. On: the "already in your contacts" card of Add contact offers "Add again" (the offer word
      * of onKnownAddress, AddAgainRules), and a request for an offered contact asks a native confirmation, then removes the
      * contact and adds it again (SAddAgain.cs). OFF: the card shows only "View contact" and a request for a known contact gets
-     * today's answer. Absent = ON; a stored 0 acts only in dev mode (S16PassRules.effectiveFlag); a store that throws keeps it
+     * the "already added" answer. Absent = ON; a stored 0 acts only in dev mode (S16PassRules.effectiveFlag); a store that throws keeps it
      * ON. Read once, by SpixiFlags.init, so its one [FLAGS] line is in the log of every start; the line holds fixed words and
      * 0|1 only. */
     public static class AddAgainFlags

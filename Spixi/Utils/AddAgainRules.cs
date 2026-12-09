@@ -4,6 +4,7 @@
  * harness runs it (scripts/csh/AddAgainRulesTests.cs). SAddAgain.cs gives the driver its effects (FriendList, SConfirm, the
  * page); the remove and the add are ContactNewPage.addContactCore, the code of the re-add of a deleted contact. */
 using System;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -36,7 +37,7 @@ public static class AddAgainRules
     public const int StateApproved = 2;
 
     public enum RunResult { Sent, Refused, Moved, Failed }
-    public enum Answer { Unlatch, Group, Sent }
+    public enum Answer { Unlatch, Group, Sent, Failed }
 
     /** True only for a normal contact (not a bot, not a group or another type) that the user approved or asked for, and that
      *  is not waiting for its deletion. A request received and not accepted, an ignored or unknown state: false. */
@@ -72,6 +73,9 @@ public static class AddAgainRules
 
     public static string groupText(string name, Func<string, string?> sl) => fill(sl("contact-new-addagain-group"), name);
 
+    /** The line after a remove or add that did not finish (the contact may be gone): never a quiet un-latch. */
+    public static string failedText(string name, Func<string, string?> sl) => fill(sl("contact-new-addagain-failed"), name);
+
     /** The one line a yes writes: `[ADDAGAIN] sent|group|moved|failed` (fixed words; never a name or an address). */
     public static string logLine(RunResult r) => "[ADDAGAIN] " + r switch
     {
@@ -81,17 +85,38 @@ public static class AddAgainRules
         _ => "failed",
     };
 
+    /* The page's last offer: the routing address the page's last checkAddress answer offered "Add again" for ("" = none). A
+     * request runs only for that address on that page, once — so a Send of a known address that the page never showed the
+     * button for (the debounce window) gets the answer for a known contact, not the confirmation. */
+    private static readonly ConditionalWeakTable<object, string> offered = new ConditionalWeakTable<object, string>();
+
+    public static void noteOffer(object page, string routing)
+    {
+        lock (offered) { offered.AddOrUpdate(page, routing ?? ""); }
+    }
+
+    private static bool takeOffer(object page, string address)
+    {
+        lock (offered)
+        {
+            if (!offered.TryGetValue(page, out string? r) || r.Length == 0 || !string.Equals(r, address, StringComparison.Ordinal)) return false;
+            offered.AddOrUpdate(page, "");
+            return true;
+        }
+    }
+
     private static int busy;
 
     /** True while a request runs (from the confirmation to the answer). */
     public static bool isBusy => Volatile.Read(ref busy) != 0;
 
-    /** One request for a known contact. False = not ours: the switch OFF, another outcome, no stored contact, a row that is not
-     *  offered — the host gives today's answer. True = handled here: a second request while one runs is answered Unlatch and
-     *  changes nothing; else the confirmation runs (the answer and the work come later, on the caller's context). */
-    public static bool tryStart(bool switchOn, bool alreadyContact, string? address, IAddAgainEffects fx)
+    /** One request for a known contact from `page`. False = not ours: the switch OFF, another outcome, an address the page's last
+     *  answer did not offer the button for, no stored contact, a row that is not offered — the host gives its answer for a known
+     *  contact. True = handled here: a second request while one runs is answered Unlatch and changes nothing; else the
+     *  confirmation runs (the answer and the work come later, on the caller's context). */
+    public static bool tryStart(bool switchOn, bool alreadyContact, object page, string? address, IAddAgainEffects fx)
     {
-        if (!switchOn || !alreadyContact || string.IsNullOrEmpty(address)) return false;
+        if (!switchOn || !alreadyContact || string.IsNullOrEmpty(address) || !takeOffer(page, address)) return false;
         AddAgainContact? c;
         try { c = fx.find(address); } catch (Exception) { return false; }
         if (!mayOffer(switchOn, c)) return false;
@@ -110,6 +135,11 @@ public static class AddAgainRules
         {
             string name = dialogName(c.Nick, c.Address);
             var (title, text, ok) = confirmTexts(name, fx.text);
+            if (title.Length == 0 || text.Length == 0 || ok.Length == 0)
+            {
+                fx.answer(Answer.Unlatch, "");   // a missing text: no dialog that does not say what it deletes
+                return;
+            }
             bool yes = false;
             try { yes = await fx.confirm(title, text, ok); } catch (Exception) { yes = false; }
             if (!yes)
@@ -128,6 +158,7 @@ public static class AddAgainRules
             fx.log(logLine(r));
             if (r == RunResult.Sent) fx.answer(Answer.Sent, "");
             else if (r == RunResult.Refused) fx.answer(Answer.Group, groupText(name, fx.text));
+            else if (r == RunResult.Failed) fx.answer(Answer.Failed, failedText(name, fx.text));
             else fx.answer(Answer.Unlatch, "");
         }
         catch (Exception)

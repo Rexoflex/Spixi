@@ -246,6 +246,7 @@ contact-new-addagain-title = Znova dodaj {0}?
 contact-new-addagain-text = Zgodovina klepeta z {0} v tej napravi bo izbrisana. Nato Spixi pošlje novo zahtevo za stik.
 contact-new-addagain-ok = Znova dodaj
 contact-new-addagain-group = {0} je v skupini. Zapustite skupino, preden znova dodate ta stik.
+contact-new-addagain-failed = Spixi ni mogel znova dodati {0}. Preverite stike in poskusite znova.
 contact-new-scan = Skeniraj
 contact-new-scan-help = Ali skenirajte QR-kodo
 contact-new-send = Pošlji

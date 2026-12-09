@@ -7,7 +7,7 @@
 - **Len**: rough budget — short ≤20, medium ≤60, long >60 chars. Keep tight-UI strings (buttons, badges, chips) near the English length.
 - **{…}** placeholders MUST survive translation verbatim (e.g. `{n}`, `{date}`, `{count}`, `{q}`).
 
-Summary: **1123** keys · **159** map to a legacy id · **964** new · legacy dict has **641** ids · **0** fallback conflicts to resolve (see end).
+Summary: **1123** keys · **159** map to a legacy id · **964** new · legacy dict has **642** ids · **0** fallback conflicts to resolve (see end).
 
 ## amount-pad.js (3)
 

@@ -2,7 +2,8 @@
  * both hosts of the card: ContactNewPage.onRequest (the standalone page) and HomePage.onShellContactRequest (the home shell).
  * The contact is found by C# from the address of the request (never a name or a flag of the page); the native confirmation is
  * SConfirm.askAsync (verb RemoveContact: this dialog removes a contact; outside every WebView, one at a time); the remove and the
- * add are ContactNewPage.addContactCore with the found entry. No key and no handshake field is written here. */
+ * add are ContactNewPage.addContactCore with the found entry; the open conversation of the removed entry is closed, as the
+ * other remove sites close it. No key and no handshake field is written here. */
 using IXICore;
 using IXICore.Streaming;
 using SPIXI.Lang;
@@ -13,12 +14,21 @@ namespace SPIXI
 {
     public static class SAddAgain
     {
-        /** The offer word for the card's answer to checkAddress: "addagain" or "" (the switch OFF, or a row that is not offered). */
-        public static string offerWord(Friend known) => AddAgainRules.offerWord(AddAgainFlags.On, snapshot(known));
+        /** The offer word for the card's answer to checkAddress: "addagain" or "" (the switch OFF, or a row that is not offered);
+         *  an offer is noted for this page and this routing address (AddAgainRules.noteOffer). */
+        public static string offerWord(SpixiContentPage page, Friend known, string routing)
+        {
+            string word = AddAgainRules.offerWord(AddAgainFlags.On, snapshot(known));
+            AddAgainRules.noteOffer(page, word.Length > 0 ? routing : "");
+            return word;
+        }
 
-        /** The host's request for a known contact: true = handled here, false = the host gives today's answer. */
+        /** Every checkAddress answer to this page replaces its last offer. */
+        public static void forgetOffer(SpixiContentPage page) => AddAgainRules.noteOffer(page, "");
+
+        /** The host's request for a known contact: true = handled here, false = the host gives its answer for a known contact. */
         public static bool tryStart(SpixiContentPage page, string address, ContactNewPage.AddContactOutcome outcome) =>
-            AddAgainRules.tryStart(AddAgainFlags.On, outcome == ContactNewPage.AddContactOutcome.AlreadyContact, address, new Effects(page));
+            AddAgainRules.tryStart(AddAgainFlags.On, outcome == ContactNewPage.AddContactOutcome.AlreadyContact, page, address, new Effects(page));
 
         private static AddAgainContact? snapshot(Friend? f) => f == null ? null
             : new AddAgainContact(f, (int)f.type, f.bot, f.approved, (int)f.state, f.pendingDeletion, f.nickname, f.walletAddress?.ToString() ?? "");
@@ -33,12 +43,23 @@ namespace SPIXI
 
             public Task<bool> confirm(string title, string text, string ok) => SConfirm.askAsync(page, SafetyRules.ConfirmVerb.RemoveContact, title, text, ok);
 
-            public AddAgainRules.RunResult run(object entry, string address) => ContactNewPage.addContactCore(address, out sentName, (Friend)entry) switch
+            public AddAgainRules.RunResult run(object entry, string address)
             {
-                ContactNewPage.AddContactOutcome.Sent => AddAgainRules.RunResult.Sent,
-                ContactNewPage.AddContactOutcome.RemoveRefused => AddAgainRules.RunResult.Refused,
-                _ => AddAgainRules.RunResult.Moved,
-            };
+                Friend old = (Friend)entry;
+                SingleChatPage? chat = Utils.getChatPage(old);   // matched on the reference: resolved before the removal
+                ContactNewPage.AddContactOutcome outcome = ContactNewPage.addContactCore(address, out sentName, old);
+                if (chat != null && !ReferenceEquals(FriendList.getFriend(old.walletAddress), old))
+                {
+                    try { chat.popPageAsync(); } catch (Exception) { }   // the removed entry's conversation must not stay on screen
+                }
+                return outcome switch
+                {
+                    ContactNewPage.AddContactOutcome.Sent => AddAgainRules.RunResult.Sent,
+                    ContactNewPage.AddContactOutcome.RemoveRefused => AddAgainRules.RunResult.Refused,
+                    ContactNewPage.AddContactOutcome.RemoveFailed => AddAgainRules.RunResult.Failed,
+                    _ => AddAgainRules.RunResult.Moved,
+                };
+            }
 
             public void answer(AddAgainRules.Answer a, string message)
             {

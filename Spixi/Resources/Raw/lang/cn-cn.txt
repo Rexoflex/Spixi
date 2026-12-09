@@ -244,6 +244,7 @@ contact-new-addagain-title = 再次添加 {0}？
 contact-new-addagain-text = 此设备上与 {0} 的聊天记录将被删除。之后 Spixi 会发送新的联系人请求。
 contact-new-addagain-ok = 再次添加
 contact-new-addagain-group = {0} 在群组中。再次添加此联系人之前，请先退出该群组。
+contact-new-addagain-failed = Spixi 无法再次添加 {0}。请检查联系人，然后重试。
 contact-new-scan = 扫描
 contact-new-scan-help = 或扫描二维码
 contact-new-send = 发送

@@ -27629,6 +27629,7 @@ function createAddContact({
      existing request for the known address; C# asks a native confirmation before anything is removed or sent. */
   const again = document.createElement('div');
   again.className = 'c-contacts-add__known c-contacts-add__again';
+  again.setAttribute('role', 'status');
   again.hidden = true;
   const againText = document.createElement('p');
   againText.className = 'c-contacts-add__known-text';
@@ -27735,7 +27736,7 @@ function createAddContact({
       knownBtn.hidden = !knownAddress || !onViewContact;
       if (info.offer === 'addagain' && knownAddress && typeof onAddAgain === 'function') {
         // Gate row O-12: a FUNCTION replacement, so a "$&" in the nickname stays the nickname
-        const whom = who || truncateAddressMiddle(knownAddress);
+        const whom = who && who !== knownAddress ? who : truncateAddressMiddle(knownAddress);
         againText.textContent = (strings.addAgainLine || 'Use this when messages with {name} do not arrive.').replace('{name}', () => whom);
         again.hidden = false;
       }
@@ -27776,7 +27777,13 @@ function createAddContact({
       },
       (msg) => {
         restore();
-        if (msg) setError(String(msg), { field: false });
+        if (!msg) { againBtn.focus(); return; }
+        /* A refusal with a reason (a group participant, a remove that did not finish): the line shows it, the row goes, and the
+           known answer STAYS — so the Send guard below still refuses this address until the next keystroke asks C# again. */
+        again.hidden = true;
+        err.textContent = String(msg);
+        err.prepend(errGlyph);
+        err.hidden = false;
       },
     );
     try { onAddAgain(a, ctrl); } catch { ctrl.fail(''); }

@@ -272,7 +272,8 @@ export default async function (h) {
       /* A-M3: leaving a group, and both pendingDeletion heals (a re-added contact), clear it */
       leaveGroup: /else\s*\{[^}]*SReactionFlags\.clear\(group\.walletAddress\?\.ToString\(\)\);/.test(leave),
       healAdd: /existing\.pendingDeletion\)\s*\{\s*FriendList\.removeFriend\(existing\);\s*SReactionFlags\.clear\(existing\.walletAddress\?\.ToString\(\)\);/.test(cs('Spixi/Utils/SpixiContentPage.cs')),
-      healNew: /old_friend\.pendingDeletion\)\s*\{\s*FriendList\.removeFriend\(old_friend\);\s*SReactionFlags\.clear\(old_friend\.walletAddress\?\.ToString\(\)\);/.test(cs('Spixi/Pages/Contacts/ContactNewPage.xaml.cs')),
+      /* renewkeys re-base: the known branch of addContactCore also takes the contact the user confirmed for "Add again" (`|| (addAgain != null && ReferenceEquals(old_friend, addAgain))`) and answers RemoveRefused when removeFriend is refused for a non-pending entry, before the heart is cleared; the rule is unchanged: the re-add heal clears the heart right after the removal. */
+      healNew: /old_friend\.pendingDeletion[^{]*\)\s*\{\s*if \(!FriendList\.removeFriend\(old_friend\) && !old_friend\.pendingDeletion\)\s*\{\s*return AddContactOutcome\.RemoveRefused;\s*\}\s*SReactionFlags\.clear\(old_friend\.walletAddress\?\.ToString\(\)\);/.test(cs('Spixi/Pages/Contacts/ContactNewPage.xaml.cs')),
     };
     ok(Object.values(r).every(Boolean),
       '★ #46 r1 A-M1 · A-M2 · A-M3 (C# source pins — VoIPManager / SContacts / the pages are MAUI- and Core-bound, scripts/csh cannot run them): endVoIPSession COUNTS a missed call before it posts the "Missed call" notification whose badge reads that count (both before the call fields reset); the reaction heart is cleared by all three delete-history paths (one contact · contact details · delete all) and when leaving a group or healing a pendingDeletion contact on re-add (2 sites) — ' + JSON.stringify(r));

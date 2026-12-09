@@ -140,7 +140,8 @@ const BREAKS = [
     red: { a7: ['keyConst', 'keyOnlyHere'] } },
   /* ── a8 the Developer row ── */
   { id: 'r1', kind: 'pins', pins: A, file: RU, why: 'the netpause row is gone from the table',
-    find: ',\n        ("netpause", NetPauseFlags.PauseKey) };', replace: ' };',
+    /* renewkeys re-base: the table ends with the netpause pair, then the addagain pair; the netpause pair (with its comma) is cut out, the addagain pair stays */
+    find: '\n        ("netpause", NetPauseFlags.PauseKey),\n        ("addagain", AddAgainFlags.OnKey) };', replace: '\n        ("addagain", AddAgainFlags.OnKey) };',
     red: { a8: ['tableLast', 'tableOnce'] } },
   { id: 'r2', kind: 'pins', pins: A, file: DP, why: 'DevPage reads an absent network pause row as ON',
     find: 'Preferences.Default.Get(k, NetPauseFlags.rowAbsent(k))', replace: 'Preferences.Default.Get(k, 1)',

@@ -98,6 +98,8 @@ export default async function (h) {
      pins-idlefix/b-cs c5 / c6, csh UnobservedLogTests); nothing else; rule unchanged. */
   const unobsBlock = bodyOf(FLAGS, 'public static class UnobservedFlags');
   const netBlock = bodyOf(FLAGS, 'public static class NetPauseFlags');   // the class after UnobservedFlags (the network pause switch)
+  /* renewkeys re-base: after NetPauseFlags exactly the class AddAgainFlags (the "Add again" switch; pins-renewkeys/b-cs b5, csh AddAgainRulesTests), then the namespace's brace; nothing else; rule unchanged. */
+  const againBlock = bodyOf(FLAGS, 'public static class AddAgainFlags');
   /* merge train 5: both re-bases together — after MediaWordFlags exactly the class UnobservedFlags (idlefix), then exactly
      the class NetPauseFlags (bgpause), then the namespace's brace; nothing else; rule unchanged. */
   const b3 = {
@@ -110,9 +112,9 @@ export default async function (h) {
     line: norm(exprOf(block, 'public static string flagsLine(int b)')) === '=> "[FLAGS] mediagate autoword=" + (b & 1);',
     noPush: !/sendUiCommand|sendBuiltCommand|executeUiCommand/.test(block),
     last: at > 0 && block.length > 0 && wordBlock.length > 0
-      && unobsBlock.length > 0 && netBlock.length > 0
+      && unobsBlock.length > 0 && netBlock.length > 0 && againBlock.length > 0
       && FLAGS.slice(FLAGS.indexOf(block, at) + block.length).replace(/\s+/g, '') === ('public static class MediaWordFlags' + wordBlock
-        + 'public static class UnobservedFlags' + unobsBlock + 'public static class NetPauseFlags' + netBlock + '}').replace(/\s+/g, ''),
+        + 'public static class UnobservedFlags' + unobsBlock + 'public static class NetPauseFlags' + netBlock + 'public static class AddAgainFlags' + againBlock + '}').replace(/\s+/g, ''),
   };
   ok(F(b3).length === 0, T + ' b3 block: MediaAutoFlags — capWord is `!switchOn ? "" : loadPictures ? ",mediaAutoOn" : ",mediaAutoOff"`; the block reads devMode and its own key through S16PassRules.effectiveFlag, writes no preference and no file, logs ONE line (flagsLine: fixed words + one bit), pushes nothing, and only the MediaWordFlags class, then the UnobservedFlags class, then the NetPauseFlags class follow it in the namespace — failing: ' + JSON.stringify(F(b3)));
 

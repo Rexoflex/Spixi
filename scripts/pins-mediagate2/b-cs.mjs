@@ -25,6 +25,8 @@
  * Re-based: seven rows (the network pause row is the last of the table); c4 reads Get(k, NetPauseFlags.rowAbsent(k)); rules unchanged.
  * Merge train 5: both re-bases together — eight rows (unobservedlimit seventh, netpause eighth): the names, the keys and the
  *   pair count take eight; every rule is unchanged.
+ * renewkeys re-base: nine rows ("addagain", AddAgainFlags.OnKey ninth, after netpause): the names, the keys and the pair count take
+ *   nine (c2 now also checks the two addagain verbs); every rule is unchanged.
  * Deliberate breaks (#802): scripts/pins-mediagate2/breaks-b.mjs. */
 export default async function (h) {
   const { ok, root, stripCode, readFileSync, existsSync, join } = h;
@@ -45,9 +47,11 @@ export default async function (h) {
   const count = (t, s) => t.split(s).length - 1;
   const F = (o) => Object.entries(o).filter(([, v]) => v !== true).map(([k]) => k);
   const T = '★ devrows';
-  const NAMES = ['mediaautoword', 'mediasettings', 'mediaresend', 'memcollect', 'cachetrim', 'invskipblock', 'unobservedlimit', 'netpause'];
+  const NAMES = ['mediaautoword', 'mediasettings', 'mediaresend', 'memcollect', 'cachetrim', 'invskipblock', 'unobservedlimit', 'netpause',
+    'addagain']; // renewkeys re-base: the ninth row ("addagain", AddAgainFlags.OnKey) is appended last; rule unchanged
   const KEYS = ['MediaAutoFlags.AutoWordKey', 'MediaWordFlags.SettingsWordKey', 'MediaWordFlags.ResendKey', 'MemoryFlags.MemCollectKey',
-    'MemoryFlags.CacheTrimKey', 'MemoryFlags.InvSkipBlockKey', 'UnobservedFlags.RateLimitKey', 'NetPauseFlags.PauseKey'];
+    'MemoryFlags.CacheTrimKey', 'MemoryFlags.InvSkipBlockKey', 'UnobservedFlags.RateLimitKey', 'NetPauseFlags.PauseKey',
+    'AddAgainFlags.OnKey']; // renewkeys re-base: the ninth key
   const VERBS = NAMES.flatMap((n) => ['ixian:devflash:' + n + ':0', 'ixian:devflash:' + n + ':1']);
 
   const DP = rd('Spixi/Pages/Dev/DevPage.xaml.cs');
@@ -114,7 +118,7 @@ export default async function (h) {
   const c5 = {
     pure: RU.length > 0 && !/using Microsoft\.Maui|using IXICore|Preferences\.|Logging\./.test(RU),
     names: JSON.stringify(pairs.map((p) => p[0])) === JSON.stringify(NAMES),
-    keys: JSON.stringify(pairs.map((p) => p[1])) === JSON.stringify(KEYS) && !!rowsM && count(rowsM[1], '("') === 8,
+    keys: JSON.stringify(pairs.map((p) => p[1])) === JSON.stringify(KEYS) && !!rowsM && count(rowsM[1], '("') === 9, // renewkeys re-base: nine pairs
     csh: /<Compile Include="\.\.\/\.\.\/Spixi\/Utils\/SwitchRowRules\.cs" \/>/.test(CSH),
     tests: existsSync(join(root, 'scripts/csh/SwitchRowTests.cs')) && /\[TestClass\]\s*public class SwitchRowTests/.test(raw('scripts/csh/SwitchRowTests.cs')),
   };

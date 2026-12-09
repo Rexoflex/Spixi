@@ -55,12 +55,14 @@ export const HELPER_SIG = 'public static class SentSweepOnForget';
 export const HELPER_BODY = '{ public static void forget(string? peer) { SPeerLocalStores.forget(peer); ' + NEW + ' } }';
 export const SIG = {
   undo: 'else if (current_url.StartsWith("ixian:undorequest"))',
-  add: 'public static AddContactOutcome addContactCore(string recipient_address_string, out string? contactName)',
+  /* renewkeys re-base: addContactCore takes the contact the user confirmed for "Add again" as an optional last parameter */
+  add: 'public static AddContactOutcome addContactCore(string recipient_address_string, out string? contactName, Friend? addAgain = null)',
   guarded: 'public void sendContactRequestGuarded(string str_address)',
 };
 const SITE = {
   undo: { file: SCP_F, branch: 'if (requestRemoved)', forget: 'SentSweepOnForget.forget(friend.walletAddress.ToString());' },
-  add: { file: CNP_F, branch: 'if (old_friend.pendingDeletion)', forget: 'SentSweepOnForget.forget(old_friend.walletAddress?.ToString());' },
+  add: { file: CNP_F, branch: 'if (old_friend.pendingDeletion || (addAgain != null && ReferenceEquals(old_friend, addAgain)))',   // renewkeys re-base: the heal branch also takes the add-again entry
+     forget: 'SentSweepOnForget.forget(old_friend.walletAddress?.ToString());' },
   guarded: { file: SCB_F, branch: 'if (existing != null && existing.pendingDeletion)', forget: 'SentSweepOnForget.forget(existing.walletAddress?.ToString());' },
 };
 /* SHA-256 of rest(block) at the base ae7b8303 (git show ae7b8303:<file>; stripCode; whitespace collapsed) */
@@ -89,6 +91,12 @@ export const blockAt = (t, from) => {
 export const blockOf = (t, sig) => (t.split(sig).length - 1 !== 1 ? '' : blockAt(t, t.indexOf(sig) + sig.length).text);
 /** a block with the base callee given back — compared with the base block (★ size re-base: was "the new statement taken out") */
 export const rest = (block) => norm(block.split(CALL_NEW).join(CALL_BASE));
+/* renewkeys re-base: the heal branch of addContactCore also runs for the entry the user confirmed for "Add again" and answers RemoveRefused when
+   Core refuses the remove of a non-pending entry. With that condition and that refusal given back as the base statements, the block is the base
+   block again (the rule is unchanged: switch OFF = the base statements). split/join: every occurrence, no regex. */
+export const AGAIN_NEW = 'if (old_friend.pendingDeletion || (addAgain != null && ReferenceEquals(old_friend, addAgain))) { if (!FriendList.removeFriend(old_friend) && !old_friend.pendingDeletion) { return AddContactOutcome.RemoveRefused; }';
+export const AGAIN_BASE = 'if (old_friend.pendingDeletion) { FriendList.removeFriend(old_friend);';
+export const restAdd = (block) => rest(block).split(AGAIN_NEW).join(AGAIN_BASE);
 
 export default async function (h) {
   const { ok, root, stripCode, readFileSync, readdirSync, existsSync, join } = h;
@@ -144,7 +152,7 @@ export default async function (h) {
     '★ quotebox2 a2 switch (#1478): QuoteBox2Flags.SweepOnForget is read only in SentSweepOnForget.forget (once; the three sites reach it through their one call, a1); its key is declared once in SpixiFlags.cs and named nowhere else in Spixi/** or src/** — failing: ' + JSON.stringify(F(a2)) + ' ' + JSON.stringify(reads));
 
   /* ── a3 · switch OFF = the base statements: the blocks minus the statement are the base blocks ── */
-  const got = Object.fromEntries(Object.keys(SIG).map((k) => [k, sha(rest(blocks[k]))]));
+  const got = Object.fromEntries(Object.keys(SIG).map((k) => [k, sha(k === 'add' ? restAdd(blocks[k]) : rest(blocks[k]))]));
   const a3 = Object.fromEntries(Object.keys(SIG).map((k) => [k, blocks[k].length > 200 && got[k] === BASE[k]]));
   ok(F(a3).length === 0,
     '★ quotebox2 a3 old path: the undo branch, addContactCore and sendContactRequestGuarded with SentSweepOnForget.forget( given back as SPeerLocalStores.forget( are the base ae7b8303 blocks (SHA-256, stripCode, whitespace collapsed) — the switch OFF runs the base statements — failing: ' + JSON.stringify(F(a3)) + ' got ' + Object.values(got).map((x) => x.slice(0, 12)).join(' '));

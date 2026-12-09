@@ -377,7 +377,6 @@
   "notifCallRingtone": "Skambučio melodija",
   "notifPushProvider": "Momentinis pristatymas per „OneSignal“",
   "notifPushProviderOn": "Įjungta: „OneSignal“ pažadina šį įrenginį vos atėjus žinutei. „OneSignal“ gauna šio įrenginio pranešimų raktą ir mato jo IP adresą. Jūsų žinučių ir kontaktų jis niekada nemato.",
-  "notifPushProviderOffAndroid": "Išjungta: „OneSignal“ daugiau nieko nesiunčiama ir šis įrenginys ten atsisakytas. „Spixi“ pati tikrina naujas žinutes ir praneša jas radusi, todėl jos gali atkeliauti kiek vėliau. Įrašo, kurį „OneSignal“ jau turi, šis jungiklis neištrina.",
   "notifPushProviderOffIos": "Išjungta: „OneSignal“ daugiau nieko nesiunčiama ir šis įrenginys ten atsisakytas. Naujas žinutes matote atidarę „Spixi“. Įrašo, kurį „OneSignal“ jau turi, šis jungiklis neištrina.",
   "open": "Atidaryti",
   "openApp": "Atidaryti",

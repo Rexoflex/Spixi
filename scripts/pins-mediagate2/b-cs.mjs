@@ -1,25 +1,30 @@
-/* ==== The Developer rows of six switches — the C# half (SOURCE TEXT; comment-stripped C#, brace-matched bodies).
+/* ==== The Developer rows of the runtime switches — the C# half (SOURCE TEXT; comment-stripped C#, brace-matched bodies).
  * The rule itself runs in the C# harness (scripts/csh/SwitchRowTests.cs: the table, the verb map, the positions argument, the
  * store decision). This module pins what the harness cannot reach, in Spixi/Pages/Dev/DevPage.xaml.cs:
  *   c1 the branch  — ONE `else if (SwitchRowRules.devSwitchVerb(current_url, out string rowKey, out string rowTail))`, BEFORE
  *                    the catch-all `ixian:devflash:` branch (which stays the only one) and AFTER every other devflash branch
  *                    (each `current_url.StartsWith("ixian:devflash:…")`, the safety and the perfb1 table branches).
- *   c2 not taken   — no test that runs before it takes one of the six verbs: every `StartsWith` / `Equals` literal of
+ *   c2 not taken   — no test that runs before it takes one of the eight verbs: every `StartsWith` / `Equals` literal of
  *                    onNavigating above the branch, every literal of SpixiContentPage.onNavigatingGlobal, and the names of
  *                    SafetyRules.DevSwitchNames / PerfB1Rules.DevSwitchNames (with their ':') is checked against
- *                    `ixian:devflash:<name>:0|1` for the six names; S17MomentRules.DevResetVerb is checked by its value.
+ *                    `ixian:devflash:<name>:0|1` for the eight names; S17MomentRules.DevResetVerb is checked by its value.
  *   c3 the body    — exactly: try { if (devMode && S16PassRules.parseFlagTail(rowTail, out int value)) { Set(rowKey, value); } }
  *                    catch (Exception ex) { warn of the TYPE only } pushFlagsDev(); — one Set, no other statement.
- *   c4 the push    — pushFlagsDev: ONE `string rows = SwitchRowRules.positionsArg(k => Preferences.Default.Get(k, 1));`
- *                    (positionsArg catches each read: a read that throws = 1, csh) and `rows` as the SECOND argument of the one
+ *   c4 the push    — pushFlagsDev: ONE `string rows = SwitchRowRules.positionsArg(k => Preferences.Default.Get(k, NetPauseFlags.rowAbsent(k)));`
+ *                    (absent = the row's default: 1 for every row but the network pause row, whose default is OFF; positionsArg catches each read: a read that throws = 1, csh) and `rows` as the SECOND argument of the one
  *                    `window.setFlagsDevSafety` send, after the read; the page's push names are the known nine.
  *   c5 the rule    — Spixi/Utils/SwitchRowRules.cs is pure (no MAUI / Core using, no Preferences, no Logging), its ONE table
- *                    Rows pairs the six names in the contract's order with the six key consts in that order; the harness
+ *                    Rows pairs the eight names in the table's order with the eight key consts in that order (the idle-fix row seventh, the network pause row last); the harness
  *                    compiles it (csh.csproj) and SwitchRowTests exists.
+ * Re-based by idlefix item 2: a seventh pair ("unobservedlimit", UnobservedFlags.RateLimitKey) — the names, the keys and the
+ *   pair count take seven; every rule is unchanged.
  * LIMITS: source text. It reads the order of the branches and their exact text, not what the compiled page does: a branch
  *   that is never reached because a NEW base-class test (outside onNavigatingGlobal) takes the verb first is not seen; a
  *   literal built at run time (not a string literal in a StartsWith / Equals call) is not seen by c2; the DevPage file is
  *   compiled only by the real build (⚠ UNCOMPILED here). What the dev shell does with the second argument is b-dev.
+ * Re-based: seven rows (the network pause row is the last of the table); c4 reads Get(k, NetPauseFlags.rowAbsent(k)); rules unchanged.
+ * Merge train 5: both re-bases together — eight rows (unobservedlimit seventh, netpause eighth): the names, the keys and the
+ *   pair count take eight; every rule is unchanged.
  * Deliberate breaks (#802): scripts/pins-mediagate2/breaks-b.mjs. */
 export default async function (h) {
   const { ok, root, stripCode, readFileSync, existsSync, join } = h;
@@ -40,9 +45,9 @@ export default async function (h) {
   const count = (t, s) => t.split(s).length - 1;
   const F = (o) => Object.entries(o).filter(([, v]) => v !== true).map(([k]) => k);
   const T = '★ devrows';
-  const NAMES = ['mediaautoword', 'mediasettings', 'mediaresend', 'memcollect', 'cachetrim', 'invskipblock'];
+  const NAMES = ['mediaautoword', 'mediasettings', 'mediaresend', 'memcollect', 'cachetrim', 'invskipblock', 'unobservedlimit', 'netpause'];
   const KEYS = ['MediaAutoFlags.AutoWordKey', 'MediaWordFlags.SettingsWordKey', 'MediaWordFlags.ResendKey', 'MemoryFlags.MemCollectKey',
-    'MemoryFlags.CacheTrimKey', 'MemoryFlags.InvSkipBlockKey'];
+    'MemoryFlags.CacheTrimKey', 'MemoryFlags.InvSkipBlockKey', 'UnobservedFlags.RateLimitKey', 'NetPauseFlags.PauseKey'];
   const VERBS = NAMES.flatMap((n) => ['ixian:devflash:' + n + ':0', 'ixian:devflash:' + n + ':1']);
 
   const DP = rd('Spixi/Pages/Dev/DevPage.xaml.cs');
@@ -77,7 +82,7 @@ export default async function (h) {
     noneTaken: taken.length === 0,
     globalNoDevflash: !/devflash/.test(glob),
   };
-  ok(F(c2).length === 0, T + ' c2 no earlier test takes one of the six verbs (' + earlier.length + ' prefixes read) — failing: ' + JSON.stringify(F(c2)) + (taken.length ? ' taken: ' + taken.join(',') : ''));
+  ok(F(c2).length === 0, T + ' c2 no earlier test takes one of the eight verbs (' + earlier.length + ' prefixes read) — failing: ' + JSON.stringify(F(c2)) + (taken.length ? ' taken: ' + taken.join(',') : ''));
 
   /* c3 the body */
   const br = iB < 0 ? '' : body(DP, SIG, iB);
@@ -89,7 +94,7 @@ export default async function (h) {
 
   /* c4 the push */
   const pf = body(DP, 'private void pushFlagsDev()');
-  const READ = 'string rows = SwitchRowRules.positionsArg(k => Preferences.Default.Get(k, 1));';
+  const READ = 'string rows = SwitchRowRules.positionsArg(k => Preferences.Default.Get(k, NetPauseFlags.rowAbsent(k)));';
   const iDecl = pf.indexOf(READ);
   const SEND = 'Utils.sendUiCommand(this, "window.setFlagsDevSafety", SafetyRules.devFlagsArg(xi, xs, xp, xc, xh, xw), rows);';
   const pushes = [...new Set([...DP.matchAll(/sendUiCommand\(this, "([^"]+)"/g)].map((m) => m[1]))].sort();
@@ -99,7 +104,7 @@ export default async function (h) {
     noNewPush: JSON.stringify(pushes) === JSON.stringify(['setCaps', 'setLog', 'window.setContainerDev', 'window.setFlagsDev', 'window.setFlagsDevS20',
       'window.setFlagsDevS20G', 'window.setFlagsDevSafety', 'window.setFlagsDevV1', 'window.setFlashDev']),
   };
-  ok(F(c4).length === 0, T + ' c4 pushFlagsDev reads the six stored values (positionsArg: absent = 1, a read that throws = 1) and passes them as the SECOND argument of the existing window.setFlagsDevSafety; no new push name (' + pushes.join(' ') + ') — failing: ' + JSON.stringify(F(c4)));
+  ok(F(c4).length === 0, T + ' c4 pushFlagsDev reads the eight stored values (positionsArg: absent = the default of the row, a read that throws = 1) and passes them as the SECOND argument of the existing window.setFlagsDevSafety; no new push name (' + pushes.join(' ') + ') — failing: ' + JSON.stringify(F(c4)));
 
   /* c5 the rule file */
   const RU = rd('Spixi/Utils/SwitchRowRules.cs');
@@ -109,9 +114,9 @@ export default async function (h) {
   const c5 = {
     pure: RU.length > 0 && !/using Microsoft\.Maui|using IXICore|Preferences\.|Logging\./.test(RU),
     names: JSON.stringify(pairs.map((p) => p[0])) === JSON.stringify(NAMES),
-    keys: JSON.stringify(pairs.map((p) => p[1])) === JSON.stringify(KEYS) && !!rowsM && count(rowsM[1], '("') === 6,
+    keys: JSON.stringify(pairs.map((p) => p[1])) === JSON.stringify(KEYS) && !!rowsM && count(rowsM[1], '("') === 8,
     csh: /<Compile Include="\.\.\/\.\.\/Spixi\/Utils\/SwitchRowRules\.cs" \/>/.test(CSH),
     tests: existsSync(join(root, 'scripts/csh/SwitchRowTests.cs')) && /\[TestClass\]\s*public class SwitchRowTests/.test(raw('scripts/csh/SwitchRowTests.cs')),
   };
-  ok(F(c5).length === 0, T + ' c5 SwitchRowRules.cs is pure, its ONE table Rows pairs the six names in the contract order with the six key consts in that order; the harness compiles it with SwitchRowTests — failing: ' + JSON.stringify(F(c5)));
+  ok(F(c5).length === 0, T + ' c5 SwitchRowRules.cs is pure, its ONE table Rows pairs the eight names in the table order with the eight key consts in that order; the harness compiles it with SwitchRowTests — failing: ' + JSON.stringify(F(c5)));
 }

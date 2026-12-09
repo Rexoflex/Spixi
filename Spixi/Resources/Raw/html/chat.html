@@ -7187,16 +7187,12 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   /* boot spinner — fills the log while the JS bundle parses + C# pushes the
      conversation; the first renderLogNow() clears #messages and removes it. */
   .chat-boot { flex: 1; display: flex; align-items: center; justify-content: center; }
-  /* ★ #346 (review of #343): this rule is PRE-#343 and the ad2c7ca revert took it out
-     with the #343 delay rule that sat beside it. Without it the span is an empty
-     display:inline box that paints NOTHING, so the log was a blank rectangle for the
-     whole entry window — worse than the state the revert meant to restore. #343 only
-     ever argued the spinner should be DELAYED, never removed. */
+  /* ★ #346: the ring's box (an empty inline span paints nothing). 8 turns, not infinite: a hidden page would draw frames for ever. */
   .chat-boot__spinner {
     width: 28px; height: 28px; border-radius: 50%;
     border: 3px solid var(--border-subtle, rgba(128,128,128,0.22));
     border-top-color: var(--icon-accent, #1892ce);
-    animation: chat-boot-spin 0.8s linear infinite;
+    animation: chat-boot-spin 0.8s linear 8;
   }
   @keyframes chat-boot-spin { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { .chat-boot__spinner { animation: none; } }
@@ -13198,6 +13194,11 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   function armFirstPaintFallback() {
     setTimeout(() => { if (!firstRenderDone && !bursting && identity.address) renderLogNow(); }, 500);
   }
+  /* A fresh copy starts its CSS animation again: a slow open after attach shows a moving ring. No timer, no frame. */
+  function restartBootSpinner(address) {
+    const s = address && !firstRenderDone ? box.querySelector('.chat-boot__spinner') : null;
+    if (s) s.replaceWith(s.cloneNode(false));
+  }
   /* ★★ Session P — THE BATCH TRANSPORT (#298 B1+B3; the design is in SingleChatPage.UiBatch's
    * header). The load burst is ONE `addMessages(json, position)` push + `messagesDone`; the
    * signal ends the burst, so `messagesDone` paints and onChatScreenLoaded (which follows on
@@ -14438,6 +14439,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     onChatScreenReady(address) {
       refreshPatternPrefsIfChanged();      // ★ Session P: a pre-warmed document re-reads the appearance prefs at attach (text size, pattern, ground)
       if (!firstRenderDone) armFirstPaintFallback();   // ★ Session P: the peer is known now — the spinner may not stick (see armFirstPaintFallback)
+      restartBootSpinner(address);          // a stopped ring turns again before the first render
       exitChatSelect();                    // per-peer reset: a selection (and its contextual
                                            // topbar) must never survive into another conversation
       closeSendTakeover();                 // round-2 MINOR: an open money cover must not strand into peer B

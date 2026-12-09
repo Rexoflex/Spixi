@@ -277,7 +277,7 @@ namespace SPIXI
             }
             else if (SwitchRowRules.devSwitchVerb(current_url, out string rowKey, out string rowTail))
             {
-                /* `ixian:devflash:<name>:<0|1>` for the six names of SwitchRowRules.Rows → the key of the same row;
+                /* `ixian:devflash:<name>:<0|1>` for the names of SwitchRowRules.Rows → the key of the same row;
                  * no earlier branch takes one of the names. The safety switches' rules exactly: dev mode on and "0" / "1", or
                  * nothing is stored; acts at the next start. The echo is the existing pushFlagsDev (its second argument). */
                 try { if (Preferences.Default.Get("devMode", false) && S16PassRules.parseFlagTail(rowTail, out int value)) Preferences.Default.Set(rowKey, value); }
@@ -424,9 +424,9 @@ namespace SPIXI
             // ★ Session Safety (P33–P37): the six safety switches, their own guarded push after the V1A-M one (an older dev.html
             //   ignores it)
             int xi = 1, xs = 1, xp = 1, xc = 1, xh = 1, xw = 1;
-            // the six SwitchRowRules rows ride the second argument "a,b,c,d,e,f" (absent = 1; positionsArg catches each read: a
-            //   read that throws = 1)
-            string rows = SwitchRowRules.positionsArg(k => Preferences.Default.Get(k, 1));
+            // the SwitchRowRules rows ride the second argument, one 0|1 per row (absent = the default, NetPauseFlags.rowAbsent;
+            //   positionsArg catches each read: a read that throws = 1)
+            string rows = SwitchRowRules.positionsArg(k => Preferences.Default.Get(k, NetPauseFlags.rowAbsent(k)));
             try
             {
                 xi = Preferences.Default.Get(SpixiFlags.SafeAppIdKey, 1);

@@ -711,6 +711,31 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2323 | The review (#46). |
 | #2324 | Session `mediagate2` — the record (the first run stopped on the Fable limit; resumed from the saved patches). |
 
+### Session Idle fix (`idlefix`, 2026-12-07, #2351–#2356, L382–L383, P139) — the chat page's boot spinner stops; no forced log flush per unobserved task exception
+| Row | Rule |
+|---|---|
+| #2351 | The boot spinner of `chat.html` turns 8 times (6.4 s) and stops; at `onChatScreenReady` with a peer before the first render a fresh copy of the node turns again (no timer, no frame; no switch). C# never sends that push to a blank spare. |
+| #2352 🟡 | The unobserved task exception handler (switch `UnobservedFlags.RateLimit`, `flagUnobservedRateLimit`): no `Logging.flush()`; one full entry per 10 s window, the rest as one count line written by the next exception; OFF = the old two calls; a seventh Developer row; the shell checks the row count. |
+| #2353 | The proofs: 15 smoke rows (`pins-idlefix`), csh +14, breaks 16 / 31 / 22 / 66, eight re-based pins, the render pair. |
+| #2354 | The base (`5b12266b`), the baseline, the size ceiling of the built `chat.html` (138 characters left), R1 +28 / +30. |
+| #2355 | The review (#46): CLEAN at round 2; two gaps of the pin `a-spin` recorded (no third fix round on a source-scanning pin), a choice for Damir. |
+| #2356 | Session `idlefix` — the record (rides merge train 5; no pull request of its own). |
+
+### Session bgpause (`bgpause`, 2026-12-07, #2361–#2371, L384–L386, P140) — the network pause in the background on Android, the honest note for push off
+| Row | Rule |
+|---|---|
+| #2361 🟡 | Android: 10 s after the screen is left (or a push starts the process), no call and no transfer → the two presence gates held, both client managers paused; the sweep; the return: thaw rule first, then the undo; switch `NetPauseFlags.Pause`, default OFF. |
+| #2362 🟡 | The Developer row `netpause`: DevPage reads its key with absent = OFF (`rowAbsent`); `dev.html` takes as many positions as it has rows. |
+| #2363 🟡 | A call or a transfer found while paused undoes the pause. |
+| #2364 🟡 | One stamp in `sendFileData` and `TransferManager.lastTransferActivity()`; a transfer runs = a packet within 30 s. |
+| #2365 | The push-off note on Android = the iPhone text; the key `notifPushProviderOffAndroid` retires. |
+| #2366 | The proofs: 14 smoke rows, csh +34, breaks 76 / 3 (+ the re-based runners), six re-based pins. |
+| #2367 | The base (`5b12266b`), the numbers, R1 +139 / +120. |
+| #2368 | The review (#46) and the session (rides merge train 5). |
+| #2369 🟡 | A payment right after a return can be built with no relay (an inherited missing guard): the switch stays OFF until a guard batch (release-readiness G-NETPAUSE); Core ask NETPAUSE-4. |
+| #2370 🟡 | Round-1 fixes: the thaw only when the timer was late and nothing holds; an activity's `OnCreate` cancels only a push-started entry; no entry while Spixi stays visible in split-screen. |
+| #2371 🟡 | Round-2 fixes: an overdue push-started entry is not cancelled; a9 rejects an explicit interface member; the guard precondition in every record. |
+
 ### Session walkauto (`walkauto`, 2026-12-08, #2376–#2385, L387–L388, P142) — the adb walk's automatic cards (tooling)
 | Row | Rule |
 |---|---|
@@ -724,3 +749,17 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2383 | The review (#46). |
 | #2384 | Session `walkauto` — the record. |
 | #2385 | A change after CLEAN: three CodeQL alerts of the walk pins fixed (pull request 41); fresh reader CLEAN; smoke 8194. |
+
+### Merge train 5 (`train5`, 2026-12-08, #2406–#2415, L389–L390, no packet) — `idlefix` then `bgpause` in one branch; none out
+| Row | Rule |
+|---|---|
+| #2406 | In: the two heads on `a40d7d6f` (case B: pull request 41 merged); idlefix first; one merge commit each; none out. |
+| #2407 | The resolutions: eight Developer rows (idlefix seventh), idlefix's length test kept, the SpixiFlags blocks in order, the records; which expected conflict places were real. |
+| #2408 🟡 (3) | Faults with no git conflict: a silent `=== 7` and a seven-digit sample, each batch's own dev-shell pin, idlefix's break k1, walkauto w1 with the closed list `NOT_AUTO` (the adb walk does not set the two rows yet). |
+| #2409 | FLAGSFILE re-based once (`f5811049…`); the four other named hashed pins need no re-base. |
+| #2410 | The pin item of #2387: `pins-idlefix/a-spin` attributes watch and no important animation declaration; breaks a9, d4. |
+| #2411 | The gates: smoke 8223 rows (8222 ✓ + the known timing row, green alone), CSH 1191, both `--check` gates, the breaks, size PASS (R1 +167; bgpause's overrun reported). |
+| #2412 | The walk: ONE sheet `docs/walk-train5.md` = the page "Spixi walk — train 5"; the folded set-up; two put-back cards; no AUTO card. |
+| #2413 | The train holds the rulings #1979 (2), #2345 (2), WALK #2344, #2346 (3), #2387 and bgpause's #2369 (quoted). |
+| #2414 | The #46 verdict: CLEAN at round 2 (security round 1 CLEAN; records round 1 CLEAN with fixes; a fresh round 2 CLEAN). |
+| #2415 | Session "Merge train 5" — the record. |

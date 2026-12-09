@@ -680,7 +680,6 @@ export const srsp = {
   notifCallRingtone: "Zvono poziva",
   notifFailed: "Ažuriranje obaveštenja nije uspelo.",
   notifPushProvider: "Trenutna isporuka preko OneSignal-a",
-  notifPushProviderOffAndroid: "Isključeno: OneSignal-u se više ništa ne šalje i ovaj uređaj je tamo odjavljen. Spixi sam proverava nove poruke i obaveštava vas kada ih nađe, pa mogu stići malo kasnije. Zapis koji OneSignal već ima ovaj prekidač ne briše.",
   notifPushProviderOffIos: "Isključeno: OneSignal-u se više ništa ne šalje i ovaj uređaj je tamo odjavljen. Nove poruke vidite kada otvorite Spixi. Zapis koji OneSignal već ima ovaj prekidač ne briše.",
   notifPushProviderOn: "Uključeno: OneSignal budi ovaj uređaj čim poruka stigne. OneSignal dobija push token za ovaj uređaj i vidi njegovu IP adresu. Vaše poruke i kontakte nikada ne vidi.",
   notifSender: "Prikaži ime pošiljaoca",

@@ -245,6 +245,7 @@ namespace SPIXI
         static List<FileTransfer> incomingTransfers = new List<FileTransfer>();
 
         static List<FilePacket> incomingPacketsLog = new List<FilePacket>();
+        private static long lastSentPacketAt = 0;   // Clock seconds of the newest file packet sent (an outgoing transfer stamps nothing else)
 
         public static string downloadsPath = "Downloads";
 
@@ -626,11 +627,20 @@ namespace SPIXI
             incomingPacketsLog.RemoveAll(item => item.transfer_uid == uid);
         }
 
+        /** The newest file activity in Clock seconds: the last packet sent, or the last packet of a running incoming transfer;
+         *  0 = none. The network pause of NetPauseFlags reads it. */
+        public static long lastTransferActivity()
+        {
+            lock (incomingTransfers) return Math.Max(Volatile.Read(ref lastSentPacketAt),
+                incomingTransfers.Where(f => !f.completed && f.fileStream != null).Select(f => Interlocked.Read(ref f.lastTimeStamp)).DefaultIfEmpty(0).Max());
+        }
+
         public static bool sendFileData(Friend friend, string uid, ulong packet_number)
         {
             FileTransfer? transfer = TransferManager.getOutgoingTransfer(uid);
             if (transfer == null)
                 return false;
+            Volatile.Write(ref lastSentPacketAt, Clock.getTimestamp());
 
             using (MemoryStream m = new MemoryStream())
             {

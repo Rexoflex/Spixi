@@ -680,7 +680,6 @@ export const esco = {
   notifCallRingtone: "Tono de llamada",
   notifFailed: "No se pudieron actualizar las notificaciones.",
   notifPushProvider: "Entrega instantánea con OneSignal",
-  notifPushProviderOffAndroid: "Desactivado: no se envía nada más a OneSignal y este dispositivo queda dado de baja allí. Spixi revisa por su cuenta si hay mensajes nuevos y te avisa cuando los encuentra, así que pueden llegar un poco más tarde. El registro que OneSignal ya tiene no se borra con este interruptor.",
   notifPushProviderOffIos: "Desactivado: no se envía nada más a OneSignal y este dispositivo queda dado de baja allí. Los mensajes nuevos aparecen al abrir Spixi. El registro que OneSignal ya tiene no se borra con este interruptor.",
   notifPushProviderOn: "Activado: OneSignal despierta este dispositivo en cuanto llega un mensaje. OneSignal recibe un token de notificaciones de este dispositivo y ve su dirección IP. Nunca ve tus mensajes ni tus contactos.",
   notifSender: "Mostrar nombre del remitente",

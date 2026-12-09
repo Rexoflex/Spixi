@@ -505,12 +505,20 @@ export default async function (h) {
   const BOM = Buffer.from([0xEF, 0xBB, 0xBF]);
   const hasBom = (f) => exact(f).subarray(0, 3).equals(BOM);   // App.xaml.cs and LockPage.xaml.cs carry a BOM (the hash is over the exact bytes)
   const bytesOf = (f, t) => Buffer.concat([hasBom(f) ? BOM : Buffer.alloc(0), Buffer.from(t, 'utf8')]);
-  const appBack = restore(app.raw, APP_HUNKS), lockBack = restore(lock.raw, LOCK_HUNKS);
+  /* re-based by idlefix item 2: the handler line `UnobservedLogRules.Shared.handle(…);` of TaskSchedulerOnUnobservedTaskException is
+     put back to its two base lines (`Logging.error(…ToString());` + `Logging.flush();`) and the one init line `UnobservedFlags.read();`
+     is taken out of SpixiFlags.cs, each only when it stands EXACTLY once, before b7 compares the files with the base bytes; the
+     UnobservedFlags block follows SmallFixFlags and is cut with it (FX_OPEN). pins-idlefix/b-cs holds the two lines; rule unchanged. */
+  const IDLE_NEW = '            UnobservedLogRules.Shared.handle(UnobservedFlags.RateLimit, Environment.TickCount64, () => unobservedTaskExceptionEventArgs.Exception.ToString(), s => Logging.error(s), Logging.flush);\n';
+  const IDLE_OLD = '            Logging.error(unobservedTaskExceptionEventArgs.Exception.ToString());\n            Logging.flush();\n';
+  const IDLE_INIT = '            UnobservedFlags.read();\n';
+  const idleBack = (t, from, to) => (t.split(from).length === 2 ? t.split(from).join(to) : t);
+  const appBack = restore(idleBack(app.raw, IDLE_NEW, IDLE_OLD), APP_HUNKS), lockBack = restore(lock.raw, LOCK_HUNKS);
   /* ★ fixb5 re-base (2026-11-25): a later batch's block (SmallFixFlags) may follow this one as the next and last type; b7 holds the
      file WITHOUT it (it ends `    }\n}\n` like the base), so the lockb remainder and "the lockb block is last" are read as before.
      pins-fixb1/g-sparekeep FLAGSFILE holds the whole file; pins-fixb5/f-opus-managed and the csh OpusManagedTests hold the new block. */
   const FX_OPEN = '\n\n    /* Two switches, one per change; OFF = the old path.';
-  const flagsFull = text(FLAGS_F), fxAt = flagsFull.indexOf(FX_OPEN);
+  const flagsFull = idleBack(text(FLAGS_F), IDLE_INIT, ''), fxAt = flagsFull.indexOf(FX_OPEN);
   /* ★ quotebox2 re-base (2026-11-27, after a look at the diff: 58 lines appended after SmallFixFlags, 0 deleted): the file may now end with
      quotebox2's two blocks after SmallFixFlags — QuoteBox2Flags and the dev-only ReplyMatchLog, whose `#endif` is then the last line before
      the namespace's brace. They are cut with SmallFixFlags (everything from FX_OPEN on), so b7 reads the lockb part exactly as before;

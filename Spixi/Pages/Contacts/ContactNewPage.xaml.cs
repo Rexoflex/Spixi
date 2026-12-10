@@ -238,13 +238,18 @@ namespace SPIXI
                 }
                 else if (addAgain != null && ReferenceEquals(old_friend, addAgain))
                 {
+                    if (old_friend.bot || old_friend.type != FriendType.Normal)
+                    {
+                        return AddContactOutcome.AlreadyContact;   // never the leave path of a bot or a group
+                    }
                     if (SContacts.sharedGroups(old_friend).Count > 0)
                     {
                         return AddContactOutcome.RemoveRefused;
                     }
-                    if (SContacts.removeContact(old_friend, false, out _) != "ok")
+                    string removed = SContacts.removeContact(old_friend, false, out _);
+                    if (removed != "ok")
                     {
-                        return AddContactOutcome.RemoveFailed;
+                        return removed == "blocked" ? AddContactOutcome.RemoveRefused : AddContactOutcome.RemoveFailed;
                     }
                 }
                 else
@@ -268,7 +273,7 @@ namespace SPIXI
                 UIHelpers.shouldRefreshContacts = true;
             }
 
-            return AddContactOutcome.Sent;
+            return friend == null && addAgain != null ? AddContactOutcome.RemoveFailed : AddContactOutcome.Sent;   // add again: no request went out
         }
 
         /* ★ Session T — the same three checks the request itself makes, as a QUESTION.

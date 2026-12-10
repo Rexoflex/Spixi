@@ -2,7 +2,8 @@
  * the button, the texts of the native confirmation, the one log line, and the driver that runs one request (one at a time;
  * nothing is removed or sent before a native yes; the contact is looked up again after the yes). No MAUI, no Core type: the
  * harness runs it (scripts/csh/AddAgainRulesTests.cs). SAddAgain.cs gives the driver its effects (FriendList, SConfirm, the
- * page); the remove and the add are ContactNewPage.addContactCore, the code of the re-add of a deleted contact. */
+ * page); the remove and the add are ContactNewPage.addContactCore with the entry: the app's own Remove of a contact, then the
+ * add tail of the re-add of a deleted contact. */
 using System;
 using System.Runtime.CompilerServices;
 using System.Threading;
@@ -86,8 +87,11 @@ public static class AddAgainRules
     };
 
     /* The page's last offer: the routing address the page's last checkAddress answer offered "Add again" for ("" = none). A
-     * request runs only for that address on that page, once — so a Send of a known address that the page never showed the
-     * button for (the debounce window) gets the answer for a known contact, not the confirmation. */
+     * request runs only for that address on that page; a "no" keeps the offer (the button stays usable), the remove clears it.
+     * So a Send of a known address whose check this page has not been answered for gets the answer for a known contact, not
+     * the confirmation. Limit: the offer stays until the page's next checkAddress answer (the home shell keeps it across
+     * visits of its Add contact panel; a Send inside the 250 ms check delay of a field set back to that address reaches the
+     * native confirmation, which still names the contact and the deletion). */
     private static readonly ConditionalWeakTable<object, string> offered = new ConditionalWeakTable<object, string>();
 
     public static void noteOffer(object page, string routing)
@@ -95,13 +99,11 @@ public static class AddAgainRules
         lock (offered) { offered.AddOrUpdate(page, routing ?? ""); }
     }
 
-    private static bool takeOffer(object page, string address)
+    private static bool hasOffer(object page, string address)
     {
         lock (offered)
         {
-            if (!offered.TryGetValue(page, out string? r) || r.Length == 0 || !string.Equals(r, address, StringComparison.Ordinal)) return false;
-            offered.AddOrUpdate(page, "");
-            return true;
+            return offered.TryGetValue(page, out string? r) && r.Length > 0 && string.Equals(r, address, StringComparison.Ordinal);
         }
     }
 
@@ -116,7 +118,7 @@ public static class AddAgainRules
      *  confirmation runs (the answer and the work come later, on the caller's context). */
     public static bool tryStart(bool switchOn, bool alreadyContact, object page, string? address, IAddAgainEffects fx)
     {
-        if (!switchOn || !alreadyContact || string.IsNullOrEmpty(address) || !takeOffer(page, address)) return false;
+        if (!switchOn || !alreadyContact || string.IsNullOrEmpty(address) || !hasOffer(page, address)) return false;
         AddAgainContact? c;
         try { c = fx.find(address); } catch (Exception) { return false; }
         if (!mayOffer(switchOn, c)) return false;
@@ -125,11 +127,11 @@ public static class AddAgainRules
             try { fx.answer(Answer.Unlatch, ""); } catch (Exception) { }
             return true;
         }
-        _ = runOne(c!, address, fx);
+        _ = runOne(c!, page, address, fx);
         return true;
     }
 
-    private static async Task runOne(AddAgainContact c, string address, IAddAgainEffects fx)
+    private static async Task runOne(AddAgainContact c, object page, string address, IAddAgainEffects fx)
     {
         try
         {
@@ -153,9 +155,10 @@ public static class AddAgainRules
             if (now == null || !ReferenceEquals(now.Entry, c.Entry) || !mayOffer(true, now)) r = RunResult.Moved;
             else
             {
+                noteOffer(page, "");   // the remove starts: the row's offer is spent
                 try { r = fx.run(c.Entry, address); } catch (Exception) { r = RunResult.Failed; }
             }
-            fx.log(logLine(r));
+            try { fx.log(logLine(r)); } catch (Exception) { }
             if (r == RunResult.Sent) fx.answer(Answer.Sent, "");
             else if (r == RunResult.Refused) fx.answer(Answer.Group, groupText(name, fx.text));
             else if (r == RunResult.Failed) fx.answer(Answer.Failed, failedText(name, fx.text));

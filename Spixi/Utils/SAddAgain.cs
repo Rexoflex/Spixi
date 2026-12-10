@@ -47,10 +47,20 @@ namespace SPIXI
             {
                 Friend old = (Friend)entry;
                 SingleChatPage? chat = Utils.getChatPage(old);   // matched on the reference: resolved before the removal
-                ContactNewPage.AddContactOutcome outcome = ContactNewPage.addContactCore(address, out sentName, old);
-                if (chat != null && !ReferenceEquals(FriendList.getFriend(old.walletAddress), old))
+                ContactNewPage.AddContactOutcome outcome = ContactNewPage.AddContactOutcome.RemoveFailed;
+                try
                 {
-                    try { chat.popPageAsync(); } catch (Exception) { }   // the removed entry's conversation must not stay on screen
+                    outcome = ContactNewPage.addContactCore(address, out sentName, old);
+                }
+                finally
+                {
+                    // the removed entry's conversation must not stay on screen, also after a throw; a lookup that throws counts as gone
+                    bool gone = true;
+                    try { gone = !ReferenceEquals(FriendList.getFriend(old.walletAddress), old); } catch (Exception) { }
+                    if (chat != null && gone)
+                    {
+                        try { chat.popPageAsync(); } catch (Exception) { }
+                    }
                 }
                 return outcome switch
                 {

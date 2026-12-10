@@ -94,9 +94,13 @@ export const rest = (block) => norm(block.split(CALL_NEW).join(CALL_BASE));
 /* renewkeys re-base: addContactCore holds one more branch, a separate `else if` for the entry the user confirmed for "Add again" (the pendingDeletion
    branch, with its forget call, is the base text). With that branch taken out the block is the base block again (the rule is unchanged: switch OFF
    = the base statements). split/join: every occurrence, no regex. */
-export const AGAIN_NEW = 'else if (addAgain != null && ReferenceEquals(old_friend, addAgain)) { if (SContacts.sharedGroups(old_friend).Count > 0) { return AddContactOutcome.RemoveRefused; } if (SContacts.removeContact(old_friend, false, out _) != "ok") { return AddContactOutcome.RemoveFailed; } }';
+export const AGAIN_NEW = 'else if (addAgain != null && ReferenceEquals(old_friend, addAgain)) { if (old_friend.bot || old_friend.type != FriendType.Normal) { return AddContactOutcome.AlreadyContact; } if (SContacts.sharedGroups(old_friend).Count > 0) { return AddContactOutcome.RemoveRefused; } string removed = SContacts.removeContact(old_friend, false, out _); if (removed != "ok") { return removed == "blocked" ? AddContactOutcome.RemoveRefused : AddContactOutcome.RemoveFailed; } }';
 export const AGAIN_BASE = '';
-export const restAdd = (block) => rest(block).split(AGAIN_NEW).join(AGAIN_BASE).replace(/ +/g, ' ');
+/* renewkeys re-base 2: the tail of addContactCore answers RemoveFailed when an add-again's add returned no friend; with addAgain == null (the OFF path)
+   it is the base `return AddContactOutcome.Sent;`, given back here the same way. */
+export const TAIL_NEW = 'return friend == null && addAgain != null ? AddContactOutcome.RemoveFailed : AddContactOutcome.Sent;';
+export const TAIL_BASE = 'return AddContactOutcome.Sent;';
+export const restAdd = (block) => rest(block).split(AGAIN_NEW).join(AGAIN_BASE).split(TAIL_NEW).join(TAIL_BASE).replace(/ +/g, ' ');
 
 export default async function (h) {
   const { ok, root, stripCode, readFileSync, readdirSync, existsSync, join } = h;

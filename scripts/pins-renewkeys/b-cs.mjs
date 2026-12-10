@@ -178,11 +178,12 @@ export default async function (h) {
   /* the pendingDeletion branch is the BASE text (279e4c0b), word for word: the add-again path is a SEPARATE `else if` after it */
   const PD = 'if (old_friend.pendingDeletion)';
   const BASE_PENDING = 'if (old_friend.pendingDeletion) { FriendList.removeFriend(old_friend); SReactionFlags.clear(old_friend.walletAddress?.ToString()); SAppDeclines.clear(old_friend.walletAddress?.ToString()); SentSweepOnForget.forget(old_friend.walletAddress?.ToString()); CoreMessageWriter.arrivals.forgetAddress(old_friend.walletAddress.ToString()); SNotificationPrefs.forgetContact(old_friend.walletAddress?.ToString()); UIHelpers.shouldRefreshContacts = true; }';
-  const AGAIN_BRANCH = 'else if (addAgain != null && ReferenceEquals(old_friend, addAgain)) { if (SContacts.sharedGroups(old_friend).Count > 0) { return AddContactOutcome.RemoveRefused; } if (SContacts.removeContact(old_friend, false, out _) != "ok") { return AddContactOutcome.RemoveFailed; } } else { return AddContactOutcome.AlreadyContact; }';
+  const AGAIN_BRANCH = 'else if (addAgain != null && ReferenceEquals(old_friend, addAgain)) { if (old_friend.bot || old_friend.type != FriendType.Normal) { return AddContactOutcome.AlreadyContact; } if (SContacts.sharedGroups(old_friend).Count > 0) { return AddContactOutcome.RemoveRefused; } string removed = SContacts.removeContact(old_friend, false, out _); if (removed != "ok") { return removed == "blocked" ? AddContactOutcome.RemoveRefused : AddContactOutcome.RemoveFailed; } } else { return AddContactOutcome.AlreadyContact; }';
+  const TAIL = 'return friend == null && addAgain != null ? AddContactOutcome.RemoveFailed : AddContactOutcome.Sent;';
   const pdAt = core.indexOf(PD);
   const pdSpan = pdAt >= 0 ? spanAt(core, pdAt + PD.length - 1) : null;
   const pending = pdSpan ? norm(core.slice(pdAt, pdSpan[1])) : '';
-  const afterPending = pdSpan ? norm(core.slice(pdSpan[1], pdSpan[1] + 700)) : '';
+  const afterPending = pdSpan ? norm(core.slice(pdSpan[1], pdSpan[1] + 1100)) : '';
   const b3 = {
     tryStartOnce: count(CNP, 'SAddAgain.tryStart(') === 1 && count(onReq, 'SAddAgain.tryStart(') === 1,
     insideAlready: count(alreadyBlock, 'SAddAgain.tryStart(this, recipient_address_string, outcome)') === 1 && count(onReq, ALREADY) === 1,
@@ -196,14 +197,19 @@ export default async function (h) {
     sixOnlyWithOffer: count(acb, /(?:photoArg|""), offer\);/g) === 2 && acb.split(', offer);').every((_, i, a) => i === a.length - 1 || /if \(offer\.Length > 0\) \{ Utils\.sendUiCommand\([^;]*$/.test(a[i])),
     todayFive: count(acb, FIVE) === 1, todayFour: count(acb, FOUR) === 1,
     offerTokens: count(acb, /\boffer\b/g) === 5,
-    coreSig: count(CNP, CORE_SIG) === 1 && count(core, /\baddAgain\b/g) === 2 && count(CNP, /\baddAgain\b/g) === 3,
+    coreSig: count(CNP, CORE_SIG) === 1 && count(core, /\baddAgain\b/g) === 3 && count(CNP, /\baddAgain\b/g) === 4,
     pendingIsBase: pending === BASE_PENDING && count(core, PD) === 1,
     againBranch: afterPending.startsWith(AGAIN_BRANCH),
+    guardFirst: afterPending.indexOf('old_friend.bot || old_friend.type != FriendType.Normal') > 0 && afterPending.indexOf('old_friend.bot || old_friend.type != FriendType.Normal') < afterPending.indexOf('SContacts.sharedGroups(')
+      && count(core, 'old_friend.bot || old_friend.type != FriendType.Normal') === 1,
     sharedBeforeRemove: afterPending.indexOf('SContacts.sharedGroups(') > 0 && afterPending.indexOf('SContacts.sharedGroups(') < afterPending.indexOf('SContacts.removeContact('),
+    blockedMap: count(core, 'removed == "blocked" ? AddContactOutcome.RemoveRefused : AddContactOutcome.RemoveFailed') === 1 && count(core, '"blocked"') === 1,
+    tailTernary: norm(core).endsWith(TAIL + ' }') && count(core, TAIL) === 1 && count(core, 'return AddContactOutcome.Sent;') === 0 && count(core, 'AddContactOutcome.Sent') === 1,
+    offPathSent: TAIL.startsWith('return friend == null && addAgain != null ? ') && TAIL.endsWith(': AddContactOutcome.Sent;'),
     sharedOnce: count(core, 'SContacts.sharedGroups(') === 1 && count(CNP, 'sharedGroups(') === 1,
-    removeOnce: count(core, 'SContacts.removeContact(') === 1 && count(CNP, 'removeContact(') === 1 && count(core, 'SContacts.removeContact(old_friend, false, out _) != "ok"') === 1,
+    removeOnce: count(core, 'SContacts.removeContact(') === 1 && count(CNP, 'removeContact(') === 1 && count(core, 'string removed = SContacts.removeContact(old_friend, false, out _);') === 1 && count(core, 'removed != "ok"') === 1,
     removeFriendOnce: count(core, 'FriendList.removeFriend(') === 1 && count(CNP, 'FriendList.removeFriend(') === 1,
-    refuseOnce: count(core, 'AddContactOutcome.RemoveRefused') === 1 && count(core, 'AddContactOutcome.RemoveFailed') === 1,
+    refuseOnce: count(core, 'AddContactOutcome.RemoveRefused') === 2 && count(core, 'AddContactOutcome.RemoveFailed') === 2,
     elseAlready: afterPending.endsWith('else { return AddContactOutcome.AlreadyContact; }') || afterPending.includes('else { return AddContactOutcome.AlreadyContact; } } contactName'),
     enumLast: count(CNP, 'public enum AddContactOutcome { Sent, InvalidAddress, SelfAddress, AlreadyContact, RemoveRefused, RemoveFailed }') === 1,
   };
@@ -213,12 +219,12 @@ export default async function (h) {
   const afl = body(SF, 'public static class AddAgainFlags');
   const sa = norm(SA), ar = norm(AR);
   /* SAddAgain.cs held WHOLE: the comment-stripped text, white space collapsed (SHA-256, the way b2 holds HomePage); the members then word for word, so a red row names the member */
-  const SA_SHA = '91766ef14a11cd4d06451d2be970c393a789e8bab4f659ce897de0e9dea8e213';
+  const SA_SHA = 'd1f5ad271e139fba49071a9c0f80f6998b8f1d37c213ae55eaabc7a2f4650978';
   const M_OFFERWORD = 'public static string offerWord(SpixiContentPage page, Friend known, string routing) { string word = AddAgainRules.offerWord(AddAgainFlags.On, snapshot(known)); AddAgainRules.noteOffer(page, word.Length > 0 ? routing : ""); return word; }';
   const M_FORGET = 'public static void forgetOffer(SpixiContentPage page) => AddAgainRules.noteOffer(page, "");';
   const M_TRYSTART = 'public static bool tryStart(SpixiContentPage page, string address, ContactNewPage.AddContactOutcome outcome) => AddAgainRules.tryStart(AddAgainFlags.On, outcome == ContactNewPage.AddContactOutcome.AlreadyContact, page, address, new Effects(page));';
   const M_SNAPSHOT = 'private static AddAgainContact? snapshot(Friend? f) => f == null ? null : new AddAgainContact(f, (int)f.type, f.bot, f.approved, (int)f.state, f.pendingDeletion, f.nickname, f.walletAddress?.ToString() ?? "");';
-  const M_RUN = 'public AddAgainRules.RunResult run(object entry, string address) { Friend old = (Friend)entry; SingleChatPage? chat = Utils.getChatPage(old); ContactNewPage.AddContactOutcome outcome = ContactNewPage.addContactCore(address, out sentName, old); if (chat != null && !ReferenceEquals(FriendList.getFriend(old.walletAddress), old)) { try { chat.popPageAsync(); } catch (Exception) { } } return outcome switch { ContactNewPage.AddContactOutcome.Sent => AddAgainRules.RunResult.Sent, ContactNewPage.AddContactOutcome.RemoveRefused => AddAgainRules.RunResult.Refused, ContactNewPage.AddContactOutcome.RemoveFailed => AddAgainRules.RunResult.Failed, _ => AddAgainRules.RunResult.Moved, }; }';
+  const M_RUN = 'public AddAgainRules.RunResult run(object entry, string address) { Friend old = (Friend)entry; SingleChatPage? chat = Utils.getChatPage(old); ContactNewPage.AddContactOutcome outcome = ContactNewPage.AddContactOutcome.RemoveFailed; try { outcome = ContactNewPage.addContactCore(address, out sentName, old); } finally { bool gone = true; try { gone = !ReferenceEquals(FriendList.getFriend(old.walletAddress), old); } catch (Exception) { } if (chat != null && gone) { try { chat.popPageAsync(); } catch (Exception) { } } } return outcome switch { ContactNewPage.AddContactOutcome.Sent => AddAgainRules.RunResult.Sent, ContactNewPage.AddContactOutcome.RemoveRefused => AddAgainRules.RunResult.Refused, ContactNewPage.AddContactOutcome.RemoveFailed => AddAgainRules.RunResult.Failed, _ => AddAgainRules.RunResult.Moved, }; }';
   const M_ANSWER = 'public void answer(AddAgainRules.Answer a, string message) { if (a == AddAgainRules.Answer.Sent) { if (page is ContactNewPage cnp) cnp.finishSent(sentName); else Utils.sendUiCommand(page, "onRequestResult", "1", ""); return; } if (a == AddAgainRules.Answer.Group) page.displaySpixiAlert("", message, SpixiLocalization._SL("global-dialog-ok")); Utils.sendUiCommand(page, "onRequestResult", "0", message); }';
   const runBody = body(SA, 'public AddAgainRules.RunResult run(object entry, string address)');
   const runN = norm(runBody);
@@ -229,9 +235,12 @@ export default async function (h) {
     tryStart: count(sa, M_TRYSTART) === 1,
     snapshot: count(sa, M_SNAPSHOT) === 1,
     runMember: count(sa, M_RUN) === 1,
-    chatBeforeCore: runN.indexOf('Utils.getChatPage(old)') > 0 && runN.indexOf('Utils.getChatPage(old)') < runN.indexOf('ContactNewPage.addContactCore(') && count(sa, 'Utils.getChatPage(') === 1,
-    popOnlyWhenGone: count(sa, '.popPageAsync(') === 1 && runN.indexOf('if (chat != null && !ReferenceEquals(FriendList.getFriend(old.walletAddress), old))') > runN.indexOf('ContactNewPage.addContactCore(')
-      && runN.indexOf('.popPageAsync(') > runN.indexOf('if (chat != null && !ReferenceEquals('),
+    chatBeforeCore: runN.indexOf('Utils.getChatPage(old)') > 0 && runN.indexOf('Utils.getChatPage(old)') < runN.indexOf('try {') && runN.indexOf('try {') < runN.indexOf('ContactNewPage.addContactCore(') && count(sa, 'Utils.getChatPage(') === 1,
+    coreInTry: count(runN, 'try { outcome = ContactNewPage.addContactCore(address, out sentName, old); } finally {') === 1 && count(sa, 'addContactCore(') === 1
+      && count(runN, 'ContactNewPage.AddContactOutcome outcome = ContactNewPage.AddContactOutcome.RemoveFailed;') === 1,
+    popInFinally: count(sa, '.popPageAsync(') === 1 && runN.indexOf('finally {') > runN.indexOf('addContactCore(') && runN.indexOf('gone = !ReferenceEquals(FriendList.getFriend(old.walletAddress), old)') > runN.indexOf('finally {')
+      && runN.indexOf('if (chat != null && gone)') > runN.indexOf('gone = !ReferenceEquals(') && runN.indexOf('.popPageAsync(') > runN.indexOf('if (chat != null && gone)') && runN.indexOf('.popPageAsync(') < runN.indexOf('return outcome switch')
+      && count(runN, 'bool gone = true;') === 1,
     answerMember: count(sa, M_ANSWER) === 1 && count(sa, 'displaySpixiAlert(') === 1,
     confirm: count(sa, 'public Task<bool> confirm(string title, string text, string ok) => SConfirm.askAsync(page, SafetyRules.ConfirmVerb.RemoveContact, title, text, ok);') === 1
       && count(sa, 'ConfirmVerb.') === 1 && count(sa, 'SConfirm.') === 1,
@@ -245,7 +254,7 @@ export default async function (h) {
     answersOnly: count(sa, 'Utils.sendUiCommand(page, "onRequestResult", ') === 2 && count(sa, 'sendUiCommand(') === 2,
     nameInUiCommandOnly: count(sa, 'cnp.finishSent(sentName)') === 1,
   };
-  row('b4', 'SAddAgain.cs held whole (comment-stripped text, SHA-256) and member by member: offerWord and forgetOffer note the page offer, tryStart passes the page, snapshot reads the stored contact (type, bot, approved, state, pendingDeletion, nickname, address), run resolves the chat page BEFORE addContactCore and pops it only when the old entry is gone, answer (Sent: finishSent or "1"; Group: the 3-argument alert then "0"; else "0" with the message); confirm is SConfirm.askAsync with ConfirmVerb.RemoveContact; find is FriendList.getFriend of the routing address; no write of a Friend field or handshake name; one Logging call', b4);
+  row('b4', 'SAddAgain.cs held whole (comment-stripped text, SHA-256) and member by member: offerWord and forgetOffer note the page offer, tryStart passes the page, snapshot reads the stored contact (type, bot, approved, state, pendingDeletion, nickname, address), run resolves the chat page BEFORE addContactCore and pops it only when the old entry is gone (inside a finally, also after a throw), answer (Sent: finishSent or "1"; Group: the 3-argument alert then "0"; else "0" with the message); confirm is SConfirm.askAsync with ConfirmVerb.RemoveContact; find is FriendList.getFriend of the routing address; no write of a Friend field or handshake name; one Logging call', b4);
 
   /* ───────────── b5 the switch ───────────── */
   const init = body(SF, 'public static void init()');

@@ -18,8 +18,8 @@
  *                           text the user typed), the button in flight and the field disabled; a second click, a synthetic click and
  *                           Enter send nothing
  *   a5  host 1 Send guard — with the known row up, Send is disabled; a click on it and Enter in the field send nothing
- *   a6  host 1 answers    — onRequestResult("0","") → no error line, the Add again button usable, the field enabled (and a new click
- *                           sends the request again); onRequestResult("0", <group text>) → the error line shows that text; the CONTROL:
+ *   a6  host 1 answers    — onRequestResult("0","") → no error line, the Add again button usable, the field, Scan and View contact enabled (and a
+ *                           click sends the request message again: the button's latch only, C#'s side is csh); onRequestResult("0", <group text>) → the error line shows that text; the CONTROL:
  *                           the same ("0","") after a SEND click of an unknown address shows the default error line
  *   a7  host 1 no timer   — with every setTimeout of 1 s or more run 20 times sooner (the kit's timeScale: 6 s = 300 ms): the CONTROL (a
  *                           Send of an unknown address) shows the shell's 6 s guard error; after an Add again click, 1.5 s later (the
@@ -105,7 +105,8 @@ export default async function (h) {
   });
   const usable = (c) => !!c.againBtn && !c.againBtn.disabled && c.againBtn.dataset.loading === undefined && !c.againBtn.hasAttribute('aria-busy')
     && !c.input.disabled && !c.scan.disabled && !c.viewBtn.disabled;
-  const inflight = (c) => !!c.againBtn && c.againBtn.dataset.loading !== undefined && c.againBtn.disabled && c.input.disabled;
+  const inflight = (c) => !!c.againBtn && c.againBtn.dataset.loading !== undefined && c.againBtn.disabled && c.input.disabled
+    && !!c.scan && c.scan.disabled && !!c.viewBtn && c.viewBtn.disabled;   // in flight: the field, Scan, View contact and the button are all disabled
   const requests = (s, n0) => s.sent.slice(n0);
 
   /* what both hosts share: the answers C# gives and the clicks of the user; `type` fills the field and waits for the check */
@@ -191,6 +192,11 @@ export default async function (h) {
     c.input.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     await sleep(100);
     r.group.sent = requests(s, k4);
+    /* the hidden Add again button, clicked by a program, sends nothing (the row is hidden: the handler returns) */
+    const k5 = s.sent.length;
+    c.againBtn.click();
+    await sleep(100);
+    r.group.hiddenClick = requests(s, k5);
 
     /* the control: the same quiet answer after a SEND click of an unknown address shows the default error line */
     await type(NEW);
@@ -411,7 +417,7 @@ export default async function (h) {
     ran: !r1.threw && !!r1.guard, disabled: !!r1.guard && r1.guard.disabled === true, nothingSent: !!r1.guard && r1.guard.sent.length === 0,
   });
   const q = r1.quiet || {}, g = r1.group || {}, cc = r1.control || {};
-  row('a6', 'host 1: onRequestResult("0","") → no error line, the Add again button usable again and focused, the field enabled, a new click sends the request again; ("0", <group text>) shows the text, hides the Add again row, KEEPS the known row and the disabled Send, and Send / Enter send nothing; the control (a Send of an unknown address, the same answer) shows the default error line', {
+  row('a6', 'host 1: onRequestResult("0","") → no error line, the Add again button usable again and focused, the field, Scan and View contact enabled again, a click on the button sends the request message again (the button latch only; whether C# would run it again is the csh tests); ("0", <group text>) shows the text, hides the Add again row, KEEPS the known row and the disabled Send, and Send / Enter send nothing; the control (a Send of an unknown address, the same answer) shows the default error line', {
     ran: !r1.threw && !!r1.quiet,
     noErrorLine: q.errHidden === true && q.errText === '',
     focusBack: q.focusBack === true,
@@ -421,6 +427,7 @@ export default async function (h) {
     groupUsable: g.usable === true,
     groupAgainHidden: g.againHidden === true, groupKnownKept: g.knownShown === true, groupSendDisabled: g.sendDisabled === true,
     groupNothingSent: Array.isArray(g.sent) && g.sent.length === 0,
+    groupHiddenClick: Array.isArray(g.hiddenClick) && g.hiddenClick.length === 0,
     controlSent: Array.isArray(cc.sent) && cc.sent[0] === REQ(NEW),
     controlShowsError: cc.errShown === true && typeof cc.errText === 'string' && cc.errText.length > 0 && cc.errText !== GROUP,
   });
@@ -446,7 +453,8 @@ export default async function (h) {
     quiet: q2.errHidden === true && q2.errText === '' && q2.usable === true && q2.focusBack === true, clickAgain: Array.isArray(r2.again2) && r2.again2.length === 1 && r2.again2[0] === REQ(ANN),
     groupText: g2.errShown === true && g2.errText === GROUP, controlError: c2.errShown === true && typeof c2.errText === 'string' && c2.errText.length > 0 && c2.errText !== GROUP,
     noAutoSend: r2.reqBefore === 0,
-    groupKept: g2.againHidden === true && g2.knownShown === true && g2.sendDisabled === true && Array.isArray(g2.sent) && g2.sent.length === 0,
+    groupKept: g2.againHidden === true && g2.knownShown === true && g2.sendDisabled === true && Array.isArray(g2.sent) && g2.sent.length === 0
+      && Array.isArray(g2.hiddenClick) && g2.hiddenClick.length === 0,
     lastClick: Array.isArray(t2.reqs) && t2.reqs.length === 1 && t2.reqs[0] === REQ(ANN),
     panelClosed: r2.closed === true, nothingMore: Array.isArray(t2.afterClose) && t2.afterClose.length === 0,
   });

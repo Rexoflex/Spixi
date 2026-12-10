@@ -50,7 +50,8 @@ public class AddAgainRulesTests
             { "contact-new-addagain-group", "{0} is in a group." },
             { "contact-new-addagain-failed", "{0} could not be added again." },
         };
-        public bool findThrows, runThrows, answerThrows;
+        public bool findThrows, runThrows, answerThrows, logThrows;
+        public Action? duringRun;   // called inside run, before it answers
         public string confirmMode = "wait";   // wait | throw | fault | cancel
         public AddAgainRules.RunResult result = AddAgainRules.RunResult.Sent;
 
@@ -75,6 +76,7 @@ public class AddAgainRulesTests
         public AddAgainRules.RunResult run(object entry, string address)
         {
             order.Add("run"); ran.Add(entry); ranAddress.Add(address);
+            duringRun?.Invoke();
             if (runThrows) throw new InvalidOperationException("run");
             return result;
         }
@@ -87,7 +89,7 @@ public class AddAgainRulesTests
 
         public string? text(string key) => sl.TryGetValue(key, out var v) ? v : null;
 
-        public void log(string line) { order.Add("log:" + line); logs.Add(line); }
+        public void log(string line) { order.Add("log:" + line); logs.Add(line); if (logThrows) throw new InvalidOperationException("log"); }
 
         public string seq() => string.Join(",", order);
     }
@@ -743,7 +745,7 @@ public class AddAgainRulesTests
     }
 
     [TestMethod]
-    public void an_offer_is_consumed_by_one_request()
+    public void a_no_keeps_the_offer_so_a_second_tap_asks_the_confirmation_again()
     {
         Guard(() =>
         {
@@ -751,34 +753,110 @@ public class AddAgainRulesTests
             var first = F((ADDR, C(e)));
             Assert.IsTrue(Start(first, page: pg), "the offered request is handled");
             Answer(first, false);
-            var again = F((ADDR, C(e)));
-            Assert.IsFalse(Start(again, page: pg, offer: false), "a second request for the same address without a new offer \u2192 false");
-            Assert.AreEqual("", again.seq(), "the consumed offer: nothing called");
-            AddAgainRules.noteOffer(pg, ADDR);
-            Assert.IsTrue(Start(again, page: pg, offer: false), "a new offer opens the next request");
-            Answer(again, false);
+            Assert.AreEqual("find,confirm,answer:Unlatch", first.seq(), "a no: Unlatch");
+            var second = F((ADDR, C(e)));
+            Assert.IsTrue(Start(second, page: pg, offer: false), "after a no the same page, no new offer: the request is handled again");
+            Assert.AreEqual(1, second.gates.Count, "the confirmation is asked again");
+            Answer(second, false);
+            var third = F((ADDR, C(e)));
+            Assert.IsTrue(Start(third, page: pg, offer: false), "and a third time");
+            Assert.AreEqual(1, third.asked.Count, "the confirmation is asked a third time");
+            Answer(third, false);
         });
     }
 
     [TestMethod]
-    public void an_offer_is_consumed_even_when_the_row_is_not_offered_or_the_latch_is_busy()
+    public void an_empty_text_unlatch_and_the_busy_unlatch_keep_the_offer()
+    {
+        Guard(() =>
+        {
+            object e = new object(), pg = new object(), pg2 = new object();
+            var empty = F((ADDR, C(e)));
+            empty.sl.Remove("contact-new-addagain-text");
+            Assert.IsTrue(Start(empty, page: pg), "a missing text: handled");
+            Wait();
+            Assert.AreEqual("find,answer:Unlatch", empty.seq(), "Unlatch, no dialog");
+            var again = F((ADDR, C(e)));
+            Assert.IsTrue(Start(again, page: pg, offer: false), "the offer stayed after the empty-text Unlatch");
+            Answer(again, false);
+            var open = F((ADDR, C(e)));
+            Assert.IsTrue(Start(open), "one request is open");
+            var busy = F((ADDR, C(e)));
+            Assert.IsTrue(Start(busy, page: pg2), "a request of another page while one is open is answered Unlatch");
+            Assert.AreEqual("find,answer:Unlatch", busy.seq(), "the busy Unlatch");
+            Answer(open, false);
+            var later = F((ADDR, C(e)));
+            Assert.IsTrue(Start(later, page: pg2, offer: false), "the offer of the busy page stayed: a later tap asks");
+            Answer(later, false);
+        });
+    }
+
+    [TestMethod]
+    public void a_state_that_moved_before_the_run_keeps_the_offer_and_a_run_clears_it_whatever_it_returns()
+    {
+        Guard(() =>
+        {
+            object e = new object(), other = new object(), pg = new object();
+            var moved = F((ADDR, C(e)));
+            Assert.IsTrue(Start(moved, page: pg));
+            moved.store[ADDR] = C(other);
+            Answer(moved, true);
+            Assert.AreEqual("find,confirm,find,log:[ADDAGAIN] moved,answer:Unlatch", moved.seq(), "moved before the run: no run");
+            var again = F((ADDR, C(e)));
+            Assert.IsTrue(Start(again, page: pg, offer: false), "a moved state before the run keeps the offer");
+            Answer(again, false);
+            foreach (string how in new[] { "Sent", "Refused", "Failed", "Moved", "throws" })
+            {
+                object p2 = new object();
+                var fx = F((ADDR, C(e)));
+                if (how == "throws") fx.runThrows = true; else fx.result = (AddAgainRules.RunResult)Enum.Parse(typeof(AddAgainRules.RunResult), how);
+                Assert.IsTrue(Start(fx, page: p2), how + ": handled");
+                Answer(fx, true);
+                Assert.AreEqual(1, fx.ran.Count, how + ": run once");
+                var next = F((ADDR, C(e)));
+                Assert.IsFalse(Start(next, page: p2, offer: false), how + ": after a run the offer is spent (no request without a new offer)");
+                Assert.AreEqual("", next.seq(), how + ": nothing called");
+            }
+        });
+    }
+
+    [TestMethod]
+    public void the_offer_is_cleared_after_the_second_lookup_right_before_run_and_not_before_the_confirmation()
     {
         Guard(() =>
         {
             object e = new object(), pg = new object();
-            var bot = F((ADDR, C(e, bot: true)));
-            Assert.IsFalse(Start(bot, page: pg), "a row that is not offered \u2192 false");
-            Assert.AreEqual("find", bot.seq(), "only the lookup");
-            bot.store[ADDR] = C(e);
-            Assert.IsFalse(Start(bot, page: pg, offer: false), "the offer is gone after that request, whatever it answered");
-            var first = F((ADDR, C(e)));
-            Assert.IsTrue(Start(first));
-            var second = F((ADDR, C(e)));
-            object pg2 = new object();
-            Assert.IsTrue(Start(second, page: pg2), "a request while one is open is answered Unlatch");
-            second.store[ADDR] = C(e);
-            Assert.IsFalse(Start(second, page: pg2, offer: false), "and its offer is consumed too");
-            Answer(first, false);
+            var fx = F((ADDR, C(e)));
+            bool duringRunOffered = true;
+            var probe = F((ADDR, C(e)));
+            fx.duringRun = () => { duringRunOffered = AddAgainRules.isBusy && Start(probe, page: pg, offer: false); };
+            Assert.IsTrue(Start(fx, page: pg));
+            var whileOpen = F((ADDR, C(e)));
+            Assert.IsTrue(Start(whileOpen, page: pg, offer: false), "while the dialog is open the offer is still there (the second tap is answered Unlatch)");
+            Assert.AreEqual("find,answer:Unlatch", whileOpen.seq(), "busy Unlatch");
+            Answer(fx, true);
+            Assert.IsFalse(duringRunOffered, "inside run the offer is already spent");
+            Assert.AreEqual(0, probe.gates.Count + probe.answers.Count, "the probe was refused without any call");
+        });
+    }
+
+    [TestMethod]
+    public void a_log_that_throws_still_answers_by_the_result()
+    {
+        Guard(() =>
+        {
+            object e = new object();
+            foreach (var (result, answer) in new[] { (AddAgainRules.RunResult.Sent, AddAgainRules.Answer.Sent), (AddAgainRules.RunResult.Refused, AddAgainRules.Answer.Group),
+                (AddAgainRules.RunResult.Failed, AddAgainRules.Answer.Failed), (AddAgainRules.RunResult.Moved, AddAgainRules.Answer.Unlatch) })
+            {
+                var fx = F((ADDR, C(e)));
+                fx.logThrows = true;
+                fx.result = result;
+                Assert.IsTrue(Start(fx));
+                Answer(fx, true);
+                Assert.AreEqual(1, fx.answers.Count, result + ": ONE answer");
+                Assert.AreEqual(answer, fx.answers[0].a, result + ": the answer follows the result although the log threw");
+            }
         });
     }
 

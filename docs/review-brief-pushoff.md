@@ -96,5 +96,20 @@ PINS, none in app code; r2: 0 (A). One more round = the builder's fix run (the w
 full smoke (about 60 minutes on this machine), three fresh readers (one Claude Fable 5.2, two Claude Opus; about 20
 minutes). The limit is round 5. The next round is round 3 for scope A and round 2 for scopes B and C.
 
+## 4c · The readers of the tree `3e96568` (after full smoke 2), and fix round 3 of the pins
+Full smoke 2 ran on `3e96568` (2026-12-10 00:43–01:43 UTC): 8240 rows, 8239 ✓ and 1 ✗ = the known late-run timing row
+`pins-fixb1/f-scrollbar` 1c (green alone, 2 of 2); the 17 `★ pushoff` rows ✓.
+
+| Round · scope · reader | MAJOR | MINOR | NIT | What it found | Fix |
+|---|---|---|---|---|---|
+| r3 · A · Claude Fable 5.2, fresh (`3e96568`) | 0 | 1 | 3 | records only: a third microsecond window inside the SDK (its params fetch copies the config and replaces the live one, `ConfigModelStoreListener.kt:74-75`, `:115`; inherited since P2); "runs once, 60 s later" was too strong; the "how often" cell; a token outside the allowed set stays owed | the records corrected (P144 known limits, the gate row, the addendum). **App code: no change — the C# files stay as this reader read them** |
+| r2 · B · Claude Opus, fresh (`3e96568`) | 1 | 4 | 4 | pin `a-cs`: `span()` took the first `{` after a signature, so an expression-bodied redirect (`registerEarly() => other();` with the old body renamed) left three held texts green; a second request that reuses `PushUnsubRules.url()` was not counted; counts depended on a space before `(`; the unsubscribe fields and a new caller of `applyPushProviderPreference` were not counted; `stripCode` (the harness helper) is blind after a comment token in a quoted interpolation hole. The 39 tests: 83 mutants of the rule file, 81 red, 2 equivalent. The break runner and the inline pin: sound | fix round 3 of the pin: `span` fails closed; exact counts of `PushUnsubRules.url` / `.body`, `HttpClient`, the `…Async` tokens, `OptIn` / `OptOut`, the unsubscribe fields, `applyPushProviderPreference`, `PushSubscription.Id` / `.Token`, the lower-case word `onesignal`; a break per case; the `stripCode` class named in LIMITS |
+| r2 · C · Claude Opus, fresh (`3e96568`) | 0 | 2 | 4 | pin `b-avatar`: the gap key missed a verbatim identifier `@avatar`; four one-character loosenings of the literal head of the shell's check stayed green; record details (a walk card for an answer 404 / 410, one line number) | fix round 3 of the pin: the gap key without `@`, four near misses with their breaks; the walk cards and the row corrected |
+
+**The cost line (before round 3 of scopes B and C):** MAJOR per round — scope A 0 · 0 · 0; scope B 5 · 1; scope C 1 · 0. All
+seven in PINS, none in app code. One more round = the builders' break runs (about 45 minutes), two fresh Claude Opus readers
+of the two pins (about 20 minutes), then ONE full smoke on the final tree (about 60 minutes; #1503: once, after the last
+fix). The limit is round 5.
+
 ## 5 · Verdict
 (written when the loop closes)

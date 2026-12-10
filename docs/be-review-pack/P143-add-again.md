@@ -4,8 +4,8 @@
 |---|---|---|---|---|
 | MEDIUM (a tap that deletes the chat history of one contact on this device, after a native confirmation) | none: no key and no handshake field is written | the push `onKnownAddress` gets an OPTIONAL 6th argument (the fixed word `addagain`); the existing verb `ixian:request:` + an address can now open a native confirmation for a KNOWN contact; no new verb, no new push | `AddAgainFlags.On` (`flagAddAgain`, absent = ON; a stored 0 acts only in dev mode), OFF = the base | 6 min |
 
-**Look here first:** `Spixi/Pages/Contacts/ContactNewPage.xaml.cs` `addContactCore` (the known branch: the condition and the
-check of `removeFriend`) · `Spixi/Utils/SAddAgain.cs` (the effects: the lookup, the confirmation, the call of `addContactCore`) ·
+**Look here first:** `Spixi/Pages/Contacts/ContactNewPage.xaml.cs` `addContactCore` (the add-again branch: the bot / type
+guard, the `sharedGroups` check, `SContacts.removeContact`) · `Spixi/Utils/SAddAgain.cs` (the effects: the lookup, the confirmation, the call of `addContactCore`) ·
 `Spixi/Utils/AddAgainRules.cs` (`mayOffer`, `tryStart`, `runOne`: the order lookup → native yes → lookup again → run).
 
 **DECISIONS:** rulings 2349, 2386, 2389 (quoted in the batch's prompt; the batch's rows #2416 onward) · #435(b) (the card) ·
@@ -37,8 +37,10 @@ runs (`addFriend`, `save`, `SRequestIgnore.remove`, `StreamProcessor.sendContact
 3. **After the "yes"** the contact is looked up again; only the SAME stored entry, still in an offered state, is added again
    (`ReferenceEquals`), else nothing is changed (`[ADDAGAIN] moved`). One request at a time app-wide (a static latch from the
    confirmation to the answer): a second request while one runs is answered "un-latch" and changes nothing. A request runs only
-   for the address that the page's last `checkAddress` answer offered the button for, once (so a fast Send of a known address
-   gets the "already added" answer, not the dialog).
+   for the address that the page's last `checkAddress` answer offered the button for (a "no" keeps that offer, the remove
+   spends it). Limit: the offer stays until the page's next `checkAddress` answer — the home shell keeps it across visits of
+   its panel, and a Send inside the 250 ms check delay of a field set back to that address, or between C#'s answer and its
+   arrival in the page, reaches the native confirmation (which still names the contact and the deletion).
 4. **The open conversation of the removed entry is closed** (`Utils.getChatPage` resolved before the remove, popped when the old
    entry is gone), as the other remove sites do — a page bound to the removed `Friend` must not stay on screen and write to the
    new entry's files.
@@ -74,7 +76,8 @@ there is no name or the name is the address) — the words are the main chat's d
 `[FLAGS] addagain on=<0|1>` once per start; per "yes" ONE line `[ADDAGAIN] sent|group|moved|failed` (fixed words); the
 confirmation's existing line `[CONFIRM] removecontact ok|cancel|busy|fast`. Core's own `removeFriend` warning for a group
 participant (with the address) is Core's legacy line, reached at the base by every Remove of a group participant
-(`SContacts.removeContact`); the add-again path does not reach it (the group check comes first).
+(`SContacts.removeContact`); the add-again path reaches it only in a race (a group join between the `sharedGroups` check
+and the Remove; answered as a group refusal).
 
 ## Shape and compatibility
 `onKnownAddress(kind, routing, nick, asked[, photo[, offer]])`: when C# offers, it sends all six (photo `""` where it has
@@ -87,6 +90,9 @@ deletes — Core's history and avatar files, the media store's folder — all na
 - `addContactCore`: the add-again entry is the entry `getFriend` returns now; the base path for `pendingDeletion` is the
   same calls in the same order; no key or handshake field is written (`handshakeStatus`, `state`, the keys).
 - The order in `AddAgainRules.runOne`: nothing before `await confirm`; the lookup again after it.
+- What stays bound to the removed entry after the close of its conversation (the same as at the base's Remove site in
+  `HomePage`): a `ContactDetails` pane of it (not reachable from the card: `ixian:newcontact` closes those first), a warming
+  spare chat page that took a tap for it in the last seconds, a call page or a running transfer of that contact.
 - A known limit: `removeFriend` deletes the history file and the avatar BEFORE it removes the list entry, so the rare
   `false` from "entry no longer in the list" (a race) comes after the deletes; the user then sees the "could not finish"
   line, not a quiet un-latch.

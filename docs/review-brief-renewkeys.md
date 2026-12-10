@@ -56,3 +56,18 @@ before the dialog (Core's `isFriendInGroup` is private; the prompt orders the ch
 | S NIT-1 | the dialog names the contact by name only | recorded: the words are the main chat's draft that Damir checks at the walk; P143 says it |
 | S NIT-4 · NIT-5 · C NIT-1 · C NIT-2 · P NIT 3–5 | doc and comment words (NativeConfirm clause, four log words, "today's", stale pin texts, the base verb lists, the p0 window) | fixed in the docs, the comments and the pins |
 
+
+### Round 2 (2026-12-10; tree `8d3016ab`; after `smoke test CLEAN — 8244 pass`) — NOT CLEAN: MAJOR 1 · MINOR 5 · NIT 13
+| Reader | Finding | Disposition |
+|---|---|---|
+| BP2 (Opus) MAJOR-1 · C2 (Fable 5.2) MINOR-1 · S2 (Fable 5.2) MINOR-2 | the round-1 offer memory was spent by the first request: after a "no" (or busy, or a moved entry) a second tap on "Add again" got the "already added" answer and lost the row | fixed: `hasOffer` does not spend the offer; the start of the remove clears it (after the yes and the second lookup) |
+| S2 MINOR-1 · C2 MINOR-2 | the close of the removed entry's conversation was skipped when the remove or the add threw after the entry left the list; a throwing lookup | fixed: the close runs in a `finally`; a throwing lookup counts as gone |
+| BP2 MINOR-1 · NIT-1 | the in-flight disable of View contact and Scan, and the hidden-row guard of the click, were not pinned | fixed: a-card rows + breaks |
+| S2 NIT-2 | the add-again branch trusted its caller for "not a bot, not a group" (removeContact would take the leave path) | fixed: a bot or non-normal entry → AlreadyContact |
+| C2 NIT-1 · NIT-5 | `addFriend` null after the Remove still answered Sent; "blocked" from a group join between the check and the Remove read as "could not finish" | fixed: RemoveFailed; "blocked" → RemoveRefused |
+| C2 NIT-2 | a throwing log line turned a finished run into a quiet un-latch | fixed: the log has its own try |
+| S2 NIT-1 · C2 NIT-3 · BP2 NIT-2 | the offer lives until the page's next answer (the home shell keeps it across panel visits; a Send in the check delay of a field set back to that address, or before the answer arrives, reaches the dialog) | recorded as a limit (rules comment, P143, contract): a native yes still gates it |
+| S2 NIT-3 · NIT-4 · C2 NIT-4 | stale words (pack index, "look here first", the gate's Files line, the rules header, the contract); the residue bound to a removed entry | fixed in the docs; the residue listed in P143 |
+| BP2 NIT-3 · NIT-4 | a duplicate break (k20 = k55); most locales drop "finish" in the failed text | the duplicate dropped; the wording is a walk note (the meaning holds) |
+
+Cost note before round 3 (lead skill § 4 rule 10): MAJOR per round 2 → 1; each round costs three fresh readers (two Claude Fable 5.2, one Claude Opus, about 10–50 minutes each), the pin-builder's re-proof (about 1.5 hours with the 137+ breaks) and one full smoke (about 60 minutes). Round 3 is in the limit (5); the reader models stay as ruled (#1606).

@@ -34,7 +34,7 @@ full smoke is the proof.
   `smoke test CLEAN — 8223 pass` (observed 2026-12-09 19:14–20:16 UTC on the untouched base) · CSH before 1191 ·
   `../Ixian-Core` @ `097341a` present · .NET SDK 10.0.115 · jsdom 29.1.1.
 - A reader may run: `node scripts/run-pins.mjs pins-pushoff/a-cs`, `node scripts/run-pins.mjs pins-pushoff/b-avatar`,
-  `node scripts/run-csh.mjs`, `node scripts/cs-syntax-check.mjs`, single breaks of the two break runners by id — in a COPY
+  `node scripts/run-csh.mjs` (`CSH pass=1230 fail=0`), `node scripts/cs-syntax-check.mjs`, single breaks of the two break runners by id — in a COPY
   of the tree for anything that writes. Never the full smoke; never an edit of the tree; no commit.
 - Known failures: none. ⚠ The cloud cannot compile `SPushService.cs` (Android only) or `SNotificationPrefs.cs`: a compile
   error that a reader can see by reading (a wrong type, a missing `using`, an ambiguous name, a wrong signature of an SDK,
@@ -79,8 +79,22 @@ fixed order, recorded in the handoff § 5. The fixes are the commits `062f923` a
 | the reader's notes | the false sentence of the P2 comment in `initialize()` corrected; a log line for "owed, not sent" |
 | (the lead, after round 1) the size gate, first run on a commit, failed rule R5 for six lines with the tag `[NOTIFDIAG]` | the two diagnostic lines inside `#if SPIXI_DEV_COEXIST`; the catch's error line untagged; the three existing lines byte-equal to the base |
 
-Round 1 for scopes B and C and a FRESH reader of scope A over these fixes (round 2 for that scope) run on the tree that
-the full smoke ran on.
+## 4b · Rounds 1 and 2 for the three scopes (the tree `a331488`), their fixes, and the cost line
+The full smoke that the lead started on `a331488` was stopped by the lead at 5,583 rows (0 red; the re-based inline pin
+"★★ #708 [Android]" was among the green rows) when round 2 of scope A asked for a code change: the full smoke runs once on
+the final tree, before the last readers (#1503, #1753 (2)).
+
+| Round · scope · reader | MAJOR | MINOR | NIT | What it found | Fix |
+|---|---|---|---|---|---|
+| r1 · A · Claude Fable 5.2 (`0cc67df`) | 0 | 5 | 3 | § 4a | § 4a |
+| r2 · A · Claude Fable 5.2, fresh (`a331488`) | 0 | 1 | 4 | an automatic trigger that arrives while a try is in flight was dropped (round 1's fix covered only "after the try"); record details: "at every start of the node", stale line numbers, two absolute order claims, the threading comment | the rule gives `Later` also while a try is in flight (`auto && (busy \|\| sinceLastMs < GapMs)`); the comment and the records corrected; the two microsecond windows written into the gate row |
+| r1 · B · Claude Opus (`a331488`) | 5 | 5 | 2 | the source pin `a-cs` passed 14 real mutations of the push file (an unconditional re-send, a compound write of the marker, a second request, `ConsentRequired = false`, a sixth call before consent, the clock of the last try removed, a foreign log call …): its statement-by-statement keys claimed more than they held; 10 mutants of the rule file survived the tests | the pin redesigned as a TRIPWIRE: the four consent methods held whole by SHA-256 + exact token counts over every `.cs` file of `Spixi/`; its head says it guards against mistakes, not against hiding; a break per survivor; the missing test cases added |
+| r1 · C · Claude Opus (`a331488`) | 1 | 2 | 4 | the avatar pin's ten hostile values did not depend on the anchors or the media-type list of the shell's check; the gap key missed `out` and tuple writes; record details (a second `img.src` sink in the media viewer, `setAvatar` is ours not inherited, stale line numbers, `offAtStart` can be 2) | 21 near-miss values and five positive controls, 29 breaks; the gap key refuses the bare name; the records and the walk card corrected. The claim of #2436 itself held |
+
+**The cost line (before round 3, `lead-work-session` step 10):** MAJOR per round so far — r1: 0 (A) + 5 (B) + 1 (C), all six in
+PINS, none in app code; r2: 0 (A). One more round = the builder's fix run (the whole break runner, about 45 minutes), ONE
+full smoke (about 60 minutes on this machine), three fresh readers (one Claude Fable 5.2, two Claude Opus; about 20
+minutes). The limit is round 5. The next round is round 3 for scope A and round 2 for scopes B and C.
 
 ## 5 · Verdict
 (written when the loop closes)

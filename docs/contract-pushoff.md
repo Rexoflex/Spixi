@@ -243,3 +243,11 @@ None: the batch adds no switch (#1321: a fix that closes a hole in our own switc
 | A try that is owed but not sent wrote nothing | one more fixed log line: `[NOTIFDIAG] push unsubscribe owed, not sent` (not for automatic triggers) |
 | The size gate (R5: no probe outside the dev fence) failed on the lead's first run on a commit: an added or edited line with the tag `[NOTIFDIAG]` is a probe line | the two diagnostic lines (`answer=`, `owed, not sent`) stand inside `#if SPIXI_DEV_COEXIST`; the catch's error line has no tag and is written in every build; the three existing `push provider …` lines are byte-equal to the base again (§ 4.3 asked to correct their words: withdrawn) |
 | Before round 1 (the lead): the request carried the platform's default User-Agent | a fixed `User-Agent: Spixi` |
+
+## 12 · Changed after review round 2 (scope A) and round 1 (scopes B and C)
+| Finding | Change |
+|---|---|
+| Scope A, round 2: an automatic trigger that arrived while a try was in flight was dropped | `atTrigger` gives `Later` for `auto && (busy \|\| sinceLastMs < GapMs)`; a try in flight still gives `None` to the switch and the start |
+| Scope B, round 1: the source pin `a-cs` passed 14 real mutations (its statement keys claimed more than they held) | the pin is a TRIPWIRE: `applyPushProviderPreference`, the unsubscribe fields + `sendUnsubscribeIfOwed`, `initialize()` and `registerEarly()` held whole by SHA-256, and exact token counts over every `.cs` file of `Spixi/` (the consent members, the marker and its key, the method name, the host, the HTTP calls); the named keys a1 … a10 only say WHICH rule a change broke; § 4.4 above is the first version of the pin |
+| Scope B, round 1: 10 mutants of the rule file survived the tests | the edge characters of the token ranges, non-ASCII letters and digits, the dash positions one by one, a malformed app id, more status values, `GapMs + 1` |
+| Scope C, round 1: the avatar pin did not depend on the anchors and the media-type list of the shell's check | 21 near-miss values, five positive controls, the gap key refuses the bare name; § 5 above is the first version |

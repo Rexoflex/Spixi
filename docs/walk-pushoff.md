@@ -130,7 +130,7 @@ Only this build writes the line `push unsubscribe answer=` (a developer build wr
    ```
    powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\Claude outputs\_transfer\pushoff-2.ps1" -Card abuild -Step count
    ```
-   You should see: **unsub=1 unsub2xx=1**, **offAtStart=1**, **unsubfail=0** and **applyfail=0**. Write the whole line in the note. If `unsub=0`: wait 30 seconds and run the line again one time; `owed=1` with `unsub=0` means that Spixi found the unsubscribe owed but could not send it (the phone was offline, or the OneSignal SDK holds no subscription id): Fail, write the line. If `unsub2xx=0` with `unsub=1`: Fail; the number in `answers=` says what OneSignal answered.
+   You should see: **unsub=1 unsub2xx=1**, **offAtStart=1** (or more: a push that came between the install and your opening can have started Spixi once before), **unsubfail=0** and **applyfail=0**. Write the whole line in the note. If `unsub=0`: wait 30 seconds and run the line again one time; `owed=1` with `unsub=0` means that Spixi found the unsubscribe owed but could not send it (the phone was offline, or the OneSignal SDK holds no subscription id): Fail, write the line. If `unsub2xx=0` with `unsub=1`: Fail; the number in `answers=` says what OneSignal answered.
 3. On the A52s: Account › Notifications.
    You should see: The row **Instant delivery via OneSignal** shows Off, with the same note as before.
 

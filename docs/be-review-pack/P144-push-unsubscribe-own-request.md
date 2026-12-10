@@ -4,10 +4,10 @@
 |---|---|---|---|---|
 | MEDIUM — privacy: ONE new outgoing HTTPS request to a third party (`api.onesignal.com`), sent AFTER the user turned the push provider Off, by our own `HttpClient` (Damir ruled the one call: 2395 (1)). It carries the app id, the subscription id and the FCM token as the SDK's local store holds it (normally the three values OneSignal already has; see "Known limits" for a token that Firebase changed while the switch was Off) and the device's IP address. No wallet data, no address, no message data | none | none (no verb, no push, no cap; the Settings verb `ixian:notifPushProvider:` and its caller are unchanged) | none — a fix that closes a hole in our own switch P2 (708) ships with no flag (1321) | 6 min |
 
-**Look here first:** `Spixi/Platforms/Android/SPushService.cs` `applyPushProviderPreference()` (`:253-283`) and
-`sendUnsubscribeIfOwed(bool)` (`:285-336`) · `Spixi/Utils/PushUnsubRules.cs` (new, pure: when a try may start, what an answer
-proves, the request text) · `Spixi/Meta/SNotificationPrefs.cs:171-175` (the stored proof `pushUnsubDone`) · the call in
-`initialize()` (`SPushService.cs:196`).
+**Look here first:** `Spixi/Platforms/Android/SPushService.cs` `applyPushProviderPreference()` and
+`sendUnsubscribeIfOwed(bool)` below it · `Spixi/Utils/PushUnsubRules.cs` (new, pure: when a try may start, what an answer
+proves, the request text) · `Spixi/Meta/SNotificationPrefs.cs` (the stored proof `pushUnsubDone`, beside `pushProviderEnabled`) · the one call in
+`initialize()`, in the block of the consent line.
 
 **DECISIONS:** #2431–#2439 (this batch) · rulings 2393, 2395, 2396 (Damir 2026-12-09; quoted in the session prompt, not in
 the repo) · #708 (P2, the push provider switch) · #493 (the SDK is initialised in the Application) · #1321 (no flag for a
@@ -49,8 +49,10 @@ source (`OneSignalSDK/onesignal/core/src/main/java/com/onesignal/`):
   character outside `A-Z a-z 0-9 _ : -`, so no unchecked text reaches a URL or a JSON body.
 - **The proof:** only an HTTP answer of OneSignal's server sets the stored marker `pushUnsubDone`: 200–299 (disabled) or
   404 / 410 (the server has no such subscription). After that nothing more is sent by this code.
-- **Owed until proven:** with the switch Off and no proof, a try starts at the switch, at every start of the node
-  (`initialize()`), and when the phone's connectivity changes (one hook per process; an automatic trigger within 60 s of the last try is held and runs once, 60 s later). Offline = no
+- **Owed until proven:** with the switch Off and no proof, a try starts at the switch, at the first `initialize()` of a
+  process (the node start; a restart of the node inside the same process does not try again once the permission step has
+  completed), and when the phone's connectivity changes (one hook per process; an automatic trigger that arrives while a
+  try is in flight or within 60 s of the last try is held and runs once, 60 s later). Offline = no
   try. So a phone that was Off before this build (no marker) is repaired at its first start, and an Off
   made offline goes out when the phone is online again and Spixi runs.
 - **On:** consent given, `initialize()` when the permission step has not completed, then `OptIn()` ALWAYS (before, `OptIn()`
@@ -84,7 +86,7 @@ source (`OneSignalSDK/onesignal/core/src/main/java/com/onesignal/`):
   trip; the next use of the switch repairs it.
 - **A try with no answer, or with an answer that is no proof, while the phone stays online:** nothing repeats it on a timer.
   The next try comes with the next connectivity change, use of the switch or start of Spixi (an automatic trigger that
-  arrives within 60 s of that try runs once, 60 s later). Until then OneSignal keeps the subscription enabled.
+  arrives during that try or within 60 s of it runs once, 60 s later). Until then OneSignal keeps the subscription enabled.
 - **Off before the SDK has a server id** (seconds after the very first registration): there is nothing to send yet; the
   log says `owed, not sent`; nothing tries again when the id arrives, only the next trigger.
 - **The token can be newer than OneSignal's.** With consent withheld the SDK still reads a changed FCM token into its local
@@ -104,15 +106,19 @@ source (`OneSignalSDK/onesignal/core/src/main/java/com/onesignal/`):
 - A proof is per switch state: Off, then Off again (a repeated verb) sends one more request.
 
 ## Tests
-- `scripts/csh/PushUnsubTests.cs` (32 tests, executed by the C# harness): every row of the two rule tables, every refusal of
-  the URL and the body, the exact request texts, the 60 s gap at its edges.
-- `scripts/pins-pushoff/a-cs.mjs` (10 source-text keys; limits in its head): consent is withdrawn before our call and
+- `scripts/csh/PushUnsubTests.cs` (39 tests, executed by the C# harness): every row of the two rule tables, every refusal of
+  the URL and the body (each side of each allowed character range, non-ASCII letters and digits, each dash position), the
+  exact request texts, the 60 s gap at its edges.
+- `scripts/pins-pushoff/a-cs.mjs` (11 source-text rows; a tripwire against mistakes, not against hiding — its limits are in its
+  head): `applyPushProviderPreference`, the unsubscribe fields with `sendUnsubscribeIfOwed`, `initialize()` and
+  `registerEarly()` are held whole by SHA-256, and the consent members, the stored proof and its key, the method name, the
+  host and the HTTP calls are counted over every C# file of the app. Its named checks say which rule a change broke: consent is withdrawn before our call and
   before `OptOut()`; `ConsentGiven = true` only in the On branch; the marker is written true in one place, inside the lock,
   under the rule's `Done`; cleared in one place beside the epoch; `OptIn()` outside the `isInitialized` test; the host
   `api.onesignal.com` only in the rule file; one PATCH with one fixed header on a handler with no redirect and no cookie;
   the one deferred call; the three log shapes; the new method touches neither consent nor opt-in; iOS,
   `SettingsPage.xaml.cs` and `Node.cs` byte-equal to the base.
-- `scripts/pins-pushoff/breaks-a.mjs`: 108 deliberate breaks (72 on the source pin, 36 on the rules), each red for exactly
+- `scripts/pins-pushoff/breaks-a.mjs`: 149 deliberate breaks (101 on the source pin, 48 on the rules), each red for exactly
   its reason.
 - ⚠ UNCOMPILED in the cloud: `SPushService.cs` (Android only) and `SNotificationPrefs.cs`. The rule file is compiled and run
   by the harness. The first Android compile is Damir's walk build.

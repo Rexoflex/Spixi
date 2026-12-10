@@ -771,8 +771,8 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2432 🟡 | The way: the app sends OneSignal's own opt-out request itself (one PATCH, proven by the HTTP status); consent is withdrawn at once (the lead's reading of the prompt's rule). |
 | #2433 | The rule as built: `PushUnsubRules`, the stored proof `pushUnsubDone`, the epoch lock, the triggers, On calls `OptIn()` always; the recorded limits. |
 | #2434 🟡 | Found, not changed: with consent withheld the SDK still sends GET requests (question Q-1 for Damir: four options). |
-| #2435 | The pins `pins-pushoff/a-cs` + breaks; the inline smoke pin "#708 [Android]" re-based. |
+| #2435 | The pin `pins-pushoff/a-cs` is a tripwire (four methods whole by hash + token counts; mistakes, not hiding) + breaks; the inline smoke pin "#708 [Android]" re-based. |
 | #2436 | Item 2: no value of another user reaches a picture address unchecked (C# holds it; the shell's unchecked row argument is inherited); `pins-pushoff/b-avatar`; three hardening options recorded. |
-| #2437 | The gates and the size (R1 app C# +63 against +45). |
+| #2437 | The gates and the size (R1 app C# +64 against +45). |
 | #2438 | The #46 verdict. |
 | #2439 | Session "pushoff" — the record. |

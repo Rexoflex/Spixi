@@ -111,5 +111,17 @@ seven in PINS, none in app code. One more round = the builders' break runs (abou
 of the two pins (about 20 minutes), then ONE full smoke on the final tree (about 60 minutes; #1503: once, after the last
 fix). The limit is round 5.
 
+## 4d · Round 3 of scopes B and C (the tree `b146eb3`), and fix round 4 of the pins
+| Round · scope · reader | MAJOR | MINOR | NIT | What it found | Fix |
+|---|---|---|---|---|---|
+| r3 · B · Claude Opus, fresh (`b146eb3`) | 1 | 4 | 5 | every green edit of round 2 is red now, but the three breaks of the block-finder fix held a decoy member, so they were red with the OLD finder too (a break that does not prove its fix); `PushSubscription?.Id` and an alias were not counted; the gate flags that the held texts read (`oneSignalReady`, `isInitialized`, `isInitializing`) and a new writer of the preference were free; the `.cs`-any-case fix had no break | the three breaks without the decoy; the word `PushSubscription`, the three flags (declarations held, words counted) and the writes of `pushProviderEnabled` counted; a `.CS` break; **the revert proof for every fix of rounds 3 and 4** (the fix taken out of the pin → the break is no longer red as planned); the class "a token that no count names is not held" stated in LIMITS |
+| r3 · C · Claude Opus, fresh (`b146eb3`) | 1 | 3 | 4 | the avatar pin's own block finder had the fault that round 2 fixed in `a-cs` only (an expression-bodied `avatarForRow` with the old body renamed stayed green); break c14 did not prove the gap-key fix; combined one-character loosenings of the literal head of the shell's check stay green (no network address admitted); record details (36 hostile values, "until the next `initialize()`", the 404 card) | the finder fails closed, break c15; c14 as `out @avatar`; LIMITS; the records corrected |
+
+**The cost line (before round 4):** MAJOR per round — scope A 0 · 0 · 0 (closed); scope B 5 · 1 · 1; scope C 1 · 0 · 1. All nine
+in PINS or their breaks, none in app code. The two MAJORs of round 3 are not a new class of fault in a pin: one is an
+unproven fix, one is the class of round 2 in the sibling pin (the lead did not carry the fix across the two files; the handoff names it as a lesson without a number, the block L394–L395 is used).
+One more round = the builders' break runs (about 50 minutes), two fresh Claude Opus readers (about 20 minutes), ONE full
+smoke on the final tree (about 60 minutes). Rounds 4 and 5 are left; not CLEAN at round 5 = stop, push nothing.
+
 ## 5 · Verdict
 (written when the loop closes)

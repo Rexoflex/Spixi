@@ -260,3 +260,11 @@ None: the batch adds no switch (#1321: a fix that closes a hole in our own switc
 | Scope B, round 2: the harness helper `stripCode` is blind after a comment token in a quoted interpolation hole | named in the pin's LIMITS (no such hole in `Spixi/` today); the helper is older than this batch and is not changed here |
 | Scope C, round 2: the avatar pin's gap key missed a verbatim `@avatar`; four one-character loosenings of the literal head of the shell's check stayed green | the gap key without `@`; four more near misses (26 in all), 34 breaks |
 | Scope A, round 3: record details (a third microsecond window, inside the SDK; "runs once" was too strong) | P144, the gate row and the addendum corrected. The C# files are byte-equal to the tree that this reader read |
+
+## 14 · Changed after review round 3 (scopes B and C) — pins only, no app code
+| Finding | Change |
+|---|---|
+| Scope B, round 3 (MAJOR): the three breaks of the block-finder fix held a decoy member and were red with the old finder too | the breaks without the decoy; **the revert proof** for every fix of rounds 3 and 4: with the fix taken out of the pin, its break is no longer red as planned |
+| Scope B, round 3: `PushSubscription?.Id` and an alias, the gate flags `oneSignalReady` / `isInitialized` / `isInitializing`, a new writer of `pushProviderEnabled`, a `.CS` file | the word `PushSubscription`, the three flag declarations and their word counts, the writes of the preference counted; ten more breaks (171 in all: 123 on the pin, 48 on the rules); LIMITS states the class "a token that no count names is not held" |
+| Scope C, round 3 (MAJOR): the avatar pin's own block finder had the fault that round 2 fixed in `a-cs` only | the finder fails closed, break c15 (the revert proof holds) |
+| Scope C, round 3: break c14 did not prove the gap-key fix; combined loosenings of the literal head of the shell's check | c14 as `out @avatar`, c14b the tuple form; six more near misses (32 in all), 42 breaks; LIMITS says what the samples do not hold |

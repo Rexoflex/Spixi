@@ -13,7 +13,7 @@ P144. The main chat gives the next block and writes the next prompt.
 - CI (`redesign-ci`): not run at the time of this commit (it runs on the pull request).
 - Smoke: the observed line and its environment: DECISIONS #2437 (expected `smoke test CLEAN — 8240 pass` = 8223 + 11 `pins-pushoff/a-cs` + 6 `pins-pushoff/b-avatar`) · CSH `pass=1230 fail=0` (= 1191 + 39 `PushUnsubTests`).
 - Checks: `build-shells --check` ✓ · `build-locales --check` ✓ · `cs-syntax-check` 321 files ✓ · `size-check` PASS (R2 /
-  R5 / R6) · the two break runners: `breaks-a` 161 breaks (113 on the source pin, 48 on the rules) and `breaks-b` 34, each red for exactly its reason (which run read which tree: #2437). Not run, and why: the other gates of § G2 (the batch changes no `src/**`,
+  R5 / R6) · the two break runners: `breaks-a` 171 breaks (123 on the source pin, 48 on the rules) and `breaks-b` 42, each red for exactly its reason (which run read which tree: #2437). Not run, and why: the other gates of § G2 (the batch changes no `src/**`,
   no string, no icon, no shell).
 - Size (R1 / R3, `node scripts/size-count.mjs --base 279e4c0b --head HEAD`): app C# code 65,254 → 65,318 (**+64**; store-compiled +62), comment +38, blank +11, files 272 → 273, switches ±0 (62), files over 1,500 lines ±0 (9); `src/**` ±0. The R1 budget was +45: over by 19 (§ 5).
 - Review: the verdict and its rounds: DECISIONS #2438 · brief `docs/review-brief-pushoff.md` § 5 · models: lead Claude Fable 5.2 (the prompt names Claude Opus: § 4) · builders Claude Opus (item 1) and Claude Sonnet (item 2) · the two read-only reads before the build (the SDK mechanism, the avatar value) Claude Opus · readers Claude Fable 5.2 (the security-only pass and `SPushService.cs`) and Claude Opus.

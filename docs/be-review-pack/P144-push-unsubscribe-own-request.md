@@ -73,7 +73,7 @@ source (`OneSignalSDK/onesignal/core/src/main/java/com/onesignal/`):
 ## What the app sends to OneSignal after the user said Off — plainly
 | What | How often | Holds |
 |---|---|---|
-| The unsubscribe request above (our code) | one per try until one is answered with a proof: normally exactly one. A try that gets no answer (a time-out of 15 s, no route) or an answer that is no proof (400, 401, 403, 409, 429, 5xx) is followed by another try at the next trigger (a connectivity change, a use of the switch, a start of the Spixi process) — no timer repeats it. One more case: a use of the switch DURING a try makes the app ask again as soon as that try is answered (the answer belongs to an older switch state) | app id, subscription id, FCM token, the two fields `enabled:false` and `notification_types:-2`, the fixed User-Agent `Spixi`; the IP address |
+| The unsubscribe request above (our code) | one per try until one is answered with a proof: normally exactly one. A try that gets no answer (a time-out of 15 s, no route) or an answer that is no proof (400, 401, 403, 409, 429, 5xx) is followed by another try at the next trigger (a connectivity change, a use of the switch, a start of the Spixi process) — no timer repeats it. One more case: a use of the switch DURING a try makes the app ask again as soon as that try is answered, when the switch is Off at that moment (the answer belongs to an older switch state; with the switch On nothing is sent) | app id, subscription id, FCM token, the two fields `enabled:false` and `notification_types:-2`, the fixed User-Agent `Spixi`; the IP address |
 | ⚠ NOT ours to stop in this batch: the SDK's own GET requests | at every process start (`apps/{app}/android_params.js?player_id={subscription id}`, `core/internal/backend/impl/ParamsBackendService.kt:32-37`) and the feature-flag GET while the app is in front | the SDK's gate lets every GET pass with consent withheld. This was so since P1 / P2; the comments that said "the SDK transmits nothing" were wrong for GETs. Open question Q-1 of the batch (DECISIONS 2434) |
 
 ## Known limits (recorded, not fixed)
@@ -97,10 +97,14 @@ source (`OneSignalSDK/onesignal/core/src/main/java/com/onesignal/`):
   config, consent included, and later replaces the live config with the copy
   (`core/internal/config/impl/ConfigModelStoreListener.kt:74-75`, `:115`; the replace is not atomic against a consent write).
   An Off between the copy and the replace leaves consent given in the SDK, with the switch Off, until the next
-  `initialize()` or use of the switch; the SDK then sends its queue. One fetch per process (it repeats every 30–90 s until
+  start of the Spixi process or use of the switch (`initialize()` sets consent only at its first call in a process); the SDK then sends its queue. One fetch per process (it repeats every 30–90 s until
   it succeeds).
 - **A token with a character outside `A-Z a-z 0-9 _ : -` is never sent:** the unsubscribe then stays owed, and a store build
   writes no line for it (FCM tokens of today hold only these characters).
+- **An answer 404 or 410 is taken as the proof** (OneSignal holds no such subscription under this app id). If the app id
+  constant ever changes while the SDK still keeps a subscription id of the old app, the request goes to the new app, the
+  answer is 404 and the proof is stored while the old subscription can stay enabled. Not verified: what the SDK does with
+  its stored subscription id at a change of the app id. The app id is a constant of the build (`Config.oneSignalAppId`).
 - **OneSignal's server can switch the SDK's gate off:** every `android_params` answer may carry
   `requires_user_privacy_consent` (`core/internal/config/impl/ConfigModelStoreListener.kt:97`); a `false` there makes the SDK send
   its queue with the switch Off. The device log of 2026-12-09 shows the gate refusing after a start, so the server does not
@@ -128,7 +132,7 @@ source (`OneSignalSDK/onesignal/core/src/main/java/com/onesignal/`):
   `api.onesignal.com` only in the rule file; one PATCH with one fixed header on a handler with no redirect and no cookie;
   the one deferred call; the three log shapes; the new method touches neither consent nor opt-in; iOS,
   `SettingsPage.xaml.cs` and `Node.cs` byte-equal to the base.
-- `scripts/pins-pushoff/breaks-a.mjs`: 161 deliberate breaks (113 on the source pin, 48 on the rules), each red for exactly
+- `scripts/pins-pushoff/breaks-a.mjs`: 171 deliberate breaks (123 on the source pin, 48 on the rules), each red for exactly
   its reason.
 - ⚠ UNCOMPILED in the cloud: `SPushService.cs` (Android only) and `SNotificationPrefs.cs`. The rule file is compiled and run
   by the harness. The first Android compile is Damir's walk build.

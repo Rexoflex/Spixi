@@ -1,8 +1,9 @@
 /* ==== pushoff a-cs — the push opt-out reaches OneSignal (Android): a TRIPWIRE over what the C# harness cannot reach.
  * The RULES run in the C# harness (scripts/csh/PushUnsubTests.cs). This module holds the Android caller
  * (Spixi/Platforms/Android/SPushService.cs, compiled by the real Android build only) and the marker (Spixi/Meta/SNotificationPrefs.cs)
- * by two means: a11 holds four whole texts by hash and counts named tokens over every .cs file of Spixi/ — the claim "held" rests on
- * a11 — and a1 … a10 are named checks that say WHICH rule a change broke.
+ * by two means: a11 holds four whole texts by hash and counts named tokens (some over every .cs file of Spixi/, the others in the
+ * Android push file only, as each key says below) — the claim "held" rests on a11 — and a1 … a10 are named checks that say WHICH
+ * rule a change broke.
  * Text form: `stripCode` (comments out, string literals and preprocessor lines kept), and for a hash the whitespace runs collapsed
  * to one space and trimmed (the normal form of b-avatar.mjs), SHA-256 hex. The collapse also acts INSIDE a string literal, so a
  * change of white space in a literal of a held text (in practice log text) does not change its hash; a10 holds the counted log
@@ -11,9 +12,11 @@
  *   a11 held texts — (heldApply) the body of `public static void applyPushProviderPreference()`; (heldUnsub) the text from
  *                    `private static readonly object unsubSync` to the end of the body of `private static void
  *                    sendUnsubscribeIfOwed(bool auto)` (the fields of the unsubscribe and the whole method); (heldInit) the body of
- *                    `public static void initialize()`; (heldRegister) the body of `public static void registerEarly()`. Each anchor
- *                    must stand exactly once in the file; an anchor missing or doubled turns EVERY row of this module red (its one
- *                    key `anchors`), and an empty extract is never a pass.
+ *                    `public static void initialize()`; (heldRegister) the body of `public static void registerEarly()`. The anchors,
+ *                    each required exactly once: in the Android push file the four signatures above, `private static readonly object
+ *                    unsubSync` and `if (enabled)`; in SNotificationPrefs.cs `public static bool pushUnsubDone` and `public static bool
+ *                    pushProviderEnabled`; in sendUnsubscribeIfOwed `ContinueWith(task =>`. An anchor missing or doubled turns EVERY
+ *                    row of this module red (its one key `anchors`), and an empty extract is never a pass.
  *                    Counts over every file under Spixi/ whose name ends in `.cs` (any case; comment-stripped; a folder named
  *                    `bin`, `obj` or `node_modules` at any depth is skipped), each an EXACT map of file → count (files with 0 left
  *                    out; P = Spixi/Platforms/<platform>/SPushService.cs):
@@ -24,12 +27,14 @@
  *                    field `oneSignalAppId`); urlCount /PushUnsubRules\s*\.\s*url\b/ {P Android: 1}; bodyCount
  *                    /PushUnsubRules\s*\.\s*body\b/ {P Android: 1}; optInCount /\bOptIn\b/ {P Android: 1, P iOS: 1}; optOutCount
  *                    /\bOptOut\b/ {P Android: 1, P iOS: 1}; applyCount /\bapplyPushProviderPreference\b/ {SettingsPage.xaml.cs: 1,
- *                    P Android: 2, P MacCatalyst: 1, P Windows: 1, P iOS: 2}; subIdCount /PushSubscription\s*\.\s*Id\b/ {P Android: 1};
- *                    subTokenCount /PushSubscription\s*\.\s*Token\b/ {P Android: 1}.
+ *                    P Android: 2, P MacCatalyst: 1, P Windows: 1, P iOS: 2}; pushSubCount the word /\bPushSubscription\b/
+ *                    {P Android: 4, P iOS: 4}; providerWrites /\bpushProviderEnabled\s*=(?!=)/ {SettingsPage.xaml.cs: 1}.
  *                    In P Android only: httpClientCount /\bHttpClient\s*\(/ 1 and /\bHttpClient\b/ 3; syncSend no /\bSend\s*\(/;
  *                    httpMethodCount `HttpMethod` 1; asyncCalls the /\b\w+Async\b/ tokens are exactly RequestPermissionAsync,
  *                    RequestPermissionAsync (the call and its log text), SendAsync; unsubFields the word counts unsubBusy 5,
- *                    unsubLastMs 3, unsubDeferred 4, unsubHooked 3, unsubHttp 2, unsubSync 6; noLogcat heldUnsub's text has no
+ *                    unsubLastMs 3, unsubDeferred 4, unsubHooked 3, unsubHttp 2, unsubSync 6; flagWords the word counts oneSignalReady
+ *                    6, isInitialized 4, isInitializing 5; flagDecls each of `private static bool isInitializing = false;`, `private
+ *                    static bool isInitialized = false;`, `private static bool oneSignalReady = false;` once; noLogcat heldUnsub's text has no
  *                    `Console.`, `Android.Util.Log`, `Debug.Write` or `Trace.`.
  *   a1 off order   — in the Off branch (the `else` block after `if (enabled)` in applyPushProviderPreference): it exists and the
  *                    branch begins with `OneSignal.ConsentGiven = false;`, then `sendUnsubscribeIfOwed(false);`, then
@@ -75,10 +80,14 @@
  *   alias or `using static` that renames a counted token; reflection; a host spelled with an upper-case letter, or built from
  *   pieces none of which holds the lower-case `onesignal`; a key string split in two pieces; another network stack under names
  *   the counts do not hold (`WebClient`, sockets, a handler class elsewhere); code outside Spixi/ (Ixian-Core, generated code,
- *   the OneSignal SDK itself); a folder reached through a symbolic link (not walked) and a nested `bin` / `obj` folder (skipped);
+ *   the OneSignal SDK itself); a folder reached through a symbolic link (not walked) and a folder named `bin`, `obj` or
+ *   `node_modules` at any depth (skipped; MSBuild would still compile a .cs file in a `node_modules` folder);
  *   what the compiler does with the text (an overload it picks, a partial class elsewhere, a shadow type of the same name).
  *   `stripCode` (the harness helper, older than this batch) loses the text after a comment token inside a quoted interpolation
  *   hole (`$"{"/*"}"`), so "string literals kept" is not true for that construct; no such hole stands in Spixi/ today.
+ *   The counts hold the tokens they NAME; a token that no count names is not held. Examples: a new caller of `initialize()` in
+ *   another file (its latch makes a second call a no-op), a sync sender through a method group of another type
+ *   (`HttpMessageInvoker`), `OneSignal.Login(…)` or a second `OneSignal.Initialize(…)`, the flags of the display handlers.
  *   The named checks a1 … a10 hold the order and the place of the named statements, not every path between them.
  * Base hashes (a9): `sha256sum` of the three files of the base tree 279e4c0b (no CR in them). Held texts (a11): made from the tree
  *   of the batch after review round 2 of its C#, by the normal form above.
@@ -147,6 +156,9 @@ export default async function (h) {
   const UNSUB_FROM = 'private static readonly object unsubSync';
   const P_IOS = 'Spixi/Platforms/iOS/SPushService.cs';
   const UNSUB_FIELDS = ['unsubBusy', 'unsubLastMs', 'unsubDeferred', 'unsubHooked', 'unsubHttp', 'unsubSync'];
+  const FLAGS = ['oneSignalReady', 'isInitialized', 'isInitializing'];
+  /* the word counts of the names in the Android push file, as one JSON text in the order given */
+  const words = (names) => JSON.stringify(Object.fromEntries(names.map((w) => [w, (AND.match(new RegExp('\\b' + w + '\\b', 'g')) || []).length])));
   ANCHORS = ['public static void applyPushProviderPreference()', 'private static void sendUnsubscribeIfOwed(bool auto)', 'public static void initialize()',
     'public static void registerEarly()', UNSUB_FROM, 'if (enabled)'].every((a) => count(AND, a) === 1)
     && count(NP, 'public static bool pushUnsubDone') === 1 && count(NP, 'public static bool pushProviderEnabled') === 1;
@@ -342,14 +354,16 @@ export default async function (h) {
       optOutCount: is(per(/\bOptOut\b/g), { [P_AND]: 1, [P_IOS]: 1 }),
       applyCount: is(per(/\bapplyPushProviderPreference\b/g), { 'Spixi/Pages/Settings/SettingsPage.xaml.cs': 1, [P_AND]: 2,
         'Spixi/Platforms/MacCatalyst/SPushService.cs': 1, 'Spixi/Platforms/Windows/SPushService.cs': 1, [P_IOS]: 2 }),
-      subIdCount: is(per(/PushSubscription\s*\.\s*Id\b/g), { [P_AND]: 1 }),
-      subTokenCount: is(per(/PushSubscription\s*\.\s*Token\b/g), { [P_AND]: 1 }),
+      pushSubCount: is(per(/\bPushSubscription\b/g), { [P_AND]: 4, [P_IOS]: 4 }),
+      providerWrites: is(per(/\bpushProviderEnabled\s*=(?!=)/g), { 'Spixi/Pages/Settings/SettingsPage.xaml.cs': 1 }),
+      flagWords: words(FLAGS) === JSON.stringify({ oneSignalReady: 6, isInitialized: 4, isInitializing: 5 }),
+      flagDecls: ['private static bool isInitializing = false;', 'private static bool isInitialized = false;', 'private static bool oneSignalReady = false;'].every((d) => count(AND, d) === 1),
       lowerHost: is(per(/onesignal/g), { [P_RU]: 1 }),
-      unsubFields: JSON.stringify(Object.fromEntries(UNSUB_FIELDS.map((w) => [w, (AND.match(new RegExp('\\b' + w + '\\b', 'g')) || []).length])))
+      unsubFields: words(UNSUB_FIELDS)
         === JSON.stringify({ unsubBusy: 5, unsubLastMs: 3, unsubDeferred: 4, unsubHooked: 3, unsubHttp: 2, unsubSync: 6 }),
       noLogcat: unsubText.length > 0 && !/Console\.|Android\.Util\.Log|Debug\.Write|Trace\./.test(unsubText),
     };
-    row('a11', 'the held texts (applyPushProviderPreference, the unsubscribe fields and method, initialize, registerEarly) by SHA-256, and the exact counts over Spixi/ of ConsentGiven/Required, pushUnsubDone, KEY_PUSH_UNSUB_DONE, sendUnsubscribeIfOwed, the OneSignal host (and the lower-case word onesignal), PushUnsubRules.url / .body, OptIn, OptOut, applyPushProviderPreference, PushSubscription.Id / .Token, and in the Android push file HttpClient, HttpMethod, the …Async tokens, no sync Send, the uses of the six unsubscribe fields, no logcat write', a11);
+    row('a11', 'the held texts (applyPushProviderPreference, the unsubscribe fields and method, initialize, registerEarly) by SHA-256, and the exact counts over Spixi/ of ConsentGiven/Required, pushUnsubDone, KEY_PUSH_UNSUB_DONE, sendUnsubscribeIfOwed, the OneSignal host (and the lower-case word onesignal), PushUnsubRules.url / .body, OptIn, OptOut, applyPushProviderPreference, the word PushSubscription, the writes of pushProviderEnabled, and in the Android push file HttpClient, HttpMethod, the …Async tokens, no sync Send, the uses of the six unsubscribe fields and of the three SDK flags, the three flag declarations, no logcat write', a11);
   }
 
   /* a9 the files this batch must not touch */

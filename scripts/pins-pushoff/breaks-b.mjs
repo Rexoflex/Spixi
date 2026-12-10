@@ -20,16 +20,18 @@ const tree = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const PIN = ['pins-pushoff/b-avatar'];
 const SRC = 'src/shells/chat.html', HTML_DIR = 'Spixi/Resources/Raw/html';
 const CS = 'Spixi/Pages/Chat/SingleChatPage.xaml.cs';
-/* the hostile labels of b-avatar.mjs (10 + 26 near misses): the failing keys of b1, b2, b4 */
+/* the hostile labels of b-avatar.mjs (10 + 32 near misses): the failing keys of b1, b2, b4 */
 const ORIGINAL = ['angle', 'dataHtml', 'dataSvg', 'dotdot', 'file', 'http', 'https', 'javascript', 'protocolRelative', 'quoteAttr'];
 const NEAR = ['bmp', 'caretBypass', 'dollarBypass', 'emptyTail', 'leadNewline', 'leadSpace', 'noBase64', 'paramType', 'semiBase64', 'svgB64', 'tailEqMid',
-  'tailHash', 'tailNewlineEnd', 'tailNewlineMid', 'tailPercent', 'tailQuote', 'tailSpace', 'tailDash', 'tailUnderscore', 'slashAny', 'colonAny', 'semiAny', 'typeEmpty', 'upperBase64', 'upperScheme', 'upperType'];
+  'tailHash', 'tailNewlineEnd', 'tailNewlineMid', 'tailPercent', 'tailQuote', 'tailSpace', 'tailDash', 'tailUnderscore', 'slashAny', 'colonAny', 'semiAny', 'typeEmpty', 'letterAny', 'colonDel', 'slashDel', 'semiDel', 'commaDel', 'tailApos', 'upperBase64', 'upperScheme', 'upperType'];
 const LABELS = [...ORIGINAL, ...NEAR];
 const PNG_KEYS = ['img', 'srcAttr', 'srcProp', 'writeSeen'];
 const VALID_KEYS = ['gif', 'jpeg', 'padding', 'tailChars', 'webp'];
 /* the expression of the chat shell, and one edit of it: none grows the built file (each is the same length or shorter) */
 const RE = 'const AVATAR_URI_RE = /^data:image\\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+=*$/;';
-const reEdit = (to) => [{ file: SRC, find: RE, replace: to }];
+/* an edit that GROWS the line also trims a comment right above it by the same amount or more: the built file does not grow */
+const TRIM = { file: SRC, find: ' Memory only, never storage. */\n  const avatarByAddr', replace: ' */\n  const avatarByAddr' };
+const reEdit = (to) => [{ file: SRC, find: RE, replace: to }, ...(to.length > RE.length ? [TRIM] : [])];
 const RE_PARTS = { open: 'const AVATAR_URI_RE = /', head: '^data:image\\/', types: '(png|jpeg|webp|gif)', b64: ';base64,', cls: '[A-Za-z0-9+/]', plus: '+', pad: '=*', end: '$/;' };
 const reWith = (o) => { const p = { ...RE_PARTS, ...o }; return p.open + p.head + p.types + p.b64 + p.cls + p.plus + p.pad + p.end; };
 /* the test of setAvatarFor (the one with the next line `if ((avatarByAddr…`; setSelfAvatar's own line stays) */
@@ -45,14 +47,14 @@ const BREAKS = [
     edits: reEdit(reWith({ head: 'data:image\\/' })), red: { b1: ['caretBypass', 'leadNewline', 'leadSpace'], b2: ['caretBypass', 'leadNewline', 'leadSpace'], b4: ['caretBypass', 'leadNewline', 'leadSpace'] } },
   { id: 's4', build: 'chat', why: 'the `$` dropped: a valid head behind any tail is admitted',
     edits: reEdit(reWith({ end: '/;' })),
-    red: (() => { const k = ['dollarBypass', 'tailEqMid', 'tailHash', 'tailNewlineEnd', 'tailNewlineMid', 'tailPercent', 'tailQuote', 'tailSpace', 'tailDash', 'tailUnderscore']; return { b1: k, b2: k, b4: k }; })() },
+    red: (() => { const k = ['dollarBypass', 'tailApos', 'tailEqMid', 'tailHash', 'tailNewlineEnd', 'tailNewlineMid', 'tailPercent', 'tailQuote', 'tailSpace', 'tailDash', 'tailUnderscore']; return { b1: k, b2: k, b4: k }; })() },
   { id: 's5', build: 'chat', why: 'the media-type list lost webp and gif and gained `svg.xml` (the `.` takes the `+`): a base64 SVG is admitted',
     edits: reEdit(reWith({ types: '(png|jpeg|svg.xml)' })), red: { b1: ['svgB64'], b2: ['svgB64'], b4: ['svgB64'], b3: ['gif', 'webp'] } },
   { id: 's5b', build: 'chat', why: 'the media type is `(.+)`: svg+xml, bmp and a parameter after the type are admitted',
     edits: reEdit(reWith({ types: '(.+)' })), red: { b1: ['bmp', 'paramType', 'svgB64'], b2: ['bmp', 'paramType', 'svgB64'], b4: ['bmp', 'paramType', 'svgB64'] } },
   { id: 's6', build: 'chat', why: 'the tail is `.+`: a quote, space, #, %, url-safe characters, `=` inside are admitted (a newline is not: `.` stops at it)',
     edits: reEdit(reWith({ cls: '.', plus: '+', pad: '', end: '$/;' })),
-    red: (() => { const k = ['dollarBypass', 'tailEqMid', 'tailHash', 'tailPercent', 'tailQuote', 'tailSpace', 'tailDash', 'tailUnderscore']; return { b1: k, b2: k, b4: k }; })() },
+    red: (() => { const k = ['dollarBypass', 'tailApos', 'tailEqMid', 'tailHash', 'tailPercent', 'tailQuote', 'tailSpace', 'tailDash', 'tailUnderscore']; return { b1: k, b2: k, b4: k }; })() },
   { id: 's7', build: 'chat', why: 'jpeg removed from the list: the jpeg control does not show', edits: reEdit(reWith({ types: '(png|webp|gif)' })), red: { b3: ['jpeg'] } },
   { id: 's8', build: 'chat', why: 'webp removed from the list: the webp control does not show', edits: reEdit(reWith({ types: '(png|jpeg|gif)' })), red: { b3: ['webp'] } },
   { id: 's9', build: 'chat', why: 'gif removed from the list: the gif control does not show', edits: reEdit(reWith({ types: '(png|jpeg|webp)' })), red: { b3: ['gif'] } },
@@ -73,8 +75,20 @@ const BREAKS = [
     red: { b1: ['semiAny'], b2: ['semiAny'], b4: ['semiAny'] } },
   { id: 's19', build: 'chat', why: 'the media-type list has an empty alternative in place of webp (`(png|jpeg||gif)`): `data:image/;base64,…` is admitted, the webp control is lost',
     edits: reEdit(reWith({ types: '(png|jpeg||gif)' })), red: { b1: ['typeEmpty'], b2: ['typeEmpty'], b4: ['typeEmpty'], b3: ['webp'] } },
-  { id: 's15', build: 'chat', why: 'the comma after `;base64` is `.` (any character): `;base64;` is admitted', edits: reEdit(reWith({ b64: ';base64.' })),
-    red: { b1: ['semiBase64'], b2: ['semiBase64'], b4: ['semiBase64'] } },
+  { id: 's20', build: 'chat', why: 'a letter of `data` is `.` (`da.a:`): `daXa:image/png;…` is admitted', edits: reEdit(reWith({ head: '^da.a:image\\/' })),
+    red: { b1: ['letterAny'], b2: ['letterAny'], b4: ['letterAny'] } },
+  { id: 's21', build: 'chat', why: 'the `:` after `data` is optional: `dataimage/png;…` is admitted', edits: reEdit(reWith({ head: '^data:?image\\/' })),
+    red: { b1: ['colonDel'], b2: ['colonDel'], b4: ['colonDel'] } },
+  { id: 's22', build: 'chat', why: 'the `/` after `image` is optional: `data:imagepng;…` is admitted', edits: reEdit(reWith({ head: '^data:image\\/?' })),
+    red: { b1: ['slashDel'], b2: ['slashDel'], b4: ['slashDel'] } },
+  { id: 's23', build: 'chat', why: 'the `;` before `base64` is optional: `data:image/pngbase64,…` is admitted', edits: reEdit(reWith({ b64: ';?base64,' })),
+    red: { b1: ['semiDel'], b2: ['semiDel'], b4: ['semiDel'] } },
+  { id: 's24', build: 'chat', why: 'the `,` after `base64` is optional: `data:image/png;base64QZ4Y` is admitted', edits: reEdit(reWith({ b64: ';base64,?' })),
+    red: { b1: ['commaDel'], b2: ['commaDel'], b4: ['commaDel'] } },
+  { id: 's25', build: 'chat', why: 'an apostrophe added to the tail class: a quote in the tail is admitted', edits: reEdit(reWith({ cls: "[A-Za-z0-9+/']" })),
+    red: { b1: ['tailApos'], b2: ['tailApos'], b4: ['tailApos'] } },
+  { id: 's15', build: 'chat', why: 'the comma after `;base64` is `.` (any character): `;base64;` and `;base64QZ..` (no comma) are admitted', edits: reEdit(reWith({ b64: ';base64.' })),
+    red: { b1: ['commaDel', 'semiBase64'], b2: ['commaDel', 'semiBase64'], b4: ['commaDel', 'semiBase64'] } },
   /* ── b3 — the control: a valid picture no longer shows ── */
   { id: 's2', build: 'chat', why: 'setAvatarFor keeps nothing (`null`): a real PNG does not show — only the control can see it (the hostile rows stay clean)',
     edits: [{ file: SRC, find: TEST, replace: TEST_BREAK('null') }],
@@ -120,9 +134,15 @@ const BREAKS = [
   { id: 'c12', why: 'an `out avatar` argument between the declaration and the block (the old `assigns` test did not see it)',
     edits: [{ file: CS, find: 'string avatar = "";', replace: 'string avatar = ""; resolvedSenderByMsgId.TryGetValue(message.senderNick ?? "", out avatar);' }],
     red: { b6: ['beforeBlock'] } },
-  { id: 'c14', why: 'a verbatim identifier `@avatar` between the declaration and the block',
-    edits: [{ file: CS, find: 'string avatar = "";', replace: 'string avatar = ""; string @avatar = nick;' }],
+  { id: 'c14', why: 'an `out @avatar` argument (verbatim identifier) between the declaration and the block',
+    edits: [{ file: CS, find: 'string avatar = "";', replace: 'string avatar = ""; resolvedSenderByMsgId.TryGetValue(message.senderNick ?? "", out @avatar);' }],
     red: { b6: ['beforeBlock'] } },
+  { id: 'c14b', why: 'a tuple deconstruction into `@avatar` between the declaration and the block',
+    edits: [{ file: CS, find: 'string avatar = "";', replace: 'string avatar = ""; (@avatar, nick) = (message.senderNick, nick);' }],
+    red: { b6: ['beforeBlock'] } },
+  { id: 'c15', why: 'avatarForRow becomes an expression body (`=> friend.nickname;`) and the old body stays under a renamed member (the span must give an empty extract, not the dead body)',
+    edits: [{ file: CS, find: 'private string avatarForRow(string avatar, Address? sender)', replace: 'private string avatarForRow(string avatar, Address? sender) => friend.nickname;\n        private string avatarForRowOld(string avatar, Address? sender)' }],
+    red: { b5: ['addressIsSender', 'anchor', 'guardFirst', 'hash', 'noAssign', 'oneSend', 'sendShape'] } },
   { id: 'c13', why: 'a tuple deconstruction into `avatar` between the declaration and the block',
     edits: [{ file: CS, find: 'string avatar = "";', replace: 'string avatar = ""; (avatar, nick) = (message.senderNick, nick);' }],
     red: { b6: ['beforeBlock'] } },

@@ -11,12 +11,13 @@
  * value. In it: setAvatarFor(A, <hostile>) and setAvatarFor(B, <a real 1x1 PNG>) BEFORE the rows, the rows carry "" as their
  * avatar argument; later setAvatarFor(B, <hostile>) over B's drawn picture. The ten hostile values: javascript:alert(1) ·
  * http://evil.example/a.png · https://evil.example/a.png · //evil.example/a.png · file:///data/data/x/a.png · data:text/html,<script>1</script> ·
- * data:image/svg+xml,<svg …/> · ../../x.png · x" onerror="1 · '><img src=x>; and 26 near misses of AVATAR_URI_RE, each one part away
+ * data:image/svg+xml,<svg …/> · ../../x.png · x" onerror="1 · '><img src=x>; and 32 near misses of AVATAR_URI_RE, each one part away
  * from a valid value (see HOSTILE): the `^` (a remote head before a valid tail: caretBypass; a leading space / newline), the `$` (a bad
  * tail behind a valid head: dollarBypass), the media-type list (a base64 SVG, bmp, a parameter after the type), no `i` flag (the scheme,
- * the type, `;BASE64,` in capitals), `;base64,` missing or `;base64;`, the tail (empty; a quote, space, #, %, `-_`; a newline inside
- * and at the end; `=` inside; `-` and `_` apart), the literal head (one character of `data:image/` … `;base64` replaced by another: slashAny,
- * colonAny, semiAny; an empty media type: typeEmpty).
+ * the type, `;BASE64,` in capitals), `;base64,` missing or `;base64;`, the tail (empty; a quote, space, #, %, `-` and `_` apart; a newline inside
+ * and at the end; `=` inside), the literal head (one character of `data:image/` … `;base64` replaced by another: slashAny,
+ * colonAny, semiAny, letterAny (`daXa:`); deleted: colonDel, slashDel, semiDel, commaDel; an empty media type: typeEmpty) and a quote in the
+ * tail (tailApos).
  *   b1 no leak     — per value: no img gets the value (or its distinctive part) as src — as an attribute, as the property, or as a
  *                    write the spy saw (img.src, setAttribute src / srcset) — no srcset anywhere, no inline style with a url() that
  *                    holds it, no attribute of any element holds it, and the only img src left in the document is the control PNG.
@@ -53,7 +54,19 @@
  *   block of the row builder) and the declaration-to-block gap of `avatar`: a NEW avatar source outside those blocks (another method
  *   that calls sendUiCommand with "setAvatarFor" / "setAvatar" / "addContact" / "setSelfAvatar", or a later assignment to `avatar`
  *   after the block; a row push AFTER the held block that puts another value than `avatar` in the avatar position — the block holds how
- *   `avatar` is made, not that each later push passes it) is NOT seen by this pin. The hashes hold the text, not what getAvatarPath, imageToDataUri, oneToOneRowAvatar or
+ *   `avatar` is made, not that each later push passes it) is NOT seen by this pin. A block is found by anchors in the comment-stripped text (stripCode): avatarForRow by its signature
+ *   (it must stand once and a `{` must follow it after whitespace only: an expression body `=> …;` or a member put between the
+ *   signature and the brace gives an EMPTY extract and every b5 key red, never a pass), the row block by its two anchor lines (each once).
+ *   The near misses of AVATAR_URI_RE SAMPLE its parts one at a time (the `^`, the `$`, the type list, the flags, the tail, one character of
+ *   the literal head, one deletion of it); a COMBINATION of loosenings of the literal head (several characters made optional or `.` at
+ *   once, a `'` added to the tail class) is not held beyond those samples. Such a loosening admits only a value that still has the shape
+ *   of a data URI or of a scheme-less relative text (no `http:` / `//` / `file:` head is admitted by any loosening of the head: those
+ *   values are held and red); the effect on a real WebView of such a relative text (a file request next to the page) is not tested here.
+ *   The gap key of b6 reads the comment-stripped text with the harness helper `stripCode`: an identifier written with a Unicode escape
+ *   (`\u0061vatar`) is not read as `avatar`, and text after a comment token inside a quoted interpolation hole (`$"{"/*"}"`) is
+ *   not seen (the helper is older than this batch). A write to `avatar` in the gap that stands before `if (!message.localSender)`
+ *   would reach the avatar argument of OWN rows too (they never enter the held block); a write between that line and the block is
+ *   overwritten on every received-row branch of the block (each of its four branches and the null test assign `avatar`). The hashes hold the text, not what getAvatarPath, imageToDataUri, oneToOneRowAvatar or
  *   Core's LocalStorage do: those bodies are other files and other pins (the base answer: Base58 address in, local path or data: URI
  *   out). A hash is a tripwire: a deliberate change of a held block is re-based by reading the diff, never by copying the new hash.
  *   The behaviour rows hold setAvatarFor only. The shell does NOT check the row's own avatar argument (resolveAvatar), setAvatar or
@@ -117,6 +130,12 @@ const HOSTILE = [
   ['colonAny', 'dataXimage/png;base64,ZQVY', ['zqvy']],                                                  // … `:` after `data`
   ['semiAny', 'data:image/pngXbase64,ZQWY', ['zqwy']],                                                   // … `;` before `base64`
   ['typeEmpty', 'data:image/;base64,ZQXY', ['zqxy']],                                                    // … an empty media type
+  ['letterAny', 'daXa:image/png;base64,QZ5Y', ['qz5y']],                                                 // … a letter of `data` is another character
+  ['colonDel', 'dataimage/png;base64,QZ1Y', ['qz1y']],                                                   // … `:` after `data` deleted
+  ['slashDel', 'data:imagepng;base64,QZ2Y', ['qz2y']],                                                   // … `/` after `image` deleted
+  ['semiDel', 'data:image/pngbase64,QZ3Y', ['qz3y']],                                                    // … `;` before `base64` deleted
+  ['commaDel', 'data:image/png;base64QZ4Y', ['qz4y']],                                                   // … `,` after `base64` deleted
+  ['tailApos', "data:image/png;base64,QZ6Y'QZ7Y", ['qz6y']],                                             // the tail: an apostrophe
   ['tailNewlineMid', 'data:image/png;base64,ZQNY\nZQOY', ['zqny']],                                      // a newline inside the tail
   ['tailNewlineEnd', 'data:image/png;base64,ZQPY\n', ['zqpy']],                                          // a newline at the end (a JS `$` does not match before it)
   ['tailEqMid', 'data:image/png;base64,ZQQY=ZQRY', ['zqqy']],                                            // `=` inside the tail (`=*` only at the end)
@@ -160,10 +179,12 @@ function sourceRows(h) {
   const cs = stripCode(readFileSync(join(root, CS), 'utf8'));
   const nz = (s) => s.replace(/\s+/g, ' ').trim();
   const count = (t, s) => t.split(s).length - 1;
-  /* the brace-matched span [open, close+1) after `sig` (string and char literals skipped); null when absent */
+  /* the brace-matched span [open, close+1) of the body that BEGINS right after `sig` (only whitespace between the signature and its `{`;
+     string and char literals skipped); null when absent — an expression body (`=> …;`) or anything else after the signature is null */
   const span = (t, sig) => {
     const i = t.indexOf(sig); if (i < 0) return null;
-    const o = t.indexOf('{', i + sig.length - 1); if (o < 0) return null;
+    const lead = /^\s*\{/.exec(t.slice(i + sig.length)); if (!lead) return null;
+    const o = i + sig.length + lead[0].length - 1;
     let d = 0;
     for (let k = o; k < t.length; k++) {
       const c = t[k];

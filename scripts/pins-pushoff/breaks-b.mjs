@@ -20,10 +20,10 @@ const tree = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const PIN = ['pins-pushoff/b-avatar'];
 const SRC = 'src/shells/chat.html', HTML_DIR = 'Spixi/Resources/Raw/html';
 const CS = 'Spixi/Pages/Chat/SingleChatPage.xaml.cs';
-/* the hostile labels of b-avatar.mjs (10 + 21 near misses): the failing keys of b1, b2, b4 */
+/* the hostile labels of b-avatar.mjs (10 + 26 near misses): the failing keys of b1, b2, b4 */
 const ORIGINAL = ['angle', 'dataHtml', 'dataSvg', 'dotdot', 'file', 'http', 'https', 'javascript', 'protocolRelative', 'quoteAttr'];
 const NEAR = ['bmp', 'caretBypass', 'dollarBypass', 'emptyTail', 'leadNewline', 'leadSpace', 'noBase64', 'paramType', 'semiBase64', 'svgB64', 'tailEqMid',
-  'tailHash', 'tailNewlineEnd', 'tailNewlineMid', 'tailPercent', 'tailQuote', 'tailSpace', 'tailUrlSafe', 'upperBase64', 'upperScheme', 'upperType'];
+  'tailHash', 'tailNewlineEnd', 'tailNewlineMid', 'tailPercent', 'tailQuote', 'tailSpace', 'tailDash', 'tailUnderscore', 'slashAny', 'colonAny', 'semiAny', 'typeEmpty', 'upperBase64', 'upperScheme', 'upperType'];
 const LABELS = [...ORIGINAL, ...NEAR];
 const PNG_KEYS = ['img', 'srcAttr', 'srcProp', 'writeSeen'];
 const VALID_KEYS = ['gif', 'jpeg', 'padding', 'tailChars', 'webp'];
@@ -45,14 +45,14 @@ const BREAKS = [
     edits: reEdit(reWith({ head: 'data:image\\/' })), red: { b1: ['caretBypass', 'leadNewline', 'leadSpace'], b2: ['caretBypass', 'leadNewline', 'leadSpace'], b4: ['caretBypass', 'leadNewline', 'leadSpace'] } },
   { id: 's4', build: 'chat', why: 'the `$` dropped: a valid head behind any tail is admitted',
     edits: reEdit(reWith({ end: '/;' })),
-    red: (() => { const k = ['dollarBypass', 'tailEqMid', 'tailHash', 'tailNewlineEnd', 'tailNewlineMid', 'tailPercent', 'tailQuote', 'tailSpace', 'tailUrlSafe']; return { b1: k, b2: k, b4: k }; })() },
+    red: (() => { const k = ['dollarBypass', 'tailEqMid', 'tailHash', 'tailNewlineEnd', 'tailNewlineMid', 'tailPercent', 'tailQuote', 'tailSpace', 'tailDash', 'tailUnderscore']; return { b1: k, b2: k, b4: k }; })() },
   { id: 's5', build: 'chat', why: 'the media-type list lost webp and gif and gained `svg.xml` (the `.` takes the `+`): a base64 SVG is admitted',
     edits: reEdit(reWith({ types: '(png|jpeg|svg.xml)' })), red: { b1: ['svgB64'], b2: ['svgB64'], b4: ['svgB64'], b3: ['gif', 'webp'] } },
   { id: 's5b', build: 'chat', why: 'the media type is `(.+)`: svg+xml, bmp and a parameter after the type are admitted',
     edits: reEdit(reWith({ types: '(.+)' })), red: { b1: ['bmp', 'paramType', 'svgB64'], b2: ['bmp', 'paramType', 'svgB64'], b4: ['bmp', 'paramType', 'svgB64'] } },
   { id: 's6', build: 'chat', why: 'the tail is `.+`: a quote, space, #, %, url-safe characters, `=` inside are admitted (a newline is not: `.` stops at it)',
     edits: reEdit(reWith({ cls: '.', plus: '+', pad: '', end: '$/;' })),
-    red: (() => { const k = ['dollarBypass', 'tailEqMid', 'tailHash', 'tailPercent', 'tailQuote', 'tailSpace', 'tailUrlSafe']; return { b1: k, b2: k, b4: k }; })() },
+    red: (() => { const k = ['dollarBypass', 'tailEqMid', 'tailHash', 'tailPercent', 'tailQuote', 'tailSpace', 'tailDash', 'tailUnderscore']; return { b1: k, b2: k, b4: k }; })() },
   { id: 's7', build: 'chat', why: 'jpeg removed from the list: the jpeg control does not show', edits: reEdit(reWith({ types: '(png|webp|gif)' })), red: { b3: ['jpeg'] } },
   { id: 's8', build: 'chat', why: 'webp removed from the list: the webp control does not show', edits: reEdit(reWith({ types: '(png|jpeg|gif)' })), red: { b3: ['webp'] } },
   { id: 's9', build: 'chat', why: 'gif removed from the list: the gif control does not show', edits: reEdit(reWith({ types: '(png|jpeg|webp)' })), red: { b3: ['gif'] } },
@@ -65,6 +65,14 @@ const BREAKS = [
   { id: 's14', build: 'chat', why: 'the `i` flag added (and `A-Z` dropped from the class to keep the size): the capitals of the scheme, the type and `;BASE64,` are admitted',
     edits: reEdit(reWith({ cls: '[a-z0-9+/]', end: '$/i;' })),
     red: { b1: ['upperBase64', 'upperScheme', 'upperType'], b2: ['upperBase64', 'upperScheme', 'upperType'], b4: ['upperBase64', 'upperScheme', 'upperType'] } },
+  { id: 's16', build: 'chat', why: 'the `/` after `image` is `.`: `data:imageXpng;…` is admitted', edits: reEdit(reWith({ head: '^data:image.' })),
+    red: { b1: ['slashAny'], b2: ['slashAny'], b4: ['slashAny'] } },
+  { id: 's17', build: 'chat', why: 'the `:` after `data` is `.`: `dataXimage/png;…` is admitted', edits: reEdit(reWith({ head: '^data.image\\/' })),
+    red: { b1: ['colonAny'], b2: ['colonAny'], b4: ['colonAny'] } },
+  { id: 's18', build: 'chat', why: 'the `;` before `base64` is `.`: `data:image/pngXbase64,…` is admitted', edits: reEdit(reWith({ b64: '.base64,' })),
+    red: { b1: ['semiAny'], b2: ['semiAny'], b4: ['semiAny'] } },
+  { id: 's19', build: 'chat', why: 'the media-type list has an empty alternative in place of webp (`(png|jpeg||gif)`): `data:image/;base64,…` is admitted, the webp control is lost',
+    edits: reEdit(reWith({ types: '(png|jpeg||gif)' })), red: { b1: ['typeEmpty'], b2: ['typeEmpty'], b4: ['typeEmpty'], b3: ['webp'] } },
   { id: 's15', build: 'chat', why: 'the comma after `;base64` is `.` (any character): `;base64;` is admitted', edits: reEdit(reWith({ b64: ';base64.' })),
     red: { b1: ['semiBase64'], b2: ['semiBase64'], b4: ['semiBase64'] } },
   /* ── b3 — the control: a valid picture no longer shows ── */
@@ -111,6 +119,9 @@ const BREAKS = [
     red: { b6: ['beforeBlock'] } },
   { id: 'c12', why: 'an `out avatar` argument between the declaration and the block (the old `assigns` test did not see it)',
     edits: [{ file: CS, find: 'string avatar = "";', replace: 'string avatar = ""; resolvedSenderByMsgId.TryGetValue(message.senderNick ?? "", out avatar);' }],
+    red: { b6: ['beforeBlock'] } },
+  { id: 'c14', why: 'a verbatim identifier `@avatar` between the declaration and the block',
+    edits: [{ file: CS, find: 'string avatar = "";', replace: 'string avatar = ""; string @avatar = nick;' }],
     red: { b6: ['beforeBlock'] } },
   { id: 'c13', why: 'a tuple deconstruction into `avatar` between the declaration and the block',
     edits: [{ file: CS, find: 'string avatar = "";', replace: 'string avatar = ""; (avatar, nick) = (message.senderNick, nick);' }],

@@ -4,24 +4,33 @@
  * by two means: a11 holds four whole texts by hash and counts named tokens over every .cs file of Spixi/ — the claim "held" rests on
  * a11 — and a1 … a10 are named checks that say WHICH rule a change broke.
  * Text form: `stripCode` (comments out, string literals and preprocessor lines kept), and for a hash the whitespace runs collapsed
- * to one space and trimmed (the normal form of b-avatar.mjs), SHA-256 hex.
+ * to one space and trimmed (the normal form of b-avatar.mjs), SHA-256 hex. The collapse also acts INSIDE a string literal, so a
+ * change of white space in a literal of a held text (in practice log text) does not change its hash; a10 holds the counted log
+ * statements exactly. A block is found by brace matching from the `{` that follows its anchor; when anything but white space stands
+ * between the anchor and that `{` (an expression body `=> …`), the extract is empty and its keys fail.
  *   a11 held texts — (heldApply) the body of `public static void applyPushProviderPreference()`; (heldUnsub) the text from
  *                    `private static readonly object unsubSync` to the end of the body of `private static void
  *                    sendUnsubscribeIfOwed(bool auto)` (the fields of the unsubscribe and the whole method); (heldInit) the body of
  *                    `public static void initialize()`; (heldRegister) the body of `public static void registerEarly()`. Each anchor
  *                    must stand exactly once in the file; an anchor missing or doubled turns EVERY row of this module red (its one
- *                    key `anchors`), and an empty extract is never a pass. Counts (comment-stripped, every .cs file under Spixi/; a
- *                    nested `bin` / `obj` / `node_modules` folder is skipped, git ignores both build folders), each EXACT, with the
- *                    exact file list: consentCount — /Consent(Given|Required)/: 4 in SPushService.cs (Android: three writes of
- *                    ConsentGiven, one ConsentRequired), 0 in every other file; unsubCount — `pushUnsubDone`: 1 in
- *                    SNotificationPrefs.cs (the property), 3 in SPushService.cs (one read, two writes); keyCount —
- *                    `KEY_PUSH_UNSUB_DONE`: 3 in SNotificationPrefs.cs (the const line, the getter and the setter of the property
- *                    line); sendCount — `sendUnsubscribeIfOwed`: 6 in SPushService.cs (the declaration and five calls), 0 elsewhere;
- *                    hostCount — a match of /onesignal\s*\.\s*com/i, /"onesignal\./i or /onesignal\."/i (a host or a literal piece
- *                    that starts or ends a host name): 1, in Spixi/Utils/PushUnsubRules.cs; in SPushService.cs only:
- *                    httpClientCount — `HttpClient(` 1; httpMethodCount — `HttpMethod` 1; asyncCalls — the /\b\w+Async\(/ calls are
- *                    exactly RequestPermissionAsync( and SendAsync(; noLogcat — heldUnsub's text has no `Console.`,
- *                    `Android.Util.Log`, `Debug.Write` or `Trace.`.
+ *                    key `anchors`), and an empty extract is never a pass.
+ *                    Counts over every file under Spixi/ whose name ends in `.cs` (any case; comment-stripped; a folder named
+ *                    `bin`, `obj` or `node_modules` at any depth is skipped), each an EXACT map of file → count (files with 0 left
+ *                    out; P = Spixi/Platforms/<platform>/SPushService.cs):
+ *                    consentCount /Consent(Given|Required)/ {P Android: 4}; unsubCount `pushUnsubDone` {SNotificationPrefs.cs: 1,
+ *                    P Android: 3}; keyCount `KEY_PUSH_UNSUB_DONE` {SNotificationPrefs.cs: 3}; sendCount `sendUnsubscribeIfOwed`
+ *                    {P Android: 6}; hostCount /onesignal\s*\.\s*com|"onesignal\.|onesignal\."/i {PushUnsubRules.cs: 1}; lowerHost
+ *                    the case-sensitive lower-case text `onesignal` {PushUnsubRules.cs: 1} (the API class is `OneSignal`, the config
+ *                    field `oneSignalAppId`); urlCount /PushUnsubRules\s*\.\s*url\b/ {P Android: 1}; bodyCount
+ *                    /PushUnsubRules\s*\.\s*body\b/ {P Android: 1}; optInCount /\bOptIn\b/ {P Android: 1, P iOS: 1}; optOutCount
+ *                    /\bOptOut\b/ {P Android: 1, P iOS: 1}; applyCount /\bapplyPushProviderPreference\b/ {SettingsPage.xaml.cs: 1,
+ *                    P Android: 2, P MacCatalyst: 1, P Windows: 1, P iOS: 2}; subIdCount /PushSubscription\s*\.\s*Id\b/ {P Android: 1};
+ *                    subTokenCount /PushSubscription\s*\.\s*Token\b/ {P Android: 1}.
+ *                    In P Android only: httpClientCount /\bHttpClient\s*\(/ 1 and /\bHttpClient\b/ 3; syncSend no /\bSend\s*\(/;
+ *                    httpMethodCount `HttpMethod` 1; asyncCalls the /\b\w+Async\b/ tokens are exactly RequestPermissionAsync,
+ *                    RequestPermissionAsync (the call and its log text), SendAsync; unsubFields the word counts unsubBusy 5,
+ *                    unsubLastMs 3, unsubDeferred 4, unsubHooked 3, unsubHttp 2, unsubSync 6; noLogcat heldUnsub's text has no
+ *                    `Console.`, `Android.Util.Log`, `Debug.Write` or `Trace.`.
  *   a1 off order   — in the Off branch (the `else` block after `if (enabled)` in applyPushProviderPreference): it exists and the
  *                    branch begins with `OneSignal.ConsentGiven = false;`, then `sendUnsubscribeIfOwed(false);`, then
  *                    `OneSignal.User.PushSubscription.OptOut();`, then the Off log statement as the last statement; the branch names
@@ -35,12 +44,12 @@
  *                    `Interlocked` in the file.
  *   a4 on order    — the On branch begins with `ConsentGiven = true;`, then `if (!isInitialized) { initialize(); }`, then
  *                    `OneSignal.User.PushSubscription.OptIn();` outside that test (no `else`, one `isInitialized` in the branch);
- *                    `OptIn(` once in the file.
- *   a5 one door    — the host text once, in PushUnsubRules.cs; `HttpMethod.Patch` once in Spixi/, in SPushService.cs; the request
+ *                    that statement once and /\bOptIn\s*\(/ once in the file.
+ *   a5 one door    — `api.onesignal.com` in one file, PushUnsubRules.cs, once; `HttpMethod.Patch` in one file, SPushService.cs, once; the request
  *                    statement built from `PushUnsubRules.url(SPIXI.Meta.Config.oneSignalAppId, id)` and `PushUnsubRules.body(token)`;
- *                    `SendAsync(` once; one `.Headers` use, `request.Headers.TryAddWithoutValidation("User-Agent", "Spixi");`, before
- *                    the send, no `DefaultRequestHeaders`; `HttpClientHandler` once, built `{ AllowAutoRedirect = false, UseCookies =
- *                    false }`.
+ *                    /\bSendAsync\s*\(/ once in the file; in the method one `.Headers` use,
+ *                    `request.Headers.TryAddWithoutValidation("User-Agent", "Spixi");`, before the send, and no `DefaultRequestHeaders`;
+ *                    `HttpClientHandler` once in the file, the method building it `{ AllowAutoRedirect = false, UseCookies = false }`.
  *   a6 new logs    — the method has three `Logging` uses: `Logging.info("[NOTIFDIAG] push unsubscribe answer=" + status);` and the
  *                    owed statement `if (go != …Send && !auto && !enabled && !done) Logging.info("[NOTIFDIAG] push unsubscribe owed,
  *                    not sent");`, each alone between `#if SPIXI_DEV_COEXIST` and `#endif` (size rule R5), and in the catch
@@ -50,9 +59,10 @@
  *                    and writes setBool(…, value); the pushProviderEnabled property is the base text.
  *   a8 the method  — the declaration once; no ConsentGiven, OptIn or OptOut in the method; the calls spelled
  *                    `sendUnsubscribeIfOwed(true|false)`: five, two with true; the initialize() call right after the consent line
- *                    and its log; the connectivity hook under `!enabled && !done && !unsubHooked`; one `Task.Delay(` of
- *                    `(int)SPIXI.PushUnsubRules.GapMs` under `go == Later && !unsubDeferred`, its continuation clears the flag under
- *                    the lock and calls with true; no Dispose and no `.Exception` read before the continuation's lock; busy freed
+ *                    and its log; the connectivity hook under `!enabled && !done && !unsubHooked`; /\bDelay\s*\(/ once in the file
+ *                    and `unsubDeferred = true` once, in the decision lock the statement word for word: under `go == Later &&
+ *                    !unsubDeferred` a `Task.Delay((int)SPIXI.PushUnsubRules.GapMs)` whose continuation clears the flag under the lock
+ *                    and calls with true; no Dispose and no `.Exception` read before the continuation's lock; busy freed
  *                    in the continuation lock and in the catch (`if (mine)`); the 15 s client; the rule read as written.
  *   a9 untouched   — Spixi/Platforms/iOS/SPushService.cs, Spixi/Pages/Settings/SettingsPage.xaml.cs and Spixi/Meta/Node.cs are
  *                    byte-equal to the base 279e4c0b (SHA-256 of the text as the harness reads it: UTF-8, CRLF → LF, BOM kept).
@@ -62,10 +72,13 @@
  *   held texts and the a9 values are re-based by READING the diff, never by copying the new hash. A hash holds text, not behaviour:
  *   SPushService.cs and SNotificationPrefs.cs are compiled by the real build only (⚠ UNCOMPILED here; csh compiles
  *   PushUnsubRules.cs). NOT seen: an identifier written with a Unicode escape; a `#define` or another preprocessor trick; a `using`
- *   alias or `using static` that renames a counted token; reflection; a host name built from parts none of which spells
- *   `onesignal.` (or `onesignal` + `.com`) in one literal piece; another network stack under names the counts do not hold
- *   (`WebClient`, sockets, a handler class elsewhere); code outside Spixi/ (Ixian-Core, generated code, the OneSignal SDK itself);
+ *   alias or `using static` that renames a counted token; reflection; a host spelled with an upper-case letter, or built from
+ *   pieces none of which holds the lower-case `onesignal`; a key string split in two pieces; another network stack under names
+ *   the counts do not hold (`WebClient`, sockets, a handler class elsewhere); code outside Spixi/ (Ixian-Core, generated code,
+ *   the OneSignal SDK itself); a folder reached through a symbolic link (not walked) and a nested `bin` / `obj` folder (skipped);
  *   what the compiler does with the text (an overload it picks, a partial class elsewhere, a shadow type of the same name).
+ *   `stripCode` (the harness helper, older than this batch) loses the text after a comment token inside a quoted interpolation
+ *   hole (`$"{"/*"}"`), so "string literals kept" is not true for that construct; no such hole stands in Spixi/ today.
  *   The named checks a1 … a10 hold the order and the place of the named statements, not every path between them.
  * Base hashes (a9): `sha256sum` of the three files of the base tree 279e4c0b (no CR in them). Held texts (a11): made from the tree
  *   of the batch after review round 2 of its C#, by the normal form above.
@@ -99,10 +112,12 @@ export default async function (h) {
   let ANCHORS = true;   // set below: every extraction anchor stands exactly once; when not, every row has the one key `anchors`
   const row = (id, text, keys) => { const k = ANCHORS ? keys : { anchors: false }; ok(F(k).length === 0, T + ' ' + id + ' ' + text + ' — failing: ' + JSON.stringify(F(k))); };
 
-  /* the brace-matched span [open, close+1) after `sig` (string and char literals skipped); null when absent */
+  /* the brace-matched span [open, close+1) of the block that follows `sig`; null when `sig` is absent or anything but white space
+     stands between it and the `{` (an expression body `=> …` or a call is no block: fail closed); string and char literals skipped */
   const span = (t, sig, from = 0) => {
     const i = t.indexOf(sig, from); if (i < 0) return null;
-    const o = t.indexOf('{', i + sig.length - 1); if (o < 0) return null;
+    const lead = /^\s*\{/.exec(t.slice(i + sig.length)); if (!lead) return null;
+    const o = i + sig.length + lead[0].length - 1;
     let d = 0;
     for (let k = o; k < t.length; k++) {
       const c = t[k];
@@ -124,12 +139,14 @@ export default async function (h) {
     return '';
   };
   const csFiles = (dir = 'Spixi') => readDir(join(root, dir), { withFileTypes: true }).flatMap((e) =>
-    e.isDirectory() ? (e.name === 'obj' || e.name === 'bin' || e.name === 'node_modules' ? [] : csFiles(dir + '/' + e.name)) : (e.name.endsWith('.cs') ? [dir + '/' + e.name] : []));
+    e.isDirectory() ? (e.name === 'obj' || e.name === 'bin' || e.name === 'node_modules' ? [] : csFiles(dir + '/' + e.name)) : (/\.cs$/i.test(e.name) ? [dir + '/' + e.name] : []));
   const ALL = csFiles();
 
   const P_AND = 'Spixi/Platforms/Android/SPushService.cs', P_NP = 'Spixi/Meta/SNotificationPrefs.cs', P_RU = 'Spixi/Utils/PushUnsubRules.cs';
   const AND = rd(P_AND), NP = rd(P_NP);
   const UNSUB_FROM = 'private static readonly object unsubSync';
+  const P_IOS = 'Spixi/Platforms/iOS/SPushService.cs';
+  const UNSUB_FIELDS = ['unsubBusy', 'unsubLastMs', 'unsubDeferred', 'unsubHooked', 'unsubHttp', 'unsubSync'];
   ANCHORS = ['public static void applyPushProviderPreference()', 'private static void sendUnsubscribeIfOwed(bool auto)', 'public static void initialize()',
     'public static void registerEarly()', UNSUB_FROM, 'if (enabled)'].every((a) => count(AND, a) === 1)
     && count(NP, 'public static bool pushUnsubDone') === 1 && count(NP, 'public static bool pushProviderEnabled') === 1;
@@ -214,7 +231,7 @@ export default async function (h) {
       initWhenNot: nz(test) === '{ initialize(); }',
       optInAfter: p > i && i >= 0,
       optInOutsideTest: !test.includes('OptIn') && !/\belse\b/.test(onB) && count(onB, 'isInitialized') === 1,
-      optInOnce: count(AND, OPT_IN) === 1 && count(AND, 'OptIn(') === 1,
+      optInOnce: count(AND, OPT_IN) === 1 && (AND.match(/\bOptIn\s*\(/g) || []).length === 1,
     };
     row('a4', 'SPushService.cs, the On branch: ConsentGiven = true first, initialize() when !isInitialized, then OptIn() always (outside the isInitialized test, no else); OptIn once in the file', a4);
   }
@@ -229,7 +246,7 @@ export default async function (h) {
       patchOnce: patchFiles.length === 1 && patchFiles[0] === P_AND && count(AND, 'HttpMethod.Patch') === 1,
       fromRules: meth.includes('SPIXI.PushUnsubRules.url(SPIXI.Meta.Config.oneSignalAppId, id)') && meth.includes('SPIXI.PushUnsubRules.body(token)')
         && meth.includes('new System.Net.Http.HttpRequestMessage(System.Net.Http.HttpMethod.Patch, url) { Content = new System.Net.Http.StringContent(body!, System.Text.Encoding.UTF8, "application/json") };'),
-      oneSend: count(AND, 'SendAsync(') === 1 && meth.includes('http.SendAsync(request).ContinueWith(task =>'),
+      oneSend: (AND.match(/\bSendAsync\s*\(/g) || []).length === 1 && meth.includes('http.SendAsync(request).ContinueWith(task =>'),
       fixedAgent: count(meth, '.Headers') === 1 && meth.includes('request.Headers.TryAddWithoutValidation("User-Agent", "Spixi");')
         && !meth.includes('DefaultRequestHeaders') && at(meth, 'request.Headers.') < at(meth, 'http.SendAsync(request)'),
       handler: count(AND, 'HttpClientHandler') === 1 && meth.includes('new System.Net.Http.HttpClient(new System.Net.Http.HttpClientHandler { AllowAutoRedirect = false, UseCookies = false })'),
@@ -286,7 +303,7 @@ export default async function (h) {
       contFrees: nz(body(cont, 'lock (unsubSync)')).startsWith('{ unsubBusy = false;'),
       catchFrees: catchB.startsWith('{ if (mine) lock (unsubSync) unsubBusy = false;') && meth.includes('unsubBusy = mine = true;'),
       timeout15: count(AND, 'new System.Net.Http.HttpClient(') === 1 && meth.includes('http = unsubHttp ??= new System.Net.Http.HttpClient(') && meth.includes(') { Timeout = TimeSpan.FromSeconds(15) };'),
-      deferred: count(AND, 'Task.Delay(') === 1 && count(AND, 'unsubDeferred = true') === 1
+      deferred: (AND.match(/\bDelay\s*\(/g) || []).length === 1 && count(AND, 'unsubDeferred = true') === 1
         && body(meth, 'lock (unsubSync)').includes('if (go == SPIXI.PushUnsubStep.Later && !unsubDeferred) { unsubDeferred = true; System.Threading.Tasks.Task.Delay((int)SPIXI.PushUnsubRules.GapMs).ContinueWith(t => { lock (unsubSync) unsubDeferred = false; sendUnsubscribeIfOwed(true); }); }'),
       contOrder: at(cont, 'lock (unsubSync)') > 0 && !/Dispose|\.Exception/.test(cont.slice(0, at(cont, 'lock (unsubSync)'))),
       ruleRead: meth.includes('SPIXI.PushUnsubStep go = url == null || body == null ? SPIXI.PushUnsubStep.None : SPIXI.PushUnsubRules.atTrigger(enabled, done, ready, online, unsubBusy, auto, now - unsubLastMs, id, token);')
@@ -315,12 +332,24 @@ export default async function (h) {
       keyCount: is(per(/KEY_PUSH_UNSUB_DONE/g), { [P_NP]: 3 }),
       sendCount: is(per(/sendUnsubscribeIfOwed/g), { [P_AND]: 6 }),
       hostCount: is(per(hostRe), { [P_RU]: 1 }),
-      httpClientCount: count(AND, 'HttpClient(') === 1,
+      httpClientCount: (AND.match(/\bHttpClient\s*\(/g) || []).length === 1 && (AND.match(/\bHttpClient\b/g) || []).length === 3,
+      syncSend: !/\bSend\s*\(/.test(AND),
       httpMethodCount: count(AND, 'HttpMethod') === 1,
-      asyncCalls: JSON.stringify(AND.match(/\b\w+Async\(/g)) === JSON.stringify(['RequestPermissionAsync(', 'SendAsync(']),
+      asyncCalls: JSON.stringify(AND.match(/\b\w+Async\b/g)) === JSON.stringify(['RequestPermissionAsync', 'RequestPermissionAsync', 'SendAsync']),
+      urlCount: is(per(/PushUnsubRules\s*\.\s*url\b/g), { [P_AND]: 1 }),
+      bodyCount: is(per(/PushUnsubRules\s*\.\s*body\b/g), { [P_AND]: 1 }),
+      optInCount: is(per(/\bOptIn\b/g), { [P_AND]: 1, [P_IOS]: 1 }),
+      optOutCount: is(per(/\bOptOut\b/g), { [P_AND]: 1, [P_IOS]: 1 }),
+      applyCount: is(per(/\bapplyPushProviderPreference\b/g), { 'Spixi/Pages/Settings/SettingsPage.xaml.cs': 1, [P_AND]: 2,
+        'Spixi/Platforms/MacCatalyst/SPushService.cs': 1, 'Spixi/Platforms/Windows/SPushService.cs': 1, [P_IOS]: 2 }),
+      subIdCount: is(per(/PushSubscription\s*\.\s*Id\b/g), { [P_AND]: 1 }),
+      subTokenCount: is(per(/PushSubscription\s*\.\s*Token\b/g), { [P_AND]: 1 }),
+      lowerHost: is(per(/onesignal/g), { [P_RU]: 1 }),
+      unsubFields: JSON.stringify(Object.fromEntries(UNSUB_FIELDS.map((w) => [w, (AND.match(new RegExp('\\b' + w + '\\b', 'g')) || []).length])))
+        === JSON.stringify({ unsubBusy: 5, unsubLastMs: 3, unsubDeferred: 4, unsubHooked: 3, unsubHttp: 2, unsubSync: 6 }),
       noLogcat: unsubText.length > 0 && !/Console\.|Android\.Util\.Log|Debug\.Write|Trace\./.test(unsubText),
     };
-    row('a11', 'the held texts (applyPushProviderPreference, the unsubscribe fields and method, initialize, registerEarly) by SHA-256, and the exact counts over Spixi/ of ConsentGiven/Required, pushUnsubDone, KEY_PUSH_UNSUB_DONE, sendUnsubscribeIfOwed, the OneSignal host, and in the Android push file HttpClient(, HttpMethod, the …Async( calls, no logcat write', a11);
+    row('a11', 'the held texts (applyPushProviderPreference, the unsubscribe fields and method, initialize, registerEarly) by SHA-256, and the exact counts over Spixi/ of ConsentGiven/Required, pushUnsubDone, KEY_PUSH_UNSUB_DONE, sendUnsubscribeIfOwed, the OneSignal host (and the lower-case word onesignal), PushUnsubRules.url / .body, OptIn, OptOut, applyPushProviderPreference, PushSubscription.Id / .Token, and in the Android push file HttpClient, HttpMethod, the …Async tokens, no sync Send, the uses of the six unsubscribe fields, no logcat write', a11);
   }
 
   /* a9 the files this batch must not touch */

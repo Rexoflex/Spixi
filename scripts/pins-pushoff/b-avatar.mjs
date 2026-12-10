@@ -11,11 +11,12 @@
  * value. In it: setAvatarFor(A, <hostile>) and setAvatarFor(B, <a real 1x1 PNG>) BEFORE the rows, the rows carry "" as their
  * avatar argument; later setAvatarFor(B, <hostile>) over B's drawn picture. The ten hostile values: javascript:alert(1) ·
  * http://evil.example/a.png · https://evil.example/a.png · //evil.example/a.png · file:///data/data/x/a.png · data:text/html,<script>1</script> ·
- * data:image/svg+xml,<svg …/> · ../../x.png · x" onerror="1 · '><img src=x>; and 21 near misses of AVATAR_URI_RE, each one part away
+ * data:image/svg+xml,<svg …/> · ../../x.png · x" onerror="1 · '><img src=x>; and 26 near misses of AVATAR_URI_RE, each one part away
  * from a valid value (see HOSTILE): the `^` (a remote head before a valid tail: caretBypass; a leading space / newline), the `$` (a bad
  * tail behind a valid head: dollarBypass), the media-type list (a base64 SVG, bmp, a parameter after the type), no `i` flag (the scheme,
  * the type, `;BASE64,` in capitals), `;base64,` missing or `;base64;`, the tail (empty; a quote, space, #, %, `-_`; a newline inside
- * and at the end; `=` inside).
+ * and at the end; `=` inside; `-` and `_` apart), the literal head (one character of `data:image/` … `;base64` replaced by another: slashAny,
+ * colonAny, semiAny; an empty media type: typeEmpty).
  *   b1 no leak     — per value: no img gets the value (or its distinctive part) as src — as an attribute, as the property, or as a
  *                    write the spy saw (img.src, setAttribute src / srcset) — no srcset anywhere, no inline style with a url() that
  *                    holds it, no attribute of any element holds it, and the only img src left in the document is the control PNG.
@@ -44,7 +45,8 @@
  *                    (`coversAll`); no `out` / `ref` / `++` of `avatar` (`noOutRef`); `avatarKey` is made from resolvedSender or
  *                    friend.walletAddress only (`keyDef`); and no assignment to `avatar` stands between its declaration
  *                    `string avatar = "";` and the block (`beforeBlock`: the bare identifier `avatar` does not stand in that gap at all,
- *                    so an `out avatar`, a tuple deconstruction or a plain assignment there are all seen).
+ *                    so an `out avatar`, a tuple deconstruction, a plain assignment or a verbatim `@avatar` there are all seen: the test is
+ *                    `/(?<![\w.])avatar(?!\w)/` on the comment-stripped gap).
  *
  * LIMITS. b5 and b6 are a source-text pin: they read text, not behaviour; they cannot see what the compiler sees (a preprocessor
  *   branch, a partial class elsewhere, an alias, an overload); they hold ONLY the two named blocks (avatarForRow's body and the avatar
@@ -109,7 +111,12 @@ const HOSTILE = [
   ['tailSpace', 'data:image/png;base64,ZQFY ZQGY', ['zqfy']],                                            // … a space
   ['tailHash', 'data:image/png;base64,ZQHY#ZQIY', ['zqhy']],                                             // … `#`
   ['tailPercent', 'data:image/png;base64,ZQJY%41ZQKY', ['zqjy']],                                        // … `%`
-  ['tailUrlSafe', 'data:image/png;base64,ZQLY-_ZQMY', ['zqly']],                                         // … the URL-safe alphabet
+  ['tailDash', 'data:image/png;base64,ZQLY-ZQMY', ['zqly']],                                             // … `-` of the URL-safe alphabet
+  ['tailUnderscore', 'data:image/png;base64,ZQSY_ZQTY', ['zqsy']],                                       // … `_` of the URL-safe alphabet
+  ['slashAny', 'data:imageXpng;base64,ZQUY', ['zquy']],                                                  // the literal head: `/` after `image` is another character
+  ['colonAny', 'dataXimage/png;base64,ZQVY', ['zqvy']],                                                  // … `:` after `data`
+  ['semiAny', 'data:image/pngXbase64,ZQWY', ['zqwy']],                                                   // … `;` before `base64`
+  ['typeEmpty', 'data:image/;base64,ZQXY', ['zqxy']],                                                    // … an empty media type
   ['tailNewlineMid', 'data:image/png;base64,ZQNY\nZQOY', ['zqny']],                                      // a newline inside the tail
   ['tailNewlineEnd', 'data:image/png;base64,ZQPY\n', ['zqpy']],                                          // a newline at the end (a JS `$` does not match before it)
   ['tailEqMid', 'data:image/png;base64,ZQQY=ZQRY', ['zqqy']],                                            // `=` inside the tail (`=*` only at the end)
@@ -215,7 +222,7 @@ function sourceRows(h) {
       coversAll: found.length > 0 && ALLOWED.every(([, re]) => found.some((a) => re.test(a))),
       noOutRef: block.length > 0 && !/\b(?:out|ref)\s+(?:var\s+|string\??\s+)?avatar\b/.test(block) && !/(?<![\w.])avatar\s*(?:\+\+|--)/.test(block),
       keyDef: block.length > 0 && count(block, KEYDEF) === 1 && count(block, 'avatarKey =') === 1,
-      beforeBlock: anchors && gap.length > 0 && !/(?<![\w.@])avatar(?!\w)/.test(gap) && assigns(gap).length === 0,
+      beforeBlock: anchors && gap.length > 0 && !/(?<![\w.])avatar(?!\w)/.test(gap) && assigns(gap).length === 0,
     };
     row('b6', 'the avatar block of the row builder (from `prefix = "addThem";` to `avatar = avatarForRow(avatar, resolvedSender);`) makes the group row avatar only from '
       + 'getAvatarPath(<the sender / the friend address>), the placeholder name, the once-per-load oneToOneRowAvatar, Utils.imageToDataUri(avatar) and avatarForRow; '

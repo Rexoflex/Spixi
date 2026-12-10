@@ -286,8 +286,8 @@ namespace Spixi
         }
 
         /* The app's own unsubscribe (PushUnsubRules). Callers: the UI thread (the switch), the node's start thread
-         * (initialize), the HTTP continuation and the connectivity handler. `unsubSync` guards unsubHttp, unsubBusy,
-         * unsubLastMs, unsubHooked, switchUses (a plain long, read and written only under it) and every write of the
+         * (initialize), the HTTP continuation, the connectivity handler and the continuation of the deferred Task.Delay (a
+         * pool thread). `unsubSync` guards unsubHttp, unsubBusy, unsubLastMs, unsubHooked, unsubDeferred, switchUses (a plain long, read and written only under it) and every write of the
          * marker, so a count-up and the marker it clears cannot interleave with an answer. unsubLastMs starts one gap
          * back, so a first automatic try is never held. unsubDeferred = one held automatic trigger waits for its gap. */
         private static readonly object unsubSync = new object(); private static System.Net.Http.HttpClient? unsubHttp;
@@ -296,10 +296,11 @@ namespace Spixi
         /// <summary>Sends OneSignal's opt-out request for this device (ONE PATCH, PushUnsubRules.url / body) when it is
         /// owed and PushUnsubRules.atTrigger allows a try; one call at a time. Only an answer that proves it sets
         /// SNotificationPrefs.pushUnsubDone. While it is owed the connectivity change is hooked, once per process
-        /// (auto = true: held for GapMs after the last try); the switch and the start pass auto = false. Never throws;
+        /// (auto = true, like the deferred call: held for GapMs after the last try); the switch, the start and the re-ask of an
+        /// answer pass auto = false. Never throws;
         /// never touches consent or the SDK's opt-in state. A fixed User-Agent, so the platform's default (with the device
-        /// model and the OS build) is not sent; no redirect is followed and no cookie kept, so the body and a proof come only
-        /// from OneSignal's own answer. Logs fixed words, the status and an exception's TYPE name only, never the id, the
+        /// model and the OS build) is not sent; no redirect is followed and no cookie kept, so the body goes only to OneSignal's
+        /// host and a proof comes only from its answer. Logs fixed words, the status and an exception's TYPE name only, never the id, the
         /// token, the url, the body or an exception's text: the two [NOTIFDIAG] lines in developer builds only, the error
         /// line always.</summary>
         private static void sendUnsubscribeIfOwed(bool auto)
@@ -317,8 +318,9 @@ namespace Spixi
                     long now = System.Environment.TickCount64;
                     SPIXI.PushUnsubStep go = url == null || body == null ? SPIXI.PushUnsubStep.None : SPIXI.PushUnsubRules.atTrigger(enabled, done, ready, online, unsubBusy, auto, now - unsubLastMs, id, token);
                     if (!enabled && !done && !unsubHooked) { Microsoft.Maui.Networking.Connectivity.Current.ConnectivityChanged += (o, a) => sendUnsubscribeIfOwed(true); unsubHooked = true; }
-                    // a held automatic trigger runs once more, one gap later; it cannot loop: it is held again only when a try ran
-                    // less than GapMs before it, and a call that is not held sends or stops
+                    // a held automatic trigger runs once more, one gap later; it cannot loop: a deferred call is held again only
+                    // while a try is in flight or ran less than GapMs before it, every try ends within the client's time-out, and a
+                    // call that is not held sends or stops
                     if (go == SPIXI.PushUnsubStep.Later && !unsubDeferred) { unsubDeferred = true; System.Threading.Tasks.Task.Delay((int)SPIXI.PushUnsubRules.GapMs).ContinueWith(t => { lock (unsubSync) unsubDeferred = false; sendUnsubscribeIfOwed(true); }); }
 #if SPIXI_DEV_COEXIST
                     if (go != SPIXI.PushUnsubStep.Send && !auto && !enabled && !done) Logging.info("[NOTIFDIAG] push unsubscribe owed, not sent");

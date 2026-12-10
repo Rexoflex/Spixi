@@ -1,7 +1,8 @@
 // The Android push unsubscribe — PushUnsubRules of Spixi/Utils/PushUnsubRules.cs, EXECUTED. The cases come from the two tables
 // of docs/contract-pushoff.md § 4.1 (and the Later step of review round 1), not from the code: atTrigger row by row (each input
 // on its own, from a state where every other input allows a try), an automatic trigger within the gap (Later when the gap alone
-// holds, None when another condition fails too; the switch and the start never held), the gap at its edges, atAnswer row by row
+// holds, and when a call is in flight; None when another condition fails too; the switch and the start never held, and a call
+// in flight gives them None), the gap at its edges, atAnswer row by row
 // (moved Off / moved On / 2xx / 404 and 410 / a 3xx / every other status), the exact url and body texts, and every refusal class of url (an id with a slash, a
 // dot-dot, a query mark, 35 and 37 characters, a non-hex letter, a bad app id) and of body (a token with a quote, a
 // backslash, a space, a control character, empty, 4,097 characters).
@@ -48,7 +49,11 @@ public class PushUnsubTests
     public void trigger_offline_is_none() => Assert.AreEqual(None, trig(online: false), "offline: it stays owed, no try");
 
     [TestMethod]
-    public void trigger_busy_is_none() => Assert.AreEqual(None, trig(busy: true), "one call at a time");
+    public void trigger_busy_is_none()
+    {
+        Assert.AreEqual(None, trig(busy: true), "one call at a time: the switch and the start are not deferred");
+        Assert.AreEqual(None, trig(busy: true, since: PushUnsubRules.GapMs * 10), "one call at a time, the gap passed");
+    }
 
     [TestMethod]
     public void trigger_auto_within_the_gap_is_later()
@@ -71,9 +76,26 @@ public class PushUnsubTests
         Assert.AreEqual(None, trig(auto: true, done: true), "held, and proven");
         Assert.AreEqual(None, trig(auto: true, ready: false), "held, and the SDK not up");
         Assert.AreEqual(None, trig(auto: true, online: false), "held, and offline");
-        Assert.AreEqual(None, trig(auto: true, busy: true), "held, and a call in flight");
         Assert.AreEqual(None, trig(auto: true, id: ""), "held, and no server id");
         Assert.AreEqual(None, trig(auto: true, token: null), "held, and no token");
+    }
+
+    [TestMethod]
+    public void trigger_auto_with_a_call_in_flight_is_later()
+    {
+        Assert.AreEqual(Later, trig(auto: true, busy: true, since: PushUnsubRules.GapMs * 10), "a call in flight, the gap passed: later");
+        Assert.AreEqual(Later, trig(auto: true, busy: true, since: 0), "a call in flight, the gap not passed: later");
+    }
+
+    [TestMethod]
+    public void trigger_auto_busy_and_another_failing_is_none()
+    {
+        Assert.AreEqual(None, trig(auto: true, busy: true, enabled: true), "in flight, and On");
+        Assert.AreEqual(None, trig(auto: true, busy: true, done: true), "in flight, and proven");
+        Assert.AreEqual(None, trig(auto: true, busy: true, ready: false), "in flight, and the SDK not up");
+        Assert.AreEqual(None, trig(auto: true, busy: true, online: false), "in flight, and offline");
+        Assert.AreEqual(None, trig(auto: true, busy: true, id: ""), "in flight, and no server id");
+        Assert.AreEqual(None, trig(auto: true, busy: true, token: null), "in flight, and no token");
     }
 
     [TestMethod]
@@ -81,6 +103,7 @@ public class PushUnsubTests
     {
         Assert.AreEqual(60000L, PushUnsubRules.GapMs, "the gap is 60 s");
         Assert.AreEqual(Send, trig(auto: true, since: PushUnsubRules.GapMs), "an automatic trigger exactly one gap after the last try");
+        Assert.AreEqual(Send, trig(auto: true, since: PushUnsubRules.GapMs + 1), "an automatic trigger 1 ms after the gap");
         Assert.AreEqual(Send, trig(auto: true, since: PushUnsubRules.GapMs * 10), "an automatic trigger long after the last try");
     }
 
@@ -131,7 +154,7 @@ public class PushUnsubTests
     [TestMethod]
     public void answer_any_other_status_is_none()
     {
-        foreach (int s in new[] { 0, -1, 100, 199, 300, 301, 304, 400, 401, 403, 405, 409, 429, 500, 502, 503, 504 })
+        foreach (int s in new[] { 0, -1, 100, 199, 300, 301, 304, 400, 401, 403, 405, 409, 411, 429, 500, 502, 503, 504 })
             Assert.AreEqual(None, PushUnsubRules.atAnswer(s, false, false), "not proven: status " + s);
     }
 
@@ -173,6 +196,35 @@ public class PushUnsubTests
     }
 
     [TestMethod]
+    public void url_refuses_a_hex_digit_at_a_dash()
+    {
+        Assert.IsTrue(PushUnsubRules.url(App, Id.Replace("-", "") + "abcd") == null, "36 hex digits, no dash");
+        foreach (int at in new[] { 8, 13, 18, 23 })
+            Assert.IsTrue(PushUnsubRules.url(App, idWith(at, 'a')) == null, "a hex digit in place of the dash at " + at);
+    }
+
+    [TestMethod]
+    public void url_refuses_a_non_ascii_digit()
+    {
+        Assert.IsTrue(PushUnsubRules.url(App, idWith(0, '\u0663')) == null, "an Arabic-Indic digit three");
+        Assert.IsTrue(PushUnsubRules.url(App, idWith(35, '\uFF11')) == null, "a fullwidth digit one");
+    }
+
+    [TestMethod]
+    public void url_refuses_a_fullwidth_hex_letter()
+    {
+        Assert.IsTrue(PushUnsubRules.url(App, idWith(0, '\uFF21')) == null, "a fullwidth A");
+        Assert.IsTrue(PushUnsubRules.url(App, idWith(35, '\uFF26')) == null, "a fullwidth F");
+    }
+
+    [TestMethod]
+    public void url_refuses_a_36_character_app_id_that_is_not_a_uuid()
+    {
+        Assert.IsTrue(PushUnsubRules.url(new string('x', 36), Id) == null, "36 x");
+        Assert.IsTrue(PushUnsubRules.url(new string('a', 36), Id) == null, "36 hex digits, no dash");
+    }
+
+    [TestMethod]
     public void url_refuses_a_bad_app_id()
     {
         Assert.IsTrue(PushUnsubRules.url("", Id) == null, "an empty app id");
@@ -208,6 +260,16 @@ public class PushUnsubTests
     {
         Assert.IsTrue(PushUnsubRules.body("") == null, "an empty token");
         Assert.IsTrue(PushUnsubRules.body(null) == null, "no token");
+    }
+
+    /** Each side of each allowed range: the edge characters pass, their neighbours outside the ranges are refused. */
+    [TestMethod]
+    public void body_token_edges()
+    {
+        foreach (char c in new[] { 'A', 'Z', 'a', 'z', '0', '9', '_', ':', '-' })
+            Assert.IsTrue(PushUnsubRules.body("ab" + c + "cd") != null, "allowed: " + c);
+        foreach (char c in new[] { '@', '[', '`', '{', '/', ';', '.', '+', '=', '\u00E9', '\u042F', '\uFF21', '\u0663' })
+            Assert.IsTrue(PushUnsubRules.body("ab" + c + "cd") == null, "refused: U+" + ((int)c).ToString("X4"));
     }
 
     [TestMethod]

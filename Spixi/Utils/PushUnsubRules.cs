@@ -10,11 +10,14 @@ public static class PushUnsubRules
 {
     public const long GapMs = 60000;   // an automatic trigger (the phone online again) waits this long after the last try
 
-    /** Send only when: Off, not yet proven, the SDK up, online, no call in flight, a server id (a UUID; "" = none yet), a token
-     *  of the allowed characters, and not an automatic trigger within GapMs of the last try — that alone gives Later (try
-     *  again one gap later); any other failing condition gives None. */
+    /** Send only when: Off, not yet proven, the SDK up, online, a server id (a UUID; "" = none yet), a token of the allowed
+     *  characters, no call in flight, and not an automatic trigger within GapMs of the last try. When all but the last two
+     *  hold, an automatic trigger with a call in flight or within the gap gives Later (try again one gap later); a call in
+     *  flight gives None to the switch and the start (a stale answer asks again by itself); any other failing condition gives
+     *  None. */
     public static PushUnsubStep atTrigger(bool enabled, bool done, bool ready, bool online, bool busy, bool auto, long sinceLastMs, string? id, string? token) =>
-        !enabled && !done && ready && online && !busy && isUuid(id) && isToken(token) ? (auto && sinceLastMs < GapMs ? PushUnsubStep.Later : PushUnsubStep.Send) : PushUnsubStep.None;
+        !enabled && !done && ready && online && isUuid(id) && isToken(token)
+            ? (auto && (busy || sinceLastMs < GapMs) ? PushUnsubStep.Later : busy ? PushUnsubStep.None : PushUnsubStep.Send) : PushUnsubStep.None;
 
     /** moved = the switch is used between the send and the answer: the answer is stale (Off at the answer = ask again). Otherwise only
      *  OneSignal's server answer proves it: 2xx (disabled) or 404 / 410 (no such subscription); anything else stays owed. */

@@ -1,6 +1,6 @@
 # Handoff 2026-12-09 pushoff — the Android push opt-out reaches OneSignal; the group avatar value read and pinned
 
-Session `pushoff` (Mission Control `pushoff`; prompt `claude/session-pushoff-prompt.md`). Read this FIRST, then DECISIONS
+Session `pushoff` (Mission Control `pushoff`; prompt `claude/session-pushoff-prompt.md`; it ran 2026-12-09 to 2026-12-12). Read this FIRST, then DECISIONS
 #2431–#2439. Number block: #2431–#2440 (used: #2431–#2439; #2440 stays empty) · lessons L394–L395 (both used) · packet
 P144. The main chat gives the next block and writes the next prompt.
 
@@ -11,7 +11,7 @@ P144. The main chat gives the next block and writes the next prompt.
   into a merge train with `renewkeys` (the two batches both add a `scripts/csh/csh.csproj` line, a smoke registration line
   and record files; the session did not open a pull request, #1546) · merge = Damir (a merge commit, #1505).
 - CI (`redesign-ci`): not run at the time of this commit (it runs on the pull request).
-- Smoke: the observed line and its environment: DECISIONS #2437 (expected `smoke test CLEAN — 8240 pass` = 8223 + 11 `pins-pushoff/a-cs` + 6 `pins-pushoff/b-avatar`) · CSH `pass=1230 fail=0` (= 1191 + 39 `PushUnsubTests`).
+- Smoke: observed **8240 rows: 8239 pass + the late-run timing row `pins-fixb1/f-scrollbar` 1c (green alone, 2 of 2)** on `work/pushoff` @ `2c01925`, 2026-12-12; expected in `redesign-ci`: `smoke test CLEAN — 8240 pass` (= 8223 + 11 `pins-pushoff/a-cs` + 6 `pins-pushoff/b-avatar`; the runs and their trees: DECISIONS #2437) · CSH `pass=1230 fail=0` (= 1191 + 39 `PushUnsubTests`).
 - Checks: `build-shells --check` ✓ · `build-locales --check` ✓ · `cs-syntax-check` 321 files ✓ · `size-check` PASS (R2 /
   R5 / R6) · the two break runners: `breaks-a` 171 breaks (123 on the source pin, 48 on the rules) and `breaks-b` 42, each red for exactly its reason (which run read which tree: #2437). Not run, and why: the other gates of § G2 (the batch changes no `src/**`,
   no string, no icon, no shell).
@@ -84,11 +84,22 @@ for the unsubscribe. We know it by the walk rows `push=0` and `answers=`.
   full smoke ran after the round-1 fixes, before the last readers): a deviation from the fixed order of
   `docs/orchestration.md` § 4, made to save an hour.
 
+- The review of the two PINS took four rounds (nine MAJORs, all in the pins or their breaks; the app C# was closed at
+  round 3 of its scope with no MAJOR in any round). Recorded, not fixed, from round 4: `docs/review-brief-pushoff.md` § 5
+  (a count that misses compound writes of the preference; the store of the preference; when `initialize()` first runs;
+  a combination of loosenings of the shell's avatar check — C#'s `data:` guard holds the value out).
+- After the last reader round the lead changed comment text in the heads of the two pins and records only (#2438).
+
 ## 6 · Lessons (also appended to docs/lessons.md)
 - L394 — a third-party SDK's consent gate is read in its source before a privacy claim rests on it; an unsubscribe that
   must hold after consent is withdrawn is sent by the app and proven by the HTTP answer (#2431, #2432, #2434).
 - L395 — a stored proof that an asynchronous answer sets and a user action clears needs ONE lock around both writes and an
   epoch counter; clear the proof at every use of the switch (#2433).
+
+- No number left in the block (for the main chat's next block): (1) a fix found in one of two sibling pins is carried
+  to the other in the same round; (2) a deliberate break counts only with its REVERT PROOF — with the fix taken out of
+  the pin, the break must no longer be red as planned (three breaks of round 3 were red with the old code too);
+  (3) a pin that counts tokens says in its FIRST version "a token that no count names is not held" (#1735).
 
 ## 7 · Repo commands for Damir (PowerShell, one line at a time)
 ```

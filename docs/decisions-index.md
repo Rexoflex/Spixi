@@ -773,6 +773,6 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2434 🟡 | Found, not changed: with consent withheld the SDK still sends GET requests (question Q-1 for Damir: four options). |
 | #2435 | The pin `pins-pushoff/a-cs` is a tripwire (four methods whole by hash + token counts; mistakes, not hiding) + breaks; the inline smoke pin "#708 [Android]" re-based. |
 | #2436 | Item 2: no value of another user reaches a picture address unchecked (C# holds it; the shell's unchecked row argument is inherited); `pins-pushoff/b-avatar`; three hardening options recorded. |
-| #2437 | The gates and the size (R1 app C# +64 against +45). |
-| #2438 | The #46 verdict. |
+| #2437 | The gates and the size (R1 app C# +64 against +45); which break run read which tree. |
+| #2438 | The #46 verdict: CLEAN at round 4; nine MAJORs, all in the pins or their breaks; the revert proof. |
 | #2439 | Session "pushoff" — the record. |

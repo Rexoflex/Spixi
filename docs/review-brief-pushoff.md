@@ -123,5 +123,73 @@ unproven fix, one is the class of round 2 in the sibling pin (the lead did not c
 One more round = the builders' break runs (about 50 minutes), two fresh Claude Opus readers (about 20 minutes), ONE full
 smoke on the final tree (about 60 minutes). Rounds 4 and 5 are left; not CLEAN at round 5 = stop, push nothing.
 
+## 4e · Round 4 of scopes B and C (the tree `f42c0f5`), and what the lead did after it
+| Round · scope · reader | MAJOR | MINOR | NIT | What it found | What was done |
+|---|---|---|---|---|---|
+| r4 · B · Claude Opus, fresh (`f42c0f5`) | 0 | 2 | 4 | the revert proof holds for every fix it took out and every green edit of round 3 is red; a LIMITS parenthetical was wrong (a new caller of `initialize()` that runs BEFORE the node start is the first call, not a no-op); `providerWrites` misses a compound or tuple write; the store of the preference is not held; the MSBuild sentence; the map order | LIMITS corrected (comment text); the three gaps recorded there with their class; no executable line changed |
+| r4 · C · Claude Opus, fresh (`f42c0f5`) | 0 | 2 | 6 | every revert proof holds, the whole break runner 42 / 42; one LIMITS sentence was false (a combination of loosenings of the literal head CAN admit another scheme: `^[a-z]+:[a-z.]+\/` admits `http:evil.example/png;base64,…` with all rows green; C#'s `data:` guard, held by b5, keeps such a value out); the third SDK window lasts across a restart; wording | the LIMITS sentence and the records corrected (comment text and docs) |
+
+After round 4 the lead changed ONLY comment text in the heads of `a-cs.mjs` and `b-avatar.mjs`, one comment line of
+`breaks-b.mjs`, and records (`git diff f42c0f5 2c01925`: 0 changed lines of the three pin files outside a comment; both
+pins green; breaks c15 and s21 run again). No reader read those sentences (the rule for a correction of a record,
+`lead-work-session` § 4 (8)). The C# files are byte-equal to the tree that the last reader of scope A read (`3e96568` =
+`e108084` for them): SHA-256 `SPushService.cs` (Android) `91a07c53…d0a8cdeb`, `SNotificationPrefs.cs` `0b73433f…38e830f`,
+`PushUnsubRules.cs` `6b8008a8…f7c8c1f`, `PushUnsubTests.cs` `6f563c15…67bae08`.
+
 ## 5 · Verdict
-(written when the loop closes)
+**Verdict: CLEAN at round 4** (scope A closed at its round 3; scopes B and C at their round 4: 0 MAJOR; every MINOR fixed
+or recorded with its reason). DECISIONS 2438.
+Protocol: 3 disjoint read-only auditors (A: the app C# and the security-only pass, Claude Fable 5.2; B: the source pin
+`a-cs`, the harness tests, the break runner, the inline pin, Claude Opus; C: the avatar pin, the records and the walk
+sheet, Claude Opus) → the lead verified each finding against the tree → fixes by the builders → a FRESH reader per round
+and scope. The lead ran on Claude Fable 5.2 (the prompt names Claude Opus) and wrote no app code.
+
+| Round | Reader | MAJOR | MINOR | NIT | Where |
+|---|---|---|---|---|---|
+| r1 | A (Fable 5.2) · B (Opus) · C (Opus) | 0 · 5 · 1 | 5 · 5 · 2 | 3 · 2 · 4 | § 4a, § 4b |
+| r2 | fresh: A (Fable 5.2) · B (Opus) · C (Opus) | 0 · 1 · 0 | 1 · 4 · 2 | 4 · 4 · 4 | § 4b, § 4c |
+| r3 | fresh: A (Fable 5.2) · B (Opus) · C (Opus) | 0 · 1 · 1 | 1 · 4 · 3 | 3 · 5 · 4 | § 4c, § 4d |
+| r4 | fresh: B (Opus) · C (Opus) | 0 · 0 | 2 · 2 | 4 · 6 | § 4e |
+
+## The MAJORs (nine, all in the pins or their breaks; none in app code)
+- **r1 B (5):** the first source pin held the rules statement by statement and passed 14 real mutations of the push file.
+  Fix: the pin is a TRIPWIRE (four methods whole by SHA-256 + exact token counts; its head says: mistakes, not hiding).
+- **r1 C (1):** the avatar pin's hostile values did not depend on the anchors or the type list of the shell's check.
+  Fix: near-miss values (32 at the end) and positive controls.
+- **r2 B (1):** the block finder took the first `{` after a signature: an expression-bodied redirect of a held method
+  stayed green. Fix: the finder fails closed.
+- **r3 B (1):** the three breaks of that fix held a decoy member and were red with the OLD finder too. Fix: the breaks
+  without the decoy, and the REVERT PROOF for every fix of rounds 3 and 4 (the fix out of the pin → its break is no longer
+  red as planned); the reader of round 4 repeated the proof.
+- **r3 C (1):** the same finder fault stood in the sibling pin `b-avatar` (the lead had not carried the fix across).
+  Fix: the same line, break c15 with its revert proof.
+- Lessons (no free number in the block L394–L395; the handoff § 6 gives them to the main chat): a fix in one of two sibling
+  pins is carried to the other in the same round; a break counts only with its revert proof; state the class "what no
+  count names is not held" in the first version of a counting pin.
+
+## Deliberate breaks (mutations)
+`breaks-a`: 171 (123 on the pin, 48 on the rules) · `breaks-b`: 42. Whole runs: `breaks-a` 169 / 169 on the tree of fix
+round 4 (the two last breaks S10, S11 then 2 / 2 by id); `breaks-b` 42 / 42 by the builder and again whole by reader C of
+round 4. Readers' own mutants of the rule file (round 2, scope B): 83, 81 red, 2 equivalent. Survivors at close: 0 known;
+the gaps that the readers of round 4 showed are recorded below.
+
+## Recorded, not fixed (each with its class and the direction of a fix)
+- `a-cs`: `providerWrites` counts the writes spelled `pushProviderEnabled =` — a compound assignment or a tuple write is
+  not counted (direction: count the word per file). The store of the preference (`KEY_PUSH_PROVIDER`, its string, getBool)
+  is not held (direction: hold it like the marker's key). WHEN `initialize()` first runs is not held (direction: count
+  `SPushService.initialize` over the app). The maps are compared in the file walk's order (direction: sort the keys). The
+  OneSignal package version is not held. All five are named in the pin's LIMITS.
+- `b-avatar`: a combination of loosenings of the literal head of `AVATAR_URI_RE` can admit another scheme with all rows
+  green; C#'s `data:` guard (b5) keeps the value out (direction: one held value `http:image/png;base64,…` with a break
+  `^[a-z]+:image\/`). Named in LIMITS.
+- The harness helper `stripCode` (older than this batch) is blind after a comment token inside a quoted interpolation
+  hole; no such hole stands in `Spixi/` today. Named in both heads.
+- App code, records only (scope A round 3; scope B round 3's note): the three microsecond windows, the token outside the
+  allowed set, an answer 404 / 410 after a change of the app id — P144 "Known limits" and the gate row.
+- 🟡 2432 (consent is withdrawn at once) and 🟡 2434 (Q-1: the SDK's GET requests) are Damir's.
+
+## Final numbers
+Suite (cloud twin, `npm ci` → jsdom 29.1.1, `../Ixian-Core` @ `097341a`, .NET SDK 10.0.115, `TZ=America/Los_Angeles`,
+`node --max-old-space-size=4608`): **Full smoke 3 (the final tree `2c01925`, 2026-12-12 22:08–23:12 UTC): 8240 rows, 8239 ✓ and 1 ✗ = the same late-run timing row `pins-fixb1/f-scrollbar` 1c; the module alone right after it: `RESULT pass=7 fail=0`, 2 of 2; the 17 `★ pushoff` rows ✓ and the re-based inline pin "★★ #708 [Android]" ✓. The line `smoke test CLEAN` was therefore not printed by this machine's full run (the same state as train 5, #2411); `redesign-ci` runs the full smoke on the pull request (expected: `smoke test CLEAN — 8240 pass`).** Checks: `build-shells --check` ✓ · `build-locales --check` ✓ ·
+`cs-syntax-check` ✓ · `size-check` PASS · CSH `pass=1230 fail=0` · `pins-pushoff/a-cs` 11 / 11 · `pins-pushoff/b-avatar`
+6 / 6. ⚠ C# UNCOMPILED: `Spixi/Platforms/Android/SPushService.cs`, `Spixi/Meta/SNotificationPrefs.cs`.

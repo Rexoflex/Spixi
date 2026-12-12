@@ -18,7 +18,7 @@
  * BEFORE THE FIRST RUN: b-cs.mjs HOME_BASE_SHA must be filled (the SHA-256 of the base HomePage.xaml.cs, see its head); with the empty
  *   value the key b2.baseFile is red in the CONTROL, and the control fails.
  * LIMITS: the break set is the one written here; a regression nobody wrote here is not covered. The red sets were first TRACED by reading the
- *   component and the C# text, then OBSERVED: the full run of 137 breaks (the control first) is `BREAKS: 137/137 red for exactly their reason`
+ *   component and the C# text, then OBSERVED: the full run of 151 breaks (the control first) is `BREAKS: 151/151 red for exactly their reason` (observed after round 3)
  *   (round 1 of the #46: 108 + the break of every new member, S1-S8 of the readers and the page offer; a wrong prediction was corrected, a pin
  *   hole closed: c10 / c11 by the fallback texts of a1, y6 by the focus of a6; k10, the null-address check of tryStart, was dropped: takeOffer
  *   already refuses a null or empty address, so the mutation is equivalent). A break that turns several rows red says so in `red`, with the reason in
@@ -54,8 +54,7 @@ const T = {
   texts: 'confirmTexts_and_groupText_put_the_name_only_into_the_zero_argument', stray: 'a_translation_with_a_stray_brace_falls_back_to_text_space_name',
   hostile: 'the_dialog_of_a_real_request_carries_a_hostile_nick_literally', logline: 'logLine_is_one_of_four_fixed_lines_for_every_value',
   rule: 'switch_rule_and_the_flags_line', row: 'switch_row_and_flag',
-  offerNone: 'a_request_without_an_offer_for_that_page_and_address_is_not_ours', consumed: 'an_offer_is_consumed_by_one_request',
-  consumedEven: 'an_offer_is_consumed_even_when_the_row_is_not_offered_or_the_latch_is_busy', clearOffer: 'noteOffer_with_an_empty_address_clears_the_offer',
+  offerNone: 'a_request_without_an_offer_for_that_page_and_address_is_not_ours', clearOffer: 'noteOffer_with_an_empty_address_clears_the_offer',
   perPage: 'offers_are_per_page', emptyText: 'an_empty_title_text_or_ok_unlatches_and_never_asks', failed: 'a_failed_run_answers_failed_with_the_name_and_never_a_quiet_unlatch',
   failedTxt: 'failedText_puts_the_name_only_into_the_zero_argument',
   logThrows: 'a_log_that_throws_still_answers_by_the_result',
@@ -84,7 +83,7 @@ const BREAKS = [
     red: { a6: ['clickAgain', 'focusBack', 'groupText', 'noErrorLine', 'usableAgain'] } },
   { id: 'c6', kind: 'pins', pins: BOTH, file: CS, rebuild: 'bundle', why: 'the component shows an error line for an empty failure message of Add again (both hosts)',
     find: "if (!msg) { againBtn.focus(); return; }", replace: "if (!msg) { againBtn.focus(); msg = 'x'; }",
-    red: { a6: ['clickAgain', 'groupText', 'noErrorLine', 'usableAgain'], a9: ['clickAgain', 'groupText', 'quiet'] } },
+    red: { a6: ['clickAgain', 'focusBack', 'groupText', 'noErrorLine', 'usableAgain'], a9: ['clickAgain', 'groupText', 'quiet'] } },
   { id: 'c7', kind: 'pins', pins: BOTH, file: CN, rebuild: 'contact_new', why: 'host 1 arms the 6 s guard of Send for an Add again too (it fails the button 6 s after the click)',
     find: "onAddAgain: (addr, ctrl) => { sendCtrl = ctrl; againCtrl = ctrl; bridge.send('ixian:request:' + addr); },",
     replace: "onAddAgain: (addr, ctrl) => { sendCtrl = ctrl; againCtrl = ctrl; bridge.send('ixian:request:' + addr); sendGuard = setTimeout(() => { sendGuard = null; if (sendCtrl !== ctrl) return; sendCtrl = null; againCtrl = null; try { ctrl.fail('guard'); } catch (_) {} }, 6000); },",
@@ -106,8 +105,8 @@ const BREAKS = [
     red: { a1: ['view'], a8: ['view'] } },
   { id: 'c13', kind: 'pins', pins: BOTH, file: CS, rebuild: 'bundle', why: 'a failed Add again does not restore the card (the button stays in flight; a CASCADE: no new click, no control Send)',
     find: "      (msg) => {\n        restore();\n        if (!msg) { againBtn.focus(); return; }", replace: "      (msg) => {\n        if (!msg) { againBtn.focus(); return; }",
-    red: { a6: ['clickAgain', 'controlSent', 'controlShowsError', 'focusBack', 'groupAgainHidden', 'groupText', 'groupUsable', 'usableAgain'],
-      a9: ['clickAgain', 'controlError', 'groupKept', 'groupText', 'lastClick', 'panelClosed', 'quiet'] } },
+    red: { a6: ['clickAgain', 'controlSent', 'controlShowsError', 'focusBack', 'groupAgainHidden', 'groupGlyphFirst', 'groupText', 'groupUsable', 'usableAgain'],
+      a9: ['clickAgain', 'controlError', 'groupGlyphFirst', 'groupKept', 'groupText', 'lastClick', 'panelClosed', 'quiet'] } },
   { id: 'c14', kind: 'pins', pins: BOTH, file: CS, rebuild: 'bundle', why: 'the click handler throws after the request is sent (a page error in the three built-shell runs)',
     find: "    try { onAddAgain(a, ctrl); } catch { ctrl.fail(''); }", replace: "    try { onAddAgain(a, ctrl); } catch { ctrl.fail(''); }\n    againBtn.noSuchMethodForTheBreak();",
     red: { a14: ['host1', 'host2', 'timer'] } },
@@ -119,7 +118,7 @@ const BREAKS = [
     red: { a3: ['html'], a8: ['lines'] } },
   { id: 'c17', kind: 'pins', pins: BOTH, file: CS, rebuild: 'bundle', why: 'the offer word is mistyped in the component: the row never shows (a CASCADE: no click, no answer)',
     find: "info.offer === 'addagain'", replace: "info.offer === 'addagainX'",
-    red: { a1: ['again', 'line'], a2: ['control'], a3: ['brace', 'dollarAmp', 'dollarMix', 'html', 'none', 'same'], a4: ['exactVerb', 'inflight', 'oneMessage', 'secondClick'], a6: ['clickAgain', 'focusBack', 'groupText', 'usableAgain'], a7: ['oneRequest', 'stillInFlight'], a8: ['again', 'line', 'lines', 'variantControl'], a9: ['clickAgain', 'groupText', 'inflight', 'lastClick', 'oneMessage', 'panelClosed', 'quiet'] } },
+    red: { a1: ['again', 'line'], a2: ['control'], a3: ['brace', 'dollarAmp', 'dollarMix', 'html', 'none', 'same'], a4: ['exactVerb', 'inflight', 'oneMessage', 'secondClick'], a6: ['clickAgain', 'focusBack', 'groupGlyphFirst', 'groupText', 'usableAgain'], a7: ['oneRequest', 'stillInFlight'], a8: ['again', 'line', 'lines', 'variantControl'], a9: ['clickAgain', 'groupGlyphFirst', 'groupText', 'inflight', 'lastClick', 'oneMessage', 'panelClosed', 'quiet'] } },
   { id: 'g1', kind: 'pins', pins: BOTH, file: CN, rebuild: 'contact_new', why: 'the 6 s guard of Send never fires (the control of a7 is not a control any more)',
     find: '}, 6000);', replace: '}, 6000000);',
     red: { a7: ['controlFired', 'oneRequest', 'stillInFlight'] } },   // first run: the control Send stays in flight, so the host is busy and the Add again click sends nothing either (a cascade of one cause)
@@ -133,7 +132,7 @@ const BREAKS = [
     red: { a9: ['clickAgain', 'lastClick', 'oneMessage'], b1: ['handlerHost2', 'verbsFrozen'] } },
   { id: 'h3', kind: 'pins', pins: BOTH, file: HM, rebuild: 'home', why: 'the home shell does not forward the offer word to the contacts view (host 2 never offers; a CASCADE in a9)',
     find: 'contactsView.addKnownAddress(kind, address, nick, checked, offer);', replace: 'contactsView.addKnownAddress(kind, address, nick, checked);',
-    red: { a8: ['again', 'line', 'lines', 'variantControl'], a9: ['clickAgain', 'groupText', 'inflight', 'lastClick', 'oneMessage', 'panelClosed', 'quiet'] } },
+    red: { a8: ['again', 'line', 'lines', 'variantControl'], a9: ['clickAgain', 'groupGlyphFirst', 'groupText', 'inflight', 'lastClick', 'oneMessage', 'panelClosed', 'quiet'] } },
   { id: 'y1', kind: 'pins', pins: BOTH, file: CS, rebuild: 'bundle', why: 'the card sends the request itself when the offer arrives (an auto-click)',
     find: '        again.hidden = false;\n      }\n    }\n    known.hidden = false;', replace: '        again.hidden = false;\n        queueMicrotask(() => againBtn.click());\n      }\n    }\n    known.hidden = false;',
     red: { a2: ['hidden'], a3: ['brace', 'dollarAmp', 'dollarMix', 'html', 'none', 'same'], a4: ['exactVerb', 'noAutoSend', 'oneMessage'], a7: ['oneRequest'], a8: ['lines', 'variantsHidden'],
@@ -162,6 +161,12 @@ const BREAKS = [
   { id: 'y9', kind: 'pins', pins: BOTH, file: CS, rebuild: 'bundle', why: 'the click handler no longer checks the hidden row (a program click on the hidden button sends)',
     find: "if (inFlight || latched || again.hidden || !knownAddress", replace: "if (inFlight || latched || !knownAddress",
     red: { a6: ['controlSent', 'controlShowsError', 'groupHiddenClick'], a9: ['controlError', 'groupKept'] } },
+  { id: 'x10', kind: 'pins', pins: BOTH, file: CS, rebuild: 'bundle', why: 'the reason path of the again ctrl no longer puts the warning glyph first in the error line',
+    find: "err.textContent = String(msg);\n        err.prepend(errGlyph);\n        err.hidden = false;\n        input.focus();", replace: "err.textContent = String(msg);\n        err.hidden = false;\n        input.focus();",
+    red: { a6: ['groupGlyphFirst'], a9: ['groupGlyphFirst'] } },
+  { id: 'x11', kind: 'pins', pins: BOTH, file: CS, rebuild: 'bundle', why: 'the reason path of the again ctrl no longer moves the focus to the address field',
+    find: "err.prepend(errGlyph);\n        err.hidden = false;\n        input.focus();   // the row", replace: "err.prepend(errGlyph);\n        err.hidden = false;\n        // the row",
+    red: { a6: ['groupFocusInput'], a9: ['groupFocusInput'] } },
 
   /* ===== the dev shell (a-card a10-a13) ===== */
   { id: 'd1', kind: 'pins', pins: BOTH, file: DEV, rebuild: 'dev', why: 'the addagain row is gone from the dev shell (nine digits no longer fit: no table row at all)',

@@ -42,6 +42,8 @@
  *   C# side (which answer C# sends when) is csh AddAgainRulesTests and the source pins of b-cs. The host 2 path is the real one of
  *   the existing pins (pins-s18/b-add-contact): the New chat button, the "Add contact" row, "Enter or paste"; a change of that path
  *   makes every host 2 key red together (the key `path`).
+ *   The `latched ||` part of the again guard in the click handler is an untested belt: removing it is equivalent in both hosts (a sent
+ *   Add again closes the panel on host 2 / pops the page on host 1, so no second click reaches the handler with the latch set).
  * Deliberate breaks (#802): scripts/pins-renewkeys/breaks-a.mjs. */
 import { aKit } from '../pins-s11/a-kit.mjs';
 
@@ -184,7 +186,8 @@ export default async function (h) {
     r.again2 = requests(s, k2);
     s.push('onRequestResult', '0', GROUP);
     await sleep(100);
-    r.group = { errShown: !c.err.hidden, errText: c.err.textContent, usable: usable(c), againHidden: c.again.hidden, knownShown: !c.known.hidden, sendDisabled: c.send.disabled };
+    r.group = { errShown: !c.err.hidden, errText: c.err.textContent, usable: usable(c), againHidden: c.again.hidden, knownShown: !c.known.hidden, sendDisabled: c.send.disabled,
+      glyphFirst: !!c.err.firstElementChild && c.err.firstElementChild.classList.contains('c-contacts-add__error-glyph'), focusInput: W.document.activeElement === c.input };
     /* the refusal keeps the known answer: the Send guard still refuses the address (Send, a synthetic click and Enter send nothing) */
     const k4 = s.sent.length;
     c.send.click();
@@ -428,6 +431,8 @@ export default async function (h) {
     groupAgainHidden: g.againHidden === true, groupKnownKept: g.knownShown === true, groupSendDisabled: g.sendDisabled === true,
     groupNothingSent: Array.isArray(g.sent) && g.sent.length === 0,
     groupHiddenClick: Array.isArray(g.hiddenClick) && g.hiddenClick.length === 0,
+    groupGlyphFirst: g.glyphFirst === true,
+    groupFocusInput: g.focusInput === true,
     controlSent: Array.isArray(cc.sent) && cc.sent[0] === REQ(NEW),
     controlShowsError: cc.errShown === true && typeof cc.errText === 'string' && cc.errText.length > 0 && cc.errText !== GROUP,
   });
@@ -453,6 +458,7 @@ export default async function (h) {
     quiet: q2.errHidden === true && q2.errText === '' && q2.usable === true && q2.focusBack === true, clickAgain: Array.isArray(r2.again2) && r2.again2.length === 1 && r2.again2[0] === REQ(ANN),
     groupText: g2.errShown === true && g2.errText === GROUP, controlError: c2.errShown === true && typeof c2.errText === 'string' && c2.errText.length > 0 && c2.errText !== GROUP,
     noAutoSend: r2.reqBefore === 0,
+    groupGlyphFirst: g2.glyphFirst === true, groupFocusInput: g2.focusInput === true,
     groupKept: g2.againHidden === true && g2.knownShown === true && g2.sendDisabled === true && Array.isArray(g2.sent) && g2.sent.length === 0
       && Array.isArray(g2.hiddenClick) && g2.hiddenClick.length === 0,
     lastClick: Array.isArray(t2.reqs) && t2.reqs.length === 1 && t2.reqs[0] === REQ(ANN),

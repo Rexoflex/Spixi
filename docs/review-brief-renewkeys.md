@@ -71,3 +71,13 @@ before the dialog (Core's `isFriendInGroup` is private; the prompt orders the ch
 | BP2 NIT-3 · NIT-4 | a duplicate break (k20 = k55); most locales drop "finish" in the failed text | the duplicate dropped; the wording is a walk note (the meaning holds) |
 
 Cost note before round 3 (lead skill § 4 rule 10): MAJOR per round 2 → 1; each round costs three fresh readers (two Claude Fable 5.2, one Claude Opus, about 10–50 minutes each), the pin-builder's re-proof (about 1.5 hours with the 137+ breaks) and one full smoke (about 60 minutes). Round 3 is in the limit (5); the reader models stay as ruled (#1606).
+
+### Round 3 (2026-12-10; tree `77110e87`; after `smoke test CLEAN — 8244 pass`) — PARTLY READ: the two Claude Fable 5.2 readers (security-only S3, the C# entry C3) stopped at once on the account's Fable limit (resets 2026-12-12 23:00 Europe/Ljubljana); no reader below the named model (#1606). The Claude Opus reader BP3 (page and proof): MAJOR 0 · MINOR 1 · NIT 5
+| Reader | Finding | Disposition |
+|---|---|---|
+| BP3 MINOR-1 | the glyph of the reason line (group / failed text) is not pinned (mutation x10 survived) | fixed: a6 / a9 keys + a break |
+| BP3 NIT-2 | the focus went to the page body after a refusal with a reason | fixed: `input.focus()` in that path (pinned) |
+| BP3 NIT-1 | removing `latched ||` from the again guard is equivalent in both hosts | recorded in the a-card LIMITS |
+| BP3 NIT-3 · NIT-4 | a Send that reaches the dialog through the recorded offer window shows the Send texts after a "no"; after a Failed with the entry gone the known row stays | recorded (the limit of P143; the contract's "a reason keeps the known row") |
+| BP3 NIT-5 | the break runner's head and two stale test names | fixed |
+| S3 · C3 | not read (the Fable limit) | owed: round 3's two Fable 5.2 readers run after the reset, on the tree with these fixes; then the full smoke if code changes again |

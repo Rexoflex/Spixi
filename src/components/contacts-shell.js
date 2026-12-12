@@ -938,6 +938,7 @@ export function createAddContact({
         err.textContent = String(msg);
         err.prepend(errGlyph);
         err.hidden = false;
+        input.focus();   // the row and its button are gone: the field holds the focus, as after a failed Send
       },
     );
     try { onAddAgain(a, ctrl); } catch { ctrl.fail(''); }

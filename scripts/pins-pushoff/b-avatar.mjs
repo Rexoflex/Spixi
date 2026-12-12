@@ -59,13 +59,16 @@
  *   signature and the brace gives an EMPTY extract and every b5 key red, never a pass), the row block by its two anchor lines (each once).
  *   The near misses of AVATAR_URI_RE SAMPLE its parts one at a time (the `^`, the `$`, the type list, the flags, the tail, one character of
  *   the literal head, one deletion of it); a COMBINATION of loosenings of the literal head (several characters made optional or `.` at
- *   once, a `'` added to the tail class) is not held beyond those samples. Such a loosening admits only a value that still has the shape
- *   of a data URI or of a scheme-less relative text (no `http:` / `//` / `file:` head is admitted by any loosening of the head: those
- *   values are held and red); the effect on a real WebView of such a relative text (a file request next to the page) is not tested here.
+ *   once, a `'` together with another loosening) is not held beyond those samples. Such a combination can admit a relative text, and
+ *   it can admit ANOTHER SCHEME or a host in front of `/<type>;base64,` (e.g. a head made `^[a-z]+:[a-z.]+\/` admits
+ *   `http:evil.example/png;base64,AAAA`, which a URL parser resolves to a remote address) with every row here green: the shell rows do
+ *   NOT hold that. What keeps such a value out end to end is C#'s guard, held by b5 (setAvatarFor is sent only for a value that starts
+ *   with `data:`). The effect of such a value on a real WebView is not tested here.
  *   The gap key of b6 reads the comment-stripped text with the harness helper `stripCode`: an identifier written with a Unicode escape
  *   (`\u0061vatar`) is not read as `avatar`, and text after a comment token inside a quoted interpolation hole (`$"{"/*"}"`) is
  *   not seen (the helper is older than this batch). A write to `avatar` in the gap that stands before `if (!message.localSender)`
- *   would reach the avatar argument of OWN rows too (they never enter the held block); a write between that line and the block is
+ *   would reach the avatar argument of OWN rows too (they skip the block's four branches; only the conversion and avatarForRow at its
+ *   end run for them, and a value that does not start with `data:` passes both unchanged); a write between that line and the block is
  *   overwritten on every received-row branch of the block (each of its four branches and the null test assign `avatar`). The hashes hold the text, not what getAvatarPath, imageToDataUri, oneToOneRowAvatar or
  *   Core's LocalStorage do: those bodies are other files and other pins (the base answer: Base58 address in, local path or data: URI
  *   out). A hash is a tripwire: a deliberate change of a held block is re-based by reading the diff, never by copying the new hash.

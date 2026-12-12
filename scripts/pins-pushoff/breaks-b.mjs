@@ -27,7 +27,7 @@ const NEAR = ['bmp', 'caretBypass', 'dollarBypass', 'emptyTail', 'leadNewline', 
 const LABELS = [...ORIGINAL, ...NEAR];
 const PNG_KEYS = ['img', 'srcAttr', 'srcProp', 'writeSeen'];
 const VALID_KEYS = ['gif', 'jpeg', 'padding', 'tailChars', 'webp'];
-/* the expression of the chat shell, and one edit of it: none grows the built file (each is the same length or shorter) */
+/* the expression of the chat shell, and one edit of it: none grows the built file (the expression is the same length or shorter, or the break also trims a comment of the page so that the file does not grow) */
 const RE = 'const AVATAR_URI_RE = /^data:image\\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+=*$/;';
 /* an edit that GROWS the line also trims a comment right above it by the same amount or more: the built file does not grow */
 const TRIM = { file: SRC, find: ' Memory only, never storage. */\n  const avatarByAddr', replace: ' */\n  const avatarByAddr' };

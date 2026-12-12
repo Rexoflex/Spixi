@@ -81,13 +81,19 @@
  *   pieces none of which holds the lower-case `onesignal`; a key string split in two pieces; another network stack under names
  *   the counts do not hold (`WebClient`, sockets, a handler class elsewhere); code outside Spixi/ (Ixian-Core, generated code,
  *   the OneSignal SDK itself); a folder reached through a symbolic link (not walked) and a folder named `bin`, `obj` or
- *   `node_modules` at any depth (skipped; MSBuild would still compile a .cs file in a `node_modules` folder);
+ *   `node_modules` at any depth (skipped; MSBuild leaves out only the project's own top `bin` and `obj`, so it would still compile
+ *   a .cs file in a NESTED `bin` / `obj` folder or in any `node_modules` folder); the OneSignal package version in Spixi.csproj;
  *   what the compiler does with the text (an overload it picks, a partial class elsewhere, a shadow type of the same name).
  *   `stripCode` (the harness helper, older than this batch) loses the text after a comment token inside a quoted interpolation
  *   hole (`$"{"/*"}"`), so "string literals kept" is not true for that construct; no such hole stands in Spixi/ today.
- *   The counts hold the tokens they NAME; a token that no count names is not held. Examples: a new caller of `initialize()` in
- *   another file (its latch makes a second call a no-op), a sync sender through a method group of another type
- *   (`HttpMessageInvoker`), `OneSignal.Login(…)` or a second `OneSignal.Initialize(…)`, the flags of the display handlers.
+ *   The counts hold the tokens they NAME; a token that no count names is not held. Examples: a new caller of `initialize()`
+ *   (a caller that runs AFTER the node start is a no-op at the latch; a caller that runs BEFORE it is then the first call: it sets
+ *   consent from the preference and asks for the permission early — WHEN initialize() first runs is not held here), a sync sender
+ *   through a method group of another type (`HttpMessageInvoker`), `OneSignal.Login(…)` or a second `OneSignal.Initialize(…)`,
+ *   the flags of the display handlers, the STORE of the preference (`KEY_PUSH_PROVIDER`, its string, getBool / setBool: a7 holds
+ *   the property line only). providerWrites counts the writes SPELLED `pushProviderEnabled =`: a compound assignment (`&=`,
+ *   `|=`, `^=`) or a tuple write of it is not counted. The exact maps are compared in the order the file walk gives (the order
+ *   of a Linux file system; on another order a map can turn red with the right counts — it fails closed).
  *   The named checks a1 … a10 hold the order and the place of the named statements, not every path between them.
  * Base hashes (a9): `sha256sum` of the three files of the base tree 279e4c0b (no CR in them). Held texts (a11): made from the tree
  *   of the batch after review round 2 of its C#, by the normal form above.

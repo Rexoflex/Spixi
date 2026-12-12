@@ -96,15 +96,17 @@ source (`OneSignalSDK/onesignal/core/src/main/java/com/onesignal/`):
 - **A third window of microseconds in the SDK itself (inherited since P2):** the SDK's params fetch copies its whole
   config, consent included, and later replaces the live config with the copy
   (`core/internal/config/impl/ConfigModelStoreListener.kt:74-75`, `:115`; the replace is not atomic against a consent write).
-  An Off between the copy and the replace leaves consent given in the SDK, with the switch Off, until the next
-  start of the Spixi process or use of the switch (`initialize()` sets consent only at its first call in a process); the SDK then sends its queue. One fetch per process (it repeats every 30–90 s until
+  An Off between the copy and the replace leaves consent given in the SDK, with the switch Off, until the first
+  `initialize()` (the node start) of a LATER process or a use of the switch: the SDK keeps the consent in its stored config
+  across a restart (`ConfigModel.kt:58-61`), and in one process `initialize()` sets consent again only after a failed
+  permission step; the SDK then sends its queue. One fetch per process (it repeats every 30–90 s until
   it succeeds).
 - **A token with a character outside `A-Z a-z 0-9 _ : -` is never sent:** the unsubscribe then stays owed, and a store build
   writes no line for it (FCM tokens of today hold only these characters).
 - **An answer 404 or 410 is taken as the proof** (OneSignal holds no such subscription under this app id). If the app id
   constant ever changes while the SDK still keeps a subscription id of the old app, the request goes to the new app, the
   answer is 404 and the proof is stored while the old subscription can stay enabled. Not verified: what the SDK does with
-  its stored subscription id at a change of the app id. The app id is a constant of the build (`Config.oneSignalAppId`).
+  its stored subscription id at a change of the app id. The app id is a static field that nothing in `Spixi/` writes (`Config.oneSignalAppId`).
 - **OneSignal's server can switch the SDK's gate off:** every `android_params` answer may carry
   `requires_user_privacy_consent` (`core/internal/config/impl/ConfigModelStoreListener.kt:97`); a `false` there makes the SDK send
   its queue with the switch Off. The device log of 2026-12-09 shows the gate refusing after a start, so the server does not

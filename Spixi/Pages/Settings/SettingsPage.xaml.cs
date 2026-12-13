@@ -263,11 +263,11 @@ namespace SPIXI
             {
                 caps += ",paymentAuth";
             }
-            // ★★ P2 (#708): + pushProvider — ONLY where a push provider exists. Windows and
-            // Mac Catalyst carry a stub SPushService, so a switch there would change nothing
-            // (the W-g rule: a no-op switch is a lie). The shell never renders the row
-            // without this cap.
-            if (SPushService.pushProviderSupported())
+            // ★★ P2 (#708): + pushProvider — ONLY where a push provider exists (Windows and Mac
+            // Catalyst carry a stub SPushService: the W-g rule, a no-op switch is a lie) and with
+            // the switch PushRowFlags ON (PushRowRules: the row is out of v1). The shell never
+            // renders the row without this cap.
+            if (PushRowRules.capGiven(SPushService.pushProviderSupported(), PushRowFlags.On))
             {
                 caps += ",pushProvider";
             }
@@ -331,7 +331,7 @@ namespace SPIXI
             Utils.sendUiCommand(this, "setHintsOff", SHints.off.ToString());   // ★ S11 A (#1262, 🟡 new push): seed the hints switch (True = hints OFF)
             pushPrivacySwitches();   // ★ S8 (#1234): seed the three Privacy switches
             Utils.sendUiCommand(this, "setPhotoAutoDl", SAutoDownload.setting);   // ★ S11 C (#1262, 🟡 new push): seed the auto-download row
-            if (SPushService.pushProviderSupported())
+            if (PushRowRules.capGiven(SPushService.pushProviderSupported(), PushRowFlags.On))
             {
                 Utils.sendUiCommand(this, "setNotifPushProvider", SNotificationPrefs.pushProviderEnabled.ToString());   // P2 (#708): seed the switch
             }
@@ -1079,8 +1079,8 @@ namespace SPIXI
             }
             else if (current_url.StartsWith("ixian:notifPushProvider:", StringComparison.Ordinal))
             {
-                // ★★ P2 (#708): store, APPLY (OptOut/OptIn on the live SDK), then echo the stored
-                // value — the shell's switch settles on what was stored, never on what was asked.
+                // ★★ P2 (#708): store, APPLY (OptOut/OptIn on the live SDK), then echo the stored value (the shell settles on it).
+                if (!PushRowRules.verbTaken(PushRowFlags.On)) { Logging.info(PushRowRules.RefusedLine); return; }   // the row is out: nothing stored, applied or echoed
                 string status = current_url.Substring("ixian:notifPushProvider:".Length);
                 SNotificationPrefs.pushProviderEnabled = status.Equals("on", StringComparison.Ordinal);
                 SPushService.applyPushProviderPreference();

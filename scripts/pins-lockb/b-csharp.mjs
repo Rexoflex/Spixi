@@ -159,7 +159,7 @@ const APP_F = 'Spixi/App.xaml.cs', LOCK_F = 'Spixi/Pages/Launch/LockPage.xaml.cs
 const BASE = {
   app: '1e1245f3c4a683747a8ee766863ee5beb313ac70b438978be9487a1a931e6ed5',    // Spixi/App.xaml.cs
   lock: '20e6d1f3cfe24a53bf361b37b8ec175301ebfd0c782d0504941100703b89a1e5',   // Spixi/Pages/Launch/LockPage.xaml.cs
-  flags: '1d1ba11efbc3c5bb5917d3509513c7d5880ba4a3f428a5602f9138cd27b53018',  // Spixi/Utils/SpixiFlags.cs
+  flags: '1ffff5a1e6427e5c21aec7d0414070709828475577638c89fd92485fa23e99c2',  // Spixi/Utils/SpixiFlags.cs — fixb7 re-base (item 3; `git diff 0152059d -- Spixi/Utils/SpixiFlags.cs` read: `PushRowFlags.read();` in init after `AddAgainFlags.read();`, NetPauseFlags.rowAbsent + its comment name flagPushRow, the PushRowFlags class at the end; the LockbFlags block untouched; was 1d1ba11efbc3…); rule unchanged
 };
 /* FROZEN: sha256 of the masked, whitespace-collapsed CODE of the LockbFlags block (from the first line of its leading comment to its closing brace; comments free) */
 const FLAGS_BLOCK_CODE = 'fc47b9288f1c14ba7508967fedc524a952281a708985605df1243c8b208196c7';

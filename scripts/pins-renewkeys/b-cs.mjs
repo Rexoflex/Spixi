@@ -279,8 +279,8 @@ export default async function (h) {
     outsideIf: iCall > 0 && ifDepth === 0 && !/#if|#else|#elif/.test(init.slice(0, init.indexOf('AddAgainFlags.read();'))),
     namedTwoFiles: same(withName, [SF_F, RU_F].sort()),
     noWriter: writers.length === 0,
-    rowsEnd: rowsText.endsWith('("netpause", NetPauseFlags.PauseKey), ("addagain", AddAgainFlags.OnKey)') && count(rowsText, '("addagain"') === 1,
-    nineRows: count(rowsText, /\("[a-z0-9]+", /g) === 9,
+    rowsEnd: rowsText.endsWith('("netpause", NetPauseFlags.PauseKey), ("addagain", AddAgainFlags.OnKey), ("pushrow", PushRowFlags.OnKey)') && count(rowsText, '("addagain"') === 1,   // re-based: the tenth Developer row pushrow (fixb7, ruling 2405); rule unchanged: addagain the ninth, then pushrow
+    nineRows: count(rowsText, /\("[a-z0-9]+", /g) === 10,
   };
   row('b5', 'SpixiFlags.cs: the AddAgainFlags block (flagAddAgain, default ON, S16PassRules.effectiveFlag, one [FLAGS] line), read once in init right after UnobservedFlags.read(); SwitchRowRules.Rows ends with netpause, addagain', b5);
 

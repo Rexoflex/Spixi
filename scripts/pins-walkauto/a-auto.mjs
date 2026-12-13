@@ -26,6 +26,7 @@
  *                  Re-based by renewkeys: the card has a ninth row not set by the walk script, `addagain` (flagAddAgain, "Add again" on the
  *                  Add contact card; the batch changes no file of scripts/device/**): NOT_AUTO holds three names and the derived counts
  *                  (6 + NOT_AUTO.length) read nine switch rows in dev.html and in SwitchRowRules.Rows; the 20 rows of the table stay.
+ *                  Re-based by fixb7: a tenth row not set by the walk script, `pushrow` (flagPushRow); NOT_AUTO holds four names, the counts read ten.
  *   w2 shapes    — $script:AutoShapes: the 11 keys in the contract's order with their triggers; each text's fixed words and its {fields} =
  *                  the literals of the C# builder that writes the line (S16PassRules.flagsLine, S17Rules.flagLine, S17MomentRules.flagLine,
  *                  S11MediaRules.fileSizeFlagLine, S20GRules.flagLine, V1AMRules.flagLineIxiHelp / flagLineHints, SafetyRules.flagsLine,
@@ -182,7 +183,7 @@ export default async function (h) {
   const swText = (() => { const i = dev.indexOf('const SWITCH_ROWS = ['); return i < 0 ? '' : dev.slice(i, dev.indexOf('];', i)); })();
   const swRows = [...swText.matchAll(/\['([a-z0-9]+)', '((?:[^'\\]|\\.)*)'\]/g)].map((m) => [m[1], m[2]]);
   const order = mfd.indexOf("rows.push(['winappmarker'") > 0 && mfd.indexOf('SWITCH_ROWS.forEach(') > mfd.indexOf("rows.push(['winappmarker'");
-  const NOT_AUTO = ['unobservedlimit', 'netpause', 'addagain'];   // merge train 5: card rows the walk script does not set (see w1 above); renewkeys: the ninth row `addagain` (the counts 6 + NOT_AUTO.length now read nine card rows after the six)
+  const NOT_AUTO = ['unobservedlimit', 'netpause', 'addagain', 'pushrow'];   // merge train 5: card rows the walk script does not set (see w1 above); renewkeys: the ninth row `addagain` (the counts 6 + NOT_AUTO.length now read nine card rows after the six); fixb7: the tenth row `pushrow` (flagPushRow, the OneSignal row out of v1; no file of scripts/device/** changed), so the counts read ten
   const notAutoOnce = (names) => NOT_AUTO.every((n) => names.filter((x) => x === n).length === 1);
   const want20 = [...devRows, ...swRows.filter(([n]) => !NOT_AUTO.includes(n))];
   const srr = rd('Spixi/Utils/SwitchRowRules.cs');

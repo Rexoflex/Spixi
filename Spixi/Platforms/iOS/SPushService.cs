@@ -146,6 +146,9 @@ namespace Spixi
                     }
 
                     isInitialized = true;
+                    // a STORED Off while the row is out (PushRowRules): the existing On path opts the SDK in again (isInitialized
+                    // is set, so it calls OptIn, never initialize()), on the main thread like its Settings caller
+                    if (SPIXI.PushRowRules.optInAtStart(SPIXI.PushRowFlags.On, SPIXI.Meta.SNotificationPrefs.pushProviderStored)) MainThread.BeginInvokeOnMainThread(applyPushProviderPreference);
 
                     if (clearNotificationsAfterInit)
                     {

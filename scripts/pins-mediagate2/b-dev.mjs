@@ -24,8 +24,8 @@
  *   are bad arguments; rules unchanged.
  * LIMITS: jsdom lays nothing out (no row is measured or seen); the labels are compared as text; C#'s side (which values it
  *   sends) is b-cs and csh SwitchRowTests. Deliberate breaks (#802): scripts/pins-mediagate2/breaks-b.mjs. */
-const NAMES = ['mediaautoword', 'mediasettings', 'mediaresend', 'memcollect', 'cachetrim', 'invskipblock', 'unobservedlimit', 'netpause', 'addagain']; // renewkeys re-base: the ninth row, appended last
-const KEYS = ['flagMediaAutoWord', 'flagMediaSettingsWord', 'flagMediaWordResend', 'flagMemCollect', 'flagCacheTrim', 'flagInvSkipBlock', 'flagUnobservedRateLimit', 'flagNetPause', 'flagAddAgain']; // renewkeys re-base: the ninth key
+const NAMES = ['mediaautoword', 'mediasettings', 'mediaresend', 'memcollect', 'cachetrim', 'invskipblock', 'unobservedlimit', 'netpause', 'addagain', 'pushrow']; // re-based: the tenth Developer row pushrow (fixb7, ruling 2405); rule unchanged. Before: renewkeys re-base: the ninth row, appended last
+const KEYS = ['flagMediaAutoWord', 'flagMediaSettingsWord', 'flagMediaWordResend', 'flagMemCollect', 'flagCacheTrim', 'flagInvSkipBlock', 'flagUnobservedRateLimit', 'flagNetPause', 'flagAddAgain', 'flagPushRow']; // renewkeys re-base: the ninth key; re-based: the tenth Developer row pushrow (fixb7, ruling 2405); rule unchanged: the tenth
 const SAFETY = ['safeappid', 'safestorage', 'safepick', 'nativeconfirm', 'historylock', 'winappmarker'];
 const BOOT_MS = 60000, STEP_MS = 10000;
 
@@ -100,7 +100,7 @@ export default async function (h) {
       d2.safetyStates = safetyKept(s);
       d2.noRow = s.named(NAMES).length === 0;
 
-      const DIG = '1,0,1,0,0,1,0,1,1', // renewkeys re-base: nine values
+      const DIG = '1,0,1,0,0,1,0,1,1,0', // re-based: the tenth Developer row pushrow (fixb7, ruling 2405); rule unchanged: ten values
          want = DIG.split(',').map((x) => String(x === '1'));
       s.push('setFlagsDevSafety', SAFE_ARG, DIG);
       d3.rows = await until(() => s.named(NAMES).length === NAMES.length, STEP_MS);
@@ -157,15 +157,15 @@ export default async function (h) {
       await until(() => s2.d.querySelector('.c-dev-flags [data-flag="v1hints"]'), STEP_MS);
       const bad = {};
       /* renewkeys re-base: nine values are good now; eight (one below) and ten (one above) are bad, with the 2 among nine */
-      for (const w of ['0,1', '1,1,1,1,1,1,1,1', '2,1,1,1,1,1,1,1,1', '1,1,1,1,1,1,1,1,1,1', '']) {
+      for (const w of ['0,1', '1,1,1,1,1,1,1,1,1', '2,1,1,1,1,1,1,1,1,1', '1,1,1,1,1,1,1,1,1,1,1', '']) {   // re-based: the tenth Developer row pushrow (fixb7, ruling 2405); rule unchanged: nine and eleven bad, the 2 among ten
         /* a good push first, so the bad one has something to change: the wait is for the rows to go, not for the safety rows */
-        s2.push('setFlagsDevSafety', SAFE_ARG, '1,1,1,1,1,1,1,1,1');
+        s2.push('setFlagsDevSafety', SAFE_ARG, '1,1,1,1,1,1,1,1,1,1');
         const shown = await until(() => s2.named(NAMES).length === NAMES.length, STEP_MS);
         s2.push('setFlagsDevSafety', SAFE_ARG, w);
         bad[JSON.stringify(w)] = shown && await until(() => s2.named(NAMES).length === 0, STEP_MS) && safetyKept(s2);
       }
       d5.badSecond = Object.values(bad).every(Boolean) || JSON.stringify(bad);
-      s2.push('setFlagsDevSafety', SAFE_ARG, '1,1,1,1,1,1,1,1,1');
+      s2.push('setFlagsDevSafety', SAFE_ARG, '1,1,1,1,1,1,1,1,1,1');
       d5.goodFirst = await until(() => s2.named(NAMES).length === NAMES.length, STEP_MS);
       s2.push('setFlagsDevSafety', SAFE_ARG);
       d5.oneArgLater = await until(() => s2.named(NAMES).length === 0, STEP_MS) && safetyKept(s2);

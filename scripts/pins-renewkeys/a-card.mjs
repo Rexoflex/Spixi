@@ -64,7 +64,7 @@ const NICKS = [['dollarAmp', '$&x'], ['dollarMix', "$1 $` $'"], ['brace', '{name
 /* the dev shell */
 const DEV_NAME = 'addagain';
 const DEV_LABEL = 'Add contact: "Add again" on the already-in-your-contacts card (delete + add after a native confirmation) — flagAddAgain (next start)';
-const DEV_OTHERS = ['mediaautoword', 'mediasettings', 'mediaresend', 'memcollect', 'cachetrim', 'invskipblock', 'unobservedlimit', 'netpause'];
+const DEV_OTHERS = ['mediaautoword', 'mediasettings', 'mediaresend', 'memcollect', 'cachetrim', 'invskipblock', 'unobservedlimit', 'netpause', 'pushrow'];   // re-based: the tenth Developer row pushrow (fixb7, ruling 2405); rule unchanged: ten digits, addagain the ninth, pushrow the tenth
 const BOOT_MS = 60000, STEP_MS = 10000;
 
 export default async function (h) {
@@ -322,7 +322,7 @@ export default async function (h) {
     const btn = (n) => d.querySelector('.c-dev-flags [data-flag="' + n + '"]');
     const state = (n) => { const b = btn(n); return b ? b.getAttribute('aria-checked') : 'absent'; };
     const SAFE = '1,0,1,1,0,1';
-    const NINE = '1,1,1,1,1,1,1,1,1';
+    const NINE = '1,1,1,1,1,1,1,1,1,1';   // re-based: the tenth Developer row pushrow (fixb7, ruling 2405); rule unchanged (ten values; the name kept)
     if (!ready) {
       for (const o of [e1, e2, e3, e4]) o.boot = 'the dev shell did not boot within ' + BOOT_MS + ' ms';
     } else {
@@ -332,7 +332,7 @@ export default async function (h) {
 
       /* a13: each bad second argument after a good one shows no table row */
       const bad = {};
-      for (const w of ['1,1,1,1,1,1,1,1', '1,1,1,1,1,1,1,1,1,1', '1,1,1,1,1,1,1,1,2', '1,1,1,1,1,1,1,1,x', '1,1,1,1,1,1,1,,1', '', null]) {
+      for (const w of ['1,1,1,1,1,1,1,1,1', '1,1,1,1,1,1,1,1,1,1,1', '1,1,1,1,1,1,1,1,1,2', '1,1,1,1,1,1,1,1,1,x', '1,1,1,1,1,1,1,1,,1', '', null]) {   // re-based: the tenth Developer row pushrow (fixb7, ruling 2405); rule unchanged: nine and eleven values
         push('setFlagsDevSafety', SAFE, NINE);
         const shown = await until(() => btn(DEV_NAME), STEP_MS);
         push('setFlagsDevSafety', SAFE, w);
@@ -342,11 +342,11 @@ export default async function (h) {
       e4.noRow = Object.values(bad).every(Boolean) || JSON.stringify(bad);
 
       /* a10 / a11 */
-      push('setFlagsDevSafety', SAFE, '1,1,1,1,1,1,1,1,0');
+      push('setFlagsDevSafety', SAFE, '1,1,1,1,1,1,1,1,0,1');
       e1.row = await until(() => btn(DEV_NAME), STEP_MS);
       const all = [...d.querySelectorAll('.c-dev-flags [data-flag]')].map((b) => b.dataset.flag);
-      e1.ninth = all[all.length - 1] === DEV_NAME && all[all.length - 2] === 'netpause' && all[all.length - 3] === 'unobservedlimit';
-      e1.nineRows = DEV_OTHERS.concat([DEV_NAME]).every((n) => all.includes(n)) && all.filter((n) => DEV_OTHERS.concat([DEV_NAME]).includes(n)).length === 9;
+      e1.ninth = all[all.length - 1] === 'pushrow' && all[all.length - 2] === DEV_NAME && all[all.length - 3] === 'netpause' && all[all.length - 4] === 'unobservedlimit';   // re-based: the tenth Developer row pushrow (fixb7, ruling 2405); rule unchanged
+      e1.nineRows = DEV_OTHERS.concat([DEV_NAME]).every((n) => all.includes(n)) && all.filter((n) => DEV_OTHERS.concat([DEV_NAME]).includes(n)).length === 10;
       const b = btn(DEV_NAME);
       const rowEl = b && b.closest('[data-row="switch"]');
       const l = rowEl && rowEl.querySelector('.c-settings__row-label');
@@ -354,12 +354,12 @@ export default async function (h) {
       e1.aria = !!b && b.getAttribute('aria-label') === DEV_LABEL;
       e1.switch = !!b && b.getAttribute('role') === 'switch' && b.type === 'button';
       e2.ninthOff = state(DEV_NAME) === 'false' && DEV_OTHERS.every((n) => state(n) === 'true');
-      push('setFlagsDevSafety', SAFE, '0,0,0,0,0,0,0,0,1');
+      push('setFlagsDevSafety', SAFE, '0,0,0,0,0,0,0,0,1,0');
       await until(() => state(DEV_NAME) === 'true', STEP_MS);
       e2.ninthOn = state(DEV_NAME) === 'true' && DEV_OTHERS.every((n) => state(n) === 'false');
 
       /* a12: from false, tap twice */
-      push('setFlagsDevSafety', SAFE, '1,1,1,1,1,1,1,1,0');
+      push('setFlagsDevSafety', SAFE, '1,1,1,1,1,1,1,1,0,1');
       await until(() => state(DEV_NAME) === 'false', STEP_MS);
       const taps = [];
       for (const want of ['1', '0']) {

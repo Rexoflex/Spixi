@@ -85,16 +85,28 @@ A later READABLE copy of the same message id is not a duplicate any more (no emp
 ## 1d · Exceptions and known limits (recorded after #46 round 1)
 - **Not behind the switch:** the wider reserved id (`SystemLineRules.isReservedId`: a peer's `chat` / `chatStream` with a
   9-byte id starting with 8 is dropped) holds also with `flagOpenFail` OFF. The shell's id gate is unconditional, so the
-  drop must be too (a hole-closing part in the style of #1321 / #1467; a real Spixi id is a 16-byte GUID). Everything
-  else: OFF = the base path, line for line.
+  drop must be too (a hole-closing part in the style of #1321 / #1467; a real Spixi id is a 16-byte GUID). Also not behind
+  the switch: the read-receipt line (`SingleChatPage.xaml.cs:7311`) — a peer's payment, file, call or app row sent with a
+  9-byte `08…` id gets no `msgRead` (the peer only harms itself). Everything else: OFF = the base path, line for line.
 - **"Failed" includes an encryption code outside the enum:** `MessageCrypto.decrypt` answers null for it, so the base
   read the payload as plaintext under a contact's address (inherited, Core `1ca0c6c`); with the switch ON it is handled as
   unreadable (no honest client sends such a code). Core ask in P145 and the BE addendum.
-- **Core acts on a failed packet before the app sees it** (inherited): `msgDelete` (no signature test for a non-bot) and
-  `msgReaction` run in Core; the app's UI half of them (the push to the open chat) no longer runs for a failed packet, so an
-  open chat shows the old state until it is opened again. Root cause Core's (`n-20261202-core-continues-after-decrypt-fail`).
+- **Core acts on a failed packet before the app sees it** (inherited since Core `1ca0c6c`; also with the switch ON). A failed
+  ChaCha-Poly decrypt returns null without a throw (`Crypto/CryptoLibs/BouncyCastle.cs:565–:587`), so the SENDER chooses the
+  bytes that Core parses (`CoreStreamProcessor.cs:761`), and with a `spixi1` / `spixi2` header every signature test is skipped
+  (`:1008–:1010`, `:1072–:1074`, `:1370–:1372`, `:1432–:1434`, `:1463–:1465`, `:1480–:1482`, `:1509–:1511`): an encrypted header that
+  fails to decrypt is handled as that contact's message without a signature test. Core then sets the contact's nickname from
+  the payload (`:1029`), runs `handleMsgReceived` / `handleMsgRead` (`:1139`, `:1151`: our pending message is removed and marked
+  delivered / read — a false tick of the kind this batch is about; it needs a message id, which a relay sees), answers
+  `getNick` / `getAvatar` (`:993`, `:1057`) and `transactionSendRequest` with an address (`:1445`), and runs `msgDelete`
+  (`:1357`) and `msgReaction` (`:1389`). The app's UI half of these no longer runs for a failed packet (an open chat shows the
+  old state until it is opened again). With the switch OFF, as at the base, the app also stores a chosen chat text or payment
+  request under the contact's address (`StreamProcessor.cs:752`, `:771`). Root cause Core's (OPENFAIL-1;
+  `n-20261202-core-continues-after-decrypt-fail`).
 - **One-per-run is check-then-act:** packets of one contact that arrive at the same moment on two receive threads can write
-  two notices (bounded by the connection count); the chat shell draws one.
+  two notices (bounded by the connection count); the chat shell draws one. A failed packet that Core handles as a reaction
+  (above) moves `lastMessage` to a reaction row (`CoreStreamProcessor.cs:1690`) before the app sees it, so it gets its own notice
+  (bounded by Core's reaction rules and a known message id; the base gave a row and a notification per packet).
 - **The chat shell hides a notice that follows a notice** (the drawn row before it is a notice): its day separator and,
   when it is the unread boundary, the "Unread messages" divider go with it; a live hidden notice while scrolled up adds one
   to the chevron count (cleared at the bottom). It needs a row removed between two notices or a re-ordered time.
@@ -153,8 +165,8 @@ A later READABLE copy of the same message id is not a duplicate any more (no emp
 ### Item B — what to build (shells)
 1. `chat.html`: the notice row draws as the existing event chip (no new component, no new CSS rule if avoidable), gated
    on the id ALONE (`/^08[0-9a-f]{16}$/`), glyph `lock`, its words `window.SL.openFailedLine` (fallback the en-us words)
-   as `textContent` — NEVER the row's stored text; a notice row that directly follows another notice row in the log
-   (no other row between) is not drawn a second time; the comments short (shipped bytes).
+   as `textContent` — NEVER the row's stored text; a notice row whose previous DRAWN row is a notice is not drawn a
+   second time (§ 1d); the comments short (shipped bytes).
 2. `dev.html`: the tenth row (§ 3). Re-base every pin that counts the Developer rows (nine → ten; rule unchanged, a note).
 3. Strings: `openFailedLine` in every locale (§ 3 words), the generators in order, both `--check` gates.
 4. `CHAT_KB_CEIL`: raise it by the MEASURED growth of the built `chat.html` (characters, rounded up to a whole KB), and

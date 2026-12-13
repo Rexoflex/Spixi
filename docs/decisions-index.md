@@ -789,3 +789,15 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2437 | The gates and the size (R1 app C# +64 against +45); which break run read which tree. |
 | #2438 | The #46 verdict: CLEAN at round 4; nine MAJORs, all in the pins or their breaks; the revert proof. |
 | #2439 | Session "pushoff" — the record. |
+
+### Merge train 6 (`train6`, 2026-12-13, #2441–#2448, L396–L399, no packet) — `renewkeys` then `pushoff` in one branch; none out
+| Row | Rule |
+|---|---|
+| #2441 | In: the two heads on `279e4c0b`; renewkeys first; one merge commit each; none out. |
+| #2442 | The resolutions: the eleven files, every conflict "both appended", both sides whole, renewkeys first; ONE smoke line and ONE train bullet in `CLAUDE.md`. |
+| #2443 | Faults with no git conflict: none; no pin re-based (the 16 pins renewkeys re-based and pushoff's hashed blocks hold on the merged tree). |
+| #2444 | The gates: smoke, CSH 1269, both `--check` gates, the breaks, size PASS (R1 +307; both overruns reported). |
+| #2445 | The walk: ONE sheet `docs/walk-train6.md` = the page "Spixi walk — train 6" (31 cards); the folded set-up; T6-WINUP; the three dependencies of the prompt and the preconditions the reordering changed. |
+| #2446 | The train holds #1979 (2), #2391, WALK #2390, #2396 and the batches' 🟡 rows (quoted); pushoff's three lessons numbered L396–L398. |
+| #2447 | The #46 verdict. |
+| #2448 | Session "Merge train 6" — the record. |

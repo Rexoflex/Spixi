@@ -21,7 +21,9 @@
  *      changed source, another account's or chat's file under the right name, or two rows with the same id but other
  *      files all give another key hash: a miss. A read checks every header field and the payload's own shape (a
  *      thumbnail: <= ThumbMaxBytes, starts FF D8 FF; peaks: peaksInfoOk). Any mismatch is a miss and the file is
- *      deleted; a missing file is a plain miss, and any other read fault (a failed open too) deletes the file. The
+ *      deleted; a missing file is a plain miss, and any other read fault (a failed open too) deletes the file. A file
+ *      shorter than a header, or a FIFO, a device or a socket under a store name, is never opened or read (the open of
+ *      a FIFO waits for a writer; the header scan skips it the same way): it fails the checks and goes. The
  *      payload hash catches a torn write; the source tag (16 bytes of SHA-256("spixi-media-src:" + acct16 + ":" +
  *      full path), zeros for an inline row) lets deleteSource remove the previews of a deleted file without knowing
  *      its message.
@@ -32,10 +34,14 @@
  *   4. DELETES: deleteMessage (both kinds of one message), deleteChat (the chat's folder), deleteSource, wipe (the
  *      whole root), wipeKind (every file of one kind), sweepOrphans (what no delete path named). A folder leaves by
  *      ONE rename under the lock (to a trash name of C#'s own inside the root); the tree delete runs off the caller's
- *      thread (the sweep, which runs off it already, deletes its trees in line). No listing and no delete follows a
- *      link (a reparse point) at the time of its check. Each folder is listed whole and on its own before anything in
- *      it is renamed or deleted; a folder that left after its parent was listed has no entries
- *      and never ends the listing of the others. What a sweep or a wipe renamed is tree-deleted however it ended.
+ *      thread (the sweep, which runs off it already, deletes its trees in line). No listing, write or delete follows a
+ *      link (a reparse point) at the time of its check, and each looks again right before it acts: a put after its
+ *      count and prune and again before its move; each delete of a count, a prune, the source scan, wipeKind and a
+ *      tree delete after its folder's listing (that folder and those above it, up to the root). A link that appears
+ *      between that look and the act stays possible (.NET has no open relative to a folder). Each folder is listed
+ *      whole and on its own before anything in it is renamed or deleted; a folder that left after its parent was
+ *      listed has no entries and never ends the listing of the others. What a sweep or a wipe renamed is
+ *      tree-deleted however it ended.
  *   5. GENERATIONS: a put that was being made when a delete ran must not put the file back, however late it comes.
  *      Every delete draws a new number from ONE growing counter (seq): a chat's number (deleteChat, deleteMessage, the
  *      chat sweep) or the account's (deleteSource, wipe, wipeKind, the sweep of an account folder); a chat's
@@ -301,6 +307,10 @@ namespace SPIXI
          *  listing broke off" (the caller is told: not whole); an exception it throws stands for a fault the caller of the
          *  listing sees. */
         internal static Func<string, bool>? harnessListed;
+
+        /** The harness's door: called with the chat folder's full path between a put's temp write and its move. Private
+         *  (the test sets it by reflection), so the type's members stay the ones the app build has. */
+        private static Action<string>? harnessBeforeMove;
 #endif
 
         private static ChatMediaStoreRules? openWith(string? root, string? account, int maxFiles, int pruneKeep, long maxBytes, long pruneKeepBytes)
@@ -608,12 +618,17 @@ namespace SPIXI
         }
 
         /** Open `path` for a read that lets a write or a delete through, then fill `into` (null: a new buffer of `size`
-         *  bytes, made only once the file is open) as far as the file goes; the buffer, and the bytes read in `n`. */
+         *  bytes, made only once the file is open) as far as the file goes; the buffer, and the bytes read in `n`. A file
+         *  shorter than a header passes no check, and a FIFO, a device or a socket has no length (.NET reports them as
+         *  plain files): none is opened, since the open of a FIFO waits for a writer; n = 0. A handle that cannot seek is
+         *  no regular file: nothing is read from it, so a read never waits on one either. */
         private static byte[] readInto(string path, byte[]? into, int size, out int n)
         {
-            using FileStream fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            byte[] buf = into ?? new byte[size];
             n = 0;
+            if (new FileInfo(path).Length < HeaderLength) return into ?? Array.Empty<byte>();   // not there: FileNotFoundException, as the open gives it
+            using FileStream fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            if (!fs.CanSeek) return into ?? Array.Empty<byte>();
+            byte[] buf = into ?? new byte[size];
             int r;
             while (n < buf.Length && (r = fs.Read(buf, n, buf.Length - n)) > 0) { n += r; }
             return buf;
@@ -787,9 +802,14 @@ namespace SPIXI
                         had = lengthOf(p.path);   // the prune may have taken it
                     }
                     if (s.fileCount < 0 || overBound(s, had, file.Length)) return false;   // the bounds hold even when the prune could not run or could not make room
+                    if (linked(p.chatDir)) { return false; }   // a fresh look after the count and the prune: a folder that became a link while they listed gets no write
                     Directory.CreateDirectory(p.chatDir);
                     temp = Path.Combine(p.chatDir, Guid.NewGuid().ToString("N") + TempExtension);   // C#'s own name
                     using (FileStream fs = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None)) { fs.Write(file, 0, file.Length); }
+#if SPIXI_CSH
+                    harnessBeforeMove?.Invoke(p.chatDir);
+#endif
+                    if (linked(p.chatDir)) { s.fileCount = -1; return false; }   // and again before the move: nothing is moved or deleted through a link; the temp stays where the write put it (never read; a count takes it once it is old)
                     File.Move(temp, p.path, true);
                     temp = null;
                     if (had < 0) { s.fileCount++; s.byteCount += file.Length; }
@@ -831,6 +851,13 @@ namespace SPIXI
 
         /** Is the folder at `dir` a link? (A fresh look at the disk each time.) */
         private static bool linkDir(string dir) { return isLink(new DirectoryInfo(dir)); }
+
+        /** Is the folder at `dir`, or one of its `up` parents, a link? (A fresh look at each; callers stop at the root.) */
+        private static bool linkUp(string dir, int up)
+        {
+            for (int i = 0; i <= up; i++, dir = Path.GetDirectoryName(dir)!) { if (linkDir(dir)) return true; }
+            return false;
+        }
 
         /** The per-key paths (<root>/<acct16>/<chat16>/<file>): true when the root, the account folder or the chat folder
          *  of this entry is a link. Then nothing is read, written or deleted under it: a link planted there would lead a
@@ -928,7 +955,7 @@ namespace SPIXI
             {
                 if (!isStoreName(f.Name))
                 {
-                    if (isStray(f, nowUtc))
+                    if (isStray(f, nowUtc) && !linked(f.DirectoryName!))   // a fresh look: a folder that became a link after its listing is not deleted through
                     {
                         try { f.Delete(); continue; } catch { }   // a stray that cannot go now is counted as a file
                     }
@@ -973,6 +1000,7 @@ namespace SPIXI
                     try
                     {
                         long length = lengthOr0(kept[i].f);
+                        if (linked(kept[i].f.DirectoryName!)) continue;   // its folder became a link after the listing: it stays counted, nothing is deleted through it
                         kept[i].f.Delete();
                         left--;
                         bytes -= length;
@@ -1105,6 +1133,7 @@ namespace SPIXI
                         if (!isStoreName(f.Name) || !headerHasTag(f.FullName, head, tag)) continue;
                         lock (writeLock)
                         {
+                            if (linked(f.DirectoryName!)) continue;   // a fresh look: a folder that became a link after its listing is not deleted through
                             File.Delete(f.FullName);
                             state().fileCount = -1;
                         }
@@ -1219,6 +1248,7 @@ namespace SPIXI
                                             if (f is not FileInfo || isLink(f) || !isStoreName(f.Name) || !f.Name.EndsWith(ext, StringComparison.Ordinal)) continue;
                                             lock (writeLock)
                                             {
+                                                if (linkUp(c.FullName, 2)) break;   // a fresh look: the chat folder (or above it) became a link after its listing
                                                 try { f.Delete(); } catch { }   // best effort: a file that cannot go now stays until a prune or a later wipe takes it
                                             }
                                         }
@@ -1368,6 +1398,7 @@ namespace SPIXI
                 if (d == null || depth > TreeDepthMax) return;
                 foreach (FileSystemInfo e in entriesOf(d, out _))   // listed whole, then deleted entry by entry
                 {
+                    if (linkUp(dir, depth + 1)) return;   // a fresh look: this folder (or one above it, up to the root) became a link after its listing
                     try
                     {
                         if (isLink(e)) { removeLink(e.FullName); }

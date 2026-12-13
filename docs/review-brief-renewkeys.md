@@ -36,7 +36,20 @@ before the dialog (Core's `isFriendInGroup` is private; the prompt orders the ch
   history does NOT stay; the "request sent" look is allowed), the group case gives a plain message after the "yes".
 
 ## 5 · Verdict
-(open — the round log below)
+**CLEAN at round 3** (tree `2cb6269c`, 13 commits on `279e4c0b`; after `smoke test CLEAN — 8244 pass` on that tree, 2026-12-12
+22:51–23:55 UTC): the security-only reader S3 (Claude Fable 5.2) CLEAN, MAJOR 0 · MINOR 0 · NIT 5 (doc words); the C# entry reader
+C3 (Claude Fable 5.2) CLEAN, MAJOR 0 · MINOR 0 · NIT 4; the page and proof reader BP3 (Claude Opus) MAJOR 0 · MINOR 1 (a pin gap of
+the reason line's glyph) · NIT 5 — the MINOR fixed before S3 and C3 read the tree (a6 / a9 keys; breaks x10 / x11 red; the full break
+run `BREAKS: 151/151 red for exactly their reason`, control 21 rows 0 red, CSH 1230). MAJOR per round: 2 → 1 → 0. The code files are
+committed exactly as S3 and C3 read them (`2cb6269c`); after them only doc corrections (P143, the gate rows, the BE addendum, this
+brief). Recorded, not changed (no code change after the last reader): the doc comment above `addContactCore` (C3 NIT-1; P143 says it);
+the spend of a check answered for another address under the dialog (C3 NIT-2; fail closed; P143); the card older than the entry
+(C3 NIT-3; the dialog names the current entry; P143); the group message on Windows after the safe-default dialog (C3 NIT-4; the base's
+kick / ban precedent; P143); the other page's offer (S3 NIT-4; P143); a late `save()` of a network handler (S3 NIT-5; base class;
+P143). Fixed in the docs: S3 NIT-1 (the offer rule is a guard for the honest page, not a control; the gate row and the BE addendum
+point to P143's limits), NIT-2 (P143's diff and item 2), NIT-3 (four existing C# files changed).
+
+(the round log below)
 
 ### Round 1 (2026-12-09; tree `14e1fcd5` = 4 commits on `279e4c0b`) — NOT CLEAN: MAJOR 2 · MINOR 6 · NIT 17
 | Reader | Finding | Disposition |

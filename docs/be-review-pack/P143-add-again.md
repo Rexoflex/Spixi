@@ -32,15 +32,20 @@ runs (`addFriend`, `save`, `SRequestIgnore.remove`, `StreamProcessor.sendContact
    Windows the safe-default dialog). The dialog names the contact from C#'s stored entry (`SafetyRules.dialogName`).
 2. **A participant of a stored group is refused before anything is removed:** after the "yes", `SContacts.sharedGroups` (the
    app's public twin of Core's private `isFriendInGroup`) not empty → nothing is changed, no request, a plain native message.
-   So Core's `removeFriend` is not called for it (and its warning line with the address is not written on this path). A Remove
-   that still does not answer `ok` (a race) → no add, no request, an error line on the page (`[ADDAGAIN] failed`).
+   So Core's `removeFriend` is not called for it (and its warning line with the address is not written on this path). A bot
+   or a non-normal entry never reaches the Remove (answered as a moved state). A Remove that answers `blocked` (a group join
+   in between) is the group refusal; any other answer but `ok`, or no new entry after the add, → no request, an error line on
+   the page (`[ADDAGAIN] failed`).
 3. **After the "yes"** the contact is looked up again; only the SAME stored entry, still in an offered state, is added again
    (`ReferenceEquals`), else nothing is changed (`[ADDAGAIN] moved`). One request at a time app-wide (a static latch from the
    confirmation to the answer): a second request while one runs is answered "un-latch" and changes nothing. A request runs only
-   for the address that the page's last `checkAddress` answer offered the button for (a "no" keeps that offer, the remove
-   spends it). Limit: the offer stays until the page's next `checkAddress` answer — the home shell keeps it across visits of
-   its panel, and a Send inside the 250 ms check delay of a field set back to that address, or between C#'s answer and its
-   arrival in the page, reaches the native confirmation (which still names the contact and the deletion).
+   for the address that the page's last `checkAddress` answer offered the button for (a "no" keeps that offer; the remove
+   spends the offer of THAT page). It is a guard for the honest page, not a control: a script can ask `checkAddress` itself;
+   the native yes is the gate. Limits: the offer stays until the page's next `checkAddress` answer — the home shell keeps it
+   across visits of its panel; another live page keeps its own offer for the same address; a Send inside the 250 ms check
+   delay of a field set back to that address, or between C#'s answer and its arrival in the page, reaches the confirmation;
+   the card can be older than the stored entry (the dialog names the CURRENT entry it would delete); a check answered for
+   another address while the dialog is open is spent by the remove too (fail closed: the next tap gets "already added").
 4. **The open conversation of the removed entry is closed** (`Utils.getChatPage` resolved before the remove, popped when the old
    entry is gone), as the other remove sites do — a page bound to the removed `Friend` must not stay on screen and write to the
    new entry's files.
@@ -51,11 +56,14 @@ runs (`addFriend`, `save`, `SRequestIgnore.remove`, `StreamProcessor.sendContact
 if (old_friend.pendingDeletion) { /* the base: removeFriend + five clears, unchanged */ }
 else if (addAgain != null && ReferenceEquals(old_friend, addAgain))
 {
+    if (old_friend.bot || old_friend.type != FriendType.Normal) return AddContactOutcome.AlreadyContact;   // never a leave
     if (SContacts.sharedGroups(old_friend).Count > 0) return AddContactOutcome.RemoveRefused;          // nothing removed
-    if (SContacts.removeContact(old_friend, false, out _) != "ok") return AddContactOutcome.RemoveFailed;
+    string removed = SContacts.removeContact(old_friend, false, out _);
+    if (removed != "ok") return removed == "blocked" ? AddContactOutcome.RemoveRefused : AddContactOutcome.RemoveFailed;
 }
 else return AddContactOutcome.AlreadyContact;
-// … the base tail: addFriend(Normal, RequestSent, …), save, SRequestIgnore.remove, sendContactRequest, the marker
+// … the base tail: addFriend(Normal, RequestSent, …), save, SRequestIgnore.remove, sendContactRequest, the marker;
+// its last line: return friend == null && addAgain != null ? RemoveFailed : Sent;   (the base: Sent)
 ```
 The hosts: `ContactNewPage.onRequest` (the AlreadyContact branch asks `SAddAgain.tryStart` first) and
 `HomePage.onShellContactRequest` (ONE line in place: `if (!SAddAgain.tryStart(…)) <the base answer>`).
@@ -92,7 +100,14 @@ deletes — Core's history and avatar files, the media store's folder — all na
 - The order in `AddAgainRules.runOne`: nothing before `await confirm`; the lookup again after it.
 - What stays bound to the removed entry after the close of its conversation (the same as at the base's Remove site in
   `HomePage`): a `ContactDetails` pane of it (not reachable from the card: `ixian:newcontact` closes those first), a warming
-  spare chat page that took a tap for it in the last seconds, a call page or a running transfer of that contact.
+  spare chat page that took a tap for it in the last seconds, a call page or a running transfer of that contact, a network
+  handler in flight that holds the old entry (a late `save()` writes its data to the address's stored file until the new
+  entry saves again; the same class as the base's Remove and `pendingDeletion` re-add).
+- On Windows the group message opens right after the safe-default confirmation closes, as the base's kick / ban message does
+  (`ContactDetails.confirmThen`); the walk checks the group card on the A52s only (#46 r3 C NIT-4).
+- Recorded (#46 r3 C NIT-1): the doc comment above `addContactCore` still says "a remove that does not answer ok →
+  RemoveFailed"; the code maps `blocked` to `RemoveRefused` and has the bot / type guard and the tail line. The comment is
+  corrected in the next batch that touches the file (no code change after the last reader).
 - A known limit: `removeFriend` deletes the history file and the avatar BEFORE it removes the list entry, so the rare
   `false` from "entry no longer in the list" (a race) comes after the deletes; the user then sees the "could not finish"
   line, not a quiet un-latch.

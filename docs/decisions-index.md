@@ -763,3 +763,16 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2413 | The train holds the rulings #1979 (2), #2345 (2), WALK #2344, #2346 (3), #2387 and bgpause's #2369 (quoted). |
 | #2414 | The #46 verdict: CLEAN at round 2 (security round 1 CLEAN; records round 1 CLEAN with fixes; a fresh round 2 CLEAN). |
 | #2415 | Session "Merge train 5" — the record. |
+
+### Add again (`renewkeys`, 2026-12-09 to 12, #2416–#2424, L391–L393, P143) — delete + add from the "already in your contacts" card
+| Row | Rule |
+|---|---|
+| #2416 🟡 | What was built: the offer word (6th argument of `onKnownAddress`), the button and line, one C# entry for both hosts, the native confirmation, remove + add, the answers. |
+| #2417 🟡 | The state table: offered only for a normal, approved contact in Approved or RequestSent; a group participant refused after the yes, before any removal. |
+| #2418 🟡 | Own switch `AddAgainFlags.On` (`flagAddAgain`, default ON), the state line, one log line per yes, the ninth Developer row. |
+| #2419 🟡 | The security lens: P143, the gate section, the BE addendum; `request` gains the mark `path`. |
+| #2420 | The proof: CSH 1230, `pins-renewkeys` a-card 14 + b-cs 7, breaks 151/151, smoke 8244. |
+| #2421 🟡 | The remove step is the app's own Remove of a contact (`SContacts.removeContact`), not the `pendingDeletion` clears; the conversation of the removed entry closes. |
+| #2422 🟡 | The page's last offer: a request runs only for the address the page was offered; a no keeps it, the remove spends it; a guard, not a control. |
+| #2423 | The #46 verdict: CLEAN at round 3 (MAJOR 2 → 1 → 0; the Fable readers waited for the limit reset). |
+| #2424 | Session `renewkeys` — the record (R1 +243 against +50). |

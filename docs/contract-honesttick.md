@@ -82,6 +82,27 @@ items `n-20261202-undecryptable-false-ticks`, `n-20261122-chat-page-size-ceiling
 Switch OFF, or the decryption did not fail (or the test cannot be made: an exception) → the base path, line for line.
 A later READABLE copy of the same message id is not a duplicate any more (no empty row holds the id) → stored and shown.
 
+## 1d · Exceptions and known limits (recorded after #46 round 1)
+- **Not behind the switch:** the wider reserved id (`SystemLineRules.isReservedId`: a peer's `chat` / `chatStream` with a
+  9-byte id starting with 8 is dropped) holds also with `flagOpenFail` OFF. The shell's id gate is unconditional, so the
+  drop must be too (a hole-closing part in the style of #1321 / #1467; a real Spixi id is a 16-byte GUID). Everything
+  else: OFF = the base path, line for line.
+- **"Failed" includes an encryption code outside the enum:** `MessageCrypto.decrypt` answers null for it, so the base
+  read the payload as plaintext under a contact's address (inherited, Core `1ca0c6c`); with the switch ON it is handled as
+  unreadable (no honest client sends such a code). Core ask in P145 and the BE addendum.
+- **Core acts on a failed packet before the app sees it** (inherited): `msgDelete` (no signature test for a non-bot) and
+  `msgReaction` run in Core; the app's UI half of them (the push to the open chat) no longer runs for a failed packet, so an
+  open chat shows the old state until it is opened again. Root cause Core's (`n-20261202-core-continues-after-decrypt-fail`).
+- **One-per-run is check-then-act:** packets of one contact that arrive at the same moment on two receive threads can write
+  two notices (bounded by the connection count); the chat shell draws one.
+- **The chat shell hides a notice that follows a notice** (the drawn row before it is a notice): its day separator and,
+  when it is the unread boundary, the "Unread messages" divider go with it; a live hidden notice while scrolled up adds one
+  to the chevron count (cleared at the bottom). It needs a row removed between two notices or a re-ordered time.
+- **Log:** `core-receipt` is computed for a contact or a request; a real Group friend with a default type (reachable only
+  with a crafted packet) logs 0 although Core sent one. The existing drop lines in `receiveData` still say "a reserved
+  one-byte id" for the 9-byte shape too (the file allows only the one call). One `[OPENFAIL]` line per handled packet, no
+  rate limit (fixed words; the log rotates).
+
 ## 2 · Items and ownership (file scopes are disjoint)
 | Item | Agent | Model (effort high) | Owns (files / folders) | Reads only | Owes | Scratch folder |
 |---|---|---|---|---|---|---|

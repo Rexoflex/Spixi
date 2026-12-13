@@ -801,3 +801,17 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2446 | The train holds #1979 (2), #2391, WALK #2390, #2396 and the batches' 🟡 rows (quoted); pushoff's three lessons numbered L396–L398. |
 | #2447 | The #46 verdict. |
 | #2448 | Session "Merge train 6" — the record. |
+
+### Fix batch 7 (`fixb7`, 2026-12-13, #2461–#2470, L403–L405, P146–P147) — the store's link re-check, the chip fade, the OneSignal row out of v1, the scanner card, one CodeQL line
+| Row | Rule |
+|---|---|
+| #2461 | The media store looks again after every listing, before each write, move, rename and delete; no open of a file shorter than the header (no switch, #1321; P146). |
+| #2462 | The Chats filter chips fade only at an edge where a chip is cut (more than the row's padding); scroll and keyboard reach every chip (option A of #2085). |
+| #2463 | The OneSignal row is out of the release build behind `flagPushRow` (default OFF): no cap, no row, the verb refused, the preference reads On; ON = the base (P147). |
+| #2464 | 🟡 The start rule: a STORED Off is opted in again through the existing On path; `pins-pushoff/a-cs` re-based for it. |
+| #2465 | The scanner opens with no "Allow camera" card when the camera was allowed before; 2 s → the card, never scanning (🟡 the held latch). |
+| #2466 | The CodeQL line of `pins-pushoff/a-cs.mjs:259`: the file's `count` helper; rule unchanged. |
+| #2467 | ⏳ Damir: the legal texts still describe the OneSignal row (release blocker G-PRIVACY-ROW). |
+| #2468 | Size, gates, smoke (8,298 rows on `75160da`; one pin re-based after it). |
+| #2469 | The #46 verdict: CLEAN at round 2 (the code). |
+| #2470 | Session "Fix batch 7" — the record. |

@@ -29,7 +29,7 @@ items `n-20261202-undecryptable-false-ticks`, `n-20261122-chat-page-size-ceiling
   with the CIPHERTEXT. `new SpixiMessage(ciphertext)` (`:761`): about half the time the constructor throws (a negative
   length) and its own catch sets `type = chat`, `data = null` (`SpixiMessage.cs:129–:135`); otherwise the type is a random
   invalid code. Core's receipt switch (`:915–:933`): a random type → `default` → `sendReceivedConfirmation` at once
-  (`:931`; `friend == null` → no receipt, `:1614`); `chat` / `chatStream` wait for the app. The main switch returns a
+  (the `default:` label `:931`, the call `:932`; `friend == null` → no receipt, `:1614`); `chat` / `chatStream` wait for the app. The main switch returns a
   `ReceiveDataResponse` for `chat` (`:966–:985`) and for a random type (`default`).
 - ★ THE FAILURE TEST (research question 5, read in Core at `097341a`): `StreamMessage.originalData` is set ONLY when
   `decrypt` succeeds (`StreamMessage.cs:524–:538`: `originalData = data` at `:533`, after `MessageCrypto.decrypt`
@@ -42,7 +42,7 @@ items `n-20261202-undecryptable-false-ticks`, `n-20261122-chat-page-size-ceiling
   and `false` for a received receipt (`:1641`, `:1660`) and for typing (`sendTyping`, `:2905`).
 - The app (`Spixi/Network/StreamProcessor.cs`): `receiveData :341` → `base.receiveData :349` → presence (`:363–:378`) →
   the null-payload return (`:421–:425`) → `int channel = spixi_message.channel;` (`:426`) → the switch. `case chat`
-  (`:762–:781`): the reserved one-byte id drop (`SystemLineRules.isReservedId`, `:764`), then
+  (`:760–:781`): the reserved one-byte id drop (`SystemLineRules.isReservedId`, `:764`), then
   `Node.addMessageWithType(message.id, standard, …, safeString(spixi_message.data) …)` (`:771`; `safeString` `:1723` reads
   null as "") stores an EMPTY row, and `sendReceivedConfirmation(friend, message.id, …)` (`:779`) for a non-bot friend —
   also when Core refused the row as a duplicate. A random type matches no case of the app's switch.
@@ -93,11 +93,13 @@ A later READABLE copy of the same message id is not a duplicate any more (no emp
   unreadable (no honest client sends such a code). Core ask in P145 and the BE addendum.
 - **Core acts on a failed packet before the app sees it** (inherited since Core `1ca0c6c`; also with the switch ON). A failed
   ChaCha-Poly decrypt returns null without a throw (`Crypto/CryptoLibs/BouncyCastle.cs:565–:587`), so the SENDER chooses the
-  bytes that Core parses (`CoreStreamProcessor.cs:761`), and with a `spixi1` / `spixi2` header every signature test is skipped
-  (`:1008–:1010`, `:1072–:1074`, `:1370–:1372`, `:1432–:1434`, `:1463–:1465`, `:1480–:1482`, `:1509–:1511`): an encrypted header that
-  fails to decrypt is handled as that contact's message without a signature test. Core then sets the contact's nickname from
+  bytes that Core parses (`CoreStreamProcessor.cs:761`), and with a `spixi1` / `spixi2` header seven signature tests are skipped
+  (`:1008–:1010`, `:1072–:1074`, `:1370–:1372`, `:1432–:1434`, `:1463–:1465`, `:1480–:1482`, `:1509–:1511`: nick, avatar,
+  `msgReaction` and the four transaction types; the handshake types keep their unconditional test, `:1164`, `:1191`, `:1220`,
+  `:1253`, `:1278`, `:1303`): for those seven types an encrypted header that fails to decrypt is handled as that contact's
+  message without a signature test; `msgReceived` has none at all (`:1137–:1139`). Core then sets the contact's nickname from
   the payload (`:1029`), runs `handleMsgReceived` / `handleMsgRead` (`:1139`, `:1151`: our pending message is removed and marked
-  delivered / read — a false tick of the kind this batch is about; it needs a message id, which a relay sees), answers
+  delivered / read, and a one-byte id moves `handshakeStatus` (`:525–:529`, `:540–:546`) — a false tick of the kind this batch is about; it needs a message id, which a relay sees), answers
   `getNick` / `getAvatar` (`:993`, `:1057`) and `transactionSendRequest` with an address (`:1445`), and runs `msgDelete`
   (`:1357`) and `msgReaction` (`:1389`). The app's UI half of these no longer runs for a failed packet (an open chat shows the
   old state until it is opened again). With the switch OFF, as at the base, the app also stores a chosen chat text or payment
@@ -146,7 +148,7 @@ A later READABLE copy of the same message id is not a duplicate any more (no emp
 3. `StreamProcessor.receiveData`: ONE call, right after the null-payload return (`:421–:425`) and before
    `int channel = …` (`:426`): `if (OpenFail.take(rdr, fireLocalNotification, alert)) { return rdr; }` on one line, the
    file's line count unchanged (shorten the nearest comment). Nothing else in the file changes.
-4. `SingleChatPage.xaml.cs :7312`: the third argument of `PrivacyRules.sendsReadReceipt` also true for the notice id
+4. `SingleChatPage.xaml.cs :7311`: the third argument of `PrivacyRules.sendsReadReceipt` also true for the notice id
    (same line, no new line). Nothing else.
 5. `SystemLineRules`: the notice shape and `isReservedId` (§ 3). The switch block, the `init` line, the tenth row.
 6. csh: every row of § 1c (each output), the switch OFF and the not-failed rows (→ `OldPath` only), the sender order, the

@@ -801,3 +801,17 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2446 | The train holds #1979 (2), #2391, WALK #2390, #2396 and the batches' 🟡 rows (quoted); pushoff's three lessons numbered L396–L398. |
 | #2447 | The #46 verdict. |
 | #2448 | Session "Merge train 6" — the record. |
+
+### A message that cannot be opened (`honesttick`, 2026-12-13, #2449–#2458, L400–L402, P145) — option C: no empty row, no false receipt, one honest row
+| Row | Rule |
+|---|---|
+| #2449 🟡 | What was built: the failure test after `base.receiveData` (`encryptionType != none && originalData == null`), `OpenFail.take` returns before the switch, nothing stored under the id, no app receipt, ONE notice row for a known approved 1:1 contact. |
+| #2450 🟡 | The state table (base and new); the notice only when the packet asks a receipt and the newest row is not the notice (a standard row from the contact); known limits. |
+| #2451 🟡 | The notice id: 9 bytes starting with 8, random; reserved also with the switch OFF; never a `msgRead`. |
+| #2452 🟡 | Own switch `OpenFailFlags.On` (`flagOpenFail`, default ON), `[FLAGS] openfail`, one `[OPENFAIL]` line per handled packet, the tenth Developer row, `NOT_AUTO`. |
+| #2453 🟡 | The chat shell: the existing event chip with our words (`openFailedLine`), the id gate alone, one chip per run in every render path. |
+| #2454 | `CHAT_KB_CEIL` 997 → 998 (measured +654 characters). |
+| #2455 | The proof: CSH 1284, `pins-honesttick` a-shell 8 + b-cs 12, breaks 23/23 + 60/60, smoke 8281, R1 +69. |
+| #2456 🟡 | The security lens: P145, the gate section, the BE addendum, Core asks OPENFAIL-1 to 3; the batch fixes an exposure we introduced. |
+| #2457 | The #46 verdict. |
+| #2458 | Session `honesttick` — the record. |

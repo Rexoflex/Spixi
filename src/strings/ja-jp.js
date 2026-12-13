@@ -693,6 +693,7 @@ export const jajp = {
   open: "開く",
   openAgain: "もう一度開く",
   openApp: "開く",
+  openFailedLine: "メッセージを開けませんでした。",
   openFile: "ファイルを開く",
   openLink: "開く",
   openLinkTitle: "外部リンクを開きますか？",

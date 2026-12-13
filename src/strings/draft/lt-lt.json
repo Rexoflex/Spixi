@@ -1041,5 +1041,6 @@
   "momentAddrHelpTitle": "Kaip jus randa",
   "momentAddrHelpBody": "Spixi nenaudoja telefono numerių. Žmonės jus prideda pagal jūsų Ixian adresą. Pasidalykite juo arba leiskite nuskaityti jūsų QR kodą. Jį rasite skiltyje „Mano adresas“.",
   "qrAmountUnread": "Nepavyko nuskaityti šio QR kodo sumos. Įveskite sumą patys.",
-  "addAgainLine": "Naudokite tai, kai žinutės su {name} nepasiekia."
+  "addAgainLine": "Naudokite tai, kai žinutės su {name} nepasiekia.",
+  "openFailedLine": "Žinutės atidaryti nepavyko."
 }

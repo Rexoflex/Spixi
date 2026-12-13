@@ -693,6 +693,7 @@ export const srsp = {
   open: "Otvori",
   openAgain: "Otvori ponovo",
   openApp: "Otvori",
+  openFailedLine: "Poruka nije mogla da se otvori.",
   openFile: "Otvori fajl",
   openLink: "Otvori",
   openLinkTitle: "Otvoriti spoljni link?",

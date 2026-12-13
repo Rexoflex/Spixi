@@ -693,6 +693,7 @@ export const dede = {
   open: "Öffnen",
   openAgain: "Erneut öffnen",
   openApp: "Öffnen",
+  openFailedLine: "Eine Nachricht konnte nicht geöffnet werden.",
   openFile: "Datei öffnen",
   openLink: "Öffnen",
   openLinkTitle: "Externen Link öffnen?",

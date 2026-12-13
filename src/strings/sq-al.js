@@ -693,6 +693,7 @@ export const sqal = {
   open: "Hap",
   openAgain: "Hap përsëri",
   openApp: "Hap",
+  openFailedLine: "Një mesazh nuk mund të hapej.",
   openFile: "Hap skedarin",
   openLink: "Hap",
   openLinkTitle: "Të hapet lidhja e jashtme?",

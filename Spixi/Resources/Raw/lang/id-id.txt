@@ -134,6 +134,7 @@ chat-online = Online
 chat-offline = Offline
 chat-waiting-for-response = Menunggu respons
 chat-text-too-long = Teks terlalu panjang. 
+chat-open-failed = Sebuah pesan tidak dapat dibuka.
 chat-member-count = {0} anggota
 chat-member-count-one = 1 anggota
 chat-context-pin-message = Sematkan pesan

@@ -134,6 +134,7 @@ chat-online = В сети
 chat-offline = Не в сети
 chat-waiting-for-response = Ожидание ответа
 chat-text-too-long = Слишком длинное сообщение.
+chat-open-failed = Не удалось открыть сообщение.
 chat-member-count = {0} участников
 chat-member-count-one = 1 участник
 chat-context-pin-message = Закрепить сообщение

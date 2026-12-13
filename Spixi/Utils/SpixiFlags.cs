@@ -297,6 +297,7 @@ namespace SPIXI
         {
             UnobservedFlags.read();
             AddAgainFlags.read();
+            OpenFailFlags.read();
             bool dev = false;
             int sp = 1, mg = 1, sb = 1, sm = 1, fs = 1, sg = 1;
             int vi = 1, vh = 1;   // ★ V1A-M M1 / M2
@@ -1268,5 +1269,23 @@ namespace SPIXI
         }
 
         public static string flagsLine(bool on) => "[FLAGS] addagain on=" + (on ? 1 : 0);
+    }
+
+    /* One switch; OFF = the old path. On: a message Core could not decrypt stores no row under its id and gets no receipt from
+     * the app; a known approved normal contact gets one notice row instead (OpenFail.cs, OpenFailRules). Absent = ON; a stored 0
+     * acts only in dev mode (S16PassRules.effectiveFlag); a store that throws keeps it ON. Read once, by SpixiFlags.init; the one
+     * [FLAGS] line holds fixed words and 0|1 only. */
+    public static class OpenFailFlags
+    {
+        public const string OnKey = "flagOpenFail";
+        public static bool On { get; private set; } = true;
+
+        internal static void read()
+        {
+            try { On = S16PassRules.effectiveFlag(Preferences.Default.Get("devMode", false), Preferences.Default.Get(OnKey, 1)); } catch (Exception) { On = true; }
+            try { Logging.info(flagsLine(On)); } catch (Exception) { }
+        }
+
+        public static string flagsLine(bool on) => "[FLAGS] openfail on=" + (on ? 1 : 0);
     }
 }

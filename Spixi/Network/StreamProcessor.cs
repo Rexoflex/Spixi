@@ -395,10 +395,9 @@ namespace SPIXI
              * `int channel_id` and does not read it, so it is INERT today — but the
              * guarantee is what the next reader will trust, so it names five.
              *
-             * `SpixiMessage.channel` is the channel the SENDER used. It is the correct
-             * start value for all of them. A message that carries no channel still reads
-             * 0, which is exactly the old behaviour, so a peer on an older build loses
-             * nothing.
+             * `SpixiMessage.channel` is the channel the SENDER used: the correct start value
+             * for all of them. A message that carries no channel still reads 0, exactly the
+             * old behaviour, so a peer on an older build loses nothing.
              *
              * ⚠ The msgReceived note below said the lookup "used the RECEIPT's channel".
              * It did not, until this line. Read that note with this one.
@@ -423,6 +422,7 @@ namespace SPIXI
                 Logging.warn("receiveData: the SpixiMessage payload is null. The message is ignored.");
                 return rdr;
             }
+            if (OpenFail.take(rdr, fireLocalNotification, alert)) { return rdr; }
             int channel = spixi_message.channel;
             try
             {

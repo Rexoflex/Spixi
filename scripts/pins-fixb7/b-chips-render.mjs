@@ -11,7 +11,7 @@ import { mkdirSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
-const repo = resolve(here, '..', '..', '..');
+const repo = resolve(here, '..', '..');
 const arg = (n, d) => { const i = process.argv.indexOf(n); return i > -1 && process.argv[i + 1] ? process.argv[i + 1] : d; };
 const out = resolve(arg('--out', join(here, '..', '..', 'docs/renders/fixb7-chips')));
 mkdirSync(out, { recursive: true });

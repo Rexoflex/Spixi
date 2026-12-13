@@ -39,18 +39,19 @@ function setChipCount(chip, n) {
 }
 
 /** Which sides of the sideways-scrolling chip row hide a chip (physical sides, so the CSS mask needs no direction).
- *  `max` is the scrollable distance; a scroller in a right-to-left page counts scrollLeft from 0 down to -max. */
-function chipRowFade(scrollLeft, clientWidth, scrollWidth, rtl = false) {
+ *  `max` is the scrollable distance, the row's own side padding included: a side fades only past its padding, where a chip is cut; a scroller in a right-to-left page counts scrollLeft from 0 down to -max. */
+function chipRowFade(scrollLeft, clientWidth, scrollWidth, rtl = false, padL = 0, padR = 0) {
   const max = scrollWidth - clientWidth;
   if (!(max > 1)) return { l: false, r: false };               // every chip fits: no fade
   const hiddenLeft = rtl ? max + scrollLeft : scrollLeft;      // 1 px of slack for sub-pixel rest positions
-  return { l: hiddenLeft > 1, r: max - hiddenLeft > 1 };
+  return { l: hiddenLeft > padL + 1, r: max - hiddenLeft > padR + 1 };
 }
 
 /** Paint the edge fade (chats-header.css) from the row's own scroll position; cheap, safe to call at any time. */
 function syncChipFade(row) {
   const rtl = (row.closest('[dir]') || document.documentElement).getAttribute('dir') === 'rtl';
-  const f = chipRowFade(row.scrollLeft, row.clientWidth, row.scrollWidth, rtl);
+  const cs = getComputedStyle(row);
+  const f = chipRowFade(row.scrollLeft, row.clientWidth, row.scrollWidth, rtl, parseFloat(cs.paddingLeft) || 0, parseFloat(cs.paddingRight) || 0);
   row.classList.toggle('is-fade-l', f.l);
   row.classList.toggle('is-fade-r', f.r);
 }

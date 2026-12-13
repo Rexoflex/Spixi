@@ -53,8 +53,8 @@
 .c-chats-header__filters.is-fade-l, .c-chats-header__filters.is-fade-r {
   --chips-fade-l: 0px;
   --chips-fade-r: 0px;
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--chips-fade-l), #000 calc(100% - var(--chips-fade-r)), transparent);
-  mask-image: linear-gradient(to right, transparent, #000 var(--chips-fade-l), #000 calc(100% - var(--chips-fade-r)), transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--chips-fade-l), #000 calc(100% - var(--chips-fade-r)), transparent);   /* sanctioned: mask stops */
+  mask-image: linear-gradient(to right, transparent, #000 var(--chips-fade-l), #000 calc(100% - var(--chips-fade-r)), transparent);   /* sanctioned: mask stops */
 }
 .c-chats-header__filters.is-fade-l { --chips-fade-l: var(--spacing-24); }
 .c-chats-header__filters.is-fade-r { --chips-fade-r: var(--spacing-24); }

@@ -11,6 +11,7 @@
  *   f2  start   — more chips on the right, scrollLeft 0: ONLY `is-fade-r`
  *   f3  middle  — scrolled to the middle: both classes
  *   f4  end     — scrolled to the far end: ONLY `is-fade-l`; a rest position within 1 px of an end shows no fade on that side
+ *   f8  padding — the row's 16 px side padding counts in scrollWidth: a side fades only past its padding (no fade inside the band)
  *   f5  rtl     — the page is right-to-left (scrollLeft counts from 0 down to -max): at the start the hidden chips are on the physical
  *                 left (`is-fade-l` only), at the far end on the right (`is-fade-r` only)
  *   f6  events  — a `scroll` event, a window `resize` event and the ResizeObserver callback each re-read the row (the three are fired
@@ -109,6 +110,18 @@ export default async function (h) {
     f4.nearEnd = at(560, 400, 159.5) === 'true/false';
     f4.backToStart = at(560, 400, 0) === 'false/true';
     row('f4', 'end — scrolled to the far end → only the left fade; within 1 px of an end shows nothing on that side', f4);
+
+    /* the row's own side padding (16 px) counts in scrollWidth: a side fades only past its padding, where a chip is really cut */
+    const f8 = {};
+    rowEl.style.paddingLeft = '16px'; rowEl.style.paddingRight = '16px';
+    f8.bandNone = at(410, 400, 0) === 'false/false';
+    f8.startInPad = at(560, 400, 16) === 'false/true';
+    f8.endInPad = at(560, 400, 144) === 'true/false';
+    f8.pastLeft = at(560, 400, 18) === 'true/true';
+    f8.pastRight = at(560, 400, 142) === 'true/true';
+    f8.bandEdge = at(417, 400, 0) === 'false/false' && at(419, 400, 0) === 'false/true';
+    rowEl.style.paddingLeft = ''; rowEl.style.paddingRight = '';
+    row('f8', 'padding — a fully visible chip in the row padding is not dimmed: no fade inside the 16 px band, a fade just past it', f8);
 
     /* ---- the fade follows each event alone ---- */
     const f6 = {};

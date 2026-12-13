@@ -256,7 +256,7 @@ export default async function (h) {
 
   /* a5 one door to OneSignal's server */
   {
-    const hostFiles = ALL.filter((f) => rd(f).includes('api.onesignal.com'));
+    const hostFiles = ALL.filter((f) => count(rd(f), 'api.onesignal.com') > 0);
     const patchFiles = ALL.filter((f) => rd(f).includes('HttpMethod.Patch'));
     const a5 = {
       hostOnlyRules: hostFiles.length === 1 && hostFiles[0] === P_RU,

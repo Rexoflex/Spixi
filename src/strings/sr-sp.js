@@ -23,6 +23,8 @@ export const srsp = {
   accepting: "Prihvatanje…",
   account: "Nalog",
   actionFailed: "Nešto je pošlo naopako. Pokušajte ponovo.",
+  addAgain: "Dodaj ponovo",
+  addAgainLine: "Koristite ovo kada poruke sa {name} ne stižu.",
   addApp: "Dodaj aplikaciju",
   addContact: "Dodaj kontakt",
   addContactBadAddress: "Ovo ne izgleda kao Spixi adresa.",

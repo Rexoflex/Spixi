@@ -168,6 +168,12 @@ namespace SPIXI.Meta
             set { setBool(KEY_PUSH_PROVIDER, value); }
         }
 
+        /* true = OneSignal's server answered the app's own unsubscribe request (SPushService.sendUnsubscribeIfOwed). false
+         * (the default) = the unsubscribe is owed whenever pushProviderEnabled is false, so a phone already Off with no marker
+         * is repaired at its next start. Written true only by that answer; every use of the switch writes false. */
+        private const string KEY_PUSH_UNSUB_DONE = "notif_push_unsub_done";
+        public static bool pushUnsubDone { get { return getBool(KEY_PUSH_UNSUB_DONE, false); } set { setBool(KEY_PUSH_UNSUB_DONE, value); } }
+
         /// <summary>
         /// ★ The notification display name, with the #211/#212 truncation canon applied.
         /// `friend.nickname` falls back to `_nick`, which two call sites seed with the raw

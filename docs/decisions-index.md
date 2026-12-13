@@ -763,3 +763,41 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2413 | The train holds the rulings #1979 (2), #2345 (2), WALK #2344, #2346 (3), #2387 and bgpause's #2369 (quoted). |
 | #2414 | The #46 verdict: CLEAN at round 2 (security round 1 CLEAN; records round 1 CLEAN with fixes; a fresh round 2 CLEAN). |
 | #2415 | Session "Merge train 5" — the record. |
+
+### Add again (`renewkeys`, 2026-12-09 to 12, #2416–#2424, L391–L393, P143) — delete + add from the "already in your contacts" card
+| Row | Rule |
+|---|---|
+| #2416 🟡 | What was built: the offer word (6th argument of `onKnownAddress`), the button and line, one C# entry for both hosts, the native confirmation, remove + add, the answers. |
+| #2417 🟡 | The state table: offered only for a normal, approved contact in Approved or RequestSent; a group participant refused after the yes, before any removal. |
+| #2418 🟡 | Own switch `AddAgainFlags.On` (`flagAddAgain`, default ON), the state line, one log line per yes, the ninth Developer row. |
+| #2419 🟡 | The security lens: P143, the gate section, the BE addendum; `request` gains the mark `path`. |
+| #2420 | The proof: CSH 1230, `pins-renewkeys` a-card 14 + b-cs 7, breaks 151/151, smoke 8244. |
+| #2421 🟡 | The remove step is the app's own Remove of a contact (`SContacts.removeContact`), not the `pendingDeletion` clears; the conversation of the removed entry closes. |
+| #2422 🟡 | The page's last offer: a request runs only for the address the page was offered; a no keeps it, the remove spends it; a guard, not a control. |
+| #2423 | The #46 verdict: CLEAN at round 3 (MAJOR 2 → 1 → 0; the Fable readers waited for the limit reset). |
+| #2424 | Session `renewkeys` — the record (R1 +243 against +50). |
+
+### Session pushoff (`pushoff`, 2026-12-09, #2431–#2439, L394–L395, P144) — the Android push opt-out reaches OneSignal; the group avatar value read and pinned
+| Row | Rule |
+|---|---|
+| #2431 | The mechanism (SDK source): the OneSignal gate refuses every non-GET request, a refused operation blocks the queue for ever, so the opt-out was never sent; a GET passes. |
+| #2432 🟡 | The way: the app sends OneSignal's own opt-out request itself (one PATCH, proven by the HTTP status); consent is withdrawn at once (the lead's reading of the prompt's rule). |
+| #2433 | The rule as built: `PushUnsubRules`, the stored proof `pushUnsubDone`, the epoch lock, the triggers, On calls `OptIn()` always; the recorded limits. |
+| #2434 🟡 | Found, not changed: with consent withheld the SDK still sends GET requests (question Q-1 for Damir: four options). |
+| #2435 | The pin `pins-pushoff/a-cs` is a tripwire (four methods whole by hash + token counts; mistakes, not hiding) + breaks; the inline smoke pin "#708 [Android]" re-based. |
+| #2436 | Item 2: no value of another user reaches a picture address unchecked (C# holds it; the shell's unchecked row argument is inherited); `pins-pushoff/b-avatar`; three hardening options recorded. |
+| #2437 | The gates and the size (R1 app C# +64 against +45); which break run read which tree. |
+| #2438 | The #46 verdict: CLEAN at round 4; nine MAJORs, all in the pins or their breaks; the revert proof. |
+| #2439 | Session "pushoff" — the record. |
+
+### Merge train 6 (`train6`, 2026-12-13, #2441–#2448, L396–L399, no packet) — `renewkeys` then `pushoff` in one branch; none out
+| Row | Rule |
+|---|---|
+| #2441 | In: the two heads on `279e4c0b`; renewkeys first; one merge commit each; none out. |
+| #2442 | The resolutions: the eleven files, every conflict "both appended", both sides whole, renewkeys first; ONE smoke line and ONE train bullet in `CLAUDE.md`. |
+| #2443 | Faults with no git conflict: none; no pin re-based (the 16 pins renewkeys re-based and pushoff's hashed blocks hold on the merged tree). |
+| #2444 | The gates: smoke, CSH 1269, both `--check` gates, the breaks, size PASS (R1 +307; both overruns reported). |
+| #2445 | The walk: ONE sheet `docs/walk-train6.md` = the page "Spixi walk — train 6" (31 cards); the folded set-up; T6-WINUP; the three dependencies of the prompt and the preconditions the reordering changed. |
+| #2446 | The train holds #1979 (2), #2391, WALK #2390, #2396 and the batches' 🟡 rows (quoted); pushoff's three lessons numbered L396–L398. |
+| #2447 | The #46 verdict. |
+| #2448 | Session "Merge train 6" — the record. |

@@ -192,9 +192,14 @@ namespace SPIXI
          * wedge, it was logged as a BE fix that never came, and hosting the screen in the
          * shell is what finally forces the honest answer.
          * ⚠ The presentation stays with each host. Nothing here alerts, pops or pushes. */
-        public enum AddContactOutcome { Sent, InvalidAddress, SelfAddress, AlreadyContact }
+        public enum AddContactOutcome { Sent, InvalidAddress, SelfAddress, AlreadyContact, RemoveRefused, RemoveFailed }
 
-        public static AddContactOutcome addContactCore(string recipient_address_string, out string? contactName)
+        /* `addAgain` (SAddAgain, after a native yes): the stored entry the user confirmed. It is removed by the app's own Remove of
+         * a contact (SContacts.removeContact: the history, the photo, the kept media, the favourite, the sighting, the per-contact
+         * stores; never a group leave), then added again by the tail below. A participant of a stored group is refused BEFORE
+         * anything is removed (RemoveRefused); a remove that does not answer "ok" → RemoveFailed, no add. Another entry under the
+         * address → AlreadyContact, nothing changed. Only this call can get the two Remove outcomes. */
+        public static AddContactOutcome addContactCore(string recipient_address_string, out string? contactName, Friend? addAgain = null)
         {
             contactName = null;
             ExtendedAddress ext_recipient_address;
@@ -231,6 +236,22 @@ namespace SPIXI
                     SNotificationPrefs.forgetContact(old_friend.walletAddress?.ToString());   // ★ S15 (O-06, #1293): the re-added contact starts unmuted
                     UIHelpers.shouldRefreshContacts = true;
                 }
+                else if (addAgain != null && ReferenceEquals(old_friend, addAgain))
+                {
+                    if (old_friend.bot || old_friend.type != FriendType.Normal)
+                    {
+                        return AddContactOutcome.AlreadyContact;   // never the leave path of a bot or a group
+                    }
+                    if (SContacts.sharedGroups(old_friend).Count > 0)
+                    {
+                        return AddContactOutcome.RemoveRefused;
+                    }
+                    string removed = SContacts.removeContact(old_friend, false, out _);
+                    if (removed != "ok")
+                    {
+                        return removed == "blocked" ? AddContactOutcome.RemoveRefused : AddContactOutcome.RemoveFailed;
+                    }
+                }
                 else
                 {
                     return AddContactOutcome.AlreadyContact;
@@ -252,7 +273,7 @@ namespace SPIXI
                 UIHelpers.shouldRefreshContacts = true;
             }
 
-            return AddContactOutcome.Sent;
+            return friend == null && addAgain != null ? AddContactOutcome.RemoveFailed : AddContactOutcome.Sent;   // add again: no request went out
         }
 
         /* ★ Session T — the same three checks the request itself makes, as a QUESTION.
@@ -261,6 +282,7 @@ namespace SPIXI
          * the home shell can never disagree about what a request would do. */
         public static void answerCheckAddress(SpixiContentPage page, string address)
         {
+            SAddAgain.forgetOffer(page);   // every answer replaces the page's last offer of "Add again"
             try
             {
                 ExtendedAddress ext = new ExtendedAddress(address);
@@ -277,13 +299,25 @@ namespace SPIXI
                     // The 4th arg is the string we were ASKED about, echoed back: the shell
                     // correlates the async answer with the field's current value, and the
                     // ROUTING address can differ from what was typed.
+                    string offer = SAddAgain.offerWord(page, known, routing.ToString());   // "addagain" = the card shows "Add again": a 6th argument
                     if (Fixb6Flags.KnownContactPhoto && page is ContactNewPage)
                     {
                         // This page holds no roster: a 5th argument carries the contact row's photo, from the row's
                         // source (getAvatarPath of the stored friend → imageToDataUri and its bounded cache); "" = initials.
                         string photo = Utils.imageToDataUri(IxianHandler.localStorage.getAvatarPath(known.walletAddress.ToString()) ?? "");
+                        string photoArg = photo != null && photo.StartsWith("data:image/", StringComparison.Ordinal) ? photo : "";
+                        if (offer.Length > 0)
+                        {
+                            Utils.sendUiCommand(page, "onKnownAddress", "contact", routing.ToString(), known.nickname == null ? "" : known.nickname, address, photoArg, offer);
+                            return;
+                        }
                         Utils.sendUiCommand(page, "onKnownAddress", "contact", routing.ToString(), known.nickname == null ? "" : known.nickname,
-                            address, photo != null && photo.StartsWith("data:image/", StringComparison.Ordinal) ? photo : "");
+                            address, photoArg);
+                        return;
+                    }
+                    if (offer.Length > 0)
+                    {
+                        Utils.sendUiCommand(page, "onKnownAddress", "contact", routing.ToString(), known.nickname == null ? "" : known.nickname, address, "", offer);
                         return;
                     }
                     Utils.sendUiCommand(page, "onKnownAddress", "contact",
@@ -337,11 +371,21 @@ namespace SPIXI
             }
             if (outcome == AddContactOutcome.AlreadyContact)
             {
+                if (SAddAgain.tryStart(this, recipient_address_string, outcome))
+                {
+                    return;
+                }
                 Utils.sendUiCommand(this, "onRequestResult", "0", SpixiLocalization._SL("contact-new-invalid-address-exists-text"));
                 displaySpixiAlert(SpixiLocalization._SL("global-invalid-address-title"), SpixiLocalization._SL("contact-new-invalid-address-exists-text"), SpixiLocalization._SL("global-dialog-ok"));
                 return;
             }
 
+            finishSent(contactName);
+        }
+
+        /** The page's answer to a sent request (also SAddAgain's, after an "Add again"): the pick, else the pop. */
+        public void finishSent(string? contactName)
+        {
             if (pickSucceeded != null)
             {
                 pickSucceeded(this, new SPIXI.EventArgs<string>(contactName));

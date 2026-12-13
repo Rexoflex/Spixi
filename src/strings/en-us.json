@@ -22,6 +22,8 @@
   "accepting": "Accepting…",
   "account": "Account",
   "actionFailed": "Something went wrong. Try again.",
+  "addAgain": "Add again",
+  "addAgainLine": "Use this when messages with {name} do not arrive.",
   "addApp": "Add app",
   "addContact": "Add contact",
   "addContactBadAddress": "That doesn’t look like a Spixi address.",

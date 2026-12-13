@@ -23,6 +23,8 @@ export const ptbr = {
   accepting: "Aceitando…",
   account: "Conta",
   actionFailed: "Algo deu errado. Tente novamente.",
+  addAgain: "Adicionar novamente",
+  addAgainLine: "Use isto quando as mensagens com {name} não chegarem.",
   addApp: "Adicionar app",
   addContact: "Adicionar contato",
   addContactBadAddress: "Isso não parece um endereço Spixi.",

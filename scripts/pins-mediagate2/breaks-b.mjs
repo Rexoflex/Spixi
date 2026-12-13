@@ -15,6 +15,7 @@
  * unchanged.
  * Merge train 5: both re-bases together — eight rows; the check keeps the idlefix spelling (`parts`), so s1 / s2 / s3 find it;
  *   the red sets are those of bgpause (its d5 pushes a good argument before each bad one); s8 starts with eight rows.
+ * renewkeys re-base: nine rows (addagain ninth); s2 lets eight and ten values pass, s8 starts with nine rows.
  * LIMITS: the break set is the one written here; a regression nobody wrote here is not covered. A break that turns several
  * rows red says so in `red`, with the reason in `why`. */
 import { spawnSync } from 'node:child_process';
@@ -32,7 +33,7 @@ const BREAKS = [
   { id: 's1', kind: 'pins', pins: D, file: SRC, why: 'the second argument is not read: no new row ever',
     find: "flagsDevRows = parts.length === SWITCH_ROWS.length && parts.every((x) => x === '0' || x === '1') ? parts.map((x) => x === '1') : null;", replace: 'flagsDevRows = null;',
     red: { d3: ['afterSafety', 'labels', 'notMediaGate', 'order', 'rows', 'states'], d4: ['eachSendsItsVerb'], d5: ['badSecond', 'goodFirst'] } },
-  { id: 's2', kind: 'pins', pins: D, file: SRC, why: 'the second argument is not held to SWITCH_ROWS.length values (seven and nine values pass)',
+  { id: 's2', kind: 'pins', pins: D, file: SRC, why: 'the second argument is not held to SWITCH_ROWS.length values (eight and ten values pass)',
     find: "flagsDevRows = parts.length === SWITCH_ROWS.length && parts.every(", replace: "flagsDevRows = parts.every(",
     red: { d5: ['badSecond'] } },
   { id: 's3', kind: 'pins', pins: D, file: SRC, why: 'a one-argument push keeps the rows of an earlier push',
@@ -51,7 +52,7 @@ const BREAKS = [
     find: 'flagMediaAutoWord (not the voice and paste row; next start)', replace: 'flagMediaAutoWord (next start)',
     red: { d3: ['notMediaGate'] } },
   { id: 's8', kind: 'pins', pins: D, file: SRC, why: 'the rows show before C# sends their positions',
-    find: 'let flagsDevRows = null;', replace: 'let flagsDevRows = [true, true, true, true, true, true, true, true];',
+    find: 'let flagsDevRows = null;', replace: 'let flagsDevRows = [true, true, true, true, true, true, true, true, true];',
     red: { d1: ['noRow'] } },   // d2's one-argument push sets the rows to none again
   { id: 's10', kind: 'pins', pins: D, file: SRC, why: 'the network pause row does not name its key',
     find: 'flagNetPause (default OFF; next start)', replace: '(default OFF; next start)',

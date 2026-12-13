@@ -6788,7 +6788,7 @@ namespace SPIXI
                 : outcome == ContactNewPage.AddContactOutcome.AlreadyContact
                     ? SpixiLocalization._SL("contact-new-invalid-address-exists-text")
                     : SpixiLocalization._SL("global-invalid-address-text");
-            Utils.sendUiCommand(this, "onRequestResult", "0", msg);
+            if (!SAddAgain.tryStart(this, address, outcome)) Utils.sendUiCommand(this, "onRequestResult", "0", msg);   // the "Add again" card: SAddAgain answers
         }
 
         /* ★ #434: the "you are now connected" line, written when the accept happens

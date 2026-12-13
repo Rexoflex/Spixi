@@ -296,6 +296,7 @@ namespace SPIXI
         public static void init()
         {
             UnobservedFlags.read();
+            AddAgainFlags.read();
             bool dev = false;
             int sp = 1, mg = 1, sb = 1, sm = 1, fs = 1, sg = 1;
             int vi = 1, vh = 1;   // ★ V1A-M M1 / M2
@@ -1247,5 +1248,25 @@ namespace SPIXI
         public static int rowAbsent(string key) => key == PauseKey ? (NetPauseRules.DefaultOn ? 1 : 0) : 1;
 
         public static string flagsLine(int b) => "[FLAGS] netpause pause=" + b;
+    }
+
+    /* One switch; OFF = the old path. On: the "already in your contacts" card of Add contact offers "Add again" (the offer word
+     * of onKnownAddress, AddAgainRules), and a request for an offered contact asks a native confirmation, then removes the
+     * contact and adds it again (SAddAgain.cs). OFF: the card shows only "View contact" and a request for a known contact gets
+     * the "already added" answer. Absent = ON; a stored 0 acts only in dev mode (S16PassRules.effectiveFlag); a store that throws keeps it
+     * ON. Read once, by SpixiFlags.init, so its one [FLAGS] line is in the log of every start; the line holds fixed words and
+     * 0|1 only. */
+    public static class AddAgainFlags
+    {
+        public const string OnKey = "flagAddAgain";
+        public static bool On { get; private set; } = true;
+
+        internal static void read()
+        {
+            try { On = S16PassRules.effectiveFlag(Preferences.Default.Get("devMode", false), Preferences.Default.Get(OnKey, 1)); } catch (Exception) { On = true; }
+            try { Logging.info(flagsLine(On)); } catch (Exception) { }
+        }
+
+        public static string flagsLine(bool on) => "[FLAGS] addagain on=" + (on ? 1 : 0);
     }
 }

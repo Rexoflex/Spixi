@@ -23,6 +23,8 @@ export const ltlt = {
   accepting: "Priimama…",
   account: "Paskyra",
   actionFailed: "Kažkas nepavyko. Bandykite dar kartą.",
+  addAgain: "Pridėti dar kartą",
+  addAgainLine: "Naudokite tai, kai žinutės su {name} nepasiekia.",
   addApp: "Pridėti programėlę",
   addContact: "Pridėti kontaktą",
   addContactBadAddress: "Tai nepanašu į Spixi adresą.",

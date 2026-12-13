@@ -22,6 +22,8 @@
   "accepting": "Acceptation…",
   "account": "Compte",
   "actionFailed": "Une erreur s'est produite. Réessayez.",
+  "addAgain": "Ajouter à nouveau",
+  "addAgainLine": "Utilisez ceci quand les messages avec {name} n’arrivent pas.",
   "addApp": "Ajouter une app",
   "addContact": "Ajouter aux contacts",
   "addContactBadAddress": "Cela ne ressemble pas à une adresse Spixi.",

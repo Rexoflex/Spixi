@@ -366,7 +366,7 @@ export default async function (h) {
       readerRowAbsent: count(DP, 'string rows = SwitchRowRules.positionsArg(k => Preferences.Default.Get(k, NetPauseFlags.rowAbsent(k)));') === 1 && count(DP, 'SwitchRowRules.positionsArg(') === 1,
       rowAbsentRule: count(rd('Spixi/Utils/SpixiFlags.cs'), 'public static int rowAbsent(string key) => key == PauseKey ? (NetPauseRules.DefaultOn ? 1 : 0) : key == PushRowFlags.OnKey ? (PushRowRules.DefaultOn ? 1 : 0) : 1;') === 1,   // re-based: the tenth Developer row pushrow (fixb7, ruling 2405); rule unchanged
     };
-    row('a8', 'the Developer row, C#: SwitchRowRules.Rows ends with ("netpause", NetPauseFlags.PauseKey) once, then ("addagain", AddAgainFlags.OnKey); DevPage reads the positions with Get(k, NetPauseFlags.rowAbsent(k)); rowAbsent gives the default for the pause key and 1 for any other', a8);
+    row('a8', 'the Developer row, C#: SwitchRowRules.Rows ends with ("netpause", NetPauseFlags.PauseKey) once, then ("addagain", AddAgainFlags.OnKey), then ("pushrow", PushRowFlags.OnKey); DevPage reads the positions with Get(k, NetPauseFlags.rowAbsent(k)); rowAbsent gives the default for the pause key, 0 for flagPushRow (default OFF) and 1 for any other', a8);
   }
 
   /* a8b the Developer row — the dev shell, source and built */

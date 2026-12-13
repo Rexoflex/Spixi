@@ -70,7 +70,7 @@
  *                    and calls with true; no Dispose and no `.Exception` read before the continuation's lock; busy freed
  *                    in the continuation lock and in the catch (`if (mine)`); the 15 s client; the rule read as written.
  *   a9 untouched   — Spixi/Platforms/iOS/SPushService.cs, Spixi/Pages/Settings/SettingsPage.xaml.cs and Spixi/Meta/Node.cs are
- *                    byte-equal to the base 279e4c0b (SHA-256 of the text as the harness reads it: UTF-8, CRLF → LF, BOM kept).
+ *                    byte-equal to the base 279e4c0b, the iOS file and SettingsPage.xaml.cs as re-based by fixb7 (SHA-256 of the text as the harness reads it: UTF-8, CRLF → LF, BOM kept).
  *   a10 kept lines — the three log statements the walk's proof script counts are the BASE statements whole, each once, in the Off
  *                    branch, the On branch and initialize(); `applyPushProviderPreference({0}) failed` once, in that catch.
  * LIMITS: this pin is a tripwire against MISTAKES, not against an author who hides code (the same stand as the size rule). The four
@@ -377,7 +377,7 @@ export default async function (h) {
   /* a9 the files this batch must not touch */
   {
     const a9 = Object.fromEntries(Object.entries(BASE).map(([f, v]) => [f, sha(raw(f)) === v]));
-    row('a9', 'the iOS SPushService.cs, SettingsPage.xaml.cs and Node.cs are byte-equal to the base 279e4c0b (SHA-256)', a9);
+    row('a9', 'the iOS SPushService.cs, SettingsPage.xaml.cs and Node.cs are byte-equal to the held bytes (Node.cs: the base 279e4c0b; the iOS file and SettingsPage.xaml.cs: re-based by fixb7) (SHA-256)', a9);
   }
 
   /* a10 the words the walk's proof script counts */

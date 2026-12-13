@@ -6820,7 +6820,7 @@ console.log('r4 (#305) — feed !important · camera-grant persistence');
   ok(/\.c-scan__feed \{ position: absolute !important; inset: 0; \}/.test(scanCss),
     '#305 ★ (rebased by #307): the feed POSITION stays stylesheet-!important — html5-qrcode inline-stamps position:relative in BOTH its ctor and start(); inset is deliberately demoted so the #307 aspect-lock (inline left/top/width/height) can size the box, with inset:0 as the fail-soft full-bleed');
   ok(/export function startScanRequest/.test(shellJs) && /\(st\.state !== 'prompt' && st\.state !== 'starting'\) \|\| !st\.beginRequest\) return/.test(shellJs),
-    '#305: programmatic start rides the SAME latched CTA path, from the prompt or the starting state only — no parallel permission machinery (re-based for the starting state, rule unchanged)');
+    '#305: programmatic start rides the SAME latched CTA path, from the prompt or the starting state only — no parallel permission machinery (re-based: the starting state added)');
   ok(/wasGranted = !!cam && !!localStorage\.getItem\(SCAN_GRANT_KEY\)/.test(scanJs) && /if \(wasGranted\) startScanRequest\(el\)/.test(scanJs),
     '#305: a previously granted camera skips the consent-card tap (Damir F5: "allow doesn\'t persist"); first visit still shows the card');
   ok(/localStorage\.setItem\(SCAN_GRANT_KEY, '1'\)/.test(scanJs) && /localStorage\.removeItem\(SCAN_GRANT_KEY\)/.test(scanJs),

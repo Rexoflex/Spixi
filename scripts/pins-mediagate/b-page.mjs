@@ -117,7 +117,7 @@ export default async function (h) {
       && FLAGS.slice(FLAGS.indexOf(block, at) + block.length).replace(/\s+/g, '') === ('public static class MediaWordFlags' + wordBlock
         + 'public static class UnobservedFlags' + unobsBlock + 'public static class NetPauseFlags' + netBlock + 'public static class AddAgainFlags' + againBlock + 'public static class PushRowFlags' + pushRowBlock + '}').replace(/\s+/g, ''),
   };
-  ok(F(b3).length === 0, T + ' b3 block: MediaAutoFlags — capWord is `!switchOn ? "" : loadPictures ? ",mediaAutoOn" : ",mediaAutoOff"`; the block reads devMode and its own key through S16PassRules.effectiveFlag, writes no preference and no file, logs ONE line (flagsLine: fixed words + one bit), pushes nothing, and only the MediaWordFlags class, then the UnobservedFlags class, then the NetPauseFlags class, then the AddAgainFlags class follow it in the namespace — failing: ' + JSON.stringify(F(b3)));
+  ok(F(b3).length === 0, T + ' b3 block: MediaAutoFlags — capWord is `!switchOn ? "" : loadPictures ? ",mediaAutoOn" : ",mediaAutoOff"`; the block reads devMode and its own key through S16PassRules.effectiveFlag, writes no preference and no file, logs ONE line (flagsLine: fixed words + one bit), pushes nothing, and only the MediaWordFlags class, then the UnobservedFlags class, then the NetPauseFlags class, then the AddAgainFlags class, then the PushRowFlags class follow it in the namespace — failing: ' + JSON.stringify(F(b3)));
 
   /* ── b4 · the harness ── */
   const proj = raw('scripts/csh/csh.csproj'), tests = raw('scripts/csh/MediaAutoTests.cs');

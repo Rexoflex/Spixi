@@ -41,7 +41,7 @@ public class SwitchRowTests
     /** DevPage's reader, word for word: the stored int, absent = NetPauseFlags.rowAbsent (1, the netpause row 0). */
     private static int devRead(string k) => Preferences.Default.Get(k, NetPauseFlags.rowAbsent(k));
 
-    /** Runs `body` with the nine keys absent, then puts back what the store held before. */
+    /** Runs `body` with the ten keys absent, then puts back what the store held before. */
     private static void withCleanKeys(Action body)
     {
         var d = Preferences.Default.d;

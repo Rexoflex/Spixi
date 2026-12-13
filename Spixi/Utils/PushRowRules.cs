@@ -1,5 +1,5 @@
 /* The Settings row "Instant delivery via OneSignal" behind its own switch (PushRowFlags.On, key flagPushRow) — the PURE half.
- *   Switch OFF (DefaultOn; every release build): no `pushProvider` cap and no seed, so the page shows no row; the verb
+ *   Switch OFF (DefaultOn: absent, or no dev mode): no `pushProvider` cap and no seed, so the page shows no row; the verb
  *     ixian:notifPushProvider: stores, applies and echoes nothing and logs RefusedLine; every reader of
  *     SNotificationPrefs.pushProviderEnabled gets On whatever is stored (OneSignal always used, as in the legacy app), so the
  *     Off path and its unsubscribe are unreachable; a STORED Off is kept, and the push start opts such a device in again

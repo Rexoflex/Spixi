@@ -282,7 +282,7 @@ export default async function (h) {
     rowsEnd: rowsText.endsWith('("netpause", NetPauseFlags.PauseKey), ("addagain", AddAgainFlags.OnKey), ("pushrow", PushRowFlags.OnKey)') && count(rowsText, '("addagain"') === 1,   // re-based: the tenth Developer row pushrow (fixb7, ruling 2405); rule unchanged: addagain the ninth, then pushrow
     nineRows: count(rowsText, /\("[a-z0-9]+", /g) === 10,
   };
-  row('b5', 'SpixiFlags.cs: the AddAgainFlags block (flagAddAgain, default ON, S16PassRules.effectiveFlag, one [FLAGS] line), read once in init right after UnobservedFlags.read(); SwitchRowRules.Rows ends with netpause, addagain', b5);
+  row('b5', 'SpixiFlags.cs: the AddAgainFlags block (flagAddAgain, default ON, S16PassRules.effectiveFlag, one [FLAGS] line), read once in init right after UnobservedFlags.read(); SwitchRowRules.Rows ends with netpause, addagain, pushrow', b5);
 
   /* ───────────── b6 the word ───────────── */
   const hits = [];

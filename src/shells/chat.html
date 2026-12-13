@@ -1050,7 +1050,7 @@
     if (!t.startsWith(p) || !t.endsWith(sfx)) return null;
     return t.slice(p.length, t.length - sfx.length);
   }
-  /** → { parts, subject, glyph } for the template that matched, else null. `id` = the row's message id (hex). */
+  /** → { parts, subject, glyph[, words] } for the template that matched, else null. `id` = the row's message id (hex). */
   function acceptedEventMatch(text, id) {
     const t = String(text || '');
     if (OPEN_FAIL_ID.test(String(id))) return { parts: null, subject: '', glyph: 'lock', words: (window.SL && window.SL.openFailedLine) || 'A message could not be opened.' };
@@ -3071,7 +3071,8 @@
       for (const mid of allIds) { memberLead.set(mid, String(lead.id)); if (mid !== String(lead.id)) skip.add(mid); }
     }
     const note = (x) => OPEN_FAIL_ID.test(x) && !!(model.get(x) || {}).eventChip;
-    for (let i = 1; i < ids.length; i++) if (note(ids[i]) && note(ids[i - 1])) skip.add(ids[i]);   // a notice right after a notice: not drawn again
+    let prev = '';
+    for (const x of ids) { if (skip.has(x)) continue; if (note(x) && note(prev)) skip.add(x); else prev = x; }   // a notice right after a drawn notice: not drawn again
     return { groups, memberLead, skip };
   }
   /* the row a LIVE update may patch: a grouped member's own cell; a grouped id with no cell (past the fourth, the

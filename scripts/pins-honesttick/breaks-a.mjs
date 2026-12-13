@@ -19,7 +19,9 @@ const PIN = ['pins-honesttick/a-shell'];
 
 const ID_RE = '/^08[0-9a-f]{16}$/';
 const NOTE = "const note = (x) => OPEN_FAIL_ID.test(x) && !!(model.get(x) || {}).eventChip;";
-const DEDUP = "for (let i = 1; i < ids.length; i++) if (note(ids[i]) && note(ids[i - 1])) skip.add(ids[i]);";
+const DEDUP = "let prev = '';\n    for (const x of ids) { if (skip.has(x)) continue; if (note(x) && note(prev)) skip.add(x); else prev = x; }";
+const OLD_DEDUP = "for (let i = 1; i < ids.length; i++) if (note(ids[i]) && note(ids[i - 1])) skip.add(ids[i]);";   // the first version: the previous id of the log
+const PLAN_CALL = "const gplan = planPhotoGroups(ids);\n    gridCells = new Map();";
 const WHOLE = "const whole = matched && matched.words || String(rec.text || '');";
 const LINE = "line.textContent = parts ? (parts[0] + display + parts[1]) : whole;";
 const DEV_ROW = "['openfail', 'Chat: a message that cannot be decrypted stores no empty row and sends no receipt; one row \"A message could not be opened.\" — flagOpenFail (next start)'],\n";
@@ -29,18 +31,18 @@ const BREAKS = [
   { id: 'g1', file: CHAT, why: 'the notice draws the heart-handshake glyph of the accepted chip, not the lock', edits: [["glyph: 'lock'", "glyph: 'heart-handshake'"]],
     red: { a1: ['lock'] } },
   { id: 'w1', file: CHAT, why: 'the chip shows the row\'s stored text, not our words', edits: [[WHOLE, "const whole = String(rec.text || '');"]],
-    red: { a1: ['fromSL', 'lightWords', 'darkWords', 'fallback', 'notStored'], a2: ['chips', 'hostile', 'noStoredText'], a4: ['onlyTheControl'], a5: ['otherChipBetween', 'totalChips'] } },   // a4 / a5 count the chips that hold OUR words
+    red: { a1: ['fromSL', 'lightWords', 'darkWords', 'fallback', 'notStored'], a2: ['chips', 'hostile', 'noStoredText'], a4: ['onlyTheControl'], a5: ['albumOneChip', 'otherChipBetween', 'totalChips'], a8: ['delFirst', 'innerChips', 'seamChips', 'updNoElement', 'updWords'] } },   // a4 / a5 / a8 count the chips that hold OUR words (updNoElement: the stored text is in the log)
   { id: 'w2', file: CHAT, why: 'the words ignore the dictionary (the en-us words are a constant)', edits: [["words: (window.SL && window.SL.openFailedLine) || 'A message could not be opened.'", "words: 'A message could not be opened.'"]],
     red: { a1: ['fromSL'] } },
   { id: 'w3', file: CHAT, why: 'the en-us fallback says something else', edits: [["|| 'A message could not be opened.' };", "|| 'A message cannot be opened.' };"]],
     red: { a1: ['fallback'] } },
   { id: 'c1', file: CHAT, why: 'the notice shows no chip at all: the id gate matches no id', edits: [[ID_RE, '/^zz$/']],
-    red: { a1: ['darkOneChip', 'darkWords', 'fallback', 'fromSL', 'lightOneChip', 'lightWords', 'lock', 'rowIsChip', 'notStored'], a2: ['chips', 'hostile', 'noStoredText'], a4: ['onlyTheControl'], a5: ['liveSecondNot', 'otherChipBetween', 'secondAndThirdNot', 'totalChips'] } },   // the notice rows are bubbles: a row of a skipped id exists
+    red: { a1: ['darkOneChip', 'darkWords', 'fallback', 'fromSL', 'lightOneChip', 'lightWords', 'lock', 'rowIsChip', 'notStored'], a2: ['chips', 'hostile', 'noStoredText'], a4: ['onlyTheControl'], a5: ['albumOneChip', 'liveSecondNot', 'otherChipBetween', 'secondAndThirdNot', 'totalChips'], a8: ['delBetween', 'delFirst', 'delStart', 'innerChips', 'innerInserted', 'innerOrder', 'innerShown', 'seamChips', 'seamShown', 'updHidden', 'updNoElement', 'updWords'] } },   // the notice rows are bubbles: a row of a skipped id exists
 
   /* ── a2: the stored text is data ── */
   { id: 'h1', file: CHAT, why: 'the stored text goes into innerHTML (a hostile row makes an element)',
     edits: [[WHOLE, "const whole = String(rec.text || '');"], [LINE, "line.innerHTML = parts ? (parts[0] + display + parts[1]) : whole;"]],
-    red: { a1: ['fromSL', 'lightWords', 'darkWords', 'fallback', 'notStored'], a2: ['chips', 'hostile', 'noElement', 'noStoredText'], a4: ['onlyTheControl'], a5: ['otherChipBetween', 'totalChips'] } },   // as w1, and noElement
+    red: { a1: ['fromSL', 'lightWords', 'darkWords', 'fallback', 'notStored'], a2: ['chips', 'hostile', 'noElement', 'noStoredText'], a4: ['onlyTheControl'], a5: ['albumOneChip', 'otherChipBetween', 'totalChips'], a8: ['delFirst', 'innerChips', 'seamChips', 'updNoElement', 'updWords'] } },   // as w1, and noElement
 
   /* ── a3 / a4: the id is the whole gate ── */
   { id: 'i1', file: CHAT, why: 'the words under any id draw the chip (the gate reads the text too)', edits: [["if (OPEN_FAIL_ID.test(String(id))) return {", "if (OPEN_FAIL_ID.test(String(id)) || t === 'A message could not be opened.') return {"]],
@@ -56,13 +58,19 @@ const BREAKS = [
 
   /* ── a5: one notice per run ── */
   { id: 'r1', file: CHAT, why: 'a notice right after a notice is drawn again (no dedup)', edits: [[DEDUP, '']],
-    red: { a5: ['liveSecondNot', 'secondAndThirdNot', 'totalChips', 'otherChipBetween'] } },
+    red: { a5: ['albumOneChip', 'liveSecondNot', 'secondAndThirdNot', 'totalChips', 'otherChipBetween'], a8: ['delBetween', 'innerChips', 'innerOrder', 'innerShown', 'seamChips', 'seamShown', 'updHidden', 'updWords'] } },   // a8: every second notice of a run is drawn again
   { id: 'r2', file: CHAT, why: 'every notice after any row is hidden (the dedup does not look at the row before)', edits: [[DEDUP, "for (let i = 1; i < ids.length; i++) if (note(ids[i])) skip.add(ids[i]);"]],
-    red: { a1: ['darkOneChip', 'darkWords', 'fallback', 'fromSL', 'lightOneChip', 'lightWords', 'lock', 'rowIsChip'], a2: ['chips', 'hostile'], a4: ['onlyTheControl'], a5: ['firstDrawn', 'totalChips', 'afterNormalRows', 'otherChipBetween'] } },   // the stored texts are not in the log (the rows are hidden), so notStored / noStoredText stay green
+    red: { a1: ['darkOneChip', 'darkWords', 'fallback', 'fromSL', 'lightOneChip', 'lightWords', 'lock', 'rowIsChip'], a2: ['chips', 'hostile'], a4: ['onlyTheControl'], a5: ['albumOneChip', 'firstDrawn', 'totalChips', 'afterNormalRows', 'otherChipBetween'], a8: ['delStart', 'innerChips', 'innerOrder', 'innerShown', 'seamChips', 'seamShown', 'updWords'] } },   // the stored texts are not in the log (the rows are hidden), so notStored / noStoredText stay green
   { id: 'r3', file: CHAT, why: 'any event chip counts as the row before (a notice after the "connected" line is hidden)', edits: [[NOTE, "const note = (x) => !!(model.get(x) || {}).eventChip;"]],
     red: { a5: ['otherChipBetween'] } },
   { id: 'r4', file: CHAT, why: 'only the first notice of the whole log is drawn', edits: [[DEDUP, "for (let i = 1; i < ids.length; i++) if (note(ids[i]) && ids.slice(0, i).some(note)) skip.add(ids[i]);"]],
-    red: { a2: ['chips', 'hostile'], a5: ['afterNormalRows', 'firstDrawn', 'otherChipBetween', 'totalChips'] } },
+    red: { a2: ['chips', 'hostile'], a5: ['afterNormalRows', 'firstDrawn', 'otherChipBetween', 'totalChips'], a8: ['delStart', 'innerChips', 'innerInserted', 'innerOrder', 'innerShown'] } },
+
+  { id: 'r5', file: CHAT, why: 'the skip compares with the previous id of the log, not the previous DRAWN row (the album case [P1, N1, P2, N2])', edits: [[DEDUP, OLD_DEDUP]],
+    red: { a5: ['albumOneChip'] } },
+  { id: 'r6', file: CHAT, why: 'the two skip lines moved out of planPhotoGroups into renderLogNow only (the older-insert path no longer skips)',
+    edits: [[DEDUP, ''], [PLAN_CALL, "const gplan = planPhotoGroups(ids);\n    { const note = (x) => OPEN_FAIL_ID.test(x) && !!(model.get(x) || {}).eventChip; let prev = ''; for (const x of ids) { if (gplan.skip.has(x)) continue; if (note(x) && note(prev)) gplan.skip.add(x); else prev = x; } }\n    gridCells = new Map();"]],
+    red: { a8: ['innerChips', 'innerOrder', 'innerShown', 'seamChips', 'seamShown'] } },   // the insert path draws N1 and N2 side by side; the full render (a1-a7) is unchanged
 
   /* ── a7: a page error ── */
   { id: 'e1', file: CHAT, why: 'the notice branch throws (a page error, the rows still draw)', edits: [["if (OPEN_FAIL_ID.test(String(id))) return {", "if (OPEN_FAIL_ID.test(String(id)) && setTimeout(() => { null.x; }, 0)) return {"]],

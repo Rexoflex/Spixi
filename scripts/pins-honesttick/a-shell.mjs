@@ -19,6 +19,12 @@
  *                    (a real notice id in the same chat) draws its chip
  *   a5 one per run — a second notice right after the first adds no second chip (static load AND live), a third as well; a notice after a
  *                    normal row (received or sent) does; a notice after another event chip (the id-01 "connected" line) does
+ *                    ... and the album case: log [P1, N1, P2, N2] with P1 and P2 one photo album draws the album and ONE chip (the skip
+ *                    compares with the last DRAWN row, not the previous id of the log)
+ *   a8 other paths — the cap `olderInsert` (the app default): an older page [N1, N2] opened over [M, N3] draws N1 and N3, not N2 (the insert
+ *                    path ran: the old row element is the same); an older page [M0, N1] over [N2, M] draws N1 not N2 (the seam); the
+ *                    delete of the row between two notices hides the second, the delete of the first shows the second again; an update push
+ *                    to a notice (hostile text) and to a hidden notice: our words, no element, the hidden one stays hidden
  *   a6 dev row     — setFlagsDevSafety with a ten-digit second argument shows the row `openfail` as the TENTH table row, right after
  *                    `addagain`, a switch button; its label is exactly LABEL (names flagOpenFail) = its aria-label; its state is the 10th
  *                    digit, and only it; a tap flips it at once and sends exactly ONE `ixian:devflash:openfail:<1|0>`, a second tap the other
@@ -189,6 +195,94 @@ export default async function (h) {
   } catch (e) { r5.threw = String(e && e.message); }
   finally { if (s6) close(s6); }
 
+
+  /* the other paths of the skip (a8, a5 album): the log pushed as ONE addMessages batch; an older page by 'prepend' */
+  const itemOf = (kind, id, text, at) => (kind === 'me'
+    ? { f: 'addMe', a: [id, 'addrMe', 'Me', '', text, String(T0 + at), 'True', 'True', 'True', 'False', 'False'] }
+    : { f: 'addThem', a: [id, 'addrPeer', 'Bob', '', text, String(T0 + at), 'True', 'True', 'True', 'False', 'False'] });
+  const photoItem = (id, at, gid, idx, cnt) => ({ f: 'addFile', a: [id, 'addrPeer', 'Bob', '', 'f' + id, 'IMG_' + id + '.jpg', String(T0 + at), 'False', 'True', 'True', '100', 'True', 'False', 'True', '', '1', '', gid + '|' + idx + '|' + cnt + '|', '', '1000'] });
+  const openItems = async (caps, items, photos = false) => {
+    const s = await boot();
+    s.push('onChatScreenReady', 'addrPeer');
+    s.push('setChatMode', '0', '0', '', 'False');
+    s.push('setCaps', caps);
+    if (photos) s.push('setPhotoPreviews', 'True');
+    s.push('clearMessages', 'true');
+    s.push('addMessages', JSON.stringify({ strs: [], items }), 'append');
+    s.push('messagesDone');
+    s.push('onChatScreenLoaded');
+    await sleep(500);
+    return s;
+  };
+  const older = async (s, items) => {
+    s.push('addMessages', JSON.stringify({ strs: [], items }), 'prepend');
+    s.push('messagesDone', 'false');
+    await sleep(400);
+  };
+  const has = (d, id) => !!rowOf(d, id);
+  const r8 = {};
+  const CAPS = 'reply,edit,olderInsert';
+  let s8 = null;
+  try {
+    /* the inner case: the older page [N1, N2] over [M, N3] — through the insert path (the old row element is kept) */
+    s8 = await openItems(CAPS, [itemOf('them', 'bb00', 'm', 1000), itemOf('them', N(33), 'x', 1060)]);
+    const keep = rowOf(s8.d, 'bb00');
+    await older(s8, [itemOf('them', N(31), 'x', 900), itemOf('them', N(32), 'x', 960)]);
+    const d = s8.d;
+    r8.innerShown = has(d, N(31)) && !has(d, N(32)) && has(d, N(33)) && has(d, 'bb00');
+    r8.innerChips = chips(d).length === 2 && words(d).length === 2;
+    r8.innerInserted = !!keep && rowOf(d, 'bb00') === keep;
+    r8.innerOrder = [...d.querySelectorAll('#messages [data-msgid]')].map((n) => n.dataset.msgid).join() === [N(31), 'bb00', N(33)].join();
+  } catch (e) { r8.threw = String(e && e.message); }
+  finally { if (s8) close(s8); }
+
+  try {
+    /* the seam: the older page [M0, N1] over [N2, M] — N1 is drawn, N2 (right after it) is not */
+    s8 = await openItems(CAPS, [itemOf('them', N(42), 'x', 1000), itemOf('them', 'bb01', 'after', 1060)]);
+    await older(s8, [itemOf('them', 'aa00', 'old', 900), itemOf('them', N(41), 'x', 960)]);
+    const d = s8.d;
+    r8.seamShown = has(d, 'aa00') && has(d, N(41)) && !has(d, N(42)) && has(d, 'bb01');
+    r8.seamChips = chips(d).length === 1 && words(d).length === 1;
+  } catch (e) { r8.threw = String(e && e.message); }
+  finally { if (s8) close(s8); }
+
+  try {
+    /* a delete of the row between two notices: the second is hidden; a delete of the first: the second shows again */
+    s8 = await openItems('reply,edit', [itemOf('them', N(51), 'x', 1000), itemOf('them', 'bb02', 'mid', 1060), itemOf('them', N(52), 'x', 1120)]);
+    const d = s8.d;
+    r8.delStart = has(d, N(51)) && has(d, 'bb02') && has(d, N(52)) && chips(d).length === 2;
+    s8.push('deleteMessage', 'bb02'); await sleep(250);
+    r8.delBetween = has(d, N(51)) && !has(d, 'bb02') && !has(d, N(52)) && chips(d).length === 1;
+    s8.push('deleteMessage', N(51)); await sleep(250);
+    r8.delFirst = !has(d, N(51)) && has(d, N(52)) && chips(d).length === 1 && words(d).length === 1;
+  } catch (e) { r8.threw = String(e && e.message); }
+  finally { if (s8) close(s8); }
+
+  try {
+    /* an update push to a notice (hostile text) and to a hidden notice: our words, no element, the hidden one stays hidden */
+    s8 = await openItems('reply,edit', [itemOf('them', 'bb03', 'm', 1000), itemOf('them', N(61), 'x', 1060), itemOf('them', N(62), 'x', 1120)]);
+    const { W, d } = s8;
+    s8.push('updateMessage', N(61), HOSTILE, 'True', 'True', 'True', 'False', 'False', '1', '', 'Q', 'quoted');
+    s8.push('updateMessage', N(62), HOSTILE, 'True', 'True', 'True', 'False', 'False');
+    await sleep(300);
+    const c = rowOf(d, N(61)) && rowOf(d, N(61)).querySelector('.chat-event__chip');
+    r8.updWords = !!c && c.textContent.trim() === WORDS && chips(d).length === 1 && has(d, 'bb03');
+    r8.updNoElement = d.querySelectorAll('#messages img').length === 0 && d.querySelectorAll('#messages b').length === 0 && W.__pwn === undefined
+      && !d.getElementById('messages').textContent.includes('pwn');
+    r8.updHidden = !has(d, N(62));
+  } catch (e) { r8.threw = String(e && e.message); }
+  finally { if (s8) close(s8); }
+
+  try {
+    /* the album: [P1, N1, P2, N2], P1 and P2 one album — the album and ONE chip (N2 follows the drawn N1, not P2) */
+    const gid = '0123456789abcdef';
+    s8 = await openItems('reply,edit,media', [photoItem('cc01', 1000, gid, 0, 2), itemOf('them', N(71), 'x', 1060), photoItem('cc02', 1120, gid, 1, 2), itemOf('them', N(72), 'x', 1180)], true);
+    const d = s8.d;
+    r5.albumDrawn = has(d, 'cc01') && !has(d, 'cc02');
+    r5.albumOneChip = has(d, N(71)) && !has(d, N(72)) && chips(d).length === 1 && words(d).length === 1;
+  } catch (e) { r5.threw = String(e && e.message); }
+  finally { if (s8) close(s8); }
+
   /* ───────────── a6: the dev shell ───────────── */
   const e1 = {}, e2 = {}, e3 = {};
   const devErrs = [], devSent = [];
@@ -285,9 +379,16 @@ export default async function (h) {
   row('a4', 'the ruled words under a one-byte id other than 07 (09, 08, 06, 0a), 08 + 15 hex, 08 + 17 hex, 09 + 16 hex, 08 + 16 upper-case hex and 08 + 16 with a g draw no chip (each a bubble); the control notice id in the same chat draws its chip', {
     ran: !r4.threw, noChipOfTheseIds: r4.noChipOfTheseIds === true, bubbles: r4.bubbles === true, onlyTheControl: r4.onlyTheControl === true,
   });
-  row('a5', 'a notice right after a notice adds no second chip (the log AND a live row; a third as well); a notice after a normal row (received or sent) does; a notice after another event chip (the id-01 line) does', {
+  row('a5', 'a notice right after a notice adds no second chip (the log AND a live row; a third as well); a notice after a normal row (received or sent) does; a notice after another event chip (the id-01 line) does; in an album log [P1, N1, P2, N2] the album and ONE chip are drawn', {
     ran: !r5.threw, firstDrawn: r5.firstDrawn === true, secondAndThirdNot: r5.secondAndThirdNot === true, liveSecondNot: r5.liveSecondNot === true,
     totalChips: r5.totalChips === true, afterNormalRows: r5.afterNormalRows === true, otherChipBetween: r5.otherChipBetween === true,
+    albumDrawn: r5.albumDrawn === true, albumOneChip: r5.albumOneChip === true,
+  });
+  row('a8', 'the other paths of the skip: with the cap olderInsert an older page [N1, N2] over [M, N3] and [M0, N1] over [N2, M] draw one chip of each pair (the inner case through the insert path); the delete of the row between two notices hides the second, the delete of the first shows it again; an update push to a notice (hostile text) keeps our words and makes no element, and a hidden notice stays hidden', {
+    ran: !r8.threw, innerShown: r8.innerShown === true, innerChips: r8.innerChips === true, innerInserted: r8.innerInserted === true, innerOrder: r8.innerOrder === true,
+    seamShown: r8.seamShown === true, seamChips: r8.seamChips === true,
+    delStart: r8.delStart === true, delBetween: r8.delBetween === true, delFirst: r8.delFirst === true,
+    updWords: r8.updWords === true, updNoElement: r8.updNoElement === true, updHidden: r8.updHidden === true,
   });
   row('a6', 'the BUILT dev shell: a ten-digit second argument of setFlagsDevSafety shows the row `openfail` as the tenth table row (after addagain), a switch button whose label and aria-label are the fixed label naming flagOpenFail; its state is the 10th value only; a tap flips it at once and sends exactly ONE ixian:devflash:openfail:<1|0>, the second tap the other', {
     ran: !e1.boot && !e1.threw, row: e1.row === true, tenth: e1.tenth === true, tenRows: e1.tenRows === true, label: e1.label === true, aria: e1.aria === true, switch: e1.switch === true,

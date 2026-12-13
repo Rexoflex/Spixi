@@ -776,3 +776,16 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2422 🟡 | The page's last offer: a request runs only for the address the page was offered; a no keeps it, the remove spends it; a guard, not a control. |
 | #2423 | The #46 verdict: CLEAN at round 3 (MAJOR 2 → 1 → 0; the Fable readers waited for the limit reset). |
 | #2424 | Session `renewkeys` — the record (R1 +243 against +50). |
+
+### Session pushoff (`pushoff`, 2026-12-09, #2431–#2439, L394–L395, P144) — the Android push opt-out reaches OneSignal; the group avatar value read and pinned
+| Row | Rule |
+|---|---|
+| #2431 | The mechanism (SDK source): the OneSignal gate refuses every non-GET request, a refused operation blocks the queue for ever, so the opt-out was never sent; a GET passes. |
+| #2432 🟡 | The way: the app sends OneSignal's own opt-out request itself (one PATCH, proven by the HTTP status); consent is withdrawn at once (the lead's reading of the prompt's rule). |
+| #2433 | The rule as built: `PushUnsubRules`, the stored proof `pushUnsubDone`, the epoch lock, the triggers, On calls `OptIn()` always; the recorded limits. |
+| #2434 🟡 | Found, not changed: with consent withheld the SDK still sends GET requests (question Q-1 for Damir: four options). |
+| #2435 | The pin `pins-pushoff/a-cs` is a tripwire (four methods whole by hash + token counts; mistakes, not hiding) + breaks; the inline smoke pin "#708 [Android]" re-based. |
+| #2436 | Item 2: no value of another user reaches a picture address unchecked (C# holds it; the shell's unchecked row argument is inherited); `pins-pushoff/b-avatar`; three hardening options recorded. |
+| #2437 | The gates and the size (R1 app C# +64 against +45); which break run read which tree. |
+| #2438 | The #46 verdict: CLEAN at round 4; nine MAJORs, all in the pins or their breaks; the revert proof. |
+| #2439 | Session "pushoff" — the record. |

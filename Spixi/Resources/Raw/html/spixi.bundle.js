@@ -27525,6 +27525,10 @@ function looksLikeAddress(a) {
 
 function createAddContact({
   onCheckAddress, onSendRequest, onScan, onOpened, onBack, onViewContact,
+  /* OPTIONAL onAddAgain(address, ctrl): "Add again" on the known row — shown only when C#'s answer carries the offer word
+     (ruling 2389). The host sends the existing `ixian:request:` + the address C# gave; ctrl.done() = sent, ctrl.fail(msg) =
+     the row is usable again, with msg as the error line ("" = no line: the user said no in the native confirmation). */
+  onAddAgain,
   /* ★ #1360: OPTIONAL avatarFor(address) → an <img> src or null — the host's roster lookup for the
      known row's 32 px avatar (contacts-page.js passes one over the roster it holds; contact_new.html
      holds no roster and passes the photo C# gives with its onKnownAddress answer, else the row draws the
@@ -27621,6 +27625,18 @@ function createAddContact({
   known.append(knownBtn);
   group.append(known);
   let knownAvatar = null;
+  /* The "Add again" row under the known row (the same neutral row style): the line says when to use it, the button sends the
+     existing request for the known address; C# asks a native confirmation before anything is removed or sent. */
+  const again = document.createElement('div');
+  again.className = 'c-contacts-add__known c-contacts-add__again';
+  again.setAttribute('role', 'status');
+  again.hidden = true;
+  const againText = document.createElement('p');
+  againText.className = 'c-contacts-add__known-text';
+  const againBtn = createButton({ label: strings.addAgain || 'Add again', type: 'text', size: 32 });
+  againBtn.classList.add('c-contacts-add__known-btn');
+  again.append(againText, againBtn);
+  group.append(again);
 
   body.append(group);
 
@@ -27679,6 +27695,7 @@ function createAddContact({
      nothing to view. Anything else clears. Also clears the ✓, for the same reason
      setError does: two statements about one address must never be on screen at once. */
   function setKnown(info) {
+    again.hidden = true;
     if (!info || (info.kind !== 'contact' && info.kind !== 'self')) {
       knownAddress = '';
       known.hidden = true;
@@ -27717,6 +27734,12 @@ function createAddContact({
         ? ((strings.alreadyContactNamed || '{name} is already in your contacts.').replace('{name}', () => who))
         : (strings.alreadyContact || 'This address is already in your contacts.');
       knownBtn.hidden = !knownAddress || !onViewContact;
+      if (info.offer === 'addagain' && knownAddress && typeof onAddAgain === 'function') {
+        // Gate row O-12: a FUNCTION replacement, so a "$&" in the nickname stays the nickname
+        const whom = who && who !== knownAddress ? who : truncateAddressMiddle(knownAddress);
+        againText.textContent = (strings.addAgainLine || 'Use this when messages with {name} do not arrive.').replace('{name}', () => whom);
+        again.hidden = false;
+      }
     }
     known.hidden = false;
     /* ★ Audit MINOR-6: DISABLE the CTA rather than let it be tapped and do nothing.
@@ -27727,6 +27750,44 @@ function createAddContact({
   }
   knownBtn.addEventListener('click', () => {
     if (knownAddress && onViewContact) onViewContact(knownAddress);
+  });
+  /* "Add again": the same in-flight latch as Send; the address is the one C# gave for the known contact. Only this button may
+     send a request for a known address (the Send guard below still refuses it). */
+  againBtn.addEventListener('click', () => {
+    if (inFlight || latched || again.hidden || !knownAddress || typeof onAddAgain !== 'function') return;
+    clearTimeout(checkTimer);
+    const a = knownAddress;
+    inFlight = true;
+    setLoading(againBtn, true);
+    input.disabled = true;
+    scanBtn.disabled = true;
+    knownBtn.disabled = true;
+    const restore = () => {
+      inFlight = false;
+      setLoading(againBtn, false);
+      input.disabled = false;
+      scanBtn.disabled = false;
+      knownBtn.disabled = false;
+    };
+    const ctrl = contactsCtrl(
+      () => {
+        restore();
+        latched = true;
+        setSuccess(againBtn, { label: strings.requestSent || 'Request sent' });
+      },
+      (msg) => {
+        restore();
+        if (!msg) { againBtn.focus(); return; }
+        /* A refusal with a reason (a group participant, a remove that did not finish): the line shows it, the row goes, and the
+           known answer STAYS — so the Send guard below still refuses this address until the next keystroke asks C# again. */
+        again.hidden = true;
+        err.textContent = String(msg);
+        err.prepend(errGlyph);
+        err.hidden = false;
+        input.focus();   // the row and its button are gone: the field holds the focus, as after a failed Send
+      },
+    );
+    try { onAddAgain(a, ctrl); } catch { ctrl.fail(''); }
   });
 
   // F5: a new, non-empty address after a latched success makes the screen usable
@@ -27850,7 +27911,7 @@ function setAddContactAddress(el, address) {
 
 /** #435(b): the C# answer to checkAddress — 'contact' (already known), 'self', or
  *  null/'' to clear. Applied only while the field still holds the checked value. */
-function setAddContactKnown(el, kind, address, nick, checked) {
+function setAddContactKnown(el, kind, address, nick, checked, offer) {
   const st = addState.get(el);
   if (!st || !st.applyKnown) return false;
   if (!kind) { return !!st.applyKnown(null); }
@@ -27859,6 +27920,7 @@ function setAddContactKnown(el, kind, address, nick, checked) {
     address: address == null ? '' : String(address),
     nick: nick == null ? '' : String(nick),
     checked: checked == null ? '' : String(checked),   // the address this answer is FOR (audit MINOR-5)
+    offer: offer == null ? '' : String(offer),           // "addagain" = C# offers "Add again" for this contact
   });
 }
 
@@ -28563,6 +28625,8 @@ function mountContacts({
        * for ever. HomePage answers this host with `onRequestResult`, so the ctrl is
        * resolved by the actual verdict. */
       onSendRequest: (addr, ctrl) => { addSendCtrl = ctrl; bridge.send('ixian:request:' + addr); },
+      // "Add again" (only when C# offered it): the SAME verb and the same answer as Send; "" = a quiet un-latch.
+      onAddAgain: (addr, ctrl) => { addSendCtrl = ctrl; bridge.send('ixian:request:' + addr); },
       onScan: () => bridge.send('ixian:contactscan'),
       /* "View contact" (#435(b)): close this panel and the takeover, then let HomePage
        * open the contact's own page — the shell has no business rendering it. */
@@ -28663,12 +28727,12 @@ function mountContacts({
       try { addValidCtrl.done(); } catch (e) {}
       addValidCtrl = null;
     },
-    addKnownAddress(kind, address, nick, checked) {
+    addKnownAddress(kind, address, nick, checked, offer) {
       if (!addPanel) return;
       // 'contact' and 'self' are NOT failures — they never resolve the ✓ ctrl (#435(b));
       // the panel itself is the answer. Drop the ctrl so a later stale reply can't.
       addValidCtrl = null;
-      setAddContactKnown(addPanel, kind, address, nick, checked);
+      setAddContactKnown(addPanel, kind, address, nick, checked, offer);
     },
     addRequestResult(ok, message) {
       if (!addSendCtrl) return;

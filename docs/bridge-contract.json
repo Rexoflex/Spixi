@@ -2861,7 +2861,9 @@
         }
       ],
       "payload": "ixian:request:*",
-      "marks": []
+      "marks": [
+        "path"
+      ]
     },
     "restore": {
       "senders": [

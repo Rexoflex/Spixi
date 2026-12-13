@@ -250,6 +250,8 @@ export function mountContacts({
        * for ever. HomePage answers this host with `onRequestResult`, so the ctrl is
        * resolved by the actual verdict. */
       onSendRequest: (addr, ctrl) => { addSendCtrl = ctrl; bridge.send('ixian:request:' + addr); },
+      // "Add again" (only when C# offered it): the SAME verb and the same answer as Send; "" = a quiet un-latch.
+      onAddAgain: (addr, ctrl) => { addSendCtrl = ctrl; bridge.send('ixian:request:' + addr); },
       onScan: () => bridge.send('ixian:contactscan'),
       /* "View contact" (#435(b)): close this panel and the takeover, then let HomePage
        * open the contact's own page — the shell has no business rendering it. */
@@ -350,12 +352,12 @@ export function mountContacts({
       try { addValidCtrl.done(); } catch (e) {}
       addValidCtrl = null;
     },
-    addKnownAddress(kind, address, nick, checked) {
+    addKnownAddress(kind, address, nick, checked, offer) {
       if (!addPanel) return;
       // 'contact' and 'self' are NOT failures — they never resolve the ✓ ctrl (#435(b));
       // the panel itself is the answer. Drop the ctrl so a later stale reply can't.
       addValidCtrl = null;
-      setAddContactKnown(addPanel, kind, address, nick, checked);
+      setAddContactKnown(addPanel, kind, address, nick, checked, offer);
     },
     addRequestResult(ok, message) {
       if (!addSendCtrl) return;

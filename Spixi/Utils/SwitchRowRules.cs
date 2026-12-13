@@ -15,7 +15,8 @@ public static class SwitchRowRules
         ("mediasettings", MediaWordFlags.SettingsWordKey), ("mediaresend", MediaWordFlags.ResendKey),
         ("memcollect", MemoryFlags.MemCollectKey), ("cachetrim", MemoryFlags.CacheTrimKey), ("invskipblock", MemoryFlags.InvSkipBlockKey),
         ("unobservedlimit", UnobservedFlags.RateLimitKey),
-        ("netpause", NetPauseFlags.PauseKey) };
+        ("netpause", NetPauseFlags.PauseKey),
+        ("addagain", AddAgainFlags.OnKey) };
 
     /** `ixian:devflash:<name>:<tail>` for a name of Rows → its key and the tail after "<name>:" (the caller checks the tail
      *  with S16PassRules.parseFlagTail). Any other verb (another name, a prefix of a name, no ':' after the name, null) →

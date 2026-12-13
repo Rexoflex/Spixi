@@ -78,7 +78,9 @@ export default async function (h) {
       unseedOnce: total('SDevSeed.unseed(') === 1 && count(hv, 'SDevSeed.unseed(') === 1,
       guardNamed: total('SDevSeedGuard', GUARD) === 2 && count(hv, 'SDevSeedGuard') === 1
         && count(texts[SP], 'Utils.sendUiCommand(this, "setDevSeed", SDevSeedGuard.Shared.watch(s => Utils.sendUiCommand(this, "setDevSeed", s)) ?? SDevSeed.status());') === 1,
-      tryStart: total('.tryStart(', GUARD) === 1 && count(hv, '.tryStart(') === 1,
+      /* renewkeys re-base: the add-again gate is another class with its own tryStart (SAddAgain.tryStart / AddAgainRules.tryStart, called from the contact pages); the
+         rule is unchanged: every OTHER `.tryStart(` outside the guard file is still counted, and the seed guard's is still the handler's ONE */
+      tryStart: total('.tryStart(', GUARD) - total('SAddAgain.tryStart(', GUARD) - total('AddAgainRules.tryStart(', GUARD) === 1 && count(hv, '.tryStart(') === 1,
       files: cs.length > 100,
     };
     ok(Object.values(r).every(Boolean), 'FIXB6 3 c2: over every Spixi/**.cs, SDevSeed.seed( and SDevSeed.unseed( are called once each, both inside the handler\'s tryStart call, and SDevSeedGuard / .tryStart( are named outside the guard file only there — every seed and remove request meets the ONE gate — ' + JSON.stringify(r));

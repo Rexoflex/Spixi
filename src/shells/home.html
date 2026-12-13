@@ -4889,8 +4889,8 @@
      * Same guard shape as loadGroupAvatar above: a push that arrives after the user
      * backed out finds no panel and is dropped. */
     onValidAddress(checked) { if (contactsView && contactsView.addValidAddress) contactsView.addValidAddress(checked); },   // ★ CO4: the echoed address
-    onKnownAddress(kind, address, nick, checked) {
-      if (contactsView && contactsView.addKnownAddress) contactsView.addKnownAddress(kind, address, nick, checked);
+    onKnownAddress(kind, address, nick, checked, photo, offer) {   // `photo` is the standalone page's; this host has the roster
+      if (contactsView && contactsView.addKnownAddress) contactsView.addKnownAddress(kind, address, nick, checked, offer);
     },
     /* The verdict the standalone page could never deliver: it answers a rejection with a
      * native alert and no push, so contact_new.html arms a 6-second timer and guesses.

@@ -102,16 +102,19 @@ export default async function (h) {
   let body = '';
   if (start >= 0) { let dep = 0; for (let k = cnp.indexOf('{', start); k < cnp.length; k++) { if (cnp[k] === '{') dep++; else if (cnp[k] === '}' && --dep === 0) { body = cnp.slice(start, k + 1); break; } } }
   const flat = body.replace(/\s+/g, ' ');
-  const guard = flat.match(/if \(Fixb6Flags\.KnownContactPhoto && page is ContactNewPage\) \{ (.*?) return; \} Utils\.sendUiCommand\(page, "onKnownAddress", "contact", routing\.ToString\(\), known\.nickname == null \? "" : known\.nickname, address\); return;/);
+  const guard = flat.match(/if \(Fixb6Flags\.KnownContactPhoto && page is ContactNewPage\) \{ (.*?) return; \} (?:if \(offer\.Length > 0\) \{ Utils\.sendUiCommand\(page, "onKnownAddress", "contact", routing\.ToString\(\), known\.nickname == null \? "" : known\.nickname, address, "", offer\); return; \} )?Utils\.sendUiCommand\(page, "onKnownAddress", "contact", routing\.ToString\(\), known\.nickname == null \? "" : known\.nickname, address\); return;/);
   const inner = guard ? guard[1] : '';
   const fivePushes = (flat.match(/"onKnownAddress", "contact"/g) || []).length;
   r.b6 = {
     guard: !!guard, fivePushes,
     source: /string photo = Utils\.imageToDataUri\(IxianHandler\.localStorage\.getAvatarPath\(known\.walletAddress\.ToString\(\)\) \?\? ""\);/.test(inner),
-    push: /Utils\.sendUiCommand\(page, "onKnownAddress", "contact", routing\.ToString\(\), known\.nickname == null \? "" : known\.nickname, address, photo != null && photo\.StartsWith\("data:image\/", StringComparison\.Ordinal\) \? photo : ""\);/.test(inner),
+    /* renewkeys re-base: the photo is now held in `photoArg` (same test: a data:image/ value or ""), the 5-argument push sends it, and a 6-argument twin appends the offer word of "Add again" (`if (offer.Length > 0) { … address, photoArg, offer); return; }`) before it; so the block holds 4 "onKnownAddress" pushes in all (2 here + the plain-path pair outside). The rule is unchanged: only a data:image/ value goes out as the photo. */
+    push: /string photoArg = photo != null && photo\.StartsWith\("data:image\/", StringComparison\.Ordinal\) \? photo : "";/.test(inner)
+      && /Utils\.sendUiCommand\(page, "onKnownAddress", "contact", routing\.ToString\(\), known\.nickname == null \? "" : known\.nickname, address, photoArg\);$/.test(inner)
+      && /if \(offer\.Length > 0\) \{ Utils\.sendUiCommand\(page, "onKnownAddress", "contact", routing\.ToString\(\), known\.nickname == null \? "" : known\.nickname, address, photoArg, offer\); return; \}/.test(inner),
     flagOnce: (flat.match(/Fixb6Flags\./g) || []).length === 1,
   };
-  ok(r.b6.guard && r.b6.fivePushes === 2 && r.b6.source && r.b6.push && r.b6.flagOnce,
+  ok(r.b6.guard && r.b6.fivePushes === 4 && r.b6.source && r.b6.push && r.b6.flagOnce,
     'FIXB6 2 b6: answerCheckAddress sends the photo only inside `if (Fixb6Flags.KnownContactPhoto && page is ContactNewPage) { … return; }`, before the unchanged 4-argument push; the photo is the contact row\'s source (imageToDataUri(getAvatarPath(known.walletAddress))) and only a data:image/ value goes out' + show('b6'));
 
   const shell = stripCode(readFileSync(join(root, 'src/shells/contact_new.html'), 'utf8'));

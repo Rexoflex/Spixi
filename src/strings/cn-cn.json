@@ -22,6 +22,8 @@
   "accepting": "正在接受…",
   "account": "账户",
   "actionFailed": "出了点问题。请重试。",
+  "addAgain": "再次添加",
+  "addAgainLine": "与 {name} 的消息无法送达时，请使用此项。",
   "addApp": "添加应用",
   "addContact": "添加联系人",
   "addContactBadAddress": "这看起来不是有效的 Spixi 地址。",

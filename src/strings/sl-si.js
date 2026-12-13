@@ -23,6 +23,8 @@ export const slsi = {
   accepting: "Sprejemanje…",
   account: "Račun",
   actionFailed: "Nekaj je šlo narobe. Poskusite znova.",
+  addAgain: "Znova dodaj",
+  addAgainLine: "Uporabite to, ko sporočila z {name} ne prispejo.",
   addApp: "Dodaj aplikacijo",
   addContact: "Dodaj stik",
   addContactBadAddress: "To ni videti kot naslov Spixi.",

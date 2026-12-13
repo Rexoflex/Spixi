@@ -16230,6 +16230,23 @@ function setChipCount(chip, n) {
   }
 }
 
+/** Which sides of the sideways-scrolling chip row hide a chip (physical sides, so the CSS mask needs no direction).
+ *  `max` is the scrollable distance; a scroller in a right-to-left page counts scrollLeft from 0 down to -max. */
+function chipRowFade(scrollLeft, clientWidth, scrollWidth, rtl = false) {
+  const max = scrollWidth - clientWidth;
+  if (!(max > 1)) return { l: false, r: false };               // every chip fits: no fade
+  const hiddenLeft = rtl ? max + scrollLeft : scrollLeft;      // 1 px of slack for sub-pixel rest positions
+  return { l: hiddenLeft > 1, r: max - hiddenLeft > 1 };
+}
+
+/** Paint the edge fade (chats-header.css) from the row's own scroll position; cheap, safe to call at any time. */
+function syncChipFade(row) {
+  const rtl = (row.closest('[dir]') || document.documentElement).getAttribute('dir') === 'rtl';
+  const f = chipRowFade(row.scrollLeft, row.clientWidth, row.scrollWidth, rtl);
+  row.classList.toggle('is-fade-l', f.l);
+  row.classList.toggle('is-fade-r', f.r);
+}
+
 /** Update the chip count badges + Requests-chip visibility after a data change
  *  (Damir 2026-07-09). counts = { unread, groups, requests }. The Requests chip is
  *  HIDDEN unless there are pending requests; Groups shows a badge only when its
@@ -16249,6 +16266,8 @@ function setChatsHeaderCounts(headerEl, { unread = 0, groups = 0, requests = 0 }
   if (u) setChipCount(u, unread);
   if (g) setChipCount(g, groups);
   if (r) r.style.display = requests > 0 ? '' : 'none';   // #837: visibility only — no digit
+  const row = headerEl.querySelector('.c-chats-header__filters');
+  if (row) syncChipFade(row);                              // a chip appeared / grew / left: the fade follows
 }
 
 /** Build the header: search field + exclusive filter-chip group. */
@@ -16285,6 +16304,24 @@ function createChatsHeader({ activeFilter = 'all', strings = getStrings(), favor
     });
   chipsRow.append(...chips);
   el.append(chipsRow);
+
+  // The edge fade (the hint that more chips lie past an edge) follows the scroll, the window and every size change
+  // of the row or a chip (a locale's label, a count, the Requests chip); without ResizeObserver the other two still run.
+  const fade = () => syncChipFade(chipsRow);
+  chipsRow.addEventListener('scroll', fade, { passive: true });
+  // Tab into a half-visible chip: the browser scrolls a focused element only when it is wholly out of view, so the chip
+  // would stay under the fade. Keyboard focus only (:focus-visible): a tap must not move the chip under the finger.
+  chipsRow.addEventListener('focusin', (e) => {
+    let kbd = false;
+    try { kbd = e.target.matches(':focus-visible'); } catch (_) { /* old engine: the browser's own focus scroll */ }
+    if (kbd) e.target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  });
+  window.addEventListener('resize', fade);
+  if (typeof ResizeObserver === 'function') {
+    const ro = new ResizeObserver(fade);
+    ro.observe(chipsRow);
+    for (const c of chips) ro.observe(c);
+  }
 
   // initial count badges + Requests visibility (Damir 2026-07-09). Requests starts
   // hidden (0) until the feed lands (CH2); Unread/Groups reflect current unread.
@@ -28772,7 +28809,13 @@ function mountContacts({
  *     deferred to device testing (Damir pick).
  *   onCancel() — topbar back → ixian:back (C# pops + GC.Collect()).
  *
- * Free fns (#44): setScanState(el, 'prompt'|'denied'|'scanning')
+ * state 'starting' = the host knows the camera was allowed before: NO card, no frame,
+ *   no hint, no torch (a neutral dark bed) while startScanRequest runs the request.
+ *   Success → scanning · failure → denied · no answer within START_WAIT_MS → the
+ *   'prompt' card (never 'scanning'; the request stays latched, a late answer still
+ *   lands through the same ctrl).
+ *
+ * Free fns (#44): setScanState(el, 'starting'|'prompt'|'denied'|'scanning')
  *                 deliverScanResult(el, text) — decode entry point (html5-qrcode
  *                 callback at Phase 3 integration; mock button in the demo).
  *
@@ -28800,22 +28843,25 @@ function scanCtrl(onDone, onFail) {              // one-shot (contactsCtrl gramm
   };
 }
 
-const STATES = ['prompt', 'denied', 'scanning'];
+const STATES = ['starting', 'prompt', 'denied', 'scanning'];
+const START_WAIT_MS = 2000;                      // a granted camera opens well inside this; past it, ask
 
 function sync(st) {
   const { root, frame, hint, torch, card, disc, cardTitle, cardCopy, cta } = st.els;
   const { strings } = st.opts;
   const scanning = st.state === 'scanning';
+  const starting = st.state === 'starting';
   root.dataset.state = st.state;
 
   frame.hidden = !scanning;
   hint.hidden = !scanning;
   if (torch) torch.hidden = !scanning;
-  card.hidden = scanning;
+  card.hidden = scanning || starting;
   if (scanning) {
     hint.textContent = strings.scanHint || 'Point your camera at a Spixi QR code';
     return;
   }
+  if (starting) return;
 
   const denied = st.state === 'denied';
   disc.dataset.hue = denied ? 'warning' : 'primary';
@@ -28956,13 +29002,16 @@ function createScanView({
  * #305 (Damir F5: "allow camera doesn't persist"): programmatic entry into the SAME
  * permission path the CTA drives — the host calls this when a previous session already
  * granted the camera, so the consent card doesn't gate every single visit. Only fires
- * from the 'prompt' state and rides the CTA's own latch; a failure lands on 'denied'
+ * from the 'prompt' or 'starting' state and rides the CTA's own latch; a failure lands on 'denied'
  * with the Try-again card exactly as a tapped request would.
  */
 function startScanRequest(el) {
   const st = scanState.get(el);
-  if (!st || st.state !== 'prompt' || !st.beginRequest) return;
+  if (!st || (st.state !== 'prompt' && st.state !== 'starting') || !st.beginRequest) return;
   st.beginRequest();
+  if (st.state === 'starting') {                 // no answer in time → the honest card that asks
+    setTimeout(() => { if (st.state === 'starting') setScanState(el, 'prompt'); }, START_WAIT_MS);
+  }
 }
 
 /** Move between permission states; 'scanning' shows frame + hint + torch. */
@@ -37749,8 +37798,15 @@ function mountScanPage({ host, bridge, strings, camera } = {}) {
 
   const stopCamera = () => { if (cam) { try { cam.stop(); } catch { /* fail soft */ } } };
 
+  // #305: a previously granted camera skips the consent-card tap — the view opens with
+  // NO card ('starting') and enters the SAME request path below (latched, honest:
+  // failure lands on the denied card and clears the flag; no answer in time → the
+  // card). First-ever visit still shows the card; nothing is captured unbidden.
+  let wasGranted = false;
+  try { wasGranted = !!cam && !!localStorage.getItem(SCAN_GRANT_KEY); } catch (e) { /* private mode → card, as before */ }
+
   el = createScanView({
-    state: 'prompt',
+    state: wasGranted ? 'starting' : 'prompt',
     strings: sl,
     onRequestPermission(ctrl) {
       if (!cam) { ctrl.fail(); return; }         // library missing — visible, honest (spec §4)
@@ -37801,12 +37857,7 @@ function mountScanPage({ host, bridge, strings, camera } = {}) {
    * ⚠ Do not add a user-visible diagnostic to this surface again. It painted an English
    * line over the consent card on every shipping build, with no build symbol. */
   try { localStorage.removeItem('spixi.probe.scan'); } catch (e) { /* private mode — nothing to clear */ }
-  // #305: a previously granted camera skips the consent-card tap — auto-enter the
-  // SAME request path (latched, honest: failure lands on the denied card and clears
-  // the flag). First-ever visit still shows the card; nothing is captured unbidden.
-  try {
-    if (cam && localStorage.getItem(SCAN_GRANT_KEY)) startScanRequest(el);
-  } catch (e) { /* private mode → card stays, exactly as before */ }
+  if (wasGranted) startScanRequest(el);
   return { el, bridge: br };
 }
 

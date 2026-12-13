@@ -454,7 +454,8 @@ export default async function (h) {
     getFirst: eGet.indexOf('if (linked(p.chatDir)) { return null;') > 0 && eGet.indexOf('if (linked(p.chatDir)) { return null;') < firstIo(eGet.slice(eGet.indexOf('Place? p = placeOf('))) + eGet.indexOf('Place? p = placeOf(')
       && eGet.indexOf('if (linked(p.chatDir))') < eGet.indexOf('isLink(new FileInfo(p.path))') && eGet.indexOf('isLink(new FileInfo(p.path))') < eGet.indexOf('readBounded(path')
       && count(eGet, 'linked(') === 2 && /if \(isLink\(new FileInfo\(p\.path\)\)\) \{ lock \(writeLock\) \{ if \(!linked\(p\.chatDir\)\) \{ removeLink\(p\.path\);/.test(eGet),   // a file link under the name goes as a link, never read
-    putFirst: ePut.indexOf('lock (writeLock)') > 0 && ePut.indexOf('if (linked(p.chatDir)) { return false;') > ePut.indexOf('lock (writeLock)') && count(ePut, 'linked(') === 1
+    // re-based (fixb7, #2461): put now looks again after the count / prune, before the move and before a failed put's temp removal (4 looks); rule unchanged: the FIRST look is inside the lock, before any other IO
+    putFirst: ePut.indexOf('lock (writeLock)') > 0 && ePut.indexOf('if (linked(p.chatDir)) { return false;') > ePut.indexOf('lock (writeLock)') && count(ePut, 'linked(') === 4
       && ePut.indexOf('if (linked(p.chatDir))') < firstIo(ePut.slice(ePut.indexOf('lock (writeLock)'))) + ePut.indexOf('lock (writeLock)')
       && ePut.indexOf('if (linked(p.chatDir))') < ePut.indexOf('isLink(new FileInfo(p.path))') && ePut.indexOf('isLink(new FileInfo(p.path))') < ePut.indexOf('countAndSweep(s)')
       && ePut.indexOf('countAndSweep(s)') < ePut.indexOf('Directory.CreateDirectory(p.chatDir)') && ePut.indexOf('Directory.CreateDirectory(p.chatDir)') < ePut.indexOf('new FileStream(temp'),

@@ -104,7 +104,11 @@ export const QB2_FORGET_NEW = 'SentSweepOnForget.forget(friend.walletAddress.ToS
 export const QB2_CALL_NEW = 'if (tryReplyMatch(message, replyTime, self, idx, preferred, out match, channel, index != null) && match != null)';
 export const QB2_CALL_BASE = 'if (ReplyQuote.tryMatch(message.message, replyTime, self, idx, preferred, out match) && match != null)';
 /* the page with the five call-site statements of item 1b reverted to the base text, quotebox2's two callees put back, and the moved method put back */
-export const revertPage = (t) => norm(t).split(' ' + DOC_LINE).join('').split(' ' + REVOKE_LINE).join('').split(' ' + CAPS_LINE).join('')
+/* honesttick re-base (after a look at `git diff 0152059d` of the page: ONE changed line, 0 added): the read-receipt line of updateMessageReadStatus
+   gains `|| SystemLineRules.isOpenFailNoticeId(message.id)` as its third argument; revertPage takes it out again, so b8 still holds "the rest of
+   the page = the base" (pins-honesttick/b-cs b4 holds the line); rule unchanged. */
+export const OPENFAIL_ARG = ' || SystemLineRules.isOpenFailNoticeId(message.id)';
+export const revertPage = (t) => norm(t).split(OPENFAIL_ARG).join('').split(' ' + DOC_LINE).join('').split(' ' + REVOKE_LINE).join('').split(' ' + CAPS_LINE).join('')
   .split(VIEW_LINE).join(VIEW_OLD).split(THUMB_LINE).join(THUMB_OLD).split(QB2_FORGET_NEW).join(QB2_FORGET_BASE).split(QB2_CALL_NEW).join(QB2_CALL_BASE)
   .replace('public void reloadScreen()', MOVED_BOT + ' public void reloadScreen()');
 

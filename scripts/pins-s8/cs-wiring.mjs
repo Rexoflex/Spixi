@@ -214,7 +214,8 @@ export default async function (h) {
     const ty = SP.slice(SP.indexOf('case SpixiMessageCode.msgTyping:'), SP.indexOf('case SpixiMessageCode.avatar:'));
     /* ★ photo1a re-base (2026-11-17, round 1): the receipt gate is the OLD statement again — SPrivacyPrefs.readReceipts is read LIVE per row (it gates a network
        send, so never once per load: #46 r1 C-open MINOR-3) — and the body reads the preference exactly once */
-    ok(/if \(PrivacyRules\.sendsReadReceipt\(SPrivacyPrefs\.readReceipts, friend\.bot, UnreadRule\.isAddedToGroupLineId\(message\.id\)\)\)\s*\{[^}]*SpixiMessageCode\.msgRead/.test(urs)
+    /* honesttick re-base: the third argument also covers the notice id (|| SystemLineRules.isOpenFailNoticeId(message.id)); the rule of this row is unchanged */
+    ok(/if \(PrivacyRules\.sendsReadReceipt\(SPrivacyPrefs\.readReceipts, friend\.bot, UnreadRule\.isAddedToGroupLineId\(message\.id\) \|\| SystemLineRules\.isOpenFailNoticeId\(message\.id\)\)\)\s*\{[^}]*SpixiMessageCode\.msgRead/.test(urs)
       && (urs.match(/SPrivacyPrefs\.readReceipts/g) || []).length === 1
       && !/rowOnce|LoadOnce\.ReadReceipts/.test(urs)
       && /PrivacyRules\.shownStatus\(SPrivacyPrefs\.readReceipts, ref sent, ref confirmed, ref read\);/.test(dt)
@@ -251,7 +252,8 @@ export default async function (h) {
     /* ★ S8 #46 r2 (M1): the BROAD form — no sequence / room condition beside the id test (a bot-room replace with sequence ≥ 1 is a new row in Core) */
     const csDrop = /var csm = new ChatStreamMessage\(spixi_message\.data\);\s*if \(SystemLineRules\.isReservedId\(csm\.MessageId\)\)\s*\{\s*Logging\.warn\("[^"+]*"\);\s*return null;\s*\}/.test(cs)
       && before(cs, 'SystemLineRules.isReservedId(csm.MessageId)', 'Node.addMessageWithType(');
-    ok(chatDrop && csDrop && /return id != null && id\.Length == 1;/.test(stripCode(rd('Spixi/Utils/SystemLineRules.cs'))),
+    /* honesttick re-base: isReservedId = one byte OR the notice shape (isOpenFailNoticeId: nine bytes, [0] == 8); the one-byte half is unchanged, the rule of this row is unchanged */
+    ok(chatDrop && csDrop && /return \(id != null && id\.Length == 1\) \|\| isOpenFailNoticeId\(id\);/.test(stripCode(rd('Spixi/Utils/SystemLineRules.cs'))),
       'S8 G4 reserved ids (#46 r1 X2, r2 M1): an incoming chat with a one-byte id, and a chatStream under one at ANY sequence, are dropped before Node.addMessageWithType — no receipt, no id in the log — ' + JSON.stringify({ chatDrop, csDrop }));
   });
 

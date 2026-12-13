@@ -520,7 +520,9 @@ export default async function (h) {
   const FX_OPEN = '\n\n    /* Two switches, one per change; OFF = the old path.';
   /* renewkeys re-base: the one init line `AddAgainFlags.read();` (the AddAgainFlags block follows SmallFixFlags and is cut with it, FX_OPEN) is taken out the same way, only when it stands EXACTLY once; pins-renewkeys/b-cs b5 holds the line and the block; rule unchanged. */
   const ADDAGAIN_INIT = '            AddAgainFlags.read();\n';
-  const flagsFull = idleBack(idleBack(text(FLAGS_F), IDLE_INIT, ''), ADDAGAIN_INIT, ''), fxAt = flagsFull.indexOf(FX_OPEN);
+  /* honesttick re-base: the one init line `OpenFailFlags.read();` (the OpenFailFlags block follows SmallFixFlags and is cut with it, FX_OPEN) is taken out the same way, only when it stands EXACTLY once; pins-honesttick/b-cs b6 holds the line and the block; rule unchanged. */
+  const OPENFAIL_INIT = '            OpenFailFlags.read();\n';
+  const flagsFull = idleBack(idleBack(idleBack(text(FLAGS_F), IDLE_INIT, ''), ADDAGAIN_INIT, ''), OPENFAIL_INIT, ''), fxAt = flagsFull.indexOf(FX_OPEN);
   /* ★ quotebox2 re-base (2026-11-27, after a look at the diff: 58 lines appended after SmallFixFlags, 0 deleted): the file may now end with
      quotebox2's two blocks after SmallFixFlags — QuoteBox2Flags and the dev-only ReplyMatchLog, whose `#endif` is then the last line before
      the namespace's brace. They are cut with SmallFixFlags (everything from FX_OPEN on), so b7 reads the lockb part exactly as before;

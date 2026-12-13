@@ -369,13 +369,13 @@ const BREAKS = [
     replace: 'try { Logging.info(flagsLine(On)); Logging.info(flagsLine(On)); } catch (Exception) { }\n        }\n\n        public static string flagsLine(bool on) => "[FLAGS] addagain on="',
     red: { b5: ['oneLine'] } },
   { id: 'f6', kind: 'pins', pins: B, file: RU, why: 'the ninth row is gone from SwitchRowRules.Rows',
-    /* honesttick re-base: the openfail pair follows; the cut is the addagain pair; namedTwoFiles stays green (SwitchRowRules still names OpenFailFlags.OnKey) */
+    /* honesttick round 1 fix: the openfail pair follows; the cut is the addagain pair; namedTwoFiles is red again (SwitchRowRules no longer names AddAgainFlags.OnKey; OpenFailFlags.OnKey does not count) */
     find: '("netpause", NetPauseFlags.PauseKey),\n        ("addagain", AddAgainFlags.OnKey),\n', replace: '("netpause", NetPauseFlags.PauseKey),\n',
-    red: { b5: ['nineRows', 'rowsEnd'] } },
+    red: { b5: ['namedTwoFiles', 'nineRows', 'rowsEnd'] } },
   { id: 'f7', kind: 'pins', pins: B, file: RU, why: 'the ninth row names its key as a string (a second place that holds "flagAddAgain")',
-    /* honesttick re-base: the pair is no longer the last; namedTwoFiles stays green (SwitchRowRules still names OpenFailFlags.OnKey) */
+    /* honesttick round 1 fix: the pair is no longer the last; namedTwoFiles is red again (the file no longer names AddAgainFlags.OnKey) */
     find: '("addagain", AddAgainFlags.OnKey),', replace: '("addagain", "flagAddAgain"),',
-    red: { b5: ['keyOnce', 'rowsEnd'] } },
+    red: { b5: ['keyOnce', 'namedTwoFiles', 'rowsEnd'] } },
 
   /* ===== the frozen bridge and the word (b-cs b1, b6) ===== */
   { id: 'q1', kind: 'pins', pins: B, file: BC, why: 'the bridge contract holds one verb more (198)',

@@ -2,7 +2,8 @@
  * stored under the message id and the app sends no receipt; a known approved normal 1:1 contact may get the one notice row
  * (Node.addMessageWithType, a standard row on channel 0, the native text); one log line of fixed words and 0|1. False = the
  * old path: the switch OFF, a message that was decrypted, or a failure test that threw (a throw after a failed test gives no
- * notice and still true). Never throws. */
+ * notice and still true). Never throws. The read of the newest row and the write are not atomic: packets of one contact that
+ * arrive at the same moment on two receive threads can write two notices (bounded by the connection count; the chat shell draws one). */
 using IXICore;
 using IXICore.Streaming;
 using System;
@@ -27,7 +28,7 @@ internal static class OpenFail
             var sender = OpenFailRules.senderOf(friend != null, friend != null && friend.bot,
                 friend != null && friend.type == FriendType.Normal && friend.approved && friend.state == FriendState.Approved, rdr.groupSenderAddress != null);
             bool coreLeaves = rdr.spixiMessage.type is SpixiMessageCode.chat or SpixiMessageCode.chatStream or SpixiMessageCode.msgReceived or SpixiMessageCode.msgTyping or SpixiMessageCode.keys2;
-            o = OpenFailRules.decide(true, true, sender, coreLeaves, rdr.streamMessage.requireRcvConfirmation, friend != null && SystemLineRules.isOpenFailNoticeId(friend.metaData.lastMessage?.id));
+            o = OpenFailRules.decide(true, true, sender, coreLeaves, rdr.streamMessage.requireRcvConfirmation, friend != null && friend.metaData.lastMessage is { } lm && lm.type == FriendMessageType.standard && !lm.localSender && SystemLineRules.isOpenFailNoticeId(lm.id));
         }
         catch (Exception) { o = default; }
         bool written = false;
@@ -36,8 +37,7 @@ internal static class OpenFail
             try
             {
                 string text = SPIXI.Lang.SpixiLocalization._SL("chat-open-failed") ?? "A message could not be opened.";
-                SPIXI.Meta.Node.addMessageWithType(OpenFailRules.noticeId(System.Security.Cryptography.RandomNumberGenerator.GetBytes(8)), FriendMessageType.standard, friend!.walletAddress, 0, text, false, null, 0, fireLocalNotification, alert);
-                written = true;
+                written = SPIXI.Meta.Node.addMessageWithType(OpenFailRules.noticeId(System.Security.Cryptography.RandomNumberGenerator.GetBytes(8)), FriendMessageType.standard, friend!.walletAddress, 0, text, false, null, 0, fireLocalNotification, alert) != null;
             }
             catch (Exception e) { try { IXICore.Meta.Logging.warn("[OPENFAIL] the notice was not written (" + e.GetType().Name + ")"); } catch (Exception) { } }
         }

@@ -11,9 +11,10 @@
  * LIMITS: the break set is the one written here; a regression nobody wrote here is not covered. The red sets were TRACED by reading
  *   b-cs.mjs and the tests, then OBSERVED (the full run is in the builder's report). A break that turns several rows or keys red says so in
  *   `red` and in `why`; the `whole` key of b2 is red with every OpenFail.cs break (the file is held whole). `--dry` checks only that every
- *   `find` stands exactly once. The csh breaks need the .NET SDK of the harness (run-csh.mjs). */
+ *   `find` stands exactly once. The csh breaks need the .NET SDK of the harness (run-csh.mjs). The Core breaks (o1, o2) edit a COPY of the
+ *   sibling Ixian-Core (cpSync, no .git) and put the link back after; they need `../Ixian-Core` beside the repo. */
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,6 +22,7 @@ import { fileURLToPath } from 'node:url';
 const tree = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SP = 'Spixi/Network/StreamProcessor.cs', SCP = 'Spixi/Pages/Chat/SingleChatPage.xaml.cs', OF = 'Spixi/Utils/OpenFail.cs', OR = 'Spixi/Utils/OpenFailRules.cs';
 const SL = 'Spixi/Utils/SystemLineRules.cs', UR = 'Spixi/Utils/UnreadRule.cs', SF = 'Spixi/Utils/SpixiFlags.cs', RU = 'Spixi/Utils/SwitchRowRules.cs';
+const CORE_SM = '../Ixian-Core/Streaming/StreamMessage.cs';
 const CSHP = 'scripts/csh/csh.csproj', LANG = (c) => 'Spixi/Resources/Raw/lang/' + c + '.txt';
 const B = ['pins-honesttick/b-cs'];
 const CALL = '            if (OpenFail.take(rdr, fireLocalNotification, alert)) { return rdr; }\n';
@@ -54,8 +56,20 @@ const BREAKS = [
     find: 'friend.type == FriendType.Normal && friend.approved && friend.state', replace: 'friend.type == FriendType.Normal && friend.state',
     red: { b2: W('house') } },
   { id: 'g5', kind: 'pins', file: OF, why: 'newestIsNotice reads a one-byte line as the notice too (isReservedId)',
-    find: 'SystemLineRules.isOpenFailNoticeId(friend.metaData.lastMessage?.id)', replace: 'SystemLineRules.isReservedId(friend.metaData.lastMessage?.id)',
-    red: { b2: W('newest', 'receipt') } },
+    find: 'SystemLineRules.isOpenFailNoticeId(lm.id)', replace: 'SystemLineRules.isReservedId(lm.id)',   // round 1 fix: the newest row is read as `lm`
+    red: { b2: W('newest') } },
+  { id: 'u1', kind: 'pins', file: OF, why: 'round 1 fix: the newest row is the notice also when it is not a standard row (a peer\'s requestFunds, file, invite or reaction with a notice-shaped id)',
+    find: ' && lm.type == FriendMessageType.standard', replace: '',
+    red: { b2: W('newest', 'newestStandard') } },
+  { id: 'u2', kind: 'pins', file: OF, why: 'round 1 fix: the newest row is the notice also when it is a local sender row',
+    find: ' && !lm.localSender', replace: '',
+    red: { b2: W('newest', 'newestRemote') } },
+  { id: 'a1', kind: 'pins', file: OF, why: 'round 1 fix: written is true although the add call returned no row (the `!= null` is gone)',
+    find: 'fireLocalNotification, alert) != null;', replace: 'fireLocalNotification, alert) != null || true;',
+    red: { b2: W('written') } },
+  { id: 'a2', kind: 'pins', file: OF, why: 'round 1 fix: written is set to true after the call whatever it returned (the old shape)',
+    find: 'fireLocalNotification, alert) != null;\n', replace: 'fireLocalNotification, alert) != null;\n                written = true;\n',
+    red: { b2: W('written') } },
   { id: 'g6', kind: 'pins', file: OF, why: 'wantsReceipt is always true (typing and receipts get a notice)',
     find: 'coreLeaves, rdr.streamMessage.requireRcvConfirmation,', replace: 'coreLeaves, true,',
     red: { b2: W('receipt') } },
@@ -64,7 +78,7 @@ const BREAKS = [
     red: { b2: W('end', 'onlyTestFallsBack') } },
   { id: 'g9', kind: 'pins', file: OF, why: 'a throw AFTER the failed test falls back to the old path (the empty row and the receipt) — a CASCADE: without the `o = default` catch the second try has no end, so the in-try keys go red too',
     find: 'catch (Exception) { o = default; }', replace: 'catch (Exception) { return false; }',
-    red: { b2: W('coreLeaves', 'house', 'noNoticeOnThrow', 'onlyTestFallsBack') } },
+    red: { b2: W('coreLeaves', 'house', 'newest', 'noNoticeOnThrow', 'onlyTestFallsBack') } },
   { id: 'g10', kind: 'pins', file: OF, why: 'a read that can throw (the friend\'s metaData) moves into the failure test\'s try: its throw would be the old path',
     find: '            if (!OpenFailRules.decryptFailed(', replace: '            var probe = rdr.friend!.metaData.lastMessage;\n            if (!OpenFailRules.decryptFailed(',
     red: { b2: W('onlyTestFallsBack', 'test') } },
@@ -76,13 +90,13 @@ const BREAKS = [
     find: 'friend!.walletAddress, 0, text,', replace: 'friend!.walletAddress, 1, text,',
     red: { b2: ['whole'], b3: ['args', 'insideNotice'] } },
   { id: 'n2', kind: 'pins', file: OF, why: 'the notice is a requestAdd row, not standard',
-    find: 'FriendMessageType.standard', replace: 'FriendMessageType.requestAdd',
+    find: 'FriendMessageType.standard, friend!.walletAddress', replace: 'FriendMessageType.requestAdd, friend!.walletAddress',
     red: { b2: ['whole'], b3: ['args', 'insideNotice'] } },
   { id: 'n3', kind: 'pins', file: OF, why: 'the notice is written for every handled packet (not only for o.Notice)',
     find: 'if (o.Notice)', replace: 'if (true || o.Notice)',
     red: { b2: ['whole'], b3: ['insideNotice', 'nativeText'] } },
   { id: 'n4', kind: 'pins', file: OF, why: 'the glue sends a receipt that names the packet id',
-    find: '                written = true;\n', replace: '                written = true;\n                StreamProcessor.sendReceivedConfirmation(friend, rdr.streamMessage.id, 0);\n',
+    find: 'fireLocalNotification, alert) != null;\n', replace: 'fireLocalNotification, alert) != null;\n                StreamProcessor.sendReceivedConfirmation(friend, rdr.streamMessage.id, 0);\n',
     red: { b2: ['whole'], b3: ['noPacketId', 'noReceipt'] } },
   { id: 'n5', kind: 'pins', file: OF, why: 'the notice reads another native key',
     find: '_SL("chat-open-failed")', replace: '_SL("chat-open-fail")',
@@ -137,7 +151,7 @@ const BREAKS = [
     find: 'notice=" + (notice ? 1 : 0)', replace: 'notice=" + notice',
     red: { b7: ['logLine'] } },
   { id: 'l3', kind: 'pins', file: OF, why: 'a third log line',
-    find: '                written = true;\n', replace: '                written = true;\n                IXICore.Meta.Logging.info("[OPENFAIL] written");\n',
+    find: 'fireLocalNotification, alert) != null;\n', replace: 'fireLocalNotification, alert) != null;\n                IXICore.Meta.Logging.info("[OPENFAIL] written");\n',
     red: { b2: ['whole'], b7: ['two'] } },
   /* ===== b8 the frozen bridge ===== */
   { id: 'k1', kind: 'pins', file: SL, why: 'a spixi.* key in the batch\'s C#',
@@ -161,6 +175,17 @@ const BREAKS = [
   { id: 'c2', kind: 'pins', file: OR, why: 'the rules file takes a using directive',
     find: '\nnamespace SPIXI;\n', replace: '\nusing System;\n\nnamespace SPIXI;\n',
     red: { b11: ['usings'] } },
+
+  /* ===== b12 Core's premise (round 1 fix; the Core file is edited in a COPY of Ixian-Core made for the break: `core: true`) ===== */
+  { id: 'o1', kind: 'pins', core: true, file: CORE_SM, why: 'round 1 fix: Core assigns originalData BEFORE the branch (also when the decrypt failed)',
+    find: '            if (decrypted_data != null)\n            {\n                originalData = data;\n', replace: '            originalData = data;\n            if (decrypted_data != null)\n            {\n',
+    red: { b12: ['inBranch'] } },
+  { id: 'o2', kind: 'pins', core: true, file: CORE_SM, why: 'round 1 fix: a second writer of originalData in Core (calculateChecksum clears it)',
+    find: '        public byte[] calculateChecksum()\n        {\n', replace: '        public byte[] calculateChecksum()\n        {\n            originalData = null;\n',
+    red: { b12: ['noOtherWriter'] } },
+  { id: 'o3', kind: 'pins', file: SL, why: 'round 1 fix: a writer of originalData in the app (a method of SystemLineRules)',
+    find: '    public static class SystemLineRules\n    {\n', replace: '    public static class SystemLineRules\n    {\n        internal static void zz(IXICore.Streaming.StreamMessage m) { m.originalData = null; }\n',
+    red: { b12: ['noOtherWriter'] } },
 
   /* ===== the rule, executed (csh) ===== */
   { id: 'k1x', kind: 'csh', file: OR, why: 'the newest row is not read: a second failure adds a second notice',
@@ -285,8 +310,11 @@ let controlOk = true;
 }
 
 let good = 0;
+const coreLink = join(top, 'Ixian-Core'), coreReal = realpathSync(join(tree, '..', 'Ixian-Core'));
 for (const b of selected) {
   const file = join(copy, b.file);
+  /* round 1 fix: a break of a Core file edits a COPY of Ixian-Core (the real tree is never written); the link is put back after */
+  if (b.core) { unlinkSync(coreLink); cpSync(coreReal, coreLink, { recursive: true, filter: (p) => !/[\\/]\.git([\\/]|$)/.test(p) }); }
   const text = readFileSync(file, 'utf8');
   let verdict, pass = false;
   try {
@@ -304,7 +332,7 @@ for (const b of selected) {
       verdict = 'BREAK ' + b.id + ' (' + b.why + '): ' + (pass ? 'red for exactly its reason' : 'MISMATCH - planned ' + JSON.stringify(plan)) + ' - red ' + JSON.stringify(got);
     }
   } catch (e) { verdict = 'BREAK ' + b.id + ': ERROR ' + e.message; }
-  finally { writeFileSync(file, text); }
+  finally { writeFileSync(file, text); if (b.core) { rmSync(coreLink, { recursive: true, force: true }); symlinkSync(coreReal, coreLink); } }
   if (pass) good += 1;
   console.log(verdict);
 }

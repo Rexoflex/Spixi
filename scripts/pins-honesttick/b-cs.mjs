@@ -14,8 +14,11 @@
  *                       in its OWN try whose catch returns false; (only the test falls back) no `return false` after it; (no notice on a
  *                       throw) the sender, the type and decide stand in a second try whose catch sets `o = default` (no notice, the
  *                       method still returns true and logs notice=0); (house) the sender's contact test is
- *                       the house rule (type Normal, approved, state Approved; bot; groupSenderAddress); (newest) newestIsNotice reads
- *                       metaData.lastMessage?.id through SystemLineRules.isOpenFailNoticeId; (receipt) wantsReceipt is
+ *                       the house rule (type Normal, approved, state Approved; bot; groupSenderAddress); (newest) newestIsNotice is true only for a
+ *                       `lastMessage is { } lm` that is a FriendMessageType.standard row, not a local sender, whose id is the notice shape
+ *                       (SystemLineRules.isOpenFailNoticeId(lm.id)) — round 1 fix: a peer can put a notice-shaped id on a request, a file, an
+ *                       invite or a reaction; (written) `written = <the one addMessageWithType call> != null;` — round 1 fix: the call returns
+ *                       null without a throw when the contact is gone or the id collides, and only a row that was stored counts as written; (receipt) wantsReceipt is
  *                       rdr.streamMessage.requireRcvConfirmation; (end) the log line in a try, then `return true;`; decryptFailed in OpenFailRules is
  *                       `encrypted && !decrypted`. OpenFail.cs is also held WHOLE (comment-stripped, white space collapsed, SHA-256): a red
  *                       `whole` with every other key green = an edit between the members.
@@ -24,7 +27,7 @@
  *                       address, channel 0, the native text `SPIXI.Lang.SpixiLocalization._SL("chat-open-failed") ?? "A message could not be opened."`,
  *                       not a local sender, no group sender, timestamp 0, fireLocalNotification, alert; OpenFail.cs holds no
  *                       sendReceivedConfirmation, no msgRead, no sendSpixiMessage and no message id of the packet (its one `.id` is
- *                       lastMessage?.id).
+ *                       lm.id, the id of the newest stored row).
  *   b4 the read line  — SingleChatPage.xaml.cs has exactly 10,685 lines; inside updateMessageReadStatus the sendsReadReceipt line is
  *                       `… UnreadRule.isAddedToGroupLineId(message.id) || SystemLineRules.isOpenFailNoticeId(message.id)))`, once; with the
  *                       added `|| SystemLineRules.isOpenFailNoticeId(message.id)` taken out the file hashes to the base (exact text).
@@ -45,13 +48,19 @@
  *   b9 the words      — each of the 14 Spixi/Resources/Raw/lang/*.txt holds `chat-open-failed = <the ruled words>` once (the words of the
  *                       contract, in the file's own apostrophe), and with that line taken out the file hashes to the base.
  *   b10 the word      — the word `honesttick` (any case) is in no file NAME and no text of app code: Spixi/** and src/** (text files).
+ *   b12 Core's premise — (round 1 fix) when the sibling `../Ixian-Core` stands: in StreamMessage.decrypt the ONE assignment `originalData = data;` is
+ *                       inside the branch `if (decrypted_data != null)` (the else path returns false), and no other line of every .cs of Ixian-Core
+ *                       (outside UnitTests) or of every .cs of Spixi assigns originalData (the declaration `= null` apart; no ref / out). This is the
+ *                       premise of the failure test of b2 (originalData == null after an encrypted message = the decrypt failed). Absent Core: the
+ *                       row passes and says so.
  *   b11 the harness   — csh.csproj compiles OpenFailRules.cs once and not OpenFail.cs; OpenFailRulesTests.cs is a [TestClass]; OpenFailRules.cs
  *                       is pure (no using directive; no MAUI, Core, Preferences, Logging, Friend or Node).
  * LIMITS (a source-text pin states them in its first version, #1735): OpenFail.cs, StreamProcessor.cs, SingleChatPage.xaml.cs and
  *   SpixiFlags.cs are compiled by the real build only (⚠ UNCOMPILED here); this holds the comment-stripped TEXT, not the compiled code: a
  *   shadow type, an alias, a #define, a reflection call, a call reached through another member, or an overload the compiler picks is not
- *   seen. Core's side (that originalData is set only by a successful decrypt; the receipt switch) was READ at Ixian-Core 097341a and is not
- *   pinned here (Core is BE-only). The base hashes (b1, b4, b5, b6, b9) are of the base commit 0152059d (UTF-8, CRLF to LF): a later
+ *   seen. Core's side: b12 holds the TEXT of the premise (that originalData is set only by a successful decrypt) when the sibling Ixian-Core tree stands (read at
+ *   097341a; Core is BE-only, the row only reads it: it sees an assignment by name, not a write through an element, a reflection
+ *   call or a serializer; the receipt switch is not pinned). The base hashes (b1, b4, b5, b6, b9) are of the base commit 0152059d (UTF-8, CRLF to LF): a later
  *   intended change of one of those files re-makes its hash; a line moved with its text kept is seen by b1's code hash only when it moves
  *   code. b8 reads names in the text, not names built at run time. b10 reads names and text, not binary files.
  * Deliberate breaks (#802): scripts/pins-honesttick/breaks-b.mjs. */
@@ -89,7 +98,8 @@ const WORDS = {
   'lt-lt': 'Žinutės atidaryti nepavyko.', 'sl-si': 'Sporočila ni bilo mogoče odpreti.', 'sq-al': 'Një mesazh nuk mund të hapej.', 'sr-sp': 'Poruka nije mogla da se otvori.',
 };
 /* OpenFail.cs, comment-stripped and white space collapsed (re-made when the file is changed on purpose) */
-const OF_SHA = 'ff3a182200a2d414c423db630c49af28990b4fe302d628d302f60a5318db65d3';
+/* round 1 fix: re-made after the `written = … != null;` merge, the newest-row type and local-sender test, and the head comment */
+const OF_SHA = '6760205c5180d4797eae24dced3a2c6f488b128aa0569c3dd362d95165eaea79';
 
 export default async function (h) {
   const { ok, root, stripCode, readFileSync, readdirSync, existsSync, join } = h;
@@ -148,7 +158,10 @@ export default async function (h) {
   const TEST = 'try { if (!OpenFailRules.decryptFailed(rdr.streamMessage.encryptionType != StreamMessageEncryptionCode.none, rdr.streamMessage.originalData != null)) return false; } catch (Exception) { return false; }';
   const HEAD = '{ if (!OpenFailFlags.On) return false; ' + TEST + ' Friend? friend = rdr.friend; OpenFailRules.Outcome o = default; try { ';
   const HOUSE = 'var sender = OpenFailRules.senderOf(friend != null, friend != null && friend.bot, friend != null && friend.type == FriendType.Normal && friend.approved && friend.state == FriendState.Approved, rdr.groupSenderAddress != null);';
-  const DECIDE = 'o = OpenFailRules.decide(true, true, sender, coreLeaves, rdr.streamMessage.requireRcvConfirmation, friend != null && SystemLineRules.isOpenFailNoticeId(friend.metaData.lastMessage?.id));';
+  /* round 1 fix: the newest row is the notice only when it is a standard row of a remote sender with the notice-shaped id */
+  const NEWEST = 'friend != null && friend.metaData.lastMessage is { } lm && lm.type == FriendMessageType.standard && !lm.localSender && SystemLineRules.isOpenFailNoticeId(lm.id)';
+  const DECIDE = 'o = OpenFailRules.decide(true, true, sender, coreLeaves, rdr.streamMessage.requireRcvConfirmation, ' + NEWEST + ');';
+  const WRITTEN = /\bwritten = SPIXI\.Meta\.Node\.addMessageWithType\([^;]*\) != null;/g;
   /* the second try: everything after the failure test; its catch gives no notice (default) and the method still returns true */
   const try2 = tb.indexOf('OpenFailRules.Outcome o = default; try { '), catch2 = tb.indexOf('} catch (Exception) { o = default; }');
   const inTry2 = (x) => try2 > 0 && tb.indexOf(x) > try2 && tb.indexOf(x) < catch2;
@@ -159,17 +172,20 @@ export default async function (h) {
     onlyTestFallsBack: tb.startsWith(HEAD) && count(tb, 'return false;') === 3 && tb.lastIndexOf('return false;') < tb.indexOf('Friend? friend = rdr.friend;'),
     noNoticeOnThrow: catch2 > try2 && try2 > 0 && count(tb, 'catch (Exception) { o = default; }') === 1 && inTry2('o = OpenFailRules.decide('),
     house: count(of, HOUSE) === 1 && inTry2(HOUSE),
-    newest: count(of, 'SystemLineRules.isOpenFailNoticeId(friend.metaData.lastMessage?.id)') === 1,
-    receipt: count(of, 'rdr.streamMessage.requireRcvConfirmation') === 1 && count(of, DECIDE) === 1,
+    newest: count(of, NEWEST + ');') === 1 && inTry2(NEWEST),
+    newestStandard: count(of, 'lm.type == FriendMessageType.standard') === 1,
+    newestRemote: count(of, '!lm.localSender') === 1,
+    receipt: count(of, 'rdr.streamMessage.requireRcvConfirmation') === 1 && count(of, 'o = OpenFailRules.decide(true, true, sender, coreLeaves, rdr.streamMessage.requireRcvConfirmation, ') === 1,
+    written: count(of, WRITTEN) === 1 && count(of, /\bwritten\s*=(?!=)/g) === 2 && count(of, 'bool written = false;') === 1,
     coreLeaves: count(of, 'bool coreLeaves = rdr.spixiMessage.type is SpixiMessageCode.chat or SpixiMessageCode.chatStream or SpixiMessageCode.msgReceived or SpixiMessageCode.msgTyping or SpixiMessageCode.keys2;') === 1 && inTry2('bool coreLeaves ='),
     end: tb.endsWith('try { IXICore.Meta.Logging.info(OpenFailRules.logLine(written, o.CoreReceipt)); } catch (Exception) { } return true; }') && count(tb, 'return true;') === 1,
     rule: count(or, 'public static bool decryptFailed(bool encrypted, bool decrypted) => encrypted && !decrypted;') === 1,
     whole: OF_SHA !== '' && sha(of) === OF_SHA,
   };
-  row('b2', 'OpenFail.take reads the switch first; ONLY the failure test, exactly decryptFailed(encryptionType != none, originalData != null), falls back to the old path (its own try, catch returns false); after it a throw of the sender / outcome gives no notice (o = default) and still true; the sender is the house rule; newestIsNotice reads lastMessage?.id; wantsReceipt is requireRcvConfirmation; the log line, then true (OpenFail.cs held whole)', b2);
+  row('b2', 'OpenFail.take reads the switch first; ONLY the failure test, exactly decryptFailed(encryptionType != none, originalData != null), falls back to the old path (its own try, catch returns false); after it a throw of the sender / outcome gives no notice (o = default) and still true; the sender is the house rule; newestIsNotice reads the newest stored row `lm`; wantsReceipt is requireRcvConfirmation; the newest row counts as the notice only when it is a standard row of a remote sender; written is true only when the add call returned a row; the log line, then true (OpenFail.cs held whole)', b2);
 
   /* ───────────── b3 the notice ───────────── */
-  const ADD = 'SPIXI.Meta.Node.addMessageWithType(OpenFailRules.noticeId(System.Security.Cryptography.RandomNumberGenerator.GetBytes(8)), FriendMessageType.standard, friend!.walletAddress, 0, text, false, null, 0, fireLocalNotification, alert);';
+  const ADD = 'SPIXI.Meta.Node.addMessageWithType(OpenFailRules.noticeId(System.Security.Cryptography.RandomNumberGenerator.GetBytes(8)), FriendMessageType.standard, friend!.walletAddress, 0, text, false, null, 0, fireLocalNotification, alert)';   // round 1 fix: the call is the right side of `written = … != null;` (key `written` of b2)
   const nb = norm(body(OF, 'if (o.Notice)'));
   const b3 = {
     addOnce: count(OF, 'addMessageWithType(') === 1 && count(OF, 'Node.addMessageWithType(') === 1,
@@ -281,6 +297,37 @@ export default async function (h) {
   scan('Spixi');
   scan('src');
   row('b10', 'the word honesttick (any case) is in no file name and no text of app code (Spixi/**, src/**)' + (hits.length ? ' ' + JSON.stringify(hits.slice(0, 5)) : ''), { none: hits.length === 0 });
+
+  /* ───────────── b12 Core's premise (round 1 fix) ───────────── */
+  /* LIMITS: reads the TEXT of Ixian-Core (comment-stripped) at the sibling `../Ixian-Core`; sees `originalData = …` / `??=` by name, not an element write, a reflection write or
+     a serializer; Core is BE-only and is not changed here. When the sibling is absent the row passes and says so (as the other pins that read Core). */
+  const coreRoot = join(root, '..', 'Ixian-Core'), SM_F = join(coreRoot, 'Streaming', 'StreamMessage.cs');
+  if (!existsSync(SM_F)) {
+    ok(true, T + 'b12 Core premise NOT CHECKED: the sibling Ixian-Core/Streaming/StreamMessage.cs is not beside the repo (stated limit)');
+  } else {
+    const SM = stripCode(readFileSync(SM_F, 'utf8'));
+    const DB = body(SM, 'public bool decrypt(byte[] private_key, byte[]? aes_key, byte[]? chacha_key)');
+    const branch = body(DB, 'if (decrypted_data != null)');
+    const ASSIGN = /\boriginalData\s*(?:\?\?)?=(?!=)/g, REFOUT = /\b(?:ref|out)\s+(?:\w+\s*\.\s*)?originalData\b/g;
+    const writers = {};
+    const scanCs = (dir, label, skip) => {
+      for (const e of readdirSync(dir, { withFileTypes: true })) {
+        const p = join(dir, e.name);
+        if (e.isDirectory()) { if (!skip.includes(e.name) && e.name !== 'bin' && e.name !== 'obj' && e.name !== 'node_modules' && e.name !== '.git') scanCs(p, label + '/' + e.name, skip); }
+        else if (e.name.toLowerCase().endsWith('.cs')) { const t = stripCode(readFileSync(p, 'utf8')); const n = count(t, ASSIGN) + count(t, REFOUT); if (n > 0) writers[label + '/' + e.name] = n; }
+      }
+    };
+    scanCs(coreRoot, 'Ixian-Core', ['UnitTests']);
+    scanCs(join(root, 'Spixi'), 'Spixi', []);
+    const b12 = {
+      decryptBody: DB.length > 0 && count(norm(DB), 'byte[]? decrypted_data = MessageCrypto.decrypt(encryptionType, data, private_key, aes_key, chacha_key, getAdditionalData());') === 1 && norm(DB).endsWith('} return false; }'),
+      oneInDecrypt: count(DB, ASSIGN) === 1 && count(DB, 'originalData = data;') === 1,
+      inBranch: branch.length > 0 && count(branch, 'originalData = data;') === 1 && DB.indexOf('originalData = data;') > DB.indexOf('if (decrypted_data != null)'),
+      declaration: count(SM, 'public byte[] originalData = null;') === 1,
+      noOtherWriter: same(writers, { 'Ixian-Core/Streaming/StreamMessage.cs': 2 }),
+    };
+    row('b12', "Core's premise of the failure test (b2): in StreamMessage.decrypt the one assignment `originalData = data;` stands inside `if (decrypted_data != null)`, and no other line of Ixian-Core (outside UnitTests) or of Spixi assigns originalData (the declaration and that line are the two in StreamMessage.cs; no ref / out) — writers seen: " + JSON.stringify(writers), b12);
+  }
 
   /* ───────────── b11 the harness ───────────── */
   const proj = raw('scripts/csh/csh.csproj');

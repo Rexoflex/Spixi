@@ -2,7 +2,7 @@
  * C# stores the notice under a 9-byte id whose hex is `08` + 16 lowercase hex characters (type standard, not a local sender) and the
  * chat shell gets it by the normal addThem push. The shell draws it as the EXISTING event chip (the id-07 group line's chip), gated on
  * the id ALONE, glyph `lock`; the words are the shell's own string `openFailedLine` (en-us fallback `A message could not be opened.`),
- * never the row's stored text. A notice that directly follows another notice in the log is not drawn a second time.
+ * never the row's stored text. A notice whose previous DRAWN row is a notice is not drawn a second time.
  * Hosts, both the BUILT files of Spixi/Resources/Raw/html (the lead regenerates them before this runs):
  *   chat — chat.html (booted as pins-s7b/s1-boot.mjs boots it: pushes by executeUiCommand with base64 arguments, a 1:1 with Bob);
  *   dev  — dev.html (the Developer row `openfail`, the model of pins-renewkeys/a-card.mjs a10-a12).

@@ -51,7 +51,10 @@
  *   b12 Core's premise — (round 1 fix) when the sibling `../Ixian-Core` stands: in StreamMessage.decrypt the ONE assignment `originalData = data;` is
  *                       inside the branch `if (decrypted_data != null)` (the else path returns false), and no other line of every .cs of Ixian-Core
  *                       (outside UnitTests) or of every .cs of Spixi assigns originalData (the declaration `= null` apart; no ref / out). This is the
- *                       premise of the failure test of b2 (originalData == null after an encrypted message = the decrypt failed). Absent Core: the
+ *                       SAFE half of the premise of the failure test of b2: no writer outside the success branch, so a packet that failed is never
+ *                       read as decrypted. Round 2 limit: it does NOT hold the other half (every readable encrypted packet reaches the app with
+ *                       originalData set): a second success exit in decrypt, a decrypt in receiveData that writes `data` itself, a re-built
+ *                       StreamMessage or a condition inside the branch are not seen (Core is BE-only; Core ask OPENFAIL-4). Absent Core: the
  *                       row passes and says so.
  *   b11 the harness   — csh.csproj compiles OpenFailRules.cs once and not OpenFail.cs; OpenFailRulesTests.cs is a [TestClass]; OpenFailRules.cs
  *                       is pure (no using directive; no MAUI, Core, Preferences, Logging, Friend or Node).
@@ -326,7 +329,7 @@ export default async function (h) {
       declaration: count(SM, 'public byte[] originalData = null;') === 1,
       noOtherWriter: same(writers, { 'Ixian-Core/Streaming/StreamMessage.cs': 2 }),
     };
-    row('b12', "Core's premise of the failure test (b2): in StreamMessage.decrypt the one assignment `originalData = data;` stands inside `if (decrypted_data != null)`, and no other line of Ixian-Core (outside UnitTests) or of Spixi assigns originalData (the declaration and that line are the two in StreamMessage.cs; no ref / out) — writers seen: " + JSON.stringify(writers), b12);
+    row('b12', "Core's premise of the failure test (b2), its safe half only (no writer outside the success branch): in StreamMessage.decrypt the one assignment `originalData = data;` stands inside `if (decrypted_data != null)`, and no other line of Ixian-Core (outside UnitTests) or of Spixi assigns originalData (the declaration and that line are the two in StreamMessage.cs; no ref / out) — writers seen: " + JSON.stringify(writers), b12);
   }
 
   /* ───────────── b11 the harness ───────────── */

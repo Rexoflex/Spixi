@@ -829,3 +829,11 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2468 | Size, gates, smoke (8,298 rows on `75160da`; one pin re-based after it). |
 | #2469 | The #46 verdict: CLEAN at round 2 (the code). |
 | #2470 | Session "Fix batch 7" — the record. |
+
+### Merge train 7 (`train7`, 2026-12-14, #2493–#2496, L406, no packet) — `honesttick` then `fixb7` in one branch; none out
+| Row | Rule |
+|---|---|
+| #2493 | What is in: the two branches, the sums (smoke, CSH 1315, app C# +123), the uncompiled lists. |
+| #2494 | The resolutions (both blocks, both init lines, `openfail` tenth, `pushrow` eleventh, one new line) and the values re-based once (handoff § 2). |
+| #2495 | The walk: ONE sheet `docs/walk-train7.md` = the page "Spixi walk — train 7" (32 cards); the folded set-up; the order dependencies. |
+| #2496 | The rulings the train holds (1979 (2), 2403 (3), 2474, 2478) and the record. |

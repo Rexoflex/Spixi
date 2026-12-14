@@ -138,7 +138,8 @@ const BREAKS = [
     find: '"[FLAGS] openfail on="', replace: '"[FLAGS] openfail "',
     red: { b6: ['block'] } },
   { id: 'f6', kind: 'pins', file: RU, why: 'the tenth row is gone from SwitchRowRules.Rows',
-    find: ',\n        ("openfail", OpenFailFlags.OnKey) };', replace: ' };',
+    /* train7 re-base: the pushrow pair of fixb7 follows; the openfail pair is cut where it stands (the red set unchanged) */
+    find: ',\n        ("openfail", OpenFailFlags.OnKey),\n', replace: ',\n',
     red: { b6: ['rowsEnd', 'rowsRestIsBase', 'tenRows'] } },
   { id: 'f7', kind: 'pins', file: OF, why: 'the glue reads the switch a second time (as its answer)',
     find: '        return true;\n    }\n}', replace: '        return OpenFailFlags.On;\n    }\n}',
@@ -226,8 +227,9 @@ const BREAKS = [
     replace: 'public const string OnKey = "flagOpenFail";\n        public static bool On { get; private set; } = true;\n\n        internal static void read()\n        {\n            try { On = Preferences.Default.Get(OnKey, 1) == 1;',
     red: ['switch_rule_and_the_flags_line'] },
   { id: 'k13x', kind: 'csh', file: RU, why: 'the tenth row is gone from the table',
-    find: ',\n        ("openfail", OpenFailFlags.OnKey) };', replace: ' };',
-    red: ['the_tenth_developer_row', 'AddAgainRulesTests.switch_row_and_flag', ...SWITCH_ROW_TESTS] },
+    /* train7 re-base: the pushrow pair of fixb7 follows; with openfail cut, pushrow is the tenth, so PushRowTests.developer_row is red too */
+    find: ',\n        ("openfail", OpenFailFlags.OnKey),\n', replace: ',\n',
+    red: ['the_tenth_developer_row', 'AddAgainRulesTests.switch_row_and_flag', ...SWITCH_ROW_TESTS, 'PushRowTests.developer_row'] },
 ];
 
 const DRY = process.argv.includes('--dry');

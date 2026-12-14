@@ -56,9 +56,10 @@ const BREAKS = [
     replace: 'if (System.Threading.Interlocked.CompareExchange(ref state, fromStore(), -1) >= -1) { try { Logging.info(flagsLine(state == 1));', red: [T('flag_read_once_one_line')] },
   { id: 'x12', kind: 'csh', file: SF, why: 'the Developer row of an absent flagPushRow shows ON (rowAbsent forgets it)', find: ' : key == PushRowFlags.OnKey ? (PushRowRules.DefaultOn ? 1 : 0) : 1;', replace: ' : 1;',
     red: [T('developer_row'), 'SwitchRowTests.eight_rows_devpage_reader_absent', 'SwitchRowTests.positions_argument'] },
-  { id: 'x13', kind: 'csh', file: SR, why: 'the tenth Developer row is gone', find: '("addagain", AddAgainFlags.OnKey),\n        ("pushrow", PushRowFlags.OnKey) };', replace: '("addagain", AddAgainFlags.OnKey) };',
+  /* train7 re-base (x13, s13, s14): the openfail row and init line of honesttick stand before pushrow; with pushrow cut the table has ten rows, so the eleven-row test of OpenFailRulesTests is red too */
+  { id: 'x13', kind: 'csh', file: SR, why: 'the tenth Developer row is gone', find: '("openfail", OpenFailFlags.OnKey),\n        ("pushrow", PushRowFlags.OnKey) };', replace: '("openfail", OpenFailFlags.OnKey) };',
     red: ['AddAgainRulesTests.switch_row_and_flag', T('developer_row'), 'SwitchRowTests.eight_rows_devpage_reader_absent', 'SwitchRowTests.every_name_maps_to_its_key', 'SwitchRowTests.positions_argument',
-      'SwitchRowTests.store_only_in_dev_mode_with_a_good_tail', 'SwitchRowTests.table_order_and_keys'] },
+      'SwitchRowTests.store_only_in_dev_mode_with_a_good_tail', 'SwitchRowTests.table_order_and_keys', 'OpenFailRulesTests.the_tenth_developer_row'] },
   /* ── pins c-cs: the glue ── */
   { id: 's1', kind: 'pins', pins: C, file: SP, why: 'the cap is given without the switch (the base test)', find: COND + '\n            {\n                caps += ",pushProvider";', replace: 'if (SPushService.pushProviderSupported())\n            {\n                caps += ",pushProvider";',
     red: { c5: ['cap', 'twoSupported'], c9: ['users'] } },
@@ -85,8 +86,8 @@ const BREAKS = [
     replace: '            isInitializing = true;\n            ' + START + 'MainThread.BeginInvokeOnMainThread(applyPushProviderPreference);\n            OneSignal.Debug.LogLevel', red: { c4: ['storedReaders'], c8: ['once'], c9: ['users'] } },
   { id: 's11', kind: 'pins', pins: C, file: DEV, why: 'the dev shell\'s last row is not named pushrow (the label kept)', find: "\n    ['pushrow', ", replace: "\n    ['pushrowx', ", red: { c3: ['devLast', 'sameNames'] } },
   { id: 's12', kind: 'pins', pins: C, file: DEV, why: 'the dev label does not say "default OFF"', find: 'flagPushRow (default OFF; next start)', replace: 'flagPushRow (next start)', red: { c3: ['devLabel'] } },
-  { id: 's13', kind: 'pins', pins: C, file: SR, why: 'SwitchRowRules has no pushrow row', find: '("addagain", AddAgainFlags.OnKey),\n        ("pushrow", PushRowFlags.OnKey) };', replace: '("addagain", AddAgainFlags.OnKey) };', red: { c3: ['rowsEnd', 'sameNames'] } },
-  { id: 's14', kind: 'pins', pins: C, file: SF, why: 'init() does not read the switch (no [FLAGS] line at start)', find: '            AddAgainFlags.read();\n            PushRowFlags.read();\n', replace: '            AddAgainFlags.read();\n', red: { c2: ['initRead'] } },
+  { id: 's13', kind: 'pins', pins: C, file: SR, why: 'SwitchRowRules has no pushrow row', find: '("openfail", OpenFailFlags.OnKey),\n        ("pushrow", PushRowFlags.OnKey) };', replace: '("openfail", OpenFailFlags.OnKey) };', red: { c3: ['rowsEnd', 'sameNames'] } },
+  { id: 's14', kind: 'pins', pins: C, file: SF, why: 'init() does not read the switch (no [FLAGS] line at start)', find: '            OpenFailFlags.read();\n            PushRowFlags.read();\n', replace: '            OpenFailFlags.read();\n', red: { c2: ['initRead'] } },
   { id: 's15', kind: 'pins', pins: C, file: SF, why: 'rowAbsent forgets flagPushRow', find: ' : key == PushRowFlags.OnKey ? (PushRowRules.DefaultOn ? 1 : 0) : 1;', replace: ' : 1;', red: { c2: ['rowAbsent'] } },
   { id: 's16', kind: 'pins', pins: C, file: SF, why: 'a second writer of the [FLAGS] pushrow text', find: 'public static string flagsLine(bool on) => PushRowRules.flagsLine(on);', replace: 'public static string flagsLine(bool on) => "[FLAGS] pushrow on=" + (on ? 1 : 0);', red: { c2: ['line'] } },
   { id: 's17', kind: 'pins', pins: C, file: SF, why: 'an absent key reads ON in dev mode', find: 'Preferences.Default.Get(OnKey, -1)) ? 1 : 0;', replace: 'Preferences.Default.Get(OnKey, 1)) ? 1 : 0;', red: { c2: ['fromStore'] } },

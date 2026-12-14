@@ -600,7 +600,7 @@ const BREAKS = [
   { id: 'k43', kind: 'csh', file: RU, why: 'the ninth row is gone from the table',
     /* honesttick re-base: the openfail pair follows; with the addagain pair cut, the tenth-row test of OpenFailRulesTests is red too (nine rows) */
     find: '("netpause", NetPauseFlags.PauseKey),\n        ("addagain", AddAgainFlags.OnKey),\n', replace: '("netpause", NetPauseFlags.PauseKey),\n',
-    red: [...t('row'), ...SWITCH_ROW_TESTS, 'OpenFailRulesTests.the_tenth_developer_row'] },
+    red: [...t('row'), ...SWITCH_ROW_TESTS, 'OpenFailRulesTests.the_tenth_developer_row', 'PushRowTests.developer_row'] },   // train7 re-base: pushrow of fixb7 moves up one place too (its index and its neighbour)
   { id: 'k44', kind: 'csh', file: RU, why: 'the ninth row reads the netpause key',
     /* honesttick re-base: the pair is no longer the last */
     find: '("addagain", AddAgainFlags.OnKey),', replace: '("addagain", NetPauseFlags.PauseKey),',

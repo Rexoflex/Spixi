@@ -1,6 +1,6 @@
 // The Developer rows of eleven switches — SwitchRowRules, EXECUTED: the table (names and keys, in the contract's order), the dev
 // verb map, the positions argument of the second setFlagsDevSafety argument (as DevPage reads it: absent = 1, the netpause
-// row absent = 0 through NetPauseFlags.rowAbsent, every other row, addagain too, absent = 1), and the store decision of the DevPage branch
+// row absent = 0 through NetPauseFlags.rowAbsent, and since fixb7 the pushrow row too; every other row, addagain and openfail too, absent = 1), and the store decision of the DevPage branch
 // (dev mode on AND a known name AND parseFlagTail) run over the stubbed Preferences. The DevPage branch itself is MAUI-bound:
 // scripts/pins-mediagate2/b-cs.mjs pins its text (the same three tests, before the catch-all, then pushFlagsDev).
 // Re-based by idlefix item 2: a seventh row, unobservedlimit → flagUnobservedRateLimit (UnobservedFlags.RateLimitKey); every

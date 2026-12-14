@@ -1,7 +1,7 @@
 # Handoff — merge train 7 (`train7`), 2026-12-14
 
 ## 0 · State
-- `work/train7` = `redesign/frontend` @ `0152059d` + `work/honesttick` @ `1311d8ef` + `work/fixb7` @ `a8f41f45` (both `--no-ff`, honesttick first), then two commits of values (`a70df40` the csh row tests, `364d23b` the pins), one of the break suites of § 2, one of the records and the walk. WALK-READY when pushed: Damir opens ONE pull request (compare link in `claude/session-train7-status.md`), builds once, walks `docs/walk-train7.md` (= the page "Spixi walk — train 7").
+- `work/train7` = `redesign/frontend` @ `0152059d` + `work/honesttick` @ `1311d8ef` + `work/fixb7` @ `a8f41f45` (both `--no-ff`, honesttick first), then two commits of values (`a70df40` the csh row tests, `364d23b` the pins), the break suites of § 2 (`267cf5d`, `93e60ea`), the records and the walk (`3ed86aa`, and the last fill of the review lines). Page: https://claude.ai/artifact/D31PVTSE85Uaz18YjcwxgY WALK-READY when pushed: Damir opens ONE pull request (compare link in `claude/session-train7-status.md`), builds once, walks `docs/walk-train7.md` (= the page "Spixi walk — train 7").
 - Numbers: smoke **`smoke test CLEAN — 8318 pass`** · CSH **1315** · both `--check` gates · `cs-syntax-check` · `size-check` PASS (app C# +123 → 65,684; switches 63 → 65; `src/**` code +50). DECISIONS #2493–#2496 · L406 · no packet.
 - ⚠ C# UNCOMPILED = the lists of both batches (#2493). The first compile: `redesign-ci` on the pull request (Windows), then S-WIN and T-ABUILD of the walk.
 
@@ -49,8 +49,8 @@ The sheet and the page are rendered from ONE row list by a local script; it firs
 
 ## 4 · Review (#2496)
 - Round 1: Claude Fable 5.2 (security only: the three app files, the built `dev.html`, the gate sections, the proof) CLEAN, 1 NIT (the fixb7 gate section says "the tenth Developer row `pushrow`"; kept: records whole). Claude Opus (the values, the csh tests, the smoke registration, the records, the walk) NOT CLEAN: 2 MAJOR (OF-A-END s3 vs R-END s1; "three commits of values"), 3 MINOR (the finds of six deliberate breaks; the row texts of re-based pins keep "ten" — kept, #2494; S-NOTE s4 on Windows), 2 NIT ("11 pins" → 10; the head comment of `SwitchRowTests.cs`). Fixed in two commits (`267cf5d` the breaks and the comment, `3ed86aa` the walk and the records).
-- Round 2: one fresh Claude Opus reader over the fix: NOT CLEAN (1 MINOR: break s20's find not re-based; 2 NIT: the x13 why, "one commit"), fixed. ROUND2
-- Deliberate breaks after the clean smoke, one run each: BREAKS
+- Round 2: one fresh Claude Opus reader over the fix: NOT CLEAN (1 MINOR: break s20's find not re-based; 2 NIT: the x13 why, "one commit"), fixed (`93e60ea`). Round 3: one fresh Claude Opus reader over `93e60ea`: CLEAN (1 NIT: this § 0 commit list, fixed). **CLEAN at round 3.**
+- Deliberate breaks after the clean smoke, one run each: honesttick `breaks-a` 23/23, `breaks-b` 60/60; fixb7 `breaks-a` 22/22 (store), `breaks-b` 22/22 (chips), `breaks-c` 37/37 (switch), `breaks-d` 15/15 (scanner) — each red for exactly its reason. renewkeys `breaks-a` (k43 re-based) not run.
 
 ## 5 · Owed
 - Damir: open the pull request, build once, walk 32 cards (Windows + Android; Apple later), merge when CI is green and the walk is read. The main chat reads CodeQL ("analyze (javascript-typescript)") and `redesign-ci` on the pull request.

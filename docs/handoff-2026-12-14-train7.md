@@ -32,7 +32,7 @@
 | `scripts/csh/OpenFailRulesTests.cs` | length · positions | 10 · `1,1,1,1,1,1,1,1,1,0` | — | 11 · `1,1,1,1,1,1,1,1,1,0,1` |
 | `scripts/csh/PushRowTests.cs` | index · neighbour · digit | — | 9 · addagain · `[9]` | 10 · openfail · `[10]` |
 | `scripts/csh/csh.csproj` | `Compile` lines | `OpenFailRules.cs` | `PushRowRules.cs` | both, honesttick first |
-| break suites (round 1 fix) | honesttick `breaks-b` f6, k13x · fixb7 `breaks-c` x13, s13, s14 · renewkeys `breaks-a` k43 | cut `openfail` as the last pair · — | — · cut `pushrow` after addagain, init after AddAgain | cut where it stands (the next pair follows); red sets + `PushRowTests.developer_row` (k13x, k43), + `OpenFailRulesTests.the_tenth_developer_row` (x13); renewkeys k43 not run |
+| break suites (rounds 1–2) | honesttick `breaks-b` f6, k13x · fixb7 `breaks-c` x13, s13, s14, s20 · renewkeys `breaks-a` k43 | cut `openfail` as the last pair · — | — · cut `pushrow` after addagain, init after AddAgain | cut where it stands (the next pair follows; s20: NOT_AUTO without pushrow after openfail); red sets + `PushRowTests.developer_row` (k13x, k43), + `OpenFailRulesTests.the_tenth_developer_row` (x13); renewkeys k43 not run |
 
 ## 3 · The walk page against its sources (every changed line; #2495)
 The sheet and the page are rendered from ONE row list by a local script; it first proved that every one of the 37 source cards renders back byte for byte. Head: new text from both heads. Changes (card (source) · field · why: old → new):
@@ -48,8 +48,8 @@ The sheet and the page are rendered from ONE row list by a local script; it firs
 - **A-BUILD** (fixb7) · s4 new (honesttick S-ABUILD s4): "Run this line. It counts the state line of honesttick in the same log file …" — `(Select-String -Path "…\Spixi\Claude outputs\_transfer\pushoff-2-aon-count.txt" -SimpleMatch "[FLAGS] openfail on=1").Count` → **1** or more.
 
 ## 4 · Review (#2496)
-- Round 1: Claude Fable 5.2 (security only: the three app files, the built `dev.html`, the gate sections, the proof) CLEAN, 1 NIT (the fixb7 gate section says "the tenth Developer row `pushrow`"; kept: records whole). Claude Opus (the values, the csh tests, the smoke registration, the records, the walk) NOT CLEAN: 2 MAJOR (OF-A-END s3 vs R-END s1; "three commits of values"), 3 MINOR (the finds of six deliberate breaks; the row texts of re-based pins keep "ten" — kept, #2494; S-NOTE s4 on Windows), 2 NIT ("11 pins" → 10; the head comment of `SwitchRowTests.cs`). Fixed in one commit.
-- Round 2: ROUND2
+- Round 1: Claude Fable 5.2 (security only: the three app files, the built `dev.html`, the gate sections, the proof) CLEAN, 1 NIT (the fixb7 gate section says "the tenth Developer row `pushrow`"; kept: records whole). Claude Opus (the values, the csh tests, the smoke registration, the records, the walk) NOT CLEAN: 2 MAJOR (OF-A-END s3 vs R-END s1; "three commits of values"), 3 MINOR (the finds of six deliberate breaks; the row texts of re-based pins keep "ten" — kept, #2494; S-NOTE s4 on Windows), 2 NIT ("11 pins" → 10; the head comment of `SwitchRowTests.cs`). Fixed in two commits (`267cf5d` the breaks and the comment, `3ed86aa` the walk and the records).
+- Round 2: one fresh Claude Opus reader over the fix: NOT CLEAN (1 MINOR: break s20's find not re-based; 2 NIT: the x13 why, "one commit"), fixed. ROUND2
 - Deliberate breaks after the clean smoke, one run each: BREAKS
 
 ## 5 · Owed

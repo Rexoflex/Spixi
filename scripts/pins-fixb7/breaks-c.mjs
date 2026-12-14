@@ -57,7 +57,7 @@ const BREAKS = [
   { id: 'x12', kind: 'csh', file: SF, why: 'the Developer row of an absent flagPushRow shows ON (rowAbsent forgets it)', find: ' : key == PushRowFlags.OnKey ? (PushRowRules.DefaultOn ? 1 : 0) : 1;', replace: ' : 1;',
     red: [T('developer_row'), 'SwitchRowTests.eight_rows_devpage_reader_absent', 'SwitchRowTests.positions_argument'] },
   /* train7 re-base (x13, s13, s14): the openfail row and init line of honesttick stand before pushrow; with pushrow cut the table has ten rows, so the eleven-row test of OpenFailRulesTests is red too */
-  { id: 'x13', kind: 'csh', file: SR, why: 'the tenth Developer row is gone', find: '("openfail", OpenFailFlags.OnKey),\n        ("pushrow", PushRowFlags.OnKey) };', replace: '("openfail", OpenFailFlags.OnKey) };',
+  { id: 'x13', kind: 'csh', file: SR, why: 'the pushrow Developer row (the eleventh in train7) is gone', find: '("openfail", OpenFailFlags.OnKey),\n        ("pushrow", PushRowFlags.OnKey) };', replace: '("openfail", OpenFailFlags.OnKey) };',
     red: ['AddAgainRulesTests.switch_row_and_flag', T('developer_row'), 'SwitchRowTests.eight_rows_devpage_reader_absent', 'SwitchRowTests.every_name_maps_to_its_key', 'SwitchRowTests.positions_argument',
       'SwitchRowTests.store_only_in_dev_mode_with_a_good_tail', 'SwitchRowTests.table_order_and_keys', 'OpenFailRulesTests.the_tenth_developer_row'] },
   /* ── pins c-cs: the glue ── */
@@ -93,7 +93,7 @@ const BREAKS = [
   { id: 's17', kind: 'pins', pins: C, file: SF, why: 'an absent key reads ON in dev mode', find: 'Preferences.Default.Get(OnKey, -1)) ? 1 : 0;', replace: 'Preferences.Default.Get(OnKey, 1)) ? 1 : 0;', red: { c2: ['fromStore'] } },
   { id: 's18', kind: 'pins', pins: C, file: RU, why: 'the rules: the preference is the stored value', find: '=> !switchOn || stored;', replace: '=> stored;', red: { c1: ['preference'] } },
   { id: 's19', kind: 'pins', pins: C, file: RU, why: 'the rules file takes a MAUI using', find: 'namespace SPIXI;', replace: 'using Microsoft.Maui.Storage;\nnamespace SPIXI;', red: { c1: ['pure'] } },
-  { id: 's20', kind: 'pins', pins: C, file: AUTO, why: 'NOT_AUTO without pushrow', find: "'addagain', 'pushrow']", replace: "'addagain']", red: { c3: ['notAuto'] } },
+  { id: 's20', kind: 'pins', pins: C, file: AUTO, why: 'NOT_AUTO without pushrow', find: "'openfail', 'pushrow']", replace: "'openfail']",   /* train7 re-base: openfail of honesttick stands before pushrow */ red: { c3: ['notAuto'] } },
   /* ── pins c-row: the built page ── */
   { id: 'r1', kind: 'pins', pins: R, file: BUNDLE, why: 'the page shows the OneSignal row without the cap', find: 'if (capabilities.pushProvider && onPushProvider) {', replace: 'if (onPushProvider) {',
     red: { 'c-row r1': ['androidNoRow', 'iosNoRow'], 'c-row r2': ['androidNoRow', 'iosNoRow'], 'c-row r3': ['noVerb'] } },

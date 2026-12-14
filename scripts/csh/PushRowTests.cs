@@ -4,7 +4,7 @@
 // verbTaken, optInAtStart), the fixed texts (RefusedLine, the [FLAGS] line), the state table row by row (switch x stored value x
 // platform: the preference every reader gets, the start rule, the cap and the seed, the verb), the unsubscribe of the Off path
 // unreachable with the switch OFF (PushUnsubRules.atTrigger fed the preference), the switch read over the stubbed Preferences
-// (absent, dev mode, a stray value, a throwing store, read once per process, one [FLAGS] line), and the tenth Developer row.
+// (absent, dev mode, a stray value, a throwing store, read once per process, one [FLAGS] line), and the eleventh Developer row (the tenth in fixb7; openfail of honesttick is the tenth in train 7).
 // NOT shown: the glue is compiled by the real build only — SettingsPage.xaml.cs (the cap, the seed, the verb), SNotificationPrefs.cs
 // (the getter, pushProviderStored), both Platforms/*/SPushService.cs (the start rule call); scripts/pins-fixb7/c-cs.mjs holds
 // their text and scripts/pins-fixb7/c-row.mjs the built Settings page.
@@ -186,16 +186,16 @@ public class PushRowTests
     public void developer_row()
     {
         int i = Array.FindIndex(SwitchRowRules.Rows, r => r.Name == "pushrow");
-        Assert.AreEqual(9, i, "pushrow is the tenth row");
+        Assert.AreEqual(10, i, "pushrow is the eleventh row");
         Assert.AreEqual(SwitchRowRules.Rows.Length - 1, i, "…and the last");
         Assert.AreEqual(PushRowFlags.OnKey, SwitchRowRules.Rows[i].Key, "its key is flagPushRow");
-        Assert.AreEqual("addagain", SwitchRowRules.Rows[i - 1].Name, "right after addagain");
+        Assert.AreEqual("openfail", SwitchRowRules.Rows[i - 1].Name, "right after openfail");
         Assert.IsTrue(SwitchRowRules.devSwitchVerb("ixian:devflash:pushrow:1", out string key, out string tail) && key == "flagPushRow" && tail == "1", "pushrow:1 → flagPushRow, tail 1");
         Assert.IsTrue(SwitchRowRules.devSwitchVerb("ixian:devflash:pushrow:0", out key, out tail) && key == "flagPushRow" && tail == "0", "pushrow:0 → tail 0");
         foreach (string bad in new[] { "ixian:devflash:pushro:1", "ixian:devflash:pushrowx:1", "ixian:devflash:pushrow", "ixian:devflash:PUSHROW:1" })
             Assert.IsFalse(SwitchRowRules.devSwitchVerb(bad, out string k2, out string t2) || k2 != "" || t2 != "", "refused: '" + bad + "'");
         Assert.AreEqual(0, NetPauseFlags.rowAbsent(PushRowFlags.OnKey), "the Developer row of an absent key shows OFF (the switch is OFF by default)");
         string got = SwitchRowRules.positionsArg(k => k == PushRowFlags.OnKey ? NetPauseFlags.rowAbsent(k) : 1);
-        Assert.AreEqual("0", got.Split(',')[9], "the tenth digit is the pushrow row, absent = 0");
+        Assert.AreEqual("0", got.Split(',')[10], "the eleventh digit is the pushrow row, absent = 0");
     }
 }

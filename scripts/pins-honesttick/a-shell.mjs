@@ -28,6 +28,7 @@
  *   a6 dev row     — setFlagsDevSafety with a ten-digit second argument shows the row `openfail` as the TENTH table row, right after
  *                    `addagain`, a switch button; its label is exactly LABEL (names flagOpenFail) = its aria-label; its state is the 10th
  *                    digit, and only it; a tap flips it at once and sends exactly ONE `ixian:devflash:openfail:<1|0>`, a second tap the other
+ *                    (train7 re-base: eleven digits; pushrow of fixb7 is the eleventh row after openfail; every rule is unchanged)
  *   a7 no error    — no page error in any of the runs
  * LIMITS: jsdom lays nothing out and computes no colour: the dark look of the chip (and its contrast) is the render of the two PNGs of
  *   docs/renders/openfail/, not this module; the theme is the data-theme attribute and the shell's own pushed setTheme. "Not drawn" is read
@@ -44,7 +45,7 @@ const HOSTILE = '<img src=x onerror="window.__pwn=1"><b>pwn</b>';
 /* the dev shell */
 const DEV_NAME = 'openfail';
 const DEV_LABEL = 'Chat: a message that cannot be decrypted stores no empty row and sends no receipt; one row "A message could not be opened." — flagOpenFail (next start)';
-const DEV_OTHERS = ['mediaautoword', 'mediasettings', 'mediaresend', 'memcollect', 'cachetrim', 'invskipblock', 'unobservedlimit', 'netpause', 'addagain'];
+const DEV_OTHERS = ['mediaautoword', 'mediasettings', 'mediaresend', 'memcollect', 'cachetrim', 'invskipblock', 'unobservedlimit', 'netpause', 'addagain', 'pushrow'];   // train7 re-base: the eleventh row pushrow (fixb7) is one of the others
 const BOOT_MS = 60000, STEP_MS = 10000;
 
 export default async function (h) {
@@ -319,11 +320,12 @@ export default async function (h) {
       await until(() => btn('v1hints'), STEP_MS);
 
       /* the shown row: tenth, after addagain, a switch with the label */
-      push('setFlagsDevSafety', SAFE, '1,1,1,1,1,1,1,1,1,0');
+      push('setFlagsDevSafety', SAFE, '1,1,1,1,1,1,1,1,1,0,1');
       e1.row = await until(() => btn(DEV_NAME), STEP_MS);
       const all = [...d.querySelectorAll('.c-dev-flags [data-flag]')].map((b) => b.dataset.flag);
-      e1.tenth = all[all.length - 1] === DEV_NAME && all[all.length - 2] === 'addagain' && all[all.length - 3] === 'netpause';
-      e1.tenRows = DEV_OTHERS.concat([DEV_NAME]).every((n) => all.includes(n)) && all.filter((n) => DEV_OTHERS.concat([DEV_NAME]).includes(n)).length === 10;
+      /* train7 re-base: openfail is still the tenth, after addagain; pushrow of fixb7 follows it as the eleventh */
+      e1.tenth = all[all.length - 2] === DEV_NAME && all[all.length - 1] === 'pushrow' && all[all.length - 3] === 'addagain' && all[all.length - 4] === 'netpause';
+      e1.tenRows = DEV_OTHERS.concat([DEV_NAME]).every((n) => all.includes(n)) && all.filter((n) => DEV_OTHERS.concat([DEV_NAME]).includes(n)).length === 11;   // train7 re-base: eleven rows (the key name stays)
       const b = btn(DEV_NAME);
       const rowEl = b && b.closest('[data-row="switch"]');
       const l = rowEl && rowEl.querySelector('.c-settings__row-label');
@@ -333,12 +335,12 @@ export default async function (h) {
 
       /* the state is the 10th digit, and only it */
       e2.off = state(DEV_NAME) === 'false' && DEV_OTHERS.every((n) => state(n) === 'true');
-      push('setFlagsDevSafety', SAFE, '0,0,0,0,0,0,0,0,0,1');
+      push('setFlagsDevSafety', SAFE, '0,0,0,0,0,0,0,0,0,1,0');
       await until(() => state(DEV_NAME) === 'true', STEP_MS);
       e2.on = state(DEV_NAME) === 'true' && DEV_OTHERS.every((n) => state(n) === 'false');
 
       /* from false, tap twice */
-      push('setFlagsDevSafety', SAFE, '1,1,1,1,1,1,1,1,1,0');
+      push('setFlagsDevSafety', SAFE, '1,1,1,1,1,1,1,1,1,0,1');
       await until(() => state(DEV_NAME) === 'false', STEP_MS);
       const taps = [];
       for (const want of ['1', '0']) {

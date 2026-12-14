@@ -40,6 +40,8 @@
  *                       OpenFailFlags.On is read only by OpenFail.cs; no C# file writes the key; SwitchRowRules.Rows ends with
  *                       ("addagain", …), ("openfail", OpenFailFlags.OnKey), ten pairs, and with that pair taken out the file hashes to the
  *                       base; NetPauseFlags.rowAbsent is unchanged (1 for this key).
+ *                       train7 re-base: "the base" of both hashes = the fixb7 files (the block ends at the PushRowFlags head); the
+ *                       table ends with openfail, then pushrow of fixb7 (eleven pairs); rowAbsent = the fixb7 text. Every rule is unchanged.
  *   b7 the log lines  — OpenFail.cs has exactly two Logging calls: `IXICore.Meta.Logging.warn("[OPENFAIL] the notice was not written (" +
  *                       e.GetType().Name + ")")` and `IXICore.Meta.Logging.info(OpenFailRules.logLine(written, o.CoreReceipt))`; OpenFailRules.logLine
  *                       is the fixed words with `(notice ? 1 : 0)` and `(coreReceipt ? 1 : 0)` only; no Logging call in OpenFailRules.cs.
@@ -75,8 +77,10 @@ const BASE = {
   spCode: 'e00a5f5f7f882961b395df21e00143ce29627a583c1738047b0486cd9bb5d9db',
   scp: '2f7b86d53a949f86836a9e1a5bb9cb98c26b3d5e1a5a7b5e06b1215aac3445fb',
   unread: '6d241b2bebbaf55580c070cf0460bf40fa55e57f1373ab4e1a704b24ebf28e5f',
-  flags: '7e3372d47de97461b581db6519f214fb90e11e0f6b3fb22bc46d685122fb740c',
-  rows: '361e9cfb81cea03f6b2a765b9b3c195d5b94327d99c02d46780d29724c630f3e',
+  /* train7 re-base (merge train 7: honesttick, then fixb7): the two files of b6 with this batch's text taken out = the fixb7 files
+   * (SHA-256 of `git show origin/work/fixb7:<file>`, a8f41f45); was 7e3372d47de9… and 361e9cfb81ce… (the 0152059d files); rule unchanged */
+  flags: '5cab75613ab57772a3710c7339ebab9ef0f5993c59718fab53934bf1fc7e566b',
+  rows: '7931cc671cc3827198e8ad7bba73b66709067d6582a4b39dbae1367e5e335d81',
 };
 const LANG_BASE = {
   'cn-cn': '288863101ee3d847df1179f3364d34f65de54a1e67e391da40f1cda4bed14907',
@@ -225,7 +229,9 @@ export default async function (h) {
   /* ───────────── b6 the switch ───────────── */
   const sfRaw = raw(SF_F), SF = stripCode(sfRaw);
   const BLOCK_HEAD = '\n\n    /* One switch; OFF = the old path. On: a message Core could not decrypt';
-  const bAt = sfRaw.indexOf(BLOCK_HEAD), endAt = sfRaw.lastIndexOf('\n}');
+  /* train7 re-base: the PushRowFlags block of fixb7 follows this block, so the block ends where that block's head starts (rule unchanged) */
+  const NEXT_HEAD = '\n\n    /* One switch; OFF = v1 (PushRowRules.cs)';
+  const bAt = sfRaw.indexOf(BLOCK_HEAD), endAt = bAt > 0 ? sfRaw.indexOf(NEXT_HEAD, bAt) : -1;
   const INIT_LINE = '            OpenFailFlags.read();\n';
   const sfRest = bAt > 0 && endAt > bAt ? sfRaw.slice(0, bAt) + sfRaw.slice(endAt) : '';
   const WANT_BLOCK = 'public static class OpenFailFlags { public const string OnKey = "flagOpenFail"; public static bool On { get; private set; } = true; internal static void read() { try { On = S16PassRules.effectiveFlag(Preferences.Default.Get("devMode", false), Preferences.Default.Get(OnKey, 1)); } catch (Exception) { On = true; } try { Logging.info(flagsLine(On)); } catch (Exception) { } } public static string flagsLine(bool on) => "[FLAGS] openfail on=" + (on ? 1 : 0); }';
@@ -249,10 +255,10 @@ export default async function (h) {
     restIsBase: sfRest !== '' && count(sfRaw, INIT_LINE) === 1 && sha(sfRest.replace(INIT_LINE, '')) === BASE.flags,
     onReadByGlue: same(cs.filter((f) => /\bOpenFailFlags\s*\.\s*On\b(?!Key)/.test(code[f])).sort(), [OF_F]) && count(OF, /\bOpenFailFlags\s*\.\s*On\b(?!Key)/g) === 1,
     noWriter: cs.every((f) => !/\b(?:Set|Remove)\s*\([^;]*(?:OpenFailFlags\s*\.\s*OnKey|"flagOpenFail")/.test(code[f])),
-    rowsEnd: rowsText.endsWith('("addagain", AddAgainFlags.OnKey), ("openfail", OpenFailFlags.OnKey)') && count(rowsText, '("openfail"') === 1,
-    tenRows: count(rowsText, /\("[a-z0-9]+", /g) === 10,
+    rowsEnd: rowsText.endsWith('("addagain", AddAgainFlags.OnKey), ("openfail", OpenFailFlags.OnKey), ("pushrow", PushRowFlags.OnKey)') && count(rowsText, '("openfail"') === 1,   // train7 re-base: the eleventh row pushrow of fixb7 follows; rule unchanged
+    tenRows: count(rowsText, /\("[a-z0-9]+", /g) === 11,   // train7 re-base: eleven pairs (the key name stays)
     rowsRestIsBase: count(ruRaw, PAIR) === 1 && sha(ruRaw.replace(PAIR, '')) === BASE.rows,
-    rowAbsent: count(SF, 'public static int rowAbsent(string key) => key == PauseKey ? (NetPauseRules.DefaultOn ? 1 : 0) : 1;') === 1,
+    rowAbsent: count(SF, 'public static int rowAbsent(string key) => key == PauseKey ? (NetPauseRules.DefaultOn ? 1 : 0) : key == PushRowFlags.OnKey ? (PushRowRules.DefaultOn ? 1 : 0) : 1;') === 1,   // train7 re-base: the fixb7 text (pins-fixb7/c-cs c2 holds it); this batch still changes no character of it, and it still gives 1 for flagOpenFail
   };
   row('b6', 'SpixiFlags.cs: the OpenFailFlags block word for word (flagOpenFail, default ON, effectiveFlag, one [FLAGS] openfail line), read once in init right after AddAgainFlags.read(), the rest of the file the base; OpenFailFlags.On read only by OpenFail.cs; SwitchRowRules.Rows ends with addagain, openfail (ten pairs, the rest the base); rowAbsent unchanged', b6);
 

@@ -114,7 +114,7 @@ export default async function (h) {
       oneLine: count(cls, 'Logging.') === 1 && nz(readB).includes('if (System.Threading.Volatile.Read(ref state) < 0 && System.Threading.Interlocked.CompareExchange(ref state, fromStore(), -1) == -1) { try { Logging.info(flagsLine(state == 1)); } catch (Exception) { } }'),
       fromStore: cls.includes('internal static int fromStore() { try { return PushRowRules.effective(Preferences.Default.Get("devMode", false), Preferences.Default.Get(OnKey, -1)) ? 1 : 0; } catch (Exception) { return PushRowRules.DefaultOn ? 1 : 0; } }'),
       line: cls.includes('public static string flagsLine(bool on) => PushRowRules.flagsLine(on);') && ALL.filter((f) => rd(f).includes('"[FLAGS] pushrow')).length === 1 && count(RU, '"[FLAGS] pushrow') === 1,
-      initRead: count(init, 'PushRowFlags.read();') === 1 && nz(init).includes('AddAgainFlags.read(); PushRowFlags.read();') && count(SF, 'PushRowFlags.read()') === 1,
+      initRead: count(init, 'PushRowFlags.read();') === 1 && nz(init).includes('AddAgainFlags.read(); OpenFailFlags.read(); PushRowFlags.read();') && count(SF, 'PushRowFlags.read()') === 1,   // train7 re-base: OpenFailFlags.read(); of honesttick stands between (both init lines, honesttick first); rule unchanged
       rowAbsent: count(SF, 'public static int rowAbsent(string key) => key == PauseKey ? (NetPauseRules.DefaultOn ? 1 : 0) : key == PushRowFlags.OnKey ? (PushRowRules.DefaultOn ? 1 : 0) : 1;') === 1,
     };
     row('2', 'SpixiFlags.cs: the PushRowFlags block (flagPushRow, default OFF by PushRowRules.effective, a throwing store OFF, read once, ONE [FLAGS] pushrow line), read in init() right after AddAgainFlags.read(); rowAbsent gives the default OFF for flagPushRow', c2);
@@ -130,8 +130,8 @@ export default async function (h) {
     const last = swRows[swRows.length - 1] || ['', ''];
     const notAuto = (/const NOT_AUTO = \[([^\]]*)\]/.exec(raw('scripts/pins-walkauto/a-auto.mjs')) || ['', ''])[1];
     const c3 = {
-      rowsEnd: nz(rows).endsWith('("addagain", AddAgainFlags.OnKey), ("pushrow", PushRowFlags.OnKey)') && count(rows, '"pushrow"') === 1 && names.length === 10,
-      devLast: last[0] === 'pushrow' && (swRows[swRows.length - 2] || [''])[0] === 'addagain' && swRows.filter(([n]) => n === 'pushrow').length === 1,
+      rowsEnd: nz(rows).endsWith('("addagain", AddAgainFlags.OnKey), ("openfail", OpenFailFlags.OnKey), ("pushrow", PushRowFlags.OnKey)') && count(rows, '"pushrow"') === 1 && names.length === 11,   // train7 re-base: openfail (honesttick) tenth, pushrow eleventh; rule unchanged
+      devLast: last[0] === 'pushrow' && (swRows[swRows.length - 2] || [''])[0] === 'openfail' && (swRows[swRows.length - 3] || [''])[0] === 'addagain' &&   /* train7 re-base: openfail (honesttick) between */ swRows.filter(([n]) => n === 'pushrow').length === 1,
       devLabel: last[1].includes('flagPushRow') && last[1].includes('default OFF') && last[1].includes('next start'),
       sameNames: JSON.stringify(swRows.map(([n]) => n)) === JSON.stringify(names),
       notAuto: /'pushrow'/.test(notAuto),

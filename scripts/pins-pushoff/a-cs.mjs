@@ -27,7 +27,7 @@
  *                    field `oneSignalAppId`); urlCount /PushUnsubRules\s*\.\s*url\b/ {P Android: 1}; bodyCount
  *                    /PushUnsubRules\s*\.\s*body\b/ {P Android: 1}; optInCount /\bOptIn\b/ {P Android: 1, P iOS: 1}; optOutCount
  *                    /\bOptOut\b/ {P Android: 1, P iOS: 1}; applyCount /\bapplyPushProviderPreference\b/ {SettingsPage.xaml.cs: 1,
- *                    P Android: 2, P MacCatalyst: 1, P Windows: 1, P iOS: 2}; pushSubCount the word /\bPushSubscription\b/
+ *                    P Android: 3, P MacCatalyst: 1, P Windows: 1, P iOS: 3 (re-based by fixb7: the start rule)}; pushSubCount the word /\bPushSubscription\b/
  *                    {P Android: 4, P iOS: 4}; providerWrites /\bpushProviderEnabled\s*=(?!=)/ {SettingsPage.xaml.cs: 1}.
  *                    In P Android only: httpClientCount /\bHttpClient\s*\(/ 1 and /\bHttpClient\b/ 3; syncSend no /\bSend\s*\(/;
  *                    httpMethodCount `HttpMethod` 1; asyncCalls the /\b\w+Async\b/ tokens are exactly RequestPermissionAsync,
@@ -70,7 +70,7 @@
  *                    and calls with true; no Dispose and no `.Exception` read before the continuation's lock; busy freed
  *                    in the continuation lock and in the catch (`if (mine)`); the 15 s client; the rule read as written.
  *   a9 untouched   — Spixi/Platforms/iOS/SPushService.cs, Spixi/Pages/Settings/SettingsPage.xaml.cs and Spixi/Meta/Node.cs are
- *                    byte-equal to the base 279e4c0b (SHA-256 of the text as the harness reads it: UTF-8, CRLF → LF, BOM kept).
+ *                    byte-equal to the base 279e4c0b, the iOS file and SettingsPage.xaml.cs as re-based by fixb7 (SHA-256 of the text as the harness reads it: UTF-8, CRLF → LF, BOM kept).
  *   a10 kept lines — the three log statements the walk's proof script counts are the BASE statements whole, each once, in the Off
  *                    branch, the On branch and initialize(); `applyPushProviderPreference({0}) failed` once, in that catch.
  * LIMITS: this pin is a tripwire against MISTAKES, not against an author who hides code (the same stand as the size rule). The four
@@ -102,8 +102,8 @@ import { createHash } from 'node:crypto';
 import { readdirSync as readDir } from 'node:fs';
 
 const BASE = {
-  'Spixi/Platforms/iOS/SPushService.cs': '1479ee6143c2e45f3dc1eecb67a7d9eb94a65d3fbf2b18e0c1cc590bae9452c6',
-  'Spixi/Pages/Settings/SettingsPage.xaml.cs': 'a4bb7c0e2693e1bc7473a85661360b772b3ec081a7f059be3ab7712db7724902',
+  'Spixi/Platforms/iOS/SPushService.cs': 'adead82b067de28eff56f9f1218dc5703a09aa521cf025751a08e397f958631c',   // re-based: the start rule of the OneSignal row switch (fixb7, ruling 2405 (d)); rule unchanged
+  'Spixi/Pages/Settings/SettingsPage.xaml.cs': '0b52ee2417bb2cf81825a4ffe832f36a73fdef31007b4fb6fa6ae1495b8782e2',   // re-based: the cap, the seed and the verb under PushRowRules (fixb7, ruling 2405); rule unchanged
   'Spixi/Meta/Node.cs': '9e8c5afbbb50a177f4584eaa83d18b503a722c853273f7471a5d3b006f33c05f',
 };
 
@@ -111,7 +111,7 @@ const BASE = {
 const HELD = {
   apply: '71a75a0fc289e3d8c9e2e2323880b8c155227224c6ac737f2dccec3aa9f01c13',
   unsub: '1eab57fa33f55d6e70520b4949964fbbe20f6f1113d76321d9ce6093d06ea1ff',
-  init: '884147a621266c77244777110680d6c583fe9c3dea760ce51d4752e609a626a2',
+  init: '317374f81e81753ca707efb62a041d2aa8e73ced4d454dbf38be24cca881e902',   // re-based: the start rule call after the consent block (fixb7, ruling 2405 (d)); the rest of the held text unchanged
   register: '4fb57ed2910909707325881324586cadacb0aabc2522414d9dab97575a91c4a4',
 };
 
@@ -256,7 +256,7 @@ export default async function (h) {
 
   /* a5 one door to OneSignal's server */
   {
-    const hostFiles = ALL.filter((f) => rd(f).includes('api.onesignal.com'));
+    const hostFiles = ALL.filter((f) => count(rd(f), 'api.onesignal.com') > 0);
     const patchFiles = ALL.filter((f) => rd(f).includes('HttpMethod.Patch'));
     const a5 = {
       hostOnlyRules: hostFiles.length === 1 && hostFiles[0] === P_RU,
@@ -300,9 +300,11 @@ export default async function (h) {
       keyConst: NP.includes('private const string KEY_PUSH_UNSUB_DONE = "notif_push_unsub_done";'),
       keyOnce: ALL.filter((f) => rd(f).includes('notif_push_unsub_done')).length === 1 && count(NP, 'notif_push_unsub_done') === 1,
       defaultFalse: prop === '{ get { return getBool(KEY_PUSH_UNSUB_DONE, false); } set { setBool(KEY_PUSH_UNSUB_DONE, value); } }',
-      providerKept: nz(body(NP, 'public static bool pushProviderEnabled')) === '{ get { return getBool(KEY_PUSH_PROVIDER, true); } set { setBool(KEY_PUSH_PROVIDER, value); } }',
+      // re-based (fixb7, ruling 2405): the getter reads the stored value through the OneSignal row switch; the key and its default TRUE are held in pushProviderStored
+      providerKept: nz(body(NP, 'public static bool pushProviderEnabled')) === '{ get { return PushRowRules.preference(PushRowFlags.On, pushProviderStored); } set { setBool(KEY_PUSH_PROVIDER, value); } }'
+        && nz(body(NP, 'public static bool pushProviderStored')) === '{ get { return getBool(KEY_PUSH_PROVIDER, true); } }',
     };
-    row('a7', 'SNotificationPrefs.cs: pushUnsubDone under the key notif_push_unsub_done (once in Spixi/), default FALSE, through getBool / setBool; pushProviderEnabled unchanged', a7);
+    row('a7', 'SNotificationPrefs.cs: pushUnsubDone under the key notif_push_unsub_done (once in Spixi/), default FALSE, through getBool / setBool; pushProviderEnabled through PushRowRules.preference, its key and default TRUE in pushProviderStored', a7);
   }
 
   /* a8 the method */
@@ -358,8 +360,8 @@ export default async function (h) {
       bodyCount: is(per(/PushUnsubRules\s*\.\s*body\b/g), { [P_AND]: 1 }),
       optInCount: is(per(/\bOptIn\b/g), { [P_AND]: 1, [P_IOS]: 1 }),
       optOutCount: is(per(/\bOptOut\b/g), { [P_AND]: 1, [P_IOS]: 1 }),
-      applyCount: is(per(/\bapplyPushProviderPreference\b/g), { 'Spixi/Pages/Settings/SettingsPage.xaml.cs': 1, [P_AND]: 2,
-        'Spixi/Platforms/MacCatalyst/SPushService.cs': 1, 'Spixi/Platforms/Windows/SPushService.cs': 1, [P_IOS]: 2 }),
+      applyCount: is(per(/\bapplyPushProviderPreference\b/g), { 'Spixi/Pages/Settings/SettingsPage.xaml.cs': 1, [P_AND]: 3,   // re-based: + the start rule call on each push platform (fixb7, ruling 2405 (d))
+        'Spixi/Platforms/MacCatalyst/SPushService.cs': 1, 'Spixi/Platforms/Windows/SPushService.cs': 1, [P_IOS]: 3 }),
       pushSubCount: is(per(/\bPushSubscription\b/g), { [P_AND]: 4, [P_IOS]: 4 }),
       providerWrites: is(per(/\bpushProviderEnabled\s*=(?!=)/g), { 'Spixi/Pages/Settings/SettingsPage.xaml.cs': 1 }),
       flagWords: words(FLAGS) === JSON.stringify({ oneSignalReady: 6, isInitialized: 4, isInitializing: 5 }),
@@ -375,7 +377,7 @@ export default async function (h) {
   /* a9 the files this batch must not touch */
   {
     const a9 = Object.fromEntries(Object.entries(BASE).map(([f, v]) => [f, sha(raw(f)) === v]));
-    row('a9', 'the iOS SPushService.cs, SettingsPage.xaml.cs and Node.cs are byte-equal to the base 279e4c0b (SHA-256)', a9);
+    row('a9', 'the iOS SPushService.cs, SettingsPage.xaml.cs and Node.cs are byte-equal to the held bytes (Node.cs: the base 279e4c0b; the iOS file and SettingsPage.xaml.cs: re-based by fixb7) (SHA-256)', a9);
   }
 
   /* a10 the words the walk's proof script counts */

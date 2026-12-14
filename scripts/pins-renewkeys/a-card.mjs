@@ -34,6 +34,8 @@
  *   a12 dev tap           — a tap flips it at once and sends exactly ONE `ixian:devflash:addagain:<1|0>`; a second tap sends the other
  *       honesttick re-base (a10-a13): the card has ten rows (`openfail` the tenth, after addagain): the good argument has ten digits and
  *       `addagain` stays the 9th (its "only it" covers the nine others); the key names ninth / nineRows stay (the rule is unchanged).
+ *       train7 re-base (a10-a13): eleven rows (`pushrow` of fixb7 the eleventh, after openfail): eleven digits, ten and twelve are the
+ *       bad counts, `addagain` stays the 9th; the key names stay (the rule is unchanged).
  *   a13 dev bad second    — nine digits (one below the count), eleven, a value other than 0 | 1, an empty value, "" or none → no row of the table
  *   a14 no page error     — no page error in the three runs, none thrown by the harness
  * LIMITS: jsdom lays nothing out (the row is not measured or seen; "disabled" and "in flight" are read from the attributes the
@@ -66,7 +68,7 @@ const NICKS = [['dollarAmp', '$&x'], ['dollarMix', "$1 $` $'"], ['brace', '{name
 /* the dev shell */
 const DEV_NAME = 'addagain';
 const DEV_LABEL = 'Add contact: "Add again" on the already-in-your-contacts card (delete + add after a native confirmation) — flagAddAgain (next start)';
-const DEV_OTHERS = ['mediaautoword', 'mediasettings', 'mediaresend', 'memcollect', 'cachetrim', 'invskipblock', 'unobservedlimit', 'netpause', 'openfail'];   // honesttick re-base: the tenth row `openfail` is one of the others (the key names ninth / nineRows stay)
+const DEV_OTHERS = ['mediaautoword', 'mediasettings', 'mediaresend', 'memcollect', 'cachetrim', 'invskipblock', 'unobservedlimit', 'netpause', 'openfail', 'pushrow'];   // honesttick re-base: the tenth row `openfail` is one of the others; train7 re-base: the eleventh `pushrow` of fixb7 too (the key names ninth / nineRows stay)
 const BOOT_MS = 60000, STEP_MS = 10000;
 
 export default async function (h) {
@@ -324,7 +326,7 @@ export default async function (h) {
     const btn = (n) => d.querySelector('.c-dev-flags [data-flag="' + n + '"]');
     const state = (n) => { const b = btn(n); return b ? b.getAttribute('aria-checked') : 'absent'; };
     const SAFE = '1,0,1,1,0,1';
-    const NINE = '1,1,1,1,1,1,1,1,1,1';   // honesttick re-base: ten digits, addagain is still the 9th
+    const NINE = '1,1,1,1,1,1,1,1,1,1,1';   // honesttick re-base: ten digits, addagain is still the 9th; train7 re-base: eleven digits (the name kept)
     if (!ready) {
       for (const o of [e1, e2, e3, e4]) o.boot = 'the dev shell did not boot within ' + BOOT_MS + ' ms';
     } else {
@@ -334,7 +336,7 @@ export default async function (h) {
 
       /* a13: each bad second argument after a good one shows no table row */
       const bad = {};
-      for (const w of ['1,1,1,1,1,1,1,1,1', '1,1,1,1,1,1,1,1,1,1,1', '1,1,1,1,1,1,1,1,2,1', '1,1,1,1,1,1,1,1,x,1', '1,1,1,1,1,1,1,,1,1', '', null]) {
+      for (const w of ['1,1,1,1,1,1,1,1,1,1', '1,1,1,1,1,1,1,1,1,1,1,1', '1,1,1,1,1,1,1,1,2,1,1', '1,1,1,1,1,1,1,1,x,1,1', '1,1,1,1,1,1,1,,1,1,1', '', null]) {   // train7 re-base: ten and twelve values, a bad value among eleven
         push('setFlagsDevSafety', SAFE, NINE);
         const shown = await until(() => btn(DEV_NAME), STEP_MS);
         push('setFlagsDevSafety', SAFE, w);
@@ -344,12 +346,13 @@ export default async function (h) {
       e4.noRow = Object.values(bad).every(Boolean) || JSON.stringify(bad);
 
       /* a10 / a11 */
-      push('setFlagsDevSafety', SAFE, '1,1,1,1,1,1,1,1,0,1');
+      push('setFlagsDevSafety', SAFE, '1,1,1,1,1,1,1,1,0,1,1');
       e1.row = await until(() => btn(DEV_NAME), STEP_MS);
       const all = [...d.querySelectorAll('.c-dev-flags [data-flag]')].map((b) => b.dataset.flag);
       /* honesttick re-base: addagain is the ninth of ten (openfail is the last), still right after netpause */
-      e1.ninth = all[all.length - 2] === DEV_NAME && all[all.length - 1] === 'openfail' && all[all.length - 3] === 'netpause' && all[all.length - 4] === 'unobservedlimit';
-      e1.nineRows = DEV_OTHERS.concat([DEV_NAME]).every((n) => all.includes(n)) && all.filter((n) => DEV_OTHERS.concat([DEV_NAME]).includes(n)).length === 10;
+      /* train7 re-base: addagain is the ninth of eleven (openfail, then pushrow of fixb7 follow), still right after netpause */
+      e1.ninth = all[all.length - 3] === DEV_NAME && all[all.length - 2] === 'openfail' && all[all.length - 1] === 'pushrow' && all[all.length - 4] === 'netpause' && all[all.length - 5] === 'unobservedlimit';
+      e1.nineRows = DEV_OTHERS.concat([DEV_NAME]).every((n) => all.includes(n)) && all.filter((n) => DEV_OTHERS.concat([DEV_NAME]).includes(n)).length === 11;
       const b = btn(DEV_NAME);
       const rowEl = b && b.closest('[data-row="switch"]');
       const l = rowEl && rowEl.querySelector('.c-settings__row-label');
@@ -357,12 +360,12 @@ export default async function (h) {
       e1.aria = !!b && b.getAttribute('aria-label') === DEV_LABEL;
       e1.switch = !!b && b.getAttribute('role') === 'switch' && b.type === 'button';
       e2.ninthOff = state(DEV_NAME) === 'false' && DEV_OTHERS.every((n) => state(n) === 'true');
-      push('setFlagsDevSafety', SAFE, '0,0,0,0,0,0,0,0,1,0');
+      push('setFlagsDevSafety', SAFE, '0,0,0,0,0,0,0,0,1,0,0');
       await until(() => state(DEV_NAME) === 'true', STEP_MS);
       e2.ninthOn = state(DEV_NAME) === 'true' && DEV_OTHERS.every((n) => state(n) === 'false');
 
       /* a12: from false, tap twice */
-      push('setFlagsDevSafety', SAFE, '1,1,1,1,1,1,1,1,0,1');
+      push('setFlagsDevSafety', SAFE, '1,1,1,1,1,1,1,1,0,1,1');
       await until(() => state(DEV_NAME) === 'false', STEP_MS);
       const taps = [];
       for (const want of ['1', '0']) {

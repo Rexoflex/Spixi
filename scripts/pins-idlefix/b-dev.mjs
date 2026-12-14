@@ -21,12 +21,14 @@
  *   values are the bad lengths; the rule of each row is unchanged.
  * honesttick re-base: ten digits (openfail the tenth and last row, after addagain), "only it" covers the nine other rows, nine and eleven
  *   values are the bad lengths; the rule of each row is unchanged.
+ * train7 re-base: eleven digits (pushrow of fixb7 the eleventh and last row, after openfail), "only it" covers the ten other rows,
+ *   ten and twelve values are the bad lengths; the rule of each row is unchanged.
  * LIMITS: jsdom lays nothing out (the row is not measured or seen); the label is compared as text; C#'s side (the 7th value
  *   is the stored flagUnobservedRateLimit, absent = 1; the verb stores it in dev mode only) is csh SwitchRowTests and
  *   pins-mediagate2/b-cs. Deliberate breaks (#802): scripts/pins-idlefix/breaks-b.mjs. */
 const NAME = 'unobservedlimit';
 const LABEL = 'Unobserved task exceptions: no log flush per exception; one full entry, then one count line per 10 s window — flagUnobservedRateLimit (next start)';
-const OTHERS = ['mediaautoword', 'mediasettings', 'mediaresend', 'memcollect', 'cachetrim', 'invskipblock', 'netpause', 'addagain', 'openfail']; // renewkeys re-base: the ninth row; honesttick re-base: the tenth row
+const OTHERS = ['mediaautoword', 'mediasettings', 'mediaresend', 'memcollect', 'cachetrim', 'invskipblock', 'netpause', 'addagain', 'openfail', 'pushrow']; // renewkeys re-base: the ninth row; honesttick re-base: the tenth row; train7 re-base: the eleventh row (pushrow of fixb7)
 const BOOT_MS = 60000, STEP_MS = 10000;
 
 export default async function (h) {
@@ -81,8 +83,9 @@ export default async function (h) {
       /* e4: each bad second argument after a good one shows no table row */
       const bad = {};
       /* honesttick re-base: ten values are good; nine (one below) and eleven (one above) are bad */
-      for (const w of ['1,1,1,1,1,1,1,1,1', '1,1,1,1,1,1,1,1,1,1,1', '1,1,1,1,1,1,1,2,1,1', '1,1,1,1,1,1,1,x,1,1', '1,1,1,1,1,1,,1,1,1', '', null]) {
-        push('setFlagsDevSafety', SAFE, '1,1,1,1,1,1,1,1,1,1');
+      /* train7 re-base: eleven values are good; ten (one below) and twelve (one above) are bad */
+      for (const w of ['1,1,1,1,1,1,1,1,1,1', '1,1,1,1,1,1,1,1,1,1,1,1', '1,1,1,1,1,1,1,2,1,1,1', '1,1,1,1,1,1,1,x,1,1,1', '1,1,1,1,1,1,,1,1,1,1', '', null]) {
+        push('setFlagsDevSafety', SAFE, '1,1,1,1,1,1,1,1,1,1,1');
         const shown = await until(() => btn(NAME), STEP_MS);
         push('setFlagsDevSafety', SAFE, w);
         const gone = await until(() => btn(NAME) === null && OTHERS.every((n) => btn(n) === null) && btn('winappmarker'), STEP_MS);
@@ -91,11 +94,12 @@ export default async function (h) {
       e4.noRow = Object.values(bad).every(Boolean) || JSON.stringify(bad);
 
       /* e1 / e2 */
-      push('setFlagsDevSafety', SAFE, '1,1,1,1,1,1,0,1,1,1');
+      push('setFlagsDevSafety', SAFE, '1,1,1,1,1,1,0,1,1,1,1');
       e1.row = await until(() => btn(NAME), STEP_MS);
       const all = [...d.querySelectorAll('.c-dev-flags [data-flag]')].map((b) => b.dataset.flag);
       /* honesttick re-base: openfail is the tenth and last row now; the row is still right after invskipblock and right before netpause */
-      e1.last = all[all.length - 4] === NAME && all[all.length - 5] === 'invskipblock' && all[all.length - 3] === 'netpause' && all[all.length - 2] === 'addagain' && all[all.length - 1] === 'openfail';
+      /* train7 re-base: pushrow (fixb7) is the eleventh and last row, after openfail; the row is still right after invskipblock and right before netpause */
+      e1.last = all[all.length - 5] === NAME && all[all.length - 6] === 'invskipblock' && all[all.length - 4] === 'netpause' && all[all.length - 3] === 'addagain' && all[all.length - 2] === 'openfail' && all[all.length - 1] === 'pushrow';
       const b = btn(NAME);
       const row = b && b.closest('[data-row="switch"]');
       const l = row && row.querySelector('.c-settings__row-label');
@@ -103,12 +107,12 @@ export default async function (h) {
       e1.aria = !!b && b.getAttribute('aria-label') === LABEL;
       e1.switch = !!b && b.getAttribute('role') === 'switch' && b.type === 'button';
       e2.seventhOff = state(NAME) === 'false' && OTHERS.every((n) => state(n) === 'true');
-      push('setFlagsDevSafety', SAFE, '0,0,0,0,0,0,1,0,0,0');
+      push('setFlagsDevSafety', SAFE, '0,0,0,0,0,0,1,0,0,0,0');
       await until(() => state(NAME) === 'true', STEP_MS);
       e2.seventhOn = state(NAME) === 'true' && OTHERS.every((n) => state(n) === 'false');
 
       /* e3: from false, tap twice */
-      push('setFlagsDevSafety', SAFE, '1,1,1,1,1,1,0,1,1,1');
+      push('setFlagsDevSafety', SAFE, '1,1,1,1,1,1,0,1,1,1,1');
       await until(() => state(NAME) === 'false', STEP_MS);
       const taps = [];
       for (const want of ['1', '0']) {

@@ -3,7 +3,7 @@
  * `window.setFlagsDevSafety`. No MAUI, no Core type: the harness runs it (scripts/csh/SwitchRowTests.cs). DevPage stores a
  * value only with dev mode on and S16PassRules.parseFlagTail ("0" / "1"); every switch reads its key once per process, so a
  * change acts at the next start, and a stored 0 acts only in dev mode (S16PassRules.effectiveFlag); for a switch whose default is OFF a stored 1 acts only in dev mode
- * too (NetPauseRules.effective). */
+ * too (NetPauseRules.effective, PushRowRules.effective). */
 using System;
 
 namespace SPIXI;
@@ -17,7 +17,8 @@ public static class SwitchRowRules
         ("unobservedlimit", UnobservedFlags.RateLimitKey),
         ("netpause", NetPauseFlags.PauseKey),
         ("addagain", AddAgainFlags.OnKey),
-        ("openfail", OpenFailFlags.OnKey) };
+        ("openfail", OpenFailFlags.OnKey),
+        ("pushrow", PushRowFlags.OnKey) };
 
     /** `ixian:devflash:<name>:<tail>` for a name of Rows → its key and the tail after "<name>:" (the caller checks the tail
      *  with S16PassRules.parseFlagTail). Any other verb (another name, a prefix of a name, no ':' after the name, null) →

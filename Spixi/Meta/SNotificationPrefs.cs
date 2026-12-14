@@ -164,9 +164,12 @@ namespace SPIXI.Meta
 
         public static bool pushProviderEnabled
         {
-            get { return getBool(KEY_PUSH_PROVIDER, true); }
+            get { return PushRowRules.preference(PushRowFlags.On, pushProviderStored); }   // On while the row is out (PushRowRules)
             set { setBool(KEY_PUSH_PROVIDER, value); }
         }
+
+        /** The stored value as written, whatever the switch: the ONE read of the key, for the getter above and the push start rule (PushRowRules.optInAtStart). */
+        public static bool pushProviderStored { get { return getBool(KEY_PUSH_PROVIDER, true); } }
 
         /* true = OneSignal's server answered the app's own unsubscribe request (SPushService.sendUnsubscribeIfOwed). false
          * (the default) = the unsubscribe is owed whenever pushProviderEnabled is false, so a phone already Off with no marker

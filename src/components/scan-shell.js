@@ -17,7 +17,13 @@
  *     deferred to device testing (Damir pick).
  *   onCancel() — topbar back → ixian:back (C# pops + GC.Collect()).
  *
- * Free fns (#44): setScanState(el, 'prompt'|'denied'|'scanning')
+ * state 'starting' = the host knows the camera was allowed before: NO card, no frame,
+ *   no hint, no torch (a neutral dark bed) while startScanRequest runs the request.
+ *   Success → scanning · failure → denied · no answer within START_WAIT_MS → the
+ *   'prompt' card (never 'scanning'; the request stays latched, a late answer still
+ *   lands through the same ctrl).
+ *
+ * Free fns (#44): setScanState(el, 'starting'|'prompt'|'denied'|'scanning')
  *                 deliverScanResult(el, text) — decode entry point (html5-qrcode
  *                 callback at Phase 3 integration; mock button in the demo).
  *
@@ -45,22 +51,25 @@ function scanCtrl(onDone, onFail) {              // one-shot (contactsCtrl gramm
   };
 }
 
-const STATES = ['prompt', 'denied', 'scanning'];
+const STATES = ['starting', 'prompt', 'denied', 'scanning'];
+const START_WAIT_MS = 2000;                      // a granted camera opens well inside this; past it, ask
 
 function sync(st) {
   const { root, frame, hint, torch, card, disc, cardTitle, cardCopy, cta } = st.els;
   const { strings } = st.opts;
   const scanning = st.state === 'scanning';
+  const starting = st.state === 'starting';
   root.dataset.state = st.state;
 
   frame.hidden = !scanning;
   hint.hidden = !scanning;
   if (torch) torch.hidden = !scanning;
-  card.hidden = scanning;
+  card.hidden = scanning || starting;
   if (scanning) {
     hint.textContent = strings.scanHint || 'Point your camera at a Spixi QR code';
     return;
   }
+  if (starting) return;
 
   const denied = st.state === 'denied';
   disc.dataset.hue = denied ? 'warning' : 'primary';
@@ -201,13 +210,16 @@ export function createScanView({
  * #305 (Damir F5: "allow camera doesn't persist"): programmatic entry into the SAME
  * permission path the CTA drives — the host calls this when a previous session already
  * granted the camera, so the consent card doesn't gate every single visit. Only fires
- * from the 'prompt' state and rides the CTA's own latch; a failure lands on 'denied'
+ * from the 'prompt' or 'starting' state and rides the CTA's own latch; a failure lands on 'denied'
  * with the Try-again card exactly as a tapped request would.
  */
 export function startScanRequest(el) {
   const st = scanState.get(el);
-  if (!st || st.state !== 'prompt' || !st.beginRequest) return;
+  if (!st || (st.state !== 'prompt' && st.state !== 'starting') || !st.beginRequest) return;
   st.beginRequest();
+  if (st.state === 'starting') {                 // no answer in time → the honest card that asks
+    setTimeout(() => { if (st.state === 'starting') setScanState(el, 'prompt'); }, START_WAIT_MS);
+  }
 }
 
 /** Move between permission states; 'scanning' shows frame + hint + torch. */

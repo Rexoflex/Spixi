@@ -512,8 +512,15 @@ export function mountScanPage({ host, bridge, strings, camera } = {}) {
 
   const stopCamera = () => { if (cam) { try { cam.stop(); } catch { /* fail soft */ } } };
 
+  // #305: a previously granted camera skips the consent-card tap — the view opens with
+  // NO card ('starting') and enters the SAME request path below (latched, honest:
+  // failure lands on the denied card and clears the flag; no answer in time → the
+  // card). First-ever visit still shows the card; nothing is captured unbidden.
+  let wasGranted = false;
+  try { wasGranted = !!cam && !!localStorage.getItem(SCAN_GRANT_KEY); } catch (e) { /* private mode → card, as before */ }
+
   el = createScanView({
-    state: 'prompt',
+    state: wasGranted ? 'starting' : 'prompt',
     strings: sl,
     onRequestPermission(ctrl) {
       if (!cam) { ctrl.fail(); return; }         // library missing — visible, honest (spec §4)
@@ -564,11 +571,6 @@ export function mountScanPage({ host, bridge, strings, camera } = {}) {
    * ⚠ Do not add a user-visible diagnostic to this surface again. It painted an English
    * line over the consent card on every shipping build, with no build symbol. */
   try { localStorage.removeItem('spixi.probe.scan'); } catch (e) { /* private mode — nothing to clear */ }
-  // #305: a previously granted camera skips the consent-card tap — auto-enter the
-  // SAME request path (latched, honest: failure lands on the denied card and clears
-  // the flag). First-ever visit still shows the card; nothing is captured unbidden.
-  try {
-    if (cam && localStorage.getItem(SCAN_GRANT_KEY)) startScanRequest(el);
-  } catch (e) { /* private mode → card stays, exactly as before */ }
+  if (wasGranted) startScanRequest(el);
   return { el, bridge: br };
 }

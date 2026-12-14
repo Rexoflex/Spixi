@@ -24,10 +24,12 @@
  *   are bad arguments; rules unchanged.
  * honesttick re-base: ten rows (openfail tenth, its label names flagOpenFail); the good argument has ten values, nine and eleven values
  *   are bad arguments; rules unchanged.
+ * train7 re-base: eleven rows (pushrow of fixb7 eleventh, its label names flagPushRow); the good argument has eleven values, ten and
+ *   twelve values are bad arguments; rules unchanged; the row texts keep their words.
  * LIMITS: jsdom lays nothing out (no row is measured or seen); the labels are compared as text; C#'s side (which values it
  *   sends) is b-cs and csh SwitchRowTests. Deliberate breaks (#802): scripts/pins-mediagate2/breaks-b.mjs. */
-const NAMES = ['mediaautoword', 'mediasettings', 'mediaresend', 'memcollect', 'cachetrim', 'invskipblock', 'unobservedlimit', 'netpause', 'addagain', 'openfail']; // renewkeys re-base: the ninth row; honesttick re-base: the tenth row, appended last
-const KEYS = ['flagMediaAutoWord', 'flagMediaSettingsWord', 'flagMediaWordResend', 'flagMemCollect', 'flagCacheTrim', 'flagInvSkipBlock', 'flagUnobservedRateLimit', 'flagNetPause', 'flagAddAgain', 'flagOpenFail']; // renewkeys re-base: the ninth key; honesttick re-base: the tenth key
+const NAMES = ['mediaautoword', 'mediasettings', 'mediaresend', 'memcollect', 'cachetrim', 'invskipblock', 'unobservedlimit', 'netpause', 'addagain', 'openfail', 'pushrow']; // renewkeys re-base: the ninth row; honesttick re-base: the tenth row; train7 re-base: the eleventh (pushrow of fixb7), appended last
+const KEYS = ['flagMediaAutoWord', 'flagMediaSettingsWord', 'flagMediaWordResend', 'flagMemCollect', 'flagCacheTrim', 'flagInvSkipBlock', 'flagUnobservedRateLimit', 'flagNetPause', 'flagAddAgain', 'flagOpenFail', 'flagPushRow']; // renewkeys re-base: the ninth key; honesttick re-base: the tenth key; train7 re-base: the eleventh
 const SAFETY = ['safeappid', 'safestorage', 'safepick', 'nativeconfirm', 'historylock', 'winappmarker'];
 const BOOT_MS = 60000, STEP_MS = 10000;
 
@@ -102,7 +104,7 @@ export default async function (h) {
       d2.safetyStates = safetyKept(s);
       d2.noRow = s.named(NAMES).length === 0;
 
-      const DIG = '1,0,1,0,0,1,0,1,1,1', // honesttick re-base: ten values
+      const DIG = '1,0,1,0,0,1,0,1,1,1,0', // honesttick re-base: ten values; train7 re-base: eleven values (pushrow of fixb7 eleventh)
          want = DIG.split(',').map((x) => String(x === '1'));
       s.push('setFlagsDevSafety', SAFE_ARG, DIG);
       d3.rows = await until(() => s.named(NAMES).length === NAMES.length, STEP_MS);
@@ -159,15 +161,16 @@ export default async function (h) {
       await until(() => s2.d.querySelector('.c-dev-flags [data-flag="v1hints"]'), STEP_MS);
       const bad = {};
       /* honesttick re-base: ten values are good now; nine (one below) and eleven (one above) are bad, with the 2 among ten */
-      for (const w of ['0,1', '1,1,1,1,1,1,1,1,1', '2,1,1,1,1,1,1,1,1,1', '1,1,1,1,1,1,1,1,1,1,1', '']) {
+      /* train7 re-base: eleven values are good now; ten (one below) and twelve (one above) are bad, with the 2 among eleven */
+      for (const w of ['0,1', '1,1,1,1,1,1,1,1,1,1', '2,1,1,1,1,1,1,1,1,1,1', '1,1,1,1,1,1,1,1,1,1,1,1', '']) {
         /* a good push first, so the bad one has something to change: the wait is for the rows to go, not for the safety rows */
-        s2.push('setFlagsDevSafety', SAFE_ARG, '1,1,1,1,1,1,1,1,1,1');
+        s2.push('setFlagsDevSafety', SAFE_ARG, '1,1,1,1,1,1,1,1,1,1,1');
         const shown = await until(() => s2.named(NAMES).length === NAMES.length, STEP_MS);
         s2.push('setFlagsDevSafety', SAFE_ARG, w);
         bad[JSON.stringify(w)] = shown && await until(() => s2.named(NAMES).length === 0, STEP_MS) && safetyKept(s2);
       }
       d5.badSecond = Object.values(bad).every(Boolean) || JSON.stringify(bad);
-      s2.push('setFlagsDevSafety', SAFE_ARG, '1,1,1,1,1,1,1,1,1,1');
+      s2.push('setFlagsDevSafety', SAFE_ARG, '1,1,1,1,1,1,1,1,1,1,1');
       d5.goodFirst = await until(() => s2.named(NAMES).length === NAMES.length, STEP_MS);
       s2.push('setFlagsDevSafety', SAFE_ARG);
       d5.oneArgLater = await until(() => s2.named(NAMES).length === 0, STEP_MS) && safetyKept(s2);

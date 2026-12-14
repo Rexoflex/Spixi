@@ -4,6 +4,9 @@
 |---|---|---|---|---|
 | MEDIUM — privacy: ONE new outgoing HTTPS request to a third party (`api.onesignal.com`), sent AFTER the user turned the push provider Off, by our own `HttpClient` (Damir ruled the one call: 2395 (1)). It carries the app id, the subscription id and the FCM token as the SDK's local store holds it (normally the three values OneSignal already has; see "Known limits" for a token that Firebase changed while the switch was Off) and the device's IP address. No wallet data, no address, no message data | none | none (no verb, no push, no cap; the Settings verb `ixian:notifPushProvider:` and its caller are unchanged) | none — a fix that closes a hole in our own switch P2 (708) ships with no flag (1321) | 6 min |
 
+
+**Status (fixb7, P147, ruling 2405):** this code stays in the tree and is NOT reachable while the release switch `flagPushRow` is OFF (every release build): the push preference then reads On, so no unsubscribe is owed and the request cannot start; with the switch ON (dev mode only) it runs as described here. A later version brings the row back when the unsubscribe is proven (`n-20261213-push-unsub-not-sent`).
+
 **Look here first:** `Spixi/Platforms/Android/SPushService.cs` `applyPushProviderPreference()` and
 `sendUnsubscribeIfOwed(bool)` below it · `Spixi/Utils/PushUnsubRules.cs` (new, pure: when a try may start, what an answer
 proves, the request text) · `Spixi/Meta/SNotificationPrefs.cs` (the stored proof `pushUnsubDone`, beside `pushProviderEnabled`) · the one call in

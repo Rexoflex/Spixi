@@ -693,6 +693,7 @@ export const ptbr = {
   open: "Abrir",
   openAgain: "Abrir de novo",
   openApp: "Abrir",
+  openFailedLine: "Não foi possível abrir uma mensagem.",
   openFile: "Abrir arquivo",
   openLink: "Abrir",
   openLinkTitle: "Abrir link externo?",

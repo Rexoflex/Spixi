@@ -693,6 +693,7 @@ export const cncn = {
   open: "打开",
   openAgain: "再次打开",
   openApp: "打开",
+  openFailedLine: "有一条消息无法打开。",
   openFile: "打开文件",
   openLink: "打开",
   openLinkTitle: "打开外部链接？",

@@ -692,6 +692,7 @@
   "open": "Open",
   "openAgain": "Open again",
   "openApp": "Open",
+  "openFailedLine": "A message could not be opened.",
   "openFile": "Open file",
   "openLink": "Open",
   "openLinkTitle": "Open external link?",

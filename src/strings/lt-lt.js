@@ -693,6 +693,7 @@ export const ltlt = {
   open: "Atidaryti",
   openAgain: "Atidaryti vėl",
   openApp: "Atidaryti",
+  openFailedLine: "Žinutės atidaryti nepavyko.",
   openFile: "Atidaryti failą",
   openLink: "Atidaryti",
   openLinkTitle: "Atidaryti išorinę nuorodą?",

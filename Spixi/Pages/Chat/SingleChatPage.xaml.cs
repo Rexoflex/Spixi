@@ -7308,7 +7308,7 @@ namespace SPIXI
 
                 // ★ S8 (#1234): read receipts OFF → no msgRead (1:1 and groups); never for the added-to-group line {7} (#1231)
                 // ★ photo1a PO-5 (#46 r1 C-open MINOR-3): read LIVE per row, never once per load — it gates a network send (msgRead)
-                if (PrivacyRules.sendsReadReceipt(SPrivacyPrefs.readReceipts, friend.bot, UnreadRule.isAddedToGroupLineId(message.id)))
+                if (PrivacyRules.sendsReadReceipt(SPrivacyPrefs.readReceipts, friend.bot, UnreadRule.isAddedToGroupLineId(message.id) || SystemLineRules.isOpenFailNoticeId(message.id)))
                 {
                     // Send read confirmation
                     SpixiMessage msg_read = new SpixiMessage(SpixiMessageCode.msgRead, message.id, selectedChannel);

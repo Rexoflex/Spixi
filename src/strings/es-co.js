@@ -693,6 +693,7 @@ export const esco = {
   open: "Abrir",
   openAgain: "Abrir de nuevo",
   openApp: "Abrir",
+  openFailedLine: "No se pudo abrir un mensaje.",
   openFile: "Abrir archivo",
   openLink: "Abrir",
   openLinkTitle: "¿Abrir enlace externo?",

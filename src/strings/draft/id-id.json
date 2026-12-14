@@ -1042,5 +1042,6 @@
   "momentAddrHelpTitle": "Cara orang menemukan Anda",
   "momentAddrHelpBody": "Spixi tidak memakai nomor telepon. Orang menambahkan Anda dengan alamat Ixian Anda. Bagikan alamat itu, atau biarkan mereka memindai kode QR Anda. Anda menemukannya di Alamat saya.",
   "qrAmountUnread": "Jumlah pada kode QR ini tidak dapat dibaca. Masukkan jumlahnya sendiri.",
-  "addAgainLine": "Gunakan ini saat pesan dengan {name} tidak sampai."
+  "addAgainLine": "Gunakan ini saat pesan dengan {name} tidak sampai.",
+  "openFailedLine": "Sebuah pesan tidak dapat dibuka."
 }

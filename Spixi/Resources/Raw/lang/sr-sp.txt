@@ -134,6 +134,7 @@ chat-online = Na mreži
 chat-offline = Van mreže
 chat-waiting-for-response = Čekanje odgovora
 chat-text-too-long = Tekst je predugačak.
+chat-open-failed = Poruka nije mogla da se otvori.
 chat-member-count = {0} članova
 chat-member-count-one = 1 član
 chat-context-pin-message = Zakači poruku

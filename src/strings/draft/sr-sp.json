@@ -1118,5 +1118,6 @@
   "momentAddrHelpTitle": "Kako vas pronalaze",
   "momentAddrHelpBody": "Spixi ne koristi brojeve telefona. Ljudi vas dodaju preko vaše Ixian adrese. Podelite je ili im dajte da skeniraju vaš QR kod. Nalazi se u odeljku „Moja adresa“.",
   "qrAmountUnread": "Iznos iz ovog QR koda nije mogao da se pročita. Unesite iznos sami.",
-  "addAgainLine": "Koristite ovo kada poruke sa {name} ne stižu."
+  "addAgainLine": "Koristite ovo kada poruke sa {name} ne stižu.",
+  "openFailedLine": "Poruka nije mogla da se otvori."
 }

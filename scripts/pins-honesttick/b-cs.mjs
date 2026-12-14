@@ -1,0 +1,346 @@
+/* ==== honesttick b-cs — a message that Core could not decrypt: the C# text (SOURCE TEXT; comment-stripped, brace-matched bodies) ====
+ * The rule runs in the C# harness (scripts/csh/OpenFailRulesTests.cs: every row of the state table, the sender order, the id shape and
+ * isReservedId, the readable-copy sequence, the log line, the switch and the tenth row; SwitchRowTests for the ten rows). The notice chip
+ * runs in scripts/pins-honesttick/a-shell.mjs (the built shells). This module pins what neither reaches: the glue OpenFail.cs, the one
+ * call in StreamProcessor.receiveData and the one line of SingleChatPage (the real build compiles them only), and what the batch does
+ * NOT add.
+ *   b1 the call       — StreamProcessor.cs has exactly 1,801 lines; `OpenFail` stands once in it, on ONE line:
+ *                       `if (OpenFail.take(rdr, fireLocalNotification, alert)) { return rdr; }`, inside receiveData, after base.receiveData,
+ *                       DIRECTLY after the null-payload return block and DIRECTLY before `int channel = spixi_message.channel;` (so before
+ *                       the switch and before every `addMessageWithType(message.id`); with that line taken out, the comment-stripped,
+ *                       white-space-collapsed code of the file hashes to the base (a comment may change, no code).
+ *   b2 the glue       — OpenFail.take: (switch) the first statement is `if (!OpenFailFlags.On) return false;`; (test) the failure test is
+ *                       exactly decryptFailed(rdr.streamMessage.encryptionType != StreamMessageEncryptionCode.none, …originalData != null)
+ *                       in its OWN try whose catch returns false; (only the test falls back) no `return false` after it; (no notice on a
+ *                       throw) the sender, the type and decide stand in a second try whose catch sets `o = default` (no notice, the
+ *                       method still returns true and logs notice=0); (house) the sender's contact test is
+ *                       the house rule (type Normal, approved, state Approved; bot; groupSenderAddress); (newest) newestIsNotice is true only for a
+ *                       `lastMessage is { } lm` that is a FriendMessageType.standard row, not a local sender, whose id is the notice shape
+ *                       (SystemLineRules.isOpenFailNoticeId(lm.id)) — round 1 fix: a peer can put a notice-shaped id on a request, a file, an
+ *                       invite or a reaction; (written) `written = <the one addMessageWithType call> != null;` — round 1 fix: the call returns
+ *                       null without a throw when the contact is gone or the id collides, and only a row that was stored counts as written; (receipt) wantsReceipt is
+ *                       rdr.streamMessage.requireRcvConfirmation; (end) the log line in a try, then `return true;`; decryptFailed in OpenFailRules is
+ *                       `encrypted && !decrypted`. OpenFail.cs is also held WHOLE (comment-stripped, white space collapsed, SHA-256): a red
+ *                       `whole` with every other key green = an edit between the members.
+ *   b3 the notice     — the ONE SPIXI.Meta.Node.addMessageWithType( of OpenFail.cs: inside `if (o.Notice)` and a try, the id
+ *                       OpenFailRules.noticeId(RandomNumberGenerator.GetBytes(8)), FriendMessageType.standard, the friend's wallet
+ *                       address, channel 0, the native text `SPIXI.Lang.SpixiLocalization._SL("chat-open-failed") ?? "A message could not be opened."`,
+ *                       not a local sender, no group sender, timestamp 0, fireLocalNotification, alert; OpenFail.cs holds no
+ *                       sendReceivedConfirmation, no msgRead, no sendSpixiMessage and no message id of the packet (its one `.id` is
+ *                       lm.id, the id of the newest stored row).
+ *   b4 the read line  — SingleChatPage.xaml.cs has exactly 10,685 lines; inside updateMessageReadStatus the sendsReadReceipt line is
+ *                       `… UnreadRule.isAddedToGroupLineId(message.id) || SystemLineRules.isOpenFailNoticeId(message.id)))`, once; with the
+ *                       added `|| SystemLineRules.isOpenFailNoticeId(message.id)` taken out the file hashes to the base (exact text).
+ *   b5 reserved ids   — SystemLineRules: isReservedId = `(id != null && id.Length == 1) || isOpenFailNoticeId(id)`, isOpenFailNoticeId =
+ *                       length 9 and [0] == 8; UnreadRule.cs is the base file (exact text: the notice counts as unread and notifies).
+ *   b6 the switch     — SpixiFlags.cs: the OpenFailFlags block word for word (flagOpenFail, default true, S16PassRules.effectiveFlag over
+ *                       the dev mode and Get(OnKey, 1), a throwing store = ON, ONE [FLAGS] line `[FLAGS] openfail on=0|1`), the literal
+ *                       "flagOpenFail" in no other C# file, `OpenFailFlags.read();` once in Spixi/** and right after `AddAgainFlags.read();`
+ *                       in init, outside every #if; with the block and that line taken out the file hashes to the base;
+ *                       OpenFailFlags.On is read only by OpenFail.cs; no C# file writes the key; SwitchRowRules.Rows ends with
+ *                       ("addagain", …), ("openfail", OpenFailFlags.OnKey), ten pairs, and with that pair taken out the file hashes to the
+ *                       base; NetPauseFlags.rowAbsent is unchanged (1 for this key).
+ *   b7 the log lines  — OpenFail.cs has exactly two Logging calls: `IXICore.Meta.Logging.warn("[OPENFAIL] the notice was not written (" +
+ *                       e.GetType().Name + ")")` and `IXICore.Meta.Logging.info(OpenFailRules.logLine(written, o.CoreReceipt))`; OpenFailRules.logLine
+ *                       is the fixed words with `(notice ? 1 : 0)` and `(coreReceipt ? 1 : 0)` only; no Logging call in OpenFailRules.cs.
+ *   b8 frozen bridge  — no `ixian:`, no sendUiCommand / executeUiCommand, no "spixi." in OpenFail.cs, OpenFailRules.cs, SystemLineRules.cs or
+ *                       the OpenFailFlags block (the other C# files of the batch are held by their base hashes in b1 / b4 / b6).
+ *   b9 the words      — each of the 14 Spixi/Resources/Raw/lang/*.txt holds `chat-open-failed = <the ruled words>` once (the words of the
+ *                       contract, in the file's own apostrophe), and with that line taken out the file hashes to the base.
+ *   b10 the word      — the word `honesttick` (any case) is in no file NAME and no text of app code: Spixi/** and src/** (text files).
+ *   b12 Core's premise — (round 1 fix) when the sibling `../Ixian-Core` stands: in StreamMessage.decrypt the ONE assignment `originalData = data;` is
+ *                       inside the branch `if (decrypted_data != null)` (the else path returns false), and no other line of every .cs of Ixian-Core
+ *                       (outside UnitTests) or of every .cs of Spixi assigns originalData (the declaration `= null` apart; no ref / out). This is the
+ *                       SAFE half of the premise of the failure test of b2: no writer outside the success branch, so a packet that failed is never
+ *                       read as decrypted. Round 2 limit: it does NOT hold the other half (every readable encrypted packet reaches the app with
+ *                       originalData set): a second success exit in decrypt, a decrypt in receiveData that writes `data` itself, a re-built
+ *                       StreamMessage or a condition inside the branch are not seen (Core is BE-only; Core ask OPENFAIL-4). Absent Core: the
+ *                       row passes and says so.
+ *   b11 the harness   — csh.csproj compiles OpenFailRules.cs once and not OpenFail.cs; OpenFailRulesTests.cs is a [TestClass]; OpenFailRules.cs
+ *                       is pure (no using directive; no MAUI, Core, Preferences, Logging, Friend or Node).
+ * LIMITS (a source-text pin states them in its first version, #1735): OpenFail.cs, StreamProcessor.cs, SingleChatPage.xaml.cs and
+ *   SpixiFlags.cs are compiled by the real build only (⚠ UNCOMPILED here); this holds the comment-stripped TEXT, not the compiled code: a
+ *   shadow type, an alias, a #define, a reflection call, a call reached through another member, or an overload the compiler picks is not
+ *   seen. Core's side: b12 holds the TEXT of the premise (that originalData is set only by a successful decrypt) when the sibling Ixian-Core tree stands (read at
+ *   097341a; Core is BE-only, the row only reads it: it sees an assignment by name, not a write through an element, a reflection
+ *   call or a serializer; the receipt switch is not pinned). The base hashes (b1, b4, b5, b6, b9) are of the base commit 0152059d (UTF-8, CRLF to LF): a later
+ *   intended change of one of those files re-makes its hash; a line moved with its text kept is seen by b1's code hash only when it moves
+ *   code. b8 reads names in the text, not names built at run time. b10 reads names and text, not binary files.
+ * Deliberate breaks (#802): scripts/pins-honesttick/breaks-b.mjs. */
+import { createHash } from 'node:crypto';
+
+const SP_LINES = 1801, SCP_LINES = 10685;
+const BASE = {
+  /* SHA-256 of norm(stripCode(git show 0152059d:Spixi/Network/StreamProcessor.cs)) — the code, comments stripped, white space collapsed */
+  spCode: 'e00a5f5f7f882961b395df21e00143ce29627a583c1738047b0486cd9bb5d9db',
+  scp: '2f7b86d53a949f86836a9e1a5bb9cb98c26b3d5e1a5a7b5e06b1215aac3445fb',
+  unread: '6d241b2bebbaf55580c070cf0460bf40fa55e57f1373ab4e1a704b24ebf28e5f',
+  flags: '7e3372d47de97461b581db6519f214fb90e11e0f6b3fb22bc46d685122fb740c',
+  rows: '361e9cfb81cea03f6b2a765b9b3c195d5b94327d99c02d46780d29724c630f3e',
+};
+const LANG_BASE = {
+  'cn-cn': '288863101ee3d847df1179f3364d34f65de54a1e67e391da40f1cda4bed14907',
+  'de-de': 'f5c24cd3fece12e04eeaf9baca79af1a98d9be99f381b46cf79500bfc04cc5a3',
+  'en-us': '9be8709197b4ff9f15ae39f83f8865ec073719f9828d97330ecd4ee0f0247b96',
+  'es-co': 'de522dfe229be8615e3603ca4b0097013874acf069d45ad955baf6b79e431375',
+  'fr-fr': '556924f72bd81061c90226cdc502ce581f395d2bd25500e17c924e7b4fbee286',
+  'id-id': '8138e29fc21b8b150b3d3d32135af33ee92c3a9dc9633329a97e534d924eea40',
+  'it-it': '068c3127a4c0f363231dd276de53c40debb01d0bd73595604bf6299358c167b9',
+  'ja-jp': '163e35def4c72d8430b190fcc27f0fa401c6e4ea29e9f4fcd9f009b9f10ceb99',
+  'lt-lt': 'edabae5df77845589ec4a5a514eacc4d527a10147a694b72685517b120869fc7',
+  'pt-br': 'a26915a90797835e16190ab7da3af20f308800d07ea335f995ea244199cc4c3f',
+  'ru-ru': '30f589631a499db9bfe7a4a8748e253f9826bffaff2175a27c3bc533af7f8de0',
+  'sl-si': '1458ffd05c2ac0472f8959fd59d4d9bfce0697c107a7f010fdffb5b6621e56d1',
+  'sq-al': '14ca358f49590de1c37af0ee5b747c2a6a68f83b56438c797b70a1596836fa39',
+  'sr-sp': '067877d13277c75457e8e9f288eafc62e51888440ea0b91d0f6571734bfa8dc0',
+};
+const WORDS = {
+  'en-us': 'A message could not be opened.', 'de-de': 'Eine Nachricht konnte nicht geöffnet werden.', 'fr-fr': 'Un message n’a pas pu être ouvert.',
+  'es-co': 'No se pudo abrir un mensaje.', 'it-it': 'Non è stato possibile aprire un messaggio.', 'pt-br': 'Não foi possível abrir uma mensagem.',
+  'ru-ru': 'Не удалось открыть сообщение.', 'cn-cn': '有一条消息无法打开。', 'ja-jp': 'メッセージを開けませんでした。', 'id-id': 'Sebuah pesan tidak dapat dibuka.',
+  'lt-lt': 'Žinutės atidaryti nepavyko.', 'sl-si': 'Sporočila ni bilo mogoče odpreti.', 'sq-al': 'Një mesazh nuk mund të hapej.', 'sr-sp': 'Poruka nije mogla da se otvori.',
+};
+/* OpenFail.cs, comment-stripped and white space collapsed (re-made when the file is changed on purpose) */
+/* round 1 fix: re-made after the `written = … != null;` merge, the newest-row type and local-sender test, and the head comment */
+const OF_SHA = '6760205c5180d4797eae24dced3a2c6f488b128aa0569c3dd362d95165eaea79';
+
+export default async function (h) {
+  const { ok, root, stripCode, readFileSync, readdirSync, existsSync, join } = h;
+  const T = '★ honesttick ';
+  const raw = (f) => readFileSync(join(root, f), 'utf8');
+  const rd = (f) => stripCode(raw(f));
+  const norm = (t) => t.replace(/\s+/g, ' ').trim();
+  const count = (t, s) => (typeof s === 'string' ? t.split(s).length - 1 : (t.match(s) || []).length);
+  const F = (o) => Object.entries(o).filter(([, v]) => v !== true).map(([k]) => k);
+  const row = (id, text, keys) => ok(F(keys).length === 0, T + id + ' ' + text + ' — failing: ' + JSON.stringify(F(keys)));
+  const sha = (s) => createHash('sha256').update(s, 'utf8').digest('hex');
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const lines = (t) => count(t, '\n');
+  /* the brace-matched body from the first `{` at or after the signature (string and char literals skipped); '' when absent */
+  const body = (t, sig, from = 0) => {
+    const i = t.indexOf(sig, from); if (i < 0) return '';
+    const o = t.indexOf('{', i + sig.length - 1); if (o < 0) return '';
+    let d = 0;
+    for (let k = o; k < t.length; k++) {
+      const c = t[k];
+      if (c === '"' || c === "'") { k++; while (k < t.length && t[k] !== c) { if (t[k] === '\\') k++; k++; } continue; }
+      if (c === '{') d++; else if (c === '}' && --d === 0) return t.slice(o, k + 1);
+    }
+    return '';
+  };
+
+  const SP_F = 'Spixi/Network/StreamProcessor.cs', SCP_F = 'Spixi/Pages/Chat/SingleChatPage.xaml.cs', OF_F = 'Spixi/Utils/OpenFail.cs', OR_F = 'Spixi/Utils/OpenFailRules.cs';
+  const SL_F = 'Spixi/Utils/SystemLineRules.cs', UR_F = 'Spixi/Utils/UnreadRule.cs', SF_F = 'Spixi/Utils/SpixiFlags.cs', RU_F = 'Spixi/Utils/SwitchRowRules.cs';
+  const OF = existsSync(join(root, OF_F)) ? rd(OF_F) : '', OR = existsSync(join(root, OR_F)) ? rd(OR_F) : '';
+  const of = norm(OF), or = norm(OR);
+
+  /* ───────────── b1 the call ───────────── */
+  const spRaw = raw(SP_F), SP = stripCode(spRaw);
+  const CALL = 'if (OpenFail.take(rdr, fireLocalNotification, alert)) { return rdr; }';
+  const CALL_RE = /^ *if \(OpenFail\.take\(rdr, fireLocalNotification, alert\)\) \{ return rdr; \}\n/m;
+  const RD_SIG = 'public override ReceiveDataResponse? receiveData(byte[] bytes, RemoteEndpoint endpoint, bool fireLocalNotification = true, bool alert = true)';
+  const rdBody = body(SP, RD_SIG);
+  const rdN = norm(rdBody);
+  const PLACE = 'Logging.warn("receiveData: the SpixiMessage payload is null. The message is ignored."); return rdr; } ' + CALL + ' int channel = spixi_message.channel; try { switch (spixi_message.type)';
+  const iCall = rdBody.indexOf(CALL);
+  const b1 = {
+    lines: lines(spRaw) === SP_LINES,
+    once: count(spRaw, 'OpenFail') === 1 && count(spRaw, CALL) === 1,
+    oneLine: count(spRaw, new RegExp(CALL_RE.source, 'gm')) === 1,
+    inReceiveData: rdBody.length > 0 && count(rdBody, CALL) === 1,
+    afterBase: iCall > rdBody.indexOf('base.receiveData(') && rdBody.indexOf('base.receiveData(') > 0,
+    place: count(rdN, PLACE) === 1,
+    beforeStores: iCall > 0 && [...rdBody.matchAll(/addMessageWithType\(message\.id/g)].every((m) => m.index > iCall) && count(rdBody, 'addMessageWithType(message.id') > 0,
+    codeIsBase: BASE.spCode !== '' && sha(norm(stripCode(spRaw.replace(CALL_RE, '')))) === BASE.spCode,
+  };
+  row('b1', 'StreamProcessor.cs has exactly ' + SP_LINES + ' lines; its one change is ONE line in receiveData, right after the null-payload return and right before `int channel = spixi_message.channel;`: if (OpenFail.take(rdr, fireLocalNotification, alert)) { return rdr; } (the code without that line hashes to the base)', b1);
+
+  /* ───────────── b2 the glue ───────────── */
+  const TAKE_SIG = 'internal static bool take(ReceiveDataResponse rdr, bool fireLocalNotification, bool alert)';
+  const tb = norm(body(OF, TAKE_SIG));
+  const TEST = 'try { if (!OpenFailRules.decryptFailed(rdr.streamMessage.encryptionType != StreamMessageEncryptionCode.none, rdr.streamMessage.originalData != null)) return false; } catch (Exception) { return false; }';
+  const HEAD = '{ if (!OpenFailFlags.On) return false; ' + TEST + ' Friend? friend = rdr.friend; OpenFailRules.Outcome o = default; try { ';
+  const HOUSE = 'var sender = OpenFailRules.senderOf(friend != null, friend != null && friend.bot, friend != null && friend.type == FriendType.Normal && friend.approved && friend.state == FriendState.Approved, rdr.groupSenderAddress != null);';
+  /* round 1 fix: the newest row is the notice only when it is a standard row of a remote sender with the notice-shaped id */
+  const NEWEST = 'friend != null && friend.metaData.lastMessage is { } lm && lm.type == FriendMessageType.standard && !lm.localSender && SystemLineRules.isOpenFailNoticeId(lm.id)';
+  const DECIDE = 'o = OpenFailRules.decide(true, true, sender, coreLeaves, rdr.streamMessage.requireRcvConfirmation, ' + NEWEST + ');';
+  const WRITTEN = /\bwritten = SPIXI\.Meta\.Node\.addMessageWithType\([^;]*\) != null;/g;
+  /* the second try: everything after the failure test; its catch gives no notice (default) and the method still returns true */
+  const try2 = tb.indexOf('OpenFailRules.Outcome o = default; try { '), catch2 = tb.indexOf('} catch (Exception) { o = default; }');
+  const inTry2 = (x) => try2 > 0 && tb.indexOf(x) > try2 && tb.indexOf(x) < catch2;
+  const b2 = {
+    sig: count(OF, TAKE_SIG) === 1 && count(of, 'internal static class OpenFail {') === 1,
+    switchFirst: tb.startsWith('{ if (!OpenFailFlags.On) return false; '),
+    test: count(tb, TEST) === 1 && tb.startsWith('{ if (!OpenFailFlags.On) return false; ' + TEST) && count(OF, 'originalData') === 1 && count(OF, 'encryptionType') === 1,
+    onlyTestFallsBack: tb.startsWith(HEAD) && count(tb, 'return false;') === 3 && tb.lastIndexOf('return false;') < tb.indexOf('Friend? friend = rdr.friend;'),
+    noNoticeOnThrow: catch2 > try2 && try2 > 0 && count(tb, 'catch (Exception) { o = default; }') === 1 && inTry2('o = OpenFailRules.decide('),
+    house: count(of, HOUSE) === 1 && inTry2(HOUSE),
+    newest: count(of, NEWEST + ');') === 1 && inTry2(NEWEST),
+    newestStandard: count(of, 'lm.type == FriendMessageType.standard') === 1,
+    newestRemote: count(of, '!lm.localSender') === 1,
+    receipt: count(of, 'rdr.streamMessage.requireRcvConfirmation') === 1 && count(of, 'o = OpenFailRules.decide(true, true, sender, coreLeaves, rdr.streamMessage.requireRcvConfirmation, ') === 1,
+    written: count(of, WRITTEN) === 1 && count(of, /\bwritten\s*=(?!=)/g) === 2 && count(of, 'bool written = false;') === 1,
+    coreLeaves: count(of, 'bool coreLeaves = rdr.spixiMessage.type is SpixiMessageCode.chat or SpixiMessageCode.chatStream or SpixiMessageCode.msgReceived or SpixiMessageCode.msgTyping or SpixiMessageCode.keys2;') === 1 && inTry2('bool coreLeaves ='),
+    end: tb.endsWith('try { IXICore.Meta.Logging.info(OpenFailRules.logLine(written, o.CoreReceipt)); } catch (Exception) { } return true; }') && count(tb, 'return true;') === 1,
+    rule: count(or, 'public static bool decryptFailed(bool encrypted, bool decrypted) => encrypted && !decrypted;') === 1,
+    whole: OF_SHA !== '' && sha(of) === OF_SHA,
+  };
+  row('b2', 'OpenFail.take reads the switch first; ONLY the failure test, exactly decryptFailed(encryptionType != none, originalData != null), falls back to the old path (its own try, catch returns false); after it a throw of the sender / outcome gives no notice (o = default) and still true; the sender is the house rule; newestIsNotice reads the newest stored row `lm`; wantsReceipt is requireRcvConfirmation; the newest row counts as the notice only when it is a standard row of a remote sender; written is true only when the add call returned a row; the log line, then true (OpenFail.cs held whole)', b2);
+
+  /* ───────────── b3 the notice ───────────── */
+  const ADD = 'SPIXI.Meta.Node.addMessageWithType(OpenFailRules.noticeId(System.Security.Cryptography.RandomNumberGenerator.GetBytes(8)), FriendMessageType.standard, friend!.walletAddress, 0, text, false, null, 0, fireLocalNotification, alert)';   // round 1 fix: the call is the right side of `written = … != null;` (key `written` of b2)
+  const nb = norm(body(OF, 'if (o.Notice)'));
+  const b3 = {
+    addOnce: count(OF, 'addMessageWithType(') === 1 && count(OF, 'Node.addMessageWithType(') === 1,
+    args: count(of, ADD) === 1,
+    insideNotice: count(nb, ADD) === 1 && nb.startsWith('{ try { ') && count(tb, 'if (o.Notice)') === 1,
+    nativeText: count(nb, 'string text = SPIXI.Lang.SpixiLocalization._SL("chat-open-failed") ?? "A message could not be opened.";') === 1 && nb.indexOf('string text =') < nb.indexOf('Node.addMessageWithType('),
+    noReceipt: !/sendReceivedConfirmation|msgRead|sendSpixiMessage|StreamProcessor\s*\./.test(OF),
+    noPacketId: !/\bm\s*\.\s*id\b|streamMessage\s*\.\s*id|message\s*\.\s*id/.test(OF) && count(OF, /\.\s*id\b/g) === 1,
+  };
+  row('b3', 'the notice is written only by ONE Node.addMessageWithType inside if (o.Notice): a fresh noticeId of 8 random bytes, standard, the friend\'s address, channel 0, the native text chat-open-failed (en-us fallback), not local, timestamp 0; OpenFail.cs sends no receipt, no msgRead and stores nothing under the packet\'s id', b3);
+
+  /* ───────────── b4 the read line ───────────── */
+  const scpRaw = raw(SCP_F);
+  const ADDED = ' || SystemLineRules.isOpenFailNoticeId(message.id)';
+  const RR = 'if (PrivacyRules.sendsReadReceipt(SPrivacyPrefs.readReceipts, friend.bot, UnreadRule.isAddedToGroupLineId(message.id)' + ADDED + '))';
+  const urs = body(stripCode(scpRaw), 'private void updateMessageReadStatus(FriendMessage message, int channel)');
+  const b4 = {
+    lines: lines(scpRaw) === SCP_LINES,
+    once: count(scpRaw, RR) === 1 && count(scpRaw, 'isOpenFailNoticeId') === 1,
+    inMember: count(urs, RR) === 1,
+    fileIsBase: sha(scpRaw.replace(ADDED, '')) === BASE.scp,
+  };
+  row('b4', 'SingleChatPage.xaml.cs has exactly ' + SCP_LINES + ' lines; its one change: the third argument of sendsReadReceipt in updateMessageReadStatus is also true for the notice id (|| SystemLineRules.isOpenFailNoticeId(message.id)), on the same line (the file without it hashes to the base)', b4);
+
+  /* ───────────── b5 reserved ids ───────────── */
+  const SL = norm(rd(SL_F));
+  const b5 = {
+    reserved: count(SL, 'public static bool isReservedId(byte[]? id) { return (id != null && id.Length == 1) || isOpenFailNoticeId(id); }') === 1,
+    shape: count(SL, 'public static bool isOpenFailNoticeId(byte[]? id) => id != null && id.Length == 9 && id[0] == 8;') === 1,
+    unreadIsBase: sha(raw(UR_F)) === BASE.unread,
+  };
+  row('b5', 'SystemLineRules: isReservedId = one byte OR the notice shape; isOpenFailNoticeId = nine bytes, [0] == 8; UnreadRule.cs is the base file (the notice counts as unread)', b5);
+
+  /* ───────────── b6 the switch ───────────── */
+  const sfRaw = raw(SF_F), SF = stripCode(sfRaw);
+  const BLOCK_HEAD = '\n\n    /* One switch; OFF = the old path. On: a message Core could not decrypt';
+  const bAt = sfRaw.indexOf(BLOCK_HEAD), endAt = sfRaw.lastIndexOf('\n}');
+  const INIT_LINE = '            OpenFailFlags.read();\n';
+  const sfRest = bAt > 0 && endAt > bAt ? sfRaw.slice(0, bAt) + sfRaw.slice(endAt) : '';
+  const WANT_BLOCK = 'public static class OpenFailFlags { public const string OnKey = "flagOpenFail"; public static bool On { get; private set; } = true; internal static void read() { try { On = S16PassRules.effectiveFlag(Preferences.Default.Get("devMode", false), Preferences.Default.Get(OnKey, 1)); } catch (Exception) { On = true; } try { Logging.info(flagsLine(On)); } catch (Exception) { } } public static string flagsLine(bool on) => "[FLAGS] openfail on=" + (on ? 1 : 0); }';
+  const blockText = norm(stripCode(bAt > 0 ? sfRaw.slice(bAt, endAt) : ''));
+  const init = body(SF, 'public static void init()');
+  const iRead = SF.indexOf('OpenFailFlags.read();');
+  const ifDepth = (() => { let d = 0; for (const l of SF.slice(0, Math.max(iRead, 0)).split('\n')) { const s = l.trim(); if (/^#if\b/.test(s)) d++; else if (/^#endif\b/.test(s)) d--; } return d; })();
+  const cs = [];
+  const walk = (d) => { for (const e of readdirSync(join(root, d), { withFileTypes: true })) { const p = d + '/' + e.name; if (e.isDirectory()) { if (e.name !== 'bin' && e.name !== 'obj' && e.name !== 'node_modules') walk(p); } else if (e.name.endsWith('.cs')) cs.push(p); } };
+  walk('Spixi');
+  const code = Object.fromEntries(cs.map((f) => [f, rd(f)]));
+  const RU = rd(RU_F), ruRaw = raw(RU_F);
+  const rowsText = norm((/Rows = \{([\s\S]*?)\};/.exec(RU) || ['', ''])[1]);
+  const PAIR = ',\n        ("openfail", OpenFailFlags.OnKey)';
+  const b6 = {
+    block: blockText === WANT_BLOCK && count(SF, 'public static class OpenFailFlags') === 1,
+    keyOnce: same(cs.filter((f) => code[f].includes('"flagOpenFail"')), [SF_F]) && count(SF, '"flagOpenFail"') === 1,
+    readOnce: cs.every((f) => count(code[f], /OpenFailFlags\s*\.\s*read\b/g) === (f === SF_F ? 1 : 0)) && count(init, 'OpenFailFlags.read();') === 1,
+    afterAddAgain: norm(init).startsWith('{ UnobservedFlags.read(); AddAgainFlags.read(); OpenFailFlags.read();'),
+    outsideIf: iRead > 0 && ifDepth === 0,
+    restIsBase: sfRest !== '' && count(sfRaw, INIT_LINE) === 1 && sha(sfRest.replace(INIT_LINE, '')) === BASE.flags,
+    onReadByGlue: same(cs.filter((f) => /\bOpenFailFlags\s*\.\s*On\b(?!Key)/.test(code[f])).sort(), [OF_F]) && count(OF, /\bOpenFailFlags\s*\.\s*On\b(?!Key)/g) === 1,
+    noWriter: cs.every((f) => !/\b(?:Set|Remove)\s*\([^;]*(?:OpenFailFlags\s*\.\s*OnKey|"flagOpenFail")/.test(code[f])),
+    rowsEnd: rowsText.endsWith('("addagain", AddAgainFlags.OnKey), ("openfail", OpenFailFlags.OnKey)') && count(rowsText, '("openfail"') === 1,
+    tenRows: count(rowsText, /\("[a-z0-9]+", /g) === 10,
+    rowsRestIsBase: count(ruRaw, PAIR) === 1 && sha(ruRaw.replace(PAIR, '')) === BASE.rows,
+    rowAbsent: count(SF, 'public static int rowAbsent(string key) => key == PauseKey ? (NetPauseRules.DefaultOn ? 1 : 0) : 1;') === 1,
+  };
+  row('b6', 'SpixiFlags.cs: the OpenFailFlags block word for word (flagOpenFail, default ON, effectiveFlag, one [FLAGS] openfail line), read once in init right after AddAgainFlags.read(), the rest of the file the base; OpenFailFlags.On read only by OpenFail.cs; SwitchRowRules.Rows ends with addagain, openfail (ten pairs, the rest the base); rowAbsent unchanged', b6);
+
+  /* ───────────── b7 the log lines ───────────── */
+  const b7 = {
+    two: count(OF, /\bLogging\s*\./g) === 2,
+    warn: count(of, 'try { IXICore.Meta.Logging.warn("[OPENFAIL] the notice was not written (" + e.GetType().Name + ")"); } catch (Exception) { }') === 1,
+    info: count(of, 'try { IXICore.Meta.Logging.info(OpenFailRules.logLine(written, o.CoreReceipt)); } catch (Exception) { }') === 1,
+    logLine: count(or, 'public static string logLine(bool notice, bool coreReceipt) => "[OPENFAIL] a message was not decrypted: no row and no receipt from the app; notice=" + (notice ? 1 : 0) + " core-receipt=" + (coreReceipt ? 1 : 0);') === 1,
+    rulesSilent: !/\bLogging\s*\./.test(OR),
+  };
+  row('b7', 'OpenFail.cs logs exactly two lines, fixed words: the [OPENFAIL] notice failure with the exception TYPE name, and OpenFailRules.logLine(written, o.CoreReceipt) = fixed words and 0|1 only (no id, no address, no text)', b7);
+
+  /* ───────────── b8 the frozen bridge ───────────── */
+  const BRIDGE = /ixian:|sendUiCommand|executeUiCommand|"spixi\./;
+  const b8 = {
+    glue: OF.length > 0 && !BRIDGE.test(OF),
+    rules: OR.length > 0 && !BRIDGE.test(OR),
+    lines: !BRIDGE.test(rd(SL_F)),
+    block: blockText.length > 0 && !BRIDGE.test(blockText),
+  };
+  row('b8', 'the batch adds no ixian: verb, no push and no spixi.* key in its new C# (OpenFail.cs, OpenFailRules.cs, SystemLineRules.cs, the OpenFailFlags block; the other files are held by base hashes)', b8);
+
+  /* ───────────── b9 the words ───────────── */
+  const b9 = {};
+  for (const [code2, want] of Object.entries(WORDS)) {
+    const t = raw('Spixi/Resources/Raw/lang/' + code2 + '.txt');
+    const line = 'chat-open-failed = ' + want + '\n';
+    b9[code2] = count(t, /^chat-open-failed\s*=/gm) === 1 && count(t, '\n' + line) === 1 && sha(t.replace('\n' + line, '\n')) === LANG_BASE[code2];
+  }
+  b9.fourteen = Object.keys(WORDS).length === 14 && readdirSync(join(root, 'Spixi/Resources/Raw/lang')).filter((f) => /^[a-z]{2}-[a-z]{2}\.txt$/.test(f)).length === 14;
+  row('b9', 'each of the 14 language files holds chat-open-failed = the ruled words once, and nothing else changed (the file without that line hashes to the base)', b9);
+
+  /* ───────────── b10 the word ───────────── */
+  const hits = [];
+  const TEXT = /\.(?:cs|xaml|js|mjs|html|css|json|txt|csproj|xml|svg|md)$/;
+  const scan = (dir) => {
+    for (const e of readdirSync(join(root, dir), { withFileTypes: true })) {
+      const p = dir + '/' + e.name;
+      if (/honesttick/i.test(e.name)) hits.push('name ' + p);
+      if (e.isDirectory()) { if (e.name !== 'bin' && e.name !== 'obj' && e.name !== 'node_modules') scan(p); }
+      else if (TEXT.test(e.name) && /honesttick/i.test(raw(p))) hits.push('text ' + p);
+    }
+  };
+  scan('Spixi');
+  scan('src');
+  row('b10', 'the word honesttick (any case) is in no file name and no text of app code (Spixi/**, src/**)' + (hits.length ? ' ' + JSON.stringify(hits.slice(0, 5)) : ''), { none: hits.length === 0 });
+
+  /* ───────────── b12 Core's premise (round 1 fix) ───────────── */
+  /* LIMITS: reads the TEXT of Ixian-Core (comment-stripped) at the sibling `../Ixian-Core`; sees `originalData = …` / `??=` by name, not an element write, a reflection write or
+     a serializer; Core is BE-only and is not changed here. When the sibling is absent the row passes and says so (as the other pins that read Core). */
+  const coreRoot = join(root, '..', 'Ixian-Core'), SM_F = join(coreRoot, 'Streaming', 'StreamMessage.cs');
+  if (!existsSync(SM_F)) {
+    ok(true, T + 'b12 Core premise NOT CHECKED: the sibling Ixian-Core/Streaming/StreamMessage.cs is not beside the repo (stated limit)');
+  } else {
+    const SM = stripCode(readFileSync(SM_F, 'utf8'));
+    const DB = body(SM, 'public bool decrypt(byte[] private_key, byte[]? aes_key, byte[]? chacha_key)');
+    const branch = body(DB, 'if (decrypted_data != null)');
+    const ASSIGN = /\boriginalData\s*(?:\?\?)?=(?!=)/g, REFOUT = /\b(?:ref|out)\s+(?:\w+\s*\.\s*)?originalData\b/g;
+    const writers = {};
+    const scanCs = (dir, label, skip) => {
+      for (const e of readdirSync(dir, { withFileTypes: true })) {
+        const p = join(dir, e.name);
+        if (e.isDirectory()) { if (!skip.includes(e.name) && e.name !== 'bin' && e.name !== 'obj' && e.name !== 'node_modules' && e.name !== '.git') scanCs(p, label + '/' + e.name, skip); }
+        else if (e.name.toLowerCase().endsWith('.cs')) { const t = stripCode(readFileSync(p, 'utf8')); const n = count(t, ASSIGN) + count(t, REFOUT); if (n > 0) writers[label + '/' + e.name] = n; }
+      }
+    };
+    scanCs(coreRoot, 'Ixian-Core', ['UnitTests']);
+    scanCs(join(root, 'Spixi'), 'Spixi', []);
+    const b12 = {
+      decryptBody: DB.length > 0 && count(norm(DB), 'byte[]? decrypted_data = MessageCrypto.decrypt(encryptionType, data, private_key, aes_key, chacha_key, getAdditionalData());') === 1 && norm(DB).endsWith('} return false; }'),
+      oneInDecrypt: count(DB, ASSIGN) === 1 && count(DB, 'originalData = data;') === 1,
+      inBranch: branch.length > 0 && count(branch, 'originalData = data;') === 1 && DB.indexOf('originalData = data;') > DB.indexOf('if (decrypted_data != null)'),
+      declaration: count(SM, 'public byte[] originalData = null;') === 1,
+      noOtherWriter: same(writers, { 'Ixian-Core/Streaming/StreamMessage.cs': 2 }),
+    };
+    row('b12', "Core's premise of the failure test (b2), its safe half only (no writer outside the success branch): in StreamMessage.decrypt the one assignment `originalData = data;` stands inside `if (decrypted_data != null)`, and no other line of Ixian-Core (outside UnitTests) or of Spixi assigns originalData (the declaration and that line are the two in StreamMessage.cs; no ref / out) — writers seen: " + JSON.stringify(writers), b12);
+  }
+
+  /* ───────────── b11 the harness ───────────── */
+  const proj = raw('scripts/csh/csh.csproj');
+  const usings = [...OR.matchAll(/^\s*using\s+([\w.]+);/gm)].map((m) => m[1]);
+  const TF = 'scripts/csh/OpenFailRulesTests.cs';
+  const b11 = {
+    compiled: count(proj, '<Compile Include="../../Spixi/Utils/OpenFailRules.cs" />') === 1 && !/<Compile Include="[^"]*\/OpenFail\.cs"/.test(proj),
+    tests: existsSync(join(root, TF)) && /\[TestClass\]\s*public class OpenFailRulesTests/.test(raw(TF)),
+    usings: same(usings, []),
+    pure: OR.length > 0 && !/Microsoft\.Maui|IXICore|\bPreferences\s*\.|\bLogging\s*\.|\bFriend\b|\bNode\./.test(OR),
+  };
+  row('b11', 'the harness compiles OpenFailRules.cs once (not OpenFail.cs) with OpenFailRulesTests; the rules file is pure (no using directive; no MAUI, Core, Preferences, Logging, Friend or Node)', b11);
+}

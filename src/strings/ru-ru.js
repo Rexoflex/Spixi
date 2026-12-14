@@ -693,6 +693,7 @@ export const ruru = {
   open: "Открыть",
   openAgain: "Открыть снова",
   openApp: "Открыть",
+  openFailedLine: "Не удалось открыть сообщение.",
   openFile: "Открыть файл",
   openLink: "Открыть",
   openLinkTitle: "Открыть внешнюю ссылку?",

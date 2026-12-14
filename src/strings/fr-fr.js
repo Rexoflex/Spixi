@@ -693,6 +693,7 @@ export const frfr = {
   open: "Ouvrir",
   openAgain: "Rouvrir",
   openApp: "Ouvrir",
+  openFailedLine: "Un message n’a pas pu être ouvert.",
   openFile: "Ouvrir le fichier",
   openLink: "Ouvrir",
   openLinkTitle: "Ouvrir le lien externe ?",

@@ -134,6 +134,7 @@ chat-online = En ligne
 chat-offline = Hors ligne
 chat-waiting-for-response = En attente de réponse
 chat-text-too-long = Le texte est trop long.
+chat-open-failed = Un message n’a pas pu être ouvert.
 chat-member-count = {0} membres
 chat-member-count-one = 1 membre
 chat-context-pin-message = Épingler le message

@@ -693,6 +693,7 @@ export const itit = {
   open: "Apri",
   openAgain: "Apri di nuovo",
   openApp: "Apri",
+  openFailedLine: "Non è stato possibile aprire un messaggio.",
   openFile: "Apri file",
   openLink: "Apri",
   openLinkTitle: "Aprire il link esterno?",

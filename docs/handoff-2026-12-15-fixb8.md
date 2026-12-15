@@ -23,11 +23,12 @@
 - Item 3: the prompt's text says the sender repeats with "no expiry". At the pin there is one: 5 days (`PendingMessageProcessor.cs:322`, `CoreConfig.cs:227`), and Spixi's `onMessageExpired` then removes the message. The app's stop does not end the repeat (the queue is on disk). The ask, its heading and its "Why" cell say so.
 
 ## 4 · Review
-- Round 1: Claude Fable 5.2 (security only): `namesKey` equal for every input, the gate row true, no sentence of § 4.4 contradicted; 1 MAJOR (§ 11 against § 4.4: ruled copy, carried as the question of § 2), 1 MINOR (the OPEN row of the gate document, § 5). Claude Opus: 4 MINOR, 4 NIT: the ways out of the queue and the pause at an app stop (the Core ask), the pin did not hold the head line and the § 11 cell in the bundles (w3 + c5 to c8), the OPEN row of the gate document (§ 5), the train 7 bullet, step 4 of I-POLICY: fixed.
-- @@ROUND2@@
+- Round 1: Claude Fable 5.2 (security only): `namesKey` equal for every input, the gate row true, no sentence of § 4.4 contradicted; 1 MAJOR (§ 11 against § 4.4: ruled copy, carried as the question of § 2), 1 MINOR (the OPEN row of the gate document, § 5). Claude Opus: 4 MINOR, 4 NIT: the ways out of the queue and the pause at an app stop (the Core ask), the pin did not hold the head line and the § 11 cell in the bundles (w3 + c5 to c8), the OPEN row of the gate document (§ 5), the train 7 bullet, step 4 of I-POLICY: fixed, except the OPEN row (owed, § 5).
+- Round 2: one fresh Claude Opus reader over the fix: **CLEAN**, 4 NIT in records and the Core ask (applied after it, words only).
 
 ## 5 · Owed
 - Damir: open the pull request with the compare link; merge when `redesign-ci` and the check "CodeQL" are green.
+- Damir: the question on § 11 of the policy (§ 2).
 - The next walk takes the three cards of `docs/walk-fixb8.md` (W-POLICY, A-POLICY; I-POLICY on the Apple walk).
 - The main chat: the gate document's `fixb7` row "⚠ OPEN … the in-app privacy policy" (`docs/security-handover-gate.md:2913`, and the tails of `:2911`, `:2912`) is answered by #2501 but still says OPEN. Not changed here: the prompt gives this batch one new row in that file. Close it in the next docs change, before the handover.
 

@@ -4,13 +4,14 @@
  *   b page     Spixi/Pages/Dev/DevPage.xaml.cs (the store path) names no developer verb, push, key or store write; it keeps
  *              `ixian:sendlog`, the dev-mode test before File.Copy in onSendLog (whole body by hash) and the try / catch round the log copy.
  *   c hooks    the two partial methods stand in the page with no body, each called once: onNavigatingDev after the tests of onload,
- *              sendlog and back and before the `file:` test, onLoadDev between setCaps "sendlog" and the log. No other file has a body.
+ *              sendlog and back and before the `file:` test (the body of onNavigating is held whole), onLoadDev between setCaps "sendlog" and the log.
+ *              No other file has a body of the two, or sends one of the switch pushes.
  *   d table    FlagSwitches = the eight names with the key that each one's own branch stored before (BASE below), its branch and its
  *              lookup whole; the verb branches of onNavigatingDev in their order, the bare `ixian:devflash:` last.
  *   e shell    the BUILT dev.html, real pushes: after setCaps "sendlog" + setLog only, no card, no switch, and nothing focusable but
  *              Back, the log, Copy log and Send log; after the developer pushes the three cards, their 25 rows and the reset row.
  * LIMITS (source text, a to d): the compiler is not run. That a call of a partial method without a body is removed is the C# language
- *   rule; a build that defines SPIXI_DEV_COEXIST by another road is the store gate of Spixi.csproj (pins-s15/d-build); a member or a verb
+ *   rule; a member of the page other than onNavigating, onLoad and onSendLog that calls a new unfenced file is not seen; a build that defines SPIXI_DEV_COEXIST by another road is the store gate of Spixi.csproj (pins-s15/d-build); a member or a verb
  *   text built at run time, or a store write under another name than Preferences.Default.Set, is not seen by b. The pure rule files
  *   (PerfB1Rules, SwitchRowRules, SafetyRules, S11ChatRules, S17MomentRules) still compile in a store build, so their texts
  *   `ixian:devflash:` and `ixian:devmoments:reset` stay in Spixi.dll with no caller on this page. The verbs are EXECUTED in
@@ -66,14 +67,19 @@ export default async function (h) {
   /* c */
   const nav = norm(block(P, 'private void onNavigating(object sender, WebNavigatingEventArgs e)'));
   const walk = (dir) => readdirSync(join(root, dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? (/^(bin|obj)$/i.test(e.name) ? [] : walk(dir + '/' + e.name)) : /\.cs$/i.test(e.name) ? [dir + '/' + e.name] : []));
-  const bodies = walk('Spixi').filter((f) => /partial\s+void\s+on(?:Navigating|Load)Dev\s*\([^)]*\)\s*(?:\{|=>)/.test(rd(f)));
+  const files = walk('Spixi').map((f) => [f, rd(f)]);
+  const bodies = files.filter(([, t]) => /partial\s+void\s+on(?:Navigating|Load)Dev\s*\([^)]*\)\s*(?:\{|=>)/.test(t)).map(([f]) => f);
   row('c', 'the two partial methods: no body in the page, one call each at its place, the bodies only in ' + DEV_F, {
     declared: count(P, 'partial void onNavigatingDev(string current_url);') === 1 && count(P, 'partial void onLoadDev();') === 1,
     calledOnce: count(P, 'onNavigatingDev(') === 2 && count(P, 'onLoadDev(') === 2,
-    navPlace: nav.endsWith('else if (current_url.Equals("ixian:back", StringComparison.Ordinal)) { onBack(); } else { onNavigatingDev(current_url); '
-      + 'if (current_url.Trim().StartsWith("file:", StringComparison.OrdinalIgnoreCase)) { e.Cancel = false; return; } } e.Cancel = true; }'),
-    loadPlace: norm(load).startsWith('{ Utils.sendUiCommand(this, "setCaps", "sendlog"); onLoadDev(); string srcLogPath'),
+    navWhole: nav === '{ string current_url = HttpUtility.UrlDecode(e.Url); e.Cancel = true; if (onNavigatingGlobal(current_url)) { return; } '
+      + 'if (current_url.StartsWith("ixian:onload", StringComparison.Ordinal)) { onLoad(); } else if (current_url.Equals("ixian:sendlog", StringComparison.Ordinal)) { onSendLog(); } '
+      + 'else if (current_url.Equals("ixian:back", StringComparison.Ordinal)) { onBack(); } else { onNavigatingDev(current_url); '
+      + 'if (current_url.Trim().StartsWith("file:", StringComparison.OrdinalIgnoreCase)) { e.Cancel = false; return; } } e.Cancel = true; }',
+    loadPlace: norm(load).startsWith('{ Utils.sendUiCommand(this, "setCaps", "sendlog"); onLoadDev(); string srcLogPath')
+      && norm(load).endsWith('Utils.sendUiCommand(this, "setLog", logContents); updateScreen(); }'),
     bodiesFenced: bodies.join() === DEV_F,
+    pushesFenced: files.filter(([, t]) => /"window\.set(?:FlagsDev|FlashDev|ContainerDev)/.test(t)).map(([f]) => f).join() === DEV_F,
   });
 
   /* d */
@@ -116,10 +122,11 @@ export default async function (h) {
     e2.cards = await until(() => CARDS.every((c) => !!d.querySelector(c)));
     e2.flagRows = [...d.querySelectorAll('.c-dev-flags [data-flag]')].map((x) => x.dataset.flag).join() === FLAG_ROWS;
     e2.flashRows = d.querySelectorAll('.c-dev-flash [role="switch"]').length === 3;
+    e2.containerRows = d.querySelectorAll('.c-dev-container button').length === 3;
     e2.reset = focusable().includes('Reset moment sheets');
     e2.sendStays = !!d.querySelector('button.c-settings-dev__send');
     e2.noErr = K.noErr(s.errs);
   } catch (er) { e1.threw = er.message; } finally { if (s) s.close(); }
   row('e1', 'the BUILT dev.html after the store pushes (setCaps "sendlog", setLog): the log, Copy log and Send log; no card, no switch, no other control', { ran: Object.keys(e1).length === 6, ...e1 });
-  row('e2', 'the same page after the developer pushes: the three cards with their rows and Reset moment sheets, as on the base', { ran: Object.keys(e2).length === 6, ...e2 });
+  row('e2', 'the same page after the developer pushes: the three cards with their rows and Reset moment sheets, as on the base', { ran: Object.keys(e2).length === 7, ...e2 });
 }

@@ -16,15 +16,25 @@ The walk also takes the two cards of `fixb8` (the privacy words, ruling 2485): *
 
 About 5 minutes. The data copy FIRST (L149), then the branch.
 
-### S-COPY — Copy the data folder FIRST (Windows, before anything else)  (`s1devscreen set-up` · switch: none)
+### S-COPY — Copy the data folder, the page stores and the native settings FIRST (Spixi closed)  (`s1devscreen set-up` · switch: none)
 
-L149: your test account and its data stay. The copy holds your wallet: it stays on this PC.
+L149: your test account and its data stay. The copies hold your wallet: they stay on this PC. W-RELEASE runs on the same data, page store and settings as your Debug build.
 
 1. Close Spixi. Run this line.
    ```
    Copy-Item -Recurse "$env:USERPROFILE\Documents\Spixi" ("$env:USERPROFILE\Documents\Spixi-copy-s1devscreen-" + (Get-Date -Format yyyyMMdd-HHmm))
    ```
    You should see: A folder **Spixi-copy-s1devscreen-…** is in Documents.
+2. Run this line. It copies the page stores (kept under local app data).
+   ```
+   $s = "$env:LOCALAPPDATA\Spixi\WebView2"; if (Test-Path $s) { Copy-Item -Recurse $s ("$env:USERPROFILE\Documents\Spixi-webview2-copy-s1devscreen-" + (Get-Date -Format yyyyMMdd-HHmm)); 'copied' } else { 'none' }
+   ```
+   You should see: It prints **copied** (or **none**). No error.
+3. Run this line. It copies the native settings file of Spixi (App lock, Developer mode, the switches).
+   ```
+   $all = @(Get-ChildItem "$env:LOCALAPPDATA" -Filter preferences.dat -File -Recurse -Depth 3 -ErrorAction SilentlyContinue | Where-Object { try { [IO.File]::ReadAllText($_.FullName) -cmatch '"(lockenabled|devMode)"' } catch { $false } }); if ($all.Count -ne 1) { throw ("found " + $all.Count + " settings files, not 1: stop and ask in the main chat") }; $p = $all[0].FullName; Copy-Item $p "$env:USERPROFILE\Documents\Spixi-prefs-copy-s1devscreen.dat" -Force; $p
+   ```
+   You should see: It prints the path of ONE **preferences.dat**. An error "found … settings files, not 1": STOP the walk and ask in the main chat.
 
 Result: Pass / Fail / N/A · note:
 
@@ -79,7 +89,7 @@ The switch code moved into a new file that only a developer build compiles. Noth
    ```
    You should see: **table=** 1 or more. **0** = an old build: do S-BRANCH and steps 1 and 2 again.
 4. Account › Developer. (If it is not there, turn Developer mode on the way you always do: the 10 taps.)
-   You should see: From top to bottom: the card **Chat open on Android (flash probe)** with 3 switches, the card **Release flags (a change acts after a restart)** with its switches (the first is Wallet password in secure storage, the last is flagPushRow, off) and the button **Reset moment sheets**, the log, **Copy log** and **Send log**. No card for the overlay container (Android only).
+   You should see: The card **Chat open on Android (flash probe)** with 3 switches, the card **Release flags (a change acts after a restart)** with its switches (the first is Wallet password in secure storage, the last is flagPushRow, off) and the button **Reset moment sheets**, the line "The Spixi log on this device. Read-only.", the log, **Copy log** and **Send log**. No card for the overlay container (Android only).
 5. In the card **Release flags (a change acts after a restart)**: turn the row **New-word tips (V1A)** off. Do not close Spixi.
    You should see: The row shows off.
 6. Go back to Account (the back arrow). Open Developer again.
@@ -149,19 +159,17 @@ Result: Pass / Fail / N/A · note:
 
 ### W-RELEASE — A Release run: the Developer screen has the log and Send log, and NO switch  (`s1devscreen item 1` · switch: none)
 
-A Release build compiles the same code as the store build (the store flag adds only the O-35 check). It runs with your real data folder (S-COPY must be Pass) from its OWN build folder with its own, empty page store: pins, drafts and "Load pictures and GIFs" show their defaults in this run only. Your Debug build does not change. W-DEV must have left the row **New-word tips (V1A)** on: a Release build has no row to turn it on.
+A Release build compiles the same code as the store build (the store flag adds only the O-35 check). It runs on your real data folder (S-COPY must be Pass) and on the SAME page store and native settings as your Debug build: pins, drafts and settings show as you have them, and a change you make here stays. Change nothing in this run. W-DEV must have left the row **New-word tips (V1A)** on: a Release build has no row to turn it on.
 
-1. In Visual Studio select the **Release** configuration. Press **Ctrl+F5**.
+1. Open SPIXI.sln. Select the **Release** configuration and the Windows target. Press **Ctrl+F5**.
    You should see: Spixi starts with your test account. (If App lock is on, unlock it.) A build error: paste it in the main chat.
-2. Before you open a chat, go to Account › Privacy and set "Load pictures and GIFs" as you have it in your Debug build.
-   You should see: The switch is as you have it.
-3. Account › Developer.
-   You should see: ONLY the back arrow with the title, the log, **Copy log** and **Send log**. No card **Chat open on Android**, no card **Release flags (a change acts after a restart)**, no **Reset moment sheets**, no switch at all.
-4. Press Tab through the whole page, from the back arrow to the end.
+2. Account › Developer.
+   You should see: ONLY the back arrow with the title, the line "The Spixi log on this device. Read-only.", the log, **Copy log** and **Send log**. No card **Chat open on Android**, no card **Release flags (a change acts after a restart)**, no **Reset moment sheets**, no switch at all.
+3. Press Tab through the whole page, from the back arrow to the end.
    You should see: The focus stops on the back arrow, the log, Copy log and Send log only. Nothing invisible takes the focus.
-5. Click **Send log**.
+4. Click **Send log**.
    You should see: The dialog **Save as** opens with **spixi-log.txt**. Click **Cancel**: no error shows.
-6. Go back with the back arrow. Close Spixi. In Visual Studio select the **Debug** configuration again.
+5. Go back with the back arrow. Close Spixi. In Visual Studio select the **Debug** configuration again.
    You should see: Account showed again; the configuration box shows Debug.
 
 Result: Pass / Fail / N/A · note:
@@ -195,7 +203,7 @@ The data stays (`adb -d install -r` only). Run `use-a52s.ps1` as you always do b
    ```
    You should see: It prints **Success**.
 5. Open Spixi on the A52s by hand. Unlock it if it asks. Account › Developer.
-   You should see: Your test account. The card **Chat open on Android (flash probe)** with 3 switches, the card **Overlay container (Android)** with Clip, Shadow (13c) and None, the card **Release flags (a change acts after a restart)** with its switches and **Reset moment sheets**, the log, **Copy log** and **Send log**.
+   You should see: Your test account. The card **Chat open on Android (flash probe)** with 3 switches, the card **Overlay container (Android)** with Clip, Shadow (13c) and None, the card **Release flags (a change acts after a restart)** with its switches and **Reset moment sheets**, the line "The Spixi log on this device. Read-only.", the log, **Copy log** and **Send log**.
 6. In the card **Release flags (a change acts after a restart)**: turn the row **New-word tips (V1A)** off. Do not close Spixi.
    You should see: The row shows off.
 7. Go back to Account (the back arrow). Open Developer again.
@@ -261,7 +269,7 @@ Not today: mark N/A.
 N/A now. Later, on the Apple walk (the card I-POLICY of `docs/walk-fixb8.md` goes with it):
 
 1. Build and run the developer build (Debug) on the iPhone, then on the Mac, as the Apple walk sheet says. Account › Developer.
-   You should see: The card **Chat open on Android (flash probe)**, the card **Release flags (a change acts after a restart)** with its switches and **Reset moment sheets**, the log, **Copy log** and **Send log**. No overlay container card.
+   You should see: The card **Chat open on Android (flash probe)**, the card **Release flags (a change acts after a restart)** with its switches and **Reset moment sheets**, the line "The Spixi log on this device. Read-only.", the log, **Copy log** and **Send log**. No overlay container card.
 2. In the card **Release flags (a change acts after a restart)**: turn the row **New-word tips (V1A)** off. Do not close Spixi.
    You should see: The row shows off.
 3. Go back to Account (the back arrow). Open Developer again.

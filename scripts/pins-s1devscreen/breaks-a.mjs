@@ -34,16 +34,18 @@ const BREAKS = [
   P('a4', DEV_F, 'a wider fence symbol', '#if SPIXI_DEV_COEXIST\n', '#if SPIXI_DEV_COEXIST || WINDOWS\n', { a: ['first', 'noStoreLine'] }),
   /* b: the store path */
   P('b1', PAGE_F, 'a switch verb back in the page', '                onNavigatingDev(current_url);\n',
-    '                onNavigatingDev(current_url);\n                if (current_url.StartsWith("ixian:devflash:s17:0", StringComparison.Ordinal)) Preferences.Default.Set(SpixiFlags.S17BridgeKey, 0);\n', { b: ['noDevText'], c: ['navPlace'] }),
+    '                onNavigatingDev(current_url);\n                if (current_url.StartsWith("ixian:devflash:s17:0", StringComparison.Ordinal)) Preferences.Default.Set(SpixiFlags.S17BridgeKey, 0);\n', { b: ['noDevText'], c: ['navWhole'] }),
   P('b2', PAGE_F, 'Send log without the dev-mode test', 'if (!S15SecRules.devLogExportAllowed(Preferences.Default.Get("devMode", false)))', 'if (Config.spixiUserFolder == null)', { b: ['devModeFirst', 'sendLogIsBase'] }),
   P('b3', PAGE_F, 'a log copy before the dev-mode test', '                if (!S15SecRules.devLogExportAllowed(', '                File.Copy("a", "b", true);\n                if (!S15SecRules.devLogExportAllowed(', { b: ['devModeFirst', 'oneCopyEach', 'sendLogIsBase'] }),
   P('b4', PAGE_F, 'a locked log throws again', 'Logging.warn("DevPage: log read failed: " + ex.GetType().Name);', 'throw;', { b: ['logCopyCaught'] }),
   P('b5', PAGE_F, 'the Send log verb matched as a prefix', 'current_url.Equals("ixian:sendlog", StringComparison.Ordinal)', 'current_url.StartsWith("ixian:sendlog", StringComparison.Ordinal)', { b: ['sendlogVerb'] }),
+  P('b6', PAGE_F, 'a switch road through a new unfenced file', 'else if (current_url.Equals("ixian:back"', 'else if (StoreSwitches.handle(current_url))\n            {\n            }\n            else if (current_url.Equals("ixian:back"', { c: ['navWhole'] }),
   /* c: the two hooks */
-  P('c1', PAGE_F, 'the verb hook is not called', '                onNavigatingDev(current_url);\n', '', { c: ['calledOnce', 'navPlace'] }),
+  P('c1', PAGE_F, 'the verb hook is not called', '                onNavigatingDev(current_url);\n', '', { c: ['calledOnce', 'navWhole'] }),
   P('c2', PAGE_F, 'a body in the page (a store build then has the method)', 'partial void onLoadDev();', 'partial void onLoadDev() { }', { c: ['bodiesFenced', 'declared'] }),
   P('c3', PAGE_F, 'the developer pushes before setCaps "sendlog"', 'Utils.sendUiCommand(this, "setCaps", "sendlog");\n            onLoadDev();', 'onLoadDev();\n            Utils.sendUiCommand(this, "setCaps", "sendlog");', { c: ['loadPlace'] }),
-  P('c4', PAGE_F, 'every URL may navigate, not only a local file', 'if (current_url.Trim().StartsWith("file:", StringComparison.OrdinalIgnoreCase))', 'if (current_url.Trim().Length > 0)', { c: ['navPlace'] }),
+  P('c4', PAGE_F, 'every URL may navigate, not only a local file', 'if (current_url.Trim().StartsWith("file:", StringComparison.OrdinalIgnoreCase))', 'if (current_url.Trim().Length > 0)', { c: ['navWhole'] }),
+  P('c5', 'Spixi/Utils/SwitchRowRules.cs', 'another file sends a switch push', 'public static class SwitchRowRules\n{', 'public static class SwitchRowRules\n{\n    public const string Push = "window.setFlagsDevSafety";', { c: ['pushesFenced'] }),
   /* d: the table and the branches */
   P('d1', DEV_F, 'two keys swapped in the table', S17, S17X, { d: ['pairs', 'rule'] }),
   P('d2', DEV_F, 'a name is missing from the table', '("v1hints", SpixiFlags.V1HintsKey),\n            ', '', { d: ['pairs', 'rule'] }),
@@ -51,6 +53,7 @@ const BREAKS = [
   P('d4', DEV_F, 'the table branch stores without dev mode', GATE, 'if (S16PassRules.parseFlagTail(flagTail, out int value))', { d: ['rule'] }),
   P('d5', DEV_F, 'one more devflash branch before the switch rows', 'else if (SwitchRowRules.devSwitchVerb(', 'else if (current_url.StartsWith("ixian:devflash:m", StringComparison.Ordinal))\n            {\n            }\n            else if (SwitchRowRules.devSwitchVerb(', { d: ['order'] }),
   P('d6', DEV_F, 'the reset row is declared before the flags', '            pushFlagsDev();\n            Utils.sendUiCommand(this, "setCaps", "devmoments");', '            Utils.sendUiCommand(this, "setCaps", "devmoments");\n            pushFlagsDev();', { d: ['loadOrder'] }),
+  P('d7', DEV_F, 'a ninth name with the key of another class', '("mediagate", SpixiFlags.MediaInputGateKey) }', '("mediagate", SpixiFlags.MediaInputGateKey),\n            ("netpause", AddAgainFlags.OnKey) }', { d: ['pairs'] }),
   /* e: the built shell */
   P('e1', SRC, 'the flag card shows before C# sends a position', 'let flagsDev = null;', 'let flagsDev = [true, true];', { e1: ['noCard', 'noSwitch', 'onlyFour', 'verbs'] }),
   P('e2', SRC, 'the Send log button never comes', "if (!had && bridge.cap('sendlog')) buildDev();\n      else if", 'if', { e1: ['onlyFour', 'sendButton', 'verbs'], e2: ['sendStays'] }),
@@ -59,12 +62,14 @@ const BREAKS = [
   P('e5', SRC, 'a flag row is gone', "if (flagsDevS20G !== null) rows.push(", 'if (false) rows.push(', { e2: ['flagRows'] }),
   P('e6', SRC, 'a flash row is gone', "      ['grounds', strings.devFlashGrounds || 'Paint the background at release'],\n", '', { e2: ['flashRows'] }),
   P('e7', SRC, 'the reset row never shows', "if (flagsDev.length > 3 && bridge.cap('devmoments')) {", 'if (false) {', { e2: ['reset'] }),
+  P('e8', SRC, 'a container row is gone', "      ['shadow', strings.devContainerShadow || 'Shadow (13c)'],\n", '', { e2: ['containerRows'] }),
   /* the verbs, executed */
   C('k1', 'two keys swapped in the table', S17, S17X, ['each_table_name_stores_its_own_key_and_echoes']),
   C('k2', 'the lookup matches a name without its colon', LOOK, LOOK.replace(' + ":"', ''), ['an_unknown_name_falls_to_the_flash_verb_and_stores_nothing']),
   C('k3', 'the table branch stores without dev mode', GATE, 'if (S16PassRules.parseFlagTail(flagTail, out int value))', ['a_bad_tail_or_dev_mode_off_stores_nothing_and_still_echoes']),
   C('k4', 'the safety keys in another order', 'string[] keys = { SpixiFlags.SafeAppIdKey, SpixiFlags.SafeStorageKey,', 'string[] keys = { SpixiFlags.SafeStorageKey, SpixiFlags.SafeAppIdKey,', ['the_other_verbs_keep_their_rule']),
   C('k5', 'the reset runs without dev mode', 'if (Preferences.Default.Get("devMode", false)) SMoments.resetForDev();', 'SMoments.resetForDev();', ['the_reset_verb_is_exact_and_needs_dev_mode']),
+  C('k7', 'the perfb1 names store without dev mode', 'if (Preferences.Default.Get("devMode", false) && perfIndex <', 'if (perfIndex <', ['the_other_verbs_keep_their_rule']),
   C('k6', 'the flags go out before the flash positions', 'pushFlashDev();\n            pushContainerDev();\n            pushFlagsDev();', 'pushContainerDev();\n            pushFlagsDev();\n            pushFlashDev();', ['the_load_pushes_keep_their_order']),
 ];
 

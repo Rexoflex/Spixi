@@ -20,8 +20,8 @@
  *   pair count take seven; every rule is unchanged.
  * LIMITS: source text. It reads the order of the branches and their exact text, not what the compiled page does: a branch
  *   that is never reached because a NEW base-class test (outside onNavigatingGlobal) takes the verb first is not seen; a
- *   literal built at run time (not a string literal in a StartsWith / Equals call) is not seen by c2; the DevPage file is
- *   compiled only by the real build (⚠ UNCOMPILED here). What the dev shell does with the second argument is b-dev.
+ *   literal built at run time (not a string literal in a StartsWith / Equals call) is not seen by c2; the page file is
+ *   compiled only by the real build (⚠ UNCOMPILED here); DevPage.Dev.cs runs in csh (DevPageTests.cs). What the dev shell does with the second argument is b-dev.
  * Re-based: seven rows (the network pause row is the last of the table); c4 reads Get(k, NetPauseFlags.rowAbsent(k)); rules unchanged.
  * Merge train 5: both re-bases together — eight rows (unobservedlimit seventh, netpause eighth): the names, the keys and the
  *   pair count take eight; every rule is unchanged.

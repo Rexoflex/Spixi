@@ -87,6 +87,12 @@ public class DevPageTests
             Assert.AreEqual((SpixiFlags.PerfB1DevKeys[i] + "=0", FlagsEcho), run("ixian:devflash:" + PerfB1Rules.DevSwitchNames[i] + ":0"), PerfB1Rules.DevSwitchNames[i]);
         foreach (var r in SwitchRowRules.Rows)
             Assert.AreEqual((r.Key + "=1", FlagsEcho), run("ixian:devflash:" + r.Name + ":1"), r.Name);
+        foreach (string name in SafetyRules.DevSwitchNames.Concat(PerfB1Rules.DevSwitchNames).Concat(SwitchRowRules.Rows.Select(r => r.Name)))
+        {
+            Assert.AreEqual(("", FlagsEcho), run("ixian:devflash:" + name + ":0", false), name + " dev mode off");
+            foreach (string tail in new[] { "", "2", "01", "1 " })
+                Assert.AreEqual(("", FlagsEcho), run("ixian:devflash:" + name + ":" + tail), name + " tail '" + tail + "'");
+        }
         Assert.AreEqual((S11ChatRules.ContainerPrefKey + "=2", ""), run("ixian:devflash:container:none"), "container");
         Assert.AreEqual(("", ""), run("ixian:devflash:container:none", false), "container, dev mode off");
         var flash = run("ixian:devflash:candidate:1");

@@ -20,8 +20,8 @@ export function block(t, sig) {
   }
   return '';
 }
-/* the table as [[name, key const], …], in its order */
-export const tableOf = (t) => [...block(t, 'private static readonly (string Name, string Key)[] FlagSwitches =').matchAll(/\("([^"]*)", SpixiFlags\.(\w+)\)/g)].map((m) => [m[1], m[2]]);
+/* the table as [[name, key], …], in its order: EVERY pair, whatever its key is (a key of SpixiFlags without its class name) */
+export const tableOf = (t) => [...block(t, 'private static readonly (string Name, string Key)[] FlagSwitches =').matchAll(/\(\s*"([^"]*)"\s*,\s*([^()]*?)\s*\)/g)].map((m) => [m[1], m[2].replace(/^SpixiFlags\./, '')]);
 
 const BRANCH = '{ try { if (Preferences.Default.Get("devMode", false) && S16PassRules.parseFlagTail(flagTail, out int value)) { Preferences.Default.Set(flagKey, value); } } '
   + 'catch (Exception ex) { Logging.warn("DevPage: flag switch failed: " + ex.GetType().Name); } pushFlagsDev(); }';

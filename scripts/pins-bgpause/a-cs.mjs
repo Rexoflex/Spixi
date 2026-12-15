@@ -66,8 +66,8 @@
  * train7 re-base: eleven rows, ("pushrow", PushRowFlags.OnKey) of fixb7 after openfail, so netpause is the last but three; ten and
  *                   twelve values are the bad lengths; the keys keep their names; every rule is unchanged.
  * LIMITS: a1 … a9 (not a8c) read the comment-stripped TEXT (stripCode; string literals kept), not the compiled code: the files
- *   MauiProgram.cs, NetPauseAndroid.cs, TransferManager.cs, SpixiFlags.cs and DevPage.Dev.cs are compiled by the real build
- *   only (⚠ UNCOMPILED here; csh compiles NetPauseRules.cs and the SpixiFlags / SwitchRowRules blocks). A call built at run time
+ *   MauiProgram.cs, NetPauseAndroid.cs, TransferManager.cs and SpixiFlags.cs are compiled by the real build
+ *   only (⚠ UNCOMPILED here; csh compiles NetPauseRules.cs, DevPage.Dev.cs and the SpixiFlags / SwitchRowRules blocks). A call built at run time
  *   (reflection, a delegate, a string-built name), a call reached through another member, a `#define` / `#undef`, a csproj
  *   `Compile Remove`, a shadow type of the same name or an overload the compiler picks is not seen; a1 holds the PLACE of the
  *   lines in the handlers, not that the lambda runs (the MAUI order of the lifecycle events is the contract's, read in the MAUI

@@ -54,7 +54,7 @@ const BREAKS = [
   /* e: the built shell */
   P('e1', SRC, 'the flag card shows before C# sends a position', 'let flagsDev = null;', 'let flagsDev = [true, true];', { e1: ['noCard', 'noSwitch', 'onlyFour', 'verbs'] }),
   P('e2', SRC, 'the Send log button never comes', "if (!had && bridge.cap('sendlog')) buildDev();\n      else if", 'if', { e1: ['onlyFour', 'sendButton', 'verbs'], e2: ['sendStays'] }),
-  P('e3', SRC, 'the log does not show', "setLog(text) { lastLog = text || '';", "setLog(text) { lastLog = '';", { e1: ['logShown', 'verbs'] }),   // an empty log also disables the Send log button
+  P('e3', SRC, 'the log does not show', "setLog(text) { lastLog = text || '';", "setLog(text) { lastLog = '';", { e1: ['logShown', 'verbs'] }),   // with an empty log the Send log button does nothing
   P('e4', SRC, 'the container card never mounts', "let containerDev = null;", "const containerDev = null;", { e2: ['cards'] }),
   P('e5', SRC, 'a flag row is gone', "if (flagsDevS20G !== null) rows.push(", 'if (false) rows.push(', { e2: ['flagRows'] }),
   P('e6', SRC, 'a flash row is gone', "      ['grounds', strings.devFlashGrounds || 'Paint the background at release'],\n", '', { e2: ['flashRows'] }),

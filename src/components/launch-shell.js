@@ -992,13 +992,13 @@ function buildWelcome(st) {
 // "Last updated" line follows it from the bake.
 const LEGAL_LEAD_ENGLISH_ONLY = 'This document is provided in English only.';
 /* ★ Session H gate sweep (OURS-3) + #730: the claim boundaries (no phone/email · content
- * stays on device · push token+IP to OneSignal on Android/iOS unless switched off · NO
- * push provider on Windows/Catalyst — pushProviderSupported() is false there and the
- * switch is never rendered) are facts and must survive any rewrite. 🟡 Damir: the #730
+ * stays on device · push token+IP to OneSignal on Android/iOS for every account, with no
+ * switch while flagPushRow is OFF · NO push provider on Windows/Catalyst —
+ * pushProviderSupported() is false there) are facts and must survive any rewrite. 🟡 Damir: the #730
  * wording pass. This text renders ONLY while the full policy is held — which, since
  * 2026-09-08, is no longer the case: it is the fallback for a FUTURE hold, not the
  * shipping copy. Keep it accurate anyway; it is one bad edit away from being live. */
-const PRIVACY_HELD_SUMMARY = 'No phone number or email is required. Your messages stay on your device, and IXI Labs cannot read your message history or access your wallet keys.\n\nOn Android and iOS, notification delivery uses OneSignal, a push provider: a push token and your IP address reach it. You can turn this off in Settings → Notifications. The desktop app uses no push provider.\n\nThe full Privacy Policy is provided in English only.';
+const PRIVACY_HELD_SUMMARY = 'No phone number or email is required. Your messages stay on your device, and IXI Labs cannot read your message history or access your wallet keys.\n\nOn Android and iOS, notification delivery uses OneSignal, a push provider: a push token and your IP address reach it. To stop push notifications, turn off notifications for Spixi in your phone\'s settings. The desktop app uses no push provider.\n\nThe full Privacy Policy is provided in English only.';
 
 /** The sheet text for a legal document: the baked full document under the lead line,
  *  or — for a HELD document — the honest summary. Pure; one source for the four callers

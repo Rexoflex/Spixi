@@ -33,7 +33,7 @@
  *   count take eleven; every rule is unchanged.
  * s1devscreen re-base: the branches stand in DevPage.Dev.cs (onNavigatingDev) and eight names in its table FlagSwitches; c2 reads ALL
  *   tests of the page's own chain (they run after the hook; a superset of what runs before), the table and the branches above this one:
- *   at least the 12 different prefixes of before (one stood twice); every rule is unchanged.
+ *   at least 13 different prefixes (the 12 of before, one of them stood twice, and `file:`); every rule is unchanged.
  * Deliberate breaks (#802): scripts/pins-mediagate2/breaks-b.mjs. */
 import { tableOf } from '../pins-s1devscreen/kit.mjs';   // the switch table of DevPage.Dev.cs
 export default async function (h) {
@@ -91,7 +91,7 @@ export default async function (h) {
   const earlier = [...lits(navAbove), ...TABLE, ...lits(glob), ...tableNames('Spixi/Utils/SafetyRules.cs'), ...tableNames('Spixi/Utils/PerfB1Rules.cs')];
   const taken = VERBS.filter((v) => earlier.some((p) => p !== '' && v.startsWith(p)) || v === resetVerb);
   const c2 = {
-    readAbove: new Set([...lits(navAbove), ...TABLE]).size >= 12 && glob.length > 0 && lits(glob).length > 0,
+    readAbove: new Set([...lits(navAbove), ...TABLE]).size >= 13 && glob.length > 0 && lits(glob).length > 0,
     tablesRead: tableNames('Spixi/Utils/SafetyRules.cs').length === 6 && tableNames('Spixi/Utils/PerfB1Rules.cs').length === 4 && resetVerb.startsWith('ixian:'),
     noneTaken: taken.length === 0,
     globalNoDevflash: !/devflash/.test(glob),

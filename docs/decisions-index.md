@@ -845,3 +845,11 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2502 | `namesKey` of `pins-renewkeys/b-cs` reads each `OnKey` with its qualifier (no `replace`; the rule unchanged); the gate row of the count's stray delete. |
 | #2503 | Core ask OPENFAIL-5: a limit of tries or a back-off; Core's only limit is the age, 5 days. |
 | #2504 | The rulings the batch holds (2478, 2479, 2481, 2484 (1), 2485–2488). |
+
+### Session s1devscreen (`s1devscreen`, 2026-12-15, #2531–#2534, L409–L410, no packet) — the Developer screen's switches out of store builds
+| Row | Rule |
+|---|---|
+| #2531 | `DevPage.Dev.cs` is whole inside `SPIXI_DEV_COEXIST`; the page calls two partial methods with no body in a store build; Send log stays (#2511). |
+| #2532 | `FlagSwitches`: eight names, one branch; the flash verb stays the last devflash test. |
+| #2533 | `pins-s1devscreen/a-fence`; the store cards look for texts that stand only in the fenced file. |
+| #2534 | The rulings the batch holds (2478, 2479, 2485, 2492, 2511, 2512, 2514). |

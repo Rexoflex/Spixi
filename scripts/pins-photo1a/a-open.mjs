@@ -124,7 +124,8 @@ const OLD = {
   avatarChain: 'else if(resolvedSender != null) { avatar = IxianHandler.localStorage.getAvatarPath(resolvedSender.ToString()); } else if (friend.bot || friend.type == FriendType.Group) { avatar = "img/spixiavatar.png"; } else { avatar = IxianHandler.localStorage.getAvatarPath(friend.walletAddress.ToString()); } if (avatar == null) { avatar = "img/spixiavatar.png"; }',
   avatarFinal: 'if (!avatarFinal) { avatar = Utils.imageToDataUri(avatar); avatar = avatarForRow(avatar, resolvedSender); }',
   thumbCand: 'else if (message == null || message.id == null || !(message.completed || message.localSender) || !SharedItems.isImageName(name) || !SChatPrefs.photoPreviews) { return; }',
-  receiptRead: 'if (PrivacyRules.sendsReadReceipt(SPrivacyPrefs.readReceipts, friend.bot, UnreadRule.isAddedToGroupLineId(message.id)))',   // round 1: read LIVE per row (it gates a network send)
+  /* honesttick re-base: the third argument is also true for the notice id of a message that could not be opened (SystemLineRules.isOpenFailNoticeId); the rule of this row (read LIVE per row) is unchanged */
+  receiptRead: 'if (PrivacyRules.sendsReadReceipt(SPrivacyPrefs.readReceipts, friend.bot, UnreadRule.isAddedToGroupLineId(message.id) || SystemLineRules.isOpenFailNoticeId(message.id)))',   // round 1: read LIVE per row (it gates a network send)
   thumbPush: 'Utils.sendUiCommand(this, "setFileThumb", id, plainUri!);',   // round 1: the closure holds `plainUri` (the data URI only when no text was built)
   voiceErr: 'Utils.sendUiCommand(this, "voiceState", id, "error", "0", "0");',
   voiceInfo: 'Utils.sendUiCommand(this, "voiceInfo", id, info.Substring(0, bar), info.Substring(bar + 1));',

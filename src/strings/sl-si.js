@@ -693,6 +693,7 @@ export const slsi = {
   open: "Odpri",
   openAgain: "Odpri znova",
   openApp: "Odpri",
+  openFailedLine: "Sporočila ni bilo mogoče odpreti.",
   openFile: "Odpri datoteko",
   openLink: "Odpri",
   openLinkTitle: "Odprem zunanjo povezavo?",

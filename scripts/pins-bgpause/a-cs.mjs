@@ -60,6 +60,11 @@
  * renewkeys re-base: nine rows, ("addagain", AddAgainFlags.OnKey) appended after netpause, so netpause is the last but one (the tail
  *                   of the table, the label row, the order and the digit counts take nine; eight and ten values are the bad lengths);
  *                   the keys keep their names; every rule is unchanged.
+ * honesttick re-base: ten rows, ("openfail", OpenFailFlags.OnKey) appended after addagain, so netpause is the last but two (the tail
+ *                   of the table, the label row, the order and the digit counts take ten; nine and eleven values are the bad
+ *                   lengths); the keys keep their names; every rule is unchanged.
+ * train7 re-base: eleven rows, ("pushrow", PushRowFlags.OnKey) of fixb7 after openfail, so netpause is the last but three; ten and
+ *                   twelve values are the bad lengths; the keys keep their names; every rule is unchanged.
  * LIMITS: a1 … a9 (not a8c) read the comment-stripped TEXT (stripCode; string literals kept), not the compiled code: the files
  *   MauiProgram.cs, NetPauseAndroid.cs, TransferManager.cs, SpixiFlags.cs and DevPage.xaml.cs are compiled by the real build
  *   only (⚠ UNCOMPILED here; csh compiles NetPauseRules.cs and the SpixiFlags / SwitchRowRules blocks). A call built at run time
@@ -91,7 +96,7 @@ const BASE = {
   nodeResume: '8c6e754b151d15fd41c58dcf21b7405f046414b6d501b1bef3e0c13522d235a2',
   nodeStop: '2f1c830bb0d03d8de83a0640728d4feba30999519cbd0dfefc13a514225e63e0',
 };
-const ROW_NAMES = ['mediaautoword', 'mediasettings', 'mediaresend', 'memcollect', 'cachetrim', 'invskipblock', 'unobservedlimit', 'netpause', 'addagain']; // renewkeys re-base: the ninth row (addagain) is appended after netpause
+const ROW_NAMES = ['mediaautoword', 'mediasettings', 'mediaresend', 'memcollect', 'cachetrim', 'invskipblock', 'unobservedlimit', 'netpause', 'addagain', 'openfail', 'pushrow']; // renewkeys re-base: the ninth row (addagain) is appended after netpause; honesttick re-base: the tenth (openfail) after addagain; train7 re-base: the eleventh (pushrow of fixb7) after openfail
 const SAFETY = ['safeappid', 'safestorage', 'safepick', 'nativeconfirm', 'historylock', 'winappmarker'];
 const BOOT_MS = 60000, STEP_MS = 10000;
 
@@ -360,12 +365,13 @@ export default async function (h) {
     const DP = rd('Spixi/Pages/Dev/DevPage.xaml.cs');
     const a8 = {
       /* renewkeys re-base: the table ends with the netpause pair and then the addagain pair (netpause is the last but one, once); the key keeps its name */
-      tableLast: pairs.length >= 8 && pairs[pairs.length - 2][0] === '("netpause", NetPauseFlags.PauseKey)' && pairs[pairs.length - 1][0] === '("addagain", AddAgainFlags.OnKey)' && !!rowsM && nz(rowsM[1]).endsWith('("netpause", NetPauseFlags.PauseKey), ("addagain", AddAgainFlags.OnKey)'),
+      /* honesttick re-base: then the openfail pair (netpause is the last but two); train7 re-base: then the pushrow pair of fixb7 (netpause the last but three) */
+      tableLast: pairs.length >= 8 && pairs[pairs.length - 4][0] === '("netpause", NetPauseFlags.PauseKey)' && pairs[pairs.length - 3][0] === '("addagain", AddAgainFlags.OnKey)' && pairs[pairs.length - 2][0] === '("openfail", OpenFailFlags.OnKey)' && pairs[pairs.length - 1][0] === '("pushrow", PushRowFlags.OnKey)' && !!rowsM && nz(rowsM[1]).endsWith('("netpause", NetPauseFlags.PauseKey), ("addagain", AddAgainFlags.OnKey), ("openfail", OpenFailFlags.OnKey), ("pushrow", PushRowFlags.OnKey)'),
       tableOnce: pairs.filter((p) => p[1] === 'netpause').length === 1 && count(RU, 'NetPauseFlags.PauseKey') === 1,
       readerRowAbsent: count(DP, 'string rows = SwitchRowRules.positionsArg(k => Preferences.Default.Get(k, NetPauseFlags.rowAbsent(k)));') === 1 && count(DP, 'SwitchRowRules.positionsArg(') === 1,
-      rowAbsentRule: count(rd('Spixi/Utils/SpixiFlags.cs'), 'public static int rowAbsent(string key) => key == PauseKey ? (NetPauseRules.DefaultOn ? 1 : 0) : 1;') === 1,
+      rowAbsentRule: count(rd('Spixi/Utils/SpixiFlags.cs'), 'public static int rowAbsent(string key) => key == PauseKey ? (NetPauseRules.DefaultOn ? 1 : 0) : key == PushRowFlags.OnKey ? (PushRowRules.DefaultOn ? 1 : 0) : 1;') === 1,   // re-based: the tenth Developer row pushrow (fixb7, ruling 2405); rule unchanged
     };
-    row('a8', 'the Developer row, C#: SwitchRowRules.Rows ends with ("netpause", NetPauseFlags.PauseKey) once, then ("addagain", AddAgainFlags.OnKey); DevPage reads the positions with Get(k, NetPauseFlags.rowAbsent(k)); rowAbsent gives the default for the pause key and 1 for any other', a8);
+    row('a8', 'the Developer row, C#: SwitchRowRules.Rows ends with ("netpause", NetPauseFlags.PauseKey) once, then ("addagain", AddAgainFlags.OnKey), then ("pushrow", PushRowFlags.OnKey); DevPage reads the positions with Get(k, NetPauseFlags.rowAbsent(k)); rowAbsent gives the default for the pause key, 0 for flagPushRow (default OFF) and 1 for any other', a8);
   }
 
   /* a8b the Developer row — the dev shell, source and built */
@@ -374,10 +380,10 @@ export default async function (h) {
       const t = raw(f);
       const m = /const SWITCH_ROWS = \[([\s\S]*?)\n  \];/.exec(t);
       const rows = m ? [...m[1].matchAll(/\['([a-z]+)', '([^']*)'\]/g)].map((x) => [x[1], x[2]]) : [];
-      const last = rows[rows.length - 2] || ['', '']; // renewkeys re-base: the netpause row is the last but one (addagain is last)
+      const last = rows[rows.length - 4] || ['', '']; // renewkeys re-base: the netpause row is the last but one (addagain is last); honesttick re-base: the last but two (addagain, openfail follow); train7 re-base: the last but three (addagain, openfail, pushrow follow)
       return {
         names: JSON.stringify(rows.map((r) => r[0])) === JSON.stringify(ROW_NAMES),
-        label: last[0] === 'netpause' && rows.length > 0 && rows[rows.length - 1][0] === 'addagain' && last[1].includes('flagNetPause') && /default OFF/.test(last[1]) && /next start/.test(last[1]),
+        label: last[0] === 'netpause' && rows.length > 1 && rows[rows.length - 3][0] === 'addagain' && rows[rows.length - 2][0] === 'openfail' && rows[rows.length - 1][0] === 'pushrow' && last[1].includes('flagNetPause') && /default OFF/.test(last[1]) && /next start/.test(last[1]),
         parseLength: count(t, 'parts.length === SWITCH_ROWS.length && parts.every((x) => x === \'0\' || x === \'1\')') === 1,
         noSixGrammar: count(t, 'const r = /^([01]),([01]),([01]),([01]),([01]),([01])$/') === 0,
       };
@@ -435,14 +441,14 @@ export default async function (h) {
         const safetyKept = () => SAFETY.every((n, i) => state(n) === SAFE_WANT[i]);
         const switches = () => named(ROW_NAMES);
 
-        /* renewkeys re-base: nine values, nine rows, netpause the last but one (the key names stay) */
-        push('setFlagsDevSafety', SAFE, '1,0,1,0,0,1,1,0,1');
-        a8c.sevenRows = await until(() => switches().length === 9, STEP_MS);
+        /* renewkeys re-base: nine values, nine rows, netpause the last but one (the key names stay); honesttick re-base: ten values, ten rows, netpause the last but two; train7 re-base: eleven values, eleven rows, netpause the last but three */
+        push('setFlagsDevSafety', SAFE, '1,0,1,0,0,1,1,0,1,1,0');
+        a8c.sevenRows = await until(() => switches().length === 11, STEP_MS);
         const all = flags().map((b) => b.dataset.flag);
         const mine = all.filter((n) => ROW_NAMES.includes(n));
-        a8c.order = JSON.stringify(mine) === JSON.stringify(ROW_NAMES) && all[all.length - 2] === 'netpause' && all[all.length - 1] === 'addagain';
+        a8c.order = JSON.stringify(mine) === JSON.stringify(ROW_NAMES) && all[all.length - 4] === 'netpause' && all[all.length - 3] === 'addagain' && all[all.length - 2] === 'openfail' && all[all.length - 1] === 'pushrow';
         a8c.afterSafety = all.indexOf('netpause') > all.indexOf('winappmarker') && all.indexOf('winappmarker') >= 0;
-        a8c.states = ROW_NAMES.every((n, i) => state(n) === String('1,0,1,0,0,1,1,0,1'.split(',')[i] === '1'));
+        a8c.states = ROW_NAMES.every((n, i) => state(n) === String('1,0,1,0,0,1,1,0,1,1,0'.split(',')[i] === '1'));
         const nb = d.querySelector('.c-dev-flags [data-flag="netpause"]');
         const label = nb && nb.closest('[data-row="switch"]') && nb.closest('[data-row="switch"]').querySelector('.c-settings__row-label');
         a8c.label = !!label && label.textContent.includes('flagNetPause') && /next start/.test(label.textContent) && nb.getAttribute('aria-label') === label.textContent && nb.getAttribute('role') === 'switch';
@@ -458,16 +464,16 @@ export default async function (h) {
         } else a8c.tapSends1 = false;
 
         const none = {};
-        for (const w of ['1,0,1,0,0,1,1,0', '1,0,1,0,0,1,1,0,1,1', '1,0,1,0,0,1,1,2,1', '']) {
+        for (const w of ['1,0,1,0,0,1,1,0,1,1', '1,0,1,0,0,1,1,0,1,1,0,1', '1,0,1,0,0,1,1,2,1,1,0', '']) {   // train7 re-base: ten, twelve, a bad value (eleven rows)
           /* a good push first, so the bad one has something to change: the wait is for the rows to go, not for the safety rows */
-          push('setFlagsDevSafety', SAFE, '1,0,1,0,0,1,1,0,1');
-          const shown = await until(() => switches().length === 9, STEP_MS);
+          push('setFlagsDevSafety', SAFE, '1,0,1,0,0,1,1,0,1,1,0');
+          const shown = await until(() => switches().length === 11, STEP_MS);
           push('setFlagsDevSafety', SAFE, w);
           none[JSON.stringify(w)] = shown && await until(() => switches().length === 0, STEP_MS) && safetyKept();
         }
         a8c.sixEightBadNone = Object.values(none).every(Boolean) || JSON.stringify(none);
-        push('setFlagsDevSafety', SAFE, '0,0,0,0,0,0,0,1,0');
-        a8c.sevenAgain = await until(() => switches().length === 9, STEP_MS) && state('netpause') === 'true';
+        push('setFlagsDevSafety', SAFE, '0,0,0,0,0,0,0,1,0,0,0');
+        a8c.sevenAgain = await until(() => switches().length === 11, STEP_MS) && state('netpause') === 'true';
         push('setFlagsDevSafety', SAFE);
         a8c.oneArgNone = await until(() => switches().length === 0, STEP_MS) && safetyKept();
       }

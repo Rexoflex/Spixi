@@ -169,7 +169,7 @@ const BREAKS = [
     red: { a6: ['groupFocusInput'], a9: ['groupFocusInput'] } },
 
   /* ===== the dev shell (a-card a10-a13) ===== */
-  { id: 'd1', kind: 'pins', pins: BOTH, file: DEV, rebuild: 'dev', why: 'the addagain row is gone from the dev shell (nine digits no longer fit: no table row at all)',
+  { id: 'd1', kind: 'pins', pins: BOTH, file: DEV, rebuild: 'dev', why: 'the addagain row is gone from the dev shell (ten digits no longer fit: no table row at all; honesttick re-base)',
     find: DEV_ROW, replace: '',
     red: { a10: ['aria', 'label', 'nineRows', 'ninth', 'row', 'switch'], a11: ['ninthOff', 'ninthOn'], a12: ['sendsItsVerb'], a13: ['noRow'] } },
   { id: 'd2', kind: 'pins', pins: BOTH, file: DEV, rebuild: 'dev', why: 'the label of the row does not say "(next start)"',
@@ -179,8 +179,8 @@ const BREAKS = [
     find: 'SWITCH_ROWS.forEach(([name, label], i) => rows.push([name, label, flagsDevRows[i]]));',
     replace: 'SWITCH_ROWS.forEach(([name, label], i) => rows.push([name, label, flagsDevRows[(i + 1) % flagsDevRows.length]]));',
     red: { a11: ['ninthOff', 'ninthOn'], a12: ['sendsItsVerb'] } },
-  { id: 'd4', kind: 'pins', pins: BOTH, file: DEV, rebuild: 'dev', why: 'the dev shell also takes the old eight-digit second argument',
-    find: 'flagsDevRows = parts.length === SWITCH_ROWS.length && parts.every(', replace: 'flagsDevRows = (parts.length === SWITCH_ROWS.length || parts.length === 8) && parts.every(',
+  { id: 'd4', kind: 'pins', pins: BOTH, file: DEV, rebuild: 'dev', why: 'the dev shell also takes the old nine-digit second argument (honesttick re-base: was eight)',
+    find: 'flagsDevRows = parts.length === SWITCH_ROWS.length && parts.every(', replace: 'flagsDevRows = (parts.length === SWITCH_ROWS.length || parts.length === 9) && parts.every(',
     red: { a13: ['noRow'] } },
 
   /* ===== HomePage.xaml.cs: the one line (b-cs b2, b1) ===== */
@@ -349,7 +349,8 @@ const BREAKS = [
 
   /* ===== the switch (b-cs b5) ===== */
   { id: 'f1', kind: 'pins', pins: B, file: SF, why: 'the switch is OFF without a stored value',
-    find: 'public static bool On { get; private set; } = true;', replace: 'public static bool On { get; private set; } = false;',
+    /* honesttick re-base: the OpenFailFlags block repeats the shape, so the find carries the addagain key; the red set is unchanged */
+    find: 'OnKey = "flagAddAgain";\n        public static bool On { get; private set; } = true;', replace: 'OnKey = "flagAddAgain";\n        public static bool On { get; private set; } = false;',
     red: { b5: ['defaultOn'] } },
   { id: 'f2', kind: 'pins', pins: B, file: SF, why: 'the key string changed',
     find: 'public const string OnKey = "flagAddAgain";', replace: 'public const string OnKey = "flagAddAgainX";',
@@ -358,16 +359,22 @@ const BREAKS = [
     find: '            UnobservedFlags.read();\n            AddAgainFlags.read();\n', replace: '            UnobservedFlags.read();\n',
     red: { b5: ['afterUnobserved', 'outsideIf', 'readOnce'] } },
   { id: 'f4', kind: 'pins', pins: B, file: SF, why: 'a stored 0 acts outside dev mode (no S16PassRules.effectiveFlag)',
-    find: 'S16PassRules.effectiveFlag(Preferences.Default.Get("devMode", false), Preferences.Default.Get(OnKey, 1))', replace: 'Preferences.Default.Get(OnKey, 1) == 1',
+    /* honesttick re-base: the OpenFailFlags block repeats the shape, so the find carries the addagain key; the red set is unchanged */
+    find: 'OnKey = "flagAddAgain";\n        public static bool On { get; private set; } = true;\n\n        internal static void read()\n        {\n            try { On = S16PassRules.effectiveFlag(Preferences.Default.Get("devMode", false), Preferences.Default.Get(OnKey, 1))',
+    replace: 'OnKey = "flagAddAgain";\n        public static bool On { get; private set; } = true;\n\n        internal static void read()\n        {\n            try { On = Preferences.Default.Get(OnKey, 1) == 1',
     red: { b5: ['rule'] } },
   { id: 'f5', kind: 'pins', pins: B, file: SF, why: 'a second [FLAGS] line',
-    find: 'try { Logging.info(flagsLine(On)); } catch (Exception) { }', replace: 'try { Logging.info(flagsLine(On)); Logging.info(flagsLine(On)); } catch (Exception) { }',
+    /* honesttick re-base: the OpenFailFlags block repeats the shape, so the find carries the addagain key; the red set is unchanged */
+    find: 'try { Logging.info(flagsLine(On)); } catch (Exception) { }\n        }\n\n        public static string flagsLine(bool on) => "[FLAGS] addagain on="',
+    replace: 'try { Logging.info(flagsLine(On)); Logging.info(flagsLine(On)); } catch (Exception) { }\n        }\n\n        public static string flagsLine(bool on) => "[FLAGS] addagain on="',
     red: { b5: ['oneLine'] } },
   { id: 'f6', kind: 'pins', pins: B, file: RU, why: 'the ninth row is gone from SwitchRowRules.Rows',
-    find: '("netpause", NetPauseFlags.PauseKey),\n        ("addagain", AddAgainFlags.OnKey) };', replace: '("netpause", NetPauseFlags.PauseKey) };',
+    /* honesttick round 1 fix: the openfail pair follows; the cut is the addagain pair; namedTwoFiles is red again (SwitchRowRules no longer names AddAgainFlags.OnKey; OpenFailFlags.OnKey does not count) */
+    find: '("netpause", NetPauseFlags.PauseKey),\n        ("addagain", AddAgainFlags.OnKey),\n', replace: '("netpause", NetPauseFlags.PauseKey),\n',
     red: { b5: ['namedTwoFiles', 'nineRows', 'rowsEnd'] } },
   { id: 'f7', kind: 'pins', pins: B, file: RU, why: 'the ninth row names its key as a string (a second place that holds "flagAddAgain")',
-    find: '("addagain", AddAgainFlags.OnKey) };', replace: '("addagain", "flagAddAgain") };',
+    /* honesttick round 1 fix: the pair is no longer the last; namedTwoFiles is red again (the file no longer names AddAgainFlags.OnKey) */
+    find: '("addagain", AddAgainFlags.OnKey),', replace: '("addagain", "flagAddAgain"),',
     red: { b5: ['keyOnce', 'namedTwoFiles', 'rowsEnd'] } },
 
   /* ===== the frozen bridge and the word (b-cs b1, b6) ===== */
@@ -583,16 +590,20 @@ const BREAKS = [
     find: 'fill(sl("contact-new-addagain-group"), name)', replace: 'fill(sl("contact-new-addagain-text"), name)',
     red: t('group', 'texts', 'stray') },
   { id: 'k41', kind: 'csh', file: SF, why: 'a stored 0 acts outside dev mode (no effectiveFlag)',
-    find: 'S16PassRules.effectiveFlag(Preferences.Default.Get("devMode", false), Preferences.Default.Get(OnKey, 1))', replace: 'Preferences.Default.Get(OnKey, 1) == 1',
+    /* honesttick re-base: the OpenFailFlags block repeats the shape, so the find carries the addagain key; the red set is unchanged */
+    find: 'OnKey = "flagAddAgain";\n        public static bool On { get; private set; } = true;\n\n        internal static void read()\n        {\n            try { On = S16PassRules.effectiveFlag(Preferences.Default.Get("devMode", false), Preferences.Default.Get(OnKey, 1))',
+    replace: 'OnKey = "flagAddAgain";\n        public static bool On { get; private set; } = true;\n\n        internal static void read()\n        {\n            try { On = Preferences.Default.Get(OnKey, 1) == 1',
     red: t('rule') },
   { id: 'k42', kind: 'csh', file: SF, why: 'the [FLAGS] line loses its "on="',
     find: '"[FLAGS] addagain on="', replace: '"[FLAGS] addagain "',
     red: t('rule') },
   { id: 'k43', kind: 'csh', file: RU, why: 'the ninth row is gone from the table',
-    find: '("netpause", NetPauseFlags.PauseKey),\n        ("addagain", AddAgainFlags.OnKey) };', replace: '("netpause", NetPauseFlags.PauseKey) };',
-    red: [...t('row'), ...SWITCH_ROW_TESTS] },
+    /* honesttick re-base: the openfail pair follows; with the addagain pair cut, the tenth-row test of OpenFailRulesTests is red too (nine rows) */
+    find: '("netpause", NetPauseFlags.PauseKey),\n        ("addagain", AddAgainFlags.OnKey),\n', replace: '("netpause", NetPauseFlags.PauseKey),\n',
+    red: [...t('row'), ...SWITCH_ROW_TESTS, 'OpenFailRulesTests.the_tenth_developer_row', 'PushRowTests.developer_row'] },   // train7 re-base: pushrow of fixb7 moves up one place too (its index and its neighbour)
   { id: 'k44', kind: 'csh', file: RU, why: 'the ninth row reads the netpause key',
-    find: '("addagain", AddAgainFlags.OnKey) };', replace: '("addagain", NetPauseFlags.PauseKey) };',
+    /* honesttick re-base: the pair is no longer the last */
+    find: '("addagain", AddAgainFlags.OnKey),', replace: '("addagain", NetPauseFlags.PauseKey),',
     red: [...t('row'), ...SWITCH_ROW_TESTS] },
   { id: 'k45', kind: 'csh', file: AR, why: 'a confirmation that throws, faults or is cancelled counts as a yes',
     find: 'catch (Exception) { yes = false; }', replace: 'catch (Exception) { yes = true; }',

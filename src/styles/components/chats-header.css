@@ -46,6 +46,18 @@
   -webkit-overflow-scrolling: touch;
 }
 .c-chats-header__filters::-webkit-scrollbar { display: none; }
+/* Edge fade: more chips lie past this edge (chats-header.js sets the class only on a side where a chip is cut, so the row
+   shows no fade when all chips fit). A mask on the scroller does not scroll with the chips and adds no box. A chip that takes keyboard
+   focus is scrolled in (chats-header.js) with room for the fade (scroll-padding). */
+.c-chats-header__filters { scroll-padding-inline: var(--spacing-24); }
+.c-chats-header__filters.is-fade-l, .c-chats-header__filters.is-fade-r {
+  --chips-fade-l: 0px;
+  --chips-fade-r: 0px;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--chips-fade-l), #000 calc(100% - var(--chips-fade-r)), transparent);   /* sanctioned: mask stops */
+  mask-image: linear-gradient(to right, transparent, #000 var(--chips-fade-l), #000 calc(100% - var(--chips-fade-r)), transparent);   /* sanctioned: mask stops */
+}
+.c-chats-header__filters.is-fade-l { --chips-fade-l: var(--spacing-24); }
+.c-chats-header__filters.is-fade-r { --chips-fade-r: var(--spacing-24); }
 /* ★ #1063 (Damir 2026-09-29, mobile, beside WhatsApp): more air between the search field and the chips
    (8 → 16) and between the chips and the first row (12 → 16). Desktop keeps its compact header. */
 :root:not([data-desktop]) .c-chats-header__search { padding-block-end: var(--spacing-16); }

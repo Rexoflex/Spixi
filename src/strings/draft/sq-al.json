@@ -1145,5 +1145,6 @@
   "momentAddrHelpBody": "Spixi nuk përdor numra telefoni. Njerëzit ju shtojnë me adresën tuaj Ixian. Ndajeni ose lërini ta skanojnë kodin tuaj QR. E gjeni te Adresa ime.",
   "qrAmountUnread": "Shuma e këtij kodi QR nuk mund të lexohej. Shkruajeni vetë shumën.",
   "addAgain": "Shto përsëri",
-  "addAgainLine": "Përdoreni kur mesazhet me {name} nuk arrijnë."
+  "addAgainLine": "Përdoreni kur mesazhet me {name} nuk arrijnë.",
+  "openFailedLine": "Një mesazh nuk mund të hapej."
 }

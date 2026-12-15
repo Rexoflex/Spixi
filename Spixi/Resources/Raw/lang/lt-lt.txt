@@ -134,6 +134,7 @@ chat-online = Prisijungęs
 chat-offline = Atsijungęs
 chat-waiting-for-response = Laukiama atsakymo
 chat-text-too-long = Tekstas per ilgas.
+chat-open-failed = Žinutės atidaryti nepavyko.
 chat-member-count = {0} nariai
 chat-member-count-one = 1 narys
 chat-context-pin-message = Prisegti žinutę

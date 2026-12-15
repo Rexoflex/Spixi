@@ -196,6 +196,9 @@ namespace Spixi
                 Logging.info("[NOTIFDIAG] push provider OFF by user choice (P2) — consent withheld, SDK transmits nothing");
                 sendUnsubscribeIfOwed(false);   // owed until OneSignal's server answers it (SNotificationPrefs.pushUnsubDone)
             }
+            // a STORED Off while the row is out (PushRowRules): the existing On path opts the device in again; its
+            // initialize() call returns at the latch set above, and with the preference On no unsubscribe is owed
+            if (SPIXI.PushRowRules.optInAtStart(SPIXI.PushRowFlags.On, SPIXI.Meta.SNotificationPrefs.pushProviderStored)) applyPushProviderPreference();
 
             /* ★ #494 (#489) — THE LATCH THAT SWALLOWED ITS OWN RETRY.
              *

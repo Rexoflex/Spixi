@@ -38,6 +38,24 @@ function setChipCount(chip, n) {
   }
 }
 
+/** Which sides of the sideways-scrolling chip row hide a chip (physical sides, so the CSS mask needs no direction).
+ *  `max` is the scrollable distance, the row's own side padding included: a side fades only past its padding, where a chip is cut; a scroller in a right-to-left page counts scrollLeft from 0 down to -max. */
+function chipRowFade(scrollLeft, clientWidth, scrollWidth, rtl = false, padL = 0, padR = 0) {
+  const max = scrollWidth - clientWidth;
+  if (!(max > 1)) return { l: false, r: false };               // every chip fits: no fade
+  const hiddenLeft = rtl ? max + scrollLeft : scrollLeft;      // 1 px of slack for sub-pixel rest positions
+  return { l: hiddenLeft > padL + 1, r: max - hiddenLeft > padR + 1 };
+}
+
+/** Paint the edge fade (chats-header.css) from the row's own scroll position; cheap, safe to call at any time. */
+function syncChipFade(row) {
+  const rtl = (row.closest('[dir]') || document.documentElement).getAttribute('dir') === 'rtl';
+  const cs = getComputedStyle(row);
+  const f = chipRowFade(row.scrollLeft, row.clientWidth, row.scrollWidth, rtl, parseFloat(cs.paddingLeft) || 0, parseFloat(cs.paddingRight) || 0);
+  row.classList.toggle('is-fade-l', f.l);
+  row.classList.toggle('is-fade-r', f.r);
+}
+
 /** Update the chip count badges + Requests-chip visibility after a data change
  *  (Damir 2026-07-09). counts = { unread, groups, requests }. The Requests chip is
  *  HIDDEN unless there are pending requests; Groups shows a badge only when its
@@ -57,6 +75,8 @@ export function setChatsHeaderCounts(headerEl, { unread = 0, groups = 0, request
   if (u) setChipCount(u, unread);
   if (g) setChipCount(g, groups);
   if (r) r.style.display = requests > 0 ? '' : 'none';   // #837: visibility only — no digit
+  const row = headerEl.querySelector('.c-chats-header__filters');
+  if (row) syncChipFade(row);                              // a chip appeared / grew / left: the fade follows
 }
 
 /** Build the header: search field + exclusive filter-chip group. */
@@ -93,6 +113,24 @@ export function createChatsHeader({ activeFilter = 'all', strings = getStrings()
     });
   chipsRow.append(...chips);
   el.append(chipsRow);
+
+  // The edge fade (the hint that more chips lie past an edge) follows the scroll, the window and every size change
+  // of the row or a chip (a locale's label, a count, the Requests chip); without ResizeObserver the other two still run.
+  const fade = () => syncChipFade(chipsRow);
+  chipsRow.addEventListener('scroll', fade, { passive: true });
+  // Tab into a half-visible chip: the browser scrolls a focused element only when it is wholly out of view, so the chip
+  // would stay under the fade. Keyboard focus only (:focus-visible): a tap must not move the chip under the finger.
+  chipsRow.addEventListener('focusin', (e) => {
+    let kbd = false;
+    try { kbd = e.target.matches(':focus-visible'); } catch (_) { /* old engine: the browser's own focus scroll */ }
+    if (kbd) e.target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  });
+  window.addEventListener('resize', fade);
+  if (typeof ResizeObserver === 'function') {
+    const ro = new ResizeObserver(fade);
+    ro.observe(chipsRow);
+    for (const c of chips) ro.observe(c);
+  }
 
   // initial count badges + Requests visibility (Damir 2026-07-09). Requests starts
   // hidden (0) until the feed lands (CH2); Unread/Groups reflect current unread.

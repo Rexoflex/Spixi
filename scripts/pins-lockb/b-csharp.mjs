@@ -159,7 +159,7 @@ const APP_F = 'Spixi/App.xaml.cs', LOCK_F = 'Spixi/Pages/Launch/LockPage.xaml.cs
 const BASE = {
   app: '1e1245f3c4a683747a8ee766863ee5beb313ac70b438978be9487a1a931e6ed5',    // Spixi/App.xaml.cs
   lock: '20e6d1f3cfe24a53bf361b37b8ec175301ebfd0c782d0504941100703b89a1e5',   // Spixi/Pages/Launch/LockPage.xaml.cs
-  flags: '1d1ba11efbc3c5bb5917d3509513c7d5880ba4a3f428a5602f9138cd27b53018',  // Spixi/Utils/SpixiFlags.cs
+  flags: '1ffff5a1e6427e5c21aec7d0414070709828475577638c89fd92485fa23e99c2',  // Spixi/Utils/SpixiFlags.cs — fixb7 re-base (item 3; `git diff 0152059d -- Spixi/Utils/SpixiFlags.cs` read: `PushRowFlags.read();` in init after `AddAgainFlags.read();`, NetPauseFlags.rowAbsent + its comment name flagPushRow, the PushRowFlags class at the end; the LockbFlags block untouched; was 1d1ba11efbc3…); rule unchanged
 };
 /* FROZEN: sha256 of the masked, whitespace-collapsed CODE of the LockbFlags block (from the first line of its leading comment to its closing brace; comments free) */
 const FLAGS_BLOCK_CODE = 'fc47b9288f1c14ba7508967fedc524a952281a708985605df1243c8b208196c7';
@@ -520,7 +520,9 @@ export default async function (h) {
   const FX_OPEN = '\n\n    /* Two switches, one per change; OFF = the old path.';
   /* renewkeys re-base: the one init line `AddAgainFlags.read();` (the AddAgainFlags block follows SmallFixFlags and is cut with it, FX_OPEN) is taken out the same way, only when it stands EXACTLY once; pins-renewkeys/b-cs b5 holds the line and the block; rule unchanged. */
   const ADDAGAIN_INIT = '            AddAgainFlags.read();\n';
-  const flagsFull = idleBack(idleBack(text(FLAGS_F), IDLE_INIT, ''), ADDAGAIN_INIT, ''), fxAt = flagsFull.indexOf(FX_OPEN);
+  /* honesttick re-base: the one init line `OpenFailFlags.read();` (the OpenFailFlags block follows SmallFixFlags and is cut with it, FX_OPEN) is taken out the same way, only when it stands EXACTLY once; pins-honesttick/b-cs b6 holds the line and the block; rule unchanged. */
+  const OPENFAIL_INIT = '            OpenFailFlags.read();\n';
+  const flagsFull = idleBack(idleBack(idleBack(text(FLAGS_F), IDLE_INIT, ''), ADDAGAIN_INIT, ''), OPENFAIL_INIT, ''), fxAt = flagsFull.indexOf(FX_OPEN);
   /* ★ quotebox2 re-base (2026-11-27, after a look at the diff: 58 lines appended after SmallFixFlags, 0 deleted): the file may now end with
      quotebox2's two blocks after SmallFixFlags — QuoteBox2Flags and the dev-only ReplyMatchLog, whose `#endif` is then the last line before
      the namespace's brace. They are cut with SmallFixFlags (everything from FX_OPEN on), so b7 reads the lockb part exactly as before;

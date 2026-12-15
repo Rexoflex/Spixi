@@ -134,6 +134,7 @@ chat-online = オンライン
 chat-offline = オフライン
 chat-waiting-for-response = 応答待ち
 chat-text-too-long = テキストが長すぎます
+chat-open-failed = メッセージを開けませんでした。
 chat-member-count = {0} 人のメンバー
 chat-member-count-one = 1 人のメンバー
 chat-context-pin-message = メッセージを固定

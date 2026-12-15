@@ -265,7 +265,11 @@ export default async function (h) {
   walk('Spixi');
   const code = Object.fromEntries(cs.map((f) => [f, rd(f)]));
   const withLit = cs.filter((f) => code[f].includes('"flagAddAgain"')).sort();
-  const withName = cs.filter((f) => /\bAddAgainFlags\.OnKey\b|\bOnKey\b/.test(code[f])).sort();
+  /* honesttick round 1 fix: the new OpenFailFlags.OnKey must not satisfy this row. A file names the key by `AddAgainFlags . OnKey` (qualified, white space allowed) or by a bare `OnKey`; a bare
+     `OnKey` counts in SpixiFlags.cs only INSIDE the AddAgainFlags block (`afl`), and in another file only when it is not the tail of another qualifier (`Other.OnKey` is cut out first). */
+  const namesKey = (f) => /\bAddAgainFlags\s*\.\s*OnKey\b/.test(code[f])
+    || (f === SF_F ? /\bOnKey\b/.test(afl) : /\bOnKey\b/.test(code[f].replace(/\b(?!AddAgainFlags\b)\w+\s*\.\s*OnKey\b/g, '')));
+  const withName = cs.filter(namesKey).sort();
   const writers = cs.filter((f) => /\b(?:Set|Remove)\s*\([^;]*(?:\bOnKey\b|"flagAddAgain")/.test(code[f])).sort();
   const rowsText = norm((/Rows = \{([\s\S]*?)\};/.exec(RU) || ['', ''])[1]);
   const b5 = {
@@ -279,10 +283,12 @@ export default async function (h) {
     outsideIf: iCall > 0 && ifDepth === 0 && !/#if|#else|#elif/.test(init.slice(0, init.indexOf('AddAgainFlags.read();'))),
     namedTwoFiles: same(withName, [SF_F, RU_F].sort()),
     noWriter: writers.length === 0,
-    rowsEnd: rowsText.endsWith('("netpause", NetPauseFlags.PauseKey), ("addagain", AddAgainFlags.OnKey)') && count(rowsText, '("addagain"') === 1,
-    nineRows: count(rowsText, /\("[a-z0-9]+", /g) === 9,
+    /* honesttick re-base: the tenth row ("openfail", OpenFailFlags.OnKey) follows addagain; the key names rowsEnd / nineRows stay (the rule is unchanged) */
+    /* train7 re-base: then the eleventh row ("pushrow", PushRowFlags.OnKey) of fixb7 (the rule is unchanged) */
+    rowsEnd: rowsText.endsWith('("netpause", NetPauseFlags.PauseKey), ("addagain", AddAgainFlags.OnKey), ("openfail", OpenFailFlags.OnKey), ("pushrow", PushRowFlags.OnKey)') && count(rowsText, '("addagain"') === 1,
+    nineRows: count(rowsText, /\("[a-z0-9]+", /g) === 11,
   };
-  row('b5', 'SpixiFlags.cs: the AddAgainFlags block (flagAddAgain, default ON, S16PassRules.effectiveFlag, one [FLAGS] line), read once in init right after UnobservedFlags.read(); SwitchRowRules.Rows ends with netpause, addagain', b5);
+  row('b5', 'SpixiFlags.cs: the AddAgainFlags block (flagAddAgain, default ON, S16PassRules.effectiveFlag, one [FLAGS] line), read once in init right after UnobservedFlags.read(); SwitchRowRules.Rows ends with netpause, addagain, pushrow', b5);
 
   /* ───────────── b6 the word ───────────── */
   const hits = [];

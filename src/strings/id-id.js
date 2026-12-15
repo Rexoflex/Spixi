@@ -693,6 +693,7 @@ export const idid = {
   open: "Buka",
   openAgain: "Buka lagi",
   openApp: "Buka",
+  openFailedLine: "Sebuah pesan tidak dapat dibuka.",
   openFile: "Buka file",
   openLink: "Buka",
   openLinkTitle: "Buka tautan eksternal?",

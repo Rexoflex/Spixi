@@ -297,6 +297,8 @@ namespace SPIXI
         {
             UnobservedFlags.read();
             AddAgainFlags.read();
+            OpenFailFlags.read();
+            PushRowFlags.read();
             bool dev = false;
             int sp = 1, mg = 1, sb = 1, sm = 1, fs = 1, sg = 1;
             int vi = 1, vh = 1;   // ★ V1A-M M1 / M2
@@ -1244,8 +1246,8 @@ namespace SPIXI
         /** A store that throws gives the default. Logs nothing. */
         internal static int read() { try { return NetPauseRules.effective(Preferences.Default.Get("devMode", false), Preferences.Default.Get(PauseKey, -1)) ? 1 : 0; } catch (Exception) { return NetPauseRules.DefaultOn ? 1 : 0; } }
 
-        /** The absent value of a Developer row's key: this switch's default for its own key, 1 for any other. */
-        public static int rowAbsent(string key) => key == PauseKey ? (NetPauseRules.DefaultOn ? 1 : 0) : 1;
+        /** The absent value of a Developer row's key: the default of a default-OFF switch (this one, PushRowFlags) for its own key, 1 for any other. */
+        public static int rowAbsent(string key) => key == PauseKey ? (NetPauseRules.DefaultOn ? 1 : 0) : key == PushRowFlags.OnKey ? (PushRowRules.DefaultOn ? 1 : 0) : 1;
 
         public static string flagsLine(int b) => "[FLAGS] netpause pause=" + b;
     }
@@ -1268,5 +1270,45 @@ namespace SPIXI
         }
 
         public static string flagsLine(bool on) => "[FLAGS] addagain on=" + (on ? 1 : 0);
+    }
+
+    /* One switch; OFF = the old path. On: a message Core could not decrypt stores no row under its id and gets no receipt from
+     * the app; a known approved normal contact gets one notice row instead (OpenFail.cs, OpenFailRules). Absent = ON; a stored 0
+     * acts only in dev mode (S16PassRules.effectiveFlag); a store that throws keeps it ON. Read once, by SpixiFlags.init; the one
+     * [FLAGS] line holds fixed words and 0|1 only. */
+    public static class OpenFailFlags
+    {
+        public const string OnKey = "flagOpenFail";
+        public static bool On { get; private set; } = true;
+
+        internal static void read()
+        {
+            try { On = S16PassRules.effectiveFlag(Preferences.Default.Get("devMode", false), Preferences.Default.Get(OnKey, 1)); } catch (Exception) { On = true; }
+            try { Logging.info(flagsLine(On)); } catch (Exception) { }
+        }
+
+        public static string flagsLine(bool on) => "[FLAGS] openfail on=" + (on ? 1 : 0);
+    }
+
+    /* One switch; OFF = v1 (PushRowRules.cs): no "Instant delivery via OneSignal" row, its verb refused, the push preference read
+     * as On. Absent = OFF (PushRowRules.DefaultOn); a stored 1 or 0 acts only in dev mode (PushRowRules.effective); a store that
+     * throws gives OFF. Read once per process, by SpixiFlags.init or at the first use, whichever comes first, so its one [FLAGS]
+     * line is in the log of every start; the line holds fixed words and 0|1 only. */
+    public static class PushRowFlags
+    {
+        public const string OnKey = "flagPushRow";
+        private static int state = -1;   // -1 = not read yet, else 0|1
+        public static bool On => (System.Threading.Volatile.Read(ref state) >= 0 ? state : read()) == 1;
+
+        internal static int read()
+        {
+            if (System.Threading.Volatile.Read(ref state) < 0 && System.Threading.Interlocked.CompareExchange(ref state, fromStore(), -1) == -1) { try { Logging.info(flagsLine(state == 1)); } catch (Exception) { } }
+            return System.Threading.Volatile.Read(ref state);
+        }
+
+        /** A store that throws gives the default. Logs nothing. */
+        internal static int fromStore() { try { return PushRowRules.effective(Preferences.Default.Get("devMode", false), Preferences.Default.Get(OnKey, -1)) ? 1 : 0; } catch (Exception) { return PushRowRules.DefaultOn ? 1 : 0; } }
+
+        public static string flagsLine(bool on) => PushRowRules.flagsLine(on);
     }
 }

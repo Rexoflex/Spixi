@@ -1118,5 +1118,6 @@
   "momentAddrHelpTitle": "Cómo te encuentran",
   "momentAddrHelpBody": "Spixi no usa números de teléfono. Te agregan con tu dirección Ixian. Compártela o deja que escaneen tu código QR. La encuentras en Mi dirección.",
   "qrAmountUnread": "No se pudo leer el monto de este código QR. Escribe el monto a mano.",
-  "addAgainLine": "Úsalo cuando los mensajes con {name} no lleguen."
+  "addAgainLine": "Úsalo cuando los mensajes con {name} no lleguen.",
+  "openFailedLine": "No se pudo abrir un mensaje."
 }

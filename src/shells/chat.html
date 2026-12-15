@@ -1043,15 +1043,17 @@
      (C#'s `chat-group-added-you-noname`) can no longer turn it into a replyable bubble. Same chip as the
      "connected" line, its own glyph; C#'s sentence is shown whole, as textContent. */
   const GROUP_ADDED_ID = '07';
+  const OPEN_FAIL_ID = /^08[0-9a-f]{16}$/;   // C#'s "could not be opened" notice: the id is the gate, the words are ours
   function tplSubject(t, parts) {
     const [p, sfx] = parts;
     if (t.length <= p.length + sfx.length) return null;
     if (!t.startsWith(p) || !t.endsWith(sfx)) return null;
     return t.slice(p.length, t.length - sfx.length);
   }
-  /** → { parts, subject, glyph } for the template that matched, else null. `id` = the row's message id (hex). */
+  /** → { parts, subject, glyph[, words] } for the template that matched, else null. `id` = the row's message id (hex). */
   function acceptedEventMatch(text, id) {
     const t = String(text || '');
+    if (OPEN_FAIL_ID.test(String(id))) return { parts: null, subject: '', glyph: 'lock', words: (window.SL && window.SL.openFailedLine) || 'A message could not be opened.' };
     if (String(id) === GROUP_ADDED_ID) return { parts: null, subject: t, glyph: 'user-plus' };   // ★ S8 (#1231, X2): the id is the whole gate
     for (const parts of EVENT_TPLS) {
       const subject = tplSubject(t, parts);
@@ -3068,6 +3070,9 @@
       groups.set(String(lead.id), { members, caption, ids: allIds, lead });
       for (const mid of allIds) { memberLead.set(mid, String(lead.id)); if (mid !== String(lead.id)) skip.add(mid); }
     }
+    const note = (x) => OPEN_FAIL_ID.test(x) && !!(model.get(x) || {}).eventChip;
+    let prev = '';
+    for (const x of ids) { if (skip.has(x)) continue; if (note(x) && note(prev)) skip.add(x); else prev = x; }   // a notice right after a drawn notice: not drawn again
     return { groups, memberLead, skip };
   }
   /* the row a LIVE update may patch: a grouped member's own cell; a grouped id with no cell (past the fourth, the
@@ -3568,7 +3573,7 @@
     try {
       if (window.SpixiIcons && window.SpixiIcons.icon) glyph = window.SpixiIcons.icon(matched ? matched.glyph : 'heart-handshake', { size: 16 });
     } catch (e) { /* glyph optional */ }
-    const whole = String(rec.text || '');
+    const whole = matched && matched.words || String(rec.text || '');   // a notice shows our words, never its stored text
     const nl = parts ? -1 : whole.indexOf('\n');
     if (nl > 0) {
       /* ★ S11 C (#1262): "\n" = TITLE (icon inline) + muted SUBTITLE; textContent only; the sub keeps its leading "\n"
@@ -3588,7 +3593,7 @@
     }
     if (glyph) chip.append(glyph);
     const line = document.createElement('span');
-    line.textContent = parts ? (parts[0] + display + parts[1]) : rec.text;
+    line.textContent = parts ? (parts[0] + display + parts[1]) : whole;
     if (nl === 0) chip.dataset.lines = '';   // a leading "\n" keeps S10 P3's break
     chip.append(line);
     row.append(chip);

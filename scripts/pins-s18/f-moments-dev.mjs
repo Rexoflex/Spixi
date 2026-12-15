@@ -90,13 +90,13 @@ export default async function (h) {
   /* —— (b) SOURCE: the C# handler, resetForDev and the log line shape —— */
   const b = {};
   try {
-    const DP = rd('Spixi/Pages/Dev/DevPage.xaml.cs');
+    const DP = rd('Spixi/Pages/Dev/DevPage.Dev.cs'), PG = rd('Spixi/Pages/Dev/DevPage.xaml.cs');
     const SM = rd('Spixi/Meta/SMoments.cs');
     const RU = rd('Spixi/Utils/S17MomentRules.cs');
     const branch = body(DP, 'current_url.Equals(S17MomentRules.DevResetVerb, StringComparison.Ordinal)');
     b.verbConst = /public const string DevResetVerb = "ixian:devmoments:reset";/.test(RU);
     b.exact = DP.indexOf('current_url.Equals(S17MomentRules.DevResetVerb, StringComparison.Ordinal)') > 0
-      && !/StartsWith\([^)]*devmoments/.test(DP) && !/ixian:devmoments/.test(DP.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, ''));
+      && !/StartsWith\([^)]*devmoments/.test(DP + PG) && !/ixian:devmoments/.test((DP + PG).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, ''));
     b.devGate = /^\s*try\s*\{\s*if \(Preferences\.Default\.Get\("devMode", false\)\) SMoments\.resetForDev\(\);\s*\}\s*catch \(Exception ex\)\s*\{\s*Logging\.warn\("DevPage: moments reset failed: " \+ ex\.GetType\(\)\.Name\);\s*\}\s*$/.test(branch);
     b.cap = /pushFlagsDev\(\);[^\n]*\n(?:\s*\/\/[^\n]*\n)?\s*Utils\.sendUiCommand\(this, "setCaps", "devmoments"\);/.test(DP);
     const reset = body(SM, 'public static void resetForDev()');

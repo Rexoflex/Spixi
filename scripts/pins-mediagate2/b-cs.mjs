@@ -1,6 +1,6 @@
 /* ==== The Developer rows of the runtime switches — the C# half (SOURCE TEXT; comment-stripped C#, brace-matched bodies).
  * The rule itself runs in the C# harness (scripts/csh/SwitchRowTests.cs: the table, the verb map, the positions argument, the
- * store decision). This module pins what the harness cannot reach, in Spixi/Pages/Dev/DevPage.xaml.cs:
+ * store decision). This module pins what the harness cannot reach, in Spixi/Pages/Dev/DevPage.Dev.cs (the developer half; the page file for c2):
  *   c1 the branch  — ONE `else if (SwitchRowRules.devSwitchVerb(current_url, out string rowKey, out string rowTail))`, BEFORE
  *                    the catch-all `ixian:devflash:` branch (which stays the only one) and AFTER every other devflash branch
  *                    (each `current_url.StartsWith("ixian:devflash:…")`, the safety and the perfb1 table branches).
@@ -31,7 +31,10 @@
  *   ten (c2 now also checks the two openfail verbs); every rule is unchanged.
  * train7 re-base: eleven rows ("pushrow", PushRowFlags.OnKey of fixb7 eleventh, after openfail): the names, the keys and the pair
  *   count take eleven; every rule is unchanged.
+ * s1devscreen re-base: the branches stand in DevPage.Dev.cs (onNavigatingDev) and eight names in its table FlagSwitches; c2 reads the
+ *   page's own tests, the table and the branches above this one: 12 different prefixes as before (one stood twice); every rule is unchanged.
  * Deliberate breaks (#802): scripts/pins-mediagate2/breaks-b.mjs. */
+import { tableOf } from '../pins-s1devscreen/kit.mjs';   // the switch table of DevPage.Dev.cs
 export default async function (h) {
   const { ok, root, stripCode, readFileSync, existsSync, join } = h;
   const raw = (f) => readFileSync(join(root, f), 'utf8');
@@ -58,34 +61,36 @@ export default async function (h) {
     'AddAgainFlags.OnKey', 'OpenFailFlags.OnKey', 'PushRowFlags.OnKey']; // renewkeys re-base: the ninth key; honesttick re-base: the tenth; train7 re-base: the eleventh
   const VERBS = NAMES.flatMap((n) => ['ixian:devflash:' + n + ':0', 'ixian:devflash:' + n + ':1']);
 
-  const DP = rd('Spixi/Pages/Dev/DevPage.xaml.cs');
+  const DP = rd('Spixi/Pages/Dev/DevPage.Dev.cs');
+  const TABLE = tableOf(DP).map(([n]) => 'ixian:devflash:' + n + ':');   // the names of the switch table
   const SIG = 'else if (SwitchRowRules.devSwitchVerb(current_url, out string rowKey, out string rowTail))';
   const CATCHALL = 'else if (current_url.StartsWith("ixian:devflash:", StringComparison.Ordinal))';
   const iB = DP.indexOf(SIG), iG = DP.indexOf(CATCHALL);
 
   /* c1 the branch */
   const devflashAt = [...DP.matchAll(/current_url\.StartsWith\("ixian:devflash:[a-z0-9]+:"/g)].map((m) => m.index);
-  const tableAt = ['else if (safetySwitchKey(current_url, out string safetyKey, out string safetyTail))',
+  const tableAt = ['else if (flagSwitchKey(current_url, out string flagKey, out string flagTail))', 'else if (safetySwitchKey(current_url, out string safetyKey, out string safetyTail))',
     'else if (PerfB1Rules.devSwitchVerb(current_url, out int perfIndex, out string perfTail))'].map((s) => DP.indexOf(s));
   const c1 = {
     one: count(DP, 'SwitchRowRules.devSwitchVerb(') === 1 && iB > 0,
     beforeCatchAll: iG > 0 && iB < iG && count(DP, CATCHALL) === 1,
-    afterEveryDevflash: devflashAt.length >= 9 && devflashAt.every((i) => i < iB) && tableAt.every((i) => i > 0 && i < iB),
+    afterEveryDevflash: devflashAt.length + TABLE.length >= 9 && devflashAt.every((i) => i < iB) && tableAt.every((i) => i > 0 && i < iB),
   };
   ok(F(c1).length === 0, T + ' c1 DevPage: ONE SwitchRowRules.devSwitchVerb branch, before the one catch-all devflash branch and after every other devflash branch — failing: ' + JSON.stringify(F(c1)));
 
   /* c2 not taken by an earlier test */
   const lits = (t) => [...t.matchAll(/\.(?:StartsWith|Equals)\("([^"]*)"/g)].map((m) => m[1]);
-  const nav = body(DP, 'private void onNavigating(object sender, WebNavigatingEventArgs e)');
-  const navAbove = nav.slice(0, Math.max(nav.indexOf(SIG), 0));
+  const page = body(rd('Spixi/Pages/Dev/DevPage.xaml.cs'), 'private void onNavigating(object sender, WebNavigatingEventArgs e)');
+  const nav = body(DP, 'partial void onNavigatingDev(string current_url)');
+  const navAbove = page.slice(0, Math.max(page.indexOf('onNavigatingDev(current_url);'), 0)) + nav.slice(0, Math.max(nav.indexOf(SIG), 0));
   const SCP = rd('Spixi/Utils/SpixiContentPage.cs');
   const glob = body(SCP, 'protected bool onNavigatingGlobal(string url)');
   const tableNames = (f) => { const m = /DevSwitchNames = \{ ([^}]*) \};/.exec(rd(f)); return m ? [...m[1].matchAll(/"([a-z0-9]+)"/g)].map((x) => 'ixian:devflash:' + x[1] + ':') : []; };
   const resetVerb = (/DevResetVerb = "([^"]*)"/.exec(rd('Spixi/Utils/S17MomentRules.cs')) || [])[1] || '';
-  const earlier = [...lits(navAbove), ...lits(glob), ...tableNames('Spixi/Utils/SafetyRules.cs'), ...tableNames('Spixi/Utils/PerfB1Rules.cs')];
+  const earlier = [...lits(navAbove), ...TABLE, ...lits(glob), ...tableNames('Spixi/Utils/SafetyRules.cs'), ...tableNames('Spixi/Utils/PerfB1Rules.cs')];
   const taken = VERBS.filter((v) => earlier.some((p) => p !== '' && v.startsWith(p)) || v === resetVerb);
   const c2 = {
-    readAbove: lits(navAbove).length >= 13 && glob.length > 0 && lits(glob).length > 0,
+    readAbove: new Set([...lits(navAbove), ...TABLE]).size >= 12 && glob.length > 0 && lits(glob).length > 0,
     tablesRead: tableNames('Spixi/Utils/SafetyRules.cs').length === 6 && tableNames('Spixi/Utils/PerfB1Rules.cs').length === 4 && resetVerb.startsWith('ixian:'),
     noneTaken: taken.length === 0,
     globalNoDevflash: !/devflash/.test(glob),
@@ -105,7 +110,7 @@ export default async function (h) {
   const READ = 'string rows = SwitchRowRules.positionsArg(k => Preferences.Default.Get(k, NetPauseFlags.rowAbsent(k)));';
   const iDecl = pf.indexOf(READ);
   const SEND = 'Utils.sendUiCommand(this, "window.setFlagsDevSafety", SafetyRules.devFlagsArg(xi, xs, xp, xc, xh, xw), rows);';
-  const pushes = [...new Set([...DP.matchAll(/sendUiCommand\(this, "([^"]+)"/g)].map((m) => m[1]))].sort();
+  const pushes = [...new Set([...(rd('Spixi/Pages/Dev/DevPage.xaml.cs') + DP).matchAll(/sendUiCommand\(this, "([^"]+)"/g)].map((m) => m[1]))].sort();
   const c4 = {
     read: iDecl > 0 && count(pf, 'string rows =') === 1 && count(DP, 'SwitchRowRules.positionsArg(') === 1,
     secondArg: count(pf, SEND) === 1 && pf.indexOf('string rows =') > 0 && pf.indexOf(SEND) > pf.indexOf('string rows =') && count(DP, '"window.setFlagsDevSafety"') === 1,

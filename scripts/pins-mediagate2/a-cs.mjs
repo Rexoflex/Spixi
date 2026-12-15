@@ -38,7 +38,7 @@
  *   k4 one door   — over every C# file of Spixi/: onMediaWordChanged is named in the two partials only (declared once,
  *                   called once; the chat partial's two hits are its declaration and the text of its own failure log); the switches MediaWordFlags.SettingsWord / .Resend are read in the Settings partial only,
  *                   once each; MediaWordFlags and its two key literals are named only in SpixiFlags.cs, the Settings partial
- *                   and the Developer rows' two files (SwitchRowRules.cs, DevPage.xaml.cs, when they exist); the copy is
+ *                   and the Developer rows' two files (SwitchRowRules.cs, DevPage.xaml.cs, DevPage.Dev.cs, when they exist); the copy is
  *                   assigned only in LaunchPage.xaml.cs and the Settings partial, once each; the Settings partial and the
  *                   chat partial hold exactly one "setCaps" literal each (the Settings one inside resendSettingsWord).
  *   k5 block      — the MediaWordFlags class follows MediaAutoFlags directly: its two keys; read() makes three reads
@@ -79,7 +79,7 @@ import { norm, bodyOf, exprOf } from '../pins-imgurl/b-page.mjs';
 export const SP_F = 'Spixi/Pages/Settings/SettingsPage.xaml.cs', SPW_F = 'Spixi/Pages/Settings/SettingsPage.MediaWord.cs';
 export const SCP_F = 'Spixi/Pages/Chat/SingleChatPage.xaml.cs', SCW_F = 'Spixi/Pages/Chat/SingleChatPage.MediaWord.cs';
 export const FLAGS_F = 'Spixi/Utils/SpixiFlags.cs', LAUNCH_F = 'Spixi/Pages/Launch/LaunchPage.xaml.cs', SAD_F = 'Spixi/Meta/SAutoDownload.cs';
-const DEV_FILES = ['Spixi/Pages/Dev/DevPage.xaml.cs', 'Spixi/Utils/SwitchRowRules.cs'];   // the Developer rows may name the keys
+const DEV_FILES = ['Spixi/Pages/Dev/DevPage.xaml.cs', 'Spixi/Pages/Dev/DevPage.Dev.cs', 'Spixi/Utils/SwitchRowRules.cs'];   // the Developer rows may name the keys
 const SP_MAX = 2286, SCP_MAX = 10685;
 
 const SEND = 'caps += mediaWordCap(); Utils.sendUiCommand(this, "setCaps", caps);';

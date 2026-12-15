@@ -12,6 +12,7 @@
  *   · SOURCE: the hosts wire the moments (app · pay · autodl · offline); the native payment confirm is untouched
  * Deliberate breaks (S17 report): an outline secondary → the sheet clause fails; drop `noteMomentCard` from the update card
  * → the home clause fails; let the app-id test accept anything → the client clause fails (an app id with a space is asked). */
+import { flagSwitchOk } from '../pins-s1devscreen/kit.mjs';   // the switch table of DevPage.Dev.cs
 import { dKit } from '../pins-s10/d-kit.mjs';
 export default async function (h) {
   const { ok, sleep, readFileSync, join, root, stripCode } = h;
@@ -279,7 +280,7 @@ export default async function (h) {
       restoreConsumes: /eligible = !\(page is HomePage\) \? S17MomentRules\.Eligible\.Wait\s*: \(BackupPage\.lastBackupTimestamp\(\) > 0 \? S17MomentRules\.Eligible\.Consume : S17MomentRules\.Eligible\.Yes\);/.test(smom)   // #46 r2: never keyed on the nudge stamp
         && /#if IOS \|\| MACCATALYST[\s\S]{0,300}if \(st == PermissionStatus\.Denied\) return S17MomentRules\.Eligible\.Consume;/.test(smom),
       micWindows: /#if WINDOWS\s*if \(AppInfo\.Current\.PackagingModel == AppPackagingModel\.Unpackaged\) return S17MomentRules\.Eligible\.Consume;/.test(smom),
-      flag: /S17Moments = S16PassRules\.effectiveFlag\(dev, sm\);/.test(cs('Spixi/Utils/SpixiFlags.cs')) && /ixian:devflash:s17m:/.test(cs('Spixi/Pages/Dev/DevPage.xaml.cs')),
+      flag: /S17Moments = S16PassRules\.effectiveFlag\(dev, sm\);/.test(cs('Spixi/Utils/SpixiFlags.cs')) && flagSwitchOk(cs('Spixi/Pages/Dev/DevPage.Dev.cs'), 's17m', 'S17MomentsKey'),
       csh: /S17MomentRules\.cs/.test(rd('scripts/csh/csh.csproj')),
       css: /\.c-moment__art \{[^}]*margin-inline: calc\(-1 \* var\(--spacing-16\)\)/.test(rd('src/styles/components/moment-sheet.css')) && /\.c-sheet\.c-moment__sheet \{ padding-top: 0; \}/.test(rd('src/styles/components/moment-sheet.css'))
         && /prefers-reduced-motion: reduce[\s\S]*\.il \.il-mo-ring \{ stroke-dashoffset: 0; \}/.test(rd('src/styles/components/illo.css')),

@@ -478,7 +478,7 @@ export default async function (h) {
   const TAIL = PHOTO_LINE + ' DefaultAppLockOn = S16PassRules.effectiveFlag(dev, da); DefaultPayConfirmOn = S16PassRules.effectiveFlag(dev, dp); '
     + 'LockDelayOneMinute = S16PassRules.effectiveFlag(dev, dl); Logging.info(DefaultsRules.flagsLine(DefaultAppLockOn, DefaultPayConfirmOn, LockDelayOneMinute)); readPhoto1b(); readFixb4(); }';   // ★ fixb4 re-base (2026-11-22): + `readFixb4();` directly after `readPhoto1b();` (pins-fixb4/b-defaults d1)
   /* ★ merge defaultsb x photo1b (2026-11-22): the defaultsb group is now followed by EXACTLY the one statement `readPhoto1b();` (photo1b's own block call; its comment is masked) — the very last statement of init; nothing between, nothing after */
-  const devPage = mask(text('Spixi/Pages/Dev/DevPage.xaml.cs'));
+  const devPage = mask(text('Spixi/Pages/Dev/DevPage.xaml.cs')) + mask(text('Spixi/Pages/Dev/DevPage.Dev.cs'));
   const lineAt = fCode.indexOf('Logging.info(DefaultsRules.flagsLine(');
   const d11 = {
     found: init.length > 0 && iTry > 0 && iCatch > iTry,

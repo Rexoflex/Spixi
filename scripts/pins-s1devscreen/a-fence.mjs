@@ -4,14 +4,14 @@
  *   b page     Spixi/Pages/Dev/DevPage.xaml.cs (the store path) names no developer verb, push, key or store write; it keeps
  *              `ixian:sendlog`, the dev-mode test before File.Copy in onSendLog (whole body by hash) and the try / catch round the log copy.
  *   c hooks    the two partial methods stand in the page with no body, each called once: onNavigatingDev after the tests of onload,
- *              sendlog and back and before the `file:` test (the body of onNavigating is held whole), onLoadDev between setCaps "sendlog" and the log.
- *              No other file has a body of the two, or sends one of the switch pushes.
+ *              sendlog and back and before the `file:` test (the bodies of onNavigating and onLoad are held whole), onLoadDev between setCaps "sendlog" and the log.
+ *              No other file has a body of the two, or holds the name of a switch push as a string.
  *   d table    FlagSwitches = the eight names with the key that each one's own branch stored before (BASE below), its branch and its
  *              lookup whole; the verb branches of onNavigatingDev in their order, the bare `ixian:devflash:` last.
  *   e shell    the BUILT dev.html, real pushes: after setCaps "sendlog" + setLog only, no card, no switch, and nothing focusable but
  *              Back, the log, Copy log and Send log; after the developer pushes the three cards, their 25 rows and the reset row.
  * LIMITS (source text, a to d): the compiler is not run. That a call of a partial method without a body is removed is the C# language
- *   rule; a member of the page other than onNavigating, onLoad and onSendLog that calls a new unfenced file is not seen; a build that defines SPIXI_DEV_COEXIST by another road is the store gate of Spixi.csproj (pins-s15/d-build); a member or a verb
+ *   rule; a call to a new unfenced file from another member of the page than onNavigating, onLoad and onSendLog (all three held whole) is not seen; a build that defines SPIXI_DEV_COEXIST by another road is the store gate of Spixi.csproj (pins-s15/d-build); a member or a verb
  *   text built at run time, or a store write under another name than Preferences.Default.Set, is not seen by b. The pure rule files
  *   (PerfB1Rules, SwitchRowRules, SafetyRules, S11ChatRules, S17MomentRules) still compile in a store build, so their texts
  *   `ixian:devflash:` and `ixian:devmoments:reset` stay in Spixi.dll with no caller on this page. The verbs are EXECUTED in
@@ -76,10 +76,12 @@ export default async function (h) {
       + 'if (current_url.StartsWith("ixian:onload", StringComparison.Ordinal)) { onLoad(); } else if (current_url.Equals("ixian:sendlog", StringComparison.Ordinal)) { onSendLog(); } '
       + 'else if (current_url.Equals("ixian:back", StringComparison.Ordinal)) { onBack(); } else { onNavigatingDev(current_url); '
       + 'if (current_url.Trim().StartsWith("file:", StringComparison.OrdinalIgnoreCase)) { e.Cancel = false; return; } } e.Cancel = true; }',
-    loadPlace: norm(load).startsWith('{ Utils.sendUiCommand(this, "setCaps", "sendlog"); onLoadDev(); string srcLogPath')
-      && norm(load).endsWith('Utils.sendUiCommand(this, "setLog", logContents); updateScreen(); }'),
+    loadWhole: norm(load) === '{ Utils.sendUiCommand(this, "setCaps", "sendlog"); onLoadDev(); string srcLogPath = Path.Combine(Config.spixiUserFolder, "ixian.log"); '
+      + 'string destLogPath = Path.Combine(Config.spixiUserFolder, "ixian.log.tmp"); string logContents = ""; try { if (File.Exists(destLogPath)) { File.Delete(destLogPath); } '
+      + 'File.Copy(srcLogPath, destLogPath); logContents = File.ReadAllText(destLogPath); File.Delete(destLogPath); } catch (Exception ex) '
+      + '{ Logging.warn("DevPage: log read failed: " + ex.GetType().Name); } Utils.sendUiCommand(this, "setLog", logContents); updateScreen(); }',
     bodiesFenced: bodies.join() === DEV_F,
-    pushesFenced: files.filter(([, t]) => /"window\.set(?:FlagsDev|FlashDev|ContainerDev)/.test(t)).map(([f]) => f).join() === DEV_F,
+    pushesFenced: files.filter(([, t]) => /"(?:window\.)?set(?:FlagsDev|FlashDev|ContainerDev)/.test(t)).map(([f]) => f).join() === DEV_F,
   });
 
   /* d */
@@ -89,7 +91,8 @@ export default async function (h) {
   const at = ORDER.map((s) => dev.indexOf(s));
   const rules = Object.fromEntries(BASE.map(([n, k]) => [n, Object.keys(flagSwitch(D, n, k))]).filter(([, v]) => v.length));
   row('d', 'the table: the eight names with the key of the base, one branch, the flash verb last' + (Object.keys(rules).length ? ' ' + JSON.stringify(rules) : ''), {
-    pairs: JSON.stringify(tableOf(D)) === JSON.stringify(BASE),
+    pairs: JSON.stringify(tableOf(D)) === JSON.stringify(BASE)
+      && norm(block(D, 'private static readonly (string Name, string Key)[] FlagSwitches =')) === '{ ' + BASE.map(([n, k]) => '("' + n + '", SpixiFlags.' + k + ')').join(', ') + ' }',
     rule: Object.keys(rules).length === 0,
     order: at.every((i, k) => i > 0 && (k === 0 || i > at[k - 1])) && (dev.match(/\belse if \(/g) || []).length === ORDER.length - 1,
     loadOrder: norm(block(D, 'partial void onLoadDev()')) === '{ pushFlashDev(); pushContainerDev(); pushFlagsDev(); Utils.sendUiCommand(this, "setCaps", "devmoments"); }',

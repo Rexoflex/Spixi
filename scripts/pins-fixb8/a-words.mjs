@@ -7,7 +7,7 @@
  *                dialect: the table row is a bold-led bullet).
  *   w3 built   — the three policy texts and the new sentence of the held summary stand once each in the packaged bundle
  *                (Spixi/Resources/Raw/html/spixi.bundle.js) and in the demo bundle (src/demo/spixi.iife.js).
- *   w4 old     — the three old sentences stand in none of the five files.
+ *   w4 old     — the four old sentences stand in none of the five files.
  * LIMITS: text only. Whether the words are true of the C# is the review's check, not this pin's; another sentence elsewhere in the
  *   policy that names a switch in other words is not seen.
  * Deliberate breaks (#802): scripts/pins-fixb8/breaks-a.mjs. */
@@ -17,11 +17,11 @@ const POLICY = 'docs/legal/privacy-policy.md', BAKED = 'src/components/legal-doc
 const SHELL = 'Spixi/Resources/Raw/html/spixi.bundle.js', DEMO = 'src/demo/spixi.iife.js';
 const HEAD = '**Last updated: 15 December 2026** · Supersedes the version of 07 December 2025.';
 const PARA = "**Turning it off.** The Android and iOS apps have no switch for push in this version: they use OneSignal for every account. To stop push notifications, turn off notifications for Spixi in your phone's settings. Your phone then shows no notifications from Spixi, and you see new messages when you open the app. This does not stop the app's connection to OneSignal, and it does not delete the record OneSignal already holds; only their processes can delete it.";
-const CELL = "for as long as the installation is active; removed when you uninstall or turn off notifications for Spixi in your phone's settings";
+const CELL = "for as long as the installation is active, and then until OneSignal's processes delete it";
 /* the held summary as it stands between the quotes of its constant (raw: `\n` and `\'` are two characters) */
 const HELD_NEW = String.raw`To stop push notifications, turn off notifications for Spixi in your phone\'s settings.`;
 const HELD = String.raw`No phone number or email is required. Your messages stay on your device, and IXI Labs cannot read your message history or access your wallet keys.\n\nOn Android and iOS, notification delivery uses OneSignal, a push provider: a push token and your IP address reach it. ${HELD_NEW} The desktop app uses no push provider.\n\nThe full Privacy Policy is provided in English only.`;
-const OLD = ['is a real opt-out', 'You can turn this off in Settings → Notifications', 'or disable notifications'];
+const OLD = ['is a real opt-out', 'You can turn this off in Settings → Notifications', 'or disable notifications', 'removed when you uninstall or turn off notifications'];
 
 export default async function ({ ok, root, readFileSync, join }) {
   const rd = (f) => String(readFileSync(join(root, f), 'utf8'));
@@ -46,7 +46,7 @@ export default async function ({ ok, root, readFileSync, join }) {
     ...keyed('shell', built(files[SHELL])), ...keyed('demo', built(files[DEMO])),
   });
   const clean = (f) => OLD.every((s) => !files[f].includes(s));
-  row('w4', 'the old sentences of the switch stand in none of the policy, the baked file, launch-shell.js and the two bundles', {
+  row('w4', 'the old sentences stand in none of the policy, the baked file, launch-shell.js and the two bundles', {
     policy: clean(POLICY), baked: clean(BAKED), launch: clean(LAUNCH), shell: clean(SHELL), demo: clean(DEMO),
   });
 }

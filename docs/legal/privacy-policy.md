@@ -198,7 +198,7 @@ OneSignal and some infrastructure providers are located outside the EEA, princip
 | data | kept for |
 |---|---|
 | Encrypted messages awaiting an offline recipient | deleted automatically as soon as the recipient fetches them; if never fetched, **discarded after 30 days** |
-| Push tokens at OneSignal | for as long as the installation is active; removed when you uninstall or turn off notifications for Spixi in your phone's settings |
+| Push tokens at OneSignal | for as long as the installation is active, and then until OneSignal's processes delete it |
 | Website log and analytics data | per our analytics provider's configured retention |
 | Support correspondence | as long as needed to resolve your matter and for a reasonable period afterwards |
 | Your messages, contacts and keys | **on your device only, for as long as you keep them.** Deleting the app deletes them |

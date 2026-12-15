@@ -2,7 +2,7 @@
 
 ## 0 · State
 - `work/fixb8` on `redesign/frontend` @ `595f9c18` (pull request 44, train 7). No C# change, no bridge change, no switch. DECISIONS #2501–#2504 · L407 · no packet.
-- Numbers: @@NUMBERS@@
+- Numbers: smoke on `799bb0c`: 8,322 rows (= 8,318 + 4 `pins-fixb8/a-words`), 8,321 pass + 1 hashed value re-based after it (`pins-on1/ring-geometry.json` for `launch-shell.js`, the geometry the same; `pins-on1/d-look` green alone) · CSH **1315** (pass=1315 fail=0) · both `--check` gates and `build-legal-docs --check` · `cs-syntax-check` · `size-check` PASS (app C# +0, `src/**` code +0, switches 65) · `gate-diff` over `0152059d..HEAD`: `:967` row found, MISSING 0 · breaks: `pins-fixb8/breaks-a` 20/20, `pins-renewkeys/breaks-a` 152/153 (f8, f9 red as planned; `d4` is not red, and it is the same on the base: § 5).
 
 ## 1 · What is in
 | Item | Files | Row |
@@ -31,6 +31,7 @@
 - Damir: the question on § 11 of the policy (§ 2).
 - The next walk takes the three cards of `docs/walk-fixb8.md` (W-POLICY, A-POLICY; I-POLICY on the Apple walk).
 - The main chat: the gate document's `fixb7` row "⚠ OPEN … the in-app privacy policy" (`docs/security-handover-gate.md:2913`, and the tails of `:2911`, `:2912`) is answered by #2501 but still says OPEN. Not changed here: the prompt gives this batch one new row in that file. Close it in the next docs change, before the handover.
+- The next script batch: break `d4` of `pins-renewkeys/breaks-a.mjs` is a miss of train 7, not of this batch (not red on `595f9c18` too). Train 7 moved the refused widths of `a-card` a13 to 10 and 12 digits; the break still lets 9 in. Fix: `parts.length === 9` → `10` and its why.
 
 ## 6 · Lesson
 - L407 — "no limit, no expiry" is proven by every place that removes the item, in both repos, not by the loop alone.

@@ -825,7 +825,7 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2464 | 🟡 The start rule: a STORED Off is opted in again through the existing On path; `pins-pushoff/a-cs` re-based for it. |
 | #2465 | The scanner opens with no "Allow camera" card when the camera was allowed before; 2 s → the card, never scanning (🟡 the held latch). |
 | #2466 | The CodeQL line of `pins-pushoff/a-cs.mjs:259`: the file's `count` helper; rule unchanged. |
-| #2467 | ⏳ Damir: the legal texts still describe the OneSignal row (release blocker G-PRIVACY-ROW). |
+| #2467 | Answered (rulings 2481 / 2486, built by #2501): the legal texts described the OneSignal row (G-PRIVACY-ROW). |
 | #2468 | Size, gates, smoke (8,298 rows on `75160da`; one pin re-based after it). |
 | #2469 | The #46 verdict: CLEAN at round 2 (the code). |
 | #2470 | Session "Fix batch 7" — the record. |
@@ -837,3 +837,11 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2494 | The resolutions (both blocks, both init lines, `openfail` tenth, `pushrow` eleventh, one new line) and the values re-based once (handoff § 2). |
 | #2495 | The walk: ONE sheet `docs/walk-train7.md` = the page "Spixi walk — train 7" (32 cards); the folded set-up; the order dependencies. |
 | #2496 | The rulings the train holds (1979 (2), 2403 (3), 2474, 2478) and the record. |
+
+### Fix batch 8 (`fixb8`, 2026-12-15, #2501–#2504, L407, no packet) — the privacy words, two CI findings, one Core ask
+| Row | Rule |
+|---|---|
+| #2501 | The privacy policy (head line, § 4.4, § 11) and the held summary name no OneSignal switch: Damir's words, held by `pins-fixb8/a-words` (answers #2467). |
+| #2502 | `namesKey` of `pins-renewkeys/b-cs` reads each `OnKey` with its qualifier (no `replace`; the rule unchanged); the gate row of the count's stray delete. |
+| #2503 | Core ask OPENFAIL-5: a limit of tries or a back-off; Core's only limit is the age, 5 days. |
+| #2504 | The rulings the batch holds (2478, 2479, 2481, 2484 (1), 2485–2488). |

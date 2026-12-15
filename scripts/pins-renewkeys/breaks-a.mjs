@@ -18,7 +18,7 @@
  * BEFORE THE FIRST RUN: b-cs.mjs HOME_BASE_SHA must be filled (the SHA-256 of the base HomePage.xaml.cs, see its head); with the empty
  *   value the key b2.baseFile is red in the CONTROL, and the control fails.
  * LIMITS: the break set is the one written here; a regression nobody wrote here is not covered. The red sets were first TRACED by reading the
- *   component and the C# text, then OBSERVED: the full run of 151 breaks (the control first) is `BREAKS: 151/151 red for exactly their reason` (observed after round 3)
+ *   component and the C# text, then OBSERVED: the full run of 151 breaks (the control first) is `BREAKS: 151/151 red for exactly their reason` (observed after round 3; 153 with f8 and f9 of fixb8)
  *   (round 1 of the #46: 108 + the break of every new member, S1-S8 of the readers and the page offer; a wrong prediction was corrected, a pin
  *   hole closed: c10 / c11 by the fallback texts of a1, y6 by the focus of a6; k10, the null-address check of tryStart, was dropped: takeOffer
  *   already refuses a null or empty address, so the mutation is equivalent). A break that turns several rows red says so in `red`, with the reason in
@@ -376,6 +376,12 @@ const BREAKS = [
     /* honesttick round 1 fix: the pair is no longer the last; namedTwoFiles is red again (the file no longer names AddAgainFlags.OnKey) */
     find: '("addagain", AddAgainFlags.OnKey),', replace: '("addagain", "flagAddAgain"),',
     red: { b5: ['keyOnce', 'namedTwoFiles', 'rowsEnd'] } },
+  { id: 'f8', kind: 'pins', pins: B, file: 'Spixi/Utils/OpenFail.cs', why: 'a third file names the key by a bare OnKey after X.Y.OnKey (only the bare one counts)',
+    find: 'internal static class OpenFail\n{', replace: 'internal static class OpenFail\n{\n    private static string zz() => X.Y.OnKey + OnKey;',
+    red: { b5: ['namedTwoFiles'] } },
+  { id: 'f9', kind: 'pins', pins: B, file: 'Spixi/Utils/OpenFail.cs', why: 'a third file names the key by a bare OnKey before Other . OnKey (only the bare one counts)',
+    find: 'internal static class OpenFail\n{', replace: 'internal static class OpenFail\n{\n    private static string zz() => OnKey + Other . OnKey;',
+    red: { b5: ['namedTwoFiles'] } },
 
   /* ===== the frozen bridge and the word (b-cs b1, b6) ===== */
   { id: 'q1', kind: 'pins', pins: B, file: BC, why: 'the bridge contract holds one verb more (198)',

@@ -266,9 +266,9 @@ export default async function (h) {
   const code = Object.fromEntries(cs.map((f) => [f, rd(f)]));
   const withLit = cs.filter((f) => code[f].includes('"flagAddAgain"')).sort();
   /* honesttick round 1 fix: the new OpenFailFlags.OnKey must not satisfy this row. A file names the key by `AddAgainFlags . OnKey` (qualified, white space allowed) or by a bare `OnKey`; a bare
-     `OnKey` counts in SpixiFlags.cs only INSIDE the AddAgainFlags block (`afl`), and in another file only when it is not the tail of another qualifier (`Other.OnKey` is cut out first). */
+     `OnKey` counts in SpixiFlags.cs only INSIDE the AddAgainFlags block (`afl`), and in another file only when it is not the tail of another qualifier (`Other.OnKey`; each match is read with its qualifier). */
   const namesKey = (f) => /\bAddAgainFlags\s*\.\s*OnKey\b/.test(code[f])
-    || (f === SF_F ? /\bOnKey\b/.test(afl) : /\bOnKey\b/.test(code[f].replace(/\b(?!AddAgainFlags\b)\w+\s*\.\s*OnKey\b/g, '')));
+    || (f === SF_F ? /\bOnKey\b/.test(afl) : [...code[f].matchAll(/\b(\w+)\s*\.\s*OnKey\b|\bOnKey\b/g)].some((m) => m[1] === undefined || m[1] === 'AddAgainFlags'));
   const withName = cs.filter(namesKey).sort();
   const writers = cs.filter((f) => /\b(?:Set|Remove)\s*\([^;]*(?:\bOnKey\b|"flagAddAgain")/.test(code[f])).sort();
   const rowsText = norm((/Rows = \{([\s\S]*?)\};/.exec(RU) || ['', ''])[1]);

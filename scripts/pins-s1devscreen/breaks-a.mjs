@@ -21,6 +21,7 @@ const SRC = 'src/shells/dev.html', BUILT = 'Spixi/Resources/Raw/html/dev.html';
 const PINS = ['pins-s1devscreen/a-fence'];
 const P = (id, file, why, find, replace, red) => ({ id, kind: 'pins', file, why, find, replace, red });
 const C = (id, why, find, replace, red) => ({ id, kind: 'csh', file: DEV_F, why, find, replace, red });
+const HOOK = '            onNavigatingDev(current_url);   // no developer verb starts like a verb of the chain below\n';
 const TAIL = '    }\n}\n#endif\n';
 const GATE = 'if (Preferences.Default.Get("devMode", false) && S16PassRules.parseFlagTail(flagTail, out int value))';
 const S17 = '("s17m", SpixiFlags.S17MomentsKey),\n            ("s17", SpixiFlags.S17BridgeKey)', S17X = '("s17m", SpixiFlags.S17BridgeKey),\n            ("s17", SpixiFlags.S17MomentsKey)';
@@ -33,15 +34,15 @@ const BREAKS = [
   P('a3', DEV_F, 'an #else leg that a store build compiles', TAIL, '    }\n}\n#else\nnamespace SPIXI { public partial class DevPage { } }\n#endif\n', { a: ['noStoreLine', 'oneFence'] }),
   P('a4', DEV_F, 'a wider fence symbol', '#if SPIXI_DEV_COEXIST\n', '#if SPIXI_DEV_COEXIST || WINDOWS\n', { a: ['first', 'noStoreLine'] }),
   /* b: the store path */
-  P('b1', PAGE_F, 'a switch verb back in the page', '                onNavigatingDev(current_url);\n',
-    '                onNavigatingDev(current_url);\n                if (current_url.StartsWith("ixian:devflash:s17:0", StringComparison.Ordinal)) Preferences.Default.Set(SpixiFlags.S17BridgeKey, 0);\n', { b: ['noDevText'], c: ['navWhole'] }),
+  P('b1', PAGE_F, 'a switch verb back in the page', HOOK,
+    HOOK + '            if (current_url.StartsWith("ixian:devflash:s17:0", StringComparison.Ordinal)) Preferences.Default.Set(SpixiFlags.S17BridgeKey, 0);\n', { b: ['noDevText'], c: ['navWhole'] }),
   P('b2', PAGE_F, 'Send log without the dev-mode test', 'if (!S15SecRules.devLogExportAllowed(Preferences.Default.Get("devMode", false)))', 'if (Config.spixiUserFolder == null)', { b: ['devModeFirst', 'sendLogIsBase'] }),
   P('b3', PAGE_F, 'a log copy before the dev-mode test', '                if (!S15SecRules.devLogExportAllowed(', '                File.Copy("a", "b", true);\n                if (!S15SecRules.devLogExportAllowed(', { b: ['devModeFirst', 'oneCopyEach', 'sendLogIsBase'] }),
   P('b4', PAGE_F, 'a locked log throws again', 'Logging.warn("DevPage: log read failed: " + ex.GetType().Name);', 'throw;', { b: ['logCopyCaught'], c: ['loadWhole'] }),
   P('b5', PAGE_F, 'the Send log verb matched as a prefix', 'current_url.Equals("ixian:sendlog", StringComparison.Ordinal)', 'current_url.StartsWith("ixian:sendlog", StringComparison.Ordinal)', { b: ['sendlogVerb'], c: ['navWhole'] }),
   P('b6', PAGE_F, 'a switch road through a new unfenced file', 'else if (current_url.Equals("ixian:back"', 'else if (StoreSwitches.handle(current_url))\n            {\n            }\n            else if (current_url.Equals("ixian:back"', { c: ['navWhole'] }),
   /* c: the two hooks */
-  P('c1', PAGE_F, 'the verb hook is not called', '                onNavigatingDev(current_url);\n', '', { c: ['calledOnce', 'navWhole'] }),
+  P('c1', PAGE_F, 'the verb hook is not called', HOOK, '', { c: ['calledOnce', 'navWhole'] }),
   P('c2', PAGE_F, 'a body in the page (a store build then has the method)', 'partial void onLoadDev();', 'partial void onLoadDev() { }', { c: ['bodiesFenced', 'declared'] }),
   P('c3', PAGE_F, 'the developer pushes before setCaps "sendlog"', 'Utils.sendUiCommand(this, "setCaps", "sendlog");\n            onLoadDev();', 'onLoadDev();\n            Utils.sendUiCommand(this, "setCaps", "sendlog");', { c: ['loadWhole'] }),
   P('c4', PAGE_F, 'every URL may navigate, not only a local file', 'if (current_url.Trim().StartsWith("file:", StringComparison.OrdinalIgnoreCase))', 'if (current_url.Trim().Length > 0)', { c: ['navWhole'] }),

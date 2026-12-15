@@ -31,8 +31,9 @@
  *   ten (c2 now also checks the two openfail verbs); every rule is unchanged.
  * train7 re-base: eleven rows ("pushrow", PushRowFlags.OnKey of fixb7 eleventh, after openfail): the names, the keys and the pair
  *   count take eleven; every rule is unchanged.
- * s1devscreen re-base: the branches stand in DevPage.Dev.cs (onNavigatingDev) and eight names in its table FlagSwitches; c2 reads the
- *   page's own tests, the table and the branches above this one: 12 different prefixes as before (one stood twice); every rule is unchanged.
+ * s1devscreen re-base: the branches stand in DevPage.Dev.cs (onNavigatingDev) and eight names in its table FlagSwitches; c2 reads ALL
+ *   tests of the page's own chain (they run after the hook; a superset of what runs before), the table and the branches above this one:
+ *   at least the 12 different prefixes of before (one stood twice); every rule is unchanged.
  * Deliberate breaks (#802): scripts/pins-mediagate2/breaks-b.mjs. */
 import { tableOf } from '../pins-s1devscreen/kit.mjs';   // the switch table of DevPage.Dev.cs
 export default async function (h) {
@@ -82,7 +83,7 @@ export default async function (h) {
   const lits = (t) => [...t.matchAll(/\.(?:StartsWith|Equals)\("([^"]*)"/g)].map((m) => m[1]);
   const page = body(rd('Spixi/Pages/Dev/DevPage.xaml.cs'), 'private void onNavigating(object sender, WebNavigatingEventArgs e)');
   const nav = body(DP, 'partial void onNavigatingDev(string current_url)');
-  const navAbove = page.slice(0, Math.max(page.indexOf('onNavigatingDev(current_url);'), 0)) + nav.slice(0, Math.max(nav.indexOf(SIG), 0));
+  const navAbove = page + nav.slice(0, Math.max(nav.indexOf(SIG), 0));
   const SCP = rd('Spixi/Utils/SpixiContentPage.cs');
   const glob = body(SCP, 'protected bool onNavigatingGlobal(string url)');
   const tableNames = (f) => { const m = /DevSwitchNames = \{ ([^}]*) \};/.exec(rd(f)); return m ? [...m[1].matchAll(/"([a-z0-9]+)"/g)].map((x) => 'ixian:devflash:' + x[1] + ':') : []; };

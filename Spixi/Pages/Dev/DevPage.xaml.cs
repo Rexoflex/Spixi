@@ -56,6 +56,8 @@ namespace SPIXI
                 return;
             }
 
+            onNavigatingDev(current_url);   // no developer verb starts like a verb of the chain below
+
             if (current_url.StartsWith("ixian:onload", StringComparison.Ordinal))
             {
                 onLoad();
@@ -73,15 +75,11 @@ namespace SPIXI
             {
                 onBack();
             }
-            else
+            else if (current_url.Trim().StartsWith("file:", StringComparison.OrdinalIgnoreCase))
             {
-                onNavigatingDev(current_url);
-                if (current_url.Trim().StartsWith("file:", StringComparison.OrdinalIgnoreCase))
-                {
-                    // allow normal navigation only for local files
-                    e.Cancel = false;
-                    return;
-                }
+                // allow normal navigation only for local files
+                e.Cancel = false;
+                return;
             }
             e.Cancel = true;
         }

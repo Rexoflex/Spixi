@@ -3,8 +3,9 @@
  *              #else / #elif at that level; size-lib counts no store line but directives.
  *   b page     Spixi/Pages/Dev/DevPage.xaml.cs (the store path) names no developer verb, push, key or store write; it keeps
  *              `ixian:sendlog`, the dev-mode test before File.Copy in onSendLog (whole body by hash) and the try / catch round the log copy.
- *   c hooks    the two partial methods stand in the page with no body, each called once: onNavigatingDev after the tests of onload,
- *              sendlog and back and before the `file:` test (the bodies of onNavigating and onLoad are held whole), onLoadDev between setCaps "sendlog" and the log.
+ *   c hooks    the two partial methods stand in the page with no body, each called once: onNavigatingDev after onNavigatingGlobal and before
+ *              the chain of the page's own tests (onload, sendlog, back, `file:`), onLoadDev between setCaps "sendlog" and the log; the bodies of
+ *              onNavigating and onLoad are held whole.
  *              No other file has a body of the two, or holds the name of a switch push as a string.
  *   d table    FlagSwitches = the eight names with the key that each one's own branch stored before (BASE below), its branch and its
  *              lookup whole; the verb branches of onNavigatingDev in their order, the bare `ixian:devflash:` last.
@@ -72,10 +73,10 @@ export default async function (h) {
   row('c', 'the two partial methods: no body in the page, one call each at its place, the bodies only in ' + DEV_F, {
     declared: count(P, 'partial void onNavigatingDev(string current_url);') === 1 && count(P, 'partial void onLoadDev();') === 1,
     calledOnce: count(P, 'onNavigatingDev(') === 2 && count(P, 'onLoadDev(') === 2,
-    navWhole: nav === '{ string current_url = HttpUtility.UrlDecode(e.Url); e.Cancel = true; if (onNavigatingGlobal(current_url)) { return; } '
+    navWhole: nav === '{ string current_url = HttpUtility.UrlDecode(e.Url); e.Cancel = true; if (onNavigatingGlobal(current_url)) { return; } onNavigatingDev(current_url); '
       + 'if (current_url.StartsWith("ixian:onload", StringComparison.Ordinal)) { onLoad(); } else if (current_url.Equals("ixian:sendlog", StringComparison.Ordinal)) { onSendLog(); } '
-      + 'else if (current_url.Equals("ixian:back", StringComparison.Ordinal)) { onBack(); } else { onNavigatingDev(current_url); '
-      + 'if (current_url.Trim().StartsWith("file:", StringComparison.OrdinalIgnoreCase)) { e.Cancel = false; return; } } e.Cancel = true; }',
+      + 'else if (current_url.Equals("ixian:back", StringComparison.Ordinal)) { onBack(); } '
+      + 'else if (current_url.Trim().StartsWith("file:", StringComparison.OrdinalIgnoreCase)) { e.Cancel = false; return; } e.Cancel = true; }',
     loadWhole: norm(load) === '{ Utils.sendUiCommand(this, "setCaps", "sendlog"); onLoadDev(); string srcLogPath = Path.Combine(Config.spixiUserFolder, "ixian.log"); '
       + 'string destLogPath = Path.Combine(Config.spixiUserFolder, "ixian.log.tmp"); string logContents = ""; try { if (File.Exists(destLogPath)) { File.Delete(destLogPath); } '
       + 'File.Copy(srcLogPath, destLogPath); logContents = File.ReadAllText(destLogPath); File.Delete(destLogPath); } catch (Exception ex) '

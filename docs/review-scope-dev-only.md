@@ -12,6 +12,7 @@ Scope: every `Spixi/**/*.cs` file that `isAppCs` of the lib accepts (it leaves o
 
 | File | Code lines | Store lines | What it is |
 |---|---|---|---|
+| `Spixi/Pages/Dev/DevPage.Dev.cs` | 216 | 4 | The switch verbs, the probe verbs and their pushes of the Developer screen (the page file keeps the log and Send log). |
 | `Spixi/Utils/ColdStartRules.cs` | 124 | 2 | The pure half of the developer cold-start marks (`[P1] cold <token> t=<ms>`). |
 | `Spixi/Utils/DevLogTail.cs` | 118 | 4 | Mirrors Core's `ixian.log` file to logcat on Android developer builds. |
 | `Spixi/Utils/MemProbe.cs` | 54 | 4 | The memory readings of the adb script: the `memtag` intent extra logs one `[P1] mem` line. |

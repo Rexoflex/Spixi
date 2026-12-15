@@ -56,7 +56,7 @@ const BREAKS = [
   P('d5', DEV_F, 'one more devflash branch before the switch rows', 'else if (SwitchRowRules.devSwitchVerb(', 'else if (current_url.StartsWith("ixian:devflash:m", StringComparison.Ordinal))\n            {\n            }\n            else if (SwitchRowRules.devSwitchVerb(', { d: ['order'] }),
   P('d6', DEV_F, 'the reset row is declared before the flags', '            pushFlagsDev();\n            Utils.sendUiCommand(this, "setCaps", "devmoments");', '            Utils.sendUiCommand(this, "setCaps", "devmoments");\n            pushFlagsDev();', { d: ['loadOrder'] }),
   P('d7', DEV_F, 'a ninth name with the key of another class', '("mediagate", SpixiFlags.MediaInputGateKey) }', '("mediagate", SpixiFlags.MediaInputGateKey),\n            ("netpause", AddAgainFlags.OnKey) }', { d: ['pairs'] }),
-  P('d8', DEV_F, 'a ninth name with a computed key', '("mediagate", SpixiFlags.MediaInputGateKey) }', '("mediagate", SpixiFlags.MediaInputGateKey),\n            ("netpause", string.Concat("flag", "NetPause")) }', { d: ['pairs'] }),
+  P('d8', DEV_F, 'a ninth name with a computed key', '("mediagate", SpixiFlags.MediaInputGateKey) }', '("mediagate", SpixiFlags.MediaInputGateKey),\n            ("netpause", nameof(AddAgainFlags.OnKey)) }', { d: ['pairs'] }),
   /* e: the built shell */
   P('e1', SRC, 'the flag card shows before C# sends a position', 'let flagsDev = null;', 'let flagsDev = [true, true];', { e1: ['noCard', 'noSwitch', 'onlyFour', 'verbs'] }),
   P('e2', SRC, 'the Send log button never comes', "if (!had && bridge.cap('sendlog')) buildDev();\n      else if", 'if', { e1: ['onlyFour', 'sendButton', 'verbs'], e2: ['sendStays'] }),

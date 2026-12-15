@@ -21,7 +21,7 @@ export function block(t, sig) {
   return '';
 }
 /* the table as [[name, key], …], in its order: each pair of a plain string and a key without parentheses, of
- * any class (a key of SpixiFlags without its class name). Another form is not read here: a-fence d compares the whole table text. */
+ * any class (a key of SpixiFlags without its class name). Another form is not read, or is read wrongly: a-fence d compares the whole table text. */
 export const tableOf = (t) => [...block(t, 'private static readonly (string Name, string Key)[] FlagSwitches =').matchAll(/\(\s*"([^"]*)"\s*,\s*([^()]*?)\s*\)/g)].map((m) => [m[1], m[2].replace(/^SpixiFlags\./, '')]);
 
 const BRANCH = '{ try { if (Preferences.Default.Get("devMode", false) && S16PassRules.parseFlagTail(flagTail, out int value)) { Preferences.Default.Set(flagKey, value); } } '

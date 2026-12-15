@@ -5,7 +5,7 @@
  *                constant whole, as its line is written (src/components/launch-shell.js).
  *   w2 baked   — the three policy texts stand once in the text that src/components/legal-docs.js exports (evaluated, in the sheet
  *                dialect: the table row is a bold-led bullet).
- *   w3 built   — the § 4.4 paragraph and the new sentence of the held summary stand once in the packaged bundle
+ *   w3 built   — the three policy texts and the new sentence of the held summary stand once each in the packaged bundle
  *                (Spixi/Resources/Raw/html/spixi.bundle.js) and in the demo bundle (src/demo/spixi.iife.js).
  *   w4 old     — the three old sentences stand in none of the five files.
  * LIMITS: text only. Whether the words are true of the C# is the review's check, not this pin's; another sentence elsewhere in the
@@ -40,9 +40,10 @@ export default async function ({ ok, root, readFileSync, join }) {
   row('w2', 'the baked policy (legal-docs.js, evaluated) is live and holds the three policy texts once each', {
     head: baked.startsWith(HEAD + '\n') && count(baked, HEAD) === 1, para: count(baked, '\n' + PARA + '\n') === 1, cell: count(baked, '\n- **Push tokens at OneSignal** — ' + CELL + '\n') === 1,
   });
-  const shell = files[SHELL], demo = files[DEMO];
-  row('w3', 'the packaged bundle and the demo bundle hold the § 4.4 paragraph and the new sentence of the held summary once each', {
-    shellPara: count(shell, PARA) === 1, shellHeld: count(shell, 'reach it. ' + HELD_NEW) === 1, demoPara: count(demo, PARA) === 1, demoHeld: count(demo, 'reach it. ' + HELD_NEW) === 1,
+  const built = (t) => ({ Head: count(t, HEAD) === 1, Para: count(t, PARA) === 1, Cell: count(t, '- **Push tokens at OneSignal** — ' + CELL) === 1, Held: count(t, 'reach it. ' + HELD_NEW) === 1 });
+  const keyed = (name, o) => Object.fromEntries(Object.keys(o).map((k) => [name + k, o[k]]));
+  row('w3', 'the packaged bundle and the demo bundle hold the three policy texts and the new sentence of the held summary once each', {
+    ...keyed('shell', built(files[SHELL])), ...keyed('demo', built(files[DEMO])),
   });
   const clean = (f) => OLD.every((s) => !files[f].includes(s));
   row('w4', 'the old sentences of the switch stand in none of the policy, the baked file, launch-shell.js and the two bundles', {

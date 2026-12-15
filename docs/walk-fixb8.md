@@ -45,5 +45,7 @@ N/A now. Later, on the Apple walk:
 3. Scroll to the heading **4.4 Push notifications, and OneSignal**. Read its last paragraph.
    You should see: It starts with **Turning it off.** The Android and iOS apps have no switch for push in this version: they use OneSignal for every account.
    You should NOT see: the words "Instant delivery via OneSignal".
+4. Close the sheet with the **X**.
+   You should see: The About page is there as before.
 
 Result: Pass / Fail / N/A · note:

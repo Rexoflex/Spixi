@@ -57,7 +57,7 @@ No WebView reaches any of it: every path handed to `shareFile` / `open` is built
 ## Recorded, not fixed (#46 r1)
 - **R3 m-2** Android ≤ 9: an OLD sent row whose stored path is on external storage (the picker handed a physical `/storage/...` path) no longer opens — no `external-*` root. Accepted; walk row.
 - Staged copies live in the app cache until pruned (60 min, or the next start / share after that); the OS may also clear the cache.
-- **MAUI Essentials ships a second FileProvider under its own authority** (Essentials' `Share.RequestAsync(ShareFileRequest)`, used by the Developer › Send log path, `DevPage.xaml.cs:460`). Its roots are the package's, not `provider_paths.xml`; S-4 does not narrow it.
+- **MAUI Essentials ships a second FileProvider under its own authority** (Essentials' `Share.RequestAsync(ShareFileRequest)`, used by the Developer › Send log path, `DevPage.xaml.cs:153`). Its roots are the package's, not `provider_paths.xml`; S-4 does not narrow it.
 - A custom `spixiUserFolder` (`Config.cs:234` `dataFolderPath`, `:246` `spixiUserFolder`) moves Downloads and Sent outside these fixed roots: open then fails closed (nothing opens).
 
 ## Cost

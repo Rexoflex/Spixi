@@ -15,7 +15,7 @@
 - **Unchanged.** Tablets, Windows and Mac build at start as before (`isPhoneDisplay` is false there; the rule defers only for switch ON AND phone display, `EmptyDetailRules.cs:17`). Switch OFF = today's path, and the display is not even read (`phoneForEmptyDetail`, `:590-593`).
 - **The reset.** `removeDetailContent(true)` (`:6355`) disposes the page and rebuilds it only if one existed, or the rule does not defer (`EmptyDetailRules.rebuild`, `:41`; call `:6371`); a deferred page that was never built stays unbuilt. The null-safe readers: the theme collector (`UIHelpers.cs:320` through `add(Page? p)`, `:272`), `reloadDefaultDetail` (`HomePage.xaml.cs:2131`, `?.reload()` at `:2135`), and `getDefaultDetailContent` (`:2126`) construct nothing.
 - **Construction moves in time; nothing else.** The same class, the same document, the same data, only built at the first wide layout (or never, on a device that never gets one). No new timer, no new push, no new log word.
-- **Flag.** Int pref `flagPhoneNoEmptyDetail` (`SpixiFlags.cs:32`, `:102`, `:146`, `:181`), absent = ON, a stored 0 acts only in dev mode; `[FLAGS] … noemptydetail=…`. Dev switch `ixian:devflash:noemptydetail:<0|1>` (`DevPage.xaml.cs:159`).
+- **Flag.** Int pref `flagPhoneNoEmptyDetail` (`SpixiFlags.cs:32`, `:102`, `:146`, `:181`), absent = ON, a stored 0 acts only in dev mode; `[FLAGS] … noemptydetail=…`. Dev switch `ixian:devflash:noemptydetail:<0|1>` (`DevPage.Dev.cs:67`).
 
 ## Files
 `Spixi/Utils/EmptyDetailRules.cs` (new, pure) · `Spixi/Pages/Home/HomePage.xaml.cs:38-40`, `:307-310`, `:565-605`, `:633`, `:6355-6374` · pin `scripts/pins-perfb1/d-empty-detail.mjs` (4 rows: gate, lazy, nullsafe, desk) · csh `PerfB1EmptyDetailTests` (6 tests).

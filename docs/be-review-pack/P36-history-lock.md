@@ -26,7 +26,7 @@
 | Verb / push / sink | Args (shape) | Who can send it | Handler | Ours / reshaped |
 |---|---|---|---|---|
 | `ixian:deleteh` · `ixian:deleted` | none (exact match) | settings.html → SettingsPage (trusted shell) | `:517` · `:545` → `deleteAllBehindLock` | reshaped: `LockPage(true)` first, act on success only |
-| `ixian:devflash:historylock:<0\|1>` · push `setFlagsDevSafety` | one digit · six digits | dev.html → DevPage (dev mode only) | `DevPage.xaml.cs:141` · `:410` | ours (dev surface) |
+| `ixian:devflash:historylock:<0\|1>` · push `setFlagsDevSafety` | one digit · six digits | dev.html → DevPage (dev mode only) | `DevPage.Dev.cs:52` · `:237` | ours (dev surface) |
 | log `SettingsPage: a delete-all lock is already up - the verb is ignored` · `SettingsPage: delete-all after the lock threw (<Type>)` · `SettingsPage: the delete-all lock did not present (<Type>)` | fixed words + a type name | C# | `:1925` · `:1955` · `:1967` | ours |
 
 ## Threat → rule → proof

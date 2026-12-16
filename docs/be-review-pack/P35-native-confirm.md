@@ -54,7 +54,7 @@
 | `ixian:removecontact:<0\|1>` · `ixian:removehistory` · `ixian:leave` · `ixian:kick:<addr>` · `ixian:ban:<addr>` | the leave flag · none · an address | contact_details.html → ContactDetails (renders peer names, roster, shared media) | `:549` · `:581` · `:936` · `:1005` · `:1019` | reshaped: a native OK first |
 | push `removeContactResult` · `removeHistoryResult` · `leaveGroupResult` | `(<address>, "cancelled")` — one new status word | C# → contact_details.html | `confirmThen` | reshaped (a new value) |
 | native dialog `DisplayAlert(title, text, ok, Cancel)` | `confirmTexts`: legacy / new keys + a cleaned name or address as `{0}` | C# only | `SConfirm.askAsync` → `displaySpixiAlert(…, true)` | ours |
-| `ixian:devflash:nativeconfirm:<0\|1>` · push `setFlagsDevSafety` | one digit · six digits | dev.html → DevPage (dev mode only) | `DevPage.xaml.cs:141` · `:410` | ours (dev surface) |
+| `ixian:devflash:nativeconfirm:<0\|1>` · push `setFlagsDevSafety` | one digit · six digits | dev.html → DevPage (dev mode only) | `DevPage.Dev.cs:52` · `:237` | ours (dev surface) |
 | log `[CONFIRM] <verb> ok\|cancel\|busy\|fast` · `[CONFIRM] the dialog failed (<Type>)` · `[CONFIRM] an alert was dropped while a confirm is up` · `[CONFIRM] <verb> failed (<Type>)` · `<verb>: invalid address payload: <Type>` | fixed words + a verb word / a type name (never a name or an address) | C# | SConfirm · SpixiContentPage · the two pages | ours |
 
 ## Threat → rule → proof

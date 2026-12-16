@@ -772,7 +772,7 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2418 🟡 | Own switch `AddAgainFlags.On` (`flagAddAgain`, default ON), the state line, one log line per yes, the ninth Developer row. |
 | #2419 🟡 | The security lens: P143, the gate section, the BE addendum; `request` gains the mark `path`. |
 | #2420 | The proof: CSH 1230, `pins-renewkeys` a-card 14 + b-cs 7, breaks 151/151, smoke 8244. |
-| #2421 🟡 | The remove step is the app's own Remove of a contact (`SContacts.removeContact`), not the `pendingDeletion` clears; the conversation of the removed entry closes. |
+| #2421 | The remove step is the app's own Remove of a contact (`SContacts.removeContact`), not the `pendingDeletion` clears; the conversation of the removed entry closes (accepted, ruling 2401 (1)). |
 | #2422 🟡 | The page's last offer: a request runs only for the address the page was offered; a no keeps it, the remove spends it; a guard, not a control. |
 | #2423 | The #46 verdict: CLEAN at round 3 (MAJOR 2 → 1 → 0; the Fable readers waited for the limit reset). |
 | #2424 | Session `renewkeys` — the record (R1 +243 against +50). |
@@ -781,9 +781,9 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | Row | Rule |
 |---|---|
 | #2431 | The mechanism (SDK source): the OneSignal gate refuses every non-GET request, a refused operation blocks the queue for ever, so the opt-out was never sent; a GET passes. |
-| #2432 🟡 | The way: the app sends OneSignal's own opt-out request itself (one PATCH, proven by the HTTP status); consent is withdrawn at once (the lead's reading of the prompt's rule). |
+| #2432 | The way: the app sends OneSignal's own opt-out request itself (one PATCH, proven by the HTTP status); consent is withdrawn at once (the lead's reading of the prompt's rule; accepted, ruling 2402 (2)). |
 | #2433 | The rule as built: `PushUnsubRules`, the stored proof `pushUnsubDone`, the epoch lock, the triggers, On calls `OptIn()` always; the recorded limits. |
-| #2434 🟡 | Found, not changed: with consent withheld the SDK still sends GET requests (question Q-1 for Damir: four options). |
+| #2434 | Found, not changed: with consent withheld the SDK still sends GET requests (question Q-1: ruled by 2402 (3), 2405 and 2491; a measure is owed). |
 | #2435 | The pin `pins-pushoff/a-cs` is a tripwire (four methods whole by hash + token counts; mistakes, not hiding) + breaks; the inline smoke pin "#708 [Android]" re-based. |
 | #2436 | Item 2: no value of another user reaches a picture address unchecked (C# holds it; the shell's unchecked row argument is inherited); `pins-pushoff/b-avatar`; three hardening options recorded. |
 | #2437 | The gates and the size (R1 app C# +64 against +45); which break run read which tree. |
@@ -822,8 +822,8 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2461 | The media store looks again after every listing, before each write, move, rename and delete; no open of a file shorter than the header (no switch, #1321; P146). |
 | #2462 | The Chats filter chips fade only at an edge where a chip is cut (more than the row's padding); scroll and keyboard reach every chip (option A of #2085). |
 | #2463 | The OneSignal row is out of the release build behind `flagPushRow` (default OFF): no cap, no row, the verb refused, the preference reads On; ON = the base (P147). |
-| #2464 | 🟡 The start rule: a STORED Off is opted in again through the existing On path; `pins-pushoff/a-cs` re-based for it. |
-| #2465 | The scanner opens with no "Allow camera" card when the camera was allowed before; 2 s → the card, never scanning (🟡 the held latch). |
+| #2464 | The start rule: a STORED Off is opted in again through the existing On path; `pins-pushoff/a-cs` re-based for it (accepted, ruling 2482). |
+| #2465 | The scanner opens with no "Allow camera" card when the camera was allowed before; 2 s → the card, never scanning (the held latch accepted for the launch, ruling 2483). |
 | #2466 | The CodeQL line of `pins-pushoff/a-cs.mjs:259`: the file's `count` helper; rule unchanged. |
 | #2467 | Answered (rulings 2481 / 2486, built by #2501): the legal texts described the OneSignal row (G-PRIVACY-ROW). |
 | #2468 | Size, gates, smoke (8,298 rows on `75160da`; one pin re-based after it). |
@@ -845,6 +845,7 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2502 | `namesKey` of `pins-renewkeys/b-cs` reads each `OnKey` with its qualifier (no `replace`; the rule unchanged); the gate row of the count's stray delete. |
 | #2503 | Core ask OPENFAIL-5: a limit of tries or a back-off; Core's only limit is the age, 5 days. |
 | #2504 | The rulings the batch holds (2478, 2479, 2481, 2484 (1), 2485–2488). |
+| #2505 | After the first push: the § 11 cell "… and then until OneSignal's processes delete it" (ruling 2489); the Core ask stays (ruling 2490); `breaks-a` 21. Corrects #2501. |
 
 ### Session s1devscreen (`s1devscreen`, 2026-12-15, #2531–#2534, L409–L410, no packet) — the Developer screen's switches out of store builds
 | Row | Rule |
@@ -853,3 +854,13 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2532 | `FlagSwitches`: eight names, one branch; the flash verb stays the last devflash test. |
 | #2533 | `pins-s1devscreen/a-fence`; the store cards look for texts that stand only in the fenced file. |
 | #2534 | The rulings the batch holds (2478, 2479, 2485, 2492, 2511, 2512, 2514). |
+
+### Docs batch 4 (`docsb4`, 2026-12-16, #2561–#2566, L411, no packet) — the rule texts cut, the late records
+| # | Rule |
+|---|---|
+| #2561 | One home per rule: `CLAUDE.md` · `docs/orchestration.md` · `docs/process.md` · the prompt template; the replaced texts in `docs/process-archive.md` (§ 0 = the home of each rule). |
+| #2562 | The lean rules in the rule texts (readers "two, then one", "lean build", each heavy run one time); 🟡 the loop starts on green gates and pins, the one full smoke stands after the last fix. |
+| #2563 | The late records of `fixb8` and `s1devscreen`; the packets name `DevPage.Dev.cs`. |
+| #2564 | Seven status cells and the readiness rows with the Apple sitting; the new row E-UPD. |
+| #2565 | The rulings and WALK rows the batch holds. |
+| #2566 | The review. |

@@ -182,7 +182,7 @@ export default async function (h) {
     const init = span(SF, 'public static void init()').text;
     const perFile = (re) => TREE.map(([g, x]) => [g, count(x, new RegExp(re.source, 'g'))]).filter(([, n]) => n > 0).map(([g, n]) => g + '×' + n).sort().join(',');
     const KEYNAMES = [
-      [/\bPerfB1DevKeys\b/, 'Spixi/Pages/Dev/DevPage.xaml.cs×2,Spixi/Pages/Home/HomePage.xaml.cs×1,Spixi/Utils/SpixiFlags.cs×4'],
+      [/\bPerfB1DevKeys\b/, 'Spixi/Pages/Dev/DevPage.Dev.cs×2,Spixi/Pages/Home/HomePage.xaml.cs×1,Spixi/Utils/SpixiFlags.cs×4'],
       [/\bWarmOnIdleKey\b/, 'Spixi/Utils/SpixiFlags.cs×3'], [/\bSpareRearmKey\b/, 'Spixi/Utils/SpixiFlags.cs×3'], [/\bSpareKeepShortSleepKey\b/, 'Spixi/Utils/SpixiFlags.cs×3'], [/\bPhoneNoEmptyDetailKey\b/, 'Spixi/Utils/SpixiFlags.cs×3'],
       [/"flagWarmOnIdle"/, 'Spixi/Utils/SpixiFlags.cs×1'], [/"flagSpareRearm"/, 'Spixi/Utils/SpixiFlags.cs×1'], [/"flagSpareKeepShortSleep"/, 'Spixi/Utils/SpixiFlags.cs×1'], [/"flagPhoneNoEmptyDetail"/, 'Spixi/Utils/SpixiFlags.cs×1'],
     ];
@@ -195,7 +195,7 @@ export default async function (h) {
         && !/\.Remove\(|\.Clear\(|SecureStorage/.test(B),
       oneLog: count(B, /\bLogging\./g) === 1 && iLog > loop.end && loop.end > 0 && /Logging\.info\(PerfB1ExtraRules\.StoredLine\);\s*return true;\s*\}\s*catch/.test(B),
       catchSilent: count(B, /\bcatch\b/g) === 1 && /catch \(Exception\)\s*\{\s*return false;\s*\}\s*\}$/.test(B),
-      keyWriters: inTree('PerfB1DevKeys[') === 'Spixi/Pages/Dev/DevPage.xaml.cs×1,' + SF_F + '×1',
+      keyWriters: inTree('PerfB1DevKeys[') === 'Spixi/Pages/Dev/DevPage.Dev.cs×1,' + SF_F + '×1',
       /* #46 r2 R2-6: every way to name the four keys, per file, frozen (comments masked, strings kept) — a new writer in
          the foreach form, through a key constant or through the literal changes a count */
       keyNames: KEYNAMES.every(([re, want]) => perFile(re) === want),

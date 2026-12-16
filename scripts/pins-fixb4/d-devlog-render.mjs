@@ -1,7 +1,7 @@
 /* ==== fixb4 item 6 — THE DEVELOPER LOG OF HALF A ROW, MEASURED IN CHROMIUM (NOT a pin module, NOT in smoke; by hand) ====
  * What it does: loads the BUILT Spixi/Resources/Raw/html/dev.html of TWO trees, BASE and NEW, with an Android UA at 412 × 915 and 360 × 640 and a Windows UA at
  * 1280 × 800 (`data-desktop` is set by the shell's own head script from the UA: no Android / iPhone / iPad / Mobile and no touch-Mac → desktop), light and dark
- * (colorScheme + `data-theme` on <html>). After load it pushes through window.executeUiCommand in the order and encoding DevPage.xaml.cs onLoad uses (every
+ * (colorScheme + `data-theme` on <html>). After load it pushes through window.executeUiCommand in the order and encoding DevPage.xaml.cs onLoad (with onLoadDev of DevPage.Dev.cs) uses (every
  * argument base64 of its UTF-8 bytes, UiCommandText.build): setCaps sendlog · setFlashDev · setContainerDev (Android only: pushContainerDev is #if ANDROID) ·
  * the setFlagsDev* pushes (setFlagsDev, S20, S20G, V1, Safety) · setCaps devmoments · setLog(600 lines).
  * Measures: rows = (log clientHeight − vertical padding) / line height; scrollHeight > clientHeight; a written scrollTop sticks; the body's children (class +

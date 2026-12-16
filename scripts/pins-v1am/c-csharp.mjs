@@ -29,6 +29,7 @@
  * re-based by fixb2 item 4 (SpixiFlags.init: the two item-4 switches and their ONE [FLAGS] line follow the fixb1 line) — `lines`: one more OPTIONAL trailing group
  * (pins-fixb2/d-pay-confirm FLAGS holds it in full). */
 // ★ photo1a re-base (2026-11-17): V1A-M (P31) SpixiFlags lines — an OPTIONAL exact photo1a tail (2 computes + the photo1a [FLAGS] line) may follow the fixb1 group at the end of init; the claim (v1ixihelp line then v1hints line right after the S20G line) is unchanged. ★ merge with fixb2 (2026-11-18): the photo1a group follows the fixb2 group.
+import { flagSwitchOk } from '../pins-s1devscreen/kit.mjs';   // the switch table of DevPage.Dev.cs
 export default async function (h) {
   const { ok, root, stripCode, readFileSync, join } = h;
   const rd = (f) => stripCode(readFileSync(join(root, f), 'utf8'));
@@ -41,7 +42,7 @@ export default async function (h) {
   const HP = rd('Spixi/Pages/Home/HomePage.xaml.cs');
   const SM = rd('Spixi/Meta/SMoments.cs');
   const SF = rd('Spixi/Utils/SpixiFlags.cs');
-  const DV = rd('Spixi/Pages/Dev/DevPage.xaml.cs');
+  const DV = rd('Spixi/Pages/Dev/DevPage.Dev.cs');
   const V1 = rd('Spixi/Utils/V1AMRules.cs');
 
   /* caps — the expression, evaluated (only string literals, + ( ) ? : && and SpixiFlags.<Name> are admitted) */
@@ -132,20 +133,11 @@ export default async function (h) {
     '★ V1A-M (P31): SpixiFlags — prefs flagV1IxiHelp / flagV1Hints (absent = ON), the S16 rule (a stored 0 acts only in dev mode), `[FLAGS] v1ixihelp=` then `[FLAGS] v1hints=` logged right after the S20G line — ' + JSON.stringify(f));
 
   /* dev */
-  const iG = DV.indexOf('current_url.StartsWith("ixian:devflash:", StringComparison.Ordinal)');
-  const branch = (name, key) => {
-    const sig = 'current_url.StartsWith("ixian:devflash:' + name + ':", StringComparison.Ordinal)';
-    const i = DV.indexOf(sig);
-    const b = i < 0 ? '' : body(DV.slice(i), sig);
-    return i > 0 && iG > 0 && i < iG
-      && new RegExp('if \\(Preferences\\.Default\\.Get\\("devMode", false\\)\\s*&& S16PassRules\\.parseFlagTail\\(current_url\\.Substring\\("ixian:devflash:' + name + ':"\\.Length\\), out int value\\)\\)\\s*\\{\\s*Preferences\\.Default\\.Set\\(SpixiFlags\\.' + key + ', value\\);\\s*\\}').test(b)
-      && /pushFlagsDev\(\);\s*\}$/.test(b) && /Logging\.warn\("DevPage: flag switch failed: " \+ ex\.GetType\(\)\.Name\);/.test(b);
-  };
   const pf = body(DV, 'private void pushFlagsDev()');
   const iV1 = pf.indexOf('Utils.sendUiCommand(this, "window.setFlagsDevV1", V1AMRules.devFlagsArg(vi, vh));');
   const dv = {
-    ixihelp: branch('v1ixihelp', 'V1IxiHelpKey'),
-    hints: branch('v1hints', 'V1HintsKey'),
+    ixihelp: flagSwitchOk(DV, 'v1ixihelp', 'V1IxiHelpKey'),
+    hints: flagSwitchOk(DV, 'v1hints', 'V1HintsKey'),
     reads: /vi = Preferences\.Default\.Get\(SpixiFlags\.V1IxiHelpKey, 1\);/.test(pf) && /vh = Preferences\.Default\.Get\(SpixiFlags\.V1HintsKey, 1\);/.test(pf),
     push: iV1 > pf.indexOf('"window.setFlagsDevS20G"') && pf.indexOf('"window.setFlagsDevS20G"') > 0,
     arg: /public static string devFlagsArg\(int ixiHelp, int hints\) => \(ixiHelp == 0 \? "0" : "1"\) \+ "," \+ \(hints == 0 \? "0" : "1"\);/.test(V1),

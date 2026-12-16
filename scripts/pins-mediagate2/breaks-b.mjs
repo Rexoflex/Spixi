@@ -26,7 +26,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const tree = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const SRC = 'src/shells/dev.html', BUILT = 'Spixi/Resources/Raw/html/dev.html', DP = 'Spixi/Pages/Dev/DevPage.xaml.cs', RU = 'Spixi/Utils/SwitchRowRules.cs';
+const SRC = 'src/shells/dev.html', BUILT = 'Spixi/Resources/Raw/html/dev.html', DP = 'Spixi/Pages/Dev/DevPage.Dev.cs', RU = 'Spixi/Utils/SwitchRowRules.cs';
 const D = ['pins-mediagate2/b-dev'], C = ['pins-mediagate2/b-cs'];
 
 const BREAKS = [

@@ -105,7 +105,7 @@ export default async function (h) {
         + '\\s*\\}$').test(init),
     lineWords: /public static string flagsLine\(bool confirmDefault, bool dividerLine\)\s*\{\s*return "\[FLAGS\] confirmdefault=" \+ b\(confirmDefault\) \+ " dividerline=" \+ b\(dividerLine\);\s*\}/.test(FX)
       && /private static string b\(bool v\) => v \? "1" : "0";/.test(FX),
-    noDevControl: !/ConfirmSafeDefault|DividerHoverLine|confirmdefault|dividerline/.test(rd('Spixi/Pages/Dev/DevPage.xaml.cs')),
+    noDevControl: !/ConfirmSafeDefault|DividerHoverLine|confirmdefault|dividerline/.test(rd('Spixi/Pages/Dev/DevPage.xaml.cs') + rd('Spixi/Pages/Dev/DevPage.Dev.cs')),
   };
   ok(F(nf).length === 0,
     '★ fixb1 NEW FLAGS (P50 / P51): SpixiFlags — flagConfirmSafeDefault + flagDividerHoverLine (int prefs, absent = 1) read in init\'s try, ConfirmSafeDefault / DividerHoverLine default ON through S16PassRules.effectiveFlag after the catch; ONE Logging.info(FixB1Rules.flagsLine(…)) right after the perfb1 line, the last statement of init ("[FLAGS] confirmdefault=<0|1> dividerline=<0|1>"); no Developer-screen control in this batch — failing: ' + JSON.stringify(F(nf)));

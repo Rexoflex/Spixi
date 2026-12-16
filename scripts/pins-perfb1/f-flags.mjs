@@ -26,6 +26,7 @@
  * the wipe's call removed → red `bothCallersNoThird` + `wipeRightAfterTheClear`; moved before the Clear → red
  * `wipeRightAfterTheClear`; a third caller (enableDevMode) → red `bothCallersNoThird`. Restored. */
 // ★ photo1a re-base (2026-11-17): perfb1 F — init's tail may end with the lead's photo1a block (2 computes + the photo1a [FLAGS] line, exact statements) after the fixb1 group: the perfb1 claim (four keys, two computes, ONE perfb1 line) is unchanged.
+import { tableOf } from '../pins-s1devscreen/kit.mjs';   // the switch table of DevPage.Dev.cs
 export default async function (h) {
   const { ok, root, stripCode, readFileSync, existsSync, join } = h;
   const raw = (f) => readFileSync(join(root, f), 'utf8');
@@ -43,7 +44,7 @@ export default async function (h) {
   const NAMES = ['warmidle', 'sparerearm', 'sparekeep', 'noemptydetail'];
   const SF = rd('Spixi/Utils/SpixiFlags.cs');
   const RU = rd('Spixi/Utils/PerfB1Rules.cs');
-  const DP = rd('Spixi/Pages/Dev/DevPage.xaml.cs');
+  const DP = rd('Spixi/Pages/Dev/DevPage.Dev.cs');
   const SR = rd('Spixi/Utils/SafetyRules.cs');
 
   /* ── INIT ── */
@@ -118,7 +119,8 @@ export default async function (h) {
   const iB = DP.indexOf(SIG), iG = DP.indexOf(CATCHALL);
   const br = iB < 0 ? '' : body(DP, SIG, iB);
   // every StartsWith literal of a branch that is tested BEFORE this one (derived from the code), plus the safety names
-  const earlier = [...DP.slice(0, Math.max(iB, 0)).matchAll(/current_url\.StartsWith\("([^"]*)"/g)].map((m) => m[1]);
+  const earlier = [...DP.slice(0, Math.max(iB, 0)).matchAll(/current_url\.StartsWith\("([^"]*)"/g)].map((m) => m[1])
+    .concat(DP.indexOf('flagSwitchKey(current_url, ') < iB ? tableOf(DP).map(([n]) => 'ixian:devflash:' + n + ':') : []);   // the names of the switch table, tested before this branch
   const safe = (() => { const m = /DevSwitchNames = \{ ([^}]*) \};/.exec(SR); return m ? [...m[1].matchAll(/"([a-z]+)"/g)].map((x) => 'ixian:devflash:' + x[1] + ':') : []; })();
   const taken = NAMES.filter((n) => [...earlier, ...safe].some((p) => ('ixian:devflash:' + n + ':0').startsWith(p)));
   const pf = body(DP, 'private void pushFlagsDev()');
@@ -129,7 +131,7 @@ export default async function (h) {
       && DP.indexOf('else if (safetySwitchKey(current_url, out string safetyKey, out string safetyTail))') < iB,
     gate: /^\{\s*try\s*\{\s*if \(Preferences\.Default\.Get\("devMode", false\) && perfIndex < SpixiFlags\.PerfB1DevKeys\.Length\s*&& S16PassRules\.parseFlagTail\(perfTail, out int value\)\)\s*\{\s*Preferences\.Default\.Set\(SpixiFlags\.PerfB1DevKeys\[perfIndex\], value\);\s*\}\s*\}\s*catch \(Exception ex\)\s*\{\s*Logging\.warn\("DevPage: flag switch failed: " \+ ex\.GetType\(\)\.Name\);\s*\}\s*pushFlagsDev\(\);\s*\}$/.test(br),
     oneSet: count(br, 'Preferences.Default.Set(') === 1 && count(DP, 'PerfB1DevKeys[') === 1,
-    notTakenEarlier: earlier.length > 0 && taken.length === 0,
+    notTakenEarlier: earlier.length >= 8 && taken.length === 0,
     noNewPush: pf.length > 0 && !/PerfB1|WarmOnIdle|SpareRearm|SpareKeep|PhoneNoEmptyDetail|warmidle|sparerearm|sparekeep|noemptydetail/.test(pf),
   };
   ok(F(dv).length === 0,

@@ -22,7 +22,7 @@ const tree = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SRC = 'src/shells/dev.html', BUILT = 'Spixi/Resources/Raw/html/dev.html';
 const MP = 'Spixi/MauiProgram.cs', RULES = 'Spixi/Utils/NetPauseRules.cs', ANDR = 'Spixi/Platforms/Android/NetPauseAndroid.cs';
 const TM = 'Spixi/Data/TransferManager.cs', FL = 'Spixi/Utils/SpixiFlags.cs', RU = 'Spixi/Utils/SwitchRowRules.cs';
-const DP = 'Spixi/Pages/Dev/DevPage.xaml.cs', NODE = 'Spixi/Meta/Node.cs', CSHP = 'scripts/csh/csh.csproj';
+const DP = 'Spixi/Pages/Dev/DevPage.Dev.cs', NODE = 'Spixi/Meta/Node.cs', CSHP = 'scripts/csh/csh.csproj';
 const A = ['pins-bgpause/a-cs'];
 const GC = 'if (SPIXI.NetPauseFlags.Pause) SPIXI.NetPauseAndroid.Driver.onActivityCreate();';
 const GR = 'if (SPIXI.NetPauseFlags.Pause) SPIXI.NetPauseAndroid.Driver.onResume();';

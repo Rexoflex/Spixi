@@ -194,7 +194,7 @@ export default async function (h) {
   const RULES = rd('Spixi/Utils/SafetyRules.cs');
   const namesM = /DevSwitchNames = \{ ([^}]*) \};/.exec(RULES);
   const NAMES = namesM ? [...namesM[1].matchAll(/"([a-z]+)"/g)].map((m) => m[1]) : [];
-  const DP = rd('Spixi/Pages/Dev/DevPage.xaml.cs');
+  const DP = rd('Spixi/Pages/Dev/DevPage.Dev.cs');
   const ssk = body(DP, 'private static bool safetySwitchKey(string url, out string key, out string tail)');
   const pf = body(DP, 'private void pushFlagsDev()');
   const dev = {

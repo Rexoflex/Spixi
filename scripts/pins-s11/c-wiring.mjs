@@ -89,12 +89,12 @@ export default async function (h) {
   });
 
   await guard('S11 C dev switches', async () => {
-    const DP = rd('Spixi/Pages/Dev/DevPage.xaml.cs');
+    const PG = rd('Spixi/Pages/Dev/DevPage.xaml.cs'), DP = rd('Spixi/Pages/Dev/DevPage.Dev.cs');
     const verb = DP.slice(DP.indexOf('current_url.StartsWith("ixian:devflash:", StringComparison.Ordinal)'));
     const r = {
       verb: /if \(Preferences\.Default\.Get\("devMode", false\)\s*&& S11ChatRules\.applyFlashVerb\(current_url\.Substring\("ixian:devflash:"\.Length\), stored, out int next\)\)\s*\{\s*Preferences\.Default\.Set\(S11ChatRules\.FlashPrefKey, next\);\s*\}/.test(verb.slice(0, 900))
         && /pushFlashDev\(\);/.test(verb.slice(0, 1200)),
-      seed: /Utils\.sendUiCommand\(this, "setCaps", "sendlog"\);\s*pushFlashDev\(\);/.test(DP),
+      seed: /Utils\.sendUiCommand\(this, "setCaps", "sendlog"\);\s*onLoadDev\(\);/.test(PG) && /partial void onLoadDev\(\)\s*\{\s*pushFlashDev\(\);/.test(DP),
       push: /Utils\.sendUiCommand\(this, "window\.setFlashDev", S11ChatRules\.flashSwitchesArg\(bits\)\);/.test(DP),
     };
     ok(Object.values(r).every(Boolean),

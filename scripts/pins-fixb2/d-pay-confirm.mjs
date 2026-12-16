@@ -325,7 +325,7 @@ export default async function (h) {
   const FIX1_LINE = 'Logging.info(FixB1Rules.flagsLine(ConfirmSafeDefault, DividerHoverLine));';
   const FIX2_LINE = 'Logging.info(FixB2Rules.flagsLine(PayConfirmSafeDefault, MiniAppConfirmSafeDefault));';
   const FR = rd('Spixi/Utils/FixB2Rules.cs');
-  const DP = rd('Spixi/Pages/Dev/DevPage.xaml.cs');
+  const DP = rd('Spixi/Pages/Dev/DevPage.xaml.cs') + rd('Spixi/Pages/Dev/DevPage.Dev.cs');
   const fg = {
     found: init.length > 0 && iTry > 0 && iCatch > iTry,
     keys: /public const string PayConfirmSafeDefaultKey = "flagPayConfirmSafeDefault";/.test(SF) && /public const string MiniAppConfirmSafeDefaultKey = "flagMiniAppConfirmSafeDefault";/.test(SF)

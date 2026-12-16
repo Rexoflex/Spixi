@@ -1,6 +1,6 @@
 // ★ perfb1 (Speed batch 1a, P38–P41) — the four switches' plumbing, EXECUTED: the one [FLAGS] line, the dev verb map, and the
 // REAL SpixiFlags.init over the stubbed Preferences (absent = 1, 1, 1, 1; a stored 0 acts only in dev mode; a throwing read
-// keeps the defaults). The DevPage branch itself is MAUI-bound: scripts/pins-perfb1/f-flags.mjs pins it.
+// keeps the defaults). The DevPage branch itself: DevPageTests.cs runs it, scripts/pins-perfb1/f-flags.mjs pins its text.
 // ★ fixb1 item 7 re-base: SpareKeepShortSleep is ON by default (S16PassRules.effectiveFlag, absent = 1) — the opt-in rule
 // (PerfB1Rules.effectiveOptIn) and its truth-table test are gone; init_opt_in → init_spare_keep_on_by_default; every "1101"
 // default → "1111". The sparekeep matrix (absent / 0 / 1 / 7 × dev on / off) is in FixB1Tests.cs.

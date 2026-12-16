@@ -14,12 +14,13 @@
  * `body` fails; the s20size branch moved after the generic
  * devflash branch → `dev` fails; the flag's default set to false → `flag` fails. */
 // ★ photo1a re-base (2026-11-17): S20 E `site` — arg 20 is computed in two branches now (PO-5 once-pass: fileSizeArgOnce with the path localArgOf resolved; else the OLD statement text, checked here); same claim: S20 rule when SpixiFlags.S20FileSize, else offerSizeArg, after localArgOf.
+import { flagSwitch } from '../pins-s1devscreen/kit.mjs';   // the switch table of DevPage.Dev.cs
 export default async function (h) {
   const { ok, root, readFileSync, join, stripCode } = h;
   const rd = (p) => stripCode(readFileSync(join(root, p), 'utf8'));
   const cs = rd('Spixi/Pages/Chat/SingleChatPage.xaml.cs');
   const fl = rd('Spixi/Utils/SpixiFlags.cs');
-  const dev = rd('Spixi/Pages/Dev/DevPage.xaml.cs');
+  const dev = rd('Spixi/Pages/Dev/DevPage.Dev.cs');
   const rules = rd('Spixi/Utils/S11MediaRules.cs');
   const bodyOf = (sc, head) => {
     const at = sc.indexOf(head);
@@ -68,14 +69,9 @@ export default async function (h) {
     && /fs = Preferences\.Default\.Get\(S20FileSizeKey, 1\);/.test(init) && /S20FileSize = S16PassRules\.effectiveFlag\(dev, fs\);/.test(init)
     && /Logging\.info\(S11MediaRules\.fileSizeFlagLine\(S20FileSize\)\);/.test(init);
   /* the dev switch */
-  const iS = dev.indexOf('current_url.StartsWith("ixian:devflash:s20size:", StringComparison.Ordinal)');
-  const iG = dev.indexOf('current_url.StartsWith("ixian:devflash:", StringComparison.Ordinal)');
-  const vb = iS < 0 ? '' : bodyOf(dev.slice(iS), 'current_url.StartsWith("ixian:devflash:s20size:"');
   const pf = bodyOf(dev, 'private void pushFlagsDev()');
-  n.dev = { iS, iG };
-  r.dev = iS > 0 && iG > 0 && iS < iG
-    && /if \(Preferences\.Default\.Get\("devMode", false\)\s*&& S16PassRules\.parseFlagTail\(current_url\.Substring\("ixian:devflash:s20size:"\.Length\), out int value\)\)\s*\{\s*Preferences\.Default\.Set\(SpixiFlags\.S20FileSizeKey, value\);\s*\}/.test(vb)
-    && /pushFlagsDev\(\);\s*\}$/.test(vb)
+  n.dev = flagSwitch(dev, 's20size', 'S20FileSizeKey');
+  r.dev = Object.keys(n.dev).length === 0
     && /fs = Preferences\.Default\.Get\(SpixiFlags\.S20FileSizeKey, 1\);/.test(pf)
     && /Utils\.sendUiCommand\(this, "window\.setFlagsDevS20", fs == 0 \? "0" : "1"\);/.test(pf)
     && /Utils\.sendUiCommand\(this, "window\.setFlagsDev", \(sp == 0 \? "0" : "1"\) \+ "," \+ \(mg == 0 \? "0" : "1"\) \+ "," \+ \(sb == 0 \? "0" : "1"\) \+ "," \+ \(sm == 0 \? "0" : "1"\)\);/.test(pf);

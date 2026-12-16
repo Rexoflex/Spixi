@@ -18,6 +18,7 @@
  *       malformed ignored, says "after a restart").
  * Deliberate breaks (S16 a-l8 report): one per key.
  * re-based by fixb2 item 4 (SpixiFlags.init logs ONE more [FLAGS] line, FixB2Rules.flagsLine after the fixb1 line) — `oneLine`: the Logging.info count 11 → 12 and that line named. */
+import { flagSwitchOk } from '../pins-s1devscreen/kit.mjs';   // the switch table of DevPage.Dev.cs
 import { b2Kit } from '../pins-s9/b2-kit.mjs';
 // ★ photo1a re-base (2026-11-17): S16 FLAGS-i — init now holds 12 Logging.info (the ONE photo1a [FLAGS] line, PhotoOpenRules.flagsLine, after the fixb1 line); the claim "one fixed [FLAGS] line per flag family" is unchanged.
 export default async function (h) {
@@ -251,15 +252,11 @@ export default async function (h) {
     '★ S16 FLAGS-i (#1312): SpixiFlags — the contract keys (absent = 1), both default ON, a stored 0 acts only with dev mode on (S16PassRules.effectiveFlag, executed in S16PassTests), one [FLAGS] line; ixian:disableDevMode removes both switch prefs — ' + JSON.stringify(i9));
 
   /* ── (j) the dev toggles ── */
-  const DP = rd('Spixi/Pages/Dev/DevPage.xaml.cs');
-  const verbAt = DP.indexOf('current_url.StartsWith("ixian:devflash:securepass:", StringComparison.Ordinal)');
-  const verbB = verbAt < 0 ? '' : body(DP.slice(verbAt), 'current_url.StartsWith("ixian:devflash:securepass:"');
+  const DP = rd('Spixi/Pages/Dev/DevPage.Dev.cs');
   const pushB = body(DP, 'private void pushFlagsDev()');
   const j = {
-    before: verbAt > 0 && verbAt < DP.indexOf('current_url.StartsWith("ixian:devflash:", StringComparison.Ordinal)')
-      && DP.indexOf('"ixian:devflash:mediagate:", StringComparison.Ordinal)') > verbAt,
-    grammar: /if \(Preferences\.Default\.Get\("devMode", false\)\s*&& S16PassRules\.parseFlagTail\(current_url\.Substring\(prefix\.Length\), out int value\)\)\s*\{\s*Preferences\.Default\.Set\(secure \? SpixiFlags\.SecureWalletPassKey : SpixiFlags\.MediaInputGateKey, value\);\s*\}/.test(verbB)
-      && /pushFlagsDev\(\);\s*\}$/.test(verbB),
+    securepass: flagSwitchOk(DP, 'securepass', 'SecureWalletPassKey'),
+    mediagate: flagSwitchOk(DP, 'mediagate', 'MediaInputGateKey'),
     push: /Utils\.sendUiCommand\(this, "window\.setFlagsDev", \(sp == 0 \? "0" : "1"\) \+ "," \+ \(mg == 0 \? "0" : "1"\)(?: \+ "," \+ \(sb == 0 \? "0" : "1"\))?(?: \+ "," \+ \(sm == 0 \? "0" : "1"\))?\);/.test(pushB)   // ★ S17 A / F re-base: + the S17 digits
       && /Preferences\.Default\.Get\(SpixiFlags\.SecureWalletPassKey, 1\)/.test(pushB),
     seeded: /pushContainerDev\(\);[^\n]*\n\s*pushFlagsDev\(\);/.test(DP),

@@ -23,7 +23,7 @@ export default async function (h) {
   const RULES = stripCode(readFileSync(join(root, 'Spixi/Utils/S11ChatRules.cs'), 'utf8'));
   const CD = stripCode(readFileSync(join(root, 'Spixi/Pages/Contacts/ContactDetails.xaml.cs'), 'utf8'));
   const HP = stripCode(readFileSync(join(root, 'Spixi/Pages/Home/HomePage.xaml.cs'), 'utf8'));
-  const DP = stripCode(readFileSync(join(root, 'Spixi/Pages/Dev/DevPage.xaml.cs'), 'utf8'));
+  const DP = stripCode(readFileSync(join(root, 'Spixi/Pages/Dev/DevPage.Dev.cs'), 'utf8'));
   const between = (s, a, b) => { const i = s.indexOf(a); const j = i < 0 ? -1 : s.indexOf(b, i + a.length); return i < 0 || j < 0 ? '' : s.slice(i, j); };
   const count = (s, re) => (s.match(re) || []).length;
   const insideAndroid = (s, pos) => pos >= 0 && s.lastIndexOf('#if ANDROID', pos) > s.lastIndexOf('#endif', pos)

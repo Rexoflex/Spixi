@@ -33,6 +33,7 @@
  *   #46 r1 (fix report): ⑥ `fromSettings = true;` moved below the close call → account fails (order). ⑦ the outer try of
  *   confirmReplaceThenRestore removed → ask fails (fence). ⑧ the chooseStash line deleted → keep fails. ⑨ the restore-previous
  *   exclude dropped from device-transfer → backup fails. ⑩ dev.html setFlagsDevS20G's row push removed → dev fails. */
+import { flagSwitchOk } from '../pins-s1devscreen/kit.mjs';   // the switch table of DevPage.Dev.cs
 import { stripXmlComments } from '../lib/strip-xml-comments.mjs';
 export default async function (h) {
   const { ok, root, stripCode, readFileSync, readdirSync, join } = h;
@@ -196,15 +197,10 @@ export default async function (h) {
     '★ S20G #46 r1 (A-2): the kept contact lists (ONE fixed parent `' + parentName + '`, read from S20GRules.KeptParent) are excluded from the Android backup in all three lists — ' + JSON.stringify(lists.map((x) => x.includes('file:Documents/Spixi/' + parentName))));
 
   /* dev — #46 r1 (A-4): the S20G dev switch, like s20size (P29) */
-  const DV = rd('Spixi/Pages/Dev/DevPage.xaml.cs');
-  const iS = DV.indexOf('current_url.StartsWith("ixian:devflash:s20g:", StringComparison.Ordinal)');
-  const iG = DV.indexOf('current_url.StartsWith("ixian:devflash:", StringComparison.Ordinal)');
-  const vb = iS < 0 ? '' : body(DV.slice(iS), 'current_url.StartsWith("ixian:devflash:s20g:"');
+  const DV = rd('Spixi/Pages/Dev/DevPage.Dev.cs');
   const pf = body(DV, 'private void pushFlagsDev()');
   const dv = {
-    branch: iS > 0 && iG > 0 && iS < iG
-      && /if \(Preferences\.Default\.Get\("devMode", false\)\s*&& S16PassRules\.parseFlagTail\(current_url\.Substring\("ixian:devflash:s20g:"\.Length\), out int value\)\)\s*\{\s*Preferences\.Default\.Set\(SpixiFlags\.S20GKey, value\);\s*\}/.test(vb)
-      && /pushFlagsDev\(\);\s*\}$/.test(vb),
+    branch: flagSwitchOk(DV, 's20g', 'S20GKey'),
     push: /sg = Preferences\.Default\.Get\(SpixiFlags\.S20GKey, 1\);/.test(pf) && /Utils\.sendUiCommand\(this, "window\.setFlagsDevS20G", sg == 0 \? "0" : "1"\);/.test(pf),
   };
   let s = null;

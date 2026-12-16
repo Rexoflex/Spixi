@@ -1251,8 +1251,8 @@
       ],
       "handlers": [
         {
-          "file": "Spixi/Pages/Dev/DevPage.xaml.cs",
-          "member": "onNavigating"
+          "file": "Spixi/Pages/Dev/DevPage.Dev.cs",
+          "member": "onNavigatingDev"
         },
         {
           "file": "Spixi/Pages/Home/HomePage.xaml.cs",
@@ -1271,8 +1271,8 @@
       ],
       "handlers": [
         {
-          "file": "Spixi/Pages/Dev/DevPage.xaml.cs",
-          "member": "onNavigating"
+          "file": "Spixi/Pages/Dev/DevPage.Dev.cs",
+          "member": "onNavigatingDev"
         },
         {
           "file": "Spixi/Pages/Home/HomePage.xaml.cs",

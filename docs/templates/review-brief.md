@@ -12,7 +12,7 @@ Not built, and why: <list>
 
 ## 2 · How to run
 - Tree: <PC tree | container twin of "<commit message>"> · range `<base>..<head>` (or the working-tree diff)
-- Pipeline: <FULL | build-shells only | none> · the base's smoke: `smoke test CLEAN — <n> pass` (the batch's full smoke runs after CLEAN); its gates and own pins: green · Ixian-Core @097341a <present / absent>
+- Pipeline: <FULL | build-shells only | none> · the base's smoke: `smoke test CLEAN — <n> pass` (the batch's full smoke runs after CLEAN); the batch's gates and own pins: green · Ixian-Core @097341a <present / absent>
 - Known failures: none — 0 failures: `smoke test CLEAN` with the pass count (#2192)
 
 ## 3 · Reader scopes (disjoint)

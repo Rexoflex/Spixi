@@ -93,7 +93,7 @@ run count in a repo doc or a skill.**
   prompts. A batch that triggers the handover gate reads the scope and the method in the head of the gate file (★).
 - **Every long output goes to a file** outside the repo; the chat gets its last lines or a `grep`.
 - **Each heavy run one time** (the full smoke, CSH, each break suite), at the end, by the lead, on the final tree
-  (step 7); a second run only where steps 6 to 8 ask for it.
+  (step 7); a second run only where steps 6 to 8 or § 6 ask for it.
 - **Short records:** the prompt gives the limits (DECISIONS rows, lessons, the handoff, the status doc).
 - **A cost report in the status doc:** each sub-agent (model, tokens), the lead's own tool calls, the smoke minutes.
 

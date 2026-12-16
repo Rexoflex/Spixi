@@ -15,10 +15,10 @@
 | File | Before | After |
 |---|---|---|
 | `CLAUDE.md` | 29,955 | 9,990 |
-| `docs/orchestration.md` | 30,130 | 22,745 |
+| `docs/orchestration.md` | 30,130 | 22,753 |
 | `docs/process.md` | 40,202 | 19,772 |
 | `docs/templates/session-prompt.md` | 17,709 | 7,445 |
-| Sum | 117,996 | 59,952 |
+| Sum | 117,996 | 59,960 |
 
 The five security and bridge lines of `CLAUDE.md` (3,094 bytes) are byte for byte the old ones. Where a rule stands now: `docs/process-archive.md` § 0.
 

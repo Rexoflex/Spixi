@@ -88,8 +88,8 @@ One line per rule that left its place. "Changed" = by the rulings 2478 and 2479 
 | `docs/orchestration.md` | § 7 | What the account allowed on 2026-11-12, the target start by a scheduled task, the cost of run 1 (dead facts) | `docs/process-archive.md` § 2 (history) |
 | `docs/orchestration.md` | § 7 | The nightly task is not set up; Damir says when | `docs/orchestration.md` § 7 "Nothing is scheduled" |
 | `docs/orchestration.md` | § 7 | The daily Mission Control sync (off since 2026-12-07) | `docs/orchestration.md` § 7 "Nothing is scheduled" |
-| `docs/orchestration.md` | § 9 | The probe of 2026-11-12 and what was not adopted from the kit (history) | `docs/process-archive.md` § 2 (history) |
 | `docs/orchestration.md` | § 7 | An unattended run stops at an action that needs approval (the setting for automatic approval is a fact of the account: § 2 of this file) | `docs/orchestration.md` § 7 "Approvals" |
+| `docs/orchestration.md` | § 9 | The probe of 2026-11-12 and what was not adopted from the kit (history) | `docs/process-archive.md` § 2 (history) |
 | `docs/orchestration.md` | § 9 | A sub-agent has no Agent tool; only the lead starts agents | `docs/orchestration.md` § 2 "Agent calls" |
 | `docs/process.md` | § F step 2 | A failed precondition: the reason in the status doc, Mission Control, stop | `docs/orchestration.md` § 5 |
 | `docs/process.md` | § R | A blocking question goes into the status doc and `check`; independent items go on | `docs/orchestration.md` § 5, last paragraph |

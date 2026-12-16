@@ -15,12 +15,14 @@ Not built, and why: <list>
 - Pipeline: <FULL | build-shells only | none> · smoke before: `smoke test CLEAN — <n> pass` · Ixian-Core @097341a <present / absent>
 - Known failures: none — 0 failures: `smoke test CLEAN` with the pass count (#2192)
 
-## 3 · Auditor scopes (disjoint)
-| Auditor | Scope (files) | Focus |
+## 3 · Reader scopes (disjoint)
+Round 1: two readers; a later round: one, over the fix only (`docs/orchestration.md` § 2). They run no smoke, no CSH and no
+break suite: they read the outputs of the lead.
+
+| Reader | Scope (files) | Focus |
 |---|---|---|
-| A | C# | correctness, threading, the "C# touches no risky parts" fence |
-| B | shells + components | behaviour, both themes, the frozen bridge grammar, the security-gate triggers |
-| C | pins | does each new pin fail when the behaviour breaks? deliberate break per pin; derived, not author-listed cases; a source-text pin states its limits in its first version, and a gap of the stated class is a NIT, not a MAJOR (#1735) |
+| 1 · Claude Fable 5.2 | the security scope + the one risky file: <name it> | the "C# touches no risky parts" fence, the security-gate triggers, the frozen bridge grammar, isolation; correctness and threading of the risky file |
+| 2 · Claude Opus | the rest: C#, shells + components, pins, records | behaviour, both themes; does each new pin fail when the behaviour breaks? derived, not author-listed cases; a source-text pin states its limits in its first version, and a gap of the stated class is a NIT, not a MAJOR (#1735) |
 
 ## 4 · Non-negotiables and accepted dials
 - Must hold: the PARAMOUNT isolation invariant (#220/#221) · WebView composes, C# signs · no WebView path into a file op ·

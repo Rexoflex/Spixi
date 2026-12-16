@@ -12,7 +12,7 @@ Every agent gets this file plus its own row. An agent that needs a file outside 
   why, never history (R2); no probe outside the dev fence (R5); no app C# file grows past 1,500 lines, and a file already over it must not grow (R6) (#1963 (8))
 
 ## 2 · Items and ownership (file scopes are disjoint)
-| Item | Agent | Model (effort high) | Owns (files / folders) | Reads only | Owes (pins + one deliberate break each) | Scratch folder |
+| File area (its items) | Agent: one per file area, not per item | Model (effort high) | Owns (files / folders) | Reads only | Owes (pins + the text of one deliberate break each) | Scratch folder |
 |---|---|---|---|---|---|---|
 | 1 | builder-a | <sonnet / opus> | | | | `_to_delete/a/` |
 | 2 | builder-b | | | | | `_to_delete/b/` |
@@ -28,8 +28,8 @@ A change to this table goes through the lead; both sides get the new text.
 
 ## 4 · What each agent returns
 - The list of files it CHANGED (the lead copies back only these).
-- Per pin: the command (`node scripts/run-pins.mjs <dir/mod>`), the green output line, the break it made (one-token
-  mutation in a full copy, #802), the red line with the failing key.
+- Per pin: the command (`node scripts/run-pins.mjs <dir/mod>`), the green output line, the break it wrote (one-token
+  mutation, #802) and the red line it expects. The lead runs each break suite ONE time, at the end.
 - What it could not prove (⚠ C# UNCOMPILED, unrun, not rendered).
 - Anything it saw outside its scope: a note, not a fix.
 
@@ -37,9 +37,9 @@ A change to this table goes through the lead; both sides get the new text.
 1. Copy back per agent, changed files only → the FULL pipeline (bundle BEFORE shells) → the `--check` gates.
 2. Pin registrations in `scripts/smoke-test.mjs`: check the scope each line landed in; grep the smoke for the tokens
    of every edited line (the INLINE pins, L84).
-3. The full smoke (one at a time, nothing that executes beside it, L153) + CSH → the #46 loop until CLEAN (between
-   rounds the pins the fix touches; the full smoke ONCE after the last fix — #1503) → the export docs →
-   commit, ONE push of `work/<batch>`, read each commit back, the compare link for Damir's pull request (#1546),
+3. The #46 loop until CLEAN (a fix goes back to the same builder; between rounds the pins the fix touches) → each heavy
+   run ONE time on the final tree: CSH, the full smoke (nothing that executes beside it, L153), each break suite →
+   the export docs are in the branch → ONE push of `work/<batch>`, read each commit back, the compare link for Damir's pull request (#1546),
    `redesign-ci` is read on that pull request (`docs/orchestration.md` § 4).
 
 ## 6 · Stage 2 (R4, #1963 (8))

@@ -6,7 +6,7 @@ can act (a ruling, a look, a walk, a merge). Security and product constraints: `
 `docs/process-archive.md`.
 
 Words: **main chat** = the talk session · Mission Control: `claude/mission-control-howto.md` · **base branch** =
-`redesign/frontend` (this repo has no `main` for our work) · **the fork** = `Rexoflex/Spixi` (remote `origin`) · **upstream** = `ixian-platform/Spixi` (never ours
+`redesign/frontend` · **the fork** = `Rexoflex/Spixi` (remote `origin`) · **upstream** = `ixian-platform/Spixi` (never ours
 to write to) · **the three folders** = the folders Damir attaches to a chat: the project folder
 `Spixi Rework Of Frontend` (it holds the clone `Spixi/` and `Claude outputs/`), its `Ixian-Core`, and `QuIXI`.
 
@@ -92,8 +92,8 @@ run count in a repo doc or a skill.**
   `docs/release-readiness.md`, `docs/process-archive.md`, `scripts/smoke-test.mjs`, the packets, old handoffs, old
   prompts. A batch that triggers the handover gate reads the scope and the method in the head of the gate file (★).
 - **Every long output goes to a file** outside the repo; the chat gets its last lines or a `grep`.
-- **Each heavy run one time** (the full smoke, CSH, each break suite), at the end, by the lead, on the final tree:
-  step 7 below.
+- **Each heavy run one time** (the full smoke, CSH, each break suite), at the end, by the lead, on the final tree
+  (step 7); a second run only where steps 6 to 8 ask for it.
 - **Short records:** the prompt gives the limits (DECISIONS rows, lessons, the handoff, the status doc).
 - **A cost report in the status doc:** each sub-agent (model, tokens), the lead's own tool calls, the smoke minutes.
 
@@ -113,8 +113,8 @@ run count in a repo doc or a skill.**
    touched = the full smoke at once). Not CLEAN at round 5 → stop (§ 5); a prompt may name a lower round. The export docs
    (`docs/process.md` § E) are in the tree: one push carries the batch AND them.
 7. **The heavy runs, ONCE, after the last fix (#1503), on the tree that the last reader found CLEAN,** before the push.
-   One at a time, nothing that executes beside the full smoke (L75, L153). A red row that needs a change = a fix round:
-   the fix, that run again, a fresh reader over it.
+   One at a time, nothing that executes beside the full smoke (L75, L153). A red row that needs a change = a fix round
+   (the fix, that run again, a fresh reader over it), unless the prompt names another answer.
 8. **Commit, push, compare link** (§ 6). `redesign-ci` runs on the pull request that Damir opens: `build-shells
    --check`, `build-locales --check`, the full smoke, CSH, a Windows compile, the size step (R2 / R5 / R6). The other
    gates of § G2 run only on the lead's machine. No macOS job: iPhone / Mac C# stays "⚠ UNCOMPILED" until Damir builds

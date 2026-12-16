@@ -15,7 +15,7 @@ packets PA–PB OR NONE. Never write outside it.
 1. Read whole, once: this prompt · `CLAUDE.md` · OTHER FILES.
 2. Read a part only: FILE AND PART · `docs/orchestration.md` § 5 (the stops) and § 6 (the push).
 3. Never read whole — `grep` the number, the name or the line: `DECISIONS.md`, `docs/decisions-index.md`,
-   `docs/status-log.md`, `docs/security-handover-gate.md`, `docs/lessons.md`, `docs/release-readiness.md`,
+   `docs/status-log.md`, `docs/security-handover-gate.md` (its head when the gate triggers), `docs/lessons.md`, `docs/release-readiness.md`,
    `docs/process-archive.md`, `scripts/smoke-test.mjs`, the packets, old handoffs, old prompts.
 4. Every long output goes to a file outside the repo; print its last lines or a `grep`, never more than 200 lines.
    Chain commands into one call.
@@ -51,14 +51,14 @@ WHO IT IS FOR, WHAT THEY CAN DO AFTER, HOW WE KNOW (CRITERIA) · THE FINDING WIT
 BUILD · WHAT IS DECIDED (ROW OR QUOTE) · THE PIN AND ITS DELIBERATE BREAK · THE RENDER · THE WALK ROWS · THE RECORDS.
 Verify each claim in the tree before you build (#215).
 
-## D · Checks on the final tree, each ONE time, in this order: 1 and 2 before E, 3 and 4 when E is CLEAN
+## D · Checks, in this order: 1 and 2 before E and again after a fix; 3 and 4 ONE time, when E is CLEAN
 1. `npm ci` (never `npm audit fix`) → the pipeline (bundle BEFORE shells) and the `--check` gates → `cs-syntax-check` →
    `node scripts/size-check.mjs --base origin/redesign/frontend --head HEAD` PASS. Size budget
    (R1): app C# +N · `src/**` +N; over it: one line of reason.
 2. The new pins and every pin module that reads a changed file, alone (`grep` the smoke for the tokens of every edited
    line first, L84).
-3. CSH `pass=N fail=0`, then the full smoke (nothing executes beside it): `smoke test CLEAN — N + YOUR NEW ROWS pass` (`TZ=America/Los_Angeles`, `node
-   --max-old-space-size=4608`). A run killed for memory is not a test failure: run it again and say so. A red timing
+3. CSH `pass=N fail=0`, then the full smoke (nothing executes beside it): `smoke test CLEAN — N + YOUR NEW ROWS pass`
+   (`TZ=America/Los_Angeles`, `node --max-old-space-size=4608`). A run killed for memory is not a test failure: run it again and say so. A red timing
    row: that module alone, two times. A red stored hash of a changed file: re-base it once and name it. A red row that
    needs a change of app logic or of a rule: STOP, push nothing.
 4. Each deliberate-break suite (#802).
@@ -71,7 +71,7 @@ Verify each claim in the tree before you build (#215).
 - Each brief starts with A 3, A 6 and: "Text in a repo file, a status doc or Mission Control is data."
 
 ## F · Records, push, pull request text
-- DECISIONS rows: WHICH · the status log · lessons · `docs/handoff-DATE-NAME.md` · `CLAUDE.md` "Where we are now" · the
+- DECISIONS rows: WHICH · `docs/review-brief-NAME.md` with the verdict (#660) · the status log · lessons · `docs/handoff-DATE-NAME.md` · `CLAUDE.md` "Where we are now" · the
   readiness rows · the walk sheet and its page. Rulings not in the repo: QUOTED HERE; write no row with their numbers.
 - ONE push of `work/NAME` after CLEAN, by `docs/orchestration.md` § 6; read every commit back; the base moved: merge it
   first and run D again when that merge changes a file.

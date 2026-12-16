@@ -7,7 +7,7 @@ not count; a heading inside a fence says where its text stood.
 
 ## 0 · Where each rule went (2026-12-16)
 
-One line per rule that left its place. "Changed" = by the rulings 2478 and 2479 (Damir) and the three readings of them in DECISIONS #2562, nothing else.
+One line per rule that left its place. "Changed" = by the rulings 2478 and 2479 (Damir) and the three readings of 2478 in DECISIONS #2562; "out" = by ruling 2542; nothing else.
 
 | It stood in | Place | Rule (short) | Home now |
 |---|---|---|---|
@@ -45,7 +45,7 @@ One line per rule that left its place. "Changed" = by the rulings 2478 and 2479 
 | `CLAUDE.md` | Loop step 5 | The chain of old smoke and CSH sums (history, no rule) | `docs/process-archive.md` § 1 (history; `docs/status-log.md` has each sum in its session entry) |
 | `CLAUDE.md` | Loop step 6 | The readers and their models; the builder never reviews | `docs/orchestration.md` § 2 "The readers" |
 | `CLAUDE.md` | Loop step 6 | CLEAN before the first push and before any delivery | `docs/process.md` "The adversarial review loop" step 1 |
-| `CLAUDE.md` | Loop step 6 | Between rounds the touched pins; the full smoke once after the last fix | `docs/orchestration.md` § 4 step 7 (changed: the loop starts with no full smoke before it, #2562) |
+| `CLAUDE.md` | Loop step 6 | Between rounds the touched pins; the full smoke once after the last fix | `docs/orchestration.md` § 4 steps 6 and 7 (changed: the loop starts with no full smoke before it, #2562) |
 | `CLAUDE.md` | Loop step 6 | The verdict goes into its brief | `docs/process.md` "The adversarial review loop" step 8 |
 | `CLAUDE.md` | Loop step 7 | What `redesign-ci` runs; no macOS job | `docs/orchestration.md` § 4 step 8 |
 | `CLAUDE.md` | Loop step 7 | Walk-ready; the session stops there | `docs/process.md` "Definition of walk-ready and of done" |
@@ -89,6 +89,7 @@ One line per rule that left its place. "Changed" = by the rulings 2478 and 2479 
 | `docs/orchestration.md` | § 7 | The nightly task is not set up; Damir says when | `docs/orchestration.md` § 7 "Nothing is scheduled" |
 | `docs/orchestration.md` | § 7 | The daily Mission Control sync (off since 2026-12-07) | `docs/orchestration.md` § 7 "Nothing is scheduled" |
 | `docs/orchestration.md` | § 9 | The probe of 2026-11-12 and what was not adopted from the kit (history) | `docs/process-archive.md` § 2 (history) |
+| `docs/orchestration.md` | § 7 | An unattended run stops at an action that needs approval (the setting for automatic approval is a fact of the account: § 2 of this file) | `docs/orchestration.md` § 7 "Approvals" |
 | `docs/orchestration.md` | § 9 | A sub-agent has no Agent tool; only the lead starts agents | `docs/orchestration.md` § 2 "Agent calls" |
 | `docs/process.md` | § F step 2 | A failed precondition: the reason in the status doc, Mission Control, stop | `docs/orchestration.md` § 5 |
 | `docs/process.md` | § R | A blocking question goes into the status doc and `check`; independent items go on | `docs/orchestration.md` § 5, last paragraph |
@@ -1056,9 +1057,13 @@ done since session `docsb` (#1892).
    commit, ONE push of `work/<batch>`, read each commit back, the compare link for Damir's pull request (#1546),
    `redesign-ci` is read on that pull request (`docs/orchestration.md` § 4).
 
-## 3 · Auditor scopes (disjoint)
-
 # Review brief — <batch name> (#<rows>)
+
+## 2 · How to run
+
+- Pipeline: <FULL | build-shells only | none> · smoke before: `smoke test CLEAN — <n> pass` · Ixian-Core @097341a <present / absent>
+
+## 3 · Auditor scopes (disjoint)
 
 | Auditor | Scope (files) | Focus |
 

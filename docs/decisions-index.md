@@ -259,7 +259,7 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #1738 | The speed plan before the launch: only what a number asks for; 1b / 1c after the launch; history research first; P-14 / P-15 into `imgurl`; the smoothness pass in the Apple phase. |
 | #1739 | Fix batch 2: #1696 and #1697 (D-1) → ✅; the `downloads` walk step gets a scroll step; the lock flash after the launch ((4) replaced by #1750 (3)). |
 | #1740 | Four placements: the seed findings after the launch; the Mac spare page in the Apple phase; the phone colours look right; Tic-tac-toe and slide 4 after the launch. |
-| #1741 | Process: the Mac re-sync reminder stays; "Spixi CI watch" off; the Speed lean follow-up after Fix batch 2; the BE asks go with the handover. |
+| #1741 | Process: the Mac re-sync reminder stays (superseded by ruling 2542, #2561); "Spixi CI watch" off; the Speed lean follow-up after Fix batch 2; the BE asks go with the handover. |
 | #1742 | The history view: "History 1" (HV-0, HV-1, HV-5, HV-4, P-28, HV-3); the photo chat's older page is measured first; the early load after the launch. |
 | #1743 | WALK #1743: 10 P · 1 F · 1 N/A — Fix batch 2 on Windows and Android; the missing focus ring is accepted for v1; the dials of W-6 / W-8 → ✅. |
 | #1744 | Mini-app signatures in v1.1; the Perf-R rows replaced; "Delete history" on Windows and the mini-app action guard before the launch (Fix batch 3). |
@@ -859,8 +859,8 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | # | Rule |
 |---|---|
 | #2561 | One home per rule: `CLAUDE.md` · `docs/orchestration.md` · `docs/process.md` · the prompt template; the replaced texts in `docs/process-archive.md` (§ 0 = the home of each rule). |
-| #2562 | The lean rules in the rule texts (readers "two, then one", "lean build", each heavy run one time); 🟡 the loop starts on green gates and pins, the one full smoke stands after the last fix. |
+| #2562 | The lean rules in the rule texts (readers "two, then one", "lean build", each heavy run one time); 🟡 three readings: the heavy runs once, after CLEAN; no baseline run on a proven base; a small batch by the lead with no contract. |
 | #2563 | The late records of `fixb8` and `s1devscreen`; the packets name `DevPage.Dev.cs`. |
-| #2564 | Seven status cells and the readiness rows with the Apple sitting; the new row E-UPD. |
+| #2564 | Six status cells and the readiness rows with the Apple sitting; the new row E-UPD. |
 | #2565 | The rulings and WALK rows the batch holds. |
 | #2566 | The review. |

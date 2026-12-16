@@ -5,12 +5,10 @@ can act (a ruling, a look, a walk, a merge). Security and product constraints: `
 (its ★ rules win). Gates, the review loop, the definitions: `docs/process.md`. Replaced texts, word for word:
 `docs/process-archive.md`.
 
-Words: **main chat** = the talk session · **tracker** = Mission Control (`claude/mission-control-howto.md`) ·
-**review loop** = the #46 loop (`docs/process.md`) · **base branch** = `redesign/frontend` (this repo has no `main`
-for our work) · **the fork** = `Rexoflex/Spixi` (remote `origin`) · **upstream** = `ixian-platform/Spixi` (never ours
+Words: **main chat** = the talk session · Mission Control: `claude/mission-control-howto.md` · **base branch** =
+`redesign/frontend` (this repo has no `main` for our work) · **the fork** = `Rexoflex/Spixi` (remote `origin`) · **upstream** = `ixian-platform/Spixi` (never ours
 to write to) · **the three folders** = the folders Damir attaches to a chat: the project folder
-`Spixi Rework Of Frontend` (it holds the clone `Spixi/` and `Claude outputs/`), its `Ixian-Core`, and `QuIXI` ·
-**integrate** = the lead copies the agents' changed files into one tree (not a git merge).
+`Spixi Rework Of Frontend` (it holds the clone `Spixi/` and `Claude outputs/`), its `Ixian-Core`, and `QuIXI`.
 
 ## 1 · Three kinds of session — ★ ONE TALK SESSION (#1488)
 
@@ -57,7 +55,7 @@ code. The lead does the context, the contract, the split, the integration, every
 | Mechanical work | Haiku | Searches, log filters, doc consistency, string sweeps, Mission Control sync, walk sheet drafts. A Haiku sweep is never a #46 reader |
 
 - **Route by the cost of a wrong result, not by the size of the task.** A one-line change next to a ★ rule is Opus
-  work. A Fable 5.2 builder only by Damir's ruling for that item (#1640).
+  work. A Fable 5.2 builder — a Fable lead that builds itself, too — only by Damir's ruling for that item (#1640).
 - **Escalation:** an agent that fails twice on an item → the lead moves the item one model up, with both failed
   attempts in the brief. A failure on Opus → the lead stops the item and writes the question for Damir.
 - Agent calls: `model` = `haiku` | `sonnet` | `opus` | `fable`, `effort` = `high` (go by the Agent tool's own
@@ -91,10 +89,11 @@ run count in a repo doc or a skill.**
   prompt is complete in itself: it does not chain to an older prompt.
 - **The large record files are searched (`grep` the number, the name, the line), never read whole:** `DECISIONS.md`,
   `docs/decisions-index.md`, `docs/status-log.md`, `docs/security-handover-gate.md`, `docs/lessons.md`,
-  `docs/release-readiness.md`, `docs/process-archive.md`, `scripts/smoke-test.mjs`, the packets, old handoffs, old prompts.
+  `docs/release-readiness.md`, `docs/process-archive.md`, `scripts/smoke-test.mjs`, the packets, old handoffs, old
+  prompts. A batch that triggers the handover gate reads the scope and the method in the head of the gate file (★).
 - **Every long output goes to a file** outside the repo; the chat gets its last lines or a `grep`.
-- **Each heavy run one time** (the full smoke, CSH, each break suite), at the end, by the lead, on the final tree; a
-  second run only where step 6 or step 8 below asks for it.
+- **Each heavy run one time** (the full smoke, CSH, each break suite), at the end, by the lead, on the final tree:
+  step 7 below.
 - **Short records:** the prompt gives the limits (DECISIONS rows, lessons, the handoff, the status doc).
 - **A cost report in the status doc:** each sub-agent (model, tokens), the lead's own tool calls, the smoke minutes.
 
@@ -102,19 +101,20 @@ run count in a repo doc or a skill.**
 1. **Feed context.** The reading list. Check the precondition (§ 5). Set the own session doc to "Running". The baseline:
    `docs/process.md` § F.
 2. **Verify the prompt against the tree** (#215). A wrong premise → write it down and stop that item.
-3. **Contract first** when a builder works: `docs/contract-<batch>.md` from `docs/templates/agent-contract.md` (items,
-   disjoint file ownership, interfaces, the model per file area, the pins owed).
+3. **Contract first:** `docs/contract-<batch>.md` from `docs/templates/agent-contract.md` (items,
+   disjoint file ownership, interfaces, the model per file area, the pins owed). Only when the
+   prompt says that the lead writes a small batch itself: no contract, and the R4 list goes into the handoff.
 4. **Build.** One builder per file area (§ 2), each in its own copy. Agents run only their own pin modules
    (`node scripts/run-pins.mjs <dir/mod>`), never the full smoke.
-5. **Integrate + gates.** The lead copies back the changed files, runs the pipeline (bundle BEFORE shells) and the
-   gates of `docs/process.md` § G2. **One full smoke at a time, by the lead, nothing that executes beside it** (L75,
-   L153).
+5. **Integrate + gates.** The lead copies back the changed files, runs the pipeline (bundle BEFORE shells), the batch's
+   own pins and the gates of `docs/process.md` § G2 — all but the heavy runs.
 6. **#46 loop** until CLEAN, **before the batch leaves the machine** (`docs/process.md`). Between rounds the lead runs
    the pins its fix touches (first grep `smoke-test.mjs` for the tokens of every edited line, L84; an INLINE smoke pin
-   touched = the full smoke at once); the full smoke runs ONCE, after the last fix (#1503). Not CLEAN at round 5, or at
-   the lower round that the prompt names → stop (§ 5).
-7. **Export into the tree** (`docs/process.md` § E): one push carries the batch AND its export docs, so that the head
-   CI checks is the head Damir walks.
+   touched = the full smoke at once). Not CLEAN at round 5 → stop (§ 5); a prompt may name a lower round. The export docs
+   (`docs/process.md` § E) are in the tree: one push carries the batch AND them.
+7. **The heavy runs, ONCE, after the last fix (#1503), on the tree that the last reader found CLEAN,** before the push.
+   One at a time, nothing that executes beside the full smoke (L75, L153). A red row that needs a change = a fix round:
+   the fix, that run again, a fresh reader over it.
 8. **Commit, push, compare link** (§ 6). `redesign-ci` runs on the pull request that Damir opens: `build-shells
    --check`, `build-locales --check`, the full smoke, CSH, a Windows compile, the size step (R2 / R5 / R6). The other
    gates of § G2 run only on the lead's machine. No macOS job: iPhone / Mac C# stays "⚠ UNCOMPILED" until Damir builds
@@ -218,7 +218,7 @@ sets its session doc to "Waiting on someone".
 - **Start:** Damir pastes the start line of the prompt doc into a NEW chat in the project, with the three folders
   attached. (A scheduled run had no push access and no link to his PC, 2026-11-12.)
 - **Parallel:** two build sessions run together only when their file areas are disjoint and walk debt allows it
-  (★ #1472). Cloud-only research and tooling sessions run freely. Each has its own number block.
+  (★ #1472). Cloud-only research and tooling sessions run freely.
 - **Check:** the main chat reads the status doc, the pull request, the CI result and Mission Control — never the work
   session's chat. A missing status doc = the session did not finish (unless `notes` of its session doc hold the
   status text — § 5, last row).
@@ -228,9 +228,8 @@ sets its session doc to "Waiting on someone".
   (`…/actions/runs/<id>/jobs`, from Damir's PC shell or the skill `read-github-actions-in-browser`), never from a
   cached page (L162). Full job logs need a signed-in browser.
 - **Nothing is scheduled:** a nightly task for the top Ready item (#1504) is possible in the delivery mode and not set
-  up — Damir says when; the tasks "Mission Control daily sync" and "Spixi CI watch" are off.
-- **Approvals:** an unattended run stops at any action that needs approval. A work session keeps to actions that
-  need none, or the task is set to automatic approval where the organisation allows it.
+  up — Damir says when; the tasks "Spixi CI watch" (#1741) and "Mission Control daily sync" (since 2026-12-07) are off.
+- **Approvals:** an unattended run stops at any action that needs approval: keep to actions that need none.
 - **Skills:** where a skill and the repo disagree, the repo text wins.
 
 ## 8 · What stays with Damir
@@ -242,7 +241,7 @@ pull request to upstream, if there is ever one.
 ## 9 · Limits (known)
 
 - A lead that wrote the contract is biased toward it: so readers are fresh and read the tree, not the chat.
-- The cloud twin has 2 cores: one full smoke at a time (62 minutes on 2026-12-15).
+- The cloud twin has 2 cores: one full smoke takes about an hour.
 - The cloud cannot compile C#. CI compiles Windows only. CI and release builds use the clean Ixian-Core pin; Damir's PC
   Core has two modified files (handoff HK1 § 3 ④).
 - Fable 5.2 can decline a security-only round → stop (§ 5). A "read-only" reader is read-only by its instructions,

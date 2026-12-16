@@ -38,7 +38,7 @@ A change to this table goes through the lead; both sides get the new text.
 2. Pin registrations in `scripts/smoke-test.mjs`: check the scope each line landed in; grep the smoke for the tokens
    of every edited line (the INLINE pins, L84).
 3. The #46 loop until CLEAN (a fix goes back to the same builder; between rounds the pins the fix touches) → each heavy
-   run ONE time on the final tree: CSH, the full smoke (nothing that executes beside it, L153), each break suite →
+   run ONE time on the CLEAN tree: CSH, the full smoke (nothing that executes beside it, L153), each break suite →
    the export docs are in the branch → ONE push of `work/<batch>`, read each commit back, the compare link for Damir's pull request (#1546),
    `redesign-ci` is read on that pull request (`docs/orchestration.md` § 4).
 

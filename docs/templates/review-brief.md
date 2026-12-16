@@ -22,7 +22,7 @@ break suite: they read the outputs of the lead.
 | Reader | Scope (files) | Focus |
 |---|---|---|
 | 1 · Claude Fable 5.2 | the security scope + the one risky file: <name it> | the "C# touches no risky parts" fence, the security-gate triggers, the frozen bridge grammar, isolation; correctness and threading of the risky file |
-| 2 · Claude Opus | the rest: C#, shells + components, pins, records | behaviour, both themes; does each new pin fail when the behaviour breaks? derived, not author-listed cases; a source-text pin states its limits in its first version, and a gap of the stated class is a NIT, not a MAJOR (#1735) |
+| 2 · Claude Opus | the rest: C#, shells + components, pins, records | correctness and threading of the other C#; behaviour, both themes; does each new pin fail when the behaviour breaks? derived, not author-listed cases; a source-text pin states its limits in its first version, and a gap of the stated class is a NIT, not a MAJOR (#1735) |
 
 ## 4 · Non-negotiables and accepted dials
 - Must hold: the PARAMOUNT isolation invariant (#220/#221) · WebView composes, C# signs · no WebView path into a file op ·

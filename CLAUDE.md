@@ -27,7 +27,7 @@ Rework of the Spixi MAUI app's WebView frontend: 29 HTML pages → 9 flow shells
 
 **F**eed context (the closed reading list of the prompt; verify its claims in the tree, #215) → **O**utcome, not task → **R**everse interview (main chat only) → **G**enerate, then grade (the gates, the #46 loop) → **E**xport the records.
 
-**★ #1472: no new build session starts while more than one batch is unwalked — no WALK row yet for every platform it ships on; cloud-only research and tooling exempt.**
+**★ #1472: no new build session starts while more than one batch is unwalked — a platform it ships on has no WALK row yet; cloud-only research and tooling exempt.**
 
 ## Build · walk · merge loop (per batch; the gates: `docs/process.md` § G2)
 
@@ -35,7 +35,7 @@ Rework of the Spixi MAUI app's WebView frontend: 29 HTML pages → 9 flow shells
 2. **Render** any visual change on the BUILT shell, both themes; Damir picks the dials.
 3. **Pipeline:** FULL = (`generate-icons` if SVGs) → `extract-strings` → `build-locales` → `build-strings-iife` → `build-demo-bundle` → `build-shells` — **bundle BEFORE shells** (#258); shell/CSS/token-only = `build-shells`; C#-only = none. Then the `--check` gates.
 4. **Pins:** behaviour, not source text (#771/#798); **break the code on purpose — the pin must fail for exactly that reason** (mutation, #802) before you believe it. **A source-text pin states its limits in its first version, and a gap of the stated class is a NIT, not a MAJOR** (#1735, #1746).
-5. **Smoke:** `npm ci` (never `npm audit fix`), then `node scripts/smoke-test.mjs` → `smoke test CLEAN — n pass`, and `node scripts/run-csh.mjs` → `CSH pass=n fail=0`. The sum = the base + the new pins, else look first.
+5. **Smoke** (once, after step 6): `npm ci` (never `npm audit fix`), then `node scripts/smoke-test.mjs` → `smoke test CLEAN — n pass`, and `node scripts/run-csh.mjs` → `CSH pass=n fail=0`. The sum = the base + the new pins, else look first.
 6. **#46 loop** until CLEAN, before the first push: `docs/process.md` "The adversarial review loop"; readers and breaks: `docs/orchestration.md` § 2.
 7. **Commit · push · compare link:** `docs/orchestration.md` § 6; the session stops at walk-ready.
 8. **Walk · merge (Damir):** he builds from the pull request branch. Windows: Visual Studio builds, start with Ctrl+F5, never `dotnet build`. iPhone, Mac, Android: wipe `obj` and `bin` when the html changed, then a plain build, then Run. Result → a `WALK` row; a fail = mechanism first.
@@ -60,7 +60,7 @@ Rework of the Spixi MAUI app's WebView frontend: 29 HTML pages → 9 flow shells
 - `docs/release-readiness.md` — ★ v1 definition of done
 - `docs/lessons.md` — rules learned
 - `docs/status-log.md` — history
-- `docs/templates/` — prompt, contract, review, handoff, walk
+- `docs/templates/` — prompt, contract, review, walk
 - `docs/handoff-*.md` — start at the newest
 - `docs/audit-refactor-plan.md` — endgame sweep
 - `claude/…` — project docs on claude.ai: `mission-control-howto.md`, `session-<name>-prompt.md`, `-status.md`

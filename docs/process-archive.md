@@ -7,7 +7,7 @@ not count; a heading inside a fence says where its text stood.
 
 ## 0 · Where each rule went (2026-12-16)
 
-One line per rule that left its place. "Changed" = by the rulings 2478 and 2479 (Damir; DECISIONS #2562), nothing else.
+One line per rule that left its place. "Changed" = by the rulings 2478 and 2479 (Damir) and the three readings of them in DECISIONS #2562, nothing else.
 
 | It stood in | Place | Rule (short) | Home now |
 |---|---|---|---|
@@ -45,7 +45,7 @@ One line per rule that left its place. "Changed" = by the rulings 2478 and 2479 
 | `CLAUDE.md` | Loop step 5 | The chain of old smoke and CSH sums (history, no rule) | `docs/process-archive.md` § 1 (history; `docs/status-log.md` has each sum in its session entry) |
 | `CLAUDE.md` | Loop step 6 | The readers and their models; the builder never reviews | `docs/orchestration.md` § 2 "The readers" |
 | `CLAUDE.md` | Loop step 6 | CLEAN before the first push and before any delivery | `docs/process.md` "The adversarial review loop" step 1 |
-| `CLAUDE.md` | Loop step 6 | Between rounds the touched pins; the full smoke once after the last fix | `docs/orchestration.md` § 4 step 6 |
+| `CLAUDE.md` | Loop step 6 | Between rounds the touched pins; the full smoke once after the last fix | `docs/orchestration.md` § 4 step 7 (changed: the loop starts with no full smoke before it, #2562) |
 | `CLAUDE.md` | Loop step 6 | The verdict goes into its brief | `docs/process.md` "The adversarial review loop" step 8 |
 | `CLAUDE.md` | Loop step 7 | What `redesign-ci` runs; no macOS job | `docs/orchestration.md` § 4 step 8 |
 | `CLAUDE.md` | Loop step 7 | Walk-ready; the session stops there | `docs/process.md` "Definition of walk-ready and of done" |
@@ -73,7 +73,7 @@ One line per rule that left its place. "Changed" = by the rulings 2478 and 2479 
 | `docs/orchestration.md` | § 2 | Escalation one model up after two failures | `docs/orchestration.md` § 2 "Escalation" |
 | `docs/orchestration.md` | § 2 | An Agent tool without a model choice: stop | `docs/orchestration.md` § 2 and § 5 |
 | `docs/orchestration.md` | § 3 | The fallback and the commit identity stand in the prompt | `docs/orchestration.md` § 3 |
-| `docs/orchestration.md` | § 4 step 1 | Re-measure the baseline | `docs/process.md` § F step 4 (measured only when the base is not proven: ruling 2478) |
+| `docs/orchestration.md` | § 4 step 1 | Re-measure the baseline | `docs/process.md` § F step 4 (changed, #2562: measured only when the base is not proven) |
 | `docs/orchestration.md` | § 4 step 4 | One agent per item (changed by ruling 2479: one builder per file area) | `docs/orchestration.md` § 2 "The builders" |
 | `docs/orchestration.md` | § 4 step 5 | The deliberate break of every new pin (by ruling 2479: each suite once, at the end, by the lead) | `docs/orchestration.md` § 2 "The builders"; `docs/process.md` § G2 "Deliberate break" |
 | `docs/orchestration.md` | § 4 step 7 | The export list | `docs/process.md` § E |
@@ -87,7 +87,7 @@ One line per rule that left its place. "Changed" = by the rulings 2478 and 2479 
 | `docs/orchestration.md` | § 6 | The main chat's docs commits | `docs/orchestration.md` § 6 |
 | `docs/orchestration.md` | § 7 | What the account allowed on 2026-11-12, the target start by a scheduled task, the cost of run 1 (dead facts) | `docs/process-archive.md` § 2 (history) |
 | `docs/orchestration.md` | § 7 | The nightly task is not set up; Damir says when | `docs/orchestration.md` § 7 "Nothing is scheduled" |
-| `docs/orchestration.md` | § 7 | The daily Mission Control sync (now off) | `docs/orchestration.md` § 7 "Nothing is scheduled" |
+| `docs/orchestration.md` | § 7 | The daily Mission Control sync (off since 2026-12-07) | `docs/orchestration.md` § 7 "Nothing is scheduled" |
 | `docs/orchestration.md` | § 9 | The probe of 2026-11-12 and what was not adopted from the kit (history) | `docs/process-archive.md` § 2 (history) |
 | `docs/orchestration.md` | § 9 | A sub-agent has no Agent tool; only the lead starts agents | `docs/orchestration.md` § 2 "Agent calls" |
 | `docs/process.md` | § F step 2 | A failed precondition: the reason in the status doc, Mission Control, stop | `docs/orchestration.md` § 5 |
@@ -95,7 +95,7 @@ One line per rule that left its place. "Changed" = by the rulings 2478 and 2479 
 | `docs/process.md` | § G2 "Size rule" | The stop-list of batch names | `docs/process.md` § G2 "Size rule" |
 | `docs/process.md` | § G2 "Quality plan" | The controls against bloat C1–C5 | `docs/quality-plan.md` the controls table (C1–C5) |
 | `docs/process.md` | § G2 "Docs" | Rows at decision time, handoff, log entry, status doc | `docs/process.md` § E |
-| `docs/process.md` | Loop step 1 | The loop starts after a green smoke run (by ruling 2478 with #1503: the one full run stands after the last fix) | `docs/process.md` Loop step 1; `docs/orchestration.md` § 4 step 6 |
+| `docs/process.md` | Loop step 1 | The loop starts after a green smoke run (changed, #2562: no full run before the loop) | `docs/process.md` Loop step 1; `docs/orchestration.md` § 4 steps 5 and 7 |
 | `docs/process.md` | Loop step 3 | 2–4 readers (changed by ruling 2479: two, then one) | `docs/process.md` Loop step 3; `docs/orchestration.md` § 2 |
 | `docs/process.md` | § E | A work session writes no next prompt and starts no session | `docs/process.md` § E |
 | `docs/process.md` | § E | Push, compare link, fallback | `docs/orchestration.md` § 6 |
@@ -108,12 +108,16 @@ One line per rule that left its place. "Changed" = by the rulings 2478 and 2479 
 | `docs/process.md` | Working rules | Number blocks | `docs/orchestration.md` § 3 (and § E: the handoff names the empty numbers) |
 | `docs/process.md` | Working rules | The Mac steps after the rewrite (out by ruling 2542) | `docs/process-archive.md` § 1 and § 3 (no longer in force) |
 | `docs/process.md` | "Spixi vs Bot", "Appendix", "Appendix B" | The comparison and the old texts (history, no rule of their own) | `docs/process-archive.md` § 3 |
+| `CLAUDE.md` | Loop step 8 | The Android build of a walk is Debug | `docs/process.md` § G2 "iOS / Mac / Android build" |
+| `CLAUDE.md` | Hard rule, DECISIONS | A row for architecture, naming, conventions, scope | `docs/process.md` § E |
+| `docs/orchestration.md` | § 4 step 3 | Contract first (changed, #2562: none when the prompt lets the lead write a small batch itself) | `docs/orchestration.md` § 4 step 3 |
+| `docs/orchestration.md` | § 4 step 5 | The full smoke and CSH in the integration, before the loop (changed, #2562) | `docs/orchestration.md` § 4 step 7 |
 | `docs/templates/session-prompt.md` | Rules | The delivery mode of #1546 in full | `docs/orchestration.md` § 6 "The delivery mode (#1546)" |
 | `docs/templates/session-prompt.md` | Rules | The lead, the sub-agents, the readers | `docs/orchestration.md` § 2 |
 | `docs/templates/session-prompt.md` | Scope | A new push or verb: a 🟡 row, a BE ask, a T1 row; an older shell must ignore it | `docs/process.md` "Definition of ready" |
 | `docs/templates/session-prompt.md` | § 0 | Walk debt and the exemption by Damir's word | `docs/orchestration.md` § 5 (★ #1472 row) |
 | `docs/templates/session-prompt.md` | Generate, then grade | A miss on a timing pin: the module alone, then again | `docs/process.md` § G2 "Smoke" |
-| `docs/templates/session-prompt.md` | Generate, then grade | Every claimed gate runs on the tree that the last reader reads | `docs/process.md` Loop step 7 |
+| `docs/templates/session-prompt.md` | Generate, then grade | Every claimed gate runs on the tree that the last reader reads; the full smoke BEFORE that reader (changed, #2562: after CLEAN, on the same tree) | `docs/process.md` Loop step 7; `docs/orchestration.md` § 4 step 7 |
 | `docs/templates/session-prompt.md` | Generate, then grade | The known shapes that pass R5 | `docs/review-brief-sizerule.md` § 5 (and the head of `scripts/size-check.mjs`) |
 | `docs/templates/session-prompt.md` | Export | The walk page shows every set-up command in full; how a row makes a new account | `docs/templates/walk-sheet.md` the page rules |
 | `docs/templates/session-prompt.md` | Export | After a merge of the base the gates run again; a fresh reader over a hand-resolved conflict | `docs/orchestration.md` § 6 "The base moved" |
@@ -240,6 +244,15 @@ stricter, they win. Changed since by the rulings #1500–#1511, #1546 (the deliv
 leads and the readers) — each changed sentence names its row. `docs/process.md` follows #1503, #1507, #1546, #1606 and
 #1735 since the docs batches `docsb2` (#1952) and `docsb3` (#1839 (2), #2062); where a line of it still differs from this file
 or `CLAUDE.md`, this file and `CLAUDE.md` win. The ★ rules are in `CLAUDE.md`; the gates are in `docs/process.md`.
+
+Words: **main chat** = the talk session · **tracker** = Mission Control (`claude/mission-control-howto.md`) ·
+
+**review loop** = the #46 loop (`docs/process.md`) · **base branch** = `redesign/frontend` (this repo has no `main`
+for our work) · **the fork** = `Rexoflex/Spixi` (remote `origin`) · **upstream** = `ixian-platform/Spixi` (never ours
+to write to) · **the three folders** = the folders Damir attaches to a chat: the project folder
+`Spixi Rework Of Frontend` (it holds the clone `Spixi/` and `Claude outputs/`), its `Ixian-Core`, and `QuIXI` ·
+
+**integrate** = the lead copies the agents' changed files into one tree (not a git merge).
 
 ## 1 · Three kinds of session
 
@@ -461,6 +474,9 @@ someone" when they have no walk). A session that stopped wholly sets its session
   Damir says when. Condition (2) of #1504, that an unattended run can reach what the item needs, is checked per item. The daily Mission
   Control sync (06:52 Europe/Ljubljana) stays as it is.
 
+- **Approvals:** an unattended run stops at any action that needs approval. A work session keeps to actions that
+  need none, or the task is set to automatic approval where the organisation allows it.
+
 - **Skills:** `lead-work-session` fits this file. The review cards for `session-handoff`,
   `forge-engineering-session`, `spixi-build-and-walk` and `adversarial-review-loop` were proposed on 2026-11-12 and
   Damir saved them the same day. **Where a skill and the repo disagree, the repo text wins.**
@@ -660,8 +676,6 @@ readiness §3 had carried were, when someone checked: `git show e7c8f6e0:docs/re
 - **A push fails** (#1546) — only when the prompt says "fallback allowed: yes": the edits go into
   Damir's PC tree, `docs/commit-message-<batch>.txt` (no attribution lines) is written, and the PowerShell lines make
   the branch, the commits and the pull request. Without that line the session stops before any build.
-
-- **PowerShell repo commands** with every delivery, one line at a time, no `&&`: how to check out and build the branch.
 
 - **Status doc** `claude/session-<name>-status.md` (shape: `claude/mission-control-howto.md`) with the CI result.
   The main chat reads a work session only through this doc, the pull request, CI and Mission Control — never

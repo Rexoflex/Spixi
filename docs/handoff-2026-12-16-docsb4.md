@@ -14,11 +14,11 @@
 
 | File | Before | After |
 |---|---|---|
-| `CLAUDE.md` | 29,955 | 9,982 |
-| `docs/orchestration.md` | 30,130 | 22,642 |
-| `docs/process.md` | 40,202 | 19,976 |
-| `docs/templates/session-prompt.md` | 17,709 | 7,025 |
-| Sum | 117,996 | 59,625 |
+| `CLAUDE.md` | 29,955 | 9,990 |
+| `docs/orchestration.md` | 30,130 | 22,699 |
+| `docs/process.md` | 40,202 | 19,812 |
+| `docs/templates/session-prompt.md` | 17,709 | 7,357 |
+| Sum | 117,996 | 59,858 |
 
 The five security and bridge lines of `CLAUDE.md` (3,094 bytes) are byte for byte the old ones. Where a rule stands now: `docs/process-archive.md` § 0.
 
@@ -30,11 +30,14 @@ The five security and bridge lines of `CLAUDE.md` (3,094 bytes) are byte for byt
 ## 3 · Open questions and dials
 | For | Question (with its options) | Blocks |
 |---|---|---|
-| Damir | 🟡 #2562: the review loop starts on green gates and pins, and the ONE full smoke stands after the last fix. (a) as written (b) a green full smoke before the loop too = two runs when a fix comes | nothing |
+| Damir | 🟡 #2562 (1): the heavy runs stand ONCE, after the last reader says CLEAN. (a) as written (b) a green full smoke before the loop too = two runs | nothing |
+| Damir | 🟡 #2562 (2): no baseline run when the pull request of the base was green. (a) as written (b) always measure | nothing |
+| Damir | 🟡 #2562 (3): a prompt may let the lead write a small batch itself, with no contract. (a) as written (b) always a contract | nothing |
 
 ## 4 · Owed
 - Damir: open the pull request with the compare link; merge when `redesign-ci` is green.
 - Not in this batch; the item `n-20261209-lean-rules-and-records` stays open for them: the note fields of Mission Control · the one entry document over the review packets · the skills and `claude/mission-control-howto.md` (the main chat's).
 - The row batch before the handover: the main chat's rows word for word into `DECISIONS.md` (ruling 2541).
 - The Windows and Android States of WK-IMGURL, WK-FIXB6, WK-MEMLEAN and the other rows of trains 3 and 4 in `docs/release-readiness.md` still say that the walk is owed: not in the prompt, not changed.
+- The scheduled task "Mission Control daily sync" is off since 2026-12-07; on again or off for good is not ruled.
 - P21 and `00-refresh-list.md` of the review pack still name `DevPage.xaml.cs` lines of older trees (they say which tree).

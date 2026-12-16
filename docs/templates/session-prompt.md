@@ -13,13 +13,14 @@ packets PA–PB OR NONE. Never write outside it.
 
 ## A · The lean rules. They win over every reading list, reader count and run count in a repo doc or a skill
 1. Read whole, once: this prompt · `CLAUDE.md` · OTHER FILES.
-2. Read a part only: FILE AND PART · `docs/orchestration.md` § 6 for the push.
+2. Read a part only: FILE AND PART · `docs/orchestration.md` § 5 (the stops) and § 6 (the push).
 3. Never read whole — `grep` the number, the name or the line: `DECISIONS.md`, `docs/decisions-index.md`,
    `docs/status-log.md`, `docs/security-handover-gate.md`, `docs/lessons.md`, `docs/release-readiness.md`,
-   `scripts/smoke-test.mjs`, old handoffs, old prompts.
+   `docs/process-archive.md`, `scripts/smoke-test.mjs`, the packets, old handoffs, old prompts.
 4. Every long output goes to a file outside the repo; print its last lines or a `grep`, never more than 200 lines.
    Chain commands into one call.
-5. Builders: YOURSELF, OR ONE PER FILE AREA WITH ITS MODEL; a fix goes back to the same builder. Your context and a
+5. Builders: ONE PER FILE AREA WITH ITS MODEL, by a contract (`docs/templates/agent-contract.md`), OR "you write this
+   small batch yourself" (the R4 list then goes into the handoff); a fix goes back to the same builder. Your context and a
    builder's context never review.
 6. Readers: two in round 1, one per later round (E). Each gets ONE brief file: its scope, the outputs you already made,
    the files it may open. Readers run no smoke, no CSH and no break suite.
@@ -32,12 +33,13 @@ packets PA–PB OR NONE. Never write outside it.
 10. Load a skill only at its step; this prompt wins over it. No attribution line, no model name and no session link in a
     commit, a file of the repo or the pull request text.
 
-## B · Precondition (else stop: write only claude/session-NAME-notstarted-DATE.md)
-- Mission Control session doc `NAME` is "Ready" → set it "Running". The Agent tool offers a model choice.
+## B · Precondition (else stop by `docs/orchestration.md` § 5)
+- Mission Control session doc `NAME` is "Ready" → set it "Running"; not "Ready": change nothing, write only
+  claude/session-NAME-notstarted-DATE.md. The Agent tool offers a model choice.
 - Push: attach `Rexoflex/Spixi` with push access and clone it; identity from Damir's commit "COMMIT MESSAGE";
   `commit.gpgsign false`; do not copy the e-mail anywhere. Fallback allowed: YES OR NO.
 - Base `origin/redesign/frontend` = `HASH` (WHICH MERGE). Its numbers: smoke N · CSH N · app C# code lines N · switches
-  N. Another base: STOP. Walk debt: N (★ #1472; exempt: WHY, OR DAMIR'S WORD AND DATE, #1508).
+  N. Another base: STOP. Budget: ONE WALK · N CI RUNS. Walk debt: N (★ #1472; exempt: WHY, OR DAMIR'S WORD AND DATE, #1508).
 - Constraints (a need to break one = STOP that item with a question): the PARAMOUNT isolation invariant · the bridge is
   frozen; a change of OUR code that BE reviews ships behind its OWN switch with the old path as the fallback, a
   packet and a gate row (#1312, #1478) · the handover gate triggers · C# touches no risky parts · Ixian-Core is BE-only at
@@ -45,17 +47,17 @@ packets PA–PB OR NONE. Never write outside it.
 
 ## C · The items (file areas: FOLDERS; out: WHAT NOT TO TOUCH)
 ### Item 1 — TITLE (Mission Control ITEM ID; readiness row ID)
-WHO IT IS FOR AND WHAT THEY CAN DO AFTER · THE FINDING WITH FILE:LINE · THE MECHANISM, OR "MEASURE FIRST" · WHAT TO
+WHO IT IS FOR, WHAT THEY CAN DO AFTER, HOW WE KNOW (CRITERIA) · THE FINDING WITH FILE:LINE · THE MECHANISM, OR "MEASURE FIRST" · WHAT TO
 BUILD · WHAT IS DECIDED (ROW OR QUOTE) · THE PIN AND ITS DELIBERATE BREAK · THE RENDER · THE WALK ROWS · THE RECORDS.
 Verify each claim in the tree before you build (#215).
 
-## D · Checks on the final tree, each ONE time, in this order (nothing executes beside the full smoke)
+## D · Checks on the final tree, each ONE time, in this order: 1 and 2 before E, 3 and 4 when E is CLEAN
 1. `npm ci` (never `npm audit fix`) → the pipeline (bundle BEFORE shells) and the `--check` gates → `cs-syntax-check` →
-   CSH `pass=N fail=0` → `node scripts/size-check.mjs --base origin/redesign/frontend --head HEAD` PASS. Size budget
+   `node scripts/size-check.mjs --base origin/redesign/frontend --head HEAD` PASS. Size budget
    (R1): app C# +N · `src/**` +N; over it: one line of reason.
 2. The new pins and every pin module that reads a changed file, alone (`grep` the smoke for the tokens of every edited
    line first, L84).
-3. The full smoke: `smoke test CLEAN — N + YOUR NEW ROWS pass` (`TZ=America/Los_Angeles`, `node
+3. CSH `pass=N fail=0`, then the full smoke (nothing executes beside it): `smoke test CLEAN — N + YOUR NEW ROWS pass` (`TZ=America/Los_Angeles`, `node
    --max-old-space-size=4608`). A run killed for memory is not a test failure: run it again and say so. A red timing
    row: that module alone, two times. A red stored hash of a changed file: re-base it once and name it. A red row that
    needs a change of app logic or of a rule: STOP, push nothing.

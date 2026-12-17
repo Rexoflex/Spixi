@@ -1,5 +1,5 @@
 /* The runner of the deliberate breaks of the three Mac repairs (#802): pins-macshare/breaks.mjs, pins-macsign/breaks.mjs, pins-macscan/breaks.mjs.
- * ONE temp copy of the tree (`node_modules` linked); the tree itself is never written. A CONTROL runs first (0 red). Then, per break: ONE
+ * ONE temp copy of the tree (`node_modules` and `../Ixian-Core` linked); the tree itself is never written. A CONTROL runs first (0 red). Then, per break: ONE
  * replacement in ONE file (`find` must stand exactly once; `add` = a new file instead), the run of the pin module (kind pins), of the C#
  * harness (kind csh) or of pins-macsign/eval.mjs (kind eval), and the file is put back. PASS = the red rows AND their failing keys (the red
  * tests; the missed cases) are exactly `red`. Exit 1 unless the control and every selected break are as planned. `--dry`: only the finds.
@@ -32,6 +32,7 @@ export function runBreaks(mod, label, breaks) {
     copyFileSync(join(tree, rel), join(copy, rel));
   }
   symlinkSync(realpathSync(join(tree, 'node_modules')), join(copy, 'node_modules'));
+  symlinkSync(realpathSync(join(tree, '..', 'Ixian-Core')), join(top, 'Ixian-Core'));
   const run = (a) => { const r = spawnSync(process.execPath, a, { cwd: copy, encoding: 'utf8', maxBuffer: 1 << 28 }); return String(r.stdout) + String(r.stderr); };
   const red = {
     pins: () => {

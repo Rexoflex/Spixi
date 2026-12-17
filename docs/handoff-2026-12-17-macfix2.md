@@ -32,8 +32,8 @@
 - maui: `SecureStorage.ios.tvos.watchos.macos.cs` (`Error adding record: …`) · `ModalNavigationManager.iOS.cs` (`PresentModal`, `WindowViewController`) · `PageHandler.iOS.cs` (the platform view = the page's `ContentView`) · `msbuild/Xamarin.Shared/Xamarin.Shared.props` 71 in macios (`EnableCodeSigning` true by default).
 
 ## 5 · Review and breaks
-- Four rounds, **CLEAN at round 4** (0 MAJOR in each; the table: `docs/review-brief-macfix2.md` § 3). Round 3 was the last one of the prompt and not CLEAN (a text of a walk card): the session stopped; Damir permitted round 4.
-- Breaks: @BREAKS@
+- Four rounds, **CLEAN at round 4** (0 MAJOR in each; the table: `docs/review-brief-macfix2.md` § 3). Round 3 was the last one of the prompt and not CLEAN (a text of a walk card): the session stopped; Damir permitted round 4. The first full smoke then had 2 red rows of this batch (gate 19; codeqlfix 3a): fixed, read by two fresh readers, CLEAN.
+- Breaks: `pins-macshare` 24/24 · `pins-macsign` 11/11 · `pins-macscan` 22/22, red for exactly their reason; `pins-macsign/eval.mjs` 15/15.
 
 ## 6 · Owed
 - Damir: open the pull request with the compare link; merge when CI is green; PC-COMPILE; make the Mac profile (P-PROFILE); walk `docs/walk-macfix2.md` = the page "Spixi walk — macfix2" (https://claude.ai/artifact/WQcw363CyZBKgqoQ7ZCiSV) at the Mac.

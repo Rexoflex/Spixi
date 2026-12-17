@@ -26,7 +26,7 @@
 | switch OFF / Windows / iPhone / Mac, any touches | F + 900 | F + 1800 |
 
 - **Known trade (ruling 1147 (4)).** After a chat close the warm waits about 1.2 s after the close tap (the tap is a touch; csh `trigger_a_after_a_close_tap_waits_1200_from_the_tap`). A re-open inside that window opens cold (about 290 ms); the old path warmed at once. Said here on purpose.
-- **Flag.** Int pref `flagWarmOnIdle` (`SpixiFlags.cs:29`, `:95`, `:143`, `:178`), absent = ON, a stored 0 acts only in dev mode (`S16PassRules.effectiveFlag`); in the `[FLAGS] warmidle=…` line (`:182`). Dev switch `ixian:devflash:warmidle:<0|1>` (`DevPage.xaml.cs:159`).
+- **Flag.** Int pref `flagWarmOnIdle` (`SpixiFlags.cs:29`, `:95`, `:143`, `:178`), absent = ON, a stored 0 acts only in dev mode (`S16PassRules.effectiveFlag`); in the `[FLAGS] warmidle=…` line (`:182`). Dev switch `ixian:devflash:warmidle:<0|1>` (`DevPage.Dev.cs:67`).
 
 ## Files
 `Spixi/Utils/WarmIdleRules.cs` (new, pure) · `Spixi/Utils/SpixiContentPage.cs:1792-1871`, `:1889` · `Spixi/Pages/Home/HomePage.xaml.cs:4281-4335`, `:4398-4411`, `:4423` · `Spixi/Platforms/Android/MainActivity.cs:430-436` · `Spixi/Utils/SpixiFlags.cs` (above).

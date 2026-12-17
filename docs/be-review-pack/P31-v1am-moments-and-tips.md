@@ -23,7 +23,7 @@ Developer mode on → Developer › Release flags → "What is IXI moment (V1A)"
 - `Spixi/Meta/SMoments.cs:141` flag OFF → return before `answerAsync` · `:214` `case V1AMRules.IxiHelpId:` · `:251`, `:268` the session bit and the home push follow `takesSession` (unchanged lines; false for `ixihelp`). The chat's push filter (`ChatSeenIds`, `:82`) is unchanged — a chat never learns about it.
 - `Spixi/Pages/Home/HomePage.xaml.cs:959` the word-tip branch (before the S11 `ixian:hint:` branch, `:970`) · `:2859` setCaps `+ ",ixihelp"` (S17Moments && V1IxiHelp) `+ ",wordtips"` (V1Hints).
 - `Spixi/Utils/SpixiFlags.cs:20-21` keys `flagV1IxiHelp` / `flagV1Hints` · `:51`, `:55` the flags · `:71-72` the reads · `:91-94` `effectiveFlag` + the two lines.
-- `Spixi/Pages/Dev/DevPage.xaml.cs:122`, `:141` the two devflash branches · `:376` push `setFlagsDevV1`; `src/shells/dev.html` the rows.
+- `Spixi/Pages/Dev/DevPage.Dev.cs:17`, `:18` the two names, `:37` their branch · `:220` push `setFlagsDevV1`; `src/shells/dev.html` the rows.
 - JS (shell side, for orientation): `src/components/moment-sheet.js` (`ixihelp`), `src/components/word-tip.js` (new), `src/shells/home.html`.
 
 ## Bridge surface

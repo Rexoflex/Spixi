@@ -18,7 +18,7 @@
 - `Spixi/Utils/S17Rules.cs` — `versionDigits` · `shouldShow` · `pushJson` · `isDoneVerb` · `parseTopSurface` · `topSurfaceColor` · `flagLine`.
 - `Spixi/Pages/Home/HomePage.xaml.cs:953` — `ixian:whatsnew:done`; `:2685` `pushWhatsNewTo`; `:2708` `markWhatsNewSeen`; `:2844` the cap.
 - `Spixi/Pages/Settings/SettingsPage.xaml.cs:31` — `systemBarSurfaceColorString` override; `:253` the caps; `:269` the push; `:472` done; `:480` topsurface.
-- `Spixi/Utils/SpixiFlags.cs:16` — the flag; `Spixi/Pages/Dev/DevPage.xaml.cs:89` — the dev toggle (`ixian:devflash:s17:<0|1>`, dev mode on, acts at the next start).
+- `Spixi/Utils/SpixiFlags.cs:16` — the flag; `Spixi/Pages/Dev/DevPage.Dev.cs:20` · `:37` — the dev toggle (`ixian:devflash:s17:<0|1>`, dev mode on, acts at the next start).
 
 ## Bridge surface
 | Verb / push | Args (shape) | Who can send it | Handler | Ours / reshaped |
@@ -26,7 +26,7 @@
 | push `setWhatsNew` | `{"version":"<[0-9.]{1,16}>","show":true\|false}` built from validated digits | C# → home.html, settings.html | `HomePage.pushWhatsNewTo` | ours (new) |
 | `ixian:whatsnew:done` | none (exact) | home.html, settings.html | `HomePage:953`, `SettingsPage:472` | ours (new) |
 | `ixian:topsurface:<plain\|about\|contrib>` | exact tails | settings.html | `SettingsPage:480` | ours (new) |
-| `ixian:devflash:s17:` | `<0\|1>` | dev.html → DevPage | `DevPage:89` | ours (dev) |
+| `ixian:devflash:s17:` | `<0\|1>` | dev.html → DevPage | `DevPage.Dev.cs:20` · `:37` | ours (dev) |
 
 ## Threat → rule → proof
 | A hostile page script could try… | What stops it | Proof |

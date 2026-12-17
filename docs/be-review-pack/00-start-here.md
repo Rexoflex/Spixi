@@ -42,7 +42,7 @@ Words used: S16 / S17 = our build sessions 16 and 17 (commits `e2e84629`, `052aa
 | Review packets | **27** (P01–P26, P28; P27 is reserved) + `core-asks.md` (19 rows) + `legacy-not-ours.md` |
 
 - How we counted: distinct string literals `"ixian:<name>` and `sendUiCommand(…, "<name>")` in `Spixi/*.cs` at `052aac6b` minus those at `0e85a4b8`. Every new name is named in at least one packet (checked by grep).
-- The flags turn OFF only in dev mode today (`S16PassRules.effectiveFlag`). A release-wide OFF is one line in `SpixiFlags.init()`; the old path is in the build.
+- The flags turn OFF only in dev mode today (`S16PassRules.effectiveFlag`). In a store build a switch cannot be turned off by hand: the Developer screen of a store build has the log, Copy log and Send log only. A 'no' to a change means a new build with that switch off. A release-wide OFF is one line in `SpixiFlags.init()`; the old path is in the build.
 - Build status at `052aac6b`: S16 (P24, P25) is compiled and walked on Android and Windows (14 pass · 1 fail · 1 not tested; the D2 retry view was not reached on a device yet). S17 (P26, P28) is committed; its first compile and walk is the next build, and a failure there is fixed before handover. iPhone and Mac walks are next.
 
 ## 5 · The trust model in 5 lines (full list: `README.md`, SECURITY.md §1–§4)
@@ -59,4 +59,4 @@ Words used: S16 / S17 = our build sessions 16 and 17 (commits `e2e84629`, `052aa
 | [`00-diffs.md`](00-diffs.md) | One `git diff` per packet, PowerShell blocks that write them to files, and each **Look here first** line at `052aac6b` |
 | [`README.md`](README.md) | All packets in one table, the full trust model, the findings F1–F8 |
 | `P01…P28` | One packet per change group: what · why · files · bridge table · threat → rule → proof · the ONE question |
-| [`00-refresh-list.md`](00-refresh-list.md) | Our work list: line numbers that moved in S16 / S17. A packet's `file:line` is from the tree it names; the symbol names still hold, and `00-diffs.md` has the current line for each "Look here first" |
+| [`00-refresh-list.md`](00-refresh-list.md) | Our work list: line numbers that moved in S16 / S17. A packet's `file:line` is from the tree it names; the symbol names still hold, and `00-diffs.md` has the current line for each "Look here first". A `DevPage.Dev.cs` line is from `c4619da4` (the developer half of the page moved there, #2531) |

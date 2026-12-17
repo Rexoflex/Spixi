@@ -25,7 +25,7 @@
 - Caps + push: `HomePage.xaml.cs:2844` · `SettingsPage.xaml.cs:255`, `:270` · `SingleChatPage.xaml.cs:1655`, `:1664` · `ContactDetails.xaml.cs:245`.
 - `SettingsPage.xaml.cs:939` — the language is noted after `setLocale` (non-English only).
 - `SingleChatPage.xaml.cs` — `ixian:openPrivacy` (exact) → `SettingsPage.openAt("privacy")`; `SettingsPage.xaml.cs` — `openAt` / `pushPendingScreen` (push `openScreen`).
-- `Spixi/Utils/SpixiFlags.cs` — `S17Moments`; `Spixi/Pages/Dev/DevPage.xaml.cs` — `ixian:devflash:s17m:<0|1>`.
+- `Spixi/Utils/SpixiFlags.cs` — `S17Moments`; `Spixi/Pages/Dev/DevPage.Dev.cs:19` · `:37` — `ixian:devflash:s17m:<0|1>`.
 
 ## Bridge surface
 | Verb / push | Args (shape) | Who can send it | Handler | Ours / reshaped |
@@ -69,10 +69,10 @@ Why: the S17 walk (Android) showed no sheet for MO-LANG / MO-APP / MO-OFFLINE / 
 |---|---|---|---|---|
 | log `[MO] ask id=<id> d=<grant\|refuse\|consume> why=<seen\|wait\|session\|card\|ok>` | id = one of the seven fixed ids, re-read from `S17MomentRules.Ids` by index; no language code, no app id | written by C# once per `ixian:moment:*` ask, at most 100 per process or per dev reset | `SMoments.answerAsync` → `S17MomentRules.askLine` / `why` (pure) | ours (new) |
 | `ixian:devmoments:reset` | none (exact) | dev.html → DevPage, dev mode on | `SMoments.resetForDev` — removes `moments.seen` · `moments.langs` · `moments.apps`, clears the session bits; one line `[MO] dev reset: moment sheets cleared` | ours (dev) |
-| `setCaps "devmoments"` | constant | DevPage.onLoad → dev.html | the Reset row shows only then (no dead row) | ours (dev) |
+| `setCaps "devmoments"` | constant | DevPage.onLoadDev → dev.html | the Reset row shows only then (no dead row) | ours (dev) |
 
 - `why` follows `decide()`'s own order: seen → consume (`why=ok`: the id's own check says it is never needed) → wait → session → card → ok. Proof: csh `S17MomentTests.AskLine_WhyMatchesDecide_FixedWordsOnly` (every id × eligibility × the three bits: refuse ⇔ a why other than ok; the line always matches the fixed shape; an id outside the set logs nothing). Pin `scripts/pins-s18/f-moments-dev.mjs`.
-- Files: `Spixi/Utils/S17MomentRules.cs` (`Why`, `why`, `decisionWord`, `askLine`, `DevResetVerb`, `DevResetLine`) · `Spixi/Meta/SMoments.cs` (`answerAsync` the line; `resetForDev`) · `Spixi/Pages/Dev/DevPage.xaml.cs` (the branch; the cap) · `src/shells/dev.html` (the row in the Release flags card).
+- Files: `Spixi/Utils/S17MomentRules.cs` (`Why`, `why`, `decisionWord`, `askLine`, `DevResetVerb`, `DevResetLine`) · `Spixi/Meta/SMoments.cs` (`answerAsync` the line; `resetForDev`) · `Spixi/Pages/Dev/DevPage.Dev.cs:26` (the branch) · `:133` (the cap) · `src/shells/dev.html` (the row in the Release flags card).
 - Threat: a hostile host page can add `[MO] ask` lines only by sending asks, at most 100 per process or per dev reset (`MaxAskLines`; the reset needs a user tap in dev mode), so it cannot flood `ixian.log`; the reset is reachable only from DevPage in dev mode, and its worst case is every moment once more (more warning, never less). Gate rows: `docs/security-handover-gate.md` § Session 18 D3.
 - Question for BE: none.
 

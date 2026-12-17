@@ -23,7 +23,7 @@
 - `Spixi/Pages/Launch/LaunchPage.xaml.cs:344` the ask · `:662` `confirmReplaceThenRestore` · `:755` re-arm · `:853` `keepPreviousContacts` · `:874` `excludeKeptFromBackup` · `:1104` the stash choice · `:1131` StashBusy · `:1156` the keep after `Done`.
 - `Spixi/Pages/Settings/SettingsPage.xaml.cs:1773` the wipe loop · `:1777` the empty parent.
 - `Spixi/Platforms/Android/Resources/xml/backup_rules.xml`, `data_extraction_rules.xml`: `Documents/Spixi/restore-previous` excluded (3 lists).
-- `Spixi/Pages/Dev/DevPage.xaml.cs:103` `ixian:devflash:s20g:` · `:333` `setFlagsDevS20G`; `src/shells/dev.html` the row.
+- `Spixi/Pages/Dev/DevPage.Dev.cs:16` · `:37` `ixian:devflash:s20g:` · `:219` `setFlagsDevS20G`; `src/shells/dev.html` the row.
 - `Spixi/Pages/Home/HomePage.xaml.cs:2279` `closeChatOverlays(bool anyWidth = false)` · `:2934` the Account sweep · `:5576` no rating prompt for that close.
 - `Spixi/Utils/SpixiFlags.cs:19` key `flagS20G` · `:45` the flag · `:76` the read (a stored 0 acts only in dev mode).
 - `Spixi/Resources/Raw/lang/*.txt` (14): `intro-restore-replace-title` / `-text` / `-confirm`, `intro-restore-stashbusy-text` (English until the translators' pass).

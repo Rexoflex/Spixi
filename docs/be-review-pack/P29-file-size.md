@@ -22,7 +22,7 @@
 - `Spixi/Utils/S11MediaRules.cs:222` `fileSizeArg` · `:241` `fileSizeFlagLine`.
 - `Spixi/Pages/Chat/SingleChatPage.xaml.cs:5580` `fileSizeArgOf` · `:6304` the arg 20 choice.
 - `Spixi/Utils/SpixiFlags.cs:18` key `flagS20FileSize` · `:38` the flag · `:66` the read (a stored 0 acts only in dev mode, `S16PassRules.effectiveFlag`).
-- `Spixi/Pages/Dev/DevPage.xaml.cs:84` `ixian:devflash:s20size:<0|1>` · `:311` push `setFlagsDevS20`.
+- `Spixi/Pages/Dev/DevPage.Dev.cs:15` · `:37` `ixian:devflash:s20size:<0|1>` · `:218` push `setFlagsDevS20`.
 
 ## Bridge surface
 | Verb / push | Args (shape) | Who can send it | Handler | Ours / reshaped |

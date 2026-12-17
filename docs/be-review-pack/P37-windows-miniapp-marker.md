@@ -31,7 +31,7 @@ O-02 drops privileges; it does **not** partition storage. On Windows every `file
 |---|---|---|---|---|
 | WebView2 settings of the mini-app WebView (Windows) | `AreDevToolsEnabled` false · `AreHostObjectsAllowed` false | C# only | `dropMiniAppPrivileges` · `webViewNavigating` | reshaped (drops) |
 | WebView2 events `PermissionRequested` · `NewWindowRequested` · `DownloadStarting` | Deny · Handled · Cancel | raised by mini-app content | `MiniApp_PermissionRequested` · `MiniApp_NewWindowRequested` · `MiniApp_DownloadStarting` | ours (drops) |
-| `ixian:devflash:winappmarker:<0\|1>` · push `setFlagsDevSafety` | one digit · six digits | dev.html → DevPage (dev mode only) | `DevPage.xaml.cs:141` · `:410` | ours (dev surface) |
+| `ixian:devflash:winappmarker:<0\|1>` · push `setFlagsDevSafety` | one digit · six digits | dev.html → DevPage (dev mode only) | `DevPage.Dev.cs:52` · `:237` | ours (dev surface) |
 
 ## Threat → rule → proof
 | A mini app on Windows could try… | What stops it | Proof |

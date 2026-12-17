@@ -29,7 +29,7 @@ SCP = `Spixi/Pages/Chat/SingleChatPage.xaml.cs`.
 - `Spixi/Utils/S16SecRules.cs:58` — `mediaInputRefusal` (pure; `:54` the three words).
 - `SCP:8234` — the 10 primitives; `:8244` infoCovers; `:8264` onVoiceRecStart; `:8352` takeForSend after the gate.
 - `Spixi/Pages/Home/HomePage.xaml.cs:707` — `isInfoPaneBesideNow` (a narrowed window < 700 stacks the pane over the chat; `isInfoPaneBeside` `:698` alone stays true).
-- `Spixi/Utils/SpixiFlags.cs:21` — the flag; `Spixi/Pages/Dev/DevPage.xaml.cs:71` — the dev toggle.
+- `Spixi/Utils/SpixiFlags.cs:21` — the flag; `Spixi/Pages/Dev/DevPage.Dev.cs:22` · `:37` — the dev toggle.
 - Log lines: `Voice: recording refused (<word>)` · `Voice: send refused (<word>)` · `Media: paste refused (<word>)` — fixed words only.
 
 ## Bridge surface
@@ -37,7 +37,7 @@ SCP = `Spixi/Pages/Chat/SingleChatPage.xaml.cs`.
 |---|---|---|---|---|
 | `ixian:voicerec:start` · `ixian:voicerec:send` | none (exact string) | chat.html → SingleChatPage (UNTRUSTED) | `SCP:685` → `:8264` · `SCP:693` → `:8335` | reshaped: gated |
 | `ixian:pasteImage` | none (C# reads the clipboard) | chat.html → SingleChatPage | `SCP:560` → `:2893` | reshaped: gated |
-| `ixian:devflash:mediagate:` | `<0\|1>` exact | dev.html → DevPage only | `DevPage.xaml.cs:71` | ours |
+| `ixian:devflash:mediagate:` | `<0\|1>` exact | dev.html → DevPage only | `DevPage.Dev.cs:22` · `:37` | ours |
 No new push; a refusal reuses `voiceRec`. MiniAppPage handles none of these.
 
 ## Threat → rule → proof

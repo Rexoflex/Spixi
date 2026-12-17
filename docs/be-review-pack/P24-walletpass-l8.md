@@ -36,8 +36,8 @@
 ## Bridge surface
 | Verb / push | Args (shape) | Who can send it | Handler `file:line` | Ours / reshaped |
 |---|---|---|---|---|
-| `ixian:devflash:securepass:` | `<0\|1>` exact | `dev.html` → DevPage only; stored only with `devMode` on | `DevPage.xaml.cs:71` | ours (#1323) |
-| push `window.setFlagsDev` | `<0\|1>,<0\|1>` (stored values) | C# → dev.html | `DevPage.xaml.cs:232` | ours |
+| `ixian:devflash:securepass:` | `<0\|1>` exact | `dev.html` → DevPage only; stored only with `devMode` on | `DevPage.Dev.cs:21` · `:37` | ours (#1323) |
+| push `window.setFlagsDev` | `<0\|1>,<0\|1>` (stored values) | C# → dev.html | `DevPage.Dev.cs:216` | ours |
 | `ixian:backupAccount` | none (unchanged); a refusal now alerts natively | settings.html · BackupPage | `SettingsPage.xaml.cs:793` · `BackupPage.xaml.cs:67` | reshaped (no new push) |
 No password is pushed into a WebView. `ixian:changepass:` is unchanged (P03).
 

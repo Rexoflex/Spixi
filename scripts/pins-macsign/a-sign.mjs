@@ -10,6 +10,7 @@
  *   the three values, whether the profile exists and has the entitlement (the walk, card M-SIGN).
  * Deliberate breaks (#802): scripts/pins-macsign/breaks.mjs. */
 import { norm, sha, count, failing } from '../pins-macshare/kit.mjs';
+import { stripXmlComments } from '../lib/strip-xml-comments.mjs';
 
 const DIR = 'Spixi/Platforms/MacCatalyst', PROJ = 'Spixi/Spixi.csproj';
 const BASE_PROJ = '25fc70b37561fc377b3a27ca07e37894d8ed574a1491fbdb063404e6afa2c0db';   // the base 1e55b66d, white space folded
@@ -25,7 +26,7 @@ export default async function (h) {
   const plists = readdirSync(join(root, DIR)).filter((f) => /entitlements/i.test(f));
   const proj = readFileSync(join(root, PROJ), 'utf8').replace(/^\uFEFF/, '');
   const group = (GROUP.exec(proj) || [''])[0], target = (TARGET.exec(proj) || [''])[0], comment = (COMMENT.exec(proj) || [''])[0];
-  const live = proj.replace(/<!--[\s\S]*?-->/g, '');
+  const live = stripXmlComments(proj);
 
   row('a1 files', 'no Entitlements.plist for every Mac build; Entitlements.Dev.plist = the one key keychain-access-groups', {
     noAutoFile: !plists.some((f) => f.toLowerCase() === 'entitlements.plist'),

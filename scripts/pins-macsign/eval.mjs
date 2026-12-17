@@ -8,10 +8,11 @@ import { join, dirname, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { stripXmlComments } from '../lib/strip-xml-comments.mjs';
 
 const at = process.argv.indexOf('--csproj');
 const file = at > 0 ? resolve(process.argv[at + 1]) : join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'Spixi', 'Spixi.csproj');
-const text = readFileSync(file, 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+const text = stripXmlComments(readFileSync(file, 'utf8'));
 const groups = [...text.matchAll(/<PropertyGroup\b[^>]*>[\s\S]*?<\/PropertyGroup>/g)].map((m) => m[0]).filter((g) => g.includes('<Codesign'));
 const gate = (/<Target Name="SpixiMacSignGate"[\s\S]*?<\/Target>/.exec(text) || [''])[0];
 const dir = mkdtempSync(join(tmpdir(), 'macsign-eval-'));

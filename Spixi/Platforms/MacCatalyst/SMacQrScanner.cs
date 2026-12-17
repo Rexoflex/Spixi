@@ -94,7 +94,7 @@ namespace Spixi
             {
                 // the gate of the page (deliverScanResult in scan-shell.js): trimmed, not empty, without the text of the verb
                 string text = ((found as AVMetadataMachineReadableCodeObject)?.StringValue ?? "").Trim();
-                if (text.Length > 0 && !text.Contains("ixian:qrresult:", StringComparison.Ordinal))
+                if (text.Length > 0 && text.IndexOf("ixian:qrresult:", StringComparison.Ordinal) < 0)
                 {
                     finish(text);
                     return;

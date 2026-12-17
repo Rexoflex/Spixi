@@ -11,7 +11,7 @@ const CLS = 'public const string NoItemsHandlerKey = "flagMacShareNoItems";';
 runBreaks('pins-macshare/a-share', 'macshare', [
   P('h1', MAC, 'the handler is set in each case', 'if (!SPIXI.MacShareFlags.NoItemsHandler)\n', '', { a1: ['tested'] }),
   P('h2', MAC, 'the test is turned round', 'if (!SPIXI.MacShareFlags.NoItemsHandler)', 'if (SPIXI.MacShareFlags.NoItemsHandler)', { a1: ['tested'], a2: ['wait'] }),
-  P('h3', MAC, 'a handler on the text menu', 'anchor(menu, host);\n            return show(host, menu, done, SPIXI.MacSaveRules.Cancelled);', 'menu.CompletionWithItemsHandler = (a, b, c, d) => { };\n            anchor(menu, host);\n            return show(host, menu, done, SPIXI.MacSaveRules.Cancelled);', { a1: ['once'], a4: ['shareText'] }),
+  P('h3', MAC, 'a handler on the text menu', 'anchor(menu, host);\n            await show(host, menu, done, SPIXI.MacSaveRules.Cancelled);', 'menu.CompletionWithItemsHandler = (a, b, c, d) => { };\n            anchor(menu, host);\n            await show(host, menu, done, SPIXI.MacSaveRules.Cancelled);', { a1: ['once'], a4: ['shareText'] }),
   P('o1', MAC, 'the photo no longer goes alone', 'new NSObject[] { url } : new NSObject[] { NSObject.FromObject(title), url }', 'new NSObject[] { NSObject.FromObject(title), url } : new NSObject[] { url }', { a2: ['wait'] }),
   P('o2', MAC, 'the menu loses its anchor', 'menu.PopoverPresentationController.SourceView = host.View;', '', { a2: ['wait'] }),
   P('o3', DEV, 'another title on the old path', 'Title = "Spixi log",', 'Title = "Log",', { a2: ['sendLog'] }),
@@ -22,7 +22,7 @@ runBreaks('pins-macshare/a-share', 'macshare', [
   P('f3', FLAGS, 'the key of another switch', CLS, CLS.replace('flagMacShareNoItems', 'flagMacSaveToFolder'), { a3: ['keyOnce'] }),
   P('c1', DEV, 'the log leaves before the dev-mode test', '                if (!S15SecRules.devLogExportAllowed(', '                await Spixi.SFileOperations.share("a", "b");\n                if (!S15SecRules.devLogExportAllowed(', { a2: ['sendLog'], a4: ['sendLogOrder'] }),
   P('c2', SET, 'the Mac leg shares a text of the page', 'shareText(IxianHandler.getWalletStorage().getPrimaryAddress().ToString())', 'shareText(current_url)', { a4: ['settings'] }),
-  P('c3', MAC, 'the text menu past show()', 'return show(host, menu, done, SPIXI.MacSaveRules.Cancelled);', 'host.PresentViewController(menu, true, null);\n            return done.Task;', { a4: ['shareText'] }),
+  P('c3', MAC, 'the text menu past show()', 'await show(host, menu, done, SPIXI.MacSaveRules.Cancelled);', 'host.PresentViewController(menu, true, null);\n            await done.Task;', { a4: ['shareText'] }),
   P('w1', STORE, 'the message text in the log', 'S16PassRules.addStatusWord(ex.Message) ?? ex.GetType().Name', 'ex.Message', { a5: ['inCatch', 'oneCaller'] }),
   P('w2', STORE, 'the word on every platform', '#if MACCATALYST\n                        return S16PassRules.addStatusWord', '#if IOS || MACCATALYST\n                        return S16PassRules.addStatusWord', { a5: ['inCatch'] }),
   P('w3', RULES, 'a prefix test lets a suffix through', 'message == "Error adding record: " + w', 'message != null && message.StartsWith("Error adding record: " + w, StringComparison.Ordinal)', { a5: ['rule'] }),

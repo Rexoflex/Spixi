@@ -89,11 +89,14 @@ namespace Spixi
         [Export("captureOutput:didOutputMetadataObjects:fromConnection:")]
         public void DidOutputMetadataObjects(AVCaptureMetadataOutput captureOutput, AVMetadataObject[] metadataObjects, AVCaptureConnection connection)
         {
+            if (!App.isInForeground) return;   // the app lock comes only at the return (App.OnResume); no code acts before it
             foreach (AVMetadataObject found in metadataObjects)
             {
-                if (found is AVMetadataMachineReadableCodeObject code && !string.IsNullOrEmpty(code.StringValue))
+                // the gate of the page (deliverScanResult in scan-shell.js): trimmed, not empty, without the text of the verb
+                string text = ((found as AVMetadataMachineReadableCodeObject)?.StringValue ?? "").Trim();
+                if (text.Length > 0 && !text.Contains("ixian:qrresult:", StringComparison.Ordinal))
                 {
-                    finish(code.StringValue);
+                    finish(text);
                     return;
                 }
             }
@@ -113,7 +116,8 @@ namespace Spixi
 
         void run(bool on) => queue.DispatchAsync(() =>
         {
-            if (on) session.StartRunning(); else session.StopRunning();
+            try { if (on) session.StartRunning(); else session.StopRunning(); }
+            catch (Exception) { }   // a black picture; the close button acts
         });
     }
 }

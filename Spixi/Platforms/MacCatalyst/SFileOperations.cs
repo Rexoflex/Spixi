@@ -158,13 +158,13 @@ namespace Spixi
         }
 
         /** The share menu for a text that C# names, with no items handler (see shareAndWait). */
-        public static Task shareText(string text) => Microsoft.Maui.ApplicationModel.MainThread.InvokeOnMainThreadAsync(() =>
+        public static Task shareText(string text) => Microsoft.Maui.ApplicationModel.MainThread.InvokeOnMainThreadAsync(async () =>
         {
             UIViewController host = topController();
             var done = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
             var menu = new UIActivityViewController(new NSObject[] { new NSString(text) }, null);
             anchor(menu, host);
-            return show(host, menu, done, SPIXI.MacSaveRules.Cancelled);
+            await show(host, menu, done, SPIXI.MacSaveRules.Cancelled);
         });
 
         static void anchor(UIActivityViewController menu, UIViewController host)

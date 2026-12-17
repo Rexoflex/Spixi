@@ -11,7 +11,7 @@
 A Mac Catalyst app has only the data protection keychain (Apple TN3137), and that needs an access group from an entitlement which a
 provisioning profile authorizes. The Mac build is signed ad hoc with no entitlement, so `SecItemAdd` refuses (LIKELY
 `errSecMissingEntitlement`). `-p:SpixiMacSign=dev` sets the certificate "Apple Development", the profile "Spixi Mac Development" and the
-entitlements file. Any other value stops the build. The store and sandbox builds are not part of this batch.
+entitlements file. Any other value stops the build (MSBuild compares without letter case: `DEV` is `dev`). The store and sandbox builds are not part of this batch.
 
 **What the entitlement opens:** `keychain-access-groups` with the ONE group `$(AppIdentifierPrefix)com.ixilabs.spixi`, the app's own.
 No other app is in that group; another app of the team could be given it only by its own entitlement and profile. No sandbox key, no
@@ -19,7 +19,7 @@ No other app is in that group; another app of the team could be given it only by
 
 **The status word:** the Mac error line said `[L8] write failed (Exception)`. On the Mac it now names the Keychain status
 (`MissingEntitlement`, …) when MAUI's text is exactly `Error adding record: <name>` and the name is in a closed list of 11
-`SecStatusCode` names. The message text itself is never logged. No switch: a fixed word in an existing error line (#1321).
+`SecStatusCode` names. The message text itself is never logged. The same word can stand in `[L8] migrate kept plaintext (…)`. No switch: a fixed word in an existing error line (#1321).
 
 ## Threat → rule → proof
 | What could go wrong | What stops it | Proof |

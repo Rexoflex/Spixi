@@ -24,7 +24,7 @@ const ADDR = 'IxianHandler.getWalletStorage().getPrimaryAddress().ToString()';
 const BASE_SHARE = '{ Share.RequestAsync(new ShareTextRequest { Text = ' + ADDR + ', }); }';
 const TEST = 'if (!SPIXI.MacShareFlags.NoItemsHandler) ';
 const ANCHOR = 'if (menu.PopoverPresentationController != null) { menu.PopoverPresentationController.SourceView = host.View; menu.PopoverPresentationController.SourceRect = new CoreGraphics.CGRect(host.View!.Bounds.X + host.View.Bounds.Width / 2, host.View.Bounds.Y + host.View.Bounds.Height / 2, 0, 0); }';
-const SHARE_TEXT = '{ UIViewController host = topController(); var done = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously); var menu = new UIActivityViewController(new NSObject[] { new NSString(text) }, null); anchor(menu, host); return show(host, menu, done, SPIXI.MacSaveRules.Cancelled); }';
+const SHARE_TEXT = '{ UIViewController host = topController(); var done = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously); var menu = new UIActivityViewController(new NSObject[] { new NSString(text) }, null); anchor(menu, host); await show(host, menu, done, SPIXI.MacSaveRules.Cancelled); }';
 const ADDR_LEG = 'if (MacShareFlags.NoItemsHandler) { _ = Spixi.SFileOperations.shareText(' + ADDR + '); return; }';
 const LOG_LEG = 'if (MacShareFlags.NoItemsHandler) { await Spixi.SFileOperations.share(shareLogPath, "Spixi log"); return; }';
 const WORDS = ['MissingEntitlement', 'AuthFailed', 'InteractionNotAllowed', 'InteractionRequired', 'NotAvailable', 'NoDefaultKeychain', 'UserCanceled', 'Param', 'Allocate', 'DuplicateItem', 'ItemNotFound'];
@@ -57,7 +57,7 @@ export default async function (h) {
       && send.indexOf('File.Copy(srcLogPath, shareLogPath, true);') < send.indexOf('SFileOperations.share('),
     home: legOf(shares[0]) === ADDR_LEG,
     settings: legOf(shares[1]) === ADDR_LEG,
-    shareText: norm(body(MAC, 'public static Task shareText(string text) => Microsoft.Maui.ApplicationModel.MainThread.InvokeOnMainThreadAsync(() =>')) === SHARE_TEXT,
+    shareText: norm(body(MAC, 'public static Task shareText(string text) => Microsoft.Maui.ApplicationModel.MainThread.InvokeOnMainThreadAsync(async () =>')) === SHARE_TEXT,
     callers: sum('SFileOperations.shareText(') === 2 && sum(/\bshareText\s*\(/g) === 3,
   });
   const ST = rd(STORE_F), RU = rd(RULES_F), setBody = norm(body(ST, 'public bool secureSet(string value, out string? failWord)'));

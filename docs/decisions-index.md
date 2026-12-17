@@ -865,7 +865,7 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2565 | The rulings and WALK rows the batch holds. |
 | #2566 | The review. |
 
-### Mac fix 2 (`macfix2`, 2026-12-17, #2571–#2574, L413, P149–P151) — the share, the signing for the password store, the native scan view
+### Mac fix 2 (`macfix2`, 2026-12-17, #2571–#2574, L413–L414, P149–P151) — the share, the signing for the password store, the native scan view
 | # | Rule |
 |---|---|
 | #2571 | Mac: no share menu gets an items handler (`flagMacShareNoItems`); the Keychain status word from a closed list in `[L8] write failed (…)`. |

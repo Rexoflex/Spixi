@@ -18,13 +18,15 @@ export const body = (t, sig) => {
   return '';
 };
 
-/* The text a build WITHOUT MACCATALYST compiles of every `#if MACCATALYST … [#else …] #endif`; any other directive stays.
+/* The text a build WITHOUT MACCATALYST compiles of every `#if MACCATALYST … [#else …] #endif`; any other directive stays, an `#elif`
+ * after a Mac leg too, with its body (it is code of another platform).
  * `mac` collects the lines of the Mac legs. */
 export const withoutMac = (t, mac = []) => {
   const out = [], stack = [];
   for (const l of t.split('\n')) {
     const s = l.trim();
     if (/^#\s*if\b/.test(s)) { const m = /^#\s*if\s+MACCATALYST$/.test(s); stack.push(m ? 'mac' : 'other'); if (m) continue; }
+    else if (/^#\s*elif\b/.test(s) && stack.length) stack[stack.length - 1] = 'other';
     else if (/^#\s*else\b/.test(s) && stack.at(-1) === 'mac') { stack[stack.length - 1] = 'not'; continue; }
     else if (/^#\s*endif\b/.test(s)) { const top = stack.pop(); if (top === 'mac' || top === 'not') continue; }
     if (stack.includes('mac')) mac.push(l); else out.push(l);

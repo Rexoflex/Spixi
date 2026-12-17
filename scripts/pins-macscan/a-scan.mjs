@@ -2,8 +2,9 @@
  *   a1 hook      onLoad shows SMacQrScanner one time per page, in `#if MACCATALYST` and under MacScanFlags.NativeScan; the two handlers whole.
  *   a2 text      the scanned text goes to processQRResult and to no other place: onMacScan and the code delegate whole, finish whole; the
  *                page file without its Mac legs is the base file (SHA-256), so processQRResult is the base body.
+ *                A code is trimmed, not empty and without the verb text, as in deliverScanResult of scan-shell.js.
  *   a3 gone      macScanHost whole: null once the page closed (set first in OnBackButtonPressed), is covered, has a modal over it or the app
- *                lock is on its way; show() asks it before it shows anything, finish() before it answers.
+ *                lock is on its way; show() asks it before it shows anything, finish() before it answers; no code is read while the app is away (App.isInForeground).
  *   a4 lines     the page logs `[MACSCAN] ` + the scanner's word, which is "nocamera" or "denied", and an exception TYPE; the scanner logs nothing.
  *   a5 scanner   SMacQrScanner.cs: the permission question for video, QR codes only, the camera started only by MovedToWindow in a window and
  *                stopped out of it and at the end; never presented (no controller); no file, network, store, pasteboard or bridge call.
@@ -19,7 +20,7 @@ const HOOK = '{ #if MACCATALYST if (MacScanFlags.NativeScan && !macScanAsked) { 
 const HOST = '{ bool front = !macClosed && Navigation.ModalStack.Count == 0 && System.Linq.Enumerable.LastOrDefault(Navigation.NavigationStack) == this && (Application.Current as global::Spixi.App)?.isAppLockActive != true; return front ? Handler?.PlatformView as UIKit.UIView : null; }';
 const TEXT = '{ if (text == null) { OnBackButtonPressed(); return; } try { processQRResult(text); } catch (Exception ex) { IXICore.Meta.Logging.warn("Exception while processing a scan result: " + ex.GetType().Name); } }';
 const SHOW = '{ AVCaptureDevice.RequestAccessForMediaType(AVAuthorizationMediaType.Video, granted => DispatchQueue.MainQueue.DispatchAsync(() => { bool up = false; try { UIView? parent = host(); if (parent == null) return; if (granted) up = new SMacQrScanner().attach(parent, host, done); } catch (Exception) { up = false; } if (!up) refused(granted ? "nocamera" : "denied"); })); }';
-const FOUND = '{ foreach (AVMetadataObject found in metadataObjects) { if (found is AVMetadataMachineReadableCodeObject code && !string.IsNullOrEmpty(code.StringValue)) { finish(code.StringValue); return; } } }';
+const FOUND = '{ if (!App.isInForeground) return; foreach (AVMetadataObject found in metadataObjects) { string text = ((found as AVMetadataMachineReadableCodeObject)?.StringValue ?? "").Trim(); if (text.Length > 0 && !text.Contains("ixian:qrresult:", StringComparison.Ordinal)) { finish(text); return; } } }';
 const FINISH = '{ Action<string?>? done = onDone; if (done == null || host?.Invoke() == null) return; onDone = null; host = null; run(false); done(text); }';
 
 export default async function (h) {
@@ -40,7 +41,7 @@ export default async function (h) {
     handler: bodyN(P, 'private void onMacScan(string? text)') === TEXT,
     found: bodyN(S, 'public void DidOutputMetadataObjects(AVCaptureMetadataOutput captureOutput, AVMetadataObject[] metadataObjects, AVCaptureConnection connection)') === FOUND,
     finish: bodyN(S, 'void finish(string? text)') === FINISH,
-    callers: count(S, 'StringValue') === 2 && count(S, /\bfinish\(/g) === 3 && count(S, 'close.TouchUpInside += (_, _) => finish(null);') === 1 && count(M, /\btext\b/g) === 3 && count(M, /\bonMacScan\b/g) === 2,
+    callers: count(S, 'StringValue') === 1 && count(S, /\bfinish\(/g) === 3 && count(S, 'close.TouchUpInside += (_, _) => finish(null);') === 1 && count(M, /\btext\b/g) === 3 && count(M, /\bonMacScan\b/g) === 2,
     base: sha(norm(withoutMac(raw(PAGE_F)))) === BASE_PAGE,
   });
   row('a3 gone', 'no view is shown and no text is taken when the page is closed, covered or about to be locked', {
@@ -57,8 +58,8 @@ export default async function (h) {
     subview: count(S, 'public sealed class SMacQrScanner : UIView, IAVCaptureMetadataOutputObjectsDelegate') === 1 && !/Present|UIViewController|UIWindow\b/.test(S) && count(attach, 'parent.AddSubview(this); return true; }') === 1,
     qrOnly: count(S, 'output.MetadataObjectTypes = AVMetadataObjectType.QRCode;') === 1 && count(S, 'MetadataObjectTypes = ') === 1 && count(attach, 'if ((output.AvailableMetadataObjectTypes & AVMetadataObjectType.QRCode) == 0) return false;') === 1,
     window: bodyN(S, 'public override void MovedToWindow()') === '{ base.MovedToWindow(); run(Window != null && onDone != null); }',
-    camera: count(S, 'StartRunning') === 1 && count(S, 'StopRunning') === 1 && count(S, /\brun\(/g) === 3 && norm(S).includes('void run(bool on) => queue.DispatchAsync(() => { if (on) session.StartRunning(); else session.StopRunning(); });'),
-    nothingElse: !/\bFile\b|\bStream|Directory|NSFileManager|NSUrl|Http|Socket|Preferences|NSUserDefaults|SecureStorage|Pasteboard|Clipboard|WebView|sendUiCommand|executeUiCommand|ixian:|PhotoOutput|MovieFile|VideoDataOutput|AudioInput|DllImport/.test(S),
+    camera: count(S, 'StartRunning') === 1 && count(S, 'StopRunning') === 1 && count(S, /\brun\(/g) === 3 && norm(S).includes('void run(bool on) => queue.DispatchAsync(() => { try { if (on) session.StartRunning(); else session.StopRunning(); } catch (Exception) { } });'),
+    nothingElse: !/\bFile\b|\bStream|Directory|NSFileManager|NSUrl|Http|Socket|Preferences|NSUserDefaults|SecureStorage|Pasteboard|Clipboard|WebView|sendUiCommand|executeUiCommand|PhotoOutput|MovieFile|VideoDataOutput|AudioInput|DllImport/.test(S) && count(S, 'ixian:') === 1,
   });
   row('a6 fence', 'flagMacNativeScan: one key, no reader of MacScanFlags outside Mac code, five tests in csh', {
     ...switchFacts(texts, 'MacScanFlags', 'flagMacNativeScan'),

@@ -150,7 +150,7 @@ Item 2. The switch must be OFF again at the end: with it ON this old build canno
    You should see: Spixi asks for the password and opens.
 2. Run this line in the next 10 minutes.
    ```
-   log show --last 10m --info --style compact --predicate 'process == "Spixi" OR process == "secd"' | grep -iE '34018|entitlement|SecItem' | tail -20
+   /usr/bin/log show --last 10m --info --style compact --predicate 'process == "Spixi" OR process == "secd"' | grep -iE '34018|entitlement|SecItem' | tail -20
    ```
    You should see: Lines with **34018** or the word entitlement. No line proves nothing: write "no line".
 3. Turn the switch **Wallet password in secure storage** OFF again. Quit with Cmd+Q, open Spixi with the line of step 1, sign in if it asks.
@@ -164,11 +164,11 @@ Item 3: the proof of the mechanism.
 
 1. Run this line. It puts a text on the clipboard and prints nothing.
    ```
-   printf '%s' 'JSON.stringify({md: typeof navigator.mediaDevices, sec: isSecureContext, p: location.protocol})' | pbcopy
+   printf '%s' 'JSON.stringify({md: typeof navigator.mediaDevices, share: typeof navigator.share, sec: isSecureContext, p: location.protocol})' | pbcopy
    ```
    You should see: Nothing prints.
 2. In Spixi open **Scan QR**. In Safari: Develop › this Mac › the scan page › Console. Paste. Press Return. Copy the answer into the note.
-   You should see: **"md":"undefined"**.
+   You should see: **"md":"undefined"**. The word after **"share"** tells what C4-2 tests: copy it too.
 
 Result: Pass / Fail / N/A · note:
 
@@ -339,8 +339,10 @@ Result: Pass / Fail / N/A · note:
 
 ### C4-2 — Share address on Home and in Account  (`macfix2 item 1` · switch: flagMacShareNoItems ON)
 
+The page asks WebKit first (`navigator.share`) and Spixi's own code only if WebKit has no share or refuses. If K-7 said **"share":"function"**, the menu can be the one of WebKit: then this card does not test the new code; write it in the note.
+
 1. Home › the wallet › **Receive** › the share button › **Notes** › finish.
-   You should see: The macOS share menu opens in the middle of the window. The note holds your address. Spixi stays open.
+   You should see: The macOS share menu opens. The note holds your address. Spixi stays open.
 2. Account › your address › the share button › **Notes** › finish.
    You should see: The same. Spixi stays open. If the button copies the address and no menu opens: write it.
 
@@ -352,7 +354,7 @@ The old fault could hide: one good share proves nothing. The switch **Wallet pas
 
 1. Account › Backup › **Back up now** › Share File › **Notes** › finish. Answer the question that follows. Do it **five times**.
    You should see: Spixi stays open five times. The question "Did you save the backup?" comes each time, never on top of the menu.
-2. In Notes: delete the five notes with the backup file, and empty "Recently Deleted".
+2. In Notes: delete EVERY note with a backup file (the five, and the one of K-11), and empty "Recently Deleted".
    You should see: No note holds a backup file.
 
 Result: Pass / Fail / N/A · note:
@@ -439,7 +441,7 @@ Result: Pass / Fail / N/A · note:
 Not in the plan: the review of the design found it. The camera view lies inside the scan page, so that the lock covers it.
 
 1. Account › Security & privacy › **App lock** on. Open Scan QR. Press **Cmd+H** (hide Spixi). Wait 70 seconds. Open Spixi again.
-   You should see: The lock page covers the whole window. No camera picture on top of it. Write if the camera light is on or off.
+   You should see: The lock page covers the whole window. No camera picture on top of it. Write if the camera light was on while Spixi was hidden, and if it is on under the lock. **No lock page comes**: do the same from Home, without the scan. No lock there either: it is not a fault of this batch; mark the card N/A and write it.
 2. Unlock.
    You should see: The scan page is there again; the camera picture runs and Close works.
 3. If the TEST contact is online: open Scan QR and let it call you.

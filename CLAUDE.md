@@ -77,5 +77,5 @@ Rework of the Spixi MAUI app's WebView frontend: 29 HTML pages → 9 flow shells
 - Apple walk of `b1adf00a`: every card has a mark (WALK 2513, 2517, 2518).
 - Apple, owed: `imgurl`, `fixb6`, `imgurlfix`, `train3`, `mediagate`, `mediagate2`, `memlean`, `train4`; I-DEV of `s1devscreen`; kick and ban; P-EXIF.
 - ★ Size rule, every batch: `node scripts/size-check.mjs --base origin/redesign/frontend --head HEAD` must PASS.
-- The Mac ships in v0.9.30 (#1464). Open Mac faults: camera, password store, Tab, share → `claude/mac-faults-research-2026-12-16.md`.
+- The Mac ships in v0.9.30 (#1464). `macfix2`: share, password store, Scan QR built, the Mac walk owed (`docs/walk-macfix2.md`). Tab on the Mac: after the launch (ruling 2546).
 - Last merges: `train7` (44): `docs/handoff-2026-12-14-train7.md` · `fixb8` (45): `docs/handoff-2026-12-15-fixb8.md` · `s1devscreen` (46): `docs/handoff-2026-12-15-s1devscreen.md`.

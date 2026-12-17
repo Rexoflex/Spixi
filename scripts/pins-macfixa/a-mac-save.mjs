@@ -62,7 +62,7 @@ export const SWITCH_BODY = '{ if (!SPIXI.MacfixaFlags.MacSaveToFolder) { return 
 export const SHOW_BODY = '{ host.PresentViewController(vc, true, null); if (waitWhenShown) return await done.Task; for (int gone = 0; gone < 2 && !done.Task.IsCompleted; gone = vc.PresentingViewController == null ? gone + 1 : 0) { await Task.Delay(300); } done.TrySetResult(closed); return await done.Task; }';
 export const SHOW_CALLS = ['choice = await show(host, alert, picked, SPIXI.MacSaveRules.Cancel);', 'string r = await show(host, picker, done, SPIXI.MacSaveRules.Cancelled, true);',
   'await show(host, a, closed, true);', 'return show(host, menu, done, SPIXI.MacSaveRules.Done);',
-  'return show(host, menu, done, SPIXI.MacSaveRules.Cancelled);'];   // macfix2 re-base: + the fifth step, shareText (the share menu of an address)
+  'await show(host, menu, done, SPIXI.MacSaveRules.Cancelled);'];   // macfix2 re-base: + the fifth step, shareText (the share menu of an address)
 export const PICKER = 'new UIDocumentPickerViewController(new NSUrl[] { NSUrl.FromFilename(filepath) }, true)';
 export const OLD_KEYS = ['global-share-choose', 'global-share-savefile', 'global-share-sharefile', 'global-dialog-cancel', 'global-dialog-error', 'global-dialog-ok'];
 export const NEW_KEYS = ['global-share-addphotos', 'global-share-addphotos-failed'];

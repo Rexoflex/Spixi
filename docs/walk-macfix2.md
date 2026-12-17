@@ -164,11 +164,11 @@ Item 3: the proof of the mechanism.
 
 1. Run this line. It puts a text on the clipboard and prints nothing.
    ```
-   printf '%s' 'JSON.stringify({md: typeof navigator.mediaDevices, share: typeof navigator.share, sec: isSecureContext, p: location.protocol})' | pbcopy
+   printf '%s' 'JSON.stringify({md: typeof navigator.mediaDevices, sec: isSecureContext, p: location.protocol})' | pbcopy
    ```
    You should see: Nothing prints.
 2. In Spixi open **Scan QR**. In Safari: Develop › this Mac › the scan page › Console. Paste. Press Return. Copy the answer into the note.
-   You should see: **"md":"undefined"**. The word after **"share"** tells what C4-2 tests: copy it too.
+   You should see: **"md":"undefined"**.
 
 Result: Pass / Fail / N/A · note:
 
@@ -337,14 +337,14 @@ Each share must be COMPLETED, not cancelled. The switch lines come at the first 
 
 Result: Pass / Fail / N/A · note:
 
-### C4-2 — Share address on Home and in Account  (`macfix2 item 1` · switch: flagMacShareNoItems ON)
+### C4-2 — Share address: there is no Share button on the Mac  (`macfix2 item 1` · switch: flagMacShareNoItems ON)
 
-The page asks WebKit first (`navigator.share`) and Spixi's own code only if WebKit has no share or refuses. If K-7 said **"share":"function"**, the menu can be the one of WebKit: then this card does not test the new code; write it in the note.
+The two C# places are changed too, but the desktop pages show no Share button (as card M-7 of macfixa), so nothing can reach them today. This card only proves that.
 
-1. Home › the wallet › **Receive** › the share button › **Notes** › finish.
-   You should see: The macOS share menu opens. The note holds your address. Spixi stays open.
-2. Account › your address › the share button › **Notes** › finish.
-   You should see: The same. Spixi stays open. If the button copies the address and no menu opens: write it.
+1. Home › the wallet › **Receive**.
+   You should see: The address, the QR code and Copy. **No Share address button.** If there is one: click it, choose Notes, finish; the note holds your address and Spixi stays open. Write it.
+2. Account › your address.
+   You should see: The same: Copy, and no share icon.
 
 Result: Pass / Fail / N/A · note:
 
@@ -370,10 +370,8 @@ Result: Pass / Fail / N/A · note:
 
 1. Account › Developer › Send log › **Cancel**.
    You should see: The dialog closes. Nothing else happens.
-2. Send log › Share File › click outside the menu.
+2. Send log › Share File › click outside the menu. Do it one more time.
    You should see: The menu closes. Spixi stays open and reacts to a click.
-3. Home › Receive › the share button › click outside the menu. Open it one more time.
-   You should see: The menu closes and opens again.
 
 Result: Pass / Fail / N/A · note:
 
@@ -440,10 +438,10 @@ Result: Pass / Fail / N/A · note:
 
 Not in the plan: the review of the design found it. The camera view lies inside the scan page, so that the lock covers it.
 
-1. Account › Security & privacy › **App lock** on. Open Scan QR. Press **Cmd+H** (hide Spixi). Wait 70 seconds. Open Spixi again.
+1. Account › Security & privacy › **App lock** on. Open Scan QR. Press **Cmd+H** (hide Spixi). While it is hidden, hold a contact's code in front of the camera for 5 seconds. Wait 70 seconds in all. Open Spixi again.
    You should see: The lock page covers the whole window. No camera picture on top of it. Write if the camera light was on while Spixi was hidden, and if it is on under the lock. **No lock page comes**: do the same from Home, without the scan. No lock there either: it is not a fault of this batch; mark the card N/A and write it.
-2. Unlock.
-   You should see: The scan page is there again; the camera picture runs and Close works.
+2. Unlock. Then hold the code in front of the camera.
+   You should see: The scan page is still open (the code was not taken while Spixi was hidden) and the camera picture runs. Now the code is read: the add-contact page opens. Go back.
 3. If the TEST contact is online: open Scan QR and let it call you.
    You should see: The ring covers the camera view. Decline: the camera view is there again. No contact: write N/A for this step.
 4. Set App lock back as it was.

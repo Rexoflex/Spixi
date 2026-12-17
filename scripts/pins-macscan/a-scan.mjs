@@ -2,9 +2,9 @@
  *   a1 hook      onLoad shows SMacQrScanner one time per page, in `#if MACCATALYST` and under MacScanFlags.NativeScan; the two handlers whole.
  *   a2 text      the scanned text goes to processQRResult and to no other place: onMacScan and the code delegate whole, finish whole; the
  *                page file without its Mac legs is the base file (SHA-256), so processQRResult is the base body.
- *                A code is trimmed, not empty and without the verb text, as in deliverScanResult of scan-shell.js.
+ *                A code is trimmed, not empty and without the verb text, as in deliverScanResult of scan-shell.js, and none is read while App.isInForeground is false.
  *   a3 gone      macScanHost whole: null once the page closed (set first in OnBackButtonPressed), is covered, has a modal over it or the app
- *                lock is on its way; show() asks it before it shows anything, finish() before it answers; no code is read while the app is away (App.isInForeground).
+ *                lock is on its way; show() asks it before it shows anything, finish() before it answers.
  *   a4 lines     the page logs `[MACSCAN] ` + the scanner's word, which is "nocamera" or "denied", and an exception TYPE; the scanner logs nothing.
  *   a5 scanner   SMacQrScanner.cs: the permission question for video, QR codes only, the camera started only by MovedToWindow in a window and
  *                stopped out of it and at the end; never presented (no controller); no file, network, store, pasteboard or bridge call.

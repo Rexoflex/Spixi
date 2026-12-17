@@ -19,7 +19,8 @@
 - Send log: the Mac leg stands before `#if WINDOWS`, not inside `#else`: two pins read the `#else` leg up to the first `#endif`.
 - Home and Settings: the base statement of `ixian:share` stands on one line, because both files may not grow (R6 caps 7,323 and 2,286).
 - The two `[FLAGS]` lines come at the first share and the first scan page, not at the start: the cards C4-1 and C2-1 read them.
-- K-6 turns the password switch OFF again: with it ON the old build makes no backup, and K-11 needs one. K-7 also asks `navigator.share`.
+- K-6 turns the password switch OFF again: with it ON the old build makes no backup, and K-11 needs one.
+- Share address has no button on the Mac (the desktop presentation, N38 / W9): the two C# branches are a guard, and the card C4-2 proves only that. The research and the prompt named them as walkable sites.
 
 ## 3 · R4 — what stage 2 removes
 `MacShareFlags` and `MacScanFlags` with their tests; in `shareAndWait` the handler line and its test; the old `Share.RequestAsync` calls have to stay (iPhone, Android); `macScanAsked` stays.

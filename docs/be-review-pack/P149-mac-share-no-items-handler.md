@@ -13,7 +13,8 @@ them before the managed handler runs. macOS gives back the shared URL or text (L
 `src/CoreFoundation/CFArray.cs`), the cast throws, nothing can catch it, and the app ends. MAUI's `Share.RequestAsync` sets the same
 handler. So on the Mac no share menu gets a handler: `shareAndWait()` sets it only with the switch OFF; Send log goes through
 `SFileOperations.share()` (Save File / Share File / Cancel, P121); Share address (Home, Account) through the new `shareText()`.
-(The page asks `navigator.share` first and sends `ixian:share` only if WebKit has none or refuses: `home.html`, `settings.html`, unchanged.)
+On the Mac the two shells show no Share address button (`onShare` is undefined in the desktop presentation, `home.html`, `settings.html`), so
+`ixian:share` does not come today: those two C# branches are a guard, so that the verb is safe if it ever arrives.
 The poll of `show()` (P121) already ends a step whose menu closed with no handler.
 
 ## Threat → rule → proof

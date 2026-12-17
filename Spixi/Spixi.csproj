@@ -141,6 +141,15 @@
 		     so walk builds still sign. -->
 		<CodesignEntitlements Condition="'$(Configuration)' == 'Release' And '$(SpixiStoreRelease)' == 'true'">Platforms/iOS/Entitlements.Release.plist</CodesignEntitlements>
 	</PropertyGroup>
+	<!-- Mac signing, opt-in with -p:SpixiMacSign=dev: the Apple Development certificate, the Mac profile with this exact name
+	     (made in the Apple developer portal) and the Keychain entitlement. Without the property a Mac build stays signed ad hoc
+	     with no entitlement. The file must not get the name Entitlements.plist: MAUI gives a file with that name in
+	     Platforms/MacCatalyst to every Mac build. Pinned: scripts/pins-macsign/a-sign.mjs. -->
+	<PropertyGroup Condition="$(TargetFramework.Contains('-maccatalyst')) and '$(SpixiMacSign)' == 'dev'">
+		<CodesignKey>Apple Development</CodesignKey>
+		<CodesignProvision>Spixi Mac Development</CodesignProvision>
+		<CodesignEntitlements>Platforms/MacCatalyst/Entitlements.Dev.plist</CodesignEntitlements>
+	</PropertyGroup>
 	<PropertyGroup Condition="$(TargetFramework.Contains('-ios'))">
 		<UseInterpreter>true</UseInterpreter>
 	</PropertyGroup>
@@ -430,6 +439,9 @@
 		<Error Condition="'$(SpixiDevCoexist)' == 'true'" Text="Spixi store-release gate (O-35): SpixiDevCoexist=true in a store build. It compiles in the dev seed harness, its verbs and the WebView console forwarder. Remove -p:SpixiDevCoexist=true." />
 		<Error Condition="$(DefineConstants.Contains('SPIXI_DEV_COEXIST'))" Text="Spixi store-release gate (O-35): SPIXI_DEV_COEXIST is in DefineConstants in a store build. Remove it." />
 		<Message Importance="high" Text="Spixi store-release gate (O-35): passed - Release, SpixiDevCoexist off, no SPIXI_DEV_COEXIST." />
+	</Target>
+	<Target Name="SpixiMacSignGate" BeforeTargets="PrepareForBuild" Condition="'$(SpixiMacSign)' != '' and '$(SpixiMacSign)' != 'dev'">
+		<Error Text="SpixiMacSign=$(SpixiMacSign) is not a known value. The only value is dev (a Mac build signed for development). Remove the property for the plain build." />
 	</Target>
 	<!-- ★ Session Speed lean (perflean), P-06 / P-07 — THE LEAN PACKAGING SWITCHES. Three properties,
 	     each OFF unless the build sets it: SpixiLeanCss (P-06: comments out of every shipped stylesheet

@@ -1,9 +1,9 @@
 # Handoff — macfix2, 2026-12-17
 
 ## 0 · State
-- `work/macfix2` on `redesign/frontend` @ `1e55b66d` (pull request 47, docsb4). DECISIONS #2571–#2574 · L413–L414 · P149–P151. No bridge change, no change under `src/**`, no built file, no Developer row.
+- `work/macfix2` on `redesign/frontend` @ `1e55b66d` (pull request 47, docsb4). DECISIONS #2571–#2575 · L413–L414 · P149–P151. No bridge change, no change under `src/**`, no built file, no Developer row.
 - Numbers: @NUMBERS@
-- Size: app C# code **@SIZE@** (budget +260), `src/**` +0, switches 65 → 67 (the count of `size-check`: one `flag…` key per class).
+- Size: app C# code **+209 → 65,831** (budget +260), `src/**` +0, switches 65 → 67 (the count of `size-check`: one `flag…` key per class).
 - ⚠ C# UNCOMPILED (Mac): `SMacQrScanner.cs`, `SFileOperations.cs` (Mac), the Mac legs of `ScanPage`, `DevPage`, `HomePage`, `SettingsPage` (`.xaml.cs`) and `WalletPassStore.cs`. The first three compiled here only against hand-written stubs. First real compile: card PC-COMPILE (Damir's PC), or the check `Mac Catalyst (compile only)` if it gets a runner.
 
 ## 1 · What is in
@@ -32,7 +32,8 @@
 - maui: `SecureStorage.ios.tvos.watchos.macos.cs` (`Error adding record: …`) · `ModalNavigationManager.iOS.cs` (`PresentModal`, `WindowViewController`) · `PageHandler.iOS.cs` (the platform view = the page's `ContentView`) · `msbuild/Xamarin.Shared/Xamarin.Shared.props` 71 in macios (`EnableCodeSigning` true by default).
 
 ## 5 · Review and breaks
-@REVIEW@
+- Four rounds, **CLEAN at round 4** (0 MAJOR in each; the table: `docs/review-brief-macfix2.md` § 3). Round 3 was the last one of the prompt and not CLEAN (a text of a walk card): the session stopped; Damir permitted round 4.
+- Breaks: @BREAKS@
 
 ## 6 · Owed
 - Damir: open the pull request with the compare link; merge when CI is green; PC-COMPILE; make the Mac profile (P-PROFILE); walk `docs/walk-macfix2.md` = the page "Spixi walk — macfix2" (https://claude.ai/artifact/WQcw363CyZBKgqoQ7ZCiSV) at the Mac.

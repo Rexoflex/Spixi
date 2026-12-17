@@ -2931,7 +2931,7 @@ No packet: nothing is added for the BE engineer to review; code of ours leaves t
 
 Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · C# files **+1** (`DevPage.Dev.cs`, developer builds only; changed: `DevPage.xaml.cs`).
 
-## Session macfix2 (`macfix2`, #2571–#2574) — three Mac faults: the share, the signing for the password store, the native scan view (2026-12-17)
+## Session macfix2 (`macfix2`, #2571–#2575) — three Mac faults: the share, the signing for the password store, the native scan view (2026-12-17)
 
 Packets: [P149](be-review-pack/P149-mac-share-no-items-handler.md) (item 1, switch `flagMacShareNoItems`) · [P150](be-review-pack/P150-mac-dev-signing.md) (item 2, a build property, no switch: ruling 2546 (1); and the status word) · [P151](be-review-pack/P151-mac-native-scan.md) (item 3, switch `flagMacNativeScan`). Mac Catalyst only: every changed statement stands in `#if MACCATALYST` or under `Spixi/Platforms/MacCatalyst/`; the two switch classes and the pure function `addStatusWord` compile everywhere and have no caller outside Mac code.
 

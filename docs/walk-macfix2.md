@@ -341,10 +341,10 @@ Result: Pass / Fail / N/A · note:
 
 The two C# places are changed too, but the desktop pages show no Share button (as card M-7 of macfixa), so nothing can reach them today. This card only proves that.
 
-1. Home › the wallet › **Receive**.
+1. Home › the wallet › **Receive** › **Show my address**.
    You should see: The address, the QR code and Copy. **No Share address button.** If there is one: click it, choose Notes, finish; the note holds your address and Spixi stays open. Write it.
-2. Account › your address.
-   You should see: The same: Copy, and no share icon.
+2. Account › **My address**.
+   You should see: The same: Copy, and no **Share address** button.
 
 Result: Pass / Fail / N/A · note:
 
@@ -439,7 +439,7 @@ Result: Pass / Fail / N/A · note:
 Not in the plan: the review of the design found it. The camera view lies inside the scan page, so that the lock covers it.
 
 1. Account › Security & privacy › **App lock** on. Open Scan QR. Press **Cmd+H** (hide Spixi). While it is hidden, hold a contact's code in front of the camera for 5 seconds. Wait 70 seconds in all. Open Spixi again.
-   You should see: The lock page covers the whole window. No camera picture on top of it. Write if the camera light was on while Spixi was hidden, and if it is on under the lock. **No lock page comes**: do the same from Home, without the scan. No lock there either: it is not a fault of this batch; mark the card N/A and write it.
+   You should see: The lock page covers the whole window. No camera picture on top of it. Write if the camera light was on while Spixi was hidden, and if it is on under the lock. **No lock page comes**: do the same from Home, without the scan. No lock there either: the lock is not a fault of this batch; mark the card N/A, and write if the add-contact page was open (= the code was taken while Spixi was hidden).
 2. Unlock. Then hold the code in front of the camera.
    You should see: The scan page is still open (the code was not taken while Spixi was hidden) and the camera picture runs. Now the code is read: the add-contact page opens. Go back.
 3. If the TEST contact is online: open Scan QR and let it call you.

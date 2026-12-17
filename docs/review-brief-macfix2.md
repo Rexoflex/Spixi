@@ -17,4 +17,11 @@ The Mac C# is not compiled (no Mac SDK here) · no Developer row for the two swi
 (1)) · the card text of a Mac with no camera stays (ruling 2551 (2)) · a gap of a source-text pin of the class that its head states is a NIT.
 
 ## 3 · Verdict
-(written when the loop closes)
+INTERIM, 2026-12-17: **NOT CLEAN at round 3, the last round of the prompt; nothing pushed.**
+| Round | Readers | Result |
+|---|---|---|
+| 1 | Fable 5.2 (security) · Opus (the rest) | 0 MAJOR, 8 MINOR, 12 NIT. In the code: a code was taken while Spixi was hidden, before the lock of the return; the text was not trimmed as on the page. The others: one planned red, the `#elif` leg of a pin reader, four walk cards. All fixed in `476a226b` |
+| 2 | Fable 5.2 over the fix: CLEAN, 4 NIT · Opus over the fix | 0 MAJOR, 1 MINOR, 5 NIT: the Mac has no Share address button, so C4-2 could not be walked and P149 was not true. Fixed in `a347c170` |
+| 3 | Opus over the fix | 0 MAJOR, 1 MINOR, 3 NIT, all text: C4-2 stops one click before the address sheet; old names in its step 2; the README line; one clause in C2-6. Fixed in the next commit, which NO reader has read |
+
+Open: one round over that commit (four lines of text; no C#, no pin). Then the heavy runs, once. Not done yet: the full smoke, the three break suites.

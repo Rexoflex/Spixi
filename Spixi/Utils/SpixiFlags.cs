@@ -942,6 +942,33 @@ namespace SPIXI
         public static string flagsLine(int b) => "[FLAGS] macfixa macsave=" + (b & 1) + " iconreencode=" + (b >> 1 & 1) + " swipelock=" + (b >> 2 & 1);
     }
 
+    /** Mac Catalyst only. On: no share menu gets a CompletionWithItemsHandler (the binding throws on the items that macOS gives
+     *  back). OFF: the base calls. Absent = ON; a stored 0 acts only in dev mode; read once per process, at the first share. */
+    public static class MacShareFlags
+    {
+        public const string NoItemsHandlerKey = "flagMacShareNoItems";
+        public static bool NoItemsHandler => bits() != 0;
+        private static int state = -1;   // -1 = not read yet
+
+        private static int bits()
+        {
+            int b = System.Threading.Volatile.Read(ref state);
+            if (b >= 0) return b;
+            b = read();
+            if (System.Threading.Interlocked.CompareExchange(ref state, b, -1) == -1) { try { Logging.info(flagsLine(b)); } catch (Exception) { } }
+            return System.Threading.Volatile.Read(ref state);
+        }
+
+        /** A store that throws keeps it ON. Logs nothing. */
+        internal static int read()
+        {
+            try { return S16PassRules.effectiveFlag(Preferences.Default.Get("devMode", false), Preferences.Default.Get(NoItemsHandlerKey, 1)) ? 1 : 0; }
+            catch (Exception) { return 1; }
+        }
+
+        public static string flagsLine(int b) => "[FLAGS] macshare noitems=" + (b & 1);
+    }
+
     /** The switch of the Sent sweep after the forget of the undo and of the two pendingDeletion re-adds (#1966 (3)). Absent = ON;
      *  a stored 0 acts only in dev mode; read once per process, at the first use. */
     public static class QuoteBox2Flags

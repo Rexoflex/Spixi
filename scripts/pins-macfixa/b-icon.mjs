@@ -89,13 +89,16 @@ export const blockAt = (t, from) => {
 export const bodyOf = (t, sig) => (t.split(sig).length - 1 !== 1 ? '' : blockAt(t, t.indexOf(sig) + sig.length).text);
 /* HomePage (comment-stripped) with the three touched statements of loadApps — the icon statement, the early-return test and
  * the chat-page reload test, whatever they say — and the setCaps statement taken out, whitespace collapsed */
+export const MAC_SHARE_LEG = '#if MACCATALYST\n                if (MacShareFlags.NoItemsHandler) { _ = Spixi.SFileOperations.shareText(IxianHandler.getWalletStorage().getPrimaryAddress().ToString()); return; }\n#endif\n';
 export const rest = (hp) => {
   const caps = /Utils\.sendUiCommand\(this, "setCaps",[^\n]*;/g;
   return norm(hp.split(BASE_LINE).join('').replace(/icon = MacfixaFlags\.AppIconReencode\b[^;\n]*;/g, '')
     .replace(/if \(!forceRefresh && !UIHelpers\.shouldRefreshApps\b[^\n]*/g, '').replace(/if \(S11AppsRules\.reloadChatPages\([^\n]*/g, '').replace(caps, '')
     .replace(/\b(?:payload|result) = QrAmountRule\.strictScanPayload\([^;\n]*; /g, '')
     /* renewkeys re-base: the ONE line of onShellContactRequest that asks SAddAgain.tryStart first is given back as the base statement (`Utils.sendUiCommand(this, "onRequestResult", "0", msg);`); the rule is unchanged (everything else is the base) */
-    .replace(/if \(!SAddAgain\.tryStart\(this, address, outcome\)\) (Utils\.sendUiCommand\(this, "onRequestResult", "0", msg\);)/g, (m, call) => call));
+    .replace(/if \(!SAddAgain\.tryStart\(this, address, outcome\)\) (Utils\.sendUiCommand\(this, "onRequestResult", "0", msg\);)/g, (m, call) => call)
+    /* macfix2 re-base: the Mac leg of the `ixian:share` branch is taken out (pins-macshare/a-share holds it word for word); the rule is unchanged */
+    .replace(MAC_SHARE_LEG, ''));
 };
 
 export default async function (h) {

@@ -277,7 +277,11 @@ namespace SPIXI
                     }
                     catch (Exception ex)
                     {
+#if MACCATALYST
+                        return S16PassRules.addStatusWord(ex.Message) ?? ex.GetType().Name;
+#else
                         return ex.GetType().Name;
+#endif
                     }
                     finally
                     {

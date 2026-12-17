@@ -499,10 +499,10 @@ namespace SPIXI
                  * `setAddress` from getPrimaryAddress().ToString() (:143), which is the
                  * exact expression HomePage shares. There is no second address to get
                  * wrong. */
-                Share.RequestAsync(new ShareTextRequest
-                {
-                    Text = IxianHandler.getWalletStorage().getPrimaryAddress().ToString(),
-                });
+#if MACCATALYST
+                if (MacShareFlags.NoItemsHandler) { _ = Spixi.SFileOperations.shareText(IxianHandler.getWalletStorage().getPrimaryAddress().ToString()); return; }
+#endif
+                Share.RequestAsync(new ShareTextRequest { Text = IxianHandler.getWalletStorage().getPrimaryAddress().ToString(), });
             }
             // ★ Batch C (#545) C2: `ixian:delete` (delete WALLET) is RETIRED — redundant next
             // to the full wipe below (#532, Damir). An old shell that still emits it gets the

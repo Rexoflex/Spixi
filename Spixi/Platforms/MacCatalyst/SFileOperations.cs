@@ -149,13 +149,31 @@ namespace Spixi
             NSUrl url = NSUrl.FromFilename(filepath);
             NSObject[] items = SPIXI.MacSaveRules.isPhoto(name) ? new NSObject[] { url } : new NSObject[] { NSObject.FromObject(title), url };
             var menu = new UIActivityViewController(items, null);
-            menu.CompletionWithItemsHandler = (type, completed, returned, error) => done.TrySetResult(completed ? SPIXI.MacSaveRules.Done : SPIXI.MacSaveRules.Cancelled);
+            // the binding converts the returned items to NSExtensionItem before any handler runs; macOS gives back the shared
+            // objects and the conversion throws, so with the switch ON no handler is set and show()'s poll ends the step
+            if (!SPIXI.MacShareFlags.NoItemsHandler)
+                menu.CompletionWithItemsHandler = (type, completed, returned, error) => done.TrySetResult(completed ? SPIXI.MacSaveRules.Done : SPIXI.MacSaveRules.Cancelled);
+            anchor(menu, host);
+            return show(host, menu, done, SPIXI.MacSaveRules.Done);
+        }
+
+        /** The share menu for a text that C# names, with no items handler (see shareAndWait). */
+        public static Task shareText(string text) => Microsoft.Maui.ApplicationModel.MainThread.InvokeOnMainThreadAsync(() =>
+        {
+            UIViewController host = topController();
+            var done = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var menu = new UIActivityViewController(new NSObject[] { new NSString(text) }, null);
+            anchor(menu, host);
+            return show(host, menu, done, SPIXI.MacSaveRules.Cancelled);
+        });
+
+        static void anchor(UIActivityViewController menu, UIViewController host)
+        {
             if (menu.PopoverPresentationController != null)
             {
                 menu.PopoverPresentationController.SourceView = host.View;
                 menu.PopoverPresentationController.SourceRect = new CoreGraphics.CGRect(host.View!.Bounds.X + host.View.Bounds.Width / 2, host.View.Bounds.Y + host.View.Bounds.Height / 2, 0, 0);
             }
-            return show(host, menu, done, SPIXI.MacSaveRules.Done);
         }
 
         /** Presents vc and returns its step's result. A presentation that UIKit refused or that closed without its handler

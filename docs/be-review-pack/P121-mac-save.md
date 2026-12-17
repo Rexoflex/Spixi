@@ -50,3 +50,5 @@ Catalyst; no macOS job in CI) — the Mac build and walk prove the bindings and 
 also need the entitlements `com.apple.security.files.user-selected.read-write` and
 `com.apple.security.personal-information.photos-library` (today the Mac build has no entitlements file). Stage 2 deletes
 `shareMenu()` as the default path and the switch.
+
+(2026-12-17, P149: the share menu's completion handler named above is set only with `flagMacShareNoItems` OFF; with it ON the step ends by the poll of `show()`.)

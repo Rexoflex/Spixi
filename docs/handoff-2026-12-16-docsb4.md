@@ -2,7 +2,7 @@
 
 ## 0 · State
 - `work/docsb4` on `redesign/frontend` @ `c4619da4` (pull request 46). DECISIONS #2561–#2566 · L411 (free: #2567–#2570, L412) · no packet. Documents only: no file under `src/`, `Spixi/`, `scripts/` or `.github/` changed. No walk.
-- Numbers: the full smoke runs after the review (its line comes with it) · both `--check` gates and `build-legal-docs --check` · `size-check` PASS · no C# changed, so no CSH run (1,321 on the base). C# UNCOMPILED: none.
+- Numbers: **`smoke test CLEAN — 8328 pass`** on `67254a8f` (2026-12-17 01:08–02:11 UTC; the number of the base) · review CLEAN at round 4 (#2566) · both `--check` gates and `build-legal-docs --check` · `size-check` PASS · no C# changed, so no CSH run (1,321 on the base). C# UNCOMPILED: none.
 
 ## 1 · What is in
 | Item | Files | Row |

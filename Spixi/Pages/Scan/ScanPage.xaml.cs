@@ -40,7 +40,47 @@ public partial class ScanPage : SpixiContentPage
 
     private void onLoad()
     {
+#if MACCATALYST
+        if (MacScanFlags.NativeScan && !macScanAsked)
+        {
+            macScanAsked = true;   // one native view per page
+            Spixi.SMacQrScanner.show(macScanHost, onMacScan, why => IXICore.Meta.Logging.warn("[MACSCAN] " + why));
+        }
+#endif
     }
+
+#if MACCATALYST
+    private bool macScanAsked = false;
+    private bool macClosed = false;
+
+    /** This page's native view while the page is the one the user sees, else null: it is closed or covered, a modal (a ring,
+     *  the lock) is up, or the app lock is on its way. */
+    private UIKit.UIView? macScanHost()
+    {
+        bool front = !macClosed && Navigation.ModalStack.Count == 0
+            && System.Linq.Enumerable.LastOrDefault(Navigation.NavigationStack) == this
+            && (Application.Current as global::Spixi.App)?.isAppLockActive != true;
+        return front ? Handler?.PlatformView as UIKit.UIView : null;
+    }
+
+    /** null = the close button. */
+    private void onMacScan(string? text)
+    {
+        if (text == null)
+        {
+            OnBackButtonPressed();
+            return;
+        }
+        try
+        {
+            processQRResult(text);
+        }
+        catch (Exception ex)
+        {
+            IXICore.Meta.Logging.warn("Exception while processing a scan result: " + ex.GetType().Name);
+        }
+    }
+#endif
 
     private void onNavigating(object sender, WebNavigatingEventArgs e)
     {
@@ -119,6 +159,9 @@ public partial class ScanPage : SpixiContentPage
 
     protected override bool OnBackButtonPressed()
     {
+#if MACCATALYST
+        macClosed = true;
+#endif
         popPageAsync();
         GC.Collect();
         return true;

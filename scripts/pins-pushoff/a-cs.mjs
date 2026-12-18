@@ -103,7 +103,7 @@ import { readdirSync as readDir } from 'node:fs';
 
 const BASE = {
   'Spixi/Platforms/iOS/SPushService.cs': 'adead82b067de28eff56f9f1218dc5703a09aa521cf025751a08e397f958631c',   // re-based: the start rule of the OneSignal row switch (fixb7, ruling 2405 (d)); rule unchanged
-  'Spixi/Pages/Settings/SettingsPage.xaml.cs': '0b52ee2417bb2cf81825a4ffe832f36a73fdef31007b4fb6fa6ae1495b8782e2',   // re-based: the cap, the seed and the verb under PushRowRules (fixb7, ruling 2405); rule unchanged
+  'Spixi/Pages/Settings/SettingsPage.xaml.cs': 'fa35cee9fc547e325cdbb07a3fc048e85da0509209d0d73a076c08e6e6f013b3',   // re-based by macfix2: only the `ixian:share` branch got a Mac leg (pins-macshare/a-share), rule unchanged; before it re-based: the cap, the seed and the verb under PushRowRules (fixb7, ruling 2405); rule unchanged
   'Spixi/Meta/Node.cs': '9e8c5afbbb50a177f4584eaa83d18b503a722c853273f7471a5d3b006f33c05f',
 };
 
@@ -377,7 +377,7 @@ export default async function (h) {
   /* a9 the files this batch must not touch */
   {
     const a9 = Object.fromEntries(Object.entries(BASE).map(([f, v]) => [f, sha(raw(f)) === v]));
-    row('a9', 'the iOS SPushService.cs, SettingsPage.xaml.cs and Node.cs are byte-equal to the held bytes (Node.cs: the base 279e4c0b; the iOS file and SettingsPage.xaml.cs: re-based by fixb7) (SHA-256)', a9);
+    row('a9', 'the iOS SPushService.cs, SettingsPage.xaml.cs and Node.cs are byte-equal to the held bytes (Node.cs: the base 279e4c0b; the iOS file and SettingsPage.xaml.cs: re-based by fixb7, SettingsPage.xaml.cs again by macfix2) (SHA-256)', a9);
   }
 
   /* a10 the words the walk's proof script counts */

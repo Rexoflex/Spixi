@@ -233,7 +233,8 @@ export default async function (h) {
   const NEXT_HEAD = '\n\n    /* One switch; OFF = v1 (PushRowRules.cs)';
   const bAt = sfRaw.indexOf(BLOCK_HEAD), endAt = bAt > 0 ? sfRaw.indexOf(NEXT_HEAD, bAt) : -1;
   const INIT_LINE = '            OpenFailFlags.read();\n';
-  const sfRest = bAt > 0 && endAt > bAt ? sfRaw.slice(0, bAt) + sfRaw.slice(endAt) : '';
+  /* macfix2 re-base: the classes MacShareFlags and MacScanFlags are taken out too (pins-macshare/a-share a3, pins-macscan/a-scan a6, csh hold them); the rule is unchanged */
+  const sfRest = bAt > 0 && endAt > bAt ? (sfRaw.slice(0, bAt) + sfRaw.slice(endAt)).replace(/ {4}\/\*\* Mac Catalyst only\. On: no share menu[\s\S]*?(?= {4}\/\*\* The switch of the Sent sweep)/, '') : '';
   const WANT_BLOCK = 'public static class OpenFailFlags { public const string OnKey = "flagOpenFail"; public static bool On { get; private set; } = true; internal static void read() { try { On = S16PassRules.effectiveFlag(Preferences.Default.Get("devMode", false), Preferences.Default.Get(OnKey, 1)); } catch (Exception) { On = true; } try { Logging.info(flagsLine(On)); } catch (Exception) { } } public static string flagsLine(bool on) => "[FLAGS] openfail on=" + (on ? 1 : 0); }';
   const blockText = norm(stripCode(bAt > 0 ? sfRaw.slice(bAt, endAt) : ''));
   const init = body(SF, 'public static void init()');

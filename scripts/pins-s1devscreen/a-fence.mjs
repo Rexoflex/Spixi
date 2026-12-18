@@ -24,7 +24,7 @@ import { PAGE_F, DEV_F, CATCHALL, block, tableOf, flagSwitch } from './kit.mjs';
 
 const BASE = [['s20size', 'S20FileSizeKey'], ['s20g', 'S20GKey'], ['v1ixihelp', 'V1IxiHelpKey'], ['v1hints', 'V1HintsKey'],
   ['s17m', 'S17MomentsKey'], ['s17', 'S17BridgeKey'], ['securepass', 'SecureWalletPassKey'], ['mediagate', 'MediaInputGateKey']];
-const SENDLOG_SHA = 'c93b993cca7486a208621438a2f602afb9b89d48fd96792c424b2b4199ccc92a';   // onSendLog of the base, comments stripped, white space folded
+const SENDLOG_SHA = '19c3a4256945a4931b6827e41b590adfe36b629154fe8629b7e96f0ca8e4edf8';   // onSendLog, comments stripped, white space folded; macfix2 re-base: the base body (c93b993cca74…) + the Mac leg after the copy (pins-macshare/a-share a2, a4)
 const FLAG_ROWS = 'securepass,mediagate,s17,s17m,s20size,s20g,v1ixihelp,v1hints,safeappid,safestorage,safepick,nativeconfirm,historylock,winappmarker,'
   + 'mediaautoword,mediasettings,mediaresend,memcollect,cachetrim,invskipblock,unobservedlimit,netpause,addagain,openfail,pushrow';
 

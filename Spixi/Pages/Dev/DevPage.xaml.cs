@@ -142,6 +142,13 @@ namespace SPIXI
                 string srcLogPath = Path.Combine(Config.spixiUserFolder, "ixian.log");
                 string shareLogPath = Path.Combine(Config.spixiUserFolder, "spixi-log.txt");
                 File.Copy(srcLogPath, shareLogPath, true);
+#if MACCATALYST
+                if (MacShareFlags.NoItemsHandler)
+                {
+                    await Spixi.SFileOperations.share(shareLogPath, "Spixi log");
+                    return;
+                }
+#endif
 #if WINDOWS
                 /* Desktop dial (Damir 2026-08-10): SAVE, not share. ★ S15 (O-19, #1293): the user picks the destination in
                  * the FileSaver "Save as" dialog — the app's one Windows save helper (SFileOperations.saveAs: share-tolerant

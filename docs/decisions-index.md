@@ -864,3 +864,12 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2564 | Six status cells and the readiness rows with the Apple sitting; the new row E-UPD. |
 | #2565 | The rulings and WALK rows the batch holds. |
 | #2566 | The review. |
+
+### Mac fix 2 (`macfix2`, 2026-12-17, #2571–#2575, L413–L414, P149–P151) — the share, the signing for the password store, the native scan view
+| # | Rule |
+|---|---|
+| #2571 | Mac: no share menu gets an items handler (`flagMacShareNoItems`); the Keychain status word from a closed list in `[L8] write failed (…)`. |
+| #2572 | Mac signing is opt-in: `-p:SpixiMacSign=dev`, only that value; never a file `Platforms/MacCatalyst/Entitlements.plist`. |
+| #2573 | Mac: Scan QR with a native camera view (`flagMacNativeScan`); 🟡 a subview of the page, not a presented controller, so that the app lock and a ring come over it. |
+| #2574 | The rulings the batch holds (2545 (3), 2546, 2547, 2549, 2551). |
+| #2575 | The review: CLEAN at round 4. |

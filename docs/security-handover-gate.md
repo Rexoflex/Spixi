@@ -2930,3 +2930,29 @@ No packet: nothing is added for the BE engineer to review; code of ours leaves t
 | `docs/bridge-contract.json` made again: the handler file and member of `ixian:devflash` and `ixian:devmoments` | the reviewed record | **ours, safe:** two entries, the same verbs, senders and payloads |
 
 Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · C# files **+1** (`DevPage.Dev.cs`, developer builds only; changed: `DevPage.xaml.cs`).
+
+## Session macfix2 (`macfix2`, #2571–#2575) — three Mac faults: the share, the signing for the password store, the native scan view (2026-12-17)
+
+Packets: [P149](be-review-pack/P149-mac-share-no-items-handler.md) (item 1, switch `flagMacShareNoItems`) · [P150](be-review-pack/P150-mac-dev-signing.md) (item 2, a build property, no switch: ruling 2546 (1); and the status word) · [P151](be-review-pack/P151-mac-native-scan.md) (item 3, switch `flagMacNativeScan`). Mac Catalyst only: every changed statement stands in `#if MACCATALYST` or under `Spixi/Platforms/MacCatalyst/`; the two switch classes and the pure function `addStatusWord` compile everywhere and have no caller outside Mac code.
+
+### P149 — the share without an items handler
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| `SFileOperations.shareAndWait` sets `CompletionWithItemsHandler` only with the switch OFF; Send log on the Mac goes through `SFileOperations.share(shareLogPath, "Spixi log")` after the dev-mode test and C#'s own copy; Share address (Home, Account) through the new `shareText(getPrimaryAddress())`; the desktop pages show no Share address button, so `ixian:share` does not come on the Mac today: a guard | no new verb; the same share menu, the same items, named by C# | **ours, safe:** it removes a crash; nothing new leaves the app. Send log can now also be saved to a folder (the choice of P121) |
+| the line `[MACSAVE] choice=share r=…` says `done` also for a cancelled share | an existing line, fixed words | **ours, safe:** nothing else reads the word |
+| a preference key `flagMacShareNoItems` and the line `[FLAGS] macshare noitems=0\|1` | prefs, `ixian.log` | **ours, safe:** 0 / 1, read once per process; no Developer row (as `macfixa`) |
+
+### P150 — opt-in Mac signing, and the status word
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| `Spixi.csproj`: with `-p:SpixiMacSign=dev` a Mac build takes the certificate "Apple Development", the profile "Spixi Mac Development" and `Platforms/MacCatalyst/Entitlements.Dev.plist`; any other non-empty value (letter case ignored) stops the build | a signing entitlement: `keychain-access-groups`, the app's own group only | **ours, opt-in:** a build without the property gets none of the three values (evaluated in MSBuild, `pins-macsign/eval.mjs`); a build setting has no app switch, ruling 2546 (1) |
+| `[L8] write failed (…)`: on the Mac the word is the `SecStatusCode` name when MAUI's text is exactly `Error adding record: <name>` with a name of a closed list (`S16PassRules.addStatusWord`); else the exception type, as before | an existing error line, one more fixed word; the same word can stand in `[L8] migrate kept plaintext (…)` | **ours, safe, no flag (#1321):** the function returns its own list entry or null, never the message; every other platform keeps the base line |
+
+### P151 — the native scan view
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| NEW `SMacQrScanner.cs`: a native camera view over the scan page (QR codes only); the first text goes to `ScanPage.processQRResult` and to no other place | camera input in native code; the macOS camera permission (the usage text is in `Info.plist` since `#1026`) | **ours, safe:** the text takes the path of the base (`allowScanning`, one shot, the callers' checks); no verb, file, network, store or JS |
+| the view is a subview of the scan page, never a presented controller; a code and the close button act only while the page is the one the user sees (not closed, no modal, no app lock on its way), and no code is read while the app is away (`App.isInForeground`: on the Mac the lock comes only at the return); the camera runs only while the view is in a window. The view lies over the privacy shield and the staging lock page (children of the page's grid): for that moment the screen shows the camera picture; no code acts, and the close button does not act once the lock is on its way. Residue: hidden or in the background the camera can stay on until the page closes or the lock covers it (walk C2-6) | the app lock | **ours, closed while building:** a presented full-screen scanner could have made UIKit refuse the lock page that MAUI presents from the same controller (LIKELY; not run) |
+| the lines `[MACSCAN] denied` and `[MACSCAN] nocamera`; a preference key `flagMacNativeScan` and the line `[FLAGS] macscan native=0\|1` | `ixian.log`, prefs | **ours, safe:** fixed words; no text of a code, no length |
+
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+2** · log lines **+4** (two `[FLAGS]`, two `[MACSCAN]`; two existing `[L8]` lines got a closed list of words; the existing text "Exception while processing a scan result: <Type>" stands at one more site) · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · entitlements **+1** (opt-in developer build) · C# files **+1** (`SMacQrScanner.cs`; changed: the Mac `SFileOperations.cs`, `DevPage.xaml.cs`, `HomePage.xaml.cs`, `SettingsPage.xaml.cs`, `ScanPage.xaml.cs`, `WalletPassStore.cs`, `S16PassRules.cs`, `SpixiFlags.cs`).

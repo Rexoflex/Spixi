@@ -17,13 +17,13 @@
  *   a4 photos    — the buttons come only from `SPIXI.MacSaveRules.options(name)` with `name = Path.GetFileName(filepath)`; addToPhotos
  *                  runs only on the Photos choice; add-only access (`PHAccessLevel.AddOnly`, no ReadWrite) and ONE
  *                  `PHAssetChangeRequest.FromImage(url)`; no Photos read (no PHAsset.Fetch / PHImageManager).
- *   a5 the end   — 6 TaskCompletionSource, each set on every exit of its step (every chooser button, the panel's pick and cancel,
+ *   a5 the end   — 7 TaskCompletionSource (macfix2 re-base: + the one of shareText, ended by show()'s poll; the rule is unchanged), each set on every exit of its step (every chooser button, the panel's pick and cancel,
  *                  the auth answer, the Photos completion, the failure alert's OK, the share menu's completion handler, and show()'s
  *                  poll for every step but the panel; the panel ends only by its delegate: a refused panel sets nothing, fail closed); saveChoice awaits each step inside ONE try with a catch, so its Task ends only after the choice; the one
  *                  delay is show()'s poll of the presentation (no timer frees a step while its controller is presented).
  *   a6 callers   — the bodies of BackupPage shareBackup / waitForAppleShareSheet / appleShareSheetOpen are their base bodies
  *                  (SHA-256); SingleChatPage keeps `_ = SFileOperations.share(path, name);` once, after `path =
- *                  SharedItems.localPathOf(fm);`; HomePage keeps its log-zip line once; 5 `SFileOperations.share(` calls in Spixi/**;
+ *                  SharedItems.localPathOf(fm);`; HomePage keeps its log-zip line once; 6 `SFileOperations.share(` calls in Spixi/** (macfix2 re-base: + Send log on the Mac, pins-macshare/a-share a4);
  *                  the Mac file has no `ixian:`, executeUiCommand or sendUiCommand (no WebView value reaches it).
  *   a7 lines     — the Mac file logs exactly two lines (the type-only catch and MacSaveRules.logLine); every string it shows is
  *                  `SL("<key>", "<English>")`; the old keys exist in every C# table; each NEW key is in all 14 tables or in none.
@@ -31,7 +31,7 @@
  *                  MacSaveTests.cs holds ≥ 7 tests.
  *   a9 present   — every presentation of the ON path goes through show(): its body is exact (present, then poll every 300 ms and
  *                  end with `closed` after two polls in a row find the controller not presented; with waitWhenShown (the panel) no
- *                  poll: the step ends only by its delegate, and the panel + delegate are held in `openPanel` until then); the four steps call it with their own controller, completion source and
+ *                  poll: the step ends only by its delegate, and the panel + delegate are held in `openPanel` until then); the five steps call it with their own controller, completion source and
  *                  closed result (chooser → Cancel, panel → Cancelled with waitWhenShown, Photos error → true, share menu → Done); the chooser is UIAlertControllerStyle.Alert; no other PresentViewController and no ActionSheet.
  * DELIBERATE BREAKS (#802; one token each in a full copy, `node scripts/run-pins.mjs --root <copy> pins-macfixa/a-mac-save`):
  *   (r3) in saveCopy the line `picker.Delegate = del;` moved below the `show(…, true)` call → a5 (panel); `waitWhenShown` line of show()
@@ -61,7 +61,8 @@ export const BASE = {
 export const SWITCH_BODY = '{ if (!SPIXI.MacfixaFlags.MacSaveToFolder) { return shareMenu(filepath, title); } return Microsoft.Maui.ApplicationModel.MainThread.InvokeOnMainThreadAsync(() => saveChoice(filepath, title)); }';
 export const SHOW_BODY = '{ host.PresentViewController(vc, true, null); if (waitWhenShown) return await done.Task; for (int gone = 0; gone < 2 && !done.Task.IsCompleted; gone = vc.PresentingViewController == null ? gone + 1 : 0) { await Task.Delay(300); } done.TrySetResult(closed); return await done.Task; }';
 export const SHOW_CALLS = ['choice = await show(host, alert, picked, SPIXI.MacSaveRules.Cancel);', 'string r = await show(host, picker, done, SPIXI.MacSaveRules.Cancelled, true);',
-  'await show(host, a, closed, true);', 'return show(host, menu, done, SPIXI.MacSaveRules.Done);'];
+  'await show(host, a, closed, true);', 'return show(host, menu, done, SPIXI.MacSaveRules.Done);',
+  'await show(host, menu, done, SPIXI.MacSaveRules.Cancelled);'];   // macfix2 re-base: + the fifth step, shareText (the share menu of an address)
 export const PICKER = 'new UIDocumentPickerViewController(new NSUrl[] { NSUrl.FromFilename(filepath) }, true)';
 export const OLD_KEYS = ['global-share-choose', 'global-share-savefile', 'global-share-sharefile', 'global-dialog-cancel', 'global-dialog-error', 'global-dialog-ok'];
 export const NEW_KEYS = ['global-share-addphotos', 'global-share-addphotos-failed'];
@@ -142,7 +143,7 @@ export default async function (h) {
   /* ── a5 · the Task ends when the choice is finished ── */
   const nc = norm(choice);
   const a5 = {
-    six: count(MAC, /new TaskCompletionSource</g) === 6 && count(MAC, /TaskCreationOptions\.RunContinuationsAsynchronously/g) === 6,
+    seven: count(MAC, /new TaskCompletionSource</g) === 7 && count(MAC, /TaskCreationOptions\.RunContinuationsAsynchronously/g) === 7,
     chooser: /alert\.AddAction\(UIAlertAction\.Create\([^;]*_ => picked\.TrySetResult\(opt\)\)\);/.test(nc) && count(nc, SHOW_CALLS[0]) === 1,
     panel: /override void DidPickDocument\(UIDocumentPickerViewController controller, NSUrl\[\] urls\) => done\.TrySetResult\(SPIXI\.MacSaveRules\.Done\);/.test(norm(exportDel))
       && /override void WasCancelled\(UIDocumentPickerViewController controller\) => done\.TrySetResult\(SPIXI\.MacSaveRules\.Cancelled\);/.test(norm(exportDel))
@@ -161,14 +162,14 @@ export default async function (h) {
   /* ── a9 · every presentation goes through show() ── */
   const a9 = {
     body: norm(showBody) === SHOW_BODY,
-    calls: SHOW_CALLS.every((c) => count(MAC, c) === 1) && count(MAC, /\bshow\s*\(/g) === 4 && count(MAC, /\bshow<T>\(/g) === 1
-      && count(choice, SHOW_CALLS[0]) === 1 && count(copy, SHOW_CALLS[1]) === 1 && count(photos, SHOW_CALLS[2]) === 1 && count(shareWait, SHOW_CALLS[3]) === 1,
+    calls: SHOW_CALLS.every((c) => count(MAC, c) === 1) && count(MAC, /\bshow\s*\(/g) === 5 && count(MAC, /\bshow<T>\(/g) === 1
+      && count(choice, SHOW_CALLS[0]) === 1 && count(copy, SHOW_CALLS[1]) === 1 && count(photos, SHOW_CALLS[2]) === 1 && count(shareWait, SHOW_CALLS[3]) === 1 && count(bodyOf(MAC, 'public static Task shareText(string text) =>'), SHOW_CALLS[4]) === 1,
     onePresent: count(MAC.replace(menu, ''), /PresentViewController/g) === 1 && count(showBody, 'PresentViewController') === 1,
     alertStyle: count(choice, 'var alert = UIAlertController.Create(SL("global-share-choose", "Choose Action"), null, UIAlertControllerStyle.Alert);') === 1
       && count(photos, 'UIAlertControllerStyle.Alert);') === 1 && !/ActionSheet/.test(MAC),
   };
   ok(F(a9).length === 0,
-    '★ macfixa a9 present (P121): every presentation of the switch-ON path is show(host, vc, done, closed) — present, then end the step with its closed result after two polls in a row find vc not presented (a refused present, a share menu that skipped its handler); the save panel is not polled and ends only by its delegate — called once per step (chooser → Cancel, panel → Cancelled, Photos error → true, share menu → Done); the chooser is an Alert; no other present, no ActionSheet — failing: ' + JSON.stringify(F(a9)));
+    '★ macfixa a9 present (P121): every presentation of the switch-ON path is show(host, vc, done, closed) — present, then end the step with its closed result after two polls in a row find vc not presented (a refused present, a share menu that skipped its handler); the save panel is not polled and ends only by its delegate — called once per step (chooser → Cancel, panel → Cancelled, Photos error → true, share menu → Done, the share menu of an address → Cancelled); the chooser is an Alert; no other present, no ActionSheet — failing: ' + JSON.stringify(F(a9)));
 
   /* ── a6 · the callers are unchanged; no WebView value ── */
   const BK = rd(BACKUP_F), CH = rd(CHAT_F), HM = rd(HOME_F);
@@ -180,11 +181,11 @@ export default async function (h) {
     chat: count(CH, '_ = SFileOperations.share(path, name);') === 1 && nch.indexOf('path = SharedItems.localPathOf(fm);') > 0
       && nch.indexOf('path = SharedItems.localPathOf(fm);') < nch.indexOf('#elif IOS || MACCATALYST _ = SFileOperations.share(path, name);'),
     home: count(HM, 'SFileOperations.share(Path.Combine(Config.spixiUserFolder, "spixi.log.zip"), "Share Spixi Log File");') === 1,
-    five: sum(/\bSFileOperations\.share\s*\(/g) === 5,
+    six: sum(/\bSFileOperations\.share\s*\(/g) === 6 && count(rd('Spixi/Pages/Dev/DevPage.xaml.cs'), 'await Spixi.SFileOperations.share(shareLogPath, "Spixi log");') === 1,
     noBridge: !/ixian:|executeUiCommand|sendUiCommand|WebView/.test(MAC),
   };
   ok(F(a6).length === 0,
-    '★ macfixa a6 callers (P121): BackupPage shareBackup / waitForAppleShareSheet / appleShareSheetOpen are their base bodies (SHA-256), the chat Save passes C#\'s own localPathOf path, HomePage keeps its log-zip line, 5 share calls in Spixi/**, and the Mac file has no bridge name — failing: ' + JSON.stringify(F(a6))
+    '★ macfixa a6 callers (P121): BackupPage shareBackup / waitForAppleShareSheet / appleShareSheetOpen are their base bodies (SHA-256), the chat Save passes C#\'s own localPathOf path, HomePage keeps its log-zip line, 6 share calls in Spixi/** (the sixth = Send log with C#\'s own path), and the Mac file has no bridge name — failing: ' + JSON.stringify(F(a6))
     + ' got ' + ['private static async Task<bool?> shareBackup(string path, string title)', 'private static async Task waitForAppleShareSheet(CancellationToken ct)', 'private static bool appleShareSheetOpen()'].map((s) => sha(bodyOf(BK, s)).slice(0, 12)).join(' '));
 
   /* ── a7 · two log lines, fixed words; C#'s own strings ── */

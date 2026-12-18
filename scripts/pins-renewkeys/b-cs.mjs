@@ -148,7 +148,11 @@ export default async function (h) {
   const OSC = body(HP, 'private void onShellContactRequest(string address)');
   const LINE_RE = /^( *)if \(!SAddAgain\.tryStart\(this, address, outcome\)\) (Utils\.sendUiCommand\(this, "onRequestResult", "0", msg\);)[^\n]*$/m;
   const lineAt = LINE_RE.exec(hpRaw);
-  const restored = lineAt ? hpRaw.replace(LINE_RE, (m, ind, call) => ind + call) : '';
+  /* macfix2 re-base: the Mac leg of the `ixian:share` branch is taken out and its statement gets its four lines back (pins-macshare/a-share holds the branch); the rule is unchanged */
+  const ADDR = 'Text = IxianHandler.getWalletStorage().getPrimaryAddress().ToString(),', IND = '                ';
+  const hpShare = hpRaw.replace(IND + 'Share.RequestAsync(new ShareTextRequest { ' + ADDR + ' });', IND + 'Share.RequestAsync(new ShareTextRequest\n' + IND + '{\n' + IND + '    ' + ADDR + '\n' + IND + '});')
+    .replace('#if MACCATALYST\n' + IND + 'if (MacShareFlags.NoItemsHandler) { _ = Spixi.SFileOperations.shareText(IxianHandler.getWalletStorage().getPrimaryAddress().ToString()); return; }\n#endif\n', '');
+  const restored = lineAt ? hpShare.replace(LINE_RE, (m, ind, call) => ind + call) : '';
   const b2 = {
     lines: hpLines === HOME_LINES,
     once: count(HP, 'SAddAgain') === 1 && count(HP, 'SAddAgain.tryStart(this, address, outcome)') === 1,

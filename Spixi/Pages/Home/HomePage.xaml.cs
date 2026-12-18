@@ -1654,10 +1654,10 @@ namespace SPIXI
             }
             else if (current_url.Equals("ixian:share", StringComparison.Ordinal))
             {
-                Share.RequestAsync(new ShareTextRequest
-                {
-                    Text = IxianHandler.getWalletStorage().getPrimaryAddress().ToString(),
-                });
+#if MACCATALYST
+                if (MacShareFlags.NoItemsHandler) { _ = Spixi.SFileOperations.shareText(IxianHandler.getWalletStorage().getPrimaryAddress().ToString()); return; }
+#endif
+                Share.RequestAsync(new ShareTextRequest { Text = IxianHandler.getWalletStorage().getPrimaryAddress().ToString(), });
             }
             else if (current_url.Contains("ixian:rating:"))
             {

@@ -126,6 +126,16 @@ namespace SPIXI
             return "[L8] write failed (" + safeWord(word) + ")";
         }
 
+        // names of Security.SecStatusCode
+        private static readonly string[] AddStatusWords = { "MissingEntitlement", "AuthFailed", "InteractionNotAllowed", "InteractionRequired",
+            "NotAvailable", "NoDefaultKeychain", "UserCanceled", "Param", "Allocate", "DuplicateItem", "ItemNotFound" };
+
+        /** The Keychain status in MAUI's `Error adding record: <SecStatusCode>`: the word of the closed list above, else null. */
+        public static string? addStatusWord(string? message)
+        {
+            return Array.Find(AddStatusWords, w => message == "Error adding record: " + w);
+        }
+
         // —— the decision core (WalletPassStore implements IStore; the harness a stub) ——
 
         public interface IStore

@@ -258,6 +258,8 @@ public class HistcsTests
             SpixiFlags.init(); HistcsFlags.read();
             Assert.AreEqual("11", st(), "another batch's stored 0 changes neither of the two");
             initWith(true, 0, 0);
+            P.Set("flagDefaultAppLockOn", 1);   // ★ applockoff: App lock is OFF by default; dev mode + a stored 1 turns it ON
+            SpixiFlags.init(); HistcsFlags.read();
             Assert.IsFalse(SpixiFlags.HistoryInsertOnly == false || SpixiFlags.FadeFromBand == false || SpixiFlags.DefaultAppLockOn == false,
                 "the two histcs keys at 0 turn no other batch's switch off");
         });

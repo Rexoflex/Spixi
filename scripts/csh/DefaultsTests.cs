@@ -4,7 +4,9 @@
 //   · writeNewAccount: the two FIXED defaults of a new account, each behind its switch, `paymentauth` only where the platform has
 //     the row, no other key touched, nothing removed, a throw of one write does not escape;
 //   · withinGrace: the old expression (`>= 0 && <= 5`) with the bound as the only variable (60 with the switch on);
-//   · the three switches: absent = ON, a stored 0 acts only in dev mode, each key its own switch, ONE [FLAGS] line, the LAST of init.
+//   · the three switches: App lock — absent = OFF, ON only in dev mode with a stored 1 (DefaultsRules.appLockSwitch); the other two —
+//     absent = ON, a stored 0 acts only in dev mode; each key its own switch, ONE [FLAGS] line, the LAST of init;
+//   · a create with the default switches (a store build): the lock key stays absent, the pay key is written.
 // NOT executed here (MAUI-bound, the harness cannot compile them): the two call sites in LaunchPage.xaml.cs and the two statements
 // in App.xaml.cs — scripts/pins-defaultsb/a-defaults.mjs holds their text (a source pin, its limits in its first lines).
 // Every test starts from an EMPTY preference dictionary and puts the dictionary it found back (fresh()).
@@ -17,12 +19,17 @@
 // [a_failed_write_does_not_escape]; m7 `secondsAway >= 0` → `> 0` [within_grace_bounds]; m8 GraceSecondsNew 60 → 61
 // [within_grace_bounds, call_site_…]; m13 GraceSecondsOld 5 → 6 [within_grace_bounds]; m9 flagsLine `"60" : "5"` swapped
 // [flags_line_text, the three init_*]; m10 SpixiFlags `LockDelayOneMinute = …effectiveFlag(dev, dl)` → `dp`
-// [init_each_switch_its_own_key]; m11 the read `Get(DefaultAppLockOnKey, 1)` → `, 0)` [init_absent_is_on, init_each_switch_…];
+// [init_each_switch_its_own_key]; m11 (applockoff) the read `Get(DefaultAppLockOnKey, 0)` → `, 1)` [init_absent_lock_off_others_on,
+// init_app_lock_on_only_in_dev_mode_with_a_stored_one];
 // m12 `DefaultPayConfirmOn = …effectiveFlag(dev, dp)` → `(true, dp)` [init_stored_zero_acts_only_in_dev_mode]; an extra
 // `Logging.info(…)` after the defaultsb line [the three init_*: the second to last line; + FixB2PayTests.pay_flags_defaults_and_dev_mode]; ★ merge defaultsb x photo1b (2026-11-22): `readPhoto1b();` swapped with the defaultsb group, or an extra statement between them [the three init_*, FixB2PayTests, Photo1bFlagsTests].
 // ★ #46 round 1 (R1-2, fix builder): m14 stampAfterUnlock `oneMinute ? null : stamp` → `oneMinute ? stamp : null`
 // [stamp_after_unlock: "switch on: the stamp is cleared"]; m15 `: stamp` → `: null` [stamp_after_unlock: "switch off: the stamp is
 // kept"]; m16 the body → `return stamp;` [stamp_after_unlock: "switch on: the stamp is cleared"].
+// ★ applockoff (ruling 2558): m17 appLockSwitch `stored == 1` → `stored != 0` [init_app_lock_on_only_…: a stray value];
+// m18 appLockSwitch `devMode && stored == 1` → `stored == 1` [init_stored_zero_…, init_app_lock_on_only_…,
+// create_with_the_default_…]; m19 SpixiFlags `DefaultsRules.appLockSwitch(dev, da)` → `S16PassRules.effectiveFlag(dev, da)`
+// [init_absent_lock_off_others_on, init_stored_zero_…, init_app_lock_on_only_…, create_with_the_default_…, call_site_…].
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -343,16 +350,16 @@ public class DefaultsTests
     }
 
     [TestMethod]
-    public void init_absent_is_on()
+    public void init_absent_lock_off_others_on()
     {
         fresh(() =>
         {
             init(false, new int?[] { null, null, null });
-            Assert.AreEqual("111", state(), "no keys, dev off → the three switches ON");
-            oneLine("[FLAGS] defaultsb applock=1 paydefault=1 lockdelay=60", "absent, dev off");
+            Assert.AreEqual("011", state(), "no keys, dev off (a store build) → App lock OFF, the other two ON");
+            oneLine("[FLAGS] defaultsb applock=0 paydefault=1 lockdelay=60", "absent, dev off");
             init(true, new int?[] { null, null, null });
-            Assert.AreEqual("111", state(), "no keys, dev on → ON");
-            oneLine("[FLAGS] defaultsb applock=1 paydefault=1 lockdelay=60", "absent, dev on");
+            Assert.AreEqual("011", state(), "no keys, dev on → App lock OFF, the other two ON");
+            oneLine("[FLAGS] defaultsb applock=0 paydefault=1 lockdelay=60", "absent, dev on");
             init(true, new int?[] { 1, 1, 1 });
             Assert.AreEqual("111", state(), "stored 1 → ON");
             foreach (string k in FlagKeys) Assert.IsTrue(P.d.ContainsKey(k), "init stores nothing and removes nothing");
@@ -369,8 +376,39 @@ public class DefaultsTests
             Assert.AreEqual("000", state(), "dev on + stored 0 → OFF (the old path)");
             oneLine("[FLAGS] defaultsb applock=0 paydefault=0 lockdelay=5", "dev on, 0");
             init(false, new int?[] { 0, 0, 0 });
-            Assert.AreEqual("111", state(), "dev off + stored 0 → ON (a stored 0 acts only in dev mode)");
-            oneLine("[FLAGS] defaultsb applock=1 paydefault=1 lockdelay=60", "dev off, 0");
+            Assert.AreEqual("011", state(), "dev off + stored 0 → the other two ON (a stored 0 acts only in dev mode); App lock OFF");
+            oneLine("[FLAGS] defaultsb applock=0 paydefault=1 lockdelay=60", "dev off, 0");
+        });
+    }
+
+    /** ★ applockoff (ruling 2558): App lock is ON only in dev mode with a stored 1 — a store build can never turn it on. */
+    [TestMethod]
+    public void init_app_lock_on_only_in_dev_mode_with_a_stored_one()
+    {
+        // the pure rule, every case
+        foreach (bool dev in new[] { false, true })
+        foreach (int v in new[] { 0, 1, 2, -1, int.MinValue, int.MaxValue })
+        {
+            Assert.AreEqual(dev && v == 1, DefaultsRules.appLockSwitch(dev, v), "appLockSwitch(dev " + dev + ", " + v + ")");
+        }
+        fresh(() =>
+        {
+            // the REAL init: dev mode absent / off / on × the App lock key absent / 0 / 1 / a stray value; the other two absent
+            foreach (bool? dev in new bool?[] { null, false, true })
+            foreach (int? v in new int?[] { null, 0, 1, 2, -1, int.MaxValue })
+            {
+                P.d.Clear();
+                if (dev != null) P.Set("devMode", dev.Value);
+                if (v != null) P.Set(FlagKeys[0], v.Value);
+                Lines.Clear();
+                SpixiFlags.init();
+                bool on = dev == true && v == 1;
+                string why = "dev " + (dev?.ToString() ?? "absent") + ", stored " + (v?.ToString() ?? "absent");
+                Assert.AreEqual((on ? "1" : "0") + "11", state(), why + ": App lock " + (on ? "ON" : "OFF") + ", the other two ON");
+                oneLine("[FLAGS] defaultsb applock=" + (on ? "1" : "0") + " paydefault=1 lockdelay=60", why);
+                Assert.AreEqual(v == null ? 0 : 1, P.d.Count - (dev == null ? 0 : 1), why + ": init stores nothing and removes nothing");
+                Assert.IsFalse(P.d.ContainsKey(Lock) || P.d.ContainsKey(Pay), why + ": init writes neither default");
+            }
         });
     }
 
@@ -388,8 +426,8 @@ public class DefaultsTests
             init(true, new int?[] { 1, 1, 0 });
             Assert.AreEqual("110", state(), "only the lock delay off");
             oneLine("[FLAGS] defaultsb applock=1 paydefault=1 lockdelay=5", "delay off");
-            // no other batch's key moves these three, and these three move no other batch's line
-            init(true, new int?[] { null, null, null });
+            // no other batch's key moves these three, and these three move no other batch's line (App lock: dev mode + stored 1 → ON)
+            init(true, new int?[] { 1, null, null });
             P.Set("flagPhotoMediaAfterPaint", 0);
             P.Set("flagPayConfirmSafeDefault", 0);
             Lines.Clear();
@@ -409,7 +447,8 @@ public class DefaultsTests
             init(false, new int?[] { null, null, null });
             P.d.Clear();
             DefaultsRules.writeNewAccount(SpixiFlags.DefaultAppLockOn, SpixiFlags.DefaultPayConfirmOn, true, Pay);
-            Assert.IsTrue(DefaultsRules.lockEnabledStored() && P.Get(Pay, false), "switches ON → the new account has both On");
+            Assert.IsFalse(DefaultsRules.lockEnabledStored(), "the default switches → the new account has App lock Off");
+            Assert.IsTrue(P.Get(Pay, false) && P.d.Count == 1, "… and Confirm payments On (the one key written)");
             Assert.IsTrue(DefaultsRules.withinGrace(30, SpixiFlags.LockDelayOneMinute), "30 s away is inside the minute");
             Assert.IsFalse(DefaultsRules.withinGrace(61, SpixiFlags.LockDelayOneMinute), "61 s away is outside: the lock asks");
             // dev mode, the three switches stored 0: the old path, byte for byte in behaviour
@@ -420,6 +459,43 @@ public class DefaultsTests
             Assert.IsFalse(DefaultsRules.lockEnabledStored(), "the lock reads Off");
             Assert.IsFalse(DefaultsRules.withinGrace(30, SpixiFlags.LockDelayOneMinute), "30 s away is outside the old 5 s");
             Assert.IsTrue(DefaultsRules.withinGrace(5, SpixiFlags.LockDelayOneMinute), "5 s away is inside the old 5 s");
+            // dev mode, the three switches stored 1: the ON path of App lock stays in the build
+            init(true, new int?[] { 1, 1, 1 });
+            P.d.Clear();
+            DefaultsRules.writeNewAccount(SpixiFlags.DefaultAppLockOn, SpixiFlags.DefaultPayConfirmOn, true, Pay);
+            Assert.IsTrue(DefaultsRules.lockEnabledStored() && P.Get(Pay, false), "dev mode + stored 1 → the new account has both On");
+        });
+    }
+
+    /** ★ applockoff (ruling 2558): a create (or a restore) with the DEFAULT switches, the caller's sequence of LaunchPage
+     *  (`Remove("lockenabled")`, then writeNewAccount with the real switches): the lock key stays absent, the pay key is written. */
+    [TestMethod]
+    public void create_with_the_default_lock_absent_pay_written()
+    {
+        foreach (bool dev in new[] { false, true })
+        {
+            fresh(() =>
+            {
+                init(dev, new int?[] { null, null, null });
+                P.Set(Lock, true);        // the device held an account with App lock On (a create over it, a restore)
+                Lines.Clear();
+                P.Remove(Lock);           // the caller's line before writeNewAccount
+                DefaultsRules.writeNewAccount(SpixiFlags.DefaultAppLockOn, SpixiFlags.DefaultPayConfirmOn, true, Pay);
+                string why = "dev " + dev;
+                Assert.IsFalse(P.d.ContainsKey(Lock), why + ": `lockenabled` stays absent");
+                Assert.IsFalse(DefaultsRules.lockEnabledStored(), why + ": App lock reads Off");
+                Assert.IsTrue(P.d.TryGetValue(Pay, out var p) && p == "True", why + ": `paymentauth` = True");
+                Assert.AreEqual("[DEFAULTS] new account: applock=0 pay=1", Lines[Lines.Count - 1], why + ": the line");
+                Assert.AreEqual(0, Warns.Count, why + ": no warning");
+            });
+        }
+        fresh(() =>
+        {
+            init(false, new int?[] { null, null, null });   // Windows: no Confirm payments row
+            P.d.Clear();
+            DefaultsRules.writeNewAccount(SpixiFlags.DefaultAppLockOn, SpixiFlags.DefaultPayConfirmOn, false, Pay);
+            Assert.AreEqual(0, P.d.Count, "Windows, the default switches: nothing written");
+            Assert.AreEqual("[DEFAULTS] new account: applock=0 pay=0", Lines[Lines.Count - 1], "the line");
         });
     }
 }

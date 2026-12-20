@@ -2,7 +2,7 @@
 
 ## 0 · State
 - `work/applockoff` on `redesign/frontend` @ `e8b9ac15` (pull request 48, macfix2). DECISIONS #2611–#2613 · L415 · no packet (P79 changed). No bridge change, no change under `src/**`, no built file, no Developer row, no new switch.
-- Numbers: see § 3 (the heavy runs after CLEAN). Expected: smoke `8343` (no row added), CSH `1336` (= 1,334 + 2 new tests).
+- Numbers (after CLEAN, on `9a6d731`): **`smoke test CLEAN — 8343 pass`** (12:14–13:18 UTC; = 8,343, no row added) · CSH `pass=1336 fail=0` (= 1,334 + 2 new tests) · both `--check` gates · `cs-syntax-check` · `size-check` PASS · `gate-diff` MISSING 0. Cloud: Node 22.23.5, .NET SDK 10.0.116, `../Ixian-Core` @ `097341a`, `TZ=America/Los_Angeles`.
 - Size: app C# code **+1 → 65,832** (budget +6), `src/**` +0, switches 67 → 67.
 - ⚠ C# UNCOMPILED: `Spixi/Utils/SpixiFlags.cs`, `Spixi/Utils/DefaultsRules.cs` (both compile in the C# harness; the Windows compile is the CI job, the Android compile is the walk build).
 
@@ -32,4 +32,4 @@
 - Not changed (no such sentence): `docs/legal/**`, `SECURITY.md`, `README.md`, `CLAUDE.md`, `src/strings/en-us.json`. Not changed (dated records): `docs/defaultsb-mechanisms.md` lines 98 and 155, `docs/walk-defaultsb.md`, `docs/walk-fixb5.md` W-3, `docs/review-brief-defaultsb.md`, old handoffs and the status log.
 
 ## 5 · Review and checks
-`docs/review-brief-applockoff.md` § 3. The break suites run: `pins-lockb/b-csharp-breaks` (66 as planned), `pins-honesttick/breaks-b`; the deliberate breaks m11, m17–m19 of `DefaultsTests` and d3 / d10 / d11 of `a-defaults`: § 3 of the brief.
+`docs/review-brief-applockoff.md` § 3: CLEAN at round 3. Break suites after CLEAN: `pins-lockb/b-csharp-breaks` every row as planned (66), `pins-honesttick/breaks-b` 60 / 60; the deliberate breaks m11, m17–m19 of `DefaultsTests` and four of `a-defaults` (d3 / d10 / d11 / d14): § 3 of the brief.

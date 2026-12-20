@@ -19,4 +19,24 @@ status log, `docs/defaultsb-mechanisms.md`, `docs/walk-defaultsb.md`, `docs/walk
 a source-text pin of the class that its head states is a NIT.
 
 ## 3 · Verdict
-(written at the end of the review)
+**CLEAN at round 3** (2026-12-20), the last permitted round. 0 MAJOR in rounds 2 and 3; the code files are as the round-2 Fable reader
+read them (`3ae3288`; round 3 changed docs only).
+| Round | Readers | Result |
+|---|---|---|
+| 1 | Fable 5.2 (security, `SpixiFlags.cs`) · Opus (the rest) | Fable CLEAN, 3 NIT. Opus 1 MAJOR, 4 MINOR, 5 NIT: three walk cards took `[DEFAULTS] new account:` as the newest line (the page line follows it); the m18 break list; D-1 is fixed by P98; `docs/walk-launch.md` contradicted itself; `CLAUDE.md` base lines. Fixed in `3ae3288` |
+| 2 | Fable 5.2 over the fix (a rule-file comment, a gate row) · Opus over the fix | Fable CLEAN, 1 NIT. Opus 0 MAJOR, 1 MINOR (the launch-walk clean-up did not put App lock back On), 5 NIT. Fixed in `9a6d731` |
+| 3 | Opus over the fix (docs only) | CLEAN: 0 MAJOR, 0 MINOR, 3 NIT |
+
+Recorded, not fixed (NIT): Developer mode is a user preference in every build, so "a store build is always OFF" rests on "no build writes
+the key" (the `DefaultsRules.cs` comment says so since round 1; the `SpixiFlags.cs` comment still pairs it with dev mode) ·
+`ixian:disableDevMode` (`HomePage.xaml.cs`) does not remove `flagDefaultAppLockOn`, the first key whose acting value is a stored 1 (no writer
+today; outside the batch) · the catch's `dev = false` for a read that throws mid-try is held by the whole-file hashes and by reading, not by
+an executed test · `docs/walk-launch.md` step 1 (S-STORE) and R keep their old error texts; only the set-up 6 note says to skip them; the note
+says "has moved" although `WinStoreFolder` OFF or a throw falls back to the old place · the last cell of the D-1 row mixes tenses ·
+`CLAUDE.md` "Last merges" skips pull request 47 (pre-existing; 23 bytes left under the cap) · the m11 break list in `DefaultsTests.cs` names two
+tests; observed red: three (+ `create_with_the_default_…`).
+
+Deliberate breaks, observed after CLEAN: csh m11 → 3 red (`init_absent_lock_off_others_on`, `init_app_lock_on_only_…`, `create_with_the_default_…`)
+· m17 → 1 (`init_app_lock_on_only_…`) · m18 → 1 (the same) · m19 → 5 (`init_absent_…`, `init_stored_zero_…`, `init_app_lock_on_only_…`,
+`call_site_…`, `create_with_the_default_…`). `a-defaults`: the compute → `effectiveFlag` red d3 + d11 · the read `, 0)` → `, 1)` red d11 ·
+the rule `== 1` → `!= 0` red d10 + d14 · the local 0 → 1 red d11.

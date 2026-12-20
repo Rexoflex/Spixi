@@ -40,7 +40,7 @@ namespace SPIXI
         public const string PhotoThumbStoreKey = "flagPhotoThumbStore";             // int pref; absent = default (1) — ★ photo1a PO-3 (P67)
         public const string VoicePeaksStoreKey = "flagVoicePeaksStore";             // int pref; absent = default (1) — ★ photo1a PO-6 (P68)
         /* ★ defaultsb (Defaults batch, Damir's ruling 1750; #1478: one switch per change) */
-        public const string DefaultAppLockOnKey = "flagDefaultAppLockOn";           // int pref; absent = default (1) — ★ defaultsb item 1
+        public const string DefaultAppLockOnKey = "flagDefaultAppLockOn";           // int pref; absent = 0 (OFF); a stored 1 acts only in dev mode — ★ defaultsb item 1
         public const string DefaultPayConfirmOnKey = "flagDefaultPayConfirmOn";     // int pref; absent = default (1) — ★ defaultsb item 3
         public const string LockDelayOneMinuteKey = "flagLockDelayOneMinute";       // int pref; absent = default (1) — ★ defaultsb item 2
 
@@ -154,8 +154,9 @@ namespace SPIXI
         /* ★ defaultsb (Defaults batch, ruling 1750, DefaultsRules.cs): one flag per change; OFF = the old path. The start value
          * is `false` (before init runs: the old path); init sets the effective value. No Developer-screen control. An
          * existing account is not touched by any of the three: no reader of `lockenabled` / `paymentauth` changes. */
-        /** Item 1: a NEW account (LaunchPage: the create body, applyRestorePrefs) is written with App lock On
-         *  (`lockenabled = true`). OFF = exactly the old path: the key is removed there (absent = Off). */
+        /** Item 1: OFF by default (DefaultsRules.appLockSwitch: ON only in dev mode with a stored 1; a store build is
+         *  always OFF). OFF = exactly the old path: a NEW account (LaunchPage: the create body, applyRestorePrefs) has the
+         *  key removed there (absent = App lock Off). ON: a NEW account is written with App lock On (`lockenabled = true`). */
         public static bool DefaultAppLockOn { get; private set; } = false;
         /** Item 3: a NEW account is written with Confirm payments On (`paymentauth = true`) where
          *  SPayments.paymentAuthSupported() (not on Windows). OFF = exactly the old path: nothing is written. */
@@ -308,7 +309,7 @@ namespace SPIXI
             int fc = 1, fd = 1;                   // ★ fixb1 items 1 / 4
             int fp = 1, fm = 1;                   // ★ fixb2 item 4
             int qa = 1, qf = 1, qt = 1, qv = 1;   // ★ photo1a PO-1 / PO-5 / PO-3 / PO-6
-            int da = 1, dp = 1, dl = 1;           // ★ defaultsb items 1 / 3 / 2
+            int da = 0, dp = 1, dl = 1;           // ★ defaultsb items 1 / 3 / 2 (da: absent = 0)
             try
             {
                 dev = Preferences.Default.Get("devMode", false);
@@ -339,13 +340,13 @@ namespace SPIXI
                 qf = Preferences.Default.Get(PhotoFewerFileChecksKey, 1);
                 qt = Preferences.Default.Get(PhotoThumbStoreKey, 1);
                 qv = Preferences.Default.Get(VoicePeaksStoreKey, 1);
-                da = Preferences.Default.Get(DefaultAppLockOnKey, 1);
+                da = Preferences.Default.Get(DefaultAppLockOnKey, 0);
                 dp = Preferences.Default.Get(DefaultPayConfirmOnKey, 1);
                 dl = Preferences.Default.Get(LockDelayOneMinuteKey, 1);
             }
             catch (Exception ex)
             {
-                // A preference read that throws keeps the defaults (ON) — the flags only ever turn OFF on purpose.
+                // A preference read that throws keeps the defaults (ON; DefaultAppLockOn: OFF): a read error moves no flag from its default.
                 dev = false;
                 Logging.warn("[FLAGS] read failed (" + ex.GetType().Name + ")");
             }
@@ -389,7 +390,7 @@ namespace SPIXI
             PhotoThumbStore = S16PassRules.effectiveFlag(dev, qt) && ChatMediaStore.platformOn;
             VoicePeaksStore = S16PassRules.effectiveFlag(dev, qv) && ChatMediaStore.platformOn;
             Logging.info(PhotoOpenRules.flagsLine(PhotoMediaAfterPaint, PhotoFewerFileChecks, PhotoThumbStore, VoicePeaksStore));
-            DefaultAppLockOn = S16PassRules.effectiveFlag(dev, da);
+            DefaultAppLockOn = DefaultsRules.appLockSwitch(dev, da);
             DefaultPayConfirmOn = S16PassRules.effectiveFlag(dev, dp);
             LockDelayOneMinute = S16PassRules.effectiveFlag(dev, dl);
             Logging.info(DefaultsRules.flagsLine(DefaultAppLockOn, DefaultPayConfirmOn, LockDelayOneMinute));

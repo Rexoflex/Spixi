@@ -1,5 +1,6 @@
-/* ==== defaultsb · A — the Defaults batch (Damir's ruling 1750): a NEW account starts with App lock On and Confirm payments On; the
- * no-auth window after leaving the app is one minute. Contract docs/contract-defaultsb.md § 3 / § 5.
+/* ==== defaultsb · A — the Defaults batch (Damir's ruling 1750; App lock by ruling 2558): a NEW account starts with Confirm payments On
+ * and App lock Off (the switch DefaultAppLockOn is OFF unless dev mode holds a stored 1); the no-auth window after leaving the app is
+ * one minute. Contract docs/contract-defaultsb.md § 3 / § 5.
  *
  * LIMITS — read first (DECISIONS 1735 / 1627: the limits of a source pin are stated, not hidden). This is a SOURCE pin. The
  * behaviour of the rules RUNS in the C# harness (scripts/csh/DefaultsTests.cs, over the REAL DefaultsRules.cs and the REAL
@@ -57,9 +58,11 @@
  *                     of App.isLockEnabled; withinGrace = `>= 0 && <= graceSeconds(…)`; 60 / 5; stampAfterUnlock = `oneMinute ? null
  *                     : stamp`; each write in its own try; the two fixed log lines; a failed write logs the exception TYPE only)
  *   d11 flags       — SpixiFlags: the three keys, the three properties with the start value `false`, the reads inside init's try with
- *                     absent = 1, S16PassRules.effectiveFlag after the catch, ONE Logging.info(DefaultsRules.flagsLine(…)) directly
+ *                     absent = 1 (★ applockoff: DefaultAppLockOn absent = 0, its local starts 0, DefaultsRules.appLockSwitch),
+ *                     S16PassRules.effectiveFlag after the catch, ONE Logging.info(DefaultsRules.flagsLine(…)) directly
  *                     after the photo1a group as the LAST statement of init, outside every `#if`; no Developer-screen control
- *   d12 harness     — csh.csproj compiles DefaultsRules.cs and DefaultsTests.cs holds its 15 tests (the module's row count is now 14: d14 is
+ *   d12 harness     — csh.csproj compiles DefaultsRules.cs and DefaultsTests.cs holds its 17 tests (★ applockoff: init_absent_is_on renamed
+ *                     init_absent_lock_off_others_on; + init_app_lock_on_only_in_dev_mode_with_a_stored_one, create_with_the_default_lock_absent_pay_written) (the module's row count is now 14: d14 is
  *                     the one added row)
  *   d13 unlock      — ★ #46 round 1 (R1-2): App.onUnlock holds the ONE inserted statement `backgroundedDate =
  *                     DefaultsRules.stampAfterUnlock(backgroundedDate, SpixiFlags.LockDelayOneMinute);` on its own line directly
@@ -252,7 +255,7 @@ const BASE = {
 
 /* ★ #46 round 2 (d14): FROZEN — `sha256sum Spixi/Utils/DefaultsRules.cs` of the file as it stood when d14 was written (no BOM, no CR: raw bytes). A new
    value goes in only after a look at the diff of the file. */
-const RULES_WHOLE = '3184bb273b182e4d3e203144e69b162a8db9ddd7bc29255319710b2163bde99a';
+const RULES_WHOLE = 'e7ab3c7e8569eecfe9185563d2c2dbc013906c30c1eaa88025b677e50f60a5a6';   // ★ applockoff re-base (ruling 2558), after a look at `git diff e8b9ac15 -- Spixi/Utils/DefaultsRules.cs`: + appLockSwitch (one expression line, its three comment lines), the header line of DefaultAppLockOn; was 3184bb273b18…
 
 /* name → file → count, over the comment-masked code of every C# file of Spixi/ (whole words; a name inside a string counts) */
 const NAMES = {
@@ -260,8 +263,9 @@ const NAMES = {
   lockEnabledStored: { [APP_F]: 1, [RULES_F]: 1 },
   withinGraceCall: { [APP_F]: 1, 'Spixi/Utils/LockClockRules.cs': 2 },    // `DefaultsRules.withinGrace(` (counted as text); ★ lockb re-base (2026-11-23): + the two calls of LockClockRules.withinGrace (step 1, the wall rule; step 5, the second-clock difference) — pins-lockb/b-csharp b8 holds the file
   stampAfterUnlock: { [APP_F]: 1, [RULES_F]: 1 },                         // ★ #46 r1 (R1-2): ONE caller (App.onUnlock); the declaration
-  DefaultsRules: { [APP_F]: 3, [LAUNCH_F]: 2, [FLAGS_F]: 1, [RULES_F]: 1, 'Spixi/Utils/LockClockRules.cs': 2 },   // ★ lockb re-base (2026-11-23): + the same two calls in LockClockRules.cs
+  DefaultsRules: { [APP_F]: 3, [LAUNCH_F]: 2, [FLAGS_F]: 2, [RULES_F]: 1, 'Spixi/Utils/LockClockRules.cs': 2 },   // ★ applockoff: + the one call of DefaultsRules.appLockSwitch in SpixiFlags.init   // ★ lockb re-base (2026-11-23): + the same two calls in LockClockRules.cs
   DefaultAppLockOn: { [LAUNCH_F]: 2, [FLAGS_F]: 3 },                      // the two reads; the property, its compute, the [FLAGS] argument
+  appLockSwitch: { [FLAGS_F]: 1, [RULES_F]: 1 },                          // ★ applockoff: ONE caller (SpixiFlags.init); the declaration
   DefaultPayConfirmOn: { [LAUNCH_F]: 2, [FLAGS_F]: 3 },
   LockDelayOneMinute: { [APP_F]: 3, [FLAGS_F]: 3 },                       // the grace statement (d5) and the unlock statement (d13); ★ lockb re-base (2026-11-23): + the argument of the second-clock `LockClockRules.withinGrace(…, SpixiFlags.LockDelayOneMinute)` call in OnResume (d5)
   DefaultAppLockOnKey: { [FLAGS_F]: 2 },                                  // declared + read; nothing stores it
@@ -451,8 +455,9 @@ export default async function (h) {
     withinGrace: body('public static bool withinGrace(double secondsAway, bool oneMinute)') === '{ return secondsAway >= 0 && secondsAway <= graceSeconds(oneMinute); }',
     writeNewAccount: body('public static void writeNewAccount(bool appLockOn, bool payConfirmOn, bool paySupported, string payKey)') === WRITE,
     stampAfterUnlock: body(STAMP_SIG) === '{ return oneMinute ? null : stamp; }' && count(rN, STAMP_SIG) === 1,
+    appLockSwitch: count(rN, 'public static bool appLockSwitch(bool devMode, int stored) => devMode && stored == 1;') === 1 && count(rN, 'appLockSwitch') === 1,   // ★ applockoff (ruling 2558): ON only in dev mode with a stored 1
     flagsLine: body('public static string flagsLine(bool appLock, bool pay, bool delay)') === '{ return "[FLAGS] defaultsb applock=" + (appLock ? "1" : "0") + " paydefault=" + (pay ? "1" : "0") + " lockdelay=" + (delay ? "60" : "5"); }',
-    sixMembers: (rN.match(/public static [\w?]+ \w+\(/g) || []).length === 6 && count(rN, 'static ') === 7,   // the class + the six; `DateTime?` is the one return type with a `?`
+    sixMembers: (rN.match(/public static [\w?]+ \w+\(/g) || []).length === 7 && count(rN, 'static ') === 8,   // the class + the seven (★ applockoff: + appLockSwitch); `DateTime?` is the one return type with a `?`
     twoInfoTwoWarn: count(rN, 'Logging.') === 3 && count(rN, 'Logging.info(') === 1 && count(rN, 'Logging.warn(') === 2,
   };
   ok(F(d10).length === 0,
@@ -475,7 +480,7 @@ export default async function (h) {
   const inTry = (s) => count(init, s) === 1 && init.indexOf(s) > iTry && init.indexOf(s) < iCatch;
   const afterCatch = (s) => count(init, s) === 1 && iCatchEnd > 0 && init.indexOf(s) > iCatchEnd;
   const PHOTO_LINE = 'Logging.info(PhotoOpenRules.flagsLine(PhotoMediaAfterPaint, PhotoFewerFileChecks, PhotoThumbStore, VoicePeaksStore));';
-  const TAIL = PHOTO_LINE + ' DefaultAppLockOn = S16PassRules.effectiveFlag(dev, da); DefaultPayConfirmOn = S16PassRules.effectiveFlag(dev, dp); '
+  const TAIL = PHOTO_LINE + ' DefaultAppLockOn = DefaultsRules.appLockSwitch(dev, da); DefaultPayConfirmOn = S16PassRules.effectiveFlag(dev, dp); '
     + 'LockDelayOneMinute = S16PassRules.effectiveFlag(dev, dl); Logging.info(DefaultsRules.flagsLine(DefaultAppLockOn, DefaultPayConfirmOn, LockDelayOneMinute)); readPhoto1b(); readFixb4(); }';   // ★ fixb4 re-base (2026-11-22): + `readFixb4();` directly after `readPhoto1b();` (pins-fixb4/b-defaults d1)
   /* ★ merge defaultsb x photo1b (2026-11-22): the defaultsb group is now followed by EXACTLY the one statement `readPhoto1b();` (photo1b's own block call; its comment is masked) — the very last statement of init; nothing between, nothing after */
   const devPage = mask(text('Spixi/Pages/Dev/DevPage.xaml.cs')) + mask(text('Spixi/Pages/Dev/DevPage.Dev.cs'));
@@ -486,9 +491,9 @@ export default async function (h) {
       && count(fN, 'public const string LockDelayOneMinuteKey = "flagLockDelayOneMinute";') === 1,
     startValueFalse: count(fN, 'public static bool DefaultAppLockOn { get; private set; } = false;') === 1 && count(fN, 'public static bool DefaultPayConfirmOn { get; private set; } = false;') === 1
       && count(fN, 'public static bool LockDelayOneMinute { get; private set; } = false;') === 1,
-    localsOn: count(init, 'int da = 1, dp = 1, dl = 1;') === 1 && init.indexOf('int da = 1, dp = 1, dl = 1;') < iTry,
-    absentIsOne: inTry('da = Preferences.Default.Get(DefaultAppLockOnKey, 1);') && inTry('dp = Preferences.Default.Get(DefaultPayConfirmOnKey, 1);') && inTry('dl = Preferences.Default.Get(LockDelayOneMinuteKey, 1);'),
-    computeRule: afterCatch('DefaultAppLockOn = S16PassRules.effectiveFlag(dev, da);') && afterCatch('DefaultPayConfirmOn = S16PassRules.effectiveFlag(dev, dp);')
+    localsOn: count(init, 'int da = 0, dp = 1, dl = 1;') === 1 && init.indexOf('int da = 0, dp = 1, dl = 1;') < iTry,   // ★ applockoff: da starts 0 (OFF)
+    absentIsOne: inTry('da = Preferences.Default.Get(DefaultAppLockOnKey, 0);') && inTry('dp = Preferences.Default.Get(DefaultPayConfirmOnKey, 1);') && inTry('dl = Preferences.Default.Get(LockDelayOneMinuteKey, 1);'),
+    computeRule: afterCatch('DefaultAppLockOn = DefaultsRules.appLockSwitch(dev, da);') && afterCatch('DefaultPayConfirmOn = S16PassRules.effectiveFlag(dev, dp);')
       && afterCatch('LockDelayOneMinute = S16PassRules.effectiveFlag(dev, dl);')
       && count(fN, 'DefaultAppLockOn = ') === 1 && count(fN, 'DefaultPayConfirmOn = ') === 1 && count(fN, 'LockDelayOneMinute = ') === 1,
     localsNotWrittenAgain: (init.match(/\b(?:da|dp|dl) = /g) || []).length === 6,   // the declaration and the read, three times
@@ -497,20 +502,21 @@ export default async function (h) {
     noDevControl: devPage.length > 0 && !/DefaultAppLockOn|DefaultPayConfirmOn|LockDelayOneMinute|defaultsb|paydefault|lockdelay/.test(devPage),
   };
   ok(F(d11).length === 0,
-    '★ defaultsb d11 flags: SpixiFlags — flagDefaultAppLockOn / flagDefaultPayConfirmOn / flagLockDelayOneMinute (int prefs) read in init\'s try with absent = 1; DefaultAppLockOn / DefaultPayConfirmOn / LockDelayOneMinute start `false` (before init: the old path) and are set once, through S16PassRules.effectiveFlag after the catch (absent = ON; a stored 0 acts only in dev mode), each from its own local; ONE Logging.info(DefaultsRules.flagsLine(…)) directly after the photo1a group, the LAST statement of init, outside every `#if`; no Developer-screen control — failing: ' + JSON.stringify(F(d11)) + ' …' + JSON.stringify(init.slice(-330)));
+    '★ defaultsb d11 flags: SpixiFlags — flagDefaultAppLockOn / flagDefaultPayConfirmOn / flagLockDelayOneMinute (int prefs) read in init\'s try (DefaultAppLockOn: absent = 0, its local starts 0, set through DefaultsRules.appLockSwitch — ON only in dev mode with a stored 1; the other two: absent = 1, through S16PassRules.effectiveFlag — absent = ON, a stored 0 acts only in dev mode); the three start `false` (before init: the old path) and are set once after the catch, each from its own local; ONE Logging.info(DefaultsRules.flagsLine(…)) directly after the photo1a group, the LAST statement of init, outside every `#if`; no Developer-screen control — failing: ' + JSON.stringify(F(d11)) + ' …' + JSON.stringify(init.slice(-330)));
 
   /* ───────────────────────── d12 — the harness ───────────────────────── */
   const csproj = text('scripts/csh/csh.csproj');
   const tests = mask(text('scripts/csh/DefaultsTests.cs'));
   const TESTS = ['lock_absent_reads_off', 'lock_stored_reads_back', 'new_account_writes_both', 'switch_off_leaves_the_key_absent', 'pay_not_supported_writes_no_paymentauth',
-    'writes_touch_no_other_key', 'a_failed_write_does_not_escape', 'create_after_a_wipe_writes_again', 'within_grace_bounds', 'stamp_after_unlock', 'flags_line_text', 'init_absent_is_on',
-    'init_stored_zero_acts_only_in_dev_mode', 'init_each_switch_its_own_key', 'call_site_arguments_end_to_end'];
+    'writes_touch_no_other_key', 'a_failed_write_does_not_escape', 'create_after_a_wipe_writes_again', 'within_grace_bounds', 'stamp_after_unlock', 'flags_line_text', 'init_absent_lock_off_others_on',
+    'init_stored_zero_acts_only_in_dev_mode', 'init_app_lock_on_only_in_dev_mode_with_a_stored_one', 'init_each_switch_its_own_key', 'call_site_arguments_end_to_end',
+    'create_with_the_default_lock_absent_pay_written'];   // ★ applockoff: 17 (one renamed, two added)
   const d12 = {
     compiled: count(csproj, '<Compile Include="../../Spixi/Utils/DefaultsRules.cs" />') === 1 && count(csproj, '<Compile Include="../../Spixi/Utils/SpixiFlags.cs" />') === 1,
-    fifteenTests: (tests.match(/\[TestMethod\]/g) || []).length === TESTS.length && TESTS.every((t) => new RegExp('\\[TestMethod\\]\\s*public void ' + t + '\\(\\)').test(tests)),
+    seventeenTests: (tests.match(/\[TestMethod\]/g) || []).length === TESTS.length && TESTS.every((t) => new RegExp('\\[TestMethod\\]\\s*public void ' + t + '\\(\\)').test(tests)),
     testClass: /\[TestClass\]\s*public class DefaultsTests\b/.test(tests),
     realRules: !/class DefaultsRules|class SpixiFlags/.test(tests),
   };
   ok(F(d12).length === 0,
-    '★ defaultsb d12 harness: scripts/csh/csh.csproj compiles the REAL Spixi/Utils/DefaultsRules.cs (and SpixiFlags.cs), and scripts/csh/DefaultsTests.cs holds its 15 tests (the reader, the two defaults, the switches off, no `paymentauth` on Windows, no other key, a failed write, a create after a wipe, the grace bounds, the stamp after an unlock, the [FLAGS] line, the three init rules, the call-site arguments end to end) with no copy of the rules — failing: ' + JSON.stringify(F(d12)));
+    '★ defaultsb d12 harness: scripts/csh/csh.csproj compiles the REAL Spixi/Utils/DefaultsRules.cs (and SpixiFlags.cs), and scripts/csh/DefaultsTests.cs holds its 17 tests (the reader, the two defaults, the switches off, no `paymentauth` on Windows, no other key, a failed write, a create after a wipe, the grace bounds, the stamp after an unlock, the [FLAGS] line, the three init rules, the App lock switch rule, the call-site arguments end to end, a create with the default switches) with no copy of the rules — failing: ' + JSON.stringify(F(d12)));
 }

@@ -873,3 +873,10 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2573 | Mac: Scan QR with a native camera view (`flagMacNativeScan`); 🟡 a subview of the page, not a presented controller, so that the app lock and a ring come over it. |
 | #2574 | The rulings the batch holds (2545 (3), 2546, 2547, 2549, 2551). |
 | #2575 | The review: CLEAN at round 4. |
+
+### App lock Off (`applockoff`, 2026-12-20, #2611–#2613, L415, no packet) — the switch DefaultAppLockOn ships OFF (ruling 2558)
+| # | Rule |
+|---|---|
+| #2611 | A new or restored account starts with App lock Off: `DefaultsRules.appLockSwitch` = ON only in dev mode with a stored 1; replaces pick S1 of #1750; Confirm payments and the 1-minute delay unchanged. |
+| #2612 | The tests (17 in `DefaultsTests`), the pins (five hashes re-based) and the texts (P79, the review, the gate, readiness, the launch walk) say Off. |
+| #2613 | The walk sheet `docs/walk-applockoff.md` (17 cards). |

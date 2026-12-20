@@ -72,10 +72,10 @@ Rework of the Spixi MAUI app's WebView frontend: 29 HTML pages → 9 flow shells
 - Strings via a per-shell `window.SL` dictionary; config via `window.SPIXI_ENV` (ARCHITECTURE.md §7).
 
 ## Where we are now (≤ 10 bullets of ≤ 200 characters; replace, never append; old text → `docs/status-log.md`)
-- Base: `redesign/frontend` @ `1e55b66d` (pull request 47): smoke 8328 · CSH 1321 · app C# code lines 65,622 · switches 65.
-- Walk debt Windows + Android: 2 (`fixb8`, `s1devscreen`; one walk clears both).
+- Base: `redesign/frontend` @ `e8b9ac15` (pull request 48): smoke 8343 · CSH 1334 · app C# code lines 65,831 · switches 67.
+- Walk debt Windows + Android: 1 (`applockoff`: `docs/walk-applockoff.md`).
 - Apple walk of `b1adf00a`: every card has a mark (WALK 2513, 2517, 2518).
 - Apple, owed: `imgurl`, `fixb6`, `imgurlfix`, `train3`, `mediagate`, `mediagate2`, `memlean`, `train4`; I-DEV of `s1devscreen`; kick and ban; P-EXIF.
 - ★ Size rule, every batch: `node scripts/size-check.mjs --base origin/redesign/frontend --head HEAD` must PASS.
-- The Mac ships in v0.9.30 (#1464). Built, Mac walk owed: `macfix2` (share, password store, Scan QR). Tab: after the launch.
-- Last merges: `train7` (44): `docs/handoff-2026-12-14-train7.md` · `fixb8` (45): `docs/handoff-2026-12-15-fixb8.md` · `s1devscreen` (46): `docs/handoff-2026-12-15-s1devscreen.md`.
+- The Mac ships in v0.9.30 (#1464). Merged, Mac walk owed: `macfix2` (share, password store, Scan QR). Tab: after the launch.
+- Last merges: `fixb8` (45): `docs/handoff-2026-12-15-fixb8.md` · `s1devscreen` (46): `docs/handoff-2026-12-15-s1devscreen.md` · `macfix2` (48): `docs/handoff-2026-12-17-macfix2.md`.

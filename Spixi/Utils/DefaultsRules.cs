@@ -1,6 +1,6 @@
 /* ★ defaultsb (Defaults batch, Damir's ruling 1750; #1478: one switch per change, the old path is the fallback; contract
  * docs/contract-defaultsb.md § 3) — the small rules behind three switches of SpixiFlags:
- *   DefaultAppLockOn    — a NEW account (create / restore) starts with App lock On;
+ *   DefaultAppLockOn    — OFF by default (appLockSwitch); ON: a NEW account (create / restore) starts with App lock On;
  *   DefaultPayConfirmOn — a NEW account starts with Confirm payments On, where the platform has that row;
  *   LockDelayOneMinute  — the no-auth window after leaving the app is 60 s (the old path: 5 s).
  * An EXISTING account keeps its behaviour: no reader changes; an absent key still reads Off; only the two new-account sites of
@@ -33,6 +33,11 @@ namespace SPIXI
             }
             return locked;
         }
+
+        /** The switch DefaultAppLockOn from its stored int (absent = 0): ON only in dev mode with a stored 1. Every other case
+         *  (dev mode off, absent, 0, a stray value) is OFF: a new account starts with App lock Off. No build writes the key
+         *  (no Developer row), so a store build stays OFF also with dev mode on. */
+        public static bool appLockSwitch(bool devMode, int stored) => devMode && stored == 1;
 
         /** The bound of the no-auth window: 60 s with the switch on, 5 s with it off. */
         public static double graceSeconds(bool oneMinute)

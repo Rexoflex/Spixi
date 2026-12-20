@@ -73,7 +73,7 @@ Rework of the Spixi MAUI app's WebView frontend: 29 HTML pages → 9 flow shells
 
 ## Where we are now (≤ 10 bullets of ≤ 200 characters; replace, never append; old text → `docs/status-log.md`)
 - Base: `redesign/frontend` @ `1e55b66d` (pull request 47): smoke 8328 · CSH 1321 · app C# code lines 65,622 · switches 65.
-- Walk debt Windows + Android: 2 (`fixb8`, `s1devscreen`; one walk clears both).
+- Walk debt Windows + Android: 1 (`applockoff`: `docs/walk-applockoff.md`).
 - Apple walk of `b1adf00a`: every card has a mark (WALK 2513, 2517, 2518).
 - Apple, owed: `imgurl`, `fixb6`, `imgurlfix`, `train3`, `mediagate`, `mediagate2`, `memlean`, `train4`; I-DEV of `s1devscreen`; kick and ban; P-EXIF.
 - ★ Size rule, every batch: `node scripts/size-check.mjs --base origin/redesign/frontend --head HEAD` must PASS.

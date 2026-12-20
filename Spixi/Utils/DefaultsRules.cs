@@ -35,7 +35,8 @@ namespace SPIXI
         }
 
         /** The switch DefaultAppLockOn from its stored int (absent = 0): ON only in dev mode with a stored 1. Every other case
-         *  (dev mode off — a store build —, absent, 0, a stray value) is OFF: a new account starts with App lock Off. */
+         *  (dev mode off, absent, 0, a stray value) is OFF: a new account starts with App lock Off. No build writes the key
+         *  (no Developer row), so a store build stays OFF also with dev mode on. */
         public static bool appLockSwitch(bool devMode, int stored) => devMode && stored == 1;
 
         /** The bound of the no-auth window: 60 s with the switch on, 5 s with it off. */

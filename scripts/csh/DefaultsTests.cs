@@ -27,8 +27,7 @@
 // [stamp_after_unlock: "switch on: the stamp is cleared"]; m15 `: stamp` → `: null` [stamp_after_unlock: "switch off: the stamp is
 // kept"]; m16 the body → `return stamp;` [stamp_after_unlock: "switch on: the stamp is cleared"].
 // ★ applockoff (ruling 2558): m17 appLockSwitch `stored == 1` → `stored != 0` [init_app_lock_on_only_…: a stray value];
-// m18 appLockSwitch `devMode && stored == 1` → `stored == 1` [init_stored_zero_…, init_app_lock_on_only_…,
-// create_with_the_default_…]; m19 SpixiFlags `DefaultsRules.appLockSwitch(dev, da)` → `S16PassRules.effectiveFlag(dev, da)`
+// m18 appLockSwitch `devMode && stored == 1` → `stored == 1` [init_app_lock_on_only_…: dev off + a stored 1]; m19 SpixiFlags `DefaultsRules.appLockSwitch(dev, da)` → `S16PassRules.effectiveFlag(dev, da)`
 // [init_absent_lock_off_others_on, init_stored_zero_…, init_app_lock_on_only_…, create_with_the_default_…, call_site_…].
 using System;
 using System.Collections.Generic;
@@ -381,7 +380,7 @@ public class DefaultsTests
         });
     }
 
-    /** ★ applockoff (ruling 2558): App lock is ON only in dev mode with a stored 1 — a store build can never turn it on. */
+    /** ★ applockoff (ruling 2558): App lock is ON only in dev mode with a stored 1; with dev mode off no stored value turns it on. */
     [TestMethod]
     public void init_app_lock_on_only_in_dev_mode_with_a_stored_one()
     {

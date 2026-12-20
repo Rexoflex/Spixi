@@ -255,7 +255,7 @@ const BASE = {
 
 /* ★ #46 round 2 (d14): FROZEN — `sha256sum Spixi/Utils/DefaultsRules.cs` of the file as it stood when d14 was written (no BOM, no CR: raw bytes). A new
    value goes in only after a look at the diff of the file. */
-const RULES_WHOLE = '6213bbe208a3c842c0bd9ce654eeba90fe33bf1aed0f9861fe242b39c8e04bf5';   // ★ applockoff re-base (ruling 2558), after a look at `git diff e8b9ac15 -- Spixi/Utils/DefaultsRules.cs`: + appLockSwitch (one expression line, its two comment lines), the header line of DefaultAppLockOn; was 3184bb273b18…
+const RULES_WHOLE = 'e7ab3c7e8569eecfe9185563d2c2dbc013906c30c1eaa88025b677e50f60a5a6';   // ★ applockoff re-base (ruling 2558), after a look at `git diff e8b9ac15 -- Spixi/Utils/DefaultsRules.cs`: + appLockSwitch (one expression line, its three comment lines), the header line of DefaultAppLockOn; was 3184bb273b18…
 
 /* name → file → count, over the comment-masked code of every C# file of Spixi/ (whole words; a name inside a string counts) */
 const NAMES = {
@@ -513,7 +513,7 @@ export default async function (h) {
     'create_with_the_default_lock_absent_pay_written'];   // ★ applockoff: 17 (one renamed, two added)
   const d12 = {
     compiled: count(csproj, '<Compile Include="../../Spixi/Utils/DefaultsRules.cs" />') === 1 && count(csproj, '<Compile Include="../../Spixi/Utils/SpixiFlags.cs" />') === 1,
-    fifteenTests: (tests.match(/\[TestMethod\]/g) || []).length === TESTS.length && TESTS.every((t) => new RegExp('\\[TestMethod\\]\\s*public void ' + t + '\\(\\)').test(tests)),
+    seventeenTests: (tests.match(/\[TestMethod\]/g) || []).length === TESTS.length && TESTS.every((t) => new RegExp('\\[TestMethod\\]\\s*public void ' + t + '\\(\\)').test(tests)),
     testClass: /\[TestClass\]\s*public class DefaultsTests\b/.test(tests),
     realRules: !/class DefaultsRules|class SpixiFlags/.test(tests),
   };

@@ -118,8 +118,8 @@ From now on every Windows start opens the folder named in `ixian.cfg`, until W-B
    You should see: The new account opens on Chats (empty). No lock page and no password form.
 4. Account › Security & privacy. Look at App lock.
    You should see: App lock is **Off**. (Windows has no Confirm payments row.)
-5. Account › Developer › the log (Developer mode is shared; if Developer is not there, the 10 taps). Find the newest line that starts with `[DEFAULTS]`.
-   You should see: **[DEFAULTS] new account: applock=0 pay=0**.
+5. Account › Developer › the log (Developer mode is shared; if Developer is not there, the 10 taps). Find the newest line that starts with `[DEFAULTS] new account:`.
+   You should see: The line **[DEFAULTS] new account: applock=0 pay=0** (the line `[DEFAULTS] new account page: …` follows it).
 
 Result: Pass / Fail / N/A · note:
 
@@ -138,8 +138,8 @@ The backup of walkalo goes into a third, empty data folder.
    You should see: The welcome screen first; after the wrong password an error shows and the restore does not go on.
 4. Enter the password of walkalo.
    You should see: The restored account opens. No lock page and no password form.
-5. Account › Security & privacy, then Account › Developer › the log. Find the newest line that starts with `[DEFAULTS]`.
-   You should see: App lock is **Off**. The newest line is **[DEFAULTS] new account: applock=0 pay=0**; the wrong password wrote no `[DEFAULTS]` line.
+5. Account › Security & privacy, then Account › Developer › the log. Find the newest line that starts with `[DEFAULTS] new account:`.
+   You should see: App lock is **Off**. That line is **[DEFAULTS] new account: applock=0 pay=0** (the line `[DEFAULTS] new account page: …` follows it); the wrong password wrote no `[DEFAULTS]` line.
 
 Result: Pass / Fail / N/A · note:
 
@@ -265,7 +265,7 @@ Result: Pass / Fail / N/A · note:
    You should see: App lock is **Off**. Confirm payments is **On**.
 5. Run the line for the emulator (a spare phone: change `-e` to `-d`). It prints the defaults lines of the log.
    ```
-   adb -e logcat -d -s DOTNET | findstr /C:"[DEFAULTS]" /C:"[FLAGS] defaultsb"
+   adb -e logcat -d -s DOTNET | findstr /C:"[DEFAULTS] new account:" /C:"[FLAGS] defaultsb"
    ```
    You should see: **[FLAGS] defaultsb applock=0 paydefault=1 lockdelay=60** and **[DEFAULTS] new account: applock=0 pay=1**.
 
@@ -277,8 +277,8 @@ The tester's report of ruling 2558: after a declined permission dialog the app l
 
 1. If A-NEW showed a permission dialog and you answered Don't allow: write in the note what Spixi showed right after it. If no dialog showed: write "no dialog" and do step 2.
    You should see: Spixi shows the screen it showed before the dialog. No lock page and no password form.
-2. Contacts › Add contact › Scan QR code. The phone asks for the camera: answer **Don't allow**.
-   You should see: Spixi stays on its screen (the scanner closes or says that it has no camera). No lock page and no password form.
+2. Contacts › Add contact › Scan QR code. A fresh install may first show the card **Allow camera**: tap its button. The phone asks for the camera: answer **Don't allow**.
+   You should see: Spixi stays on its screen (the card "Camera access is off", or the scanner closes). No lock page and no password form.
 
 Result: Pass / Fail / N/A · note:
 
@@ -296,9 +296,9 @@ The Delete account of this card is ONLY of the throwaway account that A-NEW made
    You should see: App lock is **Off**. Confirm payments is **On**.
 5. Run the line for the emulator (a spare phone: change `-e` to `-d`).
    ```
-   adb -e logcat -d -s DOTNET | findstr /C:"[DEFAULTS]"
+   adb -e logcat -d -s DOTNET | findstr /C:"[DEFAULTS] new account:"
    ```
-   You should see: The LAST line is **[DEFAULTS] new account: applock=0 pay=1**.
+   You should see: The LAST line is **[DEFAULTS] new account: applock=0 pay=1** (the line of the create of A-NEW may stand above it, the same text).
 
 Result: Pass / Fail / N/A · note:
 

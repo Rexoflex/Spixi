@@ -878,5 +878,5 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | # | Rule |
 |---|---|
 | #2611 | A new or restored account starts with App lock Off: `DefaultsRules.appLockSwitch` = ON only in dev mode with a stored 1; replaces pick S1 of #1750; Confirm payments and the 1-minute delay unchanged. |
-| #2612 | The tests (17 in `DefaultsTests`), the pins (four hashes re-based) and the texts (P79, the review, the gate, readiness, the launch walk) say Off. |
+| #2612 | The tests (17 in `DefaultsTests`), the pins (five hashes re-based) and the texts (P79, the review, the gate, readiness, the launch walk) say Off. |
 | #2613 | The walk sheet `docs/walk-applockoff.md` (17 cards). |

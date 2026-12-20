@@ -29,8 +29,8 @@ inside `if (Node.generateWallet(pass))`) and `applyRestorePrefs` (directly after
   reads an absent key as Off. No start, update or migration path writes it (pin `d3`).
 - **Unlock fallback.** A device with no screen lock and no fingerprint: Plugin.Fingerprint returns `NotAvailable`, the
   lock shows the Spixi password form; `doUnlock` verifies against the wallet FILE (`LockPage.xaml.cs:485`). Windows: the
-  form only (WinUI skips the prompt). ⚠ D-1 (inherited): such a device also shows an "Authentication Failed" alert before
-  the form at each lock; reported, not changed (#1794).
+  form only (WinUI skips the prompt). D-1 (inherited): such a device showed an "Authentication Failed" alert before the
+  form at each lock (#1794); fixed behind `NoAlertNoCredential` (P98).
 
 ## Threat → rule → proof
 | What could go wrong | What stops it | Proof |

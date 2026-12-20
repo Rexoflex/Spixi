@@ -25,10 +25,10 @@
 
 ## 4 · Sentences changed (the grep of D 4)
 - P79: title, the risk and switch cells, "Look here first", DECISIONS, the "What changed and why" bullets (default Off, the ON path, an existing account), one threat row added, one proof cell, the D-1 sentence (fixed by P98), the side-effects line. README: the P79 row.
-- `docs/security-review-for-be-engineer.md`: the P79 row (999), the D-1 row (1002: "with the lock On by default it becomes common" → fixed by P98, Off by default).
+- `docs/security-review-for-be-engineer.md`: the P79 row (999), the D-1 row (1002: "inherited, not changed … with the lock On by default it becomes common" → fixed by P98, Off by default).
 - `docs/security-handover-gate.md`: the new-account write row and the three-int-prefs row of `defaultsb`.
 - `docs/release-readiness.md`: WK-DEF; new row WK-APPLOCKOFF.
-- `docs/walk-launch.md`: the head row of the Defaults rows, set-up 6 ((a) App lock Off for the test account; a note that the page store moved), set-up 6 step 3, LW-BUILD, LW-DEF-W3 (step 0: App lock On by hand), LW-DEF-W4, LW-DEF-A2, LW-DEF-A3 (expected `applock=0` / "App lock is Off"; OWED again).
+- `docs/walk-launch.md`: the head row of the Defaults rows, set-up 6 ((a) App lock Off for the test account; the page store moved: skip S-STORE and R), set-up 6 step 3, the clean-up (App lock back as before the walk, either way), LW-BUILD, LW-DEF-W3 (step 0: App lock On by hand), LW-DEF-W4, LW-DEF-A2, LW-DEF-A3 (expected `applock=0` / "App lock is Off"; OWED again).
 - Not changed (no such sentence): `docs/legal/**`, `SECURITY.md`, `README.md`, `CLAUDE.md`, `src/strings/en-us.json`. Not changed (dated records): `docs/defaultsb-mechanisms.md` lines 98 and 155, `docs/walk-defaultsb.md`, `docs/walk-fixb5.md` W-3, `docs/review-brief-defaultsb.md`, old handoffs and the status log.
 
 ## 5 · Review and checks

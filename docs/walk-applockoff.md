@@ -277,7 +277,7 @@ The tester's report of ruling 2558: after a declined permission dialog the app l
 
 1. If A-NEW showed a permission dialog and you answered Don't allow: write in the note what Spixi showed right after it. If no dialog showed: write "no dialog" and do step 2.
    You should see: Spixi shows the screen it showed before the dialog. No lock page and no password form.
-2. Contacts › Add contact › Scan QR code. A fresh install may first show the card **Allow camera**: tap its button. The phone asks for the camera: answer **Don't allow**.
+2. Contacts › Add contact › Scan QR code. A fresh install may first show a card with the button **Allow camera**: tap it. The phone asks for the camera: answer **Don't allow**.
    You should see: Spixi stays on its screen (the card "Camera access is off", or the scanner closes). No lock page and no password form.
 
 Result: Pass / Fail / N/A · note:
@@ -290,15 +290,20 @@ The Delete account of this card is ONLY of the throwaway account that A-NEW made
    You should see: The backup file is saved.
 2. Account › Delete account — only the account that A-NEW made on this emulator or spare phone.
    You should see: The welcome screen shows.
-3. Choose Restore, pick that file, enter its password.
+3. Run the line for the emulator (a spare phone: change `-e` to `-d`). It empties the log of the device.
+   ```
+   adb -e logcat -c
+   ```
+   You should see: It prints nothing (no error).
+4. Choose Restore, pick that file, enter its password.
    You should see: The restored account opens. No lock page and no password form.
-4. Account › Security & privacy.
+5. Account › Security & privacy.
    You should see: App lock is **Off**. Confirm payments is **On**.
-5. Run the line for the emulator (a spare phone: change `-e` to `-d`).
+6. Run the line for the emulator (a spare phone: change `-e` to `-d`).
    ```
    adb -e logcat -d -s DOTNET | findstr /C:"[DEFAULTS] new account:"
    ```
-   You should see: The LAST line is **[DEFAULTS] new account: applock=0 pay=1** (the line of the create of A-NEW may stand above it, the same text).
+   You should see: Exactly one line: **[DEFAULTS] new account: applock=0 pay=1** (the restore; the log was emptied before it).
 
 Result: Pass / Fail / N/A · note:
 

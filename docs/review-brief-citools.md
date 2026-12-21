@@ -15,7 +15,13 @@ No change under `Spixi/` or `src/` · `scripts/smoke-test.mjs` ends with `proces
 visibly on Windows · 10 annotations per step, as before · a gap of a class that a pin's head states is a NIT.
 
 ## 3 · Verdict
-Open (round 2).
+**CLEAN at round 2** (2026-12-21). The code files are as the round-2 reader read them (`85f1af5e`); after it docs only: the observed
+numbers, this verdict, one handoff sentence (the round-2 NIT) and the gate row that `gate-diff` asks for (its facts are answer 3 of the
+round-1 Opus reader; no reader read the row itself).
 | Round | Readers | Result |
 |---|---|---|
 | 1 | Fable 5.2 (`StoreRecheckTests.cs`) · Opus (the rest) | Fable CLEAN, 1 NIT (on the base too: no test of the ROOT level of `wipeKind`'s link check; recorded, handoff § 5). Opus 0 MAJOR, 1 MINOR (ten CSH annotations could push out those of the logs after it: 4 failed tests now, the summary has the rest), 4 NIT (a long build error had no row: a3 now, break e3x; the d-ci comment; a byte count of row 2621; the numbers owed) |
+| 2 | Opus over the fix | CLEAN: 0 MAJOR, 0 MINOR, 2 NIT |
+
+Recorded, not fixed (NIT): no kept break takes the `head -n 4` away; by hand after CLEAN it turned a4 red (`"named":false,"summary":true`),
+and `d-ci` row 17 holds the line.

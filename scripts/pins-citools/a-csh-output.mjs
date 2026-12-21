@@ -99,7 +99,7 @@ export default async function ({ ok, root, readFileSync, join }) {
       block: block.includes('publish csh "$O_CSH"'),
       exit: red.status === 0 && fine.status === 0,
       sumFirst: red.notes[0] === '::error title=csh (failure)::CSH pass=16 fail=12',
-      named: red.notes.length === 5 && red.notes.slice(1).every((n, i) => n === '::error title=csh (failure)::' + bad[i].replace('%', '%25')),
+      named: red.notes.length === 5 && red.notes.slice(1).every((n, i) => n === '::error title=csh (failure)::' + bad[i].replace(/%/g, '%25')),
       summary: ['CSH pass=16 fail=12', ...bad].every((l) => red.summary.filter((x) => x === l).length === 1) && !red.summary.some((l) => l.includes('✓')),
       quiet: fine.notes.length === 0 && fine.summary.join('') === '',
     };

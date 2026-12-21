@@ -2,7 +2,7 @@
 
 ## 0 · State
 - `work/artbuild` on `redesign/frontend` @ `21ae6df7` (pull request 49, applockoff). DECISIONS #2631–#2638 · L419–L420 · no packet. **A TEST build (ruling 2600): not merged before the walk; the walk starts after the walk of `applockoff` is booked (ruling 2601).**
-- Numbers: CSH `pass=1336 fail=0` (before the add-on, which has no C#) · both `--check` gates · `cs-syntax-check` · `size-check` PASS · `gate-diff` MISSING 0 · 36 deliberate breaks red for their own reason. **OWED: one reader over the round 3 fixes, then the complete smoke** (expected 8344 = 8343 − 2 retired + 3 new rows).
+- Numbers: `smoke test CLEAN — 8344 pass` (8343 − 2 retired + 3 new rows) · CSH `pass=1336 fail=0` · both `--check` gates · `cs-syntax-check` · `size-check` PASS · `gate-diff` MISSING 0 · 38 deliberate breaks red for their own reason. Review CLEAN at round 4.
 - Size: app C# +0 (65,832), switches 67, `src/**` +560 code lines (the pack and the few lines of § 2). C# UNCOMPILED: none.
 
 ## 1 · What is in

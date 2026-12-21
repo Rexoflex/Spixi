@@ -116,3 +116,53 @@
    so hold the art a touch smaller and let the copy keep its measure. */
 :root[data-desktop] .c-apps-explore { min-height: 76px; }
 :root[data-desktop] .c-apps-explore__illo { height: 84px; max-width: 38%; }
+
+/* ART PACK: begin */
+/* sanctioned-block: art of the polish batch: fixed colours of a drawing or of its family ramp */
+.c-apps-explore {
+  min-height: 90px;
+  background: radial-gradient(120% 170% at 58% -20%, #3d37b4 0%, #231e7a 42%, #110d3b 100%);
+  isolation: isolate;
+}
+.c-apps-explore::before {
+  content: ""; position: absolute; left: 0; bottom: 0; width: 55%; height: 100%; z-index: 0; pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 255, 255, .13) .8px, rgba(255, 255, 255, 0) 1.15px) 3px 3px / 7px 7px;
+  -webkit-mask-image: linear-gradient(to top right, #000 0%, rgba(0, 0, 0, .3) 30%, rgba(0, 0, 0, 0) 55%);
+  mask-image: linear-gradient(to top right, #000 0%, rgba(0, 0, 0, .3) 30%, rgba(0, 0, 0, 0) 55%);
+}
+.c-apps-explore__text { max-width: calc(100% - min(126.72px, 42%)); }
+.c-apps-explore__illo { position: absolute; right: clamp(-6px, 100vw - 346px, 0px); bottom: 0; z-index: 0; width: 100%; height: 90px; max-width: none; margin: 0; }
+:root[data-desktop] .c-apps-explore { min-height: 80px; }
+:root[data-desktop] .c-apps-explore__illo { height: 80px; }
+/* the one response to a press: the fan opens a few degrees about its pivot, and closes on release */
+.c-apps-explore:active, .c-apps-explore[data-pressed] { --fan: 1deg; }
+@media (hover: hover) { .c-apps-explore:hover { --fan: 1deg; } }
+.c-apps-explore [data-il-explore^="f"] { transform: rotate(calc(var(--fan, 0deg) * var(--n))); transition: transform .26s cubic-bezier(.2, .8, .3, 1); }
+.c-apps-explore [data-il-explore="f0"] { --n: .75; }
+.c-apps-explore [data-il-explore="f1"] { --n: -1.5; }
+.c-apps-explore [data-il-explore="f2"] { --n: -3; }
+.c-apps-explore [data-il-explore="f3"] { --n: -4.5; }
+@media (prefers-reduced-motion: reduce) {
+  .c-apps-explore [data-il-explore^="f"] { transition: none; transform: none !important; }
+}
+.c-apps-explore__cta svg { display: none; }
+/* quiet constant motion after the entrance: a soft light drifts, six dim confetti fall. Their class is not il-* (illustrations.js waits for those). */
+.c-apps-explore::after {
+  content: ""; position: absolute; top: -60%; left: -45%; width: 90%; height: 220%; z-index: 0; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(159, 180, 255, .16), rgba(159, 180, 255, 0));
+}
+.exl-c { opacity: 0; transform-box: fill-box; transform-origin: 50% 50%; }
+@media (prefers-reduced-motion: no-preference) {
+  .c-apps-explore::after { animation: exlLight 13s ease-in-out 1s infinite alternate; }
+  .il[data-held] .exl-c { animation: exlFall var(--t) linear var(--d) infinite; }
+}
+@keyframes exlLight { from { transform: none; } to { transform: translateX(120%); } }
+@keyframes exlFall {
+  0% { opacity: 0; transform: translate(0, -14px) rotate(0deg); }
+  12% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx), 112px) rotate(var(--r)); }
+}
+.c-apps-explore { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 14px 26px -14px rgba(48, 38, 170, .6), 0 2px 6px -2px rgba(30, 30, 110, .25); }
+[data-theme="dark"] .c-apps-explore { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 14px 26px -14px rgba(0, 0, 0, .75); }
+/* ART PACK: end */

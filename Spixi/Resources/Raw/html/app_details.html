@@ -1684,6 +1684,14 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   margin: 0; font-size: var(--font-size-body-sm); color: var(--text-neutral-02); word-break: break-all;
 }
 
+/* ART PACK: begin */
+/* ── the glass of the Account groups, half strength ── */
+.c-app-details__url {
+  background: radial-gradient(420px 190px at 0 0, color-mix(in srgb, var(--nt-tint-a) 50%, var(--nt-surface)), transparent), radial-gradient(400px 190px at 100% 100%, color-mix(in srgb, var(--nt-tint-b) 50%, var(--nt-surface)), transparent), var(--nt-surface);
+  box-shadow: inset 0 1px 0 var(--nt-top), var(--nt-shadow);
+}
+/* ART PACK: end */
+
 </style>
 <style data-src="../styles/components/illo.css">
 /* illo — ★ S11 B (#1262): motion for the inline illustration set (illustrations.js).
@@ -1831,6 +1839,30 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   .il .il-mo-ring { stroke-dashoffset: 0; }
   /* il-wn-pulse · il-wn-tap: their base opacity 0 is the end frame */
 }
+
+/* ART PACK: begin */
+/* the drawings of the polish batch: their own entrances (each plays once; the end frame = the drawing without motion) */
+/* the typing dots: two soft waves in ONE run, then all full and still (the held frame = the base drawing) */
+.il-chats-type { animation: ilChatsType 1.1s ease-in-out calc(var(--i) * .14s + .95s) both; transform-box: fill-box; transform-origin: center; }
+@keyframes ilChatsType { 0%, 50%, 100% { opacity: 1; transform: none; } 25%, 75% { opacity: .45; transform: translateY(-2.5px); } }
+/* the coin: one hop along its dotted arc, a turn and a grow, then still (end frame = transform:none) */
+.il-wallet-coin { animation: ilWalletCoin 1.1s cubic-bezier(.4,.1,.3,1) var(--o,0s) both; transform-box: fill-box; transform-origin: center; }
+@keyframes ilWalletCoin { 0% { opacity: 0; transform: translate(-105.73px,30.38px) rotate(-120deg) scale(0.5); } 40% { transform: translate(-64.69px,-16.92px) rotate(-50deg) scale(0.78); } 70% { transform: translate(-26.89px,-20.63px) rotate(-12deg) scale(0.96); } 18% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+/* backup: the shackle drops into the body (a short click); restore: it lifts straight out (one leg out) */
+.il-backup-shut { animation: ilBackupShut .42s cubic-bezier(.5,0,.6,1.6) var(--o,0s) both; }
+@keyframes ilBackupShut { from { transform: translateY(-6px); } to { transform: none; } }
+.il-restore-open { animation: ilRestoreOpen .6s cubic-bezier(.3,1.5,.5,1) var(--o,0s) both; }
+@keyframes ilRestoreOpen { from { transform: translateY(9px); } to { transform: none; } }
+/* the Explore banner: the tiles open one after the other */
+.il-explore-fan { animation: ilExFan .6s cubic-bezier(.2, .8, .3, 1) var(--d, 0s) both; }
+@keyframes ilExFan { from { transform: rotate(var(--r)); } to { transform: none; } }
+/* the peek: ONE blink at the end of the entrance (chats, contacts, welcome, backup, restore, rating use it).
+   Reduced motion: the lids keep opacity="0" = eyes open. */
+.il-blink { animation: ilBlink .34s ease-in-out calc(var(--o,0s) + 1.15s) both; }
+.il-lid { animation: ilLid .34s ease-in-out calc(var(--o,0s) + 1.15s) both; }
+@keyframes ilBlink { 0%, 25% { opacity: 1; } 40%, 62% { opacity: 0; } 78%, 100% { opacity: 1; } }
+@keyframes ilLid { 0%, 25% { opacity: 0; } 40%, 62% { opacity: 1; } 78%, 100% { opacity: 0; } }
+/* ART PACK: end */
 
 </style><!-- ★ S19 F5: the app moment's art motion -->
 <style data-src="../styles/components/moment-sheet.css">

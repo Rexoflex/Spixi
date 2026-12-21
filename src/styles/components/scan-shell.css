@@ -157,3 +157,16 @@
   background: var(--disc-success-bg);
   color: var(--disc-success-ink);
 }
+
+/* ART PACK: begin */
+/* sanctioned-block: art of the polish batch: fixed colours of a drawing or of its family ramp */
+/* ── the camera card in the language of the tip card ── */
+.c-scan__card {
+  border-radius: var(--radius-20);
+  background: radial-gradient(120% 110% at 0% 0%, var(--nt-tint-a) 0%, transparent 58%),
+    radial-gradient(110% 110% at 100% 100%, var(--nt-tint-b) 0%, transparent 60%), var(--nt-surface);
+  box-shadow: inset 0 1px 0 var(--nt-top), var(--nt-shadow);
+}
+.c-scan__card > .c-disc { width: 48px; height: 48px; border-radius: 16px; background: var(--nt-ramp); color: #fff; box-shadow: var(--nt-ramp-glow); }
+.c-scan__card > .c-disc svg { width: 24px; height: 24px; }
+/* ART PACK: end */

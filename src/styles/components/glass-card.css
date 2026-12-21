@@ -125,3 +125,182 @@
   .c-glass-card__close:hover { background: var(--surface-interactive-hover); }
 }
 .c-glass-card__close:active { background: var(--surface-interactive-pressed); }
+
+/* sanctioned-block: art of the polish batch: fixed colours of a drawing or of its family ramp */
+/* ── the hint cards: the same glass, the family tile, three lines ── */
+.c-glass-card:not([data-variant="update"]) {
+  padding: 14px var(--spacing-4) 14px 14px;
+}
+.c-glass-card:not([data-variant="update"]) .c-glass-card__eyebrow { display: none; }
+.c-glass-card:not([data-variant="update"]) .c-glass-card__tipart {
+  width: 44px; height: 44px; margin-top: 2px; border-radius: 14px;
+  background: linear-gradient(150deg, #6f84f2 0%, #8a62e6 100%);   /* the empty states' ground ramp */
+  color: var(--tip-ink);
+  box-shadow: 0 6px 14px -8px rgba(90, 60, 210, .7);
+}
+.c-glass-card:not([data-variant="update"]) .c-glass-card__tipart svg { width: 22px; height: 22px; }
+.c-glass-card:not([data-variant="update"]) .c-glass-card__body { gap: 1px; }
+/* ── the update card: an indigo ground, a few slow confetti, the peek ── */
+.c-glass-card[data-variant="update"] {
+  position: relative;
+  display: block;
+  margin: var(--spacing-8) var(--spacing-16);
+  padding: var(--spacing-16) var(--spacing-20);
+  border-radius: var(--radius-20);
+  overflow: hidden;
+  background: linear-gradient(116deg, var(--glass-card-ground-a) 0%, var(--glass-card-ground-b) 52%, var(--glass-card-ground-c) 100%);
+  box-shadow: var(--glass-card-shadow-n);
+  color: var(--glass-card-on);
+  animation: gc-card-in 1360ms var(--easing-decelerate) both;
+}
+/* the cut shapes and the confetti at the edges: one layer, a little larger than the card */
+.c-glass-card[data-variant="update"]::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  background:
+    var(--glass-card-confetti-2) right 62px top 14px no-repeat, var(--glass-card-confetti-r2) right 9px top 60px no-repeat,
+    radial-gradient(circle at calc(100% - 44px) calc(100% + 56px), var(--glass-card-cut-2) 0, var(--glass-card-cut-2) 96px, transparent 97px, transparent 112px, var(--glass-card-cut) 113px, var(--glass-card-cut) 124px, transparent 125px),
+    radial-gradient(circle at 8% calc(100% + 30px), transparent 0, transparent 54px, var(--glass-card-cut) 55px, var(--glass-card-cut) 66px, transparent 67px);
+  pointer-events: none;
+  animation: gc-shapes-in 1360ms var(--easing-decelerate) both;
+}
+/* the one soft light, at the right */
+.c-glass-card[data-variant="update"]::after {
+  content: "";
+  position: absolute;
+  top: -40px; right: -40px;
+  width: 260px;
+  height: 200px;
+  background: radial-gradient(closest-side, var(--glass-card-glow) 0, transparent 100%);
+  pointer-events: none;
+  animation: gc-shapes-in 1360ms var(--easing-decelerate) both;
+}
+.c-glass-card[data-variant="update"] > * { position: relative; z-index: 1; }
+/* the visible part is 0-640 ms; the rest is still: glass-card.js sets data-held at the first animationend of the card, and that
+   must come after the peek's rise and its one blink (1300 ms), or they play again each time the card moves to another tab */
+@keyframes gc-card-in {
+  0% { opacity: 0; transform: translateY(var(--spacing-8)); }
+  21.65%, 100% { opacity: 1; transform: none; }
+}
+@keyframes gc-shapes-in {
+  0%, 8.47% { opacity: 0; transform: translate(10px, 8px); }
+  47.06%, 100% { opacity: 1; transform: none; }
+}
+.c-glass-card[data-variant="update"] .c-glass-card__body { display: flex; flex-direction: column; align-items: flex-start; gap: var(--spacing-2); }
+.c-glass-card[data-variant="update"] .c-glass-card__body > p { margin: 0; max-width: 100%; overflow-wrap: break-word; }
+/* only the lines beside the X keep clear of it; the line under them and the link use the full width */
+.c-glass-card[data-variant="update"] .c-glass-card__eyebrow, .c-glass-card[data-variant="update"] .c-glass-card__title { padding-right: 32px; }
+.c-glass-card[data-variant="update"] .c-glass-card__eyebrow {
+  color: var(--glass-card-on-3);
+  font-size: var(--font-size-label-xs);
+  line-height: var(--line-height-label-xs);
+  letter-spacing: 0.2px;
+  font-weight: var(--font-weight-semibold);
+}
+.c-glass-card[data-variant="update"] .c-glass-card__title {
+  color: var(--glass-card-on);
+  font-size: var(--font-size-label-lg);
+  line-height: var(--line-height-label-md);
+  letter-spacing: var(--tracking-label-lg);
+  font-weight: var(--font-weight-bold);
+}
+.c-glass-card[data-variant="update"] .c-glass-card__text {
+  color: var(--glass-card-on-2);
+  font-size: var(--font-size-body-sm);
+  line-height: var(--line-height-body-sm);
+  letter-spacing: var(--tracking-body-sm);
+}
+/* "Learn more ›" / "How to update ›" — a text link with a 44 px target; the padding makes it, so a wrapped label keeps its air */
+.c-glass-card[data-variant="update"] .c-glass-card__link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  max-width: 100%;
+  min-height: 44px;                 /* sanctioned: minimum touch target */
+  margin: calc(-1 * var(--spacing-8)) 0 calc(-1 * var(--spacing-12));
+  padding: var(--spacing-12) 0;
+  border: 0;
+  background: none;
+  color: var(--glass-card-on);
+  font: inherit;
+  font-size: var(--font-size-label-sm);
+  line-height: var(--line-height-label-sm);
+  letter-spacing: var(--tracking-label-sm);
+  font-weight: var(--font-weight-semibold);
+  text-align: start;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.c-glass-card[data-variant="update"] .c-glass-card__link svg { flex: none; transition: transform var(--duration-200) var(--easing-standard); }
+.c-glass-card[data-variant="update"] > .c-glass-card__close {
+  position: absolute;
+  top: var(--spacing-4);
+  right: var(--spacing-4);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;                      /* sanctioned: minimum touch target */
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--glass-card-on-3);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.c-glass-card[data-variant="update"] .c-glass-card__close svg { width: 18px; height: 18px; }
+.c-glass-card[data-variant="update"] .c-glass-card__close:focus-visible,
+.c-glass-card[data-variant="update"] .c-glass-card__link:focus-visible { outline-color: var(--glass-card-on); }
+/* hover guarded per #43 (AND-18 pointer: fine) */
+@media (hover: hover) and (pointer: fine) {
+  .c-glass-card[data-variant="update"] .c-glass-card__link:hover svg { transform: translateX(2px); }
+  .c-glass-card[data-variant="update"] .c-glass-card__close:hover { background: var(--glass-card-press); color: var(--glass-card-on); }
+}
+.c-glass-card[data-variant="update"] .c-glass-card__close:active { background: var(--glass-card-press-2); color: var(--glass-card-on); }
+/* one entrance per card lifetime (glass-card.js holdEntrance): every piece that moves is switched off together.
+   These two blocks stay LAST in the file: the pieces' own rules above must not win over them. */
+.c-glass-card[data-variant="update"][data-held],
+.c-glass-card[data-variant="update"][data-held]::before,
+.c-glass-card[data-variant="update"][data-held]::after { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .c-glass-card[data-variant="update"],
+  .c-glass-card[data-variant="update"]::before,
+  .c-glass-card[data-variant="update"]::after { animation: none; }
+}
+/* light: white with one soft light at the top left and a faint line */
+:root:not([data-theme="dark"]) .c-glass-card:not([data-variant="update"]) { --glass-card-surface:#ffffff;--glass-card-tint-blue:#edf0ff;--glass-card-tint-violet:#ffffff;box-shadow:inset 0 0 0 1px rgba(111,132,242,.16),inset 0 1px 0 rgba(255,255,255,.9),0 10px 24px -14px rgba(48,80,189,.32); }
+.c-glass-card:not([data-variant="update"]) .c-glass-card__link { color: var(--text-action-default); }
+.c-glass-card:not([data-variant="update"]) .c-glass-card__link:active { color: var(--text-action-pressed); }
+@media (hover: hover) { .c-glass-card:not([data-variant="update"]) .c-glass-card__link:hover { color: var(--text-action-hover); } }
+/* the peek at the lower right rises and blinks ONE time (::before = the same eyes, closed); decorative, no DOM */
+.c-glass-card[data-variant="update"] .c-glass-card__link { max-width: calc(100% - 76px); }
+.c-glass-card[data-variant="update"] .c-glass-card__body[class]::after {
+  content: ""; position: absolute; right: 6px; bottom: calc(-1 * var(--spacing-16)); width: 66px; height: 39.29px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 84 50' width='84' height='50'%3E%3Cdefs%3E%3ClinearGradient id='g' gradientUnits='userSpaceOnUse' x1='-19.6' y1='-53.2' x2='22.4' y2='-2.8'%3E%3Cstop offset='0' stop-color='%23eef0ff'/%3E%3Cstop offset='1' stop-color='%23aeb8ff'/%3E%3C/linearGradient%3E%3ClinearGradient id='p' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23eef0ff'/%3E%3Cstop offset='1' stop-color='%23aeb8ff'/%3E%3C/linearGradient%3E%3CclipPath id='c'%3E%3Cpath d='M0 -56H20.44C27.09 -56 28 -55.09 28 -48.44V-28A28 28 0 1 1 0 -56Z'/%3E%3C/clipPath%3E%3C/defs%3E%3Cg transform='translate(42 59) rotate(-7 0 -28)'%3E%3Cpath d='M0 -56H20.44C27.09 -56 28 -55.09 28 -48.44V-28A28 28 0 1 1 0 -56Z' fill='%237d89f0'/%3E%3Cg clip-path='url(%23c)'%3E%3Cpath d='M0 -56H20.44C27.09 -56 28 -55.09 28 -48.44V-28A28 28 0 1 1 0 -56Z' transform='translate(-1.26 -2.52) scale(0.955)' fill='url(%23g)'/%3E%3C/g%3E%3Cellipse cx='-14' cy='-22.4' rx='3.36' ry='1.96' fill='%23ff8fc6' opacity='0.55'/%3E%3Cellipse cx='13.16' cy='-22.4' rx='3.36' ry='1.96' fill='%23ff8fc6' opacity='0.55'/%3E%3Cellipse cx='-8.23' cy='-30' rx='4.2' ry='6.02' fill='%232c2296'/%3E%3Ccircle cx='-9.49' cy='-32.24' r='1.54' fill='%23fff'/%3E%3Cellipse cx='4.65' cy='-30' rx='4.2' ry='6.02' fill='%232c2296'/%3E%3Ccircle cx='3.39' cy='-32.24' r='1.54' fill='%23fff'/%3E%3C/g%3E%3Crect x='23.52' y='42.94' width='8.96' height='10.08' rx='5.04' fill='%237d89f0'/%3E%3Crect x='23.52' y='42.94' width='8.06' height='8.47' rx='4.23' fill='url(%23p)'/%3E%3Crect x='51.52' y='42.94' width='8.96' height='10.08' rx='5.04' fill='%237d89f0'/%3E%3Crect x='51.52' y='42.94' width='8.06' height='8.47' rx='4.23' fill='url(%23p)'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; pointer-events: none;
+  transform-origin: 50% 100%; animation: gc-peek-in 520ms var(--easing-decelerate) 380ms both;
+}
+/* the one blink at the end of the rise: the same figure with closed eyes on top, shown for 150 ms one time */
+.c-glass-card[data-variant="update"] .c-glass-card__body[class]::before {
+  content: ""; position: absolute; right: 6px; bottom: calc(-1 * var(--spacing-16)); width: 66px; height: 39.29px; z-index: 1; opacity: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 84 50'%3E%3Cdefs%3E%3ClinearGradient id='g' gradientUnits='userSpaceOnUse' x1='-19.6' y1='-53.2' x2='22.4' y2='-2.8'%3E%3Cstop offset='0' stop-color='%23eef0ff'/%3E%3Cstop offset='1' stop-color='%23aeb8ff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg transform='translate(42 59) rotate(-7 0 -28)'%3E%3Cg transform='translate(-1.26 -2.52) scale(.955)'%3E%3Cellipse cx='-7.30' cy='-28.77' rx='5' ry='6.9' fill='url(%23g)'/%3E%3Cellipse cx='6.19' cy='-28.77' rx='5' ry='6.9' fill='url(%23g)'/%3E%3C/g%3E%3Cpath d='M-13.48 -29.44q5.25 4.2 10.5 0' fill='none' stroke='%232c2296' stroke-width='2.38' stroke-linecap='round'/%3E%3Cpath d='M-0.6 -29.44q5.25 4.2 10.5 0' fill='none' stroke='%232c2296' stroke-width='2.38' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; pointer-events: none;
+  transform-origin: 50% 100%; animation: gc-peek-in 520ms var(--easing-decelerate) 380ms both, gc-peek-blink 150ms linear 1150ms 1 both;
+}
+@keyframes gc-peek-in { 0% { transform: translateY(70%); } 100% { transform: none; } }
+@keyframes gc-peek-blink { 0%, 100% { opacity: 0; } 15%, 85% { opacity: 1; } }
+.c-glass-card[data-variant="update"][data-held] .c-glass-card__body[class]::after,
+.c-glass-card[data-variant="update"][data-held] .c-glass-card__body[class]::before { animation: none; }
+@media (prefers-reduced-motion: reduce) { .c-glass-card[data-variant="update"] .c-glass-card__body[class]::after, .c-glass-card[data-variant="update"] .c-glass-card__body[class]::before { animation: none; } }
+/* the hidden art slot is the layer of the falling confetti: a seamless loop of one 120 px tile, only after the entrance */
+.c-glass-card[data-variant="update"] > .c-glass-card__art {
+  display: block; position: absolute; z-index: 0; top: -120px; right: 0; left: 0; height: calc(100% + 240px); margin: 0; padding: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='120' viewBox='0 0 220 120'%3E%3Crect x='-4.5' y='-2.2' width='9' height='4.4' rx='2.2' transform='translate%2830 18%29 rotate%28-24%29' fill='%239fb4ff' opacity='0.45'/%3E%3Crect x='-4.0' y='-2.0' width='8' height='4' rx='2.0' transform='translate%28150 34%29 rotate%2850%29' fill='%23e9ecff' opacity='0.38'/%3E%3Crect x='-4.5' y='-2.2' width='9' height='4.4' rx='2.2' transform='translate%2888 70%29 rotate%28130%29' fill='%23c9a6ff' opacity='0.4'/%3E%3Crect x='-3.5' y='-1.8' width='7' height='3.6' rx='1.8' transform='translate%28190 92%29 rotate%28-60%29' fill='%239fb4ff' opacity='0.5'/%3E%3Crect x='-3.75' y='-1.9' width='7.5' height='3.8' rx='1.9' transform='translate%2860 108%29 rotate%2820%29' fill='%23e9ecff' opacity='0.3'/%3E%3C/svg%3E") 0 0 / 220px 120px repeat; pointer-events: none; opacity: 0; transition: opacity 800ms linear;
+  -webkit-mask-image: linear-gradient(90deg, rgba(0,0,0,0) 0, rgba(0,0,0,0) 38%, #000 70%);
+  mask-image: linear-gradient(90deg, rgba(0,0,0,0) 0, rgba(0,0,0,0) 38%, #000 70%);
+}
+.c-glass-card[data-variant="update"] > .c-glass-card__art > * { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .c-glass-card[data-variant="update"][data-held] > .c-glass-card__art { opacity: 1; animation: gc-fall 16s linear infinite; }
+}
+@keyframes gc-fall { from { transform: none; } to { transform: translateY(120px); } }

@@ -413,3 +413,11 @@
 
 /* #452: the scan CARD and the fixed-starting-point line inside the "Missing a
    transaction?" sheet both live in scan-progress.css, beside the ring they share. */
+
+/* ART PACK: begin */
+/* ── the glass of the Account groups, half strength ── */
+.c-txsheet__card {
+  background: radial-gradient(420px 190px at 0 0, color-mix(in srgb, var(--nt-tint-a) 50%, var(--nt-surface)), transparent), radial-gradient(400px 190px at 100% 100%, color-mix(in srgb, var(--nt-tint-b) 50%, var(--nt-surface)), transparent), var(--nt-surface);
+  box-shadow: inset 0 1px 0 var(--nt-top), var(--nt-shadow);
+}
+/* ART PACK: end */

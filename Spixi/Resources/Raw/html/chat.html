@@ -2342,6 +2342,32 @@ button.c-bubble__linkpreview { cursor: pointer; -webkit-tap-highlight-color: tra
   }
 }
 
+/* ART PACK: begin */
+/* sanctioned-block: art of the polish batch: fixed colours of a drawing or of its family ramp */
+/* ── the recording bar in the colour of the sent bubble ── */
+/* the recording bar: the colour of the bubble that the message becomes */
+.c-composer__rec { padding-inline: 6px 14px; gap: 10px; border-color: transparent; background: var(--surface-bubble-sent); box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 10px 22px -12px var(--surface-bubble-sent); --rec-wave-new: #fff; --rec-wave-mid: rgba(255,255,255,.86); --rec-wave-old: rgba(255,255,255,.62); --surface-composer-pill: var(--surface-bubble-sent); }
+.c-composer__rec-cancel { background-color: rgba(255,255,255,.16); color: #fff; }
+.c-composer__rec-dot { width: 9px; height: 9px; background: #ff5a6a; box-shadow: 0 0 0 5px rgba(255, 90, 106, .22); margin-inline: 4px; }
+.c-composer__rec[data-state="recording"] .c-composer__rec-dot { animation: rec-ring 1.4s var(--easing-standard) infinite; }
+@keyframes rec-ring { 0% { box-shadow: 0 0 0 0 rgba(255, 90, 106, .55); } 70%, 100% { box-shadow: 0 0 0 9px rgba(255, 90, 106, 0); } }
+.c-composer__rec-time { font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.c-composer__rec-wave { height: 30px; gap: 2.5px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 34%); mask-image: linear-gradient(90deg, transparent, #000 34%); }
+.c-composer__rec-bar { flex-basis: 3px; width: 3px; height: calc(3px + var(--rec-h, 0) * .27px); }
+[dir="rtl"] .c-composer__rec-wave { -webkit-mask-image: linear-gradient(270deg, transparent, #000 34%); mask-image: linear-gradient(270deg, transparent, #000 34%); }
+.c-composer .c-composer__rec { --rec-wave-new: #fff; --rec-wave-mid: rgba(255,255,255,.86); --rec-wave-old: rgba(255,255,255,.62); }
+.c-composer__rec .c-composer__rec-time, .c-composer__rec .c-composer__rec-hint { color: #fff; }
+.c-composer__rec .c-composer__rec-dot { background: #fff; box-shadow: none; }
+.c-composer__rec[data-state="recording"] .c-composer__rec-dot { animation-name: rec-ring-w; }
+@keyframes rec-ring-w { 0% { box-shadow: 0 0 0 0 rgba(255,255,255,.6); } 70%, 100% { box-shadow: 0 0 0 9px rgba(255,255,255,0); } }
+@media (prefers-reduced-motion: reduce) { .c-composer__rec[data-state="recording"] .c-composer__rec-dot { animation: none; } }
+/* the last 5 seconds: the time turns to a white chip (a warning colour does not read on every bubble colour) · stopped: the wave and the dot go quiet */
+.c-composer .c-composer__rec[data-near] .c-composer__rec-time { background: #fff; color: var(--surface-bubble-sent); border-radius: 9px; padding: 1px 7px; margin-inline: -7px 0; }
+.c-composer .c-composer__rec[data-state="stopped"] .c-composer__rec-time { color: #fff; }   /* artbuild: 82 % white fell under 4.5 : 1 on seven sent colours (3.71 on pink) */
+.c-composer .c-composer__rec[data-state="stopped"] .c-composer__rec-bar { background: rgba(255, 255, 255, .6); }
+.c-composer .c-composer__rec[data-state="stopped"] .c-composer__rec-dot { background: rgba(255, 255, 255, .6); }
+/* ART PACK: end */
+
 </style>
 <style data-src="../styles/components/badge.css">
 /* c-badge — mirrors Figma badge type×weight (docs/tx-row-spec.md, DECISIONS #54).
@@ -4633,6 +4659,22 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   background: var(--surface-notice-card); /* ★ Session Z (#884 ③): the same role as the base card rule */
 }
 
+/* ART PACK: begin */
+/* sanctioned-block: art of the polish batch: fixed colours of a drawing or of its family ramp */
+/* ── the chat notice in the language of the tip card: glass, a light top edge, no border, the glyph on the family tile ── */
+.c-sysnotice__card, [data-theme="dark"] .c-sysnotice__card,
+:root:not([data-theme='dark'])[data-chat-ground='gradient'] .c-sysnotice__card {
+  padding: 18px 18px 14px; border-radius: var(--radius-20);
+  background: radial-gradient(120% 110% at 0% 0%, var(--nt-tint-a) 0%, transparent 58%),
+    radial-gradient(110% 110% at 100% 100%, var(--nt-tint-b) 0%, transparent 60%), var(--nt-surface);
+  box-shadow: inset 0 1px 0 var(--nt-top), var(--nt-shadow);
+}
+.c-sysnotice__medallion { width: 40px; height: 40px; border-radius: 14px; background: var(--nt-ramp); color: #fff; box-shadow: var(--nt-ramp-glow); margin-bottom: 6px; }
+.c-sysnotice__link { text-decoration: none; white-space: nowrap; }
+.c-sysnotice__link::after { content: ""; display: inline-block; width: .8em; height: .8em; margin-left: 1px; vertical-align: -.06em;
+  background: currentColor; -webkit-mask: var(--nt-chev) center / contain no-repeat; mask: var(--nt-chev) center / contain no-repeat; }
+/* ART PACK: end */
+
 </style>
 <style data-src="../styles/components/lazy-history.css">
 /* c-history — lazy pagination spinner row (#86). Sits at the very top of the
@@ -6423,6 +6465,30 @@ button.c-bubble__sender.c-bubble__sender--tile { padding-inline: var(--bubble-pa
 .c-fmtbar__btn[data-fmt="italic"] { font-style: italic; }
 .c-fmtbar__btn[data-fmt="strike"] { text-decoration: line-through; }
 
+/* ART PACK: begin */
+/* sanctioned-block: art of the polish batch: fixed colours of a drawing or of its family ramp */
+/* ── the format bar and the code ── */
+/* the format bar: a full row on top of the field */
+.c-fmtbar { border: 0; background: radial-gradient(200px 90px at 0 0, var(--nt-tint-a), transparent), radial-gradient(200px 90px at 100% 100%, var(--nt-tint-b), transparent), var(--nt-surface); box-shadow: inset 0 1px 0 var(--nt-top), 0 14px 30px -12px rgba(10, 14, 50, .45), 0 2px 6px rgba(10, 14, 50, .14); inset-inline: var(--spacing-8); bottom: calc(100% + 2px); border-radius: 18px; padding: 4px; gap: 4px; transform-origin: 50% 100%; animation: fmt-in 220ms var(--easing-decelerate); }
+@keyframes fmt-in { from { opacity: 0; transform: translateY(8px) scale(.97); } }
+.c-fmtbar__btn { border-radius: 12px; color: var(--text-neutral-01); font-size: 17px; }
+.c-fmtbar__btn:active, .c-fmtbar__btn[aria-pressed="true"] { background: var(--surface-action-default); color: #fff; }
+.c-fmtbar-toggle { font-size: 15px; letter-spacing: -.02em; }
+.c-fmtbar-toggle[aria-pressed="true"] { background: var(--surface-action-default); color: #fff; }
+@media (prefers-reduced-motion: reduce) { .c-fmtbar { animation: none; } }
+.c-fmtbar__btn { flex: 1; width: auto; }
+/* the code block: a panel of its own, deeper than the bubble, with a quiet strip on top (the sign, no word) */
+.c-fmt-pre { min-width: 168px; box-sizing: border-box; border-inline-start: 0; border-radius: 12px; padding: 9px 12px 10px; font-size: 13px; line-height: 20px; background: var(--code-bg); color: var(--code-ink); box-shadow: inset 0 0 0 1px var(--code-line);
+  --code-bg: #f4f6fd; --code-ink: #1c2240; --code-line: rgba(72, 92, 190, .16); --code-strip: rgba(72, 92, 190, .08); --code-sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235b6fe0' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 8l-4 4l4 4M17 8l4 4l-4 4M14 4l-4 16'/%3E%3C/svg%3E"); }
+.c-fmt-pre::before { content: ""; display: block; height: 26px; margin: -9px -12px 8px; border-radius: 12px 12px 0 0; background: var(--code-sign) 11px 50% / 14px no-repeat, var(--code-strip); box-shadow: inset 0 -1px 0 var(--code-line); }
+[data-theme="dark"] .c-fmt-pre { --code-bg: #11131a; --code-ink: #dfe4f5; --code-line: rgba(160, 176, 255, .14); --code-strip: rgba(160, 176, 255, .08); --code-sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239fb4ff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 8l-4 4l4 4M17 8l4 4l-4 4M14 4l-4 16'/%3E%3C/svg%3E"); }
+.c-bubble-row[data-direction="sent"] .c-fmt-pre { background: var(--code-bg); --code-bg: rgba(8, 12, 40, .34); --code-ink: #fff; --code-line: rgba(255, 255, 255, .14); --code-strip: rgba(255, 255, 255, .09); --code-sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 8l-4 4l4 4M17 8l4 4l-4 4M14 4l-4 16'/%3E%3C/svg%3E"); }
+/* inline code: a small tile in the colours of the code block (no outline); square corners and the code font keep it apart from the round @-mention */
+.c-fmt-code { padding: 2px 6px 3px; border-radius: 7px; font-size: .88em; font-weight: 500; box-shadow: none; background: var(--code-chip); color: var(--code-chip-ink); --code-chip: #e8ecfb; --code-chip-ink: #3a4bbf; }
+[data-theme="dark"] .c-fmt-code { --code-chip: #3a4160; --code-chip-ink: #cdd6ff; }
+.c-bubble-row[data-direction="sent"] .c-fmt-code { --code-chip: rgba(8, 12, 40, .34); --code-chip-ink: #fff; }
+/* ART PACK: end */
+
 </style><!-- S20 F (#1378): formatting + the Aa bar -->
 <!-- ★ W-a (Damir F5 2026-08-23, root cause): the in-chat Pay compose (W5/#523) and
      its review sheet (.c-sendreview) render UNSTYLED without this link — default
@@ -6911,6 +6977,30 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   /* il-wn-pulse · il-wn-tap: their base opacity 0 is the end frame */
 }
 
+/* ART PACK: begin */
+/* the drawings of the polish batch: their own entrances (each plays once; the end frame = the drawing without motion) */
+/* the typing dots: two soft waves in ONE run, then all full and still (the held frame = the base drawing) */
+.il-chats-type { animation: ilChatsType 1.1s ease-in-out calc(var(--i) * .14s + .95s) both; transform-box: fill-box; transform-origin: center; }
+@keyframes ilChatsType { 0%, 50%, 100% { opacity: 1; transform: none; } 25%, 75% { opacity: .45; transform: translateY(-2.5px); } }
+/* the coin: one hop along its dotted arc, a turn and a grow, then still (end frame = transform:none) */
+.il-wallet-coin { animation: ilWalletCoin 1.1s cubic-bezier(.4,.1,.3,1) var(--o,0s) both; transform-box: fill-box; transform-origin: center; }
+@keyframes ilWalletCoin { 0% { opacity: 0; transform: translate(-105.73px,30.38px) rotate(-120deg) scale(0.5); } 40% { transform: translate(-64.69px,-16.92px) rotate(-50deg) scale(0.78); } 70% { transform: translate(-26.89px,-20.63px) rotate(-12deg) scale(0.96); } 18% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+/* backup: the shackle drops into the body (a short click); restore: it lifts straight out (one leg out) */
+.il-backup-shut { animation: ilBackupShut .42s cubic-bezier(.5,0,.6,1.6) var(--o,0s) both; }
+@keyframes ilBackupShut { from { transform: translateY(-6px); } to { transform: none; } }
+.il-restore-open { animation: ilRestoreOpen .6s cubic-bezier(.3,1.5,.5,1) var(--o,0s) both; }
+@keyframes ilRestoreOpen { from { transform: translateY(9px); } to { transform: none; } }
+/* the Explore banner: the tiles open one after the other */
+.il-explore-fan { animation: ilExFan .6s cubic-bezier(.2, .8, .3, 1) var(--d, 0s) both; }
+@keyframes ilExFan { from { transform: rotate(var(--r)); } to { transform: none; } }
+/* the peek: ONE blink at the end of the entrance (chats, contacts, welcome, backup, restore, rating use it).
+   Reduced motion: the lids keep opacity="0" = eyes open. */
+.il-blink { animation: ilBlink .34s ease-in-out calc(var(--o,0s) + 1.15s) both; }
+.il-lid { animation: ilLid .34s ease-in-out calc(var(--o,0s) + 1.15s) both; }
+@keyframes ilBlink { 0%, 25% { opacity: 1; } 40%, 62% { opacity: 0; } 78%, 100% { opacity: 1; } }
+@keyframes ilLid { 0%, 25% { opacity: 0; } 40%, 62% { opacity: 1; } 78%, 100% { opacity: 0; } }
+/* ART PACK: end */
+
 </style><!-- ★ S17 F (#46 r3 MINOR-3): the moment art's motion (entrance, float, twinkle) — static without it -->
 <style data-src="../styles/components/moment-sheet.css">
 /* ★ S17 F (#1340) — c-moment: the Moment sheets (moment-sheet.js). A port of the render's .sheet / .panel / .caps rules
@@ -7068,6 +7158,17 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     font-size: var(--font-size-body-md); line-height: var(--line-height-body-md);
     min-width: 0; overflow-wrap: anywhere;
   }
+  /* ART PACK: begin */
+  /* the request bar: the same glass as a flat band, a thin top line instead of the grey hairline, a soft lift */
+  .chat-pending-strip {
+    background: radial-gradient(90% 160% at 0% 0%, var(--nt-tint-a) 0%, transparent 62%), var(--nt-surface);
+    border-top: 0; box-shadow: inset 0 1px 0 var(--nt-strip-line), var(--nt-strip-shadow);
+  }
+  .chat-pending-strip__disc { background: var(--nt-ramp); color: #fff; box-shadow: var(--nt-ramp-glow); }
+  .chat-pending-strip .c-button { color: var(--text-action-default); }
+  .chat-pending-strip .c-button__label::after { content: ""; display: inline-block; width: .8em; height: .8em; margin-left: 2px; vertical-align: -.06em;
+    background: currentColor; -webkit-mask: var(--nt-chev) center / contain no-repeat; mask: var(--nt-chev) center / contain no-repeat; }
+  /* ART PACK: end */
   .c-chat-canvas { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   /* Messages sit at the BOTTOM (adjacent to the composer) and grow upward — the
      natural chat flow. The secure notice floats CENTERED in the free space above

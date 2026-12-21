@@ -213,3 +213,19 @@
      rule stays as the reversal hook for a ground-tinted card (#eaf0fa). */
   background: var(--surface-notice-card); /* ★ Session Z (#884 ③): the same role as the base card rule */
 }
+
+/* ART PACK: begin */
+/* sanctioned-block: art of the polish batch: fixed colours of a drawing or of its family ramp */
+/* ── the chat notice in the language of the tip card: glass, a light top edge, no border, the glyph on the family tile ── */
+.c-sysnotice__card, [data-theme="dark"] .c-sysnotice__card,
+:root:not([data-theme='dark'])[data-chat-ground='gradient'] .c-sysnotice__card {
+  padding: 18px 18px 14px; border-radius: var(--radius-20);
+  background: radial-gradient(120% 110% at 0% 0%, var(--nt-tint-a) 0%, transparent 58%),
+    radial-gradient(110% 110% at 100% 100%, var(--nt-tint-b) 0%, transparent 60%), var(--nt-surface);
+  box-shadow: inset 0 1px 0 var(--nt-top), var(--nt-shadow);
+}
+.c-sysnotice__medallion { width: 40px; height: 40px; border-radius: 14px; background: var(--nt-ramp); color: #fff; box-shadow: var(--nt-ramp-glow); margin-bottom: 6px; }
+.c-sysnotice__link { text-decoration: none; white-space: nowrap; }
+.c-sysnotice__link::after { content: ""; display: inline-block; width: .8em; height: .8em; margin-left: 1px; vertical-align: -.06em;
+  background: currentColor; -webkit-mask: var(--nt-chev) center / contain no-repeat; mask: var(--nt-chev) center / contain no-repeat; }
+/* ART PACK: end */

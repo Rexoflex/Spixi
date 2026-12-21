@@ -128,6 +128,12 @@
      the wrapper is the flex item — the banner inside needs no flex rule) */
   #chats-banner, #wallet-banner, #apps-banner { flex: none; }
   #chat-scroll, #wallet-scroll, #apps-scroll { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  /* ART PACK: begin */
+  /* the card slot above the search: CSS order only, the DOM and the focus order do not move */
+  #chat-scroll { display: flex; flex-direction: column; }
+  #chat-scroll > * { flex: none; }
+  #chat-scroll > .chats-cards { order: -1; }
+  /* ART PACK: end */
   #wallet-scroll { background: var(--surface-screen); }   /* ★ S20F W-10: the band covers the hero's leaving body */
   /* ★ #918 (Session AC — AND-31 / AND-32; S20F trimmed): A SHORT LANDSCAPE VIEWPORT (~412 px; measured in
      docs/sheets/session-ac/). WALLET: the VIEW scrolls and the inner scroller is a plain block, so the hero rides away and

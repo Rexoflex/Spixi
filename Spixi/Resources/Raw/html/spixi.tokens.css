@@ -1408,11 +1408,90 @@
   --il-spark: #7186ff;
   /* ★ S17 (#1331) — the S17 art: the What's new + Moment panel ground, the What's new scenes, the calm chest
      (backup slot), the Contributors header. Values = the render's CLEAN BLUE end state (docs/renders/whats-new). */
-  --wn-ground-a: #4f86ff; --wn-ground-b: #a35cff;
+  --wn-ground-a: #6f84f2; --wn-ground-b: #8a62e6;
   --wn-glow-a: .06; --wn-star: rgba(255, 255, 255, .85); --wn-shadow: #2a1478; --wn-shadow-a: .38;
   --wn-deco: #ffffff; --wn-chip: #3050bd; --wn-chip-ink: #3050bd;
   --ch-shadow: #2a1478; --ch-shadow-a: .38;
-  --dc-a: #6f7dff; --dc-b: #a35cff; --dc-c: #ff7ab6;
+  --dc-a: #6f84f2; --dc-b: #7c6ce8; --dc-c: #8f5fe0;
+  /* ART PACK: begin */
+  --il-chats-a: #3d58e0;
+  --il-chats-b: #6a36d0;
+  --il-chats-shade: #1c1670;
+  --il-contacts-a: #3d58e0;
+  --il-contacts-b: #6a36d0;
+  --il-contacts-shade: #1c1670;
+  --il-contacts-card-a: #fff;
+  --il-contacts-card-b: #d3dbfc;
+  --il-contacts-card-c: #7d8cdc;
+  --il-apps-a: #6f84f2;
+  --il-apps-b: #8a62e6;
+  --il-apps-shade: #2a2190;
+  --il-apps-glass: rgba(236, 238, 248, .82);
+  --il-apps-glass-2: rgba(236, 238, 248, .66);
+  --il-apps-slot: #7868e6;
+  --il-wallet-a: #3d58e0;
+  --il-wallet-b: #6a36d0;
+  --il-wallet-shade: #1c1670;
+  --il-wallet-card-a: #fff;
+  --il-wallet-card-b: #d3dbfc;
+  --il-wallet-card-c: #7d8cdc;
+  --il-wallet-line: #5666cc;
+  --il-wallet-edge: #7584d8;
+  --il-welcome1-a: #3549c4;
+  --il-welcome1-b: #5c30bc;
+  --il-welcome1-shade: #120e4a;
+  --il-welcome2-a: #3549c4;
+  --il-welcome2-b: #5c30bc;
+  --il-welcome2-shade: #120e4a;
+  --il-welcome3-a: #3549c4;
+  --il-welcome3-b: #5c30bc;
+  --il-welcome3-shade: #120e4a;
+  --il-welcome4-a: #3549c4;
+  --il-welcome4-b: #5c30bc;
+  --il-welcome4-shade: #120e4a;
+  --il-backup-a: #3d58e0;
+  --il-backup-b: #6a36d0;
+  --il-backup-shade: #1c1670;
+  --il-restore-a: #3549c4;
+  --il-restore-b: #5c30bc;
+  --il-restore-shade: #120e4a;
+  --il-addc-a: #3d58e0;
+  --il-addc-b: #6a36d0;
+  --il-addc-shade: #1c1670;
+  --il-addc-frame-a: #8796ff;
+  --il-addc-frame-b: #6f7ff0;
+  --il-addc-frame-c: #c9cffb;
+  --il-explore-hero: #9fb4ff;
+  --il-explore-t1: #2b2590;
+  --il-explore-t2: #3a34ae;
+  --il-explore-t3: #534dd0;
+  --il-explore-glyph: #8a9ff5;
+  --tip-ink: #ffffff;
+  --glass-card-ground-a: #232c96;
+  --glass-card-ground-b: #33279c;
+  --glass-card-ground-c: #4a2398;
+  --glass-card-on: #ffffff;
+  --glass-card-on-2: #e2e5ff;
+  --glass-card-on-3: #c9cfff;
+  --glass-card-cut: rgba(255, 255, 255, 0.05);
+  --glass-card-cut-2: rgba(150, 140, 255, 0.16);
+  --glass-card-glow: rgba(150, 130, 255, 0.3);
+  --glass-card-press: rgba(255, 255, 255, 0.14);
+  --glass-card-press-2: rgba(255, 255, 255, 0.24);
+  --glass-card-shadow-n: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 14px 26px -14px rgba(48, 38, 170, 0.6), 0 2px 6px -2px rgba(30, 30, 110, 0.25);
+  --glass-card-confetti-2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='14' viewBox='0 0 200 14'%3E%3Crect x='-4.5' y='-2.25' width='9' height='4.5' rx='2.25' transform='translate(10 7) rotate(-24)' fill='%23FF7AB6' opacity='0.8'/%3E%3Ccircle cx='38' cy='6' r='2.2' fill='%239EC9FF' opacity='0.8'/%3E%3Crect x='-4.5' y='-2.25' width='9' height='4.5' rx='2.25' transform='translate(68 7) rotate(22)' fill='%239EC9FF' opacity='0.65'/%3E%3Ccircle cx='98' cy='8' r='1.8' fill='%23FFFFFF' opacity='0.6'/%3E%3Crect x='-4.5' y='-2.25' width='9' height='4.5' rx='2.25' transform='translate(128 7) rotate(-16)' fill='%23C9B8FF' opacity='0.7'/%3E%3Ccircle cx='158' cy='6' r='2' fill='%23FF7AB6' opacity='0.7'/%3E%3Crect x='-4.5' y='-2.25' width='9' height='4.5' rx='2.25' transform='translate(186 7) rotate(24)' fill='%23FFFFFF' opacity='0.5'/%3E%3C/svg%3E");
+  --glass-card-confetti-r2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='74' viewBox='0 0 16 74'%3E%3Crect x='-4.5' y='-2.25' width='9' height='4.5' rx='2.25' transform='translate(8 6) rotate(60)' fill='%23FF7AB6' opacity='0.75'/%3E%3Ccircle cx='8' cy='30' r='2' fill='%23FFFFFF' opacity='0.6'/%3E%3Crect x='-4.5' y='-2.25' width='9' height='4.5' rx='2.25' transform='translate(8 56) rotate(-60)' fill='%239EC9FF' opacity='0.7'/%3E%3C/svg%3E");
+  --nt-surface: #ffffff;
+  --nt-tint-a: #edf0ff;
+  --nt-tint-b: #ffffff;
+  --nt-top: rgba(255, 255, 255, .9);
+  --nt-shadow: 0 10px 24px -14px rgba(48, 80, 189, .32), 0 1px 3px rgba(20, 24, 40, .06);
+  --nt-strip-line: rgba(111, 132, 242, .18);
+  --nt-strip-shadow: 0 -10px 24px -20px rgba(48, 80, 189, .45);
+  --nt-ramp: linear-gradient(150deg, #6f84f2 0%, #8a62e6 100%);
+  --nt-ramp-glow: 0 6px 14px -8px rgba(90, 60, 210, .7);
+  --nt-chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E");
+  /* ART PACK: end */
   --il-dotc: #ac90ff;
   --il-screen: #f4f5f8;
   --il-recv: #e3e6ee;
@@ -2074,7 +2153,7 @@
   --disc-neutral-bg: var(--neutral-800);   --disc-neutral-ink: var(--neutral-300);
 
   /* switch control — dark pair (#148) */
-  --switch-track-off: var(--neutral-700);
+  --switch-track-off: var(--neutral-500);
   --switch-knob: var(--neutral-100);
 
   /* input on a card — dark (#150③): deeper than the neutral-800 card = inset */
@@ -2218,11 +2297,76 @@
   --il-ground-a: .38;
   --il-spark: #bcc8ff;
   /* ★ S17 (#1331) — the S17 art, dark values (see the light block). */
-  --wn-ground-a: #2c5fd8; --wn-ground-b: #6a2fc8;
+  --wn-ground-a: #3346b8; --wn-ground-b: #5a2fb8;
   --wn-glow-a: .1; --wn-star: #ffffff; --wn-shadow: #050522; --wn-shadow-a: .55;
   --wn-deco: #a48dff; --wn-chip: #ffffff; --wn-chip-ink: #ffffff;
   --ch-shadow: #050522; --ch-shadow-a: .55;
-  --dc-a: #2c3fa8; --dc-b: #5a2aa8; --dc-c: #8a2a6e;
+  --dc-a: #2c3fa8; --dc-b: #4632b0; --dc-c: #5e2db0;
+  /* ART PACK: begin */
+  --il-chats-a: #3346b8;
+  --il-chats-b: #5a2fb8;
+  --il-chats-shade: #120e4a;
+  --il-contacts-a: #3346b8;
+  --il-contacts-b: #5a2fb8;
+  --il-contacts-shade: #120e4a;
+  --il-contacts-card-a: #eff2ff;
+  --il-contacts-card-b: #cdd5fa;
+  --il-contacts-card-c: #7d8cdc;
+  --il-apps-a: #3346b8;
+  --il-apps-b: #5a2fb8;
+  --il-apps-shade: #120e4a;
+  --il-apps-glass: rgba(40, 44, 68, .7);
+  --il-apps-glass-2: rgba(40, 44, 68, .55);
+  --il-apps-slot: #9a8ff2;
+  --il-wallet-a: #3346b8;
+  --il-wallet-b: #5a2fb8;
+  --il-wallet-shade: #120e4a;
+  --il-wallet-card-a: #eff2ff;
+  --il-wallet-card-b: #cdd5fa;
+  --il-wallet-card-c: #7d8cdc;
+  --il-wallet-line: #4f5fc8;
+  --il-wallet-edge: #7d8cdc;
+  --il-welcome1-a: #3549c4;
+  --il-welcome1-b: #5c30bc;
+  --il-welcome1-shade: #120e4a;
+  --il-welcome2-a: #3549c4;
+  --il-welcome2-b: #5c30bc;
+  --il-welcome2-shade: #120e4a;
+  --il-welcome3-a: #3549c4;
+  --il-welcome3-b: #5c30bc;
+  --il-welcome3-shade: #120e4a;
+  --il-welcome4-a: #3549c4;
+  --il-welcome4-b: #5c30bc;
+  --il-welcome4-shade: #120e4a;
+  --il-backup-a: #3346b8;
+  --il-backup-b: #5a2fb8;
+  --il-backup-shade: #120e4a;
+  --il-restore-a: #3549c4;
+  --il-restore-b: #5c30bc;
+  --il-restore-shade: #120e4a;
+  --il-addc-a: #3346b8;
+  --il-addc-b: #5a2fb8;
+  --il-addc-shade: #120e4a;
+  --il-addc-frame-a: #a9b6ff;
+  --il-addc-frame-b: #8796ff;
+  --il-addc-frame-c: #2a2670;
+  --il-explore-hero: #9fb4ff;
+  --il-explore-t1: #2b2590;
+  --il-explore-t2: #3a34ae;
+  --il-explore-t3: #534dd0;
+  --il-explore-glyph: #8a9ff5;
+  --glass-card-ground-a: #1f2788;
+  --glass-card-ground-b: #2c2290;
+  --glass-card-ground-c: #411f8c;
+  --glass-card-shadow-n: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 14px 26px -14px rgba(0, 0, 0, 0.75);
+  --nt-surface: #1b1e27;
+  --nt-tint-a: #283050;
+  --nt-tint-b: #2c2645;
+  --nt-top: rgba(255, 255, 255, .09);
+  --nt-shadow: 0 12px 26px -14px rgba(0, 0, 0, .7), 0 1px 2px rgba(0, 0, 0, .3);
+  --nt-strip-line: rgba(255, 255, 255, .08);
+  --nt-strip-shadow: 0 -12px 26px -18px rgba(0, 0, 0, .8);
+  /* ART PACK: end */
   --il-dotc: #c7b5ff;
   --il-screen: #15171c;
   --il-recv: #2b2f3a;
@@ -2413,15 +2557,15 @@
   --chat-pattern-ink: #C8D0F7;
   --chat-pattern-alpha-1: 0.0909;   /* ★ photo1b (#1644 Calmer 1): the pattern follows the step (was the dark default 0.101) */
   --surface-select-row-gap: #212756;   /* ★ S20 D: the 22 % band opaque over the S20 middle (was #252B5F). ★ S19 B: today's band (22 %) made opaque over the middle of the new ground (was #2A3165) */
-  --surface-bubble-sent: #4A3AA8;   /* ★ S17 C v3 (Damir 21:50): this canvas's OWN flat bubble (Auto) */
-  --gradient-bubble-sent: #4A3AA8;
+  --surface-bubble-sent: #4B30B7;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
+  --gradient-bubble-sent: #4B30B7;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
   --surface-card-sent: #252140;
   --outline-card-sent: rgba(155, 147, 207, 0.22);
   --outline-card-sent-selected: rgba(155, 147, 207, 0.55);
   --text-bubble-sent-meta: var(--primary-50);
   --icon-bubble-delivered: var(--text-bubble-sent-meta);
-  --surface-bubble-received: #1D1C49;   /* ★ S20G N-1: OKLCH L −0.06, h + C kept (was #2A2960). ★ S20 (#1403, Damir 19:54 "more difference between incoming and outgoing"): the render's option-3 bubble half — OKLCH C × 0.85, L + 0.015 (was #262263). ★ S19 option B: Iris's OWN received bubble — OKLCH L 0.30, C 1.5 × the canvas mid chroma, its hue (measured: the S19 note at the Mist rule). Was #312F52 (F10 A) */
-  --surface-bubble-received-quote: #07061B;   /* ★ S20G N-1: the S19 rule on it (was #1A1941). ★ S20 (#1403): the S19 rule on the new bubble — scaled in OKLab to 1.25 : 1 darker (was #15123F). ★ S19 B: the reply quote INSIDE that bubble — the bubble scaled in OKLab to 1.25 : 1 darker (was #23223B) */
+  --surface-bubble-received: #262A32;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
+  --surface-bubble-received-quote: #14171C;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
 }
 /* ★★ S8 (#1237, Damir 2026-10-07, picked from the rendered s8x 3-ways): the DARK green (DG1 "Forest") and the DARK blue
    (DB1 "Azure") — each carries its own pattern ink (the dark #C6CFFD periwinkle read violet on these hues). ★ S17 C v3
@@ -2435,15 +2579,15 @@
   --chat-pattern-ink: #C8E4D0;
   --chat-pattern-alpha-1: 0.0808;   /* ★ photo1b (#1644 Calmer 2): the pattern follows the step (was the dark default 0.101) */
   --surface-select-row-gap: #1E3143;   /* ★ S20 D: the band over the S20 middle (was #1E3748). ★ S19 B: the band (22 %) made opaque over the middle of the new ground (was #243E4E) */
-  --surface-bubble-sent: #2E5C45;   /* ★ S17 C v3 (Damir 21:50): this canvas's OWN flat bubble (Auto) */
-  --gradient-bubble-sent: #2E5C45;
+  --surface-bubble-sent: #136040;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
+  --gradient-bubble-sent: #136040;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
   --surface-card-sent: #1E2A27;
   --outline-card-sent: rgba(140, 165, 153, 0.22);
   --outline-card-sent-selected: rgba(140, 165, 153, 0.55);
   --text-bubble-sent-meta: var(--primary-50);
   --icon-bubble-delivered: var(--text-bubble-sent-meta);
-  --surface-bubble-received: #142721;   /* ★ S20G N-1: OKLCH L −0.06, h + C kept (was #1B382F). ★ S20 (#1403, Damir 19:54 "more difference between incoming and outgoing"): the render's option-3 bubble half — OKLCH C × 0.85, L + 0.015 (was #11352B). ★ S19 option B: Meadow's OWN received bubble — OKLCH L 0.30, C 1.5 × the canvas mid chroma, its hue. Was #2A3D38 (F10 A) */
-  --surface-bubble-received-quote: #050E0A;   /* ★ S20G N-1: the S19 rule on it (was #112620). ★ S20 (#1403): the S19 rule on the new bubble — scaled in OKLab to 1.25 : 1 darker (was #08221A). ★ S19 B: the reply quote — the bubble 1.25 : 1 darker in OKLab (was #1E2C28) */
+  --surface-bubble-received: #262A32;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
+  --surface-bubble-received-quote: #14171C;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
 }
 /* ★ photo1b (#1644, Damir's pick "Calmer 2" of the chat-backgrounds proposal): less colour, the same hue — every colour line of this rule is the picked step. Was (S20 values): ground #021135/#020721 · ink #C2DDFB · Auto sent #2D48A3 · card #1E253E · gap #1C2C5A · bubble #0C1F4B · quote #02071C · alpha 0.101 (the dark default). */
 :root[data-theme='dark'][data-chat-ground='blue'],
@@ -2452,21 +2596,21 @@
   --chat-pattern-ink: #C9DCF1;
   --chat-pattern-alpha-1: 0.0808;   /* ★ photo1b (#1644 Calmer 2): the pattern follows the step (was the dark default 0.101) */
   --surface-select-row-gap: #1E2D53;   /* ★ S20 D: the band over the S20 middle (was #1E3160). ★ S19 B: the band (22 %) made opaque over the middle of the new ground (was #233867) */
-  --surface-bubble-sent: #374D8A;   /* ★ S17 C v3 (Damir 21:50): this canvas's OWN flat bubble (Auto) */
-  --gradient-bubble-sent: #374D8A;
+  --surface-bubble-sent: #2D48A0;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
+  --gradient-bubble-sent: #2D48A0;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
   --surface-card-sent: #212638;
   --outline-card-sent: rgba(145, 157, 191, 0.22);
   --outline-card-sent-selected: rgba(145, 157, 191, 0.55);
   --text-bubble-sent-meta: var(--primary-50);
   --icon-bubble-delivered: var(--text-bubble-sent-meta);
-  --surface-bubble-received: #13213F;   /* ★ S20G N-1: OKLCH L −0.06, h + C kept (was #1A2F5C). ★ S20 (#1403, Damir 19:54 "more difference between incoming and outgoing"): the render's option-3 bubble half — OKLCH C × 0.85, L + 0.015 (was #122A5F). ★ S19 option B: Spixi's OWN received bubble — OKLCH L 0.30, C 1.5 × the canvas mid chroma, its hue. Was #2A3754 (F10 A) */
-  --surface-bubble-received-quote: #040817;   /* ★ S20G N-1: the S19 rule on it (was #0F1E3F). ★ S20 (#1403): the S19 rule on the new bubble — scaled in OKLab to 1.25 : 1 darker (was #08193D). ★ S19 B: the reply quote — the bubble 1.25 : 1 darker in OKLab (was #1E283C) */
+  --surface-bubble-received: #262A32;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
+  --surface-bubble-received-quote: #14171C;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
 }
 /* ★ photo1b (#1644, Damir's pick: dark Mist = "Calmer 2" + the ground back to #0C0E10): written HERE and in the root rule below — NEVER in the shared dark defaults (other surfaces and Iris share them). Was (S20): ground #040607 · Auto sent #1A4A96 · card #19253B. Mist light = Today (no change). */
 :root[data-theme='dark'] [data-chat-ground='flat'] {
   --gradient-chat: #0C0E10;   /* ★ photo1b (#1644): the ground back to #0C0E10 (= --chat-canvas-base / ink-950; was #040607). ★ S20 D (#1377 option 1): L × 0.85 again (was #07090B). ★ S19 option B: the Mist ground L × 0.85 (#0C0E10 → #07090B) — the ground only; --chat-canvas-base / ink-950 stay (the chrome and every other reader keep #0C0E10). Was var(--chat-canvas-base) */
-  --surface-bubble-sent: #2D4D81;   /* ★ photo1b (#1644 Calmer 2; was #1A4A96). ★ S17 C v3 (Damir 21:50): this canvas's OWN flat bubble (Auto) */
-  --gradient-bubble-sent: #2D4D81;
+  --surface-bubble-sent: #1C4A95;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
+  --gradient-bubble-sent: #1C4A95;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
   --surface-card-sent: #1E2636;   /* ★ photo1b (#1644 Calmer 2; was #19253B) */
   --outline-card-sent: rgba(118, 157, 255, 0.22);
   --outline-card-sent-selected: rgba(118, 157, 255, 0.55);
@@ -2510,11 +2654,11 @@
   --gradient-chat: #0C0E10;   /* ★ photo1b (#1644): back to #0C0E10 (was #040607) on the chat root too.  ★ S20 D (#1377 option 1): L × 0.85 again (was #07090B). ★ S19 option B: the Mist GROUND L × 0.85 (#0C0E10 → #07090B) on the chat root too (the descendant rule above says the same); --chat-canvas-base / ink-950 stay. Was the dark block's var(--chat-canvas-base) */
   --chat-pattern-ink: #C9D0F0;   /* ★ photo1b (#1644 Calmer 2; was the dark default #C6CFFD, which other surfaces keep; Iris has its own #C8D0F7 and no tile reset exists any more) */
   --chat-pattern-alpha-1: 0.0808;   /* ★ photo1b (#1644 Calmer 2; was the dark default 0.101; desktop line = 0.06464 in the desktop rules below) */
-  --surface-bubble-sent: #2D4D81;   /* ★ photo1b (#1644 Calmer 2; was the shared dark default #1A4A96) */
-  --gradient-bubble-sent: #2D4D81;
+  --surface-bubble-sent: #1C4A95;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
+  --gradient-bubble-sent: #1C4A95;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
   --surface-card-sent: #1E2636;   /* ★ photo1b (#1644 Calmer 2; was the shared dark default #19253B) */
-  --surface-bubble-received: #272B2D;   /* ★ photo1b (#1644): LIFTED with the ground back to #0C0E10 — OKLab L raised, a + b kept (same hue), the smallest 8-bit value with WCAG bubble : ground ≥ 1.35 (1.353; #1A1D1F was 1.20 on #040607 — 1.35 is the S20 figure Damir named; #262A2C reads 1.335). Was #1A1D1F.  ★ S20G N-1: OKLCH L −0.04, h + C kept (was #232729). ★ S20 (#1403, Damir 19:54 "more difference between incoming and outgoing"): the render's option-3 bubble half — OKLCH C × 0.85, L + 0.015 (was #1F2326). ★ S19 option B: Mist's OWN received bubble — OKLCH L 0.25, a touch of the ink hue (Mist is neutral, so B only darkens it). Was #292B2D (F10 A: the ground + 12 % white) */
-  --surface-bubble-received-quote: #151819;   /* ★ photo1b (#1644): the S19 rule on the new bubble — OKLab scaled to 1.25 : 1 darker (1.249; was #000000).  ★ S20G N-1: the S19 rule lands ON #000 (1.24 : 1) (was #0F1113). ★ S20 (#1403): the S19 rule on the new bubble — scaled in OKLab to 1.25 : 1 darker (was #090A0C). ★ S19 B: the reply quote — the bubble 1.25 : 1 darker in OKLab (was #1B1C1E) */
+  --surface-bubble-received: #262A32;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
+  --surface-bubble-received-quote: #14171C;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
 }
 
 /* ═══ ★ S17 C (#1334) — CHAT APPEARANCE: three NEW canvases + the bubble colours ═══════════════════════════════════
@@ -2557,15 +2701,15 @@
   --chat-pattern-ink: #FFFFFF;
   --chat-pattern-alpha-1: 0.0808;   /* ★ photo1b (#1644 Calmer 2): the pattern follows the step (was the dark default 0.101) */
   --surface-select-row-gap: #1E315F;   /* ★ S20 D: the band over the S20 middle stop #000F3E (was #1D3570). ★ S19 B: the band (22 %) opaque over the new middle stop #041848 (was #233E7A; #264385) */
-  --surface-bubble-sent: #2F5F64;   /* ★ S17 C v3 (Damir 21:50): this canvas's OWN flat bubble (Auto) */
-  --gradient-bubble-sent: #2F5F64;
+  --surface-bubble-sent: #0D6269;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
+  --gradient-bubble-sent: #0D6269;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
   --surface-card-sent: #1F2B2F;
   --outline-card-sent: rgba(141, 167, 170, 0.22);
   --outline-card-sent-selected: rgba(141, 167, 170, 0.55);
   --text-bubble-sent-meta: var(--primary-50);
   --icon-bubble-delivered: var(--text-bubble-sent-meta);
-  --surface-bubble-received: #152546;   /* ★ S20G N-1: OKLCH L −0.06, h + C kept (was #1B3364). ★ S20 (#1403, Damir 19:54 "more difference between incoming and outgoing"): the render's option-3 bubble half — OKLCH C × 0.85, L + 0.015 (was #122D67). ★ S19 option B: Aurora's OWN received bubble — OKLCH L 0.315, C 1.5 × the canvas mid chroma, its hue. Was #2E3C5E (F10 A) */
-  --surface-bubble-received-quote: #071023;   /* ★ S20G N-1: the S19 rule on it (was #112349). ★ S20 (#1403): the S19 rule on the new bubble — scaled in OKLab to 1.25 : 1 darker (was #091D46). ★ S19 B: the reply quote — the bubble 1.25 : 1 darker in OKLab (was #212B44) */
+  --surface-bubble-received: #262A32;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
+  --surface-bubble-received-quote: #14171C;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
 }
 /* ★ photo1b (#1644, Damir's pick "Calmer 2" of the chat-backgrounds proposal): less colour, the same hue — every colour line of this rule is the picked step. Was (S20 values): ground #FFD9C4/#E9C9FF · ink #7A3F5E · Auto sent #D02B7D · card #FAEAF2 · gap #D5BCDC · alpha 0.1024 (the :root default). */
 :root:not([data-theme='dark'])[data-chat-ground='dusk'],
@@ -2589,15 +2733,15 @@
   --chat-pattern-ink: #F5CFE1;
   --chat-pattern-alpha-1: 0.0808;   /* ★ photo1b (#1644 Calmer 2): the pattern follows the step (was the dark default 0.101) */
   --surface-select-row-gap: #292A4C;   /* ★ S20 D: the band over the S20 middle (was #302C55). ★ S19 B: the band (22 %) opaque over the new ground's middle (was #36335C; #3C3762) */
-  --surface-bubble-sent: #943E63;   /* ★ S17 C v3 (Damir 21:50): this canvas's OWN flat bubble (Auto) */
-  --gradient-bubble-sent: #943E63;
+  --surface-bubble-sent: #A52564;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
+  --gradient-bubble-sent: #A52564;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
   --surface-card-sent: #38222F;
   --outline-card-sent: rgba(196, 149, 169, 0.22);
   --outline-card-sent-selected: rgba(196, 149, 169, 0.55);
   --text-bubble-sent-meta: var(--primary-50);
   --icon-bubble-delivered: var(--text-bubble-sent-meta);
-  --surface-bubble-received: #2B1D34;   /* ★ S20G N-1: OKLCH L −0.06, h + C kept (was #3D284A). ★ S20 (#1403, Damir 19:54 "more difference between incoming and outgoing"): the render's option-3 bubble half — OKLCH C × 0.85, L + 0.015 (was #3B224A). ★ S19 option B: Dusk's OWN received bubble — OKLCH L 0.30, C 1.5 × the canvas mid chroma, its hue. Was #3E3147 (F10 A) */
-  --surface-bubble-received-quote: #0E0813;   /* ★ S20G N-1: the S19 rule on it (was #291932). ★ S20 (#1403): the S19 rule on the new bubble — scaled in OKLab to 1.25 : 1 darker (was #24132F). ★ S19 B: the reply quote — the bubble 1.25 : 1 darker in OKLab (was #2D2333) */
+  --surface-bubble-received: #262A32;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
+  --surface-bubble-received-quote: #14171C;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
 }
 /* ★ photo1b (#1644, Damir's pick "Calmer 2" of the chat-backgrounds proposal): less colour, the same hue — every colour line of this rule is the picked step. Was (S20 values): ground #BDEFFF/#C9D6FF · ink #0E5770 · Auto sent #0D7AA7 · card #E7F2F6 · gap #ABCBF4 · alpha 0.1024 (the :root default). */
 :root:not([data-theme='dark'])[data-chat-ground='ocean'],
@@ -2621,15 +2765,15 @@
   --chat-pattern-ink: #B9E8F5;
   --chat-pattern-alpha-1: 0.0808;   /* ★ photo1b (#1644 Calmer 2): the pattern follows the step (was the dark default 0.101) */
   --surface-select-row-gap: #1F3251;   /* ★ S20 D: the band over the S20 middle (was #1B385C). ★ S19 B: the band (22 %) opaque over the new ground's middle (was #203F64; #23456C) */
-  --surface-bubble-sent: #3B708C;   /* ★ S17 C v3 (Damir 21:50): this canvas's OWN flat bubble (Auto) */
-  --gradient-bubble-sent: #3B708C;
+  --surface-bubble-sent: #18729A;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
+  --gradient-bubble-sent: #18729A;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
   --surface-card-sent: #222F39;
   --outline-card-sent: rgba(147, 176, 192, 0.22);
   --outline-card-sent-selected: rgba(147, 176, 192, 0.55);
   --text-bubble-sent-meta: var(--primary-50);
   --icon-bubble-delivered: var(--text-bubble-sent-meta);
-  --surface-bubble-received: #122A3B;   /* ★ S20G N-1: OKLCH L −0.06, h + C kept (was #153A54). ★ S20 (#1403, Damir 19:54 "more difference between incoming and outgoing"): the render's option-3 bubble half — OKLCH C × 0.85, L + 0.015 (was #053655). ★ S19 option B: Ocean's OWN received bubble — OKLCH L 0.32, C 1.5 × the canvas mid chroma, its hue. Was #263F50 (F10 A) */
-  --surface-bubble-received-quote: #071520;   /* ★ S20G N-1: the S19 rule on it (was #0D293E). ★ S20 (#1403): the S19 rule on the new bubble — scaled in OKLab to 1.25 : 1 darker (was #02243B). ★ S19 B: the reply quote — the bubble 1.25 : 1 darker in OKLab (was #1B2D3A) */
+  --surface-bubble-received: #262A32;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
+  --surface-bubble-received-quote: #14171C;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
 }
 /* ★ S17 C (#1334, values v3 §1 / §7): THE PREVIEW TILES MUST NOT INHERIT ANOTHER CANVAS. Custom properties inherit, so a tile
    (a descendant with its own data-chat-ground) under a root on Aurora / Meadow / Ocean … would take the root's values wherever

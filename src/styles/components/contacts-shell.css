@@ -775,3 +775,19 @@
 }
 .c-contacts-addsheet__label { color: var(--text-neutral-01); }
 .c-contacts-addsheet__hint { color: var(--text-neutral-02); }
+
+/* ART PACK: begin */
+/* sanctioned-block: art of the polish batch: fixed colours of a drawing or of its family ramp */
+/* ── the action tiles in the family colour: the Add-contact sheet rows and the action rows of the list (Add contact, Create group) ── */
+.c-contacts-addsheet__item[data-kind='scan'] .c-contacts-addsheet__medallion,
+.c-contacts-addsheet__item[data-kind='enter'] .c-contacts-addsheet__medallion,
+.c-contacts__action .c-disc {
+  background: var(--nt-ramp); color: #fff; box-shadow: var(--nt-ramp-glow);
+}
+.c-contacts-addsheet__item[data-kind='enter'] .c-contacts-addsheet__medallion { background: linear-gradient(150deg, #7d8cf4 0%, #9a70ea 100%); }
+/* ── the glass of the Account groups, half strength ── */
+.c-contacts-add__group {
+  background: radial-gradient(420px 190px at 0 0, color-mix(in srgb, var(--nt-tint-a) 50%, var(--nt-surface)), transparent), radial-gradient(400px 190px at 100% 100%, color-mix(in srgb, var(--nt-tint-b) 50%, var(--nt-surface)), transparent), var(--nt-surface);
+  box-shadow: inset 0 1px 0 var(--nt-top), var(--nt-shadow);
+}
+/* ART PACK: end */

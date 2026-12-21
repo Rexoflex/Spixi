@@ -210,6 +210,17 @@
     font-size: var(--font-size-body-md); line-height: var(--line-height-body-md);
     min-width: 0; overflow-wrap: anywhere;
   }
+  /* ART PACK: begin */
+  /* the request bar: the same glass as a flat band, a thin top line instead of the grey hairline, a soft lift */
+  .chat-pending-strip {
+    background: radial-gradient(90% 160% at 0% 0%, var(--nt-tint-a) 0%, transparent 62%), var(--nt-surface);
+    border-top: 0; box-shadow: inset 0 1px 0 var(--nt-strip-line), var(--nt-strip-shadow);
+  }
+  .chat-pending-strip__disc { background: var(--nt-ramp); color: #fff; box-shadow: var(--nt-ramp-glow); }
+  .chat-pending-strip .c-button { color: var(--text-action-default); }
+  .chat-pending-strip .c-button__label::after { content: ""; display: inline-block; width: .8em; height: .8em; margin-left: 2px; vertical-align: -.06em;
+    background: currentColor; -webkit-mask: var(--nt-chev) center / contain no-repeat; mask: var(--nt-chev) center / contain no-repeat; }
+  /* ART PACK: end */
   .c-chat-canvas { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   /* Messages sit at the BOTTOM (adjacent to the composer) and grow upward — the
      natural chat flow. The secure notice floats CENTERED in the free space above

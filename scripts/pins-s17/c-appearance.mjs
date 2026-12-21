@@ -85,8 +85,8 @@ export default async function (h) {
       if (!l || !d || !(lum(d) < lum(l))) darker = false;
     }
     /* ★ Damir's FINAL VALUES v3 (21:50, replaces the 21:24 file): EACH canvas its OWN flat bubble (Auto), both themes */
-    const AUTO = { flat: ['#2160c2', '#1c4a95'], gradient: ['#604dc5', '#4b30b7'], blue: ['#3653ae', '#2d48a0'], green: ['#3a755b', '#136040'],
-      aurora: ['#316366', '#0d6269'], dusk: ['#b74c7a', '#a52564'], ocean: ['#3e7897', '#18729a'] };   // ★ artbuild (ruling 2600): more colour in the DARK sent bubble (was #2d4d81 · #4a3aa8 · #374d8a · #2e5c45 · #2f5f64 · #943e63 · #3b708c); light unchanged   // ★ photo1b (#1644): re-based to the picked Auto sent colours (was flat #1a4a96 dark · #6145d6/#4b31b7 · #3050bd/#2d48a3 · #0e7a55/#11603f · #07666b/#08626a · #d02b7d/#a62264 · #0d7aa7/#13729a); Mist light = Today
+    const AUTO = { flat: ['#2160c2', '#1c4a95'], gradient: ['#604dc5', '#4b30b7'], blue: ['#4455c2', '#3a49b5'], green: ['#277858', '#136040'],
+      aurora: ['#7844bb', '#6931ac'], dusk: ['#b74c7a', '#a52564'], ocean: ['#2979a0', '#18729a'] };   // ★ artbuild (ruling 2600): more colour in the DARK sent bubble (was #2d4d81 · #4a3aa8 · #374d8a · #2e5c45 · #2f5f64 · #943e63 · #3b708c); the add-on: Aurora violet (was #316366), Spixi indigo (was #3653ae), light Meadow and Ocean stronger (was #3a755b · #3e7897)   // ★ photo1b (#1644): re-based to the picked Auto sent colours (was flat #1a4a96 dark · #6145d6/#4b31b7 · #3050bd/#2d48a3 · #0e7a55/#11603f · #07666b/#08626a · #d02b7d/#a62264 · #0d7aa7/#13729a); Mist light = Today
     const autoGot = {};
     const auto = Object.keys(AUTO).every((g) => {
       const L = sentFor('light', '', g), D = sentFor('dark', '', g);

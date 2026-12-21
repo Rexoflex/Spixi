@@ -26,7 +26,8 @@
  *   not that Damir's picks are good. The old values for F6 are retyped from the S20 build. A canvas rule that is MISSING falls back to the shared
  *   default and is caught only because the default differs from the pick.
  * ★ artbuild (ruling 2600) RE-BASE (against #1403 and #1644 for these colours only): in DARK every canvas has ONE received bubble #262A32 with the quote #14171C (1.249), and the
- *   seven Auto sent colours carry more colour; the sent cards, their edges, the grounds, inks, gaps and alphas are unchanged, and so is LIGHT. dark Mist bubble : ground
+ *   seven Auto sent colours carry more colour; the grounds, inks, gaps and alphas are unchanged. The ADD-ON (Damir 21:14 / 21:21): Aurora is violet and Spixi indigo in both
+ *   themes, their sent cards and edges follow by the rule in tokens.css; LIGHT Meadow and Ocean carry more colour. Light Mist, Iris and Dusk are unchanged. dark Mist bubble : ground
  *   is 1.344 now (the same 1.35 ± 0.01). Every floor F1–F7 is unchanged. The breaks below were run on the photo1b values.
  * Deliberate breaks (#802; one token in a full temp copy + build-shells; written in the photo1b report): see the end of the file. */
 import { JSDOM, VirtualConsole } from 'jsdom';
@@ -59,23 +60,23 @@ export default async function (h) {
       dark: { grad: lg(160, ['#0E072E 0%', '#05051E 100%']), ink: '#C8D0F7', sent: '#4B30B7', card: '#252140', o: [155, 147, 207], gap: '#212756', bub: '#262A32', quo: '#14171C', a: '0.0909', ad: '0.07272' },
     },
     blue: {
-      light: { grad: lg(180, ['#CCDDEE 0%', '#C7D6ED 50%', '#C4CFE9 100%']), ink: '#233B60', sent: '#3653AE', card: '#EBEEF7', o: [54, 83, 174], gap: '#AFC1E5', a: '0.09216', ad: '0.073728' },
-      dark: { grad: lg(160, ['#07132B 0%', '#04091A 100%']), ink: '#C9DCF1', sent: '#2D48A0', card: '#212638', o: [145, 157, 191], gap: '#1E2D53', bub: '#262A32', quo: '#14171C', a: '0.0808', ad: '0.06464' },
+      light: { grad: lg(180, ['#CCDDEE 0%', '#C7D6ED 50%', '#C4CFE9 100%']), ink: '#233B60', sent: '#4455C2', card: '#ECEEF9', o: [68, 85, 194], gap: '#AFC1E5', a: '0.09216', ad: '0.073728' },
+      dark: { grad: lg(160, ['#07132B 0%', '#04091A 100%']), ink: '#C9DCF1', sent: '#3A49B5', card: '#212543', o: [147, 155, 214], gap: '#1E2D53', bub: '#262A32', quo: '#14171C', a: '0.0808', ad: '0.06464' },
     },
     green: {
-      light: { grad: lg(160, ['#DAE9CF 0%', '#D6EABA 45%', '#D4E6C8 100%']), ink: '#3A572F', sent: '#3A755B', card: '#EBF1EF', o: [58, 117, 91], gap: '#BBD1BA', a: '0.08192', ad: '0.065536' },
+      light: { grad: lg(160, ['#DAE9CF 0%', '#D6EABA 45%', '#D4E6C8 100%']), ink: '#3A572F', sent: '#277858', card: '#EBF1EF', o: [58, 117, 91], gap: '#BBD1BA', a: '0.08192', ad: '0.065536' },
       dark: { grad: lg(160, ['#071913 0%', '#040C0A 100%']), ink: '#C8E4D0', sent: '#136040', card: '#1E2A27', o: [140, 165, 153], gap: '#1E3143', bub: '#262A32', quo: '#14171C', a: '0.0808', ad: '0.06464' },
     },
     aurora: {
-      light: { grad: lg(150, ['#99DAC6 0%', '#7AB2DA 48%', '#8F88D7 100%']), ink: '#FFFFFF', sent: '#316366', card: '#EAEFF0', o: [49, 99, 102], gap: '#6EA2D5', a: '0.1536', ad: '0.12288', ring: '#2B47A9' },
-      dark: { grad: lg(150, ['#081A17 0%', '#051332 52%', '#110A33 100%']), ink: '#FFFFFF', sent: '#0D6269', card: '#1F2B2F', o: [141, 167, 170], gap: '#1E315F', bub: '#262A32', quo: '#14171C', a: '0.0808', ad: '0.06464' },
+      light: { grad: lg(150, ['#99DAC6 0%', '#7AB2DA 48%', '#8F88D7 100%']), ink: '#FFFFFF', sent: '#7844BB', card: '#F2ECF8', o: [120, 68, 187], gap: '#6EA2D5', a: '0.1536', ad: '0.12288', ring: '#2B47A9' },
+      dark: { grad: lg(150, ['#081A17 0%', '#051332 52%', '#110A33 100%']), ink: '#FFFFFF', sent: '#6931AC', card: '#2D1F41', o: [173, 142, 209], gap: '#1E315F', bub: '#262A32', quo: '#14171C', a: '0.0808', ad: '0.06464' },
     },
     dusk: {
       light: { grad: lg(160, ['#F7DCCD 0%', '#E4CEF3 100%']), ink: '#70475C', sent: '#B74C7A', card: '#F8EDF2', o: [183, 76, 122], gap: '#CFC0DA', a: '0.08192', ad: '0.065536' },
       dark: { grad: lg(160, ['#1D0C1D 0%', '#0A0716 100%']), ink: '#F5CFE1', sent: '#A52564', card: '#38222F', o: [196, 149, 169], gap: '#292A4C', bub: '#262A32', quo: '#14171C', a: '0.0808', ad: '0.06464' },
     },
     ocean: {
-      light: { grad: lg(160, ['#CAECF7 0%', '#CDD7F3 100%']), ink: '#2C5566', sent: '#3E7897', card: '#ECF2F5', o: [62, 120, 151], gap: '#B3CAEC', a: '0.08192', ad: '0.065536' },
+      light: { grad: lg(160, ['#CAECF7 0%', '#CDD7F3 100%']), ink: '#2C5566', sent: '#2979A0', card: '#ECF2F5', o: [62, 120, 151], gap: '#B3CAEC', a: '0.08192', ad: '0.065536' },
       dark: { grad: lg(160, ['#091B23 0%', '#040C1C 100%']), ink: '#B9E8F5', sent: '#18729A', card: '#222F39', o: [147, 176, 192], gap: '#1F3251', bub: '#262A32', quo: '#14171C', a: '0.0808', ad: '0.06464' },
     },
     /* dark Mist: ground #0C0E10; bubble / quote computed below (1.35 / 1.25), the picked strings of the proposal for the rest */

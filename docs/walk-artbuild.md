@@ -96,21 +96,25 @@ Result: Pass / Fail / N/A · note:
 1. Account › Theme › Light. Open Account, Privacy, Chat appearance, How to use Spixi, About, Contributors, Backup.
    You should see: Every group of rows is a soft glass card. There is more air above each label than below it. All text reads well.
 2. Theme › Dark. Look at the same screens.
-   You should see: The cards are dark glass with a blue and a violet corner. An OFF switch can be seen on its card.
+   You should see: The cards are dark glass with a blue and a violet corner. A switch that is OFF has a clear edge on its card.
 3. Click some rows, a switch and a Back arrow.
    You should see: Each one works as before and answers the pointer.
 
 Result: Pass / Fail / N/A · note:
 
-### W-CANVAS — Dark: the bubbles on all seven canvases  (`artbuild` · switch: none)
+### W-CANVAS — The bubbles on all seven canvases  (`artbuild` · switch: none)
 
 Theme is Dark. Bubble colour = Auto (A).
 
 1. Account › Chat appearance. Click each canvas: Mist, Iris, Spixi, Meadow, Aurora, Dusk, Ocean. Look at the preview each time.
-   You should see: The received bubble is the SAME dark grey on all seven. The sent bubble has a clear colour of its own on each. Name and time read well.
-2. Pick Aurora and open a chat with messages of both sides, a reply and a file.
+   You should see: The received bubble is the SAME dark grey on all seven. The sent bubble has a clear colour of its own on each: Aurora is violet, Spixi is indigo. Name and time read well.
+2. Theme › Light. Click Meadow, Spixi, Aurora and Ocean again.
+   You should see: Light: Meadow green, Spixi indigo, Aurora violet (no green any more), Ocean blue. The received bubble is white.
+3. Theme › Dark again for the next step.
+   You should see: The theme is Dark.
+4. Pick Aurora and open a chat with messages of both sides, a reply and a file.
    You should see: The chat looks like the preview. The quote inside a bubble and the file card read well.
-3. Put your own canvas back.
+5. Put your own canvas back.
    You should see: Your canvas is back.
 
 Result: Pass / Fail / N/A · note:
@@ -157,12 +161,14 @@ Result: Pass / Fail / N/A · note:
 Nothing is sent in this card.
 
 1. Contacts › Add contact. Look at the sheet, then "Enter or paste a Spixi address".
-   You should see: The two signs of the sheet are violet-blue tiles. The address field stands on a glass card and can be seen well.
-2. Apps › Add app › Paste link. Type `abc` and add it.
+   You should see: The two signs of the sheet are violet-blue tiles. The address field stands on a glass card and can be seen well. The two choices of the sheet are glass cards too.
+2. Contacts (or New chat): look at the list. Then Create group, choose two contacts, Next. Create nothing; go back.
+   You should see: The list and the cards of New group are the same glass. The switch "Blind group" is off and its edge can be seen well.
+3. Apps › Add app › Paste link. Type `abc` and add it.
    You should see: The three tiles are glass. The chosen tile has a blue ring. The error text shows and goes when you type.
-3. Wallet › click a transaction.
+4. Wallet › click a transaction.
    You should see: The details stand on glass cards. All values read well.
-4. Account › Security & privacy › Change Spixi password. Type nothing; go back.
+5. Account › Security & privacy › Change Spixi password. Type nothing; go back.
    You should see: Three fields on a glass card; each field can be seen on it.
 
 Result: Pass / Fail / N/A · note:
@@ -277,7 +283,7 @@ Result: Pass / Fail / N/A · note:
 Theme is Dark.
 
 1. Account › Chat appearance. Tap each of the seven canvases and look at the preview.
-   You should see: One grey for every received bubble. A clear colour of its own for every sent bubble.
+   You should see: One grey for every received bubble. A clear colour of its own for every sent bubble: Aurora violet, Spixi indigo.
 2. Background › Contours. Open a chat and scroll.
    You should see: Thin smooth rings, no seam. The scroll is smooth.
 3. Put your own canvas and background back.

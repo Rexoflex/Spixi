@@ -880,3 +880,11 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2611 | A new or restored account starts with App lock Off: `DefaultsRules.appLockSwitch` = ON only in dev mode with a stored 1; replaces pick S1 of #1750; Confirm payments and the 1-minute delay unchanged. |
 | #2612 | The tests (17 in `DefaultsTests`), the pins (five hashes re-based) and the texts (P79, the review, the gate, readiness, the launch walk) say Off. |
 | #2613 | The walk sheet `docs/walk-applockoff.md` (17 cards). |
+| #2631 | The art pack as a test build on `work/artbuild` (ruling 2600); in force when Damir merges. |
+| #2632 | The family tile and the glass cards (then against #1360, #1379). |
+| #2633 | One received bubble on every dark canvas, more colour in the sent one (then against #1403, #1644). |
+| #2634 | The short code is a filled tile, the code block a panel (then against #1409). |
+| #2635 | The recording bar wears the sent colour (then against #1239 R1); the stopped time is white. |
+| #2636 | The page size limits: `index.html` 700 KB, `chat.html` 1,009 KB. |
+| #2637 | The pins follow the look: two rows retired, one new. |
+| #2638 | The banner, the cards above the search on the phone, the walk sheet (24 cards). |

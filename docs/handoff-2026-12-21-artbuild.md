@@ -1,0 +1,45 @@
+# Handoff — artbuild, 2026-12-21
+
+## 0 · State
+- `work/artbuild` on `redesign/frontend` @ `21ae6df7` (pull request 49, applockoff). DECISIONS #2631–#2638 · L419–L420 · no packet. **A TEST build (ruling 2600): not merged before the walk; the walk starts after the walk of `applockoff` is booked (ruling 2601).**
+- Numbers: @@NUM@@
+- Size: app C# +0 (65,832), switches 67, `src/**` +545 code lines (the pack; own lines beyond it: 0). C# UNCOMPILED: none.
+
+## 1 · What is in
+| Item | Files | Row |
+|---|---|---|
+| The pack: 36 drawings, the CSS blocks, the dark bubble colours, the Contours constant | `src/components/illustrations.js`, `illustrations-s17.js`, `src/styles/**`, the `<style>` of `home.html` and `chat.html`, `scripts/generate-chat-pattern.mjs`, the built files | #2631–#2635, #2638 |
+| Two page size limits | `scripts/smoke-test.mjs` (#345) | #2636 |
+| Pins, the inventory of our own `data:` pictures | § 3 | #2637 |
+| Walk | `docs/walk-artbuild.md` = https://claude.ai/artifact/7WtHbL8rq6S59cettzSqeT (24 cards) | #2638 |
+
+## 2 · Other than the pack
+- The time of a stopped recording is #fff (the pack: white at 82 %, under 4.5 : 1 on eight sent colours).
+- The marker comments are `/* ART PACK: begin */` … `/* ART PACK: end */` without a star or a date, and two comments are shorter: size rule R2 (41 history markers, max 5). **Do not run the pack's `apply.mjs` a second time on this tree** (it looks for its own markers).
+
+## 3 · Pins: old look → new look (the behaviour clauses are unchanged)
+| Module | Change |
+|---|---|
+| `s11/b-illo` | `explore` alone may have no id, then it must have no reference |
+| `s14/e-wallet` | wallet A = the new drawing (its own tokens, no twinkles); wallet B unchanged |
+| `s17/d-set` | **2 rows retired**: LESS SHINE, THE CALM CHEST (no gloss sheet and another backup drawing in the set); the held-after-entrance row stays |
+| `s17/k-sparkle-swap` | the rocket in 2 scenes, the coin in 4, twinkles 56 in 19 drawings; no sparkle and no broken reference as before |
+| `s17/c-appearance` | dark Auto colours; Contours smooth, closed, 0.9 px, up to 220 px wide, ≤ 23 KB (was 18) |
+| `s18/c-addsheet` | the family tiles; **new row** `glyphReads` ≥ 3 : 1 |
+| `s18/a-add-app` | the glass at rest on the three tiles and the field |
+| `s19/r-apps-grid-hover`, `s20/r-apps-run` | the glass tile, 14 px, the quiet run button; new inside: its ink ≥ 3 : 1 |
+| `s19/r-dark-bubbles`, `s20/r-dark-grounds`, `s20g/c-n1`, `photo1b/g-tokens`, `s4/fix4` | the new dark values; "seven bubbles" and "more saturated than A" go. `s4/fix4` is not in the pack's list: the same cause |
+| `s20/r-notice-card` | the glass is measured on all three colours; light too |
+| `s20/f-render`, `s20f/c-code`, `s20g/c-code` | the filled tile and the panel; new inside: ink ≥ 4.5 : 1 on 104 cells |
+| `s8p/v-rec` | the sent colour, the white dot, the white chip; new inside: `timeAA` |
+| `on1/ring-geometry.json` | captured again: the same geometry, new input hashes |
+| `docs/legal/third-party-inventory.json`, `third-party-notices.md` | entries for our own `data:` pictures |
+
+## 4 · The look in the cloud (built shells, Chromium 1243, 390 / 320 / 1280, light and dark, 26 scenes)
+No page error, no request that leaves the page, no sideways scroll. The peek plays one time and not on a tab change (phone and desktop). The notice link fits at 320 px in 14 languages. Known, not mended: the format bar covers the last message (the second batch).
+
+## 5 · Review and checks
+`docs/review-brief-artbuild.md` § 3.
+
+## 6 · Next
+The walk (Damir) → his decision on the merge → the second batch (script and copy: `n-20261221-tips-script-changes`, `n-20261221-art-pack-copy-changes`) → fold the old CSS under the `ART PACK` blocks.

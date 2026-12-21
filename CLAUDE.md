@@ -78,4 +78,4 @@ Rework of the Spixi MAUI app's WebView frontend: 29 HTML pages → 9 flow shells
 - Apple, owed: `imgurl`, `fixb6`, `imgurlfix`, `train3`, `mediagate`, `mediagate2`, `memlean`, `train4`; I-DEV of `s1devscreen`; kick and ban; P-EXIF.
 - ★ Size rule, every batch: `node scripts/size-check.mjs --base origin/redesign/frontend --head HEAD` must PASS.
 - The Mac ships in v0.9.30 (#1464). Merged, Mac walk owed: `macfix2` (share, password store, Scan QR). Tab: after the launch.
-- Last merges: `fixb8` (45): `docs/handoff-2026-12-15-fixb8.md` · `s1devscreen` (46): `docs/handoff-2026-12-15-s1devscreen.md` · `macfix2` (48): `docs/handoff-2026-12-17-macfix2.md`.
+- TEST build, NOT merged (ruling 2600): `artbuild`: `docs/handoff-2026-12-21-artbuild.md`. Last merges: pull requests 46, 48, 49: `docs/handoff-*`.

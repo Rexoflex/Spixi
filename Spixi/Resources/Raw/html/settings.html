@@ -7260,7 +7260,7 @@ button.c-bubble__linkpreview { cursor: pointer; -webkit-tap-highlight-color: tra
     --surface-action-default: var(--chat-accent);
     --icon-action-default: var(--chat-accent-ink);
   }
-  .c-bubble-row[data-direction="sent"] .c-voice__bar { background: color-mix(in srgb, var(--text-bubble-sent) 25%, var(--surface-bubble-sent)); }   /* #46 r1 m2: 25 % (was 42 %) — played vs unplayed ≥ 3.12 : 1 on every sent colour, both themes */
+  .c-bubble-row[data-direction="sent"] .c-voice__bar { background: color-mix(in srgb, var(--text-bubble-sent) 25%, var(--surface-bubble-sent)); }   /* #46 r1 m2: 25 % (was 42 %) — played vs unplayed ≥ 2.99 : 1 on every sent colour, both themes */
   /* #46 r1 m3: in LIGHT the unread badge is the accent 15 % deeper — ≥ 4 : 1 against the played grey disc on every sent colour
      (the plain accent fell to 2.96 on Ocean / Dusk / orange; the #46 picks r2 MINOR-3 rule exists to make "not yet played" stand out) */
   :root:not([data-theme="dark"]) .c-bubble-row[data-direction="received"] .c-voice__who[data-tone="accent"] .c-voice__badge { background: color-mix(in srgb, var(--chat-accent) 85%, #000000); }   /* sanctioned: a deeper step of the accent */
@@ -7681,7 +7681,7 @@ button.c-bubble__linkpreview { cursor: pointer; -webkit-tap-highlight-color: tra
    of that one and read cramped. ★ #560 (Damir, screenshots 2026-08-25) REVERSES
    both halves of that ruling: the capped 5-row INNER scroller was the "weird" he
    flagged (scroll-inside-scroll on touch, the CTA detached from the pick), and
-   the list now wears the DIRECTORY CARD — byte-parity with .c-contacts__list
+   the list now wears the DIRECTORY CARD — shape parity with .c-contacts__list
    (#149③ anti-drift). Full-length list, the PAGE scrolls, the CTA below goes
    STICKY so it stays reachable. The keyboard case is served by order (amount is
    on top and W-k drops the keyboard on Enter), not by a cap. */

@@ -162,7 +162,7 @@ Nothing is sent in this card.
 
 1. Contacts › Add contact. Look at the sheet, then "Enter or paste a Spixi address".
    You should see: The two signs of the sheet are violet-blue tiles. The address field stands on a glass card and can be seen well. The two choices of the sheet are glass cards too.
-2. Contacts (or New chat): look at the list. Then Create group, choose two contacts, Next. Create nothing; go back.
+2. Account › Contacts: look at the list and go back. Then Chats › New chat › Create group, choose two contacts, Next. Create nothing; go back.
    You should see: The list and the cards of New group are the same glass. The switch "Blind group" is off and its edge can be seen well.
 3. Apps › Add app › Paste link. Type `abc` and add it.
    You should see: The three tiles are glass. The chosen tile has a blue ring. The error text shows and goes when you type.

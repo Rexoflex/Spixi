@@ -3391,7 +3391,7 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   background: rgba(255, 255, 255, .55);
 }
 :root:not([data-desktop]) .c-rating-nudge, :root[data-desktop] .c-rating-nudge { padding-top: 0; }
-/* two classes: .rn-illo (illo.css, later in the page) sets the same properties */
+/* two classes: .rn-illo comes later */
 .c-rating-nudge .c-rating-nudge__illo {
   width: calc(100% + 2 * var(--spacing-24));
   max-width: none;
@@ -5143,12 +5143,13 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
 /* ART PACK: end */
 
 /* ★ ART PACK ADD-ON N1: the cards and the list of Contacts and New group, and the two choices of the Add contact sheet: the glass of the Account groups */
-.c-contacts__group, .c-contacts__list, .c-contacts-group .c-contacts__group, .c-contacts-addsheet__item {
+.c-contacts__group:not(.c-contacts-pending__hero), .c-contacts__list, .c-contacts-addsheet__item {
   background: radial-gradient(420px 190px at 0 0, var(--nt-half-a), transparent), radial-gradient(400px 190px at 100% 100%, var(--nt-half-b), transparent), var(--nt-surface);
   box-shadow: inset 0 1px 0 var(--nt-top), var(--nt-shadow);
 }
 
 /* ★ ART PACK ADD-ON N3: a switch that is off has a clear edge */
+.c-contacts-group .c-contacts__group { --surface-settings-card: var(--nt-surface); }
 .c-contacts-group__switch:not([aria-checked='true']) { border-color: var(--switch-edge-off); }
 
 </style><!-- contacts picker/directory takeover (FAB + topbar Contacts) -->
@@ -6172,7 +6173,7 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
    of that one and read cramped. ★ #560 (Damir, screenshots 2026-08-25) REVERSES
    both halves of that ruling: the capped 5-row INNER scroller was the "weird" he
    flagged (scroll-inside-scroll on touch, the CTA detached from the pick), and
-   the list now wears the DIRECTORY CARD — byte-parity with .c-contacts__list
+   the list now wears the DIRECTORY CARD — shape parity with .c-contacts__list
    (#149③ anti-drift). Full-length list, the PAGE scrolls, the CTA below goes
    STICKY so it stays reachable. The keyboard case is served by order (amount is
    on top and W-k drops the keyboard on Enter), not by a cap. */
@@ -6726,7 +6727,7 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
    ★ F5-4 (#556) said FLAT; ★ #560 (Damir, screenshots 2026-08-25) SUPERSEDES it:
    "straight contacts list" meant THE DIRECTORY LOOK — the same card the Contacts
    screen uses (loop E-2 had flagged exactly this at source). The card returns,
-   BYTE-PARITY with .c-contacts__list (background / radius-16 / 4px inset /
+   SHAPE PARITY with .c-contacts__list (background / radius-16 / 4px inset /
    elevation-1 — the #149③ anti-drift rule: one grammar, verbatim). The real
    "extra paddings on the side" was the DOUBLE 16px — the takeover body AND the
    component both padded; the shell now zeroes the inner one (home.html). */
@@ -7311,7 +7312,7 @@ html:root .c-app-item[data-layout="grid"][data-pressfade]:hover .c-app-item__ope
 }
 .c-apps-explore__text { max-width: calc(100% - min(126.72px, 42%)); }
 .c-apps-explore__illo { position: absolute; right: clamp(-6px, 100vw - 346px, 0px); bottom: 0; z-index: 0; width: 100%; height: 90px; max-width: none; margin: 0; }
-html[data-landscape] .c-apps-explore__text { max-width: none; }   /* phone landscape hides the drawing: the one line gets its room */
+html[data-landscape] .c-apps-explore__text { max-width: none; }
 :root[data-desktop] .c-apps-explore { min-height: 80px; }
 :root[data-desktop] .c-apps-explore__illo { height: 80px; }
 /* the one response to a press: the fan opens a few degrees about its pivot, and closes on release */

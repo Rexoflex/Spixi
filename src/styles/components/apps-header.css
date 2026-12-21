@@ -132,7 +132,7 @@
 }
 .c-apps-explore__text { max-width: calc(100% - min(126.72px, 42%)); }
 .c-apps-explore__illo { position: absolute; right: clamp(-6px, 100vw - 346px, 0px); bottom: 0; z-index: 0; width: 100%; height: 90px; max-width: none; margin: 0; }
-html[data-landscape] .c-apps-explore__text { max-width: none; }   /* phone landscape hides the drawing: the one line gets its room */
+html[data-landscape] .c-apps-explore__text { max-width: none; }
 :root[data-desktop] .c-apps-explore { min-height: 80px; }
 :root[data-desktop] .c-apps-explore__illo { height: 80px; }
 /* the one response to a press: the fan opens a few degrees about its pivot, and closes on release */

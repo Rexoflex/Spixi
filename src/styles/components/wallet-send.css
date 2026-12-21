@@ -41,7 +41,7 @@
    ★ F5-4 (#556) said FLAT; ★ #560 (Damir, screenshots 2026-08-25) SUPERSEDES it:
    "straight contacts list" meant THE DIRECTORY LOOK — the same card the Contacts
    screen uses (loop E-2 had flagged exactly this at source). The card returns,
-   BYTE-PARITY with .c-contacts__list (background / radius-16 / 4px inset /
+   SHAPE PARITY with .c-contacts__list (background / radius-16 / 4px inset /
    elevation-1 — the #149③ anti-drift rule: one grammar, verbatim). The real
    "extra paddings on the side" was the DOUBLE 16px — the takeover body AND the
    component both padded; the shell now zeroes the inner one (home.html). */

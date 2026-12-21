@@ -2062,7 +2062,7 @@
      on card surfaces in both modes; the on-action knob ink goes near-black in
      dark). Dedicated pair per mode; ON track stays --surface-action-default. */
   --switch-track-off: var(--neutral-200);
-  --switch-edge-off: #8b919c;   /* the edge of a switch that is off: 3 : 1 on the card */
+  --switch-edge-off: #8a909b;   /* the edge of a switch that is off: 3 : 1 on the card and on its corner tints */
   --switch-knob: var(--neutral-10);
 
   /* input ON A CARD (#150③): --surface-input === --surface-card in BOTH modes

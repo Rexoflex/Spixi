@@ -3,7 +3,7 @@
 ## 0 · State
 - `work/artbuild` on `redesign/frontend` @ `21ae6df7` (pull request 49, applockoff). DECISIONS #2631–#2638 · L419–L420 · no packet. **A TEST build (ruling 2600): not merged before the walk; the walk starts after the walk of `applockoff` is booked (ruling 2601).**
 - Numbers: @@NUM@@
-- Size: app C# +0 (65,832), switches 67, `src/**` +545 code lines (the pack and the few lines of § 2). C# UNCOMPILED: none.
+- Size: app C# +0 (65,832), switches 67, `src/**` +560 code lines (the pack and the few lines of § 2). C# UNCOMPILED: none.
 
 ## 1 · What is in
 | Item | Files | Row |
@@ -19,6 +19,7 @@
 - The rating drawing fills its sheet (`.c-rating-nudge .c-rating-nudge__illo`: the later `.rn-illo` rule of `illo.css` won over the pack's rule on a phone).
 - The half-strength tints are written out as tokens (`--nt-half-a/-b`; the same repair and the same values as repair 1 of the add-on, made before it came; the app tiles use the half tints as the add-on does, were 60 %): `color-mix()` left the cards without a ground on iOS 15 and old Android WebViews.
 - The bin of the recording bar has its own pressed, hover and focus colours (the old light ones hid the white sign); the text of the banner keeps its room in phone landscape; two hover rules ask for `pointer: fine` too.
+- Add-on, N1: the hero of a pending contact (Contact details) is left out of the rule, because that screen does not change; the photo rings of New group take the new surface. N3: the light edge is #8a909b (the add-on: #8b919c, 2.99 : 1 on the corner tint).
 - The marker comments are `/* ART PACK: begin */` … `/* ART PACK: end */` without a star or a date, and two comments are shorter: size rule R2 (41 history markers, max 5). **Do not run the pack's `apply.mjs` a second time on this tree** (it looks for its own markers). The add-on's blocks have their own marker (`ART PACK ADD-ON N1` / `N3`); a second run of `addon.mjs` changes nothing.
 
 ## 3 · Pins: old look → new look (the behaviour clauses are unchanged)
@@ -31,6 +32,7 @@
 | `s17/c-appearance` | the Auto colours; Contours smooth, closed, 0.9 px, up to 220 px wide, ≤ 23 KB (was 18); **new row**: level 0 is off |
 | `s18/c-addsheet` | the family tiles; **new row** `glyphReads` ≥ 3 : 1 |
 | `s18/d-new-group` | the glass on the hero, members and blind cards; new inside: the edge of an OFF switch ≥ 3 : 1 in both themes, here and on the settings switch |
+| smoke, #560 | Send and Receive hold the flat card, Contacts the glass; the same radius and inset on all three |
 | `s18/a-add-app` | the glass at rest on the three tiles and the field |
 | `s19/r-apps-grid-hover`, `s20/r-apps-run` | the glass tile, 14 px above and 12 at the sides, the quiet run button; new inside: its ink ≥ 3 : 1. Narrower: the hover step ≥ 1.1 : 1 holds on the body, ≥ 1.08 at the two corner points |
 | `s19/r-dark-bubbles`, `s20/r-dark-grounds`, `s20g/c-n1`, `photo1b/g-tokens`, `s4/fix4` | the new values (light too in `g-tokens`: Aurora, Spixi, Meadow, Ocean); "seven bubbles" and "more saturated than A" go. `s4/fix4` is not in the pack's list: the same cause |

@@ -2,7 +2,7 @@
  *   node scripts/pins-citools/breaks-a.mjs
  * The pin module runs over a temp root that holds only the two files it reads (scripts/run-csh.mjs, redesign-ci.yml). A
  * CONTROL runs first on the unedited copies (0 red). Then ONE replacement per break (`find` stands exactly once); PASS = the
- * red rows are exactly `red` and the red row's text holds `says` (the reason). The tree itself is never written.
+ * red rows are exactly `red` and the first red row's text holds `says` (the reason). The tree itself is never written.
  * LIMITS: the break set is the one written here; a regression nobody wrote here is not covered. */
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -14,9 +14,10 @@ const tree = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const CSH = 'scripts/run-csh.mjs', YML = '.github/workflows/redesign-ci.yml';
 const BREAKS = [
   { id: 'e1', file: CSH, why: 'the old print-then-exit: the process ends before the pipe took the whole output', find: 'process.exitCode = main();', replace: 'process.exit(main());',
-    red: ['a1'], says: '✗ line false, sum line false, exit 1' },
+    red: ['a1', 'a3'], says: '✗ line false, sum line false, exit 1' },
   { id: 'e2', file: CSH, why: 'the default child buffer (1 MiB)', find: ', maxBuffer: 1 << 28', replace: '', red: ['a2'], says: '✗ line false, sum line false, exit 1' },
-  { id: 'e3', file: CSH, why: 'a run with no sum line exits 0', find: "out.slice(-2000)); return 1; }", replace: "out.slice(-2000)); return 0; }", red: ['a3'], says: '"noSum":false' },
+  { id: 'e3', file: CSH, why: 'a run with no sum line exits 0', find: "out.slice(-2000)); return 1; }", replace: "out.slice(-2000)); return 0; }", red: ['a3'], says: '"noSumCode":false,"noSumWhole":true' },
+  { id: 'e3x', file: CSH, why: 'the old exit in the no-sum branch only: a long build error is cut', find: "out.slice(-2000)); return 1; }", replace: "out.slice(-2000)); process.exit(1); }", red: ['a3'], says: '"noSumCode":true,"noSumWhole":false' },
   { id: 'e4', file: CSH, why: 'a missing Ixian-Core exits 1', find: "(check it out beside the Spixi repo). This gate is NOT passed.'); return 3; }", replace: "(check it out beside the Spixi repo). This gate is NOT passed.'); return 1; }",
     red: ['a3'], says: '"noCore":false' },
   { id: 'n1', file: YML, why: 'the annotations hold the last 5 lines only', find: '            if [ "$f" = "csh" ]; then grep', replace: '            if false; then grep', red: ['a4'], says: '"named":false,"summary":true' },

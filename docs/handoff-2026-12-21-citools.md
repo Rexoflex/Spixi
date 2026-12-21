@@ -14,7 +14,7 @@
 ## 2 · Other than the prompt
 - A second cut was found and closed: `spawnSync`'s default child buffer (1 MiB).
 - Of the two break kits the prompt names, only `pins-fixb7/breaks-a.mjs` covers the store link check; `breaks-c.mjs` covers the push row. Both run through `run-csh.mjs`, so both ran.
-- The annotations hold 10 lines per step (as before): the sum line, then 9 failed tests; the job summary holds up to 200.
+- The annotations hold the sum line and the first 4 failed tests (GitHub shows 10 per step, for all logs together); the job summary holds up to 200.
 
 ## 3 · R4 — what a later clean-up removes
 Nothing with a switch or a fallback. `scripts/pins-citools/` lives as long as `run-csh.mjs`; `CITOOLS_PIECES` of `d-ci.mjs` goes when row 17 gets a new base hash.
@@ -24,4 +24,5 @@ Nothing with a switch or a fallback. `scripts/pins-citools/` lives as long as `r
 
 ## 5 · Seen, not changed
 - `scripts/smoke-test.mjs` also ends with `process.exit()` right after its summary. It prints row by row over many minutes, so a pipe rarely holds more than its last lines, but the same fault is possible there with a slow reader. Outside this batch.
+- No test covers the ROOT level of `wipeKind`'s link check (a root that becomes a link inside `wipeKind`); on the base too, found by the round-1 reader. A test and a break `k3` for a later batch.
 - To repeat the other listing order on Linux: `TMPDIR=/dev/shm/<folder> node scripts/run-csh.mjs`.

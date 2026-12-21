@@ -160,8 +160,8 @@ jobs:
     # last 5 lines of that step's log (passing rows left out), at most 10 annotations per step. Nothing is published for
     # a passing step. A clean smoke run prints no FAILED: block; after a log that was CUT, the last 5 lines can be
     # any rows the smoke had just printed.
-    # For the CSH step the sum line and the failed test lines (✗) come first, and the job summary gets the sum line and
-    # the first 200 failed test lines.
+    # For the CSH step the sum line and the first 4 failed test lines (✗) come first (GitHub shows 10 annotations of one
+    # step, and the logs after it need theirs); the job summary gets the sum line and the first 200 failed test lines.
     - name: Publish failure details as annotations
       if: ${{ failure() || cancelled() }}
       working-directory: .
@@ -180,7 +180,7 @@ jobs:
           if [ "$o" != "failure" ] && [ "$o" != "cancelled" ]; then return 0; fi
           if [ ! -f "$f.log" ]; then echo "::error title=$f ($o)::the step ended as $o and wrote no log"; return 0; fi
           {
-            if [ "$f" = "csh" ]; then grep -aE '^CSH pass=' "$f.log" || true; grep -aE '^[[:space:]]*✗' "$f.log" || true; fi
+            if [ "$f" = "csh" ]; then grep -aE '^CSH pass=' "$f.log" || true; { grep -aE '^[[:space:]]*✗' "$f.log" | head -n 4; } || true; fi
             awk '/^FAILED:/ { b = 1; next } /^KNOWN pre-exister\(s\) ABSENT/ { b = 1 } b && NF' "$f.log" || true
             tail -n 5 "$f.log" | grep -vE '^[[:space:]]*✓|^FAILED:$' || true
           } | awk 'NF && !seen[$0]++' | head -n 10 > "$f.annotations" || true

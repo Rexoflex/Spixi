@@ -5,9 +5,10 @@
  * first, as the slow side of `| tee` in CI, or a file. No .NET SDK is needed.
  *   a1 more than 200 KB of test lines, one ✗ near the end: the reader gets every byte, the ✗ line and the sum line, exit 1
  *   a2 more than 2 MB (to a file): whole, exit 1 (spawnSync's default buffer is 1 MiB)
- *   a3 the other exits through the same slow pipe: 0 = no failed test, 1 = no sum line, 3 = no SDK, 3 = no Ixian-Core
+ *   a3 the other exits through the same slow pipe: 0 = no failed test, 1 = no sum line (more than 200 KB of build errors, whole),
+ *      3 = no SDK, 3 = no Ixian-Core
  *   a4 the run block of the step "Publish failure details as annotations", cut out of redesign-ci.yml and run by bash over a
- *      csh.log with 12 failed tests: the first annotation is the sum line, then the ✗ lines, 10 at most; the job summary has
+ *      csh.log with 12 failed tests: the first annotation is the sum line, then the first 4 ✗ lines; the job summary has
  *      the sum line and all 12; a step that passed gets neither
  * Deliberate breaks: scripts/pins-citools/breaks-a.mjs.
  * LIMITS: Linux and macOS (`sh`, a FIFO pipe, an executable stand-in); on Windows, where Node writes to a pipe before it goes
@@ -22,7 +23,7 @@ export default async function ({ ok, root, readFileSync, join }) {
   const A1 = T + 'a1 run-csh.mjs through a pipe with a slow reader: a test output over 200 KB arrives whole, with its ✗ line and its sum line, exit 1';
   const A2 = T + 'a2 run-csh.mjs: a test output over 2 MB is not cut by the child buffer, exit 1';
   const A3 = T + 'a3 run-csh.mjs through a slow pipe: exit 0 with no failed test, 1 with no sum line, 3 with no SDK, 3 with no Ixian-Core, each with its own line';
-  const A4 = T + 'a4 the annotation step of redesign-ci.yml, run by bash over a csh.log with 12 failed tests: the sum line first, then the ✗ lines (10 annotations); the job summary has all 12';
+  const A4 = T + 'a4 the annotation step of redesign-ci.yml, run by bash over a csh.log with 12 failed tests: the sum line first, then the first 4 ✗ lines; the job summary has all 12';
   if (process.platform === 'win32') { for (const r of [A1, A2, A3, A4]) ok(true, r + ' — SKIPPED on win32'); return; }
 
   const top = mkdtempSync(join(tmpdir(), 'citools-a-'));
@@ -65,11 +66,12 @@ export default async function ({ ok, root, readFileSync, join }) {
     const a2 = whole(run(l2.join('\n') + '\n', { toFile: true }), l2, 2 * 1024 * 1024);
     ok(a2.pass, A2 + a2.note);
 
-    const green = run('  ✓ MadeTests.one\nCSH pass=1 fail=0\n'), none = run('Made.cs(1,1): error CS1002: ; expected\n');
+    const green = run('  ✓ MadeTests.one\nCSH pass=1 fail=0\n'), errors = Array.from({ length: 4000 }, (_, i) => 'Made.cs(' + i + ',1): error CS1002: ; expected ' + 'x'.repeat(30)).join('\n') + '\n', none = run(errors);
     const noSdk = run('', { noSdk: '1' }), noCore = run('', { tree: 'no-core' });
     const a3 = {
       green: green.code === '0' && green.out === SDK + '  ✓ MadeTests.one\nCSH pass=1 fail=0\n',
-      noSum: none.code === '1' && none.out.startsWith(SDK + 'Made.cs(1,1): error CS1002: ; expected\nrun-csh: the harness did not run (build error?)\n'),
+      noSumCode: none.code === '1',
+      noSumWhole: errors.length > 200 * 1024 && none.out === SDK + errors + 'run-csh: the harness did not run (build error?)\n' + errors.slice(-2000) + '\n',
       noSdk: noSdk.code === '3' && /^run-csh: SKIPPED — no \.NET SDK on PATH .*\n$/.test(noSdk.out),
       noCore: noCore.code === '3' && noCore.out.startsWith(SDK + 'run-csh: SKIPPED — Ixian-Core not found at ') && noCore.out.endsWith('This gate is NOT passed.\n'),
     };
@@ -97,7 +99,7 @@ export default async function ({ ok, root, readFileSync, join }) {
       block: block.includes('publish csh "$O_CSH"'),
       exit: red.status === 0 && fine.status === 0,
       sumFirst: red.notes[0] === '::error title=csh (failure)::CSH pass=16 fail=12',
-      named: red.notes.length === 10 && red.notes.slice(1).every((n, i) => n === '::error title=csh (failure)::' + bad[i].replace('%', '%25')),
+      named: red.notes.length === 5 && red.notes.slice(1).every((n, i) => n === '::error title=csh (failure)::' + bad[i].replace('%', '%25')),
       summary: ['CSH pass=16 fail=12', ...bad].every((l) => red.summary.filter((x) => x === l).length === 1) && !red.summary.some((l) => l.includes('✓')),
       quiet: fine.notes.length === 0 && fine.summary.join('') === '',
     };

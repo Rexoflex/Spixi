@@ -92,12 +92,12 @@ const KNOWN_COMMENT = ['    # a passing step. A clean smoke run prints no FAILED
 const BASE_KNOWN_COMMENT = ['    # a passing step. The 2 KNOWN rows are not in the FAILED: block; after a log that was CUT, the last 5 lines can be',
   '    # any rows the smoke had just printed, a KNOWN row included.', ''].join('\n');
 /* citools re-base (2026-12-21, after a look at the diff): the annotation step also publishes the CSH sum line and the failed test lines and writes them to the job
- * summary. Row 17 cuts the four EXACT pieces (each found once) before it hashes; any other change of the step is red here. What the pieces DO is executed by
+ * summary. Row 17 cuts the four EXACT pieces (each found once) before it hashes; any other change of the step but a piece's place is red here. What the pieces DO is executed by
  * scripts/pins-citools/a-csh-output.mjs. No step, key, action or permission moved. The base hash constant above is unchanged. */
 const CITOOLS_PIECES = [
-  ['    # For the CSH step the sum line and the failed test lines (✗) come first, and the job summary gets the sum line and',
-    '    # the first 200 failed test lines.', ''].join('\n'),
-  ['            if [ "$f" = "csh" ]; then grep -aE \'^CSH pass=\' "$f.log" || true; grep -aE \'^[[:space:]]*✗\' "$f.log" || true; fi', ''].join('\n'),
+  ['    # For the CSH step the sum line and the first 4 failed test lines (✗) come first (GitHub shows 10 annotations of one',
+    '    # step, and the logs after it need theirs); the job summary gets the sum line and the first 200 failed test lines.', ''].join('\n'),
+  ['            if [ "$f" = "csh" ]; then grep -aE \'^CSH pass=\' "$f.log" || true; { grep -aE \'^[[:space:]]*✗\' "$f.log" | head -n 4; } || true; fi', ''].join('\n'),
   ['        summary() {   # $1 = the log\'s name, $2 = the outcome of the step that wrote it: its sum line and its failed lines',
     '          if [ "$2" != "failure" ] && [ "$2" != "cancelled" ]; then return 0; fi',
     '          if [ ! -f "$1.log" ]; then return 0; fi',

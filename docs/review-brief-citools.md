@@ -15,4 +15,7 @@ No change under `Spixi/` or `src/` · `scripts/smoke-test.mjs` ends with `proces
 visibly on Windows · 10 annotations per step, as before · a gap of a class that a pin's head states is a NIT.
 
 ## 3 · Verdict
-Open.
+Open (round 2).
+| Round | Readers | Result |
+|---|---|---|
+| 1 | Fable 5.2 (`StoreRecheckTests.cs`) · Opus (the rest) | Fable CLEAN, 1 NIT (on the base too: no test of the ROOT level of `wipeKind`'s link check; recorded, handoff § 5). Opus 0 MAJOR, 1 MINOR (ten CSH annotations could push out those of the logs after it: 4 failed tests now, the summary has the rest), 4 NIT (a long build error had no row: a3 now, break e3x; the d-ci comment; a byte count of row 2621; the numbers owed) |

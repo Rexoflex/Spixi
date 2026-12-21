@@ -8,7 +8,7 @@ Batch `artbuild` (`work/artbuild` on the merge of pull request 49, `21ae6df7`; r
 
 ★ Windows = Visual Studio and **Ctrl+F5**, never `dotnet build`. After a close, **wait 5 seconds** before the next start. The label texts are the English ones.
 
-A matter of taste is a note, not a Fail: write what you do not like in the note. **Not in this build** (the second batch): the format bar that opens on a selection, cards above the search on Windows, a tip that closes smoothly, the new title of welcome slide 2.
+A matter of taste is a note, not a Fail: write what you do not like in the note. **Not in this build** (the second batch): the format bar that opens on a selection, cards above the search on Windows, a tip that closes smoothly, the new title of welcome slide 2, the glass on the contact lists of Send and Receive.
 
 One card is open at a time. Do each numbered step, compare with the blue line, tap the number to tick it. Then mark the card: it opens the next one. At the end press **Copy results** and paste them in the main chat. Windows + Android first, then iPhone + Mac.
 

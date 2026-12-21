@@ -14,12 +14,15 @@ cards stand below the search; `overlay.js` counts `[href]`) · the call screens 
 that its head states is a NIT · the two size limits are a point for Damir.
 
 ## 3 · Verdict
-**Not CLEAN at round 3**, the last round that the prompt permits. The findings of round 3 are fixed; no reader has read that fix.
+**CLEAN at round 4.** The prompt permits three rounds; Damir permitted the fourth in the session (2026-12-21, 23:26 local), because add-on 3 came after round 2.
 | Round | Readers | Result |
 |---|---|---|
 | 1 (the pack) | Fable 5.2 (security) · Opus (the rest) | Fable: no security fault; 1 MAJOR (a record: markers missing in `glass-card.css`), 2 MINOR, 1 NIT. Opus: 3 MAJOR (Contours could not be turned off; the rating drawing did not fill its sheet; `color-mix()` without a fallback), 11 MINOR, 1 NIT. All fixed |
 | 2 (the fix) | Fable 5.2 · Opus | both CLEAN: 0 MAJOR, 3 MINOR (fixed), NITs |
-| 3 (add-on 3, ordered by Damir during the session) | Fable 5.2 · Opus | 2 MAJOR: the smoke row #560 (Contacts against the lists of Send and Receive) and the pending hero of Contact details; 1 MINOR (a walk step), NITs. All fixed after the round |
+| 3 (add-on 3, ordered by Damir during the session) | Fable 5.2 · Opus | 2 MAJOR: the smoke row #560 (Contacts against the lists of Send and Receive) and the pending hero of Contact details; 1 MINOR (a walk step), NITs. All fixed |
+| 4 (the fix) | Opus | **CLEAN**: 0 MAJOR, 2 MINOR (one fixed: the walk and the handoff name the flat lists of Send and Receive; one recorded below), 4 NIT. After it only record and walk texts changed, no code |
 
 Recorded, not fixed (NIT): no pin holds the pressed, hover and focus colours of the recording bin · the `margin` part of the rating row in `b-illo` cannot see `margin-inline` ·
-`edgeRules` in `d-new-group` reads rule text · the Contours tile on light Aurora stands over the cap of #1351 (0.864).
+`edgeRules` in `d-new-group` reads rule text · the Contours tile on light Aurora stands over the cap of #1351 (0.864) ·
+played against unplayed voice bars read 2.99 : 1 on light Ocean (2.96 on the old Ocean colour: the old comment "≥ 3.12" was not true there; no pin measures it) · the photo-ring rule in `contacts-shell.css` stands
+under the N3 comment but belongs to N1 · the comment in `wallet-send.css` still lists the background and the elevation as equal · `pendingFlat` in `d-new-group` reads the background, not the shadow.

@@ -50,4 +50,4 @@ No page error, no request that leaves the page, no sideways scroll. The peek pla
 `docs/review-brief-artbuild.md` § 3.
 
 ## 6 · Next
-The walk (Damir) → his decision on the merge → the second batch (script and copy: `n-20261221-tips-script-changes`, `n-20261221-art-pack-copy-changes`) → fold the old CSS under the `ART PACK` blocks.
+The walk (Damir) → his decision on the merge → the second batch (the glass on the contact lists of Send and Receive; script and copy: `n-20261221-tips-script-changes`, `n-20261221-art-pack-copy-changes`) → fold the old CSS under the `ART PACK` blocks.

@@ -1484,8 +1484,8 @@
   --nt-surface: #ffffff;
   --nt-tint-a: #edf0ff;
   --nt-tint-b: #ffffff;
-  /* the tints at 50 % (row groups, forms) and 60 % (app tiles) over the surface, written out: color-mix() is too new for the oldest WebViews */
-  --nt-half-a: #f6f8ff; --nt-half-b: #ffffff; --nt-tile-a: #f4f6ff; --nt-tile-b: #ffffff;
+  /* half of each tint over the surface, written out: color-mix() is too new for the oldest WebViews */
+  --nt-half-a: #f6f8ff; --nt-half-b: #ffffff;
   --nt-top: rgba(255, 255, 255, .9);
   --nt-shadow: 0 10px 24px -14px rgba(48, 80, 189, .32), 0 1px 3px rgba(20, 24, 40, .06);
   --nt-strip-line: rgba(111, 132, 242, .18);
@@ -2062,6 +2062,7 @@
      on card surfaces in both modes; the on-action knob ink goes near-black in
      dark). Dedicated pair per mode; ON track stays --surface-action-default. */
   --switch-track-off: var(--neutral-200);
+  --switch-edge-off: #8b919c;   /* the edge of a switch that is off: 3 : 1 on the card */
   --switch-knob: var(--neutral-10);
 
   /* input ON A CARD (#150③): --surface-input === --surface-card in BOTH modes
@@ -2156,6 +2157,7 @@
 
   /* switch control — dark pair (#148) */
   --switch-track-off: var(--neutral-500);
+  --switch-edge-off: #7b818f;   /* the edge of a switch that is off: 3 : 1 on the card */
   --switch-knob: var(--neutral-100);
 
   /* input on a card — dark (#150③): deeper than the neutral-800 card = inset */
@@ -2364,7 +2366,7 @@
   --nt-surface: #1b1e27;
   --nt-tint-a: #283050;
   --nt-tint-b: #2c2645;
-  --nt-half-a: #22273c; --nt-half-b: #242236; --nt-tile-a: #232940; --nt-tile-b: #252339;
+  --nt-half-a: #22273c; --nt-half-b: #242236;
   --nt-top: rgba(255, 255, 255, .09);
   --nt-shadow: 0 12px 26px -14px rgba(0, 0, 0, .7), 0 1px 2px rgba(0, 0, 0, .3);
   --nt-strip-line: rgba(255, 255, 255, .08);
@@ -2501,8 +2503,8 @@
   --chat-pattern-ink: #3A572F;
   --chat-pattern-alpha-1: 0.08192;   /* ★ photo1b (#1644 Calmer 2): the pattern follows the step (was the light default 0.1024) */
   --surface-select-row-gap: #BBD1BA;   /* #46 r1 B-m1: the band over the green's middle stop (ring 4.34:1) */
-  --surface-bubble-sent: #3A755B;   /* ★ S17 C v3 (Damir 21:50): this canvas's OWN flat bubble (Auto) */
-  --gradient-bubble-sent: #3A755B;
+  --surface-bubble-sent: #277858;   /* ★ S17 C v3 (Damir 21:50): this canvas's OWN flat bubble (Auto) */
+  --gradient-bubble-sent: #277858;
   --surface-card-sent: #EBF1EF;
   --outline-card-sent: rgba(58, 117, 91, 0.18);
   --outline-card-sent-selected: rgba(58, 117, 91, 0.45);
@@ -2521,11 +2523,11 @@
   --chat-pattern-ink: #233B60;
   --chat-pattern-alpha-1: 0.09216;   /* ★ photo1b (#1644 Calmer 1): the pattern follows the step (was the light default 0.1024) */
   --surface-select-row-gap: #AFC1E5;   /* the select-row band (16 %) made opaque over the middle stop #C7D6ED (Calmer 1; was #C5D6F1) — ring 3.85:1 */
-  --surface-bubble-sent: #3653AE;   /* ★ S17 C v3 (Damir 21:50): this canvas's OWN flat bubble (Auto) */
-  --gradient-bubble-sent: #3653AE;
-  --surface-card-sent: #EBEEF7;
-  --outline-card-sent: rgba(54, 83, 174, 0.18);
-  --outline-card-sent-selected: rgba(54, 83, 174, 0.45);
+  --surface-bubble-sent: #4455C2;   /* ★ S17 C v3 (Damir 21:50): this canvas's OWN flat bubble (Auto) */
+  --gradient-bubble-sent: #4455C2;
+  --surface-card-sent: #ECEEF9;
+  --outline-card-sent: rgba(68, 85, 194, 0.18);
+  --outline-card-sent-selected: rgba(68, 85, 194, 0.45);
   --text-bubble-sent-meta: var(--primary-50);
   --icon-bubble-delivered: var(--text-bubble-sent-meta);
 }
@@ -2599,11 +2601,11 @@
   --chat-pattern-ink: #C9DCF1;
   --chat-pattern-alpha-1: 0.0808;   /* ★ photo1b (#1644 Calmer 2): the pattern follows the step (was the dark default 0.101) */
   --surface-select-row-gap: #1E2D53;   /* ★ S20 D: the band over the S20 middle (was #1E3160). ★ S19 B: the band (22 %) made opaque over the middle of the new ground (was #233867) */
-  --surface-bubble-sent: #2D48A0;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
-  --gradient-bubble-sent: #2D48A0;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
-  --surface-card-sent: #212638;
-  --outline-card-sent: rgba(145, 157, 191, 0.22);
-  --outline-card-sent-selected: rgba(145, 157, 191, 0.55);
+  --surface-bubble-sent: #3A49B5;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
+  --gradient-bubble-sent: #3A49B5;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
+  --surface-card-sent: #212543;
+  --outline-card-sent: rgba(147, 155, 214, 0.22);
+  --outline-card-sent-selected: rgba(147, 155, 214, 0.55);
   --text-bubble-sent-meta: var(--primary-50);
   --icon-bubble-delivered: var(--text-bubble-sent-meta);
   --surface-bubble-received: #262A32;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
@@ -2689,11 +2691,11 @@
   --chat-pattern-tile-max: 0.8;   /* ★ #1351: the Background tiles on this ground (alpha × boost > 1, so the opacity clamp hid every step) — 20 % under the 1 they showed */
   --surface-select-row-gap: #6EA2D5;
   --outline-select-ring: #2B47A9;   /* ★ fixb2 #1614: the jumped-to row's ring, 2.61 → 3.05 : 1 on the gap (#3050BD, same hue). ★ photo1b (#1644): measured again on the Calmer 2 gap #6EA2D5 = 3.02 : 1 (≥ 3) — NOT re-set, the same #2B47A9 holds */
-  --surface-bubble-sent: #316366;   /* ★ S17 C v3 (Damir 21:50): this canvas's OWN flat bubble (Auto) */
-  --gradient-bubble-sent: #316366;
-  --surface-card-sent: #EAEFF0;
-  --outline-card-sent: rgba(49, 99, 102, 0.18);
-  --outline-card-sent-selected: rgba(49, 99, 102, 0.45);
+  --surface-bubble-sent: #7844BB;   /* ★ S17 C v3 (Damir 21:50): this canvas's OWN flat bubble (Auto) */
+  --gradient-bubble-sent: #7844BB;
+  --surface-card-sent: #F2ECF8;
+  --outline-card-sent: rgba(120, 68, 187, 0.18);
+  --outline-card-sent-selected: rgba(120, 68, 187, 0.45);
   --text-bubble-sent-meta: var(--primary-50);
   --icon-bubble-delivered: var(--text-bubble-sent-meta);
 }
@@ -2704,11 +2706,11 @@
   --chat-pattern-ink: #FFFFFF;
   --chat-pattern-alpha-1: 0.0808;   /* ★ photo1b (#1644 Calmer 2): the pattern follows the step (was the dark default 0.101) */
   --surface-select-row-gap: #1E315F;   /* ★ S20 D: the band over the S20 middle stop #000F3E (was #1D3570). ★ S19 B: the band (22 %) opaque over the new middle stop #041848 (was #233E7A; #264385) */
-  --surface-bubble-sent: #0D6269;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
-  --gradient-bubble-sent: #0D6269;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
-  --surface-card-sent: #1F2B2F;
-  --outline-card-sent: rgba(141, 167, 170, 0.22);
-  --outline-card-sent-selected: rgba(141, 167, 170, 0.55);
+  --surface-bubble-sent: #6931AC;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
+  --gradient-bubble-sent: #6931AC;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
+  --surface-card-sent: #2D1F41;
+  --outline-card-sent: rgba(173, 142, 209, 0.22);
+  --outline-card-sent-selected: rgba(173, 142, 209, 0.55);
   --text-bubble-sent-meta: var(--primary-50);
   --icon-bubble-delivered: var(--text-bubble-sent-meta);
   --surface-bubble-received: #262A32;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
@@ -2753,8 +2755,8 @@
   --chat-pattern-ink: #2C5566;
   --chat-pattern-alpha-1: 0.08192;   /* ★ photo1b (#1644 Calmer 2): the pattern follows the step (was the light default 0.1024) */
   --surface-select-row-gap: #B3CAEC;
-  --surface-bubble-sent: #3E7897;
-  --gradient-bubble-sent: #3E7897;
+  --surface-bubble-sent: #2979A0;
+  --gradient-bubble-sent: #2979A0;
   --surface-card-sent: #ECF2F5;
   --outline-card-sent: rgba(62, 120, 151, 0.18);
   --outline-card-sent-selected: rgba(62, 120, 151, 0.45);

@@ -1323,6 +1323,15 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 }
 /* ART PACK: end */
 
+/* ★ ART PACK ADD-ON N1: the cards and the list of Contacts and New group, and the two choices of the Add contact sheet: the glass of the Account groups */
+.c-contacts__group, .c-contacts__list, .c-contacts-group .c-contacts__group, .c-contacts-addsheet__item {
+  background: radial-gradient(420px 190px at 0 0, var(--nt-half-a), transparent), radial-gradient(400px 190px at 100% 100%, var(--nt-half-b), transparent), var(--nt-surface);
+  box-shadow: inset 0 1px 0 var(--nt-top), var(--nt-shadow);
+}
+
+/* ★ ART PACK ADD-ON N3: a switch that is off has a clear edge */
+.c-contacts-group__switch:not([aria-checked='true']) { border-color: var(--switch-edge-off); }
+
 </style>
 <style data-src="../styles/components/overlay.css">
 /* Overlay layer: scrim + c-sheet + c-modal (docs/overlays-spec.md, DECISIONS #56).

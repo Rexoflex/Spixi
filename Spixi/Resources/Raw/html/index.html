@@ -5142,6 +5142,15 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
 }
 /* ART PACK: end */
 
+/* ★ ART PACK ADD-ON N1: the cards and the list of Contacts and New group, and the two choices of the Add contact sheet: the glass of the Account groups */
+.c-contacts__group, .c-contacts__list, .c-contacts-group .c-contacts__group, .c-contacts-addsheet__item {
+  background: radial-gradient(420px 190px at 0 0, var(--nt-half-a), transparent), radial-gradient(400px 190px at 100% 100%, var(--nt-half-b), transparent), var(--nt-surface);
+  box-shadow: inset 0 1px 0 var(--nt-top), var(--nt-shadow);
+}
+
+/* ★ ART PACK ADD-ON N3: a switch that is off has a clear edge */
+.c-contacts-group__switch:not([aria-checked='true']) { border-color: var(--switch-edge-off); }
+
 </style><!-- contacts picker/directory takeover (FAB + topbar Contacts) -->
 <style data-src="../styles/components/subscreen-slide.css">
 /* ★ Session H — the in-shell subscreen slide (subscreen-slide.js; DECISIONS #707/#718)
@@ -7111,10 +7120,10 @@ html:root .c-app-item[data-layout="grid"][data-pressfade]:hover .c-app-item__ope
 /* ── the app tiles: the glass of the Account groups, the icon lifts, the play button is quiet with a solid sign ── */
 .c-app-item[data-layout="grid"] {
   border-radius: 20px; background-color: var(--nt-surface);
-  background-image: radial-gradient(300px 170px at 0 0, var(--nt-tile-a), transparent), radial-gradient(280px 170px at 100% 100%, var(--nt-tile-b), transparent);
+  background-image: radial-gradient(300px 170px at 0 0, var(--nt-half-a), transparent), radial-gradient(280px 170px at 100% 100%, var(--nt-half-b), transparent);
   box-shadow: inset 0 1px 0 var(--nt-top), var(--nt-shadow);
 }
-.c-app-item[data-layout="grid"] .c-app-item__open { gap: 10px; padding: 14px 14px 13px; }
+.c-app-item[data-layout="grid"] .c-app-item__open { gap: 10px; padding: 14px 12px 13px; }
 .c-app-item .c-app-icon { border-color: transparent; box-shadow: 0 8px 16px -8px rgba(20, 24, 60, .45), 0 1px 2px rgba(20, 24, 60, .14); }
 [data-theme="dark"] .c-app-item .c-app-icon { box-shadow: 0 0 0 1px rgba(255, 255, 255, .08), 0 10px 18px -8px rgba(0, 0, 0, .8); }
 /* the solid play sign: the shape of the same icon, without the hole */

@@ -985,3 +985,6 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
 /* air above the label of the next group: 12 → 24 px, so the label belongs to the card below it */
 .c-settings__groupwrap:not(:first-child) > .c-settings__label:first-child, .c-settings__group + .c-settings__label { margin-block-start: var(--spacing-12); }
 /* ART PACK: end */
+
+/* ★ ART PACK ADD-ON N3: a switch that is off has a clear edge */
+.c-settings__switch:not([aria-checked='true']) { border-color: var(--switch-edge-off); }

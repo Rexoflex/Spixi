@@ -225,7 +225,7 @@ export default async function (h) {
   const RUN = stripCode(raw('scripts/run-csh.mjs'));
   const runcsh = {
     path: /const ixiCore = join\(dir, '\.\.', '\.\.', '\.\.', 'Ixian-Core'\);/.test(RUN),
-    exit3: /if \(!existsSync\(ixiCore\)\) \{ console\.log\('run-csh: SKIPPED — Ixian-Core not found at ' \+ ixiCore \+ [^;]*\); process\.exit\(3\); \}/.test(RUN),
+    exit3: /if \(!existsSync\(ixiCore\)\) \{ console\.log\('run-csh: SKIPPED — Ixian-Core not found at ' \+ ixiCore \+ [^;]*\); return 3; \}[\s\S]*process\.exitCode = main\(\);\s*$/.test(RUN),
     beforeBuild: before(RUN, 'existsSync(ixiCore)', "spawnSync('dotnet', ['run'"),
   };
   ok(Object.values(runcsh).every(Boolean),

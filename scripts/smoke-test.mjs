@@ -2754,8 +2754,8 @@ console.log('settings.html — Account/Settings shell (#146 + #147 premium)');
       }
       return JSON.stringify(want, Object.keys(want).sort());
     };
-    /* ★ artbuild (ruling 2600, N1 of the add-on) RE-BASE: Damir picked the glass for the directory; the two wallet lists keep the flat card (a
-       question for him: the same glass there?). Shape parity stays on all three; the paint is held on each side, so a drift on any one is still red. */
+    /* ★ artbuild (ruling 2600, N1 of the add-on) RE-BASE: Damir picked the glass for the directory; the two wallet lists keep the flat card until
+       the second batch. Shape parity stays on all three; the paint is held on each side, so a drift on any one is still red. */
     const dir = JSON.parse(cardDecls('.c-contacts__list')), send = JSON.parse(cardDecls('.c-wallet-send__list'));
     ok(send.background === 'var(--surface-card)' && send['box-shadow'] === 'var(--elevation-1)' && send['border-radius'] === 'var(--radius-16)' && !!send.padding
       && cardDecls('.c-wallet-receive__contacts') === cardDecls('.c-wallet-send__list')

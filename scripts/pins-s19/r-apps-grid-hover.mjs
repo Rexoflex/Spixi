@@ -9,7 +9,8 @@
  *   · list rows unchanged: __open hovers --surface-interactive-hover, presses --surface-press-row / -hover, the wrapper paints
  *     nothing on hover.
  * ★ artbuild (ruling 2600) RE-BASE: at rest the card is the glass of the Account groups (--nt-surface with two corner tints; was --surface-neutral-02), 14 px inside it
- *   (was 12). Under the pointer the glass goes (background-image none) and the card pair paints. The visible floor (≥ 1.1 : 1) is measured from the surface of the glass (its body); the two corner tints are printed.
+ *   (was 12). Under the pointer the glass goes (background-image none) and the card pair paints. The visible floor (≥ 1.1 : 1) is measured from the surface of the glass (its body). NARROWER than on the flat card: the two corner points hold ≥ 1.05 (the dark blue
+ *   corner measures 1.06; the hover also drops the tint, so the corner changes its hue).
  * Deliberate breaks (S19 F7 report): the grid wrapper :hover rule deleted (gridHover fails) · the grid __open transparent
  * rule deleted (gridOpenClear fails) · the grid press rule deleted (gridPress fails). */
 import { aKit } from '../pins-s11/a-kit.mjs';
@@ -31,7 +32,7 @@ export default async function (h) {
     n.gridRest = win(grid, bg);
     n.gridOpenHover = win(gOpen, bg, { hover: true });
     r.gridHover = n.gridHover === 'var(--surface-card-hover)' && n.gridRest === 'var(--nt-surface)'
-      && /--nt-tint-a/.test(win(grid, 'background-image')) && win(grid, 'background-image', { hover: true }) === 'none';   /* ★ artbuild (ruling 2600) */
+      && /var\(--nt-tile-a\)/.test(win(grid, 'background-image')) && win(grid, 'background-image', { hover: true }) === 'none';   /* ★ artbuild (ruling 2600) */
     r.gridOpenClear = n.gridOpenHover === 'transparent';
     /* the pair must be a VISIBLE step on the grid card, both themes */
     const R = d.documentElement;
@@ -42,13 +43,13 @@ export default async function (h) {
     const step = {};
     for (const th of ['light', 'dark']) {
       R.setAttribute('data-theme', th);
-      /* ★ artbuild: the glass = the surface and the two tints at 60 % over it (was the flat --surface-neutral-02) */
-      const sf = hex(res('var(--nt-surface)')), glass = [sf, ...['--nt-tint-a', '--nt-tint-b'].map((t) => { const c = hex(res('var(' + t + ')')); return sf && c ? c.map((x, i) => x * 0.6 + sf[i] * 0.4) : null; })];
+      /* ★ artbuild: the glass = the surface and its two corner tints (was the flat --surface-neutral-02) */
+      const sf = hex(res('var(--nt-surface)')), glass = [sf, ...['--nt-tile-a', '--nt-tile-b'].map((t) => hex(res('var(' + t + ')')))];
       const card = glass.every(Boolean) ? sf : null, hov = hex(res('var(--surface-card-hover)')), pr = hex(res('var(--surface-card-pressed)'));
       step[th] = card && hov && pr ? { hover: +cr(card, hov).toFixed(3), pressed: +cr(card, pr).toFixed(3), tints: glass.slice(1).map((c) => +cr(c, hov).toFixed(3)) } : null;
     }
     n.step = step;
-    r.visible = ['light', 'dark'].every((th) => step[th] && step[th].hover >= 1.1 && step[th].pressed > step[th].hover);
+    r.visible = ['light', 'dark'].every((th) => step[th] && step[th].hover >= 1.1 && step[th].tints.every((x) => x >= 1.05) && step[th].pressed > step[th].hover);
     /* pressed */
     const pressRow = (wrap, open, attr) => {
       wrap.setAttribute(attr[0], attr[1]);

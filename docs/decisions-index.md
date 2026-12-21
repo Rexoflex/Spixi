@@ -886,5 +886,5 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2634 | The short code is a filled tile, the code block a panel (then against #1409). |
 | #2635 | The recording bar wears the sent colour (then against #1239 R1); the stopped time is white. |
 | #2636 | The page size limits: `index.html` 700 KB, `chat.html` 1,009 KB. |
-| #2637 | The pins follow the look: two rows retired, one new. |
+| #2637 | The pins follow the look: two rows retired, three new. |
 | #2638 | The banner, the cards above the search on the phone, the walk sheet (24 cards). |

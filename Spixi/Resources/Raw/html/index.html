@@ -3065,6 +3065,7 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
 }
 .c-glass-card__close:active { background: var(--surface-interactive-pressed); }
 
+/* ART PACK: begin */
 /* sanctioned-block: art of the polish batch: fixed colours of a drawing or of its family ramp */
 /* ── the hint cards: the same glass, the family tile, three lines ── */
 .c-glass-card:not([data-variant="update"]) {
@@ -3212,7 +3213,7 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
 :root:not([data-theme="dark"]) .c-glass-card:not([data-variant="update"]) { --glass-card-surface:#ffffff;--glass-card-tint-blue:#edf0ff;--glass-card-tint-violet:#ffffff;box-shadow:inset 0 0 0 1px rgba(111,132,242,.16),inset 0 1px 0 rgba(255,255,255,.9),0 10px 24px -14px rgba(48,80,189,.32); }
 .c-glass-card:not([data-variant="update"]) .c-glass-card__link { color: var(--text-action-default); }
 .c-glass-card:not([data-variant="update"]) .c-glass-card__link:active { color: var(--text-action-pressed); }
-@media (hover: hover) { .c-glass-card:not([data-variant="update"]) .c-glass-card__link:hover { color: var(--text-action-hover); } }
+@media (hover: hover) and (pointer: fine) { .c-glass-card:not([data-variant="update"]) .c-glass-card__link:hover { color: var(--text-action-hover); } }
 /* the peek at the lower right rises and blinks ONE time (::before = the same eyes, closed); decorative, no DOM */
 .c-glass-card[data-variant="update"] .c-glass-card__link { max-width: calc(100% - 76px); }
 .c-glass-card[data-variant="update"] .c-glass-card__body[class]::after {
@@ -3243,6 +3244,7 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   .c-glass-card[data-variant="update"][data-held] > .c-glass-card__art { opacity: 1; animation: gc-fall 16s linear infinite; }
 }
 @keyframes gc-fall { from { transform: none; } to { transform: translateY(120px); } }
+/* ART PACK: end */
 
 </style><!-- ★ S11 A (#1262): the update card + the hint cards (glass-card.js) -->
 <style data-src="../styles/components/backup-nudge.css">
@@ -3389,20 +3391,21 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   background: rgba(255, 255, 255, .55);
 }
 :root:not([data-desktop]) .c-rating-nudge, :root[data-desktop] .c-rating-nudge { padding-top: 0; }
-.c-rating-nudge__illo {
+/* two classes: .rn-illo (illo.css, later in the page) sets the same properties */
+.c-rating-nudge .c-rating-nudge__illo {
   width: calc(100% + 2 * var(--spacing-24));
   max-width: none;
   height: clamp(176px, 51.3vw, 216px);
   margin: 0 calc(-1 * var(--spacing-24));
   overflow: hidden;
 }
-@media (max-width: 359px) { .c-rating-nudge__illo { width: calc(100% + 2 * var(--spacing-16)); margin: 0 calc(-1 * var(--spacing-16)); height: 176px; } }
-:root[data-desktop] .c-rating-nudge__illo { width: calc(100% + 2 * var(--spacing-32)); margin: calc(-1 * var(--spacing-24)) calc(-1 * var(--spacing-32)) 0; height: 216px; }
-.c-rating-nudge__illo { background: linear-gradient(135deg, var(--wn-ground-a), var(--wn-ground-b)); }
+@media (max-width: 359px) { .c-rating-nudge .c-rating-nudge__illo { width: calc(100% + 2 * var(--spacing-16)); margin: 0 calc(-1 * var(--spacing-16)); height: 176px; } }
+:root[data-desktop] .c-rating-nudge .c-rating-nudge__illo { width: calc(100% + 2 * var(--spacing-32)); margin: calc(-1 * var(--spacing-24)) calc(-1 * var(--spacing-32)) 0; height: 216px; }
+.c-rating-nudge .c-rating-nudge__illo { background: linear-gradient(135deg, var(--wn-ground-a), var(--wn-ground-b)); }
 [data-theme="dark"] .c-rating-nudge__illo { box-shadow: 0 1px 0 rgba(255, 255, 255, .1); }
-.c-rating-nudge__illo { box-sizing: border-box; padding-top: 20px; height: calc(clamp(176px, 51.3vw, 216px) + 20px); }
-@media (max-width: 359px) { .c-rating-nudge__illo { height: 196px; } }
-:root[data-desktop] .c-rating-nudge__illo { height: 236px; }
+.c-rating-nudge .c-rating-nudge__illo { box-sizing: border-box; padding-top: 20px; height: calc(clamp(176px, 51.3vw, 216px) + 20px); }
+@media (max-width: 359px) { .c-rating-nudge .c-rating-nudge__illo { height: 196px; } }
+:root[data-desktop] .c-rating-nudge .c-rating-nudge__illo { height: 236px; }
 /* ART PACK: end */
 
 </style><!-- A5 (#302): store-rating prompt -->
@@ -5134,7 +5137,7 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
 .c-contacts-addsheet__item[data-kind='enter'] .c-contacts-addsheet__medallion { background: linear-gradient(150deg, #7d8cf4 0%, #9a70ea 100%); }
 /* ── the glass of the Account groups, half strength ── */
 .c-contacts-add__group {
-  background: radial-gradient(420px 190px at 0 0, color-mix(in srgb, var(--nt-tint-a) 50%, var(--nt-surface)), transparent), radial-gradient(400px 190px at 100% 100%, color-mix(in srgb, var(--nt-tint-b) 50%, var(--nt-surface)), transparent), var(--nt-surface);
+  background: radial-gradient(420px 190px at 0 0, var(--nt-half-a), transparent), radial-gradient(400px 190px at 100% 100%, var(--nt-half-b), transparent), var(--nt-surface);
   box-shadow: inset 0 1px 0 var(--nt-top), var(--nt-shadow);
 }
 /* ART PACK: end */
@@ -5967,7 +5970,7 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
 /* ART PACK: begin */
 /* ── the glass of the Account groups, half strength ── */
 .c-txsheet__card {
-  background: radial-gradient(420px 190px at 0 0, color-mix(in srgb, var(--nt-tint-a) 50%, var(--nt-surface)), transparent), radial-gradient(400px 190px at 100% 100%, color-mix(in srgb, var(--nt-tint-b) 50%, var(--nt-surface)), transparent), var(--nt-surface);
+  background: radial-gradient(420px 190px at 0 0, var(--nt-half-a), transparent), radial-gradient(400px 190px at 100% 100%, var(--nt-half-b), transparent), var(--nt-surface);
   box-shadow: inset 0 1px 0 var(--nt-top), var(--nt-shadow);
 }
 /* ART PACK: end */
@@ -7108,7 +7111,7 @@ html:root .c-app-item[data-layout="grid"][data-pressfade]:hover .c-app-item__ope
 /* ── the app tiles: the glass of the Account groups, the icon lifts, the play button is quiet with a solid sign ── */
 .c-app-item[data-layout="grid"] {
   border-radius: 20px; background-color: var(--nt-surface);
-  background-image: radial-gradient(300px 170px at 0 0, color-mix(in srgb, var(--nt-tint-a) 60%, var(--nt-surface)), transparent), radial-gradient(280px 170px at 100% 100%, color-mix(in srgb, var(--nt-tint-b) 60%, var(--nt-surface)), transparent);
+  background-image: radial-gradient(300px 170px at 0 0, var(--nt-tile-a), transparent), radial-gradient(280px 170px at 100% 100%, var(--nt-tile-b), transparent);
   box-shadow: inset 0 1px 0 var(--nt-top), var(--nt-shadow);
 }
 .c-app-item[data-layout="grid"] .c-app-item__open { gap: 10px; padding: 14px 14px 13px; }
@@ -7299,11 +7302,12 @@ html:root .c-app-item[data-layout="grid"][data-pressfade]:hover .c-app-item__ope
 }
 .c-apps-explore__text { max-width: calc(100% - min(126.72px, 42%)); }
 .c-apps-explore__illo { position: absolute; right: clamp(-6px, 100vw - 346px, 0px); bottom: 0; z-index: 0; width: 100%; height: 90px; max-width: none; margin: 0; }
+html[data-landscape] .c-apps-explore__text { max-width: none; }   /* phone landscape hides the drawing: the one line gets its room */
 :root[data-desktop] .c-apps-explore { min-height: 80px; }
 :root[data-desktop] .c-apps-explore__illo { height: 80px; }
 /* the one response to a press: the fan opens a few degrees about its pivot, and closes on release */
 .c-apps-explore:active, .c-apps-explore[data-pressed] { --fan: 1deg; }
-@media (hover: hover) { .c-apps-explore:hover { --fan: 1deg; } }
+@media (hover: hover) and (pointer: fine) { .c-apps-explore:hover { --fan: 1deg; } }
 .c-apps-explore [data-il-explore^="f"] { transform: rotate(calc(var(--fan, 0deg) * var(--n))); transition: transform .26s cubic-bezier(.2, .8, .3, 1); }
 .c-apps-explore [data-il-explore="f0"] { --n: .75; }
 .c-apps-explore [data-il-explore="f1"] { --n: -1.5; }
@@ -7512,7 +7516,7 @@ html:root .c-app-item[data-layout="grid"][data-pressfade]:hover .c-app-item__ope
 /* ART PACK: begin */
 /* ── the glass of the Account groups, half strength ── */
 .c-apps-add__method, .c-apps-add__field {
-  background: radial-gradient(420px 190px at 0 0, color-mix(in srgb, var(--nt-tint-a) 50%, var(--nt-surface)), transparent), radial-gradient(400px 190px at 100% 100%, color-mix(in srgb, var(--nt-tint-b) 50%, var(--nt-surface)), transparent), var(--nt-surface);
+  background: radial-gradient(420px 190px at 0 0, var(--nt-half-a), transparent), radial-gradient(400px 190px at 100% 100%, var(--nt-half-b), transparent), var(--nt-surface);
   box-shadow: inset 0 1px 0 var(--nt-top), var(--nt-shadow);
 }
 .c-apps-add__method { --_lift: var(--nt-shadow); box-shadow: inset 0 1px 0 var(--nt-top), var(--_lift); }   /* the lift under the pointer stays */

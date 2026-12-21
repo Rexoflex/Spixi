@@ -126,6 +126,7 @@
 }
 .c-glass-card__close:active { background: var(--surface-interactive-pressed); }
 
+/* ART PACK: begin */
 /* sanctioned-block: art of the polish batch: fixed colours of a drawing or of its family ramp */
 /* ── the hint cards: the same glass, the family tile, three lines ── */
 .c-glass-card:not([data-variant="update"]) {
@@ -273,7 +274,7 @@
 :root:not([data-theme="dark"]) .c-glass-card:not([data-variant="update"]) { --glass-card-surface:#ffffff;--glass-card-tint-blue:#edf0ff;--glass-card-tint-violet:#ffffff;box-shadow:inset 0 0 0 1px rgba(111,132,242,.16),inset 0 1px 0 rgba(255,255,255,.9),0 10px 24px -14px rgba(48,80,189,.32); }
 .c-glass-card:not([data-variant="update"]) .c-glass-card__link { color: var(--text-action-default); }
 .c-glass-card:not([data-variant="update"]) .c-glass-card__link:active { color: var(--text-action-pressed); }
-@media (hover: hover) { .c-glass-card:not([data-variant="update"]) .c-glass-card__link:hover { color: var(--text-action-hover); } }
+@media (hover: hover) and (pointer: fine) { .c-glass-card:not([data-variant="update"]) .c-glass-card__link:hover { color: var(--text-action-hover); } }
 /* the peek at the lower right rises and blinks ONE time (::before = the same eyes, closed); decorative, no DOM */
 .c-glass-card[data-variant="update"] .c-glass-card__link { max-width: calc(100% - 76px); }
 .c-glass-card[data-variant="update"] .c-glass-card__body[class]::after {
@@ -304,3 +305,4 @@
   .c-glass-card[data-variant="update"][data-held] > .c-glass-card__art { opacity: 1; animation: gc-fall 16s linear infinite; }
 }
 @keyframes gc-fall { from { transform: none; } to { transform: translateY(120px); } }
+/* ART PACK: end */

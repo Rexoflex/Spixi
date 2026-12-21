@@ -84,18 +84,19 @@
   background: rgba(255, 255, 255, .55);
 }
 :root:not([data-desktop]) .c-rating-nudge, :root[data-desktop] .c-rating-nudge { padding-top: 0; }
-.c-rating-nudge__illo {
+/* two classes: .rn-illo (illo.css, later in the page) sets the same properties */
+.c-rating-nudge .c-rating-nudge__illo {
   width: calc(100% + 2 * var(--spacing-24));
   max-width: none;
   height: clamp(176px, 51.3vw, 216px);
   margin: 0 calc(-1 * var(--spacing-24));
   overflow: hidden;
 }
-@media (max-width: 359px) { .c-rating-nudge__illo { width: calc(100% + 2 * var(--spacing-16)); margin: 0 calc(-1 * var(--spacing-16)); height: 176px; } }
-:root[data-desktop] .c-rating-nudge__illo { width: calc(100% + 2 * var(--spacing-32)); margin: calc(-1 * var(--spacing-24)) calc(-1 * var(--spacing-32)) 0; height: 216px; }
-.c-rating-nudge__illo { background: linear-gradient(135deg, var(--wn-ground-a), var(--wn-ground-b)); }
+@media (max-width: 359px) { .c-rating-nudge .c-rating-nudge__illo { width: calc(100% + 2 * var(--spacing-16)); margin: 0 calc(-1 * var(--spacing-16)); height: 176px; } }
+:root[data-desktop] .c-rating-nudge .c-rating-nudge__illo { width: calc(100% + 2 * var(--spacing-32)); margin: calc(-1 * var(--spacing-24)) calc(-1 * var(--spacing-32)) 0; height: 216px; }
+.c-rating-nudge .c-rating-nudge__illo { background: linear-gradient(135deg, var(--wn-ground-a), var(--wn-ground-b)); }
 [data-theme="dark"] .c-rating-nudge__illo { box-shadow: 0 1px 0 rgba(255, 255, 255, .1); }
-.c-rating-nudge__illo { box-sizing: border-box; padding-top: 20px; height: calc(clamp(176px, 51.3vw, 216px) + 20px); }
-@media (max-width: 359px) { .c-rating-nudge__illo { height: 196px; } }
-:root[data-desktop] .c-rating-nudge__illo { height: 236px; }
+.c-rating-nudge .c-rating-nudge__illo { box-sizing: border-box; padding-top: 20px; height: calc(clamp(176px, 51.3vw, 216px) + 20px); }
+@media (max-width: 359px) { .c-rating-nudge .c-rating-nudge__illo { height: 196px; } }
+:root[data-desktop] .c-rating-nudge .c-rating-nudge__illo { height: 236px; }
 /* ART PACK: end */

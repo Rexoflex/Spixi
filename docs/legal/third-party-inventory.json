@@ -209,19 +209,19 @@
       "in": "chat.html",
       "kind": "data-url",
       "sha256": "a81543b6648534410774c135c33510fb59c27b82d8596d417952bc0815438fa4",
-      "component": "spixi"
+      "component": "tabler-icons"
     },
     {
       "in": "chat.html",
       "kind": "data-url",
       "sha256": "4b24d64bfb6f272d531ed0f8844b83e46944f8c83631f40cf7e01743df6e59f0",
-      "component": "spixi"
+      "component": "tabler-icons"
     },
     {
       "in": "chat.html",
       "kind": "data-url",
       "sha256": "3ff1c8d43c75f26b0cde9fd3a9f8eec683126c2e96c609b185c4dfc8dd2d5385",
-      "component": "spixi"
+      "component": "tabler-icons"
     },
     {
       "in": "contributors.html",
@@ -365,7 +365,7 @@
       "in": "spixi.tokens.css",
       "kind": "data-url",
       "sha256": "601b1ea6717cbd428c4bdc1c67e2c36cf562c586d839a07457960ee058559964",
-      "component": "spixi"
+      "component": "tabler-icons"
     },
     {
       "in": "spixi.bundle.js",

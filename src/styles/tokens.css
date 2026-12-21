@@ -1484,6 +1484,8 @@
   --nt-surface: #ffffff;
   --nt-tint-a: #edf0ff;
   --nt-tint-b: #ffffff;
+  /* the tints at 50 % (row groups, forms) and 60 % (app tiles) over the surface, written out: color-mix() is too new for the oldest WebViews */
+  --nt-half-a: #f6f8ff; --nt-half-b: #ffffff; --nt-tile-a: #f4f6ff; --nt-tile-b: #ffffff;
   --nt-top: rgba(255, 255, 255, .9);
   --nt-shadow: 0 10px 24px -14px rgba(48, 80, 189, .32), 0 1px 3px rgba(20, 24, 40, .06);
   --nt-strip-line: rgba(111, 132, 242, .18);
@@ -2362,6 +2364,7 @@
   --nt-surface: #1b1e27;
   --nt-tint-a: #283050;
   --nt-tint-b: #2c2645;
+  --nt-half-a: #22273c; --nt-half-b: #242236; --nt-tile-a: #232940; --nt-tile-b: #252339;
   --nt-top: rgba(255, 255, 255, .09);
   --nt-shadow: 0 12px 26px -14px rgba(0, 0, 0, .7), 0 1px 2px rgba(0, 0, 0, .3);
   --nt-strip-line: rgba(255, 255, 255, .08);

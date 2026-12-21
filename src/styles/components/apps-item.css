@@ -143,7 +143,7 @@ html:root .c-app-item[data-layout="grid"][data-pressfade]:hover .c-app-item__ope
 /* ── the app tiles: the glass of the Account groups, the icon lifts, the play button is quiet with a solid sign ── */
 .c-app-item[data-layout="grid"] {
   border-radius: 20px; background-color: var(--nt-surface);
-  background-image: radial-gradient(300px 170px at 0 0, color-mix(in srgb, var(--nt-tint-a) 60%, var(--nt-surface)), transparent), radial-gradient(280px 170px at 100% 100%, color-mix(in srgb, var(--nt-tint-b) 60%, var(--nt-surface)), transparent);
+  background-image: radial-gradient(300px 170px at 0 0, var(--nt-tile-a), transparent), radial-gradient(280px 170px at 100% 100%, var(--nt-tile-b), transparent);
   box-shadow: inset 0 1px 0 var(--nt-top), var(--nt-shadow);
 }
 .c-app-item[data-layout="grid"] .c-app-item__open { gap: 10px; padding: 14px 14px 13px; }

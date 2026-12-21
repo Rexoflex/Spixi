@@ -559,6 +559,9 @@
 /* the recording bar: the colour of the bubble that the message becomes */
 .c-composer__rec { padding-inline: 6px 14px; gap: 10px; border-color: transparent; background: var(--surface-bubble-sent); box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 10px 22px -12px var(--surface-bubble-sent); --rec-wave-new: #fff; --rec-wave-mid: rgba(255,255,255,.86); --rec-wave-old: rgba(255,255,255,.62); --surface-composer-pill: var(--surface-bubble-sent); }
 .c-composer__rec-cancel { background-color: rgba(255,255,255,.16); color: #fff; }
+.c-composer__rec .c-composer__rec-cancel:active { background-color: rgba(255,255,255,.3); }
+.c-composer__rec .c-composer__rec-cancel:focus-visible { outline-color: #fff; }
+@media (hover: hover) and (pointer: fine) { .c-composer__rec .c-composer__rec-cancel:hover:not(:active) { background-color: rgba(255,255,255,.24); color: #fff; } }
 .c-composer__rec-dot { width: 9px; height: 9px; background: #ff5a6a; box-shadow: 0 0 0 5px rgba(255, 90, 106, .22); margin-inline: 4px; }
 .c-composer__rec[data-state="recording"] .c-composer__rec-dot { animation: rec-ring 1.4s var(--easing-standard) infinite; }
 @keyframes rec-ring { 0% { box-shadow: 0 0 0 0 rgba(255, 90, 106, .55); } 70%, 100% { box-shadow: 0 0 0 9px rgba(255, 90, 106, 0); } }
@@ -574,7 +577,7 @@
 @media (prefers-reduced-motion: reduce) { .c-composer__rec[data-state="recording"] .c-composer__rec-dot { animation: none; } }
 /* the last 5 seconds: the time turns to a white chip (a warning colour does not read on every bubble colour) · stopped: the wave and the dot go quiet */
 .c-composer .c-composer__rec[data-near] .c-composer__rec-time { background: #fff; color: var(--surface-bubble-sent); border-radius: 9px; padding: 1px 7px; margin-inline: -7px 0; }
-.c-composer .c-composer__rec[data-state="stopped"] .c-composer__rec-time { color: #fff; }   /* artbuild: 82 % white fell under 4.5 : 1 on seven sent colours (3.71 on pink) */
+.c-composer .c-composer__rec[data-state="stopped"] .c-composer__rec-time { color: #fff; }   /* artbuild: 82 % white fell under 4.5 : 1 on eight sent colours (3.71 on pink) */
 .c-composer .c-composer__rec[data-state="stopped"] .c-composer__rec-bar { background: rgba(255, 255, 255, .6); }
 .c-composer .c-composer__rec[data-state="stopped"] .c-composer__rec-dot { background: rgba(255, 255, 255, .6); }
 /* ART PACK: end */

@@ -13,7 +13,7 @@
  *   · showUrlError (bad link, then timeout) → the error line shows the text AND the alert-square-rounded glyph (S20H; was alert-small) (the glyph survives the
  *     text change), the input is aria-invalid + aria-describedby the line; typing clears all three;
  *   · setScannedData (setAddUrl) and showUrlError (setAddError) on a FRESH mount also open the field and select the tile.
- * ★ artbuild (ruling 2600) RE-BASE: at rest the three tiles and the link field wear the glass of the Account groups (--nt-tint-a / -b over --nt-surface; was the
+ * ★ artbuild (ruling 2600) RE-BASE: at rest the three tiles and the link field wear the glass of the Account groups (--nt-half-a / -b over --nt-surface; was the
  *   flat --surface-settings-card); hover (the card pair + the lift), press and every action are unchanged.
  * Deliberate breaks (#1359 report): Scan's hub 8 → 7 → the fill clause fails; the link tile's glyph 'link' → 'world' →
  * linkGlyph fails; the light hover back to the row-hover fill → hoverLifts fails; the Explore banner appended → the no-banner
@@ -37,7 +37,7 @@ export default async function (h) {
   const hubOf = (W, el) => { const m = fillOf(W, el).match(/var\(--disc-hub-(\d+)\)/); return m ? +m[1] : null; };
   const tokenVal = (W, name) => String(W.getComputedStyle(W.document.documentElement).getPropertyValue(name) || '').trim();
   const sameGlyph = (W, svg, name) => !!svg && svg.innerHTML === W.SpixiIcons.icon(name).innerHTML;
-  const glass = (W, el) => { const b = W.getComputedStyle(el).background; return /var\(--nt-tint-a\)/.test(b) && /var\(--nt-tint-b\)/.test(b) && /,\s*var\(--nt-surface\)\s*$/.test(b); };
+  const glass = (W, el) => { const b = W.getComputedStyle(el).background; return /var\(--nt-half-a\)/.test(b) && /var\(--nt-half-b\)/.test(b) && /,\s*var\(--nt-surface\)\s*$/.test(b); };
   const statics = (W, d, scope, groundEl) => {
     const add = scope.querySelector('.c-apps-add');
     const tiles = add ? [...add.querySelectorAll('.c-apps-add__methods > .c-apps-add__method')] : [];

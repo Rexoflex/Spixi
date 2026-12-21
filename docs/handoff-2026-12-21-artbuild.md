@@ -3,7 +3,7 @@
 ## 0 · State
 - `work/artbuild` on `redesign/frontend` @ `21ae6df7` (pull request 49, applockoff). DECISIONS #2631–#2638 · L419–L420 · no packet. **A TEST build (ruling 2600): not merged before the walk; the walk starts after the walk of `applockoff` is booked (ruling 2601).**
 - Numbers: @@NUM@@
-- Size: app C# +0 (65,832), switches 67, `src/**` +545 code lines (the pack; own lines beyond it: 0). C# UNCOMPILED: none.
+- Size: app C# +0 (65,832), switches 67, `src/**` +545 code lines (the pack and the few lines of § 2). C# UNCOMPILED: none.
 
 ## 1 · What is in
 | Item | Files | Row |
@@ -15,25 +15,29 @@
 
 ## 2 · Other than the pack
 - The time of a stopped recording is #fff (the pack: white at 82 %, under 4.5 : 1 on eight sent colours).
+- Contours: its opacity follows the level that is set (`--chat-pattern-opacity` × 1.25; the pack multiplied the constant alpha, so Background "None" still showed the rings).
+- The rating drawing fills its sheet (`.c-rating-nudge .c-rating-nudge__illo`: the later `.rn-illo` rule of `illo.css` won over the pack's rule on a phone).
+- The half-strength tints are written out as tokens (`--nt-half-a/-b` 50 %, `--nt-tile-a/-b` 60 %, the same colours): `color-mix()` left the cards without a ground on iOS 15 and old Android WebViews.
+- The bin of the recording bar has its own pressed, hover and focus colours (the old light ones hid the white sign); the text of the banner keeps its room in phone landscape; two hover rules ask for `pointer: fine` too.
 - The marker comments are `/* ART PACK: begin */` … `/* ART PACK: end */` without a star or a date, and two comments are shorter: size rule R2 (41 history markers, max 5). **Do not run the pack's `apply.mjs` a second time on this tree** (it looks for its own markers).
 
 ## 3 · Pins: old look → new look (the behaviour clauses are unchanged)
 | Module | Change |
 |---|---|
-| `s11/b-illo` | `explore` alone may have no id, then it must have no reference |
+| `s11/b-illo` | **new row**: the rating drawing is full-bleed; `explore` alone may have no id, then it must have no reference |
 | `s14/e-wallet` | wallet A = the new drawing (its own tokens, no twinkles); wallet B unchanged |
 | `s17/d-set` | **2 rows retired**: LESS SHINE, THE CALM CHEST (no gloss sheet and another backup drawing in the set); the held-after-entrance row stays |
 | `s17/k-sparkle-swap` | the rocket in 2 scenes, the coin in 4, twinkles 56 in 19 drawings; no sparkle and no broken reference as before |
-| `s17/c-appearance` | dark Auto colours; Contours smooth, closed, 0.9 px, up to 220 px wide, ≤ 23 KB (was 18) |
+| `s17/c-appearance` | dark Auto colours; Contours smooth, closed, 0.9 px, up to 220 px wide, ≤ 23 KB (was 18); **new row**: level 0 is off |
 | `s18/c-addsheet` | the family tiles; **new row** `glyphReads` ≥ 3 : 1 |
 | `s18/a-add-app` | the glass at rest on the three tiles and the field |
-| `s19/r-apps-grid-hover`, `s20/r-apps-run` | the glass tile, 14 px, the quiet run button; new inside: its ink ≥ 3 : 1 |
+| `s19/r-apps-grid-hover`, `s20/r-apps-run` | the glass tile, 14 px, the quiet run button; new inside: its ink ≥ 3 : 1. Narrower: the hover step ≥ 1.1 : 1 holds on the body, ≥ 1.05 at the two corner points |
 | `s19/r-dark-bubbles`, `s20/r-dark-grounds`, `s20g/c-n1`, `photo1b/g-tokens`, `s4/fix4` | the new dark values; "seven bubbles" and "more saturated than A" go. `s4/fix4` is not in the pack's list: the same cause |
 | `s20/r-notice-card` | the glass is measured on all three colours; light too |
 | `s20/f-render`, `s20f/c-code`, `s20g/c-code` | the filled tile and the panel; new inside: ink ≥ 4.5 : 1 on 104 cells |
 | `s8p/v-rec` | the sent colour, the white dot, the white chip; new inside: `timeAA` |
 | `on1/ring-geometry.json` | captured again: the same geometry, new input hashes |
-| `docs/legal/third-party-inventory.json`, `third-party-notices.md` | entries for our own `data:` pictures |
+| `docs/legal/third-party-inventory.json`, `third-party-notices.md` | entries for our own `data:` pictures and for two signs traced from Tabler icons |
 
 ## 4 · The look in the cloud (built shells, Chromium 1243, 390 / 320 / 1280, light and dark, 26 scenes)
 No page error, no request that leaves the page, no sideways scroll. The peek plays one time and not on a tab change (phone and desktop). The notice link fits at 320 px in 14 languages. Known, not mended: the format bar covers the last message (the second batch).

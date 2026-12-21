@@ -53,6 +53,6 @@
   -webkit-mask-repeat: repeat;
   mask-repeat: repeat;
 }
-/* "Contours" has the thinner line: its layer is 1.25 × as strong, on every ground and theme */
+/* "Contours" has the thinner line: its layer is 1.25 × as strong as the level that is set, on every ground and theme (level 0 = off stays off) */
 [data-chat-pattern='rings'] .c-chat-canvas::before,
-.c-chat-canvas[data-chat-pattern='rings']::before { opacity: calc(var(--chat-pattern-alpha-1) * 1.25); }
+.c-chat-canvas[data-chat-pattern='rings']::before { opacity: calc(var(--chat-pattern-opacity) * 1.25); }

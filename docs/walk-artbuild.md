@@ -121,6 +121,8 @@ Result: Pass / Fail / N/A · note:
    You should see: Thin, smooth rings like a map. No edges and no seam between the tiles. The text reads well on it.
 2. Make the window very wide, then narrow.
    You should see: The pattern stays even. No line is cut.
+3. Background › None, look at the preview and at a chat. Then put your own background back.
+   You should see: None: no rings at all, in the preview and in the chat. Then your own background is back.
 
 Result: Pass / Fail / N/A · note:
 
@@ -150,7 +152,7 @@ Only when App lock is On or you turn it On for this card. You need the password.
 
 Result: Pass / Fail / N/A · note:
 
-### W-FORMS — Add contact, Add app, a transaction  (`artbuild` · switch: none)
+### W-FORMS — Add contact, Add app, a transaction, the password form  (`artbuild` · switch: none)
 
 Nothing is sent in this card.
 
@@ -160,6 +162,22 @@ Nothing is sent in this card.
    You should see: The three tiles are glass. The chosen tile has a blue ring. The error text shows and goes when you type.
 3. Wallet › click a transaction.
    You should see: The details stand on glass cards. All values read well.
+4. Account › Security & privacy › Change Spixi password. Type nothing; go back.
+   You should see: Three fields on a glass card; each field can be seen on it.
+
+Result: Pass / Fail / N/A · note:
+
+### W-SHEETS — The rating sheet, What’s new, a waiting chat  (`artbuild` · switch: none)
+
+1. On Chats press **F12** › Console and run this line. The sheet is only a look: its buttons send nothing.
+   ```
+   Spixi.showRatingNudge({ host: document.body, illustration: 'images/onboarding/rate.png' })
+   ```
+   You should see: The sheet "Are you enjoying Spixi?". The violet picture fills its top from edge to edge. "Not so much…" closes it.
+2. Account › About › What’s new. Go through the six pages.
+   You should see: Six calm pictures on a blue-violet ground. The text and the buttons read well. The first button has the keyboard focus or the first Tab gives it.
+3. Only if you have a chat that still waits for the other side: open it.
+   You should see: The bar at the bottom ("Waiting for … to accept your request") is a glass band with a violet tile and "Hide request ›". No such chat: write it in the note.
 
 Result: Pass / Fail / N/A · note:
 
@@ -218,6 +236,8 @@ The banner moves all the time; the A52s is the slow phone.
    You should see: The fan opens a little and closes. No page opens.
 4. Tap a tile, go back, tap a play button. Change to the list and back.
    You should see: The tile opens the details. The play button starts the app. Both layouts look right.
+5. Turn the phone sideways on Apps, then back.
+   You should see: Sideways the banner is one short line beside the search, without the picture, and its text is not cut.
 
 Result: Pass / Fail / N/A · note:
 
@@ -232,7 +252,7 @@ In a chat with your own second account. The message is sent only in step 4.
 3. Go on until 0:30.
    You should see: The recording stops by itself. The wave and the dot get quiet; the time reads well.
 4. Send it. Record again for 3 seconds and tap the bin.
-   You should see: The first one is sent as a voice message. The bin discards the second one.
+   You should see: The first one is sent as a voice message. The bin discards the second one. While you press the bin its sign stays visible.
 
 Result: Pass / Fail / N/A · note:
 
@@ -299,35 +319,45 @@ ONLY on the emulator or a spare phone with a NEW account. Never Delete account o
    You should see: One family of drawings: indigo shapes, the mascot, a phone or a card. Each comes in one time.
 2. Create an account. Look at Chats, Contacts, Apps and Wallet while they are empty.
    You should see: A drawing, a title, a text and a button on each. Nothing is cut.
+3. Contacts › Add contact › Scan QR code, before you ever allowed the camera there.
+   You should see: A glass card "Scan a QR code" with a violet tile and the button **Allow camera**.
 
 Result: Pass / Fail / N/A · note:
 
 ## Apple (later)
 
-### I-BUILD — iPhone and Mac: the build with the new pages  (`artbuild` · switch: none)
+### I-BUILD — Mac and iPhone: the build with the new pages  (`artbuild` · switch: none)
 
-After the Windows and Android part. The html changed: wipe `obj` and `bin`, then a plain build, then Run.
+After the Windows and Android part. The html changed: the wipe is needed.
 
-1. On the Mac: get the branch work/artbuild, wipe `obj` and `bin` of the Spixi project, build, run on the iPhone.
-   You should see: Apps shows the dark indigo banner with the fan.
-2. Build and run on the Mac.
-   You should see: The same banner in the Mac app.
+1. On the Mac: quit Spixi with Cmd+Q. Run this line in Terminal.
+   ```
+   cd ~/Documents/GitHub/Spixi; git --no-optional-locks status --short && git fetch -q origin && git switch -q work/artbuild && git pull -q --ff-only && git log -1 --oneline && echo "core: $(git -C ../Ixian-Core log --oneline -1)"
+   ```
+   You should see: No file name first (a file name = a local change: stop and ask in the main chat). Then one commit line and **core: 097341a**.
+2. Run this line. It wipes and builds the Mac app; the build text goes into a file on the Desktop.
+   ```
+   cd ~/Documents/GitHub/Spixi; rm -rf Spixi/obj Spixi/bin Spixi-PushService/obj Spixi-PushService/bin; dotnet build Spixi/Spixi.csproj -f net10.0-maccatalyst -c Debug > ~/Desktop/artbuild-build.txt 2>&1; echo "exit=$?"; grep -E ': error ' ~/Desktop/artbuild-build.txt | head -3
+   ```
+   You should see: **exit=0** and no error line.
+3. Run this line. It starts Spixi.
+   ```
+   cd ~/Documents/GitHub/Spixi; NEW="$PWD/$(find Spixi/bin/Debug/net10.0-maccatalyst -maxdepth 2 -name Spixi.app | head -1)"; open "$NEW"
+   ```
+   You should see: Spixi opens. Apps shows the dark indigo banner with the fan.
+4. Build and run on the iPhone the way you always do (a plain build after the wipe, then Run).
+   You should see: The same banner on the iPhone.
 
 Result: Pass / Fail / N/A · note:
 
 ### I-LOOK — iPhone: the screens of the Android part  (`artbuild` · switch: none)
 
-1. Do the steps of A-CHATS 1, A-APPS, A-CANVAS and A-ACCOUNT on the iPhone, in light and in dark.
+1. Do A-CHATS 1, A-APPS, A-CANVAS and A-ACCOUNT on the iPhone, in light and in dark.
    You should see: The same looks as on the A52s. The banner and the scroll are smooth. No drawing is missing.
-2. Lock screen: turn App lock On, close and open Spixi, then put it back.
-   You should see: The rings and the light show; the unlock works.
-
-Result: Pass / Fail / N/A · note:
-
-### I-CHAT — iPhone: a chat, the recording bar, the code  (`artbuild` · switch: none)
-
-1. Do the steps of A-REC and A-CHAT 1 and 2 on the iPhone.
+2. Do A-REC and A-CHAT 1 and 2 on the iPhone.
    You should see: The same results. The signs in the bar and the code panel are sharp.
+3. Lock screen: turn App lock On, close and open Spixi, then put it back.
+   You should see: The rings and the light show; the unlock works.
 
 Result: Pass / Fail / N/A · note:
 

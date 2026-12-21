@@ -18,6 +18,7 @@
  *   · THEME CARD: a tap sends the SAME commit as the hub's sheet (ixian:appearance:<v>)
  * Deliberate breaks (S17 report). */
 import { aKit } from '../pins-s11/a-kit.mjs';
+import { cascade } from '../pins-s19/r-cascade.mjs';
 export default async function (h) {
   const { ok, sleep, readFileSync, readdirSync, join, root } = h;
   const K = aKit(h);
@@ -195,6 +196,19 @@ export default async function (h) {
       && /\[data-chat-pattern='rings'\] \{[^}]*--chat-pattern-uri: var\(--chat-pattern-uri-rings\)/.test(css),
       '★ S17 C (#1334 / #1335): the tiles — Waves (the contours id) = 16 lines, each ending where it starts (no seam), 1.3 px, a point every 8 units (values file 21:24), ≤ 8 KB and ≤ the Contours tile; Contours (rings) = the rings up to 220 px wide + a wrapped copy of every ring that crosses an edge, each a smooth CLOSED curve on 0.1 px points, 0.9 px, ≤ 23 KB (artbuild, his pick E; was 35 straight-segment rings of 1.4 px, ≤ 18 KB), its own style block — ' + JSON.stringify({ lines: lines.length, seamless, wavesB: waves.length, ringsN, ringsSmooth, ringsWide, crossers, ringsB: rings.length }));
   } catch (e) { ok(false, '★ S17 C tiles threw: ' + e.message); }
+
+  /* ★ artbuild (review round 1): Contours has its own opacity rule (1.25 ×), and it must follow the LEVEL that is set: level 0 (None) = off */
+  try {
+    const got = {};
+    for (const lv of ['0', '1']) {
+      const s = await K.boot('chat.html', { wait: 700, storage: { 'spixi.chat.patternstyle': 'rings', 'spixi.chat.pattern': lv } });
+      const R = s.d.documentElement, canvas = s.d.querySelector('.c-chat-canvas');
+      got[lv] = [R.getAttribute('data-chat-pattern'), R.style.getPropertyValue('--chat-pattern-opacity').trim(), canvas ? cascade(s.W).win(canvas, 'opacity', { pseudo: true }) : ''];
+      close(s);
+    }
+    ok(got['0'][0] === 'rings' && got['0'][1] === '0' && got['1'][1] !== '0' && [got['0'], got['1']].every((g) => /^calc\(var\(--chat-pattern-opacity\) ?\* ?1\.25\)$/.test(g[2])),
+      '★ artbuild: Contours at level 0 (Background: None) paints nothing — its 1.25 × opacity rule multiplies --chat-pattern-opacity, the property that carries the level, not the constant alpha — ' + JSON.stringify(got));
+  } catch (e) { ok(false, '★ artbuild Contours off threw: ' + e.message); }
 
   /* —— names, every locale —— */
   try {

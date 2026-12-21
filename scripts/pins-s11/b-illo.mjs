@@ -13,6 +13,7 @@
  *   then it must have NO reference at all; every other drawing still needs ids that are unique per call.
  * Deliberate breaks: see the S11 B report. */
 import { b2Kit } from '../pins-s9/b2-kit.mjs';
+import { cascade } from '../pins-s19/r-cascade.mjs';
 export default async function (h) {
   const { ok, sleep } = h;
   const { boot } = b2Kit(h);
@@ -117,6 +118,14 @@ export default async function (h) {
     ok(deco(rArt) && rArt.classList.contains('rn-illo') && rArt.classList.contains('rn-once') && rArt.getAttribute('viewBox') === '0 0 320 210'
        && rArt.querySelectorAll('.rn-rise').length === 4 && rArt.querySelectorAll('.rn-pop').length > 0 && rn.querySelector('.c-rating-nudge__disc').hidden === true,
       '★ S11 B: the rating nudge (home passes images/onboarding/rate.png) draws version D "Phone" — rn-once, the bubbles (rn-pop) and the four rising hearts (rn-rise) — and hides the disc');
+
+    /* ★ artbuild (review round 1): the drawing fills the sheet edge to edge — .rn-illo (illo.css, later in the page) must not win over the sheet's own rule */
+    const R0 = d.documentElement, desk = R0.getAttribute('data-desktop'); R0.removeAttribute('data-desktop');   // the phone rules
+    const C = cascade(W);
+    const fill = ['width', 'overflow', 'margin'].map((p) => C.win(rArt, p));
+    if (desk !== null) R0.setAttribute('data-desktop', desk);
+    ok(/^calc\(100% \+ 2 ?\* ?var\(--spacing-24\)\)$/.test(fill[0]) && fill[1] === 'hidden' && /--spacing-24/.test(fill[2]),
+      '★ artbuild: the rating drawing is full-bleed on the phone — the sheet rule wins its width, margin and overflow over .rn-illo — ' + JSON.stringify(fill));
 
     /* —— the wallet zero state: art BACK in the compact block, CTA kept —— */
     const tx = S.createWalletTxList ? S.createWalletTxList({ txs: [], filter: 'all', query: '' }, { onReceive: () => {} }) : d.createElement('div');

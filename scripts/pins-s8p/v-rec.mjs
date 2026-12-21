@@ -74,7 +74,7 @@ export default async function (h) {
       for (const th of ['light', 'dark']) for (const [g, c] of [...['flat', 'gradient', 'blue', 'green', 'aurora', 'dusk', 'ocean'].map((x) => [x, '']), ...['blue', 'violet', 'teal', 'pink', 'orange', 'graphite'].map((x) => ['flat', x])]) {
         if (th === 'dark') de.setAttribute('data-theme', 'dark'); else de.removeAttribute('data-theme');
         de.setAttribute('data-chat-ground', g); if (c) de.setAttribute('data-chat-sent', c); else de.removeAttribute('data-chat-sent');
-        const res = (v) => { let x = String(v || '').trim(); for (let i = 0; i < 6; i++) { const m = /^var\((--[\w-]+)\)/.exec(x); if (!m) break; x = W.getComputedStyle(de).getPropertyValue(m[1]).trim(); } return rgba(x); };
+        const res = (v) => { let x = String(v || '').trim(); for (let i = 0; i < 6; i++) { const m = /^var\((--[\w-]+)\)/.exec(x); if (!m) break; x = W.getComputedStyle(el).getPropertyValue(m[1]).trim(); } return rgba(x); };   // on the element: the bar redefines --surface-composer-pill
         const cs = W.getComputedStyle(el), ground = res('var(--surface-bubble-sent)');
         const own = res(cs.getPropertyValue('background-color')) || res(cs.getPropertyValue('background')), ink = res(cs.getPropertyValue('color'));
         if (!ground || !ink) return 0;

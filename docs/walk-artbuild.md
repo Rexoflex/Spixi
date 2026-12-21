@@ -156,7 +156,7 @@ Result: Pass / Fail / N/A · note:
 
 Nothing is sent in this card.
 
-1. Contacts › Add contact. Look at the sheet, then "Enter address".
+1. Contacts › Add contact. Look at the sheet, then "Enter or paste a Spixi address".
    You should see: The two signs of the sheet are violet-blue tiles. The address field stands on a glass card and can be seen well.
 2. Apps › Add app › Paste link. Type `abc` and add it.
    You should see: The three tiles are glass. The chosen tile has a blue ring. The error text shows and goes when you type.
@@ -174,9 +174,14 @@ Result: Pass / Fail / N/A · note:
    Spixi.showRatingNudge({ host: document.body, illustration: 'images/onboarding/rate.png' })
    ```
    You should see: The sheet "Are you enjoying Spixi?". The violet picture fills its top from edge to edge. "Not so much…" closes it.
-2. Account › About › What’s new. Go through the six pages.
+2. The same sheet on a phone: open the Edge page of W-UPDATE step 4 again, make it narrow, press F12 › Console and run this line.
+   ```
+   Spixi.showRatingNudge({ host: document.body, illustration: 'images/onboarding/rate.png' })
+   ```
+   You should see: The picture fills the top of the sheet from edge to edge, with the round corners of the sheet. Close Edge.
+3. Account › About › What’s new. Go through the six pages.
    You should see: Six calm pictures on a blue-violet ground. The text and the buttons read well. The first button has the keyboard focus or the first Tab gives it.
-3. Only if you have a chat that still waits for the other side: open it.
+4. Only if you have a chat that still waits for the other side: open it.
    You should see: The bar at the bottom ("Waiting for … to accept your request") is a glass band with a violet tile and "Hide request ›". No such chat: write it in the note.
 
 Result: Pass / Fail / N/A · note:
@@ -236,7 +241,7 @@ The banner moves all the time; the A52s is the slow phone.
    You should see: The fan opens a little and closes. No page opens.
 4. Tap a tile, go back, tap a play button. Change to the list and back.
    You should see: The tile opens the details. The play button starts the app. Both layouts look right.
-5. Turn the phone sideways on Apps, then back.
+5. Auto rotate is on in the quick settings of the phone (put it back after). Turn the phone sideways on Apps, then back.
    You should see: Sideways the banner is one short line beside the search, without the picture, and its text is not cut.
 
 Result: Pass / Fail / N/A · note:

@@ -10,7 +10,7 @@
  *     nothing on hover.
  * ★ artbuild (ruling 2600) RE-BASE: at rest the card is the glass of the Account groups (--nt-surface with two corner tints; was --surface-neutral-02), 14 px inside it
  *   (was 12). Under the pointer the glass goes (background-image none) and the card pair paints. The visible floor (≥ 1.1 : 1) is measured from the surface of the glass (its body). NARROWER than on the flat card: the two corner points hold ≥ 1.05 (the dark blue
- *   corner measures 1.06; the hover also drops the tint, so the corner changes its hue).
+ *   corner measures 1.054; the hover also drops the tint, so the corner changes its hue).
  * Deliberate breaks (S19 F7 report): the grid wrapper :hover rule deleted (gridHover fails) · the grid __open transparent
  * rule deleted (gridOpenClear fails) · the grid press rule deleted (gridPress fails). */
 import { aKit } from '../pins-s11/a-kit.mjs';

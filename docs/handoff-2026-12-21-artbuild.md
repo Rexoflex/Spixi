@@ -15,7 +15,7 @@
 
 ## 2 · Other than the pack
 - The time of a stopped recording is #fff (the pack: white at 82 %, under 4.5 : 1 on eight sent colours).
-- Contours: its opacity follows the level that is set (`--chat-pattern-opacity` × 1.25; the pack multiplied the constant alpha, so Background "None" still showed the rings).
+- Contours: its opacity follows the level that is set (`--chat-pattern-opacity` × 1.25; the pack multiplied the constant alpha, so Background "None" still showed the rings). The Contours tile of Chat appearance takes the same factor (light Aurora: 0.864, over the cap of 0.8 of #1351).
 - The rating drawing fills its sheet (`.c-rating-nudge .c-rating-nudge__illo`: the later `.rn-illo` rule of `illo.css` won over the pack's rule on a phone).
 - The half-strength tints are written out as tokens (`--nt-half-a/-b` 50 %, `--nt-tile-a/-b` 60 %, the same colours): `color-mix()` left the cards without a ground on iOS 15 and old Android WebViews.
 - The bin of the recording bar has its own pressed, hover and focus colours (the old light ones hid the white sign); the text of the banner keeps its room in phone landscape; two hover rules ask for `pointer: fine` too.

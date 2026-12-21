@@ -14,4 +14,12 @@ cards stand below the search; `overlay.js` counts `[href]`) · the call screens 
 that its head states is a NIT · the two size limits are a point for Damir.
 
 ## 3 · Verdict
-@@VERDICT@@
+**Not CLEAN at round 3**, the last round that the prompt permits. The findings of round 3 are fixed; no reader has read that fix.
+| Round | Readers | Result |
+|---|---|---|
+| 1 (the pack) | Fable 5.2 (security) · Opus (the rest) | Fable: no security fault; 1 MAJOR (a record: markers missing in `glass-card.css`), 2 MINOR, 1 NIT. Opus: 3 MAJOR (Contours could not be turned off; the rating drawing did not fill its sheet; `color-mix()` without a fallback), 11 MINOR, 1 NIT. All fixed |
+| 2 (the fix) | Fable 5.2 · Opus | both CLEAN: 0 MAJOR, 3 MINOR (fixed), NITs |
+| 3 (add-on 3, ordered by Damir during the session) | Fable 5.2 · Opus | 2 MAJOR: the smoke row #560 (Contacts against the lists of Send and Receive) and the pending hero of Contact details; 1 MINOR (a walk step), NITs. All fixed after the round |
+
+Recorded, not fixed (NIT): no pin holds the pressed, hover and focus colours of the recording bin · the `margin` part of the rating row in `b-illo` cannot see `margin-inline` ·
+`edgeRules` in `d-new-group` reads rule text · the Contours tile on light Aurora stands over the cap of #1351 (0.864).

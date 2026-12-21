@@ -2,7 +2,7 @@
 
 ## 0 · State
 - `work/artbuild` on `redesign/frontend` @ `21ae6df7` (pull request 49, applockoff). DECISIONS #2631–#2638 · L419–L420 · no packet. **A TEST build (ruling 2600): not merged before the walk; the walk starts after the walk of `applockoff` is booked (ruling 2601).**
-- Numbers: @@NUM@@
+- Numbers: CSH `pass=1336 fail=0` (before the add-on, which has no C#) · both `--check` gates · `cs-syntax-check` · `size-check` PASS · `gate-diff` MISSING 0 · 36 deliberate breaks red for their own reason. **OWED: one reader over the round 3 fixes, then the complete smoke** (expected 8344 = 8343 − 2 retired + 3 new rows).
 - Size: app C# +0 (65,832), switches 67, `src/**` +560 code lines (the pack and the few lines of § 2). C# UNCOMPILED: none.
 
 ## 1 · What is in
@@ -32,6 +32,7 @@
 | `s17/c-appearance` | the Auto colours; Contours smooth, closed, 0.9 px, up to 220 px wide, ≤ 23 KB (was 18); **new row**: level 0 is off |
 | `s18/c-addsheet` | the family tiles; **new row** `glyphReads` ≥ 3 : 1 |
 | `s18/d-new-group` | the glass on the hero, members and blind cards; new inside: the edge of an OFF switch ≥ 3 : 1 in both themes, here and on the settings switch |
+| smoke, #1066 | the dark sent colour of Iris and of the Mist tile |
 | smoke, #560 | Send and Receive hold the flat card, Contacts the glass; the same radius and inset on all three |
 | `s18/a-add-app` | the glass at rest on the three tiles and the field |
 | `s19/r-apps-grid-hover`, `s20/r-apps-run` | the glass tile, 14 px above and 12 at the sides, the quiet run button; new inside: its ink ≥ 3 : 1. Narrower: the hover step ≥ 1.1 : 1 holds on the body, ≥ 1.08 at the two corner points |

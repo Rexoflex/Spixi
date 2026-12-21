@@ -14,6 +14,10 @@
  * ★ re-based by S20G F-5 / Q-4: (1) the sent rule ink is rgba(255,255,255,0.30) (was 0.45); (2) the chip carries white-space:
  *   break-spaces (the #1413 ① soft-wrap overhang); (3) the block WRAPS — white-space: pre-wrap + overflow-wrap: anywhere, no
  *   overflow-x / overscroll-behavior-x / scrollbar-width (was pre + the sideways scroll). Behaviour pins: pins-s20g/c-code.
+ * ★ artbuild (ruling 2600) RE-BASE of the LOOK (against W-11 #1409; (2) INLINE and every wrap clause are unchanged): (1) the chip is a FILLED tile (--code-chip, padding
+ *   2px 6px 3px, radius 7, no outline) and is still not the mention (another fill, padding, radius and the mono font); (3) the block is a panel (--code-bg, an inset hairline,
+ *   radius 12, padding 9 / 12 / 10, no start rule). NEW: the ink holds ≥ 4.5 : 1 on the tile and on the panel — received in both themes, sent on all 7 Auto
+ *   colours and the 6 picks in both themes.
  * Deliberate breaks (S20F report): the code background put back (`.c-fmt-code { background: var(--surface-bubble-received-quote) }`)
  * → CHIP · `border-inline-start` → `border-left` → BLOCK · (r3) the r2 glue + the data-short mark put back in msg-format.js
  * → INLINE · (r3) `.c-fmt-code[data-short] { display: inline-block }` put back in format-bar.css → INLINE. */
@@ -53,8 +57,10 @@ export default async function (h) {
     de.setAttribute('data-theme', 'dark'); const tokD = C.win(de, '--outline-fmt-code');
     de.setAttribute('data-theme', 'light');
     got.tok = [tokL, tokD, C.win(de, '--outline-on-hero')];
-    r.chip = !!got.chip && !got.chip.bg && !!got.men && /var\(--surface-action-tonal-default\)/.test(got.men.bg)
-      && /^inset 0 0 0 var\(--outline-width-1\) var\(--fmt-rule\)$/.test(got.chip.shadow) && got.chip.pad === '1px 6px' && got.chip.pad !== got.men.pad
+    got.look = rc && men && { chipR: C.win(rc, 'border-radius'), menR: C.win(men, 'border-radius'), chipF: C.win(rc, 'font-family'), menF: C.win(men, 'font-family') };
+    r.chip = !!got.chip && got.chip.bg === 'var(--code-chip)' && !!got.men && /var\(--surface-action-tonal-default\)/.test(got.men.bg)   /* ★ artbuild (ruling 2600): was no fill + the inset outline */
+      && got.chip.shadow === 'none' && got.chip.pad === '2px 6px 3px' && got.chip.pad !== got.men.pad
+      && got.look.chipR === '7px' && got.look.menR !== got.look.chipR && got.look.chipF === 'var(--font-mono)' && got.look.menF !== got.look.chipF
       && got.chip.rule === 'var(--outline-fmt-code)' && got.chip.sentRule === 'var(--outline-on-hero)'
       && tokL === 'var(--outline-neutral-02)' && tokD === 'var(--outline-neutral-04)' && /^rgba\(255, ?255, ?255, ?0\.30?\)$/.test(got.tok[2]);   // ★ S20G F-5 (a) re-base: 0.45 → 0.30
     /* (2) ★ r3 (the short-chip line logic REMOVED — a defect in three rounds, r1 orphans · r2 unbounded overflow · r3 bounded
@@ -80,16 +86,35 @@ export default async function (h) {
     const css = stripCssComments(readFileSync(join(root, 'Spixi/Resources/Raw/html/chat.html'), 'utf8'));
     const preRules = [...css.matchAll(/(^|\})\s*\.c-fmt-pre\s*\{([^}]*)\}/g)].map((m) => m[2]);
     got.preRule = preRules.map((x) => x.replace(/\s+/g, ' ').trim());
-    const startRule = preRules.some((b) => /border-inline-start:\s*3px solid var\(--fmt-rule\)/.test(b)) && !preRules.some((b) => /border-(left|right)\s*:/.test(b));
+    const noStartRule = /border-inline-start:\s*0/.test(preRules[preRules.length - 1] || '') && !preRules.some((b) => /border-(left|right)\s*:/.test(b));   /* ★ artbuild (ruling 2600): the 3 px start rule is off */
     got.pre = rp && { pad: C.win(rp, 'padding'), margin: C.win(rp, 'margin'), radius: C.win(rp, 'border-radius'), ws: C.win(rp, 'white-space'), ox: C.win(rp, 'overflow-x'), ow: C.win(rp, 'overflow-wrap'), osb: C.win(rp, 'overscroll-behavior-x'), sbw: C.win(rp, 'scrollbar-width'), max: C.win(rp, 'max-width'), dir: rp.dir, bgR: bg(rp), bgS: sp && bg(sp), ruleS: sp && C.win(sp, '--fmt-rule') };
     const P = got.pre;
-    r.block = startRule && preRules.length === 1 && !!P && P.pad === 'var(--spacing-8) var(--spacing-12)' && P.margin === 'var(--spacing-8) 0' && P.radius === 'var(--radius-8)'
+    r.block = noStartRule && preRules.length === 2 && !!P && P.pad === '9px 12px 10px' && P.margin === 'var(--spacing-8) 0' && P.radius === '12px'
       && P.ws === 'pre-wrap' && P.ow === 'anywhere' && !P.ox && !P.osb && !P.sbw && P.max === '100%' && P.dir === 'ltr'   /* ★ S20G F-5 (b) re-base: it WRAPS (was white-space: pre + overflow-x: auto, the sideways scroll) */
-      && P.bgR === 'var(--surface-bubble-received-quote)' && P.bgS === 'var(--surface-wash-on-hero)' && P.ruleS === 'var(--outline-on-hero)';
+      && P.bgR === 'var(--code-bg)' && P.bgS === 'var(--code-bg)' && P.ruleS === 'var(--outline-on-hero)';
+    /* ★ artbuild: the ink on the tile and on the panel, computed over the bubble */
+    const rgba = (v) => { v = String(v || '').replace(/\s+/g, ''); let m = /^#([0-9a-f]{3})$/i.exec(v); if (m) return [...m[1]].map((x) => parseInt(x + x, 16)).concat(1); m = /^#([0-9a-f]{6})$/i.exec(v); if (m) return [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)).concat(1);
+      m = /^rgba?\(([\d.]+),([\d.]+),([\d.]+)(?:,([\d.]+))?\)$/.exec(v); return m ? [+m[1], +m[2], +m[3], m[4] === undefined ? 1 : +m[4]] : null; };
+    const over = (t, u) => t.slice(0, 3).map((x, i) => x * t[3] + u[i] * (1 - t[3]));
+    const lum = (c) => { const g = (x) => { x /= 255; return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }; return 0.2126 * g(c[0]) + 0.7152 * g(c[1]) + 0.0722 * g(c[2]); };
+    const cr = (x, y) => { const [p, q] = [lum(x), lum(y)].sort((u, v) => v - u); return (p + 0.05) / (q + 0.05); };
+    const val = (n) => { let x = 'var(' + n + ')'; for (let i = 0; i < 8; i++) { const m = /^var\((--[\w-]+)\)$/.exec(x); if (!m) break; x = C.win(de, m[1]); } return rgba(x); };
+    got.inks = {}; let min = 99, cells = 0;
+    for (const th of ['light', 'dark']) for (const [g, c] of [...['flat', 'gradient', 'blue', 'green', 'aurora', 'dusk', 'ocean'].map((x) => [x, '']), ...['blue', 'violet', 'teal', 'pink', 'orange', 'graphite'].map((x) => ['flat', x])]) {
+      de.setAttribute('data-theme', th); de.setAttribute('data-chat-ground', g); if (c) de.setAttribute('data-chat-sent', c); else de.removeAttribute('data-chat-sent');
+      for (const [el, fill, ink, bub] of [[rc, '--code-chip', '--code-chip-ink', '--surface-bubble-received'], [rp, '--code-bg', '--code-ink', '--surface-bubble-received'], [sc, '--code-chip', '--code-chip-ink', '--surface-bubble-sent'], [sp, '--code-bg', '--code-ink', '--surface-bubble-sent']]) {
+        const f = rgba(C.win(el, fill)), k = rgba(C.win(el, ink)), b = val(bub);
+        if (C.win(el, 'color') !== 'var(' + ink + ')' || !f || !k || !b) { min = 0; continue; }
+        min = Math.min(min, cr(over(k, over(f, b)), over(f, b))); cells++;
+      }
+    }
+    de.setAttribute('data-theme', 'light'); de.setAttribute('data-chat-ground', 'flat'); de.removeAttribute('data-chat-sent');
+    got.inks = { min: Math.round(min * 100) / 100, cells };
+    r.inks = cells === 104 && min >= 4.5;
     r.noErr = K.noErr(s.errs);
   } catch (e) { r.err = e.message + ' ' + (e.stack || '').split('\n')[1]; }
   finally { if (s) s.W.close(); }
   ok(Object.values(r).every((v) => v === true),
-    '★ S20F W-11 (#1409): inline code is an OUTLINE chip (no fill, a 1 px inset rule in --outline-fmt-code / --outline-on-hero, padding 1px 6px — not the filled @-mention pill) that stays ONE inline span as at HEAD (no data-short, no c-fmt-nb, wraps like text; links / mentions across a chip as at HEAD), and the ``` block has the 8 / 12 padding, the 8 px margin, radius 8 and a 3 px border-inline-start in the same rule ink, wrapping inside the bubble (S20G F-5; the chip break-spaces, Q-4) — '
+    '★ S20F W-11 (#1409): inline code is a FILLED tile (artbuild, ruling 2600: --code-chip, 2px 6px 3px, radius 7, mono, no outline; was the outline chip — still not the @-mention pill), its ink ≥ 4.5 : 1 that stays ONE inline span as at HEAD (no data-short, no c-fmt-nb, wraps like text; links / mentions across a chip as at HEAD), and the ``` block is a panel of its own (--code-bg, 9 / 12 / 10 padding, the 8 px margin, radius 12, no start rule), wrapping inside the bubble (S20G F-5; the chip break-spaces, Q-4) — '
     + JSON.stringify({ r, got }));
 }

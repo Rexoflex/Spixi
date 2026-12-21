@@ -13,6 +13,8 @@
  *   · showUrlError (bad link, then timeout) → the error line shows the text AND the alert-square-rounded glyph (S20H; was alert-small) (the glyph survives the
  *     text change), the input is aria-invalid + aria-describedby the line; typing clears all three;
  *   · setScannedData (setAddUrl) and showUrlError (setAddError) on a FRESH mount also open the field and select the tile.
+ * ★ artbuild (ruling 2600) RE-BASE: at rest the three tiles and the link field wear the glass of the Account groups (--nt-tint-a / -b over --nt-surface; was the
+ *   flat --surface-settings-card); hover (the card pair + the lift), press and every action are unchanged.
  * Deliberate breaks (#1359 report): Scan's hub 8 → 7 → the fill clause fails; the link tile's glyph 'link' → 'world' →
  * linkGlyph fails; the light hover back to the row-hover fill → hoverLifts fails; the Explore banner appended → the no-banner
  * clause fails; openAddField not marking data-selected → the paste clause fails; setAddError writing textContent on the
@@ -35,6 +37,7 @@ export default async function (h) {
   const hubOf = (W, el) => { const m = fillOf(W, el).match(/var\(--disc-hub-(\d+)\)/); return m ? +m[1] : null; };
   const tokenVal = (W, name) => String(W.getComputedStyle(W.document.documentElement).getPropertyValue(name) || '').trim();
   const sameGlyph = (W, svg, name) => !!svg && svg.innerHTML === W.SpixiIcons.icon(name).innerHTML;
+  const glass = (W, el) => { const b = W.getComputedStyle(el).background; return /var\(--nt-tint-a\)/.test(b) && /var\(--nt-tint-b\)/.test(b) && /,\s*var\(--nt-surface\)\s*$/.test(b); };
   const statics = (W, d, scope, groundEl) => {
     const add = scope.querySelector('.c-apps-add');
     const tiles = add ? [...add.querySelectorAll('.c-apps-add__methods > .c-apps-add__method')] : [];
@@ -45,7 +48,7 @@ export default async function (h) {
     return {
       ground: !!groundEl && /var\(--surface-settings-ground\)/.test(W.getComputedStyle(groundEl).backgroundColor + ' ' + W.getComputedStyle(groundEl).background),
       tiles: tiles.map((t) => t.dataset.method).join(',') === 'link,scan,file'
-        && tiles.every((t) => /var\(--surface-settings-card\)/.test(W.getComputedStyle(t).backgroundColor + ' ' + W.getComputedStyle(t).background)),
+        && tiles.every((t) => glass(W, t)),   /* ★ artbuild (ruling 2600): was --surface-settings-card */
       fills: hubs.join(',') === '7,8,10' && new Set(fills).size === 3 && fills.every((f) => /linear-gradient/.test(f))
         && tiles.every((t) => !/surface-neutral/.test(fillOf(W, t.querySelector('.c-apps-add__method-icon')))),
       glyphWhite: tiles.every((t) => /255, 255, 255|#fff/i.test(W.getComputedStyle(t.querySelector('.c-apps-add__method-icon')).color)),
@@ -130,7 +133,7 @@ export default async function (h) {
       && !!(methods.compareDocumentPosition(t1.field) & W.Node.DOCUMENT_POSITION_FOLLOWING)
       && /var\(--outline-action-default\)/.test(cs ? cs.boxShadow : '')
       && /var\(--text-action-default\)/.test(W.getComputedStyle(t1.link.querySelector('.c-apps-add__method-label')).color)
-      && /var\(--surface-settings-card\)/.test(W.getComputedStyle(t1.field).backgroundColor + ' ' + W.getComputedStyle(t1.field).background)
+      && glass(W, t1.field)
       && !!label && label.htmlFor === input.id && d.activeElement === input
       && !!input.parentElement.querySelector('.c-apps-add__input-icon') && sameGlyph(W, input.parentElement.querySelector('svg'), 'link');
     /* a 2nd tap only focuses — the field never closes */
@@ -183,5 +186,5 @@ export default async function (h) {
   finally { if (a && a.close) a.close(); }
 
   ok(Object.keys(r).length >= 20 && Object.values(r).every((v) => v === true),
-    '★ #1359 (Damir 2026-10-12, Add app = B without the Explore banner) + #1362: on the BUILT home (Apps › Add app → the takeover) and app_new, the screen sits on the settings ground; three settings-card tiles whose hub discs resolve to --disc-hub-7 · 8 · 10 (three different gradients, none the old neutral disc, white glyph; the Paste-link disc is the link glyph; hover keeps the card and lifts to --elevation-2 — #46 R1-M2); no Explore banner / Discover; the trimmed lead; the shield-lock trust caption (no grey box); Paste link opens the field card AFTER the tiles and selects the tile (aria-expanded + data-selected, the action ring + label ink), a 2nd tap only focuses the labelled input; showUrlError shows the text WITH the alert-small glyph (kept across bad link → timeout), aria-invalid + aria-describedby, and typing clears them; setScannedData / showUrlError on a fresh mount also open + select — ' + JSON.stringify(r));
+    '★ #1359 (Damir 2026-10-12, Add app = B without the Explore banner) + #1362: on the BUILT home (Apps › Add app → the takeover) and app_new, the screen sits on the settings ground; three glass tiles (artbuild: the surface of the Account groups; was the flat settings card) whose hub discs resolve to --disc-hub-7 · 8 · 10 (three different gradients, none the old neutral disc, white glyph; the Paste-link disc is the link glyph; hover keeps the card and lifts to --elevation-2 — #46 R1-M2); no Explore banner / Discover; the trimmed lead; the shield-lock trust caption (no grey box); Paste link opens the field card AFTER the tiles and selects the tile (aria-expanded + data-selected, the action ring + label ink), a 2nd tap only focuses the labelled input; showUrlError shows the text WITH the alert-small glyph (kept across bad link → timeout), aria-invalid + aria-describedby, and typing clears them; setScannedData / showUrlError on a fresh mount also open + select — ' + JSON.stringify(r));
 }

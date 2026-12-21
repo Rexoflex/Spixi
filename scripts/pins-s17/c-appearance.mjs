@@ -84,8 +84,8 @@ export default async function (h) {
       if (!l || !d || !(lum(d) < lum(l))) darker = false;
     }
     /* ★ Damir's FINAL VALUES v3 (21:50, replaces the 21:24 file): EACH canvas its OWN flat bubble (Auto), both themes */
-    const AUTO = { flat: ['#2160c2', '#2d4d81'], gradient: ['#604dc5', '#4a3aa8'], blue: ['#3653ae', '#374d8a'], green: ['#3a755b', '#2e5c45'],
-      aurora: ['#316366', '#2f5f64'], dusk: ['#b74c7a', '#943e63'], ocean: ['#3e7897', '#3b708c'] };   // ★ photo1b (#1644): re-based to the picked Auto sent colours (was flat #1a4a96 dark · #6145d6/#4b31b7 · #3050bd/#2d48a3 · #0e7a55/#11603f · #07666b/#08626a · #d02b7d/#a62264 · #0d7aa7/#13729a); Mist light = Today
+    const AUTO = { flat: ['#2160c2', '#1c4a95'], gradient: ['#604dc5', '#4b30b7'], blue: ['#3653ae', '#2d48a0'], green: ['#3a755b', '#136040'],
+      aurora: ['#316366', '#0d6269'], dusk: ['#b74c7a', '#a52564'], ocean: ['#3e7897', '#18729a'] };   // ★ artbuild (ruling 2600): more colour in the DARK sent bubble (was #2d4d81 · #4a3aa8 · #374d8a · #2e5c45 · #2f5f64 · #943e63 · #3b708c); light unchanged   // ★ photo1b (#1644): re-based to the picked Auto sent colours (was flat #1a4a96 dark · #6145d6/#4b31b7 · #3050bd/#2d48a3 · #0e7a55/#11603f · #07666b/#08626a · #d02b7d/#a62264 · #0d7aa7/#13729a); Mist light = Today
     const autoGot = {};
     const auto = Object.keys(AUTO).every((g) => {
       const L = sentFor('light', '', g), D = sentFor('dark', '', g);
@@ -163,7 +163,7 @@ export default async function (h) {
       && tv(tFlat, '--surface-bubble-sent').toLowerCase() === '#2160c2' && tv(tIris, '--surface-bubble-sent').toLowerCase() === '#604dc5' };   // ★ photo1b (#1644): was #6145d6
     R2.setAttribute('data-theme', 'dark'); R2.setAttribute('data-chat-ground', 'green');
     resets.dark = tv(tFlat, '--chat-pattern-ink') === '#C9D0F0' && tv(tIris, '--chat-pattern-ink') === '#C8D0F7' /* ★ photo1b (#1644 fix round 1 O2-1, tile = chat): each tile shows its own canvas's ink (was: both reset to #C6CFFD) */ && tok('--chat-pattern-ink') === '#C8E4D0'   // the root keeps the dark Meadow ink (★ photo1b #1644: was #BFE8CB)
-      && tv(tFlat, '--surface-bubble-sent').toLowerCase() === '#2d4d81' && tv(tIris, '--surface-bubble-sent').toLowerCase() === '#4a3aa8'   /* ★ photo1b (#1644): was #1a4a96 / #4b31b7 */   // no Meadow green leaks into a tile
+      && tv(tFlat, '--surface-bubble-sent').toLowerCase() === '#1c4a95' && tv(tIris, '--surface-bubble-sent').toLowerCase() === '#4b30b7' /* artbuild: was #2d4d81 / #4a3aa8 */   /* ★ photo1b (#1644): was #1a4a96 / #4b31b7 */   // no Meadow green leaks into a tile
       && tok('--chat-pattern-alpha-1') === '0.0808';   // ★ photo1b (#1644 Calmer 2): the dark Meadow root's own alpha (was 0.101). Re-based by S20 R (#1377 D: 0.0932 → 0.101, the darker grounds). ★ S19 option B RE-BASE (was 0.0832)
     R2.removeAttribute('data-theme');
     close(s);
@@ -186,10 +186,14 @@ export default async function (h) {
     const seamless = lines.length === 16 && lines.every((pts) => pts[0][0] === 0 && pts[pts.length - 1][0] === 400 && Math.abs(pts[0][1] - pts[pts.length - 1][1]) < 0.11);
     const rd = (rings.match(/ d='([^']*)'/) || [])[1] || '';
     const ringsN = rd.split('M').filter(Boolean).length;
-    const crossers = rd.split('M').filter(Boolean).filter((p) => p.split(/[LZ]/).filter(Boolean).some((q) => { const [x, y] = q.trim().split(/\s+/).map(Number); return x < 0 || x > 400 || y < 0 || y > 320; })).length;
-    ok(seamless && waves.length <= 8192 && waves.length <= rings.length && /stroke-width='1.3'/.test(waves) && ringsN > 35 && crossers > 0 && rings.length <= 18432
+    /* ★ artbuild (ruling 2600): Contours is a smooth closed curve now (relative c / s segments), so the points are walked from the pen point; a segment ends at its last pair */
+    const ringPts = rd.split('M').filter(Boolean).map((p) => { const [head, ...segs] = p.replace(/z$/i, '').split(/(?=[cs])/); const num = (t) => (t.match(/-?(?:\d+\.?\d*|\.\d+)/g) || []).map(Number); let [x, y] = num(head); const out = [[x, y]]; for (const g of segs) { const v = num(g); if (v.length !== (g[0] === 'c' ? 6 : 4)) return null; x += v[v.length - 2]; y += v[v.length - 1]; out.push([x, y]); } return out; });
+    const crossers = ringPts.filter((p) => p && p.some(([x, y]) => x < 0 || x > 400 || y < 0 || y > 320)).length;
+    const ringsSmooth = ringPts.every((p) => p && p.length >= 16 && Math.hypot(p[0][0] - p[p.length - 1][0], p[0][1] - p[p.length - 1][1]) < 0.5) && (rd.match(/z/g) || []).length === ringPts.length;
+    const ringsWide = Math.max(...ringPts.filter(Boolean).map((p) => Math.max(...p.map((q) => q[0])) - Math.min(...p.map((q) => q[0]))));
+    ok(seamless && waves.length <= 8192 && waves.length <= rings.length && /stroke-width='1.3'/.test(waves) && ringsN > 35 && crossers > 0 && ringsSmooth && ringsWide <= 221 && /stroke-width='0?\.9'/.test(rings) && rings.length <= 23552
       && /\[data-chat-pattern='rings'\] \{[^}]*--chat-pattern-uri: var\(--chat-pattern-uri-rings\)/.test(css),
-      '★ S17 C (#1334 / #1335): the tiles — Waves (the contours id) = 16 lines, each ending where it starts (no seam), 1.3 px, a point every 8 units (values file 21:24), ≤ 8 KB and ≤ the Contours tile; Contours (rings) = 35 rings + a wrapped copy of every ring that crosses an edge, 0.1 px points as the render (integers read angular), ≤ 18 KB (Damir was told 10–20 KB), its own style block — ' + JSON.stringify({ lines: lines.length, seamless, wavesB: waves.length, ringsN, crossers, ringsB: rings.length }));
+      '★ S17 C (#1334 / #1335): the tiles — Waves (the contours id) = 16 lines, each ending where it starts (no seam), 1.3 px, a point every 8 units (values file 21:24), ≤ 8 KB and ≤ the Contours tile; Contours (rings) = the rings up to 220 px wide + a wrapped copy of every ring that crosses an edge, each a smooth CLOSED curve on 0.1 px points, 0.9 px, ≤ 23 KB (artbuild, his pick E; was 35 straight-segment rings of 1.4 px, ≤ 18 KB), its own style block — ' + JSON.stringify({ lines: lines.length, seamless, wavesB: waves.length, ringsN, ringsSmooth, ringsWide, crossers, ringsB: rings.length }));
   } catch (e) { ok(false, '★ S17 C tiles threw: ' + e.message); }
 
   /* —— names, every locale —— */

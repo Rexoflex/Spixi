@@ -27,6 +27,9 @@
  *   so the bubble-vs-stop floor drops 1.25 → 1.15 (measured 1.158–1.32; r1 NIT: 1.10 → 1.15, just under the measured min); every other
  *   relation still holds (Mist's quote lands on #000, 1.24).
  * ★ re-based by photo1b (#1644, Damir's picks): the dark grounds, bubbles, quotes, inks and alphas follow the picked Calmer 1 / 2 step per canvas; dark Mist's ground is back at #0C0E10 with the bubble lifted to bubble : ground 1.35 (#272B2D) and the quote #151819 (1.249); the option-B 'darker ground' reads 'not lighter than A' for Mist; the pattern floor of the six coloured canvases is 0.75 × A (Mist keeps 0.97–1.15).
+ * ★ artbuild (ruling 2600) RE-BASE (against #1403): ONE received bubble #262A32 on every dark canvas, so 'canvas' holds that all 7 canvases name the SAME bubble (was 7
+ *   different ones) and 'optionB' keeps its ground half and 'the bubble is darker than A's'; the 'more saturated than A' half is retired (the bubble is
+ *   a neutral now, by his pick). Every floor (≥ 1.15 off each stop, text ≥ 7, meta + link ≥ 4.5, quote 1.2–1.3, names, voice, track) is unchanged.
  * Deliberate breaks (S19 F10 report): the Ocean rule's bubble line deleted (canvas fails: Ocean falls back to #1E2023, darker
  * than its light stop) · hue 0's dark name lightness back to 60 % (names fails) · the dark quote rule back to
  * --surface-neutral-04 (quote fails) · the dark played voice disc back to --neutral-500 (voice fails) · #46 S19 M3: the track
@@ -137,7 +140,7 @@ export default async function (h) {
       /* ★ S19 option B: every stop darker than A's, the bubble darker AND more saturated than A's */
       const wasStops = A[g].stops.map(hex), wasB = hex(A[g].bubble);
       t.bubbleC = Math.round(okC(b) * 10000) / 10000; t.bubbleCWas = Math.round(okC(wasB) * 10000) / 10000;
-      if (gs.length !== wasStops.length || gs.some((x, i) => (g === 'flat' ? !(lum(x) <= lum(wasStops[i])) : !(lum(x) < lum(wasStops[i])))) ||   /* ★ photo1b (#1644 RE-BASE): Mist's ground is BACK at A's #0C0E10 (the ruling replaces, for Mist only, the S19 / S20 darkening steps), so for flat 'darker' reads 'not lighter than A' (equal); the six coloured canvases stay strictly darker (the calm step keeps them darker than A) */ !(lum(b) < lum(wasB)) || !(okC(b) > okC(wasB))) fail.optionB.push(name + JSON.stringify({ ground, bubble: t.bubble, C: [t.bubbleCWas, t.bubbleC] }));
+      if (gs.length !== wasStops.length || gs.some((x, i) => (g === 'flat' ? !(lum(x) <= lum(wasStops[i])) : !(lum(x) < lum(wasStops[i])))) ||   /* ★ photo1b (#1644 RE-BASE): Mist's ground is BACK at A's #0C0E10 (the ruling replaces, for Mist only, the S19 / S20 darkening steps), so for flat 'darker' reads 'not lighter than A' (equal); the six coloured canvases stay strictly darker (the calm step keeps them darker than A) */ !(lum(b) < lum(wasB))) fail.optionB.push(name + JSON.stringify({ ground, bubble: t.bubble, C: [t.bubbleCWas, t.bubbleC] }));
       /* ★ S19 option B: the pattern keeps A's visibility — mean (ink-over-stop contrast − 1), B at the computed alpha vs A at 0.0832.
          ★ photo1b (#1644 RE-BASE): the picked pattern FOLLOWS THE CALM STEP (alpha 0.0808 / Iris 0.0909 and lighter, less saturated grounds), so lowering it is the point of the pick — the six coloured canvases keep ≥ 0.75 × A (measured 0.77–0.86; was 0.97–1.15); dark Mist keeps 0.97–1.15 on its lighter #0C0E10 ground (measured in docs/photo1b-tokens.md) */
       const alpha = parseFloat(W.getComputedStyle(el).getPropertyValue('--chat-pattern-alpha-1')), ink = hex(resolve('--chat-pattern-ink'));
@@ -147,7 +150,7 @@ export default async function (h) {
       if (!(t.patternVsA >= (g === 'flat' ? 0.97 : 0.75) && t.patternVsA <= 1.15)) fail.pattern.push(name + ':' + t.patternVsA + '@' + alpha);
       table[name] = t;
     }
-    r.canvas = Object.keys(table).length === 7 && fail.canvas.length === 0 && new Set(Object.values(table).map((t) => t.bubble)).size === 7;
+    r.canvas = Object.keys(table).length === 7 && fail.canvas.length === 0 && new Set(Object.values(table).map((t) => t.bubble.toUpperCase())).size === 1 && table.Mist.bubble.toUpperCase() === '#262A32';   // ★ artbuild (ruling 2600): one bubble (was .size === 7)
     r.quote = fail.quote.length === 0;
     r.names = fail.names.length === 0;
     r.pill = fail.pill.length === 0;
@@ -170,12 +173,12 @@ export default async function (h) {
   } catch (e) { r.threw = e.message; }
   finally { try { W.close(); } catch (e) { /* */ } }
   const c = (k, m, extra) => ok(r[k] === true, m + ' — ' + JSON.stringify(r[k] === true ? (extra || { [k]: true }) : { [k]: r[k], threw: r.threw, fail, table }));
-  c('canvas', '★ S19 F10 (#1371) → option B (re-based): DARK — each of the 7 canvases has its OWN received bubble, lighter than every stop of its painted ground (Mist #040607) and ≥ 1.15 : 1 against each (S20G N-1; was ≥ 1.25, ≥ 1.2); text ≥ 7, meta + link ≥ 4.5 (computed)', { table: Object.fromEntries(Object.entries(table).map(([k, t]) => [k, [t.bubble, t.vsStops, t.text]])) });
+  c('canvas', '★ S19 F10 (#1371) → option B (re-based): DARK — all 7 canvases have the SAME received bubble #262A32 (artbuild, ruling 2600; was one per canvas), lighter than every stop of its painted ground (Mist #040607) and ≥ 1.15 : 1 against each (S20G N-1; was ≥ 1.25, ≥ 1.2); text ≥ 7, meta + link ≥ 4.5 (computed)', { table: Object.fromEntries(Object.entries(table).map(([k, t]) => [k, [t.bubble, t.vsStops, t.text]])) });
   c('quote', '★ S19 F10 → option B: the reply quote is one step DARKER than each canvas bubble (1.2 ≤ r < 1.3; B = 1.25); its text and all 12 identity-hue quote labels ≥ 4.5 : 1', { quote: Object.fromEntries(Object.entries(table).map(([k, t]) => [k, t.quote])) });
   c('names', '★ S19 F10: the 12 identity-hue sender names (and the no-hue fallback) hold ≥ 4.5 : 1 on every dark canvas bubble');
   c('pill', '★ S19 F10 → #46 S19 M1 (re-based): the dark composer pill stays NEUTRAL — ink-750 #1E2023 on all 7 canvases, not the canvas bubble (was "follows the bubble", #1166)');
   c('voice', '★ S19 F10: the played voice-note disc reads on every canvas bubble (≥ 1.19 : 1, the in-bubble quote step) and its glyph (the meta ink) ≥ 4.5 : 1 on it');
-  c('optionB', '★ S19 option B (Damir pick, "Dark Bubble Options"; replaces F10\'s Aurora / Dusk / Ocean "tamed" clause): on all 7 dark canvases every ground stop is DARKER than option A\'s, and the received bubble is DARKER and MORE SATURATED (OKLCH chroma) than A\'s', { C: Object.fromEntries(Object.entries(table).map(([k, t]) => [k, [t.bubbleCWas, t.bubbleC]])) });
+  c('optionB', '★ S19 option B (Damir pick, "Dark Bubble Options"; replaces F10\'s Aurora / Dusk / Ocean "tamed" clause): on all 7 dark canvases every ground stop is DARKER than option A\'s, and the received bubble is DARKER than A\'s (the "more saturated" half is retired by artbuild: one neutral bubble)', { C: Object.fromEntries(Object.entries(table).map(([k, t]) => [k, [t.bubbleCWas, t.bubbleC]])) });
   c('pattern', '★ S19 option B: the dark pattern keeps A\'s visibility on the deeper grounds — per canvas the mean ink-over-stop excess contrast at the computed alpha is 0.97–1.15 × A\'s (A\'s stops at 0.0832)', { pattern: Object.fromEntries(Object.entries(table).map(([k, t]) => [k, [t.alpha, t.patternVsA]])) });
   c('track', '★ #46 S19 M3: the file card track — RECEIVED reads --surface-bubble-received-quote and holds ≥ 1.15 : 1 on its bubble on all 7 dark canvases; SENT keeps --surface-neutral-04 (the sent card is --surface-card-sent, not the received bubble)', { track: Object.fromEntries(Object.entries(table).map(([k, t]) => [k, t.track])) });
   c('outside', '★ S19 F10: outside a canvas the dark received bubble is still ink-750 #1E2023');

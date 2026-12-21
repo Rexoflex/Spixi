@@ -206,6 +206,138 @@
       "component": "sora"
     },
     {
+      "in": "chat.html",
+      "kind": "data-url",
+      "sha256": "a81543b6648534410774c135c33510fb59c27b82d8596d417952bc0815438fa4",
+      "component": "spixi"
+    },
+    {
+      "in": "chat.html",
+      "kind": "data-url",
+      "sha256": "4b24d64bfb6f272d531ed0f8844b83e46944f8c83631f40cf7e01743df6e59f0",
+      "component": "spixi"
+    },
+    {
+      "in": "chat.html",
+      "kind": "data-url",
+      "sha256": "3ff1c8d43c75f26b0cde9fd3a9f8eec683126c2e96c609b185c4dfc8dd2d5385",
+      "component": "spixi"
+    },
+    {
+      "in": "contributors.html",
+      "kind": "data-url",
+      "sha256": "05735fc5412c9b24aa275873eef2529d7a239039b241add43a45e9e877c4a6c8",
+      "component": "spixi"
+    },
+    {
+      "in": "contributors.html",
+      "kind": "data-url",
+      "sha256": "c7f8683d30b2d8e0f32258d6a801c76f9d0e6b27b3ae03ad3b17ce34a7a0c912",
+      "component": "spixi"
+    },
+    {
+      "in": "dev.html",
+      "kind": "data-url",
+      "sha256": "05735fc5412c9b24aa275873eef2529d7a239039b241add43a45e9e877c4a6c8",
+      "component": "spixi"
+    },
+    {
+      "in": "dev.html",
+      "kind": "data-url",
+      "sha256": "c7f8683d30b2d8e0f32258d6a801c76f9d0e6b27b3ae03ad3b17ce34a7a0c912",
+      "component": "spixi"
+    },
+    {
+      "in": "downloads.html",
+      "kind": "data-url",
+      "sha256": "05735fc5412c9b24aa275873eef2529d7a239039b241add43a45e9e877c4a6c8",
+      "component": "spixi"
+    },
+    {
+      "in": "downloads.html",
+      "kind": "data-url",
+      "sha256": "c7f8683d30b2d8e0f32258d6a801c76f9d0e6b27b3ae03ad3b17ce34a7a0c912",
+      "component": "spixi"
+    },
+    {
+      "in": "index.html",
+      "kind": "data-url",
+      "sha256": "2711807a79315be7e6cdfe767702efe84fffa5139d4c5da8a00590b4112b3191",
+      "component": "spixi"
+    },
+    {
+      "in": "index.html",
+      "kind": "data-url",
+      "sha256": "5be125d66c5ec7c284215e6e34b13856f4630bfcb5e67a6ddf3bd9a497f8c0da",
+      "component": "spixi"
+    },
+    {
+      "in": "index.html",
+      "kind": "data-url",
+      "sha256": "eeb0bc17ace827fa4050e28494a31e9a0d94734ecc79b460a313134e2c86b02f",
+      "component": "spixi"
+    },
+    {
+      "in": "intro.html",
+      "kind": "data-url",
+      "sha256": "d717978c729c5174b06310522aea6105d841db464ba4d0c7c56b0242c71fb2d5",
+      "component": "spixi"
+    },
+    {
+      "in": "intro.html",
+      "kind": "data-url",
+      "sha256": "dadc75a822135b5f0090e05529f0b2747a3dcd893177cd53947895b20e5cd7af",
+      "component": "spixi"
+    },
+    {
+      "in": "lock.html",
+      "kind": "data-url",
+      "sha256": "d717978c729c5174b06310522aea6105d841db464ba4d0c7c56b0242c71fb2d5",
+      "component": "spixi"
+    },
+    {
+      "in": "lock.html",
+      "kind": "data-url",
+      "sha256": "dadc75a822135b5f0090e05529f0b2747a3dcd893177cd53947895b20e5cd7af",
+      "component": "spixi"
+    },
+    {
+      "in": "settings.html",
+      "kind": "data-url",
+      "sha256": "05735fc5412c9b24aa275873eef2529d7a239039b241add43a45e9e877c4a6c8",
+      "component": "spixi"
+    },
+    {
+      "in": "settings.html",
+      "kind": "data-url",
+      "sha256": "c7f8683d30b2d8e0f32258d6a801c76f9d0e6b27b3ae03ad3b17ce34a7a0c912",
+      "component": "spixi"
+    },
+    {
+      "in": "settings.html",
+      "kind": "data-url",
+      "sha256": "d717978c729c5174b06310522aea6105d841db464ba4d0c7c56b0242c71fb2d5",
+      "component": "spixi"
+    },
+    {
+      "in": "settings.html",
+      "kind": "data-url",
+      "sha256": "dadc75a822135b5f0090e05529f0b2747a3dcd893177cd53947895b20e5cd7af",
+      "component": "spixi"
+    },
+    {
+      "in": "settings_encryption.html",
+      "kind": "data-url",
+      "sha256": "d717978c729c5174b06310522aea6105d841db464ba4d0c7c56b0242c71fb2d5",
+      "component": "spixi"
+    },
+    {
+      "in": "settings_encryption.html",
+      "kind": "data-url",
+      "sha256": "dadc75a822135b5f0090e05529f0b2747a3dcd893177cd53947895b20e5cd7af",
+      "component": "spixi"
+    },
+    {
       "in": "spixi.chat-pattern.css",
       "kind": "data-url",
       "sha256": "56050c3f0811faa9adf4e0b183ef84aa1ed3ce5fbc619e623e94f539ca7cf073",
@@ -214,7 +346,25 @@
     {
       "in": "spixi.chat-pattern.css",
       "kind": "data-url",
-      "sha256": "0613e48cdcceceacdf4dc57fe1623d9bbe7dd8fa6602be5d7c2d9cd8aee8ec66",
+      "sha256": "6c9ac1778bf486b672549615b0c6e16f7882929ce55c2c220541f2c2e2d5e063",
+      "component": "spixi"
+    },
+    {
+      "in": "spixi.tokens.css",
+      "kind": "data-url",
+      "sha256": "409be789958e072e64e2a86ca19821cae8f52803c350996cf777ad89ad762a1e",
+      "component": "spixi"
+    },
+    {
+      "in": "spixi.tokens.css",
+      "kind": "data-url",
+      "sha256": "f3d64258b401780ad1c64b74f7e598bed8d5542bc5b19f42e6f1ca7bc71e2bd4",
+      "component": "spixi"
+    },
+    {
+      "in": "spixi.tokens.css",
+      "kind": "data-url",
+      "sha256": "601b1ea6717cbd428c4bdc1c67e2c36cf562c586d839a07457960ee058559964",
       "component": "spixi"
     },
     {

@@ -25,6 +25,9 @@
  *   (scripts/pins-photo1b/render-grounds.mjs, by hand). The expected strings are the proposal's, retyped here; the pin proves the build holds them,
  *   not that Damir's picks are good. The old values for F6 are retyped from the S20 build. A canvas rule that is MISSING falls back to the shared
  *   default and is caught only because the default differs from the pick.
+ * ★ artbuild (ruling 2600) RE-BASE (against #1403 and #1644 for these colours only): in DARK every canvas has ONE received bubble #262A32 with the quote #14171C (1.249), and the
+ *   seven Auto sent colours carry more colour; the sent cards, their edges, the grounds, inks, gaps and alphas are unchanged, and so is LIGHT. dark Mist bubble : ground
+ *   is 1.344 now (the same 1.35 ± 0.01). Every floor F1–F7 is unchanged. The breaks below were run on the photo1b values.
  * Deliberate breaks (#802; one token in a full temp copy + build-shells; written in the photo1b report): see the end of the file. */
 import { JSDOM, VirtualConsole } from 'jsdom';
 export default async function (h) {
@@ -53,30 +56,30 @@ export default async function (h) {
   const P = {
     gradient: {
       light: { grad: lg(180, ['#CDD0E8 0%', '#D0CAE7 50%', '#D4C4E6 100%']), ink: '#3A3160', sent: '#604DC5', card: '#EFEDF9', o: [96, 77, 197], gap: '#B6B6E0', a: '0.09216', ad: '0.073728' },
-      dark: { grad: lg(160, ['#0E072E 0%', '#05051E 100%']), ink: '#C8D0F7', sent: '#4A3AA8', card: '#252140', o: [155, 147, 207], gap: '#212756', bub: '#1D1C49', quo: '#07061B', a: '0.0909', ad: '0.07272' },
+      dark: { grad: lg(160, ['#0E072E 0%', '#05051E 100%']), ink: '#C8D0F7', sent: '#4B30B7', card: '#252140', o: [155, 147, 207], gap: '#212756', bub: '#262A32', quo: '#14171C', a: '0.0909', ad: '0.07272' },
     },
     blue: {
       light: { grad: lg(180, ['#CCDDEE 0%', '#C7D6ED 50%', '#C4CFE9 100%']), ink: '#233B60', sent: '#3653AE', card: '#EBEEF7', o: [54, 83, 174], gap: '#AFC1E5', a: '0.09216', ad: '0.073728' },
-      dark: { grad: lg(160, ['#07132B 0%', '#04091A 100%']), ink: '#C9DCF1', sent: '#374D8A', card: '#212638', o: [145, 157, 191], gap: '#1E2D53', bub: '#13213F', quo: '#040817', a: '0.0808', ad: '0.06464' },
+      dark: { grad: lg(160, ['#07132B 0%', '#04091A 100%']), ink: '#C9DCF1', sent: '#2D48A0', card: '#212638', o: [145, 157, 191], gap: '#1E2D53', bub: '#262A32', quo: '#14171C', a: '0.0808', ad: '0.06464' },
     },
     green: {
       light: { grad: lg(160, ['#DAE9CF 0%', '#D6EABA 45%', '#D4E6C8 100%']), ink: '#3A572F', sent: '#3A755B', card: '#EBF1EF', o: [58, 117, 91], gap: '#BBD1BA', a: '0.08192', ad: '0.065536' },
-      dark: { grad: lg(160, ['#071913 0%', '#040C0A 100%']), ink: '#C8E4D0', sent: '#2E5C45', card: '#1E2A27', o: [140, 165, 153], gap: '#1E3143', bub: '#142721', quo: '#050E0A', a: '0.0808', ad: '0.06464' },
+      dark: { grad: lg(160, ['#071913 0%', '#040C0A 100%']), ink: '#C8E4D0', sent: '#136040', card: '#1E2A27', o: [140, 165, 153], gap: '#1E3143', bub: '#262A32', quo: '#14171C', a: '0.0808', ad: '0.06464' },
     },
     aurora: {
       light: { grad: lg(150, ['#99DAC6 0%', '#7AB2DA 48%', '#8F88D7 100%']), ink: '#FFFFFF', sent: '#316366', card: '#EAEFF0', o: [49, 99, 102], gap: '#6EA2D5', a: '0.1536', ad: '0.12288', ring: '#2B47A9' },
-      dark: { grad: lg(150, ['#081A17 0%', '#051332 52%', '#110A33 100%']), ink: '#FFFFFF', sent: '#2F5F64', card: '#1F2B2F', o: [141, 167, 170], gap: '#1E315F', bub: '#152546', quo: '#071023', a: '0.0808', ad: '0.06464' },
+      dark: { grad: lg(150, ['#081A17 0%', '#051332 52%', '#110A33 100%']), ink: '#FFFFFF', sent: '#0D6269', card: '#1F2B2F', o: [141, 167, 170], gap: '#1E315F', bub: '#262A32', quo: '#14171C', a: '0.0808', ad: '0.06464' },
     },
     dusk: {
       light: { grad: lg(160, ['#F7DCCD 0%', '#E4CEF3 100%']), ink: '#70475C', sent: '#B74C7A', card: '#F8EDF2', o: [183, 76, 122], gap: '#CFC0DA', a: '0.08192', ad: '0.065536' },
-      dark: { grad: lg(160, ['#1D0C1D 0%', '#0A0716 100%']), ink: '#F5CFE1', sent: '#943E63', card: '#38222F', o: [196, 149, 169], gap: '#292A4C', bub: '#2B1D34', quo: '#0E0813', a: '0.0808', ad: '0.06464' },
+      dark: { grad: lg(160, ['#1D0C1D 0%', '#0A0716 100%']), ink: '#F5CFE1', sent: '#A52564', card: '#38222F', o: [196, 149, 169], gap: '#292A4C', bub: '#262A32', quo: '#14171C', a: '0.0808', ad: '0.06464' },
     },
     ocean: {
       light: { grad: lg(160, ['#CAECF7 0%', '#CDD7F3 100%']), ink: '#2C5566', sent: '#3E7897', card: '#ECF2F5', o: [62, 120, 151], gap: '#B3CAEC', a: '0.08192', ad: '0.065536' },
-      dark: { grad: lg(160, ['#091B23 0%', '#040C1C 100%']), ink: '#B9E8F5', sent: '#3B708C', card: '#222F39', o: [147, 176, 192], gap: '#1F3251', bub: '#122A3B', quo: '#071520', a: '0.0808', ad: '0.06464' },
+      dark: { grad: lg(160, ['#091B23 0%', '#040C1C 100%']), ink: '#B9E8F5', sent: '#18729A', card: '#222F39', o: [147, 176, 192], gap: '#1F3251', bub: '#262A32', quo: '#14171C', a: '0.0808', ad: '0.06464' },
     },
     /* dark Mist: ground #0C0E10; bubble / quote computed below (1.35 / 1.25), the picked strings of the proposal for the rest */
-    flat: { dark: { grad: '#0C0E10', ink: '#C9D0F0', sent: '#2D4D81', card: '#1E2636', o: [118, 157, 255], bub: '#272B2D', quo: '#151819', a: '0.0808', ad: '0.06464' } },
+    flat: { dark: { grad: '#0C0E10', ink: '#C9D0F0', sent: '#1C4A95', card: '#1E2636', o: [118, 157, 255], bub: '#262A32', quo: '#14171C', a: '0.0808', ad: '0.06464' } },
   };
   /* the S20 build's Auto sent colours (F6: "not lower than today") */
   const OLD_SENT = { gradient: ['#6145D6', '#4B31B7'], blue: ['#3050BD', '#2D48A3'], green: ['#0E7A55', '#11603F'], aurora: ['#07666B', '#08626A'], dusk: ['#D02B7D', '#A62264'], ocean: ['#0D7AA7', '#13729A'], flat: ['#2160C2', '#1A4A96'] };
@@ -168,7 +171,7 @@ export default async function (h) {
         const tile = W.document.createElement('div'); tile.setAttribute('data-chat-ground', 'flat'); W.document.body.append(tile);
         el.setAttribute('data-chat-ground', 'aurora');
         const tv = (n) => norm(W.getComputedStyle(tile).getPropertyValue(n));
-        if (!(tv('--surface-bubble-sent') === '#2d4d81' && tv('--surface-card-sent') === '#1e2636' && tv('--gradient-chat') === '#0c0e10' && tv('--surface-bubble-received') === '#272b2d')) bad.block.push('Mist tile under a dark Aurora root: ' + JSON.stringify(['--surface-bubble-sent', '--surface-card-sent', '--gradient-chat', '--surface-bubble-received'].map(tv)));
+        if (!(tv('--surface-bubble-sent') === '#1c4a95' && tv('--surface-card-sent') === '#1e2636' && tv('--gradient-chat') === '#0c0e10' && tv('--surface-bubble-received') === '#262a32')) bad.block.push('Mist tile under a dark Aurora root: ' + JSON.stringify(['--surface-bubble-sent', '--surface-card-sent', '--gradient-chat', '--surface-bubble-received'].map(tv)));
         tile.remove();
       }
     }
@@ -205,11 +208,11 @@ export default async function (h) {
     const has = (bs, d) => bs.length === 1 && bs[0].body.replace(/\s+/g, ' ').includes(d);
     const darkDefault = flat1.filter((b) => /^\[data-theme="dark"\]$/.test(b.sel));
     const defHas = (d) => darkDefault.some((b) => b.body.includes(d));
-    const blockOk = has(mistRoot, '--gradient-chat: #0C0E10') && has(mistRoot, '--chat-pattern-ink: #C9D0F0') && has(mistRoot, '--chat-pattern-alpha-1: 0.0808') && has(mistRoot, '--surface-bubble-sent: #2D4D81') && has(mistRoot, '--gradient-bubble-sent: #2D4D81')
-      && has(mistRoot, '--surface-card-sent: #1E2636') && has(mistRoot, '--surface-bubble-received: #272B2D') && has(mistRoot, '--surface-bubble-received-quote: #151819')
-      && has(mistTile, '--gradient-chat: #0C0E10') && has(mistTile, '--surface-bubble-sent: #2D4D81') && has(mistTile, '--gradient-bubble-sent: #2D4D81') && has(mistTile, '--surface-card-sent: #1E2636')
+    const blockOk = has(mistRoot, '--gradient-chat: #0C0E10') && has(mistRoot, '--chat-pattern-ink: #C9D0F0') && has(mistRoot, '--chat-pattern-alpha-1: 0.0808') && has(mistRoot, '--surface-bubble-sent: #1C4A95') && has(mistRoot, '--gradient-bubble-sent: #1C4A95')
+      && has(mistRoot, '--surface-card-sent: #1E2636') && has(mistRoot, '--surface-bubble-received: #262A32') && has(mistRoot, '--surface-bubble-received-quote: #14171C')
+      && has(mistTile, '--gradient-chat: #0C0E10') && has(mistTile, '--surface-bubble-sent: #1C4A95') && has(mistTile, '--gradient-bubble-sent: #1C4A95') && has(mistTile, '--surface-card-sent: #1E2636')
       && defHas('--chat-pattern-ink: #C6CFFD') && defHas('--chat-pattern-alpha-1: 0.101') && defHas('--surface-bubble-sent: #1a4a96') && defHas('--surface-card-sent: #19253B')
-      && !darkDefault.some((b) => /#C9D0F0|#2D4D81|#1E2636|#272B2D|0\.0808;/.test(b.body));
+      && !darkDefault.some((b) => /#C9D0F0|#1C4A95|#1E2636|#262A32|0\.0808;/.test(b.body));
     if (!blockOk) bad.block.push('dark Mist picks not (only) in the Mist rules: root ' + mistRoot.length + ' tile ' + mistTile.length);
     /* ---- the ring ---- */
     const aurL = lightDom.window.document.documentElement; aurL.setAttribute('data-theme', 'light'); aurL.setAttribute('data-chat-ground', 'aurora');

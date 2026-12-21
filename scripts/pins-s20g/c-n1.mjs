@@ -53,7 +53,7 @@ export default async function (h) {
   const r3 = (x) => Math.round(x * 1000) / 1000;
   /* the S20 bubbles (#1403, the build Damir walked) — the reference N-1 darkens */
   const S20 = { flat: ['Mist', '#232729'], gradient: ['Iris', '#2A2960'], blue: ['Spixi', '#1A2F5C'], green: ['Meadow', '#1B382F'], aurora: ['Aurora', '#1B3364'], dusk: ['Dusk', '#3D284A'], ocean: ['Ocean', '#153A54'] };
-  const PICK = { flat: ['#272B2D', '#151819'], gradient: ['#1D1C49', '#07061B'], blue: ['#13213F', '#040817'], green: ['#142721', '#050E0A'], aurora: ['#152546', '#071023'], dusk: ['#2B1D34', '#0E0813'], ocean: ['#122A3B', '#071520'] };   // ★ photo1b (#1644): the picked bubbles / quotes
+  const PICK = { flat: ['#262A32', '#14171C'], gradient: ['#262A32', '#14171C'], blue: ['#262A32', '#14171C'], green: ['#262A32', '#14171C'], aurora: ['#262A32', '#14171C'], dusk: ['#262A32', '#14171C'], ocean: ['#262A32', '#14171C'] };   // ★ artbuild (ruling 2600): one received bubble + quote on every dark canvas;   // ★ photo1b (#1644): the picked bubbles / quotes
   const fail = { shift: [], quote: [], ground: [], inks: [], ask: [], light: [] };
   const table = {};
   const r = {};
@@ -94,11 +94,11 @@ export default async function (h) {
   finally { try { W.close(); } catch (e) { /* */ } }
   const c = (k, m, extra) => ok(r[k] === true, m + ' — ' + JSON.stringify(r[k] === true ? (extra || { [k]: true }) : { [k]: r[k], threw: r.threw, fail: fail[k], table }).slice(0, 1600));
   const pick = (f2) => Object.fromEntries(Object.entries(table).map(([k, t]) => [k, f2(t)]));
-  c('shift', '★ S20G N-1, re-based by ★ photo1b (#1644): DARK — each received bubble + quote is the PICKED value (the S20 relation, OKLCH L −0.06 / Mist −0.04, no longer holds: the calm step re-picked every bubble); dark Mist bubble : ground 1.35 ± 0.01 and quote : bubble 1.25 ± 0.01 (computed on the built chat)', { b: pick((t) => [t.bubble, t.dL, t.dC]) });
-  c('quote', '★ S20G N-1: each received quote = the S19 rule on the new bubble (OKLab scaled to 1.25 : 1 darker, ± 1), 1.2 ≤ r < 1.3 — Mist\'s lands on #151819 at 1.249 (photo1b #1644; was #000 at 1.24 on the S20 bubble)', { q: pick((t) => [t.quote, t.q]) });
+  c('shift', '★ S20G N-1, re-based by ★ photo1b (#1644): DARK — each received bubble + quote is the PICKED value (artbuild, ruling 2600: #262A32 / #14171C on all 7) (the S20 relation, OKLCH L −0.06 / Mist −0.04, no longer holds: the calm step re-picked every bubble); dark Mist bubble : ground 1.35 ± 0.01 and quote : bubble 1.25 ± 0.01 (computed on the built chat)', { b: pick((t) => [t.bubble, t.dL, t.dC]) });
+  c('quote', '★ S20G N-1: each received quote = the S19 rule on the new bubble (OKLab scaled to 1.25 : 1 darker, ± 1), 1.2 ≤ r < 1.3 — #14171C at 1.249 on every canvas (artbuild; Mist #151819 with photo1b #1644; was #000 at 1.24 on the S20 bubble)', { q: pick((t) => [t.quote, t.q]) });
   c('ground', '★ S20G N-1: each bubble is lighter than every stop of its painted ground and ≥ 1.10 : 1 against each', { vs: pick((t) => t.vs) });
   c('inks', '★ S20G N-1: on each bubble the text ≥ 7 : 1 and the meta ink as painted (at --bubble-meta-opacity-received) ≥ 4.5 : 1', { inks: pick((t) => [t.text, t.meta]) });
-  c('ask', '★ S20G N-1 (Damir 21:50 "still too close to outgoing"), re-based by ★ photo1b (#1644): each of the six coloured canvases\' received bubble still sits further from its sent colour than the S20 bubble did; dark Mist is CLOSER now (1.694 : 1 to its new sent #2D4D81, against 1.787 for the S20 pair) and holds the floor 1.6 : 1', { sent: pick((t) => [t.vsSentS20, t.vsSent]) });
+  c('ask', '★ S20G N-1 (Damir 21:50 "still too close to outgoing"), re-based by ★ photo1b (#1644): each of the six coloured canvases\' received bubble still sits further from its sent colour than the S20 bubble did; dark Mist is CLOSER (artbuild 1.687 : 1 to its sent #1C4A95; photo1b 1.694 to #2D4D81, against 1.787 for the S20 pair) and holds the floor 1.6 : 1', { sent: pick((t) => [t.vsSentS20, t.vsSent]) });
   c('light', '★ S20G N-1: LIGHT unchanged — #ffffff on every canvas');
   c('noErr', '★ S20G N-1: no page error');
 }

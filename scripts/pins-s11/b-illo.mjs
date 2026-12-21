@@ -9,6 +9,8 @@
  *     picker zero state, the add-contact sheet, the backup + rating nudges (rating = version D, rn-once), the wallet
  *     zero state (art BACK — overrides #453 — CTA "Show my address" kept, F5 slot drop kept for an explicit null)
  *   · the built settings_backup.html hero draws the backup art
+ * ★ artbuild (ruling 2600) RE-BASE: the new explore drawing (the straight fan) has only flat fills — no id and no url(#…). It alone may have none, and
+ *   then it must have NO reference at all; every other drawing still needs ids that are unique per call.
  * Deliberate breaks: see the S11 B report. */
 import { b2Kit } from '../pins-s9/b2-kit.mjs';
 export default async function (h) {
@@ -41,16 +43,19 @@ export default async function (h) {
 
     /* —— factories —— */
     const f = {};
+    const FLAT = ['illoExplore'];   // ★ artbuild (ruling 2600): flat fills only
+    const noRefs = (svg) => !/url\(#|href=/.test(svg.outerHTML);
     for (const n of NAMES) {
       const a = S[n] && S[n]({ className: 'x-probe' });
       const b = S[n] && S[n]();
       const idsA = a ? [...a.querySelectorAll('[id]')].map((e) => e.id) : [];
       const idsB = b ? [...b.querySelectorAll('[id]')].map((e) => e.id) : [];
       f[n] = deco(a) && deco(b) && a.classList.contains('x-probe') && !b.classList.contains('x-probe')
-        && idsA.length > 0 && idsA.every((x) => !idsB.includes(x)) && refsLocal(a) && refsLocal(b);
+        && (FLAT.includes(n) ? idsA.length === 0 && idsB.length === 0 && noRefs(a) && noRefs(b)
+          : idsA.length > 0 && idsA.every((x) => !idsB.includes(x)) && refsLocal(a) && refsLocal(b));
     }
     ok(Object.values(f).length === 13 && Object.values(f).every(Boolean),
-      '★ S11 B (#1262): all 13 illustration factories return a decorative SVG-namespace <svg> (aria-hidden + focusable=false) whose ids are UNIQUE PER CALL and whose every url(#…)/href ref resolves inside the same svg — ' + JSON.stringify(f));
+      '★ S11 B (#1262): all 13 illustration factories return a decorative SVG-namespace <svg> (aria-hidden + focusable=false) whose ids are UNIQUE PER CALL and whose every url(#…)/href ref resolves inside the same svg (artbuild: explore has flat fills only — no id and no ref at all) — ' + JSON.stringify(f));
 
     const legacy = {
       'images/onboarding/step1.png': 'welcome1', 'images/onboarding/step4.png': 'welcome4', 'images/onboarding/restore.png': 'restore',

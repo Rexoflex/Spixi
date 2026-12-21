@@ -76,6 +76,7 @@ export default async function (h) {
     ok(r4.wired && r4.ab && r4.noCard,
       '★ S14 (#1290): the wallet zero state draws the WIRED IXI art (WALLET_EMPTY_ART) — none of the payment-card body, EMV chip or contactless arcs — ' + JSON.stringify(r4));
     /* both variants fit the family: decorative, per-call ids, refs local, il-* entrance pieces (so data-held applies), --il-* tokens */
+    /* ★ artbuild (ruling 2600) RE-BASE: walletEmptyA is the new art-pack drawing — its own --il-wallet-* tokens, no twinkles, no glow / orbit; walletEmptyB (not used, not changed) keeps the old clauses */
     const fam = {};
     for (const n of ['walletEmptyA', 'walletEmptyB']) {
       const f = S['illo' + n[0].toUpperCase() + n.slice(1)];
@@ -85,10 +86,13 @@ export default async function (h) {
       const refs = a ? [...a.querySelectorAll('*')].flatMap((e) => e.getAttributeNames().flatMap((k) => { const v = e.getAttribute(k) || ''; return [...v.matchAll(/url\(#([^)]+)\)/g)].map((m) => m[1]).concat(/href$/.test(k) && v[0] === '#' ? [v.slice(1)] : []); })) : [];
       fam[n] = !!a && a.getAttribute('aria-hidden') === 'true' && a.getAttribute('focusable') === 'false' && a.getAttribute('data-illo') === n
         && ids(a).every((x) => !ids(b).includes(x)) && refs.length > 0 && refs.every((r) => own.has(r))
-        && a.querySelectorAll('.il-pop, .il-fly, .il-drop').length >= 2 && a.querySelectorAll('.il-tw').length >= 3
-        && /var\(--il-glow\)/.test(a.innerHTML) && /var\(--il-orbit/.test(a.innerHTML) && !OLD.test(a.innerHTML);
+        && !OLD.test(a.innerHTML)
+        && (n === 'walletEmptyA'
+          ? a.querySelectorAll('.il-pop, .il-fade, .il-ring').length >= 4 && !a.querySelector('.il-tw') && /var\(--il-wallet-a\)/.test(a.innerHTML) && /var\(--il-wallet-card-a\)/.test(a.innerHTML)
+          : a.querySelectorAll('.il-pop, .il-fly, .il-drop').length >= 2 && a.querySelectorAll('.il-tw').length >= 3
+            && /var\(--il-glow\)/.test(a.innerHTML) && /var\(--il-orbit/.test(a.innerHTML));
     }
-    ok(fam.walletEmptyA && fam.walletEmptyB, '★ S14 (#1290): both IXI variants are family drawings — decorative, ids unique per call, every ref local, il-* entrance pieces + twinkles, --il-* tokens, no card — ' + JSON.stringify(fam));
+    ok(fam.walletEmptyA && fam.walletEmptyB, '★ S14 (#1290): both IXI variants are family drawings — decorative, ids unique per call, every ref local, il-* entrance pieces, --il-* tokens, no payment card (artbuild: A is the new drawing without twinkles) — ' + JSON.stringify(fam));
 
     /* —— (#1291) ONE inset: tx row content = tools = sync row (the cascade; jsdom has no layout) —— */
     await flush('all', [TX]);

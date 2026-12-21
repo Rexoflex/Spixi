@@ -9,6 +9,9 @@
  *  (b) the 4 tile scenes draw the rocket (one, at the tile centre, no companion star) and the 6 coin scenes the shine bars;
  *  (c) every <use href> / url(#) resolves inside its own body, ids unique per body;
  *  (d) every decorative twinkle kept its motion class (il-tw / rn-tw / mo-tw / ct-tw) and its --i, per drawing count.
+ * ★ artbuild (ruling 2600) RE-BASE: the art pack redrew most of the set. (b) the rocket is kept by the 2 drawings that still have an app tile (Apps empty, Welcome 4),
+ *   ONE each, and the shine bars by the 4 that still draw the gold coin (Wallet B, About, First IXI, Pay); both may be written out (no <use>).
+ *   (d) counts the MOTION class with its --i per drawing, on a dot <use> or on the piece itself. (a) and (c) are unchanged: no sparkle, no broken ref.
  * Deliberate breaks run (each on a scratch copy of the root, 0 fails unbroken): the old appsEmpty body back →
  * (a) + (b) + (d) fail naming appsEmpty; `class="il-tw"` dropped from one welcome2 twinkle → (d) fails
  * naming welcome2; the clip-path polygon back in .c-settings-contrib__spark → the spark check fails; a second rocket
@@ -40,18 +43,18 @@ export default async function (h) {
 
   /* (b) the content glyphs: rocket in the violet tiles, shine bars on the gold coin */
   const ROCKET = 'M12 2.2C15.6 4.6 17.2 8.6 17.2 13.2V16.4H6.8V13.2C6.8 8.6 8.4 4.6 12 2.2Z';
-  const SHINE = '<g transform="translate(-.9 0) rotate(-40)"><rect x="-1.6" y="-5.4" width="3.2" height="10.8" rx="1.6"/>';
-  const glyphUses = (b, mark) => {
-    const ids = [...b.matchAll(/<g id="([^"]+)"[^>]*>/g)].filter((m) => b.slice(m.index, m.index + 600).includes(mark)).map((m) => m[1]);
-    return ids.length === 1 ? [...b.matchAll(new RegExp('<use href="#' + ids[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '"([^>]*)/>', 'g'))].map((m) => m[1]) : null;
-  };
-  const TILE = { appsEmpty: 'translate(26 26) scale(2.2)', welcome4: 'translate(24 24) scale(1.9)', explore: 'translate(23 23) scale(2)', welcome3: 'translate(124 124) scale(1.27)' };
-  const tileBad = Object.keys(TILE).filter((k) => { const u = glyphUses(ART[k].b, ROCKET); return !u || u.length !== 1 || u[0].indexOf('transform="' + TILE[k] + '" fill="#fff"') < 0; });
-  ok(tileBad.length === 0, '★ #1357: the 4 violet tile / disc scenes (Apps empty, Welcome 4, Explore, Welcome 3) draw ONE white rocket at the tile centre, no companion star — wrong: ' + (tileBad.join(', ') || 'none'));
-  const COIN = ['backup', 'walletEmptyA', 'walletEmptyB', 'aboutGlassFg', 'moFirstixi', 'moPay'];
-  const coinBad = COIN.filter((k) => { const u = glyphUses(ART[k].b, SHINE); return !u || u.length !== 1 || !/transform="[^"]+"/.test(u[0]); });
-  ok(coinBad.length === 0, '★ #1357: the 6 gold-coin scenes (Backup, Wallet A / B, About, First IXI, Pay) carry the shine bars as the coin face — wrong: ' + (coinBad.join(', ') || 'none'));
-  const glyphElsewhere = names.filter((k) => !(k in TILE) && ART[k].b.includes(ROCKET));
+  const SHINE = '<rect x="-1.6" y="-5.4" width="3.2" height="10.8" rx="1.6"/>';
+  const times = (k, mark) => ART[k].b.split(mark).length - 1;
+  /* a mark inside a <g id> counts by its <use>s, a written-out mark counts once */
+  const drawn = (k, mark) => { const b = ART[k].b; const ids = [...b.matchAll(/<(g|path) id="([^"]+)"[^>]*>/g)].filter((m) => b.slice(m.index, b.indexOf(m[1] === 'g' ? '</g>' : '>', m.index) + 1).includes(mark)).map((m) => m[2]);
+    return ids.length ? b.split('href="#' + ids[ids.length - 1] + '"').length - 1 : times(k, mark); };
+  const TILE = ['appsEmpty', 'welcome4'];
+  const tileBad = TILE.filter((k) => times(k, ROCKET) !== 1 || drawn(k, ROCKET) !== 1).map((k) => k + ' ' + drawn(k, ROCKET));
+  ok(tileBad.length === 0, '★ #1357 (artbuild re-base): the 2 drawings with an app tile (Apps empty, Welcome 4) draw ONE rocket — wrong: ' + (tileBad.join(', ') || 'none'));
+  const COIN = ['walletEmptyB', 'aboutGlassFg', 'moFirstixi', 'moPay'];
+  const coinBad = COIN.filter((k) => times(k, SHINE) !== 1 || drawn(k, SHINE) !== 1).map((k) => k + ' ' + drawn(k, SHINE));
+  ok(coinBad.length === 0, '★ #1357 (artbuild re-base): the 4 gold-coin scenes (Wallet B, About, First IXI, Pay) carry the shine bars as the coin face, one time — wrong: ' + (coinBad.join(', ') || 'none'));
+  const glyphElsewhere = names.filter((k) => !TILE.includes(k) && ART[k].b.includes(ROCKET));
   ok(glyphElsewhere.length === 0, '★ #1357: the tile rocket is only in the tile scenes — also in: ' + (glyphElsewhere.join(', ') || 'none'));
 
   /* (c) every reference resolves inside its own body (ids are per call: @@ → -i<n>) */
@@ -65,16 +68,19 @@ export default async function (h) {
   ok(unresolved.length === 0, '★ #1357: every <use href> / url(#) of the art resolves to an id in its own drawing, ids unique — broken: ' + (unresolved.slice(0, 6).join(', ') || 'none'));
 
   /* (d) every decorative dot twinkles: the motion class (+ its --i) on the <use> or on the <g> that wraps it */
-  const DOTS = { welcome1: 2, welcome2: 3, welcome3: 2, welcome4: 3, restore: 3, chatsEmpty: 3, contactsEmpty: 3, addContact: 3, appsEmpty: 3, explore: 2,
-    backup: 3, rating: 3, walletEmptyA: 4, walletEmptyB: 4, wnHeroFg: 4, wnReplyFg: 3, wnVoiceFg: 3, wnPhotosFg: 3, wnPrivacyFg: 3, wnAppsFg: 3,
-    moAutodl: 2, moFirstixi: 2, moMic: 2, moApp: 1, moAddr: 1 /* ★ S20I: the moApp grammar */, moPay: 2, heartBg: 6, 'moAi#0': 3, 'moAi#4': 3, 'moAi#12': 3, 'moAi#40': 3 };
+  /* ★ artbuild: the art pack has no twinkles in the empty states, the welcome set and backup (one entrance, then still: ruling 2592); the sheets
+     write their dots out. Every piece with a twinkle class must carry its --i, and the count per drawing is held. */
+  const DOTS = { rating: 3, walletEmptyB: 4, wnHeroFg: 4, wnReplyFg: 3, wnVoiceFg: 3, wnPhotosFg: 3, wnPrivacyFg: 3, wnAppsFg: 3,
+    moAutodl: 2, moFirstixi: 2, moMic: 2, moApp: 2, moAddr: 2, moPay: 2, heartBg: 6, 'moAi#0': 3, 'moAi#4': 3, 'moAi#12': 3, 'moAi#40': 3 };
   const MOTION = /class="(?:il-tw|rn-tw|mo-tw wn-loop|ct-tw wn-loop)" (?:[^>]*?)?style="[^"]*--i:\d/;
   const twBad = [];
   for (const k of names) {
     const b = ART[k].b;
+    const tagged = [...b.matchAll(/<[a-z]+ [^>]*\b(?:il|rn|mo|ct)-tw\b[^>]*>/g)].map((m) => m[0]);
     const uses = [...b.matchAll(/<use href="#[^"]*Dot@@"([^>]*)\/>/g)];
-    const moving = uses.filter((m) => MOTION.test(m[1]) || MOTION.test((/<g [^>]*>$/.exec(b.slice(Math.max(0, m.index - 160), m.index)) || [''])[0]));
-    if (uses.length !== (DOTS[k] || 0) || moving.length !== uses.length) twBad.push(k + ' ' + moving.length + '/' + uses.length + ' (want ' + (DOTS[k] || 0) + ')');
+    const still = uses.filter((m) => !(MOTION.test(m[1]) || MOTION.test((/<g [^>]*>$/.exec(b.slice(Math.max(0, m.index - 160), m.index)) || [''])[0])));
+    const moving = tagged.filter((t) => MOTION.test(t));
+    if (tagged.length !== (DOTS[k] || 0) || moving.length !== tagged.length || still.length) twBad.push(k + ' ' + moving.length + '/' + tagged.length + ' still ' + still.length + ' (want ' + (DOTS[k] || 0) + ')');
   }
-  ok(twBad.length === 0, '★ #1357: every decorative twinkle became a bokeh dot and kept its motion class + --i (79 dots in 28 drawings — ★ S20I + moAddr; il-tw · rn-tw · mo-tw · ct-tw) — off: ' + (twBad.join(', ') || 'none'));
+  ok(twBad.length === 0, '★ #1357: every decorative twinkle became a bokeh dot and kept its motion class + --i (artbuild: 56 in 19 drawings; il-tw · rn-tw · mo-tw · ct-tw) — off: ' + (twBad.join(', ') || 'none'));
 }

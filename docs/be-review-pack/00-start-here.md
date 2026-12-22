@@ -14,6 +14,7 @@ Words used: S16 / S17 = our build sessions 16 and 17 (commits `e2e84629`, `052aa
 | Skim | MED: P18–P22, and P28 (LOW–MED: a chat page can open a Settings screen) | 36 |
 | Optional | LOW: P23, P26 · [`legacy-not-ours.md`](legacy-not-ours.md) · the README table of the eight findings F1–F8 (found while condensing; F1–F4 and F8 fixed in #1322, F5 in part) | 24 |
 | | **Everything** | **208 (3 h 28)** |
+| Added 2026-12-22 | [`core-asks.md`](core-asks.md): 8 rows on asks and questions, 10 efficiency findings; the three notes at the end of § 3 | +8 (not in the sums above) |
 
 - The minutes cover each packet's page (about 1 page: what, why, files, bridge table, threat → rule → proof, one question) and its **Look here first** line — not the full diff. The diffs are in [`00-diffs.md`](00-diffs.md) for when a packet makes you want to look.
 - Two sittings work well: (1) this page, the decision sheet, P01–P11, P24 and `core-asks.md` (106 min); (2) P12–P17 and P25 (42 min), then the skim part.
@@ -30,6 +31,11 @@ Words used: S16 / S17 = our build sessions 16 and 17 (commits `e2e84629`, `052aa
 3. Ixian-Core is not changed (`097341a`, `xcore-0.9.8k`). The wire protocol is not changed; new uses of existing message codes are in P15 (decision D7).
 4. We built first and you review once, now (DECISIONS #1312; decision D1). The larger changes made after that rule (P24, P25, P26, P28) sit behind 4 runtime flags. The #1322 security fixes F1, F2, F5, F8 and MAJOR #9 have no flag (F3 / F4 are behind P25's `MediaInputGate`).
 5. The gate rule (`docs/security-handover-gate.md`): an exposure we introduced is fixed before handover; an inherited one goes to you untouched (`legacy-not-ours.md`). Exception: two of ours are still open, and you decide them: home `removecontact` with no native confirm (D5), and MAJOR #8, mini-app file access (ours since #1313; its planned fix rides with the https origin of D8, extended so mini-apps lose file access too).
+
+**Three notes (added 2026-12-22, ruling 2691 (2), (3)):**
+- **OPEN, known and not closed: the App lock window on iPhone and Mac.** v0.9.30 ships there with the window measured on the wall clock only. By the code, a clock that is set to 0 to 60 s after the leaving stamp reads as "inside the window"; on a device this is not shown. The second clock for Apple is after the launch (#2555).
+- **`Spixi.pdb`: please check the store zip.** The Windows zip of our test build holds the file (525 entries, 1 `.pdb`; WALK #2560), so a stack trace names the path of the build machine. You make or check the release build: decide if the store zip carries it.
+- **Back to the legacy app = the password one time.** A user who updates over the legacy app and then starts the legacy app again must type the password one time. A support answer, not a fault (WALK #2560, run C).
 
 ## 4 · What changed, in numbers (`0e85a4b8` → `052aac6b`)
 | | Count |

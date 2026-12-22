@@ -1115,8 +1115,8 @@
   --text-accent: var(--accent-300);
   --text-info: var(--info-300);
   --text-info-inverse: var(--info-800);
-  /* #244: link role, dark — light blue on dark surfaces (9.1:1 on screen).
-     The family's indigo. */
+  /* #244: link role, dark — light on dark surfaces.
+     The family's indigo, at least 7.5 : 1. */
   --text-link: #A9B8FF;
   --text-link-hover: #CDD6FF;
   --text-success: var(--success-400);

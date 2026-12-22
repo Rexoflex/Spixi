@@ -970,7 +970,7 @@ export const sqal = {
   slide1Copy3: "Regjistrohuni me një pseudonim. Pa email, pa ID, asgjë personale.",
   slide1Title2: "Bisedë private. Pa numër telefoni.",
   slide2Copy3: "Enkriptohen post-kuantik në pajisjen tuaj dhe dërgohen drejtpërdrejt.",
-  slide2Title3: "E enkriptuar. Vetëm marrësi mund ta lexojë.",
+  slide2Title4: "Biseda të enkriptuara.",
   slide3Copy: "Një portofol privat IXI gjendet brenda çdo bisede. Dërgoni dhe kërkoni IXI me një prekje.",
   slide3Title: "Dërgoni IXI si një mesazh.",
   slide4Copy3: "Mini-aplikacione si Blitz Chess hapen drejt në bisedat tuaja.",

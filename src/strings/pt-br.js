@@ -970,7 +970,7 @@ export const ptbr = {
   slide1Copy3: "Cadastre-se com um apelido. Sem e-mail, sem ID, nada pessoal.",
   slide1Title2: "Chat privado. Sem número de telefone.",
   slide2Copy3: "Criptografia pós-quântica no seu dispositivo e envio ponto a ponto.",
-  slide2Title3: "Criptografado. Só a outra pessoa pode ler.",
+  slide2Title4: "Chats criptografados.",
   slide3Copy: "Uma carteira IXI privada vive dentro de cada chat. Envie e solicite IXI com um toque.",
   slide3Title: "Envie IXI como uma mensagem.",
   slide4Copy3: "Mini apps como Blitz Chess abrem direto nos seus chats.",

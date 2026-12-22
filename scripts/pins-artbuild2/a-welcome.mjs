@@ -5,6 +5,9 @@
  *   (2) the layer and the three new pictures are static drawings: a closed list of tags, no href / src / event attribute, no
  *       address and no url() but a fragment; the scene rules of the built sheet load nothing.
  *   (3) the slide index drives --p (0 … 3) and data-slide (dots, arrow keys).
+ *   Where the land stands (landPlace, artbatch3): during a drag the script moves the .wl-m layers themselves and leaves --p alone, so the
+ *       place is read from their inline transforms (each divided by its own --f; ALL layers must give one place), and a drag without them is
+ *       no place (NaN = red); at rest it is --p, and an inline transform that is still on a layer is no place either.
  *   (4) the finger: the land follows 1 : 1, and it NEVER passes its two ends (the text gives a little); under 40 px and a
  *       pointercancel go back; a second pointer, a right button and a foreign cancel do not take part; a move with no button ends the drag; on a wide stage the text stops at the next slide; one swipe = one slide, also after the view was left and shown again.
  *   (5) ONE measure: launchWelcomeFit writes --wl-room / --k / --ty / --w, and nothing writes --launch-art-room or data-art-off.
@@ -12,15 +15,24 @@
  *   (7) leaving the view in the middle of a drag ends the drag; the entrance and the blink do not play again on the way back.
  * Limits: jsdom draws nothing, so the look, the frames and the real touch are the walk's; (2) reads the parsed DOM and the rules whose
  *   selector names a `.wl` / `.wf` class.
- * Deliberate breaks (each red for its own reason): ① `Math.max(0, Math.min(defs.length - 1, raw))` → `raw` → (4) ends; ② the old
+ * Deliberate breaks (each red for its own reason): ① `Math.max(0, Math.min(defs.length - 1, raw))` → `raw` → (4) ends (the layers go past the two ends); ② the old
  *   measure back beside the new one (`car.style.setProperty('--launch-art-room', …)` in fitWelcome) → (5) one; ③ an
- *   `<a href="https://…">` in welcomeLayer → (2); ④ `v.prepend(scenes)` twice (a clone) → (1); ⑤ moveScenes(st.slide) out of go() → (3);
- *   ⑥ `if (reduced) return` out of pointermove → (6); ⑦ `st.leaveWelcome()` out of show() → (7);
+ *   `<a href="https://…">` in welcomeLayer → (2); ④ `v.prepend(scenes)` twice (a clone) → (1); ⑤ moveScenes(st.slide) out of go() → (3), and with it every row that reads the place after a release;
+ *   ⑥ `if (reduced) return` out of pointermove → (6) fingerStill (the layers get a transform); ⑦ `st.leaveWelcome()` out of show() → (7);
  *   ⑧ an event attribute in the layer → (2); ⑨ `.wl *` out of the reduced-motion rule → (6);
  *   ⑩ the text not held at one column (`Math.max(-side, Math.min(side, dx))` → `dx`) → (4) wide; ⑪ the `e.buttons === 0` line out → (4) lostRelease; ⑫ `|| e.button` out → (4) rightButton;
  *   ⑬ the lostpointercapture listener out → (4) lostCapture; ⑭ `if (endDrag()) go(st.slide)` out of pointerdown and `drag ||` back → (4) newPress;
- *   ⑮ the 128 px of the low window out → (5) low; ⑯ the `buttons` line behind `reduced` → (6) lostRelease. All sixteen were run and were red. */
+ *   ⑮ the 128 px of the low window out → (5) low; ⑯ the `buttons` line behind `reduced` → (6) lostRelease. All sixteen were run and were red.
+ *   artbatch3 (the new reading of the place): ① ⑤ ⑥ ⑦ ⑩ ⑪ ⑫ ⑬ ⑭ ⑯ were run again and were red, see pins-artbatch3/breaks-welcome.mjs. */
 import { on1Kit } from '../pins-on1/kit.mjs';
+/* the place of the land in slides (0 … 3); NaN = the layers and the state of the drag do not agree (see the head) */
+export const landPlace = (wv, wl) => {
+  const layers = [...wl.querySelectorAll('.wl-m')], inline = layers.map((e) => e.style.transform);
+  if (!wv.hasAttribute('data-drag')) return inline.some(Boolean) ? NaN : Number(wl.style.getPropertyValue('--p') || NaN);
+  const at = inline.map((t, i) => -Number((/^translate3d\(calc\(var\(--w\) \* (-?[\d.]+(?:e-?\d+)?)\), 0(?:px)?, 0(?:px)?\)$/.exec(t) || [])[1]) / Number(layers[i].style.getPropertyValue('--f') || 1));
+  if (at.length < 2 || !at.every((x) => Math.abs(x - at[0]) < 1e-9)) return NaN;
+  return Math.round(at[0] * 1e6) / 1e6 + 0;
+};
 export default async function (h) {
   const { ok, sleep, root, readFileSync, join, stripCssComments } = h;
   const { boot, cascade } = on1Kit(h);
@@ -44,7 +56,7 @@ export default async function (h) {
     const { d, W } = s;
     const { wv, car, wl } = stub(s);
     const track = d.querySelector('.c-launch__track'), dots = [...d.querySelectorAll('.c-launch__dot')];
-    const p = () => Number(wl.style.getPropertyValue('--p'));
+    const p = () => landPlace(wv, wl);
 
     /* (1) */
     const ids = [...d.querySelectorAll('[id]')].map((e) => e.id);
@@ -160,7 +172,7 @@ export default async function (h) {
     /* (6) */
     r = await boot({ ua: 'phone', reduce: true });
     const q = stub(r);
-    const pr = () => Number(q.wl.style.getPropertyValue('--p'));
+    const pr = () => landPlace(q.wv, q.wl);
     ptr(r.W, q.car, 'pointerdown', 300); ptr(r.W, q.car, 'pointermove', 150);
     const r6 = { fingerStill: pr() === 0 && !q.wv.hasAttribute('data-drag') };
     ptr(r.W, q.car, 'pointerup', 150);

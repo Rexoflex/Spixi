@@ -1121,7 +1121,7 @@
   "qrAmountUnread": "Zneska v tej kodi QR ni bilo mogoče prebrati. Znesek vnesite sami.",
   "addAgainLine": "Uporabite to, ko sporočila z {name} ne prispejo.",
   "openFailedLine": "Sporočila ni bilo mogoče odpreti.",
-  "slide2Title3": "Šifrirano. Prebere lahko le prejemnik.",
+  "slide2Title4": "Šifrirani klepeti.",
   "slide2Copy3": "Postkvantno šifrirano na vaši napravi in poslano neposredno.",
   "patternDunes": "Sipine"
 }

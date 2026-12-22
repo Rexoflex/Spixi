@@ -970,7 +970,7 @@ export const slsi = {
   slide1Copy3: "Registrirajte se z vzdevkom. Brez e-pošte, brez ID-ja, nič osebnega.",
   slide1Title2: "Zaseben klepet. Brez telefonske številke.",
   slide2Copy3: "Postkvantno šifrirano na vaši napravi in poslano neposredno.",
-  slide2Title3: "Šifrirano. Prebere lahko le prejemnik.",
+  slide2Title4: "Šifrirani klepeti.",
   slide3Copy: "Zasebna denarnica IXI živi v vsakem klepetu. Pošljite in zahtevajte IXI z enim dotikom.",
   slide3Title: "Pošljite IXI kot sporočilo.",
   slide4Copy3: "Mini aplikacije, kot je Blitz Chess, se odprejo kar v vaših klepetih.",

@@ -1043,7 +1043,7 @@
   "qrAmountUnread": "Nepavyko nuskaityti šio QR kodo sumos. Įveskite sumą patys.",
   "addAgainLine": "Naudokite tai, kai žinutės su {name} nepasiekia.",
   "openFailedLine": "Žinutės atidaryti nepavyko.",
-  "slide2Title3": "Užšifruota. Perskaityti gali tik gavėjas.",
+  "slide2Title4": "Užšifruoti pokalbiai.",
   "slide2Copy3": "Postkvantiškai užšifruojama jūsų įrenginyje ir siunčiama tiesiogiai.",
   "patternDunes": "Kopos"
 }

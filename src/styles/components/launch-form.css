@@ -535,6 +535,8 @@ html[dir="rtl"]:root[data-desktop] .c-launch__form[data-arrive] .c-launch__foote
 .wl-back { background: #120e40; }
 .wl[data-wide] .wl-stage { --mask: linear-gradient(to right, transparent, #000 22%, #000 78%, transparent); -webkit-mask-image: var(--mask); mask-image: var(--mask); }
 .wl[data-wide] .wl-front { --mask: linear-gradient(to right, transparent 4%, #000 24%, #000 76%, transparent 96%); }
+/* will-change: without it the engine draws the tiles of each moving layer again on every move of the finger */
+.wl-m, .c-launch__track { will-change: transform; }
 .wl-m { position: absolute; left: 0; top: 0; width: 100%; transform: translate3d(calc(var(--p) * var(--f, 1) * var(--w) * -1), 0, 0); }
 .wl-m, .wl-who { transition: transform .52s cubic-bezier(.3, .7, .2, 1); }
 .c-launch__welcome[data-drag] .wl-m { transition: none; }

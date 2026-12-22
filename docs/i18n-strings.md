@@ -729,7 +729,7 @@ Summary: **1125** keys · **160** map to a legacy id · **965** new · legacy di
 | `slide1Copy3` | Sign up with a nickname. No email, no ID, nothing personal. | title | medium |  | — |
 | `slide1Title2` | Private chat. No phone number. | title | medium |  | — |
 | `slide2Copy3` | Post-quantum encrypted on your device and sent peer to peer. | title | medium |  | — |
-| `slide2Title3` | Encrypted. Only they can read it. | title | medium |  | — |
+| `slide2Title4` | Encrypted chats. | title | short |  | — |
 | `slide3Copy` | A private IXI wallet lives inside every chat. Send and request IXI in a tap. | title | long |  | — |
 | `slide3Title` | Send IXI like a message. | title | medium |  | — |
 | `slide4Copy3` | Mini apps like Blitz Chess open right in your chats. | title | medium |  | — |

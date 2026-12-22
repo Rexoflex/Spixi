@@ -973,7 +973,7 @@ export const enUS = {
   slide1Copy3: "Sign up with a nickname. No email, no ID, nothing personal.",
   slide1Title2: "Private chat. No phone number.",
   slide2Copy3: "Post-quantum encrypted on your device and sent peer to peer.",
-  slide2Title3: "Encrypted. Only they can read it.",
+  slide2Title4: "Encrypted chats.",
   slide3Copy: "A private IXI wallet lives inside every chat. Send and request IXI in a tap.",
   slide3Title: "Send IXI like a message.",
   slide4Copy3: "Mini apps like Blitz Chess open right in your chats.",

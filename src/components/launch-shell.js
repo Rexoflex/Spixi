@@ -631,7 +631,17 @@ function buildWelcome(st) {
      scale and its place. No logo here: the peek is the drop of the logo. */
   const scenes = illoWelcomeLayer();
   v.prepend(scenes);
-  const moveScenes = (p) => scenes.style.setProperty('--p', String(p));
+  /* At rest --p holds the slide and the sheet moves the layers. --p is inherited, so one write of it makes the engine
+     work out the style of the whole drawing again (654 elements) and paint it again: a drag never writes it. The
+     finger moves the few layers directly; the sheet has them back at the release. */
+  const layers = [...scenes.querySelectorAll('.wl-m')];
+  const moveScenes = (p) => {
+    for (const el of layers) el.style.transform = '';
+    scenes.style.setProperty('--p', String(p));
+  };
+  const dragScenes = (p) => {
+    for (const el of layers) el.style.transform = 'translate3d(calc(var(--w) * ' + -p * (el.style.getPropertyValue('--f') || 1) + '), 0, 0)';
+  };
 
   // — carousel: the text of the four slides;
   //   swipe + dots + arrows + gentle autoplay —
@@ -649,7 +659,7 @@ function buildWelcome(st) {
     },
     {
       /* ★ #1425: "post-quantum" supersedes #702 for the welcome only (the rsa2 gap is recorded); no server line (#703) */
-      title: strings.slide2Title3 || 'Encrypted. Only they can read it.',
+      title: strings.slide2Title4 || 'Encrypted chats.',
       copy: strings.slide2Copy3 || 'Post-quantum encrypted on your device and sent peer to peer.',
     },
     {
@@ -854,7 +864,7 @@ function buildWelcome(st) {
     }
     const raw = st.slide - dx / (scenes.firstElementChild.clientWidth || 1);
     const p = Math.max(0, Math.min(defs.length - 1, raw));
-    moveScenes(p);
+    dragScenes(p);
     const side = car.clientWidth, past = dx > 0 ? st.slide === 0 : st.slide === defs.length - 1;
     const tx = Math.max(-side, Math.min(side, dx)) * (past ? 0.18 : 1);   // the text column is narrower than a wide stage: never past the next slide
     track.style.transform = 'translateX(calc(' + (st.slide * -100) + '% + ' + tx + 'px))';

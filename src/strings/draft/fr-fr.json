@@ -1120,7 +1120,7 @@
   "qrAmountUnread": "Le montant de ce code QR n’a pas pu être lu. Saisissez le montant vous-même.",
   "addAgainLine": "Utilisez ceci quand les messages avec {name} n’arrivent pas.",
   "openFailedLine": "Un message n’a pas pu être ouvert.",
-  "slide2Title3": "Chiffré. Seul votre contact peut le lire.",
+  "slide2Title4": "Discussions chiffrées.",
   "slide2Copy3": "Chiffrement post-quantique sur votre appareil, envoi de pair à pair.",
   "patternDunes": "Dunes"
 }

@@ -970,7 +970,7 @@ export const jajp = {
   slide1Copy3: "ニックネームで登録。メールも ID も、個人情報も不要です。",
   slide1Title2: "プライベートなチャット。電話番号は不要。",
   slide2Copy3: "端末上でポスト量子暗号化し、ピアツーピアで送信。",
-  slide2Title3: "暗号化。読めるのは相手だけ。",
+  slide2Title4: "暗号化されたチャット。",
   slide3Copy: "すべてのチャットにプライベートな IXI ウォレット。タップひとつで IXI を送ったりリクエストしたりできます。",
   slide3Title: "メッセージのように IXI を送ろう。",
   slide4Copy3: "Blitz Chess などのミニアプリが、チャットの中で開きます。",

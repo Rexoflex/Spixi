@@ -970,7 +970,7 @@ export const idid = {
   slide1Copy3: "Daftar dengan nama panggilan. Tanpa email, tanpa ID, tanpa data pribadi.",
   slide1Title2: "Obrolan privat. Tanpa nomor telepon.",
   slide2Copy3: "Terenkripsi pasca-kuantum di perangkat Anda dan dikirim peer-to-peer.",
-  slide2Title3: "Terenkripsi. Hanya penerima yang bisa membacanya.",
+  slide2Title4: "Obrolan terenkripsi.",
   slide3Copy: "Dompet IXI pribadi ada di setiap obrolan. Kirim dan minta IXI dengan satu ketukan.",
   slide3Title: "Kirim IXI seperti pesan.",
   slide4Copy3: "Mini app seperti Blitz Chess terbuka langsung di obrolan Anda.",

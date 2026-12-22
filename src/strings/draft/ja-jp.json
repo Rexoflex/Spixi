@@ -1044,7 +1044,7 @@
   "qrAmountUnread": "この QR コードの金額を読み取れませんでした。金額はご自身で入力してください。",
   "addAgainLine": "{name} とのメッセージが届かないときに使います。",
   "openFailedLine": "メッセージを開けませんでした。",
-  "slide2Title3": "暗号化。読めるのは相手だけ。",
+  "slide2Title4": "暗号化されたチャット。",
   "slide2Copy3": "端末上でポスト量子暗号化し、ピアツーピアで送信。",
   "patternDunes": "砂丘"
 }

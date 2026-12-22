@@ -10,7 +10,11 @@
  *  (6) the tips, in the BUILT index.html on the phone and on desktop: the slot stands BEFORE the search in the document (focus order =
  *      look, no CSS order); a tip that the user closes collapses and is then removed, the two bridge messages go at once, in their
  *      order, one time; reduced motion removes it at once; the update card stands alone (an open tip gives way, none comes beside it)
- *  (7) the welcome says the new title and text in 14 languages; no text says money, no servers, anonymous or forward secrecy
+ *  (7) the welcome says the title and the text in 14 languages; no text says money, no servers, anonymous or forward secrecy (S8)
+ *      ★ artbatch3 RE-BASE (his pick A of 2026-12-22): the title is "Encrypted chats." under the new key slide2Title4; slide2Title3 joins the
+ *      check that no old key is left. (S9) per language: the title has no claims word and does not say that only one person can read. The
+ *      word lists are per language and closed (a synonym that is not in a list is not caught); the 14 titles that stood here before
+ *      ("Encrypted. Only they can read it.") are the test of the lists: each one must still be caught
  * Deliberate breaks (breaks.mjs): one tone of hue 1 lighter → (1) · --text-link back to info-300 on light → (2) · the mark out → (3) · white-space: pre → (3) ·
  *  [href] back → (5) · the slot after the header → (6) · card.remove() at once → (6) · !!updateCard out of hintBlocked → (6). */
 import { aKit } from '../pins-s11/a-kit.mjs';
@@ -156,9 +160,35 @@ export default async function (h) {
     const en = JSON.parse(src('src/strings/en-us.json'));
     const bad = [];
     const NO = /\bmoney\b|\bgeld|dinero|argent\b|soldi|denaro|dinheiro|novac|denar|деньг|uang\b|pinig|钱|お金|\bpara(?:ja|të)\b|server|сервер|服务器|サーバ|anonym|anónim|anônim|anonim|анонимн|匿名|forward secrecy|segreto in avanti|secreto perfecto|前向保密|前方秘匿/i;
-    for (const f of locs) { const j = JSON.parse(src('src/strings/' + f)); for (const k of ['slide2Title3', 'slide2Copy3', 'patternDunes']) { const v = String(j[k] || ''); if (!v.trim() || NO.test(v) || (f !== 'en-us.json' && k !== 'patternDunes' && v === en[k])) bad.push(f + ':' + k); } if (j.slide2Title2 || j.slide2Copy2) bad.push(f + ':old'); if ((String(j.slide2Copy3).match(/[.。]/g) || []).length !== 1) bad.push(f + ':sentences'); }
+    for (const f of locs) { const j = JSON.parse(src('src/strings/' + f)); for (const k of ['slide2Title4', 'slide2Copy3', 'patternDunes']) { const v = String(j[k] || ''); if (!v.trim() || NO.test(v) || (f !== 'en-us.json' && k !== 'patternDunes' && v === en[k])) bad.push(f + ':' + k); } if (j.slide2Title2 || j.slide2Copy2 || j.slide2Title3) bad.push(f + ':old'); if ((String(j.slide2Copy3).match(/[.。]/g) || []).length !== 1) bad.push(f + ':sentences'); }
     const ls = src('src/components/launch-shell.js');
-    ok(locs.length === 14 && bad.length === 0 && en.slide2Title3 === 'Encrypted. Only they can read it.' && en.slide2Copy3 === 'Post-quantum encrypted on your device and sent peer to peer.' && ls.includes("strings.slide2Title3 || '" + en.slide2Title3 + "'") && ls.includes("strings.slide2Copy3 || '" + en.slide2Copy3 + "'"),
-      '★ artbatch2 (S8): welcome slide 2 says "Encrypted. Only they can read it." over one sentence, in 14 languages, each its own words, with no claim that the rules refuse — ' + JSON.stringify(bad));
+    ok(locs.length === 14 && bad.length === 0 && en.slide2Title4 === 'Encrypted chats.' && en.slide2Copy3 === 'Post-quantum encrypted on your device and sent peer to peer.' && ls.includes("strings.slide2Title4 || '" + en.slide2Title4 + "'") && !/slide2Title3/.test(ls) && ls.includes("strings.slide2Copy3 || '" + en.slide2Copy3 + "'"),
+      '★ artbatch2 (S8): welcome slide 2 says "Encrypted chats." over one sentence, in 14 languages, each its own words, with no claim that the rules refuse — ' + JSON.stringify(bad));
+    /* (S9) per language: [the claims words · the words for "only", "nobody" and "read" · the title before (it says "only … can read")].
+       A whole word stands between spaces in the first half; the second half is found inside a word too. */
+    const L = {
+      'en-us': ['money cash', 'server anonym quant secrecy', 'only just nobody alone read reads', 'readable', 'Encrypted. Only they can read it.'],
+      'de-de': ['', 'geld server anonym quant secrecy vorwärts', 'nur allein niemand liest lesen lesbar', 'mitles', 'Verschlüsselt. Nur die andere Person kann es lesen.'],
+      'es-co': ['', 'dinero servidor anónim anonim cuánt cuant secreto', 'solo sólo solamente únicamente nadie lee', 'leer legible', 'Cifrado. Solo la otra persona puede leerlo.'],
+      'fr-fr': ['argent', 'serveur anonym quanti secret persistante', 'seul seule seuls uniquement personne lire lit', 'lisible', 'Chiffré. Seul votre contact peut le lire.'],
+      'sr-sp': ['pare', 'novac novč server anonim kvant tajnost', 'samo jedino niko', 'čita', 'Šifrovano. Samo primalac može da pročita.'],
+      'sl-si': ['', 'denar strežnik server anonim kvant tajnost', 'le samo edino nihče', 'bere brati', 'Šifrirano. Prebere lahko le prejemnik.'],
+      'ru-ru': ['', 'деньг денег сервер аноним квант секретн', 'только лишь никто', 'прочит прочес чита', 'Зашифровано. Прочитать может только получатель.'],
+      'pt-br': ['', 'dinheiro servidor anônim anónim anonim quânt quant sigilo', 'só somente apenas ninguém ler lê', 'legível', 'Criptografado. Só a outra pessoa pode ler.'],
+      'it-it': ['', 'soldi denaro server anonim quant segretezza', 'solo soltanto unicamente nessuno', 'legg', "Crittografato. Può leggerlo solo l'altra persona."],
+      'id-id': ['uang', 'server peladen anonim kuantum kerahasiaan', 'hanya cuma', 'baca', 'Terenkripsi. Hanya penerima yang bisa membacanya.'],
+      'lt-lt': ['', 'pinig server anonim kvant slaptum', 'tik vien niekas', 'skait', 'Užšifruota. Perskaityti gali tik gavėjas.'],
+      'cn-cn': ['', '钱 货币 服务器 匿名 量子 前向', '', '只 仅 唯 读', '已加密。只有对方能阅读。'],
+      'ja-jp': ['', 'お金 金銭 サーバ 匿名 量子 前方秘匿', '', 'だけ のみ しか 読', '暗号化。読めるのは相手だけ。'],
+      'sq-al': ['para paratë', 'server anonim kuant fshehtësi', 'vetëm askush', 'lexo', 'E enkriptuar. Vetëm marrësi mund ta lexojë.'],
+    };
+    const finds = (t, words, parts) => { const low = t.toLowerCase(), ws = low.split(/[^\p{L}]+/u); return words.split(' ').filter((w) => w && ws.includes(w)).concat(parts.split(' ').filter((w) => w && low.includes(w))); };
+    const r9 = {};
+    for (const f of locs) { const c = f.slice(0, 5), j = JSON.parse(src('src/strings/' + f)), t = String(j.slide2Title4 || ''), q = L[c]; if (!q) { r9[c] = 'no list'; continue; }
+      const hit = [...finds(t, q[0], q[1]).map((w) => 'claim ' + w), ...finds(t, q[2], q[3]).map((w) => 'only ' + w)];
+      /* the lists live: the title before is caught, twice ("only" and "read"); the word for "quantum" stands in the text below */
+      if (finds(q[4], q[2], q[3]).length < 2) hit.push('the "only" list is blind'); if (!finds(String(j.slide2Copy3), q[0], q[1]).length) hit.push('the claims list is blind');
+      r9[c] = !t.trim() ? 'no title' : hit.length ? hit.join(', ') : true; }
+    ok(Object.keys(r9).length === 14 && all(r9), '★ artbatch3 (S9): the title of welcome slide 2 makes no claim in any of the 14 languages: no money, no servers, no anonymous, no quantum or forward secrecy, and not that only one person can read it' + rep(r9));
   } catch (e) { ok(false, '★ artbatch2 (S8) threw: ' + e.message); }
 }

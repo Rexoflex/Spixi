@@ -970,7 +970,7 @@ export const esco = {
   slide1Copy3: "Regístrate con un nombre. Sin correo, sin ID, nada personal.",
   slide1Title2: "Chat privado. Sin número de teléfono.",
   slide2Copy3: "Cifrado poscuántico en tu dispositivo y enviado de par a par.",
-  slide2Title3: "Cifrado. Solo la otra persona puede leerlo.",
+  slide2Title4: "Chats cifrados.",
   slide3Copy: "Un monedero IXI privado vive en cada chat. Envía y solicita IXI con un toque.",
   slide3Title: "Envía IXI como un mensaje.",
   slide4Copy3: "Las mini apps como Blitz Chess se abren dentro de tus chats.",

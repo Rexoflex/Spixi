@@ -1120,7 +1120,7 @@
   "qrAmountUnread": "No se pudo leer el monto de este código QR. Escribe el monto a mano.",
   "addAgainLine": "Úsalo cuando los mensajes con {name} no lleguen.",
   "openFailedLine": "No se pudo abrir un mensaje.",
-  "slide2Title3": "Cifrado. Solo la otra persona puede leerlo.",
+  "slide2Title4": "Chats cifrados.",
   "slide2Copy3": "Cifrado poscuántico en tu dispositivo y enviado de par a par.",
   "patternDunes": "Dunas"
 }

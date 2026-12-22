@@ -1120,7 +1120,7 @@
   "qrAmountUnread": "Iznos iz ovog QR koda nije mogao da se pročita. Unesite iznos sami.",
   "addAgainLine": "Koristite ovo kada poruke sa {name} ne stižu.",
   "openFailedLine": "Poruka nije mogla da se otvori.",
-  "slide2Title3": "Šifrovano. Samo primalac može da pročita.",
+  "slide2Title4": "Šifrovani razgovori.",
   "slide2Copy3": "Postkvantno šifrovano na vašem uređaju i poslato direktno.",
   "patternDunes": "Dine"
 }

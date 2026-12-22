@@ -1043,7 +1043,7 @@
   "qrAmountUnread": "无法读取此 QR 码中的金额。请自行输入金额。",
   "addAgainLine": "与 {name} 的消息无法送达时，请使用此项。",
   "openFailedLine": "有一条消息无法打开。",
-  "slide2Title3": "已加密。只有对方能阅读。",
+  "slide2Title4": "加密聊天。",
   "slide2Copy3": "后量子加密在您的设备上完成，并以点对点方式发送。",
   "patternDunes": "沙丘"
 }

@@ -970,7 +970,7 @@ export const ltlt = {
   slide1Copy3: "Registruokitės slapyvardžiu. Be el. pašto, be ID, nieko asmeniško.",
   slide1Title2: "Privatūs pokalbiai. Be telefono numerio.",
   slide2Copy3: "Postkvantiškai užšifruojama jūsų įrenginyje ir siunčiama tiesiogiai.",
-  slide2Title3: "Užšifruota. Perskaityti gali tik gavėjas.",
+  slide2Title4: "Užšifruoti pokalbiai.",
   slide3Copy: "Kiekviename pokalbyje yra privati IXI piniginė. Siųskite ir prašykite IXI vienu palietimu.",
   slide3Title: "Siųskite IXI kaip žinutę.",
   slide4Copy3: "Mini programėlės, tokios kaip Blitz Chess, atsidaro tiesiog jūsų pokalbiuose.",

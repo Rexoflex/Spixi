@@ -1,7 +1,7 @@
 /* ==== S20F W-5 (#1425 · #1426) — THE WELCOME SLIDES: the order, "Open source", 7 s autoplay, the claims ====
  * On the BUILT intro.html (jsdom, phone UA):
  *   (1) the order: slide i draws art i and reads title / copy key i — welcome2 slide1Title2 slide1Copy3 · welcome1
- *       slide2Title3 slide2Copy3 · welcome3 slide3Title slide3Copy · welcome4 slide4Title3 slide4Copy3 (the painted text
+ *       slide2Title4 slide2Copy3 · welcome3 slide3Title slide3Copy · welcome4 slide4Title3 slide4Copy3 (the painted text
  *       mapped back to its en-us key); under ?lang=de-de the same slides paint the de-de values of those keys.
  *       ★ artbuild2 (ruling 2606) RE-BASE: the slides hold text only; scene i of the ONE layer (its data-slide, the things of --i) goes with
  *       slide i: 0 = the crossed-out phone, mail and ID bubble · 1 = the lock · 2 = the "25 IXI" bubble · 3 = the board.
@@ -16,6 +16,7 @@
  *       (quant / kvant / квант / 量子 …) appears on slide2Copy3 ONLY — and there in every locale; ★ #46 r1: slide2Copy3
  *       carries no route paraphrase ("directly, device to device", per-locale lexicon ROUTE).
  * ★ artbatch2 (ruling 2682 (1)) RE-BASE: slide 2 reads slide2Title3 / slide2Copy3 (were slide2Title2 / slide2Copy2); every clause is unchanged.
+ * ★ artbatch3 (his pick A of 2026-12-22) RE-BASE: slide 2 reads slide2Title4 (was slide2Title3); every clause is unchanged.
  * Deliberate breaks (S20F report): ① (artbuild2) the --i of two scenes swapped, or a drawing put back into a slide → (1) fails;
  *   ② the oss line appended before the dots → (2) fails; ③ the interval back to 5000 → (3) fails;
  *   ④ de-de slide1Copy3 given "… anonym …" → (4) banned fails; ⑤ en-us slide1Copy3 given "Post-quantum …" → (4) pq fails;
@@ -67,7 +68,7 @@ export default async function (h) {
       keyOf((sl.querySelector('.c-launch__slide-title') || {}).textContent).join('/'),
       keyOf((sl.querySelector('.c-launch__slide-copy') || {}).textContent).join('/'),
     ]);
-    const WANT = [['0:32', 'slide1Title2', 'slide1Copy3'], ['1:50', 'slide2Title3', 'slide2Copy3'],
+    const WANT = [['0:32', 'slide1Title2', 'slide1Copy3'], ['1:50', 'slide2Title4', 'slide2Copy3'],
       ['2:24', 'slide3Title', 'slide3Copy'], ['3:270', 'slide4Title3', 'slide4Copy3']];
     g = await boot({ ua: 'phone', query: 'lang=de-de' });
     const de = JSON.parse(readFileSync(join(root, 'src/strings/de-de.json'), 'utf8'));

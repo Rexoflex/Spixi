@@ -371,7 +371,7 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #2334 | The 18 CodeQL rows in build and test tools and the app row are not dismissed; a later tooling batch fixes the 18; only the 13 false alerts are dismissed. |
 | #2335 | Battery levers: 1 + 4 before launch (`idlefix`); 3 as a launch-day backend ask; 2 planned before launch (`bgpause`); levers 5 to 11 not ruled (show the table first). |
 | #2336 | Before launch one batch `listlean`: lever 11 and the list part of lever 5; typing and presence parts of lever 5 to v1.0.x; levers 6, 7, 8 not chosen for the launch. → (1) `listlean` reversed by #2348 |
-| #2337 | `bgpause` round 1: Samsung measure and research (`samsungbg`); push-off users left open; wait 60 s (recommendation withdrawn, open again); Android only, on by default only after a measure shows the gain. → the wait ruled by #2341 (10 s) |
+| #2337 | `bgpause` round 1: Samsung measure and research (`samsungbg`); push-off users left open; wait 60 s (recommendation withdrawn, open again); Android only, on by default only after a measure shows the gain. → the wait (10 s) and the push-off users (pause for all) ruled by #2341 |
 | #2338 | `idlefix`: the spinner makes 8 turns and restarts when a chat attaches; no log write + rate limit for unobserved task exceptions; no switch for the spinner; hidden pages measure only. |
 | #2339 | `ixiandir`: direction decided after launch; first demo a local AI agent; NLnet by 3 January; QuIXI safety first; do not say "mesh"; no IXI in outreach material; AI Engineer Europe talk decided later. |
 | #2340 | Item `m014` folds into the backend ask; ask 1 (newer built-in block) approved with the new-accounts point as a question; ask 2 (network after a freeze) open. |
@@ -564,7 +564,7 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #1918 | Item 3: the lock delay also on Android `ElapsedRealtime`; an override that can only add a lock (P99). |
 | #1919 | Per platform: Windows nothing; iPhone / Mac item 2 only; Android all three. |
 | #1920 🟡 | Finding: the own-intent return is on the wall clock too (inherited); a twin proposed. |
-| #1921 🟡 | Question: the Apple twin of the second clock (A `CLOCK_MONOTONIC` · B wall clock for v1 · C `systemUptime` ruled out). → (A) by #1844 (4); `appleclock` after the launch, #2555. |
+| #1921 | Question: the Apple twin of the second clock (A `CLOCK_MONOTONIC` · B wall clock for v1 · C `systemUptime` ruled out). → (A) by #1844 (4); `appleclock` after the launch, #2555. |
 | #1922 | The re-bases of other batches' rows (named). |
 | #1923 | The #46 verdict: CLEAN at round 3 (MAJOR 2 · 0 · 0). |
 | #1924 🟡 | Proposal: close the inherited pre-`boot()` edge of `lock.html` with a one-line shell guard. |
@@ -653,7 +653,7 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #2051 | #1972 applied: items 3 and 4 removed whole; the re-bases after the removal; size +493. |
 | #2052 | The before-number on the base build (no door sets the switches OFF). |
 | #2053 | The #46 verdict at r6 and the session record. |
-| #2054 🟡 | The remote-media gate lives in the page store (an empty store loads remote media): later, before `winstore`. → answered by #2168: C# gives the value; built by `mediagate`. |
+| #2054 | The remote-media gate lives in the page store (an empty store loads remote media): later, before `winstore`. → answered by #2168: C# gives the value; built by `mediagate`. |
 | #2055 | The size check before the push; the R6 move of `convertToBot()` to `SingleChatPage.Bot.cs`. |
 | #2056 ⏸ | The permitted pass after round 6: not CLEAN (1 doc MAJOR; the move 0); not pushed. |
 | #2057 | The final doc-only pass (0 MAJOR) and the delivery of `work/imgurl`. |
@@ -666,7 +666,7 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #2082 | The first tap after a swipe: an invisible fling; a sideways-locked swipe cancels its touchmoves (switch `SwipeTouchLock`, cap `swipeTouchLock`). |
 | #2083 | The rail at start: the first home document of a new WebView clears a pane flag left by a quit (`spixi.home.booted`; no switch). |
 | #2084 🟡 | The desktop address card fits or scrolls with its foot reachable; the new rules never take the QR under 185 px; no Share on the desktop by design (W9). |
-| #2085 ⏳ | The chip overflow: a dial (A fade + scroll, recommended · B wrap · C More chip); nothing built. → answered by #2396 (2): A; built by `fixb7`. |
+| #2085 | The chip overflow: a dial (A fade + scroll, recommended · B wrap · C More chip); nothing built. → answered by #2396 (2): A; built by `fixb7`. |
 | #2086 | The `MacfixaFlags` block, the setCaps word and the re-based pins; `INDEX_KB_CEIL` 670 → 672. |
 | #2087 | Owed and recorded: `loading = 'lazy'` of the app icons, the other raw-icon users, the backup's outcome on the Mac, the Mac Store entitlements, two stale texts. |
 | #2088 | Session "Mac blockers part A" — the record. |
@@ -717,7 +717,7 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | Row | Rule |
 |---|---|
 | #2130 | A scanned payment QR amount is taken only when its whole text is a plain amount; else no amount and one sentence; C# forwards a refused amount as `send:0.` before `safeScanPayload` (switch `QrAmountStrict`). |
-| #2131 🟡 | Leading-zero forms are refused, not canonicalised; at most 15 integer digits (the keypad's cap). → confirmed by #2162 (3). |
+| #2131 | Leading-zero forms are refused, not canonicalised; at most 15 integer digits (the keypad's cap). → confirmed by #2162 (3). |
 | #2132 | A peer's payment request and a mini app's `sendPayment` are not changed; a question for Damir. → answered by #2162 (2): record only. |
 | #2133 | The "Already in your contacts" card of the standalone add-contact page shows the contact row's photo (switch `KnownContactPhoto`). |
 | #2134 | The dev seed runs one request at a time (`SDevSeedGuard`, one lock, developer builds only, no switch); CORE-19. |
@@ -811,7 +811,7 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 |---|---|
 | #2240 | The lean rewrite of the media store engine: the same surface and behaviour, kind (c) = 0, catches without a reason 40 → 0, `scripts/csh` byte-identical; b12 lists `dropFile(`. |
 | #2241 | The differential test (old and new class over the same random operations, the whole temp tree compared): 0 differences; not committed (the transfer folder). |
-| #2242 🟡 | The store's link checks hold at the time of the check only (inherited from `photo1a`): a fix batch or a gate line — Damir's choice. → answered by #2169 (3): fix before handoff; built by `fixb7` (#2461). |
+| #2242 | The store's link checks hold at the time of the check only (inherited from `photo1a`): a fix batch or a gate line — Damir's choice. → answered by #2169 (3): fix before handoff; built by `fixb7` (#2461). |
 | #2243 | The #46 verdict: CLEAN at round 3 (MAJOR 0 · 0 · 0); the round-3 comment wording recorded for `s1words`. |
 | #2244 | The walk: Android only; no row deletes the test account; the wipe and the bound are proved in the cloud. |
 | #2245 | Session `s1leanmedia` — the record. |
@@ -824,7 +824,7 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #2270 | Fail closed: the variable last, a failure removes it; one `[WVSTORE] folder=new / old / failed (<Type>)` line. |
 | #2271 | The launch routes: `SFileOperations.open` guarded; the runtime's external-scheme launch cancelled; `openExternal` NOT changed (gate 16) — OPEN until walk W-8 / W-9; P132. → closed by WALK #2175: `openExternal` stays as it is. |
 | #2272 | "Delete all data" deletes the store folder not in use, after the wallet; only `wipeTargets`' paths. |
-| #2273 🟡 | The switch `WinStoreFolder`; R1 +159 against the budget +90 (a question for Damir). → accepted by #2172 (2). |
+| #2273 | The switch `WinStoreFolder`; R1 +159 against the budget +90 (a question for Damir). → accepted by #2172 (2). |
 | #2274 | The walk sheet `docs/walk-winstore.md` = the page "Spixi walk — winstore" (18 cards, Windows). |
 | #2275 | The #46 verdict: CLEAN at round 4. |
 | #2276 | Session `winstore` — the record (merge of `redesign/frontend` @ `135f2127`, the gates, the delivery). |
@@ -835,13 +835,13 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #2283 🟡 | Two cap words `mediaAutoOn` / `mediaAutoOff` on the chat page's existing `setCaps` (switch `MediaAutoFlags.AutoWord`); the shell's gate: closed before the first `setCaps`, closed on Off, the stricter of the word and the page key on On, the page key alone with no word. |
 | #2284 🟡 | Option A of three ("the stricter source wins"); the limits inside one open document. |
 | #2285 | The proofs: `pins-mediagate/a-shell`, `b-page` (13 rows), 24 breaks, csh `MediaAutoTests` (10); eight re-bases (seven pin files and the smoke's inline gate 4). |
-| #2286 🟡 | Question for Damir: the Settings row still reads the page store and fills C#'s copy; a chat document opened before an Off keeps its word — options (a)–(e), before `winstore` ships. → answered by #2172 (3): (b) + (e), `mediagate2`. |
-| #2287 🟡 | The walk's "switch OFF" cards are N/A: no device input for the switch. → N/A accepted by #2172 (4); the row built by `mediagate2` (#2318). |
+| #2286 | Question for Damir: the Settings row still reads the page store and fills C#'s copy; a chat document opened before an Off keeps its word — options (a)–(e), before `winstore` ships. → answered by #2172 (3): (b) + (e), `mediagate2`. |
+| #2287 | The walk's "switch OFF" cards are N/A: no device input for the switch. → N/A accepted by #2172 (4); the row built by `mediagate2` (#2318). |
 | #2288 | The base (`135f2127`, pull request 36) and the numbers. |
 | #2289 | The review (#46). |
 | #2290 | Session `mediagate` — the record. |
-| #2291 🟡 | Rule 9 on pin a4's timer harness: the limit (a deadline timer, the clock unmoved) stated in the pin; the source has one writer of the gate's state; question for Damir (a) accept / (b) a moving clock in a later batch. → accepted by #2172 (4). |
-| #2292 🟡 | Rule 9 on the walk's copy-and-restore cards: gone; Off is set in S-1, the empty store comes from S-3's standard wipe (or `winstore`'s first start); question for Damir (a) keep / (b) a rename set-aside in a later batch. → accepted by #2172 (4). |
+| #2291 | Rule 9 on pin a4's timer harness: the limit (a deadline timer, the clock unmoved) stated in the pin; the source has one writer of the gate's state; question for Damir (a) accept / (b) a moving clock in a later batch. → accepted by #2172 (4). |
+| #2292 | Rule 9 on the walk's copy-and-restore cards: gone; Off is set in S-1, the empty store comes from S-3's standard wipe (or `winstore`'s first start); question for Damir (a) keep / (b) a rename set-aside in a later batch. → accepted by #2172 (4). |
 
 ### Merge train 4 (`train4`, 2026-12-03, #2296–#2304, L375–L376, no packet) — `tourfix` first, then `s1devfiles`, `s1leanmedia`, `memlean`, `winstore`, `mediagate` in one branch; none out
 | Row | Rule |
@@ -890,7 +890,7 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #2366 | The proofs: 14 smoke rows, csh +34, breaks 76 / 3 (+ the re-based runners), six re-based pins. |
 | #2367 | The base (`5b12266b`), the numbers, R1 +139 / +120. → accepted by #2391 (4). |
 | #2368 | The review (#46) and the session (rides merge train 5). |
-| #2369 🟡 | A payment right after a return can be built with no relay (an inherited missing guard): the switch stays OFF until a guard batch (release-readiness G-NETPAUSE); Core ask NETPAUSE-4. → answered by #2394: OFF for v1, the guard in v1.0.x. |
+| #2369 | A payment right after a return can be built with no relay (an inherited missing guard): the switch stays OFF until a guard batch (release-readiness G-NETPAUSE); Core ask NETPAUSE-4. → answered by #2394: OFF for v1, the guard in v1.0.x. |
 | #2370 🟡 | Round-1 fixes: the thaw only when the timer was late and nothing holds; an activity's `OnCreate` cancels only a push-started entry; no entry while Spixi stays visible in split-screen. |
 | #2371 🟡 | Round-2 fixes: an overdue push-started entry is not cancelled; a9 rejects an explicit interface member; the guard precondition in every record. |
 
@@ -1017,7 +1017,7 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | # | Rule |
 |---|---|
 | #2561 | One home per rule: `CLAUDE.md` · `docs/orchestration.md` · `docs/process.md` · the prompt template; the replaced texts in `docs/process-archive.md` (§ 0 = the home of each rule). |
-| #2562 | The lean rules in the rule texts (readers "two, then one", "lean build", each heavy run one time); 🟡 three readings: the heavy runs once, after CLEAN; no baseline run on a proven base; a small batch by the lead with no contract. → confirmed by #2545. |
+| #2562 | The lean rules in the rule texts (readers "two, then one", "lean build", each heavy run one time); three readings: the heavy runs once, after CLEAN; no baseline run on a proven base; a small batch by the lead with no contract. → confirmed by #2545. |
 | #2563 | The late records of `fixb8` and `s1devscreen`; the packets name `DevPage.Dev.cs`. |
 | #2564 | Six status cells and the readiness rows with the Apple sitting; the new row E-UPD. |
 | #2565 | The rulings and WALK rows the batch holds. |

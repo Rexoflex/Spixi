@@ -898,3 +898,15 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2636 | The page size limits: `index.html` 700 KB, `chat.html` 1,009 KB. |
 | #2637 | The pins follow the look: two rows retired, three new. |
 | #2638 | The banner, the cards above the search on the phone, the walk sheet (24 cards). |
+
+### The new art and the welcome, a test build (`artbuild2`, 2026-12-22, #2661–#2668, L423–L424, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #2661 | The welcome = one static layer behind four text slides; `fitWelcome` is its only measure; no switch on the test branch. |
+| #2662 | The new pictures and their rule (no cheeks, no hearts, no peek at a payment, a backup or a permission); one size for all sheets; the tonal button. |
+| #2663 | The reminder's own picture, two How-to pictures, the AI greeting; the new title of slide 2 waits for its translations. |
+| #2664 | Picks against #1357, #1290 and the S11 entrance per slide. |
+| #2665 | The update card: the text keeps clear of the peek, the picture keeps its size. |
+| #2666 | The page size limits: `index.html` 714 KB, `chat.html` 1,011 KB. |
+| #2667 | The pins: one new module, one row retired. |
+| #2668 | The walk sheet is a draft (33 cards); batch 2 makes the final page. |

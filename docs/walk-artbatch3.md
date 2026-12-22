@@ -74,8 +74,6 @@ Your pick for the glass: **step 2, with half of its light ("2 middle. And less g
    You should see: The fields stand on a glass card. The edge of each field can be seen.
 5. Account › Theme › **Dark**. Do steps 1 to 4 again.
    You should see: The same screens on dark glass. You can tell each card from the ground, and all text reads well.
-6. Still Dark: open Contacts › **Add contact**, look at the two choices, close it. Then open one payment in the Wallet and click **See details**.
-   You should see: The two choices and the details stand on cards that you can tell from the sheet.
 
 Result: Pass / Fail / N/A · note:
 
@@ -86,7 +84,7 @@ Change nothing here. If a question opens, choose Cancel.
 1. Press **Ctrl+F5**. Theme Light. Open a chat with a person. Click the info sign (an i in a circle) at the top right of the chat.
    You should see: Chat info. Its groups of rows (for example Delete chat history and Remove contact) are glass cards like those of Account.
 2. Put the pointer on **Delete chat history**, then on the tiles under the name (for example **Mute**). Press and hold the row, slide off the card and let go.
-   You should see: The row changes its colour under the pointer, and again when pressed. The colour stays inside the round corners of the card. No question opens.
+   You should see: The row and the tiles change their colour under the pointer, and the row again when pressed. The colour stays inside the round corners of the card. No question opens.
 3. Open a group and click its info sign. Put the pointer on a member and on **Leave group**. Do not click.
    You should see: The members and the other rows are on glass. Each row answers the pointer.
 4. Open a chat with a bot and click its info sign. You have no bot: write "no bot" in the note.
@@ -184,6 +182,10 @@ Still in the second data folder. Steps 4 and 5 go back to your own.
    You should see: Your Windows test account opens on Chats. (The empty folder SpixiWalkArt3 stays in Documents.)
 
 Result: Pass / Fail / N/A · note:
+
+## Windows, two gate cards of the winstore sheet
+
+Before W-GATE8: open Process Explorer. Spixi.exe › Properties › Environment must show WEBVIEW2_USER_DATA_FOLDER; else write that in the note. Leave Process Explorer open for both cards, before you click.
 
 ### W-GATE8 — A web link does not hand the variable on  (`winstore` · switch: WinStoreFolder (launch route: web link))
 
@@ -287,8 +289,10 @@ Change nothing here. If a question opens, choose Cancel.
    You should see: Chat info has the same glass cards. All rows read well.
 3. Press the row **Delete chat history** in the chat info of the person, hold it, slide off and let go.
    You should see: The row changes its colour while you hold it, inside the round corners of the card.
-4. Theme Dark. Do steps 1 to 3 again. Then put your own theme back.
+4. Theme Dark. Do steps 1 to 3 again.
    You should see: The same on dark glass.
+5. Still Dark: Account › Contacts › **Add contact**. Look at the two choices, then close the sheet. Then Wallet: tap a payment, tap **See details**, and close it. Put your own theme back.
+   You should see: The two choices, and the details of the payment, stand on cards that you can tell from the sheet.
 
 Result: Pass / Fail / N/A · note:
 

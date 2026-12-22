@@ -20,7 +20,8 @@
  *   its close layers (blur ≤ 4 px): its number is the most that it can give, not what is drawn. For (G4) a probe element with the class
  *   stands directly in body, on one page per rule: a rule that repaints the card only inside one page part is not seen. A chip, a badge
  *   and the drawing of a file tile have a fill of their own and are not judged; no word is measured on the pressed colour. Not read: :focus, disabled controls, an animation,
- *   :not(:hover). The first paint of the page (html and the skeleton) is not Chat info and is not judged.
+ *   :not(:hover). That the lighter wash of a pressed payment row is for a mouse only is not held: with it a touch press still has its floor.
+ *   The first paint of the page (html and the skeleton) is not Chat info and is not judged.
  * Deliberate breaks: breaks-glass.mjs (one per clause). */
 import { aKit } from '../pins-s11/a-kit.mjs';
 import { cascade } from '../pins-s19/r-cascade.mjs';

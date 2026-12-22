@@ -42711,6 +42711,7 @@ for (const mod of ['a-fence']) await (await import(new URL('./pins-s1devscreen/'
 await (await import(new URL('./pins-macshare/a-share.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // Mac: no share menu gets an items handler (packet P149), and the closed status word of a refused Keychain write
 await (await import(new URL('./pins-macsign/a-sign.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // Mac signing is opt-in: SpixiMacSign=dev, one group, one gate, one entitlement (packet P150)
 await (await import(new URL('./pins-macscan/a-scan.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // Mac: Scan QR with a native camera view; the text goes only to processQRResult (packet P151)
+await (await import(new URL('./pins-citools/a-csh-output.mjs', import.meta.url))).default({ ok, root, readFileSync, join });   // citools: run-csh.mjs EXECUTED with a stand-in dotnet: the whole test output through a slow pipe and above 2 MB, the exit codes; the annotation step of redesign-ci.yml run by bash over a red csh.log
 
 /* #334 — baseline-honest summary. A run whose failures are exactly the KNOWN set prints
  * BASELINE OK + exit 0. Any OTHER failure — or a known one ABSENT (a silent fix: update this

@@ -880,6 +880,16 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2611 | A new or restored account starts with App lock Off: `DefaultsRules.appLockSwitch` = ON only in dev mode with a stored 1; replaces pick S1 of #1750; Confirm payments and the 1-minute delay unchanged. |
 | #2612 | The tests (17 in `DefaultsTests`), the pins (five hashes re-based) and the texts (P79, the review, the gate, readiness, the launch walk) say Off. |
 | #2613 | The walk sheet `docs/walk-applockoff.md` (17 cards). |
+
+### CI tooling (`citools`, 2026-12-21, #2621–#2622, L417, no packet) — the whole harness log in CI, the store link test
+| # | Rule |
+|---|---|
+| #2621 | `run-csh.mjs` ends by `process.exitCode`, never `process.exit()`: a pipe loses what it has not taken; a red CSH step names its failed tests in the annotations and the job summary. |
+| #2622 | The store link test puts its link at the first chat folder the wipe lists: the listing order is the disk's. |
+
+### The art, a test build (`artbuild`, 2026-12-21, #2631–#2638, L419–L420, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
 | #2631 | The art pack as a test build on `work/artbuild` (ruling 2600); in force when Damir merges. |
 | #2632 | The family tile and the glass cards (then against #560, #1360, #1361, #1379); a switch that is off has an edge. |
 | #2633 | One received bubble on every dark canvas, more colour in the sent one; Aurora violet, Spixi indigo (then against #1334, #1403, #1644). |

@@ -293,11 +293,13 @@ public class StoreRecheckTests
         using MediaSandbox sb = new MediaSandbox();
         ChatMediaStoreRules s = sb.store();
         Assert.IsTrue(s.put(MediaT.T, "PeerA", MediaT.Id1, V, J(1)) && s.put(MediaT.T, "PeerA", MediaT.Id2, V, J(2)) && s.put(MediaT.T, "PeerB", MediaT.Id1, V, J(3)), "three thumbnails");
-        string chatA = chatDirOf(s, "PeerA"), acctDir = Path.Combine(sb.root, s.accountFolder), outside = Path.Combine(sb.parent, "outside-acct");
+        string acctDir = Path.Combine(sb.root, s.accountFolder), outside = Path.Combine(sb.parent, "outside-acct");
         string? before = null;
         withListed(p =>
         {
-            if (before != null || !string.Equals(p, chatA, StringComparison.Ordinal)) return false;
+            // the FIRST chat folder the wipe lists, whichever it is: the order is the file system's (ext4: a hash seeded per disk).
+            // A swap at a NAMED folder comes too late when the other one is listed, and rightly wiped, before it
+            if (before != null || !string.Equals(Path.GetDirectoryName(p), acctDir, StringComparison.Ordinal)) return false;
             swap(acctDir, outside);   // a chat folder was listed: the ACCOUNT folder above it becomes a link
             before = tree(outside);
             return false;

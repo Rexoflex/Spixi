@@ -2,8 +2,8 @@
 
 ## 0 · State
 - `work/artbuild2` from `work/artbuild` @ `c014a027`, the base `redesign/frontend` @ `eafcbb6f` (citools) merged in. DECISIONS #2661–#2668 · L423–L424 · no packet. **A TEST build (rulings 2600, 2604, 2606): not merged before the walk. The first part of a train (ruling 2607): batch 2 is built on top; ONE walk on the final branch.**
-- Numbers: @@BASE@@ · both `--check` gates · `cs-syntax-check` · `size-check` PASS · `gate-diff` MISSING 0 · @@BREAKS@@. Review: @@REVIEW@@.
-- Size: app C# +0 (65,832), switches 67, `src/**` @@SIZE@@ code lines against the merge. C# UNCOMPILED: none.
+- Numbers: `smoke test CLEAN — 8356 pass` (8348 − 1 retired + 9 new rows) · CSH `pass=1336 fail=0` · both `--check` gates · `cs-syntax-check` · `size-check` PASS · `gate-diff` MISSING 0 · 45 deliberate breaks red for their own reason (19 of the new pin, 21 of the changed modules, 5 of the smoke rows). Review: CLEAN at round 3.
+- Size: app C# +0 (65,832), switches 67, `src/**` +133 code lines against the merge. C# UNCOMPILED: none.
 
 ## 1 · What is in
 | Item | Files | Row |
@@ -16,7 +16,7 @@
 
 ## 2 · Other than the package
 - The update card (#2665). · `translate` → `transform` on the track, so the text does not jump back when the finger lets go. · A drag starts at 4 px. · The hands of the peek enter with the peek (they stood there alone for 0.7 s). · After the view was left nothing plays again. · The layer stands inside the welcome view, not before the shell's first child: it hides with the view, and the forms keep their own ground. · No room for a scene (under 72 px, or a window under 480 px high and 524 px wide): the sky and the land only. · The tonal button is ONE shared rule: the empty screens, a text action in a top bar, "Use max" in Send, "View on ixiscope".
-- For batch 2: every hash and fixture that follows a `src/` file is listed in § 3; the ring fixture is captured by `scripts/pins-on1/capture-rings.mjs` on a page whose outbox does not navigate (L424).
+- For batch 2: the review left one pin gap for the next session (`docs/review-brief-artbuild2.md` § 3). · every hash and fixture that follows a `src/` file is listed in § 3; the ring fixture is captured by `scripts/pins-on1/capture-rings.mjs` on a page whose outbox does not navigate (L424).
 
 ## 3 · Pins: old look → new look (the behaviour clauses are unchanged)
 | Module | Change |

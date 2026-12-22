@@ -53,7 +53,7 @@ Doubled numbers (#1839 (1)): **S20G** (2026-10-14 / 15, the Session 20G fix roun
 
 | Row | Rule it set or changed |
 |---|---|
-| #46 | The audit loop is a rule: read-only audit, then disjoint fixers, then an adversarial reviewer, repeated until CLEAN. |
+| #46 | The audit loop is a rule: read-only audit, then disjoint fixers, then an adversarial reviewer, repeated until CLEAN. → readers and breaks as #2479 says. |
 | #62 | Pipelined review: the auditor reviews component N while N+1 is built. |
 | #143 | A standing Opus adversarial review brief (`docs/opus-review-brief.md`) opens the finalization era. |
 | #215 | Verify a premise on the device (persistence, reachability) before building. Flag 🟡 when the tree cannot prove it. |
@@ -331,6 +331,164 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #1977 | WALK train 2, Android (17 P · 3 F in all); `c-ci` row 10 confirmed; a guard for the dev seed button; the quote box item closes with the merge. |
 | #1978 | No Monero (XMR) support in Spixi; a third party may build a mini app. |
 
+### The main chat's rows of 2026-11-28 (#1979; written word for word by session `docsb5`, #2651)
+These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' DECISIONS.md`); #2481 to #2491 are table rows.
+
+| Row | Rule |
+|---|---|
+| #1979 | Endgame plan: stage 1 runs in parallel before the freeze; walk debt one train at a time; delete `S20FormatRules.cs`; the five dev-only files do not move; a static proof for the Android store-flag leg. |
+
+### The main chat's rows of 2026-11-28 → 12-03 (#2160–#2179; written word for word by session `docsb5`, #2651)
+| Row | Rule |
+|---|---|
+| #2160 | Probe files fenced now, probe lines in stage 2; log limit 5 → 1 lands at the freeze tag; `freezeprep` fixes the 2 KNOWN smoke rows; memory levers L1 + L2 + L5 in an own small batch after `imgurl`. |
+| #2161 | `imgurlfix`: the allow-list entry is accepted with re-stated criteria and a Fable 5.2 security check; the `s1proof` token tool uses the compiler of the installed .NET SDK. |
+| #2162 | `imgurl` + `fixb6` come in as train 3; `fixb6` outside amounts (contact request, mini app): record only; refuse a scanned leading-zero amount, as built; the size of `fixb6` accepted. |
+| #2163 | WALK train 3, Windows + Android: 39 P · 1 F · 11 N/A (4 not marked); the F is the memory tour: the walk tool, not the app. |
+| #2164 | `s1proof` gets one more round; `freezeprep` its own pull request today; prepare `s1devfiles`, `s1leanmedia`, `fixb7`, `memlean`, `winstore`; re-adding a contact: research first. → changed by #2166 |
+| #2165 | Train 3 is on Damir's daily phone (record); app details page opening late: measure first, in batch `smooth`; the flash of the app icons noted on an existing item. |
+| #2166 | `s1proof` after a not-clean round 6: a fix-only permit (the two pin rows, one Opus reader, then the push; a confirmed MAJOR stops it). |
+| #2167 | Apple walk day not fixed; `m013` V-0 runs with a new-app sender (five passes close it); no backend memory ask now, kept for the handover; viewer swipe across albums after the launch. |
+| #2168 | Remote-media gate: C# gives the value of "Load pictures and GIFs", fail closed before it arrives; own small batch `mediagate` beside `winstore`, before the launch. |
+| #2169 | `memlean`, `winstore`, `mediagate` start now; `tourfix` gets its own pull request; fix the store link re-check (#2242) before handoff; fix all CodeQL test-script alerts in a batch. → (2) changed in its steps by #2170 |
+| #2170 | `rekeyres` options not ruled (discuss, probably Friday); hiding the sender's name in the other person's notification: facts only, no build; `tourfix` keeps its own pull request, re-based after `s1proof` is merged. |
+| #2171 | WALK `tourfix`, Android: 5 P · 0 F · 1 N/A. |
+| #2172 | Merge train 4 with all five batches tonight; line budgets of `memlean` and `winstore` accepted; Settings shows C#'s value of Load pictures (batch `mediagate2`); four small `winstore` / `mediagate` points accepted. |
+| #2173 | WALK train 4 parts 0 + 1, Windows: 30 P · 0 F · 1 N/A (the 27 Android cards not walked yet). |
+| #2174 | Memory tour of train 4: run the ON tour now, the OFF / ON pair later; A-SW fails by the walk tool (`run-as` refused on a Release build). |
+| #2175 | WALK train 4 parts 2 + 3, Android: 20 P · 1 F · 4 N/A (whole sheet: 50 P · 1 F · 5 N/A, 2 Apple cards later); the F is the walk tool. |
+| #2176 | Avatars of card A-PIC: "Not sure", recorded as not tested on the phone; merge pull request 38 now, with the Apple compile not run. |
+| #2177 | `mediagate2` adds Developer rows for all four switches (media + three memory); start it after `codeqlfix` ends. → changed by #2179 |
+| #2178 | `codeqlfix` only: a split smoke proof counts as the full smoke, and the CI run on the pull request confirms. |
+| #2179 | `mediagate2` starts tonight beside `codeqlfix`, with the fix of the crashing pin wait added; it gets the same split smoke proof as #2178. |
+
+### The main chat's rows of 2026-12-06 → 07 (#2331–#2350; written word for word by session `docsb5`, #2651)
+| Row | Rule |
+|---|---|
+| #2331 | `mediagate2` item A: an Opus builder finishes the tests, Fable 5.2 only reviews and fixes gate faults; resume `mediagate2` now, the pull request of `codeqlfix` when Damir is at the PC. |
+| #2332 | Battery: measure first (four items "Check"); research session `batteryres`, to be written now; measure thread CPU and one day of battery statistics on the Motorola; header catch-up is a backend ask. |
+| #2333 | Keys out of step: honest state before launch (`honesttick`); "Renew keys" on the contact page before launch (`renewkeys`); sender check to backend now, rest with handover; system backup item "Check". → changed by #2349 |
+| #2334 | The 18 CodeQL rows in build and test tools and the app row are not dismissed; a later tooling batch fixes the 18; only the 13 false alerts are dismissed. |
+| #2335 | Battery levers: 1 + 4 before launch (`idlefix`); 3 as a launch-day backend ask; 2 planned before launch (`bgpause`); levers 5 to 11 not ruled (show the table first). |
+| #2336 | Before launch one batch `listlean`: lever 11 and the list part of lever 5; typing and presence parts of lever 5 to v1.0.x; levers 6, 7, 8 not chosen for the launch. → (1) `listlean` reversed by #2348 |
+| #2337 | `bgpause` round 1: Samsung measure and research (`samsungbg`); push-off users left open; wait 60 s (recommendation withdrawn, open again); Android only, on by default only after a measure shows the gain. → the wait (10 s) and the push-off users (pause for all) ruled by #2341 |
+| #2338 | `idlefix`: the spinner makes 8 turns and restarts when a chat attaches; no log write + rate limit for unobserved task exceptions; no switch for the spinner; hidden pages measure only. |
+| #2339 | `ixiandir`: direction decided after launch; first demo a local AI agent; NLnet by 3 January; QuIXI safety first; do not say "mesh"; no IXI in outreach material; AI Engineer Europe talk decided later. |
+| #2340 | Item `m014` folds into the backend ask; ask 1 (newer built-in block) approved with the new-accounts point as a question; ask 2 (network after a freeze) open. |
+| #2341 | `bgpause` round 2: pause 10 s after leaving the screen; pause for all users with an honest note for push off; lever 7 not now, count it first; the send loop for a contact with no keys is v1.0.x. |
+| #2342 | `mediagate2`: keep route R4 as A1 (the row shows C#'s value); accept R1 +94 against +70; Damir writes for the CI read, no check-in. |
+| #2343 | Automating the Android walk is worth doing: plan it after today's walk. |
+| #2344 | WALK `mediagate2` with the `memlean` memory pair, Windows + Android: 28 P · 0 F · 2 N/A. |
+| #2345 | Close the `memlean` levers as no proven gain, listed for removal; `idlefix` and `bgpause` run together, then merge train 5; walk tooling before the next Android walk. |
+| #2346 | `walkauto`: switch rows with proof; one command runs all automatic cards; if not merged when train 5 is walk-ready, walk by hand. |
+| #2347 | Go now for `walkauto`, beside `idlefix` and `bgpause`. |
+| #2348 | Cut before the freeze: `listlean` and `smooth` to v1.0.x; `s1leanvoice` and `s1hubs` after the launch; the chip overflow and the chat page size ceiling stay before the launch. |
+| #2349 | Re-add a contact: one door before launch, a button on the "already in your contacts" card, with a short line; contact page row and chat row menu to v1.0.x. |
+| #2350 | After train 5 a new item enters the launch only as a security fault, data loss, false statement to the user or failed walk row; `perfb2`, `perfb3` to v1.0.x updates, `quotebox3` parked. |
+
+### The main chat's rows of 2026-12-07 → 13 (#2386–#2405; written word for word by session `docsb5`, #2651)
+| Row | Rule |
+|---|---|
+| #2386 | `renewkeys`: both buttons, "Add again" with a short line; reuse the request verb; after the train 5 walk; own switch ON; no limit per contact; no chat line. → changed by #2389 |
+| #2387 | The two recorded gaps of the spinner pin are fixed in merge train 5. |
+| #2388 | Pull request 41 (`walkauto`) merged without the iOS simulator job; merge train 5 is Ready. |
+| #2389 | `renewkeys`: one button "Add again" deletes the contact and adds it again after a native confirm; chat history and photo on this device are deleted; no key or handshake field is written. |
+| #2390 | WALK merge train 5 (`idlefix` + `bgpause`), Windows + Android: 34 P · 1 F · 1 N/A; the F is the CPU point of the `bgpause` measure. |
+| #2391 | Pull request 42 (merge train 5) merged without the Apple compile; the `bgpause` overrun (+139 against +120) accepted with no trim. |
+| #2392 | `renewkeys` is Ready, lead Claude Opus. |
+| #2393 | Push off still receives OneSignal pushes (proven with a log): the fix goes before the launch, in `fixb7`. |
+| #2394 | The network pause switch `flagNetPause` stays OFF for v1; no guard batch before launch; the code stays behind its switch; the reconnect item moves to v1.0.x. |
+| #2395 | `fixb7` round 1: one unsubscribe call with the switch Off, repairing old phones; sent when online, no new text; push opt-out, media link re-check, group avatar and chips before launch. |
+| #2396 | Two batches: `pushoff` now (push opt-out + group avatar), then `fixb7` (media link re-check + chips); chip look A of #2085 (edge fade + sideways scroll). |
+| #2397 | `pushoff` is Ready, lead Claude Opus. |
+| #2398 | Project clean-up: copy all documents to the PC, then stage 1; a Mission Control item for the lean rules batch. |
+| #2399 | Clean-up stages 2 and 3 approved and done: 116 documents kept, 337 deleted by one helper agent. |
+| #2400 | `train6` is Ready, lead Claude Opus. |
+| #2401 | `renewkeys`: the remove step stays as built (the legacy way; the main chat's reading of his words); size +243 against +50 accepted. |
+| #2402 | `pushoff`: size +64 and consent withdrawn at once accepted; the note under the push switch is corrected before the launch, in `fixb7`; no SDK start while Off is v1.0.x. → the note text (3) replaced by #2405 |
+| #2403 | `honesttick`: the row reads "A message could not be opened."; notification and unread mark like a message; raise the chat page size limit by the measured growth. |
+| #2404 | `honesttick` takes only the message that cannot be opened; the one-tick delivery wait, the read gap and "Not delivered" stay out; no round 2. |
+| #2405 | The switch "Instant delivery via OneSignal" is out of v1; every account uses OneSignal, as the legacy app; the unsubscribe not being sent goes to v1.0.x. |
+
+### The main chat's rows of 2026-12-13 → 15 (#2473–#2492; written word for word by session `docsb5`, #2651)
+| Row | Rule |
+|---|---|
+| #2473 | WALK train 6 (`renewkeys` + `pushoff`), Windows + Android: 22 P · 3 F · 2 N/A (4 not marked); `renewkeys` passes; the three F are `pushoff` (the unsubscribe is never sent). |
+| #2474 | `fixb7` and `honesttick` are Ready side by side, then train 7; the "Allow camera" card is in `fixb7`, before the launch. |
+| #2475 | v0.9.30 is a normal store release with no staged rollout; the update over a legacy account must work on all four platforms. |
+| #2476 | Cut: `s1rename`, `s1words` and `appleclock` move to after the launch. → point 3 (`appleclock`) reversed by #2477, which #2555 reverses |
+| #2477 | `appleclock` stays before the launch; the cut of `s1rename` and `s1words` stands. → reversed by #2555 |
+| #2478 | Train 7 is Ready and runs with the lean rules of section A of its prompt. |
+| #2479 | Build sessions: two readers in round 1, then one; lean build (at most 3 items, one builder per area, breaks once at the end); the cut of the rule texts goes into `docsb4`. |
+| #2480 | WALK train 7, Windows + Android: 28 P · 0 F · 1 N/A (the chip fade on Android is not walked). |
+| #2481 | The privacy policy gets new words for push: it no longer names the OneSignal switch; to stop push, turn off notifications for Spixi in the phone's settings. |
+| #2482 | Row 2464 accepted: a stored Off is opted in again at every start. |
+| #2483 | Row 2465 accepted for the launch: the held latch of the scanner stays. |
+| #2484 | Train 7 walk items: the CI findings into the next fix batch; the resend loop and the notice row after repair are read or measured first, phase not ruled. |
+| #2485 | Go for `fixb8` (privacy words, the CI findings, the Core ask), with no own build and no own walk. |
+| #2486 | The new privacy words approved word for word: § 4.4 "Turning it off", the § 11 push token row and the held summary. → text (2) replaced by #2489 |
+| #2487 | The privacy policy head line reads "Last updated: 15 December 2026"; "Supersedes the version of 07 December 2025" stays. |
+| #2488 | The resend loop becomes a backend ask (OPENFAIL-5); no app change. → stays, on the corrected fact, #2490 |
+| #2489 | § 11 push token row: "for as long as the installation is active, and then until OneSignal's processes delete it"; into the same pull request. |
+| #2490 | The Core ask OPENFAIL-5 stays on the corrected fact: a resend every 2.5 s for up to 5 days, then marked failed. |
+| #2491 | The sentence that the SDK does not initialise before the documents are accepted is ruled after one capture on a phone, before the release. |
+| #2492 | `s1devscreen` is built before the handover and runs side by side with `docsb4`. |
+
+### The main chat's rows of 2026-12-15 → 16 (#2511–#2519; written word for word by session `docsb5`, #2651)
+| Row | Rule |
+|---|---|
+| #2511 | The "Send log" button on the Developer screen and its verb `ixian:sendlog` stay in store builds, behind developer mode. |
+| #2512 | `s1devscreen` may go past review round 3 one time: three fixes, then one Opus and one Fable 5.2 reader. |
+| #2513 | WALK Apple sitting, Mac half: 78 P · 0 F · 15 N/A (pasted 77 P · 1 F; the F is a P by the card's rule); the iPhone half is not walked. |
+| #2514 | `s1devscreen` goes on: one call moves in `DevPage.xaml.cs`, then a fresh Fable reader and a fresh Opus reader. |
+| #2515 | The 12 cards of part M8 are walked at the next Mac sitting, as a second macOS user. |
+| #2516 | UI polish before the review: HTML and CSS only; the reference is the banner card of the Viber picture; the goal is better illustrations and banners in the whole app. |
+| #2517 | WALK Apple sitting, iPhone half: 75 P · 1 F · 1 N/A by the main chat's reading (pasted 76 P · 0 F; `T6 I-1` read as F at step 6). |
+| #2518 | WALK Apple sitting, Mac part M8: 11 P · 0 F · 1 N/A. |
+| #2519 | The F of `T6 I-1` step 6 (no push after the OneSignal row went On again) is accepted for v1. |
+
+### The main chat's rows of 2026-12-16 → 17 (#2541–#2560; written word for word by session `docsb5`, #2651)
+| Row | Rule |
+|---|---|
+| #2541 | `docsb4` is split: rule texts and late records now; the copy of the main chat's rows into `DECISIONS.md` is one batch before the handover. |
+| #2542 | The `docsb4` cut list is approved; the Mac re-sync reminder leaves `CLAUDE.md`. |
+| #2543 | Go for `macres` (cloud-only research on all four Mac faults), tonight; the Mac build goes to users through the Mac App Store. |
+| #2544 | WALK `s1devscreen` + `fixb8`, Windows + Android: 10 P · 0 F · 0 N/A (1 not marked: I-DEV). |
+| #2545 | Confirmed: the heavy runs run once, after the last CLEAN reader; no baseline run when the base's pull request was green; a prompt may let the lead write a small batch itself. |
+| #2546 | Mac: signing by an opt-in build property; a plain native camera screen for Scan QR; Tab is fixed after the launch. |
+| #2547 | Both Mac findings (password store, share crash) before the launch; old Mac data, the store build and Intel Macs wait for Ixi Labs; write the message to Ixi Labs now. → point 4 changed by #2548 |
+| #2548 | The five questions to Ixi Labs are sent with the handover, not now. |
+| #2549 | One Mac fix session builds A + B + C together: the share fix, the opt-in signing and the native scan screen. |
+| #2550 | The tester APK goes out as it is; the icon name stays "Spixi". |
+| #2551 | Mac fix session: Damir makes the Mac development profile; the scan card text stays; the lead writes the code itself. |
+| #2552 | The scheduled task "Mission Control daily sync" stays off for good. |
+| #2553 | `macfix2` is Ready (Opus lead, one Fable 5.2 and one Opus reader; signing property takes only `dev`). |
+| #2554 | `appleclock`: the fault is not shown on the iPhone card; a Fable 5.2 builder writes it; it runs after `macfix2`, from its branch. |
+| #2555 | `appleclock` moves to after the launch (v1.0.x); the point is stated as open in the backend engineer's sheet. |
+| #2556 | UI polish: inventory now, then a render test; the limit is SVG text and CSS, no script, C#, bridge change or new switch. |
+| #2557 | Render test `polishtest`: a glass card and the empty Chats drawing, two variants each, one entrance then a held frame, an Opus and a Fable drawer, blind. → point 3 changed by #2592 |
+| #2558 | App lock is Off by default for new and restored accounts, before the launch (reverses pick S1 of #1750); session `applockoff`. |
+| #2559 | The fix for the password form after a permission dialog is after the launch (v1.0.x). |
+| #2560 | WALK Windows update over a legacy account by zip, a rehearsal on a VM: 3 P · 0 F · 1 not run. |
+
+### The main chat's rows of 2026-12-17 → 22 (#2591–#2604; written word for word by session `docsb5`, #2651)
+| Row | Rule |
+|---|---|
+| #2591 | UI polish test 1: the drawing A-drawing-N is the direction for all drawings; no card picked. |
+| #2592 | Art: A-drawing-N look; no bird, a small "peek" mascot from the Spixi logo; card without a glyph; constant quiet motion on cards only; session `polishfinal`, one piece at a time. → changed by #2598 |
+| #2593 | `applockoff` is Ready; no talk proposal to AI Engineer Europe this call. |
+| #2594 | `polishfable` runs: Damir had already pasted its start line. |
+| #2595 | CI tooling (`citools`) before the launch; the art pack build and the default chat canvas Spixi after the launch. → point 2 changed by #2600 |
+| #2596 | Audit "work with no need" runs now (Fable lead, Opus readers); no iPhone AOT measure (v1.0.x); one A52s measure with the `applockoff` walk. |
+| #2597 | `citools` is Ready, before the walk of `applockoff`. |
+| #2598 | Art marks: the final Explore banner, now with constant motion; new indigo look for empty states and welcome slides, today's glass on the bands; tips above the search; script and copy changes to v1.0.x. |
+| #2599 | Adding people to an existing group: after the launch, with a question to the backend engineer. |
+| #2600 | The art pack is built now as a test on `work/artbuild`, look first, script and copy in a second batch; no merge before Damir's walk, launch decided after it. |
+| #2601 | Exception to #1472: `artbuild` starts now though `applockoff` and `macfix2` are not walked. → walk condition replaced by #2602 |
+| #2602 | `applockoff` and `artbuild` are walked in one sitting on one build of `work/artbuild`, `applockoff` cards first. |
+| #2603 | WALK `applockoff`, Windows + Android: 13 P · 0 F · 3 N/A. |
+| #2604 | The art is redone: no full walk and no merge of `work/artbuild`; a new art build comes before the full art walk. |
+
 ### Session Fix batch 4 (`fixb4`, 2026-11-22 / 23, #1845–#1855, L265–L268, packets P87–P88)
 | Row | Rule |
 |---|---|
@@ -406,7 +564,7 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #1918 | Item 3: the lock delay also on Android `ElapsedRealtime`; an override that can only add a lock (P99). |
 | #1919 | Per platform: Windows nothing; iPhone / Mac item 2 only; Android all three. |
 | #1920 🟡 | Finding: the own-intent return is on the wall clock too (inherited); a twin proposed. |
-| #1921 🟡 | Question: the Apple twin of the second clock (A `CLOCK_MONOTONIC` · B wall clock for v1 · C `systemUptime` ruled out). |
+| #1921 | Question: the Apple twin of the second clock (A `CLOCK_MONOTONIC` · B wall clock for v1 · C `systemUptime` ruled out). → (A) by #1844 (4); `appleclock` after the launch, #2555. |
 | #1922 | The re-bases of other batches' rows (named). |
 | #1923 | The #46 verdict: CLEAN at round 3 (MAJOR 2 · 0 · 0). |
 | #1924 🟡 | Proposal: close the inherited pre-`boot()` edge of `lock.html` with a one-line shell guard. |
@@ -495,7 +653,7 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2051 | #1972 applied: items 3 and 4 removed whole; the re-bases after the removal; size +493. |
 | #2052 | The before-number on the base build (no door sets the switches OFF). |
 | #2053 | The #46 verdict at r6 and the session record. |
-| #2054 🟡 | The remote-media gate lives in the page store (an empty store loads remote media): later, before `winstore`. |
+| #2054 | The remote-media gate lives in the page store (an empty store loads remote media): later, before `winstore`. → answered by #2168: C# gives the value; built by `mediagate`. |
 | #2055 | The size check before the push; the R6 move of `convertToBot()` to `SingleChatPage.Bot.cs`. |
 | #2056 ⏸ | The permitted pass after round 6: not CLEAN (1 doc MAJOR; the move 0); not pushed. |
 | #2057 | The final doc-only pass (0 MAJOR) and the delivery of `work/imgurl`. |
@@ -508,7 +666,7 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2082 | The first tap after a swipe: an invisible fling; a sideways-locked swipe cancels its touchmoves (switch `SwipeTouchLock`, cap `swipeTouchLock`). |
 | #2083 | The rail at start: the first home document of a new WebView clears a pane flag left by a quit (`spixi.home.booted`; no switch). |
 | #2084 🟡 | The desktop address card fits or scrolls with its foot reachable; the new rules never take the QR under 185 px; no Share on the desktop by design (W9). |
-| #2085 ⏳ | The chip overflow: a dial (A fade + scroll, recommended · B wrap · C More chip); nothing built. |
+| #2085 | The chip overflow: a dial (A fade + scroll, recommended · B wrap · C More chip); nothing built. → answered by #2396 (2): A; built by `fixb7`. |
 | #2086 | The `MacfixaFlags` block, the setCaps word and the re-based pins; `INDEX_KB_CEIL` 670 → 672. |
 | #2087 | Owed and recorded: `loading = 'lazy'` of the app icons, the other raw-icon users, the backup's outcome on the Mac, the Mac Store entitlements, two stale texts. |
 | #2088 | Session "Mac blockers part A" — the record. |
@@ -559,14 +717,14 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | Row | Rule |
 |---|---|
 | #2130 | A scanned payment QR amount is taken only when its whole text is a plain amount; else no amount and one sentence; C# forwards a refused amount as `send:0.` before `safeScanPayload` (switch `QrAmountStrict`). |
-| #2131 🟡 | Leading-zero forms are refused, not canonicalised; at most 15 integer digits (the keypad's cap). |
-| #2132 | A peer's payment request and a mini app's `sendPayment` are not changed; a question for Damir. |
+| #2131 | Leading-zero forms are refused, not canonicalised; at most 15 integer digits (the keypad's cap). → confirmed by #2162 (3). |
+| #2132 | A peer's payment request and a mini app's `sendPayment` are not changed; a question for Damir. → answered by #2162 (2): record only. |
 | #2133 | The "Already in your contacts" card of the standalone add-contact page shows the contact row's photo (switch `KnownContactPhoto`). |
 | #2134 | The dev seed runs one request at a time (`SDevSeedGuard`, one lock, developer builds only, no switch); CORE-19. |
 | #2135 | The four CodeQL alerts: three fixed in the scripts, one false (the text to paste at the dismissal). |
 | #2136 | The fixb5 leftovers: the voicefix probe builds, the GATE 54 comment, a held Enter, the iPhone reveal guard row. |
 | #2137 | The two switches in `Fixb6Flags.cs`; item 3 has none (developer builds only); stage 2 list. |
-| #2138 | The size: R1 app C# +134 (+72 in a store build; 62 dev-only), src +35; R2, R5, R6 pass. |
+| #2138 | The size: R1 app C# +134 (+72 in a store build; 62 dev-only), src +35; R2, R5, R6 pass. → accepted by #2162 (4). |
 | #2139 | The review: CLEAN at r3 (MAJOR 1 · 0 · 0). |
 | #2140 | The gates: smoke `BASELINE OK 7690 / the 2 KNOWN`, CSH 995. |
 | #2141 | Session "Fix batch 6" — the record. |
@@ -653,7 +811,7 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 |---|---|
 | #2240 | The lean rewrite of the media store engine: the same surface and behaviour, kind (c) = 0, catches without a reason 40 → 0, `scripts/csh` byte-identical; b12 lists `dropFile(`. |
 | #2241 | The differential test (old and new class over the same random operations, the whole temp tree compared): 0 differences; not committed (the transfer folder). |
-| #2242 🟡 | The store's link checks hold at the time of the check only (inherited from `photo1a`): a fix batch or a gate line — Damir's choice. |
+| #2242 | The store's link checks hold at the time of the check only (inherited from `photo1a`): a fix batch or a gate line — Damir's choice. → answered by #2169 (3): fix before handoff; built by `fixb7` (#2461). |
 | #2243 | The #46 verdict: CLEAN at round 3 (MAJOR 0 · 0 · 0); the round-3 comment wording recorded for `s1words`. |
 | #2244 | The walk: Android only; no row deletes the test account; the wipe and the bound are proved in the cloud. |
 | #2245 | Session `s1leanmedia` — the record. |
@@ -664,9 +822,9 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2268 | The mechanism: the process variable `WEBVIEW2_USER_DATA_FOLDER`, set once in `CreatePlatformView` before the base; (b) an explicit environment and (c) graded, not built. |
 | #2269 | The folder `%LOCALAPPDATA%\Spixi\WebView2\` + a random 32-hex id in `webview-store.id` of the data folder; only "not found" is absent; every other read failure fails closed. |
 | #2270 | Fail closed: the variable last, a failure removes it; one `[WVSTORE] folder=new / old / failed (<Type>)` line. |
-| #2271 | The launch routes: `SFileOperations.open` guarded; the runtime's external-scheme launch cancelled; `openExternal` NOT changed (gate 16) — OPEN until walk W-8 / W-9; P132. |
+| #2271 | The launch routes: `SFileOperations.open` guarded; the runtime's external-scheme launch cancelled; `openExternal` NOT changed (gate 16) — OPEN until walk W-8 / W-9; P132. → closed by WALK #2175: `openExternal` stays as it is. |
 | #2272 | "Delete all data" deletes the store folder not in use, after the wallet; only `wipeTargets`' paths. |
-| #2273 🟡 | The switch `WinStoreFolder`; R1 +159 against the budget +90 (a question for Damir). |
+| #2273 | The switch `WinStoreFolder`; R1 +159 against the budget +90 (a question for Damir). → accepted by #2172 (2). |
 | #2274 | The walk sheet `docs/walk-winstore.md` = the page "Spixi walk — winstore" (18 cards, Windows). |
 | #2275 | The #46 verdict: CLEAN at round 4. |
 | #2276 | Session `winstore` — the record (merge of `redesign/frontend` @ `135f2127`, the gates, the delivery). |
@@ -677,13 +835,13 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2283 🟡 | Two cap words `mediaAutoOn` / `mediaAutoOff` on the chat page's existing `setCaps` (switch `MediaAutoFlags.AutoWord`); the shell's gate: closed before the first `setCaps`, closed on Off, the stricter of the word and the page key on On, the page key alone with no word. |
 | #2284 🟡 | Option A of three ("the stricter source wins"); the limits inside one open document. |
 | #2285 | The proofs: `pins-mediagate/a-shell`, `b-page` (13 rows), 24 breaks, csh `MediaAutoTests` (10); eight re-bases (seven pin files and the smoke's inline gate 4). |
-| #2286 🟡 | Question for Damir: the Settings row still reads the page store and fills C#'s copy; a chat document opened before an Off keeps its word — options (a)–(e), before `winstore` ships. |
-| #2287 🟡 | The walk's "switch OFF" cards are N/A: no device input for the switch. |
+| #2286 | Question for Damir: the Settings row still reads the page store and fills C#'s copy; a chat document opened before an Off keeps its word — options (a)–(e), before `winstore` ships. → answered by #2172 (3): (b) + (e), `mediagate2`. |
+| #2287 | The walk's "switch OFF" cards are N/A: no device input for the switch. → N/A accepted by #2172 (4); the row built by `mediagate2` (#2318). |
 | #2288 | The base (`135f2127`, pull request 36) and the numbers. |
 | #2289 | The review (#46). |
 | #2290 | Session `mediagate` — the record. |
-| #2291 🟡 | Rule 9 on pin a4's timer harness: the limit (a deadline timer, the clock unmoved) stated in the pin; the source has one writer of the gate's state; question for Damir (a) accept / (b) a moving clock in a later batch. |
-| #2292 🟡 | Rule 9 on the walk's copy-and-restore cards: gone; Off is set in S-1, the empty store comes from S-3's standard wipe (or `winstore`'s first start); question for Damir (a) keep / (b) a rename set-aside in a later batch. |
+| #2291 | Rule 9 on pin a4's timer harness: the limit (a deadline timer, the clock unmoved) stated in the pin; the source has one writer of the gate's state; question for Damir (a) accept / (b) a moving clock in a later batch. → accepted by #2172 (4). |
+| #2292 | Rule 9 on the walk's copy-and-restore cards: gone; Off is set in S-1, the empty store comes from S-3's standard wipe (or `winstore`'s first start); question for Damir (a) keep / (b) a rename set-aside in a later batch. → accepted by #2172 (4). |
 
 ### Merge train 4 (`train4`, 2026-12-03, #2296–#2304, L375–L376, no packet) — `tourfix` first, then `s1devfiles`, `s1leanmedia`, `memlean`, `winstore`, `mediagate` in one branch; none out
 | Row | Rule |
@@ -701,13 +859,13 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 ### Session Media gate 2 (`mediagate2`, 2026-12-06, #2316–#2324, L379–L381, P135–P137) — the Settings row shows C#'s copy, C# sends the word again, the Developer rows
 | Row | Rule |
 |---|---|
-| #2316 🟡 | The Settings page's `setCaps` carries C#'s word (switch `MediaWordFlags.SettingsWord`); the row shows it (Off before the first list), a pick sends it back, only the user's flip changes it; fail closed on a failed read (`SAutoDownload.loadPicturesRead`); option A1 of three; the R4 gap recorded. |
+| #2316 🟡 | The Settings page's `setCaps` carries C#'s word (switch `MediaWordFlags.SettingsWord`); the row shows it (Off before the first list), a pick sends it back, only the user's flip changes it; fail closed on a failed read (`SAutoDownload.loadPicturesRead`); option A1 of three; the R4 gap recorded. → route R4 stays (A1), #2342 (1). |
 | #2317 🟡 | The re-send: the Settings verb's write of the copy tells every open chat page the ONE fail-closed word (switch `MediaWordFlags.Resend`); with S20G ON no chat is open then. |
 | #2318 🟡 | Six Developer rows (`SwitchRowRules`): `mediaautoword`, `mediasettings`, `mediaresend`, `memcollect`, `cachetrim`, `invskipblock`; dev mode on + 0 / 1; the second argument of `setFlagsDevSafety`; 1 = ON. |
 | #2319 | `walk-switches.sh` stays as "Debug builds only" (names #2257; #2174). |
 | #2320 | Item 0: the chat-shell pin's fixed boot wait crashed the whole smoke; condition waits, no throw leaves the module; the harness finding for a later batch. |
 | #2321 | The proofs: 36 smoke rows, csh +27, breaks 75 / 22 / 24, six re-based pins. |
-| #2322 | The base (`a522c5c6`), the baseline in two parts, the numbers, R1 +94 / +70 (the review fixes). |
+| #2322 | The base (`a522c5c6`), the baseline in two parts, the numbers, R1 +94 / +70 (the review fixes). → accepted by #2342 (2). |
 | #2323 | The review (#46). |
 | #2324 | Session `mediagate2` — the record (the first run stopped on the Fable limit; resumed from the saved patches). |
 
@@ -730,9 +888,9 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2364 🟡 | One stamp in `sendFileData` and `TransferManager.lastTransferActivity()`; a transfer runs = a packet within 30 s. |
 | #2365 | The push-off note on Android = the iPhone text; the key `notifPushProviderOffAndroid` retires. |
 | #2366 | The proofs: 14 smoke rows, csh +34, breaks 76 / 3 (+ the re-based runners), six re-based pins. |
-| #2367 | The base (`5b12266b`), the numbers, R1 +139 / +120. |
+| #2367 | The base (`5b12266b`), the numbers, R1 +139 / +120. → accepted by #2391 (4). |
 | #2368 | The review (#46) and the session (rides merge train 5). |
-| #2369 🟡 | A payment right after a return can be built with no relay (an inherited missing guard): the switch stays OFF until a guard batch (release-readiness G-NETPAUSE); Core ask NETPAUSE-4. |
+| #2369 | A payment right after a return can be built with no relay (an inherited missing guard): the switch stays OFF until a guard batch (release-readiness G-NETPAUSE); Core ask NETPAUSE-4. → answered by #2394: OFF for v1, the guard in v1.0.x. |
 | #2370 🟡 | Round-1 fixes: the thaw only when the timer was late and nothing holds; an activity's `OnCreate` cancels only a push-started entry; no entry while Spixi stays visible in split-screen. |
 | #2371 🟡 | Round-2 fixes: an overdue push-started entry is not cancelled; a9 rejects an explicit interface member; the guard precondition in every record. |
 
@@ -775,7 +933,7 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2421 | The remove step is the app's own Remove of a contact (`SContacts.removeContact`), not the `pendingDeletion` clears; the conversation of the removed entry closes (accepted, ruling 2401 (1)). |
 | #2422 🟡 | The page's last offer: a request runs only for the address the page was offered; a no keeps it, the remove spends it; a guard, not a control. |
 | #2423 | The #46 verdict: CLEAN at round 3 (MAJOR 2 → 1 → 0; the Fable readers waited for the limit reset). |
-| #2424 | Session `renewkeys` — the record (R1 +243 against +50). |
+| #2424 | Session `renewkeys` — the record (R1 +243 against +50). → accepted by #2401 (2). |
 
 ### Session pushoff (`pushoff`, 2026-12-09, #2431–#2439, L394–L395, P144) — the Android push opt-out reaches OneSignal; the group avatar value read and pinned
 | Row | Rule |
@@ -786,7 +944,7 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #2434 | Found, not changed: with consent withheld the SDK still sends GET requests (question Q-1: ruled by 2402 (3), 2405 and 2491; a measure is owed). |
 | #2435 | The pin `pins-pushoff/a-cs` is a tripwire (four methods whole by hash + token counts; mistakes, not hiding) + breaks; the inline smoke pin "#708 [Android]" re-based. |
 | #2436 | Item 2: no value of another user reaches a picture address unchecked (C# holds it; the shell's unchecked row argument is inherited); `pins-pushoff/b-avatar`; three hardening options recorded. |
-| #2437 | The gates and the size (R1 app C# +64 against +45); which break run read which tree. |
+| #2437 | The gates and the size (R1 app C# +64 against +45); which break run read which tree. → accepted by #2402 (1). |
 | #2438 | The #46 verdict: CLEAN at round 4; nine MAJORs, all in the pins or their breaks; the revert proof. |
 | #2439 | Session "pushoff" — the record. |
 
@@ -859,7 +1017,7 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | # | Rule |
 |---|---|
 | #2561 | One home per rule: `CLAUDE.md` · `docs/orchestration.md` · `docs/process.md` · the prompt template; the replaced texts in `docs/process-archive.md` (§ 0 = the home of each rule). |
-| #2562 | The lean rules in the rule texts (readers "two, then one", "lean build", each heavy run one time); 🟡 three readings: the heavy runs once, after CLEAN; no baseline run on a proven base; a small batch by the lead with no contract. |
+| #2562 | The lean rules in the rule texts (readers "two, then one", "lean build", each heavy run one time); three readings: the heavy runs once, after CLEAN; no baseline run on a proven base; a small batch by the lead with no contract. → confirmed by #2545. |
 | #2563 | The late records of `fixb8` and `s1devscreen`; the packets name `DevPage.Dev.cs`. |
 | #2564 | Six status cells and the readiness rows with the Apple sitting; the new row E-UPD. |
 | #2565 | The rulings and WALK rows the batch holds. |
@@ -886,3 +1044,12 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 |---|---|
 | #2621 | `run-csh.mjs` ends by `process.exitCode`, never `process.exit()`: a pipe loses what it has not taken; a red CSH step names its failed tests in the annotations and the job summary. |
 | #2622 | The store link test puts its link at the first chat folder the wipe lists: the listing order is the disk's. |
+
+### Docs batch 5 (`docsb5`, 2026-12-22, #2651–#2655, L421, no packet) — the row batch before the handover
+| # | Rule |
+|---|---|
+| #2651 🟡 | The main chat's 124 rows from #1979 to #2604 word for word (manifest `main-chat-rows-2026-12-22.json`, eight runs, four forms); the copy rule for the forms W, T and L is a proposal (ruling 2605 (3)). |
+| #2652 | The two row tools know the forms H, W, T and L; the three older manifests print what they printed. |
+| #2653 | 28 status cells by the words of the copied rulings; heading rows and T rows are not changed. |
+| #2654 | The readiness rows of the walks up to WALK 2603, "Where we are now", the § 7 line. |
+| #2655 | The review. |

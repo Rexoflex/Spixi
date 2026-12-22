@@ -100,3 +100,13 @@
 @media (max-width: 359px) { .c-rating-nudge .c-rating-nudge__illo { height: 196px; } }
 :root[data-desktop] .c-rating-nudge .c-rating-nudge__illo { height: 236px; }
 /* ART PACK: end */
+
+/* artbuild2: ONE SIZE FOR ALL SHEETS (Rating, the backup reminder, the Moment sheets): the picture 164 px, the sheet 457 px at 390 px
+   (433 + the sheet's foot); the title and the text stand in the middle of the free space. A longer text makes the sheet grow. */
+/* sanctioned-block: the one measure of the sheets */
+:root .c-rating-nudge.c-rating-nudge.c-rating-nudge { gap: 0; padding-top: 0; min-height: 433px; box-sizing: border-box; }
+:root[data-desktop] .c-rating-nudge.c-rating-nudge { min-height: 409px; }   /* the desktop sheet keeps its 24 px at the top, under the picture */
+:root .c-rating-nudge .c-rating-nudge__illo.c-rating-nudge__illo { height: 164px; padding: 0; flex: none; }
+:root .c-rating-nudge .c-rating-nudge__title.c-rating-nudge__title { margin: auto 0 6px; padding-top: var(--spacing-16); font-size: 21px; line-height: 1.25; font-weight: var(--font-weight-bold); letter-spacing: -.2px; }
+:root .c-rating-nudge .c-rating-nudge__body.c-rating-nudge__body { margin: 0 0 18px; max-width: 290px; font-size: 15px; line-height: 1.45; }
+:root .c-rating-nudge .c-rating-nudge__body + .c-button { margin-top: auto; }

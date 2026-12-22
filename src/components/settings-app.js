@@ -37,7 +37,7 @@ import { fillFileName, fileKind } from './typed-bubbles.js';   // ★ #1005: one
 import { formatFileSize } from './timestamp.js';            // ★★ #1107: one size format (chat info + Downloads) — ★ S11 F4 (#1263): its home is timestamp.js
 import { createKindTile } from './file-tile.js';   // ★ S20G Q-1 / B-5: the file type tile, shared with chat info › Files (its CSS: file-tile.css)
 import { createAvatar, safeImageSrc } from './avatar.js';                 // ★ S10 F7 (#1254): the From sheet's sender avatars
-import { illoChatsEmpty, illoAddContact, illoWelcome3, illoAppsEmpty, illoBackup, illoWelcome1, illoAboutGlass, illoContribHeart } from './illustrations.js';   // ★ S12 B (#1267): the How-to step art (the S11 set)
+import { illoChatsEmpty, illoAddContact, illoSendIxi, illoAppsEmpty, illoBackup, illoPriv, illoAboutGlass, illoContribHeart } from './illustrations.js';   // ★ S12 B (#1267): the How-to step art (the S11 set)
 
 // one-shot ctrl (#138 m1) — module-local unique name (house collision rule)
 function appCtrl(onDone, onFail) {
@@ -1468,13 +1468,13 @@ export function createSettingsHowTo({
       body: strings.howTo2Step1Body || 'Tap the new-chat button on Chats and pick a contact.' },
     { glyph: 'qrcode', grad: 1, art: illoAddContact, title: strings.howTo2Step2 || 'Add a contact by QR',
       body: strings.howTo2Step2Body || 'Show your QR from Account, or scan a friend’s in Contacts › Add contact.' },
-    { glyph: 'wallet', grad: 4, art: illoWelcome3, title: strings.howTo2Step3 || 'Send IXI in a chat',
+    { glyph: 'wallet', grad: 4, art: illoSendIxi, title: strings.howTo2Step3 || 'Send IXI in a chat',
       body: strings.howTo2Step3Body || 'Tap + in a chat to send or request IXI. You confirm every payment on your device.' },
     { glyph: 'apps', grad: 5, art: illoAppsEmpty, title: strings.howTo2Step4 || 'Use mini apps',
       body: strings.howTo2Step4Body || 'Open Apps to find mini apps you can use together in a chat.' },
     { glyph: 'shield-lock', grad: 2, art: illoBackup, title: strings.howTo2Step5 || 'Back up your account',
       body: strings.howTo2Step5Body || 'Save one encrypted backup file from Account › Backup. Without it and your password, nothing can be recovered.' },
-    { glyph: 'eye-off', grad: 6, art: illoWelcome1, title: strings.howTo2Step6 || 'Stay private',
+    { glyph: 'eye-off', grad: 6, art: illoPriv, title: strings.howTo2Step6 || 'Stay private',
       body: strings.howTo2Step6Body || 'Your messages are end-to-end encrypted. Keep your password to yourself.' },
   ];
   const total = list.length;

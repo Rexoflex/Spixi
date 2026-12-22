@@ -510,6 +510,85 @@ html[dir="rtl"]:root[data-desktop] .c-launch__form[data-arrive] .c-launch__foote
           mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent);   /* sanctioned: mask stops */
 }
 
+/* ══ artbuild2 (ruling 2606): THE WELCOME SCENES — one layer behind the welcome (launch-shell.js, illustrations.js
+   welcomeLayer). The script sets --k (px of one scene unit), --ty (the top of the title), --w (the width of the stage) and --p (the
+   slide position 0 … 3). Transforms only: --p moves the land, the two peeks stay and take a new place for each slide. ══ */
+/* sanctioned-block: art: the fixed colours and px of the drawn scenes */
+.c-launch__welcome { position: relative; isolation: isolate; }
+.wl { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; --p: 0; --k: 1px; --ty: 480px; --w: 100vw; }
+/* the rings belong to the forms: they fade in as the welcome is left */
+.c-launch__rings { transition: opacity var(--duration-300) var(--easing-standard); }
+.c-launch[data-view="welcome"] .c-launch__rings { opacity: 0; }
+/* the text: one line for the title on all four slides */
+.c-launch__slide { justify-content: flex-start; padding-top: var(--wl-room, 0px); }
+.c-launch__slide-title { text-wrap: balance; }
+.c-launch__lang-caption { color: rgba(255, 255, 255, .9); }
+/* a short window: the caption gives way to the scene (the button keeps its spoken label) */
+.c-launch__welcome[data-tight] .c-launch__lang-caption { visibility: hidden; }
+.c-launch__welcome[data-drag] .c-launch__carousel {
+  -webkit-user-select: none; user-select: none;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+          mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+}
+/* the stage: the whole screen on a phone; on a wide window a limited width that fades out at both sides */
+.wl-stage { position: absolute; top: 0; bottom: 0; left: 50%; width: var(--w); transform: translateX(-50%); overflow: hidden; }
+.wl-back { background: #120e40; }
+.wl[data-wide] .wl-stage { --mask: linear-gradient(to right, transparent, #000 22%, #000 78%, transparent); -webkit-mask-image: var(--mask); mask-image: var(--mask); }
+.wl[data-wide] .wl-front { --mask: linear-gradient(to right, transparent 4%, #000 24%, #000 76%, transparent 96%); }
+.wl-m { position: absolute; left: 0; top: 0; width: 100%; transform: translate3d(calc(var(--p) * var(--f, 1) * var(--w) * -1), 0, 0); }
+.wl-m, .wl-who { transition: transform .52s cubic-bezier(.3, .7, .2, 1); }
+.c-launch__welcome[data-drag] .wl-m { transition: none; }
+.wl-m.wl-sky { height: calc(var(--ty) - var(--k) * 70); width: 400%; }
+.wl-sky b { position: absolute; inset: 0; }
+.wl-sky .m { --m: linear-gradient(to bottom, transparent calc(100% - var(--k) * 400), #000 calc(100% - var(--k) * 150)); -webkit-mask-image: var(--m); mask-image: var(--m); }
+.wl-sky .h { --m: linear-gradient(to bottom, transparent calc(100% - var(--k) * 190), #000 calc(100% - var(--k) * 35)); -webkit-mask-image: var(--m); mask-image: var(--m); }
+.wl-land { top: calc(var(--ty) - var(--k) * (318 - var(--t))); height: calc(var(--k) * var(--h)); }
+.wl-land svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+.wl-props svg, .wl-air svg { position: absolute; left: calc(var(--i) * 100% + 50% - var(--k) * 195); top: calc(var(--ty) - var(--k) * 318); width: calc(var(--k) * 390); height: calc(var(--k) * 300); overflow: visible; }
+/* the two peeks: --x --y in units, --s the size, --j a jump, --o1 the open eyes, --lx --ly the look */
+.wl-who { position: absolute; left: 50%; top: calc(var(--ty) - var(--k) * 318); width: 0; height: 0; transform: translate3d(calc(var(--k) * (var(--x) - 195)), calc(var(--k) * var(--y)), 0) scale(var(--s)); }
+.wl-who svg { position: absolute; max-width: none; left: calc(var(--k) * -44); width: calc(var(--k) * 88); overflow: visible; }
+.wl-who .wl-bd { top: calc(var(--k) * -84); height: calc(var(--k) * 88); transform: translateY(calc(var(--k) * var(--j, 0) * -1)); transition: transform .5s cubic-bezier(.3, 1.5, .5, 1); }
+.wl-who .wl-sh { top: calc(var(--k) * -6); height: calc(var(--k) * 12); transition: opacity .3s; }
+.wf-open { transform: translate(var(--lx, 0), var(--ly, 0)); transition: transform .4s ease, opacity .12s; opacity: var(--o1, 1); }
+.wf-happy { opacity: calc(1 - var(--o1, 1)); transition: opacity .12s; }
+.wl-me { --x: 195; --y: 211; --s: 1.74; --lx: 0px; --ly: -1px; }
+.wl-fr { --x: 440; --y: 280; --s: 1.3; --o1: 0; }
+.wl .wl-fr { transition: transform .52s cubic-bezier(.3, .7, .2, 1), opacity .3s; }
+.wl[data-slide="0"]:not([data-land]) .wl-fr, .wl[data-slide="0"] .wl-sh { opacity: 0; }
+.wl-paws { opacity: 0; }
+.wl-paws svg { top: calc(var(--k) * -84); height: calc(var(--k) * 88); }
+.c-launch__welcome:not([data-drag]) .wl[data-slide="0"]:not([data-land]) .wl-paws { opacity: 1; transition: opacity .25s .3s; }
+.wl[data-slide="1"] .wl-me { --x: 84; --y: 280; --s: 1.22; --lx: 4px; --ly: -5px; }
+.wl[data-slide="1"] .wl-fr { --x: 306; --y: 282; --s: 1.34; --o1: 1; --lx: -4px; --ly: -5px; }
+.wl[data-slide="2"] .wl-me { --x: 88; --y: 282; --s: 1.28; --o1: 1; --lx: 5px; --ly: -3px; }
+.wl[data-slide="2"] .wl-fr { --x: 310; --y: 280; --s: 1.24; --j: 13; }
+.wl[data-slide="3"] .wl-me { --x: 70; --y: 282; --s: 1.2; --lx: 6px; --ly: 2px; }
+.wl[data-slide="3"] .wl-fr { --x: 324; --y: 282; --s: 1.2; --o1: 1; --lx: -5px; --ly: 2px; }
+/* one entrance, then still; one blink after each change; none of it again after the view was left (data-held) */
+.wl-bd { animation: wlIn .7s cubic-bezier(.3, 1.3, .5, 1) both; }
+.wl-fr .wl-bd { animation-delay: .12s; }
+@keyframes wlIn { from { opacity: 0; transform: translateY(calc(var(--k) * 26)); } }
+.wf-lid { transform-box: fill-box; transform-origin: 50% 62%; animation: wlBlink .24s ease-in-out 2.2s; }
+.wl[data-slide="1"] .wl-fr .wf-lid, .wl[data-slide="3"] .wl-me .wf-lid { animation-name: wlBlink2; }
+.wl[data-slide="2"] .wl-me .wf-lid { animation-name: wlBlink3; }
+@keyframes wlBlink { 45%, 55% { transform: scaleY(.08); } }
+@keyframes wlBlink2 { 45%, 55% { transform: scaleY(.08); } }
+@keyframes wlBlink3 { 45%, 55% { transform: scaleY(.08); } }
+.wl[data-held] .wl-bd, .wl[data-held][data-slide] .wl-who .wf-lid { animation: none; }
+/* phone landscape: no room above the title, so the two stand at the left and the right of the text, on a quiet sky */
+.wl[data-land] .wl-props, .wl[data-land] .wl-paws, .wl[data-land] .wl-air { display: none; }
+.wl[data-land][data-slide] .wl-me { --x: var(--lx1); --y: 276; --s: 1.3; }
+.wl[data-land][data-slide] .wl-fr { --x: var(--lx2); --y: 276; --s: 1.3; }
+.wl[data-land][data-slide] .wl-sh { opacity: 1; }
+.wl[data-land] .wl-sky .m { opacity: .3; }
+.wl[data-land] .wl-sky .h { opacity: .12; }
+.wl[data-land] .wl-land:nth-of-type(3) { display: none; }
+/* no room for a scene: the sky and the land only */
+.wl[data-bare] .wl-who, .wl[data-bare] .wl-props, .wl[data-bare] .wl-air { display: none; }
+@media (prefers-reduced-motion: reduce) { .wl, .wl *, .c-launch__rings { animation: none !important; transition: none !important; } }
+/* sanctioned-block: end */
+
 /* ══ desktop (Windows / Mac), Part B: the two-column layout at a window ≥ 900 px lives in the
    LAUNCH SHELL's own <style> (src/shells/launch.html) — a component stylesheet carries no ≥ 700 px
    viewport query (#228 gate: desktop is composition in the shell layer). Below 900 px the rules

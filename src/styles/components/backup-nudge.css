@@ -52,3 +52,16 @@
 .c-backup-nudge .c-button + .c-button {
   margin-top: calc(-1 * var(--spacing-4));
 }
+
+/* artbuild2: the same sheet as Rating and the Moment sheets (rating-nudge.css): the picture 164 px from edge to edge, the title and the
+   text in the middle of the free space. It is higher than they are by its note and its longer text. */
+/* sanctioned-block: the one measure of the sheets */
+.c-sheet.c-backup-nudge__sheet, :root[data-desktop] .c-sheet.c-backup-nudge__sheet { padding-top: 0; }
+.c-backup-nudge__sheet > .c-sheet__handle { position: absolute; left: 0; right: 0; top: var(--spacing-8); z-index: 1; margin: 0 auto; background: rgba(255, 255, 255, .6); }
+.c-backup-nudge { gap: 0; padding-top: 0; min-height: 433px; box-sizing: border-box; }
+.c-backup-nudge .c-backup-nudge__illo { flex: none; width: calc(100% + 2 * var(--spacing-24)); max-width: none; height: 164px; margin: 0 calc(-1 * var(--spacing-24)); }
+:root[data-desktop] .c-backup-nudge .c-backup-nudge__illo { width: calc(100% + 2 * var(--spacing-32)); margin: 0 calc(-1 * var(--spacing-32)); }
+.c-backup-nudge .c-backup-nudge__title { margin: auto 0 6px; padding-top: var(--spacing-16); font-size: 21px; line-height: 1.25; font-weight: var(--font-weight-bold); letter-spacing: -.2px; }
+.c-backup-nudge .c-backup-nudge__body { margin: 0 0 18px; max-width: 290px; font-size: 15px; line-height: 1.45; }
+.c-backup-nudge .c-backup-nudge__body + .c-button { margin-top: auto; }
+.c-backup-nudge .c-button + .c-button { margin-top: var(--spacing-4); }

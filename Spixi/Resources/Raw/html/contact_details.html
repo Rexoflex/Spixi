@@ -157,6 +157,18 @@
 .c-button[data-type="outline"]:active { color: var(--_ink-pressed); border-color: var(--_ink-pressed); background: var(--_tonal); }
 .c-button[data-type="text"]:active { color: var(--_ink-pressed); background: var(--_tonal); }
 
+/* artbuild2: the tonal button has a light at the top and a soft edge over its own colour (rest, hover, pressed) */
+/* sanctioned-block: the light and the shade of the relief */
+.c-button[data-type="tonal"]:not(:disabled) {
+  --tb-hi: rgba(255, 255, 255, .95); --tb-lo: rgba(48, 80, 189, .26); --tb-sh: rgba(48, 80, 189, .5); --tb-g1: rgba(255, 255, 255, .6); --tb-g2: rgba(255, 255, 255, 0);
+  background-image: linear-gradient(to bottom, var(--tb-g1), var(--tb-g2));
+  box-shadow: inset 0 1px 0 var(--tb-hi), inset 0 -2px 0 var(--tb-lo), 0 4px 10px -5px var(--tb-sh);
+}
+[data-theme="dark"] .c-button[data-type="tonal"]:not(:disabled) {
+  --tb-hi: rgba(255, 255, 255, .26); --tb-lo: rgba(0, 0, 0, .34); --tb-sh: rgba(0, 0, 0, .8); --tb-g1: rgba(255, 255, 255, .035); --tb-g2: rgba(0, 0, 0, .12);
+}
+.c-button[data-type="tonal"]:not(:disabled):active { box-shadow: inset 0 2px 3px var(--tb-lo); }
+
 /* disabled — loading buttons are ALSO disabled now (audit r2: keyboard could
    re-fire a processing Pay) but must keep their type surface, not the grey */
 .c-button:disabled { cursor: not-allowed; }
@@ -5048,6 +5060,14 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 .c-moment__cap-text { display: flex; flex-direction: column; min-width: 0; }
 .c-moment__cap-text b { font-size: 14.5px; color: var(--text-neutral-01); }   /* sanctioned: the render's row label */
 .c-moment__cap-text small { font-size: 12.5px; line-height: 1.35; color: var(--text-neutral-02); }   /* sanctioned: the render's row line */
+
+/* artbuild2: one size for all sheets (rating-nudge.css): 433 px + the sheet's foot; the title and the text stand in the middle of the
+   free space between the picture and the first button. The app moment has the same picture height on a normal phone. */
+.c-moment { min-height: 433px; box-sizing: border-box; }   /* sanctioned: the one measure of the sheets */
+.c-moment .c-moment__title { margin-block-start: auto; padding-block-start: var(--spacing-16); }
+.c-moment[data-caps] .c-moment__title { padding-block-start: 0; }
+.c-moment .c-moment__btns { margin-block-start: auto; }
+@media (min-height: 701px) { .c-moment[data-caps] { --mo-art-h: 164px; } }
 
 </style><!-- ★ S17 F (#1340): the first-payment moment -->
 <!-- ★★ THE W-h GATE CAUGHT THESE TWO, and it was right: openRequestSheet renders

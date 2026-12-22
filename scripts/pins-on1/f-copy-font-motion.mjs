@@ -13,11 +13,11 @@
  *   (4) ★ #46 r2: the text never shrinks. ★ artbuild2 (ruling 2606) RE-BASE of (1) (4) (6) (7): the drawings of the slides and the logo are
  *       gone, the scenes of the ONE layer stand on the text line (launch-shell.js fitWelcome): the flex rules of the art are retired.
  *   (5) ★ #46 r3: the version line's room is reserved before setVersion. (6) ★ r3 → artbuild2: ONE text line and one scene size per carousel.
- *   (7) ★ #46 r4 → r5: the logo is part of the room; the ladder is monotonic in the window height (swept).
+ *   (7) ★ #46 r4 → r5: the ladder is monotonic in the window height (swept).
  * Deliberate breaks (S20 T report): ① slide3Title back to "Send money like you send a message." → (1) fails;
  *   ② launch-font.css linked from settings.html too → (2) fails; ③ the reduced-motion rule removed from
  *   launch-form.css → (3) fails (the layer gets animation: none); ④ (#46 r2) the slide copy `flex: none` removed →
- *   (4) copyFixed fails; ⑤ the art back to `width: min(58vw, 232px); height: auto` with no flex → (4) fails; ⑥ (#46 r3) `version.hidden = true`
+ *   (4) copyFixed fails; ⑤ (artbuild2: retired with the drawings of the slides); ⑥ (#46 r3) `version.hidden = true`
  *   back in buildWelcome → (5) fails; ⑦ fitWelcome measuring the first slide only → (6) fails;
  *   ⑧ (#46 r5) the r4 ladder restored (L1 whenever the art does
  *   not fit at L0; L2 only when the text does not fit at L1, art decided at the final level) → (7) l1OnlyWithArt /

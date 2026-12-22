@@ -74,7 +74,7 @@ Result: Pass / Fail / N/A · note:
 Still in the second data folder.
 
 1. Make the window as small as you can, then very wide and low, then full screen.
-   You should see: The picture gets smaller or larger with the window. The text, the dots and the two buttons are never cut and never lie on each other. In a very low window only the land and the sky stay.
+   You should see: The picture gets smaller or larger with the window. The text, the dots and the two buttons are never cut and never lie on each other. In a low and wide window the two peeks stand at the left and the right of the text; in a low and narrow one only the land and the sky stay.
 2. Open the language button and choose Deutsch. Look at the four screens in a small window. Then choose English again.
    You should see: The German text is not cut. The picture gives way to it.
 
@@ -155,18 +155,18 @@ Each line only shows a sheet: its buttons do nothing here.
    Start-Process msedge "file:///C:/Users/Damir/Claude/Projects/Spixi%20Rework%20Of%20Frontend/Spixi/Spixi/Resources/Raw/html/index.html?mobile=1"
    ```
    You should see: Edge shows a Spixi page.
-2. In that Edge page press **F12** › Console (if it refuses the paste, type **allow pasting**, press Enter, paste again). Run this line. It shows five sheets, one each 4 seconds: Waiting, Voice, Before you pay, How people find you, Rating.
+2. In that Edge page press **F12** › Console (if it refuses the paste, type **allow pasting**, press Enter, paste again). Run this line. It shows seven sheets, one each 4 seconds: Download photos, Waiting, Your first IXI, Voice, Before you pay, How people find you, Rating.
    ```
-   ['offline','mic','pay','addrhelp',0].forEach((id,i)=>setTimeout(()=>{Spixi.dismissTopOverlay();setTimeout(()=>id?Spixi.showMomentSheet({id,host:document.body,strings:SL,ctx:{name:'Mia'}}):Spixi.showRatingNudge({host:document.body,illustration:'rating'}),450)},i*4000))
+   ['autodl','offline','firstixi','mic','pay','addrhelp',0].forEach((id,i)=>setTimeout(()=>{Spixi.dismissTopOverlay();setTimeout(()=>id?Spixi.showMomentSheet({id,host:document.body,strings:SL,ctx:{name:'Mia'}}):Spixi.showRatingNudge({host:document.body,illustration:'rating'}),450)},i*4000))
    ```
-   You should see: The picture has the same height in all five and fills the top from edge to edge. The sheet has the same height each time. The title and the text stand in the middle between the picture and the button.
+   You should see: The picture has the same height in all seven and fills the top from edge to edge. The sheet has the same height each time. The title and the text stand in the middle between the picture and the button.
 3. Run this line: "Translated with AI" and "Before you open".
    ```
    ['lang','app'].forEach((id,i)=>setTimeout(()=>{Spixi.dismissTopOverlay();setTimeout(()=>Spixi.showMomentSheet({id,host:document.body,strings:SL,ctx:{app:'Blitz Chess',caps:'Storage,MultiUser'}}),450)},i*5000))
    ```
    You should see: Two bubbles "Hello" in the first one. The second one is higher: it lists what the app may do.
 4. Close Edge. The same on the desktop: in Spixi press F12 › Console and run the line of step 2.
-   You should see: The same five pictures in the middle of the window, one size. Esc closes the last one.
+   You should see: The same seven pictures in the middle of the window, one size. Esc closes the last one.
 
 Result: Pass / Fail / N/A · note:
 
@@ -353,7 +353,7 @@ The welcome of the app itself needs a new account, and the test phone keeps its 
 
 1. Open a NEW PowerShell window and run this line. Leave the window open.
    ```
-   $h = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\Spixi\Resources\Raw\html"; adb -d reverse tcp:8099 tcp:8099; $l = New-Object Net.HttpListener; $l.Prefixes.Add("http://localhost:8099/"); $l.Start(); adb -d shell am start -a android.intent.action.VIEW -d "http://localhost:8099/intro.html"; while ($l.IsListening) { $c = $l.GetContext(); $f = Join-Path $h ($c.Request.Url.LocalPath.TrimStart("/")); if (Test-Path -LiteralPath $f -PathType Leaf) { $b = [IO.File]::ReadAllBytes($f); if ($f -like "*.html") { $c.Response.ContentType = "text/html; charset=utf-8"; $b = [Text.Encoding]::UTF8.GetBytes([Text.Encoding]::UTF8.GetString($b).Replace("window.location.href = outbox.shift();", "outbox.shift();")) } elseif ($f -like "*.js") { $c.Response.ContentType = "text/javascript; charset=utf-8" } elseif ($f -like "*.css") { $c.Response.ContentType = "text/css; charset=utf-8" }; $c.Response.OutputStream.Write($b, 0, $b.Length) } else { $c.Response.StatusCode = 404 }; $c.Response.Close() }
+   $h = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\Spixi\Resources\Raw\html"; adb -d reverse tcp:8099 tcp:8099; $l = New-Object Net.HttpListener; $l.Prefixes.Add("http://localhost:8099/"); $l.Start(); adb -d shell am start -a android.intent.action.VIEW -d "http://localhost:8099/intro.html"; while ($l.IsListening) { $c = $l.GetContext(); $f = [IO.Path]::GetFullPath((Join-Path $h ($c.Request.Url.LocalPath.TrimStart("/")))); if ($f.StartsWith("$h") -and (Test-Path -LiteralPath $f -PathType Leaf)) { $b = [IO.File]::ReadAllBytes($f); if ($f -like "*.html") { $c.Response.ContentType = "text/html; charset=utf-8"; $b = [Text.Encoding]::UTF8.GetBytes([Text.Encoding]::UTF8.GetString($b).Replace("window.location.href = outbox.shift();", "outbox.shift();")) } elseif ($f -like "*.js") { $c.Response.ContentType = "text/javascript; charset=utf-8" } elseif ($f -like "*.css") { $c.Response.ContentType = "text/css; charset=utf-8" }; $c.Response.OutputStream.Write($b, 0, $b.Length) } else { $c.Response.StatusCode = 404 }; $c.Response.Close() }
    ```
    You should see: Chrome on the phone shows the welcome with the peek. If it shows an error page: tap reload one time.
 2. Swipe slowly with the finger from screen 1 to 4 and back. Stop in the middle of a swipe and go back.
@@ -366,7 +366,9 @@ The welcome of the app itself needs a new account, and the test phone keeps its 
    You should see: Every tap works the first time, also directly after a swipe.
 6. Auto rotate on: turn the phone sideways, swipe, turn it back.
    You should see: Sideways the two peeks stand at the left and the right of the text. Nothing is cut.
-7. Close the tab. Close the PowerShell window. Run this line in another window.
+7. Phone Settings › Accessibility › turn "Remove animations" on. Reload the page. Swipe, and wait 10 seconds. Then turn the phone setting back.
+   You should see: The screens change without a movement, the finger moves nothing before you let go, and no screen changes by itself.
+8. Close the tab. Close the PowerShell window. Run this line in another window.
    ```
    adb -d reverse --remove tcp:8099
    ```
@@ -504,7 +506,7 @@ The same idea as A-WELCOME: Safari on the iPhone opens the welcome page from the
 
 1. On the Mac run this line in Terminal. Leave it open. It prints an address.
    ```
-   cd ~/Documents/GitHub/Spixi; T=$(mktemp -d); cp -R Spixi/Resources/Raw/html/ "$T"; sed -i "" "s/window.location.href = outbox.shift();/outbox.shift();/" "$T/intro.html"; echo "http://$(ipconfig getifaddr en0):8099/intro.html"; cd "$T"; python3 -m http.server 8099
+   cd ~/Documents/GitHub/Spixi; T=$(mktemp -d); cp -R Spixi/Resources/Raw/html/ "$T"; sed -i "" "s/window.location.href = outbox.shift();/outbox.shift();/" "$T/intro.html"; IP=$(ipconfig getifaddr en0); echo "http://$IP:8099/intro.html"; cd "$T"; python3 -m http.server 8099 --bind "$IP"
    ```
    You should see: An address that starts with **http://** and ends with **/intro.html**. (macOS may ask about incoming connections: Allow.)
 2. Type that address in Safari on the iPhone. Do A-WELCOME 2 to 6.

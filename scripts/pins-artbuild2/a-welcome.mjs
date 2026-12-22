@@ -6,7 +6,7 @@
  *       address and no url() but a fragment; the scene rules of the built sheet load nothing.
  *   (3) the slide index drives --p (0 … 3) and data-slide (dots, arrow keys).
  *   (4) the finger: the land follows 1 : 1, and it NEVER passes its two ends (the text gives a little); under 40 px and a
- *       pointercancel go back; a second pointer does not take part; one swipe = one slide, also after the view was left and shown again.
+ *       pointercancel go back; a second pointer, a right button and a foreign cancel do not take part; a move with no button ends the drag; on a wide stage the text stops at the next slide; one swipe = one slide, also after the view was left and shown again.
  *   (5) ONE measure: launchWelcomeFit writes --wl-room / --k / --ty / --w, and nothing writes --launch-art-room or data-art-off.
  *   (6) reduced motion: no animation and no transition in the layer, the finger moves nothing, a swipe still changes the slide.
  *   (7) leaving the view in the middle of a drag ends the drag; the entrance and the blink do not play again on the way back.
@@ -16,7 +16,9 @@
  *   measure back beside the new one (`car.style.setProperty('--launch-art-room', …)` in fitWelcome) → (5) one; ③ an
  *   `<a href="https://…">` in welcomeLayer → (2); ④ `v.prepend(scenes)` twice (a clone) → (1); ⑤ moveScenes(st.slide) out of go() → (3);
  *   ⑥ `|| reduced` out of pointermove → (6); ⑦ `st.leaveWelcome()` out of show() → (7);
- *   ⑧ an event attribute in the layer → (2); ⑨ `.wl *` out of the reduced-motion rule → (6). All nine were run and were red. */
+ *   ⑧ an event attribute in the layer → (2); ⑨ `.wl *` out of the reduced-motion rule → (6);
+ *   ⑩ the text not held at one column (`Math.max(-side, Math.min(side, dx))` → `dx`) → (4) wide; ⑪ the `e.buttons === 0` line out → (4) lostRelease; ⑫ `|| e.button` out → (4) rightButton.
+ *   All twelve were run and were red. */
 import { on1Kit } from '../pins-on1/kit.mjs';
 export default async function (h) {
   const { ok, sleep, root, readFileSync, join, stripCssComments } = h;
@@ -91,11 +93,22 @@ export default async function (h) {
     r4.next = p() === 2 && !wv.hasAttribute('data-drag') && track.style.transform === 'translateX(-200%)' && track.style.transition === '';
     dragTo(200, 170); r4.shortMoves = p() > 2 && p() < 2.1; ptr(W, car, 'pointerup', 170); r4.shortBack = p() === 2 && track.style.transform === 'translateX(-200%)';
     dragTo(300, 100); ptr(W, car, 'pointercancel', 100); r4.cancelBack = p() === 2 && !wv.hasAttribute('data-drag');
+    ptr(W, car, 'pointerdown', 300, 1, { button: 2 }); ptr(W, car, 'pointermove', 100); r4.rightButton = p() === 2; ptr(W, car, 'pointerup', 100); r4.rightButton = r4.rightButton && p() === 2;
+    ptr(W, car, 'pointerdown', 300, 1, { isPrimary: false }); ptr(W, car, 'pointermove', 100); r4.secondFinger = p() === 2; ptr(W, car, 'pointerup', 100);
+    dragTo(300, 200); ptr(W, car, 'pointercancel', 200, 2); r4.foreignCancel = p() > 2 && wv.hasAttribute('data-drag');
+    ptr(W, car, 'pointermove', 150, 1, { buttons: 0 }); r4.lostRelease = p() === 2 && !wv.hasAttribute('data-drag');   // a move with no button = the release was lost
+    ptr(W, car, 'pointermove', 50); r4.lostRelease = r4.lostRelease && p() === 2;
     dots[0].click(); dragTo(100, 380); const first = p(), give = track.style.transform; ptr(W, car, 'pointerup', 380);
     const firstEnd = p();
     dots[3].click(); dragTo(380, 20); const last = p(); ptr(W, car, 'pointerup', 20);
     r4.ends = first === 0 && firstEnd === 0 && last === 3 && p() === 3;
     r4.gives = /calc\(0% \+ 50\.4/.test(give);
+    /* a wide window: the stage is 1280 px, the text column 342 px */
+    Object.defineProperty(wl.firstElementChild, 'clientWidth', { configurable: true, get: () => 1280 });
+    dots[2].click(); dragTo(900, 180);
+    r4.wide = /calc\(-200% (?:\+ )?-\s?342px\)/.test(track.style.transform) && p() === 2.5625;
+    ptr(W, car, 'pointerup', 180); r4.wideNext = p() === 3;
+    Object.defineProperty(wl.firstElementChild, 'clientWidth', { configurable: true, get: () => 390 });
     ok(all(r4), '★ artbuild2 (4): the land follows the finger 1 : 1 and never passes the first or the last slide; a short drag and a cancel go back, a second pointer takes no part — ' + JSON.stringify({ r4, first, last, give }));
 
     /* (5) */

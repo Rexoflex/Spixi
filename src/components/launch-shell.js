@@ -24,8 +24,8 @@
  * window-pagehide scrub also lands on createLockScreen (lock-shell.js).
  *
  * PREMIUM REWORK (Damir demo pass 2026-07-06): single full-bleed screen —
- * 4-slide autoplay carousel (LEGACY step1–4 copy; ★ S11 B #1262: the art is the
- * inline illustration set, dark set) over always-pinned
+ * 4-slide autoplay carousel (the text) in front of ONE layer of drawn scenes
+ * (illustrations.js welcomeLayer) over always-pinned
  * CTAs · the language pill reuses the settings sheet (settingsOptionSheet
  * #148⑥ flags — ONE picker grammar app-wide; the appearance pill left with
  * N72) · terms = fine print; the first Create/Restore
@@ -114,7 +114,7 @@ function show(st, view, silent) {
   const prev = st.view;
   st.view = view;
   st.root.dataset.view = view;
-  if (changed && prev === 'welcome' && st.leaveWelcome) st.leaveWelcome();
+  if (changed && prev === 'welcome') { try { if (st.leaveWelcome) st.leaveWelcome(); } catch { /* decoration only — never block the switch */ } }
   const reveal = () => { for (const [name, node] of Object.entries(st.views)) node.hidden = name !== view; };
   /* ★ Session H (walk row 31): create / restore SLIDE over welcome and slide back off it,
      on the shared in-shell grammar (subscreen-slide.js — desktop and reduced-motion get
@@ -382,7 +382,7 @@ function ringBoxes(st) {
     r.selectNodeContents(n);
     for (const q of r.getClientRects ? r.getClientRects() : []) boxes.push(q);
   }
-  root.querySelectorAll('button, input, .c-launch__field, .c-launch__tag, .c-launch__banner, .c-launch__photo, .c-launch__hero-illo, .c-launch__logo, .c-launch__progress, .c-launch__pill')
+  root.querySelectorAll('button, input, .c-launch__field, .c-launch__tag, .c-launch__banner, .c-launch__photo, .c-launch__hero-illo, .c-launch__progress, .c-launch__pill')
     .forEach((e) => { if (shown(e)) boxes.push(e.getBoundingClientRect()); });
   return boxes.map((q) => ({ left: q.left, top: q.top, right: q.right, bottom: q.bottom, width: q.width, height: q.height }));
 }
@@ -633,7 +633,7 @@ function buildWelcome(st) {
   v.prepend(scenes);
   const moveScenes = (p) => scenes.style.setProperty('--p', String(p));
 
-  // — carousel: the SHIPPED legacy tour (step1–4 art + en-us copy verbatim);
+  // — carousel: the text of the four slides;
   //   swipe + dots + arrows + gentle autoplay —
   const car = document.createElement('div');
   car.className = 'c-launch__carousel';
@@ -777,14 +777,14 @@ function buildWelcome(st) {
   /* THE ONE MEASURE of the welcome (no other function measures this view, and this one measures no other view).
      The title stands on ONE line for the four slides: --wl-room on the carousel = the room above the longest text; the
      scenes stand on that line (--ty) and fill the space up to the language control (--k = px of one scene unit, --w =
-     the width of the stage). The ladder is MONOTONIC in the window height, decided from the text
+     the width of the stage). The ladder is MONOTONIC in the window height down to 480 px, decided from the text
      heights alone:
        L0 + scene — the room is at least SCENE_FLOOR;
        L1 + scene — it is so only with the tighter spacing (data-compact="1");
        L0 − scene — it is not so either way, but the text fits: the sky and the land only (data-bare);
        L2 − scene — even that does not fit: the tightest welcome (data-compact="2").
-     Phone landscape (under 480 px): there is never room above the title, so the two peeks stand beside the text
-     (data-land). A fit whose inputs did not move writes nothing: the key is the ROOM itself (the carousel takes every
+     Under 480 px high (a phone in landscape, a low window) there is never room above the title: the two peeks stand
+     beside the text (data-land). A fit whose inputs did not move writes nothing: the key is the ROOM itself (the carousel takes every
      pixel that the column has left: an inset push, a longer legal line, the window), the box and the font state. */
   const SCENE_FLOOR = 72;                        // sanctioned: px — under this the scene is noise
   let fitKey = '';
@@ -805,8 +805,10 @@ function buildWelcome(st) {
     }
     const box = v.getBoundingClientRect(), c = car.getBoundingClientRect(), pill = langPill.getBoundingClientRect();
     const W = box.width, H = box.height, wide = W > 760, land = H < 480;   // sanctioned: px — the design's two breaks
+    const text = car.clientHeight - left;
     left = Math.max(0, land ? left / 2 : left - 6);   // sanctioned: px — air between the longest text and the dots
-    const ty = c.top - box.top + left;
+    const line = c.top - box.top + left;         // the top of the title
+    const ty = land ? Math.max(H * 0.73, wide ? 0 : line + text + 128) : line;   // sanctioned: px — beside a narrow text the two stand under its last line
     let ceil = (wide ? pill.top : top.getBoundingClientRect().bottom) - box.top;   // where the free space begins
     const tight = !land && (wide ? H < 680 : ty - ceil < 260);   // a short window: the caption gives way, the scene goes up to the pill
     if (tight) ceil = pill.bottom - box.top;
@@ -814,10 +816,10 @@ function buildWelcome(st) {
     const w = land ? W : Math.min(W, Math.max(1300 * k, 1400));
     const side = Math.min(W / 2 - 58, 318) / k;
     car.style.setProperty('--wl-room', Math.floor(left) + 'px');
-    for (const [n, x] of [['--k', k.toFixed(3) + 'px'], ['--ty', (land ? H * 0.73 : ty).toFixed(1) + 'px'], ['--w', w + 'px'], ['--lx1', 195 - side], ['--lx2', 195 + side]]) scenes.style.setProperty(n, String(x));
+    for (const [n, x] of [['--k', k.toFixed(3) + 'px'], ['--ty', ty.toFixed(1) + 'px'], ['--w', w + 'px'], ['--lx1', 195 - side], ['--lx2', 195 + side]]) scenes.style.setProperty(n, String(x));
     scenes.toggleAttribute('data-wide', w < W - 1);
     scenes.toggleAttribute('data-land', land);
-    scenes.toggleAttribute('data-bare', !land && !scene);
+    scenes.toggleAttribute('data-bare', land ? W < 524 : !scene);   // sanctioned: px — a narrower low window has no place beside the buttons
     v.toggleAttribute('data-tight', tight);
     fitKey = roomKey();                          // read AFTER the decision: the room at the level now on screen
   };
@@ -826,8 +828,9 @@ function buildWelcome(st) {
      first and the last slide the text gives a little and the land does not move. Reduced motion: only the release counts. */
   let drag = null;                               // { id, x, on } — one pointer at a time
   const endDrag = () => {
-    const on = !!drag && drag.on;
+    const was = drag, on = !!was && was.on;
     drag = null;
+    try { if (was) car.releasePointerCapture(was.id); } catch { /* released already */ }
     if (on) { track.style.transition = ''; v.removeAttribute('data-drag'); }
     return on;
   };
@@ -838,6 +841,7 @@ function buildWelcome(st) {
   });
   car.addEventListener('pointermove', (e) => {
     if (!drag || e.pointerId !== drag.id || reduced) return;
+    if (e.buttons === 0) { dropDrag(e); return; }   // the release did not reach the page
     const dx = e.clientX - drag.x;
     if (!drag.on) {
       if (Math.abs(dx) < 4) return;              // sanctioned: px — a tap that shakes is not a drag
@@ -849,7 +853,8 @@ function buildWelcome(st) {
     const raw = st.slide - dx / (scenes.firstElementChild.clientWidth || 1);
     const p = Math.max(0, Math.min(defs.length - 1, raw));
     moveScenes(p);
-    track.style.transform = 'translateX(calc(' + (st.slide * -100) + '% + ' + (p === raw ? dx : dx * 0.18) + 'px))';
+    const side = car.clientWidth, tx = p === raw ? Math.max(-side, Math.min(side, dx)) : dx * 0.18;   // the text column is narrower than a wide stage: never past the next slide
+    track.style.transform = 'translateX(calc(' + (st.slide * -100) + '% + ' + tx + 'px))';
   });
   car.addEventListener('pointerup', (e) => {
     if (!drag || e.pointerId !== drag.id) return;
@@ -859,7 +864,9 @@ function buildWelcome(st) {
     pauseAuto();
     go(st.slide + (dx < 0 ? 1 : -1));
   });
-  car.addEventListener('pointercancel', () => { if (endDrag()) go(st.slide); });
+  const dropDrag = (e) => { if (drag && e.pointerId === drag.id && endDrag()) go(st.slide); };
+  car.addEventListener('pointercancel', dropDrag);
+  car.addEventListener('lostpointercapture', dropDrag);
   /* the view is left: a drag that is still open ends, and the entrance does not play again on the way back */
   st.leaveWelcome = () => { if (endDrag()) go(st.slide); scenes.setAttribute('data-held', ''); };
 

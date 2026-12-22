@@ -83,7 +83,7 @@ const STATE = () => {
     return { h: Math.round(b.getBoundingClientRect().height), box: Math.round(b.clientWidth - parseFloat(getComputedStyle(b).paddingLeft) - parseFloat(getComputedStyle(b).paddingRight)), natural: Math.round(lab.scrollWidth), lines };
   });
   const copyLh = parseFloat(getComputedStyle(document.querySelector('.c-launch__slide-copy')).lineHeight);
-  return { compact: wv.dataset.compact || '0', artOff: document.querySelector('.c-launch__slide').hasAttribute('data-art-off'), artRoom: document.querySelector('.c-launch__carousel').style.getPropertyValue('--launch-art-room'), copyLh, version: ver.textContent, verW: Math.round(range.getBoundingClientRect().width), verLines: Math.round(ver.getBoundingClientRect().height), btns };
+  return { compact: wv.dataset.compact || '0', artOff: document.querySelector('.wl').hasAttribute('data-bare'), artRoom: document.querySelector('.c-launch__carousel').style.getPropertyValue('--wl-room'), copyLh, version: ver.textContent, verW: Math.round(range.getBoundingClientRect().width), verLines: Math.round(ver.getBoundingClientRect().height), btns };
 };
 const L = (r, g, b) => [r, g, b].map((x) => { x /= 255; return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }).reduce((a, c, i) => a + c * [0.2126, 0.7152, 0.0722][i], 0);
 const cr = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);

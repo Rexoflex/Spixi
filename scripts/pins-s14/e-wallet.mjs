@@ -93,7 +93,7 @@ export default async function (h) {
           : a.querySelectorAll('.il-pop, .il-fly, .il-drop').length >= 2 && a.querySelectorAll('.il-tw').length >= 3
             && /var\(--il-glow\)/.test(a.innerHTML) && /var\(--il-orbit/.test(a.innerHTML));
     }
-    ok(fam.walletEmptyA && fam.walletEmptyB, '★ S14 (#1290): both IXI variants are family drawings — decorative, ids unique per call, every ref local, il-* entrance pieces, --il-* tokens, no payment card (artbuild2: A is the payment rows with the peek; the IXI coin has its two bars) — ' + JSON.stringify(fam));
+    ok(fam.walletEmptyA && fam.walletEmptyB, '★ S14 (#1290): both IXI variants are family drawings — decorative, ids unique per call, every ref local, il-* entrance pieces, no payment card (B: --il-* tokens; artbuild2: A is the payment rows with the peek; the IXI coin has its two bars) — ' + JSON.stringify(fam));
 
     /* —— (#1291) ONE inset: tx row content = tools = sync row (the cascade; jsdom has no layout) —— */
     await flush('all', [TX]);

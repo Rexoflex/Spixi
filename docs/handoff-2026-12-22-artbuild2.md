@@ -15,7 +15,7 @@
 | Walk (draft) | `docs/walk-artbuild2.md` = https://claude.ai/artifact/1cWjxujCw7F7qxCEt7YKia (33 cards) | #2668 |
 
 ## 2 · Other than the package
-- The update card (#2665). · `translate` → `transform` on the track, so the text does not jump back when the finger lets go. · A drag starts at 4 px. · The hands of the peek enter with the peek (they stood there alone for 0.7 s). · After the view was left nothing plays again. · The layer stands inside the welcome view, not before the shell's first child: it hides with the view, and the forms keep their own ground. · No room for a scene (under 72 px): the sky and the land only.
+- The update card (#2665). · `translate` → `transform` on the track, so the text does not jump back when the finger lets go. · A drag starts at 4 px. · The hands of the peek enter with the peek (they stood there alone for 0.7 s). · After the view was left nothing plays again. · The layer stands inside the welcome view, not before the shell's first child: it hides with the view, and the forms keep their own ground. · No room for a scene (under 72 px, or a window under 480 px high and 524 px wide): the sky and the land only. · The tonal button is ONE shared rule: Contact details, the Account subscreens and Add contact wear it too.
 - For batch 2: every hash and fixture that follows a `src/` file is listed in § 3; the ring fixture is captured by `scripts/pins-on1/capture-rings.mjs` on a page whose outbox does not navigate (L424).
 
 ## 3 · Pins: old look → new look (the behaviour clauses are unchanged)
@@ -36,7 +36,7 @@
 | smoke | the carousel art row, O-10 (two rows), N45: the one layer; #345: 714 and 1,011 |
 
 ## 4 · The look in the cloud (built shells, Chrome 159, 390 / 320 / 1280, dark and light)
-No page error, no request that leaves the page. Welcome: 14 languages × 390×844, 320×568, 360×640, 1280×800, 844×390, 640×360, 700×500: no text under the clip; text at 130 % fits in all (English, German, down to 320×568), at 150 % the text is cut at 320×568 (as before this batch: a recorded limit of the ladder). Swipe by touch and mouse, dots, arrow keys, a vertical pan, leaving in the middle of a drag. Sheets: 457 px at 390 px, 505 and 574 as designed. Tonal button, label against ground: dark 4.89 rest, 6.61 hover, 8.63 pressed; light 7.55 in all three.
+No page error, no request that leaves the page. Welcome: 14 languages × 390×844, 320×568, 360×640, 1280×800, 844×390, 640×360, 700×500: no text under the clip; text at 130 % fits in all (English, German, down to 320×568), at 150 % the text is cut at 320×568 (as before this batch: a recorded limit of the ladder). Under 480 px high (568×320 to 1000×400): the text keeps 10 px or more from the peeks, which stand under its last line on a narrow window, and the land is darker there (the package had the second button at 3.5 : 1 on it). Text on the welcome ≥ 4.8 : 1 at ten sizes, English and Russian; one thin hill line crosses a button label at 568×320 (3.7 : 1 on that line). Swipe by touch and mouse, dots, arrow keys, a vertical pan, leaving in the middle of a drag. Sheets: 457 px at 390 px, 505 and 574 as designed. Tonal button, label against ground: dark 4.89 rest, 6.61 hover, 8.63 pressed; light 7.55 in all three.
 
 ## 5 · Review and checks
 `docs/review-brief-artbuild2.md` § 3.

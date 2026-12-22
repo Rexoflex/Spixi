@@ -579,11 +579,12 @@ html[dir="rtl"]:root[data-desktop] .c-launch__form[data-arrive] .c-launch__foote
 /* phone landscape: no room above the title, so the two stand at the left and the right of the text, on a quiet sky */
 .wl[data-land] .wl-props, .wl[data-land] .wl-paws, .wl[data-land] .wl-air { display: none; }
 .wl[data-land][data-slide] .wl-me { --x: var(--lx1); --y: 276; --s: 1.3; }
-.wl[data-land][data-slide] .wl-fr { --x: var(--lx2); --y: 276; --s: 1.3; }
+.wl[data-land][data-slide] .wl-fr { --x: var(--lx2); --y: 276; --s: 1.3; --j: 0; }
 .wl[data-land][data-slide] .wl-sh { opacity: 1; }
 .wl[data-land] .wl-sky .m { opacity: .3; }
 .wl[data-land] .wl-sky .h { opacity: .12; }
 .wl[data-land] .wl-land:nth-of-type(3) { display: none; }
+.wl[data-land] .wl-land { filter: brightness(.6); }   /* the buttons stand on it here: their text keeps its contrast */
 /* no room for a scene: the sky and the land only */
 .wl[data-bare] .wl-who, .wl[data-bare] .wl-props, .wl[data-bare] .wl-air { display: none; }
 @media (prefers-reduced-motion: reduce) { .wl, .wl *, .c-launch__rings { animation: none !important; transition: none !important; } }

@@ -33,7 +33,7 @@
  *
  * Motion lives in illo.css (`il-*` entrance classes; `rn-*` for the rating art with
  * `rn-once`): one entrance, then a held still frame; reduced motion = static.
- * Markup is a STATIC module constant written through innerHTML on a fresh SVG element —
+ * Markup is a STATIC module constant written through innerHTML on a fresh SVG element (a <div> for `welcomeLayer`, which has no view box) —
  * the icons.js precedent; never user data, never a remote string.
  */
 import { S17_ART, momentAiEntry } from './illustrations-s17.js';

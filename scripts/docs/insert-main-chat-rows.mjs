@@ -14,6 +14,14 @@
 // Markdown joins the next line to the block). Nothing else is added.
 // A status cell is extended by " → <text>" before its closing " |" (the old text is kept, 215).
 // The script refuses a tree that already holds one of the rows. Proof: compare-main-chat-rows.mjs.
+// Session docsb5 (DECISIONS 2652): a row of a manifest may name a form in a third field, [n, doc, {form, ...}]; a row
+// with no third field is form H, the heading block above. The other forms:
+//   W  the heading block whose heading is "## WALK #<n>" (then " " or ":"), copied like form H;
+//   T  one table row "| <n> | ..." of five cells, copied as a table row;
+//   L  the lines `from` to `to` of the doc (a bullet or a section), under a heading line that this tool makes:
+//      "## #<n> (<date>) — COPIED WORD FOR WORD FROM claude/<doc>, LINES <from> TO <to>" (`walk`: "— WALK, COPIED ...").
+//      `key` names the row in `lines` and `sha256` when a number has two blocks (#2516); both count the source lines only.
+// No empty line stands between two T rows that follow each other; a run starts and ends with a heading block.
 // LIMIT: the end of a heading row's block is found by lines only: a body line of a row that starts like a table row
 // ("| 12 |") or like a row heading ("## #12 ") would be taken for a row of the file.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -34,20 +42,37 @@ function readDoc(name) {
   for (const p of [join(srcDir, name), join(srcDir, 'claude_' + name), join(srcDir, 'claude', name)]) if (existsSync(p)) return readFileSync(p, 'utf8');
   fail('source doc not found: ' + name + ' in ' + srcDir);
 }
-function sourceBlock(n, doc) {
+const isWalkHead = (l, n) => l.startsWith('## WALK #' + n + ' ') || l.startsWith('## WALK #' + n + ':');
+function checked(n, key, block) {
+  if (block.some((l) => l.includes('\r'))) fail('row ' + n + ': a CR in the source');
+  if (m.lines && m.lines[key] !== block.length) fail('row ' + n + ': ' + block.length + ' lines, the manifest says ' + m.lines[key]);
+  return block;
+}
+function sourceBlock(n, doc, o = {}) {
   const lines = readDoc(doc).split('\n');
-  const starts = lines.map((l, i) => (l.startsWith('## #' + n + ' ') ? i : -1)).filter((i) => i >= 0);
+  if (o.form === 'T') {
+    const at = lines.filter((l) => rowNum(l) === n);
+    if (at.length !== 1) fail('row ' + n + ': ' + at.length + ' table rows in ' + doc);
+    if (!at[0].endsWith(' |') || at[0].split('|').length !== 7) fail('row ' + n + ': not a table row of five cells');
+    return checked(n, String(n), at);
+  }
+  if (o.form === 'L') {
+    if (!(o.from >= 1 && o.to >= o.from && o.to <= lines.length)) fail('row ' + n + ': no lines ' + o.from + ' to ' + o.to + ' in ' + doc);
+    const body = lines.slice(o.from - 1, o.to);
+    if (body[0] === '' || body[body.length - 1] === '') fail('row ' + n + ': the range starts or ends with an empty line');
+    return ['## #' + n + ' (' + o.date + ') — ' + (o.walk ? 'WALK, ' : '') + 'COPIED WORD FOR WORD FROM claude/' + doc + ', LINES ' + o.from + ' TO ' + o.to, ...checked(n, o.key || String(n), body)];
+  }
+  if (o.form !== undefined && o.form !== 'W') fail('row ' + n + ': unknown form ' + o.form);
+  const starts = lines.map((l, i) => ((o.form === 'W' ? isWalkHead(l, n) : l.startsWith('## #' + n + ' ')) ? i : -1)).filter((i) => i >= 0);
   if (starts.length !== 1) fail('row ' + n + ': ' + starts.length + ' heading lines in ' + doc);
   let end = starts[0] + 1;
   while (end < lines.length && !lines[end].startsWith('## ')) end++;
   const block = lines.slice(starts[0], end);
   while (block.length && block[block.length - 1] === '') block.pop();
-  if (block.some((l) => l.includes('\r'))) fail('row ' + n + ': a CR in the source');
-  if (m.lines && m.lines[String(n)] !== block.length) fail('row ' + n + ': ' + block.length + ' lines, the manifest says ' + m.lines[String(n)]);
-  return block;
+  return checked(n, String(n), block);
 }
 const rowNum = (line) => { const r = /^\| #?(\d+) \|/.exec(line); return r ? Number(r[1]) : null; };
-const headNum = (line) => { const r = /^## #(\d+) /.exec(line); return r ? Number(r[1]) : null; };
+const headNum = (line) => { const r = /^## #(\d+) /.exec(line) || /^## WALK #(\d+)[ :]/.exec(line); return r ? Number(r[1]) : null; };
 
 const decPath = join(root, 'DECISIONS.md');
 const text = readFileSync(decPath, 'utf8');
@@ -55,7 +80,7 @@ if (!text.endsWith('\n')) fail('DECISIONS.md does not end with a newline');
 const lines = text.slice(0, -1).split('\n');
 
 for (const run of m.runs) for (const [n] of run.rows) {
-  if (lines.some((l) => l.startsWith('## #' + n + ' '))) fail('row ' + n + ' is in DECISIONS.md already');
+  if (lines.some((l) => headNum(l) === n)) fail('row ' + n + ' is in DECISIONS.md already');
   if (lines.some((l) => rowNum(l) === n)) fail('a table row ' + n + ' is in DECISIONS.md already');
 }
 
@@ -85,13 +110,15 @@ const plan = m.runs.map((run) => {
     if (next !== undefined && rowNum(next) === null) fail('run ' + run.first + ': the line after row ' + max + ' is not a table row');
     pos = idx + 1; lead = [''];
   } else {
-    // the block of a heading row ends at the line before the first empty line that is followed by a "## #" heading, a table row or the end
+    // the block of a heading row ends at the line before the first empty line that is followed by a row heading, a table row or the end
     let end = idx;
     while (end + 1 < lines.length && !(lines[end + 1] === '' && (end + 2 >= lines.length || headNum(lines[end + 2]) !== null || rowNum(lines[end + 2]) !== null))) end++;
     if (end + 1 < lines.length) pos = end + 2; else { pos = lines.length; lead = ['']; }
   }
-  const blocks = run.rows.map(([n, doc]) => {
-    const b = sourceBlock(n, doc);
+  const isT = run.rows.map(([, , o]) => !!o && o.form === 'T');
+  if (isT[0] || isT[isT.length - 1]) fail('run ' + run.first + ': a run starts and ends with a heading block, not with a table row');
+  const blocks = run.rows.map(([n, doc, o]) => {
+    const b = sourceBlock(n, doc, o);
     const s = (m.statusLines || []).find((x) => x.row === n);
     if (s) {
       const k = b.map((l, i) => (l.startsWith('Status: ') ? i : -1)).filter((i) => i >= 0).pop();
@@ -101,11 +128,11 @@ const plan = m.runs.map((run) => {
     return b;
   });
   const insert = [...lead];
-  blocks.forEach((b, i) => { if (i) insert.push(''); insert.push(...b); });
+  blocks.forEach((b, i) => { if (i && !(isT[i] && isT[i - 1])) insert.push(''); insert.push(...b); });
   if (kind === 'table' || pos < lines.length) insert.push('');
   return { after: pos - 1, afterRow: max + ' (' + kind + ')', first: run.first, insert, pos };
 }).sort((a, b) => b.pos - a.pos);
 for (const p of plan) { lines.splice(p.pos, 0, ...p.insert); console.log('run ' + p.first + '…: after row ' + p.afterRow + ' (' + p.insert.length + ' lines)'); }
 
 writeFileSync(decPath, lines.join('\n') + '\n');
-console.log('inserted ' + m.runs.reduce((a, r) => a + r.rows.length, 0) + ' rows; extended ' + m.cells.length + ' cells and ' + (m.statusLines || []).length + ' status line(s)');
+console.log('inserted ' + own.size + ' rows; extended ' + m.cells.length + ' cells and ' + (m.statusLines || []).length + ' status line(s)');

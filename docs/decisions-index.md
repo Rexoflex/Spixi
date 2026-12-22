@@ -1088,3 +1088,13 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #2705 | The page size limits: `index.html` 715 KB, `chat.html` 1,015 KB. |
 | #2706 | The pins: three new modules, none retired. |
 | #2707 | The final walk sheet of the art train (43 cards). |
+
+### Art batch 3, a test build (`artbatch3`, 2026-12-22, #2721–#2726, L427–L428, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #2721 | His picks: the flat tonal button, the weaker glass, the darker received bubble, the dark grounds with less colour (the bubble numbers), the update card under 360 px. |
+| #2722 | Chat info in the glass of Account; what stays in the old look. |
+| #2723 | Welcome slide 2: "Encrypted chats." in 14 languages (`slide2Title4`). |
+| #2724 | The welcome swipe: the mechanism, the fix, the numbers of the A52s, what the switch batch must know. |
+| #2725 | Picks that replace #2662, #2632 to #2635, #1644, #2702, #2703, #2665, #875; two notes that are not built. |
+| #2726 | The pins: three new modules, none retired. |

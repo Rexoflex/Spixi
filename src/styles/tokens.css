@@ -2573,7 +2573,7 @@
 :root[data-theme='dark'] [data-chat-ground='gradient'] {
   /* ★ S17 C v3 (Damir 21:50): FULL COVERAGE — the canvas keeps its colour over the whole chat (the fade to the plain ground made
      every dark canvas look the same). Was linear-gradient(180deg, #151B36 0%, #11142A 45%, var(--chat-canvas-base) 100%). */
-  --gradient-chat: linear-gradient(160deg, #090817 0%, #04040E 100%), var(--chat-canvas-base);   /* ★ artbatch3: ground step 3, calmer (was #0E072E → #05051E) */
+  --gradient-chat: linear-gradient(160deg, #090817 0%, #04040E 100%), var(--chat-canvas-base);   /* a calm ground: little colour */
   --chat-pattern-ink: #C8D0F7;
   --chat-pattern-alpha-1: 0.0909;   /* ★ photo1b (#1644 Calmer 1): the pattern follows the step (was the dark default 0.101) */
   --surface-select-row-gap: #1F2747;   /* the 22 % band opaque over the middle of the ground */
@@ -2597,9 +2597,9 @@
 /* ★ photo1b (#1644, Damir's pick "Calmer 2" of the chat-backgrounds proposal): less colour, the same hue — every colour line of this rule is the picked step. Was (S20 values): ground #001A12/#020D0A · ink #BFE8CB · Auto sent #11603F · card #172B26 · gap #1B3243 · bubble #0B2920 · quote #02100B · alpha 0.101 (the dark default). */
 :root[data-theme='dark'][data-chat-ground='green'],
 :root[data-theme='dark'] [data-chat-ground='green'] {
-  --gradient-chat: linear-gradient(160deg, #09100D 0%, #040706 100%), var(--chat-canvas-base);   /* ★ artbatch3: ground step 3, calmer (was #071913 → #040C0A) */
+  --gradient-chat: linear-gradient(160deg, #09100D 0%, #040706 100%), var(--chat-canvas-base);   /* a calm ground: little colour */
   --chat-pattern-ink: #C8E4D0;
-  --chat-pattern-alpha-1: 0.0864;   /* ★ artbatch3: holds 0.75 × A on the calmer ground (was 0.0808) */
+  --chat-pattern-alpha-1: 0.0864;   /* the lines keep 0.75 × A on the calm ground */
   --surface-select-row-gap: #1F2C40;   /* the 22 % band opaque over the middle of the ground */
   --surface-bubble-sent: #136040;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
   --gradient-bubble-sent: #136040;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
@@ -2616,9 +2616,9 @@
 /* ★ photo1b (#1644, Damir's pick "Calmer 2" of the chat-backgrounds proposal): less colour, the same hue — every colour line of this rule is the picked step. Was (S20 values): ground #021135/#020721 · ink #C2DDFB · Auto sent #2D48A3 · card #1E253E · gap #1C2C5A · bubble #0C1F4B · quote #02071C · alpha 0.101 (the dark default). */
 :root[data-theme='dark'][data-chat-ground='blue'],
 :root[data-theme='dark'] [data-chat-ground='blue'] {
-  --gradient-chat: linear-gradient(160deg, #080D17 0%, #04060C 100%), var(--chat-canvas-base);   /* ★ artbatch3: ground step 3, calmer (was #07132B → #04091A) */
+  --gradient-chat: linear-gradient(160deg, #080D17 0%, #04060C 100%), var(--chat-canvas-base);   /* a calm ground: little colour */
   --chat-pattern-ink: #C9DCF1;
-  --chat-pattern-alpha-1: 0.0846;   /* ★ artbatch3: holds 0.75 × A on the calmer ground (was 0.0808) */
+  --chat-pattern-alpha-1: 0.0846;   /* the lines keep 0.75 × A on the calm ground */
   --surface-select-row-gap: #1F2A46;   /* the 22 % band opaque over the middle of the ground */
   --surface-bubble-sent: #3A49B5;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
   --gradient-bubble-sent: #3A49B5;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
@@ -2726,7 +2726,7 @@
 /* ★ photo1b (#1644, Damir's pick "Calmer 2" of the chat-backgrounds proposal): less colour, the same hue — every colour line of this rule is the picked step. Was (S20 values): ground #001B18/#000F3E/#120041 · ink #FFFFFF (kept) · Auto sent #08626A · card #152B30 · gap #1A2E68 · bubble #0D2353 · quote #040E2A · alpha 0.101 (the dark default). */
 :root[data-theme='dark'][data-chat-ground='aurora'],
 :root[data-theme='dark'] [data-chat-ground='aurora'] {
-  --gradient-chat: linear-gradient(150deg, #0A110F 0%, #080E1B 52%, #0B0A1B 100%), var(--chat-canvas-base);   /* ★ artbatch3: ground step 3, calmer (was #081A17 → #051332 → #110A33) */
+  --gradient-chat: linear-gradient(150deg, #0A110F 0%, #080E1B 52%, #0B0A1B 100%), var(--chat-canvas-base);   /* a calm ground: little colour */
   --chat-pattern-ink: #FFFFFF;
   --chat-pattern-alpha-1: 0.0808;   /* ★ photo1b (#1644 Calmer 2): the pattern follows the step (was the dark default 0.101) */
   --surface-select-row-gap: #202D4D;   /* the 22 % band opaque over the middle of the ground */
@@ -2761,9 +2761,9 @@
 /* ★ photo1b (#1644, Damir's pick "Calmer 2" of the chat-backgrounds proposal): less colour, the same hue — every colour line of this rule is the picked step. Was (S20 values): ground #200821/#0B051B · ink #FFC9E4 · Auto sent #A62264 · card #3C1B2F · gap #2B2850 · bubble #2E193A · quote #0F0515 · alpha 0.101 (the dark default). */
 :root[data-theme='dark'][data-chat-ground='dusk'],
 :root[data-theme='dark'] [data-chat-ground='dusk'] {
-  --gradient-chat: linear-gradient(160deg, #110A11 0%, #06050A 100%), var(--chat-canvas-base);   /* ★ artbatch3: ground step 3, calmer (was #1D0C1D → #0A0716) */
+  --gradient-chat: linear-gradient(160deg, #110A11 0%, #06050A 100%), var(--chat-canvas-base);   /* a calm ground: little colour */
   --chat-pattern-ink: #F5CFE1;
-  --chat-pattern-alpha-1: 0.0858;   /* ★ artbatch3: holds 0.75 × A on the calmer ground (was 0.0808) */
+  --chat-pattern-alpha-1: 0.0858;   /* the lines keep 0.75 × A on the calm ground */
   --surface-select-row-gap: #232843;   /* the 22 % band opaque over the middle of the ground */
   --surface-bubble-sent: #A52564;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
   --gradient-bubble-sent: #A52564;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
@@ -2796,9 +2796,9 @@
 /* ★ photo1b (#1644, Damir's pick "Calmer 2" of the chat-backgrounds proposal): less colour, the same hue — every colour line of this rule is the picked step. Was (S20 values): ground #001C27/#010B22 · ink #A6ECFF · Auto sent #13729A · card #182F3C · gap #1A3255 · bubble #032A43 · quote #011524 · alpha 0.101 (the dark default). */
 :root[data-theme='dark'][data-chat-ground='ocean'],
 :root[data-theme='dark'] [data-chat-ground='ocean'] {
-  --gradient-chat: linear-gradient(160deg, #0B1216 0%, #04080E 100%), var(--chat-canvas-base);   /* ★ artbatch3: ground step 3, calmer (was #091B23 → #040C1C) */
+  --gradient-chat: linear-gradient(160deg, #0B1216 0%, #04080E 100%), var(--chat-canvas-base);   /* a calm ground: little colour */
   --chat-pattern-ink: #B9E8F5;
-  --chat-pattern-alpha-1: 0.0818;   /* ★ artbatch3: holds 0.75 × A on the calmer ground (was 0.0808) */
+  --chat-pattern-alpha-1: 0.0818;   /* the lines keep 0.75 × A on the calm ground */
   --surface-select-row-gap: #202D46;   /* the 22 % band opaque over the middle of the ground */
   --surface-bubble-sent: #18729A;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
   --gradient-bubble-sent: #18729A;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */

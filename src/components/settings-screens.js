@@ -61,7 +61,7 @@ export const PATTERN_STYLES = [
      the render (None · Contours · Waves, Damir 19:49 "that's what we want") */
   { id: 'rings', key: 'patternRings', label: 'Contours' },
   { id: 'contours', key: 'patternStyleContours', label: 'Waves' },
-  { id: 'dunes', key: 'patternDunes', label: 'Dunes' },   // ★ #2702 (ruling 2682 (3)): a choice, NOT the default; every #690 ladder admits it
+  { id: 'dunes', key: 'patternDunes', label: 'Dunes' },   // a choice, not the default; all three ladders admit it
 ];/* ★ N81 (#422) — THREE levels, and the value is a LEVEL INDEX, not an alpha.
  *
  * Damir's dial: off, the new default, and one stronger step at 0.1. The change
@@ -195,7 +195,7 @@ export const PATTERN_SWATCH_BOOST = 6;
 const PATTERN_SWATCH_BOOSTS = {
   /* ★ S17 C (#1335): the rings tile carries more ink than the waves tile — one step softer in the tiles */
   rings: 4.5,
-  dunes: 3,   // ★ #2702: wide folds, not lines
+  dunes: 3,   // wide folds, not lines
   /* ★ #835: the `doodles: 3` override retired with its style. It existed because ONE
      multiplier cannot balance two artworks with different ink coverage — dense doodle line
      art against the matrix's scattered dots. With a single tile left there is nothing to

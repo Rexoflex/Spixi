@@ -1,7 +1,7 @@
 /* S20 F (#1378): formatted text in the bubble (msg-format.js) + the composer's Aa format bar (format-bar.js).
    ★ S20F W-11 (#1409): inline code = an OUTLINE chip, no fill (the @-mention is the filled pill); the block keeps the
    quote fill + a 3 px start rule. Rule ink: received --outline-fmt-code · sent --outline-on-hero.
-   ★ #2701: the bar is a full ROW of the composer (its flex line), so the composer grows and the slot observer lifts the
+   The bar is a full ROW of the composer (its flex line), so the composer grows and the slot observer lifts the
    log. Phone: UNDER the field — the system text menu floats above the selection. Desktop: above the field. */
 .c-fmt-b { font-weight: var(--font-weight-semibold); }
 .c-fmt-i { font-style: italic; }

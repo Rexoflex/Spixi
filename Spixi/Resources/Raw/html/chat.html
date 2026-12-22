@@ -814,7 +814,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   flex-direction: column;
   flex: 1;
   min-height: 0;
-  background: var(--chat-pattern-glow, none), var(--gradient-chat);   /* ★ #2702: the glow is set for Contours and Waves in dark only (chat-pattern.css) */
+  background: var(--chat-pattern-glow, none), var(--gradient-chat);   /* the glow is set for Contours and Waves in dark only (chat-pattern.css) */
   overflow: hidden;
 }
 .c-chat-canvas::before {
@@ -1021,7 +1021,7 @@ button.c-bubble__sender {
   font-family: var(--font-secondary);
   font-weight: var(--font-weight-semibold); /* bold label-xs reads oversized inside a bubble */
 }
-/* ★ #2703: the chip in the family's indigo (it was the teal of `info`); over badge.css, which loads after this sheet: (0,4,0) */
+/* the chip in the family's indigo, over badge.css, which loads after this sheet: (0,4,0) */
 .c-bubble__sender .c-badge.c-bubble__role[data-type] { background: #E8ECFB; color: #3A4BBF; }   /* sanctioned: the pair of the inline-code chip (format-bar.css) */
 [data-theme="dark"] .c-bubble__sender .c-badge.c-bubble__role { background: #3A4160; color: #CDD6FF; }   /* sanctioned: as above */
 .c-bubble-row__avatar-btn {
@@ -1483,7 +1483,7 @@ button.c-bubble__linkpreview { cursor: pointer; -webkit-tap-highlight-color: tra
 [data-theme="dark"] .c-bubble__sender[data-idhue="10"], [data-theme="dark"] .c-bubble__reply[data-idhue="10"] { --sender-label-l: 73%; --reply-label-l: 66%; } /* 4.64 · 4.65 (r4: quote ink-600) */
 [data-theme="dark"] .c-bubble__sender[data-idhue="11"], [data-theme="dark"] .c-bubble__reply[data-idhue="11"] { --sender-label-l: 74%; --reply-label-l: 67%; } /* 4.64 · 4.57 (r4: quote ink-600) (61 → 62: ink-750) */
 
-/* ★★ #2703 (his pick of 2026-12-21, "Names in groups"): the name of a person in TWO tones of the person's own colour, bold,
+/* The name of a person in TWO tones of the person's own colour, bold,
    like the avatar. Every tone holds ≥ 4.55 : 1 on the light bubble and ≥ 5.9 : 1 on the dark one (pins-artbatch2/c-small).
    In light a name on the CANVAS (above a file, above a big emoji) keeps its own darker colour above. An engine without
    background-clip: text shows the first tone. */
@@ -6409,7 +6409,7 @@ button.c-bubble__sender.c-bubble__sender--tile { padding-inline: var(--bubble-pa
 /* S20 F (#1378): formatted text in the bubble (msg-format.js) + the composer's Aa format bar (format-bar.js).
    ★ S20F W-11 (#1409): inline code = an OUTLINE chip, no fill (the @-mention is the filled pill); the block keeps the
    quote fill + a 3 px start rule. Rule ink: received --outline-fmt-code · sent --outline-on-hero.
-   ★ #2701: the bar is a full ROW of the composer (its flex line), so the composer grows and the slot observer lifts the
+   The bar is a full ROW of the composer (its flex line), so the composer grows and the slot observer lifts the
    log. Phone: UNDER the field — the system text menu floats above the selection. Desktop: above the field. */
 .c-fmt-b { font-weight: var(--font-weight-semibold); }
 .c-fmt-i { font-style: italic; }
@@ -6607,7 +6607,7 @@ button.c-bubble__sender.c-bubble__sender--tile { padding-inline: var(--bubble-pa
   width: var(--size-avatar-48); height: var(--size-avatar-48); flex: none;
   border-radius: var(--radius-full);
   display: inline-flex; align-items: center; justify-content: center;
-  background: var(--nt-ramp);   /* ★ #2703: the family tile (was the tonal disc) */
+  background: var(--nt-ramp);   /* the family tile */
   color: #FFFFFF;               /* sanctioned: the ink on the family ramp */
   box-shadow: var(--nt-ramp-glow);
 }
@@ -6690,7 +6690,7 @@ button.c-bubble__sender.c-bubble__sender--tile { padding-inline: var(--bubble-pa
 .c-wallet-send__list {
   display: flex;
   flex-direction: column;
-  background: radial-gradient(420px 190px at 0 0, var(--nt-half-a), transparent), radial-gradient(400px 190px at 100% 100%, var(--nt-half-b), transparent), var(--nt-surface);   /* ★ #2703: the glass of the Account groups */
+  background: radial-gradient(420px 190px at 0 0, var(--nt-half-a), transparent), radial-gradient(400px 190px at 100% 100%, var(--nt-half-b), transparent), var(--nt-surface);   /* the glass of the Account groups */
   border-radius: var(--radius-16);
   padding: var(--spacing-4);
   box-shadow: inset 0 1px 0 var(--nt-top), var(--nt-shadow);
@@ -7866,7 +7866,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
        the list". `de` no longer gates anything here: Live flow was the only desktop-only
        style. */
     // ★★ #997: CONTOURS replace the data matrix — a stored 'matrix' falls through like every retired style
-    if (s !== 'contours' && s !== 'rings' && s !== 'dunes') s = 'contours';   // ★ S17 C (#1335): + the rings ("Contours") · ★ #2702: + dunes
+    if (s !== 'contours' && s !== 'rings' && s !== 'dunes') s = 'contours';   // the ids of PATTERN_STYLES; any other value = Waves
     /* ★★ #835 (Damir, 2026-09-09): "we will remove the gradient on light, it's too busy."
        THE DEFAULT FLIPS; THE OPTION STAYS. He ruled the other way on 2026-08-30 — "leave
        the gradient as an option in chat appearance on light mode", recorded verbatim at

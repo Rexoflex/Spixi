@@ -48,7 +48,7 @@
 .c-wallet-send__list {
   display: flex;
   flex-direction: column;
-  background: radial-gradient(420px 190px at 0 0, var(--nt-half-a), transparent), radial-gradient(400px 190px at 100% 100%, var(--nt-half-b), transparent), var(--nt-surface);   /* ★ #2703: the glass of the Account groups */
+  background: radial-gradient(420px 190px at 0 0, var(--nt-half-a), transparent), radial-gradient(400px 190px at 100% 100%, var(--nt-half-b), transparent), var(--nt-surface);   /* the glass of the Account groups */
   border-radius: var(--radius-16);
   padding: var(--spacing-4);
   box-shadow: inset 0 1px 0 var(--nt-top), var(--nt-shadow);

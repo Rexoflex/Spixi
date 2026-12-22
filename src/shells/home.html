@@ -1099,7 +1099,7 @@
     const card = hintCard;
     hintCard = null;
     if (!card) return;
-    /* ★ #2703: a tip that the user closes collapses, then goes; one that gives way to another card goes at once */
+    /* a tip that the user closes collapses, then goes; one that gives way to another card goes at once */
     if (!smooth || typeof card.animate !== 'function' || matchMedia('(prefers-reduced-motion: reduce)').matches) { card.remove(); return; }
     const cs = getComputedStyle(card);
     card.inert = true;
@@ -2099,7 +2099,7 @@
     }, { passive: true });
   }
 
-  header.before(chatsCardSlot);   // ★ S11 A (#1262) · #2703: the glass cards stand BEFORE the search, on the phone and on desktop (look = focus order)
+  header.before(chatsCardSlot);   // the glass cards stand BEFORE the search, on the phone and on desktop (look = focus order)
 
   /* ★★ V1A-M (M2, P31; dial style A) — THE NEW-WORD TIPS (word-tip.js): `wordrequest` under the FIRST incoming request
    * card, `wordphonebook` under the empty Chats state's body. Cap `wordtips` + setHints off:false + not done. One at a

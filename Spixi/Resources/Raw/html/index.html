@@ -6099,7 +6099,7 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
   width: var(--size-avatar-48); height: var(--size-avatar-48); flex: none;
   border-radius: var(--radius-full);
   display: inline-flex; align-items: center; justify-content: center;
-  background: var(--nt-ramp);   /* ★ #2703: the family tile (was the tonal disc) */
+  background: var(--nt-ramp);   /* the family tile */
   color: #FFFFFF;               /* sanctioned: the ink on the family ramp */
   box-shadow: var(--nt-ramp-glow);
 }
@@ -6206,7 +6206,7 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
 .c-wallet-receive__step--amount { flex: 1 0 auto; align-items: center; gap: var(--spacing-8); }
 .c-wallet-receive__addrcard {                            /* #149③: the directory card */
   display: flex; flex-direction: column;
-  background: radial-gradient(420px 190px at 0 0, var(--nt-half-a), transparent), radial-gradient(400px 190px at 100% 100%, var(--nt-half-b), transparent), var(--nt-surface);   /* ★ #2703: the glass of the Account groups */
+  background: radial-gradient(420px 190px at 0 0, var(--nt-half-a), transparent), radial-gradient(400px 190px at 100% 100%, var(--nt-half-b), transparent), var(--nt-surface);   /* the glass of the Account groups */
   border-radius: var(--radius-16); padding: var(--spacing-4);
   box-shadow: inset 0 1px 0 var(--nt-top), var(--nt-shadow);
 }
@@ -6236,7 +6236,7 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
 .c-wallet-receive__contacts {
   display: flex;
   flex-direction: column;
-  background: radial-gradient(420px 190px at 0 0, var(--nt-half-a), transparent), radial-gradient(400px 190px at 100% 100%, var(--nt-half-b), transparent), var(--nt-surface);   /* ★ #2703: the glass of the Account groups */
+  background: radial-gradient(420px 190px at 0 0, var(--nt-half-a), transparent), radial-gradient(400px 190px at 100% 100%, var(--nt-half-b), transparent), var(--nt-surface);   /* the glass of the Account groups */
   border-radius: var(--radius-16);
   padding: var(--spacing-4);
   box-shadow: inset 0 1px 0 var(--nt-top), var(--nt-shadow);
@@ -6790,7 +6790,7 @@ html[dir="rtl"] .c-subslide { --subslide-from: -40%; }
 .c-wallet-send__list {
   display: flex;
   flex-direction: column;
-  background: radial-gradient(420px 190px at 0 0, var(--nt-half-a), transparent), radial-gradient(400px 190px at 100% 100%, var(--nt-half-b), transparent), var(--nt-surface);   /* ★ #2703: the glass of the Account groups */
+  background: radial-gradient(420px 190px at 0 0, var(--nt-half-a), transparent), radial-gradient(400px 190px at 100% 100%, var(--nt-half-b), transparent), var(--nt-surface);   /* the glass of the Account groups */
   border-radius: var(--radius-16);
   padding: var(--spacing-4);
   box-shadow: inset 0 1px 0 var(--nt-top), var(--nt-shadow);
@@ -8706,7 +8706,7 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
     const card = hintCard;
     hintCard = null;
     if (!card) return;
-    /* ★ #2703: a tip that the user closes collapses, then goes; one that gives way to another card goes at once */
+    /* a tip that the user closes collapses, then goes; one that gives way to another card goes at once */
     if (!smooth || typeof card.animate !== 'function' || matchMedia('(prefers-reduced-motion: reduce)').matches) { card.remove(); return; }
     const cs = getComputedStyle(card);
     card.inert = true;
@@ -9706,7 +9706,7 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
     }, { passive: true });
   }
 
-  header.before(chatsCardSlot);   // ★ S11 A (#1262) · #2703: the glass cards stand BEFORE the search, on the phone and on desktop (look = focus order)
+  header.before(chatsCardSlot);   // the glass cards stand BEFORE the search, on the phone and on desktop (look = focus order)
 
   /* ★★ V1A-M (M2, P31; dial style A) — THE NEW-WORD TIPS (word-tip.js): `wordrequest` under the FIRST incoming request
    * card, `wordphonebook` under the empty Chats state's body. Cap `wordtips` + setHints off:false + not done. One at a

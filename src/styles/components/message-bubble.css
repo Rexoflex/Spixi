@@ -11,7 +11,7 @@
   flex-direction: column;
   flex: 1;
   min-height: 0;
-  background: var(--chat-pattern-glow, none), var(--gradient-chat);   /* ★ #2702: the glow is set for Contours and Waves in dark only (chat-pattern.css) */
+  background: var(--chat-pattern-glow, none), var(--gradient-chat);   /* the glow is set for Contours and Waves in dark only (chat-pattern.css) */
   overflow: hidden;
 }
 .c-chat-canvas::before {
@@ -218,7 +218,7 @@ button.c-bubble__sender {
   font-family: var(--font-secondary);
   font-weight: var(--font-weight-semibold); /* bold label-xs reads oversized inside a bubble */
 }
-/* ★ #2703: the chip in the family's indigo (it was the teal of `info`); over badge.css, which loads after this sheet: (0,4,0) */
+/* the chip in the family's indigo, over badge.css, which loads after this sheet: (0,4,0) */
 .c-bubble__sender .c-badge.c-bubble__role[data-type] { background: #E8ECFB; color: #3A4BBF; }   /* sanctioned: the pair of the inline-code chip (format-bar.css) */
 [data-theme="dark"] .c-bubble__sender .c-badge.c-bubble__role { background: #3A4160; color: #CDD6FF; }   /* sanctioned: as above */
 .c-bubble-row__avatar-btn {
@@ -680,7 +680,7 @@ button.c-bubble__linkpreview { cursor: pointer; -webkit-tap-highlight-color: tra
 [data-theme="dark"] .c-bubble__sender[data-idhue="10"], [data-theme="dark"] .c-bubble__reply[data-idhue="10"] { --sender-label-l: 73%; --reply-label-l: 66%; } /* 4.64 · 4.65 (r4: quote ink-600) */
 [data-theme="dark"] .c-bubble__sender[data-idhue="11"], [data-theme="dark"] .c-bubble__reply[data-idhue="11"] { --sender-label-l: 74%; --reply-label-l: 67%; } /* 4.64 · 4.57 (r4: quote ink-600) (61 → 62: ink-750) */
 
-/* ★★ #2703 (his pick of 2026-12-21, "Names in groups"): the name of a person in TWO tones of the person's own colour, bold,
+/* The name of a person in TWO tones of the person's own colour, bold,
    like the avatar. Every tone holds ≥ 4.55 : 1 on the light bubble and ≥ 5.9 : 1 on the dark one (pins-artbatch2/c-small).
    In light a name on the CANVAS (above a file, above a big emoji) keeps its own darker colour above. An engine without
    background-clip: text shows the first tone. */

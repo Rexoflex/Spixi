@@ -6,7 +6,7 @@
  * between); pressed on a selection that is already wrapped, it unwraps it (its aria-pressed says so). Desktop
  * (data-desktop): Ctrl+B / Ctrl+I / Ctrl+Shift+X (Cmd on a Mac).
  *
- * ★ #2701 (ruling 2608 (3)): the bar OPENS on a text selection and closes when nothing is selected; a bar that the
+ * The bar OPENS on a text selection and closes when nothing is selected; a bar that the
  * toggle opened stays until the toggle or Esc. It is a ROW of the composer (format-bar.css): on a phone UNDER the
  * field, because the system text menu (Cut · Copy · Select all) floats above the selection; on desktop above the
  * field, so the field never moves under the pointer. The composer grows, and the slot observer lifts the log.
@@ -58,7 +58,7 @@ function fmtRange(input) {
 
 /* ★ #46 r1 MINOR-2: a format is active ONLY on a pair the grammar really matched as ONE node of this kind — 'out' = the
    marks just outside [s, e), 'in' = the selection's own outer marks — never a literal star of `a*b*c` or two nodes of
-   `*a* and *b*`. The unwrap (applyFormat) and the filled button (#2701) read this one rule. */
+   `*a* and *b*`. The unwrap (applyFormat) and the filled button read this one rule. */
 function fmtWrapped(spans, s, e, kind) {
   const isNode = (a, b) => spans.some((sp) => sp[0] === FMT_TAG[kind] && sp[1] === a && sp[2] === b);
   return s === e ? '' : s > 0 && isNode(s - 1, e + 1) ? 'out' : isNode(s, e) ? 'in' : '';
@@ -120,7 +120,7 @@ export function mountFormatBar(el, { field, input, strings = {} } = {}) {
   /* ★ #46 r1 MINOR-3: an IME composition owns the field until it commits — an edit inside it (`hello wor` + Bold →
      `hello wor**`) is lost or doubled by the commit. While composing, the bar and the shortcuts do nothing. */
   let composing = false;
-  let bySelection = false, muted = false, held = false, editing = false, shownAt = -TAP_GUARD_MS;   // #2701, see sync()
+  let bySelection = false, muted = false, held = false, editing = false, shownAt = -TAP_GUARD_MS;   // see sync()
   input.addEventListener('compositionstart', () => { composing = true; });
   input.addEventListener('compositionend', () => { composing = false; sync(); });
   input.addEventListener('blur', () => { composing = false; });
@@ -199,7 +199,7 @@ export function mountFormatBar(el, { field, input, strings = {} } = {}) {
   };
   const flip = () => { if (isOpen()) { muted = selected(); close(); } else { open(); paint(); } };
 
-  /* ★ #2701: the bar follows the selection. `bySelection` = the selection opened it (so an empty one closes it) ·
+  /* The bar follows the selection. `bySelection` = the selection opened it (so an empty one closes it) ·
      `muted` = the user closed it over a selection; it stays closed until that selection is gone · `held` = a pointer
      that began in the field is still down: the row must not move the text under a finger that is selecting ·
      `shownAt` + TAP_GUARD_MS: the third tap of a triple tap must not land on the row that just came up there. */
@@ -264,7 +264,7 @@ export function mountFormatBar(el, { field, input, strings = {} } = {}) {
   /* the bar goes away when focus MOVES to another control outside the composer (Tab out, a click on a focusable
      control). ★ #46 r1: no settle timer — focusout's relatedTarget already names where focus goes; focus going nowhere
      (a tap on the list, the window losing focus: relatedTarget null) keeps a bar that the toggle opened; one that the
-     selection opened goes with the selection's highlight, and comes back with the focus (#2701). */
+     selection opened goes with the selection's highlight, and comes back with the focus. */
   el.addEventListener('focusout', (e) => {
     const to = e.relatedTarget;
     if (to ? !el.contains(to) : bySelection) close();

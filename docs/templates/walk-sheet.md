@@ -8,7 +8,7 @@ key per sheet, or old marks leak in), and the expected smoke count in "Before yo
 old batch number — 0 hits.
 Publish it as an Artifact when Damir walks away from the PC.
 
-## The page and the walk rules up to 2026-11-28 (they win over the older spec of this file where they differ)
+## The page and the walk rules up to 2026-11-29 (they win over the older spec of this file where they differ)
 Today a walk sheet is a Markdown file `docs/walk-<batch>.md` with the same rows as its page (an Artifact); the HTML spec
 below is the older form. The model: `docs/walk-train2.md` and its page "Spixi walk — train 2" (the card format Damir
 asked for on 2026-11-27, `claude/talk-rulings-2026-11-27-c.md`; Ctrl+F5 of 2026-11-24, item `n-20261124-walk-ctrlf5-rule`, three walk lessons of 2026-11-28, #1976, #1977, and three of 2026-11-29, WALK #2163).

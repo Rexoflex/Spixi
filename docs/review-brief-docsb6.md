@@ -16,4 +16,10 @@ The pack says what the ruled draft says, no more · the gate line stays OPEN, be
 the three ⛔ lines against the count of 6 routes are recorded, not changed.
 
 ## 3 · Verdict
-In review (round 1).
+**CLEAN at round 2** (2026-12-22). After round 2 only one date in a heading of the template (its NIT), this verdict and the observed numbers.
+| Round | Readers | Result |
+|---|---|---|
+| 1 | security · the rest | CLEAN: 0 MAJOR, 0 MINOR, 5 NIT · 0 MAJOR, 2 MINOR, 5 NIT; answered |
+| 2 | one, over the fix | CLEAN: 0 MAJOR, 0 MINOR, 1 NIT |
+
+One NIT of round 1 asked for no change: the App lock note names the condition that #2555 already states in this repo; it goes in by ruling 2691 (3).

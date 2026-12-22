@@ -1,24 +1,24 @@
-# Walk — artbuild2 (the full art walk, part 1 of the train)
+# Walk — the art train (artbuild2 + artbatch2, the final sheet)
 
-The same cards are the page "Spixi walk — artbuild2" (https://claude.ai/artifact/1cWjxujCw7F7qxCEt7YKia; one card per row, numbered steps, a Copy button per command, Pass / Fail / N/A, a note, "Copy results"). This file and the page are made from ONE row list.
+The same cards are the page "Spixi walk — the art train" (https://claude.ai/artifact/RmaeSXMJVbt2TvysTtnLQo; one card per row, numbered steps, a Copy button per command, Pass / Fail / N/A, a note, "Copy results"). This file and the page are made from ONE row list.
 
-Batch `artbuild2` (`work/artbuild2`, made from `work/artbuild` @ `c014a027`; rulings 2600, 2604, 2606 and 2607): the new art as a **TEST build on its own branch**: new pictures, one size for all sheets, four full-screen welcome screens with one script, four small points. No C#, no bridge change, no switch. This is the FULL art walk: the cards of the first art pack that still count are in it.
+The branch is **`work/artbatch2`**: the art of `artbuild` and `artbuild2`, then batch 2 (rulings 2600, 2604, 2606, 2607, 2608, 2682, 2683): a **TEST build on its own branch**. It has the new pictures, the four full-screen welcome screens, the format bar that opens on a selection, Dunes as a third chat background, and small pieces. No C#, no bridge change, no switch. This is the FULL art walk and the only one for the train.
 
-★ **DRAFT: do not walk it yet.** By ruling 2607 batch 2 is built on top of this branch; its session adds its cards to this sheet (sorted by screen), changes the branch name in S-BUILD and makes the final page. You walk ONE time, on the final branch. **Do not merge before the walk.**
+★ **You walk ONE time, on this branch. Do not merge before the walk.** After it you decide if the art goes in before or after the launch (ruling 2600).
 
 Your test accounts and their data stay (L149): **never** Delete account on a test account, never `adb uninstall`, never `pm clear`; on the A52s every install is `adb -d install -r` of `com.ixilabs.spixi.dev`. The walk sends no IXI and makes no account.
 
 ★ Windows = Visual Studio and **Ctrl+F5**, never `dotnet build`. After a close, **wait 5 seconds** before the next start. The label texts are the English ones.
 
-A matter of taste is a note, not a Fail: write what you do not like in the note. **Not in this build**: the pieces of batch 2 (the format bar that opens on a selection, a tip that closes smoothly, Dunes as the default background, the glass on the contact lists of Send and Receive) and the new title of welcome slide 2 (its translations are missing).
+A matter of taste is a note, not a Fail: write what you do not like in the note. **Not in this build**: a change of WHEN a tip shows, and the plus menu of a chat in colour (you refused it).
 
 One card is open at a time. Do each numbered step, compare with the blue line, tap the number to tick it. Then mark the card: it opens the next one. At the end press **Copy results** and paste them in the main chat. Windows + Android first, then iPhone + Mac.
 
 ## Set-up
 
-### S-BUILD — The one build card: the branch work/artbuild2, wipe, build for Windows  (`set-up` · switch: none)
+### S-BUILD — The one build card: the branch work/artbatch2, wipe, build for Windows  (`set-up` · switch: none)
 
-Batch 2 is built on top of this branch and changes the branch name in this card. Do NOT build for the phone yet: A-MEASURE needs the build that is on the A52s now.
+Your PC clone is on `work/artbuild` today; step 2 goes to the final branch. Do NOT build for the phone yet: A-MEASURE first measures the build that is on the A52s now.
 
 1. Close Visual Studio and Spixi. Run this line (no changed file may show; else save it first).
    ```
@@ -27,12 +27,12 @@ Batch 2 is built on top of this branch and changes the branch name in this card.
    You should see: **##** and the current branch, with no changed file listed.
 2. Run this line.
    ```
-   cd "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi"; git fetch origin; git switch work/artbuild2; git pull --ff-only
+   cd "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi"; git fetch origin; git switch work/artbatch2; git pull --ff-only
    ```
-   You should see: **Switched to branch 'work/artbuild2'** (or a new branch that tracks origin/work/artbuild2) and no error.
-3. Run this line. It checks that the first art build is inside, that you have the pushed branch, and that the new welcome is in the built pages.
+   You should see: **Switched to branch 'work/artbatch2'** (or a new branch that tracks origin/work/artbatch2) and no error.
+3. Run this line. It checks that the first art build is inside, that you have the pushed branch, and that batch 2 (Dunes) is in the built pages.
    ```
-   cd "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi"; git merge-base --is-ancestor c014a027fadeea702faf52365d7f3ba83c215e94 HEAD; $b = $LASTEXITCODE; "base=" + ($b -eq 0) + " same=" + ((git rev-parse HEAD) -eq (git rev-parse origin/work/artbuild2)) + " look=" + [bool](Select-String -Path "Spixi\Resources\Raw\html\spixi.bundle.js" -SimpleMatch "welcomeLayer" -Quiet)
+   cd "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi"; git merge-base --is-ancestor c014a027fadeea702faf52365d7f3ba83c215e94 HEAD; $b = $LASTEXITCODE; "base=" + ($b -eq 0) + " same=" + ((git rev-parse HEAD) -eq (git rev-parse origin/work/artbatch2)) + " look=" + [bool](Select-String -Path "Spixi\Resources\Raw\html\spixi.chat-pattern.css" -SimpleMatch "uri-dunes" -Quiet)
    ```
    You should see: **base=True same=True look=True**.
 4. Run this line (Visual Studio and Spixi are closed). It wipes the two build folders. It also deletes `ixian.cfg` in the build folder; without it Spixi opens your normal data folder.
@@ -61,7 +61,7 @@ No account is made in this card. The line in `ixian.cfg` sends Spixi to an EMPTY
 2. Wait 5 seconds. Press **Ctrl+F5**.
    You should see: The welcome screen: a full-size picture, a figure (the peek) behind a white bubble with three crossed-out signs. No logo at the top. If your test account opens instead: close Spixi, delete nothing, report it in the main chat.
 3. Click the four dots, one after the other. Then click a dot and press the arrow keys ← and →.
-   You should see: The land and the things move sideways; the two peeks stay and take a new place. The title stands on the same line on all four screens. Screen 2 = the lock, 3 = "25 IXI", 4 = the chess board.
+   You should see: The land and the things move sideways; the two peeks stay and take a new place. The title stands on the same line on all four screens. Screen 2 = the lock and the new title **Encrypted. Only they can read it.** with one sentence under it, 3 = "25 IXI", 4 = the chess board.
 4. Press the mouse button on the text of screen 1 and pull it to the right (past the start). Then go to screen 4 and pull to the left (past the end).
    You should see: At both ends the text gives a little and comes back. The land does NOT move past its end.
 5. Touch nothing for 20 seconds.
@@ -76,7 +76,7 @@ Still in the second data folder.
 1. Make the window as small as you can, then very wide and low, then full screen.
    You should see: The picture gets smaller or larger with the window. The text, the dots and the two buttons are never cut and never lie on each other. In a low and wide window the two peeks stand at the left and the right of the text; in a low one of middle width they stand under the text, beside the buttons; in a low and narrow one only the land and the sky stay.
 2. Open the language button and choose Deutsch. Look at the four screens in a small window. Then choose English again.
-   You should see: The German text is not cut. The picture gives way to it.
+   You should see: The German text is not cut; the picture gives way to it. Screen 2 says **Verschlüsselt. Nur die andere Person kann es lesen.**
 
 Result: Pass / Fail / N/A · note:
 
@@ -128,7 +128,7 @@ The card is shown by hand: this build is not older than the server version.
    ```
    showWarning('New version of Spixi (0.9.30) is available. Please update for best experience.')
    ```
-   You should see: A card "Spixi 0.9.30 is available" with a dusk land and a large peek at the lower right. It comes in one time; nothing on it moves or blinks after that.
+   You should see: ABOVE the search: a card "Spixi 0.9.30 is available" with a dusk land and a large peek at the lower right. It comes in one time; nothing on it moves or blinks after that.
 2. Read the three lines. Make the window narrow, then wide.
    You should see: The text never lies on the peek. In a wide window the peek keeps its size and the land goes on to the left.
 3. Go to Wallet, then Chats. Click the X of the card.
@@ -142,7 +142,7 @@ The card is shown by hand: this build is not older than the server version.
    ```
    setCaps('updateHelp,hints'); showWarning('New version of Spixi (0.9.30) is available. Please update for best experience.')
    ```
-   You should see: On the phone layout the card stands ABOVE the search. Close Edge.
+   You should see: On the phone layout too the card stands ABOVE the search. Close Edge.
 
 Result: Pass / Fail / N/A · note:
 
@@ -164,7 +164,7 @@ Each line only shows a sheet: its buttons do nothing here.
    ```
    ['lang','app'].forEach((id,i)=>setTimeout(()=>{Spixi.dismissTopOverlay();setTimeout(()=>Spixi.showMomentSheet({id,host:document.body,strings:SL,ctx:{app:'Blitz Chess',caps:'Storage,MultiUser'}}),450)},i*5000))
    ```
-   You should see: Two bubbles "Hello" in the first one. The second one is higher: it lists what the app may do.
+   You should see: Two bubbles "Hello" in the first one, and NO white star beside them (they are out). The second one is higher: it lists what the app may do.
 4. Close Edge. The same on the desktop: in Spixi press F12 › Console and run the line of step 2.
    You should see: The same seven pictures in the middle of the window, one size. Esc closes the last one.
 
@@ -188,6 +188,8 @@ Result: Pass / Fail / N/A · note:
    You should see: The things in front are the ones you know. Behind them is a new land for each page (dusk, night, day). The text and the button read well.
 2. Wait 5 seconds on page 1.
    You should see: The land is still. Only the things in front move a little, as before.
+3. Close What’s new and open it again with the keyboard (Enter on the row). Touch no mouse. Look for the blue ring, then press **Tab** three times.
+   You should see: The ring is on a BUTTON at once, and each Tab goes to the next button. It never disappears into the picture.
 
 Result: Pass / Fail / N/A · note:
 
@@ -259,27 +261,113 @@ Theme is Dark. Bubble colour = Auto (A).
 
 Result: Pass / Fail / N/A · note:
 
-### W-CONTOURS — The Contours background  (`artbuild` · switch: none)
+### W-CONTOURS — Contours and Waves, in light and in dark  (`artbuild` + `artbatch2` · switch: none)
 
 1. Account › Chat appearance › Background › Contours. Open a chat, in light and in dark.
-   You should see: Thin, smooth rings like a map. No edges and no seam between the tiles. The text reads well on it.
-2. Make the window very wide, then narrow.
+   You should see: Thin, smooth rings like a map. No edges and no seam between the tiles. The text reads well on it. **In dark** the lines have the colours of the canvas, and a soft light stands in two corners.
+2. Theme Dark. Background › Waves. Look at a chat on Mist, Aurora and Dusk.
+   You should see: The waves have colours too (blue to violet on Mist, green to violet on Aurora, pink on Dusk). The received bubbles stay clear, also a wide one at the upper right. In light nothing is new.
+3. Make the window very wide, then narrow.
    You should see: The pattern stays even. No line is cut.
-3. Background › None, look at the preview and at a chat. Then put your own background back.
-   You should see: None: no rings at all, in the preview and in the chat. Then your own background is back.
+4. Background › None, look at the preview and at a chat. Then put your own background back.
+   You should see: None: no lines and no corner light, in the preview and in the chat. Then your own background is back.
 
 Result: Pass / Fail / N/A · note:
 
-### W-CHAT — A chat: the notice, the code, the format bar  (`artbuild` · switch: none)
+### W-CHAT — A chat: the notice and the code  (`artbuild` · switch: none)
 
 Use a chat with your own second account.
 
 1. Send this text: `` Use `git pull` first ``. Then send a message with three back-ticks, a new line, `node a.mjs`, a new line and three back-ticks.
    You should see: The short code is a small filled tile. The block is a panel with a thin strip on top and a code sign. The other side shows the same in its own colours.
-2. Type a text, select one word, click **Aa**, then B, I, S and the code sign.
-   You should see: The format bar is one full row above the field with four big buttons. Each button puts its marks round the word. (The bar covers the last message: that is the second batch.)
-3. Open a chat that has the encryption notice at the top. Click "How it works".
+2. Open a chat that has the encryption notice at the top. Click "How it works".
    You should see: The notice is a glass card with a violet tile. The link opens its sheet.
+
+Result: Pass / Fail / N/A · note:
+
+### W-FORMAT — The format bar opens when you select text  (`artbatch2` · switch: none)
+
+Any chat with your own second account. Send nothing.
+
+1. Type `Hello brave new world`. Double-click the word **brave**.
+   You should see: The format bar comes by itself: one full row ABOVE the field with four big buttons. The field does not move. The last message moves up; the bar does not cover it.
+2. Click **B**. Look at the B button. Click **B** again.
+   You should see: `*brave*`, the word stays selected and the B button is filled blue. The second click takes the marks out and the button is pale again.
+3. Click one time in the text (nothing is selected).
+   You should see: The bar goes away and the messages come down.
+4. Pull the mouse over some words. Then select with **Shift + ←**. Then press **Ctrl+A**. Then triple-click.
+   You should see: Each time the bar comes when the selection is done. No click puts marks in the text by itself.
+5. With text selected press **Esc**. Then click in the text and select a word again.
+   You should see: Esc closes the bar; the text stays. The new selection opens it again.
+6. Click in the text, then click **Aa**. Type some letters. Click **Aa** again.
+   You should see: The bar that Aa opened stays while nothing is selected. The second click closes it.
+
+Result: Pass / Fail / N/A · note:
+
+### W-DUNES — Dunes, the third background  (`artbatch2` · switch: none)
+
+1. Account › Chat appearance. Look at **Background** and touch nothing.
+   You should see: Four tiles: None, Contours, Waves, Dunes. The one that you had is still chosen (Waves when you never chose one).
+2. Click **Dunes**. Look at the preview. Open a chat.
+   You should see: Wide soft folds in the colours of the canvas, no lines.
+3. Make the window as wide as the screen, then narrow.
+   You should see: You do not see the same fold two times side by side. The text and the bubbles read well.
+4. Theme Dark and Light, and the canvases Mist, Iris, Aurora and Ocean.
+   You should see: The folds take the colours of each canvas. In dark the received bubbles stay clear on the brightest fold.
+5. Close Spixi, wait 5 seconds, press **Ctrl+F5**, open the same chat.
+   You should see: Dunes at once. No other pattern shows first.
+6. Put your own background and canvas back.
+   You should see: They are back.
+
+Result: Pass / Fail / N/A · note:
+
+### W-GROUP — A group chat: names, links, the Owner badge, a file name  (`artbatch2` · switch: none)
+
+A group with messages of other people. Send only in step 3, in a group of your own test accounts.
+
+1. Open the group, in dark and in light. Look at the names.
+   You should see: Each name is bold and goes from one tone to a second tone of the colour of the picture of this person. Every name reads well.
+2. Look at the owner of the group and at a message with a link.
+   You should see: The badge "Owner" and the link are indigo (they were teal). The pointer on the link makes it a little stronger.
+3. Send a file with the name `Budget 2027.xlsx` (any small file with this name).
+   You should see: The card says **Budget 2027.xlsx**, with the space.
+
+Result: Pass / Fail / N/A · note:
+
+### W-PAY — Send and Receive: the lists  (`artbatch2` · switch: none)
+
+Nothing is sent.
+
+1. Wallet › **Send**, in dark and in light. Then go back.
+   You should see: The list of contacts stands on the same soft glass as the groups of Account. "Send to an address" has a violet-blue round sign.
+2. Wallet › **Receive**. Choose a contact, take it out again, go back.
+   You should see: "Show my address" and the list have the same glass and the same sign. The circles of the list work as before.
+
+Result: Pass / Fail / N/A · note:
+
+### W-TIP — A tip closes smoothly and stands above the search  (`artbatch2` · switch: none)
+
+The tip is shown by hand; nothing is stored in your account by the page in Edge.
+
+1. Run this line in PowerShell.
+   ```
+   Start-Process msedge "file:///C:/Users/Damir/Claude/Projects/Spixi%20Rework%20Of%20Frontend/Spixi/Spixi/Resources/Raw/html/index.html?desktop=1"
+   ```
+   You should see: Edge shows a Spixi page with the desktop layout.
+2. In that Edge page press **F12** › Console (if it refuses the paste, type **allow pasting**, press Enter, paste again). Run this line and wait 5 seconds.
+   ```
+   setCaps('hints,updateHelp'); setHints(JSON.stringify({firstSeen:Date.now()-864e6,lastShown:0,done:[],off:false,now:Date.now()})); showWarning('')
+   ```
+   You should see: The tip "Your backup is your account" comes ABOVE the search.
+3. Click in the page beside the tip, then press **Tab** some times.
+   You should see: The ring goes to the tip first (Learn more, X), then to the search.
+4. Click the X.
+   You should see: The tip gets lower and goes; the search and the list move up smoothly, without a jump.
+5. Reload the page. Run the line of step 2 again and wait for the tip. Then run this line.
+   ```
+   showWarning('New version of Spixi (0.9.30) is available. Please update for best experience.')
+   ```
+   You should see: Only the update card. The tip is gone; two cards never stand together. Close Edge.
 
 Result: Pass / Fail / N/A · note:
 
@@ -317,29 +405,34 @@ Result: Pass / Fail / N/A · note:
 
 ### A-MEASURE — A52s: the speed before and after, and the build  (`artbuild2` · switch: none)
 
-The pages are bigger (index 672 → 714 KB, chat 998 → 1,011 KB, the shared script 2,184 → 2,288 KB, the welcome page 280 → 295 KB; each: the base → this build). The cold start fails its budget today (ruling 1517); the budget for a chat open is 120 ms. The OLD build is measured first, on the same day. App lock is Off, the phone is unlocked on USB, and no card stands above the search on Chats. Run `use-a52s.ps1` first, as always.
+The pages are bigger (index 672 → 715 KB, chat 998 → 1,015 KB, the shared script 2,184 → 2,291 KB, the welcome page 280 → 295 KB; each: the base → this build). The cold start fails its budget today (ruling 1517); the budget for a chat open is 120 ms. The first measure is taken on the build that the phone HAS now: the first art build (`work/artbuild` @ `c014a027`), NOT the base. So the two runs show what `artbuild2` and `artbatch2` add. Step 1 reads the version from the phone. App lock is Off, the phone is unlocked on USB, and no card stands above the search on Chats. Run `use-a52s.ps1` first, as always.
 
-1. The OLD build is still on the phone (the base, without the art). Run this line. Do not touch the phone.
+1. Run this line. It prints what the phone has.
+   ```
+   adb -d shell dumpsys package com.ixilabs.spixi.dev | findstr /i "versionName lastUpdateTime"
+   ```
+   You should see: A version and the day of the last install. Write both in the note. If you installed another build after the first art build, write which one.
+2. Run this line. Do not touch the phone.
    ```
    powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\scripts\device\adb-walk.ps1" -Steps coldstart,chat-intent -Repeats 5
    ```
    You should see: The last line is **RESULT: OK**. Write the name of the run folder in the note (`OLD =`).
-2. Close Visual Studio. Run this line. It wipes only the Android build folder and `obj`.
+3. Close Visual Studio. Run this line. It wipes only the Android build folder and `obj`.
    ```
    cd "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi"; foreach ($x in @("Spixi\bin\Release\net10.0-android", "Spixi\obj")) { if (Test-Path $x) { Remove-Item -Recurse -Force $x } }; "wiped"
    ```
    You should see: **wiped**, and no red text.
-3. Run the build line. It takes several minutes.
+4. Run the build line. It takes several minutes.
    ```
-   cd "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi"; $T = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer"; New-Item -ItemType Directory -Force $T | Out-Null; $f = "$T\artbuild2-android-build.txt"; dotnet build Spixi\Spixi.csproj -f net10.0-android -c Release -p:SpixiDevCoexist=true 2>&1 | Out-File $f; "exit=" + $LASTEXITCODE; "csErrors=" + (Select-String -Path $f -Pattern "error CS[0-9]+").Count
+   cd "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi"; $T = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer"; New-Item -ItemType Directory -Force $T | Out-Null; $f = "$T\artbatch2-android-build.txt"; dotnet build Spixi\Spixi.csproj -f net10.0-android -c Release -p:SpixiDevCoexist=true 2>&1 | Out-File $f; "exit=" + $LASTEXITCODE; "csErrors=" + (Select-String -Path $f -Pattern "error CS[0-9]+").Count
    ```
    You should see: **exit=0** and **csErrors=0**.
-4. Run this line. It installs the new build over the old one; your data stays.
+5. Run this line. It installs the new build over the old one; your data stays.
    ```
    cd "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi"; adb -d install -r Spixi\bin\Release\net10.0-android\com.ixilabs.spixi.dev-Signed.apk
    ```
    You should see: **Success**.
-5. Open Spixi one time, wait until Chats shows, open one chat, go back. Then run the measure line again.
+6. Open Spixi one time, wait until Chats shows, open one chat, go back. Then run the measure line again.
    ```
    powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\scripts\device\adb-walk.ps1" -Steps coldstart,chat-intent -Repeats 5
    ```
@@ -417,14 +510,80 @@ In a chat with your own second account. The message is sent only in step 4.
 
 Result: Pass / Fail / N/A · note:
 
-### A-CHAT — A52s: a chat with code, the format bar and the notice  (`artbuild` · switch: none)
+### A-CHAT — A52s: a chat with code and the notice  (`artbuild` · switch: none)
 
 1. Open the chat of W-CHAT. Look at the short code and the code block.
    You should see: The tile and the panel look as on Windows. A long code line wraps inside the bubble; no sideways scroll.
-2. Type a text, select one word, tap **Aa** and tap B.
-   You should see: The format bar is a full row with four big buttons, over the keyboard. The marks stand round the word.
-3. Scroll the chat up and down fast.
+2. Scroll the chat up and down fast.
    You should see: Smooth, as before.
+
+Result: Pass / Fail / N/A · note:
+
+### A-FORMAT — A52s: the format bar and the menu of the phone  (`artbatch2` · switch: none)
+
+★ The most important card of batch 2. Any chat with your own second account. Send nothing.
+
+1. Type `Hello brave new world ` (with a space at the end). Touch and hold the word **brave** until it is selected, then let go.
+   You should see: The menu of the phone (Cut, Copy, …) above the word. The format bar with four big buttons UNDER the field, between the field and the keyboard. **Every one of the four buttons can be seen**; the blue handles do not lie on their signs.
+2. Tap **B**. Tap **I**. Then tap **I** and **B** again.
+   You should see: Each tap works the first time. The marks come and go round the word, the word stays selected, and the button of the active format is filled.
+3. With the word selected tap **Copy** in the menu of the phone. Select another word and tap **Cut**. Touch and hold in the field and tap **Paste**.
+   You should see: Copy, Cut and Paste can be reached and work as always.
+4. Go to the end of the chat. Select a word in the field and look at the newest message.
+   You should see: The newest message moves up with the field. Nothing covers it.
+5. Tap behind the last letter (nothing is selected).
+   You should see: The format bar goes away and the messages come down.
+6. Type a new word and select it AT ONCE (no space after it).
+   You should see: The bar comes too. If it does not: Fail, and write the name of your keyboard in the note.
+7. Select a word and pull a blue handle over more words. Then choose **Select all** in the menu of the phone.
+   You should see: The text does not jump away from the finger. The bar stays under the field.
+8. Tap in the text, then tap **Aa**, type a letter, tap **Aa** again. In a group: tap **Aa** and type `@`. Then record a voice message for 2 seconds and discard it.
+   You should see: The bar of Aa stays with nothing selected and closes on the second tap. The list of names and the recording bar are never covered by the format bar.
+
+Result: Pass / Fail / N/A · note:
+
+### A-DUNES — A52s: Dunes, and Contours and Waves in dark  (`artbatch2` · switch: none)
+
+1. Account › Chat appearance › Background › **Dunes**. Open a long chat and scroll fast, in dark and in light.
+   You should see: Wide soft folds in the colours of the canvas. The scroll is as smooth as before.
+2. Close Spixi from the app switcher, open it, open the same chat.
+   You should see: Dunes at once; no other pattern shows first.
+3. Theme Dark: Background › Contours, then Waves, on Mist, Aurora and Ocean.
+   You should see: The lines have the colours of the canvas, with a soft light in two corners. The received bubbles stay clear. The scroll is smooth.
+4. Put your own background, canvas and theme back.
+   You should see: They are back.
+
+Result: Pass / Fail / N/A · note:
+
+### A-GROUP — A52s: a long group chat with the new names  (`artbatch2` · switch: none)
+
+The names are painted in a way that is new in the app; the A52s is the slow phone.
+
+1. Open your longest group chat. Scroll up and down fast for 20 seconds.
+   You should see: **Is it smooth?** Write in the note: smooth, small jumps, or late. No name is missing or comes late.
+2. Look at the names, the "Owner" badge, a link and a file.
+   You should see: Two tones in each name; badge and link are indigo; a file name with a space keeps its space.
+3. Wallet › **Send**, go back, **Receive**, go back.
+   You should see: The lists stand on soft glass; the address sign is violet-blue.
+
+Result: Pass / Fail / N/A · note:
+
+### A-TIP — A52s: a tip closes smoothly  (`artbatch2` · switch: none)
+
+A real tip comes at most one time in 7 days. So the phone opens the page of this build in Chrome over USB, as in A-WELCOME. No account, no data.
+
+1. Open a NEW PowerShell window and run this line. Leave the window open.
+   ```
+   $h = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\Spixi\Resources\Raw\html"; adb -d reverse tcp:8099 tcp:8099; $l = New-Object Net.HttpListener; $l.Prefixes.Add("http://localhost:8099/"); $l.Start(); adb -d shell am start -a android.intent.action.VIEW -d "http://localhost:8099/index.html"; while ($l.IsListening) { $c = $l.GetContext(); $f = ""; try { $f = [IO.Path]::GetFullPath((Join-Path $h ($c.Request.Url.LocalPath.TrimStart("/")))) } catch { }; if ($f -and $f.StartsWith($h + "\") -and (Test-Path -LiteralPath $f -PathType Leaf)) { $b = [IO.File]::ReadAllBytes($f); if ($f -like "*.html") { $c.Response.ContentType = "text/html; charset=utf-8"; $b = [Text.Encoding]::UTF8.GetBytes([Text.Encoding]::UTF8.GetString($b).Replace("window.location.href = outbox.shift();", "outbox.shift();").Replace("</body>", '<script>setTimeout(function(){setCaps("hints,updateHelp");setHints(JSON.stringify({firstSeen:Date.now()-864e6,lastShown:0,done:[],off:false,now:Date.now()}));showWarning("")},1500)</script></body>')) } elseif ($f -like "*.js") { $c.Response.ContentType = "text/javascript; charset=utf-8"; $b = [Text.Encoding]::UTF8.GetBytes([Text.Encoding]::UTF8.GetString($b).Replace(" w.location.href = outbox.shift();", " outbox.shift();")) } elseif ($f -like "*.css") { $c.Response.ContentType = "text/css; charset=utf-8" }; $c.Response.OutputStream.Write($b, 0, $b.Length) } else { $c.Response.StatusCode = 404 }; $c.Response.Close() }
+   ```
+   You should see: Chrome on the phone shows a Spixi page. After about 6 seconds the tip "Your backup is your account" stands above the search.
+2. Tap the X of the tip.
+   You should see: The tip gets lower and goes; the search moves up smoothly, without a jump.
+3. Close the tab. Close the PowerShell window. Run this line in another window.
+   ```
+   adb -d reverse --remove tcp:8099
+   ```
+   You should see: No red text.
 
 Result: Pass / Fail / N/A · note:
 
@@ -456,7 +615,7 @@ Phone Settings › Display › Font size and style. Note your own value first.
 
 1. Set the text size to about 130 % (two or three steps up). Open Spixi: Chats, Apps, Account, a chat.
    You should see: All text is there. No text runs over a drawing, the X or a button. The banner grows and does not cut its text.
-2. Open the recording bar for some seconds, the format bar, and Add contact.
+2. Open the recording bar for some seconds, select a word in the field (the format bar), and open Add contact.
    You should see: The time fits in the bar. All four format buttons can be seen.
 3. The welcome at this text size: do steps 1 and 2 of A-WELCOME again (Chrome follows the text size of the phone).
    You should see: The picture is smaller, the text is larger. Nothing is cut and nothing lies on the buttons.
@@ -482,12 +641,12 @@ After the Windows and Android part. The html changed: the wipe is needed.
 
 1. On the Mac: quit Spixi with Cmd+Q. Run this line in Terminal.
    ```
-   cd ~/Documents/GitHub/Spixi; git --no-optional-locks status --short && git fetch -q origin && git switch -q work/artbuild2 && git pull -q --ff-only && git log -1 --oneline && echo "core: $(git -C ../Ixian-Core log --oneline -1)"
+   cd ~/Documents/GitHub/Spixi; git --no-optional-locks status --short && git fetch -q origin && git switch -q work/artbatch2 && git pull -q --ff-only && git log -1 --oneline && echo "core: $(git -C ../Ixian-Core log --oneline -1)"
    ```
    You should see: No file name first (a file name = a local change: stop and ask in the main chat). Then one commit line and **core: 097341a**.
 2. Run this line. It wipes and builds the Mac app; the build text goes into a file on the Desktop.
    ```
-   cd ~/Documents/GitHub/Spixi; rm -rf Spixi/obj Spixi/bin Spixi-PushService/obj Spixi-PushService/bin; dotnet build Spixi/Spixi.csproj -f net10.0-maccatalyst -c Debug > ~/Desktop/artbuild2-build.txt 2>&1; echo "exit=$?"; grep -E ': error ' ~/Desktop/artbuild2-build.txt | head -3
+   cd ~/Documents/GitHub/Spixi; rm -rf Spixi/obj Spixi/bin Spixi-PushService/obj Spixi-PushService/bin; dotnet build Spixi/Spixi.csproj -f net10.0-maccatalyst -c Debug > ~/Desktop/artbatch2-build.txt 2>&1; echo "exit=$?"; grep -E ': error ' ~/Desktop/artbatch2-build.txt | head -3
    ```
    You should see: **exit=0** and no error line.
 3. Run this line. It starts Spixi.
@@ -514,11 +673,20 @@ The same idea as A-WELCOME: Safari on the iPhone opens the welcome page from the
 
 Result: Pass / Fail / N/A · note:
 
+### I-FORMAT — iPhone: the format bar and the menu of the phone  (`artbatch2` · switch: none)
+
+1. In a chat type `Hello brave new world `. Double-tap the word **brave**.
+   You should see: The menu of the phone (Cut, Copy, …) above the word. The format bar UNDER the field, over the keyboard. Every one of the four buttons can be seen and tapped.
+2. Do A-FORMAT 2 to 8.
+   You should see: The same results: the filled button, Cut, Copy and Paste, the newest message, the bar closes.
+
+Result: Pass / Fail / N/A · note:
+
 ### I-LOOK — iPhone: the screens of the Android part  (`artbuild` · switch: none)
 
-1. Do A-CHATS 1, A-APPS, A-CANVAS and A-ACCOUNT on the iPhone, in light and in dark.
-   You should see: The same looks as on the A52s. The banner and the scroll are smooth. No drawing is missing.
-2. Do A-REC and A-CHAT 1 and 2 on the iPhone.
+1. Do A-CHATS 1, A-APPS, A-CANVAS, A-ACCOUNT, A-DUNES and A-GROUP on the iPhone, in light and in dark.
+   You should see: The same looks as on the A52s (Dunes, the coloured lines, the names in two tones). The banner and the scroll are smooth. No drawing is missing.
+2. Do A-REC and A-CHAT 1 on the iPhone.
    You should see: The same results. The signs in the bar and the code panel are sharp.
 3. Lock screen: turn App lock On, close and open Spixi, then put it back.
    You should see: The rings and the light show; the unlock works.
@@ -529,5 +697,7 @@ Result: Pass / Fail / N/A · note:
 
 1. Chats, Apps (pointer on the banner and a tile), Wallet, Account, a chat, in light and in dark.
    You should see: The same looks as on Windows. The pointer answers on the tiles and the banner.
+2. Do W-FORMAT 1 to 4 and W-DUNES 2 and 3 on the Mac.
+   You should see: The bar stands above the field and does not cover the last message. Dunes shows no repeat in a wide window.
 
 Result: Pass / Fail / N/A · note:

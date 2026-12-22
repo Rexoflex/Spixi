@@ -1077,3 +1077,14 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #2666 | The page size limits: `index.html` 714 KB, `chat.html` 1,011 KB. |
 | #2667 | The pins: one new module, one row retired. |
 | #2668 | The walk sheet is a draft (33 cards); batch 2 makes the final page. |
+
+### Art batch 2, a test build (`artbatch2`, 2026-12-22, #2701–#2707, L425–L426, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #2701 | The format bar opens on a selection; a row of the composer: under the field on a phone, above it on desktop; no switch on the test branch. |
+| #2702 | Dunes, a third background, not the default; Contours and Waves in the canvas colours in dark; the bubble numbers. |
+| #2703 | The small pieces: names, links, file names, Send and Receive, the tips, slide 2, no stars. |
+| #2704 | Picks that replace #1378, #1334, #1001, #244, #136, #560, #2638, #2664. |
+| #2705 | The page size limits: `index.html` 715 KB, `chat.html` 1,015 KB. |
+| #2706 | The pins: three new modules, none retired. |
+| #2707 | The final walk sheet of the art train (43 cards). |

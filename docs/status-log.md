@@ -848,3 +848,6 @@ Built from Damir's rulings #1629, #1630, #1633, #1639 (WALK #1631) and #1614; le
   > - Apple walk of `b1adf00a`: every card has a mark (WALK 2513, 2517, 2518).
   > - Apple, owed: `imgurl`, `fixb6`, `imgurlfix`, `train3`, `mediagate`, `mediagate2`, `memlean`, `train4`; I-DEV of `s1devscreen`; kick and ban; P-EXIF.
   > - Last merges: `fixb8` (45): `docs/handoff-2026-12-15-fixb8.md` · `s1devscreen` (46): `docs/handoff-2026-12-15-s1devscreen.md` · `macfix2` (48): `docs/handoff-2026-12-17-macfix2.md`.
+- **2026-12-22 · Docs batch 6** (MC `docsb6`; `work/docsb6` on `bdb7d571`; #2741–#2744, L429, no packet; rulings 2690 (3), 2691, 2696; no walk). The 8 asks, 3 notes and 10 audit findings for the backend engineer stand in `docs/be-review-pack/` (#2741); TL-S1PROOF is DONE, the gate line of `Utils.openExternal` and P132 are not changed, with a question (#2742); three rules for walk pages (#2743); the review (#2744). Documents only. Numbers: `docs/handoff-2026-12-22-docsb6.md`. NEXT SESSION: by Mission Control.
+  The `CLAUDE.md` "Where we are now" line that this session replaced, word for word:
+  > - Base: `redesign/frontend` @ `eafcbb6f` (pull request 50): smoke 8347 · CSH 1336 · app C# code lines 65,832 · switches 67.

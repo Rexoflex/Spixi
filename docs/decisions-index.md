@@ -1053,3 +1053,11 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #2653 | 28 status cells by the words of the copied rulings; heading rows and T rows are not changed. |
 | #2654 | The readiness rows of the walks up to WALK 2603, "Where we are now", the § 7 line. |
 | #2655 | The review. |
+
+### Docs batch 6 (`docsb6`, 2026-12-22, #2741–#2744, L429, no packet) — the additions to the backend engineer's pack
+| # | Rule |
+|---|---|
+| #2741 | The 8 asks, 3 notes and 10 audit findings stand in `core-asks.md` (CORE-20 to CORE-24, W-08 to W-39) and `00-start-here.md` § 3. |
+| #2742 🟡 | TL-S1PROOF is DONE; the gate line of `Utils.openExternal` and P132 stay OPEN: W-8 and W-9 are P on Damir's word only. |
+| #2743 | Three rules for walk pages in the template (log of that run, clipboard, wipe line). |
+| #2744 | The review. |

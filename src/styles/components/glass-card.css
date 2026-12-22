@@ -307,7 +307,7 @@
 @keyframes gc-fall { from { transform: none; } to { transform: translateY(120px); } }
 /* ART PACK: end */
 
-/* artbuild2: the update card = one picture (our own drawing: a dusk land with a dark side for the text, the peek at the lower right).
+/* the update card = one picture (our own drawing: a dusk land with a dark side for the text, the peek at the lower right).
    The picture keeps its size on a wide or a high card (the land and the sky go on), and the text keeps clear of the peek.
    The older light, confetti and blinking figure are off. */
 /* sanctioned-block: art: the fixed colours and px of the drawing */

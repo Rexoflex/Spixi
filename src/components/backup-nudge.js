@@ -38,7 +38,7 @@ export function showBackupNudge({ host, illustration = '', onBackup, onDismiss, 
 
   let art = null;
   const named = illustrationFor(illustration);
-  const inlineArt = named === illoBackup ? illoBackupSheet : named;   // artbuild2: the sheet's own picture; the Backup screen keeps `backup`
+  const inlineArt = named === illoBackup ? illoBackupSheet : named;   // the sheet's own picture; the Backup screen keeps `backup`
   if (inlineArt) {
     /* ★ S11 B (#1262): the approved backup art (round 3) INLINE — ★ S11 A2 (#1263): the shells pass its
        NAME ('backup'). Decorative, nothing to load, so the disc stays the art-less default only. */

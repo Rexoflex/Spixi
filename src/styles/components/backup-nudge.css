@@ -53,7 +53,7 @@
   margin-top: calc(-1 * var(--spacing-4));
 }
 
-/* artbuild2: the same sheet as Rating and the Moment sheets (rating-nudge.css): the picture 164 px from edge to edge, the title and the
+/* the same sheet as Rating and the Moment sheets (rating-nudge.css): the picture 164 px from edge to edge, the title and the
    text in the middle of the free space. It is higher than they are by its note and its longer text. */
 /* sanctioned-block: the one measure of the sheets */
 .c-sheet.c-backup-nudge__sheet, :root[data-desktop] .c-sheet.c-backup-nudge__sheet { padding-top: 0; }

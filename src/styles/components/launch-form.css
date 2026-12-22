@@ -510,7 +510,7 @@ html[dir="rtl"]:root[data-desktop] .c-launch__form[data-arrive] .c-launch__foote
           mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent);   /* sanctioned: mask stops */
 }
 
-/* ══ artbuild2 (ruling 2606): THE WELCOME SCENES — one layer behind the welcome (launch-shell.js, illustrations.js
+/* ══ THE WELCOME SCENES — one layer behind the welcome (launch-shell.js, illustrations.js
    welcomeLayer). The script sets --k (px of one scene unit), --ty (the top of the title), --w (the width of the stage) and --p (the
    slide position 0 … 3). Transforms only: --p moves the land, the two peeks stay and take a new place for each slide. ══ */
 /* sanctioned-block: art: the fixed colours and px of the drawn scenes */

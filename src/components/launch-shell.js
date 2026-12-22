@@ -78,7 +78,7 @@ import { settingsOptionSheet, languageNote } from './settings-shell.js';
 import { LANGUAGES, createFlag } from './flags.js';
 import { slideSubscreenIn, slideSubscreenOut, settleSubscreenSlide } from './subscreen-slide.js';
 import { LEGAL_DOCS } from './legal-docs.js';   // ★ #733: GENERATED from docs/legal at build time — the full documents
-import { illoWelcomeLayer, illoRestore } from './illustrations.js';   // ★ S11 B (#1262): the approved set, inline; artbuild2: the welcome's own layer
+import { illoWelcomeLayer, illoRestore } from './illustrations.js';   // ★ S11 B (#1262): the approved set, inline; the welcome's own layer
 
 const launchState = new WeakMap(); // el → st
 
@@ -418,7 +418,7 @@ function guardRings(st) {
    (view, width, fonts) and the anchor follows the current room height without a re-measure. Create on step 1
    with no cache reads step 2 OUT OF FLOW (absolute + visibility hidden on its fields / footer, one synchronous
    read, no paint between) — step 1, with the focused nickname, is never hidden. Written as --launch-card-top on
-   the view (launch.html: the first grid row); an unchanged room does nothing (the fitArt key grammar). */
+   the view (launch.html: the first grid row); an unchanged room does nothing (the fitWelcome key grammar). */
 const twoColumn = () => onDesktop() && typeof matchMedia === 'function' && matchMedia('(min-width: 900px)').matches;
 const isShown = (e, top) => { for (let x = e; x && x !== top; x = x.parentElement) if (x.hidden) return false; return true; };
 function quietPx(e) {
@@ -626,7 +626,7 @@ function buildWelcome(st) {
   top.append(lang);
   v.append(top);
 
-  /* artbuild2 (ruling 2606): THE SCENES — one layer behind the view: the sky, the land, the two peeks, the things
+  /* THE SCENES — one layer behind the view: the sky, the land, the two peeks, the things
      (illustrations.js welcomeLayer, static). It follows the slide and the finger by --p (0 … 3); fitWelcome sets its
      scale and its place. No logo here: the peek is the drop of the logo. */
   const scenes = illoWelcomeLayer();
@@ -774,10 +774,10 @@ function buildWelcome(st) {
   st.stopAuto = stopAuto;
   st.els.carousel = car;
 
-  /* artbuild2: THE ONE MEASURE of the welcome (it replaces fitArt and --launch-art-room, which measured this view only).
+  /* THE ONE MEASURE of the welcome (no other function measures this view, and this one measures no other view).
      The title stands on ONE line for the four slides: --wl-room on the carousel = the room above the longest text; the
      scenes stand on that line (--ty) and fill the space up to the language control (--k = px of one scene unit, --w =
-     the width of the stage). The ladder of #46 r4 → r6 stays, MONOTONIC in the window height, decided from the text
+     the width of the stage). The ladder is MONOTONIC in the window height, decided from the text
      heights alone:
        L0 + scene — the room is at least SCENE_FLOOR;
        L1 + scene — it is so only with the tighter spacing (data-compact="1");

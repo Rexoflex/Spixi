@@ -72,10 +72,11 @@ Rework of the Spixi MAUI app's WebView frontend: 29 HTML pages → 9 flow shells
 - Strings via a per-shell `window.SL` dictionary; config via `window.SPIXI_ENV` (ARCHITECTURE.md §7).
 
 ## Where we are now (≤ 10 bullets of ≤ 200 characters; replace, never append; old text → `docs/status-log.md`)
-- Base: `redesign/frontend` @ `21ae6df7` (pull request 49): smoke 8347 (with `citools`) · CSH 1336 · app C# code lines 65,832 · switches 67.
-- Walk debt Windows + Android: 1 (`applockoff`: `docs/walk-applockoff.md`).
-- Apple walk of `b1adf00a`: every card has a mark (WALK 2513, 2517, 2518).
-- Apple, owed: `imgurl`, `fixb6`, `imgurlfix`, `train3`, `mediagate`, `mediagate2`, `memlean`, `train4`; I-DEV of `s1devscreen`; kick and ban; P-EXIF.
+- Base: `redesign/frontend` @ `eafcbb6f` (pull request 50): smoke 8347 · CSH 1336 · app C# code lines 65,832 · switches 67.
+- Walk debt Windows + Android: 0 (WALK 2603).
+- Apple, owed: `imgurl`, `fixb6`, `imgurlfix`, `train3`, `mediagate`, `mediagate2`, `memlean`, `train4`; I-DEV of `s1devscreen`; I-NEW of `applockoff`; kick and ban; P-EXIF.
 - ★ Size rule, every batch: `node scripts/size-check.mjs --base origin/redesign/frontend --head HEAD` must PASS.
 - The Mac ships in v0.9.30 (#1464). Merged, Mac walk owed: `macfix2` (share, password store, Scan QR). Tab: after the launch.
-- TEST build, NOT merged (ruling 2600): `artbuild`: `docs/handoff-2026-12-21-artbuild.md`. Last merges: pull requests 46, 48, 49: `docs/handoff-*`.
+- Last merges (`docs/handoff-2026-12-…`): `macfix2` (48) `17-macfix2` · `applockoff` (49) `20-applockoff` · `citools` (50) `21-citools`.
+- The main chat's rows up to 2604 are in `DECISIONS.md`.
+- Art train: TEST build, NOT merged, not walked (2600, 2607): `work/artbatch2` (final).

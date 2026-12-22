@@ -16,6 +16,7 @@
  *   centre: the picked "Translated with AI" drawing has TWO of them (a pick against #1357, DECISIONS #2664), no other drawing has one; (b) the rocket: Welcome 4 only
  *   (How-to and the legacy table still name that set) · the shine bars: Wallet B and About · NEW: every new coin has the two bars, one pair per coin;
  *   (d) 29 twinkles in 8 drawings (Wallet B, the six What's new foregrounds, the Contributors heart).
+ * ★ artbatch2 (ruling 2682 (2), DECISIONS #2703) SHARPER: the two stars are out of "Translated with AI", so NO drawing may have one, straight or bent.
  * Deliberate breaks run (each on a scratch copy of the root, 0 fails unbroken): the old appsEmpty body back →
  * (a) + (b) + (d) fail naming appsEmpty; `class="il-tw"` dropped from one welcome2 twinkle → (d) fails
  * naming welcome2; the clip-path polygon back in .c-settings-contrib__spark → the spark check fails; a second rocket
@@ -45,10 +46,10 @@ export default async function (h) {
     return q.every((p) => Math.hypot(p[0] - cx, p[1] - cy) * 3 < Math.hypot(p[2] - cx, p[3] - cy));
   };
   const bent = names.map((k) => [k, [...ART[k].b.matchAll(/ d="([^"]*)"/g)].filter((m) => bentStar(m[1])).length]).filter((x) => x[1]);
-  const bentOk = bent.length === 4 && bent.every(([k, n]) => /^moAi#/.test(k) && n === 2);
+  const bentOk = bent.length === 0;   // ★ artbatch2 (ruling 2682 (2)): the two stars of "Translated with AI" are out
   const withSparkle = names.filter((k) => /M0-6\.5C/.test(ART[k].b) || [...ART[k].b.matchAll(/ d="([^"]*)"/g)].some((m) => quadStar(m[1])));
   ok(names.length >= 40 && withSparkle.length === 0 && bentOk,
-    '★ #1357 (Damir 15:03): no drawing of the illustration set draws the four-point sparkle (the Gemini / AI mark) — ' + names.length + ' drawings · still there: ' + (withSparkle.join(', ') || 'none') + ' · the two picked stars of "Translated with AI" only (artbuild2) — ' + JSON.stringify(bent));
+    '★ #1357 (Damir 15:03): no drawing of the illustration set draws the four-point sparkle (the Gemini / AI mark) — ' + names.length + ' drawings · still there: ' + (withSparkle.join(', ') || 'none') + ' · no star with bent sides either (artbatch2) — ' + JSON.stringify(bent));
   const css = readFileSync(join(root, 'src/styles/components/settings-app.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   const spark = (/\.c-settings-contrib__spark\s*\{([^}]*)\}/.exec(css) || [, ''])[1];
   ok(/border-radius:\s*50%/.test(spark) && !/clip-path/.test(spark) && /animation:\s*ct-spark/.test(spark) && /width:\s*6px/.test(spark),

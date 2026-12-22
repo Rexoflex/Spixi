@@ -52,7 +52,7 @@ export default async function (h) {
     /* ★ S20F W-5 re-base (#1425, Damir 12:27 "Add pq to honest"): the slide says the post-quantum line, which names the
        device as WHERE the message is encrypted and says it is SENT (in transit) — the A-10 defect (S-07: a sentence that
        opens on "Encrypted on your device", read as encryption at rest) must still never come back */
-    ok(/Post-quantum encrypted on your device and sent peer to peer\. Only the person you write to can read it\./.test(all) && !/(^|[.!?]\s*)Encrypted on your device/.test(all),
+    ok(/Post-quantum encrypted on your device and sent peer to peer\.(?! Only)/.test(all) && /Encrypted\. Only they can read it\./.test(all) /* ★ artbatch2 (ruling 2682 (1)) RE-BASE: the second sentence is the title now */ && !/(^|[.!?]\s*)Encrypted on your device/.test(all),
       '★ S9 A-10 (#1245) → S20F (#1425): the welcome slide says "Post-quantum encrypted on your device and sent peer to peer …" (in transit), never a sentence opening "Encrypted on your device"');
     s.dom.window.close();
 

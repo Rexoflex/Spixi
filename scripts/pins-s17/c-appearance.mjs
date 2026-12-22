@@ -203,17 +203,17 @@ export default async function (h) {
     for (const lv of ['0', '1']) {
       const s = await K.boot('chat.html', { wait: 700, storage: { 'spixi.chat.patternstyle': 'rings', 'spixi.chat.pattern': lv } });
       const R = s.d.documentElement, canvas = s.d.querySelector('.c-chat-canvas');
-      got[lv] = [R.getAttribute('data-chat-pattern'), R.style.getPropertyValue('--chat-pattern-opacity').trim(), canvas ? cascade(s.W).win(canvas, 'opacity', { pseudo: true }) : ''];
+      got[lv] = [R.getAttribute('data-chat-pattern'), R.style.getPropertyValue('--chat-pattern-opacity').trim(), canvas ? cascade(s.W).win(canvas, 'opacity', { pseudo: true }) : '', s.W.getComputedStyle(R).getPropertyValue('--chat-pattern-k').trim()];   // ★ artbatch2 (#2702) RE-BASE: the 1.25 is the style's own --chat-pattern-k now, one opacity rule for every style
       close(s);
     }
-    ok(got['0'][0] === 'rings' && got['0'][1] === '0' && got['1'][1] !== '0' && [got['0'], got['1']].every((g) => /^calc\(var\(--chat-pattern-opacity\) ?\* ?1\.25\)$/.test(g[2])),
+    ok(got['0'][0] === 'rings' && got['0'][1] === '0' && got['1'][1] !== '0' && [got['0'], got['1']].every((g) => /^calc\(var\(--chat-pattern-opacity\) ?\* ?var\(--chat-pattern-k, ?1\)\)$/.test(g[2]) && g[3] === '1.25'),
       '★ artbuild: Contours at level 0 (Background: None) paints nothing — its 1.25 × opacity rule multiplies --chat-pattern-opacity, the property that carries the level, not the constant alpha — ' + JSON.stringify(got));
   } catch (e) { ok(false, '★ artbuild Contours off threw: ' + e.message); }
 
   /* —— names, every locale —— */
   try {
     const en = JSON.parse(readFileSync(join(root, 'src/strings/en-us.json'), 'utf8'));
-    const NAMES = { groundFlat: 'Mist', groundBrandGradient: 'Iris', groundBlueGradient: 'Spixi', groundGreenGradient: 'Meadow', groundAurora: 'Aurora', groundDusk: 'Dusk', groundOcean: 'Ocean', patternStyleContours: 'Waves', patternRings: 'Contours' };
+    const NAMES = { groundFlat: 'Mist', groundBrandGradient: 'Iris', groundBlueGradient: 'Spixi', groundGreenGradient: 'Meadow', groundAurora: 'Aurora', groundDusk: 'Dusk', groundOcean: 'Ocean', patternStyleContours: 'Waves', patternRings: 'Contours', patternDunes: 'Dunes' };
     const NEW = ['groundAurora', 'groundDusk', 'groundOcean', 'patternRings', 'bubbleColour', 'bubbleColourAuto', 'bubbleCorners', 'colourBlue', 'colourViolet', 'colourTeal', 'colourPink', 'colourOrange', 'colourGraphite', 'previewSender'];
     const enOK = Object.entries(NAMES).every(([k, v]) => en[k] === v);
     const locs = readdirSync(join(root, 'src/strings')).filter((f) => /^[a-z]{2}-[a-z]{2}\.json$/.test(f) && f !== 'en-us.json');

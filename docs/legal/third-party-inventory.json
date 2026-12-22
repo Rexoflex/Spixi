@@ -370,6 +370,12 @@
     {
       "in": "spixi.chat-pattern.css",
       "kind": "data-url",
+      "sha256": "22b39741d7d42d14b07013d9cceefc437713b464eca6589d67e7f84819f34340",
+      "component": "spixi"
+    },
+    {
+      "in": "spixi.chat-pattern.css",
+      "kind": "data-url",
       "sha256": "56050c3f0811faa9adf4e0b183ef84aa1ed3ce5fbc619e623e94f539ca7cf073",
       "component": "spixi"
     },

@@ -2,8 +2,8 @@
  * PHONE (?mobile=1):
  *   · the Aa toggle sits INSIDE the pill (.c-composer__field), aria-pressed "false", labelled ("Text formatting"); one
  *     press opens the bar: role=toolbar, four labelled buttons (Bold · Italic · Strikethrough · Code), aria-pressed "true";
- *     the bar is a child of the composer root and position: absolute (cascade winner) — it never takes part in the
- *     composer's flow, so its height cannot change
+ *     the bar is a child of the composer root and a full ROW of its flow — ★ artbatch2 (#2701, ruling 2608 (3)) RE-BASE: was
+ *     position: absolute above the composer, where the Android text menu covered it (the place per platform: pins-artbatch2/a-format-bar)
  *   · Bold on "hello world" with "world" selected → "hello *world*" with "world" still selected; Bold again → unwrapped;
  *     nothing selected → "**" with the caret between; Italic / Strike / Code wrap in _ ~ `; Code over two lines → a ```
  *     block; a selection with outer spaces wraps the text only
@@ -14,8 +14,8 @@
  *   aria-keyshortcuts.
  * Deliberate breaks (S20 F report): aria-pressed not written on open → the toggle clause fails · the unwrap branch
  * removed → the toggle-off clause fails · the desktop gate removed from the shortcut → the phone Ctrl+B clause fails ·
- * the Esc handler not stopping propagation → the reply-kept clause fails · `.c-fmtbar` position rule deleted → the
- * absolute clause fails. */
+ * the Esc handler not stopping propagation → the reply-kept clause fails · `.c-fmtbar` made absolute again → the
+ * row clause fails. */
 import { b1Kit } from '../pins-s9/b1-kit.mjs';
 import { cascade } from '../pins-s19/r-cascade.mjs';
 export default async function (h) {
@@ -40,7 +40,7 @@ export default async function (h) {
     p.open = !bar.hidden && aa.getAttribute('aria-pressed') === 'true' && bar.getAttribute('role') === 'toolbar'
       && ['bold', 'italic', 'strike', 'code'].map((k) => btn(k) && btn(k).getAttribute('aria-label')).join('|') === 'Bold|Italic|Strikethrough|Code';
     const C = cascade(W);
-    p.absolute = C.win(bar, 'position') === 'absolute' && bar.parentNode === comp;
+    p.row = !/absolute|fixed/.test(C.win(bar, 'position')) && /100%/.test(C.win(bar, 'flex')) && bar.parentNode === comp;
     /* mousedown is prevented → the field keeps focus */
     inp.focus();
     const md = new W.MouseEvent('mousedown', { bubbles: true, cancelable: true });
@@ -108,6 +108,6 @@ export default async function (h) {
   } catch (e) { p.err = e.message + ' ' + (e.stack || '').split('\n')[1]; }
   finally { close(); }
   ok(Object.values(p).every((x) => x === true),
-    '★ S20 F (#1378): the Aa format bar — a pressed toggle in the pill, a labelled toolbar ABOVE the composer (absolute), wrap / unwrap / pair / per-line / ``` block, the field keeps focus, Esc closes it (focus back, the reply kept), Ctrl+B / Ctrl+I / Ctrl+Shift+X on desktop only' +
+    '★ S20 F (#1378): the Aa format bar — a pressed toggle in the pill, a labelled toolbar that is a row of the composer, wrap / unwrap / pair / per-line / ``` block, the field keeps focus, Esc closes it (focus back, the reply kept), Ctrl+B / Ctrl+I / Ctrl+Shift+X on desktop only' +
     (Object.values(p).every((x) => x === true) ? '' : ' — ' + JSON.stringify(p)));
 }

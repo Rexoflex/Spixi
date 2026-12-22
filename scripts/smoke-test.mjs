@@ -8009,7 +8009,7 @@ console.log('#315 — Account as a peer tab (iOS-46 route (a): park + re-present
      fall-through that keeps a device holding a retired style off a bare gradient. GATE 62
      asserts the same property across all FOUR readers; this keeps it asserted here too,
      where the rest of the W5 story lives. */
-  ok(/if\(s!=='contours'&&s!=='rings'\)s='contours'/.test(chatW5),
+  ok(/if\(s!=='contours'&&s!=='rings'&&s!=='dunes'\)s='contours'/.test(chatW5),
     "★★ #835 MIGRATION (pre-paint), ★ #997 re-base: the live style is CONTOURS, so a stored 'matrix' joins the retired set here: the head-script allowlist names only the LIVE style, which is what migrates every retired one — a stored 'doodles', 'flow', 'triangles' or 'lineart' matches nothing and lands on contours BEFORE first paint. Retiring a style without this is how you re-skin someone to a bare gradient on launch");
   ok(chatW5.indexOf("p.get('desktop')==='1'") < chatW5.indexOf("spixi.chat.patternstyle"),
     'W5: the ?desktop/?mobile forcing still runs BEFORE the style default derives (the B2 ordering rule)');
@@ -8054,7 +8054,7 @@ console.log('#315 — Account as a peer tab (iOS-46 route (a): park + re-present
     'W5 live-apply: gated on an ACTUAL change of the stored pair — the poll is a no-op read under a live chat');
   /* ★ #835: the desktop-only pin retired with Live flow — it was the only style gated on
      `de`, so there is no platform rule left for the re-resolve to keep. */
-  ok(/if \(s !== 'contours' && s !== 'rings'\) s = 'contours';/.test(chatW5)
+  ok(/if \(s !== 'contours' && s !== 'rings' && s !== 'dunes'\) s = 'contours';/.test(chatW5)
     && !/'triangles'|'lineart'|'doodles'|'flow'|'matrix'/.test(stripCode(chatW5)),
     '★★ #835 MIGRATION (live re-apply), ★ #997 re-base (contours live; matrix joins the retired ids): the SECOND ladder carries the same allowlist, and NO retired id survives anywhere in chat.html once comments are stripped — triangles and lineart (#690), doodles and flow (#835). Two ladders that must agree is exactly the shape the W5 F5 bug had: pin BOTH, or the live path keeps re-resolving to a style the sheet no longer defines');
   /* ★★ #835: this pinned an ORDER — attribute first, canvas mount second — so that a style
@@ -8078,7 +8078,7 @@ console.log('#315 — Account as a peer tab (iOS-46 route (a): park + re-present
 
   const setW5 = readFileSync(join(root, 'src/shells/settings.html'), 'utf8');
   ok(/let patternStyle = 'contours';/.test(setW5)
-    && /if \(st === 'contours' \|\| st === 'rings'\) patternStyle = st;/.test(setW5),
+    && /if \(st === 'contours' \|\| st === 'rings' \|\| st === 'dunes'\) patternStyle = st;/.test(setW5),
     '★★ #835 MIGRATION (settings), ★ #997 re-base (contours): the THIRD ladder. settings.html reads the same pref with its own allowlist, and it too names only the LIVE style — so a stored \'doodles\', \'flow\', \'triangles\' or \'lineart\' falls through to contours and the Account screen agrees with the chat about what is selected. Three ladders had to move together; the retirement is only safe because all three did (GATE 62 adds the generated stylesheet as the fourth reader)');
   {
     const ssCss = readFileSync(join(root, 'src/styles/components/settings-screens.css'), 'utf8');
@@ -35281,15 +35281,16 @@ console.log('#907: the history window counts visible messages');
     '★★ GATE 62 (a) ONE STYLE IS OFFERED — PATTERN_STYLES = ' + JSON.stringify(styles62)
     + '. Doodles and Live flow are retired; with the intensity dial already folded in (#774) the Background control renders None + Contours (★ #997; superseded: Data matrix), which is the toggle Damir asked for');
 
+  /* ★ artbatch2 (ruling 2682 (3), #2702) RE-BASE: every ladder admits 'dunes' too; a retired value still lands on contours. */
   /* (b) THE FALL-THROUGH, across all four readers. Each must resolve a retired value to
      'matrix' — the head script pre-paint, the live re-resolve, settings' readChatPrefs,
      and the generated stylesheet's :root default (which is what paints when an attribute
      is absent or names a block that no longer exists). */
   const headScript62 = (chat62.match(/<script>\(function\(\)\{var r=document\.documentElement\.style[\s\S]*?<\/script>/) || [''])[0];
   const readers62 = {
-    'chat.html head (pre-paint)': /if\(s!=='contours'&&s!=='rings'\)s='contours'/.test(headScript62),
-    'chat.html readPatternPrefs': /if \(s !== 'contours' && s !== 'rings'\) s = 'contours';/.test(stripCode(chat62)),
-    'settings.html readChatPrefs': /let patternStyle = 'contours';/.test(set62) && /if \(st === 'contours' \|\| st === 'rings'\) patternStyle = st;/.test(set62),
+    'chat.html head (pre-paint)': /if\(s!=='contours'&&s!=='rings'&&s!=='dunes'\)s='contours'/.test(headScript62),
+    'chat.html readPatternPrefs': /if \(s !== 'contours' && s !== 'rings' && s !== 'dunes'\) s = 'contours';/.test(stripCode(chat62)),
+    'settings.html readChatPrefs': /let patternStyle = 'contours';/.test(set62) && /if \(st === 'contours' \|\| st === 'rings' \|\| st === 'dunes'\) patternStyle = st;/.test(set62),
     'chat-pattern.css :root default': /--chat-pattern-uri: var\(--chat-pattern-uri-contours\);/.test(
       pat62.slice(pat62.indexOf(':root {'), pat62.indexOf('[data-chat-pattern='))),
   };
@@ -42715,6 +42716,7 @@ await (await import(new URL('./pins-macsign/a-sign.mjs', import.meta.url))).defa
 await (await import(new URL('./pins-macscan/a-scan.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // Mac: Scan QR with a native camera view; the text goes only to processQRResult (packet P151)
 await (await import(new URL('./pins-citools/a-csh-output.mjs', import.meta.url))).default({ ok, root, readFileSync, join });   // citools: run-csh.mjs EXECUTED with a stand-in dotnet: the whole test output through a slow pipe and above 2 MB, the exit codes; the annotation step of redesign-ci.yml run by bash over a red csh.log
 await (await import(new URL('./pins-artbuild2/a-welcome.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // artbuild2: the welcome screens — one layer, one measure, the swipe with its two ends, reduced motion
+for (const mod of ['a-format-bar', 'b-patterns', 'c-small']) await (await import(new URL('./pins-artbatch2/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // artbatch2 (#2701–#2703): the format bar follows the selection · Dunes and the dark pattern lines · the small pieces
 
 /* #334 — baseline-honest summary. A run whose failures are exactly the KNOWN set prints
  * BASELINE OK + exit 0. Any OTHER failure — or a known one ABSENT (a silent fix: update this

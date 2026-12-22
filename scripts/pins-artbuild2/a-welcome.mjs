@@ -108,6 +108,11 @@ export default async function (h) {
     dots[3].click(); dragTo(380, 20); const last = p(); ptr(W, car, 'pointerup', 20);
     r4.ends = first === 0 && firstEnd === 0 && last === 3 && p() === 3;
     r4.gives = /calc\(0% \+ 50\.4/.test(give);
+    /* artbatch2 (the MINOR of the last artbuild2 reader): the two ends — a drag past the next slide stops at it, and only what is past the FIRST slide gives; a new press on an open drag goes back at once */
+    dots[1].click(); dragTo(100, 600); r4.backStops = p() === 0 && /calc\(-100% \+ 342px\)/.test(track.style.transform); ptr(W, car, 'pointercancel', 600);
+    dots[0].click(); dragTo(100, 600); r4.firstGives = p() === 0 && Math.abs(Number((/calc\(0% \+ ([\d.]+)px\)/.exec(track.style.transform) || [])[1]) - 61.56) < 0.01; ptr(W, car, 'pointercancel', 600);
+    dots[2].click(); dragTo(300, 200, 8); const wasOpen = p() > 2 && wv.hasAttribute('data-drag'); ptr(W, car, 'pointerdown', 200, 9);
+    r4.pressEnds = wasOpen && p() === 2 && !wv.hasAttribute('data-drag') && track.style.transition === '' && track.style.transform === 'translateX(-200%)'; ptr(W, car, 'pointercancel', 200, 9);
     /* a wide window: the stage is 1280 px, the text column 342 px */
     Object.defineProperty(wl.firstElementChild, 'clientWidth', { configurable: true, get: () => 1280 });
     dots[2].click(); dragTo(900, 180);

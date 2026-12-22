@@ -57,8 +57,9 @@
   width: var(--size-avatar-48); height: var(--size-avatar-48); flex: none;
   border-radius: var(--radius-full);
   display: inline-flex; align-items: center; justify-content: center;
-  background: var(--surface-action-tonal-default);
-  color: var(--icon-action-default);
+  background: var(--nt-ramp);   /* ★ #2703: the family tile (was the tonal disc) */
+  color: #FFFFFF;               /* sanctioned: the ink on the family ramp */
+  box-shadow: var(--nt-ramp-glow);
 }
 
 /* multi-select check circle (trailing) — contacts-shell.css recipe, verbatim */

@@ -718,9 +718,9 @@
   --text-info-inverse: var(--info-300);
   /* #244: LINK role (Damir: the new blue is for "links and similar") — its own
      token so links stop riding text-action (brand) and can diverge from it.
-     info-600 on light = 6.3:1. */
-  --text-link: var(--info-600);
-  --text-link-hover: var(--info-700);
+     ★ #2703 (his pick of 2026-12-21): the family's indigo; it was info-600 / info-700, an old teal. */
+  --text-link: #3A4BBF;
+  --text-link-hover: #2B3999;
   /* ★★ #591 (round-2 review, MEASURED — LIGHT ONLY; the dark value at the bottom of this
      file is untouched): this was `--success-600`, and against `--surface-success-inverse`
      (--success-100 #c9dacb) it measures 4.28:1. `.c-badge` is label-xs, 12px bold — normal
@@ -1115,9 +1115,10 @@
   --text-accent: var(--accent-300);
   --text-info: var(--info-300);
   --text-info-inverse: var(--info-800);
-  /* #244: link role, dark — light blue on dark surfaces (9.1:1 on screen). */
-  --text-link: var(--info-300);
-  --text-link-hover: var(--info-200);
+  /* #244: link role, dark — light blue on dark surfaces (9.1:1 on screen).
+     ★ #2703: the family's indigo (was info-300 / info-200). */
+  --text-link: #A9B8FF;
+  --text-link-hover: #CDD6FF;
   --text-success: var(--success-400);
   --text-amount-positive: var(--text-success);        /* ★ #1048: dark was already clear (success-400 on the dark list) */
   --outline-amount-positive: var(--outline-success-inverse);
@@ -1750,6 +1751,10 @@
      ⚠ Superseded: #231F20 @5% (same day) ← #123b47 @7% (E1c) ← #181a20 (N81). */
   --chat-pattern-ink-mist: #2A3140;   /* the Mist ground's own ink — the flat preview tile resets to it */
   --chat-pattern-ink: var(--chat-pattern-ink-mist);   /* ★★ #1002 (D-09, Damir 2026-09-28): a neutral slate ink on the MIST ground (#ECEEF1); the brand-gradient ground carries its own ink (#3A2F66, the gradient block below). Was #051C8E — Session J (#744/A14, Damir 2026-09-02: "Light mode pattern: 051C8E at 6% opacity") — a deep brand blue on the #E4EAF3 ground. Reversal = #83058E (Session I k2 magenta); before that #061663 (AUG) */
+  /* ★ #2702: the canvas's own three colours for the pattern (chat-pattern.css paints them through the mask: Dunes in both
+     themes, Contours and Waves in dark only). In dark each canvas also has the two colours of the corner glow, and the
+     strength of Dunes on it (the incoming bubble stays clear of the brightest fold). One line pair per canvas below. */
+  --chat-paint: linear-gradient(165deg, #3A5BD9 5%, #7A5BE0 55%, #3A8FD0 100%);
   /* The per-theme alpha LADDER. The stored preference is a LEVEL (0/1/2), not an
      alpha — so the theme picks the number and the JS does no derivation at all.
      ★ That is the point: the old code multiplied the stored light value by 0.36 for
@@ -2451,6 +2456,7 @@
 /* ★ photo1b (#1644, Damir's pick "Calmer 1" of the chat-backgrounds proposal): less colour, the same hue — every colour line of this rule is the picked step. Was (S20 values): ground #CCD0EC/#D0C9EB/#D5C3EB · ink #3A2F66 · Auto sent #6145D6 · card #EFECFB · gap #B6B6E4 · alpha 0.1024 (the :root default). */
 :root:not([data-theme='dark'])[data-chat-ground='gradient'],
 :root:not([data-theme='dark']) [data-chat-ground='gradient'] {
+  --chat-paint: linear-gradient(165deg, #5A3FD0 5%, #9A3FC8 55%, #4A58DC 100%);
   /* ★★ Damir 2026-08-30 gave the base as
        linear-gradient(289deg, #94D2E3 0%, #ADAEE8 92.62%)
      and asked for stops to be added. HIS ANGLE AND HIS END POSITION ARE UNCHANGED —
@@ -2499,6 +2505,7 @@
 /* ★ photo1b (#1644, Damir's pick "Calmer 2" of the chat-backgrounds proposal): less colour, the same hue — every colour line of this rule is the picked step. Was (S20 values): ground #D6EBC6/#D2EDA8/#CFE9BD · ink #2F5A1E · Auto sent #0E7A55 · card #E7F2EE · gap #B8D4AB · alpha 0.1024 (the :root default). */
 :root:not([data-theme='dark'])[data-chat-ground='green'],
 :root:not([data-theme='dark']) [data-chat-ground='green'] {
+  --chat-paint: linear-gradient(165deg, #1F7A4A 5%, #2F8A4A 55%, #168A80 100%);
   --gradient-chat: linear-gradient(160deg, #DAE9CF 0%, #D6EABA 45%, #D4E6C8 100%), var(--chat-canvas-base);   /* ★ photo1b (#1644 Calmer 2): was linear-gradient(160deg, #D6EBC6 0%, #D2EDA8 45%, #CFE9BD 100%). */
   --chat-pattern-ink: #3A572F;
   --chat-pattern-alpha-1: 0.08192;   /* ★ photo1b (#1644 Calmer 2): the pattern follows the step (was the light default 0.1024) */
@@ -2519,6 +2526,7 @@
 /* ★ photo1b (#1644, Damir's pick "Calmer 1" of the chat-backgrounds proposal): less colour, the same hue — every colour line of this rule is the picked step. Was (S20 values): ground #C9DDF2/#C5D6F1/#C2CFEE · ink #1E3A66 · Auto sent #3050BD · card #EAEEF8 · gap #ADC1E9 · alpha 0.1024 (the :root default). */
 :root:not([data-theme='dark'])[data-chat-ground='blue'],
 :root:not([data-theme='dark']) [data-chat-ground='blue'] {
+  --chat-paint: linear-gradient(165deg, #2458C8 5%, #5A48D0 55%, #1F86B8 100%);
   --gradient-chat: linear-gradient(180deg, #CCDDEE 0%, #C7D6ED 50%, #C4CFE9 100%), var(--chat-canvas-base);   /* ★ photo1b (#1644 Calmer 1): was linear-gradient(180deg, #C9DDF2 0%, #C5D6F1 50%, #C2CFEE 100%). */
   --chat-pattern-ink: #233B60;
   --chat-pattern-alpha-1: 0.09216;   /* ★ photo1b (#1644 Calmer 1): the pattern follows the step (was the light default 0.1024) */
@@ -2540,6 +2548,7 @@
 :root:not([data-theme='dark']) [data-chat-ground='flat'] {
   --gradient-chat: var(--chat-canvas-base);
   --chat-pattern-ink: var(--chat-pattern-ink-mist);   /* ★ #1002: the brand gradient's ink must not cascade into the flat tile */
+  --chat-paint: linear-gradient(165deg, #3A5BD9 5%, #7A5BE0 55%, #3A8FD0 100%);
   --surface-bubble-sent: #2160C2;   /* ★ S17 C v3 (Damir 21:50): this canvas's OWN flat bubble (Auto) */
   --gradient-bubble-sent: #2160C2;
   --surface-card-sent: #EAF0FC;
@@ -2556,6 +2565,8 @@
 /* ★ photo1b (#1644, Damir's pick "Calmer 1" of the chat-backgrounds proposal): less colour, the same hue — every colour line of this rule is the picked step. Was (S20 values): ground #0E0433/#050422 · ink #C6CFFD · Auto sent #4B31B7 · card #261F44 · gap #212659 · bubble #1D194F · quote #06041B · alpha 0.101 (the dark default). */
 :root[data-theme='dark'][data-chat-ground='gradient'],
 :root[data-theme='dark'] [data-chat-ground='gradient'] {
+  --chat-paint: linear-gradient(165deg, #A48DFF 5%, #E08BF0 55%, #8FA4FF 100%);
+  --chat-glow-a: 120, 70, 230; --chat-glow-b: 190, 70, 200; --chat-dunes-k: 1.7;
   /* ★ S17 C v3 (Damir 21:50): FULL COVERAGE — the canvas keeps its colour over the whole chat (the fade to the plain ground made
      every dark canvas look the same). Was linear-gradient(180deg, #151B36 0%, #11142A 45%, var(--chat-canvas-base) 100%). */
   --gradient-chat: linear-gradient(160deg, #0E072E 0%, #05051E 100%), var(--chat-canvas-base);   /* ★ photo1b (#1644 Calmer 1): was linear-gradient(160deg, #0E0433 0%, #050422 100%).  ★ S20 D (#1377 option 1): one more step, every stop OKLab L × 0.85 (was #140C3B / #080928). ★ S19 option B (Damir pick, "Dark Bubble Options"): every stop OKLab L × 0.85, C kept. Was #1C1645 / #0D1030 (S17 C v3) */
@@ -2580,6 +2591,8 @@
 /* ★ photo1b (#1644, Damir's pick "Calmer 2" of the chat-backgrounds proposal): less colour, the same hue — every colour line of this rule is the picked step. Was (S20 values): ground #001A12/#020D0A · ink #BFE8CB · Auto sent #11603F · card #172B26 · gap #1B3243 · bubble #0B2920 · quote #02100B · alpha 0.101 (the dark default). */
 :root[data-theme='dark'][data-chat-ground='green'],
 :root[data-theme='dark'] [data-chat-ground='green'] {
+  --chat-paint: linear-gradient(165deg, #7FE0A4 5%, #7FF0CC 55%, #6FC8E8 100%);
+  --chat-glow-a: 20, 130, 84; --chat-glow-b: 20, 120, 120; --chat-dunes-k: 1.15;
   --gradient-chat: linear-gradient(160deg, #071913 0%, #040C0A 100%), var(--chat-canvas-base);   /* ★ photo1b (#1644 Calmer 2): was linear-gradient(160deg, #001A12 0%, #020D0A 100%).  ★ S20 D (#1377 option 1): L × 0.85 again (was #05221A / #05130F). ★ S19 option B: L × 0.85 (was #0F2C23 / #0B1A16). ★ S17 C v3: full coverage (was 180deg #11231A → #0E1A14 → the canvas) */
   --chat-pattern-ink: #C8E4D0;
   --chat-pattern-alpha-1: 0.0808;   /* ★ photo1b (#1644 Calmer 2): the pattern follows the step (was the dark default 0.101) */
@@ -2597,6 +2610,8 @@
 /* ★ photo1b (#1644, Damir's pick "Calmer 2" of the chat-backgrounds proposal): less colour, the same hue — every colour line of this rule is the picked step. Was (S20 values): ground #021135/#020721 · ink #C2DDFB · Auto sent #2D48A3 · card #1E253E · gap #1C2C5A · bubble #0C1F4B · quote #02071C · alpha 0.101 (the dark default). */
 :root[data-theme='dark'][data-chat-ground='blue'],
 :root[data-theme='dark'] [data-chat-ground='blue'] {
+  --chat-paint: linear-gradient(165deg, #86A8FF 5%, #A994FF 55%, #6FD0EE 100%);
+  --chat-glow-a: 44, 92, 220; --chat-glow-b: 96, 80, 230; --chat-dunes-k: 1.5;
   --gradient-chat: linear-gradient(160deg, #07132B 0%, #04091A 100%), var(--chat-canvas-base);   /* ★ photo1b (#1644 Calmer 2): was linear-gradient(160deg, #021135 0%, #020721 100%).  ★ S20 D (#1377 option 1): L × 0.85 again (was #06193E / #050D28). ★ S19 option B: L × 0.85 (was #0F2349 / #0A1430). ★ S17 C v3: full coverage (was 180deg #0D2238 → #0C1828 → the canvas) */
   --chat-pattern-ink: #C9DCF1;
   --chat-pattern-alpha-1: 0.0808;   /* ★ photo1b (#1644 Calmer 2): the pattern follows the step (was the dark default 0.101) */
@@ -2656,6 +2671,8 @@
    1.25 · 12.8 · 4.7 — Dusk 1.18 / 1.25 · 13.4 · 4.9 — Ocean 1.19 / 1.32 · 12.5 · 4.7 (pins-s20g/c-n1). */
 :root[data-theme='dark'][data-chat-ground='flat'],
 :root[data-theme='dark'] [data-chat-ground='flat'] {
+  --chat-paint: linear-gradient(165deg, #7EA2FF 5%, #A58BFF 55%, #6FC3F0 100%);
+  --chat-glow-a: 58, 86, 190; --chat-glow-b: 96, 70, 190; --chat-dunes-k: 1.6;
   --gradient-chat: #0C0E10;   /* ★ photo1b (#1644): back to #0C0E10 (was #040607) on the chat root too.  ★ S20 D (#1377 option 1): L × 0.85 again (was #07090B). ★ S19 option B: the Mist GROUND L × 0.85 (#0C0E10 → #07090B) on the chat root too (the descendant rule above says the same); --chat-canvas-base / ink-950 stay. Was the dark block's var(--chat-canvas-base) */
   --chat-pattern-ink: #C9D0F0;   /* ★ photo1b (#1644 Calmer 2; was the dark default #C6CFFD, which other surfaces keep; Iris has its own #C8D0F7 and no tile reset exists any more) */
   --chat-pattern-alpha-1: 0.0808;   /* ★ photo1b (#1644 Calmer 2; was the dark default 0.101; desktop line = 0.06464 in the desktop rules below) */
@@ -2685,6 +2702,7 @@
 /* ★ photo1b (#1644, Damir's pick "Calmer 2" of the chat-backgrounds proposal): less colour, the same hue — every colour line of this rule is the picked step. Was (S20 values): ground #7EE0C4/#5FB4EE/#8F80F2 · Auto sent #07666B · card #E6F0F0 · gap #57A4E6 · alpha 0.192 · ring #2B47A9. */
 :root:not([data-theme='dark'])[data-chat-ground='aurora'],
 :root:not([data-theme='dark']) [data-chat-ground='aurora'] {
+  --chat-paint: linear-gradient(165deg, #FFFFFF 5%, #EAFFF6 55%, #FFFFFF 100%);
   --gradient-chat: linear-gradient(150deg, #99DAC6 0%, #7AB2DA 48%, #8F88D7 100%), var(--chat-canvas-base);   /* ★ photo1b (#1644 Calmer 2): was linear-gradient(150deg, #7EE0C4 0%, #5FB4EE 48%, #8F80F2 100%). */
   --chat-pattern-ink: #FFFFFF;
   --chat-pattern-alpha-1: 0.1536;  /* white lines on a vivid ground need more (render: .3; v3 −20 % → .24; #1351 −20 % → .192) */   /* ★ photo1b (#1644 Calmer 2): was 0.192 — the pattern follows the step. */
@@ -2702,6 +2720,8 @@
 /* ★ photo1b (#1644, Damir's pick "Calmer 2" of the chat-backgrounds proposal): less colour, the same hue — every colour line of this rule is the picked step. Was (S20 values): ground #001B18/#000F3E/#120041 · ink #FFFFFF (kept) · Auto sent #08626A · card #152B30 · gap #1A2E68 · bubble #0D2353 · quote #040E2A · alpha 0.101 (the dark default). */
 :root[data-theme='dark'][data-chat-ground='aurora'],
 :root[data-theme='dark'] [data-chat-ground='aurora'] {
+  --chat-paint: linear-gradient(165deg, #7DFFD4 5%, #7FB8FF 55%, #C79BFF 100%);
+  --chat-glow-a: 24, 160, 130; --chat-glow-b: 110, 60, 220; --chat-dunes-k: 1.05;
   --gradient-chat: linear-gradient(150deg, #081A17 0%, #051332 52%, #110A33 100%), var(--chat-canvas-base);   /* ★ photo1b (#1644 Calmer 2): was linear-gradient(150deg, #001B18 0%, #000F3E 52%, #120041 100%).  ★ S20 D (#1377 option 1): L × 0.85 again (was #002421 / #041848 / #18064D). ★ S19 option B: L × 0.85 on the S17 v3 stops (C kept). Was #072F2B / #0C2354 / #201358 (F10 A: L × 0.9, C × 0.9); before it #0A3833 / #102A62 / #261866. ★ S17 C v3 (Damir 21:50): full coverage */
   --chat-pattern-ink: #FFFFFF;
   --chat-pattern-alpha-1: 0.0808;   /* ★ photo1b (#1644 Calmer 2): the pattern follows the step (was the dark default 0.101) */
@@ -2719,6 +2739,7 @@
 /* ★ photo1b (#1644, Damir's pick "Calmer 2" of the chat-backgrounds proposal): less colour, the same hue — every colour line of this rule is the picked step. Was (S20 values): ground #FFD9C4/#E9C9FF · ink #7A3F5E · Auto sent #D02B7D · card #FAEAF2 · gap #D5BCDC · alpha 0.1024 (the :root default). */
 :root:not([data-theme='dark'])[data-chat-ground='dusk'],
 :root:not([data-theme='dark']) [data-chat-ground='dusk'] {
+  --chat-paint: linear-gradient(165deg, #D0567A 5%, #C03F78 55%, #8A48C0 100%);
   --gradient-chat: linear-gradient(160deg, #F7DCCD 0%, #E4CEF3 100%), var(--chat-canvas-base);   /* ★ photo1b (#1644 Calmer 2): was linear-gradient(160deg, #FFD9C4 0%, #E9C9FF 100%). */
   --chat-pattern-ink: #70475C;
   --chat-pattern-alpha-1: 0.08192;   /* ★ photo1b (#1644 Calmer 2): the pattern follows the step (was the light default 0.1024) */
@@ -2734,6 +2755,8 @@
 /* ★ photo1b (#1644, Damir's pick "Calmer 2" of the chat-backgrounds proposal): less colour, the same hue — every colour line of this rule is the picked step. Was (S20 values): ground #200821/#0B051B · ink #FFC9E4 · Auto sent #A62264 · card #3C1B2F · gap #2B2850 · bubble #2E193A · quote #0F0515 · alpha 0.101 (the dark default). */
 :root[data-theme='dark'][data-chat-ground='dusk'],
 :root[data-theme='dark'] [data-chat-ground='dusk'] {
+  --chat-paint: linear-gradient(165deg, #FF9CC4 5%, #FF8FB0 55%, #C79BFF 100%);
+  --chat-glow-a: 200, 60, 120; --chat-glow-b: 130, 60, 200; --chat-dunes-k: 1.5;
   --gradient-chat: linear-gradient(160deg, #1D0C1D 0%, #0A0716 100%), var(--chat-canvas-base);   /* ★ photo1b (#1644 Calmer 2): was linear-gradient(160deg, #200821 0%, #0B051B 100%).  ★ S20 D (#1377 option 1): L × 0.85 again (was #281029 / #100921). ★ S19 option B: L × 0.85 on the S17 v3 stops (C kept). Was #321933 / #161028 (F10 A); before it #3B1F3C / #1B1430. ★ S17 C v3 (Damir 21:50): full coverage */
   --chat-pattern-ink: #F5CFE1;
   --chat-pattern-alpha-1: 0.0808;   /* ★ photo1b (#1644 Calmer 2): the pattern follows the step (was the dark default 0.101) */
@@ -2751,6 +2774,7 @@
 /* ★ photo1b (#1644, Damir's pick "Calmer 2" of the chat-backgrounds proposal): less colour, the same hue — every colour line of this rule is the picked step. Was (S20 values): ground #BDEFFF/#C9D6FF · ink #0E5770 · Auto sent #0D7AA7 · card #E7F2F6 · gap #ABCBF4 · alpha 0.1024 (the :root default). */
 :root:not([data-theme='dark'])[data-chat-ground='ocean'],
 :root:not([data-theme='dark']) [data-chat-ground='ocean'] {
+  --chat-paint: linear-gradient(165deg, #1476A8 5%, #2F58C8 55%, #0F8F8A 100%);
   --gradient-chat: linear-gradient(160deg, #CAECF7 0%, #CDD7F3 100%), var(--chat-canvas-base);   /* ★ photo1b (#1644 Calmer 2): was linear-gradient(160deg, #BDEFFF 0%, #C9D6FF 100%). */
   --chat-pattern-ink: #2C5566;
   --chat-pattern-alpha-1: 0.08192;   /* ★ photo1b (#1644 Calmer 2): the pattern follows the step (was the light default 0.1024) */
@@ -2766,6 +2790,8 @@
 /* ★ photo1b (#1644, Damir's pick "Calmer 2" of the chat-backgrounds proposal): less colour, the same hue — every colour line of this rule is the picked step. Was (S20 values): ground #001C27/#010B22 · ink #A6ECFF · Auto sent #13729A · card #182F3C · gap #1A3255 · bubble #032A43 · quote #011524 · alpha 0.101 (the dark default). */
 :root[data-theme='dark'][data-chat-ground='ocean'],
 :root[data-theme='dark'] [data-chat-ground='ocean'] {
+  --chat-paint: linear-gradient(165deg, #7CD6FF 5%, #93AAFF 55%, #74ECD8 100%);
+  --chat-glow-a: 20, 130, 190; --chat-glow-b: 60, 90, 220; --chat-dunes-k: 1.2;
   --gradient-chat: linear-gradient(160deg, #091B23 0%, #040C1C 100%), var(--chat-canvas-base);   /* ★ photo1b (#1644 Calmer 2): was linear-gradient(160deg, #001C27 0%, #010B22 100%).  ★ S20 D (#1377 option 1): L × 0.85 again (was #002633 / #031129). ★ S19 option B: L × 0.85 on the S17 v3 stops (C kept). Was #08313F / #081831 (F10 A); before it #0B3A4A / #0B1D3A. ★ S17 C v3 (Damir 21:50): full coverage */
   --chat-pattern-ink: #B9E8F5;
   --chat-pattern-alpha-1: 0.0808;   /* ★ photo1b (#1644 Calmer 2): the pattern follows the step (was the dark default 0.101) */

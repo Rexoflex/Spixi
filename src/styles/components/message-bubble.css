@@ -11,7 +11,7 @@
   flex-direction: column;
   flex: 1;
   min-height: 0;
-  background: var(--gradient-chat);
+  background: var(--chat-pattern-glow, none), var(--gradient-chat);   /* ★ #2702: the glow is set for Contours and Waves in dark only (chat-pattern.css) */
   overflow: hidden;
 }
 .c-chat-canvas::before {
@@ -218,6 +218,9 @@ button.c-bubble__sender {
   font-family: var(--font-secondary);
   font-weight: var(--font-weight-semibold); /* bold label-xs reads oversized inside a bubble */
 }
+/* ★ #2703: the chip in the family's indigo (it was the teal of `info`); over badge.css, which loads after this sheet: (0,4,0) */
+.c-bubble__sender .c-badge.c-bubble__role[data-type] { background: #E8ECFB; color: #3A4BBF; }   /* sanctioned: the pair of the inline-code chip (format-bar.css) */
+[data-theme="dark"] .c-bubble__sender .c-badge.c-bubble__role { background: #3A4160; color: #CDD6FF; }   /* sanctioned: as above */
 .c-bubble-row__avatar-btn {
   display: block;
   position: relative; /* hit-area extension (freeze audit: 24px avatar sub-target) */
@@ -676,6 +679,36 @@ button.c-bubble__linkpreview { cursor: pointer; -webkit-tap-highlight-color: tra
 [data-theme="dark"] .c-bubble__sender[data-idhue="9"], [data-theme="dark"] .c-bubble__reply[data-idhue="9"] { --sender-label-l: 76%; --reply-label-l: 69%; } /* 4.63 · 4.54 (r4: quote ink-600) (64 → 65: ink-750) */
 [data-theme="dark"] .c-bubble__sender[data-idhue="10"], [data-theme="dark"] .c-bubble__reply[data-idhue="10"] { --sender-label-l: 73%; --reply-label-l: 66%; } /* 4.64 · 4.65 (r4: quote ink-600) */
 [data-theme="dark"] .c-bubble__sender[data-idhue="11"], [data-theme="dark"] .c-bubble__reply[data-idhue="11"] { --sender-label-l: 74%; --reply-label-l: 67%; } /* 4.64 · 4.57 (r4: quote ink-600) (61 → 62: ink-750) */
+
+/* ★★ #2703 (his pick of 2026-12-21, "Names in groups"): the name of a person in TWO tones of the person's own colour, bold,
+   like the avatar. Every tone holds ≥ 4.55 : 1 on the light bubble and ≥ 5.9 : 1 on the dark one (pins-artbatch2/c-small).
+   In light a name on the CANVAS (above a file, above a big emoji) keeps its own darker colour above. An engine without
+   background-clip: text shows the first tone. */
+/* sanctioned-block: the two tones of the twelve identity hues, light a b · dark a b */
+.c-bubble__sender[data-idhue] { font-weight: var(--font-weight-bold); letter-spacing: -.1px; }
+.c-bubble__sender[data-idhue="0"] { --name-la: #DE275A; --name-lb: #D34303; --name-da: #FF8386; --name-db: #FE895A; }
+.c-bubble__sender[data-idhue="1"] { --name-la: #D34303; --name-lb: #B26108; --name-da: #FD8A56; --name-db: #F3950B; }
+.c-bubble__sender[data-idhue="2"] { --name-la: #B95B08; --name-lb: #9C6B0D; --name-da: #F3950B; --name-db: #D5A713; }
+.c-bubble__sender[data-idhue="3"] { --name-la: #148807; --name-lb: #59800B; --name-da: #6FC74D; --name-db: #A5BB16; }
+.c-bubble__sender[data-idhue="4"] { --name-la: #0E8754; --name-lb: #148807; --name-da: #03CE82; --name-db: #69C853; }
+.c-bubble__sender[data-idhue="5"] { --name-la: #08837A; --name-lb: #068665; --name-da: #0FC8BA; --name-db: #05CC97; }
+.c-bubble__sender[data-idhue="6"] { --name-la: #117CAD; --name-lb: #098193; --name-da: #0BBEF5; --name-db: #18C4D3; }
+.c-bubble__sender[data-idhue="7"] { --name-la: #296DF5; --name-lb: #0B7BB9; --name-da: #82ADFD; --name-db: #3EBAFE; }
+.c-bubble__sender[data-idhue="8"] { --name-la: #8357ED; --name-lb: #5366F7; --name-da: #B998FD; --name-db: #97A7FD; }
+.c-bubble__sender[data-idhue="9"] { --name-la: #AF45CE; --name-lb: #8F52E7; --name-da: #E283F1; --name-db: #BD96FE; }
+.c-bubble__sender[data-idhue="10"] { --name-la: #D52F8C; --name-lb: #BF3CB8; --name-da: #FE7BB3; --name-db: #EE7EE0; }
+.c-bubble__sender[data-idhue="11"] { --name-la: #DD2765; --name-lb: #D52F8C; --name-da: #FD8295; --name-db: #FF78BE; }
+.c-bubble:not([data-emoji-only]) .c-bubble__sender[data-idhue] { --name-a: var(--name-la); --name-b: var(--name-lb); }
+[data-theme="dark"] .c-bubble-row .c-bubble__sender[data-idhue] { --name-a: var(--name-da); --name-b: var(--name-db); }
+.c-bubble:not([data-emoji-only]) .c-bubble__sender[data-idhue],
+[data-theme="dark"] .c-bubble-row .c-bubble__sender[data-idhue] { color: var(--name-a); text-decoration-color: var(--name-a); }
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .c-bubble:not([data-emoji-only]) .c-bubble__sender[data-idhue],
+  [data-theme="dark"] .c-bubble-row .c-bubble__sender[data-idhue] { background: linear-gradient(95deg, var(--name-a), var(--name-b)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .c-bubble__sender[data-idhue]:not([data-has-role]) { width: fit-content; max-width: 100%; }   /* the two tones run over the name, not over the row */
+  .c-bubble__sender[data-idhue] > * { -webkit-text-fill-color: currentColor; }   /* the Owner chip */
+  @media (forced-colors: active) { .c-bubble-row .c-bubble__sender[data-idhue][data-idhue] { background: none; -webkit-text-fill-color: currentColor; } }
+}
 
 /* ★ #1010 (10b): a LIVE tick change fades in (160ms) instead of snapping — setMessageStatus
    adds the class only outside the load burst. Reduced motion: no animation. */

@@ -649,8 +649,8 @@ function buildWelcome(st) {
     },
     {
       /* ★ #1425: "post-quantum" supersedes #702 for the welcome only (the rsa2 gap is recorded); no server line (#703) */
-      title: strings.slide2Title2 || 'Private by design.',
-      copy: strings.slide2Copy2 || 'Post-quantum encrypted on your device and sent peer to peer. Only the person you write to can read it.',
+      title: strings.slide2Title3 || 'Encrypted. Only they can read it.',
+      copy: strings.slide2Copy3 || 'Post-quantum encrypted on your device and sent peer to peer.',
     },
     {
       /* ★ ON-1 Part D (store wording rule): say IXI, never "money", and promise no

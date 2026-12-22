@@ -1050,5 +1050,8 @@
   "momentAddrHelpBody": "Spixi non usa numeri di telefono. Le persone ti aggiungono con il tuo indirizzo Ixian. Condividilo o fai scansionare il tuo codice QR. Lo trovi in “Il mio indirizzo”.",
   "qrAmountUnread": "Non è stato possibile leggere l’importo di questo codice QR. Inserisci tu l’importo.",
   "addAgainLine": "Usalo quando i messaggi con {name} non arrivano.",
-  "openFailedLine": "Non è stato possibile aprire un messaggio."
+  "openFailedLine": "Non è stato possibile aprire un messaggio.",
+  "slide2Title3": "Crittografato. Può leggerlo solo l'altra persona.",
+  "slide2Copy3": "Crittografia post-quantistica sul tuo dispositivo e invio peer to peer.",
+  "patternDunes": "Dune"
 }

@@ -1042,5 +1042,8 @@
   "momentAddrHelpBody": "Spixi nenaudoja telefono numerių. Žmonės jus prideda pagal jūsų Ixian adresą. Pasidalykite juo arba leiskite nuskaityti jūsų QR kodą. Jį rasite skiltyje „Mano adresas“.",
   "qrAmountUnread": "Nepavyko nuskaityti šio QR kodo sumos. Įveskite sumą patys.",
   "addAgainLine": "Naudokite tai, kai žinutės su {name} nepasiekia.",
-  "openFailedLine": "Žinutės atidaryti nepavyko."
+  "openFailedLine": "Žinutės atidaryti nepavyko.",
+  "slide2Title3": "Užšifruota. Perskaityti gali tik gavėjas.",
+  "slide2Copy3": "Postkvantiškai užšifruojama jūsų įrenginyje ir siunčiama tiesiogiai.",
+  "patternDunes": "Kopos"
 }

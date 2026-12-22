@@ -128,7 +128,8 @@ export default async function (h) {
     /* (8) */
     inp.blur(); r8.blur0 = n() === 0;
     inp.focus(); fire(inp, 'pointerdown'); fire(d, 'pointerup'); r8.never2 = n() === 3;
-    d.querySelector('.c-composer').remove(); fire(d, 'selectionchange'); r8.gone = n() === 0;
+    fire(inp, 'compositionstart'); d.querySelector('.c-composer').remove(); fire(d, 'selectionchange');   // gone in the middle of a composition
+    r8.gone = n() === 0;
     ok(all(r8), '★ artbatch2 (8): the format bar listens on the document only while the field has the focus — three listeners, never twice, none after a blur, none after the composer is gone' + rep(r8));
     r3.noErr = K.noErr(t.s.errs);
     t.close(); t = await open(false);

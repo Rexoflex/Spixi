@@ -20,7 +20,7 @@ const BREAKS = [
   { id: 'f2-above-again', pin: A, file: FC, find: '  order: 1;   /* after', to: '  position: absolute; bottom: calc(100% + 2px); order: 1;   /* after', red: ['(3)'], key: 'phoneUnder' },
   { id: 'f3-desktop-order', pin: A, file: FC, find: ':root[data-desktop] .c-fmtbar { order: -1; margin-block-start: 0; }', to: '', red: ['(3)'], key: 'desktopAbove' },
   { id: 'f4-phone-order', pin: A, file: FC, find: '  order: 1;   /* after', to: '  order: -1;   /* after', red: ['(3)'], key: 'phoneUnder' },
-  { id: 'f5-ime', pin: A, file: FB, find: 'if (composing || held) return;', to: 'if (held) return;', red: ['(2)'], key: 'noOpen' },
+  { id: 'f5-ime', pin: A, file: FB, find: 'if (composing || held) return;', to: 'if (held) return;', red: ['(2)'], also: ['(4)', '(5)', '(6)'], key: 'noOpen' },
   { id: 'f6-held', pin: A, file: FB, find: 'if (composing || held) return;', to: 'if (composing) return;', red: ['(6)'], key: 'held' },
   { id: 'f7-editing', pin: A, file: FB, find: '    if (editing) return;\n', to: '', red: ['(5)'], key: 'steady' },
   { id: 'f8-listeners', pin: A, file: FB, find: "input.addEventListener('blur', () => { if (!held) hear(false); });", to: '', red: ['(8)'], key: 'blur0' },

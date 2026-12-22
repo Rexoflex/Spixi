@@ -228,7 +228,7 @@ sets its session doc to "Waiting on someone".
   (`…/actions/runs/<id>/jobs`, from Damir's PC shell or the skill `read-github-actions-in-browser`), never from a
   cached page (L162). Full job logs need a signed-in browser.
 - **Nothing is scheduled:** a nightly task for the top Ready item (#1504) is possible in the delivery mode and not set
-  up — Damir says when; the tasks "Spixi CI watch" (#1741) and "Mission Control daily sync" (since 2026-12-07) are off.
+  up — Damir says when; the task "Spixi CI watch" (#1741) is off; "Mission Control daily sync" is off for good (ruling 2552).
 - **Approvals:** an unattended run stops at any action that needs approval: keep to actions that need none.
 - **Skills:** where a skill and the repo disagree, the repo text wins.
 

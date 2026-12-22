@@ -723,7 +723,7 @@
       const st = localStorage.getItem(CHAT_PREFS.patternStyle);
       // ★ #835: 'triangles', 'lineart', 'doodles' and 'flow' are all retired and
       // deliberately absent here, so any of them falls through to the default above.
-      if (st === 'contours' || st === 'rings') patternStyle = st;   // ★ S17 C (#1335): + the rings   // ★ #997: a stored 'matrix' falls through
+      if (st === 'contours' || st === 'rings' || st === 'dunes') patternStyle = st;   // ★ S17 C (#1335): + the rings · ★ #2702: + dunes   // ★ #997: a stored 'matrix' falls through
       const gr = localStorage.getItem(CHAT_PREFS.ground);
       /* ★ Session J (Damir, Windows: "sometimes it shows the gradient selected but doesn't have it
          applied"): this line only ever set 'gradient'. Since Session I the DEFAULT is 'gradient',

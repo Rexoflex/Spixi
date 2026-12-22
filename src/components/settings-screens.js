@@ -61,6 +61,7 @@ export const PATTERN_STYLES = [
      the render (None · Contours · Waves, Damir 19:49 "that's what we want") */
   { id: 'rings', key: 'patternRings', label: 'Contours' },
   { id: 'contours', key: 'patternStyleContours', label: 'Waves' },
+  { id: 'dunes', key: 'patternDunes', label: 'Dunes' },   // ★ #2702 (ruling 2682 (3)): a choice, NOT the default; every #690 ladder admits it
 ];/* ★ N81 (#422) — THREE levels, and the value is a LEVEL INDEX, not an alpha.
  *
  * Damir's dial: off, the new default, and one stronger step at 0.1. The change
@@ -194,6 +195,7 @@ export const PATTERN_SWATCH_BOOST = 6;
 const PATTERN_SWATCH_BOOSTS = {
   /* ★ S17 C (#1335): the rings tile carries more ink than the waves tile — one step softer in the tiles */
   rings: 4.5,
+  dunes: 3,   // ★ #2702: wide folds, not lines
   /* ★ #835: the `doodles: 3` override retired with its style. It existed because ONE
      multiplier cannot balance two artworks with different ink coverage — dense doodle line
      art against the matrix's scattered dots. With a single tile left there is nothing to
@@ -518,7 +520,7 @@ export const TEXT_SIZE_PX = { min: 12, max: 22, base: 16 };
 
 export function createChatAppearance({
   patternOpacity = 1,             // ★ N81 (#422): a LEVEL index (0/1), not an alpha
-  patternStyle = 'contours',     // ★ S17 C: 'contours' ("Waves") | 'rings' ("Contours")
+  patternStyle = 'contours',     // ★ S17 C: 'contours' ("Waves") | 'rings' ("Contours") | 'dunes'
   chatGround = 'flat',           // ★ S17 C: flat (Mist) · gradient (Iris) · blue (Spixi) · green (Meadow) · aurora · dusk · ocean
   textScale = 1,
   sentColour = 'auto',           // ★ S17 C (#1334): 'auto' | a BUBBLE_COLOURS id

@@ -761,3 +761,26 @@ button.c-chat-info__hero-addr:active { background: var(--surface-interactive-pre
 /* ★ Session Y: `__shared` is a grouped section (label outside, list in the card) */
 .c-chat-info__shared-list { display: flex; flex-direction: column; }
 .c-chat-info__shared-row:disabled { cursor: default; }
+
+/* the cards and the action tiles in the glass of the Account groups (settings-shell.css), on the ground of Account; the tokens
+   carry the strength. The answer of a row and of a tile (--nt-hover / --nt-pressed) is one step up in dark, because the glass is
+   lighter than the flat card was. The ring of the photo badge and of the online dot follow the ground. */
+.c-chat-info { --surface-screen: var(--surface-settings-ground); }
+.c-chat-info__hero { --surface-interactive-hover: var(--nt-ground-hover); --surface-interactive-pressed: var(--nt-ground-pressed); }
+.c-chat-info__card, .c-chat-info__qa {
+  --surface-card: var(--nt-surface);
+  --surface-card-hover: var(--nt-hover);
+  --surface-card-pressed: var(--nt-pressed);
+  --outline-on-card: var(--nt-line);
+  border-radius: var(--radius-16);
+  background: radial-gradient(420px 190px at 0 0, var(--nt-half-a), transparent), radial-gradient(400px 190px at 100% 100%, var(--nt-half-b), transparent), var(--nt-surface);
+  box-shadow: inset 0 1px 0 var(--nt-top), var(--nt-shadow);
+}
+/* a field takes the grey of a field in an Account group (white on white would be lost) */
+.c-chat-info__card { --surface-input: var(--surface-input-on-settings-card); }
+/* with a mouse a pressed payment row adds a wash to its hover; a touch press (also with reduced motion) keeps the full wash */
+@media (hover: hover) and (pointer: fine) { .c-chat-info__card { --surface-press-row-hover: var(--nt-press-row-hover); } }
+/* a tile is small: the lights get its size (as on the app tile) */
+.c-chat-info__qa { background-image: radial-gradient(150px 80px at 0 0, var(--nt-half-a), transparent), radial-gradient(150px 80px at 100% 100%, var(--nt-half-b), transparent); }
+@media (hover: hover) and (pointer: fine) { .c-chat-info__qa:hover { background: var(--surface-card-hover); } }
+.c-chat-info__qa:active { background: var(--surface-card-pressed); }

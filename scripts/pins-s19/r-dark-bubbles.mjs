@@ -150,7 +150,7 @@ export default async function (h) {
       if (!(t.patternVsA >= (g === 'flat' ? 0.97 : 0.75) && t.patternVsA <= 1.15)) fail.pattern.push(name + ':' + t.patternVsA + '@' + alpha);
       table[name] = t;
     }
-    r.canvas = Object.keys(table).length === 7 && fail.canvas.length === 0 && new Set(Object.values(table).map((t) => t.bubble.toUpperCase())).size === 1 && table.Mist.bubble.toUpperCase() === '#262A32';   // ★ artbuild (ruling 2600): one bubble (was .size === 7)
+    r.canvas = Object.keys(table).length === 7 && fail.canvas.length === 0 && new Set(Object.values(table).map((t) => t.bubble.toUpperCase())).size === 1 && table.Mist.bubble.toUpperCase() === '#1D2026';   // ★ artbuild (ruling 2600): one bubble (was .size === 7)
     r.quote = fail.quote.length === 0;
     r.names = fail.names.length === 0;
     r.pill = fail.pill.length === 0;
@@ -173,7 +173,7 @@ export default async function (h) {
   } catch (e) { r.threw = e.message; }
   finally { try { W.close(); } catch (e) { /* */ } }
   const c = (k, m, extra) => ok(r[k] === true, m + ' — ' + JSON.stringify(r[k] === true ? (extra || { [k]: true }) : { [k]: r[k], threw: r.threw, fail, table }));
-  c('canvas', '★ S19 F10 (#1371) → option B (re-based): DARK — all 7 canvases have the SAME received bubble #262A32 (artbuild, ruling 2600; was one per canvas), lighter than every stop of its painted ground (Mist #040607) and ≥ 1.15 : 1 against each (S20G N-1; was ≥ 1.25, ≥ 1.2); text ≥ 7, meta + link ≥ 4.5 (computed)', { table: Object.fromEntries(Object.entries(table).map(([k, t]) => [k, [t.bubble, t.vsStops, t.text]])) });
+  c('canvas', '★ S19 F10 (#1371) → option B (re-based): DARK — all 7 canvases have the SAME received bubble #1D2026 (artbatch3; was one per canvas), lighter than every stop of its painted ground (Mist #040607) and ≥ 1.15 : 1 against each (S20G N-1; was ≥ 1.25, ≥ 1.2); text ≥ 7, meta + link ≥ 4.5 (computed)', { table: Object.fromEntries(Object.entries(table).map(([k, t]) => [k, [t.bubble, t.vsStops, t.text]])) });
   c('quote', '★ S19 F10 → option B: the reply quote is one step DARKER than each canvas bubble (1.2 ≤ r < 1.3; B = 1.25); its text and all 12 identity-hue quote labels ≥ 4.5 : 1', { quote: Object.fromEntries(Object.entries(table).map(([k, t]) => [k, t.quote])) });
   c('names', '★ S19 F10: the 12 identity-hue sender names (and the no-hue fallback) hold ≥ 4.5 : 1 on every dark canvas bubble');
   c('pill', '★ S19 F10 → #46 S19 M1 (re-based): the dark composer pill stays NEUTRAL — ink-750 #1E2023 on all 7 canvases, not the canvas bubble (was "follows the bubble", #1166)');

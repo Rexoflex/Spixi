@@ -40,7 +40,7 @@ const BREAKS = [
   { id: 'p7-address', pin: B, file: GEN, find: '<defs>${defs}</defs>', to: '<defs>${defs}<image href="https://example.org/a.png"/></defs>', red: ['(P3)'], key: 'closed' },
   { id: 'p8-dunes-glow', pin: B, file: GEN, find: '  --chat-pattern-k: var(--chat-dunes-k);   /* per canvas in dark */\n', to: '  --chat-pattern-k: var(--chat-dunes-k);\n  --chat-pattern-glow: radial-gradient(#fff, #000);\n', red: ['(P4)'], key: 'all' },
   { id: 'p9-glow-constant', pin: B, file: GEN, find: 'min(1, calc(var(--chat-pattern-opacity) * 100))', to: '1', red: ['(P4)'], key: 'glowOff' },
-  { id: 'p11-glow-colour', pin: B, file: TK, find: '--chat-glow-a: 24, 160, 130; --chat-glow-b: 110, 60, 220; ', to: '', red: ['(P4)'], key: 'all' },
+  { id: 'p11-glow-colour', pin: B, file: TK, find: '--chat-glow-a: 1, 35, 26; --chat-glow-b: 21, 7, 51; ', to: '', red: ['(P4)'], key: 'all' },
   { id: 'p10-dunes-strong', pin: B, file: TK, find: '--chat-dunes-k: 1.05;', to: '--chat-dunes-k: 1.9;', red: ['(P5)'] },
   /* the small pieces */
   { id: 's1-name-tone', pin: C, file: MB, find: '--name-la: #D34303;', to: '--name-la: #E8733F;', red: ['(S1)'], key: 'light' },

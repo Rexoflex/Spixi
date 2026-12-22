@@ -35690,8 +35690,8 @@ console.log('★ Session Y — contact details, the premium pass (#873/#875/#876
      && /\.c-chat-info__qa:hover \{ background: var\(--surface-card-hover\); \}/.test(css)
      && /\.c-chat-info__qa:active \{ background: var\(--surface-card-pressed\); \}/.test(css),
     '★ #876 (css): a tile is ≥ 64 tall, radius 12 on --surface-card, and hover/pressed read the NEW card pair (one visible step, the #870 property on the screen ramp)');
-  ok(!/--elevation-1/.test(css) && !/--radius-16/.test(css),
-    '★ #875 P3/P8 (css): no --elevation-1 and no radius-16 anywhere in the sheet — ONE radius (12) on the screen, no cards float');
+  ok(!/--elevation-1/.test(css) && (css.match(/--radius-16/g) || []).length === 1 && /\.c-chat-info__card, \.c-chat-info__qa \{[^}]*border-radius: var\(--radius-16\);/.test(css),
+    '★ #875 P3/P8 (css): no --elevation-1; ONE radius for the cards and the tiles: 16, the Account group (artbatch3, was 12)');
   /* ★ Session Z (#884 ⑤): re-based in BOTH halves — the hairline reads the ROLE
      `--outline-on-card` now (light neutral-200 / dark neutral-600), and NO neutral step is
      spelled on a hairline in this sheet any more (a step is right on one card only). */
@@ -39106,7 +39106,7 @@ console.log('★★ #1028+ — the overnight finalization');
          (was #1C1645 → #0D1030, gap #2A3165); the flat descendant paints the B Mist ground #07090B (was var(--chat-canvas-base)).
          ★ S17 C v3 RE-BASE (Damir 21:50): the dark Iris is FULL COVERAGE now (#1C1645 → #0D1030, no fade to the canvas) with its own
          ink, gap and flat bubble — the #1066 fade (#151B36 → #11142A → the canvas, gap #273259) is the superseded value */
-      ok(/:root\[data-theme='dark'\]\[data-chat-ground='gradient'\],\s*:root\[data-theme='dark'\] \[data-chat-ground='gradient'\] \{\s*--gradient-chat: linear-gradient\(160deg, #0E072E 0%, #05051E 100%\), var\(--chat-canvas-base\);\s*--chat-pattern-ink: #C8D0F7;\s*--chat-pattern-alpha-1: 0\.0909;\s*--surface-select-row-gap: #212756;\s*--surface-bubble-sent: #4B30B7;/.test(tk66)   /* ★ artbuild (ruling 2600): the sent bubble #4A3AA8 → #4B30B7 */   /* ★ photo1b (#1644 Calmer 1 RE-BASE): was #0E0433 → #050422 · ink #C6CFFD · gap #212659 · sent #4B31B7 (+ the own alpha line 0.0909) */
+      ok(/:root\[data-theme='dark'\]\[data-chat-ground='gradient'\],\s*:root\[data-theme='dark'\] \[data-chat-ground='gradient'\] \{\s*--gradient-chat: linear-gradient\(160deg, #090817 0%, #04040E 100%\), var\(--chat-canvas-base\);\s*--chat-pattern-ink: #C8D0F7;\s*--chat-pattern-alpha-1: 0\.0909;\s*--surface-select-row-gap: #1F2747;\s*--surface-bubble-sent: #4B30B7;/.test(tk66)   /* ★ artbuild (ruling 2600): the sent bubble #4A3AA8 → #4B30B7 */   /* ★ photo1b (#1644 Calmer 1 RE-BASE): was #0E0433 → #050422 · ink #C6CFFD · gap #212659 · sent #4B31B7 (+ the own alpha line 0.0909) */
          /* ★ S17 C RE-BASE (#1334): the #1066 r2 dark "top stop" dot face is RETIRED — a 92 × 124 mini chat shows the whole ramp */
          && !/\.c-settings-appearance__dot-face\[data-chat-ground='gradient'\] \{/.test(stripCssComments(readFileSync(join(root, 'src/styles/components/settings-screens.css'), 'utf8')))
          && /:root\[data-theme='dark'\] \[data-chat-ground='flat'\] \{\s*--gradient-chat: #0C0E10;\s*--surface-bubble-sent: #1C4A95;/.test(tk66)   /* ★ artbuild: #2D4D81 → #1C4A95 */   /* ★ photo1b (#1644 RE-BASE): dark Mist ground #040607 → #0C0E10, sent #1A4A96 → #2D4D81 (Calmer 2) */   /* re-based by S20 R (#1377 D): #07090B → #040607; the Iris above #140C3B / #080928 gap #252B5F → #0E0433 / #050422 gap #212659 */   /* ★ S19 option B RE-BASE: the flat descendant = the B Mist ground #07090B (was var(--chat-canvas-base)). ★ S17 C v3: + the flat tile's own bubble (no other canvas's colour leaks into it) */
@@ -39463,6 +39463,7 @@ console.log('★★ #1028+ — the overnight finalization');
     const remapped = new Map([...remapBlock.matchAll(/(--[\w-]+): var\((--[\w-]+)\);/g)].map((m) => [m[1], m[2]]));
     const sheetDark = resolveTok('dark', '--surface-sheet');
     const ALLOW = {
+      '--nt-ground-hover': 'the hover of the address line on the ground of Chat info — never inside a sheet',   // artbatch3
       '--surface-sheet': 'the ground itself',
       '--surface-bubble-received': 'a chat bubble — never inside a sheet',
       '--surface-composer-pill': 'the composer — never inside a sheet',
@@ -40430,7 +40431,7 @@ console.log('#1080 — walk #1074–#1078 fix round');
     const ladder = /const CHAT_GROUND_IDS = \['flat', 'gradient', 'green', 'blue', 'aurora', 'dusk', 'ocean'\];/.test(stripCode(ch)) && /if \(CHAT_GROUND_IDS\.indexOf\(gr\) < 0\) gr = 'flat';/.test(stripCode(ch));
     const third = /if \(\['flat', 'gradient', 'green', 'blue', 'aurora', 'dusk', 'ocean'\]\.indexOf\(gr\) >= 0\) chatGround = gr;/.test(st);
     const lightRule = /:root:not\(\[data-theme='dark'\]\)\[data-chat-ground='green'\],\s*:root:not\(\[data-theme='dark'\]\) \[data-chat-ground='green'\]\s*\{/.test(tokensCss);
-    const darkRule = /:root\[data-theme='dark'\]\[data-chat-ground='green'\],\s*:root\[data-theme='dark'\] \[data-chat-ground='green'\]\s*\{[^}]*--gradient-chat: linear-gradient\(160deg, #071913 0%, #040C0A 100%\)/.test(tokensCss);   /* ★ photo1b (#1644 Calmer 2 RE-BASE): was #001A12 → #020D0A. Re-based by S20 R (#1377 D: was #05221A → #05130F) */   // ★ S8: now = the dark DG1 rule EXISTS · ★ S17 C v3 RE-BASE: full coverage · ★ S19 option B RE-BASE (Damir pick): L × 0.85 (was #0F2C23 → #0B1A16)
+    const darkRule = /:root\[data-theme='dark'\]\[data-chat-ground='green'\],\s*:root\[data-theme='dark'\] \[data-chat-ground='green'\]\s*\{[^}]*--gradient-chat: linear-gradient\(160deg, #09100D 0%, #040706 100%\)/.test(tokensCss);   /* ★ photo1b (#1644 Calmer 2 RE-BASE): was #001A12 → #020D0A. Re-based by S20 R (#1377 D: was #05221A → #05130F) */   // ★ S8: now = the dark DG1 rule EXISTS · ★ S17 C v3 RE-BASE: full coverage · ★ S19 option B RE-BASE (Damir pick): L × 0.85 (was #0F2C23 → #0B1A16)
     const extract = /groundGreenGradient: 'Meadow'/.test(rd8('scripts/extract-strings.mjs'));   // ★ S17 C RE-BASE
     /* behaviour (#46 r1): in DARK a stored 'green' shows TWO dots, none of them green, the flat one checked —
        and a tap on that flat dot still WRITES 'flat' (the stored light-only pick must stay reachable) */
@@ -42720,6 +42721,7 @@ await (await import(new URL('./pins-macscan/a-scan.mjs', import.meta.url))).defa
 await (await import(new URL('./pins-citools/a-csh-output.mjs', import.meta.url))).default({ ok, root, readFileSync, join });   // citools: run-csh.mjs EXECUTED with a stand-in dotnet: the whole test output through a slow pipe and above 2 MB, the exit codes; the annotation step of redesign-ci.yml run by bash over a red csh.log
 await (await import(new URL('./pins-artbuild2/a-welcome.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // artbuild2: the welcome screens — one layer, one measure, the swipe with its two ends, reduced motion
 for (const mod of ['a-format-bar', 'b-patterns', 'c-small']) await (await import(new URL('./pins-artbatch2/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // artbatch2 (#2701–#2703): the format bar follows the selection · Dunes and the dark pattern lines · the small pieces
+for (const mod of ['a-welcome-drag', 'b-look', 'c-glass']) await (await import(new URL('./pins-artbatch3/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // artbatch3: a finger drag of the welcome writes on the moving layers and the text track only · the flat tonal button · the update card under 360 px · the quiet container glass and Chat info in it
 
 /* #334 — baseline-honest summary. A run whose failures are exactly the KNOWN set prints
  * BASELINE OK + exit 0. Any OTHER failure — or a known one ABSENT (a silent fix: update this

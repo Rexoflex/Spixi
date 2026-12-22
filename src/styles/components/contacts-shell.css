@@ -801,3 +801,5 @@
 /* ★ ART PACK ADD-ON N3: a switch that is off has a clear edge */
 .c-contacts-group .c-contacts__group { --surface-settings-card: var(--nt-surface); }
 .c-contacts-group__switch:not([aria-checked='true']) { border-color: var(--switch-edge-off); }
+/* dark: the glass has the sheet's tone: a card */
+[data-theme="dark"] .c-contacts-addsheet__item { --nt-surface: var(--surface-sheet-card); --nt-half-a: var(--nt-surface); --nt-half-b: var(--nt-surface); }

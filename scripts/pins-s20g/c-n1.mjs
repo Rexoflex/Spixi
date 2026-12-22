@@ -53,7 +53,7 @@ export default async function (h) {
   const r3 = (x) => Math.round(x * 1000) / 1000;
   /* the S20 bubbles (#1403, the build Damir walked) — the reference N-1 darkens */
   const S20 = { flat: ['Mist', '#232729'], gradient: ['Iris', '#2A2960'], blue: ['Spixi', '#1A2F5C'], green: ['Meadow', '#1B382F'], aurora: ['Aurora', '#1B3364'], dusk: ['Dusk', '#3D284A'], ocean: ['Ocean', '#153A54'] };
-  const PICK = { flat: ['#262A32', '#14171C'], gradient: ['#262A32', '#14171C'], blue: ['#262A32', '#14171C'], green: ['#262A32', '#14171C'], aurora: ['#262A32', '#14171C'], dusk: ['#262A32', '#14171C'], ocean: ['#262A32', '#14171C'] };   // ★ artbuild (ruling 2600): one received bubble + quote on every dark canvas;   // ★ photo1b (#1644): the picked bubbles / quotes
+  const PICK = { flat: ['#1D2026', '#040406'], gradient: ['#1D2026', '#040406'], blue: ['#1D2026', '#040406'], green: ['#1D2026', '#040406'], aurora: ['#1D2026', '#040406'], dusk: ['#1D2026', '#040406'], ocean: ['#1D2026', '#040406'] };   // ★ artbuild (ruling 2600): one received bubble + quote on every dark canvas;   // ★ photo1b (#1644): the picked bubbles / quotes
   const fail = { shift: [], quote: [], ground: [], inks: [], ask: [], light: [] };
   const table = {};
   const r = {};
@@ -73,7 +73,7 @@ export default async function (h) {
       const dWant = g === 'flat' ? -0.04 : -0.06;
       t.dL = r3(n.L - o.L); t.dC = r3(n.C - o.C); t.dh = Math.round(dh * 10) / 10;
       if (!(bs === PICK[g][0] && qs === PICK[g][1])) fail.shift.push(name + JSON.stringify(t));   // ★ photo1b (#1644 RE-BASE): the picked bubble + quote exactly (was: S20 bubble at OKLCH L −0.06 / Mist −0.04 ± 0.004, C kept ± 0.004, hue ± 3°; dWant kept for the record)
-      if (g === 'flat') { const vg = cr(b, stops[0]); if (!(Math.abs(vg - 1.35) <= 0.01 && Math.abs(cr(q, b) - 1.25) <= 0.01)) fail.shift.push('Mist-ratio' + JSON.stringify({ vg: r3(vg), q: r3(cr(q, b)) })); }   // ★ photo1b (#1644): bubble : ground 1.35 ± 0.01, quote : bubble 1.25 ± 0.01
+      if (g === 'flat') { const vg = cr(b, stops[0]); if (!(Math.abs(vg - 1.185) <= 0.01 && Math.abs(cr(q, b) - 1.25) <= 0.01)) fail.shift.push('Mist-ratio' + JSON.stringify({ vg: r3(vg), q: r3(cr(q, b)) })); }   // ★ artbatch3: bubble : ground 1.185 ± 0.01, quote : bubble 1.25 ± 0.01
       const want = quoteRule(b);
       t.q = r3(cr(q, b)); t.qWant = want;
       if (!(want.every((x, i) => Math.abs(x - q[i]) <= 1) && lum(q) <= lum(b) && t.q >= 1.2 && t.q < 1.3)) fail.quote.push(name + JSON.stringify({ q: qs, want, ratio: t.q }));
@@ -94,11 +94,11 @@ export default async function (h) {
   finally { try { W.close(); } catch (e) { /* */ } }
   const c = (k, m, extra) => ok(r[k] === true, m + ' — ' + JSON.stringify(r[k] === true ? (extra || { [k]: true }) : { [k]: r[k], threw: r.threw, fail: fail[k], table }).slice(0, 1600));
   const pick = (f2) => Object.fromEntries(Object.entries(table).map(([k, t]) => [k, f2(t)]));
-  c('shift', '★ S20G N-1, re-based by ★ photo1b (#1644): DARK — each received bubble + quote is the PICKED value (artbuild, ruling 2600: #262A32 / #14171C on all 7) (the S20 relation, OKLCH L −0.06 / Mist −0.04, no longer holds: the calm step re-picked every bubble); dark Mist bubble : ground 1.35 ± 0.01 and quote : bubble 1.25 ± 0.01 (computed on the built chat)', { b: pick((t) => [t.bubble, t.dL, t.dC]) });
-  c('quote', '★ S20G N-1: each received quote = the S19 rule on the new bubble (OKLab scaled to 1.25 : 1 darker, ± 1), 1.2 ≤ r < 1.3 — #14171C at 1.249 on every canvas (artbuild; Mist #151819 with photo1b #1644; was #000 at 1.24 on the S20 bubble)', { q: pick((t) => [t.quote, t.q]) });
+  c('shift', '★ S20G N-1, re-based by ★ photo1b (#1644): DARK — each received bubble + quote is the PICKED value (artbatch3: #1D2026 / #040406 on all 7) (the S20 relation, OKLCH L −0.06 / Mist −0.04, no longer holds: the calm step re-picked every bubble); dark Mist bubble : ground 1.185 ± 0.01 and quote : bubble 1.25 ± 0.01 (computed on the built chat)', { b: pick((t) => [t.bubble, t.dL, t.dC]) });
+  c('quote', '★ S20G N-1: each received quote = the S19 rule on the new bubble (OKLab scaled to 1.25 : 1 darker, ± 1), 1.2 ≤ r < 1.3 — #040406 at 1.255 on every canvas (artbatch3; Mist #151819 with photo1b #1644; was #000 at 1.24 on the S20 bubble)', { q: pick((t) => [t.quote, t.q]) });
   c('ground', '★ S20G N-1: each bubble is lighter than every stop of its painted ground and ≥ 1.10 : 1 against each', { vs: pick((t) => t.vs) });
   c('inks', '★ S20G N-1: on each bubble the text ≥ 7 : 1 and the meta ink as painted (at --bubble-meta-opacity-received) ≥ 4.5 : 1', { inks: pick((t) => [t.text, t.meta]) });
-  c('ask', '★ S20G N-1 (Damir 21:50 "still too close to outgoing"), re-based by ★ photo1b (#1644): each of the six coloured canvases\' received bubble still sits further from its sent colour than the S20 bubble did; dark Mist is CLOSER (artbuild 1.687 : 1 to its sent #1C4A95; photo1b 1.694 to #2D4D81, against 1.787 for the S20 pair) and holds the floor 1.6 : 1', { sent: pick((t) => [t.vsSentS20, t.vsSent]) });
+  c('ask', '★ S20G N-1 (Damir 21:50 "still too close to outgoing"), re-based by ★ photo1b (#1644): each of the six coloured canvases\' received bubble still sits further from its sent colour than the S20 bubble did; dark Mist holds the floor 1.6 : 1 (artbatch3 1.914 : 1 to its sent #1C4A95; the S20 pair 1.787)', { sent: pick((t) => [t.vsSentS20, t.vsSent]) });
   c('light', '★ S20G N-1: LIGHT unchanged — #ffffff on every canvas');
   c('noErr', '★ S20G N-1: no page error');
 }

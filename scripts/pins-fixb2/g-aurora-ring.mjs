@@ -65,9 +65,9 @@ export default async function (h) {
     const ring = rgb(resolve(th, '--outline-select-ring', true)), gap = rgb(resolve(th, '--surface-select-row-gap', true));
     got[th] = { ring, gap, ratio: ring && gap ? Math.round(cr(ring, gap) * 100) / 100 : null, own: lastDecl(aur(th), '--outline-select-ring') };
   }
-  const gapHeld = got.light.gap && got.light.gap.join() === '110,162,213' && got.dark.gap && got.dark.gap.join() === '30,49,95';   // ★ photo1b (#1644 RE-BASE, Calmer 2): #6EA2D5 · #1E315F (was #57A4E6 · #1A2E68 — Damir's pick moved the gap; the ring #2B47A9 measures 3.02 : 1 on it, NOT re-set)
+  const gapHeld = got.light.gap && got.light.gap.join() === '110,162,213' && got.dark.gap && got.dark.gap.join() === '32,45,77';   // ★ photo1b (#1644 RE-BASE, Calmer 2): #6EA2D5 · #1E315F (was #57A4E6 · #1A2E68 — Damir's pick moved the gap; the ring #2B47A9 measures 3.02 : 1 on it, NOT re-set)
   ok(aur('light').length === 1 && aur('dark').length === 1 && gapHeld && got.light.ring && got.dark.ring,
-    '★ fixb2 item 7 (1): the built token sheet has ONE light and ONE dark Aurora ground block; the ring (--outline-select-ring) and the gap resolve from it; the gaps are the picked Calmer 2 #6EA2D5 (light) and #1E315F (dark) (photo1b #1644; were #57A4E6 / #1A2E68): ' + JSON.stringify(got));
+    '★ fixb2 item 7 (1): the built token sheet has ONE light and ONE dark Aurora ground block; the ring (--outline-select-ring) and the gap resolve from it; the gaps are the picked Calmer 2 #6EA2D5 (light) and #202D4D (dark) (photo1b #1644; were #57A4E6 / #1A2E68): ' + JSON.stringify(got));
 
   ok(got.light.ratio >= 3 && got.dark.ratio >= 3,
     '★ fixb2 item 7 (2): the ring (--outline-select-ring) against its gap (--surface-select-row-gap) is >= 3 : 1 on light Aurora (' + got.light.ratio + ', was 2.61) AND dark Aurora (' + got.dark.ratio + ')');

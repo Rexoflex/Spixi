@@ -2,7 +2,7 @@
 
 ## 0 · State
 - `work/artbatch2` from `work/artbuild2` @ `b84c454b`, the base `redesign/frontend` @ `bdb7d571` (docsb5) merged in (`M` = `aba8a916`; six record files, both sides stay). DECISIONS #2701–#2707 · L425–L426 · no packet. **A TEST build, the final branch of the art train (rulings 2600, 2607): ONE walk, `docs/walk-artbuild2.md`; not merged before it.**
-- Numbers: SMOKE_LINE · CSH `pass=1336 fail=0` · both `--check` gates · `cs-syntax-check` · `size-check` PASS · GATE_LINE · BREAK_LINE. Review: REVIEW_LINE.
+- Numbers: `smoke test CLEAN — 8377 pass` (8356 + 21 new rows, none retired) · CSH `pass=1336 fail=0` · both `--check` gates · `cs-syntax-check` · `size-check` PASS · `gate-diff` MISSING 0 · 43 deliberate breaks red (36 of the new pins, 7 of the changed ones); one of them, `f14-right-click`, turns two later rows red too (review brief § 3). Review: CLEAN at round 3 (0 MAJOR in every round; the one MINOR of the last round, a break of a pin, is recorded).
 - Size: app C# +0 (65,832), switches 67; script lines of the three items about +105 against `M` (format bar +58). C# UNCOMPILED: none. Pages: #2705.
 
 ## 1 · What is in

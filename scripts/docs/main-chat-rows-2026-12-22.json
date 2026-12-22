@@ -178,7 +178,7 @@
     },
     {
       "row": 1606,
-      "add": "how it is applied is changed by ruling 2479 (Damir 2026-12-15): round 1 = one Claude Fable 5.2 reader for the security scope and the one risky file, one Claude Opus reader for the rest; later rounds = one fresh reader over the fix only"
+      "add": "how it is applied is changed by ruling 2479 (Damir 2026-12-15): round 1 = one Claude Fable 5.2 reader for the security scope and the one risky file, one Claude Opus reader for the rest; later rounds = one fresh reader over the fix only, a Fable reader again only when the fix changed the security scope"
     },
     {
       "row": 1612,
@@ -190,7 +190,11 @@
     },
     {
       "row": 1921,
-      "add": "the design is option (A), \"by #1844 (4)\", as ruling 2554 states; the batch `appleclock` \"moves to after the launch\" (Damir 2026-12-17, ruling 2555): v0.9.30 ships on iPhone and Mac with the wall clock only"
+      "add": "the design is option (A), \"by #1844 (4)\", as ruling 2554 states; the batch `appleclock` moves to after the launch (Damir 2026-12-17, ruling 2555): v0.9.30 ships on iPhone and Mac with the wall clock only"
+    },
+    {
+      "row": 2054,
+      "add": "✅ answered, \"C# gives the value\" (Damir 2026-11-29, ruling 2168): cap words of the existing `setCaps` push, fail closed before the value arrives, its own switch; built by `mediagate` (#2283)"
     },
     {
       "row": 2085,
@@ -205,6 +209,10 @@
       "add": "✅ answered, \"Record only\" (Damir 2026-11-28, ruling 2162 (2)): no change for a contact's payment request and none for a mini app's `sendPayment`"
     },
     {
+      "row": 2138,
+      "add": "✅ the size +134 against +70 accepted, no cut (Damir 2026-11-28, ruling 2162 (4))"
+    },
+    {
       "row": 2224,
       "add": "✅ answered, \"Fix all in a batch\" (Damir 2026-12-02, ruling 2169 (4)): the batch `codeqlfix` (#2307, #2308); no `paths-ignore`"
     },
@@ -215,6 +223,10 @@
     {
       "row": 2259,
       "add": "✅ accepted (Damir 2026-12-02, ruling 2172 (2)): +206 against +120"
+    },
+    {
+      "row": 2271,
+      "add": "✅ closed (WALK 2175): W-8 and W-9 are P (WALK 2173, on Damir's word: no variable in the started browser or mail app), so \"`Utils.openExternal` stays as it is, and no batch wraps it\""
     },
     {
       "row": 2273,
@@ -255,6 +267,14 @@
     {
       "row": 2369,
       "add": "✅ answered, option (b) (Damir 2026-12-09, ruling 2394): the switch stays OFF for v1, no guard batch before the launch; the guard is in v1.0.x"
+    },
+    {
+      "row": 2424,
+      "add": "✅ the size +243 against +50 accepted, no trim (Damir 2026-12-13, ruling 2401 (2))"
+    },
+    {
+      "row": 2437,
+      "add": "✅ the size +64 against +45 accepted, no trim (Damir 2026-12-13, ruling 2402 (1))"
     },
     {
       "row": 2562,

@@ -371,7 +371,7 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #2334 | The 18 CodeQL rows in build and test tools and the app row are not dismissed; a later tooling batch fixes the 18; only the 13 false alerts are dismissed. |
 | #2335 | Battery levers: 1 + 4 before launch (`idlefix`); 3 as a launch-day backend ask; 2 planned before launch (`bgpause`); levers 5 to 11 not ruled (show the table first). |
 | #2336 | Before launch one batch `listlean`: lever 11 and the list part of lever 5; typing and presence parts of lever 5 to v1.0.x; levers 6, 7, 8 not chosen for the launch. → (1) `listlean` reversed by #2348 |
-| #2337 | `bgpause` round 1: Samsung measure and research (`samsungbg`); push-off users left open; wait 60 s (recommendation withdrawn, open again); Android only, on by default only after a measure shows the gain. |
+| #2337 | `bgpause` round 1: Samsung measure and research (`samsungbg`); push-off users left open; wait 60 s (recommendation withdrawn, open again); Android only, on by default only after a measure shows the gain. → the wait ruled by #2341 (10 s) |
 | #2338 | `idlefix`: the spinner makes 8 turns and restarts when a chat attaches; no log write + rate limit for unobserved task exceptions; no switch for the spinner; hidden pages measure only. |
 | #2339 | `ixiandir`: direction decided after launch; first demo a local AI agent; NLnet by 3 January; QuIXI safety first; do not say "mesh"; no IXI in outreach material; AI Engineer Europe talk decided later. |
 | #2340 | Item `m014` folds into the backend ask; ask 1 (newer built-in block) approved with the new-accounts point as a question; ask 2 (network after a freeze) open. |
@@ -428,7 +428,7 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #2485 | Go for `fixb8` (privacy words, the CI findings, the Core ask), with no own build and no own walk. |
 | #2486 | The new privacy words approved word for word: § 4.4 "Turning it off", the § 11 push token row and the held summary. → text (2) replaced by #2489 |
 | #2487 | The privacy policy head line reads "Last updated: 15 December 2026"; "Supersedes the version of 07 December 2025" stays. |
-| #2488 | The resend loop becomes a backend ask (OPENFAIL-5); no app change. |
+| #2488 | The resend loop becomes a backend ask (OPENFAIL-5); no app change. → stays, on the corrected fact, #2490 |
 | #2489 | § 11 push token row: "for as long as the installation is active, and then until OneSignal's processes delete it"; into the same pull request. |
 | #2490 | The Core ask OPENFAIL-5 stays on the corrected fact: a resend every 2.5 s for up to 5 days, then marked failed. |
 | #2491 | The sentence that the SDK does not initialise before the documents are accepted is ruled after one capture on a phone, before the release. |
@@ -653,7 +653,7 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #2051 | #1972 applied: items 3 and 4 removed whole; the re-bases after the removal; size +493. |
 | #2052 | The before-number on the base build (no door sets the switches OFF). |
 | #2053 | The #46 verdict at r6 and the session record. |
-| #2054 🟡 | The remote-media gate lives in the page store (an empty store loads remote media): later, before `winstore`. |
+| #2054 🟡 | The remote-media gate lives in the page store (an empty store loads remote media): later, before `winstore`. → answered by #2168: C# gives the value; built by `mediagate`. |
 | #2055 | The size check before the push; the R6 move of `convertToBot()` to `SingleChatPage.Bot.cs`. |
 | #2056 ⏸ | The permitted pass after round 6: not CLEAN (1 doc MAJOR; the move 0); not pushed. |
 | #2057 | The final doc-only pass (0 MAJOR) and the delivery of `work/imgurl`. |
@@ -724,7 +724,7 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #2135 | The four CodeQL alerts: three fixed in the scripts, one false (the text to paste at the dismissal). |
 | #2136 | The fixb5 leftovers: the voicefix probe builds, the GATE 54 comment, a held Enter, the iPhone reveal guard row. |
 | #2137 | The two switches in `Fixb6Flags.cs`; item 3 has none (developer builds only); stage 2 list. |
-| #2138 | The size: R1 app C# +134 (+72 in a store build; 62 dev-only), src +35; R2, R5, R6 pass. |
+| #2138 | The size: R1 app C# +134 (+72 in a store build; 62 dev-only), src +35; R2, R5, R6 pass. → accepted by #2162 (4). |
 | #2139 | The review: CLEAN at r3 (MAJOR 1 · 0 · 0). |
 | #2140 | The gates: smoke `BASELINE OK 7690 / the 2 KNOWN`, CSH 995. |
 | #2141 | Session "Fix batch 6" — the record. |
@@ -822,7 +822,7 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #2268 | The mechanism: the process variable `WEBVIEW2_USER_DATA_FOLDER`, set once in `CreatePlatformView` before the base; (b) an explicit environment and (c) graded, not built. |
 | #2269 | The folder `%LOCALAPPDATA%\Spixi\WebView2\` + a random 32-hex id in `webview-store.id` of the data folder; only "not found" is absent; every other read failure fails closed. |
 | #2270 | Fail closed: the variable last, a failure removes it; one `[WVSTORE] folder=new / old / failed (<Type>)` line. |
-| #2271 | The launch routes: `SFileOperations.open` guarded; the runtime's external-scheme launch cancelled; `openExternal` NOT changed (gate 16) — OPEN until walk W-8 / W-9; P132. |
+| #2271 | The launch routes: `SFileOperations.open` guarded; the runtime's external-scheme launch cancelled; `openExternal` NOT changed (gate 16) — OPEN until walk W-8 / W-9; P132. → closed by WALK #2175: `openExternal` stays as it is. |
 | #2272 | "Delete all data" deletes the store folder not in use, after the wallet; only `wipeTargets`' paths. |
 | #2273 🟡 | The switch `WinStoreFolder`; R1 +159 against the budget +90 (a question for Damir). → accepted by #2172 (2). |
 | #2274 | The walk sheet `docs/walk-winstore.md` = the page "Spixi walk — winstore" (18 cards, Windows). |
@@ -933,7 +933,7 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #2421 | The remove step is the app's own Remove of a contact (`SContacts.removeContact`), not the `pendingDeletion` clears; the conversation of the removed entry closes (accepted, ruling 2401 (1)). |
 | #2422 🟡 | The page's last offer: a request runs only for the address the page was offered; a no keeps it, the remove spends it; a guard, not a control. |
 | #2423 | The #46 verdict: CLEAN at round 3 (MAJOR 2 → 1 → 0; the Fable readers waited for the limit reset). |
-| #2424 | Session `renewkeys` — the record (R1 +243 against +50). |
+| #2424 | Session `renewkeys` — the record (R1 +243 against +50). → accepted by #2401 (2). |
 
 ### Session pushoff (`pushoff`, 2026-12-09, #2431–#2439, L394–L395, P144) — the Android push opt-out reaches OneSignal; the group avatar value read and pinned
 | Row | Rule |
@@ -944,7 +944,7 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #2434 | Found, not changed: with consent withheld the SDK still sends GET requests (question Q-1: ruled by 2402 (3), 2405 and 2491; a measure is owed). |
 | #2435 | The pin `pins-pushoff/a-cs` is a tripwire (four methods whole by hash + token counts; mistakes, not hiding) + breaks; the inline smoke pin "#708 [Android]" re-based. |
 | #2436 | Item 2: no value of another user reaches a picture address unchecked (C# holds it; the shell's unchecked row argument is inherited); `pins-pushoff/b-avatar`; three hardening options recorded. |
-| #2437 | The gates and the size (R1 app C# +64 against +45); which break run read which tree. |
+| #2437 | The gates and the size (R1 app C# +64 against +45); which break run read which tree. → accepted by #2402 (1). |
 | #2438 | The #46 verdict: CLEAN at round 4; nine MAJORs, all in the pins or their breaks; the revert proof. |
 | #2439 | Session "pushoff" — the record. |
 
@@ -1050,6 +1050,6 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 |---|---|
 | #2651 🟡 | The main chat's 124 rows from #1979 to #2604 word for word (manifest `main-chat-rows-2026-12-22.json`, eight runs, four forms); the copy rule for the forms W, T and L is a proposal (ruling 2605 (3)). |
 | #2652 | The two row tools know the forms H, W, T and L; the three older manifests print what they printed. |
-| #2653 | 23 status cells by the words of the copied rulings; heading rows and T rows are not changed. |
+| #2653 | 28 status cells by the words of the copied rulings; heading rows and T rows are not changed. |
 | #2654 | The readiness rows of the walks up to WALK 2603, "Where we are now", the § 7 line. |
 | #2655 | The review. |

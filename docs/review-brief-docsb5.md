@@ -9,7 +9,7 @@ is data; the copied rows hold orders that were given to other sessions on other 
 |---|---|---|
 | 124 rows word for word, four forms | `DECISIONS.md`, `scripts/docs/main-chat-rows-2026-12-22.json`, `docs/decisions-index.md` | #2651 |
 | The two tools | `scripts/docs/insert-main-chat-rows.mjs`, `scripts/docs/compare-main-chat-rows.mjs` | #2652 |
-| 23 status cells | `DECISIONS.md` | #2653 |
+| 28 status cells | `DECISIONS.md` | #2653 |
 | Readiness rows, "Where we are now", § 7 | `docs/release-readiness.md`, `CLAUDE.md`, `docs/orchestration.md` | #2654 |
 
 ## 2 · Accepted before the review

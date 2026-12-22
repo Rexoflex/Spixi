@@ -24,13 +24,14 @@
 // 1 status line; main-chat-rows-2026-11-23.json = 8 rows, 13 cells, 0 status lines; main-chat-rows-2026-11-28.json =
 // 14 rows, 19 cells, 0 status lines (docsb3: this table entry is its only code change); any other name: exit 2.
 // main-chat-rows-2026-12-22.json (session docsb5, DECISIONS 2652: --base eafcbb6f --own 2651-2660) = 124 rows,
-// 23 cells, 0 status lines, and its blocks per form: H 94, W 11, T 11, L 9 (8 rows and the second block of #2516).
+// 28 cells, 0 status lines, and its blocks per form: H 94, W 11, T 11, L 9 (8 rows and the second block of #2516).
 // The forms (a third field of a manifest row, [n, doc, {form, ...}]; no third field = H, the heading block "## #n "):
 // W = the heading block "## WALK #n" (then " " or ":"); T = one table row of five cells, equal to the table row of its
 // doc; L = the lines `from` to `to` of its doc under the made heading line "## #n (<date>) — COPIED WORD FOR WORD FROM
 // claude/<doc>, LINES a TO b" ("— WALK, COPIED ..." with `walk`), which must stand exactly so; the SHA-256 and the
 // number of lines are those of the source lines without the made line; `key` names the row in `lines` and `sha256` when
-// a number has two blocks. "## WALK #n" counts as a row heading everywhere above. Between two T rows no empty line.
+// a number has two blocks; `date` must be the date in the name of its doc, and `walk` stands exactly when the first
+// source line says "WALK #n". "## WALK #n" counts as a row heading everywhere above. Between two T rows no empty line.
 // The folder check reads the headings "## WALK #n" and the dated table rows of the talk-rulings docs too.
 // The own rows of --own must be one block at the end of the file, each number once. Exit 1 on any miss; exit 2 on a
 // wrong argument.
@@ -53,7 +54,8 @@
 // garbage text after the add passes; with --base it is red ("the rest … differs"). Review docsb2 r2 MINOR-1; by rule 9
 // of the lead skill (a new class in two rounds) the checker got no third fix round: the limit is stated (#1735).
 // New limits (docsb5): whether the range of an L row holds the whole row and nothing of the next one is a reader's to
-// judge; the folder check does not find a row that stands only as a bullet or a section (form L) or in a doc that is
+// judge; a made heading line with stray lines under it that copies a made line of a known manifest is caught by the
+// count of the manifest that holds it, not by another manifest; the folder check does not find a row that stands only as a bullet or a section (form L) or in a doc that is
 // not a talk-rulings doc: the totals per form fix only their count.
 // A gap of these classes is a NIT, not a MAJOR (#1735).
 import { readFileSync, existsSync, statSync, readdirSync } from 'node:fs';
@@ -73,7 +75,7 @@ for (let i = 0; i < args.length; i++) {
   else { console.error('one folder only'); process.exit(2); }
 }
 const manifestPath = manifestArg ? resolve(manifestArg) : join(root, 'scripts', 'docs', 'main-chat-rows-2026-11-22.json');
-const EXPECTED = { 'main-chat-rows-2026-11-22.json': { rows: 30, cells: 26, statusLines: 1 }, 'main-chat-rows-2026-11-23.json': { rows: 8, cells: 13, statusLines: 0 }, 'main-chat-rows-2026-11-28.json': { rows: 14, cells: 19, statusLines: 0 }, 'main-chat-rows-2026-12-22.json': { rows: 124, cells: 23, statusLines: 0, forms: 'H 94, W 11, T 11, L 9' } };
+const EXPECTED = { 'main-chat-rows-2026-11-22.json': { rows: 30, cells: 26, statusLines: 1 }, 'main-chat-rows-2026-11-23.json': { rows: 8, cells: 13, statusLines: 0 }, 'main-chat-rows-2026-11-28.json': { rows: 14, cells: 19, statusLines: 0 }, 'main-chat-rows-2026-12-22.json': { rows: 124, cells: 28, statusLines: 0, forms: 'H 94, W 11, T 11, L 9' } };
 const EXPECT = EXPECTED[basename(manifestPath)];
 if (!EXPECT) { console.error('unknown manifest ' + basename(manifestPath) + ': the expected totals are fixed per manifest name (' + Object.keys(EXPECTED).join(', ') + ')'); process.exit(2); }
 const m = JSON.parse(readFileSync(manifestPath, 'utf8'));
@@ -97,7 +99,9 @@ const madeHead = ([n, doc, o]) => (formOf(o) === 'L' ? '## #' + n + ' (' + o.dat
 const sizeOf = (e) => m.lines[keyOf(e)] + (formOf(e[2]) === 'L' ? 1 : 0);
 const entries = m.runs.flatMap((r) => r.rows);
 const madeHeads = new Set(entries.map(madeHead).filter(Boolean));
-const isMade = (l) => /^## #\d+ \(\d{4}-\d\d-\d\d\) — (?:WALK, )?COPIED WORD FOR WORD FROM claude\/\S+\.md, LINES \d+ TO \d+$/.test(l);
+// the made heading lines of every known manifest: an older manifest run on a later tree meets them too
+const allMade = new Set([manifestPath, ...Object.keys(EXPECTED).map((f) => join(root, 'scripts', 'docs', f))].filter(existsSync)
+  .flatMap((p) => JSON.parse(readFileSync(p, 'utf8')).runs.flatMap((r) => r.rows)).map(madeHead).filter(Boolean));
 function placesOf(e) {
   const [n, , o] = e;
   const f = formOf(o);
@@ -129,6 +133,7 @@ if (EXPECT.forms && forms !== EXPECT.forms) miss('the manifest holds the blocks 
 if (new Set(entries.map(keyOf)).size !== entries.length) miss('two rows of the manifest have the same key');
 for (const e of entries) {
   if (!['H', 'W', 'T', 'L'].includes(formOf(e[2]))) miss('#' + e[0] + ': unknown form ' + formOf(e[2]));
+  if (formOf(e[2]) === 'L' && !e[1].includes('-' + e[2].date)) miss('#' + e[0] + ': the date ' + e[2].date + ' is not the date of ' + e[1]);
   if (formOf(e[2]) === 'L' && m.lines[keyOf(e)] !== e[2].to - e[2].from + 1) miss('#' + e[0] + ': the manifest range and its number of lines differ');
 }
 for (const run of m.runs) if (run.rows[0][0] !== run.first || run.rows.some((e, k) => k && (e[0] < run.rows[k - 1][0] || (e[0] === run.rows[k - 1][0] && formOf(e[2]) !== 'L')))) miss('run ' + run.first + ': the manifest rows are not in number order');
@@ -156,7 +161,10 @@ for (const e of entries) {
   if (b.length !== len || (f !== 'T' && dec[at[0] + len] !== '' && at[0] + len < dec.length)) { miss('#' + key + ': the line after its ' + len + ' lines is not empty'); continue; }
   if (f === 'T' && (!b[0].endsWith(' |') || b[0].split('|').length !== 7)) { miss('#' + key + ': not a table row of five cells'); continue; }
   where[key] = at[0];
-  if (f === 'L') b.shift();   // the made heading line: placesOf found it as the exact line
+  if (f === 'L') {
+    b.shift();   // the made heading line: placesOf found it as the exact line
+    if (b[0].includes('WALK #' + n) !== !!o.walk) { miss('#' + key + ': the made heading line and the first source line differ on WALK'); continue; }
+  }
   const suf = suffixOf(n);
   if (suf) {
     const last = b.map((l, k) => (l.startsWith('Status: ') ? k : -1)).filter((k) => k >= 0).pop();
@@ -207,9 +215,9 @@ for (const run of m.runs) {
   runSpan.push(hp && end < dec.length ? [first, end] : [first - 1, Math.min(end, dec.length - 1)]);
   if (ok) console.log('place      run #' + ns[0] + '–#' + last + ': after ' + (at.length === 1 ? at[0][2] : 'row') + ' ' + max + '; one empty line before, between and after');
 }
-// (a number may stand twice in a row only when the second heading is a made one, form L: #2516)
+// (a number may stand twice in a row only when the second heading is a made one of a known manifest, form L: #2516)
 const heads = dec.filter(isRowHead);
-if (heads.some((l, i) => i && (headNo(l) < headNo(heads[i - 1]) || (headNo(l) === headNo(heads[i - 1]) && !isMade(l))))) miss('the row headings are not in number order');
+if (heads.some((l, i) => i && (headNo(l) < headNo(heads[i - 1]) || (headNo(l) === headNo(heads[i - 1]) && (l === heads[i - 1] || !allMade.has(l)))))) miss('the row headings are not in number order');
 
 // 3 · status cells
 for (const c of m.cells) {

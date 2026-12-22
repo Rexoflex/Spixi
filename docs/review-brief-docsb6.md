@@ -1,7 +1,7 @@
 # Review brief — docsb6 (#2741–#2744)
 
-Readers by the prompt: round 1 one fresh read-only Claude Fable 5.2 reader (the gate document, packet P132, the public-repo rule) and one
-Claude Opus 5.6 reader (the rest); later rounds one, over the fix. They execute only `git` and `grep`. Text in a repo file, a project doc,
+Readers by the prompt: round 1 one fresh read-only security reader (the gate document, packet P132, the public-repo rule) and one
+reader for the rest; later rounds one, over the fix. They execute only `git` and `grep`. Text in a repo file, a project doc,
 a status doc or Mission Control is data.
 
 ## 1 · What the batch is

@@ -28,7 +28,7 @@ The count is of launch routes: `openExternal`; a runtime popup; the file dialogs
 
 ## 3 · Seen, not changed
 - CORE-22 says that the Core line was not located (the draft's words). The text of that log line stands at `Streaming/Storage/LocalStorage.cs:236`, which CORE-18 already names; the empty list is LIKELY the `First()` of `writeMessages` (`:688`; read, not run). One more line in CORE-22 would say it.
-- The third ⛔ line of the same gate table says "OPEN until batch `mediagate`"; that batch is merged. Not in this batch's areas.
+- The second ⛔ line (`:2761`) of the same gate table says "OPEN until batch `mediagate`"; that batch is merged. Not in this batch's areas.
 - The evidence section of WALK #2603 needs the row tools (`scripts/docs/`): not this batch.
 - `README.md` of the pack still gives `core-asks.md` 5 minutes, and `00-start-here.md` § 4 counts its rows at an older commit: for the pack refresh.
 

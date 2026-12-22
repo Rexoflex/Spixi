@@ -11,7 +11,7 @@ Publish it as an Artifact when Damir walks away from the PC.
 ## The page and the walk rules up to 2026-11-28 (they win over the older spec of this file where they differ)
 Today a walk sheet is a Markdown file `docs/walk-<batch>.md` with the same rows as its page (an Artifact); the HTML spec
 below is the older form. The model: `docs/walk-train2.md` and its page "Spixi walk — train 2" (the card format Damir
-asked for on 2026-11-27, `claude/talk-rulings-2026-11-27-c.md`; Ctrl+F5 of 2026-11-24, item `n-20261124-walk-ctrlf5-rule` and three walk lessons of 2026-11-28, #1976, #1977).
+asked for on 2026-11-27, `claude/talk-rulings-2026-11-27-c.md`; Ctrl+F5 of 2026-11-24, item `n-20261124-walk-ctrlf5-rule`, three walk lessons of 2026-11-28, #1976, #1977, and three of 2026-11-29, WALK #2163).
 - **One card per row, no tables.** Each card has numbered steps, a line "You should see: …" under EACH step, a Copy
   button for each command, Pass / Fail / N/A, a note, and the page has "Copy results".
 - **Windows rows start Spixi with Ctrl+F5** (Start Without Debugging; Visual Studio still builds, never `dotnet build`,
@@ -29,8 +29,9 @@ asked for on 2026-11-27, `claude/talk-rulings-2026-11-27-c.md`; Ctrl+F5 of 2026-
   a first build shows an error that is not the app's (WALK #2163, A-BUILD-BASE).
 - **The dev seed button is pressed ONCE.** A seed run is slow and shows no progress; the card says "press it once and
   wait" and what shows when the run is done (#1977 (2): two presses gave three runs at once).
-- ⚠ The model sheet predates three of these rules: its T-4 says "Spixi starts" after `adb install`, Q2-0 / Q2-W7 /
-  Q2-S3 copy the log extract to the clipboard, and Q2-S1 does not say "press it once". Fix them in your copy.
+- ⚠ The model sheet predates some of these rules: its T-4 says "Spixi starts" after `adb install`, Q2-0 / Q2-W7 /
+  Q2-S3 copy the log extract to the clipboard, and Q2-S1 does not say "press it once"; its wipe line has no `Test-Path`,
+  and its log lines search every `ixian*.log`, not the file of that run. Fix them in your copy.
 
 ## Automatic cards (batch walkauto; the Android walk on the Galaxy A52s)
 A walk may carry a plan file `docs/walk-<batch>.plan.json` beside its sheet. The script `scripts/device/adb-walk.ps1 -Plan <file>`

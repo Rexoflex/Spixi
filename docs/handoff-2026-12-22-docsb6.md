@@ -2,7 +2,7 @@
 
 ## 0 · State
 - `work/docsb6` on `redesign/frontend` @ `bdb7d571` (pull request 51, docsb5). DECISIONS #2741–#2744 · L429 · no packet. Documents only, no walk.
-- Numbers: the full smoke runs after the review is CLEAN (result: here, after it) · no CSH run (no C# changed) · the `--check` gates · `size-check` PASS · `gate-diff` MISSING 0. Cloud: Node 22.24.0, .NET SDK 10.0.116, `../Ixian-Core` @ `097341a`.
+- Numbers: **`smoke test CLEAN — 8347 pass`** on `8170d0db` (2026-12-22 20:40–21:49 UTC; = the base, no row added; only this number after it) · no CSH run (no C# changed) · the `--check` gates · `size-check` PASS · `gate-diff` MISSING 0. Cloud: Node 22.24.0, .NET SDK 10.0.116, `../Ixian-Core` @ `097341a`.
 - Size: app C# code +0 (65,832), `src/**` +0, switches 67.
 
 ## 1 · What is in

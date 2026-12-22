@@ -17,4 +17,12 @@ No rule changes its meaning · the forms W, T and L are the main chat's proposal
 outside a Markdown table, as every table row after a heading run on the base · a gap of a class that the checker's head states is a NIT.
 
 ## 3 · Verdict
-VERDICT
+**CLEAN at round 3** (2026-12-22). The two tools and the manifest are as the round-2 reader read them (`e257a97d`); after round 3 only two words of the records
+(its two NITs), this verdict, the text of #2652 on the breaks, and the observed numbers.
+| Round | Readers | Result |
+|---|---|---|
+| 1 | Opus (the tools and the proof) · Opus (the rest) | 1 MAJOR, 2 MINOR, 3 NIT · 1 MAJOR, 3 MINOR, 4 NIT; all answered |
+| 2 | Opus over the fix | 0 MAJOR, 3 MINOR, 3 NIT (record lines); all answered |
+| 3 | Opus over the fix | CLEAN: 0 MAJOR, 0 MINOR, 2 NIT |
+
+The two MAJOR: a made heading line's date and WALK word were not proven (both are checked now) · row #2054 had no cell (found with four rows of the same class).

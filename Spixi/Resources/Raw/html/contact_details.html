@@ -3217,8 +3217,10 @@ button.c-member__id:active { background: var(--surface-interactive-pressed); }
 .c-wallet-receive__step { display: flex; flex-direction: column; gap: var(--spacing-16); }
 .c-wallet-receive__step--amount { flex: 1 0 auto; align-items: center; gap: var(--spacing-8); }
 .c-wallet-receive__addrcard {                            /* #149③: the directory card */
-  display: flex; flex-direction: column; background: var(--surface-card);
-  border-radius: var(--radius-16); padding: var(--spacing-4); box-shadow: var(--elevation-1);
+  display: flex; flex-direction: column;
+  background: radial-gradient(420px 190px at 0 0, var(--nt-half-a), transparent), radial-gradient(400px 190px at 100% 100%, var(--nt-half-b), transparent), var(--nt-surface);   /* ★ #2703: the glass of the Account groups */
+  border-radius: var(--radius-16); padding: var(--spacing-4);
+  box-shadow: inset 0 1px 0 var(--nt-top), var(--nt-shadow);
 }
 .c-wallet-receive__stack { display: inline-flex; flex: none; }
 .c-wallet-receive__stack .c-avatar + .c-avatar { margin-inline-start: calc(-1 * var(--spacing-8)); box-shadow: 0 0 0 2px var(--surface-screen); }
@@ -3246,10 +3248,10 @@ button.c-member__id:active { background: var(--surface-interactive-pressed); }
 .c-wallet-receive__contacts {
   display: flex;
   flex-direction: column;
-  background: var(--surface-card);
+  background: radial-gradient(420px 190px at 0 0, var(--nt-half-a), transparent), radial-gradient(400px 190px at 100% 100%, var(--nt-half-b), transparent), var(--nt-surface);   /* ★ #2703: the glass of the Account groups */
   border-radius: var(--radius-16);
   padding: var(--spacing-4);
-  box-shadow: var(--elevation-1);
+  box-shadow: inset 0 1px 0 var(--nt-top), var(--nt-shadow);
 }
 /* ★ W-j (Damir F5 2026-08-23): the row anatomy MOVED to contact-row.css — the rows
    are the shared c-contact-row now (directory grammar: avatar-48 + name + truncated
@@ -4521,8 +4523,9 @@ button.c-member__id:active { background: var(--surface-interactive-pressed); }
   width: var(--size-avatar-48); height: var(--size-avatar-48); flex: none;
   border-radius: var(--radius-full);
   display: inline-flex; align-items: center; justify-content: center;
-  background: var(--surface-action-tonal-default);
-  color: var(--icon-action-default);
+  background: var(--nt-ramp);   /* ★ #2703: the family tile (was the tonal disc) */
+  color: #FFFFFF;               /* sanctioned: the ink on the family ramp */
+  box-shadow: var(--nt-ramp-glow);
 }
 
 /* multi-select check circle (trailing) — contacts-shell.css recipe, verbatim */
@@ -4603,10 +4606,10 @@ button.c-member__id:active { background: var(--surface-interactive-pressed); }
 .c-wallet-send__list {
   display: flex;
   flex-direction: column;
-  background: var(--surface-card);
+  background: radial-gradient(420px 190px at 0 0, var(--nt-half-a), transparent), radial-gradient(400px 190px at 100% 100%, var(--nt-half-b), transparent), var(--nt-surface);   /* ★ #2703: the glass of the Account groups */
   border-radius: var(--radius-16);
   padding: var(--spacing-4);
-  box-shadow: var(--elevation-1);
+  box-shadow: inset 0 1px 0 var(--nt-top), var(--nt-shadow);
 }
 /* the address field keeps the in-card inset that aligns it with the rows */
 .c-wallet-send__list .c-wallet-send__addrfield { padding: var(--spacing-4) var(--spacing-8) var(--spacing-8); }

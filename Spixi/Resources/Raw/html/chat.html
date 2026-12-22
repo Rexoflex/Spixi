@@ -73,7 +73,7 @@
         ★ S8 (#1237): four values now — flat · gradient · green · blue — each with a light AND a dark
         rule; this is ladder 1 of the #690 three (readPatternPrefs below · settings.html readChatPrefs). -->
 <!-- ★ S17 C (#1334): ladder 1 of the #690 three also reads the NEW keys — spixi.chat.sentcolour (6 ids, else no attribute = the canvas's Auto colour) and spixi.chat.corners (4–22 px, else the token 18) — and admits the new ground ids (aurora · dusk · ocean) and the new pattern id (rings); the text-size floor is 0.75 (the 12 px end of the slider). -->
-<script>(function(){var r=document.documentElement.style,de=document.documentElement.hasAttribute('data-desktop'),p=NaN,t=NaN,s='',g='',c='',k=NaN;try{p=parseFloat(localStorage.getItem('spixi.chat.pattern'));t=parseFloat(localStorage.getItem('spixi.chat.textscale'));s=localStorage.getItem('spixi.chat.patternstyle')||'';g=localStorage.getItem('spixi.chat.ground')||'';c=localStorage.getItem('spixi.chat.sentcolour')||'';k=parseFloat(localStorage.getItem('spixi.chat.corners'));}catch(e){}var lv;if(!isFinite(p))lv=1;else if(p<=0)lv=0;else lv=1;r.setProperty('--chat-pattern-opacity',lv<=0?'0':'var(--chat-pattern-alpha-1)');if(isFinite(t))r.setProperty('--chat-text-scale',String(Math.min(1.5,Math.max(0.75,t))));if(s!=='contours'&&s!=='rings')s='contours';document.documentElement.setAttribute('data-chat-pattern',s);if(g!=='flat'&&g!=='gradient'&&g!=='green'&&g!=='blue'&&g!=='aurora'&&g!=='dusk'&&g!=='ocean')g='flat';document.documentElement.setAttribute('data-chat-ground',g);if(c==='blue'||c==='violet'||c==='teal'||c==='pink'||c==='orange'||c==='graphite')document.documentElement.setAttribute('data-chat-sent',c);if(isFinite(k)){k=Math.round(Math.min(22,Math.max(4,k)));var q=Math.max(2,Math.round(k*0.22))+'px';r.setProperty('--bubble-radius',k+'px');r.setProperty('--bubble-radius-group',q);r.setProperty('--bubble-radius-origin',q);}})();</script>
+<script>(function(){var r=document.documentElement.style,de=document.documentElement.hasAttribute('data-desktop'),p=NaN,t=NaN,s='',g='',c='',k=NaN;try{p=parseFloat(localStorage.getItem('spixi.chat.pattern'));t=parseFloat(localStorage.getItem('spixi.chat.textscale'));s=localStorage.getItem('spixi.chat.patternstyle')||'';g=localStorage.getItem('spixi.chat.ground')||'';c=localStorage.getItem('spixi.chat.sentcolour')||'';k=parseFloat(localStorage.getItem('spixi.chat.corners'));}catch(e){}var lv;if(!isFinite(p))lv=1;else if(p<=0)lv=0;else lv=1;r.setProperty('--chat-pattern-opacity',lv<=0?'0':'var(--chat-pattern-alpha-1)');if(isFinite(t))r.setProperty('--chat-text-scale',String(Math.min(1.5,Math.max(0.75,t))));if(s!=='contours'&&s!=='rings'&&s!=='dunes')s='contours';document.documentElement.setAttribute('data-chat-pattern',s);if(g!=='flat'&&g!=='gradient'&&g!=='green'&&g!=='blue'&&g!=='aurora'&&g!=='dusk'&&g!=='ocean')g='flat';document.documentElement.setAttribute('data-chat-ground',g);if(c==='blue'||c==='violet'||c==='teal'||c==='pink'||c==='orange'||c==='graphite')document.documentElement.setAttribute('data-chat-sent',c);if(isFinite(k)){k=Math.round(Math.min(22,Math.max(4,k)));var q=Math.max(2,Math.round(k*0.22))+'px';r.setProperty('--bubble-radius',k+'px');r.setProperty('--bubble-radius-group',q);r.setProperty('--bubble-radius-origin',q);}})();</script>
 <style>
   /* Paint the screen surface IMMEDIATELY — before tokens.css/base.css load and
      before the JS bundle parses — so entering a chat doesn't flash an empty
@@ -814,7 +814,7 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   flex-direction: column;
   flex: 1;
   min-height: 0;
-  background: var(--gradient-chat);
+  background: var(--chat-pattern-glow, none), var(--gradient-chat);   /* ★ #2702: the glow is set for Contours and Waves in dark only (chat-pattern.css) */
   overflow: hidden;
 }
 .c-chat-canvas::before {
@@ -1021,6 +1021,9 @@ button.c-bubble__sender {
   font-family: var(--font-secondary);
   font-weight: var(--font-weight-semibold); /* bold label-xs reads oversized inside a bubble */
 }
+/* ★ #2703: the chip in the family's indigo (it was the teal of `info`); over badge.css, which loads after this sheet: (0,4,0) */
+.c-bubble__sender .c-badge.c-bubble__role[data-type] { background: #E8ECFB; color: #3A4BBF; }   /* sanctioned: the pair of the inline-code chip (format-bar.css) */
+[data-theme="dark"] .c-bubble__sender .c-badge.c-bubble__role { background: #3A4160; color: #CDD6FF; }   /* sanctioned: as above */
 .c-bubble-row__avatar-btn {
   display: block;
   position: relative; /* hit-area extension (freeze audit: 24px avatar sub-target) */
@@ -1479,6 +1482,36 @@ button.c-bubble__linkpreview { cursor: pointer; -webkit-tap-highlight-color: tra
 [data-theme="dark"] .c-bubble__sender[data-idhue="9"], [data-theme="dark"] .c-bubble__reply[data-idhue="9"] { --sender-label-l: 76%; --reply-label-l: 69%; } /* 4.63 · 4.54 (r4: quote ink-600) (64 → 65: ink-750) */
 [data-theme="dark"] .c-bubble__sender[data-idhue="10"], [data-theme="dark"] .c-bubble__reply[data-idhue="10"] { --sender-label-l: 73%; --reply-label-l: 66%; } /* 4.64 · 4.65 (r4: quote ink-600) */
 [data-theme="dark"] .c-bubble__sender[data-idhue="11"], [data-theme="dark"] .c-bubble__reply[data-idhue="11"] { --sender-label-l: 74%; --reply-label-l: 67%; } /* 4.64 · 4.57 (r4: quote ink-600) (61 → 62: ink-750) */
+
+/* ★★ #2703 (his pick of 2026-12-21, "Names in groups"): the name of a person in TWO tones of the person's own colour, bold,
+   like the avatar. Every tone holds ≥ 4.55 : 1 on the light bubble and ≥ 5.9 : 1 on the dark one (pins-artbatch2/c-small).
+   In light a name on the CANVAS (above a file, above a big emoji) keeps its own darker colour above. An engine without
+   background-clip: text shows the first tone. */
+/* sanctioned-block: the two tones of the twelve identity hues, light a b · dark a b */
+.c-bubble__sender[data-idhue] { font-weight: var(--font-weight-bold); letter-spacing: -.1px; }
+.c-bubble__sender[data-idhue="0"] { --name-la: #DE275A; --name-lb: #D34303; --name-da: #FF8386; --name-db: #FE895A; }
+.c-bubble__sender[data-idhue="1"] { --name-la: #D34303; --name-lb: #B26108; --name-da: #FD8A56; --name-db: #F3950B; }
+.c-bubble__sender[data-idhue="2"] { --name-la: #B95B08; --name-lb: #9C6B0D; --name-da: #F3950B; --name-db: #D5A713; }
+.c-bubble__sender[data-idhue="3"] { --name-la: #148807; --name-lb: #59800B; --name-da: #6FC74D; --name-db: #A5BB16; }
+.c-bubble__sender[data-idhue="4"] { --name-la: #0E8754; --name-lb: #148807; --name-da: #03CE82; --name-db: #69C853; }
+.c-bubble__sender[data-idhue="5"] { --name-la: #08837A; --name-lb: #068665; --name-da: #0FC8BA; --name-db: #05CC97; }
+.c-bubble__sender[data-idhue="6"] { --name-la: #117CAD; --name-lb: #098193; --name-da: #0BBEF5; --name-db: #18C4D3; }
+.c-bubble__sender[data-idhue="7"] { --name-la: #296DF5; --name-lb: #0B7BB9; --name-da: #82ADFD; --name-db: #3EBAFE; }
+.c-bubble__sender[data-idhue="8"] { --name-la: #8357ED; --name-lb: #5366F7; --name-da: #B998FD; --name-db: #97A7FD; }
+.c-bubble__sender[data-idhue="9"] { --name-la: #AF45CE; --name-lb: #8F52E7; --name-da: #E283F1; --name-db: #BD96FE; }
+.c-bubble__sender[data-idhue="10"] { --name-la: #D52F8C; --name-lb: #BF3CB8; --name-da: #FE7BB3; --name-db: #EE7EE0; }
+.c-bubble__sender[data-idhue="11"] { --name-la: #DD2765; --name-lb: #D52F8C; --name-da: #FD8295; --name-db: #FF78BE; }
+.c-bubble:not([data-emoji-only]) .c-bubble__sender[data-idhue] { --name-a: var(--name-la); --name-b: var(--name-lb); }
+[data-theme="dark"] .c-bubble-row .c-bubble__sender[data-idhue] { --name-a: var(--name-da); --name-b: var(--name-db); }
+.c-bubble:not([data-emoji-only]) .c-bubble__sender[data-idhue],
+[data-theme="dark"] .c-bubble-row .c-bubble__sender[data-idhue] { color: var(--name-a); text-decoration-color: var(--name-a); }
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .c-bubble:not([data-emoji-only]) .c-bubble__sender[data-idhue],
+  [data-theme="dark"] .c-bubble-row .c-bubble__sender[data-idhue] { background: linear-gradient(95deg, var(--name-a), var(--name-b)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .c-bubble__sender[data-idhue]:not([data-has-role]) { width: fit-content; max-width: 100%; }   /* the two tones run over the name, not over the row */
+  .c-bubble__sender[data-idhue] > * { -webkit-text-fill-color: currentColor; }   /* the Owner chip */
+  @media (forced-colors: active) { .c-bubble-row .c-bubble__sender[data-idhue][data-idhue] { background: none; -webkit-text-fill-color: currentColor; } }
+}
 
 /* ★ #1010 (10b): a LIVE tick change fades in (160ms) instead of snapping — setMessageStatus
    adds the class only outside the load burst. Reduced motion: no animation. */
@@ -6376,7 +6409,8 @@ button.c-bubble__sender.c-bubble__sender--tile { padding-inline: var(--bubble-pa
 /* S20 F (#1378): formatted text in the bubble (msg-format.js) + the composer's Aa format bar (format-bar.js).
    ★ S20F W-11 (#1409): inline code = an OUTLINE chip, no fill (the @-mention is the filled pill); the block keeps the
    quote fill + a 3 px start rule. Rule ink: received --outline-fmt-code · sent --outline-on-hero.
-   The bar is absolute above the composer (the @ popover's family): opening it never changes the composer height. */
+   ★ #2701: the bar is a full ROW of the composer (its flex line), so the composer grows and the slot observer lifts the
+   log. Phone: UNDER the field — the system text menu floats above the selection. Desktop: above the field. */
 .c-fmt-b { font-weight: var(--font-weight-semibold); }
 .c-fmt-i { font-style: italic; }
 .c-fmt-s { text-decoration: line-through; }
@@ -6444,10 +6478,10 @@ button.c-bubble__sender.c-bubble__sender--tile { padding-inline: var(--bubble-pa
 .c-fmtbar-toggle:active, .c-fmtbar__btn:active { background: var(--surface-interactive-pressed); }
 
 .c-fmtbar {
-  position: absolute;
-  inset-inline-end: var(--spacing-12);
-  bottom: calc(100% + var(--spacing-8));
-  z-index: var(--z-30);
+  order: 1;   /* after the send disc: the second line, under the field */
+  flex: 0 0 100%;
+  box-sizing: border-box;
+  margin-block-start: var(--spacing-4);   /* + the composer's 4 px gap: the selection handles hang 12 px under the pill */
   display: flex;
   gap: var(--spacing-2);
   padding: var(--spacing-4);
@@ -6456,6 +6490,7 @@ button.c-bubble__sender.c-bubble__sender--tile { padding-inline: var(--bubble-pa
   border-radius: var(--radius-12);
   box-shadow: var(--elevation-3);
 }
+:root[data-desktop] .c-fmtbar { order: -1; margin-block-start: 0; }   /* no system menu there; the field stays where the pointer is */
 /* hidden · a recording hides the field · the @ picker owns the spot while open (:has alone: an engine without it drops
    only that rule) */
 .c-fmtbar[hidden],
@@ -6483,8 +6518,8 @@ button.c-bubble__sender.c-bubble__sender--tile { padding-inline: var(--bubble-pa
 /* ART PACK: begin */
 /* sanctioned-block: art of the polish batch: fixed colours of a drawing or of its family ramp */
 /* ── the format bar and the code ── */
-/* the format bar: a full row on top of the field */
-.c-fmtbar { border: 0; background: radial-gradient(200px 90px at 0 0, var(--nt-tint-a), transparent), radial-gradient(200px 90px at 100% 100%, var(--nt-tint-b), transparent), var(--nt-surface); box-shadow: inset 0 1px 0 var(--nt-top), 0 14px 30px -12px rgba(10, 14, 50, .45), 0 2px 6px rgba(10, 14, 50, .14); inset-inline: var(--spacing-8); bottom: calc(100% + 2px); border-radius: 18px; padding: 4px; gap: 4px; transform-origin: 50% 100%; animation: fmt-in 220ms var(--easing-decelerate); }
+/* the format bar: a full row */
+.c-fmtbar { border: 0; background: radial-gradient(200px 90px at 0 0, var(--nt-tint-a), transparent), radial-gradient(200px 90px at 100% 100%, var(--nt-tint-b), transparent), var(--nt-surface); box-shadow: inset 0 1px 0 var(--nt-top), 0 14px 30px -12px rgba(10, 14, 50, .45), 0 2px 6px rgba(10, 14, 50, .14); border-radius: 18px; padding: 4px; gap: 4px; transform-origin: 50% 100%; animation: fmt-in 220ms var(--easing-decelerate); }
 @keyframes fmt-in { from { opacity: 0; transform: translateY(8px) scale(.97); } }
 .c-fmtbar__btn { border-radius: 12px; color: var(--text-neutral-01); font-size: 17px; }
 .c-fmtbar__btn:active, .c-fmtbar__btn[aria-pressed="true"] { background: var(--surface-action-default); color: #fff; }
@@ -6572,8 +6607,9 @@ button.c-bubble__sender.c-bubble__sender--tile { padding-inline: var(--bubble-pa
   width: var(--size-avatar-48); height: var(--size-avatar-48); flex: none;
   border-radius: var(--radius-full);
   display: inline-flex; align-items: center; justify-content: center;
-  background: var(--surface-action-tonal-default);
-  color: var(--icon-action-default);
+  background: var(--nt-ramp);   /* ★ #2703: the family tile (was the tonal disc) */
+  color: #FFFFFF;               /* sanctioned: the ink on the family ramp */
+  box-shadow: var(--nt-ramp-glow);
 }
 
 /* multi-select check circle (trailing) — contacts-shell.css recipe, verbatim */
@@ -6654,10 +6690,10 @@ button.c-bubble__sender.c-bubble__sender--tile { padding-inline: var(--bubble-pa
 .c-wallet-send__list {
   display: flex;
   flex-direction: column;
-  background: var(--surface-card);
+  background: radial-gradient(420px 190px at 0 0, var(--nt-half-a), transparent), radial-gradient(400px 190px at 100% 100%, var(--nt-half-b), transparent), var(--nt-surface);   /* ★ #2703: the glass of the Account groups */
   border-radius: var(--radius-16);
   padding: var(--spacing-4);
-  box-shadow: var(--elevation-1);
+  box-shadow: inset 0 1px 0 var(--nt-top), var(--nt-shadow);
 }
 /* the address field keeps the in-card inset that aligns it with the rows */
 .c-wallet-send__list .c-wallet-send__addrfield { padding: var(--spacing-4) var(--spacing-8) var(--spacing-8); }
@@ -7830,7 +7866,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
        the list". `de` no longer gates anything here: Live flow was the only desktop-only
        style. */
     // ★★ #997: CONTOURS replace the data matrix — a stored 'matrix' falls through like every retired style
-    if (s !== 'contours' && s !== 'rings') s = 'contours';   // ★ S17 C (#1335): + the rings ("Contours")
+    if (s !== 'contours' && s !== 'rings' && s !== 'dunes') s = 'contours';   // ★ S17 C (#1335): + the rings ("Contours") · ★ #2702: + dunes
     /* ★★ #835 (Damir, 2026-09-09): "we will remove the gradient on light, it's too busy."
        THE DEFAULT FLIPS; THE OPTION STAYS. He ruled the other way on 2026-08-30 — "leave
        the gradient as an option in chat appearance on light mode", recorded verbatim at

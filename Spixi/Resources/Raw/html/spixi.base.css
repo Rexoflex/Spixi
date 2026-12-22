@@ -644,5 +644,5 @@ html:root .c-app-item[data-pressfade] .c-app-item__open[aria-current]::before {
    `overflow: hidden; white-space: nowrap` (c-fbubble__name, c-settings-dl__name); this makes
    it a flex row so only the stem gives way. fillFileName() (typed-bubbles.js) builds it. */
 .c-fname { display: flex; min-width: 0; }
-.c-fname__stem { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.c-fname__tail { flex: none; white-space: nowrap; }
+.c-fname__stem { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: pre; }   /* ★ #2703: `pre` = no wrap AND the space at the cut stays ("Budget 2027.xlsx") */
+.c-fname__tail { flex: none; white-space: pre; }

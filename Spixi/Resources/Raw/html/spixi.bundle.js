@@ -3408,7 +3408,7 @@ const S17_ART = {
 /* The AI-translation drawing carries two pills ("Hello" + the greeting in the NEW language). Their text is NEVER in
    the markup: the caller sets [data-say="hello"] / [data-say="greet"] with textContent. Only a NUMBER (the greeting
    length) reaches the markup — it sizes the greeting's letters. */
-const MOMENT_AI_TPL = '<defs><linearGradient id="acys@@" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b3a9e"/><stop offset=".4" stop-color="#3f78ea"/><stop offset=".72" stop-color="#a4d6ff"/></linearGradient><linearGradient id="acyf@@" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7ba2f8"/><stop offset="1" stop-color="#4a74e4"/></linearGradient><linearGradient id="acyn@@" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a74e4"/><stop offset="1" stop-color="#3150bf"/></linearGradient></defs><rect x="-60" y="-60" width="480" height="210" fill="url(#acys@@)"/><g transform="translate(40 40) scale(0.55)" fill="#fff" opacity="0.75"><path d="M-46 14A13 13 0 0 1 -40 -11A20 20 0 0 1 -6 -21A16 16 0 0 1 20 -12A13.500 13.500 0 0 1 46 1A7 7 0 0 1 42 14Z"/></g><g transform="translate(322 100) scale(0.5)" fill="#fff" opacity="0.6"><path d="M-46 14A13 13 0 0 1 -40 -11A20 20 0 0 1 -6 -21A16 16 0 0 1 20 -12A13.500 13.500 0 0 1 46 1A7 7 0 0 1 42 14Z"/></g><path d="M-40 99C14.4 75 57.6 75 86.39999999999999 93C122.4 66 180 66 216 93C251.99999999999997 72 309.6 72 400 99V210H-40Z" fill="url(#acyf@@)"/><path d="M-60 120C72 106.5 144 122.99999999999999 216 114S324 111 420 120V210H-60Z" fill="url(#acyn@@)"/><ellipse cx="124" cy="134" rx="42" ry="6.3" fill="#0a0636" opacity=".32"/><ellipse cx="248" cy="138" rx="42" ry="6.3" fill="#0a0636" opacity=".32"/><g class="il-pop" style="--o:0.2s;--to:50% 100%"><linearGradient id="w5az@@" x1="0" y1="0" x2="0.5" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dfe2ff"/></linearGradient><clipPath id="w5bz@@"><path d="M87 34H157A27 27 0 0 1 184 61V65A27 27 0 0 1 157 92H100C94 101 84 108 71 110C76 103 78 96 77 88A27 27 0 0 1 60 65V61A27 27 0 0 1 87 34Z"/></clipPath><path d="M87 34H157A27 27 0 0 1 184 61V65A27 27 0 0 1 157 92H100C94 101 84 108 71 110C76 103 78 96 77 88A27 27 0 0 1 60 65V61A27 27 0 0 1 87 34Z" fill="#a5adf2"/><g clip-path="url(#w5bz@@)"><path d="M87 34H157A27 27 0 0 1 184 61V65A27 27 0 0 1 157 92H100C94 101 84 108 71 110C76 103 78 96 77 88A27 27 0 0 1 60 65V61A27 27 0 0 1 87 34Z" transform="translate(-0.4 -1.2)" fill="url(#w5az@@)" opacity=".42"/><path d="M87 34H157A27 27 0 0 1 184 61V65A27 27 0 0 1 157 92H100C94 101 84 108 71 110C76 103 78 96 77 88A27 27 0 0 1 60 65V61A27 27 0 0 1 87 34Z" transform="translate(-0.8 -2.4)" fill="url(#w5az@@)" opacity=".42"/><path d="M87 34H157A27 27 0 0 1 184 61V65A27 27 0 0 1 157 92H100C94 101 84 108 71 110C76 103 78 96 77 88A27 27 0 0 1 60 65V61A27 27 0 0 1 87 34Z" transform="translate(-1.3 -3.6)" fill="url(#w5az@@)" opacity=".42"/><path d="M87 34H157A27 27 0 0 1 184 61V65A27 27 0 0 1 157 92H100C94 101 84 108 71 110C76 103 78 96 77 88A27 27 0 0 1 60 65V61A27 27 0 0 1 87 34Z" transform="translate(-1.7 -4.8)" fill="url(#w5az@@)" opacity=".42"/><path d="M87 34H157A27 27 0 0 1 184 61V65A27 27 0 0 1 157 92H100C94 101 84 108 71 110C76 103 78 96 77 88A27 27 0 0 1 60 65V61A27 27 0 0 1 87 34Z" transform="translate(-2.1 -6)" fill="url(#w5az@@)"/></g><text x="122" y="70" text-anchor="middle" font-size="21" font-weight="600" fill="#4b4fd6" font-family="Inter,sans-serif" data-say="hello"></text></g><g class="il-pop" style="--o:0.4s;--to:50% 100%"><linearGradient id="w5cz@@" x1="0" y1="0" x2="0.5" y2="1"><stop offset="0" stop-color="#7f8cff"/><stop offset="1" stop-color="#5a5cf0"/></linearGradient><clipPath id="w5dz@@"><path d="M213 62H283A27 27 0 0 1 310 89V93A27 27 0 0 1 293 116C292 124 294 131 299 138C286 136 276 129 270 120H213A27 27 0 0 1 186 93V89A27 27 0 0 1 213 62Z"/></clipPath><path d="M213 62H283A27 27 0 0 1 310 89V93A27 27 0 0 1 293 116C292 124 294 131 299 138C286 136 276 129 270 120H213A27 27 0 0 1 186 93V89A27 27 0 0 1 213 62Z" fill="#3a36b8"/><g clip-path="url(#w5dz@@)"><path d="M213 62H283A27 27 0 0 1 310 89V93A27 27 0 0 1 293 116C292 124 294 131 299 138C286 136 276 129 270 120H213A27 27 0 0 1 186 93V89A27 27 0 0 1 213 62Z" transform="translate(-0.4 -1.2)" fill="url(#w5cz@@)" opacity=".42"/><path d="M213 62H283A27 27 0 0 1 310 89V93A27 27 0 0 1 293 116C292 124 294 131 299 138C286 136 276 129 270 120H213A27 27 0 0 1 186 93V89A27 27 0 0 1 213 62Z" transform="translate(-0.8 -2.4)" fill="url(#w5cz@@)" opacity=".42"/><path d="M213 62H283A27 27 0 0 1 310 89V93A27 27 0 0 1 293 116C292 124 294 131 299 138C286 136 276 129 270 120H213A27 27 0 0 1 186 93V89A27 27 0 0 1 213 62Z" transform="translate(-1.3 -3.6)" fill="url(#w5cz@@)" opacity=".42"/><path d="M213 62H283A27 27 0 0 1 310 89V93A27 27 0 0 1 293 116C292 124 294 131 299 138C286 136 276 129 270 120H213A27 27 0 0 1 186 93V89A27 27 0 0 1 213 62Z" transform="translate(-1.7 -4.8)" fill="url(#w5cz@@)" opacity=".42"/><path d="M213 62H283A27 27 0 0 1 310 89V93A27 27 0 0 1 293 116C292 124 294 131 299 138C286 136 276 129 270 120H213A27 27 0 0 1 186 93V89A27 27 0 0 1 213 62Z" transform="translate(-2.1 -6)" fill="url(#w5cz@@)"/></g><text x="248" y="98" text-anchor="middle" font-size="{{FS}}" font-weight="600" fill="#fff" font-family="Inter,sans-serif" data-say="greet"></text></g><path d="M204 22Q205.68 32.32 216 34Q205.68 35.68 204 46Q202.32 35.68 192 34Q202.32 32.32 204 22Z" fill="#fff" opacity=".9"/><path d="M226 42Q226.84 47.16 232 48Q226.84 48.84 226 54Q225.16 48.84 220 48Q225.16 47.16 226 42Z" fill="#fff" opacity=".9"/>';
+const MOMENT_AI_TPL = '<defs><linearGradient id="acys@@" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b3a9e"/><stop offset=".4" stop-color="#3f78ea"/><stop offset=".72" stop-color="#a4d6ff"/></linearGradient><linearGradient id="acyf@@" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7ba2f8"/><stop offset="1" stop-color="#4a74e4"/></linearGradient><linearGradient id="acyn@@" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a74e4"/><stop offset="1" stop-color="#3150bf"/></linearGradient></defs><rect x="-60" y="-60" width="480" height="210" fill="url(#acys@@)"/><g transform="translate(40 40) scale(0.55)" fill="#fff" opacity="0.75"><path d="M-46 14A13 13 0 0 1 -40 -11A20 20 0 0 1 -6 -21A16 16 0 0 1 20 -12A13.500 13.500 0 0 1 46 1A7 7 0 0 1 42 14Z"/></g><g transform="translate(322 100) scale(0.5)" fill="#fff" opacity="0.6"><path d="M-46 14A13 13 0 0 1 -40 -11A20 20 0 0 1 -6 -21A16 16 0 0 1 20 -12A13.500 13.500 0 0 1 46 1A7 7 0 0 1 42 14Z"/></g><path d="M-40 99C14.4 75 57.6 75 86.39999999999999 93C122.4 66 180 66 216 93C251.99999999999997 72 309.6 72 400 99V210H-40Z" fill="url(#acyf@@)"/><path d="M-60 120C72 106.5 144 122.99999999999999 216 114S324 111 420 120V210H-60Z" fill="url(#acyn@@)"/><ellipse cx="124" cy="134" rx="42" ry="6.3" fill="#0a0636" opacity=".32"/><ellipse cx="248" cy="138" rx="42" ry="6.3" fill="#0a0636" opacity=".32"/><g class="il-pop" style="--o:0.2s;--to:50% 100%"><linearGradient id="w5az@@" x1="0" y1="0" x2="0.5" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dfe2ff"/></linearGradient><clipPath id="w5bz@@"><path d="M87 34H157A27 27 0 0 1 184 61V65A27 27 0 0 1 157 92H100C94 101 84 108 71 110C76 103 78 96 77 88A27 27 0 0 1 60 65V61A27 27 0 0 1 87 34Z"/></clipPath><path d="M87 34H157A27 27 0 0 1 184 61V65A27 27 0 0 1 157 92H100C94 101 84 108 71 110C76 103 78 96 77 88A27 27 0 0 1 60 65V61A27 27 0 0 1 87 34Z" fill="#a5adf2"/><g clip-path="url(#w5bz@@)"><path d="M87 34H157A27 27 0 0 1 184 61V65A27 27 0 0 1 157 92H100C94 101 84 108 71 110C76 103 78 96 77 88A27 27 0 0 1 60 65V61A27 27 0 0 1 87 34Z" transform="translate(-0.4 -1.2)" fill="url(#w5az@@)" opacity=".42"/><path d="M87 34H157A27 27 0 0 1 184 61V65A27 27 0 0 1 157 92H100C94 101 84 108 71 110C76 103 78 96 77 88A27 27 0 0 1 60 65V61A27 27 0 0 1 87 34Z" transform="translate(-0.8 -2.4)" fill="url(#w5az@@)" opacity=".42"/><path d="M87 34H157A27 27 0 0 1 184 61V65A27 27 0 0 1 157 92H100C94 101 84 108 71 110C76 103 78 96 77 88A27 27 0 0 1 60 65V61A27 27 0 0 1 87 34Z" transform="translate(-1.3 -3.6)" fill="url(#w5az@@)" opacity=".42"/><path d="M87 34H157A27 27 0 0 1 184 61V65A27 27 0 0 1 157 92H100C94 101 84 108 71 110C76 103 78 96 77 88A27 27 0 0 1 60 65V61A27 27 0 0 1 87 34Z" transform="translate(-1.7 -4.8)" fill="url(#w5az@@)" opacity=".42"/><path d="M87 34H157A27 27 0 0 1 184 61V65A27 27 0 0 1 157 92H100C94 101 84 108 71 110C76 103 78 96 77 88A27 27 0 0 1 60 65V61A27 27 0 0 1 87 34Z" transform="translate(-2.1 -6)" fill="url(#w5az@@)"/></g><text x="122" y="70" text-anchor="middle" font-size="21" font-weight="600" fill="#4b4fd6" font-family="Inter,sans-serif" data-say="hello"></text></g><g class="il-pop" style="--o:0.4s;--to:50% 100%"><linearGradient id="w5cz@@" x1="0" y1="0" x2="0.5" y2="1"><stop offset="0" stop-color="#7f8cff"/><stop offset="1" stop-color="#5a5cf0"/></linearGradient><clipPath id="w5dz@@"><path d="M213 62H283A27 27 0 0 1 310 89V93A27 27 0 0 1 293 116C292 124 294 131 299 138C286 136 276 129 270 120H213A27 27 0 0 1 186 93V89A27 27 0 0 1 213 62Z"/></clipPath><path d="M213 62H283A27 27 0 0 1 310 89V93A27 27 0 0 1 293 116C292 124 294 131 299 138C286 136 276 129 270 120H213A27 27 0 0 1 186 93V89A27 27 0 0 1 213 62Z" fill="#3a36b8"/><g clip-path="url(#w5dz@@)"><path d="M213 62H283A27 27 0 0 1 310 89V93A27 27 0 0 1 293 116C292 124 294 131 299 138C286 136 276 129 270 120H213A27 27 0 0 1 186 93V89A27 27 0 0 1 213 62Z" transform="translate(-0.4 -1.2)" fill="url(#w5cz@@)" opacity=".42"/><path d="M213 62H283A27 27 0 0 1 310 89V93A27 27 0 0 1 293 116C292 124 294 131 299 138C286 136 276 129 270 120H213A27 27 0 0 1 186 93V89A27 27 0 0 1 213 62Z" transform="translate(-0.8 -2.4)" fill="url(#w5cz@@)" opacity=".42"/><path d="M213 62H283A27 27 0 0 1 310 89V93A27 27 0 0 1 293 116C292 124 294 131 299 138C286 136 276 129 270 120H213A27 27 0 0 1 186 93V89A27 27 0 0 1 213 62Z" transform="translate(-1.3 -3.6)" fill="url(#w5cz@@)" opacity=".42"/><path d="M213 62H283A27 27 0 0 1 310 89V93A27 27 0 0 1 293 116C292 124 294 131 299 138C286 136 276 129 270 120H213A27 27 0 0 1 186 93V89A27 27 0 0 1 213 62Z" transform="translate(-1.7 -4.8)" fill="url(#w5cz@@)" opacity=".42"/><path d="M213 62H283A27 27 0 0 1 310 89V93A27 27 0 0 1 293 116C292 124 294 131 299 138C286 136 276 129 270 120H213A27 27 0 0 1 186 93V89A27 27 0 0 1 213 62Z" transform="translate(-2.1 -6)" fill="url(#w5cz@@)"/></g><text x="248" y="98" text-anchor="middle" font-size="{{FS}}" font-weight="600" fill="#fff" font-family="Inter,sans-serif" data-say="greet"></text></g>';
 function momentAiEntry(n) {
   const len = Math.max(0, Math.min(40, Math.floor(Number(n) || 0)));
   const b = MOMENT_AI_TPL.split('{{FS}}').join(String(Math.min(21, Math.max(8, Math.floor(178 / (len || 1))))));   // the bubble keeps its size, a long greeting gets smaller
@@ -5027,7 +5027,7 @@ if (typeof document !== 'undefined') {
 
 function focusables(el) {
   return [...el.querySelectorAll(
-    'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+    'button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
   )].filter((n) => !n.disabled && !n.hidden);
 }
 
@@ -7683,13 +7683,15 @@ function setVoiceBubble(row, patch, strings = getStrings()) {
 /**
  * c-fmtbar — the composer's "Aa" format bar (S20 F, DECISIONS #1378; input A + C).
  *
- * Typing the marks always works (A). This adds C: an "Aa" toggle inside the pill (trailing side) that opens a small bar
- * ABOVE the composer — the @-autocomplete's surface family (composer.css .c-composer__mentions) — with Bold · Italic ·
- * Strike · Code. A button wraps the selection in the mark (or inserts a pair and puts the caret between); pressed on a
- * selection that is already wrapped, it unwraps it. Desktop (data-desktop): Ctrl+B / Ctrl+I / Ctrl+Shift+X (Cmd on a Mac).
+ * Typing the marks always works (A). This adds C: an "Aa" toggle inside the pill (trailing side) and a small bar with
+ * Bold · Italic · Strike · Code. A button wraps the selection in the mark (or inserts a pair and puts the caret
+ * between); pressed on a selection that is already wrapped, it unwraps it (its aria-pressed says so). Desktop
+ * (data-desktop): Ctrl+B / Ctrl+I / Ctrl+Shift+X (Cmd on a Mac).
  *
- * The bar is position:absolute on the composer root (format-bar.css), like the @ popover: it never changes the
- * composer's height, so the list reserve (P's composer ↔ list motion) never moves when it opens or closes.
+ * ★ #2701 (ruling 2608 (3)): the bar OPENS on a text selection and closes when nothing is selected; a bar that the
+ * toggle opened stays until the toggle or Esc. It is a ROW of the composer (format-bar.css): on a phone UNDER the
+ * field, because the system text menu (Cut · Copy · Select all) floats above the selection; on desktop above the
+ * field, so the field never moves under the pointer. The composer grows, and the slot observer lifts the log.
  *
  * a11y: the toggle is aria-pressed; the bar is a role=toolbar with labelled buttons; Esc closes it and focus returns to
  * the textarea. Buttons take mousedown/preventDefault so a mouse or touch press never blurs the field (the keyboard
@@ -7704,6 +7706,7 @@ function setVoiceBubble(row, patch, strings = getStrings()) {
 const FMT_MARK = { bold: '*', italic: '_', strike: '~', code: '`' };
 const FMT_KINDS = ['bold', 'italic', 'strike', 'code'];
 const FMT_TAG = { bold: 'b', italic: 'i', strike: 's', code: 'code' };
+const TAP_GUARD_MS = 350;
 let fmtSeq = 0;
 
 function fmtIsMacLike() {
@@ -7725,31 +7728,40 @@ function fmtReplaceRange(input, s, e, text, selS, selE) {
   try { input.setSelectionRange(selS, selE); } catch (_) {}
 }
 
+/* the marks must hug text (#1378 grammar: an opener is followed by a non-space, a closer preceded by one) */
+function fmtRange(input) {
+  const v = input.value;
+  let s = input.selectionStart == null ? v.length : input.selectionStart;
+  let e = input.selectionEnd == null ? s : input.selectionEnd;
+  while (s < e && /\s/.test(v[s])) s++;
+  while (e > s && /\s/.test(v[e - 1])) e--;
+  return { v, s, e };
+}
+
+/* ★ #46 r1 MINOR-2: a format is active ONLY on a pair the grammar really matched as ONE node of this kind — 'out' = the
+   marks just outside [s, e), 'in' = the selection's own outer marks — never a literal star of `a*b*c` or two nodes of
+   `*a* and *b*`. The unwrap (applyFormat) and the filled button (#2701) read this one rule. */
+function fmtWrapped(spans, s, e, kind) {
+  const isNode = (a, b) => spans.some((sp) => sp[0] === FMT_TAG[kind] && sp[1] === a && sp[2] === b);
+  return s === e ? '' : s > 0 && isNode(s - 1, e + 1) ? 'out' : isNode(s, e) ? 'in' : '';
+}
+
 /** Wrap / unwrap the selection of `input` in the mark for `kind` (see the header). */
 function applyFormat(input, kind) {
   const M = FMT_MARK[kind];
   if (!M || !input) return false;
-  const v = input.value;
-  let s = input.selectionStart == null ? v.length : input.selectionStart;
-  let e = input.selectionEnd == null ? s : input.selectionEnd;
-  // the marks must hug text (#1378 grammar: an opener is followed by a non-space, a closer preceded by one)
-  while (s < e && /\s/.test(v[s])) s++;
-  while (e > s && /\s/.test(v[e - 1])) e--;
+  const { v, s, e } = fmtRange(input);
   if (s === e) {                                               // nothing selected: a pair, the caret between
     fmtReplaceRange(input, s, s, M + M, s + 1, s + 1);
     return true;
   }
   const sel = v.slice(s, e);
-  /* ★ #46 r1 MINOR-2: unwrap ONLY a pair the grammar really matched as ONE node of this kind (marks just outside the
-     selection, or the selection's own outer marks) — never a literal star of `a*b*c` or two nodes of `*a* and *b*` */
-  const tag = FMT_TAG[kind];
-  const spans = formatSpans(v);
-  const isNode = (a, b) => spans.some((sp) => sp[0] === tag && sp[1] === a && sp[2] === b);
-  if (s > 0 && isNode(s - 1, e + 1)) {                         // already wrapped (marks just outside) → unwrap
+  const wrapped = fmtWrapped(formatSpans(v), s, e, kind);
+  if (wrapped === 'out') {                         // already wrapped (marks just outside) → unwrap
     fmtReplaceRange(input, s - 1, e + 1, sel, s - 1, e - 1);
     return true;
   }
-  if (isNode(s, e)) {                                          // the marks inside the selection → unwrap
+  if (wrapped === 'in') {                                       // the marks inside the selection → unwrap
     fmtReplaceRange(input, s, e, sel.slice(1, -1), s, e - 2);
     return true;
   }
@@ -7790,8 +7802,9 @@ function mountFormatBar(el, { field, input, strings = {} } = {}) {
   /* ★ #46 r1 MINOR-3: an IME composition owns the field until it commits — an edit inside it (`hello wor` + Bold →
      `hello wor**`) is lost or doubled by the commit. While composing, the bar and the shortcuts do nothing. */
   let composing = false;
+  let bySelection = false, muted = false, held = false, editing = false, shownAt = -TAP_GUARD_MS;   // #2701, see sync()
   input.addEventListener('compositionstart', () => { composing = true; });
-  input.addEventListener('compositionend', () => { composing = false; });
+  input.addEventListener('compositionend', () => { composing = false; sync(); });
   input.addEventListener('blur', () => { composing = false; });
   const mac = fmtIsMacLike();
   const desktop = () => typeof document !== 'undefined' && document.documentElement.hasAttribute('data-desktop');
@@ -7842,7 +7855,11 @@ function mountFormatBar(el, { field, input, strings = {} } = {}) {
       b.setAttribute('aria-keyshortcuts', (mac ? 'Meta+' : 'Control+') + keys[kind]);
     }
     b.addEventListener('mousedown', (e) => e.preventDefault());   // keep the field's focus + selection
-    b.addEventListener('click', () => { if (!composing) applyFormat(input, kind); });   // ★ #46 r1 MINOR-3: never mid-IME
+    b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('click', () => {
+      if (composing || performance.now() - shownAt < TAP_GUARD_MS) return;   // ★ #46 r1 MINOR-3: never mid-IME
+      apply(kind);
+    });
     bar.append(b);
   }
   // DOM order = tab order: the field (… input, Aa) → the bar → the send disc
@@ -7857,11 +7874,50 @@ function mountFormatBar(el, { field, input, strings = {} } = {}) {
   const close = ({ refocus = false } = {}) => {
     if (!isOpen()) return;
     bar.hidden = true;
+    bySelection = false;
     toggle.setAttribute('aria-pressed', 'false');
     el.removeAttribute('data-fmt-open');
     if (refocus) { try { input.focus({ preventScroll: true }); } catch (_) { input.focus(); } }
   };
-  const flip = () => (isOpen() ? close() : open());
+  const flip = () => { if (isOpen()) { muted = selected(); close(); } else { open(); paint(); } };
+
+  /* ★ #2701: the bar follows the selection. `bySelection` = the selection opened it (so an empty one closes it) ·
+     `muted` = the user closed it over a selection; it stays closed until that selection is gone · `held` = a pointer
+     that began in the field is still down: the row must not move the text under a finger that is selecting ·
+     `shownAt` + TAP_GUARD_MS: the third tap of a triple tap must not land on the row that just came up there. */
+  const selected = () => input.selectionStart !== input.selectionEnd;
+  const paint = () => {
+    const { v, s, e } = fmtRange(input);
+    const spans = isOpen() && s !== e ? formatSpans(v) : [];
+    for (const b of bar.children) b.setAttribute('aria-pressed', String(!!fmtWrapped(spans, s, e, b.dataset.fmt)));
+  };
+  function sync() {
+    if (!el.isConnected) { hear(false); return; }
+    if (editing) return;
+    if (!selected()) muted = false;
+    if (composing || held) return;
+    if (document.activeElement !== input) { hear(false); return; }
+    if (!selected()) { if (bySelection) close(); }
+    else if (!isOpen() && !muted) { open(); bySelection = true; shownAt = performance.now(); }
+    if (isOpen()) paint();
+  }
+  /* one edit empties the selection and sets it again: the bar must not close and open in between */
+  function apply(kind) {
+    editing = true;
+    try { return applyFormat(input, kind); } finally { editing = false; sync(); }
+  }
+  /* the engines differ: `selectionchange` comes on the document (Chrome, WebKit) or on the field and bubbles (newer
+     ones); `select` and `keyup` are the belt. The document listeners live only while the field has the focus. */
+  const onDoc = (e) => { if (e.type !== 'selectionchange') held = false; sync(); };
+  function hear(on) {
+    for (const type of ['selectionchange', 'pointerup', 'pointercancel']) {
+      document[on ? 'addEventListener' : 'removeEventListener'](type, onDoc, true);
+    }
+  }
+  input.addEventListener('pointerdown', () => { held = true; hear(true); });
+  input.addEventListener('focus', () => { hear(true); sync(); });
+  input.addEventListener('blur', () => { if (!held) hear(false); });
+  for (const type of ['select', 'keyup', 'input']) input.addEventListener(type, sync);
 
   toggle.addEventListener('mousedown', (e) => e.preventDefault());
   toggle.addEventListener('click', flip);
@@ -7871,6 +7927,7 @@ function mountFormatBar(el, { field, input, strings = {} } = {}) {
     if (e.key !== 'Escape' || !isOpen() || e.isComposing) return;
     e.preventDefault();
     e.stopImmediatePropagation();
+    muted = selected();
     close({ refocus: true });
   };
   input.addEventListener('keydown', onEsc, true);
@@ -7883,18 +7940,19 @@ function mountFormatBar(el, { field, input, strings = {} } = {}) {
     const kind = fmtShortcutKind(e, mac);
     if (!kind) return;
     e.preventDefault();
-    applyFormat(input, kind);
+    apply(kind);
   });
 
   /* the bar goes away when focus MOVES to another control outside the composer (Tab out, a click on a focusable
      control). ★ #46 r1: no settle timer — focusout's relatedTarget already names where focus goes; focus going nowhere
-     (a tap on the list, the window losing focus: relatedTarget null) keeps the bar, which is a toggle. */
+     (a tap on the list, the window losing focus: relatedTarget null) keeps a bar that the toggle opened; one that the
+     selection opened goes with the selection's highlight, and comes back with the focus (#2701). */
   el.addEventListener('focusout', (e) => {
     const to = e.relatedTarget;
-    if (to && !el.contains(to)) close();
+    if (to ? !el.contains(to) : bySelection) close();
   });
 
-  return { open, close, toggle: flip, apply: (kind) => applyFormat(input, kind), bar, button: toggle };
+  return { open, close, toggle: flip, apply, bar, button: toggle };
 }
 
 /* ---- src/components/composer.js ---- */
@@ -8181,7 +8239,7 @@ function createComposer({
   });
 
   if (mentionSource) wireMentions(el, input, mentionSource, strings);
-  mountFormatBar(el, { field, input, strings });   // S20 F hook (#1378): Aa toggle + the bar above the composer (absolute — no height change)
+  mountFormatBar(el, { field, input, strings });   // S20 F hook (#1378): Aa toggle + the bar, a row of the composer (#2701)
 
   /* ★ #46 r1 NIT: Escape in the composer area (the bar's ✕, the ➤ disc) cancels a recording — the ✕'s own path */
   el.addEventListener('keydown', (e) => {
@@ -31271,6 +31329,7 @@ const PATTERN_STYLES = [
      the render (None · Contours · Waves, Damir 19:49 "that's what we want") */
   { id: 'rings', key: 'patternRings', label: 'Contours' },
   { id: 'contours', key: 'patternStyleContours', label: 'Waves' },
+  { id: 'dunes', key: 'patternDunes', label: 'Dunes' },   // ★ #2702 (ruling 2682 (3)): a choice, NOT the default; every #690 ladder admits it
 ];/* ★ N81 (#422) — THREE levels, and the value is a LEVEL INDEX, not an alpha.
  *
  * Damir's dial: off, the new default, and one stronger step at 0.1. The change
@@ -31404,6 +31463,7 @@ const PATTERN_SWATCH_BOOST = 6;
 const PATTERN_SWATCH_BOOSTS = {
   /* ★ S17 C (#1335): the rings tile carries more ink than the waves tile — one step softer in the tiles */
   rings: 4.5,
+  dunes: 3,   // ★ #2702: wide folds, not lines
   /* ★ #835: the `doodles: 3` override retired with its style. It existed because ONE
      multiplier cannot balance two artworks with different ink coverage — dense doodle line
      art against the matrix's scattered dots. With a single tile left there is nothing to
@@ -31728,7 +31788,7 @@ const TEXT_SIZE_PX = { min: 12, max: 22, base: 16 };
 
 function createChatAppearance({
   patternOpacity = 1,             // ★ N81 (#422): a LEVEL index (0/1), not an alpha
-  patternStyle = 'contours',     // ★ S17 C: 'contours' ("Waves") | 'rings' ("Contours")
+  patternStyle = 'contours',     // ★ S17 C: 'contours' ("Waves") | 'rings' ("Contours") | 'dunes'
   chatGround = 'flat',           // ★ S17 C: flat (Mist) · gradient (Iris) · blue (Spixi) · green (Meadow) · aurora · dusk · ocean
   textScale = 1,
   sentColour = 'auto',           // ★ S17 C (#1334): 'auto' | a BUBBLE_COLOURS id
@@ -34849,8 +34909,8 @@ function buildWelcome(st) {
     },
     {
       /* ★ #1425: "post-quantum" supersedes #702 for the welcome only (the rsa2 gap is recorded); no server line (#703) */
-      title: strings.slide2Title2 || 'Private by design.',
-      copy: strings.slide2Copy2 || 'Post-quantum encrypted on your device and sent peer to peer. Only the person you write to can read it.',
+      title: strings.slide2Title3 || 'Encrypted. Only they can read it.',
+      copy: strings.slide2Copy3 || 'Post-quantum encrypted on your device and sent peer to peer.',
     },
     {
       /* ★ ON-1 Part D (store wording rule): say IXI, never "money", and promise no

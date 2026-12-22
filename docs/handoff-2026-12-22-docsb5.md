@@ -35,7 +35,7 @@ The three older manifests and `docs/process-archive.md` stay as evidence. When t
 ## 5 · Seen, not changed
 - The evidence for WALK #2603 (the log lines) stands in `claude/talk-rulings-2026-12-20-b.md` in a section after the row, so it is not in `DECISIONS.md`; row WK-APPLOCKOFF names it. The row itself says "Every mark stands on his word".
 - `docs/release-readiness.md` row TL-S1PROOF still says OPEN; pull request 36 is merged. No WALK row: outside this batch.
-- `docs/security-handover-gate.md` (the row of `Utils.openExternal`, session `winstore`, and the count "OPEN 6" after it) still says OPEN until W-8 and W-9 pass; they are P, and WALK 2175 closes the question (cell of #2271). The gate document is outside this batch: owed to the next batch that writes it.
+- `docs/security-handover-gate.md` (the row of `Utils.openExternal`, session `winstore`, and the count "OPEN 6" after it) and packet P132 (lines 75, 108) still say OPEN until W-8 and W-9 pass; they are P, and WALK 2175 closes the question (cell of #2271). Both are outside this batch: owed to the next batch that writes them.
 - #2571 to #2573: the Mac walk is owed (row WK-MACFIX2 unchanged).
 - The copied rows name project docs, artifact pages and models: they are records, copied as they are. A copied row can point to a section of its record doc that is not copied (2333: "the draft is below").
 

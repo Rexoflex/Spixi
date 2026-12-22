@@ -1,8 +1,8 @@
 # Walk — artbatch3 (only the changed cards)
 
-The same cards are the page "Spixi walk — artbatch3" (one card per row, numbered steps, a Copy button per command, Pass / Fail / N/A, a note, "Copy results"). The page is made from this file.
+The same cards are the page "Spixi walk — artbatch3" (https://claude.ai/artifact/VqBkDcohB8aFXrS58NaVKa; one card per row, numbered steps, a Copy button per command, Pass / Fail / N/A, a note, "Copy results"). The page is made from this file.
 
-The branch is **`work/artbatch3`**, made on `work/artbatch2`. It changes the look only: a flat tonal button, a weaker glass, Chat info on glass, the dark chats, the update card on a very narrow page, a new title on welcome screen 2 and a lighter swipe on the welcome. No C#, no bridge change, no switch. This sheet has ONLY the changed cards.
+The branch is **`work/artbatch3`**, made on `work/artbatch2`. It changes the look only: a flat tonal button, a weaker glass, Chat info on glass, the dark chats, the update card on a very narrow page, a new title on welcome screen 2 and a lighter swipe on the welcome. No C#, no bridge change, no switch. This sheet has ONLY the changed cards, and two cards of the sheet `docs/walk-winstore.md` (W-GATE8 and W-GATE9: W-8 and W-9 there, word for word, with a screenshot; ruling 2699).
 
 Your test accounts and their data stay (L149): **never** Delete account on a test account, never `adb uninstall`, never `pm clear`; on the A52s every install is `adb -d install -r` of `com.ixilabs.spixi.dev`. The walk sends no message and no IXI, and makes no account.
 
@@ -74,6 +74,8 @@ Your pick for the glass: **step 2, with half of its light ("2 middle. And less g
    You should see: The fields stand on a glass card. The edge of each field can be seen.
 5. Account › Theme › **Dark**. Do steps 1 to 4 again.
    You should see: The same screens on dark glass. You can tell each card from the ground, and all text reads well.
+6. Still Dark: open Contacts › **Add contact**, look at the two choices, close it. Then open one payment in the Wallet and click **See details**.
+   You should see: The two choices and the details stand on cards that you can tell from the sheet.
 
 Result: Pass / Fail / N/A · note:
 
@@ -83,7 +85,7 @@ Change nothing here. If a question opens, choose Cancel.
 
 1. Press **Ctrl+F5**. Theme Light. Open a chat with a person. Click the info sign (an i in a circle) at the top right of the chat.
    You should see: Chat info. Its groups of rows (for example Delete chat history and Remove contact) are glass cards like those of Account.
-2. Put the pointer on **Delete chat history**. Then press and hold the row, slide off the card and let go.
+2. Put the pointer on **Delete chat history**, then on the tiles under the name (for example **Mute**). Press and hold the row, slide off the card and let go.
    You should see: The row changes its colour under the pointer, and again when pressed. The colour stays inside the round corners of the card. No question opens.
 3. Open a group and click its info sign. Put the pointer on a member and on **Leave group**. Do not click.
    You should see: The members and the other rows are on glass. Each row answers the pointer.
@@ -180,6 +182,32 @@ Still in the second data folder. Steps 4 and 5 go back to your own.
    You should see: **False** when the file is gone, **True** when other lines stay (no error).
 5. Press **Ctrl+F5**.
    You should see: Your Windows test account opens on Chats. (The empty folder SpixiWalkArt3 stays in Documents.)
+
+Result: Pass / Fail / N/A · note:
+
+### W-GATE8 — A web link does not hand the variable on  (`winstore` · switch: WinStoreFolder (launch route: web link))
+
+Route Utils.openExternal, web (Windows Launcher). This build does NOT remove the variable on this route (the external-open method is frozen); this card decides whether it must. Close every browser window first, so the click starts the browser. Edge "Startup boost" keeps Edge running with no window: in Task Manager end every Microsoft Edge process first, or note N/A.
+
+1. Close every browser window. In Spixi: Account › About › Links › **Website**.
+   You should see: The browser opens spixi.io.
+2. In Process Explorer find the process that started at your click (a green row). Right-click › Properties › tab **Environment** — in every case, also when it is not under Spixi.exe in the tree (note its parent).
+   You should see: **No WEBVIEW2_USER_DATA_FOLDER** line in its Environment tab. No new process started (the browser was already running): N/A with that note.
+3. Take a screenshot of the Environment tab with the process name and its parent in the picture, and save it as Claude outputs\_transfer\gate-w8.png
+   You should see: The file **gate-w8.png** is in that folder.
+
+Result: Pass / Fail / N/A · note:
+
+### W-GATE9 — A mail link does not hand the variable on  (`winstore` · switch: WinStoreFolder (launch route: mail link))
+
+Route Utils.openExternal, mail (Windows Launcher). This build does NOT remove the variable on this route; this card decides whether it must. If no mail app is set up, Windows asks for one: N/A with that note.
+
+1. In Spixi: Account › Language › **Report a translation problem**.
+   You should see: The mail app opens with a new mail (do not send it).
+2. In Process Explorer find the process that started at your click (a green row). Right-click › Properties › tab **Environment** — in every case, also when it is not under Spixi.exe in the tree (note its parent).
+   You should see: **No WEBVIEW2_USER_DATA_FOLDER** line in its Environment tab. Close the mail without sending.
+3. Take a screenshot of the Environment tab with the process name and its parent in the picture, and save it as Claude outputs\_transfer\gate-w9.png
+   You should see: The file **gate-w9.png** is in that folder.
 
 Result: Pass / Fail / N/A · note:
 

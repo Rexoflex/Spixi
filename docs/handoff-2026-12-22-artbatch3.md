@@ -46,4 +46,5 @@ The received bubble `#1D2026` against the painted ground, phone, `the lower of t
 - The reply quote inside the darker bubble is `#040406`, almost black (the 1.25 rule of the quote). The code block and the reaction chips stand nearer to the bubble (1.14 and 1.06 : 1); their text and emoji read well.
 - Two notes of the sitting are not built: less colour in the sent bubbles (values and contrasts prepared: the status doc) and a button that is "better than before".
 - An older fault, not changed: a second drag that starts while the first still settles jumps to the slide (the drag starts from `st.slide`, not from the place on the screen).
+- Two cards of the winstore sheet ride on this walk (W-GATE8, W-GATE9; ruling 2699, a note of the main chat). They test nothing of this batch.
 - Not tested: WebKit, a real WebView of the app, a Windows touch screen. The swipe is measured in Chrome 151 on the A52s.

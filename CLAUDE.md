@@ -79,4 +79,4 @@ Rework of the Spixi MAUI app's WebView frontend: 29 HTML pages → 9 flow shells
 - The Mac ships in v0.9.30 (#1464). Merged, Mac walk owed: `macfix2` (share, password store, Scan QR). Tab: after the launch.
 - Last merges (`docs/handoff-2026-12-…`): `macfix2` (48) `17-macfix2` · `applockoff` (49) `20-applockoff` · `citools` (50) `21-citools`.
 - The main chat's rows up to 2604 are in `DECISIONS.md`.
-- Art train, TEST, not merged: `work/artbatch2` walked (2692); `work/artbatch3` not walked.
+- Art train, TEST, not merged: `work/artbatch2` walked; `work/artbatch3` not walked.

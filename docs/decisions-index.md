@@ -1096,5 +1096,5 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #2722 | Chat info in the glass of Account; what stays in the old look. |
 | #2723 | Welcome slide 2: "Encrypted chats." in 14 languages (`slide2Title4`). |
 | #2724 | The welcome swipe: the mechanism, the fix, the numbers of the A52s, what the switch batch must know. |
-| #2725 | Picks that replace #2662, #2632 to #2635, #1644, #2702, #2703, #2665, #875; two notes that are not built. |
+| #2725 | Picks that replace #2662, #2632, #2633, #1644, #2702, #2703, #2665, #875; two notes that are not built. |
 | #2726 | The pins: three new modules, none retired. |

@@ -32,10 +32,10 @@ const BREAKS = [
   { id: 't11-no-hover', file: BT, find: HOV, to: '', red: { L2: ['lightHoverSeen', 'darkHoverSeen'] } },
   { id: 't12-dark-press', file: TK, find: '--surface-button-tonal-pressed: var(--primary-900);', to: '--surface-button-tonal-pressed: var(--primary-800);', red: { L2: ['darkPressSeen'] } },
   /* the update card, under 360 px */
-  { id: 'n1-title-wide', file: GC, find: CARD + '.c-glass-card__title { padding-right: 32px; }   /* clear of the X */', to: '', red: { L3: ['titleClearsX'] } },
-  { id: 'n2-title-on-x', file: GC, find: CARD + '.c-glass-card__title { padding-right: 32px; }   /* clear of the X */', to: CARD + '.c-glass-card__title { padding-right: 12px; }', red: { L3: ['titleClearsX'] } },
+  { id: 'n1-title-wide', file: GC, find: CARD + '.c-glass-card__title { padding-right: 32px; }', to: '', red: { L3: ['titleClearsX'] } },
+  { id: 'n2-title-on-x', file: GC, find: CARD + '.c-glass-card__title { padding-right: 32px; }', to: CARD + '.c-glass-card__title { padding-right: 12px; }', red: { L3: ['titleClearsX'] } },
   { id: 'n3-text-84', file: GC, find: CARD + '.c-glass-card__text { padding-right: 0; }', to: '', red: { L3: ['textFull'] } },
-  { id: 'n4-link-on-peek', file: GC, find: CARD + '.c-glass-card__link { max-width: calc(100% - 56px); }   /* clear of the peek */', to: CARD + '.c-glass-card__link { max-width: 100%; }', red: { L3: ['linkClearsPeek'] } },
+  { id: 'n4-link-on-peek', file: GC, find: CARD + '.c-glass-card__link { max-width: calc(100% - 56px); }', to: CARD + '.c-glass-card__link { max-width: 100%; }', red: { L3: ['linkClearsPeek'] } },
   { id: 'n5-no-room', file: GC, find: '    padding-bottom: var(--spacing-20);', to: '    padding-bottom: 0;', red: { L3: ['textAbovePeek'] } },
   { id: 'n6-no-strip', file: GC, find: 'background: var(--upd-art) right bottom / 100% 52px no-repeat,', to: 'background: var(--upd-art) right bottom / 100% 100% no-repeat,', red: { L3: ['strip'] } },
   { id: 'n7-until-340', file: GC, find: '@media (max-width: 359px) {', to: '@media (max-width: 340px) {', red: { L3: ['titleClearsX', 'textFull', 'textAbovePeek', 'strip'] } },

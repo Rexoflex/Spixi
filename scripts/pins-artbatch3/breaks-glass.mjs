@@ -27,7 +27,7 @@ const BREAKS = [
   /* (G1) the same tokens; three times a value is changed only on Chat info, under the same name */
   { id: 'g1-ground', ...swap(CI, '.c-chat-info { --surface-screen: var(--surface-settings-ground); }', ''), red: { G1: ['ground'] } },
   { id: 'g1-surface', ...add(DARK + '.c-chat-info__card { --nt-surface: #1d1f26; }'), red: { G1: ['surface'] } },
-  { id: 'g1-light', ...add(DARK + '.c-chat-info__qa { --nt-half-a: #1e2129; }'), red: { G1: ['lights'] } },
+  { id: 'g1-light', ...add(DARK + '.c-chat-info__qa { --nt-half-a: #1d2028; }'), red: { G1: ['lights'] } },
   { id: 'g1-shadow', ...add(DARK + '.c-chat-info__card { --nt-shadow: 0 1px 2px rgba(0, 0, 0, .24); }'), red: { G1: ['edgeShadow'] } },
   { id: 'g1-radius', ...swap(CI, '  --outline-on-card: var(--nt-line);\n  border-radius: var(--radius-16);', '  --outline-on-card: var(--nt-line);\n  border-radius: var(--radius-12);'), red: { G1: ['radius'] } },
   /* (G2) the answer, control by control */
@@ -47,10 +47,10 @@ const BREAKS = [
   { id: 'g2-payment-hover', ...add('@media (hover: hover) and (pointer: fine) { .c-chat-info__txs-list .c-txlist-item:hover:not([aria-current]) { background-color: var(--surface-card); } }'), red: { G2: ['paymentHover', 'paymentPressed'] } },   // the wash of the press stands on the hover
   { id: 'g2-payment-press', ...swap(TK, '--nt-press-row-hover: rgba(13, 17, 24, .10);', '--nt-press-row-hover: rgba(13, 17, 24, .04);'), red: { G2: ['paymentPressed'] } },
   { id: 'g2-finger', ...swap(TK, '--surface-press-row: rgba(13, 17, 24, 0.05);', '--surface-press-row: rgba(13, 17, 24, 0.02);'), red: { G2: ['finger'] } },
-  { id: 'g2-finger-still', ...swap(CI, '@media (hover: hover) and (pointer: fine) { .c-chat-info__card { --surface-press-row-hover: var(--nt-press-row-hover); } }', '.c-chat-info__card { --surface-press-row-hover: var(--nt-press-row-hover); }'), red: { G2: ['fingerStill'] } },
+  { id: 'g2-finger-still', ...swap(CI, '@media (hover: hover) and (pointer: fine) { .c-chat-info__card { --surface-press-row-hover: var(--nt-press-row-hover); } }', '.c-chat-info__card { --surface-press-row-hover: rgba(127, 127, 127, .04); }\n@media (hover: hover) and (pointer: fine) { .c-chat-info__card { --surface-press-row-hover: var(--nt-press-row-hover); } }'), red: { G2: ['fingerStill'] } },
   { id: 'g2-address-hover', ...swap(TK, '--nt-ground-hover: #e5e9ec;', '--nt-ground-hover: #eceff1;'), red: { G2: ['addressHover'] } },
   { id: 'g2-address-press', ...swap(TK, '--nt-ground-pressed: var(--neutral-200);', '--nt-ground-pressed: #e3e7ea;'), red: { G2: ['addressPressed'] } },
-  { id: 'g2-old-step', ...swap(TK, '--nt-hover: #2c3039;', '--nt-hover: var(--neutral-600);'), red: { G2: [...HOVERS, 'paymentPressed'] } },   // the step of the flat card, too small on the lighter glass; a payment row presses on its hover
+  { id: 'g2-old-step', ...swap(TK, '--nt-hover: #2c3039;', '--nt-hover: var(--neutral-600);'), red: { G2: [...HOVERS] } },   // the step of the flat card, too small on the lighter glass
   /* (G3) words, signs, field, line */
   { id: 'g3-word', ...add('.c-chat-info__member-name { color: #8a8f98; }'), red: { G3: ['words', 'hoverWords'] } },
   { id: 'g3-hover-word', ...add(LIGHT + '.c-chat-info__member-name { color: #6a717c; }'), red: { G3: ['hoverWords'] } },

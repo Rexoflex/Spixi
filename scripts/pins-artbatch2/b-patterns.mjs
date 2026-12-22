@@ -104,7 +104,7 @@ export default async function (h) {
       const paint = tok('--chat-pattern-paint'), glow = tok('--chat-pattern-glow'), own = tok('--chat-paint'), k = tok('--chat-pattern-k');
       const wantPaint = th === 'dark' || p === 'dunes', wantGlow = th === 'dark' && p !== 'dunes';
       const okPaint = wantPaint ? /--chat-paint|linear-gradient/.test(paint) && /^linear-gradient\(165deg, ?#[0-9A-F]{6} 5%, ?#[0-9A-F]{6} 55%, ?#[0-9A-F]{6} 100%\)$/i.test(own) : paint === '';
-      const okGlow = wantGlow ? (glow.match(/radial-gradient/g) || []).length === 2 && /--chat-glow-on|--chat-pattern-opacity/.test(glow + tok('--chat-glow-on')) && /^\d+, ?\d+, ?\d+$/.test(tok('--chat-glow-a')) && /^\d+, ?\d+, ?\d+$/.test(tok('--chat-glow-b')) : glow === '';
+      const okGlow = wantGlow ? (glow.match(/radial-gradient/g) || []).length === 2 && /--chat-glow-on|--chat-pattern-opacity/.test(glow + tok('--chat-glow-on')) && ['--chat-glow-a', '--chat-glow-b'].every((n) => /^\d+, ?\d+, ?\d+$/.test(tok(n)) && !/^0, ?0, ?0$/.test(tok(n)))   /* its own colour, not the default of :root */ : glow === '';
       if (!okPaint || !okGlow) bad.push([th, g, p, okPaint, okGlow]);
       if (wantPaint) paints.add(th + own);
       if (th === 'dark' && p === 'dunes' && !(parseFloat(tok('--chat-dunes-k')) <= MAX[g] && /--chat-dunes-k/.test(k + css))) kBad.push([g, tok('--chat-dunes-k')]);

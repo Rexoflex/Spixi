@@ -551,7 +551,7 @@ Result: Pass / Fail / N/A · note:
 2. Close Spixi from the app switcher, open it, open the same chat.
    You should see: Dunes at once; no other pattern shows first.
 3. Theme Dark: Background › Contours, then Waves, on Mist, Aurora and Ocean.
-   You should see: The lines have the colours of the canvas, with a soft light in two corners. The scroll is smooth. At the upper right a wide received bubble is about as bright as the ground: write in the note if you see its shape well.
+   You should see: The lines have the colours of the canvas, with a soft light in two corners. The scroll is smooth. On Aurora and Ocean a wide received bubble at the upper right is about as bright as the ground: write in the note if you see its shape well.
 4. Put your own background, canvas and theme back.
    You should see: They are back.
 

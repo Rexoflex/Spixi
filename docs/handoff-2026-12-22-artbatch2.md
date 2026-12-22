@@ -39,7 +39,7 @@ The received bubble in dark, phone width, `left corners / upper right corner` (m
 | sq-al | E enkriptuar. Vetëm marrësi mund ta lexojë. | Enkriptohen post-kuantik në pajisjen tuaj dhe dërgohen drejtpërdrejt. · Duna |
 
 ## 3 · Pins (nothing retired; no floor and no behaviour check is weaker)
-New: `artbatch2/a-format-bar` 8 rows, `b-patterns` 5, `c-small` 8, `breaks.mjs` (33 breaks, two of them for `artbuild2/a-welcome` (4), which holds three more cases).
+New: `artbatch2/a-format-bar` 8 rows, `b-patterns` 5, `c-small` 8, `breaks.mjs` (36 breaks, two of them for `artbuild2/a-welcome` (4), which holds three more cases).
 | Module | Old → new |
 |---|---|
 | `s20/f-bar` | absolute above the composer → a row of the composer |
@@ -47,8 +47,7 @@ New: `artbatch2/a-format-bar` 8 rows, `b-patterns` 5, `c-small` 8, `breaks.mjs` 
 | `s17/k-sparkle-swap` | two bent stars in "Translated with AI" → none in any drawing (sharper) |
 | `s11/a-hints` | the slot before the list → before the search |
 | `s20f/l-slides`, `fixb5/c-slide4`, `s9/b2-copy` | the new keys; the second sentence is the title |
-| `s20g/s-filetile` | `nowrap` → `pre` |
-| smoke | the three ladder spellings (W5 three rows, GATE 62 (b)); four rows of the list of the backgrounds: + dunes; #560: the lists of Send and Receive = the glass of Contacts (was the flat card); #1005: `pre`; #345: 715 and 1,015; `leanfollow/a-notices`: one entry; `on1/ring-geometry.json` captured again (the six form states are the same) |
+| smoke | the three ladder spellings (W5 three rows, GATE 62 (b)); four rows of the list of the backgrounds: + dunes; #560: the lists of Send and Receive = the glass of Contacts (was the flat card); #345: 715 and 1,015; `leanfollow/a-notices`: one entry; `on1/ring-geometry.json` captured again (the six form states are the same) |
 
 ## 4 · Not checked, and for whoever comes next
 - The system text menu itself: only the A52s and the iPhone show it (cards A-FORMAT, I-FORMAT). WebKitGTK 2.52.6: Shift + arrows, a double click, a script select-all and the bold button work (`selectionchange` comes on the field and bubbles). Not tested: finger handles, a keyboard that keeps a word in composition (A-FORMAT 6), an Android WebView older than Chrome 100, a Windows touch screen.

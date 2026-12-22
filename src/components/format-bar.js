@@ -233,7 +233,7 @@ export function mountFormatBar(el, { field, input, strings = {} } = {}) {
     }
   }
   input.addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'mouse' && e.button) return;   // the context menu of a Mac can keep the release of a right click
+    if (e.pointerType === 'mouse' && (e.button || (mac && e.ctrlKey))) return;   // the context menu of a Mac can keep the release
     held = true;
     hear(true);
   });

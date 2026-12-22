@@ -4,14 +4,14 @@
  *      dark the dark pair, a light name on the canvas (above a big emoji, above a file) keeps its old colour; the fallback is a plain colour
  *  (2) a link ≥ 4.5 : 1 on the received bubbles, the card, the sheet and the screen, both themes, rest and hover; the Owner chip wins
  *      over badge.css and its text is ≥ 4.5 : 1 in both themes
- *  (3) "Budget 2027.xlsx": the stem and the tail of a cut file name keep their spaces (white-space: pre) and never wrap
+ *  (3) "Budget 2027.xlsx": the space at the cut of a file name stays (a zero-width mark holds it) and the name never draws a second line (nowrap)
  *  (4) the lists of Send and Receive wear the Account glass, the address sign the family ramp (its white ink ≥ 3 : 1, a glyph)
  *  (5) overlay.js: a <use href> of a drawing is not a control — the first focus of a sheet goes to its first button; a link is one
  *  (6) the tips, in the BUILT index.html on the phone and on desktop: the slot stands BEFORE the search in the document (focus order =
  *      look, no CSS order); a tip that the user closes collapses and is then removed, the two bridge messages go at once, in their
  *      order, one time; reduced motion removes it at once; the update card stands alone (an open tip gives way, none comes beside it)
  *  (7) the welcome says the new title and text in 14 languages; no text says money, no servers, anonymous or forward secrecy
- * Deliberate breaks (breaks.mjs): one tone of hue 1 lighter → (1) · --text-link back to info-300 on light → (2) · nowrap back → (3) ·
+ * Deliberate breaks (breaks.mjs): one tone of hue 1 lighter → (1) · --text-link back to info-300 on light → (2) · the mark out → (3) · white-space: pre → (3) ·
  *  [href] back → (5) · the slot after the header → (6) · card.remove() at once → (6) · !!updateCard out of hintBlocked → (6). */
 import { aKit } from '../pins-s11/a-kit.mjs';
 import { cascade } from '../pins-s19/r-cascade.mjs';
@@ -71,7 +71,8 @@ export default async function (h) {
     /* (3) */
     const f = mk('<span class="c-fname"><span class="c-fname__stem">Budget </span><span class="c-fname__tail">2027.xlsx</span></span>');
     const ws = [...f.firstChild.children].map((e) => C.win(e, 'white-space'));
-    ok(ws.join() === 'pre,pre', '★ artbatch2 (S3): "Budget 2027.xlsx" keeps its space at the cut of the name (white-space: pre on both parts; nowrap dropped it) — ' + ws.join());
+    const mark = /\.c-fname__stem::after, \.c-fname__tail::before \{ content: '\\200B'; \}/.test(stripCssComments(src('src/styles/base.css')));
+    ok(ws.join() === 'nowrap,nowrap' && mark, '★ artbatch2 (S3): "Budget 2027.xlsx" keeps its space at the cut of the name (a zero-width mark after the stem and before the tail), and a name never draws a second line (nowrap on both parts, a line feed in a received name too) — ' + JSON.stringify({ ws, mark }));
     s.close();
   } catch (e) { ok(false, '★ artbatch2 (S1–S3) threw: ' + e.message + ' ' + (e.stack || '').split('\n')[1]); }
 

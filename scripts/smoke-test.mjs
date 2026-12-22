@@ -38155,7 +38155,7 @@ console.log('★★ #1001–#1010 — the premium polish round');
        && (fb.querySelector('.c-fbubble') || fb).getAttribute('aria-label').includes('Holiday_photos_collection.zip'),
       '★ #1005: the file bubble uses it, and its accessible name keeps the FULL file name');
     const base = stripCssComments(rdP('src/styles/base.css'));
-    ok(/\.c-fname__stem \{[^}]*min-width: 0;[^}]*overflow: hidden;[^}]*text-overflow: ellipsis;[^}]*white-space: pre;/.test(base)   /* ★ artbatch2 RE-BASE: pre = no wrap and the space at the cut stays */
+    ok(/\.c-fname__stem \{[^}]*min-width: 0;[^}]*overflow: hidden;[^}]*text-overflow: ellipsis;[^}]*white-space: nowrap;/.test(base)
        && /\.c-fname__tail \{[^}]*flex: none;/.test(base) && /\.c-fname \{[^}]*display: flex;/.test(base)
        && /fillFileName\(nm, f\.name\)/.test(stripCode(rdP('src/components/settings-app.js'))),   /* ★ S17 E (#1336): the row builder takes the file record */
       '★ #1005: only the STEM gives way (tail flex:none) — and the Downloads list rides the same helper');

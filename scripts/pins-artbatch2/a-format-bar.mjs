@@ -110,7 +110,8 @@ export default async function (h) {
     fire(inp, 'pointerdown'); sel(0, 5); r6.held = bar.hidden;
     fire(d, 'pointerup'); r6.up = !bar.hidden;
     sel(0, 0); fire(inp, 'pointerdown'); sel(0, 5); r6.held2 = bar.hidden; fire(d, 'pointercancel'); r6.cancel = !bar.hidden;
-    ok(all(r6), '★ artbatch2 (6): while a pointer that began in the field is down the bar waits (the row must not move the text under the finger); it comes with pointerup or pointercancel' + rep(r6));
+    sel(0, 0); { const e = new W.Event('pointerdown', { bubbles: true }); e.pointerType = 'mouse'; e.button = 2; inp.dispatchEvent(e); } sel(0, 5); r6.rightClick = !bar.hidden;
+    ok(all(r6), '★ artbatch2 (6): while a pointer that began in the field is down the bar waits (the row must not move the text under the finger); it comes with pointerup or pointercancel; a right click never holds it' + rep(r6));
 
     /* (3) */
     const r3 = {};

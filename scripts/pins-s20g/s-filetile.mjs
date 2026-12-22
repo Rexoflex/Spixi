@@ -46,7 +46,7 @@ export default async function (h) {
     n.long = ln ? { cls: ln.className, kids: ln.children.length, stem: st && st.textContent, tail: tl && tl.textContent, title: ln.title,
       stemCut: st && [cs(st).overflow, cs(st).textOverflow, cs(st).whiteSpace].join(' '), tailNone: tl && cs(tl).flexShrink, flex: cs(ln).display } : null;
     r.long = !!n.long && /\bc-fname\b/.test(n.long.cls) && n.long.kids === 2 && n.long.stem + n.long.tail === LONG && n.long.tail === 'inal.pdf'
-      && n.long.title === LONG && n.long.stemCut === 'hidden ellipsis pre'   /* ★ artbatch2 (#2703) RE-BASE: pre = still no wrap, and the space at the cut stays (was nowrap) */ && n.long.tailNone === '0' && n.long.flex === 'flex';
+      && n.long.title === LONG && n.long.stemCut === 'hidden ellipsis nowrap' && n.long.tailNone === '0' && n.long.flex === 'flex';
     n.ci = rows.map((row) => {
       const t = row.querySelector(':scope > .c-file-tile'), nm = row.querySelector('.c-file-name'), mt = row.querySelector('.c-file-meta');
       return { kind: t && t.dataset.kind, tag: t && (t.querySelector('.c-file-tile__tag') || {}).textContent || '-', hidden: t && t.getAttribute('aria-hidden'), svg: !!(t && t.querySelector('svg')),

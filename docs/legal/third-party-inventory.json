@@ -236,6 +236,12 @@
       "component": "spixi"
     },
     {
+      "in": "contributors.html",
+      "kind": "data-url",
+      "sha256": "e9dfec384da3b357c5d351df90707214f29dec9f9547f5fcb1e0991519a94bd1",
+      "component": "spixi"
+    },
+    {
       "in": "dev.html",
       "kind": "data-url",
       "sha256": "05735fc5412c9b24aa275873eef2529d7a239039b241add43a45e9e877c4a6c8",
@@ -248,6 +254,12 @@
       "component": "spixi"
     },
     {
+      "in": "dev.html",
+      "kind": "data-url",
+      "sha256": "e9dfec384da3b357c5d351df90707214f29dec9f9547f5fcb1e0991519a94bd1",
+      "component": "spixi"
+    },
+    {
       "in": "downloads.html",
       "kind": "data-url",
       "sha256": "05735fc5412c9b24aa275873eef2529d7a239039b241add43a45e9e877c4a6c8",
@@ -257,6 +269,12 @@
       "in": "downloads.html",
       "kind": "data-url",
       "sha256": "c7f8683d30b2d8e0f32258d6a801c76f9d0e6b27b3ae03ad3b17ce34a7a0c912",
+      "component": "spixi"
+    },
+    {
+      "in": "downloads.html",
+      "kind": "data-url",
+      "sha256": "e9dfec384da3b357c5d351df90707214f29dec9f9547f5fcb1e0991519a94bd1",
       "component": "spixi"
     },
     {
@@ -278,6 +296,12 @@
       "component": "spixi"
     },
     {
+      "in": "index.html",
+      "kind": "data-url",
+      "sha256": "9dd3746add2e23caca594a66cbb89805c8e1afeee443f438e1c3dd0d0b88dd7b",
+      "component": "spixi"
+    },
+    {
       "in": "intro.html",
       "kind": "data-url",
       "sha256": "d717978c729c5174b06310522aea6105d841db464ba4d0c7c56b0242c71fb2d5",
@@ -323,6 +347,12 @@
       "in": "settings.html",
       "kind": "data-url",
       "sha256": "dadc75a822135b5f0090e05529f0b2747a3dcd893177cd53947895b20e5cd7af",
+      "component": "spixi"
+    },
+    {
+      "in": "settings.html",
+      "kind": "data-url",
+      "sha256": "e9dfec384da3b357c5d351df90707214f29dec9f9547f5fcb1e0991519a94bd1",
       "component": "spixi"
     },
     {

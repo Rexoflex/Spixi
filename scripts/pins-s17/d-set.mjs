@@ -22,7 +22,8 @@ export default async function (h) {
     for (const p of pieces) p.dispatchEvent(new W.Event('animationstart', { bubbles: true }));
     for (const p of pieces) p.dispatchEvent(new W.Event('animationend', { bubbles: true }));
     await sleep(20);
-    ok(pieces.length >= 5 && c.hasAttribute('data-held'),
+    ok(pieces.length >= 2 && c.hasAttribute('data-held'),   // artbuild2: was 5 — the new backup drawing enters in two pieces
+     
       '★ S17 D (#1331): the backup art is HELD after its entrance — every il-* piece counted by watchEntrance, data-held on the root once each ended (illo.css then pins the end frames; the slow float keeps running) — pieces ' + pieces.length);
   } catch (e) {
     ok(false, '★ S17 D threw: ' + e.message);

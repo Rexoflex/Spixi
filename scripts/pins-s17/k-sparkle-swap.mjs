@@ -12,6 +12,10 @@
  * ★ artbuild (ruling 2600) RE-BASE: the art pack redrew most of the set. (b) the rocket is kept by the 2 drawings that still have an app tile (Apps empty, Welcome 4),
  *   ONE each, and the shine bars by the 4 that still draw the gold coin (Wallet B, About, First IXI, Pay); both may be written out (no <use>).
  *   (d) counts the MOTION class with its --i per drawing, on a dot <use> or on the piece itself. (a) and (c) are unchanged: no sparkle, no broken ref.
+ * ★ artbuild2 (ruling 2606) RE-BASE: the new pictures have no twinkle, no rocket and another coin. (a) also finds a star whose four curves bend near its
+ *   centre: the picked "Translated with AI" drawing has TWO of them (a pick against #1357, DECISIONS #2664), no other drawing has one; (b) the rocket: Welcome 4 only
+ *   (How-to and the legacy table still name that set) · the shine bars: Wallet B and About · NEW: every new coin has the two bars, one pair per coin;
+ *   (d) 29 twinkles in 8 drawings (Wallet B, the six What's new foregrounds, the Contributors heart).
  * Deliberate breaks run (each on a scratch copy of the root, 0 fails unbroken): the old appsEmpty body back →
  * (a) + (b) + (d) fail naming appsEmpty; `class="il-tw"` dropped from one welcome2 twinkle → (d) fails
  * naming welcome2; the clip-path polygon back in .c-settings-contrib__spark → the spark check fails; a second rocket
@@ -33,9 +37,18 @@ export default async function (h) {
     const q = [...d.matchAll(/Q(-?[\d.]+)[ ,](-?[\d.]+)/g)].map((m) => m[1] + ',' + m[2]);
     return q.length === 4 && new Set(q).size === 1;
   };
+  /* artbuild2: four curves whose control points lie near the centre and whose tips lie far from it */
+  const bentStar = (d) => {
+    const q = [...d.matchAll(/Q(-?[\d.]+)[ ,](-?[\d.]+)[ ,](-?[\d.]+)[ ,](-?[\d.]+)/g)].map((m) => m.slice(1).map(Number));
+    if (q.length !== 4 || /[CLHVA]/i.test(d.replace(/z/gi, ''))) return false;
+    const cx = q.reduce((n, p) => n + p[2], 0) / 4, cy = q.reduce((n, p) => n + p[3], 0) / 4;
+    return q.every((p) => Math.hypot(p[0] - cx, p[1] - cy) * 3 < Math.hypot(p[2] - cx, p[3] - cy));
+  };
+  const bent = names.map((k) => [k, [...ART[k].b.matchAll(/ d="([^"]*)"/g)].filter((m) => bentStar(m[1])).length]).filter((x) => x[1]);
+  const bentOk = bent.length === 4 && bent.every(([k, n]) => /^moAi#/.test(k) && n === 2);
   const withSparkle = names.filter((k) => /M0-6\.5C/.test(ART[k].b) || [...ART[k].b.matchAll(/ d="([^"]*)"/g)].some((m) => quadStar(m[1])));
-  ok(names.length >= 40 && withSparkle.length === 0,
-    '★ #1357 (Damir 15:03): no drawing of the illustration set draws the four-point sparkle (the Gemini / AI mark) — ' + names.length + ' drawings · still there: ' + (withSparkle.join(', ') || 'none'));
+  ok(names.length >= 40 && withSparkle.length === 0 && bentOk,
+    '★ #1357 (Damir 15:03): no drawing of the illustration set draws the four-point sparkle (the Gemini / AI mark) — ' + names.length + ' drawings · still there: ' + (withSparkle.join(', ') || 'none') + ' · the two picked stars of "Translated with AI" only (artbuild2) — ' + JSON.stringify(bent));
   const css = readFileSync(join(root, 'src/styles/components/settings-app.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   const spark = (/\.c-settings-contrib__spark\s*\{([^}]*)\}/.exec(css) || [, ''])[1];
   ok(/border-radius:\s*50%/.test(spark) && !/clip-path/.test(spark) && /animation:\s*ct-spark/.test(spark) && /width:\s*6px/.test(spark),
@@ -48,12 +61,16 @@ export default async function (h) {
   /* a mark inside a <g id> counts by its <use>s, a written-out mark counts once */
   const drawn = (k, mark) => { const b = ART[k].b; const ids = [...b.matchAll(/<(g|path) id="([^"]+)"[^>]*>/g)].filter((m) => b.slice(m.index, b.indexOf(m[1] === 'g' ? '</g>' : '>', m.index) + 1).includes(mark)).map((m) => m[2]);
     return ids.length ? b.split('href="#' + ids[ids.length - 1] + '"').length - 1 : times(k, mark); };
-  const TILE = ['appsEmpty', 'welcome4'];
+  const TILE = ['welcome4'];
   const tileBad = TILE.filter((k) => times(k, ROCKET) !== 1 || drawn(k, ROCKET) !== 1).map((k) => k + ' ' + drawn(k, ROCKET));
-  ok(tileBad.length === 0, '★ #1357 (artbuild re-base): the 2 drawings with an app tile (Apps empty, Welcome 4) draw ONE rocket — wrong: ' + (tileBad.join(', ') || 'none'));
-  const COIN = ['walletEmptyB', 'aboutGlassFg', 'moFirstixi', 'moPay'];
+  ok(tileBad.length === 0, '★ #1357 (artbuild re-base): the drawing with the old app tile (Welcome 4) draws ONE rocket — wrong: ' + (tileBad.join(', ') || 'none'));
+  const COIN = ['walletEmptyB', 'aboutGlassFg'];
   const coinBad = COIN.filter((k) => times(k, SHINE) !== 1 || drawn(k, SHINE) !== 1).map((k) => k + ' ' + drawn(k, SHINE));
-  ok(coinBad.length === 0, '★ #1357 (artbuild re-base): the 4 gold-coin scenes (Wallet B, About, First IXI, Pay) carry the shine bars as the coin face, one time — wrong: ' + (coinBad.join(', ') || 'none'));
+  ok(coinBad.length === 0, '★ #1357 (artbuild re-base): the gold-coin scenes Wallet B and About carry the shine bars as the coin face, one time — wrong: ' + (coinBad.join(', ') || 'none'));
+  const BARS = /<rect x="-7\.4" y="-9\.5" width="5\.6" height="15" rx="2\.8"\/><rect x="1\.8" y="-5\.5" width="5\.6" height="15" rx="2\.8"\/>/g;
+  const NEWCOIN = { walletEmptyA: 1, restore: 1, backup: 1, backupSheet: 1, sendIxi: 1, moFirstixi: 1, moPay: 1, welcomeLayer: 1 };
+  const barBad = names.filter((k) => (ART[k].b.match(BARS) || []).length !== (NEWCOIN[k] || 0)).map((k) => k + ' ' + (ART[k].b.match(BARS) || []).length);
+  ok(barBad.length === 0, '★ artbuild2 (ruling 2606): the IXI coin of the new pictures has its two bars, one pair per coin, in ' + Object.keys(NEWCOIN).length + ' drawings — wrong: ' + (barBad.join(', ') || 'none'));
   const glyphElsewhere = names.filter((k) => !TILE.includes(k) && ART[k].b.includes(ROCKET));
   ok(glyphElsewhere.length === 0, '★ #1357: the tile rocket is only in the tile scenes — also in: ' + (glyphElsewhere.join(', ') || 'none'));
 
@@ -70,8 +87,7 @@ export default async function (h) {
   /* (d) every decorative dot twinkles: the motion class (+ its --i) on the <use> or on the <g> that wraps it */
   /* ★ artbuild: the art pack has no twinkles in the empty states, the welcome set and backup (one entrance, then still: ruling 2592); the sheets
      write their dots out. Every piece with a twinkle class must carry its --i, and the count per drawing is held. */
-  const DOTS = { rating: 3, walletEmptyB: 4, wnHeroFg: 4, wnReplyFg: 3, wnVoiceFg: 3, wnPhotosFg: 3, wnPrivacyFg: 3, wnAppsFg: 3,
-    moAutodl: 2, moFirstixi: 2, moMic: 2, moApp: 2, moAddr: 2, moPay: 2, heartBg: 6, 'moAi#0': 3, 'moAi#4': 3, 'moAi#12': 3, 'moAi#40': 3 };
+  const DOTS = { walletEmptyB: 4, wnHeroFg: 4, wnReplyFg: 3, wnVoiceFg: 3, wnPhotosFg: 3, wnPrivacyFg: 3, wnAppsFg: 3, heartBg: 6 };
   const MOTION = /class="(?:il-tw|rn-tw|mo-tw wn-loop|ct-tw wn-loop)" (?:[^>]*?)?style="[^"]*--i:\d/;
   const twBad = [];
   for (const k of names) {
@@ -82,5 +98,5 @@ export default async function (h) {
     const moving = tagged.filter((t) => MOTION.test(t));
     if (tagged.length !== (DOTS[k] || 0) || moving.length !== tagged.length || still.length) twBad.push(k + ' ' + moving.length + '/' + tagged.length + ' still ' + still.length + ' (want ' + (DOTS[k] || 0) + ')');
   }
-  ok(twBad.length === 0, '★ #1357: every decorative twinkle became a bokeh dot and kept its motion class + --i (artbuild: 56 in 19 drawings; il-tw · rn-tw · mo-tw · ct-tw) — off: ' + (twBad.join(', ') || 'none'));
+  ok(twBad.length === 0, '★ #1357: every decorative twinkle became a bokeh dot and kept its motion class + --i (artbuild2: 29 in 8 drawings, the new pictures have none) — off: ' + (twBad.join(', ') || 'none'));
 }

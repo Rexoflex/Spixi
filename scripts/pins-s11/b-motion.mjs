@@ -54,6 +54,7 @@ export default async function (h) {
     per[f] = once && dotOk && rm && noLoop && Object.values(anim).every(Boolean);
     if (!per[f]) per[f] = { once, dotOk, rm, noLoop, bad: Object.keys(anim).filter((k) => !anim[k]) };
   }
-  ok(classes.length >= 18 && Object.values(per).every((v) => v === true),
+  ok(classes.length >= 11 &&   /* artbuild2 (ruling 2606): was 18 — the new drawings use il-pop and il-rise only */
+     Object.values(per).every((v) => v === true),
     '★ S11 B: illo.css ships ONCE in each art shell; all ' + classes.length + ' il-*/rn-* parts animate ONCE with fill both (no loop; il-dot\'s three-beat settle the only repeat) and reduced motion = static — ' + JSON.stringify(per));
 }

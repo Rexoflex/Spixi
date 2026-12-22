@@ -110,14 +110,14 @@ export default async function (h) {
 
     /* —— the nudges, as home calls them —— */
     const bn = S.showBackupNudge({ host: d.body, illustration: 'images/backup.png' });
-    const bArt = bn.querySelector('svg.c-backup-nudge__illo[data-illo="backup"]');
+    const bArt = bn.querySelector('svg.c-backup-nudge__illo[data-illo="backupSheet"]');   // artbuild2 (ruling 2606 (3)): the sheet's own picture
     ok(deco(bArt) && bn.querySelector('.c-backup-nudge__disc').hidden === true && !bn.querySelector('img'),
-      '★ S11 B: the backup nudge (home passes images/backup.png) leads with the inline backup art (round 3) and hides the disc');
+      '★ S11 B: the backup nudge (home passes images/backup.png) leads with the sheet\'s own inline picture (artbuild2: 360 × 150) and hides the disc');
     const rn = S.showRatingNudge({ host: d.body, illustration: 'images/onboarding/rate.png' });
     const rArt = rn.querySelector('svg.c-rating-nudge__illo[data-illo="rating"]');
-    ok(deco(rArt) && rArt.classList.contains('rn-illo') && rArt.classList.contains('rn-once') && rArt.getAttribute('viewBox') === '0 0 320 210'
-       && rArt.querySelectorAll('.rn-rise').length === 4 && rArt.querySelectorAll('.rn-pop').length > 0 && rn.querySelector('.c-rating-nudge__disc').hidden === true,
-      '★ S11 B: the rating nudge (home passes images/onboarding/rate.png) draws version D "Phone" — rn-once, the bubbles (rn-pop) and the four rising hearts (rn-rise) — and hides the disc');
+    ok(deco(rArt) && rArt.classList.contains('rn-illo') && rArt.classList.contains('rn-once') && rArt.getAttribute('viewBox') === '0 0 360 150' && rArt.getAttribute('preserveAspectRatio') === 'xMidYMid slice'
+       && rArt.querySelectorAll('.il-rise').length === 1 && rArt.querySelectorAll('.il-pop').length === 1 && rn.querySelector('.c-rating-nudge__disc').hidden === true,
+      '★ S11 B: the rating nudge (home passes images/onboarding/rate.png) draws its picture (artbuild2: 360 × 150, the peek rises and the bubble with the stars pops, one time) and hides the disc');
 
     /* ★ artbuild (review round 1): the drawing fills the sheet edge to edge — .rn-illo (illo.css, later in the page) must not win over the sheet's own rule */
     const R0 = d.documentElement, desk = R0.getAttribute('data-desktop'); R0.removeAttribute('data-desktop');   // the phone rules

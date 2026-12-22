@@ -96,7 +96,7 @@ export default async function (h) {
     'Spixi/Utils/S17MomentRules.cs': 'bdd5aa147a9c911263a3c40bfd90d0007132038ee974c46333a80fef9559448d',
     'Spixi/Meta/SMoments.cs': '713d2a6e30b8ed59756a51218a81970c5466f068583892b665a114a2a3e73607',
     'src/components/moment-sheet.js': '637e0cdf536ffb24878262cafc6dbcfad446d092eb6e98d6fe7f7f9fa68593d6',
-    'src/styles/components/moment-sheet.css': 'ac52fdc18e46b5c5f7242c70c5df1b47e3aa50a787e8176137b6113001aaa681',
+    'src/styles/components/moment-sheet.css': '0fe12f164fac5cf85a0d9abcf3b16631bd9ad029f2f80dfe9de4d98275494d83'   /* artbuild2: re-based — one size for all sheets, appended; no default changed */,
   };
   const bad = Object.keys(HELD).filter((f) => sha(f) !== HELD[f]);
   ok(bad.length === 0, '★ fixb2 item 7 (5): the six moment defaults of #1343 stay as built — the four files that hold them are byte-identical (SHA-256, CRLF → LF): ' + JSON.stringify(bad));

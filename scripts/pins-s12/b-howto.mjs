@@ -38,7 +38,7 @@ export default async function (h) {
     heads[2].click();
     await sleep(30);
     const reg3 = s.d.getElementById(heads[2].getAttribute('aria-controls'));
-    a.openOne = exp() === 'false,false,true,false,false,false' && !reg3.hidden && !!reg3.querySelector('svg[data-illo="welcome3"]')
+    a.openOne = exp() === 'false,false,true,false,false,false' && !reg3.hidden && !!reg3.querySelector('svg[data-illo="sendIxi"]')
       && txt(reg3.querySelector('.c-settings-howto__text')) === 'Tap + in a chat to send or request IXI. You confirm every payment on your device.';
     a.markSeen = seenTxt() === '3 of 6 seen' && badges() === '111000' && s.W.localStorage.getItem('spixi.howtoSeen') === '[1,2,3]';
     heads[3].click();
@@ -49,7 +49,7 @@ export default async function (h) {
     a.toggleClose = exp() === 'false,false,false,false,false,false' && seenTxt() === '4 of 6 seen';
     const arts = [];
     for (const x of heads) { x.click(); await sleep(10); const rg = s.d.getElementById(x.getAttribute('aria-controls')); const sv = rg.querySelector('svg[data-illo]'); arts.push(sv ? sv.getAttribute('data-illo') : '-'); }
-    a.arts = arts.join(',') === 'chatsEmpty,addContact,welcome3,appsEmpty,backup,welcome1' && seenTxt() === '6 of 6 seen';
+    a.arts = arts.join(',') === 'chatsEmpty,addContact,sendIxi,appsEmpty,backup,priv'   /* artbuild2 (ruling 2606 (3)): steps 3 and 6 have their own pictures */ && seenTxt() === '6 of 6 seen';
     a.noShowMe = ![...el.querySelectorAll('button')].some((b) => /show me/i.test(b.textContent));
     const more = el.querySelector('.c-settings-howto__more');
     const join = more && more.querySelector('button.c-settings-howto__join');

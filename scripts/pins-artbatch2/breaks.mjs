@@ -36,8 +36,8 @@ const BREAKS = [
   { id: 'p4-default-head', pin: B, file: CH, find: "&&s!=='dunes')s='contours'", to: "&&s!=='dunes')s='dunes'", red: ['(P2)'], key: 'head' },
   { id: 'p5-default-settings', pin: B, file: ST, find: "let patternStyle = 'contours';", to: "let patternStyle = 'dunes';", red: ['(P2)'], also: ['(P1)'], key: 'settings' },
   { id: 'p6-desktop-size', pin: B, file: GEN, find: ':root[data-desktop] { --chat-pattern-size-dunes: 1320px 1980px; }', to: '', red: ['(P3)'], key: 'desktop' },
-  { id: 'p7-address', pin: B, file: 'src/assets/images/chat-bg-dunes.svg', find: '</defs>', to: '<image href="https://example.org/a.png"/></defs>', red: ['(P3)'], key: 'closed' },
-  { id: 'p8-dunes-glow', pin: B, file: GEN, find: '  --chat-pattern-k: 1.35;\n', to: '  --chat-pattern-k: 1.35;\n  --chat-pattern-glow: radial-gradient(#fff, #000);\n', red: ['(P4)'], key: 'all' },
+  { id: 'p7-address', pin: B, file: GEN, find: '<defs>${defs}</defs>', to: '<defs>${defs}<image href="https://example.org/a.png"/></defs>', red: ['(P3)'], key: 'closed' },
+  { id: 'p8-dunes-glow', pin: B, file: GEN, find: '  --chat-pattern-k: var(--chat-dunes-k);   /* per canvas in dark */\n', to: '  --chat-pattern-k: var(--chat-dunes-k);\n  --chat-pattern-glow: radial-gradient(#fff, #000);\n', red: ['(P4)'], key: 'all' },
   { id: 'p9-glow-constant', pin: B, file: GEN, find: 'min(1, calc(var(--chat-pattern-opacity) * 100))', to: '1', red: ['(P4)'], key: 'glowOff' },
   { id: 'p10-dunes-strong', pin: B, file: TK, find: '--chat-dunes-k: 1.05;', to: '--chat-dunes-k: 1.9;', red: ['(P5)'] },
   /* the small pieces */
@@ -61,7 +61,7 @@ const files = execFileSync('git', ['-C', tree, 'ls-files', '-z', '-co', '--exclu
 for (const f of files) { mkdirSync(dirname(join(tmp, f)), { recursive: true }); copyFileSync(join(tree, f), join(tmp, f)); }
 symlinkSync(join(tree, 'node_modules'), join(tmp, 'node_modules'));
 const node = (...a) => spawnSync(process.execPath, a, { cwd: tmp, encoding: 'utf8', maxBuffer: 1 << 28, env: { ...process.env, TZ: 'America/Los_Angeles' } });
-const build = (file) => { const steps = [...(/chat-pattern|assets/.test(file) ? ['generate-chat-pattern'] : []), ...(/components\/[^/]*\.js$/.test(file) ? ['build-demo-bundle'] : []), 'build-shells'];
+const build = (file) => { const steps = [...(/chat-pattern/.test(file) ? ['generate-chat-pattern'] : []), ...(/components\/[^/]*\.js$/.test(file) ? ['build-demo-bundle'] : []), 'build-shells'];
   for (const s of steps) { const r = node('scripts/' + s + '.mjs'); if (r.status) throw new Error(s + ' failed: ' + (r.stderr || r.stdout).slice(-300)); } };
 const run = (pin) => { const r = node('scripts/run-pins.mjs', pin); const out = r.stdout || ''; if (!/RESULT pass=/.test(out)) throw new Error('no RESULT: ' + (out + r.stderr).slice(-300)); return out.split('\n').filter((l) => /^\s*✗/.test(l)); };
 const tagOf = (l) => (/\((?:[PS]?\d+(?:–S\d+)?)\)/.exec(l) || ['?'])[0];

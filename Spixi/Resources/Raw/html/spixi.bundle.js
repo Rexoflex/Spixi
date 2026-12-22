@@ -7914,7 +7914,11 @@ function mountFormatBar(el, { field, input, strings = {} } = {}) {
       document[on ? 'addEventListener' : 'removeEventListener'](type, onDoc, true);
     }
   }
-  input.addEventListener('pointerdown', () => { held = true; hear(true); });
+  input.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button) return;   // the context menu of a Mac can keep the release of a right click
+    held = true;
+    hear(true);
+  });
   input.addEventListener('focus', () => { hear(true); sync(); });
   input.addEventListener('blur', () => { if (!held) hear(false); });
   for (const type of ['select', 'keyup', 'input']) input.addEventListener(type, sync);

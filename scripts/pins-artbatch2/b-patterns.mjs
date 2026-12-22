@@ -4,7 +4,7 @@
  *  (2) the THREE ladders (chat.html head script, its live read, settings.html): 'dunes' is accepted by each, an unknown value lands on
  *      'contours' in each, nothing stored = 'contours' (Dunes is NOT the default)
  *  (3) the tile: one data: picture of ours, 480 × 720, only fragment references in it, no address, no @import in the sheet; the
- *      picture is the file in src/assets/images; desktop draws it at 1320 × 1980 (wider than two phone tiles: no repeat on a window)
+ *      generator draws it and reads no file; desktop draws it at 1320 × 1980 (wider than two phone tiles: no repeat on a window)
  *  (4) the paint, by the cascade, on every canvas: dark Contours and Waves have the canvas's three colours and the two-corner glow,
  *      dark Dunes the colours and NO glow, light Dunes the colours, light Contours and Waves nothing new; None (level 0) has no
  *      pattern and a glow of alpha 0 (the glow's alpha multiplies --chat-pattern-opacity)
@@ -24,6 +24,7 @@ export default async function (h) {
   const shut = (s) => { try { s.close(); } catch (e) { /* */ } };
   const css = stripCssComments(readFileSync(join(root, 'Spixi/Resources/Raw/html/spixi.chat-pattern.css'), 'utf8'));
   const css0 = readFileSync(join(root, 'src/styles/chat-pattern.css'), 'utf8');
+  const gen = h.stripCode(readFileSync(join(root, 'scripts/generate-chat-pattern.mjs'), 'utf8'));
 
   /* (1) + the settings ladder */
   const appearance = async (storage) => {
@@ -79,7 +80,7 @@ export default async function (h) {
     const m = /--chat-pattern-uri-dunes:\s*url\("data:image\/svg\+xml,([^"]*)"\)/.exec(css0);
     const svg = m ? decodeURIComponent(m[1]) : '';
     r.tile = /^<svg width='480' height='720' viewBox='0 0 480 720'/.test(svg) && (svg.match(/<path /g) || []).length === 12;
-    r.own = svg === readFileSync(join(root, 'src/assets/images/chat-bg-dunes.svg'), 'utf8').trim().replace(/"/g, "'");
+    r.own = /buildDunesSvg\(\)/.test(gen) && !/\breadFile|existsSync/.test(gen);   // drawn by the generator, which reads no file
     const refs = [...svg.matchAll(/url\(([^)]*)\)|(?:href|src)=|\son\w+=|<(?:script|style|image|foreignObject|use)\b/gi)].filter((x) => !/^url\(#d\d\)$/.test(x[0]));
     r.closed = refs.length === 0 && svg.replace("xmlns='http://www.w3.org/2000/svg'", '').search(/https?:|\/\//i) < 0;
     r.small = svg.length < 11000;
@@ -116,7 +117,7 @@ export default async function (h) {
       glowOff: /--chat-glow-on:\s*min\(1, ?calc\(var\(--chat-pattern-opacity\) ?\* ?100\)\)/.test(css) && (css.match(/rgba\(var\(--chat-glow-[ab]\), ?calc\(var\(--chat-glow-on\) ?\* ?0?\.2[24]\)\)/g) || []).length === 2 };
     shut(s);
     ok(all(r), '★ artbatch2 (P4): on all seven canvases dark Contours and Waves are drawn in the three colours of the canvas over a two-corner glow, Dunes in the colours and with no glow; light Contours and Waves do not change; the glow and the lines both go with the level (None = nothing)' + (all(r) ? '' : ' — ' + JSON.stringify({ r, bad: bad.slice(0, 6) })));
-    ok(kBad.length === 0 && /\[data-theme='dark'\]\[data-chat-pattern='dunes'\],\s*\[data-theme='dark'\] \[data-chat-pattern='dunes'\]\s*\{\s*--chat-pattern-k:\s*var\(--chat-dunes-k, ?1\)/.test(css0),
+    ok(kBad.length === 0 && /\[data-chat-pattern='dunes'\] \{[^}]*--chat-pattern-k: var\(--chat-dunes-k\);/.test(css0),
       '★ artbatch2 (P5): dark Dunes keeps its measured strength per canvas or less, so that the incoming bubble stays clear of the brightest fold' + (kBad.length ? ' — ' + JSON.stringify(kBad) : ''));
   } catch (e) { ok(false, '★ artbatch2 (P4) threw: ' + e.message); }
 }

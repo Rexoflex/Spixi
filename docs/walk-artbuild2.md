@@ -266,10 +266,12 @@ Result: Pass / Fail / N/A · note:
 1. Account › Chat appearance › Background › Contours. Open a chat, in light and in dark.
    You should see: Thin, smooth rings like a map. No edges and no seam between the tiles. The text reads well on it. **In dark** the lines have the colours of the canvas, and a soft light stands in two corners.
 2. Theme Dark. Background › Waves. Look at a chat on Mist, Aurora and Dusk.
-   You should see: The waves have colours too (blue to violet on Mist, green to violet on Aurora, pink on Dusk). The received bubbles stay clear, also a wide one at the upper right. In light nothing is new.
-3. Make the window very wide, then narrow.
+   You should see: The waves have colours too (blue to violet on Mist, green to violet on Aurora, pink on Dusk). In light nothing is new.
+3. In dark on Aurora, Ocean and Meadow scroll until a WIDE received message stands at the top, near the light in the upper right corner.
+   You should see: There the grey bubble is about as bright as the ground; only its grey, its edge and its shadow keep it apart. **Can you see its shape well?** Write yes or no in the note: this is a point for you to decide.
+4. Make the window very wide, then narrow.
    You should see: The pattern stays even. No line is cut.
-4. Background › None, look at the preview and at a chat. Then put your own background back.
+5. Background › None, look at the preview and at a chat. Then put your own background back.
    You should see: None: no lines and no corner light, in the preview and in the chat. Then your own background is back.
 
 Result: Pass / Fail / N/A · note:
@@ -292,7 +294,7 @@ Any chat with your own second account. Send nothing.
 1. Type `Hello brave new world`. Double-click the word **brave**.
    You should see: The format bar comes by itself: one full row ABOVE the field with four big buttons. The field does not move. The last message moves up; the bar does not cover it.
 2. Click **B**. Look at the B button. Click **B** again.
-   You should see: `*brave*`, the word stays selected and the B button is filled blue. The second click takes the marks out and the button is pale again.
+   You should see: `*brave*`, the word stays selected and the B button is filled with the colour of your sent bubble. The second click takes the marks out and the button is pale again.
 3. Click one time in the text (nothing is selected).
    You should see: The bar goes away and the messages come down.
 4. Pull the mouse over some words. Then select with **Shift + ←**. Then press **Ctrl+A**. Then triple-click.
@@ -549,7 +551,7 @@ Result: Pass / Fail / N/A · note:
 2. Close Spixi from the app switcher, open it, open the same chat.
    You should see: Dunes at once; no other pattern shows first.
 3. Theme Dark: Background › Contours, then Waves, on Mist, Aurora and Ocean.
-   You should see: The lines have the colours of the canvas, with a soft light in two corners. The received bubbles stay clear. The scroll is smooth.
+   You should see: The lines have the colours of the canvas, with a soft light in two corners. The scroll is smooth. At the upper right a wide received bubble is about as bright as the ground: write in the note if you see its shape well.
 4. Put your own background, canvas and theme back.
    You should see: They are back.
 

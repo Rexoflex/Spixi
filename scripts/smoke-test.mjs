@@ -2170,8 +2170,8 @@ console.log('settings.html — Account/Settings shell (#146 + #147 premium)');
      screen), and Background = None + Waves (the contours id, its tile redrawn) + Contours (the NEW rings id) */
   const sizeRange = appear.querySelector('.c-settings-appearance__size input[type="range"]');
   ok(segs.length === 0 && !!sizeRange && sizeRange.min === '12' && sizeRange.max === '22' && sizeRange.value === '16'
-    && swatches.length === 3
-    && swatches.map((t) => t.dataset.value).join() === 'none,rings,contours'
+    && swatches.length === 4
+    && swatches.map((t) => t.dataset.value).join() === 'none,rings,contours,dunes'   /* ★ artbatch2 RE-BASE (ruling 2682 (3)): + dunes */
     && swatches.every((t) => t.getAttribute('role') === 'radio' && t.getAttribute('aria-label')),
     '★★ #774, re-based by #835 and by #997 (Damir 2026-09-28 picked CONTOURS; the data matrix is retired and falls through): Background = None + the ONE shipping style, role=radio + localized aria-label each; text size keeps its 4-pill segGroup. The VALUES are pinned, not the arity: a resurrected "doodles"/"lineart" or a dropped "matrix" both turn this red. ⓘ Two tiles is what Damir meant by "the Background control stops being a picker" — the control still exists, it just has nothing left to pick between beyond on and off');
   const noneTile = appear.querySelector('.c-settings-swatch[data-off]');
@@ -2754,14 +2754,14 @@ console.log('settings.html — Account/Settings shell (#146 + #147 premium)');
       }
       return JSON.stringify(want, Object.keys(want).sort());
     };
-    /* ★ artbuild (ruling 2600, N1 of the add-on) RE-BASE: Damir picked the glass for the directory; the two wallet lists keep the flat card until
-       the second batch. Shape parity stays on all three; the paint is held on each side, so a drift on any one is still red. */
+    /* ★ artbuild → artbatch2 (his pick of 2026-12-21, #2703) RE-BASE: the glass is on all three now, so the full parity holds again: every
+       declaration of the paint and the shape is the same on the directory, the send list and the receive list. */
     const dir = JSON.parse(cardDecls('.c-contacts__list')), send = JSON.parse(cardDecls('.c-wallet-send__list'));
-    ok(send.background === 'var(--surface-card)' && send['box-shadow'] === 'var(--elevation-1)' && send['border-radius'] === 'var(--radius-16)' && !!send.padding
+    ok(send.background === dir.background && send['box-shadow'] === dir['box-shadow'] && send['border-radius'] === 'var(--radius-16)' && !!send.padding
       && cardDecls('.c-wallet-receive__contacts') === cardDecls('.c-wallet-send__list')
       && dir['border-radius'] === send['border-radius'] && dir.padding === send.padding
       && /var\(--nt-half-a\)/.test(dir.background) && /var\(--nt-half-b\)/.test(dir.background) && /,\s*var\(--nt-surface\)$/.test(dir.background) && /var\(--nt-shadow\)$/.test(dir['box-shadow']),
-      '★★ #560 (CASCADE-WIDE PARITY), re-based by artbuild: the send picker AND the receive roster wear the SAME flat card (surface-card · radius-16 · 4px inset · elevation-1); the contacts directory has the same shape (radius, inset) in the glass of the Account groups. A drift on any one is red');
+      '★★ #560 (CASCADE-WIDE PARITY), re-based by artbuild: the send picker AND the receive roster wear the SAME card as the contacts directory: the glass of the Account groups, radius-16, 4px inset. A drift on any one is red');
     ok(/\.c-wallet-send__list \.c-wallet-send__addrfield \{ padding: var\(--spacing-4\) var\(--spacing-8\) var\(--spacing-8\); \}/.test(wsCss),
       '★ #560: the revealed address field keeps the in-card inset that aligns it with the rows');
     /* the receive roster is FULL-LENGTH — the capped inner scroller was the "weird" */
@@ -8130,7 +8130,7 @@ console.log('#315 — Account as a peer tab (iOS-46 route (a): park + re-present
   const sg = ap5.querySelector('.c-settings-swatches--style');
   ok(!!sg && sg.getAttribute('role') === 'radiogroup', 'W5: the style picker is its own radiogroup');
   const styleTiles = [...sg.querySelectorAll('.c-settings-swatch')];
-  ok(styleTiles.length === 3 && styleTiles.map((b) => b.dataset.value).join() === 'none,rings,contours',   /* ★ S17 C RE-BASE (#1335): + the rings ("Contours") */
+  ok(styleTiles.length === 4 && styleTiles.map((b) => b.dataset.value).join() === 'none,rings,contours,dunes',   /* ★ artbatch2 RE-BASE: + dunes */   /* ★ S17 C RE-BASE (#1335): + the rings ("Contours") */
     '★★ #835 (★ #997 re-base: the one style is contours): Background offers None + the ONE surviving style, and the same two on every platform — Live flow was the only desktop-only member. This IS Damir\'s "the Background control stops being a picker": with the intensity dial already folded in (#774), two tiles is the whole control. Was four (none/doodles/matrix/flow), and four before that');
   ok(styleTiles.every((b) => b.getAttribute('role') === 'radio' && b.getAttribute('aria-label')),
     'W5: style tiles keep the #334 swatch a11y grammar (role=radio + localized label, no visible text to overflow)');
@@ -8175,7 +8175,7 @@ console.log('#315 — Account as a peer tab (iOS-46 route (a): park + re-present
      ⓘ The pin's real subject — that a tile assigns the per-theme alpha VAR and never a
      baked number, which is what closed the #239 ⓐ flag — is the clause immediately below
      and is untouched. `faceOf`/`boostOf` stay: the boost format is still asserted there. */
-  ok(bgFaces.length === 3 && !!faceOf('none')   /* ★ S17 C RE-BASE: three tiles */ && faceOf('none').style.getPropertyValue('--chat-pattern-opacity') === '0'
+  ok(bgFaces.length === 4 /* ★ artbatch2 RE-BASE: + dunes */ && !!faceOf('none')   /* ★ S17 C RE-BASE: three tiles */ && faceOf('none').style.getPropertyValue('--chat-pattern-opacity') === '0'
     && styleTiles.filter((b) => b.dataset.value !== 'none')
       .every((b) => /^min\(var\(--chat-pattern-tile-max, 1\), calc\(var\(--chat-pattern-alpha-1\) \* [\d.]+\)\)$/.test(b.querySelector('.c-settings-swatch__canvas').style.getPropertyValue('--chat-pattern-opacity'))),
     '★ N81 (closes #239 ⓐ), rebased by #774: every PATTERN tile assigns the per-theme ALPHA VAR so the swatch resolves under the same theme as the chat (the boost is the swatch-legibility dial, PATTERN_SWATCH_BOOST — not a second scale), and the None tile assigns a literal 0, the one honest answer for "no pattern"');
@@ -8224,7 +8224,7 @@ console.log('#315 — Account as a peer tab (iOS-46 route (a): park + re-present
      the harness document happens to carry data-theme="dark", where the ground row does not
      render — i.e. it was passing by accident, not by construction. Indexed explicitly now. */
   const mobileTiles = [...apMobile.querySelectorAll('.c-settings-swatches--style')[0].querySelectorAll('.c-settings-swatch')];
-  ok(mobileTiles.length === 3 && mobileTiles.map((b) => b.dataset.value).join() === 'none,rings,contours',   /* ★ S17 C RE-BASE: + the rings */
+  ok(mobileTiles.length === 4 && mobileTiles.map((b) => b.dataset.value).join() === 'none,rings,contours,dunes',   /* ★ artbatch2 RE-BASE: + dunes */   /* ★ S17 C RE-BASE: + the rings */
     '★★ #835 → #997: mobile and desktop offer the SAME two tiles — None and CONTOURS (Damir 2026-09-28; superseded: the data matrix ("keep that tech thingy on mobile", Damir 2026-08-29, and it is the one that stayed). Live flow was the only platform split');
   const mobileChecked = mobileTiles.filter((b) => b.getAttribute('aria-checked') === 'true');
   ok(mobileChecked.length === 1 && mobileChecked[0].dataset.value === 'contours',
@@ -38155,7 +38155,7 @@ console.log('★★ #1001–#1010 — the premium polish round');
        && (fb.querySelector('.c-fbubble') || fb).getAttribute('aria-label').includes('Holiday_photos_collection.zip'),
       '★ #1005: the file bubble uses it, and its accessible name keeps the FULL file name');
     const base = stripCssComments(rdP('src/styles/base.css'));
-    ok(/\.c-fname__stem \{[^}]*min-width: 0;[^}]*overflow: hidden;[^}]*text-overflow: ellipsis;[^}]*white-space: nowrap;/.test(base)
+    ok(/\.c-fname__stem \{[^}]*min-width: 0;[^}]*overflow: hidden;[^}]*text-overflow: ellipsis;[^}]*white-space: pre;/.test(base)   /* ★ artbatch2 RE-BASE: pre = no wrap and the space at the cut stays */
        && /\.c-fname__tail \{[^}]*flex: none;/.test(base) && /\.c-fname \{[^}]*display: flex;/.test(base)
        && /fillFileName\(nm, f\.name\)/.test(stripCode(rdP('src/components/settings-app.js'))),   /* ★ S17 E (#1336): the row builder takes the file record */
       '★ #1005: only the STEM gives way (tail flex:none) — and the Downloads list rides the same helper');

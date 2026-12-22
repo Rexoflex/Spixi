@@ -9,7 +9,7 @@
      --chat-pattern-size  its tile size
      --chat-pattern-tile  block | none
 
-   Source: contours ("Waves") and rings ("Contours") — synthesized in the generator (400×320 · 400×320)
+   Source: contours ("Waves"), rings ("Contours") and dunes — synthesized in the generator (400×320 · 400×320)
    ★ RETIRED: triangles and line art (E1, 2026-08-29); doodles and Live flow (#835,
      2026-09-09); the doodles URI itself (#866, Session W — 233 KB nothing could select);
      the DATA MATRIX (#997, 2026-09-28 — replaced by contours, Damir's pick).
@@ -50,14 +50,12 @@
   --chat-pattern-uri: var(--chat-pattern-uri-dunes);
   --chat-pattern-size: var(--chat-pattern-size-dunes);
   --chat-pattern-tile: block;
-  --chat-pattern-k: 1.35;
+  --chat-pattern-k: var(--chat-dunes-k);   /* per canvas in dark */
   --chat-pattern-paint: var(--chat-paint);
 }
 /* the miniatures (Settings): the tile's own 2 : 3 */
 .c-settings-swatch .c-settings-swatch__canvas[data-chat-pattern='dunes']::before { -webkit-mask-size: 170px 255px; mask-size: 170px 255px; }
 .c-chat-canvas.c-settings-appearance__dot-face[data-chat-pattern='dunes']::before { -webkit-mask-size: 124px 186px; mask-size: 124px 186px; }
-[data-theme='dark'][data-chat-pattern='dunes'],
-[data-theme='dark'] [data-chat-pattern='dunes'] { --chat-pattern-k: var(--chat-dunes-k, 1); }
 /* ★ #2702: Contours and Waves in DARK: the canvas's colours in the lines + a soft glow in two corners. The glow goes with
    the lines: at level 0 (None) its alpha is 0. Waves has the thicker line, so 1.84 = 2.3 / 1.25. */
 [data-theme='dark'][data-chat-pattern='contours'],

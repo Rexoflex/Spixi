@@ -2956,3 +2956,10 @@ Packets: [P149](be-review-pack/P149-mac-share-no-items-handler.md) (item 1, swit
 | the lines `[MACSCAN] denied` and `[MACSCAN] nocamera`; a preference key `flagMacNativeScan` and the line `[FLAGS] macscan native=0\|1` | `ixian.log`, prefs | **ours, safe:** fixed words; no text of a code, no length |
 
 Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+2** · log lines **+4** (two `[FLAGS]`, two `[MACSCAN]`; two existing `[L8]` lines got a closed list of words; the existing text "Exception while processing a scan result: <Type>" stands at one more site) · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · entitlements **+1** (opt-in developer build) · C# files **+1** (`SMacQrScanner.cs`; changed: the Mac `SFileOperations.cs`, `DevPage.xaml.cs`, `HomePage.xaml.cs`, `SettingsPage.xaml.cs`, `ScanPage.xaml.cs`, `WalletPassStore.cs`, `S16PassRules.cs`, `SpixiFlags.cs`).
+
+## Session citools (`citools`, #2621–#2622) — a red C# harness step in CI names its failed tests (2026-12-21)
+| item | trigger | verdict |
+|---|---|---|
+| `.github/workflows/redesign-ci.yml`, only the step "Publish failure details as annotations": for a red CSH step the sum line and the first 4 failed test lines as annotations, the sum line and the first 200 in the job summary | CI only; no new job, step, action, env key, secret, permission, trigger or fetch | baseline: **no**. **Ours, safe:** the text is the harness's own output of repo code; `%` and CR are escaped in an annotation; only lines that start with `✗` or `CSH pass=` reach the summary, inside a fenced block. The rest of the file is held by the base SHA-256 (`d-ci` row 17) |
+
+No file under `Spixi/` or `src/` changed: verbs, pushes, keys, prefs, log lines, sinks, fetches, file operations, WebView settings all **+0**.

@@ -91,6 +91,26 @@ const KNOWN_COMMENT = ['    # a passing step. A clean smoke run prints no FAILED
   '    # any rows the smoke had just printed.', ''].join('\n');
 const BASE_KNOWN_COMMENT = ['    # a passing step. The 2 KNOWN rows are not in the FAILED: block; after a log that was CUT, the last 5 lines can be',
   '    # any rows the smoke had just printed, a KNOWN row included.', ''].join('\n');
+/* citools re-base (2026-12-21, after a look at the diff): the annotation step also publishes the CSH sum line and the failed test lines and writes them to the job
+ * summary. Row 17 cuts the four EXACT pieces (each found once) before it hashes; any other change of the step but a piece's place is red here. What the pieces DO is executed by
+ * scripts/pins-citools/a-csh-output.mjs. No step, key, action or permission moved. The base hash constant above is unchanged. */
+const CITOOLS_PIECES = [
+  ['    # For the CSH step the sum line and the first 4 failed test lines (✗) come first (GitHub shows 10 annotations of one',
+    '    # step, and the logs after it need theirs); the job summary gets the sum line and the first 200 failed test lines.', ''].join('\n'),
+  ['            if [ "$f" = "csh" ]; then grep -aE \'^CSH pass=\' "$f.log" || true; { grep -aE \'^[[:space:]]*✗\' "$f.log" | head -n 4; } || true; fi', ''].join('\n'),
+  ['        summary() {   # $1 = the log\'s name, $2 = the outcome of the step that wrote it: its sum line and its failed lines',
+    '          if [ "$2" != "failure" ] && [ "$2" != "cancelled" ]; then return 0; fi',
+    '          if [ ! -f "$1.log" ]; then return 0; fi',
+    '          {',
+    '            echo "### $1 ($2)"',
+    '            echo \'~~~~text\'',
+    '            grep -aE \'^CSH pass=\' "$1.log" || echo "no sum line: the harness did not run to its end"',
+    '            { grep -aE \'^[[:space:]]*✗\' "$1.log" || true; } | cut -c1-900 | head -n 200 || true',
+    '            echo \'~~~~\'',
+    '          } >> "$GITHUB_STEP_SUMMARY"',
+    '        }', ''].join('\n'),
+  ['        summary csh "$O_CSH"', ''].join('\n'),
+];
 function baseShaOk(t) {
   let s = t;
   for (const [from, to] of SIZE_SWAPS) { if (s.split(from).length !== 2) return false; s = s.replace(from, () => to); }   // the size step re-base: the two swaps, each found once
@@ -102,6 +122,7 @@ function baseShaOk(t) {
   if (!same(region.split('\n').filter((l) => /^    - /.test(l)), ['    - name: ' + NEW_STEPS[0].name, '    - name: ' + NEW_STEPS[1].name, '    - name: Size (the counter and the R2 / R5 / R6 checks)'])) return false;
   s = s.slice(0, a) + s.slice(b);
   for (const p of CUT_PIECES) { if (s.split(p).length !== 2) return false; s = s.replace(p, ''); }
+  for (const p of CITOOLS_PIECES) { if (s.split(p).length !== 2) return false; s = s.replace(p, () => ''); }   // the citools re-base
   if (s.split(NEW_INSTALL).length !== 2) return false; s = s.replace(NEW_INSTALL, () => BASE_INSTALL);   // ★ walktools2 re-base: the new install block, found once, back to the base block
   if (s.split(QTOOLS_STEP).length !== 2) return false; s = s.replace(QTOOLS_STEP, () => '');   // the qtools step block (row 18), found once, cut
   return createHash('sha256').update(s).digest('hex') === BASE_WORKFLOW_SHA256;

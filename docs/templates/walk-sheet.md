@@ -21,6 +21,12 @@ asked for on 2026-11-27, `claude/talk-rulings-2026-11-27-c.md`; Ctrl+F5 of 2026-
 - **A log extract that a walk needs goes to a FILE**, never the clipboard: the command writes it under
   `C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer\` and prints its line count, and
   the card asks for that count (#1976: two notes held terminal text in place of the lines).
+  A step that reads the log reads the whole log file of THAT run, found by its time: Spixi starts a new log file at each
+  start, so a count in the log of the run before finds nothing (WALK #2163, `fixb6` W-4, W-5).
+- **No step needs the clipboard after a Copy button of the same card was pressed:** a Copy button replaces what the next
+  step must paste (WALK #2163, `imgurl` W-5: the URL was gone).
+- **A wipe line does not fail when the folder is not there:** `if (Test-Path $d) { Remove-Item -Recurse -Force $d }`. Else
+  a first build shows an error that is not the app's (WALK #2163, A-BUILD-BASE).
 - **The dev seed button is pressed ONCE.** A seed run is slow and shows no progress; the card says "press it once and
   wait" and what shows when the run is done (#1977 (2): two presses gave three runs at once).
 - ⚠ The model sheet predates three of these rules: its T-4 says "Spixi starts" after `adb install`, Q2-0 / Q2-W7 /

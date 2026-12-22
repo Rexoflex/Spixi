@@ -18,7 +18,7 @@ outside a Markdown table, as every table row after a heading run on the base · 
 
 ## 3 · Verdict
 **CLEAN at round 3** (2026-12-22). The two tools and the manifest are as the round-2 reader read them (`e257a97d`); after round 3 only two words of the records
-(its two NITs), this verdict, the text of #2652 on the breaks, and the observed numbers.
+(its two NITs), this verdict, the text of #2652 on the breaks, one sentence of L421, and the observed numbers.
 | Round | Readers | Result |
 |---|---|---|
 | 1 | Opus (the tools and the proof) · Opus (the rest) | 1 MAJOR, 2 MINOR, 3 NIT · 1 MAJOR, 3 MINOR, 4 NIT; all answered |

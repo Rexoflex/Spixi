@@ -2,7 +2,7 @@
 
 ## 0 · State
 - `work/docsb5` on `redesign/frontend` @ `eafcbb6f` (pull request 50, citools). DECISIONS #2651–#2655 · L421 · no packet. Documents and the two row tools only: no file under `Spixi/`, `src/` or `.github/`, no built file, no walk.
-- Numbers: NUMBERS
+- Numbers: **`smoke test CLEAN — 8347 pass`** on `f517e2df` (2026-12-22 12:24–13:35 UTC; = the base, no row added; docs only after it) · no CSH run (no C# changed) · `build-shells`, `build-locales` and `build-legal-docs` `--check` · `size-check` PASS · `gate-diff` 0 items · the checker: `ALL EQUAL: 124 rows (blocks: H 94, W 11, T 11, L 9), 28 cells, the rest = eafcbb6f` · 30 breaks killed. Cloud: Node 22.24.0, .NET SDK 10.0.116, `../Ixian-Core` @ `097341a`.
 - Size: app C# code +0 (65,832), `src/**` +0, switches 67.
 
 ## 1 · What is in

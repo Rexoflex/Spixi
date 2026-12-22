@@ -835,13 +835,15 @@ function buildWelcome(st) {
     return on;
   };
   car.addEventListener('pointerdown', (e) => {
-    if (drag || e.isPrimary === false || e.button) return;
+    if (e.isPrimary === false || e.button) return;
+    if (endDrag()) go(st.slide);                 // a press whose release was lost
     drag = { id: e.pointerId, x: e.clientX, on: false };
     try { car.setPointerCapture(e.pointerId); } catch { /* a synthetic pointer */ }
   });
   car.addEventListener('pointermove', (e) => {
-    if (!drag || e.pointerId !== drag.id || reduced) return;
+    if (!drag || e.pointerId !== drag.id) return;
     if (e.buttons === 0) { dropDrag(e); return; }   // the release did not reach the page
+    if (reduced) return;
     const dx = e.clientX - drag.x;
     if (!drag.on) {
       if (Math.abs(dx) < 4) return;              // sanctioned: px — a tap that shakes is not a drag
@@ -853,7 +855,8 @@ function buildWelcome(st) {
     const raw = st.slide - dx / (scenes.firstElementChild.clientWidth || 1);
     const p = Math.max(0, Math.min(defs.length - 1, raw));
     moveScenes(p);
-    const side = car.clientWidth, tx = p === raw ? Math.max(-side, Math.min(side, dx)) : dx * 0.18;   // the text column is narrower than a wide stage: never past the next slide
+    const side = car.clientWidth, past = dx > 0 ? st.slide === 0 : st.slide === defs.length - 1;
+    const tx = Math.max(-side, Math.min(side, dx)) * (past ? 0.18 : 1);   // the text column is narrower than a wide stage: never past the next slide
     track.style.transform = 'translateX(calc(' + (st.slide * -100) + '% + ' + tx + 'px))';
   });
   car.addEventListener('pointerup', (e) => {

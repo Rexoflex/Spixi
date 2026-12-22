@@ -15,7 +15,7 @@
 | Walk (draft) | `docs/walk-artbuild2.md` = https://claude.ai/artifact/1cWjxujCw7F7qxCEt7YKia (33 cards) | #2668 |
 
 ## 2 · Other than the package
-- The update card (#2665). · `translate` → `transform` on the track, so the text does not jump back when the finger lets go. · A drag starts at 4 px. · The hands of the peek enter with the peek (they stood there alone for 0.7 s). · After the view was left nothing plays again. · The layer stands inside the welcome view, not before the shell's first child: it hides with the view, and the forms keep their own ground. · No room for a scene (under 72 px, or a window under 480 px high and 524 px wide): the sky and the land only. · The tonal button is ONE shared rule: Contact details, the Account subscreens and Add contact wear it too.
+- The update card (#2665). · `translate` → `transform` on the track, so the text does not jump back when the finger lets go. · A drag starts at 4 px. · The hands of the peek enter with the peek (they stood there alone for 0.7 s). · After the view was left nothing plays again. · The layer stands inside the welcome view, not before the shell's first child: it hides with the view, and the forms keep their own ground. · No room for a scene (under 72 px, or a window under 480 px high and 524 px wide): the sky and the land only. · The tonal button is ONE shared rule: the empty screens, a text action in a top bar, "Use max" in Send, "View on ixiscope".
 - For batch 2: every hash and fixture that follows a `src/` file is listed in § 3; the ring fixture is captured by `scripts/pins-on1/capture-rings.mjs` on a page whose outbox does not navigate (L424).
 
 ## 3 · Pins: old look → new look (the behaviour clauses are unchanged)

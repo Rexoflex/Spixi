@@ -74,7 +74,7 @@ Result: Pass / Fail / N/A · note:
 Still in the second data folder.
 
 1. Make the window as small as you can, then very wide and low, then full screen.
-   You should see: The picture gets smaller or larger with the window. The text, the dots and the two buttons are never cut and never lie on each other. In a low and wide window the two peeks stand at the left and the right of the text; in a low and narrow one only the land and the sky stay.
+   You should see: The picture gets smaller or larger with the window. The text, the dots and the two buttons are never cut and never lie on each other. In a low and wide window the two peeks stand at the left and the right of the text; in a low one of middle width they stand under the text, beside the buttons; in a low and narrow one only the land and the sky stay.
 2. Open the language button and choose Deutsch. Look at the four screens in a small window. Then choose English again.
    You should see: The German text is not cut. The picture gives way to it.
 
@@ -317,7 +317,7 @@ Result: Pass / Fail / N/A · note:
 
 ### A-MEASURE — A52s: the speed before and after, and the build  (`artbuild2` · switch: none)
 
-The pages are bigger (index 672 → 714 KB, chat 998 → 1,011 KB, the shared script 2,184 → 2,287 KB, the welcome page 280 → 295 KB; each: the base → this build). The cold start fails its budget today (ruling 1517); the budget for a chat open is 120 ms. The OLD build is measured first, on the same day. App lock is Off, the phone is unlocked on USB, and no card stands above the search on Chats. Run `use-a52s.ps1` first, as always.
+The pages are bigger (index 672 → 714 KB, chat 998 → 1,011 KB, the shared script 2,184 → 2,288 KB, the welcome page 280 → 295 KB; each: the base → this build). The cold start fails its budget today (ruling 1517); the budget for a chat open is 120 ms. The OLD build is measured first, on the same day. App lock is Off, the phone is unlocked on USB, and no card stands above the search on Chats. Run `use-a52s.ps1` first, as always.
 
 1. The OLD build is still on the phone (the base, without the art). Run this line. Do not touch the phone.
    ```
@@ -353,7 +353,7 @@ The welcome of the app itself needs a new account, and the test phone keeps its 
 
 1. Open a NEW PowerShell window and run this line. Leave the window open.
    ```
-   $h = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\Spixi\Resources\Raw\html"; adb -d reverse tcp:8099 tcp:8099; $l = New-Object Net.HttpListener; $l.Prefixes.Add("http://localhost:8099/"); $l.Start(); adb -d shell am start -a android.intent.action.VIEW -d "http://localhost:8099/intro.html"; while ($l.IsListening) { $c = $l.GetContext(); $f = [IO.Path]::GetFullPath((Join-Path $h ($c.Request.Url.LocalPath.TrimStart("/")))); if ($f.StartsWith("$h") -and (Test-Path -LiteralPath $f -PathType Leaf)) { $b = [IO.File]::ReadAllBytes($f); if ($f -like "*.html") { $c.Response.ContentType = "text/html; charset=utf-8"; $b = [Text.Encoding]::UTF8.GetBytes([Text.Encoding]::UTF8.GetString($b).Replace("window.location.href = outbox.shift();", "outbox.shift();")) } elseif ($f -like "*.js") { $c.Response.ContentType = "text/javascript; charset=utf-8" } elseif ($f -like "*.css") { $c.Response.ContentType = "text/css; charset=utf-8" }; $c.Response.OutputStream.Write($b, 0, $b.Length) } else { $c.Response.StatusCode = 404 }; $c.Response.Close() }
+   $h = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\Spixi\Resources\Raw\html"; adb -d reverse tcp:8099 tcp:8099; $l = New-Object Net.HttpListener; $l.Prefixes.Add("http://localhost:8099/"); $l.Start(); adb -d shell am start -a android.intent.action.VIEW -d "http://localhost:8099/intro.html"; while ($l.IsListening) { $c = $l.GetContext(); $f = ""; try { $f = [IO.Path]::GetFullPath((Join-Path $h ($c.Request.Url.LocalPath.TrimStart("/")))) } catch { }; if ($f -and $f.StartsWith($h + "\") -and (Test-Path -LiteralPath $f -PathType Leaf)) { $b = [IO.File]::ReadAllBytes($f); if ($f -like "*.html") { $c.Response.ContentType = "text/html; charset=utf-8"; $b = [Text.Encoding]::UTF8.GetBytes([Text.Encoding]::UTF8.GetString($b).Replace("window.location.href = outbox.shift();", "outbox.shift();")) } elseif ($f -like "*.js") { $c.Response.ContentType = "text/javascript; charset=utf-8" } elseif ($f -like "*.css") { $c.Response.ContentType = "text/css; charset=utf-8" }; $c.Response.OutputStream.Write($b, 0, $b.Length) } else { $c.Response.StatusCode = 404 }; $c.Response.Close() }
    ```
    You should see: Chrome on the phone shows the welcome with the peek. If it shows an error page: tap reload one time.
 2. Swipe slowly with the finger from screen 1 to 4 and back. Stop in the middle of a swipe and go back.
@@ -365,9 +365,9 @@ The welcome of the app itself needs a new account, and the test phone keeps its 
 5. Tap the dots, the language button, then the two buttons one after the other (and Back).
    You should see: Every tap works the first time, also directly after a swipe.
 6. Auto rotate on: turn the phone sideways, swipe, turn it back.
-   You should see: Sideways the two peeks stand at the left and the right of the text. Nothing is cut.
-7. Phone Settings › Accessibility › turn "Remove animations" on. Reload the page. Swipe, and wait 10 seconds. Then turn the phone setting back.
-   You should see: The screens change without a movement, the finger moves nothing before you let go, and no screen changes by itself.
+   You should see: Sideways the two peeks stand at the left and the right, beside the text or the buttons. Nothing is cut.
+7. Phone Settings › Accessibility › turn "Remove animations" on. Reload the page. Touch nothing for 20 seconds. Then swipe. Then turn the phone setting back.
+   You should see: No screen changes by itself. A swipe changes the screen without a movement, after you let go.
 8. Close the tab. Close the PowerShell window. Run this line in another window.
    ```
    adb -d reverse --remove tcp:8099

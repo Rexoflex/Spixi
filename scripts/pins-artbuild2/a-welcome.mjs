@@ -15,10 +15,11 @@
  * Deliberate breaks (each red for its own reason): ① `Math.max(0, Math.min(defs.length - 1, raw))` → `raw` → (4) ends; ② the old
  *   measure back beside the new one (`car.style.setProperty('--launch-art-room', …)` in fitWelcome) → (5) one; ③ an
  *   `<a href="https://…">` in welcomeLayer → (2); ④ `v.prepend(scenes)` twice (a clone) → (1); ⑤ moveScenes(st.slide) out of go() → (3);
- *   ⑥ `|| reduced` out of pointermove → (6); ⑦ `st.leaveWelcome()` out of show() → (7);
+ *   ⑥ `if (reduced) return` out of pointermove → (6); ⑦ `st.leaveWelcome()` out of show() → (7);
  *   ⑧ an event attribute in the layer → (2); ⑨ `.wl *` out of the reduced-motion rule → (6);
- *   ⑩ the text not held at one column (`Math.max(-side, Math.min(side, dx))` → `dx`) → (4) wide; ⑪ the `e.buttons === 0` line out → (4) lostRelease; ⑫ `|| e.button` out → (4) rightButton.
- *   All twelve were run and were red. */
+ *   ⑩ the text not held at one column (`Math.max(-side, Math.min(side, dx))` → `dx`) → (4) wide; ⑪ the `e.buttons === 0` line out → (4) lostRelease; ⑫ `|| e.button` out → (4) rightButton;
+ *   ⑬ the lostpointercapture listener out → (4) lostCapture; ⑭ `if (endDrag()) go(st.slide)` out of pointerdown and `drag ||` back → (4) newPress;
+ *   ⑮ the 128 px of the low window out → (5) low; ⑯ the `buttons` line behind `reduced` → (6) lostRelease. All sixteen were run and were red. */
 import { on1Kit } from '../pins-on1/kit.mjs';
 export default async function (h) {
   const { ok, sleep, root, readFileSync, join, stripCssComments } = h;
@@ -98,6 +99,10 @@ export default async function (h) {
     dragTo(300, 200); ptr(W, car, 'pointercancel', 200, 2); r4.foreignCancel = p() > 2 && wv.hasAttribute('data-drag');
     ptr(W, car, 'pointermove', 150, 1, { buttons: 0 }); r4.lostRelease = p() === 2 && !wv.hasAttribute('data-drag');   // a move with no button = the release was lost
     ptr(W, car, 'pointermove', 50); r4.lostRelease = r4.lostRelease && p() === 2;
+    const freed = []; car.releasePointerCapture = (id) => freed.push(id);
+    dragTo(300, 200); ptr(W, car, 'lostpointercapture', 200, 2); const kept = p() > 2; ptr(W, car, 'lostpointercapture', 200); r4.lostCapture = kept && p() === 2 && !wv.hasAttribute('data-drag') && freed.join() === '1';
+    ptr(W, car, 'pointerdown', 300, 5); ptr(W, car, 'pointerdown', 100, 6); ptr(W, car, 'pointerup', 105, 6); r4.newPress = p() === 2;   // the first press never came up
+    dragTo(300, 200, 7); ptr(W, car, 'pointerup', 200, 7); r4.newPress = r4.newPress && p() === 3;
     dots[0].click(); dragTo(100, 380); const first = p(), give = track.style.transform; ptr(W, car, 'pointerup', 380);
     const firstEnd = p();
     dots[3].click(); dragTo(380, 20); const last = p(); ptr(W, car, 'pointerup', 20);
@@ -125,7 +130,14 @@ export default async function (h) {
       one: ![...d.querySelectorAll('.c-launch, .c-launch *')].some((e) => (e.style && e.style.getPropertyValue('--launch-art-room')) || e.hasAttribute('data-art-off')),
       still: writes === 0,
     };
-    ok(all(r5), '★ artbuild2 (5): ONE measure for the welcome — the fit sets the text line and the scale of the scenes, nothing sets --launch-art-room or data-art-off, an unchanged fit writes nothing — ' + JSON.stringify({ r5, vars, room: car.style.getPropertyValue('--wl-room'), writes }));
+    /* under 480 px high: the two peeks beside the text, under its last line on a narrow window; under 524 px wide the land only */
+    const low = (w) => { const box = (el, l, t, bw, bh) => { el.getBoundingClientRect = () => ({ left: l, top: t, width: bw, height: bh, right: l + bw, bottom: t + bh, x: l, y: t }); };
+      box(wv, 0, 0, w, 360); box(car, 24, 60, 342, 120); Object.defineProperty(wv, 'clientHeight', { configurable: true, get: () => 360 }); Object.defineProperty(wv, 'clientWidth', { configurable: true, get: () => w }); Object.defineProperty(car, 'clientHeight', { configurable: true, get: () => 120 });
+      S.launchWelcomeFit(s.shell); return [wl.hasAttribute('data-land'), wl.hasAttribute('data-bare'), wl.style.getPropertyValue('--ty')].join(); };
+    const lows = [low(1000), low(640), low(384)];
+    r5.low = lows.join(' ') === 'true,false,262.8px true,false,294.0px true,true,294.0px';   // 0.73 × 360 · 60 + 14 + 92 + 128
+    stub(s); S.launchWelcomeFit(s.shell); r5.back = !wl.hasAttribute('data-land') && wl.style.getPropertyValue('--ty') === '502.0px';
+    ok(all(r5), '★ artbuild2 (5): ONE measure for the welcome — the fit sets the text line and the scale of the scenes, nothing sets --launch-art-room or data-art-off, an unchanged fit writes nothing — ' + JSON.stringify({ r5, vars, lows, room: car.style.getPropertyValue('--wl-room'), writes }));
 
     /* (7) */
     const bd = wl.querySelector('.wl-me .wl-bd'), lid = wl.querySelector('.wl-me .wf-lid');
@@ -148,6 +160,7 @@ export default async function (h) {
     const r6 = { fingerStill: pr() === 0 && !q.wv.hasAttribute('data-drag') };
     ptr(r.W, q.car, 'pointerup', 150);
     r6.swipes = pr() === 1;
+    ptr(r.W, q.car, 'pointerdown', 300); ptr(r.W, q.car, 'pointermove', 150, 1, { buttons: 0 }); ptr(r.W, q.car, 'pointerup', 150); r6.lostRelease = pr() === 1;
     r6.still = [...q.wl.querySelectorAll('.wl-m, .wl-who, .wl-bd, .wf-lid, .wf-open')].every((e) => ['animation', 'transition'].every((k) => /^none/.test(cascade(r.W, e, k, { reduce: true }) || '')))
       && /transform/.test(cascade(r.W, q.wl.querySelector('.wl-m'), 'transition') || '');
     ok(all(r6), '★ artbuild2 (6): reduced motion — still screens: no animation and no transition in the layer, the finger moves nothing, a swipe changes the slide — ' + JSON.stringify(r6));

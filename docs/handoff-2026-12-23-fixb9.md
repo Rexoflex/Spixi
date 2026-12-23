@@ -1,0 +1,30 @@
+# Handoff — fixb9, 2026-12-23
+
+## 0 · State
+- `work/fixb9` from `work/artbatch3` @ `8e15505a`; the base `redesign/frontend` @ `24323996` (docsb6) is merged in. DECISIONS #2786–#2788 · L433 · no packet. TREE_LINE
+- Numbers: `smoke test CLEAN — SMOKE_SUM pass` (8395 + 11 new rows, none retired) · CSH `pass=1336 fail=0` · the `--check` gates · `cs-syntax-check` · `size-check` PASS · `gate-diff` MISSING 0. Cloud: Node 22.24.0, .NET SDK 10.0.116, `../Ixian-Core` @ `097341a`.
+- Size: app C# +0 (65,832), switches 67, `src/**` +3 code lines and +6 comment lines. `chat.html` 1,013.7 → 1,014.4 KB (limit 1,015).
+- **The pull request is opened only after the pull request of the art train is merged.**
+
+## 1 · What is in
+| Item | Files | Row |
+|---|---|---|
+| A contact in a group gets no request button from a photo, file, payment or app row | `src/shells/chat.html` `openMember` | #2786 |
+| The row you read stays when older messages load | `src/shells/chat.html` `requestOlder` | #2787 |
+| Pins | `scripts/pins-fixb9/` (`a-member-sheet`, `b-older-anchor`, `breaks.mjs`), one line in `smoke-test.mjs` | #2788 |
+
+## 2 · What stays (the R4 list: read before you change this code)
+- `openMember`: kick and ban for bot rooms only · the request for a member who is not a contact, in a bot room too (#623) · the latch `requestedMembers` · the blind guard · View profile for a contact.
+- `requestOlder`: `olderAnchorOffset` and the 3 s deadline (the old transport) · the 8 s guard and its retry pill · the anchor that a page in flight took (`held`) · at the top the loading row stands above the view, as before.
+
+## 3 · Seen, not changed
+- **Bot rooms:** the shell never asks for the member list there (#619, up to 500 members), so the avatar of a photo row of a contact still offers the request. A fix needs C# (a relation on every row) or another source on the page.
+- The toast "Contact request sent" shows as soon as the button is tapped; for an address that is a contact, C# sends nothing and shows its own alert.
+- The member list is read one time per open: a contact made or removed meanwhile shows at the next open.
+- The height difference stands also in `src/components/lazy-history.js` (`keepPosition`); the chat shell passes `keepPosition: false`, so it does not run there.
+
+## 4 · Not checked
+WebKit (the iPhone cards I-MEMBER and I-OLDER) · a real WebView of the app (the walk) · the px numbers are headless Chromium 159.
+
+## 5 · Review and walk
+`docs/review-brief-fixb9.md` § 3 · `docs/walk-fixb9.md` (6 cards, 2 Apple cards for later).

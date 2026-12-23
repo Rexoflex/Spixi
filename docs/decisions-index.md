@@ -1106,3 +1106,10 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #2742 🟡 | TL-S1PROOF is DONE; the gate line of `Utils.openExternal` and P132 stay OPEN: W-8 and W-9 are P on Damir's word only. |
 | #2743 | Three rules for walk pages in the template (log of that run, clipboard, wipe line). |
 | #2744 | The review. |
+
+### Fix batch 9 (`fixb9`, 2026-12-23, #2786–#2788, L433, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #2786 | The member sheet: the relation of the row, else of the member list; a contact gets no request button; bot rooms stay as they were. |
+| #2787 | The older messages: the reader's row is put back by its rectangle, never by the height difference (−56 → 0 px in Chromium). |
+| #2788 | The pins: two new modules, 10 breaks, none retired. |

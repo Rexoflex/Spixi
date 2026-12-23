@@ -70,9 +70,9 @@ export default async function (h) {
   try {
     const all = [b, f].flatMap((s) => ['pCora', 'pNora', 'pGone', 'tCora'].map((id) => sheet(s, id)));
     const bs = sheet(bot, 'pCora');
-    ok(all.every((x) => !x.ask && !x.badge && !x.view) && reqs(b).length + reqs(f).length === 0 && bs.ask && /Remove from group/.test(bs.words) && /Ban from group/.test(bs.words)
+    ok(all.every((x) => x.none) && reqs(b).length + reqs(f).length === 0 && bs.ask && /Remove from group/.test(bs.words) && /Ban from group/.test(bs.words)
       && !bot.sent.some((c) => /^ixian:loadContacts/.test(c)),
-      'fixb9 (S5): a blind room gives no request button and no relation from any row (its rows open no sheet at all; the guard inside the sheet is the belt behind that); a bot room keeps its request (#623), kick and ban, and does not ask for the member list (#619) — ' + JSON.stringify([all.map(brief), brief(bs)]));
+      'fixb9 (S5): in a blind room no row opens a sheet (the guard inside the sheet is the belt behind that), so there is no request and no relation; a bot room keeps its request (#623), kick and ban, and does not ask for the member list (#619) — ' + JSON.stringify([all.map(brief), brief(bs)]));
   } finally { b.close(); f.close(); bot.close(); }
 
   const cs = stripCode(readFileSync(join(root, 'Spixi/Pages/Chat/SingleChatPage.xaml.cs'), 'utf8'));

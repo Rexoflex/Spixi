@@ -49,11 +49,11 @@ You need a private group (not a blind one) that holds your Windows account and y
 
 1. On the phone open that group and send one photo. No such group: on Windows, New chat › Create group, pick your phone account, and accept it on the phone.
    You should see: The photo in the group on the phone.
-2. On Windows press **Ctrl+F5** and open the group. The photo does not come after a minute: use an older photo, file or payment of the phone account in this group. None is there: mark N/A and write it in the note.
+2. On Windows press **Ctrl+F5** and open the group. The photo does not come after a minute: use an older photo or file of the phone account in this group. None is there: mark N/A and write it in the note.
    You should see: The photo of the phone account, with its round picture at the left.
-3. Click the round picture beside the PHOTO. (In a row of messages from one person only the last one has the picture. You can also click the name above the photo.)
+3. Click the round picture beside the PHOTO. (A photo always has its own picture. You can also click the name above the photo.)
    You should see: The sheet of the person with the green mark **In your contacts** and the button **View profile**. There is NO button **Send contact request**, and no "Request sent".
-4. Close the sheet. Click the round picture beside a TEXT message of the same person.
+4. Close the sheet. Click the round picture beside a TEXT message of the same person. (In a row of text messages from one person only the FIRST one has the picture.)
    You should see: The same sheet.
 
 Result: Pass / Fail / N/A · note:
@@ -103,7 +103,7 @@ Result: Pass / Fail / N/A · note:
 
 1. On Windows open the group of W-MEMBER and send one photo.
    You should see: The photo in the group on Windows.
-2. On the phone open the group. The photo does not come after a minute: use an older photo, file or payment of the Windows account. None is there: mark N/A and write it in the note.
+2. On the phone open the group. The photo does not come after a minute: use an older photo or file of the Windows account. None is there: mark N/A and write it in the note.
    You should see: The photo of the Windows account, with its round picture at the left.
 3. Tap the round picture beside the PHOTO.
    You should see: The sheet of the person with the green mark **In your contacts** and the button **View profile**. There is NO button **Send contact request**, and no "Request sent".

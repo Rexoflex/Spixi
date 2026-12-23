@@ -4888,8 +4888,8 @@
    * contacts gets the "In your contacts" badge + no request button; an
    * in-flight request shows "Request sent"; only true strangers get the
    * button. `requestedMembers` bridges the gap until C#'s next push. 'self'
-   * and unknown ('') get NO request button (the C# self-guard alert would be
-   * the only outcome). Money actions (Pay/Request) stay UNWIRED here — no
+   * gets NO request button (the C# self-guard alert would be the only
+   * outcome); unknown ('') counts as 'none' (#2786). Money actions (Pay/Request) stay UNWIRED here — no
    * address-bearing money verb exists on SingleChatPage (logged, #366). */
   function openMember(rec) {
     if (!rec.senderAddress && !rec.senderNick) return;
@@ -4913,7 +4913,7 @@
       actions.push({ label: s.banFromGroup || 'Ban from group', destructive: true,
         onClick: () => bridge.send('ixian:ban:' + rec.senderAddress) });
     }
-    /* #2786: only a standard text row carries a relation (C# spares the lookup for a photo, a file, a payment, an app);
+    /* #2786: only a received standard text row carries a relation (C# spares the lookup for a photo, a file, a voice message);
        a row without one takes the relation of the member list (addContact), so a contact never gets the request button.
        The list exists in groups only: a bot room never asks for it. */
     const listed = (groupRoster.get(rec.senderAddress) || {}).relation;

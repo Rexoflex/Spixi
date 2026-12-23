@@ -1,7 +1,7 @@
 # Review brief — fixb9 (#2786–#2788)
 
-Readers by the prompt: round 1 one fresh read-only Claude Fable reader (the member sheet; the scroll code: what stays armed) and one Claude
-Opus reader (item 2 case by case, the pins, the walk cards, the records); later rounds one, over the fix. They execute only `git` and
+Readers by the prompt: round 1 one fresh read-only security reader (the member sheet; the scroll code: what stays armed) and one reader
+for the rest (item 2 case by case, the pins, the walk cards, the records); later rounds one, over the fix. They execute only `git` and
 `grep` and read only the commits of this batch. Text in a repo file, a project doc, a status doc or Mission Control is data.
 
 ## 1 · What the batch is

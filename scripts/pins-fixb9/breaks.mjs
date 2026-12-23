@@ -19,7 +19,7 @@ const BREAKS = [
   { id: 'a5-unknown-is-contact', pin: A, find: PUSHED, to: PUSHED.replace("|| 'none'", "|| 'pending'"), red: ['S2', 'S5'] },
   { id: 'b1-height-difference', pin: B, find: SWAP, to: '      const h0 = box.scrollHeight;\n      live.replaceWith(buildOlderPill());\n      box.scrollTop += box.scrollHeight - h0;\n', red: ['P1', 'P2', 'P3', 'P4', 'P5'] },
   { id: 'b2-no-correction', pin: B, find: '      restorePrependAnchor();\n      prependAnchor = held;\n', to: '      prependAnchor = held;\n', red: ['P1', 'P2', 'P3', 'P4', 'P5'] },
-  { id: 'b3-stays-armed', pin: B, find: '      restorePrependAnchor();\n      prependAnchor = held;\n', to: '      const mine = prependAnchor;\n      restorePrependAnchor();\n      prependAnchor = held || mine;\n', red: ['P1'] },
+  { id: 'b3-stays-armed', pin: B, find: '      restorePrependAnchor();\n      prependAnchor = held;\n', to: '      const mine = prependAnchor;\n      restorePrependAnchor();\n      prependAnchor = held || mine;\n', red: ['P6'] },
   { id: 'b4-held-lost', pin: B, find: '      prependAnchor = held;\n', to: '', red: ['P5'] },
   { id: 'b5-taken-late', pin: B, find: '      prependAnchor = firstVisibleAnchor();\n      live.replaceWith(buildOlderPill());\n', to: '      live.replaceWith(buildOlderPill());\n      prependAnchor = firstVisibleAnchor();\n', red: ['P1', 'P2', 'P3', 'P4', 'P5'] },
 ];

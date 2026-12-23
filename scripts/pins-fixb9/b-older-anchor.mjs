@@ -3,6 +3,7 @@
  * scroll anchoring: when the position or a rectangle is read (a forced layout) and the first visible row moved in the flow while
  * scrollTop > 0, the model moves scrollTop by that much, as Chromium does and WebKit does from iOS 27. Each case runs with the
  * model ON and OFF (older WebKit). The 8 s guard is shortened to 400 ms; no other timer is touched.
+ * (P6) moves the clock of the page past the 3 s deadline of the old transport's anchor, which would act on that render too.
  * Breaks: breaks.mjs (b1 to b5). LIMITS: a model, not an engine. The px proof is the Chromium measure in DECISIONS #2787; WebKit
  * was not run. */
 import { photo1bKit } from '../pins-photo1b/a-kit.mjs';
@@ -113,6 +114,22 @@ export default async function (h) {
     } finally { s.close(); }
   });
   ok(good(p4), 'fixb9 (P4): the re-flush of an older app file (no messagesDone) keeps the row — ' + JSON.stringify(p4));
+
+  /* (P6) the reader goes on while the loading row stands, and a render comes before the answer: nothing of requestOlder is armed */
+  const p6 = await both(async (on) => {
+    const s = await boot(on);
+    try {
+      s.ask(); s.mark('loading row');
+      s.box.scrollTop = s.box.scrollTop + 120;
+      s.y0 = s.y();
+      const now = s.W.Date.now.bind(s.W.Date); s.W.Date.now = () => now() + 3500;
+      s.push('addThem', ...K.txt('bnew', false, NOW, 'new').a);
+      await sleep(80);
+      s.mark('a render while it loads');
+      return { ok: s.loading() && s.W.__p1bRows.has('bnew'), seen: s.seen };
+    } finally { s.close(); }
+  });
+  ok(good(p6), 'fixb9 (P6): the reader scrolls on while the loading row stands; a new message is drawn before the answer: the list does not snap back — ' + JSON.stringify(p6));
 
   /* (P5) at the end of the log a new message still pins · a page in flight keeps its own anchor when the pill is tapped over it */
   const p5 = await both(async (on) => {

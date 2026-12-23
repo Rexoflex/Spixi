@@ -1,5 +1,6 @@
 /* A message that Core could not decrypt — the glue of OpenFailRules for StreamProcessor.receiveData. True = handled: nothing is
- * stored under the message id and the app sends no receipt; a known approved normal 1:1 contact may get the one notice row
+ * stored under the message id and the app sends no receipt; a known approved normal 1:1 contact may get the one notice row, but
+ * not for a packet with one of Core's own ids (the nickname of an add that comes before the keys: OpenFailRules.coreOwnId)
  * (Node.addMessageWithType, a standard row on channel 0, the native text); one log line of fixed words and 0|1. False = the
  * old path: the switch OFF, a message that was decrypted, or a failure test that threw (a throw after a failed test gives no
  * notice and still true). Never throws. The read of the newest row and the write are not atomic: packets of one contact that
@@ -28,7 +29,7 @@ internal static class OpenFail
             var sender = OpenFailRules.senderOf(friend != null, friend != null && friend.bot,
                 friend != null && friend.type == FriendType.Normal && friend.approved && friend.state == FriendState.Approved, rdr.groupSenderAddress != null);
             bool coreLeaves = rdr.spixiMessage.type is SpixiMessageCode.chat or SpixiMessageCode.chatStream or SpixiMessageCode.msgReceived or SpixiMessageCode.msgTyping or SpixiMessageCode.keys2;
-            o = OpenFailRules.decide(true, true, sender, coreLeaves, rdr.streamMessage.requireRcvConfirmation, friend != null && friend.metaData.lastMessage is { } lm && lm.type == FriendMessageType.standard && !lm.localSender && SystemLineRules.isOpenFailNoticeId(lm.id));
+            o = OpenFailRules.decide(true, true, sender, coreLeaves, rdr.streamMessage.requireRcvConfirmation, friend != null && friend.metaData.lastMessage is { } lm && lm.type == FriendMessageType.standard && !lm.localSender && SystemLineRules.isOpenFailNoticeId(lm.id), OpenFailRules.coreOwnId(rdr.streamMessage.id));
         }
         catch (Exception) { o = default; }
         bool written = false;

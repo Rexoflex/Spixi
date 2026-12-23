@@ -1,5 +1,6 @@
 // A message that Core could not decrypt — OpenFailRules of Spixi/Utils/OpenFailRules.cs, EXECUTED: every row of the new state
 // table (contract § 1c) with every output; the switch OFF and a decrypted message give the old path only, over the whole grid;
+// Core's own packets (contract § 1e: a one-byte id: the nickname of an add): no notice, every other output as in the old table;
 // the failure test; the sender order (a group path first, then unknown, then bot); the notice id and SystemLineRules
 // (isOpenFailNoticeId, isReservedId: one byte, nine bytes 08…, nine bytes not 08, sixteen bytes, null); the notice is a
 // message for the unread rule and never takes a msgRead (the SingleChatPage line, modelled); the readable-copy sequence over a
@@ -30,25 +31,25 @@ public class OpenFailRulesTests
     [TestMethod]
     public void row_contact_asks_a_receipt_newest_not_the_notice_gets_one_notice()
     {
-        var chat = OpenFailRules.decide(true, true, S.Contact, true, true, false);
+        var chat = OpenFailRules.decide(true, true, S.Contact, true, true, false, false);
         Assert.AreEqual(O(true, false), chat, "chat: no store, no app receipt, ONE notice that notifies, counts unread and is read-bookkept; Core sent no receipt");
         Assert.IsFalse(chat.OldPath || chat.Store || chat.Receipt, "nothing under the message id, no receipt by the app");
-        var random = OpenFailRules.decide(true, true, S.Contact, false, true, false);
+        var random = OpenFailRules.decide(true, true, S.Contact, false, true, false, false);
         Assert.AreEqual(O(true, true), random, "a type Core answers itself: the same, and core-receipt=1 (Core's own receipt stays, known v1)");
     }
 
     [TestMethod]
     public void row_contact_newest_is_the_notice_gets_none()
     {
-        Assert.AreEqual(O(false, false), OpenFailRules.decide(true, true, S.Contact, true, true, true), "chat: nothing at all");
-        Assert.AreEqual(O(false, true), OpenFailRules.decide(true, true, S.Contact, false, true, true), "random type: nothing by the app; Core's receipt is logged");
+        Assert.AreEqual(O(false, false), OpenFailRules.decide(true, true, S.Contact, true, true, true, false), "chat: nothing at all");
+        Assert.AreEqual(O(false, true), OpenFailRules.decide(true, true, S.Contact, false, true, true, false), "random type: nothing by the app; Core's receipt is logged");
     }
 
     [TestMethod]
     public void row_contact_header_asks_no_receipt_gets_none()
     {
         foreach (bool chatType in TF) foreach (bool newest in TF)
-            Assert.AreEqual(O(false, false), OpenFailRules.decide(true, true, S.Contact, chatType, false, newest), "a receipt / typing (no receipt asked): nothing, no core receipt either (" + chatType + "," + newest + ")");
+            Assert.AreEqual(O(false, false), OpenFailRules.decide(true, true, S.Contact, chatType, false, newest, false), "a receipt / typing (no receipt asked): nothing, no core receipt either (" + chatType + "," + newest + ")");
     }
 
     [TestMethod]
@@ -57,7 +58,7 @@ public class OpenFailRulesTests
         foreach (S s in new[] { S.NotApproved, S.Unknown, S.Bot, S.GroupPath })
             foreach (bool chatType in TF) foreach (bool wants in TF) foreach (bool newest in TF)
             {
-                var o = OpenFailRules.decide(true, true, s, chatType, wants, newest);
+                var o = OpenFailRules.decide(true, true, s, chatType, wants, newest, false);
                 Assert.IsFalse(o.OldPath || o.Store || o.Receipt || o.Notice || o.Notify || o.ReadBookkeeping, s + ": handled, nothing stored, no receipt, no notice");
                 Assert.AreEqual(s == S.NotApproved && !chatType && wants, o.CoreReceipt, s + ": Core's own receipt only for a not-approved contact's non-chat type that asks one (Core skips an unknown sender and a bot)");
             }
@@ -67,14 +68,14 @@ public class OpenFailRulesTests
     public void switch_off_or_not_failed_is_the_old_path_only_over_the_whole_grid()
     {
         int n = 0;
-        foreach (S s in ALL) foreach (bool chatType in TF) foreach (bool wants in TF) foreach (bool newest in TF)
+        foreach (S s in ALL) foreach (bool chatType in TF) foreach (bool wants in TF) foreach (bool newest in TF) foreach (bool own in TF)
         {
-            Assert.AreEqual(OLD, OpenFailRules.decide(false, true, s, chatType, wants, newest), "switch OFF → the old path only (" + s + ")");
-            Assert.AreEqual(OLD, OpenFailRules.decide(false, false, s, chatType, wants, newest), "switch OFF, decrypted → the old path only");
-            Assert.AreEqual(OLD, OpenFailRules.decide(true, false, s, chatType, wants, newest), "decrypted → the old path only (" + s + ")");
+            Assert.AreEqual(OLD, OpenFailRules.decide(false, true, s, chatType, wants, newest, own), "switch OFF → the old path only (" + s + ")");
+            Assert.AreEqual(OLD, OpenFailRules.decide(false, false, s, chatType, wants, newest, own), "switch OFF, decrypted → the old path only");
+            Assert.AreEqual(OLD, OpenFailRules.decide(true, false, s, chatType, wants, newest, own), "decrypted → the old path only (" + s + ")");
             n += 3;
         }
-        Assert.AreEqual(120, n, "every cell of the grid");
+        Assert.AreEqual(240, n, "every cell of the grid");
     }
 
     [TestMethod]
@@ -83,13 +84,49 @@ public class OpenFailRulesTests
         var hits = new List<string>();
         foreach (bool on in TF) foreach (bool failed in TF) foreach (S s in ALL) foreach (bool chatType in TF) foreach (bool wants in TF) foreach (bool newest in TF)
         {
-            var o = OpenFailRules.decide(on, failed, s, chatType, wants, newest);
+            var o = OpenFailRules.decide(on, failed, s, chatType, wants, newest, false);
             Assert.IsTrue(o.Notice == o.Notify && o.Notice == o.ReadBookkeeping, "Notify and ReadBookkeeping follow Notice");
             Assert.IsFalse(o.Store || o.Receipt, "never a row under the message id or an app receipt from this rule");
             Assert.IsTrue(o.OldPath == !(on && failed), "OldPath exactly when the switch is OFF or the message was decrypted");
             if (o.Notice) hits.Add(s + "," + chatType + "," + wants + "," + newest);
         }
         Assert.AreEqual("Contact,True,True,False|Contact,False,True,False", string.Join("|", hits), "a notice only for a contact that asks a receipt and whose newest row is not the notice");
+    }
+
+    // ───────────── Core's own packets (§ 1e) ─────────────
+
+    [TestMethod]
+    public void coreOwnId_is_one_byte_and_nothing_else()
+    {
+        foreach (int v in new[] { 0, 1, 2, 3, 4, 5, 6, 8, 10, 14, 255 })
+            Assert.IsTrue(OpenFailRules.coreOwnId(new byte[] { (byte)v }), "one byte: one of Core's fixed ids (" + v + ")");
+        foreach (int len in new[] { 0, 2, 8, 9, 15, 16, 17, 34 })
+            Assert.IsFalse(OpenFailRules.coreOwnId(new byte[len]), len + " bytes → not Core's own");
+        Assert.IsFalse(OpenFailRules.coreOwnId(Guid.NewGuid().ToByteArray()), "the id of a message of a person (a GUID)");
+        Assert.IsFalse(OpenFailRules.coreOwnId(null), "null → not Core's own: the notice stays");
+    }
+
+    [TestMethod]
+    public void row_contact_core_own_packet_gets_no_notice()
+    {
+        Assert.AreEqual(O(false, true), OpenFailRules.decide(true, true, S.Contact, false, true, false, true), "the nickname before the keys, a random type: no notice; core-receipt=1 as before");
+        Assert.AreEqual(O(false, false), OpenFailRules.decide(true, true, S.Contact, true, true, false, true), "the nickname before the keys, read as chat: no notice, no receipt");
+        Assert.AreEqual("[OPENFAIL] a message was not decrypted: no row and no receipt from the app; notice=0 core-receipt=1", OpenFailRules.logLine(false, true), "the line of that case, the words unchanged");
+    }
+
+    [TestMethod]
+    public void core_own_changes_only_the_notice_of_the_two_contact_cells()
+    {
+        var changed = new List<string>();
+        foreach (bool on in TF) foreach (bool failed in TF) foreach (S s in ALL) foreach (bool chatType in TF) foreach (bool wants in TF) foreach (bool newest in TF)
+        {
+            var old = OpenFailRules.decide(on, failed, s, chatType, wants, newest, false);
+            var own = OpenFailRules.decide(on, failed, s, chatType, wants, newest, true);
+            Assert.IsFalse(own.Notice || own.Notify || own.ReadBookkeeping, "never a notice for a packet of Core's own");
+            Assert.AreEqual(old with { Notice = false, Notify = false, ReadBookkeeping = false }, own, "every other output is the old one");
+            if (old != own) changed.Add(s + "," + chatType + "," + wants + "," + newest);
+        }
+        Assert.AreEqual("Contact,True,True,False|Contact,False,True,False", string.Join("|", changed), "only the two cells that had a notice change");
     }
 
     // ───────────── the failure test and the sender ─────────────
@@ -182,9 +219,9 @@ public class OpenFailRulesTests
         public string? newest;
         private int seq;
 
-        public void arrive(bool switchOn, string id, bool failed, string text)
+        public void arrive(bool switchOn, string id, bool failed, string text, bool coreOwn = false)
         {
-            var o = OpenFailRules.decide(switchOn, failed, S.Contact, true, true, newest != null && newest.StartsWith("08") && newest.Length == 18);
+            var o = OpenFailRules.decide(switchOn, failed, S.Contact, true, true, newest != null && newest.StartsWith("08") && newest.Length == 18, coreOwn);
             if (o.OldPath)
             {
                 if (!rows.ContainsKey(id)) { rows[id] = failed ? "" : text; newest = id; }
@@ -218,6 +255,14 @@ public class OpenFailRulesTests
         c.arrive(true, "Z", true, "");
         Assert.AreEqual(3, c.rows.Count, "a failure after a real row adds a notice again");
         Assert.AreEqual(2, c.rows.Keys.Count(k => k.StartsWith("08") && k.Length == 18), "two notice rows in all");
+
+        var add = new FakeChat();
+        add.arrive(true, "05", true, "", true);
+        Assert.AreEqual(0, add.rows.Count, "a new contact: the nickname that comes before the keys leaves the chat without a row");
+        add.arrive(true, "X", true, "");
+        Assert.AreEqual(1, add.rows.Count, "a message of a person that cannot be opened right after it keeps its row");
+        add.arrive(true, "06", true, "", true);
+        Assert.AreEqual(1, add.rows.Count, "the picture after it adds nothing");
 
         var off = new FakeChat();
         off.arrive(false, "X", true, "");

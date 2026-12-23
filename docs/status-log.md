@@ -863,6 +863,6 @@ Built from Damir's rulings #1629, #1630, #1633, #1639 (WALK #1631) and #1614; le
   The `CLAUDE.md` "Where we are now" line that this session replaced, word for word:
   > - Base: `redesign/frontend` @ `eafcbb6f` (pull request 50): smoke 8347 · CSH 1336 · app C# code lines 65,832 · switches 67.
 - 2026-12-23: **Session artbatch4 (MC `artbatch4`, #2771–#2774, L431, no packet; rulings 2693 (1), 2752, 2753, 2754, WALK 2751 (quoted in the rows, not in the repo); no builder)** — `work/artbatch4` on `work/artbatch3` @ `8e15505a` with the base @ `24323996` (docsb6, documents only) merged in. The last branch of the art train and its ONE pull request: the sent bubble in dark with 12 % less colour; on Chat appearance the bubble colour and the corners in the preview card, Canvas and Background in one card; no switch for the welcome and the format bar. Handoff: `docs/handoff-2026-12-23-artbatch4.md`; walk sheet: `docs/walk-artbatch4.md`.
-  Baselines on the branch: `smoke test CLEAN — 8399 pass` (8395 + 4 new rows, none retired) · CSH `pass=1336 fail=0` · app C# code lines 65,832 · switches 67. Review: `docs/review-brief-artbatch4.md`. NEXT SESSION: by Mission Control.
+  Baselines on the branch: `smoke test CLEAN — 8399 pass` (8395 + 4 new rows, none retired) · CSH `pass=1336 fail=0` · app C# code lines 65,832 · switches 67. Review CLEAN at round 2. NEXT SESSION: by Mission Control.
   The `CLAUDE.md` "Where we are now" line that this session replaced, word for word:
   > - Art train, TEST, not merged: `work/artbatch2` walked; `work/artbatch3` not walked.

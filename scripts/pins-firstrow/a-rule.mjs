@@ -15,7 +15,7 @@
  *   id that is built another way (`new byte[1]` and an index write, a helper) is not seen. r3 reads one C# expression as JavaScript: `==`, `&&`, `!`, `||` and
  *   names only, anything else is red. r4 reads Core at the commit that stands beside the repo; absent Core: the row passes and says so. That a
  *   message of a person is never sent with a one-byte id is Core's and the app's habit, not a wire rule; a readable chat with one is dropped
- *   already (SystemLineRules.isReservedId, pins-honesttick b5).
+ *   already (SystemLineRules.isReservedId, pins-honesttick b5). r4 scans CoreStreamProcessor.cs only; Friend.cs sets the old keys packet (2) too.
  * Deliberate breaks (#802): scripts/pins-firstrow/breaks-a.mjs. */
 export default async function (h) {
   const { ok, root, stripCode, readFileSync, existsSync, join } = h;
@@ -80,7 +80,7 @@ export default async function (h) {
   const sorted = (o) => JSON.stringify(Object.keys(o).sort().map((k) => [k, o[k]]));
   const header = (sig) => { const a = sm.indexOf(sig), t = sm.slice(a, a + 2600), i = t.indexOf('id = reader.ReadBytes(id_len);'), d = t.indexOf('data = reader.ReadBytes(data_length);'); return a > 0 && i > 0 && d > i; };
   const dec = (/public bool decrypt\(.*?return false; \}/.exec(sm) || [''])[0];
-  row('r4', 'Ixian-Core: the one-byte ids are set only by the add, profile and bot-room functions (keys 2, nickname 5, picture 6); a new packet has a GUID; a chat goes out under its row\'s id; the id is read from the header before the data and decrypt leaves it — seen: ' + sorted(setters), {
+  row('r4', 'Ixian-Core, CoreStreamProcessor.cs: the one-byte ids are set only by the add, profile and bot-room functions (keys 2, nickname 5, picture 6); a new packet has a GUID; a chat goes out under its row\'s id; the id is read from the header before the data and decrypt leaves it — seen: ' + sorted(setters), {
     setters: sorted(setters) === sorted(WANT),
     guid: count(sm, 'id = Guid.NewGuid().ToByteArray();') === 1,
     chat: count(norm(cp), 'sendSpixiMessage(friend, spixi_message, null, friend_message.id, true, true, true, false);') === 1 && count(fm, '_id = Guid.NewGuid().ToByteArray();') === 1,

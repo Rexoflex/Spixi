@@ -132,7 +132,7 @@ A packet that failed to decrypt, switch ON, has one more input: **Core's own = t
   the rule change nothing.
 - **What a sender can do with it:** a contact that puts a one-byte id on its own unreadable message gets no row for it. It could do that before
   (`requireRcvConfirmation` = false), and a READABLE chat with a one-byte id is dropped too (`SystemLineRules.isReservedId`).
-- **Still a row (known):** a packet with a 16-byte id that comes before the keys: a chat message (true: Core confirms about half of them, so
+- **Still a row (known):** a packet with a 16-byte id that comes before the keys: a chat message (true: Core confirms up to about half of them, so
   the sender drops them), and also a file, a reaction, a read mark or the app's ask for protocols (`sendGetAppProtocols`), which cannot be told from it.
 
 ## 2 · Items and ownership (file scopes are disjoint)

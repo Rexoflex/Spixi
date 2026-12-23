@@ -63,9 +63,9 @@ the notice), no receipt, nothing stored under the packet's id. The row names no 
 of the peer.
 
 ## The first packets of a new contact (batch `firstrow`, #2811–#2813, ruling 2756; the switch is the same)
-**What a person saw:** right under "You are now connected with …" the row "A message could not be opened.", with nothing lost.
+**What a person saw:** right under "You are now connected with …" the row "A message could not be opened.", and no message of a person was lost.
 **Why:** your accepting side asks a new contact for its nickname (`requestNickname`, `CoreStreamProcessor.cs:1850`). The answer (id `{5}`,
-`rsa2`) waits in the asking side's queue. When the accept arrives, `handleAcceptAdd2` queues keys2 (id `{2}`, `:2001`) and then the nickname
+`rsa2`) stays in the asking side's queue until your receipt for it comes. When the accept arrives BEFORE that receipt, `handleAcceptAdd2` queues keys2 (id `{2}`, `:2001`) and then the nickname
 again (`:2003`), now with the new chat keys. `PendingMessageProcessor` finds the old entry with the id `{5}` and writes into its place
 (`:290–:293`), which is BEFORE keys2. The next pass sends the queue in order, so the nickname arrives before the keys and cannot be opened.
 **The rule:** `OpenFailRules.coreOwnId(streamMessage.id)`: a packet with a ONE-byte id (yours: 0 to 6 and 11 to 14) never writes the notice. The
@@ -73,14 +73,14 @@ id stands in the readable header, so no key, no handshake field and no guess is 
 changes: no row under the id, no receipt by the app, the same `core-receipt` value and the same log line (it says `notice=0`). A message
 of a person has a 16-byte id and keeps its row. Switch OFF: the old path, as before.
 **Not taken, "no notice while there are no keys":** a chat message that waited in the queue goes out before keys2 too, and your receipt
-switch (`:931`) confirms about half of such packets (the ciphertext reads as a random type), so the sender drops a message that nobody
+switch (`:931–:932`) confirms up to about half of such packets (the ciphertext reads as a random type), so the sender drops a message that nobody
 saw. That row is true and stays.
 **Proof:** your classes at `097341a`, compiled and run (`receiveData`, the add handshake, the queue; the crypto library, the network and the
-wallet were stand-ins): the nickname before keys2 was not opened in 60 of 60 adds, row before 60, after 0; a chat message in the same place
+wallet were stand-ins; the first nickname not confirmed before the accept): the nickname before keys2 was not opened in 60 of 60 adds, row before 60, after 0; a chat message in the same place
 kept its row in 60 of 60, and with the receipts delivered it was gone for good in 26 of 60 (30 of 60 in a second run). Tests:
 `OpenFailRulesTests` (3 new), `pins-firstrow/a-rule`, `breaks-a`.
-**Ask (yours, no change here):** send keys2 before any packet that needs the new keys (for example: a second `sendMessage` with the same id
-goes to the END of the queue), and see OPENFAIL-1.
+**Ask (yours, no change here):** OPENFAIL-6 in `core-asks.md`: keys2 before any packet that needs the new keys. The nickname that is confirmed
+but not opened is dropped by the sender too, so the contact can show its address or its old name until the next change; only you can mend that.
 
 ## Known and accepted (v1)
 - **Core's own receipt stays** for a random type (`CoreStreamProcessor.cs:915–:933`, `default`): about half of the failures

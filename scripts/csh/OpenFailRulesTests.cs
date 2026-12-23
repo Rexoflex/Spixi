@@ -100,8 +100,8 @@ public class OpenFailRulesTests
     {
         foreach (int v in new[] { 0, 1, 2, 3, 4, 5, 6, 8, 10, 14, 255 })
             Assert.IsTrue(OpenFailRules.coreOwnId(new byte[] { (byte)v }), "one byte: one of Core's fixed ids (" + v + ")");
-        foreach (int len in new[] { 0, 2, 8, 9, 15, 16, 17, 34 })
-            Assert.IsFalse(OpenFailRules.coreOwnId(new byte[len]), len + " bytes → not Core's own");
+        for (int len = 0; len <= 40; len++)
+            if (len != 1) Assert.IsFalse(OpenFailRules.coreOwnId(new byte[len]), len + " bytes → not Core's own");
         Assert.IsFalse(OpenFailRules.coreOwnId(Guid.NewGuid().ToByteArray()), "the id of a message of a person (a GUID)");
         Assert.IsFalse(OpenFailRules.coreOwnId(null), "null → not Core's own: the notice stays");
     }

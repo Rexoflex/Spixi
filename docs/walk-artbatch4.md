@@ -74,8 +74,8 @@ Your two moves. First write down your text size, bubble colour, corners, canvas 
    You should see: The preview on the left changes each time. The click on a canvas also puts Bubble colour back to **Auto** (as before).
 4. Scroll the page down to its end.
    You should see: The left card stays in view, whole. The right column moves.
-5. Pull the lower edge of the window up, slowly, until the window is about half as high as the screen. Scroll the page.
-   You should see: First the preview gets lower and the left card stays whole. In a very low window the left card moves with the page when you scroll, and you can reach **Bubble corners**. Nothing is cut off for good.
+5. Make the window smaller than the screen (the middle button at the top right), but keep it wide: two columns. Pull its lower edge up, slowly, as far as it goes. Then scroll the page.
+   You should see: While you pull, the preview gets lower and the left card stays whole. In the lowest window the left card moves with the page when you scroll, and you can reach **Bubble corners**. Nothing is cut off for good.
 6. Make the window high again and narrow, until there is one column.
    You should see: One column: the card with the preview, then Canvas and Background, then Theme, then the list card.
 7. Click the size slider one time. Press **Tab**, then an arrow key. Press **Tab** again, then an arrow key.

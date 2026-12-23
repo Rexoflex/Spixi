@@ -13171,7 +13171,9 @@ console.log('#370/#371 — D-19b reverse-resolve · N48 amOwner · N49/N50 · R2
      (3) background + bubble colour + corners, (4) theme, (5) chat list + tips — in two columns on a wide desktop pane.
      The property this pin holds is unchanged: a card that has nothing to show is never appended (the canvas card exists
      only when this theme can paint more than one canvas), and the retired cards stay deleted. */
-  ok(/for \(const c of \[groundSec, c3, c4, c5\]\) if \(c\) right\.append\(c\);/.test(ss370) && /left\.append\(c1\);/.test(ss370)
+  /* ★ artbatch4 (ruling 2753 (4)) RE-BASE: four cards — (1) preview + text size + bubble colour + corners, (2) canvas + background,
+     (3) theme, (4) chat list. The property is the same: only a card with something to show is appended. */
+  ok(/for \(const c of \[c2, c4, c5\]\) if \(c\) right\.append\(c\);/.test(ss370) && /left\.append\(c1\);/.test(ss370)
     && !/body\.append\(sizeSec, styleSec, groundSec\)/.test(ss370)
     && ss370.includes("strings.patternStyle || 'Background'")
     && ss370.includes("strings.chatGround || 'Canvas'")

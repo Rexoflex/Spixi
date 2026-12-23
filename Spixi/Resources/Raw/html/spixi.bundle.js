@@ -31758,11 +31758,11 @@ function pickMark() {
  * .c-chat-canvas paint and the real bubble tokens.
  *
  * ★★ S17 C (#1334, Damir 2026-10-11 14:27 "a premium chat appearance screen", appearance-render.html, LOCKED) —
- * FIVE CARDS: (1) the live preview (the canvas, its pattern, a date chip, a received bubble with a sender name, a sent
- * bubble with ticks) + the text-size slider 12–22 px; (2) the CANVAS as a row of mini chats — today's four (renamed Mist,
- * Iris, Spixi, Meadow, 15:55) + NEW Aurora, Dusk, Ocean; (3) the BACKGROUND (None · Waves · Contours) + the NEW bubble
- * colour (Auto + 6) + the NEW bubble corners (4–22 px); (4) the THEME as three mini phones (only with `onTheme`);
- * (5) the chat-list message preview (1 / 2 lines as mini lists). ★ S18 D1 (#1362 interview, Damir 17:2x): the Tips switch
+ * FOUR CARDS: (1) the live preview (the canvas, its pattern, a date chip, a received bubble with a sender name, a sent
+ * bubble with ticks) + the text-size slider 12–22 px + the bubble colour (Auto + 6) + the bubble corners (4–22 px);
+ * (2) the CANVAS as a row of mini chats (Mist, Iris, Spixi, Meadow, Aurora, Dusk, Ocean) + the BACKGROUND (None · Contours ·
+ * Waves · Dunes); (3) the THEME as three mini phones (only with `onTheme`);
+ * (4) the chat-list message preview (1 / 2 lines as mini lists). ★ S18 D1 (#1362 interview, Damir 17:2x): the Tips switch
  * MOVED to the Notifications screen (createNotificationsScreen) — same key, verb and C# owner.
  * ★ ADDITIONS, NOT REPLACEMENTS (15:09): today's canvases and their exact look stay (tokens.css), the default stays Mist
  * + the pattern; nobody's chat changes until they pick something. ★ TODAY'S BUBBLE LOOK STAYS (15:16): only a colour
@@ -31954,7 +31954,7 @@ function createChatAppearance({
     groundSec.append(label((strings.chatGround || 'Canvas'), labId), row);
   }
 
-  /* ── (3) background (in the canvas card) · bubble colour + corners (in the preview card) ── */
+  /* ── background (for card 2) · bubble colour + corners (for card 1) ── */
   const bgOpts = [
     { id: 'none', label: (strings.patternNone || 'None'), off: true },
     ...styleOpts.map((o) => ({ id: o.id, label: (strings[o.key] || o.label) })),
@@ -32023,7 +32023,7 @@ function createChatAppearance({
   const c2 = groundSec || card('');
   c2.append(label((strings.patternStyle || 'Background')), styleGroup);
 
-  /* ── (4) theme (only when the host can commit one) ── */
+  /* ── (3) theme (only when the host can commit one) ── */
   let c4 = null;
   let themePick = null;
   if (onTheme) {
@@ -32039,7 +32039,7 @@ function createChatAppearance({
     c4.append(label((strings.theme || 'Theme'), tId), themePick);
   }
 
-  /* ── (5) the chat list (★ S18 D1: the Tips switch moved to Notifications) ── */
+  /* ── (4) the chat list (★ S18 D1: the Tips switch moved to Notifications) ── */
   let c5 = null;
   let lineBtns = [];
   let linesCurrent = previewLines === '2' ? '2' : '1';

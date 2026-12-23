@@ -11,7 +11,7 @@ The diff: `git diff 8e15505a..HEAD`; the merge of the base (`b5b08820`, document
 | The sent bubble in dark, chroma × 0.88; two sent cards | `tokens.css`, the dark canvas rules | #2771 |
 | Chat appearance: two moves, the height rule of the pinned column | `settings-screens.js` `createChatAppearance`, `settings-screens.css` | #2772 |
 | No switch for the welcome and the format bar (a ruling) | `DECISIONS.md` | #2773 |
-| The pins | `scripts/pins-artbatch4/`, three older modules, three smoke rows | #2774 |
+| The pins | `scripts/pins-artbatch4/`, three older modules, three smoke rows (#774, Session O ⑥, #1066) | #2774 |
 
 ## 2 · Accepted before the review
 - The sent cards of five canvases do not follow the new sent colour (the proposal's smallest change; #2771 says it).

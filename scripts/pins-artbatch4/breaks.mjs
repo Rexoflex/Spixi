@@ -4,7 +4,7 @@
  * replacement in ONE source file (`find` stands `n` times, default 1; all are replaced), bundle + shells, ONE pin module, the file put back.
  * PASS = the red rows are exactly the keys of `red`; for a-final the false clauses too, for the older modules a word that the red row prints.
  * The modules: a-final (new) and the three whose value rows moved with the sent colour (their floors did not move: v5 to v8 prove it).
- * LIMITS: the set is the one written here. The smoke rows that moved (#1066 dark Iris, the flat rule, Session O ⑥) are not run by it. */
+ * LIMITS: the set is the one written here. The smoke rows that moved (the #1066 row, and the two rows that read the layout line, #774 and Session O ⑥) are not run by it. */
 import { execFileSync, spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -27,7 +27,7 @@ const BREAKS = [
   { id: 'v5-tokens-value', pin: TOK, file: TK, find: '--surface-card-sent: #2C213E;', to: '--surface-card-sent: #2D1F41;', says: ['dark:aurora'] },
   { id: 'v6-tokens-floor', pin: TOK, file: TK, find: sent('#2A7194'), to: sent('#2F7CA2'), says: ['dark:ocean', 'F2'] },
   { id: 'v7-auto', pin: APP, file: TK, find: sent('#9E3164'), to: sent('#A52564'), says: ['dusk'] },
-  { id: 'v8-ask', pin: N1, file: TK, find: sent('#244B8D'), n: 2, to: sent('#1C3A6E'), says: ['Mist'] },
+  { id: 'v8-ask', pin: N1, file: TK, find: sent('#244B8D'), n: 2, to: sent('#1C3A6E'), says: ['"ask":false'] },
   /* the bubble controls in the preview card */
   { id: 'm1-back-in-old-card', file: JS, find: COL, to: COL.replace('c1.append(', "const c3 = card('');\n  c3.append("), then: [LAY, LAY.replace('c2,', 'c2, c3,')], red: { F2: both(PD, 'order', 'onlyThere', 'live'), F3: both(PD, 'cards') } },
   { id: 'm2-corners-elsewhere', file: JS, find: 'cornersId), cornersRow);', to: 'cornersId));', then: ['  const c2 = groundSec || card(\'\');', "  const c2 = groundSec || card('');\n  c2.append(cornersRow);"], red: { F2: both(PD, 'order', 'onlyThere', 'labels', 'live'), F3: both(PD, 'oneCard') } },

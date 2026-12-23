@@ -17,7 +17,7 @@
 - Close Spixi and Visual Studio, then run `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\device\make-win-zip.ps1`: a store Release build of the checked-out tree, its checks, then `Claude outputs\_transfer\Spixi-redesign-COMMIT-Win.zip` and `spixi-win-zip-check.txt` (it must say `zipPdb=0`).
 
 ## 4 · Checks
-- `gate-env.test.ps1` 53 pass, 16 deliberate breaks caught · both `--check` gates · `cs-syntax-check` · `size-check` PASS · `gate-diff` MISSING 0. No smoke and no CSH run: no row of `scripts/smoke-test.mjs` or `scripts/pins-*` names a script or a sheet of this batch; one row reads `DECISIONS.md`, for a row that is not changed. The CI of the pull request runs both.
+- `gate-env.test.ps1` 54 pass, 16 deliberate breaks caught · both `--check` gates · `cs-syntax-check` · `size-check` PASS · `gate-diff` MISSING 0. No smoke and no CSH run: no row of `scripts/smoke-test.mjs` or `scripts/pins-*` names a script or a sheet of this batch; one row reads `DECISIONS.md`, for a row that is not changed. The CI of the pull request runs both.
 - Review: `docs/review-brief-toolsgate.md` § 3.
 
 ## 5 · Limits

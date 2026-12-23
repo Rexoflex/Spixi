@@ -26,21 +26,23 @@ Result: Pass / Fail / N/A · note:
 
 If no mail app is set up, Windows asks for one: N/A with that note. If your browser opens mail links, it is the "mail app" of this card.
 
-1. In Spixi: Account › Language › **Deutsch**. (English does not show the report link.)
-   You should see: Spixi is in German, and the language page has a note at its top with the link **Übersetzungsfehler melden**.
-2. Close your mail app and every window of it (Task Manager: end its processes; the new Outlook is `olk.exe`).
+1. In Spixi: Account › Language › **Deutsch**. (English does not show the report link.) If a sheet **Mit KI übersetzt** opens, close it.
+   You should see: Spixi is in German.
+2. Open **Konto** › **Sprache** (again, if the list closed). Leave it open.
+   You should see: A note at the top with the link **Übersetzungsfehler melden**. Do not click it yet.
+3. Close your mail app and every window of it (Task Manager: end its processes; the new Outlook is `olk.exe`).
    You should see: No window of the mail app is open.
-3. In Windows PowerShell run this line.
+4. In Windows PowerShell run this line.
    ```
    powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\scripts\device\gate-env.ps1" -Card w9
    ```
    You should see: **control: yes**, then **NOW click ONE time in Spixi**.
-4. Within 60 seconds, on the language page in Spixi: click **Übersetzungsfehler melden**.
+5. Within 60 seconds, in Spixi: click **Übersetzungsfehler melden**.
    You should see: A new mail opens (close it, do not send it), and a few seconds later the PowerShell window shows **RESULT: PASS** and the file **gate-w9.txt** (in Claude outputs\_transfer).
-5. In Spixi set the language back to **English**.
+6. In Spixi set the language back to **English**.
    You should see: Spixi is in English.
 
-A mail app from the Microsoft Store can open the mail with no link in its command line. Then the result is `NOT PROVED (… none holds the link …)` each time: mark N/A; the lines "new" in the file still show the mail app and its variable, and the main chat decides.
+A mail app from the Microsoft Store can open the mail with no link in its command line. Then the result is `RESULT: NOT PROVED` each time (no process with the link of this card): mark N/A; the lines "new" in the file still show the mail app and its variable, and the main chat decides.
 
 Pass = `RESULT: PASS`. Fail = `RESULT: FAIL`. `RESULT: NOT PROVED` = do what the reason says and run the card one time again; the same again = N/A, with the reason in the note.
 

@@ -98,7 +98,8 @@ Run 'only a helper of Windows' 'w8' @(P 2000 900 'OpenWith.exe' 5000 $web 'no') 
 Run 'another new process has it' 'w9' @((P 2000 900 'thunderbird.exe' 5000 $mail 'no'), (P 2001 1000 'other.exe' 5100 'x' 'yes')) 'NOT PROVED' 'another new process has the variable: other.exe'
 Run 'an error' 'w8' @() 'NOT PROVED' 'an error stopped the run' -Boom
 Ok ($script:Text -match 'ERROR line \d+: ' -and $script:Text.Contains('boom at (path)') -and -not $script:Text.Contains('some')) 'the error and its line are in the file, its path is not'
-Ok ((Protect-GateError 'Access to "D:\a b\c.txt" is denied, \\srv\x y') -ceq 'Access to "(path)" is denied, (path)') 'every path form goes from an error text'
+Ok ((Protect-GateError "Access to the path 'C:\Users\O'Brien\x y.cs' is denied") -ceq "Access to the path '(path)") 'a path with a quote sign goes whole'
+Ok ((Protect-GateError 'at \\srv\x y') -ceq 'at (path)' -and (Protect-GateError 'at \Device\HarddiskVolume3\Users\n') -ceq 'at (path)' -and (Protect-GateError 'disk full') -ceq 'disk full') 'a network path and a device path go, other text stays'
 Remove-Item -LiteralPath $tmp
 
 # No file = no PASS in the window.

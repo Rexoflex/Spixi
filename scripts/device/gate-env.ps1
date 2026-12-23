@@ -13,7 +13,7 @@ must NOT get it. The script reads Spixi first (the control), asks for ONE click,
   RESULT: NOT PROVED  every other case, with the reason. It never means "good".
 A PASS needs more than one clean process: the watch goes on for 3 s after the first one (Firefox starts a second process, a Windows
 helper may start the browser). No PASS when only a Windows helper held the link, when the environment of a process with the
-link was not read, when Spixi itself started a process that was not read, or when another new process that is not Spixi's own web view
+link was not read, when Spixi itself started a process (not its web view) that was not read, or when another new process that is not Spixi's own web view
 has the variable.
 LIMIT: "variable: yes" says that the variable is there, not who set it.
 
@@ -191,8 +191,8 @@ function Protect-GateText([string]$Text) {
     if ($t.Length -gt 400) { $t = $t.Substring(0, 400) + ' ...' }
     return $t
 }
-# The text of an error: every Windows path goes, to the next quote or the end of the line.
-function Protect-GateError([string]$Text) { return [regex]::Replace($Text, '(?i)([a-z]:[\\/]|\\\\)[^''"\r\n]*', '(path)') }
+# The text of an error: from the first Windows path on, the rest of the line goes (a path can hold a quote sign).
+function Protect-GateError([string]$Text) { return [regex]::Replace($Text, '(?i)([a-z]:[\\/]|\\)[^\r\n]*', '(path)') }
 function Say([string]$Line) {
     $l = Protect-GateText $Line
     [void]$script:GateLines.Add($l)

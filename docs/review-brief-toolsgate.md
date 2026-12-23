@@ -16,4 +16,14 @@ The native read is not run (no Windows here) · the RESULT rule is stricter than
 text of the PC script, with only the paths and the header changed · the gate line of `openExternal` is not touched.
 
 ## 3 · Verdict
-Open: round 1 not run yet.
+Open: round 3 (one reader over the last fix).
+| Round | Readers | Result |
+|---|---|---|
+| 1 | security · the rest | 0 MAJOR, 4 MINOR, 3 NIT · 0 MAJOR, 5 MINOR, 5 NIT; fixed or answered |
+| 2 | security (the native read and the RESULT rule changed) · one, over the fix | 0 MAJOR, 1 MINOR, 3 NIT · 0 MAJOR, 2 MINOR, 2 NIT; fixed or answered |
+
+Fixed after round 1: no PASS when Spixi started a process that was not read; the environment is read to its end mark, not by a size field; no
+path in an error text; a hint to delete an old file; the mail card in German; two claims in the records. After round 2: a path goes to the
+end of the line; the steps of the mail card; the header.
+Not changed, on purpose: `make-win-zip.ps1` keeps the text that ran on Windows (it can make the folder `Claude outputs`, and a failed
+`.pdb` step shows as `zipPdb=1` in the check file, not as a missing zip).

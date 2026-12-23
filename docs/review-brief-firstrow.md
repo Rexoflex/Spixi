@@ -17,8 +17,11 @@ localisation and the switch) · a contact can suppress the row for its own messa
 16-byte packets that are no chat message still write the row before the keys · Core's order and Core's receipt stay (backend engineer).
 
 ## 3 · Verdict
-(open: round 3)
+**CLEAN at round 3** (2026-12-23, 0 MAJOR in every round). After round 3 only its own points (walk steps, two sentences of the records) and this verdict; no code since round 1.
 | Round | Readers | Result |
 |---|---|---|
 | 1 | security (rule, glue, proof) · the rest | 0 MAJOR, 3 MINOR, 2 NIT · 0 MAJOR, 5 MINOR, 6 NIT; all fixed |
 | 2 | one, over the fix | 0 MAJOR, 5 MINOR, 2 NIT; all fixed |
+| 3 | one, over the new walk cards, the merge of the train, the records | 0 MAJOR, 2 MINOR, 4 NIT; all fixed |
+
+The rule and its glue did not change after round 1 (test and pin texts did, in `4108d7cf`).

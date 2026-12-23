@@ -50,12 +50,12 @@ Result: Pass / Fail / N/A · note:
 
 ### W-NEW — Windows accepts a new contact: no failure row  (`firstrow` · switch: flagOpenFail ON)
 
-1. Close Spixi. Wait 5 seconds. Run this line. It copies the native settings file (App lock, Developer mode, the switches: one file for all data folders) and sets the new data folder.
+1. Close Spixi. Wait 5 seconds. Run this line. It copies the native settings file (App lock, Developer mode, the switches: one file for all data folders) and sets the new data folder. The stored password is not in that file: "FR Walk" replaces it, so have the password of your Windows test account ready for the end (W-FAULT step 5).
    ```
-   $d = "$env:USERPROFILE\Documents"; if ((Test-Path "$d\Spixi-prefs-copy-firstrow.dat") -or (Test-Path "$d\SpixiWalkFirstRow") -or (Test-Path "$d\SpixiWalkFirstRowB")) { throw "this card was started before: stop here and tell the main chat" }; $all = @(Get-ChildItem "$env:LOCALAPPDATA" -Filter preferences.dat -File -Recurse -Depth 3 -ErrorAction SilentlyContinue | Where-Object { try { [IO.File]::ReadAllText($_.FullName) -cmatch '"(lockenabled|devMode)"' } catch { $false } }); if ($all.Count -ne 1) { throw ("found " + $all.Count + " settings files, not 1: stop and tell the main chat") }; Copy-Item $all[0].FullName "$d\Spixi-prefs-copy-firstrow.dat"; Set-Content "$d\Spixi-prefs-path-firstrow.txt" $all[0].FullName; $cfg = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\Spixi\bin\x64\Debug\net10.0-windows10.0.19041.0\win-x64\ixian.cfg"; $old = @(); if (Test-Path $cfg) { $old = @(Get-Content $cfg | Where-Object { $_ -notmatch '^\s*spixiUserFolder' }) }; Set-Content $cfg ($old + "spixiUserFolder = SpixiWalkFirstRow"); Get-Content $cfg
+   $d = "$env:USERPROFILE\Documents"; if ((Test-Path "$d\Spixi-prefs-copy-firstrow.dat") -or (Test-Path "$d\SpixiWalkFirstRow") -or (Test-Path "$d\SpixiWalkFirstRowB")) { throw "this card was started before: stop here and tell the main chat" }; $all = @(Get-ChildItem "$env:LOCALAPPDATA" -Filter preferences.dat -File -Recurse -Depth 3 -ErrorAction SilentlyContinue | Where-Object { try { [IO.File]::ReadAllText($_.FullName) -cmatch '"(lockenabled|devMode)"' } catch { $false } }); if ($all.Count -ne 1) { throw ("found " + $all.Count + " settings files, not 1: stop and tell the main chat") }; Copy-Item $all[0].FullName "$d\Spixi-prefs-copy-firstrow.dat" -ErrorAction Stop; Set-Content "$d\Spixi-prefs-path-firstrow.txt" $all[0].FullName; $cfg = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\Spixi\bin\x64\Debug\net10.0-windows10.0.19041.0\win-x64\ixian.cfg"; $old = @(); if (Test-Path $cfg) { $old = @(Get-Content $cfg | Where-Object { $_ -notmatch '^\s*spixiUserFolder' }) }; Set-Content $cfg ($old + "spixiUserFolder = SpixiWalkFirstRow"); Get-Content $cfg
    ```
    You should see: The line **spixiUserFolder = SpixiWalkFirstRow**, and no red text.
-2. Press **Ctrl+F5**. Create a NEW account with the name **FR Walk** and a password that you write down for this walk only.
+2. Open SPIXI.sln (**Debug**, the Windows target) and press **Ctrl+F5**. Create a NEW account with the name **FR Walk** and a password that you write down for this walk only.
    You should see: The new account opens with no chats.
 3. On the A52s: Contacts › **Add contact** › scan the QR code of "FR Walk" (Windows: Account, the screen with the QR code) › **Send request**.
    You should see: A contact request of the A52s account on Windows. Do not accept it yet.
@@ -81,9 +81,9 @@ Result: Pass / Fail / N/A · note:
 
 1. On Windows ("FR Walk"): the A52s contact › its contact page › copy its address, then **Remove contact**. On the A52s: "FR Walk" › its contact page › **Remove contact**. Confirm both.
    You should see: Each contact is gone.
-2. On the A52s close Spixi (swipe it away). Run this line. It empties the log buffer of the phone. Then open Spixi on the A52s.
+2. Run this line. It stops Spixi on the A52s and empties the log buffer of the phone; no data is lost. Then open Spixi on the A52s.
    ```
-   adb -d logcat -c; "cleared"
+   adb -d shell am force-stop com.ixilabs.spixi.dev; adb -d logcat -c; "cleared"
    ```
    You should see: **cleared**, and Spixi opens on the A52s.
 3. On Windows: Contacts › **Add contact** › paste the address › **Send request**.
@@ -122,7 +122,7 @@ A-NEW made new keys. The backup of W-NEW holds the OLD keys, so a restored "FR W
    ```
    $cfg = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\Spixi\bin\x64\Debug\net10.0-windows10.0.19041.0\win-x64\ixian.cfg"; if (Test-Path $cfg) { $old = @(Get-Content $cfg | Where-Object { $_ -notmatch '^\s*spixiUserFolder' }); if ($old.Count) { Set-Content $cfg $old } else { Remove-Item $cfg } }; $d = "$env:USERPROFILE\Documents"; $p = Get-Content "$d\Spixi-prefs-path-firstrow.txt" -ErrorAction Stop | Select-Object -First 1; Copy-Item "$d\Spixi-prefs-copy-firstrow.dat" $p -Force -ErrorAction Stop; Rename-Item "$d\Spixi-prefs-copy-firstrow.dat" ("Spixi-prefs-copy-firstrow-used-" + (Get-Date -Format yyyyMMdd-HHmmss) + ".dat"); "put back"
    ```
-   You should see: **put back**. Your Windows test account opens. It can ask for its password once.
+   You should see: **put back**. Your Windows test account opens. It asks for its password once.
 
 Result: Pass / Fail / N/A · note:
 

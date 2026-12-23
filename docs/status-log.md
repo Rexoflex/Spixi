@@ -863,6 +863,6 @@ Built from Damir's rulings #1629, #1630, #1633, #1639 (WALK #1631) and #1614; le
   The `CLAUDE.md` "Where we are now" line that this session replaced, word for word:
   > - Base: `redesign/frontend` @ `eafcbb6f` (pull request 50): smoke 8347 · CSH 1336 · app C# code lines 65,832 · switches 67.
 - **2026-12-23 · Fix batch 9** (MC `fixb9`; `work/fixb9` on `work/artbatch3` @ `8e15505a` with the base @ `24323996` merged in; #2786–#2788, L433, no packet; rulings 2608 (2), 2609, 2755 (quoted in the rows, not in the repo); no builder). Two faults of `src/shells/chat.html`, page side only, no switch: a contact in a group gets no request button from a photo or file row (#2786); the row you read stays when older messages load, −56 → 0 px in Chromium (#2787). Pins: two modules, 12 rows, 10 breaks (#2788). Handoff: `docs/handoff-2026-12-23-fixb9.md`; walk sheet: `docs/walk-fixb9.md`. NEXT SESSION: by Mission Control.
-  Baselines on the branch: `smoke test CLEAN — SMOKE_SUM pass` (8395 + 12 new rows, none retired) · CSH `pass=1336 fail=0` · app C# code lines 65,832 · switches 67. Review: `docs/review-brief-fixb9.md` § 3.
+  Baselines on the branch: `smoke test CLEAN — 8407 pass` (8395 + 12 new rows, none retired) · CSH `pass=1336 fail=0` · app C# code lines 65,832 · switches 67. Review CLEAN at round 3.
   The `CLAUDE.md` "Where we are now" line that this session replaced, word for word:
   > - Art train, TEST, not merged: `work/artbatch2` walked; `work/artbatch3` not walked.

@@ -16,4 +16,9 @@ No switch (#1321, the prompt) · a bot room has no member list, so a photo row o
 is as old as the open of the chat · a relation on the row wins over the list, also a stale "none" (the prompt) · WebKit is not run.
 
 ## 3 · Verdict
-VERDICT
+**CLEAN at round 3** (2026-12-23). After round 3 only the page size to two decimals (its NIT), this verdict, the page link and the observed numbers.
+| Round | Readers | Result |
+|---|---|---|
+| 1 | security · the rest | 0 MAJOR, 1 MINOR, 4 NIT · 0 MAJOR, 4 MINOR, 4 NIT; one MINOR is the same in both. The walk named the wrong row and payment rows (they open no sheet); no pin proved that nothing stays armed (now P6). Fixed. No answer needed: a log with no row in view gets no correction |
+| 2 | one, over the fix | 0 MAJOR, 1 MINOR, 2 NIT: P6 repeated a mark of P1, so three breaks turned it red too. Fixed; then the whole runner: 10/10 |
+| 3 | one, over the fix | CLEAN: 0 MAJOR, 0 MINOR, 1 NIT |

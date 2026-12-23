@@ -1,6 +1,6 @@
 # Walk — fixb9 (two small faults of the chat page)
 
-The same cards are the page "Spixi walk — fixb9" (PAGE_LINK; one card per row, numbered steps, a Copy button per command, Pass / Fail / N/A, a note, "Copy results"). The page is made from this file.
+The same cards are the page "Spixi walk — fixb9" (https://claude.ai/artifact/KhjbdM59yvTN9ybCRaLJvi; one card per row, numbered steps, a Copy button per command, Pass / Fail / N/A, a note, "Copy results"). The page is made from this file.
 
 The branch is **`work/fixb9`**, made on `work/artbatch3`. It changes two things of the chat page: (1) a person who is in your contacts gets no button **Send contact request** when you click the round picture beside a photo in a group; (2) the message you read stays in its place when older messages load. No C#, no bridge change, no switch, no new text.
 

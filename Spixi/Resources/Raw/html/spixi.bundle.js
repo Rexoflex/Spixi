@@ -31834,7 +31834,7 @@ function createChatAppearance({
   const tileSent = () => (colourCurrent !== 'auto' ? colourCurrent : '');
   const setSent = (node, v) => { if (v) node.setAttribute('data-chat-sent', v); else node.removeAttribute('data-chat-sent'); };
 
-  /* ── (1) the preview + the text size ── */
+  /* ── (1) the preview + the text size (+ the bubble controls, below) ── */
   const c1 = card('c-settings-appearance__card--preview');
   const preview = document.createElement('div');
   preview.className = 'c-chat-canvas c-settings-appearance__preview';
@@ -31904,7 +31904,7 @@ function createChatAppearance({
   sizeRow.append(sizeSmall, sizeRange, sizeLarge, sizeVal);
   c1.append(label((strings.textSize || 'Message text size'), sizeId), preview, sizeRow);
 
-  /* ── (2) the canvas: a row of mini chats ── */
+  /* ── (2) the canvas: a row of mini chats (+ the background tiles, below) ── */
   let groundSec = null;
   let dots = null;
   if (groundsHere.length > 1) {
@@ -31954,8 +31954,7 @@ function createChatAppearance({
     groundSec.append(label((strings.chatGround || 'Canvas'), labId), row);
   }
 
-  /* ── (3) background + bubble colour + corners ── */
-  const c3 = card('c-settings-appearance__card--bubbles');
+  /* ── (3) background (in the canvas card) · bubble colour + corners (in the preview card) ── */
   const bgOpts = [
     { id: 'none', label: (strings.patternNone || 'None'), off: true },
     ...styleOpts.map((o) => ({ id: o.id, label: (strings[o.key] || o.label) })),
@@ -32018,9 +32017,11 @@ function createChatAppearance({
   const cornersVal = document.createElement('output');
   cornersVal.className = 'c-settings-appearance__val';
   cornersRow.append(cnS, cornersRange, cnL, cornersVal);
-  c3.append(label((strings.patternStyle || 'Background')), styleGroup,
-    label((strings.bubbleColour || 'Bubble colour'), colLab), colours,
+  /* ★ artbatch4 (ruling 2753 (4)): what changes the bubbles stands under the preview; Background shares the Canvas card */
+  c1.append(label((strings.bubbleColour || 'Bubble colour'), colLab), colours,
     label((strings.bubbleCorners || 'Bubble corners'), cornersId), cornersRow);
+  const c2 = groundSec || card('');
+  c2.append(label((strings.patternStyle || 'Background')), styleGroup);
 
   /* ── (4) theme (only when the host can commit one) ── */
   let c4 = null;
@@ -32204,7 +32205,7 @@ function createChatAppearance({
   left.append(c1);
   const right = document.createElement('div');
   right.className = 'c-settings-appearance__col c-settings-appearance__col--b';
-  for (const c of [groundSec, c3, c4, c5]) if (c) right.append(c);
+  for (const c of [c2, c4, c5]) if (c) right.append(c);
   body.append(left, right);
   let ro = null;
   if (isDesktop && typeof ResizeObserver === 'function') {

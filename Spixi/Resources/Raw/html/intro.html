@@ -2899,7 +2899,10 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
 .c-settings-appearance__bubble[data-side='sent'] .c-settings-appearance__meta { color: var(--text-bubble-sent-meta); opacity: 1; }
 
 /* desktop, wide (data-cols ≥ 720 px; Damir 19:45 "make the preview mimic a bigger vertical chat canvas"): two columns —
-   the preview card stays put on the left as a TALL chat canvas with four messages anchored at its foot, like a chat */
+   the preview card stays put on the left as a TALL chat canvas with four messages anchored at its foot, like a chat.
+   ★ artbatch4 (ruling 2753 (4)): the bubble colour and the corners are in that card too, so the canvas takes what the window
+   leaves: 368 px = the bar and the gap above (68) + the label and the three controls (284) + 16 below. 264 px = the four
+   messages at 16 px text; under a window height of 632 px the card would not fit, so the column scrolls with the page. */
 .c-settings-appearance__body[data-cols] {
   display: grid;
   grid-template-columns: minmax(300px, 400px) minmax(0, 1fr);
@@ -2911,9 +2914,11 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-8);
-  height: clamp(420px, 64vh, 640px);
+  justify-content: flex-end;            /* bigger text than the canvas holds: the newest message stays whole, like a chat */
+  height: clamp(264px, calc(100vh - 368px), 640px);
   padding: 14px 12px 18px;
 }
+@media (max-height: 631px) { .c-settings-appearance__body[data-cols] .c-settings-appearance__col--a { position: static; } }
 .c-settings-appearance__body[data-cols] .c-chat-canvas.c-settings-appearance__preview > * { position: relative; inset: auto; transform: none; }
 .c-settings-appearance__body[data-cols] .c-settings-appearance__chip { align-self: center; margin-block-end: auto; }
 .c-settings-appearance__body[data-cols] .c-settings-appearance__bubble--more { display: block; }
@@ -3081,7 +3086,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
 }
 .c-settings-appearance .c-settings-swatch[aria-checked='true'] .c-settings-swatch__label { color: #1b1d2a; }   /* sanctioned: the render's own value (appearance-render.html) — a fixed picture of a theme, a thumb or a lift */
 
-/* (3) bubble colour: glossy discs (the render's .ap__col) in 44 px targets */
+/* (1) bubble colour: glossy discs (the render's .ap__col) in 44 px targets */
 .c-settings-appearance__colours { display: flex; flex-wrap: wrap; gap: 0; padding: 0 13px 12px; }
 .c-settings-appearance__colour {
   width: 44px;

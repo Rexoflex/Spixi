@@ -1098,3 +1098,11 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #2724 | The welcome swipe: the mechanism, the fix, the numbers of the A52s, what the switch batch must know. |
 | #2725 | Picks that replace #2662, #2632, #2633, #1644, #2702, #2703, #2665, #875; two notes that are not built. |
 | #2726 | The pins: three new modules, none retired. |
+
+### Docs batch 6 (`docsb6`, 2026-12-22, #2741–#2744, L429, no packet) — the additions to the backend engineer's pack
+| # | Rule |
+|---|---|
+| #2741 | The 8 asks, 3 notes and 10 audit findings stand in `core-asks.md` (CORE-20 to CORE-24, W-08 to W-39) and `00-start-here.md` § 3. |
+| #2742 🟡 | TL-S1PROOF is DONE; the gate line of `Utils.openExternal` and P132 stay OPEN: W-8 and W-9 are P on Damir's word only. |
+| #2743 | Three rules for walk pages in the template (log of that run, clipboard, wipe line). |
+| #2744 | The review. |

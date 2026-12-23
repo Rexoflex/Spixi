@@ -1107,6 +1107,14 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #2743 | Three rules for walk pages in the template (log of that run, clipboard, wipe line). |
 | #2744 | The review. |
 
+### Art batch 4, the last branch of the art train (`artbatch4`, 2026-12-23, #2771–#2774, L431, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #2771 | The sent bubble in dark: chroma × 0.88 on the seven canvases (then against #2633); the sent cards of Aurora and Spixi follow, five stay. |
+| #2772 | Chat appearance: the bubble colour and the corners in the preview card, Canvas and Background in one card; the height rule of the pinned column. |
+| #2773 | No switch for the new welcome and the format bar on a selection (ruling 2754; #2661, #2701, #2724 say what a switch would need). |
+| #2774 | The pins: one new module, none retired. |
+
 ### Fix batch 9 (`fixb9`, 2026-12-23, #2786–#2788, L433, no packet) — in force when Damir merges
 | # | Rule |
 |---|---|

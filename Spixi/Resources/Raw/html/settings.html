@@ -4958,7 +4958,10 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
 .c-settings-appearance__bubble[data-side='sent'] .c-settings-appearance__meta { color: var(--text-bubble-sent-meta); opacity: 1; }
 
 /* desktop, wide (data-cols ≥ 720 px; Damir 19:45 "make the preview mimic a bigger vertical chat canvas"): two columns —
-   the preview card stays put on the left as a TALL chat canvas with four messages anchored at its foot, like a chat */
+   the preview card stays put on the left as a TALL chat canvas with four messages anchored at its foot, like a chat.
+   The bubble colour and the corners are in that card too, so the canvas takes what the window leaves:
+   368 px = the bar and the gap above (68) + the label and the three controls (284) + 16 below. 264 px = the four
+   messages at 16 px text; under a window height of 632 px the card would not fit, so the column scrolls with the page. */
 .c-settings-appearance__body[data-cols] {
   display: grid;
   grid-template-columns: minmax(300px, 400px) minmax(0, 1fr);
@@ -4970,9 +4973,11 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
   display: flex;
   flex-direction: column;
   gap: var(--spacing-8);
-  height: clamp(420px, 64vh, 640px);
+  justify-content: flex-end;            /* bigger text than the canvas holds: the newest message stays whole, like a chat */
+  height: clamp(264px, calc(100vh - 368px), 640px);
   padding: 14px 12px 18px;
 }
+@media (max-height: 631px) { .c-settings-appearance__body[data-cols] .c-settings-appearance__col--a { position: static; } }
 .c-settings-appearance__body[data-cols] .c-chat-canvas.c-settings-appearance__preview > * { position: relative; inset: auto; transform: none; }
 .c-settings-appearance__body[data-cols] .c-settings-appearance__chip { align-self: center; margin-block-end: auto; }
 .c-settings-appearance__body[data-cols] .c-settings-appearance__bubble--more { display: block; }
@@ -5105,7 +5110,7 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
 }
 .c-settings-appearance__dot:focus-visible { outline: 2px solid var(--outline-focus); outline-offset: 4px; }
 
-/* (3) background: three tiles on the picked canvas (the render's .ap__pt) */
+/* (2) background: tiles on the picked canvas (the render's .ap__pt) */
 .c-settings-appearance .c-settings-swatches--style {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -5140,7 +5145,7 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
 }
 .c-settings-appearance .c-settings-swatch[aria-checked='true'] .c-settings-swatch__label { color: #1b1d2a; }   /* sanctioned: the render's own value (appearance-render.html) — a fixed picture of a theme, a thumb or a lift */
 
-/* (3) bubble colour: glossy discs (the render's .ap__col) in 44 px targets */
+/* (1) bubble colour: glossy discs (the render's .ap__col) in 44 px targets */
 .c-settings-appearance__colours { display: flex; flex-wrap: wrap; gap: 0; padding: 0 13px 12px; }
 .c-settings-appearance__colour {
   width: 44px;
@@ -5183,7 +5188,7 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
 }
 .c-settings-appearance__colour:focus-visible { outline: 2px solid var(--outline-focus); outline-offset: 0; }
 
-/* (4) the theme — ★ #1353: THE shared picker (createThemePicker; its rules live in settings-shell.css) */
+/* (3) the theme — ★ #1353: THE shared picker (createThemePicker; its rules live in settings-shell.css) */
 .c-settings-appearance__card--theme .c-theme-pick { padding: 6px 18px 16px; --theme-pick-gap: var(--surface-settings-card); }
 /* ★ S17 C (Damir 20:21: "just a selected rim over the tile and a check icon in a blue circle"): the radio under the phone
    is gone — no other screen uses one. The picked tile keeps the blue rim and carries a white check in a blue disc on its
@@ -5211,7 +5216,7 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
 .c-settings-appearance__line .c-settings-appearance__pick { inset-block-start: auto; inset-block-end: 10px; inset-inline-end: 10px; }   /* on the label row, clear of the mini list */
 @media (prefers-reduced-motion: reduce) { .c-settings-appearance__pick { transition: none; } }
 
-/* (5) the chat list: 1 / 2 lines as mini lists (the render's .ap__ln) */
+/* (4) the chat list: 1 / 2 lines as mini lists (the render's .ap__ln) */
 .c-settings-appearance__lines { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 520px; padding: 6px 18px 12px; }
 .c-settings-appearance__line {
   position: relative;

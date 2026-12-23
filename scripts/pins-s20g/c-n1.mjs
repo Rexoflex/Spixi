@@ -98,7 +98,7 @@ export default async function (h) {
   c('quote', '★ S20G N-1: each received quote = the S19 rule on the new bubble (OKLab scaled to 1.25 : 1 darker, ± 1), 1.2 ≤ r < 1.3 — #040406 at 1.255 on every canvas (artbatch3; Mist #151819 with photo1b #1644; was #000 at 1.24 on the S20 bubble)', { q: pick((t) => [t.quote, t.q]) });
   c('ground', '★ S20G N-1: each bubble is lighter than every stop of its painted ground and ≥ 1.10 : 1 against each', { vs: pick((t) => t.vs) });
   c('inks', '★ S20G N-1: on each bubble the text ≥ 7 : 1 and the meta ink as painted (at --bubble-meta-opacity-received) ≥ 4.5 : 1', { inks: pick((t) => [t.text, t.meta]) });
-  c('ask', '★ S20G N-1 (Damir 21:50 "still too close to outgoing"), re-based by ★ photo1b (#1644): each of the six coloured canvases\' received bubble still sits further from its sent colour than the S20 bubble did; dark Mist holds the floor 1.6 : 1 (artbatch3 1.914 : 1 to its sent #1C4A95; the S20 pair 1.787)', { sent: pick((t) => [t.vsSentS20, t.vsSent]) });
+  c('ask', '★ S20G N-1 (Damir 21:50 "still too close to outgoing"), re-based by ★ photo1b (#1644): each of the six coloured canvases\' received bubble still sits further from its sent colour than the S20 bubble did; dark Mist holds the floor 1.6 : 1 (artbatch4 1.916 : 1 to its sent #244B8D; the S20 pair 1.787)', { sent: pick((t) => [t.vsSentS20, t.vsSent]) });
   c('light', '★ S20G N-1: LIGHT unchanged — #ffffff on every canvas');
   c('noErr', '★ S20G N-1: no page error');
 }

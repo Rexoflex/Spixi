@@ -115,11 +115,11 @@ export default async function (h) {
   });
   ok(good(p4), 'fixb9 (P4): the re-flush of an older app file (no messagesDone) keeps the row — ' + JSON.stringify(p4));
 
-  /* (P6) the reader goes on while the loading row stands, and a render comes before the answer: nothing of requestOlder is armed */
+  /* (P6) the reader goes on while the loading row stands, and a render comes before the answer: the prepend anchor of requestOlder is not armed */
   const p6 = await both(async (on) => {
     const s = await boot(on);
     try {
-      s.ask(); s.mark('loading row');
+      s.ask();   // the swap itself is (P1)
       s.box.scrollTop = s.box.scrollTop + 120;
       s.y0 = s.y();
       const now = s.W.Date.now.bind(s.W.Date); s.W.Date.now = () => now() + 3500;
@@ -129,7 +129,7 @@ export default async function (h) {
       return { ok: s.loading() && s.W.__p1bRows.has('bnew'), seen: s.seen };
     } finally { s.close(); }
   });
-  ok(good(p6), 'fixb9 (P6): the reader scrolls on while the loading row stands; a new message is drawn before the answer: the list does not snap back — ' + JSON.stringify(p6));
+  ok(good(p6), 'fixb9 (P6): the reader scrolls on while the loading row stands; a new message is drawn before the answer, after the 3 s deadline of the anchor of the old transport: the list does not snap back — ' + JSON.stringify(p6));
 
   /* (P5) at the end of the log a new message still pins · a page in flight keeps its own anchor when the pill is tapped over it */
   const p5 = await both(async (on) => {

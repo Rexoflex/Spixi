@@ -3,7 +3,7 @@
 ## 0 · State
 - `work/fixb9` from `work/artbatch3` @ `8e15505a`; the base `redesign/frontend` @ `24323996` (docsb6) is merged in. DECISIONS #2786–#2788 · L433 · no packet. TREE_LINE
 - Numbers: `smoke test CLEAN — SMOKE_SUM pass` (8395 + 12 new rows, none retired) · CSH `pass=1336 fail=0` · the `--check` gates · `cs-syntax-check` · `size-check` PASS · `gate-diff` MISSING 0. Cloud: Node 22.24.0, .NET SDK 10.0.116, `../Ixian-Core` @ `097341a`.
-- Size: app C# +0 (65,832), switches 67, `src/**` +3 code lines and +6 comment lines. `chat.html` 1,013.7 → 1,014.5 KB (limit 1,015).
+- Size: app C# +0 (65,832), switches 67, `src/**` +3 code lines and +6 comment lines. `chat.html` 1,013.71 → 1,014.45 KB (limit 1,015).
 - **The pull request is opened only after the pull request of the art train is merged.**
 
 ## 1 · What is in

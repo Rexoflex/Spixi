@@ -4888,8 +4888,8 @@
    * contacts gets the "In your contacts" badge + no request button; an
    * in-flight request shows "Request sent"; only true strangers get the
    * button. `requestedMembers` bridges the gap until C#'s next push. 'self'
-   * and unknown ('') get NO request button (the C# self-guard alert would be
-   * the only outcome). Money actions (Pay/Request) stay UNWIRED here — no
+   * gets NO request button (the C# self-guard alert would be the only
+   * outcome); unknown ('') counts as 'none' (#2786). Money actions (Pay/Request) stay UNWIRED here — no
    * address-bearing money verb exists on SingleChatPage (logged, #366). */
   function openMember(rec) {
     if (!rec.senderAddress && !rec.senderNick) return;
@@ -4913,7 +4913,11 @@
       actions.push({ label: s.banFromGroup || 'Ban from group', destructive: true,
         onClick: () => bridge.send('ixian:ban:' + rec.senderAddress) });
     }
-    const pushed = RELATIONS.has(rec.relation) ? rec.relation : 'none';
+    /* #2786: only a received standard text row carries a relation (C# spares the lookup for a photo, a file, a voice message);
+       a row without one takes the relation of the member list (addContact), so a contact never gets the request button.
+       The list exists in groups only: a bot room never asks for it. */
+    const listed = (groupRoster.get(rec.senderAddress) || {}).relation;
+    const pushed = [rec.relation, listed].find((r) => RELATIONS.has(r)) || 'none';
     const relation = (pushed === 'none' && rec.senderAddress && requestedMembers.has(rec.senderAddress))
       ? 'pending' : pushed;
     openMemberSheet({
@@ -6720,9 +6724,14 @@
        early for the whole round trip, so a re-render here would never paint. */
     const live = box.querySelector('.chat-older');
     if (live) {
-      const h0 = box.scrollHeight;
+      /* ★ #1166 r1 M2: the loading row grows ABOVE the reader. #2787: corrected by the row's RECTANGLE, never by the height
+         difference — an engine with scroll anchoring (Chromium, WebKit from iOS 27) has already moved the list, and the
+         difference on top of it moved the reader's row by 56 px. An anchor that a page in flight took is put back. */
+      const held = prependAnchor;
+      prependAnchor = firstVisibleAnchor();
       live.replaceWith(buildOlderPill());
-      box.scrollTop += box.scrollHeight - h0;   // ★ #1166 r1 M2: the loading row grows ABOVE the reader — WKWebView has no scroll anchoring
+      restorePrependAnchor();
+      prependAnchor = held;
     }
 
     clearTimeout(olderTimeout);

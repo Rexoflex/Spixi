@@ -1115,6 +1115,14 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #2773 | No switch for the new welcome and the format bar on a selection (ruling 2754; #2661, #2701, #2724 say what a switch would need). |
 | #2774 | The pins: one new module, none retired. |
 
+### Fix batch 9 (`fixb9`, 2026-12-23, #2786–#2789, L433, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #2786 | The member sheet: the relation of the row, else of the member list; a contact gets no request button; bot rooms stay as they were. |
+| #2787 | The older messages: the reader's row is put back by its rectangle, never by the height difference (−56 → 0 px in Chromium). |
+| #2788 | The pins: two new modules, 10 breaks, none retired. |
+| #2789 | `work/fixb9` is the train branch: `artbatch4` and pull request 53 are merged in; ONE pull request (replaces that clause of #2773). |
+
 ### Tooling: the gate cards, the Windows zip (`toolsgate`, 2026-12-23, #2801–#2803, L435, no packet)
 | # | Rule |
 |---|---|

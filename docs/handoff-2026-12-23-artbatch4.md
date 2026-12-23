@@ -1,6 +1,7 @@
 # Handoff — artbatch4, 2026-12-23
 
 ## 0 · State
+- **Later the same day (#2789): this branch gets no pull request of its own.** It is merged into `work/fixb9`, the ONE pull request of the train; the walk is `docs/walk-fixb9.md`.
 - `work/artbatch4` from `work/artbatch3` @ `8e15505a`; the base `redesign/frontend` @ `24323996` (docsb6, documents only) is merged in as the first commit. DECISIONS #2771–#2774 · L431 · no packet. **The last branch of the art train and its ONE pull request** (`artbuild`, `artbuild2`, `artbatch2`, `artbatch3`, `artbatch4`); no switch (#2773).
 - Numbers: `smoke test CLEAN — 8399 pass` (8395 + 4 new rows, none retired; one run, 64 minutes) · CSH `pass=1336 fail=0` · both `--check` gates · `cs-syntax-check` · `size-check` PASS · `gate-diff` MISSING 0. App C# +0, bridge +0, strings +0. Review: `docs/review-brief-artbatch4.md` § 3.
 - `src/**` against `artbatch3`: `settings-screens.js` +15 / −14 (code: 4 lines in, 4 out), `settings-screens.css` +11 / −6, `tokens.css` 22 lines changed. No builder: the lead wrote it.

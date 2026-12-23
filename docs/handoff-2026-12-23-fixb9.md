@@ -32,5 +32,5 @@ WebKit (the iPhone cards I-MEMBER and I-OLDER) · a real WebView of the app (the
 
 ## 6 · The train (follow-up, ruling 2757, #2789)
 - Merged in: `work/artbatch4` @ `8308296e` (`e7063a0f`), then `redesign/frontend` @ `ea7f12e3`, pull request 53 (`ba328050`). No source conflict; a clean build changes no built file.
-- Numbers of the merged tree: `smoke test CLEAN — SMOKE_SUM pass` (8395 + 4 + 12) · CSH `pass=1336 fail=0` · all gates · 23 + 10 breaks red for their own reason.
+- Numbers of the merged tree: `smoke test CLEAN — 8411 pass` on `0aa36121` (21:20–22:26 UTC; after it only records) (8395 + 4 + 12) · CSH `pass=1336 fail=0` · all gates · 23 + 10 breaks red for their own reason.
 - `chat.html` has 567 characters left under its limit, `index.html` 0.05 KB: the next batch that adds to one of them needs room first.

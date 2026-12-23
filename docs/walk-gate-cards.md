@@ -1,10 +1,10 @@
 # Walk — the two gate cards (Windows: a link does not hand the variable on)
 
-Two cards for a later walk page (batch `toolsgate`, ruling 2755). They replace W-GATE8 and W-GATE9 of `docs/walk-artbatch3.md` and W-8 and W-9 of `docs/walk-winstore.md`: one line and one click per card, no Process Explorer, no picture. The script is `scripts/device/gate-env.ps1`; the clone on the PC must hold it (a branch with `work/toolsgate` merged in).
+Two cards for a later walk page (batch `toolsgate`, ruling 2755). They replace W-GATE8 and W-GATE9 of `docs/walk-artbatch3.md` (on `work/artbatch3`) and W-8 and W-9 of `docs/walk-winstore.md`: one line and one click per card, no Process Explorer, no picture. The script is `scripts/device/gate-env.ps1`; the clone on the PC must hold it (a branch with `work/toolsgate` merged in).
 
 What they prove: Spixi sets the variable `WEBVIEW2_USER_DATA_FOLDER` for its own web view. A browser or a mail app that Spixi opens (`Utils.openExternal`) must not get it. The evidence is the file, not the mark on the card: the main chat reads the two files.
 
-★ Windows = Visual Studio and **Ctrl+F5**, never `dotnet build`. Do not start Visual Studio, Spixi or PowerShell as administrator. The label texts are the English ones.
+★ Windows = Visual Studio and **Ctrl+F5**, never `dotnet build`. Do not start Visual Studio, Spixi or PowerShell as administrator. The label texts are the English ones, but card W-GATE9 needs German. Close other work first: the file names every program that starts during the watch. Keep this page open in a browser that is NOT your default browser, or on the phone.
 
 ## W-GATE8 — A web link does not hand the variable on  (switch: WinStoreFolder ON, the default · route: web link)
 
@@ -26,15 +26,19 @@ Result: Pass / Fail / N/A · note:
 
 If no mail app is set up, Windows asks for one: N/A with that note. If your browser opens mail links, it is the "mail app" of this card.
 
-1. Spixi runs and shows the chats. Close your mail app and every window of it (Task Manager: end its processes; the new Outlook is `olk.exe`).
+1. In Spixi: Account › Language › **Deutsch**. (English does not show the report link.)
+   You should see: Spixi is in German, and the language page has a note at its top with the link **Übersetzungsfehler melden**.
+2. Close your mail app and every window of it (Task Manager: end its processes; the new Outlook is `olk.exe`).
    You should see: No window of the mail app is open.
-2. In Windows PowerShell run this line.
+3. In Windows PowerShell run this line.
    ```
    powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\scripts\device\gate-env.ps1" -Card w9
    ```
    You should see: **control: yes**, then **NOW click ONE time in Spixi**.
-3. Within 60 seconds, in Spixi: Account › Language › **Report a translation problem**.
+4. Within 60 seconds, on the language page in Spixi: click **Übersetzungsfehler melden**.
    You should see: A new mail opens (close it, do not send it), and a few seconds later the PowerShell window shows **RESULT: PASS** and the file **gate-w9.txt** (in Claude outputs\_transfer).
+5. In Spixi set the language back to **English**.
+   You should see: Spixi is in English.
 
 A mail app from the Microsoft Store can open the mail with no link in its command line. Then the result is `NOT PROVED (… none holds the link …)` each time: mark N/A; the lines "new" in the file still show the mail app and its variable, and the main chat decides.
 

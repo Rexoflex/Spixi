@@ -13,14 +13,15 @@ must NOT get it. The script reads Spixi first (the control), asks for ONE click,
   RESULT: NOT PROVED  every other case, with the reason. It never means "good".
 A PASS needs more than one clean process: the watch goes on for 3 s after the first one (Firefox starts a second process, a Windows
 helper may start the browser). No PASS when only a Windows helper held the link, when the environment of a process with the
-link was not read, or when another new process that is not Spixi's own web view has the variable.
+link was not read, when Spixi itself started a process that was not read, or when another new process that is not Spixi's own web view
+has the variable.
 LIMIT: "variable: yes" says that the variable is there, not who set it.
 
 Output: <the folder above the repo>\Claude outputs\_transfer\gate-w8.txt (gate-w9.txt), and the same lines in the window. The file is
 written first with NOT PROVED (the run did not finish), so a closed window leaves no old PASS. Exit code: 0 PASS, 1 FAIL,
 2 NOT PROVED.
 Privacy: never the value of a variable, never a path, never a mail address or a query string: of a command line only the scheme and
-the host of a link are written.
+the host of a link are written. The file names every program that starts during the watch, so close other work first.
 It only reads: no admin right, no driver, no event trace, no network, no write into another process. A 32-bit process is
 "not read". Windows PowerShell compiles the C# block below into its own temp folder; the script itself writes the one file only.
 Test: scripts/device/gate-env.test.ps1 (a fake process list). Dot-sourced, this file only defines its functions.
@@ -51,7 +52,8 @@ $script:GateBrowsers = @('msedge.exe', 'chrome.exe', 'firefox.exe', 'brave.exe',
 #   NtQueryInformationProcess  class 0 (basic information): the address of the process environment block (PEB).
 #   ReadProcessMemory  copies bytes of the target into this process: the PEB, the process parameters, the command line, the environment.
 #   CloseHandle  gives the handle back.
-# 64-bit layout: PEB+0x20 = the parameters; parameters+0x08 Flags, +0x70 CommandLine, +0x80 Environment, +0x3F0 EnvironmentSize.
+# 64-bit layout: PEB+0x20 = the parameters; parameters+0x08 Flags, +0x70 CommandLine, +0x80 Environment. The environment is read page by
+# page up to its end mark (two NUL), at most 4 MB; a size field is not used (it can be old after the variable was set).
 # The environment stays in ReadFacts; only "yes", "no" or "" (not read) leaves it. "no" needs a block that was read to its end mark
 # and that holds SystemRoot (every Windows process has it), so a wrong read is never a "no". C# 5 syntax (Windows PowerShell 5.1).
 $script:GateNative = @'
@@ -125,7 +127,7 @@ public static class GateEnvNative
             byte[] p = info.Peb == IntPtr.Zero ? null : Bytes(h, info.Peb.ToInt64() + 0x20, 8);
             if (p == null) return r;
             long par = BitConverter.ToInt64(p, 0);
-            byte[] q = Bytes(h, par, 0x3F8);
+            byte[] q = Bytes(h, par, 0x88);
             if (q == null) return r;
             int len = BitConverter.ToUInt16(q, 0x70);
             long text = BitConverter.ToInt64(q, 0x78);
@@ -134,10 +136,19 @@ public static class GateEnvNative
             if (c == null) return r;
             r[1] = Encoding.Unicode.GetString(c);
             r[0] = "ok";
-            long size = BitConverter.ToInt64(q, 0x3F0);
-            if (size < 4 || size > 4194304) return r;
-            byte[] e = Bytes(h, BitConverter.ToInt64(q, 0x80), (int)size);
-            if (e != null) r[2] = Find(Encoding.Unicode.GetString(e), name);
+            long at = BitConverter.ToInt64(q, 0x80);
+            StringBuilder block = new StringBuilder();
+            while (at != 0 && (at & 1) == 0 && block.Length < 2097152)
+            {
+                int step = 4096 - (int)(at & 4095);
+                byte[] e = Bytes(h, at, step);
+                if (e == null) break;
+                int from = Math.Max(0, block.Length - 1);
+                for (int i = 0; i < step; i += 2) block.Append((char)BitConverter.ToUInt16(e, i));
+                at += step;
+                if (block.ToString(from, block.Length - from).IndexOf("\0\0", StringComparison.Ordinal) >= 0) break;
+            }
+            r[2] = Find(block.ToString(), name);
             return r;
         }
         finally { CloseHandle(h); }
@@ -174,14 +185,14 @@ function Wait-GatePoll { Start-Sleep -Milliseconds $script:GatePollMs }
 function Get-GateMs { return $script:GateClock.ElapsedMilliseconds }
 
 # ---- output ----
-# Printable ASCII only, the user folder never, at most 400 characters.
+# Printable ASCII only, at most 400 characters.
 function Protect-GateText([string]$Text) {
-    $t = $Text
-    foreach ($p in @($env:USERPROFILE, $env:USERNAME)) { if ($p -and $p.Length -ge 3) { $t = [regex]::Replace($t, [regex]::Escape($p), '(user)', 'IgnoreCase') } }
-    $t = [regex]::Replace($t, '[^\x20-\x7E]', ' ')
+    $t = [regex]::Replace($Text, '[^\x20-\x7E]', ' ')
     if ($t.Length -gt 400) { $t = $t.Substring(0, 400) + ' ...' }
     return $t
 }
+# The text of an error: every Windows path goes, to the next quote or the end of the line.
+function Protect-GateError([string]$Text) { return [regex]::Replace($Text, '(?i)([a-z]:[\\/]|\\\\)[^''"\r\n]*', '(path)') }
 function Say([string]$Line) {
     $l = Protect-GateText $Line
     [void]$script:GateLines.Add($l)
@@ -241,7 +252,6 @@ function Watch-Gate([string]$Which, [hashtable]$Before) {
             $known = $names[$k]
             $names[$k] = $table[$k].Name
             if ($last.ContainsKey($k) -and $known -eq $table[$k].Name) { continue }
-            if ($k -eq $PID) { continue }
             $p = @{ Id = $k; Name = $table[$k].Name; Parent = $table[$k].Parent; ParentName = '(ended)'; At = $now; State = 'retry'; Variable = ''; Shown = 'not read'; Match = $false; Tries = 0 }
             $open[$k] = $p
             [void]$found.Add($p)
@@ -289,6 +299,8 @@ function Get-GateResult([string]$Control, [object[]]$Found) {
     if (@($hit | Where-Object { -not $_.Variable }).Count) { return @('NOT PROVED', 'the environment of a process with the link could not be read') }
     $app = @($hit | Where-Object { $script:GateHelpers -notcontains $_.Name.ToLowerInvariant() -and $script:GateOwn -notcontains $_.Name.ToLowerInvariant() })
     if (-not $app.Count) { return @('NOT PROVED', 'only a helper of Windows held the link, not the browser or the mail app') }
+    $child = @($Found | Where-Object { -not $_.Variable -and $_.ParentName -eq 'Spixi.exe' -and $script:GateOwn -notcontains $_.Name.ToLowerInvariant() })
+    if ($child.Count) { return @('NOT PROVED', ('Spixi itself started a process that could not be read: ' + $child[0].Name)) }
     $other = @($Found | Where-Object { $_.Variable -eq 'yes' -and -not $_.Match -and $script:GateOwn -notcontains $_.Name.ToLowerInvariant() })
     if ($other.Count) { return @('NOT PROVED', ('another new process has the variable: ' + $other[0].Name)) }
     return @('PASS', ($app[0].Name + ' was started with the link and does not have the variable'))
@@ -328,7 +340,7 @@ function Invoke-Gate([string]$Which, [string]$File) {
             $run = @($before.Values | ForEach-Object { $_.Name.ToLowerInvariant() } | Where-Object { $script:GateBrowsers -contains $_ } | Select-Object -Unique | Sort-Object)
             if ($run.Count) { Say ('note: runs already: ' + ($run -join ', ') + ' (if one of them is your default app for this link, close it and run the line again)') }
             $click = 'Account > About > Links > Website'
-            if ($Which -eq 'w9') { $click = 'Account > Language > Report a translation problem' }
+            if ($Which -eq 'w9') { $click = 'Account > Language > the report link in the note at the top (English does not show it: set Deutsch first)' }
             $script:GateClock = [System.Diagnostics.Stopwatch]::StartNew()
             Say ('NOW click ONE time in Spixi: ' + $click + '   (you have 60 seconds)')
             $found = @(Watch-Gate $Which $before)
@@ -348,7 +360,7 @@ function Invoke-Gate([string]$Which, [string]$File) {
         $r = @(Get-GateResult $control $found)
     } catch {
         $r = @('NOT PROVED', 'an error stopped the run')
-        Say ('ERROR line ' + $_.InvocationInfo.ScriptLineNumber + ': ' + $_.Exception.GetType().Name + ': ' + $_.Exception.Message)
+        Say ('ERROR line ' + $_.InvocationInfo.ScriptLineNumber + ': ' + $_.Exception.GetType().Name + ': ' + (Protect-GateError $_.Exception.Message))
     }
     $line = 'RESULT: ' + $r[0] + ' (' + $r[1] + ')'
     try {
@@ -357,7 +369,7 @@ function Invoke-Gate([string]$Which, [string]$File) {
     } catch {
         # No file = no evidence: never a PASS in the window alone.
         $r = @('NOT PROVED', '')
-        $line = 'RESULT: NOT PROVED (the file could not be written: ' + $_.Exception.GetType().Name + ')'
+        $line = 'RESULT: NOT PROVED (the file could not be written: ' + $_.Exception.GetType().Name + '; an old ' + [System.IO.Path]::GetFileName($File) + ' can still be there, delete it)'
     }
     Write-Host (Protect-GateText $line)
     if ($r[0] -eq 'PASS') { return 0 }
@@ -380,7 +392,7 @@ try {
     if (-not (Test-Path -LiteralPath $dir -PathType Container)) { [void](New-Item -ItemType Directory -Path $dir) }
     $code = Invoke-Gate $Card (Join-Path $dir ('gate-' + $Card + '.txt'))
 } catch {
-    Write-Host (Protect-GateText ('ERROR: ' + $_.Exception.Message))
-    Write-Host 'RESULT: NOT PROVED (an error stopped the run; no file was written)'
+    Write-Host (Protect-GateText ('ERROR: ' + (Protect-GateError $_.Exception.Message)))
+    Write-Host ('RESULT: NOT PROVED (an error stopped the run; no file was written: an old gate-' + $Card + '.txt can still be there, delete it)')
 }
 exit $code

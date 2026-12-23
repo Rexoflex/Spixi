@@ -92,10 +92,13 @@ Ok ($script:Text.Contains('it ended before it could be read')) 'the evidence lin
 Run '32-bit' 'w8' @(P 2000 900 'chrome.exe' 5000 '' '' '32-bit') 'NOT PROVED' 'closed to us'
 Run 'the link was read, the environment not' 'w8' @(P 2000 900 'chrome.exe' 5000 $web '') 'NOT PROVED' 'environment of a process with the link'
 Run 'one read, one with the link not read' 'w8' @((P 2000 900 'chrome.exe' 5000 $web 'no'), (P 2001 2000 'chrome.exe' 5000 $web '')) 'NOT PROVED' 'environment of a process with the link'
+Run 'Spixi started a process that was not read' 'w8' @((P 2001 1000 'stub.exe' 4900 '' '' 'gone' 4940), (P 2000 900 'chrome.exe' 5000 $web 'no')) 'NOT PROVED' 'Spixi itself started a process that could not be read: stub.exe'
+Run 'a process of Windows that is closed to us does not matter' 'w8' @((P 2001 900 'svchost.exe' 4900 '' '' 'denied'), (P 2000 900 'chrome.exe' 5000 $web 'no')) 'PASS' 'chrome.exe'
 Run 'only a helper of Windows' 'w8' @(P 2000 900 'OpenWith.exe' 5000 $web 'no') 'NOT PROVED' 'only a helper'
 Run 'another new process has it' 'w9' @((P 2000 900 'thunderbird.exe' 5000 $mail 'no'), (P 2001 1000 'other.exe' 5100 'x' 'yes')) 'NOT PROVED' 'another new process has the variable: other.exe'
 Run 'an error' 'w8' @() 'NOT PROVED' 'an error stopped the run' -Boom
-Ok ($script:Text -match 'ERROR line \d+: ') 'the error and its line are in the file'
+Ok ($script:Text -match 'ERROR line \d+: ' -and $script:Text.Contains('boom at (path)') -and -not $script:Text.Contains('some')) 'the error and its line are in the file, its path is not'
+Ok ((Protect-GateError 'Access to "D:\a b\c.txt" is denied, \\srv\x y') -ceq 'Access to "(path)" is denied, (path)') 'every path form goes from an error text'
 Remove-Item -LiteralPath $tmp
 
 # No file = no PASS in the window.
@@ -105,7 +108,7 @@ Ok ($out[-1] -eq '2' -and $out[-2].StartsWith('RESULT: NOT PROVED')) 'a file tha
 function Save-GateFile([string[]]$Extra) { if ($Extra[0] -notlike '*did not finish*') { throw 'disk full' } }
 $script:Fake = @{ Procs = @((P 1000 900 'Spixi.exe' 0 '' 'yes'), (P 2000 1000 'chrome.exe' 5000 $web 'no')); Boom = $false }; $script:FakeMs = 0
 $out = @(Invoke-Gate 'w8' $tmp 6>&1 | ForEach-Object { '' + $_ })
-Ok ($out[-1] -eq '2' -and $out[-2].StartsWith('RESULT: NOT PROVED (the file could not be written')) 'a PASS whose file cannot be written at the end gives NOT PROVED'
+Ok ($out[-1] -eq '2' -and $out[-2].StartsWith('RESULT: NOT PROVED (the file could not be written') -and $out[-2].Contains('delete it')) 'a PASS whose file cannot be written at the end gives NOT PROVED'
 
 # The C# block: it compiles as C# 5 (Windows PowerShell 5.1), and the block reader.
 $opt = @{}

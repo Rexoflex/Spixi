@@ -17,11 +17,12 @@
 - Close Spixi and Visual Studio, then run `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\device\make-win-zip.ps1`: a store Release build of the checked-out tree, its checks, then `Claude outputs\_transfer\Spixi-redesign-COMMIT-Win.zip` and `spixi-win-zip-check.txt` (it must say `zipPdb=0`).
 
 ## 4 · Checks
-- `gate-env.test.ps1` 50 pass, 15 deliberate breaks caught · both `--check` gates · `cs-syntax-check` · `size-check` PASS · `gate-diff` MISSING 0. No smoke and no CSH run: no row of `scripts/smoke-test.mjs` or `scripts/pins-*` names a file of this batch.
+- `gate-env.test.ps1` 53 pass, 16 deliberate breaks caught · both `--check` gates · `cs-syntax-check` · `size-check` PASS · `gate-diff` MISSING 0. No smoke and no CSH run: no row of `scripts/smoke-test.mjs` or `scripts/pins-*` names a script or a sheet of this batch; one row reads `DECISIONS.md`, for a row that is not changed. The CI of the pull request runs both.
 - Review: `docs/review-brief-toolsgate.md` § 3.
 
 ## 5 · Limits
+- Account › Language shows the report link only when Spixi is NOT in English: card W-GATE9 sets Deutsch first (the old cards W-9 and W-GATE9 did not say it).
 - "variable: yes" says that it is there, not who set it: an app that sets the name itself, or a value in the user's own Windows settings, gives a FAIL to look at.
-- A mail app of the Microsoft Store can start with no link in its command line: NOT PROVED each time; the file still shows its line.
+- A mail app of the Microsoft Store can start with no link in its command line (a 32-bit app is not read): NOT PROVED each time; the file still shows its line.
 - Security software can stop a script that reads other processes before its first line: then no RESULT line and no file.
 - The PC script `_transfer\spixi-win-zip.ps1` stays where it is; two copies until Damir uses the one of the repo.

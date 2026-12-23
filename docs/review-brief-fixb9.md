@@ -22,3 +22,8 @@ is as old as the open of the chat · a relation on the row wins over the list, a
 | 1 | security · the rest | 0 MAJOR, 1 MINOR, 4 NIT · 0 MAJOR, 4 MINOR, 4 NIT; one MINOR is the same in both. The walk named the wrong row and payment rows (they open no sheet); no pin proved that nothing stays armed (now P6). Fixed. No answer needed: a log with no row in view gets no correction |
 | 2 | one, over the fix | 0 MAJOR, 1 MINOR, 2 NIT: P6 repeated a mark of P1, so three breaks turned it red too. Fixed; then the whole runner: 10/10 |
 | 3 | one, over the fix | CLEAN: 0 MAJOR, 0 MINOR, 1 NIT |
+
+## 4 · The two merge commits of the train (#2789)
+Scope: `e7063a0f` and `ba328050` only: each side whole in the record files, no source line different from the delivered heads, the built files the output of a clean build. One fresh read-only reader, one round.
+**The merges: no finding.** Every line of each side stands one time and in order; each file under `src/`, `Spixi/` and `scripts/` is the blob of its delivered head, but for the module list of the smoke, which holds both.
+**The records: 0 MAJOR, 1 MINOR, 3 NIT, all mended in the records commit after the merges, which no reader read:** two handoffs and #2773 still named `work/artbatch4` as the one pull request (#2789 and a line in each handoff say what holds) · the walk sheet named the old base · the base line of `CLAUDE.md` · the smoke sum of the merged tree.

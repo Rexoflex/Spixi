@@ -874,3 +874,9 @@ Built from Damir's rulings #1629, #1630, #1633, #1639 (WALK #1631) and #1614; le
   The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word:
   > - Last merges (`docs/handoff-2026-12-…`): `macfix2` (48) `17-macfix2` · `applockoff` (49) `20-applockoff` · `citools` (50) `21-citools`.
   > - Base: `redesign/frontend` @ `bdb7d571` (pull request 51): smoke 8347 · CSH 1336 · app C# code lines 65,832 · switches 67.
+- **2026-12-23 · The train branch** (MC `fixb9`, follow-up; ruling 2757, quoted in the row; #2789, no lesson, no packet). `work/fixb9` takes `work/artbatch4` @ `8308296e` and `redesign/frontend` @ `ea7f12e3` (pull request 53) in two merge commits and is the branch of the ONE pull request. No source line changed. `docs/walk-fixb9.md` holds the cards of both batches (10 cards, 3 Apple cards for later). NEXT SESSION: by Mission Control.
+  Baselines on the branch: `smoke test CLEAN — SMOKE_SUM pass` (8395 + 4 + 12, none retired) · CSH `pass=1336 fail=0` · app C# code lines 65,832 · switches 67. One reader over the two merges: `docs/review-brief-fixb9.md` § 4.
+  The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word:
+  > - Base: `redesign/frontend` @ `24323996` (pull request 52): smoke 8347 · CSH 1336 · app C# code lines 65,832 · switches 67.
+  > - Art train, not merged: `work/artbatch4` is its last branch and its ONE pull request; no switch (#2773). Walked up to `artbatch3`.
+  > - Not merged: the art train `work/artbatch3` (walked); on it `work/fixb9`, walk owed.

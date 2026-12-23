@@ -1,5 +1,7 @@
 # Walk — artbatch4 (the last branch of the art train)
 
+**Do not walk this sheet: its cards stand in `docs/walk-fixb9.md` (one build, `work/fixb9`, #2789).**
+
 The same cards are the page "Spixi walk — artbatch4" (https://claude.ai/artifact/KcXRzuEd6B5YiQHm6UfpZe; one card per row, numbered steps, a Copy button per command, Pass / Fail / N/A, a note, "Copy results"). The page is made from this file.
 
 The branch is **`work/artbatch4`**, made on `work/artbatch3`. It is the branch of the ONE pull request of the art train. New since your last walk are two things: in dark your own message bubbles have a little less colour, and on Chat appearance some controls have a new place. No C#, no bridge change, no switch, no new text. This sheet has ONLY these two things.

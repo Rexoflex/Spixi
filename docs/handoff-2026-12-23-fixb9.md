@@ -1,10 +1,10 @@
 # Handoff — fixb9, 2026-12-23
 
 ## 0 · State
-- `work/fixb9` from `work/artbatch3` @ `8e15505a`; the base `redesign/frontend` @ `24323996` (docsb6) is merged in. DECISIONS #2786–#2788 · L433 · no packet. `work/artbatch4` was not on GitHub at the look before the smoke (14:23 UTC), so this tree does NOT hold it; the merge of the art train into this branch is owed.
+- `work/fixb9` from `work/artbatch3` @ `8e15505a`; the base `redesign/frontend` @ `24323996` (docsb6) is merged in. DECISIONS #2786–#2788 · L433 · no packet. `work/artbatch4` was not on GitHub at the look before the smoke (14:23 UTC), so the tree of `281a7db1` did not hold it. **Since the follow-up it does: § 6.**
 - Numbers: `smoke test CLEAN — 8407 pass` on `58dadf4d` (2026-12-23 14:24–15:33 UTC; after it only records) (8395 + 12 new rows, none retired) · CSH `pass=1336 fail=0` · the `--check` gates · `cs-syntax-check` · `size-check` PASS · `gate-diff` MISSING 0. Cloud: Node 22.24.0, .NET SDK 10.0.116, `../Ixian-Core` @ `097341a`.
 - Size: app C# +0 (65,832), switches 67, `src/**` +3 code lines and +6 comment lines. `chat.html` 1,013.71 → 1,014.45 KB (limit 1,015).
-- **The pull request is opened only after the pull request of the art train is merged.**
+- **This branch is the ONE pull request of the whole train (#2789); `work/artbatch4` gets none.**
 
 ## 1 · What is in
 | Item | Files | Row |
@@ -28,4 +28,9 @@
 WebKit (the iPhone cards I-MEMBER and I-OLDER) · a real WebView of the app (the walk) · the px numbers are headless Chromium 159.
 
 ## 5 · Review and walk
-`docs/review-brief-fixb9.md` § 3 · `docs/walk-fixb9.md` (6 cards, 2 Apple cards for later).
+`docs/review-brief-fixb9.md` § 3 · `docs/walk-fixb9.md` (10 cards of both batches, 3 Apple cards for later).
+
+## 6 · The train (follow-up, ruling 2757, #2789)
+- Merged in: `work/artbatch4` @ `8308296e` (`e7063a0f`), then `redesign/frontend` @ `ea7f12e3`, pull request 53 (`ba328050`). No source conflict; a clean build changes no built file.
+- Numbers of the merged tree: `smoke test CLEAN — SMOKE_SUM pass` (8395 + 4 + 12) · CSH `pass=1336 fail=0` · all gates · 23 + 10 breaks red for their own reason.
+- `chat.html` has 567 characters left under its limit, `index.html` 0.05 KB: the next batch that adds to one of them needs room first.

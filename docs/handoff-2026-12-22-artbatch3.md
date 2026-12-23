@@ -2,7 +2,7 @@
 
 ## 0 · State
 - `work/artbatch3` from `work/artbatch2` @ `af7224fd` (the base `redesign/frontend` @ `bdb7d571` is inside). DECISIONS #2721–#2726 · L427–L428 · no packet. **A TEST build of the art train: no switch, no pull request, not merged.** Next in the train (ruling 2693): the switch batch, then ONE pull request.
-- Numbers: SMOKE_LINE · CSH `pass=1336 fail=0` · both `--check` gates · `cs-syntax-check` · `size-check` SIZE_RESULT · `gate-diff` MISSING 0. App C# +0, bridge +0. Review: REVIEW_LINE.
+- Numbers: `smoke test CLEAN — 8395 pass` (8377 + 18 new rows, none retired) · CSH `pass=1336 fail=0` · both `--check` gates · `cs-syntax-check` · `size-check` PASS · `gate-diff` MISSING 0. App C# +0, bridge +0. Review: CLEAN at round 3 (one MAJOR in round 1, a break runner that did not follow the CSS, and one in round 2, a walk step for the wrong platform; both fixed).
 
 ## 1 · What is in
 | Part | Files | Row |
@@ -38,7 +38,7 @@ The received bubble `#1D2026` against the painted ground, phone, `the lower of t
 | ru-ru | Зашифрованные чаты. | sq-al | Biseda të enkriptuara. |
 
 ## 3 · Pins
-#2726 has the list. No row retired, no floor lower. 107 breaks in three runners, each red for its own reason (BREAK_LINE).
+#2726 has the list. No row retired, no floor lower. 107 breaks in three runners, each red for its own reason (the runners of the look and of the glass in two parts: six breaks had to follow the final sheet and were run again).
 
 ## 4 · Not checked, and for whoever comes next
 - **For the switch batch:** #2724 says what the old path of the welcome is (one call in `pointermove`, one CSS rule).

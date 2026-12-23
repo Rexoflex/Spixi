@@ -16,4 +16,13 @@ built · the old look of "Show all", "Request sent" and the first paint of Chat 
 of a source-text pin of the class that its head states is a NIT · an older fault of the welcome that `af7224fd` has too.
 
 ## 3 · Verdict
-VERDICT
+**CLEAN at round 3** (the limit of the prompt). After round 3 no file but the records changed.
+| Round | Readers | Result |
+|---|---|---|
+| 1 (the batch) | security (Fable) · general (Opus) | Security: CLEAN, 4 NIT. General: 1 MAJOR (three breaks of `breaks-look` searched for text that the final CSS does not have; the runner printed 24/27), 3 MINOR (the hover numbers of #2722, no walk step for two dark sheets, a sentence of #2721), 3 NIT. Fixed. The lead: three plans of `breaks-glass` followed the last value of `--nt-hover` |
+| 2 (the fix) | general | 1 MAJOR (a walk step on Windows that only a phone can do), 2 MINOR (a sentence of #2721, the control before the two gate cards), 3 NIT. Fixed |
+| 3 (the fix) | general | CLEAN, 1 NIT (the title of A-LOOK does not name the two sheets), recorded |
+
+Recorded, not fixed:
+- NIT: the comments at `launch-shell.js` 629 to 631 and `launch-form.css` 514 to 515 still say that the scenes follow the finger by `--p`; a drag does not write it. For the switch batch, which opens both files.
+- NIT: `will-change: transform` stays on the seven layers while the welcome is on the screen, not only during a drag. A comparison in Chromium found no softer text at rest; the walk looks at Windows.

@@ -11909,7 +11909,11 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       actions.push({ label: s.banFromGroup || 'Ban from group', destructive: true,
         onClick: () => bridge.send('ixian:ban:' + rec.senderAddress) });
     }
-    const pushed = RELATIONS.has(rec.relation) ? rec.relation : 'none';
+    /* #2786: only a standard text row carries a relation (C# spares the lookup for a photo, a file, a payment, an app);
+       a row without one takes the relation of the member list (addContact), so a contact never gets the request button.
+       The list exists in groups only: a bot room never asks for it. */
+    const listed = (groupRoster.get(rec.senderAddress) || {}).relation;
+    const pushed = [rec.relation, listed].find((r) => RELATIONS.has(r)) || 'none';
     const relation = (pushed === 'none' && rec.senderAddress && requestedMembers.has(rec.senderAddress))
       ? 'pending' : pushed;
     openMemberSheet({
@@ -13716,9 +13720,14 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
        early for the whole round trip, so a re-render here would never paint. */
     const live = box.querySelector('.chat-older');
     if (live) {
-      const h0 = box.scrollHeight;
+      /* ★ #1166 r1 M2: the loading row grows ABOVE the reader. #2787: corrected by the row's RECTANGLE, never by the height
+         difference — an engine with scroll anchoring (Chromium, WebKit from iOS 27) has already moved the list, and the
+         difference on top of it moved the reader's row by 56 px. An anchor that a page in flight took is put back. */
+      const held = prependAnchor;
+      prependAnchor = firstVisibleAnchor();
       live.replaceWith(buildOlderPill());
-      box.scrollTop += box.scrollHeight - h0;   // ★ #1166 r1 M2: the loading row grows ABOVE the reader — WKWebView has no scroll anchoring
+      restorePrependAnchor();
+      prependAnchor = held;
     }
 
     clearTimeout(olderTimeout);

@@ -870,3 +870,7 @@ Built from Damir's rulings #1629, #1630, #1633, #1639 (WALK #1631) and #1614; le
   Baselines on the branch: `smoke test CLEAN — 8407 pass` (8395 + 12 new rows, none retired) · CSH `pass=1336 fail=0` · app C# code lines 65,832 · switches 67. Review CLEAN at round 3.
   The `CLAUDE.md` "Where we are now" line that this session replaced, word for word:
   > - Art train, TEST, not merged: `work/artbatch2` walked; `work/artbatch3` not walked.
+- **2026-12-23 · Tooling: the gate cards and the Windows zip** (MC `toolsgate`; `work/toolsgate` on `24323996`; #2801–#2803, L435, no packet; rulings 2691 (2), 2699, 2755; no walk). `scripts/device/gate-env.ps1` replaces Process Explorer for W-GATE8 and W-GATE9 (#2801); `scripts/device/make-win-zip.ps1` makes the Windows zip without `.pdb` (#2802); the mechanism of `openExternal` as read (#2803). Scripts and documents only: no smoke run (no smoke row names these scripts; the CI of the pull request runs it). No C#. **NOT run: the native read of `gate-env.ps1` on Windows.** Numbers: `docs/handoff-2026-12-23-toolsgate.md`. NEXT SESSION: by Mission Control.
+  The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word:
+  > - Last merges (`docs/handoff-2026-12-…`): `macfix2` (48) `17-macfix2` · `applockoff` (49) `20-applockoff` · `citools` (50) `21-citools`.
+  > - Base: `redesign/frontend` @ `bdb7d571` (pull request 51): smoke 8347 · CSH 1336 · app C# code lines 65,832 · switches 67.

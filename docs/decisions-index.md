@@ -1121,3 +1121,10 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #2786 | The member sheet: the relation of the row, else of the member list; a contact gets no request button; bot rooms stay as they were. |
 | #2787 | The older messages: the reader's row is put back by its rectangle, never by the height difference (−56 → 0 px in Chromium). |
 | #2788 | The pins: two new modules, 10 breaks, none retired. |
+
+### Tooling: the gate cards, the Windows zip (`toolsgate`, 2026-12-23, #2801–#2803, L435, no packet)
+| # | Rule |
+|---|---|
+| #2801 🟡 | The gate cards W-GATE8 / W-GATE9 = `scripts/device/gate-env.ps1 -Card w8` / `-Card w9`: PASS only with the control and a read process of the click; the native read is not run yet. |
+| #2802 | Our Windows zip = `scripts/device/make-win-zip.ps1`: no `.pdb`, the check file says `zipPdb=0`. |
+| #2803 🟡 | `openExternal` = `LaunchUriAsync` for web and mail (PROVED); the parent of the new process is NOT KNOWN. |

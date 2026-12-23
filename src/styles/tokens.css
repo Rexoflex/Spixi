@@ -2577,8 +2577,8 @@
   --chat-pattern-ink: #C8D0F7;
   --chat-pattern-alpha-1: 0.0909;   /* ★ photo1b (#1644 Calmer 1): the pattern follows the step (was the dark default 0.101) */
   --surface-select-row-gap: #1F2747;   /* the 22 % band opaque over the middle of the ground */
-  --surface-bubble-sent: #4B30B7;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
-  --gradient-bubble-sent: #4B30B7;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
+  --surface-bubble-sent: #4A38AB;   /* ★ artbatch4 (ruling 2753 (1)): OKLab chroma × 0.88, was #4B30B7 */
+  --gradient-bubble-sent: #4A38AB;   /* ★ artbatch4 (ruling 2753 (1)): OKLab chroma × 0.88, was #4B30B7 */
   --surface-card-sent: #252140;
   --outline-card-sent: rgba(155, 147, 207, 0.22);
   --outline-card-sent-selected: rgba(155, 147, 207, 0.55);
@@ -2601,8 +2601,8 @@
   --chat-pattern-ink: #C8E4D0;
   --chat-pattern-alpha-1: 0.0864;   /* the lines keep 0.75 × A on the calm ground */
   --surface-select-row-gap: #1F2C40;   /* the 22 % band opaque over the middle of the ground */
-  --surface-bubble-sent: #136040;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
-  --gradient-bubble-sent: #136040;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
+  --surface-bubble-sent: #215E42;   /* ★ artbatch4 (ruling 2753 (1)): OKLab chroma × 0.88, was #136040 */
+  --gradient-bubble-sent: #215E42;   /* ★ artbatch4 (ruling 2753 (1)): OKLab chroma × 0.88, was #136040 */
   --surface-card-sent: #1E2A27;
   --outline-card-sent: rgba(140, 165, 153, 0.22);
   --outline-card-sent-selected: rgba(140, 165, 153, 0.55);
@@ -2620,11 +2620,11 @@
   --chat-pattern-ink: #C9DCF1;
   --chat-pattern-alpha-1: 0.0846;   /* the lines keep 0.75 × A on the calm ground */
   --surface-select-row-gap: #1F2A46;   /* the 22 % band opaque over the middle of the ground */
-  --surface-bubble-sent: #3A49B5;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
-  --gradient-bubble-sent: #3A49B5;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
-  --surface-card-sent: #212543;
-  --outline-card-sent: rgba(147, 155, 214, 0.22);
-  --outline-card-sent-selected: rgba(147, 155, 214, 0.55);
+  --surface-bubble-sent: #3D4DAA;   /* ★ artbatch4 (ruling 2753 (1)): OKLab chroma × 0.88, was #3A49B5 */
+  --gradient-bubble-sent: #3D4DAA;   /* ★ artbatch4 (ruling 2753 (1)): OKLab chroma × 0.88, was #3A49B5 */
+  --surface-card-sent: #222640;   /* ★ artbatch4: follows the sent colour (25 % over #19191D; the edge 45 % toward white) */
+  --outline-card-sent: rgba(148, 157, 208, 0.22);
+  --outline-card-sent-selected: rgba(148, 157, 208, 0.55);
   --text-bubble-sent-meta: var(--primary-50);
   --icon-bubble-delivered: var(--text-bubble-sent-meta);
   --surface-bubble-received: #1D2026;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
@@ -2635,8 +2635,8 @@
 /* ★ photo1b (#1644, Damir's pick: dark Mist = "Calmer 2" + the ground back to #0C0E10): written HERE and in the root rule below — NEVER in the shared dark defaults (other surfaces and Iris share them). Was (S20): ground #040607 · Auto sent #1A4A96 · card #19253B. Mist light = Today (no change). */
 :root[data-theme='dark'] [data-chat-ground='flat'] {
   --gradient-chat: #0C0E10;   /* ★ photo1b (#1644): the ground back to #0C0E10 (= --chat-canvas-base / ink-950; was #040607). ★ S20 D (#1377 option 1): L × 0.85 again (was #07090B). ★ S19 option B: the Mist ground L × 0.85 (#0C0E10 → #07090B) — the ground only; --chat-canvas-base / ink-950 stay (the chrome and every other reader keep #0C0E10). Was var(--chat-canvas-base) */
-  --surface-bubble-sent: #1C4A95;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
-  --gradient-bubble-sent: #1C4A95;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
+  --surface-bubble-sent: #244B8D;   /* ★ artbatch4 (ruling 2753 (1)): OKLab chroma × 0.88, was #1C4A95 */
+  --gradient-bubble-sent: #244B8D;   /* ★ artbatch4 (ruling 2753 (1)): OKLab chroma × 0.88, was #1C4A95 */
   --surface-card-sent: #1E2636;   /* ★ photo1b (#1644 Calmer 2; was #19253B) */
   --outline-card-sent: rgba(118, 157, 255, 0.22);
   --outline-card-sent-selected: rgba(118, 157, 255, 0.55);
@@ -2680,8 +2680,8 @@
   --gradient-chat: #0C0E10;   /* ★ photo1b (#1644): back to #0C0E10 (was #040607) on the chat root too.  ★ S20 D (#1377 option 1): L × 0.85 again (was #07090B). ★ S19 option B: the Mist GROUND L × 0.85 (#0C0E10 → #07090B) on the chat root too (the descendant rule above says the same); --chat-canvas-base / ink-950 stay. Was the dark block's var(--chat-canvas-base) */
   --chat-pattern-ink: #C9D0F0;   /* ★ photo1b (#1644 Calmer 2; was the dark default #C6CFFD, which other surfaces keep; Iris has its own #C8D0F7 and no tile reset exists any more) */
   --chat-pattern-alpha-1: 0.0808;   /* ★ photo1b (#1644 Calmer 2; was the dark default 0.101; desktop line = 0.06464 in the desktop rules below) */
-  --surface-bubble-sent: #1C4A95;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
-  --gradient-bubble-sent: #1C4A95;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
+  --surface-bubble-sent: #244B8D;   /* ★ artbatch4 (ruling 2753 (1)): OKLab chroma × 0.88, was #1C4A95 */
+  --gradient-bubble-sent: #244B8D;   /* ★ artbatch4 (ruling 2753 (1)): OKLab chroma × 0.88, was #1C4A95 */
   --surface-card-sent: #1E2636;   /* ★ photo1b (#1644 Calmer 2; was the shared dark default #19253B) */
   --surface-bubble-received: #1D2026;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
   --surface-bubble-received-quote: #040406;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
@@ -2730,11 +2730,11 @@
   --chat-pattern-ink: #FFFFFF;
   --chat-pattern-alpha-1: 0.0808;   /* ★ photo1b (#1644 Calmer 2): the pattern follows the step (was the dark default 0.101) */
   --surface-select-row-gap: #202D4D;   /* the 22 % band opaque over the middle of the ground */
-  --surface-bubble-sent: #6931AC;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
-  --gradient-bubble-sent: #6931AC;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
-  --surface-card-sent: #2D1F41;
-  --outline-card-sent: rgba(173, 142, 209, 0.22);
-  --outline-card-sent-selected: rgba(173, 142, 209, 0.55);
+  --surface-bubble-sent: #6639A2;   /* ★ artbatch4 (ruling 2753 (1)): OKLab chroma × 0.88, was #6931AC */
+  --gradient-bubble-sent: #6639A2;   /* ★ artbatch4 (ruling 2753 (1)): OKLab chroma × 0.88, was #6931AC */
+  --surface-card-sent: #2C213E;   /* ★ artbatch4: follows the sent colour (25 % over #19191D; the edge 45 % toward white) */
+  --outline-card-sent: rgba(171, 146, 204, 0.22);
+  --outline-card-sent-selected: rgba(171, 146, 204, 0.55);
   --text-bubble-sent-meta: var(--primary-50);
   --icon-bubble-delivered: var(--text-bubble-sent-meta);
   --surface-bubble-received: #1D2026;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
@@ -2765,8 +2765,8 @@
   --chat-pattern-ink: #F5CFE1;
   --chat-pattern-alpha-1: 0.0858;   /* the lines keep 0.75 × A on the calm ground */
   --surface-select-row-gap: #232843;   /* the 22 % band opaque over the middle of the ground */
-  --surface-bubble-sent: #A52564;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
-  --gradient-bubble-sent: #A52564;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
+  --surface-bubble-sent: #9E3164;   /* ★ artbatch4 (ruling 2753 (1)): OKLab chroma × 0.88, was #A52564 */
+  --gradient-bubble-sent: #9E3164;   /* ★ artbatch4 (ruling 2753 (1)): OKLab chroma × 0.88, was #A52564 */
   --surface-card-sent: #38222F;
   --outline-card-sent: rgba(196, 149, 169, 0.22);
   --outline-card-sent-selected: rgba(196, 149, 169, 0.55);
@@ -2800,8 +2800,8 @@
   --chat-pattern-ink: #B9E8F5;
   --chat-pattern-alpha-1: 0.0818;   /* the lines keep 0.75 × A on the calm ground */
   --surface-select-row-gap: #202D46;   /* the 22 % band opaque over the middle of the ground */
-  --surface-bubble-sent: #18729A;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
-  --gradient-bubble-sent: #18729A;   /* ART PACK: one received bubble on every dark canvas; more colour in the sent one */
+  --surface-bubble-sent: #2A7194;   /* ★ artbatch4 (ruling 2753 (1)): OKLab chroma × 0.88, was #18729A */
+  --gradient-bubble-sent: #2A7194;   /* ★ artbatch4 (ruling 2753 (1)): OKLab chroma × 0.88, was #18729A */
   --surface-card-sent: #222F39;
   --outline-card-sent: rgba(147, 176, 192, 0.22);
   --outline-card-sent-selected: rgba(147, 176, 192, 0.55);

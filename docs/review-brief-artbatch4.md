@@ -21,8 +21,10 @@ The diff: `git diff 8e15505a..HEAD`; the merge of the base (`b5b08820`, document
 - Older, not changed: in ONE column at 320 px with 22 px text the two bubbles of the 236 px preview overlap.
 
 ## 3 · Verdict
+**CLEAN at round 2** (2026-12-23). After round 2 only its two NITs (a count in the handoff, a walk step), this verdict and the observed numbers.
 | Round | Readers | Result |
 |---|---|---|
 | 1 | security (one file, the pins, the merge) · the rest | CLEAN: 0 MAJOR, 0 MINOR, 4 NIT · NOT CLEAN: 1 MAJOR, 3 MINOR, 3 NIT |
+| 2 | one, over the fix (the security reader: the fix touched a comment in `settings-screens.js`) | CLEAN: 0 MAJOR, 0 MINOR, 2 NIT |
 
 Round 1, the MAJOR: a second smoke row (#774) still read the old layout line, so the smoke would have been red; it follows now, and a sweep of every pattern of the smoke and the pins over the three changed source files found no third one. MINOR: the smoke sum is marked as expected until it is observed · the header of `createChatAppearance` named five cards · W-APPEAR step 5 did not go low enough. NIT, taken in: the comment numbers of the cards, break v8 asks for its own clause. NIT, recorded: no break for the corners half of the clause `live` (the row itself reads it); a page with ONE canvas is held by its spelling only (no theme has one today); F4 reads the first rule of its selector.

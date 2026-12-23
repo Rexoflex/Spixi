@@ -32017,7 +32017,7 @@ function createChatAppearance({
   const cornersVal = document.createElement('output');
   cornersVal.className = 'c-settings-appearance__val';
   cornersRow.append(cnS, cornersRange, cnL, cornersVal);
-  /* ★ artbatch4 (ruling 2753 (4)): what changes the bubbles stands under the preview; Background shares the Canvas card */
+  /* what changes the bubbles stands under the preview; Background shares the Canvas card */
   c1.append(label((strings.bubbleColour || 'Bubble colour'), colLab), colours,
     label((strings.bubbleCorners || 'Bubble corners'), cornersId), cornersRow);
   const c2 = groundSec || card('');

@@ -1136,3 +1136,4 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #2811 | The proof: the nickname packet `{5}` keeps its old place in the sender's queue, before keys2; "Add again" alone does not show it. |
 | #2812 🟡 | No notice row for a packet with a one-byte header id (Core's own); every message of a person keeps its row; not "no keys yet". |
 | #2813 | CSH 1339, `pins-firstrow`, the honesttick pins follow. |
+| #2814 🟡 | `work/firstrow` holds the train `work/fixb9`: one build for both walks, its own pull request after the train's. |

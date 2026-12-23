@@ -17,4 +17,8 @@ localisation and the switch) · a contact can suppress the row for its own messa
 16-byte packets that are no chat message still write the row before the keys · Core's order and Core's receipt stay (backend engineer).
 
 ## 3 · Verdict
-(open)
+(open: round 3)
+| Round | Readers | Result |
+|---|---|---|
+| 1 | security (rule, glue, proof) · the rest | 0 MAJOR, 3 MINOR, 2 NIT · 0 MAJOR, 5 MINOR, 6 NIT; all fixed |
+| 2 | one, over the fix | 0 MAJOR, 5 MINOR, 2 NIT; all fixed |

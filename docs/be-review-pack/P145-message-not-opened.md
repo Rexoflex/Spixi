@@ -80,7 +80,7 @@ wallet were stand-ins; the first nickname not confirmed before the accept): the 
 kept its row in 60 of 60, and with the receipts delivered it was gone for good in 26 of 60 (30 of 60 in a second run). Tests:
 `OpenFailRulesTests` (3 new), `pins-firstrow/a-rule`, `breaks-a`.
 **Ask (yours, no change here):** OPENFAIL-6 in `core-asks.md`: keys2 before any packet that needs the new keys. The nickname that is confirmed
-but not opened is dropped by the sender too, so the contact can show its address or its old name until the next change; only you can mend that.
+but not opened is dropped by the sender too, so the contact can show its address or its old name until the next change; the root cause is yours.
 
 ## Known and accepted (v1)
 - **Core's own receipt stays** for a random type (`CoreStreamProcessor.cs:915–:933`, `default`): about half of the failures

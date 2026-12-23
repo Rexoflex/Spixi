@@ -4,7 +4,7 @@ The same cards are the page "Spixi walk — firstrow" (PAGE_URL; one card per ro
 
 The branch is **`work/firstrow`**, made on `work/artbatch4`. TRAIN_LINE It changes one rule in C#: when the nickname of a new contact arrives before the keys, the chat gets no row "A message could not be opened.". No page, no bridge change, no new switch, no new text. The rule is behind the switch **flagOpenFail** (ON).
 
-Your test accounts stay (L149): **never** Delete account, never `adb uninstall`, never `pm clear`; on the A52s every install is `adb -d install -r` of `com.ixilabs.spixi.dev`. ⚠ **W-NEW and A-NEW empty the chat between your two test accounts, on both sides** (a contact is removed and added again). Do them after the cards that need that chat. The two accounts must share **no group**: if they do, "Add again" is refused; stop and tell the main chat.
+Your test accounts stay (L149): **never** Delete account, never `adb uninstall`, never `pm clear`; on the A52s every install is `adb -d install -r` of `com.ixilabs.spixi.dev`. ⚠ **W-NEW and A-NEW empty the chat between your two test accounts, on both sides** (a contact is removed and added again). Do them after the cards that need that chat. The two accounts must share **no group**: look at "Groups you are both in" on the contact page first. If a group is there, tick nothing, stop and tell the main chat.
 
 ★ Windows = Visual Studio and **Ctrl+F5**, never `dotnet build`. After a close, **wait 5 seconds** before the next start. The label texts are the English ones.
 
@@ -66,7 +66,7 @@ Result: Pass / Fail / N/A · note:
    ```
    $T = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer"; $f = "$T\firstrow-w-new.txt"; Copy-Item "$env:USERPROFILE\Documents\Spixi\ixian.log" $f -Force; "switch=" + (Select-String -Path $f -SimpleMatch "[FLAGS] openfail on=1").Count + " keys=" + (Select-String -Path $f -SimpleMatch "In received keys2").Count + " early=" + (Select-String -Path $f -SimpleMatch "notice=0 core-receipt").Count + " row=" + (Select-String -Path $f -SimpleMatch "notice=1 core-receipt").Count
    ```
-   You should see: **switch=1**, **keys=1** or more and **row=0**. **early=1** or more: a packet came before the keys (most likely the nickname) and the new rule worked. **early=0**: the packets came in the right order this time (it depends on some seconds); steps 5 and 6 count. Write the three numbers in the note.
+   You should see: **switch=1**, **keys=1** or more and **row=0**. **early=1** or more: a packet came before the keys (most likely the nickname) and the new rule worked. **early=0**: the packets came in the right order this time (it depends on some seconds); steps 5 and 6 count. Write the four numbers in the note.
 
 Result: Pass / Fail / N/A · note:
 
@@ -89,17 +89,17 @@ Result: Pass / Fail / N/A · note:
    ```
    $T = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer"; $f = "$T\firstrow-a-new.txt"; adb -d logcat -d -v threadtime | Out-File -FilePath $f -Encoding utf8; "switch=" + (Select-String -Path $f -SimpleMatch "[FLAGS] openfail on=1").Count + " keys=" + (Select-String -Path $f -SimpleMatch "In received keys2").Count + " early=" + (Select-String -Path $f -SimpleMatch "notice=0 core-receipt").Count + " row=" + (Select-String -Path $f -SimpleMatch "notice=1 core-receipt").Count
    ```
-   You should see: "firstrow 2" on the A52s. The line says **switch=1**, **row=0** and **keys=1** or more. **early=** is often 0 here (no name change in this card). Write the three numbers in the note.
+   You should see: "firstrow 2" on the A52s. The line says **switch=1**, **row=0** and **keys=1** or more. **early=** is often 0 here (no name change in this card). Write the four numbers in the note.
 
 Result: Pass / Fail / N/A · note:
 
 ### W-FAULT — A real failure still gives its ONE row  (`firstrow` · switch: flagOpenFail ON)
 
-From the walk of train 7, shorter. It needs the backup file **openfail-B1** of the test account "OF Walk" in Documents and its password. No file or no password: mark N/A (the harness proves the rule). App lock, Developer mode, the switches and the stored password are ONE file for all data folders: step 1 copies it and step 6 puts it back.
+From the walk of train 7, shorter. It needs the backup file **openfail-B1** of the test account "OF Walk" in Documents and its password. No file or no password: mark N/A (the harness proves the rule). App lock, Developer mode and the switches are ONE file for all data folders: step 1 copies it and step 6 puts it back. The stored password is not in it: have the password of your Windows test account ready for step 6.
 
 1. Close Spixi. Wait 5 seconds. Run this line. It copies the native settings file (one file for every data folder) and sets the data folder of "OF Walk".
    ```
-   if ((Test-Path "$env:USERPROFILE\Documents\Spixi-prefs-copy-firstrow.dat") -or (Test-Path "$env:USERPROFILE\Documents\SpixiWalkFirstRow")) { throw "this card ran before: do step 6 and tell the main chat" }; $all = @(Get-ChildItem "$env:LOCALAPPDATA" -Filter preferences.dat -File -Recurse -Depth 3 -ErrorAction SilentlyContinue | Where-Object { try { [IO.File]::ReadAllText($_.FullName) -cmatch '"(lockenabled|devMode)"' } catch { $false } }); if ($all.Count -ne 1) { throw ("found " + $all.Count + " settings files, not 1: stop and ask in the main chat") }; Copy-Item $all[0].FullName "$env:USERPROFILE\Documents\Spixi-prefs-copy-firstrow.dat" -Force; Set-Content "$env:USERPROFILE\Documents\Spixi-prefs-path-firstrow.txt" $all[0].FullName; $cfg = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\Spixi\bin\x64\Debug\net10.0-windows10.0.19041.0\win-x64\ixian.cfg"; $old = @(); if (Test-Path $cfg) { $old = @(Get-Content $cfg | Where-Object { $_ -notmatch '^\s*spixiUserFolder' }) }; Set-Content $cfg ($old + "spixiUserFolder = SpixiWalkOpenFailB"); "b1=" + [bool](Get-ChildItem "$env:USERPROFILE\Documents" -Filter "openfail-B1*") + " folder=" + (Test-Path "$env:USERPROFILE\Documents\SpixiWalkOpenFailB") + " new=" + (Test-Path "$env:USERPROFILE\Documents\SpixiWalkFirstRow")
+   if ((Test-Path "$env:USERPROFILE\Documents\Spixi-prefs-copy-firstrow.dat") -or (Test-Path "$env:USERPROFILE\Documents\SpixiWalkFirstRow")) { throw "this card was started before: stop here and tell the main chat" }; $all = @(Get-ChildItem "$env:LOCALAPPDATA" -Filter preferences.dat -File -Recurse -Depth 3 -ErrorAction SilentlyContinue | Where-Object { try { [IO.File]::ReadAllText($_.FullName) -cmatch '"(lockenabled|devMode)"' } catch { $false } }); if ($all.Count -ne 1) { throw ("found " + $all.Count + " settings files, not 1: stop and ask in the main chat") }; Copy-Item $all[0].FullName "$env:USERPROFILE\Documents\Spixi-prefs-copy-firstrow.dat" -Force; Set-Content "$env:USERPROFILE\Documents\Spixi-prefs-path-firstrow.txt" $all[0].FullName; $cfg = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\Spixi\bin\x64\Debug\net10.0-windows10.0.19041.0\win-x64\ixian.cfg"; $old = @(); if (Test-Path $cfg) { $old = @(Get-Content $cfg | Where-Object { $_ -notmatch '^\s*spixiUserFolder' }) }; Set-Content $cfg ($old + "spixiUserFolder = SpixiWalkOpenFailB"); "b1=" + [bool](Get-ChildItem "$env:USERPROFILE\Documents" -Filter "openfail-B1*") + " folder=" + (Test-Path "$env:USERPROFILE\Documents\SpixiWalkOpenFailB") + " new=" + (Test-Path "$env:USERPROFILE\Documents\SpixiWalkFirstRow")
    ```
    You should see: **b1=True folder=True new=False**. Else: do step 6 and mark N/A.
 2. Press **Ctrl+F5**. If it asks a password: the one of "OF Walk". On the A52s: Contacts › **Add contact** › scan the address QR code of "OF Walk" on Windows › **Send request**. If Windows shows a request, accept it. Wait until both sides are connected.
@@ -118,9 +118,9 @@ From the walk of train 7, shorter. It needs the backup file **openfail-B1** of t
    You should see: ONE row **A message could not be opened.** in the chat, and **openfail=2** or more, **row=1**.
 6. Put back: on the A52s remove the contact "OF Walk" (only the contact). Close Spixi on Windows. Wait 5 seconds. Run this line, then press **Ctrl+F5**.
    ```
-   $cfg = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\Spixi\bin\x64\Debug\net10.0-windows10.0.19041.0\win-x64\ixian.cfg"; if (Test-Path $cfg) { $old = @(Get-Content $cfg | Where-Object { $_ -notmatch '^\s*spixiUserFolder' }); if ($old.Count) { Set-Content $cfg $old } else { Remove-Item $cfg } }; $c = "$env:USERPROFILE\Documents\Spixi-prefs-copy-firstrow.dat"; $p = Get-Content "$env:USERPROFILE\Documents\Spixi-prefs-path-firstrow.txt" -ErrorAction Stop | Select-Object -First 1; Copy-Item $c $p -Force -ErrorAction Stop; "put back"
+   $cfg = "C:\Users\Damir\Claude\Projects\Spixi Rework Of Frontend\Spixi\Spixi\bin\x64\Debug\net10.0-windows10.0.19041.0\win-x64\ixian.cfg"; if (Test-Path $cfg) { $old = @(Get-Content $cfg | Where-Object { $_ -notmatch '^\s*spixiUserFolder' }); if ($old.Count) { Set-Content $cfg $old } else { Remove-Item $cfg } }; $c = "$env:USERPROFILE\Documents\Spixi-prefs-copy-firstrow.dat"; $p = Get-Content "$env:USERPROFILE\Documents\Spixi-prefs-path-firstrow.txt" -ErrorAction Stop | Select-Object -First 1; Copy-Item $c $p -Force -ErrorAction Stop; Rename-Item $c ("Spixi-prefs-copy-firstrow-used-" + (Get-Date -Format yyyyMMdd-HHmmss) + ".dat"); "put back"
    ```
-   You should see: **put back**. Your Windows test account opens (it can ask for its password once). The two data folders of "OF Walk" stay.
+   You should see: **put back**. Your Windows test account opens (it asks for its password once). The two data folders of "OF Walk" stay.
 
 Result: Pass / Fail / N/A · note:
 

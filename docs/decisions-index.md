@@ -1137,3 +1137,10 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #2812 🟡 | No notice row for a packet with a one-byte header id (Core's own); every message of a person keeps its row; not "no keys yet". |
 | #2813 | CSH 1339, `pins-firstrow`, the honesttick pins follow. |
 | #2814 🟡 | `work/firstrow` holds the train `work/fixb9`: one build for both walks, its own pull request after the train's. |
+
+### The danger texts in all 14 languages (`revfix1`, 2026-12-24, #2876–#2878, L441, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #2876 🟡 | Delete account names the wallet in it, id, lt, cn, ja too; the English changed in #545 and five drafts did not. 31 danger keys have no draft in the same five languages (listed). |
+| #2877 🟡 | 588 danger texts read per language, 40 wrong ones corrected, 35 listed ("ban" = "block" in es, fr, ja, sr); `pins-revfix1` d4 goes red when the English of Delete account changes. |
+| #2878 | The review of `revfix1`. |

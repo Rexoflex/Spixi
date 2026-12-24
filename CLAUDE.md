@@ -79,4 +79,4 @@ Rework of the Spixi MAUI app's WebView frontend: 29 HTML pages → 9 flow shells
 - The Mac ships in v0.9.30 (#1464). Merged, Mac walk owed: `macfix2` (share, password store, Scan QR). Tab: after the launch.
 - Last (`docs/handoff-2026-12-…`): `citools` (50) `21-citools` · `docsb6` (52) `22-docsb6` · `23-toolsgate` (gate cards: first run owed).
 - The main chat's rows up to 2604 are in `DECISIONS.md`.
-- Train: `work/fixb9`: ONE pull request (#2789), no switch.
+- Train: review fixes, chain B starts at `work/revfix1` (#2876).

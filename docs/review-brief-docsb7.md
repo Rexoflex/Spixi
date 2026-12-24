@@ -18,4 +18,18 @@ the table rows with four cells are listed, not changed · the copied rows name p
 rows 2689 and 2764 name held-out rows by number and in general words.
 
 ## 3 · Verdict
-Written after the last round.
+**CLEAN at round 4** (2026-12-24) by `docs/process.md`, the loop, step 7: 0 MAJOR in the last three rounds, every MINOR fixed or recorded.
+**Not read by a fresh reader:** the text corrections after round 4 (21 lines in seven documents, each the fix that a reader proposed) and this verdict. The checker and the manifest are byte for byte what round 4 read.
+| Round | Readers | Result |
+|---|---|---|
+| 1 | security · the rest | 1 MAJOR, 3 MINOR, 3 NIT · 0 MAJOR, 2 MINOR, 5 NIT. The MAJOR: a copied row that must not be public yet; four more rows held out |
+| 2 | security · the fix | 0 MAJOR, 0 MINOR, 3 NIT · 0 MAJOR, 0 MINOR, 2 NIT |
+| 3 | six on disjoint scopes, the whole work | 0 MAJOR, 18 MINOR, 26 NIT: four cells more, what is owed on Windows, the launch condition, the why of the pack note |
+| 4 | six fresh, the same scopes | 0 MAJOR, 10 MINOR (8 different points), 20 NIT: corrected in the text, but for the points below |
+
+Recorded, not changed, because the checker's files got no change after the last round:
+- its comment on a held-out row that goes in later does not say that the run 2681 is also split at 2683 to 2688 (the handoff § 1 says it);
+- its LIMITS do not say that missing own rows pass, and name the forms of a held-out number more widely than the code finds them;
+- the cell of #2271 ends on "parked" (it starts with "OPEN again").
+
+The unpushed commits were built again two times from the base, so that no commit holds a held-out text.

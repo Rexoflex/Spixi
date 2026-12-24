@@ -885,7 +885,7 @@ Built from Damir's rulings #1629, #1630, #1633, #1639 (WALK #1631) and #1614; le
   The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word:
   > - Walk debt Windows + Android: 0 (WALK 2603).
   > - Train: `work/fixb9` (art + `fixb9`): ONE pull request (#2789), no switch; walk owed.
-- **2026-12-24 · Docs batch 7** (MC `docsb7`; `work/docsb7` on `94209ed3`; #2846–#2850, L440, no packet; ruling 2764; no walk). The main chat's 33 rows from #2605 to #2764 word for word, nine held out (#2846); ten status cells (#2847); the readiness rows of WALK 2692, 2751 and 2761, one note and one reading time in the pack (#2848); the gate line of the empty page store is not changed, with a question (#2849); the review (#2850). C# UNCOMPILED: none. NEXT SESSION: by Mission Control.
+- **2026-12-24 · Docs batch 7** (MC `docsb7`; `work/docsb7` on `94209ed3`; #2846–#2850, L440, no packet; ruling 2764; no walk). The main chat's 33 rows from #2605 to #2764 word for word, nine held out (#2846); ten status cells (#2847); the readiness rows of WALK 2692, 2751 and 2761, one note and one reading time in the pack (#2848); the gate line of the empty page store is not changed, with a question (#2849); the review, CLEAN at round 4 (#2850). Smoke on `36c47943`: 8414 pass and one red timing row (#1147 (5)) of 8415, green alone two times. C# UNCOMPILED: none. NEXT SESSION: by Mission Control.
   The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word:
   > - Base: `redesign/frontend` @ `ea7f12e3` (pull request 53): smoke 8347 · CSH 1336 · app C# code lines 65,832 · switches 67.
   > - Walk debt: 2 (one build): the train, `work/firstrow` (#2814).

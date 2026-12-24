@@ -2,7 +2,7 @@
 
 ## 0 · State
 - `work/docsb7` on `redesign/frontend` @ `94209ed3` (pull request 55, firstrow). DECISIONS #2846–#2850 · L440 · no packet. Documents and the row checker only, no walk.
-- Numbers: the full smoke is written here after its run · no CSH run (no C# changed) · the `--check` gates · `size-check` PASS · `gate-diff` MISSING 0 · the checker: `ALL EQUAL: 33 rows (blocks: H 23, W 3, T 0, L 7), 10 cells, the rest = 94209ed3`. Cloud: Node 22.24.0, .NET SDK 10.0.116, `../Ixian-Core` @ `097341a`.
+- Numbers: the full smoke on `36c47943` (2026-12-24 13:01–14:08 UTC): 8414 pass, 1 red of 8415 (= the base, no row added). The red row is a timing row, #1147 (5) in `pins-s4/chat`: its probe came at 637 ms, after its 600 ms mark; that module alone, two times: 15 pass, 0 fail (probe at 518 and 521 ms). Only this number after it · no CSH run (no C# changed) · the `--check` gates · `size-check` PASS · `gate-diff` MISSING 0 · the checker: `ALL EQUAL: 33 rows (blocks: H 23, W 3, T 0, L 7), 10 cells, the rest = 94209ed3`. Cloud: Node 22.24.0, .NET SDK 10.0.116, `../Ixian-Core` @ `097341a`.
 - Size: app C# code +0 (65,833), `src/**` +0, switches 67.
 
 ## 1 · What is in, and the proof on a later tree

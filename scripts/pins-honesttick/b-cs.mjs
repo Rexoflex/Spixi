@@ -83,21 +83,22 @@ const BASE = {
   flags: '2e6d5ad66af3ee554b3f947386a584aec514c8c38958b8fd077bffbd63806fe7',   // applockoff re-base (ruling 2558), after `git diff e8b9ac15 -- Spixi/Utils/SpixiFlags.cs`: 8 lines added, 7 removed, all in place, no #if = the App lock switch only (its key comment, its property comment, its local `da = 0`, its read `Get(DefaultAppLockOnKey, 0)`, its compute `DefaultsRules.appLockSwitch(dev, da)`) and the catch comment; was 5cab75613ab5…; rule unchanged.
   rows: '7931cc671cc3827198e8ad7bba73b66709067d6582a4b39dbae1367e5e335d81',
 };
+/* revfix1 re-base (#2877): id-id, ja-jp, lt-lt, ru-ru, sr-sp hold 19 corrected texts; with the old ones of pins-revfix1/old-texts.json put back each file gives its old hash */
 const LANG_BASE = {
   'cn-cn': '288863101ee3d847df1179f3364d34f65de54a1e67e391da40f1cda4bed14907',
   'de-de': 'f5c24cd3fece12e04eeaf9baca79af1a98d9be99f381b46cf79500bfc04cc5a3',
   'en-us': '9be8709197b4ff9f15ae39f83f8865ec073719f9828d97330ecd4ee0f0247b96',
   'es-co': 'de522dfe229be8615e3603ca4b0097013874acf069d45ad955baf6b79e431375',
   'fr-fr': '556924f72bd81061c90226cdc502ce581f395d2bd25500e17c924e7b4fbee286',
-  'id-id': '8138e29fc21b8b150b3d3d32135af33ee92c3a9dc9633329a97e534d924eea40',
+  'id-id': '83f9cf9206a564c06c35435c6e7b531be37ceece1599b082e414a02b83bd3bd8',
   'it-it': '068c3127a4c0f363231dd276de53c40debb01d0bd73595604bf6299358c167b9',
-  'ja-jp': '163e35def4c72d8430b190fcc27f0fa401c6e4ea29e9f4fcd9f009b9f10ceb99',
-  'lt-lt': 'edabae5df77845589ec4a5a514eacc4d527a10147a694b72685517b120869fc7',
+  'ja-jp': '10da0a726268bab48776767d96eb4fa40d114c707f7860f3ea43a3c88e7f2ebb',
+  'lt-lt': '05865a733c31a9090f3518c478c2eecacbe3c0c40ab71d5024e96a98c62df5b5',
   'pt-br': 'a26915a90797835e16190ab7da3af20f308800d07ea335f995ea244199cc4c3f',
-  'ru-ru': '30f589631a499db9bfe7a4a8748e253f9826bffaff2175a27c3bc533af7f8de0',
+  'ru-ru': '4a495958876b78ed0484128159ecc985db96dc3a70526ab8fdb15c8ec5769198',
   'sl-si': '1458ffd05c2ac0472f8959fd59d4d9bfce0697c107a7f010fdffb5b6621e56d1',
   'sq-al': '14ca358f49590de1c37af0ee5b747c2a6a68f83b56438c797b70a1596836fa39',
-  'sr-sp': '067877d13277c75457e8e9f288eafc62e51888440ea0b91d0f6571734bfa8dc0',
+  'sr-sp': 'f56b4e1d9bc99e0de90494c19b06f187f9cc27a38d03ec522eaf8460c58eeb51',
 };
 const WORDS = {
   'en-us': 'A message could not be opened.', 'de-de': 'Eine Nachricht konnte nicht geöffnet werden.', 'fr-fr': 'Un message n’a pas pu être ouvert.',

@@ -4,7 +4,7 @@ The same cards are the page "Spixi walk — revfix1" (PAGE; one card per row, nu
 
 **There is no build step here.** `work/revfix1` is the first batch of chain B of the review fix train. The last batch of the train gives the ONE build for all cards; do these two cards on that build. This batch changes texts only: no C#, no page logic, no switch.
 
-★ **No card deletes an account.** The red button in the confirm deletes this account AND its wallet. In every language press the OTHER button (its word is printed at each step). You pressed the red one by mistake: Spixi asks for your password or your PIN; type nothing, close Spixi and start it again. Your test accounts stay (L149): never Delete account, never `adb uninstall`, never `pm clear`.
+★ **No card deletes an account.** The red button in the confirm deletes this account AND its wallet. In every language press the OTHER button (its word is printed at each step). **You pressed the red one by mistake: a password or fingerprint window opens, and one touch of the sensor is enough to delete.** Do not touch the fingerprint sensor, type nothing, draw no pattern: press Cancel, then close Spixi and start it again. Your test accounts stay (L149): never Delete account, never `adb uninstall`, never `pm clear`.
 
 ★ Windows = Visual Studio and **Ctrl+F5**, never `dotnet build`.
 
@@ -20,6 +20,8 @@ Do each numbered step and compare it with the line "You should see". Then mark t
 ## Cards
 
 ### W-WORDS — Windows: the five languages name the wallet  (`revfix1` · switch: none)
+
+In English every card says: "Removes everything from this device: wallet, contacts, chats, files and settings." and the confirm says: "**Delete this account?**" and "Your wallet, contacts, chat history, files and settings are removed from this device. Without your backup file AND your password nobody can recover the account. Spixi asks you to confirm with your PIN, then shows the welcome screen."
 
 1. Open SPIXI.sln and press **Ctrl+F5** (the train's build). Click **Account**.
    You should see: Account opens, in English. The row with the globe is **Language**, the row with the red bin (lower down) is **Delete data…**.
@@ -44,6 +46,8 @@ Do each numbered step and compare it with the line "You should see". Then mark t
 Result: Pass / Fail / N/A · note:
 
 ### A-WORDS — A52s: the five languages name the wallet  (`revfix1` · switch: none)
+
+In English every card says: "Removes everything from this device: wallet, contacts, chats, files and settings." and the confirm says: "**Delete this account?**" and "Your wallet, contacts, chat history, files and settings are removed from this device. Without your backup file AND your password nobody can recover the account. Spixi asks you to confirm with your PIN, then shows the welcome screen."
 
 1. Open Spixi on the A52s (the train's build). Tap **Account**.
    You should see: Account opens, in English. The row with the globe is **Language**, the row with the red bin (lower down) is **Delete data…**.

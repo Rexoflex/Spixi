@@ -1142,5 +1142,5 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | # | Rule |
 |---|---|
 | #2876 🟡 | Delete account names the wallet in it, id, lt, cn, ja too; the English changed in #545 and five drafts did not. 31 danger keys have no draft in the same five languages (listed). |
-| #2877 🟡 | 588 danger texts read per language, 40 wrong ones corrected, 35 listed ("ban" = "block" in es, fr, ja, sr); `pins-revfix1` d4 goes red when the English of Delete account changes. |
+| #2877 🟡 | 588 danger texts read per language, 40 wrong ones corrected, 35 listed ("ban" = "block" in es, fr, ja, sr, and in id, lt, sl); `pins-revfix1` d4 goes red when the English of Delete account changes. |
 | #2878 | The review of `revfix1`. |

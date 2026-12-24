@@ -11,8 +11,9 @@
  *   d5 older   — no dictionary text of a language is an OLDER English text of its key that says another thing than today's (the table OLDER, from git log).
  *   d6 back    — none of the 40 texts with a wrong meaning that this batch replaced stands again under its key (old-texts.json: the packaged
  *                dictionary and Spixi/Resources/Raw/lang/<code>.txt).
- * LIMITS: text only: a new wrong sentence that holds the word for wallet and no listed phrase is green; whether the C# wipe removes all that the
- *   text names is the review's check. d5 does not cover the native files.
+ * LIMITS: text only: a new wrong sentence that holds the word for wallet and no listed phrase is green; d2 knows
+ *   "is kept" in five languages only; whether the C# wipe removes all that the text names is the review's check. d3 compares the three keys only, d5
+ *   does not cover the native files, d6 looks at a native id in its own file and not at the dictionary keys that build-locales fills from it.
  * Deliberate breaks (#802): scripts/pins-revfix1/breaks-a.mjs. */
 import { pathToFileURL } from 'node:url';
 

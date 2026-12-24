@@ -2170,8 +2170,8 @@ console.log('settings.html — Account/Settings shell (#146 + #147 premium)');
      screen), and Background = None + Waves (the contours id, its tile redrawn) + Contours (the NEW rings id) */
   const sizeRange = appear.querySelector('.c-settings-appearance__size input[type="range"]');
   ok(segs.length === 0 && !!sizeRange && sizeRange.min === '12' && sizeRange.max === '22' && sizeRange.value === '16'
-    && swatches.length === 3
-    && swatches.map((t) => t.dataset.value).join() === 'none,rings,contours'
+    && swatches.length === 4
+    && swatches.map((t) => t.dataset.value).join() === 'none,rings,contours,dunes'   /* ★ artbatch2 RE-BASE (ruling 2682 (3)): + dunes */
     && swatches.every((t) => t.getAttribute('role') === 'radio' && t.getAttribute('aria-label')),
     '★★ #774, re-based by #835 and by #997 (Damir 2026-09-28 picked CONTOURS; the data matrix is retired and falls through): Background = None + the ONE shipping style, role=radio + localized aria-label each; text size keeps its 4-pill segGroup. The VALUES are pinned, not the arity: a resurrected "doodles"/"lineart" or a dropped "matrix" both turn this red. ⓘ Two tiles is what Damir meant by "the Background control stops being a picker" — the control still exists, it just has nothing left to pick between beyond on and off');
   const noneTile = appear.querySelector('.c-settings-swatch[data-off]');
@@ -2754,11 +2754,14 @@ console.log('settings.html — Account/Settings shell (#146 + #147 premium)');
       }
       return JSON.stringify(want, Object.keys(want).sort());
     };
-    const dir = cardDecls('.c-contacts__list');
-    ok(dir.includes('surface-card') && dir.includes('radius-16') && dir.includes('elevation-1')
-      && cardDecls('.c-wallet-send__list') === dir
-      && cardDecls('.c-wallet-receive__contacts') === dir,
-      '★★ #560 (CASCADE-WIDE PARITY): the send picker AND the receive roster wear the directory card VERBATIM (.c-contacts__list — surface-card · radius-16 · 4px inset · elevation-1). One grammar, three surfaces; a drift on any one is red');
+    /* ★ artbuild → artbatch2 (his pick of 2026-12-21, #2703) RE-BASE: the glass is on all three now, so the full parity holds again: every
+       declaration of the paint and the shape is the same on the directory, the send list and the receive list. */
+    const dir = JSON.parse(cardDecls('.c-contacts__list')), send = JSON.parse(cardDecls('.c-wallet-send__list'));
+    ok(send.background === dir.background && send['box-shadow'] === dir['box-shadow'] && send['border-radius'] === 'var(--radius-16)' && !!send.padding
+      && cardDecls('.c-wallet-receive__contacts') === cardDecls('.c-wallet-send__list')
+      && dir['border-radius'] === send['border-radius'] && dir.padding === send.padding
+      && /var\(--nt-half-a\)/.test(dir.background) && /var\(--nt-half-b\)/.test(dir.background) && /,\s*var\(--nt-surface\)$/.test(dir.background) && /var\(--nt-shadow\)$/.test(dir['box-shadow']),
+      '★★ #560 (CASCADE-WIDE PARITY), re-based by artbuild: the send picker AND the receive roster wear the SAME card as the contacts directory: the glass of the Account groups, radius-16, 4px inset. A drift on any one is red');
     ok(/\.c-wallet-send__list \.c-wallet-send__addrfield \{ padding: var\(--spacing-4\) var\(--spacing-8\) var\(--spacing-8\); \}/.test(wsCss),
       '★ #560: the revealed address field keeps the in-card inset that aligns it with the rows');
     /* the receive roster is FULL-LENGTH — the capped inner scroller was the "weird" */
@@ -4723,9 +4726,9 @@ console.log('launch.html — launch/onboarding shell (Phase 1 #5)');
   const dots = [...d.querySelectorAll('.c-launch__dot')];
   ok(d.querySelectorAll('.c-launch__slide').length === 4 && dots.length === 4,
     'carousel: 4 slides + 4 dots (the SHIPPED legacy tour, step1–4 reused)');
-  const arts = [...d.querySelectorAll('.c-launch__slide .c-launch__illo-img')];
-  ok(arts.length === 4 && arts.map((im) => im.getAttribute('data-illo')).join() === 'welcome2,welcome1,welcome3,welcome4',   /* ★ S11 B re-base (#1262): the step1–4 PNGs → the inline set — ★ S20F W-5 re-base (#1425): the new order (behaviour: pins-s20f/l-slides.mjs) */
-    'slides carry the welcome art IN THE #1425 ORDER — the ID card, the orbit, the wallet, the apps (★ S11 B: the inline illustration set; was the step1–4 PNGs, N45; dark set — welcome is pinned dark)');
+  const arts = [...d.querySelectorAll('.c-launch__welcome > .wl .wl-props > svg')];
+  ok(arts.length === 4 && !d.querySelector('.c-launch__slide svg, .c-launch__slide img') && /25 IXI/.test(arts[2].textContent),   /* ★ artbuild2 re-base (ruling 2606): the four drawings → four scenes in ONE layer behind the slides (behaviour: pins-artbuild2/a-welcome.mjs, the order: pins-s20f/l-slides.mjs) */
+    'the welcome draws four scenes in one layer behind the four slides, "25 IXI" is the third (artbuild2; was the inline set per slide, S11 B; the step1–4 PNGs, N45)');
   ok(dots[0].getAttribute('aria-selected') === 'true', 'dot 1 selected at rest (roving tabindex)');
   dots[2].click();
   ok(dots[2].getAttribute('aria-selected') === 'true'
@@ -4741,13 +4744,13 @@ console.log('launch.html — launch/onboarding shell (Phase 1 #5)');
   /* ★ Gate row O-10, the DOM half. This used to assert that no placeholder slot was
      RENDERED — which nothing can create any more, so as written it proved nothing (a
      vacuous negative is #771 with the sign flipped). Rewritten as the positive the
-     retirement leans on: the welcome carousel paints REAL art, one <img> per slide, each
-     with a non-empty src, and no `.c-launch__illo` slot element exists at all. */
+     retirement leans on: the welcome paints REAL art (★ artbuild2: one scene per slide, each
+     with shapes in it), and no `.c-launch__illo` slot element exists at all. */
   {
-    const illoImgs = [...d.querySelectorAll('.c-launch__illo-img')];
-    ok(illoImgs.length >= 3 && illoImgs.every((i) => (i.getAttribute('data-illo') || '').length > 0)   /* ★ S11 B re-base (#1262): REAL art = an inline drawing now (data-illo), not an <img> src */
+    const illoImgs = [...d.querySelectorAll('.c-launch__welcome > .wl .wl-props > svg')];
+    ok(illoImgs.length === 4 && illoImgs.every((i) => i.querySelectorAll('path, rect, circle, ellipse').length > 5)   /* ★ artbuild2 re-base (ruling 2606): REAL art = a scene with shapes in the one layer */
        && d.querySelectorAll('.c-launch__illo').length === 0,
-      '★ O-10 (DOM): the welcome carousel renders ' + illoImgs.length + ' REAL illustrations, every one with a src, and NOT ONE `.c-launch__illo` placeholder slot — the old pin only said the slot was absent, which the retirement made unfalsifiable');
+      '★ O-10 (DOM): the welcome renders ' + illoImgs.length + ' REAL scenes, every one with shapes in it, and NOT ONE `.c-launch__illo` placeholder slot — the old pin only said the slot was absent, which the retirement made unfalsifiable');
   }
 
   // —— premium pickers: the SETTINGS sheets (one grammar app-wide) ——
@@ -5024,16 +5027,15 @@ console.log('launch.html — launch/onboarding shell (Phase 1 #5)');
        · the component writes NO placeholder marker (`data-placeholder` was the slot's own
          fallback flag, and it is what the demo-side pin below used to observe),
        · neither identifier survives in the BUILT bundle the shells actually run, and
-       · the producer that REPLACED it — the carousel's real <img class="c-launch__illo-img">
-         with its src and its error fallback — is still there. */
+       · the producer that REPLACED it — the one layer of scenes (artbuild2) — is still there. */
   {
     const ljsCode = stripCode(ljs);
     const bundleBuilt = readFileSync(join(root, 'Spixi/Resources/Raw/html/spixi.bundle.js'), 'utf8');
     ok(!/\billoSlot\b/.test(ljsCode) && !/\bILLOS\b/.test(ljsCode) && !/\bILLO_G\b/.test(ljsCode)
        && !/data-placeholder|dataset\.placeholder/.test(ljsCode)
        && !/\billoSlot\b|\bILLO_G\b/.test(stripCode(bundleBuilt))
-       && /slide\.append\(s\.art\(\{ className: 'c-launch__illo-img' \}\)\);/.test(ljsCode),   /* ★ S11 B re-base (#1262): the producer is the inline drawing per slide (behaviour: pins-s11/b-launch.mjs) */
-      '★ O-10: the launch illustration SLOT is retired — illoSlot / ILLOS / ILLO_G are gone from the component AND from the built bundle, and it writes no data-placeholder marker; the real-art <img> the carousel builds is still there, so this cannot pass on a launch screen that simply lost its art');
+       && /const scenes = illoWelcomeLayer\(\);\s*v\.prepend\(scenes\);/.test(ljsCode),   /* ★ artbuild2 re-base (ruling 2606): the producer is the one layer of scenes (behaviour: pins-artbuild2/a-welcome.mjs) */
+      '★ O-10: the launch illustration SLOT is retired — illoSlot / ILLOS / ILLO_G are gone from the component AND from the built bundle, and it writes no data-placeholder marker; the real art the welcome builds is still there, so this cannot pass on a launch screen that simply lost its art');
   }
 }
 
@@ -8007,7 +8009,7 @@ console.log('#315 — Account as a peer tab (iOS-46 route (a): park + re-present
      fall-through that keeps a device holding a retired style off a bare gradient. GATE 62
      asserts the same property across all FOUR readers; this keeps it asserted here too,
      where the rest of the W5 story lives. */
-  ok(/if\(s!=='contours'&&s!=='rings'\)s='contours'/.test(chatW5),
+  ok(/if\(s!=='contours'&&s!=='rings'&&s!=='dunes'\)s='contours'/.test(chatW5),
     "★★ #835 MIGRATION (pre-paint), ★ #997 re-base: the live style is CONTOURS, so a stored 'matrix' joins the retired set here: the head-script allowlist names only the LIVE style, which is what migrates every retired one — a stored 'doodles', 'flow', 'triangles' or 'lineart' matches nothing and lands on contours BEFORE first paint. Retiring a style without this is how you re-skin someone to a bare gradient on launch");
   ok(chatW5.indexOf("p.get('desktop')==='1'") < chatW5.indexOf("spixi.chat.patternstyle"),
     'W5: the ?desktop/?mobile forcing still runs BEFORE the style default derives (the B2 ordering rule)');
@@ -8052,7 +8054,7 @@ console.log('#315 — Account as a peer tab (iOS-46 route (a): park + re-present
     'W5 live-apply: gated on an ACTUAL change of the stored pair — the poll is a no-op read under a live chat');
   /* ★ #835: the desktop-only pin retired with Live flow — it was the only style gated on
      `de`, so there is no platform rule left for the re-resolve to keep. */
-  ok(/if \(s !== 'contours' && s !== 'rings'\) s = 'contours';/.test(chatW5)
+  ok(/if \(s !== 'contours' && s !== 'rings' && s !== 'dunes'\) s = 'contours';/.test(chatW5)
     && !/'triangles'|'lineart'|'doodles'|'flow'|'matrix'/.test(stripCode(chatW5)),
     '★★ #835 MIGRATION (live re-apply), ★ #997 re-base (contours live; matrix joins the retired ids): the SECOND ladder carries the same allowlist, and NO retired id survives anywhere in chat.html once comments are stripped — triangles and lineart (#690), doodles and flow (#835). Two ladders that must agree is exactly the shape the W5 F5 bug had: pin BOTH, or the live path keeps re-resolving to a style the sheet no longer defines');
   /* ★★ #835: this pinned an ORDER — attribute first, canvas mount second — so that a style
@@ -8076,7 +8078,7 @@ console.log('#315 — Account as a peer tab (iOS-46 route (a): park + re-present
 
   const setW5 = readFileSync(join(root, 'src/shells/settings.html'), 'utf8');
   ok(/let patternStyle = 'contours';/.test(setW5)
-    && /if \(st === 'contours' \|\| st === 'rings'\) patternStyle = st;/.test(setW5),
+    && /if \(st === 'contours' \|\| st === 'rings' \|\| st === 'dunes'\) patternStyle = st;/.test(setW5),
     '★★ #835 MIGRATION (settings), ★ #997 re-base (contours): the THIRD ladder. settings.html reads the same pref with its own allowlist, and it too names only the LIVE style — so a stored \'doodles\', \'flow\', \'triangles\' or \'lineart\' falls through to contours and the Account screen agrees with the chat about what is selected. Three ladders had to move together; the retirement is only safe because all three did (GATE 62 adds the generated stylesheet as the fourth reader)');
   {
     const ssCss = readFileSync(join(root, 'src/styles/components/settings-screens.css'), 'utf8');
@@ -8128,7 +8130,7 @@ console.log('#315 — Account as a peer tab (iOS-46 route (a): park + re-present
   const sg = ap5.querySelector('.c-settings-swatches--style');
   ok(!!sg && sg.getAttribute('role') === 'radiogroup', 'W5: the style picker is its own radiogroup');
   const styleTiles = [...sg.querySelectorAll('.c-settings-swatch')];
-  ok(styleTiles.length === 3 && styleTiles.map((b) => b.dataset.value).join() === 'none,rings,contours',   /* ★ S17 C RE-BASE (#1335): + the rings ("Contours") */
+  ok(styleTiles.length === 4 && styleTiles.map((b) => b.dataset.value).join() === 'none,rings,contours,dunes',   /* ★ artbatch2 RE-BASE: + dunes */   /* ★ S17 C RE-BASE (#1335): + the rings ("Contours") */
     '★★ #835 (★ #997 re-base: the one style is contours): Background offers None + the ONE surviving style, and the same two on every platform — Live flow was the only desktop-only member. This IS Damir\'s "the Background control stops being a picker": with the intensity dial already folded in (#774), two tiles is the whole control. Was four (none/doodles/matrix/flow), and four before that');
   ok(styleTiles.every((b) => b.getAttribute('role') === 'radio' && b.getAttribute('aria-label')),
     'W5: style tiles keep the #334 swatch a11y grammar (role=radio + localized label, no visible text to overflow)');
@@ -8173,7 +8175,7 @@ console.log('#315 — Account as a peer tab (iOS-46 route (a): park + re-present
      ⓘ The pin's real subject — that a tile assigns the per-theme alpha VAR and never a
      baked number, which is what closed the #239 ⓐ flag — is the clause immediately below
      and is untouched. `faceOf`/`boostOf` stay: the boost format is still asserted there. */
-  ok(bgFaces.length === 3 && !!faceOf('none')   /* ★ S17 C RE-BASE: three tiles */ && faceOf('none').style.getPropertyValue('--chat-pattern-opacity') === '0'
+  ok(bgFaces.length === 4 /* ★ artbatch2 RE-BASE: + dunes */ && !!faceOf('none')   /* ★ S17 C RE-BASE: three tiles */ && faceOf('none').style.getPropertyValue('--chat-pattern-opacity') === '0'
     && styleTiles.filter((b) => b.dataset.value !== 'none')
       .every((b) => /^min\(var\(--chat-pattern-tile-max, 1\), calc\(var\(--chat-pattern-alpha-1\) \* [\d.]+\)\)$/.test(b.querySelector('.c-settings-swatch__canvas').style.getPropertyValue('--chat-pattern-opacity'))),
     '★ N81 (closes #239 ⓐ), rebased by #774: every PATTERN tile assigns the per-theme ALPHA VAR so the swatch resolves under the same theme as the chat (the boost is the swatch-legibility dial, PATTERN_SWATCH_BOOST — not a second scale), and the None tile assigns a literal 0, the one honest answer for "no pattern"');
@@ -8222,7 +8224,7 @@ console.log('#315 — Account as a peer tab (iOS-46 route (a): park + re-present
      the harness document happens to carry data-theme="dark", where the ground row does not
      render — i.e. it was passing by accident, not by construction. Indexed explicitly now. */
   const mobileTiles = [...apMobile.querySelectorAll('.c-settings-swatches--style')[0].querySelectorAll('.c-settings-swatch')];
-  ok(mobileTiles.length === 3 && mobileTiles.map((b) => b.dataset.value).join() === 'none,rings,contours',   /* ★ S17 C RE-BASE: + the rings */
+  ok(mobileTiles.length === 4 && mobileTiles.map((b) => b.dataset.value).join() === 'none,rings,contours,dunes',   /* ★ artbatch2 RE-BASE: + dunes */   /* ★ S17 C RE-BASE: + the rings */
     '★★ #835 → #997: mobile and desktop offer the SAME two tiles — None and CONTOURS (Damir 2026-09-28; superseded: the data matrix ("keep that tech thingy on mobile", Damir 2026-08-29, and it is the one that stayed). Live flow was the only platform split');
   const mobileChecked = mobileTiles.filter((b) => b.getAttribute('aria-checked') === 'true');
   ok(mobileChecked.length === 1 && mobileChecked[0].dataset.value === 'contours',
@@ -8656,7 +8658,13 @@ console.log('#345 — shared bundle, strings, icons and base CSS are external');
      picks #46 r1 fixes (MEASURED): 866 140 → 871 075 (+4 935: the live-only accent + reflush keep, the still ring after 30 s,
      the overlaid seconds-left hint track, the 40-bar fit, the reopen-from-on-screen strip) → CHAT 848 → 853; 852 would leave
      404, 853 leaves 1 428 (after the r2 / r3 lead fixes: 872 044 chars). Stated. */
-  const CHAT_KB_CEIL = 998,   /* ★ honesttick (MEASURED): chat.html 1 020 790 → 1 021 444 chars (+654: the notice id gate, its chip words, the one-per-run skip) = 997.5 KB → CHAT 997 → 998 (leaves 508 chars). Stated. */   /* ★ imgurl (MEASURED on the integrated tree): chat.html 1 018 412 → 1 019 663 chars (+1 251: the media-origin URL predicate and its sinks, the viewer's failure toast as one function, the keeper's sync calls, the quote / strip URL tiles in the shared bundle) = 995.8 KB → CHAT 995 → 997 (leaves 1.2 KB). Stated. */   /* ★ photo1b #46 r1 fix round (MEASURED): 1 010 722 → 1 016 486 chars (+5 764: the build-time state audit of renderOlderInsert — its key, its refusals and the audit comment, S-1 / R1 / R3) = 992.7 KB → CHAT 989 → 995 (leaves 2.3 KB). Stated. */   /* ★ photo1b (#1755–#1774, MEASURED on the integrated tree): chat.html 986 588 → 1 010 722 chars (+24 134: HV-1 renderOlderInsert + its seam checks, HV-3, HV-4 fadeBandStart, the four dev lines, the PO-4 / PO-6 call sites, and the shared bundle's lite tile / wave; about 10 KB of it comments — they ship, the JS lean strip is parked by #1583 / #1589; at the measured ~0.08 ms/KB ≈ +2 ms of generatePage) = 987.0 KB → CHAT 964 → 989 (leaves 1.9 KB). Stated. */   /* ★ V1A-M Drop 2 (MEASURED on the merge after #46 r2): chat.html 981 290 → 985 607 chars (+4 317: the shared bundle's moment-sheet ixihelp copy, word-tip.js, v1-flags.js + the avatar emoji path, avatar.css + word-tip.css, the 7 new keys, the C-2 bot-channel header avatar swap) = 962.5 KB → CHAT 959 → 964 (leaves 1.5 KB); index.html 665 963 → 683 282 (+17 319: the same bundle + home's M1 wiring (deferred ask, firstixi order, hold) + the M2 word-tip block (placement, observer lifecycle, focus give-back, search hide) with its comments + the 7 keys in 14 dictionaries) = 667.3 KB → INDEX 651 → 670 (leaves 2.7 KB). Stated. */   /* ★ S20G (MEASURED on the merge): chat.html 978 538 → 980 963 chars (+2 425: N-1 dark received bubbles + quotes, F-5 wrap + break-spaces, Q-5 the accent disc / medallion, R-6 the media-send focus rule, N-2 the premium selected chip in the shared chip.css) = 958.0 KB → CHAT 957 → 959 (leaves 1 053); index.html 664 029 → 665 478 (+1 449: R-4 the hero token + windows, N-2 chip.css) = 649.9 KB → INDEX 649 → 651 (leaves 1 146). Stated. */   /* ★ S19 (#1369–#1379, MEASURED on the merge): chat.html 976 631 → 978 233 chars (+1 602: the blind-group notice + its re-render on setChatMode, the accept-echo flags for the offline moment, the pattern default, the per-direction transfer text in the shared bundle, the lifted dark received bubble + quote / voice / name inks in message-bubble.css) = 955.3 KB → CHAT 955 → 957 (1.7 KB headroom); index.html 648 048 → 649 109 (+1 061) = 633.9 KB, INDEX 635 unchanged (1.1 KB). Stated. */   /* ★ #1357 + #1358 (MEASURED): 974 499 → 975 991 chars (+1 492: the shared bundle's address card in wallet-receive + the rocket / bokeh art) = 953.1 KB → 955; index.html 630 807 → 637 974 chars (+7 167 since 052aac6b: the one theme picker + the address card CSS / JS + the rocket / 78 bokeh dots in the art tables) = 623.0 KB → INDEX 618 → 625. Stated. */   /* ★ #1354 + #1355 (MEASURED): 972 145 → 974 499 chars (+2 354: the neutral notice + the guarded chat-accent remaps in composer / attach / voice / select + the accent tokens) = 951.7 KB → 951 → 953; 952 would leave 0.3 KB. Stated. */   /* ★ S17 F #46 r3 (MINOR-3): +11.8 KB = illo.css linked so the moment art moves in the chat (it rendered static) — 949.4 KB measured (a perf-track candidate: only the mo-* rules are needed here) */   /* ★ S17 A + F (#1338 · #1340): +12.4 KB = the shared bundle carries whats-new.js + moment-sheet.js (the card, the seven sheets, the ask / answer client) and the chat's moment wiring (mic · autodl · offline · app · pay · tip) + moment-sheet.css + illo.css (the moment art's motion, #46 r3) — 937.6 KB measured; index.html +20.2 KB = the same bundle + the home wiring + whats-new.css + moment-sheet.css → INDEX 597 → 618 (615.8 KB measured) */   /* ★ S17 (#1334 · #1336): +2.0 KB = the chat-appearance ladders (two new keys, three new grounds, the rings) in the head script and readPatternPrefs, and the S17 tokens (--dl-* / --dc-* / --wn-* / --ch-*) — 924.4 KB measured; index.html +6.1 KB = the S17 motion block of illo.css (What's new scenes, About glass, Moments, the heart) + the same tokens → INDEX 590 → 597 (595.6 KB measured) */   /* ★ S15 (#1301 · #1302 · O-09): +5.3 KB = the send entrance (E) + the pending strip tiles and the composer busy gate (F) + the DOM-built missing-asset panel (O-09) — 918.1 KB measured */   /* ★ S11 r2 (#1263): +11.6 KB = the album mosaic + offer preview + viewer Reply/Save (G, +8.6) and the amount pad for the chat Pay (H, +3) — 912.3 KB measured */   /* ★ S11 (#1262): +6.6 KB = the viewer zoom + paging track (E), the flash paintAck answer, touch-menu blur, paste toast, created-line title/subtitle (C) — 900.7 KB measured */   /* ★ S10 (#1254): +9.5 KB = the media strip, Download all, group reply, toast rules (C report; the S9 sheet removed) — 894 KB measured */   /* ★ S9 (#1244–#1247): +31 KB = the photo grid, preview sheet, paste, viewer paging, played flag, Joined card, a11y (B1 report) */   /* ★ S18 (#1359 – #1361 + the S17 walk fixes, MEASURED on the final merge): index.html 637 974 → 648 048 chars (+10 074: the Add app tiles + field card, the Add contact card / in-field states / known row, the coloured sheet medallions, the group identity card + members card + chip faces in contacts-shell.css / apps-add.css / chip.css, the round-1 fixes, the Tips row moved into Notifications in the shared bundle) = 632.9 KB → INDEX 625 → 635 (2.1 KB headroom); chat.html 975 991 → 976 631 (+640: the identity-band tokens + offline 5 s) = 953.7 KB, CHAT 955 unchanged (1.3 KB). Stated. */ /* ★ DT-1 P1 (#1385 · #1386, MEASURED on the build): index.html 649 109 → 657 088 chars (+7 979: the shared bundle's chats-shell section plan / section heads / hover-action bar + chatlist-item.css + chats-shell.css desktop rules + the pinnedSection key in the 14 dictionaries) = 641.7 KB → INDEX 635 → 644 (2.3 KB headroom); chat.html unchanged (979 327 = 956.4 KB, the S19 base, CHAT 957). Stated. */ INDEX_KB_CEIL = 672;   /* macfixa (MEASURED on the integrated tree): index.html 685 092 → 686 746 chars (+1 654: the desktop address-card CSS 1 037, the rail's boot clear in home.html 525, the swipeTouchLock getter 92; with their comments — the swipe lock itself is in spixi.bundle.js, not here) = 670.7 KB → INDEX 670 → 672 (leaves 1.4 KB); chat.html unchanged. Stated. */   /* ★ DT-1 round 2 (#1390–#1393, MEASURED after the #46 fixes): index.html 657 261 → 662 563 chars (+5 302: the List density ladder in the head, the density + pinned-hover CSS, the 4 new keys in every locale) = 647.0 KB → INDEX 644 → 649 (2.0 KB headroom). Stated. */   /* ★ S11 r2 (#1263): +4.9 KB = the 2-step send/receive (H, +3.2) and the hint timing + held entrances (A2, +1.7) — 585.6 KB measured */   /* ★ S11 (#1262): +21.4 KB = seasonal bar + glass update/hint cards + hints wiring (A, ~16 KB) and the illo.css link + inline art hosts (B, ~5 KB) — 580.7 KB measured */
+  /* artbuild2 (ruling 2606; MEASURED after the last fix): INDEX 700 → 714 · CHAT 1,009 → 1,011. index.html 716 743 → 730 558 chars = 713.4 KB (the picture of the update card, the one
+     size of the sheets, the tonal button); chat.html 1 033 117 → 1 034 650
+     = 1010.4 KB (the sheets and the button). Stated, not silent (#345). */
+  /* artbatch2 (rulings 2607, 2682; MEASURED after the last fix): INDEX 714 → 715 · CHAT 1,011 → 1,015. index.html 730 550 → 731 889 chars = 714.7 KB
+     (the glass of the Send and Receive lists, the closing tip); chat.html 1 034 612 → 1 038 889 = 1014.5 KB (the two tones of the twelve name
+     hues, the format bar's row). Stated, not silent (#345). */
+  const CHAT_KB_CEIL = 1015,   /* ★ artbuild (ruling 2600, the art pack; MEASURED): chat.html 1 021 444 → 1 033 116 chars (+11 672: the glass of the notice, the request bar, the format bar, the code panel and the recording bar, the drawings' tokens) = 1008.9 KB → CHAT 998 → 1009. Stated. */   /* ★ honesttick (MEASURED): chat.html 1 020 790 → 1 021 444 chars (+654: the notice id gate, its chip words, the one-per-run skip) = 997.5 KB → CHAT 997 → 998 (leaves 508 chars). Stated. */   /* ★ imgurl (MEASURED on the integrated tree): chat.html 1 018 412 → 1 019 663 chars (+1 251: the media-origin URL predicate and its sinks, the viewer's failure toast as one function, the keeper's sync calls, the quote / strip URL tiles in the shared bundle) = 995.8 KB → CHAT 995 → 997 (leaves 1.2 KB). Stated. */   /* ★ photo1b #46 r1 fix round (MEASURED): 1 010 722 → 1 016 486 chars (+5 764: the build-time state audit of renderOlderInsert — its key, its refusals and the audit comment, S-1 / R1 / R3) = 992.7 KB → CHAT 989 → 995 (leaves 2.3 KB). Stated. */   /* ★ photo1b (#1755–#1774, MEASURED on the integrated tree): chat.html 986 588 → 1 010 722 chars (+24 134: HV-1 renderOlderInsert + its seam checks, HV-3, HV-4 fadeBandStart, the four dev lines, the PO-4 / PO-6 call sites, and the shared bundle's lite tile / wave; about 10 KB of it comments — they ship, the JS lean strip is parked by #1583 / #1589; at the measured ~0.08 ms/KB ≈ +2 ms of generatePage) = 987.0 KB → CHAT 964 → 989 (leaves 1.9 KB). Stated. */   /* ★ V1A-M Drop 2 (MEASURED on the merge after #46 r2): chat.html 981 290 → 985 607 chars (+4 317: the shared bundle's moment-sheet ixihelp copy, word-tip.js, v1-flags.js + the avatar emoji path, avatar.css + word-tip.css, the 7 new keys, the C-2 bot-channel header avatar swap) = 962.5 KB → CHAT 959 → 964 (leaves 1.5 KB); index.html 665 963 → 683 282 (+17 319: the same bundle + home's M1 wiring (deferred ask, firstixi order, hold) + the M2 word-tip block (placement, observer lifecycle, focus give-back, search hide) with its comments + the 7 keys in 14 dictionaries) = 667.3 KB → INDEX 651 → 670 (leaves 2.7 KB). Stated. */   /* ★ S20G (MEASURED on the merge): chat.html 978 538 → 980 963 chars (+2 425: N-1 dark received bubbles + quotes, F-5 wrap + break-spaces, Q-5 the accent disc / medallion, R-6 the media-send focus rule, N-2 the premium selected chip in the shared chip.css) = 958.0 KB → CHAT 957 → 959 (leaves 1 053); index.html 664 029 → 665 478 (+1 449: R-4 the hero token + windows, N-2 chip.css) = 649.9 KB → INDEX 649 → 651 (leaves 1 146). Stated. */   /* ★ S19 (#1369–#1379, MEASURED on the merge): chat.html 976 631 → 978 233 chars (+1 602: the blind-group notice + its re-render on setChatMode, the accept-echo flags for the offline moment, the pattern default, the per-direction transfer text in the shared bundle, the lifted dark received bubble + quote / voice / name inks in message-bubble.css) = 955.3 KB → CHAT 955 → 957 (1.7 KB headroom); index.html 648 048 → 649 109 (+1 061) = 633.9 KB, INDEX 635 unchanged (1.1 KB). Stated. */   /* ★ #1357 + #1358 (MEASURED): 974 499 → 975 991 chars (+1 492: the shared bundle's address card in wallet-receive + the rocket / bokeh art) = 953.1 KB → 955; index.html 630 807 → 637 974 chars (+7 167 since 052aac6b: the one theme picker + the address card CSS / JS + the rocket / 78 bokeh dots in the art tables) = 623.0 KB → INDEX 618 → 625. Stated. */   /* ★ #1354 + #1355 (MEASURED): 972 145 → 974 499 chars (+2 354: the neutral notice + the guarded chat-accent remaps in composer / attach / voice / select + the accent tokens) = 951.7 KB → 951 → 953; 952 would leave 0.3 KB. Stated. */   /* ★ S17 F #46 r3 (MINOR-3): +11.8 KB = illo.css linked so the moment art moves in the chat (it rendered static) — 949.4 KB measured (a perf-track candidate: only the mo-* rules are needed here) */   /* ★ S17 A + F (#1338 · #1340): +12.4 KB = the shared bundle carries whats-new.js + moment-sheet.js (the card, the seven sheets, the ask / answer client) and the chat's moment wiring (mic · autodl · offline · app · pay · tip) + moment-sheet.css + illo.css (the moment art's motion, #46 r3) — 937.6 KB measured; index.html +20.2 KB = the same bundle + the home wiring + whats-new.css + moment-sheet.css → INDEX 597 → 618 (615.8 KB measured) */   /* ★ S17 (#1334 · #1336): +2.0 KB = the chat-appearance ladders (two new keys, three new grounds, the rings) in the head script and readPatternPrefs, and the S17 tokens (--dl-* / --dc-* / --wn-* / --ch-*) — 924.4 KB measured; index.html +6.1 KB = the S17 motion block of illo.css (What's new scenes, About glass, Moments, the heart) + the same tokens → INDEX 590 → 597 (595.6 KB measured) */   /* ★ S15 (#1301 · #1302 · O-09): +5.3 KB = the send entrance (E) + the pending strip tiles and the composer busy gate (F) + the DOM-built missing-asset panel (O-09) — 918.1 KB measured */   /* ★ S11 r2 (#1263): +11.6 KB = the album mosaic + offer preview + viewer Reply/Save (G, +8.6) and the amount pad for the chat Pay (H, +3) — 912.3 KB measured */   /* ★ S11 (#1262): +6.6 KB = the viewer zoom + paging track (E), the flash paintAck answer, touch-menu blur, paste toast, created-line title/subtitle (C) — 900.7 KB measured */   /* ★ S10 (#1254): +9.5 KB = the media strip, Download all, group reply, toast rules (C report; the S9 sheet removed) — 894 KB measured */   /* ★ S9 (#1244–#1247): +31 KB = the photo grid, preview sheet, paste, viewer paging, played flag, Joined card, a11y (B1 report) */   /* ★ S18 (#1359 – #1361 + the S17 walk fixes, MEASURED on the final merge): index.html 637 974 → 648 048 chars (+10 074: the Add app tiles + field card, the Add contact card / in-field states / known row, the coloured sheet medallions, the group identity card + members card + chip faces in contacts-shell.css / apps-add.css / chip.css, the round-1 fixes, the Tips row moved into Notifications in the shared bundle) = 632.9 KB → INDEX 625 → 635 (2.1 KB headroom); chat.html 975 991 → 976 631 (+640: the identity-band tokens + offline 5 s) = 953.7 KB, CHAT 955 unchanged (1.3 KB). Stated. */ /* ★ DT-1 P1 (#1385 · #1386, MEASURED on the build): index.html 649 109 → 657 088 chars (+7 979: the shared bundle's chats-shell section plan / section heads / hover-action bar + chatlist-item.css + chats-shell.css desktop rules + the pinnedSection key in the 14 dictionaries) = 641.7 KB → INDEX 635 → 644 (2.3 KB headroom); chat.html unchanged (979 327 = 956.4 KB, the S19 base, CHAT 957). Stated. */ INDEX_KB_CEIL = 715;   /* ★ artbuild (ruling 2600; MEASURED): index.html 687 998 → 716 743 chars (+28 745: the update card with its peek, the hint cards, the Explore banner, the app tiles, the glass of the forms) = 699.9 KB → INDEX 672 → 700. Stated; two points for Damir. */   /* macfixa (MEASURED on the integrated tree): index.html 685 092 → 686 746 chars (+1 654: the desktop address-card CSS 1 037, the rail's boot clear in home.html 525, the swipeTouchLock getter 92; with their comments — the swipe lock itself is in spixi.bundle.js, not here) = 670.7 KB → INDEX 670 → 672 (leaves 1.4 KB); chat.html unchanged. Stated. */   /* ★ DT-1 round 2 (#1390–#1393, MEASURED after the #46 fixes): index.html 657 261 → 662 563 chars (+5 302: the List density ladder in the head, the density + pinned-hover CSS, the 4 new keys in every locale) = 647.0 KB → INDEX 644 → 649 (2.0 KB headroom). Stated. */   /* ★ S11 r2 (#1263): +4.9 KB = the 2-step send/receive (H, +3.2) and the hint timing + held entrances (A2, +1.7) — 585.6 KB measured */   /* ★ S11 (#1262): +21.4 KB = seasonal bar + glass update/hint cards + hints wiring (A, ~16 KB) and the illo.css link + inline art hosts (B, ~5 KB) — 580.7 KB measured */
   ok(chatBuilt.length < CHAT_KB_CEIL * 1024 && indexBuilt.length < INDEX_KB_CEIL * 1024,
     '★ #345 THE POINT: chat.html is under ' + CHAT_KB_CEIL + ' KB (was 2019 KB; it is ' + Math.round(chatBuilt.length / 1024) + ' KB today) and index.html under ' + INDEX_KB_CEIL + ' KB (was 1625 KB; ' + Math.round(indexBuilt.length / 1024) + ' KB today). At the measured ~0.08 ms/KB, chat.html\'s generatePage leg should fall from ~172 ms to ~' + Math.round(chatBuilt.length / 1024 * 0.08) + ' ms');
   /* ★ #346 review r2 MINOR-1: empty_detail.html DOES get a guard now — just no bundle
@@ -12536,7 +12544,7 @@ console.log('N-batch — static pins (N5 · N22 · N24 · N36 · N38 · N2a · N
   ok(!/images\/(?:apps-es|chats-es|wallet-es|explore-banner|backup|restore|step[1-4])\.svg'/.test(n45Sweep)
     && !/'(?:step[1-4]|restore|backup)\.svg'/.test(n45Sweep),
     'N45: no shipped reference still points at an SVG the PNG dial replaced — incl. the launch base+name concatenations the first sweep was blind to (re-review MINOR-2); contacts-es + join-community stay SVG (no PNG export exists)');
-  ok(/art: illoWelcome1,/.test(read('src/components/launch-shell.js')) && /illoRestore\(\{ className: 'c-launch__hero-illo' \}\)/.test(read('src/components/launch-shell.js')),   /* ★ S11 B re-base (#1262): the carousel + restore hero draw the INLINE set (behaviour: pins-s11/b-launch.mjs) */
+  ok(/const scenes = illoWelcomeLayer\(\);/.test(read('src/components/launch-shell.js')) && /illoRestore\(\{ className: 'c-launch__hero-illo' \}\)/.test(read('src/components/launch-shell.js')),   /* ★ S11 B re-base (#1262) → artbuild2 (ruling 2606): the one layer of scenes + the restore hero draw the INLINE art (behaviour: pins-s11/b-launch.mjs, pins-artbuild2/a-welcome.mjs) */
     'N45: the launch carousel + restore hero load the PNG canon at the SOURCE (the demo dom pin covers steps; restore had no reference pin at all — re-review MINOR-2)');
 }
 
@@ -13163,7 +13171,9 @@ console.log('#370/#371 — D-19b reverse-resolve · N48 amOwner · N49/N50 · R2
      (3) background + bubble colour + corners, (4) theme, (5) chat list + tips — in two columns on a wide desktop pane.
      The property this pin holds is unchanged: a card that has nothing to show is never appended (the canvas card exists
      only when this theme can paint more than one canvas), and the retired cards stay deleted. */
-  ok(/for \(const c of \[groundSec, c3, c4, c5\]\) if \(c\) right\.append\(c\);/.test(ss370) && /left\.append\(c1\);/.test(ss370)
+  /* ★ artbatch4 (ruling 2753 (4)) RE-BASE: four cards — (1) preview + text size + bubble colour + corners, (2) canvas + background,
+     (3) theme, (4) chat list. The property is the same: only a card with something to show is appended. */
+  ok(/for \(const c of \[c2, c4, c5\]\) if \(c\) right\.append\(c\);/.test(ss370) && /left\.append\(c1\);/.test(ss370)
     && !/body\.append\(sizeSec, styleSec, groundSec\)/.test(ss370)
     && ss370.includes("strings.patternStyle || 'Background'")
     && ss370.includes("strings.chatGround || 'Canvas'")
@@ -28480,7 +28490,7 @@ console.log('★★ Session O — the #46 loop over Sessions M + N');
        guard grows a term, which is how a pin ends up "fixed" by spelling. */
     ok(/let groundSec = null;/.test(ss)
       && /if \(groundsHere\.length > 1\) \{\s*groundSec = card\('c-settings-appearance__groundsec'\);/.test(ss)   /* ★ #1066: isLight left the guard (a dark gradient exists) · ★ #1080 F15: the guard counts the grounds THIS theme can paint (the green one is light-only) · ★ S17 C (#1334): the canvas card is a card() now */
-      && /for \(const c of \[groundSec, c3, c4, c5\]\) if \(c\) right\.append\(c\);/.test(ss)   /* ★ S17 C: appended only when it exists — the five-card layout */
+      && /const c2 = groundSec \|\| card\(''\);/.test(ss) && /for \(const c of \[c2, c4, c5\]\) if \(c\) right\.append\(c\);/.test(ss)   /* ★ artbatch4 (ruling 2753 (4)): the Canvas card also holds Background; without a Canvas row that card holds Background alone */   /* ★ S17 C: appended only when it exists — the five-card layout */
       && !/body\.append\(sizeSec, styleSec, groundSec\)/.test(ss),
       '★★ Session O ⑥: the Colour section is CREATED inside the isLight guard and appended only when it exists — the unconditional create+append shipped an empty section element into dark, and CSS cannot hide a card it has no way to distinguish. ⓘ #855 widened that guard to `isLight && CHAT_GROUNDS.length > 1`, so the row is absent in BOTH themes now; the create/append shape is what this asserts');
   }
@@ -35276,15 +35286,16 @@ console.log('#907: the history window counts visible messages');
     '★★ GATE 62 (a) ONE STYLE IS OFFERED — PATTERN_STYLES = ' + JSON.stringify(styles62)
     + '. Doodles and Live flow are retired; with the intensity dial already folded in (#774) the Background control renders None + Contours (★ #997; superseded: Data matrix), which is the toggle Damir asked for');
 
+  /* ★ artbatch2 (ruling 2682 (3), #2702) RE-BASE: every ladder admits 'dunes' too; a retired value still lands on contours. */
   /* (b) THE FALL-THROUGH, across all four readers. Each must resolve a retired value to
      'matrix' — the head script pre-paint, the live re-resolve, settings' readChatPrefs,
      and the generated stylesheet's :root default (which is what paints when an attribute
      is absent or names a block that no longer exists). */
   const headScript62 = (chat62.match(/<script>\(function\(\)\{var r=document\.documentElement\.style[\s\S]*?<\/script>/) || [''])[0];
   const readers62 = {
-    'chat.html head (pre-paint)': /if\(s!=='contours'&&s!=='rings'\)s='contours'/.test(headScript62),
-    'chat.html readPatternPrefs': /if \(s !== 'contours' && s !== 'rings'\) s = 'contours';/.test(stripCode(chat62)),
-    'settings.html readChatPrefs': /let patternStyle = 'contours';/.test(set62) && /if \(st === 'contours' \|\| st === 'rings'\) patternStyle = st;/.test(set62),
+    'chat.html head (pre-paint)': /if\(s!=='contours'&&s!=='rings'&&s!=='dunes'\)s='contours'/.test(headScript62),
+    'chat.html readPatternPrefs': /if \(s !== 'contours' && s !== 'rings' && s !== 'dunes'\) s = 'contours';/.test(stripCode(chat62)),
+    'settings.html readChatPrefs': /let patternStyle = 'contours';/.test(set62) && /if \(st === 'contours' \|\| st === 'rings' \|\| st === 'dunes'\) patternStyle = st;/.test(set62),
     'chat-pattern.css :root default': /--chat-pattern-uri: var\(--chat-pattern-uri-contours\);/.test(
       pat62.slice(pat62.indexOf(':root {'), pat62.indexOf('[data-chat-pattern='))),
   };
@@ -35681,8 +35692,8 @@ console.log('★ Session Y — contact details, the premium pass (#873/#875/#876
      && /\.c-chat-info__qa:hover \{ background: var\(--surface-card-hover\); \}/.test(css)
      && /\.c-chat-info__qa:active \{ background: var\(--surface-card-pressed\); \}/.test(css),
     '★ #876 (css): a tile is ≥ 64 tall, radius 12 on --surface-card, and hover/pressed read the NEW card pair (one visible step, the #870 property on the screen ramp)');
-  ok(!/--elevation-1/.test(css) && !/--radius-16/.test(css),
-    '★ #875 P3/P8 (css): no --elevation-1 and no radius-16 anywhere in the sheet — ONE radius (12) on the screen, no cards float');
+  ok(!/--elevation-1/.test(css) && (css.match(/--radius-16/g) || []).length === 1 && /\.c-chat-info__card, \.c-chat-info__qa \{[^}]*border-radius: var\(--radius-16\);/.test(css),
+    '★ #875 P3/P8 (css): no --elevation-1; ONE radius for the cards and the tiles: 16, the Account group (artbatch3, was 12)');
   /* ★ Session Z (#884 ⑤): re-based in BOTH halves — the hairline reads the ROLE
      `--outline-on-card` now (light neutral-200 / dark neutral-600), and NO neutral step is
      spelled on a hairline in this sheet any more (a step is right on one card only). */
@@ -39097,10 +39108,10 @@ console.log('★★ #1028+ — the overnight finalization');
          (was #1C1645 → #0D1030, gap #2A3165); the flat descendant paints the B Mist ground #07090B (was var(--chat-canvas-base)).
          ★ S17 C v3 RE-BASE (Damir 21:50): the dark Iris is FULL COVERAGE now (#1C1645 → #0D1030, no fade to the canvas) with its own
          ink, gap and flat bubble — the #1066 fade (#151B36 → #11142A → the canvas, gap #273259) is the superseded value */
-      ok(/:root\[data-theme='dark'\]\[data-chat-ground='gradient'\],\s*:root\[data-theme='dark'\] \[data-chat-ground='gradient'\] \{\s*--gradient-chat: linear-gradient\(160deg, #0E072E 0%, #05051E 100%\), var\(--chat-canvas-base\);\s*--chat-pattern-ink: #C8D0F7;\s*--chat-pattern-alpha-1: 0\.0909;\s*--surface-select-row-gap: #212756;\s*--surface-bubble-sent: #4A3AA8;/.test(tk66)   /* ★ photo1b (#1644 Calmer 1 RE-BASE): was #0E0433 → #050422 · ink #C6CFFD · gap #212659 · sent #4B31B7 (+ the own alpha line 0.0909) */
+      ok(/:root\[data-theme='dark'\]\[data-chat-ground='gradient'\],\s*:root\[data-theme='dark'\] \[data-chat-ground='gradient'\] \{\s*--gradient-chat: linear-gradient\(160deg, #090817 0%, #04040E 100%\), var\(--chat-canvas-base\);\s*--chat-pattern-ink: #C8D0F7;\s*--chat-pattern-alpha-1: 0\.0909;\s*--surface-select-row-gap: #1F2747;\s*--surface-bubble-sent: #4A38AB;/.test(tk66)   /* ★ artbatch4 (ruling 2753 (1)): #4B30B7 → #4A38AB */   /* ★ artbuild (ruling 2600): the sent bubble #4A3AA8 → #4B30B7 */   /* ★ photo1b (#1644 Calmer 1 RE-BASE): was #0E0433 → #050422 · ink #C6CFFD · gap #212659 · sent #4B31B7 (+ the own alpha line 0.0909) */
          /* ★ S17 C RE-BASE (#1334): the #1066 r2 dark "top stop" dot face is RETIRED — a 92 × 124 mini chat shows the whole ramp */
          && !/\.c-settings-appearance__dot-face\[data-chat-ground='gradient'\] \{/.test(stripCssComments(readFileSync(join(root, 'src/styles/components/settings-screens.css'), 'utf8')))
-         && /:root\[data-theme='dark'\] \[data-chat-ground='flat'\] \{\s*--gradient-chat: #0C0E10;\s*--surface-bubble-sent: #2D4D81;/.test(tk66)   /* ★ photo1b (#1644 RE-BASE): dark Mist ground #040607 → #0C0E10, sent #1A4A96 → #2D4D81 (Calmer 2) */   /* re-based by S20 R (#1377 D): #07090B → #040607; the Iris above #140C3B / #080928 gap #252B5F → #0E0433 / #050422 gap #212659 */   /* ★ S19 option B RE-BASE: the flat descendant = the B Mist ground #07090B (was var(--chat-canvas-base)). ★ S17 C v3: + the flat tile's own bubble (no other canvas's colour leaks into it) */
+         && /:root\[data-theme='dark'\] \[data-chat-ground='flat'\] \{\s*--gradient-chat: #0C0E10;\s*--surface-bubble-sent: #244B8D;/.test(tk66)   /* ★ artbatch4: #1C4A95 → #244B8D */   /* ★ artbuild: #2D4D81 → #1C4A95 */   /* ★ photo1b (#1644 RE-BASE): dark Mist ground #040607 → #0C0E10, sent #1A4A96 → #2D4D81 (Calmer 2) */   /* re-based by S20 R (#1377 D): #07090B → #040607; the Iris above #140C3B / #080928 gap #252B5F → #0E0433 / #050422 gap #212659 */   /* ★ S19 option B RE-BASE: the flat descendant = the B Mist ground #07090B (was var(--chat-canvas-base)). ★ S17 C v3: + the flat tile's own bubble (no other canvas's colour leaks into it) */
          && /:root:not\(\[data-theme='dark'\]\)\[data-chat-ground='gradient'\]/.test(tk66)
          /* #46 r1 (C MINOR-1): the notice card gets its edge back on the dark gradient; (C MINOR-3) the failed badge keeps the loud red */
          && !/:root\[data-theme='dark'\](?:\[data-chat-ground='gradient'\]| \[data-chat-ground='gradient'\]) \.c-sysnotice__card/.test(stripCssComments(readFileSync(join(root, 'src/styles/components/system-notice.css'), 'utf8')))   /* ★ #1354: the #1066 DARK hairline RETIRED with the neutral card (the light white-card rule stays) */
@@ -39454,6 +39465,7 @@ console.log('★★ #1028+ — the overnight finalization');
     const remapped = new Map([...remapBlock.matchAll(/(--[\w-]+): var\((--[\w-]+)\);/g)].map((m) => [m[1], m[2]]));
     const sheetDark = resolveTok('dark', '--surface-sheet');
     const ALLOW = {
+      '--nt-ground-hover': 'the hover of the address line on the ground of Chat info — never inside a sheet',   // artbatch3
       '--surface-sheet': 'the ground itself',
       '--surface-bubble-received': 'a chat bubble — never inside a sheet',
       '--surface-composer-pill': 'the composer — never inside a sheet',
@@ -40421,7 +40433,7 @@ console.log('#1080 — walk #1074–#1078 fix round');
     const ladder = /const CHAT_GROUND_IDS = \['flat', 'gradient', 'green', 'blue', 'aurora', 'dusk', 'ocean'\];/.test(stripCode(ch)) && /if \(CHAT_GROUND_IDS\.indexOf\(gr\) < 0\) gr = 'flat';/.test(stripCode(ch));
     const third = /if \(\['flat', 'gradient', 'green', 'blue', 'aurora', 'dusk', 'ocean'\]\.indexOf\(gr\) >= 0\) chatGround = gr;/.test(st);
     const lightRule = /:root:not\(\[data-theme='dark'\]\)\[data-chat-ground='green'\],\s*:root:not\(\[data-theme='dark'\]\) \[data-chat-ground='green'\]\s*\{/.test(tokensCss);
-    const darkRule = /:root\[data-theme='dark'\]\[data-chat-ground='green'\],\s*:root\[data-theme='dark'\] \[data-chat-ground='green'\]\s*\{[^}]*--gradient-chat: linear-gradient\(160deg, #071913 0%, #040C0A 100%\)/.test(tokensCss);   /* ★ photo1b (#1644 Calmer 2 RE-BASE): was #001A12 → #020D0A. Re-based by S20 R (#1377 D: was #05221A → #05130F) */   // ★ S8: now = the dark DG1 rule EXISTS · ★ S17 C v3 RE-BASE: full coverage · ★ S19 option B RE-BASE (Damir pick): L × 0.85 (was #0F2C23 → #0B1A16)
+    const darkRule = /:root\[data-theme='dark'\]\[data-chat-ground='green'\],\s*:root\[data-theme='dark'\] \[data-chat-ground='green'\]\s*\{[^}]*--gradient-chat: linear-gradient\(160deg, #09100D 0%, #040706 100%\)/.test(tokensCss);   /* ★ photo1b (#1644 Calmer 2 RE-BASE): was #001A12 → #020D0A. Re-based by S20 R (#1377 D: was #05221A → #05130F) */   // ★ S8: now = the dark DG1 rule EXISTS · ★ S17 C v3 RE-BASE: full coverage · ★ S19 option B RE-BASE (Damir pick): L × 0.85 (was #0F2C23 → #0B1A16)
     const extract = /groundGreenGradient: 'Meadow'/.test(rd8('scripts/extract-strings.mjs'));   // ★ S17 C RE-BASE
     /* behaviour (#46 r1): in DARK a stored 'green' shows TWO dots, none of them green, the flat one checked —
        and a tap on that flat dot still WRITES 'flat' (the stored light-only pick must stay reachable) */
@@ -42709,6 +42721,11 @@ await (await import(new URL('./pins-macshare/a-share.mjs', import.meta.url))).de
 await (await import(new URL('./pins-macsign/a-sign.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // Mac signing is opt-in: SpixiMacSign=dev, one group, one gate, one entitlement (packet P150)
 await (await import(new URL('./pins-macscan/a-scan.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // Mac: Scan QR with a native camera view; the text goes only to processQRResult (packet P151)
 await (await import(new URL('./pins-citools/a-csh-output.mjs', import.meta.url))).default({ ok, root, readFileSync, join });   // citools: run-csh.mjs EXECUTED with a stand-in dotnet: the whole test output through a slow pipe and above 2 MB, the exit codes; the annotation step of redesign-ci.yml run by bash over a red csh.log
+await (await import(new URL('./pins-artbuild2/a-welcome.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // artbuild2: the welcome screens — one layer, one measure, the swipe with its two ends, reduced motion
+for (const mod of ['a-format-bar', 'b-patterns', 'c-small']) await (await import(new URL('./pins-artbatch2/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // artbatch2 (#2701–#2703): the format bar follows the selection · Dunes and the dark pattern lines · the small pieces
+for (const mod of ['a-welcome-drag', 'b-look', 'c-glass']) await (await import(new URL('./pins-artbatch3/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // artbatch3: a finger drag of the welcome writes on the moving layers and the text track only · the flat tonal button · the update card under 360 px · the quiet container glass and Chat info in it
+await (await import(new URL('./pins-artbatch4/a-final.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // artbatch4: the seven ruled sent colours in dark · Chat appearance: the bubble controls in the preview card, Canvas and Background in one card, the pinned column fits the window
+for (const mod of ['a-member-sheet', 'b-older-anchor']) await (await import(new URL('./pins-fixb9/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // fixb9: the sheet of a row without a relation takes it from the member list (a contact gets no request button) · the reader's row keeps its place when older messages load, with and without scroll anchoring in the engine
 
 /* #334 — baseline-honest summary. A run whose failures are exactly the KNOWN set prints
  * BASELINE OK + exit 0. Any OTHER failure — or a known one ABSENT (a silent fix: update this

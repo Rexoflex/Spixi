@@ -84,7 +84,7 @@ if (typeof document !== 'undefined') {
 
 function focusables(el) {
   return [...el.querySelectorAll(
-    'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+    'button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
   )].filter((n) => !n.disabled && !n.hidden);
 }
 

@@ -10,6 +10,8 @@
  *       cloned outline no longer hangs past the bubble), keeps box-decoration-break: clone, padding 1px 6px, overflow-wrap anywhere.
  *   Layout is not measurable in jsdom: the Chromium sweep (390 px, dpr 2.6, 224 bubbles, both themes) is in the S20G B1 report —
  *   the chip's worst fragment end vs the bubble edge +2.75 → −5.17 px, the block scrollWidth = clientWidth.
+ * ★ artbuild (ruling 2600) RE-BASE of the LOOK only: the block has no start rule, padding 9 / 12 / 10 and radius 12; the chip's padding is 2px 6px 3px (a filled tile).
+ *   Every wrap clause ((2) pre-wrap + anywhere, no overflow; (3) break-spaces, clone, anywhere) is unchanged.
  * Deliberate breaks (S20G B1 report): tokens.css --outline-on-hero back to 0.45 → HERO · `.c-fmt-pre { white-space: pre }` →
  * BLOCK · `overflow-x: auto` put back on .c-fmt-pre → BLOCK · the chip's `white-space: break-spaces` deleted → CHIP. */
 import { b1Kit } from '../pins-s9/b1-kit.mjs';
@@ -45,18 +47,18 @@ export default async function (h) {
     /* (2) */
     const css = stripCssComments(readFileSync(join(root, 'Spixi/Resources/Raw/html/chat.html'), 'utf8'));
     const preRules = [...css.matchAll(/(^|\})\s*\.c-fmt-pre\s*\{([^}]*)\}/g)].map((m) => m[2]);
-    const startRule = preRules.some((b) => /border-inline-start:\s*3px solid var\(--fmt-rule\)/.test(b));
+    const noStartRule = /border-inline-start:\s*0/.test(preRules[preRules.length - 1] || '');   /* artbuild */
     got.block = pres.map((p) => p && { ws: C.win(p, 'white-space'), ow: C.win(p, 'overflow-wrap'), ox: C.win(p, 'overflow-x'), o: C.win(p, 'overflow'), osb: C.win(p, 'overscroll-behavior-x'), sbw: C.win(p, 'scrollbar-width'),
       pad: C.win(p, 'padding'), margin: C.win(p, 'margin'), radius: C.win(p, 'border-radius') });
-    r.block = startRule && got.block.every((b) => !!b && b.ws === 'pre-wrap' && b.ow === 'anywhere' && !b.ox && !b.o && !b.osb && !b.sbw
-      && b.pad === 'var(--spacing-8) var(--spacing-12)' && b.margin === 'var(--spacing-8) 0' && b.radius === 'var(--radius-8)');
+    r.block = noStartRule && got.block.every((b) => !!b && b.ws === 'pre-wrap' && b.ow === 'anywhere' && !b.ox && !b.o && !b.osb && !b.sbw
+      && b.pad === '9px 12px 10px' && b.margin === 'var(--spacing-8) 0' && b.radius === '12px');
     /* (3) */
     got.chip = chips.map((c) => c && { ws: C.win(c, 'white-space'), bdb: C.win(c, 'box-decoration-break'), pad: C.win(c, 'padding'), ow: C.win(c, 'overflow-wrap') });
-    r.chip = got.chip.every((c) => !!c && c.ws === 'break-spaces' && c.bdb === 'clone' && c.pad === '1px 6px' && c.ow === 'anywhere');
+    r.chip = got.chip.every((c) => !!c && c.ws === 'break-spaces' && c.bdb === 'clone' && c.pad === '2px 6px 3px' && c.ow === 'anywhere');
     r.noErr = K.noErr(s.errs);
   } catch (e) { r.err = e.message + ' ' + (e.stack || '').split('\n')[1]; }
   finally { if (s) s.W.close(); }
   ok(Object.values(r).every((v) => v === true),
-    '★ S20G F-5 + Q-4 (#1413 ①): the sent code rule --outline-on-hero is white at 0.30 (was 0.45) and only the code chip / block read it; the ``` block WRAPS on both sides (pre-wrap + overflow-wrap anywhere, no sideways scroll left) with its 3 px start rule, padding, margin and radius kept; the chip wraps with white-space: break-spaces (box-decoration-break clone, 1px 6px kept) — '
+    '★ S20G F-5 + Q-4 (#1413 ①): the sent code rule --outline-on-hero is white at 0.30 (was 0.45) and only the code chip / block read it; the ``` block WRAPS on both sides (pre-wrap + overflow-wrap anywhere, no sideways scroll left) as a panel (artbuild: no start rule, 9 / 12 / 10, radius 12), its margin kept; the chip wraps with white-space: break-spaces (box-decoration-break clone, artbuild 2px 6px 3px) — '
     + JSON.stringify({ r, got }));
 }

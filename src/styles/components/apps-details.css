@@ -285,3 +285,11 @@
 .c-app-install__src {
   margin: 0; font-size: var(--font-size-body-sm); color: var(--text-neutral-02); word-break: break-all;
 }
+
+/* ART PACK: begin */
+/* ── the glass of the Account groups, half strength ── */
+.c-app-details__url {
+  background: radial-gradient(420px 190px at 0 0, var(--nt-half-a), transparent), radial-gradient(400px 190px at 100% 100%, var(--nt-half-b), transparent), var(--nt-surface);
+  box-shadow: inset 0 1px 0 var(--nt-top), var(--nt-shadow);
+}
+/* ART PACK: end */

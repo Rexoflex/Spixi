@@ -170,3 +170,15 @@
   font-weight: var(--font-weight-semibold);
   cursor: pointer;
 }
+
+/* ART PACK: begin */
+/* ── the glass of the Account groups, half strength ── */
+.c-apps-add__method, .c-apps-add__field {
+  background: radial-gradient(420px 190px at 0 0, var(--nt-half-a), transparent), radial-gradient(400px 190px at 100% 100%, var(--nt-half-b), transparent), var(--nt-surface);
+  box-shadow: inset 0 1px 0 var(--nt-top), var(--nt-shadow);
+}
+.c-apps-add__method { --_lift: var(--nt-shadow); box-shadow: inset 0 1px 0 var(--nt-top), var(--_lift); }   /* the lift under the pointer stays */
+/* a tile keeps its answer: the pointer and the press paint the plain card colour */
+@media (hover: hover) and (pointer: fine) { .c-apps-add__method:hover { background: var(--surface-card-hover); } }
+.c-apps-add__method:active { background: var(--surface-card-pressed); }
+/* ART PACK: end */

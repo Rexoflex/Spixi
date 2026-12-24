@@ -8,7 +8,10 @@
  *     value-identical to the #1358 picture in both themes), a camera badge on the photo and an action label that is
  *     itself the pick; after the C# photo push (loadGroupAvatar) the badge is a pencil and both say "Change group photo";
  *   · the blind disc wears --disc-hub-8; the blind switch's border is --outline-neutral-02; the screen sits on the
- *     settings ground with settings cards, and the body + footer cap at --layout-pane-content-max.
+ *     settings ground with the glass cards of the Account groups (★ artbuild; was the flat settings cards), and the body + footer cap at --layout-pane-content-max.
+ *   · ★ artbuild (add-on N3): the edge of a switch that is OFF holds ≥ 3 : 1 on the surface of the card AND on its two corner tints, both themes.
+ *     LIMIT: edgeRules reads the rule's text in the built index.html and settings.html, not the winner on the element. Breaks run: the dark edge
+ *     #3a3f4a → edgeDark; the N1 rule off → the ground clause; the pending hero back in the N1 rule → the pending clause.
  * Rule-resolved = the winning declaration among the stylesheet rules that match the element (jsdom has no layout).
  * Deliberate breaks (S18 C report): `createBtn.disabled = list.length === 0` → the bug-fix clause; the rule line appended
  * to the body instead of the card → the bug-fix clause; groupNeedsTwo/LimitNote swapped → the cap clause; no face
@@ -151,11 +154,26 @@ export default async function (h) {
     /* —— the blind disc + the switch —— */
     const disc = g.querySelector('.c-contacts-group__blind .c-disc');
     r.disc.hub8 = !!disc && declared(disc, 'background') === 'var(--disc-hub-8)';
+    /* ★ artbuild (ruling 2600), the add-on: a switch that is off has an edge of 3 : 1 on the card (--switch-edge-off), here and on the settings switch */
+    const hexOf = (v) => { const m = /^#([0-9a-f]{6})$/i.exec(String(v).trim()); return m ? [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)) : null; };
+    const lumOf = (c) => { const f = (x) => { x /= 255; return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+    const edge = {};
+    for (const theme of ['light', 'dark']) {
+      if (theme === 'dark') d.documentElement.setAttribute('data-theme', 'dark'); else d.documentElement.removeAttribute('data-theme');
+      const e = hexOf(resolve(W, disc, 'var(--switch-edge-off)')), grounds = ['--nt-surface', '--nt-half-a', '--nt-half-b'].map((t) => hexOf(resolve(W, disc, 'var(' + t + ')')));
+      edge[theme] = !!e && grounds.every((k) => { if (!k) return false; const [a, b] = [lumOf(e), lumOf(k)].sort((x, y) => y - x); return (a + 0.05) / (b + 0.05) >= 3; });
+    }
+    d.documentElement.removeAttribute('data-theme');
+    r.disc.edgeLight = edge.light; r.disc.edgeDark = edge.dark;
+    r.disc.edgeRules = [['index.html', 'c-contacts-group__switch'], ['settings.html', 'c-settings__switch']].every(([f, c]) => new RegExp('\\.' + c + ":not\\(\\[aria-checked='true'\\]\\) ?\\{ ?border-color: ?var\\(--switch-edge-off\\)").test(readFileSync(join(root, 'Spixi/Resources/Raw/html', f), 'utf8')));
     r.disc.switchBorder = /var\(--outline-neutral-02\)/.test(declared(g.querySelector('.c-contacts-group__switch'), 'border'));
     /* —— ground, cards, the 640 column —— */
     r.ground.screen = declared(g, 'background') === 'var(--surface-settings-ground)'
       && declared(g.querySelector('.c-contacts__footer'), 'background') === 'var(--surface-settings-ground)';
-    r.ground.cards = [hero, P.card, g.querySelector('.c-contacts-group__blind').parentElement].every((x) => declared(x, 'background') === 'var(--surface-settings-card)');
+    r.ground.cards = [hero, P.card, g.querySelector('.c-contacts-group__blind').parentElement].every((x) => { const v = declared(x, 'background'); return /var\(--nt-half-a\)/.test(v) && /var\(--nt-half-b\)/.test(v) && /,\s*var\(--nt-surface\)$/.test(v); });   // ★ artbuild (ruling 2600), the add-on: the glass of the Account groups (was the flat --surface-settings-card)
+    /* ★ artbuild: Contact details does NOT change (Damir, two times): the hero of a pending profile shares the class and stays the flat card */
+    const pend = d.createElement('div'); pend.className = 'c-contacts__group c-contacts-pending__hero'; d.body.append(pend);
+    r.ground.pendingFlat = declared(pend, 'background') === 'var(--surface-card)'; pend.remove();
     /* re-based in S18 merge (wide-frame measure): the body caps its CARDS (max-width + auto margins), the footer by padding */
     r.ground.column = /max\(var\(--spacing-16\),\s*calc\(\(100% - var\(--layout-pane-content-max\)\) \/ 2\)\)/.test(declared(g.querySelector('.c-contacts__footer'), 'padding-inline'))
       && [...g.querySelectorAll('.c-contacts-group__body > .c-contacts__group')].every((x) => /var\(--layout-pane-content-max\)/.test(declared(x, 'max-width')) && /auto/.test(declared(x, 'margin-inline')));
@@ -217,7 +235,7 @@ export default async function (h) {
   ok(all(r.band),
     '★★ #1361 tokens first: the hero band (the hero\'s first child, aria-hidden) and the address card\'s .c-addr-sheet__band both declare var(--identity-band), and that token resolves VALUE-IDENTICAL to the #1358 picture in light AND dark — ' + JSON.stringify(r.band));
   ok(all(r.disc),
-    '★ #1361: the blind disc wears the hub violet (rule-resolved var(--disc-hub-8)) and the blind switch\'s border is --outline-neutral-02 (the settings switch; the local copy had drifted to -01, the card colour in dark) — ' + JSON.stringify(r.disc));
+    '★ #1361: the blind disc wears the hub violet (rule-resolved var(--disc-hub-8)) and the blind switch\'s border is --outline-neutral-02 (the settings switch; the local copy had drifted to -01, the card colour in dark); OFF it wears --switch-edge-off, ≥ 3 : 1 on the card and its corner tints in both themes, as the settings switch (artbuild) — ' + JSON.stringify(r.disc));
   ok(all(r.ground),
-    '★ #1361: the group screen and its footer sit on --surface-settings-ground, the hero / members / blind cards are --surface-settings-card, and the body + footer column caps at --layout-pane-content-max, centred (#1362) — ' + JSON.stringify(r.ground));
+    '★ #1361: the group screen and its footer sit on --surface-settings-ground, the hero / members / blind cards are the glass of the Account groups (artbuild; was --surface-settings-card), the hero of a pending contact on Contact details stays the flat card, and the body + footer column caps at --layout-pane-content-max, centred (#1362) — ' + JSON.stringify(r.ground));
 }

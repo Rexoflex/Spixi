@@ -971,3 +971,20 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
    shared disc shade; the glyph stays white (the disc grammar) */
 .c-disc[data-dd-tile='history'] { --disc-grad: var(--dd-tile-history); }
 .c-disc[data-dd-tile='downloads'] { --disc-grad: var(--dd-tile-downloads); }
+
+/* ART PACK: begin */
+/* ── the row groups of Account and its screens: the glass of the hint cards, half strength ── */
+/* ── the row groups of Account and of its subscreens: the glass of the tip card (light: white with one soft light at the top left; dark: a faint light at two
+   corners), a light top edge, a soft shadow. The lights have a fixed size, so a short and a tall card look the same. ── */
+:root :is(.c-settings__group:not(.c-settings-about__hero), .c-settings-privacy .c-settings__section, .c-settings-appearance .c-settings__section.c-settings-appearance__card, .c-settings-contrib__card,
+  .c-settings-dl__sum, .c-settings-dl__files, .c-settings-backup__hero, .c-settings-backup__inside-tile) {
+  --surface-settings-card: var(--nt-surface);
+  background: radial-gradient(420px 190px at 0 0, var(--nt-half-a), transparent), radial-gradient(400px 190px at 100% 100%, var(--nt-half-b), transparent), var(--nt-surface);
+  box-shadow: inset 0 1px 0 var(--nt-top), var(--nt-shadow);
+}
+/* air above the label of the next group: 12 → 24 px, so the label belongs to the card below it */
+.c-settings__groupwrap:not(:first-child) > .c-settings__label:first-child, .c-settings__group + .c-settings__label { margin-block-start: var(--spacing-12); }
+/* ART PACK: end */
+
+/* ★ ART PACK ADD-ON N3: a switch that is off has a clear edge */
+.c-settings__switch:not([aria-checked='true']) { border-color: var(--switch-edge-off); }

@@ -23,7 +23,7 @@
  */
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
-import { illustrationFor } from './illustrations.js';   // ★ S11 B (#1262)
+import { illustrationFor, illoBackup, illoBackupSheet } from './illustrations.js';   // ★ S11 B (#1262)
 import { createButton } from './button.js';
 import { createSheet, openSheet, closeSheet } from './sheet.js';
 
@@ -37,7 +37,8 @@ export function showBackupNudge({ host, illustration = '', onBackup, onDismiss, 
   disc.append(icon('shield-lock'));
 
   let art = null;
-  const inlineArt = illustrationFor(illustration);
+  const named = illustrationFor(illustration);
+  const inlineArt = named === illoBackup ? illoBackupSheet : named;   // the sheet's own picture; the Backup screen keeps `backup`
   if (inlineArt) {
     /* ★ S11 B (#1262): the approved backup art (round 3) INLINE — ★ S11 A2 (#1263): the shells pass its
        NAME ('backup'). Decorative, nothing to load, so the disc stays the art-less default only. */

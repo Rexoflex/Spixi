@@ -1119,5 +1119,8 @@
   "momentAddrHelpBody": "Spixi nutzt keine Telefonnummern. Man fügt dich über deine Ixian-Adresse hinzu. Teile sie oder lass deinen QR-Code scannen. Du findest sie unter „Meine Adresse“.",
   "qrAmountUnread": "Der Betrag dieses QR-Codes konnte nicht gelesen werden. Gib den Betrag selbst ein.",
   "addAgainLine": "Nutze das, wenn Nachrichten mit {name} nicht ankommen.",
-  "openFailedLine": "Eine Nachricht konnte nicht geöffnet werden."
+  "openFailedLine": "Eine Nachricht konnte nicht geöffnet werden.",
+  "slide2Title4": "Verschlüsselte Chats.",
+  "slide2Copy3": "Post-Quanten-verschlüsselt auf deinem Gerät und Peer-to-Peer gesendet.",
+  "patternDunes": "Dünen"
 }

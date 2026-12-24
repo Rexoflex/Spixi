@@ -1054,6 +1054,51 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #2654 | The readiness rows of the walks up to WALK 2603, "Where we are now", the § 7 line. |
 | #2655 | The review. |
 
+### The art, a test build (`artbuild`, 2026-12-21, #2631–#2638, L419–L420, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #2631 | The art pack as a test build on `work/artbuild` (ruling 2600); in force when Damir merges. |
+| #2632 | The family tile and the glass cards (then against #560, #1360, #1361, #1379); a switch that is off has an edge. |
+| #2633 | One received bubble on every dark canvas, more colour in the sent one; Aurora violet, Spixi indigo (then against #1334, #1403, #1644). |
+| #2634 | The short code is a filled tile, the code block a panel (then against #1409). |
+| #2635 | The recording bar wears the sent colour (then against #1239 R1); the stopped time is white. |
+| #2636 | The page size limits: `index.html` 700 KB, `chat.html` 1,009 KB. |
+| #2637 | The pins follow the look: two rows retired, three new. |
+| #2638 | The banner, the cards above the search on the phone, the walk sheet (24 cards). |
+
+### The new art and the welcome, a test build (`artbuild2`, 2026-12-22, #2661–#2668, L423–L424, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #2661 | The welcome = one static layer behind four text slides; `fitWelcome` is its only measure; no switch on the test branch. |
+| #2662 | The new pictures and their rule (no cheeks, no hearts, no peek at a payment, a backup or a permission); one size for all sheets; the tonal button. |
+| #2663 | The reminder's own picture, two How-to pictures, the AI greeting; the new title of slide 2 waits for its translations. |
+| #2664 | Picks against #1357, #1290 and the S11 entrance per slide. |
+| #2665 | The update card: the text keeps clear of the peek, the picture keeps its size. |
+| #2666 | The page size limits: `index.html` 714 KB, `chat.html` 1,011 KB. |
+| #2667 | The pins: one new module, one row retired. |
+| #2668 | The walk sheet is a draft (33 cards); batch 2 makes the final page. |
+
+### Art batch 2, a test build (`artbatch2`, 2026-12-22, #2701–#2707, L425–L426, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #2701 | The format bar opens on a selection; a row of the composer: under the field on a phone, above it on desktop; no switch on the test branch. |
+| #2702 | Dunes, a third background, not the default; Contours and Waves in the canvas colours in dark; the bubble numbers. |
+| #2703 | The small pieces: names, links, file names, Send and Receive, the tips, slide 2, no stars. |
+| #2704 | Picks that replace #1378, #1334, #1001, #244, #136, #560, #2638, #2664. |
+| #2705 | The page size limits: `index.html` 715 KB, `chat.html` 1,015 KB. |
+| #2706 | The pins: three new modules, none retired. |
+| #2707 | The final walk sheet of the art train (43 cards). |
+
+### Art batch 3, a test build (`artbatch3`, 2026-12-22, #2721–#2726, L427–L428, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #2721 | His picks: the flat tonal button, the weaker glass, the darker received bubble, the dark grounds with less colour (the bubble numbers), the update card under 360 px. |
+| #2722 | Chat info in the glass of Account; what stays in the old look. |
+| #2723 | Welcome slide 2: "Encrypted chats." in 14 languages (`slide2Title4`). |
+| #2724 | The welcome swipe: the mechanism, the fix, the numbers of the A52s, what the switch batch must know. |
+| #2725 | Picks that replace #2662, #2632, #2633, #1644, #2702, #2703, #2665, #875; two notes that are not built. |
+| #2726 | The pins: three new modules, none retired. |
+
 ### Docs batch 6 (`docsb6`, 2026-12-22, #2741–#2744, L429, no packet) — the additions to the backend engineer's pack
 | # | Rule |
 |---|---|
@@ -1061,6 +1106,22 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #2742 🟡 | TL-S1PROOF is DONE; the gate line of `Utils.openExternal` and P132 stay OPEN: W-8 and W-9 are P on Damir's word only. |
 | #2743 | Three rules for walk pages in the template (log of that run, clipboard, wipe line). |
 | #2744 | The review. |
+
+### Art batch 4, the last branch of the art train (`artbatch4`, 2026-12-23, #2771–#2774, L431, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #2771 | The sent bubble in dark: chroma × 0.88 on the seven canvases (then against #2633); the sent cards of Aurora and Spixi follow, five stay. |
+| #2772 | Chat appearance: the bubble colour and the corners in the preview card, Canvas and Background in one card; the height rule of the pinned column. |
+| #2773 | No switch for the new welcome and the format bar on a selection (ruling 2754; #2661, #2701, #2724 say what a switch would need). |
+| #2774 | The pins: one new module, none retired. |
+
+### Fix batch 9 (`fixb9`, 2026-12-23, #2786–#2789, L433, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #2786 | The member sheet: the relation of the row, else of the member list; a contact gets no request button; bot rooms stay as they were. |
+| #2787 | The older messages: the reader's row is put back by its rectangle, never by the height difference (−56 → 0 px in Chromium). |
+| #2788 | The pins: two new modules, 10 breaks, none retired. |
+| #2789 | `work/fixb9` is the train branch: `artbatch4` and pull request 53 are merged in; ONE pull request (replaces that clause of #2773). |
 
 ### Tooling: the gate cards, the Windows zip (`toolsgate`, 2026-12-23, #2801–#2803, L435, no packet)
 | # | Rule |

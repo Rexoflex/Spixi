@@ -24,8 +24,8 @@
  * window-pagehide scrub also lands on createLockScreen (lock-shell.js).
  *
  * PREMIUM REWORK (Damir demo pass 2026-07-06): single full-bleed screen —
- * 4-slide autoplay carousel (LEGACY step1–4 copy; ★ S11 B #1262: the art is the
- * inline illustration set, dark set) over always-pinned
+ * 4-slide autoplay carousel (the text) in front of ONE layer of drawn scenes
+ * (illustrations.js welcomeLayer) over always-pinned
  * CTAs · the language pill reuses the settings sheet (settingsOptionSheet
  * #148⑥ flags — ONE picker grammar app-wide; the appearance pill left with
  * N72) · terms = fine print; the first Create/Restore
@@ -78,7 +78,7 @@ import { settingsOptionSheet, languageNote } from './settings-shell.js';
 import { LANGUAGES, createFlag } from './flags.js';
 import { slideSubscreenIn, slideSubscreenOut, settleSubscreenSlide } from './subscreen-slide.js';
 import { LEGAL_DOCS } from './legal-docs.js';   // ★ #733: GENERATED from docs/legal at build time — the full documents
-import { illoWelcome1, illoWelcome2, illoWelcome3, illoWelcome4, illoRestore } from './illustrations.js';   // ★ S11 B (#1262): the approved set, inline
+import { illoWelcomeLayer, illoRestore } from './illustrations.js';   // ★ S11 B (#1262): the approved set, inline; the welcome's own layer
 
 const launchState = new WeakMap(); // el → st
 
@@ -114,6 +114,7 @@ function show(st, view, silent) {
   const prev = st.view;
   st.view = view;
   st.root.dataset.view = view;
+  if (changed && prev === 'welcome') { try { if (st.leaveWelcome) st.leaveWelcome(); } catch { /* decoration only — never block the switch */ } }
   const reveal = () => { for (const [name, node] of Object.entries(st.views)) node.hidden = name !== view; };
   /* ★ Session H (walk row 31): create / restore SLIDE over welcome and slide back off it,
      on the shared in-shell grammar (subscreen-slide.js — desktop and reduced-motion get
@@ -381,7 +382,7 @@ function ringBoxes(st) {
     r.selectNodeContents(n);
     for (const q of r.getClientRects ? r.getClientRects() : []) boxes.push(q);
   }
-  root.querySelectorAll('button, input, .c-launch__field, .c-launch__tag, .c-launch__banner, .c-launch__photo, .c-launch__hero-illo, .c-launch__logo, .c-launch__progress, .c-launch__pill')
+  root.querySelectorAll('button, input, .c-launch__field, .c-launch__tag, .c-launch__banner, .c-launch__photo, .c-launch__hero-illo, .c-launch__progress, .c-launch__pill')
     .forEach((e) => { if (shown(e)) boxes.push(e.getBoundingClientRect()); });
   return boxes.map((q) => ({ left: q.left, top: q.top, right: q.right, bottom: q.bottom, width: q.width, height: q.height }));
 }
@@ -417,7 +418,7 @@ function guardRings(st) {
    (view, width, fonts) and the anchor follows the current room height without a re-measure. Create on step 1
    with no cache reads step 2 OUT OF FLOW (absolute + visibility hidden on its fields / footer, one synchronous
    read, no paint between) — step 1, with the focused nickname, is never hidden. Written as --launch-card-top on
-   the view (launch.html: the first grid row); an unchanged room does nothing (the fitArt key grammar). */
+   the view (launch.html: the first grid row); an unchanged room does nothing (the fitWelcome key grammar). */
 const twoColumn = () => onDesktop() && typeof matchMedia === 'function' && matchMedia('(min-width: 900px)').matches;
 const isShown = (e, top) => { for (let x = e; x && x !== top; x = x.parentElement) if (x.hidden) return false; return true; };
 function quietPx(e) {
@@ -473,7 +474,7 @@ function fitCard(st) {
 function guardRingsSoon(st) {
   const run = () => {
     try { fitCard(st); } catch { /* layout only */ }   // ★ S20F W-7: before the rings read the boxes
-    try { if (st.fitArt) st.fitArt(); } catch { /* art fit only */ }   // ★ #46 r2: the art first — the rings guard reads the result
+    try { if (st.fitWelcome) st.fitWelcome(); } catch { /* the welcome's measure only */ }
     try { guardRings(st); } catch { /* decoration only — never block a switch */ }
   };
   if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run);
@@ -625,13 +626,24 @@ function buildWelcome(st) {
   top.append(lang);
   v.append(top);
 
-  const logo = document.createElement('span');
-  logo.className = 'c-launch__logo';             // bare glowing glyph (#160, no disc)
-  logo.setAttribute('aria-hidden', 'true');
-  logo.append(icon('logo', { size: 44 }));
-  v.append(logo);
+  /* THE SCENES — one layer behind the view: the sky, the land, the two peeks, the things
+     (illustrations.js welcomeLayer, static). It follows the slide and the finger by --p (0 … 3); fitWelcome sets its
+     scale and its place. No logo here: the peek is the drop of the logo. */
+  const scenes = illoWelcomeLayer();
+  v.prepend(scenes);
+  /* At rest --p holds the slide and the sheet moves the layers. --p is inherited, so one write of it makes the engine
+     work out the style of the whole drawing again (654 elements) and paint it again: a drag never writes it. The
+     finger moves the few layers directly; the sheet has them back at the release. */
+  const layers = [...scenes.querySelectorAll('.wl-m')];
+  const moveScenes = (p) => {
+    for (const el of layers) el.style.transform = '';
+    scenes.style.setProperty('--p', String(p));
+  };
+  const dragScenes = (p) => {
+    for (const el of layers) el.style.transform = 'translate3d(calc(var(--w) * ' + -p * (el.style.getPropertyValue('--f') || 1) + '), 0, 0)';
+  };
 
-  // — carousel: the SHIPPED legacy tour (step1–4 art + en-us copy verbatim);
+  // — carousel: the text of the four slides;
   //   swipe + dots + arrows + gentle autoplay —
   const car = document.createElement('div');
   car.className = 'c-launch__carousel';
@@ -639,25 +651,18 @@ function buildWelcome(st) {
   track.className = 'c-launch__track';
   car.append(track);
 
-  /* ★ S11 B (#1262): the four slides draw the APPROVED illustration set INLINE (Default
-     tiles: W1 round 3 · W2 round 1 · W3 round 3 · W4 round 1). The step1–4 PNGs and the
-     `illustrationBase` option are gone — the art is in the bundle, so there is no file to
-     miss and no error rung. The launch subtree is pinned dark, so --il-* resolve dark. */
   const defs = [
     {
-      /* ★ S20F W-5 (#1425): the new order — slide 1 = the nickname promise with the ID-card art (was slide 2) */
-      art: illoWelcome2,
+      /* ★ S20F W-5 (#1425): the new order — slide 1 = the nickname promise (was slide 2) */
       title: strings.slide1Title2 || 'Private chat. No phone number.',
       copy: strings.slide1Copy3 || 'Sign up with a nickname. No email, no ID, nothing personal.',
     },
     {
       /* ★ #1425: "post-quantum" supersedes #702 for the welcome only (the rsa2 gap is recorded); no server line (#703) */
-      art: illoWelcome1,
-      title: strings.slide2Title2 || 'Private by design.',
-      copy: strings.slide2Copy2 || 'Post-quantum encrypted on your device and sent peer to peer. Only the person you write to can read it.',
+      title: strings.slide2Title4 || 'Encrypted chats.',
+      copy: strings.slide2Copy3 || 'Post-quantum encrypted on your device and sent peer to peer.',
     },
     {
-      art: illoWelcome3,
       /* ★ ON-1 Part D (store wording rule): say IXI, never "money", and promise no
          "instant". The English source changed under the SAME keys — every locale is
          re-translated through the pipeline (strings/T.json: RETRANSLATE). */
@@ -665,7 +670,6 @@ function buildWelcome(st) {
       copy: strings.slide3Copy || 'A private IXI wallet lives inside every chat. Send and request IXI in a tap.',
     },
     {
-      art: illoWelcome4,
       title: strings.slide4Title3 || 'Play together.',
       copy: strings.slide4Copy3 || 'Mini apps like Blitz Chess open right in your chats.',
     },
@@ -675,10 +679,6 @@ function buildWelcome(st) {
     slide.className = 'c-launch__slide';
     slide.setAttribute('role', 'group');
     slide.setAttribute('aria-label', (i + 1) + ' / ' + defs.length);
-    // decorative (aria-hidden + focusable=false) — the copy carries meaning. Its entrance
-    // waits while the slide is aria-hidden (launch-shell.css), so each slide plays it ONCE
-    // when it first comes into view, then holds.
-    slide.append(s.art({ className: 'c-launch__illo-img' }));
     const h = document.createElement('h1');
     h.className = 'c-launch__slide-title';
     h.textContent = s.title;
@@ -727,6 +727,8 @@ function buildWelcome(st) {
       movingT = setTimeout(stopMoving, 600);       // completes-never backstop (#326): > --duration-300
     }
     track.style.transform = tf;
+    moveScenes(st.slide);
+    scenes.dataset.slide = String(st.slide);
     slides.forEach((s, k) => s.setAttribute('aria-hidden', String(k !== st.slide)));
     dotBtns.forEach((b, k) => {
       b.setAttribute('aria-selected', String(k === st.slide));
@@ -743,7 +745,7 @@ function buildWelcome(st) {
   const AUTO_MS = 7000, RESUME_MS = 15000;      // ★ S20F W-5 (#1425): 5 s → 7 s (reading time) · ★ S20G F-2: the idle pause
   const tick = () => {
     if (!v.isConnected) { stopAuto(); return; }
-    if (st.view === 'welcome') go((st.slide + 1) % defs.length);
+    if (st.view === 'welcome' && !drag) go((st.slide + 1) % defs.length);
   };
   const runAuto = () => { clearInterval(autoTimer); autoTimer = setInterval(tick, AUTO_MS); };
   const stopAuto = () => { autoOn = false; clearInterval(autoTimer); autoTimer = null; clearTimeout(resumeT); resumeT = 0; };
@@ -782,91 +784,104 @@ function buildWelcome(st) {
   st.stopAuto = stopAuto;
   st.els.carousel = car;
 
-  /* ★ #46 r2 (M2, Damir 22:4x: "the slide ART shrinks on short screens"): the title and the
-     copy never clip — the art is the flexible part. CSS lets it shrink (flex-shrink, square
-     aspect kept, launch-shell.css); below a floor it would only be a smudge, so a slide whose
-     room for art is under ART_FLOOR px drops its art (data-art-off) and gives the text the
-     space. Measured per slide from the TEXT heights alone, so the decision does not depend
-     on the art's own state (no flip-flop). Layout-blind hosts (height 0) leave it alone. */
-  const ART_FLOOR = 72;                          // sanctioned: px — under this the art is noise
-  /* ★ #46 r3 (MINOR-B): ONE art size for the whole carousel — the smallest room any slide
-     has — so the title does not jump as autoplay pages; and when that smallest room is under
-     the floor, EVERY slide drops its art (not just the tight ones). The size rides
-     --launch-art-room on the carousel (launch-shell.css caps the art height with it). */
-  /* ★ #46 r4 → ★ r5 (M1): the LOGO and the welcome spacing are part of the room too. ONE
-     decision per fit, measured synchronously (no frame paints between the trial states), and
-     MONOTONIC in the window height — a shorter welcome never shows more than a taller one,
-     with the art weighing more than the logo ({art + logo} > {art} > {logo} > {}):
-       L0 + art   — the art fits at its floor with the logo;
-       L1 + art   — it fits only without the logo (data-compact="1": logo hidden, spacing
-                    tighter) — L1 is used ONLY when it keeps the art (1280 × 560 keeps its art);
-       L0 − art   — the art does not fit either way, but the text fits WITH the logo;
-       L2 − art   — even that does not fit: the tightest welcome (data-compact="2": smaller
-                    paddings, the pill caption folds, 44 px buttons, a wider copy column).
-                    Never art at L2 — it would come back below a height that had dropped it.
-     Limits (recorded in DECISIONS, not fixed): the text can still clip on a landscape phone
-     at 568 × 320 / 640 × 280 and under a large text zoom — L2 is the floor of this ladder.
-     ★ r5 (NIT) → ★ r6 (MAJOR, structural): a fit whose INPUTS did not change does nothing
-     (no trial layouts, no attribute writes). The input is the ROOM itself, not its causes:
-     the carousel box at the level it was decided for (it takes every pixel the welcome
-     column has left — an inset push, a version / legal line, the window, the padding of a
-     level all show up there), the column width, and the font state. r5 keyed the welcome
-     box and missed the safe-area PADDING inside it (C# inset pushes after the first fit).
-     The carousel is observed again (the fit still runs in the next frame — no RO loop); a
-     fit that changed the level re-reads its own result, finds the same key and stops. */
+  /* THE ONE MEASURE of the welcome (no other function measures this view, and this one measures no other view).
+     The title stands on ONE line for the four slides: --wl-room on the carousel = the room above the longest text; the
+     scenes stand on that line (--ty) and fill the space up to the language control (--k = px of one scene unit, --w =
+     the width of the stage). The ladder is MONOTONIC in the window height down to 480 px, decided from the text
+     heights alone:
+       L0 + scene — the room is at least SCENE_FLOOR;
+       L1 + scene — it is so only with the tighter spacing (data-compact="1");
+       L0 − scene — it is not so either way, but the text fits: the sky and the land only (data-bare);
+       L2 − scene — even that does not fit: the tightest welcome (data-compact="2").
+     Under 480 px high (a phone in landscape, a low window) there is never room above the title: the two peeks stand
+     beside the text (data-land). A fit whose inputs did not move writes nothing: the key is the ROOM itself (the carousel takes every
+     pixel that the column has left: an inset push, a longer legal line, the window), the box and the font state. */
+  const SCENE_FLOOR = 72;                        // sanctioned: px — under this the scene is noise
   let fitKey = '';
-  const roomKey = () => [v.dataset.compact || '0', v.clientWidth, car.clientWidth, car.clientHeight,
+  const roomKey = () => [v.dataset.compact || '0', v.clientWidth, v.clientHeight, car.clientWidth, car.clientHeight,
     (typeof document !== 'undefined' && document.fonts) ? document.fonts.status : ''].join('|');
-  st.fitArt = () => {
-    const measure = () => {
-      let minRoom = Infinity, minText = Infinity;
-      for (const sl of slides) {
-        const h = sl.clientHeight;
-        if (!sl.clientWidth) return null;          // layout-blind host (or not laid out yet): leave it alone — a 0 px TALL slide is real (a squeezed window)
-        const cs = getComputedStyle(sl);
-        const gap = parseFloat(cs.rowGap || cs.gap) || 0;
-        const pad = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
-        let text = 0;
-        for (const t of sl.querySelectorAll('.c-launch__slide-title, .c-launch__slide-copy')) text += t.getBoundingClientRect().height;
-        const art = sl.querySelector('.c-launch__illo-img');
-        const artMargin = art ? (parseFloat(getComputedStyle(art).marginBottom) || 0) : 0;
-        minRoom = Math.min(minRoom, h - pad - text - 2 * gap - artMargin);
-        minText = Math.min(minText, h - pad - text - gap);
-      }
-      return { minRoom, minText };
-    };
-    if (roomKey() === fitKey && car.clientWidth) return;   // the room it was decided for has not moved
+  st.fitWelcome = () => {
+    if (!car.clientWidth || roomKey() === fitKey) return;   // not laid out, or nothing moved
+    const room = () => car.clientHeight - Math.max(...slides.map((sl) => [...sl.children].reduce((n, x) => n + x.getBoundingClientRect().height, 8)));
     const setLevel = (n) => { if (n) v.dataset.compact = String(n); else delete v.dataset.compact; };
-    const before = v.dataset.compact;
     setLevel(0);
-    const m0 = measure();
-    if (!m0) { if (before) v.dataset.compact = before; return; }
-    let level = 0, art = false, m = m0;
-    if (m0.minRoom >= ART_FLOOR) { art = true; }
-    else {
+    const r0 = room();
+    let left = r0, scene = r0 >= SCENE_FLOOR;
+    if (!scene) {
       setLevel(1);
-      const m1 = measure() || m0;
-      if (m1.minRoom >= ART_FLOOR) { level = 1; art = true; m = m1; }
-      else if (m0.minText >= 0) { level = 0; setLevel(0); }
-      else { level = 2; setLevel(2); }
+      left = room();
+      scene = left >= SCENE_FLOOR;
+      if (!scene) { setLevel(r0 >= 0 ? 0 : 2); left = room(); }   // never a scene at L2: it would come back below a height that had dropped it
     }
-    for (const sl of slides) sl.toggleAttribute('data-art-off', !art);
-    if (art) car.style.setProperty('--launch-art-room', Math.floor(m.minRoom) + 'px');
-    else car.style.removeProperty('--launch-art-room');
-    fitKey = roomKey();                            // read AFTER the decision: the room at the level now on screen
+    const box = v.getBoundingClientRect(), c = car.getBoundingClientRect(), pill = langPill.getBoundingClientRect();
+    const W = box.width, H = box.height, wide = W > 760, land = H < 480;   // sanctioned: px — the design's two breaks
+    const text = car.clientHeight - left;
+    left = Math.max(0, land ? left / 2 : left - 6);   // sanctioned: px — air between the longest text and the dots
+    const line = c.top - box.top + left;         // the top of the title
+    const ty = land ? Math.max(H * 0.73, wide ? 0 : line + text + 128) : line;   // sanctioned: px — beside a narrow text the two stand under its last line
+    let ceil = (wide ? pill.top : top.getBoundingClientRect().bottom) - box.top;   // where the free space begins
+    const tight = !land && (wide ? H < 680 : ty - ceil < 260);   // a short window: the caption gives way, the scene goes up to the pill
+    if (tight) ceil = pill.bottom - box.top;
+    const k = land ? 0.82 : Math.max(0.3, Math.min(W / 390, (ty - ceil - 8) / (wide ? 288 : 276), 1.9));
+    const w = land ? W : Math.min(W, Math.max(1300 * k, 1400));
+    const side = Math.min(W / 2 - 58, 318) / k;
+    car.style.setProperty('--wl-room', Math.floor(left) + 'px');
+    for (const [n, x] of [['--k', k.toFixed(3) + 'px'], ['--ty', ty.toFixed(1) + 'px'], ['--w', w + 'px'], ['--lx1', 195 - side], ['--lx2', 195 + side]]) scenes.style.setProperty(n, String(x));
+    scenes.toggleAttribute('data-wide', w < W - 1);
+    scenes.toggleAttribute('data-land', land);
+    scenes.toggleAttribute('data-bare', land ? W < 524 : !scene);   // sanctioned: px — a narrower low window has no place beside the buttons
+    v.toggleAttribute('data-tight', tight);
+    fitKey = roomKey();                          // read AFTER the decision: the room at the level now on screen
   };
 
-  // pointer swipe (pan-y stays native — CSS touch-action)
-  let downX = null;
-  car.addEventListener('pointerdown', (e) => { downX = e.clientX; });
+  /* pointer swipe (pan-y stays native — CSS touch-action). The text and the scenes follow the finger 1 : 1; past the
+     first and the last slide the text gives a little and the land does not move. Reduced motion: only the release counts. */
+  let drag = null;                               // { id, x, on } — one pointer at a time
+  const endDrag = () => {
+    const was = drag, on = !!was && was.on;
+    drag = null;
+    try { if (was) car.releasePointerCapture(was.id); } catch { /* released already */ }
+    if (on) { track.style.transition = ''; v.removeAttribute('data-drag'); }
+    return on;
+  };
+  car.addEventListener('pointerdown', (e) => {
+    if (e.isPrimary === false || e.button) return;
+    if (endDrag()) go(st.slide);                 // a press whose release was lost
+    drag = { id: e.pointerId, x: e.clientX, on: false };
+    try { car.setPointerCapture(e.pointerId); } catch { /* a synthetic pointer */ }
+  });
+  car.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (e.buttons === 0) { dropDrag(e); return; }   // the release did not reach the page
+    if (reduced) return;
+    const dx = e.clientX - drag.x;
+    if (!drag.on) {
+      if (Math.abs(dx) < 4) return;              // sanctioned: px — a tap that shakes is not a drag
+      drag.on = true;
+      pauseAuto();
+      v.setAttribute('data-drag', '');
+      track.style.transition = 'none';
+    }
+    const raw = st.slide - dx / (scenes.firstElementChild.clientWidth || 1);
+    const p = Math.max(0, Math.min(defs.length - 1, raw));
+    dragScenes(p);
+    const side = car.clientWidth, past = dx > 0 ? st.slide === 0 : st.slide === defs.length - 1;
+    const tx = Math.max(-side, Math.min(side, dx)) * (past ? 0.18 : 1);   // the text column is narrower than a wide stage: never past the next slide
+    track.style.transform = 'translateX(calc(' + (st.slide * -100) + '% + ' + tx + 'px))';
+  });
   car.addEventListener('pointerup', (e) => {
-    if (downX === null) return;
-    const dx = e.clientX - downX;
-    downX = null;
-    if (Math.abs(dx) < 40) return;               // sanctioned: swipe threshold
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x;
+    const moved = endDrag();
+    if (Math.abs(dx) < 40) { if (moved) go(st.slide); return; }   // sanctioned: swipe threshold
     pauseAuto();
     go(st.slide + (dx < 0 ? 1 : -1));
   });
+  const dropDrag = (e) => { if (drag && e.pointerId === drag.id && endDrag()) go(st.slide); };
+  car.addEventListener('pointercancel', dropDrag);
+  car.addEventListener('lostpointercapture', dropDrag);
+  /* the view is left: a drag that is still open ends, and the entrance does not play again on the way back */
+  st.leaveWelcome = () => { if (endDrag()) go(st.slide); scenes.setAttribute('data-held', ''); };
 
   /* ★ S20F W-5 (#1425/#1426) → ★ S20G F-3: "Open source" moved INTO the version line (setLaunchVersion) */
   v.append(car, dots);
@@ -1841,13 +1856,13 @@ export function launchShellBack(el) {
   return true;
 }
 
-/** ★ #46 r5: run the welcome fit NOW (art size, logo, compact level; ★ S20F: + the desktop card anchor) — the shell runs it itself on every resize
+/** ★ #46 r5: run the welcome fit NOW (the scenes, the compact level; ★ S20F: + the desktop card anchor) — the shell runs it itself on every resize
  *  (next frame); a host or a test that changed the layout synchronously can call it. No-op when nothing moved. */
 export function launchWelcomeFit(el) {
   const st = launchState.get(el);
   if (!st) return;
   try { fitCard(st); } catch { /* layout only */ }   // ★ S20F W-7: the form card anchor too (#46 r1)
-  if (st.fitArt) st.fitArt();
+  if (st.fitWelcome) st.fitWelcome();
 }
 
 /** ← setVersion(Config.version) — quiet welcome footer line.

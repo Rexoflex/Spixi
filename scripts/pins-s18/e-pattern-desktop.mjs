@@ -49,8 +49,8 @@ export default async function (h) {
     r.flags = !ph.flag && dk.flag && ph.opacity === 'var(--chat-pattern-alpha-1)' && dk.opacity === 'var(--chat-pattern-alpha-1)';
     r.phoneToday = ph.v['light:flat'].a === 0.1024 && ph.v['dark:flat'].a === 0.0808 && ph.v['light:aurora'].a === 0.1536 && ph.v['dark:aurora'].a === 0.0808
       && ph.v['light:gradient'].a === 0.09216 && ph.v['light:blue'].a === 0.09216 && ph.v['light:green'].a === 0.08192 && ph.v['light:dusk'].a === 0.08192 && ph.v['light:ocean'].a === 0.08192
-      && ph.v['dark:gradient'].a === 0.0909 && ['blue', 'green', 'dusk', 'ocean'].every((g) => ph.v['dark:' + g].a === 0.0808);
-    /* ★ photo1b (#1644 RE-BASE, Damir's picks): the phone values follow the picked step per canvas — light Mist 0.1024 (Today) · Iris / Spixi 0.09216 · Meadow / Dusk / Ocean 0.08192 · Aurora 0.1536 (was 0.192); dark Mist / Spixi / Meadow / Aurora / Dusk / Ocean 0.0808 · Iris 0.0909 (was 0.101 everywhere); the desktop clause below (0.8 × phone, root AND tiles) is unchanged and now covers the per-canvas rules; earlier re-bases: S20 R (#1377 D: 0.0932 → 0.101, desktop 0.0808; ΔL* on #040607 5.69), S19 option B (dark 0.0832 → 0.0932) */
+      && ph.v['dark:gradient'].a === 0.0909 && Object.entries({ blue: 0.0846, green: 0.0864, dusk: 0.0858, ocean: 0.0818 }).every(([g, v]) => ph.v['dark:' + g].a === v);
+    /* ★ photo1b (#1644 RE-BASE, Damir's picks): the phone values follow the picked step per canvas — light Mist 0.1024 (Today) · Iris / Spixi 0.09216 · Meadow / Dusk / Ocean 0.08192 · Aurora 0.1536 (was 0.192); dark Mist / Aurora 0.0808, Spixi 0.0846, Meadow 0.0864, Dusk 0.0858, Ocean 0.0818 (artbatch3) · Iris 0.0909 (was 0.101 everywhere); the desktop clause below (0.8 × phone, root AND tiles) is unchanged and now covers the per-canvas rules; earlier re-bases: S20 R (#1377 D: 0.0932 → 0.101, desktop 0.0808; ΔL* on #040607 5.69), S19 option B (dark 0.0832 → 0.0932) */
     const keys = Object.keys(ph.v);
     const bad = { root: [], tile: [] };
     for (const k of keys) {

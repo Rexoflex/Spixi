@@ -85,7 +85,7 @@ export default async function (h) {
       && c.querySelector('.c-glass-card__title').textContent === 'Your backup is your account'
       && c.querySelector('.c-glass-card__text').textContent === 'Only your backup can restore a lost phone.'
       && /Learn more/.test(c.querySelector('.c-glass-card__link').textContent) && c.getAttribute('role') === 'note'
-      && c.parentNode.classList.contains('chats-cards') && c.parentNode.nextElementSibling === d.querySelector('#chat-scroll .c-chats-list');
+      && c.parentNode.classList.contains('chats-cards') && c.parentNode.nextElementSibling === d.querySelector('#chat-scroll > .c-chats-header');   // ★ artbatch2 (#2703): the slot stands before the search (was: before the list)
     await K.sleep(STAND + 80);
     r.shownAfterStand = JSON.stringify(shown(s)) === '["ixian:hint:shown:backup"]' && hint(d) === c;
     s.push('setHints', state());                                  // the switch re-push: lastShown 0 from C# (older copy)

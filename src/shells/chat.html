@@ -73,7 +73,7 @@
         ★ S8 (#1237): four values now — flat · gradient · green · blue — each with a light AND a dark
         rule; this is ladder 1 of the #690 three (readPatternPrefs below · settings.html readChatPrefs). -->
 <!-- ★ S17 C (#1334): ladder 1 of the #690 three also reads the NEW keys — spixi.chat.sentcolour (6 ids, else no attribute = the canvas's Auto colour) and spixi.chat.corners (4–22 px, else the token 18) — and admits the new ground ids (aurora · dusk · ocean) and the new pattern id (rings); the text-size floor is 0.75 (the 12 px end of the slider). -->
-<script>(function(){var r=document.documentElement.style,de=document.documentElement.hasAttribute('data-desktop'),p=NaN,t=NaN,s='',g='',c='',k=NaN;try{p=parseFloat(localStorage.getItem('spixi.chat.pattern'));t=parseFloat(localStorage.getItem('spixi.chat.textscale'));s=localStorage.getItem('spixi.chat.patternstyle')||'';g=localStorage.getItem('spixi.chat.ground')||'';c=localStorage.getItem('spixi.chat.sentcolour')||'';k=parseFloat(localStorage.getItem('spixi.chat.corners'));}catch(e){}var lv;if(!isFinite(p))lv=1;else if(p<=0)lv=0;else lv=1;r.setProperty('--chat-pattern-opacity',lv<=0?'0':'var(--chat-pattern-alpha-1)');if(isFinite(t))r.setProperty('--chat-text-scale',String(Math.min(1.5,Math.max(0.75,t))));if(s!=='contours'&&s!=='rings')s='contours';document.documentElement.setAttribute('data-chat-pattern',s);if(g!=='flat'&&g!=='gradient'&&g!=='green'&&g!=='blue'&&g!=='aurora'&&g!=='dusk'&&g!=='ocean')g='flat';document.documentElement.setAttribute('data-chat-ground',g);if(c==='blue'||c==='violet'||c==='teal'||c==='pink'||c==='orange'||c==='graphite')document.documentElement.setAttribute('data-chat-sent',c);if(isFinite(k)){k=Math.round(Math.min(22,Math.max(4,k)));var q=Math.max(2,Math.round(k*0.22))+'px';r.setProperty('--bubble-radius',k+'px');r.setProperty('--bubble-radius-group',q);r.setProperty('--bubble-radius-origin',q);}})();</script>
+<script>(function(){var r=document.documentElement.style,de=document.documentElement.hasAttribute('data-desktop'),p=NaN,t=NaN,s='',g='',c='',k=NaN;try{p=parseFloat(localStorage.getItem('spixi.chat.pattern'));t=parseFloat(localStorage.getItem('spixi.chat.textscale'));s=localStorage.getItem('spixi.chat.patternstyle')||'';g=localStorage.getItem('spixi.chat.ground')||'';c=localStorage.getItem('spixi.chat.sentcolour')||'';k=parseFloat(localStorage.getItem('spixi.chat.corners'));}catch(e){}var lv;if(!isFinite(p))lv=1;else if(p<=0)lv=0;else lv=1;r.setProperty('--chat-pattern-opacity',lv<=0?'0':'var(--chat-pattern-alpha-1)');if(isFinite(t))r.setProperty('--chat-text-scale',String(Math.min(1.5,Math.max(0.75,t))));if(s!=='contours'&&s!=='rings'&&s!=='dunes')s='contours';document.documentElement.setAttribute('data-chat-pattern',s);if(g!=='flat'&&g!=='gradient'&&g!=='green'&&g!=='blue'&&g!=='aurora'&&g!=='dusk'&&g!=='ocean')g='flat';document.documentElement.setAttribute('data-chat-ground',g);if(c==='blue'||c==='violet'||c==='teal'||c==='pink'||c==='orange'||c==='graphite')document.documentElement.setAttribute('data-chat-sent',c);if(isFinite(k)){k=Math.round(Math.min(22,Math.max(4,k)));var q=Math.max(2,Math.round(k*0.22))+'px';r.setProperty('--bubble-radius',k+'px');r.setProperty('--bubble-radius-group',q);r.setProperty('--bubble-radius-origin',q);}})();</script>
 <style>
   /* Paint the screen surface IMMEDIATELY — before tokens.css/base.css load and
      before the JS bundle parses — so entering a chat doesn't flash an empty
@@ -210,6 +210,17 @@
     font-size: var(--font-size-body-md); line-height: var(--line-height-body-md);
     min-width: 0; overflow-wrap: anywhere;
   }
+  /* ART PACK: begin */
+  /* the request bar: the same glass as a flat band, a thin top line instead of the grey hairline, a soft lift */
+  .chat-pending-strip {
+    background: radial-gradient(90% 160% at 0% 0%, var(--nt-tint-a) 0%, transparent 62%), var(--nt-surface);
+    border-top: 0; box-shadow: inset 0 1px 0 var(--nt-strip-line), var(--nt-strip-shadow);
+  }
+  .chat-pending-strip__disc { background: var(--nt-ramp); color: #fff; box-shadow: var(--nt-ramp-glow); }
+  .chat-pending-strip .c-button { color: var(--text-action-default); }
+  .chat-pending-strip .c-button__label::after { content: ""; display: inline-block; width: .8em; height: .8em; margin-left: 2px; vertical-align: -.06em;
+    background: currentColor; -webkit-mask: var(--nt-chev) center / contain no-repeat; mask: var(--nt-chev) center / contain no-repeat; }
+  /* ART PACK: end */
   .c-chat-canvas { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   /* Messages sit at the BOTTOM (adjacent to the composer) and grow upward — the
      natural chat flow. The secure notice floats CENTERED in the free space above
@@ -847,7 +858,7 @@
        the list". `de` no longer gates anything here: Live flow was the only desktop-only
        style. */
     // ★★ #997: CONTOURS replace the data matrix — a stored 'matrix' falls through like every retired style
-    if (s !== 'contours' && s !== 'rings') s = 'contours';   // ★ S17 C (#1335): + the rings ("Contours")
+    if (s !== 'contours' && s !== 'rings' && s !== 'dunes') s = 'contours';   // the ids of PATTERN_STYLES; any other value = Waves
     /* ★★ #835 (Damir, 2026-09-09): "we will remove the gradient on light, it's too busy."
        THE DEFAULT FLIPS; THE OPTION STAYS. He ruled the other way on 2026-08-30 — "leave
        the gradient as an option in chat appearance on light mode", recorded verbatim at
@@ -4877,8 +4888,8 @@
    * contacts gets the "In your contacts" badge + no request button; an
    * in-flight request shows "Request sent"; only true strangers get the
    * button. `requestedMembers` bridges the gap until C#'s next push. 'self'
-   * and unknown ('') get NO request button (the C# self-guard alert would be
-   * the only outcome). Money actions (Pay/Request) stay UNWIRED here — no
+   * gets NO request button (the C# self-guard alert would be the only
+   * outcome); unknown ('') counts as 'none' (#2786). Money actions (Pay/Request) stay UNWIRED here — no
    * address-bearing money verb exists on SingleChatPage (logged, #366). */
   function openMember(rec) {
     if (!rec.senderAddress && !rec.senderNick) return;
@@ -4902,7 +4913,11 @@
       actions.push({ label: s.banFromGroup || 'Ban from group', destructive: true,
         onClick: () => bridge.send('ixian:ban:' + rec.senderAddress) });
     }
-    const pushed = RELATIONS.has(rec.relation) ? rec.relation : 'none';
+    /* #2786: only a received standard text row carries a relation (C# spares the lookup for a photo, a file, a voice message);
+       a row without one takes the relation of the member list (addContact), so a contact never gets the request button.
+       The list exists in groups only: a bot room never asks for it. */
+    const listed = (groupRoster.get(rec.senderAddress) || {}).relation;
+    const pushed = [rec.relation, listed].find((r) => RELATIONS.has(r)) || 'none';
     const relation = (pushed === 'none' && rec.senderAddress && requestedMembers.has(rec.senderAddress))
       ? 'pending' : pushed;
     openMemberSheet({
@@ -6709,9 +6724,14 @@
        early for the whole round trip, so a re-render here would never paint. */
     const live = box.querySelector('.chat-older');
     if (live) {
-      const h0 = box.scrollHeight;
+      /* ★ #1166 r1 M2: the loading row grows ABOVE the reader. #2787: corrected by the row's RECTANGLE, never by the height
+         difference — an engine with scroll anchoring (Chromium, WebKit from iOS 27) has already moved the list, and the
+         difference on top of it moved the reader's row by 56 px. An anchor that a page in flight took is put back. */
+      const held = prependAnchor;
+      prependAnchor = firstVisibleAnchor();
       live.replaceWith(buildOlderPill());
-      box.scrollTop += box.scrollHeight - h0;   // ★ #1166 r1 M2: the loading row grows ABOVE the reader — WKWebView has no scroll anchoring
+      restorePrependAnchor();
+      prependAnchor = held;
     }
 
     clearTimeout(olderTimeout);

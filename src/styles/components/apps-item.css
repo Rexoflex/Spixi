@@ -137,3 +137,24 @@ html:root .c-app-item[data-layout="grid"][data-pressfade]:hover .c-app-item__ope
 .c-app-item__run:active { background: var(--surface-action-tonal-pressed); }
 .c-app-item[data-layout="list"] .c-app-item__run { margin-inline-end: var(--spacing-12); }
 .c-app-item[data-layout="grid"] .c-app-item__run { position: absolute; inset-block-start: var(--spacing-12); inset-inline-end: var(--spacing-12); }
+
+/* ART PACK: begin */
+/* sanctioned-block: art of the polish batch: fixed colours of a drawing or of its family ramp */
+/* ── the app tiles: the glass of the Account groups, the icon lifts, the play button is quiet with a solid sign ── */
+.c-app-item[data-layout="grid"] {
+  border-radius: 20px; background-color: var(--nt-surface);
+  background-image: radial-gradient(300px 170px at 0 0, var(--nt-half-a), transparent), radial-gradient(280px 170px at 100% 100%, var(--nt-half-b), transparent);
+  box-shadow: inset 0 1px 0 var(--nt-top), var(--nt-shadow);
+}
+.c-app-item[data-layout="grid"] .c-app-item__open { gap: 10px; padding: 14px 12px 13px; }
+.c-app-item .c-app-icon { border-color: transparent; box-shadow: 0 8px 16px -8px rgba(20, 24, 60, .45), 0 1px 2px rgba(20, 24, 60, .14); }
+[data-theme="dark"] .c-app-item .c-app-icon { box-shadow: 0 0 0 1px rgba(255, 255, 255, .08), 0 10px 18px -8px rgba(0, 0, 0, .8); }
+/* the solid play sign: the shape of the same icon, without the hole */
+.c-app-item__run svg { background: currentColor; clip-path: path('M4.98 2.51C5.15 2.41 5.37 2.41 5.55 2.52L15.3 8.52C15.46 8.62 15.56 8.81 15.56 9C15.56 9.2 15.46 9.38 15.3 9.48L5.55 15.48C5.37 15.59 5.15 15.59 4.98 15.49C4.8 15.39 4.69 15.2 4.69 15V3C4.69 2.8 4.8 2.61 4.98 2.51Z'); }
+.c-app-item[data-layout="grid"] .c-app-item__run { inset-block-start: 14px; inset-inline-end: 14px; }
+.c-app-item { --run-bg: rgba(72, 92, 190, .10); --run-ink: var(--icon-action-default); }
+[data-theme="dark"] .c-app-item { --run-bg: rgba(160, 176, 255, .14); --run-ink: #cdd6ff; }
+.c-app-item__run { background: var(--run-bg); color: var(--run-ink); }
+/* desktop: the pointer keeps its answer on the glass */
+@media (hover: hover) and (pointer: fine) { .c-app-item[data-layout="grid"]:hover { background-image: none; } }
+/* ART PACK: end */

@@ -247,3 +247,9 @@
 @media (prefers-reduced-motion: reduce) {
   .c-settings-backup__adv-chevron, .c-settings-backup__adv-box { transition: none; }
 }
+
+/* ART PACK: begin */
+/* sanctioned-block: art of the polish batch: fixed colours of a drawing or of its family ramp */
+/* ── the "What's inside" tiles in the family colour ── */
+.c-settings-backup__inside-tile .c-disc { background: var(--nt-ramp); color: #fff; box-shadow: var(--nt-ramp-glow); }
+/* ART PACK: end */

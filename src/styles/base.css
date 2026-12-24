@@ -646,3 +646,6 @@ html:root .c-app-item[data-pressfade] .c-app-item__open[aria-current]::before {
 .c-fname { display: flex; min-width: 0; }
 .c-fname__stem { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .c-fname__tail { flex: none; white-space: nowrap; }
+/* a space at the cut ("Budget 2027.xlsx") is the last or the first of its box, where `nowrap` drops it: a zero-width mark beside it keeps
+   it. Not `white-space: pre`: a received name with line feeds would then draw several lines. */
+.c-fname__stem::after, .c-fname__tail::before { content: '\200B'; }

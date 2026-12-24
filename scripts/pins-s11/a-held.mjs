@@ -38,7 +38,7 @@ export default async function (h) {
     c2.remove();
 
     /* the inline art */
-    const svg = W.Spixi.illoBackup({ className: 'x' });
+    const svg = W.Spixi.illoRestore({ className: 'x' })   /* artbuild2: the new backup drawing has two pieces, the restore drawing five */;
     d.body.append(svg);
     const pieces = [...svg.querySelectorAll('[class]')].filter((n) => String(n.getAttribute('class')).split(/\s+/).some((c) => /^(il|rn)-/.test(c) && !/^(il-ground|rn-illo|rn-once)$/.test(c)));
     r.hasPieces = pieces.length >= 5;
@@ -49,7 +49,7 @@ export default async function (h) {
     r.heldWhenAllEnded = svg.hasAttribute('data-held');
     const rn = W.Spixi.illoRating();
     d.body.append(rn);
-    const rp = [...rn.querySelectorAll('[class]')].find((n) => /\brn-rise\b/.test(n.getAttribute('class')));
+    const rp = [...rn.querySelectorAll('[class]')].find((n) => /\bil-rise\b/.test(n.getAttribute('class')));
     ev(rn, 'animationstart', rp);
     await K.sleep(12000 / 20 - 200);
     r.backstopWaits = !rn.hasAttribute('data-held');

@@ -281,7 +281,7 @@ export function createComposer({
   });
 
   if (mentionSource) wireMentions(el, input, mentionSource, strings);
-  mountFormatBar(el, { field, input, strings });   // S20 F hook (#1378): Aa toggle + the bar above the composer (absolute — no height change)
+  mountFormatBar(el, { field, input, strings });   // the Aa toggle + the bar, a row of the composer
 
   /* ★ #46 r1 NIT: Escape in the composer area (the bar's ✕, the ➤ disc) cancels a recording — the ✕'s own path */
   el.addEventListener('keydown', (e) => {

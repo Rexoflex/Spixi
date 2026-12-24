@@ -36,7 +36,7 @@ const CLAIMS = {
   'sq-al': /\bpara\b|server|anonim|fshehtësi/i,
 };
 const PQ = /quant|quânt|cuánt|kvant|квант|kuant|量子/i;
-const TITLE_KEYS = ['slide1Title2', 'slide2Title2', 'slide3Title'];
+const TITLE_KEYS = ['slide1Title2', 'slide2Title4', 'slide3Title'];   // artbatch3: slide 2 has a new key
 export default async function (h) {
   const { ok, root, readFileSync, existsSync, join } = h;
   const rd = (p) => readFileSync(join(root, p), 'utf8');

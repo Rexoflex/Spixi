@@ -71,8 +71,10 @@
 .c-wallet-receive__step { display: flex; flex-direction: column; gap: var(--spacing-16); }
 .c-wallet-receive__step--amount { flex: 1 0 auto; align-items: center; gap: var(--spacing-8); }
 .c-wallet-receive__addrcard {                            /* #149③: the directory card */
-  display: flex; flex-direction: column; background: var(--surface-card);
-  border-radius: var(--radius-16); padding: var(--spacing-4); box-shadow: var(--elevation-1);
+  display: flex; flex-direction: column;
+  background: radial-gradient(420px 190px at 0 0, var(--nt-half-a), transparent), radial-gradient(400px 190px at 100% 100%, var(--nt-half-b), transparent), var(--nt-surface);   /* the glass of the Account groups */
+  border-radius: var(--radius-16); padding: var(--spacing-4);
+  box-shadow: inset 0 1px 0 var(--nt-top), var(--nt-shadow);
 }
 .c-wallet-receive__stack { display: inline-flex; flex: none; }
 .c-wallet-receive__stack .c-avatar + .c-avatar { margin-inline-start: calc(-1 * var(--spacing-8)); box-shadow: 0 0 0 2px var(--surface-screen); }
@@ -93,17 +95,17 @@
    of that one and read cramped. ★ #560 (Damir, screenshots 2026-08-25) REVERSES
    both halves of that ruling: the capped 5-row INNER scroller was the "weird" he
    flagged (scroll-inside-scroll on touch, the CTA detached from the pick), and
-   the list now wears the DIRECTORY CARD — byte-parity with .c-contacts__list
+   the list now wears the DIRECTORY CARD — shape parity with .c-contacts__list
    (#149③ anti-drift). Full-length list, the PAGE scrolls, the CTA below goes
    STICKY so it stays reachable. The keyboard case is served by order (amount is
    on top and W-k drops the keyboard on Enter), not by a cap. */
 .c-wallet-receive__contacts {
   display: flex;
   flex-direction: column;
-  background: var(--surface-card);
+  background: radial-gradient(420px 190px at 0 0, var(--nt-half-a), transparent), radial-gradient(400px 190px at 100% 100%, var(--nt-half-b), transparent), var(--nt-surface);   /* the glass of the Account groups */
   border-radius: var(--radius-16);
   padding: var(--spacing-4);
-  box-shadow: var(--elevation-1);
+  box-shadow: inset 0 1px 0 var(--nt-top), var(--nt-shadow);
 }
 /* ★ W-j (Damir F5 2026-08-23): the row anatomy MOVED to contact-row.css — the rows
    are the shared c-contact-row now (directory grammar: avatar-48 + name + truncated

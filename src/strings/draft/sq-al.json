@@ -1146,5 +1146,8 @@
   "qrAmountUnread": "Shuma e këtij kodi QR nuk mund të lexohej. Shkruajeni vetë shumën.",
   "addAgain": "Shto përsëri",
   "addAgainLine": "Përdoreni kur mesazhet me {name} nuk arrijnë.",
-  "openFailedLine": "Një mesazh nuk mund të hapej."
+  "openFailedLine": "Një mesazh nuk mund të hapej.",
+  "slide2Title4": "Biseda të enkriptuara.",
+  "slide2Copy3": "Enkriptohen post-kuantik në pajisjen tuaj dhe dërgohen drejtpërdrejt.",
+  "patternDunes": "Duna"
 }

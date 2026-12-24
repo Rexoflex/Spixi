@@ -2066,6 +2066,29 @@ button.c-chat-info__hero-addr:active { background: var(--surface-interactive-pre
 .c-chat-info__shared-list { display: flex; flex-direction: column; }
 .c-chat-info__shared-row:disabled { cursor: default; }
 
+/* the cards and the action tiles in the glass of the Account groups (settings-shell.css), on the ground of Account; the tokens
+   carry the strength. The answer of a row and of a tile (--nt-hover / --nt-pressed) is one step up in dark, because the glass is
+   lighter than the flat card was. The ring of the photo badge and of the online dot follow the ground. */
+.c-chat-info { --surface-screen: var(--surface-settings-ground); }
+.c-chat-info__hero { --surface-interactive-hover: var(--nt-ground-hover); --surface-interactive-pressed: var(--nt-ground-pressed); }
+.c-chat-info__card, .c-chat-info__qa {
+  --surface-card: var(--nt-surface);
+  --surface-card-hover: var(--nt-hover);
+  --surface-card-pressed: var(--nt-pressed);
+  --outline-on-card: var(--nt-line);
+  border-radius: var(--radius-16);
+  background: radial-gradient(420px 190px at 0 0, var(--nt-half-a), transparent), radial-gradient(400px 190px at 100% 100%, var(--nt-half-b), transparent), var(--nt-surface);
+  box-shadow: inset 0 1px 0 var(--nt-top), var(--nt-shadow);
+}
+/* a field takes the grey of a field in an Account group (white on white would be lost) */
+.c-chat-info__card { --surface-input: var(--surface-input-on-settings-card); }
+/* with a mouse a pressed payment row adds a wash to its hover; a touch press (also with reduced motion) keeps the full wash */
+@media (hover: hover) and (pointer: fine) { .c-chat-info__card { --surface-press-row-hover: var(--nt-press-row-hover); } }
+/* a tile is small: the lights get its size (as on the app tile) */
+.c-chat-info__qa { background-image: radial-gradient(150px 80px at 0 0, var(--nt-half-a), transparent), radial-gradient(150px 80px at 100% 100%, var(--nt-half-b), transparent); }
+@media (hover: hover) and (pointer: fine) { .c-chat-info__qa:hover { background: var(--surface-card-hover); } }
+.c-chat-info__qa:active { background: var(--surface-card-pressed); }
+
 </style>
 <style data-src="../styles/components/contacts-shell.css">
 /* c-contacts — FAB picker · add-contact · group setup (docs/contacts-spec.md).
@@ -2846,6 +2869,34 @@ button.c-chat-info__hero-addr:active { background: var(--surface-interactive-pre
 .c-contacts-addsheet__label { color: var(--text-neutral-01); }
 .c-contacts-addsheet__hint { color: var(--text-neutral-02); }
 
+/* ART PACK: begin */
+/* sanctioned-block: art of the polish batch: fixed colours of a drawing or of its family ramp */
+/* ── the action tiles in the family colour: the Add-contact sheet rows and the action rows of the list (Add contact, Create group) ── */
+.c-contacts-addsheet__item[data-kind='scan'] .c-contacts-addsheet__medallion,
+.c-contacts-addsheet__item[data-kind='enter'] .c-contacts-addsheet__medallion,
+.c-contacts__action .c-disc {
+  background: var(--nt-ramp); color: #fff; box-shadow: var(--nt-ramp-glow);
+}
+.c-contacts-addsheet__item[data-kind='enter'] .c-contacts-addsheet__medallion { background: linear-gradient(150deg, #7d8cf4 0%, #9a70ea 100%); }
+/* ── the glass of the Account groups, half strength ── */
+.c-contacts-add__group {
+  background: radial-gradient(420px 190px at 0 0, var(--nt-half-a), transparent), radial-gradient(400px 190px at 100% 100%, var(--nt-half-b), transparent), var(--nt-surface);
+  box-shadow: inset 0 1px 0 var(--nt-top), var(--nt-shadow);
+}
+/* ART PACK: end */
+
+/* ★ ART PACK ADD-ON N1: the cards and the list of Contacts and New group, and the two choices of the Add contact sheet: the glass of the Account groups */
+.c-contacts__group:not(.c-contacts-pending__hero), .c-contacts__list, .c-contacts-addsheet__item {
+  background: radial-gradient(420px 190px at 0 0, var(--nt-half-a), transparent), radial-gradient(400px 190px at 100% 100%, var(--nt-half-b), transparent), var(--nt-surface);
+  box-shadow: inset 0 1px 0 var(--nt-top), var(--nt-shadow);
+}
+
+/* ★ ART PACK ADD-ON N3: a switch that is off has a clear edge */
+.c-contacts-group .c-contacts__group { --surface-settings-card: var(--nt-surface); }
+.c-contacts-group__switch:not([aria-checked='true']) { border-color: var(--switch-edge-off); }
+/* dark: the glass has the sheet's tone: a card */
+[data-theme="dark"] .c-contacts-addsheet__item { --nt-surface: var(--surface-sheet-card); --nt-half-a: var(--nt-surface); --nt-half-b: var(--nt-surface); }
+
 </style><!-- ★ C17 (Session AD): createPendingContact (.c-contacts-pending / __footer) for a request-sent contact -->
 <!-- Q4-③ (#270): call CSS removed — calls present on the native CallPage -->
 <style data-src="../styles/components/search-field.css">
@@ -3179,8 +3230,10 @@ button.c-member__id:active { background: var(--surface-interactive-pressed); }
 .c-wallet-receive__step { display: flex; flex-direction: column; gap: var(--spacing-16); }
 .c-wallet-receive__step--amount { flex: 1 0 auto; align-items: center; gap: var(--spacing-8); }
 .c-wallet-receive__addrcard {                            /* #149③: the directory card */
-  display: flex; flex-direction: column; background: var(--surface-card);
-  border-radius: var(--radius-16); padding: var(--spacing-4); box-shadow: var(--elevation-1);
+  display: flex; flex-direction: column;
+  background: radial-gradient(420px 190px at 0 0, var(--nt-half-a), transparent), radial-gradient(400px 190px at 100% 100%, var(--nt-half-b), transparent), var(--nt-surface);   /* the glass of the Account groups */
+  border-radius: var(--radius-16); padding: var(--spacing-4);
+  box-shadow: inset 0 1px 0 var(--nt-top), var(--nt-shadow);
 }
 .c-wallet-receive__stack { display: inline-flex; flex: none; }
 .c-wallet-receive__stack .c-avatar + .c-avatar { margin-inline-start: calc(-1 * var(--spacing-8)); box-shadow: 0 0 0 2px var(--surface-screen); }
@@ -3201,17 +3254,17 @@ button.c-member__id:active { background: var(--surface-interactive-pressed); }
    of that one and read cramped. ★ #560 (Damir, screenshots 2026-08-25) REVERSES
    both halves of that ruling: the capped 5-row INNER scroller was the "weird" he
    flagged (scroll-inside-scroll on touch, the CTA detached from the pick), and
-   the list now wears the DIRECTORY CARD — byte-parity with .c-contacts__list
+   the list now wears the DIRECTORY CARD — shape parity with .c-contacts__list
    (#149③ anti-drift). Full-length list, the PAGE scrolls, the CTA below goes
    STICKY so it stays reachable. The keyboard case is served by order (amount is
    on top and W-k drops the keyboard on Enter), not by a cap. */
 .c-wallet-receive__contacts {
   display: flex;
   flex-direction: column;
-  background: var(--surface-card);
+  background: radial-gradient(420px 190px at 0 0, var(--nt-half-a), transparent), radial-gradient(400px 190px at 100% 100%, var(--nt-half-b), transparent), var(--nt-surface);   /* the glass of the Account groups */
   border-radius: var(--radius-16);
   padding: var(--spacing-4);
-  box-shadow: var(--elevation-1);
+  box-shadow: inset 0 1px 0 var(--nt-top), var(--nt-shadow);
 }
 /* ★ W-j (Damir F5 2026-08-23): the row anatomy MOVED to contact-row.css — the rows
    are the shared c-contact-row now (directory grammar: avatar-48 + name + truncated
@@ -4483,8 +4536,9 @@ button.c-member__id:active { background: var(--surface-interactive-pressed); }
   width: var(--size-avatar-48); height: var(--size-avatar-48); flex: none;
   border-radius: var(--radius-full);
   display: inline-flex; align-items: center; justify-content: center;
-  background: var(--surface-action-tonal-default);
-  color: var(--icon-action-default);
+  background: var(--nt-ramp);   /* the family tile */
+  color: #FFFFFF;               /* sanctioned: the ink on the family ramp */
+  box-shadow: var(--nt-ramp-glow);
 }
 
 /* multi-select check circle (trailing) — contacts-shell.css recipe, verbatim */
@@ -4558,17 +4612,17 @@ button.c-member__id:active { background: var(--surface-interactive-pressed); }
    ★ F5-4 (#556) said FLAT; ★ #560 (Damir, screenshots 2026-08-25) SUPERSEDES it:
    "straight contacts list" meant THE DIRECTORY LOOK — the same card the Contacts
    screen uses (loop E-2 had flagged exactly this at source). The card returns,
-   BYTE-PARITY with .c-contacts__list (background / radius-16 / 4px inset /
+   SHAPE PARITY with .c-contacts__list (background / radius-16 / 4px inset /
    elevation-1 — the #149③ anti-drift rule: one grammar, verbatim). The real
    "extra paddings on the side" was the DOUBLE 16px — the takeover body AND the
    component both padded; the shell now zeroes the inner one (home.html). */
 .c-wallet-send__list {
   display: flex;
   flex-direction: column;
-  background: var(--surface-card);
+  background: radial-gradient(420px 190px at 0 0, var(--nt-half-a), transparent), radial-gradient(400px 190px at 100% 100%, var(--nt-half-b), transparent), var(--nt-surface);   /* the glass of the Account groups */
   border-radius: var(--radius-16);
   padding: var(--spacing-4);
-  box-shadow: var(--elevation-1);
+  box-shadow: inset 0 1px 0 var(--nt-top), var(--nt-shadow);
 }
 /* the address field keeps the in-card inset that aligns it with the rows */
 .c-wallet-send__list .c-wallet-send__addrfield { padding: var(--spacing-4) var(--spacing-8) var(--spacing-8); }
@@ -4903,6 +4957,30 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   /* il-wn-pulse · il-wn-tap: their base opacity 0 is the end frame */
 }
 
+/* ART PACK: begin */
+/* the drawings of the polish batch: their own entrances (each plays once; the end frame = the drawing without motion) */
+/* the typing dots: two soft waves in ONE run, then all full and still (the held frame = the base drawing) */
+.il-chats-type { animation: ilChatsType 1.1s ease-in-out calc(var(--i) * .14s + .95s) both; transform-box: fill-box; transform-origin: center; }
+@keyframes ilChatsType { 0%, 50%, 100% { opacity: 1; transform: none; } 25%, 75% { opacity: .45; transform: translateY(-2.5px); } }
+/* the coin: one hop along its dotted arc, a turn and a grow, then still (end frame = transform:none) */
+.il-wallet-coin { animation: ilWalletCoin 1.1s cubic-bezier(.4,.1,.3,1) var(--o,0s) both; transform-box: fill-box; transform-origin: center; }
+@keyframes ilWalletCoin { 0% { opacity: 0; transform: translate(-105.73px,30.38px) rotate(-120deg) scale(0.5); } 40% { transform: translate(-64.69px,-16.92px) rotate(-50deg) scale(0.78); } 70% { transform: translate(-26.89px,-20.63px) rotate(-12deg) scale(0.96); } 18% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+/* backup: the shackle drops into the body (a short click); restore: it lifts straight out (one leg out) */
+.il-backup-shut { animation: ilBackupShut .42s cubic-bezier(.5,0,.6,1.6) var(--o,0s) both; }
+@keyframes ilBackupShut { from { transform: translateY(-6px); } to { transform: none; } }
+.il-restore-open { animation: ilRestoreOpen .6s cubic-bezier(.3,1.5,.5,1) var(--o,0s) both; }
+@keyframes ilRestoreOpen { from { transform: translateY(9px); } to { transform: none; } }
+/* the Explore banner: the tiles open one after the other */
+.il-explore-fan { animation: ilExFan .6s cubic-bezier(.2, .8, .3, 1) var(--d, 0s) both; }
+@keyframes ilExFan { from { transform: rotate(var(--r)); } to { transform: none; } }
+/* the peek: ONE blink at the end of the entrance (chats, contacts, welcome, backup, restore, rating use it).
+   Reduced motion: the lids keep opacity="0" = eyes open. */
+.il-blink { animation: ilBlink .34s ease-in-out calc(var(--o,0s) + 1.15s) both; }
+.il-lid { animation: ilLid .34s ease-in-out calc(var(--o,0s) + 1.15s) both; }
+@keyframes ilBlink { 0%, 25% { opacity: 1; } 40%, 62% { opacity: 0; } 78%, 100% { opacity: 1; } }
+@keyframes ilLid { 0%, 25% { opacity: 0; } 40%, 62% { opacity: 1; } 78%, 100% { opacity: 0; } }
+/* ART PACK: end */
+
 </style><!-- ★ S17 F (#46 r3 MINOR-3): the moment art's motion -->
 <style data-src="../styles/components/moment-sheet.css">
 /* ★ S17 F (#1340) — c-moment: the Moment sheets (moment-sheet.js). A port of the render's .sheet / .panel / .caps rules
@@ -4998,6 +5076,14 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 .c-moment__cap-text { display: flex; flex-direction: column; min-width: 0; }
 .c-moment__cap-text b { font-size: 14.5px; color: var(--text-neutral-01); }   /* sanctioned: the render's row label */
 .c-moment__cap-text small { font-size: 12.5px; line-height: 1.35; color: var(--text-neutral-02); }   /* sanctioned: the render's row line */
+
+/* one size for all sheets (rating-nudge.css): 433 px + the sheet's foot; the title and the text stand in the middle of the
+   free space between the picture and the first button. The app moment has the same picture height on a normal phone. */
+.c-moment { min-height: 433px; box-sizing: border-box; }   /* sanctioned: the one measure of the sheets */
+.c-moment .c-moment__title { margin-block-start: auto; padding-block-start: var(--spacing-16); }
+.c-moment[data-caps] .c-moment__title { padding-block-start: 0; }
+.c-moment .c-moment__btns { margin-block-start: auto; }
+@media (min-height: 701px) { .c-moment[data-caps] { --mo-art-h: 164px; } }
 
 </style><!-- ★ S17 F (#1340): the first-payment moment -->
 <!-- ★★ THE W-h GATE CAUGHT THESE TWO, and it was right: openRequestSheet renders

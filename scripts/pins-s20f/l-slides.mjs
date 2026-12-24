@@ -1,8 +1,10 @@
 /* ==== S20F W-5 (#1425 · #1426) — THE WELCOME SLIDES: the order, "Open source", 7 s autoplay, the claims ====
  * On the BUILT intro.html (jsdom, phone UA):
  *   (1) the order: slide i draws art i and reads title / copy key i — welcome2 slide1Title2 slide1Copy3 · welcome1
- *       slide2Title2 slide2Copy2 · welcome3 slide3Title slide3Copy · welcome4 slide4Title3 slide4Copy3 (the painted text
+ *       slide2Title4 slide2Copy3 · welcome3 slide3Title slide3Copy · welcome4 slide4Title3 slide4Copy3 (the painted text
  *       mapped back to its en-us key); under ?lang=de-de the same slides paint the de-de values of those keys.
+ *       ★ artbuild2 (ruling 2606) RE-BASE: the slides hold text only; scene i of the ONE layer (its data-slide, the things of --i) goes with
+ *       slide i: 0 = the crossed-out phone, mail and ID bubble · 1 = the lock · 2 = the "25 IXI" bubble · 3 = the board.
  *   (2) "Open source" is the element right after the dots — a plain <p> (no link, no button, no role), the en-us
  *       welcomeOpenSource value; shown at L0 / L1, display none at the L2 tight level (data-compact="2", built CSS).
  *       ★ S20G F-3 re-base: "Open source" moved INTO the version line — no separate element; the version line
@@ -11,12 +13,14 @@
  *       carousel (dot 2 selected); under prefers-reduced-motion no interval at all.
  *   (4) the claims sweep over the 14 dictionaries (src/strings/<code>.json, generated): the welcome keys of (1) + the
  *       oss key never say money / servers / anonymous / forward secrecy (a per-locale lexicon), and "post-quantum"
- *       (quant / kvant / квант / 量子 …) appears on slide2Copy2 ONLY — and there in every locale; ★ #46 r1: slide2Copy2
+ *       (quant / kvant / квант / 量子 …) appears on slide2Copy3 ONLY — and there in every locale; ★ #46 r1: slide2Copy3
  *       carries no route paraphrase ("directly, device to device", per-locale lexicon ROUTE).
- * Deliberate breaks (S20F report): ① slide 1 back on illoWelcome1 (the arts swapped back) → (1) fails;
+ * ★ artbatch2 (ruling 2682 (1)) RE-BASE: slide 2 reads slide2Title3 / slide2Copy3 (were slide2Title2 / slide2Copy2); every clause is unchanged.
+ * ★ artbatch3 (his pick A of 2026-12-22) RE-BASE: slide 2 reads slide2Title4 (was slide2Title3); every clause is unchanged.
+ * Deliberate breaks (S20F report): ① (artbuild2) the --i of two scenes swapped, or a drawing put back into a slide → (1) fails;
  *   ② the oss line appended before the dots → (2) fails; ③ the interval back to 5000 → (3) fails;
  *   ④ de-de slide1Copy3 given "… anonym …" → (4) banned fails; ⑤ en-us slide1Copy3 given "Post-quantum …" → (4) pq fails;
- *   ⑦ (#46 r1) the ten r0 slide2Copy2 drafts put back (de es pt ru sr sl id cn lt sq) → (4) route lists all ten;
+ *   ⑦ (#46 r1) the ten r0 slide2Copy3 drafts put back (de es pt ru sr sl id cn lt sq) → (4) route lists all ten;
  *   ⑥ the L2 rule `.c-launch__welcome[data-compact="2"] .c-launch__oss { display: none }` removed → (2) L2 fails.
  * ★ S20G F-3 re-base breaks: ⑧ the separate oss <p> appended after the dots again → (2) noSeparate fails;
  *   ⑨ the version line without the oss text → (1) deOss + (2) text fail; ⑩ an L2 rule hiding .c-launch__version → (2) L2 fails. */
@@ -34,7 +38,7 @@ const BANNED = {
   'sq-al': /\bpara\b|server|anonim|fshehtësi/i,
 };
 const PQ = /quant|quânt|cuánt|kvant|квант|kuant|量子/i;
-/* ★ #46 r1 (MAJOR-1): slide2Copy2 says "sent peer to peer" — never a route claim ("directly, device to device", the "no
+/* ★ #46 r1 (MAJOR-1): slide2Copy3 says "sent peer to peer" — never a route claim ("directly, device to device", the "no
    servers" paraphrase #703 / #1425 struck). Where the locale has a peer-to-peer term (de / es / pt / id / cn / en / fr / it /
    ja) "direct" itself is banned; ru / sl / sr / sq / lt keep their glossary "direct(ly between users)" and lose only the
    device-to-device part. */
@@ -57,13 +61,15 @@ export default async function (h) {
     s = await boot({ ua: 'phone' });
     const { d, W } = s;
     const slides = [...d.querySelectorAll('.c-launch__slide')];
+    const dotEls = [...d.querySelectorAll('.c-launch__dot')], wl = d.querySelector('.wl');
+    const sceneOf = (i) => { dotEls[i].click(); const at = wl.dataset.slide, sv = [...wl.querySelectorAll('.wl-props > svg')].find((x) => (/--i:\s*(\d)/.exec(x.getAttribute('style') || '') || [])[1] === at); return at + ':' + (sv ? sv.querySelectorAll('*').length : 'none'); };   // the scene's own number of shapes names it
     const got = slides.map((sl) => [
-      (sl.querySelector('.c-launch__illo-img') || { getAttribute: () => null }).getAttribute('data-illo'),
+      sl.querySelector('svg, img') ? 'art' : sceneOf(slides.indexOf(sl)),
       keyOf((sl.querySelector('.c-launch__slide-title') || {}).textContent).join('/'),
       keyOf((sl.querySelector('.c-launch__slide-copy') || {}).textContent).join('/'),
     ]);
-    const WANT = [['welcome2', 'slide1Title2', 'slide1Copy3'], ['welcome1', 'slide2Title2', 'slide2Copy2'],
-      ['welcome3', 'slide3Title', 'slide3Copy'], ['welcome4', 'slide4Title3', 'slide4Copy3']];
+    const WANT = [['0:32', 'slide1Title2', 'slide1Copy3'], ['1:50', 'slide2Title4', 'slide2Copy3'],
+      ['2:24', 'slide3Title', 'slide3Copy'], ['3:270', 'slide4Title3', 'slide4Copy3']];
     g = await boot({ ua: 'phone', query: 'lang=de-de' });
     const de = JSON.parse(readFileSync(join(root, 'src/strings/de-de.json'), 'utf8'));
     const dePainted = [...g.d.querySelectorAll('.c-launch__slide')].map((sl) => [sl.querySelector('.c-launch__slide-title').textContent, sl.querySelector('.c-launch__slide-copy').textContent]);
@@ -71,7 +77,7 @@ export default async function (h) {
     const deOss = (g.d.querySelector('.c-launch__version') || {}).textContent;   // ★ S20G F-3 re-base: in the version line
     g.close(); g = null;
     ok(JSON.stringify(got) === JSON.stringify(WANT) && JSON.stringify(dePainted) === JSON.stringify(deWant) && deOss === de.welcomeOpenSource,
-      '★ S20F W-5 (#1425): the welcome order — slide 1 the ID-card art + "Private chat. No phone number.", slide 2 the orbit art + the post-quantum line, slide 3 unchanged, slide 4 "Play together." (the key slide4Title3, #1833); de-de paints the same keys — ' + JSON.stringify({ got, deOss }));
+      '★ S20F W-5 (#1425): the welcome order — slide 1 "Private chat. No phone number.", slide 2 the post-quantum line, each with its own scene of the layer (artbuild2; "25 IXI" on slide 3), slide 3 unchanged, slide 4 "Play together." (the key slide4Title3, #1833); de-de paints the same keys — ' + JSON.stringify({ got, deOss }));
 
     /* (2) "Open source" — ★ S20G F-3 re-base: inside the version line (no separate caption under the dots) */
     const wv = d.querySelector('.c-launch__welcome');
@@ -118,13 +124,13 @@ export default async function (h) {
       for (const k of welcomeKeys) {
         const t = String(dict[k] || '');
         if (BANNED[code].test(t)) banned.push(code + ':' + k);
-        if (k !== 'slide2Copy2' && PQ.test(t)) pqWrong.push(code + ':' + k);
+        if (k !== 'slide2Copy3' && PQ.test(t)) pqWrong.push(code + ':' + k);
       }
-      if (!PQ.test(String(dict.slide2Copy2 || ''))) pqMissing.push(code);
-      if (ROUTE[code].test(String(dict.slide2Copy2 || ''))) route.push(code);
+      if (!PQ.test(String(dict.slide2Copy3 || ''))) pqMissing.push(code);
+      if (ROUTE[code].test(String(dict.slide2Copy3 || ''))) route.push(code);
     }
     ok(banned.length === 0 && pqWrong.length === 0 && pqMissing.length === 0 && route.length === 0,
-      '★ S20F W-5 (#1425 claims): in all 14 dictionaries the welcome copy never says money / servers / anonymous / forward secrecy, and "post-quantum" sits on slide2Copy2 only (and there in every locale), and slide2Copy2 makes no "directly, device to device" route claim — ' + JSON.stringify({ banned, pqWrong, pqMissing, route }));
+      '★ S20F W-5 (#1425 claims): in all 14 dictionaries the welcome copy never says money / servers / anonymous / forward secrecy, and "post-quantum" sits on slide2Copy3 only (and there in every locale), and slide2Copy3 makes no "directly, device to device" route claim — ' + JSON.stringify({ banned, pqWrong, pqMissing, route }));
     ok(s.errs.length === 0, '★ S20F W-5: no page error — ' + JSON.stringify(s.errs.slice(0, 3)));
   } catch (e) {
     ok(false, '★ S20F W-5 l-slides threw: ' + (e && e.stack || e));

@@ -9,8 +9,11 @@
  *     picker zero state, the add-contact sheet, the backup + rating nudges (rating = version D, rn-once), the wallet
  *     zero state (art BACK — overrides #453 — CTA "Show my address" kept, F5 slot drop kept for an explicit null)
  *   · the built settings_backup.html hero draws the backup art
+ * ★ artbuild (ruling 2600) RE-BASE: the new explore drawing (the straight fan) has only flat fills — no id and no url(#…). It alone may have none, and
+ *   then it must have NO reference at all; every other drawing still needs ids that are unique per call.
  * Deliberate breaks: see the S11 B report. */
 import { b2Kit } from '../pins-s9/b2-kit.mjs';
+import { cascade } from '../pins-s19/r-cascade.mjs';
 export default async function (h) {
   const { ok, sleep } = h;
   const { boot } = b2Kit(h);
@@ -41,16 +44,19 @@ export default async function (h) {
 
     /* —— factories —— */
     const f = {};
+    const FLAT = ['illoExplore'];   // ★ artbuild (ruling 2600): flat fills only
+    const noRefs = (svg) => !/url\(#|href=/.test(svg.outerHTML);
     for (const n of NAMES) {
       const a = S[n] && S[n]({ className: 'x-probe' });
       const b = S[n] && S[n]();
       const idsA = a ? [...a.querySelectorAll('[id]')].map((e) => e.id) : [];
       const idsB = b ? [...b.querySelectorAll('[id]')].map((e) => e.id) : [];
       f[n] = deco(a) && deco(b) && a.classList.contains('x-probe') && !b.classList.contains('x-probe')
-        && idsA.length > 0 && idsA.every((x) => !idsB.includes(x)) && refsLocal(a) && refsLocal(b);
+        && (FLAT.includes(n) ? idsA.length === 0 && idsB.length === 0 && noRefs(a) && noRefs(b)
+          : idsA.length > 0 && idsA.every((x) => !idsB.includes(x)) && refsLocal(a) && refsLocal(b));
     }
     ok(Object.values(f).length === 13 && Object.values(f).every(Boolean),
-      '★ S11 B (#1262): all 13 illustration factories return a decorative SVG-namespace <svg> (aria-hidden + focusable=false) whose ids are UNIQUE PER CALL and whose every url(#…)/href ref resolves inside the same svg — ' + JSON.stringify(f));
+      '★ S11 B (#1262): all 13 illustration factories return a decorative SVG-namespace <svg> (aria-hidden + focusable=false) whose ids are UNIQUE PER CALL and whose every url(#…)/href ref resolves inside the same svg (artbuild: explore has flat fills only — no id and no ref at all) — ' + JSON.stringify(f));
 
     const legacy = {
       'images/onboarding/step1.png': 'welcome1', 'images/onboarding/step4.png': 'welcome4', 'images/onboarding/restore.png': 'restore',
@@ -104,14 +110,22 @@ export default async function (h) {
 
     /* —— the nudges, as home calls them —— */
     const bn = S.showBackupNudge({ host: d.body, illustration: 'images/backup.png' });
-    const bArt = bn.querySelector('svg.c-backup-nudge__illo[data-illo="backup"]');
+    const bArt = bn.querySelector('svg.c-backup-nudge__illo[data-illo="backupSheet"]');   // artbuild2 (ruling 2606 (3)): the sheet's own picture
     ok(deco(bArt) && bn.querySelector('.c-backup-nudge__disc').hidden === true && !bn.querySelector('img'),
-      '★ S11 B: the backup nudge (home passes images/backup.png) leads with the inline backup art (round 3) and hides the disc');
+      '★ S11 B: the backup nudge (home passes images/backup.png) leads with the sheet\'s own inline picture (artbuild2: 360 × 150) and hides the disc');
     const rn = S.showRatingNudge({ host: d.body, illustration: 'images/onboarding/rate.png' });
     const rArt = rn.querySelector('svg.c-rating-nudge__illo[data-illo="rating"]');
-    ok(deco(rArt) && rArt.classList.contains('rn-illo') && rArt.classList.contains('rn-once') && rArt.getAttribute('viewBox') === '0 0 320 210'
-       && rArt.querySelectorAll('.rn-rise').length === 4 && rArt.querySelectorAll('.rn-pop').length > 0 && rn.querySelector('.c-rating-nudge__disc').hidden === true,
-      '★ S11 B: the rating nudge (home passes images/onboarding/rate.png) draws version D "Phone" — rn-once, the bubbles (rn-pop) and the four rising hearts (rn-rise) — and hides the disc');
+    ok(deco(rArt) && rArt.classList.contains('rn-illo') && rArt.classList.contains('rn-once') && rArt.getAttribute('viewBox') === '0 0 360 150' && rArt.getAttribute('preserveAspectRatio') === 'xMidYMid slice'
+       && rArt.querySelectorAll('.il-rise').length === 1 && rArt.querySelectorAll('.il-pop').length === 1 && rn.querySelector('.c-rating-nudge__disc').hidden === true,
+      '★ S11 B: the rating nudge (home passes images/onboarding/rate.png) draws its picture (artbuild2: 360 × 150, the peek rises and the bubble with the stars pops, one time) and hides the disc');
+
+    /* ★ artbuild (review round 1): the drawing fills the sheet edge to edge — .rn-illo (illo.css, later in the page) must not win over the sheet's own rule */
+    const R0 = d.documentElement, desk = R0.getAttribute('data-desktop'); R0.removeAttribute('data-desktop');   // the phone rules
+    const C = cascade(W);
+    const fill = ['width', 'overflow', 'margin'].map((p) => C.win(rArt, p));
+    if (desk !== null) R0.setAttribute('data-desktop', desk);
+    ok(/^calc\(100% \+ 2 ?\* ?var\(--spacing-24\)\)$/.test(fill[0]) && fill[1] === 'hidden' && /--spacing-24/.test(fill[2]),
+      '★ artbuild: the rating drawing is full-bleed on the phone — the sheet rule wins its width, margin and overflow over .rn-illo — ' + JSON.stringify(fill));
 
     /* —— the wallet zero state: art BACK in the compact block, CTA kept —— */
     const tx = S.createWalletTxList ? S.createWalletTxList({ txs: [], filter: 'all', query: '' }, { onReceive: () => {} }) : d.createElement('div');

@@ -1307,6 +1307,34 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
 .c-contacts-addsheet__label { color: var(--text-neutral-01); }
 .c-contacts-addsheet__hint { color: var(--text-neutral-02); }
 
+/* ART PACK: begin */
+/* sanctioned-block: art of the polish batch: fixed colours of a drawing or of its family ramp */
+/* ── the action tiles in the family colour: the Add-contact sheet rows and the action rows of the list (Add contact, Create group) ── */
+.c-contacts-addsheet__item[data-kind='scan'] .c-contacts-addsheet__medallion,
+.c-contacts-addsheet__item[data-kind='enter'] .c-contacts-addsheet__medallion,
+.c-contacts__action .c-disc {
+  background: var(--nt-ramp); color: #fff; box-shadow: var(--nt-ramp-glow);
+}
+.c-contacts-addsheet__item[data-kind='enter'] .c-contacts-addsheet__medallion { background: linear-gradient(150deg, #7d8cf4 0%, #9a70ea 100%); }
+/* ── the glass of the Account groups, half strength ── */
+.c-contacts-add__group {
+  background: radial-gradient(420px 190px at 0 0, var(--nt-half-a), transparent), radial-gradient(400px 190px at 100% 100%, var(--nt-half-b), transparent), var(--nt-surface);
+  box-shadow: inset 0 1px 0 var(--nt-top), var(--nt-shadow);
+}
+/* ART PACK: end */
+
+/* ★ ART PACK ADD-ON N1: the cards and the list of Contacts and New group, and the two choices of the Add contact sheet: the glass of the Account groups */
+.c-contacts__group:not(.c-contacts-pending__hero), .c-contacts__list, .c-contacts-addsheet__item {
+  background: radial-gradient(420px 190px at 0 0, var(--nt-half-a), transparent), radial-gradient(400px 190px at 100% 100%, var(--nt-half-b), transparent), var(--nt-surface);
+  box-shadow: inset 0 1px 0 var(--nt-top), var(--nt-shadow);
+}
+
+/* ★ ART PACK ADD-ON N3: a switch that is off has a clear edge */
+.c-contacts-group .c-contacts__group { --surface-settings-card: var(--nt-surface); }
+.c-contacts-group__switch:not([aria-checked='true']) { border-color: var(--switch-edge-off); }
+/* dark: the glass has the sheet's tone: a card */
+[data-theme="dark"] .c-contacts-addsheet__item { --nt-surface: var(--surface-sheet-card); --nt-half-a: var(--nt-surface); --nt-half-b: var(--nt-surface); }
+
 </style>
 <style data-src="../styles/components/overlay.css">
 /* Overlay layer: scrim + c-sheet + c-modal (docs/overlays-spec.md, DECISIONS #56).

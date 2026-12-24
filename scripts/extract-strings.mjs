@@ -108,6 +108,7 @@ const DYNAMIC = {
      (the rule above), and the live style's key lives here because strings[o.key] is unextractable. */
   patternStyleContours: 'Waves',   // ★ S17 C (#1334): the same id, the tile redrawn as the render's waves — the label follows
   patternRings: 'Contours',        // ★ S17 C (#1335): the render's topographic rings, a NEW style
+  patternDunes: 'Dunes',           // ★ #2702: the third background (a choice, not the default)
   /* ★ S17 C (#1334): the three NEW canvases and the bubble colours (CHAT_GROUNDS / BUBBLE_COLOURS read strings[o.key]) */
   groundAurora: 'Aurora',
   groundDusk: 'Dusk',

@@ -91,3 +91,11 @@
 .c-moment__cap-text { display: flex; flex-direction: column; min-width: 0; }
 .c-moment__cap-text b { font-size: 14.5px; color: var(--text-neutral-01); }   /* sanctioned: the render's row label */
 .c-moment__cap-text small { font-size: 12.5px; line-height: 1.35; color: var(--text-neutral-02); }   /* sanctioned: the render's row line */
+
+/* one size for all sheets (rating-nudge.css): 433 px + the sheet's foot; the title and the text stand in the middle of the
+   free space between the picture and the first button. The app moment has the same picture height on a normal phone. */
+.c-moment { min-height: 433px; box-sizing: border-box; }   /* sanctioned: the one measure of the sheets */
+.c-moment .c-moment__title { margin-block-start: auto; padding-block-start: var(--spacing-16); }
+.c-moment[data-caps] .c-moment__title { padding-block-start: 0; }
+.c-moment .c-moment__btns { margin-block-start: auto; }
+@media (min-height: 701px) { .c-moment[data-caps] { --mo-art-h: 164px; } }

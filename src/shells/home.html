@@ -128,6 +128,10 @@
      the wrapper is the flex item — the banner inside needs no flex rule) */
   #chats-banner, #wallet-banner, #apps-banner { flex: none; }
   #chat-scroll, #wallet-scroll, #apps-scroll { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  /* ART PACK: begin */
+  #chat-scroll { display: flex; flex-direction: column; }
+  #chat-scroll > * { flex: none; }
+  /* ART PACK: end */
   #wallet-scroll { background: var(--surface-screen); }   /* ★ S20F W-10: the band covers the hero's leaving body */
   /* ★ #918 (Session AC — AND-31 / AND-32; S20F trimmed): A SHORT LANDSCAPE VIEWPORT (~412 px; measured in
      docs/sheets/session-ac/). WALLET: the VIEW scrolls and the inner scroller is a plain block, so the hero rides away and
@@ -1089,10 +1093,22 @@
   function hintOnScreen() {
     try { return nudgeTabId === 'chats' && document.visibilityState === 'visible'; } catch (e) { return false; }
   }
-  function dropHintCard() {
+  function dropHintCard(smooth) {
     clearTimeout(hintStandTimer);
     hintStandTimer = 0;
-    if (hintCard) { hintCard.remove(); hintCard = null; }
+    const card = hintCard;
+    hintCard = null;
+    if (!card) return;
+    /* a tip that the user closes collapses, then goes; one that gives way to another card goes at once */
+    if (!smooth || typeof card.animate !== 'function' || matchMedia('(prefers-reduced-motion: reduce)').matches) { card.remove(); return; }
+    const cs = getComputedStyle(card);
+    card.inert = true;
+    card.style.cssText = 'overflow:hidden;pointer-events:none';
+    card.animate([
+      { height: card.offsetHeight + 'px', marginBlock: cs.marginTop + ' ' + cs.marginBottom, paddingBlock: cs.paddingTop + ' ' + cs.paddingBottom, opacity: 1 },
+      { height: '0px', marginBlock: '0px', paddingBlock: '0px', opacity: 0 },
+    ], { duration: 220, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'forwards' });
+    setTimeout(() => card.remove(), 220);
   }
   function hintStood(id) {
     hintStandTimer = 0;
@@ -1103,7 +1119,7 @@
     noteMomentCard();
   }
   function hintDone(id) {
-    dropHintCard();
+    dropHintCard(true);
     if (hintShownId !== id) {
       if (hintsState) hintsState.lastShown = hintNow();
       bridge.send('ixian:hint:shown:' + id);
@@ -2083,7 +2099,7 @@
     }, { passive: true });
   }
 
-  scroller.insertBefore(chatsCardSlot, list);   // ★ S11 A (#1262): the glass cards sit above the list, under the search + chips
+  header.before(chatsCardSlot);   // the glass cards stand BEFORE the search, on the phone and on desktop (look = focus order)
 
   /* ★★ V1A-M (M2, P31; dial style A) — THE NEW-WORD TIPS (word-tip.js): `wordrequest` under the FIRST incoming request
    * card, `wordphonebook` under the empty Chats state's body. Cap `wordtips` + setHints off:false + not done. One at a

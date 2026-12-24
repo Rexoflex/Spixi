@@ -1013,7 +1013,7 @@
   "tierCustom": "Drugi iznos",
   "tierCustomDesc": "Vaša pojedinačna podešavanja bezbednosti i privatnosti primenjuju se onakva kakva jesu.",
   "tierModerate": "Umereni",
-  "tierModerateDesc": "Uravnoteženo. Zaključavanje obavezno, automatsko zaključavanje nakon 5 minuta, pregledi samo za pošiljaoca.",
+  "tierModerateDesc": "Uravnoteženo. Zaključavanje obavezno, automatsko zaključavanje nakon 5 minuta, pregledi prikazuju samo pošiljaoca.",
   "tierStrict": "Strogi",
   "tierStrictDesc": "Prvenstveno privatnost. Trenutno automatsko zaključavanje, bez pregleda, potvrde i indikator kucanja isključeni.",
   "tip": "Napojnica",

@@ -12,7 +12,8 @@
  *   b-cs.mjs and the tests, then OBSERVED (the full run is in the builder's report). A break that turns several rows or keys red says so in
  *   `red` and in `why`; the `whole` key of b2 is red with every OpenFail.cs break (the file is held whole). `--dry` checks only that every
  *   `find` stands exactly once. The csh breaks need the .NET SDK of the harness (run-csh.mjs). The Core breaks (o1, o2) edit a COPY of the
- *   sibling Ixian-Core (cpSync, no .git) and put the link back after; they need `../Ixian-Core` beside the repo. */
+ *   sibling Ixian-Core (cpSync, no .git) and put the link back after; they need `../Ixian-Core` beside the repo.
+ * firstrow re-base: k1x and k4x follow the longer notice expression; six csh breaks name one of the two new tests in `red` too. */
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -190,20 +191,20 @@ const BREAKS = [
 
   /* ===== the rule, executed (csh) ===== */
   { id: 'k1x', kind: 'csh', file: OR, why: 'the newest row is not read: a second failure adds a second notice',
-    find: ' && wantsReceipt && !newestIsNotice;', replace: ' && wantsReceipt;',
-    red: ['row_contact_newest_is_the_notice_gets_none', 'exactly_the_two_contact_cells_get_a_notice_in_the_whole_grid', 'a_readable_copy_after_a_failed_one_is_stored_and_shown'] },
+    find: ' && wantsReceipt && !newestIsNotice && !coreOwn;', replace: ' && wantsReceipt && !coreOwn;',
+    red: ['row_contact_newest_is_the_notice_gets_none', 'exactly_the_two_contact_cells_get_a_notice_in_the_whole_grid', 'a_readable_copy_after_a_failed_one_is_stored_and_shown', 'core_own_changes_only_the_notice_of_the_two_contact_cells'] },
   { id: 'k2x', kind: 'csh', file: OR, why: 'a contact that is not approved gets a notice too',
     find: 'bool notice = sender == Sender.Contact && wantsReceipt', replace: 'bool notice = (sender == Sender.Contact || sender == Sender.NotApproved) && wantsReceipt',
-    red: ['row_not_approved_unknown_bot_group_path_get_no_notice', 'exactly_the_two_contact_cells_get_a_notice_in_the_whole_grid'] },
+    red: ['row_not_approved_unknown_bot_group_path_get_no_notice', 'exactly_the_two_contact_cells_get_a_notice_in_the_whole_grid', 'core_own_changes_only_the_notice_of_the_two_contact_cells'] },
   { id: 'k3x', kind: 'csh', file: OR, why: 'the switch OFF is not the old path',
     find: 'if (!switchOn || !failed)', replace: 'if (!failed)',
-    red: ['switch_off_or_not_failed_is_the_old_path_only_over_the_whole_grid', 'exactly_the_two_contact_cells_get_a_notice_in_the_whole_grid', 'a_readable_copy_after_a_failed_one_is_stored_and_shown'] },
+    red: ['switch_off_or_not_failed_is_the_old_path_only_over_the_whole_grid', 'exactly_the_two_contact_cells_get_a_notice_in_the_whole_grid', 'a_readable_copy_after_a_failed_one_is_stored_and_shown', 'core_own_changes_only_the_notice_of_the_two_contact_cells'] },
   { id: 'k4x', kind: 'csh', file: OR, why: 'a header that asks no receipt (typing, a receipt) gets a notice',
-    find: ' && wantsReceipt && !newestIsNotice;', replace: ' && !newestIsNotice;',
-    red: ['row_contact_header_asks_no_receipt_gets_none', 'exactly_the_two_contact_cells_get_a_notice_in_the_whole_grid'] },
+    find: ' && wantsReceipt && !newestIsNotice && !coreOwn;', replace: ' && !newestIsNotice && !coreOwn;',
+    red: ['row_contact_header_asks_no_receipt_gets_none', 'exactly_the_two_contact_cells_get_a_notice_in_the_whole_grid', 'core_own_changes_only_the_notice_of_the_two_contact_cells'] },
   { id: 'k5x', kind: 'csh', file: OR, why: 'core-receipt is logged for a chat type too',
     find: '!chatType && wantsReceipt && (', replace: 'wantsReceipt && (',
-    red: ['row_contact_asks_a_receipt_newest_not_the_notice_gets_one_notice', 'row_contact_newest_is_the_notice_gets_none', 'row_not_approved_unknown_bot_group_path_get_no_notice'] },
+    red: ['row_contact_asks_a_receipt_newest_not_the_notice_gets_one_notice', 'row_contact_newest_is_the_notice_gets_none', 'row_not_approved_unknown_bot_group_path_get_no_notice', 'row_contact_core_own_packet_gets_no_notice'] },
   { id: 'k6x', kind: 'csh', file: OR, why: 'a bot wins over an unknown sender',
     find: '!known ? Sender.Unknown : bot ? Sender.Bot', replace: 'bot ? Sender.Bot : !known ? Sender.Unknown',
     red: ['senderOf_group_path_then_unknown_then_bot_then_contact_or_not_approved'] },
@@ -218,7 +219,7 @@ const BREAKS = [
     red: ['noticeId_is_eight_then_the_eight_bytes', 'the_notice_shape_and_isReservedId'] },
   { id: 'k10x', kind: 'csh', file: OR, why: 'the log line loses "core-receipt="',
     find: '" core-receipt=" +', replace: '" core=" +',
-    red: ['logLine_fixed_words_and_only_zero_or_one'] },
+    red: ['logLine_fixed_words_and_only_zero_or_one', 'row_contact_core_own_packet_gets_no_notice'] },
   { id: 'k11x', kind: 'csh', file: SF, why: 'the [FLAGS] line loses its "on="',
     find: '"[FLAGS] openfail on="', replace: '"[FLAGS] openfail "',
     red: ['switch_rule_and_the_flags_line'] },

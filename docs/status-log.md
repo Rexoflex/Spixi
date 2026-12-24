@@ -880,3 +880,8 @@ Built from Damir's rulings #1629, #1630, #1633, #1639 (WALK #1631) and #1614; le
   > - Base: `redesign/frontend` @ `24323996` (pull request 52): smoke 8347 · CSH 1336 · app C# code lines 65,832 · switches 67.
   > - Art train, not merged: `work/artbatch4` is its last branch and its ONE pull request; no switch (#2773). Walked up to `artbatch3`.
   > - Not merged: the art train `work/artbatch3` (walked); on it `work/fixb9`, walk owed.
+- **2026-12-23 · A new contact without a failure row** (MC `firstrow`; `work/firstrow` on `work/artbatch4` @ `8308296e`, the base @ `ea7f12e3` and the train `work/fixb9` @ `12efd83c` merged in; #2811–#2814, L436–L437, packet P145 updated, OPENFAIL-6 added; rulings 2756, 2757, 2758, quoted in the rows; no builder). The row "A message could not be opened." under "You are now connected" came from the nickname packet of the add: it keeps its old place in the sender's queue and leaves before the keys (#2811). A packet with one of Core's own one-byte ids writes no row now; a message of a person keeps its row (#2812). C# UNCOMPILED by the app's project: `Spixi/Utils/OpenFail.cs`.
+  Baselines on the branch: `smoke test CLEAN — 8415 pass` (8411 of the train + 4 new rows, none retired) · CSH `pass=1339 fail=0` · app C# code lines 65,833 · switches 67. Review: `docs/review-brief-firstrow.md`. NEXT SESSION: by Mission Control.
+  The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word:
+  > - Walk debt Windows + Android: 0 (WALK 2603).
+  > - Train: `work/fixb9` (art + `fixb9`): ONE pull request (#2789), no switch; walk owed.

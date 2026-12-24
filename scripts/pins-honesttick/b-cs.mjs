@@ -27,7 +27,8 @@
  *                       address, channel 0, the native text `SPIXI.Lang.SpixiLocalization._SL("chat-open-failed") ?? "A message could not be opened."`,
  *                       not a local sender, no group sender, timestamp 0, fireLocalNotification, alert; OpenFail.cs holds no
  *                       sendReceivedConfirmation, no msgRead, no sendSpixiMessage and no message id of the packet (its one `.id` is
- *                       lm.id, the id of the newest stored row).
+ *                       lm.id, the id of the newest stored row) — firstrow re-base: but for the ONE read OpenFailRules.coreOwnId(rdr.streamMessage.id),
+ *                       the last argument of decide (a yes or no; the id itself is stored, sent and logged nowhere).
  *   b4 the read line  — SingleChatPage.xaml.cs has exactly 10,685 lines; inside updateMessageReadStatus the sendsReadReceipt line is
  *                       `… UnreadRule.isAddedToGroupLineId(message.id) || SystemLineRules.isOpenFailNoticeId(message.id)))`, once; with the
  *                       added `|| SystemLineRules.isOpenFailNoticeId(message.id)` taken out the file hashes to the base (exact text).
@@ -106,7 +107,8 @@ const WORDS = {
 };
 /* OpenFail.cs, comment-stripped and white space collapsed (re-made when the file is changed on purpose) */
 /* round 1 fix: re-made after the `written = … != null;` merge, the newest-row type and local-sender test, and the head comment */
-const OF_SHA = '6760205c5180d4797eae24dced3a2c6f488b128aa0569c3dd362d95165eaea79';
+/* firstrow re-base: re-made after the last argument of decide, OpenFailRules.coreOwnId(rdr.streamMessage.id); was 6760205c5180… */
+const OF_SHA = 'c8580b86be30b2a8663ba61508edb6c70a245e3c728ae991571cb38f9b56934d';
 
 export default async function (h) {
   const { ok, root, stripCode, readFileSync, readdirSync, existsSync, join } = h;
@@ -167,7 +169,9 @@ export default async function (h) {
   const HOUSE = 'var sender = OpenFailRules.senderOf(friend != null, friend != null && friend.bot, friend != null && friend.type == FriendType.Normal && friend.approved && friend.state == FriendState.Approved, rdr.groupSenderAddress != null);';
   /* round 1 fix: the newest row is the notice only when it is a standard row of a remote sender with the notice-shaped id */
   const NEWEST = 'friend != null && friend.metaData.lastMessage is { } lm && lm.type == FriendMessageType.standard && !lm.localSender && SystemLineRules.isOpenFailNoticeId(lm.id)';
-  const DECIDE = 'o = OpenFailRules.decide(true, true, sender, coreLeaves, rdr.streamMessage.requireRcvConfirmation, ' + NEWEST + ');';
+  /* firstrow re-base: the last argument = Core's own packet, by the id in the readable header (pins-firstrow/a-rule holds the rule) */
+  const OWN = 'OpenFailRules.coreOwnId(rdr.streamMessage.id)';
+  const DECIDE = 'o = OpenFailRules.decide(true, true, sender, coreLeaves, rdr.streamMessage.requireRcvConfirmation, ' + NEWEST + ', ' + OWN + ');';
   const WRITTEN = /\bwritten = SPIXI\.Meta\.Node\.addMessageWithType\([^;]*\) != null;/g;
   /* the second try: everything after the failure test; its catch gives no notice (default) and the method still returns true */
   const try2 = tb.indexOf('OpenFailRules.Outcome o = default; try { '), catch2 = tb.indexOf('} catch (Exception) { o = default; }');
@@ -179,7 +183,7 @@ export default async function (h) {
     onlyTestFallsBack: tb.startsWith(HEAD) && count(tb, 'return false;') === 3 && tb.lastIndexOf('return false;') < tb.indexOf('Friend? friend = rdr.friend;'),
     noNoticeOnThrow: catch2 > try2 && try2 > 0 && count(tb, 'catch (Exception) { o = default; }') === 1 && inTry2('o = OpenFailRules.decide('),
     house: count(of, HOUSE) === 1 && inTry2(HOUSE),
-    newest: count(of, NEWEST + ');') === 1 && inTry2(NEWEST),
+    newest: count(of, NEWEST + ', ' + OWN + ');') === 1 && inTry2(NEWEST),
     newestStandard: count(of, 'lm.type == FriendMessageType.standard') === 1,
     newestRemote: count(of, '!lm.localSender') === 1,
     receipt: count(of, 'rdr.streamMessage.requireRcvConfirmation') === 1 && count(of, 'o = OpenFailRules.decide(true, true, sender, coreLeaves, rdr.streamMessage.requireRcvConfirmation, ') === 1,
@@ -200,7 +204,7 @@ export default async function (h) {
     insideNotice: count(nb, ADD) === 1 && nb.startsWith('{ try { ') && count(tb, 'if (o.Notice)') === 1,
     nativeText: count(nb, 'string text = SPIXI.Lang.SpixiLocalization._SL("chat-open-failed") ?? "A message could not be opened.";') === 1 && nb.indexOf('string text =') < nb.indexOf('Node.addMessageWithType('),
     noReceipt: !/sendReceivedConfirmation|msgRead|sendSpixiMessage|StreamProcessor\s*\./.test(OF),
-    noPacketId: !/\bm\s*\.\s*id\b|streamMessage\s*\.\s*id|message\s*\.\s*id/.test(OF) && count(OF, /\.\s*id\b/g) === 1,
+    noPacketId: count(OF, OWN) === 1 && !/\bm\s*\.\s*id\b|streamMessage\s*\.\s*id|message\s*\.\s*id/.test(OF.replace(OWN, '')) && count(OF.replace(OWN, ''), /\.\s*id\b/g) === 1,   // firstrow re-base: the packet's id is read ONE time, as the argument of coreOwnId; every other read of it stays forbidden
   };
   row('b3', 'the notice is written only by ONE Node.addMessageWithType inside if (o.Notice): a fresh noticeId of 8 random bytes, standard, the friend\'s address, channel 0, the native text chat-open-failed (en-us fallback), not local, timestamp 0; OpenFail.cs sends no receipt, no msgRead and stores nothing under the packet\'s id', b3);
 

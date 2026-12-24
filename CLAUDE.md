@@ -73,10 +73,10 @@ Rework of the Spixi MAUI app's WebView frontend: 29 HTML pages → 9 flow shells
 
 ## Where we are now (≤ 10 bullets of ≤ 200 characters; replace, never append; old text → `docs/status-log.md`)
 - Base: `redesign/frontend` @ `ea7f12e3` (pull request 53): smoke 8347 · CSH 1336 · app C# code lines 65,832 · switches 67.
-- Walk debt Windows + Android: 0 (WALK 2603).
+- Walk debt: 2 (one build): the train, `work/firstrow` (#2814).
 - Apple, owed: `imgurl`, `fixb6`, `imgurlfix`, `train3`, `mediagate`, `mediagate2`, `memlean`, `train4`; I-DEV of `s1devscreen`; I-NEW of `applockoff`; kick and ban; P-EXIF.
 - ★ Size rule, every batch: `node scripts/size-check.mjs --base origin/redesign/frontend --head HEAD` must PASS.
 - The Mac ships in v0.9.30 (#1464). Merged, Mac walk owed: `macfix2` (share, password store, Scan QR). Tab: after the launch.
 - Last (`docs/handoff-2026-12-…`): `citools` (50) `21-citools` · `docsb6` (52) `22-docsb6` · `23-toolsgate` (gate cards: first run owed).
 - The main chat's rows up to 2604 are in `DECISIONS.md`.
-- Train: `work/fixb9` (art + `fixb9`): ONE pull request (#2789), no switch; walk owed.
+- Train: `work/fixb9`: ONE pull request (#2789), no switch.

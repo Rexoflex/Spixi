@@ -117,6 +117,24 @@ A later READABLE copy of the same message id is not a duplicate any more (no emp
   one-byte id" for the 9-byte shape too (the file allows only the one call). One `[OPENFAIL]` line per handled packet, no
   rate limit (fixed words; the log rotates).
 
+## 1e · Core's own packets (batch `firstrow`, 2026-12-23, ruling 2756; it adds a column to § 1c, § 1c stays as it is)
+A packet that failed to decrypt, switch ON, has one more input: **Core's own = the header id is ONE byte** (`OpenFailRules.coreOwnId`; 0 request,
+1 accept, 2 keys, 3 / 4 the asks for nickname / picture, 5 nickname, 6 picture, 11 to 14 bot room). The id is not encrypted.
+| Sender | Header id | Stored | Receipt by the app | Notice row | Notification · unread | Log |
+|---|---|---|---|---|---|---|
+| any row of § 1c | not one byte (a message of a person: 16 bytes) | as § 1c | as § 1c | **as § 1c** | as § 1c | as § 1c |
+| known approved normal 1:1 contact, a receipt asked, the newest row is not the notice | one byte | nothing | none (Core's own for a random type stays) | **none** (was ONE row) | none | the same line, `notice=0` |
+| every other row of § 1c | one byte | as § 1c | as § 1c | none, as § 1c | none | as § 1c |
+
+- **Also with keys here:** a nickname or picture packet that fails because the two sides hold different keys writes no row either (no message
+  of a person is lost). The next chat message that fails writes it.
+- **No race:** the input is read from the packet, not from the contact. Keys that arrive on another thread between the failed decrypt and
+  the rule change nothing.
+- **What a sender can do with it:** a contact that puts a one-byte id on its own unreadable message gets no row for it. It could do that before
+  (`requireRcvConfirmation` = false), and a READABLE chat with a one-byte id is dropped too (`SystemLineRules.isReservedId`).
+- **Still a row (known):** a packet with a 16-byte id that comes before the keys: a chat message (true: Core confirms up to about half of them, so
+  the sender drops them), and also a file, a reaction, a read mark or the app's ask for protocols (`sendGetAppProtocols`), which cannot be told from it.
+
 ## 2 · Items and ownership (file scopes are disjoint)
 | Item | Agent | Model (effort high) | Owns (files / folders) | Reads only | Owes | Scratch folder |
 |---|---|---|---|---|---|---|

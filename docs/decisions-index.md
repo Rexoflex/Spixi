@@ -1129,3 +1129,11 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #2801 🟡 | The gate cards W-GATE8 / W-GATE9 = `scripts/device/gate-env.ps1 -Card w8` / `-Card w9`: PASS only with the control and a read process of the click; the native read is not run yet. |
 | #2802 | Our Windows zip = `scripts/device/make-win-zip.ps1`: no `.pdb`, the check file says `zipPdb=0`. |
 | #2803 🟡 | `openExternal` = `LaunchUriAsync` for web and mail (PROVED); the parent of the new process is NOT KNOWN. |
+
+### A new contact without a failure row (`firstrow`, 2026-12-23, #2811–#2814, L436–L437, packet P145 updated) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #2811 | The proof: the nickname packet `{5}` keeps its old place in the sender's queue, before keys2; "Add again" alone does not show it. |
+| #2812 🟡 | No notice row for a packet with a one-byte header id (Core's own); every message of a person keeps its row; not "no keys yet". |
+| #2813 | CSH 1339, `pins-firstrow`, the honesttick pins follow. |
+| #2814 🟡 | `work/firstrow` holds the train `work/fixb9`: one build for both walks, its own pull request after the train's. |

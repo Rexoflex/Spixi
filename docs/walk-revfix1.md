@@ -2,7 +2,7 @@
 
 The same cards are the page "Spixi walk — revfix1" (https://claude.ai/artifact/RVxdm6TfNFeZn1YTz4cweP; one card per row, numbered steps, Pass / Fail / N/A, a note, "Copy results"). The page is made from this file.
 
-**There is no build step here.** `work/revfix1` is the first batch of chain B of the review fix train. The last batch of the train gives the ONE build for all cards; do these two cards on that build. This batch changes texts only: no C#, no page logic, no switch.
+**NOT YET: do these two cards only on the build of the train.** A build of today still shows the old texts, and the cards fail. `work/revfix1` is the first batch of chain B of the review fix train; there is no build step here. The last batch of the train gives the ONE build for all cards, and the main chat tells you when it is there. This batch changes texts only: no C#, no page logic, no switch.
 
 ★ **No card deletes an account.** The red button in the confirm deletes this account AND its wallet. In every language press the OTHER button (its word is printed at each step). **You pressed the red one by mistake: a password or fingerprint window opens, and one touch of the sensor is enough to delete.** Do not touch the fingerprint sensor, type nothing, draw no pattern. On the phone press **Back**, then close Spixi from the list of open apps (an alert and a password form can show before that: type nothing there). On Windows close the Spixi window. Then start Spixi again. Your test accounts stay (L149): never Delete account, never `adb uninstall`, never `pm clear`.
 

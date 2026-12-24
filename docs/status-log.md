@@ -886,6 +886,6 @@ Built from Damir's rulings #1629, #1630, #1633, #1639 (WALK #1631) and #1614; le
   > - Walk debt Windows + Android: 0 (WALK 2603).
   > - Train: `work/fixb9` (art + `fixb9`): ONE pull request (#2789), no switch; walk owed.
 - **2026-12-24 · The danger texts in all 14 languages** (MC `revfix1`; `work/revfix1` on the base @ `94209ed3`; #2876–#2878, L441, no packet; ruling 2857, quoted in the row; no builder). Delete account said "your wallet is kept" in Italian, Indonesian, Lithuanian, Chinese and Japanese; the action deletes the wallet file. The English changed in #545 and five drafts did not (#2876). 588 danger texts were read in 13 languages: 40 wrong ones corrected, 35 listed (#2877). Texts only: no C#, no page logic, no switch.
-  Baselines on the branch: SMOKE · CSH not run (no C# changed). Review: `docs/review-brief-revfix1.md`. NEXT SESSION: by Mission Control (`revfix4` starts from this branch).
+  Baselines on the branch: `smoke test CLEAN — 8421 pass` (8415 of the base + 6 new rows, none retired) · CSH not run (no C# changed). Review: `docs/review-brief-revfix1.md`. NEXT SESSION: by Mission Control (`revfix4` starts from this branch).
   The `CLAUDE.md` "Where we are now" line that this session replaced, word for word:
   > - Train: `work/fixb9`: ONE pull request (#2789), no switch.

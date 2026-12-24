@@ -19,4 +19,13 @@ fixed (the prompt's limit of 40) · es-co names the wallet by two words · the p
 the wipe is as C# does it: Core's hidden `.bak` copy of the wallet file stays (finding A05-04, another batch).
 
 ## 3 · Verdict
-VERDICT
+**CLEAN at round 3** (2026-12-24, 0 MAJOR in every round). No app text and no pin code changed after round 1 (one comment block of `a-danger.mjs` did); after round 3 only the "NOT YET" line of the walk sheet, the numbers, this verdict, and
+five stored hashes in `scripts/pins-honesttick/b-cs.mjs` (row b9 holds a hash of each `lang` file; the full smoke showed it). No reader saw that
+re-base; the proof is by machine: with the 19 old native texts put back, each of the five files gives its OLD hash, so nothing else changed in them.
+| Round | Readers | Result |
+|---|---|---|
+| 1 | the texts against the app · the diff, the pins, the records | 0 MAJOR, 1 MINOR, 3 NIT · 0 MAJOR, 2 MINOR, 2 NIT; fixed, three NITs recorded in the handoff § 2 |
+| 2 | the same scopes, fresh, over the fix | 0 MAJOR, 1 MINOR · 0 MAJOR, 1 MINOR, 2 NIT; all fixed |
+| 3 | the same scopes, fresh, over the fix | clean · clean |
+
+Before the review: one checker for each of the 13 languages (588 texts each), then a second, fresh one for each of the 8 languages with a new text (40 of 40 "same meaning"; one grammar fix in ja taken from it).

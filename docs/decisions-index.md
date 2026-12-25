@@ -1202,6 +1202,6 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 ### The text batch (`texts1`, 2026-12-25, #2921–#2923, L446, no packet) — in force when Damir merges
 | # | Rule |
 |---|---|
-| #2921 🟡 | 385 corrected or new texts in 13 languages, two readers each; `pins-texts1`; `README.md` says how to send a correction. |
+| #2921 🟡 | 385 corrected or new texts in 13 languages, each by one writer and one fresh reader; `pins-texts1`; `README.md` says how to send a correction. |
 | #2922 🟡 | "Ban" has its own word in es, fr, ja, sr, id, lt, sl, never the word for "block". |
-| #2923 🟡 | Open: 34 texts that need `NO_REUSE` in `build-locales.mjs`; nine more keys in English in it, id, lt, cn, ja; the review. |
+| #2923 🟡 | Open: 40 texts that need `NO_REUSE` in `build-locales.mjs`; fourteen more keys in English in it, id, lt, cn, ja; the review. |

@@ -138,7 +138,7 @@ We welcome contributions from developers, integrators, and builders.
 
 Many texts in the languages other than English are made with AI help and can contain errors. Corrections are welcome:
 
-- **Pull request:** correct the text in `Spixi/Resources/Raw/lang/<code>.txt`; if it is not there, in `src/strings/draft/<code>.json` (`src/strings/<code>.json` is generated).
+- **Pull request:** correct the text in `Spixi/Resources/Raw/lang/<code>.txt`, in `src/strings/draft/<code>.json`, or in both when it stands in both (`src/strings/<code>.json` is generated).
 - **Issue:** give the language, the text you see and your better text.
 - The rules are in [TRANSLATORS-README.md](Spixi/Resources/Raw/lang/TRANSLATORS-README.md): change only the text, never the key; keep `{0}` and `{name}` as they are.
 

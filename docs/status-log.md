@@ -899,3 +899,5 @@ Built from Damir's rulings #1629, #1630, #1633, #1639 (WALK #1631) and #1614; le
   The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word:
   > - Walk debt Windows + Android: 0 (WALK 2761).
   > - Last (`docs/handoff-2026-12-…`): `23-toolsgate` (gate cards: first run owed) · `23-fixb9` · `23-firstrow` · `24-docsb7`.
+- **2026-12-25 · Agent chats, batch 1, the second push** (MC `ag1`; `work/ag1` on `e33b66b0`; #2909–#2911; rulings 2869, 2872 (2), 2951, 2953). After the walk (15 pass, 0 fail, 1 not done): "Show as agent chat" only for a contact that says it is an agent, and `on` needs the claim · "Offline" after 150 s with no sighting · the calm colours on the default canvas and bubble colour only · the MSBuild harness reads the names of a refusal in any order.
+  Baselines on the branch: `smoke test CLEAN — 8467 pass` (8465 + 2) · CSH `pass=1351 fail=0` · app C# code lines 65,973 (+140 from the base) · switches 68 · the MSBuild harness, fake and real: every scenario held. Review: three rounds, CLEAN. NEXT SESSION: by Mission Control.

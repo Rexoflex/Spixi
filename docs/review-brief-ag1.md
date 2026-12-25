@@ -30,3 +30,12 @@ account limit, and by the owner's ruling of 2026-12-25 another model than planne
 | 2 | the same two scopes, fresh | 0 MAJOR, 1 MINOR (select mode moved the log), 2 NIT · 0 MAJOR, 1 MINOR, 4 NIT |
 | 3 | one, over the fixes | 0 MAJOR, 2 MINOR (a long answer cut at the top; open placeholders), 6 NIT |
 | 4 | the security scope, whole | 0 MAJOR, 2 MINOR (a name with direction controls could reverse the question; no length limit), 5 NIT |
+
+**The second push: CLEAN at round 3** (2026-12-25; five readers, the same model for each scope).
+| Round | Readers | Result |
+|---|---|---|
+| 1 | the verb and the rule (security) · the calm look · tests, pins, records, cards | 0 MAJOR, 3 MINOR, 3 NIT · 0 MAJOR, 1 MINOR (an own voice message with an error lost its red button), 5 NIT · 1 MAJOR (two walk cards could have no message to look at), 6 MINOR, 3 NIT |
+| 2 | one, over the fixes | 0 MAJOR, 2 MINOR (a quote rule reached too far; a record), 5 NIT |
+| 3 | one, over the last fix and the whole push | 0 MAJOR, 0 MINOR, 2 NIT |
+
+Left on purpose: the "read" ticks are blue on an own text bubble and green on an own file card (light, calm look) · L10 and L11 read the rules as text and the own bubble's values; the other parts were measured in Chrome.

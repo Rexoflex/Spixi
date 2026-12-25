@@ -59,6 +59,7 @@
  * Base hash (b2): the SHA-256 of `git show 279e4c0b:Spixi/Pages/Home/HomePage.xaml.cs` read as UTF-8, CRLF to LF, the exact text.
  * Deliberate breaks (#802): scripts/pins-renewkeys/breaks-a.mjs. */
 import { createHash } from 'node:crypto';
+import { agentBack } from '../pins-ag1/undo.mjs';   // takes the agent chat's hooks out (exact texts), so the base hash stays; pins-ag1/a-cs holds them
 import { readdirSync as readDir } from 'node:fs';
 
 const HOME_BASE_SHA = '3b9fca3099a3e643b9a73f7c01b83fca3beea9aa04107dc254cd76b8d11cdd7d';   // SHA-256 of git show 279e4c0b:Spixi/Pages/Home/HomePage.xaml.cs (UTF-8, CRLF to LF)
@@ -128,7 +129,7 @@ export default async function (h) {
   const cNew = raw('src/shells/contact_new.html'), pg = raw('src/bridge/contacts-page.js');
   const b1 = {
     verbsFrozen: Object.keys(VERBS).every((f) => sub(verbsOf(f), VERBS[f])),
-    contractFrozen: verbKeys.length === 197 && verbKeys.includes('request'),
+    contractFrozen: verbKeys.length === 198 && verbKeys.includes('request'),
     handlerHost1: count(cNew, "onAddAgain: (addr, ctrl) => { sendCtrl = ctrl; againCtrl = ctrl; bridge.send('ixian:request:' + addr); },") === 1,
     handlerHost2: count(pg, "onAddAgain: (addr, ctrl) => { addSendCtrl = ctrl; bridge.send('ixian:request:' + addr); },") === 1,
     keysFrozen: Object.keys(KEYS).every((f) => sub(keysOf(f), KEYS[f])),
@@ -150,7 +151,7 @@ export default async function (h) {
   const lineAt = LINE_RE.exec(hpRaw);
   /* macfix2 re-base: the Mac leg of the `ixian:share` branch is taken out and its statement gets its four lines back (pins-macshare/a-share holds the branch); the rule is unchanged */
   const ADDR = 'Text = IxianHandler.getWalletStorage().getPrimaryAddress().ToString(),', IND = '                ';
-  const hpShare = hpRaw.replace(IND + 'Share.RequestAsync(new ShareTextRequest { ' + ADDR + ' });', IND + 'Share.RequestAsync(new ShareTextRequest\n' + IND + '{\n' + IND + '    ' + ADDR + '\n' + IND + '});')
+  const hpShare = agentBack(hpRaw).replace(IND + 'Share.RequestAsync(new ShareTextRequest { ' + ADDR + ' });', IND + 'Share.RequestAsync(new ShareTextRequest\n' + IND + '{\n' + IND + '    ' + ADDR + '\n' + IND + '});')
     .replace('#if MACCATALYST\n' + IND + 'if (MacShareFlags.NoItemsHandler) { _ = Spixi.SFileOperations.shareText(IxianHandler.getWalletStorage().getPrimaryAddress().ToString()); return; }\n#endif\n', '');
   const restored = lineAt ? hpShare.replace(LINE_RE, (m, ind, call) => ind + call) : '';
   const b2 = {
@@ -289,8 +290,8 @@ export default async function (h) {
     noWriter: writers.length === 0,
     /* honesttick re-base: the tenth row ("openfail", OpenFailFlags.OnKey) follows addagain; the key names rowsEnd / nineRows stay (the rule is unchanged) */
     /* train7 re-base: then the eleventh row ("pushrow", PushRowFlags.OnKey) of fixb7 (the rule is unchanged) */
-    rowsEnd: rowsText.endsWith('("netpause", NetPauseFlags.PauseKey), ("addagain", AddAgainFlags.OnKey), ("openfail", OpenFailFlags.OnKey), ("pushrow", PushRowFlags.OnKey)') && count(rowsText, '("addagain"') === 1,
-    nineRows: count(rowsText, /\("[a-z0-9]+", /g) === 11,
+    rowsEnd: rowsText.endsWith('("netpause", NetPauseFlags.PauseKey), ("addagain", AddAgainFlags.OnKey), ("openfail", OpenFailFlags.OnKey), ("pushrow", PushRowFlags.OnKey), ("agentlook", AgentLookFlags.OnKey)') && count(rowsText, '("addagain"') === 1,
+    nineRows: count(rowsText, /\("[a-z0-9]+", /g) === 12,
   };
   row('b5', 'SpixiFlags.cs: the AddAgainFlags block (flagAddAgain, default ON, S16PassRules.effectiveFlag, one [FLAGS] line), read once in init right after UnobservedFlags.read(); SwitchRowRules.Rows ends with netpause, addagain, pushrow', b5);
 

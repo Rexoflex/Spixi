@@ -164,7 +164,7 @@ export default async function (h) {
     const ov = cs(rowEl).overflowX;
     r1.scrolls = ov === 'auto' || ov === 'scroll';
     r1.noShrink = chipEls.every((c) => cs(c).flexShrink === '0');
-    r1.order = JSON.stringify(chipEls.map((c) => c.dataset.filter)) === JSON.stringify(['all', 'unread', 'favorites', 'groups', 'requests']);
+    r1.order = JSON.stringify(chipEls.map((c) => c.dataset.filter)) === JSON.stringify(['all', 'unread', 'favorites', 'groups', 'requests', 'agents']);
     r1.buttons = chipEls.every((c) => c.tagName === 'BUTTON' && c.type === 'button');
     r1.noTabindexMinus = chipEls.every((c) => c.getAttribute('tabindex') !== '-1');
     r1.hiddenRequests = !!reqChip && reqChip.style.display === 'none';

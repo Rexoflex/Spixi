@@ -83,6 +83,7 @@
  * red keys; the planned reds are in that file next to each mutation).
  */
 import { createHash } from 'node:crypto';
+import { agentBack } from '../pins-ag1/undo.mjs';   // takes the agent chat's hooks out (exact texts), so the base hash stays; pins-ag1/a-cs holds them
 import { readFileSync as readBytes } from 'node:fs';   // the file as it is on disk (no CRLF normalisation; a BOM kept)
 
 const count = (t, s) => t.split(s).length - 1;
@@ -522,7 +523,7 @@ export default async function (h) {
   const ADDAGAIN_INIT = '            AddAgainFlags.read();\n';
   /* honesttick re-base: the one init line `OpenFailFlags.read();` (the OpenFailFlags block follows SmallFixFlags and is cut with it, FX_OPEN) is taken out the same way, only when it stands EXACTLY once; pins-honesttick/b-cs b6 holds the line and the block; rule unchanged. */
   const OPENFAIL_INIT = '            OpenFailFlags.read();\n';
-  const flagsFull = idleBack(idleBack(idleBack(text(FLAGS_F), IDLE_INIT, ''), ADDAGAIN_INIT, ''), OPENFAIL_INIT, ''), fxAt = flagsFull.indexOf(FX_OPEN);
+  const flagsFull = idleBack(idleBack(idleBack(agentBack(text(FLAGS_F)), IDLE_INIT, ''), ADDAGAIN_INIT, ''), OPENFAIL_INIT, ''), fxAt = flagsFull.indexOf(FX_OPEN);
   /* ★ quotebox2 re-base (2026-11-27, after a look at the diff: 58 lines appended after SmallFixFlags, 0 deleted): the file may now end with
      quotebox2's two blocks after SmallFixFlags — QuoteBox2Flags and the dev-only ReplyMatchLog, whose `#endif` is then the last line before
      the namespace's brace. They are cut with SmallFixFlags (everything from FX_OPEN on), so b7 reads the lockb part exactly as before;

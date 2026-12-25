@@ -56,6 +56,7 @@
  *   Windows `CreateAsync(<codec id>, input)` → `CreateAsync(input)` → b6 (windows); `DoNotColorManage` →
  *   `ColorManageToSRgb` → b6 (windows); get's catch: `e.GetType().Name` → `e.Message` → b7 (lines, typeOnly). */
 import { createHash } from 'node:crypto';
+import { agentBack } from '../pins-ag1/undo.mjs';   // takes the agent chat's hooks out (exact texts), so the base hash stays; pins-ag1/a-cs holds them
 import { stripXmlComments } from '../lib/strip-xml-comments.mjs';
 
 export const HP_F = 'Spixi/Pages/Home/HomePage.xaml.cs', GLUE_F = 'Spixi/Utils/AppIconReencode.cs', RULES_F = 'Spixi/Utils/AppIconRules.cs';
@@ -134,7 +135,7 @@ export default async function (h) {
     '★ macfixa b1 lines (P122, #1480): HomePage.loadApps holds ONE statement `' + LINE + '` — switch ON → C#\'s small copy, OFF → the base call — right after `icon` was read from Node.MiniAppManager.getAppIconPath(app.id) and right before the addApp push; homeIcon( has no other call site and the switch no other reader; its early return also asks AppIconReencode.takeReady() and its chat-page reload test AppIconReencode.tookReady() (a push that runs only for new copies reloads no chat page), each once — failing: ' + JSON.stringify(F(b1)));
 
   /* ── b2 · everything else in HomePage is the base ── */
-  const got = sha(rest(HP));
+  const got = sha(rest(agentBack(HP)));
   const lines = raw(HP_F).split('\n').length - (raw(HP_F).endsWith('\n') ? 1 : 0);
   const b2 = { base: got === BASE_HP, notLonger: lines > 0 && lines <= MAX_HP_LINES };
   ok(F(b2).length === 0,

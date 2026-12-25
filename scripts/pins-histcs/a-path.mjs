@@ -135,6 +135,7 @@
  *   a10: a `[TestMethod]` taken off one test of HistcsTests.cs [a10 only]; `<Compile Remove="HistcsTests.cs" />` in csh.csproj [a10 only]
  */
 import { createHash } from 'node:crypto';
+import { agentBack } from '../pins-ag1/undo.mjs';   // takes the agent chat's hooks out (exact texts), so the base hash stays; pins-ag1/a-cs holds them
 import { readFileSync as readBytes } from 'node:fs';   // the file as it is on disk
 
 const count = (t, s) => t.split(s).length - 1;
@@ -675,7 +676,7 @@ export default async function (h) {
     '★ histcs a6 names: over the comment-masked code of SingleChatPage.xaml.cs the new names match the exact table — takeOlderJob() is called ONCE (in loadMessages); `olderJobPending` is assigned only by its initializer, the two `Volatile.Write(ref olderJobPending, job)` of loadMoreIn and the one `Interlocked.CompareExchange(ref olderJobPending, null, …)` of takeOlderJob; olderMayPush has two callers, olderPushed one; the gate has one enter, three exits (drop, olderPushed, the task\'s after), one counters, one beginOther, one ticket; ★ #46 r1: `olderBusy.leave(job.owner)` three times (olderMayPush\'s drop, olderPushed, olderClosedEarly; HistoryOlderRules.schedule leaves last, by owner), `olderPushing` written only in the region (the keep sets it, olderPushed and the after step clear it) and read once in pushPendingJump, `jumpArmedId` taken by `ref` only at (i) and in pushPendingJump\'s CompareExchange, `deferredFileRows` six times; ★ #46 r3 (the delivery order): `olderPostsPending` six times (one initializer; written only in the region — the keep\'s Increment, the marker\'s two Decrements; read by olderDeferBehindPage and pushPendingJump), `olderPostMarker(` three, `olderDeferBehindPage(` two (ONE call), `olderPostBehind(` three, `markerDue` three, `MainThread.BeginInvokeOnMainThread(` only in olderPostMarker and olderPostBehind within the region, `Task.Run(` twice there (the schedule of loadMoreIn, olderPostBehind) — failing: ' + JSON.stringify(F(a6)) + ' ' + JSON.stringify(Object.fromEntries(wrongNames.map((k) => [k, gotNames[k] + ' != ' + NAMES[k]]))));
 
   /* ───────────────────────── a7 — the rest of SingleChatPage.xaml.cs ───────────────────────── */
-  const restNow = sclRest(scpRaw);
+  const restNow = sclRest(agentBack(scpRaw));
   const a7 = { found: !restNow.startsWith('<<'), sameAsBase: sha(restNow) === BASE.sclRest };
   ok(F(a7).length === 0,
     '★ histcs a7 sclRest: SingleChatPage.xaml.cs minus the region directly after onLoadMore() (loadMoreIn and its members), the inserted statements of loadMessages and the UiBatch field (★ #46 r1: + the jump seen, the early close, the deferred file rows; r3: + the deferral behind a kept page, and pushPendingJump\'s new first statement), the two replaced base texts put back (insertMessage\'s `lock (fileRowsShown) { fileRowsShown.Add(…); }`, pushPendingJump\'s `jumpArmedId = null;`) and the one branch statement (put back to `onLoadMore();`) is the base (comments masked, whitespace collapsed; SHA-256 at 338d30f4): the open path, requestPrepend / takePrepend, the read loop (its `window == 100` step), insertMessage, the media hold, every other method is the base\'s — failing: ' + JSON.stringify(F(a7)) + (a7.found ? ' got ' + sha(restNow) : ' ' + restNow));
@@ -688,7 +689,7 @@ export default async function (h) {
   const readLines = flagsRaw.split('\n').filter((l) => /^\s*HistcsFlags\.read\(\);/.test(l));
   const readAt = fCode.indexOf('HistcsFlags.read();');
   const outside = (() => { const at = flagsRaw.indexOf(BLOCK_OPEN); return at >= 0 ? flagsRaw.slice(0, at) + flagsRaw.slice(flagsRaw.lastIndexOf('}')) : flagsRaw; })();
-  const flagsNow = flagsRest(flagsRaw);
+  const flagsNow = flagsRest(agentBack(flagsRaw));
   const a8 = {
     found: initS.end > 0 && count(fBare, 'public static void init()') === 1,
     noReadLine: readLines.length === 0 && count(fCode, 'HistcsFlags.read(') === 0,   // lead (merge): the switches are read LAZILY (HistcsFlags.ensureRead), not by init()

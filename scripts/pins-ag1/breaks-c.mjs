@@ -34,6 +34,7 @@ const BREAKS = [
   { id: 'i4-tick-writes', pin: I, file: C + 'avatar.js', find: 'if (has && has.classList.contains(want)) return;', to: '', red: ['4'] },
   { id: 'i5-line-without-word', pin: I, file: C + 'chat-info.js', find: '    if (agent) t = [', to: '    if (false) t = [', red: ['4'] },
   { id: 'i6-tap-tells-twice', pin: I, file: C + 'chat-info.js', find: "      if (onAgentChat) onAgentChat(next ? '1' : '0');", to: "      if (onAgentChat) { onAgentChat(next ? '1' : '0'); onAgentChat(next ? '1' : '0'); }", red: ['5'] },
+  { id: 'i11-focus-lost', pin: I, file: C + 'chat-info.js', find: 'body.focus({ preventScroll: true });', to: '', red: ['5'] },
   { id: 'i7-push-is-not-the-truth', pin: I, file: C + 'chat-info.js', find: "row.querySelector('[role=\"switch\"]').setAttribute('aria-checked', String(on));", to: "const now = row.querySelector('[role=\"switch\"]'); if (!now.hasAttribute('aria-checked')) now.setAttribute('aria-checked', String(on));", red: ['4', '5'] },
   { id: 'i8-rebuild-forgets', pin: I, file: INFO, find: 'agentChat: state.agentChat, onAgentChat,', to: "agentChat: '', onAgentChat,", red: ['5'] },
   { id: 'i9-verb', pin: I, file: INFO, find: "(v === '1' ? 'on' : 'off')", to: "(v === '1' ? 'off' : 'on')", red: ['6'] },

@@ -15,8 +15,8 @@ public static class AgentChatRules
     public const string ChatUnsent = "0,0", InfoUnsent = "";
     /** "Offline" needs the own connection for this long: a contact's keepalive comes every 100 s, so after 150 s one was due. */
     public const long ConnectedMinSec = 150;
-    /** "Offline" needs a last sighting older than this: the time after which the network drops a presence. */
-    public const long SeenOlderThanSec = 300;
+    /** "Offline" needs a last sighting older than this: the time after which a person's green dot goes away. */
+    public const long SeenOlderThanSec = PresenceDisplay.OnlineWindowSec;
 
     /** An approved normal contact, not a bot, not a group. Core's FriendType and FriendState as ints. */
     public static bool canBe(int type, bool bot, bool approved, int state) =>
@@ -27,8 +27,9 @@ public static class AgentChatRules
     public static string state(bool eligible, bool shown, bool asked, Func<bool> claims) =>
         !eligible ? None : shown ? Chat : !asked && claims() ? Ask : None;
 
-    /** setAgentChat on the chat info page: the switch row with its position, or "" = no row. */
-    public static string infoRow(bool eligible, bool shown) => !eligible ? "" : shown ? "1" : "0";
+    /** setAgentChat on the chat info page: the switch row with its position, or "" = no row. Only a contact that says it is an
+     *  agent has the row, and an agent chat keeps it, also when the claim is gone, so that it can be switched off. */
+    public static string infoRow(bool eligible, bool shown, Func<bool> claims) => !eligible ? "" : shown ? "1" : claims() ? "0" : "";
 
     /** True once per change of what a page was sent. */
     public static bool changed(ref string last, string now) { bool differs = last != now; last = now; return differs; }
@@ -36,8 +37,9 @@ public static class AgentChatRules
     /** The whole verb, ordinal: on → true, off → false, any other text → null. */
     public static bool? answer(string? url) => url == VerbPrefix + "on" ? true : url == VerbPrefix + "off" ? false : null;
 
-    /** Why the verb is refused, one fixed word; "" = accepted. */
-    public static string refusal(bool on, bool can, bool? answer) => !on ? "switch" : answer == null ? "form" : !can ? "contact" : "";
+    /** Why the verb is refused, one fixed word; "" = accepted. "On" needs the contact's claim, "off" does not. */
+    public static string refusal(bool on, bool can, bool? answer, Func<bool> claims) =>
+        !on ? "switch" : answer == null ? "form" : !can ? "contact" : answer == true && !claims() ? "claim" : "";
 
     /** Offline is KNOWN only when every condition holds; in every other case there is no label. Seconds; `seen` and `now` on the
      *  network clock, `seen` 0 = no sighting known. */

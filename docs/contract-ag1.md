@@ -22,18 +22,18 @@ is not an agent chat, the pages get the same pushes (same count, same arguments)
 | Who can be one | an approved contact (`approved` and `FriendState.Approved`) of `FriendType.Normal` that is not a bot | A | all |
 | The claim | the stored answer `friend.supportedProtocols` holds `spixi.agent.1` (`SpixiProtocols.AgentId`). `ids()` does NOT list it | A | A |
 | Stored values | two Preferences per contact, stored only when true: `agentchat.<address>` (shown as agent chat), `agentasked.<address>` (the question was answered). Any verb that is accepted sets "asked" | A | A |
-| The verb | `ixian:agentchat:on` / `ixian:agentchat:off`, exact, ordinal, no other tail. Accepted by the chat page and the chat info page for THEIR contact only (the verb carries no address). Refused (one fixed-word log line, no address): switch OFF · cannot be an agent chat · any other tail | B, C send | A |
+| The verb | `ixian:agentchat:on` / `ixian:agentchat:off`, exact, ordinal, no other tail. Accepted by the chat page and the chat info page for THEIR contact only (the verb carries no address). `on` needs the claim; `off` is always accepted for a contact that can be one. Refused (one fixed-word log line, no address): switch OFF · cannot be an agent chat · any other tail · `on` with no claim | B, C send | A |
 | Push to the chat page | `setAgentChat(state, offline)`: state `"1"` = agent chat · `"ask"` = show the question · `"0"` = neither; offline `"1"` / `"0"`. Sent on a CHANGE only, before the first message of a load; a first `"0"` is never sent (rule 4). The latch resets with the document | A | B |
-| Push to the chat info page | `setAgentChat(on)`: `"1"` / `"0"` = the row shows with this position; `""` = no row (sent only after a row was shown). On a change only. Never sent when the contact cannot be an agent chat or the switch is OFF | A | C |
+| Push to the chat info page | `setAgentChat(on)`: `"1"` / `"0"` = the row shows with this position; `""` = no row (sent only after a row was shown). On a change only. `"1"` for an agent chat, also when the claim is gone (so it can be switched off); `"0"` only for a contact with the claim. Never sent when the contact has no claim and is no agent chat, cannot be one, or the switch is OFF | A | C |
 | Push to the chat list | `addChat` gets a 15th argument ONLY for an agent chat: `"agent"` or `"agent-offline"` (the 14th is then sent as `""` where it was absent). Absent = not an agent chat. `setContactStatus` is unchanged | A | C |
-| "Offline" is known (C#, pure) | the own app has had a connection for at least 150 s without a break AND presence is not hidden (`PresenceDisplay.presenceHidden`) AND `PresenceDisplay.shownOnline` is false AND a last sighting is known AND it is older than 300 s. In every other case: no label | A | B, C |
+| "Offline" is known (C#, pure) | the own app has had a connection for at least 150 s without a break AND presence is not hidden (`PresenceDisplay.presenceHidden`) AND `PresenceDisplay.shownOnline` is false AND a last sighting is known AND it is older than `PresenceDisplay.OnlineWindowSec` (150 s, the time of a person's green dot). In every other case: no label | A | B, C |
 | Live row | when an agent chat's list value changes with time alone, C# pushes that one row again (`UIHelpers.pushChatRowLive`), once per change; it walks only the agent rows it already pushed, never all contacts | A | C |
 | The page attribute | `<html data-agent-chat>` on the chat page only, present only while state is `"1"`. All look rules hang on it | B | later batches |
 | `createAgentMark()` in `src/components/agent-mark.js` | returns the mark element (`span.c-agent-mark`, inline SVG, DOM built, `role="img"`, `aria-label` = strings.agentLabel) | C | C |
 | `createAvatar({ …, agent })` | `agent: true` → `data-agent` on the avatar and the mark in the place of the dot; the dot is never made. Default false = unchanged | C | B, C |
 | `createTopbar({ identity: { …, agent } })` | passes `agent` to the avatar | C | B |
 | `src/components/agent-chat.js` | the chat page logic (state, attribute, question card, line after yes, sub-line text) | B | `chat.html` hooks |
-| Style file | `src/styles/agent.css`, built as `spixi.agent.css`, linked by `chat.html`, `home.html`, `contact_details.html` (scaffold is in place). Section B = chat page, section C = mark, label, list, info. The token `--surface-agent-answer` is defined there | B, C | — |
+| Style file | `src/styles/agent.css`, built as `spixi.agent.css`, linked by `chat.html`, `home.html`, `contact_details.html` (scaffold is in place). Section B = chat page, section C = mark, label, list, info, section D = Calm: the colours of an agent chat when the canvas is the default (`data-chat-ground="flat"`) and no bubble colour is picked (no `data-chat-sent`); set on the canvas and on the message log, never on the root. The token `--surface-agent-answer` is defined there | B, C | — |
 
 ### Strings (the inline English fallback must be EXACTLY this text; C owns every file of `src/strings` and `lang/`)
 | Key | English | Used by |
@@ -62,11 +62,11 @@ is not an agent chat, the pages get the same pushes (same count, same arguments)
 The lead owns: `scripts/build-shells.mjs`, `scripts/build-demo-bundle.mjs`, `scripts/smoke-test.mjs`, the built files, the records.
 
 ## 3 · Decisions of the lead (the prompt left them open)
-- The user's own messages keep today's look (the picture of look D shows them in soft blue; the prompt's text wins).
+- The user's own messages keep today's look on every picked canvas and bubble colour; on the default colours they are soft blue (section D of the style file).
 - Only a received TEXT row becomes a soft bubble. Payment cards, files, media, calls and app cards keep their own look.
 - The line after "yes" of the picked drawing is built ("Now an agent chat. Change it in chat info"); it is not stored and leaves with the page.
 - In the chat info the line under the name reads "Agent · Online", else "Agent · last seen …" (the text of today), else "Agent".
-- The switch by hand also counts as an answer: the question does not come after it.
+- The switch in the chat info also counts as an answer: the question does not come after it.
 - When the last agent chat goes, the chosen filter "Agents" falls back to "All" as "Requests" does.
 
 ## 4 · What each builder returns

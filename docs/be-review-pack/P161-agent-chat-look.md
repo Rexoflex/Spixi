@@ -23,21 +23,23 @@ list it). The user is asked once and decides; the chat info page has the switch.
    `SContacts.removeContact`, so the answer goes and the question can come again.
 3. **The verb** `ixian:agentchat:on` / `ixian:agentchat:off`: exact, ordinal, no address. The chat page and the chat info page
    take it for their OWN contact only. Refused, with nothing stored, and one line `ixian:agentchat refused: <word>`: `switch` (the
-   switch is OFF), `form` (any other tail), `contact` (cannot be an agent chat). Accepted: store both values, push the page's new
+   switch is OFF), `form` (any other tail), `contact` (cannot be an agent chat), `claim` (`on` for a contact that does not say it is an
+   agent). `off` needs no claim. Accepted: store both values, push the page's new
    state, push the chats row again. The other open page of the contact follows at its next tick (2 s).
 4. **The pushes**, each on a change only:
 
 | Push | To | Values |
 |---|---|---|
 | `setAgentChat(state, offline)` | the chat page, after `setChatMode` and `setCaps`, before the first message of a load | state `"1"` = agent chat · `"ask"` = show the question · `"0"` = neither; offline `"1"` = known offline, else `"0"` (always `"0"` when state is not `"1"`). A first `"0"` is never sent |
-| `setAgentChat(on)` | the chat info page | `"1"` / `"0"` = the switch row with this position; `""` = no row (only after a row was shown) |
+| `setAgentChat(on)` | the chat info page | `"1"` / `"0"` = the switch row with this position; `""` = no row (only after a row was shown). `"0"` only for a contact with the claim; an agent chat keeps its row when the claim is gone |
 | `addChat`, 15th argument | the chats list, the full flush and the lone row push | `"agent"` · `"agent-offline"`. Not sent for any other row: 13 arguments in a flush and 14 in a lone push, as before. In a flush the 14th is then `""` |
 
    No existing push fits `setAgentChat`: `setChatMode` and `setCaps` go out once per load and say what the room is and what the exe can
    do, while this state changes with the user's answer, a late capability answer and the time; `setOnlineStatus` carries a
    sentence that is shown as it is, and "offline" here must not appear in a normal chat.
 5. **"Offline" is known** only when the app itself has had a connection for 150 s without a break, the contact's presence is not
-   hidden, it is not shown online, and its last sighting is known and older than 300 s. In every other case there is no label. The
+   hidden, it is not shown online, and its last sighting is known and older than 150 s (`PresenceDisplay.OnlineWindowSec`, one constant for this and for a person's green dot).
+   One late sign of life can show the label for a moment; it is a label only. In every other case there is no label. The
    connection test is the one of the warning bar. A time in which nobody looked at it (the background, a sleep) does not count.
 6. **The live row:** the home tick compares the agent rows it pushed (never all contacts) and pushes a row again when its word changed.
 
@@ -46,8 +48,8 @@ No `setAgentChat`, no 15th argument, the verb refused, no stored value read. The
 chats; they still leave with the contact and the wipe. There is no old path: nothing is kept twice.
 
 ## Risk
-- A contact can claim to be an agent when it is not. The claim opens one question and nothing else: no right, no other message
-  path, no payment step.
+- A contact can claim to be an agent when it is not. The claim opens one question and one switch row and nothing else: no right, no
+  other message path, no payment step.
 - The contact's name stands in our own question, so a name can imitate our words (a name "Spixi: checked. It" gives "Spixi: checked. It
   says it is an agent"). The page takes the direction controls out of the name and limits it to 60 characters and 240 code points, and draws it as a text
   node; the title keeps the words "says it is an agent".
@@ -63,7 +65,8 @@ chats; they still leave with the contact and the wipe. There is no old path: not
 ## How to check
 - `node scripts/run-csh.mjs`: `scripts/csh/AgentChatTests.cs`, 12 tests (who, the claim, the question once, the values leave, the
   verb, the offline grid with its borders, the connection span, the row word, the switch).
-- `node scripts/run-pins.mjs pins-ag1/a-cs`: the hooks as source text. `node scripts/pins-ag1/breaks-a.mjs`: the deliberate breaks.
+- `node scripts/run-pins.mjs pins-ag1/a-cs`: the hooks as source text. `node scripts/pins-ag1/breaks-a.mjs`: the deliberate breaks. `pins-ag1/b-look`
+  (L10, L11): the calm colours stand on the default colours only.
 - On a device: the Developer row `agentlook`; the start line `[FLAGS] agentlook on=0|1`.
 
 ## Your read

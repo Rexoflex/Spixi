@@ -47,7 +47,7 @@ export default async function ({ ok, root, readFileSync, join, JSDOM, VirtualCon
   push('setNickname', 'Ada 2'); await sleep(300); V.keptByRebuild = rows() === 1 && sw() !== kept && sw().getAttribute('aria-checked') === 'false';
   push('setAgentChat', '1'); V.truth = sw().getAttribute('aria-checked') === 'true' && mark() === 1;
   sw().focus(); push('setAgentChat', '1'); V.focus = s.d.activeElement === sw();
-  push('setAgentChat', ''); V.gone = rows() === 0 && mark() === 0 && dot() === 1 && line() === '';
+  push('setAgentChat', ''); V.gone = rows() === 0 && mark() === 0 && dot() === 1 && line() === ''; V.focusStays = s.d.activeElement === q('.c-chat-info__body');
   row('5', 'a tap flips once and tells once; a rebuild keeps it; the push of C# wins', V);
   const src = readFileSync(join(root, 'src/shells/contact_details.html'), 'utf8');
   row('6', 'the verb of the page is ixian:agentchat:on / :off (source text: jsdom cannot follow an ixian: address)', { verb: src.includes("bridge.send('ixian:agentchat:' + (v === '1' ? 'on' : 'off'))") });

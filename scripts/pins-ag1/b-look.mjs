@@ -140,4 +140,38 @@ export default async function (h) {
     }
     ok(Object.values(out).every((o) => o.ok), 'ag1 B (L9): select mode keeps the end of the log or the pressed row in its place (the next one when the pressed row is cut at the top), at its start and at its end; a normal chat is not touched — ' + JSON.stringify(out));
   }
+  /* (L10) Calm: the pale colours only in an agent chat with the default canvas and no picked bubble colour; the composer and the root do not take them */
+  {
+    const calm = all.flatMap((r) => r.sels).filter((x) => /\[data-chat-ground/.test(x));
+    const shell = readFileSync(join(root, 'src/shells/chat.html'), 'utf8'), ids = (n) => [...new RegExp('const ' + n + ' = \\[([^\\]]*)\\]').exec(shell)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+    const grounds = ids('CHAT_GROUND_IDS'), sents = ids('CHAT_SENT_IDS');
+    const s = await K.boot({ state: '1' }), log = s.d.querySelector('.messages'), canvas = s.d.querySelector('.c-chat-canvas');
+    const start = [s.root.getAttribute('data-chat-ground'), s.root.hasAttribute('data-chat-sent')].join();
+    const set = (agent, ground, sent, theme) => { for (const [k, v] of [['data-agent-chat', agent ? '' : null], ['data-chat-ground', ground], ['data-chat-sent', sent], ['data-theme', theme]]) v === null ? s.root.removeAttribute(k) : s.root.setAttribute(k, v); };
+    const hits = () => calm.filter((x) => [s.root, ...s.d.querySelectorAll('*')].some((n) => n.matches(bare(x)))).length;
+    const got = () => [winner(s, canvas, ['--gradient-chat']), winner(s, log, ['--surface-agent-answer']), winner(s, log, ['--surface-bubble-sent'])].map((x) => x.trim()).join(' ');
+    const out = {}, leak = [];
+    for (const theme of ['light', 'dark']) {
+      set(true, 'flat', null, theme); out[theme] = got();
+      for (const g of grounds) for (const c of [null, ...sents]) for (const agent of [true, false]) if (!(agent && g === 'flat' && c === null)) { set(agent, g, c, theme); if (hits()) leak.push([theme, agent, g, c].join()); }
+    }
+    set(true, 'flat', null, 'light');
+    const outside = calm.filter((x) => [...s.d.querySelectorAll('*')].some((n) => n.matches(bare(x)) && n !== canvas && !n.closest('.messages')) || s.root.matches(bare(x)));
+    ok(start === 'flat,false' && grounds.length === 7 && sents.length === 6 && calm.length > 10 && !leak.length && !outside.length && out.light === '#FBFCFD #F1F3F6 #DCE7FB' && out.dark === 'var(--neutral-900) var(--neutral-800) #1D2C48',
+      'ag1 B (L10): the calm colours stand in an agent chat on the default colours only, on the canvas and in the message log only — ' + JSON.stringify({ start, out, leak: leak.slice(0, 5), leaks: leak.length, outside }));
+    /* (L11) their contrast, from the values of the file and the tokens (WCAG 2): a text 4.5:1, a sign 3:1 */
+    const tokens = readFileSync(join(root, 'src/styles/tokens.css'), 'utf8'), low = {};
+    const hex = (v, n = 0) => { const m = /^var\((--[\w-]+)\)$/.exec(v.trim()); return m && n < 6 ? hex(winner(s, log, [m[1]]) || winner(s, s.root, [m[1]]) || (new RegExp(m[1] + ':\\s*([^;]+);').exec(stripCssComments(tokens)) || ['', ''])[1], n + 1) : v.trim(); };
+    const lum = (v) => { const m = /^#([0-9a-f]{6})$/i.exec(v); if (!m) return NaN; const [r, g, b] = [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16) / 255).map((x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const ratio = (a, b) => { const [x, y] = [lum(hex(a)), lum(hex(b))].sort((p, q) => q - p); return Math.round((x + 0.05) / (y + 0.05) * 100) / 100; };
+    let good = true;
+    for (const theme of ['light', 'dark']) {
+      set(true, 'flat', null, theme); const v = (n) => winner(s, log, [n]), own = v('--surface-bubble-sent');
+      const text = ['--text-bubble-sent', '--text-bubble-sent-meta'].map((n) => ratio(v(n), own)), sign = ['--icon-bubble-delivered', '--icon-bubble-read', '--icon-bubble-failed'].map((n) => ratio(v(n), own));
+      const step = [ratio(winner(s, canvas, ['--gradient-chat']), v('--surface-agent-answer')), ratio(winner(s, canvas, ['--gradient-chat']), own)];
+      low[theme] = { text, sign, step }; good = good && text.every((x) => x >= 4.5) && sign.every((x) => x >= 3) && step.every((x) => x >= 1.07) && v('--bubble-meta-opacity-sent') === '1';
+    }
+    ok(good, 'ag1 B (L11): on the pale own bubble each text has 4.5:1 and each sign 3:1, and an answer and a bubble stand out from the canvas — ' + JSON.stringify(low));
+    s.close();
+  }
 }

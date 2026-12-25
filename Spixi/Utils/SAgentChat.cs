@@ -37,7 +37,7 @@ public static class SAgentChat
 
     // (state, offline) for the chat page, (row) for the chat info page
     private static string[] args(SpixiContentPage page, Friend f) =>
-        page is SingleChatPage ? [state(f), shown(f) && offline(f) ? "1" : "0"] : [AgentChatRules.infoRow(eligible(f), shown(f))];
+        page is SingleChatPage ? [state(f), shown(f) && offline(f) ? "1" : "0"] : [AgentChatRules.infoRow(eligible(f), shown(f), () => claims(f))];
 
     /** setAgentChat to a page, on a change only; `sent` = the page's latch. The tick (a pool thread) and the verb (the UI thread)
      *  both come here: read and send are one step, so an older state never goes out after a newer one. */
@@ -51,7 +51,7 @@ public static class SAgentChat
     {
         if (!url.StartsWith(AgentChatRules.VerbPrefix, StringComparison.Ordinal)) return false;
         bool? answer = AgentChatRules.answer(url);
-        string refused = AgentChatRules.refusal(AgentLookFlags.On, canBe(f), answer);
+        string refused = AgentChatRules.refusal(AgentLookFlags.On, canBe(f), answer, () => claims(f));
         if (refused.Length > 0) { Logging.warn("ixian:agentchat refused: " + refused); return true; }
         SChatPrefs.setAgentAnswer(f.walletAddress.ToString(), answer == true);
         push(page, f, ref sent);

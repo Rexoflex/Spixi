@@ -2,13 +2,108 @@
 
 The same cards are the page "Spixi walk — ag1" (https://claude.ai/artifact/HxEdCZFrtGmu1aQmL5UXpF; one card per row, numbered steps, a Copy button per command, Pass / Fail / N/A, a note, "Copy results"). The page is made from this file.
 
-The branch is **`work/ag1`**. New: the chat with your own agent can be an "agent chat". A contact that says it is an agent makes ONE question in the chat; a switch in the chat info does the same by hand. An agent chat has soft bubbles, no background pattern, a robot head in the place of the green dot, the label **Offline**, and the filter **Agents** in the chat list. Every other chat stays as it is. C# changed, so both builds are new. Not in this build: threads, steps, documents, Stop, Approve (the question names steps and documents: they come with later batches).
+The branch is **`work/ag1`**. New: the chat with your own agent can be an "agent chat". A contact that says it is an agent makes ONE question in the chat; a switch in the chat info of such a contact does the same by hand. An agent chat has soft bubbles, no background pattern, a robot head in the place of the green dot, the label **Offline**, and the filter **Agents** in the chat list. Every other chat stays as it is. C# changed, so both builds are new. Not in this build: threads, steps, documents, Stop, Approve (the question names steps and documents: they come with later batches).
 
 Your test accounts and their data stay (L149): **never** Delete account on a test account, never `adb uninstall`, never `pm clear`; on the A52s every install is `adb -d install -r` of `com.ixilabs.spixi.dev`. **No card sends IXI.** Two cards of other work ride along: the empty page store (W-GATE, A-GATE) and the two channels of one agent (TW-1).
 
 ★ Windows = Visual Studio and **Ctrl+F5**, never `dotnet build`. After a close, **wait 5 seconds** before the next start. The label texts are the English ones. A matter of taste is a note, not a Fail.
 
 Do each numbered step and compare it with the line "You should see". Then mark the card. At the end press **Copy results** and paste them in the main chat. Do the cards in this order: the agent must run from W-ASK to TW-1.
+
+## The new build (2026-12-25): six cards
+
+These six cards are all that is new. Your marks on the older cards below stay; do not do them again. New: **Show as agent chat** stands only at a contact that says it is an agent · **Offline** comes sooner · an agent chat has calm colours when you use the default canvas and bubble colour. Windows first, then the A52s. The node of the agent runs in window 1 (W-ASK step 1).
+
+### X-BUILD — The new build of work/ag1 on Windows and on the A52s  (`set-up` · switch: none)
+
+1. Close Visual Studio and Spixi. Run this line.
+   ```
+   cd "$env:USERPROFILE\Claude\Projects\Spixi Rework Of Frontend\Spixi"; git fetch origin; git switch work/ag1; git pull --ff-only; "same=" + ((git rev-parse HEAD) -eq (git rev-parse origin/work/ag1)) + " calm=" + (Select-String -Path "Spixi\Resources\Raw\html\spixi.agent.css" -Pattern "FBFCFD" -Quiet)
+   ```
+   You should see: No error, and **same=True calm=True**.
+2. Run this line. It wipes the build folders.
+   ```
+   $r = "$env:USERPROFILE\Claude\Projects\Spixi Rework Of Frontend\Spixi\Spixi"; foreach ($x in @("bin", "obj")) { if (Test-Path "$r\$x") { cmd /c rd /s /q ("\\?\" + "$r\$x") } }; if ((Test-Path "$r\bin") -or (Test-Path "$r\obj")) { "NOT wiped" } else { "wiped" }
+   ```
+   You should see: **wiped**. NOT wiped: close every Spixi and Visual Studio window and run it again.
+3. The A52s is unlocked and on USB (run `use-a52s.ps1` first, as always). Run this line. It builds and installs the phone build over the old one; it takes several minutes.
+   ```
+   cd "$env:USERPROFILE\Claude\Projects\Spixi Rework Of Frontend\Spixi"; $f = "$env:USERPROFILE\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer\ag1-android-build.txt"; dotnet build Spixi\Spixi.csproj -f net10.0-android -c Release -p:SpixiDevCoexist=true 2>&1 | Out-File $f; "exit=" + $LASTEXITCODE; if ($LASTEXITCODE -eq 0) { adb -d install -r Spixi\bin\Release\net10.0-android\com.ixilabs.spixi.dev-Signed.apk }
+   ```
+   You should see: **exit=0** and **Success**. Open Spixi on the phone: your chats are there.
+4. Open SPIXI.sln, the **Debug** configuration, the Windows target. Press **Ctrl+F5**.
+   You should see: Spixi starts with your Windows test account and your chats.
+
+Result: Pass / Fail / N/A · note:
+
+### X-ROW — Windows: the row stands only at an agent  (`ag1` · switch: AgentLook ON)
+
+1. Open the chat info of a person, then of a group.
+   You should see: No row **Show as agent chat** at the person and none at the group.
+2. In window 2 run this line. It takes the new helper file and says once more "I am an agent".
+   ```
+   cp /mnt/c/Users/*/Claude/Projects/"Spixi Rework Of Frontend/Claude outputs"/_transfer/agentwalk.py ~/ && python3 ~/agentwalk.py claim win
+   ```
+   You should see: **CLAIM SENT to win**.
+3. Open the chat of the agent and its chat info.
+   You should see: The row **Show as agent chat** is there. Is the question in the chat: click **Show as agent chat** on it. Is the switch off: click it on. Leave it on.
+
+Result: Pass / Fail / N/A · note:
+
+### X-GONE — Windows: the agent does not say it any more  (`ag1` · switch: AgentLook ON)
+
+1. In window 2 run this line. The agent takes its word back. Wait 10 seconds.
+   ```
+   python3 ~/agentwalk.py unclaim win
+   ```
+   You should see: **CLAIM TAKEN BACK at win**. The chat stays an agent chat, and the row in the chat info is there and on.
+2. Click the switch off.
+   You should see: The chat is a normal chat, and the row goes away: this contact does not say it is an agent.
+3. In window 2 run this line and wait 10 seconds. Open the chat info again.
+   ```
+   python3 ~/agentwalk.py claim win
+   ```
+   You should see: The row is back and off. No question comes in the chat. Click the switch on for the next cards.
+
+Result: Pass / Fail / N/A · note:
+
+### X-OFFLINE — Windows: "Offline" comes sooner  (`ag1` · switch: AgentLook ON)
+
+1. Spixi is open for at least 3 minutes, and the row of the agent in the chat list has no label. In window 1 stop the node with Ctrl+C and look at the time.
+   You should see: After about 1 to 3 minutes the label **Offline** stands before the last message in the row of the agent. At the top of its chat: **Offline, last seen …**. (It can go away and come back one time: note it, no Fail.)
+2. Start the node again in window 1 (W-ASK step 1) and wait up to 3 minutes.
+   You should see: The label goes away by itself.
+
+Result: Pass / Fail / N/A · note:
+
+### X-CALM — Windows: calm colours on the default, your colours stay  (`ag1` · switch: AgentLook ON)
+
+1. Account › Chat appearance: take the first canvas (**Mist**) and the bubble colour **Auto**. Open the chat of the agent.
+   You should see: The canvas is nearly white. Your own messages are pale blue with dark text. The answers of the agent stand on a soft grey. The plus and the microphone (or Send) stay Spixi blue.
+2. Look at one of your messages with a link, a reply and a reaction, and at the time and the ticks. Send a small file and look at it. Then take the other theme (Light / Dark) and look again.
+   You should see: Everything reads well on both themes. In dark: a nearly black canvas and your messages in deep blue with light text.
+3. Open a chat with a person.
+   You should see: As before: your messages are strong blue with white text, and your pattern is there.
+4. In Chat appearance take another canvas, for example **Ocean**. Open the chat of the agent. Then take **Mist** again with a bubble colour, for example **Violet**, and look again.
+   You should see: Both times the agent chat keeps the colours that you picked: your messages are strong with white text, not pale. At the end put your own values back.
+
+Result: Pass / Fail / N/A · note:
+
+### X-PHONE — A52s: the row, "Offline" and the calm colours  (`ag1` · switch: AgentLook ON)
+
+1. Open the chat info of a person.
+   You should see: No row **Show as agent chat**.
+2. In window 2 run this line. On the phone open the chat of the agent. (The question comes: tap **Show as agent chat**. No question: turn the switch in the chat info on.)
+   ```
+   python3 ~/agentwalk.py claim phone
+   ```
+   You should see: The row **Show as agent chat** is in the chat info of the agent, and the chat is an agent chat.
+3. Account › Chat appearance: the canvas **Mist** and the bubble colour **Auto**. Look at the chat of the agent in Light and in Dark. Then take a coloured canvas and look again. Put your values back.
+   You should see: Calm colours on Mist with Auto; your own colours on the other canvas.
+4. Keep the chat list open for 3 minutes. Then stop the node in window 1 with Ctrl+C and look at the row of the agent.
+   You should see: **Offline** comes after about 1 to 3 minutes. Start the node again: it goes away within 3 minutes.
+
+Result: Pass / Fail / N/A · note:
 
 ## Windows
 
@@ -107,7 +202,7 @@ Result: Pass / Fail / N/A · note:
 4. Switch it on again.
    You should see: The robot head and the filter **Agents** are back.
 5. In window 1 stop the node with Ctrl+C. Leave Spixi open for 7 minutes and look at the row now and then.
-   You should see: After about 3 to 6 minutes the label **Offline** stands before the last message in the row of the agent. It does not blink. At the top of its chat: **Offline, last seen …**.
+   You should see: After about 1 to 3 minutes the label **Offline** stands before the last message in the row of the agent. It does not blink. At the top of its chat: **Offline, last seen …**.
 6. Start the node again in window 1 (the line of W-ASK step 1) and wait up to 3 minutes.
    You should see: The label **Offline** goes away by itself.
 
@@ -118,7 +213,7 @@ Result: Pass / Fail / N/A · note:
 1. Open a chat with a person, then a group.
    You should see: Both look as before: the normal bubbles, your background pattern, the green dot of a person who is online.
 2. Open the chat info of the person, then of the group.
-   You should see: The person has the row **Show as agent chat**, off (you can use it for each contact; leave it off). The group has no such row.
+   You should see: The person and the group have no row **Show as agent chat**: only a contact that says it is an agent has it.
 3. Account › Developer › **Reset moment sheets**. Close Spixi, wait 5 seconds, press **Ctrl+F5**. Is a tip or a card on the chat list: close it, reset and start again. Open the chat with the person. Click + (attach) › **Pay**, type 0.01 and click **Review**.
    You should see: The sheet **Before you pay** comes first. Look at its drawing at the moment when the sheet opens: its parts pop in one after the other, in about one second, and then it stands still (that is right). Fail = the drawing is there at once, with no movement. (The sheet "You received your first IXI" can come at the start: click **Later** and go on, no reset.) No sheet came: a tip or another card was on the chat list; close it and do this step again from **Reset moment sheets**. You missed the movement: do the same. This account has less than 0.02 IXI: mark N/A. (Windows animations are on.)
 4. Close the sheet and the payment. **Do not send.**
@@ -133,7 +228,7 @@ Result: Pass / Fail / N/A · note:
 2. Add the agent again (W-ASK step 3). In window 2 run the line of W-ASK step 4 (accept win).
    You should see: ACCEPTED or ALREADY CONNECTED. The request does not come through after 3 minutes: mark N/A and write it in the note.
 3. Open the new chat of the agent.
-   You should see: A NORMAL chat: the normal look, the green dot, and in the chat info the switch is off.
+   You should see: A NORMAL chat: the normal look, the green dot, and in the chat info no row **Show as agent chat** (the new contact does not say yet that it is an agent).
 4. In window 2 run the line of W-ASK step 6 (claim win). Now click **Show as agent chat** on the card.
    You should see: The question comes, because this is a new contact. After the click: the agent look, and the line "Now an agent chat. Change it in chat info". A click on the line opens the chat info.
 
@@ -254,7 +349,7 @@ Result: Pass / Fail / N/A · note:
 1. Look at the chat list. Push the row of filters to its end and tap **Agents**. Then tap **All**.
    You should see: The robot head on the row of the agent. **Agents** is the last filter and shows only the chat of the agent.
 2. In window 1 stop the node with Ctrl+C. Keep the chat list open on the phone with the screen on for 7 minutes.
-   You should see: After about 3 to 6 minutes the label **Offline** before the last message in the row of the agent. It does not blink. At the top of its chat: **Offline, last seen …**.
+   You should see: After about 1 to 3 minutes the label **Offline** before the last message in the row of the agent. It does not blink. At the top of its chat: **Offline, last seen …**.
 3. Turn flight mode on for one minute, then off.
    You should see: With no connection the label **Offline** goes away: the phone does not know the state. It can come back 3 minutes after the connection is back.
 4. Start the node again (W-ASK step 1) and wait up to 3 minutes.
@@ -280,7 +375,7 @@ Result: Pass / Fail / N/A · note:
 2. Turn the row ON again. Close Spixi and open it again.
    You should see: The agent chat is back.
 3. In the chat info of the agent: **Remove contact**, and confirm. Add the agent again (A-ASK steps 1 and 2). Open its chat.
-   You should see: A normal chat; the switch in the chat info is off. TW-1 needs it so. The request does not come through after 3 minutes: mark N/A and write it in the note.
+   You should see: A normal chat, with no row **Show as agent chat** in the chat info. TW-1 needs it so. The request does not come through after 3 minutes: mark N/A and write it in the note.
 
 Result: Pass / Fail / N/A · note:
 

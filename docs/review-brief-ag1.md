@@ -1,4 +1,4 @@
-# Review brief — ag1 (#2901–#2908)
+# Review brief — ag1 (#2901–#2911)
 
 Round 1: three fresh readers (the security scope · the look and access · tests, sizes, walk, records); later rounds fresh readers of the scopes that
 changed, the security reader only when the fix changed the security scope. They execute only `git` and
@@ -12,10 +12,13 @@ changed, the security reader only when the fix changed the security scope. They 
 | The mark, the label, the filter, the switch row, 12 texts in 14 languages | `agent-mark.js`, `avatar.js`, `topbar.js`, `chatlist-item.js`, `chats-header.js`, `chats-shell.js`, `chat-info.js`, `home.html`, `contact_details.html`, `src/strings/draft/` | #2904 |
 | The style file, the sizes, the art sheet | `build-shells.mjs`, `illo-moment.css`, `smoke-test.mjs` | #2905 to #2907 |
 
+The second push (2026-12-25): the switch row and the verb `on` need the claim (#2909: `AgentChatRules.cs`, `SAgentChat.cs`, `chat-info.js`) · "Offline" after 150 s (#2910) ·
+the look "Calm" on the default colours (#2911: `agent.css` section D) · the harness scenario `oldscript` in any order (`msbuild-harness/run.mjs`) · six new walk cards.
+
 ## 2 · Accepted before the review
 `SAgentChat.cs` and the hooks in the big pages are not compiled here (the CI of the pull request is the first compile) · the question and the switch text name steps
 and documents that later batches bring (the ruled words) · the ring of the mark keeps the screen colour on a hovered or selected row, as the ring of the dot does ·
-the chips take taps on 38 px, as today · on a flat light canvas the edge of the bubble is faint (1.11 : 1), as drawn · the 12 texts in 13 languages are drafts.
+the chips take taps on 38 px, as today · on the light default canvas the edge of an answer is faint (1.08 : 1), as drawn · Calm has literal colours where no token is within a step · the 12 texts in 13 languages are drafts.
 
 ## 3 · Verdict
 **CLEAN at round 4** (2026-12-25: 0 MAJOR in rounds 2, 3 and 4; every MINOR fixed). The security scope was read in round 4: its reader stopped in round 1 at an

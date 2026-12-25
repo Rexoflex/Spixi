@@ -72,7 +72,7 @@ public class AgentChatTests
             SChatPrefs.setAgentAnswer("No", false);
             Assert.AreEqual("0", stateOf("No", Agent), "no → neither, and no question again");
             SChatPrefs.setAgentAnswer("Hand", true);
-            Assert.AreEqual("1", stateOf("Hand", new List<byte[]>()), "the switch by hand works without a claim");
+            Assert.AreEqual("1", stateOf("Hand", new List<byte[]>()), "an agent chat stays one when the claim is gone");
             SChatPrefs.setAgentAnswer("Hand", false);
             Assert.AreEqual("0", stateOf("Hand", Agent), "switched off by hand: a claim that comes later asks nothing");
             Assert.AreEqual("ask", stateOf("Other", Agent), "another contact is still asked");
@@ -86,9 +86,14 @@ public class AgentChatTests
     {
         withCleanStore(() =>
         {
-            Assert.AreEqual("1", AgentChatRules.infoRow(true, true), "the row, on");
-            Assert.AreEqual("0", AgentChatRules.infoRow(true, false), "the row, off");
-            Assert.AreEqual("", AgentChatRules.infoRow(false, true), "no row for a contact that cannot be one, or with the switch OFF");
+            foreach (bool eligible in new[] { false, true })
+                foreach (bool shown in new[] { false, true })
+                    foreach (bool claims in new[] { false, true })
+                        Assert.AreEqual(!eligible ? "" : shown ? "1" : claims ? "0" : "", AgentChatRules.infoRow(eligible, shown, () => claims),
+                            "the row: eligible " + eligible + " shown " + shown + " claims " + claims);
+            Func<bool> unread = () => throw new InvalidOperationException("the list is read");
+            Assert.AreEqual("", AgentChatRules.infoRow(false, true, unread), "no row with the switch OFF, and the list is not read");
+            Assert.AreEqual("1", AgentChatRules.infoRow(true, true, unread), "an agent chat has the row, and the list is not read");
             SChatPrefs.setAgentAnswer("A", true);
             Assert.AreEqual("0", stateOf("A", Agent, on: false), "the switch OFF: a stored yes shows nothing");
             Assert.AreEqual("0", stateOf("B", Agent, on: false), "the switch OFF: a claim asks nothing");
@@ -140,28 +145,31 @@ public class AgentChatTests
     [TestMethod]
     public void the_verb_is_refused_with_one_word()
     {
-        Assert.AreEqual("", AgentChatRules.refusal(true, true, true), "on, accepted");
-        Assert.AreEqual("", AgentChatRules.refusal(true, true, false), "off, accepted");
-        Assert.AreEqual("switch", AgentChatRules.refusal(false, true, true), "the switch OFF");
-        Assert.AreEqual("contact", AgentChatRules.refusal(true, AgentChatRules.canBe(Group, false, true, Approved), true), "a group");
-        Assert.AreEqual("form", AgentChatRules.refusal(true, true, null), "another tail");
+        Func<bool> yes = () => true, no = () => false, unread = () => throw new InvalidOperationException("the list is read");
+        Assert.AreEqual("", AgentChatRules.refusal(true, true, true, yes), "on, accepted");
+        Assert.AreEqual("claim", AgentChatRules.refusal(true, true, true, no), "on, for a contact that does not say it is an agent");
+        Assert.AreEqual("", AgentChatRules.refusal(true, true, false, unread), "off, accepted, with a claim or without");
+        Assert.AreEqual("switch", AgentChatRules.refusal(false, true, true, unread), "the switch OFF");
+        Assert.AreEqual("contact", AgentChatRules.refusal(true, AgentChatRules.canBe(Group, false, true, Approved), true, unread), "a group");
+        Assert.AreEqual("form", AgentChatRules.refusal(true, true, null, unread), "another tail");
     }
 
     [TestMethod]
     public void offline_is_known_only_when_every_condition_holds()
     {
         const long now = 100000;
-        Assert.IsTrue(AgentChatRules.knownOffline(150, false, false, now - 301, now), "every condition at its border");
-        Assert.IsFalse(AgentChatRules.knownOffline(149, false, false, now - 301, now), "connected for 149 s");
-        Assert.IsFalse(AgentChatRules.knownOffline(150, false, false, now - 300, now), "seen 300 s ago");
-        Assert.IsFalse(AgentChatRules.knownOffline(150, true, false, now - 301, now), "the presence is hidden");
-        Assert.IsFalse(AgentChatRules.knownOffline(150, false, true, now - 301, now), "shown online");
+        Assert.AreEqual(150L, AgentChatRules.SeenOlderThanSec, "the time of the green dot");
+        Assert.IsTrue(AgentChatRules.knownOffline(150, false, false, now - 151, now), "every condition at its border");
+        Assert.IsFalse(AgentChatRules.knownOffline(149, false, false, now - 151, now), "connected for 149 s");
+        Assert.IsFalse(AgentChatRules.knownOffline(150, false, false, now - 150, now), "seen 150 s ago");
+        Assert.IsFalse(AgentChatRules.knownOffline(150, true, false, now - 151, now), "the presence is hidden");
+        Assert.IsFalse(AgentChatRules.knownOffline(150, false, true, now - 151, now), "shown online");
         Assert.IsFalse(AgentChatRules.knownOffline(150, false, false, 0, now), "never seen");
         foreach (long sec in new long[] { 0, 149, 150, 5000 })
             foreach (bool hidden in new[] { false, true })
                 foreach (bool online in new[] { false, true })
-                    foreach (long seen in new long[] { 0, now + 50, now, now - 300, now - 301, now - 90000 })
-                        Assert.AreEqual(sec >= 150 && !hidden && !online && seen > 0 && seen < now - 300, AgentChatRules.knownOffline(sec, hidden, online, seen, now),
+                    foreach (long seen in new long[] { 0, now + 50, now, now - 150, now - 151, now - 90000 })
+                        Assert.AreEqual(sec >= 150 && !hidden && !online && seen > 0 && seen < now - 150, AgentChatRules.knownOffline(sec, hidden, online, seen, now),
                             sec + " " + hidden + " " + online + " " + seen);
     }
 

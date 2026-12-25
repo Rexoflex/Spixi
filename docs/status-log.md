@@ -894,3 +894,6 @@ Built from Damir's rulings #1629, #1630, #1633, #1639 (WALK #1631) and #1614; le
   > - Last (`docs/handoff-2026-12-…`): `citools` (50) `21-citools` · `docsb6` (52) `22-docsb6` · `23-toolsgate` (gate cards: first run owed).
   > - The main chat's rows up to 2604 are in `DECISIONS.md`.
   > - Train: `work/fixb9`: ONE pull request (#2789), no switch.
+- **2026-12-25 · Review fix 2: the app lock** (MC `revfix2`; `work/revfix2` on `ba5f58ea`; #2886–#2889, L442–L443, packet P160; rulings 2857, 2861, 2868, quoted in the rows, not in the repo). Batch 1 of chain A of the review fix train. While a lock is up in place, loads, or its cover waits, the pages under it take no key and the lock has the focus (#2887); a lock that could not be shown is tried again and the cover stays (#2888). No switch, no verb, no text. `smoke test CLEAN — 8430 pass` · CSH `pass=1344 fail=0` · app C# code lines 66,005 (+172) · switches 67. Review: CLEAN at round 4.
+  - ⚠ C# UNCOMPILED: `Spixi/App.xaml.cs`, `Spixi/App.LockGuard.cs`, `Spixi/Utils/SpixiContentPage.cs`, `Spixi/Utils/SpixiContentPage.KeyCover.cs`.
+  - NEXT SESSION: `revfix3` starts from this branch. Owed: the walk `docs/walk-revfix2.md` (W-LOCK-OLD first, on the build of today), two Apple cards, the first compile (a draft pull request).

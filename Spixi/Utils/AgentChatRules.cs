@@ -12,7 +12,7 @@ public static class AgentChatRules
     /** The state argument of setAgentChat on the chat page: an agent chat, the question, neither. */
     public const string Chat = "1", Ask = "ask", None = "0";
     /** What a page counts as sent when its document is new, so that it is never the first push: neither and no label; no row. */
-    public const string ChatUnsent = "0,0", InfoUnsent = "";
+    public const string ChatUnsent = "0,0", InfoUnsent = "", NoClaim = "claim";
     /** "Offline" needs the own connection for this long: a contact's keepalive comes every 100 s, so after 150 s one was due. */
     public const long ConnectedMinSec = 150;
     /** "Offline" needs a last sighting older than this: the time after which a person's green dot goes away. */
@@ -39,7 +39,7 @@ public static class AgentChatRules
 
     /** Why the verb is refused, one fixed word; "" = accepted. "On" needs the contact's claim, "off" does not. */
     public static string refusal(bool on, bool can, bool? answer, Func<bool> claims) =>
-        !on ? "switch" : answer == null ? "form" : !can ? "contact" : answer == true && !claims() ? "claim" : "";
+        !on ? "switch" : answer == null ? "form" : !can ? "contact" : answer == true && !claims() ? NoClaim : "";
 
     /** Offline is KNOWN only when every condition holds; in every other case there is no label. Seconds; `seen` and `now` on the
      *  network clock, `seen` 0 = no sighting known. */

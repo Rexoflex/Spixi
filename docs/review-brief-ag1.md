@@ -21,7 +21,7 @@ and documents that later batches bring (the ruled words) · the ring of the mark
 the chips take taps on 38 px, as today · on the light default canvas the edge of an answer is faint (1.08 : 1), as drawn · Calm has literal colours where no token is within a step · the 12 texts in 13 languages are drafts.
 
 ## 3 · Verdict
-**CLEAN at round 4** (2026-12-25: 0 MAJOR in rounds 2, 3 and 4; every MINOR fixed). The security scope was read in round 4: its reader stopped in round 1 at an
+**The first push: CLEAN at round 4** (2026-12-25: 0 MAJOR in rounds 2, 3 and 4; every MINOR fixed). The security scope was read in round 4: its reader stopped in round 1 at an
 account limit, and by the owner's ruling of 2026-12-25 another model than planned read it. A fresh reader read the fixes of round 4:
 0 MAJOR, 1 MINOR (the name limit needs a second bound, one character can carry marks without end; fixed, with a pin and a break), 3 NIT.
 | Round | Readers | Result |

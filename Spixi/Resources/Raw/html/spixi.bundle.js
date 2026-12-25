@@ -27193,8 +27193,8 @@ function setChatInfoAgent(el, { agentChat = '', onAgentChat = null, online = fal
   if (!on && agentChat !== '0') {
     /* switched off at a contact that makes no claim, the row goes: the focus stays in the panel */
     const body = row && row.contains(document.activeElement) ? el.querySelector('.c-chat-info__body') : null;
-    if (row) row.remove();
     if (body) { body.tabIndex = -1; body.focus({ preventScroll: true }); }
+    if (row) row.remove();
     return;
   }
   if (!row) {

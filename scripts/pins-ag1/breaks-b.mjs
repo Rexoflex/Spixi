@@ -37,6 +37,7 @@ const BREAKS = [
   { id: 'calm-in-a-normal-chat', pin: 'b-look', file: CSS, find: ':root[data-agent-chat][data-chat-ground="flat"]:not([data-chat-sent]) .messages {\n  --surface-agent-answer: #F1F3F6;', to: ':root[data-chat-ground="flat"]:not([data-chat-sent]) .messages {\n  --surface-agent-answer: #F1F3F6;', red: ['L1', 'L10'] },
   { id: 'calm-on-the-composer', pin: 'b-look', file: CSS, find: ':root[data-agent-chat][data-chat-ground="flat"]:not([data-chat-sent]) .messages {\n  --surface-agent-answer: #F1F3F6;', to: ':root[data-agent-chat][data-chat-ground="flat"]:not([data-chat-sent]) {\n  --surface-agent-answer: #F1F3F6;', red: ['L10', 'L11'] },
   { id: 'calm-gone', pin: 'b-look', file: CSS, find: ':root[data-agent-chat][data-chat-ground="flat"]:not([data-chat-sent]) .messages {\n  --surface-agent-answer: #F1F3F6;', to: ':root[data-agent-chat][data-chat-ground="flats"]:not([data-chat-sent]) .messages {\n  --surface-agent-answer: #F1F3F6;', red: ['L10', 'L11'] },
+  { id: 'calm-hook-lost-on-a-part', pin: 'b-look', file: CSS, find: ':not([data-chat-sent]) [data-selecting]', to: ' [data-selecting]', red: ['L10'] },
   { id: 'calm-white-ink', pin: 'b-look', file: CSS, find: '--text-bubble-sent: var(--neutral-950);', to: '--text-bubble-sent: #ffffff;', red: ['L11'] },
   { id: 'calm-faded-time', pin: 'b-look', file: CSS, find: '--bubble-meta-opacity-sent: 1;', to: '--bubble-meta-opacity-sent: 0.7;', red: ['L11'] },
   { id: 'look-pulse-reduced', pin: 'b-look', file: CSS, find: '{ animation: none; box-shadow: inset 0 0 0 var(--outline-width-2)', to: '{ animation: none; outline: inset 0 0 0 var(--outline-width-2)', red: ['L7'] },
@@ -68,7 +69,7 @@ const node = (...a) => spawnSync(process.execPath, a, { cwd: tmp, encoding: 'utf
 const run = (pin) => {
   for (const x of ['scripts/build-demo-bundle.mjs', 'scripts/build-shells.mjs']) { const b = node(x); if (b.status) throw new Error(x + ' failed: ' + (b.stderr || b.stdout).slice(-300)); }
   const r = node('scripts/run-pins.mjs', 'pins-ag1/' + pin), out = r.stdout || ''; if (!/RESULT pass=/.test(out)) throw new Error('no RESULT: ' + (out + r.stderr).slice(-300));
-  return out.split('\n').filter((x) => /^\s*✗/.test(x)).map((x) => ({ tag: (/\(([A-Z]\d)\)/.exec(x) || ['', '?'])[1], text: x.trim() }));
+  return out.split('\n').filter((x) => /^\s*✗/.test(x)).map((x) => ({ tag: (/\(([A-Z]\d+)\)/.exec(x) || ['', '?'])[1], text: x.trim() }));
 };
 for (const pin of new Set(picked.map((b) => b.pin))) { const red = run(pin); if (red.length) { console.log('CONTROL RED ' + JSON.stringify(red)); process.exit(1); } }
 console.log('control: green');

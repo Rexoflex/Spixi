@@ -24,7 +24,8 @@ list it). The user is asked once and decides; the chat info page has the switch.
 3. **The verb** `ixian:agentchat:on` / `ixian:agentchat:off`: exact, ordinal, no address. The chat page and the chat info page
    take it for their OWN contact only. Refused, with nothing stored, and one line `ixian:agentchat refused: <word>`: `switch` (the
    switch is OFF), `form` (any other tail), `contact` (cannot be an agent chat), `claim` (`on` for a contact that does not say it is an
-   agent). `off` needs no claim. Accepted: store both values, push the page's new
+   agent). `off` needs no claim. After `claim` the page gets the true
+   state again, because it showed "on" at the tap. Accepted: store both values, push the page's new
    state, push the chats row again. The other open page of the contact follows at its next tick (2 s).
 4. **The pushes**, each on a change only:
 

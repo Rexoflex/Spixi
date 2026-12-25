@@ -78,9 +78,12 @@ Result: Pass / Fail / N/A · note:
 
 ### X-CALM — Windows: calm colours on the default, your colours stay  (`ag1` · switch: AgentLook ON)
 
-1. Account › Chat appearance: take the first canvas (**Mist**) and the bubble colour **Auto**. Open the chat of the agent.
+1. Account › Chat appearance: take the first canvas (**Mist**) and the bubble colour **Auto**. In window 2 run this line. Then open the chat of the agent, write one message with a link (for example **Look at https://example.org**), and reply to the answer of the agent.
+   ```
+   python3 ~/agentwalk.py send win "First answer. This text is long on purpose, so that you see how an answer of the agent stands on the new canvas."
+   ```
    You should see: The canvas is nearly white. Your own messages are pale blue with dark text. The answers of the agent stand on a soft grey. The plus and the microphone (or Send) stay Spixi blue.
-2. Look at one of your messages with a link, a reply and a reaction, and at the time and the ticks. Send a small file and look at it. Then take the other theme (Light / Dark) and look again.
+2. Look at the link, the quote in your reply, the time and the ticks. Put a reaction on your message. Send a small file and look at it. Then take the other theme (Light / Dark) and look again.
    You should see: Everything reads well on both themes. In dark: a nearly black canvas and your messages in deep blue with light text.
 3. Open a chat with a person.
    You should see: As before: your messages are strong blue with white text, and your pattern is there.
@@ -98,9 +101,12 @@ Result: Pass / Fail / N/A · note:
    python3 ~/agentwalk.py claim phone
    ```
    You should see: The row **Show as agent chat** is in the chat info of the agent, and the chat is an agent chat.
-3. Account › Chat appearance: the canvas **Mist** and the bubble colour **Auto**. Look at the chat of the agent in Light and in Dark. Then take a coloured canvas and look again. Put your values back.
+3. Account › Chat appearance: the canvas **Mist** and the bubble colour **Auto**. In window 2 run this line, and answer it on the phone with one message. Look at the chat of the agent in Light and in Dark. Then take a coloured canvas and look again. Put your values back.
+   ```
+   python3 ~/agentwalk.py send phone "First answer on the phone."
+   ```
    You should see: Calm colours on Mist with Auto; your own colours on the other canvas.
-4. Keep the chat list open for 3 minutes. Then stop the node in window 1 with Ctrl+C and look at the row of the agent.
+4. Keep the chat list open with the screen on for 3 minutes. Then stop the node in window 1 with Ctrl+C and look at the row of the agent, with the screen on.
    You should see: **Offline** comes after about 1 to 3 minutes. Start the node again: it goes away within 3 minutes.
 
 Result: Pass / Fail / N/A · note:
@@ -161,7 +167,7 @@ The agent is your QuIXI node in WSL (`~/spixi-agent-test/node`, port 8001). Do n
    ```
    python3 ~/agentwalk.py claim win
    ```
-   You should see: **CLAIM SENT to win** (a line that begins with ERROR: put it in the note and go on with W-LOOK). Within about 10 seconds ONE card stands at the end of the chat: "(name) says it is an agent", the text "Show this as an agent chat? …", and two buttons. The name is the one at the top of the chat.
+   You should see: **CLAIM SENT to win** (a line that begins with ERROR: put it in the note and mark W-LOOK, W-LIST, W-REMOVE and W-OFF N/A). Within about 10 seconds ONE card stands at the end of the chat: "(name) says it is an agent", the text "Show this as an agent chat? …", and two buttons. The name is the one at the top of the chat.
 7. Click **Keep as normal chat**.
    You should see: The card goes. The chat looks as before.
 8. Go to another chat and back. Then close Spixi, wait 5 seconds, press **Ctrl+F5** and open the chat of the agent again. In window 2 run the line of step 6 again.
@@ -176,12 +182,12 @@ Result: Pass / Fail / N/A · note:
 2. Click the switch.
    You should see: The switch is on. The picture has a small robot head and no green dot. Under the name: **Agent · Online** (or "Agent · last seen …").
 3. Look at the chat beside it (or go back to the chat).
-   You should see: The answers of the agent are soft, wide bubbles over the whole width of the chat. Your own messages look as before. There is NO background pattern. At the top the robot head stands in the place of the green dot.
+   You should see: The answers of the agent are soft, wide bubbles over the whole width of the chat. Your own messages look as before (pale blue on the canvas Mist with the bubble colour Auto). There is NO background pattern. At the top the robot head stands in the place of the green dot.
 4. In window 2 run this line. Then write **Answer one** in Spixi and send it.
    ```
    python3 ~/agentwalk.py send win "First line of an answer. This text is long on purpose, so that you see how a longer answer of the agent stands in the chat and how it wraps." && python3 ~/agentwalk.py send win "Second answer, right after the first."
    ```
-   You should see: Two soft bubbles close together, then your message in your normal bubble.
+   You should see: Two soft bubbles close together, then your own message in its bubble.
 5. Right-click (or long-press) an answer: the menu opens. Give a reaction. Reply to it. Then click the quote in your reply.
    You should see: The menu, the reaction and the reply work as in every chat. The click goes to the answer, and the whole soft bubble lights up for a moment.
 6. Account › Chat appearance: take each of the seven canvases one time and open the chat of the agent. Do the same with the other theme (Light / Dark). Then put your own values back.

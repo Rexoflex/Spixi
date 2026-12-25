@@ -1197,7 +1197,7 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 |---|---|
 | #2901 🟡 | The verb `ixian:agentchat:on\|off`, two preferences per contact, `setAgentChat`, the switch `AgentLook`. |
 | #2902 🟡 | The claim `spixi.agent.1` is the contact's own word; only an approved normal contact; the switch by hand (who has it: #2909). |
-| #2903 🟡 | The look: soft bubbles, no pattern, one new colour value; own messages and cards as today. |
+| #2903 🟡 | The look: soft bubbles, no pattern, one new colour value; own messages and cards as today (on the default colours: #2911). |
 | #2904 🟡 | The robot head, "Agent · Online", when "Offline" is known, the filter, the question. |
 | #2905 🟡 | The style file `spixi.agent.css`; hooks only in the pages. |
 | #2906 🟡 | The page measures; `INDEX_KB_CEIL` 715 → 716. |

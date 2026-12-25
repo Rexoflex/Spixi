@@ -1,7 +1,7 @@
 /* texts1 — the deliberate-break runner (#802). BY HAND, not a pin and not part of the smoke:  node scripts/pins-texts1/breaks-a.mjs [<break id> ...]
  * ONE temp copy of the tree (`node_modules` linked). A CONTROL runs first (0 red). Then, per break: ONE replacement in ONE file (`find` must
  * stand exactly once), `run-pins.mjs pins-texts1/a-texts`, the file put back. The red rows AND their failing items are exactly `pins`.
- * are as planned. LIMITS: only the breaks written here. */
+ * Exit 1 unless the control and every selected break are as planned. LIMITS: only the breaks written here. */
 import { spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

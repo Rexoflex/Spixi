@@ -885,6 +885,14 @@ Built from Damir's rulings #1629, #1630, #1633, #1639 (WALK #1631) and #1614; le
   The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word:
   > - Walk debt Windows + Android: 0 (WALK 2603).
   > - Train: `work/fixb9` (art + `fixb9`): ONE pull request (#2789), no switch; walk owed.
+- **2026-12-24 · Docs batch 7** (MC `docsb7`; `work/docsb7` on `94209ed3`; #2846–#2850, L440, no packet; ruling 2764; no walk). The main chat's 33 rows from #2605 to #2764 word for word, nine held out (#2846); ten status cells (#2847); the readiness rows of WALK 2692, 2751 and 2761, one note and one reading time in the pack (#2848); the gate line of the empty page store is not changed, with a question (#2849); the review, CLEAN at round 4 (#2850). Smoke on `36c47943`: 8414 pass and one red timing row (#1147 (5)) of 8415, green alone two times. C# UNCOMPILED: none. NEXT SESSION: by Mission Control.
+  The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word:
+  > - Base: `redesign/frontend` @ `ea7f12e3` (pull request 53): smoke 8347 · CSH 1336 · app C# code lines 65,832 · switches 67.
+  > - Walk debt: 2 (one build): the train, `work/firstrow` (#2814).
+  > - Apple, owed: `imgurl`, `fixb6`, `imgurlfix`, `train3`, `mediagate`, `mediagate2`, `memlean`, `train4`; I-DEV of `s1devscreen`; I-NEW of `applockoff`; kick and ban; P-EXIF.
+  > - The Mac ships in v0.9.30 (#1464). Merged, Mac walk owed: `macfix2` (share, password store, Scan QR). Tab: after the launch.
+  > - Last (`docs/handoff-2026-12-…`): `citools` (50) `21-citools` · `docsb6` (52) `22-docsb6` · `23-toolsgate` (gate cards: first run owed).
+  > - The main chat's rows up to 2604 are in `DECISIONS.md`.
 - **2026-12-24 · The danger texts in all 14 languages** (MC `revfix1`; `work/revfix1` on the base @ `94209ed3`; #2876–#2878, L441, no packet; ruling 2857, quoted in the row; no builder). Delete account said "your wallet is kept" in Italian, Indonesian, Lithuanian, Chinese and Japanese; the action deletes the wallet file. The English changed in #545 and five drafts did not (#2876). 588 danger texts were read in 13 languages: 40 wrong ones corrected, 35 listed (#2877). Texts only: no C#, no page logic, no switch.
   Baselines on the branch: `smoke test CLEAN — 8421 pass` (8415 of the base + 6 new rows, none retired) · CSH not run (no C# changed). Review: `docs/review-brief-revfix1.md`. NEXT SESSION: by Mission Control (`revfix4` starts from this branch).
   The `CLAUDE.md` "Where we are now" line that this session replaced, word for word:

@@ -256,7 +256,7 @@ These rows are heading blocks in `DECISIONS.md`, not table rows (`grep -n '^## #
 | #1735 | Fix batch 2: the limits of its three pin scanners are accepted; one fresh reader per scope; a source-text pin states its limits, a gap of the stated class is a NIT. |
 | #1736 | Photo open 1a: one more round; one shared builder of the command text (S15 O-11 stays). |
 | #1737 | PO-3 / PO-6 (the kept thumbnails and waveforms) are finished in `photo1a` with Fable 5.2. |
-| #1738 | The speed plan before the launch: only what a number asks for; 1b / 1c after the launch; history research first; P-14 / P-15 into `imgurl`; the smoothness pass in the Apple phase. |
+| #1738 | The speed plan before the launch: only what a number asks for; 1b / 1c after the launch; history research first; P-14 / P-15 into `imgurl`; the smoothness pass in the Apple phase. → P-15 after the launch: #2690 (4) |
 | #1739 | Fix batch 2: #1696 and #1697 (D-1) → ✅; the `downloads` walk step gets a scroll step; the lock flash after the launch ((4) replaced by #1750 (3)). |
 | #1740 | Four placements: the seed findings after the launch; the Mac spare page in the Apple phase; the phone colours look right; Tic-tac-toe and slide 4 after the launch. |
 | #1741 | Process: the Mac re-sync reminder stays (superseded by ruling 2542, #2561); "Spixi CI watch" off; the Speed lean follow-up after Fix batch 2; the BE asks go with the handover. |
@@ -483,11 +483,56 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #2597 | `citools` is Ready, before the walk of `applockoff`. |
 | #2598 | Art marks: the final Explore banner, now with constant motion; new indigo look for empty states and welcome slides, today's glass on the bands; tips above the search; script and copy changes to v1.0.x. |
 | #2599 | Adding people to an existing group: after the launch, with a question to the backend engineer. |
-| #2600 | The art pack is built now as a test on `work/artbuild`, look first, script and copy in a second batch; no merge before Damir's walk, launch decided after it. |
+| #2600 | The art pack is built now as a test on `work/artbuild`, look first, script and copy in a second batch; no merge before Damir's walk, launch decided after it. → answered by #2693: the launch gets the new look |
 | #2601 | Exception to #1472: `artbuild` starts now though `applockoff` and `macfix2` are not walked. → walk condition replaced by #2602 |
 | #2602 | `applockoff` and `artbuild` are walked in one sitting on one build of `work/artbuild`, `applockoff` cards first. |
 | #2603 | WALK `applockoff`, Windows + Android: 13 P · 0 F · 3 N/A. |
 | #2604 | The art is redone: no full walk and no merge of `work/artbuild`; a new art build comes before the full art walk. |
+
+### The main chat's rows of 2026-12-22 (#2605–#2609; written word for word by session `docsb7`, #2846; #2610 is held out)
+| Row | Rule |
+|---|---|
+| #2605 | `docsb5` and `webkitcheck` run together; the row batch holds every row of the main chat that is not in the file; the copy rule for the forms W, T and L is a proposal (🟡). |
+| #2606 | `artbuild2`: the welcome script on the test branch with no switch yet, on top of `work/artbuild`; four small points go in (changes #2600 (2) for them). → no switch at all: #2754 |
+| #2607 | The art is a train: `artbuild2`, then batch 2 on top; ONE walk on the final branch. |
+| #2608 | `webkitcheck` is read: the 56 px loading-row fix in the iPhone list batch; the format bar moves out of the system menu's place. → point 2 changed by #2755 (1) |
+| #2609 | The wrong "Add contact" button on a group member's sheet is mended before the launch; adding a person to an existing group stays after it (#2599). → as built: #2786 |
+
+### The main chat's rows of 2026-12-22 (#2681–#2699; written word for word by session `docsb7`, #2846; #2683 to #2686, #2688 and #2700 are held out)
+| Row | Rule |
+|---|---|
+| #2681 | The agent track (QuIXI, the community bot, agent mode) runs beside the launch and moves no Spixi step. |
+| #2682 | Art batch 2: the 13 title translations are drafted, the stars go, Dunes is an option and not the default, one session. → the title changed again by #2694 (1) |
+| #2687 | The lead of a new session may be either of the two models that the row names; the readers stay as they were (#1471). |
+| #2689 | Agent kit, design round 2: no Python in the kit, the licence later, Linux + macOS + WSL2, its own project. |
+| #2690 | The audit: the log lines go with the strip; 12 own findings in one batch after the launch; 10 Core findings to the backend engineer; P-15 after the launch. |
+| #2691 | The sheet for the backend engineer: all 8 asks go; our zips lose the `.pdb` file; three notes. |
+| #2692 | WALK the art train (`artbuild`, `artbuild2`, `artbatch2`), Windows + Android: 38 P · 0 F · 0 N/A; 5 Apple cards owed. |
+| #2693 | The launch gets the new look, after the fixes; the look fixes start with a picks page. → point 1 (b), the switches, changed by #2754 |
+| #2694 | The title of welcome slide 2 is written again, without "Only they can read it"; the recording of the welcome swipe. |
+| #2695 | The long press is not in `artbatch3`; the welcome stutter is its one risky thing. |
+| #2696 | `docsb6` (documents only) runs beside `artbatch3`. |
+| #2697 | The budgets of #1517 and #1626 stay; v0.9.30 ships with the cold-start miss; the chat open is measured as a pair first. |
+| #2698 | The spike "community" runs as its own session, outside the launch. |
+| #2699 | The gate line of `Utils.openExternal`: W-8 and W-9 again with screenshots, then it closes; OPEN until then. → tried in WALK #2751, not accepted, parked |
+
+### The main chat's rows of 2026-12-23 → 24 (#2751–#2764; written word for word by session `docsb7`, #2846; #2765 and #2766 are held out)
+| Row | Rule |
+|---|---|
+| #2751 | WALK `artbatch3`, Windows + Android: 12 P · 1 F (accepted) · 0 N/A; two gate cards not accepted as evidence; 3 Apple cards owed. |
+| #2752 | The long press that selects a whole sentence is not fixed before the launch. |
+| #2753 | After the walk: the sent colour is built, the tonal button stays flat, three "old look" places wait, Chat appearance gets two moves only. |
+| #2754 | No switch for the new welcome and the format bar on a selection; conditions: I-WELCOME and I-FORMAT pass before the launch, one line in the pack. → the ONE pull request: #2757 (3) |
+| #2755 | Beside `artbatch4`: `fixb9` (with the 56 px jump) and `toolsgate`. |
+| #2756 | The row "A message could not be opened." after a new contact is mended before the launch, the proof first. → corrected by #2811, #2812: a message that comes before the keys can be lost |
+| #2757 | One build and one walk for `artbatch4` and `fixb9`; `work/fixb9` is the train branch; pull request 53 first. |
+| #2758 | One exception to #1472: `firstrow`, with its proof inside. → corrected by #2812: a message that comes before the keys can be lost |
+| #2759 | The agent look: a test build on its own branch, no merge before v0.9.30, two batches. → a design round first: #2762 |
+| #2760 | The agent look is parked. → changed by #2762 |
+| #2761 | WALK the train (`artbatch4`, `fixb9`) and `firstrow` on one build, Windows + Android: 11 P · 1 F (accepted) · 0 N/A; 4 Apple cards owed. |
+| #2762 | The agent look goes on in between, with a design round first. |
+| #2763 | The Apple walk page 2: four facts; `applewalk2` is Ready. |
+| #2764 | `docsb7` is Ready; three rows of the main chat are held out of this public file. |
 
 ### Session Fix batch 4 (`fixb4`, 2026-11-22 / 23, #1845–#1855, L265–L268, packets P87–P88)
 | Row | Rule |
@@ -822,7 +867,7 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #2268 | The mechanism: the process variable `WEBVIEW2_USER_DATA_FOLDER`, set once in `CreatePlatformView` before the base; (b) an explicit environment and (c) graded, not built. |
 | #2269 | The folder `%LOCALAPPDATA%\Spixi\WebView2\` + a random 32-hex id in `webview-store.id` of the data folder; only "not found" is absent; every other read failure fails closed. |
 | #2270 | Fail closed: the variable last, a failure removes it; one `[WVSTORE] folder=new / old / failed (<Type>)` line. |
-| #2271 | The launch routes: `SFileOperations.open` guarded; the runtime's external-scheme launch cancelled; `openExternal` NOT changed (gate 16) — OPEN until walk W-8 / W-9; P132. → closed by WALK #2175: `openExternal` stays as it is. |
+| #2271 | The launch routes: `SFileOperations.open` guarded; the runtime's external-scheme launch cancelled; `openExternal` NOT changed (gate 16) — OPEN until walk W-8 / W-9; P132. → closed by WALK #2175: `openExternal` stays as it is. → OPEN by #2699 and WALK #2751: the two cards again, with screenshots |
 | #2272 | "Delete all data" deletes the store folder not in use, after the wallet; only `wipeTargets`' paths. |
 | #2273 | The switch `WinStoreFolder`; R1 +159 against the budget +90 (a question for Damir). → accepted by #2172 (2). |
 | #2274 | The walk sheet `docs/walk-winstore.md` = the page "Spixi walk — winstore" (18 cards, Windows). |
@@ -1069,10 +1114,10 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 ### The new art and the welcome, a test build (`artbuild2`, 2026-12-22, #2661–#2668, L423–L424, no packet) — in force when Damir merges
 | # | Rule |
 |---|---|
-| #2661 | The welcome = one static layer behind four text slides; `fitWelcome` is its only measure; no switch on the test branch. |
+| #2661 | The welcome = one static layer behind four text slides; `fitWelcome` is its only measure; no switch on the test branch. → no switch, no switch batch: #2754, #2773 |
 | #2662 | The new pictures and their rule (no cheeks, no hearts, no peek at a payment, a backup or a permission); one size for all sheets; the tonal button. |
-| #2663 | The reminder's own picture, two How-to pictures, the AI greeting; the new title of slide 2 waits for its translations. |
-| #2664 | Picks against #1357, #1290 and the S11 entrance per slide. |
+| #2663 | The reminder's own picture, two How-to pictures, the AI greeting; the new title of slide 2 waits for its translations. → point (4): #2682 (1), #2694 (1), #2723 |
+| #2664 | Picks against #1357, #1290 and the S11 entrance per slide. → the two stars go out: #2682 (2), #2704 |
 | #2665 | The update card: the text keeps clear of the peek, the picture keeps its size. |
 | #2666 | The page size limits: `index.html` 714 KB, `chat.html` 1,011 KB. |
 | #2667 | The pins: one new module, one row retired. |
@@ -1081,9 +1126,9 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 ### Art batch 2, a test build (`artbatch2`, 2026-12-22, #2701–#2707, L425–L426, no packet) — in force when Damir merges
 | # | Rule |
 |---|---|
-| #2701 | The format bar opens on a selection; a row of the composer: under the field on a phone, above it on desktop; no switch on the test branch. |
+| #2701 | The format bar opens on a selection; a row of the composer: under the field on a phone, above it on desktop; no switch on the test branch. → no switch, no switch batch: #2754, #2773 |
 | #2702 | Dunes, a third background, not the default; Contours and Waves in the canvas colours in dark; the bubble numbers. |
-| #2703 | The small pieces: names, links, file names, Send and Receive, the tips, slide 2, no stars. |
+| #2703 | The small pieces: names, links, file names, Send and Receive, the tips, slide 2, no stars. → the title of slide 2: #2723 (ruling 2694 (1)) |
 | #2704 | Picks that replace #1378, #1334, #1001, #244, #136, #560, #2638, #2664. |
 | #2705 | The page size limits: `index.html` 715 KB, `chat.html` 1,015 KB. |
 | #2706 | The pins: three new modules, none retired. |
@@ -1093,17 +1138,17 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | # | Rule |
 |---|---|
 | #2721 | His picks: the flat tonal button, the weaker glass, the darker received bubble, the dark grounds with less colour (the bubble numbers), the update card under 360 px. |
-| #2722 | Chat info in the glass of Account; what stays in the old look. |
+| #2722 | Chat info in the glass of Account; what stays in the old look. → the three old-look places: #2753 (3) |
 | #2723 | Welcome slide 2: "Encrypted chats." in 14 languages (`slide2Title4`). |
-| #2724 | The welcome swipe: the mechanism, the fix, the numbers of the A52s, what the switch batch must know. |
-| #2725 | Picks that replace #2662, #2632, #2633, #1644, #2702, #2703, #2665, #875; two notes that are not built. |
+| #2724 | The welcome swipe: the mechanism, the fix, the numbers of the A52s, what the switch batch must know. → no switch batch: #2754, #2773 |
+| #2725 | Picks that replace #2662, #2632, #2633, #1644, #2702, #2703, #2665, #875; two notes that are not built. → the two notes: #2753 (1), (2) |
 | #2726 | The pins: three new modules, none retired. |
 
 ### Docs batch 6 (`docsb6`, 2026-12-22, #2741–#2744, L429, no packet) — the additions to the backend engineer's pack
 | # | Rule |
 |---|---|
 | #2741 | The 8 asks, 3 notes and 10 audit findings stand in `core-asks.md` (CORE-20 to CORE-24, W-08 to W-39) and `00-start-here.md` § 3. |
-| #2742 🟡 | TL-S1PROOF is DONE; the gate line of `Utils.openExternal` and P132 stay OPEN: W-8 and W-9 are P on Damir's word only. |
+| #2742 🟡 | TL-S1PROOF is DONE; the gate line of `Utils.openExternal` and P132 stay OPEN: W-8 and W-9 are P on Damir's word only. → answered by #2699: the two cards again; OPEN (WALK #2751) |
 | #2743 | Three rules for walk pages in the template (log of that run, clipboard, wipe line). |
 | #2744 | The review. |
 
@@ -1112,7 +1157,7 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 |---|---|
 | #2771 | The sent bubble in dark: chroma × 0.88 on the seven canvases (then against #2633); the sent cards of Aurora and Spixi follow, five stay. |
 | #2772 | Chat appearance: the bubble colour and the corners in the preview card, Canvas and Background in one card; the height rule of the pinned column. |
-| #2773 | No switch for the new welcome and the format bar on a selection (ruling 2754; #2661, #2701, #2724 say what a switch would need). |
+| #2773 | No switch for the new welcome and the format bar on a selection (ruling 2754; #2661, #2701, #2724 say what a switch would need). → the ONE pull request: #2757 (3), #2789 |
 | #2774 | The pins: one new module, none retired. |
 
 ### Fix batch 9 (`fixb9`, 2026-12-23, #2786–#2789, L433, no packet) — in force when Damir merges
@@ -1137,6 +1182,15 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #2812 🟡 | No notice row for a packet with a one-byte header id (Core's own); every message of a person keeps its row; not "no keys yet". |
 | #2813 | CSH 1339, `pins-firstrow`, the honesttick pins follow. |
 | #2814 🟡 | `work/firstrow` holds the train `work/fixb9`: one build for both walks, its own pull request after the train's. |
+
+### Docs batch 7 (`docsb7`, 2026-12-24, #2846–#2850, L440, no packet) — the row batch of 2026-12-24
+| # | Rule |
+|---|---|
+| #2846 🟡 | The main chat's 33 rows from #2605 to #2764 word for word (manifest `main-chat-rows-2026-12-24.json`); nine rows held out: three by ruling 2764, six by the public-file screen (a question). |
+| #2847 | Ten status cells by the words of the copied rulings. |
+| #2848 | The readiness rows of WALK 2692, 2751 and 2761, "Where we are now", two places of the pack. |
+| #2849 🟡 | The gate line of the first start with an empty page store stays OPEN: the walk marks stand on Damir's word only. |
+| #2850 | The review. |
 
 ### The danger texts in all 14 languages (`revfix1`, 2026-12-24, #2876–#2878, L441, no packet) — in force when Damir merges
 | # | Rule |

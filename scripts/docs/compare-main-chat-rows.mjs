@@ -25,6 +25,9 @@
 // 14 rows, 19 cells, 0 status lines (docsb3: this table entry is its only code change); any other name: exit 2.
 // main-chat-rows-2026-12-22.json (session docsb5, DECISIONS 2652: --base eafcbb6f --own 2651-2660) = 124 rows,
 // 28 cells, 0 status lines, and its blocks per form: H 94, W 11, T 11, L 9 (8 rows and the second block of #2516).
+// main-chat-rows-2026-12-24.json (session docsb7, DECISIONS 2846: --base 94209ed3 --own 2846-2855) = 33 rows, 10 cells,
+// 0 status lines, H 23, W 3, T 0, L 7, and nine rows held out: `heldOut` names rows of the docs that must NOT be in
+// this file; the folder check does not ask for them, and one that stands in the manifest or as a row here is a miss.
 // The forms (a third field of a manifest row, [n, doc, {form, ...}]; no third field = H, the heading block "## #n "):
 // W = the heading block "## WALK #n" (then " " or ":"); T = one table row of five cells, equal to the table row of its
 // doc; L = the lines `from` to `to` of its doc under the made heading line "## #n (<date>) — COPIED WORD FOR WORD FROM
@@ -57,6 +60,11 @@
 // judge; a made heading line with stray lines under it that copies a made line of a known manifest is caught by the
 // count of the manifest that holds it, not by another manifest; the folder check does not find a row that stands only as a bullet or a section (form L) or in a doc that is
 // not a talk-rulings doc: the totals per form fix only their count.
+// New limits (docsb7): `heldOut` is found by its number in a heading line or a table row only, not by a text of it
+// elsewhere in the file (a reader and the public-file screen look for that); a held-out row that goes in later leaves
+// `heldOut` here and in EXPECTED; a later manifest whose highest row is above a held-out row names it again; a stray heading
+// of the same number right under a made heading passes the order check: the SHA-256 of the manifest that holds the made
+// heading, or --base, catches it.
 // A gap of these classes is a NIT, not a MAJOR (#1735).
 import { readFileSync, existsSync, statSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -75,7 +83,7 @@ for (let i = 0; i < args.length; i++) {
   else { console.error('one folder only'); process.exit(2); }
 }
 const manifestPath = manifestArg ? resolve(manifestArg) : join(root, 'scripts', 'docs', 'main-chat-rows-2026-11-22.json');
-const EXPECTED = { 'main-chat-rows-2026-11-22.json': { rows: 30, cells: 26, statusLines: 1 }, 'main-chat-rows-2026-11-23.json': { rows: 8, cells: 13, statusLines: 0 }, 'main-chat-rows-2026-11-28.json': { rows: 14, cells: 19, statusLines: 0 }, 'main-chat-rows-2026-12-22.json': { rows: 124, cells: 28, statusLines: 0, forms: 'H 94, W 11, T 11, L 9' } };
+const EXPECTED = { 'main-chat-rows-2026-11-22.json': { rows: 30, cells: 26, statusLines: 1 }, 'main-chat-rows-2026-11-23.json': { rows: 8, cells: 13, statusLines: 0 }, 'main-chat-rows-2026-11-28.json': { rows: 14, cells: 19, statusLines: 0 }, 'main-chat-rows-2026-12-22.json': { rows: 124, cells: 28, statusLines: 0, forms: 'H 94, W 11, T 11, L 9' }, 'main-chat-rows-2026-12-24.json': { rows: 33, cells: 10, statusLines: 0, forms: 'H 23, W 3, T 0, L 7', heldOut: '2610, 2683, 2684, 2685, 2686, 2688, 2700, 2765, 2766' } };
 const EXPECT = EXPECTED[basename(manifestPath)];
 if (!EXPECT) { console.error('unknown manifest ' + basename(manifestPath) + ': the expected totals are fixed per manifest name (' + Object.keys(EXPECTED).join(', ') + ')'); process.exit(2); }
 const m = JSON.parse(readFileSync(manifestPath, 'utf8'));
@@ -130,6 +138,9 @@ function sourceText(n, doc, o) {
 const nRows = new Set(entries.map(([n]) => n)).size;
 const forms = ['H', 'W', 'T', 'L'].map((f) => f + ' ' + entries.filter(([, , o]) => formOf(o) === f).length).join(', ');
 if (EXPECT.forms && forms !== EXPECT.forms) miss('the manifest holds the blocks ' + forms + '; expected ' + EXPECT.forms);
+const heldOut = m.heldOut || [];
+if (heldOut.join(', ') !== (EXPECT.heldOut || '') || !heldOut.every(Number.isInteger)) miss('the manifest holds out the rows "' + heldOut.join(', ') + '"; expected "' + (EXPECT.heldOut || '') + '"');
+for (const n of heldOut) if (entries.some((e) => e[0] === n) || dec.some((l) => tableNum(l) === n || +(/^#+ (?:WALK )?#(\d+)/.exec(l) || [])[1] === n)) miss('#' + n + ' is held out and stands in the manifest or in DECISIONS.md');
 if (new Set(entries.map(keyOf)).size !== entries.length) miss('two rows of the manifest have the same key');
 for (const e of entries) {
   if (!['H', 'W', 'T', 'L'].includes(formOf(e[2]))) miss('#' + e[0] + ': unknown form ' + formOf(e[2]));
@@ -145,7 +156,7 @@ if (srcDir !== null && existsSync(srcDir)) {
   for (const f of readdirSync(srcDir).filter((x) => /talk-rulings-.*\.md$/.test(x)))
     for (const l of readFileSync(join(srcDir, f), 'utf8').split('\n')) {
       const h = /^## (?:WALK )?#(\d+)[ :]/.exec(l) || /^\| #?(\d+) \| \d{4}-\d\d-\d\d \|/.exec(l);
-      if (h && +h[1] <= maxRow && !inManifest.has(+h[1]) && !dec.some((x) => tableNum(x) === +h[1] || headNo(x) === +h[1])) miss('#' + h[1] + ' of ' + f + ' is neither in the manifest nor a table row nor a heading row of the file');
+      if (h && +h[1] <= maxRow && !inManifest.has(+h[1]) && !heldOut.includes(+h[1]) && !dec.some((x) => tableNum(x) === +h[1] || headNo(x) === +h[1])) miss('#' + h[1] + ' of ' + f + ' is neither in the manifest nor a table row nor a heading row of the file');
     }
 }
 
@@ -215,9 +226,11 @@ for (const run of m.runs) {
   runSpan.push(hp && end < dec.length ? [first, end] : [first - 1, Math.min(end, dec.length - 1)]);
   if (ok) console.log('place      run #' + ns[0] + '–#' + last + ': after ' + (at.length === 1 ? at[0][2] : 'row') + ' ' + max + '; one empty line before, between and after');
 }
-// (a number may stand twice in a row only when the second heading is a made one of a known manifest, form L: #2516)
-const heads = dec.filter(isRowHead);
-if (heads.some((l, i) => i && (headNo(l) < headNo(heads[i - 1]) || (headNo(l) === headNo(heads[i - 1]) && (l === heads[i - 1] || !allMade.has(l)))))) miss('the row headings are not in number order');
+// (a number may stand twice in a row only when the second heading is a made one of a known manifest, form L: #2516, or
+// when it is the line right under a made one: the first source line of that row is itself a row heading, #2762)
+const heads = dec.map((l, i) => i).filter((i) => isRowHead(dec[i]));
+const twiceOk = (i, p) => dec[i] !== dec[p] && (allMade.has(dec[i]) || (p === i - 1 && allMade.has(dec[p])));
+if (heads.some((i, k) => k && (headNo(dec[i]) < headNo(dec[heads[k - 1]]) || (headNo(dec[i]) === headNo(dec[heads[k - 1]]) && !twiceOk(i, heads[k - 1]))))) miss('the row headings are not in number order');
 
 // 3 · status cells
 for (const c of m.cells) {

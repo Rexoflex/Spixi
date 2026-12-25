@@ -84,7 +84,7 @@ const BASE = {
   rows: '7931cc671cc3827198e8ad7bba73b66709067d6582a4b39dbae1367e5e335d81',
 };
 /* revfix1 re-base (#2877): id-id, ja-jp, lt-lt, ru-ru, sr-sp hold 19 corrected texts; with the old ones of pins-revfix1/old-texts.json put back each file gives its old hash.
-   texts1 re-base (#2921): the 13 translations hold 192 changed native texts; with the old texts put back each file gives its hash of before */
+   texts1 re-base (#2921): the 13 translations hold 192 changed native texts; with the 180 old texts put back and the 12 new lines taken out each file gives its hash of before */
 const LANG_BASE = {
   'cn-cn': '369020c178ecdeddb9283691ebd6871f82f1eaed453b8b445b046b219deb5422',
   'de-de': '4488b3368c3d54eb2e7ed9cfb1038f0c4a02d8cfdf96c8f862cdc54b646f6bdf',

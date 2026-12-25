@@ -35,15 +35,15 @@ Result: Pass / Fail / N/A · note:
 
 ### A-TEXTS — A52s: Slovenian and Lithuanian  (`texts1` · switch: none)
 
-1. Open Spixi on the A52s (the train's build). Tap **Account**, the row with the globe (**Language**), and choose **Slovenščina** (Slovenian). Go back.
+1. Open Spixi on the A52s (the train's build). If a window asks for a backup, press **Not now** and write it in the note. Tap **Account**, the row with the globe (**Language**), and choose **Slovenščina** (Slovenian). The list closes by itself; stay on Account.
    You should see: Account is in Slovenian.
 2. Open **Denarnica** and tap **Pošlji**. Read the line above the list of contacts. Choose nobody. Go back.
    You should see, above the list: "Pošlji prejemniku" (Send to)
 3. In **Denarnica**, tap a payment that you sent to a contact. Read the small line above the name, then close it.
    You should see, above the name: "Poslano prejemniku" (Sent to)
-4. Only if the window that asks for a backup comes up by itself (once in 30 days, on the list of chats; it did not: write that in the note and go on): read its text, then press **Ne zdaj** (Not now).
+4. Open **Klepeti** (the list of chats) and wait 10 seconds. Only if the window that asks for a backup comes up: read its text, then press **Ne zdaj** (Not now). It comes at most once in 30 days, mostly right after Spixi opens. It came up in English in step 1, or it does not come now: write that in the note and go on.
    You should see: "Spixi je popolnoma decentraliziran. Vaši podatki ostanejo samo na vaši napravi. Da bodo vaši stiki na varnem in boste pozneje lahko obnovili vse, zdaj ustvarite varnostno kopijo." (Spixi is fully decentralized - your data stays on your device only. To keep your contacts safe and restore everything later, create a backup now.)
-5. Tap **Račun**, the row with the globe (**Jezik**), and choose **Lietuvių** (Lithuanian). Go back to Account. Read the row with the book, **Kaip naudotis Spixi**.
+5. Tap **Račun**, the row with the globe (**Jezik**), and choose **Lietuvių** (Lithuanian). The list closes by itself. Read the row with the book, **Kaip naudotis Spixi**.
    You should see, under the name of the row: "Pokalbiai, mokėjimai ir programėlės" (Chats, payments and apps)
 6. Open **Piniginė** and tap **Gauti** (Receive, the arrow that points down). Tick one contact in the list and tap **Tęsti (1)**: this sends nothing. Read the small line under the amount. Type no amount. Go back two times.
    You should see, under the amount: "Prašymas yra žinutė. IXI nepervedami, kol nesumokama." (A request is a message. Nothing moves until they pay.)

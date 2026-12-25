@@ -148,11 +148,12 @@
      modal.css; verified 2026-08-24). -->
 <link rel="stylesheet" href="../styles/components/contact-row.css"><!-- W-j: wallet-send's row atom (companion stylesheet) -->
 <link rel="stylesheet" href="../styles/components/wallet-send.css">
-<link rel="stylesheet" href="../styles/components/illo.css"><!-- ★ S17 F (#46 r3 MINOR-3): the moment art's motion (entrance, float, twinkle) — static without it -->
+<link rel="stylesheet" href="../styles/components/illo-moment.css"><!-- the rules of illo.css that the moment sheets' art uses -->
 <link rel="stylesheet" href="../styles/components/moment-sheet.css"><!-- ★ S17 F (#1340): the Moment sheets (auto-download · offline sender · mic · mini app · first payment) -->
 <!-- Q4-③ (#270): call CSS removed — calls present on the native CallPage -->
 <script>window.__cdParse&&window.__cdParse.push(['styles',performance.now()]);</script>
 <link rel="stylesheet" href="../styles/chat-pattern.css"><!-- theme-ink pattern mask (loads after message-bubble.css) -->
+<link rel="stylesheet" href="../styles/agent.css">
 <script>window.__cdParse&&window.__cdParse.push(['pattern',performance.now()]);</script>
 <style>
   /* Production chat shell: fill the WebView (no demo phone frame). The chat
@@ -783,6 +784,7 @@
     copyText,                // ★ #993: the shared copy with the file:// fallback (menu Copy)
     formatLastSeen,          // ★ #1103: "last seen …" (the header sub-line when the contact is not online)
     stripFormat,             // ★ S20 F (#1378): quote / strip excerpts drop the marks
+    createAgentChat,
   } = window.Spixi;
 
   /* —— W5 chat pattern STYLE (Damir 2026-08-12) ——————————————————————————————
@@ -952,6 +954,20 @@
      hosts five of the seven: auto-download photos (2) · a file from an offline sender (3) · the microphone (5) · a mini
      app's first open (6) · the first payment (7). C# decides and stores; this shell shows. */
   const moments = createMomentClient({ bridge });
+  /* the agent chat (agent-chat.js): the hooks below only lend it the log, the name and the bridge */
+  const agentChat = createAgentChat({
+    root: document.documentElement, getLog: () => box, getName: identityTitle, getAddress: () => identity.address, getStrings: () => window.SL,
+    send: (verb) => bridge.send(verb),
+    paint(fn) {
+      const end = firstRenderDone && nearBottom();
+      fn();
+      if (!firstRenderDone) return;   // the first render places it
+      keepTypingLast();
+      if (end) pinLogEnd();
+      scheduleComposerFade();
+    },
+    onChange: () => renderTopbar(),
+  });
   /* #343: ONE call lights up press feedback for every pressable surface in this
      shell (src/components/pressable.js). Delegated on document, so rows created
      later by a re-render are covered without re-attaching. A new shell needs
@@ -1266,7 +1282,7 @@
   function topbarSubText(botChannels) {
     return connectivitySub || (botChannels
       ? [identityTitle(), identity.sub || ''].filter(Boolean).join(' · ')
-      : (identity.sub || ''));
+      : agentChat.subText(identity.sub || '', lastSeenEpoch ? identity.sub : '', identity.online));
   }
   function renderTopbarNow() {
     /* Multi-select: the contextual selection bar is mounted INSIDE this slot (it
@@ -1323,6 +1339,7 @@
         // N1 (#364): group/bot chats wear the group-glyph avatar. setChatMode
         // triggers renderTopbar, so the glyph lands with the mode push.
         group: !!mode.isMulti,
+        agent: agentChat.on,
       },
       // Header tap. bot channels → open the channel selector (title = affordance).
       // #248: everything else routes like the info icon — 1:1 AND groups go to the
@@ -1396,6 +1413,7 @@
     }
     topbarTypingPainted = '';   // ★ #1080 F17: a fresh bar has no typing line yet — repaint it from state
     paintTopbarSub();
+    agentChat.rename();
   }
   // Coalesce topbar rebuilds too: on open C# fires setNickname + setOnlineStatus
   // (+ onChatScreenReady) in quick succession, each tearing down + rebuilding the
@@ -1972,6 +1990,7 @@
   // so this must re-add it whenever typing is ACTIVE (audit M3: the old
   // parentNode===box guard could never re-append a just-cleared pill).
   function keepTypingLast() {
+    agentChat.keep();
     if (typingActive && typingRow) box.append(typingRow);
   }
   let typingWho = '';
@@ -2812,7 +2831,7 @@
     const media = mediaUrlOf(rec.text);
     if (media) return tileHead(buildMediaRow(rec, media), rec, position);   // ★ #1170: + the group head
     const isSent = rec.direction === 'sent';
-    return createMessageBubble({
+    return agentChat.row(createMessageBubble({
       direction: isSent ? 'sent' : 'received',
       position,
       text: rec.text || '',
@@ -2839,7 +2858,7 @@
          C# (ixian:quotejump:); a quote with neither has no tap */
       onReplyClick: quoteTapFor(rec),
       edited: !!rec.edited,   // ★ #1199: C# says edited (addMe / addThem arg 14, updateMessage arg 8)
-    });
+    }));
   }
 
   /* —— remote media (GIF/image) tiles —————————————————————————————————————————
@@ -4676,6 +4695,7 @@
   function startChatSelect(row) {
     if (chatSelect) return;
     const s = window.SL || {};
+    agentChat.beforeSelect(row);
     chatSelect = enterChatSelect(box, {
       initialRow: row,
       host: topbarHost,                 // the bar COVERS the chat topbar (native contextual bar)
@@ -7602,6 +7622,7 @@
 
     // C#→JS acks. onChatScreenReady carries the peer address; store it so the
     // avatar hue is identity-stable even before setNickname lands.
+    setAgentChat: agentChat.setAgentChat,
     onChatScreenReady(address) {
       refreshPatternPrefsIfChanged();      // ★ Session P: a pre-warmed document re-reads the appearance prefs at attach (text size, pattern, ground)
       if (!firstRenderDone) armFirstPaintFallback();   // ★ Session P: the peer is known now — the spinner may not stick (see armFirstPaintFallback)

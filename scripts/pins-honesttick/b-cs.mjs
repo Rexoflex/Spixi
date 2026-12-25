@@ -83,22 +83,23 @@ const BASE = {
   flags: '2e6d5ad66af3ee554b3f947386a584aec514c8c38958b8fd077bffbd63806fe7',   // applockoff re-base (ruling 2558), after `git diff e8b9ac15 -- Spixi/Utils/SpixiFlags.cs`: 8 lines added, 7 removed, all in place, no #if = the App lock switch only (its key comment, its property comment, its local `da = 0`, its read `Get(DefaultAppLockOnKey, 0)`, its compute `DefaultsRules.appLockSwitch(dev, da)`) and the catch comment; was 5cab75613ab5…; rule unchanged.
   rows: '7931cc671cc3827198e8ad7bba73b66709067d6582a4b39dbae1367e5e335d81',
 };
-/* revfix1 re-base (#2877): id-id, ja-jp, lt-lt, ru-ru, sr-sp hold 19 corrected texts; with the old ones of pins-revfix1/old-texts.json put back each file gives its old hash */
+/* revfix1 re-base (#2877): id-id, ja-jp, lt-lt, ru-ru, sr-sp hold 19 corrected texts; with the old ones of pins-revfix1/old-texts.json put back each file gives its old hash.
+   texts1 re-base (#2921): the 13 translations hold 192 changed native texts; with the old texts put back each file gives its hash of before */
 const LANG_BASE = {
-  'cn-cn': '288863101ee3d847df1179f3364d34f65de54a1e67e391da40f1cda4bed14907',
-  'de-de': 'f5c24cd3fece12e04eeaf9baca79af1a98d9be99f381b46cf79500bfc04cc5a3',
+  'cn-cn': '369020c178ecdeddb9283691ebd6871f82f1eaed453b8b445b046b219deb5422',
+  'de-de': '4488b3368c3d54eb2e7ed9cfb1038f0c4a02d8cfdf96c8f862cdc54b646f6bdf',
   'en-us': '9be8709197b4ff9f15ae39f83f8865ec073719f9828d97330ecd4ee0f0247b96',
-  'es-co': 'de522dfe229be8615e3603ca4b0097013874acf069d45ad955baf6b79e431375',
-  'fr-fr': '556924f72bd81061c90226cdc502ce581f395d2bd25500e17c924e7b4fbee286',
-  'id-id': '83f9cf9206a564c06c35435c6e7b531be37ceece1599b082e414a02b83bd3bd8',
-  'it-it': '068c3127a4c0f363231dd276de53c40debb01d0bd73595604bf6299358c167b9',
-  'ja-jp': '10da0a726268bab48776767d96eb4fa40d114c707f7860f3ea43a3c88e7f2ebb',
-  'lt-lt': '05865a733c31a9090f3518c478c2eecacbe3c0c40ab71d5024e96a98c62df5b5',
-  'pt-br': 'a26915a90797835e16190ab7da3af20f308800d07ea335f995ea244199cc4c3f',
-  'ru-ru': '4a495958876b78ed0484128159ecc985db96dc3a70526ab8fdb15c8ec5769198',
-  'sl-si': '1458ffd05c2ac0472f8959fd59d4d9bfce0697c107a7f010fdffb5b6621e56d1',
-  'sq-al': '14ca358f49590de1c37af0ee5b747c2a6a68f83b56438c797b70a1596836fa39',
-  'sr-sp': 'f56b4e1d9bc99e0de90494c19b06f187f9cc27a38d03ec522eaf8460c58eeb51',
+  'es-co': 'e97b66975a93358a741ad3a9330ba17b641ecf22f075b87b8acdbef6c3811c73',
+  'fr-fr': '910a1c6755a836586104b9611733cc6f32bc9647466ba5efb0fda023e6b99226',
+  'id-id': 'e12b0ceaa22723ea639d3b7919a6b97ba649b620cee07851c4644afd97392d98',
+  'it-it': '152f1504e7b718f371e2b51378eac286ff81e8d61c9f2c4c76179cc2ded5554a',
+  'ja-jp': '2b8205fd931440d759f7729a8b4df7ed9fb43fdf6d0d87a785580e12e79ed816',
+  'lt-lt': 'b331dbd9fe4564d149f1e3b54fc5bb3a5a7160b75ab2e02d2b71572775350301',
+  'pt-br': '71c39bc445ef816002549aa28e72282c7c88dabbd9a2a99b7f4f6f6e75defb5c',
+  'ru-ru': '5fbe22092d5bbd030c9f6bc86e4a14362ca969f38e12df5acbc7dc730ad9b5d1',
+  'sl-si': '8761f5aac36cd683e6f85aa23a965e5f53e696fdae5d6078fe9b98ecde71d03b',
+  'sq-al': '934ec1a15bcbf8ad1a17db051bdd98da85625f6b8d644b48a571467ead297ece',
+  'sr-sp': '84321de7555eebd498e88f5d1334eb93379f7a70654fbb1691a2df2303f72bcc',
 };
 const WORDS = {
   'en-us': 'A message could not be opened.', 'de-de': 'Eine Nachricht konnte nicht geöffnet werden.', 'fr-fr': 'Un message n’a pas pu être ouvert.',

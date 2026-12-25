@@ -18,7 +18,9 @@ Core and page code are out of the scope.
 ## 3 · Verdict
 **CLEAN at round 3** (2026-12-25; 0 MAJOR in every round, every MINOR fixed; `docs/process.md`, the loop, step 7). No pin code changed after round 1. **After round 3 the full
 smoke was red in one row of this batch** (the gate `i18n-overflow-audit`): the button "Keep request" (`keepContactRequest`) was too long for its place in it, id and ja. It says
-"Keep" there now, as in eight other languages (Mantieni · Pertahankan · 残す; the title of the window names the request). FIXREADER
+"Keep" there now, as in seven other languages (Mantieni · Pertahankan · 残す; the title of the window names the request). A fresh
+reader of the three words said "same meaning"; a fresh reader over the fix and over the last words of the walk sheet: 0 MAJOR, 1 MINOR (a wrong count in this paragraph, fixed).
+No reader saw the corrected count and the smoke sum.
 
 | Round | Readers | Result |
 |---|---|---|

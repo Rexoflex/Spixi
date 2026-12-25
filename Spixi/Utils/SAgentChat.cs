@@ -53,7 +53,7 @@ public static class SAgentChat
         bool? answer = AgentChatRules.answer(url);
         string refused = AgentChatRules.refusal(AgentLookFlags.On, canBe(f), answer, () => claims(f));
         // the page showed "on" at the tap: with no claim it gets the state again
-        if (refused.Length > 0) { Logging.warn("ixian:agentchat refused: " + refused); if (refused == AgentChatRules.NoClaim) { sent = "?"; push(page, f, ref sent); } return true; }
+        if (refused.Length > 0) { Logging.warn("ixian:agentchat refused: " + refused); if (refused == AgentChatRules.NoClaim) lock (page) { sent = "?"; push(page, f, ref sent); } return true; }
         SChatPrefs.setAgentAnswer(f.walletAddress.ToString(), answer == true);
         push(page, f, ref sent);
         UIHelpers.pushChatRowLive(f);

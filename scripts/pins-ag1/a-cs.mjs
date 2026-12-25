@@ -59,7 +59,7 @@ export default async function ({ ok, root, stripCode, readFileSync, join }) {
     chat: count(CHAT, 'SAgentChat.onVerb(') === 1 && order(nav(CHAT), 'e.Cancel = true;', 'onNavigatingGlobal(current_url)', 'onLoad();', 'else if (friend == null &&', VERB),
     info: count(INFO, 'SAgentChat.onVerb(') === 1 && order(nav(INFO), 'e.Cancel = true;', 'onNavigatingGlobal(current_url)', 'onLoad();', VERB),
     noPrefix: before(CHAT).length > 1 && before(INFO).length > 1 && shared.length > 3 && !swallow(before(CHAT)) && !swallow(before(INFO)) && !swallow(shared),
-    refusal: on.includes('string refused = AgentChatRules.refusal(AgentLookFlags.On, canBe(f), answer, () => claims(f)); if (refused.Length > 0) { Logging.warn("ixian:agentchat refused: " + refused); if (refused == AgentChatRules.NoClaim) { sent = "?"; push(page, f, ref sent); } return true; }'),
+    refusal: on.includes('string refused = AgentChatRules.refusal(AgentLookFlags.On, canBe(f), answer, () => claims(f)); if (refused.Length > 0) { Logging.warn("ixian:agentchat refused: " + refused); if (refused == AgentChatRules.NoClaim) lock (page) { sent = "?"; push(page, f, ref sent); } return true; }'),
     order: order(on, 'refused.Length > 0', 'SChatPrefs.setAgentAnswer(f.walletAddress.ToString(), answer == true);', 'push(page, f, ref sent);', 'UIHelpers.pushChatRowLive(f);', 'return true;'),
     oneLog: count(AG, 'Logging.') === 1,
     row: AG.includes('AgentChatRules.infoRow(eligible(f), shown(f), () => claims(f))'),

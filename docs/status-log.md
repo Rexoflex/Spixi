@@ -895,7 +895,7 @@ Built from Damir's rulings #1629, #1630, #1633, #1639 (WALK #1631) and #1614; le
   > - The main chat's rows up to 2604 are in `DECISIONS.md`.
   > - Train: `work/fixb9`: ONE pull request (#2789), no switch.
 - **2026-12-24 · Agent chats, batch 1** (MC `ag1`; `work/ag1` from `redesign/frontend` @ `94209ed3`; #2901–#2908, L444–L445, packet P161; three builders; rulings 2770, 2856, 2859 to 2861, 2864, 2865, quoted in the prompt and named in the rows). A contact can say that it is an agent; the chat asks one time; a switch in the chat info does the same by hand; an agent chat has soft bubbles, no pattern, the robot head, "Agent · Online", "Offline" and the filter "Agents". Own style file `spixi.agent.css`; the chat links only the art rules that it uses (`chat.html` −12.7 thousand characters). Switch `AgentLook`, default ON.
-  Baselines on the branch: @@SMOKE · CSH `pass=1351 fail=0` (1339 + 12) · app C# code lines 65,971 (+138) · switches 68. Review: `docs/review-brief-ag1.md`. NEXT SESSION: by Mission Control.
+  Baselines on the branch: `smoke test CLEAN — 8465 pass` (8415 + 50) · CSH `pass=1351 fail=0` (1339 + 12) · app C# code lines 65,971 (+138) · switches 68. Review: `docs/review-brief-ag1.md`. NEXT SESSION: by Mission Control.
   The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word:
   > - Walk debt Windows + Android: 0 (WALK 2761).
   > - Last (`docs/handoff-2026-12-…`): `23-toolsgate` (gate cards: first run owed) · `23-fixb9` · `23-firstrow` · `24-docsb7`.

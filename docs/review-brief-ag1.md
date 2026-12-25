@@ -19,7 +19,8 @@ the chips take taps on 38 px, as today · on a flat light canvas the edge of the
 
 ## 3 · Verdict
 **CLEAN at round 4** (2026-12-25: 0 MAJOR in rounds 2, 3 and 4; every MINOR fixed). The security scope was read in round 4: its reader stopped in round 1 at an
-account limit, and by the owner's ruling of 2026-12-25 another model than planned read it. A fresh reader confirmed the fixes of round 4.
+account limit, and by the owner's ruling of 2026-12-25 another model than planned read it. A fresh reader read the fixes of round 4:
+0 MAJOR, 1 MINOR (the name limit needs a second bound, one character can carry marks without end; fixed, with a pin and a break), 3 NIT.
 | Round | Readers | Result |
 |---|---|---|
 | 1 | the look and access · tests, sizes, walk, records (security: not read) | 1 MAJOR (gaps in a received photo album), 2 MINOR, 7 NIT · 1 MAJOR (a walk step that fails a right build), 5 MINOR, 4 NIT |

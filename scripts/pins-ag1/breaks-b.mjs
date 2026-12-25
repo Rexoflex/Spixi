@@ -10,8 +10,8 @@ const tree = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const JS = 'src/components/agent-chat.js', CHAT = 'src/shells/chat.html', CSS = 'src/styles/agent.css', ILLO = 'src/styles/components/illo-moment.css';
 const BREAKS = [
   { id: 'card-markup', pin: 'b-card', file: JS, find: 'b.textContent = name; el.append(b);', to: 'b.innerHTML = name; el.append(b);', red: ['C1'] },
-  { id: 'card-replace', pin: 'b-card', file: JS, find: "String(tpl).split('{name}').forEach((part, i) => {", to: "String(tpl).replace(/\\{name\\}/g, name).split('{name}').forEach((part, i) => {", red: ['C1'] },
-  { id: 'card-no-rename', pin: 'b-card', file: CHAT, find: '    agentChat.rename();\n', to: '', red: ['C1'] },
+  { id: 'card-replace', pin: 'b-card', file: JS, find: "String(tpl).split('{name}').forEach((part, i) => {", to: "String(tpl).replace(/\\{name\\}/g, name).split('{name}').forEach((part, i) => {", red: ['C1', 'C7'] },
+  { id: 'card-no-rename', pin: 'b-card', file: CHAT, find: '    agentChat.rename();\n', to: '', red: ['C1', 'C7'] },
   { id: 'name-not-clean', pin: 'b-card', file: JS, find: 'const n = cleanName(getName());', to: "const n = String(getName() || '').trim();", red: ['C7'] },
   { id: 'name-no-limit', pin: 'b-card', file: JS, find: 'capGraphemes(n, 60) || n', to: 'n', red: ['C7'] },
   { id: 'name-no-bound', pin: 'b-card', file: JS, find: 'c.length > 240', to: 'false', red: ['C7'] },

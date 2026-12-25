@@ -50,6 +50,7 @@ No lock verb is handled by `Spixi/Pages/MiniApps/MiniAppPage.xaml.cs`.
 - A script inside lock.html can still send `ixian:unlock:<guess>`: it must know the password (Windows DevTools are on in all builds, legacy).
 - From-backgrounding grace: an app never away > 5 s is never re-asked; Windows has no biometric prompt, password only (#496, #505).
 - A lock that fails to present leaves the app unlocked (#229 fail-open ruling); the shield drops after 8 s (#438).
+- Changed by P160: the in-place lock keeps the keyboard, and a lock that could not be shown is tried again under a cover that stays (the 8 s release of the line above only runs when the app does not count as locked).
 - After an unknown-idle lock, more unknown reads do not relock until a read succeeds (sleep gap still locks) (#1307); MacCatalyst has no idle watcher, it keeps the mobile background lock (#507).
 
 ## Question for BE

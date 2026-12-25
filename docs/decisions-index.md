@@ -1191,3 +1191,11 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #2848 | The readiness rows of WALK 2692, 2751 and 2761, "Where we are now", two places of the pack. |
 | #2849 🟡 | The gate line of the first start with an empty page store stays OPEN: the walk marks stand on Damir's word only. |
 | #2850 | The review. |
+
+### Review fix 2 (`revfix2`, 2026-12-25, #2886–#2889, L442–L443, packet P160) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #2886 | The proof: both findings in the app lock hold from the source; the Windows device check is the card W-LOCK-OLD. |
+| #2887 | The in-place lock takes the keyboard; the pages under it take no key; the focus goes back at the close (beside #230). |
+| #2888 | A lock that was not shown is tried again (5 times, 1 s apart); the cover stays while the app counts as locked (beside #438, #507). |
+| #2889 | The review. |

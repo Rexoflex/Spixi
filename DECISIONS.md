@@ -1598,7 +1598,7 @@ Status: ✅ locked · 🟡 provisional (locks after named review) · ❌ superse
 | 1514 | 2026-11-12 | **A SCRIPT MAY PASS A WALK ROW WHEN THE ROW'S PASS RULE IS A NUMBER OR A LOG LINE.** Evidence = the run's `summary.md` and log files (path in the WALK row); the row is marked "script". Rows that judge a look or a feel, and rows that delete or replace account data, stay Damir's. This changes what "walked" means in ★ #1472: a WALK row may be made of script rows and Damir rows. Today the script exists for Android only (the adb walk); Windows has no script — a Windows number row stays Damir's until a tool exists. Mission Control item `n-20261112-walk-rows-by-log` (pre-launch) lists which rows qualify. | Main chat 2026-11-12: Damir ("only absolutely necessary walks by me") | ✅ decided (Damir) |
 | 1515 | 2026-11-12 | **PLATFORM ORDER: ANDROID AND WINDOWS ARE POLISHED FULLY FIRST, THEN iOS AND macOS; WALK DEBT IS COUNTED PER PLATFORM PHASE.** ★ #1472 ("no new build session while more than one batch is unwalked") counts the Android + Windows legs now; the iPhone + Mac legs of every batch are a separate debt that is paid in the Apple phase and does not block a build session before it. Unchanged: the Mac ships in v0.9.30 and its blockers are launch blockers (#1464) — the Apple phase is before the launch. C# for Apple stays "⚠ UNCOMPILED" until that phase. | Main chat 2026-11-12: Damir ("We will polish android and windows fully and move onto ios and macos") | ✅ decided (Damir) — owed: the ★ text in `CLAUDE.md` (docs batch) |
 | 1516 | 2026-11-12 | **AN EARLY WEBKIT CHECK OF THE FOUR RISKY SPEED CHANGES: P-01, P-22, P-23, P-27.** In the cloud with Playwright WebKit if it runs there, else 30 minutes on the office Mac and iPhone; before each batch is called finished. A change that fails stays switched off on Apple until the Apple phase. Mission Control item `n-20261112-webkit-early-check`. | Main chat 2026-11-12: Damir ("I agree with the 4 points") | ✅ decided (Damir) |
-| 1517 | 2026-11-12 | **SPEED WORK BEFORE THE LAUNCH STOPS BY BUDGET, NOT BY LIST.** The speed ideas of scope C (#1513) are built in score order. When every budget below is met on the Galaxy A52s, the ideas not built yet move to the first update (v1.0.x) by themselves; Damir can still pull one back. Measured by the adb walk (Release build with `SpixiDevCoexist`, the heavy dev seed, 5 repeats, the median; two runs must agree — the rule is #1530). **Budgets** (path: today in run `20261112-1823` → budget; source): cold start, `am` TotalTime: 2199 ms → ≤ 1800 ms (research aggregate target) · chat open on a spare (tap): 114 ms → ≤ 120 ms, met (research target) · chat open after resume (spare dropped): 291 ms → ≤ 160 ms (research, P-11 pass bar) · scroll, text chat: max gap 24–39 ms → no frame > 50 ms, met (research pass bar) · scroll, image chat: no number → no frame > 50 ms (research pass bar) · history to the top: no number → no frame > 100 ms and no visible jump (research, P-27 pass bar) · chat info open: no number → set after the first run (a main-chat row then) · memory at home, app + renderer PSS: 390 MB → not above 390 MB (research rule "not above the before-number"). Not in the budgets because no script measures them yet: live message arrival, album arrival, everything on Windows, iPhone and Mac. Chat info, the image chat and history to the top get their steps through Mission Control item `n-20261112-adbwalk-more-steps`. | Main chat 2026-11-12: Damir ("ok" to the budgets; "we need to cover chat info and image chats") | ✅ decided (Damir) |
+| 1517 | 2026-11-12 | **SPEED WORK BEFORE THE LAUNCH STOPS BY BUDGET, NOT BY LIST.** The speed ideas of scope C (#1513) are built in score order. When every budget below is met on the Galaxy A52s, the ideas not built yet move to the first update (v1.0.x) by themselves; Damir can still pull one back. Measured by the adb walk (Release build with `SpixiDevCoexist`, the heavy dev seed, 5 repeats, the median; two runs must agree — the rule is #1530). **Budgets** (path: today in run `20261112-1823` → budget; source): cold start, `am` TotalTime: 2199 ms → ≤ 1800 ms (research aggregate target) · chat open on a spare (tap): 114 ms → ≤ 120 ms, met (research target) · chat open after resume (spare dropped): 291 ms → ≤ 160 ms (research, P-11 pass bar) · scroll, text chat: max gap 24–39 ms → no frame > 50 ms, met (research pass bar) · scroll, image chat: no number → no frame > 50 ms (research pass bar) · history to the top: no number → no frame > 100 ms and no visible jump (research, P-27 pass bar) · chat info open: no number → set after the first run (a main-chat row then) · memory at home, app + renderer PSS: 390 MB → not above 390 MB (research rule "not above the before-number"). Not in the budgets because no script measures them yet: live message arrival, album arrival, everything on Windows, iPhone and Mac. Chat info, the image chat and history to the top get their steps through Mission Control item `n-20261112-adbwalk-more-steps`. | Main chat 2026-11-12: Damir ("ok" to the budgets; "we need to cover chat info and image chats") | ✅ decided (Damir) → the cold start: ruling 2697 (1) (Damir 2026-12-22) "Ship with the miss", its budget stays as a target of the first update (v1.0.x); the chat open was over its budget too (158 ms against 120): ruling 2697 (2) "Measure the pair first", his word on the result is owed |
 | 1518 | 2026-11-12 | **THE HISTORY VIEW IS BUILT IN TWO STEPS; SCROLLING OVER LOADED MESSAGES MUST NEVER STUTTER.** Mechanism today (research): `ixian:loadmore` reads the disk on the UI thread during the fling (P-28), and the arriving page rebuilds every row (worst frame 867–933 ms per page at CPU×4 in the harness). **Step 1 (small) = P-28 + an edge rule:** no load-more work during a fling; at the top edge of the loaded messages a spinner shows in a fixed top strip; the page is inserted with the reader's position held. **Step 2 = P-27 (the windowed log, D1 merge):** the next page is loaded before the reader reaches the edge, so the spinner shows only when a load takes longer than 220 ms (the 44 px top strip of the research design). Step 1 alone leaves a stop at every page edge (50 messages), so it is not the end state. Damir's own "stop at the edge" idea is the fallback inside both steps, not a separate build. | Main chat 2026-11-12: Damir's requirement (he named Telegram's history view) and his "yes i take your suggestion" | ✅ decided (Damir) → the two steps are replaced before the launch by #1742 ("History 1"; research first by #1738 (2)); the requirement stays |
 | 1519 | 2026-11-13 | **THE #46 LOOP OF BATCH "TOOLING" MAY RUN ONE MORE ROUND (ROUND 6); THEN THE BATCH IS DELIVERED.** Session Tooling stopped on 2026-11-12 at the round-5 limit of `docs/orchestration.md` § 5: five security-only rounds by fresh read-only Fable 5.2 readers, 0 MAJOR in every round, MINOR 14 → 7 → 3 → 2 → 1; the round-5 MINOR (the Windows user name was replaced before the serial and the seed addresses were masked, so a short user name inside an address could break the mask) is fixed in the tree, but no fresh reader read that fix. Ruling: a short follow-up session runs ONE fresh read-only Fable 5.2 reader over that fix. **Round 6 with 0 MAJOR = CLEAN: the files are delivered exactly as the round-6 reader read them; a MINOR or NIT of round 6 is recorded in the review brief and the status doc and is not fixed in this batch (a fix would need another reader). A MAJOR in round 6 = stop again.** No round 7. The limit of 5 rounds stays the rule for every other batch; this row is an exception for this batch only. Delivery: the fallback (Damir makes `work/tooling`, the commit and the pull request, guided one step at a time). Result: #1523. | Main chat 2026-11-13: Damir (option (a) of the Tooling status doc). The tool changes no app file and its findings fell in every round | ✅ decided (Damir) |
 | 1520 | 2026-11-12 | **THE ADB WALK IS THE STANDARD WAY TO TAKE ANDROID DEVICE NUMBERS (`scripts/device/adb-walk.ps1` + `adb-walk-parse.ps1` + `a52s.json`).** One command on Damir's PC (Windows PowerShell 5.1; the Galaxy A52s SM-A528B on USB and unlocked, the TEST account with app lock off, the dev seed "heavy", a Release build with `-p:SpixiDevCoexist=true`) drives the phone and writes `Claude outputs/adbwalk/<yyyyMMdd-HHmm>/` (git-ignored, `.gitignore:491`): `summary.md` + `summary.csv` (step · metric · n · median · min · max · files), `run.json`, one filtered log pull and one screenshot per repeat, the meminfo files, `walk.log`. A cloud session with the folder attached reads them with no paste. Steps (v1, `-Repeats 5`): cold start · chat open by the notification intent `fa` · chat open by a list tap · scroll in a 1000-message seed chat · 60 s in the background → resume → chat open, plus one 5-minute case · Wi-Fi off 30 s / on · memory of BOTH PIDs (the app and its WebView renderer) at quiet home, after the walk and after `am send-trim-memory`. **Rules:** (a) the parser reads only lines that exist today (`[P1]`, `[CDPERF]`, Core's connect line — the table in `summary.md`), by the line's OWN time stamp against the phone clock read with the action; a missing required line = "no data" and exit code 2 — never 0, never a guess, never a median over fewer repeats than asked; (b) a device number in a doc or a DECISIONS row names its run folder and the build; two builds, or a switch off and on, are compared as two runs on the same day in the same phone state; two runs AGREE when, for every row, the medians differ by less than 20 %, or by at most 17 ms, or by at most 1 for a count (Damir's ruling #1530 of 2026-11-13 — a row of the main chat, in `claude/talk-rulings-2026-11-13.md`, not in this file yet), and a difference inside that band reads "no difference shown" (#803 (2)): one run pair shows a change of about 20 % or more, it does not show a change of 5 %; (c) n = 1 rows (the 5-minute resume, network, memory) are single samples and carry no repeatability claim; (d) taps come only from `scripts/device/a52s.json` — after a layout or theme change run `-Calibrate` and re-fill the map (the screen check fails closed: `no-screen` → "no data"); (e) one device job at a time, never while Damir walks on the phone; (f) Android only — iPhone and Mac numbers stay manual. The walk measures; it does not judge looks and it replaces no walk row. | `claude/project-review-2026-11-11.md` § 3.1, § 4: no device speed number existed and every number needed Damir at the phone. Spec: `claude/autonomy-tooling-specs-2026-11-11.md` § 3. Damir approved the tool on 2026-11-11 and set the session Ready on 2026-11-12 (#1509, #1511); the session prompt asks for this row | ✅ decided (a working rule of the sessions, from the prompt) |
@@ -1646,7 +1646,7 @@ Status: ✅ locked · 🟡 provisional (locks after named review) · ❌ superse
 | 1613 | 2026-11-16 | **THE FEATURE ITEMS UNDER THE FREEZE LEAVE THE LAUNCH PHASES.** Damir: "Move all to after launch". The feature freeze (until v0.9.30) had already placed the sessions `v1a`, `v1b` and `s21` after the launch; their items still had the phase "Pre-launch must". Moved to the phase "v1.1" in Mission Control, nothing deleted: `m012` (my QR in one tap), `m017` (Android notification reply), `m019` (call result logging), `m020` (chat text in the account backup), `m023` (the invite link, app side), `m024` (localize the chat appearance preview), `m026` (the "Mark as read" action), `m029` (privacy levels), `m087` and `m088` (the V1A and V1B walks), `n-20261014-gesture-walk`, `n-20261015-chat-file-tile`, `m043` (turn on invite links — this replaces Damir's note of 2026-10-14 that the link ships with the new site at launch), `m134` and `m135` (the invite pages and files on spixi.io). 15 items; four more items that test or review the invite link are found at the next count, and the ruling covers them. Damir can set a single item to "v1.0.x" later. | Main chat with Damir, 2026-11-16 17:10–17:25 (clickable answers after his "ask me"); the project doc `claude/talk-rulings-2026-11-16-answers.md` | ✅ decided (Damir) |
 | 1614 | 2026-11-16 | **EIGHT SMALL ANSWERS.** (1) `m005`: "Keep defaults, darken the ring" — the six moment-sheet defaults of #1343 stay as built (#1343 → ✅); the selected-row ring of light Aurora (#1345, 2.61 : 1) gets a small color change to reach 3 : 1 in the next polish batch. (2) `m239`, Blitz Chess: "Keep the rule as built" — the opponent clock waits until the other phone confirms the move. (3) `m042`, the seasonal top bar: "Nothing to do; close it". (4) The seed fault of #1571: "Drop it" — no fix of the seed code; the walk rule "Remove the seed, then Seed" stays. (5) The budget for the chat info open (#1517): **160 ms** for `chatinfo · present ms=` on the Galaxy A52s (103–138 ms on 2026-11-16: passes); the chat info ideas of batch 1b now need another reason than this budget (#1534). (6) Mini apps: the Blitz Chess commits are pushed to Damir's fork (`m242` closed), and a Tic-tac-toe mini app exists in the official mini apps repository — left: pack, host, test and welcome slide 4 (#1608). (7) Auto-update of the Windows app: **v1.1**; v1 ships with a signed installer and a manual update (the open point of #1310 (7) and #1548 (7); `m229` closed). (8) Closed by earlier rulings of the day: the reader model rule (#1606) and the Split findings `m240` (parked by #1608). | Main chat with Damir, 2026-11-16 17:10–17:25; the project doc `claude/talk-rulings-2026-11-16-answers.md` | ✅ decided (Damir) → (6) changed by #1740 (4) and #1747 (1) |
 | 1625 | 2026-11-16 | **THE PROPOSALS OF SESSION "SPEED LEAN" (#1586) ARE ALL TAKEN.** Damir selected all four groups: (1) the check of the third-party notices against what ships (`js/html5-qrcode.min.js` ships with no licence text inside; the OFL text of the embedded Sora font is not in the package; `docs/legal/third-party-notices.md` names files that no longer ship) — a launch need; (2) the two MINOR fixes of review round 5 in the packaging targets (one more refusal for `SpixiLeanJs` inside `SpixiLeanReleaseHtml`; refuse an out folder anywhere under `Resources/Raw`); (3) the repair of the plain `smoke-packaged` (red on four rows in any copy) and the parser cross-check and the MSBuild harness as pins in `redesign-ci`; (4) a parse line and a navigation timing line for the home shell (`[CDPERF] home-shell parse` / `nav`; a change under `src/shells/home.html` with a security-gate row). (1)–(3) form one small batch whose prompt is owed by the main chat. **(4) is moved after the launch by #1638.** | Main chat with Damir, 2026-11-16 17:20; the project doc `claude/talk-rulings-2026-11-16-answers.md`; Mission Control item `n-20261116-perflean-proposals` | ✅ decided (Damir); (4) → after the launch (#1638) |
-| 1626 | 2026-11-16 | **THE COLD START AFTER THE RESEARCH: TWO BUDGET NUMBERS; THE BATCH "COLD START 1" IS BUILT NEXT; THE COMPILE-STATE TEST IS ALLOWED.** The research (session `coldstart`, read-only; Galaxy A52s, dev build of `efcde241`, 15 cold starts): `am` TotalTime 2173 ms ends at the first frame of a plain cover, not at the home screen; the user sees the chats when the cover is released, 2786 ms. TotalTime = A 607 ms (process start to the first app log line) + B 804 ms (the rest of the `App()` constructor and `MainActivity.OnCreate`) + C 265 ms (to the start of the home navigation) + D 496 ms (to the first frame). A Release build uses profiled AOT with the DEFAULT profile only. The slow old install (#1600) grew only in A (+1057 ms) and B (+610 ms); candidates, not proven: the compile state of the package (H1), Samsung's file compression (H2). **Damir's answers:** (1) "Both numbers" — `am` TotalTime ≤ 1800 ms (#1517) stays, and a second budget is added: start → cover released (chats on the screen) ≤ 2400 ms; a change that lowers TotalTime with no gain at the cover release is not a gain. (2) "Build 'Cold start 1'" — developer-only start lines that split the start (CS-02), the walk rows for them (CS-01) and a same-day A/B of today's build settings against full AOT (CS-03); a custom AOT profile only if full AOT shows 150 ms or more; no user-visible change. The main chat cut the batch on 2026-11-16 so that it ran beside session `filewalk`: CS-02 + CS-03 = session `coldstart1` (#1680–#1685), CS-01 a later scripts batch. (3) "Allow the faster test" — 5 cold starts, `adb shell cmd package compile -m speed-profile -f com.ixilabs.spixi.dev`, 5 cold starts, then `--reset`; typed by Damir by hand, not a part of the walk's allowlist. Not run: #1628. | Main chat with Damir, 2026-11-16 19:50; the project docs `claude/coldstart-research-2026-11-16.md` and `claude/talk-rulings-2026-11-16-coldstart.md` | ✅ decided (Damir); the budgets as targets after the launch: #1638 |
+| 1626 | 2026-11-16 | **THE COLD START AFTER THE RESEARCH: TWO BUDGET NUMBERS; THE BATCH "COLD START 1" IS BUILT NEXT; THE COMPILE-STATE TEST IS ALLOWED.** The research (session `coldstart`, read-only; Galaxy A52s, dev build of `efcde241`, 15 cold starts): `am` TotalTime 2173 ms ends at the first frame of a plain cover, not at the home screen; the user sees the chats when the cover is released, 2786 ms. TotalTime = A 607 ms (process start to the first app log line) + B 804 ms (the rest of the `App()` constructor and `MainActivity.OnCreate`) + C 265 ms (to the start of the home navigation) + D 496 ms (to the first frame). A Release build uses profiled AOT with the DEFAULT profile only. The slow old install (#1600) grew only in A (+1057 ms) and B (+610 ms); candidates, not proven: the compile state of the package (H1), Samsung's file compression (H2). **Damir's answers:** (1) "Both numbers" — `am` TotalTime ≤ 1800 ms (#1517) stays, and a second budget is added: start → cover released (chats on the screen) ≤ 2400 ms; a change that lowers TotalTime with no gain at the cover release is not a gain. (2) "Build 'Cold start 1'" — developer-only start lines that split the start (CS-02), the walk rows for them (CS-01) and a same-day A/B of today's build settings against full AOT (CS-03); a custom AOT profile only if full AOT shows 150 ms or more; no user-visible change. The main chat cut the batch on 2026-11-16 so that it ran beside session `filewalk`: CS-02 + CS-03 = session `coldstart1` (#1680–#1685), CS-01 a later scripts batch. (3) "Allow the faster test" — 5 cold starts, `adb shell cmd package compile -m speed-profile -f com.ixilabs.spixi.dev`, 5 cold starts, then `--reset`; typed by Damir by hand, not a part of the walk's allowlist. Not run: #1628. | Main chat with Damir, 2026-11-16 19:50; the project docs `claude/coldstart-research-2026-11-16.md` and `claude/talk-rulings-2026-11-16-coldstart.md` | ✅ decided (Damir); the budgets as targets after the launch: #1638 → ruling 2697 (1) (Damir 2026-12-22): "Ship with the miss", 2,595 ms against 2,400 to the chats on the screen; the budget stays as a target of the first update (v1.0.x) |
 | 1627 | 2026-11-17 | **THE SOURCE PIN OF THE COLD-START MARKS IS ACCEPTED WITH ITS LIMITS RECORDED; THE SESSION FINISHES WITH ONE FRESH READER AND PUSHES.** Damir: "Accept the limits" — option (a) of the question of #1684. The pin `scripts/pins-coldstart1/a-lines` stays as built; it does not catch DELIBERATELY hidden code (a `#define SPIXI_DEV_COEXIST` in a caller file, a nested class named `SPIXI` / `P1Perf`, a raw string of four or more quotes, an alias call); the tree has none. Session `coldstart1` continued (the same session, so ★ #1472 did not stop it): one fresh read-only Fable 5.2 reader over the unchanged tree — 0 MAJOR (round 4) — then the merge of the base and the push by #1546. A new hole of the same pin class is recorded as a limit, not fixed. For the BE engineer: the same masked `#define` scan is in `scripts/pins-perfb1toggle/a-extra.mjs:136`; a compile-based proof of "a store build has no mark call" is a candidate for the audit phase. | Main chat with Damir, 2026-11-17 12:45 (a clickable answer). The C# had no finding in review rounds 2 and 3; each hole needs visible, deliberate new code that the BE engineer reads in the diff; a third design of a hand-written source scanner repeats the pattern of the parked JS strip (#1583) | ✅ decided (Damir) |
 | 1628 | 2026-11-17 | **THE SLOW INSTALL OF 2026-11-13: CLOSED, CAUSE NOT FOUND; THE GUARD IS THE SAME-DAY RULE AND TWO READINGS PER SITTING.** Damir: "Close: cause not found". Evidence (run `20261117-1231`; readings of 12:31): the install of 2026-11-16 12:32 measured again after 24 hours: `am` TotalTime 2775 · 2173 · 2022 ms (the day before: 2643 · 2166 · 2177). In the night the system compiled the app (`status=run-from-apk` → `status=speed-profile`, `reason=bg-dexopt`) and the start stayed fast; Samsung file compression 0 / 0 on both days; the WebView went from 157.0.8103.38 to 157.0.8103.50. So this install did not get slower with time, and the background compile is not the cause (H1 of #1626 in that form is not supported; H2 did not occur). The old install (2026-11-12) was slow from its second day; its cause is not found. The guard: L182 (a before-run and an after-run on the same day) and, at the start of each device sitting, the two read-only readings (the app's `Dexopt state`, the `HeimdAllFS` sizes). The compile test of #1626 (3) is not run. Mission Control: `n-20261113-coldstart-drift` → Done. | Main chat with Damir, 2026-11-17 12:45 (a clickable answer); the run folder and the readings on Damir's PC | ✅ decided (Damir) |
 | 1629 | 2026-11-17 | **"UNREAD MESSAGES" IS A CENTRED PILL, NOT A BAR ACROSS THE PANE.** Damir: "Centred pill" (of three: edge to edge with an overlay scroll bar · a centred pill · the bar with round ends). Source: walk row W-2 of Fix batch 1 on Windows = F ("the cutoff on both ends on short history and long"). The bar failed twice: on a pointer device the message log reserves the scroll-bar space; before Fix batch 1 the bar stopped one gutter short on the right, after it (#1646, both edges) on both sides. The marker becomes a rounded pill in the centre of the column, like the date pill. The phones: #1639. Mission Control: `n-20261117-unread-strip-centred-pill` (Fix batch 2). | Main chat with Damir, 2026-11-17 13:00 (a clickable answer); WALK #1631 | ✅ decided (Damir) |
@@ -4016,7 +4016,7 @@ changes of the project doc claude/session-mediagate2-addendum.md (the addendum w
 | 2268 | 2026-12-02 | **WINDOWS PAGE STORE — THE MECHANISM: THE PROCESS VARIABLE `WEBVIEW2_USER_DATA_FOLDER`, SET ONCE BEFORE THE FIRST WEBVIEW (option (a); work item 1).** Read in the pinned MAUI 10.0.71 source: `WebViewHandler.Windows.cs:19` makes the control with `new MauiWebView(this)`; `MauiWebView.cs:56` / `:80` call a plain `EnsureCoreWebView2Async()`, `:96` sets `Source` (WinUI then starts WebView2 by itself) — every environment is the DEFAULT one, and every WebView of the app comes through `Spixi.Platforms.Windows.WindowsWebViewHandler` (`MauiProgram.cs:58-60`). Three graded options (`docs/contract-winstore.md` § 0): (a) the process variable, set in `CreatePlatformView` before `base.CreatePlatformView()` — one folder for every WebView, no race (the default environment reads the variable when it is made); B+ — built · (b) an explicit `CoreWebView2Environment` — no variable, but asynchronous against a synchronous `CreatePlatformView`, and MAUI's own `EnsureCoreWebView2Async()` / `Source` would race it (undocumented in WinUI); C — not provable in the cloud · (c) the variable only around each environment's creation — more windows than (a); D. The cost of (a): every process Spixi starts inherits the variable (#2271); a user's own value is overwritten (#2271). | prompt `winstore` item 1; #1969, #1972 (1) | ✅ built (⚠ C# UNCOMPILED until CI / the walk build) |
 | 2269 | 2026-12-02 | **THE FOLDER AND THE ID — THE STORE FOLLOWS THE ACCOUNT (#1972 (1); finding 1 of `docs/handoff-2026-11-27-imgurl.md` § 3).** Switch `WinStoreFolder` ON: `%LOCALAPPDATA%\Spixi\WebView2\` + an id of 32 lower-case hex characters (16 bytes of `RandomNumberGenerator`), made once and kept in `webview-store.id`, a file C# names inside the data folder (`Config.spixiUserFolder`); never a hash of a path, never a value from a page. Rules (`Spixi/Utils/WebViewStoreRules.cs`, pure, csh `WebViewStoreTests`): the file's text reaches a path only when it is exactly an id (`isId`, `\z`), and only from a file of at most 64 bytes; the file is opened ONCE (a `FileStream` that shares read and delete, never write), the length checked on that handle, at most 64 bytes read, a leading BOM and white space removed; absent (`FileNotFoundException` ONLY), too long or not an id → a NEW id written over it (`.tmp`, then a replacing move; the old `<id>` folder stays orphaned — an empty-store route); every other read failure (a lock, a writer holding the file, a missing path, an offline placeholder) → the set-up fails closed for that run and the id is kept (review rounds 1–3); a second data folder has its own file, so its own store; a data folder copied to another PC carries the id (a new empty store there); a copy on the SAME PC shares its source's store (stated in P132 and the walk). Local app data, not `Documents\Spixi` (a sync client would upload drafts and a live browser profile; research § 3). The id is never logged. | prompt `winstore` item 2; #1972 (1) | ✅ built |
 | 2270 | 2026-12-02 | **FAIL CLOSED, AND ONE LOG LINE (work item 3).** `WebViewStoreFolder.ensure()` (`Spixi/Platforms/Windows/WebViewStoreFolder.cs`) runs in the FIRST `CreatePlatformView` of the process: the id → the folder → `Directory.CreateDirectory` → the variable LAST (`StoreVarGuard.own`); any throw → the variable REMOVED (so WebView2 uses its default beside `Spixi.exe` for this run; a user's own value too, with the switch ON), no retry, no half-set state. One line per start, fixed words: `[WVSTORE] folder=new` · `[WVSTORE] folder=old` (switch OFF) · `[WVSTORE] folder=failed (<exception type>)`; plus `[FLAGS] winstore folder=0|1`. Later `CreatePlatformView` calls only put the variable back (`reassert`). Not built (recorded in P132): a write probe of the folder (a folder that exists but is not writable lets the set-up pass and WebView2 fail later; W-11 is the nearest walk row). | prompt `winstore` item 3 | ✅ built |
-| 2271 | 2026-12-02 | **THE LAUNCH ROUTES (findings 3, 5, 6; L323) AND THE PACKET P132 (work items 4, 6).** `SFileOperations.open` (ShellExecute) runs inside `WebViewStoreFolder.launch` → `StoreVarGuard.launch`: the variable removed for the call and set back in `finally`, only while it holds the folder this process set (csh `guard_*`, a fake environment) — CLOSED. The WebView2 runtime's own external-scheme launch in a host WebView: with the variable ours every `CoreWebView2.LaunchingExternalUriScheme` is cancelled (`WindowsWebViewHandler.cs:36-37`, `:102`; a top-frame link is already stopped by the pages' navigation handlers, a frame link reaches the event) — CLOSED; walk W-10 with its control in W-5. **`Utils.openExternal` (web and mail → MAUI → `Windows.System.Launcher.LaunchUriAsync`) is NOT changed: the inline smoke pin "gate 16" freezes its body token for token and this batch may add only one line to `scripts/smoke-test.mjs`; OPEN until walk W-8 / W-9 (Process Explorer › Environment) pass; a fail → the wrap and the gate-16 re-base as their own change.** OPEN, not proven (gate rows): a runtime popup window, the file-open dialog and the `FileSaver` picker, `Share`, the runtime's download "Open". The pump window (finding 5): a WebView MADE inside a launch puts the variable back; an environment that STARTS inside a launch for a control made before gets the default store — not reachable today (every page sets `Source` in its constructor), recorded. Finding 6: switch ON overwrites (or, on a failure, removes) a user's own variable; OFF keeps it. P132 (`docs/be-review-pack/P132-win-store-follows-account.md`) answers the six security questions of the research and the six findings with file:line; O-03 gets the constraint: a later mini-app partition must be a WebView2 PROFILE in this folder (the variable overrides a passed folder). | prompt `winstore` items 4, 6; L323 | ✅ built; ⛔ the WinRT route OPEN until W-8 / W-9 → ✅ closed (WALK 2175): W-8 and W-9 are P (WALK 2173, on Damir's word: no variable in the started browser or mail app), so "`Utils.openExternal` stays as it is, and no batch wraps it" |
+| 2271 | 2026-12-02 | **THE LAUNCH ROUTES (findings 3, 5, 6; L323) AND THE PACKET P132 (work items 4, 6).** `SFileOperations.open` (ShellExecute) runs inside `WebViewStoreFolder.launch` → `StoreVarGuard.launch`: the variable removed for the call and set back in `finally`, only while it holds the folder this process set (csh `guard_*`, a fake environment) — CLOSED. The WebView2 runtime's own external-scheme launch in a host WebView: with the variable ours every `CoreWebView2.LaunchingExternalUriScheme` is cancelled (`WindowsWebViewHandler.cs:36-37`, `:102`; a top-frame link is already stopped by the pages' navigation handlers, a frame link reaches the event) — CLOSED; walk W-10 with its control in W-5. **`Utils.openExternal` (web and mail → MAUI → `Windows.System.Launcher.LaunchUriAsync`) is NOT changed: the inline smoke pin "gate 16" freezes its body token for token and this batch may add only one line to `scripts/smoke-test.mjs`; OPEN until walk W-8 / W-9 (Process Explorer › Environment) pass; a fail → the wrap and the gate-16 re-base as their own change.** OPEN, not proven (gate rows): a runtime popup window, the file-open dialog and the `FileSaver` picker, `Share`, the runtime's download "Open". The pump window (finding 5): a WebView MADE inside a launch puts the variable back; an environment that STARTS inside a launch for a control made before gets the default store — not reachable today (every page sets `Source` in its constructor), recorded. Finding 6: switch ON overwrites (or, on a failure, removes) a user's own variable; OFF keeps it. P132 (`docs/be-review-pack/P132-win-store-follows-account.md`) answers the six security questions of the research and the six findings with file:line; O-03 gets the constraint: a later mini-app partition must be a WebView2 PROFILE in this folder (the variable overrides a passed folder). | prompt `winstore` items 4, 6; L323 | ✅ built; ⛔ the WinRT route OPEN until W-8 / W-9 → ✅ closed (WALK 2175): W-8 and W-9 are P (WALK 2173, on Damir's word: no variable in the started browser or mail app), so "`Utils.openExternal` stays as it is, and no batch wraps it" → OPEN again by ruling 2699 (Damir 2026-12-22): W-8 and W-9 once more with screenshots, "Then the row closes with that evidence"; tried in WALK 2751, not accepted, parked |
 | 2272 | 2026-12-02 | **"DELETE ALL DATA" REACHES THE OTHER STORE (finding 2; work item 5) — the smaller answer.** `SettingsPage.wipeEverything` calls `WebViewStoreWipe.run()` at the end of step 4 (after the wallet's delete; one line changed in place, `SettingsPage.xaml.cs` 2,286 lines unchanged, R6; first built at step 0, moved by review round 1, S NIT 5) → `WebViewStoreFolder.wipeOtherStores`: it deletes the store folder this run does NOT use — the old store beside `Spixi.exe` (switch ON) or the account's folder under local app data (switch OFF or a failed set-up). Only `WebViewStoreRules.wipeTargets`' paths: the new folder only strictly inside `%LOCALAPPDATA%\Spixi\WebView2\`, the old one only when it is exactly `AppContext.BaseDirectory\Spixi.exe.WebView2` (the name verified beside `Spixi.exe` on Damir's PC); never the folder in use; nothing when the folder in use is not known (`ensure` never ran, or OFF with a variable that is not ours). The store IN USE cannot be deleted while its WebViews hold it; its `spixi.*` keys are cleared by the `wipeLocalState` push as before. The step-6 comment of `wipeEverything` is rewritten in the same commit; `pins-defaultsb` d8 re-based (its rule unchanged). Not chosen: deleting the old store at the first good start (a delete with no user action, its own switch, more code, and it removes the switch's fallback data). | prompt `winstore` item 5; #1969 | ✅ built |
 | 2273 | 2026-12-02 | **THE SWITCH `WinStoreFolder` AND THE SIZE.** `WinStoreFlags` (ONE block at the end of `Spixi/Utils/SpixiFlags.cs`): key `flagWinStoreFolder` (int, absent = ON), a stored 0 acts only in dev mode (`S16PassRules.effectiveFlag`), a throwing store keeps it ON, read lazily once per process, one `[FLAGS] winstore folder=0|1` line (csh `win_store_flag_*`; `pins-fixb1/g-sparekeep` FLAGSFILE re-based, `init()` untouched). OFF = nothing set: the WebView2 default beside `Spixi.exe` (the base), no external-scheme cancel, launches untouched. Limits stated in P132: on a Program Files install the OFF path does not start WebView2 at all; OFF after ON shows the old (stale or empty) store. Stage 2 (R4) deletes: the switch, the OFF branch of `ensure`, the pins w3 / w9 / w10. 🟡 **R1 = +159 app C# code lines against the prompt's budget +90** (≈ the set-up 55, the id file 22, the launch guard and cancel 20, the wipe and its containment rules 42, the switch 17; the first build was +176, compacted to +150 with the same behaviour, then +9 by the review fixes; `Utils.cs` left unchanged); R2 0 · R5 0 · R6 0 (size-check PASS). Question for Damir in the status doc. | prompt `winstore` scope, budget; #1312, #1478 | 🟡 built; the budget question open → ✅ the budget question is answered (Damir 2026-12-02, ruling 2172 (2)): +159 against +90 accepted |
 | 2274 | 2026-12-02 | **THE WALK SHEET (work item 7).** `docs/walk-winstore.md` = the page "Spixi walk — winstore" (18 cards, Windows only, the card format of `docs/templates/walk-sheet.md`, the walk-page rules of WALK #2163): S-1 copies the data folder, the new store folder, the OLD store (for the record) and MAUI's `preferences.dat` (the native settings are ONE file for every data folder; W-13 puts it back); BUILD (`[FLAGS] winstore folder=1`, `[WVSTORE] folder=new` — only this build writes them); W-1 the store under local app data, nothing beside `Spixi.exe`; W-2 a wipe of `Spixi\bin` keeps a pin; W-3 / W-4 a second data folder `SpixiWalkWinstore` gets its own store, the test account's pins stay; W-5 the switch OFF → `folder=old` (the control for W-10); W-6 … W-10 Process Explorer › Environment per launch route; W-11 a Program Files install as a standard user; W-12 "Delete account" ONLY in the second data folder → the old store is gone, both account folders stay; W-13 back and the put-backs; W-GATE the empty-store routes for batch `mediagate`. Deviation from the prompt's card text, with its reason: "both store folders are gone" cannot hold for the store IN USE (its WebViews hold it open; its keys are cleared) — W-12 checks the store not in use is gone and both account folders stay. The template's Windows paragraph (L293's text) is rewritten (L368). | prompt `winstore` item 7; WALK #2163; L149, L293 | ✅ written (walk owed, train 4) |
@@ -6137,6 +6137,160 @@ we need for the handover"**.
    the same). "a handover": `claude/talk-handover-2026-12-22.md` (written 11:14 UTC), with the proposal for the next
    sessions: `docsb5` (the row batch), the WebKit early check, then the iPhone speed batch.
 
+## #2605 (2026-12-22) — `docsb5` AND `webkitcheck` ARE READY AND RUN TOGETHER; THE ROW BATCH HOLDS ALL ROWS OF THE MAIN CHAT (RULING 2541)
+Damir's click of 12:4x local (clock read 11:45 UTC after it) on the question "Go for docsb5?": **"Both, in
+parallel"** (docsb5 and the WebKit early check; no file overlap). Not chosen: "Go: docsb5" (recommended) · "WebKit
+check first" · "Not now".
+1. **Both sessions are Ready.** `webkitcheck`: cloud-only research, no file of the repo changes (exempt from #1472
+   by #1516); prompt `claude/session-webkitcheck-prompt.md`; no number block. `docsb5`: documents and the two row
+   tools, no app file (his click is the word that #1472 asks for); prompt `claude/session-docsb5-prompt.md`; block
+   #2651–#2660 · L421–L422 · no packet; base `eafcbb6f`.
+2. **The scope of the row batch is ruling #2541 (2): every row of the main chat that is not in `DECISIONS.md`.** The
+   main chat's question to Damir named only "#2541–#2560 and #2591–#2604" (from the handover of 2026-12-22 § 3
+   point 2a): **that was the main chat's error.** Read on the base `eafcbb6f` (`git show` of `DECISIONS.md`, table
+   rows and heading rows): the main chat's rows stop at #1978 (`docsb3`). Not there: #1979, #2160–#2179,
+   #2331–#2350, #2386–#2405, #2473–#2492, #2511–#2519, #2541–#2560, #2591–#2604. The inventory by a script over the
+   project docs gives **124 rows in four forms:** 94 heading blocks `## #N` · 11 heading blocks `## WALK #N` (2163,
+   2171, 2173, 2175, 2344, 2390, 2473, 2480, 2544, 2560, 2603) · 11 table rows (2481–2491) · 8 rows that are bullets
+   or sections (2392, 2512, 2513, 2514, 2515, 2517, 2518, 2519). Row 2516 has two heading blocks. Told to Damir in
+   the same reply; he can stop the session with a word.
+3. **🟡 The copy rule for the three forms that the tools of `docsb3` cannot copy (the main chat's proposal; Damir may
+   overrule it at the pull request of `docsb5`):** a `## WALK #N` block goes in byte for byte with its own heading ·
+   a table row goes in byte for byte as a table row · a bullet or a section goes in as a heading block whose heading
+   line the tool makes (`## #N (date) — COPIED WORD FOR WORD FROM claude/DOC, LINES A TO B`), with the source lines
+   byte for byte under it. The tools and the manifest change with it (#2541 (2) said "a new copy rule and a tool
+   change").
+4. **Checked before Ready:** walk debt Windows + Android 0 (WALK #2603); the only running session is
+   `polishwelcome` (design, no repo file); no pull request is open; the rows that the two prompts name are quoted in
+   them. In the base: Playwright is not a dependency of the repo (the WebKit prompt says so); no pin runs the row
+   tools.
+5. **Mission Control (11:47 and 11:50 UTC):** new session docs `webkitcheck` (order 48.51) and `docsb5` (order 48.5),
+   both Ready · item `n-20261112-webkit-early-check` → Ready, session `webkitcheck` (it was in `macfix`) · new item
+   `n-20261222-row-batch-before-the-handover` (Ready, session `docsb5`) · four `changes` entries.
+
+## #2606 (2026-12-22) — THE NEW ART BUILD `artbuild2`: THE WELCOME SCRIPT GOES IN WITH NO SWITCH YET, ON TOP OF `work/artbuild`, WITH THE FOUR SMALL POINTS; IT STARTS NOW
+Damir in the main chat, 12:57 local: "polishwelcome is finished and I picked everything (soft, not flat). … I need
+your question about the script for the welcome and where the new art goes." Then four clicks (about 13:03 local;
+clock read 12:06 UTC after them), each the recommended option:
+1. **The welcome: "Script in, no switch yet".** The limit of #2556 (2) (SVG text and CSS only) is widened on the
+   TEST branch for the welcome layer and its one script (`wl.js` of the package, joined with `fitArt`). A switch
+   with the old welcome as the fallback (#1312, #1478) is ruled only if the launch gets the new look (#2600 stands:
+   that is his ruling after the walk). Not chosen: behind a switch now · no script, still pictures · the welcome
+   later.
+2. **The place: "On top of work/artbuild".** A new branch from `work/artbuild` @ `c014a027` with the base merged in.
+   The build is the first art pack and the new pieces, as the review page showed it. Not chosen: a new pack on the
+   base.
+3. **The four small points go into this build:** the backup reminder (its sheet class, its own picture) · own
+   pictures for the How-to steps "Send IXI" and "Stay private" · the two word places in "Translated with AI" · the
+   new title of welcome slide 2 (copy, 14 languages). This changes #2600 (2) for these points only; the other
+   script and copy items stay in the second batch. Not chosen: the second batch.
+4. **The start: "Prompt now, start at once".** Session `artbuild2`, beside `docsb5` and `webkitcheck`. #1472 permits
+   one build session (not walked: `macfix2`, Mac only; `artbuild` is not counted, #2604 (3)). `docsb5` writes the
+   record files of the base: `artbuild2` merges the base before its push.
+- **Read by the main chat before the questions:** the package `polishwelcome-final.zip` on the PC: 108,018 bytes,
+  SHA-256 `ac0eebe4ae61228a7df5c2c6f8224a3f3306f0d49dc673c8b8010b2ee20978c9` (as Damir said; the older file of that
+  name, `dcc2580a…`, is replaced) · `wl.js` (3,341 bytes, one function `wlInit`): no network call, no storage, no
+  bridge call; four pointer listeners, one ResizeObserver, one MutationObserver; it puts the layer in with
+  `innerHTML` (the gate `gate-diff` has the kind `html-sink` for that: the build must make the layer as the art
+  tables do, or give the gate its row) · `work/artbuild` against its base: 80 files, +1,746 / −268 lines.
+- **Said to Damir and not proven:** a real phone (five moving layers, up to 4 screens wide: frames and memory); the
+  launch page gets bigger (the layer is 83 KB of text), and the cold start fails both budgets today.
+- **Mission Control (11:58 UTC):** `polishwelcome` Running → "Waiting on someone" (delivered); the item
+  `n-20261216-ui-polish-html-css-direction` Doing → "Waiting on someone" (the questions in `check`). At 12:08 UTC:
+  the session doc `artbuild2` (Ready), with its prompt `claude/session-artbuild2-prompt.md`; the item → Ready,
+  session `artbuild2`. At 12:09 UTC: `polishwelcome` → Done (a design session; evidence: its status doc, the
+  package hash, this ruling).
+
+## #2607 (2026-12-22) — THE ART IS A TRAIN: `artbuild2` NOW, THEN BATCH 2 ON TOP OF IT; ONE WALK ON THE FINAL BRANCH
+Damir in the main chat, 13:13 local: "does this contian everything from last nights session with dunes background
+and other optimizations?" The main chat's answer, read from the tree and the records: **no.** In `work/artbuild`
+(so in `artbuild2`): the first art pack and add-on 3 (N1, N2, N3, N4B, N5 and the `color-mix()` repair). **Not in
+it, in no pack, only on the list `claude/polish-batch2-list-2026-12-21.md`** (his picks of 2026-12-21 21:40 to
+21:58): Dunes as a third chat background and the default for everyone · Contours and Waves in dark (lines in the
+canvas colours, a soft corner glow) · the names in groups in two tones · links and the Owner badge in indigo, the
+space in a cut file name · the Send and Receive lists in the Account glass · the format bar on a text selection ·
+the tips · the `[href]` repair of `overlay.js`. Checked: `git grep -i dunes` in `c014a027` under `src` and `scripts`
+finds nothing; the sources are on the PC in `Claude outputs\_transfer\polishopus\polishopus-files3.zip` (SHA-256
+`1fcb0abc122d421b5be93a3978e86826d5e5c7eb770329e476c7605842245b85`; folders `w/lead/bg`, `w/lead/grp`,
+`w/lead/last`).
+His click (about 13:16 local; clock read 12:15 UTC after it): **"A train: artbuild2, then batch 2"** (the
+recommended option). Not chosen: the CSS pieces into `artbuild2` now · all of it in `artbuild2` · walk `artbuild2`
+first.
+1. `artbuild2` starts now, as written (its prompt got three sentences for the train: it does not hand a walk to
+   Damir; its walk sheet takes the cards of batch 2).
+2. **A second session (`artbatch2`) builds the pieces of the batch 2 list on top of `work/artbuild2`** when
+   `artbuild2` is delivered. Its prompt is owed by the main chat (the dials: Dunes as the default against #2595 (3)
+   "the default canvas comes after the launch"; one risky thing per batch, #1972 (3); the 14 strings).
+3. **ONE walk, on the final branch, for both** (the full art walk of #2604). By #1979 (2) the batches of one train
+   may be unwalked together: `artbatch2` may start while `artbuild2` is not walked. #2600 stands: the launch
+   question after that walk.
+4. The plus menu of a chat in colour stays refused (his word of 2026-12-21 21:58).
+- **Mission Control (12:16 UTC):** the session doc `artbatch2` (Planned, order 48.53) · one note line on `artbuild2`.
+
+## #2608 (2026-12-22) — `webkitcheck` IS READ: THE LOADING-ROW FIX GOES INTO THE iPHONE LIST BATCH; THE FORMAT BAR MOVES OUT OF THE SYSTEM MENU'S PLACE
+`webkitcheck` delivered at 12:26 UTC (`claude/session-webkitcheck-status.md`, `claude/webkit-early-check-2026-12-22.md`;
+repo changed: nothing). Its table: P-22 works · P-23, P-01 and P-27 need a change that the doc gives · a WebKit engine
+runs in the cloud (WebKitGTK 2.52.6 and 2.54.3 from the Ubuntu archive; Playwright's WebKit is refused by the
+network). Its fact for all four: iOS 27 has scroll anchoring and keeps momentum after a script scroll; iOS 26 and
+older have neither; Spixi supports iOS 15.0 and later. Damir's three clicks at 14:2x local (clock read 13:22 UTC):
+1. **Which iPhones he can test on:** his typed answer: "not sure, will need to check today or tomorrow when in
+   office..". Owed by him; the probe page (https://claude.ai/artifact/D9L1qxAnk23Lzq9iiN6ZDL) waits for it.
+2. **The loading-row jump** (the reader's row jumps 56 px when older messages load; PROVED on the built page in
+   Chromium, LIKELY on Android and Windows, not seen on a device): **the fix goes into the iPhone list batch** (the
+   recommended option). Not chosen: look on the Galaxy first · the next polish batch · leave it. New item
+   `n-20261222-chat-loading-row-jump-56px` (Pre-launch must, session doc `macfix`).
+3. **The system text menu over the format bar:** **"Move the bar"** (the recommended option): while text is
+   selected the bar sits where the system menu does not cover it; page side only; in `artbatch2`. Not chosen: the
+   format buttons in the system menu (native code) · hide the system menu.
+- Not asked yet: question 3 of the session (P-01 on iOS 15.0 to 16.3): P-01 is after the launch.
+- To know: `claude/session-polishwelcome-status.md` has a new section: an art experiment at his wish (13:25 local,
+  a "security printing" style, page https://claude.ai/artifact/HtP9DGZMYtEHbVkKaXoZVp), marked "NOT a pick"; it
+  changes nothing of `artbuild2`. Told to him: if he wants it in the build, he says so before batch 2.
+- **The A52s, "Don't keep activities": OFF** (Damir 14:23 local: "off"; clock read 13:23 UTC). It stands on his
+  word; no command read it. This closes the last point of the W-01 hand test (handover 2026-12-22 § 3 point 1).
+- State at 13:20 UTC: `docsb5` and `artbuild2` Running; no branch of them is pushed; no pull request is open; the
+  base is `eafcbb6f`. A check-in is set for 13:40 UTC. **Owed by the main chat at that check-in: the draft of the
+  prompt of `artbatch2`.**
+
+## #2609 (2026-12-22) — THE WRONG "ADD CONTACT" BUTTON ON A GROUP MEMBER'S SHEET IS MENDED BEFORE THE LAUNCH, IN THE NEXT FIX BATCH
+Damir in the main chat, 14:29 local: "what are our options with the bug where you are in a group and despite the
+user being in your cntacts, clickin on their avatrar it still sshows 'add contact' and then all hell breaks loose
+… theres these reconnecting and other stuff and log there shows what we discussed keys etc." (the items
+`n-20261221-group-member-sheet-request-to-a-contact` and `n-20261221-group-message-to-member-without-keys`).
+**A mechanism for the button, read in `c014a027` and not run (LIKELY):** a member sheet that opens from the avatar
+of a message row takes the relation of that row (`src/shells/chat.html` line 4916: no valid relation counts as
+`none`; line 4948: `none` gives the request button); C# computes the relation of a row only for a received
+standard text message of a group (`SingleChatPage.xaml.cs` lines 6760 to 6765), so a photo, file, payment or app
+row carries ""; the roster push `addContact` (C# line 1723; shell line 8475) has the right relation and the sheet
+of a row does not read it. **The tap** (`SpixiContentPage.sendContactRequestGuarded`): with a contact entry for
+that address C# shows "Already in your contacts" and sends nothing, but the shell has latched "Request sent"
+(line 4917); with no entry a real request goes out and makes an entry with no keys (then the 2.5 s "missing
+encryption keys" loop of Core for the group messages to that member).
+Options given to him: A mend the button page side · B prove the second effect by one run with two own accounts ·
+C the backend ask (through the owner when a member has no keys) · D hide the button on member sheets of groups
+(it closes one door only). His clicks (about 14:33 local; clock read 13:33 UTC):
+1. **The button: "Before the launch, next fix batch"** (the recommended option). Not chosen: after the launch ·
+   prove it first. The item is now "Pre-launch must", "To do". The way: the sheet of a row takes the relation from
+   the member list when the row has none (page side; a pin proves it); the false "Request sent" badge goes with it.
+2. **How the person shows in his Contacts list now:** his typed answer "check next message". Open until that
+   message.
+- Not ruled: B, C, D. C is already on the list for the backend engineer's sheet.
+- **His answer to point 2 (14:33 local, two pictures, saved on the PC in `_transfer` as
+  `group-sheet-request-button-2026-12-22-1433.png` and `group-sheet-in-contacts-2026-12-22-1433.png`):** "same
+  contact but clicked on their name in 2 different messages in the same group chat". The same address gives "Send
+  contact request" from one row and "In your contacts" from another: the mechanism above is seen on the device, and
+  a contact entry for that address exists there. **Told to him as a correction:** by the code a tap on the button
+  then sends nothing (`sendContactRequestGuarded` answers "Already in your contacts"; Core's
+  `FriendList.addFriend` returns null for an address that is in the list, `Streaming/Friends/FriendList.cs` lines
+  364 to 370 at `097341a`); the page still says "Contact request sent". So his tap is LIKELY not the cause of the
+  "missing encryption keys" lines; those need a device with no entry for the member. Not proven by a run.
+- **Add a person to a group that exists** (his message of 14:34 local: "if adding another user to group is
+  possible and not too difficult perhaps we can include it in this fix batch"): the facts of 2026-12-21 were told
+  again (no "add member" message in Core; a second `createGroup` is LIKELY a way and not proven; new C# behind a
+  switch, a picker, a three-account test). His click (clock read 13:36 UTC): **"Keep it after the launch"** (the
+  recommended option): **#2599 stands**; the fix batch holds only the button. Not chosen: a proof on a test branch
+  · into the fix batch. No new number.
+
 | 2611 | 2026-12-20 | **APPLOCKOFF — THE SWITCH `DefaultAppLockOn` SHIPS OFF: A NEW OR RESTORED ACCOUNT STARTS WITH APP LOCK OFF (ruling 2558).** Built: the pure rule `DefaultsRules.appLockSwitch(devMode, stored) => devMode && stored == 1` (written new: `S16PassRules.effectiveFlag` is ON by default and `NetPauseRules.effective` belongs to another switch); in `SpixiFlags.init` the local `da` starts 0, the read is `Get(DefaultAppLockOnKey, 0)` and the compute is `DefaultAppLockOn = DefaultsRules.appLockSwitch(dev, da)`. A store build, and any build with Developer mode off, is always OFF; a stray value is OFF. With the switch OFF the two callers in `LaunchPage.xaml.cs` (create, `applyRestorePrefs`) remove `lockenabled` and write nothing for it: the key stays absent = App lock Off, the old path of #1312 / #1478 (the fork's behaviour). The ON path (`writeNewAccount` with `appLockOn` true) stays in the build behind the switch, unchanged. Not changed: `DefaultPayConfirmOn`, `LockDelayOneMinute` (read, rule, default), the lock code, `App.xaml.cs`, the callers, every reader of `lockenabled`; no new switch (67), no bridge change, no `src/**`. An account with `lockenabled = true` stored keeps it at an update; a create or a restore removes the key first, as on the base. **This replaces pick S1 of row 1750** (row 1750 is not edited). Rulings held (quoted; not in the repo): **2558** (Damir 2026-12-17, after a tester report: on Android, after a declined permission dialog, the app lock asked for the wallet password and the tester read it as "I have to log in again"): App lock is no longer On by default; a new or restored account starts with App lock Off; the user turns it on in Settings › Security & privacy; it reverses pick S1 of ruling 1750; Confirm payments On by default and the lock delay of 1 minute stay; built before the launch: the switch ships off. **2559** (2026-12-17): the fix for the password form after a permission dialog is after the launch (v1.0.x); ruling 1964 (2) holds until then — not built here. **2545 (3)**: a prompt may let the lead write a small batch itself (no builder, no contract). | Ruling 2558; `claude/tester-note-lock-after-permission-2026-12-17.md`; P79 | ✅ built; the walk on Windows + Android owed (`docs/walk-applockoff.md`), the Apple row I-NEW later |
 | 2612 | 2026-12-20 | **APPLOCKOFF — THE TESTS, THE PINS AND THE TEXTS.** csh `DefaultsTests.cs` (15 → 17 tests): `init_absent_is_on` → `init_absent_lock_off_others_on` (absent: `011`, `[FLAGS] defaultsb applock=0 paydefault=1 lockdelay=60`); new `init_app_lock_on_only_in_dev_mode_with_a_stored_one` (the pure rule over dev × {0, 1, 2, -1, int.MinValue, int.MaxValue}; the REAL init over dev absent / off / on × the key absent / 0 / 1 / 2 / -1 / int.MaxValue: ON only for dev on + 1); new `create_with_the_default_lock_absent_pay_written` (the caller's `Remove` then `writeNewAccount` with the real switches over a stored lock: the lock key stays absent, `paymentauth` = True, `applock=0 pay=1`; Windows: nothing, `applock=0 pay=0`); `init_stored_zero_…`, `init_each_switch_…`, `call_site_…` take the new App lock value (a stored 1 in dev mode where a row needs the switch ON; `call_site_…` also proves the ON path); `HistcsTests` stores a 1 in dev mode for its "no other batch's switch off" control. Pins: `pins-defaultsb/a-defaults` d3 (+ `appLockSwitch`, one caller), d10 (+ its exact body, seven members), d11 (local 0, absent 0, the compute), d12 (17 tests), d14 re-based; the App lock line of init in `pins-fixb1/g-sparekeep`, `pins-fixb2/d-pay-confirm`, `pins-perfb1/f-flags`, `pins-v1am/c-csharp`; the `SpixiFlags.cs` hashes of `pins-fixb1/g-sparekeep` FLAGSFILE, `pins-histcs/a-path` a8, `pins-honesttick/b-cs` b6, `pins-lockb/b-csharp` b7 re-based once after a look at the diff (8 added, 7 removed, in place, no `#if`). No other rule of a module changed; no smoke row added. Texts in the present tense: P79 (title, Off by default, the ON path behind the switch, why) and its README row; `docs/security-review-for-be-engineer.md` (the P79 row, the D-1 row); `docs/security-handover-gate.md` (two `defaultsb` rows; `gate-diff` asks for no new row: MISSING 0); `docs/release-readiness.md` (WK-DEF; new WK-APPLOCKOFF); `docs/walk-launch.md` (the head row of the Defaults rows, set-up 6, LW-BUILD, LW-DEF-W3 step 0 (App lock On by hand), LW-DEF-W4, LW-DEF-A2, LW-DEF-A3: `applock=0`, "App lock is Off", OWED again). | Ruling 2558; `docs/handoff-2026-12-20-applockoff.md` (the list of changed sentences) | ✅ |
 | 2613 | 2026-12-20 | **APPLOCKOFF — THE WALK SHEET.** `docs/walk-applockoff.md` = the page "Spixi walk — applockoff" (https://claude.ai/artifact/DTfuoKDrPgA4n1owgLWk2i), 17 cards from ONE row list, the card format of `docs/walk-train7.md`: set-up S-COPY (the data folder, the page stores, `preferences.dat`), S-NOTE, S-BRANCH; Windows W-FLAGS (the BUILD check: `applock=0`), W-NEW, W-RESTORE (a wrong password first), W-ON (App lock On by hand locks as before), W-BACK (`ixian.cfg` line out, `preferences.dat` back); Android S-APRE (App lock On on the OLD build), S-ABUILD, A-FLAGS, A-KEEP (the stored On stays after `adb -d install -r`), A-END; emulator or spare phone only: A-NEW, A-PERM (Don't allow on a permission dialog: no password form — the report of ruling 2558), A-RESTORE; Apple later: I-NEW. No `adb uninstall`, no `pm clear`, no Delete account on a test account; Windows rows start with Ctrl+F5 (no wipe: C# only). | Ruling 2558; `docs/walk-defaultsb.md` W-2 / W-4 / A-2 / A-3; `docs/walk-train7.md` S-COPY / OF-NEW / OF-W-END | ✅ (the walk is owed) |
@@ -6157,32 +6311,700 @@ we need for the handover"**.
 | 2638 | 2026-12-21 | **ARTBUILD — THE BANNER, THE CARDS ABOVE THE SEARCH, THE WALK SHEET.** As built on the test branch; in force when Damir merges (ruling 2598): the Explore banner is a straight fan, 90 px, without the arrow, with constant quiet motion (off with reduced motion); on full-width bands (What's new, the moment sheets, Contributors, the rating sheet) the glass of before stays on the family ground (`--wn-ground-*`, `--dc-*` have new values in both themes); the OFF track of a switch is lighter in dark (`--switch-track-off` neutral-700 → neutral-500) and has an edge (#2632); on the phone the cards stand above the search by CSS `order` (the DOM and the focus order do not move; on desktop they stay below it until the second batch). The entrance of the update card lasts 1,360 ms so that the peek does not play again on a tab change: do not shorten it. The walk: `docs/walk-artbuild.md` = the page "Spixi walk — artbuild" (https://claude.ai/artifact/7WtHbL8rq6S59cettzSqeT), 24 cards; it starts after the walk of `applockoff` is booked (ruling 2601). | Rulings 2592, 2598, 2601; `docs/walk-artbuild.md` | ✅ on the test branch (the walk and the merge are owed) |
 | 2661 | 2026-12-22 | **ARTBUILD2 — THE WELCOME: ONE LAYER OF FOUR SCENES, ONE MEASURE, NO SWITCH ON THE TEST BRANCH (ruling 2606 (1)).** As built on the test branch; in force when Damir merges. The four welcome screens draw ONE static layer (`illustrations.js` `welcomeLayer`, 83 KB, built by the existing `buildIllo`: no new HTML sink) as the first child of the welcome view: sky, land, two peeks, the things. `launch-shell.js` sets `--p` (0 … 3) from the slide index and from the finger, clamped at both ends; past an end the text gives 18 % and the land stays; on a wide window the text stops at the next slide. **Which function measures which view:** `st.fitWelcome` measures the welcome and nothing else (the text line `--wl-room`, the scale `--k`, `--ty`, `--w`); it REPLACES `fitArt` and `--launch-art-room`, which measured only the welcome too; `fitCard` measures the forms as before. The ladder of the ON-1 review stays and is monotonic in the window height down to 480 px (scene at L0 → at L1 → none at L0 → none at L2, floor 72 px); any window under 480 px high puts the two peeks beside the text, on a narrow one under its last line, on a darker land (`data-land`), also where a taller one had no room for a scene; under 524 px wide it shows the land only. No observer is added: the one ResizeObserver of the shell calls it. The drag moves the track by `transform`, so the CSS property `translate` (Chrome 104, iOS 14.1) is not used and no fallback is needed. Reduced motion: still screens, the finger moves nothing, a swipe still changes the slide. The logo and the drawings of the slides leave the welcome; the rings fade in when a form opens. The layer's CSS is in `launch-form.css`, not in `launch-shell.css`: `settings.html` links that one too. **A switch (1312, 1478) would need:** the old carousel art, `fitArt`, the logo and their CSS back beside the new ones, a carrier in `launch.html` and a C# constant. When it is merged, this goes against the art order of #1425 (the order and the texts of the slides stay) and against "the art shrinks" of the ON-1 review; the caption "Language" hides in a short window already before the last level of #1422 (the button keeps its spoken label). | Rulings 2556 (2), 2606 (1); `docs/handoff-2026-12-22-artbuild2.md` | ✅ on the test branch (the walk and the merge are owed) |
 | 2662 | 2026-12-22 | **ARTBUILD2 — THE NEW PICTURES AND THE RULE OF THE DRAWINGS.** As built on the test branch; in force when Damir merges. By the picks of 2026-12-22 (12:03 to 12:44): `chatsEmpty`, `contactsEmpty`, `addContact`, `appsEmpty`, `walletEmptyA`, `backup`, `restore`, `rating` (now 360 × 150, `slice`), the six grounds of What's new, the eight Moment pictures; Downloads (a CSS picture, one for both themes). **The rule:** no cheeks; no peek where the user pays, backs up or gives a permission; no hearts; the IXI coin has two bars; one entrance, then still (2592). ONE size for all sheets: the picture 164 px, the sheet 457 px at 390 px, the title and the text in the middle of the free space; the reminder 505, an app with permission rows 574. The tonal button has a light at the top and a soft edge: ONE shared rule for every tonal button: the button of the empty screens, a text action in a top bar (Add app, the confirm of the contact picker), "Use max" in Send, "View on ixiscope" of a transaction. This replaces his earlier word that What's new, Waiting, Your first IXI, Voice, Download photos and Before you pay stay as they were, and pieces of #2631. | Rulings 2592, 2606 (2); `docs/handoff-2026-12-22-artbuild2.md` | ✅ on the test branch (the walk and the merge are owed) |
-| 2663 | 2026-12-22 | **ARTBUILD2 — THE FOUR SMALL POINTS (ruling 2606 (3)).** As built on the test branch; in force when Damir merges. (1) The backup reminder: its class was there already; it shows its own picture `backupSheet` for the name `backup`, the Backup screen and How-to step 5 keep `backup`. (2) How-to steps 3 and 6 show `sendIxi` and `priv`; `welcome1` to `welcome4` stay in the table (the legacy names) and are not shown by the app any more. (3) "Translated with AI": the bubbles keep their size and a long greeting gets smaller letters (178 / its length, 8 to 21); the two words are still text, never markup. (4) The new title of slide 2 is **NOT built**: the 13 translations are not in the first art pack, so no string changed; the question stands in the status doc. | Ruling 2606 (3); `docs/handoff-2026-12-22-artbuild2.md` | ✅ on the test branch (the walk and the merge are owed) |
-| 2664 | 2026-12-22 | **ARTBUILD2 — PICKS THAT GO AGAINST AN OLDER ROW.** As built on the test branch; in force when Damir merges. By ruling 2606, none of the older rows is edited: the two white four-point stars in "Translated with AI" (against #1357: no four-point sparkle in the set; a point for Damir, because he did not see that row beside the picture) · no twinkle, rocket or shine bars in the new pictures (against the counts of #1357) · the wallet picture shows payment rows (against the drawing of #1290; still no bank card) · the paused entrance of an off-screen slide (S11 B) goes with the drawings of the slides. | Ruling 2606; `docs/handoff-2026-12-22-artbuild2.md` | ✅ on the test branch (the walk and the merge are owed) |
+| 2663 | 2026-12-22 | **ARTBUILD2 — THE FOUR SMALL POINTS (ruling 2606 (3)).** As built on the test branch; in force when Damir merges. (1) The backup reminder: its class was there already; it shows its own picture `backupSheet` for the name `backup`, the Backup screen and How-to step 5 keep `backup`. (2) How-to steps 3 and 6 show `sendIxi` and `priv`; `welcome1` to `welcome4` stay in the table (the legacy names) and are not shown by the app any more. (3) "Translated with AI": the bubbles keep their size and a long greeting gets smaller letters (178 / its length, 8 to 21); the two words are still text, never markup. (4) The new title of slide 2 is **NOT built**: the 13 translations are not in the first art pack, so no string changed; the question stands in the status doc. | Ruling 2606 (3); `docs/handoff-2026-12-22-artbuild2.md` | ✅ on the test branch (the walk and the merge are owed) → point (4): ruling 2682 (1) "Batch 2 drafts the 13", then ruling 2694 (1) writes the title again (Damir 2026-12-22); as built: #2723 |
+| 2664 | 2026-12-22 | **ARTBUILD2 — PICKS THAT GO AGAINST AN OLDER ROW.** As built on the test branch; in force when Damir merges. By ruling 2606, none of the older rows is edited: the two white four-point stars in "Translated with AI" (against #1357: no four-point sparkle in the set; a point for Damir, because he did not see that row beside the picture) · no twinkle, rocket or shine bars in the new pictures (against the counts of #1357) · the wallet picture shows payment rows (against the drawing of #1290; still no bank card) · the paused entrance of an off-screen slide (S11 B) goes with the drawings of the slides. | Ruling 2606; `docs/handoff-2026-12-22-artbuild2.md` | ✅ on the test branch (the walk and the merge are owed) → the two stars: ruling 2682 (2) "Take them out" (Damir 2026-12-22); as built: #2704 |
 | 2665 | 2026-12-22 | **ARTBUILD2 — THE UPDATE CARD IS MENDED AGAINST ITS PACKAGE.** As built on the test branch; in force when Damir merges. As packed, the text lay on the peek at 320 px and in German (contrast down to 1.0 : 1) and the peek grew to fill a wide window. Now the picture keeps its size (`meet`, the land and the sky drawn on past its edge), the dark side for the text is part of the picture, under the peek, and the title and the text keep 84 px clear of it: text ≥ 4.83 : 1 at 390, 320 and 1280 px, English and German, both themes. The peek does not blink, the confetti is off. | Measured in the cloud; `docs/handoff-2026-12-22-artbuild2.md` | ✅ on the test branch (the walk and the merge are owed) |
 | 2666 | 2026-12-22 | **ARTBUILD2 — TWO PAGE SIZE LIMITS RISE (a point for Damir).** As built on the test branch; in force when Damir merges. The speed gate #345: `index.html` 699.9 → 713.4 KB, limit 700 → **714**; `chat.html` 1,008.9 → 1,010.4 KB, limit 1,009 → **1,011**. Not limited, for the record (`work/artbuild` → now): `spixi.bundle.js` 2,168.4 → 2,287.8 (every page parses it; the welcome layer is 83 KB of it) · `intro.html` 287.6 → 295.4 · `settings.html` 608.0 → 623.1 · `downloads.html` 220.4 → 234.8 · `contributors.html` 175.1 → 189.5 · `dev.html` 180.9 → 195.4 (the last four carry the Downloads picture) · `settings_backup.html` 141.9 → 142.8 · `lock.html` 62.9 → 63.7. The cold start fails its budgets today (1517): the walk card A-MEASURE measures the change against the base. | #345, 1517; `docs/handoff-2026-12-22-artbuild2.md` | ✅ on the test branch (the walk and the merge are owed) |
 | 2667 | 2026-12-22 | **ARTBUILD2 — THE PINS.** As built on the test branch; in force when Damir merges. New: `pins-artbuild2/a-welcome` (8 rows, 16 breaks). Changed with the look: `s11/a-held`, `s11/b-motion`, `s11/b-illo`, `s11/b-launch`, `s12/b-howto`, `s14/e-wallet`, `s17/d-set`, `s17/k-sparkle-swap` (one row more: the two bars of the coin), `s20f/l-slides`, `on1/f-copy-font-motion`, the hash in `fixb2/g-aurora-ring`, the ring fixture, four smoke rows and #345; five entries in the inventory of our own data pictures. Retired: one row of `s11/b-launch` (one entrance per slide). No behaviour check, contrast floor or size floor is weaker. The list with the old and the new values: `docs/handoff-2026-12-22-artbuild2.md` § 3. | Rulings 2600, 2606; `docs/handoff-2026-12-22-artbuild2.md` | ✅ on the test branch (the walk and the merge are owed) |
 | 2668 | 2026-12-22 | **ARTBUILD2 — THE WALK SHEET IS A DRAFT FOR THE TRAIN (ruling 2607).** `docs/walk-artbuild2.md` = the page "Spixi walk — artbuild2 (draft)" (https://claude.ai/artifact/1cWjxujCw7F7qxCEt7YKia), 33 cards by screen from ONE row list, ONE build card at the head. Damir does not walk it: the batch 2 session adds its cards, changes the branch name in S-BUILD and makes the final page. The welcome on the A52s is walked in Chrome over USB (the page of the build, no account), because the test phone keeps its account; on Windows with an empty second data folder and no new account. | Rulings 2604, 2607; `docs/handoff-2026-12-22-artbuild2.md` | ✅ on the test branch (the walk and the merge are owed) |
+
+## #2681 (2026-12-22) — THE AGENT TRACK (QuIXI, THE COMMUNITY BOT, AGENT MODE) RUNS IN PARALLEL AND DOES NOT MOVE THE SPIXI HANDOVER OR THE LAUNCH
+Damir in the main chat, 15:26 local (clock read 14:26 UTC): **"also all this work for QuIXI community bot and agent
+mode is parallel and doesnt interfere with our planned handover and launch of spixi"**.
+1. The work on the agent kit (`agentkit1` and what follows), the Hermes plugin test, the community bot and agent
+   mode is its own track. It changes no file of the Spixi app, it is in no merge train of `Rexoflex/Spixi`, and no
+   Spixi session, walk or merge waits for it. The order of the handover path (told to him at 14:19 local, steps 1
+   to 9) stands.
+2. Its items are not in the launch release (their phase is "Later" until he rules another one).
+3. Told to him with it, once: the two things that both tracks share are his own time and the session limits of
+   the account. When the two tracks want the same hour of his, the Spixi step comes first unless he says so.
+- **The same message asked for a guide** (15:25 local): "Guide me step by step to install a test agent on my
+  Windows PC in WSL2: a new QuIXI node, Hermes, the hermes-quixi plugin, and Claude by an API key that I type
+  myself. I time each step with a stopwatch. The author of the plugin cannot give access to his own agent, so the
+  first step in n-20261222-hermes-plugin-phone-walk changes to this." The main chat guides one step at a time;
+  each step's output goes to a file in `_transfer`; his times go into
+  `Claude outputs\_transfer\agent-test-times-2026-12-22.md`. The API key and every password are typed by him into
+  the programs, never into a chat. Read for the guide: the plugin's README at `ac22262` (version 0.2.4 by its
+  `pyproject.toml`; its Python code was not read), QuIXI's README at `fd2e0dc`, the WSL2 page of the Hermes Agent
+  documents. Booked on the item `n-20261222-hermes-plugin-phone-walk`.
+
+## #2682 (2026-12-22) — BATCH 2 OF THE ART: THE 13 TITLE TRANSLATIONS ARE DRAFTED, THE STARS GO, DUNES IS AN OPTION AND NOT THE DEFAULT, ONE SESSION WITH THE FORMAT BAR AS ITS RISKY PART
+Damir in the main chat, 16:18 local: "cool, shall we continue with artbuild and move on with finalizing spixi. I
+will also test Spixi QuIXI bot separately in parallel". Then one click round on the questions that `artbuild2`
+left and on the shape of batch 2 (clock read 15:19 UTC after it):
+1. **The new title of welcome slide 2: "Batch 2 drafts the 13"** (the recommended option): the batch 2 session
+   drafts the 13 translations of "Encrypted. Only they can read it." with the translation step of the repo and
+   the claims check, as AI drafts like the other strings. The first art pack also says that the text under the
+   title then ends after "sent peer to peer": the session checks that in the pack's README § 4. Not chosen: the
+   title stays · only English.
+2. **The two four-point stars in the picture "Translated with AI": "Take them out"** (the recommended option;
+   his rule 1357). Not chosen: keep them.
+3. **Dunes.** His click was "Default for everyone (as picked)". **His typed answer to the next question changes
+   it: "lets leave the dunes as a separate setting, and not default then. and do a session for format bar".** So:
+   **Dunes is a third chat background that the user can choose; it is NOT the default.** The default stays as it
+   is (Contours). This replaces his pick of 2026-12-21 21:40 to 21:49 ("it should be the default", "everyone").
+4. **The sessions.** The question was: one session with both risky parts (an exception to #1972 (3)), or two in a
+   row. With Dunes not the default, its risky part (the start scripts for a new default) is gone. **The main
+   chat's reading of "and do a session for format bar": ONE session `artbatch2`, and the format bar (it opens on
+   a text selection and moves out of the system menu's place, #2608 (3)) is its one risky thing; #1972 (3) is
+   kept.** The other reading (a second session only for the format bar) is possible: the next main chat confirms
+   the reading with him in one click before it sets the session Ready.
+5. Told to him as points with no question: the update card is calmer than his pick · "25 IXI" and "25" are text
+   in a drawing · the tonal button also changes "Use max" and "View on ixiscope" · the two page limits and the
+   shared script grew.
+- His QuIXI bot test goes on in parallel, on his own (#2681). Offered: a card page for the four open tests.
+- **Next:** the handover `claude/talk-handover-2026-12-22-b.md`; the next main chat writes the prompt of
+  `artbatch2` from the tree `work/artbuild2` @ `b84c454b`.
+
+## #2687 (2026-12-22) — THE MODELS: THE ACCOUNT HAS PLENTY LEFT; CLAUDE OPUS 5.6 OR CLAUDE FABLE 5.2 IS GOOD FOR A SESSION
+Damir in the main chat, 18:49 local (clock read 17:49 UTC): **"we have plenty left, so opus5.6 or fable 5.2 is both
+good"**. Before it, 17:52 local: "Are we now using fable" (the main chat's answer: this chat runs on Claude Fable
+5.2; `artbatch2` has a Claude Opus lead and a small Fable part, kept small for the account's limit).
+1. **The account's Fable limit is NOT a reason to keep Fable small now.** This changes one sentence of the standing
+   rules ("The account's Fable limit is a real constraint"), for now; he says when the limit is near again.
+2. **The lead of a NEW work session may be Claude Opus 5.6 or Claude Fable 5.2.** The main chat's reading of how to
+   pick (not his words): Fable 5.2 for a batch whose one risky thing is security or the bridge; Opus 5.6 for the
+   others; the prompt names the model. The line "New session chats: model Opus 5.5" of the standing rules now reads
+   "Claude Opus 5.6 or Claude Fable 5.2".
+3. **Not changed:** the #46 readers are fresh read-only Claude Fable 5.2 instances, no fallback (#1471) · a token
+   target in each prompt and the cost report stay (cost is still told to him in numbers) · **`artbatch2` runs as
+   written** (a prompt of a running session is not changed for this).
+- **A fact about this chat, told to him:** the check-in of 16:51 UTC wrote into this record that it "ran on Opus
+  4.8" after a model change by a classifier. The main chat of 17:49 UTC (Claude Fable 5.2 by its own system text)
+  did not see that turn and cannot confirm the model name or the cause. It read the facts of that check-in again
+  (17:49 UTC, `curl` from the PC): "smoke + CSH + gates" SUCCESS at 16:29:55 UTC: **the base `bdb7d571` is green.**
+- **`artbatch2` at 17:49 UTC:** Running (Mission Control, no change since 15:48 UTC); no branch on the remote yet.
+  Two hours in; the complete smoke alone takes about one hour.
+
+## #2689 (2026-12-22) — THE AGENT KIT, DESIGN ROUND 2: NO PYTHON IN THE KIT, THE LICENCE LATER, LINUX + macOS + WSL2, ITS OWN PROJECT
+Damir in the main chat, round 2 of the design questions of `agentkit1` (clock read 18:17 UTC after the last click):
+1. **The Python rule: "The kit needs none"** (the recommended option): the kit has and needs no Python; the
+   plugin's packages go into the Python that Hermes brings. Not chosen: strict (then not with this plugin).
+2. **The licence: "Decide later".** His typed answer to the first ask: "why is MIT better, do we keep any rights or
+   something if we are apache or GLP?" Told to him (with "not a lawyer"): the owner keeps the copyright with each
+   licence and can change the licence of the own code later; MIT and Apache-2.0 allow closed versions, GPL does not;
+   Apache-2.0 and GPL 3 have a written patent grant; QuIXI, Ixian-Core, Spixi and the plugin are MIT, so GPL code
+   cannot go into them; a name is protected by a trademark, not by a licence. Then his click: "Decide later". **The
+   repo is private and has NO licence file** (read on `main` @ `adb1f98`: no `LICENSE`, `package.json` is
+   `"private": true`; "MIT" stands only as the design's proposal in `docs/decisions.md` line 29 and
+   `docs/design.md` line 367). The main chat of the kit asks again before the repo goes public. **The name stays
+   `spixi-agent-kit`** (he typed no other).
+3. **The machines of version 1: "Yes"**: Linux, macOS and WSL2 on Windows; a computer with ONE user; no native
+   Windows (a later version).
+4. **Its own project: "Its own project"** (the recommended option): the agent kit gets a new Claude project with its
+   own main chat from its next session on; this Spixi project and this main chat stay for the launch. Damir makes
+   the project; the main chat writes its start doc (`claude/agentkit-project-start.md`, also given to him as a file
+   for the new project). Mission Control is used from both projects.
+- **All six questions of `agentkit1` are answered** (with #2688). Not ruled: which kit session is next (the design
+  proposes the guard; #2610 (1): he decides after he reads the result). The proof of the private note stays (#2686).
+- Mission Control (18:18 UTC): the item `n-20261222-agent-kit-repo` (`check`).
+
+## #2690 (2026-12-22) — THE AUDIT'S QUESTIONS 3 TO 6 AND P-15: THE LOG LINES GO WITH THE STRIP, ONE BATCH AFTER THE LAUNCH, ALL 10 CORE FINDINGS TO THE BACKEND ENGINEER, P-15 AFTER THE LAUNCH
+Damir in the main chat, 19:28 local "B" (his owed rulings), then four clicks, each the recommended option (clock
+read 18:30 UTC after them). The context of each question was given to him in a message before the clicks.
+1. **The diagnostic lines of a store build** (`[CDPERF]` W-10, `[SCANDIAG]` W-11, `[RESTOREDIAG]` W-12, and the
+   info line `forEachGroupHolding: no group copy`): **"With the strip"**. They go in the stage 2 strip before the
+   handover; the untagged line is added to the strip's list by hand (noted on the item `n-20261015-strip`). Not
+   chosen: an own small batch after the launch · no change. (The audit's Q3.)
+2. **The 12 findings in our own code, size S** (W-02, W-04, W-05, W-06, W-07, W-13, W-14, W-15, W-21, W-28, W-33,
+   W-34): **"One batch after launch"**, before `perfb2`, each change with its own switch (#1478). New item
+   `n-20261222-audit-own-code-small-fixes` (v1.0.x). Not chosen: spread by area · one by one. (Q4.)
+3. **The 10 Core findings** (W-08, W-18, W-19, W-20, W-24, W-30, W-31, W-32, W-38, W-39): **"All 10"** go to the
+   backend engineer with the handover (#1741), as one table "found by a read of the code, your call":
+   section C of `claude/be-sheet-additions-2026-12-22.md`. Not chosen: only the three network ones · none before
+   the launch. (Q5.) Sections A and B of that draft are NOT ruled yet.
+4. **P-15, the renderer-death handler: "After the launch"** (v1.0.x). v0.9.30 ships with no handler: when the system
+   ends the web view process, the app closes. Read in the base `bdb7d571`: no handler is in `Spixi/**/*.cs` (the
+   code of November was removed by #1972). **The handoff count: 37 → 36 firm.** Not chosen: its own batch before the
+   freeze · an exception after the freeze. This answers Q12 of the endgame plan.
+   **A correction told to him:** the option text said "as the app in the store does today". The main chat did not
+   read the code of the store app: LIKELY (the redesign started from it and never had a handler), not verified.
+5. **The main chat's default, told to him (Q6):** when the friend's notes come, the main chat checks each point
+   against the audit's list; no second session.
+- **Not asked, because each needs a device run first:** the first-bubble run 2 (two own devices that are not online
+  at the same time) · the theme log (one `[THEME]` log from a return in the wrong theme) · the cold start budgets
+  (after the card A-MEASURE of the art walk; the audit's Q2) · the proving run for
+  `n-20261221-group-message-to-member-without-keys`. Question 3 of `webkitcheck` (P-01 on iOS 15.0 to 16.3) is after
+  the launch and is not asked.
+- Mission Control (18:31 UTC): `n-20261016-perf-p15` (phase v1.0.x, `check`) · the audit item (`check`: only Q2 is
+  open) · `n-20261015-strip` (`check`) · the new item.
+
+## #2691 (2026-12-22) — THE SHEET FOR THE BACKEND ENGINEER: ALL 8 ASKS GO; OUR ZIPS LOSE THE `.pdb` FILE AND THE PACK GETS A NOTE
+Damir in the main chat, 19:32 local "BE", then two clicks, each the recommended option (clock read 18:33 UTC after
+them). Before the clicks he got the 8 asks in plain words, each with how sure it is (the rationale first,
+#2167 (3)).
+1. **The 8 asks and questions for Ixian-Core (N1 to N8 of `claude/be-sheet-additions-2026-12-22.md`): "All 8"** go
+   to the backend engineer with the handover (#1741), each marked PROVED or LIKELY. N3, N4 and N6 join rows of his
+   pack (OPENFAIL-5, NETPAUSE-3) as more evidence. Not chosen: 6 (not N5 and N8) · only N1, N2 and N6.
+2. **`Spixi.pdb` in the Windows zip: "Our rule + a note"**: our own zips stop carrying the file, with the next
+   tooling batch (new item `n-20261222-win-zip-without-pdb`; how the zip is made is not in the repo: to find first),
+   and the pack tells him to check the store build. Not chosen: only a note · leave it.
+3. The notes P1 (the lock window on the wall clock on iPhone and Mac, #2555) and P3 (the password after a return to
+   the legacy app) go into the pack as they are.
+- With #2690 (3) the whole draft is ruled: 8 asks, 3 notes, 10 efficiency findings. The pack session (the strip and
+  the pack) puts them into `docs/be-review-pack/`. Nothing is sent before the handover.
+
+## WALK #2692 (2026-12-22) — the art train (`work/artbatch2` @ `af7224fd`: `artbuild`, `artbuild2`, `artbatch2`) on Windows + Android: 38 P · 0 F · 0 N/A · 5 Apple cards not marked
+**WALK #2692** (2026-12-22, Damir's paste 20:44 local; clock read 19:45 UTC; sheet `docs/walk-artbuild2.md` on
+`work/artbatch2`, page https://claude.ai/artifact/RmaeSXMJVbt2TvysTtnLQo, 43 cards). His word with it: "everything
+is a pass, but some fixes are needed for the small bits".
+- **Windows, 24 P:** S-BUILD, W-WELCOME, W-WELSIZE, W-START, W-EMPTY, W-UPDATE, W-SHEETS, W-BACKUP, W-WHATSNEW,
+  W-HOWTO, W-BUTTON, W-DOWNLOADS, W-APPS, W-ACCOUNT, W-CANVAS, W-CONTOURS, W-CHAT, W-FORMAT, W-DUNES, W-GROUP, W-PAY,
+  W-TIP, W-LOCK, W-FORMS. **Android (Galaxy A52s), 14 P:** A-MEASURE, A-WELCOME, A-CHATS, A-APPS, A-REC, A-CHAT,
+  A-FORMAT, A-DUNES, A-GROUP, A-TIP, A-CANVAS, A-ACCOUNT, A-TEXT, A-LOCK. **Not marked (Apple, owed):** I-BUILD,
+  I-WELCOME, I-FORMAT, I-LOOK, I-MAC.
+- **His notes, each read against its card:**
+  - W-UPDATE: "the text should be full width on very narrow screens, and peek is below then smaller": a look change
+    (part 5 of the item `n-20261222-art-walk-look-fixes`). The mark stays P.
+  - A-WELCOME: "stuttery". Step 3 of the card asks "Is it smooth?" and has no pass value; the mark stays P; the
+    finding is the item `n-20261222-welcome-swipe-stutters-a52s` (mechanism first). The card runs the welcome page in
+    Chrome on the phone, not the app.
+  - A-CHATS: "no card": the card tells him to write this when Spixi has no update card or tip. P.
+  - A-FORMAT: "it all works just notice long press on a word selects entire sentence". Step 1 expects ONE word. The
+    mark stays P by his word; the finding is the item `n-20261222-long-press-selects-sentence-in-field` (LIKELY: the
+    bar opens while the finger is down and the field moves under it; the NIT of the last reader of `artbatch2`).
+  - A-MEASURE: "OLD = run folder: Claude outputs\adbwalk\20261222-2016 NEW = Claude outputs\adbwalk\20261222-2028".
+    The version and the install day that step 1 asks for are not in the note.
+- **A-MEASURE, read by the main chat** (PC `Spixi\Claude outputs\adbwalk\`, both `summary.md`: `RESULT: OK`, SM-A528B,
+  Android 14, app version 0.9.22, 5 repeats, 120 Hz, the four switches on). OLD = the build that the phone had (by
+  the record the first art build, `work/artbuild` @ `c014a027`; not proven by a note) → NEW = `work/artbatch2`:
+  cold start `am` TotalTime **2027 → 2002 ms** [2008–2178] → [1990–2026] (budget 1800, #1517: fails in both) · start →
+  boot hold released 2608 → 2595 ms · first shell boot `load=` 925 → 758 ms · **chat open `present ms=` 150 → 158 ms**
+  [138–256] → [144–240] (budget 120: fails in both) · frames dropped at the chat open 1 → 0. So `artbuild2` and
+  `artbatch2` add nothing that this measure shows. NOT measured on this day: the base without the art (earlier days
+  gave 97 to 137 ms for the chat open of the old pages). The Android build log
+  (`_transfer\artbatch2-android-build.txt`, 20:22 local): "Build succeeded", 0 errors, no `error CS`.
+- **His four look changes (his message):** the tonal button not 3D · the glass of the containers weaker, and the
+  same style for Chat info · the received bubble in dark a bit darker · the dark backgrounds with less colour. With
+  the note of W-UPDATE: the item `n-20261222-art-walk-look-fixes` (five parts).
+- **Walk debt:** Windows + Android **0**. Apple: the 5 cards of this sheet join the Apple sitting (with `macfix2`
+  and the older rows). The handoff count does not change (the art train is a test branch, #2600).
+- **Not done by the main chat (it cannot push):** the WALK row and the readiness row WK-ARTBUILD in the repo: with
+  the next row batch.
+- Mission Control (19:46 UTC): `artbatch2` (a note line; stays "Walk owed" for Apple) · the UI polish item and the
+  format bar item (`check`) · three new items.
+
+## #2693 (2026-12-22) — THE LAUNCH GETS THE NEW LOOK, AFTER THE FIXES; THE LOOK FIXES START WITH A PICKS PAGE
+Damir in the main chat, two clicks after WALK #2692, each the recommended option (clock read 19:49 UTC after them).
+Before the clicks he got the walk result, the measure and what "yes" costs.
+1. **"Does the launch (version 0.9.30) get the new look of the art train?": "Yes, after the fixes".** This answers
+   #2600. The order: (a) the look fixes and the two findings of the walk; (b) the switches for the welcome and the
+   format bar, each with the old path as the fallback, a packet and a gate row (#2606 (1), #1312, #1478); (c) the
+   art train merges into `redesign/frontend`. The cost that was told to him: those three steps, the Apple part of
+   the walk, bigger pages (the chat page 998 → 1,015 KB); the art changed no C#. Not chosen: decide after the fixes
+   · no, after the launch.
+2. **How the values of the look fixes are found: "A picks page first".** ONE session (`artbatch3`) makes a page with
+   three steps for each piece, on real screens, in the seven dark themes; he picks (about 10 minutes); the same
+   session builds his picks on the art branch; he walks only the changed cards. Not chosen: build middle values,
+   then adjust.
+- **The handoff count: 36 → 41 firm** (+5 by his word: the art train with its merge, the look fixes, the welcome
+  stutter, the long press, the two switches). Log line in `claude/handoff-count-2026-12-15.md`.
+- **Owed now, because of this ruling:** his ruling on the two budgets of #1517 (cold start 2,002 ms against 1,800;
+  chat open 158 ms against 120; both fail with and without the new art of today) · the page limits of pin 345 as a
+  stated point (they are in rows 2661 to 2668 and 2701 to 2707 of the branch) · the plan of the switch batch (it
+  touches C#) · on which base the next fix batch (#2609) is built: after the merge of the art, or on top of the
+  art branch.
+- Mission Control (19:50 UTC): the UI polish item, the three walk items and the format bar item → phase
+  "Pre-launch must"; a new item `n-20261222-art-switches-welcome-format-bar`; a session doc `artbatch3` (Planned).
+- #1472: walk debt Windows + Android is 0, so one build session is permitted. The Apple cards of the art train and
+  `macfix2` wait for the Apple sitting.
+
+## #2694 (2026-12-22) — THE TITLE OF WELCOME SLIDE 2 IS WRITTEN AGAIN: "ONLY THEY CAN READ IT" GOES OUT; AND THE RECORDING OF THE WELCOME SWIPE
+Damir in the main chat, 20:50 local, two messages while the main chat booked #2693 (clock read 19:51 UTC):
+1. **The title:** "also 'Encrypted. Only they can read it' Should be rewritten, the 'only they can read it' must go
+   out, so we keep encrypted chats or something." So the title of welcome slide 2 that `artbatch2` built (his own
+   words of 2026-12-17 and 2026-12-21; #2682 (1)) changes again. **The new words are not fixed:** the picks page of
+   `artbatch3` shows title options on the real slide ("Encrypted chats." is his example); 14 languages again as AI
+   drafts with the claims check. The text under the title already ends after "… sent peer to peer." (built in
+   `artbatch2`), so the sentence "Only the person you write to can read it." is out too. Part 6 of the item
+   `n-20261222-art-walk-look-fixes`.
+2. **The recording** (`Screen_Recording_20261222_204810.mp4`, 1080 × 2400, 17.4 s, 718 frames; saved on the PC as
+   `Claude outputs\_transfer\welcome-swipe-a52s-2026-12-22-2048.mp4` with a contact sheet `…-sheet.jpg`). His
+   words: "generally the welcome sliding is stuttery and slow, taping on the dots somewhat fast". **Read frame by
+   frame from the frame time stamps:** 14 movements; in six of them the picture stands still for 120 to 370 ms one
+   or more times (each has 3 or 4 gaps of 50 ms or more; one has 5 frames in 449 ms); in five it runs at 84 to 98
+   frames per second with no gap over 34 ms. In motion as a whole: 52 frames per second mean, 8 % of the frame gaps
+   are 50 ms or longer. LIKELY (the finger is not in the picture): the slow movements are the drags, the smooth
+   ones the taps on a dot: a tap changes the slide one time and CSS moves it; a drag writes a CSS value on each
+   pointer move and the main thread works out and paints the five wide layers again. Booked in the `check` of
+   `n-20261222-welcome-swipe-stutters-a52s`, with a direction for the fix (not decided). Not known: which build
+   the recording shows (no browser bar is in the picture).
+- Mission Control (19:52 UTC): the two items.
+
+## #2695 (2026-12-22) — COPIED WORD FOR WORD FROM claude/talk-rulings-2026-12-22-c.md, LINES 32 TO 45
+### #2695 · 2026-12-22 · The two findings of the art walk and `artbatch3` (Damir, click round, 19:58 UTC)
+Status: ✅ ruled by Damir. NOT in the repo yet (it goes with the next row batch).
+1. **The long-press finding is not in `artbatch3`.** His typed answer in place of an option: "ok i need to correct
+   my self, the word selection works now on the galaxy.. weirdly so but works." The fault did not show again on
+   the A52s with the same build of `work/artbatch2` (on his word; not verified). The item
+   `n-20261222-long-press-selects-sentence-in-field` goes from "To do" to "Check" and is not closed: a fault that
+   comes and goes fits a timing cause. The walk of `artbatch3` gets one row that repeats the long press on the
+   A52s. Seen again → "To do", with the steps that made it. No file changes for it in `artbatch3`.
+2. **The fix of the welcome stutter is in `artbatch3`** (his click "In artbatch3 too"; item
+   `n-20261222-welcome-swipe-stutters-a52s`, now with session `artbatch3`). It is the ONE risky thing of the batch,
+   so #1972 (3) holds without an exception. Mechanism first: the session names what is slow in a drag on the A52s
+   before it changes the welcome script; the welcome script stays in the security scope.
+3. Not changed: the order of #2693 (the look fixes and the findings → the two switches → the merge of the art
+   train into the base).
+
+## #2696 (2026-12-22) — COPIED WORD FOR WORD FROM claude/talk-rulings-2026-12-22-c.md, LINES 101 TO 121
+### #2696 · 2026-12-22 · A docs session `docsb6` runs beside `artbatch3` (Damir, one click, 20:11 UTC)
+Status: ✅ ruled by Damir. NOT in the repo yet. The click was not a "go": the session is Ready only at his word.
+1. His click on "Which of these do you want beside artbatch3?": **"The docs session (Recommended)"**. Not chosen:
+   the speed pair on the A52s (a device run of his; the script is not read yet) · the fix batch of #2609 on the
+   base · nothing more now.
+2. **`docsb6`, documents only, no app file, no walk, one pull request:** (a) the additions for the backend
+   engineer's pack (#2690 (3), #2691: N1 to N8, P1 to P3, E1 to E10) into `docs/be-review-pack/`; (b) the record
+   places of `n-20261222-docsb5-leftovers` (the gate line 2756 with its count, packet P132 lines 75 and 108, the
+   readiness row TL-S1PROOF); (c) the three walk-page rules of `n-20261129-walk-page-defects-train3` into
+   `docs/templates/walk-sheet.md`.
+3. #1472: the batch changes no app file; his click permits it beside `artbatch3`. The shared files are only the
+   record files (both sides stay at a later merge). Read on the PC: the art branch changed line 1863 of the gate
+   document and added the row WK-ARTBUILD after line 290 of the readiness doc; `docsb6` touches neither place.
+- **The prompt** `claude/session-docsb6-prompt.md` (20:12 UTC; lead Claude Opus 5.6; block #2741–#2750 ·
+  L429–L430). The one risky thing is the gate line: it changes ONLY if WALK 2173 and WALK 2175 say plainly that
+  W-8 and W-9 passed (**not verified by the main chat**); a Claude Fable 5.2 reader reads the gate document and
+  P132. A rule for the public repo: no name, no wallet address, no private path. Not in it: the row batch, the
+  refresh of the old packets (m151), the Windows zip, the evidence section of WALK 2603 (it needs the row tools),
+  any pin or script, the skill part of the walk-page item (the main chat's: a skill proposal is owed).
+- Mission Control (20:12 UTC): a new session doc `docsb6` (Planned) · a new item
+  `n-20261222-be-sheet-into-the-pack` · the two older items get the session `docsb6`.
+
+## #2697 (2026-12-22) — COPIED WORD FOR WORD FROM claude/talk-rulings-2026-12-22-c.md, LINES 151 TO 169
+### #2697 · 2026-12-22 · The two budgets of #1517: the cold start ships with the miss; the chat open is measured as a pair first (Damir, two clicks, 20:31 UTC)
+Status: ✅ ruled by Damir, each click the recommended option. NOT in the repo yet. Before the clicks he got the
+three numbers of today, the history of each budget and what the pair script does.
+1. **Cold start: "Ship with the miss".** v0.9.30 ships with about 2.0 s on the A52s (2,002 ms against 1,800,
+   #1517; 2,595 ms against 2,400 to the chats on the screen, #1626). The two budgets do not change: they are the
+   targets of the first update (v1.0.x). This agrees with #1747 (4) and #2350 (2) (the speed batches are after the
+   launch). It answers the audit's Q2 (W-03 stays after the launch). Not chosen: one cold-start batch before the
+   launch · raise the budgets to the measured numbers.
+2. **Chat open: "Measure the pair first".** 158 ms with the art against 120 ms; met before the art on earlier
+   days; the cause is not measured. He runs `Claude outputs\_transfer\art-speed-pair.ps1` on the A52s (about 15
+   minutes); the main chat reads `art-speed-pair.txt`; then he rules. Not chosen: accept 158 ms for the launch ·
+   raise the budget to 160 ms.
+- **A correction told to him:** the main chat wrote "I add a copy of the data folder before you run it". That is
+  not possible: `run-as` does not work on the walk build (the prompts of `idlefix` and `bgpause` say so), and L149
+  is about a step that replaces, moves or renames account data, which `install -r` does not do. The walk cards
+  install with `install -r` in the same way. The script stops with the art build still on the phone if the old
+  APK does not install.
+- Mission Control (20:32 UTC): the audit item (`check`: Q2 ruled; all six questions are answered) · a new item
+  `n-20261222-chat-open-over-budget-with-the-art` (status "Check").
+
+## #2698 (2026-12-22) — COPIED WORD FOR WORD FROM claude/talk-rulings-2026-12-22-c.md, LINES 360 TO 382
+### #2698 · 2026-12-22 · The spike "community" runs as a work session `spikecommunity`, outside the launch (Damir, his order and three answers, 22:33 UTC)
+Status: ✅ ruled by Damir. NOT in the repo (and it writes no row: nothing of the spike ships).
+1. **His order (23:25 local, a prompt of the project Spixi-Community):** a throw-away spike in a second clone
+   (`Spixi-spike`, local branch `spike/community`, the push address removed, no pull request, no number block, no
+   smoke, no CSH, no size check); Ixian-Core stays BE-only (the trip wire only in a copy); C# touches no risky
+   parts (the one touch near money is a refusal at the start of the tip action); no address, nickname, message
+   text or key in a log line; no bridge verb, no shell change; no AI attribution. Order: the main chat verifies
+   § 2 (done: no wrong line) → a work session writes `SpikeClient.cs` in the cloud → build 1 and rows 1 to 3 →
+   one fresh read-only reader on the table "Outgoing", the tip first → build 2 and rows 4 to 11 → the result file
+   with one recommendation, C1 or C2. Stops: the brief § 9. No build before his "go".
+2. **The lead: "Claude Fable 5.2 (Recommended)".** Not chosen: Claude Opus 5.6.
+3. **The time: "Cloud part now, walks later (Recommended)".** After his "go" the session proves `SpikeClient.cs`
+   in the cloud; the two builds and walks wait for his time at two PCs. Not chosen: after the walk of
+   `artbatch3` · after the merge of the art train.
+4. **The accounts, his typed answer:** "B is dev account with ixi valuem is there danger of draining?" So B
+   (PC 2) holds IXI of value. Told to him (read in the code and the brief, not run): the spike build runs only on
+   PC 1 with the keys of A; nothing of the spike is on PC 2, so nothing in it can sign for B; the one money path
+   near the spike is a tip that A would SEND (`case "tip"`, refused at its start in the spike build). **Account A
+   is not answered:** the session asks before build 1 and stops without a plain yes.
+- #1472: the spike changes no file of the repo and has no walk row of a batch; his order permits it beside
+  `artbatch3`. It is not in the handoff count. It takes his time for two walks on two PCs.
+- The prompt `claude/session-spikecommunity-prompt.md` (22:34 UTC). Mission Control (22:36 UTC): a session doc
+  `spikecommunity` (Planned, release "Later") and the item's `check`.
+
+## #2699 (2026-12-22) — COPIED WORD FOR WORD FROM claude/talk-rulings-2026-12-22-c.md, LINES 392 TO 408
+### #2699 · 2026-12-22 · The gate line of `Utils.openExternal`: W-8 and W-9 are repeated with screenshots, then it closes (Damir, 23:44 local; clock read 22:45 UTC)
+Status: ✅ ruled by Damir. NOT in the repo yet.
+1. At 23:43 local he asked "which is the gate line?". Told to him: the one ⛔ OPEN row of the batch `winstore` in
+   `docs/security-handover-gate.md` (line 2756 on the base): the Windows app sets `WEBVIEW2_USER_DATA_FOLDER` in
+   its own process; a file open removes it for the call; a web or mail link (`Utils.openExternal`, frozen) is not
+   wrapped; the open point is whether the started browser or mail app gets the variable.
+2. **His answer: "ok we can go 1"** = repeat with screenshots. He repeats the cards W-8 and W-9 of
+   `docs/walk-winstore.md` one time in the next Windows walk, with a screenshot of each Environment tab and the
+   parent process noted. Then the row closes with that evidence (the route count 6 → 5; packet P132 lines 75 and
+   108 the same), in the next docs batch. Not chosen: close it on his word · leave it open for the backend
+   engineer.
+3. A fail (the variable is in the Environment tab) is a finding: the wrap of `Utils.openExternal` in its own
+   change, as the gate row says.
+- How it reaches the walk: a "Note of the main chat" for the session `artbatch3` (two cards more on its walk page;
+  no code). Mission Control (22:45 UTC): the item `n-20261222-docsb5-leftovers` (`check`).
+- **`spikecommunity` started:** his word in the same message ("i started the spike", 23:44 local). The session
+  sets "Running" itself; read at the next check-in (23:29 UTC).
+
 | 2701 | 2026-12-22 | **ARTBATCH2 — THE FORMAT BAR FOLLOWS THE SELECTION, CLEAR OF THE SYSTEM TEXT MENU (rulings 2608 (3), 2683; the art pack's point 0, his yes of 2026-12-21).** As built on the test branch; in force when Damir merges. **When:** a text selection in the message field opens the bar, an empty selection closes it. The "Aa" toggle stays: a bar that the toggle opened stays with no selection until the toggle or Esc (the main chat's reading, a point for Damir). A bar that the user closed over a selection stays closed until that selection is gone. No open while an IME composes; it waits while a pointer that began in the field is down (the row must not move the text under the finger); the first 350 ms of a bar that just came up take no tap (the third tap of a triple tap). One that the selection opened goes when the field loses the focus and comes back with it. **The place:** the bar is a full row of the composer (it was a layer above it), so the slot observer that is there lifts the log. **Android and iOS: UNDER the field**, 8 px below it, because the system menu (Cut, Copy, Select all) floats above the selection; **desktop (Windows, Mac): above the field**, because there is no such menu and a field that moves under the pointer would take the third click of a triple click. The place does not depend on how the bar was opened: one rule per platform. **The filled button** (`aria-pressed`) reads the same function as the unwrap (`fmtWrapped`), no second parser. The marks stay in the field. **No switch on this test branch** (ruling 2606 (1)); a switch would need: the four listeners, `sync()` and the CSS row behind one flag, with the toggle-only bar above the composer as the old path. The system menu is not touched, no C#. | `format-bar.js`, `format-bar.css`; `pins-artbatch2/a-format-bar`; the picture of 2026-12-22 (Galaxy A52s) | ✅ on the test branch (the walk is owed) |
 | 2702 | 2026-12-22 | **ARTBATCH2 — DUNES IS A THIRD CHAT BACKGROUND, NOT THE DEFAULT; CONTOURS AND WAVES IN THE CANVAS COLOURS IN DARK (rulings 2607, 2682 (3)).** As built on the test branch; in force when Damir merges. The id is `dunes` (label "Dunes", key `patternDunes`), last in None · Contours · Waves · Dunes. All three ladders of #690 accept it; an unknown value and an empty store stay on `contours` (Waves). The tile (480 × 720, 9.8 KB) is our own drawing, made by the generator like the two others (it reads no file, #866); desktop draws it at 1320 × 1980. The paint: three colours per canvas (`--chat-paint`, `tokens.css`) through the mask, for Dunes in both themes and for Contours and Waves in dark; the strength is one property per style (`--chat-pattern-k`), for dark Dunes one per canvas. The corner glow is for dark Contours and Waves only and goes with the level (None = no glow). **The received bubble in dark (#262A32), measured in the built page on a phone width, the seven canvases:** mean of the left corners, where a received bubble stands: Contours 1.14 to 1.22 : 1, Waves 1.15 to 1.23, Dunes 1.20 to 1.31 (before: 1.22 to 1.33); the design session's numbers (1.16 to 1.23, Dunes 1.11 to 1.22) are met by this measure on six canvases; Aurora is just under with Contours and Waves (1.14 and 1.15). **Its measure did not hold the upper right corner**, where only a wide received bubble comes: Contours and Waves 1.00 to 1.20 there (Aurora 1.00, Ocean 1.04, Meadow 1.08), so there the bubble is told apart by its grey against the colour and by its edge, not by lightness: a point for Damir and a step of the walk. No pin with a floor went red. | `generate-chat-pattern.mjs`, `tokens.css`, the ladders in `chat.html` and `settings.html`; `pins-artbatch2/b-patterns`; the table per canvas: `docs/handoff-2026-12-22-artbatch2.md` | ✅ on the test branch (the walk is owed) |
-| 2703 | 2026-12-22 | **ARTBATCH2 — THE SMALL PIECES (ruling 2607, his picks of 2026-12-21; ruling 2682 (1) (2)).** As built on the test branch; in force when Damir merges. Group names: two tones of the person's hue, bold; every tone and mix ≥ 4.55 : 1 on the light bubble and ≥ 5.9 : 1 on the dark one; in light a name on the canvas keeps its colour; the quote label keeps its colour; an engine without `background-clip: text` shows the first tone · links and the Owner badge indigo (a link ≥ 6.24 : 1 in light, ≥ 7.53 : 1 in dark on the bubbles, a card, a sheet, the screen) · a cut file name keeps its space by a zero-width mark at the cut (not by `white-space: pre`, as first planned: a received name with line feeds would then draw several lines) · the lists of Send and Receive in the Account glass, the address sign on the family ramp (`.c-contact-row__glyph` stands on two screens only: Send "Send to an address", Receive "Show my address") · `overlay.js` counts `a[href]`, not a drawing's `<use href>` · a tip that the user closes collapses in 220 ms and is then removed (reduced motion: at once; one that gives way to another card: at once); the bridge messages and their order are the same; the slot stands before the search in the document on the phone AND on desktop, the CSS `order` is out · the update card stands alone: it held already, now a pin holds it · welcome slide 2: "Encrypted. Only they can read it." over one sentence, by NEW keys `slide2Title3` and `slide2Copy3` (the repo's rule for a changed English text: a new number, so that no old draft is taken for the new text), 13 AI drafts · the two stars are out of "Translated with AI". | The handoff § 2; `pins-artbatch2/c-small` | ✅ on the test branch (the walk is owed) |
+| 2703 | 2026-12-22 | **ARTBATCH2 — THE SMALL PIECES (ruling 2607, his picks of 2026-12-21; ruling 2682 (1) (2)).** As built on the test branch; in force when Damir merges. Group names: two tones of the person's hue, bold; every tone and mix ≥ 4.55 : 1 on the light bubble and ≥ 5.9 : 1 on the dark one; in light a name on the canvas keeps its colour; the quote label keeps its colour; an engine without `background-clip: text` shows the first tone · links and the Owner badge indigo (a link ≥ 6.24 : 1 in light, ≥ 7.53 : 1 in dark on the bubbles, a card, a sheet, the screen) · a cut file name keeps its space by a zero-width mark at the cut (not by `white-space: pre`, as first planned: a received name with line feeds would then draw several lines) · the lists of Send and Receive in the Account glass, the address sign on the family ramp (`.c-contact-row__glyph` stands on two screens only: Send "Send to an address", Receive "Show my address") · `overlay.js` counts `a[href]`, not a drawing's `<use href>` · a tip that the user closes collapses in 220 ms and is then removed (reduced motion: at once; one that gives way to another card: at once); the bridge messages and their order are the same; the slot stands before the search in the document on the phone AND on desktop, the CSS `order` is out · the update card stands alone: it held already, now a pin holds it · welcome slide 2: "Encrypted. Only they can read it." over one sentence, by NEW keys `slide2Title3` and `slide2Copy3` (the repo's rule for a changed English text: a new number, so that no old draft is taken for the new text), 13 AI drafts · the two stars are out of "Translated with AI". | The handoff § 2; `pins-artbatch2/c-small` | ✅ on the test branch (the walk is owed) → the title of slide 2 "changes again" (ruling 2694 (1), Damir 2026-12-22); as built: #2723 |
 | 2704 | 2026-12-22 | **ARTBATCH2 — PICKS THAT REPLACE AN OLDER ROW OR HIS EARLIER WORD.** As built on the test branch; in force when Damir merges. None of the older rows is edited: the bar above the composer that never changes its height (#1378) → a row of the composer (ruling 2608 (3)) · Dunes as the default for everyone (his word of 2026-12-21) → a choice, not the default (ruling 2682 (3)) · one ink for the pattern in dark (#1334, #1335) → the canvas colours · one tone per name (#1001, S19 F10) → two tones, both floors kept or higher · the link colour of #244 (dark: info-300) → indigo · the tonal address disc (#136) and the plain list cards (#560, #149 ③) of Send and Receive → the ramp and the glass · the cards above the search by CSS order only (#2638) → by the document order · the two stars that #2664 kept against #1357 → out, #1357 holds again. | Rulings 2607, 2608 (3), 2682 | ✅ on the test branch (the walk is owed) |
 | 2705 | 2026-12-22 | **ARTBATCH2 — TWO PAGE SIZE LIMITS RISE (a point for Damir).** As built on the test branch; in force when Damir merges. The speed gate #345: `index.html` 713.4 → 714.7 KB, limit 714 → **715**; `chat.html` 1,010.4 → 1,014.5 KB, limit 1,011 → **1,015**. Not limited, for the record: `spixi.chat-pattern.css` 33.3 → 45.0 KB (Dunes 9.8 KB; the chat and Settings load it) · `spixi.tokens.css` 214.9 → 216.9 · `spixi.bundle.js` 2,287.8 → 2,290.6 · `settings.html` 623.1 → 627.1 · `contact_details.html` 370.8 → 371.4. The limits of the two old tiles (`pins-s17/c-appearance`) do not move. | `scripts/smoke-test.mjs` #345 | ✅ on the test branch (the walk is owed) |
 | 2706 | 2026-12-22 | **ARTBATCH2 — THE PINS.** As built on the test branch; in force when Damir merges. New: `pins-artbatch2/a-format-bar` (8 rows), `b-patterns` (5), `c-small` (8) and their break runner `breaks.mjs` (36 breaks). `pins-artbuild2/a-welcome` (4) holds the two ends and the new press that its last reader named, with the two breaks. Changed with the look: `s20/f-bar` (the place), `s17/c-appearance` (one opacity rule), `s17/k-sparkle-swap` (sharper: no star at all), `s11/a-hints` (the slot), `s20f/l-slides`, `fixb5/c-slide4`, `s9/b2-copy` (slide 2), in the smoke file the ladder spelling (four rows), the list of the backgrounds (four rows: + dunes), the parity of the lists of Send, Receive and Contacts (full parity again), #345, one entry in the inventory of our own data pictures, the ring fixture captured again. Retired: none. No behaviour check, contrast floor or size floor is weaker. | The handoff § 3 | ✅ on the test branch (the walk is owed) |
 | 2707 | 2026-12-22 | **ARTBATCH2 — THE FINAL WALK SHEET OF THE TRAIN (ruling 2607).** `docs/walk-artbuild2.md` = the page "Spixi walk — the art train" (https://claude.ai/artifact/RmaeSXMJVbt2TvysTtnLQo), 43 cards from ONE list, one build card, the branch `work/artbatch2`. A-MEASURE takes its first measure on the build that the A52s HAS (the first art build) and says so. The draft page of `artbuild2` stays as it is. The merge, before or after the launch, is Damir's decision after the walk (ruling 2600). | Rulings 2600, 2607 | ✅ on the test branch (the walk is owed) |
 | 2721 | 2026-12-22 | **ARTBATCH3 — THE LOOK FIXES OF THE ART WALK, WITH HIS PICKS (rulings 2693, 2694 (1); WALK 2692).** As built on the test branch; in force when Damir merges. His picks, pasted 22:23 local: "glass = 2 middle · bubble = 3 strong · ground = 3 strong · ground, other canvases = none · title = A \"Encrypted chats.\" · note glass = 2 middle. And less glassy i guess." **Tonal button:** flat, no light, shade, shadow or gradient; the fills of rest, hover and pressed stay. **Glass:** the five `--nt-*` tokens, the eleven rules do not change: step 2 of the page with half of its light (dark `#1b1d23` with corners `#1c1f27` / `#1c1d24`, top edge .03, a small shadow; light `#ffffff` with one corner `#fdfdff`). The word tip, the chat notice and the scan card share the surface, the edge and the shadow; the format bar the surface and the edge; the request strip the surface: they got them too. On a dark sheet the two choices of "Add contact" and the card of a payment's details take the ground of a card on a sheet, because the weaker glass had the tone of the sheet (1.04 and 1.01 : 1). **Dark chat:** the received bubble `#262A32` → `#1D2026`, its quote `#14171C` → `#040406` (the 1.25 rule); the grounds, the pattern colours and the two corner lights of the seven canvases at OKLab chroma × 0.45 / 0.3 / 0.36 and darker (Mist's ground stays `#0C0E10`). The pattern level of Spixi, Meadow, Dusk and Ocean rises 1 to 7 % (0.0846, 0.0864, 0.0858, 0.0818), so that the floor of the pattern (0.75 × option A) holds as it is. **The bubble against the painted ground, phone** (means of 160 px; the lower of the two left corners / upper right), Contours: Mist 1.17 / 1.17 · Iris 1.21 / 1.20 · Spixi 1.18 / 1.18 · Meadow 1.17 / 1.16 · Aurora 1.15 / 1.14 · Dusk 1.19 / 1.18 · Ocean 1.15 / 1.15; Waves the same or + 0.01; Dunes 1.14 to 1.20 / 1.12 to 1.16 (smallest: Ocean 1.12). Before: 1.00 at the upper right on Aurora. **Update card:** under 360 px the title and the text use the full width, the peek is smaller and stands below them (the same picture as a 52 px strip, two gradients carry its sky on); text 4.92 : 1 or more in 14 languages; from 360 px no pixel changes. | Rulings 2693, 2694 (1), WALK 2692; his picks | ✅ on the test branch (the walk is owed) |
-| 2722 | 2026-12-22 | **ARTBATCH3 — CHAT INFO IN THE GLASS OF ACCOUNT.** As built on the test branch; in force when Damir merges. One built page shows Chat info: `contact_details.html` (`chat.html` names the sheet only in a comment, `home.html` does not load it). The cards and the action tiles: the recipe of the Account groups, radius 12 → 16; in light the ground of Account (`--surface-settings-ground`). Its own answer tokens (`--nt-hover`, `--nt-pressed`, `--nt-line`, `--nt-ground-hover`, `--nt-ground-pressed`, `--nt-press-row-hover`): rest to hover, at the hardest point of the glass, 1.28 : 1 in light and 1.25 : 1 in dark (before 1.14 and 1.25), pressed 1.57 or more in both. Not changed, and older in look now: the cover "Show all" of the shared items (`shared-items.css`), the page "Request sent" (`.c-contacts-pending`), the first paint of the page in light (`#f9fafb`, one soft step to `#f3f5f7`): a question for the main chat. | Ruling 2693, his words of the walk | ✅ on the test branch (the walk is owed) |
+| 2722 | 2026-12-22 | **ARTBATCH3 — CHAT INFO IN THE GLASS OF ACCOUNT.** As built on the test branch; in force when Damir merges. One built page shows Chat info: `contact_details.html` (`chat.html` names the sheet only in a comment, `home.html` does not load it). The cards and the action tiles: the recipe of the Account groups, radius 12 → 16; in light the ground of Account (`--surface-settings-ground`). Its own answer tokens (`--nt-hover`, `--nt-pressed`, `--nt-line`, `--nt-ground-hover`, `--nt-ground-pressed`, `--nt-press-row-hover`): rest to hover, at the hardest point of the glass, 1.28 : 1 in light and 1.25 : 1 in dark (before 1.14 and 1.25), pressed 1.57 or more in both. Not changed, and older in look now: the cover "Show all" of the shared items (`shared-items.css`), the page "Request sent" (`.c-contacts-pending`), the first paint of the page in light (`#f9fafb`, one soft step to `#f3f5f7`): a question for the main chat. | Ruling 2693, his words of the walk | ✅ on the test branch (the walk is owed) → the three places: ruling 2753 (3) (Damir 2026-12-23) "they are good for now"; no pictures were compared |
 | 2723 | 2026-12-22 | **ARTBATCH3 — THE TITLE OF WELCOME SLIDE 2: "Encrypted chats." (ruling 2694 (1)).** As built on the test branch; in force when Damir merges. A new key `slide2Title4` (#1833: a new key, so that no old translation stays); `slide2Title3` is gone. The text under it does not change. 13 AI drafts: de Verschlüsselte Chats. · es Chats cifrados. · fr Discussions chiffrées. · sr Šifrovani razgovori. · sl Šifrirani klepeti. · ru Зашифрованные чаты. · pt Chats criptografados. · it Chat crittografate. · id Obrolan terenkripsi. · lt Užšifruoti pokalbiai. · cn 加密聊天。 · ja 暗号化されたチャット。 · sq Biseda të enkriptuara. One line at 320 px in all 14; no claims word, and no title says who can read. | Ruling 2694 (1), his pick A | ✅ on the test branch (the walk is owed) |
 | 2724 | 2026-12-22 | **ARTBATCH3 — THE WELCOME SWIPE: A DRAG WRITES NO INHERITED PROPERTY (ruling 2695 (2)).** As built on the test branch; in force when Damir merges. **Mechanism** (a trace of one drag in Chromium, 412 × 785 at 2.625, CPU slowed 6 times): each finger move wrote `--p` on the root of the layer: 654 elements got a new style (43 ms per move, the largest part) and the drawing was painted again; and without `will-change` the engine drew the tiles of each moving layer again on each move (38 ms per move on the raster threads). **Fix:** during a drag the script sets a transform on the six `.wl-m` layers directly, each with its own speed; the release clears them and writes `--p`, so the sheet's transition runs from the finger's place; `.wl-m` and the text track have `will-change: transform`. In the trace 4 ms and 2 ms. **The A52s** (Chrome 151, 120 Hz, ten swipes each, his "done"): finger on the screen 80 → 118 frames per second, longest gap 83 → 17 ms, gaps of 50 ms or more 5 → 0; the 0.6 s after the release 41 → 57 frames per second, longest gap 149 → 58 ms, gaps of 50 ms or more 30 → 6. **For the switch batch:** the old path = `moveScenes(p)` in `pointermove` and no `will-change` rule; everything else of the welcome is unchanged. Known and older: a second drag that starts while the first still settles jumps to the slide; Chrome can drop a tap in the first 0.3 s after a very fast flick (a page with only a button does it too). | Ruling 2695 (2); `swipe-result.txt` on the PC | ✅ on the test branch (the walk is owed) |
-| 2725 | 2026-12-22 | **ARTBATCH3 — PICKS THAT REPLACE AN OLDER ROW OR HIS EARLIER WORD.** As built on the test branch; in force when Damir merges. None of the older rows is edited: the soft relief of the tonal button (#2662) → flat · the strength of the glass (#2632) → weaker · one received bubble `#262A32` on every dark canvas (#2633, ruling 2600) → `#1D2026`, still one · the calmer dark grounds and pattern levels (#1644) and the colours of Contours, Waves and Dunes in dark (#2702) → with less colour · the title of slide 2 (#2703) → `slide2Title4` · the update card keeps its place for the peek at every width (#2665) → from 360 px only · the flat cards of Chat info with radius 12 (#875 P8) → the glass with radius 16. **Two notes of the sitting are not built** (new things, for the main chat): "just sloghtly less color on the outgoing" (values prepared, status doc) and "It shouldnt be 3d bit better than before" on the button. | The rows named | ✅ on the test branch (the walk is owed) |
+| 2725 | 2026-12-22 | **ARTBATCH3 — PICKS THAT REPLACE AN OLDER ROW OR HIS EARLIER WORD.** As built on the test branch; in force when Damir merges. None of the older rows is edited: the soft relief of the tonal button (#2662) → flat · the strength of the glass (#2632) → weaker · one received bubble `#262A32` on every dark canvas (#2633, ruling 2600) → `#1D2026`, still one · the calmer dark grounds and pattern levels (#1644) and the colours of Contours, Waves and Dunes in dark (#2702) → with less colour · the title of slide 2 (#2703) → `slide2Title4` · the update card keeps its place for the peek at every width (#2665) → from 360 px only · the flat cards of Chat info with radius 12 (#875 P8) → the glass with radius 16. **Two notes of the sitting are not built** (new things, for the main chat): "just sloghtly less color on the outgoing" (values prepared, status doc) and "It shouldnt be 3d bit better than before" on the button. | The rows named | ✅ on the test branch (the walk is owed) → the two notes: ruling 2753 (Damir 2026-12-23): (1) "Build the ready values", as built: #2771; (2) "Flat stays" |
 | 2726 | 2026-12-22 | **ARTBATCH3 — THE PINS.** As built on the test branch; in force when Damir merges. New: `pins-artbatch3/a-welcome-drag` (7 rows: a drag writes on the moving layers and the text track only), `b-look` (5: the flat button, the update card), `c-glass` (5: Chat info and the container glass), with the break runners `breaks-welcome` (29), `breaks-look` (27) and `breaks-glass` (51); one new row (S9) in `artbatch2/c-small` (no title says who can read, 14 languages). Changed: `artbuild2/a-welcome` reads the place of the land from the layers during a drag (the checks are the same); `artbatch2/a-format-bar` (6) sends the missing `pointerup`; the title in `artbatch2/c-small`, `s20f/l-slides`, `s9/b2-copy`, `fixb5/c-slide4`; the values of the dark chat in `s17/c-appearance`, `photo1b/g-tokens`, `s18/e-pattern-desktop`, `s19/r-dark-bubbles`, `s20/r-dark-grounds`, `s20g/c-n1`, `s4/fix4`, `s8p/g-grounds`, `fixb2/g-aurora-ring`, `artbatch2/breaks` and two smoke rows (#1066, Meadow); two smoke rows of Chat info (#875 P3/P8: radius 16; #1035: one name in the list); the ring fixture. The band of dark Mist follows the value (1.35 → 1.185, still ± 0.01). No floor is lower: 1.15 : 1 to every stop, 0.75 × A for the pattern, the text floors. None is retired. The limits of #345 do not rise (`index.html` 714.95 of 715 KB, `chat.html` 1,013.7 of 1,015). | #771, #802 | ✅ on the test branch (the walk is owed) |
 | 2741 | 2026-12-22 | **THE ADDITIONS FOR THE BACKEND ENGINEER STAND IN THE PACK.** Rulings, quoted (not in this file yet): **2690 (3)** (Damir 2026-12-22, "All 10"): the 10 Core findings of the audit go to him with the handover, as one table "found by a read of the code, your call". **2691** (Damir 2026-12-22): (1) "All 8": the 8 asks and questions for Ixian-Core go to him, each marked PROVED or LIKELY, three of them as more evidence at OPENFAIL-5 and NETPAUSE-3; (2) the pack tells him to check the store build for `Spixi.pdb`; (3) the notes on the Apple lock window (#2555) and on the return to the legacy app go in as they are. **2696** (Damir 2026-12-22, "The docs session"): this session runs beside `artbatch3`. `core-asks.md`: new rows CORE-20 to CORE-24; one row after NETPAUSE-3, two after OPENFAIL-5 (the old rows unchanged); the table of 10 (W-08 to W-39) at its end, no new file. `00-start-here.md`: the three notes at the end of § 3, one line in the table of § 1 (about 8 minutes more; the sums there unchanged). Every cited Core line was checked at `097341a`. Nothing is sent (#1741). | `claude/be-sheet-additions-2026-12-22.md`; rulings 2690 (3), 2691, 2696 | ✅ done |
-| 2742 | 2026-12-22 | **RECORD PLACES: TL-S1PROOF IS DONE; THE GATE LINE OF `Utils.openExternal` AND PACKET P132 ARE NOT CHANGED.** TL-S1PROOF: merge commit `135f2127` (pull request 36), both `redesign-ci` jobs green on its head and on the merge. The gate line: WALK #2173 marks W-8 and W-9 P (W-8: no `WEBVIEW2_USER_DATA_FOLDER` line in the Environment tab of a new `firefox.exe`; W-9: a new mail process, "no line"; the parents not noted), but both marks stand on Damir's word, with no file. WALK #2175 repeats them on his word and says that no ruling is needed and that `Utils.openExternal` stays as it is; the status cell of #2271 says closed on that word. The order of this batch closes the line only on more than a word, so it stays OPEN with a question to Damir. The "OPEN **6**" under that table counts launch ROUTES; the table has three ⛔ OPEN lines. | WALK 2173, 2175; `docs/handoff-2026-12-22-docsb6.md` § 2 | ✅ TL-S1PROOF · 🟡 the gate line: Damir's answer |
+| 2742 | 2026-12-22 | **RECORD PLACES: TL-S1PROOF IS DONE; THE GATE LINE OF `Utils.openExternal` AND PACKET P132 ARE NOT CHANGED.** TL-S1PROOF: merge commit `135f2127` (pull request 36), both `redesign-ci` jobs green on its head and on the merge. The gate line: WALK #2173 marks W-8 and W-9 P (W-8: no `WEBVIEW2_USER_DATA_FOLDER` line in the Environment tab of a new `firefox.exe`; W-9: a new mail process, "no line"; the parents not noted), but both marks stand on Damir's word, with no file. WALK #2175 repeats them on his word and says that no ruling is needed and that `Utils.openExternal` stays as it is; the status cell of #2271 says closed on that word. The order of this batch closes the line only on more than a word, so it stays OPEN with a question to Damir. The "OPEN **6**" under that table counts launch ROUTES; the table has three ⛔ OPEN lines. | WALK 2173, 2175; `docs/handoff-2026-12-22-docsb6.md` § 2 | ✅ TL-S1PROOF · 🟡 the gate line: Damir's answer → answered by ruling 2699 (Damir 2026-12-22): W-8 and W-9 once more with screenshots, then it closes; tried in WALK 2751, not accepted, parked: it stays OPEN |
 | 2743 | 2026-12-22 | **THREE RULES FOR WALK PAGES STAND IN THE TEMPLATE.** `docs/templates/walk-sheet.md`, the card page section: a log step reads the whole log file of that run, found by its time · no step needs the clipboard after a Copy button of the same card was pressed · a wipe line does not fail when the folder is not there. | WALK 2163 (three card defects); Mission Control `n-20261129-walk-page-defects-train3` | ✅ done |
 | 2744 | 2026-12-22 | **DOCS BATCH 6 — THE REVIEW: CLEAN AT ROUND 2 (fresh read-only readers: two, then one).** Round 1: security (the gate document, P132, the public-repo rule) CLEAN, 0 MAJOR, 0 MINOR, 5 NIT; the rest 0 MAJOR, 2 MINOR (the template did not say that its model sheet breaks two of the new rules; the review brief named models), 5 NIT; all answered but one NIT with no change asked. Round 2 over the fix: 0 MAJOR, 0 MINOR, 1 NIT (the date in a heading of the template, taken in after it). | `docs/review-brief-docsb6.md` | ✅ CLEAN at r2 |
+
+## WALK #2751 (2026-12-23) — `artbatch3` (`work/artbatch3` @ `8e15505a`) on Windows + Android: 12 P · 1 F (accepted) · 0 N/A · 2 gate cards not accepted · 3 Apple cards not done
+**WALK #2751** (2026-12-23, Damir's paste 13:43 local; clock read 12:45 UTC; sheet `docs/walk-artbatch3.md` on
+`work/artbatch3`, page https://claude.ai/artifact/VqBkDcohB8aFXrS58NaVKa, 18 cards). His paste: "15 of 18 marked:
+15 Pass, 0 Fail, 0 N/A". The record after the main chat read each note and each file:
+- **Pass, 12 (on his word; no note):** S-BUILD · W-BUTTON · W-GLASS · W-INFO · W-CANVAS · W-UPDATE · W-WELCOME ·
+  W-TITLE · A-BUILD · A-WELCOME · A-CANVAS · A-LOOK.
+- **Fail, accepted, 1: A-PRESS** (his mark: Pass). His note, word for word: "THE whole sentence is only selected
+  when the system options open, but i tap on any word then and it selects it onx. I can say we are good with this
+  for now." Step 4 of the card: "A whole sentence was selected, one time or more: mark Fail." The fault is seen
+  again, with a condition: the phone's own text menu opens. The note does not give the chat, the count or the
+  keyboard name. Its item exists: `n-20261222-long-press-selects-sentence-in-field` (ruling #2752 below).
+- **NOT accepted as evidence, 2 (his mark: Pass): W-GATE8 and W-GATE9** (cards of `winstore`, ruling #2699).
+  W-GATE8: there is no file `gate-w8` in `Claude outputs\_transfer\`. W-GATE9: the file is `gate-w9.png.jpg`
+  (13:31 local); the main chat looked at it: `firefox.exe:412`, tab Environment, **no line
+  `WEBVIEW2_USER_DATA_FOLDER`**; but the variable `MOZ_CRASHREPORTER_RESTART_ARG_3` holds a `claude.ai/artifact`
+  address, so this Firefox was started by another link before the click in Spixi, and the parent process is not in
+  the picture. The card of W-GATE8 says for that case: N/A. **The gate line of `Utils.openExternal` stays OPEN.**
+  Owed: the two cards again with every Firefox window closed first, with the tab Image (command line, parent) and
+  the tab Environment in the pictures.
+- **Not done, 3 (Apple):** I-LOOK · I-WELCOME · I-MAC → the Apple sitting.
+- **Verified by the main chat (files):** the PC clone on `work/artbatch3` @ `8e15505a`, in step with origin · the
+  Windows Debug build of 13:09 local · `artbatch3-android-build.txt`: "0 Error(s)", 3 min 17 s · the APK of 13:35
+  local. Not verifiable (his word): the wipe of step 4, the install, every look. Note for the record: the four
+  Android cards after A-BUILD were done in at most 8 minutes (APK 13:35, paste 13:43).
+- **Walk debt Windows + Android: 1 → 0.** #1472 permits a build session.
+- **The handoff count: 41 → 38 firm** (log line in `claude/handoff-count-2026-12-15.md`): −2 by this walk
+  (`n-20261222-art-walk-look-fixes`, `n-20261222-welcome-swipe-stutters-a52s`: each done_when read; each names the
+  art branch and Windows + the A52s, and owes only Apple cards) · −1 by #2752.
+- Mission Control (12:46 UTC): the session doc `artbatch3` (`when`, a note line; stays "Walk owed" for Apple) and
+  the three items.
+
+- **13:00 UTC: the two gate cards are PARKED by his word** (13:58 local: "its tedious to test and im multitasking
+  with agent kit and community bot, so perhaps we park this for now. and move on to spixi work"). Item
+  `n-20261223-gate-cards-w8-w9-again` ("To do", "Pre-launch must", not in the handoff count: a walk row of the
+  pack). It comes back on a later Windows walk sheet, best as ONE script line in place of Process Explorer. The
+  gate line stays OPEN until then. No number: not a ruling on the rule, only on the time.
+
+## #2752 (2026-12-23) — THE LONG PRESS THAT SELECTS A WHOLE SENTENCE IS NOT FIXED BEFORE THE LAUNCH
+Damir's word in the note of card A-PRESS of WALK #2751: "I can say we are good with this for now." The item
+`n-20261222-long-press-selects-sentence-in-field` goes from phase "Pre-launch must" to "Later"; its status stays
+"Check" (the mechanism is LIKELY and not run; the new condition "when the system text menu opens" is in its
+notes). It leaves the handoff count (−1). The main chat told him this reading of his words in the same reply; if
+he meant another thing, this row is changed, not deleted.
+
+## #2753 (2026-12-23) — THE LOOK QUESTIONS AFTER WALK #2751: THE SENT COLOUR IS BUILT, THE TONAL BUTTON STAYS FLAT, THE THREE "OLD LOOK" PLACES WAIT, CHAT APPEARANCE GETS HIS TWO MOVES ONLY
+Damir in the main chat, one click round of four after the walk (clock read 13:01 UTC before the bookings). Each
+question gave the thing first.
+1. **The sent bubble in dark: "Build the ready values (Recommended)".** OKLab chroma × 0.88 in the seven dark
+   canvases, the table of `claude/artbatch3-sent-colour-proposal-2026-12-22.md`. Not chosen: a stronger step ·
+   leave it. Item `n-20261223-sent-bubble-less-colour-dark`. The main chat's dial for the prompt (a point for him):
+   the sent cards take the proposal's smallest change.
+2. **The tonal button: "Flat stays (Recommended)".** No more work. Not chosen: a small picks page.
+3. **The three places that the session reports in the old look** (the cover "Show all", the page "Request sent",
+   the first paint in light): a typed answer, word for word: "i think its a new look for all, so they are good for
+   now." Booked as: not in the next batch. OPEN and not verified: the session says they have the old look, he
+   thinks all is new; nobody compared pictures. Item `n-20261223-old-look-beside-chat-info` ("Check", "Later").
+4. **Chat appearance: "Only your two moves (Recommended)".** Before the launch: the bubble colour and the corners
+   go to the preview card; Canvas and Background become one card; no new text. The 9 findings of the review wait
+   for after the launch (`n-20261223-chat-appearance-review-findings`). Not chosen: the moves and the findings ·
+   all after the launch.
+- **The handoff count: 38 → 40 firm** (+2 by his word: `n-20261223-sent-bubble-less-colour-dark`,
+  `n-20261223-chat-appearance-regroup`). Log line in `claude/handoff-count-2026-12-15.md`.
+- The three questions of `artbatch3` are answered. Owed next: the cut and the prompt of the switch batch, with the
+  two look riders.
+- Mission Control (13:04 UTC): three new items, the item `n-20261223-chat-appearance-regroup` → "To do",
+  "Pre-launch must".
+
+## #2754 (2026-12-23) — NO SWITCH FOR THE NEW WELCOME AND FOR THE FORMAT BAR ON A SELECTION; THE SWITCH BATCH IS PARKED
+Damir in the main chat (clock read 13:08 UTC after the click). The main chat asked how to cut the switch batch;
+his typed answer: "do we need the switch for this? we can go without." The main chat then read rows 1312 and 1478
+in `DECISIONS.md` and gave him the answer below; his click: **"No switch for both (Recommended)"**. Not chosen: a
+switch for the format bar only · both switches, as ruled.
+- **The reading that he ruled on:** #1312 (1) asks a flag for "each larger change" of our code, so that a "no" of
+  the backend engineer is a flag off; #1478 "adds no new flag duty", it forbids merging switches. The two changes
+  are page-only (no C#, no bridge verb, no new HTML sink, no network: rows 2661 and 2701 of the art branch); the
+  security handover gate does not trigger; the rest of the art has no switch; a switch here adds C# and two packets,
+  and the welcome switch brings the old welcome code back into the home page.
+- **What he was told that he loses:** a fault of the welcome or the format bar after the launch has no "off"; the
+  fix is a new build. Neither is walked on an iPhone.
+- **Conditions:** the iPhone cards I-WELCOME and I-FORMAT pass before the launch · the pack says in one line why
+  there is no switch (the row batch writes it). Not known to the main chat, told to him: his agreement with the
+  backend engineer; if that asks an "off" for every change of behaviour, this row is changed.
+- **This changes point (b) of #2693 (1)** (the order: fixes → switches → merge). The order is now: the look batch
+  `artbatch4` → its walk → ONE pull request of the train → his merge.
+- **The handoff count: 40 → 39 firm** (−1: `n-20261222-art-switches-welcome-format-bar` is Parked).
+- Mission Control (13:10 UTC): that item → "Parked" with the reason.
+
+## #2755 (2026-12-23) — BESIDE `artbatch4`: A FIX BATCH (`fixb9`) AND A TOOLING BATCH (`toolsgate`); THE 56 px JUMP IS IN THE FIX BATCH
+Damir asked "what else can we run in the meantime?" (14:13 local). One click round, multi-select (clock read 13:16
+UTC after it): **"Fix batch (Recommended)"** and **"Tooling batch"**. Not chosen: "Two rulings only". The round
+named the sessions and said "for each one that you pick, I write the prompt and give you one start line": his
+click is the "go" (#1830, #1838).
+1. **`fixb9`** (a build session, the second of today; #1472 permits it: walk debt 0): the wrong "Add contact"
+   button on a group member's sheet (#2609) and the row that jumps 56 px when older messages load. **The jump
+   leaves the iPhone list batch of #2608 (2) and is in this batch** (the option text said so). Page side only, ONE
+   source file (`src/shells/chat.html`), no C#, no switch (row 1321). Base `work/artbatch3` @ `8e15505a`; before
+   its smoke it merges `artbatch4` or the new base if one is there (then ONE build serves both walks). Its pull
+   request is opened only after the pull request of the art train is merged.
+2. **`toolsgate`** (tooling, walk-exempt): `scripts/device/gate-env.ps1`, ONE line for each of the two parked gate
+   cards, with a control (Spixi's own process must have the variable) and a RESULT line; and our Windows zips
+   without `Spixi.pdb` (#2691 (2)). **Known limit, told to him:** the session cannot run Windows; the first run of
+   the script is his.
+- Prompts: `claude/session-fixb9-prompt.md`, `claude/session-toolsgate-prompt.md`; both read against the tree
+  (for `fixb9`: `chat.html` lines 4916 to 4948, 6641 to 6722, 8475 to 8490; C# pushes a member's relation with
+  `addContact`, `SingleChatPage.xaml.cs` line 1724). Lead Claude Opus 5.6 for both; sub-agent targets 0.4 and 0.2
+  million tokens.
+- Checked at Ready (13:20 UTC): walk debt 0 · the source files of `artbatch4`, `fixb9` and `toolsgate` are
+  disjoint (built files and record files meet between `artbatch4` and `fixb9`: the prompt of `fixb9` says how) ·
+  every ruling that the prompts name is quoted in them. **After `fixb9` and `artbatch4` are delivered, two batches
+  are unwalked: no further build session before a walk (#1472).**
+- Mission Control (13:20 UTC): the session docs `fixb9` and `toolsgate` → "Ready"; their four items carry the
+  session; three of them → "Ready" (the gate cards item stays "To do").
+- The handoff count does not change (39 firm): the two items of `fixb9` were in it; the tooling items are not.
+
+## #2756 (2026-12-23) — THE ROW "A MESSAGE COULD NOT BE OPENED." AFTER A NEW CONTACT: OUR ROW IS MENDED BEFORE THE LAUNCH
+Damir in the main chat, one click (clock read 14:50 UTC after it): **"Mend our row before the launch
+(Recommended)"**. Not chosen: only the ask to the backend engineer · accept it for the launch. Before the click he
+gave three facts (15:43 and 15:44 local) and got the mechanism in plain words.
+- **His facts:** the other person sent the request (his Motorola ACCEPTED) · the other side runs today's build
+  (both on `8e15505a`) · the contact showed as an address because that person had no nickname; "once he set nickname
+  it showed immediately". (The main chat's sentence "no name fits a lost nickname packet" is withdrawn.)
+- **The mechanism, READ in the code, not run (LIKELY):** `Ixian-Core/Streaming/CoreStreamProcessor.cs`
+  `handleAcceptAdd2` (line 1999): the asking side sends `sendKeys2` (2027), `sendNickname` (2029) and `sendAvatar`
+  (2031) one after the other; the nickname goes also when it is empty, as an "info" packet with the new chat keys.
+  The accepting side has the keys only after it handled keys2. A nickname or picture packet that is handled first
+  gives "Cannot decrypt message, no AES and CHACHA keys were provided." and our rule
+  (`Spixi/Utils/OpenFailRules.cs` `decide`, lines 26 to 30) writes the row for a known approved contact whose
+  packet asks a receipt; its input `chatType` is not used for the notice. So LIKELY no message of a person is lost.
+- **Ruled:** (1) a small batch in OUR code before the launch: no notice row when the packet that cannot be opened is
+  not a chat message; a chat message keeps its row; **first** a proof of which packet it is (one run with two own
+  devices, or a C# test with the real order). (2) The ask for the packet order goes to the backend engineer with
+  the handover (#1741; he gets the rationale first, #2167 (3)).
+- **Not decided here (for the plan of that batch):** a switch of its own or a change inside the switch
+  `flagOpenFail` (#1312, #1478) · if a log line may name the packet type (a new log line is a gate trigger) · the
+  time: it is a build session, so it starts only after the next walk (#1472: `artbatch4` and `fixb9` will be
+  unwalked).
+- **The handoff count: 39 → 40 firm** (+1 by his word; it also meets the entry rule #2350 (1): the row tells the
+  user that a message was lost when none was).
+- Mission Control (14:50 UTC): the item `n-20261216-first-bubble-not-opened-after-add-from-older-build` → "To
+  do", "Pre-launch must", a new title and done_when; two note lines of today.
+
+## #2757 (2026-12-23) — ONE BUILD AND ONE WALK FOR `artbatch4` AND `fixb9`: `work/fixb9` BECOMES THE TRAIN BRANCH; PULL REQUEST 53 IS MERGED FIRST
+Damir in the main chat, one click (clock read 20:44 UTC after it): **"One build, walk tomorrow (Recommended)"**.
+Not chosen: walk `artbatch4` tonight (its own pull request and build; `fixb9` on another day). This answers the
+question of `fixb9` ("merge `artbatch4` in before the walk, or walk alone").
+1. He merges pull request 53 (`toolsgate`; green; no walk) first, so that the base holds it.
+2. The chat of `fixb9` gets a note of the main chat: merge the new base and `origin/work/artbatch4` into
+   `work/fixb9` (record files: both sides, in number order; built files: build again; every check and the complete
+   smoke again; one more push), then give ONE pull request text for the whole (the art train and the two fixes)
+   and say which walk cards run on the one build.
+3. Tomorrow: ONE pull request `work/fixb9` → `redesign/frontend`, ONE build, one walk of the cards of
+   `docs/walk-artbatch4.md` and `docs/walk-fixb9.md`. The pull request of `work/artbatch4` alone is not opened (its
+   commits are inside the train branch). This changes the words "`work/artbatch4` becomes the ONE pull request" of
+   #2754 and of the prompt of `artbatch4`: the one pull request is the train branch `work/fixb9`.
+- Why (told to him): the three branches all write the ends of the same record files; merged one by one, each later
+  pull request conflicts and needs a session.
+- #1472: the merge adds no new work; it is the train of two delivered batches (#1979 (2)). Walk debt stays 2 until
+  the walk.
+- **Pull request 53 is MERGED** (his "merged", 21:44 local; read at 20:44 UTC with `git ls-remote` and the API):
+  **`redesign/frontend` = `ea7f12e3461ae88ffc03af7c19b6f8cf5c70cfdb`** (parents `24323996` and `49efff20`;
+  `merged_at` 20:44:29 UTC). Mission Control: the session `toolsgate` → "Done" (`commit`, a note line). The CI of
+  the new base head: not read yet (owed).
+- **The order for `fixb9` is written** into its prompt doc: the section "Follow-up of 2026-12-23" at the end of
+  `claude/session-fixb9-prompt.md` (two merge commits; the smoke sum to expect 8411; one Opus reader over the
+  merges; ONE walk page with the cards of both sheets; one row from its free block 2789 to 2800; one more push;
+  ONE pull request text). The one-line note for its chat was given to him at 20:47 UTC.
+
+## #2758 (2026-12-23) — ONE EXCEPTION TO #1472: THE FIRST-ROW FIX (`firstrow`) IS BUILT TONIGHT, WITH ITS PROOF INSIDE
+Damir asked "can we start anything else in the meantime" (22:05 local). The main chat said that #1472 stops a new
+build session (walk debt 2) and offered research and paper work. His answer, a pick and typed words: "Proof for
+the first-row fix (Recommended), and exceptionally another low risk build batch regardless of the owed walk, we
+need to step up the pace if you agree". The main chat agreed with ONE exception on two conditions (the batch
+touches no file of the train; it takes the train in at its end, so that ONE build holds everything) and said
+which batch moves the launch. His click (clock read 21:09 UTC after it): **"The first-row fix, proof inside
+(Recommended)"**. Not chosen: the proof as research and the higher message field as the build · both builds.
+- **`firstrow`:** ONE session; step 1 the proof of which packet gives the row and what the app can know without
+  decrypting; step 2, only if the proof holds, the smallest rule change in `Spixi/Utils/OpenFailRules.cs` and its
+  glue (at most +12 C# lines), behind the switch `flagOpenFail` that is there. Prompt
+  `claude/session-firstrow-prompt.md`. Lead Claude Opus 5.6; sub-agent target 0.35 million tokens.
+- **Read by the main chat for the prompt (LIKELY):** the tester's log says "Cannot decrypt message, no AES and
+  CHACHA keys were provided" 0.02 s before "In received keys2": the failure is "this side has no keys yet", not
+  "wrong keys". So the first candidate for the rule is "no notice while this side has no chat keys for that
+  contact"; the session chooses by its proof. A chat message that comes before the keys is not lost by our rule
+  (no receipt from the app, the sender repeats).
+- **The main chat's dials (points for Damir):** no new switch (the rule lives behind `flagOpenFail`; packet P145 is
+  updated) · no new log line · `OpenFail.cs` is not compiled in the cloud: **tomorrow he opens the pull request of
+  `work/firstrow` early, so that the CI compiles it before he builds**; if that compile is red, he builds the
+  train branch `work/fixb9` without it.
+- The exception is by his word (row 1508). After tonight three batches are unwalked: **no further build session
+  before the walk.**
+- Mission Control (21:20 UTC): the session doc `firstrow` → "Ready"; its item → "Ready".
+
+## #2759 (2026-12-23) — THE AGENT LOOK: A TEST BUILD ON ITS OWN BRANCH, NO MERGE BEFORE v0.9.30; IT STARTS AFTER TOMORROW'S WALK ON THE ART BASE; TWO BATCHES
+Damir, 22:42 local, with a file of the Agent Kit project ("session-agentlook-prompt.md", a brief in the shape of
+our session template; whose it is: the Agent Kit project wrote it, the Spixi main chat owns the start): "Prepare
+session agentlook from this file. I chose: test build now on its own branch, no merge before v0.9.30." (clock
+read 21:45 UTC after his two clicks).
+1. **A test build, no merge before v0.9.30** (his words above, and his click in the Agent Kit project at 21:41 UTC:
+   "Test build now, no merge"). It is a feature under the freeze (#1613): built as `artbuild` was (#2600), on its
+   own branch, with no pull request before he asks for one. Not in the handoff count.
+2. **"When does agentlook start, and on which base?": "Tomorrow, on the art base (Recommended)".** After the walk
+   and the merge of the train; the look is judged on the look that ships. Not chosen: tonight on top of the art
+   train (a second exception to #1472) · tonight on today's base, as the brief says.
+3. **"One batch or two?": "Two batches (Recommended)"** (#1972 (3)): `agentlook` = the setting "Show as agent
+   chat" with ONE new verb, C#, the look and "edited"; `agentformat` = the formatting (a hand-written parser of a
+   stranger's text), after the walk of `agentlook`, on the same test branch. Not chosen: one batch, as the brief
+   says.
+- **Verified by the main chat in the tree before the prompt (no wrong line in the brief):** `Spixi/Meta/SChatPrefs.cs`
+  (`KEY_FAV_PREFIX`, `isFavorite` 65, `setFavorite` 82) · the four removal places (`SingleChatPage.xaml.cs` 1073,
+  `SContacts.cs` 116 and 172, `HomePage.xaml.cs` 7280) · `EditRules.isEdited` (`EditRules.cs` 123), given to a row
+  at `SingleChatPage.xaml.cs` 7174 and 7731 · `msg-format.js`, `link-rule.js` (`LINKIFY_MAX` = 4096),
+  `clipboard.js`, `scripts/pins-s20/f-vectors.json` · `READ-ME-FIRST-WINDOWS-FINDINGS.md` section F1 ("avatar +
+  name once per turn") · `docs/agent-chat-demo.html` (`demo-agent-mode`, line 3140) · `CHAT_KB_CEIL` = 1015 on the
+  art tree · `workflow_dispatch` in `redesign-ci.yml` · rows 1613 and 1501.
+- **Written:** the brief word for word as `claude/agentlook-brief-2026-12-23.md` · the prompt
+  `claude/session-agentlook-prompt.md` (a wrapper: the brief is the specification of item 1; it cuts item 2, adds
+  the size budget of +90 C# code lines, the gate and packet duty for the new verb, the contrast table on the seven
+  canvases with the three patterns, the walk page format, Mission Control; cost target 0.5 million tokens, stop at
+  0.8; lead Claude Fable 5.2). **Three places are marked FILL AT READY** (the base hash and its numbers, the walk
+  debt, the WALK row of 2026-12-24).
+- **Open:** the picture `agent-chat-phone-looks.png` (variant B) is not in a folder that the session can read; he
+  was asked to copy it to `Claude outputs\_transfer\`.
+- Mission Control (21:50 UTC): the items `n-20261223-agent-chat-look` and `n-20261223-agent-chat-formatting`
+  (phase "v1.1", "To do"); the session docs `agentlook` and `agentformat` ("Planned").
+
+## #2760 (2026-12-23) — COPIED WORD FOR WORD FROM claude/talk-rulings-2026-12-23.md, LINES 421 TO 427
+### #2760 (2026-12-24) — THE AGENT LOOK IS PARKED: AN EXPLORATION; A BETTER PLAN COMES
+Damir in the main chat, 11:07 local: "know that agent look was an exploration, we will do it better". The sessions
+`agentlook` and `agentformat` are not started and do NOT go Ready after the walk; their two items are "Parked".
+The brief, the prompt and #2759 stay as the record. The number block #2826–#2845 · L438–L439 · P159 was given
+out and is NOT given out again (#1494). A new plan starts with a new brief and a new ruling. (He also asked for
+"commands for the copy": the one line that finds and copies the picture `agent-chat-phone-looks.png` was given;
+it is not needed before a new plan.)
+
+## WALK #2761 (2026-12-24) — the train with `artbatch4` and `fixb9`, and `firstrow`, on ONE build (`work/firstrow` @ `a3f58a90`), Windows + Android: 11 P · 1 F (accepted) · 0 N/A · 4 Apple cards not done
+**WALK #2761** (2026-12-24, Damir's two pastes, 12:07 and 12:16 local; clock read 11:17 UTC; the sheets
+`docs/walk-firstrow.md` on `work/firstrow`, page https://claude.ai/artifact/6NpH1ci5qVQEson1j7kfKk, and
+`docs/walk-fixb9.md` on `work/fixb9`, page https://claude.ai/artifact/KhjbdM59yvTN9ybCRaLJvi). The ONE build is the
+card S-BUILD of the firstrow page; the two build cards of the train page were left out by the plan ("not marked").
+- **The firstrow page, 4 P:** S-BUILD · W-NEW · A-NEW · W-FAULT, each read in its log (the block of 11:08 UTC
+  above: the fault came on both devices and no row was written; the real failure gave ONE row).
+- **The train page, 7 P:** W-SENT · W-MEMBER · W-OLDER · A-SENT · A-APPEAR · A-MEMBER · A-OLDER (on his word; no
+  note, no log file on these cards).
+- **Fail, accepted, 1: W-APPEAR** (the two moves of Chat appearance in a wide, a low and a narrow window). His note,
+  word for word: "No the windows doesnt fill screen and theres no 2 columns just one. but this is low priority, so
+  we can keep it for after launch,." So on Windows the two-column layout did not show; the card's steps 1 to 5
+  need it. Mechanism NOT found by a first read (two columns need `data-desktop` and 720 px of content width; the
+  session saw them only in the test shell and wrote "Not tested: a real Windows window"). New item, mechanism
+  first, after the launch by his word: `n-20261224-chat-appearance-two-columns-never-show-on-windows`. What is NOT
+  walked on Windows by this fail: the pinned left column and its new height rule. The two moves themselves are
+  walked in one column on the A52s (A-APPEAR P); on Windows in one column his note names no fault.
+- **Not done, 4 (Apple):** I-NEW · I-ART4 · I-MEMBER · I-OLDER → the Apple sitting.
+- **Verified by the main chat:** the clone on `work/firstrow` @ `a3f58a90` · the Android build log: 0 Error(s) ·
+  the three logs of the firstrow cards · the CI of both pull requests at 11:17 UTC: the Windows compile, CodeQL
+  and the SBOM jobs success, "smoke + CSH + gates" still in progress, the two Apple compile jobs cancelled (no Mac
+  runner).
+- **Walk debt Windows + Android: 3 → 0.**
+- **The handoff count stays 40 firm until the merges** (the rule: merged AND walked). Forecast with its condition:
+  **35 at the merge of pull requests 54 and 55** (−5, each done_when read: the sent colour · the Chat appearance
+  moves, whose two-column part is after the launch by his word · the group member sheet · the 56 px jump · the
+  first row; each then owes only an Apple card), and **34 if the art train item
+  `n-20261216-ui-polish-html-css-direction` leaves with the merge** (its done_when is "not defined": his word or
+  a defined done_when first).
+- Mission Control (11:20 UTC): the `flag` of the five items; the `when` of the session docs `fixb9`, `firstrow`
+  and `artbatch4` (all stay "Walk owed" for Apple); the new item.
+
+## #2762 (2026-12-23) — COPIED WORD FOR WORD FROM claude/talk-rulings-2026-12-23.md, LINES 524 TO 537
+## #2762 (2026-12-24) — THE AGENT LOOK IS NOT PARKED: IT IS TACKLED IN BETWEEN, WITH A DESIGN ROUND FIRST (changes #2760)
+Damir in the main chat, 12:31 local (clock read 11:31 UTC): "heres also the agent kit message that we can tackle in
+between." (he pasted the order of 2026-12-23 again: "Prepare session agentlook from this file. I chose: test build
+now on its own branch, no merge before v0.9.30.") and: "remember the current image there demo is just exploration
+and we will decide how it looks and works."
+- **So #2760 ("parked") is changed, not deleted:** the agent look goes on in between the launch work, as a test
+  build on its own branch with no merge before v0.9.30 (#2759 (1) holds; two batches, #2759 (3), hold).
+- **The look and the behaviour of the brief are NOT decided** (variant B of the picture and the demo page are an
+  exploration). **First a design round with him** (the reverse interview: what an agent chat must show and do;
+  then a picks page on real screens of the merged base, as `artbatch3` did), **then the build prompt is written
+  again.** The prepared prompt `claude/session-agentlook-prompt.md` must not be started as it is: its section of
+  the look says "decided".
+- Mission Control (11:35 UTC): the sessions `agentlook` and `agentformat` → "Planned" with that `when` line; the
+  two items → "Check".
+
+## #2763 (2026-12-24) — THE APPLE WALK PAGE 2: THE FOUR FACTS FOR THE PAGE; THE SESSION `applewalk2` IS READY
+Damir in the main chat, one click round of four after the board (12:55 local; clock read 11:58 UTC before the
+bookings). The round's title was "The Apple walk page: four facts"; the board said "Then I write its prompt and
+give you one line to paste": his answers are the "go" (#1830).
+1. **"When is the Apple sitting (Mac and iPhone)?": a typed answer, word for word: "not sure".** Not chosen:
+   tonight · tomorrow · later, no date yet. Booked as: the page is made now for the merged base and works on any
+   day. Open by this answer: if the iPhone list batch can be in the same sitting (not asked again).
+2. **"Which iOS versions do the iPhones have?": "I look at the sitting".** The first card of each device asks for
+   the system version. The question of `webkitcheck` (question 1) stays open until the walk results.
+3. **"Do you have a bot room in which you may kick?": "Yes, I have one".** The kick and ban cards (SW-S5-KICK-M /
+   -I, item `m168`) are on the page. On his word; the room is not known to the main chat.
+4. **"Which Mac?": "The same Mac as 16 Dec".** The second macOS user "Spixi M8" and its folder can serve the
+   new-account cards (left there on 2026-12-16, by the record; not read again).
+- **The session:** prompt `claude/session-applewalk2-prompt.md`; lead Claude Opus 5.6; read-only on the repo; ONE
+  Artifact and three project docs; no number block; sub-agent target 0.4 million tokens (two readers at most).
+  Written after a read of the walk sheets in the tree `a3f58a90` on the PC (card ids and lines by `grep`;
+  `docs/walk-macfix2.md` has 39 cards). **The main chat's dials in the prompt (points for Damir):** three tabs
+  (PC first, Mac, iPhone) · each card has a tag "Counts for the launch" or "Record", and the launch cards come
+  first where the build order permits · the two cards of ruling 2754 carry the words "Launch condition" · the
+  proof cards P-TRAY-I and P-ALBUM-I are on the page again and end with a step that brings the recording to
+  `_transfer` (the iPhone list batch needs them) · P-TAB-M and the two clock cards are NOT on the page (after the
+  launch) · the iPhone leg of "your own account back" is not on the page (it needs Delete account).
+- **Checked at Ready (11:58 UTC):** walk debt Windows + Android 0, and cloud-only docs work is exempt · no session
+  of this project runs; the session touches no repo file · rulings 2754 and 2763 are quoted in the prompt · the
+  base `94209ed3` by `git ls-remote`; its CI: the Windows compile, CodeQL and SBOM success, "smoke + CSH + gates"
+  in progress.
+- Mission Control (11:58 UTC): the session doc `applewalk` is used again (name, goal, `prompt`, `file_areas`,
+  `when`, a note line) → "Ready". The start line was given to him.
+
+## #2764 (2026-12-24) — THE ROW BATCH `docsb7` IS READY; THREE ROWS OF THE MAIN CHAT ARE HELD OUT OF THE PUBLIC FILE
+Damir in the main chat, one click round of three (13:13 local; clock read 12:14 UTC before the bookings). The
+question said the thing first: the repo is public, and the rulings 2684, 2685 and 2686 are about a private note;
+they hold the name of the note file and a link to a private chat. His answer, typed, word for word: **"we go with
+A, but we will remove all these decisions and stuff when we merge this repo with official one on ixian platform."**
+Option A was "Hold them out (Recommended)": the other rows go in word for word; the three stay in the main chat's
+record; the file gets one line that says that three rows are held back; "Your answer starts the row batch". Not
+chosen: copy all rows · do not start the row batch.
+1. **The rows 2684, 2685 and 2686 do not go into `DECISIONS.md`.** They stay in the record of 2026-12-22 of the
+   main chat. One row of the session's own block says that three rows are held out, with no detail.
+2. **`docsb7` is Ready** (his answer is the "go", #1830): documents and the row tools only; the rows of the main
+   chat from 2605 to 2766 (39 rows, without the three), the readiness rows of WALK 2692, 2751 and 2761, "Where we
+   are now", one line in the pack on why the welcome and the format bar have no switch (the condition of 2754),
+   one line of the security gate document only if the walk rows say it plainly.
+3. **His words on the later merge with the official repository** are a fact for the strip session: the decision
+   records and the like are taken out then. No change of a rule today; booked on the strip item.
+- **The main chat's dials in the prompt (points for Damir):** lead Claude Opus 5.6 · the seven rows that are
+  `###` headings and row 2762 go in by their line ranges (the tool's form L; no new tool form) · the table rows
+  2801 to 2803 and 2811 to 2814 have four cells where the table head has five: listed, NOT changed · the new text
+  for the ask CORE-22 and the folder path in the walk sheet template are NOT in the batch (the first needs his
+  yes; the second is in many walk sheets and belongs to the strip) · a hit of the public-file screen (an e-mail,
+  a wallet address, a private chat link) holds that row out the same way, with a question.
+- Checked at Ready (12:15 UTC): walk debt Windows + Android 0; the batch changes no app file · the only running
+  session of this project is `applewalk2` (no repo file) · every ruling that the prompt names is on the base or
+  quoted in it · the base `94209ed3`; its CI: "smoke + CSH + gates" still in progress (the prompt says what the
+  session does with it).
+- Mission Control (12:15 UTC): the session doc `docsb7` and its item → "Ready". The start line was given to him.
+
 | 2771 | 2026-12-23 | **ARTBATCH4 — THE SENT BUBBLE IN DARK WITH 12 % LESS COLOUR (ruling 2753 (1), Damir 2026-12-23: "Build the ready values").** As built on the art branch; in force when Damir merges. OKLab chroma × 0.88, the same lightness and hue; `--surface-bubble-sent` = `--gradient-bubble-sent` on the seven dark canvases (dark Mist stands in two rules, the chat root and the tile: both). Measured on the built chat in Chromium, white text · meta ink · time and ticks as painted (0.7) · read tick · against the received bubble #1D2026: Mist #1C4A95 → #244B8D 8.15 · 7.20 · 4.44 · 6.44 · 1.92 — Iris #4B30B7 → #4A38AB 8.22 · 7.26 · 4.42 · 6.50 · 1.90 — Spixi #3A49B5 → #3D4DAA 7.07 · 6.25 · 3.94 · 5.59 · 2.21 — Meadow #136040 → #215E42 7.32 · 6.47 · 4.06 · 5.79 · 2.13 — Aurora #6931AC → #6639A2 7.52 · 6.65 · 4.12 · 5.95 · 2.08 — Dusk #A52564 → #9E3164 6.53 · 5.77 · 3.62 · 5.16 · 2.39 — Ocean #18729A → #2A7194 5.17 · 4.57 · 3.09 · 4.09 · 3.02. **The sent card** (the main chat's dial, a point for Damir): only Aurora #2D1F41 → #2C213E (edge 171, 146, 204) and Spixi #212543 → #222640 (edge 148, 157, 208) follow, because only these two followed the sent colour before; the cards of Mist, Iris, Meadow, Dusk and Ocean stay on the colour of #1644: a known difference. Not changed: the six colours that a user can pick, every light value, the received bubble, the grounds. This replaces the seven dark sent colours of #2633 (that row is not edited). | Ruling 2753 (1), quoted here; `tokens.css`; `pins-artbatch4/a-final` F1 | ✅ on the art branch (the walk is owed) |
 | 2772 | 2026-12-23 | **ARTBATCH4 — CHAT APPEARANCE: HIS TWO MOVES (ruling 2753 (4), Damir 2026-12-23: "we should group the bubble form and color with the text size, so its easier to see in preview, and keep the canvas and background grouped because they fit together").** As built on the art branch; in force when Damir merges. Card 1: Message text size, the preview, the size slider, Bubble colour, Bubble corners. Card 2: Canvas, Background (with no Canvas row: Background alone). Then Theme, then the list card. Two columns: card 1 is the pinned left column. **The height rule of the pinned column:** the preview is `clamp(264px, 100vh − 368px, 640px)` (was `clamp(420px, 64vh, 640px)`): 368 = the bar and the gap above the card (68), its label and three controls (284), 16 below; 264 = the four messages at 16 px text in English. Measured card / preview: 616 / 332 at 1280 × 700, 716 / 432 at 1280 × 800, whole in view in 14 languages. Under a window height of 632 px the column is not pinned and scrolls with the page. With bigger text than the preview holds, the newest message stays whole and the top is cut. Not changed: every string, label, id and aria link, every handler and what it commits, the two radio groups, `paint()`, the 236 px preview of one column. The nine findings of the main chat's review of this screen wait until after the launch. | Ruling 2753 (4), quoted here; `settings-screens.js` `createChatAppearance`, `settings-screens.css`; `pins-artbatch4/a-final` F2 to F4 | ✅ on the art branch (the walk is owed) |
-| 2773 | 2026-12-23 | **NO SWITCH FOR THE NEW WELCOME AND FOR THE FORMAT BAR ON A SELECTION (ruling 2754, Damir 2026-12-23: "No switch for both").** Both ship with no switch; there is no switch batch, and `work/artbatch4` is the ONE pull request of the art train. The reading that he ruled on: #1312 (1) asks a flag for each larger change, so that a "no" of the backend engineer is a flag off; #1478 adds no flag duty; these two changes are in the page only (no C#, no bridge verb, no new HTML sink, no network), the handover gate does not trigger, and the rest of the art has no switch. Condition: the iPhone cards of the welcome and of the format bar pass before the launch; the review pack says in one line why there is no switch (the row batch writes it). #2661, #2701 and #2724 say what a switch would need; they stay as they are. This changes point (b) of ruling 2693 (1). | Ruling 2754, quoted here | ✅ ruled |
+| 2773 | 2026-12-23 | **NO SWITCH FOR THE NEW WELCOME AND FOR THE FORMAT BAR ON A SELECTION (ruling 2754, Damir 2026-12-23: "No switch for both").** Both ship with no switch; there is no switch batch, and `work/artbatch4` is the ONE pull request of the art train. The reading that he ruled on: #1312 (1) asks a flag for each larger change, so that a "no" of the backend engineer is a flag off; #1478 adds no flag duty; these two changes are in the page only (no C#, no bridge verb, no new HTML sink, no network), the handover gate does not trigger, and the rest of the art has no switch. Condition: the iPhone cards of the welcome and of the format bar pass before the launch; the review pack says in one line why there is no switch (the row batch writes it). #2661, #2701 and #2724 say what a switch would need; they stay as they are. This changes point (b) of ruling 2693 (1). | Ruling 2754, quoted here | ✅ ruled → the clause of the ONE pull request changed by ruling 2757 (3): "The pull request of `work/artbatch4` alone is not opened"; it is the train branch `work/fixb9` (#2789) |
 | 2774 | 2026-12-23 | **ARTBATCH4 — THE PINS.** As built on the art branch; in force when Damir merges. New: `pins-artbatch4/a-final` (F1 the seven ruled sent colours, in the chat and on a Settings tile; F2 the bubble controls in the preview card, each with its label, live; F3 Canvas and Background in one card, the order of the cards; F4 the pinned column fits every window height from its limit up) with the runner `breaks.mjs` (23 breaks: 19 of the new rows, 4 of the older modules). Changed, values only: `photo1b/g-tokens` (seven sent colours, two cards with their edges), `s17/c-appearance` (the Auto colours), `s20g/c-n1` (the number in one sentence), one smoke row (#1066: dark Iris and its flat rule). Changed, the place: the two smoke rows that read the layout line, #774 and Session O ⑥ (the canvas card is still made only inside its guard; a card with nothing to show is not appended). Retired: none. No floor is lower. The limits of #345 do not rise: `index.html` 714.95 of 715 KB, `chat.html` 1,013.7 of 1,015. | #771, #802 | ✅ on the art branch (the walk is owed) |
 | 2786 | 2026-12-23 | **FIXB9 — A CONTACT IN A GROUP GETS NO REQUEST BUTTON, FROM ANY ROW (ruling 2609, quoted; it is not in this file).** As built on the branch; in force when Damir merges. Mechanism, run on the built page: C# sends a relation only with a received standard TEXT row (`SingleChatPage.xaml.cs`, the call of `contactRelationFor`); a photo, a file and a voice file carry none, the sheet took that as "not a contact" and offered "Send contact request". One tap showed "Request sent" although C# sends nothing to an existing contact (it shows "Already in your contacts"). Payment and app rows carry none either, but they open no sheet. Rule: the relation of the ROW first; a row with none takes the relation of the member list (`addContact`, fifth argument, which C# does send); then "not a contact". Both are checked against the closed vocabulary. Stays: the request for a member who is not a contact, the latch, the blind guard, kick and ban. **Limits:** the list is asked for one time per open and in groups only, so in a BOT room a photo row of a contact still offers the request (#619 keeps the list out of there); a contact that is made or removed while the chat is open shows at the next open. No switch (#1321: a hole closed on the page). | Ruling 2609, quoted here; `pins-fixb9/a-member-sheet` | ✅ on the train branch (the walk is owed) |
 | 2787 | 2026-12-23 | **FIXB9 — THE ROW YOU READ STAYS WHEN OLDER MESSAGES LOAD (rulings 2608 (2), 2755, quoted; they are not in this file).** As built on the branch; in force when Damir merges. Mechanism: `requestOlder` added the height of the loading row to a position that the engine's own scroll anchoring had already corrected. Now the first visible row is taken before the swap and put back by its RECTANGLE (`firstVisibleAnchor` / `restorePrependAnchor`, as the time-out path does); the anchor of a page in flight is kept. Measured on the built page in Chromium 159, the row in the middle of the view, the same at 412 × 915 and 1100 × 800, before → after: loading row −56 → 0 px · rows −56 → 0 · empty answer −56 → 0 · retry pill −56 → 0, its tap −68 → 0 · time-out −56 → 0, its tap −68 → 0 · old transport −56 while it loads → 0. At the very top: 0 → 0, the tap on the pill −12 → 0. With `overflow-anchor: none` (the behaviour of WebKit before iOS 27: Safari 27.0 release notes, item 171840378) 0 before and after. Unchanged: the 3 s deadline, `olderAnchor1`, the old transport, the pin at the end; no new listener, observer or timer. **WebKit was not run;** the iPhone card is the proof there. No switch (#1321). | Rulings 2608 (2), 2755, quoted here; `pins-fixb9/b-older-anchor` | ✅ on the train branch (the walk is owed) |
@@ -6195,6 +7017,11 @@ we need for the handover"**.
 | 2812 | 2026-12-23 | **FIRSTROW — THE RULE: NO NOTICE FOR A PACKET WITH ONE OF CORE'S OWN ONE-BYTE IDS.** As built on the branch; in force when Damir merges. It adds to #2449 and #2450 (both stay), by ruling 2756. `OpenFailRules.decide` has one more input, `coreOwnId(streamMessage.id)` = the header id is ONE byte (0 to 6 the add and the profile, 11 to 14 a bot room); the id is not encrypted. The new rows: `docs/contract-honesttick.md` § 1e. **Not changed:** every old cell for another id; nothing stored under the id; no receipt by the app; the `core-receipt` value; the words of the log line (it says `notice=0`); the switch `flagOpenFail`, OFF = the old path. **No race:** the input is read from the packet, not from the contact's keys. **Not taken: "no notice while this side has no keys"** (the first candidate of the prompt): a chat message that waited in the queue also goes out before keys2, and Core confirms up to about half of such packets, so the sender drops it: LOST in 26 and 30 of 60 runs. The prompt's reading that such a message is always sent again is wrong. That row is true, so it stays. **Not taken: the header type `info`:** a payment answer is `info` too (`SPayments.cs:455`, `:514`). Side effect, wanted by the ruling: a nickname or picture packet that fails because the keys differ writes no row either; the next chat message does. The nickname itself can be dropped by the same receipt (then the contact shows its address or its old name until the next change): Core's, `core-asks.md` OPENFAIL-6. Known, still a row: a file, a reaction, a read mark or the ask for protocols that comes before the keys (16-byte ids). App C# +1 code line. | 🟡 in force at the merge |
 | 2813 | 2026-12-23 | **FIRSTROW — THE TESTS AND THE PINS.** CSH 1336 → 1339: `OpenFailRulesTests` holds the whole old grid with the new input false, and over the grid the new input changes only the notice of the two contact cells; the switch OFF grid runs over it too. New `pins-firstrow/a-rule` (4 rows: the value that the glue hands over; the rule text; the notice expression evaluated over 40 cells; Core's one-byte ids) and `breaks-a` (7 breaks, each red for its own reason). `pins-honesttick/b-cs`: b2 and b3 follow the one new argument (`OF_SHA` made again); the packet's id may be read in that one place only. In `breaks-b` two finds follow the text and six csh breaks name a new test too. | ✅ |
 | 2814 | 2026-12-23 | **FIRSTROW — THE BRANCH HOLDS THE TRAIN; ONE BUILD SERVES BOTH WALKS.** `work/firstrow` = `work/artbatch4` @ `8308296e` + the base @ `ea7f12e3` + the batch + the train `work/fixb9` @ `12efd83c` (merge `8e85cd7c`; ruling 2757, and ruling 2758, Damir 2026-12-23: one low-risk build session beside two unwalked batches, "The first-row fix, proof inside"; conflicts in four record files only, both sides kept in number order, no code conflict). Its pull request is a second one after the train's (#2789 stays): Damir opens it early, because its CI is the first build of `OpenFail.cs` by the app's own project. The walk uses a new throw-away account, not his two test accounts (the prompt's way): the cards of `fixb9` need a group that the two share, and a contact in a shared group cannot be removed without leaving the group. | 🟡 in force at the merge |
+| 2846 | 2026-12-24 | **THE MAIN CHAT'S 33 ROWS FROM #2605 TO #2764 STAND IN THIS FILE WORD FOR WORD (rulings 2541 (2), 2764).** Manifest `scripts/docs/main-chat-rows-2026-12-24.json`, three runs: form H 23 (`## #n`), W 3 (`## WALK #n`: 2692, 2751, 2761), L 7. The ranges of form L, each checked against its record: in `talk-rulings-2026-12-22-c.md` 2695 = 32 to 45 · 2696 = 101 to 121 · 2697 = 151 to 169 · 2698 = 360 to 382 · 2699 = 392 to 408; in `talk-rulings-2026-12-23.md` 2760 = 421 to 427 · 2762 = 524 to 537 (the date in a made heading is the date of the doc; these two rows are of 2026-12-24). The session's own inventory (a script over the docs) equals the prompt's: 39 rows. **Three rows of the main chat (2684 to 2686) are held out of this file by ruling 2764; they stand in the main chat's record.** Six more (2610, 2683, 2688, 2700, 2765, 2766) are held out by the public-file screen of the prompt, with a question to Damir; the reason of each is in the session's report, not here. The checker got two small changes: `heldOut` (the folder check does not ask for these rows, and one that stands here is a miss), and a made heading may stand right over a first source line that is a heading of the same number (2762). The four older manifests print what they printed (2026-11-22 with its one old miss, #1741). Not copied: the evidence section after WALK #2603 (the 2026-12-22 manifest holds #2604 right after #2603, so a second block has no place there; its result: the readiness row WK-APPLOCKOFF); the log lines of "the block of 11:08 UTC above" that WALK #2761 names (its result: the readiness row WK-FIRSTROW). Not in the batch: numbers above 2766. | rulings 2541 (2), 2764; the checker with `--base 94209ed3 --own 2846-2855` | ✅ done · 🟡 the six rows: Damir's answer |
+| 2847 | 2026-12-24 | **TEN STATUS CELLS OF TABLE ROWS SAY WHAT THE COPIED RULINGS SAY ABOUT THEM (old text kept, 215).** #1517 and #1626 (ruling 2697) · #2271 and #2742 (ruling 2699) · #2663 and #2664 (rulings 2682, 2694 (1)) · #2703 (ruling 2694 (1)) · #2722 and #2725 (ruling 2753) · #2773 (ruling 2757 (3)). The rule is the one of #2653. Not changed: heading rows; #1312, #1472 and #1478 (rulings 2754 and 2758 are a reading and an exception, they do not say what the cell must say); #2661, #2701 and #2724 (they say what a switch would need; #2773 says that there is none); a cell that says "walk owed" or "in force at the merge" is the state at its delivery. The list: the handoff § 3. | the rulings named in each cell | ✅ done |
+| 2848 | 2026-12-24 | **THE READINESS ROWS OF WALK 2692, 2751 AND 2761, "WHERE WE ARE NOW", TWO PLACES OF THE PACK.** `docs/release-readiness.md`: WK-ARTBUILD says walked; new rows WK-ARTBATCH3, WK-ARTBATCH4, WK-FIXB9, WK-FIRSTROW with the marks that stand on Damir's word, the two fails that he accepted, the two gate cards that are not evidence and what is owed; the `winstore` line points to them. `docs/be-review-pack/00-start-here.md` § 3: one note, why the new welcome and the format bar ship with no switch (the condition of ruling 2754). `docs/be-review-pack/README.md`: `core-asks.md` 5 → 13 minutes by its own rate (42 lines = 5 minutes when the 5 was written; 110 lines now), and +8 in the total; `00-start-here.md` had the +8 already (#2741). | WALK 2692, 2751, 2761; ruling 2754 | ✅ done |
+| 2849 | 2026-12-24 | **THE GATE LINE "THE FIRST START WITH `WinStoreFolder` ON" (session `winstore`, `docs/security-handover-gate.md`) IS NOT CHANGED: IT STAYS OPEN.** Batch `mediagate` is merged, and the walk rows name the case: WALK #2173 `mediagate` W-3 and W-4 P (the first chat open on the empty store), WALK #2344 W-EMPTY P (the Settings row shows Off on an empty store). All three marks stand on Damir's word; WALK #2344 says that no look step was checked from a file, and in WALK #2173 the note with the start values (T4-OFF) is empty. The logs prove the switches and the order of the starts, not what the chat showed. The order of this batch closes the line only on more than a word. The count "OPEN **6**" is of launch routes and names the media gate apart from them ("the remote-media gate ⛔ until `mediagate`"): it does not move either. | WALK 2173, 2344; #2168; the handoff § 2 | 🟡 Damir's answer |
+| 2850 | 2026-12-24 | **DOCS BATCH 7 — THE REVIEW: CLEAN AT ROUND 4 (fresh read-only readers: two, two, six, six; rounds 3 and 4 over the whole work by rulings 2768 and 2769, Damir 2026-12-24, not in this file).** Round 1 found the one MAJOR, a copied row that must not be public yet; it and three more are held out (#2846). Rounds 3 and 4: 0 MAJOR, 18 and 10 MINOR, none in the checker's logic, each fixed or recorded. The text corrections after round 4 have no reader; the checker and the manifest are what round 4 read. 17 deliberate breaks of the checker, all killed. | `docs/review-brief-docsb7.md` § 3 | ✅ done |
 | 2901 | 2026-12-24 | **AG1 — THE VERB, THE VALUE, THE SWITCH.** New verb `ixian:agentchat:on|off` (exact, no address: it means the contact of the page that sent it), taken by the chat page and the chat info page. Two preferences per contact, stored only when true: `agentchat.<address>` (shown as an agent chat) and `agentasked.<address>` (the question was answered; the switch by hand counts as an answer). They leave where the favourite leaves (four places) and with the account wipe. New push `setAgentChat` (two shapes, on the two pages); `addChat` has a 15th argument only for an agent chat. Switch `AgentLook` (`flagAgentLook`, default ON): OFF sends nothing, refuses the verb, does not read the stored values and leaves them. Packet P161. | rulings 2770 (1), 2859; #1312, #1478 | 🟡 in force at the merge |
 | 2902 | 2026-12-24 | **AG1 — THE CLAIM `spixi.agent.1` AND WHO CAN BE AN AGENT CHAT.** The word stands in the contact's own protocol answer (`Friend.supportedProtocols`); the app never lists it for itself. It is the contact's word: it opens ONE question and gives no right, no other message path and no trust. Only an approved contact of the type Normal that is not a bot can be an agent chat; a group and a bot room never, whatever they send. The switch in the chat info stands for every such contact, also with no claim, because an agent of today does not send the word (the main chat's reading of ruling 2770 (1); an open point). | ruling 2770 (1) | 🟡 in force at the merge |
 | 2903 | 2026-12-24 | **AG1 — THE LOOK OF AN AGENT CHAT: SOFT BUBBLES, NO PATTERN.** A new row beside the older look rows of the chat; they stay for every other chat. Only with `data-agent-chat` on the chat page's root: a received TEXT message is a soft bubble from edge to edge (ground `--surface-agent-answer`: light = `--surface-neutral-01`, dark = `--surface-neutral-02`; radius 20, no shadow, text on 24 px lines, at most 720 px); no background pattern (the stored choice does not change). The user's own messages, payment, file, media, voice, call and app cards and a lone emoji keep today's look. Body text 17.65 : 1 light and 14.36 : 1 dark on all seven canvases. | picks `look d`, `p01 d` (ruling 2860) and his words of 17:13 UTC | 🟡 in force at the merge |

@@ -1,0 +1,327 @@
+{
+ "about": "The main chat's rows of 2026-12-22 to 2026-12-24 that were not in DECISIONS.md (33 rows from #2605 to #2764, three runs), inserted word for word (session docsb7, DECISIONS 2846; rulings 2541 (2) and 2764). The forms are those of main-chat-rows-2026-12-22.json: H (no third field) 23, W 3, L 7, T none. The `date` of a form L row is the date in the name of its doc, as the checker asks; the row's own date stands in its first source line (2760 and 2762 are a day later). 2762 is form L because its block in the doc goes on with two note sections; its first source line is a heading \"## #2762\", so that heading stands right under the made one. heldOut = rows of these docs that are NOT copied: 2684, 2685 and 2686 by ruling 2764; 2610, 2683, 2688, 2700, 2765 and 2766 by the public-file screen of the session's prompt, with a question to Damir. cells = the status cells of older table rows, extended by ' → <text>' (old text kept, 215), as the words of the named ruling say (DECISIONS 2847). statusLines = none.",
+ "runs": [
+  {
+   "first": 2605,
+   "rows": [
+    [
+     2605,
+     "talk-rulings-2026-12-22.md"
+    ],
+    [
+     2606,
+     "talk-rulings-2026-12-22.md"
+    ],
+    [
+     2607,
+     "talk-rulings-2026-12-22.md"
+    ],
+    [
+     2608,
+     "talk-rulings-2026-12-22.md"
+    ],
+    [
+     2609,
+     "talk-rulings-2026-12-22.md"
+    ]
+   ]
+  },
+  {
+   "first": 2681,
+   "rows": [
+    [
+     2681,
+     "talk-rulings-2026-12-22.md"
+    ],
+    [
+     2682,
+     "talk-rulings-2026-12-22.md"
+    ],
+    [
+     2687,
+     "talk-rulings-2026-12-22-b.md"
+    ],
+    [
+     2689,
+     "talk-rulings-2026-12-22-b.md"
+    ],
+    [
+     2690,
+     "talk-rulings-2026-12-22-b.md"
+    ],
+    [
+     2691,
+     "talk-rulings-2026-12-22-b.md"
+    ],
+    [
+     2692,
+     "talk-rulings-2026-12-22-b.md",
+     {
+      "form": "W"
+     }
+    ],
+    [
+     2693,
+     "talk-rulings-2026-12-22-b.md"
+    ],
+    [
+     2694,
+     "talk-rulings-2026-12-22-b.md"
+    ],
+    [
+     2695,
+     "talk-rulings-2026-12-22-c.md",
+     {
+      "form": "L",
+      "date": "2026-12-22",
+      "from": 32,
+      "to": 45
+     }
+    ],
+    [
+     2696,
+     "talk-rulings-2026-12-22-c.md",
+     {
+      "form": "L",
+      "date": "2026-12-22",
+      "from": 101,
+      "to": 121
+     }
+    ],
+    [
+     2697,
+     "talk-rulings-2026-12-22-c.md",
+     {
+      "form": "L",
+      "date": "2026-12-22",
+      "from": 151,
+      "to": 169
+     }
+    ],
+    [
+     2698,
+     "talk-rulings-2026-12-22-c.md",
+     {
+      "form": "L",
+      "date": "2026-12-22",
+      "from": 360,
+      "to": 382
+     }
+    ],
+    [
+     2699,
+     "talk-rulings-2026-12-22-c.md",
+     {
+      "form": "L",
+      "date": "2026-12-22",
+      "from": 392,
+      "to": 408
+     }
+    ]
+   ]
+  },
+  {
+   "first": 2751,
+   "rows": [
+    [
+     2751,
+     "talk-rulings-2026-12-23.md",
+     {
+      "form": "W"
+     }
+    ],
+    [
+     2752,
+     "talk-rulings-2026-12-23.md"
+    ],
+    [
+     2753,
+     "talk-rulings-2026-12-23.md"
+    ],
+    [
+     2754,
+     "talk-rulings-2026-12-23.md"
+    ],
+    [
+     2755,
+     "talk-rulings-2026-12-23.md"
+    ],
+    [
+     2756,
+     "talk-rulings-2026-12-23.md"
+    ],
+    [
+     2757,
+     "talk-rulings-2026-12-23.md"
+    ],
+    [
+     2758,
+     "talk-rulings-2026-12-23.md"
+    ],
+    [
+     2759,
+     "talk-rulings-2026-12-23.md"
+    ],
+    [
+     2760,
+     "talk-rulings-2026-12-23.md",
+     {
+      "form": "L",
+      "date": "2026-12-23",
+      "from": 421,
+      "to": 427
+     }
+    ],
+    [
+     2761,
+     "talk-rulings-2026-12-23.md",
+     {
+      "form": "W"
+     }
+    ],
+    [
+     2762,
+     "talk-rulings-2026-12-23.md",
+     {
+      "form": "L",
+      "date": "2026-12-23",
+      "from": 524,
+      "to": 537
+     }
+    ],
+    [
+     2763,
+     "talk-rulings-2026-12-24.md"
+    ],
+    [
+     2764,
+     "talk-rulings-2026-12-24.md"
+    ]
+   ]
+  }
+ ],
+ "heldOut": [
+  2610,
+  2683,
+  2684,
+  2685,
+  2686,
+  2688,
+  2700,
+  2765,
+  2766
+ ],
+ "cells": [
+  {
+   "row": 1517,
+   "add": "the cold start: ruling 2697 (1) (Damir 2026-12-22) \"Ship with the miss\", its budget stays as a target of the first update (v1.0.x); the chat open was over its budget too (158 ms against 120): ruling 2697 (2) \"Measure the pair first\", his word on the result is owed"
+  },
+  {
+   "row": 1626,
+   "add": "ruling 2697 (1) (Damir 2026-12-22): \"Ship with the miss\", 2,595 ms against 2,400 to the chats on the screen; the budget stays as a target of the first update (v1.0.x)"
+  },
+  {
+   "row": 2271,
+   "add": "OPEN again by ruling 2699 (Damir 2026-12-22): W-8 and W-9 once more with screenshots, \"Then the row closes with that evidence\"; tried in WALK 2751, not accepted, parked"
+  },
+  {
+   "row": 2663,
+   "add": "point (4): ruling 2682 (1) \"Batch 2 drafts the 13\", then ruling 2694 (1) writes the title again (Damir 2026-12-22); as built: #2723"
+  },
+  {
+   "row": 2664,
+   "add": "the two stars: ruling 2682 (2) \"Take them out\" (Damir 2026-12-22); as built: #2704"
+  },
+  {
+   "row": 2703,
+   "add": "the title of slide 2 \"changes again\" (ruling 2694 (1), Damir 2026-12-22); as built: #2723"
+  },
+  {
+   "row": 2722,
+   "add": "the three places: ruling 2753 (3) (Damir 2026-12-23) \"they are good for now\"; no pictures were compared"
+  },
+  {
+   "row": 2725,
+   "add": "the two notes: ruling 2753 (Damir 2026-12-23): (1) \"Build the ready values\", as built: #2771; (2) \"Flat stays\""
+  },
+  {
+   "row": 2742,
+   "add": "answered by ruling 2699 (Damir 2026-12-22): W-8 and W-9 once more with screenshots, then it closes; tried in WALK 2751, not accepted, parked: it stays OPEN"
+  },
+  {
+   "row": 2773,
+   "add": "the clause of the ONE pull request changed by ruling 2757 (3): \"The pull request of `work/artbatch4` alone is not opened\"; it is the train branch `work/fixb9` (#2789)"
+  }
+ ],
+ "statusLines": [],
+ "lines": {
+  "2605": 30,
+  "2606": 32,
+  "2607": 25,
+  "2608": 24,
+  "2609": 38,
+  "2681": 19,
+  "2682": 27,
+  "2687": 19,
+  "2689": 22,
+  "2690": 29,
+  "2691": 14,
+  "2692": 39,
+  "2693": 24,
+  "2694": 21,
+  "2695": 14,
+  "2696": 21,
+  "2697": 19,
+  "2698": 23,
+  "2699": 17,
+  "2751": 36,
+  "2752": 6,
+  "2753": 22,
+  "2754": 19,
+  "2755": 26,
+  "2756": 26,
+  "2757": 25,
+  "2758": 24,
+  "2759": 32,
+  "2760": 7,
+  "2761": 31,
+  "2762": 14,
+  "2763": 28,
+  "2764": 27
+ },
+ "sha256": {
+  "2605": "fec7c693302dcab82db1fe7c5958ed41affd5ed4c3e7f772ee602581935faeb7",
+  "2606": "93f51429e276858665482b2b5233d894abe65618431a45c2aa162323f828a8dc",
+  "2607": "bb36c2498c3a1473ff38cec16420195d8f0b7c004ea13fa1f55cc0d8b02e90e7",
+  "2608": "bc5e6b30c9c69247c1fbf9df6916a6f5d80ea4abbd87d0dab579af5a8631a714",
+  "2609": "d758310b2b8ef77a354d2b393e56543ec55d40ffb4d0ae30849bad66c31ff9e7",
+  "2681": "26522ac79f7787f4e4ed4060f4eee95df3283bd1512ff7b92fcba8f7291e8f83",
+  "2682": "27856470cb0d76748eba6adb9f7cb2ff080c7351be3911eed9a728670fd75ce3",
+  "2687": "35837efc037330b7fbad65e9c251666e46b5c18a24af389d6016226fdbbc83f1",
+  "2689": "1c1cfa7260ad3cdf0f496bd6c700d09684380a7b5d155fd46eab2015efc9b5bc",
+  "2690": "15299649d96b4a89b421154b0faf82aa4e9e128093639c1f3ec5d3fe8b221444",
+  "2691": "a75dba24c479cab217261818138901dd0153193393aebe93d3ea27e9e63fb94e",
+  "2692": "1922e795d01cd2863c1b42435aca533746e7c688a9df54918c130885d34b39f9",
+  "2693": "2462d60e0c8900a61d485dcff77f1b4f71d19ef2ec14cf2128697d4cd76573cc",
+  "2694": "4f99e0bd0ebf0f7d82dc6d767f753a1ec89c80c3b08c19ecbc74fe46c9283534",
+  "2695": "996b2251780354f8e573dd074214e05a8f2132c72cd879717a036de1cc9e6243",
+  "2696": "f34102181b3fe7ed7c04ada13d08ec723d7228b7cfa2b4394764af02ae694bb3",
+  "2697": "fefe9a56763c2a5255b5eb557c17609f16595dc38fecdd8e32200ab7bfea327b",
+  "2698": "9a2ea826cc0fd6fefc345446e8c6cb2d619a3f05b5de94f508c236734ffc2df3",
+  "2699": "289d58befbc2c560b6a5fb31ca0d5c6297c28f76d203b5df1386447526367563",
+  "2751": "b35de8215eb8ca5ec9bef4f78db1df6467d9dcd9bc09789e4e08e3a11cd63105",
+  "2752": "0d5bb7c7b5ff13330386d20f0b6503ddb527da7aa204d64b2b5c6a587fc873a7",
+  "2753": "1821afad0df234527432f86fc8131338a283aace196d5e56b31cfa42be7acfe1",
+  "2754": "56b4f2514328cf12a990c023b666bd2793e6e774aa823c1718a80547fe9c84bf",
+  "2755": "32b4b73f773b7ad28719ebb7546611e75b0b752e70bb13f414b982cfeba185e3",
+  "2756": "854a497d853be78e37ae8cd3130a6175dff5b3edf48abe8dfbe241a16fa257d7",
+  "2757": "2e96803fdc6f9a9055c6937cc4d19ff69a5694ec9179c5336d03123e9ecb7ca1",
+  "2758": "de58c2acecffbbd1bf89d60584ccfae576c375d1dd1b9f1d6cd72e7ec19cefa3",
+  "2759": "c49e38066bffc5cf84f96989c428707331264ad2e467ec8e1d4da092eb9d82f1",
+  "2760": "cd64e1f23c081de6391245537f68ba34eb84cf8c59be6a132f779ca9fbe9c299",
+  "2761": "85fd50629063f24e2d6880d9c75dbf92bc2448174ec4b78d595cfc5eac39eaab",
+  "2762": "7f86ed4722da0bd896ea8ea7d28531c86299a8eb9754d7828f2ff515e066a4f7",
+  "2763": "252b86a8c8849f4911027c9b2a3512fd4d6677171b6b100f14e8c7d655446d68",
+  "2764": "83b258588af21a8179116c8b0f38e7056e57b3edcf44d646f966f0d4a254d123"
+ }
+}

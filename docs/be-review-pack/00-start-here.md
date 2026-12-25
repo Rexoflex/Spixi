@@ -37,6 +37,10 @@ Words used: S16 / S17 = our build sessions 16 and 17 (commits `e2e84629`, `052aa
 - **`Spixi.pdb`: please check the store zip.** The Windows zip of our test build holds the file (525 entries, 1 `.pdb`; WALK #2560), so a stack trace names the path of the build machine. You make or check the release build: decide if the store zip carries it.
 - **Back to the legacy app = the password one time.** A user who updates over the legacy app and then starts the legacy app again must type the password one time. A support answer, not a fault (WALK #2560, run C).
 
+**One note (added 2026-12-24, ruling 2754): the new welcome and the format bar on a text selection ship with NO switch.**
+- Why, although DECISIONS #1312 (1) asks a flag for each larger change so that your "no" is a flag off: both are page-only (no C#, no bridge verb, no new HTML sink, no network), the security handover gate does not trigger, the rest of the new look has no switch, and a switch here would add C# and two packets.
+- What this costs: a fault of the welcome or the format bar after the launch has no "off"; the fix is a new build. Condition: the iPhone walk cards of both (I-WELCOME, I-FORMAT) pass before the launch; they are not walked yet.
+
 ## 4 · What changed, in numbers (`0e85a4b8` → `052aac6b`)
 | | Count |
 |---|---|

@@ -73,10 +73,10 @@ Rework of the Spixi MAUI app's WebView frontend: 29 HTML pages → 9 flow shells
 
 ## Where we are now (≤ 10 bullets of ≤ 200 characters; replace, never append; old text → `docs/status-log.md`)
 - Base: `redesign/frontend` @ `94209ed3` (pull request 55): smoke 8415 · CSH 1339 · app C# code lines 65,833 · switches 67.
-- Walk owed, not merged: `work/ag1` (#2901–#2908), `work/revfix1`.
-- Apple, owed: `imgurl`, `fixb6`, `imgurlfix`, `train3`, `mediagate`, `mediagate2`, `memlean`, `train4`; I-DEV of `s1devscreen`; I-NEW of `applockoff`; kick and ban; P-EXIF.
+- Walk owed, not merged: `work/ag1` (`docs/contract-ag1.md`), `work/revfix1`.
+- Merged: `toolsgate` (53), the art train with `fixb9` (54), `firstrow` (55). The new welcome and the format bar: no switch; I-WELCOME and I-FORMAT must pass before the launch (ruling 2754).
+- Apple, owed: the art train, `artbatch3`, `artbatch4`, `fixb9`, `firstrow`; `macfix2` (39 cards); older: status log, `docsb7`.
 - ★ Size rule, every batch: `node scripts/size-check.mjs --base origin/redesign/frontend --head HEAD` must PASS.
-- The Mac ships in v0.9.30 (#1464). Merged, Mac walk owed: `macfix2` (share, password store, Scan QR). Tab: after the launch.
-- Last (`docs/handoff-2026-12-…`): `citools` (50) `21-citools` · `docsb6` (52) `22-docsb6` · `23-toolsgate` (gate cards: first run owed).
-- The main chat's rows up to 2604 are in `DECISIONS.md`.
-- Agent mode: `docs/contract-ag1.md`, `src/styles/agent.css`.
+- The Mac ships in v0.9.30 (#1464). Tab: after the launch.
+- Last (`docs/handoff-2026-12-…`): `23-toolsgate` (gate cards: first run owed) · `23-fixb9` · `24-docsb7` · `24-ag1`.
+- The main chat's rows up to 2766 are in `DECISIONS.md`, nine held out (#2846).

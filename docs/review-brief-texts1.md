@@ -17,6 +17,9 @@ Core and page code are out of the scope.
 
 ## 3 · Verdict
 VERDICT
+| Round | Readers | Result |
+|---|---|---|
+| 1 | the texts against the app · the diff, the pins, the records | 0 MAJOR, 4 MINOR, 2 NIT · 0 MAJOR, 5 MINOR, 4 NIT; fixed, two NITs recorded in the handoff § 2 (the Japanese "kick", the Lithuanian "request") |
 
 Before the review: one writer for each of the 13 languages, then a second, fresh reader for each, who saw only the English and the new text (378 "same meaning", 7 "no").
 Six of the 7 got a corrected text and went to a fresh reader: "same meaning". The seventh is the Lithuanian word for a tip: the reader said "right if the app's tip

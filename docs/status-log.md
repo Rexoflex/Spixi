@@ -902,3 +902,4 @@ Built from Damir's rulings #1629, #1630, #1633, #1639 (WALK #1631) and #1614; le
   The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word:
   > - Merged: `toolsgate` (53), the art train with `fixb9` (54), `firstrow` (55). The new welcome and the format bar: no switch; I-WELCOME and I-FORMAT must pass before the launch (ruling 2754).
   > - Train: review fixes, chain B starts at `work/revfix1` (#2876).
+  In the line "Base" only the head changed: `94209ed3` (pull request 55) is `ba5f58ea` (pull request 56); the numbers stay.

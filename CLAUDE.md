@@ -72,7 +72,7 @@ Rework of the Spixi MAUI app's WebView frontend: 29 HTML pages → 9 flow shells
 - Strings via a per-shell `window.SL` dictionary; config via `window.SPIXI_ENV` (ARCHITECTURE.md §7).
 
 ## Where we are now (≤ 10 bullets of ≤ 200 characters; replace, never append; old text → `docs/status-log.md`)
-- Base: `redesign/frontend` @ `94209ed3` (pull request 55): smoke 8415 · CSH 1339 · app C# code lines 65,833 · switches 67.
+- Base: `redesign/frontend` @ `ba5f58ea` (pull request 56): smoke 8415 · CSH 1339 · app C# code lines 65,833 · switches 67.
 - Walk debt Windows + Android: 0 (WALK 2761).
 - Merged: 53 to 56. The new welcome and the format bar: no switch; I-WELCOME and I-FORMAT must pass before the launch (ruling 2754).
 - Apple, owed: the art train, `artbatch3`, `artbatch4`, `fixb9`, `firstrow`; `macfix2` (39 cards); older: status log, `docsb7`.

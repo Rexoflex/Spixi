@@ -16,11 +16,14 @@ No English text changes · the open texts of #2923 are listed, not changed · 19
 Core and page code are out of the scope.
 
 ## 3 · Verdict
-VERDICT
+**CLEAN at round 3** (2026-12-25; 0 MAJOR in every round, every MINOR fixed; `docs/process.md`, the loop, step 7). No app text changed after the first commit of the
+texts, no pin code after round 1. After round 3 changed only words of the walk sheet, one hash in `CLAUDE.md`, the smoke sum and this verdict: no reader saw these.
+
 | Round | Readers | Result |
 |---|---|---|
 | 1 | the texts against the app · the diff, the pins, the records | 0 MAJOR, 4 MINOR, 2 NIT · 0 MAJOR, 5 MINOR, 4 NIT; fixed, two NITs recorded in the handoff § 2 (the Japanese "kick", the Lithuanian "request") |
 | 2 | the same scopes, fresh | 0 MAJOR, 1 MINOR, 1 NIT (the backup window of the walk) · 0 MAJOR, 0 MINOR, 2 NIT; all fixed |
+| 3 | the same scopes, fresh | 0 MAJOR, 1 MINOR · 0 MAJOR, the same MINOR, 1 NIT: the walk sheet did not name the window about the AI translation that opens after a language is chosen; `CLAUDE.md` named the older base. Both fixed |
 
 Before the review: one writer for each of the 13 languages, then a second, fresh reader for each, who saw only the English and the new text (378 "same meaning", 7 "no").
 Six of the 7 got a corrected text and went to a fresh reader: "same meaning". The seventh is the Lithuanian word for a tip: the reader said "right if the app's tip

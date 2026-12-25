@@ -157,7 +157,7 @@ const APP_F = 'Spixi/App.xaml.cs', LOCK_F = 'Spixi/Pages/Launch/LockPage.xaml.cs
 
 /* FROZEN from the base 462ba3e4: `git show 462ba3e4:<path> | sha256sum` (the exact bytes) */
 const BASE = {
-  app: '1e1245f3c4a683747a8ee766863ee5beb313ac70b438978be9487a1a931e6ed5',    // Spixi/App.xaml.cs
+  app: '154951eb22431e1158455db6581ccd3eae6b6187bb0e5f6063355a63262850c9',    // Spixi/App.xaml.cs, re-based by revfix2 after a look at `git diff ba5f58ea -- Spixi/App.xaml.cs` (5 code lines: the idle and the resume caller go through showAppLock, `if (relockIfLost()) return;` after the resume lock, the sweep ends with syncKeyCover, the failed show resets its stamp; pins-revfix2/a-cs c6, c9 hold them); previous: 1e1245f3c4a683747a8ee766863ee5beb313ac70b438978be9487a1a931e6ed5
   lock: '20e6d1f3cfe24a53bf361b37b8ec175301ebfd0c782d0504941100703b89a1e5',   // Spixi/Pages/Launch/LockPage.xaml.cs
   flags: '285e8fabf1746cc9d1eb1da18b2dfd83acc11e0c552f97d23032d1aaa568c6a3',  // applockoff re-base (ruling 2558), after `git diff e8b9ac15 -- Spixi/Utils/SpixiFlags.cs`: 8 lines added, 7 removed, all in place, no #if = the App lock switch only (its key comment, its property comment, its local `da = 0`, its read `Get(DefaultAppLockOnKey, 0)`, its compute `DefaultsRules.appLockSwitch(dev, da)`) and the catch comment; was 1ffff5a1e642…; rule unchanged. Before it: Spixi/Utils/SpixiFlags.cs — fixb7 re-base (item 3; `git diff 0152059d -- Spixi/Utils/SpixiFlags.cs` read: `PushRowFlags.read();` in init after `AddAgainFlags.read();`, NetPauseFlags.rowAbsent + its comment name flagPushRow, the PushRowFlags class at the end; the LockbFlags block untouched; was 1d1ba11efbc3…); rule unchanged
 };

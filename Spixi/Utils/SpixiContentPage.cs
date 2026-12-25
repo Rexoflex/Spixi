@@ -1321,8 +1321,8 @@ namespace SPIXI
                     grid.Children.Add(view);
                     privacyShields.Add((grid, view));
                 }
-
                 armPrivacyShieldSafety();
+                if (expectingLock) syncKeyCover();   // a cover that waits for a lock stops the keys too
             }
             catch (Exception ex)
             {
@@ -1331,9 +1331,7 @@ namespace SPIXI
             }
         }
 
-        /* Belt: a shield can never outlive a failed lock present and strand the app
-         * behind an opaque view with no way in. onLockPresentFailed leaves the user
-         * UNLOCKED, so failing closed here would be failing dead. */
+        /* Belt: a shield never outlives its reason and strands an UNLOCKED app behind an opaque view. */
         private static void armPrivacyShieldSafety()
         {
             int gen = ++privacyShieldGeneration;
@@ -1341,14 +1339,10 @@ namespace SPIXI
             {
                 MainThread.BeginInvokeOnMainThread(() =>
                 {
-                    if (gen != privacyShieldGeneration)
-                    {
-                        return;   // stale arm — the live shield is not ours to drop
-                    }
-                    if (privacyShields.Count == 0)
-                    {
-                        return;
-                    }
+                    if (gen != privacyShieldGeneration) return;   // stale arm — the live shield is not ours to drop
+                    if (privacyShields.Count == 0) return;
+                    // Never while the app counts as locked: the cover stays, the app tries to show the lock again (holdLockCover), and this looks again.
+                    if ((Application.Current as App)?.holdLockCover() == true) { armPrivacyShieldSafety(); return; }
                     /* The OnSleep shield sits there for the whole background, so this
                      * fires on every ordinary app switch longer than 8 s. Only the
                      * FOREGROUND case means "the lock never presented" — say so honestly
@@ -1460,6 +1454,7 @@ namespace SPIXI
                     }
                     putBack = true;
                 }
+                syncKeyCover();   // uncovered: a lock shown in place takes the focus, or the page gets it back
                 /* ★ #46 loop MINOR m5 on #507: ARM A BELT FOR THE PUT-BACK. hidePrivacyShield
                  * bumped privacyShieldGeneration on entry, which killed the 8 s release that
                  * was watching this cover. Without a fresh arm the re-added entry sits in the
@@ -1545,7 +1540,7 @@ namespace SPIXI
                 {
                     return false;
                 }
-                if (modalOverlayOp != null)
+                if (lockCoverWaits() || modalOverlayOp != null)
                 {
                     return false;   // #230 fail-closed: lock is up
                 }
@@ -1895,7 +1890,7 @@ namespace SPIXI
             lock (preloadLock)
             {
                 if (spareChatOp != null) refused = "exists";
-                else if (modalOverlayOp != null) refused = "lock";
+                else if (lockCoverWaits() || modalOverlayOp != null) refused = "lock";
                 else if (!(overlayHost == this
                     && (Application.Current?.MainPage as NavigationPage)?.Navigation.NavigationStack.LastOrDefault() == this)) refused = "host";
                 else if (preloadPending) refused = "staging";   // a reservation (chat, lock, pane) in its one-turn window
@@ -2369,7 +2364,7 @@ namespace SPIXI
                 {
                     why = SPARE_WHY_WARMING;
                 }
-                else if (modalOverlayOp != null)
+                else if (lockCoverWaits() || modalOverlayOp != null)
                 {
                     why = SPARE_WHY_LOCK;
                 }
@@ -2749,6 +2744,7 @@ namespace SPIXI
                     // frame commit, then detach + dispose the WebView.
                     op.stage.Opacity = 0;
                     op.stage.InputTransparent = true;
+                    syncKeyCover();   // before the lock's view leaves the tree: the page that had the focus has it again
                     await Task.Delay(100);
                     op.hostGrid.Children.Remove(op.stage);
                     op.stage.Content = null;
@@ -2758,6 +2754,7 @@ namespace SPIXI
                 catch (Exception ex)
                 {
                     Logging.error("Modal overlay close failed: " + ex);
+                    syncKeyCover();   // a failed close never leaves the pages without keys
                 }
                 /* ★ F-4 (#395/#399): give the strip back to the page that is visible again.
                  * #393 MAJOR-4 put this in closeOverlay and believed it covered the resume
@@ -2794,6 +2791,7 @@ namespace SPIXI
             }
             if (staleModal != null)
             {
+                syncKeyCover();
                 try { staleModal.target.Dispose(); } catch { }
                 if (staleModal.target is LockPage)
                 {
@@ -3962,8 +3960,8 @@ namespace SPIXI
                 // real vector is a push-notification-driven onChat (App.startingScreen →
                 // HomePage.onChat → pushPageLoaded) racing the resume-lock. Fail closed:
                 // drop the target (the caller re-navigates after unlock; the deep-link is
-                // intentionally lost rather than shown under the lock).
-                if (modalOverlayOp != null)
+                // intentionally lost rather than shown under the lock). Nor over the cover of a lock that could not be shown yet.
+                if (lockCoverWaits() || modalOverlayOp != null)
                 {
                     warmPending = false; warmClaimRequested = false;   // loop r2 R2-4: no stuck warm flags
                     try { target.Dispose(); } catch { }
@@ -4355,6 +4353,7 @@ namespace SPIXI
                     // presentPreload finally) and the staging-failure catch below.
                     hostGrid.InputTransparent = true;
                     hostGrid.CascadeInputTransparent = true;
+                    syncKeyCover();   // the freeze above stops the pointer only; this stops the keys
                 }
                 catch (Exception ex)
                 {
@@ -4372,6 +4371,7 @@ namespace SPIXI
                         stage.Content = null;
                     }
                     catch { }
+                    syncKeyCover();
                     try { target.Content = targetContent; } catch { }
                     presentPlainModal(target);
                     return;
@@ -4606,11 +4606,10 @@ namespace SPIXI
                         if (canShowInPlace)
                         {
                             op.stage.InputTransparent = false;
+                            syncKeyCover();   // before the lock is seen: a view that came since the staging is covered too
                             op.stage.Opacity = 1;
-                            lock (preloadLock)
-                            {
-                                modalOverlayOp = op;   // closed via closeModalOverlay (LockPage)
-                            }
+                            lock (preloadLock) { modalOverlayOp = op; if (activePreload == op) activePreload = null; }   // shown, no longer staging; closed via closeModalOverlay (LockPage)
+                            syncKeyCover();   // the lock takes the focus
                             // #438: the lock's stage is now visible ABOVE the privacy
                             // shield — uncover, the lock is the cover from here.
                             hidePrivacyShield();
@@ -4937,14 +4936,10 @@ namespace SPIXI
                     if (op.modalMode)
                     {
                         try { op.hostGrid.InputTransparent = false; } catch { }
+                        lock (preloadLock) { if (activePreload == op) activePreload = null; }   // no longer staging: the sync below reads it
+                        syncKeyCover();   // every other end of a staged lock: the modal push, abandoned, a throw
                     }
-                    lock (preloadLock)
-                    {
-                        if (activePreload == op)
-                        {
-                            activePreload = null;
-                        }
-                    }
+                    lock (preloadLock) { if (activePreload == op) { activePreload = null; } }
                     /* #46 fix r1 (R1 MINOR-4): every present outcome of a ride OWNER that did not reach takeRide (abandoned, the
                      * push fallback, an exception before the sweep) drops the ride → chat info closes the old way. After takeRide
                      * the slot is empty: a no-op. */

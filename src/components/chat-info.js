@@ -65,7 +65,7 @@
  */
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
-import { createAvatar, truncateAddressMiddle, safeImageSrc } from './avatar.js';
+import { createAvatar, setAvatarBadge, truncateAddressMiddle, safeImageSrc } from './avatar.js';
 import { createButton, setLoading } from './button.js';
 import { createTopbar } from './topbar.js';
 import { createBadge } from './badge.js';
@@ -182,6 +182,8 @@ export function createChatInfo({
   sharedTab = '',                // ★ G-6 (#46 r1 B2): the kind chip to start on (the host keeps the pick across rebuilds)
   onSharedTab = null,            // ★ G-6 (#46 r1 B2): (kind) → the host remembers it
   lastSeen = 0,                  // ★ #1103: last sighting, local Unix seconds (0 = unknown) — "last seen …" under the name when not online
+  agentChat = '',                // 1:1: '1' | '0' = the row "Show as agent chat" at this position; '' = no row (setChatInfoAgent)
+  onAgentChat = null,            // ('1' | '0') → the host tells C#
   nickname = '',                 // 1:1 local override (spoofable — address is truth)
   memberCount = 0,
   members = [],                  // [{ name, address, admin, owner, relation }] — owner → "Owner" chip (#248)
@@ -1238,6 +1240,7 @@ export function createChatInfo({
      grid (#1117 (1)). They are unbounded (≤ 200), so the #873 rule for unbounded content applies to 1:1 too: the
      destructive rows sit ABOVE them (as they sit above a group's roster), never at the foot of a long grid. */
   if (sharedSec && !roomKind) body.append(sharedSec);
+  if (agentChat) setChatInfoAgent(el, { agentChat, onAgentChat, online, lastSeen }, strings);
 
   /* shared destructive-confirm machinery: alertdialog, Cancel autofocused
      (APG safe action, #136⑤ precedent), confirm latched + loading, dismissal
@@ -1312,21 +1315,71 @@ export function createChatInfo({
  *  Presence is 1:1 only — see the note at the hero. */
 export function setChatInfoPresence(el, online, lastSeen = 0, strings = getStrings()) {
   if (!el) return;
+  const avatar = el.querySelector('.c-chat-info__hero .c-avatar');
+  const agent = !!avatar && avatar.hasAttribute('data-agent');
   /* ★ #1103: the "last seen …" line follows the same toggle (absent on a group/bot surface) */
   const line = el.querySelector('.c-chat-info__presence');
   if (line) {
-    const t = online ? '' : formatLastSeen(lastSeen, strings);
+    let t = online ? '' : formatLastSeen(lastSeen, strings);
+    /* an agent has no green dot, so its line also says "Online" */
+    if (agent) t = [strings.agentLabel || 'Agent', online ? (strings.agentOnline || 'Online') : t].filter(Boolean).join(' · ');
     if (line.textContent !== t) line.textContent = t;
     line.hidden = !t;
   }
-  const avatar = el.querySelector('.c-chat-info__hero .c-avatar');
   if (!avatar) return;
-  const has = avatar.querySelector('.c-avatar__dot');
-  if (online && !has) {
-    const dot = document.createElement('span');
-    dot.className = 'c-avatar__dot';
-    avatar.append(dot);
-  } else if (!online && has) {
-    has.remove();
+  setAvatarBadge(avatar, { online, agent });
+  const mark = avatar.querySelector('.c-agent-mark');
+  if (mark && !mark.hasAttribute('aria-hidden')) mark.setAttribute('aria-hidden', 'true');   // the line under the name says "Agent"
+}
+
+/** The agent chat of a 1:1: the switch row, the mark on the hero and the word in the line under the name.
+ *  In place, as setChatInfoPresence: a rebuild would take the focus from the switch.
+ *  agentChat: '1' | '0' = the row shows, at this position · anything else = no row, no mark. */
+export function setChatInfoAgent(el, { agentChat = '', onAgentChat = null, online = false, lastSeen = 0 } = {}, strings = getStrings()) {
+  const avatar = el && el.dataset.kind === 'contact' ? el.querySelector('.c-chat-info__hero .c-avatar') : null;
+  if (!avatar) return;
+  const on = agentChat === '1';
+  avatar.toggleAttribute('data-agent', on);
+  setChatInfoPresence(el, online, lastSeen, strings);
+
+  let row = el.querySelector('.c-agent-look');
+  if (!on && agentChat !== '0') { if (row) row.remove(); return; }
+  if (!row) {
+    const { wrap, card } = groupCard({ cls: 'c-agent-look' });
+    const line = document.createElement('div');
+    line.className = 'c-chat-info__row c-agent-look__row';
+    const label = document.createElement('span');
+    label.className = 'c-chat-info__row-label';
+    const text = document.createElement('span');
+    text.className = 'c-agent-look__text';
+    const title = document.createElement('span');
+    title.id = overlayId('agent-look');
+    title.textContent = strings.agentShow || 'Show as agent chat';
+    const help = document.createElement('span');
+    help.className = 'c-agent-look__help';
+    help.id = overlayId('agent-look-help');
+    help.textContent = strings.agentSwitchHelp || 'Changes how this chat looks and shows steps, documents and questions.';
+    text.append(title, help);
+    label.append(rowGlyph('message'), text);
+    const sw = document.createElement('button');
+    sw.type = 'button';
+    sw.className = 'c-contacts-group__switch';
+    sw.setAttribute('role', 'switch');
+    sw.setAttribute('aria-labelledby', title.id);
+    sw.setAttribute('aria-describedby', help.id);
+    const knob = document.createElement('span');
+    knob.className = 'c-contacts-group__switch-knob';
+    sw.append(knob);
+    sw.addEventListener('click', () => {
+      const next = sw.getAttribute('aria-checked') !== 'true';
+      sw.setAttribute('aria-checked', String(next));
+      if (onAgentChat) onAgentChat(next ? '1' : '0');
+    });
+    line.append(label, sw);
+    card.append(line);
+    const danger = el.querySelector('.c-chat-info__danger');
+    if (danger) danger.before(wrap); else el.querySelector('.c-chat-info__body').append(wrap);
+    row = wrap;
   }
+  row.querySelector('[role="switch"]').setAttribute('aria-checked', String(on));
 }

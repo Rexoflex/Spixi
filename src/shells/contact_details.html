@@ -61,6 +61,7 @@
 <link rel="stylesheet" href="../styles/components/chip.css"><!-- its amount chips -->
 <link rel="stylesheet" href="../styles/components/shared-items.css"><!-- ★★ #1106: the shared media / files / links section + its "See all" cover -->
 <link rel="stylesheet" href="../styles/components/file-tile.css"><!-- ★ S20G Q-1 / B-5: chat info › Files rows lead with the shared file type tile (createKindTile) -->
+<link rel="stylesheet" href="../styles/agent.css">
 
 <style>
   /* Production shell: fill the WebView. contact_details.html is loaded by the C#
@@ -236,7 +237,7 @@
    *   only re-seeded into stateSig so a rebuild from another cause keeps it.
    * ————————————————————————————————————————————————————————————————————————— */
   const {
-    createChatInfo, setChatInfoPresence, formatIxiAmount,
+    createChatInfo, setChatInfoPresence, setChatInfoAgent, formatIxiAmount,
     createPendingContact,   // ★ C17 (Session AD): the minimal profile for a contact whose request is still out
     createNativeBridge, installExecuteUiCommand,
     attachEdgeBack,   // ★ L3 (#706): the iOS back signal + the one-level chain
@@ -343,6 +344,7 @@
     online: false,       // showIndicator — NOT rendered by the component yet (gap), no rebuild
     sharedItems: null,   // ★★ #1106: setSharedItems (parseSharedItems) — null until C# answers (a bot room never does)
     lastSeen: 0,         // ★ #1103: showIndicator's 2nd arg — the "last seen …" line (targeted text, no rebuild)
+    agentChat: '',       // setAgentChat — the agent switch row ('1' | '0'); '' = no row (in place, no rebuild)
     avatarPath: null,    // setAvatar — rendered in the c-chat-info hero; onerror → gradient fallback
     txs: [],             // committed tx rows (txlist-item opts)
     txsBuf: null,        // accumulator between clearRecentActivity and the settle
@@ -590,6 +592,7 @@
       sharedTab: cdSharedTab, onSharedTab: (k) => { cdSharedTab = k; },     // ★ G-6 (#46 r1 B2)
       online: state.online,            // A4 (#302): seed the hero dot on (re)build; live flips go
                                        // through setChatInfoPresence, see showIndicator
+      agentChat: state.agentChat, onAgentChat,
       nickname: '',                    // no separate wire-name vs override signal; name = display name,
                                        // edit prefills empty w/ name as placeholder (empty = clear override)
       txs: state.txs,
@@ -728,6 +731,12 @@
       next.classList.remove('cd-fade--in');
     }));
   }
+
+  function applyAgentChat(v) {
+    state.agentChat = v;
+    if (built) setChatInfoAgent(root.lastElementChild, { ...state, onAgentChat }, strings);
+  }
+  function onAgentChat(v) { applyAgentChat(v); bridge.send('ixian:agentchat:' + (v === '1' ? 'on' : 'off')); }
 
   function rebuildPanel() {
     // preserve the body scroll position across a rebuild (tx-list churn).
@@ -1291,6 +1300,8 @@
          then dropped every later identical push. The panel is always the LAST child. */
       if (built && !state.isGroup) setChatInfoPresence(root.lastElementChild, next, seen, strings);
     },
+
+    setAgentChat(on) { applyAgentChat(on === '1' || on === '0' ? on : ''); },
 
     // tx list is cleared + fully re-pushed every second. Buffer between clear and
     // the settle so a partial list never commits.

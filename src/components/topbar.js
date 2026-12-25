@@ -5,7 +5,7 @@
  *   variant: 'root' | 'view' | 'chat' = 'view',
  *   title: string,                       // view title, or fallback text for root
  *   logo: boolean,                       // root variant: render the registry logo mark (Chats/home header only)
- *   identity: { name, sub, avatar, address, online },
+ *   identity: { name, sub, avatar, address, online, agent },
  *              // chat variant (Damir spec 2026-07-03): avatar 40 + presence dot,
  *              // name label-md, sub body-sm text-02 ("Online" / "6 members" —
  *              // bridge-driven via setOnlineStatus)
@@ -63,6 +63,7 @@ export function createTopbar({ variant = 'view', title = '', logo = false, ident
       src: identity.avatar, name: identity.name, address: identity.address,
       size: 40, online: !!identity.online,
       group: !!identity.group, // N1 (#364): group/bot chats wear the group glyph
+      agent: !!identity.agent,
     }));
     const id = document.createElement('div');
     id.className = 'c-topbar__identity';

@@ -1045,5 +1045,17 @@
   "openFailedLine": "Žinutės atidaryti nepavyko.",
   "slide2Title4": "Užšifruoti pokalbiai.",
   "slide2Copy3": "Postkvantiškai užšifruojama jūsų įrenginyje ir siunčiama tiesiogiai.",
-  "patternDunes": "Kopos"
+  "patternDunes": "Kopos",
+  "agentAskTitle": "{name} teigia, kad yra agentas",
+  "agentAskBody": "Rodyti kaip pokalbį su agentu? Pokalbis atrodys kitaip, o {name} galės rodyti jums savo žingsnius, dokumentus ir klausimus. Jokių kitų teisių {name} negaus.",
+  "agentShow": "Rodyti kaip pokalbį su agentu",
+  "agentAskNo": "Palikti įprastu pokalbiu",
+  "agentNow": "Dabar tai pokalbis su agentu.",
+  "agentNowLink": "Pakeisti pokalbio informacijoje",
+  "agentSwitchHelp": "Pakeičia šio pokalbio išvaizdą ir rodo žingsnius, dokumentus ir klausimus.",
+  "agentLabel": "Agentas",
+  "agentOnline": "Prisijungęs",
+  "agentOffline": "Atsijungęs",
+  "agentOfflineSeen": "Atsijungęs, {seen}",
+  "chatsFilter_agents": "Agentai"
 }

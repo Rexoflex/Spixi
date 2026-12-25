@@ -114,6 +114,28 @@
       "payload": "ixian:activity",
       "marks": []
     },
+    "agentchat": {
+      "senders": [
+        "chat.html",
+        "contact_details.html"
+      ],
+      "emitFiles": [
+        "src/components/agent-chat.js",
+        "src/shells/contact_details.html"
+      ],
+      "handlers": [
+        {
+          "file": "Spixi/Pages/Chat/SingleChatPage.xaml.cs",
+          "member": "onNavigating"
+        },
+        {
+          "file": "Spixi/Pages/Contacts/ContactDetails.xaml.cs",
+          "member": "onNavigating"
+        }
+      ],
+      "payload": "ixian:agentchat:* | ixian:agentchat:off | ixian:agentchat:on",
+      "marks": []
+    },
     "app": {
       "senders": [
         "chat.html"
@@ -1201,6 +1223,7 @@
       ],
       "emitFiles": [
         "src/bridge/contacts-page.js",
+        "src/components/agent-chat.js",
         "src/shells/chat.html"
       ],
       "handlers": [

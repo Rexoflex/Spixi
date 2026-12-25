@@ -6869,178 +6869,22 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 .c-amount-pad__key:disabled { color: var(--text-neutral-disabled); cursor: default; }
 
 </style>
-<style data-src="../styles/components/illo.css">
-/* illo — ★ S11 B (#1262): motion for the inline illustration set (illustrations.js).
-   ONE entrance, then the frame holds (every animation runs once, fill both; nothing
-   loops). Reduced motion = static. Colours are tokens (--il-* / --rn-*, tokens.css);
-   per-element dials are inline custom properties in the art (--o delay, --i stagger…). */
-
+<style data-src="../styles/components/illo-moment.css">
+/* The drawings of the moment sheets, for a page that shows no other drawing: every rule of illo.css that can match
+   one of them, byte for byte. A change goes into illo.css first, then here; a pin compares the two. */
 .il { display: block; overflow: visible; }
-/* ★ S11 A2 (#1263): the ground shadow's token rides CSS (a var() in the SVG attribute is not reliably resolved) */
-.il-ground { opacity: var(--il-ground-a); }
-.il-ring { animation: ilRing 1.1s cubic-bezier(.2,.7,.3,1) both; transform-box: fill-box; transform-origin: center; }
-.il-fade { animation: ilFade .9s ease-out var(--o,0s) both; }
 .il-pop { animation: ilPop .7s cubic-bezier(.3,1.35,.5,1) var(--o,0s) both; transform-box: fill-box; transform-origin: var(--to,50% 100%); }
-.il-in { animation: ilIn .8s cubic-bezier(.2,.8,.3,1) var(--o,0s) both; }
-.il-drop { animation: ilDrop .9s cubic-bezier(.35,1.25,.55,1) var(--o,0s) both; }
-.il-fly { animation: ilFly 1.1s cubic-bezier(.3,.9,.35,1) var(--o,0s) both; }
-.il-grow { animation: ilGrow .7s cubic-bezier(.3,.8,.3,1) var(--o,0s) both; transform-box: fill-box; transform-origin: center; }
-.il-draw { stroke-dasharray: var(--len) var(--len); animation: ilDraw 1s cubic-bezier(.4,0,.2,1) var(--o,0s) both; }
-.il-tw { animation: ilTw 1.6s ease-in-out calc(var(--o,1s) + var(--i) * .25s) both; transform-box: fill-box; transform-origin: center; }
-.il-dot { animation: ilDot 1.1s ease-in-out calc(var(--i) * .16s + 1.2s) 3 both; }
-.il-scan { animation: ilScan 2.2s ease-in-out var(--o,1s) both; }
-.il-glowin { animation: ilGlowIn 1.6s ease-out var(--o,0s) both; }
-.il-float { animation: ilFloat 4.6s cubic-bezier(.45,0,.55,1) calc(var(--d,0s) * -.25) both; }
 .il-rise { animation: ilRise .8s cubic-bezier(.3,1.2,.5,1) calc(var(--o,0s) + .15s) both; }
-@keyframes ilRing { from { opacity: 0; transform: scale(.86); } to { opacity: 1; transform: none; } }
-@keyframes ilFade { from { opacity: 0; } }
 @keyframes ilPop { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
-@keyframes ilIn { from { opacity: 0; transform: translate(var(--fx,0),var(--fy,8px)); } to { opacity: 1; transform: none; } }
-@keyframes ilDrop { 0% { opacity: 0; transform: translateY(var(--dy,-34px)); } 40% { opacity: 1; } 100% { opacity: 1; transform: none; } }
-@keyframes ilFly { 0% { opacity: 0; transform: translate(var(--fx),var(--fy)) scale(.5); } 30% { opacity: 1; } 100% { opacity: 1; transform: none; } }
-@keyframes ilGrow { from { opacity: 0; transform: scaleX(.1); } to { opacity: 1; transform: none; } }
-@keyframes ilDraw { from { stroke-dashoffset: var(--len); } to { stroke-dashoffset: 0; } }
-@keyframes ilTw { 0% { opacity: 0; transform: scale(.3); } 55% { opacity: 1; transform: scale(1.2); } 100% { opacity: .9; transform: none; } }
-@keyframes ilDot { 0%, 100% { opacity: .45; } 40% { opacity: 1; } }
-@keyframes ilScan { 0% { opacity: 0; transform: translateY(calc(var(--sy) * -1)); } 15% { opacity: 1; } 55% { transform: translateY(var(--sy)); } 100% { opacity: .8; transform: none; } }
-@keyframes ilGlowIn { 0% { opacity: 0; } 60% { opacity: 1; } 100% { opacity: .85; } }
-@keyframes ilFloat { 0%, 100% { transform: none; } 50% { transform: translateY(-4px); } }
 @keyframes ilRise { from { opacity: 0; transform: translateY(22px) scale(.92); } to { opacity: 1; transform: none; } }
-
-/* the rating art (version D "Phone", rn-once): bubbles pop in, a heart lands, hearts rise
-   beside the phone — ONCE (the design file looped the idle motions twice; "plays once and
-   holds" wins), then the frame holds. */
-.rn-illo { display: block; width: 100%; height: auto; margin-inline: auto; overflow: visible; }
-.rn-once .rn-pop { animation: rnPopIn .5s cubic-bezier(.3,.7,.4,1) calc(var(--o) + .3s) both; transform-box: fill-box; transform-origin: left bottom; }
-.rn-once .rn-rise { animation: rnRise 5.2s cubic-bezier(.3,0,.5,1) var(--o) both; }
-.rn-once .rn-float { animation: rnFloat 5.2s cubic-bezier(.45,0,.55,1) var(--d) both; }
-.rn-once .rn-beat { animation: rnBeat 2.8s cubic-bezier(.45,0,.55,1) both; transform-box: fill-box; transform-origin: 50% 60%; }
-.rn-once .rn-spin { animation: rnSpin 7s cubic-bezier(.45,0,.55,1) both; transform-box: fill-box; transform-origin: center; }
-.rn-once .rn-tw { animation: rnTw 3.2s ease-in-out calc(var(--i) * .8s) both; transform-box: fill-box; transform-origin: center; }
-@keyframes rnPopIn { from { opacity: 0; transform: translateY(6px) scale(.9); } to { opacity: 1; transform: none; } }
-@keyframes rnRise { 0% { opacity: 0; transform: translate(0,0) scale(.7); } 15% { opacity: 1; } 70% { opacity: .9; } 100% { opacity: 0; transform: translate(var(--x),-84px) scale(1); } }
-@keyframes rnFloat { 0%, 100% { transform: none; } 50% { transform: translateY(-4px); } }
-@keyframes rnBeat { 0%, 20%, 42%, 100% { transform: none; } 10% { transform: scale(1.07); } 30% { transform: scale(1.05); } }
-@keyframes rnSpin { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(8deg) scale(1.04); } }
-@keyframes rnTw { 0%, 100% { opacity: .2; transform: scale(.55); } 50% { opacity: .9; transform: none; } }
-
-/* ★ S11 A2 (#1263, R2-m2): one entrance per lifetime — once held (illustrations.js), a restart begins 60 s in the
-   past, so the `both` fill paints the END frame (animation:none would show the base styles, not the end frames) */
 .il[data-held] *, .rn-illo[data-held] * { animation-delay: -60s !important; }
-
 @media (prefers-reduced-motion: reduce) {
   .il *, .rn-illo * { animation: none !important; }
   .rn-rise, .rn-pop { opacity: .9; }
 }
-
-/* ═══ ★ S17 (#1331) — motion for the S17 art (What's new scenes wn-, About glass ab-, the calm chest ch-, the
-   Moment drawings mo-, the Contributors heart ct-). Ported from the design render (docs/renders/whats-new). ═══ */
-
-/* ---------- roots ---------- */
-/* a layer fills its panel (bg under fg, both absolute); the slice roots clip, the What's new foreground may overhang */
-.il.wn-l, .il.ab-l, .il.ct-l { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .il.wn-l--bg, .il.ab-l, .il.ct-l, .il.mo-art { overflow: hidden; }
-.il.wn-l--fg { overflow: visible; }
-.wn-glow { opacity: var(--wn-glow-a, .06); }                              /* the scene glow: 6 % light · 10 % dark */
 
-/* ---------- ENTRANCES (once, then hold) ---------- */
-.il-wn-pulse { transform-box: fill-box; transform-origin: center; opacity: 0; animation: ilWnPulse 2.4s ease-out var(--o, 0s) 3 both; }
-.il-wn-nudge { animation: ilWnNudge 1.2s cubic-bezier(.3, .7, .3, 1) var(--o, .2s) both; }
-.il-wn-off { animation: ilWnOff .35s ease var(--o, 0s) both; }
-.il-wn-knob { animation: ilWnKnob .45s cubic-bezier(.3, 1.3, .5, 1) var(--o, 0s) both; }
-.il-wn-dim { animation: ilWnDim .6s ease var(--o, 0s) both; }
-.il-wn-tap { transform-box: fill-box; transform-origin: center; opacity: 0; animation: ilWnTap .8s ease-out var(--o, 0s) both; }
-.il-ch-in { animation: ilChIn .7s cubic-bezier(.2, .7, .2, 1) var(--o, 0s) both; }
-.il-ch-lid { transform-box: fill-box; transform-origin: 50% 100%; animation: ilChLid 1s cubic-bezier(.25, .8, .25, 1) .35s both; }
-.il-ch-rise { animation: ilChRise .9s cubic-bezier(.2, .7, .2, 1) var(--o, 0s) both; }
-.il-mo-in { animation: ilMoIn .7s cubic-bezier(.2, .75, .2, 1) calc(var(--o, 0s) + .25s) both; }
-.il-mo-ring { stroke-dashoffset: 100; animation: ilMoRing 1.6s cubic-bezier(.4, 0, .2, 1) .9s both; }
-@keyframes ilWnPulse { from { transform: scale(1); opacity: .8; } to { transform: scale(2.2); opacity: 0; } }
-@keyframes ilWnNudge { 0% { transform: translateX(-10px); opacity: 0; } 22% { opacity: 1; transform: none; } 55% { transform: translateX(20px); } 100% { transform: none; } }
-@keyframes ilWnOff { to { opacity: 0; } }
-@keyframes ilWnKnob { to { transform: translateX(-24px); } }
-@keyframes ilWnDim { to { opacity: .6; } }
-@keyframes ilWnTap { 0% { transform: scale(.4); opacity: 0; } 30% { opacity: .6; } 100% { transform: scale(1.8); opacity: 0; } }
-@keyframes ilChIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-@keyframes ilChLid { from { transform: scaleY(.3); } to { transform: none; } }
-@keyframes ilChRise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
-@keyframes ilMoIn { from { opacity: 0; transform: translateY(14px) scale(.94); } }
-@keyframes ilMoRing { to { stroke-dashoffset: 0; } }
-
-/* the end frame once held (illo.css's `.il[data-held] *` already does this; listed so the s17 set states it itself) */
-.il[data-held] .il-wn-pulse, .il[data-held] .il-wn-nudge, .il[data-held] .il-wn-off, .il[data-held] .il-wn-knob,
-.il[data-held] .il-wn-dim, .il[data-held] .il-wn-tap, .il[data-held] .il-ch-in, .il[data-held] .il-ch-lid,
-.il[data-held] .il-ch-rise, .il[data-held] .il-mo-in, .il[data-held] .il-mo-ring { animation-delay: -60s !important; }
-
-/* ---------- LOOPS (.wn-loop; ≤ 0.5 Hz; transform / opacity only; delay in --ld) ---------- */
-.wn-drift { --ld: 0s; animation: wnDrift var(--d, 16s) ease-in-out var(--ld) infinite alternate; }
-.wn-tw { --ld: calc(var(--i, 0) * -.7s); animation: wnTw 3.6s ease-in-out var(--ld) infinite alternate; }
-.wn-rise { --ld: 0s; animation: wnRise var(--d, 12s) ease-in-out var(--ld) infinite alternate; }
-.wn-bar { --ld: calc(var(--i, 0) * -.17s); transform-box: fill-box; transform-origin: center; animation: wnBar 2.6s ease-in-out var(--ld) infinite alternate; }
-.wn-pan { --ld: 0s; animation: wnPan 28s ease-in-out var(--ld) infinite alternate; }
-.wn-ripple { --ld: var(--o, 0s); transform-box: fill-box; transform-origin: center; animation: wnRipple 6s ease-out var(--ld) infinite; }
-.wn-orbit { --ld: 0s; transform-box: view-box; transform-origin: 200px 120px; animation: wnOrbit 90s linear var(--ld) infinite; }
-.wn-orbit--rev { animation-duration: 70s; animation-direction: reverse; }
-.wn-bob { --ld: var(--bd, 1.6s); animation: wnBob var(--d, 5s) ease-in-out var(--ld) infinite alternate; }
-.ch-float { --ld: 2.2s; animation: chFloat var(--d, 7s) ease-in-out var(--ld) infinite alternate; }
-.mo-float { --ld: 1.2s; animation: moFloat var(--d, 14s) ease-in-out var(--ld) infinite alternate; }
-.mo-tw { --ld: calc(var(--i, 0) * -.7s); animation: moTw 3.2s ease-in-out var(--ld) infinite alternate; }
-.ct-tw { --ld: calc(var(--i, 0) * -.6s); animation: ctTw 3.4s ease-in-out var(--ld) infinite alternate; }
-@keyframes wnDrift { to { transform: translate(var(--dx), var(--dy)); } }
-@keyframes wnTw { from { opacity: .12; } to { opacity: .9; } }
-@keyframes wnRise { to { transform: translateY(-34px); } }
-@keyframes wnBar { from { transform: scaleY(.25); } to { transform: scaleY(1); } }
-@keyframes wnPan { to { transform: translate(-64px, -40px); } }
-@keyframes wnRipple { from { transform: scale(.6); opacity: .55; } to { transform: scale(5); opacity: 0; } }
-@keyframes wnOrbit { to { transform: rotate(360deg); } }
-@keyframes wnBob { to { transform: translateY(-5px); } }
-@keyframes chFloat { to { transform: translateY(-3px); } }
-/* ★ S18 D1 (walk DC-SCREEN-A): the Contributors heart rides the SHARED .wn-bob — a .ct-l-only loop, 2× travel, same tempo (pins-s18/e-heart) */
-.il.ct-l .wn-bob { animation-name: ctBob; }
-@keyframes ctBob { to { transform: translateY(-10px); } }
-@keyframes moFloat { to { transform: translateY(var(--dy, 4px)); } }
-@keyframes moTw { from { opacity: .25; } to { opacity: 1; } }
-@keyframes ctTw { from { opacity: .2; } to { opacity: .95; } }
-
-/* a held drawing: loops keep their own delay (no jump); paused on demand */
-.il[data-held] .wn-loop { animation-delay: var(--ld, 0s) !important; }
-.wn-paused .wn-loop, .il[data-paused] .wn-loop { animation-play-state: paused; }
-
-/* ---------- reduced motion: the END frame, no loop ---------- */
-@media (prefers-reduced-motion: reduce) {
-  .il .wn-loop { animation: none !important; }
-  .il .il-wn-off { opacity: 0; }
-  .il .il-wn-knob { transform: translateX(-24px); }
-  .il .il-wn-dim { opacity: .6; }
-  .il .il-mo-ring { stroke-dashoffset: 0; }
-  /* il-wn-pulse · il-wn-tap: their base opacity 0 is the end frame */
-}
-
-/* ART PACK: begin */
-/* the drawings of the polish batch: their own entrances (each plays once; the end frame = the drawing without motion) */
-/* the typing dots: two soft waves in ONE run, then all full and still (the held frame = the base drawing) */
-.il-chats-type { animation: ilChatsType 1.1s ease-in-out calc(var(--i) * .14s + .95s) both; transform-box: fill-box; transform-origin: center; }
-@keyframes ilChatsType { 0%, 50%, 100% { opacity: 1; transform: none; } 25%, 75% { opacity: .45; transform: translateY(-2.5px); } }
-/* the coin: one hop along its dotted arc, a turn and a grow, then still (end frame = transform:none) */
-.il-wallet-coin { animation: ilWalletCoin 1.1s cubic-bezier(.4,.1,.3,1) var(--o,0s) both; transform-box: fill-box; transform-origin: center; }
-@keyframes ilWalletCoin { 0% { opacity: 0; transform: translate(-105.73px,30.38px) rotate(-120deg) scale(0.5); } 40% { transform: translate(-64.69px,-16.92px) rotate(-50deg) scale(0.78); } 70% { transform: translate(-26.89px,-20.63px) rotate(-12deg) scale(0.96); } 18% { opacity: 1; } 100% { opacity: 1; transform: none; } }
-/* backup: the shackle drops into the body (a short click); restore: it lifts straight out (one leg out) */
-.il-backup-shut { animation: ilBackupShut .42s cubic-bezier(.5,0,.6,1.6) var(--o,0s) both; }
-@keyframes ilBackupShut { from { transform: translateY(-6px); } to { transform: none; } }
-.il-restore-open { animation: ilRestoreOpen .6s cubic-bezier(.3,1.5,.5,1) var(--o,0s) both; }
-@keyframes ilRestoreOpen { from { transform: translateY(9px); } to { transform: none; } }
-/* the Explore banner: the tiles open one after the other */
-.il-explore-fan { animation: ilExFan .6s cubic-bezier(.2, .8, .3, 1) var(--d, 0s) both; }
-@keyframes ilExFan { from { transform: rotate(var(--r)); } to { transform: none; } }
-/* the peek: ONE blink at the end of the entrance (chats, contacts, welcome, backup, restore, rating use it).
-   Reduced motion: the lids keep opacity="0" = eyes open. */
-.il-blink { animation: ilBlink .34s ease-in-out calc(var(--o,0s) + 1.15s) both; }
-.il-lid { animation: ilLid .34s ease-in-out calc(var(--o,0s) + 1.15s) both; }
-@keyframes ilBlink { 0%, 25% { opacity: 1; } 40%, 62% { opacity: 0; } 78%, 100% { opacity: 1; } }
-@keyframes ilLid { 0%, 25% { opacity: 0; } 40%, 62% { opacity: 1; } 78%, 100% { opacity: 0; } }
-/* ART PACK: end */
-
-</style><!-- ★ S17 F (#46 r3 MINOR-3): the moment art's motion (entrance, float, twinkle) — static without it -->
+</style><!-- the rules of illo.css that the moment sheets' art uses -->
 <style data-src="../styles/components/moment-sheet.css">
 /* ★ S17 F (#1340) — c-moment: the Moment sheets (moment-sheet.js). A port of the render's .sheet / .panel / .caps rules
    (docs/renders/whats-new/parts-j/mo.css) on today's c-sheet, with Damir's 20:37 change: the art is FULL-BLEED at the
@@ -7148,6 +6992,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 <!-- Q4-③ (#270): call CSS removed — calls present on the native CallPage -->
 <script>window.__cdParse&&window.__cdParse.push(['styles',performance.now()]);</script>
 <link rel="stylesheet" href="spixi.chat-pattern.css"><!-- theme-ink pattern mask (loads after message-bubble.css) -->
+<link rel="stylesheet" href="spixi.agent.css">
 <script>window.__cdParse&&window.__cdParse.push(['pattern',performance.now()]);</script>
 <style>
   /* Production chat shell: fill the WebView (no demo phone frame). The chat
@@ -7779,6 +7624,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     copyText,                // ★ #993: the shared copy with the file:// fallback (menu Copy)
     formatLastSeen,          // ★ #1103: "last seen …" (the header sub-line when the contact is not online)
     stripFormat,             // ★ S20 F (#1378): quote / strip excerpts drop the marks
+    createAgentChat,
   } = window.Spixi;
 
   /* —— W5 chat pattern STYLE (Damir 2026-08-12) ——————————————————————————————
@@ -7948,6 +7794,20 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
      hosts five of the seven: auto-download photos (2) · a file from an offline sender (3) · the microphone (5) · a mini
      app's first open (6) · the first payment (7). C# decides and stores; this shell shows. */
   const moments = createMomentClient({ bridge });
+  /* the agent chat (agent-chat.js): the hooks below only lend it the log, the name and the bridge */
+  const agentChat = createAgentChat({
+    root: document.documentElement, getLog: () => box, getName: identityTitle, getAddress: () => identity.address, getStrings: () => window.SL,
+    send: (verb) => bridge.send(verb),
+    paint(fn) {
+      const end = firstRenderDone && nearBottom();
+      fn();
+      if (!firstRenderDone) return;   // the first render places it
+      keepTypingLast();
+      if (end) pinLogEnd();
+      scheduleComposerFade();
+    },
+    onChange: () => renderTopbar(),
+  });
   /* #343: ONE call lights up press feedback for every pressable surface in this
      shell (src/components/pressable.js). Delegated on document, so rows created
      later by a re-render are covered without re-attaching. A new shell needs
@@ -8262,7 +8122,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   function topbarSubText(botChannels) {
     return connectivitySub || (botChannels
       ? [identityTitle(), identity.sub || ''].filter(Boolean).join(' · ')
-      : (identity.sub || ''));
+      : agentChat.subText(identity.sub || '', lastSeenEpoch ? identity.sub : '', identity.online));
   }
   function renderTopbarNow() {
     /* Multi-select: the contextual selection bar is mounted INSIDE this slot (it
@@ -8319,6 +8179,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
         // N1 (#364): group/bot chats wear the group-glyph avatar. setChatMode
         // triggers renderTopbar, so the glyph lands with the mode push.
         group: !!mode.isMulti,
+        agent: agentChat.on,
       },
       // Header tap. bot channels → open the channel selector (title = affordance).
       // #248: everything else routes like the info icon — 1:1 AND groups go to the
@@ -8392,6 +8253,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     }
     topbarTypingPainted = '';   // ★ #1080 F17: a fresh bar has no typing line yet — repaint it from state
     paintTopbarSub();
+    agentChat.rename();
   }
   // Coalesce topbar rebuilds too: on open C# fires setNickname + setOnlineStatus
   // (+ onChatScreenReady) in quick succession, each tearing down + rebuilding the
@@ -8968,6 +8830,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   // so this must re-add it whenever typing is ACTIVE (audit M3: the old
   // parentNode===box guard could never re-append a just-cleared pill).
   function keepTypingLast() {
+    agentChat.keep();
     if (typingActive && typingRow) box.append(typingRow);
   }
   let typingWho = '';
@@ -9808,7 +9671,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     const media = mediaUrlOf(rec.text);
     if (media) return tileHead(buildMediaRow(rec, media), rec, position);   // ★ #1170: + the group head
     const isSent = rec.direction === 'sent';
-    return createMessageBubble({
+    return agentChat.row(createMessageBubble({
       direction: isSent ? 'sent' : 'received',
       position,
       text: rec.text || '',
@@ -9835,7 +9698,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
          C# (ixian:quotejump:); a quote with neither has no tap */
       onReplyClick: quoteTapFor(rec),
       edited: !!rec.edited,   // ★ #1199: C# says edited (addMe / addThem arg 14, updateMessage arg 8)
-    });
+    }));
   }
 
   /* —— remote media (GIF/image) tiles —————————————————————————————————————————
@@ -11672,6 +11535,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   function startChatSelect(row) {
     if (chatSelect) return;
     const s = window.SL || {};
+    agentChat.beforeSelect(row);
     chatSelect = enterChatSelect(box, {
       initialRow: row,
       host: topbarHost,                 // the bar COVERS the chat topbar (native contextual bar)
@@ -14598,6 +14462,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 
     // C#→JS acks. onChatScreenReady carries the peer address; store it so the
     // avatar hue is identity-stable even before setNickname lands.
+    setAgentChat: agentChat.setAgentChat,
     onChatScreenReady(address) {
       refreshPatternPrefsIfChanged();      // ★ Session P: a pre-warmed document re-reads the appearance prefs at attach (text size, pattern, ground)
       if (!firstRenderDone) armFirstPaintFallback();   // ★ Session P: the peer is known now — the spinner may not stick (see armFirstPaintFallback)

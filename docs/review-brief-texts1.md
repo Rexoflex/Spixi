@@ -16,8 +16,9 @@ No English text changes · the open texts of #2923 are listed, not changed · 19
 Core and page code are out of the scope.
 
 ## 3 · Verdict
-**CLEAN at round 3** (2026-12-25; 0 MAJOR in every round, every MINOR fixed; `docs/process.md`, the loop, step 7). No app text changed after the first commit of the
-texts, no pin code after round 1. After round 3 changed only words of the walk sheet, one hash in `CLAUDE.md`, the smoke sum and this verdict: no reader saw these.
+**CLEAN at round 3** (2026-12-25; 0 MAJOR in every round, every MINOR fixed; `docs/process.md`, the loop, step 7). No pin code changed after round 1. **After round 3 the full
+smoke was red in one row of this batch** (the gate `i18n-overflow-audit`): the button "Keep request" (`keepContactRequest`) was too long for its place in it, id and ja. It says
+"Keep" there now, as in eight other languages (Mantieni · Pertahankan · 残す; the title of the window names the request). FIXREADER
 
 | Round | Readers | Result |
 |---|---|---|

@@ -146,13 +146,13 @@ chat-context-user-info = Info pengguna
 chat-context-send-contact-request = Kirim permintaan kontak
 chat-context-report-message = Laporkan Pesan
 chat-context-kick-user = Tendang pengguna
-chat-context-ban-user = Blokir pengguna
+chat-context-ban-user = Cekal
 chat-context-delete-message = Hapus pesan
 chat-message-cost-bar = Biaya pengiriman pesan {0} per kB
-chat-request-sent-title = Permintaan Pertemanan Terkirim
+chat-request-sent-title = Permintaan Kontak Terkirim
 chat-request-sent-details = Setelah mereka menerimanya, Anda akan dapat mengobrol dengan mereka dengan aman. 
 chat-request-sent-undo = Batalkan
-chat-request-received-title = Permintaan Pertemanan Diterima
+chat-request-received-title = Permintaan Kontak Masuk
 chat-request-received-details = Seseorang ingin terhubung dengan Anda! Setelah Anda menerima, Anda akan dapat mengobrol dengan aman dengan mereka.
 
 chat-app-invite-sent = Undangan Terkirim
@@ -185,17 +185,17 @@ chat-modal-kick-kick-button = Tendang PENGGUNA
 chat-modal-kicked-title = {0} telah ditendang
 chat-modal-kicked-body = Anda telah menendang '{0}' dari server ini.
 
-chat-modal-ban-title = Blokir {0}?
-chat-modal-ban-body = Apakah Anda yakin ingin memblokir '{0}' dari server ini?
-chat-modal-ban-ban-button = BLOKIR PENGGUNA
-chat-modal-banned-title = {0} telah diblokir
-chat-modal-banned-body = Anda telah memblokir '{0}' dari server ini.
+chat-modal-ban-title = Cekal {0}?
+chat-modal-ban-body = Apakah Anda yakin ingin mencekal '{0}' dari server ini?
+chat-modal-ban-ban-button = CEKAL PENGGUNA
+chat-modal-banned-title = {0} telah dicekal
+chat-modal-banned-body = Anda telah mencekal '{0}' dari server ini.
 
 chat-bot-not-ready-title = Bot belum siap
 chat-bot-not-ready-body = Bot belum siap, silakan coba lagi dalam beberapa menit.
 
 chat-kicked = Anda telah dikeluarkan dari obrolan grup ini.
-chat-banned = Anda telah diblokir dari obrolan grup ini.
+chat-banned = Anda telah dicekal dari grup ini.
 
 chat-report-title = Laporkan Konten
 chat-report-details = Apakah Anda ingin melaporkan konten ini?
@@ -207,7 +207,7 @@ chat-private-note-message = Pesan disimpan hanya di perangkat Anda dan dikirim l
 
 ; Contact Details Screen
 contact-details-chat = obrolan
-contact-details-send = kirim
+contact-details-send = Kirim
 contact-details-receive = terima
 contact-details-notifications = Notifikasi
 contact-details-history = Riwayat
@@ -215,10 +215,10 @@ contact-details-account-address = Alamat Spixi
 contact-details-address-1 = Mengambil
 contact-details-address-2 = Spixi
 contact-details-address-3 = alamat...
-contact-details-removecontact = Hapus
+contact-details-removecontact = Hapus kontak ini
 contact-details-removedcontact-title = Dihapus
 contact-details-removedcontact-text = Kontak dihapus dari daftar.
-contact-details-deletehistory = Hapus riwayat
+contact-details-deletehistory = Hapus riwayat obrolan
 contact-details-deletedhistory-title = Dihapus
 contact-details-deletedhistory-text = Riwayat pesan telah dihapus.
 contact-details-delete-history-modal-title = Bersihkan Riwayat Obrolan?
@@ -250,8 +250,8 @@ contact-new-scan = Pindai
 contact-new-scan-help = Atau pindai kode QR
 contact-new-send = Kirim
 contact-new-cancel = Batal
-contact-new-confirm-title = Kirim Permintaan Pertemanan?
-contact-new-confirm-details = Anda akan mengirim permintaan pertemanan ke Alamat Spixi berikut:
+contact-new-confirm-title = Tambahkan kontak?
+contact-new-confirm-details = Anda akan mengirim permintaan kontak ke Alamat Spixi berikut:
 
 ; Downloads Screen
 downloads-title = Unduhan
@@ -380,10 +380,10 @@ create-account-creating-description = Ini tidak akan lama. Akun Anda sedang diam
 intro-restore-title = Pulihkan Akun
 intro-restore-subtitle = Pilih file cadangan Anda untuk memulai pemulihan akun Spixi.
 intro-restore-select-file = Pilih File Cadangan
-intro-restore-file-error-title = Could not read the backup file
-intro-restore-file-selecterror-text = The file could not be selected. Try again, or copy the backup file to this device first.
-intro-restore-file-readerror-text = The file could not be read. Check that the backup file is complete, then try again.
-intro-restore-file-writeerror-text = The file could not be prepared. Check the free space on this device, then try again.
+intro-restore-file-error-title = Tidak dapat membaca file cadangan
+intro-restore-file-selecterror-text = File tidak dapat dipilih. Coba lagi, atau salin file cadangan ke perangkat ini terlebih dahulu.
+intro-restore-file-readerror-text = File tidak dapat dibaca. Periksa apakah file cadangan lengkap, lalu coba lagi.
+intro-restore-file-writeerror-text = File tidak dapat disiapkan. Periksa ruang kosong di perangkat ini, lalu coba lagi.
 intro-restore-account-failed-text = Ini adalah cadangan akun Spixi, tetapi tidak dapat dipulihkan. Periksa ruang kosong di perangkat ini, lalu coba lagi dengan berkas cadangan asli.
 intro-restore-pass-title = Masukkan Kata Sandi Cadangan
 intro-restore-pass-subtitle = Untuk memulihkan akun Spixi Anda, masukkan kata sandi yang digunakan untuk melindungi file cadangan Anda.
@@ -463,8 +463,8 @@ settings-unsaved-changes-modal-subtitle = Jika Anda keluar sekarang, perubahan a
 ; Settings Backup Screen
 settings-backup-title = Cadangkan Akun
 settings-backup-description = Unduh file cadangan yang memungkinkan Anda untuk mengembalikan akun Spixi ini. Kontak hanya disimpan di perangkat Anda dan termasuk dalam cadangan yang dibuat setelah mereka ditambahkan.
-settings-backup-save = CADANGAKN DOMPET
-settings-backup-account-save = CADANGKAN AKUN
+settings-backup-save = CADANGKAN DOMPET
+settings-backup-account-save = CADANGKAN DOMPET DAN KONTAK
 settings-backup-notice = Cadangan ini dan kata sandi enkripsi yang terkait dengannya akan diperlukan untuk memulihkan akses Anda dalam kasus berikut:
 settings-backup-notice2 = - kehilangan perangkat ini<br />- hapus Spixi dari perangkat Anda<br />- hapus akun Spixi milik Anda<br />- hapus dompet milik Anda
 settings-backup-invalidpassword-title = Kata sandi tidak valid
@@ -481,9 +481,9 @@ settings-encryption-title = Kata sandi
 settings-encryption-description = Kata sandi enkripsi adalah kata sandi terpenting untuk akun dan dompet milik Anda. Anda akan memerlukan kata sandi ini jika Anda mencoba memulihkan akses ke akun atau dompet Spixi milik Anda.
 settings-encryption-edit = Edit Kata Sandi Enkripsi milik Anda
 settings-encryption-type = Ketikkan kata sandi <b>SAAT INI</b> milik Anda.
-settings-encryption-placeholder = Kata sandi enkripsi milik Anda saat ini
+settings-encryption-placeholder = Kata sandi saat ini
 settings-encryption-typenew = Ketikkan kata sandi <b>BARU</b> milik Anda. 
-settings-encryption-placeholdernew = Kata sandi enkripsi baru milik Anda
+settings-encryption-placeholdernew = Kata sandi baru
 settings-encryption-placeholderretype = Ketik ulang kata sandi enkripsi baru milik Anda
 settings-encryption-change = Ganti kata sandi
 settings-encryption-password10 = Kata sandi harus berisi minimal 10 karakter
@@ -621,6 +621,7 @@ wallet-error-amount-text = Harap ketik jumlah yang valid.
 wallet-error-amountdecimal-text = Harap ketik jumlah desimal yang benar.
 wallet-error-balance-title = Saldo tidak mencukupi
 wallet-error-balance-text = Saldo milik Anda terlalu rendah untuk transaksi ini. Total biaya transaksi adalah {0}, sedangkan saldo milik Anda adalah {1}.
+wallet-error-balance-fee-text = Jumlah ini ditambah biaya jaringan melebihi saldo Anda yang tersedia.
 
 ; Onboarding join official bot
 onboarding-bot-title = Jadilah bagian dari perjalanan Spixi
@@ -687,7 +688,7 @@ global-dialog-cancel = Batal
 global-invalid-address-title = Alamat tidak valid
 global-invalid-address-text = Harap masukkan alamat dompet yang valid.
 
-global-friend-request-accepted = {0} telah menerima permintaan pertemanan Anda.
+global-friend-request-accepted = {0} telah menerima permintaan kontak Anda.
 global-friend-request-connected = Anda sekarang terhubung dengan {0}.
 chat-group-added-you = {0} menambahkan Anda ke grup ini
 chat-group-added-you-noname = Anda ditambahkan ke grup ini

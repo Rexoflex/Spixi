@@ -74,7 +74,7 @@ apps-success-install-title = U instalua me sukses
 apps-success-install-description = Aplikacioni u instalua në bibliotekën tuaj të mini-aplikacioneve.
 apps-success-install-view = Shiko detajet e aplikacionit
 apps-remove-title = Të hiqet aplikacioni?
-apps-remove-description = Kjo do ta fshijë aplikacionin nga pajisja juaj. Asnjë e dhënë nuk do të humbasë, përveç nëse aplikacioni i ruan ato lokalisht.
+apps-remove-description = Kjo do ta fshijë aplikacionin nga pajisja juaj. Nuk do të humbasin të dhëna, përveç nëse aplikacioni i ruan ato lokalisht.
 apps-remove-confirm = Hiq aplikacionin
 apps-remove-cancel = Anulo
 apps-removing-app = Duke hequr aplikacionin...
@@ -392,7 +392,7 @@ intro-new-walletexists-text = Në këtë pajisje ekziston tashmë një llogari, 
 intro-restore-walletexists-title = Llogaria është tashmë në këtë pajisje
 intro-restore-walletexists-text = Në këtë pajisje ekziston tashmë një llogari. Për ta përdorur, rinisni Spixi-n. Për të rikthyer një llogari tjetër: rinisni Spixi-n, hapni Llogaria › Fshi të dhënat… › Fshi llogarinë, pastaj hapni përsëri „Rikthe llogarinë ekzistuese“.
 intro-restore-replace-title = Të zëvendësohen kontaktet në këtë pajisje?
-intro-restore-replace-text = Kjo pajisje ka ende kontakte nga një llogari, skedari i portofolit të së cilës mungon. Rikthimi i zëvendëson me kontaktet nga kopja rezervë. Një kopje e kontakteve aktuale ruhet në dosjen e të dhënave të Spixi-t.
+intro-restore-replace-text = Kjo pajisje ka ende kontakte nga një llogari së cilës i mungon skedari i portofolit. Rikthimi i zëvendëson me kontaktet nga kopja rezervë. Një kopje e kontakteve aktuale ruhet në dosjen e të dhënave të Spixi-t.
 intro-restore-replace-confirm = Rikthe
 intro-restore-stashbusy-text = Kjo është një kopje rezervë e llogarisë Spixi, por nuk mund të rikthehej: një kopje e kontakteve të mëparshme në këtë pajisje nuk mund të zhvendosej mënjanë. Nuk u ndryshua asgjë. Rinisni Spixi-n, pastaj provoni përsëri.
 

@@ -146,7 +146,7 @@ chat-context-user-info = Información del usuario
 chat-context-send-contact-request = Agregar contacto
 chat-context-report-message = Reportar mensaje
 chat-context-kick-user = Expulsar
-chat-context-ban-user = Bloquear
+chat-context-ban-user = Vetar
 chat-context-delete-message = Eliminar mensaje
 chat-message-cost-bar = Enviar mensajes cuesta {0} por kB
 chat-request-sent-title = Solicitud de contacto enviada
@@ -185,17 +185,17 @@ chat-modal-kick-kick-button = EXPULSAR USUARIO
 chat-modal-kicked-title = {0} ha sido expulsado
 chat-modal-kicked-body = '{0}' ha sido expulsado de este servidor.
 
-chat-modal-ban-title = ¿Bloquear a {0}?
-chat-modal-ban-body = ¿Estás seguro de que quieres bloquear a '{0}' en este servidor?
-chat-modal-ban-ban-button = BLOQUEAR USUARIO
-chat-modal-banned-title = {0} ha sido bloqueado
-chat-modal-banned-body = '{0}' ha sido bloqueado en este servidor.
+chat-modal-ban-title = ¿Vetar a {0}?
+chat-modal-ban-body = ¿Estás seguro de que quieres vetar a '{0}' de este servidor?
+chat-modal-ban-ban-button = VETAR USUARIO
+chat-modal-banned-title = Vetaste a {0}
+chat-modal-banned-body = Vetaste a '{0}' de este servidor.
 
 chat-bot-not-ready-title = El grupo aún no está listo
 chat-bot-not-ready-body = El grupo aún no está listo. Inténtalo de nuevo en unos minutos.
 
 chat-kicked = Has sido expulsado de este grupo.
-chat-banned = Has sido bloqueado en este grupo.
+chat-banned = Te vetaron de este grupo.
 
 chat-report-title = Reportar contenido
 chat-report-details = ¿Deseas reportar este contenido?
@@ -397,10 +397,10 @@ intro-restore-stashbusy-text = Esta es una copia de seguridad de la cuenta Spixi
 intro-restore-title = Restaurar cuenta
 intro-restore-subtitle = Selecciona tu archivo de respaldo para comenzar a restaurar tu cuenta de Spixi.
 intro-restore-select-file = Seleccionar archivo de respaldo
-intro-restore-file-error-title = Could not read the backup file
-intro-restore-file-selecterror-text = The file could not be selected. Try again, or copy the backup file to this device first.
-intro-restore-file-readerror-text = The file could not be read. Check that the backup file is complete, then try again.
-intro-restore-file-writeerror-text = The file could not be prepared. Check the free space on this device, then try again.
+intro-restore-file-error-title = No se pudo leer el archivo de respaldo
+intro-restore-file-selecterror-text = No se pudo seleccionar el archivo. Inténtalo de nuevo o copia primero el archivo de respaldo a este dispositivo.
+intro-restore-file-readerror-text = No se pudo leer el archivo. Verifica que el archivo de respaldo esté completo e inténtalo de nuevo.
+intro-restore-file-writeerror-text = No se pudo preparar el archivo. Revisa el espacio libre en este dispositivo e inténtalo de nuevo.
 intro-restore-account-failed-text = Esta es una copia de seguridad de la cuenta Spixi, pero no se pudo restaurar. Revise el espacio libre en este dispositivo y vuelva a intentarlo con el archivo de copia de seguridad original.
 intro-restore-pass-title = Ingresar contraseña del respaldo
 intro-restore-pass-subtitle = Para restaurar tu cuenta de Spixi, ingresa la contraseña usada para proteger el archivo de respaldo.
@@ -480,8 +480,8 @@ settings-unsaved-changes-modal-subtitle = Si sales ahora, se perderán los cambi
 ; Settings Backup Screen
 settings-backup-title = Copia de seguridad de la cuenta
 settings-backup-description = Descarga un archivo de respaldo que te permitirá restaurar esta cuenta de Spixi. Los contactos se almacenan solo en tu dispositivo y se incluyen en los respaldos creados después de agregarlos.
-settings-backup-save = GUARDAR BILLETERA
-settings-backup-account-save = GUARDAR BILLETERA Y CONTACTOS
+settings-backup-save = RESPALDAR BILLETERA
+settings-backup-account-save = RESPALDAR BILLETERA Y CONTACTOS
 settings-backup-notice = Necesitarás esta copia de seguridad y tu contraseña para restaurar tu cuenta si:
 settings-backup-notice2 = - Pierdes este dispositivo<br />- Desinstalas Spixi de este dispositivo<br />- Eliminas esta cuenta de Spixi<br />- Eliminas esta billetera
 settings-backup-invalidpassword-title = Contraseña inválida
@@ -639,6 +639,7 @@ wallet-error-amount-text = Introduce un monto válido.
 wallet-error-amountdecimal-text = Introduce un monto decimal válido.
 wallet-error-balance-title = Saldo insuficiente
 wallet-error-balance-text = No tienes suficiente saldo para esta transacción. El costo total de la transacción es {0}, mientras que tu saldo actual es {1}.
+wallet-error-balance-fee-text = El monto más la comisión de red supera tu saldo disponible.
 
 ; Onboarding join official bot
 onboarding-bot-title = Sé parte del viaje de Spixi

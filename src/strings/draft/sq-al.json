@@ -529,7 +529,7 @@
   "leaveGroupFailed": "Nuk u arrit dalja nga grupi.",
   "leaveGroupNote": "Të gjithë në grup njoftohen që dolët, edhe nëse tani janë jashtë linje.",
   "leaveGroupTitle": "Të dilni nga grupi?",
-  "leaveGroupsConfirmBody": "Fillimisht dilni nga grupet e shënuara. Bisedat e tyre hiqen nga kjo pajisje. Pastaj hiqet kontakti.",
+  "leaveGroupsConfirmBody": "Fillimisht do të dilni nga grupet e shënuara. Bisedat e tyre hiqen nga kjo pajisje. Pastaj hiqet kontakti.",
   "leaveGroupsConfirmTitle": "Të dilni nga {n} grupe dhe të hiqni {name}?",
   "leaveTitle": "Të dilni nga ky grup?",
   "leftGroupToast": "Dolët nga grupi",

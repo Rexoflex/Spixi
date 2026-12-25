@@ -225,7 +225,7 @@ contact-details-delete-history-modal-title = Cancellare la cronologia della chat
 contact-details-delete-history-modal-subtitle = L'intera cronologia della chat verrà rimossa.
 contact-details-delete-history-modal-confirm = Sì, cancella chat
 contact-details-delete-contact-modal-title = Rimuovi dai contatti
-contact-details-delete-contact-modal-subtitle = Questo contatto verrà rimosso dalla tua lista. Non potrai più inviare o ricevere messaggi a meno che non lo aggiunga di nuovo.
+contact-details-delete-contact-modal-subtitle = Questo contatto verrà rimosso dalla tua lista. Non potrai più inviare o ricevere messaggi a meno che tu non lo aggiunga di nuovo.
 contact-details-delete-contact-modal-confirm = Sì, rimuovi contatto
 safety-confirm-removecontact-title = Rimuovere {0}?
 safety-confirm-removecontact-leave = Lascerai anche i gruppi che condividi con questo contatto ({0}).
@@ -371,7 +371,7 @@ create-account-step-2-password-confirm-note = La password deve contenere almeno 
 create-account-step-2-password-confirm-note-success = Le password corrispondono
 create-account-step-2-password-confirm-note-error = Le password devono corrispondere
 create-account-step-2-note-title = Spixi non memorizza questa password.
-create-account-step-2-note-subtitle = Senza la password o il backup, non sarà possibile recuperare l’account o il wallet.
+create-account-step-2-note-subtitle = Senza la password o il file di backup, non sarà possibile recuperare l’account o il portafoglio.
 create-account-finish-setup = Completa configurazione
 create-account-creating = Creazione dell’account in corso...
 create-account-creating-description = Ci vorrà solo un attimo. Il tuo account è in fase di protezione.
@@ -380,10 +380,10 @@ create-account-creating-description = Ci vorrà solo un attimo. Il tuo account �
 intro-restore-title = Ripristina account
 intro-restore-subtitle = Seleziona il file di backup per iniziare a ripristinare il tuo account Spixi.
 intro-restore-select-file = Seleziona file di backup
-intro-restore-file-error-title = Could not read the backup file
-intro-restore-file-selecterror-text = The file could not be selected. Try again, or copy the backup file to this device first.
-intro-restore-file-readerror-text = The file could not be read. Check that the backup file is complete, then try again.
-intro-restore-file-writeerror-text = The file could not be prepared. Check the free space on this device, then try again.
+intro-restore-file-error-title = Impossibile leggere il file di backup
+intro-restore-file-selecterror-text = Non è stato possibile selezionare il file. Riprova, oppure copia prima il file di backup su questo dispositivo.
+intro-restore-file-readerror-text = Non è stato possibile leggere il file. Controlla che il file di backup sia completo, poi riprova.
+intro-restore-file-writeerror-text = Non è stato possibile preparare il file. Controlla lo spazio libero su questo dispositivo, poi riprova.
 intro-restore-account-failed-text = Questo è un backup dell’account Spixi, ma non è stato possibile ripristinarlo. Controlla lo spazio libero su questo dispositivo e riprova con il file di backup originale.
 intro-restore-pass-title = Inserisci la password del backup
 intro-restore-pass-subtitle = Per ripristinare il tuo account Spixi, inserisci la password usata per proteggere il file di backup.
@@ -435,7 +435,7 @@ settings-deletea-text = Sei sicuro di voler eliminare questo account Spixi?<br/>
 settings-deleteda-title = Eliminato
 settings-deleteda-text = L'account Spixi è stato eliminato.
 settings-wallet-settings = Impostazioni Portafoglio
-settings-wallet-description = Questo portafoglio è collegato al tuo account Spixi. Per eliminare il portafoglio, l'account e la cronologia pagamenti, tocca il pulsante sotto.
+settings-wallet-description = Questo portafoglio è collegato a questo account Spixi. Per eliminare il portafoglio, l'account e tutta la cronologia dei pagamenti su questo dispositivo, tocca il pulsante sotto.
 settings-wallet-delete = Elimina il Mio Portafoglio
 settings-deletew-title = Eliminare questo portafoglio?
 settings-deletew-text = Sei sicuro di voler eliminare questo portafoglio?<br/><br/>Questa azione è irreversibile! Eliminandolo, perderai l'accesso ai fondi al suo interno! Per ripristinarlo, ti serviranno il file di backup e la password di crittografia!
@@ -463,8 +463,8 @@ settings-unsaved-changes-modal-subtitle = Se esci ora, le modifiche andranno per
 ; Schermata Backup Impostazioni
 settings-backup-title = Backup Account
 settings-backup-description = Scarica un file di backup che ti consente di ripristinare questo account Spixi. I contatti sono archiviati solo sul tuo dispositivo e inclusi nei backup creati dopo che sono stati aggiunti.
-settings-backup-save = BACKUP PORTFOGLIO
-settings-backup-account-save = BACKUP ACCOUNT
+settings-backup-save = BACKUP PORTAFOGLIO
+settings-backup-account-save = BACKUP PORTAFOGLIO E CONTATTI
 settings-backup-notice = Questo backup e la password associata saranno necessari per ripristinare l'accesso se:
 settings-backup-notice2 = - perdi questo dispositivo<br/>- disinstalli Spixi<br/>- elimini questo account<br/>- elimini questo portafoglio
 settings-backup-invalidpassword-title = Password non valida
@@ -621,6 +621,7 @@ wallet-error-amount-text = Inserisci un importo valido.
 wallet-error-amountdecimal-text = Inserisci un importo decimale corretto.
 wallet-error-balance-title = Saldo Insufficiente
 wallet-error-balance-text = Saldo insufficiente per questa transazione. Il costo totale è {0}, il saldo attuale è {1}.
+wallet-error-balance-fee-text = L'importo più la commissione di rete supera il tuo saldo disponibile.
 
 ; Onboarding gruppo ufficiale
 onboarding-bot-title = Fai parte del viaggio di Spixi
@@ -630,7 +631,7 @@ onboarding-bot-skip = Salta per ora
 
 ; Stato Vuoto
 empty-state-title = Benvenuto su Spixi
-empty-state-detail-1 = La tua app di chat peer-to-peer sicura con un wallet integrato.
+empty-state-detail-1 = La tua app di chat peer-to-peer sicura con un portafoglio integrato.
 empty-state-detail-2 = Goditi conversazioni criptate che garantiscono che i tuoi messaggi siano archiviati e trasmessi solo tra il tuo dispositivo e quello del tuo contatto, mantenendo intatta la tua privacy.
 
 ; Ixinames

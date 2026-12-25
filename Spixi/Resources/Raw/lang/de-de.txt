@@ -151,7 +151,7 @@ chat-context-delete-message = Nachricht löschen
 chat-message-cost-bar = Nachricht senden kostet {0} per kB
 chat-request-sent-title = Kontaktanfrage gesendet
 chat-request-sent-details = Sobald deine Anfrage angenommen wurde, kannst du sicher chatten.
-chat-request-sent-undo = Rückgangig
+chat-request-sent-undo = Rückgängig
 chat-request-received-title = Kontakt Anfrage erhalten
 chat-request-received-details = Jemand möchte sich mit dir verbinden! Sobald du angenommen hast, kannst du sicher chatten.
 
@@ -167,7 +167,7 @@ chat-modal-tip-custom = Benutzerdefiniert
 chat-modal-tip-pay-button = Bezahlen
 chat-modal-tip-confirmation-body = Sie sind dabei, {1} als Trinkgeld an '{0}' zu senden. Dieser Betrag wird von Ihrer Wallet abgezogen.
 chat-modal-tip-confirmed-body = Sie haben erfolgreich {1} als Trinkgeld an '{0}' gesendet. Der Betrag wurde von Ihrer Wallet abgezogen.
-chat-modal-tip-error-body = Ein unbekannter Fehler ist während der Spende aufgetreten.
+chat-modal-tip-error-body = Beim Senden deines Trinkgelds ist ein unbekannter Fehler aufgetreten.
 chat-modal-tip-already-body = Du hast für diese Nachricht bereits Trinkgeld gegeben.
 
 chat-bot-details-info = Gruppen Info
@@ -397,10 +397,10 @@ intro-restore-stashbusy-text = Dies ist eine Spixi-Kontosicherung, aber sie konn
 intro-restore-title = Konto wiederherstellen
 intro-restore-subtitle = Wähle deine Backup-Datei, um dein Spixi-Konto wiederherzustellen.
 intro-restore-select-file = Backup-Datei auswählen
-intro-restore-file-error-title = Could not read the backup file
-intro-restore-file-selecterror-text = The file could not be selected. Try again, or copy the backup file to this device first.
-intro-restore-file-readerror-text = The file could not be read. Check that the backup file is complete, then try again.
-intro-restore-file-writeerror-text = The file could not be prepared. Check the free space on this device, then try again.
+intro-restore-file-error-title = Sicherungsdatei konnte nicht gelesen werden
+intro-restore-file-selecterror-text = Die Datei konnte nicht ausgewählt werden. Versuche es erneut oder kopiere die Sicherungsdatei zuerst auf dieses Gerät.
+intro-restore-file-readerror-text = Die Datei konnte nicht gelesen werden. Prüfe, ob die Sicherungsdatei vollständig ist, und versuche es dann erneut.
+intro-restore-file-writeerror-text = Die Datei konnte nicht vorbereitet werden. Prüfe den freien Speicherplatz auf diesem Gerät und versuche es dann erneut.
 intro-restore-account-failed-text = Dies ist eine Spixi-Kontosicherung, aber sie konnte nicht wiederhergestellt werden. Prüfen Sie den freien Speicher auf diesem Gerät und versuchen Sie es erneut mit der Original-Sicherungsdatei.
 intro-restore-pass-title = Backup-Passwort eingeben
 intro-restore-pass-subtitle = Gib das Passwort ein, mit dem deine Backup-Datei geschützt ist, um dein Spixi-Konto wiederherzustellen.
@@ -479,11 +479,11 @@ settings-unsaved-changes-modal-subtitle = Wenn Sie jetzt verlassen, gehen Ihre �
 
 ; Settings Backup Screen
 settings-backup-title = Konto sichern
-settings-backup-description = settings-backup-description = Lade eine Sicherungsdatei herunter, mit der du dieses Spixi-Konto wiederherstellen kannst. Kontakte werden nur auf deinem Gerät gespeichert und sind nur in Backups enthalten, die nach dem Hinzufügen erstellt wurden.
+settings-backup-description = Lade eine Sicherungsdatei herunter, mit der du dieses Spixi-Konto wiederherstellen kannst. Kontakte werden nur auf deinem Gerät gespeichert und sind nur in Backups enthalten, die nach dem Hinzufügen erstellt wurden.
 settings-backup-save = WALLET SICHERN
 settings-backup-account-save = WALLET UND KONTAKTE SICHERN
-settings-backup-notice = Dieses Backup und das damit verknüpfte Passwort werden benötigt, um den Zugang wiederherzustellen, falls du:y
-settings-backup-notice2 = - dieses Gerät verlierst<br />- Spixi von diesem Gerät deinstallierst<br />- dieses Spixi Konto löscht<br />- diese Wallet löschst
+settings-backup-notice = Diese Sicherungsdatei und das damit verknüpfte Passwort werden benötigt, um den Zugang wiederherzustellen, falls du:
+settings-backup-notice2 = - dieses Gerät verlierst<br />- Spixi von diesem Gerät deinstallierst<br />- dieses Spixi-Konto löschst<br />- diese Wallet löschst
 settings-backup-invalidpassword-title = Ungültiges Passwort
 settings-backup-invalidpassword-text = Bitte gib ein gültiges Passwort ein.
 settings-backup-refused-title = Keine Sicherung erstellt
@@ -638,6 +638,7 @@ wallet-error-amount-text = Bitte gib einen gültigen Betrag ein.
 wallet-error-amountdecimal-text = Bitte gib den korrekten Dezimalbetrag ein.
 wallet-error-balance-title = Unzureichendes Guthaben
 wallet-error-balance-text = Das Guthaben ist für diese Transaktion zu niedrig. Die Gesamtkosten der Transaktion betragen {0}, während das aktuelle Guthaben {1} beträgt.
+wallet-error-balance-fee-text = Der Betrag plus die Netzwerkgebühr ist höher als dein verfügbares Guthaben.
 
 ; Onboarding join official bot
 onboarding-bot-title = Sei Teil der Spixi-Reise

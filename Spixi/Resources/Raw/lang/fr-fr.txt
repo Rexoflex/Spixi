@@ -146,9 +146,9 @@ chat-context-user-info = Informations sur l'utilisateur
 chat-context-send-contact-request = Ajouter aux contacts
 chat-context-report-message = Signaler le message
 chat-context-kick-user = Expulser
-chat-context-ban-user = Bloquer
+chat-context-ban-user = Bannir
 chat-context-delete-message = Supprimer le message
-chat-message-cost-bar = Envoyer des messages coûte {0} par kB
+chat-message-cost-bar = Envoyer des messages coûte {0} par ko
 chat-request-sent-title = Demande de contact envoyée
 chat-request-sent-details = Vous pourrez discuter en toute sécurité une fois votre demande acceptée.
 chat-request-sent-undo = Annuler
@@ -185,17 +185,17 @@ chat-modal-kick-kick-button = EXPULSER L'UTILISATEUR
 chat-modal-kicked-title = {0} a été expulsé
 chat-modal-kicked-body = '{0}' a été expulsé de ce serveur.
 
-chat-modal-ban-title = Bloquer {0} ?
-chat-modal-ban-body = Êtes-vous sûr de vouloir bloquer '{0}' sur ce serveur ?
-chat-modal-ban-ban-button = BLOQUER L'UTILISATEUR
-chat-modal-banned-title = {0} a été bloqué
-chat-modal-banned-body = '{0}' a été bloqué sur ce serveur.
+chat-modal-ban-title = Bannir {0} ?
+chat-modal-ban-body = Êtes-vous sûr de vouloir bannir '{0}' de ce serveur ?
+chat-modal-ban-ban-button = BANNIR L'UTILISATEUR
+chat-modal-banned-title = {0} a été banni
+chat-modal-banned-body = Vous avez banni '{0}' de ce serveur.
 
 chat-bot-not-ready-title = Le groupe n'est pas encore prêt
 chat-bot-not-ready-body = Le groupe n'est pas encore prêt. Réessayez dans quelques minutes.
 
 chat-kicked = Vous avez été expulsé de ce groupe.
-chat-banned = Vous avez été bloqué dans ce groupe.
+chat-banned = Vous avez été banni de ce groupe.
 
 chat-report-title = Signaler le message
 chat-report-details = Souhaitez-vous signaler ce contenu ?
@@ -397,10 +397,10 @@ intro-restore-stashbusy-text = Il s’agit d’une sauvegarde de compte Spixi, m
 intro-restore-title = Restaurer le compte
 intro-restore-subtitle = Sélectionnez votre fichier de sauvegarde pour commencer à restaurer votre compte Spixi.
 intro-restore-select-file = Sélectionner le fichier de sauvegarde
-intro-restore-file-error-title = Could not read the backup file
-intro-restore-file-selecterror-text = The file could not be selected. Try again, or copy the backup file to this device first.
-intro-restore-file-readerror-text = The file could not be read. Check that the backup file is complete, then try again.
-intro-restore-file-writeerror-text = The file could not be prepared. Check the free space on this device, then try again.
+intro-restore-file-error-title = Impossible de lire le fichier de sauvegarde
+intro-restore-file-selecterror-text = Le fichier n'a pas pu être sélectionné. Réessayez, ou copiez d'abord le fichier de sauvegarde sur cet appareil.
+intro-restore-file-readerror-text = Le fichier n'a pas pu être lu. Vérifiez que le fichier de sauvegarde est complet, puis réessayez.
+intro-restore-file-writeerror-text = Le fichier n'a pas pu être préparé. Vérifiez l'espace libre sur cet appareil, puis réessayez.
 intro-restore-account-failed-text = Il s'agit d'une sauvegarde de compte Spixi, mais elle n'a pas pu être restaurée. Vérifiez l'espace libre sur cet appareil, puis réessayez avec le fichier de sauvegarde d'origine.
 intro-restore-pass-title = Entrez le mot de passe de sauvegarde
 intro-restore-pass-subtitle = Pour restaurer votre compte Spixi, entrez le mot de passe utilisé pour sécuriser le fichier de sauvegarde.
@@ -480,8 +480,8 @@ settings-unsaved-changes-modal-subtitle = Si vous quittez maintenant, vos modifi
 ; Settings Backup Screen
 settings-backup-title = Sauvegarde du compte
 settings-backup-description = Téléchargez un fichier de sauvegarde qui vous permet de restaurer ce compte Spixi. Les contacts sont stockés uniquement sur votre appareil et inclus dans les sauvegardes faites après leur ajout.
-settings-backup-save = SAUVEGARDER
-settings-backup-account-save = SAUVEGARDER WALLET ET CONTACTS
+settings-backup-save = SAUVEGARDER LE PORTEFEUILLE
+settings-backup-account-save = SAUVEGARDER PORTEFEUILLE ET CONTACTS
 settings-backup-notice = Vous aurez besoin de cette sauvegarde et de votre mot de passe pour restaurer votre compte si :
 settings-backup-notice2 = - Vous perdez cet appareil<br />- Vous désinstallez Spixi de cet appareil<br />- Vous supprimez ce compte Spixi<br />- Vous supprimez ce portefeuille
 settings-backup-invalidpassword-title = Mot de passe invalide
@@ -638,6 +638,7 @@ wallet-error-amount-text = Entrez un montant valide.
 wallet-error-amountdecimal-text = Entrez un montant décimal valide.
 wallet-error-balance-title = Solde insuffisant
 wallet-error-balance-text = Votre solde est insuffisant pour cette transaction. Le coût total de la transaction est de {0}, tandis que votre solde actuel est de {1}.
+wallet-error-balance-fee-text = Le total du montant et des frais de réseau dépasse votre solde disponible.
 
 ; Onboarding join official bot
 onboarding-bot-title = Faites partie de l’aventure Spixi

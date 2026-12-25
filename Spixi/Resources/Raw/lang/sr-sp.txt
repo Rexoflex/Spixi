@@ -146,7 +146,7 @@ chat-context-user-info = Podaci korisnika
 chat-context-send-contact-request = Dodaj kontakt
 chat-context-report-message = Prijavi poruku
 chat-context-kick-user = Ukloni
-chat-context-ban-user = Blokiraj
+chat-context-ban-user = Banuj
 chat-context-delete-message = Izbriši poruku
 chat-message-cost-bar = Slanje poruka košta {0} po kB
 chat-request-sent-title = Zahtev za kontakt poslat
@@ -165,7 +165,7 @@ chat-modal-tip-title = Pošalji napojnicu korisniku {0}?
 chat-modal-tip-body = Izaberite ili unesite iznos koji želite poslati kao napojnicu.
 chat-modal-tip-custom = Drugi iznos
 chat-modal-tip-pay-button = Plati
-chat-modal-tip-confirmation-body = Poslaćete '{0}' IXI u iznosu od {1}. Iznos će biti oduzet od vašeg novčanika.
+chat-modal-tip-confirmation-body = Poslaćete korisniku '{0}' napojnicu u iznosu od {1}. Ovaj iznos će biti oduzet iz vašeg novčanika.
 chat-modal-tip-confirmed-body = Uspešno ste poslali IXI korisniku '{0}' u iznosu od {1}. Iznos je oduzet iz vašeg novčanika.
 chat-modal-tip-error-body = Došlo je do nepoznate greške prilikom slanja napojnice.
 chat-modal-tip-already-body = Već ste poslali napojnicu za ovu poruku.
@@ -185,17 +185,17 @@ chat-modal-kick-kick-button = UKLONI KORISNIKA
 chat-modal-kicked-title = Korisnik {0} uklonjen
 chat-modal-kicked-body = Korisnik '{0}' je uklonjen sa ovog servera.
 
-chat-modal-ban-title = Blokiraj korisnika {0}?
-chat-modal-ban-body = Da li ste sigurni da želite da blokirate korisnika '{0}' na ovom serveru?
-chat-modal-ban-ban-button = BLOKIRAJ KORISNIKA
-chat-modal-banned-title = Korisnik {0} blokiran
-chat-modal-banned-body = Korisnik '{0}' je blokiran na ovom serveru.
+chat-modal-ban-title = Banovati korisnika {0}?
+chat-modal-ban-body = Da li ste sigurni da želite da banujete korisnika '{0}' sa ovog servera?
+chat-modal-ban-ban-button = BANUJ KORISNIKA
+chat-modal-banned-title = Korisnik {0} banovan
+chat-modal-banned-body = Banovali ste korisnika '{0}' sa ovog servera.
 
 chat-bot-not-ready-title = Grupa nije spremna
 chat-bot-not-ready-body = Grupa još nije spremna, molimo pokušajte ponovo za nekoliko minuta.
 
 chat-kicked = Uklonjeni ste iz ove grupe.
-chat-banned = Blokirani ste u ovoj grupi.
+chat-banned = Banovani ste iz ove grupe.
 
 chat-report-title = Prijavi sadržaj
 chat-report-details = Da li želite da prijavite ovaj sadržaj?
@@ -397,10 +397,10 @@ intro-restore-stashbusy-text = Ovo je rezervna kopija Spixi naloga, ali je nije 
 intro-restore-title = Vrati nalog
 intro-restore-subtitle = Izaberite rezervnu kopiju da počnete vraćanje vašeg Spixi naloga.
 intro-restore-select-file = Izaberite rezervnu kopiju
-intro-restore-file-error-title = Could not read the backup file
-intro-restore-file-selecterror-text = The file could not be selected. Try again, or copy the backup file to this device first.
-intro-restore-file-readerror-text = The file could not be read. Check that the backup file is complete, then try again.
-intro-restore-file-writeerror-text = The file could not be prepared. Check the free space on this device, then try again.
+intro-restore-file-error-title = Datoteka rezervne kopije nije mogla da se pročita
+intro-restore-file-selecterror-text = Datoteka nije mogla da se izabere. Pokušajte ponovo ili prvo kopirajte datoteku rezervne kopije na ovaj uređaj.
+intro-restore-file-readerror-text = Datoteka nije mogla da se pročita. Proverite da li je datoteka rezervne kopije potpuna, pa pokušajte ponovo.
+intro-restore-file-writeerror-text = Datoteka nije mogla da se pripremi. Proverite slobodan prostor na ovom uređaju, pa pokušajte ponovo.
 intro-restore-account-failed-text = Ovo je rezervna kopija Spixi naloga, ali je nije bilo moguće vratiti. Proverite slobodan prostor na ovom uređaju i pokušajte ponovo sa originalnom datotekom rezervne kopije.
 intro-restore-pass-title = Unesite lozinku rezervne kopije
 intro-restore-pass-subtitle = Da biste vratili svoj Spixi nalog, unesite lozinku kojom je rezervna kopija zaštićena.
@@ -414,7 +414,7 @@ intro-restore-pass-error = Pogrešna lozinka. Pokušajte ponovo.
 
 ; Intro Retry Screen
 intro-retry-description-1 = Ponovo unesite šifru
-intro-retry-description-2 = Došlo je do problema prilikom pristupa vašem računu. Molimo, ponovo unesite šifru.
+intro-retry-description-2 = Izgleda da postoji problem sa pristupom vašem nalogu. Unesite lozinku da biste nastavili.
 intro-retry-placeholder = Unesite šifru
 intro-retry-proceed = Nastavi
 intro-retry-title = Obnavljanje pristupa<br />vašem novčaniku
@@ -480,8 +480,8 @@ settings-unsaved-changes-modal-subtitle = Ako sada izađete, izmene će biti izg
 ; Settings Backup Screen
 settings-backup-title = Rezervna kopija naloga
 settings-backup-description = Preuzmite rezervnu kopiju koja omogućava obnavljanje ovog Spixi naloga. Kontakti se čuvaju samo lokalno i uključeni su u rezervne kopije napravljene nakon njihovog dodavanja.
-settings-backup-save = SAČUVAJ NOVČANIK
-settings-backup-account-save = SAČUVAJ NOVČANIK I KONTAKTE
+settings-backup-save = REZERVNA KOPIJA NOVČANIKA
+settings-backup-account-save = REZERVNA KOPIJA NOVČANIKA I KONTAKATA
 settings-backup-notice = Ova datoteka rezervne kopije i šifra povezana sa njom biće vam potrebne za vraćanje pristupa ako:
 settings-backup-notice2 = - izgubite ovaj uređaj<br />- deinstalirate Spixi sa ovog uređaja<br />- izbrišete ovaj Spixi nalog<br />- izbrišete ovaj novčanik
 settings-backup-invalidpassword-title = Nevažeća šifra
@@ -638,6 +638,7 @@ wallet-error-amount-text = Unesite važeći iznos.
 wallet-error-amountdecimal-text = Unesite ispravan decimalni iznos.
 wallet-error-balance-title = Nedovoljan iznos na stanju
 wallet-error-balance-text = Nemate dovoljno sredstava za ovu transakciju. Ukupni trošak transakcije je {0}, a vaše trenutno stanje je {1}.
+wallet-error-balance-fee-text = Zbir iznosa i mrežne naknade veći je od vašeg dostupnog stanja.
 
 ; Onboarding join official bot
 onboarding-bot-title = Postanite deo Spixi priče

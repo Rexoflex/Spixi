@@ -1062,7 +1062,7 @@
   "contactRemoved": "Contatto rimosso",
   "feePending": "Calcolo della commissione di rete…",
   "feeUnavailable": "Non è stato possibile stimare la commissione di rete. Chiudi questa finestra e riprova.",
-  "keepContactRequest": "Mantieni richiesta",
+  "keepContactRequest": "Mantieni",
   "leaveAndDelete": "Lascia ed elimina",
   "leaveAndRemove": "Lascia {n} e rimuovi",
   "leaveAndRemoveConfirm": "Lascia e rimuovi",

@@ -1055,7 +1055,7 @@
   "contactRemoved": "連絡先を削除しました",
   "feePending": "ネットワーク手数料を計算中…",
   "feeUnavailable": "ネットワーク手数料を見積もれませんでした。この画面を閉じて、もう一度お試しください。",
-  "keepContactRequest": "リクエストを残す",
+  "keepContactRequest": "残す",
   "leaveAndDelete": "退出して削除",
   "leaveAndRemove": "{n} 件から退出して削除",
   "leaveAndRemoveConfirm": "退出して削除",

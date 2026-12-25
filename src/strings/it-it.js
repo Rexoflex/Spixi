@@ -534,7 +534,7 @@ export const itit = {
   join: "Partecipa",
   jumpToMention: "Vai alla menzione",
   keepContact: "Mantieni",
-  keepContactRequest: "Mantieni richiesta",
+  keepContactRequest: "Mantieni",
   keepInvite: "Keep it",
   keepOpenReceived: "Arriva direttamente dal dispositivo del mittente. Tieni Spixi aperto.",
   keepOpenSent: "Tieni Spixi aperto finché l’invio non è completato.",

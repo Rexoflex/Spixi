@@ -534,7 +534,7 @@ export const jajp = {
   join: "参加",
   jumpToMention: "メンションへ移動",
   keepContact: "連絡先を残す",
-  keepContactRequest: "リクエストを残す",
+  keepContactRequest: "残す",
   keepInvite: "Keep it",
   keepOpenReceived: "送信者のデバイスから直接届きます。Spixi を開いたままにしてください。",
   keepOpenSent: "送信が完了するまで Spixi を開いたままにしてください。",

@@ -534,7 +534,7 @@ export const idid = {
   join: "Gabung",
   jumpToMention: "Lompat ke sebutan",
   keepContact: "Simpan kontak",
-  keepContactRequest: "Pertahankan permintaan",
+  keepContactRequest: "Pertahankan",
   keepInvite: "Keep it",
   keepOpenReceived: "Dikirim langsung dari perangkat pengirim. Biarkan Spixi terbuka.",
   keepOpenSent: "Biarkan Spixi terbuka sampai selesai terkirim.",

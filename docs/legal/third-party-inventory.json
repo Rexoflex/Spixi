@@ -133,6 +133,10 @@
       "owner": "ours",
       "component": "spixi"
     },
+    "spixi.agent.css": {
+      "owner": "ours",
+      "component": "spixi"
+    },
     "spixi.base.css": {
       "owner": "ours",
       "component": "spixi"

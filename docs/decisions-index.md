@@ -1137,3 +1137,15 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #2812 🟡 | No notice row for a packet with a one-byte header id (Core's own); every message of a person keeps its row; not "no keys yet". |
 | #2813 | CSH 1339, `pins-firstrow`, the honesttick pins follow. |
 | #2814 🟡 | `work/firstrow` holds the train `work/fixb9`: one build for both walks, its own pull request after the train's. |
+
+### Agent chats, batch 1 (`ag1`, 2026-12-24, #2901–#2908, L444–L445, packet P161) — in force at the merge
+| Row | Text |
+|---|---|
+| #2901 🟡 | The verb `ixian:agentchat:on\|off`, two preferences per contact, `setAgentChat`, the switch `AgentLook`. |
+| #2902 🟡 | The claim `spixi.agent.1` is the contact's own word; only an approved normal contact; the switch by hand for each of them. |
+| #2903 🟡 | The look: soft bubbles, no pattern, one new colour value; own messages and cards as today. |
+| #2904 🟡 | The robot head, "Agent · Online", when "Offline" is known, the filter, the question. |
+| #2905 🟡 | The style file `spixi.agent.css`; hooks only in the pages. |
+| #2906 🟡 | The page measures; `INDEX_KB_CEIL` 715 → 716. |
+| #2907 🟡 | The chat links only the art rules that it uses (−13,542 characters), with an executed proof. |
+| #2908 🟡 | What is not in the batch; two open points. |

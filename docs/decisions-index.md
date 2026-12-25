@@ -1198,3 +1198,10 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #2876 🟡 | Delete account names the wallet in it, id, lt, cn, ja too; the English changed in #545 and five drafts did not. 31 danger keys have no draft in the same five languages (listed). |
 | #2877 🟡 | 588 danger texts read per language, 40 wrong ones corrected, 35 listed ("ban" = "block" in es, fr, ja, sr, and in id, lt, sl); `pins-revfix1` d4 goes red when the English of Delete account changes. |
 | #2878 🟡 | The review of `revfix1`. |
+
+### The text batch (`texts1`, 2026-12-25, #2921–#2923, L446, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #2921 🟡 | 385 corrected or new texts in 13 languages, two readers each; `pins-texts1`; `README.md` says how to send a correction. |
+| #2922 🟡 | "Ban" has its own word in es, fr, ja, sr, id, lt, sl, never the word for "block". |
+| #2923 🟡 | Open: 34 texts that need `NO_REUSE` in `build-locales.mjs`; nine more keys in English in it, id, lt, cn, ja; the review. |

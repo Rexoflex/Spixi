@@ -74,10 +74,10 @@ Rework of the Spixi MAUI app's WebView frontend: 29 HTML pages → 9 flow shells
 ## Where we are now (≤ 10 bullets of ≤ 200 characters; replace, never append; old text → `docs/status-log.md`)
 - Base: `redesign/frontend` @ `94209ed3` (pull request 55): smoke 8415 · CSH 1339 · app C# code lines 65,833 · switches 67.
 - Walk debt Windows + Android: 0 (WALK 2761).
-- Merged: pull requests 53 to 56. The new welcome and the format bar: no switch; I-WELCOME and I-FORMAT must pass before the launch (ruling 2754).
+- Merged: 53 to 56. The new welcome and the format bar: no switch; I-WELCOME and I-FORMAT must pass before the launch (ruling 2754).
 - Apple, owed: the art train, `artbatch3`, `artbatch4`, `fixb9`, `firstrow`; `macfix2` (39 cards); older: status log, `docsb7`.
 - ★ Size rule, every batch: `node scripts/size-check.mjs --base origin/redesign/frontend --head HEAD` must PASS.
 - The Mac ships in v0.9.30 (#1464). Tab: after the launch.
 - Last (`docs/handoff-2026-12-…`): `23-toolsgate` (gate cards: first run owed) · `23-fixb9` · `23-firstrow` · `24-docsb7`.
 - The main chat's rows up to 2766 are in `DECISIONS.md`, nine held out (#2846).
-- Train: review fixes, chain B: `work/revfix1`, `work/texts1` (#2921).
+- Train, chain B: `work/revfix1`, `work/texts1` (#2921).

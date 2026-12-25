@@ -897,3 +897,8 @@ Built from Damir's rulings #1629, #1630, #1633, #1639 (WALK #1631) and #1614; le
   Baselines on the branch: `smoke test CLEAN — 8421 pass` (8415 of the base + 6 new rows, none retired) · CSH not run (no C# changed). Review: `docs/review-brief-revfix1.md`. NEXT SESSION: by Mission Control (`revfix4` starts from this branch).
   The `CLAUDE.md` "Where we are now" line that this session replaced, word for word:
   > - Train: `work/fixb9`: ONE pull request (#2789), no switch.
+- **2026-12-25 · The text batch** (MC `texts1`; `work/texts1` on `work/revfix1` @ `46c8151b`, the base @ `ba5f58ea` merged in; #2921–#2923, L446, no packet; rulings 2867 and 2873, quoted in the row; no builder). 385 texts in 13 languages: the 35 listed meaning errors, the 31 danger texts that it, id, lt, cn, ja showed in English, the five native error texts, the own word for "ban" in seven languages, the small faults with a ready text (#2921, #2922). `README.md`: how to send a correction. Texts only: no C#, no page logic, no switch, no English text changed.
+  Baselines on the branch: `smoke test CLEAN — SMOKE_SUM pass` (8421 of `work/revfix1` + 4 new rows, none retired) · CSH not run (no C# changed). Review: `docs/review-brief-texts1.md`. NEXT SESSION: by Mission Control (the next batch of chain B starts from this branch).
+  The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word:
+  > - Merged: `toolsgate` (53), the art train with `fixb9` (54), `firstrow` (55). The new welcome and the format bar: no switch; I-WELCOME and I-FORMAT must pass before the launch (ruling 2754).
+  > - Train: review fixes, chain B starts at `work/revfix1` (#2876).

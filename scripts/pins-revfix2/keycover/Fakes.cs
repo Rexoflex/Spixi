@@ -66,7 +66,12 @@ public static class FakePlatform
     public static bool Focus(object? v) => v is Android.Views.View e && e.RequestFocus();
 }
 #else
-namespace UIKit { public class UIView : FakeView { public bool AccessibilityElementsHidden; public bool EndEditing(bool force) { if (Has(Focused)) Focused = null; return true; } } }
+// The form of the real API (dotnet/macios, src/uikit.cs): AccessibilityElementsHidden is a member of UIView, EndEditing an extension method in a class of its own.
+namespace UIKit
+{
+    public class UIView : FakeView { public bool AccessibilityElementsHidden { get; set; } }
+    public static class UIView_UITextField { public static bool EndEditing(this UIView This, bool force) { if (This.Has(FakeView.Focused)) FakeView.Focused = null; return true; } }
+}
 public static class FakePlatform
 {
     public static FakeView Make(string n, bool web) => new UIKit.UIView { Name = n };

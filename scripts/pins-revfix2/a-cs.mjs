@@ -35,7 +35,7 @@ export default async function (h) {
   const page = rd('Spixi/Utils/SpixiContentPage.cs'), kc = rd('Spixi/Utils/SpixiContentPage.KeyCover.cs'), app = rd('Spixi/App.xaml.cs'), guard = rd('Spixi/App.LockGuard.cs');
   const S = 'syncKeyCover();';
 
-  const WHOLE = { keyCover: '256135526f2aa74fcad114f575a3648cbde5445e6a88cec1142f6faeb3816336', lockGuard: '5bea50457c62944e8b76334ce95eee0aa5e2dbaf40f75f2722c57033fe734bea' };
+  const WHOLE = { keyCover: 'e9fa7447b7358c2b03815745390bd8421cb3c34b4f5c8fd6f64b9fe469fec482', lockGuard: '5bea50457c62944e8b76334ce95eee0aa5e2dbaf40f75f2722c57033fe734bea' };
   row('c10', 'KeyCover.cs is the code that was run and read, LockGuard.cs the code that was read (else: run keycover-run.mjs and breaks.mjs, look at the diff, re-base) ' + sha(kc) + ' ' + sha(guard), { keyCover: sha(kc) === WHOLE.keyCover, lockGuard: sha(guard) === WHOLE.lockGuard });
 
   const push = cut(page, 'public void pushModalLoaded(', 'private void presentPlainModal(');
@@ -81,7 +81,7 @@ export default async function (h) {
     windows: win.includes('el.IsTabStop = false; return () => el.IsTabStop = true;') && win.includes('if (keyCoverBack == null && el.Equals(focused)) keyCoverBack = () => el.Focus(Microsoft.UI.Xaml.FocusState.Programmatic);')
       && win.includes('if ((shownLock?._webView?.Handler?.PlatformView as Microsoft.UI.Xaml.UIElement)?.Focus(Microsoft.UI.Xaml.FocusState.Programmatic) == true) return;') && win.includes('holdKeys(panel, keep, () => { panel.IsTabStop = true; return () => panel.IsTabStop = false; });'),
     android: droid.includes('v.ImportantForAccessibility = Android.Views.ImportantForAccessibility.NoHideDescendants; v.Focusable = false;') && droid.includes('v.ImportantForAccessibility = reads; v.Focusable = focusable; v.FocusableInTouchMode = touch;'),
-    apple: apple.includes('root.AccessibilityElementsHidden = true; return () => root.AccessibilityElementsHidden = hidden;') && apple.includes('}); root.EndEditing(true);') && apple.includes('=> shownLock?._webView?.Focus();'),
+    apple: apple.includes('root.AccessibilityElementsHidden = true; return () => root.AccessibilityElementsHidden = hidden;') && apple.includes('}); UIKit.UIView_UITextField.EndEditing(root, true);') && apple.includes('=> shownLock?._webView?.Focus();'),
     nothingElse: kc.length > 0 && !/hidePrivacyShield\(|closeModalOverlay|onUnlock|isLockScreenActive|PopModalAsync|Opacity|IsVisible|sendUiCommand|EvaluateJavaScript/.test(kc),
   });
 

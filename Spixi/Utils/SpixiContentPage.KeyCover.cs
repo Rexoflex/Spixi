@@ -141,7 +141,7 @@ public partial class SpixiContentPage
             root.AccessibilityElementsHidden = true;
             return () => root.AccessibilityElementsHidden = hidden;
         });
-        root.EndEditing(true);
+        UIKit.UIView_UITextField.EndEditing(root, true);   // an extension method of UIKit: in full, so no platform needs its using
     }
 #endif
     /** The covered page lost the focus already. The lock's page takes it, with no field focused in it: no soft keyboard opens. */

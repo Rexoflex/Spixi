@@ -3,6 +3,7 @@
 ## 0 · State
 - `work/revfix2` on `redesign/frontend` @ `ba5f58ea`. DECISIONS #2886–#2889 (#2890–#2900 stay empty) · L442–L443 · packet P160. No switch, no verb, no text. `work/ag1` (pull request 57) is not in this branch; it shares no source file with it.
 - **C# UNCOMPILED: `Spixi/App.xaml.cs`, `Spixi/App.LockGuard.cs`, `Spixi/Utils/SpixiContentPage.cs`, `Spixi/Utils/SpixiContentPage.KeyCover.cs`.** `SpixiContentPage.KeyCover.cs` was compiled and EXECUTED for Windows, Android and Apple over stand-ins for the platform types (`scripts/pins-revfix2/keycover-run.mjs`). The first compile = the CI of a DRAFT pull request (not merged: the train gets ONE pull request at its end).
+- **2026-12-26, the commit after `961ab2d4`:** the Apple arm did not compile (`EndEditing` is an extension method of UIKit); it is called in full now, and the stand-in has the form of the real API. Windows and Android compiled on the PC with 0 errors (this replaces the line above). Still owed: the compile of the new head for iPhone and Mac, on the PC, after the push.
 - Numbers: `smoke test CLEAN — 8430 pass` · CSH `pass=1344 fail=0` · app C# code lines 66,005 (+172) · switches 67 · `size-check` PASS · `gate-diff` MISSING 0. Review: CLEAN at round 4, `docs/review-brief-revfix2.md` § 3.
 
 ## 1 · What is in

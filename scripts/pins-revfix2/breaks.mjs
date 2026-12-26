@@ -27,7 +27,8 @@ const BREAKS = [
   { id: 'c5a', file: KC, why: 'Windows: a covered view stays a tab stop', find: '() => { el.IsTabStop = false; return', replace: '() => { return', pins: { c5: ['windows'], c10: ['keyCover'] }, run: true },
   { id: 'c5b', file: KC, why: 'the lock itself is covered: nobody can type the password', find: 'if (child == top || ', replace: 'if (', pins: { c5: ['leftOut'], c10: ['keyCover'] }, run: true },
   { id: 'c5c', file: KC, why: 'Android: the covered view keeps the focus', find: '                v.Focusable = false;\n', replace: '', pins: { c5: ['android'], c10: ['keyCover'] }, run: true },
-  { id: 'c5d', file: KC, why: 'iPhone / Mac: the covered page keeps the keyboard', find: '        root.EndEditing(true);\n', replace: '', pins: { c5: ['apple'], c10: ['keyCover'] }, run: true },
+  { id: 'c5d', file: KC, why: 'iPhone / Mac: the covered page keeps the keyboard', find: '        UIKit.UIView_UITextField.EndEditing(root, true);   // an extension method of UIKit: in full, so no platform needs its using\n', replace: '', pins: { c5: ['apple'], c10: ['keyCover'] }, run: true },
+  { id: 'c5f', file: KC, why: 'iPhone / Mac: the extension is called as a member and does not compile', find: 'UIKit.UIView_UITextField.EndEditing(root, true);', replace: 'root.EndEditing(true);', pins: { c5: ['apple'], c10: ['keyCover'] }, run: true, build: 'APPLE CS1061' },
   { id: 'c5e', file: KC, why: 'the focus goes back under a modal lock', find: '.ModalStack.LastOrDefault() is not LockPage) back', replace: '.ModalStack.Count >= 0) back', pins: { c5: ['giveBack'], c10: ['keyCover'] }, run: true },
   { id: 'r1', file: KC, why: 'the views are hashed again: a disposed Android page throws', find: '(ReferenceEqualityComparer.Instance);\n    private static Action?', replace: '();\n    private static Action?', pins: { c10: ['keyCover'] }, run: true },
   { id: 'r2', file: KC, why: 'Windows: only the wrapper is covered, not the page in it', find: 'i < Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChildrenCount(at)', replace: 'i < 0', pins: { c10: ['keyCover'] }, run: true },
@@ -74,8 +75,10 @@ const pins = () => { const out = run(['scripts/run-pins.mjs', 'pins-revfix2/a-cs
 const csh = () => { const out = run(['scripts/run-csh.mjs']); if (!/CSH pass=\d+ fail=\d+/.test(out)) return ['ERROR ' + out.slice(-300)];
   return out.split('\n').filter((l) => /^\s+✗/.test(l)).map((l) => (/✗ ([\w.]+)/.exec(l) || ['', l])[1].replace('LockGuardTests.', '')).sort(); };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), order = (o) => Object.fromEntries(Object.keys(o).sort().map((k) => [k, [...o[k]].sort()]));
-/* the key cover executed (keycover-run.mjs): red in at least one arm, and by a RED row or a throw, not by a build error */
-const exec = () => { const out = run(['scripts/pins-revfix2/keycover-run.mjs']); return /error CS/.test(out) ? 'BUILD ERROR' : (out.match(/RED \d+|Unhandled/g) || []).join(' ') || 'green'; };
+/* the key cover executed (keycover-run.mjs): red in at least one arm, and by a RED row or a throw. A build error counts only for a break that
+   names it (`build`): the arm and the compiler's code. */
+const exec = () => { const out = run(['scripts/pins-revfix2/keycover-run.mjs']); const err = [...new Set(out.split(/^(?=(?:WINDOWS|ANDROID|APPLE)$)/m).flatMap((t) => [...t.matchAll(/error (CS\d+)/g)].map((m) => /^\w+/.exec(t)[0] + ' ' + m[1])))];
+  return err.length ? 'BUILD ERROR ' + err.join(', ') : (out.match(/RED \d+|Unhandled/g) || []).join(' ') || 'green'; };
 let bad = 0;
 const c0 = pins(), c1 = csh(), c2 = exec();
 if (!same(c0, {}) || !same(c1, []) || c2 !== 'green') { console.log('CONTROL RED ' + JSON.stringify(c0) + JSON.stringify(c1)); process.exit(1); }
@@ -86,7 +89,7 @@ for (const b of sel) {
   writeFileSync(at, old.replace(b.find, () => b.replace));
   const p = order(pins()), k = b.csh ? csh() : [], x = b.run ? exec() : '';
   writeFileSync(at, old);
-  const good = same(p, order(b.pins)) && same(k, b.csh || []) && (!b.run || !/green|BUILD/.test(x));
+  const good = same(p, order(b.pins)) && same(k, b.csh || []) && (!b.run || (b.build ? x === 'BUILD ERROR ' + b.build : !/green|BUILD/.test(x)));
   if (!good) bad++;
   console.log((good ? '✓ ' : '✗ ') + b.id + ' ' + b.why + ' → ' + JSON.stringify(p) + (b.csh ? ' csh ' + JSON.stringify(k) : '') + (b.run ? ' run ' + x : ''));
 }

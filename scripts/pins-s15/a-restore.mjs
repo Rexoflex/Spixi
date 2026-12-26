@@ -36,35 +36,37 @@ export default async function (h) {
   const restore = body(LP, 'private RestoreOutcome restoreAccountFile(string source_path, string pass)');
   const wipe = body(SP, 'private void wipeEverything()');
   const backup = body(BP, 'public static async Task<bool> backupAccount()');   /* ★ S16 #46 r1 re-base (R2 MAJOR-1): it returns the refusal outcome */
+  const OA = rd('Spixi/Pages/Launch/LaunchPage.OldAccount.cs'), place = body(OA, 'private static RestoreMoves.Result putInPlace('), tell = body(OA, 'private void tellNotRestored(bool nothingChanged)');
   const conflictAt = restore.indexOf('if (moveResult == RestoreMoves.Result.WalletConflict)');
   const conflict = conflictAt >= 0 ? body(restore.slice(conflictAt), 'if (moveResult == RestoreMoves.Result.WalletConflict)') : '';
   const w = {
     found: restore.length > 0 && wipe.length > 0 && backup.length > 0,
     onlyRehomeMove: (restore.match(/File\.Move\(/g) || []).length === 1 && /File\.Move\(strayFile, rehomed\);/.test(restore)
       && !/Directory\.Move\(/.test(restore),
-    planned: /RestoreMoves\.plan\(tmpDirectory, Config\.spixiUserFolder,\s*IxianHandler\.localStorage\.getOwnAvatarPath\(false\), Config\.walletFile\)/.test(restore)
+    /* re-based (revfix3): the one block moved, word for word, into putInPlace of LaunchPage.OldAccount.cs; replaceOld is false unless the user was asked */
+    planned: /string ownAvatar = IxianHandler\.localStorage\.getOwnAvatarPath\(false\);/.test(place) && /RestoreMoves\.plan\(tmpDirectory, Config\.spixiUserFolder, ownAvatar, Config\.walletFile, replaceOld\)/.test(place)
       /* ★ S20G P0 re-base: the stash path is a local now and keepStash = the S20G flag (pins-s20g/h-csharp pins the keep) */
-      && /string stashDir = Path\.Combine\(Config\.spixiUserFolder, RestoreStashFolder\);/.test(restore)
-      && /RestoreMoves\.apply\(moves, stashDir, keepPrev, out string\? moveFail\)/.test(restore),
+      && /string stashDir = stashFolder;/.test(place) && /stashFolder => Path\.Combine\(Config\.spixiUserFolder, RestoreStashFolder\);/.test(OA)
+      && /RestoreMoves\.apply\(moves, stashDir, keepPrev, out moveFail\)/.test(place),
     movesBeforePrefs: (() => {   // ★ S15 #46 r1 (R3 M1): the exact guard, ending in the Failed return, before the prefs
       const g = 'if (moveResult != RestoreMoves.Result.Done)';
       const gi = restore.indexOf(g), pi = restore.indexOf('applyRestorePrefs(pass);');
       const gb = gi >= 0 ? body(restore.slice(gi), g) : '';
-      return gi > restore.indexOf('var moveResult = RestoreMoves.apply(') && restore.indexOf('var moveResult = RestoreMoves.apply(') >= 0
+      return gi > restore.indexOf('var moveResult = putInPlace(') && restore.indexOf('var moveResult = putInPlace(') >= 0
         && pi > gi && gi + gb.length < pi && /return RestoreOutcome\.Failed;\s*\}$/.test(gb);
     })(),
-    conflictAlert: /_SL\("intro-restore-walletexists-title"\)/.test(conflict) && /_SL\("intro-restore-walletexists-text"\)/.test(conflict)
-      && /removeLoadingOverlay/.test(conflict) && /return RestoreOutcome\.FailedReported;/.test(conflict) && !/free space/i.test(conflict),
-    incompleteLog: /moveFail\.StartsWith\(RestoreMoves\.RollbackIncomplete, StringComparison\.Ordinal\)/.test(restore) && /the rollback is INCOMPLETE/.test(restore),   // ★ #46 r2 M-1: never "rolled back" when it was not
+    conflictAlert: /tellNotRestored\(true\);/.test(conflict) && /_SL\("intro-oldaccount-title"\)/.test(tell) && /nothingChanged \? SpixiLocalization\._SL\("intro-oldaccount-failed-text"\)/.test(tell)
+      && /removeLoadingOverlay/.test(tell) && /return RestoreOutcome\.FailedReported;/.test(conflict) && !/free space/i.test(conflict),
+    incompleteLog: /if \(rollbackIncomplete\(moveFail\)\)/.test(restore) && /fail\.StartsWith\(RestoreMoves\.RollbackIncomplete, StringComparison\.Ordinal\)/.test(OA) && /the rollback is INCOMPLETE/.test(restore),   // ★ #46 r2 M-1: never "rolled back" when it was not
     planAvatar: /src = Path\.Combine\(tmpDir, OwnAvatarEntry\), dst = ownAvatarDest/.test(RM)
       && /public const string OwnAvatarEntry = "own_avatar\.jpg";/.test(RM) && !/"avatar\.jpg"/.test(RM)
       && /dst = Path\.Combine\(userFolder, walletFileName\), required = true, neverClear = true/.test(RM),
   };
   ok(Object.values(w).every(Boolean),
-    '★ S15 A (#1297): restoreAccountFile moves ONLY through RestoreMoves (plan → apply, all or nothing; the one File.Move left is the zip-slip rehome), the own avatar goes to getOwnAvatarPath(false), the moves run before any preference changes, and a wallet already in place shows "Account already on this device" and touches nothing — never "free space" — ' + JSON.stringify(w));
+    '★ S15 A (#1297): restoreAccountFile moves ONLY through RestoreMoves (plan → apply, all or nothing; the one File.Move left is the zip-slip rehome), the own avatar goes to getOwnAvatarPath(false), the moves run before any preference changes, and a wallet in place that the user was not asked about shows "Nothing was changed" and nothing is touched — never "free space" — ' + JSON.stringify(w));
   const tryLine = (re) => wipe.split('\n').some((l) => /try \{/.test(l) && re.test(l));
   const x = {
-    rootAvatar: /new\[\] \{ "avatar\.jpg", Config\.walletFile \+ "\.tmp", Config\.walletFile \+ "\.tmp\.zip" \}/.test(wipe)
+    rootAvatar: /new\[\] \{ "avatar\.jpg", Config\.walletFile \+ "\.tmp", Config\.walletFile \+ "\.tmp\.zip", WalletPassChange\.sideFile\(Config\.walletFile\) \}/.test(wipe)
       && tryLine(/File\.Delete\(sp\)/),
     scratch: /new\[\] \{ "tmp_zip", LaunchPage\.RestoreStashFolder \}/.test(wipe) && tryLine(/Directory\.Delete\(sd, true\)/),
     // ★ S15 #46 r1 (R3 MINOR-7): the whole guarded statement, not tokens
@@ -89,9 +91,10 @@ export default async function (h) {
   const onLoad = body(LP, 'private void onLoad()');
   const o4 = {
     guarded: /if \(!File\.Exists\(Path\.Combine\(Config\.spixiUserFolder, Config\.walletFile\)\)\)\s*\{\s*Utils\.sendUiCommand\(this, "wipeLocalState"\);\s*\}/.test(onLoad),
-    // ★ S15 #46 r1 (R2 m-2): exactly two pushes — onLoad's guarded one and the successful create's, first in its block
-    twice: (LP.match(/"wipeLocalState"/g) || []).length === 2,
-    create: /if \(Node\.generateWallet\(pass\)\)\s*\{\s*Utils\.sendUiCommand\(this, "wipeLocalState"\);/.test(body(LP, 'public void onCreateAccount(string nick, string pass)')),
+    // ★ S15 #46 r1 (R2 m-2): onLoad's guarded push and the successful create's, first in its block; re-based (revfix3): and the two restores over an old account, before the preferences
+    places: (LP.match(/"wipeLocalState"/g) || []).length === 4
+      && (LP.match(/if \(oldAccountConfirmed\) Utils\.sendUiCommand\(this, "wipeLocalState"\);\s*ChatMediaStore\.wipe\(\);\s*applyRestorePrefs\(pass\);/g) || []).length === 2,
+    create: /if \(makeWallet\(replaceOld, pass, out bool nothingChanged\)\)\s*\{\s*Utils\.sendUiCommand\(this, "wipeLocalState"\);/.test(body(LP, 'private void createAccount(string nick, string pass, bool replaceOld)')),
   };
   let s4 = null;
   try {
@@ -109,6 +112,6 @@ export default async function (h) {
     o4.swept = JSON.stringify(left.sort()) === '["other.key"]';
     o4.noErr = s4.errs.length === 0;
   } catch (e) { o4.threw = e.message; } finally { if (s4) { try { s4.dom.window.close(); } catch (_) {} } }
-  ok(o4.guarded && o4.twice && o4.create && o4.swept === true && o4.noErr === true,
-    '★ S15 O-04 (#1293; #46 r1 R2 m-2): a launch with no wallet file clears the shared WebView store — LaunchPage.onLoad pushes the existing wipeLocalState only when the wallet file is absent, a successful create pushes it too (a new wallet has no live store), and the BUILT intro.html removes every spixi.* key + the QR cache and keeps everything else — ' + JSON.stringify(o4));
+  ok(o4.guarded && o4.places && o4.create && o4.swept === true && o4.noErr === true,
+    '★ S15 O-04 (#1293; #46 r1 R2 m-2): a launch with no wallet file clears the shared WebView store — LaunchPage.onLoad pushes the existing wipeLocalState only when the wallet file is absent, a successful create pushes it too (a new wallet has no live store), and so does a restore over an old account, and the BUILT intro.html removes every spixi.* key + the QR cache and keeps everything else — ' + JSON.stringify(o4));
 }

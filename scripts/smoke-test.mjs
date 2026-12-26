@@ -6304,9 +6304,10 @@ console.log('missing-bits Batch B — B2 pattern default · B3 tx-details shell 
       '★ N75 review MINOR-2: the boot carrier is re-registered on EVERY view change. reload()/reloadAllPages() regenerate the page at any time (an OS theme flip does), and a stale carrier would re-boot the shell on welcome while C# still believed it was on create — after which one hardware back does nothing');
     const goHomeBody = lp.slice(lp.indexOf('private void goHome()'));
     ok(/private void goHome\(\)/.test(lp)
-      && /await Navigation\.PushAsync\(HomePage\.Instance\(true\), Config\.defaultXamarinAnimations\);\s*\r?\n\s*removePage\(this\);/.test(goHomeBody.slice(0, 600))
-      && !/\n\s*Navigation\.PushAsync\(HomePage\.Instance\(true\)/.test(goHomeBody.slice(0, 600))
-      && (lp.match(/goHome\(\);/g) || []).length === 4,   // #565 round-2 MINOR-2 added the committed-restore leg
+      && /await Navigation\.PushAsync\(HomePage\.Instance\(true\), Config\.defaultXamarinAnimations\);\s*\r?\n\s*removePage\(this\);/.test(goHomeBody.slice(0, 1400))
+      && !/\n\s*Navigation\.PushAsync\(HomePage\.Instance\(true\)/.test(goHomeBody.slice(0, 1400))
+      && (lp.match(/goHome\(\);/g) || []).length === 5,   // re-based (revfix3): the create goes through goHome too, which makes the contacts folder first
+         // #565 round-2 MINOR-2 added the committed-restore leg
       '★ N75 review MINOR-3: restore and unlock AWAIT the push before dropping this page. Since the merge this page is the navigation ROOT, and RemovePage on a root that is still displayed is rejected — removePage swallows that and Disposes anyway, leaving a disposed page under Home');
     const lh = rd('src/shells/launch.html');
     ok(!/onBack: \(\) => \{ activeCtrl = null/.test(lh) && /let activeCtrl = null;/.test(lh),
@@ -9636,7 +9637,7 @@ console.log('#341 — Change password renders inside the Account pane');
   const branchOf = (src, from, to) => src.slice(src.indexOf(from), src.indexOf(to));
   const spBranch = branchOf(spEnc, 'StartsWith("ixian:changepass:"', 'Equals("ixian:backup"');
   const epBranch = branchOf(encPage, 'StartsWith("ixian:changepass:"', 'protected override bool OnBackButtonPressed');
-  const FENCED = /try\s*\{[\s\S]*?writeWallet\(split_url\[2\]\)[\s\S]*?catch \(Exception ex\)[\s\S]{0,400}?Logging\.error\([^;]*ex\);/;
+  const FENCED = /try\s*\{[\s\S]*?changeWalletPassword\(split_url\[1\], split_url\[2\]\)[\s\S]*?catch \(Exception ex\)[\s\S]{0,400}?Logging\.error\([^;]*ex\);/;
   ok(!/displaySpixiAlert/.test(spBranch),
     '#341: no native alert on the inline route — the screen renders its own success morph and its own error, so an alert would be a second confirmation of the same event');
   ok(FENCED.test(spBranch) && FENCED.test(epBranch),
@@ -9712,9 +9713,10 @@ console.log('#341 — Change password renders inside the Account pane');
   ok(/:root\[data-desktop\] body:not\(\[data-pane\]\) \.c-encpass__footer \{[\s\S]{0,200}?padding-inline: max\(/.test(encCss)
     && !/:root\[data-desktop\] \.c-encpass__footer \{[\s\S]{0,260}?padding-inline: max\(/.test(encCss),
     '#341 review MINOR-5: the FOOTER carries the same rail as the body, so it needed the same scoping. Fixing only the body left the CTA row with a content box of about 152px on a 1128px detail region');
-  ok(/writeWallet\(split_url\[2\]\);[\s\S]*?isValidPassword\(split_url\[2\]\)[\s\S]*?WalletPassStore\.write\(split_url\[2\]\)/.test(spBranch)   /* ★ S16 L8 re-base (#1312) */
-    && /writeWallet\(split_url\[2\]\);[\s\S]*?isValidPassword\(split_url\[2\]\)[\s\S]*?WalletPassStore\.write\(split_url\[2\]\)/.test(epBranch),
-    '★ #341 review MAJOR-1: the write is CONFIRMED before the cached password follows it. writeWallet is called as a statement everywhere in this repo, so a failure reported by RETURN VALUE would pass the try/catch unseen — and with the preference already moved, the next cold start could not open the wallet. Asking the storage whether the NEW password opens it needs no knowledge of the return type (Ixian-Core is outside this repo)');
+  ok(/if \(!EncryptionPassword\.changeWalletPassword\(split_url\[1\], split_url\[2\]\)\)[\s\S]*?WalletPassStore\.write\(split_url\[2\]\)/.test(spBranch)   /* re-based (revfix3, P168): the storage's own isValidPassword is true after a failed write too, so the one helper reads the result and opens the file on the disk (pins-revfix3 r5, r6) */
+    && /if \(changeWalletPassword\(split_url\[1\], split_url\[2\]\)\)[\s\S]*?WalletPassStore\.write\(split_url\[2\]\)/.test(epBranch)
+    && !/isValidPassword\(split_url\[2\]\)/.test(spBranch + epBranch),
+    '★ #341 review MAJOR-1: the write is CONFIRMED before the cached password follows it, on both routes, from the DISK (EncryptionPassword.changeWalletPassword). A write that failed with the preference already moved would leave a next cold start that cannot open the wallet');
   ok(/const ENC_MIN = (\d+);/.exec(readFileSync(join(root, 'src/components/lock-shell.js'), 'utf8'))[1] === '10'
     && /split_url\[2\]\.Length >= 10/.test(spEnc) && /split_url\[2\]\.Length >= 10/.test(encPage),
     '#341 review NIT-10: the C# minimum and the JS ENC_MIN are the same number. They are two hand-copied literals in different languages, so this pin is the only thing that ties them together — lower ENC_MIN alone and the shell would accept a password C# answers "2" to');
@@ -19421,7 +19423,8 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
   const rm565 = readFileSync(join(root, 'Spixi/Utils/RestoreMoves.cs'), 'utf8');
   ok(/src = Path\.Combine\(tmpDir, "Acc"\), dst = Path\.Combine\(userFolder, "Acc"\), dir = true/.test(rm565)
      && /if \(!present\(it\.src\)\) continue;/.test(rm565)
-     && /RestoreMoves\.apply\(moves, /.test(lp565)
+     && /var moveResult = putInPlace\(tmpDirectory, replaceOld, out string\? moveFail\);/.test(lp565)   // re-based (revfix3): the one apply is in putInPlace of the partial file
+     && /RestoreMoves\.apply\(moves, /.test(readFileSync(join(root, 'Spixi/Pages/Launch/LaunchPage.OldAccount.cs'), 'utf8'))
      && /the backup carries NO Acc tree/.test(lp565)
      && !/Directory\.Delete\(Path\.Combine\(Config\.spixiUserFolder, "Acc"\), true\);/.test(lp565)
      && !/accDest|accSrc/.test(lp565),
@@ -42714,6 +42717,7 @@ for (const mod of ['a-cs', 'b-note']) await (await import(new URL('./pins-bgpaus
 for (const mod of ['a-card', 'b-cs']) await (await import(new URL('./pins-renewkeys/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // renewkeys: a-card = "Add again" on the already-in-your-contacts card, BEHAVIOUR on the BUILT shells: contact_new.html and the contacts takeover of index.html (the offer word shows the row, every other value none, the nick as text only, ONE click sends exactly ixian:request: + C#'s address, Send stays disabled, the quiet "0" answer shows no error and the button is usable again, the group text shows, no 6 s guard) + the ninth Developer row of the BUILT dev shell · b-cs = the frozen bridge (no new verb, push name or spixi.* key), HomePage.xaml.cs unchanged but one line, ContactNewPage's three edits, SAddAgain.cs (confirm / find / run, no handshake write, one log call), the switch block and the ninth row, the identifier rule (source text, limits in its head; the rules run in csh AddAgainRulesTests)
 for (const mod of ['a-shell', 'b-cs']) await (await import(new URL('./pins-honesttick/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // honesttick: a-shell = the "A message could not be opened." notice row (id 08 + 16 hex) draws as the event chip with OUR words, never the stored text, one per run, BEHAVIOUR on the BUILT chat shell + the tenth Developer row of the BUILT dev shell · b-cs = the C# side as source text (limits in its head)
 for (const mod of ['a-cs', 'b-shell']) await (await import(new URL('./pins-revfix2/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // revfix2 (P160): a-cs = the app lock's key cover and the bounded new try of a lock that was not shown, SOURCE TEXT (limits in its head; the rules run in csh) · b-shell = the BUILT lock page keeps the keys: the caret at once on the desktop, Tab round its own controls, Enter on the release; the breaks and the Chromium run by hand
+await (await import(new URL('./pins-revfix3/a-cs.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, readdirSync, join });   // revfix3 (P168): an old account's files are put aside only after a question, a password change is confirmed from the disk, a failed backup says so; SOURCE TEXT (limits in its head; the rules run in csh RevFix3Tests); the breaks and flow-run.mjs (the real pages and Ixian-Core with a fault at each file call) run by hand
 await (await import(new URL('./pins-firstrow/a-rule.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, existsSync, join });   // firstrow: no "A message could not be opened." row for one of Core's own packets (the nickname of an add that comes before the keys); every old notice cell kept; SOURCE TEXT (limits in its head), the rule itself runs in csh
 for (const mod of ['a-cs', 'b-avatar']) await (await import(new URL('./pins-pushoff/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the Android push unsubscribe and the group avatar value: a-cs = the consent order, the stored proof, the one request and its log lines as source text (limits in its head), b-avatar = setAvatarFor refuses ten hostile values on the built chat shell, and the C# origin of a group row's avatar by hash
 for (const mod of ['b-chips', 'c-cs', 'c-row', 'd-scan']) await (await import(new URL('./pins-fixb7/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // fixb7: b-chips = the Chats filter chips' edge fade on the BUILT home shell (a fade only on a side where a chip is cut, the scroll and the keyboard reach every chip, no height change, no string) · c-cs = the OneSignal row switch as source text (the cap, the seed and the verb under PushRowRules, the getter, the start rule, the switch block, the tenth Developer row; limits in its head; the rules run in csh PushRowTests) · c-row = the built Settings page shows no OneSignal row without the cap · d-scan = the scanner opens with no "Allow camera" card when the camera was allowed before and falls back to the card, never to scanning (the store's link re-check runs in csh StoreRecheckTests)

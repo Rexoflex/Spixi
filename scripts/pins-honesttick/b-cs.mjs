@@ -290,7 +290,8 @@ export default async function (h) {
   /* ───────────── b9 the words ───────────── */
   const b9 = {};
   for (const [code2, want] of Object.entries(WORDS)) {
-    const t = raw('Spixi/Resources/Raw/lang/' + code2 + '.txt');
+    // revfix3 (P168): its seven keys are left out before the hash (pins-revfix3 r11 holds them)
+    const t = raw('Spixi/Resources/Raw/lang/' + code2 + '.txt').replace(/^(?:intro-oldaccount-(?:title|create-text|create-confirm|restore-text|failed-text)|settings-encryption-notchanged-text|settings-backup-failed-text) = .*\n/gm, '');
     const line = 'chat-open-failed = ' + want + '\n';
     b9[code2] = count(t, /^chat-open-failed\s*=/gm) === 1 && count(t, '\n' + line) === 1 && sha(t.replace('\n' + line, '\n')) === LANG_BASE[code2];
   }

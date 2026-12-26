@@ -263,10 +263,10 @@ export default async function (h) {
       files: bad.length === 0,
       noDeleteWallet: !/Delete wallet/.test(en) && !/Delete wallet/.test(LP),
       enPath: /open Account › Delete data… › Delete account, then open Restore again\.$/.test(enVal),
-      fallbacks: fb.length === 2 && fb.every((x) => x === enVal),
+      fallbacks: fb.length === 1 && fb.every((x) => x === enVal),
     };
     ok(Object.values(l).every(Boolean),
-      '★ S16 LANG (#1311 (b)): the restore-conflict alert names the REAL path in all 14 lang files — each intro-restore-walletexists-text carries that locale\'s own "Delete data…" and "Delete account" labels (the stale "Delete wallet" card is gone since #545); LaunchPage\'s two C# fallbacks equal the en-us.txt value — ' + JSON.stringify(l) + (bad.length ? ' bad=' + bad.join(',') : ''));
+      '★ S16 LANG (#1311 (b)): the restore-conflict alert names the REAL path in all 14 lang files — each intro-restore-walletexists-text carries that locale\'s own "Delete data…" and "Delete account" labels (the stale "Delete wallet" card is gone since #545); LaunchPage\'s C# fallback equals the en-us.txt value (re-based by revfix3: the text stays for a LOADED account only) — ' + JSON.stringify(l) + (bad.length ? ' bad=' + bad.join(',') : ''));
   }
 
   /* ── REARM ── */

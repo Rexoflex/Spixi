@@ -192,6 +192,23 @@ public class SpixiWebViewClient : WebViewClient
         return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", headers, new System.IO.MemoryStream(Array.Empty<byte>(), false));
     }
 
+    bool _refusedLogged;
+
+    /* The mini app bridge listens to the main page only (private note, 2960): SPIXI.MiniAppBridgeRules.refuse decides.
+     * Everything else goes to the base method. */
+    [System.Runtime.Versioning.SupportedOSPlatform("android24.0")]
+    public override bool ShouldOverrideUrlLoading(AWebView? view, IWebResourceRequest? request)
+    {
+        bool miniApp = SPIXI.SafetyRules.isMiniAppMarker(_renderer?.Element?.ClassId);
+        if (SPIXI.MiniAppBridgeRules.refuse(miniApp, request?.IsForMainFrame == true, request?.Url?.ToString()))
+        {
+            if (!_refusedLogged) Logging.warn(SPIXI.MiniAppBridgeRules.RefusedLine);
+            _refusedLogged = true;
+            return true;
+        }
+        return base.ShouldOverrideUrlLoading(view, request);
+    }
+
     // Hackish solution to the Xamarin ERR_UNKNOWN_URL_SCHEME issue plaguing the latest releases
     // TODO: find a better way to handle the Navigating event without triggering a page load
     [Obsolete]

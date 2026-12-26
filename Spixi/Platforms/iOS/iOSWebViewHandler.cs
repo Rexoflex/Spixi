@@ -14,6 +14,7 @@ namespace Spixi.Platforms.iOS
         readonly iOSWebViewHandler? _owner;   // #311: reach the handler's UIDelegate root for the runtime probe/re-assert
         bool _udProbed;                       // one-shot per WebView
         int _reassertLogged;                  // #312: log the first heals only, never spam
+        bool _refusedLogged;
 
         public SecureNavigationDelegate(WebViewHandler handler) : base(handler)
         {
@@ -167,6 +168,17 @@ namespace Spixi.Platforms.iOS
                         });
                     }
                     decide(WKNavigationActionPolicy.Cancel);
+                    return;
+                }
+
+                /* The mini app bridge listens to the main page only (private note, 2960): SPIXI.MiniAppBridgeRules.refuse decides,
+                 * before the base raises MAUI's Navigating event. */
+                bool fromMainPage = navigationAction.TargetFrame?.MainFrame == true && navigationAction.SourceFrame?.MainFrame == true;
+                if (SPIXI.MiniAppBridgeRules.refuse(_owner?.isMiniAppHost() == true, fromMainPage, url))
+                {
+                    decide(WKNavigationActionPolicy.Cancel);
+                    if (!_refusedLogged) IXICore.Meta.Logging.warn(SPIXI.MiniAppBridgeRules.RefusedLine);
+                    _refusedLogged = true;
                     return;
                 }
 

@@ -462,9 +462,9 @@ namespace SPIXI.Network
                 return;
             }
 
-            Logging.info("Received presence update for " + p.wallet);
+            if (!CommunityGuard.isNoPerson(p.wallet)) Logging.info("Received presence update for " + p.wallet);
             Friend? f = FriendList.getFriend(p.wallet);
-            if (f != null)
+            if (f != null && !CommunityGuard.isCommunity(f))   // ignores a presence for a local room
             {
                 if (f.publicKey == null)
                 {
@@ -500,13 +500,13 @@ namespace SPIXI.Network
                 return;
             }
 
-            Logging.trace("Received keepalive update for " + address);
+            if (!CommunityGuard.isNoPerson(address)) Logging.trace("Received keepalive update for " + address);
             Presence? p = PresenceList.getPresenceByAddress(address);
             if (p == null)
                 return;
 
             Friend? f = FriendList.getFriend(p.wallet);
-            if (f != null)
+            if (f != null && !CommunityGuard.isCommunity(f))   // ignores a presence for a local room
             {
                 var pa = p.addresses[0];
                 if (f.lastSeenTime < pa.lastSeenTime)

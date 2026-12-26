@@ -47,7 +47,7 @@ namespace SPIXI
                 {
                     foreach (Friend f in friendsRef)
                     {
-                        if (f.type == FriendType.Group && f.users != null && f.users.hasUser(friend.walletAddress))
+                        if (f.type == FriendType.Group && !CommunityGuard.isCommunity(f) && f.users != null && f.users.hasUser(friend.walletAddress))
                         {
                             pairs.Add(f.nickname ?? "");
                             pairs.Add(f.walletAddress.ToString());
@@ -96,7 +96,7 @@ namespace SPIXI
              * log line (the handover-gate log rule). */
             try
             {
-                CoreStreamProcessor.sendLeave(group, null);
+                if (!CommunityGuard.isCommunity(group)) CoreStreamProcessor.sendLeave(group, null);
             }
             catch (Exception ex)
             {
@@ -106,6 +106,7 @@ namespace SPIXI
             // Report the LOCAL removal. removeContact maps false to "fail", so a refused
             // removal must not read as a completed leave.
             bool removed = FriendList.removeFriend(group);
+            if (removed && CommunityGuard.isCommunity(group)) CommunityGuard.forget(group);
             CoreMessageWriter.arrivals.forgetAddress(group.walletAddress.ToString());   // ★ P0 #1155: a left room gets nothing put back on a quick re-join
             if (!removed)
             {
@@ -621,10 +622,23 @@ namespace SPIXI
             {
                 return false;
             }
+            if (CommunityGuard.isCommunity(friend))
+            {
+                CommunityStore store = CommunityStore.of(friend);   // on its queue, after a write that runs
+                store.post(() => store.deleteHistory(() => afterHistory(friend), () => showHistory(friend)), true);
+                return true;
+            }
             if (!friend.deleteHistory())
             {
                 return false;
             }
+            afterHistory(friend); showHistory(friend);
+            return true;
+        }
+
+        /** What leaves with the messages of one chat. */
+        private static void afterHistory(Friend friend)
+        {
             SReactionFlags.clear(friend.walletAddress?.ToString());    // #46 r1 A-M2 (#1148 (4)): the reacted-to messages are gone, so is the heart
             SAppDeclines.clear(friend.walletAddress?.ToString());    // ★ S8 #46 r4 (MINOR-3): the declined invite rows leave with it too
             SPeerLocalStores.forget(friend.walletAddress?.ToString());   // ★ S9: the joined rows, played clips and photo groups leave with it too
@@ -635,13 +649,17 @@ namespace SPIXI
                 CoreMessageWriter.arrivals.forgetAddress(friend.walletAddress.ToString());   // ★ P0 #1155: a cleared chat gets nothing put back
             }
             UIHelpers.shouldRefreshContacts = true;
+        }
+
+        /** The open page of the chat shows the emptied history. */
+        private static void showHistory(Friend friend)
+        {
             // iOS-24 (#283): an OPEN conversation must repaint the emptied history now
             var chat_page = Utils.getChatPage(friend);
             if (chat_page != null)
             {
                 chat_page.loadMessages();
             }
-            return true;
         }
     }
 }

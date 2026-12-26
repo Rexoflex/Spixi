@@ -1536,7 +1536,7 @@ public partial class App : Application
             SpixiContentPage.dropSpareChat("sleep");
         }
 #endif
-        CoreMessageWriter.writeArrivalsNow();   // ★ 7b (#1223 (a)): pending arrivals first, then the plain flush (every platform: a no-op when clean)
+        CommunityApp.background(); CoreMessageWriter.writeArrivalsNow();   // ★ 7b (#1223 (a)): pending arrivals first, then the plain flush (every platform: a no-op when clean)
         IxianHandler.localStorage?.flush();
         /* ★ S9 A3 #46 r2 (n1): the per-peer stores write DEFERRED (SLocalOnlyStore.setDeferred, 400 ms) — a kill right
          * after a change (a received photo-group trailer, a played clip, a join) would lose it. Sleep is the last reliable

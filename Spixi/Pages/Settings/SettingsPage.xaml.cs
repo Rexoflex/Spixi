@@ -1404,7 +1404,7 @@ namespace SPIXI
             if (IxianHandler.localStorage.nickname != nick)
             {
                 IxianHandler.localStorage.nickname = nick;
-                FriendList.broadcastNicknameChange();
+                CommunityApp.broadcastNickname();
                 /* ★ E-W3 [NICK] probe — TEMPORARY: the sender's side — how many contacts the change goes to (Core sends it
                  * once, only to APPROVED friends, no retry). A count only. */
                 int approved = 0;
@@ -1976,7 +1976,7 @@ namespace SPIXI
 
         public void onDeleteHistory()
         {
-            FriendList.deleteEntireHistory();
+            CommunityApp.deleteEntireHistory(room => SContacts.removeHistory(room));
             SReactionFlags.clearAll();   // #46 r1 A-M2 (#1148 (4)): every conversation is gone, so is every reaction heart
             SAppDeclines.clearAll();   // ★ S8 (#1233): every invite row is gone too
             SAppJoins.clearAll(); SVoicePlayed.clearAll(); SPhotoGroups.clearAll();   // ★ S9 A3 (8-APP / 8-FACE) · A1 photo groups

@@ -342,14 +342,14 @@ namespace SPIXI
         {
             // ★ S8 (#1229): [P1] mailbox probe — the only null-endpoint caller is OfflinePushMessages.cs:165 (dev only, no-op otherwise)
             int p1Cls = endpoint == null ? PushFetchProbe.note(bytes) : PushFetchProbe.ClsOff;
-            if (isIgnoredRequest(bytes))
+            if (isIgnoredRequest(bytes) || CommunityGuard.dropsPacket(bytes))
             {
                 return null;
             }
             ReceiveDataResponse? rdr = base.receiveData(bytes, endpoint);
-            if (rdr == null)
+            if (rdr == null || CommunityGuard.dropsMessage(rdr.friend))
             {
-                return rdr;
+                return null;
             }
             if (p1Cls != PushFetchProbe.ClsOff && rdr.spixiMessage != null)
             {
@@ -1159,13 +1159,13 @@ namespace SPIXI
         private static void handleAppProtocols(Address sender_address, AppProtocolsMessage data)
         {
             Friend? friend = FriendList.getFriend(sender_address);
-            if (friend == null)
+            if (friend == null || CommunityGuard.isCommunity(friend))   // the list of a room is its mark
             {
                 Logging.error("Received app protocols from an unknown contact.");
                 return;
             }
 
-            friend.supportedProtocols = data.protocolIds;
+            friend.supportedProtocols = CommunityRules.received(data.protocolIds)!;
             friend.save();
             if (P1Perf.enabled)   // ★ 7b #46 r1 (A-NIT1)
             {

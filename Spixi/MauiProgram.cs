@@ -138,7 +138,7 @@ public static class MauiProgram
                     {
                         Logging.info("Android OnPause - app going to background");
                         App.isInForeground = false;
-                        SPIXI.CoreMessageWriter.writeArrivalsNow();   // ★ 7b (#1223 (a)): pending arrivals first, then the plain flush
+                        SPIXI.CommunityApp.background(); SPIXI.CoreMessageWriter.writeArrivalsNow();   // ★ 7b (#1223 (a)): pending arrivals first, then the plain flush
                         IxianHandler.localStorage?.flush();
                         Node.pause();
                         if (SPIXI.NetPauseFlags.Pause && !SPIXI.NetPauseAndroid.visible(activity)) SPIXI.NetPauseAndroid.Driver.onBackground("screen");   // the pause timer starts

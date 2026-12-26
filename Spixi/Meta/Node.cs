@@ -233,7 +233,7 @@ namespace SPIXI.Meta
                     Logging.error("preStart: loadContacts threw (#584): " + e);
                 }
                 Logging.info("[RESTOREDIAG] preStart: contacts read, friends={0}", FriendList.friends.Count);
-            }
+            CommunityStore.rowChanged = _ => UIHelpers.shouldRefreshContacts = true; CommunityStore.isShown = room => Utils.getChatPage(room) != null; CommunityApp.start(); }
         }
 
         static public bool start()
@@ -763,7 +763,7 @@ namespace SPIXI.Meta
 
                 Logging.info("Stopping node...");
                 running = false;
-
+                CommunityApp.stop();   // the rows of the communities, while the storage still takes a write
                 // First stop localStorage, to flush any pending chat messages to storage
                 // The Node is currently in shutting down state, so no incoming messages will be processed by the message processors
                 IxianHandler.localStorage.stop();
@@ -1017,7 +1017,7 @@ namespace SPIXI.Meta
                     }
                 }
             }
-            FriendList.onLowMemory(excludeAddresses);
+            CommunityApp.lowMemory(excludeAddresses); FriendList.onLowMemory(excludeAddresses);
             // #315 (#46 r1 MINOR-3): the parked warm Account WebView is the memory
             // dial iOS-46 (a) bought — under REAL pressure it is the first thing to
             // give back (an opacity-0 WKWebView is also a prime jetsam target whose
@@ -1088,7 +1088,7 @@ namespace SPIXI.Meta
          * a voice message (or a bot room, where a voice-shaped text renders as plain text — rendersAsVoice) → the type label. */
         private static string? voiceNotificationText(Friend friend, FriendMessageType type, FriendMessage? friend_message)
         {
-            if (type != FriendMessageType.standard || friend_message == null || !VoiceCodec.rendersAsVoice(friend.bot)
+            if (type != FriendMessageType.standard || friend_message == null || !VoiceCodec.rendersAsVoice(CommunityGuard.isOpenRoom(friend))
                 || !VoiceCodec.tryPeekInline(friend_message.message, out int durMs))
             {
                 return null;
@@ -1101,7 +1101,7 @@ namespace SPIXI.Meta
          * test the pattern; the name never reaches the text. null → the #1178 file-offer copy. */
         private static string? voiceFileNotificationText(Friend friend, FriendMessage? friend_message)
         {
-            if (friend_message == null || !VoiceCodec.rendersAsVoice(friend.bot)
+            if (friend_message == null || !VoiceCodec.rendersAsVoice(CommunityGuard.isOpenRoom(friend))
                 || !SharedItems.parseFileHeader(friend_message.message, out string name, out _)
                 || ReplyQuote.excerptOf(FriendMessageType.fileHeader, friend_message.message, name, false) != ReplyQuote.VoiceFileExcerpt)
             {
@@ -1179,8 +1179,6 @@ namespace SPIXI.Meta
                 // until it is safe (ArrivalGuard.cs). FIRST, before anything below can return.
                 CoreMessageWriter.arrivals.note(wallet_address.ToString(), channel, friend_message, CoreMessageWriter.nowMs(), friend_message_with_status.updated);
 
-                bool oldMessage = false;
-
                 Friend friend = FriendList.getFriend(wallet_address);
 
                 /* ★★ #617 — GIVE A BOT ROOM'S MESSAGE ITS SENDER BACK.
@@ -1252,13 +1250,15 @@ namespace SPIXI.Meta
                 {
                     StreamProcessor.fetchFriendsPresence(friend, true);
                 }
-
+                return noticeMessage(friend, type, channel, friend_message, friend_message_with_status, local_sender, sender_address, fire_local_notification, alert);
+            } return null; }
+        /** The notice part for a stored row: unread count, the row in the open page and in the chat list, the notification, the sound. A community calls it for a live row. */
+        internal static FriendMessage noticeMessage(Friend friend, FriendMessageType type, int channel, FriendMessage friend_message, (FriendMessage? message, bool updated) friend_message_with_status, bool local_sender, Address? sender_address, bool fire_local_notification, bool alert) { { bool oldMessage = false;
                 // Check if the message was sent before the friend was added to the contact list
                 if (friend.addedTimestamp > friend_message.timestamp)
                 {
                     oldMessage = true;
                 }
-                
                 /* ★★ #1148 (3) — THE UNREAD RULE (Spixi/Utils/UnreadRule.cs, executed in scripts/csh). Before, this raised the
                  * count for EVERY new message whose `read` was false — my own included (Core sets read=false for them), my call
                  * card, an update of a message already shown. Now only what UnreadRule.countsAsUnread admits: an incoming

@@ -966,7 +966,10 @@
       if (end) pinLogEnd();
       scheduleComposerFade();
     },
-    onChange: () => renderTopbar(),
+    onChange(look) { renderTopbar(); if (look && firstRenderDone) renderLog(); },
+    atEnd: () => performance.now() >= smoothJumpUntil && (performance.now() < toEndUntil || logEndTop() - box.scrollTop < 24),
+    pin: () => pinLogEnd(),
+    copyFailed: () => showToast({ text: (window.SL || {}).copyMessageFailed || 'Couldn’t copy this message.', tone: 'error', host: overlayHost, strings: window.SL || {} }),
   });
   /* #343: ONE call lights up press feedback for every pressable surface in this
      shell (src/components/pressable.js). Delegated on document, so rows created
@@ -2857,7 +2860,8 @@
       /* ★ #1198: the tap is resolved at TAP time (quoteTapFor) — a loaded target scrolls to it, an unloaded one asks
          C# (ixian:quotejump:); a quote with neither has no tap */
       onReplyClick: quoteTapFor(rec),
-      edited: !!rec.edited,   // ★ #1199: C# says edited (addMe / addThem arg 14, updateMessage arg 8)
+      edited: !!rec.edited && (isSent || !agentChat.on),   // ★ #1199: C# says edited (addMe / addThem arg 14, updateMessage arg 8); an agent's answer that grows by replaces is not "edited"
+      renderText: agentChat.textOf(rec),
     }));
   }
 
@@ -6929,7 +6933,18 @@
         return;
       }
     }
+    if (faceChanged && !!rec.paid === paidBefore && faceBefore.endsWith('\u0001' + [rec.replyTo || '', rec.quoteName || '', rec.quoteText || '', rec.voiceMs || 0].join('\u0001')) && growAgentRow(id, rec)) return;
     renderLog();
+  }
+  /* an agent's answer that got longer: its row alone, when nothing else on the log depends on its text and no render is due */
+  function growAgentRow(id, rec) {
+    const row = rows.get(id);
+    if (logDirty || bursting || !row || !row.isConnected || box.hasAttribute('data-selecting') || rec.eventChip || mediaUrlOf(rec.text)) return false;
+    for (const r of model.values()) if (r.replyTo === id) return false;
+    if (!agentChat.grow(row, rec.text)) return false;
+    stl.toggleAttribute('data-visible', stlAway() > 200);   // the log got longer with no scroll event: what follows the place in it looks again
+    stlRecheck(); updateMentionFab(); scheduleComposerFade();
+    return true;
   }
 
   /* CREATE a file transfer row (legacy addFile). Keyed by message id like text
@@ -8811,6 +8826,8 @@
 
   /* —— scroll-to-latest affordance (appears when scrolled up) ——————————————— */
   const stl = createScrollToLatest({ target: box });
+  let toEndUntil = 0;   // the smooth way to the end is under way: a growing answer takes the reader along
+  stl.addEventListener('click', () => { toEndUntil = performance.now() + SMOOTH_JUMP_HOLD_MS; });
   box.closest('.c-chat-canvas').append(stl);
 
   /* N53: feed the chevron's unread badge (setScrollLatestCount shipped in #74 and
@@ -10024,7 +10041,7 @@
    * desktop, so wheel + mousedown cancel too. Idempotent beside the #324 stick
    * (same value, same direction). */
   let bootRepinRaf = 0, bootRepinEnd = 0;
-  function cancelBootRepin() { bootRepinEnd = 0; cancelAnimationFrame(bootRepinRaf); }
+  function cancelBootRepin() { bootRepinEnd = 0; toEndUntil = 0; cancelAnimationFrame(bootRepinRaf); }
   ['touchstart', 'wheel', 'mousedown', 'keydown'].forEach((evName) =>
     document.addEventListener(evName, cancelBootRepin, { passive: true, capture: true }));
   function bootRepin(ms) {

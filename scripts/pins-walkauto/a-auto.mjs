@@ -187,7 +187,7 @@ export default async function (h) {
   const swText = (() => { const i = dev.indexOf('const SWITCH_ROWS = ['); return i < 0 ? '' : dev.slice(i, dev.indexOf('];', i)); })();
   const swRows = [...swText.matchAll(/\['([a-z0-9]+)', '((?:[^'\\]|\\.)*)'\]/g)].map((m) => [m[1], m[2]]);
   const order = mfd.indexOf("rows.push(['winappmarker'") > 0 && mfd.indexOf('SWITCH_ROWS.forEach(') > mfd.indexOf("rows.push(['winappmarker'");
-  const NOT_AUTO = ['unobservedlimit', 'netpause', 'addagain', 'openfail', 'pushrow', 'agentlook'];   // merge train 5: card rows the walk script does not set (see w1 above); renewkeys: the ninth row `addagain`; honesttick re-base: the tenth row `openfail` (the counts 6 + NOT_AUTO.length now read ten card rows after the six); train7: both keys, openfail first, then `pushrow` of fixb7 (eleven card rows after the six)
+  const NOT_AUTO = ['unobservedlimit', 'netpause', 'addagain', 'openfail', 'pushrow', 'agentlook', 'agentformat'];   // merge train 5: card rows the walk script does not set (see w1 above); renewkeys: the ninth row `addagain`; honesttick re-base: the tenth row `openfail` (the counts 6 + NOT_AUTO.length now read ten card rows after the six); train7: both keys, openfail first, then `pushrow` of fixb7 (eleven card rows after the six)
   const notAutoOnce = (names) => NOT_AUTO.every((n) => names.filter((x) => x === n).length === 1);
   const want20 = [...devRows, ...swRows.filter(([n]) => !NOT_AUTO.includes(n))];
   const srr = rd('Spixi/Utils/SwitchRowRules.cs');

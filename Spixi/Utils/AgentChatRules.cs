@@ -27,6 +27,14 @@ public static class AgentChatRules
     public static string state(bool eligible, bool shown, bool asked, Func<bool> claims) =>
         !eligible ? None : shown ? Chat : !asked && claims() ? Ask : None;
 
+    /** setAgentChat on the chat page: (state, offline), and a third argument "1" only for an agent chat whose answers are shown
+     *  formatted (`format` = AgentFormatFlags.On). */
+    public static string[] chatArgs(string state, bool offline, bool format)
+    {
+        string label = offline ? "1" : "0";
+        return state == Chat && format ? [state, label, "1"] : [state, label];
+    }
+
     /** setAgentChat on the chat info page: the switch row with its position, or "" = no row. Only a contact that says it is an
      *  agent has the row, and an agent chat keeps it, also when the claim is gone, so that it can be switched off. */
     public static string infoRow(bool eligible, bool shown, Func<bool> claims) => !eligible ? "" : shown ? "1" : claims() ? "0" : "";

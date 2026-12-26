@@ -1,7 +1,8 @@
 // The agent chat, EXECUTED: Spixi/Utils/AgentChatRules.cs (who can be one, the state, the info row, the verb, when "offline" is
-// known, the connection span, the chats row word), Spixi/Meta/SChatPrefs.Agent.cs (the two stored values) over the Preferences stub,
-// the claim through SpixiProtocols, the batch's extra arguments and the switch. The page glue (SAgentChat.cs, the three pages) is
-// MAUI-bound: scripts/pins-ag1/a-cs.mjs holds its text. Deliberate breaks: scripts/pins-ag1/breaks-a.mjs.
+// known, the connection span, the arguments of the chat page's push, the chats row word), Spixi/Meta/SChatPrefs.Agent.cs (the two stored values) over the Preferences stub,
+// the claim through SpixiProtocols, the batch's extra arguments and the two switches. The page glue (SAgentChat.cs, the three pages) is
+// MAUI-bound: scripts/pins-ag1/a-cs.mjs and scripts/pins-ag2/a-cs.mjs hold its text.
+// Deliberate breaks: scripts/pins-ag1/breaks-a.mjs, scripts/pins-ag2/breaks-a.mjs.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -231,7 +232,44 @@ public class AgentChatTests
             finally { Preferences.Default.Clear(); AgentLookFlags.read(); }
         });
         Assert.AreEqual(11, Array.FindIndex(SwitchRowRules.Rows, r => r.Name == "agentlook" && r.Key == AgentLookFlags.OnKey), "the twelfth Developer row");
-        Assert.AreEqual(SwitchRowRules.Rows.Length, 12, "…and the last");
         Assert.AreEqual(1, NetPauseFlags.rowAbsent(AgentLookFlags.OnKey), "an absent key shows ON");
+    }
+
+    [TestMethod]
+    public void the_third_argument_only_for_an_agent_chat_with_the_formatting()
+    {
+        foreach (string state in new[] { "0", "ask", "1" })
+            foreach (bool offline in new[] { false, true })
+                foreach (bool format in new[] { false, true })
+                    Assert.AreEqual(state + (offline ? ",1" : ",0") + (state == "1" && format ? ",1" : ""), string.Join(",", AgentChatRules.chatArgs(state, offline, format)),
+                        "state " + state + " offline " + offline + " format " + format);
+        Assert.AreEqual(AgentChatRules.ChatUnsent, string.Join(",", AgentChatRules.chatArgs(AgentChatRules.None, false, true)), "a chat that is no agent chat still gets no first push");
+    }
+
+    [TestMethod]
+    public void the_format_switch_and_its_row()
+    {
+        withCleanStore(() =>
+        {
+            var L = IXICore.Meta.Logging.lines;
+            string last() { lock (L) { return L[L.Count - 1]; } }
+            try
+            {
+                foreach (var (dev, stored, on) in new (bool, int?, bool)[] { (false, null, true), (true, null, true), (false, 0, true), (true, 0, false), (true, 1, true), (true, 7, true) })
+                {
+                    Preferences.Default.Clear();
+                    Preferences.Default.Set("devMode", dev);
+                    Preferences.Default.Set("flagAgentLook", 1 - (stored ?? 1));   // the other switch has no say
+                    if (stored != null) Preferences.Default.Set("flagAgentFormat", stored.Value);
+                    AgentFormatFlags.read();
+                    Assert.AreEqual(on, AgentFormatFlags.On, "dev " + dev + " stored " + stored);
+                    Assert.AreEqual("[FLAGS] agentformat on=" + (on ? "1" : "0"), last(), "its line");
+                }
+            }
+            finally { Preferences.Default.Clear(); AgentFormatFlags.read(); }
+        });
+        Assert.AreEqual(12, Array.FindIndex(SwitchRowRules.Rows, r => r.Name == "agentformat" && r.Key == AgentFormatFlags.OnKey), "the thirteenth Developer row");
+        Assert.AreEqual(SwitchRowRules.Rows.Length, 13, "…and the last");
+        Assert.AreEqual(1, NetPauseFlags.rowAbsent(AgentFormatFlags.OnKey), "an absent key shows ON");
     }
 }

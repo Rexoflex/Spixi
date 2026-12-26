@@ -341,6 +341,7 @@ export function createMessageBubble({
   mention = null,              // { names:[…], self:[…] } → @-mention highlight (#210); null = off
   roleBadge = null,            // N34 (#365): 'Owner' chip label, top-right of the sender row; null = off
   voice = null,                // ★ #1208 (S7): { durMs, peaks, state, posMs, onPlay } → a voice bubble (see the header)
+  renderText = null,           // (text, { onText(run, parent, whole) }) → a node: another renderer of the text (an agent's answer); null = renderFormat
   strings = getStrings(),
 } = {}) {
   // row wrapper: aligns bubble + optional avatar gutter (received groups)
@@ -478,8 +479,8 @@ export function createMessageBubble({
        pass, so a mention or a link inside *bold* still works and nothing inside `code` is touched. DOM-built (msg-format.js). */
     /* #235 DoS guard, decided ONCE per message (S20 #46 F2): the format pass splits the text into runs, so a per-run
        check let a 61 KB message of runs just under LINKIFY_MAX linkify every run. Over the cap: mentions only, no links. */
-    const big = text.length > LINKIFY_MAX;
-    body.append(renderFormat(text, { onText: (run, parent) => (big ? appendWithMentions(parent, run, mention) : linkifyInto(parent, run, onLinkClick, mention)) })); // URLs → link buttons, @names → mention spans, rest plain
+    const onText = (run, parent, whole = text) => (whole.length > LINKIFY_MAX ? appendWithMentions(parent, run, mention) : linkifyInto(parent, run, onLinkClick, mention));   // whole = the text of the message now: another renderer keeps this function while an answer grows
+    body.append((el.dataset.emojiOnly === undefined && renderText || renderFormat)(text, { onText })); // URLs → link buttons, @names → mention spans, rest plain
     el.append(body);
   }
 

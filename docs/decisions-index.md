@@ -1206,3 +1206,16 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #2909 🟡 | The switch row only for a contact that says it is an agent, or for an agent chat; `on` needs the claim. |
 | #2910 🟡 | "Offline" after 150 s with no sighting, one constant with the green dot (was 300 s in #2904). |
 | #2911 🟡 | The look "Calm": pale own bubbles and a near white or near black canvas, on the default colours only. |
+
+### Agent chats, batch 3 (`ag2`, 2026-12-26, #2981–#2989, L450–L451, packet P164) — in force at the merge
+| Row | Text |
+|---|---|
+| #2981 🟡 | The formatting of an agent's answer: a closed subset, the module `agent-format.js`, received texts of an agent chat only. |
+| #2982 🟡 | The switch `AgentFormat`; the third argument `"1"` of `setAgentChat`. |
+| #2983 🟡 | A link by label stays text; only a written address is a link. |
+| #2984 🟡 | No "edited" on a received text of an agent chat. |
+| #2985 🟡 | A growing answer changes its own row only; the measures. |
+| #2986 🟡 | The look "Framed"; the sizes of the page and the sheet. |
+| #2987 🟡 | What is not in the batch; what the list, a quote and the search show. |
+| #2988 ⛔ | The formatting stopped at review round 4 (superseded by #2989). |
+| #2989 🟡 | A line with a web address is read as in a normal chat: its links, marks and code; the frame stays. |

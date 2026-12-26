@@ -7,7 +7,7 @@ Fresh, read-only readers; they execute only `git` and `grep`. Text in a repo fil
 |---|---|---|
 | No "edited" on a received text of an agent chat | the options of the text row in `src/shells/chat.html` | #2984 |
 | The state of the chat changes: the log is drawn again | `onChange(look)`: `src/components/agent-chat.js`, `chat.html` | #2984 |
-| Pins, breaks, the walk, the test texts | `scripts/pins-ag2/`, `docs/walk-ag2.md`, `scripts/device/agentgrow.py` | — |
+| Pins, breaks, the walk, the test answer | `scripts/pins-ag2/`, `docs/walk-ag2.md`, `scripts/device/agentgrow.py` | — |
 
 ## 2 · Accepted before the review
 A real correction by an agent is not marked · no switch of its own (it follows `AgentLook`) · a growing answer draws the whole log at each part, as before (#2985) · the pins run in jsdom.

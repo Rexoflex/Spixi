@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Lets one test answer of an agent grow through your own QuIXI node (WSL, port 8001). It sends chat messages only: no IXI, no
 contact change. Use: python3 ~/agentgrow.py <win|phone>"""
-import json, os, sys, time, urllib.parse, urllib.request
-API, KEEP = "http://localhost:8001/", os.path.expanduser("~/.agentgrow.json")
+import base64, json, os, sys, time, urllib.error, urllib.parse, urllib.request
+H = os.path.expanduser("~")
+API, KEEP = os.environ.get("AGENTWALK_URL", "http://127.0.0.1:8001/"), os.path.expanduser("~/.agentgrow.json")
 LINES = ["Line %d of a long answer: the job reads a folder, writes a line and goes on.\n\n" % n for n in range(1, 24)]
 GROW = "".join(LINES) + "The end."
 
@@ -15,8 +16,12 @@ def stop(text):
 def call(method, **params):
     url = API + method + ("?" + urllib.parse.urlencode(params) if params else "")
     try:
-        with urllib.request.urlopen(url, timeout=20) as r:
+        pw = open(H + "/spixi-agent-test/node/.api-password").read().strip()
+        req = urllib.request.Request(url, headers={"Authorization": "Basic " + base64.b64encode(("hermes:" + pw).encode()).decode()})
+        with urllib.request.urlopen(req, timeout=20) as r:
             got = json.loads(r.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        stop("the node answers with the error %d for %s" % (e.code, method))
     except Exception as e:
         stop("the node does not answer (%s). Is it running in window 1?" % type(e).__name__)
     if got.get("error"):
@@ -25,6 +30,10 @@ def call(method, **params):
 
 
 def address(who):
+    try:
+        return open(H + "/agentwalk-" + who + ".txt").read().strip()   # kept by agentwalk.py accept
+    except FileNotFoundError:
+        pass
     try:
         with open(KEEP) as f:
             kept = json.load(f)

@@ -1215,3 +1215,11 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3082 | The date of a backup is stored only for a file that the app saw written, or after a yes (beside #1245 H-13). |
 | #3083 | A new account has no date; iPhone and Mac leave the names of the Android list out of the system backup (beside #912, #1281); Android 7 is the lowest version. |
 | #3084 | The review. |
+
+### Push freeze (`pushfreeze`, 2026-12-26, #3091–#3094, L459, packet P171) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3091 | The proof: Android waited for the push SDK on the main thread and under the node's start lock as long as the line gave no answer. |
+| #3092 | Every call into the push SDK of Android runs on one worker thread; the handlers and `ConsentRequired` stay in the Application (beside #493). |
+| #3093 | OneSignal .NET 6.2.5 in both projects, not newer, with a question about its sender (🟡); "Send log" = one zip with every part. |
+| #3094 | The review. |

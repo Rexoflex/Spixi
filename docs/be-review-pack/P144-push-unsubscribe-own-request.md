@@ -7,6 +7,8 @@
 
 **Status (fixb7, P147, ruling 2405):** this code stays in the tree and is NOT reachable while the release switch `flagPushRow` is OFF (every release build): the push preference then reads On, so no unsubscribe is owed and the request cannot start; with the switch ON (dev mode only) it runs as described here. A later version brings the row back when the unsubscribe is proven (`n-20261213-push-unsub-not-sent`).
 
+**Since pushfreeze (P171):** the package is 6.2.5 (Android 5.9.9) and both methods below run on the push worker; the consent gate, the host and the opt-out request of the SDK read the same there. The web request itself stays on its own task.
+
 **Look here first:** `Spixi/Platforms/Android/SPushService.cs` `applyPushProviderPreference()` and
 `sendUnsubscribeIfOwed(bool)` below it · `Spixi/Utils/PushUnsubRules.cs` (new, pure: when a try may start, what an answer
 proves, the request text) · `Spixi/Meta/SNotificationPrefs.cs` (the stored proof `pushUnsubDone`, beside `pushProviderEnabled`) · the one call in

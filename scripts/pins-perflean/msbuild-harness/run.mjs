@@ -916,7 +916,13 @@ const SCENARIOS = [
   refused('scriptempty', 'the lean call writes nothing (SPIXI_FAKE_EMPTY)', { ...RDEV, SpixiLeanCss: 'true' }, 'wrote no file into', () => [stripCall(), leanCall(['--lean-css'])], { fakeOnly: true, env: { SPIXI_FAKE_EMPTY: '1' } }),
   lean('subdir', 'a lean file in a subfolder: html/js/html5-qrcode.min.js (SPIXI_FAKE_SUBDIR)', { SpixiLeanCss: 'true' }, { fakeOnly: true, env: { SPIXI_FAKE_SUBDIR: '1' } }),
   refused('orphan', 'a lean file no asset carries: html/js/not-an-asset.js (SPIXI_FAKE_ORPHAN)', { ...RDEV, SpixiLeanCss: 'true' }, 'no MauiAsset carries: html' + sep + 'js' + sep + 'not-an-asset.js', null, { fakeOnly: true, env: { SPIXI_FAKE_ORPHAN: '1' } }),
-  refused('oldscript', 'the script ignores the lean flags, writes only spixi.tokens.css (SPIXI_FAKE_IGNOREFLAGS)', { ...RDEV, SpixiLeanCss: 'true' }, 'did not write html' + sep + 'spixi.base.css', () => [stripCall(), leanCall(['--lean-css'])], { fakeOnly: true, env: { SPIXI_FAKE_IGNOREFLAGS: '1' } }),
+  refused('oldscript', 'the script ignores the lean flags, writes only spixi.tokens.css (SPIXI_FAKE_IGNOREFLAGS)', { ...RDEV, SpixiLeanCss: 'true' }, 'strip-release.mjs --lean-css did not write html' + sep, () => [stripCall(), leanCall(['--lean-css'])], { fakeOnly: true, env: { SPIXI_FAKE_IGNOREFLAGS: '1' },
+    /* the named files, in any order: every stylesheet but the one that the script writes; a new stylesheet needs no change here */
+    check: (r, P) => {
+      const named = ((/did not write (.*?) \(does the script know these flags\?\)/.exec(r.out) || [])[1] || '').split(', ').sort(), want = [...W.keys()].filter((l) => isCss(l) && l !== H + 'spixi.tokens.css').sort();
+      if (!want.includes(H + 'spixi.base.css')) P.push('html' + sep + 'spixi.base.css is not an asset: the case is vacuous');
+      if (named.join() !== want.join()) P.push('the refusal names [' + named.join(', ') + '], want [' + want.join(', ') + ']');
+    } }),
   { id: 'dup', label: 'a LogicalName carried twice before the swap (harness adds a 2nd html/spixi.base.css item)', fake: true,
     run: (P) => {
       fresh(); mkdirSync(join(TMP, 'dup'), { recursive: true }); writeFileSync(join(TMP, 'dup', 'spixi.base.css'), 'dup');

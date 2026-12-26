@@ -1122,5 +1122,17 @@
   "openFailedLine": "Poruka nije mogla da se otvori.",
   "slide2Title4": "Šifrovani razgovori.",
   "slide2Copy3": "Postkvantno šifrovano na vašem uređaju i poslato direktno.",
-  "patternDunes": "Dine"
+  "patternDunes": "Dine",
+  "agentAskTitle": "{name} kaže da je agent",
+  "agentAskBody": "Prikazati kao razgovor sa agentom? Razgovor dobija nov izgled, a {name} može da vam prikaže svoje korake, dokumente i pitanja. {name} ne dobija nikakva druga prava.",
+  "agentShow": "Prikaži kao razgovor sa agentom",
+  "agentAskNo": "Ostavi kao običan razgovor",
+  "agentNow": "Sada je ovo razgovor sa agentom.",
+  "agentNowLink": "Promenite u informacijama o razgovoru",
+  "agentSwitchHelp": "Menja izgled ovog razgovora i prikazuje korake, dokumente i pitanja.",
+  "agentLabel": "Agent",
+  "agentOnline": "Na mreži",
+  "agentOffline": "Van mreže",
+  "agentOfflineSeen": "Van mreže, {seen}",
+  "chatsFilter_agents": "Agenti"
 }

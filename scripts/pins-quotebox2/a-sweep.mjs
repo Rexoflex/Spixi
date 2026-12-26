@@ -45,6 +45,7 @@
  *   key      SpixiFlags.cs `"flagSweepOnForget"` → `"flagSweepOnForgot"` → a2 (keyDeclared);
  *   gate 18  the SpixiContentPage.cs entry put back into LEGACY_G3 → a4 (noScp). */
 import { createHash } from 'node:crypto';
+import { agentBack } from '../pins-ag1/undo.mjs';   // takes the agent chat's hooks out (exact texts), so the base hash stays; pins-ag1/a-cs holds them
 
 export const SCP_F = 'Spixi/Pages/Chat/SingleChatPage.xaml.cs', CNP_F = 'Spixi/Pages/Contacts/ContactNewPage.xaml.cs',
   SCB_F = 'Spixi/Utils/SpixiContentPage.cs', FLAGS_F = 'Spixi/Utils/SpixiFlags.cs', HELPER_F = 'Spixi/Utils/SentSweepOnForget.cs';
@@ -156,7 +157,7 @@ export default async function (h) {
     '★ quotebox2 a2 switch (#1478): QuoteBox2Flags.SweepOnForget is read only in SentSweepOnForget.forget (once; the three sites reach it through their one call, a1); its key is declared once in SpixiFlags.cs and named nowhere else in Spixi/** or src/** — failing: ' + JSON.stringify(F(a2)) + ' ' + JSON.stringify(reads));
 
   /* ── a3 · switch OFF = the base statements: the blocks minus the statement are the base blocks ── */
-  const got = Object.fromEntries(Object.keys(SIG).map((k) => [k, sha(k === 'add' ? restAdd(blocks[k]) : rest(blocks[k]))]));
+  const got = Object.fromEntries(Object.keys(SIG).map((k) => [k, sha(k === 'add' ? restAdd(blocks[k]) : rest(agentBack(blocks[k])))]));
   const a3 = Object.fromEntries(Object.keys(SIG).map((k) => [k, blocks[k].length > 200 && got[k] === BASE[k]]));
   ok(F(a3).length === 0,
     '★ quotebox2 a3 old path: the undo branch, addContactCore and sendContactRequestGuarded with SentSweepOnForget.forget( given back as SPeerLocalStores.forget( are the base ae7b8303 blocks (SHA-256, stripCode, whitespace collapsed) — the switch OFF runs the base statements — failing: ' + JSON.stringify(F(a3)) + ' got ' + Object.values(got).map((x) => x.slice(0, 12)).join(' '));

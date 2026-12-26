@@ -40,6 +40,7 @@ const FILES = [
   'src/components/flags.js',        // ★ L15: LANGUAGES + flagSvg — no deps; BOTH language pickers read it
   'src/components/timestamp.js',
   'src/components/v1-flags.js',     // ★ V1A-M M3: v1Flag + V1_RELEASE_DEFAULTS (no deps) — before avatar.js, its first consumer
+  'src/components/agent-mark.js',   // the agent mark: before avatar.js, its consumer
   'src/components/avatar.js',
   'src/components/pressable.js',        // #343 shared press feedback (no component deps)
   'src/components/chatlist-item.js',
@@ -76,6 +77,7 @@ const FILES = [
   'src/components/message-menu.js',
   'src/components/media-bubble.js',
   'src/components/system-notice.js',
+  'src/components/agent-chat.js',   // the chat page of an agent chat: the state, the question, the sub-line
   'src/components/lazy-history.js',
   'src/components/attach-sheet.js',
   'src/components/edge-back.js',     // ★ L3 (#706): the iOS back signal — no imports, attached once per shell

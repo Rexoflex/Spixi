@@ -26,7 +26,7 @@ const BASE = [['s20size', 'S20FileSizeKey'], ['s20g', 'S20GKey'], ['v1ixihelp', 
   ['s17m', 'S17MomentsKey'], ['s17', 'S17BridgeKey'], ['securepass', 'SecureWalletPassKey'], ['mediagate', 'MediaInputGateKey']];
 const SENDLOG_SHA = '19c3a4256945a4931b6827e41b590adfe36b629154fe8629b7e96f0ca8e4edf8';   // onSendLog, comments stripped, white space folded; macfix2 re-base: the base body (c93b993cca74…) + the Mac leg after the copy (pins-macshare/a-share a2, a4)
 const FLAG_ROWS = 'securepass,mediagate,s17,s17m,s20size,s20g,v1ixihelp,v1hints,safeappid,safestorage,safepick,nativeconfirm,historylock,winappmarker,'
-  + 'mediaautoword,mediasettings,mediaresend,memcollect,cachetrim,invskipblock,unobservedlimit,netpause,addagain,openfail,pushrow';
+  + 'mediaautoword,mediasettings,mediaresend,memcollect,cachetrim,invskipblock,unobservedlimit,netpause,addagain,openfail,pushrow,agentlook';
 
 export default async function (h) {
   const { ok, root, stripCode, readFileSync, readdirSync, join } = h;
@@ -122,7 +122,7 @@ export default async function (h) {
     await K.sleep(50);
     e1.verbs = [...new Set(s.sent)].sort().join() === 'ixian:back,ixian:onload,ixian:sendlog';
     push('setFlashDev', '1,1,1'); push('setContainerDev', 'clip'); push('setFlagsDev', '1,1,1,1'); push('setFlagsDevS20', '1'); push('setFlagsDevS20G', '1');
-    push('setFlagsDevV1', '1,1'); push('setFlagsDevSafety', '1,1,1,1,1,1', '1,1,1,1,1,1,1,0,1,1,0'); push('setCaps', 'devmoments');
+    push('setFlagsDevV1', '1,1'); push('setFlagsDevSafety', '1,1,1,1,1,1', '1,1,1,1,1,1,1,0,1,1,0,1'); push('setCaps', 'devmoments');
     e2.cards = await until(() => CARDS.every((c) => !!d.querySelector(c)));
     e2.flagRows = [...d.querySelectorAll('.c-dev-flags [data-flag]')].map((x) => x.dataset.flag).join() === FLAG_ROWS;
     e2.flashRows = d.querySelectorAll('.c-dev-flash [role="switch"]').length === 3;

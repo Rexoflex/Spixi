@@ -4070,7 +4070,7 @@ namespace SPIXI
                 // CH1: trailing chat kind (group/bot/1:1) · CH5: unread @-mention flag ·
                 // CH6: the excerpt kind · #944: the excerpt sender. New args go LAST — never reorder.
                 // ★ #1166 P-04: the 4th argument is "" for a photo (setAvatarFor went once, before it) — the position is kept.
-                Utils.sendUiCommand(this, "addChat", fmh.walletAddress, fmh.nickname, fmh.timestamp.ToString(), avatarArg(fmh.walletAddress, fmh.avatar, null), fmh.onlineString, fmh.excerpt, fmh.type, fmh.unreadCount.ToString(), friend.bot ? "bot" : (friend.type == FriendType.Group ? "group" : ""), hasUnreadMention(friend).ToString(), excerptKind, excerptSender, SReactionFlags.has(fmh.walletAddress).ToString(), typingEdge ? "1" : "");   // ★ #1148 (4): 13th arg, the reaction heart (🟡; an older shell ignores it) · ★ #1166 r1: 14th, the typing-edge marker
+                SAgentChat.noteRow(friend, fmh.walletAddress); SAgentChat.sendUiCommand(this, "addChat", fmh.walletAddress, fmh.nickname, fmh.timestamp.ToString(), avatarArg(fmh.walletAddress, fmh.avatar, null), fmh.onlineString, fmh.excerpt, fmh.type, fmh.unreadCount.ToString(), friend.bot ? "bot" : (friend.type == FriendType.Group ? "group" : ""), hasUnreadMention(friend).ToString(), excerptKind, excerptSender, SReactionFlags.has(fmh.walletAddress).ToString(), typingEdge ? "1" : "");   // ★ #1148 (4): 13th arg, the reaction heart (🟡; an older shell ignores it) · ★ #1166 r1: 14th, the typing-edge marker
             }
         }
 
@@ -4265,7 +4265,7 @@ namespace SPIXI
                         continue;
                     }
 
-                    helper_msgs.Add(helper_msg);
+                    helper_msgs.Add(helper_msg); SAgentChat.noteRow(friend, helper_msg.walletAddress);
                     chat_kinds[helper_msg.walletAddress] = friend.bot ? "bot" : (friend.type == FriendType.Group ? "group" : "");
                     mention_flags[helper_msg.walletAddress] = hasUnreadMention(friend);
                     excerpt_kinds[helper_msg.walletAddress] = excerptKind;
@@ -4282,7 +4282,7 @@ namespace SPIXI
                 {
                     // CH1: trailing chat kind · CH5: mention flag · CH6: excerpt kind · #944: excerpt sender · #1148 (4): reaction heart. New args go LAST — never reorder.
                     // ★ #1166 P-03 / P-04: into the batch; the 4th argument is "" for a photo (its setAvatarFor item goes just before, once per document).
-                    chatsBatch.add("addChat", helper_msg.walletAddress, helper_msg.nickname, helper_msg.timestamp.ToString(), avatarArg(helper_msg.walletAddress, helper_msg.avatar, chatsBatch), helper_msg.onlineString, helper_msg.excerpt, helper_msg.type, helper_msg.unreadCount.ToString(), chat_kinds[helper_msg.walletAddress], mention_flags[helper_msg.walletAddress].ToString(), excerpt_kinds[helper_msg.walletAddress], excerpt_senders[helper_msg.walletAddress], SReactionFlags.has(helper_msg.walletAddress).ToString());   // ★ #1148 (4): 13th arg, the reaction heart
+                    chatsBatch.add("addChat", helper_msg.walletAddress, helper_msg.nickname, helper_msg.timestamp.ToString(), avatarArg(helper_msg.walletAddress, helper_msg.avatar, chatsBatch), helper_msg.onlineString, helper_msg.excerpt, helper_msg.type, helper_msg.unreadCount.ToString(), chat_kinds[helper_msg.walletAddress], mention_flags[helper_msg.walletAddress].ToString(), excerpt_kinds[helper_msg.walletAddress], excerpt_senders[helper_msg.walletAddress], SReactionFlags.has(helper_msg.walletAddress).ToString()); SAgentChat.extendRow(chatsBatch, helper_msg.walletAddress);   // ★ #1148 (4): 13th arg, the reaction heart
                 }
 
                 // CH2: incoming contact requests (newest first) — the FE renders these as
@@ -5384,7 +5384,7 @@ namespace SPIXI
                     UIHelpers.shouldRefreshContacts = false;
                 }
 
-                updateContactStatus();
+                SAgentChat.tickRows(); updateContactStatus();
                 raiseTxDirtyIfRowsStale();   // ★ #1132 lever 2: a rename / price tick reaches rows the tab entry no longer re-pushes
                 loadTransactions(false);
 
@@ -7277,7 +7277,7 @@ namespace SPIXI
                         if (removed)
                         {
                             status = "ok";
-                            SChatPrefs.setFavorite(friend.walletAddress.ToString(), false);   // CH4: the preference leaves with the record
+                            SChatPrefs.forgetAgent(friend.walletAddress.ToString()); SChatPrefs.setFavorite(friend.walletAddress.ToString(), false);   // CH4: the preference leaves with the record
                             SSightingStore.forget(friend.walletAddress.ToString());   // ★ G-2: the kept sighting leaves with the contact
                             SReactionFlags.clear(friend.walletAddress.ToString());    // ★ #1148 (4): the reaction heart too
                             SAppDeclines.clear(friend.walletAddress.ToString());    // ★ S8 #46 r4 (MINOR-3): the declined invite rows leave with it too

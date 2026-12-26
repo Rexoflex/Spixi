@@ -1149,5 +1149,17 @@
   "openFailedLine": "Një mesazh nuk mund të hapej.",
   "slide2Title4": "Biseda të enkriptuara.",
   "slide2Copy3": "Enkriptohen post-kuantik në pajisjen tuaj dhe dërgohen drejtpërdrejt.",
-  "patternDunes": "Duna"
+  "patternDunes": "Duna",
+  "agentAskTitle": "{name} thotë se është agjent",
+  "agentAskBody": "Të shfaqet si bisedë me agjent? Biseda merr pamje të re dhe {name} mund t'ju tregojë hapat, dokumentet dhe pyetjet e veta. {name} nuk merr të drejta të tjera.",
+  "agentShow": "Shfaqe si bisedë me agjent",
+  "agentAskNo": "Lëre si bisedë normale",
+  "agentNow": "Tani është bisedë me agjent.",
+  "agentNowLink": "Ndryshojeni te info e bisedës",
+  "agentSwitchHelp": "Ndryshon pamjen e kësaj bisede dhe shfaq hapa, dokumente dhe pyetje.",
+  "agentLabel": "Agjent",
+  "agentOnline": "Në linjë",
+  "agentOffline": "Jashtë linje",
+  "agentOfflineSeen": "Jashtë linje, {seen}",
+  "chatsFilter_agents": "Agjentët"
 }

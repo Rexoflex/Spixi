@@ -112,7 +112,7 @@ const EXCERPT_GLYPHS = {
 /* ★ S10 #46 r1 (R3-3): the 2-line excerpt's sender cap — 24 user-perceived characters (Intl.Segmenter graphemes when
    the engine has it, else code points, so a surrogate pair or an emoji is never cut in half), then "…". null = fits. */
 const SENDER_FLOW_MAX = 24;
-function capGraphemes(text, max) {
+export function capGraphemes(text, max) {
   let parts;
   try {
     parts = (typeof Intl === 'object' && typeof Intl.Segmenter === 'function')
@@ -214,6 +214,7 @@ export function createChatItem({
   // N1 (#364): rows carry `type` ('group' | '1to1'; home.html CH1 kind) — it was
   // silently dropped before. Groups/bots now wear the group-glyph avatar.
   type = '',
+  agent = false, agentOffline = false,   // an agent chat: the mark in the place of the dot; the label "Offline" while it is not online
   selected = false, onClick, strings = getStrings(),
 } = {}) {
   const el = document.createElement('button');
@@ -238,14 +239,23 @@ export function createChatItem({
   const hasNick = !!name && name !== address;
   const displayName = hasNick ? name : (address ? truncateAddressMiddle(address) : (name || ''));
 
-  el.append(createAvatar({ src: avatar, name: hasNick ? name : '', address, size: 48, online, group: type === 'group' }));
+  el.append(createAvatar({ src: avatar, name: hasNick ? name : '', address, size: 48, online, group: type === 'group', agent }));
 
   const content = document.createElement('span');
   content.className = 'c-chatlist-item__content';
   const nameEl = document.createElement('span');
   nameEl.className = 'c-chatlist-item__name';
   nameEl.textContent = displayName;
-  content.append(nameEl, createExcerpt({ ...excerpt, strings }));
+  const line = createExcerpt({ ...excerpt, strings });
+  const typing = !!excerpt && excerpt.type === 'typing';   // a contact that types is not offline
+  if (agent && agentOffline && !online && !typing) {
+    const off = document.createElement('span');
+    off.className = 'c-agent-offline';
+    off.textContent = strings.agentOffline || 'Offline';
+    line.classList.add('c-agent-line');
+    line.prepend(off, document.createTextNode(' '));   // the space parts the words in the two-line flow and in the spoken name
+  }
+  content.append(nameEl, line);
   el.append(content);
 
   const right = document.createElement('span');

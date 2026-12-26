@@ -1191,3 +1191,18 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #2848 | The readiness rows of WALK 2692, 2751 and 2761, "Where we are now", two places of the pack. |
 | #2849 🟡 | The gate line of the first start with an empty page store stays OPEN: the walk marks stand on Damir's word only. |
 | #2850 | The review. |
+
+### Agent chats, batch 1 (`ag1`, 2026-12-24 and 25, #2901–#2911, L444–L445, packet P161) — in force at the merge
+| Row | Text |
+|---|---|
+| #2901 🟡 | The verb `ixian:agentchat:on\|off`, two preferences per contact, `setAgentChat`, the switch `AgentLook`. |
+| #2902 🟡 | The claim `spixi.agent.1` is the contact's own word; only an approved normal contact; the switch by hand (who has it: #2909). |
+| #2903 🟡 | The look: soft bubbles, no pattern, one new colour value; own messages and cards as today (on the default colours: #2911). |
+| #2904 🟡 | The robot head, "Agent · Online", when "Offline" is known, the filter, the question. |
+| #2905 🟡 | The style file `spixi.agent.css`; hooks only in the pages. |
+| #2906 🟡 | The page measures; `INDEX_KB_CEIL` 715 → 716. |
+| #2907 🟡 | The chat links only the art rules that it uses (−13,542 characters), with an executed proof. |
+| #2908 🟡 | What is not in the batch; two open points. |
+| #2909 🟡 | The switch row only for a contact that says it is an agent, or for an agent chat; `on` needs the claim. |
+| #2910 🟡 | "Offline" after 150 s with no sighting, one constant with the green dot (was 300 s in #2904). |
+| #2911 🟡 | The look "Calm": pale own bubbles and a near white or near black canvas, on the default colours only. |

@@ -1755,6 +1755,33 @@ function v1Flag(name, doc = (typeof document !== 'undefined' ? document : null))
   return Object.prototype.hasOwnProperty.call(V1_RELEASE_DEFAULTS, name) && V1_RELEASE_DEFAULTS[name] === true;
 }
 
+/* ---- src/components/agent-mark.js ---- */
+/** The agent mark: the robot head that takes the place of the presence dot (avatar.js setAvatarBadge, agent.css). */
+
+
+const AGENT_MARK_HEAD = 'M10.5 6V3.9A2.6 2.6 0 1 1 13.5 3.9V6H16A5 5 0 0 1 21 11V11.5H21.5A2.5 2.5 0 0 1 24 14V17A2.5 2.5 0 0 1 21.5 19.5H21A4.5 4.5 0 0 1 16.5 24H7.5A4.5 4.5 0 0 1 3 19.5H2.5A2.5 2.5 0 0 1 0 17V14A2.5 2.5 0 0 1 2.5 11.5H3V11A5 5 0 0 1 8 6Z';
+
+function createAgentMark(strings = getStrings()) {
+  const el = document.createElement('span');
+  el.className = 'c-agent-mark';
+  el.setAttribute('role', 'img');
+  el.setAttribute('aria-label', strings.agentLabel || 'Agent');
+  const part = (tag, attrs) => {
+    const n = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    return n;
+  };
+  const svg = part('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' });
+  svg.append(
+    part('path', { d: AGENT_MARK_HEAD, class: 'c-agent-mark__ring' }),
+    part('path', { d: AGENT_MARK_HEAD, class: 'c-agent-mark__head' }),
+    part('circle', { cx: 8.6, cy: 14.6, r: 2.4, class: 'c-agent-mark__eye' }),
+    part('circle', { cx: 15.4, cy: 14.6, r: 2.4, class: 'c-agent-mark__eye' }),
+  );
+  el.append(svg);
+  return el;
+}
+
 /* ---- src/components/avatar.js ---- */
 /**
  * c-avatar — photo, or deterministic gradient placeholder (DECISIONS.md #34).
@@ -1765,8 +1792,10 @@ function v1Flag(name, doc = (typeof document !== 'undefined' ? document : null))
  * the group's own name starts or ends with. That emoji is the group's choice, and it may be a
  * face (👤, 🧑) — N1 is about what the APP draws; never initials for a group, #364 stays.
  *
- * createAvatar({ src, name, address, size = 48, online = false, group = false })
+ * createAvatar({ src, name, address, size = 48, online = false, group = false, agent = false })
+ * setAvatarBadge(el, { online, agent }): the live update of the corner badge (the photo node stays)
  */
+
 
 
 
@@ -2094,7 +2123,20 @@ function safeImageSrc(value, { allowRemote = false } = {}) {
   return allowRemote ? v : '';                              // remote needs the caller's opt-in
 }
 
-function createAvatar({ src = null, name = '', address = '', size = 48, online = false, group = false } = {}) {
+/** The one badge in the corner of an avatar: the agent mark, else the presence dot, else none. An agent never wears the dot. */
+function setAvatarBadge(el, { online = false, agent = false } = {}) {
+  const has = el.querySelector('.c-agent-mark, .c-avatar__dot');
+  const want = agent ? 'c-agent-mark' : (online ? 'c-avatar__dot' : '');
+  el.toggleAttribute('data-agent', !!agent);
+  if (has && has.classList.contains(want)) return;
+  if (has) has.remove();
+  if (!want) return;
+  const badge = agent ? createAgentMark() : document.createElement('span');
+  badge.className = want;
+  el.append(badge);
+}
+
+function createAvatar({ src = null, name = '', address = '', size = 48, online = false, group = false, agent = false } = {}) {
   const el = document.createElement('span');
   el.className = 'c-avatar';
   el.dataset.size = String(size);
@@ -2124,11 +2166,7 @@ function createAvatar({ src = null, name = '', address = '', size = 48, online =
     renderPlaceholder(el, { name, address, size, group });
   }
 
-  if (online) {
-    const dot = document.createElement('span');
-    dot.className = 'c-avatar__dot';
-    el.append(dot);
-  }
+  setAvatarBadge(el, { online, agent });
   return el;
 }
 
@@ -2976,6 +3014,7 @@ function createChatItem({
   // N1 (#364): rows carry `type` ('group' | '1to1'; home.html CH1 kind) — it was
   // silently dropped before. Groups/bots now wear the group-glyph avatar.
   type = '',
+  agent = false, agentOffline = false,   // an agent chat: the mark in the place of the dot; the label "Offline" while it is not online
   selected = false, onClick, strings = getStrings(),
 } = {}) {
   const el = document.createElement('button');
@@ -3000,14 +3039,23 @@ function createChatItem({
   const hasNick = !!name && name !== address;
   const displayName = hasNick ? name : (address ? truncateAddressMiddle(address) : (name || ''));
 
-  el.append(createAvatar({ src: avatar, name: hasNick ? name : '', address, size: 48, online, group: type === 'group' }));
+  el.append(createAvatar({ src: avatar, name: hasNick ? name : '', address, size: 48, online, group: type === 'group', agent }));
 
   const content = document.createElement('span');
   content.className = 'c-chatlist-item__content';
   const nameEl = document.createElement('span');
   nameEl.className = 'c-chatlist-item__name';
   nameEl.textContent = displayName;
-  content.append(nameEl, createExcerpt({ ...excerpt, strings }));
+  const line = createExcerpt({ ...excerpt, strings });
+  const typing = !!excerpt && excerpt.type === 'typing';   // a contact that types is not offline
+  if (agent && agentOffline && !online && !typing) {
+    const off = document.createElement('span');
+    off.className = 'c-agent-offline';
+    off.textContent = strings.agentOffline || 'Offline';
+    line.classList.add('c-agent-line');
+    line.prepend(off, document.createTextNode(' '));   // the space parts the words in the two-line flow and in the spoken name
+  }
+  content.append(nameEl, line);
   el.append(content);
 
   const right = document.createElement('span');
@@ -3855,7 +3903,7 @@ function setEmptyStateCopy(el, { title, body } = {}) {
  *   variant: 'root' | 'view' | 'chat' = 'view',
  *   title: string,                       // view title, or fallback text for root
  *   logo: boolean,                       // root variant: render the registry logo mark (Chats/home header only)
- *   identity: { name, sub, avatar, address, online },
+ *   identity: { name, sub, avatar, address, online, agent },
  *              // chat variant (Damir spec 2026-07-03): avatar 40 + presence dot,
  *              // name label-md, sub body-sm text-02 ("Online" / "6 members" —
  *              // bridge-driven via setOnlineStatus)
@@ -3913,6 +3961,7 @@ function createTopbar({ variant = 'view', title = '', logo = false, identity = n
       src: identity.avatar, name: identity.name, address: identity.address,
       size: 40, online: !!identity.online,
       group: !!identity.group, // N1 (#364): group/bot chats wear the group glyph
+      agent: !!identity.agent,
     }));
     const id = document.createElement('div');
     id.className = 'c-topbar__identity';
@@ -9109,13 +9158,17 @@ function payBadge(status, strings) {   // today's tonal badges: [type, label, gl
     canceled: ['info', strings.canceled || 'Canceled', 'circle-x'],
   }[status] || null;
 }
+/** A nick for the middle of our own sentence: its BIDI controls (U+202A–202E, U+2066–2069, U+200E, U+200F, U+061C), C0/C1 controls
+ *  and U+2028/2029 go (#46 r4/r5), so a PDI + RLO cannot close the isolate that the caller puts around it.
+ *  Narrower than FileRowRules.cs sanitizeMemberName (:171, all of Cf): ZWJ / ZWNJ / emoji tags / variation selectors are TEXT
+ *  here (a family emoji, Persian می‌شود, a Scotland flag) and the label must read like the nick everywhere else. */
+function cleanName(name) {
+  return String(name || '').replace(/[\p{Cc}\u2028\u2029\u202A-\u202E\u2066-\u2069\u200E\u200F\u061C]/gu, '').trim();
+}
 function named(name, withName, bare) {
   /* a replacer FUNCTION (GATE 34: "$'" in a nick is text) · #46 r3: the nick is bidi-ISOLATED (FSI … PDI) so an RTL or "!"-ending
-     nick cannot reorder the label (face.label feeds the aria words too) · #46 r4/r5: first the nick's own BIDI controls (U+202A–202E,
-     U+2066–2069, U+200E, U+200F, U+061C), C0/C1 controls and U+2028/2029 go, so a PDI + RLO cannot close the isolate early.
-     Narrower than FileRowRules.cs sanitizeMemberName (:171, all of Cf): ZWJ / ZWNJ / emoji tags / variation selectors are TEXT
-     here (a family emoji, Persian می‌شود, a Scotland flag) and the label must read like the nick everywhere else. */
-  const n = String(name || '').replace(/[\p{Cc}\u2028\u2029\u202A-\u202E\u2066-\u2069\u200E\u200F\u061C]/gu, '').trim();
+     nick cannot reorder the label (face.label feeds the aria words too) */
+  const n = cleanName(name);
   return n ? String(withName).replace('{name}', () => '\u2068' + n + '\u2069') : bare;
 }
 /* The face of a payment: label · glyph · whether a COMPLETED amount gets its "+". A settled REQUEST arrives as role
@@ -11928,6 +11981,182 @@ function createSystemNotice({
 
   el.append(card);
   return el;
+}
+
+/* ---- src/components/agent-chat.js ---- */
+/**
+ * The chat page of an agent chat. C# says what the chat is (setAgentChat); this file does the rest: the mark on <html>
+ * that the look hangs on (agent.css), the one question, the line after "yes", the sub-line. The shell lends the log, the
+ * name, the strings and the bridge. Both the name and the words reach the page as text nodes only.
+ *
+ * createAgentChat({ root, getLog, getName, getAddress, getStrings, send, paint, onChange }) → {
+ *   on                       the chat is shown as an agent chat
+ *   setAgentChat(state, off) "1" agent chat · "ask" show the question · any other value neither; off "1" = known to be offline
+ *   subText(text, seen, online)  the sub-line: `text` as it is, or "Offline, {seen}"
+ *   row(el)                  a message row that the shell built, marked while the chat is an agent chat; returns it
+ *   keep()                   puts the question (or the line) back after a render
+ *   rename()                 the contact's name changed
+ *   beforeSelect(row)        select mode is about to start on this row: the reader keeps the place until it has ended
+ * }
+ * paint(fn) runs fn, then lets the shell place the node (keep) and hold the end of the log.
+ */
+
+
+
+
+
+/* "{name}" → a <bdi>: a name of the other direction does not re-order the sentence, as long as the name is clean (askName below):
+   a <bdi> alone ends at a PDI inside the name. dir="auto" reads the words, not the name. */
+function agentSay(el, tpl, name) {
+  el.dir = 'auto';
+  String(tpl).split('{name}').forEach((part, i) => {
+    if (i) { const b = document.createElement('bdi'); b.textContent = name; el.append(b); }
+    if (part) el.append(part);
+  });
+  return el;
+}
+const agentEl = (tag, cls, ...kids) => { const n = document.createElement(tag); n.className = cls; n.append(...kids); return n; };
+
+function createAgentChat({ root, getLog, getName, getAddress, getStrings, send, paint, onChange }) {
+  let on = false, offline = false;
+  let node = null;        // the question or the line: one of them at most
+  let asking = false;     // node is the question
+  let saidYes = false;    // "yes" is sent; the line comes with C#'s "1"
+  let after = '';         // the message that the line stands under; '' = the log was empty, so it stands over the first one
+  let focused = null;     // the control in node that had the focus: a render takes the node out and puts it back
+
+  const rowsOf = () => [...getLog().children].filter((n) => n.dataset.msgid !== undefined);
+  /* a received text row; a card, a tile, a voice message and a lone emoji keep their own look */
+  const mark = (row) => {
+    const b = on && row.dataset.direction === 'received' && row.querySelector(':scope > .c-bubble');
+    row.toggleAttribute('data-agent-text', !!b && b.dataset.voice === undefined && b.dataset.emojiOnly === undefined);
+  };
+
+  /* Select mode puts a check circle into the row, and a bubble that fills the row has no room for it: the text wraps anew and the
+     log gets longer. So what the reader sees is noted before the change and put back after it, at the start and at the end. */
+  let place = null;       // { end: at the end of the log, seen: [[id, y, part] …] the rows in view, the best one to hold first }
+  function notePlace(pressed) {
+    const log = getLog(), box = log.getBoundingClientRect();
+    const seen = rowsOf().map((r) => [r.dataset.msgid, r.getBoundingClientRect()]).filter(([, r]) => r.bottom > box.top && r.top < box.bottom);
+    const rank = ([id, r]) => (r.top < box.top ? 2 : id === pressed ? 0 : 1);   // a row cut at the top is the last choice
+    seen.sort((x, y) => rank(x) - rank(y));
+    /* the third value of a row: how much of a cut row lies above the view */
+    place = { pressed, end: log.scrollHeight - log.scrollTop - log.clientHeight < 2, seen: seen.map(([id, r]) => { const y = Math.max(r.top, box.top); return [id, y, (y - r.top) / r.height]; }) };
+  }
+  function putBack() {
+    const log = getLog(), now = new Map(rowsOf().map((r) => [r.dataset.msgid, r]));
+    if (place.end) { log.scrollTop = log.scrollHeight; return; }
+    const at = place.seen.find(([id]) => now.has(id));
+    if (!at) return;
+    const r = now.get(at[0]).getBoundingClientRect();
+    log.scrollTop += r.top + at[2] * r.height - at[1];
+  }
+  function beforeSelect(row) {
+    if (!on || place) return;
+    const log = getLog(), note = () => notePlace(place.pressed);
+    /* each way out starts with one of these, or comes from C# after the last scroll */
+    const ways = [[log, 'scroll'], [window, 'resize'], [window, 'click'], [window, 'keydown']];
+    notePlace(row ? row.dataset.msgid : '');
+    const watch = new MutationObserver(() => {
+      putBack();
+      if (log.dataset.selecting !== undefined) { note(); return; }
+      watch.disconnect();
+      for (const [t, e] of ways) t.removeEventListener(e, note, true);
+      place = null;
+    });
+    watch.observe(log, { attributes: true, attributeFilter: ['data-selecting'] });
+    for (const [t, e] of ways) t.addEventListener(e, note, true);
+  }
+
+  function mount(el, isQuestion) {
+    if (node) node.remove();
+    node = el; asking = isQuestion; focused = null;
+    if (!el) return;
+    el.dataset.enter = '';
+    el.addEventListener('focusin', (e) => { focused = e.target; });
+    el.addEventListener('focusout', () => setTimeout(() => { if (el.isConnected && !el.contains(document.activeElement)) focused = null; }));
+  }
+  /* the contact chooses the name, and the question holds it three times: cleaned, at most 60 characters as a reader counts them and
+     240 code points (one character can carry marks without end), else the short address */
+  const askName = () => {
+    const n = cleanName(getName());
+    if (!n) return truncateAddressMiddle(getAddress() || '');
+    const c = [...(capGraphemes(n, 60) || n)];
+    return c.length > 240 ? c.slice(0, 240).join('') + '…' : c.join('');
+  };
+  function question() {
+    const strings = getStrings() || {}, name = askName();
+    const answer = (yes) => {
+      if (!asking) return;
+      const had = node.contains(document.activeElement);
+      saidYes = yes;
+      paint(() => mount(null, false));
+      if (had) getLog().focus({ preventScroll: true });   // the focus was in the card: the reader stays in the log
+      send(yes ? 'ixian:agentchat:on' : 'ixian:agentchat:off');
+    };
+    const title = agentSay(agentEl('h2', 'c-agent-ask__title'), strings.agentAskTitle || '{name} says it is an agent', name);
+    title.id = 'agent-ask-title';
+    const card = agentEl('div', 'c-agent-ask', agentEl('div', 'c-agent-ask__card', title,
+      agentSay(agentEl('p', 'c-agent-ask__body'), strings.agentAskBody || 'Show this as an agent chat? The chat gets a new look, and {name} can show you its steps, documents and questions. {name} gets no other rights.', name),
+      agentEl('div', 'c-agent-ask__acts',
+        createButton({ label: strings.agentAskNo || 'Keep as normal chat', type: 'text', size: 44, onClick: () => answer(false) }),
+        createButton({ label: strings.agentShow || 'Show as agent chat', type: 'tonal', size: 44, onClick: () => answer(true) }))));
+    card.setAttribute('role', 'group');
+    card.setAttribute('aria-labelledby', title.id);
+    return card;
+  }
+  function line() {
+    const strings = getStrings() || {};
+    const b = agentEl('button', 'c-agent-asked__pill', agentEl('span', '', (strings.agentNow || 'Now an agent chat.') + ' ', agentEl('span', 'c-agent-asked__go', strings.agentNowLink || 'Change it in chat info')));
+    b.type = 'button';
+    b.addEventListener('click', () => send('ixian:details'));
+    return agentEl('div', 'c-agent-asked', b);
+  }
+
+  return {
+    get on() { return on; },
+    setAgentChat(state, off) {
+      const was = on, wasOffline = offline;
+      on = state === '1';
+      offline = on && off === '1';
+      const ask = state === 'ask';
+      if (on !== was || ask !== asking || (node && !on && !ask)) paint(() => {
+        root.toggleAttribute('data-agent-chat', on);
+        if (on !== was) rowsOf().forEach(mark);
+        if (ask) { if (!asking) mount(question(), true); }
+        else if (on && saidYes) {
+          const last = rowsOf().pop();
+          after = last ? last.dataset.msgid : '';
+          mount(line(), false);
+        } else if (asking || !on) mount(null, false);
+      });
+      saidYes = false;
+      if (on !== was || offline !== wasOffline) onChange();
+    },
+    subText(text, seen, online) {
+      if (!offline || online) return text;
+      const strings = getStrings() || {};
+      return seen ? (strings.agentOfflineSeen || 'Offline, {seen}').split('{seen}').join(seen) : (strings.agentOffline || 'Offline');
+    },
+    row(el) { if (on) mark(el); return el; },
+    keep() {
+      const log = getLog();
+      if (!node || node.parentNode === log) return;
+      const at = asking ? null : rowsOf().find((r) => !after || r.dataset.msgid === after);
+      if (at) { if (after) at.after(node); else at.before(node); }
+      else if (asking || !after) log.append(node);
+      else { mount(null, false); return; }   // its message is gone, so the line goes
+      if (node.dataset.placed !== undefined) delete node.dataset.enter;   // it comes in once, not at every render
+      node.dataset.placed = '';
+      if (focused && document.hasFocus() && document.activeElement === document.body) focused.focus({ preventScroll: true });
+    },
+    beforeSelect,
+    rename() {
+      if (!asking) return;
+      const name = askName();
+      for (const b of node.querySelectorAll('bdi')) if (b.textContent !== name) b.textContent = name;
+    },
+  };
 }
 
 /* ---- src/components/lazy-history.js ---- */
@@ -15607,12 +15836,13 @@ function wrapChatRowSwipe(rowEl, { chat = {}, capabilities = {}, strings = getSt
  * Model shapes:
  *   chat:    { name, address, online, pinned, muted, favorite, type,
  *              timestamp, status, unread, mention, handshaking, request,
+ *              agent, agentOffline,
  *              excerpt:{type,text,sender} }
  *              // request = M5: OUR outgoing, not-yet-accepted contact request
  *              // (shell flag; rides the Requests chip beside the incoming cards)
  *   request: { name, address, avatar, timestamp }   // normalized 'pending' entry
  *   state:   { chats:[], requests:[], filter:'all', query:'' }
- *   filter ∈ 'all' | 'unread' | 'favorites' | 'groups' | 'requests'
+ *   filter ∈ 'all' | 'unread' | 'favorites' | 'groups' | 'requests' | 'agents'
  *
  * #109 staged accept: acceptContactRequest turns a request into a handshaking
  * chat (excerpt "Setting up a secure connection…", typing style); it's
@@ -15639,6 +15869,7 @@ function wrapChatRowSwipe(rowEl, { chat = {}, capabilities = {}, strings = getSt
 
 
 
+
 /* —————————————————————— model (pure, DOM-free, testable) —————————————————————— */
 
 /** Does a chat pass the active filter chip? Requests are handled separately. */
@@ -15651,6 +15882,7 @@ function chatMatchesFilter(chat, filter) {
     // incoming request CARDS (orderedRequests). `chat.request` = shell flag
     // (raw-based, survives a draft-masked excerpt); excerpt-type = demo/data path.
     case 'requests': return !!(chat.request || (chat.excerpt && chat.excerpt.type === 'request'));
+    case 'agents': return !!chat.agent;
     case 'all':
     default: return true;
   }
@@ -15753,7 +15985,8 @@ function chatsUnreadTotal(chats) {
  *  zero state (All, no query, nothing in the roster) is a different object —
  *  chatsEmptyState below hands that one to the shared c-empty block. */
 function chatsEmptyCopy(state, strings) {
-  const q = (state.query || '').trim();
+  // an empty Agents view reads as a miss on that word, never as "No chats yet"
+  const q = (state.query || '').trim() || (state.filter === 'agents' ? (strings.chatsFilter_agents || 'Agents') : '');
   // split/join, not replace(): a query with $-patterns ($&, $', $1…) would be
   // interpreted as replacement specials by String#replace and corrupt the text.
   if (q) return (strings.chatsEmptySearch || 'No chats match “{q}”').split('{q}').join(q);
@@ -15872,12 +16105,7 @@ function buildChatRowNode(listEl, state, c, opts, ctx) {
     const fresh = el.querySelector('.c-avatar');
     const hit = avCache.get(c.address);
     if (fresh && hit && hit.src === c.avatar && hit.group === (c.type === 'group') && hit.name === nm) {
-      const dot = hit.el.querySelector('.c-avatar__dot');       // presence patched in place, never a re-decode
-      if (c.online && !dot) {
-        const d = document.createElement('span');
-        d.className = 'c-avatar__dot';
-        hit.el.append(d);
-      } else if (!c.online && dot) dot.remove();
+      setAvatarBadge(hit.el, c);                                // the dot or the agent mark, patched in place: never a re-decode
       fresh.replaceWith(hit.el);
     } else if (fresh) {
       avCache.set(c.address, { el: fresh, src: c.avatar, group: c.type === 'group', name: nm });
@@ -16269,6 +16497,7 @@ const CHATS_FILTERS = [
   { id: 'favorites', label: 'Favorites' },   // BE-gated (§8) — hidden unless favorites:true
   { id: 'groups', label: 'Groups' },
   { id: 'requests', label: 'Requests' },
+  { id: 'agents', label: 'Agents' },         // hidden until the user has an agent chat (setChatsHeaderCounts)
 ];
 
 /** Set a chip's count (Damir 2026-07-09): a plain trailing NUMBER (not a badge pill).
@@ -16307,7 +16536,8 @@ function syncChipFade(row) {
 }
 
 /** Update the chip count badges + Requests-chip visibility after a data change
- *  (Damir 2026-07-09). counts = { unread, groups, requests }. The Requests chip is
+ *  counts = { unread, groups, requests, agents, agentsUnread }. The Agents chip shows only while
+ *  there is an agent chat (`agents`); its number is the unread ones (`agentsUnread`). The Requests chip is
  *  HIDDEN unless there are pending requests; Groups shows a badge only when its
  *  unread count > 0; Unread shows its unread count.
  *
@@ -16319,14 +16549,22 @@ function syncChipFade(row) {
  *  it is hidden unless something is pending (Damir, 2026-07-09). So the count call goes
  *  and the argument stays. Removing `requests` from the DATA path instead would pin the
  *  chip visible at zero, which is a worse filter row than the one he asked to clean up. */
-function setChatsHeaderCounts(headerEl, { unread = 0, groups = 0, requests = 0 } = {}) {
+function setChatsHeaderCounts(headerEl, { unread = 0, groups = 0, requests = 0, agents = 0, agentsUnread = 0 } = {}) {
   const q = (id) => headerEl.querySelector('.c-chip[data-filter="' + id + '"]');
-  const u = q('unread'), g = q('groups'), r = q('requests');
+  const u = q('unread'), g = q('groups'), r = q('requests'), a = q('agents');
   if (u) setChipCount(u, unread);
   if (g) setChipCount(g, groups);
   if (r) r.style.display = requests > 0 ? '' : 'none';   // #837: visibility only — no digit
+  if (a) { a.style.display = agents > 0 ? '' : 'none'; setChipCount(a, agentsUnread); }
   const row = headerEl.querySelector('.c-chats-header__filters');
   if (row) syncChipFade(row);                              // a chip appeared / grew / left: the fade follows
+}
+
+/** Slide a chosen chip fully into view: the last chip starts cut at the edge of a phone. */
+function revealChip(chip) {
+  let still = false;
+  try { still = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { /* no matchMedia */ }
+  chip.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: still ? 'auto' : 'smooth' });
 }
 
 /** Build the header: search field + exclusive filter-chip group. */
@@ -16355,6 +16593,7 @@ function createChatsHeader({ activeFilter = 'all', strings = getStrings(), favor
         selected: f.id === activeFilter,
         onClick: () => {
           for (const c of chips) setChipSelected(c, c === chip);   // exclusive group
+          if (f.id === 'agents') revealChip(chip);
           if (onFilter) onFilter(f.id);
         },
       });
@@ -25790,6 +26029,8 @@ function createChatInfo({
   sharedTab = '',                // ★ G-6 (#46 r1 B2): the kind chip to start on (the host keeps the pick across rebuilds)
   onSharedTab = null,            // ★ G-6 (#46 r1 B2): (kind) → the host remembers it
   lastSeen = 0,                  // ★ #1103: last sighting, local Unix seconds (0 = unknown) — "last seen …" under the name when not online
+  agentChat = '',                // 1:1: '1' | '0' = the row "Show as agent chat" at this position; '' = no row (setChatInfoAgent)
+  onAgentChat = null,            // ('1' | '0') → the host tells C#
   nickname = '',                 // 1:1 local override (spoofable — address is truth)
   memberCount = 0,
   members = [],                  // [{ name, address, admin, owner, relation }] — owner → "Owner" chip (#248)
@@ -26846,6 +27087,7 @@ function createChatInfo({
      grid (#1117 (1)). They are unbounded (≤ 200), so the #873 rule for unbounded content applies to 1:1 too: the
      destructive rows sit ABOVE them (as they sit above a group's roster), never at the foot of a long grid. */
   if (sharedSec && !roomKind) body.append(sharedSec);
+  if (agentChat) setChatInfoAgent(el, { agentChat, onAgentChat, online, lastSeen }, strings);
 
   /* shared destructive-confirm machinery: alertdialog, Cancel autofocused
      (APG safe action, #136⑤ precedent), confirm latched + loading, dismissal
@@ -26920,23 +27162,79 @@ function createChatInfo({
  *  Presence is 1:1 only — see the note at the hero. */
 function setChatInfoPresence(el, online, lastSeen = 0, strings = getStrings()) {
   if (!el) return;
+  const avatar = el.querySelector('.c-chat-info__hero .c-avatar');
+  const agent = !!avatar && avatar.hasAttribute('data-agent');
   /* ★ #1103: the "last seen …" line follows the same toggle (absent on a group/bot surface) */
   const line = el.querySelector('.c-chat-info__presence');
   if (line) {
-    const t = online ? '' : formatLastSeen(lastSeen, strings);
+    let t = online ? '' : formatLastSeen(lastSeen, strings);
+    /* an agent has no green dot, so its line also says "Online" */
+    if (agent) t = [strings.agentLabel || 'Agent', online ? (strings.agentOnline || 'Online') : t].filter(Boolean).join(' · ');
     if (line.textContent !== t) line.textContent = t;
     line.hidden = !t;
   }
-  const avatar = el.querySelector('.c-chat-info__hero .c-avatar');
   if (!avatar) return;
-  const has = avatar.querySelector('.c-avatar__dot');
-  if (online && !has) {
-    const dot = document.createElement('span');
-    dot.className = 'c-avatar__dot';
-    avatar.append(dot);
-  } else if (!online && has) {
-    has.remove();
+  setAvatarBadge(avatar, { online, agent });
+  const mark = avatar.querySelector('.c-agent-mark');
+  if (mark && !mark.hasAttribute('aria-hidden')) mark.setAttribute('aria-hidden', 'true');   // the line under the name says "Agent"
+}
+
+/** The agent chat of a 1:1: the switch row, the mark on the hero and the word in the line under the name.
+ *  In place, as setChatInfoPresence: a rebuild would take the focus from the switch.
+ *  agentChat: '1' | '0' = the row shows, at this position · anything else = no row, no mark. */
+function setChatInfoAgent(el, { agentChat = '', onAgentChat = null, online = false, lastSeen = 0 } = {}, strings = getStrings()) {
+  const avatar = el && el.dataset.kind === 'contact' ? el.querySelector('.c-chat-info__hero .c-avatar') : null;
+  if (!avatar) return;
+  const on = agentChat === '1';
+  avatar.toggleAttribute('data-agent', on);
+  setChatInfoPresence(el, online, lastSeen, strings);
+
+  let row = el.querySelector('.c-agent-look');
+  if (!on && agentChat !== '0') {
+    /* switched off at a contact that makes no claim, the row goes: the focus stays in the panel */
+    const body = row && row.contains(document.activeElement) ? el.querySelector('.c-chat-info__body') : null;
+    if (body) { body.tabIndex = -1; body.focus({ preventScroll: true }); }
+    if (row) row.remove();
+    return;
   }
+  if (!row) {
+    const { wrap, card } = groupCard({ cls: 'c-agent-look' });
+    const line = document.createElement('div');
+    line.className = 'c-chat-info__row c-agent-look__row';
+    const label = document.createElement('span');
+    label.className = 'c-chat-info__row-label';
+    const text = document.createElement('span');
+    text.className = 'c-agent-look__text';
+    const title = document.createElement('span');
+    title.id = overlayId('agent-look');
+    title.textContent = strings.agentShow || 'Show as agent chat';
+    const help = document.createElement('span');
+    help.className = 'c-agent-look__help';
+    help.id = overlayId('agent-look-help');
+    help.textContent = strings.agentSwitchHelp || 'Changes how this chat looks and shows steps, documents and questions.';
+    text.append(title, help);
+    label.append(rowGlyph('message'), text);
+    const sw = document.createElement('button');
+    sw.type = 'button';
+    sw.className = 'c-contacts-group__switch';
+    sw.setAttribute('role', 'switch');
+    sw.setAttribute('aria-labelledby', title.id);
+    sw.setAttribute('aria-describedby', help.id);
+    const knob = document.createElement('span');
+    knob.className = 'c-contacts-group__switch-knob';
+    sw.append(knob);
+    sw.addEventListener('click', () => {
+      const next = sw.getAttribute('aria-checked') !== 'true';
+      sw.setAttribute('aria-checked', String(next));
+      if (onAgentChat) onAgentChat(next ? '1' : '0');
+    });
+    line.append(label, sw);
+    card.append(line);
+    const danger = el.querySelector('.c-chat-info__danger');
+    if (danger) danger.before(wrap); else el.querySelector('.c-chat-info__body').append(wrap);
+    row = wrap;
+  }
+  row.querySelector('[role="switch"]').setAttribute('aria-checked', String(on));
 }
 
 /* ---- src/components/contacts-shell.js ---- */
@@ -38042,5 +38340,5 @@ function mountEncPassPage({ host, bridge, strings } = {}) {
   return { el, bridge: br };
 }
 
-  window.Spixi = { p1Log: p1Log, p1Install: p1Install, p1Shown: p1Shown, p1Sent: p1Sent, getStrings: getStrings, setStrings: setStrings, applyPushedTheme: applyPushedTheme, sanitizeAmount: sanitizeAmount, toUnits: toUnits, canonicalAmount: canonicalAmount, localeSeps: localeSeps, groupAmountDisplay: groupAmountDisplay, ungroupAmountInput: ungroupAmountInput, amountEditToCanonical: amountEditToCanonical, attachAmountPreEdit: attachAmountPreEdit, amountInputToCanonical: amountInputToCanonical, amountCaretAfterFormat: amountCaretAfterFormat, formatIxiAmount: formatIxiAmount, formatFiatAmount: formatFiatAmount, fiatLine: fiatLine, zeroAmount: zeroAmount, foreignAmount: foreignAmount, attachAmountKeyboardDismiss: attachAmountKeyboardDismiss, padApply: padApply, padPaste: padPaste, createAmountDisplay: createAmountDisplay, setAmountDisplay: setAmountDisplay, createAmountPad: createAmountPad, discGrad: discGrad, DISC_SEQUENCE: DISC_SEQUENCE, spreadDiscs: spreadDiscs, setFlagBase: setFlagBase, flagEmoji: flagEmoji, flagGlyphAvailable: flagGlyphAvailable, setFlagGlyphAvailable: setFlagGlyphAvailable, FLAG_FONT_FAMILY: FLAG_FONT_FAMILY, FLAG_FONT_SCRIPT: FLAG_FONT_SCRIPT, FLAG_FONT_GLOBAL: FLAG_FONT_GLOBAL, FLAG_FONT_RANGE: FLAG_FONT_RANGE, installFlagFont: installFlagFont, installFlagFontLater: installFlagFontLater, HIDDEN_PROBE_MS: HIDDEN_PROBE_MS, isFlagFontInstalled: isFlagFontInstalled, createFlag: createFlag, LANGUAGES: LANGUAGES, FLAG_CODES: FLAG_CODES, docLocale: docLocale, timeOpts: timeOpts, dayBucketLabel: dayBucketLabel, formatChatTimestamp: formatChatTimestamp, formatTxTimestamp: formatTxTimestamp, startTimestampTicker: startTimestampTicker, formatLastSeen: formatLastSeen, formatFileSize: formatFileSize, formatFileSizeOf: formatFileSizeOf, V1_RELEASE_DEFAULTS: V1_RELEASE_DEFAULTS, v1Flag: v1Flag, IDENTITY_HUES: IDENTITY_HUES, identityIndex: identityIndex, hashHue: hashHue, truncateAddressMiddle: truncateAddressMiddle, ADDRESS_MIN_CHARS: ADDRESS_MIN_CHARS, isAddressShaped: isAddressShaped, isPseudoAddressNick: isPseudoAddressNick, groupEmojiOf: groupEmojiOf, safeImageSrc: safeImageSrc, createAvatar: createAvatar, PRESSABLE_ROW: PRESSABLE_ROW, PRESSABLE_CONTROL: PRESSABLE_CONTROL, clearPressFeedback: clearPressFeedback, attachPressFeedback: attachPressFeedback, formatCount: formatCount, createStatusIcon: createStatusIcon, createIndicator: createIndicator, createIndicators: createIndicators, createExcerpt: createExcerpt, createChatItem: createChatItem, refreshTimestamps: refreshTimestamps, trackRowHover: trackRowHover, clearRowHover: clearRowHover, snapRowHover: snapRowHover, carryRowHover: carryRowHover, restoreRowFocus: restoreRowFocus, createButton: createButton, setLoading: setLoading, setSuccess: setSuccess, S17_ART: S17_ART, momentAiEntry: momentAiEntry, IL_HOLD_BACKSTOP_MS: IL_HOLD_BACKSTOP_MS, watchEntrance: watchEntrance, illoWelcome1: illoWelcome1, illoWelcome2: illoWelcome2, illoWelcome3: illoWelcome3, illoWelcome4: illoWelcome4, illoRestore: illoRestore, illoChatsEmpty: illoChatsEmpty, illoContactsEmpty: illoContactsEmpty, illoAddContact: illoAddContact, illoAppsEmpty: illoAppsEmpty, illoExplore: illoExplore, illoBackup: illoBackup, illoRating: illoRating, illoBackupSheet: illoBackupSheet, illoSendIxi: illoSendIxi, illoPriv: illoPriv, illoWelcomeLayer: illoWelcomeLayer, WALLET_EMPTY_ART: WALLET_EMPTY_ART, illoWalletEmptyA: illoWalletEmptyA, illoWalletEmptyB: illoWalletEmptyB, illoWalletEmpty: illoWalletEmpty, WN_SCENE_IDS: WN_SCENE_IDS, illoWhatsNew: illoWhatsNew, illoAboutGlass: illoAboutGlass, illoContribHeart: illoContribHeart, MOMENT_ART_KINDS: MOMENT_ART_KINDS, illoMoment: illoMoment, illustrationFor: illustrationFor, createEmptyState: createEmptyState, setEmptyStateCopy: setEmptyStateCopy, createTopbar: createTopbar, setTopbarSub: setTopbarSub, seasonFor: seasonFor, applySeason: applySeason, SEASON_CHECK_MS: SEASON_CHECK_MS, SEASON_REARM_MS: SEASON_REARM_MS, SEASON_SCROLL_IDLE_MS: SEASON_SCROLL_IDLE_MS, attachSeasonal: attachSeasonal, PHONE_SHORT_SIDE_MAX: PHONE_SHORT_SIDE_MAX, LANDSCAPE_FLAG: LANDSCAPE_FLAG, isPhoneLandscape: isPhoneLandscape, attachPhoneLandscape: attachPhoneLandscape, createBottomNav: createBottomNav, setNavActive: setNavActive, setNavBadge: setNavBadge, attachLandscapeRail: attachLandscapeRail, createChip: createChip, setChipSelected: setChipSelected, createSearchField: createSearchField, setSearchValue: setSearchValue, getSearchValue: getSearchValue, resetSearchField: resetSearchField, resetSearchFields: resetSearchFields, clearHighlights: clearHighlights, setHighlights: setHighlights, createBadge: createBadge, createTxItem: createTxItem, overlayId: overlayId, setOverlayOpts: setOverlayOpts, isEditableEl: isEditableEl, openOverlay: openOverlay, isOverlayOpen: isOverlayOpen, topOverlayEl: topOverlayEl, dismissOverlay: dismissOverlay, dismissTopOverlay: dismissTopOverlay, createSheet: createSheet, openSheet: openSheet, closeSheet: closeSheet, createModal: createModal, openModal: openModal, closeModal: closeModal, isDesktopPresentation: isDesktopPresentation, clearScrimFor: clearScrimFor, attachContextMenuAnchors: attachContextMenuAnchors, anchorSheetToRow: anchorSheetToRow, anchorSheetAbove: anchorSheetAbove, createWarningBanner: createWarningBanner, setWarning: setWarning, HINT_SETUP_GRACE_MS: HINT_SETUP_GRACE_MS, HINT_GAP_MS: HINT_GAP_MS, HINT_TIPS: HINT_TIPS, HINT_IDS: HINT_IDS, hintCopy: hintCopy, parseHintsState: parseHintsState, pickHint: pickHint, updateVersionOf: updateVersionOf, createGlassCard: createGlassCard, GLASS_HOLD_MS: GLASS_HOLD_MS, createUpdateCard: createUpdateCard, createHintCard: createHintCard, showToast: showToast, formatCallDuration: formatCallDuration, callStateLine: callStateLine, callToggle: callToggle, showCallBar: showCallBar, hideCallBar: hideCallBar, LINKIFY_MAX: LINKIFY_MAX, urlSpans: urlSpans, parseFormat: parseFormat, formatSpans: formatSpans, stripFormat: stripFormat, renderFormat: renderFormat, setReplyQuoteTile: setReplyQuoteTile, createMessageBubble: createMessageBubble, setMessageStatus: setMessageStatus, replayStatusChange: replayStatusChange, removeMessage: removeMessage, createDateSeparator: createDateSeparator, VOICE_BARS: VOICE_BARS, fillVoiceSlots: fillVoiceSlots, voiceQuoteText: voiceQuoteText, formatVoiceClock: formatVoiceClock, formatVoiceDuration: formatVoiceDuration, setVoiceBubble: setVoiceBubble, applyFormat: applyFormat, mountFormatBar: mountFormatBar, createComposer: createComposer, clearComposer: clearComposer, cancelComposerContext: cancelComposerContext, composerMotion: composerMotion, emitComposerShift: emitComposerShift, bandY: bandY, canSlide: canSlide, slideBand: slideBand, stopBand: stopBand, setComposerContext: setComposerContext, getComposerContext: getComposerContext, setComposerMedia: setComposerMedia, setComposerVoice: setComposerVoice, getComposerRecording: getComposerRecording, releaseComposerRecording: releaseComposerRecording, setComposerRecLevel: setComposerRecLevel, setComposerRecording: setComposerRecording, setComposerCost: setComposerCost, createPaymentBubble: createPaymentBubble, setPaymentStatus: setPaymentStatus, createAppBubble: createAppBubble, createCallBubble: createCallBubble, fillFileName: fillFileName, fileKind: fileKind, createFileTile: createFileTile, createFileBubble: createFileBubble, createFileGoneBubble: createFileGoneBubble, isPhotoFileName: isPhotoFileName, resetPhotoQuiet: resetPhotoQuiet, tileShowsPicture: tileShowsPicture, jpegSize: jpegSize, fileNameAria: fileNameAria, createImageFileBubble: createImageFileBubble, setImageFileThumb: setImageFileThumb, setFileProgress: setFileProgress, createUnreadDivider: createUnreadDivider, addReactions: addReactions, openReactionsSheet: openReactionsSheet, createTypingIndicator: createTypingIndicator, createScrollToLatest: createScrollToLatest, setScrollLatestCount: setScrollLatestCount, QUICK_REACTIONS: QUICK_REACTIONS, messageMenuTarget: messageMenuTarget, attachTouchPressGuard: attachTouchPressGuard, openMessageMenu: openMessageMenu, attachMessageMenu: attachMessageMenu, REPLY_SWIPE_EDGE_PX: REPLY_SWIPE_EDGE_PX, REPLY_SWIPE_TRIGGER_PX: REPLY_SWIPE_TRIGGER_PX, REPLY_SWIPE_MAX_PX: REPLY_SWIPE_MAX_PX, REPLY_SWIPE_SETTLE_MS: REPLY_SWIPE_SETTLE_MS, attachReplySwipe: attachReplySwipe, createReplyHoverButton: createReplyHoverButton, placeReplyButton: placeReplyButton, attachReplyDoubleClick: attachReplyDoubleClick, MEDIA_URL_RE: MEDIA_URL_RE, isMediaUrl: isMediaUrl, MEDIA_KEEP_MAX: MEDIA_KEEP_MAX, setMediaKeep: setMediaKeep, mediaKeepSize: mediaKeepSize, createMediaBubble: createMediaBubble, setMediaSrc: setMediaSrc, setTileHead: setTileHead, MOSAIC_MAX: MOSAIC_MAX, mosaicRows: mosaicRows, mosaicGeometry: mosaicGeometry, createPhotoGridBubble: createPhotoGridBubble, addPhotoGridCell: addPhotoGridCell, setTilePreview: setTilePreview, createSystemNotice: createSystemNotice, attachLazyHistory: attachLazyHistory, attachTilesFor: attachTilesFor, hasAttachTiles: hasAttachTiles, openAttachSheet: openAttachSheet, openAttachTray: openAttachTray, revealAttachTray: revealAttachTray, closeAttachTray: closeAttachTray, isAttachTrayOpen: isAttachTrayOpen, attachEdgeBack: attachEdgeBack, settleSubscreenSlide: settleSubscreenSlide, slideSubscreenIn: slideSubscreenIn, slideSubscreenOut: slideSubscreenOut, isSubscreenSliding: isSubscreenSliding, openChannelSheet: openChannelSheet, openMemberSheet: openMemberSheet, VIEWER_URI_RE: VIEWER_URI_RE, VIEWER_WAIT_MS: VIEWER_WAIT_MS, findOpenViewer: findOpenViewer, openMediaViewer: openMediaViewer, MEDIA_CAPTION_MAX: MEDIA_CAPTION_MAX, MEDIA_STRIP_MAX: MEDIA_STRIP_MAX, openMediaStrip: openMediaStrip, createCallBackdrop: createCallBackdrop, createE2eChip: createE2eChip, showCallScreen: showCallScreen, hideCallScreen: hideCallScreen, showIncomingCall: showIncomingCall, updateIncomingCall: updateIncomingCall, hideIncomingCall: hideIncomingCall, DECLINE_MESSAGE_MAX: DECLINE_MESSAGE_MAX, declinePresets: declinePresets, createContactRequest: createContactRequest, setRequestAccepting: setRequestAccepting, repaintRowGhost: repaintRowGhost, liftedRowAddress: liftedRowAddress, openChatRowMenu: openChatRowMenu, openRemoveContactSheet: openRemoveContactSheet, setRemoveSheetGroups: setRemoveSheetGroups, setRemoveSheetResult: setRemoveSheetResult, openDeleteFlow: openDeleteFlow, openRevokeRequestFlow: openRevokeRequestFlow, clearChatRowMenuTimers: clearChatRowMenuTimers, attachChatRowMenu: attachChatRowMenu, closeChatRowSwipe: closeChatRowSwipe, wrapChatRowSwipe: wrapChatRowSwipe, chatMatchesFilter: chatMatchesFilter, chatMatchesQuery: chatMatchesQuery, orderedRequests: orderedRequests, orderedChats: orderedChats, orderedTimeline: orderedTimeline, chatsRenderPlan: chatsRenderPlan, chatsUnreadTotal: chatsUnreadTotal, renderChatsList: renderChatsList, patchChatRows: patchChatRows, applyChatRowAction: applyChatRowAction, acceptContactRequest: acceptContactRequest, completeHandshake: completeHandshake, failHandshake: failHandshake, createChatsList: createChatsList, setChatsFilter: setChatsFilter, setChatsQuery: setChatsQuery, setChatsHeaderCounts: setChatsHeaderCounts, createChatsHeader: createChatsHeader, attachChatsCollapse: attachChatsCollapse, createAppIcon: createAppIcon, createAppItem: createAppItem, openAppMenu: openAppMenu, appMatchesQuery: appMatchesQuery, orderedApps: orderedApps, recordRecent: recordRecent, orderedRecents: orderedRecents, renderAppsList: renderAppsList, applyAppAction: applyAppAction, createAppsList: createAppsList, setAppsLayout: setAppsLayout, setAppsQuery: setAppsQuery, renderAppsRecents: renderAppsRecents, createAppsRecents: createAppsRecents, createAppsHeader: createAppsHeader, setAppsHeaderEmpty: setAppsHeaderEmpty, createAppsAdd: createAppsAdd, setAddUrl: setAddUrl, setAddDiscoverFeed: setAddDiscoverFeed, setAddError: setAddError, createAppDetails: createAppDetails, showAppInstalling: showAppInstalling, showAppInstalled: showAppInstalled, showAppInstallFailed: showAppInstallFailed, showAppRemoved: showAppRemoved, createAppsDiscover: createAppsDiscover, setDiscoverFeed: setDiscoverFeed, APPS_FEED_URL: APPS_FEED_URL, feedEntryToApp: feedEntryToApp, parseAppsFeed: parseAppsFeed, createWalletHero: createWalletHero, setWalletBalance: setWalletBalance, setBalanceHidden: setBalanceHidden, setWalletHeroCompact: setWalletHeroCompact, execCopyText: execCopyText, copyText: copyText, createScanRing: createScanRing, setScanRing: setScanRing, createScanProgress: createScanProgress, ETA_WINDOW_MS: ETA_WINDOW_MS, formatScanEta: formatScanEta, scanProgressState: scanProgressState, setScanProgress: setScanProgress, txMatchesFilter: txMatchesFilter, txMatchesQuery: txMatchesQuery, orderedTxs: orderedTxs, walletLedgerEmpty: walletLedgerEmpty, txDayLabel: txDayLabel, renderWalletTxList: renderWalletTxList, createWalletTxList: createWalletTxList, setWalletFilter: setWalletFilter, setWalletQuery: setWalletQuery, flashWalletTx: flashWalletTx, createWalletFilters: createWalletFilters, createWalletTools: createWalletTools, attachWalletScroll: attachWalletScroll, openTxSheet: openTxSheet, openMissingTxSheet: openMissingTxSheet, contactDisplayName: contactDisplayName, contactSubLine: contactSubLine, createContactRow: createContactRow, setContactRowChecked: setContactRowChecked, createGlyphRow: createGlyphRow, createWalletSend: createWalletSend, openPaymentReview: openPaymentReview, setSendAddress: setSendAddress, setSendRecipient: setSendRecipient, setSendQuote: setSendQuote, setSendError: setSendError, createQrSvg: createQrSvg, setQrValue: setQrValue, createWalletReceive: createWalletReceive, openAddressSheet: openAddressSheet, closeAddressSheet: closeAddressSheet, setRequestAmount: setRequestAmount, openTipSheet: openTipSheet, openRequestSheet: openRequestSheet, getChatCopyBuffer: getChatCopyBuffer, enterChatSelect: enterChatSelect, attachSplitPaste: attachSplitPaste, DL_GLYPH: DL_GLYPH, createKindTile: createKindTile, SHARED_KINDS: SHARED_KINDS, SHARED_PREVIEW: SHARED_PREVIEW, SHARED_INLINE_MAX: SHARED_INLINE_MAX, SHARED_LONG_PRESS_MS: SHARED_LONG_PRESS_MS, parseSharedItems: parseSharedItems, sharedLinkHost: sharedLinkHost, sharedByKind: sharedByKind, createSharedSection: createSharedSection, openSharedItemMenu: openSharedItemMenu, createSharedList: createSharedList, createChatInfo: createChatInfo, setChatInfoPresence: setChatInfoPresence, createContactsPicker: createContactsPicker, setPickerMode: setPickerMode, getPickerSelection: getPickerSelection, setPickerSelection: setPickerSelection, setPickerContacts: setPickerContacts, createAddContact: createAddContact, setAddContactAddress: setAddContactAddress, setAddContactKnown: setAddContactKnown, createGroupSetup: createGroupSetup, createPendingContact: createPendingContact, setGroupAvatar: setGroupAvatar, createAddContactSheet: createAddContactSheet, mountContacts: mountContacts, createScanView: createScanView, startScanRequest: startScanRequest, setScanState: setScanState, deliverScanResult: deliverScanResult, ENC_DELIM: ENC_DELIM, ENC_MIN: ENC_MIN, passwordField: passwordField, createLockScreen: createLockScreen, setLockMode: setLockMode, createEncPassScreen: createEncPassScreen, THEME_OPTIONS: THEME_OPTIONS, backupStatusParts: backupStatusParts, ENGLISH_LANG: ENGLISH_LANG, languageNote: languageNote, settingsOptionSheet: settingsOptionSheet, attachScrollIndicator: attachScrollIndicator, radioArrows: radioArrows, createThemePicker: createThemePicker, settingsThemeSheet: settingsThemeSheet, createSettingsHub: createSettingsHub, setSettingsSaveVisible: setSettingsSaveVisible, setBackupStatus: setBackupStatus, settingsConfirm: settingsConfirm, createSettingsIgnored: createSettingsIgnored, createSettingsDanger: createSettingsDanger, createSettingsBackup: createSettingsBackup, setBackupScreenStatus: setBackupScreenStatus, PATTERN_STYLES: PATTERN_STYLES, CHAT_GROUNDS: CHAT_GROUNDS, patternLevelVar: patternLevelVar, PATTERN_SWATCH_BOOST: PATTERN_SWATCH_BOOST, readPatternLevel: readPatternLevel, SECURITY_TIERS: SECURITY_TIERS, BUBBLE_COLOURS: BUBBLE_COLOURS, BUBBLE_CORNERS: BUBBLE_CORNERS, TEXT_SIZE_PX: TEXT_SIZE_PX, createChatAppearance: createChatAppearance, createPrivacy: createPrivacy, createNotificationsScreen: createNotificationsScreen, createSecurityLevel: createSecurityLevel, ASSET_CREDITS: ASSET_CREDITS, CONTRIBUTORS: CONTRIBUTORS, createSettingsDownloads: createSettingsDownloads, setDownloadsAvatars: setDownloadsAvatars, setDownloads: setDownloads, createSettingsDev: createSettingsDev, setDevLog: setDevLog, createSettingsContributors: createSettingsContributors, aboutVersionText: aboutVersionText, createSettingsAbout: createSettingsAbout, HOWTO_SEEN_KEY: HOWTO_SEEN_KEY, HOWTO_STEPS: HOWTO_STEPS, readHowToSeen: readHowToSeen, createSettingsHowTo: createSettingsHowTo, LEGAL_DOCS: LEGAL_DOCS, launchRingQuiet: launchRingQuiet, launchRingGeometry: launchRingGeometry, openLegalDoc: openLegalDoc, createLaunchShell: createLaunchShell, setLaunchView: setLaunchView, launchShellBack: launchShellBack, launchWelcomeFit: launchWelcomeFit, setLaunchVersion: setLaunchVersion, setLaunchTerms: setLaunchTerms, setLaunchAvatar: setLaunchAvatar, setLaunchFile: setLaunchFile, showBackupNudge: showBackupNudge, showRatingNudge: showRatingNudge, WHATS_NEW_SETS: WHATS_NEW_SETS, whatsNewSlides: whatsNewSlides, createWhatsNew: createWhatsNew, MOMENT_IDS: MOMENT_IDS, momentCopy: momentCopy, momentCaps: momentCaps, showMomentSheet: showMomentSheet, ASK_WAIT_MS: ASK_WAIT_MS, MO_SESSION_MS: MO_SESSION_MS, createMomentClient: createMomentClient, momentBeforeAction: momentBeforeAction, momentAfterResult: momentAfterResult, WORD_TIP_IDS: WORD_TIP_IDS, wordTipCopy: wordTipCopy, createWordTip: createWordTip, wordTipsDone: wordTipsDone, b64ToUtf8: b64ToUtf8, createNativeBridge: createNativeBridge, NATIVE_COPY_MAX: NATIVE_COPY_MAX, NATIVE_COPY_TIMEOUT_MS: NATIVE_COPY_TIMEOUT_MS, utf8ToB64Url: utf8ToB64Url, installExecuteUiCommand: installExecuteUiCommand, html5QrcodeCamera: html5QrcodeCamera, mountScanPage: mountScanPage, mountLockPage: mountLockPage, mountEncPassPage: mountEncPassPage };
+  window.Spixi = { p1Log: p1Log, p1Install: p1Install, p1Shown: p1Shown, p1Sent: p1Sent, getStrings: getStrings, setStrings: setStrings, applyPushedTheme: applyPushedTheme, sanitizeAmount: sanitizeAmount, toUnits: toUnits, canonicalAmount: canonicalAmount, localeSeps: localeSeps, groupAmountDisplay: groupAmountDisplay, ungroupAmountInput: ungroupAmountInput, amountEditToCanonical: amountEditToCanonical, attachAmountPreEdit: attachAmountPreEdit, amountInputToCanonical: amountInputToCanonical, amountCaretAfterFormat: amountCaretAfterFormat, formatIxiAmount: formatIxiAmount, formatFiatAmount: formatFiatAmount, fiatLine: fiatLine, zeroAmount: zeroAmount, foreignAmount: foreignAmount, attachAmountKeyboardDismiss: attachAmountKeyboardDismiss, padApply: padApply, padPaste: padPaste, createAmountDisplay: createAmountDisplay, setAmountDisplay: setAmountDisplay, createAmountPad: createAmountPad, discGrad: discGrad, DISC_SEQUENCE: DISC_SEQUENCE, spreadDiscs: spreadDiscs, setFlagBase: setFlagBase, flagEmoji: flagEmoji, flagGlyphAvailable: flagGlyphAvailable, setFlagGlyphAvailable: setFlagGlyphAvailable, FLAG_FONT_FAMILY: FLAG_FONT_FAMILY, FLAG_FONT_SCRIPT: FLAG_FONT_SCRIPT, FLAG_FONT_GLOBAL: FLAG_FONT_GLOBAL, FLAG_FONT_RANGE: FLAG_FONT_RANGE, installFlagFont: installFlagFont, installFlagFontLater: installFlagFontLater, HIDDEN_PROBE_MS: HIDDEN_PROBE_MS, isFlagFontInstalled: isFlagFontInstalled, createFlag: createFlag, LANGUAGES: LANGUAGES, FLAG_CODES: FLAG_CODES, docLocale: docLocale, timeOpts: timeOpts, dayBucketLabel: dayBucketLabel, formatChatTimestamp: formatChatTimestamp, formatTxTimestamp: formatTxTimestamp, startTimestampTicker: startTimestampTicker, formatLastSeen: formatLastSeen, formatFileSize: formatFileSize, formatFileSizeOf: formatFileSizeOf, V1_RELEASE_DEFAULTS: V1_RELEASE_DEFAULTS, v1Flag: v1Flag, createAgentMark: createAgentMark, IDENTITY_HUES: IDENTITY_HUES, identityIndex: identityIndex, hashHue: hashHue, truncateAddressMiddle: truncateAddressMiddle, ADDRESS_MIN_CHARS: ADDRESS_MIN_CHARS, isAddressShaped: isAddressShaped, isPseudoAddressNick: isPseudoAddressNick, groupEmojiOf: groupEmojiOf, safeImageSrc: safeImageSrc, setAvatarBadge: setAvatarBadge, createAvatar: createAvatar, PRESSABLE_ROW: PRESSABLE_ROW, PRESSABLE_CONTROL: PRESSABLE_CONTROL, clearPressFeedback: clearPressFeedback, attachPressFeedback: attachPressFeedback, formatCount: formatCount, createStatusIcon: createStatusIcon, createIndicator: createIndicator, createIndicators: createIndicators, capGraphemes: capGraphemes, createExcerpt: createExcerpt, createChatItem: createChatItem, refreshTimestamps: refreshTimestamps, trackRowHover: trackRowHover, clearRowHover: clearRowHover, snapRowHover: snapRowHover, carryRowHover: carryRowHover, restoreRowFocus: restoreRowFocus, createButton: createButton, setLoading: setLoading, setSuccess: setSuccess, S17_ART: S17_ART, momentAiEntry: momentAiEntry, IL_HOLD_BACKSTOP_MS: IL_HOLD_BACKSTOP_MS, watchEntrance: watchEntrance, illoWelcome1: illoWelcome1, illoWelcome2: illoWelcome2, illoWelcome3: illoWelcome3, illoWelcome4: illoWelcome4, illoRestore: illoRestore, illoChatsEmpty: illoChatsEmpty, illoContactsEmpty: illoContactsEmpty, illoAddContact: illoAddContact, illoAppsEmpty: illoAppsEmpty, illoExplore: illoExplore, illoBackup: illoBackup, illoRating: illoRating, illoBackupSheet: illoBackupSheet, illoSendIxi: illoSendIxi, illoPriv: illoPriv, illoWelcomeLayer: illoWelcomeLayer, WALLET_EMPTY_ART: WALLET_EMPTY_ART, illoWalletEmptyA: illoWalletEmptyA, illoWalletEmptyB: illoWalletEmptyB, illoWalletEmpty: illoWalletEmpty, WN_SCENE_IDS: WN_SCENE_IDS, illoWhatsNew: illoWhatsNew, illoAboutGlass: illoAboutGlass, illoContribHeart: illoContribHeart, MOMENT_ART_KINDS: MOMENT_ART_KINDS, illoMoment: illoMoment, illustrationFor: illustrationFor, createEmptyState: createEmptyState, setEmptyStateCopy: setEmptyStateCopy, createTopbar: createTopbar, setTopbarSub: setTopbarSub, seasonFor: seasonFor, applySeason: applySeason, SEASON_CHECK_MS: SEASON_CHECK_MS, SEASON_REARM_MS: SEASON_REARM_MS, SEASON_SCROLL_IDLE_MS: SEASON_SCROLL_IDLE_MS, attachSeasonal: attachSeasonal, PHONE_SHORT_SIDE_MAX: PHONE_SHORT_SIDE_MAX, LANDSCAPE_FLAG: LANDSCAPE_FLAG, isPhoneLandscape: isPhoneLandscape, attachPhoneLandscape: attachPhoneLandscape, createBottomNav: createBottomNav, setNavActive: setNavActive, setNavBadge: setNavBadge, attachLandscapeRail: attachLandscapeRail, createChip: createChip, setChipSelected: setChipSelected, createSearchField: createSearchField, setSearchValue: setSearchValue, getSearchValue: getSearchValue, resetSearchField: resetSearchField, resetSearchFields: resetSearchFields, clearHighlights: clearHighlights, setHighlights: setHighlights, createBadge: createBadge, createTxItem: createTxItem, overlayId: overlayId, setOverlayOpts: setOverlayOpts, isEditableEl: isEditableEl, openOverlay: openOverlay, isOverlayOpen: isOverlayOpen, topOverlayEl: topOverlayEl, dismissOverlay: dismissOverlay, dismissTopOverlay: dismissTopOverlay, createSheet: createSheet, openSheet: openSheet, closeSheet: closeSheet, createModal: createModal, openModal: openModal, closeModal: closeModal, isDesktopPresentation: isDesktopPresentation, clearScrimFor: clearScrimFor, attachContextMenuAnchors: attachContextMenuAnchors, anchorSheetToRow: anchorSheetToRow, anchorSheetAbove: anchorSheetAbove, createWarningBanner: createWarningBanner, setWarning: setWarning, HINT_SETUP_GRACE_MS: HINT_SETUP_GRACE_MS, HINT_GAP_MS: HINT_GAP_MS, HINT_TIPS: HINT_TIPS, HINT_IDS: HINT_IDS, hintCopy: hintCopy, parseHintsState: parseHintsState, pickHint: pickHint, updateVersionOf: updateVersionOf, createGlassCard: createGlassCard, GLASS_HOLD_MS: GLASS_HOLD_MS, createUpdateCard: createUpdateCard, createHintCard: createHintCard, showToast: showToast, formatCallDuration: formatCallDuration, callStateLine: callStateLine, callToggle: callToggle, showCallBar: showCallBar, hideCallBar: hideCallBar, LINKIFY_MAX: LINKIFY_MAX, urlSpans: urlSpans, parseFormat: parseFormat, formatSpans: formatSpans, stripFormat: stripFormat, renderFormat: renderFormat, setReplyQuoteTile: setReplyQuoteTile, createMessageBubble: createMessageBubble, setMessageStatus: setMessageStatus, replayStatusChange: replayStatusChange, removeMessage: removeMessage, createDateSeparator: createDateSeparator, VOICE_BARS: VOICE_BARS, fillVoiceSlots: fillVoiceSlots, voiceQuoteText: voiceQuoteText, formatVoiceClock: formatVoiceClock, formatVoiceDuration: formatVoiceDuration, setVoiceBubble: setVoiceBubble, applyFormat: applyFormat, mountFormatBar: mountFormatBar, createComposer: createComposer, clearComposer: clearComposer, cancelComposerContext: cancelComposerContext, composerMotion: composerMotion, emitComposerShift: emitComposerShift, bandY: bandY, canSlide: canSlide, slideBand: slideBand, stopBand: stopBand, setComposerContext: setComposerContext, getComposerContext: getComposerContext, setComposerMedia: setComposerMedia, setComposerVoice: setComposerVoice, getComposerRecording: getComposerRecording, releaseComposerRecording: releaseComposerRecording, setComposerRecLevel: setComposerRecLevel, setComposerRecording: setComposerRecording, setComposerCost: setComposerCost, cleanName: cleanName, createPaymentBubble: createPaymentBubble, setPaymentStatus: setPaymentStatus, createAppBubble: createAppBubble, createCallBubble: createCallBubble, fillFileName: fillFileName, fileKind: fileKind, createFileTile: createFileTile, createFileBubble: createFileBubble, createFileGoneBubble: createFileGoneBubble, isPhotoFileName: isPhotoFileName, resetPhotoQuiet: resetPhotoQuiet, tileShowsPicture: tileShowsPicture, jpegSize: jpegSize, fileNameAria: fileNameAria, createImageFileBubble: createImageFileBubble, setImageFileThumb: setImageFileThumb, setFileProgress: setFileProgress, createUnreadDivider: createUnreadDivider, addReactions: addReactions, openReactionsSheet: openReactionsSheet, createTypingIndicator: createTypingIndicator, createScrollToLatest: createScrollToLatest, setScrollLatestCount: setScrollLatestCount, QUICK_REACTIONS: QUICK_REACTIONS, messageMenuTarget: messageMenuTarget, attachTouchPressGuard: attachTouchPressGuard, openMessageMenu: openMessageMenu, attachMessageMenu: attachMessageMenu, REPLY_SWIPE_EDGE_PX: REPLY_SWIPE_EDGE_PX, REPLY_SWIPE_TRIGGER_PX: REPLY_SWIPE_TRIGGER_PX, REPLY_SWIPE_MAX_PX: REPLY_SWIPE_MAX_PX, REPLY_SWIPE_SETTLE_MS: REPLY_SWIPE_SETTLE_MS, attachReplySwipe: attachReplySwipe, createReplyHoverButton: createReplyHoverButton, placeReplyButton: placeReplyButton, attachReplyDoubleClick: attachReplyDoubleClick, MEDIA_URL_RE: MEDIA_URL_RE, isMediaUrl: isMediaUrl, MEDIA_KEEP_MAX: MEDIA_KEEP_MAX, setMediaKeep: setMediaKeep, mediaKeepSize: mediaKeepSize, createMediaBubble: createMediaBubble, setMediaSrc: setMediaSrc, setTileHead: setTileHead, MOSAIC_MAX: MOSAIC_MAX, mosaicRows: mosaicRows, mosaicGeometry: mosaicGeometry, createPhotoGridBubble: createPhotoGridBubble, addPhotoGridCell: addPhotoGridCell, setTilePreview: setTilePreview, createSystemNotice: createSystemNotice, createAgentChat: createAgentChat, attachLazyHistory: attachLazyHistory, attachTilesFor: attachTilesFor, hasAttachTiles: hasAttachTiles, openAttachSheet: openAttachSheet, openAttachTray: openAttachTray, revealAttachTray: revealAttachTray, closeAttachTray: closeAttachTray, isAttachTrayOpen: isAttachTrayOpen, attachEdgeBack: attachEdgeBack, settleSubscreenSlide: settleSubscreenSlide, slideSubscreenIn: slideSubscreenIn, slideSubscreenOut: slideSubscreenOut, isSubscreenSliding: isSubscreenSliding, openChannelSheet: openChannelSheet, openMemberSheet: openMemberSheet, VIEWER_URI_RE: VIEWER_URI_RE, VIEWER_WAIT_MS: VIEWER_WAIT_MS, findOpenViewer: findOpenViewer, openMediaViewer: openMediaViewer, MEDIA_CAPTION_MAX: MEDIA_CAPTION_MAX, MEDIA_STRIP_MAX: MEDIA_STRIP_MAX, openMediaStrip: openMediaStrip, createCallBackdrop: createCallBackdrop, createE2eChip: createE2eChip, showCallScreen: showCallScreen, hideCallScreen: hideCallScreen, showIncomingCall: showIncomingCall, updateIncomingCall: updateIncomingCall, hideIncomingCall: hideIncomingCall, DECLINE_MESSAGE_MAX: DECLINE_MESSAGE_MAX, declinePresets: declinePresets, createContactRequest: createContactRequest, setRequestAccepting: setRequestAccepting, repaintRowGhost: repaintRowGhost, liftedRowAddress: liftedRowAddress, openChatRowMenu: openChatRowMenu, openRemoveContactSheet: openRemoveContactSheet, setRemoveSheetGroups: setRemoveSheetGroups, setRemoveSheetResult: setRemoveSheetResult, openDeleteFlow: openDeleteFlow, openRevokeRequestFlow: openRevokeRequestFlow, clearChatRowMenuTimers: clearChatRowMenuTimers, attachChatRowMenu: attachChatRowMenu, closeChatRowSwipe: closeChatRowSwipe, wrapChatRowSwipe: wrapChatRowSwipe, chatMatchesFilter: chatMatchesFilter, chatMatchesQuery: chatMatchesQuery, orderedRequests: orderedRequests, orderedChats: orderedChats, orderedTimeline: orderedTimeline, chatsRenderPlan: chatsRenderPlan, chatsUnreadTotal: chatsUnreadTotal, renderChatsList: renderChatsList, patchChatRows: patchChatRows, applyChatRowAction: applyChatRowAction, acceptContactRequest: acceptContactRequest, completeHandshake: completeHandshake, failHandshake: failHandshake, createChatsList: createChatsList, setChatsFilter: setChatsFilter, setChatsQuery: setChatsQuery, setChatsHeaderCounts: setChatsHeaderCounts, createChatsHeader: createChatsHeader, attachChatsCollapse: attachChatsCollapse, createAppIcon: createAppIcon, createAppItem: createAppItem, openAppMenu: openAppMenu, appMatchesQuery: appMatchesQuery, orderedApps: orderedApps, recordRecent: recordRecent, orderedRecents: orderedRecents, renderAppsList: renderAppsList, applyAppAction: applyAppAction, createAppsList: createAppsList, setAppsLayout: setAppsLayout, setAppsQuery: setAppsQuery, renderAppsRecents: renderAppsRecents, createAppsRecents: createAppsRecents, createAppsHeader: createAppsHeader, setAppsHeaderEmpty: setAppsHeaderEmpty, createAppsAdd: createAppsAdd, setAddUrl: setAddUrl, setAddDiscoverFeed: setAddDiscoverFeed, setAddError: setAddError, createAppDetails: createAppDetails, showAppInstalling: showAppInstalling, showAppInstalled: showAppInstalled, showAppInstallFailed: showAppInstallFailed, showAppRemoved: showAppRemoved, createAppsDiscover: createAppsDiscover, setDiscoverFeed: setDiscoverFeed, APPS_FEED_URL: APPS_FEED_URL, feedEntryToApp: feedEntryToApp, parseAppsFeed: parseAppsFeed, createWalletHero: createWalletHero, setWalletBalance: setWalletBalance, setBalanceHidden: setBalanceHidden, setWalletHeroCompact: setWalletHeroCompact, execCopyText: execCopyText, copyText: copyText, createScanRing: createScanRing, setScanRing: setScanRing, createScanProgress: createScanProgress, ETA_WINDOW_MS: ETA_WINDOW_MS, formatScanEta: formatScanEta, scanProgressState: scanProgressState, setScanProgress: setScanProgress, txMatchesFilter: txMatchesFilter, txMatchesQuery: txMatchesQuery, orderedTxs: orderedTxs, walletLedgerEmpty: walletLedgerEmpty, txDayLabel: txDayLabel, renderWalletTxList: renderWalletTxList, createWalletTxList: createWalletTxList, setWalletFilter: setWalletFilter, setWalletQuery: setWalletQuery, flashWalletTx: flashWalletTx, createWalletFilters: createWalletFilters, createWalletTools: createWalletTools, attachWalletScroll: attachWalletScroll, openTxSheet: openTxSheet, openMissingTxSheet: openMissingTxSheet, contactDisplayName: contactDisplayName, contactSubLine: contactSubLine, createContactRow: createContactRow, setContactRowChecked: setContactRowChecked, createGlyphRow: createGlyphRow, createWalletSend: createWalletSend, openPaymentReview: openPaymentReview, setSendAddress: setSendAddress, setSendRecipient: setSendRecipient, setSendQuote: setSendQuote, setSendError: setSendError, createQrSvg: createQrSvg, setQrValue: setQrValue, createWalletReceive: createWalletReceive, openAddressSheet: openAddressSheet, closeAddressSheet: closeAddressSheet, setRequestAmount: setRequestAmount, openTipSheet: openTipSheet, openRequestSheet: openRequestSheet, getChatCopyBuffer: getChatCopyBuffer, enterChatSelect: enterChatSelect, attachSplitPaste: attachSplitPaste, DL_GLYPH: DL_GLYPH, createKindTile: createKindTile, SHARED_KINDS: SHARED_KINDS, SHARED_PREVIEW: SHARED_PREVIEW, SHARED_INLINE_MAX: SHARED_INLINE_MAX, SHARED_LONG_PRESS_MS: SHARED_LONG_PRESS_MS, parseSharedItems: parseSharedItems, sharedLinkHost: sharedLinkHost, sharedByKind: sharedByKind, createSharedSection: createSharedSection, openSharedItemMenu: openSharedItemMenu, createSharedList: createSharedList, createChatInfo: createChatInfo, setChatInfoPresence: setChatInfoPresence, setChatInfoAgent: setChatInfoAgent, createContactsPicker: createContactsPicker, setPickerMode: setPickerMode, getPickerSelection: getPickerSelection, setPickerSelection: setPickerSelection, setPickerContacts: setPickerContacts, createAddContact: createAddContact, setAddContactAddress: setAddContactAddress, setAddContactKnown: setAddContactKnown, createGroupSetup: createGroupSetup, createPendingContact: createPendingContact, setGroupAvatar: setGroupAvatar, createAddContactSheet: createAddContactSheet, mountContacts: mountContacts, createScanView: createScanView, startScanRequest: startScanRequest, setScanState: setScanState, deliverScanResult: deliverScanResult, ENC_DELIM: ENC_DELIM, ENC_MIN: ENC_MIN, passwordField: passwordField, createLockScreen: createLockScreen, setLockMode: setLockMode, createEncPassScreen: createEncPassScreen, THEME_OPTIONS: THEME_OPTIONS, backupStatusParts: backupStatusParts, ENGLISH_LANG: ENGLISH_LANG, languageNote: languageNote, settingsOptionSheet: settingsOptionSheet, attachScrollIndicator: attachScrollIndicator, radioArrows: radioArrows, createThemePicker: createThemePicker, settingsThemeSheet: settingsThemeSheet, createSettingsHub: createSettingsHub, setSettingsSaveVisible: setSettingsSaveVisible, setBackupStatus: setBackupStatus, settingsConfirm: settingsConfirm, createSettingsIgnored: createSettingsIgnored, createSettingsDanger: createSettingsDanger, createSettingsBackup: createSettingsBackup, setBackupScreenStatus: setBackupScreenStatus, PATTERN_STYLES: PATTERN_STYLES, CHAT_GROUNDS: CHAT_GROUNDS, patternLevelVar: patternLevelVar, PATTERN_SWATCH_BOOST: PATTERN_SWATCH_BOOST, readPatternLevel: readPatternLevel, SECURITY_TIERS: SECURITY_TIERS, BUBBLE_COLOURS: BUBBLE_COLOURS, BUBBLE_CORNERS: BUBBLE_CORNERS, TEXT_SIZE_PX: TEXT_SIZE_PX, createChatAppearance: createChatAppearance, createPrivacy: createPrivacy, createNotificationsScreen: createNotificationsScreen, createSecurityLevel: createSecurityLevel, ASSET_CREDITS: ASSET_CREDITS, CONTRIBUTORS: CONTRIBUTORS, createSettingsDownloads: createSettingsDownloads, setDownloadsAvatars: setDownloadsAvatars, setDownloads: setDownloads, createSettingsDev: createSettingsDev, setDevLog: setDevLog, createSettingsContributors: createSettingsContributors, aboutVersionText: aboutVersionText, createSettingsAbout: createSettingsAbout, HOWTO_SEEN_KEY: HOWTO_SEEN_KEY, HOWTO_STEPS: HOWTO_STEPS, readHowToSeen: readHowToSeen, createSettingsHowTo: createSettingsHowTo, LEGAL_DOCS: LEGAL_DOCS, launchRingQuiet: launchRingQuiet, launchRingGeometry: launchRingGeometry, openLegalDoc: openLegalDoc, createLaunchShell: createLaunchShell, setLaunchView: setLaunchView, launchShellBack: launchShellBack, launchWelcomeFit: launchWelcomeFit, setLaunchVersion: setLaunchVersion, setLaunchTerms: setLaunchTerms, setLaunchAvatar: setLaunchAvatar, setLaunchFile: setLaunchFile, showBackupNudge: showBackupNudge, showRatingNudge: showRatingNudge, WHATS_NEW_SETS: WHATS_NEW_SETS, whatsNewSlides: whatsNewSlides, createWhatsNew: createWhatsNew, MOMENT_IDS: MOMENT_IDS, momentCopy: momentCopy, momentCaps: momentCaps, showMomentSheet: showMomentSheet, ASK_WAIT_MS: ASK_WAIT_MS, MO_SESSION_MS: MO_SESSION_MS, createMomentClient: createMomentClient, momentBeforeAction: momentBeforeAction, momentAfterResult: momentAfterResult, WORD_TIP_IDS: WORD_TIP_IDS, wordTipCopy: wordTipCopy, createWordTip: createWordTip, wordTipsDone: wordTipsDone, b64ToUtf8: b64ToUtf8, createNativeBridge: createNativeBridge, NATIVE_COPY_MAX: NATIVE_COPY_MAX, NATIVE_COPY_TIMEOUT_MS: NATIVE_COPY_TIMEOUT_MS, utf8ToB64Url: utf8ToB64Url, installExecuteUiCommand: installExecuteUiCommand, html5QrcodeCamera: html5QrcodeCamera, mountScanPage: mountScanPage, mountLockPage: mountLockPage, mountEncPassPage: mountEncPassPage };
 })();

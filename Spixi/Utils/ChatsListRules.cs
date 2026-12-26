@@ -37,6 +37,9 @@ namespace SPIXI
             items.Add(new KeyValuePair<string, string?[]>(cmd, args ?? Array.Empty<string?>()));
         }
 
+        /** More arguments at the end of the item added last. */
+        internal void extendLast(params string?[] more) => items[^1] = new(items[^1].Key, [.. items[^1].Value, .. more]);
+
         internal string toJson()
         {
             StringBuilder sb = new StringBuilder(64 + items.Count * 160);

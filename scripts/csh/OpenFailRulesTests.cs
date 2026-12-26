@@ -336,7 +336,7 @@ public class OpenFailRulesTests
     public void the_tenth_developer_row()
     {
         var rows = SwitchRowRules.Rows;
-        Assert.AreEqual(11, rows.Length, "eleven Developer rows");
+        Assert.AreEqual(12, rows.Length, "twelve Developer rows");
         Assert.AreEqual("addagain", rows[8].Name, "addagain stays the ninth");
         Assert.AreEqual(9, Array.FindIndex(rows, r => r.Name == "openfail"), "openfail is the tenth row (pushrow of fixb7 is the eleventh)");
         Assert.AreEqual(OpenFailFlags.OnKey, rows[9].Key, "its key is the switch const");
@@ -345,6 +345,6 @@ public class OpenFailRulesTests
         // the near misses of the name (no colon, a longer name, upper case) are refused in SwitchRowTests.other_verbs_are_refused
         Assert.AreEqual(1, NetPauseFlags.rowAbsent(OpenFailFlags.OnKey), "an absent key shows ON (the switch is ON by default)");
         string[] got = SwitchRowRules.positionsArg(k => k == OpenFailFlags.OnKey ? 0 : 1).Split(',');
-        Assert.AreEqual("1,1,1,1,1,1,1,1,1,0,1", string.Join(",", got), "the tenth digit is the openfail row, and only it");
+        Assert.AreEqual("1,1,1,1,1,1,1,1,1,0,1,1", string.Join(",", got), "the tenth digit is the openfail row, and only it");
     }
 }

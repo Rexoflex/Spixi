@@ -19,7 +19,7 @@ package's own nuspec — except `RocksDB.0.0.42.nupkg`, whose nuspec is in `loca
 
 Scans done (each reads files; nothing from a download is run). A later find of a class that is not in the first list is a limit of this
 method, recorded here, not a missed row:
-1. **Shipped WebView folder** `Raw/html` (40 files): every `.css` / `.html` / `.js` read for banners, copyright and licence lines;
+1. **Shipped WebView folder** `Raw/html` (41 files): every `.css` / `.html` / `.js` read for banners, copyright and licence lines;
    every data: URL (also `DATA:`) decoded and hashed; the code markers. Held by the pin.
 2. **File headers of every compiled file:** the 140 files that `Ixian-Core/IXICore.projitems` compiles (133 carry an Ixian header; the
    seven others are in the rows: `Crypto/BigInteger.cs`, the four `Crypto/ForceCRC32/*.cs`, and `Streaming/GroupChat.cs` and
@@ -144,7 +144,7 @@ method, recorded here, not a missed row:
 
 **Not shipped (rows removed):** qrcodejs (davidshimjs) `js/qrcode.min.js`, jQuery `js/jquery.min.js`, Bootstrap `css/bootstrap.min.css` +
 `js/bootstrap.min.js`, clipboard.js `js/clipboard.min.js`, Font Awesome `libs/fontawesome/**` and `css/normalize.css` are in the fork point
-`0e85a4b8` and absent from `Raw/html` now (the folder holds 40 files; `js/` holds only `html5-qrcode.min.js`; the shipped files
+`0e85a4b8` and absent from `Raw/html` now (the folder holds 41 files; `js/` holds only `html5-qrcode.min.js`; the shipped files
 contain no jQuery, Bootstrap or qrcodejs text; the word "clipboard.js" in them is our own module `src/components/clipboard.js`).
 **Source Sans 3** (`src/assets/fonts/source-sans-3-latin-wght-normal.woff2`) is not shipped: no data: URL of any shipped file
 matches its SHA-256, and `spixi.base.css` says "Source Sans 3 RETIRED (#226)". The four retired illustration files of

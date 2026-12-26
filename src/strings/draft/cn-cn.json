@@ -1045,5 +1045,17 @@
   "openFailedLine": "有一条消息无法打开。",
   "slide2Title4": "加密聊天。",
   "slide2Copy3": "后量子加密在您的设备上完成，并以点对点方式发送。",
-  "patternDunes": "沙丘"
+  "patternDunes": "沙丘",
+  "agentAskTitle": "{name} 表示自己是智能体",
+  "agentAskBody": "要显示为智能体聊天吗？聊天外观会改变，{name} 可以向您展示其步骤、文档和问题。{name} 不会获得其他权限。",
+  "agentShow": "显示为智能体聊天",
+  "agentAskNo": "保持为普通聊天",
+  "agentNow": "现在是智能体聊天。",
+  "agentNowLink": "在聊天信息中更改",
+  "agentSwitchHelp": "更改此聊天的外观，并显示步骤、文档和问题。",
+  "agentLabel": "智能体",
+  "agentOnline": "在线",
+  "agentOffline": "离线",
+  "agentOfflineSeen": "离线，{seen}",
+  "chatsFilter_agents": "智能体"
 }

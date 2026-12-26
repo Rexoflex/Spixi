@@ -71,6 +71,7 @@
  *   code. b8 reads names in the text, not names built at run time. b10 reads names and text, not binary files.
  * Deliberate breaks (#802): scripts/pins-honesttick/breaks-b.mjs. */
 import { createHash } from 'node:crypto';
+import { agentBack } from '../pins-ag1/undo.mjs';   // takes the agent chat's hooks out (exact texts), so the base hash stays; pins-ag1/a-cs holds them
 
 const SP_LINES = 1801, SCP_LINES = 10685;
 const BASE = {
@@ -217,7 +218,7 @@ export default async function (h) {
     lines: lines(scpRaw) === SCP_LINES,
     once: count(scpRaw, RR) === 1 && count(scpRaw, 'isOpenFailNoticeId') === 1,
     inMember: count(urs, RR) === 1,
-    fileIsBase: sha(scpRaw.replace(ADDED, '')) === BASE.scp,
+    fileIsBase: sha(agentBack(scpRaw).replace(ADDED, '')) === BASE.scp,
   };
   row('b4', 'SingleChatPage.xaml.cs has exactly ' + SCP_LINES + ' lines; its one change: the third argument of sendsReadReceipt in updateMessageReadStatus is also true for the notice id (|| SystemLineRules.isOpenFailNoticeId(message.id)), on the same line (the file without it hashes to the base)', b4);
 
@@ -231,7 +232,7 @@ export default async function (h) {
   row('b5', 'SystemLineRules: isReservedId = one byte OR the notice shape; isOpenFailNoticeId = nine bytes, [0] == 8; UnreadRule.cs is the base file (the notice counts as unread)', b5);
 
   /* ───────────── b6 the switch ───────────── */
-  const sfRaw = raw(SF_F), SF = stripCode(sfRaw);
+  const sfRaw = agentBack(raw(SF_F)), SF = stripCode(raw(SF_F));
   const BLOCK_HEAD = '\n\n    /* One switch; OFF = the old path. On: a message Core could not decrypt';
   /* train7 re-base: the PushRowFlags block of fixb7 follows this block, so the block ends where that block's head starts (rule unchanged) */
   const NEXT_HEAD = '\n\n    /* One switch; OFF = v1 (PushRowRules.cs)';
@@ -260,9 +261,9 @@ export default async function (h) {
     restIsBase: sfRest !== '' && count(sfRaw, INIT_LINE) === 1 && sha(sfRest.replace(INIT_LINE, '')) === BASE.flags,
     onReadByGlue: same(cs.filter((f) => /\bOpenFailFlags\s*\.\s*On\b(?!Key)/.test(code[f])).sort(), [OF_F]) && count(OF, /\bOpenFailFlags\s*\.\s*On\b(?!Key)/g) === 1,
     noWriter: cs.every((f) => !/\b(?:Set|Remove)\s*\([^;]*(?:OpenFailFlags\s*\.\s*OnKey|"flagOpenFail")/.test(code[f])),
-    rowsEnd: rowsText.endsWith('("addagain", AddAgainFlags.OnKey), ("openfail", OpenFailFlags.OnKey), ("pushrow", PushRowFlags.OnKey)') && count(rowsText, '("openfail"') === 1,   // train7 re-base: the eleventh row pushrow of fixb7 follows; rule unchanged
-    tenRows: count(rowsText, /\("[a-z0-9]+", /g) === 11,   // train7 re-base: eleven pairs (the key name stays)
-    rowsRestIsBase: count(ruRaw, PAIR) === 1 && sha(ruRaw.replace(PAIR, '')) === BASE.rows,
+    rowsEnd: rowsText.endsWith('("addagain", AddAgainFlags.OnKey), ("openfail", OpenFailFlags.OnKey), ("pushrow", PushRowFlags.OnKey), ("agentlook", AgentLookFlags.OnKey)') && count(rowsText, '("openfail"') === 1,   // train7 re-base: the eleventh row pushrow of fixb7 follows; rule unchanged
+    tenRows: count(rowsText, /\("[a-z0-9]+", /g) === 12,   // train7 re-base: eleven pairs (the key name stays)
+    rowsRestIsBase: count(ruRaw, PAIR) === 1 && sha(agentBack(ruRaw).replace(PAIR, '')) === BASE.rows,
     rowAbsent: count(SF, 'public static int rowAbsent(string key) => key == PauseKey ? (NetPauseRules.DefaultOn ? 1 : 0) : key == PushRowFlags.OnKey ? (PushRowRules.DefaultOn ? 1 : 0) : 1;') === 1,   // train7 re-base: the fixb7 text (pins-fixb7/c-cs c2 holds it); this batch still changes no character of it, and it still gives 1 for flagOpenFail
   };
   row('b6', 'SpixiFlags.cs: the OpenFailFlags block word for word (flagOpenFail, default ON, effectiveFlag, one [FLAGS] openfail line), read once in init right after AddAgainFlags.read(), the rest of the file the base; OpenFailFlags.On read only by OpenFail.cs; SwitchRowRules.Rows ends with addagain, openfail (ten pairs, the rest the base); rowAbsent unchanged', b6);

@@ -1046,5 +1046,17 @@
   "openFailedLine": "Sebuah pesan tidak dapat dibuka.",
   "slide2Title4": "Obrolan terenkripsi.",
   "slide2Copy3": "Terenkripsi pasca-kuantum di perangkat Anda dan dikirim peer-to-peer.",
-  "patternDunes": "Bukit pasir"
+  "patternDunes": "Bukit pasir",
+  "agentAskTitle": "{name} menyatakan bahwa ia adalah agen",
+  "agentAskBody": "Tampilkan sebagai obrolan agen? Obrolan mendapat tampilan baru, dan {name} dapat menampilkan langkah, dokumen, dan pertanyaannya kepada Anda. {name} tidak mendapat hak lain.",
+  "agentShow": "Tampilkan sebagai obrolan agen",
+  "agentAskNo": "Biarkan sebagai obrolan biasa",
+  "agentNow": "Sekarang menjadi obrolan agen.",
+  "agentNowLink": "Ubah di info obrolan",
+  "agentSwitchHelp": "Mengubah tampilan obrolan ini dan menampilkan langkah, dokumen, dan pertanyaan.",
+  "agentLabel": "Agen",
+  "agentOnline": "Online",
+  "agentOffline": "Offline",
+  "agentOfflineSeen": "Offline, {seen}",
+  "chatsFilter_agents": "Agen"
 }

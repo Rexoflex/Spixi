@@ -1,0 +1,208 @@
+/* The agent mode: every style of an agent chat, on every page that shows one. A file of its own (spixi.agent.css).
+   A rule here hangs on an agent-only hook: `data-agent-chat` on the chat page's root, `data-agent` on an avatar, or a
+   `c-agent-*` class. So a page with no agent chat paints as if this file were not linked. */
+:root { --surface-agent-answer: var(--surface-neutral-01); }
+:root[data-theme="dark"] { --surface-agent-answer: var(--surface-neutral-02); }
+
+/* ═══ B · the chat page ═══ */
+/* no pattern and no glow of a pattern; the stored choice stays, so it is back when the attribute goes */
+:root[data-agent-chat] .c-chat-canvas { --chat-pattern-opacity: 0; --chat-pattern-glow: none; }
+
+/* a received text message is a soft bubble from edge to edge of the column. The ROW is the ground (data-agent-text, agent-chat.js),
+   so the long press, the swipe, the check circle and the focus ring move and paint with it; the bubble holds the text only */
+/* only a row of the log itself: the photos of an album are rows too, inside its grid */
+:root[data-agent-chat] .messages > .c-bubble-row[data-direction="received"] { margin-top: var(--spacing-12); }
+:root[data-agent-chat] .messages > .c-bubble-row[data-direction="received"][data-position="middle"],
+:root[data-agent-chat] .messages > .c-bubble-row[data-direction="received"][data-position="last"] { margin-top: var(--spacing-4); }
+:root[data-agent-chat] .c-bubble-row[data-agent-text] {
+  align-items: flex-start;
+  padding-block: var(--spacing-12);
+  border-radius: var(--radius-20);
+  background: var(--surface-agent-answer);
+  --bubble-meta-opacity-received: 1;
+}
+:root[data-agent-chat] .c-bubble-row[data-agent-text] > .c-bubble {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  gap: var(--spacing-4) var(--spacing-12);
+  flex: 1;
+  min-width: 0;
+  max-width: 720px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--text-neutral-01);
+  line-height: calc(var(--spacing-24) * var(--chat-text-scale, 1));
+}
+/* each part is a line of its own; the time and the reactions share the last one */
+:root[data-agent-chat] .c-bubble-row[data-agent-text] > .c-bubble > * { flex: 0 0 100%; min-width: 0; }
+:root[data-agent-chat] .c-bubble-row[data-agent-text] .c-bubble__reply { margin-bottom: var(--spacing-4); background: var(--surface-bubble-received-quote); }
+:root[data-agent-chat] .c-bubble-row[data-agent-text] > .c-bubble > .c-bubble__meta { flex: none; margin: 0; transform: none; color: var(--text-neutral-02); }
+:root[data-agent-chat] .c-bubble-row[data-agent-text] > .c-bubble > .c-reactions { position: static; flex: 0 1 auto; gap: var(--spacing-8); }
+:root[data-agent-chat] .c-bubble-row[data-agent-text] .c-reactions__pill { min-height: var(--spacing-24); padding-inline: var(--spacing-12); }
+:root[data-agent-chat] .c-bubble-row[data-agent-text] .c-reactions__pill::after { inset: calc(-1 * var(--spacing-12)) calc(-1 * var(--spacing-4)); }
+:root[data-agent-chat] .c-bubble-row[data-agent-text]:focus-visible { border-radius: var(--radius-20); }
+/* the newest message keeps the height of a reaction free, so the first one does not move the log */
+:root[data-agent-chat] .c-bubble-row[data-agent-text][data-log-end] > .c-bubble > .c-bubble__meta { min-height: var(--spacing-24); }
+/* the highlight of a jump (data-mention-pulse, chat.html): the wash lies over the ground, the ring stands on the row. Both are
+   inset shadows: the background stays opaque, and a ring outside a full-width row would be cut */
+:root[data-agent-chat] .c-bubble-row[data-agent-text][data-mention-pulse] { border-radius: var(--radius-20); animation-name: c-agent-jump; }
+:root[data-agent-chat] .c-bubble-row[data-agent-text][data-mention-pulse] > .c-bubble { animation: none; }
+@keyframes c-agent-jump {
+  0%, 70% { box-shadow: inset 0 0 0 var(--outline-width-2) var(--outline-select-ring), inset 0 0 0 100vmax var(--surface-select-row); animation-timing-function: linear; }
+  100% { box-shadow: inset 0 0 0 var(--outline-width-2) transparent, inset 0 0 0 100vmax transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-agent-chat] .c-bubble-row[data-agent-text][data-mention-pulse] { animation: none; box-shadow: inset 0 0 0 var(--outline-width-2) var(--outline-select-ring), inset 0 0 0 100vmax var(--surface-select-row); }
+}
+/* the hover reply disc has no room beside a full-width bubble: it stands in its last line */
+:root[data-agent-chat][data-desktop] .c-bubble-row[data-agent-text] > .c-bubble-row__reply { left: auto; top: auto; bottom: var(--spacing-4); inset-inline-end: var(--spacing-8); }
+/* select mode: the app's check circle, on the first line, and its wash over the ground */
+:root[data-agent-chat] [data-selecting] .c-bubble-row[data-agent-text]::before { margin-top: 0; }
+:root[data-agent-chat] [data-selecting] .c-bubble-row[data-agent-text][data-selected]::after { top: calc(var(--spacing-12) + var(--size-avatar-24) / 2); }
+:root[data-agent-chat] [data-selecting] .c-bubble-row[data-agent-text][data-selected] { border-radius: var(--radius-20); background: linear-gradient(var(--surface-select-row), var(--surface-select-row)), var(--surface-agent-answer); }
+:root[data-agent-chat] [data-selecting] .c-bubble-row[data-agent-text][data-selected] > .c-bubble > .c-bubble__meta { color: var(--text-neutral-01); }
+
+/* the question: the app speaks, so it has the centred place of the secure notice, not of a bubble */
+.c-agent-ask { flex: none; display: flex; justify-content: center; padding: var(--spacing-16) var(--spacing-16) var(--spacing-4); }
+.c-agent-ask__card { box-sizing: border-box; width: 100%; max-width: 420px; padding: var(--spacing-16); border-radius: var(--radius-16); background: var(--surface-bubble-received); box-shadow: var(--elevation-1); text-align: center; font-family: var(--font-secondary); }
+.c-agent-ask[data-enter] > .c-agent-ask__card { animation: c-agent-ask-in var(--duration-200) var(--easing-decelerate) both; }
+.c-agent-ask__title { margin: 0; color: var(--text-neutral-01); font-family: inherit; font-size: calc(var(--font-size-label-lg) * var(--chat-text-scale, 1)); line-height: calc(var(--line-height-label-lg) * var(--chat-text-scale, 1)); letter-spacing: var(--tracking-label-lg); font-weight: var(--font-weight-semibold); overflow-wrap: anywhere; }
+.c-agent-ask__body { text-wrap: balance; margin: var(--spacing-4) 0 0; color: var(--text-neutral-02); font-size: calc(var(--font-size-body-sm) * var(--chat-text-scale, 1)); line-height: calc(var(--line-height-body-sm) * var(--chat-text-scale, 1)); letter-spacing: var(--tracking-body-sm); overflow-wrap: anywhere; }
+.c-agent-ask__acts { display: flex; flex-wrap: wrap-reverse; gap: var(--spacing-8); margin-block-start: var(--spacing-12); }   /* a long pair stacks, "yes" on top */
+.c-agent-ask__acts .c-button { flex: 1 1 0; padding-inline: var(--spacing-12); }
+@keyframes c-agent-ask-in { from { opacity: 0; transform: translateY(var(--spacing-8)); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .c-agent-ask[data-enter] > .c-agent-ask__card { animation: none; } }
+/* the line after "yes": a tap opens the chat info */
+.c-agent-asked { flex: none; display: flex; justify-content: center; padding: var(--spacing-16) var(--spacing-16) var(--spacing-4); }
+.c-agent-asked__pill { position: relative; display: inline-flex; align-items: center; max-width: 100%; min-height: var(--spacing-32); padding: var(--spacing-4) var(--spacing-12); border: 0; border-radius: var(--radius-16); background: var(--surface-bubble-received); color: var(--text-neutral-02); font-family: var(--font-secondary); font-size: calc(var(--font-size-label-sm) * var(--chat-text-scale, 1)); line-height: calc(var(--line-height-label-sm) * var(--chat-text-scale, 1)); text-align: start; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.c-agent-asked__pill::after { content: ''; position: absolute; inset-inline: 0; inset-block: -6px; }   /* 44 px to tap on a 32 px line */
+.c-agent-asked__pill:active { background: var(--surface-interactive-pressed); }
+.c-agent-asked__pill:focus-visible { outline: var(--outline-width-2) solid var(--outline-focus); outline-offset: var(--spacing-2); }
+.c-agent-asked__go { color: var(--text-neutral-01); font-weight: var(--font-weight-semibold); text-decoration: underline; text-underline-offset: var(--spacing-2); }
+
+/* ═══ C · the mark, the label, the chat list, the chat info ═══ */
+/* The mark: a robot head in the place of the presence dot (avatar.css), in the neutral ink: it says what a contact is, never
+   that it is online, checked or safe. The px sizes follow the avatar, as the dot's do; the 2 px ring in the ground colour of
+   its place lies outside them. */
+.c-agent-mark {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-end: 0;
+  width: 18px;    /* sanctioned: on the 48 avatar */
+  height: 18px;
+  pointer-events: none;
+}
+.c-agent-mark svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.c-agent-mark__ring {
+  fill: var(--surface-screen);
+  stroke: var(--surface-screen);
+  stroke-width: calc(2 * var(--outline-width-2));   /* half of the stroke lies under the head */
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.c-agent-mark__head { fill: var(--icon-neutral-01); }
+.c-agent-mark__eye { fill: var(--icon-neutral-inverse-01); }
+.c-topbar[data-variant="chat"] .c-agent-mark { --surface-screen: var(--surface-topbar); }
+.c-avatar[data-size="40"] > .c-agent-mark { width: var(--size-icon-16); height: var(--size-icon-16); }
+.c-avatar[data-size="64"] > .c-agent-mark,
+.c-avatar[data-size="80"] > .c-agent-mark,
+.c-avatar[data-size="96"] > .c-agent-mark { width: 26px; height: 26px; }
+/* 32 and under: no mark, the shape would not read */
+.c-avatar[data-size="24"] > .c-agent-mark,
+.c-avatar[data-size="28"] > .c-agent-mark,
+.c-avatar[data-size="32"] > .c-agent-mark { display: none; }
+/* the desktop list densities shrink the 48 row avatar (chatlist-item.css) */
+:root[data-desktop][data-row-density="compact"] .c-chatlist-item .c-avatar > .c-agent-mark { width: var(--size-icon-16); height: var(--size-icon-16); }
+:root[data-desktop][data-row-density="dense"] .c-chatlist-item .c-avatar > .c-agent-mark { width: 12px; height: 12px; }
+
+/* The label "Offline" before the last message of an agent row. It keeps its width; the message gives way. */
+.c-agent-offline {
+  display: inline-block;
+  flex: none;
+  padding-inline: var(--spacing-8);
+  border-radius: var(--radius-full);
+  background: var(--surface-neutral-04);
+  color: var(--text-neutral-01);
+  font-size: var(--font-size-body-xs);
+  line-height: var(--line-height-body-xs);
+  white-space: nowrap;
+}
+/* on one line the message gives way first, then a sender; on a dense row also the name (the line is never narrower than the label) */
+.c-agent-line > .c-excerpt__text { flex: 1 1 0; width: 0; }
+.c-agent-line > .c-excerpt__sender { flex-shrink: 1; }
+:root[data-desktop][data-row-density="dense"] .c-chatlist-item__content > .c-agent-line { min-width: min-content; }
+:root[data-desktop][data-row-density="dense"] .c-chatlist-item .c-agent-line > .c-excerpt__sender { max-width: 7ch; }
+
+/* The switch row of the chat info: the page's own row, card and switch, with a second line */
+.c-agent-look__row { min-height: calc(var(--row-h-stacked) + 6px); padding-block: var(--spacing-8); gap: var(--spacing-12); }   /* sanctioned: 66, the height of a switch row with two lines */
+.c-agent-look__text { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.c-agent-look__help {
+  color: var(--text-neutral-02);
+  font-size: var(--font-size-body-sm);
+  line-height: var(--line-height-body-sm);
+  font-weight: var(--font-weight-regular);
+}
+.c-agent-look .c-contacts-group__switch::after { inset: -9px; }   /* sanctioned: 44 px to tap */
+/* the shared knob travels to the right in every direction; here it stays on its track */
+[dir="rtl"] .c-agent-look .c-contacts-group__switch[aria-checked="true"] .c-contacts-group__switch-knob { transform: translateX(-20px); }
+
+/* ═══ D · Calm: the colours of an agent chat on the default colours ═══ */
+/* Only with the default canvas and no picked bubble colour; every other pick keeps its colours. The canvas is near white (or near
+   black) and the own bubble pale, so its ink turns with it. The canvas value stands on the canvas, the bubble values on the message
+   log: the composer reads the same names and stays in the app's blue. */
+:root[data-agent-chat][data-chat-ground="flat"]:not([data-chat-sent]) .c-chat-canvas { --gradient-chat: #FBFCFD; }
+:root[data-agent-chat][data-chat-ground="flat"]:not([data-chat-sent])[data-theme="dark"] .c-chat-canvas { --gradient-chat: var(--neutral-900); }
+:root[data-agent-chat][data-chat-ground="flat"]:not([data-chat-sent]) .messages {
+  --surface-agent-answer: #F1F3F6;
+  /* a white card would be lost on this canvas: what is received has the ground of an answer, with an edge, and its quote is white */
+  --surface-bubble-received: var(--surface-agent-answer);
+  --surface-bubble-received-quote: #FFFFFF;
+  --outline-hairline: rgba(19, 20, 21, 0.08);
+  /* the chip under a big emoji, and the gap of the jump ring = the band of a jump over this canvas */
+  --surface-chat-chip: var(--surface-agent-answer);
+  --surface-select-row-gap: #DBE1F3;
+  --surface-bubble-sent: #DCE7FB;
+  --gradient-bubble-sent: var(--surface-bubble-sent);
+  --text-bubble-sent: var(--neutral-950);
+  --text-bubble-sent-meta: var(--neutral-490);
+  --bubble-meta-opacity-sent: 1;
+  --bubble-meta-opacity-received: 1;
+  --icon-bubble-delivered: var(--text-bubble-sent-meta);
+  --icon-bubble-read: #1F5FBF;
+  --icon-bubble-failed: var(--icon-error);
+  --surface-wash-on-hero: rgba(31, 95, 191, 0.10);
+  --surface-wash-on-hero-pressed: rgba(31, 95, 191, 0.16);
+}
+:root[data-agent-chat][data-chat-ground="flat"]:not([data-chat-sent])[data-theme="dark"] .messages {
+  --surface-agent-answer: var(--neutral-800);
+  --surface-bubble-received: #1D2026;
+  --surface-bubble-received-quote: #040406;
+  --outline-hairline: rgba(255, 255, 255, 0.045);
+  --surface-chat-chip: var(--surface-neutral-02);
+  --surface-select-row-gap: #263047;
+  --surface-bubble-sent: #1D2C48;
+  --text-bubble-sent: #F1F4F9;
+  --text-bubble-sent-meta: var(--primary-200);
+  --icon-bubble-read: #8ff5b4;
+  --icon-bubble-failed: var(--error-200);
+  --surface-wash-on-hero: rgba(255, 255, 255, 0.12);
+  --surface-wash-on-hero-pressed: rgba(255, 255, 255, 0.18);
+}
+/* light: what the own bubble draws for a saturated blue takes the received side's colours, or the app's blue */
+:root[data-agent-chat][data-chat-ground="flat"]:not([data-chat-sent]):not([data-theme="dark"]) .c-bubble-row[data-direction="sent"] .c-bubble__reply { border-inline-start-color: var(--icon-bubble-read); }
+:root[data-agent-chat][data-chat-ground="flat"]:not([data-chat-sent]):not([data-theme="dark"]) .c-bubble-row[data-direction="sent"] .c-bubble__mention { background: var(--surface-wash-on-hero-pressed); }
+:root[data-agent-chat][data-chat-ground="flat"]:not([data-chat-sent]):not([data-theme="dark"]) .c-bubble-row[data-direction="sent"] .c-bubble__mention[data-self] { background: rgba(255, 214, 10, 0.34); }
+:root[data-agent-chat][data-chat-ground="flat"]:not([data-chat-sent]):not([data-theme="dark"]) .c-bubble-row[data-direction="sent"] .c-voice:not([data-state="error"]) .c-voice__play { background-color: var(--surface-action-default); color: var(--text-neutral-on-action); }
+:root[data-agent-chat][data-chat-ground="flat"]:not([data-chat-sent]):not([data-theme="dark"]) .c-bubble-row[data-direction="sent"] .c-fmt-code { --code-chip: var(--surface-wash-on-hero-pressed); --code-chip-ink: var(--text-bubble-sent); }
+:root[data-agent-chat][data-chat-ground="flat"]:not([data-chat-sent]):not([data-theme="dark"]) .c-bubble-row[data-direction="sent"] .c-fmt-pre { --code-bg: #f4f6fd; --code-ink: #1c2240; --code-line: rgba(72, 92, 190, .16); --code-strip: rgba(72, 92, 190, .08); --code-sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235b6fe0' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 8l-4 4l4 4M17 8l4 4l-4 4M14 4l-4 16'/%3E%3C/svg%3E"); }
+/* light: the track of a loading photo stands on its own dark disc, and a quote in a received voice message on the answer's ground */
+:root[data-agent-chat][data-chat-ground="flat"]:not([data-chat-sent]):not([data-theme="dark"]) .messages .c-mbubble__spinner { --surface-wash-on-hero: rgba(255, 255, 255, 0.12); }
+:root[data-agent-chat][data-chat-ground="flat"]:not([data-chat-sent]):not([data-theme="dark"]) .c-bubble-row[data-direction="received"] .c-bubble[data-voice] .c-bubble__reply { background: var(--surface-bubble-received-quote); }
+/* light: the quiet time of a card is too pale on these grounds */
+:root[data-agent-chat][data-chat-ground="flat"]:not([data-chat-sent]):not([data-theme="dark"]) .messages .c-fbubble__time,
+:root[data-agent-chat][data-chat-ground="flat"]:not([data-chat-sent]):not([data-theme="dark"]) .messages .c-tcard__time { opacity: 1; }
+/* the wash of a selected row has nearly the tone of the pale bubble: the bubble takes the edge that an own card takes there */
+:root[data-agent-chat][data-chat-ground="flat"]:not([data-chat-sent]) [data-selecting] .c-bubble-row[data-direction="sent"][data-selected] .c-bubble { box-shadow: inset 0 0 0 var(--outline-width-1) var(--outline-card-sent-selected), var(--bubble-elevation); }

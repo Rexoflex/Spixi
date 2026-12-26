@@ -1029,7 +1029,7 @@ public class AddAgainRulesTests
         // honesttick re-base: ten rows; openfail is the tenth, so addagain is the ninth, no longer the last (the rule is unchanged)
         var rows = SwitchRowRules.Rows;
         // fixb7 re-base (the value of train 7): pushrow follows openfail as the eleventh row; the ninth row and its rules are unchanged
-        Assert.AreEqual(11, rows.Length, "eleven Developer rows");
+        Assert.AreEqual(12, rows.Length, "twelve Developer rows");
         Assert.AreEqual("netpause", rows[7].Name, "netpause is the eighth");
         Assert.AreEqual("addagain", rows[8].Name, "addagain is the ninth row");
         Assert.AreEqual("flagAddAgain", rows[8].Key, "its key");
@@ -1039,6 +1039,6 @@ public class AddAgainRulesTests
         Assert.AreEqual(1, NetPauseFlags.rowAbsent(AddAgainFlags.OnKey), "the Developer row of an absent key shows ON (the switch is ON by default)");
         string[] got = SwitchRowRules.positionsArg(k => k == AddAgainFlags.OnKey ? 0 : 1).Split(',');
         Assert.AreEqual("0", got[8], "the ninth digit is the addagain row");
-        Assert.AreEqual("1,1,1,1,1,1,1,1,1,1", string.Join(",", got.Where((_, i) => i != 8)), "and only it");
+        Assert.AreEqual("1,1,1,1,1,1,1,1,1,1,1", string.Join(",", got.Where((_, i) => i != 8)), "and only it");
     }
 }

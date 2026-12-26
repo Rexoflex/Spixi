@@ -1046,5 +1046,17 @@
   "openFailedLine": "メッセージを開けませんでした。",
   "slide2Title4": "暗号化されたチャット。",
   "slide2Copy3": "端末上でポスト量子暗号化し、ピアツーピアで送信。",
-  "patternDunes": "砂丘"
+  "patternDunes": "砂丘",
+  "agentAskTitle": "{name} はエージェントだと名乗っています",
+  "agentAskBody": "エージェントチャットとして表示しますか？チャットの見た目が変わり、{name} が手順、ドキュメント、質問を表示できるようになります。{name} にそれ以外の権限は与えられません。",
+  "agentShow": "エージェントチャットとして表示",
+  "agentAskNo": "通常のチャットのままにする",
+  "agentNow": "エージェントチャットになりました。",
+  "agentNowLink": "チャット情報で変更",
+  "agentSwitchHelp": "このチャットの見た目を変え、手順、ドキュメント、質問を表示します。",
+  "agentLabel": "エージェント",
+  "agentOnline": "オンライン",
+  "agentOffline": "オフライン",
+  "agentOfflineSeen": "オフライン（{seen}）",
+  "chatsFilter_agents": "エージェント"
 }

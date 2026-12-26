@@ -907,3 +907,8 @@ Built from Damir's rulings #1629, #1630, #1633, #1639 (WALK #1631) and #1614; le
   > - Walk owed, not merged: `work/ag1` (`docs/contract-ag1.md`), `work/revfix1`.
   > - Apple, owed: the art train, `artbatch3`, `artbatch4`, `fixb9`, `firstrow`; `macfix2` (39 cards); older: status log, `docsb7`.
   > - Last (`docs/handoff-2026-12-…`): `23-toolsgate` (gate cards: first run owed) · `24-docsb7`.
+- **2026-12-26 · Agent chats, batch 3, the second push: the formatting, an answer that grows calmly** (MC `ag2`; `work/ag2` on `a948e4ff` with `redesign/frontend` @ `7fca0591`; #2981–#2989, L450–L451, packet P164; one builder for C#). In an agent chat a received text shows titles, lists, tables, code and quotes by a closed subset (`src/components/agent-format.js`, text nodes only) · a line with a web address is read by the code of a normal chat, so its links are the same (ruling 3074) · an answer that grows changes its own row only (a part took about 100 ms, now about 22 ms). Switch `AgentFormat`, default ON.
+  Baselines on the branch: `smoke test CLEAN — 8489 pass` (8469 + 20) · CSH `pass=1353 fail=0` (1351 + 2) · app C# code lines 65,991 (+18) · switches 69. C# UNCOMPILED: `SAgentChat.cs`. Review: `docs/review-brief-ag2.md`. NEXT SESSION: by Mission Control.
+  The `CLAUDE.md` lines that this session replaced, word for word:
+  > - Walk owed, not merged: `work/ag1` + `work/ag2` (`docs/walk-ag2.md`), `work/revfix1`.
+  > - Base: `redesign/frontend` @ `94209ed3` (pull request 55): smoke 8415 · CSH 1339 · app C# code lines 65,833 · switches 67.

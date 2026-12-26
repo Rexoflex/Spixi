@@ -14,7 +14,7 @@ namespace SPIXI
             "Chats", "MsgQueue", "Downloads", "Voice", "Sent", "tmp", "tmp_zip", "tmp_restore_prev", "restore-previous",
             "headers", "testnet-headers", "activity", "testnet-activity",
             "ixian.log", "ixian.0.log", "ixian.1.log", "ixian.2.log", "ixian.3.log", "ixian.4.log", "ixian.5.log",
-            "ixian.log.tmp", "spixi.log.zip", "spixi-log.txt", "localonly.json", "localonly.json.tmp",
+            "ixian.log.tmp", "spixi.log.zip", "spixi-log.txt", "spixi-log.zip", "localonly.json", "localonly.json.tmp",
         };
 
         /** Calls `leaveOut` for each name that is there; the names that failed. Never throws. */

@@ -568,7 +568,7 @@ namespace SPIXI
             // placed with the other money verbs; SPayments owns confirm/auth/sign.
             else if (current_url.StartsWith("ixian:signSend:", StringComparison.Ordinal))
             {
-                SPayments.handleSignSend(this, current_url.Substring("ixian:signSend:".Length), friend.walletAddress);   // ★ review MINOR-4: the chat compose is peer-locked (#139)
+                if (!SPayments.refusesGroup(this, friend)) SPayments.handleSignSend(this, current_url.Substring("ixian:signSend:".Length), friend.walletAddress);   // ★ review MINOR-4: the chat compose is peer-locked (#139)
             }
             else if (current_url.StartsWith("ixian:feeQuery:", StringComparison.Ordinal))
             {
@@ -893,7 +893,7 @@ namespace SPIXI
                 // N26 (#366): body moved VERBATIM to SpixiContentPage.sendContactRequestGuarded
                 // (#334 AND-17 guards intact) — ContactDetails' member sheet shares it now.
                 // The helper also hardened the address parse (try/catch, A-4 rule).
-                sendContactRequestGuarded(current_url.Substring("ixian:sendContactRequest:".Length));
+                if (CommunityRooms.mayAdd(friend, current_url.Substring("ixian:sendContactRequest:".Length))) sendContactRequestGuarded(current_url.Substring("ixian:sendContactRequest:".Length));
             }
             else if (current_url.StartsWith("ixian:kick:"))
             {
@@ -927,7 +927,7 @@ namespace SPIXI
             else if (current_url.StartsWith("ixian:typing"))
             {
                 // ★ S8 (#1234): typing indicators OFF → nothing is sent (the receive side hides theirs: StreamProcessor)
-                if (PrivacyRules.sendsTyping(SPrivacyPrefs.typingIndicators))
+                if (PrivacyRules.sendsTyping(SPrivacyPrefs.typingIndicators) && !CommunityGuard.isCommunity(friend))
                 {
                     StreamProcessor.sendTyping(friend);
                 }
@@ -1040,7 +1040,7 @@ namespace SPIXI
                  * to hide-request), so the state test is the belt: never a RequestSent (ours) and
                  * never an Approved contact; a legacy Unknown/Ignored state counts as incoming,
                  * because that is the only pane that can send this verb. */
-                if (friend == null)
+                if (friend == null || CommunityGuard.isCommunity(friend))
                 {
                     return;   // ★ #984 (r2 NIT-9) — a BELT: the spare-page branch above already drops every verb while friend is null (#985 r3 NIT-6)
                 }
@@ -1215,7 +1215,7 @@ namespace SPIXI
             }
             bool offUi = HistcsFlags.LoadMoreOffUi;
             bool page50 = HistcsFlags.FirstOlderPage50;
-            if (!HistoryOlderRules.usesNewPath(offUi, page50)) { onLoadMore(); return; }
+            if (!HistoryOlderRules.usesNewPath(offUi, page50) || (!offUi && CommunityGuard.isCommunity(friend))) { onLoadMore(); return; }
             object busyOwner = new object();   // ★ histcs #46 r1 (S-3): this page's token for the OWNER-aware busy guard (a stale leave never frees a newer page)
             if (offUi && !olderBusy.tryEnter(busyOwner))
             {
@@ -1650,7 +1650,7 @@ namespace SPIXI
 
         private void setChannelSelectorUnread()
         {
-            if(!friend.bot)
+            if(!CommunityGuard.isOpenRoom(friend))
             {
                 return;
             }
@@ -1679,7 +1679,7 @@ namespace SPIXI
             // #249: the LOCAL user is a participant too — resolve self from localStorage
             // (no participant nick / stored contact avatar for one's own address).
             Address selfAddress = IxianHandler.getWalletStorage().getPrimaryAddress();
-            var contacts = friend.users.contacts;
+            var contacts = CommunityRooms.shown(friend);
             foreach (var contact in contacts)
             {
                 var contactAddress = contact.Key;
@@ -1848,7 +1848,7 @@ namespace SPIXI
                 // getOwner() degrades to "the first roster entry we happened to learn",
                 // and the 500-cap eviction reshuffles it. Un-gating blindness alone would
                 // have branded an arbitrary participant of a public channel as its owner.
-                bool blindGroup = friend.type != FriendType.Group || Utils.hidesParticipants(friend);
+                bool blindGroup = friend.type != FriendType.Group || Utils.hidesParticipants(friend) || CommunityGuard.isCommunity(friend);   // the first user of a room is no owner
                 if (!blindGroup)
                 {
                     try
@@ -1872,7 +1872,7 @@ namespace SPIXI
             }
 
             int chat_type = 0;
-            if (friend.bot)
+            if (CommunityGuard.isOpenRoom(friend))
             {
                 chat_type = 3;
             }
@@ -1973,7 +1973,7 @@ namespace SPIXI
                 // 3 whether or not it hides addresses (:604-608), so "2" means blind
                 // GROUP only. Without this the shell would offer a tip on a blind bot
                 // and C# would refuse it — a dead button.
-                Utils.sendUiCommand(this, "setChatMode", chat_type.ToString(), friend.metaData.botInfo.cost.ToString(), cost_text, friend.metaData.botInfo.admin.ToString(), friend.metaData.botInfo.serverDescription, send_notification.ToString(), friend.metaData.botInfo.hideParticipantAddresses.ToString());
+                Utils.sendUiCommand(this, "setChatMode", chat_type.ToString(), friend.metaData.botInfo.cost.ToString(), cost_text, (friend.metaData.botInfo.admin && !CommunityGuard.isCommunity(friend)).ToString(), friend.metaData.botInfo.serverDescription, send_notification.ToString(), (friend.metaData.botInfo.hideParticipantAddresses || CommunityGuard.isCommunity(friend)).ToString());
                 // ★★ #613 round 2 (adversarial review, HIGH-1): arg 7 stays the RAW
                 // flag, and the shell derives TWO things from it under two names.
                 // The first cut sent the legacy-qualified answer, which fixed identity
@@ -2023,7 +2023,7 @@ namespace SPIXI
              *   EditRules.canEdit and sends a chatStream replace (#1137 (4)).
              * An older shell ignores the extra caps; an older exe never declares them, so the shell offers neither. */
             string caps = "tipResult,composeSend,composeRequest,payRequest,reply";
-            if (!friend.bot)
+            if (!CommunityGuard.isOpenRoom(friend))
             {
                 caps += ",edit";
             }
@@ -2235,7 +2235,7 @@ namespace SPIXI
         public void onSend(string str, string reply_to_id_hex = "")
         {
             str = str.Trim(new char[] { ' ', '\t', '\r', '\n' });
-            if (str.Length < 1)
+            if (str.Length < 1 || CommunityGuard.isCommunity(friend))   // nothing is stored or sent from a read-only room
             {
                 return;
             }
@@ -2710,7 +2710,7 @@ namespace SPIXI
                     currentBody = shownBody;
                 }
                 EditVerdict verdict = EditRules.canEdit(msg.localSender, msg.type, UnreadRule.isSystemLineId(msg.id), msg.message,
-                    friend.bot, Clock.getTimestamp(), msg.timestamp, msg.sequence, newer, newText, currentBody, quoteLine, CoreConfig.maxChatMessageSize);
+                    CommunityGuard.isOpenRoom(friend), Clock.getTimestamp(), msg.timestamp, msg.sequence, newer, newText, currentBody, quoteLine, CoreConfig.maxChatMessageSize);
                 if (verdict != EditVerdict.ok)
                 {
                     Logging.info("ixian:chatedit: refused (" + verdict + ")");
@@ -2843,7 +2843,7 @@ namespace SPIXI
 
         public async Task onSendFile(bool media = true)
         {
-            if (friend.bot
+            if (CommunityGuard.isOpenRoom(friend)
                 || (friend.type == FriendType.Group && friend.metaData.botInfo.hideParticipantAddresses))
             {
                 Logging.error("File sending is not supported in this chat.");
@@ -2984,7 +2984,7 @@ namespace SPIXI
         {
             Address? sender_address = null;
             PreparedSend? opts = sendPreparedNext;   // ★ S9 (#1244): the caller's own uid / group / message id, consumed once
-            sendPreparedNext = null;
+            sendPreparedNext = null; if (CommunityGuard.isCommunity(friend)) { return null; }
             FileTransfer transfer = TransferManager.prepareFileTransfer(fileName, stream, filePath, opts != null ? opts.transferId : "");
             if (transfer == null)
             {
@@ -3135,7 +3135,7 @@ namespace SPIXI
 
         private bool mediaAllowed()
         {
-            return friend != null && !friend.bot && !Utils.hidesParticipants(friend);
+            return friend != null && !CommunityGuard.isOpenRoom(friend) && !Utils.hidesParticipants(friend);
         }
 
         private static void probeSendPath(string route, string caseWord)
@@ -3911,7 +3911,7 @@ namespace SPIXI
             {
                 SpixiMessage spixi_message = new SpixiMessage(SpixiMessageCode.chat, Encoding.UTF8.GetBytes(caption), selectedChannel);
                 byte[] bytes = spixi_message.getBytes();
-                if (bytes.Length > CoreConfig.maxChatMessageSize)
+                if (bytes.Length > CoreConfig.maxChatMessageSize || CommunityGuard.isCommunity(friend))
                 {
                     Logging.warn("Media: the caption is too long — not sent");
                     return;
@@ -4236,7 +4236,7 @@ namespace SPIXI
                 Friend? sender = FriendList.getFriend(fm.senderAddress);
                 senderOk = sender != null && sender.approved && !sender.pendingDeletion;
             }
-            return S11ChatRules.contactOkForAuto(isRoom, friend.bot, Utils.hidesParticipants(friend), friend.approved, friend.pendingDeletion, senderOk);
+            return S11ChatRules.contactOkForAuto(isRoom, CommunityGuard.isOpenRoom(friend), Utils.hidesParticipants(friend), friend.approved, friend.pendingDeletion, senderOk);
         }
 
         /** ★ S11 C: "Wi-Fi only" = Wi-Fi, or Ethernet (a desktop's unmetered link). MAUI Connectivity; a failure reads NOT on
@@ -4349,7 +4349,7 @@ namespace SPIXI
         }
 
         public void onAcceptFriendRequest()
-        {
+        { if (CommunityGuard.isCommunity(friend)) { return; }
             friend.approved = true;
 
             friend.handshakePushed = false;
@@ -4428,7 +4428,7 @@ namespace SPIXI
 
         public void onApp(string app_id)
         {
-            if (friend.bot)
+            if (CommunityGuard.isOpenRoom(friend))
             {
                 Logging.error("App Sending is not supported in this chat.");
                 return;
@@ -4466,7 +4466,7 @@ namespace SPIXI
         {
             /* ★ S9 A3 #46 r1 (MINOR-2): "Open again" (a card already Joined) rides the same verb — it REOPENS: no second
              * appRequestAccept (after a restart the per-run claim is empty) and no new mark. Only a Join of an invite row
-             * that is not joined yet accepts + marks (S9FixRules.joinIsReopen). */
+             * that is not joined yet accepts + marks (S9FixRules.joinIsReopen). */ if (CommunityGuard.isCommunity(friend)) { return; }
             FriendMessage? joinRow = findJoinRow(app_id);
             bool reopen = S9FixRules.joinIsReopen(joinRow?.id != null, joinRow?.id != null && SAppJoins.has(friend.walletAddress.ToString(), Crypto.hashToString(joinRow!.id!)));
             FriendMessage? joinedRow = joinRow;
@@ -4506,7 +4506,7 @@ namespace SPIXI
         {
             try
             {
-                if (friend == null || friend.bot || string.IsNullOrEmpty(app_id))
+                if (friend == null || CommunityGuard.isOpenRoom(friend) || string.IsNullOrEmpty(app_id))
                 {
                     return null;
                 }
@@ -4597,7 +4597,7 @@ namespace SPIXI
         {
             try
             {
-                if (friend == null || friend.bot || string.IsNullOrEmpty(app_id))
+                if (friend == null || CommunityGuard.isOpenRoom(friend) || string.IsNullOrEmpty(app_id))
                 {
                     return;
                 }
@@ -4637,7 +4637,7 @@ namespace SPIXI
         {
             try
             {
-                if (friend == null || friend.bot || !ReactionSet.isHexId(msgIdHex))
+                if (friend == null || CommunityGuard.isOpenRoom(friend) || !ReactionSet.isHexId(msgIdHex))
                 {
                     Logging.warn("appDecline: an invalid argument was ignored");
                     return;
@@ -4690,13 +4690,13 @@ namespace SPIXI
 
         public async void onInstallApp(string app_url)
         {
-            if (homePage != null)
+            if (homePage != null && !CommunityGuard.isCommunity(friend))
             {
                 homePage.onInstallApp(app_url, friend);
                 return;
             }
 
-            MiniApp? app = await Node.MiniAppManager.fetch(app_url);
+            MiniApp? app = CommunityGuard.isCommunity(friend) ? null : await Node.MiniAppManager.fetch(app_url);
             if (app == null)
             {
                 return;
@@ -4785,7 +4785,7 @@ namespace SPIXI
         /** ★ Session Safety (S-5, P35): kick / ban after a native OK. The address is parsed first (the A-4 rule: a malformed
          *  payload is a fixed warn, never a throw); the dialog names the member by their declared nick, else the address. */
         private async void confirmMemberAction(SafetyRules.ConfirmVerb verb, string str_address)
-        {
+        { if (CommunityGuard.isCommunity(friend)) { return; }
             try
             {
                 Address address;
@@ -4831,7 +4831,7 @@ namespace SPIXI
 
         private void onKickUser(Address address)
         {
-            string str_address = address.ToString();
+            string str_address = address.ToString(); if (CommunityGuard.isCommunity(friend)) { return; }
             StreamProcessor.sendBotAction(friend, SpixiBotActionCode.kickUser, address.addressWithChecksum, 0, true);
             string modal_title = String.Format(SpixiLocalization._SL("chat-modal-kicked-title"), str_address);
             string modal_body = String.Format(SpixiLocalization._SL("chat-modal-kicked-body"), str_address);
@@ -4841,7 +4841,7 @@ namespace SPIXI
 
         private void onBanUser(Address address)
         {
-            string str_address = address.ToString();
+            string str_address = address.ToString(); if (CommunityGuard.isCommunity(friend)) { return; }
             StreamProcessor.sendBotAction(friend, SpixiBotActionCode.banUser, address.addressWithChecksum, 0, true);
             string modal_title = String.Format(SpixiLocalization._SL("chat-modal-banned-title"), str_address);
             string modal_body = String.Format(SpixiLocalization._SL("chat-modal-banned-body"), str_address);
@@ -4861,7 +4861,7 @@ namespace SPIXI
                 {
                     friend.metaData.botInfo.sendNotification = enabled;
                     friend.saveMetaData();
-                    StreamProcessor.sendBotAction(friend, SpixiBotActionCode.enableNotifications, new byte[1] { (byte)(enabled ? 1 : 0) }, 0, true);
+                    if (!CommunityGuard.isCommunity(friend)) StreamProcessor.sendBotAction(friend, SpixiBotActionCode.enableNotifications, new byte[1] { (byte)(enabled ? 1 : 0) }, 0, true);
                 }
                 else
                 {
@@ -4907,7 +4907,7 @@ namespace SPIXI
                 return;
             }
             int quickIndex = ReactionSet.HeartIndex;   // ★ S8 (#1232): `like` = ❤️; `react` sets its validated index
-            switch(action)
+            switch(CommunityGuard.isCommunity(friend) ? CommunityRules.readOnlyAction(action) : action)
             {
                 case "tip":
                     /* ★ audit 2026-08-15 — EVERY EXIT MUST ANSWER, INCLUDING A THROW.
@@ -4956,7 +4956,7 @@ namespace SPIXI
                             sendTipResult(false, SpixiLocalization._SL("chat-modal-tip-error-body"));
                             return;
                         }
-                        if (friend.metaData.botInfo.hideParticipantAddresses)
+                        if (friend.metaData.botInfo.hideParticipantAddresses || CommunityGuard.isCommunity(friend))
                         {
                             Logging.error("Send IXI is not supported in this chat.");
                             sendTipResult(false, SpixiLocalization._SL("chat-modal-tip-error-body"));
@@ -5224,7 +5224,7 @@ namespace SPIXI
                      * ⚠ THIS FILE MIXES BOTH FORMS. `:1810` and `:1831` guard; four sites did
                      * not. All four are repaired in this batch. Count the surfaces. */
                     FriendMessage? req_msg = friend.getMessages(selectedChannel)?.Find(x => x.id != null && x.id.SequenceEqual(msg_id));
-                    if (req_msg == null || req_msg.senderAddress == null)
+                    if (req_msg == null || req_msg.senderAddress == null || CommunityGuard.isNoPerson(req_msg.senderAddress))
                     {
                         Logging.error("sendContactRequest: the source message was not found in this channel.");
                         return;
@@ -5293,7 +5293,7 @@ namespace SPIXI
                     // not turn into a remote delete of somebody else's message).
                     {
                         FriendMessage inv_msg = friend.getMessages(selectedChannel)?.Find(x => x.id != null && x.id.SequenceEqual(msg_id));
-                        if (inv_msg != null && inv_msg.type == FriendMessageType.appSession && inv_msg.localSender && !friend.bot)
+                        if (inv_msg != null && inv_msg.type == FriendMessageType.appSession && inv_msg.localSender && !CommunityGuard.isOpenRoom(friend))
                         {
                             sendSilentMsgDelete(friend, msg_id, selectedChannel);   // ★ A10 (#1128)
                             Utils.sendUiCommand(this, "cancelInviteResult", Crypto.hashToString(msg_id), "ok");
@@ -5397,7 +5397,7 @@ namespace SPIXI
         private static void sendSilentMsgDelete(Friend friend, byte[] msg_id, int channel)
         {
             SpixiMessage spixi_message = new SpixiMessage(SpixiMessageCode.msgDelete, msg_id, channel);
-            StreamProcessor.sendSpixiMessage(friend, spixi_message, null, null, true, true, false, false);
+            if (!CommunityGuard.isCommunity(friend)) StreamProcessor.sendSpixiMessage(friend, spixi_message, null, null, true, true, false, false);
         }
 
         /* ★ S9 (Damir, A3 fix r1): SILENT REACTIONS. Core's sendReaction sends with send_push_notification TRUE
@@ -5409,7 +5409,7 @@ namespace SPIXI
         private static void sendSilentReaction(Friend friend, byte[] msg_id, string reaction, int channel)
         {
             SpixiMessage spixi_message = new SpixiMessage(SpixiMessageCode.msgReaction, new ReactionMessage(msg_id, reaction).getBytes(), channel);
-            StreamProcessor.sendSpixiMessage(friend, spixi_message, null, null, true, true, false, false);
+            if (!CommunityGuard.isCommunity(friend)) StreamProcessor.sendSpixiMessage(friend, spixi_message, null, null, true, true, false, false);
         }
 
         private void onEntryCompleted(object sender, EventArgs e)
@@ -5763,7 +5763,7 @@ namespace SPIXI
                     }
                     P1Perf.line("chat load last-in-window=" + (inWindow ? "1" : "0") + " type=" + (int)last.type + " local=" + (last.localSender ? "1" : "0"));
                 }
-                int at = CoreMessageWriter.healLast(messages, last, friend.metaData.lastMessageChannel, readChannel, friend.bot);   // ★ 7b #46 r1 (C09): bot → ChatHeal.eligible
+                int at = CoreMessageWriter.healLast(messages, last, friend.metaData.lastMessageChannel, readChannel, CommunityGuard.isOpenRoom(friend));   // ★ 7b #46 r1 (C09): bot → ChatHeal.eligible
                 if (at >= 0)
                 {
                     CoreMessageWriter.arrivals.markDirty(arrivalKey, readChannel);
@@ -5779,7 +5779,7 @@ namespace SPIXI
 
         public void loadMessages()
         {
-            applyPendingJumpWindow(false);   // ★ #1106
+            if (loadsInTheGate()) { return; } applyPendingJumpWindow(false);   // ★ #1106
             bool prepend = takePrepend();    // ★ #1166 B2: answered as a prepend (onLoadMore / a widening jump on an open chat) — see HistoryAnchor
             int want = (int)messagesToShow;
             OlderJob? olderJob = takeOlderJob();   // ★ histcs: a load-more of loadMoreIn bound to THIS thread (else null)
@@ -5818,7 +5818,7 @@ namespace SPIXI
                 {
                     window++;   // D-18 (#354): exactly 100 returns Core's STALE cache instead of reading storage
                 }
-                messages = friend.getMessages(readChannel, window);
+                messages = friend.getMessages(readChannel, roomWindow(window));
                 readPasses++;   // ★ photo1a PO-0
                 if (messages == null || messages.Count == 0)
                 {
@@ -6011,7 +6011,7 @@ namespace SPIXI
                      * silently dropped that row's reactions, which the per-row transport delivered (r12). */
                     try
                     {
-                        insertMessage(message, selectedChannel, batch);
+                        insertMessage(message, CommunityGuard.isCommunity(friend) ? readChannel : selectedChannel, batch);
                         lastLoadPushed++;
                     }catch(Exception e)
                     {
@@ -6394,7 +6394,7 @@ namespace SPIXI
             // ★ #613: a bot room's nick->address reverse resolve must not fail closed —
             // that is what left a public channel's senders unnamed and unactionable.
             if (friend.metaData == null || friend.metaData.botInfo == null
-                || Utils.hidesParticipants(friend))
+                || Utils.hidesParticipants(friend) || CommunityGuard.isCommunity(friend))
             {
                 return null;
             }
@@ -7308,7 +7308,7 @@ namespace SPIXI
 
                 // ★ S8 (#1234): read receipts OFF → no msgRead (1:1 and groups); never for the added-to-group line {7} (#1231)
                 // ★ photo1a PO-5 (#46 r1 C-open MINOR-3): read LIVE per row, never once per load — it gates a network send (msgRead)
-                if (PrivacyRules.sendsReadReceipt(SPrivacyPrefs.readReceipts, friend.bot, UnreadRule.isAddedToGroupLineId(message.id) || SystemLineRules.isOpenFailNoticeId(message.id)))
+                if (PrivacyRules.sendsReadReceipt(SPrivacyPrefs.readReceipts, CommunityGuard.isOpenRoom(friend), UnreadRule.isAddedToGroupLineId(message.id) || SystemLineRules.isOpenFailNoticeId(message.id)))
                 {
                     // Send read confirmation
                     SpixiMessage msg_read = new SpixiMessage(SpixiMessageCode.msgRead, message.id, selectedChannel);
@@ -9053,7 +9053,7 @@ namespace SPIXI
          *  closed while the room info is missing). The record and send verbs re-check it. */
         public static bool voiceCapFor(Friend? f)
         {
-            return f != null && !f.bot && f.state == FriendState.Approved
+            return f != null && !CommunityGuard.isOpenRoom(f) && f.state == FriendState.Approved
                 && (f.type == FriendType.Normal || (f.type == FriendType.Group && !Utils.hidesParticipants(f)));
         }
 
@@ -9133,7 +9133,7 @@ namespace SPIXI
             edited = "";
             quoteName = "";
             quoteText = "";
-            return VoiceCodec.rendersAsVoice(friend.bot) ? durMs.ToString(System.Globalization.CultureInfo.InvariantCulture) : "";
+            return VoiceCodec.rendersAsVoice(CommunityGuard.isOpenRoom(friend)) ? durMs.ToString(System.Globalization.CultureInfo.InvariantCulture) : "";
         }
 
         /* ★ S9 A3 8-FACE (#1243 (4), #1247; 🟡 NEW push args, no new verb) — THE PLAYED FLAG.
@@ -9194,7 +9194,7 @@ namespace SPIXI
          *  size — 0 — counts; the demux re-checks the real size) and not a bot room. */
         private bool isVoiceFileRow(FriendMessage message, string name)
         {
-            if (message.type != FriendMessageType.fileHeader || !VoiceCodec.isVoiceFileName(name) || !VoiceCodec.rendersAsVoice(friend.bot))
+            if (message.type != FriendMessageType.fileHeader || !VoiceCodec.isVoiceFileName(name) || !VoiceCodec.rendersAsVoice(CommunityGuard.isOpenRoom(friend)))
             {
                 return false;
             }
@@ -9364,7 +9364,7 @@ namespace SPIXI
                 string? payload = VoiceCodec.encodeInline(packets);
                 string? inlineText = payload != null ? VoiceCodec.humanLine(durMs) + "\n" + payload : null;
                 bool peerSupportsVoice = SpixiProtocols.supports(friend.supportedProtocols, SpixiProtocols.VoiceId);
-                VoiceCodec.Route route = VoiceCodec.chooseRoute(friend.type == FriendType.Normal, friend.bot,
+                VoiceCodec.Route route = VoiceCodec.chooseRoute(friend.type == FriendType.Normal, CommunityGuard.isOpenRoom(friend),
                     friend.approved && friend.state == FriendState.Approved, peerSupportsVoice,
                     inlineText != null ? inlineText.Length : 0, CoreConfig.maxChatMessageSize);
                 bool sent = route == VoiceCodec.Route.Inline && inlineText != null
@@ -9406,7 +9406,7 @@ namespace SPIXI
          *  `stored` turns true the moment Core holds the message. */
         private bool sendVoiceInline(string text, ref bool stored)
         {
-            SpixiMessage spixi_message = new SpixiMessage(SpixiMessageCode.chat, Encoding.UTF8.GetBytes(text), selectedChannel);
+            if (CommunityGuard.isCommunity(friend)) { return false; } SpixiMessage spixi_message = new SpixiMessage(SpixiMessageCode.chat, Encoding.UTF8.GetBytes(text), selectedChannel);
             byte[] spixi_msg_bytes = spixi_message.getBytes();
             FriendMessage? friend_message = Node.addMessageWithType(null, FriendMessageType.standard, friend.walletAddress, selectedChannel, text, true, null, 0, true, true, spixi_msg_bytes.Length);
             if (friend_message == null)
@@ -9432,7 +9432,7 @@ namespace SPIXI
          *  deletes the .ogg again (and its stream); once the transfer holds the stream, the file stays (it serves the peer). */
         private bool sendVoiceFile(List<byte[]> packets, ref bool stored)
         {
-            if (friend.bot || Utils.hidesParticipants(friend))
+            if (CommunityGuard.isOpenRoom(friend) || Utils.hidesParticipants(friend))
             {
                 Logging.warn("Voice: send refused (no file in this chat)");
                 return false;
@@ -9565,7 +9565,7 @@ namespace SPIXI
                 byte[]? id = parseMessageIdHex(idHex);
                 int channel = selectedChannel;
                 FriendMessage? fm = id != null ? findChannelMessage(channel, id) : null;
-                if (fm == null || fm.id == null || !VoiceCodec.rendersAsVoice(friend.bot))
+                if (fm == null || fm.id == null || !VoiceCodec.rendersAsVoice(CommunityGuard.isOpenRoom(friend)))
                 {
                     Logging.warn("ixian:voiceplay: no voice row holds the id");
                     pushVoiceState(idHex, "error", 0, 0);   // #46 r2 NIT (§7 never silent): the id passed the hex grammar above
@@ -10517,7 +10517,7 @@ namespace SPIXI
                     int groupMemberCount = 0;
                     if (friend.users != null && friend.users.contacts != null)
                     {
-                        groupMemberCount = friend.users.contacts.Count;
+                        groupMemberCount = CommunityRooms.shownCount(friend);
                     }
                     string groupCountText = memberCountText(groupMemberCount);
                     if (groupCountText != lastGroupCountPushed)

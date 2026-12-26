@@ -262,6 +262,17 @@ namespace SPIXI
             }
         }
 
+        /** A group is no payee: its pages refuse, with the answer that the sheet waits for. */
+        public static bool refusesGroup(SpixiContentPage page, Friend friend)
+        {
+            if (friend.type != FriendType.Group)
+            {
+                return false;
+            }
+            Utils.sendUiCommand(page, "signSendResult", "fail", SpixiLocalization._SL("global-invalid-address-text"));
+            return true;
+        }
+
         /// <summary>
         /// W5 — `ixian:signSend:&lt;addr&gt;:&lt;amount&gt;` → native confirm (+ auth) → sign +
         /// broadcast → `signSendResult(status, info)`. status: ok | cancel | fail.
@@ -298,6 +309,11 @@ namespace SPIXI
                     Utils.sendUiCommand(page, "signSendResult", "fail", SpixiLocalization._SL("global-invalid-address-text"));
                     return;
                 }
+                if (CommunityGuard.paysGroup(new ExtendedAddress(addr)))   // a group is no payee, not as the payment and not as the routing address
+                {
+                    Utils.sendUiCommand(page, "signSendResult", "fail", SpixiLocalization._SL("global-invalid-address-text"));
+                    return;
+                }
                 IxiNumber amount = parseAmount(amountStr);
                 if (amount <= (long)0)
                 {
@@ -327,6 +343,11 @@ namespace SPIXI
                         Utils.sendUiCommand(page, "signSendResult", "fail", SpixiLocalization._SL("global-invalid-address-text"));
                         return;
                     }
+                }
+                if (CommunityGuard.paysGroup(to))   // the same for the resolved address
+                {
+                    Utils.sendUiCommand(page, "signSendResult", "fail", SpixiLocalization._SL("global-invalid-address-text"));
+                    return;
                 }
 
                 IxiNumber fee = Node.calculateTransactionFee(IxianHandler.primaryWalletAddress, to, amount);

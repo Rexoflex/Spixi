@@ -7693,7 +7693,7 @@ namespace SPIXI
                 return;
             }
             // #334 AND-17(a): heal pendingDeletion, surface already-exists.
-            Friend existing = FriendList.getFriend(address);
+            if (CommunityGuard.isNoPerson(address)) { return; } Friend existing = FriendList.getFriend(address);
             if (existing != null && existing.pendingDeletion)
             {
                 FriendList.removeFriend(existing);

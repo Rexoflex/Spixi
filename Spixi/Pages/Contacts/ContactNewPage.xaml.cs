@@ -217,7 +217,7 @@ namespace SPIXI
                 return AddContactOutcome.InvalidAddress;
             }
 
-            Address recipient_address = ext_recipient_address.RoutingAddress;
+            Address recipient_address = ext_recipient_address.RoutingAddress; if (CommunityGuard.isNoPerson(recipient_address)) { return AddContactOutcome.InvalidAddress; }
             if (recipient_address.SequenceEqual(IxianHandler.getWalletStorage().getPrimaryAddress()))
             {
                 return AddContactOutcome.SelfAddress;

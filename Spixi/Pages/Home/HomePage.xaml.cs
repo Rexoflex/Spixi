@@ -1220,7 +1220,7 @@ namespace SPIXI
                         try { addresses.Add(new ExtendedAddress(a)); }
                         catch (Exception ex) { Logging.error("creategroup: bad address: " + ex.GetType().Name); }   // sweep G-3: no ex — the ctor formats the base58 into its message
                     }
-                    if (addresses.Count > 1)
+                    if (addresses.Count > 1 && !addresses.Exists(x => CommunityGuard.isNoPerson(x.PaymentAddress) || CommunityGuard.isNoPerson(x.RoutingAddress)))
                     {
                         HandlePickSucceeded(this, addresses, groupName, blindMode, false);   // in-shell: nothing to pop
                     }
@@ -1449,7 +1449,7 @@ namespace SPIXI
                             {
                                 mf.metaData.botInfo.sendNotification = !mute;
                                 mf.saveMetaData();
-                                StreamProcessor.sendBotAction(mf, SpixiBotActionCode.enableNotifications, new byte[1] { (byte)(mute ? 0 : 1) }, 0, true);
+                                if (!CommunityGuard.isCommunity(mf)) StreamProcessor.sendBotAction(mf, SpixiBotActionCode.enableNotifications, new byte[1] { (byte)(mute ? 0 : 1) }, 0, true);
                             }
                             else
                             {
@@ -3603,7 +3603,7 @@ namespace SPIXI
              * (VoiceCodec.tryPeekInline: the shape + bounds, no decode) reads "🎤 Voice message (0:12)" in the receiver's
              * language — not in a bot room (§7: the row there shows the plain first line, so the list keeps today's
              * excerpt). A voice FILE: the fileHeader branch below. */
-            if (lastmsg.type == FriendMessageType.standard && VoiceCodec.rendersAsVoice(friend.bot)   // ★ #46 r1 §7: a bot room → today's excerpt
+            if (lastmsg.type == FriendMessageType.standard && VoiceCodec.rendersAsVoice(CommunityGuard.isOpenRoom(friend))   // ★ #46 r1 §7: a bot room → today's excerpt
                 && VoiceCodec.tryPeekInline(lastmsg.message, out int voiceMs))
             {
                 excerpt = "🎤 " + VoiceCodec.lengthLabel(SpixiLocalization._SL("chat-voice-message-length"), voiceMs);   // ★ #46 r2: the localized template (cn / ja full-width)
@@ -3693,7 +3693,7 @@ namespace SPIXI
                     excerptKind = "file";
                     /* ★ #1208: a voice FILE (the name rule + the size cap, as the chat row's V3) → "🎤 Voice message";
                      * kind "text" (the mic glyph is in the text — no paperclip beside it). */
-                    if (VoiceCodec.rendersAsVoice(friend.bot)   // ★ #46 r1 §7: a bot room → today's "File"
+                    if (VoiceCodec.rendersAsVoice(CommunityGuard.isOpenRoom(friend))   // ★ #46 r1 §7: a bot room → today's "File"
                         && SharedItems.parseFileHeader(lastmsg.message, out string voiceName, out ulong voiceSize)
                         && VoiceCodec.isVoiceFileName(voiceName)
                         && ((voiceSize != 0 ? voiceSize : lastmsg.fileSize) <= (ulong)VoiceCodec.MaxOggBytes))   // 0 = unknown → voice
@@ -6560,7 +6560,7 @@ namespace SPIXI
                     Logging.error("startappwith: bad address: " + ex.GetType().Name);   // sweep G-3: no ex — the ctor formats the base58 into its message
                 }
             }
-            if (targets.Count < 1)
+            if (targets.Count < 1 || CommunityGuard.isCommunity(targets[0]))
             {
                 Logging.error("startappwith: no known target.");
                 return;
@@ -6676,7 +6676,7 @@ namespace SPIXI
             try
             {
                 Friend friend = FriendList.getFriend(new Address(address));
-                if (friend == null)
+                if (friend == null || CommunityGuard.isCommunity(friend))
                 {
                     return;
                 }

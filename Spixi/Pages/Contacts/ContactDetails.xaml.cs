@@ -260,7 +260,7 @@ namespace SPIXI
                 // this one did not. THIS is the live surface (#249 routes all group and bot
                 // info here), so a public bot channel's whole roster rendered as [Unknown].
                 bool blind = Utils.hidesParticipants(friend);
-                bool amAdmin = friend.metaData.botInfo != null && friend.metaData.botInfo.admin;
+                bool amAdmin = friend.metaData.botInfo != null && friend.metaData.botInfo.admin && !CommunityGuard.isCommunity(friend);
                 bool notifications = friend.metaData.botInfo == null || friend.metaData.botInfo.sendNotification;
                 /* Owner address: identity-revealing → NEVER sent for a blind group.
                  *
@@ -274,7 +274,7 @@ namespace SPIXI
                  * #613 the read here was the raw flag, so a FLAGGED bot room suppressed
                  * the owner and afterwards pushed one.
                  * Same predicate as SingleChatPage:726, verbatim. */
-                bool blindGroup = friend.type != FriendType.Group || blind;
+                bool blindGroup = friend.type != FriendType.Group || blind || CommunityGuard.isCommunity(friend);   // the first user of a room is no owner
                 string owner = "";
                 if (!blindGroup)
                 {
@@ -291,7 +291,7 @@ namespace SPIXI
                 // the 500-cap eviction reshuffles it) — a bot-room member could read a
                 // false "You are the owner". A private group's roster is small and
                 // creator-first, so the claim is reliable exactly where N48 aims.
-                if (friend.type == FriendType.Group)
+                if (friend.type == FriendType.Group && !CommunityGuard.isCommunity(friend))
                 {
                     try
                     {
@@ -302,7 +302,7 @@ namespace SPIXI
                     catch { }
                 }
                 Utils.sendUiCommand(this, "setGroupInfo",
-                    friend.users.contacts.Count.ToString(),
+                    CommunityRooms.shownCount(friend).ToString(),
                     blind ? "1" : "0",
                     amAdmin ? "1" : "0",
                     notifications ? "1" : "0",
@@ -440,7 +440,7 @@ namespace SPIXI
             // race the old foreach had. A Core-side fix (write outside the lock) = BE.
             lock (contacts)
             {
-                foreach (var contact in contacts)
+                foreach (var contact in CommunityRooms.shown(friend))
                 {
                     entries.Add(contact);
                 }
@@ -856,7 +856,7 @@ namespace SPIXI
              * ★ SECURITY.md is unchanged: the WebView still composes INTENT only. */
             else if (current_url.StartsWith("ixian:signSend:", StringComparison.Ordinal))
             {
-                SPayments.handleSignSend(this, current_url.Substring("ixian:signSend:".Length), friend.walletAddress);   // ★ review MINOR-4: this surface is peer-locked
+                if (!SPayments.refusesGroup(this, friend)) SPayments.handleSignSend(this, current_url.Substring("ixian:signSend:".Length), friend.walletAddress);   // ★ review MINOR-4: this surface is peer-locked
             }
             else if (current_url.StartsWith("ixian:feeQuery:", StringComparison.Ordinal))
             {
@@ -948,7 +948,7 @@ namespace SPIXI
                 {
                     friend.metaData.botInfo.sendNotification = true;
                     friend.saveMetaData();
-                    StreamProcessor.sendBotAction(friend, SpixiBotActionCode.enableNotifications, new byte[1] { 1 }, 0, true);
+                    if (!CommunityGuard.isCommunity(friend)) StreamProcessor.sendBotAction(friend, SpixiBotActionCode.enableNotifications, new byte[1] { 1 }, 0, true);
                 }
                 else
                 {
@@ -970,7 +970,7 @@ namespace SPIXI
                 {
                     friend.metaData.botInfo.sendNotification = false;
                     friend.saveMetaData();
-                    StreamProcessor.sendBotAction(friend, SpixiBotActionCode.enableNotifications, new byte[1] { 0 }, 0, true);
+                    if (!CommunityGuard.isCommunity(friend)) StreamProcessor.sendBotAction(friend, SpixiBotActionCode.enableNotifications, new byte[1] { 0 }, 0, true);
                 }
                 else
                 {
@@ -988,7 +988,7 @@ namespace SPIXI
                 // N26 (#366): the group-info member sheet's Add-contact — the SAME
                 // guarded path SingleChatPage uses (SpixiContentPage helper: self
                 // guard · pendingDeletion heal · exists alert · requestAddSent marker).
-                sendContactRequestGuarded(current_url.Substring("ixian:sendContactRequest:".Length));
+                if (CommunityRooms.mayAdd(friend, current_url.Substring("ixian:sendContactRequest:".Length))) sendContactRequestGuarded(current_url.Substring("ixian:sendContactRequest:".Length));
             }
             else if (current_url.StartsWith("ixian:kick:"))
             {
@@ -1170,7 +1170,7 @@ namespace SPIXI
             // #248: admin kick/ban — mirrors SingleChatPage.onKickUser/onBanUser.
             // Loop fix A-4: the payload rides the WebView URL — parse defensively
             // (a malformed/masked address must never throw in onNavigating).
-            string str_address = verbArg;
+            string str_address = verbArg; if (CommunityGuard.isCommunity(friend)) { return; }
             try
             {
                 StreamProcessor.sendBotAction(friend, SpixiBotActionCode.kickUser, new Address(str_address).addressWithChecksum, 0, true);
@@ -1188,7 +1188,7 @@ namespace SPIXI
         /* ★ Session Safety (S-5, P35): the ixian:ban body, moved out of onNavigating unchanged (the payload is the verb tail). */
         private void banNow(string verbArg)
         {
-            string str_address = verbArg;
+            string str_address = verbArg; if (CommunityGuard.isCommunity(friend)) { return; }
             try
             {
                 StreamProcessor.sendBotAction(friend, SpixiBotActionCode.banUser, new Address(str_address).addressWithChecksum, 0, true);
@@ -1236,7 +1236,7 @@ namespace SPIXI
          *  member by their declared nick, else the PARSED address. A Cancel re-sends the roster (R2 MINOR-1: the member sheet
          *  removed the row when it sent the verb). */
         private void confirmMember(SafetyRules.ConfirmVerb verb, string strAddress, Action act)
-        {
+        { if (CommunityGuard.isCommunity(friend)) { return; }
             Address a;
             try
             {
@@ -1313,7 +1313,7 @@ namespace SPIXI
          * shell holds, and a slow older scan cannot put the deleted history's items back after the re-scan. */
         private void pushSharedItems()
         {
-            if (!friend.bot)
+            if (!CommunityGuard.isOpenRoom(friend))
             {
                 Friend scanned = friend;
                 ContactDetails page = this;
@@ -1411,7 +1411,7 @@ namespace SPIXI
          *  getOwner() is not reliable), raw addresses, never thrown. */
         private bool amGroupOwner()
         {
-            if (friend == null || friend.type != FriendType.Group)
+            if (friend == null || friend.type != FriendType.Group || CommunityGuard.isCommunity(friend))
             {
                 return false;
             }

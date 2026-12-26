@@ -72,10 +72,10 @@ Rework of the Spixi MAUI app's WebView frontend: 29 HTML pages → 9 flow shells
 - Strings via a per-shell `window.SL` dictionary; config via `window.SPIXI_ENV` (ARCHITECTURE.md §7).
 
 ## Where we are now (≤ 10 bullets of ≤ 200 characters; replace, never append; old text → `docs/status-log.md`)
-- Base: `redesign/frontend` @ `94209ed3` (pull request 55): smoke 8415 · CSH 1339 · app C# code lines 65,833 · switches 67.
-- Walk owed, not merged: `work/ag1` (`docs/contract-ag1.md`), `work/revfix1`.
+- Base: `redesign/frontend` @ `7fca0591` (57): smoke 8467 · CSH 1351 · C# code lines 65,973 · switches 68.
+- Walk owed: `ag1` (57). Not merged: `work/revfix1`, `work/commb1` (do NOT merge: `docs/contract-commb1.md`).
 - Merged: `toolsgate` (53), the art train with `fixb9` (54), `firstrow` (55). The new welcome and the format bar: no switch; I-WELCOME and I-FORMAT must pass before the launch (ruling 2754).
-- Apple, owed: the art train, `artbatch3`, `artbatch4`, `fixb9`, `firstrow`; `macfix2` (39 cards); older: status log, `docsb7`.
+- Apple, owed: the art train, `artbatch3`, `artbatch4`, `fixb9`, `firstrow`; `macfix2` (39 cards); older: the log.
 - ★ Size rule, every batch: `node scripts/size-check.mjs --base origin/redesign/frontend --head HEAD` must PASS.
 - The Mac ships in v0.9.30 (#1464). Tab: after the launch.
 - Last (`docs/handoff-2026-12-…`): `23-toolsgate` (gate cards: first run owed) · `24-docsb7`.

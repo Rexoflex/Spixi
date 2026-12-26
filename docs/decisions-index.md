@@ -1206,3 +1206,15 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #2909 🟡 | The switch row only for a contact that says it is an agent, or for an agent chat; `on` needs the claim. |
 | #2910 🟡 | "Offline" after 150 s with no sighting, one constant with the green dot (was 300 s in #2904). |
 | #2911 🟡 | The look "Calm": pale own bubbles and a near white or near black canvas, on the default colours only. |
+
+### The ground of the community rooms (`commb1`, 2026-12-26, #3011–#3018, L453–L454, packet P166) — on `work/commb1` only, not to be merged yet
+| Row | Text |
+|---|---|
+| #3011 🟡 | The guards, the read-only places and the storage of a community room; no code path makes one yet; no switch; the branch stays apart. |
+| #3012 🟡 | The mark, the anchor, what is dropped and ignored for a local room. |
+| #3013 🟡 | `ixian:signSend:` to a group address is refused. |
+| #3014 🟡 | Read-only places; a community counts as a room of strangers. |
+| #3015 🟡 | One gate, one way in, a write with a look at the disk, the state after a read back. |
+| #3016 🟡 | Hooks in 13 files; with them out each one is the base; `Node.noticeMessage`. |
+| #3017 🟡 | The older pins read the files without the hooks; `pins-commb1/a-ground` holds them. |
+| #3018 🟡 | Open: a member who is also a contact, one text, the iPhone background, the time on a phone, the first compile. |

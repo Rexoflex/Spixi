@@ -1206,3 +1206,10 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #2909 🟡 | The switch row only for a contact that says it is an agent, or for an agent chat; `on` needs the claim. |
 | #2910 🟡 | "Offline" after 150 s with no sighting, one constant with the green dot (was 300 s in #2904). |
 | #2911 🟡 | The look "Calm": pale own bubbles and a near white or near black canvas, on the default colours only. |
+
+### Agent chats, batch 3 (`ag2`, 2026-12-26, #2984, #2985, #2988)
+| Row | Text |
+|---|---|
+| #2984 🟡 | No "edited" on a received text of an agent chat. |
+| #2985 🟡 | A growing answer: the measures; the mend waits with the formatting. |
+| #2988 🟡 | The formatting stopped at the last review round; it is not in the branch. |

@@ -903,5 +903,7 @@ Built from Damir's rulings #1629, #1630, #1633, #1639 (WALK #1631) and #1614; le
   Baselines on the branch: `smoke test CLEAN — 8467 pass` (8465 + 2) · CSH `pass=1351 fail=0` · app C# code lines 65,973 (+140 from the base) · switches 68 · the MSBuild harness, fake and real: every scenario held. Review: three rounds, CLEAN. NEXT SESSION: by Mission Control.
 - **2026-12-26 · Agent chats, batch 3: no "edited" on a growing answer; the formatting stopped** (MC `ag2`; `work/ag2` from `work/ag1` @ `e399cf0b`; #2984, #2985, #2988; rulings 2860, 2955, 3065). In an agent chat a received text never says "edited"; every other chat keeps the word. The formatting (item 2) was not clean at review round 4 (one MAJOR in the parser), so it is not in the branch.
   Baselines on the branch: SMOKELINE · CSH `pass=1351 fail=0` · app C# code lines 65,973 (no C# change) · switches 68. Review: `docs/review-brief-ag2.md`. NEXT SESSION: by Mission Control.
-  The `CLAUDE.md` "Where we are now" line that this session replaced, word for word:
+  The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word:
+  > - Walk owed, not merged: `work/ag1` (`docs/contract-ag1.md`), `work/revfix1`.
+  > - Apple, owed: the art train, `artbatch3`, `artbatch4`, `fixb9`, `firstrow`; `macfix2` (39 cards); older: status log, `docsb7`.
   > - Last (`docs/handoff-2026-12-…`): `23-toolsgate` (gate cards: first run owed) · `24-docsb7`.

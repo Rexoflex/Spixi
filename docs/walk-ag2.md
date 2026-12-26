@@ -2,7 +2,7 @@
 
 The same cards are the page "Spixi walk — ag2" (PAGELINK; one card per row, numbered steps, a Copy button per command, Pass / Fail / N/A, a note, "Copy results"). The page is made from this file.
 
-The branch is **`work/ag2`**. It holds everything of `work/ag1`, so one build is enough for both. New: in an agent chat an answer that grows shows no "edited". Every other chat stays as it is. **The formatting (titles, lists, tables, code) is not in this build.** Both builds are new.
+The branch is **`work/ag2`**. It holds everything of `work/ag1`, so one build is enough for both. New: in an agent chat an answer that grows shows no "edited". Every other chat stays as it is. **The new formatting (titles, lists, tables) is not in this build:** the signs # and | stand there as text, as today. Both builds are new.
 
 The cards X-BUILD to X-PHONE are the six open cards of `ag1`: X-BUILD with the branch of this build, the other five word for word, with one line more that names the build. A Pass here also counts for `ag1`. The cards E-… are new.
 
@@ -143,9 +143,9 @@ Result: Pass / Fail / N/A · note:
 
 1. Open the chat of the agent at its end; it is an agent chat (its chat info: **Show as agent chat** is on). In window 2 run this line. The first time it asks for the last 6 characters of Account › My address in Spixi on Windows. The answer grows for about 25 seconds. Do nothing in Spixi.
    ```
-   cp /mnt/c/Users/*/Claude/Projects/"Spixi Rework Of Frontend"/Spixi/scripts/device/agentfmt.py ~/ && python3 ~/agentfmt.py grow win
+   cp /mnt/c/Users/*/Claude/Projects/"Spixi Rework Of Frontend"/Spixi/scripts/device/agentgrow.py ~/ && python3 ~/agentgrow.py win
    ```
-   You should see: One answer grows and the chat stays at its end. At the end the line says **SENT grow to win** and the answer ends with **The end.** The signs #, | and ``` stand there as text: that is right in this build.
+   You should see: One answer of 23 lines grows and the chat stays at its end. At the end window 2 says **SENT the answer to win** and the answer ends with **The end.**
 2. Look at the time below this answer, during the growing and after it.
    You should see: Only the time. The word "edited" is not there.
 
@@ -170,7 +170,7 @@ Result: Pass / Fail / N/A · note:
 
 1. Open the chat of the agent on the phone; it is an agent chat. In window 2 run this line. The first time it asks for the last 6 characters of Account › My address on the phone.
    ```
-   cp /mnt/c/Users/*/Claude/Projects/"Spixi Rework Of Frontend"/Spixi/scripts/device/agentfmt.py ~/ && python3 ~/agentfmt.py grow phone
+   cp /mnt/c/Users/*/Claude/Projects/"Spixi Rework Of Frontend"/Spixi/scripts/device/agentgrow.py ~/ && python3 ~/agentgrow.py phone
    ```
    You should see: The answer grows, the chat stays at its end, and no "edited" stands beside its time.
 

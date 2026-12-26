@@ -53,6 +53,6 @@
 	<ItemGroup>
 		<!-- #919 (Session AC): the SAME version the app pins (Spixi.csproj) — two SDK versions in one
 		     bundle is a build conflict; the pin holds them equal. -->
-		<PackageReference Include="OneSignalSDK.DotNet" Version="6.1.9" />
+		<PackageReference Include="OneSignalSDK.DotNet" Version="6.2.5" />
 	</ItemGroup>
 </Project>

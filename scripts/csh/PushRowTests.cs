@@ -187,7 +187,7 @@ public class PushRowTests
     {
         int i = Array.FindIndex(SwitchRowRules.Rows, r => r.Name == "pushrow");
         Assert.AreEqual(10, i, "pushrow is the eleventh row");
-        Assert.AreEqual(SwitchRowRules.Rows.Length - 2, i, "…and the last but one (agentlook follows)");
+        Assert.AreEqual(SwitchRowRules.Rows.Length - 3, i, "…and the last but two (agentlook and agentformat follow)");
         Assert.AreEqual(PushRowFlags.OnKey, SwitchRowRules.Rows[i].Key, "its key is flagPushRow");
         Assert.AreEqual("openfail", SwitchRowRules.Rows[i - 1].Name, "right after openfail");
         Assert.IsTrue(SwitchRowRules.devSwitchVerb("ixian:devflash:pushrow:1", out string key, out string tail) && key == "flagPushRow" && tail == "1", "pushrow:1 → flagPushRow, tail 1");

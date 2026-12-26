@@ -56,10 +56,10 @@ export default async function (h) {
   const F = (o) => Object.entries(o).filter(([, v]) => v !== true).map(([k]) => k);
   const T = '★ devrows';
   const NAMES = ['mediaautoword', 'mediasettings', 'mediaresend', 'memcollect', 'cachetrim', 'invskipblock', 'unobservedlimit', 'netpause',
-    'addagain', 'openfail', 'pushrow', 'agentlook']; // renewkeys re-base: the ninth row ("addagain", AddAgainFlags.OnKey); honesttick re-base: the tenth ("openfail", OpenFailFlags.OnKey) is appended; train7 re-base: the eleventh ("pushrow", PushRowFlags.OnKey) of fixb7 is appended last; rule unchanged
+    'addagain', 'openfail', 'pushrow', 'agentlook', 'agentformat']; // renewkeys re-base: the ninth row ("addagain", AddAgainFlags.OnKey); honesttick re-base: the tenth ("openfail", OpenFailFlags.OnKey) is appended; train7 re-base: the eleventh ("pushrow", PushRowFlags.OnKey) of fixb7 is appended last; rule unchanged
   const KEYS = ['MediaAutoFlags.AutoWordKey', 'MediaWordFlags.SettingsWordKey', 'MediaWordFlags.ResendKey', 'MemoryFlags.MemCollectKey',
     'MemoryFlags.CacheTrimKey', 'MemoryFlags.InvSkipBlockKey', 'UnobservedFlags.RateLimitKey', 'NetPauseFlags.PauseKey',
-    'AddAgainFlags.OnKey', 'OpenFailFlags.OnKey', 'PushRowFlags.OnKey', 'AgentLookFlags.OnKey']; // renewkeys re-base: the ninth key; honesttick re-base: the tenth; train7 re-base: the eleventh
+    'AddAgainFlags.OnKey', 'OpenFailFlags.OnKey', 'PushRowFlags.OnKey', 'AgentLookFlags.OnKey', 'AgentFormatFlags.OnKey']; // renewkeys re-base: the ninth key; honesttick re-base: the tenth; train7 re-base: the eleventh
   const VERBS = NAMES.flatMap((n) => ['ixian:devflash:' + n + ':0', 'ixian:devflash:' + n + ':1']);
 
   const DP = rd('Spixi/Pages/Dev/DevPage.Dev.cs');
@@ -128,7 +128,7 @@ export default async function (h) {
   const c5 = {
     pure: RU.length > 0 && !/using Microsoft\.Maui|using IXICore|Preferences\.|Logging\./.test(RU),
     names: JSON.stringify(pairs.map((p) => p[0])) === JSON.stringify(NAMES),
-    keys: JSON.stringify(pairs.map((p) => p[1])) === JSON.stringify(KEYS) && !!rowsM && count(rowsM[1], '("') === 12, // renewkeys re-base: nine pairs; honesttick re-base: ten; train7 re-base: eleven
+    keys: JSON.stringify(pairs.map((p) => p[1])) === JSON.stringify(KEYS) && !!rowsM && count(rowsM[1], '("') === 13, // renewkeys re-base: nine pairs; honesttick re-base: ten; train7 re-base: eleven
     csh: /<Compile Include="\.\.\/\.\.\/Spixi\/Utils\/SwitchRowRules\.cs" \/>/.test(CSH),
     tests: existsSync(join(root, 'scripts/csh/SwitchRowTests.cs')) && /\[TestClass\]\s*public class SwitchRowTests/.test(raw('scripts/csh/SwitchRowTests.cs')),
   };

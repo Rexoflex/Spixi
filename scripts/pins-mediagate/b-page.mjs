@@ -105,6 +105,7 @@ export default async function (h) {
   /* train7 re-base: after OpenFailFlags exactly the class PushRowFlags of fixb7 (pins-fixb7/c-cs, csh PushRowTests), then the namespace's brace; rule unchanged. */
   const pushRowBlock = bodyOf(FLAGS, 'public static class PushRowFlags');   // re-based: the tenth Developer row pushrow (fixb7, ruling 2405); rule unchanged: the PushRowFlags class follows AddAgainFlags
   const agentBlock = bodyOf(FLAGS, 'public static class AgentLookFlags');   // the class after PushRowFlags (csh AgentChatTests)
+  const formatBlock = bodyOf(FLAGS, 'public static class AgentFormatFlags');   // the class after AgentLookFlags (csh AgentChatTests)
   /* merge train 5: both re-bases together — after MediaWordFlags exactly the class UnobservedFlags (idlefix), then exactly
      the class NetPauseFlags (bgpause), then the namespace's brace; nothing else; rule unchanged. */
   const b3 = {
@@ -117,11 +118,11 @@ export default async function (h) {
     line: norm(exprOf(block, 'public static string flagsLine(int b)')) === '=> "[FLAGS] mediagate autoword=" + (b & 1);',
     noPush: !/sendUiCommand|sendBuiltCommand|executeUiCommand/.test(block),
     last: at > 0 && block.length > 0 && wordBlock.length > 0
-      && unobsBlock.length > 0 && netBlock.length > 0 && againBlock.length > 0 && openFailBlock.length > 0 && pushRowBlock.length > 0 && agentBlock.length > 0
+      && unobsBlock.length > 0 && netBlock.length > 0 && againBlock.length > 0 && openFailBlock.length > 0 && pushRowBlock.length > 0 && agentBlock.length > 0 && formatBlock.length > 0
       && FLAGS.slice(FLAGS.indexOf(block, at) + block.length).replace(/\s+/g, '') === ('public static class MediaWordFlags' + wordBlock
-        + 'public static class UnobservedFlags' + unobsBlock + 'public static class NetPauseFlags' + netBlock + 'public static class AddAgainFlags' + againBlock + 'public static class OpenFailFlags' + openFailBlock + 'public static class PushRowFlags' + pushRowBlock + 'public static class AgentLookFlags' + agentBlock + '}').replace(/\s+/g, ''),
+        + 'public static class UnobservedFlags' + unobsBlock + 'public static class NetPauseFlags' + netBlock + 'public static class AddAgainFlags' + againBlock + 'public static class OpenFailFlags' + openFailBlock + 'public static class PushRowFlags' + pushRowBlock + 'public static class AgentLookFlags' + agentBlock + 'public static class AgentFormatFlags' + formatBlock + '}').replace(/\s+/g, ''),
   };
-  ok(F(b3).length === 0, T + ' b3 block: MediaAutoFlags — capWord is `!switchOn ? "" : loadPictures ? ",mediaAutoOn" : ",mediaAutoOff"`; the block reads devMode and its own key through S16PassRules.effectiveFlag, writes no preference and no file, logs ONE line (flagsLine: fixed words + one bit), pushes nothing, and only the MediaWordFlags class, then the UnobservedFlags class, then the NetPauseFlags class, then the AddAgainFlags class, then the OpenFailFlags class, then the PushRowFlags class, then the AgentLookFlags class follow it in the namespace — failing: ' + JSON.stringify(F(b3)));
+  ok(F(b3).length === 0, T + ' b3 block: MediaAutoFlags — capWord is `!switchOn ? "" : loadPictures ? ",mediaAutoOn" : ",mediaAutoOff"`; the block reads devMode and its own key through S16PassRules.effectiveFlag, writes no preference and no file, logs ONE line (flagsLine: fixed words + one bit), pushes nothing, and only the MediaWordFlags class, then the UnobservedFlags class, then the NetPauseFlags class, then the AddAgainFlags class, then the OpenFailFlags class, then the PushRowFlags class, then the AgentLookFlags class, then the AgentFormatFlags class follow it in the namespace — failing: ' + JSON.stringify(F(b3)));
 
   /* ── b4 · the harness ── */
   const proj = raw('scripts/csh/csh.csproj'), tests = raw('scripts/csh/MediaAutoTests.cs');

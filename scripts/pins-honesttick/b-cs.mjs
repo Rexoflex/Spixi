@@ -261,8 +261,8 @@ export default async function (h) {
     restIsBase: sfRest !== '' && count(sfRaw, INIT_LINE) === 1 && sha(sfRest.replace(INIT_LINE, '')) === BASE.flags,
     onReadByGlue: same(cs.filter((f) => /\bOpenFailFlags\s*\.\s*On\b(?!Key)/.test(code[f])).sort(), [OF_F]) && count(OF, /\bOpenFailFlags\s*\.\s*On\b(?!Key)/g) === 1,
     noWriter: cs.every((f) => !/\b(?:Set|Remove)\s*\([^;]*(?:OpenFailFlags\s*\.\s*OnKey|"flagOpenFail")/.test(code[f])),
-    rowsEnd: rowsText.endsWith('("addagain", AddAgainFlags.OnKey), ("openfail", OpenFailFlags.OnKey), ("pushrow", PushRowFlags.OnKey), ("agentlook", AgentLookFlags.OnKey)') && count(rowsText, '("openfail"') === 1,   // train7 re-base: the eleventh row pushrow of fixb7 follows; rule unchanged
-    tenRows: count(rowsText, /\("[a-z0-9]+", /g) === 12,   // train7 re-base: eleven pairs (the key name stays)
+    rowsEnd: rowsText.endsWith('("addagain", AddAgainFlags.OnKey), ("openfail", OpenFailFlags.OnKey), ("pushrow", PushRowFlags.OnKey), ("agentlook", AgentLookFlags.OnKey), ("agentformat", AgentFormatFlags.OnKey)') && count(rowsText, '("openfail"') === 1,   // train7 re-base: the eleventh row pushrow of fixb7 follows; rule unchanged
+    tenRows: count(rowsText, /\("[a-z0-9]+", /g) === 13,   // train7 re-base: eleven pairs (the key name stays)
     rowsRestIsBase: count(ruRaw, PAIR) === 1 && sha(agentBack(ruRaw).replace(PAIR, '')) === BASE.rows,
     rowAbsent: count(SF, 'public static int rowAbsent(string key) => key == PauseKey ? (NetPauseRules.DefaultOn ? 1 : 0) : key == PushRowFlags.OnKey ? (PushRowRules.DefaultOn ? 1 : 0) : 1;') === 1,   // train7 re-base: the fixb7 text (pins-fixb7/c-cs c2 holds it); this batch still changes no character of it, and it still gives 1 for flagOpenFail
   };

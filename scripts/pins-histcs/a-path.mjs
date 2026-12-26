@@ -134,6 +134,7 @@
  *       deleteMessage's lambda push name changed [a5, a7, a11, b4]; a `Task.Run(` in olderDrainLate [a4, a6, a11, b4]
  *   a10: a `[TestMethod]` taken off one test of HistcsTests.cs [a10 only]; `<Compile Remove="HistcsTests.cs" />` in csh.csproj [a10 only]
  */
+import { groundBack } from '../pins-commb1/undo.mjs';   // takes the hooks of the community rooms out (exact texts), so the base stays; pins-commb1/a-ground holds them
 import { createHash } from 'node:crypto';
 import { agentBack } from '../pins-ag1/undo.mjs';   // takes the agent chat's hooks out (exact texts), so the base hash stays; pins-ag1/a-cs holds them
 import { readFileSync as readBytes } from 'node:fs';   // the file as it is on disk
@@ -437,7 +438,7 @@ const TESTS = ['flags_keys_and_words', 'flags_absent_is_on', 'flags_stored_zero_
 
 export default async function (h) {
   const { ok, root, existsSync, join } = h;
-  const exact = (f) => (existsSync(join(root, f)) ? readBytes(join(root, f)) : Buffer.alloc(0));
+  const exact = (f) => (existsSync(join(root, f)) ? (f.endsWith('.cs') ? Buffer.from(groundBack(readBytes(join(root, f), 'utf8'))) : readBytes(join(root, f))) : Buffer.alloc(0));
   const text = (f) => exact(f).toString('utf8').replace(/^\uFEFF/, '');
   const F = (o) => Object.entries(o).filter(([, v]) => v !== true).map(([k]) => k);
   const idx = (s, needle, from = 0) => s.indexOf(needle, from);

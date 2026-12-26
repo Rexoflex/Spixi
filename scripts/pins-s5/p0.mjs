@@ -34,7 +34,8 @@ export default async function (h) {
     const iTrim = lm.indexOf('CoreMessageWriter.arrivals.trimSameSecondHead(messages, !exhausted, visibleSurplus);');
     const iAfter = lm.indexOf('CoreMessageWriter.arrivals.afterReread(arrivalKey, readChannel, messages, CoreMessageWriter.nowMs(), CoreMessageWriter.instance)');
     const iNull = lm.indexOf('if (messages == null\n');
-    const twoArg = all.filter((p) => /\.getMessages\([^()]*,[^()]*\)/.test(cs(p)));
+    /* Spixi/Community/ is left out here and in (4): the rows of a community room have a gate and a delete of their own (pins-commb1/a-ground g6, g7) */
+    const twoArg = all.filter((p) => !p.startsWith('Spixi/Community/') && /\.getMessages\([^()]*,[^()]*\)/.test(cs(p)));
     const r = {
       key: /string arrivalKey = friend\.walletAddress\.ToString\(\);\s*int readChannel = selectedChannel;/.test(lm),
       headRunFits: /headRun = CoreMessageWriter\.arrivals\.sameSecondHeadRun\(messages\);[\s\S]{0,900}?if \(exhausted \|\| \(visibleNow > want && \(headRun <= visibleNow - want \|\| window > 4 \* want\)\)\)\s*\{\s*break;\s*\}\s*window = visibleNow > want\s*\? window \+ headRun\s*: Math\.Max\(window \* 2, window \+ \(want \+ 1 - visibleNow\)\);/.test(lm),
@@ -77,7 +78,7 @@ export default async function (h) {
       }
       return out;
     });
-    const hist = all.flatMap((p) => {
+    const hist = all.filter((p) => !p.startsWith('Spixi/Community/')).flatMap((p) => {
       const t = cs(p); const out = []; let i = -1;
       while ((i = t.indexOf('.deleteHistory()', i + 1)) >= 0) {
         out.push(p + ':' + /CoreMessageWriter\.arrivals\.forgetAddress\(friend\.walletAddress\.ToString\(\)\);/.test(t.slice(i, i + 600)));

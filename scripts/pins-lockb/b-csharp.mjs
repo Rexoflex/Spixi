@@ -82,6 +82,7 @@
  * PLANNED BREAKS (#802; each ONE mutation in a COPY of the tree — `node scripts/pins-lockb/b-csharp-breaks.mjs` runs them all and prints the
  * red keys; the planned reds are in that file next to each mutation).
  */
+import { groundBack } from '../pins-commb1/undo.mjs';   // takes the hooks of the community rooms out (exact texts), so the base stays; pins-commb1/a-ground holds them
 import { createHash } from 'node:crypto';
 import { agentBack } from '../pins-ag1/undo.mjs';   // takes the agent chat's hooks out (exact texts), so the base hash stays; pins-ag1/a-cs holds them
 import { readFileSync as readBytes } from 'node:fs';   // the file as it is on disk (no CRLF normalisation; a BOM kept)
@@ -306,7 +307,7 @@ const KEY_STRINGS = ['flagLockHoldWhileDeferred', 'flagLockNoAlertNoCredential',
 
 export default async function (h) {
   const { ok, root, readdirSync, existsSync, join } = h;
-  const exact = (f) => (existsSync(join(root, f)) ? readBytes(join(root, f)) : Buffer.alloc(0));
+  const exact = (f) => (existsSync(join(root, f)) ? (f.endsWith('.cs') ? Buffer.from(groundBack(readBytes(join(root, f), 'utf8'))) : readBytes(join(root, f))) : Buffer.alloc(0));
   const text = (f) => exact(f).toString('utf8').replace(/^﻿/, '');
   const F = (o) => Object.entries(o).filter(([, v]) => v !== true).map(([k]) => k);
   const walk = (dir, keep, skipTop, out = [], top = true) => {

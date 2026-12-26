@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync as readFileSyncRaw, readdirSync, existsSync, statSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { stripXmlComments } from './lib/strip-xml-comments.mjs';
+import { stripXmlComments } from './lib/strip-xml-comments.mjs'; import { groundBack, hooked } from './pins-commb1/undo.mjs';   // the hooks of the community rooms: see readFileSync below
 /* CRLF NORMALIZATION ON READ (#340; handoff-2026-08-16 "the CRLF smoke brittleness").
  * On a Windows checkout three pins failed with no code change behind them — #148③,
  * #309b, #315. Reproduced deliberately: converting exactly those three source files to
@@ -21,7 +21,7 @@ import { stripXmlComments } from './lib/strip-xml-comments.mjs';
  * and every future bounded lookahead. Buffer reads (no encoding) pass through untouched. */
 const readFileSync = (p, enc) => {
   const v = readFileSyncRaw(p, enc);
-  return typeof v === 'string' ? v.replace(/\r\n/g, '\n') : v;
+  return typeof v !== 'string' ? v : hooked(p) ? groundBack(v.replace(/\r\n/g, '\n')) : v.replace(/\r\n/g, '\n');   // the C# files with a hook of the community rooms come WITHOUT it (exact texts, pins-commb1/undo.mjs), so every pin sees what every other chat runs; pins-commb1/a-ground reads the real text
 };
 
 const root = process.argv[2] || join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -30383,6 +30383,7 @@ console.log('★★ handover-gate fix batch — the security pins');
               else if (meth.body.includes('"wipeLocalState"')) v = 'wipeLocalState';
               else if (devFencedS(f, m.index)) v = 'dev-fenced';
               else if (!referencedS(meth.name)) v = 'unreachable';
+              else if (surface.has(meth.name)) v = 'HELPER';   // a deleter itself: its callers are walked above
               else if (!/\bvoid\b/.test(meth.head.split('(')[0])) {
                 v = 'HELPER';
                 if (!surface.has(meth.name)) { surface.add(meth.name); grew = true; }
@@ -42730,6 +42731,7 @@ for (const mod of ['a-format-bar', 'b-patterns', 'c-small']) await (await import
 for (const mod of ['a-welcome-drag', 'b-look', 'c-glass']) await (await import(new URL('./pins-artbatch3/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // artbatch3: a finger drag of the welcome writes on the moving layers and the text track only · the flat tonal button · the update card under 360 px · the quiet container glass and Chat info in it
 await (await import(new URL('./pins-artbatch4/a-final.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // artbatch4: the seven ruled sent colours in dark · Chat appearance: the bubble controls in the preview card, Canvas and Background in one card, the pinned column fits the window
 for (const mod of ['a-member-sheet', 'b-older-anchor']) await (await import(new URL('./pins-fixb9/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // fixb9: the sheet of a row without a relation takes it from the member list (a contact gets no request button) · the reader's row keeps its place when older messages load, with and without scroll anchoring in the engine
+await (await import(new URL('./pins-commb1/a-ground.mjs', import.meta.url))).default({ ok, root, stripCode, join });   // commb1: the hooks of the community rooms, every send and pay call with its reason, the read-only places, the money refusals, the callers of loadMessages; its breaks run in memory (source text, limits in its head)
 
 /* #334 — baseline-honest summary. A run whose failures are exactly the KNOWN set prints
  * BASELINE OK + exit 0. Any OTHER failure — or a known one ABSENT (a silent fix: update this

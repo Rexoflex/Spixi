@@ -71,6 +71,7 @@
  *       the region [b4]; an existing push name renamed [b4, + a7]
  */
 import { readFileSync as readBytes } from 'node:fs';   // the file as it is on disk
+import { groundBack } from '../pins-commb1/undo.mjs';   // takes the hooks of the community rooms out (exact texts), so the base stays; pins-commb1/a-ground holds them
 
 const count = (t, s) => t.split(s).length - 1;
 const norm = (x) => x.replace(/\s+/g, ' ').trim();
@@ -197,7 +198,7 @@ const argsAt = (code, bare, open) => {
 
 export default async function (h) {
   const { ok, root, readdirSync, existsSync, join } = h;
-  const text = (f) => (existsSync(join(root, f)) ? readBytes(join(root, f)).toString('utf8').replace(/^\uFEFF/, '') : '');
+  const text = (f) => { const t = existsSync(join(root, f)) ? readBytes(join(root, f)).toString('utf8').replace(/^\uFEFF/, '') : ''; return f.endsWith('.cs') ? groundBack(t) : t; };
   const F = (o) => Object.entries(o).filter(([, v]) => v !== true).map(([k]) => k);
   const walk = (dir, keep, skipTop, out = [], top = true) => {
     if (!existsSync(join(root, dir))) return out;

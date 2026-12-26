@@ -113,6 +113,7 @@
  * Breaks run 2026-11-23 in a tree copy (red exactly as listed): `return DefaultsRules.withinGrace((now - stamp) / 1000.0, oneMinute);` + `&& DefaultsRules.withinGrace(0, oneMinute)` in LockClockRules → d3 only; `if (secondClock && withinGrace)` → `||` → d5 + d6 + d7;
  * `withinGrace = false;` after `bool secondClock = …;` → d5 + d6 + d7; the stampMono operands swapped → d5 + d6 + d7; markBackgrounded's `backgroundedMono = LockClockRules.nowMs();` → `= null;` → d7 only; onUnlock's `unlockedMono = …` line deleted → d7 + d13;
  * LockPage `private bool builtDeferred = false;` → `= true;` → d8 only. */
+import { groundBack } from '../pins-commb1/undo.mjs';   // takes the hooks of the community rooms out (exact texts), so the base stays; pins-commb1/a-ground holds them
 import { createHash } from 'node:crypto';
 import { readFileSync as readBytes } from 'node:fs';   // the file as it is on disk (no CRLF normalisation; a BOM kept)
 
@@ -287,7 +288,7 @@ const KEY_STRINGS = ['flagDefaultAppLockOn', 'flagDefaultPayConfirmOn', 'flagLoc
 
 export default async function (h) {
   const { ok, root, readdirSync, existsSync, join } = h;
-  const exact = (f) => (existsSync(join(root, f)) ? readBytes(join(root, f)) : Buffer.alloc(0));
+  const exact = (f) => (existsSync(join(root, f)) ? (f.endsWith('.cs') ? Buffer.from(groundBack(readBytes(join(root, f), 'utf8'))) : readBytes(join(root, f))) : Buffer.alloc(0));
   const text = (f) => exact(f).toString('utf8').replace(/^﻿/, '');
   const F = (o) => Object.entries(o).filter(([, v]) => v !== true).map(([k]) => k);
   const walk = (dir, keep, skipTop, out = [], top = true) => {

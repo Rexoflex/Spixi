@@ -68,12 +68,13 @@
  * #46 r2 (each in a full temp copy, red on WINDOWS-ONLY only, restored): H1 a new `Spixi/Utils/bin/Fifth.cs` with a plain call of the entry
  * inside `#if WINDOWS`; H2 a new `Spixi/Pages/obj/R.cs` that reads SpixiFlags.PayConfirmSafeDefault inside `#if WINDOWS`; H3 a new
  * `Spixi/Utils/Fifth.CS` with the call; H4 a fifth call in Utils.cs with U+200B inside the entry's name → red `noFormatCharacter`. */
+import { groundBack } from '../pins-commb1/undo.mjs';   // takes the hooks of the community rooms out (exact texts), so the base stays; pins-commb1/a-ground holds them
 import { createHash } from 'node:crypto';
 import { readFileSync as readBytes } from 'node:fs';   // the file as it is on disk (no CRLF normalisation; a BOM kept)
 import { stripXmlComments } from '../lib/strip-xml-comments.mjs';
 export default async function (h) {
   const { ok, root, stripCode, readdirSync, existsSync, join } = h;
-  const exact = (f) => (existsSync(join(root, f)) ? readBytes(join(root, f)).toString('utf8') : '');
+  const exact = (f) => (existsSync(join(root, f)) ? groundBack(readBytes(join(root, f)).toString('utf8')) : '');
   const rd = (f) => stripCode(exact(f).replace(/^\uFEFF/, ''));
   const span = (t, sig, from = 0) => {
     const at = t.indexOf(sig, from); if (at < 0) return { at: -1, end: -1, text: '' };

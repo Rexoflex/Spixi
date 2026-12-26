@@ -78,5 +78,5 @@ Rework of the Spixi MAUI app's WebView frontend: 29 HTML pages → 9 flow shells
 - Apple, owed: the art train, `artbatch3`, `artbatch4`, `fixb9`, `firstrow`; `macfix2` (39 cards); older: status log, `docsb7`.
 - ★ Size rule, every batch: `node scripts/size-check.mjs --base origin/redesign/frontend --head HEAD` must PASS.
 - The Mac ships in v0.9.30 (#1464). Tab: after the launch.
-- Last (`docs/handoff-2026-12-…`): `23-toolsgate` (gate cards owed) · `24-docsb7` · `25-revfix2`, `26-revfix3` (walks owed).
+- Last (`docs/handoff-2026-12-…`): `23-toolsgate` (gate cards owed) · `25-revfix2`, `26-revfix3`, `26-revfix10` (walks owed).
 - The main chat's rows up to 2766 are in `DECISIONS.md`, nine held out (#2846).

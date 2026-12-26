@@ -46,12 +46,12 @@ A caller that did not ask gets the conflict of #1297, nothing touched · no file
 
 ## Left open
 - **What else of the old account stays, as with a restore of today:** the message files in `Chats` (they show again if the same contact is added), the send queue (Core drops it for contacts that are not there), the payment database, the installed mini apps, `Downloads`, Core's `wallet.ixi.<id>.bak`,
-  native settings. One of them matters: the date of the last backup. After Create over an old account the new one shows it, and the reminder to back up can wait up to 30 days (its own batch, `revfix10`).
+  native settings. One of them matters: the date of the last backup. After Create over an old account the new one shows it, and the reminder to back up can wait up to 30 days (mended by P170).
 - When a stop before the rename is followed by a start whose stored password opens the old account at once, no launch page runs: the account shows what the stop left (perhaps the contacts of the backup), and its own ones stay in the stash. The next launch page puts them back and
   puts the contacts made meanwhile aside (`new-Acc`); after a password change in between nothing goes back by itself. The usual case has no stored password; for a typed one the unlock takes the run back first, and only a file that another program still holds leaves this state.
 - A first Create on a clean device whose write fails puts its torn file aside. Where that fails too (a disk with no room for a folder), the next try asks about an old account that never was; a yes goes on.
 - A copy that could not be deleted after a good password change (a held file) opens the account with the old password at the unlock page (and then it is the wallet file again: the new password no longer opens), until the file itself is opened there or the password is changed again.
-- On Windows a backup whose file could not be written reads as a cancel, as before (`SFileOperations.saveAs`; `revfix10`).
+- On Windows a backup whose file could not be written reads as a cancel, as before (`SFileOperations.saveAs`; mended by P170).
 - The Account pane shows "That password can't be used. Pick a different one." when the write failed (the answer "2", as before): not "wrong password", but not the reason.
 - **Core's write is not atomic** (`WalletStorage.writeWallet_v5`: truncate, then write; a failed write returns with the file handle open). An ask: a temporary file and a rename.
 

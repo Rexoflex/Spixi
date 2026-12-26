@@ -1207,3 +1207,11 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3042 | Create and Restore over an account that is not opened ask first and put its files aside, all or nothing (beside #1297, #1303). |
 | #3043 | A password change is confirmed from the file on the disk; a backup that failed says so; the contacts folder is made on the one way to Home. |
 | #3044 | The review. |
+
+### Review fix 10 (`revfix10`, 2026-12-26, #3081–#3084, L458, packet P170) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3081 | The proof: a failed save could store a date, a new account showed the old one's date; the button says "Backed up" at each tap. |
+| #3082 | The date of a backup is stored only for a file that the app saw written, or after a yes (beside #1245 H-13). |
+| #3083 | A new account has no date; iPhone and Mac leave the names of the Android list out of the system backup (beside #912, #1281); Android 7 is the lowest version. |
+| #3084 | The review. |

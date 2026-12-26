@@ -79,7 +79,7 @@ export default async function (h) {
   const proj = readFileSync(join(root, 'Spixi/Spixi.csproj'), 'utf8');
   row('s7', 'Android 7 (API 24) is the lowest version', {
     number: count(proj, "== 'android'\">24.0</SupportedOSPlatformVersion>") === 1 && !/23\.0<\/Supported/.test(proj),
-    alone: !/minSdkVersion|uses-sdk/.test(readFileSync(join(root, P + 'Android/AndroidManifest.xml'), 'utf8')),
+    alone: !/minSdkVersion|targetSdkVersion/.test(readFileSync(join(root, P + 'Android/AndroidManifest.xml'), 'utf8')),
   });
 
   const dir = join(root, 'Spixi/Resources/Raw/lang'), K = 'settings-backup-notsaved-text';

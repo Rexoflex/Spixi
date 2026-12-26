@@ -60,6 +60,13 @@ namespace Spixi
             return Task.FromResult(true);
         }
 
+        /** share() returns while the sheet is open and never hears its end. */
+        public static async Task<string> shareBackup(string filepath, string title)
+        {
+            await share(filepath, title);
+            return SPIXI.BackupSaveRules.Unknown;
+        }
+
         static UIViewController? GetVisibleViewController()
         {
             if (UIDevice.CurrentDevice.CheckSystemVersion(13, 0))

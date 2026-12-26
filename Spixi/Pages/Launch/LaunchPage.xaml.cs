@@ -1286,7 +1286,7 @@ namespace SPIXI
                 }
                 else
                 {
-                    File.Move(source_path, target_filepath);
+                    File.Move(source_path, target_filepath); BackupPage.forgetDate();
                 }
                 if (oldAccountConfirmed) Utils.sendUiCommand(this, "wipeLocalState");   // as the account restore above
                 ChatMediaStore.wipe();   // ★ photo1a PO-3 / PO-6: as the account restore above — the restored wallet starts with nothing kept (never throws; needs no wallet)

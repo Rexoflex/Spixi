@@ -42,6 +42,14 @@ namespace Spixi
             return Microsoft.Maui.ApplicationModel.MainThread.InvokeOnMainThreadAsync(() => saveChoice(filepath, title));
         }
 
+        /** The end of the choice for a backup (MacSaveRules.backupAnswer); the switch OFF hears no end. */
+        public static async Task<string> shareBackup(string filepath, string title)
+        {
+            Task shared = share(filepath, title);
+            await shared;
+            return shared is Task<string> choice ? choice.Result : SPIXI.BackupSaveRules.Unknown;
+        }
+
         /** The switch OFF: the macOS share menu only (no save-to-folder destination on the Mac). */
         static Task shareMenu(string filepath, string title)
         {
@@ -68,7 +76,7 @@ namespace Spixi
         /* A native choice first: Save File (the system save panel, a COPY of C#'s own file; the
          * user picks the place), Add to Photos (photos only, MacSaveRules), Share File (the share menu), Cancel. The
          * returned Task ends when the whole choice is finished, so a caller's next question opens after it. */
-        static async Task saveChoice(string filepath, string title)
+        static async Task<string> saveChoice(string filepath, string title)
         {
             string name = System.IO.Path.GetFileName(filepath);
             string choice = SPIXI.MacSaveRules.Cancel, result = SPIXI.MacSaveRules.Failed;
@@ -93,6 +101,7 @@ namespace Spixi
                 IXICore.Meta.Logging.warn("[MACSAVE] failed (" + e.GetType().Name + ")");
             }
             IXICore.Meta.Logging.info(SPIXI.MacSaveRules.logLine(choice, result));
+            return SPIXI.MacSaveRules.backupAnswer(choice, result);
         }
 
         static async Task<string> saveCopy(UIViewController host, string filepath)

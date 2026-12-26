@@ -469,6 +469,7 @@ settings-backup-notice = Ši atsarginė kopija ir su ja susietas slaptažodis bu
 settings-backup-notice2 = - prarasite šį įrenginį<br />- pašalinsite Spixi iš šio įrenginio<br />- ištrinsite šią Spixi paskyrą<br />- ištrinsite šią piniginę
 settings-backup-invalidpassword-title = Neteisingas slaptažodis
 settings-backup-invalidpassword-text = Prašome įvesti galiojantį slaptažodį.
+settings-backup-notsaved-text = Atsarginė kopija neišsaugota. Šio bandymo atsarginės kopijos failas gali būti tuščias arba neišsamus, todėl jo nenaudokite. Patikrinkite laisvą vietą ir dar kartą sukurkite atsarginę kopiją.
 settings-backup-refused-title = Atsarginė kopija nesukurta
 settings-backup-refused-text = Spixi nepavyko perskaityti išsaugoto slaptažodžio, todėl atsarginė kopija nesukurta. Paleiskite Spixi iš naujo, jei bus paprašyta, įveskite slaptažodį ir vėl sukurkite atsarginę kopiją.
 settings-backup-saved-title = Ar išsaugojote atsarginę kopiją?

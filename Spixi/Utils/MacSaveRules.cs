@@ -30,6 +30,11 @@ namespace SPIXI
 
         public static string englishOf(string opt) => opt == Save ? "Save File" : opt == Photos ? "Add to Photos" : opt == Share ? "Share File" : "Cancel";
 
+        /** What a choice says about a backup. A failure and a cancel are known; the panel's "done" is a place that was picked, not a file that
+         *  was seen whole, and the share menu tells nothing: ask. */
+        public static string backupAnswer(string? choice, string? result) => result == Failed ? S11MediaRules.SaveFail
+            : choice == Cancel || (choice == Save && result == Cancelled) ? S11MediaRules.SaveCancel : BackupSaveRules.Unknown;
+
         /** The one line per choice: fixed words only (no path, no name). */
         public static string logLine(string? choice, string? result) => "[MACSAVE] choice=" + oneOf(choice, Save, Photos, Share, Cancel) + " r=" + oneOf(result, Done, Cancelled, Denied, Failed);
 

@@ -493,6 +493,7 @@ settings-backup-notice = To varnostno kopijo in povezano geslo boste potrebovali
 settings-backup-notice2 = - izgubite to napravo<br />- odstranite aplikacijo Spixi s te naprave<br />- izbrišete ta račun Spixi<br />- izbrišete to denarnico
 settings-backup-invalidpassword-title = Neveljavno geslo
 settings-backup-invalidpassword-text = Prosimo, vnesite veljavno geslo.
+settings-backup-notsaved-text = Varnostna kopija ni bila shranjena. Datoteka varnostne kopije iz tega poskusa je lahko prazna ali nepopolna, zato je ne uporabljajte. Preverite prosti prostor, nato pa znova ustvarite varnostno kopijo.
 settings-backup-refused-title = Varnostna kopija ni bila ustvarjena
 settings-backup-refused-text = Spixi ni mogel prebrati shranjenega gesla, zato varnostna kopija ni bila ustvarjena. Znova zaženite Spixi, vnesite geslo, če ga zahteva, nato pa znova ustvarite varnostno kopijo.
 settings-backup-saved-title = Ste shranili varnostno kopijo?

@@ -112,6 +112,7 @@ namespace SPIXI
         /* The last account backup ended with an exception, not with the refused password: another text, the same alert. */
         private static bool backupThrew = false;
         private const string BackupFailedText = "Something went wrong, so no backup was made. Check the free space on this device, then try again.";
+        private const string NotSavedText = "The backup was not saved. A backup file from this try can be empty or incomplete, so do not use it. Check the free space, then back up again.";
 
         /* #243: the two backup operations are SELF-CONTAINED (no page state; C#
          * names every path, the WebView only sends the bare trigger verb) — static
@@ -119,16 +120,9 @@ namespace SPIXI
          * the backup screen as a SUBLEVEL inside the Account pane (be-cutover S15).
          * Bodies unchanged from the instance handlers they replace. */
 
-        /* ★ S2 (Session AD): the LAST-BACKUP stamp is C#-OWNED now. Three shells used to
-         * keep it in localStorage (`spixi.backup.last`) — written at the share-sheet launch,
-         * read by the Account hub's Backup row, the standalone backup page and the home
-         * shell's 30-day nudge gate, synced across WebViews by a storage event, a focus
-         * fallback and a 2 s poll. The preference below records the moment the OS
-         * share/save sheet RETURNED without throwing for a produced backup file (#46 loop
-         * m4 moved it after the await: a throw records nothing). ⚠ A user CANCEL is still
-         * recorded — the shared `share` signature returns no outcome (Windows' FileSaver
-         * result never reaches the caller: `Task<Task<bool>>`, true even on !IsSuccessful),
-         * so "confirmed written" is NOT claimed; the old shell stamp had the same blind spot.
+        /* ★ S2 (Session AD): the LAST-BACKUP stamp is C#-OWNED: the shells keep nothing. It is the moment a backup was seen
+         * whole on its place, or the user's own yes (BackupSaveRules.after); a cancel, a failure or a throw records
+         * nothing. It carries the address of the account that was open at the tap, so no other account shows it.
          * The stamp reaches the shells as ONE push, `setLastBackup(<unix seconds>)`, while the
          * home nudge reads the preference directly (HomePage.displayBackupReminder). */
         private const string LAST_BACKUP_PREF = "lastBackupTimestamp";
@@ -137,7 +131,13 @@ namespace SPIXI
         {
             try
             {
-                return long.Parse(Preferences.Default.Get(LAST_BACKUP_PREF, "0"));
+                string stored = Preferences.Default.Get(LAST_BACKUP_PREF, "0"), account = openAccount();
+                long date = BackupSaveRules.dateOf(stored, account);
+                if (date > 0 && account != "" && !stored.Contains(' '))
+                {
+                    Preferences.Default.Set(LAST_BACKUP_PREF, BackupSaveRules.stamp(date, account));   // a date of an older version belongs to the account that is open
+                }
+                return date;
             }
             catch (Exception)
             {
@@ -145,11 +145,28 @@ namespace SPIXI
             }
         }
 
-        private static void recordBackup()
+        /** "" = no wallet is open. */
+        internal static string openAccount()
+        {
+            return IxianHandler.getWalletList().Count > 0 ? IxianHandler.getWalletStorage().getPrimaryAddress().ToString() : "";
+        }
+
+        /** An account that takes the place of another one starts with no date. Never throws. */
+        public static void forgetDate()
+        {
+            try { Preferences.Default.Remove(LAST_BACKUP_PREF); } catch (Exception ex) { Logging.warn("forgetDate failed: " + ex.GetType().Name); }
+        }
+
+        private static void recordBackup(string account)
         {
             try
             {
-                Preferences.Default.Set(LAST_BACKUP_PREF, Clock.getTimestamp().ToString());
+                if (account != openAccount())
+                {
+                    Logging.info("backup: another account is open now - no stamp");
+                    return;
+                }
+                Preferences.Default.Set(LAST_BACKUP_PREF, BackupSaveRules.stamp(Clock.getTimestamp(), account));
             }
             catch (Exception ex)
             {
@@ -159,10 +176,11 @@ namespace SPIXI
 
         /* ★ H-13 (#1245, Damir): a CANCELLED share used to count as a backup. Now the outcome decides where a platform
          * reports one, and a NATIVE alert asks where it does not:
-         *   · Windows — FileSaver's own result: saved = stamp (no question), cancelled / failed = nothing;
-         *   · Android — the Share / Save action sheet: Cancel = nothing (no question); Share or Save = ask (the chooser
-         *     that follows reports nothing);
-         *   · iOS / Mac — share() returns while the sheet is still open: wait for it to close, then ask.
+         *   · Windows — FileSaver's own result · Android, Save — the picker's answer and the app's own copy: saved =
+         *     stamp (no question), cancelled = nothing, failed = an alert and no stamp;
+         *   · Android, Share — the chooser that follows reports nothing: ask;
+         *   · iOS — share() returns while the sheet is still open: wait for it to close, then ask;
+         *   · Mac — the save panel's cancel = nothing, a failure = the alert, anything else: ask.
          * "Yes" stamps, "No" (or a failed alert) does not. No verb, no WebView text: the strings are C#'s own
          * (Resources/Raw/lang, with ?? fallbacks). The root page hosts it (the displaySpixiAlert rule), main thread.
          * ★ #46 r1 (R1-B): ONE pending question at a time — a new backup cancels the previous wait / question, and
@@ -181,33 +199,26 @@ namespace SPIXI
             }
         }
 
-        /// <summary>★ H-13 r1: runs the share sheet; true = saved / chosen, false = cancelled, null = no outcome known.</summary>
-        private static async Task<bool?> shareBackup(string path, string title)
+        /** `outcome` = the word of SFileOperations.shareBackup; `account` = whose backup it is. Android calls it too when the app was
+         *  ended while the picker was open (MainActivity). */
+        internal static async Task recordBackupIfSaved(string outcome, string account)
         {
-#if WINDOWS
-            return await (await SFileOperations.share(path, title));
-#elif ANDROID
-            return await SFileOperations.share(path, title);
-#else
-            await SFileOperations.share(path, title);
-            return null;
-#endif
-        }
-
-        private static async Task recordBackupIfSaved(bool? outcome)
-        {
-            if (outcome == false)
+            switch (BackupSaveRules.after(outcome))
             {
-                Logging.info("backup: the share was cancelled - no stamp");
-                return;
+                case BackupSaveRules.Then.Stamp:
+                    recordBackup(account);   // the app saw the file written — that IS the confirmation
+                    return;
+                case BackupSaveRules.Then.Nothing:
+                    Logging.info("backup: the share was cancelled - no stamp");
+                    return;
+                case BackupSaveRules.Then.AlertAndForget:
+                    forgetDate();
+                    goto case BackupSaveRules.Then.Alert;
+                case BackupSaveRules.Then.Alert:
+                    Logging.warn("backup: the file was not saved - no stamp");
+                    alertBackupFailed("settings-backup-notsaved-text", NotSavedText);
+                    return;
             }
-#if WINDOWS
-            if (outcome == true)
-            {
-                recordBackup();   // FileSaver wrote the file — that IS the confirmation
-                return;
-            }
-#endif
             CancellationTokenSource mine = new CancellationTokenSource();
             lock (askGate)
             {
@@ -258,7 +269,7 @@ namespace SPIXI
             }
             if (saved)
             {
-                recordBackup();
+                recordBackup(account);
             }
             else
             {
@@ -340,25 +351,27 @@ namespace SPIXI
                 // TODO add file header
                 string docpath = Config.spixiUserFolder;
                 string filepath = Path.Combine(docpath, Config.walletFile);
-                bool? outcome = await shareBackup(filepath, "Backup Spixi Wallet");
-                await recordBackupIfSaved(outcome);   // ★ H-13: AFTER the sheet returned; the outcome or the user's "Yes"
+                string account = openAccount();
+                string outcome = await SFileOperations.shareBackup(filepath, "Backup Spixi Wallet");
+                await recordBackupIfSaved(outcome, account);   // ★ H-13: AFTER the sheet returned; the outcome or the user's "Yes"
             }
             catch (Exception ex)
             {
                 Logging.error("Exception backing up wallet: " + ex.ToString());
-                alertWalletBackupFailed();
+                alertBackupFailed("settings-backup-failed-text", BackupFailedText);
             }
         }
 
-        /** The shell says "Backed up" at the tap, and backupWallet has no page and no result: the root page says the truth. */
-        private static void alertWalletBackupFailed()
+        /** The shell says "Backed up" at the tap, and the save has no page and no result there: the root page says the truth, when there is one, the
+         *  app is not locked (the answer of the picker can have started it again) and no native confirm stands. */
+        private static void alertBackupFailed(string key, string english)
         {
             MainThread.BeginInvokeOnMainThread(async () =>
             {
                 try
                 {
-                    Page? host = Application.Current?.MainPage;
-                    if (host != null) await host.DisplayAlert(SpixiLocalization._SL("settings-backup-refused-title") ?? "Backup not made", SpixiLocalization._SL("settings-backup-failed-text") ?? BackupFailedText, SpixiLocalization._SL("global-dialog-ok") ?? "OK");
+                    while (Application.Current?.MainPage == null || (Application.Current as App)?.isAppLockActive == true || SConfirm.isOpen) await Task.Delay(500);
+                    await Application.Current.MainPage.DisplayAlert(SpixiLocalization._SL("settings-backup-refused-title") ?? "Backup not made", SpixiLocalization._SL(key) ?? english, SpixiLocalization._SL("global-dialog-ok") ?? "OK");
                 }
                 catch (Exception e)
                 {
@@ -439,8 +452,9 @@ namespace SPIXI
                 byte[] encrypted_backup = CryptoManager.lib.encryptWithPassword(bytes_to_encrypt, password, true);
                 File.Delete(backup_file_name);
                 File.WriteAllBytes(backup_file_name, encrypted_backup);
-                bool? outcome = await shareBackup(backup_file_name, "Share Spixi Account Backup File");
-                await recordBackupIfSaved(outcome);   // ★ H-13: AFTER the sheet returned; the outcome or the user's "Yes"
+                string account = openAccount();
+                string outcome = await SFileOperations.shareBackup(backup_file_name, "Share Spixi Account Backup File");
+                await recordBackupIfSaved(outcome, account);   // ★ H-13: AFTER the sheet returned; the outcome or the user's "Yes"
             }
             catch (Exception ex)
             {

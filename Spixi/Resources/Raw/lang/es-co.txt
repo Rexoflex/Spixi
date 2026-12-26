@@ -493,6 +493,7 @@ settings-backup-notice = Necesitarás esta copia de seguridad y tu contraseña p
 settings-backup-notice2 = - Pierdes este dispositivo<br />- Desinstalas Spixi de este dispositivo<br />- Eliminas esta cuenta de Spixi<br />- Eliminas esta billetera
 settings-backup-invalidpassword-title = Contraseña inválida
 settings-backup-invalidpassword-text = Introduce una contraseña válida.
+settings-backup-notsaved-text = La copia de seguridad no se guardó. Un archivo de copia de seguridad de este intento puede estar vacío o incompleto, así que no lo uses. Revisa el espacio libre y vuelve a hacer la copia de seguridad.
 settings-backup-refused-title = No se hizo la copia de seguridad
 settings-backup-refused-text = Spixi no pudo leer tu contraseña guardada, así que no se hizo ninguna copia de seguridad. Reinicia Spixi, introduce tu contraseña si te la pide y vuelve a hacer la copia de seguridad.
 settings-backup-saved-title = ¿Guardaste la copia de seguridad?

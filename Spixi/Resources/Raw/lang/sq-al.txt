@@ -496,6 +496,7 @@ settings-backup-notice = Ky skedar i kopjes rezervë dhe fjalëkalimi i lidhur m
 settings-backup-notice2 = - humbisni këtë pajisje<br />- çinstaloni Spixi-n nga kjo pajisje<br />- fshini këtë llogari Spixi<br />- fshini këtë portofol
 settings-backup-invalidpassword-title = Fjalëkalim i pavlefshëm
 settings-backup-invalidpassword-text = Shkruani një fjalëkalim të vlefshëm.
+settings-backup-notsaved-text = Kopja rezervë nuk u ruajt. Një skedar i kopjes rezervë nga kjo përpjekje mund të jetë bosh ose i paplotë, prandaj mos e përdorni. Kontrolloni hapësirën e lirë, pastaj bëni sërish kopjen rezervë.
 settings-backup-refused-title = Kopja rezervë nuk u bë
 settings-backup-refused-text = Spixi nuk mundi të lexonte fjalëkalimin tuaj të ruajtur, prandaj nuk u bë asnjë kopje rezervë. Rinisni Spixi-n, shkruani fjalëkalimin nëse ju kërkohet dhe bëni sërish kopjen rezervë.
 settings-backup-saved-title = A e ruajtët kopjen rezervë?

@@ -469,6 +469,7 @@ settings-backup-notice = Cadangan ini dan kata sandi enkripsi yang terkait denga
 settings-backup-notice2 = - kehilangan perangkat ini<br />- hapus Spixi dari perangkat Anda<br />- hapus akun Spixi milik Anda<br />- hapus dompet milik Anda
 settings-backup-invalidpassword-title = Kata sandi tidak valid
 settings-backup-invalidpassword-text = Harap masukkan kata sandi yang valid.
+settings-backup-notsaved-text = Cadangan tidak tersimpan. File cadangan dari percobaan ini mungkin kosong atau tidak lengkap, jadi jangan gunakan file itu. Periksa ruang kosong, lalu cadangkan lagi.
 settings-backup-refused-title = Cadangan tidak dibuat
 settings-backup-refused-text = Spixi tidak dapat membaca kata sandi yang tersimpan, jadi cadangan tidak dibuat. Mulai ulang Spixi, masukkan kata sandi Anda jika diminta, lalu cadangkan lagi.
 settings-backup-saved-title = Apakah Anda sudah menyimpan cadangan?

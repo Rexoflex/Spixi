@@ -493,6 +493,7 @@ settings-backup-notice = Dieses Backup und das damit verknüpfte Passwort werden
 settings-backup-notice2 = - dieses Gerät verlierst<br />- Spixi von diesem Gerät deinstallierst<br />- dieses Spixi Konto löscht<br />- diese Wallet löschst
 settings-backup-invalidpassword-title = Ungültiges Passwort
 settings-backup-invalidpassword-text = Bitte gib ein gültiges Passwort ein.
+settings-backup-notsaved-text = Die Sicherung wurde nicht gespeichert. Eine Sicherungsdatei aus diesem Versuch kann leer oder unvollständig sein, verwende sie daher nicht. Prüfe den freien Speicherplatz und sichere dann erneut.
 settings-backup-refused-title = Keine Sicherung erstellt
 settings-backup-refused-text = Spixi konnte dein gespeichertes Passwort nicht lesen, daher wurde keine Sicherung erstellt. Starte Spixi neu, gib dein Passwort ein, falls danach gefragt wird, und sichere dann erneut.
 settings-backup-saved-title = Hast du die Sicherung gespeichert?

@@ -104,7 +104,7 @@ namespace SPIXI
                 bool clean = !oldAccountOnDevice;
                 try
                 {
-                    if (Node.generateWallet(pass)) return true;
+                    if (Node.generateWallet(pass)) { BackupPage.forgetDate(); return true; }
                 }
                 catch (Exception ex)   // Core closes its file outside its own catch: a full disk can throw here
                 {
@@ -215,6 +215,7 @@ namespace SPIXI
                 excludeKeptFromBackup();   // a fresh stash lives in restore-previous/ too
                 if (moveResult == RestoreMoves.Result.Done) keepPreviousContacts(stashDir);   // a failure here never fails the restore
             }
+            if (moveResult == RestoreMoves.Result.Done) BackupPage.forgetDate();   // a date that is there is not of this account
             return moveResult;
         }
     }

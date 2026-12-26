@@ -469,6 +469,7 @@ settings-backup-notice = 次の場合に備えて、バックアップとパス�
 settings-backup-notice2 = - このデバイスを紛失した場合<br />- Spixi をアンインストールした場合<br />- Spixi アカウントを削除した場合<br />- ウォレットを削除した場合
 settings-backup-invalidpassword-title = 無効なパスワード
 settings-backup-invalidpassword-text = 有効なパスワードを入力してください。
+settings-backup-notsaved-text = バックアップは保存されませんでした。今回の操作で作られたバックアップファイルは、空であるか不完全な可能性があるため、使用しないでください。空き容量を確認してから、もう一度バックアップしてください。
 settings-backup-refused-title = バックアップは作成されませんでした
 settings-backup-refused-text = 保存されたパスワードを読み取れなかったため、バックアップは作成されませんでした。Spixiを再起動し、求められたらパスワードを入力してから、もう一度バックアップしてください。
 settings-backup-saved-title = バックアップを保存しましたか？

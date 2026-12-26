@@ -469,6 +469,7 @@ settings-backup-notice = Questo backup e la password associata saranno necessari
 settings-backup-notice2 = - perdi questo dispositivo<br/>- disinstalli Spixi<br/>- elimini questo account<br/>- elimini questo portafoglio
 settings-backup-invalidpassword-title = Password non valida
 settings-backup-invalidpassword-text = Inserisci una password valida.
+settings-backup-notsaved-text = Il backup non è stato salvato. Un file di backup di questo tentativo può essere vuoto o incompleto, quindi non usarlo. Controlla lo spazio libero, poi esegui di nuovo il backup.
 settings-backup-refused-title = Backup non eseguito
 settings-backup-refused-text = Spixi non è riuscito a leggere la password salvata, quindi il backup non è stato eseguito. Riavvia Spixi, inserisci la password se richiesta, poi esegui di nuovo il backup.
 settings-backup-saved-title = Hai salvato il backup?

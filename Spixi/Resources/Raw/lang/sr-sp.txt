@@ -493,6 +493,7 @@ settings-backup-notice = Trebaće vam rezervna kopija i povezano geslo za vraća
 settings-backup-notice2 = - izgubite ovaj uređaj<br />- deinstalirate Spixi sa ovog uređaja<br />- izbrišete ovaj Spixi nalog<br />- izbrišete ovaj novčanik
 settings-backup-invalidpassword-title = Nevažeća šifra
 settings-backup-invalidpassword-text = Molimo unesite važeću šifru.
+settings-backup-notsaved-text = Rezervna kopija nije sačuvana. Datoteka rezervne kopije iz ovog pokušaja može biti prazna ili nepotpuna, pa je nemojte koristiti. Proverite slobodan prostor, pa ponovo napravite rezervnu kopiju.
 settings-backup-refused-title = Rezervna kopija nije napravljena
 settings-backup-refused-text = Spixi nije mogao da pročita sačuvanu šifru, pa rezervna kopija nije napravljena. Ponovo pokrenite Spixi, unesite šifru ako se zatraži, pa ponovo napravite rezervnu kopiju.
 settings-backup-saved-title = Da li ste sačuvali rezervnu kopiju?

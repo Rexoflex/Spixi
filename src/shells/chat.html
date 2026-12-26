@@ -966,7 +966,7 @@
       if (end) pinLogEnd();
       scheduleComposerFade();
     },
-    onChange: () => renderTopbar(),
+    onChange(look) { renderTopbar(); if (look && firstRenderDone) renderLog(); },
   });
   /* #343: ONE call lights up press feedback for every pressable surface in this
      shell (src/components/pressable.js). Delegated on document, so rows created
@@ -2857,7 +2857,7 @@
       /* ★ #1198: the tap is resolved at TAP time (quoteTapFor) — a loaded target scrolls to it, an unloaded one asks
          C# (ixian:quotejump:); a quote with neither has no tap */
       onReplyClick: quoteTapFor(rec),
-      edited: !!rec.edited,   // ★ #1199: C# says edited (addMe / addThem arg 14, updateMessage arg 8)
+      edited: !!rec.edited && (isSent || !agentChat.on),   // ★ #1199: C# says edited (addMe / addThem arg 14, updateMessage arg 8); an agent's answer that grows by replaces is not "edited"
     }));
   }
 

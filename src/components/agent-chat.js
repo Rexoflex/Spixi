@@ -145,7 +145,7 @@ export function createAgentChat({ root, getLog, getName, getAddress, getStrings,
         } else if (asking || !on) mount(null, false);
       });
       saidYes = false;
-      if (on !== was || offline !== wasOffline) onChange();
+      if (on !== was || offline !== wasOffline) onChange(on !== was);
     },
     subText(text, seen, online) {
       if (!offline || online) return text;

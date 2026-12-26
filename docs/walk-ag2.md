@@ -1,6 +1,6 @@
 # Walk — ag2: no "edited" on a growing answer, with the six open cards of ag1
 
-The same cards are the page "Spixi walk — ag2" (PAGELINK; one card per row, numbered steps, a Copy button per command, Pass / Fail / N/A, a note, "Copy results"). The page is made from this file.
+The same cards are the page "Spixi walk — ag2" (https://claude.ai/artifact/EjVBmbB3YduMsnJjsCu5oW; one card per row, numbered steps, a Copy button per command, Pass / Fail / N/A, a note, "Copy results"). The page is made from this file.
 
 The branch is **`work/ag2`**. It holds everything of `work/ag1`, so one build is enough for both. New: in an agent chat an answer that grows shows no "edited". Every other chat stays as it is. **The new formatting (titles, lists, tables) is not in this build:** the signs # and | stand there as text, as today. Both builds are new.
 

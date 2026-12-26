@@ -184,7 +184,9 @@
         }
       ],
       "payload": "ixian:appDecline:*",
-      "marks": []
+      "marks": [
+        "path"
+      ]
     },
     "appDetails": {
       "senders": [
@@ -942,9 +944,7 @@
         }
       ],
       "payload": "ixian:checkAddress:*",
-      "marks": [
-        "path"
-      ]
+      "marks": []
     },
     "cleardetail": {
       "senders": [

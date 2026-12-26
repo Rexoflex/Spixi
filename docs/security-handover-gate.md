@@ -2979,3 +2979,18 @@ Packet: [P161](be-review-pack/P161-agent-chat-look.md), switch `AgentLookFlags.O
 | the lines `ixian:agentchat refused: <word>` and `[FLAGS] agentlook on=0\|1`; the two catch lines of the store | `ixian.log` | **ours, safe:** fixed words and an exception TYPE; no address, no name |
 
 Surface counts: verbs **+1** · pushes **+2** (one name) · push arguments **+1** · caps **+0** · `spixi.*` localStorage keys **+0** · prefs **+3** (two per contact, one switch key) · log lines **+4** (one refusal, one `[FLAGS]`, two in a catch) · WebView settings **+0** · network fetches **+0** · file operations **+0** · C# files **+3** (`AgentChatRules.cs`, `SAgentChat.cs`, `SChatPrefs.Agent.cs`).
+
+## The ground of the community rooms (`docs/contract-commb1.md`) — on `work/commb1` only, not to be merged yet (2026-12-26)
+Packet: [P166](be-review-pack/P166-community-ground.md), no switch. C# only. No code path of the app makes a community room yet.
+| item | trigger | verdict |
+|---|---|---|
+| 🟡 `StreamProcessor.receiveData`: `CommunityGuard.dropsPacket` before the base call, `dropsMessage` after it | the receive path; a content is read | **ours, safe:** with no community room on the device it ends at one test of a length; with one it reads a copy of the packet with the keys that are there already, changes nothing, never throws, and its one answer is "drop". No new key, no new cipher code |
+| 🟡 `NetworkProtocol`: a presence for a local room is ignored and not logged | the presence path | **ours, safe:** every other friend: unchanged |
+| 🟡 `SPayments.handleSignSend` refuses a group address, two times; `refusesGroup` at the two pages | the payment path | **ours, safe:** it can only refuse; before the dialog; the page gets the answer that it waits for; the payment to a contact runs the text of the base |
+| the read-only places (`pins-commb1/a-ground` g4) | verbs that exist | **ours, safe:** each one stops earlier than before, and only for a community; most of them stop without a word to the page until the room gets its page |
+| `Spixi/Community/CommunityState.cs`, `writeState` and `reset`: `Chats/<room>/community.state` (`Directory.CreateDirectory`, `File.Move` of a new file over the old one), the folder of one channel at a reset (`Directory.Delete`) | file operations | **ours, safe:** a path of the app from the room address and a channel number, no name from outside; the content is an opaque text of the library that comes later |
+| `Node.stop` waits at most 1 s for the writes of the rooms; one queue on the thread pool | threads | **ours, safe:** with no room no wait; the UI thread never takes the gate |
+| the log lines of `Spixi/Community/` | `ixian.log` | **ours, safe:** fixed words and an exception TYPE; no address, no name, no text (`a-ground` g8) |
+| `docs/bridge-contract.json` made again: the mark `path` of `appDecline` and `checkAddress` changed, because the tool follows calls by the name of a method and there are new names | the reviewed record | **ours, safe:** no verb, sender or handler changed (198 verbs) |
+
+Surface counts: verbs **+0** · pushes **+0** · push arguments **+0** · caps **+0** · `spixi.*` localStorage keys **+0** · prefs **+0** · log lines **+10** (fixed words) · WebView settings **+0** · network fetches **+0** · file operations **+2** (the state file, the folder of a reset channel) · C# files **+8** (7 in `Spixi/Community/`, `SingleChatPage.Community.cs`).

@@ -104,9 +104,14 @@ namespace SPIXI
         public static void alertBackupRefused(SpixiContentPage page)
         {
             _ = page.displaySpixiAlert(SpixiLocalization._SL("settings-backup-refused-title") ?? "Backup not made",
-                SpixiLocalization._SL("settings-backup-refused-text") ?? "Spixi could not read your saved password, so no backup was made. Restart Spixi, enter your password if asked, then back up again.",
+                backupThrew ? SpixiLocalization._SL("settings-backup-failed-text") ?? BackupFailedText
+                    : SpixiLocalization._SL("settings-backup-refused-text") ?? "Spixi could not read your saved password, so no backup was made. Restart Spixi, enter your password if asked, then back up again.",
                 SpixiLocalization._SL("global-dialog-ok") ?? "OK");
         }
+
+        /* The last account backup ended with an exception, not with the refused password: another text, the same alert. */
+        private static bool backupThrew = false;
+        private const string BackupFailedText = "Something went wrong, so no backup was made. Check the free space on this device, then try again.";
 
         /* #243: the two backup operations are SELF-CONTAINED (no page state; C#
          * names every path, the WebView only sends the bare trigger verb) — static
@@ -341,15 +346,35 @@ namespace SPIXI
             catch (Exception ex)
             {
                 Logging.error("Exception backing up wallet: " + ex.ToString());
+                alertWalletBackupFailed();
             }
         }
 
-        /** false = REFUSED (no stored password that opens the wallet — nothing written, the caller alerts); true = it went
-         *  ahead (a later failure is logged here, as before). */
+        /** The shell says "Backed up" at the tap, and backupWallet has no page and no result: the root page says the truth. */
+        private static void alertWalletBackupFailed()
+        {
+            MainThread.BeginInvokeOnMainThread(async () =>
+            {
+                try
+                {
+                    Page? host = Application.Current?.MainPage;
+                    if (host != null) await host.DisplayAlert(SpixiLocalization._SL("settings-backup-refused-title") ?? "Backup not made", SpixiLocalization._SL("settings-backup-failed-text") ?? BackupFailedText, SpixiLocalization._SL("global-dialog-ok") ?? "OK");
+                }
+                catch (Exception e)
+                {
+                    Logging.warn("backup: the alert failed (" + e.GetType().Name + ")");
+                }
+            });
+        }
+
+        /** false = no backup: REFUSED (no stored password that opens the wallet — nothing written) or an exception; the
+         *  caller alerts. true = it went ahead, also when the user closed the share sheet (each platform reports that as a value, not
+         *  as an exception; recordBackupIfSaved reads it). */
         public static async Task<bool> backupAccount()
         {
             try
             {
+                backupThrew = false;
                 /* ★ S16 L8 (#1312, P03): the archive is encrypted with the STORED password — read it FIRST (off the UI
                  * thread; the store bounds its own wait) and refuse unless it opens this wallet. Legacy read the plaintext
                  * preference with a "" default and encrypted with whatever came back: a missing or stale value made a
@@ -371,7 +396,7 @@ namespace SPIXI
                 using (ZipArchive archive = ZipFile.Open(backup_file_name, ZipArchiveMode.Create))
                 {
                     string root_path = Path.Combine(Config.spixiUserFolder, "Acc");
-                    var directories = Directory.EnumerateDirectories(root_path);
+                    var directories = Directory.Exists(root_path) ? Directory.GetDirectories(root_path) : Array.Empty<string>();   // no folder = no contacts yet
                     foreach (var dir in directories)
                     {
                         var files = Directory.EnumerateFiles(dir);
@@ -420,6 +445,8 @@ namespace SPIXI
             catch (Exception ex)
             {
                 Logging.error("Exception backing up account: " + ex.ToString());
+                backupThrew = true;
+                return false;
             }
             return true;
         }

@@ -32,6 +32,10 @@
 //   Mac backup flag cover every kept list (the Android rules have no wildcards). (A-1) a leftover stash that cannot be
 //   kept (a held handle, an unreadable Acc) no longer blocks the restore: it parks into a fresh `restore-previous/stash-
 //   <stamp>` instead (S20GRules.chooseStash), kept on Done like the normal one.
+// P168: a caller that ASKED the user may replace a wallet file (plan replaceWallet); for every other caller it stays a conflict.
+//   The old file is COPIED whole into the stash before anything moves, and the new one takes its
+//   place LAST, by one rename: at every moment wallet.ixi is the old file or the new one, and until the rename nothing is final.
+//   A run that was killed before that rename is undone at the next launch page (undoInterrupted). Nothing here deletes the old wallet.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -52,6 +56,7 @@ namespace SPIXI
             public bool dir;          // a directory tree (Acc), not a file
             public bool required;     // missing in the backup = the restore cannot run (wallet.ixi)
             public bool neverClear;   // an existing target is a conflict, never parked (wallet.ixi)
+            public bool swap;         // the user agreed to replace it (wallet.ixi): copied into the stash first, replaced last. The last item of the plan
         }
 
         /** The backup entry that carries the REAL own avatar (★ S15 #46 r1 MINOR-1). The legacy root `avatar.jpg` entry is
@@ -61,15 +66,24 @@ namespace SPIXI
         /** The moves for one extracted account backup. `ownAvatarDest` is where the app READS the own avatar
          *  (Core `LocalStorage.getOwnAvatarPath(false)` = <user>/html/Avatars/avatar.jpg) — NOT the user-folder root,
          *  which only a restore ever wrote (legacy, baseline 0e85a4b8) and nothing ever read or deleted. */
-        public static List<Item> plan(string tmpDir, string userFolder, string ownAvatarDest, string walletFileName)
+        public static List<Item> plan(string tmpDir, string userFolder, string ownAvatarDest, string walletFileName, bool replaceWallet = false)
         {
-            return new List<Item>
+            var items = new List<Item>
             {
                 new Item { src = Path.Combine(tmpDir, "Acc"), dst = Path.Combine(userFolder, "Acc"), dir = true },
                 new Item { src = Path.Combine(tmpDir, "account.ixi"), dst = Path.Combine(userFolder, "account.ixi") },
                 new Item { src = Path.Combine(tmpDir, OwnAvatarEntry), dst = ownAvatarDest },   // ★ S15 #46 r1 (MINOR-1): never the legacy "avatar.jpg" entry
                 new Item { src = Path.Combine(tmpDir, walletFileName), dst = Path.Combine(userFolder, walletFileName), required = true, neverClear = true },
             };
+            if (replaceWallet)
+            {
+                Item wallet = items[items.Count - 1];
+                wallet.neverClear = false;
+                wallet.swap = true;
+                // the side file of a password change that was cut off belongs to the OLD account: it goes aside with it (no src: a backup never brings one)
+                items.Insert(items.Count - 1, new Item { dst = WalletPassChange.sideFile(Path.Combine(userFolder, walletFileName)) });
+            }
+            return items;
         }
 
         static bool present(string path) => File.Exists(path) || Directory.Exists(path);
@@ -82,6 +96,36 @@ namespace SPIXI
             else if (Directory.Exists(from)) Directory.Move(from, to);   // a parked target may be a folder where a file belongs
             else File.Move(from, to);
         }
+
+        /** A whole copy on the disk (flushed, read back and compared), or a throw. */
+        internal static byte[] copyWhole(string from, string to)
+        {
+            byte[] data = File.ReadAllBytes(from);
+            using (var f = new FileStream(to, FileMode.Create, FileAccess.Write))
+            {
+                f.Write(data, 0, data.Length);
+                f.Flush(true);
+            }
+            if (!holds(to, data)) throw new IOException("the copy is not whole");
+            return data;
+        }
+
+        /** What another writer left in this file goes from the system's cache to the disk. Throws when it cannot. */
+        internal static void flushFile(string file)
+        {
+            using (var f = new FileStream(file, FileMode.Open, FileAccess.ReadWrite)) f.Flush(true);
+        }
+
+        /** In a stash that holds a wallet file: `Settled` = the replace is finished, or was taken back: undoInterrupted has nothing to do here
+         *  (the bytes do not say it: a backup of the same account brings the same wallet file) · `Absent` + a name = the old account had no
+         *  such file. */
+        const string Settled = "settled", Absent = "absent-";
+        static void settle(string stash)
+        {
+            try { File.WriteAllBytes(Path.Combine(stash, Settled), Array.Empty<byte>()); } catch (Exception) { }
+        }
+
+        static bool holds(string file, byte[] data) => File.Exists(file) && File.ReadAllBytes(file).AsSpan().SequenceEqual(data);
 
         /** Test seam: called before each move with the move's index; a throw here is an injected IO failure. */
         internal static Action<int>? beforeMove = null;
@@ -100,6 +144,7 @@ namespace SPIXI
         public static Result apply(IReadOnlyList<Item> items, string stashDir, bool keepStash, out string? failType)
         {
             failType = null;
+            foreach (var it in items) keepStash |= it.swap;   // a stash that takes a wallet file is never deleted with what is in it
             // ── preflight: nothing is touched before every check passed ──
             foreach (var it in items)
             {
@@ -116,19 +161,40 @@ namespace SPIXI
             }
             var parked = new List<(string from, string to)>();   // dst → stash
             var moved = new List<(string from, string to, bool dir)>();   // src → dst
+            var absent = new List<string>();   // the marks of the slots that the old account left empty
+            string? copy = null;   // the old wallet file's copy in the stash
+            byte[]? old = null;   // what it holds; null = the copy itself failed
             try
             {
                 if (Directory.Exists(stashDir)) Directory.Delete(stashDir, !keepStash);   // a killed earlier run (flag off: stale leftovers). ★ S20G r2 N-1: with keepStash only an EMPTY stash reaches here (preflight) — never recursive
                 Directory.CreateDirectory(stashDir);
+                int last = items.Count - 1;
+                if (last >= 0 && items[last].swap) flushFile(items[last].src);
+                if (last >= 0 && items[last].swap && File.Exists(items[last].dst))
+                {
+                    copy = Path.Combine(stashDir, parkName(items, last));
+                    old = copyWhole(items[last].dst, copy);   // before anything moves: undoInterrupted knows a cut-off run by it
+                }
                 for (int i = 0; i < items.Count; i++)
                 {
                     var it = items[i];
                     beforeMove?.Invoke(i);
+                    if (i == last && copy != null)
+                    {
+                        File.Move(it.src, it.dst, true);   // one rename, and the last step: the old wallet until here, the new one from here
+                        settle(stashDir);
+                        continue;
+                    }
                     if (present(it.dst))   // ★ S15 #46 r1 (NIT-1): parked even when this backup has no such entry
                     {
                         string park = Path.Combine(stashDir, keepStash ? parkName(items, i) : i.ToString());
                         movePath(it.dst, park, Directory.Exists(it.dst));
                         parked.Add((it.dst, park));
+                    }
+                    else if (copy != null && present(it.src))
+                    {
+                        absent.Add(Path.Combine(stashDir, Absent + parkName(items, i)));
+                        File.WriteAllBytes(absent[absent.Count - 1], Array.Empty<byte>());
                     }
                     if (!present(it.src)) continue;   // optional entry not in this backup (no avatar, no Acc): the slot stays empty
                     movePath(it.src, it.dst, it.dir);
@@ -153,6 +219,9 @@ namespace SPIXI
                     failType = RollbackIncomplete + "/" + e.GetType().Name;   // the stash KEEPS what could not go back; "rolled back" would be false · #46 r2: the cause type is kept
                     return Result.Failed;
                 }
+                // the wallet file was never touched (its rename is the last step): its copy goes when the file still holds the same bytes
+                foreach (string mark in absent) { try { File.Delete(mark); } catch (Exception) { } }
+                try { if (copy != null && (old == null || holds(items[items.Count - 1].dst, old))) File.Delete(copy); } catch (Exception) { }
                 // every undo ran, so the stash is empty; ★ S20G: with keepStash only an EMPTY one is ever deleted
                 try { if (Directory.Exists(stashDir)) Directory.Delete(stashDir, !keepStash); } catch (Exception) { }
                 return Result.Failed;
@@ -165,6 +234,65 @@ namespace SPIXI
             }
             try { Directory.Delete(stashDir, true); } catch (Exception) { }   // the parked stale targets are gone for good now
             return Result.Done;
+        }
+
+        /** A replace that was cut off (the process was killed, or a roll-back could not finish) before the wallet file was replaced is
+         *  taken back: true = something went back. The mark is the stash's wallet copy that still EQUALS the live wallet file, in a stash
+         *  that is not settled. What is in the way (a part of the new account) goes into the stash as `new-<name>`. Run it only while no
+         *  wallet is loaded. Never throws; a second run goes on where the first one stopped. */
+        public static bool undoInterrupted(string userFolder, string usualStash, string ownAvatarDest, string walletFileName)
+        {
+            bool any = false;
+            try
+            {
+                foreach (string stash in cutOffStashes(userFolder, usualStash, walletFileName))
+                {
+                    foreach (Item it in plan(stash, userFolder, ownAvatarDest, walletFileName, true))
+                    {
+                        string name = Path.GetFileName(it.dst), parked = Path.Combine(stash, name), mark = Path.Combine(stash, Absent + name);
+                        bool back = present(parked);
+                        if (it.swap || (!back && !File.Exists(mark))) continue;
+                        if (Directory.Exists(it.dst) && isEmptyDir(it.dst)) Directory.Delete(it.dst, false);   // Core makes an empty Acc at each start
+                        if (present(it.dst)) movePath(it.dst, S20GRules.freeName(Path.Combine(stash, "new-" + name))!, Directory.Exists(it.dst));
+                        if (back) movePath(parked, it.dst, Directory.Exists(parked));
+                        else File.Delete(mark);
+                        any = true;
+                    }
+                    settle(stash);   // what the account gets from now on is its own
+                }
+            }
+            catch (Exception)
+            {
+            }
+            return any;
+        }
+
+        /** One at a time: a stash that cannot be read stops only the ones after it. */
+        static IEnumerable<string> cutOffStashes(string userFolder, string usualStash, string walletFileName)
+        {
+            string live = Path.Combine(userFolder, walletFileName);
+            var stashes = S20GRules.keptFolders(userFolder).FindAll(d => S20GRules.isFreshStashName(Path.GetFileName(d)));
+            stashes.Insert(0, usualStash);
+            foreach (string stash in stashes)
+            {
+                string copy = Path.Combine(stash, walletFileName);
+                if (File.Exists(live) && File.Exists(copy) && !File.Exists(Path.Combine(stash, Settled)) && holds(live, File.ReadAllBytes(copy))) yield return stash;
+            }
+        }
+
+        /** A cut-off replace that undoInterrupted could not finish (a held file): its stash holds things of the account in place, so no other
+         *  replace may start and no one may rename it. A file that cannot be read counts as one. */
+        public static bool cutOffRemains(string userFolder, string usualStash, string walletFileName)
+        {
+            try
+            {
+                foreach (string _ in cutOffStashes(userFolder, usualStash, walletFileName)) return true;
+                return false;
+            }
+            catch (Exception)
+            {
+                return true;
+            }
         }
 
         static bool isEmptyDir(string dir)
@@ -225,6 +353,14 @@ namespace SPIXI
          *  count, a read receipt for a message nobody saw). OFF = the old path (the chat stays under Account). */
         public static bool closeChatOnAccount(bool flagOn) => flagOn;
 
+        /** An account that is not opened is on this device: a wallet file (or a folder of that name), or the side file of a password
+         *  change. The caller asks the user before it puts anything in its place. */
+        public static bool oldAccountOnDevice(string userFolder, string walletFileName)
+        {
+            string wallet = Path.Combine(userFolder, walletFileName);
+            return File.Exists(wallet) || Directory.Exists(wallet) || File.Exists(WalletPassChange.sideFile(wallet));
+        }
+
         /** Test seam (C-m5): called first inside needsReplaceConfirm's try; a throw here is an unreadable folder. */
         internal static Action<string>? beforeProbe = null;
 
@@ -238,8 +374,7 @@ namespace SPIXI
             try
             {
                 beforeProbe?.Invoke(userFolder);
-                string wallet = Path.Combine(userFolder, walletFileName);
-                if (File.Exists(wallet) || Directory.Exists(wallet)) return false;
+                if (oldAccountOnDevice(userFolder, walletFileName)) return false;   // the question about the old account stands for both
                 if (File.Exists(Path.Combine(userFolder, "account.ixi"))) return true;
                 string acc = Path.Combine(userFolder, "Acc");
                 if (!Directory.Exists(acc)) return false;
@@ -254,7 +389,7 @@ namespace SPIXI
         static string stamp(DateTime now) => now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
 
         /** `<stem>`, then `<stem>-2` … `-99` while taken; null when all are taken. */
-        static string? freeName(string stem)
+        internal static string? freeName(string stem)
         {
             if (!File.Exists(stem) && !Directory.Exists(stem)) return stem;
             for (int n = 2; n <= MaxSuffix; n++)

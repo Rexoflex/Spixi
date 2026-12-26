@@ -395,6 +395,13 @@ intro-restore-replace-title = Replace the contacts on this device?
 intro-restore-replace-text = This device still has contacts from an account whose wallet file is missing. Restore replaces them with the contacts in the backup. A copy of the current contacts is kept in the Spixi data folder.
 intro-restore-replace-confirm = Restore
 intro-restore-stashbusy-text = This is a Spixi account backup, but it could not be restored: a copy of earlier contacts on this device could not be moved aside. Nothing was changed. Restart Spixi, then try again.
+intro-oldaccount-title = An account is already on this device
+intro-oldaccount-create-text = If you create a new account, the old one is put aside and Spixi cannot open it again from here. To use the old account later, you need its backup file and password.
+intro-oldaccount-create-confirm = Create new
+intro-oldaccount-restore-text = If you restore this backup, the old one is put aside and Spixi cannot open it again from here. To use the old account later, you need its backup file and password.
+intro-oldaccount-failed-text = Nothing was changed. The old account is still on this device. Restart Spixi, then try again.
+settings-encryption-notchanged-text = Your password was not changed. Check the free space on this device, then try again.
+settings-backup-failed-text = Something went wrong, so no backup was made. Check the free space on this device, then try again.
 
 ; Intro Restore Screen
 intro-restore-title = Restore Account

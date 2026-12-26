@@ -392,6 +392,13 @@ intro-restore-replace-title = Remplacer les contacts de cet appareil ?
 intro-restore-replace-text = Cet appareil contient encore des contacts d’un compte dont le fichier de portefeuille est manquant. La restauration les remplace par les contacts de la sauvegarde. Une copie des contacts actuels est conservée dans le dossier de données de Spixi.
 intro-restore-replace-confirm = Restaurer
 intro-restore-stashbusy-text = Il s’agit d’une sauvegarde de compte Spixi, mais elle n’a pas pu être restaurée : une copie des contacts précédents de cet appareil n’a pas pu être mise de côté. Rien n’a été modifié. Redémarrez Spixi, puis réessayez.
+intro-oldaccount-title = Un compte est déjà sur cet appareil
+intro-oldaccount-create-text = Si vous créez un nouveau compte, l’ancien est mis de côté et Spixi ne pourra plus l’ouvrir à partir d’ici. Pour utiliser l’ancien compte plus tard, vous aurez besoin de son fichier de sauvegarde et de son mot de passe.
+intro-oldaccount-create-confirm = Créer un nouveau
+intro-oldaccount-restore-text = Si vous restaurez cette sauvegarde, l’ancien compte est mis de côté et Spixi ne pourra plus l’ouvrir à partir d’ici. Pour utiliser l’ancien compte plus tard, vous aurez besoin de son fichier de sauvegarde et de son mot de passe.
+intro-oldaccount-failed-text = Rien n’a été modifié. L’ancien compte est toujours sur cet appareil. Redémarrez Spixi, puis réessayez.
+settings-encryption-notchanged-text = Votre mot de passe n’a pas été modifié. Vérifiez l’espace libre sur cet appareil, puis réessayez.
+settings-backup-failed-text = Une erreur est survenue, aucune sauvegarde n’a donc été effectuée. Vérifiez l’espace libre sur cet appareil, puis réessayez.
 
 ; Intro Restore Screen
 intro-restore-title = Restaurer le compte

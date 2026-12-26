@@ -681,21 +681,10 @@ namespace SPIXI
                     {
                         if (IxianHandler.getWalletStorage().isValidPassword(split_url[1]))
                         {
-                            IxianHandler.getWalletStorage().writeWallet(split_url[2]);
-                            // ★ #341 review MAJOR-1 — CONFIRM the write instead of assuming it.
-                            // writeWallet is called as a statement here and at every other site
-                            // in this repo, so a failure reported by RETURN VALUE (not by an
-                            // exception) would pass the try/catch unseen. Before this batch that
-                            // was survivable: the wallet and the cached preference both stayed
-                            // on the OLD password. Now the preference moves, so an unnoticed
-                            // failure would lock the user out at the next cold start. Asking the
-                            // storage whether the NEW password opens it is true either way, and
-                            // it needs no knowledge of the return type (Ixian-Core is outside
-                            // this repo — rule #215). 🟡 Confirm on device that this reports
-                            // false after a failed write; the belt is cheap, not proven.
-                            if (!IxianHandler.getWalletStorage().isValidPassword(split_url[2]))
+                            // The write is confirmed from the DISK. Core sets its password in memory before it writes, so
+                            // its isValidPassword is true after a failed write too. False = the file and the memory are as before.
+                            if (!EncryptionPassword.changeWalletPassword(split_url[1], split_url[2]))
                             {
-                                Logging.error("Wallet password change did not take effect; the cached password was left unchanged.");
                                 encResult = "2";
                             }
                             else
@@ -710,7 +699,7 @@ namespace SPIXI
                             // needs one password for the archive and another for the wallet
                             // inside it: unrestorable. Create/restore/retry all set it
                             // (the create/restore/retry paths, all in LaunchPage since N75).
-                            /* ★ S16 L8 (#1312): through the store, AFTER the isValidPassword(new) check above. A store
+                            /* ★ S16 L8 (#1312): through the store, AFTER the check from the disk above. A store
                              * failure here still answers "1": the wallet IS re-encrypted with the new password, so "2" /
                              * "not changed" would be false and a retry would fail on the old password. The failure is
                              * logged (inside write). ★ #46 r1 NIT-3: a failed set may leave the OLD value in the secure
@@ -1790,7 +1779,7 @@ namespace SPIXI
              * (the decrypted extraction folder, the staged envelope, the parked stale targets) and the Acc root (the
              * per-contact folders of contacts no longer in FriendList — e.g. a half restore — survive deleteAccounts).
              * Each its own try (the loop r1 MINOR-2 rule); a type-only log (paths carry the address). */
-            foreach (string stale in new[] { "avatar.jpg", Config.walletFile + ".tmp", Config.walletFile + ".tmp.zip" })
+            foreach (string stale in new[] { "avatar.jpg", Config.walletFile + ".tmp", Config.walletFile + ".tmp.zip", WalletPassChange.sideFile(Config.walletFile) })
             {
                 try { string sp = Path.Combine(Config.spixiUserFolder, stale); if (File.Exists(sp)) { File.Delete(sp); } } catch (Exception ex) { Logging.error("wipe: restore leftover threw: " + ex.GetType().Name); }
             }

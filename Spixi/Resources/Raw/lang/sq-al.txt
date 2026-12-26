@@ -395,6 +395,13 @@ intro-restore-replace-title = Të zëvendësohen kontaktet në këtë pajisje?
 intro-restore-replace-text = Kjo pajisje ka ende kontakte nga një llogari, skedari i portofolit të së cilës mungon. Rikthimi i zëvendëson me kontaktet nga kopja rezervë. Një kopje e kontakteve aktuale ruhet në dosjen e të dhënave të Spixi-t.
 intro-restore-replace-confirm = Rikthe
 intro-restore-stashbusy-text = Kjo është një kopje rezervë e llogarisë Spixi, por nuk mund të rikthehej: një kopje e kontakteve të mëparshme në këtë pajisje nuk mund të zhvendosej mënjanë. Nuk u ndryshua asgjë. Rinisni Spixi-n, pastaj provoni përsëri.
+intro-oldaccount-title = Në këtë pajisje ka tashmë një llogari
+intro-oldaccount-create-text = Nëse krijoni një llogari të re, e vjetra zhvendoset mënjanë dhe Spixi nuk mund ta hapë më nga këtu. Për ta përdorur llogarinë e vjetër më vonë, ju duhen skedari i kopjes rezervë dhe fjalëkalimi i saj.
+intro-oldaccount-create-confirm = Krijo të re
+intro-oldaccount-restore-text = Nëse riktheni këtë kopje rezervë, llogaria e vjetër zhvendoset mënjanë dhe Spixi nuk mund ta hapë më nga këtu. Për ta përdorur llogarinë e vjetër më vonë, ju duhen skedari i kopjes rezervë dhe fjalëkalimi i saj.
+intro-oldaccount-failed-text = Nuk u ndryshua asgjë. Llogaria e vjetër është ende në këtë pajisje. Rinisni Spixi-n, pastaj provoni përsëri.
+settings-encryption-notchanged-text = Fjalëkalimi juaj nuk u ndryshua. Kontrolloni hapësirën e lirë në këtë pajisje, pastaj provoni përsëri.
+settings-backup-failed-text = Ndodhi një gabim, prandaj nuk u bë asnjë kopje rezervë. Kontrolloni hapësirën e lirë në këtë pajisje, pastaj provoni përsëri.
 
 ; Intro Restore Screen
 intro-restore-title = Rikthe llogarinë

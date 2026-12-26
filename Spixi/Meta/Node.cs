@@ -439,7 +439,7 @@ namespace SPIXI.Meta
 
         static public bool generateWallet(string pass)
         {
-            if (IxianHandler.getWalletList().Count == 0)
+            if (IxianHandler.getWalletList().Count == 0 && !S20GRules.oldAccountOnDevice(Config.spixiUserFolder, Config.walletFile))   // Core truncates the file: never over an account that did not open
             {
                 WalletStorage ws = new WalletStorage(Path.Combine(Config.spixiUserFolder, Config.walletFile));
                 if (ws.generateWallet(pass))

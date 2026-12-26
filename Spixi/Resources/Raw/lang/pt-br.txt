@@ -392,6 +392,13 @@ intro-restore-replace-title = Substituir os contatos deste dispositivo?
 intro-restore-replace-text = Este dispositivo ainda tem contatos de uma conta cujo arquivo da carteira está faltando. A restauração os substitui pelos contatos do backup. Uma cópia dos contatos atuais fica guardada na pasta de dados do Spixi.
 intro-restore-replace-confirm = Restaurar
 intro-restore-stashbusy-text = Este é um backup de conta Spixi, mas não foi possível restaurá-lo: uma cópia dos contatos anteriores deste dispositivo não pôde ser posta de lado. Nada foi alterado. Reinicie o Spixi e tente novamente.
+intro-oldaccount-title = Já existe uma conta neste dispositivo
+intro-oldaccount-create-text = Se você criar uma nova conta, a antiga será posta de lado e o Spixi não poderá abri-la novamente a partir daqui. Para usar a conta antiga mais tarde, você precisa do arquivo de backup e da senha dela.
+intro-oldaccount-create-confirm = Criar nova
+intro-oldaccount-restore-text = Se você restaurar este backup, a conta antiga será posta de lado e o Spixi não poderá abri-la novamente a partir daqui. Para usar a conta antiga mais tarde, você precisa do arquivo de backup e da senha dela.
+intro-oldaccount-failed-text = Nada foi alterado. A conta antiga ainda está neste dispositivo. Reinicie o Spixi e tente novamente.
+settings-encryption-notchanged-text = Sua senha não foi alterada. Verifique o espaço livre neste dispositivo e tente novamente.
+settings-backup-failed-text = Algo deu errado, então nenhum backup foi feito. Verifique o espaço livre neste dispositivo e tente novamente.
 
 ; Intro Restore Screen
 intro-restore-title = Restaurar conta

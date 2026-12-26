@@ -392,6 +392,13 @@ intro-restore-replace-title = Želite zamenjati stike na tej napravi?
 intro-restore-replace-text = Na tej napravi so še stiki računa, katerega datoteka denarnice manjka. Obnovitev jih zamenja s stiki iz varnostne kopije. Kopija trenutnih stikov ostane shranjena v mapi s podatki aplikacije Spixi.
 intro-restore-replace-confirm = Obnovi
 intro-restore-stashbusy-text = To je varnostna kopija računa Spixi, vendar je ni bilo mogoče obnoviti: kopije prejšnjih stikov na tej napravi ni bilo mogoče umakniti. Nič ni bilo spremenjeno. Znova zaženite Spixi in poskusite ponovno.
+intro-oldaccount-title = Na tej napravi že obstaja račun
+intro-oldaccount-create-text = Če ustvarite nov račun, bo stari umaknjen na stran in Spixi ga od tu ne bo mogel več odpreti. Če boste stari račun želeli uporabiti pozneje, boste potrebovali njegovo datoteko varnostne kopije in geslo.
+intro-oldaccount-create-confirm = Ustvari nov račun
+intro-oldaccount-restore-text = Če obnovite to varnostno kopijo, bo stari račun umaknjen na stran in Spixi ga od tu ne bo mogel več odpreti. Če boste stari račun želeli uporabiti pozneje, boste potrebovali njegovo datoteko varnostne kopije in geslo.
+intro-oldaccount-failed-text = Nič ni bilo spremenjeno. Stari račun je še vedno na tej napravi. Znova zaženite Spixi in poskusite ponovno.
+settings-encryption-notchanged-text = Vaše geslo ni bilo spremenjeno. Preverite prosti prostor na tej napravi in poskusite znova.
+settings-backup-failed-text = Nekaj je šlo narobe, zato varnostna kopija ni bila ustvarjena. Preverite prosti prostor na tej napravi in poskusite znova.
 
 ; Intro Restore Screen
 intro-restore-title = Obnovi račun

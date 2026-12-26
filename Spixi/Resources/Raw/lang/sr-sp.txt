@@ -392,6 +392,13 @@ intro-restore-replace-title = Zameniti kontakte na ovom uređaju?
 intro-restore-replace-text = Na ovom uređaju još postoje kontakti naloga čija datoteka novčanika nedostaje. Vraćanje ih zamenjuje kontaktima iz rezervne kopije. Kopija trenutnih kontakata čuva se u fascikli sa podacima aplikacije Spixi.
 intro-restore-replace-confirm = Vrati
 intro-restore-stashbusy-text = Ovo je rezervna kopija Spixi naloga, ali je nije bilo moguće vratiti: kopiju ranijih kontakata na ovom uređaju nije bilo moguće skloniti u stranu. Ništa nije promenjeno. Ponovo pokrenite Spixi, pa pokušajte ponovo.
+intro-oldaccount-title = Na ovom uređaju već postoji nalog
+intro-oldaccount-create-text = Ako kreirate novi nalog, stari se sklanja u stranu i Spixi više ne može da ga otvori odavde. Da biste kasnije koristili stari nalog, potrebne su vam datoteka njegove rezervne kopije i lozinka.
+intro-oldaccount-create-confirm = Kreiraj novi
+intro-oldaccount-restore-text = Ako vratite ovu rezervnu kopiju, stari nalog se sklanja u stranu i Spixi više ne može da ga otvori odavde. Da biste kasnije koristili stari nalog, potrebne su vam datoteka njegove rezervne kopije i lozinka.
+intro-oldaccount-failed-text = Ništa nije promenjeno. Stari nalog je i dalje na ovom uređaju. Ponovo pokrenite Spixi, pa pokušajte ponovo.
+settings-encryption-notchanged-text = Vaša šifra nije promenjena. Proverite slobodan prostor na ovom uređaju, pa pokušajte ponovo.
+settings-backup-failed-text = Nešto je pošlo po zlu, pa rezervna kopija nije napravljena. Proverite slobodan prostor na ovom uređaju, pa pokušajte ponovo.
 
 ; Intro Restore Screen
 intro-restore-title = Vrati nalog

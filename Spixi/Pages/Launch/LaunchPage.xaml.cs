@@ -72,6 +72,8 @@ namespace SPIXI
 
             currentView = bootView == "retry" ? "retry" : "welcome";
 
+            takeBackCutOffReplace();   // before the user can unlock or choose
+
             if (currentView == "welcome")
             {
                 // Legacy behaviour, kept: a fresh install starts in English and the
@@ -522,6 +524,13 @@ namespace SPIXI
                     }
                 }
 
+                if (oldAccountOnDevice)   // the file is ITS avatar until the user agrees to put it aside: the new picture waits in memory
+                {
+                    pickedAvatar = image_bytes;
+                    Utils.sendUiCommand(this, "loadAvatar", "data:image/jpeg;base64," + Convert.ToBase64String(image_bytes));
+                    return;
+                }
+
                 FileStream fs = new FileStream(file_path, FileMode.OpenOrCreate, FileAccess.Write);
                 fs.Write(image_bytes, 0, image_bytes.Length);
                 fs.Close();
@@ -539,14 +548,15 @@ namespace SPIXI
         // create submit disables the form + shows an indefinite morph (launch-shell.js
         // submit/launchCtrl) and only ctrl.fail (wired to removeLoadingOverlay in
         // launch.html) re-enables it. A native alert alone left the form dead forever.
-        private void showCreateFailed()
+        private void showCreateFailed(bool nothingChanged = false)
         {
             MainThread.BeginInvokeOnMainThread(() => {
                 // loop MINOR (hidden locales): _SL returns NULL under the 5 hidden
                 // OS-culture locales (cn/id/it/ja/lt, #258) — an English fallback
                 // beats an information-free empty dialog (Node.cs #334 posture).
                 displaySpixiAlert(SpixiLocalization._SL("intro-new-walleterror-title") ?? "Could not create account",
-                    SpixiLocalization._SL("intro-new-walleterror-text") ?? "Something went wrong while creating your account. Please try again.",
+                    nothingChanged ? SpixiLocalization._SL("intro-oldaccount-failed-text") ?? OldAccountStays
+                        : SpixiLocalization._SL("intro-new-walleterror-text") ?? "Something went wrong while creating your account. Please try again.",
                     SpixiLocalization._SL("global-dialog-ok") ?? "OK");
                 Utils.sendUiCommand(this, "removeLoadingOverlay");
             });
@@ -567,6 +577,16 @@ namespace SPIXI
                 return;
             }
 
+            if (oldAccountOnDevice)   // a wallet file that did not open: ask before anything changes
+            {
+                askThenReplace(true, () => createAccount(nick, pass, true));
+                return;
+            }
+            createAccount(nick, pass, false);
+        }
+
+        private void createAccount(string nick, string pass, bool replaceOld)
+        {
             // Generate the account on a different thread
             new Thread(() =>
             {
@@ -581,7 +601,7 @@ namespace SPIXI
                     wake_lock_sd = SPowerManager.AquireLock("screenDim");
                     wake_lock_p = SPowerManager.AquireLock("partial");
 
-                    if (Node.generateWallet(pass))
+                    if (makeWallet(replaceOld, pass, out bool nothingChanged))
                     {
                         /* ★ S15 #46 r1 (R2 m-2): a NEW wallet has no live store. onLoad's O-04 push runs only when no wallet
                          * file exists, so the retry view → welcome → Create over a stale wallet file kept the old spixi.*
@@ -626,14 +646,11 @@ namespace SPIXI
                             IxianHandler.balances.Add(addr, new Balance(addr, 0));
                         }
 
-                        MainThread.BeginInvokeOnMainThread(async() => {
-                            await Navigation.PushAsync(HomePage.Instance(true), Config.defaultXamarinAnimations);
-                            removePage(this);
-                        });
+                        goHome();
                     }
                     else
                     {
-                        showCreateFailed();   // #334 L1: alert + shell release
+                        showCreateFailed(nothingChanged);   // #334 L1: alert + shell release
                     }
                 }
                 catch (Exception ex)
@@ -756,6 +773,7 @@ namespace SPIXI
             }
 
             restoreReplaceConfirmed = false;   // ★ S20G P0 (2): a new file → the replace question is asked again
+            oldAccountConfirmed = false;       // and the old account question
             // #334 L7: push the picked display name (shell baseName() handles a bare
             // filename unchanged); the staging path only when no name was available.
             Utils.sendUiCommand(this, "setUploadedFileName", pickedName ?? filepath);
@@ -851,6 +869,10 @@ namespace SPIXI
                     // Already told, already released — nothing to add.
                     return false;
 
+                case RestoreOutcome.AskFirst:
+                    askThenReplace(false, () => restoreOverOldAccount(pass));
+                    return true;   // the form waits for the answer
+
                 case RestoreOutcome.Failed:
                     /* The file WAS an account backup, proved by its header. Say what went
                      * wrong (#334 L1: never a silent wedge, never a wrong reason) and stop.
@@ -939,6 +961,8 @@ namespace SPIXI
              * shown the password error and released the shell, so the caller must not
              * speak over it with a second, wrong reason. */
             FailedReported,
+            /* The backup opened with its password and an old account is on the device: the user decides first. Nothing moved. */
+            AskFirst,
         }
 
         private RestoreOutcome restoreAccountFile(string source_path, string pass)
@@ -1102,13 +1126,19 @@ namespace SPIXI
                      * error a second time, from the wrong layer. */
                     return RestoreOutcome.FailedReported;
                 }
+                bool replaceOld = oldAccountOnDevice;
+                if (replaceOld && !oldAccountConfirmed)
+                {
+                    Directory.Delete(tmpDirectory, true);   // the question can stand for minutes: no opened backup lies on the disk meanwhile
+                    return RestoreOutcome.AskFirst;
+                }
                 /* ★★ S15 (#1297) — ALL OR NOTHING. The S14 walk (android-s14.txt 13:09:42): with the CORRECT password the
                  * old sequence replaced Acc, moved account.ixi, then threw IO_FileExists on avatar.jpg (a leftover no wipe
                  * ever deleted) → a HALF restore; every retry then threw on account.ixi and showed the "free space" alert.
                  * RestoreMoves (Utils/RestoreMoves.cs, executed in scripts/csh/S15RestoreTests.cs) checks every target first,
                  * parks stale non-wallet targets (no wallet is loaded on this path — the W14 guard in onNavigating), moves
-                 * all, and rolls everything back on any failure. An existing wallet target is a CONFLICT: nothing is
-                 * touched and the user gets the "account already on this device" text, never "free space".
+                 * all, and rolls everything back on any failure. An existing wallet target that the user was not asked about is a
+                 * CONFLICT: nothing is touched, and the text says so, never "free space". Asked above, it goes aside.
                  * The own avatar goes where the app READS it (Core getOwnAvatarPath(false) = html/Avatars/avatar.jpg), not
                  * the user-folder root that only a restore ever wrote (legacy, baseline 0e85a4b8 — Damir 2026-10-10 picked
                  * the full fix; BackupPage packs the real avatar now). The #565 Acc exists-guards are inside the plan:
@@ -1122,44 +1152,14 @@ namespace SPIXI
                 {
                     Logging.warn("restoreAccountFile: the backup carries NO Acc tree - contacts cannot restore from it");
                 }
-                var moves = RestoreMoves.plan(tmpDirectory, Config.spixiUserFolder,
-                    IxianHandler.localStorage.getOwnAvatarPath(false), Config.walletFile);
-                /* ★ S20G P0 (1) (flag S20G, P30): a restore never destroys the contact list it replaces (Damir's PC,
-                 * 2026-10-14: 20 of 25 contacts gone). A stash left by a killed run is kept FIRST (apply would refuse it,
-                 * StashBusy), apply parks without deleting, and the kept list is renamed only AFTER Done — the
-                 * all-or-nothing boundary (S15 #1297) is unchanged. OFF = the S15 path exactly.
-                 * ★ #46 r1 (A-1): a leftover that cannot be kept (a held handle, an unreadable Acc) no longer blocks the
-                 * restore — it stays untouched and this restore parks into a FRESH stash (restore-previous/stash-<stamp>),
-                 * kept on Done like the usual one: StashBusy cannot come back on this path. */
-                bool keepPrev = SpixiFlags.S20G;
-                string stashDir = Path.Combine(Config.spixiUserFolder, RestoreStashFolder);
-                if (keepPrev)
-                {
-                    keepPreviousContacts(stashDir);
-                    string usual = stashDir;
-                    stashDir = S20GRules.chooseStash(Config.spixiUserFolder, usual, DateTime.Now);
-                    if (stashDir != usual)
-                    {
-                        Logging.warn("[RESTORE] an earlier restore stash could not be kept; this restore parks into a fresh one");
-                    }
-                }
-                var moveResult = RestoreMoves.apply(moves, stashDir, keepPrev, out string? moveFail);
-                if (keepPrev)
-                {
-                    excludeKeptFromBackup();   // ★ #46 r1 (A-2): a fresh stash lives in restore-previous/ too
-                }
+                var moveResult = putInPlace(tmpDirectory, replaceOld, out string? moveFail);
                 if (moveResult != RestoreMoves.Result.Done)
                 {
                     try { if (Directory.Exists(tmpDirectory)) { Directory.Delete(tmpDirectory, true); } } catch (Exception) { }
                     if (moveResult == RestoreMoves.Result.WalletConflict)
                     {
                         Logging.warn("restoreAccountFile: a wallet file is already in place - nothing was moved");
-#pragma warning disable CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
-                        displaySpixiAlert(SpixiLocalization._SL("intro-restore-walletexists-title") ?? "Account already on this device",
-                            SpixiLocalization._SL("intro-restore-walletexists-text") ?? "An account already exists on this device. To use it, restart Spixi. To restore a different account: restart Spixi, open Account › Delete data… › Delete account, then open Restore again.",
-                            SpixiLocalization._SL("global-dialog-ok") ?? "OK");
-#pragma warning restore CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
-                        Utils.sendUiCommand(this, "removeLoadingOverlay");
+                        tellNotRestored(true);
                         return RestoreOutcome.FailedReported;
                     }
                     /* ★ S20G #46 r1 (A-1): unreachable on the flag path (chooseStash) — if it ever happens, say what it was:
@@ -1176,7 +1176,7 @@ namespace SPIXI
                         return RestoreOutcome.FailedReported;
                     }
                     // a genuine IO failure, rolled back: the device is as it was; the type only (paths carry the address)
-                    if (moveFail != null && moveFail.StartsWith(RestoreMoves.RollbackIncomplete, StringComparison.Ordinal))
+                    if (rollbackIncomplete(moveFail))
                     {
                         // ★ S15 #46 r2 (M-1): never claim "rolled back" when it was not — the stash is kept (RestoreMoves)
                         Logging.warn("restoreAccountFile: the moves failed and the rollback is INCOMPLETE (" + moveFail + ")");
@@ -1184,13 +1184,15 @@ namespace SPIXI
                     else
                     {
                         Logging.warn("restoreAccountFile: the moves failed and were rolled back (" + moveFail + ")");
+                        if (replaceOld)
+                        {
+                            tellNotRestored(true);
+                            return RestoreOutcome.FailedReported;
+                        }
                     }
                     return RestoreOutcome.Failed;
                 }
-                if (keepPrev)
-                {
-                    keepPreviousContacts(stashDir);   // ★ S20G P0 (1): after Done; a failure never fails the restore
-                }
+                if (oldAccountConfirmed) Utils.sendUiCommand(this, "wipeLocalState");   // over an old account: onLoad did not push it (a wallet file was there)
                 ChatMediaStore.wipe();   // ★ photo1a PO-3 / PO-6: the restored account starts with no kept thumbnail or peaks of whatever was on this device before (never throws; needs no wallet)
 
                 applyRestorePrefs(pass);   // ★ A-13: verified above — only now the preferences change
@@ -1270,7 +1272,23 @@ namespace SPIXI
             }
             else
             {
-                File.Move(source_path, target_filepath);
+                if (oldAccountOnDevice)
+                {
+                    if (!oldAccountConfirmed)
+                    {
+                        askThenReplace(false, () => restoreOverOldAccount(pass));
+                        return false;
+                    }
+                    if (!replaceWithWalletFile(source_path))
+                    {
+                        return false;
+                    }
+                }
+                else
+                {
+                    File.Move(source_path, target_filepath);
+                }
+                if (oldAccountConfirmed) Utils.sendUiCommand(this, "wipeLocalState");   // as the account restore above
                 ChatMediaStore.wipe();   // ★ photo1a PO-3 / PO-6: as the account restore above — the restored wallet starts with nothing kept (never throws; needs no wallet)
                 applyRestorePrefs(pass);   // ★ A-13: verified above — only now the preferences change
                 pushNewAccountPageDefaults();   // ★ fixb4 (#1750): the page defaults of a restored account (one push, before goHome)
@@ -1284,7 +1302,11 @@ namespace SPIXI
         {
             /* ★ S16 L8 (P03, #909): VERIFY FIRST. Legacy stored the typed password before the check, so a wrong one stayed on
              * disk. The given-password overload opens the wallet; only a password that opened it is stored (below). */
-            bool wallet_decrypted = Node.loadWallet(pass);
+            // a password change that was cut off left a whole copy beside the file: it opens with the password from before
+            string walletPath = Path.Combine(Config.spixiUserFolder, Config.walletFile);
+            takeBackCutOffReplace();   // a roll-back that could not finish in this run: the account opens with its own contacts
+            bool wallet_decrypted = Node.loadWallet(pass)
+                || (WalletPassChange.takeBack(walletPath, pass, (file, p) => new WalletStorage(file).verifyWallet(file, p)) && Node.loadWallet(pass));
 
             if (wallet_decrypted == false)
             {
@@ -1297,8 +1319,8 @@ namespace SPIXI
                     // ★ N75: this used to push a SECOND LaunchPage and remove itself.
                     // One page holds every view now, so the lockout is a view switch —
                     // no navigation, no second WebView, and the welcome screen offers
-                    // create/restore exactly as before (both refuse while a wallet
-                    // exists, LaunchCreatePage/LaunchRestorePage guards moved with them).
+                    // create/restore exactly as before. Both refuse while a wallet is LOADED; for a
+                    // wallet file that did not open they ask first and put it aside.
                     switchView("welcome");
                 }
 
@@ -1308,6 +1330,7 @@ namespace SPIXI
                 return;
             }
 
+            WalletPassChange.drop(walletPath);   // the file itself opened
             WalletPassStore.write(pass);   // ★ S16 L8: opened the wallet above; a false return is logged inside (the next cold start asks again)
             goHome();
         }
@@ -1320,6 +1343,9 @@ namespace SPIXI
          * a page that had been pushed on top of one. Now they do. */
         private void goHome()
         {
+            /* Core makes the contacts folder at the start of the process only; Delete account, a create that put an old account aside and a
+             * restore without contacts leave none. Every new account comes through here. */
+            try { Directory.CreateDirectory(Path.Combine(Config.spixiUserFolder, "Acc")); } catch (Exception ex) { Logging.warn("goHome: the contacts folder was not made (" + ex.GetType().Name + ")"); }
             MainThread.BeginInvokeOnMainThread(async () =>
             {
                 await Navigation.PushAsync(HomePage.Instance(true), Config.defaultXamarinAnimations);

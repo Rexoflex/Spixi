@@ -921,3 +921,12 @@ Built from Damir's rulings #1629, #1630, #1633, #1639 (WALK #1631) and #1614; le
   > - Merged: `toolsgate` (53), the art train with `fixb9` (54), `firstrow` (55). The new welcome and the format bar: no switch; I-WELCOME and I-FORMAT must pass before the launch (ruling 2754).
   > - Train: review fixes, chain B starts at `work/revfix1` (#2876).
   In the line "Base" only the head changed: `94209ed3` (pull request 55) is `ba5f58ea` (pull request 56); the numbers stay.
+- **2026-12-26 · Review fix 4** (MC `revfix4`; `work/revfix4` on `work/texts1` @ `5d73be25`, with `redesign/frontend` @ `e03d3e61` merged in; #3051–#3054, L457, no packet; ruling 2857, quoted in the prompt). Eight findings of the full review, each with a test that failed first: the app's "connected" notice needs its own row · an update for a row that is not on the page draws nothing · of the cards that name one transaction a request stands only for its own payment · a refused text comes back to the field, decided by the ping that C# answers in every build · a limit for the format marks of a long text · no nickname as an address in the payment sheet · the account name renamed back · "New payment message" in 14 languages. C#: one text in `Node.cs`. No new verb, push, storage key or switch.
+  Baselines on the branch: `smoke test CLEAN — 8526 pass` · CSH `pass=1353 fail=0` · app C# code lines 65,991 · switches 69. The merge before the first item: 8499 · CSH 1353. Review: `docs/review-brief-revfix4.md` § 3. Walk: `docs/walk-revfix4.md`, on the train's build.
+  The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word:
+  > - Base: `redesign/frontend` @ `7fca0591` (pull request 57): smoke 8467 · CSH 1351 · app C# code lines 65,973 · switches 68.
+  > - Walk owed, not merged: `work/ag2` (Part 1 of `docs/walk-ag2.md`), `work/revfix1`.
+  > - Train, chain B: `work/revfix1`, `work/texts1` (#2921).
+  > - Base: `redesign/frontend` @ `ba5f58ea` (pull request 56): smoke 8415 · CSH 1339 · app C# code lines 65,833 · switches 67.
+  > - Merged: 53 to 56. The new welcome and the format bar: no switch; I-WELCOME and I-FORMAT must pass before the launch (ruling 2754).
+  In "Apple, owed" and "Last" words went ("status log" is "log", "gate cards" is "cards"); out of "Last" went `23-fixb9`, `23-firstrow` and `24-docsb7`, and `26-revfix4` came in.

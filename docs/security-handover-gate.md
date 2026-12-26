@@ -2993,3 +2993,17 @@ Packet: [P164](be-review-pack/P164-agent-chat-formatting.md), switch `AgentForma
 | the check `scripts/pins-qtools/e-props.mjs` (the mutant B3-cap: a text over 4,096 characters gets no link button) | a check changed | **ours, safe:** only the text that the mutant looks for, because `message-bubble.js` asks for the length in another line now; the mutant takes the limit away as before and the check is red for it |
 
 Surface counts, the C# half: verbs **+0** · pushes **+0** · push arguments **+1** · caps **+0** · `spixi.*` localStorage keys **+0** · prefs **+1** (the switch key) · log lines **+1** (`[FLAGS]`) · WebView settings **+0** · network fetches **+0** · file operations **+0** · C# files **+0**. The page half: HTML sinks **+0** · network fetches **+0** · page storage **+0** · clipboard: one more place that calls the existing `copyText` (Copy of a code block, on a tap) · new page file **+0** (the module is in the shared bundle, the styles are in `spixi.agent.css`).
+
+## Session revfix4 (2026-12-26) — holes of ours closed; no new surface
+
+`gate-diff`: 0 items. No packet: no verb, push, capability, `spixi.*` key, WebView setting, HTML sink, network fetch or log line is new, and no C# line but one text changed (DECISIONS #3051–#3054).
+
+| Item | What it touches | Ours or legacy |
+|---|---|---|
+| The "connected" notice of the chat needs the id of the app's own row; so the row "Peer chat with a one-byte id" above holds for this line too | a contact's text | ours, closed |
+| An update for a row that the page does not hold draws nothing; in an agent chat the first words of an answer that began empty make its row, on the agent's side | a contact's text | ours, closed |
+| The cards that name one transaction: a request card stands only for a payment that can be its own; a status goes to each payment card of its transaction (DECISIONS #3051) | a transaction id that a contact names | ours, the page half closed; the C# half: `revfix13` |
+| At most 200 format marks in one text of more than 4,096 characters | the page's thread | ours, closed for one text |
+| The payment sheet gives no address for a contact's nickname in the form of one | a contact's nickname | ours, closed |
+| The notification of a payment message announces a message | a contact's word | ours, closed |
+| A sent text is held in the page until C# answers; a text with no answer yet can stand in the saved draft (`spixi.draft.<address>`, the same key, the user's own words) | the existing key and the existing verb `ixian:cdping:<digits>` | ours, safe: the token is made by the page, 16 digits; behind a held text the draft has the second of the tap; it is swept as before |

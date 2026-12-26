@@ -1233,3 +1233,11 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #2987 🟡 | What is not in the batch; what the list, a quote and the search show. |
 | #2988 ⛔ | The formatting stopped at review round 4 (superseded by #2989). |
 | #2989 🟡 | A line with a web address is read as in a normal chat: its links, marks and code; the frame stays. |
+
+### Review fix 4 (`revfix4`, 2026-12-26, #3051–#3054, L457, no packet) — in force at the merge
+| Row | Text |
+|---|---|
+| #3051 🟡 | The app's notice needs its own row; an update of a row that is not there draws nothing (one exception in an agent chat); one payment, one card: which request may stand for which payment (`txView`). |
+| #3052 🟡 | A sent text is held until the app answers; `ixian:cdping` decides that a send was refused, so it may not be removed; `clearInput` empties nothing. |
+| #3053 🟡 | At most 200 format marks in a text of more than 4,096 characters. |
+| #3054 🟡 | No address for a nickname in the payment sheet; the rename back; "New payment message"; the review. |

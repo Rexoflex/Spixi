@@ -29,7 +29,7 @@ namespace IXICore.Streaming {
     public List<byte[]> supportedProtocols = new List<byte[]>(); }   // ★ S8 (#1234): Core Friend.cs:222 — PresenceDisplay reads it
 }
 namespace Microsoft.Maui.Storage { public class Preferences { public static Preferences Default = new Preferences(); public Dictionary<string,string> d = new Dictionary<string,string>();
-  public string Get(string k, string def) => d.TryGetValue(k, out var v) ? v : def; public void Set(string k, string v){ d[k]=v; } public void Remove(string k){ d.Remove(k);}
+  public string Get(string k, string def) => d.TryGetValue(k, out var v) ? v : def; public void Set(string k, string v){ d[k]=v; } public void Remove(string k){ d.Remove(k);} public void Clear(){ d.Clear(); }
   public bool Get(string k, bool def) => d.TryGetValue(k, out var v) ? v == "True" : def; public void Set(string k, bool v){ d[k] = v ? "True" : "False"; } } }   // ★ S8: SPrivacyPrefs' bools
 namespace Microsoft.VisualStudio.TestTools.UnitTesting {
   public class TestClassAttribute : Attribute {} public class TestMethodAttribute : Attribute {}

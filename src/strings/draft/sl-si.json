@@ -1123,5 +1123,17 @@
   "openFailedLine": "Sporočila ni bilo mogoče odpreti.",
   "slide2Title4": "Šifrirani klepeti.",
   "slide2Copy3": "Postkvantno šifrirano na vaši napravi in poslano neposredno.",
-  "patternDunes": "Sipine"
+  "patternDunes": "Sipine",
+  "agentAskTitle": "{name} pravi, da je agent",
+  "agentAskBody": "Želite to prikazati kot klepet z agentom? Klepet dobi nov videz, {name} pa vam lahko pokaže svoje korake, dokumente in vprašanja. {name} ne dobi nobenih drugih pravic.",
+  "agentShow": "Prikaži kot klepet z agentom",
+  "agentAskNo": "Pusti kot običajen klepet",
+  "agentNow": "Zdaj je to klepet z agentom.",
+  "agentNowLink": "Spremenite v podatkih o klepetu",
+  "agentSwitchHelp": "Spremeni videz tega klepeta in prikaže korake, dokumente in vprašanja.",
+  "agentLabel": "Agent",
+  "agentOnline": "Na voljo",
+  "agentOffline": "Nedosegljiv",
+  "agentOfflineSeen": "Nedosegljiv, {seen}",
+  "chatsFilter_agents": "Agenti"
 }

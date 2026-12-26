@@ -133,6 +133,10 @@
       "owner": "ours",
       "component": "spixi"
     },
+    "spixi.agent.css": {
+      "owner": "ours",
+      "component": "spixi"
+    },
     "spixi.base.css": {
       "owner": "ours",
       "component": "spixi"
@@ -366,6 +370,12 @@
       "kind": "data-url",
       "sha256": "dadc75a822135b5f0090e05529f0b2747a3dcd893177cd53947895b20e5cd7af",
       "component": "spixi"
+    },
+    {
+      "in": "spixi.agent.css",
+      "kind": "data-url",
+      "sha256": "a81543b6648534410774c135c33510fb59c27b82d8596d417952bc0815438fa4",
+      "component": "tabler-icons"
     },
     {
       "in": "spixi.chat-pattern.css",

@@ -1122,5 +1122,17 @@
   "openFailedLine": "No se pudo abrir un mensaje.",
   "slide2Title4": "Chats cifrados.",
   "slide2Copy3": "Cifrado poscuántico en tu dispositivo y enviado de par a par.",
-  "patternDunes": "Dunas"
+  "patternDunes": "Dunas",
+  "agentAskTitle": "{name} dice que es un agente",
+  "agentAskBody": "¿Mostrar como chat de agente? El chat cambia de aspecto y {name} puede mostrarte sus pasos, documentos y preguntas. {name} no obtiene ningún otro permiso.",
+  "agentShow": "Mostrar como chat de agente",
+  "agentAskNo": "Dejar como chat normal",
+  "agentNow": "Ahora es un chat de agente.",
+  "agentNowLink": "Cámbialo en la información del chat",
+  "agentSwitchHelp": "Cambia el aspecto de este chat y muestra pasos, documentos y preguntas.",
+  "agentLabel": "Agente",
+  "agentOnline": "En línea",
+  "agentOffline": "Desconectado",
+  "agentOfflineSeen": "Desconectado, {seen}",
+  "chatsFilter_agents": "Agentes"
 }

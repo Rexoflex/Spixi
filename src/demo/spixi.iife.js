@@ -1755,6 +1755,33 @@ function v1Flag(name, doc = (typeof document !== 'undefined' ? document : null))
   return Object.prototype.hasOwnProperty.call(V1_RELEASE_DEFAULTS, name) && V1_RELEASE_DEFAULTS[name] === true;
 }
 
+/* ---- src/components/agent-mark.js ---- */
+/** The agent mark: the robot head that takes the place of the presence dot (avatar.js setAvatarBadge, agent.css). */
+
+
+const AGENT_MARK_HEAD = 'M10.5 6V3.9A2.6 2.6 0 1 1 13.5 3.9V6H16A5 5 0 0 1 21 11V11.5H21.5A2.5 2.5 0 0 1 24 14V17A2.5 2.5 0 0 1 21.5 19.5H21A4.5 4.5 0 0 1 16.5 24H7.5A4.5 4.5 0 0 1 3 19.5H2.5A2.5 2.5 0 0 1 0 17V14A2.5 2.5 0 0 1 2.5 11.5H3V11A5 5 0 0 1 8 6Z';
+
+function createAgentMark(strings = getStrings()) {
+  const el = document.createElement('span');
+  el.className = 'c-agent-mark';
+  el.setAttribute('role', 'img');
+  el.setAttribute('aria-label', strings.agentLabel || 'Agent');
+  const part = (tag, attrs) => {
+    const n = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    return n;
+  };
+  const svg = part('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' });
+  svg.append(
+    part('path', { d: AGENT_MARK_HEAD, class: 'c-agent-mark__ring' }),
+    part('path', { d: AGENT_MARK_HEAD, class: 'c-agent-mark__head' }),
+    part('circle', { cx: 8.6, cy: 14.6, r: 2.4, class: 'c-agent-mark__eye' }),
+    part('circle', { cx: 15.4, cy: 14.6, r: 2.4, class: 'c-agent-mark__eye' }),
+  );
+  el.append(svg);
+  return el;
+}
+
 /* ---- src/components/avatar.js ---- */
 /**
  * c-avatar — photo, or deterministic gradient placeholder (DECISIONS.md #34).
@@ -1765,8 +1792,10 @@ function v1Flag(name, doc = (typeof document !== 'undefined' ? document : null))
  * the group's own name starts or ends with. That emoji is the group's choice, and it may be a
  * face (👤, 🧑) — N1 is about what the APP draws; never initials for a group, #364 stays.
  *
- * createAvatar({ src, name, address, size = 48, online = false, group = false })
+ * createAvatar({ src, name, address, size = 48, online = false, group = false, agent = false })
+ * setAvatarBadge(el, { online, agent }): the live update of the corner badge (the photo node stays)
  */
+
 
 
 
@@ -2094,7 +2123,20 @@ function safeImageSrc(value, { allowRemote = false } = {}) {
   return allowRemote ? v : '';                              // remote needs the caller's opt-in
 }
 
-function createAvatar({ src = null, name = '', address = '', size = 48, online = false, group = false } = {}) {
+/** The one badge in the corner of an avatar: the agent mark, else the presence dot, else none. An agent never wears the dot. */
+function setAvatarBadge(el, { online = false, agent = false } = {}) {
+  const has = el.querySelector('.c-agent-mark, .c-avatar__dot');
+  const want = agent ? 'c-agent-mark' : (online ? 'c-avatar__dot' : '');
+  el.toggleAttribute('data-agent', !!agent);
+  if (has && has.classList.contains(want)) return;
+  if (has) has.remove();
+  if (!want) return;
+  const badge = agent ? createAgentMark() : document.createElement('span');
+  badge.className = want;
+  el.append(badge);
+}
+
+function createAvatar({ src = null, name = '', address = '', size = 48, online = false, group = false, agent = false } = {}) {
   const el = document.createElement('span');
   el.className = 'c-avatar';
   el.dataset.size = String(size);
@@ -2124,11 +2166,7 @@ function createAvatar({ src = null, name = '', address = '', size = 48, online =
     renderPlaceholder(el, { name, address, size, group });
   }
 
-  if (online) {
-    const dot = document.createElement('span');
-    dot.className = 'c-avatar__dot';
-    el.append(dot);
-  }
+  setAvatarBadge(el, { online, agent });
   return el;
 }
 
@@ -2976,6 +3014,7 @@ function createChatItem({
   // N1 (#364): rows carry `type` ('group' | '1to1'; home.html CH1 kind) — it was
   // silently dropped before. Groups/bots now wear the group-glyph avatar.
   type = '',
+  agent = false, agentOffline = false,   // an agent chat: the mark in the place of the dot; the label "Offline" while it is not online
   selected = false, onClick, strings = getStrings(),
 } = {}) {
   const el = document.createElement('button');
@@ -3000,14 +3039,23 @@ function createChatItem({
   const hasNick = !!name && name !== address;
   const displayName = hasNick ? name : (address ? truncateAddressMiddle(address) : (name || ''));
 
-  el.append(createAvatar({ src: avatar, name: hasNick ? name : '', address, size: 48, online, group: type === 'group' }));
+  el.append(createAvatar({ src: avatar, name: hasNick ? name : '', address, size: 48, online, group: type === 'group', agent }));
 
   const content = document.createElement('span');
   content.className = 'c-chatlist-item__content';
   const nameEl = document.createElement('span');
   nameEl.className = 'c-chatlist-item__name';
   nameEl.textContent = displayName;
-  content.append(nameEl, createExcerpt({ ...excerpt, strings }));
+  const line = createExcerpt({ ...excerpt, strings });
+  const typing = !!excerpt && excerpt.type === 'typing';   // a contact that types is not offline
+  if (agent && agentOffline && !online && !typing) {
+    const off = document.createElement('span');
+    off.className = 'c-agent-offline';
+    off.textContent = strings.agentOffline || 'Offline';
+    line.classList.add('c-agent-line');
+    line.prepend(off, document.createTextNode(' '));   // the space parts the words in the two-line flow and in the spoken name
+  }
+  content.append(nameEl, line);
   el.append(content);
 
   const right = document.createElement('span');
@@ -3855,7 +3903,7 @@ function setEmptyStateCopy(el, { title, body } = {}) {
  *   variant: 'root' | 'view' | 'chat' = 'view',
  *   title: string,                       // view title, or fallback text for root
  *   logo: boolean,                       // root variant: render the registry logo mark (Chats/home header only)
- *   identity: { name, sub, avatar, address, online },
+ *   identity: { name, sub, avatar, address, online, agent },
  *              // chat variant (Damir spec 2026-07-03): avatar 40 + presence dot,
  *              // name label-md, sub body-sm text-02 ("Online" / "6 members" —
  *              // bridge-driven via setOnlineStatus)
@@ -3913,6 +3961,7 @@ function createTopbar({ variant = 'view', title = '', logo = false, identity = n
       src: identity.avatar, name: identity.name, address: identity.address,
       size: 40, online: !!identity.online,
       group: !!identity.group, // N1 (#364): group/bot chats wear the group glyph
+      agent: !!identity.agent,
     }));
     const id = document.createElement('div');
     id.className = 'c-topbar__identity';
@@ -6999,6 +7048,7 @@ function createMessageBubble({
   mention = null,              // { names:[…], self:[…] } → @-mention highlight (#210); null = off
   roleBadge = null,            // N34 (#365): 'Owner' chip label, top-right of the sender row; null = off
   voice = null,                // ★ #1208 (S7): { durMs, peaks, state, posMs, onPlay } → a voice bubble (see the header)
+  renderText = null,           // (text, { onText(run, parent, whole) }) → a node: another renderer of the text (an agent's answer); null = renderFormat
   strings = getStrings(),
 } = {}) {
   // row wrapper: aligns bubble + optional avatar gutter (received groups)
@@ -7136,8 +7186,8 @@ function createMessageBubble({
        pass, so a mention or a link inside *bold* still works and nothing inside `code` is touched. DOM-built (msg-format.js). */
     /* #235 DoS guard, decided ONCE per message (S20 #46 F2): the format pass splits the text into runs, so a per-run
        check let a 61 KB message of runs just under LINKIFY_MAX linkify every run. Over the cap: mentions only, no links. */
-    const big = text.length > LINKIFY_MAX;
-    body.append(renderFormat(text, { onText: (run, parent) => (big ? appendWithMentions(parent, run, mention) : linkifyInto(parent, run, onLinkClick, mention)) })); // URLs → link buttons, @names → mention spans, rest plain
+    const onText = (run, parent, whole = text) => (whole.length > LINKIFY_MAX ? appendWithMentions(parent, run, mention) : linkifyInto(parent, run, onLinkClick, mention));   // whole = the text of the message now: another renderer keeps this function while an answer grows
+    body.append((el.dataset.emojiOnly === undefined && renderText || renderFormat)(text, { onText })); // URLs → link buttons, @names → mention spans, rest plain
     el.append(body);
   }
 
@@ -9109,13 +9159,17 @@ function payBadge(status, strings) {   // today's tonal badges: [type, label, gl
     canceled: ['info', strings.canceled || 'Canceled', 'circle-x'],
   }[status] || null;
 }
+/** A nick for the middle of our own sentence: its BIDI controls (U+202A–202E, U+2066–2069, U+200E, U+200F, U+061C), C0/C1 controls
+ *  and U+2028/2029 go (#46 r4/r5), so a PDI + RLO cannot close the isolate that the caller puts around it.
+ *  Narrower than FileRowRules.cs sanitizeMemberName (:171, all of Cf): ZWJ / ZWNJ / emoji tags / variation selectors are TEXT
+ *  here (a family emoji, Persian می‌شود, a Scotland flag) and the label must read like the nick everywhere else. */
+function cleanName(name) {
+  return String(name || '').replace(/[\p{Cc}\u2028\u2029\u202A-\u202E\u2066-\u2069\u200E\u200F\u061C]/gu, '').trim();
+}
 function named(name, withName, bare) {
   /* a replacer FUNCTION (GATE 34: "$'" in a nick is text) · #46 r3: the nick is bidi-ISOLATED (FSI … PDI) so an RTL or "!"-ending
-     nick cannot reorder the label (face.label feeds the aria words too) · #46 r4/r5: first the nick's own BIDI controls (U+202A–202E,
-     U+2066–2069, U+200E, U+200F, U+061C), C0/C1 controls and U+2028/2029 go, so a PDI + RLO cannot close the isolate early.
-     Narrower than FileRowRules.cs sanitizeMemberName (:171, all of Cf): ZWJ / ZWNJ / emoji tags / variation selectors are TEXT
-     here (a family emoji, Persian می‌شود, a Scotland flag) and the label must read like the nick everywhere else. */
-  const n = String(name || '').replace(/[\p{Cc}\u2028\u2029\u202A-\u202E\u2066-\u2069\u200E\u200F\u061C]/gu, '').trim();
+     nick cannot reorder the label (face.label feeds the aria words too) */
+  const n = cleanName(name);
   return n ? String(withName).replace('{name}', () => '\u2068' + n + '\u2069') : bare;
 }
 /* The face of a payment: label · glyph · whether a COMPLETED amount gets its "+". A settled REQUEST arrives as role
@@ -11928,6 +11982,669 @@ function createSystemNotice({
 
   el.append(card);
   return el;
+}
+
+/* ---- src/components/agent-format.js ---- */
+/**
+ * The formatting of an agent's answer: the text of a received message in an agent chat → DOM nodes. Every other chat keeps
+ * msg-format.js. The text is a stranger's text: it becomes text nodes only, it names no tag, class, id, style or attribute, and
+ * nothing here asks the network for anything.
+ *
+ * THE SUBSET. All else stays the text that it is (HTML, "![…](…)", "[ ]", footnotes, "__x__", setext titles, "\*").
+ *   # … ######      a title, two sizes: "#" is large, the others are small. One space after the signs.
+ *   ``` or ~~~      a code block, to the next fence of the same sign that is as long; with no such fence, to the end. The language
+ *                   word is not shown; other words beside the sign stand above the block. Nothing inside it is a sign or a link.
+ *   - * + 1. 1)     a list; an indented row (2 spaces or a tab) stands one level inside, a deeper one too. The number is shown as it
+ *                   was written. An indented line with no mark belongs to the row above it. A row that starts with a fence keeps its
+ *                   mark, and the code block stands after it.
+ *   > text          a quote: lines of text
+ *   --- *** ___     a line
+ *   | a | b |       a table, from the moment that its second line (|---|:-:|) is there with as many cells. A row with too many cells
+ *                   keeps the rest in its last cell. "\|" is a "|" in a cell of a row with no address. One column alone stays text: it
+ *                   would look like a button.
+ *   In a line:      **bold** · *italic* _italic_ · ***both*** · ~~struck~~ · `code`
+ *                   The two signs stand on ONE line and have the same length. A sign beside a Latin, Greek or Cyrillic letter, a digit
+ *                   or a slash (2*3, snake_case, src/*.js) or after a backslash is text; beside another letter only "_" is, and "**" can
+ *                   end a bold text before a letter.
+ * A LINE WITH AN ADDRESS is read as in every chat: its links, its marks and its code come from msg-format.js and link-rule.js, sign by
+ * sign, so a link of an answer is always the link that a normal chat has at that place (there "**a**" shows a star on each side of
+ * the bold a). This module has no rule of its own for an address. It keeps the frame only: the title, the list, the quote, the table. A
+ * row of a table in which a link or a mark goes over the edge of a cell stands as its line, over the full width; a head like that makes
+ * no table. "[label](address)" stays the text that it is, so no label can say another address than the link has.
+ *
+ * LIMITS. Above one of them the text is plain: 64 000 characters in all · 4 000 parts (blocks, rows, cells, marks; a table counts as
+ * 6, a code block as 10): the rest is one plain paragraph · 20 columns · 200 rows of a table: the rest is text · 6 marks inside each
+ * other.
+ * The time grows in a straight line with the length: no search starts again for a sign that was already looked for. Only the search for
+ * addresses does not; in a text of more than 4 096 characters no chat has a link, so there it does not run and each line is formatted.
+ *
+ * While a code block has no closing fence, a last line of one or two fence signs is not shown: it is the start of that fence.
+ *
+ * WHILE IT GROWS (growAgentText): a block with the same source keeps its node; the text of a code block is appended to, and a table
+ * or a list keeps its first rows. So a selection, a sideways scroll and a focus survive in what does not change.
+ */
+
+
+
+
+
+
+const AGENT_TEXT_MAX = 64000;
+const AGF_TAG = { b: 'strong', i: 'em', s: 's' };
+const AGF_PARTS = 4000, AGF_COLS = 20, AGF_ROWS = 200, AGF_DEPTH = 6;
+
+/* ═══ in a line ═══ */
+const agfSpace = (c) => !c || /\s/.test(c);
+const agfWord = (c) => !!c && /[\p{L}\p{N}/\\]/u.test(c);   // and a slash: a path is not cut
+/* the letters of formulas and paths: a mark beside one is text (2*3*x, π*r**2) */
+const agfTight = (c) => !!c && /[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}0-9/\\]/u.test(c);
+
+/* the code marks of a line, found first and one time: where one starts → [where its end marks start, where they end].
+   After a backslash there is none */
+function agfCodes(s) {
+  const out = new Map();
+  if (!s.includes('`')) return out;
+  const runs = [...s.matchAll(/`+/g)], next = new Map();
+  for (let r = runs.length - 1; r >= 0; r--) { const n = runs[r][0].length; runs[r].to = next.get(n); next.set(n, runs[r].index); }
+  for (const m of runs) if (m.to !== undefined && s[m.index - 1] !== '\\') out.set(m.index, [m.to, m.to + m[0].length]);
+  return out;
+}
+
+/* A line as a normal chat reads it. spans: its marks and its code, [kind, from, to), an outer one before the ones inside it; links: the
+   addresses that it links there. unsure: a normal chat takes the names (@name.org) out first, and an address glued to one can come free
+   then; such a line has an "@", and a "/" or a "www." Only for a text that gets links: the search costs the square of the length. */
+function agfChat(s) {
+  const spans = [], links = [], unsure = s.includes('@') && /\/|www\./i.test(s);
+  if (!/\.|:\/\//.test(s)) return { spans, links };   // no address without one of these
+  spans.push(...formatSpans(s).sort((a, b) => a[1] - b[1] || b[2] - a[2]));
+  /* a run of text ends at each mark, so a link does too */
+  let at = 0;
+  const run = (to) => { for (const u of urlSpans(s.slice(at, to))) links.push(u.url); };
+  for (const [from, to] of spans.flatMap(([k, a, b]) => (AGF_TAG[k] ? [[a, a + 1], [b - 1, b]] : [[a, b]])).sort((a, b) => a[0] - b[0])) { run(from); at = to; }
+  run(s.length);
+  return { spans, links, unsure, hit: links.length > 0 || unsure };
+}
+/* the part [from, to) of such a line → nodes */
+function agfChatNodes(s, spans, from = 0, to = s.length) {
+  const own = spans.filter((x) => from <= x[1] && x[2] <= to);
+  let n = 0;
+  const walk = (at, end) => {
+    const out = [];
+    while (n < own.length && own[n][1] < end) {
+      const [k, a, b] = own[n++], w = k === 'pre' ? 3 : 1;
+      if (a > at) out.push(s.slice(at, a));
+      out.push(AGF_TAG[k] ? [k, ...walk(a + 1, b - 1)] : ['code', s.slice(a + w, b - w)]);
+      at = b;
+    }
+    if (end > at) out.push(s.slice(at, end));
+    return out;
+  };
+  return walk(from, to);
+}
+/* the addresses that the runs of these nodes get as links */
+function agfLinks(nodes, out = []) {
+  let run = '';
+  const say = () => { if (/\.|:\/\//.test(run)) for (const u of urlSpans(run)) out.push(u.url); run = ''; };
+  for (const n of nodes) { if (typeof n === 'string') run += n; else { say(); if (n[0] !== 'code') agfLinks(n.slice(1), out); } }
+  say();
+  return out;
+}
+
+/* One line with no address → nodes: a string · ['b'|'i'|'s', …nodes] · ['code', text]. `ctx`: the budget (parts). */
+function agfLine(s, ctx) {
+  if (!/[`*_~]/.test(s)) return s ? [s] : [];
+  const out = [], open = [], byKey = { '*': [], _: [], '~': [] };   // open: { c, len, at (its place in out), depth (of what came after it) }
+  const codes = agfCodes(s);
+  let text = 0;
+  const flush = (to) => { if (to > text) out.push(s.slice(text, to)); };
+  const drop = (n) => { while (open.length > n) { const o = open.pop(); byKey[o.c].pop(); if (open.length) open[open.length - 1].depth = Math.max(open[open.length - 1].depth, o.depth); } };
+  const deeper = (d) => { if (open.length) open[open.length - 1].depth = Math.max(open[open.length - 1].depth, d); };
+  const close = (o) => {
+    const n = open.lastIndexOf(o), at = o.at;
+    drop(n + 1);
+    const depth = o.depth + (o.len === 3 ? 2 : 1);
+    drop(n);
+    if (depth > AGF_DEPTH) return false;
+    const kids = out.splice(at + 1);
+    out[at] = o.c === '~' ? ['s', ...kids] : o.len === 3 ? ['b', ['i', ...kids]] : [o.len === 2 ? 'b' : 'i', ...kids];
+    deeper(depth);
+    ctx.parts--;
+    return true;
+  };
+  const sign = /[`*_~]/g;
+  for (let m; ctx.parts > 0 && (m = sign.exec(s));) {
+    const i = m.index, c = m[0], before = i ? (/[\uDC00-\uDFFF]/.test(s[i - 1]) ? s.slice(Math.max(0, i - 2), i) : s[i - 1]) : '';   // a whole sign, also one of two units
+    let e = i + 1; while (s[e] === c) e++;
+    const len = e - i;
+    sign.lastIndex = e;
+    if (c === '`') {
+      const to = codes.get(i);
+      if (!to) continue;
+      let t = s.slice(e, to[0]);
+      if (t.length > 2 && t[0] === ' ' && t[t.length - 1] === ' ' && t.trim()) t = t.slice(1, -1);
+      flush(i); out.push(['code', t]); deeper(1); ctx.parts--;
+      text = sign.lastIndex = to[1];
+      continue;
+    }
+    if (before === '\\') continue;
+    if (c === '*' ? len > 3 : c === '_' ? len !== 1 : len !== 2) continue;
+    const after = e < s.length ? String.fromCodePoint(s.codePointAt(e)) : '', stack = byKey[c], near = c === '_' ? agfWord : agfTight;
+    /* a bold text may end inside a word (many languages put an ending there), but before a digit only after a point: **a:**2, not x**2 */
+    const canClose = !agfSpace(before) && !(c === '*' && len === 2 ? /[0-9]/.test(after) && !/[:.,!?%\uFF1A\uFF0C\u3001\u3002\uFF01\uFF1F]/.test(before) : near(after));
+    const top = stack[stack.length - 1], second = stack[stack.length - 2];
+    if (canClose && top && (top.len === len || (second && top.len + second.len === len))) {
+      flush(i); text = i;
+      if (top.len === len) { if (close(top)) text = e; } else if (close(top)) { if (close(second)) text = e; else text = i + top.len; }
+      continue;
+    }
+    if (!agfSpace(after) && !near(before)) {
+      flush(i); out.push(s.slice(i, e)); text = e;
+      const o = { c, len, at: out.length - 1, depth: 0 };
+      open.push(o); stack.push(o);
+    }
+  }
+  flush(s.length);
+  return out;
+}
+
+/* ═══ the blocks ═══ */
+/* the rest is taken whole, so no sign is read a second time; a "`" after a fence of "`" makes it a line of text */
+const agfFence = (l) => { const m = /^(\s*)(`{3,}|~{3,})([^]*)$/.exec(l); return m && (m[2][0] === '~' || !m[3].includes('`')) ? m : null; };
+const AGF_TITLE = /^ {0,3}(#{1,6})[ \t]+(\S.*)$/;
+const AGF_RULE = /^ {0,3}(?:-[ \t]*){3,}$|^ {0,3}(?:\*[ \t]*){3,}$|^ {0,3}(?:_[ \t]*){3,}$/;
+const AGF_ROW = /^([ \t]*)([-*+]|\d{1,9}[.)])[ \t]+(\S.*)$/;
+const AGF_BARE = /^([ \t]*)([-+]|\d{1,9}[.)])[ \t]*()$/;   // the mark of the next row is being written
+const AGF_QUOTE = /^ {0,3}>[ \t]?(.*)$/;
+
+/* the places [from, to) of the cells of a table line; more than `max` cells → the rest stays in the last one */
+function agfCells(line, max = Infinity) {
+  const trim = (a, b) => { while (a < b && agfSpace(line[a])) a++; while (b > a && agfSpace(line[b - 1])) b--; return [a, b]; }, out = [];
+  let [from, end] = trim(0, line.length);
+  if (from < end && line[from] === '|') from++;
+  if (from < end && line[end - 1] === '|' && line[end - 2] !== '\\') end--;
+  for (let i = line.indexOf('|', from); i >= 0 && i < end && out.length < max - 1; i = line.indexOf('|', i + 1)) if (line[i - 1] !== '\\') { out.push(trim(from, i)); from = i + 1; }
+  out.push(trim(from, end));
+  return out;
+}
+/* the second line of a table → the side of each column ('' · 'end' · 'mid'), or null */
+function agfSides(line) {
+  if (!line || line.length > 4096 || !line.includes('|') || !/^[\s|:-]+$/.test(line)) return null;
+  const cells = agfCells(line).map(([a, b]) => line.slice(a, b));
+  return cells.every((x) => /^:?-+:?$/.test(x)) ? cells.map((x) => (x.endsWith(':') ? (x[0] === ':' && x.length > 1 ? 'mid' : 'end') : '')) : null;
+}
+const agfWide = (indent) => { let n = 0; for (const c of indent) n += c === '\t' ? 4 : 1; return n; };
+
+/**
+ * The text → its blocks, in order. `src` is the source of a block: the same `k` and `src` give the same nodes.
+ *   { k: 'p'|'q', src, lines } · { k: 'h1'|'h2', src, lines } · { k: 'hr', src } · { k: 'pre', src, text }
+ *   { k: 'ul'|'ol', src, rows: [{ src, mark, lines, sub: [{ mark, lines }] }], open } — open = its last line is a mark with no text yet
+ *   { k: 'table', src, sides, rows: [{ src, cells, wide }], open } — rows[0] is the head; wide = one cell, the whole line; open = its
+ *     last line may still grow
+ *   { k: 'raw', src, lines } — over a limit: plain
+ */
+function parseAgentText(value) {
+  const text = value == null ? '' : String(value);
+  if (text.length > AGENT_TEXT_MAX) return [{ k: 'raw', src: text, lines: [[text]] }];
+  const L = text.replace(/\r\n/g, '\n').split('\n'), out = [];
+  let parts = AGF_PARTS, i = 0;
+  const linked = text.length <= LINKIFY_MAX, none = { spans: [], links: [] }, chat = (s) => (linked ? agfChat(s) : none);
+  const own = (s) => { const ctx = { parts }, r = agfLine(s, ctx); parts = ctx.parts - 1; return r; };
+  /* the end `s` of the line `whole`; the blanks at its own end may be gone */
+  const line = (s, whole = s) => {
+    const c = chat(whole), from = whole.trimEnd().length - s.trimEnd().length, nodes = c.hit ? null : own(s);
+    if (nodes && !(linked && agfLinks(nodes).length)) return nodes;
+    parts -= c.spans.length + 1;
+    return agfChatNodes(whole, c.spans, from, from + s.length);
+  };
+  /* the cells of a row, or its line as one cell */
+  const row = (s, max) => {
+    const c = chat(s), at = agfCells(s, max), inOne = (x) => at.some(([a, b]) => a <= x[1] && x[2] <= b);
+    let cells = null;
+    if (!c.hit) cells = at.map(([a, b]) => own(s.slice(a, b).replace(/\\\|/g, '|')));
+    else if (c.spans.every(inOne) && !(c.unsure && /[^\s|]\|/.test(s))) { cells = at.map(([a, b]) => agfChatNodes(s, c.spans, a, b)); parts -= at.length + c.spans.length; }
+    if (cells && linked && cells.flatMap((x) => agfLinks(x)).join('\n') !== c.links.join('\n')) cells = null;
+    return cells ? { src: s, cells } : { src: s, cells: [agfChatNodes(s, c.spans)], wide: true };
+  };
+  const raw = (src) => ({ k: 'raw', src, lines: linked ? src.split('\n').map((s) => { const c = chat(s); return c.hit || agfLinks([s]).length ? agfChatNodes(s, c.spans) : [s]; }) : [[src]] });
+  const take = (from, k, more) => { out.push({ k, src: L.slice(from, i).join('\n'), ...more }); };
+  const headAt = (n) => {
+    if (!L[n].includes('|')) return null;
+    const sides = agfSides(L[n + 1]);
+    if (!sides || sides.length < 2 || sides.length > AGF_COLS || L[n].split('|').length > 4 * AGF_COLS || agfCells(L[n]).length !== sides.length) return null;
+    const was = parts, head = row(L[n]), cost = was - parts;
+    parts = was;
+    return head.wide ? null : { sides, head, cost };
+  };
+  let seen = -1, table = null;   // the line above asks first, then the table itself: read one time
+  const tableAt = (n) => { if (seen !== n) { seen = n; table = headAt(n); } return table; };
+  while (i < L.length) {
+    const at = i, l = L[i];
+    if (parts <= 0) { out.push(raw(L.slice(i).join('\n'))); break; }
+    if (!l.trim()) { i++; continue; }
+    let m;
+    if ((m = agfFence(l))) {
+      const end = new RegExp('^\\s*' + (m[2][0] === '`' ? '`' : '~') + '{' + m[2].length + ',}\\s*$');
+      const code = [];
+      for (i++; i < L.length && !end.test(L[i]); i++) code.push(L[i]);
+      if (i < L.length) i++;
+      else if (code.length && [m[2][0], m[2][0] + m[2][0]].includes(code[code.length - 1].trim())) code.pop();   // the closing fence is being written
+      /* the blanks before the fence go from the code too, but the same number from each line: the lines keep their places to each other */
+      const cut = code.reduce((n, x) => (x.trim() ? Math.min(n, /^\s*/.exec(x)[0].length) : n), m[1].length);
+      parts -= 10;
+      /* the language word goes; anything else there is text, and stands above; an address there is code, as the block is */
+      const info = m[3].trim(), coded = chat(l).hit || chat(info).hit;
+      if (info && (coded || !/^[\w+#.-]{1,30}$/.test(info))) out.push({ k: 'p', src: l, lines: [coded ? [['code', info]] : line(info)] });
+      take(at, 'pre', { text: code.map((x) => x.slice(cut)).join('\n') });
+      continue;
+    }
+    if ((m = AGF_TITLE.exec(l))) { i++; take(at, m[1].length === 1 ? 'h1' : 'h2', { lines: [line(m[2], l)] }); continue; }
+    if (AGF_RULE.test(l)) { i++; parts--; take(at, 'hr'); continue; }
+    if (AGF_QUOTE.test(l)) {
+      const lines = [];
+      while (parts > 0 && i < L.length && (m = AGF_QUOTE.exec(L[i]))) { lines.push(line(m[1], L[i])); i++; }
+      take(at, 'q', { lines });
+      continue;
+    }
+    if (tableAt(i)) {
+      const { sides, head, cost } = table, rows = [head];
+      parts -= 6 + cost;
+      for (i += 2; parts > 0 && rows.length <= AGF_ROWS && i < L.length && L[i].trim() && L[i].includes('|') && !agfFence(L[i]); i++) {
+        rows.push(row(L[i], sides.length));
+        parts -= sides.length - rows[rows.length - 1].cells.length;   // an empty cell is a node too
+      }
+      take(at, 'table', { sides, rows, open: i >= L.length });
+      continue;
+    }
+    if ((m = AGF_ROW.exec(l))) {
+      const k = /\d/.test(m[2]) ? 'ol' : 'ul', base = agfWide(m[1]), rows = [];
+      let row = null, last = null, bare = false, held = '';
+      while (parts > 0 && i < L.length) {
+        const s = L[i];
+        if (!s.trim()) {   // an empty line inside a list: the list goes on when a row of it follows
+          let n = i + 1; while (n < L.length && !L[n].trim()) n++;
+          const r = n < L.length ? AGF_ROW.exec(L[n]) || (n === L.length - 1 ? AGF_BARE.exec(L[n]) : null) : null;
+          if (!r || AGF_RULE.test(L[n]) || (agfWide(r[1]) < base + 2 && (/\d/.test(r[2]) ? 'ol' : 'ul') !== k)) break;
+          i = n; continue;
+        }
+        let r = AGF_RULE.test(s) ? null : AGF_ROW.exec(s);
+        if (!r && row && i === L.length - 1 && (r = AGF_BARE.exec(s))) bare = true;
+        if (r && agfFence(r[3])) {   // a code block starts in the row: the row has its mark only, and the block stands after it
+          const own = { src: s, mark: r[2], lines: [], sub: [] };
+          if (row && agfWide(r[1]) >= base + 2) { row.sub.push(own); row.src += '\n' + s; }
+          else if ((/\d/.test(r[2]) ? 'ol' : 'ul') === k) rows.push(own);
+          else break;
+          parts--; held = s; L[i] = ' '.repeat(s.length - r[3].length) + r[3];
+          break;
+        }
+        if (r && row && agfWide(r[1]) >= base + 2) { last = { mark: r[2], lines: [line(r[3], s)] }; row.sub.push(last); row.src += '\n' + s; }
+        else if (r && (/\d/.test(r[2]) ? 'ol' : 'ul') === k) { last = row = { src: s, mark: r[2], lines: [line(r[3], s)], sub: [] }; rows.push(row); }
+        else if (!r && row && /^(?: {2}|\t)/.test(s) && !agfFence(s) && !AGF_RULE.test(s)) { last.lines.push(line(s.trim(), s)); row.src += '\n' + s; }
+        else break;
+        i++;
+      }
+      take(at, k, { rows, open: bare, ...(held && { src: [...L.slice(at, i), held].join('\n') }) });
+      continue;
+    }
+    const lines = [];
+    do { lines.push(line(L[i])); i++; } while (parts > 0 && i < L.length && L[i].trim() && !agfFence(L[i]) && !AGF_TITLE.test(L[i]) && !AGF_RULE.test(L[i]) && !AGF_QUOTE.test(L[i]) && !AGF_ROW.test(L[i]) && !tableAt(i));
+    take(at, 'p', { lines });
+  }
+  return out;
+}
+
+/* ═══ the nodes ═══ */
+const agfEl = (tag, cls, ...kids) => { const n = document.createElement(tag); if (cls) n.className = 'c-agent-md__' + cls; n.append(...kids); return n; };
+/* the first letter says the direction */
+const agfRtl = (t) => { const m = /\p{L}/u.exec(t); return !!m && /[\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Syriac}\p{Script=Thaana}\p{Script=Nko}]/u.test(m[0]); };
+let agfIds = 0;
+const agfState = new WeakMap();   // the root → { blocks: [{ block, el }], opts }
+
+/* neighbouring strings are one run: a written address must not be cut in two */
+function agfNodes(nodes, parent, opts) {
+  let run = '';
+  const say = () => { if (run) { if (opts.onText) opts.onText(run, parent); else parent.append(run); run = ''; } };
+  for (const n of nodes) {
+    if (typeof n === 'string') { run += n; continue; }
+    say();
+    if (n[0] === 'code') { const c = agfEl('code', 'icode', n[1]); c.dir = 'ltr'; parent.append(c); }
+    else { const e = document.createElement(AGF_TAG[n[0]]); agfNodes(n.slice(1), e, opts); parent.append(e); }
+  }
+  say();
+}
+function agfLines(lines, parent, opts) { lines.forEach((nodes, i) => { if (i) parent.append('\n'); agfNodes(nodes, parent, opts); }); return parent; }
+
+/* the scroller says which PHYSICAL side hides something; the style fades that side */
+function agfEdges(sc) {
+  sc.tabIndex = 0;
+  const look = () => {
+    const max = sc.scrollWidth - sc.clientWidth, x = Math.abs(sc.scrollLeft), rtl = sc.dir === 'rtl', start = max > 1 && x > 1, end = max > 1 && x < max - 1;
+    sc.toggleAttribute('data-more-left', rtl ? end : start); sc.toggleAttribute('data-more-right', rtl ? start : end);
+  };
+  sc.addEventListener('scroll', look, { passive: true });
+  if (typeof ResizeObserver === 'function') { const ro = new ResizeObserver(look); ro.observe(sc); ro.observe(sc.firstElementChild); }
+}
+
+function agfCode(b, opts) {
+  const strings = getStrings() || {}, code = agfEl('code', '', document.createTextNode(b.text)), pre = agfEl('pre', 'pre', code);
+  const word = agfEl('span', '', strings.copy || 'Copy'), said = agfEl('span', 'said'), copy = agfEl('button', 'copy', icon('copy', { size: 20 }), word);
+  const sign = agfEl('span', 'sign', icon('code', { size: 20 }));
+  let timer = 0;
+  const show = (done) => { copy.replaceChild(icon(done ? 'check' : 'copy', { size: 20 }), copy.firstChild); word.textContent = done ? strings.copied || 'Copied' : strings.copy || 'Copy'; said.textContent = done ? strings.copied || 'Copied' : ''; };
+  copy.type = 'button'; copy.setAttribute('aria-live', 'off');   // the log is a live region: "Copied" is said once, by the status
+  copy.addEventListener('click', () => copyText(code.textContent).then((ok) => {
+    clearTimeout(timer);
+    if (!ok) { show(false); if (code.textContent && opts.onCopyFail) opts.onCopyFail(); return; }
+    show(true); timer = setTimeout(() => show(false), 2000);
+  }));
+  sign.setAttribute('aria-hidden', 'true'); said.setAttribute('role', 'status');
+  pre.dir = 'ltr'; pre.setAttribute('role', 'region'); pre.setAttribute('aria-label', strings.formatCode || 'Code');
+  agfEdges(pre);
+  return agfEl('div', 'code', agfEl('div', 'bar', sign, copy, said), pre);
+}
+
+function agfTableRow(row, tag, n, opts) {
+  const tr = document.createElement('tr');
+  for (let c = 0; c < (row.wide ? 1 : n); c++) {
+    const inner = document.createElement('span'), cell = document.createElement(tag);
+    inner.dir = 'auto';   // "3.1 GB" keeps its order in a right-to-left table, and the cell still stands on its side
+    agfNodes(row.cells[c] || [], inner, opts);
+    if (tag === 'th') cell.scope = 'col';
+    if (row.wide) cell.colSpan = n;
+    cell.append(inner); tr.append(cell);
+  }
+  return tr;
+}
+/* a column of plain numbers lines up at its end, if the agent named no side; the last line of a growing text does not count */
+function agfSidesOf(b, table) {
+  const rows = [...table.rows].filter((r) => r.cells.length === b.sides.length), body = rows.filter((r) => r.rowIndex && !(b.open && r.rowIndex === b.rows.length - 1));
+  b.sides.forEach((side, c) => {
+    const at = side || (body.length && body.every((r) => /^[\d.,\s%+-]*$/.test(r.cells[c].textContent)) && body.some((r) => /\d/.test(r.cells[c].textContent)) ? 'end' : '');
+    for (const r of rows) { r.cells[c].classList.toggle('c-agent-md__end', at === 'end'); r.cells[c].classList.toggle('c-agent-md__mid', at === 'mid'); }
+  });
+}
+function agfTable(b, opts) {
+  const table = document.createElement('table'), head = document.createElement('thead'), body = document.createElement('tbody'), n = b.sides.length;
+  head.append(agfTableRow(b.rows[0], 'th', n, opts));
+  body.append(...b.rows.slice(1).map((r) => agfTableRow(r, 'td', n, opts)));
+  table.append(head, body);
+  agfSidesOf(b, table);
+  const sc = agfEl('div', 'scroll', table);
+  sc.dir = agfRtl(head.textContent) ? 'rtl' : 'ltr';
+  head.id = 'agent-md-' + ++agfIds;   // the region is named by its head row
+  sc.setAttribute('role', 'region'); sc.setAttribute('aria-labelledby', head.id);
+  agfEdges(sc);
+  return agfEl('div', 'table', sc);
+}
+
+function agfListRow(row, opts) {
+  const li = agfEl('li', 'li', agfEl('span', 'mark', /\d/.test(row.mark) ? row.mark : ''), agfLines(row.lines, agfEl('div', 'item'), opts));
+  if (row.sub && row.sub.length) {
+    let list = null;
+    for (const s of row.sub) { const tag = /\d/.test(s.mark) ? 'ol' : 'ul'; if (!list || list.localName !== tag) li.lastChild.append(list = agfList(tag, 'sub')); list.append(agfListRow(s, opts)); }
+    li.lastChild.querySelectorAll('ol').forEach(agfMarks);
+  }
+  return li;
+}
+/* every row of a list has the mark column of its longest number */
+function agfMarks(el) { const n = Math.max(...[...el.children].map((r) => r.firstChild.textContent.length)); el.classList.toggle('c-agent-md__list3', n === 3); el.classList.toggle('c-agent-md__list4', n > 3); }
+function agfList(tag, cls) { const l = agfEl(tag, cls); l.setAttribute('role', 'list'); return l; }   // WebKit drops the role of a list with no marker of its own
+
+function agfBlock(b, opts) {
+  if (b.k === 'pre') return agfCode(b, opts);
+  if (b.k === 'table') return agfTable(b, opts);
+  if (b.k === 'hr') return agfEl('hr', 'hr');
+  let e;
+  if (b.k === 'ul' || b.k === 'ol') { e = agfList(b.k, 'list'); e.append(...b.rows.map((r) => agfListRow(r, opts))); agfMarks(e); }
+  else if (b.k === 'raw') { e = agfEl('p', 'p'); agfLines(b.lines, e, opts); }
+  else e = agfLines(b.lines, agfEl(b.k === 'h1' ? 'h3' : b.k === 'h2' ? 'h4' : b.k === 'q' ? 'blockquote' : 'p', b.k), opts);
+  e.dir = 'auto';
+  return e;
+}
+
+/* `b` in the node of `was`, or null: a code block that got longer, a list or a table whose first rows are the same */
+function agfGrow(was, el, b, opts) {
+  if (was.k !== b.k) return null;
+  if (b.k === 'pre') {
+    let same = 0; while (same < was.text.length && was.text[same] === b.text[same]) same++;
+    el.querySelector('code').firstChild.replaceData(same, was.text.length - same, b.text.slice(same));
+    return el;
+  }
+  const table = b.k === 'table';
+  if (!table && b.k !== 'ul' && b.k !== 'ol') return null;
+  let same = 0; while (same < was.rows.length && same < b.rows.length && was.rows[same].src === b.rows[same].src) same++;
+  if (!table) same = Math.min(same, was.rows.length - (was.open ? 1 : 0), b.rows.length - (b.open ? 1 : 0));   // a last row that is, or was, a mark with no text is made again
+  if (!same || (table && was.sides.join() !== b.sides.join())) return null;
+  const into = table ? el.querySelector('tbody') : el, off = table ? 1 : 0;
+  while (into.children.length > same - off) into.lastElementChild.remove();
+  into.append(...b.rows.slice(same).map((r) => (table ? agfTableRow(r, 'td', b.sides.length, opts) : agfListRow(r, opts))));
+  if (table) agfSidesOf(b, el.querySelector('table')); else agfMarks(el);
+  return el;
+}
+
+/* what a plain run may become depends on the length of the whole text (link-rule.js: no links above LINKIFY_MAX) */
+const agfBig = (text) => String(text == null ? '' : text).length > LINKIFY_MAX;
+
+/** The text as one node. onText(run, parent, text) appends a plain run of the text (links and names, as in every chat); onCopyFail()
+ *  says that Copy of a code block did not work. */
+function renderAgentText(text, given = {}) {
+  const opts = { ...given, onText: given.onText && ((run, parent) => given.onText(run, parent, opts.text)), text: String(text == null ? '' : text) };
+  const root = document.createElement('div'), blocks = parseAgentText(text).map((block) => ({ block, el: agfBlock(block, opts) }));
+  root.className = 'c-agent-md';
+  root.append(...blocks.map((x) => x.el));
+  agfState.set(root, { blocks, opts });
+  return root;
+}
+
+/** A newer text in the node that renderAgentText made: only what changed is made again. */
+function growAgentText(root, text) {
+  const st = agfState.get(root);
+  if (!st) return false;
+  const next = parseAgentText(text), was = st.blocks, same = agfBig(text) === agfBig(st.opts.text);   // else every run is read again
+  let n = 0;
+  st.opts.text = String(text == null ? '' : text);
+  while (same && n < was.length && n < next.length && was[n].block.k === next[n].k && was[n].block.src === next[n].src && !was[n].block.open === !next[n].open) n++;
+  const made = next.slice(n).map((block, i) => ({ block, el: (same && !i && was[n] && agfGrow(was[n].block, was[n].el, block, st.opts)) || agfBlock(block, st.opts) }));
+  for (const x of was.slice(n)) if (!made[0] || x.el !== made[0].el) x.el.remove();
+  made.forEach((x) => { if (x.el.parentNode !== root) root.append(x.el); });
+  st.blocks = [...was.slice(0, n), ...made];
+  return true;
+}
+
+/* ---- src/components/agent-chat.js ---- */
+/**
+ * The chat page of an agent chat. C# says what the chat is (setAgentChat); this file does the rest: the mark on <html>
+ * that the look hangs on (agent.css), the one question, the line after "yes", the sub-line. The shell lends the log, the
+ * name, the strings and the bridge. Both the name and the words reach the page as text nodes only.
+ *
+ * createAgentChat({ root, getLog, getName, getAddress, getStrings, send, paint, onChange }) → {
+ *   on                       the chat is shown as an agent chat
+ *   setAgentChat(state, off, fmt)  "1" agent chat · "ask" show the question · any other value neither; off "1" = known to be
+ *                            offline; fmt "1" = the answers are formatted (agent-format.js)
+ *   textOf(rec)              the renderer for the text of this message, or null = the one of every chat
+ *   grow(row, text)          a newer text in a row that stands in the log; false = the shell renders as in every chat
+ *   subText(text, seen, online)  the sub-line: `text` as it is, or "Offline, {seen}"
+ *   row(el)                  a message row that the shell built, marked while the chat is an agent chat; returns it
+ *   keep()                   puts the question (or the line) back after a render
+ *   rename()                 the contact's name changed
+ *   beforeSelect(row)        select mode is about to start on this row: the reader keeps the place until it has ended
+ * }
+ * paint(fn) runs fn, then lets the shell place the node (keep) and hold the end of the log. onChange(look): look = every row
+ * takes its other form. atEnd() = the reader follows the end; pin() puts the log to it. copyFailed() says that a copy did not work.
+ */
+
+
+
+
+
+
+/* "{name}" → a <bdi>: a name of the other direction does not re-order the sentence, as long as the name is clean (askName below):
+   a <bdi> alone ends at a PDI inside the name. dir="auto" reads the words, not the name. */
+function agentSay(el, tpl, name) {
+  el.dir = 'auto';
+  String(tpl).split('{name}').forEach((part, i) => {
+    if (i) { const b = document.createElement('bdi'); b.textContent = name; el.append(b); }
+    if (part) el.append(part);
+  });
+  return el;
+}
+const agentEl = (tag, cls, ...kids) => { const n = document.createElement(tag); n.className = cls; n.append(...kids); return n; };
+
+function createAgentChat({ root, getLog, getName, getAddress, getStrings, send, paint, onChange, atEnd, pin, copyFailed }) {
+  let on = false, offline = false, format = false;
+  let node = null;        // the question or the line: one of them at most
+  let asking = false;     // node is the question
+  let saidYes = false;    // "yes" is sent; the line comes with C#'s "1"
+  let after = '';         // the message that the line stands under; '' = the log was empty, so it stands over the first one
+  let focused = null;     // the control in node that had the focus: a render takes the node out and puts it back
+
+  const rowsOf = () => [...getLog().children].filter((n) => n.dataset.msgid !== undefined);
+  /* a received text row; a card, a tile, a voice message and a lone emoji keep their own look */
+  const mark = (row) => {
+    const b = on && row.dataset.direction === 'received' && row.querySelector(':scope > .c-bubble');
+    row.toggleAttribute('data-agent-text', !!b && b.dataset.voice === undefined && b.dataset.emojiOnly === undefined);
+  };
+
+  /* Select mode puts a check circle into the row, and a bubble that fills the row has no room for it: the text wraps anew and the
+     log gets longer. So what the reader sees is noted before the change and put back after it, at the start and at the end. */
+  let place = null;       // { end: at the end of the log, seen: [[id, y, part] …] the rows in view, the best one to hold first }
+  function notePlace(pressed) {
+    const log = getLog(), box = log.getBoundingClientRect();
+    const seen = rowsOf().map((r) => [r.dataset.msgid, r.getBoundingClientRect()]).filter(([, r]) => r.bottom > box.top && r.top < box.bottom);
+    const rank = ([id, r]) => (r.top < box.top ? 2 : id === pressed ? 0 : 1);   // a row cut at the top is the last choice
+    seen.sort((x, y) => rank(x) - rank(y));
+    /* the third value of a row: how much of a cut row lies above the view */
+    place = { pressed, end: log.scrollHeight - log.scrollTop - log.clientHeight < 2, seen: seen.map(([id, r]) => { const y = Math.max(r.top, box.top); return [id, y, (y - r.top) / r.height]; }) };
+  }
+  function putBack() {
+    const log = getLog(), now = new Map(rowsOf().map((r) => [r.dataset.msgid, r]));
+    if (place.end) { log.scrollTop = log.scrollHeight; return; }
+    const at = place.seen.find(([id]) => now.has(id));
+    if (!at) return;
+    const r = now.get(at[0]).getBoundingClientRect();
+    log.scrollTop += r.top + at[2] * r.height - at[1];
+  }
+  function beforeSelect(row) {
+    if (!on || place) return;
+    const log = getLog(), note = () => notePlace(place.pressed);
+    /* each way out starts with one of these, or comes from C# after the last scroll */
+    const ways = [[log, 'scroll'], [window, 'resize'], [window, 'click'], [window, 'keydown']];
+    notePlace(row ? row.dataset.msgid : '');
+    const watch = new MutationObserver(() => {
+      putBack();
+      if (log.dataset.selecting !== undefined) { note(); return; }
+      watch.disconnect();
+      for (const [t, e] of ways) t.removeEventListener(e, note, true);
+      place = null;
+    });
+    watch.observe(log, { attributes: true, attributeFilter: ['data-selecting'] });
+    for (const [t, e] of ways) t.addEventListener(e, note, true);
+  }
+
+  function mount(el, isQuestion) {
+    if (node) node.remove();
+    node = el; asking = isQuestion; focused = null;
+    if (!el) return;
+    el.dataset.enter = '';
+    el.addEventListener('focusin', (e) => { focused = e.target; });
+    el.addEventListener('focusout', () => setTimeout(() => { if (el.isConnected && !el.contains(document.activeElement)) focused = null; }));
+  }
+  /* the contact chooses the name, and the question holds it three times: cleaned, at most 60 characters as a reader counts them and
+     240 code points (one character can carry marks without end), else the short address */
+  const askName = () => {
+    const n = cleanName(getName());
+    if (!n) return truncateAddressMiddle(getAddress() || '');
+    const c = [...(capGraphemes(n, 60) || n)];
+    return c.length > 240 ? c.slice(0, 240).join('') + '…' : c.join('');
+  };
+  function question() {
+    const strings = getStrings() || {}, name = askName();
+    const answer = (yes) => {
+      if (!asking) return;
+      const had = node.contains(document.activeElement);
+      saidYes = yes;
+      paint(() => mount(null, false));
+      if (had) getLog().focus({ preventScroll: true });   // the focus was in the card: the reader stays in the log
+      send(yes ? 'ixian:agentchat:on' : 'ixian:agentchat:off');
+    };
+    const title = agentSay(agentEl('h2', 'c-agent-ask__title'), strings.agentAskTitle || '{name} says it is an agent', name);
+    title.id = 'agent-ask-title';
+    const card = agentEl('div', 'c-agent-ask', agentEl('div', 'c-agent-ask__card', title,
+      agentSay(agentEl('p', 'c-agent-ask__body'), strings.agentAskBody || 'Show this as an agent chat? The chat gets a new look, and {name} can show you its steps, documents and questions. {name} gets no other rights.', name),
+      agentEl('div', 'c-agent-ask__acts',
+        createButton({ label: strings.agentAskNo || 'Keep as normal chat', type: 'text', size: 44, onClick: () => answer(false) }),
+        createButton({ label: strings.agentShow || 'Show as agent chat', type: 'tonal', size: 44, onClick: () => answer(true) }))));
+    card.setAttribute('role', 'group');
+    card.setAttribute('aria-labelledby', title.id);
+    return card;
+  }
+  function line() {
+    const strings = getStrings() || {};
+    const b = agentEl('button', 'c-agent-asked__pill', agentEl('span', '', (strings.agentNow || 'Now an agent chat.') + ' ', agentEl('span', 'c-agent-asked__go', strings.agentNowLink || 'Change it in chat info')));
+    b.type = 'button';
+    b.addEventListener('click', () => send('ixian:details'));
+    return agentEl('div', 'c-agent-asked', b);
+  }
+
+  return {
+    get on() { return on; },
+    setAgentChat(state, off, fmt) {
+      const was = on, wasOffline = offline, wasFormat = format;
+      on = state === '1';
+      format = on && fmt === '1';
+      offline = on && off === '1';
+      const ask = state === 'ask';
+      if (on !== was || ask !== asking || (node && !on && !ask)) paint(() => {
+        root.toggleAttribute('data-agent-chat', on);
+        if (on !== was) rowsOf().forEach(mark);
+        if (ask) { if (!asking) mount(question(), true); }
+        else if (on && saidYes) {
+          const last = rowsOf().pop();
+          after = last ? last.dataset.msgid : '';
+          mount(line(), false);
+        } else if (asking || !on) mount(null, false);
+      });
+      saidYes = false;
+      const look = on !== was || format !== wasFormat;
+      if (look || offline !== wasOffline) onChange(look);
+    },
+    textOf(rec) {
+      return format && rec.direction !== 'sent' ? (text, o) => renderAgentText(text, { ...o, onCopyFail: copyFailed }) : null;
+    },
+    /* The reader who is at the end stays there; every other reader keeps the place, also one who is only a little way up. A text
+       with no letter can be a lone emoji, which has another form. */
+    grow(row, text) {
+      const md = format && row.dataset.agentText !== undefined && /[^\P{L}\u2139]/u.test(text) && row.querySelector(':scope > .c-bubble > .c-bubble__text > .c-agent-md');
+      if (!md) return false;
+      const end = atEnd(), at = document.activeElement, inRow = row.contains(at);
+      if (!growAgentText(md, text)) return false;
+      if (inRow && !at.isConnected) row.focus({ preventScroll: true });   // the focused link went with its old paragraph
+      if (end) pin();
+      return true;
+    },
+    subText(text, seen, online) {
+      if (!offline || online) return text;
+      const strings = getStrings() || {};
+      return seen ? (strings.agentOfflineSeen || 'Offline, {seen}').split('{seen}').join(seen) : (strings.agentOffline || 'Offline');
+    },
+    row(el) { if (on) mark(el); return el; },
+    keep() {
+      const log = getLog();
+      if (!node || node.parentNode === log) return;
+      const at = asking ? null : rowsOf().find((r) => !after || r.dataset.msgid === after);
+      if (at) { if (after) at.after(node); else at.before(node); }
+      else if (asking || !after) log.append(node);
+      else { mount(null, false); return; }   // its message is gone, so the line goes
+      if (node.dataset.placed !== undefined) delete node.dataset.enter;   // it comes in once, not at every render
+      node.dataset.placed = '';
+      if (focused && document.hasFocus() && document.activeElement === document.body) focused.focus({ preventScroll: true });
+    },
+    beforeSelect,
+    rename() {
+      if (!asking) return;
+      const name = askName();
+      for (const b of node.querySelectorAll('bdi')) if (b.textContent !== name) b.textContent = name;
+    },
+  };
 }
 
 /* ---- src/components/lazy-history.js ---- */
@@ -15607,12 +16324,13 @@ function wrapChatRowSwipe(rowEl, { chat = {}, capabilities = {}, strings = getSt
  * Model shapes:
  *   chat:    { name, address, online, pinned, muted, favorite, type,
  *              timestamp, status, unread, mention, handshaking, request,
+ *              agent, agentOffline,
  *              excerpt:{type,text,sender} }
  *              // request = M5: OUR outgoing, not-yet-accepted contact request
  *              // (shell flag; rides the Requests chip beside the incoming cards)
  *   request: { name, address, avatar, timestamp }   // normalized 'pending' entry
  *   state:   { chats:[], requests:[], filter:'all', query:'' }
- *   filter ∈ 'all' | 'unread' | 'favorites' | 'groups' | 'requests'
+ *   filter ∈ 'all' | 'unread' | 'favorites' | 'groups' | 'requests' | 'agents'
  *
  * #109 staged accept: acceptContactRequest turns a request into a handshaking
  * chat (excerpt "Setting up a secure connection…", typing style); it's
@@ -15639,6 +16357,7 @@ function wrapChatRowSwipe(rowEl, { chat = {}, capabilities = {}, strings = getSt
 
 
 
+
 /* —————————————————————— model (pure, DOM-free, testable) —————————————————————— */
 
 /** Does a chat pass the active filter chip? Requests are handled separately. */
@@ -15651,6 +16370,7 @@ function chatMatchesFilter(chat, filter) {
     // incoming request CARDS (orderedRequests). `chat.request` = shell flag
     // (raw-based, survives a draft-masked excerpt); excerpt-type = demo/data path.
     case 'requests': return !!(chat.request || (chat.excerpt && chat.excerpt.type === 'request'));
+    case 'agents': return !!chat.agent;
     case 'all':
     default: return true;
   }
@@ -15753,7 +16473,8 @@ function chatsUnreadTotal(chats) {
  *  zero state (All, no query, nothing in the roster) is a different object —
  *  chatsEmptyState below hands that one to the shared c-empty block. */
 function chatsEmptyCopy(state, strings) {
-  const q = (state.query || '').trim();
+  // an empty Agents view reads as a miss on that word, never as "No chats yet"
+  const q = (state.query || '').trim() || (state.filter === 'agents' ? (strings.chatsFilter_agents || 'Agents') : '');
   // split/join, not replace(): a query with $-patterns ($&, $', $1…) would be
   // interpreted as replacement specials by String#replace and corrupt the text.
   if (q) return (strings.chatsEmptySearch || 'No chats match “{q}”').split('{q}').join(q);
@@ -15872,12 +16593,7 @@ function buildChatRowNode(listEl, state, c, opts, ctx) {
     const fresh = el.querySelector('.c-avatar');
     const hit = avCache.get(c.address);
     if (fresh && hit && hit.src === c.avatar && hit.group === (c.type === 'group') && hit.name === nm) {
-      const dot = hit.el.querySelector('.c-avatar__dot');       // presence patched in place, never a re-decode
-      if (c.online && !dot) {
-        const d = document.createElement('span');
-        d.className = 'c-avatar__dot';
-        hit.el.append(d);
-      } else if (!c.online && dot) dot.remove();
+      setAvatarBadge(hit.el, c);                                // the dot or the agent mark, patched in place: never a re-decode
       fresh.replaceWith(hit.el);
     } else if (fresh) {
       avCache.set(c.address, { el: fresh, src: c.avatar, group: c.type === 'group', name: nm });
@@ -16269,6 +16985,7 @@ const CHATS_FILTERS = [
   { id: 'favorites', label: 'Favorites' },   // BE-gated (§8) — hidden unless favorites:true
   { id: 'groups', label: 'Groups' },
   { id: 'requests', label: 'Requests' },
+  { id: 'agents', label: 'Agents' },         // hidden until the user has an agent chat (setChatsHeaderCounts)
 ];
 
 /** Set a chip's count (Damir 2026-07-09): a plain trailing NUMBER (not a badge pill).
@@ -16307,7 +17024,8 @@ function syncChipFade(row) {
 }
 
 /** Update the chip count badges + Requests-chip visibility after a data change
- *  (Damir 2026-07-09). counts = { unread, groups, requests }. The Requests chip is
+ *  counts = { unread, groups, requests, agents, agentsUnread }. The Agents chip shows only while
+ *  there is an agent chat (`agents`); its number is the unread ones (`agentsUnread`). The Requests chip is
  *  HIDDEN unless there are pending requests; Groups shows a badge only when its
  *  unread count > 0; Unread shows its unread count.
  *
@@ -16319,14 +17037,22 @@ function syncChipFade(row) {
  *  it is hidden unless something is pending (Damir, 2026-07-09). So the count call goes
  *  and the argument stays. Removing `requests` from the DATA path instead would pin the
  *  chip visible at zero, which is a worse filter row than the one he asked to clean up. */
-function setChatsHeaderCounts(headerEl, { unread = 0, groups = 0, requests = 0 } = {}) {
+function setChatsHeaderCounts(headerEl, { unread = 0, groups = 0, requests = 0, agents = 0, agentsUnread = 0 } = {}) {
   const q = (id) => headerEl.querySelector('.c-chip[data-filter="' + id + '"]');
-  const u = q('unread'), g = q('groups'), r = q('requests');
+  const u = q('unread'), g = q('groups'), r = q('requests'), a = q('agents');
   if (u) setChipCount(u, unread);
   if (g) setChipCount(g, groups);
   if (r) r.style.display = requests > 0 ? '' : 'none';   // #837: visibility only — no digit
+  if (a) { a.style.display = agents > 0 ? '' : 'none'; setChipCount(a, agentsUnread); }
   const row = headerEl.querySelector('.c-chats-header__filters');
   if (row) syncChipFade(row);                              // a chip appeared / grew / left: the fade follows
+}
+
+/** Slide a chosen chip fully into view: the last chip starts cut at the edge of a phone. */
+function revealChip(chip) {
+  let still = false;
+  try { still = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { /* no matchMedia */ }
+  chip.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: still ? 'auto' : 'smooth' });
 }
 
 /** Build the header: search field + exclusive filter-chip group. */
@@ -16355,6 +17081,7 @@ function createChatsHeader({ activeFilter = 'all', strings = getStrings(), favor
         selected: f.id === activeFilter,
         onClick: () => {
           for (const c of chips) setChipSelected(c, c === chip);   // exclusive group
+          if (f.id === 'agents') revealChip(chip);
           if (onFilter) onFilter(f.id);
         },
       });
@@ -25790,6 +26517,8 @@ function createChatInfo({
   sharedTab = '',                // ★ G-6 (#46 r1 B2): the kind chip to start on (the host keeps the pick across rebuilds)
   onSharedTab = null,            // ★ G-6 (#46 r1 B2): (kind) → the host remembers it
   lastSeen = 0,                  // ★ #1103: last sighting, local Unix seconds (0 = unknown) — "last seen …" under the name when not online
+  agentChat = '',                // 1:1: '1' | '0' = the row "Show as agent chat" at this position; '' = no row (setChatInfoAgent)
+  onAgentChat = null,            // ('1' | '0') → the host tells C#
   nickname = '',                 // 1:1 local override (spoofable — address is truth)
   memberCount = 0,
   members = [],                  // [{ name, address, admin, owner, relation }] — owner → "Owner" chip (#248)
@@ -26846,6 +27575,7 @@ function createChatInfo({
      grid (#1117 (1)). They are unbounded (≤ 200), so the #873 rule for unbounded content applies to 1:1 too: the
      destructive rows sit ABOVE them (as they sit above a group's roster), never at the foot of a long grid. */
   if (sharedSec && !roomKind) body.append(sharedSec);
+  if (agentChat) setChatInfoAgent(el, { agentChat, onAgentChat, online, lastSeen }, strings);
 
   /* shared destructive-confirm machinery: alertdialog, Cancel autofocused
      (APG safe action, #136⑤ precedent), confirm latched + loading, dismissal
@@ -26920,23 +27650,79 @@ function createChatInfo({
  *  Presence is 1:1 only — see the note at the hero. */
 function setChatInfoPresence(el, online, lastSeen = 0, strings = getStrings()) {
   if (!el) return;
+  const avatar = el.querySelector('.c-chat-info__hero .c-avatar');
+  const agent = !!avatar && avatar.hasAttribute('data-agent');
   /* ★ #1103: the "last seen …" line follows the same toggle (absent on a group/bot surface) */
   const line = el.querySelector('.c-chat-info__presence');
   if (line) {
-    const t = online ? '' : formatLastSeen(lastSeen, strings);
+    let t = online ? '' : formatLastSeen(lastSeen, strings);
+    /* an agent has no green dot, so its line also says "Online" */
+    if (agent) t = [strings.agentLabel || 'Agent', online ? (strings.agentOnline || 'Online') : t].filter(Boolean).join(' · ');
     if (line.textContent !== t) line.textContent = t;
     line.hidden = !t;
   }
-  const avatar = el.querySelector('.c-chat-info__hero .c-avatar');
   if (!avatar) return;
-  const has = avatar.querySelector('.c-avatar__dot');
-  if (online && !has) {
-    const dot = document.createElement('span');
-    dot.className = 'c-avatar__dot';
-    avatar.append(dot);
-  } else if (!online && has) {
-    has.remove();
+  setAvatarBadge(avatar, { online, agent });
+  const mark = avatar.querySelector('.c-agent-mark');
+  if (mark && !mark.hasAttribute('aria-hidden')) mark.setAttribute('aria-hidden', 'true');   // the line under the name says "Agent"
+}
+
+/** The agent chat of a 1:1: the switch row, the mark on the hero and the word in the line under the name.
+ *  In place, as setChatInfoPresence: a rebuild would take the focus from the switch.
+ *  agentChat: '1' | '0' = the row shows, at this position · anything else = no row, no mark. */
+function setChatInfoAgent(el, { agentChat = '', onAgentChat = null, online = false, lastSeen = 0 } = {}, strings = getStrings()) {
+  const avatar = el && el.dataset.kind === 'contact' ? el.querySelector('.c-chat-info__hero .c-avatar') : null;
+  if (!avatar) return;
+  const on = agentChat === '1';
+  avatar.toggleAttribute('data-agent', on);
+  setChatInfoPresence(el, online, lastSeen, strings);
+
+  let row = el.querySelector('.c-agent-look');
+  if (!on && agentChat !== '0') {
+    /* switched off at a contact that makes no claim, the row goes: the focus stays in the panel */
+    const body = row && row.contains(document.activeElement) ? el.querySelector('.c-chat-info__body') : null;
+    if (body) { body.tabIndex = -1; body.focus({ preventScroll: true }); }
+    if (row) row.remove();
+    return;
   }
+  if (!row) {
+    const { wrap, card } = groupCard({ cls: 'c-agent-look' });
+    const line = document.createElement('div');
+    line.className = 'c-chat-info__row c-agent-look__row';
+    const label = document.createElement('span');
+    label.className = 'c-chat-info__row-label';
+    const text = document.createElement('span');
+    text.className = 'c-agent-look__text';
+    const title = document.createElement('span');
+    title.id = overlayId('agent-look');
+    title.textContent = strings.agentShow || 'Show as agent chat';
+    const help = document.createElement('span');
+    help.className = 'c-agent-look__help';
+    help.id = overlayId('agent-look-help');
+    help.textContent = strings.agentSwitchHelp || 'Changes how this chat looks and shows steps, documents and questions.';
+    text.append(title, help);
+    label.append(rowGlyph('message'), text);
+    const sw = document.createElement('button');
+    sw.type = 'button';
+    sw.className = 'c-contacts-group__switch';
+    sw.setAttribute('role', 'switch');
+    sw.setAttribute('aria-labelledby', title.id);
+    sw.setAttribute('aria-describedby', help.id);
+    const knob = document.createElement('span');
+    knob.className = 'c-contacts-group__switch-knob';
+    sw.append(knob);
+    sw.addEventListener('click', () => {
+      const next = sw.getAttribute('aria-checked') !== 'true';
+      sw.setAttribute('aria-checked', String(next));
+      if (onAgentChat) onAgentChat(next ? '1' : '0');
+    });
+    line.append(label, sw);
+    card.append(line);
+    const danger = el.querySelector('.c-chat-info__danger');
+    if (danger) danger.before(wrap); else el.querySelector('.c-chat-info__body').append(wrap);
+    row = wrap;
+  }
+  row.querySelector('[role="switch"]').setAttribute('aria-checked', String(on));
 }
 
 /* ---- src/components/contacts-shell.js ---- */
@@ -38042,5 +38828,5 @@ function mountEncPassPage({ host, bridge, strings } = {}) {
   return { el, bridge: br };
 }
 
-  window.Spixi = { p1Log: p1Log, p1Install: p1Install, p1Shown: p1Shown, p1Sent: p1Sent, getStrings: getStrings, setStrings: setStrings, applyPushedTheme: applyPushedTheme, sanitizeAmount: sanitizeAmount, toUnits: toUnits, canonicalAmount: canonicalAmount, localeSeps: localeSeps, groupAmountDisplay: groupAmountDisplay, ungroupAmountInput: ungroupAmountInput, amountEditToCanonical: amountEditToCanonical, attachAmountPreEdit: attachAmountPreEdit, amountInputToCanonical: amountInputToCanonical, amountCaretAfterFormat: amountCaretAfterFormat, formatIxiAmount: formatIxiAmount, formatFiatAmount: formatFiatAmount, fiatLine: fiatLine, zeroAmount: zeroAmount, foreignAmount: foreignAmount, attachAmountKeyboardDismiss: attachAmountKeyboardDismiss, padApply: padApply, padPaste: padPaste, createAmountDisplay: createAmountDisplay, setAmountDisplay: setAmountDisplay, createAmountPad: createAmountPad, discGrad: discGrad, DISC_SEQUENCE: DISC_SEQUENCE, spreadDiscs: spreadDiscs, setFlagBase: setFlagBase, flagEmoji: flagEmoji, flagGlyphAvailable: flagGlyphAvailable, setFlagGlyphAvailable: setFlagGlyphAvailable, FLAG_FONT_FAMILY: FLAG_FONT_FAMILY, FLAG_FONT_SCRIPT: FLAG_FONT_SCRIPT, FLAG_FONT_GLOBAL: FLAG_FONT_GLOBAL, FLAG_FONT_RANGE: FLAG_FONT_RANGE, installFlagFont: installFlagFont, installFlagFontLater: installFlagFontLater, HIDDEN_PROBE_MS: HIDDEN_PROBE_MS, isFlagFontInstalled: isFlagFontInstalled, createFlag: createFlag, LANGUAGES: LANGUAGES, FLAG_CODES: FLAG_CODES, docLocale: docLocale, timeOpts: timeOpts, dayBucketLabel: dayBucketLabel, formatChatTimestamp: formatChatTimestamp, formatTxTimestamp: formatTxTimestamp, startTimestampTicker: startTimestampTicker, formatLastSeen: formatLastSeen, formatFileSize: formatFileSize, formatFileSizeOf: formatFileSizeOf, V1_RELEASE_DEFAULTS: V1_RELEASE_DEFAULTS, v1Flag: v1Flag, IDENTITY_HUES: IDENTITY_HUES, identityIndex: identityIndex, hashHue: hashHue, truncateAddressMiddle: truncateAddressMiddle, ADDRESS_MIN_CHARS: ADDRESS_MIN_CHARS, isAddressShaped: isAddressShaped, isPseudoAddressNick: isPseudoAddressNick, groupEmojiOf: groupEmojiOf, safeImageSrc: safeImageSrc, createAvatar: createAvatar, PRESSABLE_ROW: PRESSABLE_ROW, PRESSABLE_CONTROL: PRESSABLE_CONTROL, clearPressFeedback: clearPressFeedback, attachPressFeedback: attachPressFeedback, formatCount: formatCount, createStatusIcon: createStatusIcon, createIndicator: createIndicator, createIndicators: createIndicators, createExcerpt: createExcerpt, createChatItem: createChatItem, refreshTimestamps: refreshTimestamps, trackRowHover: trackRowHover, clearRowHover: clearRowHover, snapRowHover: snapRowHover, carryRowHover: carryRowHover, restoreRowFocus: restoreRowFocus, createButton: createButton, setLoading: setLoading, setSuccess: setSuccess, S17_ART: S17_ART, momentAiEntry: momentAiEntry, IL_HOLD_BACKSTOP_MS: IL_HOLD_BACKSTOP_MS, watchEntrance: watchEntrance, illoWelcome1: illoWelcome1, illoWelcome2: illoWelcome2, illoWelcome3: illoWelcome3, illoWelcome4: illoWelcome4, illoRestore: illoRestore, illoChatsEmpty: illoChatsEmpty, illoContactsEmpty: illoContactsEmpty, illoAddContact: illoAddContact, illoAppsEmpty: illoAppsEmpty, illoExplore: illoExplore, illoBackup: illoBackup, illoRating: illoRating, illoBackupSheet: illoBackupSheet, illoSendIxi: illoSendIxi, illoPriv: illoPriv, illoWelcomeLayer: illoWelcomeLayer, WALLET_EMPTY_ART: WALLET_EMPTY_ART, illoWalletEmptyA: illoWalletEmptyA, illoWalletEmptyB: illoWalletEmptyB, illoWalletEmpty: illoWalletEmpty, WN_SCENE_IDS: WN_SCENE_IDS, illoWhatsNew: illoWhatsNew, illoAboutGlass: illoAboutGlass, illoContribHeart: illoContribHeart, MOMENT_ART_KINDS: MOMENT_ART_KINDS, illoMoment: illoMoment, illustrationFor: illustrationFor, createEmptyState: createEmptyState, setEmptyStateCopy: setEmptyStateCopy, createTopbar: createTopbar, setTopbarSub: setTopbarSub, seasonFor: seasonFor, applySeason: applySeason, SEASON_CHECK_MS: SEASON_CHECK_MS, SEASON_REARM_MS: SEASON_REARM_MS, SEASON_SCROLL_IDLE_MS: SEASON_SCROLL_IDLE_MS, attachSeasonal: attachSeasonal, PHONE_SHORT_SIDE_MAX: PHONE_SHORT_SIDE_MAX, LANDSCAPE_FLAG: LANDSCAPE_FLAG, isPhoneLandscape: isPhoneLandscape, attachPhoneLandscape: attachPhoneLandscape, createBottomNav: createBottomNav, setNavActive: setNavActive, setNavBadge: setNavBadge, attachLandscapeRail: attachLandscapeRail, createChip: createChip, setChipSelected: setChipSelected, createSearchField: createSearchField, setSearchValue: setSearchValue, getSearchValue: getSearchValue, resetSearchField: resetSearchField, resetSearchFields: resetSearchFields, clearHighlights: clearHighlights, setHighlights: setHighlights, createBadge: createBadge, createTxItem: createTxItem, overlayId: overlayId, setOverlayOpts: setOverlayOpts, isEditableEl: isEditableEl, openOverlay: openOverlay, isOverlayOpen: isOverlayOpen, topOverlayEl: topOverlayEl, dismissOverlay: dismissOverlay, dismissTopOverlay: dismissTopOverlay, createSheet: createSheet, openSheet: openSheet, closeSheet: closeSheet, createModal: createModal, openModal: openModal, closeModal: closeModal, isDesktopPresentation: isDesktopPresentation, clearScrimFor: clearScrimFor, attachContextMenuAnchors: attachContextMenuAnchors, anchorSheetToRow: anchorSheetToRow, anchorSheetAbove: anchorSheetAbove, createWarningBanner: createWarningBanner, setWarning: setWarning, HINT_SETUP_GRACE_MS: HINT_SETUP_GRACE_MS, HINT_GAP_MS: HINT_GAP_MS, HINT_TIPS: HINT_TIPS, HINT_IDS: HINT_IDS, hintCopy: hintCopy, parseHintsState: parseHintsState, pickHint: pickHint, updateVersionOf: updateVersionOf, createGlassCard: createGlassCard, GLASS_HOLD_MS: GLASS_HOLD_MS, createUpdateCard: createUpdateCard, createHintCard: createHintCard, showToast: showToast, formatCallDuration: formatCallDuration, callStateLine: callStateLine, callToggle: callToggle, showCallBar: showCallBar, hideCallBar: hideCallBar, LINKIFY_MAX: LINKIFY_MAX, urlSpans: urlSpans, parseFormat: parseFormat, formatSpans: formatSpans, stripFormat: stripFormat, renderFormat: renderFormat, setReplyQuoteTile: setReplyQuoteTile, createMessageBubble: createMessageBubble, setMessageStatus: setMessageStatus, replayStatusChange: replayStatusChange, removeMessage: removeMessage, createDateSeparator: createDateSeparator, VOICE_BARS: VOICE_BARS, fillVoiceSlots: fillVoiceSlots, voiceQuoteText: voiceQuoteText, formatVoiceClock: formatVoiceClock, formatVoiceDuration: formatVoiceDuration, setVoiceBubble: setVoiceBubble, applyFormat: applyFormat, mountFormatBar: mountFormatBar, createComposer: createComposer, clearComposer: clearComposer, cancelComposerContext: cancelComposerContext, composerMotion: composerMotion, emitComposerShift: emitComposerShift, bandY: bandY, canSlide: canSlide, slideBand: slideBand, stopBand: stopBand, setComposerContext: setComposerContext, getComposerContext: getComposerContext, setComposerMedia: setComposerMedia, setComposerVoice: setComposerVoice, getComposerRecording: getComposerRecording, releaseComposerRecording: releaseComposerRecording, setComposerRecLevel: setComposerRecLevel, setComposerRecording: setComposerRecording, setComposerCost: setComposerCost, createPaymentBubble: createPaymentBubble, setPaymentStatus: setPaymentStatus, createAppBubble: createAppBubble, createCallBubble: createCallBubble, fillFileName: fillFileName, fileKind: fileKind, createFileTile: createFileTile, createFileBubble: createFileBubble, createFileGoneBubble: createFileGoneBubble, isPhotoFileName: isPhotoFileName, resetPhotoQuiet: resetPhotoQuiet, tileShowsPicture: tileShowsPicture, jpegSize: jpegSize, fileNameAria: fileNameAria, createImageFileBubble: createImageFileBubble, setImageFileThumb: setImageFileThumb, setFileProgress: setFileProgress, createUnreadDivider: createUnreadDivider, addReactions: addReactions, openReactionsSheet: openReactionsSheet, createTypingIndicator: createTypingIndicator, createScrollToLatest: createScrollToLatest, setScrollLatestCount: setScrollLatestCount, QUICK_REACTIONS: QUICK_REACTIONS, messageMenuTarget: messageMenuTarget, attachTouchPressGuard: attachTouchPressGuard, openMessageMenu: openMessageMenu, attachMessageMenu: attachMessageMenu, REPLY_SWIPE_EDGE_PX: REPLY_SWIPE_EDGE_PX, REPLY_SWIPE_TRIGGER_PX: REPLY_SWIPE_TRIGGER_PX, REPLY_SWIPE_MAX_PX: REPLY_SWIPE_MAX_PX, REPLY_SWIPE_SETTLE_MS: REPLY_SWIPE_SETTLE_MS, attachReplySwipe: attachReplySwipe, createReplyHoverButton: createReplyHoverButton, placeReplyButton: placeReplyButton, attachReplyDoubleClick: attachReplyDoubleClick, MEDIA_URL_RE: MEDIA_URL_RE, isMediaUrl: isMediaUrl, MEDIA_KEEP_MAX: MEDIA_KEEP_MAX, setMediaKeep: setMediaKeep, mediaKeepSize: mediaKeepSize, createMediaBubble: createMediaBubble, setMediaSrc: setMediaSrc, setTileHead: setTileHead, MOSAIC_MAX: MOSAIC_MAX, mosaicRows: mosaicRows, mosaicGeometry: mosaicGeometry, createPhotoGridBubble: createPhotoGridBubble, addPhotoGridCell: addPhotoGridCell, setTilePreview: setTilePreview, createSystemNotice: createSystemNotice, attachLazyHistory: attachLazyHistory, attachTilesFor: attachTilesFor, hasAttachTiles: hasAttachTiles, openAttachSheet: openAttachSheet, openAttachTray: openAttachTray, revealAttachTray: revealAttachTray, closeAttachTray: closeAttachTray, isAttachTrayOpen: isAttachTrayOpen, attachEdgeBack: attachEdgeBack, settleSubscreenSlide: settleSubscreenSlide, slideSubscreenIn: slideSubscreenIn, slideSubscreenOut: slideSubscreenOut, isSubscreenSliding: isSubscreenSliding, openChannelSheet: openChannelSheet, openMemberSheet: openMemberSheet, VIEWER_URI_RE: VIEWER_URI_RE, VIEWER_WAIT_MS: VIEWER_WAIT_MS, findOpenViewer: findOpenViewer, openMediaViewer: openMediaViewer, MEDIA_CAPTION_MAX: MEDIA_CAPTION_MAX, MEDIA_STRIP_MAX: MEDIA_STRIP_MAX, openMediaStrip: openMediaStrip, createCallBackdrop: createCallBackdrop, createE2eChip: createE2eChip, showCallScreen: showCallScreen, hideCallScreen: hideCallScreen, showIncomingCall: showIncomingCall, updateIncomingCall: updateIncomingCall, hideIncomingCall: hideIncomingCall, DECLINE_MESSAGE_MAX: DECLINE_MESSAGE_MAX, declinePresets: declinePresets, createContactRequest: createContactRequest, setRequestAccepting: setRequestAccepting, repaintRowGhost: repaintRowGhost, liftedRowAddress: liftedRowAddress, openChatRowMenu: openChatRowMenu, openRemoveContactSheet: openRemoveContactSheet, setRemoveSheetGroups: setRemoveSheetGroups, setRemoveSheetResult: setRemoveSheetResult, openDeleteFlow: openDeleteFlow, openRevokeRequestFlow: openRevokeRequestFlow, clearChatRowMenuTimers: clearChatRowMenuTimers, attachChatRowMenu: attachChatRowMenu, closeChatRowSwipe: closeChatRowSwipe, wrapChatRowSwipe: wrapChatRowSwipe, chatMatchesFilter: chatMatchesFilter, chatMatchesQuery: chatMatchesQuery, orderedRequests: orderedRequests, orderedChats: orderedChats, orderedTimeline: orderedTimeline, chatsRenderPlan: chatsRenderPlan, chatsUnreadTotal: chatsUnreadTotal, renderChatsList: renderChatsList, patchChatRows: patchChatRows, applyChatRowAction: applyChatRowAction, acceptContactRequest: acceptContactRequest, completeHandshake: completeHandshake, failHandshake: failHandshake, createChatsList: createChatsList, setChatsFilter: setChatsFilter, setChatsQuery: setChatsQuery, setChatsHeaderCounts: setChatsHeaderCounts, createChatsHeader: createChatsHeader, attachChatsCollapse: attachChatsCollapse, createAppIcon: createAppIcon, createAppItem: createAppItem, openAppMenu: openAppMenu, appMatchesQuery: appMatchesQuery, orderedApps: orderedApps, recordRecent: recordRecent, orderedRecents: orderedRecents, renderAppsList: renderAppsList, applyAppAction: applyAppAction, createAppsList: createAppsList, setAppsLayout: setAppsLayout, setAppsQuery: setAppsQuery, renderAppsRecents: renderAppsRecents, createAppsRecents: createAppsRecents, createAppsHeader: createAppsHeader, setAppsHeaderEmpty: setAppsHeaderEmpty, createAppsAdd: createAppsAdd, setAddUrl: setAddUrl, setAddDiscoverFeed: setAddDiscoverFeed, setAddError: setAddError, createAppDetails: createAppDetails, showAppInstalling: showAppInstalling, showAppInstalled: showAppInstalled, showAppInstallFailed: showAppInstallFailed, showAppRemoved: showAppRemoved, createAppsDiscover: createAppsDiscover, setDiscoverFeed: setDiscoverFeed, APPS_FEED_URL: APPS_FEED_URL, feedEntryToApp: feedEntryToApp, parseAppsFeed: parseAppsFeed, createWalletHero: createWalletHero, setWalletBalance: setWalletBalance, setBalanceHidden: setBalanceHidden, setWalletHeroCompact: setWalletHeroCompact, execCopyText: execCopyText, copyText: copyText, createScanRing: createScanRing, setScanRing: setScanRing, createScanProgress: createScanProgress, ETA_WINDOW_MS: ETA_WINDOW_MS, formatScanEta: formatScanEta, scanProgressState: scanProgressState, setScanProgress: setScanProgress, txMatchesFilter: txMatchesFilter, txMatchesQuery: txMatchesQuery, orderedTxs: orderedTxs, walletLedgerEmpty: walletLedgerEmpty, txDayLabel: txDayLabel, renderWalletTxList: renderWalletTxList, createWalletTxList: createWalletTxList, setWalletFilter: setWalletFilter, setWalletQuery: setWalletQuery, flashWalletTx: flashWalletTx, createWalletFilters: createWalletFilters, createWalletTools: createWalletTools, attachWalletScroll: attachWalletScroll, openTxSheet: openTxSheet, openMissingTxSheet: openMissingTxSheet, contactDisplayName: contactDisplayName, contactSubLine: contactSubLine, createContactRow: createContactRow, setContactRowChecked: setContactRowChecked, createGlyphRow: createGlyphRow, createWalletSend: createWalletSend, openPaymentReview: openPaymentReview, setSendAddress: setSendAddress, setSendRecipient: setSendRecipient, setSendQuote: setSendQuote, setSendError: setSendError, createQrSvg: createQrSvg, setQrValue: setQrValue, createWalletReceive: createWalletReceive, openAddressSheet: openAddressSheet, closeAddressSheet: closeAddressSheet, setRequestAmount: setRequestAmount, openTipSheet: openTipSheet, openRequestSheet: openRequestSheet, getChatCopyBuffer: getChatCopyBuffer, enterChatSelect: enterChatSelect, attachSplitPaste: attachSplitPaste, DL_GLYPH: DL_GLYPH, createKindTile: createKindTile, SHARED_KINDS: SHARED_KINDS, SHARED_PREVIEW: SHARED_PREVIEW, SHARED_INLINE_MAX: SHARED_INLINE_MAX, SHARED_LONG_PRESS_MS: SHARED_LONG_PRESS_MS, parseSharedItems: parseSharedItems, sharedLinkHost: sharedLinkHost, sharedByKind: sharedByKind, createSharedSection: createSharedSection, openSharedItemMenu: openSharedItemMenu, createSharedList: createSharedList, createChatInfo: createChatInfo, setChatInfoPresence: setChatInfoPresence, createContactsPicker: createContactsPicker, setPickerMode: setPickerMode, getPickerSelection: getPickerSelection, setPickerSelection: setPickerSelection, setPickerContacts: setPickerContacts, createAddContact: createAddContact, setAddContactAddress: setAddContactAddress, setAddContactKnown: setAddContactKnown, createGroupSetup: createGroupSetup, createPendingContact: createPendingContact, setGroupAvatar: setGroupAvatar, createAddContactSheet: createAddContactSheet, mountContacts: mountContacts, createScanView: createScanView, startScanRequest: startScanRequest, setScanState: setScanState, deliverScanResult: deliverScanResult, ENC_DELIM: ENC_DELIM, ENC_MIN: ENC_MIN, passwordField: passwordField, createLockScreen: createLockScreen, setLockMode: setLockMode, createEncPassScreen: createEncPassScreen, THEME_OPTIONS: THEME_OPTIONS, backupStatusParts: backupStatusParts, ENGLISH_LANG: ENGLISH_LANG, languageNote: languageNote, settingsOptionSheet: settingsOptionSheet, attachScrollIndicator: attachScrollIndicator, radioArrows: radioArrows, createThemePicker: createThemePicker, settingsThemeSheet: settingsThemeSheet, createSettingsHub: createSettingsHub, setSettingsSaveVisible: setSettingsSaveVisible, setBackupStatus: setBackupStatus, settingsConfirm: settingsConfirm, createSettingsIgnored: createSettingsIgnored, createSettingsDanger: createSettingsDanger, createSettingsBackup: createSettingsBackup, setBackupScreenStatus: setBackupScreenStatus, PATTERN_STYLES: PATTERN_STYLES, CHAT_GROUNDS: CHAT_GROUNDS, patternLevelVar: patternLevelVar, PATTERN_SWATCH_BOOST: PATTERN_SWATCH_BOOST, readPatternLevel: readPatternLevel, SECURITY_TIERS: SECURITY_TIERS, BUBBLE_COLOURS: BUBBLE_COLOURS, BUBBLE_CORNERS: BUBBLE_CORNERS, TEXT_SIZE_PX: TEXT_SIZE_PX, createChatAppearance: createChatAppearance, createPrivacy: createPrivacy, createNotificationsScreen: createNotificationsScreen, createSecurityLevel: createSecurityLevel, ASSET_CREDITS: ASSET_CREDITS, CONTRIBUTORS: CONTRIBUTORS, createSettingsDownloads: createSettingsDownloads, setDownloadsAvatars: setDownloadsAvatars, setDownloads: setDownloads, createSettingsDev: createSettingsDev, setDevLog: setDevLog, createSettingsContributors: createSettingsContributors, aboutVersionText: aboutVersionText, createSettingsAbout: createSettingsAbout, HOWTO_SEEN_KEY: HOWTO_SEEN_KEY, HOWTO_STEPS: HOWTO_STEPS, readHowToSeen: readHowToSeen, createSettingsHowTo: createSettingsHowTo, LEGAL_DOCS: LEGAL_DOCS, launchRingQuiet: launchRingQuiet, launchRingGeometry: launchRingGeometry, openLegalDoc: openLegalDoc, createLaunchShell: createLaunchShell, setLaunchView: setLaunchView, launchShellBack: launchShellBack, launchWelcomeFit: launchWelcomeFit, setLaunchVersion: setLaunchVersion, setLaunchTerms: setLaunchTerms, setLaunchAvatar: setLaunchAvatar, setLaunchFile: setLaunchFile, showBackupNudge: showBackupNudge, showRatingNudge: showRatingNudge, WHATS_NEW_SETS: WHATS_NEW_SETS, whatsNewSlides: whatsNewSlides, createWhatsNew: createWhatsNew, MOMENT_IDS: MOMENT_IDS, momentCopy: momentCopy, momentCaps: momentCaps, showMomentSheet: showMomentSheet, ASK_WAIT_MS: ASK_WAIT_MS, MO_SESSION_MS: MO_SESSION_MS, createMomentClient: createMomentClient, momentBeforeAction: momentBeforeAction, momentAfterResult: momentAfterResult, WORD_TIP_IDS: WORD_TIP_IDS, wordTipCopy: wordTipCopy, createWordTip: createWordTip, wordTipsDone: wordTipsDone, b64ToUtf8: b64ToUtf8, createNativeBridge: createNativeBridge, NATIVE_COPY_MAX: NATIVE_COPY_MAX, NATIVE_COPY_TIMEOUT_MS: NATIVE_COPY_TIMEOUT_MS, utf8ToB64Url: utf8ToB64Url, installExecuteUiCommand: installExecuteUiCommand, html5QrcodeCamera: html5QrcodeCamera, mountScanPage: mountScanPage, mountLockPage: mountLockPage, mountEncPassPage: mountEncPassPage };
+  window.Spixi = { p1Log: p1Log, p1Install: p1Install, p1Shown: p1Shown, p1Sent: p1Sent, getStrings: getStrings, setStrings: setStrings, applyPushedTheme: applyPushedTheme, sanitizeAmount: sanitizeAmount, toUnits: toUnits, canonicalAmount: canonicalAmount, localeSeps: localeSeps, groupAmountDisplay: groupAmountDisplay, ungroupAmountInput: ungroupAmountInput, amountEditToCanonical: amountEditToCanonical, attachAmountPreEdit: attachAmountPreEdit, amountInputToCanonical: amountInputToCanonical, amountCaretAfterFormat: amountCaretAfterFormat, formatIxiAmount: formatIxiAmount, formatFiatAmount: formatFiatAmount, fiatLine: fiatLine, zeroAmount: zeroAmount, foreignAmount: foreignAmount, attachAmountKeyboardDismiss: attachAmountKeyboardDismiss, padApply: padApply, padPaste: padPaste, createAmountDisplay: createAmountDisplay, setAmountDisplay: setAmountDisplay, createAmountPad: createAmountPad, discGrad: discGrad, DISC_SEQUENCE: DISC_SEQUENCE, spreadDiscs: spreadDiscs, setFlagBase: setFlagBase, flagEmoji: flagEmoji, flagGlyphAvailable: flagGlyphAvailable, setFlagGlyphAvailable: setFlagGlyphAvailable, FLAG_FONT_FAMILY: FLAG_FONT_FAMILY, FLAG_FONT_SCRIPT: FLAG_FONT_SCRIPT, FLAG_FONT_GLOBAL: FLAG_FONT_GLOBAL, FLAG_FONT_RANGE: FLAG_FONT_RANGE, installFlagFont: installFlagFont, installFlagFontLater: installFlagFontLater, HIDDEN_PROBE_MS: HIDDEN_PROBE_MS, isFlagFontInstalled: isFlagFontInstalled, createFlag: createFlag, LANGUAGES: LANGUAGES, FLAG_CODES: FLAG_CODES, docLocale: docLocale, timeOpts: timeOpts, dayBucketLabel: dayBucketLabel, formatChatTimestamp: formatChatTimestamp, formatTxTimestamp: formatTxTimestamp, startTimestampTicker: startTimestampTicker, formatLastSeen: formatLastSeen, formatFileSize: formatFileSize, formatFileSizeOf: formatFileSizeOf, V1_RELEASE_DEFAULTS: V1_RELEASE_DEFAULTS, v1Flag: v1Flag, createAgentMark: createAgentMark, IDENTITY_HUES: IDENTITY_HUES, identityIndex: identityIndex, hashHue: hashHue, truncateAddressMiddle: truncateAddressMiddle, ADDRESS_MIN_CHARS: ADDRESS_MIN_CHARS, isAddressShaped: isAddressShaped, isPseudoAddressNick: isPseudoAddressNick, groupEmojiOf: groupEmojiOf, safeImageSrc: safeImageSrc, setAvatarBadge: setAvatarBadge, createAvatar: createAvatar, PRESSABLE_ROW: PRESSABLE_ROW, PRESSABLE_CONTROL: PRESSABLE_CONTROL, clearPressFeedback: clearPressFeedback, attachPressFeedback: attachPressFeedback, formatCount: formatCount, createStatusIcon: createStatusIcon, createIndicator: createIndicator, createIndicators: createIndicators, capGraphemes: capGraphemes, createExcerpt: createExcerpt, createChatItem: createChatItem, refreshTimestamps: refreshTimestamps, trackRowHover: trackRowHover, clearRowHover: clearRowHover, snapRowHover: snapRowHover, carryRowHover: carryRowHover, restoreRowFocus: restoreRowFocus, createButton: createButton, setLoading: setLoading, setSuccess: setSuccess, S17_ART: S17_ART, momentAiEntry: momentAiEntry, IL_HOLD_BACKSTOP_MS: IL_HOLD_BACKSTOP_MS, watchEntrance: watchEntrance, illoWelcome1: illoWelcome1, illoWelcome2: illoWelcome2, illoWelcome3: illoWelcome3, illoWelcome4: illoWelcome4, illoRestore: illoRestore, illoChatsEmpty: illoChatsEmpty, illoContactsEmpty: illoContactsEmpty, illoAddContact: illoAddContact, illoAppsEmpty: illoAppsEmpty, illoExplore: illoExplore, illoBackup: illoBackup, illoRating: illoRating, illoBackupSheet: illoBackupSheet, illoSendIxi: illoSendIxi, illoPriv: illoPriv, illoWelcomeLayer: illoWelcomeLayer, WALLET_EMPTY_ART: WALLET_EMPTY_ART, illoWalletEmptyA: illoWalletEmptyA, illoWalletEmptyB: illoWalletEmptyB, illoWalletEmpty: illoWalletEmpty, WN_SCENE_IDS: WN_SCENE_IDS, illoWhatsNew: illoWhatsNew, illoAboutGlass: illoAboutGlass, illoContribHeart: illoContribHeart, MOMENT_ART_KINDS: MOMENT_ART_KINDS, illoMoment: illoMoment, illustrationFor: illustrationFor, createEmptyState: createEmptyState, setEmptyStateCopy: setEmptyStateCopy, createTopbar: createTopbar, setTopbarSub: setTopbarSub, seasonFor: seasonFor, applySeason: applySeason, SEASON_CHECK_MS: SEASON_CHECK_MS, SEASON_REARM_MS: SEASON_REARM_MS, SEASON_SCROLL_IDLE_MS: SEASON_SCROLL_IDLE_MS, attachSeasonal: attachSeasonal, PHONE_SHORT_SIDE_MAX: PHONE_SHORT_SIDE_MAX, LANDSCAPE_FLAG: LANDSCAPE_FLAG, isPhoneLandscape: isPhoneLandscape, attachPhoneLandscape: attachPhoneLandscape, createBottomNav: createBottomNav, setNavActive: setNavActive, setNavBadge: setNavBadge, attachLandscapeRail: attachLandscapeRail, createChip: createChip, setChipSelected: setChipSelected, createSearchField: createSearchField, setSearchValue: setSearchValue, getSearchValue: getSearchValue, resetSearchField: resetSearchField, resetSearchFields: resetSearchFields, clearHighlights: clearHighlights, setHighlights: setHighlights, createBadge: createBadge, createTxItem: createTxItem, overlayId: overlayId, setOverlayOpts: setOverlayOpts, isEditableEl: isEditableEl, openOverlay: openOverlay, isOverlayOpen: isOverlayOpen, topOverlayEl: topOverlayEl, dismissOverlay: dismissOverlay, dismissTopOverlay: dismissTopOverlay, createSheet: createSheet, openSheet: openSheet, closeSheet: closeSheet, createModal: createModal, openModal: openModal, closeModal: closeModal, isDesktopPresentation: isDesktopPresentation, clearScrimFor: clearScrimFor, attachContextMenuAnchors: attachContextMenuAnchors, anchorSheetToRow: anchorSheetToRow, anchorSheetAbove: anchorSheetAbove, createWarningBanner: createWarningBanner, setWarning: setWarning, HINT_SETUP_GRACE_MS: HINT_SETUP_GRACE_MS, HINT_GAP_MS: HINT_GAP_MS, HINT_TIPS: HINT_TIPS, HINT_IDS: HINT_IDS, hintCopy: hintCopy, parseHintsState: parseHintsState, pickHint: pickHint, updateVersionOf: updateVersionOf, createGlassCard: createGlassCard, GLASS_HOLD_MS: GLASS_HOLD_MS, createUpdateCard: createUpdateCard, createHintCard: createHintCard, showToast: showToast, formatCallDuration: formatCallDuration, callStateLine: callStateLine, callToggle: callToggle, showCallBar: showCallBar, hideCallBar: hideCallBar, LINKIFY_MAX: LINKIFY_MAX, urlSpans: urlSpans, parseFormat: parseFormat, formatSpans: formatSpans, stripFormat: stripFormat, renderFormat: renderFormat, setReplyQuoteTile: setReplyQuoteTile, createMessageBubble: createMessageBubble, setMessageStatus: setMessageStatus, replayStatusChange: replayStatusChange, removeMessage: removeMessage, createDateSeparator: createDateSeparator, VOICE_BARS: VOICE_BARS, fillVoiceSlots: fillVoiceSlots, voiceQuoteText: voiceQuoteText, formatVoiceClock: formatVoiceClock, formatVoiceDuration: formatVoiceDuration, setVoiceBubble: setVoiceBubble, applyFormat: applyFormat, mountFormatBar: mountFormatBar, createComposer: createComposer, clearComposer: clearComposer, cancelComposerContext: cancelComposerContext, composerMotion: composerMotion, emitComposerShift: emitComposerShift, bandY: bandY, canSlide: canSlide, slideBand: slideBand, stopBand: stopBand, setComposerContext: setComposerContext, getComposerContext: getComposerContext, setComposerMedia: setComposerMedia, setComposerVoice: setComposerVoice, getComposerRecording: getComposerRecording, releaseComposerRecording: releaseComposerRecording, setComposerRecLevel: setComposerRecLevel, setComposerRecording: setComposerRecording, setComposerCost: setComposerCost, cleanName: cleanName, createPaymentBubble: createPaymentBubble, setPaymentStatus: setPaymentStatus, createAppBubble: createAppBubble, createCallBubble: createCallBubble, fillFileName: fillFileName, fileKind: fileKind, createFileTile: createFileTile, createFileBubble: createFileBubble, createFileGoneBubble: createFileGoneBubble, isPhotoFileName: isPhotoFileName, resetPhotoQuiet: resetPhotoQuiet, tileShowsPicture: tileShowsPicture, jpegSize: jpegSize, fileNameAria: fileNameAria, createImageFileBubble: createImageFileBubble, setImageFileThumb: setImageFileThumb, setFileProgress: setFileProgress, createUnreadDivider: createUnreadDivider, addReactions: addReactions, openReactionsSheet: openReactionsSheet, createTypingIndicator: createTypingIndicator, createScrollToLatest: createScrollToLatest, setScrollLatestCount: setScrollLatestCount, QUICK_REACTIONS: QUICK_REACTIONS, messageMenuTarget: messageMenuTarget, attachTouchPressGuard: attachTouchPressGuard, openMessageMenu: openMessageMenu, attachMessageMenu: attachMessageMenu, REPLY_SWIPE_EDGE_PX: REPLY_SWIPE_EDGE_PX, REPLY_SWIPE_TRIGGER_PX: REPLY_SWIPE_TRIGGER_PX, REPLY_SWIPE_MAX_PX: REPLY_SWIPE_MAX_PX, REPLY_SWIPE_SETTLE_MS: REPLY_SWIPE_SETTLE_MS, attachReplySwipe: attachReplySwipe, createReplyHoverButton: createReplyHoverButton, placeReplyButton: placeReplyButton, attachReplyDoubleClick: attachReplyDoubleClick, MEDIA_URL_RE: MEDIA_URL_RE, isMediaUrl: isMediaUrl, MEDIA_KEEP_MAX: MEDIA_KEEP_MAX, setMediaKeep: setMediaKeep, mediaKeepSize: mediaKeepSize, createMediaBubble: createMediaBubble, setMediaSrc: setMediaSrc, setTileHead: setTileHead, MOSAIC_MAX: MOSAIC_MAX, mosaicRows: mosaicRows, mosaicGeometry: mosaicGeometry, createPhotoGridBubble: createPhotoGridBubble, addPhotoGridCell: addPhotoGridCell, setTilePreview: setTilePreview, createSystemNotice: createSystemNotice, AGENT_TEXT_MAX: AGENT_TEXT_MAX, parseAgentText: parseAgentText, renderAgentText: renderAgentText, growAgentText: growAgentText, createAgentChat: createAgentChat, attachLazyHistory: attachLazyHistory, attachTilesFor: attachTilesFor, hasAttachTiles: hasAttachTiles, openAttachSheet: openAttachSheet, openAttachTray: openAttachTray, revealAttachTray: revealAttachTray, closeAttachTray: closeAttachTray, isAttachTrayOpen: isAttachTrayOpen, attachEdgeBack: attachEdgeBack, settleSubscreenSlide: settleSubscreenSlide, slideSubscreenIn: slideSubscreenIn, slideSubscreenOut: slideSubscreenOut, isSubscreenSliding: isSubscreenSliding, openChannelSheet: openChannelSheet, openMemberSheet: openMemberSheet, VIEWER_URI_RE: VIEWER_URI_RE, VIEWER_WAIT_MS: VIEWER_WAIT_MS, findOpenViewer: findOpenViewer, openMediaViewer: openMediaViewer, MEDIA_CAPTION_MAX: MEDIA_CAPTION_MAX, MEDIA_STRIP_MAX: MEDIA_STRIP_MAX, openMediaStrip: openMediaStrip, createCallBackdrop: createCallBackdrop, createE2eChip: createE2eChip, showCallScreen: showCallScreen, hideCallScreen: hideCallScreen, showIncomingCall: showIncomingCall, updateIncomingCall: updateIncomingCall, hideIncomingCall: hideIncomingCall, DECLINE_MESSAGE_MAX: DECLINE_MESSAGE_MAX, declinePresets: declinePresets, createContactRequest: createContactRequest, setRequestAccepting: setRequestAccepting, repaintRowGhost: repaintRowGhost, liftedRowAddress: liftedRowAddress, openChatRowMenu: openChatRowMenu, openRemoveContactSheet: openRemoveContactSheet, setRemoveSheetGroups: setRemoveSheetGroups, setRemoveSheetResult: setRemoveSheetResult, openDeleteFlow: openDeleteFlow, openRevokeRequestFlow: openRevokeRequestFlow, clearChatRowMenuTimers: clearChatRowMenuTimers, attachChatRowMenu: attachChatRowMenu, closeChatRowSwipe: closeChatRowSwipe, wrapChatRowSwipe: wrapChatRowSwipe, chatMatchesFilter: chatMatchesFilter, chatMatchesQuery: chatMatchesQuery, orderedRequests: orderedRequests, orderedChats: orderedChats, orderedTimeline: orderedTimeline, chatsRenderPlan: chatsRenderPlan, chatsUnreadTotal: chatsUnreadTotal, renderChatsList: renderChatsList, patchChatRows: patchChatRows, applyChatRowAction: applyChatRowAction, acceptContactRequest: acceptContactRequest, completeHandshake: completeHandshake, failHandshake: failHandshake, createChatsList: createChatsList, setChatsFilter: setChatsFilter, setChatsQuery: setChatsQuery, setChatsHeaderCounts: setChatsHeaderCounts, createChatsHeader: createChatsHeader, attachChatsCollapse: attachChatsCollapse, createAppIcon: createAppIcon, createAppItem: createAppItem, openAppMenu: openAppMenu, appMatchesQuery: appMatchesQuery, orderedApps: orderedApps, recordRecent: recordRecent, orderedRecents: orderedRecents, renderAppsList: renderAppsList, applyAppAction: applyAppAction, createAppsList: createAppsList, setAppsLayout: setAppsLayout, setAppsQuery: setAppsQuery, renderAppsRecents: renderAppsRecents, createAppsRecents: createAppsRecents, createAppsHeader: createAppsHeader, setAppsHeaderEmpty: setAppsHeaderEmpty, createAppsAdd: createAppsAdd, setAddUrl: setAddUrl, setAddDiscoverFeed: setAddDiscoverFeed, setAddError: setAddError, createAppDetails: createAppDetails, showAppInstalling: showAppInstalling, showAppInstalled: showAppInstalled, showAppInstallFailed: showAppInstallFailed, showAppRemoved: showAppRemoved, createAppsDiscover: createAppsDiscover, setDiscoverFeed: setDiscoverFeed, APPS_FEED_URL: APPS_FEED_URL, feedEntryToApp: feedEntryToApp, parseAppsFeed: parseAppsFeed, createWalletHero: createWalletHero, setWalletBalance: setWalletBalance, setBalanceHidden: setBalanceHidden, setWalletHeroCompact: setWalletHeroCompact, execCopyText: execCopyText, copyText: copyText, createScanRing: createScanRing, setScanRing: setScanRing, createScanProgress: createScanProgress, ETA_WINDOW_MS: ETA_WINDOW_MS, formatScanEta: formatScanEta, scanProgressState: scanProgressState, setScanProgress: setScanProgress, txMatchesFilter: txMatchesFilter, txMatchesQuery: txMatchesQuery, orderedTxs: orderedTxs, walletLedgerEmpty: walletLedgerEmpty, txDayLabel: txDayLabel, renderWalletTxList: renderWalletTxList, createWalletTxList: createWalletTxList, setWalletFilter: setWalletFilter, setWalletQuery: setWalletQuery, flashWalletTx: flashWalletTx, createWalletFilters: createWalletFilters, createWalletTools: createWalletTools, attachWalletScroll: attachWalletScroll, openTxSheet: openTxSheet, openMissingTxSheet: openMissingTxSheet, contactDisplayName: contactDisplayName, contactSubLine: contactSubLine, createContactRow: createContactRow, setContactRowChecked: setContactRowChecked, createGlyphRow: createGlyphRow, createWalletSend: createWalletSend, openPaymentReview: openPaymentReview, setSendAddress: setSendAddress, setSendRecipient: setSendRecipient, setSendQuote: setSendQuote, setSendError: setSendError, createQrSvg: createQrSvg, setQrValue: setQrValue, createWalletReceive: createWalletReceive, openAddressSheet: openAddressSheet, closeAddressSheet: closeAddressSheet, setRequestAmount: setRequestAmount, openTipSheet: openTipSheet, openRequestSheet: openRequestSheet, getChatCopyBuffer: getChatCopyBuffer, enterChatSelect: enterChatSelect, attachSplitPaste: attachSplitPaste, DL_GLYPH: DL_GLYPH, createKindTile: createKindTile, SHARED_KINDS: SHARED_KINDS, SHARED_PREVIEW: SHARED_PREVIEW, SHARED_INLINE_MAX: SHARED_INLINE_MAX, SHARED_LONG_PRESS_MS: SHARED_LONG_PRESS_MS, parseSharedItems: parseSharedItems, sharedLinkHost: sharedLinkHost, sharedByKind: sharedByKind, createSharedSection: createSharedSection, openSharedItemMenu: openSharedItemMenu, createSharedList: createSharedList, createChatInfo: createChatInfo, setChatInfoPresence: setChatInfoPresence, setChatInfoAgent: setChatInfoAgent, createContactsPicker: createContactsPicker, setPickerMode: setPickerMode, getPickerSelection: getPickerSelection, setPickerSelection: setPickerSelection, setPickerContacts: setPickerContacts, createAddContact: createAddContact, setAddContactAddress: setAddContactAddress, setAddContactKnown: setAddContactKnown, createGroupSetup: createGroupSetup, createPendingContact: createPendingContact, setGroupAvatar: setGroupAvatar, createAddContactSheet: createAddContactSheet, mountContacts: mountContacts, createScanView: createScanView, startScanRequest: startScanRequest, setScanState: setScanState, deliverScanResult: deliverScanResult, ENC_DELIM: ENC_DELIM, ENC_MIN: ENC_MIN, passwordField: passwordField, createLockScreen: createLockScreen, setLockMode: setLockMode, createEncPassScreen: createEncPassScreen, THEME_OPTIONS: THEME_OPTIONS, backupStatusParts: backupStatusParts, ENGLISH_LANG: ENGLISH_LANG, languageNote: languageNote, settingsOptionSheet: settingsOptionSheet, attachScrollIndicator: attachScrollIndicator, radioArrows: radioArrows, createThemePicker: createThemePicker, settingsThemeSheet: settingsThemeSheet, createSettingsHub: createSettingsHub, setSettingsSaveVisible: setSettingsSaveVisible, setBackupStatus: setBackupStatus, settingsConfirm: settingsConfirm, createSettingsIgnored: createSettingsIgnored, createSettingsDanger: createSettingsDanger, createSettingsBackup: createSettingsBackup, setBackupScreenStatus: setBackupScreenStatus, PATTERN_STYLES: PATTERN_STYLES, CHAT_GROUNDS: CHAT_GROUNDS, patternLevelVar: patternLevelVar, PATTERN_SWATCH_BOOST: PATTERN_SWATCH_BOOST, readPatternLevel: readPatternLevel, SECURITY_TIERS: SECURITY_TIERS, BUBBLE_COLOURS: BUBBLE_COLOURS, BUBBLE_CORNERS: BUBBLE_CORNERS, TEXT_SIZE_PX: TEXT_SIZE_PX, createChatAppearance: createChatAppearance, createPrivacy: createPrivacy, createNotificationsScreen: createNotificationsScreen, createSecurityLevel: createSecurityLevel, ASSET_CREDITS: ASSET_CREDITS, CONTRIBUTORS: CONTRIBUTORS, createSettingsDownloads: createSettingsDownloads, setDownloadsAvatars: setDownloadsAvatars, setDownloads: setDownloads, createSettingsDev: createSettingsDev, setDevLog: setDevLog, createSettingsContributors: createSettingsContributors, aboutVersionText: aboutVersionText, createSettingsAbout: createSettingsAbout, HOWTO_SEEN_KEY: HOWTO_SEEN_KEY, HOWTO_STEPS: HOWTO_STEPS, readHowToSeen: readHowToSeen, createSettingsHowTo: createSettingsHowTo, LEGAL_DOCS: LEGAL_DOCS, launchRingQuiet: launchRingQuiet, launchRingGeometry: launchRingGeometry, openLegalDoc: openLegalDoc, createLaunchShell: createLaunchShell, setLaunchView: setLaunchView, launchShellBack: launchShellBack, launchWelcomeFit: launchWelcomeFit, setLaunchVersion: setLaunchVersion, setLaunchTerms: setLaunchTerms, setLaunchAvatar: setLaunchAvatar, setLaunchFile: setLaunchFile, showBackupNudge: showBackupNudge, showRatingNudge: showRatingNudge, WHATS_NEW_SETS: WHATS_NEW_SETS, whatsNewSlides: whatsNewSlides, createWhatsNew: createWhatsNew, MOMENT_IDS: MOMENT_IDS, momentCopy: momentCopy, momentCaps: momentCaps, showMomentSheet: showMomentSheet, ASK_WAIT_MS: ASK_WAIT_MS, MO_SESSION_MS: MO_SESSION_MS, createMomentClient: createMomentClient, momentBeforeAction: momentBeforeAction, momentAfterResult: momentAfterResult, WORD_TIP_IDS: WORD_TIP_IDS, wordTipCopy: wordTipCopy, createWordTip: createWordTip, wordTipsDone: wordTipsDone, b64ToUtf8: b64ToUtf8, createNativeBridge: createNativeBridge, NATIVE_COPY_MAX: NATIVE_COPY_MAX, NATIVE_COPY_TIMEOUT_MS: NATIVE_COPY_TIMEOUT_MS, utf8ToB64Url: utf8ToB64Url, installExecuteUiCommand: installExecuteUiCommand, html5QrcodeCamera: html5QrcodeCamera, mountScanPage: mountScanPage, mountLockPage: mountLockPage, mountEncPassPage: mountEncPassPage };
 })();

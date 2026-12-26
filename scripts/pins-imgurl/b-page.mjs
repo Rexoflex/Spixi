@@ -51,6 +51,7 @@
  * b10 the csh.csproj line names MediaPushRulez.cs [compiled] · b11 the Release of the second stillWanted branch dropped [body] ·
  * b11 wantedHeld's catch returns true [held] · b11 jpegHeld's finally Release dropped [releases] (b8 red too: the base decode). */
 import { createHash } from 'node:crypto';
+import { agentBack } from '../pins-ag1/undo.mjs';   // takes the agent chat's hooks out (exact texts), so the base hash stays; pins-ag1/a-cs holds them
 import { stripXmlComments } from '../lib/strip-xml-comments.mjs';
 
 export const SCP_F = 'Spixi/Pages/Chat/SingleChatPage.xaml.cs', PART_F = 'Spixi/Pages/Chat/SingleChatPage.MediaOrigin.cs';
@@ -231,7 +232,7 @@ export default async function (h) {
 
   /* ── b8 · the old path ── */
   const b8 = {
-    page: sha(revertPage(SCP)) === BASE.page && !norm(SCP).includes('public void convertToBot()'),
+    page: sha(revertPage(agentBack(SCP))) === BASE.page && !norm(SCP).includes('public void convertToBot()'),
     bot: norm(rd(BOT_F)) === 'namespace SPIXI { public partial class SingleChatPage { ' + MOVED_BOT + ' } }',
     dataUriOf: sha(nb(VI, 'public static string? dataUriOf(string path)')) === BASE.dataUriOf,
     dataUriOfAsync: sha(nb(VI, 'public static async System.Threading.Tasks.Task<string?> dataUriOfAsync(string path, Func<bool> stillWanted)')) === BASE.dataUriOfAsync,

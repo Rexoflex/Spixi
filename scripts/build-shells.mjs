@@ -425,6 +425,7 @@ const EXTERNALS = [
   { src: 'src/styles/tokens.css',         out: 'spixi.tokens.css',      ref: '../styles/tokens.css',      css: true },
   { src: 'src/styles/base.css',           out: 'spixi.base.css',        ref: '../styles/base.css',        css: true },
   { src: 'src/styles/chat-pattern.css',   out: 'spixi.chat-pattern.css', ref: '../styles/chat-pattern.css', css: true },
+  { src: 'src/styles/agent.css',          out: 'spixi.agent.css',       ref: '../styles/agent.css',       css: true },   // the agent mode's own sheet: chat, home and chat info link it
 ];
 const externalMap = new Map();
 {

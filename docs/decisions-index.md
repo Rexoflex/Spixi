@@ -1205,3 +1205,31 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #2921 🟡 | 385 corrected or new texts in 13 languages, each by one writer and one fresh reader; `pins-texts1`; `README.md` says how to send a correction. |
 | #2922 🟡 | "Ban" has its own word in es, fr, ja, sr, id, lt, sl, never the word for "block". |
 | #2923 🟡 | Open: 40 texts that need `NO_REUSE` in `build-locales.mjs`; fourteen more keys in English in it, id, lt, cn, ja; the review. |
+
+### Agent chats, batch 1 (`ag1`, 2026-12-24 and 25, #2901–#2911, L444–L445, packet P161) — in force at the merge
+| Row | Text |
+|---|---|
+| #2901 🟡 | The verb `ixian:agentchat:on\|off`, two preferences per contact, `setAgentChat`, the switch `AgentLook`. |
+| #2902 🟡 | The claim `spixi.agent.1` is the contact's own word; only an approved normal contact; the switch by hand (who has it: #2909). |
+| #2903 🟡 | The look: soft bubbles, no pattern, one new colour value; own messages and cards as today (on the default colours: #2911). |
+| #2904 🟡 | The robot head, "Agent · Online", when "Offline" is known, the filter, the question. |
+| #2905 🟡 | The style file `spixi.agent.css`; hooks only in the pages. |
+| #2906 🟡 | The page measures; `INDEX_KB_CEIL` 715 → 716. |
+| #2907 🟡 | The chat links only the art rules that it uses (−13,542 characters), with an executed proof. |
+| #2908 🟡 | What is not in the batch; two open points. |
+| #2909 🟡 | The switch row only for a contact that says it is an agent, or for an agent chat; `on` needs the claim. |
+| #2910 🟡 | "Offline" after 150 s with no sighting, one constant with the green dot (was 300 s in #2904). |
+| #2911 🟡 | The look "Calm": pale own bubbles and a near white or near black canvas, on the default colours only. |
+
+### Agent chats, batch 3 (`ag2`, 2026-12-26, #2981–#2989, L450–L451, packet P164) — in force at the merge
+| Row | Text |
+|---|---|
+| #2981 🟡 | The formatting of an agent's answer: a closed subset, the module `agent-format.js`, received texts of an agent chat only. |
+| #2982 🟡 | The switch `AgentFormat`; the third argument `"1"` of `setAgentChat`. |
+| #2983 🟡 | A link by label stays text; only a written address is a link. |
+| #2984 🟡 | No "edited" on a received text of an agent chat. |
+| #2985 🟡 | A growing answer changes its own row only; the measures. |
+| #2986 🟡 | The look "Framed"; the sizes of the page and the sheet. |
+| #2987 🟡 | What is not in the batch; what the list, a quote and the search show. |
+| #2988 ⛔ | The formatting stopped at review round 4 (superseded by #2989). |
+| #2989 🟡 | A line with a web address is read as in a normal chat: its links, marks and code; the frame stays. |

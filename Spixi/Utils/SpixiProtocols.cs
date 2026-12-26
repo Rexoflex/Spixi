@@ -23,6 +23,8 @@ namespace SPIXI
         public const string ReplyId = "spixi.reply.1";
         public const string EditId = "spixi.edit.1";
         public const string VoiceId = "spixi.voice.1";   // ★ #1208 (= VoiceCodec.ProtocolId)
+        /** What a contact that is an agent says of itself in its answer. ids() does not list it: this app is not an agent. */
+        public const string AgentId = "spixi.agent.1";
         public const long AnswerIntervalMs = 60 * 1000;
         public const int LimiterCap = 512;
         /** lastAnsweredMs for an address that was never answered. */

@@ -1122,5 +1122,17 @@
   "openFailedLine": "Un message n’a pas pu être ouvert.",
   "slide2Title4": "Discussions chiffrées.",
   "slide2Copy3": "Chiffrement post-quantique sur votre appareil, envoi de pair à pair.",
-  "patternDunes": "Dunes"
+  "patternDunes": "Dunes",
+  "agentAskTitle": "{name} indique être un agent",
+  "agentAskBody": "Afficher comme conversation avec un agent ? La conversation change d’apparence et {name} peut vous montrer ses étapes, ses documents et ses questions. {name} n’obtient aucun autre droit.",
+  "agentShow": "Afficher comme conversation avec un agent",
+  "agentAskNo": "Garder une conversation normale",
+  "agentNow": "C’est maintenant une conversation avec un agent.",
+  "agentNowLink": "Modifier dans les infos sur la conversation",
+  "agentSwitchHelp": "Change l’apparence de cette conversation et affiche les étapes, les documents et les questions.",
+  "agentLabel": "Agent",
+  "agentOnline": "En ligne",
+  "agentOffline": "Hors ligne",
+  "agentOfflineSeen": "Hors ligne, {seen}",
+  "chatsFilter_agents": "Agents"
 }

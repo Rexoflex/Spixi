@@ -25,6 +25,7 @@
  *   decline `SmallFixFlags.DeclineClears) ChatMediaStore` → `SmallFixFlags.OpusManagedOnly) ChatMediaStore` → e1 (mediaOnce,
  *   twinOrder, adjacent), e4 (reads) and e5; log `ex.GetType().Name` → `ex.Message` → e3 (typeOnly, noMessage). */
 import { createHash } from 'node:crypto';
+import { agentBack } from '../pins-ag1/undo.mjs';   // takes the agent chat's hooks out (exact texts), so the base hash stays; pins-ag1/a-cs holds them
 
 export const HP_F = 'Spixi/Pages/Home/HomePage.xaml.cs', SCP_F = 'Spixi/Utils/SpixiContentPage.cs', SC_F = 'Spixi/Utils/SContacts.cs',
   FLAGS_F = 'Spixi/Utils/SpixiFlags.cs';
@@ -69,7 +70,7 @@ export const bodyOf = (t, sig) => (t.split(sig).length - 1 !== 1 ? '' : blockAt(
  *  base callee is given back too, so e5's claim (the rest = the base 0eda93f5 body) is unchanged. ★ size re-base: was "the sweep
  *  statement `if (QuoteBox2Flags.SweepOnForget) SContacts.scheduleSentSweep();` cut". Break: SpixiContentPage `SentSweepOnForget.forget(existing`
  *  → `SentSweepOnForget.forget(old` → e5 (guarded), red as observed 2026-11-27. */
-export const rest = (body) => norm(body.split(NEW.dSweep).join('').split(NEW.dMedia).join('').split(NEW.qb2Call).join(NEW.qb2Base).split(NEW.log).join(NEW.logBase));
+export const rest = (body) => norm(agentBack(body).split(NEW.dSweep).join('').split(NEW.dMedia).join('').split(NEW.qb2Call).join(NEW.qb2Base).split(NEW.log).join(NEW.logBase));
 
 export default async function (h) {
   const { ok, root, stripCode, readFileSync, readdirSync, existsSync, join } = h;

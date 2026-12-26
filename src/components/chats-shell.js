@@ -11,12 +11,13 @@
  * Model shapes:
  *   chat:    { name, address, online, pinned, muted, favorite, type,
  *              timestamp, status, unread, mention, handshaking, request,
+ *              agent, agentOffline,
  *              excerpt:{type,text,sender} }
  *              // request = M5: OUR outgoing, not-yet-accepted contact request
  *              // (shell flag; rides the Requests chip beside the incoming cards)
  *   request: { name, address, avatar, timestamp }   // normalized 'pending' entry
  *   state:   { chats:[], requests:[], filter:'all', query:'' }
- *   filter ∈ 'all' | 'unread' | 'favorites' | 'groups' | 'requests'
+ *   filter ∈ 'all' | 'unread' | 'favorites' | 'groups' | 'requests' | 'agents'
  *
  * #109 staged accept: acceptContactRequest turns a request into a handshaking
  * chat (excerpt "Setting up a secure connection…", typing style); it's
@@ -37,6 +38,7 @@
  */
 import { getStrings } from './strings-runtime.js';
 import { createChatItem, trackRowHover, snapRowHover, carryRowHover, restoreRowFocus, clearRowHover } from './chatlist-item.js';   // ★ #1171: hover + focus across a row replace
+import { setAvatarBadge } from './avatar.js';
 import { createContactRequest } from './contact-request.js';
 import { attachChatRowMenu, liftedRowAddress, repaintRowGhost, clearChatRowMenuTimers } from './chats-row-menu.js';   // ★ review MINOR-3: a flush must not drop the pressed-row lift
 import { wrapChatRowSwipe, closeChatRowSwipe } from './chats-swipe.js';
@@ -55,6 +57,7 @@ export function chatMatchesFilter(chat, filter) {
     // incoming request CARDS (orderedRequests). `chat.request` = shell flag
     // (raw-based, survives a draft-masked excerpt); excerpt-type = demo/data path.
     case 'requests': return !!(chat.request || (chat.excerpt && chat.excerpt.type === 'request'));
+    case 'agents': return !!chat.agent;
     case 'all':
     default: return true;
   }
@@ -157,7 +160,8 @@ export function chatsUnreadTotal(chats) {
  *  zero state (All, no query, nothing in the roster) is a different object —
  *  chatsEmptyState below hands that one to the shared c-empty block. */
 function chatsEmptyCopy(state, strings) {
-  const q = (state.query || '').trim();
+  // an empty Agents view reads as a miss on that word, never as "No chats yet"
+  const q = (state.query || '').trim() || (state.filter === 'agents' ? (strings.chatsFilter_agents || 'Agents') : '');
   // split/join, not replace(): a query with $-patterns ($&, $', $1…) would be
   // interpreted as replacement specials by String#replace and corrupt the text.
   if (q) return (strings.chatsEmptySearch || 'No chats match “{q}”').split('{q}').join(q);
@@ -276,12 +280,7 @@ function buildChatRowNode(listEl, state, c, opts, ctx) {
     const fresh = el.querySelector('.c-avatar');
     const hit = avCache.get(c.address);
     if (fresh && hit && hit.src === c.avatar && hit.group === (c.type === 'group') && hit.name === nm) {
-      const dot = hit.el.querySelector('.c-avatar__dot');       // presence patched in place, never a re-decode
-      if (c.online && !dot) {
-        const d = document.createElement('span');
-        d.className = 'c-avatar__dot';
-        hit.el.append(d);
-      } else if (!c.online && dot) dot.remove();
+      setAvatarBadge(hit.el, c);                                // the dot or the agent mark, patched in place: never a re-decode
       fresh.replaceWith(hit.el);
     } else if (fresh) {
       avCache.set(c.address, { el: fresh, src: c.avatar, group: c.type === 'group', name: nm });

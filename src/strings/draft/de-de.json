@@ -1122,5 +1122,17 @@
   "openFailedLine": "Eine Nachricht konnte nicht geöffnet werden.",
   "slide2Title4": "Verschlüsselte Chats.",
   "slide2Copy3": "Post-Quanten-verschlüsselt auf deinem Gerät und Peer-to-Peer gesendet.",
-  "patternDunes": "Dünen"
+  "patternDunes": "Dünen",
+  "agentAskTitle": "{name} gibt an, ein Agent zu sein",
+  "agentAskBody": "Als Agenten-Chat anzeigen? Der Chat bekommt ein neues Aussehen, und {name} kann dir Schritte, Dokumente und Fragen anzeigen. Weitere Rechte bekommt {name} nicht.",
+  "agentShow": "Als Agenten-Chat anzeigen",
+  "agentAskNo": "Als normalen Chat behalten",
+  "agentNow": "Jetzt ein Agenten-Chat.",
+  "agentNowLink": "In der Chat-Info ändern",
+  "agentSwitchHelp": "Ändert das Aussehen dieses Chats und zeigt Schritte, Dokumente und Fragen an.",
+  "agentLabel": "Agent",
+  "agentOnline": "Online",
+  "agentOffline": "Offline",
+  "agentOfflineSeen": "Offline, {seen}",
+  "chatsFilter_agents": "Agenten"
 }

@@ -19,6 +19,7 @@ const CHATS_FILTERS = [
   { id: 'favorites', label: 'Favorites' },   // BE-gated (§8) — hidden unless favorites:true
   { id: 'groups', label: 'Groups' },
   { id: 'requests', label: 'Requests' },
+  { id: 'agents', label: 'Agents' },         // hidden until the user has an agent chat (setChatsHeaderCounts)
 ];
 
 /** Set a chip's count (Damir 2026-07-09): a plain trailing NUMBER (not a badge pill).
@@ -57,7 +58,8 @@ function syncChipFade(row) {
 }
 
 /** Update the chip count badges + Requests-chip visibility after a data change
- *  (Damir 2026-07-09). counts = { unread, groups, requests }. The Requests chip is
+ *  counts = { unread, groups, requests, agents, agentsUnread }. The Agents chip shows only while
+ *  there is an agent chat (`agents`); its number is the unread ones (`agentsUnread`). The Requests chip is
  *  HIDDEN unless there are pending requests; Groups shows a badge only when its
  *  unread count > 0; Unread shows its unread count.
  *
@@ -69,14 +71,22 @@ function syncChipFade(row) {
  *  it is hidden unless something is pending (Damir, 2026-07-09). So the count call goes
  *  and the argument stays. Removing `requests` from the DATA path instead would pin the
  *  chip visible at zero, which is a worse filter row than the one he asked to clean up. */
-export function setChatsHeaderCounts(headerEl, { unread = 0, groups = 0, requests = 0 } = {}) {
+export function setChatsHeaderCounts(headerEl, { unread = 0, groups = 0, requests = 0, agents = 0, agentsUnread = 0 } = {}) {
   const q = (id) => headerEl.querySelector('.c-chip[data-filter="' + id + '"]');
-  const u = q('unread'), g = q('groups'), r = q('requests');
+  const u = q('unread'), g = q('groups'), r = q('requests'), a = q('agents');
   if (u) setChipCount(u, unread);
   if (g) setChipCount(g, groups);
   if (r) r.style.display = requests > 0 ? '' : 'none';   // #837: visibility only — no digit
+  if (a) { a.style.display = agents > 0 ? '' : 'none'; setChipCount(a, agentsUnread); }
   const row = headerEl.querySelector('.c-chats-header__filters');
   if (row) syncChipFade(row);                              // a chip appeared / grew / left: the fade follows
+}
+
+/** Slide a chosen chip fully into view: the last chip starts cut at the edge of a phone. */
+function revealChip(chip) {
+  let still = false;
+  try { still = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { /* no matchMedia */ }
+  chip.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: still ? 'auto' : 'smooth' });
 }
 
 /** Build the header: search field + exclusive filter-chip group. */
@@ -105,6 +115,7 @@ export function createChatsHeader({ activeFilter = 'all', strings = getStrings()
         selected: f.id === activeFilter,
         onClick: () => {
           for (const c of chips) setChipSelected(c, c === chip);   // exclusive group
+          if (f.id === 'agents') revealChip(chip);
           if (onFilter) onFilter(f.id);
         },
       });

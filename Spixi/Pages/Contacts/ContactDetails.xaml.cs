@@ -71,7 +71,7 @@ namespace SPIXI
         // row-menu entry renders "Chat info"/"Group info" (context 'chat'); ONLY the
         // contacts directory keeps "Contact details" + the Message action.
         private bool chatContext = false;
-        private bool isGroup = false;
+        private bool isGroup = false; private string agentPushed = AgentChatRules.InfoUnsent;   // the last setAgentChat of this document
         // N50 (#370): the shell's overlay-stack state (ixian:cdoverlay mirror) —
         // volatile like homeShellOverlayOpen (nav thread writes, back path reads).
         public volatile bool shellOverlayOpen = false;
@@ -137,7 +137,7 @@ namespace SPIXI
             // language flip) builds a fresh document with no overlay open, and the
             // MutationObserver mirror only reports CHANGES — reset here or a stale
             // true swallows hardware back (the #337 homeShellOverlayOpen lesson).
-            shellOverlayOpen = false;
+            shellOverlayOpen = false; agentPushed = AgentChatRules.InfoUnsent;
 
             // #247: pane layout FIRST — coalesces ahead of the present, so the shell
             // never paints a takeover layout that reflows into the pane grammar.
@@ -539,7 +539,7 @@ namespace SPIXI
                 // — the homeoverlay grammar (#336). Display-state only, no payload.
                 shellOverlayOpen = current_url.EndsWith(":1", StringComparison.Ordinal);
             }
-            else if (current_url.Equals("ixian:back", StringComparison.Ordinal))
+            else if (SAgentChat.onVerb(current_url, this, friend, ref agentPushed)) { } else if (current_url.Equals("ixian:back", StringComparison.Ordinal))
             {
                 popPageAsync();
             }
@@ -1555,7 +1555,7 @@ namespace SPIXI
         // Executed every second
         public override void updateScreen()
         {
-            Utils.sendUiCommand(this, "setNickname", friend.nickname);
+            Utils.sendUiCommand(this, "setNickname", friend.nickname); SAgentChat.push(this, friend, ref agentPushed);
 
             string avatar = IxianHandler.localStorage.getAvatarPath(friend.walletAddress.ToString(), false);
             if (avatar == null)

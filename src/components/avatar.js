@@ -7,9 +7,11 @@
  * the group's own name starts or ends with. That emoji is the group's choice, and it may be a
  * face (👤, 🧑) — N1 is about what the APP draws; never initials for a group, #364 stays.
  *
- * createAvatar({ src, name, address, size = 48, online = false, group = false })
+ * createAvatar({ src, name, address, size = 48, online = false, group = false, agent = false })
+ * setAvatarBadge(el, { online, agent }): the live update of the corner badge (the photo node stays)
  */
 import { icon } from './icons.js';
+import { createAgentMark } from './agent-mark.js';
 import { v1Flag } from './v1-flags.js';
 
 /* N1 (#364): the identity wheel is QUANTIZED to 12 curated hue anchors.
@@ -336,7 +338,20 @@ export function safeImageSrc(value, { allowRemote = false } = {}) {
   return allowRemote ? v : '';                              // remote needs the caller's opt-in
 }
 
-export function createAvatar({ src = null, name = '', address = '', size = 48, online = false, group = false } = {}) {
+/** The one badge in the corner of an avatar: the agent mark, else the presence dot, else none. An agent never wears the dot. */
+export function setAvatarBadge(el, { online = false, agent = false } = {}) {
+  const has = el.querySelector('.c-agent-mark, .c-avatar__dot');
+  const want = agent ? 'c-agent-mark' : (online ? 'c-avatar__dot' : '');
+  el.toggleAttribute('data-agent', !!agent);
+  if (has && has.classList.contains(want)) return;
+  if (has) has.remove();
+  if (!want) return;
+  const badge = agent ? createAgentMark() : document.createElement('span');
+  badge.className = want;
+  el.append(badge);
+}
+
+export function createAvatar({ src = null, name = '', address = '', size = 48, online = false, group = false, agent = false } = {}) {
   const el = document.createElement('span');
   el.className = 'c-avatar';
   el.dataset.size = String(size);
@@ -366,10 +381,6 @@ export function createAvatar({ src = null, name = '', address = '', size = 48, o
     renderPlaceholder(el, { name, address, size, group });
   }
 
-  if (online) {
-    const dot = document.createElement('span');
-    dot.className = 'c-avatar__dot';
-    el.append(dot);
-  }
+  setAvatarBadge(el, { online, agent });
   return el;
 }

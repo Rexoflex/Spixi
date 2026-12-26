@@ -18,7 +18,7 @@ namespace SPIXI.Meta
     /// `ixian:favchat:` verb). Nothing else reads it: a favorite changes what the chats
     /// list SHOWS, never what the node does.
     /// </summary>
-    public static class SChatPrefs
+    public static partial class SChatPrefs
     {
         private const string KEY_FAV_PREFIX = "fav.";
 

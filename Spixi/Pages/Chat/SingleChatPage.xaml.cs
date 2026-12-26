@@ -49,7 +49,7 @@ namespace SPIXI
         private bool warningDisplayed = false;
         private int connectivityWarningDelayCounter = 0;
         private bool unreadIndicatorDisplayed = false;
-        private string setNickname = "";
+        private string setNickname = ""; private string agentPushed = AgentChatRules.ChatUnsent;   // the last setAgentChat of this document
         private bool setOnlineStatus = false;
         private string? lastPresenceKey = null;   // ★ #1103: "on" | "off:<last-seen minute>" | "off:0" — the header push latch
         private string lastGroupCountPushed = null;   // N22: group member-count sub, pushed on change only
@@ -546,7 +546,7 @@ namespace SPIXI
                 // of popping the conversation. Display-state only, no payload.
                 shellOverlayOpen = current_url.EndsWith(":1", StringComparison.Ordinal);
             }
-            else if (current_url.Equals("ixian:details", StringComparison.Ordinal))
+            else if (SAgentChat.onVerb(current_url, this, friend, ref agentPushed)) { } else if (current_url.Equals("ixian:details", StringComparison.Ordinal))
             {
                 onContactDetails();
             }
@@ -1070,7 +1070,7 @@ namespace SPIXI
                 }
                 if (requestRemoved)
                 {
-                    SChatPrefs.setFavorite(friend.walletAddress.ToString(), false);   // CH4: the preference leaves with the record
+                    SChatPrefs.forgetAgent(friend.walletAddress.ToString()); SChatPrefs.setFavorite(friend.walletAddress.ToString(), false);   // CH4: the preference leaves with the record
                     SSightingStore.forget(friend.walletAddress.ToString());   // ★ G-2: the kept sighting leaves with the contact
                     SReactionFlags.clear(friend.walletAddress.ToString());    // ★ #1148 (4): the reaction heart too
                     SAppDeclines.clear(friend.walletAddress.ToString());    // ★ S8 #46 r4 (MINOR-3): the declined invite rows leave with it too
@@ -2054,7 +2054,7 @@ namespace SPIXI
 
             warningDisplayed = false;
             unreadIndicatorDisplayed = false;
-            setNickname = "";
+            setNickname = ""; agentPushed = AgentChatRules.ChatUnsent;
             setOnlineStatus = false;
             lastGroupCountPushed = null;   // N22: a WebView reload resets identity.sub — re-arm the count push
             lastPresenceKey = null;   // ★ #1103: a WebView reload gets its presence line again
@@ -10472,7 +10472,7 @@ namespace SPIXI
                 Utils.sendUiCommand(this, "setNickname", friend.nickname);
                 setNickname = friend.nickname;
             }
-
+            SAgentChat.push(this, friend, ref agentPushed);
             if (friend.bot)
             {
                 // #288 review: the unlock edge lives ONLY in the non-bot branch below. A

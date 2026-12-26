@@ -57,6 +57,7 @@ const DYNAMIC = {
   chatsFilter_favorites: 'Favorites',
   chatsFilter_groups: 'Groups',
   chatsFilter_requests: 'Requests',
+  chatsFilter_agents: 'Agents',
   themeSystem: 'System',
   themeLight: 'Light',
   themeDark: 'Dark',

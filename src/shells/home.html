@@ -114,6 +114,7 @@
 <link rel="stylesheet" href="../styles/components/apps-header.css">
 <link rel="stylesheet" href="../styles/components/apps-add.css"><!-- ★ Session T: the in-shell Add-app panel (createAppsAdd) -->
 <link rel="stylesheet" href="../styles/components/apps-discover.css"><!-- apps-add composes a discover row even with discover:false -->
+<link rel="stylesheet" href="../styles/agent.css">
 <style>
   /* Production shell: fill the WebView (no demo phone frame). Three internal views
      (chats = tab1, wallet = tab2, apps = tab3) swap client-side; the bottom nav
@@ -2333,6 +2334,8 @@
       groups: chats.filter((c) => c.type === 'group' && isUnreadChat(c)).length,
       // M5: incoming request CARDS + outgoing "Request sent" ROWS share the chip
       requests: (state.requests || []).filter(Boolean).length + chats.filter(isRequestRow).length,
+      agents: chats.filter((c) => c.agent).length,
+      agentsUnread: chats.filter((c) => c.agent && isUnreadChat(c)).length,
     };
   }
   function renderChatsNow() {
@@ -2354,7 +2357,7 @@
   // selection (the chips' own click handler didn't fire on this programmatic switch).
   function isRequestRow(c) { return !!(c && (c.request || (c.excerpt && c.excerpt.type === 'request'))); }
   function leaveRequestsFilterIfEmpty() {
-    if (state.filter !== 'requests'
+    if (state.filter === 'agents' ? (state.chats || []).some((c) => c && c.agent) : state.filter !== 'requests'
       || (state.requests || []).length
       || (state.chats || []).some(isRequestRow)) return;   // M5: outgoing rows hold the filter open too
     setChatsFilter(list, state, 'all', opts);
@@ -4246,7 +4249,7 @@
     // render here; (2) a LONE call from updateChat on a message event — upsert
     // patches the existing row (no duplicate) + schedules a coalesced render so
     // the new excerpt/timestamp/unread surface immediately.
-    addChat(wallet, from, timestamp, avatar, online, excerpt_msg, type, unread, kind, mention, excerptKind, excerptSender, reactionDot, typingEdge) {
+    addChat(wallet, from, timestamp, avatar, online, excerpt_msg, type, unread, kind, mention, excerptKind, excerptSender, reactionDot, typingEdge, agent) {
       // Q5: remember group/bot addresses (CH1 kind, 9th arg) for the contacts-
       // directory filter — BEFORE the tombstone gate, so a session-deleted group
       // chat still filters out of the directory takeover.
@@ -4334,6 +4337,9 @@
       // flag survives a draft-masked excerpt; falsy otherwise so upsert-merge
       // clears a settled request via the fresh object).
       chat.request = isReqRow;
+      // always set: a push without the 15th arg ends the agent chat
+      chat.agent = /^agent(-offline)?$/.test(agent);
+      chat.agentOffline = agent === 'agent-offline';
       // 6e.3: re-seed the persisted pin — a structural flush rebuilds rows from
       // scratch, so the client-only flag would otherwise die on every reflush.
       // Only set when pinned: an undefined key lets upsert-merge keep an existing
@@ -4383,6 +4389,7 @@
         chat.excerpt = { type: 'typing', text: (strings && strings.handshakeEstablishing) || 'Setting up a secure connection…' };
       }
       upsertChat(chat);
+      if (!chatsFlushing && state.filter === 'agents') leaveRequestsFilterIfEmpty();
       if (!chatsFlushing) scheduleChatRowPatch(wallet);   // lone updateChat → this row now-ish (★ #1166 P-03: patched in place; a reorder renders in full)
     },
 
@@ -4490,6 +4497,7 @@
       const c = state.chats.find((x) => x && x.address === address);
       if (!c) return;                                   // contacts-directory-only status → ignore
       c.online = online === 'true' || online === 'True';
+      if (c.online) c.agentOffline = false;
       c.unread = Number(unread) || 0;
       // CH5: a mention is by definition unread — clear it when the live tick
       // reports the chat read (a full re-flush would clear it too, later).

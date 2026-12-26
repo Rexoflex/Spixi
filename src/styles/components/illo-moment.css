@@ -1,0 +1,13 @@
+/* The drawings of the moment sheets, for a page that shows no other drawing: every rule of illo.css that can match
+   one of them, byte for byte. A change goes into illo.css first, then here; a pin compares the two. */
+.il { display: block; overflow: visible; }
+.il-pop { animation: ilPop .7s cubic-bezier(.3,1.35,.5,1) var(--o,0s) both; transform-box: fill-box; transform-origin: var(--to,50% 100%); }
+.il-rise { animation: ilRise .8s cubic-bezier(.3,1.2,.5,1) calc(var(--o,0s) + .15s) both; }
+@keyframes ilPop { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
+@keyframes ilRise { from { opacity: 0; transform: translateY(22px) scale(.92); } to { opacity: 1; transform: none; } }
+.il[data-held] *, .rn-illo[data-held] * { animation-delay: -60s !important; }
+@media (prefers-reduced-motion: reduce) {
+  .il *, .rn-illo * { animation: none !important; }
+  .rn-rise, .rn-pop { opacity: .9; }
+}
+.il.wn-l--bg, .il.ab-l, .il.ct-l, .il.mo-art { overflow: hidden; }

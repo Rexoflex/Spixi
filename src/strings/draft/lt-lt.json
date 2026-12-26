@@ -1076,5 +1076,17 @@
   "requestRevoked": "Prašymas atšauktas",
   "revokeRequestFailed": "Prašymo atšaukti nepavyko.",
   "sharedGroupsBlock": "Kontakto, kuris yra vienoje iš jūsų grupių, pašalinti negalima. Pažymėkite grupes, kad pirmiausia iš jų išeitumėte, arba pasilikite kontaktą.",
-  "sharedGroupsReady": "Paliksite pažymėtas grupes, o jų pokalbiai bus pašalinti iš šio įrenginio. Tada bus pašalintas kontaktas."
+  "sharedGroupsReady": "Paliksite pažymėtas grupes, o jų pokalbiai bus pašalinti iš šio įrenginio. Tada bus pašalintas kontaktas.",
+  "agentAskTitle": "{name} teigia, kad yra agentas",
+  "agentAskBody": "Rodyti kaip pokalbį su agentu? Pokalbis atrodys kitaip, o {name} galės rodyti jums savo žingsnius, dokumentus ir klausimus. Jokių kitų teisių {name} negaus.",
+  "agentShow": "Rodyti kaip pokalbį su agentu",
+  "agentAskNo": "Palikti įprastu pokalbiu",
+  "agentNow": "Dabar tai pokalbis su agentu.",
+  "agentNowLink": "Pakeisti pokalbio informacijoje",
+  "agentSwitchHelp": "Pakeičia šio pokalbio išvaizdą ir rodo žingsnius, dokumentus ir klausimus.",
+  "agentLabel": "Agentas",
+  "agentOnline": "Prisijungęs",
+  "agentOffline": "Atsijungęs",
+  "agentOfflineSeen": "Atsijungęs, {seen}",
+  "chatsFilter_agents": "Agentai"
 }

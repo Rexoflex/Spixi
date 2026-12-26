@@ -1077,5 +1077,17 @@
   "requestRevoked": "Permintaan dibatalkan",
   "revokeRequestFailed": "Permintaan tidak dapat dibatalkan.",
   "sharedGroupsBlock": "Kontak yang berada di salah satu grup Anda tidak dapat dihapus. Centang grup tersebut untuk keluar terlebih dahulu, atau tetap simpan kontak ini.",
-  "sharedGroupsReady": "Anda akan keluar dari grup yang dicentang dan obrolannya dihapus dari perangkat ini. Setelah itu, kontak dihapus."
+  "sharedGroupsReady": "Anda akan keluar dari grup yang dicentang dan obrolannya dihapus dari perangkat ini. Setelah itu, kontak dihapus.",
+  "agentAskTitle": "{name} menyatakan bahwa ia adalah agen",
+  "agentAskBody": "Tampilkan sebagai obrolan agen? Obrolan mendapat tampilan baru, dan {name} dapat menampilkan langkah, dokumen, dan pertanyaannya kepada Anda. {name} tidak mendapat hak lain.",
+  "agentShow": "Tampilkan sebagai obrolan agen",
+  "agentAskNo": "Biarkan sebagai obrolan biasa",
+  "agentNow": "Sekarang menjadi obrolan agen.",
+  "agentNowLink": "Ubah di info obrolan",
+  "agentSwitchHelp": "Mengubah tampilan obrolan ini dan menampilkan langkah, dokumen, dan pertanyaan.",
+  "agentLabel": "Agen",
+  "agentOnline": "Online",
+  "agentOffline": "Offline",
+  "agentOfflineSeen": "Offline, {seen}",
+  "chatsFilter_agents": "Agen"
 }

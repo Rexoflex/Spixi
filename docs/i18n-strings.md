@@ -22,6 +22,14 @@ Summary: **1137** keys · **163** map to a legacy id · **974** new · legacy di
 | `agentOfflineSeen` | Offline, {seen} | text | short | {seen} | `chat-offline` |
 | `agentShow` | Show as agent chat | label/title | short |  | — |
 
+## agent-format.js (3)
+
+| Key | English | Kind | Len | {…} | Legacy id |
+|---|---|---|---|---|---|
+| `copied` | Copied | text/aria/label | short |  | — |
+| `copy` | Copy | text/label | short |  | `address-copy` |
+| `formatCode` | Code | aria/text | short |  | — |
+
 ## agent-mark.js (1)
 
 | Key | English | Kind | Len | {…} | Legacy id |
@@ -70,14 +78,13 @@ Summary: **1137** keys · **163** map to a legacy id · **974** new · legacy di
 | `pickFile` | From file | text | short |  | — |
 | `scanQr` | Scan QR | aria | short |  | — |
 
-## apps-details.js (37)
+## apps-details.js (36)
 
 | Key | English | Kind | Len | {…} | Legacy id |
 |---|---|---|---|---|---|
 | `advanced` | Advanced | text/aria | short |  | — |
 | `appId` | App ID | text | short |  | — |
 | `cancel` | Cancel | label/aria/text | short |  | `apps-install-cancel` |
-| `copied` | Copied | text/aria/label | short |  | — |
 | `copyUrl` | Copy link | aria | short |  | — |
 | `developer` | Developer | text/label | short |  | `index-side-dev` |
 | `failedBody` | Something went wrong installing this app. Please try again. | title | medium |  | — |
@@ -312,11 +319,10 @@ Summary: **1137** keys · **163** map to a legacy id · **974** new · legacy di
 | `viewPhoto` | View photo | aria | short |  | — |
 | `youAreOwner` | You are the owner | badge | short |  | — |
 
-## chat-select.js (6)
+## chat-select.js (5)
 
 | Key | English | Kind | Len | {…} | Legacy id |
 |---|---|---|---|---|---|
-| `copy` | Copy | text/label | short |  | `address-copy` |
 | `delete` | Delete | text/label | short |  | — |
 | `selectMessages` | Select messages | aria | short |  | — |
 | `selectedCount` | {n} selected | text | short | {n} | — |
@@ -629,12 +635,11 @@ Summary: **1137** keys · **163** map to a legacy id · **974** new · legacy di
 |---|---|---|---|---|---|
 | `bubbleColourAuto` | Auto | label | short |  | — |
 
-## format-bar.js (5)
+## format-bar.js (4)
 
 | Key | English | Kind | Len | {…} | Legacy id |
 |---|---|---|---|---|---|
 | `formatBold` | Bold | text | short |  | — |
-| `formatCode` | Code | text | short |  | — |
 | `formatItalic` | Italic | text | short |  | — |
 | `formatStrike` | Strikethrough | text | short |  | — |
 | `formatText` | Text formatting | aria | short |  | — |

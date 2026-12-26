@@ -321,7 +321,7 @@ export default async function (h) {
           if (mk(over).querySelectorAll('.c-bubble__mention').length < 1) return { ok: false, why: 'mentions are gone over the cap' };
           return { ok: true };
         },
-        breaks: [{ id: 'B3-cap', note: 'the LINKIFY_MAX cap is gone', edits: [['components/message-bubble.js', 'const big = text.length > LINKIFY_MAX;', 'const big = false;'], ['components/message-bubble.js', 'if (text.length > LINKIFY_MAX) { appendWithMentions(parent, text, mention); return; }', '']] }] },
+        breaks: [{ id: 'B3-cap', note: 'the LINKIFY_MAX cap is gone', edits: [['components/message-bubble.js', '(whole.length > LINKIFY_MAX ?', '(false ?'], ['components/message-bubble.js', 'if (text.length > LINKIFY_MAX) { appendWithMentions(parent, text, mention); return; }', '']] }] },
       { id: 'R1', name: 'reply quote: the quote holds one sender span (only when a sender is given) and one text span, both text only; the tile is a data: raster or a glyph; the text cannot make a sender line', mods: ['fmt', 'link', 'bubble'], runs: 250,
         arb: () => mkReply,
         pred: (M, r) => {

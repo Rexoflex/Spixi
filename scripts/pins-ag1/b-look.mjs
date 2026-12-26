@@ -142,7 +142,7 @@ export default async function (h) {
   }
   /* (L10) Calm: the pale colours only in an agent chat with the default canvas and no picked bubble colour; the composer and the root do not take them */
   {
-    const part = rulesOf(stripCssComments('/*' + css.slice(css.indexOf('D · Calm')))).flatMap((r) => r.sels), calm = [...new Set([...part, ...all.flatMap((r) => r.sels).filter((x) => /\[data-chat-ground/.test(x))])];
+    const part = rulesOf(stripCssComments('/*' + css.slice(css.indexOf('D · Calm'), css.indexOf('/* ═══ E')))).flatMap((r) => r.sels), calm = [...new Set([...part, ...all.flatMap((r) => r.sels).filter((x) => /\[data-chat-ground/.test(x))])];
     /* the page of this pin has no quote, voice, code or file: each selector must carry the whole hook as text */
     const loose = calm.filter((x) => !x.startsWith(':root[data-agent-chat][data-chat-ground="flat"]:not([data-chat-sent])'));
     const shell = readFileSync(join(root, 'src/shells/chat.html'), 'utf8'), ids = (n) => [...new RegExp('const ' + n + ' = \\[([^\\]]*)\\]').exec(shell)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);

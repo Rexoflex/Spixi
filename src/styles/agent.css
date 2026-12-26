@@ -206,3 +206,59 @@
 :root[data-agent-chat][data-chat-ground="flat"]:not([data-chat-sent]):not([data-theme="dark"]) .messages .c-tcard__time { opacity: 1; }
 /* the wash of a selected row has nearly the tone of the pale bubble: the bubble takes the edge that an own card takes there */
 :root[data-agent-chat][data-chat-ground="flat"]:not([data-chat-sent]) [data-selecting] .c-bubble-row[data-direction="sent"][data-selected] .c-bubble { box-shadow: inset 0 0 0 var(--outline-width-1) var(--outline-card-sent-selected), var(--bubble-elevation); }
+
+/* ═══ E · the formatting of an answer (agent-format.js) ═══ */
+/* Everything stands inside .c-agent-md. A card has the ground of a received card; --agent-md-card changes it where that is the
+   ground of the answer itself. Plain values with no token: line heights 26 and 22 px. */
+.c-agent-md { --agent-md-s: var(--chat-text-scale, 1); --agent-md-card: var(--surface-bubble-received); --agent-md-edge: var(--outline-neutral-03); line-height: calc(26px * var(--agent-md-s)); overflow-wrap: anywhere; word-break: normal; }
+.c-agent-md > * { margin-block: 0 var(--spacing-12); }
+.c-agent-md strong { font-weight: var(--font-weight-semibold); }
+.c-agent-md__h1, .c-agent-md__h2 { font-family: var(--font-primary); font-weight: var(--font-weight-semibold); }
+.c-agent-md > .c-agent-md__h1 { margin-block: var(--spacing-24) var(--spacing-8); font-size: calc(var(--font-size-heading-sm) * var(--agent-md-s)); line-height: 1.25; letter-spacing: var(--tracking-heading-sm); }
+.c-agent-md > .c-agent-md__h2 { margin-block: var(--spacing-20) var(--spacing-4); font-size: calc(var(--font-size-body-md) * var(--agent-md-s)); line-height: 1.4; }
+.c-agent-md > .c-agent-md__hr { height: 0; margin-block: var(--spacing-20); border: 0; border-block-start: var(--outline-width-1) solid var(--outline-neutral-04); }
+.c-agent-md > .c-agent-md__q { margin-inline: 0; margin-block-end: var(--spacing-16); padding: var(--spacing-8) var(--spacing-12); border: var(--outline-width-1) solid var(--agent-md-edge); border-inline-start: var(--outline-width-4) solid var(--outline-neutral-04); border-radius: var(--radius-8); border-start-start-radius: var(--radius-2); border-end-start-radius: var(--radius-2); background: var(--agent-md-card); }
+/* lists: the mark is a cell of its own, as wide as the longest number of the list needs (agent-format.js) */
+.c-agent-md__list, .c-agent-md__sub { margin: 0; padding: 0; list-style: none; }
+.c-agent-md > .c-agent-md__list { margin-block-end: var(--spacing-12); }
+.c-agent-md__list, .c-agent-md__sub { --agent-md-mark: 24px; }
+.c-agent-md__list3 { --agent-md-mark: 32px; }
+.c-agent-md__list4 { --agent-md-mark: 42px; }
+.c-agent-md__li { display: grid; grid-template-columns: minmax(calc(var(--agent-md-mark) * var(--agent-md-s)), max-content) minmax(0, 1fr); margin-block: var(--spacing-2); }
+.c-agent-md__mark { padding-inline-end: var(--spacing-8); font-variant-numeric: tabular-nums; }
+.c-agent-md__list > .c-agent-md__li > .c-agent-md__mark:empty::before { content: '\2022'; padding-inline-start: var(--spacing-4); }
+.c-agent-md__sub > .c-agent-md__li > .c-agent-md__mark:empty::before { content: '\2013'; }
+ul.c-agent-md__sub > .c-agent-md__li { grid-template-columns: minmax(var(--spacing-16), max-content) minmax(0, 1fr); }
+/* code in a line, and the two cards */
+.c-agent-md__icode { padding: var(--spacing-2) var(--spacing-4); border-radius: var(--radius-4); background: var(--agent-md-card); box-shadow: inset 0 0 0 var(--outline-width-1) var(--agent-md-edge); font-family: var(--font-mono); font-size: .875em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.c-agent-md > .c-agent-md__table, .c-agent-md > .c-agent-md__code { margin-block-end: var(--spacing-16); overflow: hidden; border: var(--outline-width-1) solid var(--agent-md-edge); border-radius: var(--radius-16); background: var(--agent-md-card); }
+.c-agent-md__scroll, .c-agent-md__pre { --agent-md-l: 0px; --agent-md-r: 0px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.c-agent-md__scroll::-webkit-scrollbar, .c-agent-md__pre::-webkit-scrollbar { display: none; }
+/* the side that hides more fades; a mask needs no knowledge of the ground */
+.c-agent-md [data-more-left] { --agent-md-l: var(--spacing-40); }
+.c-agent-md [data-more-right] { --agent-md-r: var(--spacing-40); }
+.c-agent-md [data-more-left], .c-agent-md [data-more-right] { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--agent-md-l), #000 calc(100% - var(--agent-md-r)), transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 var(--agent-md-l), #000 calc(100% - var(--agent-md-r)), transparent 100%); }
+.c-agent-md table { min-width: 100%; border-collapse: collapse; font-size: calc(var(--font-size-body-sm) * var(--agent-md-s)); line-height: calc(var(--line-height-body-sm) * var(--agent-md-s)); font-variant-numeric: tabular-nums; }
+.c-agent-md th, .c-agent-md td { padding: var(--spacing-12); text-align: start; vertical-align: top; white-space: nowrap; }
+.c-agent-md tr > :first-child { padding-inline-start: var(--spacing-16); }
+.c-agent-md tr > :last-child { padding-inline-end: var(--spacing-16); }
+.c-agent-md th { background: var(--surface-neutral-04); font-weight: var(--font-weight-semibold); }
+.c-agent-md tbody tr:nth-child(even) { background: var(--surface-neutral-03); }
+.c-agent-md .c-agent-md__end { text-align: end; }
+.c-agent-md .c-agent-md__mid { text-align: center; }
+.c-agent-md__bar { position: relative; display: flex; align-items: center; justify-content: space-between; padding-inline: var(--spacing-16) var(--spacing-4); background: var(--surface-neutral-04); -webkit-user-select: none; user-select: none; }
+.c-agent-md__sign { display: inline-flex; color: var(--icon-neutral-01); }
+.c-agent-md__copy { display: inline-flex; align-items: center; justify-content: center; gap: var(--spacing-4); min-width: var(--size-target-min); min-height: var(--size-target-min); padding: 0 var(--spacing-12); border: 0; border-radius: var(--radius-8); background: none; color: var(--text-neutral-01); font: inherit; font-size: calc(var(--font-size-label-sm) * var(--agent-md-s)); font-weight: var(--font-weight-medium); cursor: pointer; touch-action: manipulation; }
+.c-agent-md__copy:active { background: var(--surface-press-row-hover); }
+.c-agent-md__said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.c-agent-md__pre { margin: 0; padding: var(--spacing-12) var(--spacing-16); font-family: var(--font-mono); font-size: calc(var(--font-size-body-sm) * var(--agent-md-s)); line-height: calc(22px * var(--agent-md-s)); letter-spacing: 0; text-align: left; white-space: pre; overflow-wrap: normal; }
+.c-agent-md__pre > code { display: inline-block; min-width: 100%; font: inherit; }
+.c-agent-md :focus-visible { outline: var(--outline-width-2) solid var(--outline-focus); outline-offset: var(--spacing-2); border-radius: var(--radius-4); }
+.c-agent-md__scroll:focus-visible, .c-agent-md__pre:focus-visible, .c-agent-md__copy:focus-visible { outline-offset: calc(-1 * var(--outline-width-2)); }
+/* the first and the last block, over the margins above */
+.c-agent-md > :first-child.c-agent-md__h1, .c-agent-md > :first-child.c-agent-md__h2, .c-agent-md > :first-child.c-agent-md__hr { margin-block-start: 0; }
+.c-agent-md > .c-agent-md__list:last-child, .c-agent-md > .c-agent-md__q:last-child, .c-agent-md > .c-agent-md__table:last-child, .c-agent-md > .c-agent-md__code:last-child, .c-agent-md > :last-child { margin-block-end: var(--spacing-4); }
+/* nothing in an answer takes a tap while messages are selected */
+[data-selecting] .c-agent-md__copy { pointer-events: none; }
+/* Calm: there a received card has the ground of the answer, so a card in the answer takes the ground of its quote */
+:root[data-agent-chat][data-chat-ground="flat"]:not([data-chat-sent]) .c-agent-md { --agent-md-card: var(--surface-bubble-received-quote); }

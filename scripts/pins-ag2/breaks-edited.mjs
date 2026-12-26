@@ -14,7 +14,7 @@ const BREAKS = [
   e('gone-everywhere', CHAT, '!!rec.edited && (isSent || !agentChat.on)', 'false', 'E1', 'E2'),
   e('gone-from-my-text', CHAT, '(isSent || !agentChat.on)', '!agentChat.on', 'E1'),
   e('no-draw-at-the-switch', CHAT, 'if (look && firstRenderDone) renderLog();', '', 'E2'),
-  e('draw-at-offline', JS, 'onChange(on !== was)', 'onChange(true)', 'E2'),
+  e('draw-at-offline', JS, 'if (look || offline !== wasOffline) onChange(look);', 'if (look || offline !== wasOffline) onChange(true);', 'E2'),
 ];
 const only = process.argv.slice(2);
 const picked = only.length ? BREAKS.filter((b) => only.includes(b.id)) : BREAKS;

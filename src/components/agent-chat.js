@@ -5,16 +5,21 @@
  *
  * createAgentChat({ root, getLog, getName, getAddress, getStrings, send, paint, onChange }) → {
  *   on                       the chat is shown as an agent chat
- *   setAgentChat(state, off) "1" agent chat · "ask" show the question · any other value neither; off "1" = known to be offline
+ *   setAgentChat(state, off, fmt)  "1" agent chat · "ask" show the question · any other value neither; off "1" = known to be
+ *                            offline; fmt "1" = the answers are formatted (agent-format.js)
+ *   textOf(rec)              the renderer for the text of this message, or null = the one of every chat
+ *   grow(row, text)          a newer text in a row that stands in the log; false = the shell renders as in every chat
  *   subText(text, seen, online)  the sub-line: `text` as it is, or "Offline, {seen}"
  *   row(el)                  a message row that the shell built, marked while the chat is an agent chat; returns it
  *   keep()                   puts the question (or the line) back after a render
  *   rename()                 the contact's name changed
  *   beforeSelect(row)        select mode is about to start on this row: the reader keeps the place until it has ended
  * }
- * paint(fn) runs fn, then lets the shell place the node (keep) and hold the end of the log.
+ * paint(fn) runs fn, then lets the shell place the node (keep) and hold the end of the log. onChange(look): look = every row
+ * takes its other form. atEnd() = the reader follows the end; pin() puts the log to it. copyFailed() says that a copy did not work.
  */
 import { truncateAddressMiddle } from './avatar.js';
+import { growAgentText, renderAgentText } from './agent-format.js';
 import { createButton } from './button.js';
 import { capGraphemes } from './chatlist-item.js';
 import { cleanName } from './typed-bubbles.js';
@@ -31,8 +36,8 @@ function agentSay(el, tpl, name) {
 }
 const agentEl = (tag, cls, ...kids) => { const n = document.createElement(tag); n.className = cls; n.append(...kids); return n; };
 
-export function createAgentChat({ root, getLog, getName, getAddress, getStrings, send, paint, onChange }) {
-  let on = false, offline = false;
+export function createAgentChat({ root, getLog, getName, getAddress, getStrings, send, paint, onChange, atEnd, pin, copyFailed }) {
+  let on = false, offline = false, format = false;
   let node = null;        // the question or the line: one of them at most
   let asking = false;     // node is the question
   let saidYes = false;    // "yes" is sent; the line comes with C#'s "1"
@@ -129,9 +134,10 @@ export function createAgentChat({ root, getLog, getName, getAddress, getStrings,
 
   return {
     get on() { return on; },
-    setAgentChat(state, off) {
-      const was = on, wasOffline = offline;
+    setAgentChat(state, off, fmt) {
+      const was = on, wasOffline = offline, wasFormat = format;
       on = state === '1';
+      format = on && fmt === '1';
       offline = on && off === '1';
       const ask = state === 'ask';
       if (on !== was || ask !== asking || (node && !on && !ask)) paint(() => {
@@ -145,7 +151,22 @@ export function createAgentChat({ root, getLog, getName, getAddress, getStrings,
         } else if (asking || !on) mount(null, false);
       });
       saidYes = false;
-      if (on !== was || offline !== wasOffline) onChange(on !== was);
+      const look = on !== was || format !== wasFormat;
+      if (look || offline !== wasOffline) onChange(look);
+    },
+    textOf(rec) {
+      return format && rec.direction !== 'sent' ? (text, o) => renderAgentText(text, { ...o, onCopyFail: copyFailed }) : null;
+    },
+    /* The reader who is at the end stays there; every other reader keeps the place, also one who is only a little way up. A text
+       with no letter can be a lone emoji, which has another form. */
+    grow(row, text) {
+      const md = format && row.dataset.agentText !== undefined && /[^\P{L}\u2139]/u.test(text) && row.querySelector(':scope > .c-bubble > .c-bubble__text > .c-agent-md');
+      if (!md) return false;
+      const end = atEnd(), at = document.activeElement, inRow = row.contains(at);
+      if (!growAgentText(md, text)) return false;
+      if (inRow && !at.isConnected) row.focus({ preventScroll: true });   // the focused link went with its old paragraph
+      if (end) pin();
+      return true;
     },
     subText(text, seen, online) {
       if (!offline || online) return text;

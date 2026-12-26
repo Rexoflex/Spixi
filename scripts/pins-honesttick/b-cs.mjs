@@ -86,21 +86,22 @@ const BASE = {
 };
 /* revfix1 re-base (#2877): id-id, ja-jp, lt-lt, ru-ru, sr-sp hold 19 corrected texts; with the old ones of pins-revfix1/old-texts.json put back each file gives its old hash.
    texts1 re-base (#2921): the 13 translations hold 192 changed native texts; with the 180 old texts put back and the 12 new lines taken out each file gives its hash of before */
+/* revfix4 re-base (#3054): each file has the line notification-payment-message in the place of notification-payment-received; no other line changed. */
 const LANG_BASE = {
-  'cn-cn': '369020c178ecdeddb9283691ebd6871f82f1eaed453b8b445b046b219deb5422',
-  'de-de': '4488b3368c3d54eb2e7ed9cfb1038f0c4a02d8cfdf96c8f862cdc54b646f6bdf',
-  'en-us': '9be8709197b4ff9f15ae39f83f8865ec073719f9828d97330ecd4ee0f0247b96',
-  'es-co': 'e97b66975a93358a741ad3a9330ba17b641ecf22f075b87b8acdbef6c3811c73',
-  'fr-fr': '910a1c6755a836586104b9611733cc6f32bc9647466ba5efb0fda023e6b99226',
-  'id-id': 'e12b0ceaa22723ea639d3b7919a6b97ba649b620cee07851c4644afd97392d98',
-  'it-it': '152f1504e7b718f371e2b51378eac286ff81e8d61c9f2c4c76179cc2ded5554a',
-  'ja-jp': '2b8205fd931440d759f7729a8b4df7ed9fb43fdf6d0d87a785580e12e79ed816',
-  'lt-lt': 'b331dbd9fe4564d149f1e3b54fc5bb3a5a7160b75ab2e02d2b71572775350301',
-  'pt-br': '71c39bc445ef816002549aa28e72282c7c88dabbd9a2a99b7f4f6f6e75defb5c',
-  'ru-ru': '5fbe22092d5bbd030c9f6bc86e4a14362ca969f38e12df5acbc7dc730ad9b5d1',
-  'sl-si': '8761f5aac36cd683e6f85aa23a965e5f53e696fdae5d6078fe9b98ecde71d03b',
-  'sq-al': '934ec1a15bcbf8ad1a17db051bdd98da85625f6b8d644b48a571467ead297ece',
-  'sr-sp': '84321de7555eebd498e88f5d1334eb93379f7a70654fbb1691a2df2303f72bcc',
+  'cn-cn': 'c4bfbd10a0b0a0147bc3ffa1f299bafc886844d5ac2855c719a555d3ee7b85aa',
+  'de-de': '6a6d4a7078b2de32ed9e2ef507e2730c2a5661d2d23752a96dd82311668b3884',
+  'en-us': '7ac736840d1ac712813635488201b8ea5fe0c15bd33e4d494f43b9a9996a6c90',
+  'es-co': '6dc8e313528bb01cd0e39d8101c1f72108520f4f1657c5ce0cd080858abd60bd',
+  'fr-fr': '5558537ccb6af675aaa717c6905e7c095853bd23ab53fb2385a26a5187ed443f',
+  'id-id': '15abcb2979c9e507824c3a62ae69f5bf70d2a11c61a6a6996ed433012da2317a',
+  'it-it': '4df52769219025f8f9adc2723f868813b995e8dadc95972df8913fc91564846d',
+  'ja-jp': '34faeeb30cba64e350289ef3c27d1ec883078913f8d323bb032fbdb018658ff4',
+  'lt-lt': '5d1931115df103d7f5458028ced9467d4857d9744c1dfeea6e29492b6e9be53f',
+  'pt-br': '1b857489dd0b76612024319ce08a30d1b93cfafeecf17158a2a760092d72bcd9',
+  'ru-ru': 'c2766c670a84fcf7b60a866971565dff4250bd5175be7d41fde1a23d4c3f5da8',
+  'sl-si': '51e7b58d2e30d5f66d4128d31662bfe66cb1ebf6db824b0375b3ea1fa5895347',
+  'sq-al': '8e220c768956060ad3cb2c3f706fd5d2beef5c30d4112fe931cd7f2486af1ad0',
+  'sr-sp': '13694f0deff9f648b2996e39285055be92b7e5e8a333973963b7a0adcf86d0d4',
 };
 const WORDS = {
   'en-us': 'A message could not be opened.', 'de-de': 'Eine Nachricht konnte nicht geöffnet werden.', 'fr-fr': 'Un message n’a pas pu être ouvert.',

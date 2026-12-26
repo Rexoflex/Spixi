@@ -234,9 +234,9 @@ export default async function (h) {
         breaks: [{ id: 'F3-innerHTML', note: 'inline code is set with innerHTML instead of textContent', edits: [['components/msg-format.js', 'c.textContent = n[1];', 'c.innerHTML = n[1];']] }] },
       { id: 'F4', name: 'msg-format cost: parse + strip of crafted runs grows near-linearly (time at 64 000 chars < 8 × time at 16 000, best of 3, unless under 150 ms) and stays under 600 ms (measured: correct code 17 ms at 64k, the scanning mutant 900 ms)', mods: ['fmt'],
         run: (M) => {
-          const best = (s) => { M.fmt.parseFormat(s.slice(0, 8000)); let m = Infinity; for (let k = 0; k < 3; k++) m = Math.min(m, timeIt(() => { M.fmt.parseFormat(s); M.fmt.stripFormat(s); })); return m; };
-          for (const [n, unit] of [['_', '_'], ['*a ', '*a '], ['`a\n', '`a\n'], ['a_ then _', 'a_'], ['* sp *', '* ']]) {
-            const small = best(unit.repeat(Math.ceil(16000 / unit.length))), big = best(unit.repeat(Math.ceil(64000 / unit.length)));
+          const best = (s, reps = 1) => { M.fmt.parseFormat(s.slice(0, 8000)); let m = Infinity; for (let k = 0; k < 3; k++) m = Math.min(m, timeIt(() => { for (let r = 0; r < reps; r++) { M.fmt.parseFormat(s); M.fmt.stripFormat(s); } })); return m; };
+          for (const [n, unit] of [['_', '_'], ['*a ', '*a '], ['`a\n', '`a\n'], ['a_ then _', 'a_'], ['* sp *', '* '], ['b* … *a', (len) => 'b* '.repeat(len / 6) + '\n' + ' *a'.repeat(len / 6)]]) {   // the last one makes no mark, so the limit of marks (revfix4) never ends the search
+            const text = (len) => (typeof unit === 'function' ? unit(len) : unit.repeat(Math.ceil(len / unit.length))), reps = typeof unit === 'function' ? 4 : 1, small = best(text(16000), reps), big = best(text(64000), reps);
             if (big > 600 || (big > 150 && big > 8 * Math.max(small, 1))) return { ok: false, why: JSON.stringify(n) + ': ' + Math.round(small) + ' ms at 16k, ' + Math.round(big) + ' ms at 64k' };
           }
           return { ok: true };

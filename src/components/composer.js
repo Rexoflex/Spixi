@@ -728,7 +728,7 @@ export function setComposerContext(el, ctx) {
         if (e.key === 'Escape' && composerCtx.has(el) && !composerRec.has(el) && !menuOverField()) cancelComposerContext(el);
       });
     }
-    try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); }   // ★ 7b (#1219): the shell keeps the target row in view
+    if (ctx.focus !== false) try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); }   // ★ 7b (#1219): the shell keeps the target row in view · focus: false = the user is somewhere else
   }
   /* ★ S20 A: a FRESH strip is at full size now (an edit's prefill included) — one reserve move, the clip grows the pill.
      A swap (Reply over Edit) stays put: the slot observer re-reserves. */

@@ -1116,7 +1116,7 @@ namespace SPIXI.Meta
             switch (type)
             {
                 case FriendMessageType.voiceCall: key = "notification-incoming-call"; fallback = "Incoming call"; break;
-                case FriendMessageType.sentFunds: key = "notification-payment-received"; fallback = "Payment received"; break;
+                case FriendMessageType.sentFunds: key = "notification-payment-message"; fallback = "New payment message"; break;   // the contact's word: no payment was checked when this text shows
                 case FriendMessageType.requestFunds: key = "notification-payment-request"; fallback = "Payment request"; break;
                 case FriendMessageType.appSession: key = "notification-app-invite"; fallback = "App invite"; break;
                 case FriendMessageType.fileHeader: key = "notification-file-neutral"; fallback = "New file"; break;   // ★ #1178: the offer path is fileOfferNotificationText

@@ -233,6 +233,9 @@ path did not. **This shipped.** Both routes now set it, and both first CONFIRM t
 new password opens the wallet — `writeWallet` is called as a statement everywhere in
 this repo, so a failure reported by return value would otherwise move the cached
 password while the wallet file stayed on the old one.
+✅ **Answered by P168 (2026-12-26):** it does not. `writeWallet` sets the password in memory before it writes, and `isValidPassword` looks only at the
+memory. The app now reads the bool and opens the file on the disk again. Still an ask to you: Core's write is not atomic (`WalletStorage.writeWallet_v5`
+truncates first and leaves its file handle open after a failure). The older text:
 🟡 **For BE:** confirm on device that `isValidPassword` reports false after a failed
 `writeWallet`. The confirmation belt is cheap, not proven (rule #215). If `writeWallet`
 returns a bool, please read it at every call site in this repo.

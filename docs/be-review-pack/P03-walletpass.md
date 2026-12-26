@@ -36,7 +36,7 @@ Mini-app WebViews cannot send it (MiniAppPage has its own verb list). No push ev
 | A hostile … could try… | What stops it (`file:line`) | Proof |
 |---|---|---|
 | a throw on the change path puts both passwords in `ixian.log` (iOS handler logs the whole URL; DevPage shares the log) | try opens before the Split, and the catch logs the exception only (`SettingsPage.xaml.cs:568`, `EncryptionPassword.xaml.cs:77`) | smoke "★★ #804: on BOTH changepass legs the try opens BEFORE the password Split…" |
-| failed `writeWallet` + moved preference = lockout at the next start | verify the new password first (`SettingsPage.xaml.cs:591`) | smoke "★ #341 review MAJOR-1: the write is CONFIRMED before the cached password follows it…" — device proof owed |
+| failed `writeWallet` + moved preference = lockout at the next start | **corrected by P168:** the test named here (`isValidPassword(new)`) looked only at Core's memory and was always true. Now the result of the write is read and the file on the disk is opened with the new password (`EncryptionPassword.changeWalletPassword`, `Spixi/Utils/WalletPassChange.cs`) | csh `RevFix3Tests`; `pins-revfix3` r5, r6; `flow-run.mjs` |
 | compromised settings WebView re-encrypts with "" | ≥ 10 chars and the old password checked in C# (`:575`, `:577`) | smoke ENC_MIN mirror assertion (`split_url[2].Length >= 10`) |
 | Google backup / device transfer carries `wallet.ixi` + its plaintext password | `sharedpref` excluded (`backup_rules.xml:47`) | pin `scripts/pins-s14/a1-backup-back.mjs` (`dev_preferences` in the sensitive list) |
 | password left in the parked Account WebView | the shell scrubs its three fields on leave and park | smoke "back scrubs the fields before leaving (SECURITY §5)" + gate O-40 PIN 5/5b |

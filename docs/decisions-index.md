@@ -1199,3 +1199,11 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #2887 | The in-place lock takes the keyboard; the pages under it take no key; the focus goes back at the close (beside #230). |
 | #2888 | A lock that was not shown is tried again (5 times, 1 s apart); the cover stays while the app counts as locked (beside #438, #507). |
 | #2889 | The review. |
+
+### Review fix 3 (`revfix3`, 2026-12-26, #3041–#3044, L456, packet P168) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3041 | The proof: the three findings hold, by a run of the real pages and the real Ixian-Core on the tree before the batch. |
+| #3042 | Create and Restore over an account that is not opened ask first and put its files aside, all or nothing (beside #1297, #1303). |
+| #3043 | A password change is confirmed from the file on the disk; a backup that failed says so; the contacts folder is made on the one way to Home. |
+| #3044 | The review. |

@@ -1199,3 +1199,10 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #2887 | The in-place lock takes the keyboard; the pages under it take no key; the focus goes back at the close (beside #230). |
 | #2888 | A lock that was not shown is tried again (5 times, 1 s apart); the cover stays while the app counts as locked (beside #438, #507). |
 | #2889 | The review. |
+
+### Mini app bridge (`revfix7`, 2026-12-26, #3031–#3033, L455, packet P167) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3031 | How each platform names the main page of a mini app. |
+| #3032 | The mini app bridge listens to the main page only; local files load as before; our own pages are never refused. |
+| #3033 | The review. |

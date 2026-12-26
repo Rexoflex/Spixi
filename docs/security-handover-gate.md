@@ -2973,3 +2973,10 @@ No file under `Spixi/` or `src/` changed: verbs, pushes, keys, prefs, log lines,
 | `lock.html`, desktop: the field has the caret, Tab stays in the page, Enter submits on its release | none; the password goes out by the same `ixian:unlock:` | **ours, safe** |
 
 Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+4** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0** · C# files **+3** (`App.LockGuard.cs`, `LockGuardRules.cs`, `SpixiContentPage.KeyCover.cs`; changed: `App.xaml.cs`, `SpixiContentPage.cs`).
+
+## Session revfix7 (`revfix7`, #3031–#3033, ruling 2960) — the mini app bridge listens to the main page only (packet P167)
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| `MiniAppBridgeRules.refuse`, asked by `SpixiWebViewClient.ShouldOverrideUrlLoading` (Android) and `SecureNavigationDelegate.DecidePolicy` (iPhone, Mac) before MAUI's Navigating event: for the WebView marked `miniapp`, it drops a navigation that the platform reports as not of the main page, unless it is a local file | one new text in `ixian.log`, once per WebView: `MiniAppPage: a navigation was dropped (the bridge listens to the main page only)`, fixed words, never the address | **ours, safe**: it only drops, it grants nothing; no flag. The device walk is owed |
+
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+1** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0** · C# files **+1** (`MiniAppBridgeRules.cs`; changed: `WebViewRenderer.cs`, `iOSWebViewHandler.cs`).

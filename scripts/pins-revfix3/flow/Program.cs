@@ -16,6 +16,8 @@ using SPIXI.Meta;
 
 static class P
 {
+    const string OldDate = "1700000000";
+    static string date() { long d = BackupPage.lastBackupTimestamp(); return d == 0 ? "none" : d.ToString() == OldDate ? "old" : "now"; }   // what the Backup row and the reminder read
     const string Old = "old-password-1", New = "new-password-2", Bak = "backup-password-3";
     static string dir;
     static string at(params string[] p) => Path.Combine(new[] { dir }.Concat(p).ToArray());
@@ -55,6 +57,7 @@ static class P
         Logging.setOptions(1, 0, false);
         Config.spixiUserFolder = dir;
         Directory.CreateDirectory(dir);
+        Microsoft.Maui.Storage.Preferences.Default.open(dir + ".prefs");
         IxianHandler.localStorage = new LocalStorage(dir, null);
         FriendList.init(dir, true);
         switch (a[0])
@@ -74,11 +77,14 @@ static class P
                 foreach (string n in new[] { "0", "1", "2" }) Directory.Move(at("Acc", "same" + n), at("Acc", "old" + n));
                 put(at("account.ixi"), "old-account"); put(at("html", "Avatars", "avatar.jpg"), "old-avatar");
                 File.Copy(at("wallet.ixi"), dir + ".oldwallet", true);
+                Microsoft.Maui.Storage.Preferences.Default.Set("lastBackupTimestamp", OldDate); BackupPage.lastBackupTimestamp();   // the old account has a backup from an older version of the app
                 return 0;
             }
             case "create": case "restore": case "bare":
             {
                 if (a.Contains("no")) UI.answer = () => false;
+                if (a.Contains("olddate")) Microsoft.Maui.Storage.Preferences.Default.Set("lastBackupTimestamp", OldDate);   // never read by this version with a wallet open
+                if (a.Contains("nofile")) { foreach (string f in Directory.GetFiles(dir, "wallet.ixi*")) File.Delete(f); Directory.Delete(at("Acc"), true); }   // the wallet file of the account is gone
                 if (a.Contains("late")) UI.answer = () => { Node.loadWallet(Old); return true; };   // a wallet is loaded while the question stands
                 var page = new LaunchPage(File.Exists(at("wallet.ixi")) ? "retry" : "welcome");
                 if (a[0] == "create")
@@ -126,7 +132,7 @@ static class P
                     UI.clear(); send(page, "ixian:proceed:" + p);
                     if (UI.log.Contains("home")) { opened = p; break; }
                 }
-                Console.WriteLine("RESULT view=" + view + " opened=" + opened + " " + who() + " side=" + File.Exists(at("wallet.ixi.before-change")));
+                Console.WriteLine("RESULT view=" + view + " opened=" + opened + " " + who() + " side=" + File.Exists(at("wallet.ixi.before-change")) + " date=" + date());
                 break;
             }
             case "backup":
@@ -135,10 +141,16 @@ static class P
                 WalletPassStore.stored = Old;
                 if (a.Contains("noacc")) Directory.Delete(at("Acc"), true);
                 Spixi.SFileOperations.throws = a.Contains("throws");
+                if (a.Contains("no")) UI.answer = () => false;
+                foreach (string w in new[] { "ok", "cancel", "fail", "lost" }) if (a.Contains(w)) Spixi.SFileOperations.answer = w;
+                var lockApp = new Spixi.App(); Application.Current = lockApp;
+                if (a.Contains("locked")) { lockApp.isAppLockActive = true; Spixi.SFileOperations.shown = () => { }; }
+                if (a.Contains("other")) Spixi.SFileOperations.shown = () => { leave(); foreach (string f in Directory.GetFiles(dir, "wallet.ixi*")) File.Delete(f); Node.generateWallet(New); };   // another account is made while the picker is open
                 bool r = BackupPage.backupAccount().Result;
                 if (!r) BackupPage.alertBackupRefused(new LaunchPage());
-                BackupPage.backupWallet().Wait();
-                Console.WriteLine("RESULT ok=" + r);
+                if (!a.Contains("other")) BackupPage.backupWallet().Wait();
+                if (a.Contains("locked")) { Console.WriteLine("RESULT underLock=" + UI.alerts.Count); lockApp.isAppLockActive = false; SConfirm.isOpen = true; Thread.Sleep(1200); Console.WriteLine("RESULT underQuestion=" + UI.alerts.Count); SConfirm.isOpen = false; Thread.Sleep(1200); }
+                Console.WriteLine("RESULT ok=" + r + " date=" + date());
                 break;
             }
         }

@@ -75,9 +75,12 @@ namespace Microsoft.Maui.Storage
     public class Prefs
     {
         public readonly Dictionary<string, object> d = new();
-        public void Set<T>(string k, T v) => d[k] = v;
+        public string file;   // the texts live on the disk, as on a device: a killed process keeps them (revfix10)
+        public void open(string f) { file = f; if (File.Exists(f)) foreach (string l in File.ReadAllLines(f)) d[l.Split('=')[0]] = l.Substring(l.IndexOf('=') + 1); }
+        void save() { if (file != null) File.WriteAllLines(file, d.Where(x => x.Value is string).Select(x => x.Key + "=" + x.Value)); }
+        public void Set<T>(string k, T v) { d[k] = v; save(); }
         public T Get<T>(string k, T dflt) => d.TryGetValue(k, out var v) ? (T)v : dflt;
-        public void Remove(string k) => d.Remove(k);
+        public void Remove(string k) { d.Remove(k); save(); }
         public bool ContainsKey(string k) => d.ContainsKey(k);
     }
     public static class Preferences { public static Prefs Default = new(); }
@@ -107,6 +110,7 @@ namespace Microsoft.Maui.Controls
 }
 namespace Spixi
 {
+    public class App : Microsoft.Maui.Controls.Application { public bool isAppLockActive; }
     public static class SPowerManager { public static bool AquireLock(string s) => true; public static bool ReleaseLock(string s) => true; }
     public static class SFilePicker
     {
@@ -120,6 +124,8 @@ namespace Spixi
     {
         public static bool throws; public static byte[] shared;
         public static Task<bool> share(string p, string t) { if (throws) throw new IOException("no share"); shared = File.ReadAllBytes(p); return Task.FromResult(true); }
+        public static string answer = "unknown"; public static Action shown;   // revfix10: the word of the platform, and what happens while its sheet is open
+        public static Task<string> shareBackup(string p, string t) { share(p, t); shown?.Invoke(); return Task.FromResult(answer); }
     }
 }
 namespace SPIXI.Interfaces { public class SpixiImageData { public string name; public Stream stream; } }
@@ -162,6 +168,7 @@ namespace SPIXI
         public static void openTranslationReport(string s) { }
         public static string imageToDataUri(string p) => p;
     }
+    public static class SConfirm { public static bool isOpen; }
     public static class ChatMediaStore { public static void wipe() { } }
     public static class SAutoDownload { public static bool loadPictures; }
     public static class SPayments { public const string PAYMENT_AUTH_PREF = "paymentauth"; public static bool paymentAuthSupported() => false; }

@@ -117,7 +117,7 @@ export default async function (h) {
 
   /* ── share: no swallowing, stage before stamp before grant, one try around the grant ── */
   const SFO = rd('Spixi/Platforms/Android/SFileOperations.cs');
-  const shareAsync = body(SFO, 'public static async Task<bool> share(string filepath, string title)');
+  const shareAsync = body(SFO, 'public static async Task<bool> share(string filepath, string title, Action? saveInstead = null)');
   const shareFile = body(SFO, 'public static void shareFile(string filepath, string title)');
   const sfTry = blockFrom(shareFile, shareFile.indexOf('try'));
   const sfAfterTry = shareFile.slice(shareFile.indexOf(sfTry) + sfTry.length);
@@ -125,15 +125,16 @@ export default async function (h) {
   const awaitedInTry = (sig) => {
     const m = body(BP, sig);
     const t = blockFrom(m, m.indexOf('try'));
-    return /^\{\s*try\s*\{/.test(m) && /bool\? outcome = await shareBackup\([^;]*\);\s*await recordBackupIfSaved\(outcome\);/.test(t)
+    return /^\{\s*try\s*\{/.test(m) && /string outcome = await SFileOperations\.shareBackup\([^;]*\);\s*await recordBackupIfSaved\(outcome, account\);/.test(t)
       && /^\s*catch \(Exception ex\)/.test(m.slice(m.indexOf(t) + t.length)) && count(m, /\btry\b/g) === 1;
   };
   const share = {
     found: shareAsync.length > 0 && shareFile.length > 0 && sfTry.length > 0,
     noSwallow: /shareFile\(filepath, title\);\s*return true;/.test(shareAsync) && !/\btry\b|\bcatch\b/.test(shareAsync),
     backupAwaits: awaitedInTry('public static async Task backupWallet()') && awaitedInTry('public static async Task<bool> backupAccount()')
-      && /#elif ANDROID\s*return await SFileOperations\.share\(path, title\);/.test(body(BP, 'private static async Task<bool?> shareBackup(string path, string title)'))
-      && !/\btry\b/.test(body(BP, 'private static async Task<bool?> shareBackup(string path, string title)')),
+      /* re-based (revfix10, P170): Android's shareBackup goes through the same share(), with no try */
+      && /await share\(filepath, title, \(\) => saving = saveBackup\(filepath, title\)\);/.test(body(SFO, 'public static async Task<string> shareBackup(string filepath, string title)'))
+      && !/\btry\b/.test(body(SFO, 'public static async Task<string> shareBackup(string filepath, string title)')),
     stageFirst: /^\{\s*var context = MainActivity\.Instance;\s*string staged = stageForShare\(context, filepath\);\s*App\.noteOwnIntentRoundTrip\(\);\s*try\s*\{/.test(shareFile),
     grantInTry: order(sfTry, 'File file = new File(staged);', 'new Intent();', 'FileProvider.GetUriForFile(context, context.PackageName + ".provider", file);',
       'Intent.CreateChooser(shareIntent, title ?? string.Empty);', 'context.StartActivity(chooserIntent);')
@@ -194,7 +195,7 @@ export default async function (h) {
 
   /* ── logs, open, save ── */
   const open = body(SFO, 'public static void open(string file_path)');
-  const save = body(SFO, 'public static void saveFile(string filepath, string title, string mimeType = "application/octet-stream")');
+  const save = body(SFO, 'public static void saveFile(string filepath, string title, string mimeType = "application/octet-stream", int code = MainActivity.SaveFileId)');
   const logs = [...SFO.matchAll(/Logging\.(?:error|warn|info)\(([^;]*)\);/g)].map((m) => m[1]);
   const lg = {
     openTypeOnly: /catch \(Exception e\)\s*\{\s*Logging\.error\("Exception occured while trying to open file \(" \+ e\.GetType\(\)\.Name \+ "\)"\);\s*\}/.test(open),

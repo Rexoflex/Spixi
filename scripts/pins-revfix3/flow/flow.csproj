@@ -5,6 +5,7 @@
     <Compile Include="*.cs" />
     <Compile Include="$(SpixiRoot)/Spixi/Pages/Launch/LaunchPage.xaml.cs;$(SpixiRoot)/Spixi/Pages/Settings/EncryptionPassword.xaml.cs;$(SpixiRoot)/Spixi/Pages/Settings/BackupPage.xaml.cs;$(SpixiRoot)/Spixi/Utils/RestoreMoves.cs;$(SpixiRoot)/Spixi/Utils/DefaultsRules.cs;$(SpixiRoot)/Spixi/Utils/PageDefaultsRules.cs" />
     <Compile Include="$(SpixiRoot)/Spixi/Utils/WalletPassChange.cs;$(SpixiRoot)/Spixi/Pages/Launch/LaunchPage.OldAccount.cs" Condition="Exists('$(SpixiRoot)/Spixi/Utils/WalletPassChange.cs')" />
+    <Compile Include="$(SpixiRoot)/Spixi/Utils/S11MediaRules.cs;$(SpixiRoot)/Spixi/Utils/PhotoRules.cs;$(SpixiRoot)/Spixi/Utils/ImageSniff.cs;$(SpixiRoot)/Spixi/Utils/BackupSaveRules.cs" Condition="Exists('$(SpixiRoot)/Spixi/Utils/BackupSaveRules.cs')" />
     <Compile Include="$(CoreRoot)/**/*.cs" Exclude="$(CoreRoot)/UnitTests/**;$(CoreRoot)/**/BouncyCastle.cs;$(CoreRoot)/**/RocksDBStorage.cs;$(CoreRoot)/**/StorageIndex.cs;$(CoreRoot)/**/ActivityStorage.cs;$(CoreRoot)/**/UPnP.cs" />
     <Reference Include="Newtonsoft.Json"><HintPath>$(NetCoreSdkDir)Newtonsoft.Json.dll</HintPath></Reference>
   </ItemGroup>

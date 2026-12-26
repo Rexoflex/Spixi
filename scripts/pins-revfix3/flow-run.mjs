@@ -52,17 +52,35 @@ const asks = (o) => o.split('\n').filter((l) => l.startsWith('ALERT ASK')).lengt
 for (const [m, text] of [['create', 'If you create a new account'], ['restore', 'If you restore this backup'], ['bare', 'If you restore this backup']]) {
   const no = await plain([m, 'no'], (o) => asks(o) === 1 && o.includes(text) && o.includes(oldThings + ' wallet=old') && /OLDWALLET wallet\.ixi(\n|$)/.test(o) && /UI .*removeLoadingOverlay$/m.test(o) && !/home/.test(o), m + ': Cancel changes nothing and frees the form');
   await started(no, m + ': after Cancel the old account opens', (o) => word(o, 'opened') === OLD && o.includes(oldThings));
+  const kept = fresh(); await run([m, kept, 'no']); await started(kept, m + ': after Cancel the date of the last backup stays', (o) => word(o, 'date') === 'old');
 }
 { const acc = await plain(['restore', 'wrong'], (o) => asks(o) === 0 && /showPasswordError/.test(o) && o.includes(oldThings + ' wallet=old'), 'restore: a wrong password asks nothing and moves nothing'); gone(acc); }
 for (const [m, words, p] of [['create', 'acc= account=new avatar=new-avatar wallet=new', NEW], ['restore', 'acc=bak0,bak1 account=bak-account avatar=bak-avatar wallet=bak', BAK], ['bare', 'acc= account=none avatar=none wallet=bak', BAK]]) {
   const yes = await plain([m], (o, acc) => asks(o) === 1 && o.includes(words) && /OLDWALLET restore-previous\/STAMP\/wallet\.ixi(\n|$)/.test(o) && /UI .*home$/m.test(o) && oldContacts(acc) === 3, m + ': yes puts the old account aside, whole, and the new one has none of its things');
   await started(yes, m + ': the new account opens at the next start', (o) => word(o, 'opened') === p && o.includes(words.replace(/ wallet=.*/, '')));
+  const date = fresh(); await run([m, date]); await started(date, m + ': the new account has no date of a backup', (o) => word(o, 'opened') === p && word(o, 'date') === 'none');
+  for (const w of [['olddate'], ['olddate', 'nofile']]) { const acc = fresh(); await run([m, acc, ...w]); await started(acc, m + ' ' + w.join(' ') + ': a date of an older version does not go to the new account', (o) => word(o, 'opened') === p && word(o, 'date') === 'none'); }
 }
 { const acc = await plain(['pass'], (o) => /changed=True memOld=False memNew=True fileOld=False fileNew=True side=False/.test(o) && /successfully changed/.test(o), 'password: changed on the disk, no copy left'); await started(acc, 'password: the new one opens', (o) => word(o, 'opened') === NEW); }
 { const acc = await plain(['backup', 'noacc'], (o) => /RESULT ok=True/.test(o) && !/not made/.test(o) && (o.match(/ALERT Did you save/g) || []).length === 2, 'backup: no contacts folder is no error'); gone(acc); }
 { const acc = await plain(['backup', 'throws'], (o) => /RESULT ok=False/.test(o) && (o.match(/ALERT Backup not made \| Something went wrong/g) || []).length === 2, 'backup: an exception says so, for the account and for the wallet file'); gone(acc); }
 
+/* revfix10: the date of the last backup, by the word of the platform (ok = the app saw the whole file; unknown = another app took it) */
+{ const n = (o, t) => o.split(t).length - 1, ask = 'ALERT Did you save the backup?', told = 'ALERT Backup not made | The backup was not saved.';
+  for (const [w, name, test] of [
+    [['ok'], 'a file that was written stores the date and asks nothing', (o) => / date=now/.test(o) && n(o, 'ALERT') === 0],
+    [['cancel', 'yes'], 'a cancel stores nothing, asks nothing and says nothing', (o) => / date=old/.test(o) && n(o, 'ALERT') === 0],
+    [['fail'], 'a failure says so, asks nothing and stores nothing', (o) => / date=old/.test(o) && n(o, told) === 2 && n(o, 'ALERT') === 2],
+    [['lost'], 'a failure that took the older file at that place: the alert, and no date any more', (o) => / date=none/.test(o) && n(o, told) === 2 && n(o, 'ALERT') === 2],
+    [['share'], 'another app took it: a yes stores the date', (o) => / date=now/.test(o) && n(o, ask) === 2 && n(o, 'ALERT') === 2],
+    [['share', 'no'], 'another app took it: a no stores nothing', (o) => / date=old/.test(o) && n(o, ask) === 2 && n(o, 'ALERT') === 2],
+    [['throws'], 'an exception stores nothing', (o) => / date=old/.test(o)],
+    [['fail', 'locked'], 'the alert waits until the app is open and no native confirm stands', (o) => /underLock=0/.test(o) && /underQuestion=0/.test(o) && n(o, told) === 2],
+    [['ok', 'other'], 'an account that was made meanwhile does not get the date', (o) => / date=none/.test(o)],
+  ]) { const acc = await plain(['backup', ...w], test, 'backup ' + w.join(' ') + ': ' + name); gone(acc); } }
+
 /* 2 · a fault at each call that changes something */
+const dates = (o) => (word(o, 'opened') === OLD ? 'old' : 'none');   // an account shows its own date, never the one of the account before it
 const faulted = async (m, mode, k) => {
   const acc = fresh(), env = { LD_PRELOAD: join(work, 'fault.so'), FAULT_DIR: acc, FAULT_AT: String(k), FAULT_MODE: mode };
   const r = await run([m, acc], env), name = m + ' ' + mode + ' at call ' + k;
@@ -78,6 +96,7 @@ const faulted = async (m, mode, k) => {
   const want = m === 'pass' ? null : m === 'create' ? NEW : BAK;
   check(name + ': the next start opens the account', opened === OLD ? s.out.includes(oldThings) && (m !== 'pass' || !/changed=True/.test(r.out) || /side=True/.test(r.out))   /* a copy that could not be deleted opens with the old password, until the file itself is opened there */ : opened === (want || NEW), r.out + '\n-- start\n' + s.out);
   check(name + ': no old contact is lost', oldContacts(acc) === 3, files(acc).join('\n'));
+  check(name + ': the date of the last backup is its own', word(s.out, 'date') === (m === 'pass' ? 'old' : dates(s.out)), r.out + '\n-- start\n' + s.out);
   gone(acc);
 };
 /* the same account's own backup: a finished restore stays, and what came after it too */

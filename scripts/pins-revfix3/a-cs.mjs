@@ -33,7 +33,7 @@ export default async function (h) {
   row('r1', 'Create asks before anything is made, and only a yes puts the old account aside', {
     asks: OA.includes('private static bool oldAccountOnDevice => ' + OLD + ';') && create.trim().endsWith('if (oldAccountOnDevice) { askThenReplace(true, () => createAccount(nick, pass, true)); return; } createAccount(nick, pass, false); }'),
     twoCalls: count(LP, 'createAccount(nick, pass, ') === 2 && count(LP, 'replaceWithNewAccount(pass, out nothingChanged)') === 1 && count(LP, 'Node.generateWallet(') === 1 && XP.includes('if (makeWallet(replaceOld, pass, out bool nothingChanged)) {'),
-    oneAtATime: inOrder(cut(OA, 'private bool makeWallet(', 'private static void putTornFileAside()'), 'lock (walletGate) { if (IxianHandler.getWalletList().Count > 0) return false; if (replaceOld) return replaceWithNewAccount(pass, out nothingChanged); bool clean = !oldAccountOnDevice;', 'if (Node.generateWallet(pass)) return true;', 'if (clean) putTornFileAside(); return false;'),
+    oneAtATime: inOrder(cut(OA, 'private bool makeWallet(', 'private static void putTornFileAside()'), 'lock (walletGate) { if (IxianHandler.getWalletList().Count > 0) return false; if (replaceOld) return replaceWithNewAccount(pass, out nothingChanged); bool clean = !oldAccountOnDevice;', 'if (Node.generateWallet(pass)) { BackupPage.forgetDate(); return true; }', 'if (clean) putTornFileAside(); return false;'),
     onlyYes: inOrder(ask, 'bool yes = false;', 'yes = ask != null && await ask;', 'runFencedVerb(create ? "ixian:create:" : "ixian:restore:", () => { if (yes && IxianHandler.getWalletList().Count == 0) replace(); else Utils.sendUiCommand(this, "removeLoadingOverlay"); });') && count(ask, 'replace()') === 1 && count(ask, 'yes = ') === 2,
     avatar: inOrder(cut(LP, 'public async Task onChangeAvatarAsync(', 'private void showCreateFailed('), 'if (oldAccountOnDevice) { pickedAvatar = image_bytes;', 'return; }', 'new FileStream(file_path'),
   });
@@ -42,7 +42,7 @@ export default async function (h) {
   const WIPE = 'if (oldAccountConfirmed) Utils.sendUiCommand(this, "wipeLocalState");';
   row('r2', 'Restore: the backup opens, then the question, then the moves; one question for one staged file; the pages forget the old account', {
     account: inOrder(acc, 'if (!ws.verifyWallet(tmpWalletFile, pass)) {', 'bool replaceOld = oldAccountOnDevice;', 'if (replaceOld && !oldAccountConfirmed) { Directory.Delete(tmpDirectory, true); return RestoreOutcome.AskFirst; }', 'putInPlace(tmpDirectory, replaceOld, out string? moveFail)', WIPE, 'applyRestorePrefs(pass);', 'pushNewAccountPageDefaults();'),
-    walletFile: inOrder(bare, 'if (!ws.verifyWallet(source_path, pass)) {', 'if (oldAccountOnDevice) { if (!oldAccountConfirmed) { askThenReplace(false, () => restoreOverOldAccount(pass)); return false; } if (!replaceWithWalletFile(source_path)) { return false; } } else { File.Move(source_path, target_filepath); }', WIPE, 'applyRestorePrefs(pass);', 'pushNewAccountPageDefaults();'),
+    walletFile: inOrder(bare, 'if (!ws.verifyWallet(source_path, pass)) {', 'if (oldAccountOnDevice) { if (!oldAccountConfirmed) { askThenReplace(false, () => restoreOverOldAccount(pass)); return false; } if (!replaceWithWalletFile(source_path)) { return false; } } else { File.Move(source_path, target_filepath); BackupPage.forgetDate(); }', WIPE, 'applyRestorePrefs(pass);', 'pushNewAccountPageDefaults();'),
     askOnce: count(LP, 'RestoreOutcome.AskFirst') === 2,
     dispatch: LP.includes('case RestoreOutcome.AskFirst: askThenReplace(false, () => restoreOverOldAccount(pass)); return true;'),
     oneFlag: count(LP, 'oldAccountConfirmed = true;') === 1 && LP.includes('private void restoreOverOldAccount(string pass) { oldAccountConfirmed = true;') && count(LP, 'oldAccountConfirmed = false;') === 2 && sel.includes('restoreReplaceConfirmed = false; oldAccountConfirmed = false;'),
@@ -99,7 +99,7 @@ export default async function (h) {
     catchFalse: backup.includes('catch (Exception ex) { Logging.error("Exception backing up account: " + ex.ToString()); backupThrew = true; return false; } return true; }') && count(backup, 'return true;') === 1,
     text: inOrder(BP, 'public static void alertBackupRefused(SpixiContentPage page)', 'backupThrew ? SpixiLocalization._SL("settings-backup-failed-text") ?? BackupFailedText : SpixiLocalization._SL("settings-backup-refused-text")') && backup.startsWith('public static async Task<bool> backupAccount() { try { backupThrew = false;'),
     folder: backup.includes('Directory.Exists(root_path) ? Directory.GetDirectories(root_path) : Array.Empty<string>()') && !backup.includes('EnumerateDirectories'),
-    walletFile: inOrder(exp, 'catch (Exception ex)', 'alertWalletBackupFailed(); } }', 'private static void alertWalletBackupFailed()', 'host.DisplayAlert(SpixiLocalization._SL("settings-backup-refused-title")', '_SL("settings-backup-failed-text")'),
+    walletFile: inOrder(exp, 'catch (Exception ex)', 'alertBackupFailed("settings-backup-failed-text", BackupFailedText); } }', 'private static void alertBackupFailed(string key, string english)', 'MainPage.DisplayAlert(SpixiLocalization._SL("settings-backup-refused-title")', '_SL(key) ?? english'),   // re-based (revfix10, P170): the alert takes its text
   });
 
   const home = cut(LP, 'private void goHome() {', 'removePage(this);');

@@ -106,7 +106,7 @@ export default async function (h) {
     saveDialog: /await Spixi\.SFileOperations\.saveAs\(shareLogPath\);/.test(winLeg),
     noDownloads: !/Downloads|SpecialFolder|File\.Copy\(/.test(winLeg),
     share: /Share\.RequestAsync\(new ShareFileRequest/.test(mobLeg),
-    helper: /FileSaver\.Default\.SaveAsync\(fileName, fileStream, CancellationToken\.None\)/.test(rd('Spixi/Platforms/Windows/SFileOperations.cs')),
+    helper: /FileSaver\.Default\.SaveAsync\(fileName, source, CancellationToken\.None\)/.test(rd('Spixi/Platforms/Windows/SFileOperations.cs')),
   };
   ok(Object.values(o19).every(Boolean),
     '★ S15 O-19 (#1293): DevPage.onSendLog refuses unless dev mode is on (C#\'s own record of the ten-tap gate, the "devMode" preference ixian:enableDevMode writes), before any file op; Windows asks for the destination in the FileSaver "Save as" dialog (SFileOperations.saveAs, the app\'s one save helper) and never writes into Downloads; Android/iOS keep the share sheet — ' + JSON.stringify(o19));

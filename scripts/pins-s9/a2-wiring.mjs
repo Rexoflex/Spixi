@@ -219,30 +219,29 @@ export default async function (h) {
 
   /* ———— H-13 ———— */
   await guard('S9 A2 H-13 backup confirm', async () => {
-    const ask = bodyOf(BP, 'private static async Task recordBackupIfSaved(bool? outcome)');
-    const shareB = bodyOf(BP, 'private static async Task<bool?> shareBackup(string path, string title)');
+    const ask = bodyOf(BP, 'internal static async Task recordBackupIfSaved(string outcome, string account)');
     const win = cs('Spixi/Platforms/Windows/SFileOperations.cs'), andr = cs('Spixi/Platforms/Android/SFileOperations.cs');
     const winShare = bodyOf(win, 'public static async Task<Task<bool>> share(string filepath, string title)');
-    const andShare = bodyOf(andr, 'public static async Task<bool> share(string filepath, string title)');
+    const andShare = bodyOf(andr, 'public static async Task<bool> share(string filepath, string title, Action? saveInstead = null)');
     const appleWait = bodyOf(BP, 'private static async Task waitForAppleShareSheet(CancellationToken ct)');
     const langDir = join(root, 'Spixi/Resources/Raw/lang');
     const langs = readdirSync(langDir).filter((f) => /^[a-z]{2}-[a-z]{2}\.txt$/.test(f));
     const KEYS = ['settings-backup-saved-title', 'settings-backup-saved-text', 'settings-backup-saved-yes', 'settings-backup-saved-no'];
     const langBad = langs.filter((f) => { const t = readFileSync(join(langDir, f), 'utf8'); return !KEYS.every((k) => new RegExp('^' + k + ' = \\S.*$', 'm').test(t)); });
     const r = {
-      bothPaths: count(BP, /bool\? outcome = await shareBackup\([^;]*\);\s*await recordBackupIfSaved\(outcome\);/g) === 2,
-      outcomes: /#if WINDOWS\s*return await \(await SFileOperations\.share\(path, title\)\);\s*#elif ANDROID\s*return await SFileOperations\.share\(path, title\);\s*#else\s*await SFileOperations\.share\(path, title\);\s*return null;\s*#endif/.test(shareB)
-        && /^\{\s*if \(outcome == false\)\s*\{[^}]*return;\s*\}\s*#if WINDOWS\s*if \(outcome == true\)\s*\{\s*recordBackup\(\);\s*return;\s*\}\s*#endif/.test(ask),
+      bothPaths: count(BP, /string outcome = await SFileOperations\.shareBackup\([^;]*\);\s*await recordBackupIfSaved\(outcome, account\);/g) === 2,
+      /* re-based (revfix10, P170): the platform's word decides (BackupSaveRules.after, executed in csh): written = stamp, cancelled = nothing, failed = an alert, the rest asks */
+      outcomes: /^\{\s*switch \(BackupSaveRules\.after\(outcome\)\)\s*\{\s*case BackupSaveRules\.Then\.Stamp:\s*recordBackup\(account\);\s*return;\s*case BackupSaveRules\.Then\.Nothing:\s*Logging\.info\("[^"]+"\);\s*return;\s*case BackupSaveRules\.Then\.AlertAndForget:\s*forgetDate\(\);\s*goto case BackupSaveRules\.Then\.Alert;\s*case BackupSaveRules\.Then\.Alert:\s*Logging\.warn\("[^"]+"\);\s*alertBackupFailed\("settings-backup-notsaved-text", NotSavedText\);\s*return;\s*\}/.test(ask),
       /* ★ S12 D re-base (#1267): share delegates to saveAs (the Save probe needs ok · cancel · fail); the outcome is still
          FileSaver's own — saveOutcome(IsSuccessful, …) executed in csh (S12SaveTests) — and only SaveOk is true */
       winResult: /^\{\s*string outcome = await saveAs\(filepath\);\s*return Task\.FromResult\(outcome == S11MediaRules\.SaveOk\);\s*\}$/.test(winShare)
-        && /string outcome = S11MediaRules\.saveOutcome\(fileSaverResult\.IsSuccessful, fileSaverResult\.Exception is OperationCanceledException\);/.test(bodyOf(win, 'public static async Task<string> saveAs(string filepath)'))
+        && /string outcome = S11MediaRules\.saveOutcome\(fileSaverResult\.IsSuccessful, fileSaverResult\.Exception is OperationCanceledException\);/.test(bodyOf(win, 'public static async Task<string> saveAs(string filepath, bool backup = false)'))
         && !/Task\.FromResult\(true\)/.test(win),
       androidResult: /shareFile\(filepath, title\);\s*return true;/.test(andShare) && /saveFile\(filepath, title\);\s*return true;\s*\}\s*return false;\s*\}$/.test(andShare),
       onePending: /lock \(askGate\)\s*\{\s*askCts\?\.Cancel\(\);\s*askCts = mine;\s*\}/.test(ask) && /ct\.ThrowIfCancellationRequested\(\);\s*saved = await MainThread/.test(ask)
         && /await Task\.Delay\(300, ct\);/.test(appleWait) && /await Task\.Delay\(500, ct\);/.test(appleWait),
       pageScoped: /protected override void OnDisappearing\(\)\s*\{\s*cancelPendingAsk\(\);\s*base\.OnDisappearing\(\);\s*\}/.test(BP),
-      stampOnYesOnly: count(BP, /recordBackup\(\);/g) === 2 && count(ask, /recordBackup\(\);/g) === 2 && /if \(saved\)\s*\{\s*recordBackup\(\);\s*\}/.test(ask) && /bool saved = false;/.test(ask),
+      stampOnYesOnly: count(BP, /recordBackup\(account\);/g) === 2 && count(ask, /recordBackup\(account\);/g) === 2 && /if \(saved\)\s*\{\s*recordBackup\(account\);\s*\}/.test(ask) && /bool saved = false;/.test(ask),
       nativeOnMain: /saved = await MainThread\.InvokeOnMainThreadAsync\(async \(\) =>\s*\{\s*Page\? host = Application\.Current\?\.MainPage;[\s\S]*?return await host\.DisplayAlert\(title, text, yes, no\);/.test(ask),
       localized: KEYS.every((k) => new RegExp('SpixiLocalization\\._SL\\("' + k + '"\\) \\?\\? "').test(ask)),
       appleWaits: /#if IOS \|\| MACCATALYST\s*await waitForAppleShareSheet\(ct\);\s*#endif/.test(ask),

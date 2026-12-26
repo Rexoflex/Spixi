@@ -189,7 +189,7 @@ export default async function (h) {
     'SettingsPage.onDeleteDownloads (delete all downloads)': P('Spixi/Pages/Settings/SettingsPage.xaml.cs', 'public void onDeleteDownloads()', 'wipe', /\}\s*ChatMediaStore\.wipe\(\);[^\n]*\s*SingleChatPage\.noteFileDeleted\(\);\s*\}$/),
     'LaunchPage.onCreateAccount (a NEW account)': P('Spixi/Pages/Launch/LaunchPage.xaml.cs', 'private void createAccount(string nick, string pass, bool replaceOld)', 'wipe', /Utils\.sendUiCommand\(this, "wipeLocalState"\);\s*ChatMediaStore\.wipe\(\);/),
     'LaunchPage.restoreAccountFile (the account restore)': P('Spixi/Pages/Launch/LaunchPage.xaml.cs', 'private RestoreOutcome restoreAccountFile(string source_path, string pass)', 'wipe', /ChatMediaStore\.wipe\(\);\s*applyRestorePrefs\(pass\);/),
-    'LaunchPage.restoreWalletFile (the wallet-file restore)': P('Spixi/Pages/Launch/LaunchPage.xaml.cs', 'private bool restoreWalletFile(string source_path, string pass)', 'wipe', /File\.Move\(source_path, target_filepath\);\s*\}\s*if \(oldAccountConfirmed\) [^;{}]*;\s*ChatMediaStore\.wipe\(\);\s*applyRestorePrefs\(pass\);/),
+    'LaunchPage.restoreWalletFile (the wallet-file restore)': P('Spixi/Pages/Launch/LaunchPage.xaml.cs', 'private bool restoreWalletFile(string source_path, string pass)', 'wipe', /File\.Move\(source_path, target_filepath\); BackupPage\.forgetDate\(\);\s*\}\s*if \(oldAccountConfirmed\) [^;{}]*;\s*ChatMediaStore\.wipe\(\);\s*applyRestorePrefs\(pass\);/),
   };
   const b1 = {};
   const byFile = {};

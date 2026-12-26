@@ -60,7 +60,7 @@ export const MP_F = 'Spixi/Utils/MemProbe.cs', MA_F = 'Spixi/Platforms/Android/M
 export const CALL_LINE = '        SPIXI.MemProbe.onIntent(intent);   // the [P1] mem line of the adb script (the memtag extra); log only, no navigation\n';
 export const PREV_LINE = '        readPerfB1Extra(intent);   // ★ perfb1toggle (#1595): the same store as OnCreate; no restart, no navigation\n';
 /** SHA-256 of MainActivity.cs at the base e3d69266 (git show e3d69266:<file>; BOM dropped, CRLF → LF) = the file without CALL_LINE */
-export const BASE = '05c5074b518c2dd9b2b75b4c6f13596e91f911a458d3182abd362ae39b1ad0b7';
+export const BASE = '243bd5958f9043be0b8a766ba798478ba6353f7c0aff91c55af82d5a20c55476';   // re-based (revfix10, P170) after a look at the diff: the end of Save for a backup in OnActivityResult + endBackupSave + documentSize; was 05c5074b518c…
 export const SIG_ON = 'internal static void onIntent(global::Android.Content.Intent? intent)';
 export const SIG_EMIT = 'internal static bool emit(string tag, bool gc, long wv, long up, long jheapkb)';
 export const EMIT_BODY = '{ string? t = tag == "tick" ? "tick" : tagOf(tag); bool collect = t != null && t != "tick" && gc && gcGate(ref lastGcMs, Environment.TickCount64); if (collect) { GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect(); } if (t != null) P1Perf.line(body(t, up, wv, jheapkb, GC.GetGCMemoryInfo())); return collect; }';

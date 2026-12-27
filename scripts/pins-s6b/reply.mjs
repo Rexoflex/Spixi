@@ -389,6 +389,7 @@ export default async function (h) {
     await sleep(120);
     r.leftFailedKeepsButton = !rowOf(d, 'aa08').querySelector('.c-bubble-retry') && !!btnOf('aa08');
     r.everyKind = ['aa01', 'aa02', 'aa03', 'aa04', 'aa05'].every((id) => { over(id); return !!btnOf(id); });
+    for (let i = 0; i < 40 && d.body.dataset.overlayOpen !== undefined; i++) await sleep(25);   // the menu of the Select step above leaves by its timer (about 0.4 s); until then no second menu opens, and a fast run came here first
     over('aa01');
     btnOf('aa01').click();
     await sleep(60);

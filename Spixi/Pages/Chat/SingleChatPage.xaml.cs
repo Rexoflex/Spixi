@@ -379,6 +379,7 @@ namespace SPIXI
         {
             cdperf("present", "t=" + openClock.ElapsedMilliseconds);
             scheduleMediaLine();   // ★ photo1a PO-0: the `[P1] chat media` line, 2000 ms from now (developer builds only)
+            cameOnScreen();
 #if ANDROID
             try
             {
@@ -441,6 +442,7 @@ namespace SPIXI
         protected override void OnAppearing()
         {
             base.OnAppearing();
+            cameOnScreen();
             // ★ A5 #1124: the chat re-appears (back from Account → Privacy) — a CHANGED value is told before reloadScreen
             // re-flushes the history, so the rows render the new way and, when ON, the reload queues the previews
             if (friend != null && readReceiptsPushed != null)
@@ -1861,7 +1863,7 @@ namespace SPIXI
                     }
                     catch (Exception ex)
                     {
-                        Logging.warn("setGroupOwner: " + ex.Message);
+                        Logging.warn("setGroupOwner: " + ex.GetType().Name);
                     }
                 }
             }
@@ -1927,6 +1929,7 @@ namespace SPIXI
                 int sleep_cnt = 0;
                 while (friend.metaData.botInfo == null || !friend.channels.hasChannel(friend.metaData.botInfo.defaultChannel))
                 {
+                    if (isDisposed) return false;   // the page was closed during the wait: no alert, no load
                     if (sleep_cnt >= 50)
                     {
                         popPageAsync();
@@ -2117,6 +2120,7 @@ namespace SPIXI
                     {
                         return;
                     }
+                    if (isDisposed) return;   // closed since: nothing is marked, nothing is sent
 
                     /* ★★ #46 loop r2, own sweep — A RULE WITH TWO HOMES THAT HAD DRIFTED.
                      * ContactDetails.onLoad gates the SAME verb on `!isGroup` as well
@@ -2200,30 +2204,7 @@ namespace SPIXI
                     Preferences.Default.Set("rating_action", "show");
                 }
 
-                int unreadCount = FriendList.getUnreadMessageCount();
-                if (unreadCount == 0)
-                {
-                    SPushService.clearNotifications(unreadCount);
-                }
-
-                /* ★ D1 (#549, loop r1 MAJOR-3): the call-row cancel lives HERE, on the load
-                 * path that runs on EVERY open — App.OnResume dispatches onResume() to the
-                 * NavigationPage's CurrentPage only, and since #225 a conversation is an
-                 * OVERLAY inside HomePage, so SingleChatPage.onResume never fires in overlay
-                 * mode. The message sweep now spares call rows; THIS is the one place the
-                 * missed call is "seen" (its bubble is in this log), so this contact's call
-                 * row clears on open. Other contacts' missed calls stay. */
-                try
-                {
-                    if (friend != null && friend.walletAddress != null)
-                    {
-                        SPushService.cancelNotification(SPIXI.Meta.SNotificationPrefs.notificationIdFor(friend.walletAddress, true));
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Logging.warn("onLoad: could not clear the call row: " + ex.Message);
-                }
+                if (!seenGate.hold("notes", clearSeenNotes)) clearSeenNotes();
 
                 UIHelpers.refreshAppRequests = true;
                 UIHelpers.shouldRefreshContacts = true;
@@ -4871,7 +4852,7 @@ namespace SPIXI
             }
             catch (Exception e)
             {
-                Logging.error("setChatNotifications failed: " + e);
+                Logging.error("setChatNotifications failed: " + e.GetType().Name);
             }
         }
 
@@ -4899,7 +4880,7 @@ namespace SPIXI
             }
             catch (Exception idEx)
             {
-                Logging.error("Context action received a malformed message id: " + idEx);
+                Logging.error("Context action received a malformed message id: " + idEx.GetType().Name);
                 if (action == "tip")
                 {
                     sendTipResult(false, SpixiLocalization._SL("chat-modal-tip-error-body"));
@@ -5943,7 +5924,8 @@ namespace SPIXI
                     }
                 }
                 if (olderFallbackDrop(olderJob, prepend)) { return; }   // ★ histcs #46 r2 (S2 MINOR-1/-2): a background page whose anchor another load replaced drops HERE, before the fallback's side effects (the unread zero, the reaction flag, the fileRowsShown wipe, the row binds)
-                if (!prepend && friend.metaData.unreadMessageCount > 0)   // ★ #1166 B2: entering the chat zeroes the count, a prepend never does
+                bool entersLater = !prepend && enterWaits();   // a page that is still hidden: the count and the heart wait (SingleChatPage.Seen.cs)
+                if (!prepend && !entersLater && friend.metaData.unreadMessageCount > 0)   // ★ #1166 B2: entering the chat zeroes the count, a prepend never does
                 {
                     friend.metaData.unreadMessageCount = 0;
                     friend.saveMetaData();
@@ -5962,7 +5944,7 @@ namespace SPIXI
                     // "zeroing" push re-asserted the very badge it was meant to clear.
                     UIHelpers.setContactStatus(friend.walletAddress, friend.online, 0, "", 0);
                 }
-                if (!prepend)
+                if (!prepend && !entersLater)
                 {
                     clearReactionFlag();   // ★ #1148 (4): the chats-list heart clears where the count clears (★ #1166 B2: on entering only)
                 }
@@ -6429,7 +6411,7 @@ namespace SPIXI
             }
             catch (Exception ex)
             {
-                Logging.warn("reverseResolveSenderByNick: " + ex.Message);
+                Logging.warn("reverseResolveSenderByNick: " + ex.GetType().Name);
                 return null;
             }
             return match;
@@ -6437,6 +6419,7 @@ namespace SPIXI
 
         public void insertMessage(FriendMessage message, int channel)
         {
+            countUnseenArrival(message);
             insertMessage(message, channel, null);   // ★ Session P: the LIVE path — one push per row, unchanged
         }
 
@@ -7281,20 +7264,22 @@ namespace SPIXI
             }
         }
 
-        private void updateMessageReadStatus(FriendMessage message, int channel)
+        private void updateMessageReadStatus(FriendMessage message, int channel, bool wasSeen = false)
         {
-            if (App.isInForeground && friend.metaData.unreadMessageCount > 0)
+            if (readWaits(message, channel)) return;   // the page is still hidden: the mark and the receipt wait
+            bool front = wasSeen || App.isInForeground;   // a step that waited: the user saw the row, also when the app goes away now
+            if (front && friend.metaData.unreadMessageCount > 0)
             {
                 // TODO improve this by reducing the number of unread messages by unread message
                 // TODO make sure to handle edge cases like deleted message
                 friend.metaData.unreadMessageCount = 0;
                 friend.saveMetaData();
             }
-            if (App.isInForeground)
+            if (front)
             {
                 clearReactionFlag();   // ★ #1148 (4)
             }
-            if (!message.read && !message.localSender && App.isInForeground && message.type != FriendMessageType.requestAdd)
+            if (!message.read && !message.localSender && front && message.type != FriendMessageType.requestAdd)
             {
                 message.sent = true;
                 message.confirmed = true;
@@ -7311,7 +7296,7 @@ namespace SPIXI
                 if (PrivacyRules.sendsReadReceipt(SPrivacyPrefs.readReceipts, friend.bot, UnreadRule.isAddedToGroupLineId(message.id) || SystemLineRules.isOpenFailNoticeId(message.id)))
                 {
                     // Send read confirmation
-                    SpixiMessage msg_read = new SpixiMessage(SpixiMessageCode.msgRead, message.id, selectedChannel);
+                    SpixiMessage msg_read = new SpixiMessage(SpixiMessageCode.msgRead, message.id, channel);
                     
                     StreamProcessor.sendSpixiMessage(friend, msg_read, null, null, true, true, false, false);
                 }
@@ -9247,7 +9232,7 @@ namespace SPIXI
 
         /** ★ S16 #46 r1 (R1-n4): a refused recorder verb answers with the state as it is NOW — this chat recording →
          *  `recording`, a kept clip → `stopped`, else `idle` (the input, no toast). It takes nothing from the recorder. */
-        private void pushVoiceRecAsItIs()
+        internal void pushVoiceRecAsItIs()
         {
             int recNow = VoiceClips.recordingMs(this);
             if (recNow >= 0)
@@ -10466,6 +10451,7 @@ namespace SPIXI
         public override void updateScreen()
         {
             base.updateScreen();
+            seenCheck();
 
             if (setNickname != friend.nickname)
             {
@@ -10635,7 +10621,7 @@ namespace SPIXI
             }
 
             // Show the messages indicator
-            int msgCount = SChatPrefs.unreadTotalForBadge();   // ★ CH4 (Session AD): mute-aware, one predicate
+            int msgCount = SChatPrefs.unreadTotalForBadge() - ownUnreadWaiting();   // ★ CH4 (Session AD): mute-aware, one predicate
             if(msgCount > 0)
             {
                 if (!unreadIndicatorDisplayed)
@@ -10670,9 +10656,8 @@ namespace SPIXI
 
         public override void onResume()
         {
-            base.onResume();
-
-            updateMessagesReadStatus();
+            base.onResume(); bool wasSeen = seenGate.isSeen; seenCheck();   // the steps that waited do it themselves
+            if (wasSeen) updateMessagesReadStatus();
 
             int unreadCount = FriendList.getUnreadMessageCount();
             if (unreadCount == 0)

@@ -1482,7 +1482,7 @@ namespace SPIXI
                 }
                 catch (Exception ex2)
                 {
-                    Logging.error("ixian:mutechat echo failed: " + ex2);
+                    Logging.error("ixian:mutechat echo failed: " + ex2.GetType().Name);
                 }
             }
             /* ★ CH4 (Session AD): FAVORITES — the row-menu toggle, persisted as an app
@@ -2187,7 +2187,7 @@ namespace SPIXI
             }
             catch (Exception ex)
             {
-                Logging.warn("reloadDefaultDetail: " + ex.Message);
+                Logging.warn("reloadDefaultDetail: " + ex.GetType().Name);
             }
         }
 
@@ -2603,7 +2603,7 @@ namespace SPIXI
             }
             catch (Exception ex)
             {
-                Logging.warn("clearGroupAvatarTemp: " + ex);
+                Logging.warn("clearGroupAvatarTemp: " + ex.GetType().Name);
             }
         }
 
@@ -2637,7 +2637,7 @@ namespace SPIXI
             }
             catch (Exception ex)
             {
-                Logging.error("onGroupAvatarAsync: " + ex);
+                Logging.error("onGroupAvatarAsync: " + ex.GetType().Name);
                 Utils.sendUiCommand(this, "loadGroupAvatar", "");   // release the latch
             }
         }
@@ -4383,7 +4383,7 @@ namespace SPIXI
                 }
                 catch (Exception ex)
                 {
-                    Logging.warn("account warm-boot failed: " + ex.Message);
+                    Logging.warn("account warm-boot failed: " + ex.GetType().Name);
                 }
             });
         }
@@ -4915,7 +4915,7 @@ namespace SPIXI
                     }
                     catch (Exception e)
                     {
-                        Logging.error("Exception occurred in loadTransactions: " + e);
+                        Logging.error("Exception occurred in loadTransactions: " + e.GetType().Name);
                     }
                 });
                 return;
@@ -5129,7 +5129,7 @@ namespace SPIXI
             }
             catch (Exception e)
             {
-                Logging.warn("Exception while testing for a backup-worthy asset: " + e);
+                Logging.warn("Exception while testing for a backup-worthy asset: " + e.GetType().Name);
             }
 
             return false;
@@ -5252,7 +5252,7 @@ namespace SPIXI
                         startingScreenPending = startingScreen;
                         startingScreenWaits = 0;
                     }
-                    bool blocked = SpixiContentPage.hasModalOverlay() || SpixiContentPage.isLockStaging();
+                    bool blocked = SpixiContentPage.hasModalOverlay() || SpixiContentPage.isLockStaging() || appLockUp();   // the lock of a pause is a modal page of its own
                     bool known = false;
                     bool usable = true;
                     try
@@ -6598,7 +6598,7 @@ namespace SPIXI
             }
             catch (Exception ex)
             {
-                Logging.error("startappwith failed: " + ex.Message);
+                Logging.error("startappwith failed: " + ex.GetType().Name);
             }
         }
 
@@ -6842,7 +6842,7 @@ namespace SPIXI
             }
             catch (Exception ex)
             {
-                Logging.warn("Could not write the request-sent marker: " + ex);
+                Logging.warn("Could not write the request-sent marker: " + ex.GetType().Name);
             }
         }
 
@@ -6920,7 +6920,7 @@ namespace SPIXI
             }
             catch (Exception ex)
             {
-                Logging.warn("Could not write the connected line: " + ex);
+                Logging.warn("Could not write the connected line: " + ex.GetType().Name);
             }
         }
 

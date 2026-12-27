@@ -35,6 +35,7 @@ import { icon } from './icons.js';
 import { createTopbar } from './topbar.js';
 import { createButton, setLoading, setSuccess } from './button.js';
 import { createModal, openModal } from './modal.js';
+import { topOverlayEl } from './overlay.js';
 
 const lockState = new WeakMap(); // el → { mode, inFlight, els, opts }
 
@@ -280,6 +281,7 @@ export function createLockScreen({
       input.disabled = false;
       if (bio) bio.disabled = false;
       setLoading(unlockBtn, false);
+      focusField();                              // a disabled field lost the caret: a second try needs no click
     };
     // spec §3: NO wrong-password callback exists — auto-release silently if
     // neither ctrl lands (the native alert has already told the user; value kept)
@@ -309,8 +311,50 @@ export function createLockScreen({
     } catch { ctrl.fail(); }                     // #141-m4
   };
   unlockBtn.addEventListener('click', submit);
-  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); });
   input.addEventListener('input', () => setError(''));
+
+  /* THE KEYS STAY IN THE LOCK. Desktop only (data-desktop; the phones keep the system's own way, so no soft
+     keyboard opens by itself): the field has the caret at once, also when C# hands the focus to this WebView (window `focus`).
+     Enter submits on its RELEASE there: at a good password C# gives the focus back to the page that had it, and a key that
+     is still down would go on repeating in that page's message field. Not in the demos (.demo-phone shares its document). */
+  const desktop = () => document.documentElement.hasAttribute('data-desktop') && !el.closest('.demo-phone');
+  const focusField = () => {
+    const at = document.activeElement;
+    if (!el.isConnected || !desktop() || topOverlayEl() || input.disabled || input.closest('[hidden]')) return;
+    if (!at || at === document.body) input.focus({ preventScroll: true });
+  };
+  let enterHeld = null;                          // the control on which Enter went down
+  el.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || ![input, unlockBtn, cancel].includes(e.target)) return;
+    if (desktop()) { e.preventDefault(); enterHeld = e.target; } else if (e.target === input) submit();
+  });
+  el.addEventListener('keyup', (e) => {
+    const on = enterHeld;
+    if (e.key !== 'Enter' || !on) return;
+    enterHeld = null;
+    if (on === cancel) cancel.click(); else submit();
+  });
+  el.addEventListener('focusout', () => { enterHeld = null; });
+  /* Tab goes round the lock's own controls, on every platform. An open sheet has its own trap (overlay.js). */
+  const onTab = (e) => {
+    if (!el.isConnected) { document.removeEventListener('keydown', onTab); return; }
+    if (e.key !== 'Tab' || topOverlayEl()) return;
+    const at = document.activeElement;
+    if (!el.contains(at) && (el.closest('.demo-phone') || (at && at !== document.body))) return;
+    const stops = [...el.querySelectorAll('button, input')].filter((n) => !n.disabled && !n.closest('[hidden]'));
+    const i = stops.indexOf(at);
+    const step = e.shiftKey ? -1 : 1;
+    e.preventDefault();
+    if (stops.length) stops[i < 0 ? (e.shiftKey ? stops.length - 1 : 0) : (i + step + stops.length) % stops.length].focus();
+  };
+  document.addEventListener('keydown', onTab);
+  const onWindowFocus = () => {
+    if (!el.isConnected) { window.removeEventListener('focus', onWindowFocus); return; }
+    focusField();
+  };
+  window.addEventListener('focus', onWindowFocus);
+  queueMicrotask(focusField);                    // the caller appends the screen right after this function returns
+  new MutationObserver(focusField).observe(el, { attributes: true, attributeFilter: ['hidden'] });   // the form was held behind the spinner (Touch ID) and shows now
 
   lockSync(st);
   return el;

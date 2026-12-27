@@ -7188,7 +7188,7 @@ console.log('#315 — Account as a peer tab (iOS-46 route (a): park + re-present
   ok(/private static PreloadOp\? parkedOverlay = null;/.test(scp)
     && !/overlayStack\.Add\(parkedOverlay/.test(scp),
     '#315: the parked op lives OUTSIDE overlayStack — parked = CLOSED for every consumer (getOverlayPages, back handling, exit sweeps); only representParkedOverlay resurrects it');
-  ok(/public static bool representParkedOverlay\(SpixiContentPage target\)[\s\S]{0,700}?if \(modalOverlayOp != null\)[\s\S]{0,120}?return false;/.test(scp),
+  ok(/public static bool representParkedOverlay\(SpixiContentPage target\)[\s\S]{0,700}?if \((?:lockCoverWaits\(\) \|\| )?modalOverlayOp != null\)[\s\S]{0,120}?return false;/.test(scp),
     '#315 ★ #230 fail-closed: the re-present path REFUSES while a lock is shown in place — same guard class as pushPageLoaded (an overlay must never cover the lock)');
   ok(/representParkedOverlay\(SpixiContentPage target\)[\s\S]{0,1400}?overlayStack\.Count > 0\)[\s\S]{0,40}?return false;/.test(scp),
     '#315: re-present refuses when ANY overlay is open — the parked stage kept its old grid position, so presenting under a newer stage would layer it invisibly; the caller falls back to fresh-construct');
@@ -16684,7 +16684,7 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
       ok(!!nx && nx.kind === 'mark' && nx.name === firstMark,
         '★★ PIN-P5 (#46 loop m5): startCycle("' + cycle + '") immediately precedes its first mark ("' + firstMark + '"). Without it that line prints under whatever cycle ran last, with an elapsed time in hours — a diagnostic that names the wrong mechanism is worse than none');
     }
-    ok(/SLockDiag\.startCycle\("resume-lock"\);\s*presentAppLock\("resume-lock"\);/.test(appNC),
+    ok(/SLockDiag\.startCycle\("resume-lock"\);\s*showAppLock\("resume-lock"\);/.test(appNC),   // showAppLock = presentAppLock + the bounded new try (App.LockGuard.cs, pins-revfix2)
       '★★ PIN-P5 (#46 loop m5): the resume path starts "resume-lock" at the DECISION, immediately before it calls presentAppLock. ⚠ Written as an adjacency test and not as a mark-ordering test, because this path takes its first mark INSIDE presentAppLock, which sits earlier in the file');
     ok(!/SLockDiag\.startCycle\(cycleName\)/.test(appNC) && !/SLockDiag\.startCycle\(/.test(presentBody),
       '★★ PIN-P5 (#46 loop m5): presentAppLock starts NO cycle of its own. It marks a phase in the cycle the CALLER started. A second banner here would re-stamp the caller\'s clock and every line the caller already wrote would read against the wrong start');
@@ -16878,9 +16878,9 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
      startCycle and no other present between them" rather than as a character budget. A
      budget rots the moment a diagnostic line grows; the NAME MATCH is the guarantee. */
   {
-    const calls = [...appNC.matchAll(/presentAppLock\("([a-z-]+)"\)/g)];
+    const calls = [...appNC.matchAll(/(?:present|show)AppLock\("([a-z-]+)"\)/g)];   // the new tries of App.LockGuard.cs name themselves in the present/ marks and start no cycle
     ok(calls.length === 3,
-      '★★ PIN-J (#46 loop m5): presentAppLock is called from exactly THREE places — the resume path, the idle watcher and the escape hatch (found ' + calls.length + ': ' + calls.map((c) => c[1]).join(', ') + '). A fourth caller is a fourth lock path, and every one of them must start its own diagnostic cycle');
+      '★★ PIN-J (#46 loop m5): presentAppLock is called from exactly THREE places — the resume path, the idle watcher and the escape hatch (found ' + calls.length + ': ' + calls.map((c) => c[1]).join(', ') + '). A fourth caller is a fourth lock path, and every one of them must start its own diagnostic cycle. (Read here: App.xaml.cs. The new tries of App.LockGuard.cs, resume-relock and cover-relock, start none: pins-revfix2 c6, c7, c9)');
     for (const c of calls) {
       const before = appNC.slice(0, c.index);
       const sc = before.lastIndexOf('SLockDiag.startCycle("');
@@ -16888,7 +16888,7 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
       const named = sc >= 0 && before.slice(sc).startsWith('SLockDiag.startCycle("' + c[1] + '")');
       const clean = sc >= 0
         && (between.match(/SLockDiag\.startCycle\("/g) || []).length === 1
-        && !/presentAppLock\("[a-z-]+"\)/.test(between);
+        && !/(?:present|show)AppLock\("[a-z-]+"\)/.test(between);
       ok(named && clean,
         '★★ PIN-J (#46 loop m5): the presentAppLock("' + c[1] + '") call runs under a startCycle("' + c[1] + '") of its own, with no other cycle and no other present in between. presentAppLock no longer starts a cycle, so a caller that forgets one writes every line of that lock attempt under the cycle that ran LAST — often the pause cycle from hours earlier, with an elapsed time in hours. The hatch\'s stated value is that a recurrence names its own mechanism in one screenshot');
     }
@@ -42715,6 +42715,7 @@ for (const mod of ['a-spin', 'b-cs', 'b-dev']) await (await import(new URL('./pi
 for (const mod of ['a-cs', 'b-note']) await (await import(new URL('./pins-bgpause/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the network pause in the background (Android) and the push-off note: a-cs = the four lifecycle hooks and the switch-OFF path by hash, the forbidden calls, the compile guard, the dev fence, the transfer read, the switch block, the Developer row (source text, limits in its head; a8c on the BUILT dev shell; the rules run in csh NetPauseTests) · b-note = the BUILT settings shell: the same "off" note on Android and the iPhone, the retired key gone
 for (const mod of ['a-card', 'b-cs']) await (await import(new URL('./pins-renewkeys/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // renewkeys: a-card = "Add again" on the already-in-your-contacts card, BEHAVIOUR on the BUILT shells: contact_new.html and the contacts takeover of index.html (the offer word shows the row, every other value none, the nick as text only, ONE click sends exactly ixian:request: + C#'s address, Send stays disabled, the quiet "0" answer shows no error and the button is usable again, the group text shows, no 6 s guard) + the ninth Developer row of the BUILT dev shell · b-cs = the frozen bridge (no new verb, push name or spixi.* key), HomePage.xaml.cs unchanged but one line, ContactNewPage's three edits, SAddAgain.cs (confirm / find / run, no handshake write, one log call), the switch block and the ninth row, the identifier rule (source text, limits in its head; the rules run in csh AddAgainRulesTests)
 for (const mod of ['a-shell', 'b-cs']) await (await import(new URL('./pins-honesttick/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // honesttick: a-shell = the "A message could not be opened." notice row (id 08 + 16 hex) draws as the event chip with OUR words, never the stored text, one per run, BEHAVIOUR on the BUILT chat shell + the tenth Developer row of the BUILT dev shell · b-cs = the C# side as source text (limits in its head)
+for (const mod of ['a-cs', 'b-shell']) await (await import(new URL('./pins-revfix2/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // revfix2 (P160): a-cs = the app lock's key cover and the bounded new try of a lock that was not shown, SOURCE TEXT (limits in its head; the rules run in csh) · b-shell = the BUILT lock page keeps the keys: the caret at once on the desktop, Tab round its own controls, Enter on the release; the breaks and the Chromium run by hand
 await (await import(new URL('./pins-firstrow/a-rule.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, existsSync, join });   // firstrow: no "A message could not be opened." row for one of Core's own packets (the nickname of an add that comes before the keys); every old notice cell kept; SOURCE TEXT (limits in its head), the rule itself runs in csh
 for (const m of ['a-cs', 'b-card', 'b-look', 'b-sub', 'b-art', 'c-list', 'c-info']) await (await import(new URL('./pins-ag1/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ag1: the agent chat (the hooks in C#; the look, the question, the sub-line and the chat's art sheet; the list and the chat info)
 await (await import(new URL('./pins-ag2/b-edited.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ag2: no "edited" on a received text of an agent chat, on the BUILT chat page

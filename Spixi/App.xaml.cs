@@ -900,10 +900,8 @@ public partial class App : Application
      * the session — the exact state the escape hatch exists to repair, created by the
      * repair itself.
      * ⚠ THE CATCH DOES NOT CALL onLockPresentFailed(). That method CLEARS the latch, which
-     * is the fail-OPEN direction, and this docblock promises fail closed. The latch stays
-     * up, the cover stays up with its own 8 s belt behind it, and FALSE tells the caller no
-     * lock is coming. On Windows the next window activation sweeps and tries again. The one
-     * thing the catch does re-assert is the call UI (MINOR m3), which unlocks nothing.
+     * is the fail-OPEN direction. The latch and the cover stay up, and FALSE makes the caller
+     * try again (App.LockGuard.cs). The catch re-asserts only the call UI, which unlocks nothing.
      * ⚠ THE GUARDED BODY KEEPS ITS ORIGINAL INDENTATION on purpose. #505's claim that this
      * block is the OnResume branch lifted out VERBATIM was verified line for line by the
      * audit. Re-indenting for the try would rewrite every one of those lines and destroy
@@ -943,9 +941,8 @@ public partial class App : Application
          * only once lock.html signals ready, so without this line the user's chat
          * list stays on screen for that whole window — Damir measured about a
          * second on Android, unauthenticated. The shield is dropped the moment the
-         * lock is actually visible (SpixiContentPage.presentPreload /
-         * presentPlainModal), and has an 8s safety release so a failed present can
-         * never strand the app behind it. */
+         * lock is actually visible (SpixiContentPage.presentPreload / presentPlainModal);
+         * its 8 s belt never drops it while the app counts as locked (holdLockCover). */
         SpixiContentPage.showPrivacyShield(true);   // true = a lock IS expected to present
         // Show the lock screen
         isLockScreenActive = true;
@@ -981,6 +978,7 @@ public partial class App : Application
             /* ★ #46 loop MINOR m6 on #507 — FAIL CLOSED. See the docblock. */
             Logging.error("presentAppLock(" + cycleName + ") threw — NO LOCK IS ON SCREEN: " + e);
             SLockDiag.mark("present/failed", cycleName + " — the latch STAYS UP, the app stays covered");
+            lastLockPresentAt = DateTime.MinValue;   // nothing is in flight: the next return or sweep need not wait
             // MINOR m3: a live call lost its ring/bar to CallPage.hideSurface() above.
             // Re-asserting the call UI unlocks nothing.
             UIHelpers.refreshAppRequests = true;
@@ -1074,7 +1072,7 @@ public partial class App : Application
              * place and the idle lock went over it. */
             SLockDiag.mark("idle/locking", "the desktop idle window elapsed (#505) · overlayLock="
                 + SpixiContentPage.hasModalOverlay());
-            presentAppLock("idle-lock");
+            showAppLock("idle-lock");
         }
         catch (Exception e)
         {
@@ -1216,6 +1214,7 @@ public partial class App : Application
         {
             Logging.error("sweepStrandedCover failed: " + e);
         }
+        SpixiContentPage.syncKeyCover();   // a window that comes back gives the keys to the lock on it; a no-op with no lock
     }
 
     protected override void OnResume()
@@ -1405,9 +1404,10 @@ public partial class App : Application
             /* ★ #46 loop MINOR m5 on #507: the cycle starts at the DECISION. See
              * presentAppLock, which no longer starts one of its own. */
             SLockDiag.startCycle("resume-lock");
-            presentAppLock("resume-lock");
+            showAppLock("resume-lock");
             return;
         }
+        if (relockIfLost()) return;
 
         /* #438: this resume does NOT lock (cooldown, own-intent round trip, lock off) —
          * drop any shield OnSleep put down. Placed after the branch above so a resume

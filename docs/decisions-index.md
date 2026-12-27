@@ -1241,3 +1241,11 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3052 🟡 | A sent text is held until the app answers; `ixian:cdping` decides that a send was refused, so it may not be removed; `clearInput` empties nothing. |
 | #3053 🟡 | At most 200 format marks in a text of more than 4,096 characters. |
 | #3054 🟡 | No address for a nickname in the payment sheet; the rename back; "New payment message"; the review. |
+
+### Review fix 2 (`revfix2`, 2026-12-25, #2886–#2889, L442–L443, packet P160) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #2886 | The proof: both findings in the app lock hold from the source; the Windows device check is the card W-LOCK-OLD. |
+| #2887 | The in-place lock takes the keyboard; the pages under it take no key; the focus goes back at the close (beside #230). |
+| #2888 | A lock that was not shown is tried again (5 times, 1 s apart); the cover stays while the app counts as locked (beside #438, #507). |
+| #2889 | The review. |

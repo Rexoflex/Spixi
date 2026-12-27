@@ -3007,3 +3007,13 @@ Surface counts, the C# half: verbs **+0** · pushes **+0** · push arguments **+
 | The payment sheet gives no address for a contact's nickname in the form of one | a contact's nickname | ours, closed |
 | The notification of a payment message announces a message | a contact's word | ours, closed |
 | A sent text is held in the page until C# answers; a text with no answer yet can stand in the saved draft (`spixi.draft.<address>`, the same key, the user's own words) | the existing key and the existing verb `ixian:cdping:<digits>` | ours, safe: the token is made by the page, 16 digits; behind a held text the draft has the second of the tap; it is swept as before |
+
+## Session revfix2 (`revfix2`, #2886–#2889, ruling 2857) — the app lock keeps the keyboard; a lock that was not shown is tried again (packet P160)
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| While a lock is shown in place, loads, or its opaque cover waits for it, `SpixiContentPage.syncKeyCover()` takes the pages under it out of the key focus (Windows `IsTabStop`, Android `Focusable`, iPhone / Mac the first responder) and gives the focus to the lock; the state goes back at the close | none; native properties of our own views | baseline: **no** (the in-place lock is ours, #230) → **ours, FIXED in code**, no flag (#1321); the device walk is owed |
+| Input and output ways of the pages under the lock other than the keyboard | none | the same root → **ours, done in part**: what is done and the question to Damir are in the private status doc of `revfix2` |
+| A failed show of the lock: tried again (`App.LockGuard.cs`, bounded), the opaque cover stays while the app counts as locked, a return with no lock there shows one | four new texts in `ixian.log`: `retryAppLock(<fixed word>): no new try …`, `syncKeyCover failed (<exception type>)`, `syncKeyCover: a view was not covered (<exception type>)` and `syncKeyCover: no view took the focus` | baseline: the latch before the page is legacy; the catch and the 8 s drop are ours (#438, #507) → **ours, FIXED**; fixed words only |
+| `lock.html`, desktop: the field has the caret, Tab stays in the page, Enter submits on its release | none; the password goes out by the same `ixian:unlock:` | **ours, safe** |
+
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+4** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0** · C# files **+3** (`App.LockGuard.cs`, `LockGuardRules.cs`, `SpixiContentPage.KeyCover.cs`; changed: `App.xaml.cs`, `SpixiContentPage.cs`).

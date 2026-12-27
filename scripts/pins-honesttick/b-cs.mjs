@@ -81,7 +81,7 @@ const BASE = {
   unread: '6d241b2bebbaf55580c070cf0460bf40fa55e57f1373ab4e1a704b24ebf28e5f',
   /* train7 re-base (merge train 7: honesttick, then fixb7): the two files of b6 with this batch's text taken out = the fixb7 files
    * (SHA-256 of `git show origin/work/fixb7:<file>`, a8f41f45); was 7e3372d47de9… and 361e9cfb81ce… (the 0152059d files); rule unchanged */
-  flags: '2e6d5ad66af3ee554b3f947386a584aec514c8c38958b8fd077bffbd63806fe7',   // applockoff re-base (ruling 2558), after `git diff e8b9ac15 -- Spixi/Utils/SpixiFlags.cs`: 8 lines added, 7 removed, all in place, no #if = the App lock switch only (its key comment, its property comment, its local `da = 0`, its read `Get(DefaultAppLockOnKey, 0)`, its compute `DefaultsRules.appLockSwitch(dev, da)`) and the catch comment; was 5cab75613ab5…; rule unchanged.
+  flags: '5ffd86d934ad970a9fadb118a77321466f8b4bec2ede143697b709d104a54dc3',   // re-based by syncfix (P175) after its diff: one line in init and the block ProofStartFlags at the end; before it 2e6d5ad66af3…; earlier: applockoff re-base (ruling 2558), after `git diff e8b9ac15 -- Spixi/Utils/SpixiFlags.cs`: 8 lines added, 7 removed, all in place, no #if = the App lock switch only (its key comment, its property comment, its local `da = 0`, its read `Get(DefaultAppLockOnKey, 0)`, its compute `DefaultsRules.appLockSwitch(dev, da)`) and the catch comment; was 5cab75613ab5…; rule unchanged.
   rows: '7931cc671cc3827198e8ad7bba73b66709067d6582a4b39dbae1367e5e335d81',
 };
 /* revfix1 re-base (#2877): id-id, ja-jp, lt-lt, ru-ru, sr-sp hold 19 corrected texts; with the old ones of pins-revfix1/old-texts.json put back each file gives its old hash.

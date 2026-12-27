@@ -1291,3 +1291,10 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3122 | What goes with a chat, a contact or the account: prepared photos, kept recordings, the lists in memory, two cache folders of Android. |
 | #3123 | Five small ones: log lines, the cover of a paused app, names in native questions, the camera of the iPhone, the size of a picture. |
 | #3124 | The review. |
+
+### Slow sync (`syncfix`, 2026-12-27, #3151–#3153, L463, packet P175) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3151 | The search for a payment's proof starts at the block that the packet names, only with the proof of that block that fits its header, with one step back; switch `flagProofStart`. |
+| #3152 | `Node.stop()`: the packets end, then the headers close, then the wallet list; the network last. |
+| #3153 | The review. |

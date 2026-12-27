@@ -104,7 +104,7 @@ import { readdirSync as readDir } from 'node:fs';
 const BASE = {
   'Spixi/Platforms/iOS/SPushService.cs': 'adead82b067de28eff56f9f1218dc5703a09aa521cf025751a08e397f958631c',   // re-based: the start rule of the OneSignal row switch (fixb7, ruling 2405 (d)); rule unchanged
   'Spixi/Pages/Settings/SettingsPage.xaml.cs': 'f265edb15e335d99fc2236844fcc024c940f19e57a0fcc0bada68613309f6782',   // re-based by revfix3 after `git diff 961ab2d4`: the changepass branch reads the result of the one confirmed change, and the wipe's list has the side file (pins-revfix3 r5, r10), rule unchanged; before it:  re-based by macfix2: only the `ixian:share` branch got a Mac leg (pins-macshare/a-share), rule unchanged; before it re-based: the cap, the seed and the verb under PushRowRules (fixb7, ruling 2405); rule unchanged   /* re-based by revfix12 (P172) after `git diff 03c70198`: the wipe lines log a type, the memory and cache steps of SettingsPage.Forget.cs, the voice bar of an open chat; was f23a5bcf9588… */
-  'Spixi/Meta/Node.cs': '1025e2954c69d08c352f29b55156a44395eb62a3161f2ef162bf1f5167aa3f34',   // re-based by train8 to the joined file: revfix3 (one condition of generateWallet: never over a wallet file that is there) and revfix4 (#3054: one line of notificationTextForType, the key and the words for sentFunds)
+  'Spixi/Meta/Node.cs': '22bb438d5c2e28019d6f5e632e46611a22d68251fef87cf274b4249d72aecc84',   // re-based by train8 to the joined file: syncfix (P175: the order inside stop()), revfix3 (one condition of generateWallet: never over a wallet file that is there) and revfix4 (#3054: one line of notificationTextForType, the key and the words for sentFunds)
 };
 
 /* the held texts (a11): made once from the tree after review round 2 of the batch's C#; re-base by reading the diff */
@@ -379,7 +379,7 @@ export default async function (h) {
   /* a9 the files this batch must not touch */
   {
     const a9 = Object.fromEntries(Object.entries(BASE).map(([f, v]) => [f, sha(raw(f)) === v]));
-    row('a9', 'the iOS SPushService.cs, SettingsPage.xaml.cs and Node.cs are byte-equal to the held bytes (Node.cs: the base 279e4c0b, re-based by revfix3 and revfix4; the iOS file and SettingsPage.xaml.cs: re-based by fixb7, SettingsPage.xaml.cs again by macfix2 and revfix3) (SHA-256)', a9);
+    row('a9', 'the iOS SPushService.cs, SettingsPage.xaml.cs and Node.cs are byte-equal to the held bytes (Node.cs: the base 279e4c0b, re-based by revfix3, revfix4 and syncfix; the iOS file and SettingsPage.xaml.cs: re-based by fixb7, SettingsPage.xaml.cs again by macfix2 and revfix3) (SHA-256)', a9);
   }
 
   /* a10 the words the walk's proof script counts */

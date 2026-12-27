@@ -94,7 +94,7 @@ const BASE = {
   mauiFile: 'aec7a9aaef37b700d84b7d598543dc7de57c5d882b778a886cd16b415e3484c3',
   nodePause: '9664099a74cd44367321ee4d301eef735968762514eb066d00e2f6841c4929eb',
   nodeResume: '8c6e754b151d15fd41c58dcf21b7405f046414b6d501b1bef3e0c13522d235a2',
-  nodeStop: '2f1c830bb0d03d8de83a0640728d4feba30999519cbd0dfefc13a514225e63e0',
+  nodeStop: 'c9cd5aff43ac5101e0b5e6c77bb14e2b7644625c5899c0368d15da29a4d25a7c',   // re-based by syncfix (P175): the order of the close (packets, headers, wallet list), held word for word by pins-syncfix o1; before it 2f1c830bb0d0…
 };
 const ROW_NAMES = ['mediaautoword', 'mediasettings', 'mediaresend', 'memcollect', 'cachetrim', 'invskipblock', 'unobservedlimit', 'netpause', 'addagain', 'openfail', 'pushrow', 'agentlook', 'agentformat']; // renewkeys re-base: the ninth row (addagain) is appended after netpause; honesttick re-base: the tenth (openfail) after addagain; train7 re-base: the eleventh (pushrow of fixb7) after openfail
 const SAFETY = ['safeappid', 'safestorage', 'safepick', 'nativeconfirm', 'historylock', 'winappmarker'];

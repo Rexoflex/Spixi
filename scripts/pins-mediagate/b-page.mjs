@@ -103,7 +103,7 @@ export default async function (h) {
   /* honesttick re-base: after AddAgainFlags exactly the class OpenFailFlags (pins-honesttick/b-cs b6, csh OpenFailRulesTests), then the namespace's brace; rule unchanged. */
   const openFailBlock = bodyOf(FLAGS, 'public static class OpenFailFlags');
   /* train7 re-base: after OpenFailFlags exactly the class PushRowFlags of fixb7 (pins-fixb7/c-cs, csh PushRowTests), then the namespace's brace; rule unchanged. */
-  /* syncfix re-base: after PushRowFlags exactly the class ProofStartFlags (pins-syncfix/a-cs f1, csh ProofStartTests), then the namespace's brace; rule unchanged. */
+  /* syncfix re-base: after PushRowFlags exactly the class ProofStartFlags (pins-syncfix/a-cs f1, csh ProofStartTests), then (train8) the two agent classes, then the namespace's brace; rule unchanged. */
   const proofStartBlock = bodyOf(FLAGS, 'public static class ProofStartFlags');
   const pushRowBlock = bodyOf(FLAGS, 'public static class PushRowFlags');   // re-based: the tenth Developer row pushrow (fixb7, ruling 2405); rule unchanged: the PushRowFlags class follows AddAgainFlags
   const agentBlock = bodyOf(FLAGS, 'public static class AgentLookFlags');   // the class after ProofStartFlags (train8: that class stands before the two agent classes) (csh AgentChatTests)

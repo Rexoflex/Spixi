@@ -32,7 +32,7 @@ export default async function ({ ok, root, stripCode, readFileSync, join }) {
   });
 
   row('a2', 'the switch: read once at the start, after the switch of the look; its value is asked at the push only', {
-    init: count(FLAGS, 'AgentLookFlags.read(); AgentFormatFlags.read(); bool dev = false;') === 1 && JSON.stringify(where(/AgentFormatFlags\.read\(/g)) === JSON.stringify([SF_F]),
+    init: count(FLAGS, 'AgentLookFlags.read(); AgentFormatFlags.read(); ProofStartFlags.read(); bool dev = false;') === 1 && JSON.stringify(where(/AgentFormatFlags\.read\(/g)) === JSON.stringify([SF_F]),
     oneReader: JSON.stringify(where(/AgentFormatFlags\s*\.\s*On\b/g)) === JSON.stringify([AG_F]),
   });
 

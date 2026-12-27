@@ -231,8 +231,14 @@ namespace SPIXI.Network
                                 Logging.warn("Received pit data from non-master node {0}. Ignoring.", endpoint.getFullAddress());
                                 return;
                             }
+                            int tree = ProofStart.treeAt(data);
+                            if (tree < 0)
+                            {
+                                Logging.warn("Received pit data with a wrong shape from {0}. Ignoring.", endpoint.getFullAddress());
+                                return;
+                            }
                             Node.tiv.receivedPIT2(data, endpoint);
-                            if (ProofStartFlags.On) ProofStart.proof(data, IxianHandler.getLastBlockHeight(), Node.tiv.blockHeadersToRequestInChunk);
+                            if (ProofStartFlags.On) ProofStart.proof(data, tree, IxianHandler.getLastBlockHeight(), Node.tiv.blockHeadersToRequestInChunk);
                         }
                         break;
 

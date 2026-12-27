@@ -48,40 +48,50 @@ internal static class ProofStart
         lock (PendingTransactions.pendingTransactions) starts[tx.id] = new Start(tx, named, named.applied, last + 1);
     }
 
-    /** The proof of a block (`data`: the packet: the block, the length, the tree), whose header is not here yet. */
-    internal static void proof(byte[] data, ulong last, ulong asked)
+    /** Where the tree stands in the packet of a proof (`data`: the block, the length, the tree), or -1: the packet has not the shape that a node sends (a list of transactions,
+     *  3 levels, hashes of 44 bytes; the length is the one of the tree, and every length in it is inside the bytes). Each packet is looked at here, before anyone reads its tree. */
+    internal static int treeAt(byte[] data)
     {
-        var (block, at) = data.GetIxiVarUInt(0);
-        lock (PendingTransactions.pendingTransactions)
-        {
-            foreach (ulong old in trees.Keys) if (old <= last || old > last + asked) trees.Remove(old);   // its headers are here, or another account is
-            if (block <= last || block > last + asked) return;
-            byte[] tree = data[(at + data.GetIxiVarUInt(at).bytesRead)..];
-            if (trees.Values.Sum(t => t.Length) + tree.Length <= TreesMax && tree is [3, 3, 44, ..] && node(tree, 3, 0) == tree.Length) trees[block] = tree;
-        }
+        int at = data.GetIxiVarUInt(0).bytesRead;
+        var (length, read) = data.GetIxiVarUInt(at);
+        at += read;
+        return length == (ulong)(data.Length - at) && data.AsSpan(at) is [3, 3, 44, ..] && node(data, at + 3, 0) == data.Length ? at : -1;
     }
 
-    /** The end of the node at `at`, or -1: not what a node sends (a list of transactions, 3 levels, hashes of 44 bytes; every length inside the bytes; the empty one of an empty block is of no use here). */
-    private static int node(byte[] tree, int at, int level)
+    /** The end of the node at `at`, or -1. */
+    private static int node(byte[] data, int at, int level)
     {
-        if (at + 5 > tree.Length) return -1;
-        if (tree[at] == 255)   // a leaf: how many ids, and for each its length and its bytes
+        if (at + 1 >= data.Length) return -1;
+        if (data[at] != (level == 2 ? 255 : 254)) return -1;
+        if (level == 2)   // a leaf: how many ids, and for each its length and its bytes
         {
-            int ids = BitConverter.ToInt32(tree, at + 1);
+            if (at + 5 > data.Length) return -1;
+            int ids = BitConverter.ToInt32(data, at + 1);
             for (at += 5; ids > 0; ids--)
             {
-                int length = at + 4 > tree.Length ? -1 : BitConverter.ToInt32(tree, at);
-                if (length < 0 || length > tree.Length - at - 4) return -1;
+                int length = at + 4 > data.Length ? -1 : BitConverter.ToInt32(data, at);
+                if (length < 0 || length > data.Length - at - 4) return -1;
                 at += 4 + length;
             }
             return at;
         }
-        if (tree[at] != 254 || level == 3) return -1;
-        at += 2 + 45 * tree[at + 1];   // the closed branches: a byte and a hash each
-        if (at >= tree.Length) return -1;
-        int open = tree[at++];
-        for (; open > 0 && at >= 0; open--) at = node(tree, at + 1, level + 1);
+        at += 2 + 45 * data[at + 1];   // the closed branches: a byte and a hash each
+        if (at >= data.Length) return -1;
+        int open = data[at++];
+        for (; open > 0 && at >= 0; open--) at = node(data, at + 1, level + 1);
         return at;
+    }
+
+    /** The proof of a block whose header is not here yet (`data`: a packet of the right shape; `at`: its tree). */
+    internal static void proof(byte[] data, int at, ulong last, ulong asked)
+    {
+        ulong block = data.GetIxiVarUInt(0).num;
+        lock (PendingTransactions.pendingTransactions)
+        {
+            foreach (ulong old in trees.Keys) if (old <= last || old > last + asked) trees.Remove(old);   // its headers are here, or another account is
+            if (block <= last || block > last + asked) return;
+            if (trees.Values.Sum(t => t.Length) + data.Length - at <= TreesMax) trees[block] = data[at..];
+        }
     }
 
     /** Before Core reads the headers of an answer (`data`: for each one its length and its bytes). Never throws: Core must get them in any case. */

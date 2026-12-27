@@ -6501,6 +6501,12 @@ function urlSpans(text) {
  * Cost: O(n log n) — every closer search is a binary search over pre-computed closer
  * positions bounded by the line end, so a crafted 64 000-char run of openers cannot
  * freeze the chat (the same class as the linkify DoS guard, #235).
+ *
+ * Limit: each mark is a node with its own box, and a text with thousands of them is slow to lay out at each draw of the log. So a
+ * text of more than LINKIFY_MAX characters has at most FMT_MAX marks (code, a block, bold, italic, struck, one inside another
+ * too), counted from its start; what follows stays as it was typed, for the page, the bar and the strip alike. A shorter text is
+ * limited by its length alone (4 096 characters hold at most about 1 750 marks, as they hold about 800 links), because an agent
+ * chat reads such a text line by line here (agent-format.js) and must find the same marks and links.
  */
 
 
@@ -6509,6 +6515,7 @@ const FMT_MARK_TAG = { '*': 'b', '_': 'i', '~': 's' };
 const FMT_LD_RE = /[\p{L}\p{N}]/u;      // letter / digit, Unicode-aware (C#: char.IsLetterOrDigit)
 const FMT_WS_RE = /\s/;                 // whitespace (C#: char.IsWhiteSpace)
 const FMT_FENCE = '```';
+const FMT_MAX = 200;                    // the most marks in a text of more than LINKIFY_MAX characters: see "Limit"
 
 function fmtIsLD(ch) { return !!ch && FMT_LD_RE.test(ch); }
 function fmtIsWS(ch) { return !!ch && FMT_WS_RE.test(ch); }
@@ -6552,7 +6559,7 @@ function fmtCtx(s) {
 function fmtEmph(ctx, a, b, out) {
   const { s, nl, closers, inUrl } = ctx;
   let i = a, textStart = a;
-  while (i < b) {
+  while (i < b && ctx.left > 0) {
     const c = s[i];
     const tag = FMT_MARK_TAG[c];
     if (tag && !inUrl[i] && (i === a || !fmtIsLD(s[i - 1])) && i + 1 < b && !fmtIsWS(s[i + 1])) {
@@ -6562,6 +6569,7 @@ function fmtEmph(ctx, a, b, out) {
       const limit = Math.min(b, nl[i + 1]);   // no newline inside, never past the run
       if (j !== -1 && j < limit) {
         if (i > textStart) fmtPushText(out, s.slice(textStart, i));
+        ctx.left--;
         const kids = [];
         fmtEmph(ctx, i + 1, j, kids);
         if (ctx.spans) ctx.spans.push([tag, i, j + 1]);
@@ -6588,10 +6596,13 @@ function fmtInline(ctx, a, b, out) {
   const { s, nl } = ctx;
   let runStart = a;
   let k = s.indexOf('`', a);
-  while (k !== -1 && k < b) {
+  while (k !== -1 && k < b && ctx.left > 0) {
     const m = s.indexOf('`', k + 1);
     if (m !== -1 && m < b && m < nl[k] && m > k + 1) {
       fmtEmph(ctx, runStart, k, out);
+      runStart = k;
+      if (ctx.left <= 0) break;   // the run took the last one: this code is text too
+      ctx.left--;
       out.push(['code', s.slice(k + 1, m)]);
       if (ctx.spans) ctx.spans.push(['code', k, m + 1]);
       runStart = m + 1;
@@ -6619,6 +6630,7 @@ function fmtParse(text, spans) {
   if (!s) return out;
   const ctx = fmtCtx(s);
   ctx.spans = spans;
+  ctx.left = s.length > LINKIFY_MAX ? FMT_MAX : Infinity;
   // step 1: code blocks — an opening fence at a line start, closed by the next ``` anywhere
   let segStart = 0;
   let p = 0;
@@ -6633,6 +6645,9 @@ function fmtParse(text, spans) {
     if (body.endsWith('\n')) body = body.slice(0, -1);
     if (!body) { p = f + 1; continue; }
     fmtInline(ctx, segStart, f, out);
+    segStart = f;
+    if (ctx.left <= 0) break;
+    ctx.left--;
     out.push(['pre', body]);
     if (spans) spans.push(['pre', f, close + 3]);
     segStart = p = close + 3;
@@ -8740,7 +8755,7 @@ function setComposerContext(el, ctx) {
         if (e.key === 'Escape' && composerCtx.has(el) && !composerRec.has(el) && !menuOverField()) cancelComposerContext(el);
       });
     }
-    try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); }   // ★ 7b (#1219): the shell keeps the target row in view
+    if (ctx.focus !== false) try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); }   // ★ 7b (#1219): the shell keeps the target row in view · focus: false = the user is somewhere else
   }
   /* ★ S20 A: a FRESH strip is at full size now (an edit's prefill included) — one reserve move, the clip grows the pill.
      A swap (Reply over Edit) stays put: the slot observer re-reserves. */
@@ -29924,6 +29939,7 @@ function deliverScanResult(el, text) {
 
 
 
+
 const lockState = new WeakMap(); // el → { mode, inFlight, els, opts }
 
 // C# splits the changepass URL on this literal (bridge-audit-B.md:128) — a
@@ -30168,6 +30184,7 @@ function createLockScreen({
       input.disabled = false;
       if (bio) bio.disabled = false;
       setLoading(unlockBtn, false);
+      focusField();                              // a disabled field lost the caret: a second try needs no click
     };
     // spec §3: NO wrong-password callback exists — auto-release silently if
     // neither ctrl lands (the native alert has already told the user; value kept)
@@ -30197,8 +30214,50 @@ function createLockScreen({
     } catch { ctrl.fail(); }                     // #141-m4
   };
   unlockBtn.addEventListener('click', submit);
-  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); });
   input.addEventListener('input', () => setError(''));
+
+  /* THE KEYS STAY IN THE LOCK. Desktop only (data-desktop; the phones keep the system's own way, so no soft
+     keyboard opens by itself): the field has the caret at once, also when C# hands the focus to this WebView (window `focus`).
+     Enter submits on its RELEASE there: at a good password C# gives the focus back to the page that had it, and a key that
+     is still down would go on repeating in that page's message field. Not in the demos (.demo-phone shares its document). */
+  const desktop = () => document.documentElement.hasAttribute('data-desktop') && !el.closest('.demo-phone');
+  const focusField = () => {
+    const at = document.activeElement;
+    if (!el.isConnected || !desktop() || topOverlayEl() || input.disabled || input.closest('[hidden]')) return;
+    if (!at || at === document.body) input.focus({ preventScroll: true });
+  };
+  let enterHeld = null;                          // the control on which Enter went down
+  el.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || ![input, unlockBtn, cancel].includes(e.target)) return;
+    if (desktop()) { e.preventDefault(); enterHeld = e.target; } else if (e.target === input) submit();
+  });
+  el.addEventListener('keyup', (e) => {
+    const on = enterHeld;
+    if (e.key !== 'Enter' || !on) return;
+    enterHeld = null;
+    if (on === cancel) cancel.click(); else submit();
+  });
+  el.addEventListener('focusout', () => { enterHeld = null; });
+  /* Tab goes round the lock's own controls, on every platform. An open sheet has its own trap (overlay.js). */
+  const onTab = (e) => {
+    if (!el.isConnected) { document.removeEventListener('keydown', onTab); return; }
+    if (e.key !== 'Tab' || topOverlayEl()) return;
+    const at = document.activeElement;
+    if (!el.contains(at) && (el.closest('.demo-phone') || (at && at !== document.body))) return;
+    const stops = [...el.querySelectorAll('button, input')].filter((n) => !n.disabled && !n.closest('[hidden]'));
+    const i = stops.indexOf(at);
+    const step = e.shiftKey ? -1 : 1;
+    e.preventDefault();
+    if (stops.length) stops[i < 0 ? (e.shiftKey ? stops.length - 1 : 0) : (i + step + stops.length) % stops.length].focus();
+  };
+  document.addEventListener('keydown', onTab);
+  const onWindowFocus = () => {
+    if (!el.isConnected) { window.removeEventListener('focus', onWindowFocus); return; }
+    focusField();
+  };
+  window.addEventListener('focus', onWindowFocus);
+  queueMicrotask(focusField);                    // the caller appends the screen right after this function returns
+  new MutationObserver(focusField).observe(el, { attributes: true, attributeFilter: ['hidden'] });   // the form was held behind the spinner (Touch ID) and shows now
 
   lockSync(st);
   return el;

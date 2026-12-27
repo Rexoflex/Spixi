@@ -57,7 +57,7 @@ namespace Spixi
                 }
                 catch (Exception e)
                 {
-                    Logging.error("Mac image pick: re-encode to JPEG failed: " + e.Message);
+                    Logging.error("Mac image pick: re-encode to JPEG failed: " + e.GetType().Name);
                     return null;
                 }
             });

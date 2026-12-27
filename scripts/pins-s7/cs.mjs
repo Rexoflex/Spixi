@@ -330,7 +330,7 @@ export default async function (h) {
     const all = /endRecording\(true,\s*why,\s*true\);\s*stopPlayback\(true\);/.test(bodyOf(VC, 'public static void interruptAll(string why)'));
     const play = /endRecording\(true,\s*"play",\s*true\);/.test(bodyOf(VC, 'public static void play(IVoiceHost host, string idHex, List<byte[]> packets, int durMs)'));
     const er = bodyOf(VC, 'private static List<byte[]>? endRecording(bool keep, string why, bool push)');
-    const keep = /if\s*\(\s*key != null && packets != null && packets\.Count > 0\s*\)\s*\{\s*lock \(gate\)\s*\{\s*putKeptLocked\(key,\s*packets\);\s*\}/.test(er) && er.indexOf('if (!keep)') < er.indexOf('putKeptLocked(');
+    const keep = /if\s*\(\s*key != null && packets != null\s*\)\s*\{\s*lock \(gate\)\s*\{\s*stays = ending\.Remove\(packets\) && packets\.Count > 0;[^\n]*\s*if \(stays\) putKeptLocked\(key,\s*packets\);\s*\}/.test(er)   /* re-based (revfix12, P172): a clip whose chat went while the recorder stopped is not kept */ && er.indexOf('if (!keep)') < er.indexOf('putKeptLocked(');
     const tick = /if\s*\(\s*h == null \|\| !h\.voiceHostAlive\s*\)\s*\{\s*endRecording\(true,\s*"left",\s*false\);\s*return;\s*\}/.test(bodyOf(VC, 'private static void recTick(int gen)'));
     const full = /full\s*=\s*live && target\.Count >= MaxRecPackets;/.test(VC) && /public const int MaxRecPackets = VoiceCodec\.MaxDurationMs \/ VoiceCodec\.FrameMs;/.test(VC) && /endRecording\(true,\s*"full",\s*true\);/.test(VC);
     const reload = /int keptVoiceMs\s*=\s*VoiceClips\.documentLoaded\(this\);\s*if\s*\(\s*keptVoiceMs > 0\s*\)\s*\{\s*pushVoiceRec\("stopped",\s*keptVoiceMs\);\s*\}/.test(bodyOf(SCP, 'private void onLoad()'));
@@ -523,7 +523,7 @@ export default async function (h) {
         && /var callback\s*=\s*OnSoundDataReceived;\s*if\s*\(\s*tail != null && callback != null\s*\)/.test(bodyOf(r, 'private void flushVoiceTail()'));
     }
     const er = bodyOf(VC, 'private static List<byte[]>? endRecording(bool keep, string why, bool push)');
-    const gen = /flushGen\s*=\s*recGen;\s*flushPackets\s*=\s*packets;\s*clearRecordingLocked\(\);\s*recGen\+\+;/.test(er) && er.indexOf('recGen++;') < er.indexOf('r.Dispose();')
+    const gen = /flushGen\s*=\s*recGen;\s*flushPackets\s*=\s*packets;\s*if \(keep && key != null && packets != null\) ending\[packets\] = key;\s*clearRecordingLocked\(\);\s*recGen\+\+;/.test(er) && er.indexOf('recGen++;') < er.indexOf('r.Dispose();')
       && er.indexOf('r.Dispose();') < er.indexOf('flushGen = -1;');
     const into = /List<byte\[\]>\?\s*target\s*=\s*live\s*\?\s*recPackets\s*:\s*\(gen == flushGen \? flushPackets : \(gen == startingGen \? startingPackets : null\)\);/.test(bodyOf(VC, 'private static void onRecData(int gen, byte[] data)'));
     ok(PLAT.every((pl) => per[pl]) && gen && into,

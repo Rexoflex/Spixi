@@ -134,7 +134,7 @@ namespace SPIXI
                 }
                 catch (Exception ex)
                 {
-                    Logging.error("viewcontact failed: " + ex.Message);
+                    Logging.error("viewcontact failed: " + ex.GetType().Name);
                 }
             }
             else if (current_url.Trim().StartsWith("file:", StringComparison.OrdinalIgnoreCase))

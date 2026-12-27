@@ -53,6 +53,7 @@ Relocated unchanged: `introload` `accept` `avatar` `error` `selectfile` `languag
 - L2: create / restore / proceed / unlock carry the password in the URL, form-decoded; kept, because a parse change locks out existing wallets (#391, #805).
 - L8: `walletpass` is plaintext in Preferences and is the account-backup key; iOS NSUserDefaults still reach iCloud; SecureStorage move = Session 16 (#1300).
 - The decrypted zip (`wallet.ixi.tmp.zip`) and `tmp_zip` exist before verify, swept by the next restore and the wipe; the next restore deletes a `RollbackIncomplete` stash (#1297, #1307).
+- Changed by P168: Create and Restore over an account that is not opened ask first and put its files aside; the conflict stays for a caller that did not ask.
 - The "account already on this device" path offers "use a different wallet", which leads to a restore that refuses while a wallet exists — a dead option, Session 16 (#1311).
 
 ## Question for BE

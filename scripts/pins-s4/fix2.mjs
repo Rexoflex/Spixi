@@ -70,7 +70,8 @@ export default async function (h) {
     const walk = (d, out = []) => { for (const e of h.readdirSync(join(root, d), { withFileTypes: true })) { const p = d + '/' + e.name; if (e.isDirectory()) { if (!/\/(bin|obj)$/.test(p)) walk(p, out); } else if (p.endsWith('.cs')) out.push(p); } return out; };
     const incs = [];
     for (const f of walk('Spixi')) { const n = (cs(f).match(/unreadMessageCount\+\+/g) || []).length; if (n) incs.push(f.replace('Spixi/', '') + '×' + n); }
-    r.onlyRuleSites = incs.sort().join(',') === 'Meta/Node.cs×1,Network/StreamProcessor.cs×1,VoIP/VoIPManager.cs×1';
+    r.onlyRuleSites = incs.sort().join(',') === 'Meta/Node.cs×1,Network/StreamProcessor.cs×1,Pages/Chat/SingleChatPage.Seen.cs×1,VoIP/VoIPManager.cs×1'
+      && /\|\| !UnreadRule\.countsAsUnread\(message\.type, message\.localSender, false, UnreadRule\.isSystemLineId\(message\.id\)\)\) return;\s*friend\.metaData\.unreadMessageCount\+\+;/.test(cs('Spixi/Pages/Chat/SingleChatPage.Seen.cs'));   // re-based (revfix12, P172): + a message that comes while the page is still hidden, by the same rule
     /* the rule is pure (no MAUI / Friend) and EXECUTED by the harness */
     r.pure = !/Microsoft\.Maui|Friend\b|FriendList/.test(rule) && /public static bool countsAsUnread\(FriendMessageType type, bool localSender, bool isUpdate, bool isSystemLine = false\)/.test(rule);
     r.harness = proj.includes('<Compile Include="../../Spixi/Utils/UnreadRule.cs" />') && proj.includes('<Compile Include="../../Spixi/Meta/SReactionFlags.cs" />')
@@ -90,8 +91,9 @@ export default async function (h) {
   {
     const scp = cs('Spixi/Pages/Chat/SingleChatPage.xaml.cs');
     const st = cs('Spixi/Meta/SReactionFlags.cs');
+    const seen = cs('Spixi/Pages/Chat/SingleChatPage.Seen.cs');   /* re-based (revfix12, P172): a page that is still hidden clears count and heart when it is seen (enteredChat) */
     const sites = (scp.match(/clearReactionFlag\(\);/g) || []).length;
-    const loadSite = /UIHelpers\.setContactStatus\(friend\.walletAddress, friend\.online, 0, "", 0\);\s*\}\s*if \(!prepend\)\s*\{\s*clearReactionFlag\(\);\s*\}/.test(scp);   /* ★ #1166 B2 re-base: on ENTERING only — a load-more prepend clears neither the count nor the heart */
+    const loadSite = /UIHelpers\.setContactStatus\(friend\.walletAddress, friend\.online, 0, "", 0\);\s*\}\s*if \(!prepend && !entersLater\)\s*\{\s*clearReactionFlag\(\);\s*\}/.test(scp) && /private void enteredChat\(\)\s*\{\s*if \(friend\.metaData\.unreadMessageCount > 0\)[\s\S]*?countWaits = false;\s*clearReactionFlag\(\);\s*\}/.test(seen);   /* ★ #1166 B2 re-base: on ENTERING only — a load-more prepend clears neither the count nor the heart */
     const r = {
       threeClears: sites === 3 && loadSite,
       clearRefreshes: /if \(friend != null && SReactionFlags\.clear\(friend\.walletAddress\.ToString\(\)\)\)\s*\{\s*UIHelpers\.shouldRefreshContacts = true;/.test(scp),

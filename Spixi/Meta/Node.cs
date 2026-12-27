@@ -439,7 +439,7 @@ namespace SPIXI.Meta
 
         static public bool generateWallet(string pass)
         {
-            if (IxianHandler.getWalletList().Count == 0)
+            if (IxianHandler.getWalletList().Count == 0 && !S20GRules.oldAccountOnDevice(Config.spixiUserFolder, Config.walletFile))   // Core truncates the file: never over an account that did not open
             {
                 WalletStorage ws = new WalletStorage(Path.Combine(Config.spixiUserFolder, Config.walletFile));
                 if (ws.generateWallet(pass))
@@ -774,21 +774,22 @@ namespace SPIXI.Meta
                 // Stop everything else storage related
                 MiniAppManager.stop();
 
-                activityStorage.stopStorage();
+                /* The packets of the sync before the storages. A stored header says "the transactions up to here are in the wallet list": no header may be stored after a
+                 * packet of transactions was refused. The queue ends first (it takes no packet after the one it works on), then the header check. At most 2 s here: an
+                 * iPhone ends the app after some seconds, and one packet can hold 250 headers. The header storage closes before the wallet list, so a packet that is
+                 * still in work after the 2 s can only store a transaction without its header, and that one comes again. */
+                Task packets = Task.Run(() => { try { NetworkQueue.stop(); } finally { tiv.stop(); } });
+                try { packets.Wait(2000); } catch (Exception) { }
+                // Stop the block storage, then the wallet list
+                try { storage.stopStorage(); } finally { activityStorage.stopStorage(); }
+                // Both are closed. The rest of the wait has no limit, as before: a new start must not meet a queue that still ends
+                try { packets.Wait(); } catch (Exception e) { Logging.error("Error while stopping the packets " + e); }
 
                 TransferManager.stop();
 
                 PeerStorage.savePeersFile(true);
 
-                // Stop the block storage
-                storage.stopStorage();
-
-
                 // Stop everything else
-
-
-                // Stop TIV
-                tiv.stop();
 
                 // Stop the keepalive thread
                 PresenceList.stopKeepAlive();
@@ -801,7 +802,6 @@ namespace SPIXI.Meta
                 }
 
                 // Stop everything network related
-                NetworkQueue.stop();
                 NetworkClientManager.stop();
                 StreamClientManager.stop();
 
@@ -1116,7 +1116,7 @@ namespace SPIXI.Meta
             switch (type)
             {
                 case FriendMessageType.voiceCall: key = "notification-incoming-call"; fallback = "Incoming call"; break;
-                case FriendMessageType.sentFunds: key = "notification-payment-received"; fallback = "Payment received"; break;
+                case FriendMessageType.sentFunds: key = "notification-payment-message"; fallback = "New payment message"; break;   // the contact's word: no payment was checked when this text shows
                 case FriendMessageType.requestFunds: key = "notification-payment-request"; fallback = "Payment request"; break;
                 case FriendMessageType.appSession: key = "notification-app-invite"; fallback = "App invite"; break;
                 case FriendMessageType.fileHeader: key = "notification-file-neutral"; fallback = "New file"; break;   // ★ #1178: the offer path is fileOfferNotificationText

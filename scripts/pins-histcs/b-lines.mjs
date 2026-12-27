@@ -142,7 +142,7 @@ const B2_MARK = '/* ★ #1166 B2 (#1142';
 
 /* FROZEN from the base 338d30f4 (counted over the comment-masked code of SingleChatPage.xaml.cs with this module's mask; see the header) */
 const BASE = {
-  logging: 190, p1line: 9, sendUi: 87, ixianLiterals: 104, taskRun: 17, literalPushCalls: 86, mainPost: 22,   // mainPost: `MainThread.BeginInvokeOnMainThread(` (★ #46 r3)
+  logging: 189, p1line: 9, sendUi: 87, ixianLiterals: 104, taskRun: 17, literalPushCalls: 86, mainPost: 22,   // mainPost: `MainThread.BeginInvokeOnMainThread(` (★ #46 r3)   // re-based (revfix12, P172): 190 → 189, one warn of onLoad stands in SingleChatPage.Seen.cs now
   loadMessages: { logging: 4, p1line: 1, sendUi: 7 },
   pushNames: ['addApp', 'addChannelToSelector', 'addContact', 'addMessages', 'addReactions', 'callRefused', 'cancelInviteResult', 'chatBack', 'clearApps', 'clearInput', 'clearMessages',
     'deleteMessage', 'fileNotice', 'hideBackButton', 'jumpToMessage', 'leaveGroupResult', 'mediaDropped', 'mediaError', 'mediaPicked', 'messagesDone', 'onChatScreenLoaded', 'onChatScreenReady',

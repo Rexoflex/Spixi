@@ -623,7 +623,7 @@ dropped; the "crash" is the debugger's first-chance break. INHERITED. Fix is Cor
 at the top of both accept cases (a cancelled request should ignore a late accept). The app no longer offers Cancel
 from contact details (#947); the chat's waiting strip and the chats row still do, so the path stays reachable.
 
-**APP-1 — ✅ BUILT 2026-09-22 (#912): Android `backup_rules.xml` + `data_extraction_rules.xml` exclude `Spixi/Chats`, `Spixi/MsgQueue` and the six log files; iOS sets `NSURLIsExcludedFromBackupKey` on the same two folders (uncompiled until the next iOS build). The wallet, `Acc`, the avatar and the preferences are still backed up — so the plaintext `walletpass` preference still travels with a Google backup until L8. Restore test on a second phone still owed.** Original row kept below for the reasoning.
+**APP-1 — ✅ BUILT 2026-09-22 (#912): Android `backup_rules.xml` + `data_extraction_rules.xml` exclude `Spixi/Chats`, `Spixi/MsgQueue` and the six log files; iOS sets `NSURLIsExcludedFromBackupKey` on the same two folders (uncompiled until the next iOS build; since P170 iPhone and Mac: all file names of the Android list). The wallet, `Acc`, the avatar and the preferences are still backed up — so the plaintext `walletpass` preference still travels with a Google backup until L8. Restore test on a second phone still owed.** Original row kept below for the reasoning.
 
 **APP-1 (Session AB #909, OURS, small, not built) · exclude chat history and logs from Android system
 backup.** `AndroidManifest.xml` has `android:allowBackup="true"` with no `fullBackupContent` /

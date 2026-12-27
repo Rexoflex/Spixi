@@ -6,6 +6,7 @@ using Microsoft.Maui.Storage;                         // Preferences (the dev-mo
 using SPIXI.Meta;
 using System;
 using System.IO;
+using System.Threading.Tasks;
 using System.Web;
 
 namespace SPIXI
@@ -124,11 +125,13 @@ namespace SPIXI
             updateScreen();
         }
 
-        // #321 (R5 parity): share/save the CURRENT log. The share copy is a stable
-        // C#-named snapshot (spixi-log.txt — .txt so mail/share targets accept it;
-        // overwritten per send, never deleted mid-share: the sheet reads it async).
+        private bool logBusy = false;   // UI thread only: one zip at a time, because its name is fixed
+
+        // #321 (R5 parity): share/save the log, every part of it in one zip (LogParts). C# names the file; it is made
+        // new per send and never deleted mid-share: the sheet reads it async.
         private async void onSendLog()
         {
+            bool mine = false;   // this tap set logBusy
             try
             {
                 /* ★ S15 (O-19, #1293): the log leaves the device ONLY from dev mode. `ixian:dev` opens this page with no
@@ -139,9 +142,10 @@ namespace SPIXI
                     Logging.warn("DevPage: sendlog refused, dev mode is off");
                     return;
                 }
-                string srcLogPath = Path.Combine(Config.spixiUserFolder, "ixian.log");
-                string shareLogPath = Path.Combine(Config.spixiUserFolder, "spixi-log.txt");
-                File.Copy(srcLogPath, shareLogPath, true);
+                if (logBusy) return;
+                logBusy = mine = true;
+                string? shareLogPath = await Task.Run(() => LogParts.zip(Config.spixiUserFolder, (name, why) => Logging.warn("DevPage: " + name + " is not in the zip: " + why)));
+                if (shareLogPath == null) return;   // each part has its line in the log
 #if MACCATALYST
                 if (MacShareFlags.NoItemsHandler)
                 {
@@ -166,7 +170,11 @@ namespace SPIXI
             }
             catch (Exception e)
             {
-                Logging.error("Exception in onSendLog: " + e);
+                Logging.error("Exception in onSendLog: " + e.GetType().Name);
+            }
+            finally
+            {
+                if (mine) logBusy = false;
             }
         }
 

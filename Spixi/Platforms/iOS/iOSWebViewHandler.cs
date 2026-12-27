@@ -14,6 +14,7 @@ namespace Spixi.Platforms.iOS
         readonly iOSWebViewHandler? _owner;   // #311: reach the handler's UIDelegate root for the runtime probe/re-assert
         bool _udProbed;                       // one-shot per WebView
         int _reassertLogged;                  // #312: log the first heals only, never spam
+        bool _refusedLogged;
 
         public SecureNavigationDelegate(WebViewHandler handler) : base(handler)
         {
@@ -170,6 +171,17 @@ namespace Spixi.Platforms.iOS
                     return;
                 }
 
+                /* The mini app bridge listens to the main page only (private note, 2960): SPIXI.MiniAppBridgeRules.refuse decides,
+                 * before the base raises MAUI's Navigating event. */
+                bool fromMainPage = navigationAction.TargetFrame?.MainFrame == true && navigationAction.SourceFrame?.MainFrame == true;
+                if (SPIXI.MiniAppBridgeRules.refuse(_owner?.isMiniAppHost() == true, fromMainPage, url))
+                {
+                    decide(WKNavigationActionPolicy.Cancel);
+                    if (!_refusedLogged) IXICore.Meta.Logging.warn(SPIXI.MiniAppBridgeRules.RefusedLine);
+                    _refusedLogged = true;
+                    return;
+                }
+
                 base.DecidePolicy(webView, navigationAction, decide);
             }
             catch (Exception ex)
@@ -193,7 +205,7 @@ namespace Spixi.Platforms.iOS
                  * and no handler on the password verbs composes a password into an exception
                  * message today. This file cannot enforce that, so it is recorded as a
                  * residual and not claimed as an invariant. */
-                try { IXICore.Meta.Logging.error("Exception occured in DecidePolicy for '{0}': {1}", verbLabel(navigationAction?.Request?.Url?.AbsoluteString), ex); } catch { }
+                try { IXICore.Meta.Logging.error("Exception occured in DecidePolicy for '{0}': {1}", verbLabel(navigationAction?.Request?.Url?.AbsoluteString), ex.GetType().Name); } catch { }
                 if (!decided) { try { decide(WKNavigationActionPolicy.Cancel); } catch { } }   // C1 (re-review R3): route through the one-shot — a deferred base continuation can no longer double-fire
             }
         }
@@ -329,7 +341,8 @@ namespace Spixi.Platforms.iOS
          *      .CameraAndMicrophone fell into the `else` and was checked against the VIDEO
          *      authorization, so a camera-only permission granted the MICROPHONE too;
          *   3. the request comes from the MAIN frame — a subframe never gets capture;
-         *   4. the document asking is the QR scan shell (isScanDocument). Chat renders
+         *   4. the WebView is the one ScanPage registered (ScanPage.isScanWebView) and
+         *      the document asking is the QR scan shell (isScanDocument). Chat renders
          *      untrusted peer content in its own WebView (★ #221) and must never reach a
          *      camera, so "one of our shells" is not by itself enough.
          * Every refusal is named in the [cam-perm] line, so a denial is diagnosable without
@@ -413,6 +426,7 @@ namespace Spixi.Platforms.iOS
                 if (protocol.Equals("http", StringComparison.OrdinalIgnoreCase)
                     || protocol.Equals("https", StringComparison.OrdinalIgnoreCase)) return "remote-origin";
 
+                if (!SPIXI.ScanPage.isScanWebView(_owner.mediaOwner())) return "not-the-scan-page";   // the very WebView of the scan page, as on Android
                 if (!isScanDocument(webView)) return "not-the-scan-document";
                 return null;
             }

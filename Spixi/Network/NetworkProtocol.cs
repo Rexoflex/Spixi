@@ -232,6 +232,7 @@ namespace SPIXI.Network
                                 return;
                             }
                             Node.tiv.receivedPIT2(data, endpoint);
+                            if (ProofStartFlags.On) ProofStart.proof(data, IxianHandler.getLastBlockHeight(), Node.tiv.blockHeadersToRequestInChunk);
                         }
                         break;
 
@@ -328,6 +329,7 @@ namespace SPIXI.Network
                         if (IxianHandler.addIncomingTransaction(tx))
                         {
                             processedTxCount++;
+                            if (ProofStartFlags.On) ProofStart.offer(tx, tx_bytes, IxianHandler.getLastBlockHeight(), Node.tiv.blockHeadersToRequestInChunk, ConsensusConfig.getRedactedWindowSize());   // the packet names the block
                         }
                     }
                     sw.Stop();
@@ -364,7 +366,9 @@ namespace SPIXI.Network
                     byte[] headersBytes = new byte[reader.BaseStream.Length - reader.BaseStream.Position];
                     Buffer.BlockCopy(data, (int)reader.BaseStream.Position, headersBytes, 0, headersBytes.Length);
 
+                    if (ProofStartFlags.On) ProofStart.headers(headersBytes);
                     Node.tiv.receivedBlockHeaders3(headersBytes, endpoint);
+                    if (ProofStartFlags.On) ProofStart.check(from, IxianHandler.getLastBlockHeight());
                 }
             }
         }

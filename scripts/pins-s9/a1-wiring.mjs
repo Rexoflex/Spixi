@@ -362,7 +362,7 @@ export default async function (h) {
     const once = bodyOf(SC, 'private static void sweepSentOnce()');
     const raw = bodyOf(SC, 'private static List<FriendMessage> readMessagesRaw(string path, ReadStatus? status)');
     const disk = bodyOf(SC, 'private static IEnumerable<FriendMessage> allMessagesOnDisk(Address wallet, ReadStatus? status)');
-    ok(count(SC, /SPeerLocalStores\.forget\([^;]*\);\s*scheduleSentSweep\(\);/g) === 3
+    ok(count(SC, /SPeerLocalStores\.forget\([^;]*\);\s*(?:SPIXI\.VoIP\.VoiceClips\.forget\([^;]*\);\s*)?scheduleSentSweep\(\);/g) === 3   /* re-based (revfix12, P172): + the kept recording of a deleted history */
       /* #46 r2 m5: a request while a sweep runs → one more pass */
       && /System\.Threading\.Interlocked\.Exchange\(ref sentSweepAgain, 1\);\s*if \(System\.Threading\.Interlocked\.CompareExchange\(ref sentSweepRunning, 1, 0\) != 0\)/.test(sw)
       && /while \(System\.Threading\.Interlocked\.Exchange\(ref sentSweepAgain, 0\) == 1\)\s*\{\s*sweepSentOnce\(\);\s*\}/.test(sw) && /System\.Threading\.Tasks\.Task\.Run\(/.test(sw)

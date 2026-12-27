@@ -4,9 +4,12 @@ using System;
 namespace SPIXI;
 
 /* The hidden WebViews (ImgurlFlags.TrimHook: MainApplication.OnTrimMemory) and the memory caches (MemoryFlags.CacheTrim)
- * at a trim. Main thread. */
+ * at a trim. Main thread. And the teardown hook of a page (Dispose). */
 public partial class SpixiContentPage
 {
+    /** The page is really gone: Dispose passed its on-stack guard (an overlay, a pushed page, a staged one). It can come more than one time. */
+    protected virtual void onTornDown() { }
+
 #if ANDROID
     /** The trim hook's drop (TrimRules.drops; the caller read the switch). Returns the bits really dropped: 1 = the spare,
      *  2 = the parked page. A spare kept over a short sleep (Kept / Proving) counts as kept. */

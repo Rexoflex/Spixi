@@ -142,7 +142,7 @@ export default async function (h) {
   {
     const push = body(scp, 'public string? pushSpareChat(Action<SingleChatPage> attach, int column, string navKey, int timeoutMs = 4000)');
     const iFirst = push.indexOf('if (!OpenPerfRules.spareMayAttach(op.target is SingleChatPage, spareBooted, SPARE_CLAIM_WARMING))');
-    const iLock = push.indexOf('else if (modalOverlayOp != null)');
+    const iLock = push.indexOf('else if (lockCoverWaits() || modalOverlayOp != null)');
     const iTake = push.indexOf('activePreload = op;');
     const iWarm = push.indexOf('if (!(op.target is SingleChatPage scp) || !scp.spareShellBooted)', iTake);
     const iDefer = push.indexOf('attachSpareOnBoot(op, attach, timeoutMs);', iWarm);

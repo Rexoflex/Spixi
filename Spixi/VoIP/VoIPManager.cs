@@ -456,7 +456,7 @@ namespace SPIXI.VoIP
             }
             catch (Exception e)
             {
-                Logging.error("Exception occured in endVoIPSession (call card): " + e);
+                Logging.error("Exception occured in endVoIPSession (call card): " + e.GetType().Name);
             }
 
             /* #46 r1 A-M1 (session 4 fix): the missed-call notification is posted AFTER the call card above has COUNTED the

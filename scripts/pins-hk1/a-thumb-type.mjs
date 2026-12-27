@@ -93,7 +93,7 @@ export default async function (h) {
     return {
       bothImported: usingOf(t, 'CoreGraphics') && usingOf(t, 'ImageIO'),
       readCompiles: READ.test(t),
-      oneRead: (t.match(/=\s*src\.GetProperties\(/g) || []).length === 1,
+      oneRead: (t.match(/=\s*src\.GetProperties\(/g) || []).length === 2,   // re-based (revfix12, P172): makeJpeg reads the header too, in the same spelling
       guardKept: GUARD.test(t),
       bare: hits(f, t, BARE),
       imageIoTyped: hits(f, t, IO_TYPED),

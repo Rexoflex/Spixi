@@ -73,32 +73,35 @@
 import { createHash } from 'node:crypto';
 import { agentBack } from '../pins-ag1/undo.mjs';   // takes the agent chat's hooks out (exact texts), so the base hash stays; pins-ag1/a-cs holds them
 
-const SP_LINES = 1801, SCP_LINES = 10685;
+const SP_LINES = 1801, SCP_LINES = 10670;
 const BASE = {
   /* SHA-256 of norm(stripCode(git show 0152059d:Spixi/Network/StreamProcessor.cs)) — the code, comments stripped, white space collapsed */
-  spCode: 'e00a5f5f7f882961b395df21e00143ce29627a583c1738047b0486cd9bb5d9db',
-  scp: '2f7b86d53a949f86836a9e1a5bb9cb98c26b3d5e1a5a7b5e06b1215aac3445fb',
+  spCode: 'dd2e95cd6185a1425d8f49641db1857dde41560bc64a1f365f890a15da4ade2e',   /* re-based by revfix12 (P172) after `git diff 03c70198`: six log lines hold the type of an exception; was e00a5f5f7f88… */
+  scp: 'ba5254fb982f37b74f4af9468463d82fe7ada913cd033f22afdfd127316011a9',   /* re-based by revfix12 (P172) after `git diff 03c70198`: the seen gate (SingleChatPage.Seen.cs), five log lines; was 2f7b86d53a94… */
   unread: '6d241b2bebbaf55580c070cf0460bf40fa55e57f1373ab4e1a704b24ebf28e5f',
   /* train7 re-base (merge train 7: honesttick, then fixb7): the two files of b6 with this batch's text taken out = the fixb7 files
    * (SHA-256 of `git show origin/work/fixb7:<file>`, a8f41f45); was 7e3372d47de9… and 361e9cfb81ce… (the 0152059d files); rule unchanged */
-  flags: '2e6d5ad66af3ee554b3f947386a584aec514c8c38958b8fd077bffbd63806fe7',   // applockoff re-base (ruling 2558), after `git diff e8b9ac15 -- Spixi/Utils/SpixiFlags.cs`: 8 lines added, 7 removed, all in place, no #if = the App lock switch only (its key comment, its property comment, its local `da = 0`, its read `Get(DefaultAppLockOnKey, 0)`, its compute `DefaultsRules.appLockSwitch(dev, da)`) and the catch comment; was 5cab75613ab5…; rule unchanged.
+  flags: '5ffd86d934ad970a9fadb118a77321466f8b4bec2ede143697b709d104a54dc3',   // re-based by syncfix (P175) after its diff: one line in init and the block ProofStartFlags at the end; before it 2e6d5ad66af3…; earlier: applockoff re-base (ruling 2558), after `git diff e8b9ac15 -- Spixi/Utils/SpixiFlags.cs`: 8 lines added, 7 removed, all in place, no #if = the App lock switch only (its key comment, its property comment, its local `da = 0`, its read `Get(DefaultAppLockOnKey, 0)`, its compute `DefaultsRules.appLockSwitch(dev, da)`) and the catch comment; was 5cab75613ab5…; rule unchanged.
   rows: '7931cc671cc3827198e8ad7bba73b66709067d6582a4b39dbae1367e5e335d81',
 };
+/* revfix1 re-base (#2877): id-id, ja-jp, lt-lt, ru-ru, sr-sp hold 19 corrected texts; with the old ones of pins-revfix1/old-texts.json put back each file gives its old hash.
+   texts1 re-base (#2921): the 13 translations hold 192 changed native texts; with the 180 old texts put back and the 12 new lines taken out each file gives its hash of before */
+/* revfix4 re-base (#3054): each file has the line notification-payment-message in the place of notification-payment-received; no other line changed. */
 const LANG_BASE = {
-  'cn-cn': '288863101ee3d847df1179f3364d34f65de54a1e67e391da40f1cda4bed14907',
-  'de-de': 'f5c24cd3fece12e04eeaf9baca79af1a98d9be99f381b46cf79500bfc04cc5a3',
-  'en-us': '9be8709197b4ff9f15ae39f83f8865ec073719f9828d97330ecd4ee0f0247b96',
-  'es-co': 'de522dfe229be8615e3603ca4b0097013874acf069d45ad955baf6b79e431375',
-  'fr-fr': '556924f72bd81061c90226cdc502ce581f395d2bd25500e17c924e7b4fbee286',
-  'id-id': '8138e29fc21b8b150b3d3d32135af33ee92c3a9dc9633329a97e534d924eea40',
-  'it-it': '068c3127a4c0f363231dd276de53c40debb01d0bd73595604bf6299358c167b9',
-  'ja-jp': '163e35def4c72d8430b190fcc27f0fa401c6e4ea29e9f4fcd9f009b9f10ceb99',
-  'lt-lt': 'edabae5df77845589ec4a5a514eacc4d527a10147a694b72685517b120869fc7',
-  'pt-br': 'a26915a90797835e16190ab7da3af20f308800d07ea335f995ea244199cc4c3f',
-  'ru-ru': '30f589631a499db9bfe7a4a8748e253f9826bffaff2175a27c3bc533af7f8de0',
-  'sl-si': '1458ffd05c2ac0472f8959fd59d4d9bfce0697c107a7f010fdffb5b6621e56d1',
-  'sq-al': '14ca358f49590de1c37af0ee5b747c2a6a68f83b56438c797b70a1596836fa39',
-  'sr-sp': '067877d13277c75457e8e9f288eafc62e51888440ea0b91d0f6571734bfa8dc0',
+  'cn-cn': 'c4bfbd10a0b0a0147bc3ffa1f299bafc886844d5ac2855c719a555d3ee7b85aa',
+  'de-de': '6a6d4a7078b2de32ed9e2ef507e2730c2a5661d2d23752a96dd82311668b3884',
+  'en-us': '7ac736840d1ac712813635488201b8ea5fe0c15bd33e4d494f43b9a9996a6c90',
+  'es-co': '6dc8e313528bb01cd0e39d8101c1f72108520f4f1657c5ce0cd080858abd60bd',
+  'fr-fr': '5558537ccb6af675aaa717c6905e7c095853bd23ab53fb2385a26a5187ed443f',
+  'id-id': '15abcb2979c9e507824c3a62ae69f5bf70d2a11c61a6a6996ed433012da2317a',
+  'it-it': '4df52769219025f8f9adc2723f868813b995e8dadc95972df8913fc91564846d',
+  'ja-jp': '34faeeb30cba64e350289ef3c27d1ec883078913f8d323bb032fbdb018658ff4',
+  'lt-lt': '5d1931115df103d7f5458028ced9467d4857d9744c1dfeea6e29492b6e9be53f',
+  'pt-br': '1b857489dd0b76612024319ce08a30d1b93cfafeecf17158a2a760092d72bcd9',
+  'ru-ru': 'c2766c670a84fcf7b60a866971565dff4250bd5175be7d41fde1a23d4c3f5da8',
+  'sl-si': '51e7b58d2e30d5f66d4128d31662bfe66cb1ebf6db824b0375b3ea1fa5895347',
+  'sq-al': '8e220c768956060ad3cb2c3f706fd5d2beef5c30d4112fe931cd7f2486af1ad0',
+  'sr-sp': '13694f0deff9f648b2996e39285055be92b7e5e8a333973963b7a0adcf86d0d4',
 };
 const WORDS = {
   'en-us': 'A message could not be opened.', 'de-de': 'Eine Nachricht konnte nicht geöffnet werden.', 'fr-fr': 'Un message n’a pas pu être ouvert.',
@@ -213,7 +216,7 @@ export default async function (h) {
   const scpRaw = raw(SCP_F);
   const ADDED = ' || SystemLineRules.isOpenFailNoticeId(message.id)';
   const RR = 'if (PrivacyRules.sendsReadReceipt(SPrivacyPrefs.readReceipts, friend.bot, UnreadRule.isAddedToGroupLineId(message.id)' + ADDED + '))';
-  const urs = body(stripCode(scpRaw), 'private void updateMessageReadStatus(FriendMessage message, int channel)');
+  const urs = body(stripCode(scpRaw), 'private void updateMessageReadStatus(FriendMessage message, int channel, bool wasSeen = false)');
   const b4 = {
     lines: lines(scpRaw) === SCP_LINES,
     once: count(scpRaw, RR) === 1 && count(scpRaw, 'isOpenFailNoticeId') === 1,
@@ -291,7 +294,8 @@ export default async function (h) {
   /* ───────────── b9 the words ───────────── */
   const b9 = {};
   for (const [code2, want] of Object.entries(WORDS)) {
-    const t = raw('Spixi/Resources/Raw/lang/' + code2 + '.txt');
+    // revfix3 (P168): its seven keys are left out before the hash (pins-revfix3 r11 holds them); revfix10 (P170): its one key too (pins-revfix10 s8)
+    const t = raw('Spixi/Resources/Raw/lang/' + code2 + '.txt').replace(/^(?:intro-oldaccount-(?:title|create-text|create-confirm|restore-text|failed-text)|settings-encryption-notchanged-text|settings-backup-(?:failed|notsaved)-text) = .*\n/gm, '');
     const line = 'chat-open-failed = ' + want + '\n';
     b9[code2] = count(t, /^chat-open-failed\s*=/gm) === 1 && count(t, '\n' + line) === 1 && sha(t.replace('\n' + line, '\n')) === LANG_BASE[code2];
   }

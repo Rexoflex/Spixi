@@ -47,7 +47,7 @@ namespace Spixi
                 // MAUI PlatformPickAsync when the process is ELEVATED (the picker
                 // broker refuses an administrator process). Fall back to the classic
                 // Win32 dialog, which works elevated and unelevated.
-                Logging.warn("SFilePicker: the WinUI picker failed (#568), the Win32 dialog takes over: " + ex.GetType().Name + " " + ex.Message);
+                Logging.warn("SFilePicker: the WinUI picker failed (#568), the Win32 dialog takes over: " + ex.GetType().Name);
                 return await pickWithWin32Async(MEDIA_FILTER);
             }
 
@@ -72,7 +72,7 @@ namespace Spixi
                 // #568: same broker failure as PickImageAsync. This is the path the
                 // restore flow uses (LaunchPage.onSelectFile), and the path Damir's
                 // ixian.log caught three times.
-                Logging.warn("SFilePicker: the WinUI picker failed (#568), the Win32 dialog takes over: " + ex.GetType().Name + " " + ex.Message);
+                Logging.warn("SFilePicker: the WinUI picker failed (#568), the Win32 dialog takes over: " + ex.GetType().Name);
                 return await pickWithWin32Async(ALL_FILTER);
             }
 
@@ -346,7 +346,7 @@ namespace Spixi
             }
             catch (Exception ex)
             {
-                Logging.warn("SFilePicker: no window handle for the Win32 dialog: " + ex.Message);
+                Logging.warn("SFilePicker: no window handle for the Win32 dialog: " + ex.GetType().Name);
             }
             return IntPtr.Zero;
         }

@@ -44,7 +44,7 @@
 | make the wipe delete a user folder | only exact `<8 digits>-<6 digits>[-2..99]` / `stash-…` names inside `restore-previous/`, ASCII digits; the parent only when empty | csh `the_wipe_pattern_takes_exactly_the_kept_folders` |
 | block every later restore with a leftover stash | a fresh unique stash (chooseStash); the leftover is never touched | csh `a1_a_leftover_that_cannot_be_kept_parks_the_restore_into_a_fresh_stash` |
 | carry the kept list off the device in a cloud backup / device transfer | `restore-previous/` excluded (Android 3 lists, iOS / Mac flag) | pin `h-csharp.mjs` (backup, keep.appleExcluded) |
-| keep a wallet / keys around | `wallet.ixi` is `neverClear` — never parked, an existing one is a conflict (unchanged) | csh S15 `an_existing_wallet_is_a_conflict…` |
+| keep a wallet / keys around | `wallet.ixi` is `neverClear` — never parked, an existing one is a conflict (**since P168** a caller that asked the user parks it too; Delete account removes it) | csh S15 `an_existing_wallet_is_a_conflict…` |
 | leak the address / a path into ixian.log | the lines are fixed words + a count or a type name | pin `pins-s20g/h-csharp.mjs` (keep / fixedLog) |
 | a chat page sends read receipts while the user is in Account | F-1 closes it first | pin `h-csharp.mjs` (account), csh `f1_and_the_flag_line` |
 | (worst case) | a kept copy of the previous contact list stays on the device until delete account | — |

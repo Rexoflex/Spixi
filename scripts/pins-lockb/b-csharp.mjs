@@ -158,7 +158,7 @@ const APP_F = 'Spixi/App.xaml.cs', LOCK_F = 'Spixi/Pages/Launch/LockPage.xaml.cs
 
 /* FROZEN from the base 462ba3e4: `git show 462ba3e4:<path> | sha256sum` (the exact bytes) */
 const BASE = {
-  app: '1e1245f3c4a683747a8ee766863ee5beb313ac70b438978be9487a1a931e6ed5',    // Spixi/App.xaml.cs
+  app: '154951eb22431e1158455db6581ccd3eae6b6187bb0e5f6063355a63262850c9',    // Spixi/App.xaml.cs, re-based by revfix2 after a look at `git diff ba5f58ea -- Spixi/App.xaml.cs` (5 code lines: the idle and the resume caller go through showAppLock, `if (relockIfLost()) return;` after the resume lock, the sweep ends with syncKeyCover, the failed show resets its stamp; pins-revfix2/a-cs c6, c9 hold them); previous: 1e1245f3c4a683747a8ee766863ee5beb313ac70b438978be9487a1a931e6ed5
   lock: '20e6d1f3cfe24a53bf361b37b8ec175301ebfd0c782d0504941100703b89a1e5',   // Spixi/Pages/Launch/LockPage.xaml.cs
   flags: '285e8fabf1746cc9d1eb1da18b2dfd83acc11e0c552f97d23032d1aaa568c6a3',  // applockoff re-base (ruling 2558), after `git diff e8b9ac15 -- Spixi/Utils/SpixiFlags.cs`: 8 lines added, 7 removed, all in place, no #if = the App lock switch only (its key comment, its property comment, its local `da = 0`, its read `Get(DefaultAppLockOnKey, 0)`, its compute `DefaultsRules.appLockSwitch(dev, da)`) and the catch comment; was 1ffff5a1e642…; rule unchanged. Before it: Spixi/Utils/SpixiFlags.cs — fixb7 re-base (item 3; `git diff 0152059d -- Spixi/Utils/SpixiFlags.cs` read: `PushRowFlags.read();` in init after `AddAgainFlags.read();`, NetPauseFlags.rowAbsent + its comment name flagPushRow, the PushRowFlags class at the end; the LockbFlags block untouched; was 1d1ba11efbc3…); rule unchanged
 };
@@ -523,7 +523,9 @@ export default async function (h) {
   const ADDAGAIN_INIT = '            AddAgainFlags.read();\n';
   /* honesttick re-base: the one init line `OpenFailFlags.read();` (the OpenFailFlags block follows SmallFixFlags and is cut with it, FX_OPEN) is taken out the same way, only when it stands EXACTLY once; pins-honesttick/b-cs b6 holds the line and the block; rule unchanged. */
   const OPENFAIL_INIT = '            OpenFailFlags.read();\n';
-  const flagsFull = idleBack(idleBack(idleBack(agentBack(text(FLAGS_F)), IDLE_INIT, ''), ADDAGAIN_INIT, ''), OPENFAIL_INIT, ''), fxAt = flagsFull.indexOf(FX_OPEN);
+  /* syncfix re-base: the one init line `ProofStartFlags.read();` (its block follows SmallFixFlags and is cut with it, FX_OPEN) is taken out the same way, only when it stands EXACTLY once; pins-syncfix/a-cs f1 holds the line and the block; rule unchanged. */
+  const PROOFSTART_INIT = '            ProofStartFlags.read();\n';
+  const flagsFull = idleBack(idleBack(idleBack(idleBack(agentBack(text(FLAGS_F)), IDLE_INIT, ''), ADDAGAIN_INIT, ''), OPENFAIL_INIT, ''), PROOFSTART_INIT, ''), fxAt = flagsFull.indexOf(FX_OPEN);
   /* ★ quotebox2 re-base (2026-11-27, after a look at the diff: 58 lines appended after SmallFixFlags, 0 deleted): the file may now end with
      quotebox2's two blocks after SmallFixFlags — QuoteBox2Flags and the dev-only ReplyMatchLog, whose `#endif` is then the last line before
      the namespace's brace. They are cut with SmallFixFlags (everything from FX_OPEN on), so b7 reads the lockb part exactly as before;

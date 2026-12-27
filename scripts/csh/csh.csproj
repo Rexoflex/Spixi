@@ -73,6 +73,7 @@
     <!-- ★ S11 G (#1258 + #1263): the offer preview (sender ladder · receiver rule · bounded cache · push gate) + addFile arg 20 + the Save verb (tests: S11MediaTests.cs). -->
     <Compile Include="../../Spixi/Utils/S11MediaRules.cs" />
     <Compile Include="../../Spixi/Utils/RestoreMoves.cs" />   <!-- ★ S15 (#1297): the restore moves, all or nothing -->
+    <Compile Include="../../Spixi/Utils/WalletPassChange.cs" />   <!-- revfix3 (P168): a password change that ends in one of two states (tests: RevFix3Tests.cs, with the replace of RestoreMoves) -->
     <Compile Include="../../Spixi/Utils/S15SecRules.cs" />   <!-- ★ S15 (#1293): O-19 / O-29 / O-30 pure rules (tests: S15SecTests.cs) -->
     <Compile Include="../../Spixi/Utils/S15MediaRules.cs" />   <!-- ★ S15 F (#1302): tiles at once — placeholders, key reservation, the per-photo update, the dropped-key filter (tests: S15MediaTests.cs) -->
     <Compile Include="../../Spixi/Utils/S17Rules.cs" />   <!-- ★ S17 (#1338/#1339, P26): What's new + the bar ink rules (tests: S17Tests.cs) -->
@@ -108,7 +109,11 @@
     <Compile Include="../../Spixi/Utils/PageDefaultsRules.cs" />   <!-- ★ fixb4 (ruling 1750): the new-account page defaults (P1 Off, A9 Compact on the desktop) — the push arguments, the [DEFAULTS] page line, the [FLAGS] fixb4 line (tests: PageDefaultsTests.cs; SpixiFlags.readFixb4 and LaunchPage call it) -->
     <Compile Include="../../Spixi/Utils/LockShellRules.cs" />   <!-- ★ lockb (#1825 (1)/(2)): the hold push values, the pop, the no-credential alert rule (tests: LockShellTests.cs; LockPage calls it) -->
     <Compile Include="../../Spixi/Utils/LockClockRules.cs" />   <!-- ★ lockb (#1825 (3)): the second clock of the lock delay (tests: LockClockTests.cs; App.OnResume calls it) -->
+    <Compile Include="../../Spixi/Utils/LockGuardRules.cs" />   <!-- revfix2 (P160): which pages take no key under a lock, and the bounded new try of a lock that was not shown (tests: LockGuardTests.cs) -->
     <Compile Include="../../Spixi/Utils/MacSaveRules.cs" />   <!-- ★ macfixa item 1 (P121): the Mac save chooser buttons, the photo test by the leaf of C#'s path (for a received photo the peer's name after SafeFileName), the [MACSAVE] line (tests: MacSaveTests.cs; the Mac SFileOperations.share calls it) -->
+    <Compile Include="../../Spixi/Utils/BackupSaveRules.cs" /><Compile Include="../../Spixi/Utils/SystemBackupList.cs" />   <!-- revfix10 (P170): is the backup saved, the date, the copy; what the system backup of an iPhone and a Mac leaves out (tests: RevFix10Tests.cs) -->
+    <Compile Include="../../Spixi/Utils/PushWorker.cs" /><Compile Include="../../Spixi/Utils/LogParts.cs" />   <!-- pushfreeze (P171): the one thread of the calls into the push SDK; the zip with every part of the log (tests: PushWorkerTests.cs, LogPartsTests.cs) -->
+    <Compile Include="../../Spixi/Utils/ProofStart.cs" />   <!-- syncfix (P175): where the search for the proof of a payment starts, and the one step back (tests: ProofStartTests.cs, with the shape of Core's PendingTransactions) -->
     <Compile Include="../../Spixi/Utils/AppIconRules.cs" />   <!-- macfixa item 2 (P122): the home screen's small mini-app icon copies — the pure rules and the cache (tests: AppIconTests.cs; AppIconReencode.homeIcon calls it) -->
     <Compile Include="../../Spixi/Utils/TrimRules.cs" />   <!-- the trim levels (tests: LifeTests.cs) -->
     <Compile Include="../../Spixi/Utils/MemoryFlagsLine.cs" />   <!-- memlean: the dev state line of MemoryFlags (SpixiFlags.cs calls it inside #if SPIXI_DEV_COEXIST; tests: MemoryFlagsTests.cs) -->
@@ -129,12 +134,16 @@
     <Compile Include="../../Spixi/Utils/AddAgainRules.cs" />   <!-- renewkeys: "Add again" on the already-in-your-contacts card — which contact is offered, the confirmation texts, the one log line, and the driver over IAddAgainEffects (tests: AddAgainRulesTests.cs, beside this file; SAddAgain.cs gives the driver its real effects and the AddAgainFlags block of SpixiFlags.cs reads the switch) -->
     <Compile Include="../../Spixi/Utils/PushUnsubRules.cs" />   <!-- the Android push unsubscribe: when a try may start, what an answer proves, the checked url and body (tests: PushUnsubTests.cs, beside this file; SPushService.sendUnsubscribeIfOwed calls it on Android only) -->
     <Compile Include="../../Spixi/Utils/OpenFailRules.cs" />   <!-- a message Core could not decrypt: the failure test, the sender, the outcome (no row, no app receipt, at most one notice), the notice id, the log line (tests: OpenFailRulesTests.cs, beside this file; OpenFail.cs is the glue in StreamProcessor.receiveData and the OpenFailFlags block of SpixiFlags.cs reads the switch) -->
+    <Compile Include="../../Spixi/Utils/MiniAppBridgeRules.cs" />   <!-- revfix7: the mini app bridge listens to the main page only (tests: MiniAppBridgeTests.cs, beside this file; the platform WebView code calls it) -->
     <Compile Include="../../Spixi/Utils/PushRowRules.cs" />   <!-- the Settings row "Instant delivery via OneSignal" behind its own switch: the preference, the cap, the verb, the start rule, the switch rule (tests: PushRowTests.cs, beside this file; the PushRowFlags block of SpixiFlags.cs reads it, and SwitchRowRules.cs names its key) -->
     <Compile Include="../../Spixi/Utils/AgentChatRules.cs" />   <!-- the agent chat: who can be one, the state, the verb, when "offline" is known, the chats row word (tests: AgentChatTests.cs, beside this file; SAgentChat.cs calls it) -->
     <Compile Include="../../Spixi/Meta/SChatPrefs.Agent.cs" />   <!-- the agent chat's two stored values per contact, over the Preferences / Logging of Stubs.cs (tests: AgentChatTests.cs) -->
     <Compile Include="../../Spixi/Pages/Dev/DevPage.Dev.cs" />   <!-- the developer verbs and pushes of the Developer screen, over stubs of Utils, SMoments and the page (tests: DevPageTests.cs) -->
     <!-- The two REAL Opus wrappers and their interfaces over the Concentus model of StubsOpus.cs (tests: OpusManagedTests.cs) -->
     <Compile Include="../../Spixi/VoIP/OpusDecoder.cs" /><Compile Include="../../Spixi/VoIP/OpusEncoder.cs" /><Compile Include="../../Spixi/VoIP/IAudioDecoder.cs" /><Compile Include="../../Spixi/VoIP/IAudioEncoder.cs" /><Compile Include="../../Spixi/VoIP/CodecTools.cs" />
+    <!-- revfix12 (P172): when a chat counts as read (the gate and the REAL page half over a model page), the cache copies of Delete account, the REAL VoiceClips over a stub recorder (tests: RevFix12Tests.cs, stubs: StubsRevFix12.cs) -->
+    <Compile Include="../../Spixi/Utils/SeenGate.cs" /><Compile Include="../../Spixi/Pages/Chat/SingleChatPage.Seen.cs" /><Compile Include="../../Spixi/Utils/WipeRest.cs" />
+    <Compile Include="../../Spixi/VoIP/VoiceClips.cs" /><Compile Include="../../Spixi/VoIP/IAudioRecorder.cs" /><Compile Include="../../Spixi/VoIP/IAudioPlayer.cs" />
     <Compile Include="../../Spixi-UnitTests/PresenceDisplayTests.cs" />
     <Compile Include="../../Spixi-UnitTests/SightingStoreTests.cs" />
     <Compile Include="../../Spixi-UnitTests/ImageSniffTests.cs" />

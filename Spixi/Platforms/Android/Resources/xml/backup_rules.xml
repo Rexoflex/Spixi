@@ -11,7 +11,7 @@
      transfer + restore scratch (tmp, tmp_zip, tmp_restore_prev — S15 #1297), the contact lists a restore kept
      (restore-previous — S20G #46 r1 A-2: one fixed parent; they stay on this device until delete account), block headers and the activity DB (headers / activity + testnet-*, Config.cs),
      the log and its rotation (Logging.cs rolls to ixian.0..ixian.4 at Config.maxLogCount = 5; .5 is a margin) plus the log
-     copies made for sharing (ixian.log.tmp, spixi.log.zip, spixi-log.txt), and localonly.json (H-14 #1245: the declined-
+     copies made for sharing (ixian.log.tmp, spixi.log.zip, spixi-log.txt, spixi-log.zip), and localonly.json (H-14 #1245: the declined-
      request addresses and the push trace salt).
      domain="root" app_webview = the WebView storage: chat drafts are plaintext spixi.* localStorage keys.
      KEPT (what a backup is for): wallet.ixi, Acc, the avatars (html/Avatars), peers.ixi.
@@ -43,6 +43,7 @@
     <exclude domain="file" path="Documents/Spixi/ixian.log.tmp" />
     <exclude domain="file" path="Documents/Spixi/spixi.log.zip" />
     <exclude domain="file" path="Documents/Spixi/spixi-log.txt" />
+    <exclude domain="file" path="Documents/Spixi/spixi-log.zip" />
     <exclude domain="file" path="Documents/Spixi/localonly.json" />
     <exclude domain="file" path="Documents/Spixi/localonly.json.tmp" />
     <exclude domain="root" path="app_webview" />

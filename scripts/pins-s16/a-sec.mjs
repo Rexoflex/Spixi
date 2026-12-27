@@ -92,7 +92,7 @@ export default async function (h) {
   const staging = body(SCP, 'public static bool isLockStaging()');
   const f2 = {
     found: ppl.length > 0 && refAt > 0 && staging.length > 0,
-    afterInPlace: ppl.indexOf('if (modalOverlayOp != null)') >= 0 && ppl.indexOf('if (modalOverlayOp != null)') < refAt,
+    afterInPlace: ppl.indexOf('if (lockCoverWaits() || modalOverlayOp != null)') >= 0 && ppl.indexOf('if (lockCoverWaits() || modalOverlayOp != null)') < refAt,
     beforeSupersede: refAt < ppl.indexOf('superseded = activePreload;') && refAt < ppl.indexOf('if (preloadPending || activePreload != null)'),
     insideLock: refAt > lockBody.s && refAt < lockBody.e,
     drops: /warmPending = false; warmClaimRequested = false;/.test(refBlock) && /Logging\.warn\("pushPageLoaded: lock staging - dropped " \+ target\.GetType\(\)\.Name\);/.test(refBlock)
@@ -121,7 +121,7 @@ export default async function (h) {
   /* ── F3 / F4: the mic and the clipboard ── */
   const CHAT = rd('Spixi/Pages/Chat/SingleChatPage.xaml.cs');
   const gate = body(CHAT, 'private string? mediaInputRefusal()');
-  const asIs = body(CHAT, 'private void pushVoiceRecAsItIs()');
+  const asIs = body(CHAT, 'internal void pushVoiceRecAsItIs()');
   const vrs = body(CHAT, 'private void onVoiceRecStart()');
   const vsd = body(CHAT, 'private void onVoiceSend()');
   const vRef = vrs.indexOf('string? why = mediaInputRefusal();');

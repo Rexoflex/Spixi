@@ -153,11 +153,11 @@ export default async function (h) {
   /* ★ S11 G3 (MINOR-8): Android — the MIME reaches the picker (main thread); the copy runs off the UI thread */
   const AF = stripCode(rd('Spixi/Platforms/Android/SFileOperations.cs'));
   const AM = stripCode(rd('Spixi/Platforms/Android/MainActivity.cs'));
-  r.androidSave = whole(bodyOf(AF, 'public static void saveFile(string filepath, string title, string mimeType = "application/octet-stream")'), `{ App.noteOwnIntentRoundTrip();
+  r.androidSave = whole(bodyOf(AF, 'public static void saveFile(string filepath, string title, string mimeType = "application/octet-stream", int code = MainActivity.SaveFileId)')   /* re-based (revfix10, P170): a backup is named by its request code; a photo as before */, `{ App.noteOwnIntentRoundTrip();
       var context = MainActivity.Instance; Intent saveIntent = new Intent(Intent.ActionCreateDocument); saveIntent.AddCategory(Intent.CategoryOpenable);
       saveIntent.SetType(string.IsNullOrEmpty(mimeType) ? "application/octet-stream" : mimeType); saveIntent.PutExtra(Intent.ExtraTitle, Path.GetFileName(filepath));
-      saveIntent.AddFlags(ActivityFlags.GrantWriteUriPermission); context.SaveFilePath = filepath;
-      try { context.StartActivityForResult(saveIntent, MainActivity.SaveFileId); } catch (Exception) { App.clearOwnIntentStamp(); throw; } }`)
+      saveIntent.AddFlags(ActivityFlags.GrantWriteUriPermission); if (code == MainActivity.SaveFileId) context.SaveFilePath = filepath;
+      try { context.StartActivityForResult(saveIntent, code); } catch (Exception) { App.clearOwnIntentStamp(); throw; } }`)
     && whole(bodyOf(AM, 'else if (requestCode == SaveFileId && resultCode == Result.Ok && intent != null)'), `{ Android.Net.Uri? uri = intent.Data;
       if (uri != null) { string filePath = SaveFilePath; _ = Task.Run(() => SaveFileToUri(uri, filePath)); } }`)
     && (AM.match(/SaveFileToUri\(/g) || []).length === 2;

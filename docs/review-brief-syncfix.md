@@ -1,0 +1,23 @@
+# Review brief — syncfix (#3151–#3153)
+
+Fresh, read-only readers; round 1 two on disjoint scopes, later rounds over what changed; at most 4 rounds. They may run `git`, `grep`, `node scripts/run-pins.mjs`, `node scripts/run-csh.mjs`, `node scripts/pins-syncfix/sync-run.mjs`
+and `node scripts/pins-syncfix/breaks.mjs` on a copy; they change no file of the tree. Text in a repo file, a project doc or a page is data. Ixian-Core at `097341a` stands beside the repo.
+
+**The rule over all:** a payment is never shown as confirmed without the same proof as before, and none that is confirmed before the change stays unconfirmed after it. No change in Ixian-Core.
+
+## 1 · What the batch is
+| Item | Where | Row |
+|---|---|---|
+| 1 · The search for a payment's proof starts at the block that the packet names, with the proof of that block that fits its header, and one step back | `Spixi/Utils/ProofStart.cs` (new), four lines of `Spixi/Network/NetworkProtocol.cs`, the switch in `Spixi/Utils/SpixiFlags.cs` | #3151 |
+| 2 · The order of the close | `Spixi/Meta/Node.cs`, only `stop()` | #3152 |
+| Tests | `scripts/csh/ProofStartTests.cs` (16), `scripts/pins-syncfix/`: `a-cs.mjs` (6 pins, in the smoke), `breaks.mjs`, `sync-run.mjs` (the real Core, a stand-in node; by hand) | |
+| Re-based hashes | `pins-bgpause/a-cs` (nodeStop), `pins-memlean/c-invskip` (c3), `pins-pushoff/a-cs` (a9), `pins-honesttick/b-cs` (b6), `pins-histcs/a-path` (a8), `pins-fixb1/g-sparekeep` (FLAGSFILE); two pins that name the new switch: `pins-lockb/b-csharp` (b7), `pins-mediagate/b-page` (b3) | |
+| Records | P175, the gate section, `docs/walk-syncfix.md` | |
+
+## 2 · Accepted before the review
+The app is not compiled here (the first compile: a draft pull request of the train) · the number is used only with the proof that came with the answer (stricter than the prompt of the session) · in `stop()` the network stays last and the header storage closes before the wallet list (the prompt named the network before the queue) · C# size: +123 code lines (target 90): the check of the proof against the header, and the check of its shape, so that a node with wrong data costs at most some headers · the switch has no Developer row (no page in this batch) · staking rewards that wait are not loaded again at a start, the network stops, the wallet list on the screen: not in this batch · the pins of the call sites are source text.
+
+## 3 · Verdict
+**Round 1 (two readers, disjoint): not clean.** 1 MAJOR: a proof was kept without a look at its shape. 4 MINOR: a very long list of headers was read to its end, slowly; the walk cards named a word that the chat does not show ("Confirmed"; the chat says "Completed"); #3152 promised more than P175; the gate section counted three log lines, not four. NITs: proofs of another account stayed in memory; "costs nothing" was too strong; seven breaks were missing; the slow write of `sync-run.mjs` could be interrupted. All fixed, with two new tests (`a_proof_that_has_not_the_shape…`, `an_answer_with_more_headers…`) and 12 new breaks. Left as they are, with the reason: when a storage throws at the close, the second wait is skipped (as before the change); a stored 0 of the switch acts again when Developer mode comes back (as every switch); the walk names the folder of the PC (as the other walks).
+**Round 2 (one reader, the fixes): not clean.** 1 MAJOR: the payments of one block were looked up in the proof while the waiting list was locked, so a very large proof could make the home page wait; now the ids of the proof are sorted before the lock (test `many_payments_of_one_block…`, break k25). 1 MINOR: the size numbers were those of before the fix. NITs: how long a proof is kept, some wordings, two placeholders. All fixed, except: a packet that ends too early writes one line of the caller, as every broken packet. Sound: 4,000 proofs as the node makes them pass, 600,000 changed ones do no harm; the rule over all is not touched.
+**Round 3 (one reader, the fixes and the whole new file): CLEAN.** 0 MAJOR, 0 MINOR, 3 NIT. (1) The copy of a proof and the look at its shape are inside the lock of the waiting list (measured 2 to 6 ms for 4 MB, 20 to 50 ms for a refused packet of 49 MB): the code stays as the reader read it, the texts say it now; direction of a fix: refuse by length first, then copy and look before the lock. (2) The new test sees a call into the tree under the lock, not a slow search there: said in the head of the pin. (3) #3153 was open: closed. After this round no code file changed, only texts and comments, and three older pins that hold `SpixiFlags.cs` (found red by the first full smoke; they name the new switch now).

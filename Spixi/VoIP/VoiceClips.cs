@@ -30,6 +30,7 @@ using Spixi;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -101,6 +102,7 @@ namespace SPIXI.VoIP
         private static List<byte[]>? flushPackets = null;
         private static readonly Dictionary<string, List<byte[]>> kept = new Dictionary<string, List<byte[]>>(StringComparer.Ordinal);
         private static readonly List<string> keptOrder = new List<string>();
+        private static readonly Dictionary<List<byte[]>, string> ending = new Dictionary<List<byte[]>, string>();   // clips whose recorder is stopping, to be kept under this key; one that forget() took out is not kept
 
         // ---- playback (under gate) ----
         private static IVoiceHost? playHost = null;
@@ -316,6 +318,28 @@ namespace SPIXI.VoIP
             return packets != null && packets.Count > 0 ? packets : null;
         }
 
+        /** The chat with `key` is removed, or (null) all of them: its kept clip goes, and a recording that runs or is stopping ends without one. */
+        public static void forget(string? key)
+        {
+            bool live;
+            IVoiceHost? h;
+            lock (gate)
+            {
+                live = recorder != null && (key == null || string.Equals(recKey, key, StringComparison.Ordinal));
+                h = recHost;
+            }
+            if (live)
+            {
+                endRecording(false, "forget", false);
+                if (h != null && h.voiceHostAlive) h.pushVoiceRec("idle", 0);
+            }
+            lock (gate)
+            {
+                foreach (KeyValuePair<List<byte[]>, string> clip in ending.Where(x => key == null || x.Value == key).ToList()) ending.Remove(clip.Key);
+                foreach (string chat in keptOrder.Where(x => key == null || x == key).ToList()) removeKeptLocked(chat);
+            }
+        }
+
         /** A send that failed: the clip goes back to the chat's bar (kept). */
         public static void keepAgain(string? key, List<byte[]>? packets)
         {
@@ -524,6 +548,7 @@ namespace SPIXI.VoIP
                 t = recTimer;
                 flushGen = recGen;          // #46 r1 A M6: the stop's flush still lands in THIS clip
                 flushPackets = packets;
+                if (keep && key != null && packets != null) ending[packets] = key;
                 clearRecordingLocked();
                 recGen++;
             }
@@ -549,14 +574,17 @@ namespace SPIXI.VoIP
                 return packets;
             }
             int ms = packets != null ? packets.Count * VoiceCodec.FrameMs : 0;
-            if (key != null && packets != null && packets.Count > 0)
+            bool stays = false;
+            if (key != null && packets != null)
             {
                 lock (gate)
                 {
-                    putKeptLocked(key, packets);
+                    stays = ending.Remove(packets) && packets.Count > 0;   // false: forget() came while the recorder stopped
+                    if (stays) putKeptLocked(key, packets);
                 }
-                Logging.info("Voice: recording stopped and kept (" + why + ")");
             }
+            if (stays) Logging.info("Voice: recording stopped and kept (" + why + ")");
+            else ms = 0;
             if (push && h != null && h.voiceHostAlive)
             {
                 h.pushVoiceRec(ms > 0 ? "stopped" : "idle", ms);

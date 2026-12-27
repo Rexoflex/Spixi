@@ -10,6 +10,8 @@
 `initialize()` and `Spixi/Platforms/iOS/SPushService.cs` (the permission continuation): the start rule `optInAtStart` calls the
 existing `applyPushProviderPreference()` · `Spixi/Utils/SpixiFlags.cs` (`PushRowFlags`; the absent value of the Developer row).
 
+**Since pushfreeze (P171):** on Android the start rule and the switch run on the push worker, in the same order; the rule itself is unchanged.
+
 **DECISIONS:** #2463, #2464 (this item) · ruling 2405 (Damir 2026-12-13: the switch is out of the release version; quoted in
 the session prompt, not in the repo) and the main chat's proposals (a)–(e) that Damir's "Ready" confirmed · #708 (P2, the
 push provider switch: its row leaves the release build) · #2431–#2439 (P144, pushoff: its code stays, unreachable while

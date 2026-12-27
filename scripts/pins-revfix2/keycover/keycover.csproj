@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- by hand: node scripts/pins-revfix2/keycover-run.mjs (it builds one arm at a time into a temp folder) -->
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework><OutputType>Exe</OutputType><Nullable>enable</Nullable><EnableDefaultCompileItems>false</EnableDefaultCompileItems><DefineConstants>$(DefineConstants);$(Plat)</DefineConstants><SpixiUtils Condition="'$(SpixiUtils)' == ''">../../../Spixi/Utils</SpixiUtils></PropertyGroup>
+  <ItemGroup><Compile Include="Fakes.cs" /><Compile Include="Program.cs" /><Compile Include="$(SpixiUtils)/SpixiContentPage.KeyCover.cs" /><Compile Include="$(SpixiUtils)/LockGuardRules.cs" /></ItemGroup>
+</Project>

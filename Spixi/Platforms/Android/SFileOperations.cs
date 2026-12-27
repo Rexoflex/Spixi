@@ -22,7 +22,7 @@ namespace Spixi
     {
 
         /// <summary>★ H-13 r1 (#1245): true = Share or Save was chosen, false = the action sheet was cancelled.</summary>
-        public static async Task<bool> share(string filepath, string title)
+        public static async Task<bool> share(string filepath, string title, Action? saveInstead = null)
         {
             var action = await Microsoft.Maui.Controls.Application.Current!.MainPage!.DisplayActionSheet(
                             SpixiLocalization._SL("global-share-choose"),
@@ -38,10 +38,35 @@ namespace Spixi
             }
             else if(action != null && action.Equals(SpixiLocalization._SL("global-share-savefile")))
             {
-                saveFile(filepath, title);
+                if (saveInstead != null) saveInstead();
+                else saveFile(filepath, title);
                 return true;
             }
             return false;
+        }
+
+        /** The same sheet for a backup; ends when the picker is closed AND the copy is done. Share: the other app reports nothing. */
+        public static async Task<string> shareBackup(string filepath, string title)
+        {
+            Task<string>? saving = null;
+            bool chosen = await share(filepath, title, () => saving = saveBackup(filepath, title));
+            return saving != null ? await saving : chosen ? SPIXI.BackupSaveRules.Unknown : SPIXI.S11MediaRules.SaveCancel;
+        }
+
+        private static async Task<string> saveBackup(string filepath, string title)
+        {
+            bool wallet = Path.GetFileName(filepath) == SPIXI.Meta.Config.walletFile;
+            int code = SPIXI.BackupSaveRules.begin(wallet ? null : System.IO.File.ReadAllBytes(filepath), out SPIXI.BackupSaveRules.Save save);
+            try
+            {
+                saveFile(filepath, title, code: code);
+            }
+            catch (Exception)
+            {
+                SPIXI.BackupSaveRules.take(code);
+                throw;
+            }
+            return await save.end.Task;
         }
 
         public static void shareFile(string filepath, string title)
@@ -224,7 +249,7 @@ namespace Spixi
         /// <summary>★ S11 G3 (#1263 MINOR-8): `mimeType` names the document type for the system "Save as" picker (the
         /// viewer's Save passes the photo's image MIME, S11MediaRules.imageMimeOf); every other caller keeps
         /// application/octet-stream. Main thread (the picker); MainActivity copies the bytes off the UI thread.</summary>
-        public static void saveFile(string filepath, string title, string mimeType = "application/octet-stream")
+        public static void saveFile(string filepath, string title, string mimeType = "application/octet-stream", int code = MainActivity.SaveFileId)
         {
             // #334 AND-21: own save-as round-trip — no resume lock on return.
             App.noteOwnIntentRoundTrip();
@@ -235,10 +260,10 @@ namespace Spixi
             saveIntent.PutExtra(Intent.ExtraTitle, Path.GetFileName(filepath));
             saveIntent.AddFlags(ActivityFlags.GrantWriteUriPermission);
 
-            context.SaveFilePath = filepath;
+            if (code == MainActivity.SaveFileId) context.SaveFilePath = filepath;   // a backup is named by its code
             try
             {
-                context.StartActivityForResult(saveIntent, MainActivity.SaveFileId);
+                context.StartActivityForResult(saveIntent, code);
             }
             catch (Exception)
             {

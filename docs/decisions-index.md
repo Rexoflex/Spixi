@@ -1192,6 +1192,20 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #2849 🟡 | The gate line of the first start with an empty page store stays OPEN: the walk marks stand on Damir's word only. |
 | #2850 | The review. |
 
+### The danger texts in all 14 languages (`revfix1`, 2026-12-24, #2876–#2878, L441, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #2876 🟡 | Delete account names the wallet in it, id, lt, cn, ja too; the English changed in #545 and five drafts did not. 31 danger keys have no draft in the same five languages (listed). |
+| #2877 🟡 | 588 danger texts read per language, 40 wrong ones corrected, 35 listed ("ban" = "block" in es, fr, ja, sr, and in id, lt, sl); `pins-revfix1` d4 goes red when the English of Delete account changes. |
+| #2878 🟡 | The review of `revfix1`. |
+
+### The text batch (`texts1`, 2026-12-25, #2921–#2923, L446, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #2921 🟡 | 385 corrected or new texts in 13 languages, each by one writer and one fresh reader; `pins-texts1`; `README.md` says how to send a correction. |
+| #2922 🟡 | "Ban" has its own word in es, fr, ja, sr, id, lt, sl, never the word for "block". |
+| #2923 🟡 | Open: 40 texts that need `NO_REUSE` in `build-locales.mjs`; fourteen more keys in English in it, id, lt, cn, ja; the review. |
+
 ### Agent chats, batch 1 (`ag1`, 2026-12-24 and 25, #2901–#2911, L444–L445, packet P161) — in force at the merge
 | Row | Text |
 |---|---|
@@ -1219,3 +1233,76 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #2987 🟡 | What is not in the batch; what the list, a quote and the search show. |
 | #2988 ⛔ | The formatting stopped at review round 4 (superseded by #2989). |
 | #2989 🟡 | A line with a web address is read as in a normal chat: its links, marks and code; the frame stays. |
+
+### Review fix 4 (`revfix4`, 2026-12-26, #3051–#3054, L457, no packet) — in force at the merge
+| Row | Text |
+|---|---|
+| #3051 🟡 | The app's notice needs its own row; an update of a row that is not there draws nothing (one exception in an agent chat); one payment, one card: which request may stand for which payment (`txView`). |
+| #3052 🟡 | A sent text is held until the app answers; `ixian:cdping` decides that a send was refused, so it may not be removed; `clearInput` empties nothing. |
+| #3053 🟡 | At most 200 format marks in a text of more than 4,096 characters. |
+| #3054 🟡 | No address for a nickname in the payment sheet; the rename back; "New payment message"; the review. |
+
+### Review fix 2 (`revfix2`, 2026-12-25, #2886–#2889, L442–L443, packet P160) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #2886 | The proof: both findings in the app lock hold from the source; the Windows device check is the card W-LOCK-OLD. |
+| #2887 | The in-place lock takes the keyboard; the pages under it take no key; the focus goes back at the close (beside #230). |
+| #2888 | A lock that was not shown is tried again (5 times, 1 s apart); the cover stays while the app counts as locked (beside #438, #507). |
+| #2889 | The review. |
+
+### Mini app bridge (`revfix7`, 2026-12-26, #3031–#3033, L455, packet P167) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3031 | How each platform names the main page of a mini app. |
+| #3032 | The mini app bridge listens to the main page only; local files load as before; our own pages are never refused. |
+| #3033 | The review. |
+
+### Review fix 3 (`revfix3`, 2026-12-26, #3041–#3044, L456, packet P168) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3041 | The proof: the three findings hold, by a run of the real pages and the real Ixian-Core on the tree before the batch. |
+| #3042 | Create and Restore over an account that is not opened ask first and put its files aside, all or nothing (beside #1297, #1303). |
+| #3043 | A password change is confirmed from the file on the disk; a backup that failed says so; the contacts folder is made on the one way to Home. |
+| #3044 | The review. |
+
+### Review fix 10 (`revfix10`, 2026-12-26, #3081–#3084, L458, packet P170) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3081 | The proof: a failed save could store a date, a new account showed the old one's date; the button says "Backed up" at each tap. |
+| #3082 | The date of a backup is stored only for a file that the app saw written, or after a yes (beside #1245 H-13). |
+| #3083 | A new account has no date; iPhone and Mac leave the names of the Android list out of the system backup (beside #912, #1281); Android 7 is the lowest version. |
+| #3084 | The review. |
+
+### Push freeze (`pushfreeze`, 2026-12-26 / 27, #3091–#3097, L459, packet P171) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3091 | The proof: Android waited for the push SDK on the main thread and under the node's start lock as long as the line gave no answer. |
+| #3092 | Every call into the push SDK of Android runs on one worker thread; the handlers and `ConsentRequired` stay in the Application (beside #493). |
+| #3093 | "Send log" = one zip with every part. Its first half (OneSignal .NET 6.2.5) is superseded by #3095. |
+| #3094 | The review. |
+| #3095 | The push package stays OneSignal .NET 6.1.9; a newer one only by a new ruling (ruling 3105). |
+| #3096 | The proof for the old package: the worker alone frees the main thread; a see-through screen of the SDK can still cover the app on a dead line (🟡 a question). |
+| #3097 | The review of the second push. |
+
+### Small privacy points (`revfix12`, 2026-12-27, #3121–#3124, L460, packet P172) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3121 | A chat counts as read when it was on the screen, with the app in front and no lock (beside #1166 B2, #619, #225). |
+| #3122 | What goes with a chat, a contact or the account: prepared photos, kept recordings, the lists in memory, two cache folders of Android. |
+| #3123 | Five small ones: log lines, the cover of a paused app, names in native questions, the camera of the iPhone, the size of a picture. |
+| #3124 | The review. |
+
+### Slow sync (`syncfix`, 2026-12-27, #3151–#3153, L463, packet P175) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3151 | The search for a payment's proof starts at the block that the packet names, only with the proof of that block that fits its header, with one step back; switch `flagProofStart`. |
+| #3152 | `Node.stop()`: the packets end, then the headers close, then the wallet list; the network last. |
+| #3153 | The review. |
+
+### Merge train 8 (`train8`, 2026-12-27, #3161–#3164, L464, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3161 | Ten review fixes in `work/train8`: the order, the heads, the numbers. |
+| #3162 | The joins: `SpixiFlags.cs`, `lt-lt.txt`, the re-based pin values; what is done two ways is listed, not rewritten. |
+| #3163 | One walk: 22 cards in eight parts; no check dropped; two batches' steps are private. |
+| #3164 | The review, and the rulings 2861, 2872 (4), 3105, 3108. |

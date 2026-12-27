@@ -19,7 +19,7 @@ import { norm, sha, count, failing, body, withoutMac, csTexts, switchFacts } fro
 const MAC_F = 'Spixi/Platforms/MacCatalyst/SFileOperations.cs', DEV_F = 'Spixi/Pages/Dev/DevPage.xaml.cs', STORE_F = 'Spixi/Meta/WalletPassStore.cs';
 const RULES_F = 'Spixi/Utils/S16PassRules.cs', HOME_F = 'Spixi/Pages/Home/HomePage.xaml.cs', SET_F = 'Spixi/Pages/Settings/SettingsPage.xaml.cs';
 /* SHA-256 of the base 1e55b66d, comments stripped, white space folded */
-const BASE_WAIT = 'f0443a2716eccd7c5910006d142e1c3fccded0b9e9df2aba9dbe88c6bef3b7fb', BASE_SENDLOG = 'c93b993cca7486a208621438a2f602afb9b89d48fd96792c424b2b4199ccc92a';
+const BASE_WAIT = 'f0443a2716eccd7c5910006d142e1c3fccded0b9e9df2aba9dbe88c6bef3b7fb', BASE_SENDLOG = 'd7a27a21c707f7ef1f9ea4e6da4f8f851e0676fab4aa5a4a743c2a039bce932c';   // BASE_SENDLOG re-based (pushfreeze, P171): the zip of LogParts instead of the copy of one file, one at a time; the share calls are the base calls   /* re-based by revfix12 (P172) after `git diff 03c70198`: one log line of onSendLog holds a type */
 const ADDR = 'IxianHandler.getWalletStorage().getPrimaryAddress().ToString()';
 const BASE_SHARE = '{ Share.RequestAsync(new ShareTextRequest { Text = ' + ADDR + ', }); }';
 const TEST = 'if (!SPIXI.MacShareFlags.NoItemsHandler) ';
@@ -53,8 +53,8 @@ export default async function (h) {
   row('a3 fence', 'flagMacShareNoItems: one key, and no reader of MacShareFlags outside Mac code', switchFacts(texts, 'MacShareFlags', 'flagMacShareNoItems'));
   row('a4 calls', 'the Mac leg of each site word for word; Send log after the dev-mode test and the copy; shareText whole, two callers', {
     sendLog: legOf(send) === LOG_LEG,
-    sendLogOrder: send.indexOf('devLogExportAllowed(') > 0 && send.indexOf('devLogExportAllowed(') < send.indexOf('File.Copy(srcLogPath, shareLogPath, true);')
-      && send.indexOf('File.Copy(srcLogPath, shareLogPath, true);') < send.indexOf('SFileOperations.share('),
+    sendLogOrder: send.indexOf('devLogExportAllowed(') > 0 && send.indexOf('devLogExportAllowed(') < send.indexOf('LogParts.zip(Config.spixiUserFolder,')
+      && send.indexOf('LogParts.zip(Config.spixiUserFolder,') < send.indexOf('SFileOperations.share('),
     home: legOf(shares[0]) === ADDR_LEG,
     settings: legOf(shares[1]) === ADDR_LEG,
     shareText: norm(body(MAC, 'public static Task shareText(string text) => Microsoft.Maui.ApplicationModel.MainThread.InvokeOnMainThreadAsync(async () =>')) === SHARE_TEXT,

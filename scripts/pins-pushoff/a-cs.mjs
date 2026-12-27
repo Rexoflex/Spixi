@@ -9,7 +9,7 @@
  * change of white space in a literal of a held text (in practice log text) does not change its hash; a10 holds the counted log
  * statements exactly. A block is found by brace matching from the `{` that follows its anchor; when anything but white space stands
  * between the anchor and that `{` (an expression body `=> …`), the extract is empty and its keys fail.
- *   a11 held texts — (heldApply) the body of `public static void applyPushProviderPreference()`; (heldUnsub) the text from
+ *   a11 held texts, each less its one step to the worker (`if (push.toWorker(…)) return;`, held by pins-pushfreeze/a-cs) — (heldApply) the body of `public static void applyPushProviderPreference()`; (heldUnsub) the text from
  *                    `private static readonly object unsubSync` to the end of the body of `private static void
  *                    sendUnsubscribeIfOwed(bool auto)` (the fields of the unsubscribe and the whole method); (heldInit) the body of
  *                    `public static void initialize()`; (heldRegister) the body of `public static void registerEarly()`. The anchors,
@@ -22,12 +22,12 @@
  *                    out; P = Spixi/Platforms/<platform>/SPushService.cs):
  *                    consentCount /Consent(Given|Required)/ {P Android: 4}; unsubCount `pushUnsubDone` {SNotificationPrefs.cs: 1,
  *                    P Android: 3}; keyCount `KEY_PUSH_UNSUB_DONE` {SNotificationPrefs.cs: 3}; sendCount `sendUnsubscribeIfOwed`
- *                    {P Android: 6}; hostCount /onesignal\s*\.\s*com|"onesignal\.|onesignal\."/i {PushUnsubRules.cs: 1}; lowerHost
+ *                    {P Android: 7}; hostCount /onesignal\s*\.\s*com|"onesignal\.|onesignal\."/i {PushUnsubRules.cs: 1}; lowerHost
  *                    the case-sensitive lower-case text `onesignal` {PushUnsubRules.cs: 1} (the API class is `OneSignal`, the config
  *                    field `oneSignalAppId`); urlCount /PushUnsubRules\s*\.\s*url\b/ {P Android: 1}; bodyCount
  *                    /PushUnsubRules\s*\.\s*body\b/ {P Android: 1}; optInCount /\bOptIn\b/ {P Android: 1, P iOS: 1}; optOutCount
  *                    /\bOptOut\b/ {P Android: 1, P iOS: 1}; applyCount /\bapplyPushProviderPreference\b/ {SettingsPage.xaml.cs: 1,
- *                    P Android: 3, P MacCatalyst: 1, P Windows: 1, P iOS: 3 (re-based by fixb7: the start rule)}; pushSubCount the word /\bPushSubscription\b/
+ *                    P Android: 4, P MacCatalyst: 1, P Windows: 1, P iOS: 3 (re-based by fixb7: the start rule, and by pushfreeze: the step to the worker)}; pushSubCount the word /\bPushSubscription\b/
  *                    {P Android: 4, P iOS: 4}; providerWrites /\bpushProviderEnabled\s*=(?!=)/ {SettingsPage.xaml.cs: 1}.
  *                    In P Android only: httpClientCount /\bHttpClient\s*\(/ 1 and /\bHttpClient\b/ 3; syncSend no /\bSend\s*\(/;
  *                    httpMethodCount `HttpMethod` 1; asyncCalls the /\b\w+Async\b/ tokens are exactly RequestPermissionAsync,
@@ -103,8 +103,8 @@ import { readdirSync as readDir } from 'node:fs';
 
 const BASE = {
   'Spixi/Platforms/iOS/SPushService.cs': 'adead82b067de28eff56f9f1218dc5703a09aa521cf025751a08e397f958631c',   // re-based: the start rule of the OneSignal row switch (fixb7, ruling 2405 (d)); rule unchanged
-  'Spixi/Pages/Settings/SettingsPage.xaml.cs': 'fa35cee9fc547e325cdbb07a3fc048e85da0509209d0d73a076c08e6e6f013b3',   // re-based by macfix2: only the `ixian:share` branch got a Mac leg (pins-macshare/a-share), rule unchanged; before it re-based: the cap, the seed and the verb under PushRowRules (fixb7, ruling 2405); rule unchanged
-  'Spixi/Meta/Node.cs': '9e8c5afbbb50a177f4584eaa83d18b503a722c853273f7471a5d3b006f33c05f',
+  'Spixi/Pages/Settings/SettingsPage.xaml.cs': 'f265edb15e335d99fc2236844fcc024c940f19e57a0fcc0bada68613309f6782',   // re-based by revfix3 after `git diff 961ab2d4`: the changepass branch reads the result of the one confirmed change, and the wipe's list has the side file (pins-revfix3 r5, r10), rule unchanged; before it:  re-based by macfix2: only the `ixian:share` branch got a Mac leg (pins-macshare/a-share), rule unchanged; before it re-based: the cap, the seed and the verb under PushRowRules (fixb7, ruling 2405); rule unchanged   /* re-based by revfix12 (P172) after `git diff 03c70198`: the wipe lines log a type, the memory and cache steps of SettingsPage.Forget.cs, the voice bar of an open chat; was f23a5bcf9588… */
+  'Spixi/Meta/Node.cs': '22bb438d5c2e28019d6f5e632e46611a22d68251fef87cf274b4249d72aecc84',   // re-based by train8 to the joined file: syncfix (P175: the order inside stop()), revfix3 (one condition of generateWallet: never over a wallet file that is there) and revfix4 (#3054: one line of notificationTextForType, the key and the words for sentFunds)
 };
 
 /* the held texts (a11): made once from the tree after review round 2 of the batch's C#; re-base by reading the diff */
@@ -225,7 +225,7 @@ export default async function (h) {
     const sites = ALL.flatMap((f) => [...rd(f).matchAll(/\bpushUnsubDone\s*=\s*([^;]*);/g)].map((m) => f + ':' + m[1].trim()));
     const DONE = 'if (step == SPIXI.PushUnsubStep.Done) SPIXI.Meta.SNotificationPrefs.pushUnsubDone = true;';
     const STEP = 'step = SPIXI.PushUnsubRules.atAnswer(status, SPIXI.Meta.SNotificationPrefs.pushProviderEnabled, switchUses != uses);';
-    const TOP = '{ bool enabled = SPIXI.Meta.SNotificationPrefs.pushProviderEnabled; lock (unsubSync) { switchUses++; SPIXI.Meta.SNotificationPrefs.pushUnsubDone = false; } try {';
+    const TOP = '{ if (push.toWorker("provider switch", applyPushProviderPreference)) return; bool enabled = SPIXI.Meta.SNotificationPrefs.pushProviderEnabled; lock (unsubSync) { switchUses++; SPIXI.Meta.SNotificationPrefs.pushUnsubDone = false; } try {';
     const lockC = body(cont, 'lock (unsubSync)');
     const a3 = {
       twoWrites: sites.length === 2 && sites.every((s) => s.startsWith(P_AND + ':')),
@@ -338,19 +338,21 @@ export default async function (h) {
   {
     const unsubS = span(AND, METH_SIG), from = AND.indexOf(UNSUB_FROM);
     const unsubText = unsubS && from >= 0 && from < unsubS[0] ? AND.slice(from, unsubS[1]) : '';
-    const held = (t) => (t ? sha(nz(t)) : '<empty>');
+    /* pushfreeze (P171): each of the four begins its SDK part with ONE step to the worker; the text without that step is the held text of before */
+    const step = (name, call) => 'if (push.toWorker("' + name + '", ' + call + ')) return; ';
+    const held = (t, s) => (t && count(nz(t), s) === 1 ? sha(nz(t).replace(s, '')) : '<empty>');
     const per = (re) => Object.fromEntries(ALL.map((f) => [f, (rd(f).match(re) || []).length]).filter(([, n]) => n > 0));
     const is = (o, want) => JSON.stringify(o) === JSON.stringify(want);
     const hostRe = /onesignal\s*\.\s*com|"onesignal\.|onesignal\."/gi;
     const a11 = {
-      heldApply: held(apply) === HELD.apply,
-      heldUnsub: held(unsubText) === HELD.unsub,
-      heldInit: held(init) === HELD.init,
-      heldRegister: held(body(AND, 'public static void registerEarly()')) === HELD.register,
+      heldApply: held(apply, step('provider switch', 'applyPushProviderPreference')) === HELD.apply,
+      heldUnsub: held(unsubText, step('unsubscribe', '() => sendUnsubscribeIfOwed(auto)')) === HELD.unsub,
+      heldInit: held(init, step('consent and permission', 'initialize')) === HELD.init,
+      heldRegister: held(body(AND, 'public static void registerEarly()'), step('start', 'registerEarly')) === HELD.register,
       consentCount: is(per(/Consent(Given|Required)/g), { [P_AND]: 4 }),
       unsubCount: is(per(/pushUnsubDone/g), { [P_NP]: 1, [P_AND]: 3 }),
       keyCount: is(per(/KEY_PUSH_UNSUB_DONE/g), { [P_NP]: 3 }),
-      sendCount: is(per(/sendUnsubscribeIfOwed/g), { [P_AND]: 6 }),
+      sendCount: is(per(/sendUnsubscribeIfOwed/g), { [P_AND]: 7 }),
       hostCount: is(per(hostRe), { [P_RU]: 1 }),
       httpClientCount: (AND.match(/\bHttpClient\s*\(/g) || []).length === 1 && (AND.match(/\bHttpClient\b/g) || []).length === 3,
       syncSend: !/\bSend\s*\(/.test(AND),
@@ -360,7 +362,7 @@ export default async function (h) {
       bodyCount: is(per(/PushUnsubRules\s*\.\s*body\b/g), { [P_AND]: 1 }),
       optInCount: is(per(/\bOptIn\b/g), { [P_AND]: 1, [P_IOS]: 1 }),
       optOutCount: is(per(/\bOptOut\b/g), { [P_AND]: 1, [P_IOS]: 1 }),
-      applyCount: is(per(/\bapplyPushProviderPreference\b/g), { 'Spixi/Pages/Settings/SettingsPage.xaml.cs': 1, [P_AND]: 3,   // re-based: + the start rule call on each push platform (fixb7, ruling 2405 (d))
+      applyCount: is(per(/\bapplyPushProviderPreference\b/g), { 'Spixi/Pages/Settings/SettingsPage.xaml.cs': 1, [P_AND]: 4,   // re-based: + the step to the worker (pushfreeze); + the start rule call on each push platform (fixb7, ruling 2405 (d))
         'Spixi/Platforms/MacCatalyst/SPushService.cs': 1, 'Spixi/Platforms/Windows/SPushService.cs': 1, [P_IOS]: 3 }),
       pushSubCount: is(per(/\bPushSubscription\b/g), { [P_AND]: 4, [P_IOS]: 4 }),
       providerWrites: is(per(/\bpushProviderEnabled\s*=(?!=)/g), { 'Spixi/Pages/Settings/SettingsPage.xaml.cs': 1 }),
@@ -377,7 +379,7 @@ export default async function (h) {
   /* a9 the files this batch must not touch */
   {
     const a9 = Object.fromEntries(Object.entries(BASE).map(([f, v]) => [f, sha(raw(f)) === v]));
-    row('a9', 'the iOS SPushService.cs, SettingsPage.xaml.cs and Node.cs are byte-equal to the held bytes (Node.cs: the base 279e4c0b; the iOS file and SettingsPage.xaml.cs: re-based by fixb7, SettingsPage.xaml.cs again by macfix2) (SHA-256)', a9);
+    row('a9', 'the iOS SPushService.cs, SettingsPage.xaml.cs and Node.cs are byte-equal to the held bytes (Node.cs: the base 279e4c0b, re-based by revfix3, revfix4 and syncfix; the iOS file and SettingsPage.xaml.cs: re-based by fixb7, SettingsPage.xaml.cs again by macfix2, revfix3 and revfix12) (SHA-256)', a9);
   }
 
   /* a10 the words the walk's proof script counts */

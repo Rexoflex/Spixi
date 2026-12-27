@@ -29,6 +29,7 @@
         <exclude domain="file" path="Documents/Spixi/ixian.log.tmp" />
         <exclude domain="file" path="Documents/Spixi/spixi.log.zip" />
         <exclude domain="file" path="Documents/Spixi/spixi-log.txt" />
+        <exclude domain="file" path="Documents/Spixi/spixi-log.zip" />
         <exclude domain="file" path="Documents/Spixi/localonly.json" />
         <exclude domain="file" path="Documents/Spixi/localonly.json.tmp" />
         <exclude domain="root" path="app_webview" />
@@ -58,6 +59,7 @@
         <exclude domain="file" path="Documents/Spixi/ixian.log.tmp" />
         <exclude domain="file" path="Documents/Spixi/spixi.log.zip" />
         <exclude domain="file" path="Documents/Spixi/spixi-log.txt" />
+        <exclude domain="file" path="Documents/Spixi/spixi-log.zip" />
         <exclude domain="file" path="Documents/Spixi/localonly.json" />
         <exclude domain="file" path="Documents/Spixi/localonly.json.tmp" />
         <exclude domain="root" path="app_webview" />

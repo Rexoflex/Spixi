@@ -81,7 +81,8 @@ export default async function (h) {
   // ★ S15 (#1297): the restore's park folder for stale targets (RestoreMoves) — transient account files, never backed up
   const restoreStash = (stripCode(rd('Spixi/Pages/Launch/LaunchPage.xaml.cs')).match(/internal const string RestoreStashFolder = "(\w+)";/) || [])[1];
   const logCopies = [...new Set(['Spixi/Pages/Home/HomePage.xaml.cs', 'Spixi/Pages/Dev/DevPage.xaml.cs']
-    .flatMap((f) => [...stripCode(rd(f)).matchAll(/Path\.Combine\(Config\.spixiUserFolder, "([^"]+\.(?:tmp|zip|txt))"\)/g)].map((m) => m[1])))];
+    .flatMap((f) => [...stripCode(rd(f)).matchAll(/Path\.Combine\(Config\.spixiUserFolder, "([^"]+\.(?:tmp|zip|txt))"\)/g)].map((m) => m[1]))
+    .concat([...stripCode(rd('Spixi/Utils/LogParts.cs')).matchAll(/public const string (?:ZipName|OldCopy) = "([^"]+)";/g)].map((m) => m[1])))];   // re-based (pushfreeze, P171): the zip of Send log and the copy that it removes
 
   // Replay Logging.cs's roll (sort → delete while ≥ max → shift to .1..n → current to .0) and collect every name it makes.
   const rollNames = new Set([logName]);

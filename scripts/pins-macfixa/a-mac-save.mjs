@@ -21,9 +21,9 @@
  *                  the auth answer, the Photos completion, the failure alert's OK, the share menu's completion handler, and show()'s
  *                  poll for every step but the panel; the panel ends only by its delegate: a refused panel sets nothing, fail closed); saveChoice awaits each step inside ONE try with a catch, so its Task ends only after the choice; the one
  *                  delay is show()'s poll of the presentation (no timer frees a step while its controller is presented).
- *   a6 callers   — the bodies of BackupPage shareBackup / waitForAppleShareSheet / appleShareSheetOpen are their base bodies
+ *   a6 callers   — BackupPage calls the platform's shareBackup (revfix10, P170); waitForAppleShareSheet / appleShareSheetOpen are their base bodies
  *                  (SHA-256); SingleChatPage keeps `_ = SFileOperations.share(path, name);` once, after `path =
- *                  SharedItems.localPathOf(fm);`; HomePage keeps its log-zip line once; 6 `SFileOperations.share(` calls in Spixi/** (macfix2 re-base: + Send log on the Mac, pins-macshare/a-share a4);
+ *                  SharedItems.localPathOf(fm);`; HomePage keeps its log-zip line once; 3 `SFileOperations.share(` calls in Spixi/** (the chat Save, Send log, the log export);
  *                  the Mac file has no `ixian:`, executeUiCommand or sendUiCommand (no WebView value reaches it).
  *   a7 lines     — the Mac file logs exactly two lines (the type-only catch and MacSaveRules.logLine); every string it shows is
  *                  `SL("<key>", "<English>")`; the old keys exist in every C# table; each NEW key is in all 14 tables or in none.
@@ -54,7 +54,6 @@ export const HOME_F = 'Spixi/Pages/Home/HomePage.xaml.cs';
 /* SHA-256 at the base ae7b8303 (git show ae7b8303:<file>; stripCode; whitespace collapsed) */
 export const BASE = {
   share: 'da2466d1f5ca5d6c34651eb8a8d61ca61f3ed299feec58f28f2f8a7948eead13',
-  shareBackup: 'a515bb32efdb53e2ba4003ff53ae688cbb096948b25c6060618ed3eff2fa3986',
   waitSheet: '116b56c90d433d37202a0a7e051cdd7f41f6ef5107cef53f2efe78f37d1e02bb',
   sheetOpen: '59d26cd011cf4641ab6d3349fda74182882fa8a003d49a29cc5e1f60b017a791',
 };
@@ -92,7 +91,7 @@ export default async function (h) {
   const MAC = rd(MAC_F);
   const share = bodyOf(MAC, 'public static Task share(string filepath, string title)');
   const menu = bodyOf(MAC, 'static Task shareMenu(string filepath, string title)');
-  const choice = bodyOf(MAC, 'static async Task saveChoice(string filepath, string title)');
+  const choice = bodyOf(MAC, 'static async Task<string> saveChoice(string filepath, string title)');   // re-based (revfix10, P170): the choice returns its answer for a backup
   const copy = bodyOf(MAC, 'static async Task<string> saveCopy(UIViewController host, string filepath)');
   const photos = bodyOf(MAC, 'static async Task<string> addToPhotos(UIViewController host, string filepath)');
   const shareWait = bodyOf(MAC, 'static Task<string> shareAndWait(UIViewController host, string filepath, string title, string name)');
@@ -110,7 +109,7 @@ export default async function (h) {
   const texts = csFiles.map((f) => [f, rd(f)]);
   const sum = (re) => texts.reduce((n, [, t]) => n + count(t, re), 0);
   const a2 = {
-    signature: count(MAC, 'public static Task share(string filepath, string title)') === 1 && count(MAC, /\bshare\s*\(/g) === 1,
+    signature: count(MAC, 'public static Task share(string filepath, string title)') === 1 && count(MAC, /\bshare\s*\(/g) === 2,   // re-based (revfix10, P170): + the call in shareBackup
     body: norm(share) === SWITCH_BODY,
     readOnce: sum(/\bMacfixaFlags\.MacSaveToFolder\b/g) === 1 && count(share, 'MacfixaFlags.MacSaveToFolder') === 1,
     menuCalledOnce: count(MAC, /\bshareMenu\s*\(/g) === 2,
@@ -175,18 +174,18 @@ export default async function (h) {
   const BK = rd(BACKUP_F), CH = rd(CHAT_F), HM = rd(HOME_F);
   const nch = norm(CH);
   const a6 = {
-    shareBackup: sha(bodyOf(BK, 'private static async Task<bool?> shareBackup(string path, string title)')) === BASE.shareBackup,
+    shareBackup: count(BK, 'await SFileOperations.shareBackup(') === 2 && !/#if WINDOWS|#elif ANDROID/.test(BK),   // re-based (revfix10, P170): each platform has its own shareBackup (pins-revfix10/a-cs)
     waitSheet: sha(bodyOf(BK, 'private static async Task waitForAppleShareSheet(CancellationToken ct)')) === BASE.waitSheet,
     sheetOpen: sha(bodyOf(BK, 'private static bool appleShareSheetOpen()')) === BASE.sheetOpen,
     chat: count(CH, '_ = SFileOperations.share(path, name);') === 1 && nch.indexOf('path = SharedItems.localPathOf(fm);') > 0
       && nch.indexOf('path = SharedItems.localPathOf(fm);') < nch.indexOf('#elif IOS || MACCATALYST _ = SFileOperations.share(path, name);'),
     home: count(HM, 'SFileOperations.share(Path.Combine(Config.spixiUserFolder, "spixi.log.zip"), "Share Spixi Log File");') === 1,
-    six: sum(/\bSFileOperations\.share\s*\(/g) === 6 && count(rd('Spixi/Pages/Dev/DevPage.xaml.cs'), 'await Spixi.SFileOperations.share(shareLogPath, "Spixi log");') === 1,
+    six: sum(/\bSFileOperations\.share\s*\(/g) === 3   /* re-based (revfix10, P170): 6 less the three legs of BackupPage */ && count(rd('Spixi/Pages/Dev/DevPage.xaml.cs'), 'await Spixi.SFileOperations.share(shareLogPath, "Spixi log");') === 1,
     noBridge: !/ixian:|executeUiCommand|sendUiCommand|WebView/.test(MAC),
   };
   ok(F(a6).length === 0,
-    '★ macfixa a6 callers (P121): BackupPage shareBackup / waitForAppleShareSheet / appleShareSheetOpen are their base bodies (SHA-256), the chat Save passes C#\'s own localPathOf path, HomePage keeps its log-zip line, 6 share calls in Spixi/** (the sixth = Send log with C#\'s own path), and the Mac file has no bridge name — failing: ' + JSON.stringify(F(a6))
-    + ' got ' + ['private static async Task<bool?> shareBackup(string path, string title)', 'private static async Task waitForAppleShareSheet(CancellationToken ct)', 'private static bool appleShareSheetOpen()'].map((s) => sha(bodyOf(BK, s)).slice(0, 12)).join(' '));
+    '★ macfixa a6 callers (P121): BackupPage calls the platform\'s shareBackup twice, waitForAppleShareSheet / appleShareSheetOpen are their base bodies (SHA-256), the chat Save passes C#\'s own localPathOf path, HomePage keeps its log-zip line, 3 share calls in Spixi/** (chat Save, Send log, the log export), and the Mac file has no bridge name — failing: ' + JSON.stringify(F(a6))
+    + ' got ' + ['private static async Task waitForAppleShareSheet(CancellationToken ct)', 'private static bool appleShareSheetOpen()'].map((s) => sha(bodyOf(BK, s)).slice(0, 12)).join(' '));
 
   /* ── a7 · two log lines, fixed words; C#'s own strings ── */
   const langDir = 'Spixi/Resources/Raw/lang';

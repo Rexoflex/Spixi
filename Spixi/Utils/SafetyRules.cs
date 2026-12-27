@@ -10,6 +10,7 @@
  * every new log line is a fixed vocabulary (no id, no table name, no path, no peer text). */
 using System;
 using System.IO;
+using System.Linq;
 using System.Text;
 
 namespace SPIXI
@@ -166,7 +167,8 @@ namespace SPIXI
         public const int MaxDialogNameLength = 48;
 
         /** S-5: a peer-chosen name or an address shown inside a NATIVE dialog — control characters, line / paragraph
-         *  separators and the bidi controls dropped, trimmed, capped at 48 characters with "…" (never splitting a surrogate
+         *  separators, the bidi controls and all that draws nothing dropped (a joiner, an emoji selector and the tags of a flag
+         *  stay where they do something), trimmed, capped at 48 characters with "…" (never splitting a surrogate
          *  pair); an empty result → `fallback`, cleaned THE SAME WAY (★ #46 r1 R2 MAJOR-1: the fallback is WebView text too). */
         public static string dialogName(string? raw, string? fallback)
         {
@@ -177,16 +179,36 @@ namespace SPIXI
         private static string cleanDialogText(string? raw)
         {
             var sb = new StringBuilder();
-            foreach (char c in raw ?? "")
+            Rune[] all = (raw ?? "").EnumerateRunes().ToArray();
+            bool after = false, picked = false, tags = false;   // the last kept one: shows something (a selector or a tag on it too) · is a selector · is the black flag or a tag of it
+            for (int i = 0; i < all.Length; i++)
             {
-                var cat = char.GetUnicodeCategory(c);
-                if (char.IsControl(c) || isBidiControl(c)
-                    || cat == System.Globalization.UnicodeCategory.LineSeparator || cat == System.Globalization.UnicodeCategory.ParagraphSeparator) continue;
-                sb.Append(c);
+                int v = all[i].Value;
+                bool selector = (v >= 0xFE00 && v <= 0xFE0F) || (v >= 0x180B && v <= 0x180F && v != 0x180E) || (v >= 0xE0100 && v <= 0xE01EF),
+                    tag = v >= 0xE0020 && v <= 0xE007F, joiner = v is 0x200C or 0x200D or 0x180E;
+                if (isBlank(v)) all[i] = new Rune(' ');
+                if (selector ? !after || picked : tag ? !tags : joiner ? !after || i + 1 == all.Length || isUnseen(all[i + 1]) : isUnseen(all[i])) continue;
+                sb.Append(all[i].ToString());
+                after = !joiner && !Rune.IsWhiteSpace(all[i]);
+                picked = selector;
+                tags = tag || v == 0x1F3F4;
             }
             string s = sb.ToString().Trim();
             if (s.Length > MaxDialogNameLength) s = safeCut(s, MaxDialogNameLength - 1).TrimEnd() + "…";
             return s;
+        }
+
+        /** A letter or sign that is drawn as nothing (the Hangul fillers, the empty Braille cell): a space. */
+        private static bool isBlank(int v) => v == 0x115F || v == 0x1160 || v == 0x3164 || v == 0xFFA0 || v == 0x2800;
+
+        /** Draws nothing by itself: control, separator, bidi and format characters (the Arabic and Kaithi number signs are drawn), selectors, and what Unicode keeps for such signs. */
+        private static bool isUnseen(Rune r)
+        {
+            var cat = Rune.GetUnicodeCategory(r);
+            int v = r.Value;
+            return cat == System.Globalization.UnicodeCategory.Control || cat == System.Globalization.UnicodeCategory.LineSeparator || cat == System.Globalization.UnicodeCategory.ParagraphSeparator
+                || (v <= 0xFFFF && isBidiControl((char)v)) || (cat == System.Globalization.UnicodeCategory.Format && (v < 0x600 || v > 0x8FF) && v != 0x110BD && v != 0x110CD)
+                || v is 0x034F or 0x17B4 or 0x17B5 or 0x2065 or 0x1D159 or (>= 0x180B and <= 0x180F) or (>= 0xFE00 and <= 0xFE0F) or (>= 0xFFF0 and <= 0xFFF8) or (>= 0xE0000 and <= 0xE0FFF);
         }
 
         /** S-5: the native dialog's (title, text, OK label) per verb — the legacy keys where a translated one fits (13

@@ -2,6 +2,7 @@
 using IXICore.Meta;
 using Microsoft.Maui;
 using Microsoft.Maui.Hosting;
+using SPIXI;
 using SPIXI.Lang;
 using SPIXI.Meta;
 using System.IO;
@@ -22,7 +23,9 @@ public class AppDelegate : MauiUIApplicationDelegate
 
         SpixiLocalization.addCustomString("Platform", "Xamarin-Mac");
 
-        return base.FinishedLaunching(app, options);
+        bool launched = base.FinishedLaunching(app, options);
+        SystemBackupList.applyApple();   // Time Machine leaves the same names out as the iPhone's backup
+        return launched;
     }
 
     private void prepareStorage()

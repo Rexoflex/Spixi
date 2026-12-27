@@ -6304,9 +6304,10 @@ console.log('missing-bits Batch B — B2 pattern default · B3 tx-details shell 
       '★ N75 review MINOR-2: the boot carrier is re-registered on EVERY view change. reload()/reloadAllPages() regenerate the page at any time (an OS theme flip does), and a stale carrier would re-boot the shell on welcome while C# still believed it was on create — after which one hardware back does nothing');
     const goHomeBody = lp.slice(lp.indexOf('private void goHome()'));
     ok(/private void goHome\(\)/.test(lp)
-      && /await Navigation\.PushAsync\(HomePage\.Instance\(true\), Config\.defaultXamarinAnimations\);\s*\r?\n\s*removePage\(this\);/.test(goHomeBody.slice(0, 600))
-      && !/\n\s*Navigation\.PushAsync\(HomePage\.Instance\(true\)/.test(goHomeBody.slice(0, 600))
-      && (lp.match(/goHome\(\);/g) || []).length === 4,   // #565 round-2 MINOR-2 added the committed-restore leg
+      && /await Navigation\.PushAsync\(HomePage\.Instance\(true\), Config\.defaultXamarinAnimations\);\s*\r?\n\s*removePage\(this\);/.test(goHomeBody.slice(0, 1400))
+      && !/\n\s*Navigation\.PushAsync\(HomePage\.Instance\(true\)/.test(goHomeBody.slice(0, 1400))
+      && (lp.match(/goHome\(\);/g) || []).length === 5,   // re-based (revfix3): the create goes through goHome too, which makes the contacts folder first
+         // #565 round-2 MINOR-2 added the committed-restore leg
       '★ N75 review MINOR-3: restore and unlock AWAIT the push before dropping this page. Since the merge this page is the navigation ROOT, and RemovePage on a root that is still displayed is rejected — removePage swallows that and Disposes anyway, leaving a disposed page under Home');
     const lh = rd('src/shells/launch.html');
     ok(!/onBack: \(\) => \{ activeCtrl = null/.test(lh) && /let activeCtrl = null;/.test(lh),
@@ -6597,9 +6598,9 @@ console.log('parity batch A (#302) — A1..A11 + W1/W2');
     && remBody.length > 0 && /long lastBackup = BackupPage\.lastBackupTimestamp\(\);/.test(remBody)
     && /if \(lastBackup > 0 && Clock\.getTimestamp\(\) - lastBackup <= Config\.backupReminder\)\s*\{\s*return;/.test(remBody)
     && remBody.indexOf('lastBackupTimestamp()') < remBody.indexOf('toggleAnimatedSlider')
-    && /public static long lastBackupTimestamp\(\)/.test(bpS2) && /private static void recordBackup\(\)/.test(bpS2)
-    && (bpS2.match(/recordBackup\(\);/g) || []).length === 2   /* ★ S9 A2 r1 (#1245 H-13) re-based: TWO stamp sites, both inside recordBackupIfSaved — the user's "Yes", and Windows FileSaver's own success */
-    && (stripCode(bpS2).match(/bool\? outcome = await shareBackup\([^;]*\);\s*await recordBackupIfSaved\(outcome\);/g) || []).length === 2   /* ★ S9 A2 r1 (#46 R1-B) re-based: the share outcome rides into the decision */   // AFTER the sheet returned (loop m4) — ★ S9 A2 re-based: then the native question
+    && /public static long lastBackupTimestamp\(\)/.test(bpS2) && /private static void recordBackup\(string account\)/.test(bpS2)   /* re-based (revfix10, P170): the date carries its account */
+    && (bpS2.match(/recordBackup\(account\);/g) || []).length === 2   /* ★ S9 A2 r1 (#1245 H-13) re-based: TWO stamp sites, both inside recordBackupIfSaved — the user's "Yes", and Windows FileSaver's own success */
+    && (stripCode(bpS2).match(/string outcome = await SFileOperations\.shareBackup\([^;]*\);\s*await recordBackupIfSaved\(outcome, account\);/g) || []).length === 2   /* ★ S9 A2 r1 (#46 R1-B) re-based: the share outcome rides into the decision */   // AFTER the sheet returned (loop m4) — ★ S9 A2 re-based: then the native question
     && /private void onLoad\(\)\s*\{\s*pushBackupStatus\(this\);/.test(stripCode(bpS2)),
     'A11 → S2: the backed-up-recently gate is C#\'s (displayBackupReminder returns inside the reminder window of BackupPage.lastBackupTimestamp, BEFORE the push) and BOTH backup paths record the stamp; the shell holds no spixi.backup.last');
   ok(/RATING_SNOOZE_KEY/.test(home),
@@ -7188,7 +7189,7 @@ console.log('#315 — Account as a peer tab (iOS-46 route (a): park + re-present
   ok(/private static PreloadOp\? parkedOverlay = null;/.test(scp)
     && !/overlayStack\.Add\(parkedOverlay/.test(scp),
     '#315: the parked op lives OUTSIDE overlayStack — parked = CLOSED for every consumer (getOverlayPages, back handling, exit sweeps); only representParkedOverlay resurrects it');
-  ok(/public static bool representParkedOverlay\(SpixiContentPage target\)[\s\S]{0,700}?if \(modalOverlayOp != null\)[\s\S]{0,120}?return false;/.test(scp),
+  ok(/public static bool representParkedOverlay\(SpixiContentPage target\)[\s\S]{0,700}?if \((?:lockCoverWaits\(\) \|\| )?modalOverlayOp != null\)[\s\S]{0,120}?return false;/.test(scp),
     '#315 ★ #230 fail-closed: the re-present path REFUSES while a lock is shown in place — same guard class as pushPageLoaded (an overlay must never cover the lock)');
   ok(/representParkedOverlay\(SpixiContentPage target\)[\s\S]{0,1400}?overlayStack\.Count > 0\)[\s\S]{0,40}?return false;/.test(scp),
     '#315: re-present refuses when ANY overlay is open — the parked stage kept its old grid position, so presenting under a newer stage would layer it invisibly; the caller falls back to fresh-construct');
@@ -7279,7 +7280,8 @@ console.log('#315 — Account as a peer tab (iOS-46 route (a): park + re-present
   ok(/setCaps", "sendlog"\);/.test(devCs)
     && /current_url\.Equals\("ixian:sendlog", StringComparison\.Ordinal\)/.test(devCs),
     '#321: DevPage declares the cap at onLoad and dispatches ixian:sendlog');
-  ok(/string shareLogPath = Path\.Combine\(Config\.spixiUserFolder, "spixi-log\.txt"\);/.test(devCs)
+  ok(/string\? shareLogPath = await Task\.Run\(\(\) => LogParts\.zip\(Config\.spixiUserFolder, /.test(devCs)   /* re-based (pushfreeze, P171): the zip with every part, its name fixed in LogParts.cs */
+    && /public const string ZipName = "spixi-log\.zip";/.test(readFileSync(join(root, 'Spixi/Utils/LogParts.cs'), 'utf8'))
     && /Share\.RequestAsync\(new ShareFileRequest/.test(devCs)
     && /#if WINDOWS[\s\S]{0,900}?await Spixi\.SFileOperations\.saveAs\(shareLogPath\);\s*#else/.test(devCs),   /* ★ S15 re-base (O-19): Windows asks for the destination (FileSaver "Save as" via SFileOperations.saveAs), never a silent copy into Downloads — pins-s15/b-native.mjs */
     '#321 §3: C# NAMES every path itself (no WebView-supplied filename), mobile shares via the OS sheet, Windows saves through the "Save as" dialog (Damir desktop dial; S15 O-19)');
@@ -9638,7 +9640,7 @@ console.log('#341 — Change password renders inside the Account pane');
   const branchOf = (src, from, to) => src.slice(src.indexOf(from), src.indexOf(to));
   const spBranch = branchOf(spEnc, 'StartsWith("ixian:changepass:"', 'Equals("ixian:backup"');
   const epBranch = branchOf(encPage, 'StartsWith("ixian:changepass:"', 'protected override bool OnBackButtonPressed');
-  const FENCED = /try\s*\{[\s\S]*?writeWallet\(split_url\[2\]\)[\s\S]*?catch \(Exception ex\)[\s\S]{0,400}?Logging\.error\([^;]*ex\);/;
+  const FENCED = /try\s*\{[\s\S]*?changeWalletPassword\(split_url\[1\], split_url\[2\]\)[\s\S]*?catch \(Exception ex\)[\s\S]{0,400}?Logging\.error\([^;]*ex\);/;
   ok(!/displaySpixiAlert/.test(spBranch),
     '#341: no native alert on the inline route — the screen renders its own success morph and its own error, so an alert would be a second confirmation of the same event');
   ok(FENCED.test(spBranch) && FENCED.test(epBranch),
@@ -9714,9 +9716,10 @@ console.log('#341 — Change password renders inside the Account pane');
   ok(/:root\[data-desktop\] body:not\(\[data-pane\]\) \.c-encpass__footer \{[\s\S]{0,200}?padding-inline: max\(/.test(encCss)
     && !/:root\[data-desktop\] \.c-encpass__footer \{[\s\S]{0,260}?padding-inline: max\(/.test(encCss),
     '#341 review MINOR-5: the FOOTER carries the same rail as the body, so it needed the same scoping. Fixing only the body left the CTA row with a content box of about 152px on a 1128px detail region');
-  ok(/writeWallet\(split_url\[2\]\);[\s\S]*?isValidPassword\(split_url\[2\]\)[\s\S]*?WalletPassStore\.write\(split_url\[2\]\)/.test(spBranch)   /* ★ S16 L8 re-base (#1312) */
-    && /writeWallet\(split_url\[2\]\);[\s\S]*?isValidPassword\(split_url\[2\]\)[\s\S]*?WalletPassStore\.write\(split_url\[2\]\)/.test(epBranch),
-    '★ #341 review MAJOR-1: the write is CONFIRMED before the cached password follows it. writeWallet is called as a statement everywhere in this repo, so a failure reported by RETURN VALUE would pass the try/catch unseen — and with the preference already moved, the next cold start could not open the wallet. Asking the storage whether the NEW password opens it needs no knowledge of the return type (Ixian-Core is outside this repo)');
+  ok(/if \(!EncryptionPassword\.changeWalletPassword\(split_url\[1\], split_url\[2\]\)\)[\s\S]*?WalletPassStore\.write\(split_url\[2\]\)/.test(spBranch)   /* re-based (revfix3, P168): the storage's own isValidPassword is true after a failed write too, so the one helper reads the result and opens the file on the disk (pins-revfix3 r5, r6) */
+    && /if \(changeWalletPassword\(split_url\[1\], split_url\[2\]\)\)[\s\S]*?WalletPassStore\.write\(split_url\[2\]\)/.test(epBranch)
+    && !/isValidPassword\(split_url\[2\]\)/.test(spBranch + epBranch),
+    '★ #341 review MAJOR-1: the write is CONFIRMED before the cached password follows it, on both routes, from the DISK (EncryptionPassword.changeWalletPassword). A write that failed with the preference already moved would leave a next cold start that cannot open the wallet');
   ok(/const ENC_MIN = (\d+);/.exec(readFileSync(join(root, 'src/components/lock-shell.js'), 'utf8'))[1] === '10'
     && /split_url\[2\]\.Length >= 10/.test(spEnc) && /split_url\[2\]\.Length >= 10/.test(encPage),
     '#341 review NIT-10: the C# minimum and the JS ENC_MIN are the same number. They are two hand-copied literals in different languages, so this pin is the only thing that ties them together — lower ENC_MIN alone and the shell would accept a password C# answers "2" to');
@@ -16684,7 +16687,7 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
       ok(!!nx && nx.kind === 'mark' && nx.name === firstMark,
         '★★ PIN-P5 (#46 loop m5): startCycle("' + cycle + '") immediately precedes its first mark ("' + firstMark + '"). Without it that line prints under whatever cycle ran last, with an elapsed time in hours — a diagnostic that names the wrong mechanism is worse than none');
     }
-    ok(/SLockDiag\.startCycle\("resume-lock"\);\s*presentAppLock\("resume-lock"\);/.test(appNC),
+    ok(/SLockDiag\.startCycle\("resume-lock"\);\s*showAppLock\("resume-lock"\);/.test(appNC),   // showAppLock = presentAppLock + the bounded new try (App.LockGuard.cs, pins-revfix2)
       '★★ PIN-P5 (#46 loop m5): the resume path starts "resume-lock" at the DECISION, immediately before it calls presentAppLock. ⚠ Written as an adjacency test and not as a mark-ordering test, because this path takes its first mark INSIDE presentAppLock, which sits earlier in the file');
     ok(!/SLockDiag\.startCycle\(cycleName\)/.test(appNC) && !/SLockDiag\.startCycle\(/.test(presentBody),
       '★★ PIN-P5 (#46 loop m5): presentAppLock starts NO cycle of its own. It marks a phase in the cycle the CALLER started. A second banner here would re-stamp the caller\'s clock and every line the caller already wrote would read against the wrong start');
@@ -16878,9 +16881,9 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
      startCycle and no other present between them" rather than as a character budget. A
      budget rots the moment a diagnostic line grows; the NAME MATCH is the guarantee. */
   {
-    const calls = [...appNC.matchAll(/presentAppLock\("([a-z-]+)"\)/g)];
+    const calls = [...appNC.matchAll(/(?:present|show)AppLock\("([a-z-]+)"\)/g)];   // the new tries of App.LockGuard.cs name themselves in the present/ marks and start no cycle
     ok(calls.length === 3,
-      '★★ PIN-J (#46 loop m5): presentAppLock is called from exactly THREE places — the resume path, the idle watcher and the escape hatch (found ' + calls.length + ': ' + calls.map((c) => c[1]).join(', ') + '). A fourth caller is a fourth lock path, and every one of them must start its own diagnostic cycle');
+      '★★ PIN-J (#46 loop m5): presentAppLock is called from exactly THREE places — the resume path, the idle watcher and the escape hatch (found ' + calls.length + ': ' + calls.map((c) => c[1]).join(', ') + '). A fourth caller is a fourth lock path, and every one of them must start its own diagnostic cycle. (Read here: App.xaml.cs. The new tries of App.LockGuard.cs, resume-relock and cover-relock, start none: pins-revfix2 c6, c7, c9)');
     for (const c of calls) {
       const before = appNC.slice(0, c.index);
       const sc = before.lastIndexOf('SLockDiag.startCycle("');
@@ -16888,7 +16891,7 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
       const named = sc >= 0 && before.slice(sc).startsWith('SLockDiag.startCycle("' + c[1] + '")');
       const clean = sc >= 0
         && (between.match(/SLockDiag\.startCycle\("/g) || []).length === 1
-        && !/presentAppLock\("[a-z-]+"\)/.test(between);
+        && !/(?:present|show)AppLock\("[a-z-]+"\)/.test(between);
       ok(named && clean,
         '★★ PIN-J (#46 loop m5): the presentAppLock("' + c[1] + '") call runs under a startCycle("' + c[1] + '") of its own, with no other cycle and no other present in between. presentAppLock no longer starts a cycle, so a caller that forgets one writes every line of that lock attempt under the cycle that ran LAST — often the pause cycle from hours earlier, with an elapsed time in hours. The hatch\'s stated value is that a recurrence names its own mechanism in one screenshot');
     }
@@ -19092,7 +19095,9 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
     && !/UNUserNotificationCenter\.Current\.RemoveAllDeliveredNotifications\(\);/.test(iosD.replace(/\/\/[^\n]*/g, ''))
     && !/OneSignalNative\.Notifications\.ClearAll\(\);/.test(iosD.slice(iosD.indexOf('public static void clearNotifications'))),
     '★ D1 iOS (loop r1 MAJOR-4): the sweep removes delivered rows EXCEPT the call rows; BOTH blanket clears are gone — RemoveAllDeliveredNotifications AND the SDK\'s ClearAll, which is app-wide and ran one line before the sparing sweep');
-  ok(/SPushService\.cancelNotification\(SPIXI\.Meta\.SNotificationPrefs\.notificationIdFor\(friend\.walletAddress, true\)\);/.test(scpD.slice(scpD.indexOf('loadApps();'), scpD.indexOf('base.onResume();')))
+  const seenD = readFileSync(join(root, 'Spixi/Pages/Chat/SingleChatPage.Seen.cs'), 'utf8');   // re-based (revfix12, P172): the load calls clearSeenNotes, or holds it until the page is seen
+  ok(/if \(!seenGate\.hold\("notes", clearSeenNotes\)\) clearSeenNotes\(\);/.test(scpD.slice(scpD.indexOf('loadApps();'), scpD.indexOf('base.onResume();')))
+    && /SPushService\.cancelNotification\(SPIXI\.Meta\.SNotificationPrefs\.notificationIdFor\(friend\.walletAddress, true\)\);/.test(seenD.slice(seenD.indexOf('private void clearSeenNotes()')))
     && !/cancelNotification\(SPIXI\.Meta\.SNotificationPrefs\.notificationIdFor/.test(scpD.slice(scpD.indexOf('base.onResume();'))),
     '★ D1 (loop r1 MAJOR-3): the call-row cancel lives on the LOAD path (runs on every open) — App.OnResume dispatches onResume to the NavigationPage CurrentPage only, and an OVERLAY conversation (#225) never is it, so the onResume site was structurally dead');
   ok(/Logging\.info\("clearNotifications: blanket sweep \(no active-notification API\)"\);/.test(andD),
@@ -19423,7 +19428,8 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
   const rm565 = readFileSync(join(root, 'Spixi/Utils/RestoreMoves.cs'), 'utf8');
   ok(/src = Path\.Combine\(tmpDir, "Acc"\), dst = Path\.Combine\(userFolder, "Acc"\), dir = true/.test(rm565)
      && /if \(!present\(it\.src\)\) continue;/.test(rm565)
-     && /RestoreMoves\.apply\(moves, /.test(lp565)
+     && /var moveResult = putInPlace\(tmpDirectory, replaceOld, out string\? moveFail\);/.test(lp565)   // re-based (revfix3): the one apply is in putInPlace of the partial file
+     && /RestoreMoves\.apply\(moves, /.test(readFileSync(join(root, 'Spixi/Pages/Launch/LaunchPage.OldAccount.cs'), 'utf8'))
      && /the backup carries NO Acc tree/.test(lp565)
      && !/Directory\.Delete\(Path\.Combine\(Config\.spixiUserFolder, "Acc"\), true\);/.test(lp565)
      && !/accDest|accSrc/.test(lp565),
@@ -21189,7 +21195,7 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
   /* —— #612: a notification tap lands in the chat it came from (row C8) ————————— */
   {
     const hp612 = rdf('Spixi/Pages/Home/HomePage.xaml.cs');
-    const guardAt = hp612.indexOf('bool blocked = SpixiContentPage.hasModalOverlay() || SpixiContentPage.isLockStaging();');
+    const guardAt = hp612.indexOf('bool blocked = SpixiContentPage.hasModalOverlay() || SpixiContentPage.isLockStaging() || appLockUp();');   // re-based (revfix12, P172): + the lock of a pause
     const knownAt = hp612.indexOf('known = !blocked && FriendList.getFriend(new Address(startingScreen)) != null;');
     /* ★★ V-18 — WEAK: `startingScreenWaits = 0;` occurs FIVE times, and searching from
      * knownAt resolved into the `!usable` branch, so restoring the original bug (consume
@@ -26638,7 +26644,7 @@ console.log('Session K: chat open on the shell\'s paint · the localized-documen
        && flushAt > 0 && trueAt > flushAt
        && /sw\.Flush\(\);\s*sw\.Close\(\);\s*sw\.Dispose\(\);\s*sw = null;\s*return true;/.test(lh)
        && /Logging\.error\("HTML File doesn't exist: " \+ html_file_path\);\s*return false;/.test(lh)
-       && /catch \(Exception ex\)\s*\{\s*Logging\.error\("localizeHtml failed writing "[\s\S]{0,600}?return false;/.test(lh)
+       && /catch \(Exception ex\)\s*\{\s*Logging\.error\("localizeHtml failed writing "[\s\S]{0,660}?return false;/.test(lh)
        /* ★★ r2 R2-7: the delete is guarded by `truncatedTarget`, NOT by File.Exists alone.
           The flag is set on the line AFTER File.CreateText returns, and the ONE throw that
           can precede it is File.OpenText(html_file_path) — after File.Exists already said the
@@ -29311,8 +29317,8 @@ console.log('★★ Session P — the pre-warm + the batch transport');
     ok(!/Utils\.sendUiCommand\(this,/.test(ins3.body) && count(ins3.body, /push\(batch, /g) >= 8 && /updateMessageReadStatus\(message, channel\);/.test(ins3.body),
       '★★ Session P L2·12: the batch-aware insertMessage issues NO direct sendUiCommand — every row push (' + count(ins3.body, /push\(batch, /g) + ') goes through `push(batch, …)`, so the batch cannot drift from the live wire — and the read-status side effect still runs per row');
     const ins2 = csSliceP(scsP, 'public void insertMessage(FriendMessage message, int channel)');
-    ok(ins2.body.length > 0 && /insertMessage\(message, channel, null\);/.test(ins2.body) && count(ins2.body, /;/g) === 1,
-      '★ Session P L2·12: the public 2-arg insertMessage (the LIVE path StreamProcessor calls) is a one-line delegate with batch = null — one push per row, byte-identical to before');
+    ok(ins2.body.length > 0 && /\{\s*countUnseenArrival\(message\);\s*insertMessage\(message, channel, null\);/.test(ins2.body) && count(ins2.body, /;/g) === 2,   // re-based (revfix12, P172): + the count of a message that comes while the page is hidden
+      '★ Session P L2·12: the public 2-arg insertMessage (the LIVE path StreamProcessor calls) is a delegate with batch = null (after countUnseenArrival, which pushes nothing) — one push per row');
     const pushFn = csSliceP(scsP, 'private void push(UiBatch? batch, string cmd, params string?[] args)');
     const pushIf = csSliceP(pushFn.body, 'if (batch != null)');
     ok(pushFn.body.length > 0 && /batch\.add\(cmd, args\);/.test(pushFn.body) && /Utils\.sendUiCommand\(this, cmd, args\);/.test(pushFn.body)
@@ -32036,7 +32042,6 @@ console.log('★★ handover-gate fix batch — the security pins');
       "Spixi/Meta/SNotificationPrefs.cs :: shouldDisplayRawPush failed:",
       "Spixi/Pages/Chat/SingleChatPage.xaml.cs :: Tip failed with an exception:",
       "Spixi/Pages/Contacts/ContactNewPage.xaml.cs :: Invalid address format:",
-      "Spixi/Pages/Contacts/ContactNewPage.xaml.cs :: viewcontact failed:",
       "Spixi/Pages/Home/HomePage.xaml.cs :: Exception occurred in HomePage.UpdateScreen:",
       /* ★ fixb3 item 1 re-base (#1744 (4), P84; after a look at the diff): the catch's log line no longer names the action or
          the exception (FixB3Rules.actionFailedLine: fixed words, a listed name, the TYPE word — pins-fixb3/a-miniapp-guard k3),
@@ -36428,15 +36433,14 @@ console.log('#912: backup exclusions, the html copy skip, and the start clock');
   const ad = stripCode(rd912('Spixi/Platforms/iOS/AppDelegate.cs'));
   const mb912 = (src, sig) => { const i = src.indexOf(sig); if (i < 0) return ''; let d = 0; for (let k = src.indexOf('{', i); k >= 0 && k < src.length; k++) { if (src[k] === '{') d++; else if (src[k] === '}' && --d === 0) return src.slice(i, k + 1); } return ''; };
   const fl = mb912(ad, 'public override bool FinishedLaunching(UIApplication app, NSDictionary options)');
-  const ex = mb912(ad, 'private static void excludeHistoryFromBackup()');
-  const iosNames = (ex.match(/new\[\] \{ ([^}]+) \}/) || [, ''])[1].match(/"(\w+)"/g)?.map((x) => x.replace(/"/g, '')) || [];
-  ok(fl.indexOf('prepareStorage();') >= 0 && fl.indexOf('excludeHistoryFromBackup();') > fl.indexOf('prepareStorage();')
-     && same(iosNames, [coreChats, coreQueue])
-     && /foreach \(string name in new\[\][\s\S]*?\{\s*try\s*\{/.test(ex)
-     && /if \(!Directory\.Exists\(path\)\)\s*\{\s*continue;\s*\}/.test(ex)
-     && /url\.SetResource\(NSUrl\.IsExcludedFromBackupKey, NSNumber\.FromBoolean\(true\), out NSError err\)/.test(ex)
-     && /catch \(Exception e\)\s*\{\s*Logging\.warn\(/.test(ex) && !/throw\b/.test(ex),
-    '★ #912 ② (APP-1, iOS): FinishedLaunching sets NSURLIsExcludedFromBackupKey on the SAME two folders (' + coreChats + ' · ' + coreQueue + '), after prepareStorage, per folder inside its own try, skipping a folder that does not exist yet, warning and never throwing. ⚠ UNCOMPILED in this tree — the next iOS build is its first compile. Got names=' + iosNames.join(','));
+  /* re-based (revfix10, P170): one list for the iPhone and the Mac, equal to the Android list (csh RevFix10Tests; the call sites: pins-revfix10/a-cs) */
+  const sbl = stripCode(rd912('Spixi/Utils/SystemBackupList.cs'));
+  const iosNames = ((sbl.match(/LeftOut =\s*\{([^}]+)\}/) || [, ''])[1].match(/"([^"]+)"/g) || []).map((x) => x.replace(/"/g, ''));
+  ok(fl.indexOf('prepareStorage();') >= 0 && fl.indexOf('SystemBackupList.applyApple();') > fl.indexOf('base.FinishedLaunching(app, options);')
+     && same([...iosNames].sort(), legacy.filter((e) => e.startsWith('file:Documents/Spixi/')).map((e) => e.slice(21)).sort())
+     && iosNames.includes(coreChats) && iosNames.includes(coreQueue)
+     && /url\.SetResource\(Foundation\.NSUrl\.IsExcludedFromBackupKey, Foundation\.NSNumber\.FromBoolean\(true\), out Foundation\.NSError _\)/.test(sbl) && !/throw\b/.test(sbl),
+    '★ #912 ② (APP-1, iOS): FinishedLaunching marks the names of the Android list (' + coreChats + ' · ' + coreQueue + ' among them) as left out of the backup, after the app is made; never throws. ⚠ UNCOMPILED in this tree. Got names=' + iosNames.join(','));
 
   const app912 = stripCode(rd912('Spixi/App.xaml.cs'));
   const cc = mb912(app912, 'private void copyContents(string sourceDirectory, string targetDirectory)');
@@ -41276,7 +41280,7 @@ console.log('#1101–#1107 — session 1');
   /* —— F-1b (#1101/#1102): the RECEIVER side was already right — pin it so it stays right —— */
   {
     const sc = stripCode(rdX('Spixi/Pages/Chat/SingleChatPage.xaml.cs'));
-    const one = sc.slice(sc.indexOf('private void updateMessageReadStatus(FriendMessage message, int channel)'), sc.indexOf('public void updateMessagesReadStatus()'));
+    const one = sc.slice(sc.indexOf('private void updateMessageReadStatus(FriendMessage message, int channel, bool wasSeen = false)'), sc.indexOf('public void updateMessagesReadStatus()'));
     const all = sc.slice(sc.indexOf('public void updateMessagesReadStatus()'), sc.indexOf('public void deleteMessage(byte[] msg_id, int channel)'));
     let coreFriend = '';
     try { coreFriend = readFileSync(join(root, '..', 'Ixian-Core', 'Streaming', 'Friends', 'Friend.cs'), 'utf8'); } catch (e) { coreFriend = ''; }   /* (#46 r1 C10) a missing sibling fails THIS pin, not the run */
@@ -42715,6 +42719,13 @@ for (const mod of ['a-spin', 'b-cs', 'b-dev']) await (await import(new URL('./pi
 for (const mod of ['a-cs', 'b-note']) await (await import(new URL('./pins-bgpause/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the network pause in the background (Android) and the push-off note: a-cs = the four lifecycle hooks and the switch-OFF path by hash, the forbidden calls, the compile guard, the dev fence, the transfer read, the switch block, the Developer row (source text, limits in its head; a8c on the BUILT dev shell; the rules run in csh NetPauseTests) · b-note = the BUILT settings shell: the same "off" note on Android and the iPhone, the retired key gone
 for (const mod of ['a-card', 'b-cs']) await (await import(new URL('./pins-renewkeys/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // renewkeys: a-card = "Add again" on the already-in-your-contacts card, BEHAVIOUR on the BUILT shells: contact_new.html and the contacts takeover of index.html (the offer word shows the row, every other value none, the nick as text only, ONE click sends exactly ixian:request: + C#'s address, Send stays disabled, the quiet "0" answer shows no error and the button is usable again, the group text shows, no 6 s guard) + the ninth Developer row of the BUILT dev shell · b-cs = the frozen bridge (no new verb, push name or spixi.* key), HomePage.xaml.cs unchanged but one line, ContactNewPage's three edits, SAddAgain.cs (confirm / find / run, no handshake write, one log call), the switch block and the ninth row, the identifier rule (source text, limits in its head; the rules run in csh AddAgainRulesTests)
 for (const mod of ['a-shell', 'b-cs']) await (await import(new URL('./pins-honesttick/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // honesttick: a-shell = the "A message could not be opened." notice row (id 08 + 16 hex) draws as the event chip with OUR words, never the stored text, one per run, BEHAVIOUR on the BUILT chat shell + the tenth Developer row of the BUILT dev shell · b-cs = the C# side as source text (limits in its head)
+for (const mod of ['a-cs', 'b-shell']) await (await import(new URL('./pins-revfix2/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // revfix2 (P160): a-cs = the app lock's key cover and the bounded new try of a lock that was not shown, SOURCE TEXT (limits in its head; the rules run in csh) · b-shell = the BUILT lock page keeps the keys: the caret at once on the desktop, Tab round its own controls, Enter on the release; the breaks and the Chromium run by hand
+await (await import(new URL('./pins-revfix7/a-cs.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, readdirSync, join });   // revfix7 (P167): the mini app bridge listens to the main page only, SOURCE TEXT (limits in its head; the rule runs in csh); bridge-run.mjs and the breaks by hand
+await (await import(new URL('./pins-revfix3/a-cs.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, readdirSync, join });   // revfix3 (P168): an old account's files are put aside only after a question, a password change is confirmed from the disk, a failed backup says so; SOURCE TEXT (limits in its head; the rules run in csh RevFix3Tests); the breaks and flow-run.mjs (the real pages and Ixian-Core with a fault at each file call) run by hand
+await (await import(new URL('./pins-revfix10/a-cs.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, readdirSync, join });   // revfix10 (P170): a backup's date only for a file that was written, a new account has no old date, the system backup's list, Android 7
+await (await import(new URL('./pins-pushfreeze/a-cs.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, join });   // pushfreeze (P171): a start never waits for push (Android), one version of the push package, Send log gives every part
+await (await import(new URL('./pins-revfix12/a-cs.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, join });   // revfix12 (P172): a chat counts as read when it was on the screen; what goes with a chat or an account; five small ones
+await (await import(new URL('./pins-syncfix/a-cs.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, join });   // syncfix (P175): the search for a payment's proof starts at the block that the packet names, behind its switch; the app closes the packets, the headers, the wallet list in this order
 await (await import(new URL('./pins-firstrow/a-rule.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, existsSync, join });   // firstrow: no "A message could not be opened." row for one of Core's own packets (the nickname of an add that comes before the keys); every old notice cell kept; SOURCE TEXT (limits in its head), the rule itself runs in csh
 for (const m of ['a-cs', 'b-card', 'b-look', 'b-sub', 'b-art', 'c-list', 'c-info']) await (await import(new URL('./pins-ag1/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ag1: the agent chat (the hooks in C#; the look, the question, the sub-line and the chat's art sheet; the list and the chat info)
 await (await import(new URL('./pins-ag2/b-edited.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ag2: no "edited" on a received text of an agent chat, on the BUILT chat page
@@ -42732,6 +42743,9 @@ for (const mod of ['a-format-bar', 'b-patterns', 'c-small']) await (await import
 for (const mod of ['a-welcome-drag', 'b-look', 'c-glass']) await (await import(new URL('./pins-artbatch3/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // artbatch3: a finger drag of the welcome writes on the moving layers and the text track only · the flat tonal button · the update card under 360 px · the quiet container glass and Chat info in it
 await (await import(new URL('./pins-artbatch4/a-final.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // artbatch4: the seven ruled sent colours in dark · Chat appearance: the bubble controls in the preview card, Canvas and Background in one card, the pinned column fits the window
 for (const mod of ['a-member-sheet', 'b-older-anchor']) await (await import(new URL('./pins-fixb9/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // fixb9: the sheet of a row without a relation takes it from the member list (a contact gets no request button) · the reader's row keeps its place when older messages load, with and without scroll anchoring in the engine
+await (await import(new URL('./pins-revfix1/a-danger.mjs', import.meta.url))).default({ ok, root, readFileSync, join });   // revfix1: Delete account names the wallet in all 14 languages (five said that it is kept); the English that the translations were read against; the 40 replaced texts do not come back
+await (await import(new URL('./pins-texts1/a-texts.mjs', import.meta.url))).default({ ok, root, readFileSync, join });   // texts1: no danger text of it, id, lt, cn, ja is English; five native error texts in 13 languages; the own word for ban in seven; parameters of the 385 changed texts
+for (const m of ['a-chat', 'b-send', 'c-format', 'd-pages']) await (await import(new URL('./pins-revfix4/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // revfix4: the "connected" notice only in the app's own row; an update for a row that is not there; one payment, one card; a refused text comes back; the limit of the format pass; the payment sheet's address; the name renamed back; the notification of a payment message
 
 /* #334 — baseline-honest summary. A run whose failures are exactly the KNOWN set prints
  * BASELINE OK + exit 0. Any OTHER failure — or a known one ABSENT (a silent fix: update this

@@ -1,7 +1,10 @@
 // Stand-in for the NATIVE OneSignal SDK, in the shape that its .NET binding has: the real managed source of the package compiles against it.
-// What waits is copied from OneSignalImp.kt of the native version in the package (5.9.3, background threading on): InitWithContext returns at once; each getter of
-// a service waits, without a limit, until the start is done AND until one of the two threads of the SDK's pool is free, also long after the start; the setters
-// of consent and the debug manager do not wait.
+// What waits is copied from OneSignalImp.kt of the native SDK, in its HARDER form (5.9.3, background threading on): InitWithContext returns at once; each getter of
+// a service waits, without a limit, until the start is done AND until one of the two threads of the SDK's pool is free, also long after the start (the version in the
+// package, 5.9.7, does not wait after the start); the setters of consent and the debug manager do not wait.
+// The LIST of requests is copied from OperationRepo.kt, OperationModelStore.kt, PushSubscription.kt, PropertiesModelStoreListener.kt and HttpClient.kt of 5.9.7: one
+// list on the disk, sent one after the other; a request goes out only with consent and a line, and leaves the list when the server has answered; a tag that has
+// the value already and an opt-out of a phone that is out make no request; an opt-in always makes one, and without the permission it opens the SDK's own screen.
 using System.Collections.Concurrent;
 #pragma warning disable CS8618
 public static class Native
@@ -14,6 +17,27 @@ public static class Native
     public static Com.OneSignal.Android.Notifications.INotificationClickListener? click;
     public static int displays, clicks;
     public static void note(string what) => calls.Enqueue((what, Thread.CurrentThread));
+    public static volatile bool line = true; public static bool required, given; public static int sent;
+    public static Com.OneSignal.Android.Notifications.IPermissionObserver? permissionSeen; public static Com.OneSignal.Android.InAppMessages.IInAppMessageLifecycleListener? pages;
+    const string List = "OneSignal.MODEL_STORE_operations"; static readonly object at = new(); static readonly List<string> list = new();
+    public static string model(string k) => Disk.read("model." + k) ?? ""; static void model(string k, string v) => Disk.write("model." + k, v);
+    public static string server(string k) => Disk.read("server." + k) ?? "";
+    public static bool permission(bool yes) { if (Phone.granted == yes) return yes; Phone.granted = yes; if (asked) { ask("update-subscription", enabled()); permissionSeen?.OnNotificationPermissionChange(yes); } return yes; }
+    public static bool optedIn => model("out") != "1" && Phone.granted;
+    static string enabled() => optedIn ? "yes" : "no";
+    public static void tag(string k, string? v) { if (model(k) == (v ?? "")) return; model(k, v ?? ""); ask(v == null ? "delete-tag" : "set-tag", v ?? ""); }
+    public static void opt(bool into) { if (!into && model("out") == "1") return; model("out", into ? "0" : "1"); ask("update-subscription", enabled()); if (into && !Phone.granted) note("SDK-SCREEN"); }
+    static void ask(string name, string v) { lock (at) { list.Add("{\"name\":\"" + name + "\",\"onesignalId\":\"u\",\"value\":\"" + v + "\"}"); save(); } }
+    static void save() => Disk.write(List, "[" + string.Join(",", list) + "]");
+    public static void begin()   // the SDK has started: its saved list first, then what is asked now
+    {
+        lock (at) { string old = Disk.read(List) ?? "[]"; list.AddRange(old[1..^1].Split("},", StringSplitOptions.RemoveEmptyEntries).Select(x => x.EndsWith('}') ? x : x + "}")); if (model("known") == "") { model("known", "1"); list.Add("{\"name\":\"login-user\",\"value\":\"" + enabled() + "\"}"); save(); } }
+        if (model("consent") != "" && !givenHere) given = model("consent") == "1";
+        new Thread(() => { while (true) { Thread.Sleep(30); string? op; lock (at) op = list.FirstOrDefault(); if (op == null || !line || (required && !given)) continue; Thread.Sleep(30); if (!line) continue;
+            string v = op[(op.IndexOf("value\":\"") + 8)..^2]; sent++; Disk.write("server.sent", "" + (int.Parse("0" + server("sent")) + 1));
+            if (op.Contains("tag")) Disk.write("server.tag", v); else Disk.write("server.enabled", v); lock (at) { list.RemoveAt(0); save(); } } }) { IsBackground = true }.Start();
+    }
+    static bool givenHere; public static void consent(bool v) { given = v; givenHere = true; model("consent", v ? "1" : "0"); }
     public static T service<T>(string what, T it)
     {
         if (!asked) throw new InvalidOperationException("Must call 'initWithContext' before use");
@@ -40,11 +64,11 @@ namespace Com.OneSignal.Android
     public static class OneSignal
     {
         static readonly Fake it = new();
-        public static bool ConsentRequired { set => Native.note("ConsentRequired=" + value); }
-        public static bool ConsentGiven { set => Native.note("ConsentGiven=" + value); }
+        public static bool ConsentRequired { set { Native.note("ConsentRequired=" + value); Native.required = value; } }
+        public static bool ConsentGiven { set { Native.note("ConsentGiven=" + value); Native.consent(value); } }
         public static bool InitWithContext(global::Android.Content.Context c, string appId)
         {
-            Native.note("InitWithContext"); Native.asked = true; Native.failed = Native.failStart; Native.failStart = false; return true;
+            Native.note("InitWithContext"); Native.asked = true; Native.failed = Native.failStart; Native.failStart = false; if (!Native.failed) Native.begin(); return true;
         }
         public static IUserManager User => Native.service<IUserManager>("User", it);
         public static INotificationsManager Notifications => Native.service<INotificationsManager>("Notifications", it);
@@ -61,16 +85,16 @@ namespace Com.OneSignal.Android
         public void SetLanguage(string s) { } public void AddObserver(User.State.IUserStateObserver o) => Native.note("User.AddObserver");
         public void AddAlias(string a, string b) { } public void AddAliases(IDictionary<string, string> a) { } public void RemoveAlias(string a) { } public void RemoveAliases(ICollection<string> a) { }
         public void AddEmail(string a) { } public void RemoveEmail(string a) { } public void AddSms(string a) { } public void RemoveSms(string a) { }
-        public void AddTag(string k, string v) => Native.note("AddTag " + k + "=" + v);
-        public void AddTags(IDictionary<string, string> a) { } public void RemoveTag(string a) { } public void RemoveTags(ICollection<string> a) { } public void TrackEvent(string n, IDictionary<string, Java.Lang.Object> p) { }
-        public string Token => "tok"; public bool OptedIn => true; public string Id => "1b2c3d4e-5f60-4a7b-8c9d-0e1f2a3b4c5d";
-        public void AddObserver(User.Subscriptions.IPushSubscriptionObserver o) => Native.note("PushSubscription.AddObserver"); public void OptIn() => Native.note("OptIn"); public void OptOut() => Native.note("OptOut");
-        public bool Permission => true; public void AddPermissionObserver(IPermissionObserver o) => Native.note("AddPermissionObserver");
+        public void AddTag(string k, string v) { Native.note("AddTag " + k + "=" + v); Native.tag(k, v); }
+        public void AddTags(IDictionary<string, string> a) { } public void RemoveTag(string a) { Native.note("RemoveTag " + a); Native.tag(a, null); } public void RemoveTags(ICollection<string> a) { } public void TrackEvent(string n, IDictionary<string, Java.Lang.Object> p) { }
+        public string Token => "tok"; public bool OptedIn => Native.optedIn; public string Id => "1b2c3d4e-5f60-4a7b-8c9d-0e1f2a3b4c5d";
+        public void AddObserver(User.Subscriptions.IPushSubscriptionObserver o) => Native.note("PushSubscription.AddObserver"); public void OptIn() { Native.note("OptIn"); Native.opt(true); } public void OptOut() { Native.note("OptOut"); Native.opt(false); }
+        public bool Permission => Phone.granted; public void AddPermissionObserver(IPermissionObserver o) { Native.note("AddPermissionObserver"); Native.permissionSeen = o; }
         public void AddForegroundLifecycleListener(INotificationLifecycleListener l) { Native.note("AddForegroundLifecycleListener"); Native.display = l; Native.displays++; }
         public void AddClickListener(INotificationClickListener l) { Native.note("Notifications.AddClickListener"); Native.click = l; Native.clicks++; }
-        public void RequestPermission(bool f, Continue c) { Native.note("RequestPermission"); Task.Run(() => c.done(true)); }
+        public void RequestPermission(bool f, Continue c) { Native.note("SDK-SCREEN"); Task.Run(() => c.done(true)); }
         public void ClearAllNotifications() => Native.note("ClearAllNotifications");
-        public bool Paused { get; set; } public void AddClickListener(IInAppMessageClickListener l) => Native.note("InAppMessages.AddClickListener"); public void AddLifecycleListener(IInAppMessageLifecycleListener l) => Native.note("InAppMessages.AddLifecycleListener");
+        public bool Paused { get; set { Native.note("Paused=" + value); } } public void AddClickListener(IInAppMessageClickListener l) => Native.note("InAppMessages.AddClickListener"); public void AddLifecycleListener(IInAppMessageLifecycleListener l) { Native.note("InAppMessages.AddLifecycleListener"); Native.pages = l; }
         public void AddTrigger(string a, string b) { } public void AddTriggers(IDictionary<string, string> a) { } public void ClearTriggers() { } public void RemoveTrigger(string a) { } public void RemoveTriggers(ICollection<string> a) { }
         public bool Shared { get; set; } public void RequestPermission(Continue c) { } public void AddOutcome(string a) { } public void AddUniqueOutcome(string a) { } public void AddOutcomeWithValue(string a, float v) { }
     }
@@ -125,7 +149,7 @@ namespace Com.OneSignal.Android.Notifications
 }
 public class Push : Com.OneSignal.Android.Notifications.IDisplayableNotification, Com.OneSignal.Android.Notifications.INotificationWillDisplayEvent, Com.OneSignal.Android.Notifications.INotificationReceivedEvent, Com.OneSignal.Android.Notifications.INotificationClickEvent, Com.OneSignal.Android.Notifications.INotificationClickResult
 {
-    public string NotificationId { get; set; } = ""; public Org.Json.JSONObject? AdditionalData { get; set; } public bool prevented, discarded;
+    public string NotificationId { get; set; } = ""; public string Body { get; set; } = "New Message"; public Org.Json.JSONObject? AdditionalData { get; set; } public bool prevented, discarded;
     public Push(string id, string? fa) { NotificationId = id; AdditionalData = new(); if (fa != null) AdditionalData.d["fa"] = fa; }
     Com.OneSignal.Android.Notifications.IDisplayableNotification Com.OneSignal.Android.Notifications.INotificationWillDisplayEvent.Notification => this; Com.OneSignal.Android.Notifications.IDisplayableNotification Com.OneSignal.Android.Notifications.INotificationReceivedEvent.Notification => this;
     Com.OneSignal.Android.Notifications.INotification Com.OneSignal.Android.Notifications.INotificationClickEvent.Notification => this; public Com.OneSignal.Android.Notifications.INotificationClickResult Result => this; public string ActionId => ""; public string Url => "";

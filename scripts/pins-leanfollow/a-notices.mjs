@@ -11,7 +11,7 @@
  * it is readable (local-nuget/RocksDB.0.0.42.nupkg), otherwise the GitHub repository of the package at its tag.
  * NOT COVERED: the transitive NuGet packages; the .NET / MAUI / Android / iOS runtimes and SDK libraries; code in a native binary that
  * exports no symbol and has no archive member; the bodies of RocksDbSharp.dll; code reused without a marker from an upstream that is not named; the natives inside NuGet
- * packages that could not be read (RocksDB 10.4.2.64152, OneSignalSDK.DotNet 6.1.9). Scans (2)-(5) are NOT re-run by this pin (the sibling
+ * packages that could not be read (RocksDB 10.4.2.64152, OneSignalSDK.DotNet 6.2.3). Scans (2)-(5) are NOT re-run by this pin (the sibling
  * repo, the upstreams and the binaries are not always in the tree it runs on): it holds the RESULT of them — the rows and their texts — through
  * (3), (3b), (3c), (4a), (5). A later find of an uncovered class is a recorded limit, not a failure of the rows.
  */
@@ -137,11 +137,11 @@ const FROZEN = {
     "licenses/newtonsoft-json.MIT.txt": '293191be88cc579d9cc67b1420ae77c3222656b3120329d2a58f545de9ad75e6',
   },
   "onesignal-dotnet": {
-    "licenses/onesignal-dotnet.MIT.txt": '51d6eef26408a8cfd2a8798db1dcc9622c555bb2532ce8b842bfb621d083f3d9',
+    "licenses/onesignal-dotnet.MIT.txt": 'd816e0b94e5e0330fb06f246f5649751cd4e758373bf77321b3e515f1291e613',
   },
   "onesignal-native": {
-    "licenses/onesignal-android-sdk.Modified-MIT.txt": 'a06d36d34080482c66b082808834293d3ede97edc0317deec795cb42b2e0a838',
-    "licenses/onesignal-ios-sdk.Modified-MIT.txt": 'd20328d9801e698527e3eff49691861d51b4e01a2a9c7329d645a0eadc9d9633',
+    "licenses/onesignal-android-sdk.Modified-MIT.txt": '042279a56c51293bc8beb0d9c0c782bd0362711f4a6776166dfce47175a1ac4e',
+    "licenses/onesignal-ios-sdk.Modified-MIT.txt": '87aa842495c51671484f610153a98ac4edc2ac624894e4cd7db47219e6d993fd',
   },
   "open-sans": {
     "licenses/open-sans.Apache-2.0.txt": '9b7e675a1102d34968cd0c922630af203439f2db3144aab4ea388ddef047bb22',

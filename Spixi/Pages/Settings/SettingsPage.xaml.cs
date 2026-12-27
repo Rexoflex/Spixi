@@ -1845,7 +1845,7 @@ namespace SPIXI
             try { SAppJoins.clearAll(); SVoicePlayed.clearAll(); SPhotoGroups.clearAll(); SLocalOnlyStore.clearAll(); } catch (Exception ex) { Logging.error("wipe: app joins / voice played threw: " + ex.GetType().Name); }   // ★ S9 A3
             try { SContacts.deleteAllSentCopies(); } catch (Exception ex) { Logging.error("wipe: sent copies threw: " + ex.GetType().Name); }   // ★ S9 #46 r1 m-3
             ChatMediaStore.wipe();   // ★ photo1a PO-3 / PO-6: every kept thumbnail and peaks file, of every account (never throws). AFTER step 4: with the wallet list empty a decode still running finds no account and writes nothing
-            try { CoreMessageWriter.arrivals.clear(); } catch (Exception ex) { Logging.error("wipe: arrivals threw: " + ex.GetType().Name); } forgetChatsInMemory(); forgetCacheCopies();   // ★ P0 #1155 · then SettingsPage.Forget.cs
+            try { CoreMessageWriter.arrivals.clear(); } catch (Exception ex) { Logging.error("wipe: arrivals threw: " + ex.GetType().Name); } forgetChatsInMemory(); forgetCacheCopies(); SPushService.forgetAccount();   // ★ P0 #1155 · then SettingsPage.Forget.cs · LAST: it writes marks into the preferences that step 5 emptied
 
             // (6. the WebView spixi.* wipe ran as step 0 — see above)
         }

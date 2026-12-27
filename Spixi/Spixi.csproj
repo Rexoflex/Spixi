@@ -289,7 +289,7 @@
 		<PackageReference Include="Mono.Nat" Version="3.0.4" />
 
 		<PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
-		<PackageReference Include="OneSignalSDK.DotNet" Version="6.1.9" />
+		<PackageReference Include="OneSignalSDK.DotNet" Version="6.2.3" />
 		<PackageReference Include="Plugin.Fingerprint" Version="3.0.0-beta.1" />
 		<!-- Android and IOS: exclude native assets, use custom built RocksDB-Sharp -->
 		<PackageReference Include="RocksDB" Version="0.0.42" Condition="$(TargetFramework.Contains('-android')) or $(TargetFramework.Contains('-ios'))">

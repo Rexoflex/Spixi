@@ -155,6 +155,7 @@ namespace SPIXI
             {
                 filename = file;
                 try { backup(); } catch (Exception e) { Logging.warn("[RESTORE] Core's side copy was not made (" + e.GetType().Name + ")"); }   // as Core does after a plain create
+                SNotificationPrefs.accountDeleted = false;
                 return IxianHandler.addWallet(this);
             }
         }

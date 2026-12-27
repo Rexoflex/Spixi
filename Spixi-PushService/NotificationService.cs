@@ -15,6 +15,7 @@ namespace OneSignalNotificationServiceExtension
     ///   Suppress → the content is emptied and delivered by THIS class, without OneSignal
     ///              (a muted push earns no delivery receipt, and OneSignal must not re-add
     ///              media or buttons to a row that is meant to be blank);
+    ///   Neutral  → no readable sender: our own words, delivered the same way;
     ///   Show     → the thread id and (opt-in) the name are applied, then OneSignal's own
     ///              handler runs — it adds attachments, action buttons and the confirmed-
     ///              delivery receipt (office findings §11: without this extension "Delivered"
@@ -56,9 +57,10 @@ namespace OneSignalNotificationServiceExtension
                 verdict = new SpixiPushGate.Verdict(SpixiPushGate.Action.Show, null, null);   // fail open
             }
 
-            if (verdict.action == SpixiPushGate.Action.Suppress)
+            if (verdict.action != SpixiPushGate.Action.Show)
             {
-                SpixiPushGate.empty(BestAttemptContent);
+                if (verdict.action == SpixiPushGate.Action.Suppress) SpixiPushGate.empty(BestAttemptContent);
+                else SpixiPushGate.neutral(BestAttemptContent);
                 ContentHandler = null;   // delivered here and only here — TimeWillExpire must not deliver it again
                 contentHandler(BestAttemptContent);
                 return;

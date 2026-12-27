@@ -3112,6 +3112,21 @@ Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys *
 
 Surface counts of the train itself: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.
 
+## Session pushfix (`pushfix`, #3171–#3174; the rulings are in the private project) — the push package 6.2.3 with our own fixes; Delete account ends the push (packet P176)
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| OneSignal .NET 6.1.9 → 6.2.3 in both projects | the same host, no new field and no new request (READ in the source of both versions); the library that sends logs and crashes is not in the package (COUNTED) | **ours, safe** (pin v1 holds the version) |
+| The push SDK starts only with an account or with an open sign-off (`SPushService.registerEarly`, `startWanted`) | fewer requests; one log text `push: no account on this phone, the SDK is not started` | baseline: the SDK started at the first start of the app → inherited, **closed by us** (pin p1) |
+| In-app pages paused at each start and closed when one shows; no link opened from a push; the SDK's number off | two manifest lines, one `Info.plist` line; no fetch | inherited, **tighter** (pins p2, p3) |
+| A push with no readable sender: our own fixed words | none | **ours, safe** (pin p8, csh `the_neutral_text_keeps_nothing_of_the_push_but_the_sound`) |
+| Our own question for `POST_NOTIFICATIONS` (`askPermission`, MAUI `Permissions`) | the permission that the manifest had; one log text with an exception type | **ours, safe** (pin p4) |
+| Delete account: marks, the rows, the sign-off (`forgetAccount`, `signOff`) | three preferences (`notif_account_deleted`, `notif_push_signed_off`, `notif_push_sign_off_open`: true or false, no address); the iPhone's shared store holds `deleted` and a time only; the SDK's own requests (remove the tag, opt out), none of ours; the app READS one text of the SDK's preferences and looks for six fixed words; log texts: fixed words, exception types | inherited shape, **tighter** (pins p5 to p8, `account-run.mjs`) |
+| `notifPushProvider` in `docs/bridge-contract.json` has the mark `keys` now | an existing verb whose settings row is out of v1; its handler starts the SDK through `startWanted`, which counts the loaded wallets and looks for the wallet file | **ours, safe:** no key, no address and no password is read (pin p1) |
+| `Spixi/Platforms/iOS/SPushPrefsShare.cs`: `File.WriteAllText` and `File.Move` stand in the helper `write` now, for its two callers `sync` and `setAccountDeleted` | the same fixed file in the shared group, the same excluded-from-backup step; nothing from a page or a peer names it | **ours, safe** (pin p8) |
+| The privacy policy | text only | **ours**; two parts wait for a lawyer |
+
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+3** (Android and iPhone; true or false) · log lines **+5** (fixed words, exception types) · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** (hosts the same; the SDK's own requests at Delete account) · file operations **+0** (the write of the shared store moved into a helper; one caller more) · switches **+0** · C# files **+1** (`PushSignOffRules.cs`).
+
 ## Session small1 (`small1`, #3181–#3183, rulings 3111, 3117) — the theme after a start with no screen; the shape of a proof packet (packet P177)
 | item | verb / key / sink / fetch / log? | verdict |
 |---|---|---|

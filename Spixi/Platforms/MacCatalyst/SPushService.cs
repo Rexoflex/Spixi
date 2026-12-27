@@ -67,6 +67,12 @@ namespace Spixi
 
         }
 
+        /// <summary>Delete account: the rows and the number on the icon go. There is no push provider to sign off at.</summary>
+        public static void forgetAccount()
+        {
+            clearNotifications(0);
+        }
+
         /// <summary>★ #979: the unread count the caller computed IS the Dock badge.</summary>
         public static void clearRemoteNotifications(int unreadCount)
         {

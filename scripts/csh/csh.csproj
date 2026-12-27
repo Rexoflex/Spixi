@@ -144,6 +144,7 @@
     <!-- revfix12 (P172): when a chat counts as read (the gate and the REAL page half over a model page), the cache copies of Delete account, the REAL VoiceClips over a stub recorder (tests: RevFix12Tests.cs, stubs: StubsRevFix12.cs) -->
     <Compile Include="../../Spixi/Utils/SeenGate.cs" /><Compile Include="../../Spixi/Pages/Chat/SingleChatPage.Seen.cs" /><Compile Include="../../Spixi/Utils/WipeRest.cs" />
     <Compile Include="../../Spixi/VoIP/VoiceClips.cs" /><Compile Include="../../Spixi/VoIP/IAudioRecorder.cs" /><Compile Include="../../Spixi/VoIP/IAudioPlayer.cs" />
+    <Compile Include="../../Spixi/Utils/PushSignOffRules.cs" /><Compile Include="../../Spixi-PushService/SpixiPushGate.cs" />   <!-- pushfix (P176): the sign-off at Delete account, and the push gate of the iPhone's extension (tests: PushFixTests.cs, stubs: StubsPushFix.cs) -->
     <Compile Include="../../Spixi-UnitTests/PresenceDisplayTests.cs" />
     <Compile Include="../../Spixi-UnitTests/SightingStoreTests.cs" />
     <Compile Include="../../Spixi-UnitTests/ImageSniffTests.cs" />

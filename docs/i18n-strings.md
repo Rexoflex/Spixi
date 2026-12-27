@@ -7,7 +7,7 @@
 - **Len**: rough budget — short ≤20, medium ≤60, long >60 chars. Keep tight-UI strings (buttons, badges, chips) near the English length.
 - **{…}** placeholders MUST survive translation verbatim (e.g. `{n}`, `{date}`, `{count}`, `{q}`).
 
-Summary: **1138** keys · **163** map to a legacy id · **975** new · legacy dict has **651** ids · **0** fallback conflicts to resolve (see end).
+Summary: **1138** keys · **164** map to a legacy id · **974** new · legacy dict has **652** ids · **0** fallback conflicts to resolve (see end).
 
 ## agent-chat.js (8)
 
@@ -399,7 +399,7 @@ Summary: **1138** keys · **163** map to a legacy id · **975** new · legacy di
 | `secureNoticeLink` | How it works | text | short |  | — |
 | `secureNoticeTextE2e` | Messages are end-to-end encrypted and can be opened only by the person you sent them to. Nobody in between can read them, not even us. | text | long |  | — |
 | `secureNoticeTitle` | Encrypted. Peer-to-peer. Yours alone. | title | medium |  | — |
-| `sendNoAnswer` | No response from the app. Check your wallet activity before you try again. | text | long |  | — |
+| `sendNoAnswer` | No response from the app. Check your wallet activity before you try again. | text | long |  | `wallet-send-noanswer-text` |
 | `sharedJumpTooFar` | This message is further back. Scroll up to find it. | text | medium |  | — |
 | `showOlderMessages` | Show older messages | text | short |  | — |
 | `tipNoAnswer` | No answer from the app. The tip may not have been sent. | text | medium |  | — |

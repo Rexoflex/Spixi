@@ -25,7 +25,7 @@ namespace Spixi
     ///
     /// ⚠ VERIFIED, NOT ASSUMED (#495: no unverifiable API names). The interface, its one
     /// method and the event's members were read out of the SHIPPING binding for the pinned
-    /// version — `OneSignalSDK.DotNet` 6.1.9 → `core-release.aar` →
+    /// version — `OneSignalSDK.DotNet` 6.2.3 → `core-release.aar` →
     /// `com.onesignal.notifications.INotificationServiceExtension`, and the Core binding's
     /// Metadata.xml maps `com.onesignal.notifications` to `Com.OneSignal.Android.Notifications`
     /// while removing only the `.internal` sub-packages. The shape also matches the SDK's own
@@ -47,8 +47,8 @@ namespace Spixi
     /// first, then the foreground listener — and the foreground listener only when the app is
     /// in the foreground. **But a `PreventDefault(true)` here makes `processHandlerResponse`
     /// return null, which ENDS the function, so the foreground lane never runs after a
-    /// discard.** Both lanes fire only when this one did NOT prevent, which is the `ShowRaw`
-    /// return below. The memo's consequences are worked through in `SPushService.decidePush`.
+    /// discard.** Both lanes fire only when this one did NOT prevent, which is the return of a
+    /// row that could not be posted below.
     ///
     /// ⚠ THE DECISION ITSELF IS NOT HERE. It lives in `SPushService.decidePush`, shared with
     /// the foreground listener, so the mute, the global master and the one-row-per-chat id
@@ -85,8 +85,8 @@ namespace Spixi
             }
             catch (Exception ex)
             {
-                /* A push callback must never throw. Falling through with fa == null reaches
-                 * ShowRaw, which is the same fail-open direction shouldDisplayRawPush takes:
+                /* A push callback must never throw. Falling through with fa == null gives
+                 * our neutral row, the same fail-open direction shouldDisplayRawPush takes:
                  * a push we cannot read is not one we may drop.
                  *
                  * ★ item 6 (#46 loop, round 2): the message comes out of a `JSONObject` read of
@@ -99,25 +99,6 @@ namespace Spixi
             try
             {
                 SPushService.PushAction action = SPushService.decidePush(notificationId, ref fa, "service-extension");
-
-                if (action == SPushService.PushAction.ShowRaw)
-                {
-                    return;   // no PreventDefault → the SDK posts its own row, as before
-                }
-
-                /* ★ MAJOR-7 (#46 loop, ROUND 2). AN UNREACHABLE BELT, KEPT ON PURPOSE.
-                 *
-                 * `decidePush` returns `PostOurs` only when `fa` is not empty, and a memo hit
-                 * cannot supply an empty one either. So this branch cannot be taken with the
-                 * SDK and the decision as they stand today. It is four lines, it is the last
-                 * thing between an empty address and a discard that posts nothing, and it
-                 * fails open. It is INSURANCE against a future change, not a live guard, and
-                 * this comment says so rather than implying a defect it prevents. */
-                if (action == SPushService.PushAction.PostOurs && string.IsNullOrEmpty(fa))
-                {
-                    Logging.warn("[NOTIFDIAG] PostOurs with no address (service-extension) — the SDK row is kept");
-                    return;
-                }
 
                 /* ★★ MAJOR-4 AND MAJOR-5 (#46 loop, 2026-08-22). POST OUR ROW BEFORE THE
                  * DISCARD, NOT AFTER IT.
@@ -143,9 +124,10 @@ namespace Spixi
                  * row anyway — it sets `wantsToDisplay = true` before calling us — and our row
                  * lands beside it. That is why the fetch inside
                  * `SPushService.decidePushUncached` now waits for nothing. */
-                if (action == SPushService.PushAction.PostOurs && !SPushService.postOurPushRow(fa!))
+                bool silent = string.IsNullOrEmpty(notificationEvent?.Notification?.Body) && SPIXI.Meta.SNotificationPrefs.pushSender(fa) == null;
+                if (action == SPushService.PushAction.PostOurs && (silent || !SPushService.postOurPushRow(fa)))
                 {
-                    return;   // our row did not post — keep the SDK's row rather than lose the push
+                    return;   // no words and no sender: the SDK shows nothing · our row did not post: keep the SDK's row rather than lose the push
                 }
 
                 // Suppressed, or our row is up. The SDK's row must not appear either way.

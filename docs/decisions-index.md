@@ -1306,3 +1306,11 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3162 | The joins: `SpixiFlags.cs`, `lt-lt.txt`, the re-based pin values; what is done two ways is listed, not rewritten. |
 | #3163 | One walk: 22 cards in eight parts; no check dropped; two batches' steps are private. |
 | #3164 | The review, and the rulings 2861, 2872 (4), 3105, 3108. |
+
+### Push fixes (`pushfix`, 2026-12-27, #3171–#3174, L465, packet P176) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3171 | OneSignal .NET 6.2.3 with our own fixes (replaces #3095): the SDK starts only with an account; Spixi asks for the notification permission itself. |
+| #3172 | Delete account: a positive mark hides the pushes; Android signs the phone off through the SDK's own list; the iPhone does not; the next account signs on again. |
+| #3173 | The privacy policy says what push does; two parts wait for a lawyer. |
+| #3174 | The review. |

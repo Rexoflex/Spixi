@@ -6,12 +6,12 @@
 
 ## The short version
 
-Spixi has no accounts. You do not give us a phone number, an email address or a name to use it. We cannot read your messages, we do not hold your keys, and we run no analytics, telemetry or crash-reporting inside the app.
+Spixi has no accounts. You do not give us a phone number, an email address or a name to use it. We cannot read your messages, we do not hold your keys, and we run no advertising and no crash-reporting inside the app. We do no analytics in the app ourselves; the component of our push provider does count how often and how long the app is open.
 
 There are exactly three things we want you to know that are not obvious:
 
 1. **When the person you are messaging is offline, your encrypted message is held briefly on a server we operate** so it can be delivered when they come back. We cannot read it. That server does see which address sent to which address, and when.
-2. **Push notifications are delivered through OneSignal**, a third-party provider. To send a notification to your device, OneSignal necessarily holds a push token for it, together with basic device information and your IP address.
+2. **Push notifications are delivered through OneSignal, and then through Google (Android) or Apple (iPhone).** They receive a push token for your device, basic device information and your IP address. OneSignal also receives the Spixi address that a notification is for, and OneSignal, Google and Apple receive the address that it comes from.
 3. **The Ixian blockchain is public and permanent.** Wallet addresses and transactions recorded on it can be read by anyone, and cannot be edited or deleted by us or by you.
 
 Everything else in this Policy is detail. If any of it conflicts with the summary above, the detail governs.
@@ -45,7 +45,7 @@ We want this stated plainly, because much of it is unusual:
 - **No access to your message content.** Messages are encrypted on your device before they are transmitted. We hold no key that can open them.
 - **No access to your wallet keys.** They are generated on your device, stored on your device, and used to sign locally. They are never transmitted to us and we cannot recover them.
 - **No message history on our systems.** Your history lives in local storage on your device. There is no backup, sync or archive service that would give us a copy.
-- **No analytics or telemetry inside the app.** The app contains no analytics SDK, no telemetry framework and no crash-reporting SDK of our own. This is verifiable: the source is public. We do receive **platform-level crash reports** from the app stores — see §4.10 below.
+- **No analytics of ours, no crash-reporting.** We do no analytics in the app, and the app sends no crash reports. The push component (§4.4) counts how often and how long the app is open. This is verifiable: the source is public. We do receive **platform-level crash reports** from the app stores — see §4.10 below.
 - **No advertising, no profiling, no sale of data.** Ever, and under no future business model that would require changing this sentence without telling you.
 - **No published IP address.** When your client registers its presence on the Ixian network, the address field is deliberately left empty. Only server nodes publish a network address; clients do not.
 
@@ -86,15 +86,19 @@ If the recipient never comes online, the message is **discarded after 30 days**.
 
 To wake your device when a message is waiting, we use **OneSignal**, a push notification provider.
 
-To deliver a notification, OneSignal holds a **push token identifying your device installation**, together with information such as device model, operating system and app version, language, timezone, and the **IP address** the device connects from. It assigns its own identifier to that installation.
+To deliver a notification, OneSignal holds a **push token** and its own identifiers for your installation, **your Spixi address**, the device model, the system and app version, the language, the time zone, the type of connection, whether notifications are allowed, and how often and how long you use the app. On Android it also holds the name of your mobile network and whether the device is rooted. It sees your **IP address**.
+
+With each notification OneSignal receives the time and **the address of the sender**. It can also record that a notification arrived and that you tapped it. Google and Apple receive the push token, their own identifier for the installation, and the notification with the address of the sender.
 
 The notification itself is a signal that something is waiting. **The message content is not in it** — your device fetches and decrypts the message itself.
 
-OneSignal processes this data on our instructions as a processor, and is located in the United States; see §10.
+OneSignal processes this data on our instructions as a processor. It is a company in the United States, and it says that its main data centres are in the European Union; see §10.
 
-**Where and when this applies.** OneSignal is used by the **Android and iOS** apps only; the Windows and macOS apps use no push provider. The SDK does not initialise until you have accepted these documents.
+**Where and when this applies.** OneSignal is used by the **Android and iOS** apps only; the Windows and macOS apps use no push provider. On Android and iPhone the push component starts only after you have accepted these documents and there is an account on the device.
 
 **Turning it off.** The Android and iOS apps have no switch for push in this version: they use OneSignal for every account. To stop push notifications, turn off notifications for Spixi in your phone's settings. Your phone then shows no notifications from Spixi, and you see new messages when you open the app. This does not stop the app's connection to OneSignal, and it does not delete the record OneSignal already holds; only their processes can delete it.
+
+**When you delete your account in the app.** On Android Spixi shows no more notifications for that account, and the app asks OneSignal to take your Spixi address off its record and to stop sending to that installation; without a connection, it asks again the next time you open the app. If you add another account before that request has gone out, a notification can still appear until it has. On iPhone the app does not ask this: OneSignal's record keeps the address until a new account on the device replaces it, and until then a notification without a name can still appear. The record itself stays at OneSignal on both.
 
 ### 4.5 Presence on the network
 
@@ -169,7 +173,7 @@ Where the EU/UK GDPR applies:
 | purpose | basis |
 |---|---|
 | Delivering messages you send, including via the offline service | **Performance of a contract** — it is the service you asked for |
-| Push notifications | **Consent**, given through your device's notification permission, withdrawable at any time in system settings |
+| Push notifications | **Consent**, given when you accept these documents, before the push component starts. Your device's notification permission decides only whether your device shows notifications; it does not stop the data in §4.4 |
 | Website analytics and non-essential cookies | **Consent**, via the cookie banner |
 | Responding to support requests | **Performance of a contract** / **legitimate interests** |
 | Securing the Services, preventing abuse, fixing faults | **Legitimate interests**, balanced against your rights |
@@ -180,6 +184,7 @@ Where the EU/UK GDPR applies:
 We do not sell personal information. We share only as follows:
 
 - **OneSignal** — push delivery (§4.4).
+- **Google** (Android) and **Apple** (iPhone) — delivery of the notifications (§4.4).
 - **Hosting and infrastructure providers** — for the website and the offline delivery service.
 - **Analytics providers** — website only.
 - **Legal, safety and enforcement** — where we reasonably believe disclosure is required by law or necessary to address fraud, security or abuse. Note what we could actually produce: we hold no message content, no keys and no account records.
@@ -191,13 +196,14 @@ Relay and master nodes on the Ixian network are **independently operated** and a
 
 ## 10. International transfers
 
-OneSignal and some infrastructure providers are located outside the EEA, principally in the **United States**. Where we transfer personal data outside the EEA or the UK we rely on appropriate safeguards, including the European Commission's **standard contractual clauses**, or another lawful transfer mechanism.
+OneSignal, Google, Apple and some infrastructure providers are located outside the EEA, principally in the **United States**. Where we transfer personal data outside the EEA or the UK we rely on appropriate safeguards, including the European Commission's **standard contractual clauses**, or another lawful transfer mechanism.
 
 ## 11. Retention
 
 | data | kept for |
 |---|---|
 | Encrypted messages awaiting an offline recipient | deleted automatically as soon as the recipient fetches them; if never fetched, **discarded after 30 days** |
+| Notifications at OneSignal | about 30 days, as OneSignal states it |
 | Push tokens at OneSignal | for as long as the installation is active, and then until OneSignal's processes delete it |
 | Website log and analytics data | per our analytics provider's configured retention |
 | Support correspondence | as long as needed to resolve your matter and for a reasonable period afterwards |

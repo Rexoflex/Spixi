@@ -527,8 +527,8 @@ namespace SPIXI
                                 Logging.warn("requestFundsResponse: no local unanswered request for this id.");
                                 break;
                             }
-                            // W11: the answer survives a chat re-open and an app restart (Core requests
-                            // the same write in handleRequestFundsResponse; this one is the belt)
+                            // W11: the answer survives a load, a chat re-open and an app restart (Core requests the same write in handleRequestFundsResponse)
+                            CoreMessageWriter.arrivals.note(friend.walletAddress.ToString(), 0, msg, CoreMessageWriter.nowMs(), true);
                             IxianHandler.localStorage.requestWriteMessages(friend.walletAddress, 0);
 
                             var chat_page = Utils.getChatPage(friend);

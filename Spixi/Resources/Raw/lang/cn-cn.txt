@@ -622,6 +622,7 @@ wallet-error-amount-text = 请输入有效金额。
 wallet-error-amountdecimal-text = 请输入正确的小数金额。
 wallet-error-balance-title = 余额不足
 wallet-error-balance-text = 您的余额不足以完成此交易。交易总费用为 {0}，您的当前余额为 {1}。
+wallet-send-noanswer-text = 应用没有响应。再次尝试之前，请先查看您的钱包活动。
 wallet-error-balance-fee-text = 金额加上网络费用超出了您的可用余额。
 
 ; Onboarding join official bot

@@ -649,6 +649,7 @@ wallet-error-amount-text = Shkruani një shumë të vlefshme.
 wallet-error-amountdecimal-text = Shkruani shumën me numrin e saktë të dhjetoreve.
 wallet-error-balance-title = Gjendje e pamjaftueshme
 wallet-error-balance-text = Gjendja është shumë e ulët për këtë transaksion. Kostoja totale e transaksionit është {0}, ndërsa gjendja aktuale është {1}.
+wallet-send-noanswer-text = Aplikacioni nuk u përgjigj. Kontrolloni aktivitetin e portofolit përpara se të provoni përsëri.
 wallet-error-balance-fee-text = Shuma plus tarifa e rrjetit e kalon gjendjen tuaj të disponueshme.
 
 ; Onboarding join official bot

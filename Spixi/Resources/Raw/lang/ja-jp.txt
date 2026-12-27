@@ -622,6 +622,7 @@ wallet-error-amount-text = 正しい金額を入力してください。
 wallet-error-amountdecimal-text = 正しい小数点以下の金額を入力してください。
 wallet-error-balance-title = 残高不足
 wallet-error-balance-text = この取引を完了するための残高が不足しています。取引の総額は {0}、現在の残高は {1} です。
+wallet-send-noanswer-text = アプリから応答がありません。再試行する前に、ウォレットの取引履歴を確認してください。
 wallet-error-balance-fee-text = 金額とネットワーク手数料の合計が、利用可能な残高を超えています。
 
 ; Onboarding join official bot

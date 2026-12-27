@@ -1325,3 +1325,11 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3162 | The joins: `SpixiFlags.cs`, `lt-lt.txt`, the re-based pin values; what is done two ways is listed, not rewritten. |
 | #3163 | One walk: 22 cards in eight parts; no check dropped; two batches' steps are private. |
 | #3164 | The review, and the rulings 2861, 2872 (4), 3105, 3108. |
+
+### Merge train 9 (`train9`, 2026-12-27, #3221–#3224, L468, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3221 | `bub1` and `ag3` on `work/train8`: the order, the heads, the numbers. |
+| #3222 | The joins: `SpixiFlags.cs`, the drafts, the three pin values; the quote and the three dots in an agent chat. |
+| #3223 | One walk: 13 cards in four parts; no check dropped. |
+| #3224 | The review. |

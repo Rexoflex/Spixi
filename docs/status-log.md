@@ -985,3 +985,15 @@ The mini app bridge listens to the main page only: one pure rule, asked by the A
   The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word:
   > - Walk owed, not merged: chain B of the review fixes: `work/revfix4` (#3051; holds `texts1`).
   > - Last (`docs/handoff-2026-12-…`): `23-toolsgate` (cards owed) · `26-ag2` · `26-revfix4`.
+- **2026-12-27 · Merge train 9** (MC `train9`; `work/train9` on `work/train8` @ `5edb05d4`; #3221–#3224, L468; ruling 3204). `bub1` and `ag3` in one branch: one build and one walk for the new chat bubbles, the three dots beside a message and the message field of an agent chat. No feature of its own; app source typed by the train: `SpixiFlags.cs` only.
+  - Baselines on the branch: no run has the line CLEAN: the full smoke ran two times with 8636 rows, each time one red row, another one each time, and each is green alone; so every row was green in one of the two runs. Run 1: `pins-s6b/reply` (the three dots), a race in the test, mended (handoff § 2). Run 2, on the pushed code, with break suites running beside it: `fixb4` 1 (d), one of 14 languages of the welcome page had no slides when the test looked, as when the page loads too slowly (not proven; the module alone: 3 of 3 green; no change made). CSH `pass=1459 fail=0`. App C# code lines 67,355, switches 71.
+  - ⚠ C# UNCOMPILED: `SpixiFlags.cs`, `SAgentChat.cs`, `AgentChatRules.cs`, `SwitchRowRules.cs` (train 8 alone is compiled for four targets).
+  - NEXT SESSION: `agt`, `bub2` and `pages1` start from this branch (`docs/handoff-2026-12-27-train9.md` § 3). Owed: the compile, the walk `docs/walk-train9.md`.
+  - The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word (three of `train8`; then two each of `bub1` and `ag3`, which the merges did not keep):
+  > - Train 8 (`work/train8`, #3161) = `e03d3e61` + ten review fixes. Walk owed: `docs/walk-train8.md`.
+  > - Smoke with train 8: 8591 rows, 1 red pin value mended after the run · CSH 1457 · app C# code lines 67,342 · switches 70.
+  > - Last (`docs/handoff-2026-12-…`): `27-train8` · `23-toolsgate` (cards owed) · `26-ag2`.
+  > - Walk owed, not merged: `work/revfix4` (#3051; holds `texts1`), `work/bub1` on it (#3131).
+  > - Last (`docs/handoff-2026-12-…`): `23-toolsgate` (cards owed) · `26-ag2` · `27-bub1`.
+  > - Walk owed, not merged: chain B: `work/revfix4` (#3051; holds `texts1`), then `work/ag3`.
+  > - Last (`docs/handoff-2026-12-…`): `23-toolsgate` (cards owed) · `26-revfix4` · `27-ag3`.

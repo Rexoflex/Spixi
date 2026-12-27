@@ -133,7 +133,7 @@ export default async function (h) {
   const LP = mask(LP_RAW), LPB = mask(LP_RAW, true);
   const NAME = 'pushNewAccountPageDefaults';
   const CALL = NAME + '();';
-  const create = span(LP, LPB, 'if (Node.generateWallet(pass))');
+  const create = span(LP, LPB, 'if (makeWallet(replaceOld, pass, out bool nothingChanged))');   // re-based (revfix3)
   const zip = span(LP, LPB, 'private RestoreOutcome restoreAccountFile(string source_path, string pass)');
   const file = span(LP, LPB, 'private bool restoreWalletFile(string source_path, string pass)');
   const helper = span(LP, LPB, 'private void ' + NAME + '()');
@@ -148,7 +148,7 @@ export default async function (h) {
     createAnchor: after(create.text, esc('DefaultsRules.writeNewAccount(SpixiFlags.DefaultAppLockOn, SpixiFlags.DefaultPayConfirmOn, SPayments.paymentAuthSupported(), SPayments.PAYMENT_AUTH_PREF);'), esc('Preferences.Default.Remove("walletpass");')),
     zipAnchor: after(zip.text, esc('applyRestorePrefs(pass);'), esc('Node.loadWallet(pass);')),
     fileAnchor: after(file.text, esc('applyRestorePrefs(pass);'), esc('Node.loadWallet(pass);')),
-    createBeforeNav: create.text.indexOf(CALL) >= 0 && create.text.indexOf(CALL) < create.text.indexOf('MainThread.BeginInvokeOnMainThread('),
+    createBeforeNav: create.text.indexOf(CALL) >= 0 && create.text.indexOf(CALL) < create.text.indexOf('goHome();'),
     zipBeforeHome: zip.text.indexOf(CALL) >= 0 && zip.text.indexOf(CALL) < zip.text.indexOf('goHome();'),
     fileBeforeHome: file.text.indexOf(CALL) >= 0 && file.text.indexOf(CALL) < file.text.indexOf('goHome();'),
     outsideIf,

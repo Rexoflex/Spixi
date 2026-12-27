@@ -1,4 +1,5 @@
-﻿using IXICore.Meta;
+﻿using IXICore;
+using IXICore.Meta;
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Controls.Xaml;
 using Microsoft.Maui.Storage;     // #341 audit MAJOR-2 (★ S16 L8: the password now follows the wallet through WalletPassStore)
@@ -74,25 +75,20 @@ namespace SPIXI
                 // sit outside the try, so a throw after a successful write can no longer
                 // show "wrong password" over a change that completed.
                 bool pass_changed = false;
+                bool current_ok = false;   // the current password was right, so a failure is not "wrong password"
                 try
                 {
                     string[] split_url = current_url.Split(new string[] { "--1ec4ce59e0535704d4--" }, StringSplitOptions.None);
                     if (split_url.Length == 3 && split_url[2].Length >= 10
                         && IxianHandler.getWalletStorage().isValidPassword(split_url[1]))
                     {
-                        IxianHandler.getWalletStorage().writeWallet(split_url[2]);
-                        // ★ #341 review MAJOR-1: confirm the write took effect before the
-                        // cached password follows it. See the SettingsPage twin for why.
-                        if (IxianHandler.getWalletStorage().isValidPassword(split_url[2]))
+                        current_ok = true;
+                        if (changeWalletPassword(split_url[1], split_url[2]))
                         {
                             // ★ S16 L8 (#1312): through the store. A store failure still counts as changed — the wallet IS
                             // re-encrypted (see the SettingsPage twin); logged inside, the retry view asks once at the next start.
                             WalletPassStore.write(split_url[2]);
                             pass_changed = true;
-                        }
-                        else
-                        {
-                            Logging.error("Wallet password change did not take effect; the cached password was left unchanged.");
                         }
                     }
                 }
@@ -105,6 +101,12 @@ namespace SPIXI
                 {
                     displaySpixiAlert(SpixiLocalization._SL("settings-encryption-passwordchanged-title"), SpixiLocalization._SL("settings-encryption-passwordchanged-text"), SpixiLocalization._SL("global-dialog-ok"));
                     popPageAsync();
+                }
+                else if (current_ok)
+                {
+                    displaySpixiAlert(SpixiLocalization._SL("settings-encryption-passwordchanged-title") ?? "Password",
+                        SpixiLocalization._SL("settings-encryption-notchanged-text") ?? "Your password was not changed. Check the free space on this device, then try again.",
+                        SpixiLocalization._SL("global-dialog-ok") ?? "OK");
                 }
                 else
                 {
@@ -119,6 +121,16 @@ namespace SPIXI
             }
             e.Cancel = true;
 
+        }
+
+        /** The one password change of both hosts (this page and SettingsPage). True = the wallet file ON THE DISK opens with
+         *  the new password; false = nothing changed. The caller checked the current password and stores the new one after a true. */
+        internal static bool changeWalletPassword(string oldPass, string newPass)
+        {
+            WalletStorage wallet = IxianHandler.getWalletStorage();
+            bool changed = WalletPassChange.run(wallet.filename, oldPass, newPass, wallet.writeWallet, (file, pass) => new WalletStorage(file).verifyWallet(file, pass), out string? why);
+            if (!changed) Logging.error("Wallet password change did not take effect; the stored password was left unchanged (" + why + ").");
+            return changed;
         }
 
         protected override bool OnBackButtonPressed()

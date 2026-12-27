@@ -64,6 +64,13 @@ namespace Spixi
 
         private static bool clearRemoteNotificationsAfterInit = false;
 
+        /* Every call into the SDK runs on this one thread, in the order of the calls: the SDK makes a call wait for its own start and for one of its two web threads,
+         * and on a line that gives no answer that takes minutes. A method below that starts with `push.toWorker(…)` returns at once when another thread calls it, and runs its body on the worker.
+         * Not on it, because the Application needs them at once and they do not wait: the log level, the two handlers and ConsentRequired (registerEarly).
+         * The two handlers and the service extension are called BY the SDK; they call nothing of it that waits. */
+        private static readonly SPIXI.PushWorker push = new(line => Logging.warn(line));
+        private const long SweepFreshMs = 5000;   // the home page asks for the sweep about each second
+
         /// <summary>
         /// ★★ #493 (#483, root-caused in `docs/f5-verdict-2026-08-22b.md` §3) — EVERYTHING A
         /// PUSH NEEDS IN ORDER TO BE OURS, AND NOTHING ELSE.
@@ -121,23 +128,15 @@ namespace Spixi
                  * alone accepted anything. iOS was already correct: its initialize() is called
                  * from Node.start(), which needs a wallet and therefore runs after onboarding.
                  *
-                 * ★ THIS KEEPS #493 EXACTLY AS IT IS. The handlers above still attach here, in
-                 * the Application, so a push that wakes a dead process still finds a handler
-                 * ~4 s before an Activity could have registered one. ConsentRequired does not
-                 * delay Initialize — it makes Initialize TRANSMIT NOTHING until consent is
-                 * given. ⚠ Do NOT "fix" this by moving Initialize later; that is the exact
-                 * regression #493 exists to prevent, and it is why the gate is used instead.
-                 *
-                 * ⚠ COULD NOT BE COMPILE-VERIFIED (Session F ran in a container with no NuGet
-                 * egress, so OneSignalSDK.DotNet 6.1.9's surface could not be read). The
-                 * property form below is the documented v5+ API and is what the work order
-                 * specifies. IF THE BUILD REJECTS IT, the fallback is one line and this file
-                 * already imports what it needs — `OneSignalNative` (used for
-                 * ClearAllNotifications below) exposes the Java setters:
-                 *     OneSignalNative.ConsentRequired = true;   //  setConsentRequired(true)
-                 *     OneSignalNative.ConsentGiven = true;      //  setConsentGiven(true)
-                 */
+                 * ConsentRequired is set HERE, on the caller's thread: it does not wait, and in the Application it stands before every receiver, so the native SDK
+                 * is under the gate whoever starts it first. It makes the start transmit nothing until consent is given (a GET passes). The two handlers above
+                 * attach here for the same reason. */
                 OneSignal.ConsentRequired = true;
+
+                /* `Initialize` waits: the .NET part adds its own listeners at the end of it, and each of them waits for the start of the native SDK. A push that
+                 * wakes a dead process does not need it: Android gives the push to the SDK's receiver, which starts the native SDK by itself with the app id
+                 * that it has stored, and makes our SNotificationServiceExtension from its name in the manifest. */
+                if (push.toWorker("start", registerEarly)) return;
 
                 OneSignal.Initialize(SPIXI.Meta.Config.oneSignalAppId);
 
@@ -155,6 +154,8 @@ namespace Spixi
 
         public static void initialize()
         {
+            if (push.toWorker("consent and permission", initialize)) return;
+
             // Belt: normally MainApplication.OnCreate has already done this. A path that
             // reaches node start without it must still end up with handlers.
             registerEarly();
@@ -258,6 +259,8 @@ namespace Spixi
 
         public static void applyPushProviderPreference()
         {
+            if (push.toWorker("provider switch", applyPushProviderPreference)) return;
+
             bool enabled = SPIXI.Meta.SNotificationPrefs.pushProviderEnabled;
             lock (unsubSync) { switchUses++; SPIXI.Meta.SNotificationPrefs.pushUnsubDone = false; }   // a proof belongs to the switch state it was sent in
             try
@@ -308,6 +311,7 @@ namespace Spixi
         /// line always.</summary>
         private static void sendUnsubscribeIfOwed(bool auto)
         {
+            if (push.toWorker("unsubscribe", () => sendUnsubscribeIfOwed(auto))) return;   // it reads the id and the token from the SDK
             bool mine = false;   // this call set unsubBusy
             try
             {
@@ -355,11 +359,13 @@ namespace Spixi
 
         public static void setTag(string tag)
         {
+            if (push.toWorker("tag", () => setTag(tag))) return;
             OneSignal.User.AddTag("ixi", tag);
         }
 
         public static void clearRemoteNotifications(int unreadCount)
         {
+            if (push.toWorker("clear", () => clearRemoteNotifications(unreadCount), SweepFreshMs)) return;
             try
             {
                 /* ★ #493: gated on the SDK being up, NOT on the permission answer. Clearing

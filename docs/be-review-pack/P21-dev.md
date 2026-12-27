@@ -16,7 +16,7 @@
 - Session 16, every build: `[THEME]` lines (event / push / resume / gen-stale: enum and theme words, ints; #1324), `[FLAGS]` and `[L8]` start lines (P24), and two dev switches for the S16 flags (P24, P25).
 
 ## Files (verified at the S16 tree)
-- `Spixi/Pages/Dev/DevPage.xaml.cs:58` — `ixian:sendlog`; `:245` dev-mode gate; `:259` Windows `saveAs`; `:261` share sheet; C#-named `spixi-log.txt` (#321, #1303).
+- `Spixi/Pages/Dev/DevPage.xaml.cs:58` — `ixian:sendlog`; `:245` dev-mode gate; `:259` Windows `saveAs`; `:261` share sheet; C#-named `spixi-log.txt` (#321, #1303). Since pushfreeze (P171): one zip `spixi-log.zip` with every part of the log, made by `LogParts.zip`; the same gate, still the first statement.
 - `Spixi/Pages/Home/HomePage.xaml.cs:1642` — LEGACY `ixian:sendLog`: zips `ixian.log` + `ixian.0.log`, share sheet, no dev-mode test (#1303 residual).
 - `Spixi/Pages/Settings/SettingsPage.xaml.cs:112` — seed verbs (inside `#if SPIXI_DEV_COEXIST`, dispatched `:334`); `:349` `ixian:dev` needs dev mode (#740, #928).
 - `Spixi/Utils/SDevSeed.cs:134` — `FriendList.addFriend(... Approved ...)` into the real account; `:210` unseed removes exactly the 50 hashed addresses (#740, #752).

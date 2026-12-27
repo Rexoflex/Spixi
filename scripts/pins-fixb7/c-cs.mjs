@@ -191,7 +191,7 @@ export default async function (h) {
       afterLatch: latch >= 0 && s > latch,
       afterConsent: consent >= 0 && s > consent,
       beforeAsk: s >= 0 && at(init, 'RequestPermissionAsync') > s,
-      latchInOn: nz(on).includes('if (!isInitialized) { initialize(); }') && nz(init).startsWith('{ registerEarly(); if (isInitializing || isInitialized) { return; } isInitializing = true;'),
+      latchInOn: nz(on).includes('if (!isInitialized) { initialize(); }') && nz(init).startsWith('{ if (push.toWorker("consent and permission", initialize)) return; registerEarly(); if (isInitializing || isInitialized) { return; } isInitializing = true;'),
     };
     row('7', 'Android SPushService.initialize(): the start rule calls applyPushProviderPreference() once, after isInitializing = true and the consent line, before the permission ask; its initialize() call returns at the latch', c7);
   }

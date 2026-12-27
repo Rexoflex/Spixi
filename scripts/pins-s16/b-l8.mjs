@@ -72,7 +72,7 @@ export default async function (h) {
   const LP = rd('Spixi/Pages/Launch/LaunchPage.xaml.cs');
   const SP = rd('Spixi/Pages/Settings/SettingsPage.xaml.cs');
   const EP = rd('Spixi/Pages/Settings/EncryptionPassword.xaml.cs');
-  const create = body(LP, 'public void onCreateAccount(string nick, string pass)');
+  const create = body(LP, 'private void createAccount(string nick, string pass, bool replaceOld)');
   const prefs = body(LP, 'private static void applyRestorePrefs(string pass)');
   const proceed = body(LP, 'private void proceed(string pass)');
   const slice = (src, from, to) => { const i = src.indexOf(from); const j = i < 0 ? -1 : src.indexOf(to, i); return i < 0 || j < 0 ? '' : src.slice(i, j); };
@@ -80,21 +80,21 @@ export default async function (h) {
   const epLeg = slice(EP, 'StartsWith("ixian:changepass:"', 'protected override bool OnBackButtonPressed');
   const failBlock = (() => { const i = proceed.indexOf('if (wallet_decrypted == false)'); return i < 0 ? '' : body(proceed.slice(i), 'if (wallet_decrypted == false)'); })();
   const leg = (t, shape) => shape.test(t) && (t.match(/WalletPassStore\.write\(/g) || []).length === 1 && !/Preferences\./.test(t)
-    && t.indexOf('writeWallet(split_url[2])') >= 0 && t.indexOf('writeWallet(split_url[2])') < t.indexOf('WalletPassStore.write(split_url[2])');
+    && t.indexOf('changeWalletPassword(split_url[1], split_url[2])') >= 0 && t.indexOf('changeWalletPassword(split_url[1], split_url[2])') < t.indexOf('WalletPassStore.write(split_url[2])');
   const b = {
-    create: create.indexOf('Node.generateWallet(pass)') >= 0 && create.indexOf('Node.generateWallet(pass)') < create.indexOf('WalletPassStore.write(pass);'),
+    create: /if \(makeWallet\(replaceOld, pass, out bool nothingChanged\)\)\s*\{/.test(create) && create.indexOf('makeWallet(') < create.indexOf('WalletPassStore.write(pass);')   /* re-based (revfix3): makeWallet calls Node.generateWallet, pins-revfix3 r1 */,
     restorePrefs: /WalletPassStore\.write\(pass\);\s*\}$/.test(prefs),
     // ★ P03: VERIFY FIRST — the given-password open, then the failure block returns, THEN the store write
-    proceedVerifyFirst: /^\{\s*bool wallet_decrypted = Node\.loadWallet\(pass\);/.test(proceed)
+    proceedVerifyFirst: /^\{\s*string walletPath = Path\.Combine\(Config\.spixiUserFolder, Config\.walletFile\);\s*takeBackCutOffReplace\(\);\s*bool wallet_decrypted = Node\.loadWallet\(pass\)\s*\|\| \(WalletPassChange\.takeBack\(/.test(proceed)
       && failBlock.length > 0 && /return;\s*\}$/.test(failBlock) && !/WalletPassStore/.test(failBlock)
       && proceed.indexOf('WalletPassStore.write(pass);') > proceed.indexOf(failBlock) + failBlock.length - 1,
     proceedOnce: (proceed.match(/WalletPassStore\.write\(/g) || []).length === 1,
     // the write sits in the branch where the NEW password opened the re-encrypted wallet, and still reports success
-    settingsLeg: leg(spLeg, /if \(!IxianHandler\.getWalletStorage\(\)\.isValidPassword\(split_url\[2\]\)\)\s*\{[^{}]*\}\s*else\s*\{\s*WalletPassStore\.write\(split_url\[2\]\);\s*encResult = "1";\s*\}/),
-    encryptionLeg: leg(epLeg, /if \(IxianHandler\.getWalletStorage\(\)\.isValidPassword\(split_url\[2\]\)\)\s*\{\s*WalletPassStore\.write\(split_url\[2\]\);\s*pass_changed = true;\s*\}/),
+    settingsLeg: leg(spLeg, /if \(!EncryptionPassword\.changeWalletPassword\(split_url\[1\], split_url\[2\]\)\)\s*\{[^{}]*\}\s*else\s*\{\s*WalletPassStore\.write\(split_url\[2\]\);\s*encResult = "1";\s*\}/),
+    encryptionLeg: leg(epLeg, /if \(changeWalletPassword\(split_url\[1\], split_url\[2\]\)\)\s*\{\s*WalletPassStore\.write\(split_url\[2\]\);\s*pass_changed = true;\s*\}/),
   };
   ok(Object.values(b).every(Boolean),
-    '★ S16 L8-b (#1312): every write site stores through WalletPassStore.write — create (after generateWallet) · applyRestorePrefs (last) · the retry view VERIFIES FIRST (Node.loadWallet(pass); a wrong password returns before any store, P03) · both changepass legs after the isValidPassword(new) check, still answering success — ' + JSON.stringify(b));
+    '★ S16 L8-b (#1312): every write site stores through WalletPassStore.write — create (after generateWallet) · applyRestorePrefs (last) · the retry view VERIFIES FIRST (Node.loadWallet(pass); a wrong password returns before any store, P03) · both changepass legs after the one confirmed change (re-based by revfix3, pins-revfix3 r5), still answering success — ' + JSON.stringify(b));
 
   /* ── (c) the cold start reads via the store; restores open with the verified password ── */
   const NODE = rd('Spixi/Meta/Node.cs');
@@ -134,7 +134,7 @@ export default async function (h) {
   const e = {
     read: /string\? password = await Task\.Run\(\(\) => WalletPassStore\.read\(\)\);/.test(bk),
     refuse: refuse.length > 0 && /Logging\.error\("[^"+]*"\);\s*return false;\s*\}$/.test(refuse)
-      && /\}\s*return true;\s*\}$/.test(bk) && (bk.match(/return false;/g) || []).length === 1,
+      && /\}\s*return true;\s*\}$/.test(bk) && (bk.match(/return false;/g) || []).length === 2 && /backupThrew = true;\s*return false;/.test(bk),   // re-based (revfix3): an exception is no backup either
     order: bk.indexOf('WalletPassStore.read()') < bk.indexOf('if (string.IsNullOrEmpty(password)')
       && bk.indexOf('if (string.IsNullOrEmpty(password)') < bk.indexOf('ZipFile.Open(')
       && bk.indexOf('ZipFile.Open(') < bk.indexOf('encryptWithPassword(bytes_to_encrypt, password, true)'),

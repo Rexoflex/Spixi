@@ -392,6 +392,13 @@ intro-restore-replace-title = Substituir os contatos deste dispositivo?
 intro-restore-replace-text = Este dispositivo ainda tem contatos de uma conta cujo arquivo da carteira está faltando. A restauração os substitui pelos contatos do backup. Uma cópia dos contatos atuais fica guardada na pasta de dados do Spixi.
 intro-restore-replace-confirm = Restaurar
 intro-restore-stashbusy-text = Este é um backup de conta Spixi, mas não foi possível restaurá-lo: uma cópia dos contatos anteriores deste dispositivo não pôde ser posta de lado. Nada foi alterado. Reinicie o Spixi e tente novamente.
+intro-oldaccount-title = Já existe uma conta neste dispositivo
+intro-oldaccount-create-text = Se você criar uma nova conta, a antiga será posta de lado e o Spixi não poderá abri-la novamente a partir daqui. Para usar a conta antiga mais tarde, você precisa do arquivo de backup e da senha dela.
+intro-oldaccount-create-confirm = Criar nova
+intro-oldaccount-restore-text = Se você restaurar este backup, a conta antiga será posta de lado e o Spixi não poderá abri-la novamente a partir daqui. Para usar a conta antiga mais tarde, você precisa do arquivo de backup e da senha dela.
+intro-oldaccount-failed-text = Nada foi alterado. A conta antiga ainda está neste dispositivo. Reinicie o Spixi e tente novamente.
+settings-encryption-notchanged-text = Sua senha não foi alterada. Verifique o espaço livre neste dispositivo e tente novamente.
+settings-backup-failed-text = Algo deu errado, então nenhum backup foi feito. Verifique o espaço livre neste dispositivo e tente novamente.
 
 ; Intro Restore Screen
 intro-restore-title = Restaurar conta
@@ -486,6 +493,7 @@ settings-backup-notice = Você precisará deste backup e da senha para restaurar
 settings-backup-notice2 = - Você perca este dispositivo<br />- Você desinstale o Spixi deste dispositivo<br />- Você exclua esta conta Spixi<br />- Você exclua esta carteira
 settings-backup-invalidpassword-title = Senha inválida
 settings-backup-invalidpassword-text = Digite uma senha válida.
+settings-backup-notsaved-text = O backup não foi salvo. Um arquivo de backup desta tentativa pode estar vazio ou incompleto, então não o use. Verifique o espaço livre e faça o backup de novo.
 settings-backup-refused-title = Backup não feito
 settings-backup-refused-text = O Spixi não conseguiu ler sua senha salva, então nenhum backup foi feito. Reinicie o Spixi, digite sua senha se ela for pedida e faça o backup de novo.
 settings-backup-saved-title = Você salvou o backup?

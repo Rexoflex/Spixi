@@ -757,6 +757,45 @@ public class MainActivity : MauiAppCompatActivity
                 _ = Task.Run(() => SaveFileToUri(uri, filePath));
             }
         }
+        else if (BackupSaveRules.isSave(requestCode))
+        {
+            endBackupSave(requestCode, resultCode == Result.Ok, intent?.Data);
+        }
+    }
+
+    /* The end of Save for a BACKUP (SFileOperations.saveBackup): cancelled, written or failed. The copy runs off the UI thread. No save waits
+     * when the app was ended while the picker was open: the wallet file is still there and is copied; the account backup is gone (Node deletes it at
+     * each start), so its new, empty document goes and the user hears it. */
+    private void endBackupSave(int code, bool picked, Android.Net.Uri? uri)
+    {
+        BackupSaveRules.Save? save = BackupSaveRules.take(code);
+        if (!picked)
+        {
+            save?.end.TrySetResult(S11MediaRules.SaveCancel);
+            return;
+        }
+        ContentResolver? files = ContentResolver;
+        string account = BackupPage.openAccount();   // whose wallet file is there now, not when the copy ends
+        _ = Task.Run(() =>
+        {
+            string outcome = BackupSaveRules.copy(
+                () => save?.data ?? (BackupSaveRules.isWalletFile(code) ? File.ReadAllBytes(Path.Combine(SPIXI.Meta.Config.spixiUserFolder, SPIXI.Meta.Config.walletFile)) : null),
+                mode => files!.OpenOutputStream(uri!, mode),
+                () => documentSize(files!, uri!),
+                () => Android.Provider.DocumentsContract.DeleteDocument(files!, uri!),
+                out string why);
+            if (why != "") Logging.warn("backup: the file could not be written (" + why + ")");
+            if (save != null) save.end.TrySetResult(outcome);
+            else _ = BackupPage.recordBackupIfSaved(outcome, account);
+        });
+    }
+
+    /** -1 = the provider does not say. */
+    private static long documentSize(ContentResolver files, Android.Net.Uri uri)
+    {
+        var row = files.Query(uri, new[] { "_size" }, null, null, null);
+        try { return row != null && row.MoveToFirst() && !row.IsNull(0) ? row.GetLong(0) : -1; }
+        finally { row?.Close(); }
     }
 
     private void SaveFileToUri(Android.Net.Uri uri, string filePath)

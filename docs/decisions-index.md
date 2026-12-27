@@ -1256,3 +1256,30 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3031 | How each platform names the main page of a mini app. |
 | #3032 | The mini app bridge listens to the main page only; local files load as before; our own pages are never refused. |
 | #3033 | The review. |
+
+### Review fix 3 (`revfix3`, 2026-12-26, #3041–#3044, L456, packet P168) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3041 | The proof: the three findings hold, by a run of the real pages and the real Ixian-Core on the tree before the batch. |
+| #3042 | Create and Restore over an account that is not opened ask first and put its files aside, all or nothing (beside #1297, #1303). |
+| #3043 | A password change is confirmed from the file on the disk; a backup that failed says so; the contacts folder is made on the one way to Home. |
+| #3044 | The review. |
+
+### Review fix 10 (`revfix10`, 2026-12-26, #3081–#3084, L458, packet P170) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3081 | The proof: a failed save could store a date, a new account showed the old one's date; the button says "Backed up" at each tap. |
+| #3082 | The date of a backup is stored only for a file that the app saw written, or after a yes (beside #1245 H-13). |
+| #3083 | A new account has no date; iPhone and Mac leave the names of the Android list out of the system backup (beside #912, #1281); Android 7 is the lowest version. |
+| #3084 | The review. |
+
+### Push freeze (`pushfreeze`, 2026-12-26 / 27, #3091–#3097, L459, packet P171) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3091 | The proof: Android waited for the push SDK on the main thread and under the node's start lock as long as the line gave no answer. |
+| #3092 | Every call into the push SDK of Android runs on one worker thread; the handlers and `ConsentRequired` stay in the Application (beside #493). |
+| #3093 | "Send log" = one zip with every part. Its first half (OneSignal .NET 6.2.5) is superseded by #3095. |
+| #3094 | The review. |
+| #3095 | The push package stays OneSignal .NET 6.1.9; a newer one only by a new ruling (ruling 3105). |
+| #3096 | The proof for the old package: the worker alone frees the main thread; a see-through screen of the SDK can still cover the app on a dead line (🟡 a question). |
+| #3097 | The review of the second push. |

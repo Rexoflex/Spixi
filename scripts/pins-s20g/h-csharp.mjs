@@ -108,27 +108,28 @@ export default async function (h) {
 
   /* keep */
   const rest = body(LP, 'private RestoreOutcome restoreAccountFile(string source_path, string pass)');
-  const iApply = rest.indexOf('var moveResult = RestoreMoves.apply(moves, stashDir, keepPrev, out string? moveFail);');
+  /* re-based (revfix3, P168): the block stands in putInPlace (LaunchPage.OldAccount.cs), the one way into the account's place; the restore calls it before its guard and prefs */
+  const place = body(rd('Spixi/Pages/Launch/LaunchPage.OldAccount.cs'), 'private static RestoreMoves.Result putInPlace(');
+  const iApply = place.indexOf('var moveResult = RestoreMoves.apply(moves, stashDir, keepPrev, out moveFail);'), iPlace = rest.indexOf('var moveResult = putInPlace(tmpDirectory, replaceOld, out string? moveFail);');
   const iGuard = rest.indexOf('if (moveResult != RestoreMoves.Result.Done)');
   const guardEnd = iGuard >= 0 ? iGuard + body(rest.slice(iGuard), 'if (moveResult != RestoreMoves.Result.Done)').length : -1;
   const iPrefs = rest.indexOf('applyRestorePrefs(pass);');
-  const KEEP = /if \(keepPrev\)\s*\{\s*keepPreviousContacts\(stashDir\);(?:[^\n]*\s*\}|\s*string usual = stashDir;\s*stashDir = S20GRules\.chooseStash\(Config\.spixiUserFolder, usual, DateTime\.Now\);)/g;
-  const keeps = [...rest.matchAll(KEEP)].map((m) => m.index);
+  const keeps = [...place.matchAll(/keepPreviousContacts\(stashDir\);/g)].map((m) => m.index);
   const kpc = body(LP, 'private static void keepPreviousContacts(string stashDir)');
   const kpcCatch = kpc.indexOf('catch (Exception ex)') >= 0 ? body(kpc.slice(kpc.indexOf('catch (Exception ex)')), 'catch (Exception ex)') : '';
   const logs = [...kpc.matchAll(/Logging\.\w+\(([^;]*)\);/g)].map((m) => m[1]);
   const p = {
     found: rest.length > 0 && kpc.length > 0,
-    flag: /bool keepPrev = SpixiFlags\.S20G;/.test(rest),
+    flag: /bool keepPrev = SpixiFlags\.S20G \|\| replaceOld \|\| File\.Exists\(Path\.Combine\(stashDir, Config\.walletFile\)\);/.test(place),   // a stash with a wallet file is kept with the flag off too
     keptBefore: keeps.length === 2 && keeps[0] < iApply && iApply >= 0,
-    keptAfterDone: keeps.length === 2 && keeps[1] > guardEnd && guardEnd > iApply && keeps[1] < iPrefs,
+    keptAfterDone: keeps.length === 2 && keeps[1] > iApply && /if \(moveResult == RestoreMoves\.Result\.Done\) keepPreviousContacts\(stashDir\);/.test(place) && iPlace >= 0 && iGuard > iPlace && guardEnd < iPrefs,
     pure: /string\? kept = RestoreMoves\.keepPrevious\(stashDir, Config\.spixiUserFolder, DateTime\.Now, out int contacts\);/.test(kpc),
     fixedLog: logs.length === 2 && logs[0] === '"[RESTORE] kept the previous contact list (" + contacts + " items)"'
       && /^"\[RESTORE\][^"]*\(" \+ ex\.GetType\(\)\.Name \+ "\)"$/.test(logs[1]) && /ex\.GetType\(\)\.Name/.test(kpcCatch)
       && !/ex\.Message|ex\.ToString|\+ kept\b|stashDir|spixiUserFolder/.test(logs.join(' ')),
-    noDelete: !/Directory\.Delete\([^)]*stashDir/.test(rest + kpc),
+    noDelete: !/Directory\.Delete\([^)]*stashDir/.test(rest + kpc + place),
     /* #46 r1 (A-1): the fresh stash is chosen right after the first keep and BEFORE apply */
-    fresh: /keepPreviousContacts\(stashDir\);\s*string usual = stashDir;\s*stashDir = S20GRules\.chooseStash\(Config\.spixiUserFolder, usual, DateTime\.Now\);\s*if \(stashDir != usual\)\s*\{\s*Logging\.warn\("\[RESTORE\] [^"]+"\);\s*\}\s*\}\s*var moveResult = RestoreMoves\.apply\(moves, stashDir, keepPrev, out string\? moveFail\);/.test(rest),
+    fresh: /keepPreviousContacts\(stashDir\);\s*string usual = stashDir;\s*stashDir = S20GRules\.chooseStash\(Config\.spixiUserFolder, usual, DateTime\.Now\);\s*if \(stashDir != usual\)\s*\{\s*Logging\.warn\("\[RESTORE\] [^"]+"\);\s*\}\s*\}\s*var moveResult = RestoreMoves\.apply\(moves, stashDir, keepPrev, out moveFail\);/.test(place),
   };
   /* #46 r1 (A-1): StashBusy — its own words + text, before the "rolled back" log, FailedReported */
   const guardBody = iGuard >= 0 ? body(rest.slice(iGuard), 'if (moveResult != RestoreMoves.Result.Done)') : '';
@@ -141,7 +142,7 @@ export default async function (h) {
   const exb = body(LP, 'private static void excludeKeptFromBackup()');
   p.appleExcluded = /^\{\s*#if IOS \|\| MACCATALYST\s*try\s*\{\s*string dir = Path\.Combine\(Config\.spixiUserFolder, S20GRules\.KeptParent\);[\s\S]*Foundation\.NSUrl url = Foundation\.NSUrl\.FromFilename\(dir\);\s*if \(!url\.SetResource\(Foundation\.NSUrl\.IsExcludedFromBackupKey, Foundation\.NSNumber\.FromBoolean\(true\), out Foundation\.NSError err\)[\s\S]*catch \(Exception e\)\s*\{\s*Logging\.warn\("[^"]*\(" \+ e\.GetType\(\)\.Name \+ "\)"\);\s*\}\s*#endif\s*\}$/.test(exb)
     && /\}\s*excludeKeptFromBackup\(\);\s*\}$/.test(kpc)
-    && /var moveResult = RestoreMoves\.apply\(moves, stashDir, keepPrev, out string\? moveFail\);\s*if \(keepPrev\)\s*\{\s*excludeKeptFromBackup\(\);[^\n]*\s*\}/.test(rest);
+    && /var moveResult = RestoreMoves\.apply\(moves, stashDir, keepPrev, out moveFail\);\s*if \(keepPrev\)\s*\{\s*excludeKeptFromBackup\(\);/.test(place);
   ok(Object.values(p).every(Boolean),
     '★ S20G P0 (1): restoreAccountFile keeps the contact list it replaces — a leftover stash is kept first, apply parks without deleting (keepStash = the S20G flag), the rename runs only AFTER Done and before the prefs (all or nothing unchanged), the log line is fixed words + a count, a failure logs the exception TYPE and deletes nothing — ' + JSON.stringify(p));
 

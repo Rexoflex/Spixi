@@ -101,12 +101,12 @@ export default async function (h) {
   const mobLeg = (send.match(/#else([\s\S]*?)#endif/) || [])[1] || '';
   const o19 = {
     gate: gateAt > 0 && /if \(!S15SecRules\.devLogExportAllowed\(Preferences\.Default\.Get\("devMode", false\)\)\)\s*\{\s*Logging\.warn\("DevPage: sendlog refused, dev mode is off"\);\s*return;\s*\}/.test(send),
-    gateFirst: gateAt > 0 && gateAt < send.indexOf('File.Copy(') && gateAt < send.indexOf('Path.Combine('),
+    gateFirst: gateAt > 0 && gateAt < send.indexOf('LogParts.zip(') && !/File\.|Path\.Combine\(/.test(send),   // re-based (pushfreeze, P171): LogParts makes the zip; the page itself touches no file
     sourceOfTruth: /current_url\.StartsWith\("ixian:enableDevMode", StringComparison\.Ordinal\)\)\s*\{\s*Preferences\.Default\.Set\("devMode", true\);/.test(HOME),
     saveDialog: /await Spixi\.SFileOperations\.saveAs\(shareLogPath\);/.test(winLeg),
     noDownloads: !/Downloads|SpecialFolder|File\.Copy\(/.test(winLeg),
     share: /Share\.RequestAsync\(new ShareFileRequest/.test(mobLeg),
-    helper: /FileSaver\.Default\.SaveAsync\(fileName, fileStream, CancellationToken\.None\)/.test(rd('Spixi/Platforms/Windows/SFileOperations.cs')),
+    helper: /FileSaver\.Default\.SaveAsync\(fileName, source, CancellationToken\.None\)/.test(rd('Spixi/Platforms/Windows/SFileOperations.cs')),
   };
   ok(Object.values(o19).every(Boolean),
     '★ S15 O-19 (#1293): DevPage.onSendLog refuses unless dev mode is on (C#\'s own record of the ten-tap gate, the "devMode" preference ixian:enableDevMode writes), before any file op; Windows asks for the destination in the FileSaver "Save as" dialog (SFileOperations.saveAs, the app\'s one save helper) and never writes into Downloads; Android/iOS keep the share sheet — ' + JSON.stringify(o19));

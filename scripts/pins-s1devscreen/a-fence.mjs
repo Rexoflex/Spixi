@@ -2,7 +2,7 @@
  *   a fence    Spixi/Pages/Dev/DevPage.Dev.cs: the first code line is `#if SPIXI_DEV_COEXIST`, the last is `#endif` and closes it; no
  *              #else / #elif at that level; size-lib counts no store line but directives.
  *   b page     Spixi/Pages/Dev/DevPage.xaml.cs (the store path) names no developer verb, push, key or store write; it keeps
- *              `ixian:sendlog`, the dev-mode test before File.Copy in onSendLog (whole body by hash) and the try / catch round the log copy.
+ *              `ixian:sendlog`, the dev-mode test before LogParts.zip in onSendLog (whole body by hash) and the try / catch round the log copy.
  *   c hooks    the two partial methods stand in the page with no body, each called once: onNavigatingDev after onNavigatingGlobal and before
  *              the chain of the page's own tests (onload, sendlog, back, `file:`), onLoadDev between setCaps "sendlog" and the log; the bodies of
  *              onNavigating and onLoad are held whole.
@@ -24,7 +24,7 @@ import { PAGE_F, DEV_F, CATCHALL, block, tableOf, flagSwitch } from './kit.mjs';
 
 const BASE = [['s20size', 'S20FileSizeKey'], ['s20g', 'S20GKey'], ['v1ixihelp', 'V1IxiHelpKey'], ['v1hints', 'V1HintsKey'],
   ['s17m', 'S17MomentsKey'], ['s17', 'S17BridgeKey'], ['securepass', 'SecureWalletPassKey'], ['mediagate', 'MediaInputGateKey']];
-const SENDLOG_SHA = '19c3a4256945a4931b6827e41b590adfe36b629154fe8629b7e96f0ca8e4edf8';   // onSendLog, comments stripped, white space folded; macfix2 re-base: the base body (c93b993cca74…) + the Mac leg after the copy (pins-macshare/a-share a2, a4)
+const SENDLOG_SHA = '228f09646121c4854b86a84943e0b2a708ed68a6cd0cf7ff1e3eecd7ff8dd3b9';   // onSendLog, comments stripped, white space folded; re-based (pushfreeze, P171): the zip of LogParts instead of the copy; macfix2 re-base: + the Mac leg after it (pins-macshare/a-share a2, a4)
 const FLAG_ROWS = 'securepass,mediagate,s17,s17m,s20size,s20g,v1ixihelp,v1hints,safeappid,safestorage,safepick,nativeconfirm,historylock,winappmarker,'
   + 'mediaautoword,mediasettings,mediaresend,memcollect,cachetrim,invskipblock,unobservedlimit,netpause,addagain,openfail,pushrow,agentlook,agentformat';
 
@@ -59,10 +59,10 @@ export default async function (h) {
   row('b', PAGE_F + ' (the store path): no developer verb, push, flag key or store write; Send log whole, the log copy in its try / catch', {
     noDevText: ['devflash', 'devmoments', 'DevResetVerb', 'setFlagsDev', 'setFlashDev', 'setContainerDev', 'Preferences.Default.Set', 'SpixiFlags.', 'SMoments', 'devSwitchVerb'].every((s) => !P.includes(s)),
     sendlogVerb: count(P, 'current_url.Equals("ixian:sendlog", StringComparison.Ordinal)') === 1 && count(P, 'Utils.sendUiCommand(this, "setCaps", "sendlog");') === 1,
-    devModeFirst: send.indexOf('if (!S15SecRules.devLogExportAllowed(Preferences.Default.Get("devMode", false)))') > 0 && send.indexOf('devLogExportAllowed') < send.indexOf('File.Copy('),
+    devModeFirst: send.indexOf('if (!S15SecRules.devLogExportAllowed(Preferences.Default.Get("devMode", false)))') > 0 && send.indexOf('devLogExportAllowed') < send.indexOf('LogParts.zip(') && !send.includes('File.Copy('),
     sendLogIsBase: createHash('sha256').update(norm(send)).digest('hex') === SENDLOG_SHA,
     logCopyCaught: /try \{ if \(File\.Exists\(destLogPath\)\) \{ File\.Delete\(destLogPath\); \} File\.Copy\(srcLogPath, destLogPath\); logContents = File\.ReadAllText\(destLogPath\); File\.Delete\(destLogPath\); \} catch \(Exception ex\) \{ Logging\.warn\("DevPage: log read failed: " \+ ex\.GetType\(\)\.Name\); \}/.test(norm(load)),
-    oneCopyEach: count(P, 'File.Copy(') === 2,
+    oneCopyEach: count(P, 'File.Copy(') === 1 && count(P, 'LogParts.zip(') === 1,
   });
 
   /* c */

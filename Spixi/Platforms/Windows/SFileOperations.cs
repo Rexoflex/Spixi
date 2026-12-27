@@ -23,13 +23,16 @@ namespace Spixi
         }
 
         /* ★ S12 D (#1266 / #1267 — WALK #1266: the viewer's Save sent `savephoto` 8× on Windows, C# logged nothing). The
-         * outer Task keeps the backup's `await (await share(…))` (BackupPage.shareBackup) — the result is FileSaver's own
-         * (H-13 r1, #1245: a cancel is not a backup). The work is saveAs. */
+         * outer Task is what the log export calls; a backup calls shareBackup. The work is saveAs. */
         public static async Task<Task<bool>> share(string filepath, string title)
         {
             string outcome = await saveAs(filepath);
             return Task.FromResult(outcome == S11MediaRules.SaveOk);
         }
+
+        /** The three answers for a backup. The caller tells a failure in the user's language, so no toast. The whole file is read first: the user can
+         *  pick the file in Spixi's own folder, and the saver empties its target before it reads. */
+        public static Task<string> shareBackup(string filepath, string title) => saveAs(filepath, true);
 
         /* ★ S12 D (#1266 candidate): the platform "Save as" for C#'s own file → S11MediaRules.SaveOk | SaveCancel | SaveFail.
          *   · the source opens SHARE-TOLERANT (read; others may keep it open for read / write / delete) — File.OpenRead
@@ -41,20 +44,23 @@ namespace Spixi
          *   · the source open failing — IOException (FileNotFound / DirectoryNotFound / a share violation) or
          *     UnauthorizedAccessException (no read access; ★ S12 D2 #46 R1-MINOR-2: it escaped to the backup / log callers)
          *     → its TYPE logged, SaveFail. Nothing else is caught here (FileSaver reports its own failures in the result). */
-        public static async Task<string> saveAs(string filepath)
+        public static async Task<string> saveAs(string filepath, bool backup = false)
         {
             try
             {
                 string fileName = Path.GetFileName(filepath);
                 using FileStream fileStream = new FileStream(filepath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                using MemoryStream whole = new MemoryStream();
+                if (backup) { fileStream.CopyTo(whole); whole.Position = 0; }
+                Stream source = backup ? whole : fileStream;
                 FileSaverResult fileSaverResult = MainThread.IsMainThread
-                    ? await FileSaver.Default.SaveAsync(fileName, fileStream, CancellationToken.None)
-                    : await MainThread.InvokeOnMainThreadAsync(async () => await FileSaver.Default.SaveAsync(fileName, fileStream, CancellationToken.None));   // the BackupPage.xaml.cs:210 shape (Func<Task<T>> → T)
+                    ? await FileSaver.Default.SaveAsync(fileName, source, CancellationToken.None)
+                    : await MainThread.InvokeOnMainThreadAsync(async () => await FileSaver.Default.SaveAsync(fileName, source, CancellationToken.None));   // the BackupPage.xaml.cs:210 shape (Func<Task<T>> → T)
                 string outcome = S11MediaRules.saveOutcome(fileSaverResult.IsSuccessful, fileSaverResult.Exception is OperationCanceledException);
                 if (outcome == S11MediaRules.SaveFail)
                 {
                     Logging.warn("share failed: " + (fileSaverResult.Exception?.GetType().Name ?? "none"));
-                    try
+                    if (!backup) try
                     {
                         await Toast.Make("The file was not saved. Error: " + (fileSaverResult.Exception?.Message ?? "")).Show(CancellationToken.None);
                     }

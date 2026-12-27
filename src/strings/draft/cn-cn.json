@@ -1088,5 +1088,6 @@
   "chatsFilter_agents": "智能体",
   "clickToLoad": "点击加载",
   "fileWaiting": "等待中",
-  "keepOpenShort": "{0} · 保持 Spixi 打开"
+  "keepOpenShort": "{0} · 保持 Spixi 打开",
+  "largeField": "大消息输入框"
 }

@@ -1089,5 +1089,6 @@
   "chatsFilter_agents": "Agen",
   "clickToLoad": "Klik untuk memuat",
   "fileWaiting": "Menunggu",
-  "keepOpenShort": "{0} · jangan tutup Spixi"
+  "keepOpenShort": "{0} · jangan tutup Spixi",
+  "largeField": "Kolom pesan besar"
 }

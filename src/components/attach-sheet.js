@@ -48,6 +48,7 @@
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
 import { createSheet, openSheet, closeSheet } from './sheet.js';
+import { isFieldLarge } from './agent-field.js';
 import { composerMotion, emitComposerShift, slideBand, stopBand, bandY, canSlide } from './composer.js';   // ★ S20 A (#1378): the one composer motion
 
 const ATTACH_ACTIONS = [
@@ -343,8 +344,8 @@ export function closeAttachTray(tray, { instant = false } = {}) {
   const opened = tray.dataset.open !== undefined && tray.isConnected && !!slot;
   if (instant || !opened || !(ms > 0) || !canSlide(tray)) { end(); return true; }
   const T = tray.offsetHeight;
-  const dy = Math.max(0, T - (st.inset || 0));   // the slot shrinks by the tray, less the inset the bar takes back
-  if (!(T > 0)) { end(); return true; }
+  const dy = isFieldLarge(composerEl) ? 0 : Math.max(0, T - (st.inset || 0));   // the slot shrinks by the tray, less what the bar takes back; a large field takes all of it
+  if (!(dy > 0)) { end(); return true; }
   emitComposerShift(composerEl, 'close', { dy, ms, easing });
   slideBand(band, bandY(composerEl), dy, ms, easing, true);   // a close mid-open starts where the band is on screen
   const [a] = slideBand([tray], bandY(tray), T, ms, easing, true);

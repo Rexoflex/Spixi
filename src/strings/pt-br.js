@@ -562,6 +562,7 @@ export const ptbr = {
   languageFailed: "Não foi possível alterar o idioma.",
   languagePending: "O Spixi está usando o idioma do seu sistema, mas esta interface ainda aparece em inglês. A tradução está a caminho.",
   languageReport: "Relatar um problema de tradução",
+  largeField: "Campo de mensagem grande",
   lastSeenJustNow: "visto agora há pouco",
   lastSeenLongAgo: "visto há muito tempo",
   lastSeenRecently: "visto recentemente",

@@ -562,6 +562,7 @@ export const frfr = {
   languageFailed: "Impossible de changer la langue.",
   languagePending: "Spixi utilise la langue de votre système, mais cette interface s'affiche encore en anglais. Sa traduction arrive bientôt.",
   languageReport: "Signaler un problème de traduction",
+  largeField: "Grand champ de message",
   lastSeenJustNow: "vu(e) à l'instant",
   lastSeenLongAgo: "vu(e) il y a longtemps",
   lastSeenRecently: "vu(e) récemment",

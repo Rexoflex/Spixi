@@ -1089,5 +1089,6 @@
   "chatsFilter_agents": "エージェント",
   "clickToLoad": "クリックして読み込む",
   "fileWaiting": "待機中",
-  "keepOpenShort": "{0} · Spixi を開いたままに"
+  "keepOpenShort": "{0} · Spixi を開いたままに",
+  "largeField": "大きいメッセージ入力欄"
 }

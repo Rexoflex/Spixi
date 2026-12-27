@@ -562,6 +562,7 @@ export const ruru = {
   languageFailed: "Не удалось изменить язык.",
   languagePending: "Spixi использует язык вашей системы, но этот интерфейс пока отображается на английском. Перевод скоро будет готов.",
   languageReport: "Сообщить об ошибке перевода",
+  largeField: "Большое поле ввода сообщения",
   lastSeenJustNow: "был(а) только что",
   lastSeenLongAgo: "был(а) давно",
   lastSeenRecently: "был(а) недавно",

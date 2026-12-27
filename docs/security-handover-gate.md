@@ -3018,6 +3018,18 @@ Surface counts, the C# half: verbs **+0** · pushes **+0** · push arguments **+
 
 Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+4** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0** · C# files **+3** (`App.LockGuard.cs`, `LockGuardRules.cs`, `SpixiContentPage.KeyCover.cs`; changed: `App.xaml.cs`, `SpixiContentPage.cs`).
 
+## The message field of an agent chat (`docs/contract-ag3.md`) — an agent chat has a field with its own row of tools and a large form (2026-12-27)
+Packet: [P165](be-review-pack/P165-agent-chat-field.md), switch `AgentFieldFlags.On` (`flagAgentField`, default ON; a stored 0 acts only in dev mode). C# and the chat page.
+| item | trigger | verdict |
+|---|---|---|
+| 🟡 the optional fourth argument `"1"` of `setAgentChat` on the chat page; with it the third argument is `"1"` or `"0"` | one new argument, one new value of an argument | **ours, safe:** fixed words; only for a chat that the user has accepted as an agent chat, with the switch ON; in every other case the push keeps the arguments that it has without this switch. The push to the chat info page and `setCaps` do not change |
+| the switch key `flagAgentField`, the 14th Developer row `agentfield` (`ixian:devflash:agentfield:0\|1`) and the 14th position of the second argument of `setFlagsDevSafety` | prefs; one name in the existing `ixian:devflash:` family | **ours, safe:** stored only in dev mode and only for the tail `0` or `1`, by the existing branch; it changes only the form of the message field |
+| the line `[FLAGS] agentfield on=0\|1` | `ixian.log` | **ours, safe:** fixed words and one digit; no address, no name, no text of a message |
+| the page component `src/components/agent-field.js` and the form of a composer (`setComposerForm`, `shrinkComposer` in `composer.js`) | the user's own text in the field | **ours, safe:** the text element is the one of every chat and nothing writes its text; a copy of the field, made to measure where the cursor stands, holds the text up to the cursor and leaves the page in the same step. No HTML sink, no verb, no page storage, no network. The send, the hold of a sent text and the draft do not change |
+| `ixian:chatoverlay:1` goes out while the field is large too | an existing verb | **ours, safe:** the same verb and values; it lets Back make the field small before it leaves the chat |
+
+Surface counts, the C# half: verbs **+0** · pushes **+0** · push arguments **+1** · caps **+0** · `spixi.*` localStorage keys **+0** · prefs **+1** (the switch key) · log lines **+1** (`[FLAGS]`) · WebView settings **+0** · network fetches **+0** · file operations **+0** · C# files **+0**. The page half: HTML sinks **+0** · network fetches **+0** · page storage **+0** · verbs **+0** (one more reason to send `chatoverlay`).
+
 ## Session revfix7 (`revfix7`, #3031–#3033, ruling 2960) — the mini app bridge listens to the main page only (packet P167)
 | item | verb / key / sink / fetch / log? | verdict |
 |---|---|---|

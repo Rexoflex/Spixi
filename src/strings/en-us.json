@@ -561,6 +561,7 @@
   "languageFailed": "Couldn’t change the language.",
   "languagePending": "Your system language is set for Spixi, but this interface is still shown in English. Its translation is on the way.",
   "languageReport": "Report a translation problem",
+  "largeField": "Large message field",
   "lastSeenJustNow": "last seen just now",
   "lastSeenLongAgo": "last seen a long time ago",
   "lastSeenRecently": "last seen recently",

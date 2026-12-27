@@ -1088,5 +1088,6 @@
   "chatsFilter_agents": "Agentai",
   "clickToLoad": "Spustelėkite, kad įkeltumėte",
   "fileWaiting": "Laukiama",
-  "keepOpenShort": "{0} · neuždarykite Spixi"
+  "keepOpenShort": "{0} · neuždarykite Spixi",
+  "largeField": "Didelis žinutės laukas"
 }

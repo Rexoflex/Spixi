@@ -1161,5 +1161,6 @@
   "chatsFilter_agents": "Agjentët",
   "clickToLoad": "Klikoni për ta ngarkuar",
   "fileWaiting": "Në pritje",
-  "keepOpenShort": "{0} · mos e mbyllni Spixi-n"
+  "keepOpenShort": "{0} · mos e mbyllni Spixi-n",
+  "largeField": "Fushë e madhe për mesazhin"
 }

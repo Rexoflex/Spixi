@@ -562,6 +562,7 @@ export const dede = {
   languageFailed: "Sprache konnte nicht geändert werden.",
   languagePending: "Deine Systemsprache ist für Spixi eingestellt, aber diese Oberfläche ist noch auf Englisch. Die Übersetzung ist unterwegs.",
   languageReport: "Übersetzungsfehler melden",
+  largeField: "Großes Nachrichtenfeld",
   lastSeenJustNow: "gerade eben online",
   lastSeenLongAgo: "zuletzt vor langer Zeit online",
   lastSeenRecently: "zuletzt kürzlich online",

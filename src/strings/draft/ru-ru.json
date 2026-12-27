@@ -1136,5 +1136,6 @@
   "chatsFilter_agents": "Агенты",
   "clickToLoad": "Щёлкните для загрузки",
   "fileWaiting": "Ожидание",
-  "keepOpenShort": "{0} · не закрывайте Spixi"
+  "keepOpenShort": "{0} · не закрывайте Spixi",
+  "largeField": "Большое поле ввода сообщения"
 }

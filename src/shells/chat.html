@@ -714,6 +714,7 @@
     createTopbar, setTopbarSub, createMessageBubble, createDateSeparator,
     createComposer, setComposerCost, createTypingIndicator, createScrollToLatest,
     setComposerContext, getComposerContext,   // M1 reply-to (#441): the quote strip above the input
+    shrinkComposer, isFieldLarge,
     cancelComposerContext,          // ★ 7b (#1219): Back closes the strip through the ✕ path
     setComposerVoice, setComposerRecording, getComposerRecording, releaseComposerRecording,   // ★ #1208 (S7): the mic slot + the recording bar (composer.js)
     setComposerRecLevel,                  // ★ S8 (#1239): the recording bar's live wave (composer.js)
@@ -955,7 +956,7 @@
   const moments = createMomentClient({ bridge });
   /* the agent chat (agent-chat.js): the hooks below only lend it the log, the name and the bridge */
   const agentChat = createAgentChat({
-    root: document.documentElement, getLog: () => box, getName: identityTitle, getAddress: () => identity.address, getStrings: () => window.SL,
+    root: document.documentElement, getLog: () => box, getName: identityTitle, getAddress: () => identity.address, getStrings: () => window.SL, getComposer: () => composerEl,
     send: (verb) => bridge.send(verb),
     paint(fn) {
       const end = firstRenderDone && nearBottom();
@@ -7678,6 +7679,7 @@
                                            //    paint 'pending' on B's members (desktop reparent reuse)
       removeRequestPane();                 // ⑪ per-peer reset: peer A's request pane must not survive into B
       if (composerEl && getComposerContext(composerEl)) setComposerContext(composerEl, null);   // ★ #1198 / #1199: A's reply / edit strip must not point into B (desktop reuse)
+      shrinkComposer(composerEl);
       endReplyHold();                      // #46 r3: A's reply hold (and its timer) never carries into B
       clearPendingEdits();                 // ★ r2: an answer for A's edit never lands in B's field
       setComposerLock(null);               // ⑪ per-peer reset: this peer's pending state re-locks via its own
@@ -8195,6 +8197,7 @@
       cancelQuoteJumpWait();   // ★ #1198 r1 (B-5): C# answered a quotejump (or any jump) — no "not available" toast
       const key = String(id || '');
       if (!chatScreenLoadedOnce) { pendingJumpId = key; return; }   // (#46 r1 B1) a fresh open: onChatScreenLoaded runs it
+      if (shrinkComposer(composerEl)) stopLogSlide();   // the row is measured below: at rest
       /* (#46 r3 R3-3) every jump was INSTANT: the already-open path re-rendered the log from the bottom. ★ #1166 #1151: C#
          now pushes this alone for a loaded row, and a widened window lands as a position-keeping PREPEND — so a close row
          scrolls smoothly (smoothJumpFits, re-pins held); `instant` (the fresh open, onChatScreenLoaded) stays instant. */
@@ -8809,12 +8812,13 @@
       || !!chatSendView                                // loop MAJOR fix: the money cover consumes back too
       || (composerEl && isAttachTrayOpen(composerEl)) // ★ #705: the attach tray consumes back
       || (composerEl && !!getComposerContext(composerEl)) // ★ 7b (#1219): an open reply / edit strip consumes back
+      || isFieldLarge(composerEl)
       || !!mediaStrip;                                    // ★ S10 P1 (#1254): the media strip consumes back (the S9 sheet did)
   }
   /* ★ 7b (#1219): Back (hardware → chatBack, the iOS edge swipe) closes an open reply / edit strip through the ✕ path
      (an edit gives the draft back) WITHOUT re-focusing the field — no keyboard after a Back — and sends no ixian:back */
   function closeComposerCtxForBack() {
-    return !!composerEl && cancelComposerContext(composerEl, { refocus: false });
+    return shrinkComposer(composerEl) || (!!composerEl && cancelComposerContext(composerEl, { refocus: false }));   // a large field first
   }
   function syncChatOverlay() {
     if (chatOverlaySyncT) return;
@@ -9498,7 +9502,7 @@
     focusComposerInput();
   }, true);
   /* ★ 7b (#1219): the strip's open / close re-syncs the back mirror (setComposerContext writes field[data-ctx]) */
-  try { new MutationObserver(syncChatOverlay).observe(composerEl, { subtree: true, attributes: true, attributeFilter: ['data-ctx'] }); } catch (e) {}
+  try { new MutationObserver(syncChatOverlay).observe(composerEl, { subtree: true, attributes: true, attributeFilter: ['data-ctx', 'data-agent-field'] }); } catch (e) {}
   /* ★★ ORDER (Session AE, MAJOR-1): this block sits ABOVE the publish block — publish() calls scheduleComposerFade()
      synchronously, and with the fade's `let`s below it the call threw a TDZ error and the observer never attached. */
   /* ★★ Session AE (#940, Damir: "same as Telegram — the opacity drops at the SAME LEVEL as the composer") — rows DISSOLVE

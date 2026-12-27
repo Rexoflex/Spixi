@@ -27,12 +27,13 @@ public static class AgentChatRules
     public static string state(bool eligible, bool shown, bool asked, Func<bool> claims) =>
         !eligible ? None : shown ? Chat : !asked && claims() ? Ask : None;
 
-    /** setAgentChat on the chat page: (state, offline), and a third argument "1" only for an agent chat whose answers are shown
-     *  formatted (`format` = AgentFormatFlags.On). */
-    public static string[] chatArgs(string state, bool offline, bool format)
+    /** setAgentChat on the chat page: (state, offline), and only for an agent chat two more: whether its answers are shown formatted
+     *  (`format` = AgentFormatFlags.On) and whether it has its own message field (`field` = AgentFieldFlags.On). The list ends with
+     *  the last of the two that is ON: the page reads a missing argument as OFF. */
+    public static string[] chatArgs(string state, bool offline, bool format, bool field)
     {
-        string label = offline ? "1" : "0";
-        return state == Chat && format ? [state, label, "1"] : [state, label];
+        string[] all = [state, offline ? "1" : "0", format ? "1" : "0", "1"];
+        return all[..(state != Chat ? 2 : field ? 4 : format ? 3 : 2)];
     }
 
     /** setAgentChat on the chat info page: the switch row with its position, or "" = no row. Only a contact that says it is an

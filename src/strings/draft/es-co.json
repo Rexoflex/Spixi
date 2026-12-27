@@ -1134,5 +1134,6 @@
   "chatsFilter_agents": "Agentes",
   "clickToLoad": "Haz clic para cargar",
   "fileWaiting": "En espera",
-  "keepOpenShort": "{0} · no cierres Spixi"
+  "keepOpenShort": "{0} · no cierres Spixi",
+  "largeField": "Campo de mensaje grande"
 }

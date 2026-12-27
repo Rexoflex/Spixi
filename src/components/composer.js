@@ -14,6 +14,7 @@
  * clearComposer(el) — bridge clearInput hook (#44 free fn)
  * setComposerVoice(el, on) · setComposerRecording(el, state, ms) · getComposerRecording(el) — ★ #1208
  * setComposerRecLevel(el, level) — ★ S8 (#1239): one live-wave bar per C# voiceRecLevel push
+ * setComposerForm(el, form) · shrinkComposer(el) — which kind of field this is (agent-field.js has the other one)
  * setComposerMedia(el, n, { maxLength, onTooLong }) — ★ S10 P1 (#1254): the media strip's photo count
  *
  * maxLength (A7, #302 — legacy parity for the 64 000-char guard, legacy
@@ -38,9 +39,32 @@ import { isMediaUrl } from './media-bubble.js';   // the media-origin URL the sh
 /* ★ #1065 r2 (break-my-verdict MINOR-3): the message menu can now be open WHILE the composer keeps
    focus (overlay.js keepEditableFocus stamps data-keep-editable on its root, removed synchronously at
    dismiss). Keys typed then belong to the menu, not to the draft. */
-const menuOverField = () => !!(typeof document !== 'undefined' && document.querySelector('[data-keep-editable]'));
+export const menuOverField = () => !!(typeof document !== 'undefined' && document.querySelector('[data-keep-editable]'));
 
-const MAX_LINES = 5;
+/* WHICH KIND OF FIELD a chat has is ONE answer, its form. fit(input) sets the height of the text field for the text in it;
+   shrink() makes a field small that the user made large, and says if it did. Every chat has CHAT_FORM: at most 5 lines, never
+   large. An agent chat has the form of agent-field.js. */
+const CHAT_FORM = {
+  fit(input) {
+    input.style.height = 'auto';
+    const cs = getComputedStyle(input);
+    const line = parseInt(cs.lineHeight, 10) || 24;
+    // border-box: cap must include block padding (audit: 5th line was clipped)
+    const pad = (parseInt(cs.paddingTop, 10) || 0) + (parseInt(cs.paddingBottom, 10) || 0);
+    if (input.scrollHeight) input.style.height = Math.min(input.scrollHeight, line * 5 + pad) + 'px';   // 0 = not displayed now
+  },
+  shrink: () => false,
+};
+const composerForm = new WeakMap();   // composer el → its form; none = CHAT_FORM
+const formOf = (el) => composerForm.get(el) || CHAT_FORM;
+/** setComposerForm(el, form | null) — another kind of field, also in an open chat with a text in it. */
+export function setComposerForm(el, form) {
+  if (form) composerForm.set(el, form); else composerForm.delete(el);
+  formOf(el).fit(el.querySelector('.c-composer__input'));
+}
+/** shrinkComposer(el) → true when a large field became small. */
+export function shrinkComposer(el) { return !!el && formOf(el).shrink(); }
+
 const MENTION_MAX = 8;   // rows shown in the @-autocomplete
 
 export function createComposer({
@@ -180,14 +204,7 @@ export function createComposer({
     }
   };
 
-  const grow = () => {
-    input.style.height = 'auto';
-    const cs = getComputedStyle(input);
-    const line = parseInt(cs.lineHeight, 10) || 24;
-    // border-box: cap must include block padding (audit: 5th line was clipped)
-    const pad = (parseInt(cs.paddingTop, 10) || 0) + (parseInt(cs.paddingBottom, 10) || 0);
-    input.style.height = Math.min(input.scrollHeight, line * MAX_LINES + pad) + 'px';
-  };
+  const grow = () => formOf(el).fit(input);
 
   const send = (byTouch) => {
     const text = input.value.trim();
@@ -221,6 +238,7 @@ export function createComposer({
     if (onSend) onSend(text);
     const editClosed = !!ctxBefore && ctxBefore.kind === 'edit' && composerCtx.get(el) !== ctxBefore;
     if (!editClosed) input.value = '';
+    shrinkComposer(el);   // after the text is out: the log moves once, from large to empty
     grow();
     syncCounter();
     syncAction();
@@ -871,6 +889,7 @@ export function setComposerRecording(el, state, elapsedMs) {
     r.bar.remove();
     composerRec.delete(el);
     delete el.dataset.rec;
+    formOf(el).fit(field.querySelector('.c-composer__input'));   // the field is displayed again: its form or its text can be another one
     resyncComposer(el);
     /* the ✕ that had focus just left the DOM — the trailing disc (now the mic again) takes it; never the field,
        which would raise the phone keyboard after a voice send */
@@ -878,6 +897,7 @@ export function setComposerRecording(el, state, elapsedMs) {
     return;
   }
   if (!r) {
+    shrinkComposer(el);   // the bar takes the height of the small field
     const bar = document.createElement('div');
     bar.className = 'c-composer__rec';
     /* no layout shift: the bar is at least the pill's CSS height, and at least what the pill measures right now

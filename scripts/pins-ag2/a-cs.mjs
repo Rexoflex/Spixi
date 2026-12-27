@@ -6,7 +6,7 @@
  *                the push.
  *   a3 alone   — the words of the switch stand in three C# files only (the class, the row, the push), so in no cap word, page file or preference
  *                code. The verb of the Developer row runs in SwitchRowTests.cs.
- *   a4 row     — dev.html: the row stands last, once; its label names the key and "next start"; the names are those of
+ *   a4 row     — dev.html: the row stands thirteenth, once, before the row of the message field (pins-ag3/a-cs); its label names the key and "next start"; the names are those of
  *                SwitchRowRules.Rows, in that order.
  *   a5 undo    — pins-ag1/undo.mjs takes the switch out of its two files whole, and it does not take out a class that somebody
  *                puts behind it: older pins hold the rest of these files by a hash.
@@ -26,13 +26,13 @@ export default async function ({ ok, root, stripCode, readFileSync, join }) {
   const where = (re) => files.flatMap((f) => (code[f] ? (code[f].match(re) || []).map(() => f) : []));
 
   row('a1', 'the push: the chat page gets chatArgs with the switch, the chat info page its one row, and the latch holds all that goes out', {
-    args: AG.includes('string[] args(SpixiContentPage page, Friend f) => page is SingleChatPage ? AgentChatRules.chatArgs(state(f), shown(f) && offline(f), AgentFormatFlags.On) : [AgentChatRules.infoRow(eligible(f), shown(f), () => claims(f))];'),
+    args: AG.includes('string[] args(SpixiContentPage page, Friend f) => page is SingleChatPage ? AgentChatRules.chatArgs(state(f), shown(f) && offline(f), AgentFormatFlags.On, AgentFieldFlags.On) : [AgentChatRules.infoRow(eligible(f), shown(f), () => claims(f))];'),
     latch: AG.includes('string[] now = args(page, f); if (AgentChatRules.changed(ref sent, string.Join(",", now))) Utils.sendUiCommand(page, "setAgentChat", now);'),
     oneSender: JSON.stringify(where(/"setAgentChat"/g)) === JSON.stringify([AG_F]),
   });
 
   row('a2', 'the switch: read once at the start, after the switch of the look; its value is asked at the push only', {
-    init: count(FLAGS, 'AgentLookFlags.read(); AgentFormatFlags.read(); bool dev = false;') === 1 && JSON.stringify(where(/AgentFormatFlags\.read\(/g)) === JSON.stringify([SF_F]),
+    init: count(FLAGS, 'AgentLookFlags.read(); AgentFormatFlags.read(); AgentFieldFlags.read(); bool dev = false;') === 1 && JSON.stringify(where(/AgentFormatFlags\.read\(/g)) === JSON.stringify([SF_F]),
     oneReader: JSON.stringify(where(/AgentFormatFlags\s*\.\s*On\b/g)) === JSON.stringify([AG_F]),
   });
 
@@ -40,12 +40,12 @@ export default async function ({ ok, root, stripCode, readFileSync, join }) {
   row('a3', 'no other C# file names the switch: ' + JSON.stringify(elsewhere), { filesRead: files.length > 250, elsewhere: elsewhere.length === 0 });
 
   const dev = (/const SWITCH_ROWS = \[([\s\S]*?)\n {2}\];/.exec(raw('src/shells/dev.html')) || ['', ''])[1];
-  const devRows = [...dev.matchAll(/\['([a-z0-9]+)', '([^']*)'\]/g)].map((m) => [m[1], m[2]]), last = devRows[devRows.length - 1] || ['', ''];
+  const devRows = [...dev.matchAll(/\['([a-z0-9]+)', '([^']*)'\]/g)].map((m) => [m[1], m[2]]), mine = devRows[devRows.length - 2] || ['', ''];
   const names = [...(/Rows = \{([\s\S]*?)\};/.exec(rd(SR_F)) || ['', ''])[1].matchAll(/\("([a-z0-9]+)", /g)].map((m) => m[1]);
-  row('a4', 'the Developer row: the last one, its label names the key', {
-    last: last[0] === 'agentformat' && devRows.filter(([n]) => n === 'agentformat').length === 1,
-    label: last[1].includes('— flagAgentFormat (next start)'),
-    sameNames: names.length === 13 && JSON.stringify(devRows.map(([n]) => n)) === JSON.stringify(names),
+  row('a4', 'the Developer row: the last but one, its label names the key', {
+    place: mine[0] === 'agentformat' && (devRows[devRows.length - 1] || [''])[0] === 'agentfield' && devRows.filter(([n]) => n === 'agentformat').length === 1,
+    label: mine[1].includes('— flagAgentFormat (next start)'),
+    sameNames: names.length === 14 && JSON.stringify(devRows.map(([n]) => n)) === JSON.stringify(names),
   });
 
   const back = agentBack(raw(SF_F)), more = raw(SF_F).replace(/\n\}\n$/, '\n\n    /* Another switch. */\n    public static class OtherFlags\n    {\n    }\n}\n');

@@ -31,7 +31,7 @@ const BREAKS = [
   csh('x5', RU, 'an answered question comes again', '!asked && claims() ? Ask', 'claims() ? Ask', T('the_question_comes_one_time')),
   csh('x6', RU, 'the state ignores the switch and the contact', '!eligible ? None : shown', 'shown', T('the_claim_is_the_contacts_word_and_this_app_makes_none', 'the_info_row_and_the_off_switch', 'the_question_comes_one_time')),
   csh('x7', RU, 'the info row stays for a contact that cannot be one', '!eligible ? "" : shown', 'shown', T('the_info_row_and_the_off_switch')),
-  csh('x8', RU, 'the latch keeps its first value', 'bool differs = last != now; last = now;', 'bool differs = last != now;', T('a_push_goes_out_once_per_change')),
+  csh('x8', RU, 'the latch keeps its first value', 'bool differs = last != now; last = now;', 'bool differs = last != now;', T('a_push_goes_out_once_per_change', 'the_fourth_argument_only_for_an_agent_chat_with_its_field'))   /* the test of the fourth argument asks the latch too */,
   /* the stored values */
   csh('x9', PR, 'a removed contact keeps "asked"', '{ storeAgent(KEY_AGENT_ASKED_PREFIX, address, false); storeAgent(KEY_AGENT_PREFIX, address, false); }', '{ storeAgent(KEY_AGENT_PREFIX, address, false); }', T('the_values_are_stored_only_when_true_and_leave_with_the_contact')),
   csh('x10', PR, 'an answer does not store "asked"', 'storeAgent(KEY_AGENT_ASKED_PREFIX, address, true); storeAgent(KEY_AGENT_PREFIX, address, agentChat);', 'storeAgent(KEY_AGENT_PREFIX, address, agentChat);', T('the_info_row_and_the_off_switch', 'the_question_comes_one_time', 'the_values_are_stored_only_when_true_and_leave_with_the_contact')),

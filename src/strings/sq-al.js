@@ -560,6 +560,7 @@ export const sqal = {
   languageFailed: "Gjuha nuk u ndryshua dot.",
   languagePending: "Gjuha e sistemit tuaj është caktuar për Spixi-n, por kjo ndërfaqe shfaqet ende në anglisht. Përkthimi i saj po përgatitet.",
   languageReport: "Raporto një problem përkthimi",
+  largeField: "Fushë e madhe për mesazhin",
   lastSeenJustNow: "parë së fundi tani",
   lastSeenLongAgo: "parë së fundi shumë kohë më parë",
   lastSeenRecently: "parë së fundi para pak kohësh",

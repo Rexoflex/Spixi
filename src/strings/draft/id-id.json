@@ -1089,5 +1089,6 @@
   "agentOnline": "Online",
   "agentOffline": "Offline",
   "agentOfflineSeen": "Offline, {seen}",
-  "chatsFilter_agents": "Agen"
+  "chatsFilter_agents": "Agen",
+  "largeField": "Kolom pesan besar"
 }

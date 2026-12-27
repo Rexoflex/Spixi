@@ -560,6 +560,7 @@ export const cncn = {
   languageFailed: "无法更改语言。",
   languagePending: "Spixi 已按您的系统语言设置，但此界面目前仍显示英文。相应翻译正在准备中。",
   languageReport: "报告翻译问题",
+  largeField: "大消息输入框",
   lastSeenJustNow: "刚刚在线",
   lastSeenLongAgo: "很久以前在线",
   lastSeenRecently: "最近上线",

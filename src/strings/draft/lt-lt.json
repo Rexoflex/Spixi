@@ -1088,5 +1088,6 @@
   "agentOnline": "Prisijungęs",
   "agentOffline": "Atsijungęs",
   "agentOfflineSeen": "Atsijungęs, {seen}",
-  "chatsFilter_agents": "Agentai"
+  "chatsFilter_agents": "Agentai",
+  "largeField": "Didelis žinutės laukas"
 }

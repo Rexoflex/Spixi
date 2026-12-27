@@ -1135,5 +1135,6 @@
   "agentOnline": "Na voljo",
   "agentOffline": "Nedosegljiv",
   "agentOfflineSeen": "Nedosegljiv, {seen}",
-  "chatsFilter_agents": "Agenti"
+  "chatsFilter_agents": "Agenti",
+  "largeField": "Veliko polje za sporočilo"
 }

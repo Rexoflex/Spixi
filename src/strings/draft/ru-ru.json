@@ -1136,5 +1136,6 @@
   "agentOnline": "В сети",
   "agentOffline": "Не в сети",
   "agentOfflineSeen": "Не в сети, {seen}",
-  "chatsFilter_agents": "Агенты"
+  "chatsFilter_agents": "Агенты",
+  "largeField": "Большое поле ввода сообщения"
 }

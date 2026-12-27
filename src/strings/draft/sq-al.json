@@ -1161,5 +1161,6 @@
   "agentOnline": "Në linjë",
   "agentOffline": "Jashtë linje",
   "agentOfflineSeen": "Jashtë linje, {seen}",
-  "chatsFilter_agents": "Agjentët"
+  "chatsFilter_agents": "Agjentët",
+  "largeField": "Fushë e madhe për mesazhin"
 }

@@ -559,6 +559,7 @@
   "languageFailed": "言語を変更できませんでした。",
   "languagePending": "Spixi にはシステム言語が設定されていますが、この画面はまだ英語で表示されています。翻訳は準備中です。",
   "languageReport": "翻訳の問題を報告",
+  "largeField": "大きいメッセージ入力欄",
   "lastSeenJustNow": "たった今オンライン",
   "lastSeenLongAgo": "かなり前にオンライン",
   "lastSeenRecently": "最近オンライン",

@@ -1134,5 +1134,6 @@
   "agentOnline": "Online",
   "agentOffline": "Offline",
   "agentOfflineSeen": "Offline, {seen}",
-  "chatsFilter_agents": "Agenten"
+  "chatsFilter_agents": "Agenten",
+  "largeField": "Großes Nachrichtenfeld"
 }

@@ -1089,5 +1089,6 @@
   "agentOnline": "オンライン",
   "agentOffline": "オフライン",
   "agentOfflineSeen": "オフライン（{seen}）",
-  "chatsFilter_agents": "エージェント"
+  "chatsFilter_agents": "エージェント",
+  "largeField": "大きいメッセージ入力欄"
 }

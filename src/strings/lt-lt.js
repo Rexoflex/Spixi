@@ -560,6 +560,7 @@ export const ltlt = {
   languageFailed: "Nepavyko pakeisti kalbos.",
   languagePending: "Jūsų sistemos kalba Spixi nustatyta, bet ši sąsaja kol kas rodoma angliškai. Vertimas jau ruošiamas.",
   languageReport: "Pranešti apie vertimo klaidą",
+  largeField: "Didelis žinutės laukas",
   lastSeenJustNow: "matytas ką tik",
   lastSeenLongAgo: "matytas seniai",
   lastSeenRecently: "neseniai matytas",

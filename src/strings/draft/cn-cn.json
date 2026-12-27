@@ -1088,5 +1088,6 @@
   "agentOnline": "在线",
   "agentOffline": "离线",
   "agentOfflineSeen": "离线，{seen}",
-  "chatsFilter_agents": "智能体"
+  "chatsFilter_agents": "智能体",
+  "largeField": "大消息输入框"
 }

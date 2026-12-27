@@ -3008,3 +3008,17 @@ Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys *
 | `Spixi/Resources/Raw/licenses/onesignal-kmp-sdk.MIT.txt` (new; the text of the new part's licence) | a static text in the package | **ours, safe** |
 
 Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+4** (three of the worker, one for a part that is left out) · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** (hosts the same; the row with ⚠) · file operations **+4** (the zip; the deletes of the old copy, of an empty zip and of a half one) · switches **+0** · C# files **+2** (`PushWorker.cs`, `LogParts.cs`; changed: `SPushService.cs`, `DevPage.xaml.cs`).
+
+## Session revfix12 (`revfix12`, #3121–#3124, ruling 2962 (3)) — a chat counts as read when it was on the screen; what goes with a chat or an account; five small ones (packet P172)
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| The read mark, the receipt and the unread count at the load of a page that is still hidden (`SingleChatPage.loadMessages`, `updateMessageReadStatus`) | the same receipt (`msgRead`), sent later, one for a row, never more; a new log text: `chat seen: a step failed (<exception type>)` | baseline: a page was on the screen when it loaded; loading a page hidden is ours → **FIXED in code** (`Utils/SeenGate.cs`, `SingleChatPage.Seen.cs`), no flag (#1321) |
+| The chat of a notification under a lock (`MainActivity.cs`, `HomePage.xaml.cs`) | none; two tests more | ours → **FIXED in code** |
+| `Spixi/Utils/WipeRest.cs`: `sub.Delete(true)` and `entry.Delete()` (`FileSystemInfo.Delete`) at Delete account, Android only | two fixed names below `Context.CacheDir` and `Context.ExternalCacheDir`; nothing from a page or a peer; a backup that was just shared stays for an hour (the sweep of before takes it); a link in the place of a folder stays; two log texts with an exception type | baseline: no such delete → **MITIGATED-BY-US** (pin r7, csh `delete_account_takes_the_two_cache_folders…`) |
+| Kept voice recordings, lists and previews in memory at a removal or a wipe (`VoiceClips.forget`, `SharedItems.clear`, `DownloadsIndex.clear`) | memory only; one log text with an exception type | ours → **FIXED in code** (pins r5, r6) |
+| Prepared photos of a closed chat (`SpixiContentPage.onTornDown`) | the delete that was there (`dropMediaBatch`), called for an overlay too | ours → **FIXED in code** (pin r4) |
+| The camera of the iPhone (`iOSWebViewHandler.cs`, a file that the Mac shares; its scanner is native) | one test more before the grant | ours, tighter → **FIXED in code** (pin r11) |
+| 81 log lines of the redesign that held the text of an exception or a full path | they hold the type, or a file name of ours | ours → **FIXED in code** (pin r8) |
+| The cover of a paused app stays until the app is in front (`armPrivacyShieldSafety`) | none | ours → **FIXED in code** (pin r9) |
+
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+5** (each with an exception type) · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+1** (the delete of two fixed folders) · switches **+0** · C# files **+4** (`SeenGate.cs`, `SingleChatPage.Seen.cs`, `WipeRest.cs`, `SettingsPage.Forget.cs`).

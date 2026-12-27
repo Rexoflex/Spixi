@@ -1223,3 +1223,11 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3092 | Every call into the push SDK of Android runs on one worker thread; the handlers and `ConsentRequired` stay in the Application (beside #493). |
 | #3093 | OneSignal .NET 6.2.5 in both projects, not newer, with a question about its sender (🟡); "Send log" = one zip with every part. |
 | #3094 | The review. |
+
+### Small privacy points (`revfix12`, 2026-12-27, #3121–#3124, L460, packet P172) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3121 | A chat counts as read when it was on the screen, with the app in front and no lock (beside #1166 B2, #619, #225). |
+| #3122 | What goes with a chat, a contact or the account: prepared photos, kept recordings, the lists in memory, two cache folders of Android. |
+| #3123 | Five small ones: log lines, the cover of a paused app, names in native questions, the camera of the iPhone, the size of a picture. |
+| #3124 | The review. |

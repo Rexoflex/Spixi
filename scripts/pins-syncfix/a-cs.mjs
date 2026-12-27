@@ -3,7 +3,8 @@
  * NetworkProtocol.cs and Node.cs, in scripts/pins-syncfix/sync-run.mjs, by hand. This module holds what the cloud gates cannot compile:
  *   n1 calls    — the four calls of ProofStart, each once in the app, each behind the switch, each at its place: the offer only for a payment that is new; the proof after Core
  *                 had it; the headers before Core reads them, the check after it.
- *   n2 off      — without those four statements the two handlers and the case pitData2 are the text of the base (SHA-256): the switch OFF is the old path.
+ *   n2 off      — without those four statements, and without the look at the shape that stands before both readers (pins-small1/a-cs g1: it has no switch), the two handlers and the
+ *                 case pitData2 are the text of the base (SHA-256): the switch OFF is the old path.
  *   n3 only     — ProofStart.cs writes no `applied`, takes no lock but the one of the list, stores nothing and calls nothing of Core but reads.
  *   f1 switch   — ProofStartFlags: its own key, once; default ON; a stored 0 acts only in dev mode; read by SpixiFlags.init.
  *   o1 order    — Node.stop(): the chat storage and the stream processor, then the queue and the header check with 2 s at most, the header storage, the wallet list, the rest
@@ -37,16 +38,16 @@ export default async function (h) {
 
   const NP = rd('Spixi/Network/NetworkProtocol.cs'), PS = rd('Spixi/Utils/ProofStart.cs');
   const on = 'if (ProofStartFlags.On) ProofStart.', H = 'IxianHandler.getLastBlockHeight()', N = 'Node.tiv.blockHeadersToRequestInChunk';
-  const OFFER = on + `offer(tx, tx_bytes, ${H}, ${N}, ConsensusConfig.getRedactedWindowSize());`, PROOF = on + `proof(data, ${H}, ${N});`, HEADS = on + 'headers(headersBytes);', CHECK = on + `check(from, ${H});`;
+  const OFFER = on + `offer(tx, tx_bytes, ${H}, ${N}, ConsensusConfig.getRedactedWindowSize());`, PROOF = on + `proof(data, tree, ${H}, ${N});`, SHAPE = 'int tree = ProofStart.treeAt(data); if (tree < 0) { Logging.warn("Received pit data with a wrong shape from {0}. Ignoring.", endpoint.getFullAddress()); return; }', HEADS = on + 'headers(headersBytes);', CHECK = on + `check(from, ${H});`;
   const chunk = block(NP, 'public static void handleTransactionsChunk3('), heads = block(NP, 'private static void handleBlockHeaders4('), pit = block(NP, 'case ProtocolMessageCode.pitData2:');
   row('n1', 'the four calls stand behind the switch, each at its place', {
     offer: chunk.includes('if (IxianHandler.addIncomingTransaction(tx)) { processedTxCount++; ' + OFFER + ' }') && chunk.includes('Transaction tx = new Transaction(tx_bytes, false, true);'),
     proof: pit.includes('Node.tiv.receivedPIT2(data, endpoint); ' + PROOF + ' }'),
     headers: heads.includes(HEADS + ' Node.tiv.receivedBlockHeaders3(headersBytes, endpoint); ' + CHECK + ' }'),
-    once: count(NP, 'ProofStart.') === 4 && of(/\bProofStart\./) === 'Spixi/Network/NetworkProtocol.cs',
+    once: count(NP, 'ProofStart.') === 5 && of(/\bProofStart\./) === 'Spixi/Network/NetworkProtocol.cs',
   });
   const off = (t, ...cuts) => sha(norm(cuts.reduce((a, c) => a.replace(c + ' ', ''), t)));
-  row('n2', 'the switch OFF is the old text', { chunk: off(chunk, OFFER) === BASE.chunk, heads: off(heads, HEADS, CHECK) === BASE.heads, pit: off(pit, PROOF) === BASE.pit });
+  row('n2', 'the switch OFF is the old text', { chunk: off(chunk, OFFER) === BASE.chunk, heads: off(heads, HEADS, CHECK) === BASE.heads, pit: off(pit, SHAPE, PROOF) === BASE.pit });
   row('n3', 'ProofStart.cs changes only which object an entry holds', {
     applied: !/applied\s*(=[^=]|\+\+|--|\+=|-=)|(\+\+|--)[\w.]*applied|(Volatile\.Write|Interlocked\.(?!Read\b)\w+)\s*\(/.test(PS) && count(PS, 'Interlocked.Read(ref s.named.applied)') === 1,
     held: (PS.match(/entry!\.\w+ = [^;]+;/g) || []).join() === 'entry!.transaction = s.named;,entry!.transaction = s.first;',

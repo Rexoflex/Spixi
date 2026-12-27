@@ -198,7 +198,7 @@ namespace SPIXI.Network
             }
             catch (Exception ex)
             {
-                Logging.warn("forEachGroupHolding: " + ex.Message);
+                Logging.warn("forEachGroupHolding: " + ex.GetType().Name);
             }
         }
 

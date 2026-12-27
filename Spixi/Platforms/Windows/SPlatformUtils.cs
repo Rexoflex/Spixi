@@ -185,7 +185,7 @@ namespace Spixi
                      * asset, because the miss is memoised. */
                     if (!isMissing(filePath))
                     {
-                        Logging.warn("playEffect(" + filePath + ") skipped: asset not found at " + fullPath);
+                        Logging.warn("playEffect(" + filePath + ") skipped: asset not found");
                     }
                     markMissing(filePath);
                     return;
@@ -229,7 +229,7 @@ namespace Spixi
                  * stays a single honest line rather than a flood. */
                 if (firstMiss)
                 {
-                    Logging.warn("playEffect(" + filePath + ") skipped: " + e.Message);
+                    Logging.warn("playEffect(" + filePath + ") skipped: " + e.GetType().Name);
                 }
             }
         }

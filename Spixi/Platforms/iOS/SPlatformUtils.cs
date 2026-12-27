@@ -234,7 +234,7 @@ namespace Spixi
                     // ⚠ AUDIT MINOR: observable once per asset — see the Windows note.
                     if (!isMissingEffect(filePath))
                     {
-                        Console.WriteLine("playEffect(" + filePath + ") skipped: asset not found at " + full);
+                        Console.WriteLine("playEffect(" + filePath + ") skipped: asset not found");
                     }
                     markMissingEffect(filePath);
                     return;
@@ -263,7 +263,7 @@ namespace Spixi
             }
             catch (Exception e)
             {
-                Console.WriteLine("playEffect(" + filePath + ") skipped: " + e.Message);
+                Console.WriteLine("playEffect(" + filePath + ") skipped: " + e.GetType().Name);
             }
         }
 

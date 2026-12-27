@@ -492,7 +492,7 @@ namespace Spixi
                  * stays a single honest line rather than a flood. */
                 if (firstMiss)
                 {
-                    Logging.warn("playEffect(" + filePath + ") skipped: " + e.Message);
+                    Logging.warn("playEffect(" + filePath + ") skipped: " + e.GetType().Name);
                 }
                 try { player?.Release(); } catch (Exception) { }
                 if (player != null)

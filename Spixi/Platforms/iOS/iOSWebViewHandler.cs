@@ -193,7 +193,7 @@ namespace Spixi.Platforms.iOS
                  * and no handler on the password verbs composes a password into an exception
                  * message today. This file cannot enforce that, so it is recorded as a
                  * residual and not claimed as an invariant. */
-                try { IXICore.Meta.Logging.error("Exception occured in DecidePolicy for '{0}': {1}", verbLabel(navigationAction?.Request?.Url?.AbsoluteString), ex); } catch { }
+                try { IXICore.Meta.Logging.error("Exception occured in DecidePolicy for '{0}': {1}", verbLabel(navigationAction?.Request?.Url?.AbsoluteString), ex.GetType().Name); } catch { }
                 if (!decided) { try { decide(WKNavigationActionPolicy.Cancel); } catch { } }   // C1 (re-review R3): route through the one-shot — a deferred base continuation can no longer double-fire
             }
         }
@@ -329,7 +329,8 @@ namespace Spixi.Platforms.iOS
          *      .CameraAndMicrophone fell into the `else` and was checked against the VIDEO
          *      authorization, so a camera-only permission granted the MICROPHONE too;
          *   3. the request comes from the MAIN frame — a subframe never gets capture;
-         *   4. the document asking is the QR scan shell (isScanDocument). Chat renders
+         *   4. the WebView is the one ScanPage registered (ScanPage.isScanWebView) and
+         *      the document asking is the QR scan shell (isScanDocument). Chat renders
          *      untrusted peer content in its own WebView (★ #221) and must never reach a
          *      camera, so "one of our shells" is not by itself enough.
          * Every refusal is named in the [cam-perm] line, so a denial is diagnosable without
@@ -413,6 +414,7 @@ namespace Spixi.Platforms.iOS
                 if (protocol.Equals("http", StringComparison.OrdinalIgnoreCase)
                     || protocol.Equals("https", StringComparison.OrdinalIgnoreCase)) return "remote-origin";
 
+                if (!SPIXI.ScanPage.isScanWebView(_owner.mediaOwner())) return "not-the-scan-page";   // the very WebView of the scan page, as on Android
                 if (!isScanDocument(webView)) return "not-the-scan-document";
                 return null;
             }

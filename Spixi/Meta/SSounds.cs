@@ -81,7 +81,7 @@ namespace SPIXI.Meta
                  * (Ixian-Core Logging.cs:191). A failure here was therefore invisible. The
                  * platform layer memoises a missing asset and reports it once; anything that
                  * reaches THIS catch is a real fault and is worth a warn every time. */
-                Logging.warn("SSounds.play(" + assetPath + ") failed: " + e);
+                Logging.warn("SSounds.play(" + assetPath + ") failed: " + e.GetType().Name);
             }
         }
 

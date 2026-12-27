@@ -181,7 +181,7 @@ namespace SPIXI
             }
             catch (Exception ex)
             {
-                Logging.warn("ownReactionAddresses: the own address is not resolved. " + ex.Message);
+                Logging.warn("ownReactionAddresses: the own address is not resolved. " + ex.GetType().Name);
             }
             return addresses;
         }

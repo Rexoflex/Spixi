@@ -1390,7 +1390,7 @@ namespace SPIXI
                                 }
                                 catch (Exception nex)
                                 {
-                                    Logging.warn("#574: could not post the missed-call row: " + nex.Message);
+                                    Logging.warn("#574: could not post the missed-call row: " + nex.GetType().Name);
                                 }
                                 UIHelpers.refreshAppRequests = true;
                                 return;
@@ -1483,7 +1483,7 @@ namespace SPIXI
                     }
                     catch (Exception ex)
                     {
-                        Logging.error("Deferred VoIP accept failed: " + ex);
+                        Logging.error("Deferred VoIP accept failed: " + ex.GetType().Name);
                     }
                 });
             });
@@ -1539,7 +1539,7 @@ namespace SPIXI
                     }
                     catch (Exception ex)
                     {
-                        Logging.error("Deferred VoIP reject failed: " + ex);   // R-4
+                        Logging.error("Deferred VoIP reject failed: " + ex.GetType().Name);   // R-4
                     }
                 });
             });
@@ -1661,7 +1661,7 @@ namespace SPIXI
                     }
                     catch (Exception ex)
                     {
-                        Logging.error("Deferred VoIP hangup failed: " + ex);   // R-4
+                        Logging.error("Deferred VoIP hangup failed: " + ex.GetType().Name);   // R-4
                     }
                 });
             });
@@ -1732,7 +1732,7 @@ namespace SPIXI
             }
             catch (Exception ex)
             {
-                Logging.warn("safeString: " + ex.Message);
+                Logging.warn("safeString: " + ex.GetType().Name);
                 return "";
             }
         }
@@ -1794,7 +1794,7 @@ namespace SPIXI
             }
             catch (Exception ex)
             {
-                Logging.warn("resolveMessageChannel: " + ex.Message);
+                Logging.warn("resolveMessageChannel: " + ex.GetType().Name);
             }
             return fallback;
         }

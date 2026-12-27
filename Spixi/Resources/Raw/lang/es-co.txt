@@ -647,6 +647,7 @@ wallet-error-amount-text = Introduce un monto válido.
 wallet-error-amountdecimal-text = Introduce un monto decimal válido.
 wallet-error-balance-title = Saldo insuficiente
 wallet-error-balance-text = No tienes suficiente saldo para esta transacción. El costo total de la transacción es {0}, mientras que tu saldo actual es {1}.
+wallet-send-noanswer-text = Sin respuesta de la aplicación. Revisa la actividad de tu billetera antes de intentarlo de nuevo.
 wallet-error-balance-fee-text = El monto más la comisión de red supera tu saldo disponible.
 
 ; Onboarding join official bot

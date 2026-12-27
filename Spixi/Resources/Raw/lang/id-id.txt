@@ -622,6 +622,7 @@ wallet-error-amount-text = Harap ketik jumlah yang valid.
 wallet-error-amountdecimal-text = Harap ketik jumlah desimal yang benar.
 wallet-error-balance-title = Saldo tidak mencukupi
 wallet-error-balance-text = Saldo milik Anda terlalu rendah untuk transaksi ini. Total biaya transaksi adalah {0}, sedangkan saldo milik Anda adalah {1}.
+wallet-send-noanswer-text = Tidak ada respons dari aplikasi. Periksa aktivitas dompet Anda sebelum mencoba lagi.
 wallet-error-balance-fee-text = Jumlah ini ditambah biaya jaringan melebihi saldo Anda yang tersedia.
 
 ; Onboarding join official bot

@@ -42,9 +42,10 @@ export default async function (h) {
       surplusVisible: /visibleNow = messages\.Count\(m => !rendersNothing\(m\)\);[\s\S]{0,400}?visibleSurplus = visibleNow - want;/.test(lm) && (lm.match(/lock \(messages\)/g) || []).length === 2,
       afterGuarded: /if \(messages != null\)\s*\{\s*CoreMessageWriter\.arrivals\.trimSameSecondHead\(messages, !exhausted, visibleSurplus\);\s*int reattached = CoreMessageWriter\.arrivals\.afterReread/.test(lm),
       logNoAddress: /Logging\.warn\("\[P0\] reattach n=" \+ reattached\);/.test(lm),
-      oneReplacingRead: twoArg.join(',') === 'Spixi/Pages/Chat/SingleChatPage.xaml.cs' && (sc.match(/\.getMessages\([^()]*,[^()]*\)/g) || []).length === 1,
+      oneReplacingRead: twoArg.slice().sort().join(',') === 'Spixi/Pages/Chat/SingleChatPage.xaml.cs,Spixi/Utils/SPayments.cs' && /beforeReread\(address, 0, CoreMessageWriter\.instance\);\s*rows = friend\.getMessages\(0, int\.MaxValue\);\s*if \(rows != null\) CoreMessageWriter\.arrivals\.afterReread\(address, 0, rows, /.test(cs('Spixi/Utils/SPayments.cs')) && (cs('Spixi/Utils/SPayments.cs').match(/\.getMessages\([^()]*,[^()]*\)/g) || []).length === 1   /* re-based by revfix13 (P179): the second one, SPayments.rowsWith (the whole chat), stands between the same two calls */
+        && (sc.match(/\.getMessages\([^()]*,[^()]*\)/g) || []).length === 1,
     };
-    ok(Object.values(r).every(Boolean), '★★ P0 #1155 (2): loadMessages writes the channel BEFORE the replacing read loop (beforeReread), trims a same-second head to a second boundary (only the VISIBLE surplus over `want`, #46 r1 M-2), and puts back a lost arrival AFTER it (afterReread, before the empty-history branch; a count-only [P0] line); it is the ONLY two-argument getMessages in Spixi — a new replacing read must be guarded too — ' + JSON.stringify(r));
+    ok(Object.values(r).every(Boolean), '★★ P0 #1155 (2): loadMessages writes the channel BEFORE the replacing read loop (beforeReread), trims a same-second head to a second boundary (only the VISIBLE surplus over `want`, #46 r1 M-2), and puts back a lost arrival AFTER it (afterReread, before the empty-history branch; a count-only [P0] line); with SPayments.rowsWith (guarded the same way) it is the ONLY two-argument getMessages in Spixi — a new replacing read must be guarded too — ' + JSON.stringify(r));
   }
 
   /* (3) every push fetch is followed by afterPushBatch; low memory writes dirty first and keeps recent chats */

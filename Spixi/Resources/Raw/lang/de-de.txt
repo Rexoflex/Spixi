@@ -646,6 +646,7 @@ wallet-error-amount-text = Bitte gib einen gültigen Betrag ein.
 wallet-error-amountdecimal-text = Bitte gib den korrekten Dezimalbetrag ein.
 wallet-error-balance-title = Unzureichendes Guthaben
 wallet-error-balance-text = Das Guthaben ist für diese Transaktion zu niedrig. Die Gesamtkosten der Transaktion betragen {0}, während das aktuelle Guthaben {1} beträgt.
+wallet-send-noanswer-text = Keine Antwort von der App. Prüfe deine Wallet-Aktivität, bevor du es erneut versuchst.
 wallet-error-balance-fee-text = Der Betrag plus die Netzwerkgebühr ist höher als dein verfügbares Guthaben.
 
 ; Onboarding join official bot

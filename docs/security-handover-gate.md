@@ -3126,3 +3126,12 @@ Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys *
 | The joined tree: every new argument, switch, key and log line stands in the section of its batch above | none by the train; `SpixiFlags.cs` holds the switches of `ag1`, `ag2`, `ag3` and `syncfix`, each block whole | **ours, safe** |
 
 Surface counts of the train itself: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**
+
+## Session revfix13 (`revfix13`, #3231–#3233, rulings 2963, 3204) — the answer to a payment request is kept; the words after a throw in a send (packet P179)
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| The mark "paid" or "declined" of a request (`SPayments.answerRequest`, `rowsWith`, `ArrivalGuard.change`; the asker's side in `StreamProcessor.cs`) | none; two texts in `ixian.log`: "the answered request is no open row of this chat", "the request was not marked: `<exception type>`" | baseline: the open of a chat did no replacing read, a load of older rows did; the replacing read at each open is ours → **FIXED in code**, no flag (#1321) |
+| The words after a throw in a send (`SPayments.textAfterThrow`, one new text in the 14 language files) | the reason of the two results that exist (`signSendResult`, `payRequestResult`) | baseline: no answer after a throw; "could not be sent, try again" is ours → **FIXED in code**, no flag |
+| The payment that Core queued before the throw becomes the answer of the request (`queuedPayments`) | a read of Core's queue in memory | **ours, safe**: only a payment that was not in the queue before this send, to this contact, of this amount |
+
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+2** (one with an exception type) · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** (the write that was asked for is made at once) · switches **+0** · C# files **+0**.

@@ -1340,3 +1340,10 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3222 | The joins: `SpixiFlags.cs`, the drafts, the three pin values; the quote and the three dots in an agent chat. |
 | #3223 | One walk: 13 cards in four parts; no check dropped. |
 | #3224 | The review. |
+
+### The answer to a payment request (`revfix13`, 2026-12-27, #3231–#3233, L469, packet P179) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3231 | A request that was paid or declined keeps its answer in each order with a load; one home for the answer (`SPayments.answerRequest`), one rule for the row (`ArrivalGuard.change`). |
+| #3232 | From the start of a send on, a throw says "check your wallet activity"; a request takes the payment that Core queued as its answer, never one that is not known. |
+| #3233 | The review. |

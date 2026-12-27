@@ -8,7 +8,9 @@ using Plugin.Fingerprint.Abstractions;
 using SPIXI.Lang;
 using SPIXI.Meta;
 using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -282,6 +284,7 @@ namespace SPIXI
                 Utils.sendUiCommand(page, "signSendResult", "fail", "");
                 return;
             }
+            bool sendBegan = false;
             try
             {
                 int sep = payload.IndexOf(':');
@@ -354,6 +357,7 @@ namespace SPIXI
                 }
 
                 Address from = IxianHandler.getWalletStorage().getPrimaryAddress();
+                sendBegan = true;
                 Transaction transaction = Node.sendTransactionFrom(from, to, amount, null);
                 if (transaction == null)
                 {
@@ -370,12 +374,59 @@ namespace SPIXI
                 // payload, and Ixian-Core's Address ctor formats the whole base58 into its
                 // exception text (Address.cs, "Invalid address was specified …").
                 Logging.error("SPayments.signSend failed: " + ex.GetType().Name);
-                try { Utils.sendUiCommand(page, "signSendResult", "fail", ""); } catch (Exception) { }
+                try { Utils.sendUiCommand(page, "signSendResult", "fail", textAfterThrow(sendBegan)); } catch (Exception) { }
             }
             finally
             {
                 releaseConfirm();
             }
+        }
+
+        /* The words after an exception, for a wallet send and for a paid request. Core queues a payment before the last steps of a
+         * send (Node.addTransaction), so from the start of the send the payment can be out: the user is told to look in the wallet
+         * first. Before that nothing was sent: "" = the page's own "could not be sent, try again". */
+        private static string textAfterThrow(bool sendBegan) => sendBegan ? SpixiLocalization._SL("wallet-send-noanswer-text") : "";
+
+        private static List<PendingTransaction> queuedPayments()
+        {
+            lock (PendingTransactions.pendingTransactions) return PendingTransactions.pendingTransactions.Values.ToList();
+        }
+
+        /* An incoming request that has no answer yet: ":" + the id of the payment = paid, "::" + the amount = declined, "" = deleted by the asker. */
+        private static bool isOpenRequest(FriendMessage m) => m.type == FriendMessageType.requestFunds && !m.localSender && !m.message.StartsWith(":") && m.message != "";
+
+        /* Core's rows of channel 0, with the row `id` among them. A load can leave a list that ends below an older row; then the whole
+         * chat is read, in the order of SingleChatPage.loadMessages (what is not on disk first, then the read, then what came meanwhile). */
+        private static List<FriendMessage>? rowsWith(Friend friend, byte[] id)
+        {
+            List<FriendMessage>? rows = friend.getMessages(0);
+            if (rows == null || CoreMessageWriter.arrivals.openRow(rows, id, m => true) != null) return rows;
+            string address = friend.walletAddress.ToString();
+            CoreMessageWriter.arrivals.beforeReread(address, 0, CoreMessageWriter.instance);
+            rows = friend.getMessages(0, int.MaxValue);
+            if (rows != null) CoreMessageWriter.arrivals.afterReread(address, 0, rows, CoreMessageWriter.nowMs(), CoreMessageWriter.instance);
+            return rows;
+        }
+
+        /* The one answer to a request: the mark in the stored row, the card, the message to the asker. `payment` null = declined.
+         * A request is a message of channel 0. */
+        private static void answerRequest(SingleChatPage page, Friend friend, byte[] id, Transaction? payment)
+        {
+            string txid = payment == null ? "" : payment.getTxIdString();
+            if (!CoreMessageWriter.arrivals.change(friend.walletAddress.ToString(), 0, id, () => rowsWith(friend, id), isOpenRequest,
+                m => m.message = ":" + (payment == null ? ":" + m.message : txid), CoreMessageWriter.nowMs, CoreMessageWriter.instance))
+            {
+                Logging.warn("SPayments: the answered request is no open row of this chat");
+            }
+            page.updateRequestFundsStatus(id, payment?.id, SpixiLocalization._SL(payment == null ? "chat-payment-status-declined" : "chat-payment-status-pending"));
+
+            string msg_id = Crypto.hashToString(id);
+            StreamMessage message = new StreamMessage(friend.protocolVersion);
+            message.type = StreamMessageCode.info;
+            message.recipient = friend.walletAddress;
+            message.sender = IxianHandler.getWalletStorage().getPrimaryAddress();
+            message.data = new SpixiMessage(SpixiMessageCode.requestFundsResponse, Encoding.UTF8.GetBytes(payment == null ? msg_id : msg_id + ":" + txid)).getBytes();
+            CoreStreamProcessor.sendMessage(friend, message);
         }
 
         /// <summary>
@@ -392,20 +443,21 @@ namespace SPIXI
                 Utils.sendUiCommand(page, "payRequestResult", msgIdHex, "fail", "");
                 return;
             }
+            IxiNumber amount = 0;
+            List<PendingTransaction>? before = null;   // Core's queue at the start of the send
             try
             {
                 // ★ Batch W loop r1 A-1: an UNPAYABLE request is "gone", never "cancel".
                 // "cancel" is reserved for the user backing out of the native confirm —
                 // the shell renders it as a SILENT re-enable, which for these five cases
                 // was a permanent silent no-op on Confirm & send.
-                if (requestMsg == null || requestMsg.type != FriendMessageType.requestFunds
-                    || requestMsg.localSender || requestMsg.message.StartsWith(":"))
+                if (requestMsg == null || !isOpenRequest(requestMsg))
                 {
                     // unknown / own / already paid or declined — nothing to pay
                     Utils.sendUiCommand(page, "payRequestResult", msgIdHex, "gone", "");
                     return;
                 }
-                IxiNumber amount = parseAmount(requestMsg.message);
+                amount = parseAmount(requestMsg.message);
                 if (amount <= (long)0)
                 {
                     Utils.sendUiCommand(page, "payRequestResult", msgIdHex, "gone", "");
@@ -431,43 +483,44 @@ namespace SPIXI
                     Utils.sendUiCommand(page, "payRequestResult", msgIdHex, "cancel", "");
                     return;
                 }
-                if (requestMsg.message.StartsWith(":"))
+                // The row that Core holds now: a load can have replaced the list while the dialog was open.
+                if (CoreMessageWriter.arrivals.openRow(rowsWith(friend, requestMsg.id), requestMsg.id, isOpenRequest) == null)
                 {
                     // settled while the confirm was open (remote decline echo / double path) — "gone" (loop r1 A-1)
                     Utils.sendUiCommand(page, "payRequestResult", msgIdHex, "gone", "");
                     return;
                 }
 
-                string msg_id = Crypto.hashToString(requestMsg.id);
                 Address from = IxianHandler.getWalletStorage().getPrimaryAddress();
+                before = queuedPayments();
                 Transaction transaction = Node.sendTransactionFrom(from, to, amount, null);
                 if (transaction == null)
                 {
                     Utils.sendUiCommand(page, "payRequestResult", msgIdHex, "fail", SpixiLocalization._SL("wallet-error-amount-text"));
                     return;
                 }
-
-                SpixiMessage spixi_message = new SpixiMessage(SpixiMessageCode.requestFundsResponse,
-                    Encoding.UTF8.GetBytes(msg_id + ":" + transaction.getTxIdString()));
-                requestMsg.message = ":" + transaction.getTxIdString();
-
-                StreamMessage message = new StreamMessage(friend.protocolVersion);
-                message.type = StreamMessageCode.info;
-                message.recipient = to.PaymentAddress;
-                message.sender = IxianHandler.getWalletStorage().getPrimaryAddress();
-                message.data = spixi_message.getBytes();
-
-                CoreStreamProcessor.sendMessage(friend, message);
-
-                IxianHandler.localStorage.requestWriteMessages(friend.walletAddress, 0);
-
-                page.updateRequestFundsStatus(requestMsg.id, transaction.id, SpixiLocalization._SL("chat-payment-status-pending"));
+                answerRequest(page, friend, requestMsg.id, transaction);
                 Utils.sendUiCommand(page, "payRequestResult", msgIdHex, "ok", "");
             }
             catch (Exception ex)
             {
                 Logging.error("SPayments.payRequest failed: " + ex.GetType().Name);   // sweep G-3: no ex.Message — an address ctor error carries the token
-                try { Utils.sendUiCommand(page, "payRequestResult", msgIdHex, "fail", ""); } catch (Exception) { }
+                try
+                {
+                    /* A send that broke after Core had queued the payment: the payment is known and goes out, so the request takes it
+                     * as its answer. No new payment to this contact in the queue: nothing was sent, and the request stays open. */
+                    Transaction? queued = before == null ? null : queuedPayments().Except(before).Select(p => p.transaction)
+                        .FirstOrDefault(tx => tx.toList.TryGetValue(friend.walletAddress, out var entry) && entry.amount == amount);
+                    if (queued != null)
+                    {
+                        answerRequest(page, friend, requestMsg!.id, queued);
+                    }
+                }
+                catch (Exception e)
+                {
+                    Logging.error("SPayments.payRequest: the request was not marked: " + e.GetType().Name);
+                }
+                try { Utils.sendUiCommand(page, "payRequestResult", msgIdHex, "fail", textAfterThrow(before != null)); } catch (Exception) { }
             }
             finally
             {
@@ -494,10 +547,7 @@ namespace SPIXI
         {
             try
             {
-                if (friend == null || requestMsg == null
-                    || requestMsg.type != FriendMessageType.requestFunds
-                    || requestMsg.localSender
-                    || requestMsg.message.StartsWith(":"))
+                if (friend == null || requestMsg == null || !isOpenRequest(requestMsg))
                 {
                     // already paid, already declined, ours, or gone — the card re-renders
                     // from the push and its latch releases
@@ -505,22 +555,7 @@ namespace SPIXI
                     return;
                 }
 
-                string msg_id = Crypto.hashToString(requestMsg.id);
-                SpixiMessage spixi_message = new SpixiMessage(SpixiMessageCode.requestFundsResponse, Encoding.UTF8.GetBytes(msg_id));
-
-                requestMsg.message = "::" + requestMsg.message;
-
-                StreamMessage message = new StreamMessage(friend.protocolVersion);
-                message.type = StreamMessageCode.info;
-                message.recipient = friend.walletAddress;
-                message.sender = IxianHandler.getWalletStorage().getPrimaryAddress();
-                message.data = spixi_message.getBytes();
-
-                CoreStreamProcessor.sendMessage(friend, message);
-
-                IxianHandler.localStorage.requestWriteMessages(friend.walletAddress, 0);
-
-                page.updateRequestFundsStatus(requestMsg.id, null, SpixiLocalization._SL("chat-payment-status-declined"));
+                answerRequest(page, friend, requestMsg.id, null);
                 Utils.sendUiCommand(page, "payRequestResult", msgIdHex, "ok", "");
             }
             catch (Exception ex)

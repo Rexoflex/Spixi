@@ -646,6 +646,7 @@ wallet-error-amount-text = Entrez un montant valide.
 wallet-error-amountdecimal-text = Entrez un montant décimal valide.
 wallet-error-balance-title = Solde insuffisant
 wallet-error-balance-text = Votre solde est insuffisant pour cette transaction. Le coût total de la transaction est de {0}, tandis que votre solde actuel est de {1}.
+wallet-send-noanswer-text = Pas de réponse de l’application. Vérifiez l’activité de votre portefeuille avant de réessayer.
 wallet-error-balance-fee-text = Le total du montant et des frais de réseau dépasse votre solde disponible.
 
 ; Onboarding join official bot

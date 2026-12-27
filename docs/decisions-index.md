@@ -1306,3 +1306,10 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3162 | The joins: `SpixiFlags.cs`, `lt-lt.txt`, the re-based pin values; what is done two ways is listed, not rewritten. |
 | #3163 | One walk: 22 cards in eight parts; no check dropped; two batches' steps are private. |
 | #3164 | The review, and the rulings 2861, 2872 (4), 3105, 3108. |
+
+### The answer to a payment request (`revfix13`, 2026-12-27, #3231–#3233, L469, packet P179) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3231 | A request that was paid or declined keeps its answer in each order with a load; one home for the answer (`SPayments.answerRequest`), one rule for the row (`ArrivalGuard.change`). |
+| #3232 | From the start of a send on, a throw says "check your wallet activity"; a request takes the payment that Core queued as its answer, never one that is not known. |
+| #3233 | The review. |

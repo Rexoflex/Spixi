@@ -975,3 +975,9 @@ The mini app bridge listens to the main page only: one pure rule, asked by the A
   > - Last (`docs/handoff-2026-12-…`): `23-toolsgate` (gate cards owed) · `24-docsb7` · `25-revfix2`, `26-revfix7` (walks owed).
   > - Walks owed (`docs/handoff-2026-12-`): `23-toolsgate` · `25-revfix2`, `26-revfix3`, `-revfix10`, `-pushfreeze`, `27-revfix12`.
   > - Last (`docs/handoff-2026-12-`): owed: `23-toolsgate`, `25-revfix2`, `26-revfix3`, `-revfix10`, `-pushfreeze`, `27-syncfix`.
+- **2026-12-27 · Session revfix13** (MC `revfix13`; `work/revfix13` on `work/train8` @ `5edb05d4`; #3231–#3233, L469, packet P179; rulings 2963, 3204). A payment request that was paid or declined keeps its answer, whatever the chat loads; after a throw in the middle of a send the app says to look in the wallet, not to try again. Both findings were proved on the base with the real Ixian-Core before the fix. No change in how a payment is built, signed, confirmed or sent.
+  - `smoke test CLEAN — 8598 pass` (8591 + 7) · CSH `pass=1471 fail=0` (1457 + 14) · app C# code lines 67,399 (+57; the limit was 60) · switches 70 · 23 deliberate breaks, each one caught (two of them count a case with threads: `docs/review-brief-revfix13.md` § 3) · the run with the real Core: 31 of 31 cases, on the base 22 of them are wrong. Review: CLEAN at round 4, `docs/review-brief-revfix13.md` § 3.
+  - ⚠ C# UNCOMPILED: `SPayments.cs`, `ArrivalGuard.cs`, `StreamProcessor.cs`, `SingleChatPage.xaml.cs`.
+  - NEXT SESSION: by Mission Control. Owed: the join, the first compile, the walk `docs/walk-revfix13.md`, P179 read by the backend engineer.
+  - The `CLAUDE.md` "Where we are now" line that this session replaced, word for word:
+  > - Last (`docs/handoff-2026-12-…`): `27-train8` · `23-toolsgate` (cards owed) · `26-ag2`.

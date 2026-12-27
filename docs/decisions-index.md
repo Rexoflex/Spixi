@@ -1241,3 +1241,14 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3052 🟡 | A sent text is held until the app answers; `ixian:cdping` decides that a send was refused, so it may not be removed; `clearInput` empties nothing. |
 | #3053 🟡 | At most 200 format marks in a text of more than 4,096 characters. |
 | #3054 🟡 | No address for a nickname in the payment sheet; the rename back; "New payment message"; the review. |
+
+### Agent chats, batch 4 (`ag3`, 2026-12-27, #2996–#3002, L452, packet P165) — in force at the merge
+| Row | Text |
+|---|---|
+| #2996 🟡 | Which kind of field a chat has is one answer: the form of the composer; one text element for all. |
+| #2997 🟡 | The look of the agent field; its limits stand in `agent.css` (7 and 12 lines, at most half of the free height). |
+| #2998 🟡 | The large form: who makes it large and small; Back, Escape, Enter; the log. |
+| #2999 🟡 | The switch `AgentField`; the fourth argument of `setAgentChat`. |
+| #3000 🟡 | The measures; what is not in the batch. |
+| #3001 🟡 | 4 px of space on each side of an agent's bubbles (replaces "from edge to edge" of #2903). |
+| #3002 🟡 | A hover for Copy, the line after the question and the tools of the agent field; pressed stays stronger. |

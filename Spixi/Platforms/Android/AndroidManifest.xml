@@ -32,6 +32,11 @@
 		     exactly. If they drift the SDK simply never finds the class — no error, no log,
 		     the lane silently dead again. A smoke pin asserts the two agree. -->
 		<meta-data android:name="com.onesignal.NotificationServiceExtension" android:value="com.ixilabs.spixi.SpixiNotificationServiceExtension" />
+		<!-- The SDK sets no number on the app icon: it uses an old library for it, and that one can end the app on
+		     some Xiaomi phones. Android 8 and newer count the rows themselves. -->
+		<meta-data android:name="com.onesignal.BadgeCount" android:value="DISABLE" />
+		<!-- A tap is handled by the app; the SDK opens nothing itself. -->
+		<meta-data android:name="com.onesignal.suppressLaunchURLs" android:value="true" />
 	</application>
 	<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 	<uses-permission android:name="android.permission.INTERNET" />

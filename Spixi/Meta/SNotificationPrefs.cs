@@ -3,6 +3,7 @@ using IXICore.Meta;
 using IXICore.Streaming;
 using Microsoft.Maui.Storage;
 using System;
+using System.IO;
 
 namespace SPIXI.Meta
 {
@@ -176,6 +177,8 @@ namespace SPIXI.Meta
          * is repaired at its next start. Written true only by that answer; every use of the switch writes false. */
         private const string KEY_PUSH_UNSUB_DONE = "notif_push_unsub_done";
         public static bool pushUnsubDone { get { return getBool(KEY_PUSH_UNSUB_DONE, false); } set { setBool(KEY_PUSH_UNSUB_DONE, value); } }
+
+        public static bool accountFileThere() { return File.Exists(Path.Combine(Config.spixiUserFolder, Config.walletFile)); }
 
         /// <summary>
         /// ★ The notification display name, with the #211/#212 truncation canon applied.
@@ -428,29 +431,21 @@ namespace SPIXI.Meta
                 {
                     return false;
                 }
-                if (string.IsNullOrEmpty(fa))
+                Address? sender = pushSender(fa);
+                if (sender == null)
                 {
-                    // No addressee at all — show it. A push we cannot attribute is not a push
+                    // No readable addressee — show it. A push we cannot attribute is not a push
                     // we can prove the user muted, and silently dropping it would lose mail.
                     return true;
                 }
-                Friend? friend = null;
-                try
-                {
-                    friend = FriendList.getFriend(new Address(fa));
-                }
-                catch (Exception)
-                {
-                    // A malformed address must never throw inside a push callback.
-                    return true;
-                }
+                Friend? friend = FriendList.getFriend(sender);
                 if (friend == null)
                 {
                     /* ★ #978 (#970): an unknown sender the user DECLINED is the one unknown we can
                      * prove the user does not want to hear from — its re-sent request is dropped
                      * in StreamProcessor, so its raw push row must not arrive either. Every other
                      * unknown sender still errs toward showing. */
-                    return !SRequestIgnore.contains(fa);
+                    return !SRequestIgnore.contains(fa!);
                 }
 
                 /* ⚠ AUDIT MAJOR — this gate must not apply a 1:1 mute to a GROUP message.
@@ -483,6 +478,13 @@ namespace SPIXI.Meta
                     + e.GetType().Name + ": " + SPIXI.Utils.logSafe(e.Message));
                 return true;   // fail OPEN: a lost message is worse than an unwanted buzz
             }
+        }
+
+        /// <summary>The sender of a push, or null when `fa` is missing or is no address. It comes off the wire: never throws.</summary>
+        public static Address? pushSender(string? fa)
+        {
+            try { return string.IsNullOrEmpty(fa) ? null : new Address(fa); }
+            catch (Exception) { return null; }
         }
 
         /// <summary>Muted state for the UI, for either kind of chat. The inverse of the

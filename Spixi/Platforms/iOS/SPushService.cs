@@ -82,8 +82,11 @@ namespace Spixi
 
             OneSignal.Notifications.Clicked += handleNotificationOpened;
             OneSignal.Notifications.WillDisplay += handleNotificationReceived;
+            // The same call closes a page that is about to show.
+            OneSignal.InAppMessages.WillDisplay += (o, a) => OneSignal.InAppMessages.Paused = true;
 
             OneSignal.Initialize(SPIXI.Meta.Config.oneSignalAppId);
+            OneSignal.InAppMessages.Paused = true;   // no page of the provider on top of Spixi
 
             /* * APNS-1 (2026-08-21) - LOG ONLY. Ships with the entitlement, fixes nothing.
              *

@@ -45,7 +45,7 @@ import { createHash } from 'node:crypto';
 const NP_F = 'Spixi/Network/NetworkProtocol.cs';
 const RULE_F = 'Spixi/Utils/InvSkipRules.cs';
 const TESTS_F = 'scripts/csh/InvSkipTests.cs';
-const BASE_SHA = '198d18bd3146d62a5b01a8eb7b5c208931b84aa031dba5292ad24775eefa9bca';
+const BASE_SHA = '161486fa6a95b6e74117617fa0d87556135d1e74444982ab8128557f1271ff99';   // re-based by syncfix (P175) after its diff: the four calls of ProofStart, each behind its switch (pins-syncfix n1, n2), nothing else; before it 198d18bd3146…
 const NEW_RE = /^ {24}\/\/ A block above[^\n]*\n {24}if \(item\.type == InventoryItemTypes\.block[\s\S]*?\n {24}\}\n\n/m;
 
 const sha = (s) => createHash('sha256').update(s, 'utf8').digest('hex');

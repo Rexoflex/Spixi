@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The real Ixian-Core, two bodies of the app's NetworkProtocol.cs and the bodies of Node.cs that sync-run.mjs cuts out (gen/), the real ProofStart.cs. -->
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>disable</ImplicitUsings><Nullable>annotations</Nullable><NoWarn>$(NoWarn);CS0618;CS0162;CS0168;CS0169;CS0219;CS0414;CS0649;CS1998;CS4014;SYSLIB0021;SYSLIB0023;SYSLIB0045</NoWarn>
+    <DefineConstants>$(DefineConstants);__ROCKS_DB_SHARP__</DefineConstants><AssemblyName>run</AssemblyName><InvariantGlobalization>true</InvariantGlobalization><ServerGarbageCollector>false</ServerGarbageCollector></PropertyGroup>
+  <Import Project="$(CoreRoot)/IXICore.projitems" Label="Shared" />
+  <ItemGroup>
+    <Compile Include="$(SpixiRoot)/Spixi/Utils/ProofStart.cs" Condition="Exists('$(SpixiRoot)/Spixi/Utils/ProofStart.cs')" />
+    <Reference Include="$(LibDir)/*.dll" Condition="'$(LibDir)' != ''" /><None Include="$(LibDir)/*.so" CopyToOutputDirectory="Always" Condition="'$(LibDir)' != ''" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(LibDir)' == ''">
+    <PackageReference Include="BouncyCastle.Cryptography" Version="2.6.2" /><PackageReference Include="Mono.Nat" Version="3.0.4" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" /><PackageReference Include="RocksDB" Version="10.4.2.64152" />
+  </ItemGroup>
+</Project>

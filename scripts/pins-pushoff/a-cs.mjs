@@ -104,7 +104,7 @@ import { readdirSync as readDir } from 'node:fs';
 const BASE = {
   'Spixi/Platforms/iOS/SPushService.cs': 'adead82b067de28eff56f9f1218dc5703a09aa521cf025751a08e397f958631c',   // re-based: the start rule of the OneSignal row switch (fixb7, ruling 2405 (d)); rule unchanged
   'Spixi/Pages/Settings/SettingsPage.xaml.cs': 'f23a5bcf9588cff4d6a94719b56d9291f79c349282485d0a3ff4a5db28e04730',   // re-based by revfix3 after `git diff 961ab2d4`: the changepass branch reads the result of the one confirmed change, and the wipe's list has the side file (pins-revfix3 r5, r10), rule unchanged; before it:  re-based by macfix2: only the `ixian:share` branch got a Mac leg (pins-macshare/a-share), rule unchanged; before it re-based: the cap, the seed and the verb under PushRowRules (fixb7, ruling 2405); rule unchanged
-  'Spixi/Meta/Node.cs': 'c0cbd4e96bcead6de6a6e0e4d0a6d41bcb3418e8fe4ee1e3962cb021d1d94835',   // re-based by revfix3: one condition of generateWallet (never over a wallet file that is there), nothing else
+  'Spixi/Meta/Node.cs': '614f93c81d8ccf4db78c075bb4e0a753069259fd92b1df07e9f9cc9173952152',   // re-based by syncfix (P175) after its diff: the order inside stop(), nothing else; before it c0cbd4e96bce…; earlier: re-based by revfix3: one condition of generateWallet (never over a wallet file that is there), nothing else
 };
 
 /* the held texts (a11): made once from the tree after review round 2 of the batch's C#; re-base by reading the diff */

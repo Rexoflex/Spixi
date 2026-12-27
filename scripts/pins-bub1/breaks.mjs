@@ -12,7 +12,7 @@ const MCSS = 'src/styles/components/message-bubble.css', COMP = 'src/styles/comp
 const b = (pin) => (id, file, find, to, ...red) => ({ id, pin, file, find, to, red });
 const a = b('a-files'), c = b('b-cards'), l = b('c-look'), m = b('d-more');
 const BREAKS = [
-  a('offer-opens-the-file', TYPED, 'offer: oneShot(onAccept),          // accept', 'offer: reentryGuard(onOpen),          // accept', 'F1'),
+  a('offer-opens-the-file', TYPED, 'offer: oneShot(onAccept),          // accept', 'offer: reentryGuard(onOpen),          // accept', 'F1', 'F2'),
   a('offer-taken-twice', TYPED, 'offer: oneShot(onAccept),          // accept', 'offer: onAccept,          // accept', 'F2'),
   a('waiting-not-said', TYPED, "+ (waits ? ', ' + (strings.fileWaiting || 'Waiting') : '')", '', 'F2'),
   a('waiting-said-for-ever', TYPED, 'if (!flip && look.waits === waited) return;', 'if (!flip) return;', 'F2'),
@@ -55,6 +55,8 @@ const BREAKS = [
   m('dots-after-my-bubble', CHAT, "if (rec.direction === 'sent') row.prepend(b); else row.append(b);", 'row.append(b);', 'M1'),
   m('second-menu', CHAT, 'if (chatSelect || document.body.dataset.overlayOpen !== undefined) return;\n    openMessageMenu', 'if (chatSelect) return;\n    openMessageMenu', 'M2'),
   m('dots-click-on-a-lifted-row', MCSS, '    opacity: 1;\n    pointer-events: inherit;', '    opacity: 1;\n    pointer-events: auto;', 'M4'),
+  m('menu-in-the-middle', MENU, "if (row) row.dispatchEvent(new MouseEvent('contextmenu'", "if (false) row.dispatchEvent(new MouseEvent('contextmenu'", 'M2'),
+  m('double-click-runs-a-line', MENU, 'if (ev.detail > 1) {', 'if (false) {', 'M4'),
   m('dots-take-the-focus', MENU, "  b.addEventListener('mousedown', (e) => e.preventDefault());\n", '', 'M4'),
   m('other-row-menu', CHAT, 'onOpen: () => openRowMenu(row)', 'onOpen: () => openRowMenu(logRows()[0])', 'M2', 'M3'),
   m('every-row-a-stop', CHAT, "{ c.tabIndex = on ? 0 : -1; continue; }", '{ c.tabIndex = 0; continue; }', 'M3'),

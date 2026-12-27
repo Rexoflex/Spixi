@@ -931,6 +931,7 @@ button.c-bubble__linkpreview { cursor: pointer; -webkit-tap-highlight-color: tra
   line-height: var(--bubble-meta-line-height);
   font-weight: var(--bubble-meta-weight);
 }
+.c-voice[data-away] .c-voice__time { cursor: pointer; }   /* its words take the tap */
 .c-bubble-row[data-direction="received"] .c-voice__time { color: var(--text-bubble-received-meta); }
 .c-bubble-row[data-direction="sent"] .c-voice__time { color: var(--text-bubble-sent-meta); }
 /* the face: a 40 avatar with the mic in its circle (.c-marked, avatar.css), at the side of the wave. Neutral = played: the

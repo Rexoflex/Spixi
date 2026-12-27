@@ -18,7 +18,7 @@ The look of eight chat bubbles by the pictures that Damir picked (ruling 3103), 
 | 6 Voice | A voice FILE that is not here: ↓ and "Tap to load · 84 KB"; the tap is `voiceplay`, as before; while it waits the words take the tap too | `away` in `paintVoiceBody`; `voiceViewOf` in `chat.html` |
 | 7 Photo that waits | The square that the picture takes, a calm ground or the sender's blurred preview, one round button and the size; no face, no name | `createImageFileBubble`, `setTilePreview` |
 | 8 GIF | A clear tile with an edge, "Tap to load · tenor.com". No request before the tap: the address is not in the page's elements | `site` in `media-bubble.js` |
-| 9 Three dots | Every row that has a menu gets them at its first hover or focus, also with no Reply and beside Retry. They open the row's menu as the menu key does | `createMoreButton`, `placeMoreButton` in `message-menu.js`; `ensureMoreButton`, `openRowMenu` in `chat.html` |
+| 9 Three dots | Every row that has a menu gets them at its first hover or focus, also with no Reply and beside Retry. They open the row's menu as the menu key does, at the place of a right click | `createMoreButton`, `placeMoreButton` in `message-menu.js`; `ensureMoreButton`, `openRowMenu` in `chat.html` |
 
 **File transfer, each state that C# sends: what a tap does today → after**
 
@@ -44,6 +44,7 @@ The look of eight chat bubbles by the pictures that Damir picked (ruling 3103), 
 - An offer says "Tap to load", its name says "Download", as before.
 - A reaction makes an open app invite narrower: the room for the reactions (`reactions.js`) writes its own least width over the card's. Older; the step is larger now.
 - The two small turning signs (a GIF that loads, a voice message that loads) stay as they were: a play's wait must not look like a transfer. `c-look` R1 sees a second ring only when it is drawn as SVG.
+- In a window that is lower than the menu and its message together the menu can stand over the button, as after a right click there; a slow second click then meets the menu.
 - The name of an app card stands in the card's name and in its text, as for payments and calls.
 - `row.dataset` marks, `lite` tiles and the row keys of photo1b are as they were.
 
@@ -52,13 +53,17 @@ The look of eight chat bubbles by the pictures that Damir picked (ruling 3103), 
 menu, anchored at the button; the focus is in the menu and goes back at Escape; Tab reaches them from the row, Enter opens them.
 
 ## 4 · Verdict
-(open: round 2)
+(open: round 3)
 
 | Round | Readers | Result |
 |---|---|---|
 | 1 | (a) the file transfer and every handler · (b) looks, contrast, names, texts, pins, records | 2 MAJOR, 3 MINOR, 2 NIT · 1 MAJOR, 7 MINOR, 10 NIT |
+| 2 | the fixes | 3 MAJOR (two of them tests), 1 MINOR, 2 NIT |
 
 Round 1, the MAJOR findings and what was done: (1) the face of a payment lay over the Details layer, so a tap on the face did nothing → the row over the layer takes no pointer (`b-cards` P1). (2) a second click on
 the three dots opened a second menu over the first → the button calls the shell's one way to the menu, which looks for an open one, and on the lifted row it takes no click (`d-more` M2, M4). (3) a record said that the
 tick is in the name all the time → corrected here, in #3132 and in the style sheet. MINOR and NIT: mended (the first Enter after the menu, the words of a voice file, the names "Waiting" and "Paused, 42%", the dots
 beside Retry and the app's name in right-to-left, a new nickname on the cards, the focus of the field, four breaks, walk steps, counts, stale comments) or in § 2.
+Round 2: (1) the page's own way to the menu did not say where the pointer is, so the menu stood in the middle over a dark page, and a fast second click could run one of its lines → the row hears a right click at the button
+for the place only, and the second click of a double click runs nothing (measured in Chrome on 28 rows at 900 × 800 and 520 × 760: at the row, never over the button). (2) the pin compared the lines only → it compares the
+place too (`d-more` M2, M3, M4). (3) the tap on the words of a voice file was hidden by the tap on the button → it stands alone (`a-files` F3).

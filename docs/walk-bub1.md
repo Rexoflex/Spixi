@@ -122,8 +122,8 @@ Result: Pass / Fail / N/A · note:
 
 1. Point with the mouse at a message of the other side, at one of yours, at a file and at a payment.
    You should see: a round button with three dots beside each one (on the left of your own messages). There is no reply arrow. A call card has no button.
-2. Click the three dots of one message, then click the same place again.
-   You should see: the same menu as with the right mouse button, with **Reply** on top. The second click closes it. Open it again and click **Reply**: the quote stands over the field. Press Escape.
+2. Click the three dots of one message. Wait one second, then click the same place again.
+   You should see: the same menu as with the right mouse button, beside the message, with **Reply** on top; the page does not go dark. The second click closes it. Open it again and click **Reply**: the quote stands over the field. Press Escape.
 3. Double-click on the empty place beside a message.
    You should see: the quote stands over the field, as before. Press Escape.
 4. Click into the field and press **Shift+Tab** until a message has a frame. Go with the arrow up to a plain text message of the other side, then press **Tab**.

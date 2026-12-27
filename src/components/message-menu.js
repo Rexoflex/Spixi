@@ -538,7 +538,17 @@ export function createMoreButton({ onOpen, strings = getStrings() } = {}) {
   b.title = name;
   b.append(icon('dots', { size: 18 }));
   b.addEventListener('mousedown', (e) => e.preventDefault());
-  b.addEventListener('click', (e) => { e.stopPropagation(); onOpen(); });
+  b.addEventListener('click', (e) => {
+    e.stopPropagation();
+    /* the menu stands where a right click says (desktop-anchors.js), so the row hears one at the button; its bubble does not */
+    const r = b.getBoundingClientRect(), row = b.parentElement;
+    if (row) row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }));
+    /* the second click of a double click never lands on a line of the menu that has just opened under it */
+    const second = (ev) => { if (ev.detail > 1) { ev.preventDefault(); ev.stopPropagation(); } };
+    document.addEventListener('click', second, true);
+    setTimeout(() => document.removeEventListener('click', second, true), 600);
+    onOpen();
+  });
   return b;
 }
 /* the button sits beside the BUBBLE (messageMenuTarget — the one resolver): after it for a received row, before it

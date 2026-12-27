@@ -50,13 +50,13 @@ export default async function (h) {
   {
     const s = await K.open([K.file('a1', { voice: '1', name: 'v.ogg', size: '86016' }), K.file('a2', { voice: '1', name: 'v.ogg', size: '' }), K.file('a3', { voice: '1', name: 'v.ogg', done: 1, pct: 100 }), K.text('a4', { text: 'x', voice: '18000' })]);
     const v = (id) => { const w = s.row(id).querySelector('.c-voice'), p = w.querySelector('.c-voice__play'); return [s.glyph(p), w.querySelector('.c-voice__time').textContent, p.getAttribute('aria-label')].join(' | '); };
-    const look = ['a1', 'a2', 'a3', 'a4'].map(v); s.row('a1').querySelector('.c-voice__time').click(); s.row('a1').querySelector('.c-voice__play').click(); s.row('a4').querySelector('.c-voice__time').click();
+    const look = ['a1', 'a2', 'a3', 'a4'].map(v); s.row('a1').querySelector('.c-voice__play').click(); s.row('a1').querySelector('.c-voice__play').click(); s.row('a2').querySelector('.c-voice__time').click(); s.row('a4').querySelector('.c-voice__time').click(); await sleep(350);
     const tap = s.verbs(/voice|accept/).join('+');
     s.push('voiceState', 'a1', 'loading', '0', '0'); await sleep(30); const spin = !!s.row('a1').querySelector('.c-voice__spin') && !s.row('a1').querySelector('.c-voice').hasAttribute('data-away');
     s.push('updateFile', 'fa1', '100', 'True'); s.push('voiceState', 'a1', 'stopped', '0', '9000'); s.push('voiceInfo', 'a1', '9000', '10,20'); await sleep(80);
     const here = v('a1');
     ok(look[0] === 'download | Tap to load · 84 KB | Play voice message, Tap to load · 84 KB' && look[1] === 'download | Tap to load | Play voice message, Tap to load' && look[2] === 'player-play |  | Play voice message'
-      && look[3] === 'player-play | 0:18 | Play voice message, 0:18' && tap === 'ixian:voiceplay:a1' && spin && here === 'player-play | 0:09 | Play voice message, 0:09',
+      && look[3] === 'player-play | 0:18 | Play voice message, 0:18' && tap === 'ixian:voiceplay:a1+ixian:voiceplay:a2' && spin && here === 'player-play | 0:09 | Play voice message, 0:09',
     'bub1 (F3): a voice file that is not here shows the arrow and its size, the tap is the same as before, the length comes with the file — ' + JSON.stringify({ look, tap, spin, here }));
     s.W.close();
   }

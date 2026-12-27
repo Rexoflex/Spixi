@@ -975,6 +975,13 @@ The mini app bridge listens to the main page only: one pure rule, asked by the A
   > - Last (`docs/handoff-2026-12-…`): `23-toolsgate` (gate cards owed) · `24-docsb7` · `25-revfix2`, `26-revfix7` (walks owed).
   > - Walks owed (`docs/handoff-2026-12-`): `23-toolsgate` · `25-revfix2`, `26-revfix3`, `-revfix10`, `-pushfreeze`, `27-revfix12`.
   > - Last (`docs/handoff-2026-12-`): owed: `23-toolsgate`, `25-revfix2`, `26-revfix3`, `-revfix10`, `-pushfreeze`, `27-syncfix`.
+- **2026-12-27 · Two small ones: the theme after a start with no screen, the shape of a proof packet** (MC `small1`; `work/small1` on `work/train8` @ `5edb05d4`; #3181–#3183, L466, packet P177; rulings 3111, 3117). Android: `MainActivity.OnCreate` lets MAUI read the theme of the phone again, and the documents of the pages are made again when it changed (#3181; closes #1311 (a) for Android). A proof packet with a wrong shape is dropped before Ixian-Core and before `ProofStart` (#3182). No switch, no verb, no text, no change in Ixian-Core.
+  - `smoke test CLEAN — 8595 pass` (8591 + 4) · CSH `pass=1458 fail=0` · app C# code lines 67,361 (+19) · switches 70 · breaks 16 of 16, and 42 of 42 of `syncfix` · review CLEAN at round 3.
+  - C# UNCOMPILED by the app's project: `MainActivity.cs`, `NetworkProtocol.cs`, `ProofStart.cs`.
+  - NEXT SESSION: by Mission Control. Owed: the first compile, the walk `docs/walk-small1.md`, P177 read by the backend engineer.
+  - The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word:
+  > - Smoke with train 8: 8591 rows, 1 red pin value mended after the run · CSH 1457 · app C# code lines 67,342 · switches 70.
+  > - Last (`docs/handoff-2026-12-…`): `27-train8` · `23-toolsgate` (cards owed) · `26-ag2`.
 - **2026-12-27 · bub1** (`work/bub1` from `work/revfix4` @ `cc53f54f`; DECISIONS #3131–#3134 · L461 · no packet): the look of eight chat bubbles by the pictures that Damir picked (ruling 3103): file transfer, payment, call, app invite, quote, voice file, photo that waits, GIF · one round button, one ring and one face with a circle for all of them and the transaction list · three dots beside a message on the computer in place of the Reply arrow (ruling 3107). No C#, verb, push, storage key, request or switch; no page limit was raised.
   Baselines on the branch: `smoke test CLEAN — 8545 pass` · CSH `pass=1353 fail=0` · app C# code lines 65,991 · switches 69. Review: `docs/review-brief-bub1.md` § 4. Walk: `docs/walk-bub1.md`.
   The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word:

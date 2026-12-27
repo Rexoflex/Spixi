@@ -3112,6 +3112,14 @@ Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys *
 
 Surface counts of the train itself: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.
 
+## Session small1 (`small1`, #3181–#3183, rulings 3111, 3117) — the theme after a start with no screen; the shape of a proof packet (packet P177)
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| `MainActivity.OnCreate` lets MAUI read the theme of the phone again and makes the documents of the pages again when it changed | none; the lines `[THEME] event` and `[THEME] push` can come at a new moment (fixed words, as before), and before the first activity two warnings `repaintSystemBars: …` with the stack of the app's own code | baseline: the theme of the process stayed → **inherited, MITIGATED-BY-US**, no flag (#1321) |
+| The case `pitData2`: a packet with a wrong shape is dropped before anyone reads its tree | one text in `ixian.log`: `Received pit data with a wrong shape from <address of the node>. Ignoring.`, the form of the line above it | baseline: no such look. **ours, safe**: one check more; a packet with the right shape goes the way of before (P177; pins g1, g2; the real Core in `run.mjs proof`) |
+
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+1** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0** · C# files **+0** (changed: `MainActivity.cs` only `OnCreate`, `NetworkProtocol.cs` only the case `pitData2`, `ProofStart.cs`).
+
 ## Session train9 (`train9`, #3221–#3224, ruling 3204) — `bub1` and `ag3` joined onto train 8; nothing new
 | item | verb / key / sink / fetch / log? | verdict |
 |---|---|---|

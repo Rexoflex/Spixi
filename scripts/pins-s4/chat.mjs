@@ -315,11 +315,10 @@ export default async function (h) {
     r.toldOn = !!tileOf('iA') && !!tileOf('iB') && !!tileOf('iS') && !tileOf('iD') && !!rw('iD').querySelector('.c-fbubble')
       && !(tl('iA').querySelector('.c-mbubble__img').getAttribute('src') || '');   // the push taken while OFF was not kept
     r.states = tl('iA').dataset.file === 'complete' && tl('iB').dataset.file === 'offer' && tl('iS').dataset.file === 'progress';
-    /* C (offer): glyph + name + "Tap to download"; no picture; label names the state + the file */
+    /* C (offer): bub1 (re-based) the calm ground with the round ↓ button, no face, no words; no picture; the label names the state + the file */
     const tB = tl('iB');
-    r.offerFace = !!tB.querySelector('.c-mbubble__file .c-fbubble__icon[data-kind="image"]') && /IMG_B\.png/.test(tB.querySelector('.c-mbubble__cap').textContent)
-      /* #1147 (3) re-base: jsdom's UA is not a phone → :root[data-desktop] → the desktop wording (the touch case: its own pin below) */
-      && tB.querySelector('.c-mbubble__cta').textContent === (d.documentElement.hasAttribute('data-desktop') ? ((W.SL && W.SL.clickToDownload) || 'Click to download') : ((W.SL && W.SL.tapToDownload) || 'Tap to download')) && !tB.querySelector('.c-mbubble__img').getAttribute('src')
+    r.offerFace = !tB.querySelector('.c-mbubble__file') && !!tB.querySelector('.c-mbubble__overlay > .c-round[data-tone="scrim"] svg') && tB.hasAttribute('data-pv')
+      && !tB.querySelector('.c-mbubble__img').getAttribute('src')
       && tB.getAttribute('aria-label') === ((W.SL && W.SL.download) || 'Download') + ' IMG_B.png';
     /* B (transferring): the ring (a progressbar), the percentage, the keepOpen line ON the tile, disabled, the pre-accept Cancel beside it */
     const tS = tl('iS');
@@ -335,7 +334,7 @@ export default async function (h) {
     await sleep(50);
     const tS2 = tl('iS');
     r.ringTicks = tS2 === tS && tS.querySelector('.c-mbubble__ring').getAttribute('aria-valuenow') === '42' && tS.querySelector('.c-mbubble__cap').textContent === '42%'
-      && Math.abs(Number(tS.querySelector('.c-mbubble__ring-fill').getAttribute('stroke-dashoffset')) - 2 * Math.PI * 32 * 0.58) < 0.1
+      && tS.querySelector('.c-mbubble__ring > .c-ring > .c-ring__arc').getAttribute('stroke-dasharray') === '42 100'
       && !rw('iS').querySelector('.c-fbubble__cancel');
     /* the sent tick rides the tile's stamp — #46 r2 R2-N2: but NOT its name while the file is still sending (the tick is the
        message's "Sent"; "Sending mine.heic, Sent" contradicted itself) */
@@ -417,20 +416,20 @@ export default async function (h) {
     load();
     await sleep(300);
     r.perPeerReset = !(tl('iA').querySelector('.c-mbubble__img').getAttribute('src') || '');
-    /* the white ground: a tile with no picture stands on the INCOMING BUBBLE ground (white in light), not the grey neutral */
+    /* the white ground: a tile with no picture stands on the INCOMING BUBBLE ground (white in light), not the grey neutral; bub1: an offer has the calm accent ground */
     const rules = rulesOf(W);
-    const bg = matching(rules, tl('iB'), 'background');
-    r.whiteGround = bg.pop() === 'var(--surface-bubble-received)' && /--surface-bubble-received:\s*#ffffff/i.test(rd('src/styles/tokens.css'));
+    const bg = matching(rules, tl('iS'), 'background');
+    r.whiteGround = /--chat-accent-tonal/.test(matching(rules, tl('iB'), 'background').pop()) && bg.pop() === 'var(--surface-bubble-received)' && /--surface-bubble-received:\s*#ffffff/i.test(rd('src/styles/tokens.css'));
     /* B-6: the face stays UNDER the fading picture (the img above it) and hides only at the fade's end — never display:none at load */
     const faceA = tl('iA').querySelector('.c-mbubble__file') || d.createElement('span');
     tl('iA').dataset.state = 'loaded';
     r.faceUnderFade = matching(rules, faceA, 'visibility').pop() === 'hidden' && matching(rules, faceA, 'transition').pop() === 'visibility 0s linear var(--duration-200)'
       && matching(rules, faceA, 'display').every((v) => v !== 'none') && matching(rules, tl('iA').querySelector('.c-mbubble__img'), 'z-index').pop() === '1';
-    /* C-j20: no "tap to load" disc on a file tile, in any state */
-    r.overlayHidden = ['iA', 'iB'].every((id) => matching(rules, tl(id).querySelector('.c-mbubble__overlay'), 'display').pop() === 'none');
+    /* C-j20: no "tap to load" disc on a file tile, but on an offer (bub1: the round ↓ button is the offer) */
+    r.overlayHidden = ['iA', 'iS', 'iB'].map((id) => matching(rules, tl(id).querySelector('.c-mbubble__overlay'), 'display').pop()).join() === 'none,none,flex';
     r.noErr = errs.length === 0;
     ok(Object.values(r).every(Boolean),
-      '★★ A5 (#1133 (3) / #1124; #46 r1 B-1 · B-2 · B-6 · B-N1 · C-j9 · j12 · j20): OFF until C# tells (an older exe keeps the card); with setPhotoPreviews on an IMAGE file renders on the media tile — A local + a preview → the picture (time pill over it), B transferring → the ring driven by the existing updateFile + the % + the keepOpen line + the pre-accept Cancel, C offered → glyph + name + "Tap to download", no picture; a PDF stays a card; setFileThumb takes only a base64 JPEG data: URI ≤ 90000 for a known image-file row (png · svg · junk · remote · oversize · unknown id · a PDF row: ignored), keeps it across a re-flush (the tile sized from the JPEG header before it loads), lands a stored one when MY transfer completes, never on an offer, FORGETS one that fails to decode (the tile back on its file face, a tap opens the file), drops it per peer; my transfer says Sending; the face stays under the fading picture; no load disc on a file tile; OFF = every image a card and an OFF-time push ignored; the no-picture ground is the white incoming-bubble token — ' + JSON.stringify(r) + (errs.length ? ' errs=' + errs.slice(0, 2).join(' | ') : ''));
+      '★★ A5 (#1133 (3) / #1124; #46 r1 B-1 · B-2 · B-6 · B-N1 · C-j9 · j12 · j20): OFF until C# tells (an older exe keeps the card); with setPhotoPreviews on an IMAGE file renders on the media tile — A local + a preview → the picture (time pill over it), B transferring → the ring driven by the existing updateFile + the % + the keepOpen line + the pre-accept Cancel, C offered → the round ↓ button on a calm ground (bub1), no picture; a PDF stays a card; setFileThumb takes only a base64 JPEG data: URI ≤ 90000 for a known image-file row (png · svg · junk · remote · oversize · unknown id · a PDF row: ignored), keeps it across a re-flush (the tile sized from the JPEG header before it loads), lands a stored one when MY transfer completes, never on an offer, FORGETS one that fails to decode (the tile back on its file face, a tap opens the file), drops it per peer; my transfer says Sending; the face stays under the fading picture; no load disc on a file tile past the offer; OFF = every image a card and an OFF-time push ignored; the no-picture ground is the white incoming-bubble token — ' + JSON.stringify(r) + (errs.length ? ' errs=' + errs.slice(0, 2).join(' | ') : ''));
     dom.window.close();
   }
 
@@ -642,9 +641,9 @@ export default async function (h) {
     const bar = (el, sel) => lab(el && el.querySelector(sel));
     /* R3-m2: ONE label rule — mine "Sending <name>" (+ its delivered / read tick; a plain sent one stays out while it sends — r4 MINOR-1), a download "Downloading <name>"; the bar too */
     r.labels = lab(tileOf('qS')) === SND + ' IMG_5.jpg' + DLV && bar(tileOf('qS'), '.c-mbubble__ring') === SND
-      && lab(cardOf('qC')) === SND + ' report.pdf' + DLV && bar(cardOf('qC'), '.c-fbubble__track') === SND
+      && lab(cardOf('qC')) === SND + ' report.pdf' + DLV && bar(cardOf('qC'), '.c-fbubble__lead') === SND
       && lab(tileOf('qR')) === DWN + ' IMG_7.jpg' && bar(tileOf('qR'), '.c-mbubble__ring') === DWN
-      && lab(cardOf('qD')) === DWN + ' theirs.pdf' && bar(cardOf('qD'), '.c-fbubble__track') === DWN;
+      && lab(cardOf('qD')) === DWN + ' theirs.pdf' && bar(cardOf('qD'), '.c-fbubble__lead') === DWN;
     /* the cascade winner for a property (specificity, then order) — the dark-track rule must lose to the on-scrim one */
     const rules = rulesOf(W);
     const spec = (s) => { const x = s.replace(/::[\w-]+/g, ''); return (x.match(/#[\w-]+/g) || []).length * 1e6 + (x.match(/\.[\w-]+|\[[^\]]*\]|:[\w-]+/g) || []).length * 1e3 + (x.replace(/\[[^\]]*\]/g, '').match(/(^|[\s>+~(])[a-z][\w-]*/gi) || []).length; };
@@ -678,13 +677,13 @@ export default async function (h) {
     /* R3-M1: what the user reads on the loaded sending tile, COMPUTED in both themes over a white and a black photo */
     const face = tS0.querySelector('.c-mbubble__file') || d.createElement('span');
     const cap = tS0.querySelector('.c-mbubble__cap') || d.createElement('span');
-    const fillEl = tS0.querySelector('.c-mbubble__ring-fill'), trackEl = tS0.querySelector('.c-mbubble__ring-track');
+    const ringEl = tS0.querySelector('.c-mbubble__ring'), trackEl = tS0.querySelector('.c-ring__track');   // bub1: the one ring; both circles take the ink of the host
     const ratios = [];
     for (const th of ['light', 'dark']) {
       if (th === 'dark') d.documentElement.setAttribute('data-theme', 'dark'); else d.documentElement.removeAttribute('data-theme');
       const scrim = rgba(tok(th, win(face, 'background')));
       const ink = rgba(tok(th, win(cap, 'color') || win(face, 'color')));
-      const fill = rgba(tok(th, fillEl && win(fillEl, 'stroke'))), track = rgba(tok(th, trackEl && win(trackEl, 'stroke')));
+      const fill = trackEl && /^currentcolor$/i.test(win(trackEl, 'stroke') || '') && rgba(tok(th, win(ringEl, 'color'))), track = fill && [...fill.slice(0, 3), Number(win(trackEl, 'opacity'))];
       for (const photo of [[255, 255, 255, 1], [0, 0, 0, 1]]) {
         if (!scrim || !ink || !fill || !track) { ratios.push([th, 'unresolved', 0, 0, 0]); continue; }
         const ground = over(scrim, photo);
@@ -951,8 +950,7 @@ export default async function (h) {
       await sleep(300);
       const d = W.document;
       const card = d.querySelector('#messages [data-msgid="d1"] .c-fbubble__meta');
-      const tile = d.querySelector('#messages [data-msgid="d2"] .c-mbubble__cta');
-      const out = { desktop: d.documentElement.hasAttribute('data-desktop'), card: card ? card.textContent : null, tile: tile ? tile.textContent : null, errs: errs.length };
+      const out = { desktop: d.documentElement.hasAttribute('data-desktop'), card: card ? card.textContent : null, errs: errs.length };
       W.close();
       return out;
     };
@@ -960,11 +958,11 @@ export default async function (h) {
     const mb = await lines('?mobile=1');
     const en = JSON.parse(rd('src/strings/en-us.json'));
     const locs = ['de-de', 'es-co', 'fr-fr', 'sr-sp', 'sl-si', 'ru-ru', 'pt-br', 'it-it', 'id-id', 'lt-lt', 'cn-cn', 'ja-jp', 'sq-al'];
-    const tr = locs.map((c) => JSON.parse(rd('src/strings/' + c + '.json')).clickToDownload);
-    ok(dk.desktop && dk.card === 'Click to download' && dk.tile === 'Click to download' && dk.errs === 0
-      && !mb.desktop && mb.card === 'Tap to download' && mb.tile === 'Tap to download' && mb.errs === 0
-      && en.clickToDownload === 'Click to download' && tr.every((v) => typeof v === 'string' && v && v !== 'Click to download'),
-      '★ #1147 (3): an offered file says "Click to download" on desktop (:root[data-desktop], a mouse) on the file CARD and the photo TILE; a phone keeps "Tap to download"; the key clickToDownload is translated in all 13 locales — ' + JSON.stringify({ dk, mb, tr }));
+    const tr = locs.map((c) => JSON.parse(rd('src/strings/' + c + '.json')).clickToLoad);
+    ok(dk.desktop && dk.card === 'Click to load' && dk.errs === 0
+      && !mb.desktop && mb.card === 'Tap to load' && mb.errs === 0
+      && en.clickToLoad === 'Click to load' && tr.every((v) => typeof v === 'string' && v && v !== 'Click to load'),
+      '★ #1147 (3): an offered file says "Click to load" on desktop (:root[data-desktop], a mouse) on the file CARD (bub1: the photo tile has the round ↓ button, no words); a phone says "Tap to load"; the key clickToLoad is translated in all 13 locales — ' + JSON.stringify({ dk, mb, tr }));
   }
 
   /* ———— #1147 (5): photo fade on chat open — the BUILT shell, executed: a LOCAL photo tile waits QUIET (no face), the
@@ -983,7 +981,7 @@ export default async function (h) {
     const t0 = Date.now();
     push('addFile', 'q1', 'addrPeer', 'Me', '', 'fq1', 'IMG_q1.jpg', String(T0), 'True', 'True', 'True', '100', 'True', 'False', 'True');      // mine, complete
     push('addFile', 'q2', 'addrPeer', 'Bob', '', 'fq2', 'IMG_q2.jpg', String(T0 + 1), 'False', 'False', 'False', '100', 'True', 'False', 'True'); // downloaded
-    push('addFile', 'q3', 'addrPeer', 'Bob', '', 'fq3', 'IMG_q3.jpg', String(T0 + 2), 'False', 'False', 'False', '0', 'False', 'False', 'True');  // offered
+    push('addFile', 'q3', 'addrPeer', 'Bob', '', 'fq3', 'IMG_q3.jpg', String(T0 + 2), 'False', 'False', 'False', '0', 'False', 'False', 'True');  // offered (bub1: the round button, no face)
     push('addFile', 'q4', 'addrPeer', 'Bob', '', 'fq4', 'IMG_q4.jpg', String(T0 + 3), 'False', 'False', 'False', '40', 'False', 'False', 'True'); // downloading
     push('addFile', 'q5', 'addrPeer', 'Me', '', 'fq5', 'IMG_q5.jpg', String(T0 + 4), 'True', 'False', 'False', '30', 'False', 'False', 'True');   // mine, sending
     if (typeof W.messagesDone === 'function') push('messagesDone');
@@ -997,7 +995,7 @@ export default async function (h) {
     const r = {};
     /* before: the local tiles are quiet (the ground, no glyph); the offered / downloading ones show the face at once */
     r.quietBefore = quiet('q1') && quiet('q2') && quiet('q5') && !!tileOf('q1') && tileOf('q1').dataset.state === 'idle';
-    r.offerAtOnce = faceShown('q3') && faceShown('q4');
+    r.offerAtOnce = !faceOf('q3') && !tileOf('q3').hasAttribute('data-quiet') && !!tileOf('q3').querySelector('.c-mbubble__overlay > .c-round') && faceShown('q4');
     r.faceFadesIn = fades(faceOf('q2'), 'opacity');
     const until = async (ms) => { while (Date.now() - t0 < ms) await sleep(10); };
     /* the preview lands (C# sends it within the wait): the picture fades in (the first-show fade) over the quiet ground;

@@ -20,8 +20,8 @@
  *       checkpoint (complete received / sent, sent-progress, offer, downloading, gone, and after the fallback), plus at component
  *       level the five states incl. FAILED with and without a picture, after setFileProgress flips, and after the face fallback;
  *   (6) a tile re-built with a picture this document already showed (the r3 "seen" path) builds no face when lite, and does when not;
- *   (7) the cap ABSENT = the base: the DOM of every row (normalised: the clock text blanked) at six checkpoints equals the
- *       fingerprints captured from the BASE build (55feaddc) in e-tile-base.mjs — regenerate with
+ *   (7) the cap ABSENT = the old path: the DOM of every row (normalised: the clock text blanked) at six checkpoints equals the
+ *       fingerprints in e-tile-base.mjs (bub1 captured them again: the look changed on purpose; was 55feaddc) — regenerate with
  *       `node scripts/pins-photo1b/e-tile-capture.mjs <base chat.html>`.
  * ZONE: the fingerprints do not depend on the running zone — the time-of-day text and the date pill's day are masked by the strings the
  * PAGE itself makes for the fixture timestamps (e-kit.mjs normRow). The fixture rows span 12:02 … 12:51 UTC on one day (T0 in e-kit.mjs):
@@ -122,8 +122,8 @@ export default async function (h) {
   /* ── (4) the tiles that keep their face / the file card / gone rows ── */
   const KEEP = ['s3', 's4', 's5', 's6', 's7', 's8'];
   const sameKeep = KEEP.filter((id) => on.statesRows[id] !== off.statesRows[id] || on.statesRows2[id] !== off.statesRows2[id]);
-  ok(sameKeep.length === 0 && /c-mbubble__ring/.test(on.statesRows.s3) && /c-mbubble__file/.test(on.statesRows.s4) && /c-mbubble__file/.test(on.statesRows.s5),
-    '★ photo1b PO-4 (4): my SENDING photo (s3: ring on a scrim), a downloading tile (s4), an offer (s5), the two "gone" rows (s6 / s7) and a non-photo file (s8) are BYTE-EQUAL ON vs absent, before and after the thumbs — and the ring / the face are really there — ' + JSON.stringify({ differ: sameKeep }));
+  ok(sameKeep.length === 0 && /c-mbubble__ring/.test(on.statesRows.s3) && /c-mbubble__file/.test(on.statesRows.s4) && !/c-mbubble__file/.test(on.statesRows.s5) && /c-round/.test(on.statesRows.s5),
+    '★ photo1b PO-4 (4): my SENDING photo (s3: ring on a scrim), a downloading tile (s4), an offer (s5: the round button, no face since bub1), the two "gone" rows (s6 / s7) and a non-photo file (s8) are BYTE-EQUAL ON vs absent, before and after the thumbs — and the ring / the face are really there — ' + JSON.stringify({ differ: sameKeep }));
   ok(/c-mbubble__file/.test(on.statesRows.s3) && !/c-mbubble__file/.test(on.statesRows.s1) && !/c-mbubble__file/.test(on.statesRows.s2) && /c-mbubble__file/.test(off.statesRows.s1),
     '★ photo1b PO-4 (4b): of the two complete local tiles (s1 received, s2 sent) ON builds no face where the old path did');
   /* the face the late path makes = the face the old path made (after the 600 ms the no-picture rows had no thumb… the s-rows get a thumb, so read A2) */
@@ -137,7 +137,7 @@ export default async function (h) {
   /* ── (7) the cap ABSENT = the base build ── */
   const diff = Object.keys(BASE).filter((k) => !off.fp[k] || off.fp[k].all !== BASE[k].all);
   ok(diff.length === 0 && Object.keys(BASE).length === 7,
-    '★ photo1b PO-4 (7): with the cap absent the DOM of every row of the 50-row open (quiet · thumbs pushed · loaded · the face after the wait) and of the 8 file states (before · after the thumbs · after the wait) equals the BASE build\'s (fingerprints from 55feaddc, e-tile-base.mjs) — ' + JSON.stringify({ differ: diff, checkpoints: Object.keys(BASE).length }));
+    '★ photo1b PO-4 (7): with the cap absent the DOM of every row of the 50-row open (quiet · thumbs pushed · loaded · the face after the wait) and of the 8 file states (before · after the thumbs · after the wait) equals its fingerprints (e-tile-base.mjs, re-based by bub1; was 55feaddc) — ' + JSON.stringify({ differ: diff, checkpoints: Object.keys(BASE).length }));
 
   /* ── (3) the fallback, in a cap-ON document ── */
   const open2 = async (caps, n) => {

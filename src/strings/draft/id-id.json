@@ -653,7 +653,6 @@
   "yesterday": "Kemarin",
   "you": "Anda",
   "youAreOwner": "Anda pemiliknya",
-  "youInvited": "Anda telah mengirim undangan",
   "youRequested": "Anda meminta",
   "yourAddress": "Alamat Anda",
   "chatGround": "Kanvas",
@@ -691,8 +690,6 @@
   "copyFailedOpenQr": "Tidak dapat menyalin. Buka kode QR untuk menyalin alamat lengkap.",
   "groundBrandGradient": "Iris",
   "patternStyleContours": "Gelombang",
-  "tapToDownload": "Ketuk untuk mengunduh",
-  "clickToDownload": "Klik untuk mengunduh",
   "viewOnIxiScope": "Lihat di ixiscope",
   "missingTxCheckingHead": "Memeriksa blockchain",
   "missingTxOlder": "Transaksi sebelum blok awal Spixi tidak ditampilkan di sini. ixiscope menampilkan seluruh riwayat Anda.",
@@ -1089,5 +1086,8 @@
   "agentOnline": "Online",
   "agentOffline": "Offline",
   "agentOfflineSeen": "Offline, {seen}",
-  "chatsFilter_agents": "Agen"
+  "chatsFilter_agents": "Agen",
+  "clickToLoad": "Klik untuk memuat",
+  "fileWaiting": "Menunggu",
+  "keepOpenShort": "{0} · jangan tutup Spixi"
 }

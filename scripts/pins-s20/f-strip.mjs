@@ -26,7 +26,10 @@ export default async function (h) {
     const qt = (id) => { const r = K.rowOf(d, id); const q = r && r.querySelector('.c-bubble__reply-text'); return q ? q.textContent : null; };
     c.quote = qt('f2');
     c.csQuote = qt('f3');
-    const rb = K.rowOf(d, 'f1') && K.rowOf(d, 'f1').querySelector('.c-bubble-row__reply');
+    /* bub1: Reply is a line of the menu that the three dots open (the hover Reply button is gone) */
+    K.rowOf(d, 'f1').querySelector('.c-bubble').dispatchEvent(new W.MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+    await sleep(100);
+    const rb = [...d.querySelectorAll('.c-msgmenu button')].find((b) => b.textContent.trim() === 'Reply');
     if (rb) rb.click();
     await sleep(100);
     const ctxText = () => { const t = d.querySelector('.c-composer__ctx-text'); return t ? t.textContent : (d.querySelector('.c-composer__ctx') || {}).textContent; };

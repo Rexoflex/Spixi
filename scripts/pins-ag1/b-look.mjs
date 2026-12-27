@@ -19,7 +19,7 @@ export default async function (h) {
   {
     const s = await K.boot({ state: '1' });
     s.root.setAttribute('data-desktop', '');
-    s.box.setAttribute('data-selecting', ''); for (const r of s.box.querySelectorAll('[data-msgid]')) { r.dataset.selected = ''; if (!r.querySelector('.c-bubble-row__reply')) r.append(Object.assign(s.d.createElement('button'), { className: 'c-bubble-row__reply' })); }
+    s.box.setAttribute('data-selecting', ''); for (const r of s.box.querySelectorAll('[data-msgid]')) { r.dataset.selected = ''; if (!r.querySelector('.c-bubble-row__more')) r.append(Object.assign(s.d.createElement('button'), { className: 'c-bubble-row__more' })); }
     s.W.Spixi.addReactions(s.d.querySelector('[data-msgid="m1"]'), { reactions: [{ emoji: '❤️', count: 1 }] });
     s.d.querySelector('[data-msgid="m2b"]').dataset.logEnd = ''; s.d.querySelector('[data-msgid="m2"]').dataset.mentionPulse = '';
     s.d.querySelector('[data-msgid="m1"] .c-bubble').prepend(Object.assign(s.d.createElement('div'), { className: 'c-bubble__reply' }));

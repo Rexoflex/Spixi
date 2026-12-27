@@ -728,7 +728,6 @@
   "yesterday": "Juče",
   "you": "Vi",
   "youAreOwner": "Vi ste vlasnik",
-  "youInvited": "Poslali ste pozivnicu",
   "youRequested": "Zatražili ste",
   "yourAddress": "Vaša adresa",
   "chatGround": "Podloga",
@@ -767,8 +766,6 @@
   "copyFailedOpenQr": "Kopiranje nije uspelo. Otvorite QR kod da biste kopirali celu adresu.",
   "groundBrandGradient": "Iris",
   "patternStyleContours": "Talasi",
-  "tapToDownload": "Dodirnite za preuzimanje",
-  "clickToDownload": "Kliknite za preuzimanje",
   "viewOnIxiScope": "Prikaži u ixiscope",
   "missingTxCheckingHead": "Provera blokčejna",
   "missingTxOlder": "Transakcije pre početnog bloka Spixija nisu prikazane ovde. ixiscope prikazuje celu istoriju.",
@@ -1134,5 +1131,8 @@
   "agentOnline": "Na mreži",
   "agentOffline": "Van mreže",
   "agentOfflineSeen": "Van mreže, {seen}",
-  "chatsFilter_agents": "Agenti"
+  "chatsFilter_agents": "Agenti",
+  "clickToLoad": "Kliknite da učitate",
+  "fileWaiting": "Čeka se",
+  "keepOpenShort": "{0} · držite Spixi otvoren"
 }

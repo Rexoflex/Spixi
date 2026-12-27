@@ -21,14 +21,14 @@ export default async function (h) {
     const s = await K.open();
     const { W, d, push } = s;
     const r = {};
-    const ring = (id) => { const v = K.voiceOf(d, id); return v ? v.querySelector('.c-voice__play > .c-voice__ring') : null; };
-    const dash = (id) => { const g = ring(id); return g ? g.querySelector('.c-voice__ring-arc').getAttribute('stroke-dasharray') : null; };
+    const ring = (id) => { const v = K.voiceOf(d, id); return v ? v.querySelector('.c-voice__play > .c-ring') : null; };
+    const dash = (id) => { const g = ring(id); return g ? g.querySelector('.c-ring__arc').getAttribute('stroke-dasharray') : null; };
     /* inline, before the tick */
     push('addMe', 'dd10', 'addrMe', 'Me', '', '🎤 0:06', String(T0 + 100), 'False', 'False', 'False', 'False', 'False', '', '', '', '', '', '6000');
     push('addThem', 'dd11', 'addrPeer', 'Ana', '', '🎤 0:04', String(T0 + 110), 'True', 'True', 'True', 'False', 'False', '', '', '', '', '', '4000');
     await sleep(120);
     const v10 = K.voiceOf(d, 'dd10');
-    r.inlineRing = !!v10 && v10.dataset.sending === 'inline' && !!ring('dd10') && ring('dd10').dataset.mode === 'inline'
+    r.inlineRing = !!v10 && v10.dataset.sending === 'inline' && !!ring('dd10') && ring('dd10').dataset.mode === 'turn'
       && v10.querySelector('.c-voice__play').getAttribute('aria-busy') === 'true' && !v10.querySelector('.c-voice__spin');
     r.receivedNoRing = !!K.voiceOf(d, 'dd11') && !K.voiceOf(d, 'dd11').hasAttribute('data-sending') && !ring('dd11');
     push('updateMessage', 'dd10', '🎤 0:06', 'True', 'False', 'False', 'False', 'False');
@@ -46,10 +46,10 @@ export default async function (h) {
     push('updateFile', 'fd20', '100', 'True');
     await sleep(80);
     const v20b = K.voiceOf(d, 'dd20');
-    r.fileDone = !!v20b && !v20b.hasAttribute('data-sending') && !v20b.querySelector('.c-voice__ring') && v20b.dataset.state === 'idle';
+    r.fileDone = !!v20b && !v20b.hasAttribute('data-sending') && !v20b.querySelector('.c-ring') && v20b.dataset.state === 'idle';
     /* reduced motion: the CSSOM rule stops the turn and draws the full ring */
-    const red = K.rulesFor(d, '.c-voice__ring[data-mode="inline"] .c-voice__ring-arc').filter((x) => /reduced-motion/.test(x.media));
-    const redTurn = K.rulesFor(d, '.c-voice__ring[data-mode="inline"]').filter((x) => /reduced-motion/.test(x.media));
+    const red = K.rulesFor(d, '.c-ring[data-mode="turn"] .c-ring__arc').filter((x) => /reduced-motion/.test(x.media));
+    const redTurn = K.rulesFor(d, '.c-ring[data-mode="turn"]').filter((x) => /reduced-motion/.test(x.media));
     r.reducedFull = red.some((x) => /^100 0$/.test(x.style.getPropertyValue('stroke-dasharray').trim()))
       && redTurn.some((x) => /none/.test(x.style.getPropertyValue('animation') + x.style.getPropertyValue('animation-name')));
     /* the wave */

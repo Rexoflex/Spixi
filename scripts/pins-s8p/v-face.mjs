@@ -31,7 +31,7 @@ export default async function (h) {
     await sleep(120);
     r.peerFace = img(d, 'aa10') === PNG_B && tone(d, 'aa10') === 'accent';
     r.selfFace = img(d, 'aa11') === PNG_A && tone(d, 'aa11') === 'neutral';
-    r.decorative = !!face(d, 'aa10') && face(d, 'aa10').getAttribute('aria-hidden') === 'true' && !!face(d, 'aa10').querySelector('.c-voice__badge svg')
+    r.decorative = !!face(d, 'aa10') && face(d, 'aa10').getAttribute('aria-hidden') === 'true' && !!face(d, 'aa10').querySelector('.c-marked__dot svg')
       && /^Play voice message/.test(K.voiceOf(d, 'aa10').querySelector('.c-voice__play').getAttribute('aria-label'));
     r.noGutter1to1 = !K.rowOf(d, 'aa10').querySelector('.c-bubble-row__gutter .c-avatar');
     r.metaInFoot = !!K.voiceOf(d, 'aa11').querySelector('.c-voice__foot > .c-bubble__meta .c-status-icon') && !!K.voiceOf(d, 'aa11').querySelector('.c-voice__foot > .c-voice__time');

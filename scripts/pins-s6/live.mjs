@@ -204,27 +204,29 @@ export default async function (h) {
     const lum = (c) => { const v = c.slice(0, 3).map((u) => u / 255).map((u) => (u <= 0.04045 ? u / 12.92 : Math.pow((u + 0.055) / 1.055, 2.4))); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
     const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
     const faceRe = /\.c-mbubble\[data-file="progress"\]\[data-state="loaded"\] \.c-mbubble__file \{[^}]*background: var\((--[\w-]+)\);[^}]*color: var\(--text-on-scrim\);/;
-    const trackRe = /\.c-mbubble\[data-file="progress"\]\[data-state="loaded"\] \.c-mbubble__ring-track \{ stroke: var\((--[\w-]+)\); \}/;
-    const fillRe = /\.c-mbubble\[data-file="progress"\]\[data-state="loaded"\] \.c-mbubble__ring-fill \{ stroke: var\((--icon-on-scrim)\); \}/;
-    const face = faceRe.exec(css), track = trackRe.exec(css), fill = fillRe.exec(css);
-    const scrim = rgba(tok(face && 'var(' + face[1] + ')')), wash = rgba(tok(track && 'var(' + track[1] + ')'));
-    const ink = rgba(tok('var(--text-on-scrim)')), fillC = rgba(tok(fill && 'var(' + fill[1] + ')'));
+    /* bub1 (re-based): the ring is the one ring of the bubbles (.c-ring): both circles take the ink of their host, the track at 0.22 */
+    const parts = stripCssComments(rd('src/styles/components/message-bubble.css'));
+    const trackRe = /\.c-ring__track \{ opacity: ([\d.]+); \}/;
+    const fillRe = /\.c-mbubble\[data-file="progress"\]\[data-state="loaded"\] \.c-mbubble__ring \{ color: var\((--icon-on-scrim)\); \}/;
+    const face = faceRe.exec(css), track = trackRe.exec(parts), fill = fillRe.exec(css);
+    const scrim = rgba(tok(face && 'var(' + face[1] + ')')), fillC0 = rgba(tok(fill && 'var(' + fill[1] + ')')), wash = track && fillC0 && [...fillC0.slice(0, 3), +track[1]];
+    const ink = rgba(tok('var(--text-on-scrim)')), fillC = fillC0;
     const WHITE = [255, 255, 255, 1];
     const ground = scrim && over(scrim, WHITE);
     const text = ground && ink ? +cr(over(ink, ground), ground).toFixed(2) : 0;
     const ring = ground && wash && fillC ? +cr(over(fillC, ground), over(wash, ground)).toFixed(2) : 0;
     const defs = (n) => (rd('src/styles/tokens.css').match(new RegExp('^\\s*' + n + ':', 'gm')) || []).length;
     const r = {
-      roleTokens: !!face && face[1] === '--surface-scrim-strong' && !!track && track[1] === '--surface-wash-on-scrim-strong',
-      values: tv['--surface-scrim-strong'] === 'rgba(17, 18, 19, 0.72)' && tv['--surface-wash-on-scrim-strong'] === 'rgba(255, 255, 255, 0.28)',
-      modeLess: defs('--surface-scrim-strong') === 1 && defs('--surface-wash-on-scrim-strong') === 1,
+      roleTokens: !!face && face[1] === '--surface-scrim-strong' && !!track && /\.c-ring circle \{ fill: none; stroke: currentColor;/.test(parts),
+      values: tv['--surface-scrim-strong'] === 'rgba(17, 18, 19, 0.72)',
+      modeLess: defs('--surface-scrim-strong') === 1,
       textOnWhite: text >= 4.5 && text >= 7 && text <= 8,
-      ringOnWhite: ring >= 3 && ring >= 3.5 && ring <= 4,
+      ringOnWhite: ring >= 3.5 && ring <= 5,
       baseScrimKept: tv['--surface-scrim'] === 'rgba(17, 18, 19, 0.6)',   // the viewer / call stage / tiles keep 0.6
       inBuilt: /--surface-scrim-strong:\s*rgba\(17, 18, 19, 0\.72\)/.test(builtTok) && /\.c-mbubble__file \{[^}]*background: var\(--surface-scrim-strong\);/.test(built)
-        && /\.c-mbubble__ring-track \{ stroke: var\(--surface-wash-on-scrim-strong\); \}/.test(built),
+        && /\.c-ring__track \{ opacity: 0\.22; \}/.test(built),
     };
     ok(Object.values(r).every(Boolean),
-      '★★ #1193 (#1168 A, Damir pick #1188): the SENDING photo face uses role tokens --surface-scrim-strong (0.72) + --surface-wash-on-scrim-strong (0.28), mode-less (one :root definition); over a WHITE photo the on-scrim text reads ≥ 4.5:1 (≈ 7.5) and the white ring fill on its track ≥ 3:1 (≈ 3.7); --surface-scrim stays 0.6 for the other surfaces; in the built chat shell — ' + JSON.stringify(r) + ' text=' + text + ' ring=' + ring);
+      '★★ #1193 (#1168 A, Damir pick #1188): the SENDING photo face uses the role token --surface-scrim-strong (0.72), mode-less (one :root definition); over a WHITE photo the on-scrim text reads ≥ 4.5:1 (≈ 7.5) and the white ring fill on its track ≥ 3:1 (≈ 4); --surface-scrim stays 0.6 for the other surfaces; in the built chat shell — ' + JSON.stringify(r) + ' text=' + text + ' ring=' + ring);
   } catch (e) { ok(false, '★★ #1193 pin threw: ' + (e && e.stack || e)); }
 }

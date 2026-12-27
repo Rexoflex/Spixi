@@ -23,7 +23,7 @@
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
 import { createBadge } from './badge.js';
-import { createAvatar } from './avatar.js';
+import { createAvatar, markFace } from './avatar.js';
 import { formatTxTimestamp, docLocale, timeOpts } from './timestamp.js';
 
 const BADGES = {
@@ -125,21 +125,17 @@ export function createTxItem({
   });
   if (face) {
     // ★ S20 J2 (#1440): WHO first — the counterparty's face, the direction as a badge on it
-    const lead = document.createElement('span');
-    lead.className = 'c-txlist-item__face';
-    el.dataset.direction = direction;   // the badge colour follows the direction, a pending receive included
+    el.dataset.direction = direction;
+    let who;
     if (face.unknown) {
-      const disc = document.createElement('span');
-      disc.className = 'c-txlist-item__wallet';
-      disc.append(icon('wallet', { size: 24 }));
-      lead.append(disc);
+      who = document.createElement('span');
+      who.className = 'c-txlist-item__wallet';
+      who.append(icon('wallet', { size: 24 }));
     } else {
-      lead.append(createAvatar({ src: face.src || null, name: face.name || '', address: face.address || '', size: 44, group: !!face.group }));
+      who = createAvatar({ src: face.src || null, name: face.name || '', address: face.address || '', size: 44, group: !!face.group });
     }
-    const badge = document.createElement('span');
-    badge.className = 'c-txlist-item__dir';
-    badge.append(dirIcon(12));
-    lead.append(badge);
+    const lead = markFace(who, dirIcon(12), direction === 'in' ? 'in' : '');   // the circle's colour follows the direction, a pending receive included
+    lead.classList.add('c-txlist-item__face');
     el.append(lead);
   } else {
     const circle = document.createElement('span');

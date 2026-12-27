@@ -728,6 +728,22 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   font-family: "Twemoji Country Flags", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", var(--font-ui);
 }
 
+/* a face with the small circle on its corner (markFace): the ring is cut out of the ground that the host names */
+.c-marked { position: relative; flex: none; display: block; }
+.c-marked__dot {
+  position: absolute;
+  inset-block-end: calc(-1 * var(--mark-out, 2px));
+  inset-inline-end: calc(-1 * var(--mark-out, 2px));
+  display: flex; align-items: center; justify-content: center;
+  width: var(--size-icon-20); height: var(--size-icon-20);
+  box-sizing: border-box;
+  border-radius: var(--radius-full);
+  border: var(--outline-width-2) solid var(--mark-ring, var(--surface-screen));
+  background: var(--surface-neutral-03);
+  color: var(--icon-neutral-01);
+}
+.c-marked__dot[data-tone="in"] { background: var(--surface-success-inverse); color: var(--icon-success); }
+
 </style>
 <style data-src="../styles/components/badge.css">
 /* c-badge — mirrors Figma badge type×weight (docs/tx-row-spec.md, DECISIONS #54).
@@ -3377,9 +3393,8 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
 
 </style><!-- ★ S20G Q-1 / B-5: the shared file type tile (.c-file-tile) + name / meta type of the Downloads rows (createKindTile) — its own sheet, not all of shared-items.css -->
 <style data-src="../styles/components/typed-bubbles.css">
-/* Typed message cards + file bubble + unread divider (batch 2).
-   Card language per Figma: white card (bubble-received surface), radius-16,
-   elevation-1, header label+time, pill actions, Details link. */
+/* Typed message cards (payment · mini app · call) + file bubble + unread divider. One card grammar: the lead (a face or an
+   app's sign with the small circle) · the words · a round button or a row of buttons. */
 
 .c-tcard {
   /* #337 (W4 ride-along): card rail = --layout-card-max, NOT the text-bubble
@@ -3389,6 +3404,9 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
   max-width: min(var(--bubble-max-pct), var(--layout-card-max));
   padding: var(--spacing-12);
   border-radius: var(--radius-16);
+  position: relative;
+  --mark-ring: var(--surface-bubble-received);   /* the circle on a face is cut out of the card */
+  --mark-out: var(--spacing-4);
   background: var(--surface-bubble-received);
   color: var(--text-bubble-received);
   /* Edge + lift (N81 #422 → N82(b) #427 → Session J #747 → #989): the #427 hook (transparent),
@@ -3401,47 +3419,71 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
 .c-bubble-row[data-direction="sent"] .c-tcard,
 .c-bubble-row[data-direction="sent"] .c-fbubble {
   border: var(--border-card-sent);
+  --mark-ring: var(--surface-card-sent);
   background: var(--surface-card-sent);
   box-shadow: inset 0 0 0 1px var(--outline-card-sent), inset 0 1px 0 var(--highlight-top), var(--bubble-elevation);
 }
-/* #265 (Damir ⑪): call cards HUG their content — a two-line event read
-   oversized at full bubble width. */
-/* ★ #591: the 220px FLOOR is gone with the same reasoning — a floor is a fixed length
-   for every card shorter than it, which is the half of #265 Damir is now correcting.
-   The medallion, the title and the meta already give a call card a natural width. */
-.c-tcard[data-kind="call"] { min-width: 0; }
-/* …and the text WRAPS rather than being clipped. A file or app NAME keeps its ellipsis
-   (a filename wrapped over four lines is worse), but a call or payment line is a
-   sentence and a sentence should wrap. */
-.c-tcard__title, .c-tcard__call-meta, .c-tcard__note { overflow-wrap: anywhere; }
-
-.c-tcard__title {
-  flex: 1;
-  min-width: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-8);
-  font-size: var(--font-size-label-sm);
-  line-height: var(--line-height-label-sm);
-  letter-spacing: var(--tracking-label-sm);
+/* —— the card row —— */
+.c-tcard__row { display: flex; align-items: center; gap: var(--spacing-12); }
+.c-tcard__row > .c-round { margin-inline-start: auto; }
+.c-tcard__col { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
+.c-tcard__title,
+.c-tcard__app-name {
+  font-size: var(--font-size-label-md);
+  line-height: var(--line-height-label-md);
   font-weight: var(--font-weight-semibold);
   color: var(--text-neutral-01);
+  overflow-wrap: anywhere;
 }
+.c-tcard__app-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.c-tcard__label {
+  font-size: var(--tcard-label-size);
+  line-height: 1.4;
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-neutral-02);
+  overflow-wrap: anywhere;
+}
+.c-tcard__state[data-tone="wait"] { color: var(--text-warning); }
+.c-tcard__state[data-tone="bad"] { color: var(--text-error); }
+/* the last line: a sentence wraps, the time goes to the end (under it when both do not fit) */
+.c-tcard__sub {
+  font-size: var(--font-size-body-sm);
+  line-height: var(--line-height-body-sm);
+  color: var(--text-neutral-02);
+  overflow-wrap: anywhere;
+}
+.c-tcard__sub[data-spread] { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--spacing-4); }
+.c-tcard__subtext { min-width: 0; padding-inline-end: var(--spacing-4); }
 .c-tcard__time {
   flex: none;
+  margin-inline-start: auto;
   font-size: var(--font-size-body-xs);
   line-height: var(--line-height-body-xs);
   color: var(--text-neutral-02);
 }
+/* a person that the page does not know: a quiet disc in the place of the face */
+.c-tcard__medallion {
+  width: var(--size-avatar-40);
+  height: var(--size-avatar-40);
+  border-radius: var(--radius-full);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-medallion);
+  color: var(--icon-medallion);
+}
+/* the circle on a face or a sign: the tones that only a card has (in / out: avatar.css) */
+.c-tcard .c-marked__dot[data-tone="wait"] { background: var(--surface-warning-inverse); color: var(--icon-warning); }
+.c-tcard .c-marked__dot[data-tone="bad"] { background: var(--error-600); color: var(--text-neutral-on-destructive); }
+.c-bubble-row[data-call-outcome="missed"] .c-tcard__title { color: var(--text-error); }
 
 /* amount (payment), tone-driven · S20 J1 (#1440); only the number is struck (declined / canceled). #46 r1 MINOR-4 (the #1013
    r2 M1): a long amount WRAPS ("IXI" first, then the number) and never leaves the bubble */
 .c-tcard__amount {
-  margin-top: var(--tcard-stack-gap);
   font-family: var(--font-primary);
   font-weight: var(--font-weight-bold);
   font-size: var(--tcard-amount-size);
-  line-height: 1;
+  line-height: 1.2;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
@@ -3449,45 +3491,30 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
 }
 /* ★ #1004 (D-03, Damir 2026-09-28): a pending amount is NOT a warning — orange read as an error.
    The status (chip / quiet foot) carries "pending"; the number stays the primary ink. Was --text-warning. */
+.c-tcard__amount[data-long="1"] { font-size: 19px; }   /* sanctioned: a long number stays in one piece beside the face, also on a 320 px phone */
 .c-tcard__amount[data-tone="pending"] { color: var(--text-neutral-01); }
 .c-tcard__amount[data-tone="positive"] { color: var(--text-amount-positive); }   /* ★ #1048 */
 .c-tcard__amount[data-tone="neutral"] { color: var(--text-neutral-01); }
-.c-tcard__amount[data-tone="void"] { color: var(--text-neutral-disabled); }
+.c-tcard__amount[data-tone="void"] { color: var(--text-neutral-02); }
 .c-tcard__amount[data-strike] .c-tcard__num { text-decoration: line-through; text-decoration-thickness: 2px; }
 .c-tcard__unit { font-size: var(--tcard-unit-size); font-weight: var(--font-weight-semibold); letter-spacing: 0; }
-.c-tcard__fiat {
-  margin-top: var(--spacing-2);
-  font-size: var(--tcard-label-size);
-  line-height: var(--line-height-body-sm);
-  color: var(--text-neutral-02);
-}
-.c-tcard__fiat[data-tone="void"] { text-decoration: line-through; color: var(--text-neutral-disabled); }
+/* done = a small tick after the time; a payment that completes while the chat is open draws it once (#1009, 400 ms) */
+.c-tcard__tick { display: inline-flex; color: var(--icon-success); }
+@keyframes c-tcard-check-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.c-tcard[data-live-complete] .c-tcard__tick svg { animation: c-tcard-check-wipe calc(var(--duration-200) * 2) var(--easing-standard) both; }
+@media (prefers-reduced-motion: reduce) { .c-tcard[data-live-complete] .c-tcard__tick svg { animation: none; } }
+.c-tcard[data-kind="payment"] { min-width: min(var(--bubble-max-pct), var(--tcard-stack-min)); }
+.c-tcard[data-kind="payment"] > .c-tcard__row { align-items: flex-start; }
+.c-tcard__amount[data-tone="void"] ~ .c-tcard__sub .c-tcard__subtext { text-decoration: line-through; }
 
-/* ★ S20 J1 (#1440): the stacked payment bubble — layout + type size only; colours are the .c-tcard rules above */
-.c-tcard[data-layout="stack"] {
-  position: relative;
-  min-width: min(var(--bubble-max-pct), var(--tcard-stack-min));
-  padding: var(--tcard-stack-gap) var(--spacing-12) var(--tcard-pad-end);
-}
-.c-tcard[data-layout="stack"][data-acts] { min-width: min(var(--bubble-max-pct), var(--tcard-stack-min-acts)); }
-.c-tcard__top { display: flex; align-items: center; gap: var(--spacing-8); }
-.c-tcard__top > .c-tcard__medallion { width: var(--size-avatar-24); height: var(--size-avatar-24); }
-.c-tcard__top > .c-tcard__label { flex: 1 1 auto; font-size: var(--tcard-label-size); line-height: 1.2; }
-.c-tcard__top > .c-tcard__time { margin-inline-start: auto; }
-.c-tcard__bottom { display: flex; align-items: center; justify-content: space-between; gap: var(--tcard-stack-gap); margin-top: var(--tcard-stack-gap); }
-.c-tcard__badge { display: inline-flex; }
-.c-tcard[data-layout="stack"] > .c-tcard__actions { position: relative; z-index: 1; margin-top: var(--tcard-stack-gap); }
-.c-tcard[data-layout="stack"] > .c-tcard__hit { inset: 0; }
-
-/* ★ #1020: a card that ACTS (the full card, #996) is at least wide enough for its two buttons side
-   by side — #591's hug made a short app name stack Decline over Join as two full-width slabs. It
-   still hugs above this floor, and the Session J wrap still saves a long localized pair. */
-.c-tcard:not([data-layout]) { min-width: min(var(--bubble-max-pct), 264px); }   /* 264 sanctioned: two 32px buttons + gap inside the 12px padding */
+/* ★ #1020: a card with buttons is wide enough for two of them side by side */
+.c-tcard[data-acts] { min-width: min(var(--bubble-max-pct), var(--tcard-stack-min-acts)); }
 .c-tcard__actions {
   display: flex;
   flex-wrap: wrap;            /* ★ Session J: a button that cannot fit beside its neighbour takes the next row, whole */
   gap: var(--spacing-8);
   margin-top: var(--spacing-12);
+  position: relative;   /* over the Details layer */
 }
 /* r2 B4 → ★ Session J: no ellipsis — a button keeps its label's width and the row WRAPS (de-de "App starten") */
 .c-tcard__actions .c-button { flex: 1 1 auto; }
@@ -3506,15 +3533,10 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
 }
 
 
-/* app identity row */
-.c-tcard__app {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-12);
-}
+/* —— mini app —— */
 .c-tcard__app-icon {
-  width: var(--size-avatar-40);
-  height: var(--size-avatar-40);
+  width: var(--tcard-sign, 46px);   /* 46 sanctioned: the app's sign on a small card */
+  height: var(--tcard-sign, 46px);
   border-radius: var(--radius-12);
   overflow: hidden;
   display: flex;
@@ -3536,93 +3558,45 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
   font-weight: var(--font-weight-bold);
   text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);   /* sanctioned: the #1001 avatar initials shadow */
 }
-.c-tcard__app-info { display: flex; flex-direction: column; min-width: 0; }
-/* ★ S20 J4 (#1440): the full app card, no header */
-.c-tcard[data-kind="app"]:not([data-layout]) .c-tcard__app-icon { width: var(--size-avatar-48); height: var(--size-avatar-48); }
-.c-tcard__app-line { display: flex; align-items: baseline; gap: var(--spacing-8); min-width: 0; }
-.c-tcard__app-line > .c-tcard__time { margin-inline-start: auto; }
-.c-tcard[data-kind="app"]:not([data-layout]) .c-tcard__app-name { font-size: var(--tcard-app-name-size); line-height: 1.25; font-weight: var(--font-weight-bold); min-width: 0; }
-.c-tcard[data-kind="app"]:not([data-layout]) .c-tcard__app-sub { font-size: var(--tcard-label-size); line-height: 1.3; font-weight: var(--font-weight-semibold); }
-.c-tcard__app-name {
-  font-size: var(--font-size-label-md);
-  line-height: var(--line-height-label-md);
-  font-weight: var(--font-weight-semibold);
-  color: var(--text-neutral-01);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.c-tcard__app-sub {
-  font-size: var(--font-size-body-sm);
-  line-height: var(--line-height-body-sm);
-  color: var(--text-neutral-02);
-}
-
-/* call card — ★★ #1006 (D-07): ONE compact row. The medallion is the reskin's own
-   (.c-tcard__medallion, above); the outcome tints it. Only a MISSED call is red. */
-.c-tcard__call {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-12);
-  min-height: var(--size-avatar-48);
-}
-.c-tcard__call-info { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
-.c-tcard__call .c-tcard__title { flex: none; display: block; font-size: var(--font-size-label-md); line-height: var(--line-height-label-md); }
-.c-tcard__call-meta {
-  font-size: var(--font-size-body-sm);
-  line-height: var(--line-height-body-sm);
-  color: var(--text-neutral-02);
-}
-.c-bubble-row[data-call-outcome="missed"] .c-tcard__title { color: var(--text-error); }
-.c-bubble-row[data-call-outcome="missed"] .c-tcard__medallion {
-  background: var(--surface-destructive-tonal-default);
-  color: var(--icon-error);
-}
-.c-bubble-row[data-call-outcome="rejected"] .c-tcard__medallion,   /* ★ #1080 F11: the peer declined — the declined grammar */
-.c-bubble-row[data-call-outcome="declined"] .c-tcard__medallion,
-.c-bubble-row[data-call-outcome="noanswer"] .c-tcard__medallion {
-  background: var(--surface-neutral-03);
-  color: var(--icon-neutral-02);
-}
-/* ⚠ #1012 (Opus r1 m5): "no answer" is ALWAYS outgoing, so it sits on the #1003 sent tint —
-   neutral-03 measured 1.04:1 there and the disc vanished. One step deeper on the sent side. */
-.c-bubble-row[data-direction="sent"][data-call-outcome="rejected"] .c-tcard__medallion,
-.c-bubble-row[data-direction="sent"][data-call-outcome="declined"] .c-tcard__medallion,
-.c-bubble-row[data-direction="sent"][data-call-outcome="noanswer"] .c-tcard__medallion { background: var(--surface-neutral-04); }
-/* the round 36px call-back button — the only tap target on the card */
-.c-tcard__call-back {
-  flex: none;
-  width: 36px;               /* 36 sanctioned: the call-back disc (#1006) — the ⊕ / send disc size */
-  height: 36px;
-  margin-inline-start: var(--spacing-4);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  border-radius: var(--radius-full);
-  padding: 0;
-  background: var(--surface-action-tonal-default);
-  color: var(--icon-action-default);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
+/* an open invite: the cover in the colours of the app (its picture's, else its name's: .c-idhue), the sign on it */
+.c-tcard[data-cover] { --tcard-sign: 54px; padding-top: 0; }
+.c-tcard__cover {
   position: relative;
+  height: 96px;   /* sanctioned: the cover */
+  margin: 0 calc(-1 * var(--spacing-12)) var(--spacing-8);
+  padding: 30px 14px 12px;
+  box-sizing: border-box;
+  border-radius: var(--radius-16) var(--radius-16) 0 0;   /* the card itself clips nothing: the reactions hang over its edge */
+  overflow: hidden;
+  background: linear-gradient(120deg, var(--av-c1), var(--av-c2));
 }
-/* 44px hit area on a 36px disc (the #990 precedent) */
-.c-tcard__call-back::after { content: ''; position: absolute; inset: -4px; border-radius: var(--radius-full); }
-/* ⚠ #1012 (Opus r1 m6): the disc keeps its tonal fill under the pointer — dark tonal-hover/-pressed
-   are the SOLID action blue (primary-600/-500; the #1007 nav artifact) and the icon measured 2.67:1
-   on it. Only the INK moves. */
-@media (hover: hover) and (pointer: fine) {
-  .c-tcard__call-back:hover { color: var(--icon-action-hover); }
+.c-tcard__cover::before,
+.c-tcard__cover::after {   /* two quiet shapes, no text on the picture */
+  content: '';
+  position: absolute;
+  inset-inline-end: -12px;
+  top: -28px;
+  width: 104px;
+  height: 104px;
+  border-radius: 28px;
+  background: rgba(255, 255, 255, 0.14);   /* sanctioned: a white wash on the app's colour */
+  transform: rotate(18deg);
 }
-.c-tcard__call-back:active { color: var(--icon-action-pressed); }
-.c-tcard__call-back:focus-visible { outline: 2px solid var(--outline-focus); outline-offset: 2px; }
+.c-tcard__cover::after { inset-inline-end: 62px; top: 50px; width: 78px; height: 78px; }
+.c-tcard__cover > .c-tcard__app-icon { position: relative; box-shadow: var(--elevation-2); }
+.c-tcard__cover > .c-tcard__app-icon.c-tcard__app-icon--mono { background: #fff; color: color-mix(in srgb, var(--av-c2), #000 25%); }   /* sanctioned: a white sign, the letter in the app's colour */
+.c-tcard__cover .c-tcard__app-initial { font-size: 26px; text-shadow: none; }
+.c-tcard[data-cover] .c-tcard__app-name { font-size: var(--tcard-app-name-size); line-height: 1.25; font-weight: var(--font-weight-bold); }
+/* ★ B2 (#533 ①): an invite that is over reads quiet */
+.c-tcard[data-void] .c-tcard__app-icon { opacity: var(--opacity-disabled); }
+.c-tcard[data-void] .c-tcard__app-name { color: var(--text-neutral-02); }
 
 /* —— file bubble (compact) —— */
 .c-fbubble {
   display: flex;
   align-items: center;
   gap: var(--spacing-12);
+  width: var(--fbubble-width);   /* one width for every state; one height too, while the line and the time stand side by side */
   max-width: min(var(--bubble-max-pct), var(--layout-card-max)); /* #337: card rail */
   padding: var(--spacing-8) var(--spacing-12);
   border: 0;
@@ -3638,8 +3612,7 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
 }
 /* ★★ #1021 (Damir 2026-09-28: "premiumize the file transfer"): the DOCUMENT TILE — a 40×44
    squircle on the disc/avatar palette by file family (#1017 tokens, 180° gradient, white label),
-   the extension in small caps, and a corner badge for the state (download on an offer, retry on a
-   failure) ringed in the card's own surface. Hover/press brighten/darken the tile — no colour swap. */
+   the extension in small caps. Hover/press darken the lead — no colour swap. */
 .c-fbubble__icon {
   position: relative;
   width: 40px;             /* 40 sanctioned: the document tile (#1021) — the avatar-40 width, a page's taller aspect */
@@ -3673,29 +3646,13 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
   text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);   /* sanctioned: the #1001 avatar initials shadow */
 }
 .c-fbubble__icon > svg { filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25)); }   /* sanctioned: same shadow for the no-extension glyph */
-.c-fbubble__badge {
-  position: absolute;
-  inset-block-end: -4px;
-  inset-inline-end: -6px;
-  width: 20px;
-  height: 20px;
-  border-radius: var(--radius-full);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--surface-action-default);
-  color: var(--text-neutral-on-action);
-  box-shadow: 0 0 0 2px var(--surface-bubble-received);   /* ring cut against the card */
-}
-.c-bubble-row[data-direction="sent"] .c-fbubble__badge { box-shadow: 0 0 0 2px var(--surface-card-sent); }
-.c-fbubble[data-state="failed"] .c-fbubble__badge { background: var(--error-600); color: var(--text-neutral-on-destructive); }   /* #1062 #46 r1 (C MINOR-3): the failed badge keeps the LOUD red — the quieter dark destructive fill is for the dialog button; white on error-600 = 6.64:1 as before */
-/* ★ #1022 (Opus r1 M2): no desaturation on the failed tile — a filter reaches the red retry badge
-   too and the hover filter replaced it anyway; the red badge + the red retry line carry the state. */
 @media (hover: hover) and (pointer: fine) {
-  .c-fbubble:not(:disabled):hover .c-fbubble__icon { filter: brightness(0.96); }   /* ★ S9 H-16 f (#1247): darken on hover — the white label stays ≥ 4.5:1 (1.06 dropped it to 4.09:1) */
+  .c-fbubble:not(:disabled):hover .c-fbubble__lead { filter: brightness(0.96); }   /* ★ S9 H-16 f (#1247): darken on hover — the white label stays ≥ 4.5:1 (1.06 dropped it to 4.09:1) */
 }
-.c-fbubble:not(:disabled):active .c-fbubble__icon { filter: brightness(0.92); } /* audit: no pressed feedback */
+.c-fbubble:not(:disabled):active .c-fbubble__lead { filter: brightness(0.92); } /* audit: no pressed feedback */
 .c-fbubble:disabled { cursor: default; } /* progress state */
+.c-round.c-fbubble__lead { margin-block: 2px; }   /* the round button (40) stands in the place of the sign (44) */
+.c-fbubble__foot { display: flex; flex-wrap: wrap; align-items: flex-end; column-gap: var(--spacing-8); }   /* the time goes under a line that is too long for both */
 .c-fbubble__info { flex: 1; display: flex; flex-direction: column; min-width: 0; gap: var(--spacing-2); }
 .c-fbubble__name {
   font-size: var(--font-size-label-md);
@@ -3706,47 +3663,22 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
   white-space: nowrap;
 }
 .c-fbubble__meta {
-  font-size: var(--font-size-body-sm);
+  font-size: var(--tcard-label-size);   /* 13: the longest line, "Waiting · keep Spixi open", and the time stand side by side on a 390 px phone */
   line-height: var(--line-height-body-sm);
   color: var(--text-neutral-02);
 }
 .c-fbubble[data-state="failed"] .c-fbubble__meta { color: var(--text-error); }
-.c-fbubble__meta[data-cta] { color: var(--text-action-default); font-weight: var(--font-weight-semibold); }   /* ★ #1021: "Tap to download" reads as the action */
-.c-fbubble__meta[data-pct] { font-variant-numeric: tabular-nums; }
-/* ★ S20 Q (#1376): the photo tile's offer line — the size in the quiet ink, a break between the two units */
-.c-mbubble__cta > .c-fbubble__size { color: var(--text-neutral-02); font-weight: var(--font-weight-regular); font-variant-numeric: tabular-nums; }
+/* the offer's line: the size in the quiet ink, the action in the action ink; a break between the two units */
 .c-fbubble__size, .c-fbubble__go { display: inline-block; }
-.c-fbubble__track {
-  height: var(--spacing-4);
-  border-radius: var(--radius-full);
-  background: var(--surface-progress-track);
-  overflow: hidden;
-  margin-top: var(--spacing-2);
-}
-/* dark: global track token (neutral-700) equals the card surface — invisible (audit MAJOR) */
-[data-theme="dark"] .c-fbubble__track { background: var(--surface-neutral-04); }   /* the SENT card's track (on --surface-card-sent) */
-[data-theme="dark"] .c-bubble-row[data-direction="received"] .c-fbubble__track { background: var(--surface-bubble-received-quote); }   /* ★ S19 F10 → #46 S19 M3: the RECEIVED card only — the quote step under the lifted canvas bubble (ink-600 sat at 1.04–1.25 : 1 on it); the sent card keeps neutral-04 */
-.c-fbubble__fill {
-  display: block;
-  height: 100%;
-  border-radius: var(--radius-full);
-  background: var(--surface-progress-fill);
-  transition: width var(--duration-200) var(--easing-standard);
-}
-/* keep-open hint — progress state only (P2P: both peers must stay online) */
-.c-fbubble__hint {
-  margin-top: var(--spacing-2);
-  font-size: var(--font-size-body-xs);
-  line-height: var(--line-height-body-xs);
-  color: var(--text-neutral-02);
-}
+.c-fbubble__go { color: var(--chat-accent-ink-recv); font-weight: var(--font-weight-semibold); }
 
 /* ★ #1190 (#1173 (4)): my file not on this device — the compact card, no tap feedback */
 .c-fbubble[data-unavailable] { cursor: default; }
-.c-fbubble[data-unavailable]:active .c-fbubble__icon,
-.c-fbubble[data-unavailable]:hover .c-fbubble__icon { filter: none; }
+.c-fbubble[data-unavailable]:active .c-fbubble__lead,
+.c-fbubble[data-unavailable]:hover .c-fbubble__lead { filter: none; }
 /* ★ #1190 (#1173 (3), #1188 b): a received file deleted from this device — italic grey, not a control */
 .c-fbubble--gone {
+  width: auto;
   align-items: baseline;
   gap: var(--spacing-8);
   padding: var(--spacing-8) var(--spacing-12);
@@ -3762,21 +3694,21 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
 }
 
 .c-fbubble__time {
-  align-self: flex-end;
   flex: none;
+  margin-inline-start: auto;
   font-size: var(--font-size-body-xs);
   line-height: var(--line-height-body-xs);
   color: var(--text-neutral-02);
 }
 /* ★★ #1028 (P.22): a SENT file's time + tick = one stamp (the text bubble's meta grammar) */
 .c-fbubble__stamp {
-  align-self: flex-end;
   flex: none;
+  margin-inline-start: auto;
   display: inline-flex;
   align-items: center;
   gap: var(--spacing-2);
 }
-.c-fbubble__stamp .c-fbubble__time { align-self: auto; }
+.c-fbubble[data-state="progress"] .c-status-icon:not([data-tone="failed"]) { display: none; }   /* on its way: the ring speaks for the file, the tick comes when it is there (a delivered or read one is in the name at once: fileNameAria) */
 .c-fbubble__stamp .c-status-icon { flex: none; color: var(--text-neutral-02); }
 .c-fbubble__stamp .c-status-icon[data-tone="read"] { color: var(--icon-success); }
 .c-fbubble__stamp .c-status-icon[data-tone="failed"] { color: var(--icon-error); }   /* ★ #1045 (#46 r3): a failed file reads red like every failed status (was the stamp's grey) */
@@ -3785,7 +3717,8 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
    time and the typed / app card time — 0.7 on the CHILDREN (a box opacity would cap the read tick), READ and
    FAILED stay 1.0. Reversal = delete these three rules. */
 .c-fbubble__stamp > *,
-.c-fbubble > .c-fbubble__time,
+.c-fbubble__foot > .c-fbubble__time,
+.c-fbubble--gone > .c-fbubble__time,
 .c-tcard__time { opacity: 0.7; }
 /* the tick needs the [data-tone] weight: where chatlist-item.css is ALSO loaded (the desktop demo; the chats list shells),
    its global delivered fade (0,2,0) would otherwise win */
@@ -3847,96 +3780,27 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
 @media (hover: hover) and (pointer: fine) {
   .c-bubble-row > .c-fbubble__cancel:hover { color: var(--text-action-hover); }
 }
-/* ★ S20 J3 (#1440): the file card's Cancel = a ✕ in the tile-badge look, on the tile's corner (12 + 40 − 20 + 6; centred + 6) */
+/* the file card's Cancel lies over the round button with the ✕ that the card draws (44 px, invisible itself) */
 .c-fbubble__pair { position: relative; display: flex; min-width: 0; max-width: min(var(--bubble-max-pct), var(--layout-card-max)); }
 .c-fbubble__pair > .c-fbubble { max-width: 100%; }
 .c-fbubble__pair > .c-fbubble__cancel[data-on-tile] {
   position: absolute;
-  z-index: 1;
-  inset-inline-start: calc(var(--spacing-12) + var(--fbubble-badge-x));
-  top: calc(50% + var(--fbubble-badge-y));
-  width: var(--fbubble-badge-size);
-  height: var(--fbubble-badge-size);
+  inset-inline-start: calc(var(--spacing-12) - 2px);
+  top: calc(50% - var(--size-target-min) / 2);
+  width: var(--size-target-min);
+  height: var(--size-target-min);
   padding: 0;
   border: 0;
   border-radius: var(--radius-full);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--surface-action-default);
-  color: var(--text-neutral-on-action);
-  box-shadow: 0 0 0 var(--fbubble-badge-ring) var(--surface-bubble-received);
+  background: transparent;
   cursor: pointer;
 }
-.c-bubble-row[data-direction="sent"] .c-fbubble__pair > .c-fbubble__cancel[data-on-tile] { box-shadow: 0 0 0 var(--fbubble-badge-ring) var(--surface-card-sent); }
-.c-fbubble__cancel[data-on-tile]::after { content: ''; position: absolute; inset: calc((var(--fbubble-badge-size) - var(--size-target-min)) / 2); border-radius: var(--radius-full); }   /* a ≥ 44 px hit, the visual unchanged */
 .c-fbubble__cancel[data-on-tile]:focus-visible { outline: 2px solid var(--outline-focus); outline-offset: 2px; }
 
-/* ★ B2 (#533 ①): the app card's terminal tombstones — declined (theirs) / canceled (mine)
-   read VOID: muted name + sub, the icon dimmed. Nothing else on the card changes. */
-.c-tcard[data-state="declined"] .c-tcard__app-icon,
-.c-tcard[data-state="canceled"] .c-tcard__app-icon { opacity: var(--opacity-disabled); }
-.c-tcard[data-state="declined"] .c-tcard__app-name,
-.c-tcard[data-state="canceled"] .c-tcard__app-name { color: var(--text-neutral-02); }
-
-/* ★★ #996 the COMPACT pill (settled app cards since S20 J1) + the shared medallion the call row (#1006) reads. */
-.c-tcard[data-layout="compact"] { padding: var(--spacing-8) var(--spacing-12); }
-/* the pill: medallion | label over ONE wrapping line (value + foot) — ★ #1013 (r2 M1): the foot drops under, never past the edge */
-.c-tcard__main {
-  position: relative;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  grid-template-areas: "med label" "med line" "med sub";
-  column-gap: var(--spacing-12);
-  align-items: center;
-}
-.c-tcard__main > .c-tcard__medallion { grid-area: med; align-self: center; }
-.c-tcard__col { display: contents; }
-.c-tcard__col > .c-tcard__label { grid-area: label; }
-.c-tcard__col > .c-tcard__line { grid-area: line; }
-.c-tcard__col > :nth-child(3) { grid-area: sub; }
-.c-tcard__line {
-  min-width: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: var(--spacing-16);
-}
-.c-tcard__medallion {
-  flex: none;
-  width: var(--size-avatar-40);
-  height: var(--size-avatar-40);
-  border-radius: var(--radius-full);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--surface-medallion);
-  color: var(--icon-medallion);
-  overflow: hidden;
-}
-.c-tcard__medallion.c-tcard__app-icon { border-radius: var(--radius-12); }
-.c-tcard__label {
-  min-width: 0;
-  font-size: var(--font-size-label-sm);
-  line-height: var(--line-height-label-sm);
-  letter-spacing: var(--tracking-label-sm);
-  font-weight: var(--font-weight-semibold);
-  color: var(--text-neutral-02);
-  overflow-wrap: break-word;
-}
-.c-tcard__foot {
-  margin-inline-start: auto;       /* end-aligned on the amount's line, and on its own line when it wraps */
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-8);           /* the line's 16px column gap is the space before it (was 28: a 12px margin + 4px pad + 12px gap) */
-  font-size: var(--font-size-body-xs);
-  line-height: var(--line-height-body-xs);
-  color: var(--text-neutral-02);
-}
-/* the whole pill is the Details button: a stretched, transparent hit layer */
+/* the whole card is the Details button: a stretched, transparent hit layer, its first child */
 .c-tcard__hit {
   position: absolute;
-  inset: calc(-1 * var(--spacing-8)) calc(-1 * var(--spacing-12));
+  inset: 0;
   border: 0;
   margin: 0;
   padding: 0;
@@ -3945,39 +3809,15 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
+/* the row over it is a picture: a tap anywhere on it, the face too, is the layer's */
+.c-tcard__hit ~ .c-tcard__row { pointer-events: none; }
 .c-tcard__hit:focus-visible { outline: 2px solid var(--outline-focus); outline-offset: 0; }
-/* the hit layer is the FIRST child: a sibling combinator reaches the medallion (no :has); ★ #1013 r2 m1: only the INK moves */
-@media (hover: hover) and (pointer: fine) {
-  .c-tcard__hit:hover ~ .c-tcard__medallion,
-  .c-tcard__hit:hover ~ .c-tcard__top > .c-tcard__medallion { color: var(--icon-action-hover); }
-}
-.c-tcard__hit:active ~ .c-tcard__medallion,
-.c-tcard__hit:active ~ .c-tcard__top > .c-tcard__medallion { color: var(--icon-action-pressed); }
-/* #1020: a monogram tile keeps its white initial under the pointer (the ink move is for the tonal disc) */
-@media (hover: hover) and (pointer: fine) {
-  .c-tcard__hit:hover ~ .c-tcard__app-icon.c-tcard__app-icon--mono { color: #fff; }   /* sanctioned: the white initial (avatar grammar) */
-}
-.c-tcard__hit:active ~ .c-tcard__app-icon.c-tcard__app-icon--mono { color: #fff; }   /* sanctioned: the white initial (avatar grammar) */
-.c-tcard[data-state="declined"] .c-tcard__medallion,
-.c-tcard[data-state="canceled"] .c-tcard__medallion { opacity: var(--opacity-disabled); }
-/* ★ #1009 → S20 J1: a live completion fades the Completed badge in and wipes its check on (400 ms) */
-@keyframes c-tcard-status-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes c-tcard-check-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
-.c-tcard[data-live-complete] .c-tcard__badge .c-badge { animation: c-tcard-status-in var(--duration-200) var(--easing-standard) both; }
-.c-tcard[data-live-complete] .c-tcard__badge svg { animation: c-tcard-check-wipe calc(var(--duration-200) * 2) var(--easing-standard) both; }
-@media (prefers-reduced-motion: reduce) {
-  .c-tcard[data-live-complete] .c-tcard__badge .c-badge,
-  .c-tcard[data-live-complete] .c-tcard__badge svg { animation: none; }
-}
-
-/* ★ S9 U-03 (#1247, measured): 12 % toward black lifts the card's error badge from 4.44:1 to 5.31:1 light · 5.41:1 dark. */
-.c-tcard__badge .c-badge[data-weight="tonal"][data-type="error"] {
-  color: var(--text-error);
-  color: color-mix(in srgb, var(--text-error) 88%, #000);   /* sanctioned: U-03 — black is the mix target (12 % darker), not a paint */
-}
+/* the answer to the pointer: the label gets the strong ink, no ground moves (#1012) */
+.c-tcard__hit:active ~ .c-tcard__row .c-tcard__label { color: var(--text-neutral-01); }
+@media (hover: hover) and (pointer: fine) { .c-tcard__hit:hover ~ .c-tcard__row .c-tcard__label { color: var(--text-neutral-01); } }
 
 /* ★ S20F W-3 (#1443 · #1444): every in-bubble control on the chat accent (tokens.css --chat-accent*); destructive keeps
-   red, the failed badge error-600, disabled the disabled tokens. Outside the guard: today's blue. */
+   red, disabled the disabled tokens. Outside the guard: today's blue. */
 @supports (color: color-mix(in srgb, red 50%, blue)) {
   .c-tcard .c-button:not([data-intent="destructive"]) {
     --_fill: var(--chat-accent-fill);
@@ -3991,27 +3831,10 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
     --_tonal: var(--chat-accent-tonal);
   }
   .c-bubble-row[data-direction="sent"] .c-tcard .c-button:not([data-intent="destructive"]) { --_ink: var(--chat-accent-ink-sent); }
-  .c-fbubble:not([data-state="failed"]) .c-fbubble__badge,
-  .c-fbubble__pair > .c-fbubble__cancel[data-on-tile] { background: var(--chat-accent-fill); color: var(--chat-accent-on); }
   /* the photo tile's Cancel is on the canvas: the deeper steps */
   .c-bubble-row > .c-fbubble__cancel { color: var(--chat-accent-ink-strong); }
   .c-bubble-row > .c-fbubble__cancel:active { color: var(--chat-accent-ink-deep); }
   @media (hover: hover) and (pointer: fine) { .c-bubble-row > .c-fbubble__cancel:hover { color: var(--chat-accent-ink-deep); } }
-  .c-fbubble__fill { background: var(--chat-accent-ink-recv); }
-  .c-fbubble__meta[data-cta] { color: var(--chat-accent-ink-recv); }
-  /* ★ S20G Q-5 (#1413 ⑥, ruling 3): the call-back disc (accent tonal, the side's ink) and the Details medallion's hover /
-     press ink take the chain too; only the INK moves under the pointer (#1012). The medallion's rest pair is shared, kept.
-     The .c-bubble-row prefix on the disc's hover / press = (0,3,0): it beats the sent ink rule. */
-  .c-tcard__call-back { background: var(--chat-accent-tonal); color: var(--chat-accent-ink-recv); }
-  .c-bubble-row[data-direction="sent"] .c-tcard__call-back { color: var(--chat-accent-ink-sent); }
-  .c-bubble-row .c-tcard__call-back:active,
-  .c-tcard__hit:active ~ .c-tcard__medallion,
-  .c-tcard__hit:active ~ .c-tcard__top > .c-tcard__medallion { color: var(--chat-accent-ink-strong); }
-  @media (hover: hover) and (pointer: fine) {
-    .c-bubble-row .c-tcard__call-back:hover,
-    .c-tcard__hit:hover ~ .c-tcard__medallion,
-    .c-tcard__hit:hover ~ .c-tcard__top > .c-tcard__medallion { color: var(--chat-accent-ink-strong); }
-  }
 }
 
 </style><!-- ★ A3 (#1126): the Downloads rows reuse the chat's file-type tile (.c-fbubble__icon / __ext) -->
@@ -6565,45 +6388,42 @@ button.c-bubble__sender {
   color: var(--text-bubble-sent-meta) !important;
 }
 
-/* —— reply quote (batch 3b, §8-gated #25): identity-hue bar + compact excerpt.
-   Received: hue inks (sender-label recipe); sent: hue fails on primary-600 →
-   wash surface + on-bubble inks. —— */
-/* quote label L: the quote sits on neutral-50 (not white) — 28% missed AA at
-   hues 55–75 there (audit r3); 26% clears. Dark quote surface is darker than
-   the bubble too, 74% stays comfortable */
+/* —— the quote in a reply: a straight line inside a box with round corners, in the soft colour of
+   the quoted person; at most two lines of text. The colour of the person is the anchor hue and a lightness that is solved
+   per anchor for the label on this box (the table below); on my own strong bubble both are its ink. —— */
 :root { --reply-label-l: 26%; }
 [data-theme="dark"] { --reply-label-l: 74%; }
-/* ★ N81 (#422, #46 audit): the quote's own fill against the NEW dark received bubble
-   (#1a1d24) is 1.017:1 on --surface-neutral-02 (#1b1f23) — the block stopped reading
-   as a surface at all, leaving only its 2px hue bar to say "this is a quote". One
-   step up the same neutral family restores it (1.19:1). Light is untouched: #edf0f2
-   on #ffffff was 1.14:1 before this batch and still is. */
-/* #46 r4 m2: the ink-750 bubble (#1E2023, Damir pick 2026-10-03) left ink-700 at 1.063:1 — one more step
-   (--surface-neutral-04 = ink-600 #2C2E31) is 1.20:1 again; the dark quote label lightness below follows it. */
-/* ★ S19 F10: per canvas, one step darker than its bubble (tokens.css) */
-[data-theme="dark"] .c-bubble__reply { background: var(--surface-bubble-received-quote); }
 .c-bubble__reply {
+  --reply-line: hsl(var(--reply-h, 220), var(--sender-label-s), var(--reply-label-l));
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--spacing-8);
   width: 100%;
   margin-bottom: var(--spacing-4);
-  padding: var(--spacing-4) var(--spacing-8);
+  padding-block: 6px;
+  padding-inline: 14px 10px;   /* sanctioned: the line's 4 px and 10 px to the words on both sides */
   border: 0;
-  border-inline-start: var(--outline-width-2) solid
-    hsl(var(--reply-h, 220), var(--sender-label-s), var(--reply-label-l));
   border-radius: var(--radius-8);
-  background: var(--surface-neutral-02);
+  background: hsla(var(--reply-h, 220), var(--sender-label-s), var(--reply-label-l), 0.12);
   font-family: var(--font-secondary);
   text-align: start;
   overflow: hidden;
+}
+.c-bubble__reply::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: var(--spacing-4);
+  background: var(--reply-line);
 }
 button.c-bubble__reply { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .c-bubble__reply-info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 /* media/typed identifiers in the quote (Damir 2026-07-03).
    ★ 7b (#1215): on the RIGHT (after the info column, message-bubble.js) — the picture / the file-type tile are 44 × 44,
-   flush to the quote's end edge (the negative margins cancel the quote's end padding and part of its block padding);
-   the quote grows to hold them (44 − 2 × 2 + the 4px block padding = 48). The kind glyph (not loaded / no picture) keeps its 32px chip. */
+   4 px from the quote's edges (the negative margins take back a part of its padding);
+   the quote grows to hold them (52). The kind glyph (not loaded / no picture) keeps its 32px chip. */
 .c-bubble__reply-thumb,
 .c-bubble__reply > .c-bubble__reply-tile {
   width: 44px;   /* 44 sanctioned: the quote's picture / file tile (#1215, Damir's pick on the render) */
@@ -6635,22 +6455,22 @@ button.c-bubble__reply { cursor: pointer; -webkit-tap-highlight-color: transpare
   line-height: var(--line-height-label-xs);
   letter-spacing: var(--tracking-label-xs);
   font-weight: var(--font-weight-semibold);
-  color: hsl(var(--reply-h, 220), var(--sender-label-s), var(--reply-label-l));
+  color: var(--reply-line);
 }
 .c-bubble__reply-text {
-  display: block;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   font-size: var(--font-size-body-sm);
   line-height: var(--line-height-body-sm);
   color: var(--text-neutral-02);
-  white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 .c-bubble-row[data-direction="sent"] .c-bubble__reply {
-  background: var(--surface-wash-on-hero);
-  border-inline-start-color: var(--text-bubble-sent);
+  --reply-line: var(--text-bubble-sent);
+  background: var(--surface-bubble-sent-quote);
 }
-.c-bubble-row[data-direction="sent"] .c-bubble__reply-sender { color: var(--text-bubble-sent); }
 /* audit r3: sent-meta (primary-100) was 3.6:1 on the WASH composite — white
    clears 5.1:1; sender vs text differentiate by weight */
 .c-bubble-row[data-direction="sent"] .c-bubble__reply-text { color: var(--text-bubble-sent); }
@@ -6943,31 +6763,31 @@ button.c-bubble__linkpreview { cursor: pointer; -webkit-tap-highlight-color: tra
    ⚠ #1012 (r1 NIT): "lightest" is capped at 55% — anchors 8/9 sit above 4.6:1 at the cap. */
 .c-bubble__sender[data-idhue], .c-bubble__reply[data-idhue] { --sender-label-s: 62%; }
 [data-theme="dark"] .c-bubble__sender[data-idhue], [data-theme="dark"] .c-bubble__reply[data-idhue] { --sender-label-s: 70%; }
-.c-bubble__sender[data-idhue="0"], .c-bubble__reply[data-idhue="0"] { --sender-label-l: 51%; --reply-label-l: 46%; } /* 4.62 · 4.76 */
-.c-bubble__sender[data-idhue="1"], .c-bubble__reply[data-idhue="1"] { --sender-label-l: 42%; --reply-label-l: 39%; } /* 4.67 · 4.61 */
-.c-bubble__sender[data-idhue="2"], .c-bubble__reply[data-idhue="2"] { --sender-label-l: 35%; --reply-label-l: 32%; } /* 4.74 · 4.79 */
-.c-bubble__sender[data-idhue="3"], .c-bubble__reply[data-idhue="3"] { --sender-label-l: 31%; --reply-label-l: 28%; } /* 4.68 · 4.82 */
-.c-bubble__sender[data-idhue="4"], .c-bubble__reply[data-idhue="4"] { --sender-label-l: 32%; --reply-label-l: 30%; } /* 4.75 · 4.61 */
-.c-bubble__sender[data-idhue="5"], .c-bubble__reply[data-idhue="5"] { --sender-label-l: 31%; --reply-label-l: 29%; } /* 4.79 · 4.66 */
-.c-bubble__sender[data-idhue="6"], .c-bubble__reply[data-idhue="6"] { --sender-label-l: 36%; --reply-label-l: 33%; } /* 4.68 · 4.71 */
-.c-bubble__sender[data-idhue="7"], .c-bubble__reply[data-idhue="7"] { --sender-label-l: 46%; --reply-label-l: 42%; } /* 4.64 · 4.7 */
-.c-bubble__sender[data-idhue="8"], .c-bubble__reply[data-idhue="8"] { --sender-label-l: 55%; --reply-label-l: 55%; } /* 6.67 · 5.83 */
-.c-bubble__sender[data-idhue="9"], .c-bubble__reply[data-idhue="9"] { --sender-label-l: 55%; --reply-label-l: 53%; } /* 5.02 · 4.72 */
-.c-bubble__sender[data-idhue="10"], .c-bubble__reply[data-idhue="10"] { --sender-label-l: 50%; --reply-label-l: 46%; } /* 4.66 · 4.68 */
-.c-bubble__sender[data-idhue="11"], .c-bubble__reply[data-idhue="11"] { --sender-label-l: 53%; --reply-label-l: 48%; } /* 4.62 · 4.68 */
+.c-bubble__sender[data-idhue="0"], .c-bubble__reply[data-idhue="0"] { --sender-label-l: 51%; --reply-label-l: 42%; } /* 4.62 · 4.69 */
+.c-bubble__sender[data-idhue="1"], .c-bubble__reply[data-idhue="1"] { --sender-label-l: 42%; --reply-label-l: 36%; } /* 4.67 · 4.58 */
+.c-bubble__sender[data-idhue="2"], .c-bubble__reply[data-idhue="2"] { --sender-label-l: 35%; --reply-label-l: 30%; } /* 4.74 · 4.62 */
+.c-bubble__sender[data-idhue="3"], .c-bubble__reply[data-idhue="3"] { --sender-label-l: 31%; --reply-label-l: 26%; } /* 4.68 · 4.77 */
+.c-bubble__sender[data-idhue="4"], .c-bubble__reply[data-idhue="4"] { --sender-label-l: 32%; --reply-label-l: 27%; } /* 4.75 · 4.69 */
+.c-bubble__sender[data-idhue="5"], .c-bubble__reply[data-idhue="5"] { --sender-label-l: 31%; --reply-label-l: 26%; } /* 4.79 · 4.83 */
+.c-bubble__sender[data-idhue="6"], .c-bubble__reply[data-idhue="6"] { --sender-label-l: 36%; --reply-label-l: 31%; } /* 4.68 · 4.58 */
+.c-bubble__sender[data-idhue="7"], .c-bubble__reply[data-idhue="7"] { --sender-label-l: 46%; --reply-label-l: 39%; } /* 4.64 · 4.59 */
+.c-bubble__sender[data-idhue="8"], .c-bubble__reply[data-idhue="8"] { --sender-label-l: 55%; --reply-label-l: 55%; } /* 6.67 · 5.04 */
+.c-bubble__sender[data-idhue="9"], .c-bubble__reply[data-idhue="9"] { --sender-label-l: 55%; --reply-label-l: 49%; } /* 5.02 · 4.69 */
+.c-bubble__sender[data-idhue="10"], .c-bubble__reply[data-idhue="10"] { --sender-label-l: 50%; --reply-label-l: 42%; } /* 4.66 · 4.62 */
+.c-bubble__sender[data-idhue="11"], .c-bubble__reply[data-idhue="11"] { --sender-label-l: 53%; --reply-label-l: 44%; } /* 4.62 · 4.58 */
 /* ★ S19 F10: dark NAMES ≥ 4.6 : 1 on every canvas bubble (0 1 7–11 lifted; trailing ratios = ink-750) */
-[data-theme="dark"] .c-bubble__sender[data-idhue="0"], [data-theme="dark"] .c-bubble__reply[data-idhue="0"] { --sender-label-l: 73%; --reply-label-l: 65%; } /* 4.64 · 4.53 (r4: quote ink-600) */
-[data-theme="dark"] .c-bubble__sender[data-idhue="1"], [data-theme="dark"] .c-bubble__reply[data-idhue="1"] { --sender-label-l: 64%; --reply-label-l: 60%; } /* 6.30 · 5.25 (r4: quote ink-600) */
-[data-theme="dark"] .c-bubble__sender[data-idhue="2"], [data-theme="dark"] .c-bubble__reply[data-idhue="2"] { --sender-label-l: 60%; --reply-label-l: 60%; } /* 8.35 · 6.96 (r4: quote ink-600) */
-[data-theme="dark"] .c-bubble__sender[data-idhue="3"], [data-theme="dark"] .c-bubble__reply[data-idhue="3"] { --sender-label-l: 60%; --reply-label-l: 60%; } /* 10.33 · 8.61 (r4: quote ink-600) */
-[data-theme="dark"] .c-bubble__sender[data-idhue="4"], [data-theme="dark"] .c-bubble__reply[data-idhue="4"] { --sender-label-l: 60%; --reply-label-l: 60%; } /* 9.53 · 7.95 (r4: quote ink-600) */
-[data-theme="dark"] .c-bubble__sender[data-idhue="5"], [data-theme="dark"] .c-bubble__reply[data-idhue="5"] { --sender-label-l: 60%; --reply-label-l: 60%; } /* 10.02 · 8.35 (r4: quote ink-600) */
-[data-theme="dark"] .c-bubble__sender[data-idhue="6"], [data-theme="dark"] .c-bubble__reply[data-idhue="6"] { --sender-label-l: 60%; --reply-label-l: 60%; } /* 8.03 · 6.70 (r4: quote ink-600) */
-[data-theme="dark"] .c-bubble__sender[data-idhue="7"], [data-theme="dark"] .c-bubble__reply[data-idhue="7"] { --sender-label-l: 68%; --reply-label-l: 60%; } /* 5.54 · 4.62 (r4: quote ink-600) */
-[data-theme="dark"] .c-bubble__sender[data-idhue="8"], [data-theme="dark"] .c-bubble__reply[data-idhue="8"] { --sender-label-l: 78%; --reply-label-l: 73%; } /* 4.75 · 4.57 (r4: quote ink-600) (69 → 70: ink-750 ground) */
-[data-theme="dark"] .c-bubble__sender[data-idhue="9"], [data-theme="dark"] .c-bubble__reply[data-idhue="9"] { --sender-label-l: 76%; --reply-label-l: 69%; } /* 4.63 · 4.54 (r4: quote ink-600) (64 → 65: ink-750) */
-[data-theme="dark"] .c-bubble__sender[data-idhue="10"], [data-theme="dark"] .c-bubble__reply[data-idhue="10"] { --sender-label-l: 73%; --reply-label-l: 66%; } /* 4.64 · 4.65 (r4: quote ink-600) */
-[data-theme="dark"] .c-bubble__sender[data-idhue="11"], [data-theme="dark"] .c-bubble__reply[data-idhue="11"] { --sender-label-l: 74%; --reply-label-l: 67%; } /* 4.64 · 4.57 (r4: quote ink-600) (61 → 62: ink-750) */
+[data-theme="dark"] .c-bubble__sender[data-idhue="0"], [data-theme="dark"] .c-bubble__reply[data-idhue="0"] { --sender-label-l: 73%; --reply-label-l: 65%; } /* 4.64 · 4.59 */
+[data-theme="dark"] .c-bubble__sender[data-idhue="1"], [data-theme="dark"] .c-bubble__reply[data-idhue="1"] { --sender-label-l: 64%; --reply-label-l: 60%; } /* 6.30 · 5.20 */
+[data-theme="dark"] .c-bubble__sender[data-idhue="2"], [data-theme="dark"] .c-bubble__reply[data-idhue="2"] { --sender-label-l: 60%; --reply-label-l: 60%; } /* 8.35 · 6.55 */
+[data-theme="dark"] .c-bubble__sender[data-idhue="3"], [data-theme="dark"] .c-bubble__reply[data-idhue="3"] { --sender-label-l: 60%; --reply-label-l: 60%; } /* 10.33 · 7.84 */
+[data-theme="dark"] .c-bubble__sender[data-idhue="4"], [data-theme="dark"] .c-bubble__reply[data-idhue="4"] { --sender-label-l: 60%; --reply-label-l: 60%; } /* 9.53 · 7.39 */
+[data-theme="dark"] .c-bubble__sender[data-idhue="5"], [data-theme="dark"] .c-bubble__reply[data-idhue="5"] { --sender-label-l: 60%; --reply-label-l: 60%; } /* 10.02 · 7.67 */
+[data-theme="dark"] .c-bubble__sender[data-idhue="6"], [data-theme="dark"] .c-bubble__reply[data-idhue="6"] { --sender-label-l: 60%; --reply-label-l: 60%; } /* 8.03 · 6.35 */
+[data-theme="dark"] .c-bubble__sender[data-idhue="7"], [data-theme="dark"] .c-bubble__reply[data-idhue="7"] { --sender-label-l: 68%; --reply-label-l: 60%; } /* 5.54 · 4.62 */
+[data-theme="dark"] .c-bubble__sender[data-idhue="8"], [data-theme="dark"] .c-bubble__reply[data-idhue="8"] { --sender-label-l: 78%; --reply-label-l: 73%; } /* 4.75 · 4.55 */
+[data-theme="dark"] .c-bubble__sender[data-idhue="9"], [data-theme="dark"] .c-bubble__reply[data-idhue="9"] { --sender-label-l: 76%; --reply-label-l: 70%; } /* 4.63 · 4.72 */
+[data-theme="dark"] .c-bubble__sender[data-idhue="10"], [data-theme="dark"] .c-bubble__reply[data-idhue="10"] { --sender-label-l: 73%; --reply-label-l: 66%; } /* 4.64 · 4.70 */
+[data-theme="dark"] .c-bubble__sender[data-idhue="11"], [data-theme="dark"] .c-bubble__reply[data-idhue="11"] { --sender-label-l: 74%; --reply-label-l: 67%; } /* 4.64 · 4.61 */
 
 /* The name of a person in TWO tones of the person's own colour, bold,
    like the avatar. Every tone holds ≥ 4.55 : 1 on the light bubble and ≥ 5.9 : 1 on the dark one (pins-artbatch2/c-small).
@@ -7038,7 +6858,7 @@ button.c-bubble__linkpreview { cursor: pointer; -webkit-tap-highlight-color: tra
 :root:not([data-theme="dark"]) .c-bubble[data-emoji-only] .c-bubble__sender[data-idhue="10"] { --sender-label-l: 36%; } /* 4.70 on the brand-gradient bottom · 6.62 on Mist */
 :root:not([data-theme="dark"]) .c-bubble[data-emoji-only] .c-bubble__sender[data-idhue="11"] { --sender-label-l: 38%; } /* 4.63 on the brand-gradient bottom · 6.52 on Mist */
 
-/* ═══ ★★ #1198 (S6) — THE REPLY GESTURES (message-menu.js attachReplySwipe / createReplyHoverButton) ═══
+/* ═══ ★★ #1198 (S6) — THE REPLY SWIPE AND THE THREE DOTS (message-menu.js attachReplySwipe / createMoreButton) ═══
    Motion is tokens only, and the close is faster than the open: the swipe glyph and the hover button arm IN on
    --duration-200 decelerate and go OUT (the spring back, the hover leaving) on --duration-100 accelerate. Under
    reduced motion the tokens are 0 ms (tokens.css) and the swipe does not follow the finger at all (the JS). No blur. */
@@ -7082,23 +6902,23 @@ button.c-bubble__linkpreview { cursor: pointer; -webkit-tap-highlight-color: tra
   transition: transform var(--duration-100) var(--easing-accelerate), color var(--duration-100) var(--easing-accelerate), opacity var(--duration-200) var(--easing-decelerate);   /* #46 r1: opacity eases on the return only (the drag follows the finger) */
 }
 
-/* the desktop hover button — a real <button> ("Reply"), beside the bubble (placed by the shell from the bubble's
-   own box: --reply-btn-x / --reply-btn-y). Hidden everywhere but the desktop flag; shown on row hover (pointer:
+/* the three dots beside a message on the computer: a real <button>, placed by the shell from the bubble's
+   own box (--more-btn-x / --more-btn-y). Hidden everywhere but the desktop flag; shown on row hover (pointer:
    fine), on the #1184-style data-hover carry, and on keyboard focus; never in selection mode. Invisible ≠ absent:
    opacity 0 keeps it in the Tab order, so focus-within can reveal it. */
-.c-bubble-row[data-reply-btn] { position: relative; }
-.c-bubble-row__reply { display: none; }
-:root[data-desktop] .c-bubble-row__reply {
+.c-bubble-row[data-more-btn] { position: relative; }
+.c-bubble-row__more { display: none; }
+:root[data-desktop] .c-bubble-row__more {
   position: absolute;
-  left: var(--reply-btn-x, 0px);
-  top: var(--reply-btn-y, 0px);
+  left: var(--more-btn-x, 0px);
+  top: var(--more-btn-y, 0px);
   z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
   /* ★ 7b (#1217 H2, Damir's pick): a lifted menu-surface disc, 36 × 36, the icon in the action colour (was a 32px chat chip,
-     neutral icon). placeReplyButton centres it from its measured offsetWidth, so the size lives here only. */
-  width: 36px;    /* 36 sanctioned: the hover reply disc (#1217 H2) — no 36 on the spacing ramp */
+     neutral icon). placeMoreButton centres it from its measured offsetWidth, so the size lives here only. */
+  width: 36px;    /* 36 sanctioned: the hover disc (#1217 H2) — no 36 on the spacing ramp */
   height: 36px;
   padding: 0;
   border: 0;
@@ -7113,28 +6933,28 @@ button.c-bubble__linkpreview { cursor: pointer; -webkit-tap-highlight-color: tra
 }
 /* ★ #46 r3 MINOR-2: KEYBOARD focus only — a rove-focusable row (#46 r2) takes focus on a mouse click, and `:focus-within`
    then kept the button shown after the mouse left (a second button beside the hovered row). */
-:root[data-desktop] .c-bubble-row:focus-visible > .c-bubble-row__reply,
-:root[data-desktop] .c-bubble-row__reply:focus-visible {
+:root[data-desktop] .c-bubble-row:focus-visible > .c-bubble-row__more,
+:root[data-desktop] .c-bubble-row__more:focus-visible {
   opacity: 1;
-  pointer-events: auto;
+  pointer-events: inherit;
   transition: opacity var(--duration-200) var(--easing-decelerate);
 }
 @media (hover: hover) and (pointer: fine) {
-  :root[data-desktop] .c-bubble-row:hover > .c-bubble-row__reply,
-  :root[data-desktop] .c-bubble-row[data-hover] > .c-bubble-row__reply {
+  :root[data-desktop] .c-bubble-row:hover > .c-bubble-row__more,
+  :root[data-desktop] .c-bubble-row[data-hover] > .c-bubble-row__more {
     opacity: 1;
-    pointer-events: auto;
+    pointer-events: inherit;
     transition: opacity var(--duration-200) var(--easing-decelerate);
   }
-  :root[data-desktop] .c-bubble-row__reply:hover { color: var(--icon-action-hover); }   /* ★ 7b (#1217): the action pair */
+  :root[data-desktop] .c-bubble-row__more:hover { color: var(--icon-action-hover); }   /* ★ 7b (#1217): the action pair */
 }
-:root[data-desktop] .c-bubble-row__reply:active { color: var(--icon-action-pressed); }
+:root[data-desktop] .c-bubble-row__more:active { color: var(--icon-action-pressed); }
 /* ★ r2 (MINOR-3): the roving row (tabindex 0 / -1, chat.html roveRows) shows the house focus ring when the KEYBOARD
    lands on it — never on a click (focus-visible); the same ring serves selection mode's checkbox rows */
 .c-bubble-row:focus { outline: none; }
 .c-bubble-row:focus-visible { outline: var(--outline-width-2) solid var(--outline-focus); outline-offset: -2px; border-radius: var(--radius-12); }
-:root[data-desktop] .c-bubble-row__reply:focus-visible { outline: var(--outline-width-2) solid var(--outline-focus); outline-offset: 2px; }
-[data-selecting] .c-bubble-row__reply,
+:root[data-desktop] .c-bubble-row__more:focus-visible { outline: var(--outline-width-2) solid var(--outline-focus); outline-offset: 2px; }
+[data-selecting] .c-bubble-row__more,
 [data-selecting] .c-reply-swipe { display: none !important; }
 
 /* —— ★★ #1208 (S7) the VOICE bubble: disc · 40 bars · time, the meta floats under it. Bars in the bubble's own ink
@@ -7151,31 +6971,10 @@ button.c-bubble__linkpreview { cursor: pointer; -webkit-tap-highlight-color: tra
   gap: var(--spacing-12);
   min-width: 0;
 }
-.c-voice__play {
-  position: relative;   /* ★ S8 (#1239): the send ring is laid over the disc */
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;    /* sanctioned: the disc, 44 hit area through the padding trick (the composer ⊕ pattern) */
-  height: 40px;
-  box-sizing: content-box;
-  padding: calc((var(--size-target-min) - 40px) / 2);
-  margin: calc(-1 * (var(--size-target-min) - 40px) / 2);
-  border: 0;
-  border-radius: var(--radius-full);
-  background: var(--surface-action-default);
-  background-clip: content-box;   /* after the shorthand: the 40 disc paints, the 44 stays the target */
-  color: var(--text-neutral-on-action);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-.c-bubble-row[data-direction="sent"] .c-voice__play { background-color: var(--text-bubble-sent); color: var(--surface-bubble-sent); }
-.c-voice[data-state="error"] .c-voice__play { background-color: var(--surface-error); color: var(--text-neutral-on-error); }
 .c-voice[data-state="loading"] .c-voice__play { cursor: default; }
 /* ★ #46 r1 (B m-9): not on this device — the disc and bars at the disabled alpha, the words in the time slot */
 .c-voice[data-gone] .c-voice__play, .c-voice[data-gone] .c-voice__wave { opacity: var(--opacity-disabled); cursor: default; }
-.c-voice[data-gone] .c-voice__time { flex: 1 1 auto; min-width: 0; text-align: start; white-space: normal; }
+.c-voice[data-gone] .c-voice__time, .c-voice[data-away] .c-voice__time { flex: 1 1 auto; min-width: 0; text-align: start; white-space: normal; }
 .c-voice__spin {
   width: 18px;   /* sanctioned: the progress ring (the media-bubble spinner's grammar) */
   height: 18px;
@@ -7189,29 +6988,9 @@ button.c-bubble__linkpreview { cursor: pointer; -webkit-tap-highlight-color: tra
 @media (prefers-reduced-motion: reduce) {
   .c-voice__spin { animation-duration: 1600ms; }   /* keep visible motion, slower (the button spinner rule) */
 }
-/* ★★ S8 (#1239 S-A) the SEND ring — inside the 40 disc, round the (quieted) play glyph, in the disc's own ink: a track
-   and an arc. file = the upload percentage (the arc's dash); inline = a quarter arc that turns until the sent tick;
-   reduced motion = a still, FULL ring (no turning, and no partial arc that would read as a percentage). */
+/* ★★ S8 (#1239 S-A) while my clip is on its way the ring speaks, the glyph is quiet */
 .c-voice[data-sending] .c-voice__play { cursor: default; }
-.c-voice[data-sending] .c-voice__play > svg:not(.c-voice__ring) { opacity: var(--opacity-disabled); }   /* sanctioned: the glyph leaf, quieted while the ring speaks */
-.c-voice__ring {
-  position: absolute;
-  inset: calc((var(--size-target-min) - 40px) / 2);   /* exactly over the 40 disc */
-  width: 40px;   /* sanctioned: the disc */
-  height: 40px;
-  transform: rotate(-90deg);   /* the arc starts at 12 o'clock */
-  pointer-events: none;
-}
-.c-voice__ring circle { fill: none; stroke: currentColor; stroke-width: 2.5; }   /* sanctioned: the ring's stroke (no stroke token) */
-.c-voice__ring-track { opacity: 0.22; }   /* sanctioned: the track leaf — the disc ink, quiet */
-.c-voice__ring-arc { stroke-linecap: round; }
-.c-voice__ring[data-mode="inline"] { animation: c-voice-ring-turn calc(4 * var(--duration-300)) linear infinite; }   /* 1.2 s from the motion token */
-@keyframes c-voice-ring-turn { from { transform: rotate(-90deg); } to { transform: rotate(270deg); } }
-.c-voice__ring[data-still] { animation: none; }   /* ★ #46 r1 (S8 picks m-6): an overdue tick — the full ring stands still (the arc's dash is 100 in JS) */
-@media (prefers-reduced-motion: reduce) {
-  .c-voice__ring[data-mode="inline"] { animation: none; }
-  .c-voice__ring[data-mode="inline"] .c-voice__ring-arc { stroke-dasharray: 100 0; }
-}
+.c-voice[data-sending] .c-voice__play > svg:not(.c-ring) { opacity: var(--opacity-disabled); }   /* sanctioned: the glyph leaf, quieted while the ring speaks */
 .c-voice__main {
   flex: 1;
   min-width: 0;
@@ -7264,56 +7043,77 @@ button.c-bubble__linkpreview { cursor: pointer; -webkit-tap-highlight-color: tra
   line-height: var(--bubble-meta-line-height);
   font-weight: var(--bubble-meta-weight);
 }
+.c-voice[data-away] .c-voice__time { cursor: pointer; }   /* its words take the tap */
 .c-bubble-row[data-direction="received"] .c-voice__time { color: var(--text-bubble-received-meta); }
 .c-bubble-row[data-direction="sent"] .c-voice__time { color: var(--text-bubble-sent-meta); }
-/* the face: a 40 avatar, the mic badge over its bottom-start edge, cut out of the avatar by a ring in the bubble's ground */
-.c-voice__who {
-  position: relative;
-  flex: none;
-  display: block;
-  width: var(--size-avatar-40);
-  height: var(--size-avatar-40);
-}
-.c-voice__badge {
-  position: absolute;
-  inset-inline-start: -6px;   /* sanctioned: the badge overhangs the avatar's edge (WhatsApp) */
-  bottom: -3px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;   /* sanctioned: a status badge glyph disc, no size token this small */
-  height: 20px;
-  box-sizing: border-box;
-  border-radius: var(--radius-full);
-  border: var(--outline-width-2) solid var(--surface-bubble-received);
-  background: var(--text-bubble-received-meta);   /* neutral: played — the bubble's muted ink, the glyph cut in its ground */
-  color: var(--surface-bubble-received);
-}
+/* the face: a 40 avatar with the mic in its circle (.c-marked, avatar.css), at the side of the wave. Neutral = played: the
+   bubble's muted ink, the glyph cut in its ground */
+.c-voice { --mark-out: var(--spacing-4); --mark-ring: var(--surface-bubble-received); }
+.c-bubble-row[data-direction="sent"] .c-voice { --mark-ring: var(--surface-bubble-sent); }
+.c-voice__who > .c-marked__dot { inset-inline: calc(-1 * var(--mark-out)) auto; background: var(--text-bubble-received-meta); color: var(--surface-bubble-received); }
 /* ★ #46 r1 (S8 picks m-2): the accent is the ICON action ink — primary-600 light (6.98:1 on the white bubble), primary-400
    dark (6.25:1 on ink-750; the surface action blue read 2.34:1 there); the glyph is cut in the bubble ground (same ratios) */
-.c-voice__who[data-tone="accent"] .c-voice__badge { background: var(--icon-action-default); color: var(--surface-bubble-received); }
+.c-voice__who[data-tone="accent"] .c-marked__dot { background: var(--icon-action-default); color: var(--surface-bubble-received); }
 /* ★ #46 picks r2 (MINOR-3): in LIGHT the played (neutral) badge was as dark as the accent (1.06:1 apart) — it goes quiet
    (a light grey disc, the glyph in the muted ink), so "not yet played" is the one that stands out. Dark keeps the muted-ink disc. */
-:root:not([data-theme="dark"]) .c-bubble-row[data-direction="received"] .c-voice__who:not([data-tone="accent"]) .c-voice__badge { background: var(--neutral-300); color: var(--text-bubble-received-meta); }
+:root:not([data-theme="dark"]) .c-bubble-row[data-direction="received"] .c-voice__who:not([data-tone="accent"]) .c-marked__dot { background: var(--neutral-300); color: var(--text-bubble-received-meta); }
 /* ★ #46 picks r3 (MINOR-B): the DARK mirror — the played disc was the LOUDER one (8.77:1 vs the accent 6.25:1); now ink-500
    (1.41:1 on the bubble, the glyph 6.22:1 on it, the accent 4.43:1 against it) */
 /* ★ S19 F10: the quote step (ink-500 vanished on canvas bubbles) */
-[data-theme="dark"] .c-bubble-row[data-direction="received"] .c-voice__who:not([data-tone="accent"]) .c-voice__badge { background: var(--surface-bubble-received-quote); color: var(--text-bubble-received-meta); }
+[data-theme="dark"] .c-bubble-row[data-direction="received"] .c-voice__who:not([data-tone="accent"]) .c-marked__dot { background: var(--surface-bubble-received-quote); color: var(--text-bubble-received-meta); }
 
-.c-bubble-row[data-direction="sent"] .c-voice__badge { border-color: var(--surface-bubble-sent); background: var(--text-bubble-sent); color: var(--surface-bubble-sent); }
+.c-bubble-row[data-direction="sent"] .c-voice__who > .c-marked__dot { background: var(--text-bubble-sent); color: var(--surface-bubble-sent); }
 
-/* ★★ #1355: the voice message — the received play disc and the "not yet played" mic badge take the canvas colour; the
+/* ★★ #1355: the voice message — the "not yet played" mic badge takes the canvas colour; the
    SENT bubble's unplayed bars are a quiet step of its own colour (they were the fixed --primary-500, blue on a pink bubble). */
 @supports (color: color-mix(in srgb, red 50%, blue)) {
   .c-voice {
-    --surface-action-default: var(--chat-accent);
     --icon-action-default: var(--chat-accent-ink);
   }
   .c-bubble-row[data-direction="sent"] .c-voice__bar { background: color-mix(in srgb, var(--text-bubble-sent) 25%, var(--surface-bubble-sent)); }   /* #46 r1 m2: 25 % (was 42 %) — played vs unplayed ≥ 2.99 : 1 on every sent colour, both themes */
   /* #46 r1 m3: in LIGHT the unread badge is the accent 15 % deeper — ≥ 4 : 1 against the played grey disc on every sent colour
      (the plain accent fell to 2.96 on Ocean / Dusk / orange; the #46 picks r2 MINOR-3 rule exists to make "not yet played" stand out) */
-  :root:not([data-theme="dark"]) .c-bubble-row[data-direction="received"] .c-voice__who[data-tone="accent"] .c-voice__badge { background: color-mix(in srgb, var(--chat-accent) 85%, #000000); }   /* sanctioned: a deeper step of the accent */
+  :root:not([data-theme="dark"]) .c-bubble-row[data-direction="received"] .c-voice__who[data-tone="accent"] .c-marked__dot { background: color-mix(in srgb, var(--chat-accent) 85%, #000000); }   /* sanctioned: a deeper step of the accent */
   .c-bubble-row[data-direction="sent"] .c-voice__bar[data-played] { background: var(--text-bubble-sent); }
+}
+
+/* —— the round button of the bubbles and its ring (bubble-parts.js). Its colours are the chat accent and the side's ink; under
+   the pointer it only gets a shade darker (the dark tonal hover is a solid blue: #1012). —— */
+.c-round {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;   /* sanctioned: the disc of every bubble; a button takes 44 through its ::after */
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--chat-accent-fill);
+  color: var(--chat-accent-on);
+  -webkit-tap-highlight-color: transparent;
+}
+.c-round[data-tone="tonal"] { background: var(--chat-accent-tonal); color: var(--chat-accent-ink-recv); }
+.c-bubble-row[data-direction="sent"] .c-round[data-tone="tonal"] { color: var(--chat-accent-ink-sent); }
+.c-round[data-tone="error"] { background: var(--error-600); color: var(--text-neutral-on-destructive); }
+.c-round[data-tone="paper"] { background: var(--text-bubble-sent); color: var(--surface-bubble-sent); }
+.c-round[data-tone="scrim"] { width: var(--size-target-min); height: var(--size-target-min); background: var(--surface-scrim); color: var(--icon-on-scrim); }
+button.c-round { cursor: pointer; }
+button.c-round::after { content: ''; position: absolute; inset: calc((40px - var(--size-target-min)) / 2); border-radius: inherit; }
+button.c-round:focus-visible { outline: var(--outline-width-2) solid var(--outline-focus); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { button.c-round:hover { filter: brightness(0.94); } }
+button.c-round:active { filter: brightness(0.88); }
+.c-ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); pointer-events: none; }   /* the arc starts at 12 o'clock */
+.c-ring circle { fill: none; stroke: currentColor; stroke-width: 2.5; }   /* sanctioned: the ring's stroke (no stroke token) */
+.c-ring__arc[stroke-dasharray^="0 "] { stroke-linecap: butt; }   /* nothing done yet: no dot */
+.c-ring__track { opacity: 0.22; }   /* sanctioned: the track leaf, the ring's own ink, quiet */
+.c-ring__arc { stroke-linecap: round; transition: stroke-dasharray var(--duration-200) var(--easing-standard); }
+.c-ring[data-mode="turn"] { animation: c-ring-turn calc(4 * var(--duration-300)) linear infinite; }   /* 1.2 s from the motion token */
+@keyframes c-ring-turn { from { transform: rotate(-90deg); } to { transform: rotate(270deg); } }
+@media (prefers-reduced-motion: reduce) {   /* still and full: no partial arc that would read as a share */
+  .c-ring[data-mode="turn"] { animation: none; }
+  .c-ring[data-mode="turn"] .c-ring__arc { stroke-dasharray: 100 0; }
 }
 
 </style><!-- .c-chat-canvas paint for the appearance preview -->

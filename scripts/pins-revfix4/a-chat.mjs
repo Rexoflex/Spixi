@@ -13,6 +13,8 @@
  * LIMITS: C# is not run; that it writes its own notice under id 01, stamps both payment rows with its own clock and draws no row for an
  * empty text is read in its source (C1, C2). */
 import { agentKit } from '../pins-ag1/b-kit.mjs';
+/* re-based by bub1: a done payment has a tick, and the word is its name; before, the word was text */
+const said = (n) => n.textContent + ' ' + [...n.querySelectorAll('.c-tcard__tick')].map((x) => x.getAttribute('aria-label')).join(' ');
 export default async function (h) {
   const { ok, root, readFileSync, join, stripCode } = h, K = agentKit(h), T = K.T;
   const at = (s, id) => s.d.querySelector('[data-msgid="' + id + '"]');
@@ -60,11 +62,11 @@ export default async function (h) {
     };
     ok(out.iAsked === 'r' && out.heAsked === 'r' && out.second === 'r' && out.older === 'p,r' && out.wrongWay === 'r,p' && out.amounts === 'r' && out.other === 'r,p', 'revfix4 (P1): a request card stands for a payment card only when both can be one event — ' + JSON.stringify(out));
     const w = { statusEnum: 'pending', status: 'Pending' }, q = await K.boot({ items: [K.pay('r1', X, 'request', T, { me: true, ...w }), K.pay('r2', X, 'request', T + 5, { me: true, ...w }), K.pay('p', X, 'payment', T + 60, w)] });
-    q.push('updateTransactionStatus', X, 'completed', 'fa-check-circle', 'completed'); await q.wait(); const two = ids(q) + ' ' + ['r1', 'r2', 'p'].map((id) => (!at(q, id) ? '0' : /completed/i.test(at(q, id).textContent) ? '+' : '-')).join(''); q.close();
+    q.push('updateTransactionStatus', X, 'completed', 'fa-check-circle', 'completed'); await q.wait(); const two = ids(q) + ' ' + ['r1', 'r2', 'p'].map((id) => (!at(q, id) ? '0' : /completed/i.test(said(at(q, id))) ? '+' : '-')).join(''); q.close();
     ok(two === 'r1,r2,p --+', 'revfix4 (P4): two requests that name one transaction hide no card, and neither takes its status — ' + two);
   }
   {
-    const S = (s, tx) => s.push('updateTransactionStatus', tx, 'completed', 'fa-check-circle', 'completed'), wait = { statusEnum: 'pending', status: 'Pending' }, look = async (items) => { const s = await K.boot({ items }); S(s, X); await s.wait(); const r = [...s.box.children].filter((n) => n.dataset.msgid !== undefined).map((n) => n.dataset.msgid + (/completed/i.test(n.textContent) ? '+' : '-')).join(); s.close(); return r; };
+    const S = (s, tx) => s.push('updateTransactionStatus', tx, 'completed', 'fa-check-circle', 'completed'), wait = { statusEnum: 'pending', status: 'Pending' }, look = async (items) => { const s = await K.boot({ items }); S(s, X); await s.wait(); const r = [...s.box.children].filter((n) => n.dataset.msgid !== undefined).map((n) => n.dataset.msgid + (/completed/i.test(said(n)) ? '+' : '-')).join(); s.close(); return r; };
     const out = { iPaid: await look([K.pay('r', X, 'request', T, wait), K.pay('p', X, 'payment', T + 5, { me: true, ...wait }), K.pay('f', X, 'payment', T + 9, wait)]), mine: await look([K.pay('p', X, 'payment', T - 5, { me: true, ...wait }), K.pay('r', X, 'request', T, { me: true, ...wait }), K.pay('f', X, 'payment', T + 9, wait)]),
       true: await look([K.pay('p', X, 'payment', T - 5, wait), K.pay('r', X, 'request', T, { me: true, ...wait }), K.pay('f', X, 'payment', T + 9, wait)]),
       four: await look([K.pay('h', X, 'request', T, wait), K.pay('r', X, 'request', T + 1, { me: true, ...wait }), K.pay('p', X, 'payment', T + 5, { me: true, ...wait }), K.pay('f', X, 'payment', T + 9, wait)]), clock: await look([K.pay('p', X, 'payment', T - 3, { me: true, ...wait }), K.pay('h', X, 'request', T, wait)]) };
@@ -72,7 +74,7 @@ export default async function (h) {
   }
   const answer = (s, id, tx) => s.push('updatePaymentRequestStatus', id, tx, 'Pending', 'fa-clock', 'True', 'pending');
   const status = (s, tx, v) => s.push('updateTransactionStatus', tx, v, 'fa-check-circle', v);
-  const state = (s, id) => { const n = at(s, id), b = n && n.querySelector('[data-status]'); return !n ? 'none' : b ? b.dataset.status : (/completed/i.test(n.textContent) ? 'completed' : /pending/i.test(n.textContent) ? 'pending' : '?'); };
+  const state = (s, id) => { const n = at(s, id), b = n && n.querySelector('[data-status]'); return !n ? 'none' : b ? b.dataset.status : (/completed/i.test(said(n)) ? 'completed' : /pending/i.test(said(n)) ? 'pending' : '?'); };
   const pend = { statusEnum: 'pending', status: 'Pending' };
   {
     const out = {};

@@ -975,3 +975,8 @@ The mini app bridge listens to the main page only: one pure rule, asked by the A
   > - Last (`docs/handoff-2026-12-…`): `23-toolsgate` (gate cards owed) · `24-docsb7` · `25-revfix2`, `26-revfix7` (walks owed).
   > - Walks owed (`docs/handoff-2026-12-`): `23-toolsgate` · `25-revfix2`, `26-revfix3`, `-revfix10`, `-pushfreeze`, `27-revfix12`.
   > - Last (`docs/handoff-2026-12-`): owed: `23-toolsgate`, `25-revfix2`, `26-revfix3`, `-revfix10`, `-pushfreeze`, `27-syncfix`.
+- **2026-12-27 · bub1** (`work/bub1` from `work/revfix4` @ `cc53f54f`; DECISIONS #3131–#3134 · L461 · no packet): the look of eight chat bubbles by the pictures that Damir picked (ruling 3103): file transfer, payment, call, app invite, quote, voice file, photo that waits, GIF · one round button, one ring and one face with a circle for all of them and the transaction list · three dots beside a message on the computer in place of the Reply arrow (ruling 3107). No C#, verb, push, storage key, request or switch; no page limit was raised.
+  Baselines on the branch: `smoke test CLEAN — 8545 pass` · CSH `pass=1353 fail=0` · app C# code lines 65,991 · switches 69. Review: `docs/review-brief-bub1.md` § 4. Walk: `docs/walk-bub1.md`.
+  The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word:
+  > - Walk owed, not merged: chain B of the review fixes: `work/revfix4` (#3051; holds `texts1`).
+  In "Last" `26-revfix4` went out and `27-bub1` came in.

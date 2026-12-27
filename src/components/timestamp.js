@@ -169,13 +169,3 @@ export function formatFileSize(bytes, strings = getStrings()) {
   const { v, u } = sizeStep(b);
   return sizeNumber(v, u) + ' ' + sizeUnits(strings || {})[u];
 }
-
-/** ★ S20 Q (#1376 / #1377 E): a transfer's "1.1 / 2.4 MB" — the done part in the TOTAL's unit (one unit, said once), the
- *  same number rule as formatFileSize. done is clamped to 0…total. Unknown total (≤ 0 / not a number) → ''. */
-export function formatFileSizeOf(doneBytes, totalBytes, strings = getStrings()) {
-  const t = Number(totalBytes);
-  if (!Number.isFinite(t) || t <= 0) return '';
-  const d = Math.max(0, Math.min(t, Number(doneBytes) || 0));
-  const { v, u } = sizeStep(t);
-  return sizeNumber(d / Math.pow(1024, u), u) + ' / ' + sizeNumber(v, u) + ' ' + sizeUnits(strings || {})[u];
-}

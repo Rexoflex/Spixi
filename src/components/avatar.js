@@ -351,6 +351,19 @@ export function setAvatarBadge(el, { online = false, agent = false } = {}) {
   el.append(badge);
 }
 
+/** A face (or an app's sign) with the small circle on its corner that says what happened: an arrow in or out, a clock, a
+ *  cross, a telephone, a microphone. One for the transaction list and the bubbles. `mark` = the icon node. */
+export function markFace(face, mark, tone = '') {
+  const el = document.createElement('span');
+  el.className = 'c-marked';
+  const dot = document.createElement('span');
+  dot.className = 'c-marked__dot';
+  if (tone) dot.dataset.tone = tone;
+  dot.append(mark);
+  el.append(face, dot);
+  return el;
+}
+
 export function createAvatar({ src = null, name = '', address = '', size = 48, online = false, group = false, agent = false } = {}) {
   const el = document.createElement('span');
   el.className = 'c-avatar';

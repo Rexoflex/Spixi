@@ -42,7 +42,8 @@
  */
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
-import { createAvatar, hashHue, identityIndex, truncateAddressMiddle, safeImageSrc } from './avatar.js';
+import { createAvatar, markFace, hashHue, identityIndex, truncateAddressMiddle, safeImageSrc } from './avatar.js';
+import { createRound, loadCta, paintRing } from './bubble-parts.js';
 
 /* ★ Session K (walk J2 T1): the group-sender avatar's size is the `--bubble-avatar-size`
    token (tokens.css) — read once from :root and cached; 24 when unreadable (jsdom, a stale
@@ -58,7 +59,7 @@ function bubbleAvatarSize() {
 }
 import { createStatusIcon } from './chatlist-item.js';
 import { createBadge } from './badge.js';
-import { dayBucketLabel, docLocale, timeOpts } from './timestamp.js';
+import { dayBucketLabel, docLocale, formatFileSize, timeOpts } from './timestamp.js';
 import { copyText } from './clipboard.js';   // ★ #993: the shared copy with the file:// fallback
 import { fileNameAria, createFileTile } from './typed-bubbles.js';   // ★ #1166 r5 NIT-1: the ONE file-name rule (build + live)
 import { renderFormat } from './msg-format.js';   // ★ S20 F (#1378): *bold* _italic_ ~strike~ `code` ``` blocks
@@ -838,11 +839,8 @@ const voiceWaveMemo = new WeakMap();   // .c-voice__wave → { hs: number[40], p
 function buildVoiceBody(voice, strings) {
   const wrap = document.createElement('span');
   wrap.className = 'c-voice';
-  const play = document.createElement('button');
-  play.type = 'button';
-  play.className = 'c-voice__play';
   let lastTap = 0;
-  play.addEventListener('click', () => {
+  const play = createRound({ onClick: () => {
     const v = voiceBodyState.get(wrap);
     if (!v || v.gone || typeof v.onPlay !== 'function') return;
     const t = Date.now();
@@ -852,7 +850,8 @@ function buildVoiceBody(voice, strings) {
     if (v.state === 'loading' && t - (v.loadingAt || 0) < VOICE_RETAP_LOADING_MS) return;
     lastTap = t;
     v.onPlay();
-  });
+  } });
+  play.classList.add('c-voice__play');
   /* ★ S8 (#1240): the wave and the time share a column — the time sits UNDER the wave's start (Telegram), so the row
      keeps room for the face at the trailing end */
   const main = document.createElement('span');
@@ -867,6 +866,7 @@ function buildVoiceBody(voice, strings) {
   }
   const time = document.createElement('span');
   time.className = 'c-voice__time u-tabular';
+  time.addEventListener('click', () => { if (wrap.dataset.away !== undefined) play.click(); });   // "Tap to load" is true on the words too
   const foot = document.createElement('span');
   foot.className = 'c-voice__foot';
   foot.append(time);
@@ -887,54 +887,20 @@ function paintVoiceWho(wrap, v) {
   if (!who) { if (whoEl) whoEl.remove(); return; }
   const key = [who.src || '', who.name || '', who.address || ''].join('\u0001');
   if (!whoEl || whoEl.dataset.key !== key) {
-    const fresh = document.createElement('span');
-    fresh.className = 'c-voice__who';
+    const fresh = markFace(createAvatar({ src: who.src || null, name: who.name || '', address: who.address || '', size: 40 }), icon('microphone', { size: 12 }));
+    fresh.classList.add('c-voice__who');
+    fresh.dataset.side = 'start';
     fresh.setAttribute('aria-hidden', 'true');
     fresh.dataset.key = key;
-    const badge = document.createElement('span');
-    badge.className = 'c-voice__badge';
-    badge.append(icon('microphone', { size: 12 }));
-    fresh.append(createAvatar({ src: who.src || null, name: who.name || '', address: who.address || '', size: 40 }), badge);
     if (whoEl) whoEl.replaceWith(fresh); else wrap.append(fresh);
     whoEl = fresh;
   }
   whoEl.dataset.tone = v.dir === 'received' && !v.heard && !v.gone ? 'accent' : 'neutral';   // a clip not on this device has nothing to hear
 }
 
-/* ★★ S8 (#1239 S-A) — SENDING: a ring INSIDE the play disc, round the glyph (Telegram's download grammar), in the disc's
-   own ink. `sending` = 'file' (a voice FILE upload: determinate, `sendPct` 0..100 from updateFile) | 'inline' (an inline
-   voice before its sent tick: an indeterminate arc that turns; reduced motion = a still, full ring) | '' = none. SVG
-   circles, no conic-gradient / mask (the WebView baseline); pathLength 100 makes the dash a plain percentage. */
-const SVG_NS = 'http://www.w3.org/2000/svg';
-function paintVoiceRing(play, sending, pct, still) {
-  let ring = play.querySelector(':scope > .c-voice__ring');
-  if (!sending) { if (ring) ring.remove(); return; }
-  if (!ring) {
-    ring = document.createElementNS(SVG_NS, 'svg');
-    ring.setAttribute('class', 'c-voice__ring');
-    ring.setAttribute('viewBox', '0 0 40 40');
-    ring.setAttribute('aria-hidden', 'true');
-    ring.setAttribute('focusable', 'false');
-    for (const cls of ['c-voice__ring-track', 'c-voice__ring-arc']) {
-      const c = document.createElementNS(SVG_NS, 'circle');
-      c.setAttribute('class', cls);
-      c.setAttribute('cx', '20');
-      c.setAttribute('cy', '20');
-      c.setAttribute('r', '17');
-      c.setAttribute('pathLength', '100');
-      ring.append(c);
-    }
-  }
-  ring.dataset.mode = sending;
-  /* ★ #46 r1 (S8 picks m-6): `still` = an inline send whose tick is long overdue — the arc stops turning and closes into
-     a still, full ring (the reduced-motion look): the send is still pending, nothing claims progress */
-  const isStill = sending === 'inline' && !!still;
-  if (isStill) ring.dataset.still = ''; else delete ring.dataset.still;
-  const arc = ring.lastChild;
-  const p = sending === 'file' ? Math.max(0, Math.min(100, Math.round(Number(pct) || 0))) : isStill ? 100 : 25;
-  arc.setAttribute('stroke-dasharray', p + ' 100');
-  if (ring.parentNode !== play) play.append(ring);
-}
+/* ★★ S8 (#1239 S-A) — SENDING: the ring round the glyph of the play disc (bubble-parts.js paintRing). `sending` = 'file' (a
+   voice FILE upload: `sendPct` 0..100 from updateFile) | 'inline' (an inline voice before its sent tick: an arc that turns;
+   ★ #46 r1 m-6: `sendStill` = its tick is long overdue, a still, full ring) | '' = none. */
 
 function paintVoice(wrap, voice, strings = getStrings()) {
   const v = Object.assign({ durMs: null, peaks: null, state: 'idle', posMs: 0, onPlay: null }, voiceBodyState.get(wrap) || {});
@@ -956,7 +922,12 @@ function paintVoice(wrap, voice, strings = getStrings()) {
   /* ★ S8 (#1239): while SENDING the disc keeps the play glyph (quieted by CSS) and the ring carries the progress — never
      the loading spinner, so the upload and a play's decode never look alike */
   const spin = v.state === 'loading' && !sending;
-  const glyph = v.state === 'playing' ? 'player-pause' : v.state === 'error' ? 'exclamation-mark' : 'player-play';
+  /* a voice FILE that is not on this device: the disc loads it (C# plays it when it is here), the line says how large it is */
+  const away = !!v.away && !v.gone && (v.state === 'idle' || v.state === 'stopped');
+  if (away) wrap.dataset.away = ''; else delete wrap.dataset.away;
+  const awayText = away ? [loadCta(strings), formatFileSize(v.size, strings)].filter(Boolean).join(' · ') : '';
+  play.dataset.tone = v.state === 'error' ? 'error' : v.dir === 'sent' ? 'paper' : 'fill';
+  const glyph = away ? 'download' : v.state === 'playing' ? 'player-pause' : v.state === 'error' ? 'exclamation-mark' : 'player-play';
   if (play.dataset.glyph !== glyph + (spin ? '-load' : '')) {
     play.dataset.glyph = glyph + (spin ? '-load' : '');
     play.textContent = '';
@@ -969,13 +940,14 @@ function paintVoice(wrap, voice, strings = getStrings()) {
       play.append(icon(glyph, { size: 20 }));
     }
   }
-  paintVoiceRing(play, sending, v.sendPct, v.sendStill);
+  paintRing(play, sending === 'file' ? 'pct' : sending ? (v.sendStill ? 'still' : 'turn') : '', v.sendPct);
   let label;
   if (v.state === 'playing') label = strings.pauseVoice || 'Pause voice message';
   else if (v.state === 'loading' && !sending) label = strings.voiceLoading || 'Loading voice message';
   else if (v.state === 'error') label = strings.voiceUnavailable || 'This voice message can’t be played';
   else label = dur ? fillVoiceSlots(strings.playVoiceLength || 'Play voice message, {0}', formatVoiceDuration(dur))
     : (strings.playVoice || 'Play voice message');
+  if (away) label += ', ' + awayText;
   play.setAttribute('aria-label', label);
   play.disabled = !!v.gone;
   if (v.state === 'loading' || sending) play.setAttribute('aria-busy', 'true'); else play.removeAttribute('aria-busy');
@@ -1009,12 +981,12 @@ function paintVoice(wrap, voice, strings = getStrings()) {
   }
 
   const time = wrap.querySelector('.c-voice__time');
-  time.textContent = v.gone ? String(v.gone) : live ? formatVoiceClock(pos) : (dur ? formatVoiceDuration(dur) : '');
+  time.textContent = v.gone ? String(v.gone) : away ? awayText : live ? formatVoiceClock(pos) : (dur ? formatVoiceDuration(dur) : '');
   paintVoiceWho(wrap, v);
 }
 
 /** setVoiceBubble(row, patch) — the in-place update (voiceInfo / voiceState). `patch` merges into what the row
- *  shows: { durMs, peaks, state, posMs, onPlay, who, heard, sending, sendPct, sendStill } (★ S8 #1239 / #1240). A row without a voice body is left alone. */
+ *  shows: { durMs, peaks, state, posMs, onPlay, who, heard, sending, sendPct, sendStill, away, size } (★ S8 #1239 / #1240). A row without a voice body is left alone. */
 export function setVoiceBubble(row, patch, strings = getStrings()) {
   const wrap = row && row.querySelector ? row.querySelector('.c-voice') : null;
   if (!wrap) return false;

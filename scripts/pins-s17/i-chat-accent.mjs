@@ -29,19 +29,20 @@ export default async function (h) {
     composer: inGuard(/\.c-composer \{[^}]*--surface-action-default: var\(--chat-accent\);[^}]*--icon-action-default: var\(--chat-accent-ink\);[^}]*--surface-action-tonal-default: var\(--chat-accent-tonal\);/)
       && inGuard(/\.c-composer__rec \{[^}]*--rec-wave-new: var\(--chat-accent-ink\);/),
     tray: inGuard(/\.c-attach \{[^}]*--surface-action-tonal-default: var\(--chat-accent-tonal\);[^}]*--icon-action-default: var\(--chat-accent-ink\);/),
-    voice: inGuard(/\.c-voice \{[^}]*--surface-action-default: var\(--chat-accent\);[^}]*--icon-action-default: var\(--chat-accent-ink\);/)
+    voice: inGuard(/\.c-voice \{[^}]*--icon-action-default: var\(--chat-accent-ink\);/) && /\.c-round \{[^}]*background: var\(--chat-accent-fill\);[^}]*color: var\(--chat-accent-on\);/.test(css)   /* bub1: the play disc is the one round button */
       && inGuard(/\.c-bubble-row\[data-direction="sent"\] \.c-voice__bar \{ background: color-mix\(/),
     select: inGuard(/\[data-selecting\] \.c-bubble-row \{[^}]*--surface-select-check: var\(--chat-accent\);[^}]*--surface-select-row: var\(--chat-accent-band\);/),
-    /* nothing outside the guard references the accent (an engine without color-mix must see today's tokens) */
     /* #46 r1 N4: every mix value is pinned (a dark tonal of 90 % no longer passes) + the three r1 contrast fixes */
     values: inGuard(/\[data-theme='dark'\], \[data-theme='dark'\] \[data-chat-ground\], \[data-theme='dark'\] \[data-chat-sent\] \{[^}]*--chat-accent-tonal: color-mix\(in srgb, var\(--surface-bubble-sent\) 38%, #1A1C1F\);/)
       && inGuard(/--chat-accent-band: color-mix\(in srgb, var\(--surface-bubble-sent\) 16%, transparent\);/) && inGuard(/:root, \[data-chat-ground\], \[data-chat-sent\] \{/),
     fixes: inGuard(/\.c-voice__bar \{ background: color-mix\(in srgb, var\(--text-bubble-sent\) 25%, var\(--surface-bubble-sent\)\); \}/)
-      && inGuard(/\.c-voice__who\[data-tone="accent"\] \.c-voice__badge \{ background: color-mix\(in srgb, var\(--chat-accent\) 85%, #000000\); \}/)
+      && inGuard(/\.c-voice__who\[data-tone="accent"\] \.c-marked__dot \{ background: color-mix\(in srgb, var\(--chat-accent\) 85%, #000000\); \}/)
       && inGuard(/\[data-theme='dark'\] \[data-selecting\] \.c-bubble-row\[data-selected\]::before \{ box-shadow: inset 0 0 0 var\(--outline-width-2\) var\(--chat-accent-ink\); \}/)
       && inGuard(/\.c-composer \{[^}]*--text-action-default: var\(--chat-accent-ink\);/),
-    bare: /:root \{\s*--chat-accent: var\(--surface-action-default\);/.test(css),
-    guarded: !css.split(SUP).map((b, i) => (i === 0 ? b : b.slice(b.indexOf('\n}\n') + 3))).join('').match(/var\(--chat-accent/),
+    /* bub1 (re-based): a rule may use an accent token outside the guard when tokens.css gives that token today's blue on the bare :root
+       (an engine without color-mix then shows it); was: no such rule at all */
+    ...(() => { const out = css.split(SUP).map((b, i) => (i === 0 ? b : b.slice(b.indexOf('\n}\n') + 3))).join('');
+      return { bare: /:root \{\s*--chat-accent: var\(--surface-action-default\);/.test(out), guarded: [...out.matchAll(/var\((--chat-accent[\w-]*)/g)].every((m) => new RegExp('\\s' + m[1] + ': var\\(--(?:surface|icon|text)-').test(out)) }; })(),
   };
   /* —— contrast from the real sent colours —— */
   const hex = (v) => { const m = String(v).trim().match(/^#([0-9a-f]{6})$/i); return m ? [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)) : null; };

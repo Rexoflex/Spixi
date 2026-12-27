@@ -5,9 +5,9 @@
  *   · colours unchanged: a sent and a received payment card compute the SAME background / border / box-shadow as a
  *     non-payment .c-tcard on the same side (today's .c-tcard rules), and the sent one is --surface-card-sent /
  *     --outline-card-sent — never the sent BUBBLE colour (--surface-bubble-sent);
- *   · the layout order: the label row (24 px medallion + label) first, then the 28 px amount, then (fiat) the badge row,
- *     then the buttons; the time sits in the label row ONLY when the bubble has buttons (else at the badge row's end);
- *   · declined / canceled: the NUMBER struck (not "IXI"), failed NOT struck; the glyph is ✕ for all three;
+ *   · ★ bub1 (re-based to the picture that Damir picked, payment A): one row, the lead (the face or the wallet disc, with the small circle) beside the words
+ *     label · amount · fiat with the time at its end (and a small tick when it is done), then the buttons; the same with and without buttons;
+ *   · declined / canceled: the NUMBER struck (not "IXI"), failed NOT struck; the small circle is ✕ for all three;
  *   · Decline absent without onDecline; Pay disabled when `insufficient` (+ the caption it points at); Pay names the amount;
  *   · a double tap on Pay / Decline fires once (the #268 one-shot latch — a money path);
  *   · a long amount wraps inside the bubble (#46 r1 MINOR-4; computed rule — the 320 px render carries the pixels);
@@ -16,10 +16,10 @@
  *   · setPaymentStatus swaps the bubble IN PLACE (same neighbours, same scrollTop);
  *   · the labels through the SHELL: a 1:1 row has no peer nick on the bridge → "Sent you"; a group row → "<nick> sent you".
  * Deliberate breaks (S20 Q report): the sent card painted with the sent bubble colour
- * (`.c-tcard[data-layout="stack"] { background: var(--surface-bubble-sent) }`) → colours · the time moved to the badge row
- * even beside buttons → layout · `strike` also on failed → strike · Decline without the onDecline gate → decline · fiatShown always true → fiat ·
+ * (`.c-tcard { background: var(--surface-bubble-sent) }`) → colours · the time before the amount
+ * → layout · `strike` also on failed → strike · Decline without the onDecline gate → decline · fiatShown always true → fiat ·
  * payName drops the nick → shellNames · (#46 r1) Pay wired without oneShot (onClick: onPay) → latch · `white-space: nowrap` back on
- * .c-tcard__amount → wrap · (#46 r3) named() without the FSI / PDI → bidi + shellNames · (#46 r4) the control strip removed → bidi · (#46 r5) the strip widened back to \p{Cf} → bidi · (#46 r2 n4) --tcard-pad-end 9 → 8 px, or the amount line-height 1 → 1.1 → approved · (S20F) the typed-bubbles.css accent remap scoped to
+ * .c-tcard__amount → wrap · (#46 r3) named() without the FSI / PDI → bidi + shellNames · (#46 r4) the control strip removed → bidi · (#46 r5) the strip widened back to \p{Cf} → bidi · (S20F) the typed-bubbles.css accent remap scoped to
  * `.c-tcard[data-kind="app"]` → buttons. */
 import { b1Kit } from '../pins-s9/b1-kit.mjs';
 import { cascade } from '../pins-s19/r-cascade.mjs';
@@ -71,29 +71,20 @@ export default async function (h) {
       const withBtns = mk({ role: 'request-out', flow: 'in', amount: '12', status: 'pending', onCancel: noop }).querySelector('.c-tcard');
       const noBtns = sentPay;
       got.orderBtns = kids(withBtns); got.orderNo = kids(noBtns);
-      got.amtSize = rootVar(cs(noBtns.querySelector('.c-tcard__amount')).fontSize);
-      got.medSize = rootVar(cs(noBtns.querySelector('.c-tcard__top > .c-tcard__medallion')).width);
+      got.col = kids(noBtns.querySelector('.c-tcard__row > .c-tcard__col')); got.sub = kids(noBtns.querySelector('.c-tcard__sub'));
+      got.subBtns = kids(withBtns.querySelector('.c-tcard__sub'));
       /* #46 r1 MINOR-4 (the #1013 r2 M1 rule): a long amount WRAPS inside the bubble — never nowrap (at 320 px "12,345,678.12 IXI"
          ran 10 px past the card); jsdom has no layout, so the computed wrap rule is the pin and the render carries the pixels */
       const amtCs = cs(noBtns.querySelector('.c-tcard__amount'));
-      /* #46 r2 n4: the APPROVED J1 values survive the token conversion — padding 10 / 9 px, the amount line-height 1 */
-      /* jsdom computes no padding through a var() shorthand — read the stack rule the card matches, resolve its parts */
-      const stackRule = [...d.styleSheets].flatMap((sh) => { try { return [...sh.cssRules]; } catch (e) { return []; } })
-        .filter((ru) => ru.selectorText === '.c-tcard[data-layout="stack"]' && ru.style.padding && noBtns.matches(ru.selectorText)).pop();
-      const padParts = ((stackRule && stackRule.style.padding) || '').match(/var\([^)]*\)|\S+/g) || [];
-      got.approved = [rootVar(padParts[0]), rootVar(padParts[2]), amtCs.lineHeight];
-      r.approved = got.approved.join() === '10px,9px,1';
       got.amtWrap = [amtCs.whiteSpace, amtCs.overflowWrap || amtCs.getPropertyValue('overflow-wrap'), cs(noBtns.querySelector('.c-tcard__num')).whiteSpace];
       r.wrap = got.amtWrap[0] !== 'nowrap' && got.amtWrap[2] !== 'nowrap' && /^(anywhere|break-word)$/.test(got.amtWrap[1]);
-      r.layout = got.orderNo.join() === 'c-tcard__top,c-tcard__amount,c-tcard__bottom'
-        && got.orderBtns.join() === 'c-tcard__top,c-tcard__amount,c-tcard__bottom,c-tcard__actions'
-        && !!withBtns.querySelector('.c-tcard__top > time') && !withBtns.querySelector('.c-tcard__bottom > time')
-        && !noBtns.querySelector('.c-tcard__top > time') && !!noBtns.querySelector('.c-tcard__bottom > time')
-        && got.amtSize === '28px' && got.medSize === '24px'
-        && noBtns.querySelector('.c-tcard__top').firstElementChild.classList.contains('c-tcard__medallion');
+      got.amtSize = rootVar(cs(noBtns.querySelector('.c-tcard__amount')).fontSize);
+      r.layout = got.amtSize === '24px' && got.orderNo.join() === 'c-tcard__row' && got.orderBtns.join() === 'c-tcard__row,c-tcard__actions'
+        && got.col.join() === 'c-tcard__label,c-tcard__amount,c-tcard__sub' && got.sub.join() === 'c-tcard__time,c-tcard__tick' && got.subBtns.join() === 'c-tcard__time'
+        && noBtns.querySelector('.c-tcard__row').firstElementChild.matches('.c-marked') && !!noBtns.querySelector('.c-marked > .c-tcard__medallion');
       /* ③ strike + glyph */
       const xSvg = W.SpixiIcons.icon('x').innerHTML;
-      const st = (o) => { const el = mk(o).querySelector('.c-tcard'); return { struck: el.querySelector('.c-tcard__amount').hasAttribute('data-strike'), deco: cs(el.querySelector('.c-tcard__num')).textDecoration || cs(el.querySelector('.c-tcard__num')).textDecorationLine || '', unitDeco: cs(el.querySelector('.c-tcard__unit')).textDecoration || '', x: el.querySelector('.c-tcard__medallion svg').innerHTML === xSvg, tone: el.querySelector('.c-tcard__amount').dataset.tone }; };
+      const st = (o) => { const el = mk(o).querySelector('.c-tcard'); return { struck: el.querySelector('.c-tcard__amount').hasAttribute('data-strike'), deco: cs(el.querySelector('.c-tcard__num')).textDecoration || cs(el.querySelector('.c-tcard__num')).textDecorationLine || '', unitDeco: cs(el.querySelector('.c-tcard__unit')).textDecoration || '', x: el.querySelector('.c-marked__dot svg').innerHTML === xSvg, tone: el.querySelector('.c-tcard__amount').dataset.tone }; };
       got.declined = st({ role: 'received', flow: 'out', amount: '7', status: 'declined' });
       got.canceled = st({ role: 'sent', flow: 'in', amount: '12', status: 'canceled' });
       got.failed = st({ role: 'sent', flow: 'out', amount: '25', status: 'failed', onRetry: noop });
@@ -128,7 +119,7 @@ export default async function (h) {
         && got.bidi[3][0] === '\u2068\u{1F468}\u200D\u{1F469}\u200D\u{1F467}\u2069 sent you' && got.bidi[4][0] === '\u2068\u0645\u06CC\u200C\u0634\u0648\u062F\u2069 sent you'   // r5: ZWJ / ZWNJ are text, kept   // ONE isolate: the nick's own controls are stripped (FileRowRules.cs cleanName's set)
         && got.bidi.every(([lab, aria]) => typeof aria === 'string' && aria.startsWith(lab + ',') && (lab.match(/[\u2066-\u2069\u202A-\u202E]/g) || []).length === 2);
       /* ⑤ fiat */
-      const fiatOf = (f) => { const row = mk({ role: 'received', flow: 'in', amount: '12', status: 'completed', fiat: f }); const el = row.querySelector('.c-tcard__fiat'); return el ? el.textContent : null; };
+      const fiatOf = (f) => { const row = mk({ role: 'received', flow: 'in', amount: '12', status: 'completed', fiat: f }); const el = row.querySelector('.c-tcard__subtext'); return el ? el.textContent : null; };
       got.fiat = [fiatOf('<$0.01'), fiatOf('$0.00'), fiatOf('$3.40')];
       r.fiat = got.fiat[0] === null && got.fiat[1] === null && got.fiat[2] === '$3.40';
       /* ⑥ "+" rule */
@@ -160,6 +151,6 @@ export default async function (h) {
     r.shellNames = got.shell1 === 'Sent you' && /^\+12 IXI$/.test(got.shell1Amt || '') && got.shellGroup === '\u2068Ana\u2069 sent you';
   } catch (e) { r.err = e.message; }
   ok(Object.values(r).every((v) => v === true),
-    '★★ S20 Q J1 (#1440) the payment bubble on the built chat shell: today\'s card colours on both sides (S20F: the buttons on the chat accent, the same palette as an app card\'s, #1443) (equal to a non-payment .c-tcard, the sent tint never the sent bubble), label row → 28 px amount → badge row → buttons with the time in the label row only beside buttons, declined / canceled struck (the number) and failed not, ✕ for all three, Decline only when wired, Pay disabled when short (+ its caption), fiat hidden below 0.01, "+" on money in, setPaymentStatus in place, and the shell\'s labels ("Sent you" in 1:1 · "<nick> sent you" in a group) — '
+    '★★ S20 Q J1 (#1440) the payment bubble on the built chat shell: today\'s card colours on both sides (S20F: the buttons on the chat accent, the same palette as an app card\'s, #1443) (equal to a non-payment .c-tcard, the sent tint never the sent bubble), one row (the lead · label, amount, the last line with the time) and then the buttons, declined / canceled struck (the number) and failed not, ✕ for all three, Decline only when wired, Pay disabled when short (+ its caption), fiat hidden below 0.01, "+" on money in, setPaymentStatus in place, and the shell\'s labels ("Sent you" in 1:1 · "<nick> sent you" in a group) — '
     + JSON.stringify({ r, got }));
 }

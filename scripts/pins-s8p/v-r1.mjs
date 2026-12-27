@@ -16,7 +16,7 @@
  *   2px + gap 2px → bars40 · `|| !v.live` dropped from heard → historyNeutral · noteLiveVoice's `bursting` test dropped →
  *   historyNeutral · `&& !v.gone` dropped → goneNeutral · the dark unplayed ink back to the meta ink → contrast ·
  *   the accent badge back to --surface-action-default → badge · the hint position static → hintOverlay · `&& v.live` dropped
- *   from the inline ring → historyNoRing · sendStill ignored in paintVoiceRing → stillAfter30 · Math.ceil → Math.floor →
+ *   from the inline ring → historyNoRing · sendStill ignored in paintRing's mode → stillAfter30 · Math.ceil → Math.floor →
  *   ceil · the `.c-voice__who` heir guard dropped → heirOneFace */
 import { kit } from './v-kit.mjs';
 
@@ -114,7 +114,7 @@ export default async function (h) {
     };
     r.contrast = recvUsesVar && Object.values(cr).every((x) => x >= 3);
     /* m-2: the accent badge on the received bubble, and its glyph on the badge */
-    const acc = '.c-voice__who[data-tone="accent"] .c-voice__badge';
+    const acc = '.c-voice__who[data-tone="accent"] .c-marked__dot';
     const bg = one(acc, 'background'), fg = one(acc, 'color');
     const bd = {
       light: ratio(resolve(T.light, bg), resolve(T.light, 'var(--surface-bubble-received)')),
@@ -125,7 +125,7 @@ export default async function (h) {
     r.badge = Object.values(bd).every((x) => x >= 3);
     /* ★ #46 picks r2 MINOR-3 / r3 MINOR-B (pinned at r4): the PLAYED (neutral) badge is the QUIET one in both themes — the accent
        ≥ 3:1 against it, its glyph ≥ 3:1 on it, and in dark it is no louder on the bubble than the accent */
-    const neu = '.c-bubble-row[data-direction="received"] .c-voice__who:not([data-tone="accent"]) .c-voice__badge';
+    const neu = '.c-bubble-row[data-direction="received"] .c-voice__who:not([data-tone="accent"]) .c-marked__dot';
     const nL = one(':root:not([data-theme="dark"]) ' + neu, 'background'), nD = one('[data-theme="dark"] ' + neu, 'background');
     const gL = one(':root:not([data-theme="dark"]) ' + neu, 'color'), gD = one('[data-theme="dark"] ' + neu, 'color');
     const nb = !nL || !nD ? null : {
@@ -153,7 +153,7 @@ export default async function (h) {
     const { W, d, push } = s;
     const r = {};
     const tone = (id) => { const v = K.voiceOf(d, id); const f = v && v.querySelector(':scope > .c-voice__who'); return f ? f.dataset.tone : null; };
-    const ring = (id) => { const v = K.voiceOf(d, id); return v ? v.querySelector('.c-voice__play > .c-voice__ring') : null; };
+    const ring = (id) => { const v = K.voiceOf(d, id); return v ? v.querySelector('.c-voice__play > .c-ring') : null; };
     const load = (rows) => {
       push('clearMessages', 'false');
       rows();
@@ -179,8 +179,8 @@ export default async function (h) {
     push('addMe', 'ee04', 'addrMe', 'Me', '', '🎤 0:04', String(T0 + 110), 'False', 'False', 'False', 'False', 'False', '', '', '', '', '', '4000');
     await sleep(150);
     r.liveAccent = tone('ee03') === 'accent';
-    r.liveTurns = !!ring('ee04') && ring('ee04').dataset.mode === 'inline' && !ring('ee04').hasAttribute('data-still')
-      && ring('ee04').querySelector('.c-voice__ring-arc').getAttribute('stroke-dasharray') === '25 100';
+    r.liveTurns = !!ring('ee04') && ring('ee04').dataset.mode === 'turn'
+      && ring('ee04').querySelector('.c-ring__arc').getAttribute('stroke-dasharray') === '25 100';
     /* 30 s with no tick → the ring stands still (the scheduled repaint, the clock moved on) */
     const realNow = W.Date.now;
     W.Date.now = () => realNow.call(W.Date) + 31000;
@@ -188,9 +188,9 @@ export default async function (h) {
     for (const fn of timers.splice(0)) fn();
     await sleep(30);
     const g = ring('ee04');
-    r.stillAfter30 = !!g && g.hasAttribute('data-still') && g.querySelector('.c-voice__ring-arc').getAttribute('stroke-dasharray') === '100 100'
+    r.stillAfter30 = !!g && g.dataset.mode === 'still' && g.querySelector('.c-ring__arc').getAttribute('stroke-dasharray') === '100 100'
       && K.voiceOf(d, 'ee04').dataset.sending === 'inline'
-      && K.rulesFor(d, '.c-voice__ring[data-still]').some((x) => /none/.test(x.style.getPropertyValue('animation') + x.style.getPropertyValue('animation-name')));
+      && !K.rulesFor(d, '.c-ring[data-mode="still"]').length && !K.rulesFor(d, '.c-ring').some((x) => x.style.getPropertyValue('animation') || x.style.getPropertyValue('animation-name'));   // bub1: only a turning ring has an animation
     W.Date.now = realNow;
     /* a re-flush (C# reloads the window) keeps a live clip live and a history clip neutral */
     load(() => { history(); push('addThem', 'ee03', 'addrPeer', 'Ana', '', '🎤 0:07', String(T0 + 100), 'True', 'True', 'False', 'False', 'False', '', '', '', '', '', '7000'); });
@@ -208,7 +208,7 @@ export default async function (h) {
     r.noErr = K.noErr(s.errs);
     W.setTimeout = realST;
     ok(Object.values(r).every((x) => x === true),
-      '★★ S8 picks #46 r1 (M-2 · m-6 · m-7 gone) on the built chat shell: a received clip from the HISTORY load wears the NEUTRAL badge and my history row that still says "sending" draws NO ring; a clip that arrives LIVE wears the ACCENT badge (kept across a clearMessages re-flush) until it plays; a live inline send turns its ring and, 30 s without the tick, the ring stands STILL (data-still, a full arc, no animation); a clip not on this device (gone) is neutral — '
+      '★★ S8 picks #46 r1 (M-2 · m-6 · m-7 gone) on the built chat shell: a received clip from the HISTORY load wears the NEUTRAL badge and my history row that still says "sending" draws NO ring; a clip that arrives LIVE wears the ACCENT badge (kept across a clearMessages re-flush) until it plays; a live inline send turns its ring and, 30 s without the tick, the ring stands STILL (data-mode still, a full arc, no animation); a clip not on this device (gone) is neutral — '
       + JSON.stringify(r));
     s.dom.window.close();
   } catch (e) { ok(false, 'S8 picks v-r1 tone/ring THREW: ' + (e && e.stack || e)); }

@@ -94,7 +94,7 @@ export default async function (h) {
     r.recvPhotoGone = !!g1 && g1.tagName === 'DIV' && /Photo deleted from this device/.test(txt('r1')) && !q('r1', '.c-mbubble') && !q('r1', 'button')
       && !!q('r1', '.c-fbubble__gone') && !/IMG_r1/.test(txt('r1'));
     r.recvFileGone = !!q('r2', '.c-fbubble--gone') && /File deleted from this device/.test(txt('r2')) && !q('r2', 'button');
-    r.offerUntouched = !q('r3', '.c-fbubble--gone') && !/deleted/.test(txt('r3')) && /(Tap|Click) to download/.test(txt('r3'));
+    r.offerUntouched = !q('r3', '.c-fbubble--gone') && !/deleted/.test(txt('r3')) && /^Download /.test(q('r3', '.c-mbubble[data-file="offer"]').getAttribute('aria-label'));
     /* the italic grey ground: the gone line's own rule (built CSS) */
     r.italicCss = [...s.d.styleSheets].some((sh) => [...(sh.cssRules || [])].some((x) => x.selectorText === '.c-fbubble__gone' && x.style.getPropertyValue('font-style') === 'italic'));
     /* a click on either sends nothing — no openfile, no viewer */

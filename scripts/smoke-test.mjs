@@ -38122,12 +38122,13 @@ console.log('★★ #1001–#1010 — the premium polish round');
   {
     const mb = stripCssComments(rdP('src/styles/components/message-bubble.css'));
     const rows = [];
+    const onWash = (ink, g) => cr(ink, '#' + [1, 3, 5].map((k) => Math.round(parseInt(ink.slice(k, k + 2), 16) * 0.12 + parseInt(g.slice(k, k + 2), 16) * 0.88).toString(16).padStart(2, '0')).join(''));
     for (let i = 0; i < 12; i++) {
       const lm = new RegExp('^\\.c-bubble__sender\\[data-idhue="' + i + '"\\], \\.c-bubble__reply\\[data-idhue="' + i + '"\\] \\{ --sender-label-l: (\\d+)%; --reply-label-l: (\\d+)%; \\}', 'm').exec(mb);
       const dm = new RegExp('^\\[data-theme="dark"\\] \\.c-bubble__sender\\[data-idhue="' + i + '"\\], \\[data-theme="dark"\\] \\.c-bubble__reply\\[data-idhue="' + i + '"\\] \\{ --sender-label-l: (\\d+)%; --reply-label-l: (\\d+)%; \\}', 'm').exec(mb);
       if (!lm || !dm) { rows.push({ i, missing: true }); continue; }
       const h = S.IDENTITY_HUES[i];
-      rows.push({ i, name: cr(hsl2hex(h, 62, +lm[1]), '#ffffff'), quote: cr(hsl2hex(h, 62, +lm[2]), '#edf0f2'), dname: cr(hsl2hex(h, 70, +dm[1]), '#1e2023'), dquote: cr(hsl2hex(h, 70, +dm[2]), '#2c2e31') });
+      rows.push({ i, name: cr(hsl2hex(h, 62, +lm[1]), '#ffffff'), quote: onWash(hsl2hex(h, 62, +lm[2]), '#ffffff'), dname: cr(hsl2hex(h, 70, +dm[1]), '#1e2023'), dquote: onWash(hsl2hex(h, 70, +dm[2]), '#1e2023') });   // ★ re-based by bub1: the quote stands on a 12 % wash of its own colour (was a neutral step)
     }
     const low = rows.filter((r) => r.missing || [r.name, r.quote, r.dname, r.dquote].some((c) => !(c >= 4.5)));
     ok(rows.length === 12 && low.length === 0
@@ -38194,9 +38195,9 @@ console.log('★★ #1001–#1010 — the premium polish round');
       '★ #1006: the card itself is NOT a tap target — only the button calls');
     const tb = stripCssComments(rdP('src/styles/components/typed-bubbles.css'));
     ok(/\.c-bubble-row\[data-call-outcome="missed"\] \.c-tcard__title \{ color: var\(--text-error\); \}/.test(tb)
-       && /\.c-bubble-row\[data-call-outcome="declined"\] \.c-tcard__medallion,\s*\.c-bubble-row\[data-call-outcome="noanswer"\] \.c-tcard__medallion \{[^}]*background: var\(--surface-neutral-03\);/.test(tb)
+       && [out, inc, miss, noans, decl].map((r) => r.querySelector('.c-marked__dot').dataset.tone || '').join() === ',in,bad,,'   /* ★ re-based by bub1: the state is the small circle on the face */
        && !/data-call-outcome="(declined|noanswer)"\][^{]*\{[^}]*error/.test(tb),
-      '★ #1006: missed is the ONLY red state — declined and no-answer take the neutral grey medallion');
+      '★ #1006: missed is the ONLY red state — an answered call that came in is green, declined and no-answer keep the neutral circle');
   }
 
   /* —— #1004 (D-03): a pending amount is not a warning —— */
@@ -38326,10 +38327,9 @@ console.log('★★ #1001–#1010 — the premium polish round');
       '★ #1013 (r2 n3): an unseen line still detached 5s after its watch is UNOBSERVED (no permanent observer ref for a row nobody appended); the fresh one is not');
     holder.remove();
     const tb = stripCssComments(rdP('src/styles/components/typed-bubbles.css'));
-    const cbRules = [...tb.matchAll(/\.c-tcard__call-back[^{]*\{[^}]*\}/g)].map((m) => m[0]);
-    ok(/\.c-bubble-row\[data-direction="sent"\]\[data-call-outcome="noanswer"\] \.c-tcard__medallion \{ background: var\(--surface-neutral-04\); \}/.test(tb)
-       && cbRules.length > 0 && !cbRules.some((r) => /tonal-(hover|pressed)/.test(r)),
-      '★ #1012 (r1 m5/m6): the sent-side unanswered disc is one step deeper (neutral-03 was 1.04:1 on the #1003 tint), and the call-back disc never takes the SOLID dark tonal-hover/-pressed');
+    const cbRules = [...mb.matchAll(/[^{}]*\.c-round[^{]*\{[^}]*\}/g)].map((m) => m[0]);
+    ok(!/\.c-round[^{]*\{[^}]*(?:background|color):|c-tcard__call-back/.test(tb) && cbRules.length > 5 && !cbRules.some((r) => /tonal-(hover|pressed)/.test(r)),
+      '★ #1012 (r1 m6; re-based by bub1): the round button (call back and all others) has its rules in one sheet and never takes the SOLID dark tonal-hover/-pressed');
     const sc = stripCssComments(rdP('src/styles/components/settings-shell.css'));
     ok(!/\.c-settings__addr-btn/.test(sc) && !/copyFailedOpenQr/.test(stripCode(rdP('src/components/settings-shell.js'))),
       '★ fixb1 item 5 (was #1012 r1 m7/m8): the header Copy / QR buttons, their 44px hit-area rule and the QR-pointing failure text left with the header (pins-fixb1/e-header)');
@@ -38348,10 +38348,10 @@ console.log('★★ #1001–#1010 — the premium polish round');
       for (const status of ['actionable', 'pending', 'processing', 'failed', 'completed', 'declined', 'canceled']) {
         const r = S.createPaymentBubble({ role, status, amount: '5', timestamp: Date.now(), strings: {}, ...all });
         const el = r.querySelector('.c-tcard');
-        /* ★ re-based by S20 Q (#1440 J1): ONE stacked layout for every payment (the pill + header card retired); the
+        /* ★ re-based by S20 Q (#1440 J1) and by bub1: ONE row for every payment; the
            product rule below — which states ACT — is unchanged and now reads "has buttons" directly */
         const compact = !r.querySelectorAll('.c-button').length;
-        if (el.dataset.layout !== 'stack') mism.push(role + '/' + status + ' not the stacked bubble');
+        if (el.querySelectorAll(':scope > .c-tcard__row > .c-marked + .c-tcard__col').length !== 1) mism.push(role + '/' + status + ' not the one row');
         /* the equivalence alone cannot see a predicate that NARROWS (a pill that hides the
            Retry is consistent with itself), so the contract of which states ACT is pinned too —
            it is the product rule, not an implementation detail: the user can pay, decline,
@@ -38359,19 +38359,22 @@ console.log('★★ #1001–#1010 — the premium polish round');
         const mustAct = (role === 'request-in' && ['actionable', 'processing', 'failed'].includes(status))
           || (role === 'request-out' && status === 'pending') || (role === 'sent' && status === 'failed');
         if (mustAct !== !compact) mism.push(role + '/' + status + (mustAct ? ' lost its actions' : ' gained a full card'));
-        if (['pending', 'completed', 'failed', 'declined', 'canceled'].includes(status) !== !!r.querySelector('.c-tcard__badge .c-badge[data-weight="tonal"]')) mism.push(role + '/' + status + ' badge mismatch');   // ★ S20 J1: today's tonal badge on every settled / pending state
+        /* bub1: every settled / pending state is said ONE time: by the label itself, by the word after it, or (completed) by the named tick */
+        const word = { pending: 'Pending', completed: 'Completed', failed: 'Failed', declined: 'Declined', canceled: 'Canceled' }[status], tick = r.querySelector('.c-tcard__tick[role="img"]');
+        const said = [r.querySelector('.c-tcard__label').textContent, tick ? tick.getAttribute('aria-label') : ''].join(' ').toLowerCase().split((word || '-').toLowerCase()).length - 1;
+        if (word ? said !== 1 : !!tick || !!r.querySelector('.c-tcard__state')) mism.push(role + '/' + status + ' says its state ' + said + ' times');
       }
     }
-    const appMism = [];
+    const appMism = [], el = (r) => r.querySelector('.c-tcard');
     for (const state of ['invite', 'invited', 'missing', 'declined', 'canceled', 'in-session', 'ended']) {
       const r = S.createAppBubble({ name: 'Chess', state, timestamp: Date.now(), strings: {}, onJoin: h, onDecline: h, onCancel: h, onGet: h, onResume: h, onEnd: h });
-      const compact = r.querySelector('.c-tcard').dataset.layout === 'compact';
-      const buttons = r.querySelectorAll('.c-button').length;
+      const compact = !el(r).hasAttribute('data-acts') && !r.querySelector('button.c-round');   // bub1: one action = the round button in the row
+      const buttons = r.querySelectorAll('.c-button, button.c-round').length;
       if (compact === (buttons > 0)) appMism.push(state + (compact ? ' compact+' + buttons : ' full, no button'));
       if (['invite', 'invited', 'missing', 'in-session'].includes(state) === compact) appMism.push(state + (compact ? ' lost its actions' : ' gained a full card'));
     }
     ok(mism.length === 0 && appMism.length === 0,
-      '★★ #996 (re-based S20 J1 #1440): every payment role × status is the stacked bubble and ACTS exactly where the product rule says (Pay · Decline · Retry · Cancel request), with today\'s tonal badge on every pending / settled state; app cards: COMPACT ⇔ NO ACTION BUTTON. Mismatches: '
+      '★★ #996 (re-based S20 J1 #1440): every payment role × status is the one row (bub1) and ACTS exactly where the product rule says (Pay · Decline · Retry · Cancel request), and every pending / settled state is said one time; app cards: no button ⇔ NO ACTION. Mismatches: '
       + JSON.stringify(mism.concat(appMism)));
 
     /* the pill's Details: ONE stretched button when there is somewhere to go, a labelled group
@@ -38391,8 +38394,8 @@ console.log('★★ #1001–#1010 — the premium polish round');
     const live = S.createPaymentBubble({ role: 'sent', status: 'completed', amount: '1', celebrate: true, timestamp: Date.now(), strings: {} });
     const hist = S.createPaymentBubble({ role: 'sent', status: 'completed', amount: '1', timestamp: Date.now(), strings: {} });
     const pend = S.createPaymentBubble({ role: 'sent', status: 'pending', amount: '1', celebrate: true, timestamp: Date.now(), strings: {} });
-    /* ★ re-based by S20 Q (#1440 J1): the check is the Completed badge's (today's tonal badge; the live draw = a wipe of its glyph) */
-    const ok1009 = (r) => !!r.querySelector('.c-tcard__badge .c-badge[data-type="success"] svg');
+    /* ★ re-based by bub1: the check is the small tick at the end of the last line (the live draw = a wipe of its glyph) */
+    const ok1009 = (r) => !!r.querySelector('.c-tcard__sub > .c-tcard__tick svg');
     ok(live.querySelector('.c-tcard').hasAttribute('data-live-complete') && ok1009(live)
        && !hist.querySelector('.c-tcard').hasAttribute('data-live-complete') && ok1009(hist)
        && !pend.querySelector('.c-tcard').hasAttribute('data-live-complete') && !ok1009(pend),
@@ -38401,7 +38404,7 @@ console.log('★★ #1001–#1010 — the premium polish round');
     const reqOut = S.createPaymentBubble({ role: 'request-out', flow: 'in', status: 'pending', amount: '7', timestamp: Date.now(), strings: {}, onCancel: () => {} });
     d.body.append(reqOut);
     const swapped = S.setPaymentStatus(reqOut, { status: 'completed' });
-    const med = swapped.querySelector('.c-tcard__medallion');
+    const med = swapped.querySelector('.c-marked__dot');
     const mk = W.SpixiIcons && W.SpixiIcons.icon;
     const same = (name) => !!med && !!mk && med.querySelector('svg').innerHTML === mk(name).innerHTML;
     ok(!!reqOut.querySelector('.c-button') && !swapped.querySelector('.c-button')   /* ★ re-based by S20 Q (#1440 J1): one layout — the swap drops the button (was full → pill) */
@@ -38502,50 +38505,41 @@ console.log('★★ #1001–#1010 — the premium polish round');
     ok(!!mono && mono.classList.contains('c-tcard__app-icon--mono') && mono.classList.contains('c-idhue')
        && mono.dataset.hue === String(S.identityIndex('chess club')) && mono.textContent === 'C' && !mono.querySelector('svg')
        && /\.c-tcard__actions \.c-button\[data-width="full"\] \{ width: auto; flex: 1 1 0; min-width: max-content; \}/.test(tb)
-       && /\.c-tcard:not\(\[data-layout\]\) \{ min-width: min\(var\(--bubble-max-pct\), 264px\); \}/.test(tb),
+       && /\.c-tcard\[data-acts\] \{ min-width: min\(var\(--bubble-max-pct\), var\(--tcard-stack-min-acts\)\); \}/.test(tb),
       '★★ #1020: an app with no icon is a MONOGRAM on its identity gradient (the avatar treatment, hue from its name) instead of the shared rocket, and a card that acts puts its two buttons SIDE BY SIDE (equal widths, a floor wide enough for both; a long pair still wraps whole)');
     /* #1021 the document tile */
     const kinds = ['a.pdf', 'b.docx', 'c.zip', 'd.JPG', 'e.m4a', 'f.mov', 'g.json', 'h.weird', 'noext'].map((n) => S.fileKind(n));
     const offer = S.createFileBubble({ name: 'Holiday.zip', state: 'offer', timestamp: Date.now(), strings: {}, onAccept() {} });
     const prog = S.createFileBubble({ name: 'Report.pdf', state: 'progress', progress: 45, timestamp: Date.now(), strings: {} });
-    const t0 = offer.querySelector('.c-fbubble__icon'), m0 = offer.querySelector('.c-fbubble__meta');
+    const here = S.createFileBubble({ name: 'Holiday.zip', state: 'complete', size: 2048, timestamp: Date.now(), strings: {}, onOpen() {} });
+    const t0 = here.querySelector('.c-fbubble__icon'), m0 = offer.querySelector('.c-fbubble__meta');
     const m1 = prog.querySelector('.c-fbubble__meta');
-    const progBadge = !!prog.querySelector('.c-fbubble__badge');   // read at creation (mutation N9: after the flip it proves nothing)
+    const lead = (x) => x.querySelector('.c-fbubble__lead'), leads = [offer, prog].map((x) => lead(x).className + ':' + lead(x).dataset.tone + ':' + !!x.querySelector('.c-fbubble__icon')).join();   // read at creation (mutation N9: after the flip it proves nothing)
     S.setFileProgress(prog, 70);
     const pct70 = m1.textContent;
     S.setFileProgress(prog, 100);
     ok(kinds.map((k) => k.family).join() === 'pdf,doc,archive,image,audio,video,code,other,other'
        && kinds[3].label === 'JPG' && kinds[8].label === ''
-       && t0.dataset.kind === 'archive' && t0.querySelector('.c-fbubble__ext').textContent === 'ZIP' && !!t0.querySelector('.c-fbubble__badge')
-       && m0.textContent === 'Tap to download' && m0.hasAttribute('data-cta')
-       && !progBadge && !prog.querySelector('.c-fbubble__badge') && pct70 === '70%'
-       && prog.querySelector('.c-fbubble').dataset.state === 'complete' && m1.textContent === '' && !m1.hasAttribute('data-pct')
+       && t0.dataset.kind === 'archive' && t0.querySelector('.c-fbubble__ext').textContent === 'ZIP' && !here.querySelector('.c-round')
+       && leads === 'c-round c-fbubble__lead:fill:false,c-round c-fbubble__lead:tonal:false' && m0.textContent === 'Tap to load' && pct70 === '70% · keep Spixi open'
+       && prog.querySelector('.c-fbubble').dataset.state === 'complete' && m1.textContent === '' && !prog.querySelector('.c-round')
        && prog.querySelector('.c-fbubble__ext').textContent === 'PDF',
-      '★★ #1021: the file card leads with a DOCUMENT TILE (its extension on the family colour — pdf/doc/archive/image/audio/video/code/other), the state rides a corner badge (download on an offer), an offer says "Tap to download", progress shows a live percentage that setFileProgress updates, and the flip to complete keeps the tile and clears the percentage');
+      '★★ #1021: a file that is here leads with a DOCUMENT TILE (its extension on the family colour — pdf/doc/archive/image/audio/video/code/other); one on its way (re-based by bub1) leads with the round button, an offer says "Tap to load", a transfer has a live percentage that setFileProgress updates, and the flip to complete puts the tile there and clears the percentage');
   }
 
   /* —— #1013 (Opus r2 fixes) —— */
   {
     const tb = stripCssComments(rdP('src/styles/components/typed-bubbles.css'));
-    const mainRule = (tb.match(/\n\.c-tcard__main \{[^}]*\}/) || [''])[0];
-    const lineRule = (tb.match(/\n\.c-tcard__line \{[^}]*\}/) || [''])[0];
-    const footRule = (tb.match(/\n\.c-tcard__foot \{[^}]*\}/) || [''])[0];
-    /* the DOM half, executed: the amount and the foot are children of ONE line element */
-    /* ★ re-based by S20 Q (#1440 J1): the payment pill is retired — the settled APP pill is the line's remaining reader */
+    const rule = (x) => (tb.match(new RegExp('\\n\\.c-tcard__' + x + ' \\{[^}]*\\}')) || [''])[0];
+    /* ★ re-based by bub1: the last line of the words (the text + the time) is the one that wraps */
     const pill = S.createAppBubble({ name: 'A very long app name for the line', state: 'declined', timestamp: Date.now(), strings: {} });
-    const ln = pill.querySelector('.c-tcard__line');
-    ok(/grid-template-columns: auto minmax\(0, 1fr\);/.test(mainRule) && !/max-content/.test(mainRule)
-       && /grid-template-areas: "med label" "med line" "med sub";/.test(mainRule)
-       && /display: flex;/.test(lineRule) && /flex-wrap: wrap;/.test(lineRule) && /min-width: 0;/.test(lineRule)
-       && /margin-inline-start: auto;/.test(footRule)
-       && !!ln && ln.children.length === 2 && ln.children[0].classList.contains('c-tcard__app-name') && ln.children[1].classList.contains('c-tcard__foot'),
-      '★★ #1013 (r2 M1): the amount and the foot share ONE wrapping line in a shrinkable track, so on a 320–430px phone the foot drops UNDER the amount instead of running past the card edge (the old minmax(max-content, …) grid measured +2…+79px). Layout is not measurable in jsdom; the render (narrow-*.png, 0px overflow at 320/360/393/430) and the walk row carry the pixels');
-    const medRules = [...tb.matchAll(/\.c-tcard__hit:(hover|active) ~ \.c-tcard__medallion,\s*\.c-tcard__hit:\1 ~ \.c-tcard__top > \.c-tcard__medallion \{[^}]*\}/g)].map((m) => m[0]);   /* ★ re-based by S20 Q (#1440 J1): + the stacked bubble's label-row medallion */
-    /* ★ S20G Q-5 re-base (#1413 ⑥, ruling 3): + the two guarded accent rules (typed-bubbles.css @supports block: the Details
-       hover / press ink = --chat-accent-ink-strong; behaviour: pins-s20g/c-accent) — still INK only, never a background */
-    ok(medRules.length === 4 && medRules.filter((r) => /color: var\(--icon-action-(hover|pressed)\);/.test(r)).length === 2
-       && medRules.filter((r) => /color: var\(--chat-accent-ink-strong\);/.test(r)).length === 2 && medRules.every((r) => !/background/.test(r)),
-      '★ #1013 (r2 m1): the pill medallion under the pointer moves its INK only — the dark tonal-hover/-pressed fill is the solid action blue and the medallion ink fell to 1.95:1 on it (the #1012 m6 call-back rule)');
+    const ln = pill.querySelector('.c-tcard__sub[data-spread]');
+    ok(/min-width: 0;/.test(rule('col')) && /\n\.c-tcard__sub\[data-spread\] \{[^}]*display: flex;[^}]*flex-wrap: wrap;/.test(tb) && /margin-inline-start: auto;/.test(rule('time'))
+       && !!ln && ln.children.length === 2 && ln.children[0].classList.contains('c-tcard__subtext') && ln.children[1].classList.contains('c-tcard__time'),
+      '★★ #1013 (r2 M1): the words of a card stand in a column that can shrink, and its last line wraps: on a 320–430px phone the time drops UNDER the text instead of running past the card edge. Layout is not measurable in jsdom; the render (narrow-*.png, 0px overflow at 320/360/393/430) and the walk row carry the pixels');
+    const pressRules = [...tb.matchAll(/\.c-tcard__hit:(?:hover|active) ~ [^{]*\{[^}]*\}/g)].map((m) => m[0]);
+    ok(pressRules.length === 2 && pressRules.every((r) => /\.c-tcard__label \{ color: var\(--text-neutral-01\); \}/.test(r)),
+      '★ #1013 (r2 m1; re-based by bub1): Details under the pointer moves the label\'s INK only, no ground');
     /* ★ #1013 (r3 MINOR-2): a WALK, not three samples — every sublevel stylesheet, every
        declaration: no bare --surface-card / --surface-screen fill survives (the hub pair or
        nothing), every screen ROOT takes the settings ground, and the section card pins its
@@ -38567,8 +38561,8 @@ console.log('★★ #1001–#1010 — the premium polish round');
       '★ #1013 (r2 m3 → r3 MINOR-1/2): every Account SUBLEVEL takes the hub pair — all three sublevel stylesheets carry NO bare --surface-card/--surface-screen fill (dev log · security tier · backup panels found by r3), every screen root sits on --surface-settings-ground, and the section card pins its input tone. Dark: ground = surface-screen, card = surface-card, unchanged. Bare: ' + JSON.stringify(bare) + ' · wrong input tone: ' + JSON.stringify(inputOnCard) + ' · roots: ' + JSON.stringify(roots.map((r) => r[0] + ' ' + r[2])));
     const cs = stripCssComments(rdP('src/styles/components/chat-select.css'));
     const deadList = (cs.match(/(\[data-selecting\][^{]*)\{ pointer-events: none; \}/) || ['', ''])[1];
-    ok(/\.c-tcard__hit/.test(deadList) && /\.c-tcard__call-back/.test(deadList),
-      '★ #1013 (r2 m4): while SELECTING, the pill\'s Details layer and the call-back disc are dead like every other in-card control — no pressed flash under a selection tap');
+    ok(/\.c-tcard__hit/.test(deadList) && /button\.c-round/.test(deadList),
+      '★ #1013 (r2 m4): while SELECTING, the card\'s Details layer and the round buttons are dead like every other in-card control — no pressed flash under a selection tap');
     const ss = stripCssComments(rdP('src/styles/components/settings-shell.css'));
     ok(!/\.c-settings__addr-btn/.test(ss),
       '★ fixb1 item 5 (was #1013 r2 n4): the spacing rule of the header Copy / QR buttons left with the buttons');
@@ -39117,7 +39111,7 @@ console.log('★★ #1028+ — the overnight finalization');
          && /:root:not\(\[data-theme='dark'\]\)\[data-chat-ground='gradient'\]/.test(tk66)
          /* #46 r1 (C MINOR-1): the notice card gets its edge back on the dark gradient; (C MINOR-3) the failed badge keeps the loud red */
          && !/:root\[data-theme='dark'\](?:\[data-chat-ground='gradient'\]| \[data-chat-ground='gradient'\]) \.c-sysnotice__card/.test(stripCssComments(readFileSync(join(root, 'src/styles/components/system-notice.css'), 'utf8')))   /* ★ #1354: the #1066 DARK hairline RETIRED with the neutral card (the light white-card rule stays) */
-         && /\.c-fbubble\[data-state="failed"\] \.c-fbubble__badge \{ background: var\(--error-600\);/.test(stripCssComments(readFileSync(join(root, 'src/styles/components/typed-bubbles.css'), 'utf8'))),
+         && /\.c-round\[data-tone="error"\] \{ background: var\(--error-600\);/.test(stripCssComments(readFileSync(join(root, 'src/styles/components/message-bubble.css'), 'utf8'))),   /* re-based by bub1: the failed file has the round button */
         '★★ #1066 (Damir, picked B): the DARK brand gradient — blue-violet #151B36 → #11142A → the #0C0E10 midnight ground — on the root (the chat) and on a descendant (the settings preview + dot), with the flat descendant reset so the Solid dot never inherits it; the light rule is untouched');
     }
     const wsc = stripCssComments(readFileSync(join(root, 'src/styles/components/wallet-shell.css'), 'utf8'));
@@ -40375,8 +40369,8 @@ console.log('#1080 — walk #1074–#1078 fix round');
       const ch = stripCode(rd8('src/shells/chat.html'));
       ok(/addCall\(id, text, declined, time, outgoing, missed, durationSecs, declinedLocally, active, declinedRemotely\)/.test(ch)
          && /rejected: !!rec\.declinedRemote/.test(ch)
-         && rulesFor('.c-tcard__medallion').some((r) => /data-call-outcome="rejected"/.test(r.selector)),
-        '★ #1080 F11: the chat shell reads the 10th arg into the card, and the rejected outcome gets the declined medallion tint');
+         && !rj.querySelector('.c-marked__dot').dataset.tone && !both.querySelector('.c-marked__dot').dataset.tone,   /* re-based by bub1: the neutral circle */
+        '★ #1080 F11: the chat shell reads the 10th arg into the card, and the rejected outcome gets the neutral circle of a declined call');
     } finally {
       globalThis.window = hadWin; globalThis.document = hadDoc;
     }
@@ -42445,7 +42439,7 @@ console.log('#1101–#1107 — session 1');
     const alpha = Number((/\.c-fbubble__stamp \.c-status-icon\[data-tone\] \{ opacity: ([\d.]+); \}/.exec(tb) || [])[1]);
     const tickCr = ['light', 'dark'].map((th) => (ink && alpha > 0 ? crO(mixS3(resolveTok(th, ink), resolveTok(th, '--surface-card-sent'), alpha), resolveTok(th, '--surface-card-sent')) : 0));
     const r = {
-      children: /\.c-fbubble__stamp > \*,\s*\.c-fbubble > \.c-fbubble__time,\s*\.c-tcard__time \{ opacity: 0\.7; \}/.test(tb),
+      children: /\.c-fbubble__stamp > \*,\s*\.c-fbubble__foot > \.c-fbubble__time,\s*\.c-fbubble--gone > \.c-fbubble__time,\s*\.c-tcard__time \{ opacity: 0\.7; \}/.test(tb),
       /* (0,3,0): beats the global delivered fade (0,2,0) whatever the stylesheet order */
       tickWeight: alpha === 0.7,
       readFull: /\.c-fbubble__stamp \.c-status-icon\[data-tone="read"\],\s*\.c-fbubble__stamp \.c-status-icon\[data-tone="failed"\] \{ opacity: 1; \}/.test(tb)
@@ -42735,6 +42729,7 @@ for (const mod of ['a-member-sheet', 'b-older-anchor']) await (await import(new 
 await (await import(new URL('./pins-revfix1/a-danger.mjs', import.meta.url))).default({ ok, root, readFileSync, join });   // revfix1: Delete account names the wallet in all 14 languages (five said that it is kept); the English that the translations were read against; the 40 replaced texts do not come back
 await (await import(new URL('./pins-texts1/a-texts.mjs', import.meta.url))).default({ ok, root, readFileSync, join });   // texts1: no danger text of it, id, lt, cn, ja is English; five native error texts in 13 languages; the own word for ban in seven; parameters of the 385 changed texts
 for (const m of ['a-chat', 'b-send', 'c-format', 'd-pages']) await (await import(new URL('./pins-revfix4/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // revfix4: the "connected" notice only in the app's own row; an update for a row that is not there; one payment, one card; a refused text comes back; the limit of the format pass; the payment sheet's address; the name renamed back; the notification of a payment message
+for (const m of ['a-files', 'b-cards', 'c-look', 'd-more']) await (await import(new URL('./pins-bub1/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // bub1: what waits for a tap (file, voice, photo, GIF: no request before the tap); the cards of a payment, a call, an app; the quote and the one round button; the three dots beside a message on the computer
 
 /* #334 — baseline-honest summary. A run whose failures are exactly the KNOWN set prints
  * BASELINE OK + exit 0. Any OTHER failure — or a known one ABSENT (a silent fix: update this

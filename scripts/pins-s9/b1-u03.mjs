@@ -1,9 +1,8 @@
-/* ==== S9 B1 — U-03 (#1247): the sent time and the card's "Failed" badge ≥ 4.5:1 in BOTH themes, on the BUILT chat.html ====
+/* ==== S9 B1 — U-03 (#1247): the sent time and the card's "Failed" word ≥ 4.5:1 in BOTH themes, on the BUILT chat.html ====
  * Computed from the shell's OWN cascade in jsdom: the time element's opacity (getComputedStyle — the winning rule) and the
- * token chain (--text-bubble-sent-meta over --surface-bubble-sent; --text-error over --surface-error-inverse, 12 % toward
- * black on the card — the color-mix in typed-bubbles.css), light, then <html data-theme="dark">. WCAG 2 relative luminance.
- * Deliberate breaks (S9 B1 hand-back): the sent meta 0.92 → 0.7 → sentLight · the card badge rule's color-mix removed
- * (color: var(--text-error) only) → badgeLight
+ * token chain (--text-bubble-sent-meta over --surface-bubble-sent; bub1, re-based: the "Failed" word of a card is text on the card, its winning
+ * colour over the sent card, was a badge), light, then <html data-theme="dark">. WCAG 2 relative luminance.
+ * Deliberate breaks (S9 B1 hand-back): the sent meta 0.92 → 0.7 → sentLight · the state word in --error-400 → badgeLight
  * ★ RE-BASED by S20 Q (#1377 B, Damir's dial option 2 supersedes #1247's 0.92): the sent time is at the --bubble-meta-opacity-sent
  * token = 0.7 — Damir's knowing trade (the incoming #1041 one): measured 3.30:1 light · 4.41:1 dark on the default bubble, so
  * the time's floor here is 3:1 (the tick floor #1377 measured), no longer 4.5:1. The badge keeps 4.5:1.
@@ -33,17 +32,13 @@ export default async function (h) {
     const opRaw = W.getComputedStyle(time).opacity.trim();
     const opVar = /^var\((--[\w-]+)\)$/.exec(opRaw);
     const op = Number(opVar ? resolve(opVar[1]) : opRaw);
-    /* the card badge: its winning colour declaration must be the color-mix toward black at 12 % */
-    const badgeRule = [...d.styleSheets].flatMap((sh) => { try { return [...sh.cssRules]; } catch (e) { return []; } })
-      .filter((ru) => ru.selectorText === '.c-tcard__badge .c-badge[data-weight="tonal"][data-type="error"]');
-    const mixPct = badgeRule.length ? (/color-mix\(in srgb, var\(--text-error\) (\d+)%, #000\)/.exec(badgeRule[badgeRule.length - 1].cssText) || [])[1] : null;
-    const k = mixPct ? Number(mixPct) / 100 : 1;
+    /* bub1: the state word of a card (Failed · Pending) is text on the card */
+    const host = d.getElementById('messages'), words = {};
+    for (const st of ['failed', 'pending']) { const rw = W.Spixi.createPaymentBubble({ role: 'received', flow: 'in', amount: '1', status: st, strings: {} }); host.append(rw); const m = /^var\((--[\w-]+)\)$/.exec(W.getComputedStyle(rw.querySelector('.c-tcard__state')).color.trim()); words[st] = m && m[1]; }
     const measure = () => {
-      const fg = hex(resolve('--text-bubble-sent-meta'));
-      const bg = hex(resolve('--surface-bubble-sent'));
-      const ef = hex(resolve('--text-error'));
-      const eb = hex(resolve('--surface-error-inverse'));
-      return { sent: fg && bg ? ratio(mix(fg, bg, op), bg) : 0, badge: ef && eb ? ratio(ef.map((c) => c * k), eb) : 0 };
+      const fg = hex(resolve('--text-bubble-sent-meta')), bg = hex(resolve('--surface-bubble-sent'));
+      const word = (st) => Math.min(...['--surface-card-sent', '--surface-bubble-received'].map((g) => { const ink = words[st] && hex(resolve(words[st])), card = hex(resolve(g)); return ink && card ? ratio(ink, card) : 0; }));
+      return { sent: fg && bg ? ratio(mix(fg, bg, op), bg) : 0, badge: Math.min(word('failed'), word('pending')) };
     };
     const light = measure();
     d.documentElement.setAttribute('data-theme', 'dark');
@@ -58,5 +53,5 @@ export default async function (h) {
   } catch (e) { r.err = e.message; }
   const { values, ...flags } = r;
   ok(Object.values(flags).every((x) => x === true),
-    '★ S9 B1 U-03 (#1247, re-based S20 Q #1377) on the built chat shell: the sent time sits at the 0.7 sent-meta opacity and still ≥ 3.2:1 light / 4.3:1 dark over the sent bubble, the card\'s "Failed" badge ≥ 4.5:1, in light AND dark (sent L/D · badge L/D = ' + values + ') — ' + JSON.stringify(flags));
+    '★ S9 B1 U-03 (#1247, re-based S20 Q #1377) on the built chat shell: the sent time sits at the 0.7 sent-meta opacity and still ≥ 3.2:1 light / 4.3:1 dark over the sent bubble, the card\'s state word (Failed, Pending) ≥ 4.5:1 on both cards, in light AND dark (sent L/D · badge L/D = ' + values + ') — ' + JSON.stringify(flags));
 }

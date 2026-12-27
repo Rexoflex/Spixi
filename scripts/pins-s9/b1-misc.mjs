@@ -62,8 +62,8 @@ export default async function (h) {
     push('addAppRequest', 'ab02', 'app.two', 'Chess', '', 'addrPeer', 'Ana', '', String(T0 + 110), 'False', 'True', 'True', 'Declined', '');
     await sleep(150);
     const row = K.rowOf(d, 'ab01');
-    const btns = row ? [...row.querySelectorAll('button')].filter((b) => (b.textContent || '').trim()) : [];
-    a.joined = btns.length === 1 && btns[0].textContent.trim() === 'Open again' && /You joined this app/.test(row.textContent);
+    const btns = row ? [...row.querySelectorAll('button')] : [];   // bub1: the one action of a settled card is a round button with a name
+    a.joined = btns.length === 1 && btns[0].getAttribute('aria-label') === 'Open again' && /You joined this app/.test(row.textContent);
     if (btns[0]) btns[0].click();
     await sleep(60);
     a.joinVerb = s.sent.includes('ixian:joinApp:app.one');

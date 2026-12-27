@@ -312,7 +312,7 @@ export default async function (h) {
     r.oldExeText = !voiceOf(d, 'cc10') && /update Spixi to play/.test(rowOf(d, 'cc10').querySelector('.c-bubble__text').textContent);
     r.emptyArgText = !voiceOf(d, 'cc11') && !!rowOf(d, 'cc11').querySelector('.c-bubble__text');
     r.mineVoice = !!voiceOf(d, MID) && timeOf(d, MID) === '0:05' && !!rowOf(d, MID).querySelector('.c-bubble__meta .c-status-icon');
-    r.fileVoice = !!voiceOf(d, FID) && !rowOf(d, FID).querySelector('.c-fbubble, .c-tcard') && timeOf(d, FID) === '' && attr(playBtn(d, FID), 'aria-label') === 'Play voice message';
+    r.fileVoice = !!voiceOf(d, FID) && !rowOf(d, FID).querySelector('.c-fbubble, .c-tcard') && /^(Tap|Click) to load$/.test(timeOf(d, FID)) && /^Play voice message, (Tap|Click) to load$/.test(attr(playBtn(d, FID), 'aria-label'));   // bub1: not on this device yet, the bubble says so
     r.oldFileCard = !voiceOf(d, 'cc12') && !!rowOf(d, 'cc12');
     r.emptyFileCard = !voiceOf(d, 'cc14') && !!rowOf(d, 'cc14');
     /* voiceInfo: 40 bars + the length (the file row learns it here) */
@@ -321,7 +321,7 @@ export default async function (h) {
     const bars = voiceOf(d, FID) ? [...voiceOf(d, FID).querySelectorAll('.c-voice__bar')] : [];
     r.infoBars = bars.length === 40 && !!voiceOf(d, FID) && !voiceOf(d, FID).querySelector('.c-voice__wave').hasAttribute('data-placeholder')
       && bars.every((x, i) => x.style.getPropertyValue('--voice-h') === String((i * 7) % 101));
-    r.infoTime = timeOf(d, FID) === '0:08' && attr(playBtn(d, FID), 'aria-label') === 'Play voice message, 0:08';
+    r.infoTime = /^(Tap|Click) to load$/.test(timeOf(d, FID)) && /^Play voice message, 0:08, (Tap|Click) to load$/.test(attr(playBtn(d, FID), 'aria-label'));
     push('voiceInfo', 'not-hex!', '9000', PEAKS);
     push('voiceInfo', VID, '9000', 'x'.repeat(600));        // oversized peaks: refused whole
     await sleep(30);
@@ -353,7 +353,7 @@ export default async function (h) {
       && attr(playBtn(d, FID), 'aria-label') === 'Pause voice message';
     push('voiceState', FID, 'stopped', '0', '8400');
     await sleep(30);
-    r.stopped = attr(playBtn(d, FID), 'aria-label') === 'Play voice message, 0:08' && timeOf(d, FID) === '0:08' && played(d, FID) === 0;
+    r.stopped = /^Play voice message, 0:08/.test(attr(playBtn(d, FID), 'aria-label')) && played(d, FID) === 0;
     push('voiceState', FID, 'loading', '0', '0');
     await sleep(30);
     const b1 = s.sent.length;
@@ -372,7 +372,7 @@ export default async function (h) {
     r.updateKeepsVoice = !!voiceOf(d, MID) && !/spixi\.voice|AAAA/.test(rowOf(d, MID).textContent);
     r.noErr = noErr(s.errs);
     ok(Object.values(r).every((x) => x === true),
-      '★★ #1208 VOICE ROWS on the built chat shell: addThem arg 17 "12000" → a voice bubble (no text body, C#\'s first line never shown, "0:12", "Play voice message, 0:12", 40 flat placeholder bars); 16 args (old exe) or arg 17 "" → the text row; my addMe arg 17 → a voice bubble with its tick; addFile arg 17 "1" → a voice bubble (no file card, no length yet), without it or with "" the file row; voiceInfo → 40 bars at C#\'s heights + "0:08"; a bad id / oversized peaks are refused; play sends EXACTLY ixian:voiceplay:<id> and paints nothing itself; voiceState playing → "Pause voice message" on the SAME node (focus kept) + "0:03" + 10 played bars, kept across a re-render; paused / stopped → Play + the position / the length; one clip at a time; loading = aria-busy and a tap sends nothing; error → the error state; a junk state is ignored; a 7-arg status push carrying the marker line keeps the row voice and shows none of it — ' + JSON.stringify(r));
+      '★★ #1208 VOICE ROWS on the built chat shell: addThem arg 17 "12000" → a voice bubble (no text body, C#\'s first line never shown, "0:12", "Play voice message, 0:12", 40 flat placeholder bars); 16 args (old exe) or arg 17 "" → the text row; my addMe arg 17 → a voice bubble with its tick; addFile arg 17 "1" → a voice bubble (no file card; bub1: "Tap to load" until it is here), without it or with "" the file row; voiceInfo → 40 bars at C#\'s heights + the length in the name; a bad id / oversized peaks are refused; play sends EXACTLY ixian:voiceplay:<id> and paints nothing itself; voiceState playing → "Pause voice message" on the SAME node (focus kept) + "0:03" + 10 played bars, kept across a re-render; paused / stopped → Play + the position / the length; one clip at a time; loading = aria-busy and a tap sends nothing; error → the error state; a junk state is ignored; a 7-arg status push carrying the marker line keeps the row voice and shows none of it — ' + JSON.stringify(r));
     s.dom.window.close();
   });
 

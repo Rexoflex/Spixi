@@ -9,7 +9,7 @@
  *   · past MOSAIC_MAX a passive "+N" LABEL (a span, aria-hidden, pointer-events none) — the last cell's tile and menu
  *     stay live;
  *   · DESKTOP: the hover Reply of a group row sits BESIDE the album (after the column on a received row, before it on a
- *     sent one; computed position relative — not the absolute --reply-btn-x geometry that put it over the second photo).
+ *     sent one; computed position relative — not the absolute --more-btn-x geometry that put it over the second photo).
  * Deliberate breaks (G-brk): see the S11 G report. */
 import { b1Kit } from '../pins-s9/b1-kit.mjs';
 export default async function (h) {
@@ -114,19 +114,22 @@ export default async function (h) {
       && more.textContent === '+2' && more.getAttribute('aria-hidden') === 'true' && W.getComputedStyle(more).pointerEvents === 'none'
       && !rm.querySelector('button.c-mgrid__more') && lastCell.querySelector('.c-mbubble').tabIndex !== -1;
     o.desktop = d.documentElement.hasAttribute('data-desktop');
-    /* hover → the Reply button BESIDE the album: after the column (received), before it (sent), a flex item (relative) */
+    /* hover → the three dots (bub1; it was Reply) BESIDE the album: after the column (received), before it (sent), a flex item (relative) */
     const hover = (rw) => rw.querySelector('.c-mbubble').dispatchEvent(new W.MouseEvent('pointerover', { bubbles: true }));
     hover(ra);
     await sleep(40);
-    const bA = ra.querySelector(':scope > .c-bubble-row__reply');
+    const bA = ra.querySelector(':scope > .c-bubble-row__more');
     const at = (rw, el) => [...rw.children].indexOf(el);
     o.receivedBeside = !!bA && at(ra, bA) > at(ra, ra.querySelector(':scope > .c-mgrid-col')) && W.getComputedStyle(bA).position === 'relative';
     hover(rm);
     await sleep(40);
-    const bM = rm.querySelector(':scope > .c-bubble-row__reply');
+    const bM = rm.querySelector(':scope > .c-bubble-row__more');
     o.sentBeside = !!bM && bM.nextElementSibling === rm.querySelector(':scope > .c-mgrid-col') && W.getComputedStyle(bM).position === 'relative';
-    /* the group's hover Reply quotes the group (its lead), as the swipe does */
+    /* the Reply of the group's menu quotes the group (its lead), as the swipe does */
     if (bA) bA.click();
+    await sleep(80);
+    const rp = [...d.querySelectorAll('.c-msgmenu .c-msgmenu__item')].find((b) => b.textContent.trim() === 'Reply');
+    if (rp) rp.click();
     await sleep(80);
     o.groupReply = (W.Spixi.getComposerContext(d.querySelector('.c-composer')) || {}).replyId === 'a0';
     o.noErr = K.noErr(s.errs);
@@ -134,5 +137,5 @@ export default async function (h) {
   finally { if (s) { try { s.W.close(); } catch (_) {} s = null; } }
   if (process.env.GDBG) console.log(JSON.stringify(o));
   ok(Object.values(o).length > 6 && Object.values(o).every((x) => x === true),
-    '★ S11 G (#1263 a) an older exe (no size) keeps "Download all (n)"; past MOSAIC_MAX the "+N" is a passive LABEL (span, aria-hidden, pointer-events none; the tile stays live); on the desktop the hover Reply sits BESIDE the album (after it received, before it sent — a flex item, not the measured --reply-btn-x that put it over the photos) and quotes the group — ' + JSON.stringify(o));
+    '★ S11 G (#1263 a) an older exe (no size) keeps "Download all (n)"; past MOSAIC_MAX the "+N" is a passive LABEL (span, aria-hidden, pointer-events none; the tile stays live); on the desktop the three dots sit BESIDE the album (after it received, before it sent — a flex item, not the measured --more-btn-x that put it over the photos) and their Reply quotes the group — ' + JSON.stringify(o));
 }

@@ -1,10 +1,10 @@
 /* ==== SESSION 6b — ★ #1198 REPLY (S6): the shell half of the reply feature, EXECUTED on the BUILT chat.html (jsdom;
  * C# pushes via executeUiCommand; outgoing ixian: commands captured at the Location href setter).
- *   · setCaps gates: no `reply` → no Reply item, no swipe, no hover button · `reply` → Reply on a text row, a file card
+ *   · setCaps gates: no `reply` → no Reply item, no swipe · `reply` → Reply on a text row, a file card
  *     and a payment card (the composer strip, the input focused, ixian:chatreply:<id>:<enc> on send)
  *   · the phone swipe (touch pointer events): 80 px right = the strip · a vertical scroll = nothing · a press from the
  *     left 24 px edge = nothing · a swipe never opens the long-press menu (the timer, nor Android's contextmenu)
- *   · desktop: the hover button (a real <button> "Reply") + its click = the strip · a double-click on the text = the
+ *   · desktop (bub1): the three dots (a real <button> "More options"), made at the first hover or focus of a row, and the Reply of their menu = the strip · a double-click on the text = the
  *     strip and its second mousedown is prevented (no word selection) · a double-click on a link = nothing
  *   · the quote: a LOADED target renders from the row, its tap jumps (scrollIntoView on the target + the pulse) · an
  *     UNLOADED target renders from args 15/16 (name + excerpt, the kind glyph from the leading emoji), its tap sends
@@ -109,7 +109,6 @@ export default async function (h) {
       const { W, d } = s;
       r.rowsRendered = ['aa01', 'aa02', 'aa03', 'aa04', 'aa05'].every((id) => !!rowOf(d, id));
       r.offNoItem = !(await labels(W, d, 'aa01')).includes('Reply');
-      r.offNoButton = !d.querySelector('.c-bubble-row__reply');
       const t = rowOf(d, 'aa01');
       t.dispatchEvent(pev(W, 'pointerdown', { x: 100 })); t.dispatchEvent(pev(W, 'pointermove', { x: 190 })); t.dispatchEvent(pev(W, 'pointerup', { x: 190 }));
       await sleep(30);
@@ -150,7 +149,7 @@ export default async function (h) {
       s.dom.window.close();
     }
     ok(Object.values(r).every((x) => x === true),
-      '★★ #1198 REPLY (menu + gate) on the built chat shell: with no setCaps `reply` the menu has no Reply, no hover button exists, a swipe does nothing and nothing is wired (no touch-action mark, no double-click preventDefault — r1 N-2); ✕ on the strip returns focus to the input (r1 B-8); with `reply` the menu offers Reply on a received text, my own text, a received FILE card and a PAYMENT card — each opens the composer reply strip (the input focused), and a send leaves EXACTLY ixian:chatreply:<id>:<urlenc text> and closes the strip — ' + JSON.stringify(r));
+      '★★ #1198 REPLY (menu + gate) on the built chat shell: with no setCaps `reply` the menu has no Reply, a swipe does nothing and nothing is wired (no touch-action mark, no double-click preventDefault — r1 N-2); ✕ on the strip returns focus to the input (r1 B-8); with `reply` the menu offers Reply on a received text, my own text, a received FILE card and a PAYMENT card — each opens the composer reply strip (the input focused), and a send leaves EXACTLY ixian:chatreply:<id>:<urlenc text> and closes the strip — ' + JSON.stringify(r));
   });
 
   /* ——— 2. the phone swipe (touch pointer events) ——— */
@@ -160,7 +159,8 @@ export default async function (h) {
     const r = {};
     const menus = () => d.querySelectorAll('.c-msgmenu').length;
     const node = () => rowOf(d, 'aa01').querySelector('.c-bubble');
-    r.mobileNoButton = !d.querySelector('.c-bubble-row__reply');
+    rowOf(d, 'aa01').focus();
+    r.mobileNoButton = !d.querySelector('.c-bubble-row__more');
     /* a. 80 px right → the strip; the row followed the finger (≤ 72 px) and springs back; no menu, ever */
     let n = node();
     const m0 = menus();
@@ -319,7 +319,7 @@ export default async function (h) {
     W.matchMedia = mm;
     r.noErr = noErr(s.errs);
     ok(Object.values(r).every((x) => x === true),
-      '★★ #1198 REPLY SWIPE (phone, touch pointer events; r2: a lost pointerup self-heals at the next primary press) on the built chat shell: 80 px right = the reply strip (the row follows to 72 px with the glyph, arms, springs back; the input focused) and NO long-press menu (Android\'s contextmenu over the moved press is void, the timer never fires); a vertical scroll, a press from the left 24 px edge, 40 px, a pointercancel and a MOUSE drag = nothing; a still press still opens the menu; a file card row swipes too (and the click the browser raises after the release opens nothing, a later tap still opens); reduced motion = no follow, the reply alone; no hover button on a phone; r1: a press AT 24 px = nothing (N-3), a second finger stands the swipe down and none starts with two fingers down (B-6), a row REBUILT mid-swipe hands the swipe to its replacement and nothing stays painted (B-9), selection mode opening mid-swipe stands it down (N-1) — ' + JSON.stringify(r));
+      '★★ #1198 REPLY SWIPE (phone, touch pointer events; r2: a lost pointerup self-heals at the next primary press) on the built chat shell: 80 px right = the reply strip (the row follows to 72 px with the glyph, arms, springs back; the input focused) and NO long-press menu (Android\'s contextmenu over the moved press is void, the timer never fires); a vertical scroll, a press from the left 24 px edge, 40 px, a pointercancel and a MOUSE drag = nothing; a still press still opens the menu; a file card row swipes too (and the click the browser raises after the release opens nothing, a later tap still opens); reduced motion = no follow, the reply alone; no three dots on a phone; r1: a press AT 24 px = nothing (N-3), a second finger stands the swipe down and none starts with two fingers down (B-6), a row REBUILT mid-swipe hands the swipe to its replacement and nothing stays painted (B-9), selection mode opening mid-swipe stands it down (N-1) — ' + JSON.stringify(r));
     s.dom.window.close();
   });
 
@@ -328,18 +328,22 @@ export default async function (h) {
     const s = await open({ caps: 'reply,resend', desktop: true });
     const { W, d, push } = s;
     const r = {};
-    const btnOf = (id) => rowOf(d, id) && rowOf(d, id).querySelector(':scope > .c-bubble-row__reply');
+    const btnOf = (id) => rowOf(d, id) && rowOf(d, id).querySelector(':scope > .c-bubble-row__more');
+    const over = (id) => rowOf(d, id).querySelector('.c-bubble, .c-fbubble, .c-tcard, .c-mbubble').dispatchEvent(pev(W, 'pointerover', { kind: 'mouse' }));
+    r.lazy = !d.querySelector('.c-bubble-row__more');   // bub1: none before the first hover or focus (a log of 200 rows builds none)
+    over('aa01');
     const b = btnOf('aa01');
-    r.button = !!b && b.tagName === 'BUTTON' && b.type === 'button' && b.getAttribute('aria-label') === 'Reply to Bob';   // ★ r1 (B-7): names the message
-    r.ownLabel = (btnOf('aa02') || { getAttribute: () => '' }).getAttribute('aria-label') === 'Reply to You';
+    r.button = !!b && b.tagName === 'BUTTON' && b.type === 'button' && b.getAttribute('aria-label') === 'More options' && b.tabIndex === -1;
     /* ★ r2 (MINOR-3) THE LOG IS ONE TAB STOP: the current row (default the NEWEST, aa05) is the only tabbable row, #messages
        itself is not a stop while it holds rows, only the current row's controls (its link, its reply button) are tabbable */
     const msgRows = () => [...d.querySelectorAll('#messages > [data-msgid]')];
     const tabbableRows = () => msgRows().filter((x) => x.tabIndex === 0).map((x) => x.dataset.msgid);
     const lk = rowOf(d, 'aa05').querySelector('.c-bubble__link');
     r.oneStopNewest = d.getElementById('messages').tabIndex === -1 && JSON.stringify(tabbableRows()) === '["aa05"]'
-      && [...d.querySelectorAll('.c-bubble-row__reply')].filter((x) => x.tabIndex === 0).length === 1 && btnOf('aa05').tabIndex === 0
+      && ![...d.querySelectorAll('.c-bubble-row__more')].some((x) => x.tabIndex === 0)
       && lk.tabIndex === 0;
+    rowOf(d, 'aa05').focus();
+    r.focusMakes = !!btnOf('aa05') && btnOf('aa05').tabIndex === 0;   // the next Tab stop of the focused row
     /* focus moves the current row: the old row's controls leave the Tab order, the new row's join it */
     rowOf(d, 'aa02').focus();
     r.roveMoves = JSON.stringify(tabbableRows()) === '["aa02"]' && lk.tabIndex === -1 && btnOf('aa05').tabIndex === -1 && btnOf('aa02').tabIndex === 0;
@@ -375,17 +379,21 @@ export default async function (h) {
     await sleep(60);
     r.selectExitRoves = selOn && !d.getElementById('messages').hasAttribute('data-selecting') && tabbableRows().length === 1;
     input(d).focus();
-    /* ★ r1 (B-1 MAJOR): a FAILED send keeps its Retry circle clickable — no hover button on that row */
+    /* ★ r1 (B-1 MAJOR): a FAILED send keeps its Retry circle clickable. bub1: the row has the three dots too, BEFORE the circle (measured in Chrome) */
     push('addMe', 'aa08', 'addrMe', 'Me', '', 'did not go', String(NOW - 4), 'False', 'False', 'False', 'False', 'True');
     await sleep(120);
-    r.failedNoButton = !!rowOf(d, 'aa08') && !!rowOf(d, 'aa08').querySelector('.c-bubble-retry') && !btnOf('aa08');
-    /* ★ r2 NIT: the row LEAVES failed (a status push) → it restructures: Retry gone, the hover button there */
+    over('aa08');
+    r.failedBoth = !!rowOf(d, 'aa08').querySelector('.c-bubble-retry') && !!btnOf('aa08');
+    /* ★ r2 NIT: the row LEAVES failed (a status push) → it restructures: Retry gone, the three dots there */
     push('updateMessage', 'aa08', 'did not go', 'True', 'True', 'False', 'False', 'False');
     await sleep(120);
-    r.leftFailedGainsButton = !rowOf(d, 'aa08').querySelector('.c-bubble-retry') && !!btnOf('aa08');
-    r.everyKind = ['aa01', 'aa02', 'aa03', 'aa04', 'aa05'].every((id) => !!btnOf(id));
-    b.click();
-    await sleep(30);
+    r.leftFailedKeepsButton = !rowOf(d, 'aa08').querySelector('.c-bubble-retry') && !!btnOf('aa08');
+    r.everyKind = ['aa01', 'aa02', 'aa03', 'aa04', 'aa05'].every((id) => { over(id); return !!btnOf(id); });
+    over('aa01');
+    btnOf('aa01').click();
+    await sleep(60);
+    ([...d.querySelectorAll('.c-msgmenu .c-msgmenu__item')].find((x) => x.textContent.trim() === 'Reply') || { click() {} }).click();
+    await sleep(400);
     r.buttonStrip = !!strip(d) && /hello from Bob/.test(strip(d).textContent);
     r.buttonFocus = d.activeElement === input(d);
     await cancelCtx(d);
@@ -426,7 +434,7 @@ export default async function (h) {
     r.tripleFree = !md4.defaultPrevented;
     r.noErr = noErr(s.errs);
     ok(Object.values(r).every((x) => x === true),
-      '★★ #1198 REPLY on DESKTOP (data-desktop) on the built chat shell: every menuable row carries a real <button aria-label="Reply">, its click = the strip (the input focused); the row under the mouse keeps its hover mark across a live re-render (the #1184 carry: the replacement row is data-hover, one mark, cleared on leave); a double-click on the bubble text = the strip and ONLY its second mousedown is prevented (no word selection); a double-click on a link = nothing; r1: the button is named "Reply to <sender>", is not a Tab stop of its own; r2: the LOG is one Tab stop — the newest row by default, focus / ArrowUp / ArrowDown / Home / End rove it and only the current row\'s controls stay in the Tab order, the ContextMenu key opens the FOCUSED row\'s menu, a rebuild keeps the focused row focused; a FAILED send row has no button (Retry stays clickable, B-1) and gains it when it leaves failed, a triple-click is not prevented (N-4) — ' + JSON.stringify(r));
+      '★★ #1198 REPLY on DESKTOP (data-desktop) on the built chat shell: every menuable row gets a real <button aria-label="More options"> at its first hover or focus (bub1), the Reply of its menu = the strip (the input focused); the row under the mouse keeps its hover mark across a live re-render (the #1184 carry: the replacement row is data-hover, one mark, cleared on leave); a double-click on the bubble text = the strip and ONLY its second mousedown is prevented (no word selection); a double-click on a link = nothing; r1: the button is a Tab stop on the current row only; r2: the LOG is one Tab stop — the newest row by default, focus / ArrowUp / ArrowDown / Home / End rove it and only the current row\'s controls stay in the Tab order, the ContextMenu key opens the FOCUSED row\'s menu, a rebuild keeps the focused row focused; a FAILED send row has the button beside its Retry circle (B-1) and keeps it when it leaves failed, a triple-click is not prevented (N-4) — ' + JSON.stringify(r));
     s.dom.window.close();
   });
 
@@ -504,11 +512,12 @@ export default async function (h) {
     if (typeof s.W.messagesDone === 'function') push('messagesDone');
     push('onChatScreenLoaded');
     await sleep(300);
-    const b = rowOf(d, 'bl01') && rowOf(d, 'bl01').querySelector(':scope > .c-bubble-row__reply');
+    rowOf(d, 'bl01').focus();
+    const b = rowOf(d, 'bl01').querySelector(':scope > .c-bubble-row__more');
     const label = b ? b.getAttribute('aria-label') + ' ' + b.title : '';
     const r = { button: !!b, noAddress: !!b && !label.includes(ADDR) && !label.includes(ADDR.slice(0, 8)), noErr: noErr(s.errs) };
     ok(Object.values(r).every((x) => x === true),
-      '★ #1198 r1 (B-7) in a BLIND room (type 2) the hover button\'s name never carries the sender\'s address (the strip\'s sender rule: "Hidden member" / a nick) — ' + JSON.stringify(r) + ' label=' + label);
+      '★ #1198 r1 (B-7) in a BLIND room (type 2) the name of the three dots never carries the sender\'s address — ' + JSON.stringify(r) + ' label=' + label);
     s.dom.window.close();
   });
 

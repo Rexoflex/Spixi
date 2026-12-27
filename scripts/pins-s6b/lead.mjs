@@ -51,20 +51,20 @@ export default async function (h) {
   ok(Object.values(rSrc).every(Boolean) && Object.values(rBuilt).every(Boolean) && Object.keys(rBuilt).length === 5,
     '★ #1203 r1 (B-2): keyboard focus on a chat-info PHOTO tile is visible — the ring is the tile\'s ::after (absolute, inset 1 px, a 2 px --outline-focus BORDER, z-index above the absolute picture, pointer-events none), the tile\'s own outline off; source AND built — src=' + JSON.stringify(rSrc) + ' built=' + JSON.stringify(rBuilt));
 
-  /* ★ #46 r3 MINOR-2: the desktop reply button shows on KEYBOARD focus only — a rove-focusable row takes focus on a mouse
+  /* ★ #46 r3 MINOR-2: the desktop three dots (bub1; it was the reply button) show on KEYBOARD focus only — a rove-focusable row takes focus on a mouse
      click, and a `:focus-within` reveal kept the button up after the mouse left. CSS-rule pin (source + built chat.html). */
   {
     const reveal = (css) => {
       const flat = stripCssComments(css);
       return {
-        rowVisible: /:root\[data-desktop\] \.c-bubble-row:focus-visible > \.c-bubble-row__reply/.test(flat),
-        btnVisible: /:root\[data-desktop\] \.c-bubble-row:focus-visible > \.c-bubble-row__reply,\s*:root\[data-desktop\] \.c-bubble-row__reply:focus-visible\s*\{\s*opacity:\s*1;\s*pointer-events:\s*auto;/.test(flat),
-        noFocusWithin: !/\.c-bubble-row:focus-within > \.c-bubble-row__reply/.test(flat),
+        rowVisible: /:root\[data-desktop\] \.c-bubble-row:focus-visible > \.c-bubble-row__more/.test(flat),
+        btnVisible: /:root\[data-desktop\] \.c-bubble-row:focus-visible > \.c-bubble-row__more,\s*:root\[data-desktop\] \.c-bubble-row__more:focus-visible\s*\{\s*opacity:\s*1;\s*pointer-events:\s*auto;/.test(flat),
+        noFocusWithin: !/\.c-bubble-row:focus-within > \.c-bubble-row__more/.test(flat),
       };
     };
     const a = reveal(rd('src/styles/components/message-bubble.css'));
     const b = reveal(rd('Spixi/Resources/Raw/html/chat.html'));
     ok(Object.values(a).every(Boolean) && Object.values(b).every(Boolean),
-      '★ #1198 (#46 r3 MINOR-2): the desktop reply button is revealed by keyboard focus only (row :focus-visible or the button\'s own :focus-visible), never by :focus-within (a mouse click focuses the row) — src=' + JSON.stringify(a) + ' built=' + JSON.stringify(b));
+      '★ #1198 (#46 r3 MINOR-2): the desktop three dots (bub1; it was the reply button) are revealed by keyboard focus only (row :focus-visible or the button\'s own :focus-visible), never by :focus-within (a mouse click focuses the row) — src=' + JSON.stringify(a) + ' built=' + JSON.stringify(b));
   }
 }

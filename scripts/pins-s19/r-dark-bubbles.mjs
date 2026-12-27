@@ -6,8 +6,8 @@
  *   · each of the 7 canvases has its OWN received bubble, LIGHTER than every stop of the ground the chat PAINTS (its
  *     --gradient-chat; Mist = its own single stop #07090B, no longer the canvas-base) and ≥ 1.25 : 1 against each (B measured
  *     1.25–1.49; A was ≥ 1.2); the bubble text ≥ 7 : 1, the meta and link inks ≥ 4.5 : 1;
- *   · the reply quote inside it is one step DARKER (1.2 ≤ r < 1.3; B = 1.25 everywhere); the quote text and the 12 identity-hue
- *     quote labels ≥ 4.5;
+ *   · the reply quote inside it is a 12 % wash of the quoted person's own colour (bub1, re-based: it was one darker step, 1.2 ≤ r < 1.3): every hue 1.05 ≤ r < 1.3
+ *     off the bubble, the quote text and the 12 identity-hue quote labels ≥ 4.5 on their own wash;
  *   · the 12 identity-hue sender NAMES (group chats) ≥ 4.5 : 1 on every canvas bubble (and the no-hue fallback);
  *   · the composer pill stays NEUTRAL — ink-750 #1E2023 on every canvas (#46 S19 M1 re-base; was "follows the bubble", #1166);
  *     the played voice-note disc is the in-bubble quote step;
@@ -18,8 +18,7 @@
  *     0.0932 measures 1.005 (Iris) – 1.047 (Aurora), B at the old 0.0832 0.854 (Mist) – 0.90 (Ocean);
  *   · outside a canvas the dark bubble stays ink-750 #1E2023; LIGHT is unchanged (#ffffff on every canvas);
  *   · the settings tiles inherit nothing: under a dark Aurora root a Mist tile and an Iris tile keep their own bubble;
- *   · ★ #46 S19 M3: the file card's progress TRACK — on a RECEIVED card it reads --surface-bubble-received-quote and is
- *     ≥ 1.15 : 1 on its canvas bubble (all 7 dark canvases); on a SENT card (--surface-card-sent) it keeps neutral-04.
+ *   · (#46 S19 M3, the file card's progress TRACK: retired by bub1 — the card has no bar, its ring is the round button's own ink, pins-bub1/c-look)
  * ★ re-based by S20 R (#1403, Damir 19:54): the dark bubbles moved to the S19 B bubble at OKLCH C × 0.85, L + 0.015 and the quotes
  *   were re-derived (values + numbers in tokens.css and pins-s20/r-dark-grounds); this pin holds RELATIONS, not values — every
  *   clause still holds on the S20 values (bubble vs stop 1.35–1.65, quote 1.25–1.26, still darker + more saturated than A).
@@ -29,12 +28,9 @@
  * ★ re-based by photo1b (#1644, Damir's picks): the dark grounds, bubbles, quotes, inks and alphas follow the picked Calmer 1 / 2 step per canvas; dark Mist's ground is back at #0C0E10 with the bubble lifted to bubble : ground 1.35 (#272B2D) and the quote #151819 (1.249); the option-B 'darker ground' reads 'not lighter than A' for Mist; the pattern floor of the six coloured canvases is 0.75 × A (Mist keeps 0.97–1.15).
  * ★ artbuild (ruling 2600) RE-BASE (against #1403): ONE received bubble #262A32 on every dark canvas, so 'canvas' holds that all 7 canvases name the SAME bubble (was 7
  *   different ones) and 'optionB' keeps its ground half and 'the bubble is darker than A's'; the 'more saturated than A' half is retired (the bubble is
- *   a neutral now, by his pick). Every floor (≥ 1.15 off each stop, text ≥ 7, meta + link ≥ 4.5, quote 1.2–1.3, names, voice, track) is unchanged.
+ *   a neutral now, by his pick). Every floor (≥ 1.15 off each stop, text ≥ 7, meta + link ≥ 4.5, quote 1.2–1.3, names, voice) is unchanged.
  * Deliberate breaks (S19 F10 report): the Ocean rule's bubble line deleted (canvas fails: Ocean falls back to #1E2023, darker
- * than its light stop) · hue 0's dark name lightness back to 60 % (names fails) · the dark quote rule back to
- * --surface-neutral-04 (quote fails) · the dark played voice disc back to --neutral-500 (voice fails) · #46 S19 M3: the track
- * rule unscoped again (`[data-theme="dark"] .c-fbubble__track` → the quote token for both directions) → track fails on `sent`;
- * the received-scoped rule deleted → track fails on the canvases where neutral-04 sits under 1.15 : 1.
+ * than its light stop) · hue 0's dark name lightness back to 60 % (names fails) · a dark quote label of one hue 6 % darker (quote fails) · the dark played voice disc back to --neutral-500 (voice fails).
  * Option B breaks (S19 B report): the Aurora ground back to A #072F2B / #0C2354 / #201358 → optionB fails (Aurora stops not
  * darker) · the Mist bubble back to A #292B2D → optionB fails (Mist bubble not darker) · the dark alpha back to 0.0832 →
  * pattern fails on every canvas · the Iris bubble at A's #312F52 on the B ground → optionB fails · the Mist root ground rule's
@@ -86,7 +82,7 @@ export default async function (h) {
   };
   const A_ALPHA = 0.0832;
   const r = {}, table = {};
-  const fail = { canvas: [], quote: [], names: [], optionB: [], pattern: [], pill: [], voice: [], track: [] };
+  const fail = { canvas: [], quote: [], names: [], optionB: [], pattern: [], pill: [], voice: [] };
   try {
     const hues = W.Spixi && W.Spixi.IDENTITY_HUES;
     /* a received row with a sender + a quote, for the per-hue label lightness the shipped CSS gives */
@@ -95,12 +91,8 @@ export default async function (h) {
     const sender = d.createElement('span'); sender.className = 'c-bubble__sender';
     const quote = d.createElement('button'); quote.className = 'c-bubble__reply';
     const who = d.createElement('span'); who.className = 'c-voice__who';
-    const badge = d.createElement('span'); badge.className = 'c-voice__badge'; who.append(badge);
+    const badge = d.createElement('span'); badge.className = 'c-marked__dot'; who.append(badge);
     bub.append(sender, quote, who); row.append(bub); (d.getElementById('messages') || d.body).append(row);
-    /* ★ #46 S19 M3: a received and a sent file card, each with its progress track */
-    const card = (dir) => { const rw = d.createElement('div'); rw.className = 'c-bubble-row'; rw.dataset.direction = dir; const fb = d.createElement('div'); fb.className = 'c-fbubble'; const tr = d.createElement('div'); tr.className = 'c-fbubble__track'; fb.append(tr); rw.append(fb); (d.getElementById('messages') || d.body).append(rw); return tr; };
-    const trackR = card('received'), trackS = card('sent');
-    const bgRaw = (node) => norm(W.getComputedStyle(node).getPropertyValue('background') || W.getComputedStyle(node).getPropertyValue('background-color'));
     el.setAttribute('data-theme', 'dark');
     for (const [g, name] of Object.entries(GROUNDS)) {
       el.setAttribute('data-chat-ground', g);
@@ -109,20 +101,20 @@ export default async function (h) {
       const gs = ground.map(hex);
       const text = hex(resolve('--text-bubble-received')), meta = hex(resolve('--text-bubble-received-meta')), link = hex(resolve('--text-link'));
       const fillOf = (node) => { const bc = norm(resolveOn(node, 'background-color')); if (/^#/.test(bc)) return hex(bc); const v = norm(W.getComputedStyle(node).getPropertyValue('background')); const m = /var\((--[\w-]+)\)/.exec(v); return hex(m ? resolve(m[1]) : v); };
-      const qFill = fillOf(quote);
+      const washed = /^hsla\(var\(--reply-h, 220\), var\(--sender-label-s\), var\(--reply-label-l\), 0\.12\)$/.test(norm(W.getComputedStyle(quote).getPropertyValue('background')));   // bub1: the wash of the quoted person's colour
       const vFill = fillOf(badge);
       const qText = hex(resolve('--text-neutral-02'));
       const t = { bubble: resolve('--surface-bubble-received'), stops: ground, vsStops: [], text: 0, meta: 0, link: 0 };
-      if (!b || !gs.length || gs.some((x) => !x) || !text || !meta || !link || !qFill || !qText) { fail.canvas.push(name + ':unresolved'); table[name] = t; continue; }
+      if (!b || !gs.length || gs.some((x) => !x) || !text || !meta || !link || !washed || !qText) { fail.canvas.push(name + ':unresolved'); table[name] = t; continue; }
       t.vsStops = gs.map((x) => r2(cr(b, x)));
       t.lighter = gs.every((x) => lum(b) > lum(x));
       t.text = r2(cr(text, b)); t.meta = r2(cr(meta, b)); t.link = r2(cr(link, b));
       if (!t.lighter || gs.some((x) => cr(b, x) < 1.15) || t.text < 7 || t.meta < 4.5 || t.link < 4.5) fail.canvas.push(name);   // ★ S20G N-1 re-base: ≥ 1.15 (r1 NIT; was 1.10) (the bubbles moved OKLCH L −0.06 / Mist −0.04 toward the ground; measured 1.16–1.32). Was ≥ 1.25 (S19 option B; A was ≥ 1.2 rounded)
-      t.quote = r2(cr(qFill, b)); t.quoteText = r2(cr(qText, qFill));
-      const qLow = [];
-      for (let i = 0; i < 12; i++) { quote.setAttribute('data-idhue', String(i)); const l = parseFloat(W.getComputedStyle(quote).getPropertyValue('--reply-label-l')); if (!(cr(hsl(hues[i], 70, l), qFill) >= 4.5)) qLow.push(i); }
+      const qLow = [], offs = [], texts = [];
+      for (let i = 0; i < 12; i++) { quote.setAttribute('data-idhue', String(i)); const l = parseFloat(W.getComputedStyle(quote).getPropertyValue('--reply-label-l')), ink = hsl(hues[i], 70, l), wash = over(b, ink, 0.12); offs.push(cr(wash, b)); texts.push(cr(qText, wash)); if (!(cr(ink, wash) >= 4.5)) qLow.push(i); }
+      t.quote = [r2(Math.min(...offs)), r2(Math.max(...offs))]; t.quoteText = r2(Math.min(...texts));
       quote.removeAttribute('data-idhue');
-      if (!(lum(qFill) < lum(b) && cr(qFill, b) >= 1.2 && cr(qFill, b) < 1.3 && t.quoteText >= 4.5 && qLow.length === 0)) fail.quote.push(name + JSON.stringify({ q: t.quote, qLow }));   // ★ S19 option B: 1.2–1.3 (was 1.19–1.3)
+      if (!(t.quote[0] >= 1.05 && t.quote[1] < 1.4 && t.quoteText >= 4.5 && qLow.length === 0)) fail.quote.push(name + JSON.stringify({ q: t.quote, qLow, text: t.quoteText }));
       const nLow = [];
       for (let i = 0; i < 12; i++) { sender.setAttribute('data-idhue', String(i)); const l = parseFloat(W.getComputedStyle(sender).getPropertyValue('--sender-label-l')); const c = cr(hsl(hues[i], 70, l), b); if (!(c >= 4.5)) nLow.push(i + ':' + r2(c)); }
       sender.removeAttribute('data-idhue');
@@ -131,10 +123,6 @@ export default async function (h) {
       if (nLow.length) fail.names.push(name + JSON.stringify(nLow));
       t.pill = resolve('--surface-composer-pill');
       if (t.pill.toUpperCase() !== '#1E2023') fail.pill.push(name + ':' + t.pill);   // ★ #46 S19 M1: neutral, never the canvas bubble
-      const tR = fillOf(trackR);
-      t.track = tR ? r2(cr(tR, b)) : 0;
-      if (!(/var\(--surface-bubble-received-quote\)/.test(bgRaw(trackR)) && tR && t.track >= 1.15)) fail.track.push(name + ':received:' + t.track);
-      if (!(/^var\(--surface-neutral-04\)$/.test(bgRaw(trackS)) && hex(resolveOn(trackS, '--surface-neutral-04')))) fail.track.push(name + ':sent:' + bgRaw(trackS));
       t.voice = vFill ? r2(cr(vFill, b)) : 0;
       if (!(vFill && t.voice >= 1.19 && r2(cr(meta, vFill)) >= 4.5)) fail.voice.push(name + ':' + t.voice);
       /* ★ S19 option B: every stop darker than A's, the bubble darker AND more saturated than A's */
@@ -157,7 +145,6 @@ export default async function (h) {
     r.voice = fail.voice.length === 0;
     r.optionB = fail.optionB.length === 0;
     r.pattern = fail.pattern.length === 0;
-    r.track = fail.track.length === 0;
     /* outside a canvas · light · the tiles */
     el.removeAttribute('data-chat-ground');
     r.outside = resolve('--surface-bubble-received').toUpperCase() === '#1E2023';
@@ -174,13 +161,12 @@ export default async function (h) {
   finally { try { W.close(); } catch (e) { /* */ } }
   const c = (k, m, extra) => ok(r[k] === true, m + ' — ' + JSON.stringify(r[k] === true ? (extra || { [k]: true }) : { [k]: r[k], threw: r.threw, fail, table }));
   c('canvas', '★ S19 F10 (#1371) → option B (re-based): DARK — all 7 canvases have the SAME received bubble #1D2026 (artbatch3; was one per canvas), lighter than every stop of its painted ground (Mist #040607) and ≥ 1.15 : 1 against each (S20G N-1; was ≥ 1.25, ≥ 1.2); text ≥ 7, meta + link ≥ 4.5 (computed)', { table: Object.fromEntries(Object.entries(table).map(([k, t]) => [k, [t.bubble, t.vsStops, t.text]])) });
-  c('quote', '★ S19 F10 → option B: the reply quote is one step DARKER than each canvas bubble (1.2 ≤ r < 1.3; B = 1.25); its text and all 12 identity-hue quote labels ≥ 4.5 : 1', { quote: Object.fromEntries(Object.entries(table).map(([k, t]) => [k, t.quote])) });
+  c('quote', '★ S19 F10 → option B: the reply quote is a wash of the quoted person\'s colour on each canvas bubble (bub1; 1.05–1.4 off it); its text and all 12 identity-hue quote labels ≥ 4.5 : 1 on their own wash', { quote: Object.fromEntries(Object.entries(table).map(([k, t]) => [k, t.quote])) });
   c('names', '★ S19 F10: the 12 identity-hue sender names (and the no-hue fallback) hold ≥ 4.5 : 1 on every dark canvas bubble');
   c('pill', '★ S19 F10 → #46 S19 M1 (re-based): the dark composer pill stays NEUTRAL — ink-750 #1E2023 on all 7 canvases, not the canvas bubble (was "follows the bubble", #1166)');
   c('voice', '★ S19 F10: the played voice-note disc reads on every canvas bubble (≥ 1.19 : 1, the in-bubble quote step) and its glyph (the meta ink) ≥ 4.5 : 1 on it');
   c('optionB', '★ S19 option B (Damir pick, "Dark Bubble Options"; replaces F10\'s Aurora / Dusk / Ocean "tamed" clause): on all 7 dark canvases every ground stop is DARKER than option A\'s, and the received bubble is DARKER than A\'s (the "more saturated" half is retired by artbuild: one neutral bubble)', { C: Object.fromEntries(Object.entries(table).map(([k, t]) => [k, [t.bubbleCWas, t.bubbleC]])) });
   c('pattern', '★ S19 option B: the dark pattern keeps A\'s visibility on the deeper grounds — per canvas the mean ink-over-stop excess contrast at the computed alpha is 0.97–1.15 × A\'s (A\'s stops at 0.0832)', { pattern: Object.fromEntries(Object.entries(table).map(([k, t]) => [k, [t.alpha, t.patternVsA]])) });
-  c('track', '★ #46 S19 M3: the file card track — RECEIVED reads --surface-bubble-received-quote and holds ≥ 1.15 : 1 on its bubble on all 7 dark canvases; SENT keeps --surface-neutral-04 (the sent card is --surface-card-sent, not the received bubble)', { track: Object.fromEntries(Object.entries(table).map(([k, t]) => [k, t.track])) });
   c('outside', '★ S19 F10: outside a canvas the dark received bubble is still ink-750 #1E2023');
   c('lightSame', '★ S19 F10: LIGHT unchanged — #ffffff on every canvas');
   c('tiles', '★ S19 F10: the settings tiles inherit nothing — under a dark Aurora root the Mist and Iris tiles keep their own bubble');

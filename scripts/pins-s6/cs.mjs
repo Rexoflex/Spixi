@@ -123,10 +123,10 @@ export default async function (h) {
     const txt = (id) => { const r = rowOf(id); return r ? r.textContent : ''; };
     const tile = (id) => { const r = rowOf(id); return r ? r.querySelector('.c-mbubble[data-file]') : null; };
     const r = {
-      pausedCard: !!card('pp01') && card('pp01').dataset.state === 'progress' && /Paused · 41%/.test(txt('pp01')) && !/(Tap|Click) to download/.test(txt('pp01')),
-      pausedTile: !!tile('pp02') && tile('pp02').dataset.file === 'progress' && /Paused · 7%/.test(txt('pp02')) && !/(Tap|Click) to download/.test(txt('pp02')),
+      pausedCard: !!card('pp01') && card('pp01').dataset.state === 'progress' && /Paused · 41%/.test(txt('pp01')) && !/(Tap|Click) to load/.test(txt('pp01')),
+      pausedTile: !!tile('pp02') && tile('pp02').dataset.file === 'progress' && /Paused · 7%/.test(txt('pp02')) && !/(Tap|Click) to load/.test(txt('pp02')),
       liveCard: !!card('pp03') && card('pp03').dataset.state === 'progress' && /63%/.test(txt('pp03')) && !/Paused/.test(txt('pp03')),
-      offerUnchanged: !!card('pp04') && card('pp04').dataset.state === 'offer' && /(Tap|Click) to download/.test(txt('pp04')),
+      offerUnchanged: !!card('pp04') && card('pp04').dataset.state === 'offer' && /(Tap|Click) to load/.test(txt('pp04')),
       junkIsOffer: !!card('pp05') && card('pp05').dataset.state === 'offer' && !/<b>/.test(rowOf('pp05') ? rowOf('pp05').innerHTML : '<b>'),
     };
     /* #46 F1-4: the accessible name says Paused too (the card's / tile's explicit aria-label + the progressbar) */

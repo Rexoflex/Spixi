@@ -277,7 +277,7 @@ export default async function (h) {
     load(false, false);
     await sleep(300);
     const st = (id) => { const c = cardOf(d, id); return c ? c.dataset.state : null; };
-    const pct = (id) => { const c = cardOf(d, id); const t = c && c.querySelector('.c-fbubble__track'); return t ? t.getAttribute('aria-valuenow') : null; };
+    const pct = (id) => { const c = cardOf(d, id); const t = c && c.querySelector('.c-fbubble__lead[role="progressbar"]'); return t ? t.getAttribute('aria-valuenow') : null; };
     const cancelOf = (id) => { const r0 = rowOf(d, id); return !!(r0 && r0.querySelector('.c-fbubble__cancel')); };
     const r = {};
     r.before = st('dd01') === 'offer' && st('ee01') === 'progress' && cancelOf('ee01');

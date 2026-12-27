@@ -62,7 +62,7 @@ import { createHash } from 'node:crypto';
 import { agentBack } from '../pins-ag1/undo.mjs';   // takes the agent chat's hooks out (exact texts), so the base hash stays; pins-ag1/a-cs holds them
 import { readdirSync as readDir } from 'node:fs';
 
-const HOME_BASE_SHA = '3b9fca3099a3e643b9a73f7c01b83fca3beea9aa04107dc254cd76b8d11cdd7d';   // SHA-256 of git show 279e4c0b:Spixi/Pages/Home/HomePage.xaml.cs (UTF-8, CRLF to LF)
+const HOME_BASE_SHA = 'ec1f5350ea9f67a5e5c32dcf7db78707567019ad5e9de1062864cf2bcfe24c48';   // SHA-256 of git show 279e4c0b:Spixi/Pages/Home/HomePage.xaml.cs (UTF-8, CRLF to LF)   /* re-based by revfix12 (P172) after `git diff 03c70198`: ten log lines hold a type, the start chat asks for the app lock */
 const HOME_LINES = 7323;
 
 /* the frozen lists of the base (read from the tree of the batch; the batch's added lines carry none that is new) */

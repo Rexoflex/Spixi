@@ -28,6 +28,11 @@ namespace Spixi
                 {
                     return null;
                 }
+                CoreGraphics.CGImageProperties? props = src.GetProperties(0);   // the header first, as makeViewerJpeg: no decode above ~100 MP
+                if (props != null && !SPIXI.PhotoRules.pixelsOk(props.PixelWidth ?? 0, props.PixelHeight ?? 0))
+                {
+                    return null;
+                }
                 // the LONG side is bounded; ×2 keeps the short side ≥ maxPx up to a 2:1 photo, then the crop squares it
                 CGImageThumbnailOptions opts = new CGImageThumbnailOptions
                 {

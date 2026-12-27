@@ -170,7 +170,7 @@ namespace SPIXI
             }
             catch (Exception e)
             {
-                Logging.error("Exception in onSendLog: " + e);
+                Logging.error("Exception in onSendLog: " + e.GetType().Name);
             }
             finally
             {

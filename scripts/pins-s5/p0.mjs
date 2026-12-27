@@ -80,7 +80,7 @@ export default async function (h) {
     const hist = all.flatMap((p) => {
       const t = cs(p); const out = []; let i = -1;
       while ((i = t.indexOf('.deleteHistory()', i + 1)) >= 0) {
-        out.push(p + ':' + /CoreMessageWriter\.arrivals\.forgetAddress\(friend\.walletAddress\.ToString\(\)\);/.test(t.slice(i, i + 600)));
+        out.push(p + ':' + /CoreMessageWriter\.arrivals\.forgetAddress\(friend\.walletAddress\.ToString\(\)\);/.test(t.slice(i, i + 760)));   // re-based (revfix12, P172): 600 → 760, + VoiceClips.forget between the two
       }
       return out;
     });

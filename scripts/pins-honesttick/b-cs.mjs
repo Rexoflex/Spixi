@@ -73,11 +73,11 @@
 import { createHash } from 'node:crypto';
 import { agentBack } from '../pins-ag1/undo.mjs';   // takes the agent chat's hooks out (exact texts), so the base hash stays; pins-ag1/a-cs holds them
 
-const SP_LINES = 1801, SCP_LINES = 10685;
+const SP_LINES = 1801, SCP_LINES = 10670;
 const BASE = {
   /* SHA-256 of norm(stripCode(git show 0152059d:Spixi/Network/StreamProcessor.cs)) — the code, comments stripped, white space collapsed */
-  spCode: 'e00a5f5f7f882961b395df21e00143ce29627a583c1738047b0486cd9bb5d9db',
-  scp: '2f7b86d53a949f86836a9e1a5bb9cb98c26b3d5e1a5a7b5e06b1215aac3445fb',
+  spCode: 'dd2e95cd6185a1425d8f49641db1857dde41560bc64a1f365f890a15da4ade2e',   /* re-based by revfix12 (P172) after `git diff 03c70198`: six log lines hold the type of an exception; was e00a5f5f7f88… */
+  scp: 'ba5254fb982f37b74f4af9468463d82fe7ada913cd033f22afdfd127316011a9',   /* re-based by revfix12 (P172) after `git diff 03c70198`: the seen gate (SingleChatPage.Seen.cs), five log lines; was 2f7b86d53a94… */
   unread: '6d241b2bebbaf55580c070cf0460bf40fa55e57f1373ab4e1a704b24ebf28e5f',
   /* train7 re-base (merge train 7: honesttick, then fixb7): the two files of b6 with this batch's text taken out = the fixb7 files
    * (SHA-256 of `git show origin/work/fixb7:<file>`, a8f41f45); was 7e3372d47de9… and 361e9cfb81ce… (the 0152059d files); rule unchanged */
@@ -216,7 +216,7 @@ export default async function (h) {
   const scpRaw = raw(SCP_F);
   const ADDED = ' || SystemLineRules.isOpenFailNoticeId(message.id)';
   const RR = 'if (PrivacyRules.sendsReadReceipt(SPrivacyPrefs.readReceipts, friend.bot, UnreadRule.isAddedToGroupLineId(message.id)' + ADDED + '))';
-  const urs = body(stripCode(scpRaw), 'private void updateMessageReadStatus(FriendMessage message, int channel)');
+  const urs = body(stripCode(scpRaw), 'private void updateMessageReadStatus(FriendMessage message, int channel, bool wasSeen = false)');
   const b4 = {
     lines: lines(scpRaw) === SCP_LINES,
     once: count(scpRaw, RR) === 1 && count(scpRaw, 'isOpenFailNoticeId') === 1,

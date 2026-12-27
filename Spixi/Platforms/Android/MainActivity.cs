@@ -895,7 +895,7 @@ public class MainActivity : MauiAppCompatActivity
         }
     }
 
-    private void tryNavigateToChat(int elapsedMs)
+    private void tryNavigateToChat(int elapsedMs, int underLock = 0)
     {
         try
         {
@@ -915,14 +915,16 @@ public class MainActivity : MauiAppCompatActivity
              * cheaper than it looks: the retry below re-checks every 100 ms.
              * ⚠ Presentation-only, and it does NOT touch the lock: it reads two existing
              * predicates and decides whether to navigate. The lock is log-only this batch. */
-            if (SpixiContentPage.hasModalOverlay() || SpixiContentPage.isLockStaging())
+            // The lock of a pause is a modal page of its own. While a lock is up the tries go on and do not count (one a second after the first 50): the user can take his time.
+            bool locked = SpixiContentPage.isLockStaging() || (Microsoft.Maui.Controls.Application.Current as App)?.isAppLockActive == true;
+            if (locked || SpixiContentPage.hasModalOverlay())
             {
-                if (elapsedMs < NOTIF_NAV_MAX_MS)
+                if (locked || elapsedMs < NOTIF_NAV_MAX_MS)
                 {
                     MainThread.BeginInvokeOnMainThread(async () =>
                     {
-                        await Task.Delay(NOTIF_NAV_RETRY_MS);
-                        tryNavigateToChat(elapsedMs + NOTIF_NAV_RETRY_MS);
+                        await Task.Delay(underLock < 50 ? NOTIF_NAV_RETRY_MS : 1000);
+                        tryNavigateToChat(locked ? elapsedMs : elapsedMs + NOTIF_NAV_RETRY_MS, locked ? underLock + 1 : 0);
                     });
                 }
                 return;
@@ -954,7 +956,7 @@ public class MainActivity : MauiAppCompatActivity
         catch (Exception e)
         {
             // A failure here must never take down the activity: the backstop still holds.
-            Logging.error("tryNavigateToChat failed: " + e);
+            Logging.error("tryNavigateToChat failed: " + e.GetType().Name);
         }
     }
 

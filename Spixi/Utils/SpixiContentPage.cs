@@ -1341,13 +1341,11 @@ namespace SPIXI
                 {
                     if (gen != privacyShieldGeneration) return;   // stale arm — the live shield is not ours to drop
                     if (privacyShields.Count == 0) return;
+                    if (!App.isInForeground) { armPrivacyShieldSafety(); return; }   // the app is away: OnResume hides the cover or raises it for a lock; this looks again, so a return that did neither (a throw) is still mended
                     // Never while the app counts as locked: the cover stays, the app tries to show the lock again (holdLockCover), and this looks again.
                     if ((Application.Current as App)?.holdLockCover() == true) { armPrivacyShieldSafety(); return; }
-                    /* The OnSleep shield sits there for the whole background, so this
-                     * fires on every ordinary app switch longer than 8 s. Only the
-                     * FOREGROUND case means "the lock never presented" — say so honestly
-                     * rather than logging a false diagnosis on the common path (audit
-                     * MINOR-7: a log line that lies is worse than no log line). */
+                    /* Only a cover raised FOR A LOCK means "the lock never presented"
+                     * (audit MINOR-7: a log line that lies is worse than no log line). */
                     if (privacyShieldForeground)
                     {
                         Logging.warn("Privacy shield safety release — the lock never presented.");
@@ -1631,7 +1629,7 @@ namespace SPIXI
                     }
                     catch (Exception ex)
                     {
-                        Logging.warn("representParkedOverlay onOverlayPresented: " + ex);
+                        Logging.warn("representParkedOverlay onOverlayPresented: " + ex.GetType().Name);
                     }
                     // Mirror the overlay-present refresh (#225 present path): overlays
                     // never get OnAppearing, and this page skipped onLoad entirely.
@@ -1645,7 +1643,7 @@ namespace SPIXI
                     }
                     catch (Exception ex)
                     {
-                        Logging.warn("representParkedOverlay updateScreen: " + ex);
+                        Logging.warn("representParkedOverlay updateScreen: " + ex.GetType().Name);
                     }
                 }
                 catch (Exception ex)
@@ -1654,7 +1652,7 @@ namespace SPIXI
                     // Account tap takes the fresh-construct path instead of wedging.
                     // #46 r1 NIT-1: full teardown convention (stage out of the grid,
                     // content reattached) — a bare Dispose leaked the stage child.
-                    Logging.error("representParkedOverlay failed: " + ex);
+                    Logging.error("representParkedOverlay failed: " + ex.GetType().Name);
                     lock (preloadLock)
                     {
                         overlayStack.RemoveAll(o => o == op);
@@ -4227,7 +4225,7 @@ namespace SPIXI
                 }
                 catch (Exception ex)
                 {
-                    Logging.error("Preload staging failed, falling back to plain push: " + ex);
+                    Logging.error("Preload staging failed, falling back to plain push: " + ex.GetType().Name);
                     lock (preloadLock)
                     {
                         activePreload = null;
@@ -4357,7 +4355,7 @@ namespace SPIXI
                 }
                 catch (Exception ex)
                 {
-                    Logging.error("Modal preload staging failed, falling back to plain modal push: " + ex);
+                    Logging.error("Modal preload staging failed, falling back to plain modal push: " + ex.GetType().Name);
                     lock (preloadLock)
                     {
                         activePreload = null;
@@ -4398,7 +4396,7 @@ namespace SPIXI
                 }
                 catch (Exception ex)
                 {
-                    Logging.error("Exception while modally pushing " + target.GetType().Name + ": " + ex);
+                    Logging.error("Exception while modally pushing " + target.GetType().Name + ": " + ex.GetType().Name);
                     // Reviewer MINOR-5, fail CLOSED: a LOCK that failed to present must
                     // clear the app's active-lock latch, else every later resume skips
                     // locking until restart.
@@ -4787,7 +4785,7 @@ namespace SPIXI
                         }
                         catch (Exception ex)
                         {
-                            Logging.warn("onPreloadPresented failed: " + ex);
+                            Logging.warn("onPreloadPresented failed: " + ex.GetType().Name);
                         }
                         p1Present(op, true);   // ★ P-1 (#1127) — TEMPORARY, retire with the [P1] set
                         try
@@ -4796,7 +4794,7 @@ namespace SPIXI
                         }
                         catch (Exception ex)
                         {
-                            Logging.warn("onOverlayPresented failed: " + ex);
+                            Logging.warn("onOverlayPresented failed: " + ex.GetType().Name);
                         }
 
                         // Same-tag replacement (chat switching): close the previous
@@ -4874,7 +4872,7 @@ namespace SPIXI
                         }
                         catch (Exception ex)
                         {
-                            Logging.warn("Overlay updateScreen failed: " + ex);
+                            Logging.warn("Overlay updateScreen failed: " + ex.GetType().Name);
                         }
                     }
                     else
@@ -4917,7 +4915,7 @@ namespace SPIXI
                 }
                 catch (Exception ex)
                 {
-                    Logging.error("Preload present failed: " + ex);
+                    Logging.error("Preload present failed: " + ex.GetType().Name);
                     // Fail CLOSED (reviewer MINOR-5): see presentPlainModal.
                     if (op.modalMode && op.target is LockPage)
                     {
@@ -6348,7 +6346,7 @@ namespace SPIXI
                 }
                 catch (Exception ex)
                 {
-                    Logging.error("Exception while pushing " + target.GetType().Name + ": " + ex);
+                    Logging.error("Exception while pushing " + target.GetType().Name + ": " + ex.GetType().Name);
                 }
             });
         }
@@ -6518,8 +6516,8 @@ namespace SPIXI
                         localizedFileVersion.TryRemove(html_file_name, out _);
                         bool stalePresent = false;
                         try { stalePresent = File.Exists(localized_file_path); } catch (Exception) { }
-                        Logging.error("generatePage: localization DID NOT WRITE " + localized_file_path
-                            + " — the source " + assets_file_path + " is missing or unwritable. "
+                        Logging.error("generatePage: localization DID NOT WRITE " + html_file_name
+                            + " — the source is missing or unwritable. "
                             + (stalePresent
                                 ? "A ll_ file from a PREVIOUS BUILD is present at that path and would be served STALE; it will not be trusted."
                                 : "No ll_ file exists at that path at all; a URL source would be ERR_FILE_NOT_FOUND.")
@@ -6609,7 +6607,7 @@ namespace SPIXI
             }
             catch (Exception ex)
             {
-                Logging.error("generatePage: the stream fallback for " + html_file_name + " also failed: " + ex);
+                Logging.error("generatePage: the stream fallback for " + html_file_name + " also failed: " + ex.GetType().Name);
             }
             if (stalePresent)
             {
@@ -7397,6 +7395,7 @@ namespace SPIXI
             Dispose(false);
         }
 
+
         /** `force`: tear down even while the page is still on a stack (CallPage's refuse-to-pop branch only). */
         public void Dispose(bool force)
         {
@@ -7413,6 +7412,7 @@ namespace SPIXI
                     disposed = true;
                     pageLoaded = false;
                     messageQueue.Clear();
+                    try { onTornDown(); } catch (Exception ex) { Logging.warn("onTornDown: " + ex.GetType().Name); }
 #if IOS
                     detachKeyboardInsetObserver();   // iOS-29 r2 (#303)
 #endif
@@ -7656,7 +7656,7 @@ namespace SPIXI
             }
             catch (Exception ex)
             {
-                Logging.warn("contactRelationFor: " + ex.Message);
+                Logging.warn("contactRelationFor: " + ex.GetType().Name);
                 return "";
             }
         }

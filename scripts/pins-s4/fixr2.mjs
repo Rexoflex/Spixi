@@ -197,12 +197,12 @@ export default async function (h) {
     const end = voip.slice(voip.indexOf('private static void endVoIPSession()'), voip.indexOf('public static void acceptCall('));
     const iTry = end.search(/try\s*\{\s*if \(currentCallContact != null\)\s*\{\s*bool callAccepted =/);
     const iCount = end.indexOf('currentCallContact.metaData.unreadMessageCount++;');
-    const iCatch = end.indexOf('Logging.error("Exception occured in endVoIPSession (call card): " + e);');
+    const iCatch = end.indexOf('Logging.error("Exception occured in endVoIPSession (call card): " + e.GetType().Name);');
     const iMissed = end.indexOf('_SL("notification-missed-call")');
     const iReset = end.indexOf('currentCallContact = null;');
     const r = {
       /* the call card (endCall · the stores · the count) runs inside a try whose catch closes BEFORE the notification */
-      cardGuarded: iTry > 0 && iCount > iTry && iCatch > iCount && /\}\s*catch \(Exception e\)\s*\{\s*Logging\.error\("Exception occured in endVoIPSession \(call card\): " \+ e\);\s*\}/.test(end),
+      cardGuarded: iTry > 0 && iCount > iTry && iCatch > iCount && /\}\s*catch \(Exception e\)\s*\{\s*Logging\.error\("Exception occured in endVoIPSession \(call card\): " \+ e\.GetType\(\)\.Name\);\s*\}/.test(end),
       notifAfter: iMissed > iCatch && iReset > iMissed,
     };
     ok(Object.values(r).every(Boolean),

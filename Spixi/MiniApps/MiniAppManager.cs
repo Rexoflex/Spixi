@@ -664,7 +664,7 @@ namespace SPIXI.MiniApps
                     {
                         // One directory held open must not skip the rest — the per-item
                         // rule wipeEverything applies to every other step.
-                        Logging.error("Could not remove mini app directory {0}: {1}", path, e);
+                        Logging.error("Could not remove mini app directory: {0}", e.GetType().Name);
                     }
                 }
             }

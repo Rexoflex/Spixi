@@ -88,11 +88,12 @@ export default async function (h) {
     withoutThumbOnlyThumb: WT === '{ SharedItem copy = (SharedItem)MemberwiseClone(); copy.thumb = null; return copy; }',
     oneCaller: filesWith(/\bwithoutThumb\b/).join() === SI_F && count(SI, 'withoutThumb(') === 2,
     scanWriteUnchanged: /if \(remember\)\s*\{\s*lock \(cacheLock\)\s*\{\s*lastScan\[friend\.walletAddress\.ToString\(\)\] = items;\s*\}\s*\}/.test(SI),
-    lastScanKept: filesWith(/\blastScan\b/).join() === SI_F && count(SI, 'lastScan') === 4
-      && !/lastScan\s*\.\s*(Clear|Remove|TryRemove)\s*\(|lastScan\s*=[^=]|lastScan\s*\.\s*Count\b/.test(SI.replace('lastScan = new Dictionary<string, List<SharedItem>>();', '')),
+    lastScanKept: filesWith(/\blastScan\b/).join() === SI_F && count(SI, 'lastScan') === 5   /* re-based (revfix12, P172): + SharedItems.clear(), the wipe of every chat, the only one that empties it */
+      && norm(bodyOf(SI, 'internal static void clear()')) === '{ lock (cacheLock) { lastScan.Clear(); } dropThumbs(); }' && count(SI, 'lastScan.Clear()') === 1
+      && !/lastScan\s*\.\s*(Remove|TryRemove)\s*\(|lastScan\s*=[^=]|lastScan\s*\.\s*Count\b/.test(SI.replace('lastScan = new Dictionary<string, List<SharedItem>>();', '')),
   };
   ok(Object.values(b1).every(Boolean),
-    'memlean b1: SharedItems.remember stores a copy of each item without its thumbnail (withoutThumb = MemberwiseClone + thumb null, called only there), assigned before the one locked write; scan\'s own write is unchanged; lastScan is never cleared, removed from or capped' + F(b1));
+    'memlean b1: SharedItems.remember stores a copy of each item without its thumbnail (withoutThumb = MemberwiseClone + thumb null, called only there), assigned before the one locked write; scan\'s own write is unchanged; lastScan is never removed from or capped, and cleared only by SharedItems.clear() (every chat is gone)' + F(b1));
 
   /* b-off — switch OFF = the old store */
   const bOff = {
@@ -114,8 +115,8 @@ export default async function (h) {
   const lruAt = LRU.indexOf('public sealed class ChatMediaLru<');
   const lruClear = lruAt < 0 ? '' : norm(blockAt(LRU, LRU.indexOf('public void clear()', lruAt) + 'public void clear()'.length));
   const b3 = {
-    shared: norm(bodyOf(SI, 'internal static void dropThumbs()')) === '{ lock (thumbLock) { thumbCache.Clear(); } }'
-      && count(SI, 'thumbCache.Clear()') === 2 && /lock \(thumbLock\)\s*\{\s*if \(thumbCache\.Count >= ThumbCacheMax\)\s*\{\s*thumbCache\.Clear\(\);/.test(SI),
+    shared: norm(bodyOf(SI, 'internal static void dropThumbs()')) === '{ lock (thumbLock) { thumbDrops++; thumbCache.Clear(); } }'   /* re-based (revfix12, P172): a decode that began before the drop puts nothing back */
+      && count(SI, 'thumbCache.Clear()') === 2 && /lock \(thumbLock\)\s*\{\s*if \(drops != thumbDrops\)\s*\{\s*return uri;\s*\}\s*if \(thumbCache\.Count >= ThumbCacheMax\)\s*\{\s*thumbCache\.Clear\(\);/.test(SI),
     chat: norm(bodyOf(TRIM, 'internal static void dropThumbs()')) === '{ chatThumbLru.clear(); mediaThumbOld.clear(); lock (chatThumbLock) { chatThumbCache.Clear(); chatThumbOrder.Clear(); } }'
       && norm(TRIM).startsWith('namespace SPIXI; public partial class SingleChatPage {'),
     lrus: CHAT.includes('private static readonly ChatMediaLru<string, byte[]> chatThumbLru') && MO.includes('private static readonly ChatMediaLru<string, byte[]?> mediaThumbOld')

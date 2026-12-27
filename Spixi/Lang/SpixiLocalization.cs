@@ -355,7 +355,7 @@ namespace SPIXI.Lang
             }
             catch (Exception ex)
             {
-                Logging.error("localizeHtml failed writing " + localized_file_path + " from " + html_file_path + ": " + ex);
+                Logging.error("localizeHtml failed writing " + Path.GetFileName(localized_file_path) + ": " + ex.GetType().Name);
                 /* ★ #46 r2 (pin pass): DELETE the partial file — BUT ONLY THE ONE THIS CALL
                  * TRUNCATED (r2 R2-7). A throw part-way through the copy leaves a TRUNCATED
                  * ll_*.html behind, and the finally below closes it — so it exists.
@@ -388,7 +388,7 @@ namespace SPIXI.Lang
                 }
                 catch (Exception delEx)
                 {
-                    Logging.error("localizeHtml could not remove the partial file " + localized_file_path + ": " + delEx);
+                    Logging.error("localizeHtml could not remove the partial file " + Path.GetFileName(localized_file_path) + ": " + delEx.GetType().Name);
                 }
                 return false;
             }

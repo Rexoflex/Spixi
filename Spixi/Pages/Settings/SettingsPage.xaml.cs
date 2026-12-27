@@ -1027,7 +1027,7 @@ namespace SPIXI
                     foreach (var chat_page in Utils.getChatPages())
                     {
                         try { chat_page.reload(); }
-                        catch (Exception ex) { Logging.warn("language reload (chat page): " + ex.Message); }
+                        catch (Exception ex) { Logging.warn("language reload (chat page): " + ex.GetType().Name); }
                     }
                 }
                 else
@@ -1636,19 +1636,19 @@ namespace SPIXI
                         dropped++;
                         if (stale is SpixiContentPage staleContent)
                         {
-                            try { staleContent.Dispose(); } catch (Exception dex) { Logging.warn("W14: stale page dispose threw (#585): " + dex.Message); }
+                            try { staleContent.Dispose(); } catch (Exception dex) { Logging.warn("W14: stale page dispose threw (#585): " + dex.GetType().Name); }
                         }
                     }
                     catch (Exception rex)
                     {
-                        Logging.error("W14: could not remove a wiped-account page (#585): " + rex);
+                        Logging.error("W14: could not remove a wiped-account page (#585): " + rex.GetType().Name);
                     }
                 }
                 Logging.info("W14: removed {0} wiped-account page(s) from the stack (#585).", dropped);
             }
             catch (Exception ex)
             {
-                Logging.error("W14: could not route to the welcome screen: " + ex);
+                Logging.error("W14: could not route to the welcome screen: " + ex.GetType().Name);
             }
         }
 
@@ -1681,7 +1681,7 @@ namespace SPIXI
                 }
                 catch (Exception ex)
                 {
-                    Logging.error("W14: account wipe threw: " + ex);
+                    Logging.error("W14: account wipe threw: " + ex.GetType().Name);
                 }
                 finally
                 {
@@ -1753,26 +1753,26 @@ namespace SPIXI
             // async EvaluateJavaScriptAsync into THIS page's WebView; queued here it runs
             // while the heavy filesystem work below is still going, long before goToWelcome
             // parks + disposes the page. (Step 6 in the enumeration; order is for safety.)
-            try { Utils.sendUiCommand(this, "wipeLocalState"); } catch (Exception ex) { Logging.error("wipe: local state push threw: " + ex); }
+            try { Utils.sendUiCommand(this, "wipeLocalState"); } catch (Exception ex) { Logging.error("wipe: local state push threw: " + ex.GetType().Name); }
 
             // 1. stop everything that holds files open
-            try { NetworkUtils.isolate(); } catch (Exception ex) { Logging.error("wipe: isolate threw: " + ex); }
-            try { IxianHandler.shutdown(); } catch (Exception ex) { Logging.error("wipe: shutdown threw: " + ex); }
+            try { NetworkUtils.isolate(); } catch (Exception ex) { Logging.error("wipe: isolate threw: " + ex.GetType().Name); }
+            try { IxianHandler.shutdown(); } catch (Exception ex) { Logging.error("wipe: shutdown threw: " + ex.GetType().Name); }
 
             // 2. chain-side caches. Loop r1 MINOR-3: Node.stop() early-returns when the
             // node is not running, so the RocksDB close in step 1 is CONDITIONAL — stop the
             // two storages EXPLICITLY (idempotent) before their directories are deleted.
-            try { PendingTransactions.clear(); } catch (Exception ex) { Logging.error("wipe: pending tx threw: " + ex); }
-            try { Node.storage.stopStorage(); } catch (Exception ex) { Logging.error("wipe: block storage stop threw: " + ex); }
-            try { Node.activityStorage.stopStorage(); } catch (Exception ex) { Logging.error("wipe: activity storage stop threw: " + ex); }
-            try { Node.storage.deleteData(); } catch (Exception ex) { Logging.error("wipe: block storage threw: " + ex); }
-            try { Node.activityStorage.deleteData(); } catch (Exception ex) { Logging.error("wipe: activity storage threw: " + ex); }
-            try { Node.tiv.clearCache(); } catch (Exception ex) { Logging.error("wipe: tiv threw: " + ex); }
+            try { PendingTransactions.clear(); } catch (Exception ex) { Logging.error("wipe: pending tx threw: " + ex.GetType().Name); }
+            try { Node.storage.stopStorage(); } catch (Exception ex) { Logging.error("wipe: block storage stop threw: " + ex.GetType().Name); }
+            try { Node.activityStorage.stopStorage(); } catch (Exception ex) { Logging.error("wipe: activity storage stop threw: " + ex.GetType().Name); }
+            try { Node.storage.deleteData(); } catch (Exception ex) { Logging.error("wipe: block storage threw: " + ex.GetType().Name); }
+            try { Node.activityStorage.deleteData(); } catch (Exception ex) { Logging.error("wipe: activity storage threw: " + ex.GetType().Name); }
+            try { Node.tiv.clearCache(); } catch (Exception ex) { Logging.error("wipe: tiv threw: " + ex.GetType().Name); }
 
             // 3. the account. Loop r1 MINOR-2: EACH call under its own try — a bare
             // Directory.Delete throwing on one open file must not skip the friend list.
-            try { IxianHandler.localStorage.deleteAllAvatars(); } catch (Exception ex) { Logging.error("wipe: avatars threw: " + ex); }
-            try { IxianHandler.localStorage.deleteAccountFile(); } catch (Exception ex) { Logging.error("wipe: account file threw: " + ex); }
+            try { IxianHandler.localStorage.deleteAllAvatars(); } catch (Exception ex) { Logging.error("wipe: avatars threw: " + ex.GetType().Name); }
+            try { IxianHandler.localStorage.deleteAccountFile(); } catch (Exception ex) { Logging.error("wipe: account file threw: " + ex.GetType().Name); }
             /* ★ S15 (#1297): the files the RESTORE writes outside Core's own folders. The S14 walk's half restore came from
              * a root `avatar.jpg` that only a restore ever wrote (legacy path, baseline 0e85a4b8) and that no wipe deleted;
              * the next restore then threw IO_FileExists on it. Gone with the account now, with the restore's scratch
@@ -1802,11 +1802,11 @@ namespace SPIXI
              * MiniAppManager.stop) but nothing ever DELETED the installed apps, so they
              * were not part of "all data". They are now, and the removal sits here with the
              * rest of the account data — after the stop, before the wallet. */
-            try { Node.MiniAppManager.removeAllApps(); } catch (Exception ex) { Logging.error("wipe: mini apps threw: " + ex); }
-            try { CoreStreamProcessor.deletePendingMessages(); } catch (Exception ex) { Logging.error("wipe: pending messages threw: " + ex); }
-            try { FriendList.deleteEntireHistory(); } catch (Exception ex) { Logging.error("wipe: history threw: " + ex); }
-            try { FriendList.deleteAccounts(); } catch (Exception ex) { Logging.error("wipe: accounts threw: " + ex); }
-            try { FriendList.clear(); } catch (Exception ex) { Logging.error("wipe: friend list threw: " + ex); }
+            try { Node.MiniAppManager.removeAllApps(); } catch (Exception ex) { Logging.error("wipe: mini apps threw: " + ex.GetType().Name); }
+            try { CoreStreamProcessor.deletePendingMessages(); } catch (Exception ex) { Logging.error("wipe: pending messages threw: " + ex.GetType().Name); }
+            try { FriendList.deleteEntireHistory(); } catch (Exception ex) { Logging.error("wipe: history threw: " + ex.GetType().Name); }
+            try { FriendList.deleteAccounts(); } catch (Exception ex) { Logging.error("wipe: accounts threw: " + ex.GetType().Name); }
+            try { FriendList.clear(); } catch (Exception ex) { Logging.error("wipe: friend list threw: " + ex.GetType().Name); }
             try { string accRoot = Path.Combine(Config.spixiUserFolder, "Acc"); if (Directory.Exists(accRoot)) { Directory.Delete(accRoot, true); } } catch (Exception ex) { Logging.error("wipe: Acc root threw: " + ex.GetType().Name); }   // ★ S15 (#1297)
 #if IOS
             // #919: the extension's roster copy goes with the account — AFTER FriendList.clear(), so a
@@ -1824,9 +1824,9 @@ namespace SPIXI
                     Logging.error("wipe: deleteWallet returned false");
                 }
             }
-            catch (Exception ex) { Logging.error("wipe: deleteWallet threw: " + ex); }
-            try { IxianHandler.wallets.Clear(); } catch (Exception ex) { Logging.error("wipe: wallet list threw: " + ex); }
-            try { IxianHandler.balances.Clear(); } catch (Exception ex) { Logging.error("wipe: balances threw: " + ex); } WebViewStoreWipe.run();   // after the wallet: the WebView store folder this run does not use
+            catch (Exception ex) { Logging.error("wipe: deleteWallet threw: " + ex.GetType().Name); }
+            try { IxianHandler.wallets.Clear(); } catch (Exception ex) { Logging.error("wipe: wallet list threw: " + ex.GetType().Name); }
+            try { IxianHandler.balances.Clear(); } catch (Exception ex) { Logging.error("wipe: balances threw: " + ex.GetType().Name); } WebViewStoreWipe.run();   // after the wallet: the WebView store folder this run does not use
             /* ★ F5-3 r3 (#553, verdict R-3): the wipe hands the node BACK to the launch
              * flow — reset the started-once marker so App.EnsureNodeRunning stays out
              * of the post-wipe restore exactly as it stays out of a first boot. Without
@@ -1835,7 +1835,7 @@ namespace SPIXI
             Node.startCounter = 0;
 
             // 5. every native preference — a fresh-install state
-            try { Preferences.Default.Clear(); } catch (Exception ex) { Logging.error("wipe: preferences threw: " + ex); }
+            try { Preferences.Default.Clear(); } catch (Exception ex) { Logging.error("wipe: preferences threw: " + ex.GetType().Name); }
             WalletPassStore.clear();   // ★ S16 L8: the secure store is its own container — Clear() above does not reach it (never throws)
             SpixiFlags.leaveDevMode();   // ★ perfb1 #46 r2 R2-1: dev mode is gone with the preferences and this process goes on — the opt-in OFF now, not at the next start (never throws)
             try { SRequestIgnore.clear(); } catch (Exception ex) { Logging.error("wipe: ignore list threw: " + ex.GetType().Name); }   // ★ #978: the in-process copy too
@@ -1845,7 +1845,7 @@ namespace SPIXI
             try { SAppJoins.clearAll(); SVoicePlayed.clearAll(); SPhotoGroups.clearAll(); SLocalOnlyStore.clearAll(); } catch (Exception ex) { Logging.error("wipe: app joins / voice played threw: " + ex.GetType().Name); }   // ★ S9 A3
             try { SContacts.deleteAllSentCopies(); } catch (Exception ex) { Logging.error("wipe: sent copies threw: " + ex.GetType().Name); }   // ★ S9 #46 r1 m-3
             ChatMediaStore.wipe();   // ★ photo1a PO-3 / PO-6: every kept thumbnail and peaks file, of every account (never throws). AFTER step 4: with the wallet list empty a decode still running finds no account and writes nothing
-            try { CoreMessageWriter.arrivals.clear(); } catch (Exception ex) { Logging.error("wipe: arrivals threw: " + ex.GetType().Name); }   // ★ P0 #1155
+            try { CoreMessageWriter.arrivals.clear(); } catch (Exception ex) { Logging.error("wipe: arrivals threw: " + ex.GetType().Name); } forgetChatsInMemory(); forgetCacheCopies();   // ★ P0 #1155 · then SettingsPage.Forget.cs
 
             // (6. the WebView spixi.* wipe ran as step 0 — see above)
         }
@@ -1890,7 +1890,7 @@ namespace SPIXI
             SAppJoins.clearAll(); SVoicePlayed.clearAll(); SPhotoGroups.clearAll();   // ★ S9 A3 (8-APP / 8-FACE) · A1 photo groups
             SContacts.deleteAllSentCopies();   // ★ S9 #46 r1 m-3: my durable Sent copies (no history names them any more)
             ChatMediaStore.wipe();   // ★ photo1a PO-3 / PO-6: and every kept thumbnail and peaks file (never throws)
-            CoreMessageWriter.arrivals.clear();   // ★ P0 #1155: and every kept arrival
+            CoreMessageWriter.arrivals.clear(); forgetChatsInMemory();   // ★ P0 #1155: and every kept arrival · then SettingsPage.Forget.cs
         }
 
         /* ★ Session Safety (S-6, P36): delete-all behind the lock — the `ixian:deletea` shape (LockPage(true) +
@@ -1971,7 +1971,7 @@ namespace SPIXI
             SAppJoins.clearAll(); SVoicePlayed.clearAll(); SPhotoGroups.clearAll();   // ★ S9 A3 (8-APP / 8-FACE) · A1 photo groups
             SContacts.deleteAllSentCopies();   // ★ S9 #46 r1 m-3: my durable Sent copies (no history names them any more)
             ChatMediaStore.wipe();   // ★ photo1a PO-3 / PO-6: every history is gone — so is every kept thumbnail and peaks file (never throws)
-            CoreMessageWriter.arrivals.clear();   // ★ P0 #1155: and every kept arrival
+            CoreMessageWriter.arrivals.clear(); forgetChatsInMemory();   // ★ P0 #1155: and every kept arrival · then SettingsPage.Forget.cs
             /* ★ #46 loop B, MAJOR-1 (the SIXTH removal path) — EVERY conversation on the
              * device is gone, so every conversation's local keys must go, and the user's own
              * unsent DRAFT is first among them. This method pushed nothing, so the shell kept
@@ -2002,7 +2002,7 @@ namespace SPIXI
             // even on an emptied history).
             foreach (var chat_page in Utils.getChatPages())
             {
-                chat_page.loadMessages();
+                chat_page.loadMessages(); chat_page.pushVoiceRecAsItIs();
             }
             displaySpixiAlert(SpixiLocalization._SL("settings-deletedh-title"), SpixiLocalization._SL("settings-deletedh-text"), SpixiLocalization._SL("global-dialog-ok"));
         }

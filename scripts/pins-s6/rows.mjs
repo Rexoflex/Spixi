@@ -312,7 +312,7 @@ export default async function (h) {
     const body = sc.slice(sc.indexOf('private void insertMessage(FriendMessage message, int channel, UiBatch? batch)'));
     const fileBranch = body.slice(body.indexOf('if (message.type == FriendMessageType.fileHeader)'), body.indexOf('if (message.type == FriendMessageType.appSession)'));
     r.noReadInFileBranch = fileBranch.length > 0 && !/updateMessageReadStatus/.test(fileBranch);
-    r.publicLiveKept = /public void insertMessage\(FriendMessage message, int channel\)\s*\{\s*insertMessage\(message, channel, null\);/.test(sc);
+    r.publicLiveKept = /public void insertMessage\(FriendMessage message, int channel\)\s*\{\s*countUnseenArrival\(message\);\s*insertMessage\(message, channel, null\);/.test(sc);   // re-based (revfix12, P172): + the count of a message that comes while the page is hidden
     ok(Object.values(r).every(Boolean),
       '#1190 (#46 r4 M1) C#: the chat-info delete re-push goes through SingleChatPage.refreshFileRow — only for a file row THIS document holds (fileRowsShown: added at the addFile push, cleared by a full load, an id dropped by deleteMessage; another channel / outside the window → nothing), and the row\'s push only (no updateMessageReadStatus; a ThreadStatic flag, the private signature kept) — '
       + JSON.stringify(r));

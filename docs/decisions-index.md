@@ -1283,3 +1283,11 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3095 | The push package stays OneSignal .NET 6.1.9; a newer one only by a new ruling (ruling 3105). |
 | #3096 | The proof for the old package: the worker alone frees the main thread; a see-through screen of the SDK can still cover the app on a dead line (🟡 a question). |
 | #3097 | The review of the second push. |
+
+### Small privacy points (`revfix12`, 2026-12-27, #3121–#3124, L460, packet P172) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3121 | A chat counts as read when it was on the screen, with the app in front and no lock (beside #1166 B2, #619, #225). |
+| #3122 | What goes with a chat, a contact or the account: prepared photos, kept recordings, the lists in memory, two cache folders of Android. |
+| #3123 | Five small ones: log lines, the cover of a paused app, names in native questions, the camera of the iPhone, the size of a picture. |
+| #3124 | The review. |

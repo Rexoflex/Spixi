@@ -23,9 +23,11 @@ namespace IXICore.Streaming {
   public enum FriendType { Normal, Group, Bot }
   // ★ #1148 (3): Core's FriendMessageType, VALUE FOR VALUE (Ixian-Core Streaming/Friends/FriendMessage.cs:20-35) — UnreadRule takes it
   public enum FriendMessageType { standard, requestAdd, requestFunds, sentFunds, fileHeader, voiceCall, voiceCallEnd, appSession, appSessionEnd, kicked, banned, requestAddSent, reaction }
-  public class FriendMessage { public long timestamp; public bool localSender; }
-  public class FriendMetaData { public FriendMessage? lastMessage { get; set; } }
+  public class FriendMessage { public long timestamp; public bool localSender; public byte[] id = Array.Empty<byte>(); public bool read; public FriendMessageType type; }   // revfix12: the read marks of SingleChatPage.Seen.cs
+  public class FriendMetaData { public FriendMessage? lastMessage { get; set; } public int unreadMessageCount { get; set; } }
   public class Friend { public IXICore.Address walletAddress = new IXICore.Address("A"); public long lastSeenTime; public bool online; public bool approved = true; public FriendType type = FriendType.Normal; public FriendMetaData metaData = new FriendMetaData();
+    public long addedTimestamp; public Dictionary<int, List<FriendMessage>> rows = new Dictionary<int, List<FriendMessage>>(); public void saveMetaData() { } public int getUnreadMessageCount() => metaData.unreadMessageCount;
+    public FriendMessage? getMessage(int channel, byte[] id) => rows.TryGetValue(channel, out var l) ? l.Find(x => Convert.ToHexString(x.id) == Convert.ToHexString(id)) : null;   // revfix12
     public List<byte[]> supportedProtocols = new List<byte[]>(); }   // ★ S8 (#1234): Core Friend.cs:222 — PresenceDisplay reads it
 }
 namespace Microsoft.Maui.Storage { public class Preferences { public static Preferences Default = new Preferences(); public Dictionary<string,string> d = new Dictionary<string,string>();

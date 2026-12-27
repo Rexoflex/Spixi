@@ -19,7 +19,7 @@ import { norm, sha, count, failing, body, withoutMac, csTexts, switchFacts } fro
 const MAC_F = 'Spixi/Platforms/MacCatalyst/SFileOperations.cs', DEV_F = 'Spixi/Pages/Dev/DevPage.xaml.cs', STORE_F = 'Spixi/Meta/WalletPassStore.cs';
 const RULES_F = 'Spixi/Utils/S16PassRules.cs', HOME_F = 'Spixi/Pages/Home/HomePage.xaml.cs', SET_F = 'Spixi/Pages/Settings/SettingsPage.xaml.cs';
 /* SHA-256 of the base 1e55b66d, comments stripped, white space folded */
-const BASE_WAIT = 'f0443a2716eccd7c5910006d142e1c3fccded0b9e9df2aba9dbe88c6bef3b7fb', BASE_SENDLOG = '0024dc78a5ac0699d438fb000898f8d622a62431a407288f4ae2a4f74899caea';   // BASE_SENDLOG re-based (pushfreeze, P171): the zip of LogParts instead of the copy of one file, one at a time; the share calls are the base calls
+const BASE_WAIT = 'f0443a2716eccd7c5910006d142e1c3fccded0b9e9df2aba9dbe88c6bef3b7fb', BASE_SENDLOG = 'd7a27a21c707f7ef1f9ea4e6da4f8f851e0676fab4aa5a4a743c2a039bce932c';   // BASE_SENDLOG re-based (pushfreeze, P171): the zip of LogParts instead of the copy of one file, one at a time; the share calls are the base calls   /* re-based by revfix12 (P172) after `git diff 03c70198`: one log line of onSendLog holds a type */
 const ADDR = 'IxianHandler.getWalletStorage().getPrimaryAddress().ToString()';
 const BASE_SHARE = '{ Share.RequestAsync(new ShareTextRequest { Text = ' + ADDR + ', }); }';
 const TEST = 'if (!SPIXI.MacShareFlags.NoItemsHandler) ';

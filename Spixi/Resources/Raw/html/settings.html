@@ -9082,6 +9082,7 @@ button.c-bubble__linkpreview { cursor: pointer; -webkit-tap-highlight-color: tra
     if (bridge.cap('settingsApply')) {
       bridge.send('ixian:apply:' + state.name);
       lastApplyAt = Date.now();   // ★ S14 #46 r1 (MAJ-1): an exit within APPLY_CARRY_MS carries the nick again
+      state.savedName = state.name;   // C# has this name now: a rename back to the first one is a change too
       state.dirtyNick = false; state.dirtyAvatar = false; state.dirtyLock = false;
       if (hubEl && hubEl.showSaved) hubEl.showSaved();
       // let the "Saved" morph play, then the clean hub hides Save again

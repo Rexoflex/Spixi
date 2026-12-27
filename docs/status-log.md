@@ -893,6 +893,9 @@ Built from Damir's rulings #1629, #1630, #1633, #1639 (WALK #1631) and #1614; le
   > - The Mac ships in v0.9.30 (#1464). Merged, Mac walk owed: `macfix2` (share, password store, Scan QR). Tab: after the launch.
   > - Last (`docs/handoff-2026-12-…`): `citools` (50) `21-citools` · `docsb6` (52) `22-docsb6` · `23-toolsgate` (gate cards: first run owed).
   > - The main chat's rows up to 2604 are in `DECISIONS.md`.
+- **2026-12-24 · The danger texts in all 14 languages** (MC `revfix1`; `work/revfix1` on the base @ `94209ed3`; #2876–#2878, L441, no packet; ruling 2857, quoted in the row; no builder). Delete account said "your wallet is kept" in Italian, Indonesian, Lithuanian, Chinese and Japanese; the action deletes the wallet file. The English changed in #545 and five drafts did not (#2876). 588 danger texts were read in 13 languages: 40 wrong ones corrected, 35 listed (#2877). Texts only: no C#, no page logic, no switch.
+  Baselines on the branch: `smoke test CLEAN — 8421 pass` (8415 of the base + 6 new rows, none retired) · CSH not run (no C# changed). Review: `docs/review-brief-revfix1.md`. NEXT SESSION: by Mission Control (`revfix4` starts from this branch).
+  The `CLAUDE.md` "Where we are now" line that this session replaced, word for word:
   > - Train: `work/fixb9`: ONE pull request (#2789), no switch.
 - **2026-12-24 · Agent chats, batch 1** (MC `ag1`; `work/ag1` from `redesign/frontend` @ `94209ed3`; #2901–#2908, L444–L445, packet P161; three builders; rulings 2770, 2856, 2859 to 2861, 2864, 2865, quoted in the prompt and named in the rows). A contact can say that it is an agent; the chat asks one time; a switch in the chat info does the same by hand; an agent chat has soft bubbles, no pattern, the robot head, "Agent · Online", "Offline" and the filter "Agents". Own style file `spixi.agent.css`; the chat links only the art rules that it uses (`chat.html` −12.7 thousand characters). Switch `AgentLook`, default ON.
   Baselines on the branch: `smoke test CLEAN — 8465 pass` (8415 + 50) · CSH `pass=1351 fail=0` (1339 + 12) · app C# code lines 65,971 (+138) · switches 68. Review: `docs/review-brief-ag1.md`. NEXT SESSION: by Mission Control.
@@ -912,3 +915,18 @@ Built from Damir's rulings #1629, #1630, #1633, #1639 (WALK #1631) and #1614; le
   The `CLAUDE.md` lines that this session replaced, word for word:
   > - Walk owed, not merged: `work/ag1` + `work/ag2` (`docs/walk-ag2.md`), `work/revfix1`.
   > - Base: `redesign/frontend` @ `94209ed3` (pull request 55): smoke 8415 · CSH 1339 · app C# code lines 65,833 · switches 67.
+- **2026-12-25 · The text batch** (MC `texts1`; `work/texts1` on `work/revfix1` @ `46c8151b`, the base @ `ba5f58ea` merged in; #2921–#2923, L446, no packet; rulings 2867 and 2873, quoted in the row; no builder). 385 texts in 13 languages: the 35 listed meaning errors, the 31 danger texts that it, id, lt, cn, ja showed in English, the five native error texts, the own word for "ban" in seven languages, the small faults with a ready text (#2921, #2922). `README.md`: how to send a correction. Texts only: no C#, no page logic, no switch, no English text changed.
+  Baselines on the branch: `smoke test CLEAN — 8425 pass` (8421 of `work/revfix1` + 4 new rows, none retired) · CSH not run (no C# changed). Review: `docs/review-brief-texts1.md`. NEXT SESSION: by Mission Control (the next batch of chain B starts from this branch).
+  The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word:
+  > - Merged: `toolsgate` (53), the art train with `fixb9` (54), `firstrow` (55). The new welcome and the format bar: no switch; I-WELCOME and I-FORMAT must pass before the launch (ruling 2754).
+  > - Train: review fixes, chain B starts at `work/revfix1` (#2876).
+  In the line "Base" only the head changed: `94209ed3` (pull request 55) is `ba5f58ea` (pull request 56); the numbers stay.
+- **2026-12-26 · Review fix 4** (MC `revfix4`; `work/revfix4` on `work/texts1` @ `5d73be25`, with `redesign/frontend` @ `e03d3e61` merged in; #3051–#3054, L457, no packet; ruling 2857, quoted in the prompt). Eight findings of the full review, each with a test that failed first: the app's "connected" notice needs its own row · an update for a row that is not on the page draws nothing · of the cards that name one transaction a request stands only for its own payment · a refused text comes back to the field, decided by the ping that C# answers in every build · a limit for the format marks of a long text · no nickname as an address in the payment sheet · the account name renamed back · "New payment message" in 14 languages. C#: one text in `Node.cs`. No new verb, push, storage key or switch.
+  Baselines on the branch: `smoke test CLEAN — 8526 pass` · CSH `pass=1353 fail=0` · app C# code lines 65,991 · switches 69. The merge before the first item: 8499 · CSH 1353. Review: `docs/review-brief-revfix4.md` § 3. Walk: `docs/walk-revfix4.md`, on the train's build.
+  The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word:
+  > - Base: `redesign/frontend` @ `7fca0591` (pull request 57): smoke 8467 · CSH 1351 · app C# code lines 65,973 · switches 68.
+  > - Walk owed, not merged: `work/ag2` (Part 1 of `docs/walk-ag2.md`), `work/revfix1`.
+  > - Train, chain B: `work/revfix1`, `work/texts1` (#2921).
+  > - Base: `redesign/frontend` @ `ba5f58ea` (pull request 56): smoke 8415 · CSH 1339 · app C# code lines 65,833 · switches 67.
+  > - Merged: 53 to 56. The new welcome and the format bar: no switch; I-WELCOME and I-FORMAT must pass before the launch (ruling 2754).
+  In "Apple, owed" and "Last" words went ("status log" is "log", "gate cards" is "cards"); out of "Last" went `23-fixb9`, `23-firstrow` and `24-docsb7`, and `26-revfix4` came in.

@@ -1192,6 +1192,20 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #2849 🟡 | The gate line of the first start with an empty page store stays OPEN: the walk marks stand on Damir's word only. |
 | #2850 | The review. |
 
+### The danger texts in all 14 languages (`revfix1`, 2026-12-24, #2876–#2878, L441, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #2876 🟡 | Delete account names the wallet in it, id, lt, cn, ja too; the English changed in #545 and five drafts did not. 31 danger keys have no draft in the same five languages (listed). |
+| #2877 🟡 | 588 danger texts read per language, 40 wrong ones corrected, 35 listed ("ban" = "block" in es, fr, ja, sr, and in id, lt, sl); `pins-revfix1` d4 goes red when the English of Delete account changes. |
+| #2878 🟡 | The review of `revfix1`. |
+
+### The text batch (`texts1`, 2026-12-25, #2921–#2923, L446, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #2921 🟡 | 385 corrected or new texts in 13 languages, each by one writer and one fresh reader; `pins-texts1`; `README.md` says how to send a correction. |
+| #2922 🟡 | "Ban" has its own word in es, fr, ja, sr, id, lt, sl, never the word for "block". |
+| #2923 🟡 | Open: 40 texts that need `NO_REUSE` in `build-locales.mjs`; fourteen more keys in English in it, id, lt, cn, ja; the review. |
+
 ### Agent chats, batch 1 (`ag1`, 2026-12-24 and 25, #2901–#2911, L444–L445, packet P161) — in force at the merge
 | Row | Text |
 |---|---|
@@ -1219,3 +1233,11 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #2987 🟡 | What is not in the batch; what the list, a quote and the search show. |
 | #2988 ⛔ | The formatting stopped at review round 4 (superseded by #2989). |
 | #2989 🟡 | A line with a web address is read as in a normal chat: its links, marks and code; the frame stays. |
+
+### Review fix 4 (`revfix4`, 2026-12-26, #3051–#3054, L457, no packet) — in force at the merge
+| Row | Text |
+|---|---|
+| #3051 🟡 | The app's notice needs its own row; an update of a row that is not there draws nothing (one exception in an agent chat); one payment, one card: which request may stand for which payment (`txView`). |
+| #3052 🟡 | A sent text is held until the app answers; `ixian:cdping` decides that a send was refused, so it may not be removed; `clearInput` empties nothing. |
+| #3053 🟡 | At most 200 format marks in a text of more than 4,096 characters. |
+| #3054 🟡 | No address for a nickname in the payment sheet; the rename back; "New payment message"; the review. |

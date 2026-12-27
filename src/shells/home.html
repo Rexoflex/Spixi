@@ -2977,7 +2977,9 @@
       // #46 r1 MINOR-2: PEOPLE only — iOS-26 put groups into contactsRoster, and a
       // name-collision join could print a GROUP's address as the copyable payment
       // counterparty (the #255/peopleRoster money fence, same reasoning).
-      if (raw.address && txAddrSpoofed(raw.address)) return tx;   // ★ S20 #46 F1
+      /* ★ S20 #46 F1: no join; and no address row, no Copy: this text is a contact's nickname, not surely an address. That
+         contact's own address is not shown either: the text can also be the true address of someone who is no contact. */
+      if (raw.address && txAddrSpoofed(raw.address)) return Object.assign({}, tx, { address: '' });
       const byAddr = raw.address ? contactsRoster.find((c) => c && !isGroupContact(c) && c.address === raw.address) : null;
       // ★ S20 #46 F1: a nickname joins only when ONE person carries it
       const named = !byAddr && raw.name ? contactsRoster.filter((c) => c && !isGroupContact(c) && c.name === raw.name) : [];

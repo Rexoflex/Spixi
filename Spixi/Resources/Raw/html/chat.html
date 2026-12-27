@@ -7552,7 +7552,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
    * ————————————————————————————————————————————————————————————————————————— */
   const {
     createTopbar, setTopbarSub, createMessageBubble, createDateSeparator,
-    createComposer, clearComposer, setComposerCost, createTypingIndicator, createScrollToLatest,
+    createComposer, setComposerCost, createTypingIndicator, createScrollToLatest,
     setComposerContext, getComposerContext,   // M1 reply-to (#441): the quote strip above the input
     cancelComposerContext,          // ★ 7b (#1219): Back closes the strip through the ✕ path
     setComposerVoice, setComposerRecording, getComposerRecording, releaseComposerRecording,   // ★ #1208 (S7): the mic slot + the recording bar (composer.js)
@@ -7838,6 +7838,31 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
    * addPaymentRequest's 15th argument (`request` | `payment`), so the Q4 title
    * carriers, the translation-collision guard and `isRequestTitle` are gone. */
   const isRequestRec = (r) => !!r && r.prole === 'request';
+  /* ONE PAYMENT, ONE CARD: which of the cards that name one transaction are shown, and which take its status.
+     This device wrote the id into a payment that I made and into a request that I paid (isMine). In my own request, and in a card
+     that says "paid you", the id is the other person's word. So:
+     - my transaction: the request that I paid stands for my payment; a "paid you" card with it is not true and is hidden (when a
+       request card names it, as before); a request of MINE that names it is not answered by it;
+     - else my request stands for a "paid you" card only when the two can be one event: the payment is not older than the request (both
+       times are this device's clock, whole seconds); two requests of mine with one id: all cards stay, and neither takes the status.
+     In doubt a card is shown. */
+  const isMine = (r) => (r.direction === 'sent') !== isRequestRec(r);
+  const cardsOf = (txid) => [...model.values()].filter((r) => r.kind === 'payment' && !!r.txid && r.txid === String(txid));
+  function txView(cards) {
+    const asked = cards.filter(isRequestRec), pays = cards.filter((r) => !isRequestRec(r)), mine = cards.some(isMine);
+    const fits = (req, p) => (isMine(req) ? isMine(p) : !mine && p.ts >= req.ts);
+    const alone = [asked.filter(isMine), asked.filter((r) => !isMine(r))].filter((l) => l.length === 1).map((l) => l[0]);
+    return {
+      hidden: !asked.length ? [] : pays.filter((p) => (mine && !isMine(p)) || alone.some((req) => fits(req, p))),
+      told: cards.filter((r) => !isRequestRec(r) || isMine(r) || (!mine && alone.includes(r) && (!pays.length || pays.some((p) => fits(r, p))))),
+    };
+  }
+  function onePerPayment() {
+    const by = new Map(), hidden = new Set();
+    for (const r of model.values()) if (r.kind === 'payment' && r.txid) { const l = by.get(r.txid); if (l) l.push(r); else by.set(r.txid, [r]); }
+    for (const cards of by.values()) if (cards.length > 1) for (const p of txView(cards).hidden) hidden.add(p.id);
+    return hidden.size ? order.filter((id) => !hidden.has(id)) : order;
+  }
 
   /* ★ C2: the fiat sub-line. C# pushes the raw human-format number (amount × the
    * last known price, "" when unknown) — the SAME shape the wallet tab receives in
@@ -7913,6 +7938,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
      (C#'s `chat-group-added-you-noname`) can no longer turn it into a replyable bubble. Same chip as the
      "connected" line, its own glyph; C#'s sentence is shown whole, as textContent. */
   const GROUP_ADDED_ID = '07';
+  const CONNECTED_ID = '01';   // C#'s own "connected" line, in the older words too: the templates below are read for this id only, so the same words in a message stay a message
   const OPEN_FAIL_ID = /^08[0-9a-f]{16}$/;   // C#'s "could not be opened" notice: the id is the gate, the words are ours
   function tplSubject(t, parts) {
     const [p, sfx] = parts;
@@ -7925,7 +7951,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     const t = String(text || '');
     if (OPEN_FAIL_ID.test(String(id))) return { parts: null, subject: '', glyph: 'lock', words: (window.SL && window.SL.openFailedLine) || 'A message could not be opened.' };
     if (String(id) === GROUP_ADDED_ID) return { parts: null, subject: t, glyph: 'user-plus' };   // ★ S8 (#1231, X2): the id is the whole gate
-    for (const parts of EVENT_TPLS) {
+    if (String(id) === CONNECTED_ID) for (const parts of EVENT_TPLS) {
       const subject = tplSubject(t, parts);
       if (subject !== null) return { parts, subject, glyph: 'heart-handshake' };
     }
@@ -8708,7 +8734,6 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
    * the final updateFile, at a final addFile and per peer; upsertFile never LOWERS a live ring with it. */
   const liveTransfers = new Map();
   const LIVE_TRANSFERS_KEEP = 64;
-  const txIndex = new Map();   // txid → message id (updateTransactionStatus keys by txid)
   const groupNicks = new Map(); // group sender address → resolved nick (updateGroupChatNicks)
   const groupRoster = new Map(); // roster key → { address, name, avatar } from ixian:loadContacts (full participant list)
   /* ★★ #1166 P-04 (#1165 (7)): a sender's avatar ONCE per document — C# pushes setAvatarFor(address, dataUri) once per
@@ -11267,19 +11292,25 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
      says what happened. */
   function editRefused(text) {
     const sl = window.SL || {};
-    const t = String(text || '');
-    const c = composerEl ? getComposerContext(composerEl) : null;
-    const inp = composerEl && composerEl.querySelector('.c-composer__input');
-    if (c && c.kind === 'edit') {
-      c._draft = c._draft && c._draft.trim() ? t + '\n' + c._draft : t;
-    } else if (inp && t) {
-      const v = inp.value;
-      inp.value = v.trim() ? t + '\n' + v : t;
-      inp.dispatchEvent(new Event('input'));
+    const inp = putBack(String(text || ''));
+    if (inp) {
       saveDraft(inp.value);
       try { inp.focus({ preventScroll: true }); } catch (e) { inp.focus(); }
     }
     showToast({ text: sl.editNoLonger || 'This message can no longer be edited. Your text stays in the message field.', host: overlayHost, strings: sl });
+  }
+
+  /* a text goes back above the words that stand there now; returns the field, or null when an open edit took the text */
+  function putBack(t) {
+    const c = composerEl ? getComposerContext(composerEl) : null;
+    const inp = composerEl && composerEl.querySelector('.c-composer__input');
+    if (c && c.kind === 'edit') { c._draft = c._draft && c._draft.trim() ? t + '\n' + c._draft : t; return null; }
+    if (!inp || !t) return null;
+    const v = inp.value, caret = [inp.selectionStart, inp.selectionEnd];
+    inp.value = v.trim() ? t + '\n' + v : t;
+    if (v.trim() && document.activeElement === inp) inp.setSelectionRange(...caret.map((n) => n + t.length + 1));   // the caret stays in the user's own words (WebKit gives the focus to a field whose selection is set)
+    inp.dispatchEvent(new Event('input'));
+    return inp;
   }
 
   /* ★ #1198 — the gestures, per row (re-wired on every render, like the menu). The swipe on every menuable row (touch
@@ -12831,16 +12862,8 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
      * owns its txid (the request card carries the fuller story — who asked,
      * Completed badge, working Details). Titles matched via the locale-proof
      * carriers; unfulfilled requests (txid="") and standalone direct payments
-     * are untouched. The model keeps both recs (updates still land). */
-    const requestTxids = new Set();
-    for (const oid of order) {
-      const r = model.get(oid);
-      if (r && r.kind === 'payment' && r.txid && isRequestRec(r)) requestTxids.add(r.txid);
-    }
-    const ids = !requestTxids.size ? order : order.filter((oid) => {
-      const r = model.get(oid);
-      return !(r && r.kind === 'payment' && r.txid && !isRequestRec(r) && requestTxids.has(r.txid));
-    });
+     * are untouched. The model keeps both recs (updates still land). Which card may stand for which: txView. */
+    const ids = onePerPayment();
     /* ★ S9 (#1244): the photo groups of this window — members past the lead and the caption leave the run */
     const gplan = planPhotoGroups(ids);
     gridCells = new Map();
@@ -13021,15 +13044,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     invalidateMentions();
     if (renderCtxKey() !== renderCtxWas || mentionKey() !== mentionKeyWas) return false;
     /* the full render's plan, over ALL rows (model work only — no DOM): the same dedup, groups and positions */
-    const requestTxids = new Set();
-    for (const oid of order) {
-      const r = model.get(oid);
-      if (r && r.kind === 'payment' && r.txid && isRequestRec(r)) requestTxids.add(r.txid);
-    }
-    const ids = !requestTxids.size ? order : order.filter((oid) => {
-      const r = model.get(oid);
-      return !(r && r.kind === 'payment' && r.txid && !isRequestRec(r) && requestTxids.has(r.txid));
-    });
+    const ids = onePerPayment();
     const gplan = planPhotoGroups(ids);
     const shownIds = gplan.skip.size ? ids.filter((oid) => !gplan.skip.has(oid)) : ids;
     /* the seam: the old shown rows must be EXACTLY the tail of the new plan */
@@ -13880,19 +13895,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       if (extra.fiat !== undefined) rec.fiat = extra.fiat || '';       // C2
       if (extra.insufficient !== undefined) rec.insufficient = !!extra.insufficient;   // C2
       if (extra.pstatus !== undefined) rec.pstatus = extra.pstatus;
-      if (extra.txid !== undefined) {
-        rec.txid = extra.txid || '';
-        // #265 (Opus MINOR-8): a fulfilled request has TWO recs on the same txid (the
-        // request card + the suppressed direct-payment card). The txid must resolve to
-        // the card the user actually SEES — the REQUEST — or updateTransactionStatus
-        // would patch the hidden rec and leave the visible one stale.
-        if (rec.txid) {
-          const owner = txIndex.get(rec.txid);
-          const ownerRec = owner ? model.get(owner) : null;
-          const ownerIsRequest = isRequestRec(ownerRec);
-          if (!ownerIsRequest || isRequestRec(rec)) txIndex.set(rec.txid, id);
-        }
-      }
+      if (extra.txid !== undefined) rec.txid = extra.txid || '';
       if (extra.enableView !== undefined) rec.enableView = extra.enableView;
       if (extra.senderNick !== undefined) rec.senderNick = extra.senderNick || '';
       if (extra.senderAddress !== undefined) rec.senderAddress = extra.senderAddress || '';
@@ -14160,7 +14163,6 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       model.clear();
       rows.clear();
       fileIndex.clear();
-      txIndex.clear();
       // NOTE: do NOT clear myLikes here — a C# re-flush (clearMessages→re-add)
       // must keep my own-reaction state, else the pill reverts to un-selected
       // while the heart+count survive (Damir 2026-07-07). myLikes is (re)loaded
@@ -14314,6 +14316,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       }
       olderInsertArmed = false;
       settleOlder(landed);   // after the paint: the trigger re-checks on the new geometry
+      settleEarly();
       dbg('messagesDone');
     },
 
@@ -14327,6 +14330,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       // which is precisely the sender-persistence case that killed C8 (#215).
       // ★ #1198 / #1199 (P1): + edited ("1" | ""), quoteName, quoteText — an old exe sends 13 args (no marker, no
       // fallback quote) and the row renders exactly as before.
+      noteOwnRow(id, text, toMs(time), !!(replyTo || quoteText));
       upsertText(id, text, 'sent', toMs(time),
         { sent, confirmed, read, paid, errorSending },
         { avatar: resolveAvatar(avatar), replyTo: replyTo || '', ...s6Args(edited, quoteName, quoteText), voice, played });   // ★ #1208: arg 17 · ★ S9 (8-FACE): arg 18
@@ -14370,13 +14374,13 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       if (av && !mode.isMulti && !identity.avatar) { identity.avatar = av; renderTopbar(); }
     },
 
-    // TEXT status UPSERT (chat.js:1035, xaml.cs:1624). Update the row's status
-    // (and text) if it exists; create it if not (robustness — the legacy handler
-    // only updated, but C# may updateMessage a row this shell hasn't seen yet).
+    // TEXT status UPDATE (chat.js:1035, xaml.cs:1624): the row's status (and text). A row that this page does not hold stays
+    // out (an older row than the loaded ones: the update would show it as a new last message, with the time of now). The one
+    // exception: an agent may open an answer with an empty text. C# shows no row for that (insertMessage), so the first part
+    // with words comes as an update ("edited" = its sequence moved) and makes the row, on the agent's side.
     // NOTE: `sent` here is the DELIVERY flag (message.sent, xaml.cs:1646), NOT
     // direction — a status tick must NEVER flip an existing row's side (own group
     // messages flipped to 'received' while delivery lagged, Damir F5 2026-07-08).
-    // Only a robustness-create of an unseen row uses it as a best-guess direction.
     /* ★ #1198 / #1199 (P2): + edited, replyTo, quoteName, quoteText (args 8–11) — the SAME parse as addMe, so an edited
        reply keeps its quote. A refused edit is simply C# re-pushing the row's current state through here: the row
        shows what C# says (the shell never paints an edit optimistically). A 7-arg push (an old exe, a status tick)
@@ -14384,7 +14388,8 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     updateMessage(id, message, sent, confirmed, read, paid, errorSending, edited, replyTo, quoteName, quoteText, voice, played) {
       const key = String(id);
       const existing = model.get(key);
-      const dir = existing ? undefined : (asBool(sent) ? 'sent' : 'received');
+      if (!existing && !(agentChat.on && edited === '1')) { noteEditAnswer(key, message, quoteText); return; }
+      const dir = existing ? undefined : 'received';
       const s6 = s6Args(edited, quoteName, quoteText);
       if (s6.fullForm) s6.replyTo = replyTo === undefined ? undefined : String(replyTo || '');
       if (voice !== undefined) s6.voice = voice;   // ★ #1208 (V2, arg 12): C#'s voice answer for this row; absent (old exe / 11-arg push) = unchanged
@@ -14430,7 +14435,6 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       const rec = model.get(id);
       if (!rec) { dbg('deleteMessage: unknown', id); return; }
       if (rec.kind === 'file' && rec.fileid) fileIndex.delete(rec.fileid);
-      if (rec.kind === 'payment' && rec.txid) txIndex.delete(rec.txid);
       // A3: deleting the boundary row would leave the id pointing at a dead row →
       // the divider silently vanishes for the session and can't be re-derived (the
       // latch is spent). Re-anchor onto the next RECEIVED row (skipping own rows —
@@ -14455,8 +14459,8 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     // Peer is typing — show the pill briefly (auto-hides after 5s).
     showUserTyping(who, nick) { showTyping(who, nick); },   // ★ C21: (address, nick) appended
 
-    // Clear the composer input (C# echoes this after a successful send).
-    clearInput() { if (composerEl) clearComposer(composerEl); },
+    // C# stored a message that this page sent. The field emptied at the tap: what stands in it now was typed after that, and stays.
+    clearInput() { sendAccepted(); },
 
     /* ★★ #46 loop B, MAJOR-1 — the two removals THIS shell starts, answered.
        C# pops this page right after both, so the sweep must run on the push, not on some
@@ -14487,6 +14491,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       closeSendTakeover();                 // round-2 MINOR: an open money cover must not strand into peer B
       closeMediaSheetIfOpen();             // ★ S9: A's photo batch is cancelled (mediaCancel) — it never goes to B
       closePayReview();                    // loop r1 B-3 (Batch W): the request-in review sheet sweeps with the compose
+      if (identity.address && identity.address !== String(address || '')) { if (sends.length) saveDraft(fieldDraft()); sends = []; early = []; heldSaved = false; }   // a held text stays with ITS chat
       identity.address = address || '';
       identity.avatar = null;              // per-peer reset (desktop reparent); setAvatar (onLoad) re-sets it
       hideTyping();                        // ★ #1080 F17 (#46 r1): peer A's typing line must not open peer B's topbar (pre-warmed spare)
@@ -14802,6 +14807,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
        is one full JS → C# → JS loop over the cancelled-navigation transport (#781).
        Five in series (the outbox serialises sends anyway), then ONE line. */
     cdpong(token) {
+      if (sendAskAnswered(String(token))) return;
       const sent = Number(token) / 1000;
       if (!cdRtt.active || !isFinite(sent)) return;
       cdRtt.samples.push(performance.now() - sent);
@@ -14962,24 +14968,26 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       if (!rec || rec.kind !== 'payment') { dbg('updatePaymentRequestStatus: unknown', id); return; }
       const prevStatus = rec.pstatus;
       rec.pstatus = paymentStatusFrom(statusEnum, statusIcon);
-      if (prevStatus !== 'completed' && rec.pstatus === 'completed' && !bursting && !loadPhase) rec.celebrate = true;   // ★ #1009: a LIVE completion draws its check once
       if (txid) {
-        if (rec.txid && rec.txid !== String(txid)) txIndex.delete(rec.txid); // drop stale key on re-key (N1)
-        rec.txid = String(txid); txIndex.set(rec.txid, id);
+        rec.txid = String(txid);
+        const v = txView(cardsOf(txid));   // C# says "pending" with each answer: the state of the payment that this card hides stays
+        if (rec.pstatus === 'pending' && v.told.includes(rec) && v.hidden.some((p) => p.pstatus === 'completed')) rec.pstatus = 'completed';
       }
+      if (prevStatus !== 'completed' && rec.pstatus === 'completed' && !bursting && !loadPhase) rec.celebrate = true;   // ★ #1009: a LIVE completion draws its check once
       rec.enableView = asBool(enableView);
       renderLog();
     },
 
-    // Direct-payment status update (updateTransactionStatus): (txid, status,
-    // statusIcon, statusEnum) — keyed by TXID, so resolve via txIndex.
+    // Direct-payment status update (updateTransactionStatus): (txid, status, statusIcon, statusEnum), for each payment card of this
+    // transaction, shown or not (#265, Opus MINOR-8), and for the request card that it answers (txView).
     updateTransactionStatus(txid, status, statusIcon, statusEnum) {
-      const id = txIndex.get(String(txid));
-      const rec = id && model.get(id);
-      if (!rec) { dbg('updateTransactionStatus: unknown txid', txid); return; }
-      const prevStatus = rec.pstatus;
-      rec.pstatus = paymentStatusFrom(statusEnum, statusIcon);
-      if (prevStatus !== 'completed' && rec.pstatus === 'completed' && !bursting && !loadPhase) rec.celebrate = true;   // ★ #1009
+      const cards = txView(cardsOf(txid)).told;
+      if (!cards.length) { dbg('updateTransactionStatus: unknown txid', txid); return; }
+      for (const rec of cards) {
+        const prevStatus = rec.pstatus;
+        rec.pstatus = paymentStatusFrom(statusEnum, statusIcon);
+        if (prevStatus !== 'completed' && rec.pstatus === 'completed' && !bursting && !loadPhase) rec.celebrate = true;   // ★ #1009
+      }
       renderLog();
     },
 
@@ -15857,7 +15865,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
    *         composes raw, so we encode here and hand bridge.send the whole cmd).
    * typing → ixian:typing, throttled to >1s like legacy (chat.js:423). Legacy
    *         suppresses typing in group chats; mirror that.
-   * After send we clear locally for snappiness; C# also echoes clearInput. */
+   * The field empties at the tap; the text is held until C# answers (holdSend). */
   /* ★★ #46 loop B, MAJOR-1 — FORGET A PEER, from the conversation itself.
    * Two verbs THIS shell emits remove the record for good: the request pane's Decline
    * (`ixian:undorequest`, the only live emitter since #562) and the in-chat room leave
@@ -15913,16 +15921,133 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   function saveDraft(text) {
     const k = draftKey();
     if (!k) return;
+    clearTimeout(draftSaveTimer);          // an older value that still waits must not come after this one
+    const held = [...early, ...sends].map(heldMark).join('');
+    heldSaved = !!held;
     try {
-      if (text && text.trim()) localStorage.setItem(k, text);
+      if (held || (text && text.trim())) localStorage.setItem(k, held + (text && text.trim() ? text.replace(HELD_SIGNS, '') : ''));
       else localStorage.removeItem(k);
     } catch (_) {}
   }
   function clearDraft() {
     clearTimeout(draftSaveTimer);          // cancel any in-flight debounced save so it can't
+    if (heldSaved) { saveDraft(''); return; }
     const k = draftKey();                  // resurrect the just-sent text after removeItem (audit race)
     if (!k) return;
     try { localStorage.removeItem(k); } catch (_) {}
+  }
+  /* the user's own words now: while an EDIT is up the field holds the message being edited, and the draft is the one that the
+     edit will give back (★ #1199: composer.js keeps it on the context as _draft) */
+  function fieldDraft() {
+    const c = composerEl ? getComposerContext(composerEl) : null;
+    if (c && c.kind === 'edit') return String(c._draft || '');
+    const inp = composerEl && composerEl.querySelector('.c-composer__input');
+    return inp ? inp.value : '';
+  }
+
+  /* —— A SENT TEXT IS HELD UNTIL C# ANSWERS. The field empties at the tap. C# (SingleChatPage.onSend) stores the message and
+   * pushes its row (addMe) and then clearInput; or it refuses — the balance does not cover the price of the channel, the store
+   * failed — and pushes nothing. So a page that has no answer after SEND_ASK_MS asks: `ixian:cdping:<number>`, which C# answers
+   * in every build with cdpong(<number>). C# takes the verbs of one page one after the other, onSend ends before the next one
+   * starts, and the pushes keep their order. So an answer to the question with no answer to the send before it says: refused,
+   * and only then the text goes back to the field. An app that is only slow answers the send first: while the page lives, nothing
+   * that was sent comes back. No answer at all: the page asks again and waits.
+   * The saved draft: it goes at the tap (the chats list reads it when C# pushes the new last message, and would show a sent
+   * text as "Draft"). A held text enters it when the page asks, and with every later save until the answer (the field loses the
+   * focus, the user types on, the page goes to the background or closes), in front of the user's own words, with the second of the tap
+   * and SENT_END behind it, in signs that have no width and no look. The next open looks for its row in the history: an own row
+   * with this text and not older than the tap = it was sent; none = it goes back to the field; a history that does not go back to the
+   * tap = the text stays in the draft until an older page answers it.
+   * A row answers a held text by its words and its time: both clocks are this device's (C# stamps an own row when it stores it), so
+   * an older message with the same words is no answer. */
+  const SEND_ASK_MS = 1000, SEND_ASK_AGAIN_MS = 5000;
+  const SENT_END = '\u2063';
+  const HELD_DIGITS = '\u2060\u2061\u2062\u2064';   // the second of the tap, to the base 4
+  const HELD_SIGNS = /[\u2060-\u2064]/g;
+  let sends = [];              // { text, at: the second of the tap, ctx: its reply context | null, row: its row came, asked: sent before the last question }
+  let early = [];              // { text, at }: held texts of the document before this one
+  let strayRow = false;        // C# sent a link by itself (the GIF key of the keyboard), or the row is a text of signs only (not held): the next clearInput is not for a held text
+  let heldSaved = false;       // the saved draft holds a held text
+  let sendAskT = 0, sendAskN = 0, sendAskToken = '';
+  const tapSecond = () => Math.floor(Date.now() / 1000);
+  function heldMark(s) {
+    return s.text.replace(HELD_SIGNS, '') + ' ' + s.at.toString(4).replace(/\d/g, (d) => HELD_DIGITS[d]) + SENT_END;
+  }
+  function heldRead(part) {
+    const m = /[\u2060-\u2062\u2064]*$/.exec(part)[0];
+    return { text: part.slice(0, part.length - m.length).trim(), at: parseInt([...m].map((c) => HELD_DIGITS.indexOf(c)).join(''), 4) || 0 };
+  }
+  /* C#'s row of this typed text: C# trims it, and shows a text that is itself quote-shaped as its body only (noteEditAnswer) */
+  function sentAs(s, shown, ts) {
+    const plain = (x) => String(x == null ? '' : x).replace(HELD_SIGNS, '').trim();
+    const t = plain(s.text), got = plain(shown), nl = t.indexOf('\n');
+    return ts >= s.at * 1000 && (got === t || (t.startsWith('> ') && nl > 0 && got === t.slice(nl + 1).trim()));
+  }
+  function armSendAsk(ms) { if (!sendAskT) sendAskT = setTimeout(askSends, ms); }
+  function holdSend(text, ctx, at) {
+    if (!text.replace(HELD_SIGNS, '').trim()) return;
+    sends.push({ text, at, ctx, row: false, asked: false });
+    armSendAsk(SEND_ASK_MS);
+  }
+  function askSends() {
+    sendAskT = 0;
+    if (!sends.length) return;
+    saveDraft(fieldDraft());
+    for (const s of sends) s.asked = true;
+    sendAskToken = '9' + String(++sendAskN).padStart(15, '0');   // 16 digits, C#'s limit; the dev probe's own numbers are shorter
+    bridge.send('ixian:cdping:' + sendAskToken);
+    armSendAsk(SEND_ASK_AGAIN_MS);
+  }
+  function noteOwnRow(id, text, ts, quoted) {
+    if (!sends.length || model.has(String(id))) return;
+    const fits = sends.filter((x) => !x.row && sentAs(x, text, ts));
+    const s = fits.find((x) => (!!x.ctx || x.text.startsWith('> ')) === quoted) || fits[0];
+    if (s) s.row = true;
+    else if (ts >= sends[0].at * 1000 && /^(https?:\/\/\S+)?$/.test(String(text).replace(HELD_SIGNS, '').trim())) strayRow = true;
+  }
+  function sendAccepted() {   // the row comes right before clearInput. No row that fits (C# showed other words): the oldest one
+    const s = sends.find((x) => x.row) || (strayRow ? null : sends[0]);
+    if (!s) { strayRow = false; return; }
+    sends = sends.filter((x) => x !== s);
+    if (heldSaved) saveDraft(fieldDraft());
+  }
+  function sendAskAnswered(token) {
+    if (!sendAskToken || token !== sendAskToken) return false;
+    sendAskToken = '';
+    const refused = sends.filter((s) => s.asked && !s.row);
+    sends = sends.filter((s) => !s.asked);
+    clearTimeout(sendAskT); sendAskT = 0;
+    if (sends.length) armSendAsk(SEND_ASK_MS);
+    if (refused.length) giveBack(refused.map((s) => s.text), refused.length === 1 ? refused[0].ctx : null);
+    else saveDraft(fieldDraft());
+    return true;
+  }
+  /* into the field, above the words that the user typed since; one text takes its reply target with it, when nothing else is open
+     there and its message still stands in the log */
+  function giveBack(texts, ctx) {
+    const inp = composerEl && composerEl.querySelector('.c-composer__input');
+    if (inp && ctx && !getComposerContext(composerEl) && model.has(String(ctx.replyId))) {
+      setComposerContext(composerEl, { ...ctx, focus: document.activeElement === inp });   // the focus stays where the user is
+    }
+    putBack(texts.join('\n'));
+    saveDraft(fieldDraft());
+  }
+  function settleEarly() {
+    if (!early.length) return;
+    const mine = order.map((id) => model.get(id)).filter((r) => r.kind === 'text' && r.direction === 'sent');
+    /* Does the history on the page go back to the tap? It is whole; or it holds an older row of mine. A row of the other side can be
+       written long before it came in, so it takes five of them. */
+    const reaches = (ms) => !showOlder || mine.some((r) => r.ts < ms) || order.filter((id) => model.get(id).ts < ms).length >= 5;
+    const back = [];
+    early = early.filter((s) => {
+      const k = mine.findIndex((r) => sentAs(s, r.text, r.ts));
+      if (k >= 0) { mine.splice(k, 1); return false; }   // one row answers one text
+      if (!reaches(s.at * 1000)) return true;
+      back.push(s.text);
+      return false;
+    });
+    if (back.length) giveBack(back, null);
+    else saveDraft(fieldDraft());
   }
   /** Restore a saved draft once the peer address is known — but never clobber
    *  text the user already started typing, and only once per page life. */
@@ -15933,6 +16058,11 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     draftRestored = true;
     let saved = '';
     try { saved = localStorage.getItem(k) || ''; } catch (_) {}
+    const parts = saved.split(SENT_END);
+    saved = parts.pop();
+    early = [];                                 // sent just before the page went, no answer seen: settleEarly looks for their rows
+    for (const part of parts.reverse()) { const s = heldRead(part); if (s.at && s.text) early.unshift(s); else saved = part + SENT_END + saved; }   // no time = the user's own sign
+    heldSaved = early.length > 0;
     if (!saved) return;
     const input = composerEl && composerEl.querySelector('.c-composer__input');
     if (!input || input.value) return;          // don't overwrite in-progress typing
@@ -16097,6 +16227,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
          string produced by C# (Crypto.hashToString) — no colon, so the single-colon
          split on the C# side is unambiguous. */
       const ctx = composerEl ? getComposerContext(composerEl) : null;
+      const reply = !!ctx && ctx.kind === 'reply' && ctx.replyId && bridge.cap('reply');
       endReplyHold();
       /* ★★ #1199 — AN EDIT SAVE. Its own verb, the id and the FULL new body (V2): `ixian:chatedit:<idHex>:<urlenc>`.
          C# re-checks EditRules.canEdit and either replaces the message (the row updates on its updateMessage push)
@@ -16121,16 +16252,18 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
         editRefused(text, null);
         return;
       }
-      if (ctx && ctx.kind === 'reply' && ctx.replyId && bridge.cap('reply')) {
+      const at = tapSecond();
+      if (reply) {
         bridge.send('ixian:chatreply:' + encodeURIComponent(ctx.replyId) + ':' + encodeURIComponent(text));
         setComposerContext(composerEl, null);
       } else {
         bridge.send('ixian:chat:' + encodeURIComponent(text));
         if (ctx) setComposerContext(composerEl, null);
       }
+      holdSend(text, reply ? ctx : null, at);   // after the verb: a text that cannot be sent (encodeURIComponent throws) stays in the field
       armSendEnter();   // ★ S15 E v2 (#1301): C#'s row for THIS send rises (not an edit; the strip arms its own)
-      clearDraft();                                   // sent → drop the saved draft (CH7)
-      // composer already clears its own field on send; this is belt-and-braces.
+      clearDraft();                                   // the draft (CH7) goes; the text is held until C# answers
+      // the composer empties its own field on send
     },
     /* A7 (#302) — legacy parity: legacy alerted and aborted above 64 000 chars
        (js/chat.js:401-409) and the string ships in all 13 legacy locales. There is
@@ -16335,17 +16468,11 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   {
     const input = composerEl.querySelector('.c-composer__input');
     if (input) {
-      /* ★ #1199: while an EDIT is up the field holds the message being edited, not the draft — the draft that persists
-         is the one the edit will give back (composer.js keeps it on the context as _draft) */
-      const draftValue = () => {
-        const c = getComposerContext(composerEl);
-        return c && c.kind === 'edit' ? String(c._draft || '') : input.value;
-      };
-      const flushDraft = () => { clearTimeout(draftSaveTimer); saveDraft(draftValue()); };
+      const flushDraft = () => { clearTimeout(draftSaveTimer); saveDraft(fieldDraft()); };
       input.addEventListener('input', (e) => {
         if (!e.isTrusted) return;
         clearTimeout(draftSaveTimer);
-        const v = draftValue();
+        const v = fieldDraft();
         draftSaveTimer = setTimeout(() => saveDraft(v), 400);
       });
       input.addEventListener('blur', flushDraft);

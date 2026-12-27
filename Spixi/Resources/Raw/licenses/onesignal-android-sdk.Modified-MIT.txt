@@ -1,6 +1,6 @@
-Component: OneSignal-Android-SDK 5.9.9 — the Android version that versions.json of OneSignal-DotNet-SDK at tag 6.2.5 names (the published NuGet package itself could not be read)
+Component: OneSignal-Android-SDK 5.9.3 — the Android version that versions.json of OneSignal-DotNet-SDK at tag 6.1.9 names (the published NuGet package itself could not be read)
 Licence: Modified MIT License, as the file states it ("Copyright 2016 OneSignal")
-Source of this text: https://raw.githubusercontent.com/OneSignal/OneSignal-Android-SDK/5.9.9/LICENSE (tag 5.9.9 = commit 18bc069a; the same bytes at tag 5.9.3) · upstream SHA-256 b6d14ab532a41399f4ada912467d4543f0c7298b8ee875b3c68fa888924e355e
+Source of this text: https://raw.githubusercontent.com/OneSignal/OneSignal-Android-SDK/5.9.3/LICENSE (tag 5.9.3 = commit 7709d6e7; the same bytes at main bd4de20a) · upstream SHA-256 b6d14ab532a41399f4ada912467d4543f0c7298b8ee875b3c68fa888924e355e
 
 Modified MIT License
 

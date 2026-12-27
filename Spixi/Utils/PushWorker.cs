@@ -1,5 +1,5 @@
-/* One thread for every call into the push SDK (Android: SPushService). The SDK makes a call wait until its own start is done, and on a line that gives no
- * answer that can last for minutes. So nobody else waits for it: the main thread and the start of the node only leave the call here.
+/* One thread for every call into the push SDK (Android: SPushService). The SDK makes a call wait for its own start and for one of its two web threads, and
+ * on a line that gives no answer that can last for minutes. So nobody else waits for it: the main thread and the start of the node only leave the call here.
  *   Order: the calls run one at a time, in the order in which they were asked.
  *   Lock: `waiting` guards the list only; no call and no log line runs under it.
  *   A call with `fresh` ms is asked again and again (the sweep of a tick): one that waits is enough, and it is dropped when nobody asked for it within the

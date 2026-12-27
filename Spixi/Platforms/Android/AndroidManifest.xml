@@ -1,9 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
-	<!-- One part of the push SDK (com.onesignal.logger: its log sender and its feature flags) names Android 8 as its
-	     lowest version. The SDK keeps the log sender off below that; the flags run there too and use no call of
-	     Android 8. Our lowest version stays the one in the project file. -->
-	<uses-sdk tools:overrideLibrary="com.onesignal.logger" />
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 	<!-- #912 (APP-1): backups stay ON (the wallet file is what a restore is for) but chat
 	     history, the offline send queue and the logs are excluded — see Resources/xml/backup_rules.xml
 	     (Android ≤11) and data_extraction_rules.xml (12+). A smoke pin holds the two lists equal. -->

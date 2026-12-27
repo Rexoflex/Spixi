@@ -64,8 +64,8 @@ namespace Spixi
 
         private static bool clearRemoteNotificationsAfterInit = false;
 
-        /* Every call into the SDK runs on this one thread, in the order of the calls: the SDK makes a call wait until its own start is done, and on a weak line that
-         * takes minutes. A method below that starts with `push.toWorker(…)` returns at once when another thread calls it, and runs its body on the worker.
+        /* Every call into the SDK runs on this one thread, in the order of the calls: the SDK makes a call wait for its own start and for one of its two web threads,
+         * and on a line that gives no answer that takes minutes. A method below that starts with `push.toWorker(…)` returns at once when another thread calls it, and runs its body on the worker.
          * Not on it, because the Application needs them at once and they do not wait: the log level, the two handlers and ConsentRequired (registerEarly).
          * The two handlers and the service extension are called BY the SDK; they call nothing of it that waits. */
         private static readonly SPIXI.PushWorker push = new(line => Logging.warn(line));
@@ -990,7 +990,7 @@ namespace Spixi
              * OneSignal SDKs are open source and `raw.githubusercontent.com` answers, so both
              * missing facts were read out of the shipping source at the pinned version:
              *
-             *   1. `OneSignalSDK.DotNet` 6.1.9 (the same in 6.2.5) →
+             *   1. `OneSignalSDK.DotNet` 6.1.9 →
              *      `OneSignalSDK.DotNet.Android/AndroidNotificationsManager.cs` →
              *      `AndroidNotificationWillDisplayEventArgs.PreventDefault()` calls
              *      `_willDisplayEvent.PreventDefault()`. It IS the native no-argument form.

@@ -25,7 +25,7 @@ namespace Spixi
     ///
     /// ⚠ VERIFIED, NOT ASSUMED (#495: no unverifiable API names). The interface, its one
     /// method and the event's members were read out of the SHIPPING binding for the pinned
-    /// version — `OneSignalSDK.DotNet` 6.1.9 (the same in 6.2.5) → `core-release.aar` →
+    /// version — `OneSignalSDK.DotNet` 6.1.9 → `core-release.aar` →
     /// `com.onesignal.notifications.INotificationServiceExtension`, and the Core binding's
     /// Metadata.xml maps `com.onesignal.notifications` to `Com.OneSignal.Android.Notifications`
     /// while removing only the `.internal` sub-packages. The shape also matches the SDK's own

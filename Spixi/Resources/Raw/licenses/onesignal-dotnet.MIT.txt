@@ -1,6 +1,6 @@
-Component: OneSignalSDK.DotNet 6.2.5
+Component: OneSignalSDK.DotNet 6.1.9
 Licence: MIT License
-Source of this text: https://raw.githubusercontent.com/OneSignal/OneSignal-DotNet-SDK/6.2.5/LICENSE.md · upstream SHA-256 f8df8a11ee6f1733c99f8746287a8d5b2620cfd92b0822526ef5da0b1ab0c1ea
+Source of this text: https://raw.githubusercontent.com/OneSignal/OneSignal-DotNet-SDK/6.1.9/LICENSE.md · upstream SHA-256 f8df8a11ee6f1733c99f8746287a8d5b2620cfd92b0822526ef5da0b1ab0c1ea
 
 MIT License
 

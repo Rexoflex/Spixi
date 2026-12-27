@@ -11,7 +11,7 @@
  * it is readable (local-nuget/RocksDB.0.0.42.nupkg), otherwise the GitHub repository of the package at its tag.
  * NOT COVERED: the transitive NuGet packages; the .NET / MAUI / Android / iOS runtimes and SDK libraries; code in a native binary that
  * exports no symbol and has no archive member; the bodies of RocksDbSharp.dll; code reused without a marker from an upstream that is not named; the natives inside NuGet
- * packages that could not be read (RocksDB 10.4.2.64152, OneSignalSDK.DotNet 6.2.5). Scans (2)-(5) are NOT re-run by this pin (the sibling
+ * packages that could not be read (RocksDB 10.4.2.64152, OneSignalSDK.DotNet 6.1.9). Scans (2)-(5) are NOT re-run by this pin (the sibling
  * repo, the upstreams and the binaries are not always in the tree it runs on): it holds the RESULT of them — the rows and their texts — through
  * (3), (3b), (3c), (4a), (5). A later find of an uncovered class is a recorded limit, not a failure of the rows.
  */
@@ -137,14 +137,11 @@ const FROZEN = {
     "licenses/newtonsoft-json.MIT.txt": '293191be88cc579d9cc67b1420ae77c3222656b3120329d2a58f545de9ad75e6',
   },
   "onesignal-dotnet": {
-    "licenses/onesignal-dotnet.MIT.txt": '366303d5d61ec712d3e4f23d4595ce66eb7d7f28f52eec0a3deb2110336e5d5b',
-  },
-  "onesignal-kmp": {
-    "licenses/onesignal-kmp-sdk.MIT.txt": 'ac750a6994f8ccf4172b9b967a3b6ef1193b624e99a4e955276cc8ddf632e6be',
+    "licenses/onesignal-dotnet.MIT.txt": '51d6eef26408a8cfd2a8798db1dcc9622c555bb2532ce8b842bfb621d083f3d9',
   },
   "onesignal-native": {
-    "licenses/onesignal-android-sdk.Modified-MIT.txt": 'cb22a63106ae322f8ed67133f019ae9831eaa9363b2e9aa3a2899ebcbe61c537',
-    "licenses/onesignal-ios-sdk.Modified-MIT.txt": '1bed7b7a9b989643c93f5a8213c3c41e76397c8c69a513c4fd0f821f76d16576',
+    "licenses/onesignal-android-sdk.Modified-MIT.txt": 'a06d36d34080482c66b082808834293d3ede97edc0317deec795cb42b2e0a838',
+    "licenses/onesignal-ios-sdk.Modified-MIT.txt": 'd20328d9801e698527e3eff49691861d51b4e01a2a9c7329d645a0eadc9d9633',
   },
   "open-sans": {
     "licenses/open-sans.Apache-2.0.txt": '9b7e675a1102d34968cd0c922630af203439f2db3144aab4ea388ddef047bb22',

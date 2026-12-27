@@ -40,6 +40,6 @@ export default async function (h) {
   });
   row('a3 base', 'the project without the group, the target and the comment is the base project', {
     parts: group !== '' && target !== '' && comment !== '',
-    base: sha(norm(proj.replace(group, '').replace(target, '').replace(comment, '').replace("== 'android'\">24.0<", "== 'android'\">23.0<").replace('"OneSignalSDK.DotNet" Version="6.2.5"', '"OneSignalSDK.DotNet" Version="6.1.9"'))) === BASE_PROJ,   // revfix10 (P170): Android 7 is the lowest version now; pushfreeze (P171): the version of the push package; nothing else moved
+    base: sha(norm(proj.replace(group, '').replace(target, '').replace(comment, '').replace("== 'android'\">24.0<", "== 'android'\">23.0<"))) === BASE_PROJ,   // revfix10 (P170): Android 7 is the lowest version now; nothing else moved
   });
 }

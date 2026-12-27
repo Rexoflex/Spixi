@@ -77,7 +77,7 @@ method, recorded here, not a missed row:
    commit named in the row; nuget.org is not reachable from the build machine, so a NuGet package is read from its GitHub repository
    at the tag or commit of that version, not from its nuspec — except `RocksDB.0.0.42.nupkg`, whose nuspec is in `local-nuget/`.
 6. `Spixi-PushService`: `Spixi.csproj` lines 407-412 (an iOS-only `ItemGroup`; the `ProjectReference` is line 408) reference it with
-   `IsAppExtension` true, so it is embedded in the iOS bundle as a separate signed binary. One package, `OneSignalSDK.DotNet` 6.2.5
+   `IsAppExtension` true, so it is embedded in the iOS bundle as a separate signed binary. One package, `OneSignalSDK.DotNet` 6.1.9
    (the version the app pins); two source files with no copyright or licence line; no `Compile` include of Ixian-Core.
 
 **Not covered** (a find in one of these is a recorded limit, not an error of the rows):
@@ -89,7 +89,7 @@ method, recorded here, not a missed row:
 - the bodies of `RocksDbSharp.dll` of `local-nuget/RocksDB.0.0.42.nupkg` (read for type names and the nuspec only) and the bodies of the vendored
   `RocksDbSharp` files against their upstream (held only by `MANIFEST.sha256`);
 - the native libraries inside NuGet packages that could not be read: `RocksDB` 10.4.2.64152 (Windows; Mac Catalyst uses a local copy of
-  its osx-arm64 dylib) and `OneSignalSDK.DotNet` 6.2.5; the 8 `runtimes/` files of `local-nuget/RocksDB.0.0.42.nupkg` are 52-byte stubs;
+  its osx-arm64 dylib) and `OneSignalSDK.DotNet` 6.1.9; the 8 `runtimes/` files of `local-nuget/RocksDB.0.0.42.nupkg` are 52-byte stubs;
 - the `DllImport` names `libargon2` (`Platform/NativeMethods.cs`) and `IXICrypt.dll` (`Crypto/KeyDerivation.cs`) name binaries that no
   file of this tree holds or names — **UNPROVEN — question for Damir:** which package supplies them (not a licence claim).
 
@@ -131,9 +131,8 @@ method, recorded here, not a missed row:
 | **Microsoft.Maui.Controls** and **.Compatibility** | 10.0.71 | MIT, "Copyright (c) .NET Foundation and Contributors" (`LICENSE.txt` of `dotnet/maui` at `10.0.71`) | managed DLLs, all platforms | none → `licenses/maui.MIT.txt` | the text — ADDED |
 | **Mono.Nat** | 3.0.4 | MIT, "Copyright (C) 2006 Alan McGovern" (`LICENSE.md` at `release-v3.0.4`) | managed DLL, all platforms | none → `licenses/mono-nat.MIT.txt` | the text — ADDED |
 | **Newtonsoft.Json** | 13.0.4 | MIT, "Copyright (c) 2007 James Newton-King" (`LICENSE.md` at `13.0.4`) | managed DLL, all platforms | none → `licenses/newtonsoft-json.MIT.txt` | the text — ADDED |
-| **OneSignalSDK.DotNet** | 6.2.5 | MIT, "Copyright (c) 2022 OneSignal" (`LICENSE.md` of `OneSignal/OneSignal-DotNet-SDK` at `6.2.5`) | managed DLL, all platforms; the native OneSignal SDKs it binds are the next row | none → `licenses/onesignal-dotnet.MIT.txt` | the text — ADDED |
-| **OneSignal native SDKs** (OneSignal-Android-SDK, OneSignal-iOS-SDK) bound by OneSignalSDK.DotNet 6.2.5 | `versions.json` of `OneSignal-DotNet-SDK` at tag `6.2.5` (commit `475e74b7`) reads Android 5.9.9, iOS 5.5.6. **UNPROVEN — question for Damir:** the published NuGet package could not be read (nuget.org is blocked), so that it holds exactly those native versions is not verified | **"Modified MIT License"** (`LICENSE` of each repo; Android "Copyright 2016 OneSignal", iOS "Copyright 2017 OneSignal"): the MIT wording with a second condition, "All copies of substantial portions of the Software may only be used in connection with services provided by OneSignal."; the Android text adds notices for portions from the Google GcmClient demo project (Apache-2.0), RootTools (Apache-2.0 or GPL-2.0) and ShortcutBadger. The same bytes at `5.9.9` / `5.5.6` and at the tags before (`5.9.3` / `5.5.2`) | native code in the Android build and the iOS build, and in the iOS push extension `Spixi-PushService` (same package) | none → `licenses/onesignal-android-sdk.Modified-MIT.txt`, `licenses/onesignal-ios-sdk.Modified-MIT.txt` | the two texts — ADDED (`LICENSE` at tags `5.9.9` and `5.5.6`) |
-| **OneSignal-KMP-SDK** (the shared feature-flag and log code of the native OneSignal SDKs) | 0.3.0 (commit `87e87fd2`, the submodule of `OneSignal-Android-SDK` at tag `5.9.9`) | MIT, "Copyright (c) 2026 OneSignal" (`LICENSE` of `OneSignal/OneSignal-KMP-SDK` at `v0.3.0`) | Android only: `kmp-android-release.aar` in the repo of OneSignalSDK.DotNet at tag `6.2.5` | new with 6.2.5 → `licenses/onesignal-kmp-sdk.MIT.txt` | the text — ADDED |
+| **OneSignalSDK.DotNet** | 6.1.9 | MIT, "Copyright (c) 2022 OneSignal" (`LICENSE.md` of `OneSignal/OneSignal-DotNet-SDK` at `6.1.9`) | managed DLL, all platforms; the native OneSignal SDKs it binds are the next row | none → `licenses/onesignal-dotnet.MIT.txt` | the text — ADDED |
+| **OneSignal native SDKs** (OneSignal-Android-SDK, OneSignal-iOS-SDK) bound by OneSignalSDK.DotNet 6.1.9 | `versions.json` of `OneSignal-DotNet-SDK` at tag `6.1.9` (commit `7db6a33e`) reads Android 5.9.3, iOS 5.5.2. **UNPROVEN — question for Damir:** the published NuGet package could not be read (nuget.org is blocked), so that it holds exactly those native versions is not verified | **"Modified MIT License"** (`LICENSE` of each repo; Android "Copyright 2016 OneSignal", iOS "Copyright 2017 OneSignal"): the MIT wording with a second condition, "All copies of substantial portions of the Software may only be used in connection with services provided by OneSignal."; the Android text adds notices for portions from the Google GcmClient demo project (Apache-2.0), RootTools (Apache-2.0 or GPL-2.0) and ShortcutBadger. The same bytes at `5.9.3` / `5.5.2` and at `main` (`bd4de20a` / `a196bd1c`) | native code in the Android build and the iOS build, and in the iOS push extension `Spixi-PushService` (same package) | none → `licenses/onesignal-android-sdk.Modified-MIT.txt`, `licenses/onesignal-ios-sdk.Modified-MIT.txt` | the two texts — ADDED (`LICENSE` at tags `5.9.3` and `5.5.2`) |
 | **Plugin.Fingerprint** | 3.0.0-beta.1 | MS-PL (`PackageLicenseExpression` in `src/Directory.build.props`; `LICENSE` of `smstuebe/xamarin-fingerprint` at `90ba2eda`, branch `maui-support`, the commit that sets `<Version>3.0.0-beta.1</Version>`; "Copyright (c) Sven-Michael Stübe") | managed DLL, all platforms | none → `licenses/plugin-fingerprint.MS-PL.txt` | the text — ADDED (the repo has no tag for 3.0.0-beta.1) |
 | **NAudio** | 2.3.0 | MIT, "Copyright 2020 Mark Heath" (`license.txt` at `v2.3.0`) | managed DLL, Windows build only | none → `licenses/naudio.MIT.txt` | the text — ADDED (CRLF changed to LF) |
 | **Ixian-Core** | commit `097341ac` (the pinned sibling) | MIT, "Copyright (c) 2019 Ixian" (`LICENSE` of the sibling; the same bytes as this repo's `LICENSE`); 133 of the 140 compiled files carry an Ixian header, the rest and the third-party material in them are the next six rows | compiled into the app (`IXICore.projitems`) | none → `licenses/ixian-core.MIT.txt` | the text — ADDED |
@@ -373,17 +372,13 @@ copyright line. Text: `licenses/bip39-wordlists.BIP-MIT-statement.txt` (`743429f
 
 ### OneSignal native SDKs — Modified MIT License
 
-The native SDKs bound by OneSignalSDK.DotNet 6.2.5 (versions.json of its repo at that tag: Android 5.9.9, iOS 5.5.6 — the published
+The native SDKs bound by OneSignalSDK.DotNet 6.1.9 (versions.json of its repo at that tag: Android 5.9.3, iOS 5.5.2 — the published
 package itself could not be read). Their `LICENSE` is headed "Modified MIT License" and adds the condition "All copies of
 substantial portions of the Software may only be used in connection with services provided by OneSignal."; the Android text also
 names portions from the Google GcmClient demo project (Apache-2.0), RootTools (Apache-2.0 or GPL-2.0) and ShortcutBadger. Texts:
-`licenses/onesignal-android-sdk.Modified-MIT.txt` (`b6d14ab532a41399`, `OneSignal-Android-SDK` at `5.9.9`) and
-`licenses/onesignal-ios-sdk.Modified-MIT.txt` (`47d6dfd1bc95b8ec`, `OneSignal-iOS-SDK` at `5.5.6`). **UNPROVEN — question for
+`licenses/onesignal-android-sdk.Modified-MIT.txt` (`b6d14ab532a41399`, `OneSignal-Android-SDK` at `5.9.3`) and
+`licenses/onesignal-ios-sdk.Modified-MIT.txt` (`47d6dfd1bc95b8ec`, `OneSignal-iOS-SDK` at `5.5.2`). **UNPROVEN — question for
 Damir:** the native versions inside the published package.
-
-### OneSignal-KMP-SDK — MIT
-
-0.3.0, "Copyright (c) 2026 OneSignal"; part of OneSignalSDK.DotNet 6.2.5 on Android. Text: `licenses/onesignal-kmp-sdk.MIT.txt` (`f4d88e66b528e1ca`).
 
 ### BouncyCastle.Cryptography — MIT
 
@@ -414,7 +409,7 @@ Text: `licenses/maui.MIT.txt` (`cfc21f5e8bd655ae`). Fact: `Spixi/Platforms/iOS/M
 
 ### OneSignalSDK.DotNet — MIT
 
-6.2.5, "Copyright (c) 2022 OneSignal". Text: `licenses/onesignal-dotnet.MIT.txt` (`f8df8a11ee6f1733`).
+6.1.9, "Copyright (c) 2022 OneSignal". Text: `licenses/onesignal-dotnet.MIT.txt` (`f8df8a11ee6f1733`).
 
 ### Plugin.Fingerprint — MS-PL
 

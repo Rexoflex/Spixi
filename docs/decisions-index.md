@@ -1216,10 +1216,13 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3083 | A new account has no date; iPhone and Mac leave the names of the Android list out of the system backup (beside #912, #1281); Android 7 is the lowest version. |
 | #3084 | The review. |
 
-### Push freeze (`pushfreeze`, 2026-12-26, #3091–#3094, L459, packet P171) — in force when Damir merges
+### Push freeze (`pushfreeze`, 2026-12-26 / 27, #3091–#3097, L459, packet P171) — in force when Damir merges
 | # | Rule |
 |---|---|
 | #3091 | The proof: Android waited for the push SDK on the main thread and under the node's start lock as long as the line gave no answer. |
 | #3092 | Every call into the push SDK of Android runs on one worker thread; the handlers and `ConsentRequired` stay in the Application (beside #493). |
-| #3093 | OneSignal .NET 6.2.5 in both projects, not newer, with a question about its sender (🟡); "Send log" = one zip with every part. |
+| #3093 | "Send log" = one zip with every part. Its first half (OneSignal .NET 6.2.5) is superseded by #3095. |
 | #3094 | The review. |
+| #3095 | The push package stays OneSignal .NET 6.1.9; a newer one only by a new ruling (ruling 3105). |
+| #3096 | The proof for the old package: the worker alone frees the main thread; a see-through screen of the SDK can still cover the app on a dead line (🟡 a question). |
+| #3097 | The review of the second push. |

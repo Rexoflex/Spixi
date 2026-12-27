@@ -20,7 +20,7 @@
 - `Spixi/Spixi.csproj:428` — `SpixiStoreReleaseGate` (BeforeTargets PrepareForBuild). It runs ONLY when the flag is passed (#1303).
 - `Spixi/Spixi.csproj:142` — `Entitlements.Release.plist` (aps `production`) only for Release + store flag; `:132` default `development` (#1303).
 - `Spixi/Spixi.csproj:464` — Release build runs `node` (Exec) on a repo script (#792). `:145` `UseInterpreter` on iOS is INHERITED (base `:68`).
-- `Spixi/Spixi.csproj:408` — the iOS push extension is now a ProjectReference (commented out at base). `Spixi-PushService/Spixi-PushService.csproj`: OneSignal 5.2.2 → 6.1.9, version 0.9.22 (#919); 6.2.5 in both projects since pushfreeze (P171).
+- `Spixi/Spixi.csproj:408` — the iOS push extension is now a ProjectReference (commented out at base). `Spixi-PushService/Spixi-PushService.csproj`: OneSignal 5.2.2 → 6.1.9, version 0.9.22 (#919).
 - `Spixi/Platforms/Android/AndroidManifest.xml:6` — `allowBackup` kept (legacy) + backup rules; `:11` provider authority `${applicationId}.provider`, `exported=false` (#734, #912). No new exported component (MainActivity attribute unchanged).
 - `Spixi/Platforms/MacCatalyst/RocksDbSharp/MANIFEST.sha256` — 43 file hashes of rocksdb-sharp @ `f1cf0ba`, one patched file (`AutoNativeImport.cs`). `NativeLibraries/README.md`: the Catalyst `librocksdb.dylib` is hand-made per Mac from the PUBLIC package (curl + `vtool`), gitignored, no recorded hash (#920).
 - `Spixi/MauiProgram.cs:50` — Mac now gets the iOS WebView handler (D25 "Mac has no handler" fixed, #1245). ATS `NSAllowsArbitraryLoads` stays on iOS + Mac (D24, legacy, unchanged).

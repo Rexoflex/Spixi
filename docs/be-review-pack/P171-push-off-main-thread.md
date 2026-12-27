@@ -1,16 +1,16 @@
-# P171 · PUSH (ANDROID): NO CALL INTO THE PUSH SDK WAITS ON THE MAIN THREAD OR UNDER THE NODE'S START LOCK; ONESIGNAL .NET 6.1.9 → 6.2.5; "SEND LOG" GIVES EVERY PART OF THE LOG (batch pushfreeze)
+# P171 · PUSH (ANDROID): NO CALL INTO THE PUSH SDK WAITS ON THE MAIN THREAD OR UNDER THE NODE'S START LOCK; THE PUSH PACKAGE STAYS ONESIGNAL .NET 6.1.9; "SEND LOG" GIVES EVERY PART OF THE LOG (batch pushfreeze)
 
 | Risk | Wallet / keys | Bridge change | Switch | Read |
 |---|---|---|---|---|
-| MEDIUM (push delivery; a third party's package) | none (the tag is the public address, as before) | none (no verb, no push) | none: a hole is closed (#1321) | 7 min |
+| MEDIUM (push delivery) | none (the tag is the public address, as before) | none (no verb, no push) | none: a hole is closed (#1321) | 6 min |
 
-**Look here first:** `Spixi/Platforms/Android/SPushService.cs` (six lines `push.toWorker(…)`) · `Spixi/Utils/PushWorker.cs` (whole) · `Spixi/Utils/LogParts.cs` (whole) · "The question" below.
+**Look here first:** `Spixi/Platforms/Android/SPushService.cs` (six lines `push.toWorker(…)`) · `Spixi/Utils/PushWorker.cs` (whole) · `Spixi/Utils/LogParts.cs` (whole) · "What the old package leaves open" below.
 **The rule over all of it:** the main thread and `Node.start` only leave a push call with one worker thread; they never wait for the SDK.
 
 ## The fault
 On a phone in a Wi-Fi with no way out, the app stood still at the start, on a white or a frozen screen, for 12 s and longer. COUNTED in a device log; the mechanism is READ in the source of the SDK's Android part 5.9.3. Its start sends two web requests on a pool of two threads (`OneSignalDispatchers`), and each getter
 (`OneSignal.User`, `.Notifications`, `.InAppMessages`) borrows a thread of the same pool and makes its caller wait for it, also after the start is done. While both requests hang, every caller hangs. OneSignal's SERVER chooses this way of starting per app (`SDK_BACKGROUND_THREADING`); with it off, `Initialize` itself does the work on the caller's thread and the getters answer after it. So the same build can stand still on one day and not on another; the worker is right for both. A process that Android starts with no
-screen (a job of the SDK, a push) stood still in the same place, because the Application makes the first call. Reproduced with an SDK that never answers: `scripts/pins-pushfreeze/push-run.mjs --root <the tree before> --sdk <the SDK's .NET source at 6.1.9>`: 37 of 39 checks red.
+screen (a job of the SDK, a push) stood still in the same place, because the Application makes the first call. Reproduced with an SDK that never answers: `scripts/pins-pushfreeze/push-run.mjs --root <the tree before> --sdk <the SDK's .NET source at 6.1.9>`: 45 of 47 checks red; after it 47 of 47 green.
 
 ## Which call, on which thread
 | Call | Before | Now |
@@ -23,35 +23,29 @@ screen (a job of the SDK, a push) stood still in the same place, because the App
 | opt in / opt out, the read of the id and the token (the switch that is out of v1) | main or a pool thread | worker; the web request of P144 stays on its own task |
 | our two handlers and the service extension | called by the SDK, on its threads | the same |
 
-One worker, one call at a time, in the order of the calls. A call that does not come back in 5 s is named in `ixian.log` once in a process: `push waits: "start" has not come back after 5000 ms; the app goes on without it`, and `push goes on: …` when it does. The iPhone's code is not changed; it gets the new version of the package only.
+One worker, one call at a time, in the order of the calls. A call that does not come back in 5 s is named in `ixian.log` once in a process: `push waits: "start" has not come back after 5000 ms; the app goes on without it`, and `push goes on: …` when it does. The iPhone is not touched: its code and its package are as before.
 
 ## A push still reaches our handler
 | The app is | Who gets the push | Proof |
 |---|---|---|
 | started by Android with no screen, for a push or a job | the same as the next row. With the app lock on (or no wallet) nobody asks for consent, the permission or the tag there; with the lock off the node starts there too, as before, and leaves the three with the worker | READ (`App.xaml.cs:480`); RUN (`noscreen`, `noscreen node`) |
-| ended by Android | the SDK's receiver starts the native SDK by itself with the app id that it has stored and makes our `SNotificationServiceExtension` from its name in the manifest: no .NET `Initialize` is needed | READ (5.9.9: `NotificationLifecycleService`, `AppIdResolution`); RUN over stand-ins |
+| ended by Android | the SDK's receiver starts the native SDK by itself with the app id that it has stored and makes our `SNotificationServiceExtension` from its name in the manifest: no .NET `Initialize` is needed | READ in 5.9.3 (`FCMBroadcastReceiver`, `AppIdResolution`, the constructor of `NotificationLifecycleService`: it makes our extension before any push is worked on); RUN over stand-ins |
 | closed or open | the same; our foreground handler is attached before the worker starts anything | READ; RUN |
-| in the moment before the native start is done | the extension decides (a grouped row of ours, or the SDK's own row); a tap waits in the SDK until our click handler is attached (in one instant between its test and its list a tap could open the app without the chat; our own rows do not go this way) | READ |
+| in the moment before our `Initialize` came back on the worker | the extension decides, for every push. It leaves the SDK's own text only for a push with no sender address, and our handler in the app leaves that text there too: the row is the same with and without the handler. No push is lost: Android's receiver waits for the same start; a tap waits in the SDK until our click handler is attached (in one instant between its test and its list a tap could open the app without the chat; our own rows do not go this way) | READ (`NotificationGenerationProcessor`, `SPushService.decidePush`) |
 On a real phone: cards 3 and 4 of `docs/walk-pushfreeze.md`.
 
-## The package: 6.1.9 → 6.2.5 (Android 5.9.3 → 5.9.9, iPhone 5.5.2 → 5.5.6), READ in the source of both
-| Change | What it means here |
-|---|---|
-| Android: the getters give an answer at once after the start; the start itself runs apart | the fault is mended there too; `Initialize` of the .NET part still waits, so the worker stays |
-| Android: the number on the app icon is no longer set by an old library on Android 8 and newer | mends a crash on Xiaomi phones; Spixi sets no number through it |
-| Android: a push token that cannot be read for a moment no longer unsubscribes the phone | good |
-| Android: most receivers and the screen behind a tap are not exported any more; `QUICKBOOT_POWERON` is gone | less is open to other apps (the receiver of Firebase stays exported: the system calls it) |
-| Android: a new part `com.onesignal.logger` names Android 8 as its lowest version | one line in our manifest lets it build for Android 7 (`tools:overrideLibrary`). Its log sender stays off below Android 8. Its feature flags run on every version: their classes name no call of Android 8 (READ with `javap`; not run on an Android 7) |
-| iPhone: a start before the app is ready is repeated; fewer double requests; a race in the store of its models closed | good |
-| The iPhone part is signed with another identity of the maker | the build may name it once |
-| Permissions, hosts (`api.onesignal.com`), lowest iPhone version, the consent gate, Firebase's version | no change |
-| Size | Android +0.2 MB, iPhone +0.02 MB (files of the package) |
-Not 6.2.6 and newer: a new header with the Firebase setup of the app goes with every request, and the iPhone gets the sender of the next section too. Not 6.2.4: a class is missing in it.
-
-## The question (Damir, before the release)
-**The new Android part holds a sender for the SDK's own log lines, crashes with OneSignal in them, and stand-stills.** It is OFF, and OneSignal's SERVER can switch it on for our app with two values (`sdk_custom_logging` and a log level); then these go to `api.onesignal.com`: an install id, the app id, maker, model, OS build, package name, app version, OneSignal's ids, the text and the stack of an error. **At a debug level its lines hold whole requests: the push token and our tag, which is the wallet address** (OneSignal has both already). It does not ask the consent gate. In 6.1.9 the same sender stood in the code, but its
-classes were not in the package, so it could not run. Our privacy policy says "no … crash-reporting inside the app" (§ 1, § 3, § 4.10).
-(a) keep 6.2.5 and ask OneSignal to keep it off for our app, and one sentence in the policy: advice · (b) go back to 6.1.9: the worker alone frees the main thread, the crash on Xiaomi phones stays · (c) 6.2.6: no reason for it.
+## What the old package (6.1.9: Android 5.9.3, iPhone 5.5.2) leaves open
+Damir's ruling (#3095): the package is not changed until a newer one is examined. The newer ones (6.2.5 and up) hold a sender for the SDK's own log lines and crashes that OneSignal's server can switch on, past the consent gate; in 6.1.9 the classes of that sender are not in the package, so it cannot run.
+| Open | What the user has | What mends it |
+|---|---|---|
+| ⚠ **An invisible screen of the SDK can lie over the app.** The SDK asks for the permission through its own see-through screen (`PermissionsActivity`), and that screen first waits for one of the two web threads. While both hang it takes every tap; Android names no fault, Back closes it (READ, not seen on a phone) | only on Android 13 and newer, on a dead line, for a person who has not allowed notifications (the app asks at each start), from the second start on, and only while OneSignal's server has `SDK_BACKGROUND_THREADING` on for our app (with it off the screen does not use the two threads); until a web request gives up (about 60 s). As before the batch. **In 5.9.9 there is no such switch: that screen waits there for every app, from the first start on.** After Back the question does not come again before the next start | our own call for this permission in place of the SDK's: **a question to Damir**, not built |
+| The same wait after a tap on a notification in the SDK's own text (`NotificationOpenedActivityBase`) | the app opens late; our own rows do not go this way | nothing known; a newer package closes that screen also when the start failed |
+| After its start, too, each call of the SDK waits for one of its two web threads (web time-outs: 60 s and 120 s) | our calls do not hold the app any more. On a dead line the permission question, the tag and the sweep come late | a newer package (5.9.9 answers at once after the start) |
+| The work on a push uses the same two threads | a push that comes while both hang waits. When that lasts longer than 30 s in the SDK's own step, it shows the push in ITS text, also for a muted chat, and our row can come beside it later (`NotificationGenerationProcessor`, its time limit). Rare: a push needs a line, and the threads hang without one. The same as before the batch, and the same in 5.9.9 | nothing known |
+| The SDK's own job (`SyncJobService`) | it does not stand still on the main thread for the line: `onStartJob` only hands work over, `onStopJob` reads one service and does not wait for the start (READ; the file is the same in 5.9.9). A process that stood still there did so because of OUR call in the Application, before the job had its turn | this batch |
+| With `SDK_BACKGROUND_THREADING` off on OneSignal's server, the SDK does its small work at a change of the screen (its job list, its store) on the main thread | short; on a phone with slow storage it can be seconds, on any line (its maker's own notes) | only a newer package |
+| The number on the app icon is set by an old library, which can end the app on Xiaomi phones | that end stays | a newer package; or one line in our manifest that switches the SDK's number off (`com.onesignal.BadgeCount` = `DISABLE`, READ in `BadgeCountUpdater`; not built: it also takes the SDK's number away on other phones) |
+| A push token that cannot be read for a moment unsubscribes the phone; the screen behind a tap can stay when the SDK's start failed; some receivers are open to other apps | as before | only a newer package |
 
 ## "Send log" (Developer page)
 One file `spixi-log.zip`, made new at each tap: `ixian.log` and every older part. Before: a copy of the current log only, and after a restart the part with the fault was in the older one. The dev-mode test stays the first statement (#1293). Each part is read whole before it goes into the zip; one that cannot be read is left out and named in the log. The old copy `spixi-log.txt` is deleted. A zip that cannot be written (a full disk) is deleted. Both names stand in the lists of what a system backup leaves out (the new one is added: Android, iPhone, Mac).
@@ -59,7 +53,7 @@ One file `spixi-log.zip`, made new at each tap: `ixian.log` and every older part
 ## Threat → rule → proof
 | What could go wrong | What stops it | Proof |
 |---|---|---|
-| A later call goes around the worker | each method that names the SDK starts with its line for the worker | pins w1, w2, w5; 41 deliberate breaks |
+| A later call goes around the worker | each method that names the SDK starts with its line for the worker | pins w1, w2, w5; 40 deliberate breaks |
 | The SDK sends before consent | `ConsentRequired` stands before every start, on the caller's thread | pins w2, w4; `push-run.mjs` |
 | An old sweep takes a new notification | it is dropped after 5 s without a new tick | csh `a_sweep_that_nobody_asked_for_lately_is_dropped` |
 | Push code can stop the start of the node | the two calls only leave work; an error is a line with the type of the exception | pin w3; `push-run.mjs` |
@@ -67,9 +61,9 @@ One file `spixi-log.zip`, made new at each tap: `ixian.log` and every older part
 
 ## Left open
 - One call that never comes back holds every push call behind it for the life of the process: consent, the permission question, the tag, and for the switch that is out of v1 the withdrawal of consent. The app goes on; push starts at the next start with a line that answers.
-- `Initialize` can now end after the first screen is there. The SDK is made for that: its own `ActivityLifecycleInitializer` hears each screen from the start of the process (`androidx.startup`, in the manifest of its package). If a build ever dropped that entry, the permission question would wait for the next screen: card A-PUSH asks for it on the phone.
+- `Initialize` can now end after the first screen is there. The SDK is made for that: its own `ActivityLifecycleInitializer` hears each screen from the start of the process (`androidx.startup`, in the manifest of its package). If a build ever dropped that entry, the permission question would wait for the next screen: card A-PUSH asks for it on the phone. (READ in 5.9.3 too.)
 - What waits when the process ends is lost; the next start asks again. A tag whose start failed twice is asked again only at the next start (before: the error ended `Node.start`).
-- The first sweep of a start on a dead line comes late or not at all: old notifications stay until the line is back and the home page ticks.
+- The first sweep of a start on a dead line comes late or not at all: old notifications in the SDK's own text stay until the line is back and the home page ticks. One sweep that has begun and then waits runs when the line is back, and can take such a row that came meanwhile (as before; our own rows are cleared by our own code, not by it).
 - The old branch `ixian:sendLog` of the home page stays (no page calls it, no dev-mode test: the question of P21).
 
-⚠ C# UNCOMPILED here as an app: `SPushService.cs`, `DevPage.xaml.cs`, `PushWorker.cs`, `LogParts.cs`, `SystemBackupList.cs` (one name), the two project files (the new package was not restored), `AndroidManifest.xml`. `SPushService.cs` and the service extension were compiled and RUN with the real .NET source of OneSignal over stand-ins for Android and its native SDK.
+⚠ C# UNCOMPILED here as an app: `SPushService.cs`, `DevPage.xaml.cs`, `PushWorker.cs`, `LogParts.cs`, `SystemBackupList.cs` (one name), the two backup lists of Android. `SPushService.cs` and the service extension were compiled and RUN with the real .NET source of OneSignal over stand-ins for Android and its native SDK.

@@ -47,6 +47,16 @@ namespace SPIXI
             return OperatingSystem.IsWindows() || OperatingSystem.IsMacCatalyst() || OperatingSystem.IsIOS() ? p.ToLowerInvariant() : p;
         }
 
+        /** Every chat is gone: the index is empty, and a build that runs now publishes nothing. */
+        public static void clear()
+        {
+            lock (indexLock)
+            {
+                generation++;
+                byPath = new Dictionary<string, DownloadSource>(StringComparer.Ordinal);
+            }
+        }
+
         /** Rebuild the path → sender index. Off the UI thread. Returns null when a NEWER build superseded this one
          *  (#46 r2 R2-10: the caller then pushes nothing — the newer build's caller does). */
         public static Dictionary<string, DownloadSource>? build()

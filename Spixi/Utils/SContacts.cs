@@ -119,6 +119,7 @@ namespace SPIXI
                 SPeerLocalStores.forget(group.walletAddress?.ToString());   // ★ S9: the joined rows, played clips and photo groups leave with it too
                 scheduleSentSweep();   // ★ S9 #46 r1 m-3: my Sent copies the left room named go too
                 ChatMediaStore.deleteChat(group.walletAddress);   // ★ photo1a PO-3 / PO-6: the kept thumbnails and peaks of the left room go too (never throws)
+                SPIXI.VoIP.VoiceClips.forget(group.walletAddress?.ToString() ?? "");   // the kept recording leaves with the record
                 SNotificationPrefs.forgetContact(group.walletAddress?.ToString());   // ★ S15 (O-06, #1293): the per-contact mute key leaves with the record
             }
             UIHelpers.shouldRefreshContacts = true;
@@ -176,6 +177,7 @@ namespace SPIXI
                 SPeerLocalStores.forget(friend.walletAddress?.ToString());   // ★ S9: the joined rows, played clips and photo groups leave with it too
                 scheduleSentSweep();   // ★ S9 #46 r1 m-3: my Sent copies this history named go too
                 ChatMediaStore.deleteChat(friend.walletAddress);   // ★ photo1a PO-3 / PO-6: the kept thumbnails and peaks of the removed contact go too (never throws)
+                SPIXI.VoIP.VoiceClips.forget(friend.walletAddress?.ToString() ?? "");   // the kept recording leaves with the record
                 SNotificationPrefs.forgetContact(friend.walletAddress?.ToString());   // ★ S15 (O-06, #1293): the per-contact mute key leaves with the record
                 return "ok";
             }
@@ -628,6 +630,7 @@ namespace SPIXI
             SReactionFlags.clear(friend.walletAddress?.ToString());    // #46 r1 A-M2 (#1148 (4)): the reacted-to messages are gone, so is the heart
             SAppDeclines.clear(friend.walletAddress?.ToString());    // ★ S8 #46 r4 (MINOR-3): the declined invite rows leave with it too
             SPeerLocalStores.forget(friend.walletAddress?.ToString());   // ★ S9: the joined rows, played clips and photo groups leave with it too
+            SPIXI.VoIP.VoiceClips.forget(friend.walletAddress?.ToString() ?? "");   // the kept recording too, as the text draft
             scheduleSentSweep();   // ★ S9 #46 r1 m-3: my Sent copies this history named go too
             ChatMediaStore.deleteChat(friend.walletAddress);   // ★ photo1a PO-3 / PO-6: the kept thumbnails and peaks of the deleted history go too (never throws)
             if (friend.walletAddress != null)
@@ -640,6 +643,7 @@ namespace SPIXI
             if (chat_page != null)
             {
                 chat_page.loadMessages();
+                chat_page.pushVoiceRecAsItIs();
             }
             return true;
         }

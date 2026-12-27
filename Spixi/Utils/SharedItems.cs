@@ -175,13 +175,25 @@ namespace SPIXI
          * process (bounded) — reopening chat info does not decode again. */
         private static readonly object thumbLock = new object();
         private static readonly Dictionary<string, string?> thumbCache = new Dictionary<string, string?>(StringComparer.Ordinal);
+        private static int thumbDrops = 0;   // a decode that began before a drop puts nothing back
         private const int ThumbCacheMax = 200;   // (#46 r1 A5) ≤ 200 × ≤ 64 KB
+
+        /** Every chat is gone: the last list of each chat and the thumbnails go. */
+        internal static void clear()
+        {
+            lock (cacheLock)
+            {
+                lastScan.Clear();
+            }
+            dropThumbs();
+        }
 
         /** MemoryFlags.CacheTrim (SpixiContentPage.cacheTrim): the thumbnails go; thumbOf decodes again on its next miss. */
         internal static void dropThumbs()
         {
             lock (thumbLock)
             {
+                thumbDrops++;
                 thumbCache.Clear();
             }
         }
@@ -230,8 +242,10 @@ namespace SPIXI
                 }
                 string key = fi.FullName + "|" + fi.Length.ToString(System.Globalization.CultureInfo.InvariantCulture)
                     + "|" + fi.LastWriteTimeUtc.Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                int drops;
                 lock (thumbLock)
                 {
+                    drops = thumbDrops;
                     if (thumbCache.TryGetValue(key, out string? hit))
                     {
                         return hit;
@@ -243,6 +257,10 @@ namespace SPIXI
                     : null;
                 lock (thumbLock)
                 {
+                    if (drops != thumbDrops)
+                    {
+                        return uri;
+                    }
                     if (thumbCache.Count >= ThumbCacheMax)
                     {
                         thumbCache.Clear();   // bounded: a rare full reset beats an LRU here

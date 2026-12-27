@@ -20831,14 +20831,14 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
       const dBody = dAt > 0 ? spayD.slice(dAt, spayD.indexOf('/// <summary>', dAt + 10)) : '';
       ok(dAt > 0 && dBody.length > 600,
         '★ DECISION 3 harness self-check: the decline body is a real slice');
-      ok(/requestMsg == null[\s\S]{0,200}?requestMsg\.message\.StartsWith\(":"\)/.test(dBody)
+      ok(/requestMsg == null \|\| !isOpenRequest\(requestMsg\)/.test(dBody) && /m\.type == FriendMessageType\.requestFunds && !m\.localSender && !m\.message\.StartsWith\(":"\)/.test(spayD)   /* revfix13 (P179) re-base: one test of an open request for Pay and Decline */
          && /"payRequestResult", msgIdHex, "gone", ""/.test(dBody),
         '★★ DECISION 3: the guards the deleted page LACKED — a null message, a request that is ours, and one already answered. It answers "gone" rather than silence, so the card\'s one-shot latch releases instead of leaving a dead button');
-      ok(/SpixiMessageCode\.requestFundsResponse, Encoding\.UTF8\.GetBytes\(msg_id\)\)/.test(dBody)
+      ok(/answerRequest\(page, friend, requestMsg\.id, null\);/.test(dBody) && /SpixiMessageCode\.requestFundsResponse, Encoding\.UTF8\.GetBytes\(payment == null \? msg_id : msg_id \+ ":" \+ txid\)\)/.test(spayD)   /* revfix13 (P179) re-base: answerRequest is the one home of the mark, the card and the message; null = declined */
          && !/sendTransactionFrom/.test(dBody) && !/addTransaction/.test(dBody),
         '★★ DECISION 3: a decline SENDS A MESSAGE and spends NOTHING — a requestFundsResponse carrying the request id and NO txid is what says "no". Nothing on this path can reach the money');
-      ok(/requestMsg\.message = "::" \+ requestMsg\.message;/.test(dBody)
-         && /chat-payment-status-declined/.test(dBody),
+      ok(/m => m\.message = ":" \+ \(payment == null \? ":" \+ m\.message : txid\)/.test(spayD)   /* revfix13 (P179) re-base: in answerRequest */
+         && /payment == null \? "chat-payment-status-declined" : "chat-payment-status-pending"/.test(spayD),
         '★ DECISION 3: the local copy takes the settled `::` marker and the card flips through the ordinary status push — "the outcome shows on both sides"');
       const rAt = scpD.indexOf('private void onDeclineRequest(string msg_id)');
       const rBody = rAt > 0 ? scpD.slice(rAt, rAt + 900) : '';
@@ -42724,6 +42724,7 @@ await (await import(new URL('./pins-revfix7/a-cs.mjs', import.meta.url))).defaul
 await (await import(new URL('./pins-revfix3/a-cs.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, readdirSync, join });   // revfix3 (P168): an old account's files are put aside only after a question, a password change is confirmed from the disk, a failed backup says so; SOURCE TEXT (limits in its head; the rules run in csh RevFix3Tests); the breaks and flow-run.mjs (the real pages and Ixian-Core with a fault at each file call) run by hand
 await (await import(new URL('./pins-revfix10/a-cs.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, readdirSync, join });   // revfix10 (P170): a backup's date only for a file that was written, a new account has no old date, the system backup's list, Android 7
 await (await import(new URL('./pins-pushfreeze/a-cs.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, join });   // pushfreeze (P171): a start never waits for push (Android), one version of the push package, Send log gives every part
+await (await import(new URL('./pins-revfix13/a-cs.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, readdirSync, join });   // revfix13 (P179): the answer to a payment request is kept; the words after a throw in a send
 await (await import(new URL('./pins-revfix12/a-cs.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, join });   // revfix12 (P172): a chat counts as read when it was on the screen; what goes with a chat or an account; five small ones
 await (await import(new URL('./pins-syncfix/a-cs.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, join });   // syncfix (P175): the search for a payment's proof starts at the block that the packet names, behind its switch; the app closes the packets, the headers, the wallet list in this order
 await (await import(new URL('./pins-firstrow/a-rule.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, existsSync, join });   // firstrow: no "A message could not be opened." row for one of Core's own packets (the nickname of an add that comes before the keys); every old notice cell kept; SOURCE TEXT (limits in its head), the rule itself runs in csh

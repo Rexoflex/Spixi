@@ -121,9 +121,11 @@ export default async function (h) {
 
   /* ───────────────────────── the payment confirm ───────────────────────── */
   const PAY_F = 'Spixi/Utils/SPayments.cs';
-  const PAY_BASE_BYTES = '8e55cff34421efd755072f709aecfb320e83dc76ada69d682243f476a6567f10';   // SPayments.cs at 06a4845d, the exact bytes
+  /* PAY_BASE_BYTES and PAY_FILE_REST: re-based by revfix13 (P179) after its diff: the answer to a request (answerRequest), the look at the stored row after the confirm, the words after a throw in a
+   * send. The body of confirmAndAuth is the base's (PAY_CONF_REST is unchanged). Were 8e55cff34421… and df4ee415a830… */
+  const PAY_BASE_BYTES = 'f69495079036259c9af1ddf76b55f47628a12dbf2f36753451691ebb765d4e05';   // SPayments.cs, the exact bytes of the last re-base
   const PAY_CONF_REST = '39b46dede84988f1f1d885756c66ae93cc3234916ec18ee2ec2dd677c89cf34c';    // base confirmAndAuth body, the one statement as <CONFIRM>
-  const PAY_FILE_REST = 'df4ee415a8305e98681abbccaf59bf344578a8fc256e9c097d64a76e29110258';    // base file (stripped, normalised), the one statement as <CONFIRM>
+  const PAY_FILE_REST = '0862635a21fda6400e9114fe5666493b923b582c5bdefcd911b0ebe43c8368d3';    // that file (stripped, normalised), the one statement as <CONFIRM>
   const CONF_SIG = 'private static async Task<bool> confirmAndAuth(SpixiContentPage page, string address, IxiNumber amount, IxiNumber fee)';
   const PAY_ARGS = 'title, body, SpixiLocalization._SL("wallet-send2-confirm"), SpixiLocalization._SL("global-dialog-cancel")';
   const PAY_SEL = 'FixB2Rules.useSafeDialog(SpixiFlags.PayConfirmSafeDefault, SpixiFlags.NativeConfirm)';

@@ -44,7 +44,7 @@ The look of eight chat bubbles by the pictures that Damir picked (ruling 3103), 
 - An offer says "Tap to load", its name says "Download", as before.
 - A reaction makes an open app invite narrower: the room for the reactions (`reactions.js`) writes its own least width over the card's. Older; the step is larger now.
 - The two small turning signs (a GIF that loads, a voice message that loads) stay as they were: a play's wait must not look like a transfer. `c-look` R1 sees a second ring only when it is drawn as SVG.
-- In a window that is lower than the menu and its message together the menu can stand over the button, as after a right click there; a slow second click then meets the menu.
+- When the menu fits neither over nor under its message (a message taller than about half of the window, or a low window) it can stand on the button, as after a right click there (§ 4, the table).
 - The name of an app card stands in the card's name and in its text, as for payments and calls.
 - `row.dataset` marks, `lite` tiles and the row keys of photo1b are as they were.
 
@@ -53,17 +53,27 @@ The look of eight chat bubbles by the pictures that Damir picked (ruling 3103), 
 menu, anchored at the button; the focus is in the menu and goes back at Escape; Tab reaches them from the row, Enter opens them.
 
 ## 4 · Verdict
-(open: round 3)
+**CLEAN after round 3 (the last permitted): 0 MAJOR. No code changed after it.**
 
 | Round | Readers | Result |
 |---|---|---|
 | 1 | (a) the file transfer and every handler · (b) looks, contrast, names, texts, pins, records | 2 MAJOR, 3 MINOR, 2 NIT · 1 MAJOR, 7 MINOR, 10 NIT |
 | 2 | the fixes | 3 MAJOR (two of them tests), 1 MINOR, 2 NIT |
+| 3 | the fix of round 2 | 0 MAJOR, 1 MINOR, 2 NIT |
 
 Round 1, the MAJOR findings and what was done: (1) the face of a payment lay over the Details layer, so a tap on the face did nothing → the row over the layer takes no pointer (`b-cards` P1). (2) a second click on
 the three dots opened a second menu over the first → the button calls the shell's one way to the menu, which looks for an open one, and on the lifted row it takes no click (`d-more` M2, M4). (3) a record said that the
 tick is in the name all the time → corrected here, in #3132 and in the style sheet. MINOR and NIT: mended (the first Enter after the menu, the words of a voice file, the names "Waiting" and "Paused, 42%", the dots
 beside Retry and the app's name in right-to-left, a new nickname on the cards, the focus of the field, four breaks, walk steps, counts, stale comments) or in § 2.
 Round 2: (1) the page's own way to the menu did not say where the pointer is, so the menu stood in the middle over a dark page, and a fast second click could run one of its lines → the row hears a right click at the button
-for the place only, and the second click of a double click runs nothing (measured in Chrome on 28 rows at 900 × 800 and 520 × 760: at the row, never over the button). (2) the pin compared the lines only → it compares the
+for the place only, and the second click of a double click runs nothing (measured in Chrome on 28 rows of one line at 900 × 800 and 520 × 760: at the row, never over the button). (2) the pin compared the lines only → it compares the
 place too (`d-more` M2, M3, M4). (3) the tap on the words of a voice file was hidden by the tap on the button → it stands alone (`a-files` F3).
+
+Round 3, recorded and not changed, because a change after the last round would have no reader:
+| Point | Why it can wait | Direction |
+|---|---|---|
+| MINOR: beside a very long message (taller than about half of the window) the menu can stand on the button; a slow second click on the same place then meets the menu, and once in the measures it sent a reaction | It needs such a message, the button in the lower part of the window, and a second click after 0.6 s. A right click has the same place for its menu | `desktop-anchors.js`, only when the menu is held inside the window: move it 22 px to the side of the pointer |
+| NIT: no pin sees that the listener for the second click goes away after 0.6 s; it does (measured) | A test only | `d-more` M4: a click with `detail` 2 after 700 ms runs its line |
+| NIT: the place of the menu across the window is not seen in the pin (jsdom has no layout) | Measured in Chrome | One sentence in the LIMITS of `d-more` |
+
+After round 3 two source-text rows of `smoke-test.mjs` were based again on the new code (the menu key opens through `openRowMenu`; the name of my file that waits). Tests only.

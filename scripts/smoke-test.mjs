@@ -10381,7 +10381,7 @@ console.log('multi-select entry gestures · counted confirm · attach sheet titl
     && /startChatSelect\(row\);/.test(chatShell2),
     'the production shell carries the same ⌘/Ctrl-click entry (Shift is left alone — it extends a text selection)');
   ok(/e\.key !== 'ContextMenu' && !\(e\.shiftKey && e\.key === 'F10'\)/.test(chatShell2)
-    && /openMessageMenu\(\{ row, \.\.\.menuOptsFor\(rec, row\) \}\)/.test(chatShell2),
+    && /e\.preventDefault\(\);\s*openRowMenu\(row\);\s*\}\);/.test(chatShell2) && /function openRowMenu\(row\) \{[^}]*openMessageMenu\(\{ row, \.\.\.menuOptsFor\(model\.get\(row\.dataset\.msgid \|\| ''\), row\) \}\);/.test(chatShell2),   /* re-based by bub1: one function for the key and the three dots */
     'keyboard users get IN via Shift+F10 / the Menu key (the menu carries Select); Esc is the way out');
   ok(/if \(chatSelect\) \{ exitChatSelect\(\); return; \}/.test(chatShell2),
     '★ back (edge-swipe) exits SELECTION first — it never leaves the conversation while the contextual bar is up');
@@ -38897,7 +38897,7 @@ console.log('★★ #1028+ — the overnight finalization');
     /* #46 r3 R3-m2 re-base: a FINISHED sent card (f0) carries it; a card still SENDING (f1) is "Sending report.pdf" alone
        (the tile's R2-N2 rule — the tick is the message's, not the file's) */
     r.aria = /, /.test(btnOf('f0').getAttribute('aria-label')) && btnOf('f0').getAttribute('aria-label').endsWith(t0[0].getAttribute('aria-label'))
-      && btnOf('f1').getAttribute('aria-label') === btnOf('f1').dataset.ariaBase && btnOf('f1').dataset.ariaBase === ((W.SL && W.SL['status-sending']) || 'Sending') + ' report.pdf'
+      && btnOf('f1').getAttribute('aria-label') === btnOf('f1').dataset.ariaBase && btnOf('f1').dataset.ariaBase === ((W.SL && W.SL['status-sending']) || 'Sending') + ' report.pdf, ' + ((W.SL && W.SL.fileWaiting) || 'Waiting')   /* re-based by bub1: nobody took it yet, the name says so */
       && btnOf('f9').getAttribute('aria-label') === btnOf('f9').dataset.ariaBase;
     push('updateFileTicks', 'f1', 'True', 'True', 'False');
     push('updateFileTicks', 'f0', 'True', 'True', 'False');

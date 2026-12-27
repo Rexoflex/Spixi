@@ -689,8 +689,8 @@
     },
     "onesignal-dotnet": {
       "name": "OneSignalSDK.DotNet",
-      "version": "6.1.9",
-      "licence": "MIT (LICENSE.md of OneSignal/OneSignal-DotNet-SDK at 6.1.9); the native OneSignal SDKs the package binds are the component onesignal-native",
+      "version": "6.2.3",
+      "licence": "MIT (LICENSE.md of OneSignal/OneSignal-DotNet-SDK at 6.2.3); the native OneSignal SDKs the package binds are the component onesignal-native",
       "licenceFiles": [
         "licenses/onesignal-dotnet.MIT.txt"
       ],
@@ -814,8 +814,8 @@
       "unproven": "UNPROVEN — question for Damir: whether the wordlist files carry the same MIT statement as the BIP text (the BIP states it for the BIP; the wordlists page states none)"
     },
     "onesignal-native": {
-      "name": "Native OneSignal SDKs bound by OneSignalSDK.DotNet 6.1.9 (OneSignal-Android-SDK, OneSignal-iOS-SDK)",
-      "version": "versions.json of OneSignal-DotNet-SDK at tag 6.1.9 (commit 7db6a33e) reads android 5.9.3, ios 5.5.2; UNPROVEN — question for Damir: the published NuGet package could not be read (nuget.org is blocked), so that it holds exactly those native versions is not verified",
+      "name": "Native OneSignal SDKs bound by OneSignalSDK.DotNet 6.2.3 (OneSignal-Android-SDK, OneSignal-iOS-SDK)",
+      "version": "versions.json of OneSignal-DotNet-SDK at tag 6.2.3 (commit b0299a48) reads android 5.9.7, ios 5.5.5; UNPROVEN — question for Damir: the published NuGet package could not be read (nuget.org is blocked), so that it holds exactly those native versions is not verified",
       "licence": "\"Modified MIT License\" (LICENSE of each SDK repo: Android \"Copyright 2016 OneSignal\", iOS \"Copyright 2017 OneSignal\"): MIT wording plus condition 2 \"All copies of substantial portions of the Software may only be used in connection with services provided by OneSignal.\"; the Android text also lists \"portions from the Google GcmClient demo project\" (Apache-2.0), \"RootTools\" (Apache-2.0 or GPL-2.0) and \"ShortcutBadger\"",
       "licenceFiles": [
         "licenses/onesignal-android-sdk.Modified-MIT.txt",
@@ -825,7 +825,7 @@
       "textRequired": true,
       "why": "the licence text: the copyright notice and the permission notice in all copies or substantial portions",
       "scope": "app-package",
-      "unproven": "UNPROVEN — question for Damir: the native versions inside the published OneSignalSDK.DotNet 6.1.9 package (the repo file versions.json says 5.9.3 / 5.5.2)"
+      "unproven": "UNPROVEN — question for Damir: the native versions inside the published OneSignalSDK.DotNet 6.2.3 package (the repo file versions.json says 5.9.7 / 5.5.5)"
     },
     "perconaft": {
       "name": "PerconaFT locktree (percona/PerconaFT) as vendored in facebook/rocksdb utilities/transactions/lock/range/range_tree/lib/",
@@ -965,7 +965,7 @@
       "the .NET / MAUI / Android / iOS runtimes and SDK libraries",
       "code inside a native binary that exports no symbol and has no archive member of its own",
       "code reused without a marker from an upstream that is not named in this inventory",
-      "the natives inside NuGet packages that could not be read (RocksDB 10.4.2.64152, OneSignalSDK.DotNet 6.1.9)",
+      "the natives inside NuGet packages that could not be read (RocksDB 10.4.2.64152, OneSignalSDK.DotNet 6.2.3)",
       "the bodies of RocksDbSharp.dll of RocksDB.0.0.42.nupkg (read for type names and the nuspec only), and the bodies of the vendored RocksDbSharp files against their upstream (held only by MANIFEST.sha256)",
       "the DllImport names libargon2 (Platform/NativeMethods.cs) and IXICrypt.dll (Crypto/KeyDerivation.cs) of Ixian-Core: no binary of this tree holds or names them — UNPROVEN — question for Damir: which package supplies them (not a licence claim)"
     ]

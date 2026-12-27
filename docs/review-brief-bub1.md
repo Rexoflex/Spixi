@@ -76,4 +76,4 @@ Round 3, recorded and not changed, because a change after the last round would h
 | NIT: no pin sees that the listener for the second click goes away after 0.6 s; it does (measured) | A test only | `d-more` M4: a click with `detail` 2 after 700 ms runs its line |
 | NIT: the place of the menu across the window is not seen in the pin (jsdom has no layout) | Measured in Chrome | One sentence in the LIMITS of `d-more` |
 
-After round 3 two source-text rows of `smoke-test.mjs` were based again on the new code (the menu key opens through `openRowMenu`; the name of my file that waits). Tests only.
+After round 3, tests only: two rows of `smoke-test.mjs` were based again on the new code (the menu key opens through `openRowMenu`; the name of my file that waits), and `pins-revfix4/a-chat` P3–P5 read the word "Completed" from the name of the tick, not from the text (its 7 breaks of these rows are red again for their reason).

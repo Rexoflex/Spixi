@@ -30,6 +30,7 @@ const AFTER_SEND = 'unsubLastMs = now;';
 const DEFER = '                    if (go == SPIXI.PushUnsubStep.Later && !unsubDeferred) { unsubDeferred = true; System.Threading.Tasks.Task.Delay((int)SPIXI.PushUnsubRules.GapMs).ContinueWith(t => { lock (unsubSync) unsubDeferred = false; sendUnsubscribeIfOwed(true); }); }';
 /* the a11 keys a break also turns red: the held text it edits, the count it changes */
 const H = (red, ...keys) => ({ ...red, a11: [...(red.a11 || []), ...keys] });
+const SIGN_ON = '                    SPIXI.Meta.SNotificationPrefs.pushSignedOff = true;\n                    signOn();';
 const TAG_LINE = 'OneSignal.User.AddTag("ixi", tag);';
 const SETTAG = '        public static void setTag(string tag)';
 const NEWCS = 'Spixi/Utils/PushoffBreakProbe.cs';
@@ -50,12 +51,12 @@ const BREAKS = [
     find: I20 + 'OneSignal.User.PushSubscription.OptOut();\n' + I20 + OFF_LOG, replace: I20 + OFF_LOG + '\n' + I20 + 'OneSignal.User.PushSubscription.OptOut();',
     red: H({ a1: ['logLast', 'optOutBeforeLog'] }, 'heldApply') },
   { id: 'p5', kind: 'pins', pins: A, file: AND, why: 'the Off branch GIVES consent',
-    find: I20 + 'OneSignal.ConsentGiven = false;', replace: I20 + 'OneSignal.ConsentGiven = true;',
+    find: I20 + 'OneSignal.ConsentGiven = false;\n' + I20 + 'send', replace: I20 + 'OneSignal.ConsentGiven = true;\n' + I20 + 'send',
     red: H({ a1: ['consentFirst', 'noConsentGiven'], a2: ['falseOnlyOff', 'trueOnlyOn'] }, 'heldApply') },
   /* ── a2 the consent writes ── */
   { id: 'c1', kind: 'pins', pins: A, file: AND, why: 'a fourth consent write, through the Java binding, in registerEarly',
     find: 'OneSignal.ConsentRequired = true;', replace: 'OneSignal.ConsentRequired = true;\n' + I16 + 'OneSignalNative.ConsentGiven = true;',
-    red: H({ a2: ['noNativeConsent', 'threeWrites'] }, 'consentCount', 'heldRegister') },
+    red: H({ a2: ['noNativeConsent', 'fiveWrites'] }, 'consentCount', 'heldRegister') },
   { id: 'c2', kind: 'pins', pins: A, file: AND, why: 'initialize() gives consent whatever the preference says',
     find: 'OneSignal.ConsentGiven = SPIXI.Meta.SNotificationPrefs.pushProviderEnabled;', replace: 'OneSignal.ConsentGiven = true;',
     red: H({ a2: ['prefInInit', 'trueOnlyOn'], a8: ['initCall'] }, 'heldInit') },
@@ -86,13 +87,13 @@ const BREAKS = [
     find: 'switchUses != uses', replace: 'false',
     red: H({ a3: ['epoch', 'underAtAnswer'] }, 'heldUnsub') },
   /* ── a4 the On order ── */
-  { id: 'o1', kind: 'pins', pins: A, file: AND, why: 'OptIn only in the else of the isInitialized test (the old shape)',
-    find: I24 + 'initialize();\n' + I20 + '}\n' + I20 + 'OneSignal.User.PushSubscription.OptIn();',
-    replace: I24 + 'initialize();\n' + I20 + '}\n' + I20 + 'else\n' + I20 + '{\n' + I24 + 'OneSignal.User.PushSubscription.OptIn();\n' + I20 + '}',
+  { id: 'o1', kind: 'pins', pins: A, file: AND, why: 'the sign-on only in the else of the isInitialized test (the old shape)',
+    find: I24 + 'initialize();\n' + I20 + '}\n' + SIGN_ON,
+    replace: I24 + 'initialize();\n' + I20 + '}\n' + I20 + 'else\n' + I20 + '{\n' + SIGN_ON + '\n' + I20 + '}',
     red: H({ a4: ['optInOutsideTest'] }, 'heldApply') },
-  { id: 'o2', kind: 'pins', pins: A, file: AND, why: 'OptIn inside the isInitialized test',
-    find: I24 + 'initialize();\n' + I20 + '}\n' + I20 + 'OneSignal.User.PushSubscription.OptIn();',
-    replace: I24 + 'initialize();\n' + I24 + 'OneSignal.User.PushSubscription.OptIn();\n' + I20 + '}',
+  { id: 'o2', kind: 'pins', pins: A, file: AND, why: 'the sign-on inside the isInitialized test',
+    find: I24 + 'initialize();\n' + I20 + '}\n' + SIGN_ON,
+    replace: I24 + 'initialize();\n' + SIGN_ON + '\n' + I20 + '}',
     red: H({ a4: ['initWhenNot', 'optInOutsideTest'] }, 'heldApply') },
   { id: 'o3', kind: 'pins', pins: A, file: AND, why: 'a second marker write, in the On branch, before consent',
     find: I20 + 'OneSignal.ConsentGiven = true;', replace: I20 + 'SPIXI.Meta.SNotificationPrefs.pushUnsubDone = false;\n' + I20 + 'OneSignal.ConsentGiven = true;',
@@ -102,8 +103,8 @@ const BREAKS = [
     replace: I20 + 'if (!isInitialized)\n' + I20 + '{\n' + I24 + 'initialize();\n' + I20 + '}\n' + I20 + 'OneSignal.ConsentGiven = true;\n',
     red: H({ a4: ['consentBeforeInit', 'consentFirst'] }, 'heldApply') },
   { id: 'o5', kind: 'pins', pins: A, file: AND, why: 'the On branch does not opt in',
-    find: I20 + 'OneSignal.User.PushSubscription.OptIn();\n', replace: '',
-    red: H({ a4: ['optInAfter', 'optInOnce'] }, 'heldApply', 'optInCount', 'pushSubCount') },
+    find: SIGN_ON + '\n', replace: '',
+    red: H({ a4: ['optInAfter'] }, 'heldApply') },
   /* ── a5 one door ── */
   { id: 'd1', kind: 'pins', pins: A, file: AND, why: 'the host name in the push file',
     find: 'private static readonly object unsubSync = new object();', replace: 'private static readonly object unsubSync = new object(); private const string unsubHost = "api.onesignal.com";',
@@ -161,7 +162,7 @@ const BREAKS = [
     red: H({ a4: ['optInOnce'], a8: ['noOptIn'] }, 'heldUnsub', 'optInCount', 'pushSubCount') },
   { id: 'n3', kind: 'pins', pins: A, file: AND, why: 'the method gives consent for the send window (through the Java binding)',
     find: AFTER_SEND, replace: AFTER_SEND + ' OneSignalNative.ConsentGiven = true;',
-    red: H({ a2: ['noNativeConsent', 'threeWrites'], a8: ['noConsent'] }, 'consentCount', 'heldUnsub') },
+    red: H({ a2: ['noNativeConsent', 'fiveWrites'], a8: ['noConsent'] }, 'consentCount', 'heldUnsub') },
   { id: 'n4', kind: 'pins', pins: A, file: AND, why: 'initialize() does not call the unsubscribe (an Off phone is never repaired at its start)',
     find: '\n' + I16 + 'sendUnsubscribeIfOwed(false);   // owed until', replace: '\n' + I16 + '// owed until',
     red: H({ a8: ['callers', 'initCall'] }, 'heldInit', 'sendCount') },
@@ -278,7 +279,7 @@ const BREAKS = [
   { id: 'A4', kind: 'pins', pins: A, file: AND, why: 'a second request (PatchAsync, no fixed User-Agent) before the send',
     find: 'http.SendAsync(request).ContinueWith(task =>', replace: '_ = http.PatchAsync(url, new System.Net.Http.StringContent(body!)); http.SendAsync(request).ContinueWith(task =>', red: H({}, 'asyncCalls', 'heldUnsub') },
   { id: 'A6', kind: 'pins', pins: A, file: AND, why: 'the SDK gate switched off between the consent line and the call',
-    find: I20 + 'OneSignal.ConsentGiven = false;\n', replace: I20 + 'OneSignal.ConsentGiven = false;\n' + I20 + 'OneSignal.ConsentRequired = false;\n', red: H({}, 'consentCount', 'heldApply') },
+    find: I20 + 'OneSignal.ConsentGiven = false;\n' + I20 + 'send', replace: I20 + 'OneSignal.ConsentGiven = false;\n' + I20 + 'OneSignal.ConsentRequired = false;\n' + I20 + 'send', red: H({}, 'consentCount', 'heldApply') },
   { id: 'A6b', kind: 'pins', pins: A, file: AND, why: 'the SDK gate switched off after OptOut in the Off branch',
     find: I20 + 'OneSignal.User.PushSubscription.OptOut();\n', replace: I20 + 'OneSignal.User.PushSubscription.OptOut();\n' + I20 + 'OneSignal.ConsentRequired = false;\n', red: H({}, 'consentCount', 'heldApply') },
   { id: 'A7', kind: 'pins', pins: A, file: AND, why: 'the app call before consent is withdrawn (in the try, before `if (enabled)`)',
@@ -294,7 +295,7 @@ const BREAKS = [
   { id: 'A1', kind: 'pins', pins: A, file: AND, why: 'a second, conditional call in the Off branch',
     find: I20 + OFF_LOG + '\n', replace: I20 + OFF_LOG + '\n' + I20 + 'if (isInitialized) sendUnsubscribeIfOwed(false);\n', red: H({ a1: ['logLast'], a8: ['callers'] }, 'heldApply', 'sendCount', 'flagWords') },
   { id: 'A8', kind: 'pins', pins: A, file: AND, why: 'a second, conditional OptIn in the On branch',
-    find: I20 + 'OneSignal.User.PushSubscription.OptIn();\n', replace: I20 + 'OneSignal.User.PushSubscription.OptIn();\n' + I20 + 'if (oneSignalReady) OneSignal.User.PushSubscription.OptIn();\n', red: H({ a4: ['optInOnce'] }, 'heldApply', 'optInCount', 'flagWords', 'pushSubCount') },
+    find: SIGN_ON + '\n', replace: SIGN_ON + '\n' + I20 + 'if (oneSignalReady) OneSignal.User.PushSubscription.OptIn();\n', red: H({ a4: ['optInOnce'] }, 'heldApply', 'optInCount', 'flagWords', 'pushSubCount') },
   { id: 'A11', kind: 'pins', pins: A, file: AND, why: 'the url reassigned before the request',
     find: '                var request = ', replace: '                url = "https://example.org/x";\n                var request = ', red: H({}, 'heldUnsub') },
   { id: 'A17', kind: 'pins', pins: A, file: AND, why: 'the body reassigned before the request',

@@ -30,9 +30,9 @@
  *                   order as at the base; the verb literal twice in the file (the test and the Substring).
  *   c7 Android    — Platforms/Android/SPushService.cs initialize(): ONE statement `if (SPIXI.PushRowRules.optInAtStart(SPIXI.PushRowFlags.On,
  *                   SPIXI.Meta.SNotificationPrefs.pushProviderStored)) applyPushProviderPreference();` after `isInitializing = true;`
- *                   and the consent line, before RequestPermissionAsync; optInAtStart once in the file; the On branch of
- *                   applyPushProviderPreference still holds `if (!isInitialized) { initialize(); }` and initialize() still opens
- *                   with registerEarly() and the latch (so the nested call returns at once).
+ *                   and the consent line, before askPermission(); optInAtStart once in the file; the On branch of
+ *                   applyPushProviderPreference still holds `if (!isInitialized) { initialize(); }` and initialize() still has
+ *                   the latch right before that statement (so the nested call returns at once).
  *   c8 iOS        — Platforms/iOS/SPushService.cs initialize(): ONE statement `if (SPIXI.PushRowRules.optInAtStart(…))
  *                   MainThread.BeginInvokeOnMainThread(applyPushProviderPreference);` inside the RequestPermissionAsync
  *                   continuation, right after `isInitialized = true;`; optInAtStart once in the file; the apply's On branch is
@@ -190,8 +190,8 @@ export default async function (h) {
       once: count(init, START + 'applyPushProviderPreference();') === 1 && count(AND, 'optInAtStart') === 1,
       afterLatch: latch >= 0 && s > latch,
       afterConsent: consent >= 0 && s > consent,
-      beforeAsk: s >= 0 && at(init, 'RequestPermissionAsync') > s,
-      latchInOn: nz(on).includes('if (!isInitialized) { initialize(); }') && nz(init).startsWith('{ if (push.toWorker("consent and permission", initialize)) return; registerEarly(); if (isInitializing || isInitialized) { return; } isInitializing = true;'),
+      beforeAsk: s >= 0 && at(init, 'askPermission();') > s,
+      latchInOn: nz(on).includes('if (!isInitialized) { initialize(); }') && nz(init).includes('if (isInitializing || isInitialized) { return; } isInitializing = true; ' + START + 'applyPushProviderPreference();'),
     };
     row('7', 'Android SPushService.initialize(): the start rule calls applyPushProviderPreference() once, after isInitializing = true and the consent line, before the permission ask; its initialize() call returns at the latch', c7);
   }

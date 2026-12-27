@@ -423,7 +423,7 @@ namespace SPIXI.Meta
             WalletStorage walletStorage = new WalletStorage(Path.Combine(Config.spixiUserFolder, Config.walletFile));
             if (walletStorage.readWallet(password))
             {
-                IxianHandler.addWallet(walletStorage);
+                SNotificationPrefs.accountDeleted = false; IxianHandler.addWallet(walletStorage);
 
                 // Prepare the balances list
                 List<Address> address_list = IxianHandler.getWalletStorage().getMyAddresses();
@@ -444,7 +444,7 @@ namespace SPIXI.Meta
                 WalletStorage ws = new WalletStorage(Path.Combine(Config.spixiUserFolder, Config.walletFile));
                 if (ws.generateWallet(pass))
                 {
-                    return IxianHandler.addWallet(ws);
+                    SNotificationPrefs.accountDeleted = false; return IxianHandler.addWallet(ws);
                 }
             }
             return false;

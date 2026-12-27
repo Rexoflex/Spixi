@@ -89,6 +89,8 @@ namespace OneSignalNotificationServiceExtension
             /// TAG of the push's address (see <see cref="tagOf"/>), never the address; the app's
             /// log prints the same tags for its muted set, so the two can be compared on the device.
             public string tagSalt { get; set; } = "";
+            /// The app deleted the account of this phone (SPushPrefsShare.setAccountDeleted): no push is shown. Missing = false.
+            public bool deleted { get; set; } = false;
         }
 
         /// <summary>The path of the shared file, or null when the container is not available
@@ -181,7 +183,7 @@ namespace OneSignalNotificationServiceExtension
 
         /// <summary>
         /// The decision, mirroring <c>SNotificationPrefs.shouldDisplayRawPush</c> as far as a
-        /// separate process can: the global master first; no readable
+        /// separate process can: a deleted account and the global master first; no readable
         /// address → shown with our own neutral text; a muted 1:1 →
         /// suppress; everything else → show. The app writes ONLY genuine 1:1 contacts into
         /// <c>muted</c>, so the extension needs no notion of "group" at all.
@@ -198,7 +200,7 @@ namespace OneSignalNotificationServiceExtension
         {
             try
             {
-                if (store != null && !store.enabled) return new Verdict(Action.Suppress, null, null);
+                if (store != null && (store.deleted || !store.enabled)) return new Verdict(Action.Suppress, null, null);
                 if (fa == null || !looksLikeAddress(fa)) return new Verdict(Action.Neutral, null, null);
                 if (store == null) return new Verdict(Action.Show, null, fa);
                 if (store.muted != null && store.muted.Contains(fa)) return new Verdict(Action.Suppress, null, null);

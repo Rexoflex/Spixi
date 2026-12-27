@@ -124,6 +124,7 @@ namespace Spixi
                     OneSignal.Notifications.WillDisplay += handleNotificationReceived;
                     // The same call closes a page that is on the screen.
                     OneSignal.InAppMessages.DidDisplay += (o, a) => push.toWorker("in-app page", () => OneSignal.InAppMessages.Paused = true);
+                    OneSignal.Notifications.PermissionChanged += (o, a) => signOn();
                 }
 
                 /* ★★ P1 (privacy work order 2026-08-29) — CONSENT GATE, SET BEFORE Initialize.
@@ -170,13 +171,14 @@ namespace Spixi
                 Logging.error("registerEarly failed: {0}", e);
                 return;
             }
+            signOff();   // one that a former process left open goes on; with an account it does nothing
         }
 
-        /// <summary>May the SDK start? An account is loaded or its file is there. The test in the Application is for the FILE,
+        /// <summary>May the SDK start? An account is loaded or its file is there, or a sign-off is still open. The test in the Application is for the FILE,
         /// because no wallet is loaded there. A file that cannot be seen for a moment costs no push: Android's receiver starts the native SDK by itself,
         /// and the start of the node comes here again with the account loaded.</summary>
         private static bool startWanted() =>
-            IxianHandler.wallets.Count > 0 || SPIXI.Meta.SNotificationPrefs.accountFileThere();
+            IxianHandler.wallets.Count > 0 || SPIXI.Meta.SNotificationPrefs.accountFileThere() || (SPIXI.Meta.SNotificationPrefs.accountDeleted && SPIXI.Meta.SNotificationPrefs.pushSignOffOpen);
 
         public static void initialize()
         {
@@ -198,7 +200,8 @@ namespace Spixi
              * a second source of truth that could disagree with the wallet, the wallet's
              * existence is used; if a persisted flag is ever added, set it HERE and nowhere
              * else.
-             * At EACH start of the node, above the latch below: the account can be the second one of this process. */
+             * At EACH start of the node, above the latch below: the account can be the second one of this process, and the sign-off
+             * of the first one took the consent back. */
             /* ★★ P2 (#708): CONSENT FOLLOWS THE USER'S CHOICE. With the push provider switched
              * off, consent is WITHHELD — registerEarly armed ConsentRequired before Initialize,
              * so the SDK's gate refuses every request that has a method (its GET requests still
@@ -260,7 +263,7 @@ namespace Spixi
          *         SNotificationPrefs.pushUnsubDone), whatever OptOut does after it: OptOut sets the
          *         SDK's own model to opted out, and its update request waits in the SDK's queue.
          *   ON  → consent given, initialize() when the permission step has not completed in this
-         *         process, then OptIn always.
+         *         process, then signOn(): with the OS notification permission denied the opt-in waits for it.
          * Every use, under `unsubSync`, counts up `switchUses` and clears the marker: an answer that
          * arrives after a later use is stale (PushUnsubRules.atAnswer), and an Off always owes a
          * fresh proof. Withdrawn consent clears nothing: the id, the token and the SDK's queue stay. */
@@ -283,7 +286,8 @@ namespace Spixi
                     {
                         initialize();
                     }
-                    OneSignal.User.PushSubscription.OptIn();
+                    SPIXI.Meta.SNotificationPrefs.pushSignedOff = true;
+                    signOn();
                     Logging.info("[NOTIFDIAG] push provider ON (P2) — consent given, subscription opted in");
                 }
                 else
@@ -371,7 +375,69 @@ namespace Spixi
         public static void setTag(string tag)
         {
             if (push.toWorker("tag", () => setTag(tag))) return;
+            if (SPIXI.Meta.SNotificationPrefs.pushSignedOff) OneSignal.User.RemoveTag("ixi");   // the SDK sends nothing for a value that it holds already, and the same account can come back
             OneSignal.User.AddTag("ixi", tag);
+            signOn();
+        }
+
+        /* The account that is here now opts the phone in when it is out (a sign-off at Delete account, or the switch). What counts is the SDK's own state: our mark
+         * can be lost when a wipe ends half way.
+         * Only with the permission of the system: at an opt-in without it the SDK opens its own see-through screen and asks. So this comes again when the SDK tells
+         * that the permission changed.
+         * After a sign-off the opt-in is asked for two times, the second one at the call that finds the phone in: the SDK keeps its state first and its request a
+         * moment later, so an end of the process between the two would leave a phone that is in here and out at the provider. Then the marks go. */
+        private static void signOn()
+        {
+            if (push.toWorker("sign-on", signOn)) return;
+            if (!SPIXI.Meta.SNotificationPrefs.pushProviderEnabled || SPIXI.Meta.SNotificationPrefs.accountDeleted || !OneSignal.Notifications.Permission) return;
+            bool isIn = OneSignal.User.PushSubscription.OptedIn;
+            if (!isIn || SPIXI.Meta.SNotificationPrefs.pushSignedOff) OneSignal.User.PushSubscription.OptIn();
+            if (isIn) SPIXI.Meta.SNotificationPrefs.pushSignedOff = SPIXI.Meta.SNotificationPrefs.pushSignOffOpen = false;
+        }
+
+        /* DELETE ACCOUNT (the last step of SettingsPage.wipeEverything) — the phone is signed off at the provider.
+         *   The SDK keeps its requests in ONE list on the disk, sends those about one phone in their order (it can fold two into one, the later value wins), and only
+         *   while consent is given. So the sign-off is left in that list (no request of our own): what the next account asks for stands behind it, and a late
+         *   sign-off can never undo a later sign-on.
+         *   Consent stays until the list holds no request of the sign-off any more, and is taken back then. The SDK has no call that says so, so its stored list is
+         *   read (PushSignOffRules.waits). With no line, or when the process ends, the sign-off stays open (pushSignOffOpen), and the next start of the app goes on
+         *   with it, also with no account (startWanted).
+         *   All of it runs on the worker, as initialize() and setTag() do: an account that comes takes the mark accountDeleted away first, so no pass of the sign-off
+         *   can run after its sign-on. */
+        private static long signOffAt = 0;   // when this process asked last (worker only); 0 = not yet
+
+        public static void forgetAccount()
+        {
+            SPIXI.Meta.SNotificationPrefs.pushSignedOff = true;
+            SPIXI.Meta.SNotificationPrefs.pushSignOffOpen = true;
+            SPIXI.Meta.SNotificationPrefs.accountDeleted = true;   // from here no push is shown (SNotificationPrefs.shouldDisplayRawPush)
+            try { NotificationManagerCompat.From(Android.App.Application.Context)?.CancelAll(); }   // the missed calls too; on Android the number on the icon counts the rows
+            catch (Exception e) { Logging.warn("forgetAccount: the rows stay: " + e.GetType().Name); }
+            push.toWorker("sign-off", () => { signOffAt = 0; registerEarly(); signOff(); });
+            clearRemoteNotifications(0);   // else the SDK puts its own rows back at the next start
+        }
+
+        private static void signOff()
+        {
+            if (push.toWorker("sign-off", signOff)) return;
+            if (!SPIXI.Meta.SNotificationPrefs.accountDeleted || !SPIXI.Meta.SNotificationPrefs.pushSignOffOpen) return;
+            long now = System.Environment.TickCount64;
+            if (signOffAt != 0)
+            {
+                if (now - signOffAt < SPIXI.PushSignOffRules.LookMs) return;   // the look of the last pass is still to come
+                if (!SPIXI.PushSignOffRules.waits(Android.App.Application.Context.GetSharedPreferences(SPIXI.PushSignOffRules.SdkStore, FileCreationMode.Private)?.GetString(SPIXI.PushSignOffRules.SdkRequests, null)))
+                {
+                    OneSignal.ConsentGiven = false;
+                    SPIXI.Meta.SNotificationPrefs.pushSignOffOpen = false;
+                    Logging.info("push sign-off: nothing of it waits any more, consent withdrawn");
+                    return;
+                }
+            }
+            signOffAt = now;
+            OneSignal.ConsentGiven = true;
+            OneSignal.User.RemoveTag("ixi");
+            OneSignal.User.PushSubscription.OptOut();
+            System.Threading.Tasks.Task.Delay((int)SPIXI.PushSignOffRules.LookMs + 500).ContinueWith(t => signOff());
         }
 
         public static void clearRemoteNotifications(int unreadCount)

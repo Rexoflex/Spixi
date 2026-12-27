@@ -178,7 +178,35 @@ namespace SPIXI.Meta
         private const string KEY_PUSH_UNSUB_DONE = "notif_push_unsub_done";
         public static bool pushUnsubDone { get { return getBool(KEY_PUSH_UNSUB_DONE, false); } set { setBool(KEY_PUSH_UNSUB_DONE, value); } }
 
+        /* ★ DELETE ACCOUNT. Three marks, written by SPushService.forgetAccount as the last step of the wipe (which empties the preferences before it).
+         *   accountDeleted  — "the account of this phone was deleted": no push is shown. A POSITIVE mark: one that is missing or cannot be read = the push is
+         *                     shown, and it counts only while no account file is there. It goes when an account is created, restored or opened
+         *                     (Node.generateWallet, Node.loadWallet, LaunchPage.OldAccount). On the iPhone the extension has its own copy in the shared group:
+         *                     that copy is written after this mark and taken away before it, so a process that ends in between never leaves a copy alone.
+         *   pushSignedOff   — Android: the provider was told to stop, so the next account signs the phone on again (SPushService.setTag).
+         *   pushSignOffOpen — Android: a request of that sign-off can still wait on this phone (SPushService.signOff). */
+        private const string KEY_ACCOUNT_DELETED = "notif_account_deleted";
+        private const string KEY_PUSH_SIGNED_OFF = "notif_push_signed_off";
+        private const string KEY_PUSH_SIGN_OFF_OPEN = "notif_push_sign_off_open";
+
         public static bool accountFileThere() { return File.Exists(Path.Combine(Config.spixiUserFolder, Config.walletFile)); }
+
+        public static bool accountDeleted
+        {
+            get { return getBool(KEY_ACCOUNT_DELETED, false) && !accountFileThere(); }
+            set
+            {
+                if (!value && !getBool(KEY_ACCOUNT_DELETED, false)) return;   // each start with an account comes here: the store of the extension stays as it is
+                if (value) setBool(KEY_ACCOUNT_DELETED, true);
+#if IOS
+                Spixi.SPushPrefsShare.setAccountDeleted(value);
+#endif
+                if (!value) setBool(KEY_ACCOUNT_DELETED, false);
+            }
+        }
+
+        public static bool pushSignedOff { get { return getBool(KEY_PUSH_SIGNED_OFF, false); } set { setBool(KEY_PUSH_SIGNED_OFF, value); } }
+        public static bool pushSignOffOpen { get { return getBool(KEY_PUSH_SIGN_OFF_OPEN, false); } set { setBool(KEY_PUSH_SIGN_OFF_OPEN, value); } }
 
         /// <summary>
         /// ★ The notification display name, with the #211/#212 truncation canon applied.
@@ -427,7 +455,7 @@ namespace SPIXI.Meta
         {
             try
             {
-                if (!notificationsEnabled)
+                if (!notificationsEnabled || accountDeleted)
                 {
                     return false;
                 }

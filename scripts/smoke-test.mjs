@@ -15470,7 +15470,7 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
       '★ #493 (NEGATIVE, comments stripped): initialize() no longer registers anything — it is the PERMISSION half only. If Initialize crept back here it would run at node start again and the cold-push window would silently reopen with every pin still green');
     ok(/registerEarly\(\);/.test(init),
       '#493: initialize() still calls registerEarly() as a belt, for any path that reaches node start without the Application hook having run');
-    ok(/RequestPermissionAsync/.test(init),
+    ok(/isInitializing = true;[\s\S]*askPermission\(\);\s*\}\s*$/.test(init.trim()) && (code(andPushA).match(/askPermission\(\)/g) || []).length === 2 && !/RequestPermissionAsync/.test(code(andPushA)),   // re-based (pushfix): Spixi asks itself, not the SDK
       '★ #493: the OS permission prompt deliberately did NOT move. It puts a dialog on screen and must fire at a chosen moment, never from a background push');
   }
   ok(/SPushService\.setTag\(tag\);/.test(nodeCsA),
@@ -15478,9 +15478,9 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
 
   /* — #494 (#489): the latch that swallowed its own retry, BOTH platforms — */
   for (const [name, src] of [['Android', andPushA], ['iOS', iosPushA]]) {
-    ok(/ContinueWith\(task =>\s*\n\s*\{\s*\n\s*isInitializing = false;/.test(src),
+    ok(name === 'Android' ? /private static async void askPermission\(\)\s*\{\s*try\s*\{/.test(src) : /ContinueWith\(task =>\s*\n\s*\{\s*\n\s*isInitializing = false;/.test(src),   // re-based (pushfix): on Android the question is our own, and the reset stands below its try / catch, on every way out
       `★ #494 (#489, ${name}): isInitializing is reset as the FIRST statement of the continuation. The faulted and cancelled branches both return early and were the exact paths that stuck — reset anywhere below them fixes nothing`);
-    ok(/catch \(Exception e\)\s*\n\s*\{[\s\S]{0,400}?isInitializing = false;/.test(src),
+    ok(name === 'Android' ? /catch \(Exception e\)\s*\{\s*Logging\.error\("the notification permission was not asked: " \+ e\.GetType\(\)\.Name\);\s*\}\s*isInitializing = false;\s*\}/.test(src) : /catch \(Exception e\)\s*\n\s*\{[\s\S]{0,400}?isInitializing = false;/.test(src),
       `★ #494 (${name}): the SYNCHRONOUS path too. RequestPermissionAsync can throw before it ever hands back a task, and that path stuck the latch as well`);
   }
   /* ★ CAUGHT BY MUTATION: the first version of this pin counted `isInitializing = false;`
@@ -15488,8 +15488,8 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
    * one of the two resets deleted. The declaration is excluded now. A pin that counts its
    * own subject's declaration is the vacuous-pass class, twice in two batches. */
   const latchResets = (t) => (code(t).match(/(?<!bool )isInitializing = false;/g) || []).length;
-  ok(latchResets(andPushA) >= 2 && latchResets(iosPushA) >= 2,
-    '#494: BOTH reset sites — the continuation and the synchronous catch — are real code on both platforms, not prose about them and not the declaration counted twice');
+  ok(latchResets(andPushA) === 1 && latchResets(iosPushA) >= 2,
+    '#494: the reset sites — the continuation and the synchronous catch on the iPhone, the one line below the try / catch on Android (pushfix) — are real code, not prose about them and not the declaration counted twice');
 
   /* — #493: the SDK-ready question is not the permission question — */
   {
@@ -15512,20 +15512,20 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
      * there are TWO of them now, which is the point of #503. */
     const handler = code(fnOf(andPushA, 'static void handleNotificationReceived('));
     const nseA = readFileSync(join(root, 'Spixi/Platforms/Android/SNotificationServiceExtension.cs'), 'utf8');
-    ok(/postOurPushRow\(fa!\)/.test(handler),
+    ok(/postOurPushRow\(fa\)/.test(handler),
       '★ #495 REACHABILITY (foreground): the gated fall-through calls our poster, not OneSignal\'s own display');
-    ok(/SPushService\.postOurPushRow\(fa!\)/.test(code(nseA)),
+    ok(/SPushService\.postOurPushRow\(fa\)/.test(code(nseA)),
       '★★ #503 REACHABILITY (background): and so does the SERVICE EXTENSION — the lane a killed-app push actually takes. #493 wired all of this to a foreground listener that could never fire for it');
     ok(!/e\.Notification\.display\(\);/.test(handler.slice(0, handler.indexOf('PushAction action'))),
-      '★ #495 (NEGATIVE, comments stripped): the handler does not post the raw row BEFORE the decision. The surviving display() call is the ShowRaw fall-through, after the gate');
+      '★ #495 (NEGATIVE, comments stripped): the handler does not post the raw row BEFORE the decision. The raw row comes only when ours could not be posted');
   }
-  ok(/internal static bool postOurPushRow\(string fa\)/.test(andPushA),
+  ok(/internal static bool postOurPushRow\(string\? fa\)/.test(andPushA),
     '★ #495: the push is re-posted through our own builder rather than OneSignal\'s. A unique id per push is what makes five messages five rows — NOTIF-4 fixed that for LOCAL notifications and the push path never inherited it');
   {
     const cold = fnOf(andPushA, 'internal static bool postOurPushRow(');
-    ok(/SPIXI\.Meta\.SNotificationPrefs\.notificationIdFor\(new IXICore\.Address\(fa\), false\)/.test(cold),
+    ok(/Address\? sender = SPIXI\.Meta\.SNotificationPrefs\.pushSender\(fa\);\s*int notifId = SPIXI\.Meta\.SNotificationPrefs\.notificationIdFor\(sender, false\);/.test(cold),
       '★ #495: the id is keyed on the SENDER address through the SAME helper the local poster and the canceller use (SNotificationPrefs.notificationIdFor), so a second push REPLACES the first row instead of stacking. One id source, and they cannot drift apart');
-    ok(/showLocalNotification\(notifId, "Spixi", notifText, fa, true, 0, "message", 0\);/.test(cold),
+    ok(/showLocalNotification\(notifId, "Spixi", notifText, sender == null \? "" : fa!, true, 0, "message", 0\);/.test(cold),
       '#495: posted through showLocalNotification, so the row inherits our channel, ic_stat_spixi and the brand accent — 3.12\'s "legacy type notification beside ours" was that mismatch');
     ok(/SPIXI\.Lang\.SpixiLocalization\._SL\("notification-new-message"\) \?\? "New Message"/.test(cold),
       '★ #495: the body is the app\'s OWN per-type string, NOT the push payload. That is AND-15\'s design (never message text), it is strictly more private than the raw row it replaces, and it means this fix reads no new OneSignal API at all');
@@ -15591,13 +15591,10 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
     }
   }
   {
-    /* ★★ N-9 (#46 loop ROUND 2): THE NO-ADDRESSEE LEG AND THE MUTE GATE MOVED.
-       `decidePushUncached` is the NETWORK half now; `decideFromAddress` is the ADDRESS
-       half, and the memo's ShowRaw upgrade re-enters it. Both pins follow the code to its
-       new home rather than being loosened to the whole file. */
+    /* ★★ N-9 (#46 loop ROUND 2): `decidePushUncached` is the NETWORK half; `decideFromAddress` is the ADDRESS half. */
     const decide = code(fnOf(andPushA, 'private static PushAction decideFromAddress(string? fa, string where)'));
-    ok(decide.length > 200 && /if \(string\.IsNullOrEmpty\(fa\)\)[\s\S]{0,400}?return PushAction\.ShowRaw;/.test(decide),
-      '★ #495: no addressee → the raw row still posts. There is no id to key on and no chat to open, and the fail-open rule holds everywhere in this family: a push we cannot attribute is not one we may drop');
+    ok(decide.length > 200 && /return PushAction\.Suppress;\s*\}\s*return PushAction\.PostOurs;/.test(decide) && !/ShowRaw/.test(code(andPushA)),
+      '★ #495, re-based (pushfix): no readable addressee → our own neutral row posts, never the text of the push. The fail-open rule holds everywhere in this family: a push we cannot attribute is not one we may drop');
     ok(/if \(!SPIXI\.Meta\.SNotificationPrefs\.shouldDisplayRawPush\(fa\)\)[\s\S]{0,200}?return PushAction\.Suppress;/.test(decide),
       '★ NOTIF-5: the mute and the global master are consulted BEFORE anything is posted — and now on the background lane too, which is where 2.4, 2.5 and 2.6 failed');
     /* ⚠ ONE COPY OF THE MUTE TEST, IN THE WHOLE FILE. m12 in this very file family is
@@ -16292,7 +16289,7 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
   ok(/using Com\.OneSignal\.Android\.Notifications;/.test(nseNC)
      && /INotificationServiceExtension/.test(nseNC)
      && /public void OnNotificationReceived\(INotificationReceivedEvent/.test(nseNC),
-    '★ #503: the interface, its namespace and its one method are the shipping ones. Read out of OneSignalSDK.DotNet 6.1.9 — core-release.aar, com.onesignal.notifications.INotificationServiceExtension, mapped by the Core binding Metadata.xml — not recalled (#495: no unverifiable API name goes between Damir and a green build)');
+    '★ #503: the interface, its namespace and its one method are the shipping ones. Read out of OneSignalSDK.DotNet 6.2.3 (the same as in 6.1.9) — core-release.aar, com.onesignal.notifications.INotificationServiceExtension, mapped by the Core binding Metadata.xml — not recalled (#495: no unverifiable API name goes between Damir and a green build)');
 
   ok(/Java\.Lang\.Object, INotificationServiceExtension/.test(nseNC),
     '#503: it is a Java.Lang.Object — the SDK instantiates it through JNI');
@@ -16306,10 +16303,10 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
   {
     const oi = nseNC.indexOf('OnNotificationReceived');
     const body = nseNC.slice(oi);
-    ok(/if \(action == SPushService\.PushAction\.ShowRaw\)\s*\{\s*return;/.test(body.replace(/\s+/g, ' ')) || /ShowRaw\)[\s\S]{0,60}?return;/.test(body),
-      '★ #503: ShowRaw returns WITHOUT PreventDefault — an unattributable push still reaches the user as OneSignal\'s own row. Same fail-open direction as shouldDisplayRawPush: a push we cannot read is not one we may drop');
-    ok(body.indexOf('PreventDefault(true)') > body.indexOf('ShowRaw'),
-      '#503: the discard happens only AFTER the ShowRaw escape');
+    ok(!/ShowRaw/.test(nseNC) && (body.match(/return;/g) || []).length === 1,
+      '★ #503, re-based (pushfix): one way out without PreventDefault — our own row did not post. An unattributable push reaches the user as OUR neutral row: a push we cannot read is not one we may drop, and its text is not one we may show');
+    ok(body.indexOf('PreventDefault(true)') > body.indexOf('return;') && body.indexOf('return;') > 0,
+      '#503: the discard happens only AFTER that escape');
   }
 
   /* one decision, two entry points.
@@ -16335,7 +16332,7 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
      && !/Dictionary<string, PushAction>/.test(pushNC),
     '★★ PIN-N2 (#46 loop MAJOR-7): the memo is keyed to PushDecision, not to PushAction. With the action alone the second lane applies a decision made from an address it never saw');
   ok(/decidedPushes\[notificationId!\] = new PushDecision\(action, fa\);/.test(pushNC),
-    '★ PIN-N2 (#46 loop MAJOR-7): and the WRITE stores the address the decision was made from. A memo that stores an empty address can fill nothing in, and the ShowRaw upgrade below cannot tell "no address" from "not recorded"');
+    '★ PIN-N2 (#46 loop MAJOR-7): and the WRITE stores the address the decision was made from. A memo that stores an empty address can fill nothing in');
 
   /* ══ ★★ THE MEMO — #503, MAJOR-7, and the ROUND-2 upgrade (N-5 … N-8) ═══════════════
      ⚠ SLICED TO decidePush AT BOTH ENDS. Everything below reads that one method. */
@@ -16351,25 +16348,17 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
     ok((dp.match(/lock \(decidedPushes\)/g) || []).length === 2,
       '★ #503: exactly TWO critical sections in decidePush — the read and the write. A third is a lock taken around the fetch, which is what round 1 did and what m10 had to undo; none at all is the torn read');
     ok(hitAt > lockEnd && /if \(hit\)\s*\{/.test(dp) && dp.indexOf('return seen.action;') > hitAt,
-      '★ #503 / N-5 (#46 loop ROUND 2): one notification is decided ONCE, keyed on OneSignal\'s id — the `if (hit)` branch returns the stored answer and never re-enters decidePushUncached. Delete that early return and a repeat runs the offline fetch a second time and posts a second row, which is the NOTIF-4 family. ⚠ The read is taken under the lock and the BRANCH is outside it, on purpose: the upgrade path below calls decideFromAddress, and no lock may be held across it');
+      '★ #503 / N-5 (#46 loop ROUND 2): one notification is decided ONCE, keyed on OneSignal\'s id — the `if (hit)` branch returns the stored answer and never re-enters decidePushUncached. Delete that early return and a repeat runs the offline fetch a second time and posts a second row, which is the NOTIF-4 family.');
     /* ★★ N-7 / MAJOR-7 — the hit path hands the caller the address its own read missed. */
     ok(/if \(string\.IsNullOrEmpty\(fa\)\)\s*\{\s*fa = seen\.fa;\s*\}\s*return seen\.action;/.test(dp),
       '★★ PIN-N2 / N-7 (#46 loop MAJOR-7), THE HIT PATH: a memo hit fills an EMPTY `fa` in from the stored value before it returns. It is INSURANCE, not a live guard — a discard ends processNotificationData, so a stored Suppress or PostOurs cannot be read by the other lane with the SDK as it ships. It costs four lines and it fails safe if the SDK ever stops ending the call on a discard; without it that change would make the extension discard the SDK row and post nothing, with nothing logged');
     ok(/TryGetValue\(notificationId!, out PushDecision raced\)\)\s*\{\s*if \(string\.IsNullOrEmpty\(fa\)\)\s*\{\s*fa = raced\.fa;\s*\}\s*return raced\.action;/.test(dp),
       '★★ PIN-N2 (#46 loop MAJOR-7), THE RACED PATH: the same fill-in on the "first answer wins" branch. Two lanes can reach decidePushUncached together, and the loser takes this branch — it needs the winner\'s address for exactly the same reason');
-    /* ★★ N-8 — THE ONE ASYMMETRY THE SDK CAN REALLY PRODUCE.
-       `ShowRaw` is the only action that leaves both lanes alive, and it is chosen for
-       exactly one reason: decideFromAddress returns it when `fa` is empty. A stored
-       (ShowRaw, null) therefore means "the first lane could not read the address". If THIS
-       lane read one, the memo must not freeze the poorer answer. */
-    const upAt = dp.indexOf('seen.action == PushAction.ShowRaw');
-    ok(upAt > hitAt && upAt > 0
-       && /seen\.action == PushAction\.ShowRaw\s*&&\s*string\.IsNullOrEmpty\(seen\.fa\)\s*&&\s*!string\.IsNullOrEmpty\(fa\)/.test(dp)
-       && /PushAction upgraded = decideFromAddress\(fa, where\);/.test(dp)
-       && dp.indexOf('PushAction upgraded = decideFromAddress(fa, where);') > upAt,
-      '★★ N-8 (#46 loop MAJOR-7, ROUND 2) — THE ShowRaw UPGRADE. The extension reads `fa` with JSONObject.OptString and the foreground lane with Convert.ToString on a managed dictionary. When the extension\'s read comes back empty it decides ShowRaw, stores (ShowRaw, null) and does NOT prevent — so the foreground lane runs, reads the address correctly, hits the memo, and would show the raw unformatted OneSignal row for a chat we could have keyed, formatted and muted. This block re-decides that ONE case');
+    /* N-8, re-based (pushfix): both actions prevent, so no second lane reads the memo while our row stands; the upgrade of a raw row is gone with the raw row. */
+    ok(!/decideFromAddress/.test(dp) && (dp.match(/decidePushUncached\(fa, where\)/g) || []).length === 1,
+      '★★ N-8 (#46 loop MAJOR-7), re-based (pushfix): decidePush decides ONE time, below the memo; a hit re-decides nothing');
     ok(!/fetchPushMessages/.test(dp),
-      '★★ N-8 (#46 loop ROUND 2): and the upgrade re-enters decideFromAddress, which is the ADDRESS half and touches no network. decidePush contains NO fetch of its own. Point it at decidePushUncached instead and one push runs the offline fetch TWICE — the exact thing this memo exists to prevent, re-introduced by the code that repairs the memo');
+      '★★ N-8 (#46 loop ROUND 2): decidePush contains NO fetch of its own: one push never runs the offline fetch TWICE — the exact thing this memo exists to prevent');
     /* ★★ N-11 (#46 loop item 6) — the notification id comes off the wire too. */
     ok(/Logging\.info\("\[NOTIFDIAG\] push " \+ (?:SPIXI\.Utils\.)?logSafe\(notificationId\) \+ " already decided/.test(dp),
       '★★ N-11 (#46 loop item 6): the "already decided" line runs the notification id through logSafe (qualified since O-25 moved the sanitiser to shared code — the spelling is free, the sanitising is not). The id is wire data like `fa`, Logging writes the message verbatim and adds the line prefix itself, so an id carrying a newline forges whole LINES in ixian.log — the artifact this project uses as evidence');
@@ -16395,7 +16384,7 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
 
   /* the manifest keeps the #334 accent meta-data beside it */
   ok(/com\.onesignal\.NotificationAccentColor\.DEFAULT/.test(manifest),
-    '#503: the #334 accent meta-data stays — it styles the SDK-rendered row on the ShowRaw path, which is the one row we deliberately still let through');
+    '#503: the #334 accent meta-data stays — it styles the SDK-rendered row, which comes only when our own could not be posted');
 
   /* ══ ★★ PIN-N1 — #46 loop MAJOR-4 + MAJOR-5: POST BEFORE DISCARD, AND ONE ID SCHEME ══
      PreventDefault(true) cannot be undone — that is #510's own bytecode reading. The old
@@ -16413,7 +16402,7 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
     ok(oi1 > 0 && b1.indexOf('postOurPushRow') > 0
        && b1.indexOf('postOurPushRow') < b1.indexOf('PreventDefault(true)'),
       '★★ PIN-N1 (#46 loop MAJOR-4): our row is posted BEFORE the SDK\'s row is discarded. PreventDefault(true) cannot be undone, so the order is the whole guarantee — a formatting failure now keeps the SDK row instead of leaving the user with nothing');
-    ok(/if \(action == SPushService\.PushAction\.PostOurs && !SPushService\.postOurPushRow\(fa!\)\)\s*\{\s*return;/.test(b1),
+    ok(/if \(action == SPushService\.PushAction\.PostOurs && \(silent \|\| !SPushService\.postOurPushRow\(fa\)\)\)\s*\{\s*return;/.test(b1),
       '★★ PIN-N1 (#46 loop MAJOR-4): a FAILED post returns at once and never reaches PreventDefault. No fallback poster is needed, and none may come back: the old one re-entered the method that had just thrown');
     ok(!/GetHashCode/.test(nseNC),
       '★★ PIN-N1 (#46 loop MAJOR-5, comments stripped): the SECOND id scheme is gone from this file. String.GetHashCode is randomised for each process, so one sender gave one row per process life, the rows stacked, and cancelNotification could reach none of them. Every poster in the app keys on SNotificationPrefs.notificationIdFor, which is a CRC32 of the address');
@@ -16421,16 +16410,13 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
       '★★ PIN-N1 (#46 loop MAJOR-4, comments stripped): the extension no longer calls showLocalNotification directly. That call WAS the fallback, and it shared the throw with the poster it was meant to rescue');
   }
 
-  /* ══ ★★ PIN-N3 — #46 loop MAJOR-7: A BELT IN EACH LANE ═══════════════════════════════ */
+  /* ══ ★★ PIN-N3 — #46 loop MAJOR-7, re-based (pushfix): AN EMPTY ADDRESS IN EACH LANE ══ */
   {
-    const oi3 = nseNC.indexOf('OnNotificationReceived');
-    const b3 = nseNC.slice(oi3);
-    const emptyFaGuard = b3.indexOf('PushAction.PostOurs && string.IsNullOrEmpty(fa)');
-    ok(emptyFaGuard > 0 && emptyFaGuard < b3.indexOf('PreventDefault(true)')
-       && /if \(action == SPushService\.PushAction\.PostOurs && string\.IsNullOrEmpty\(fa\)\)\s*\{[\s\S]{0,300}?return;\s*\}/.test(b3),
-      '★★ PIN-N3 (#46 loop MAJOR-7, background lane): PostOurs with an EMPTY address returns BEFORE any PreventDefault, so the SDK keeps its row. Without this belt a memo hit hands PostOurs to a lane whose own read of `fa` came back empty; the lane then discards the SDK row and posts nothing, and nothing is logged — the push disappears');
-    ok(/if \(action == PushAction\.PostOurs && !string\.IsNullOrEmpty\(fa\) && postOurPushRow\(fa!\)\)/.test(pushNC),
-      '★★ PIN-N3 (#46 loop MAJOR-7, foreground lane): the same belt on the other side — a non-empty address is required BEFORE our poster runs. Without it new Address(null) throws inside the poster, the poster returns false, and the lane falls through to display(): a raw row beside the row the other lane already posted, which is symptom 3.12 returning');
+    const b3 = nseNC.slice(nseNC.indexOf('OnNotificationReceived')), post = pushNC.slice(pushNC.indexOf('internal static bool postOurPushRow('), pushNC.indexOf('static void handleNotificationReceived'));
+    ok(b3.indexOf('postOurPushRow(fa)') > 0 && b3.indexOf('postOurPushRow(fa)') < b3.indexOf('PreventDefault(true)') && /Address\? sender = SPIXI\.Meta\.SNotificationPrefs\.pushSender\(fa\);/.test(post),
+      '★★ PIN-N3 (background lane): PostOurs with an EMPTY address posts the neutral row before any PreventDefault, so the push does not disappear');
+    ok(/if \(postOurPushRow\(fa\)\)/.test(pushNC) && /public static Address\? pushSender\(string\? fa\)\s*\{\s*try \{ return string\.IsNullOrEmpty\(fa\) \? null : new Address\(fa\); \}\s*catch \(Exception\) \{ return null; \}\s*\}/.test(nc(readFileSync(join(root, 'Spixi/Meta/SNotificationPrefs.cs'), 'utf8'))),
+      '★★ PIN-N3 (foreground lane): the same poster, and an address that is missing or wrong is null there, never a throw: a throw would show the raw row beside ours, which is symptom 3.12');
   }
 
   /* ══ ★ PIN-N6 — #46 loop m11: the tap guard reads the VALUE, not the literal ═════════ */
@@ -16467,7 +16453,7 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
        && /bounded/i.test(doc)
        && /AndroidNotificationsManager/.test(doc)
        && /no boolean overload/i.test(doc),
-      '★★ PIN-N7 / N-12 (#46 loop MAJOR-6, ROUND 2): the docblock above the foreground e.PreventDefault() records what was READ AT SOURCE — that AndroidNotificationsManager.PreventDefault() IS the native no-argument form, that NotificationWillDisplayEventArgs declares no boolean overload at 6.1.9 so e.PreventDefault(true) would not compile, and that the resulting park is BOUNDED at EXTERNAL_CALLBACKS_TIMEOUT (30_000L) rather than unbounded. Delete this and the next reader either "fixes" the line from reasoning — the one mistake #510 avoided — or re-opens a finding that is already answered');
+      '★★ PIN-N7 / N-12 (#46 loop MAJOR-6, ROUND 2): the docblock above the foreground e.PreventDefault() records what was READ AT SOURCE — that AndroidNotificationsManager.PreventDefault() IS the native no-argument form, that NotificationWillDisplayEventArgs declares no boolean overload at 6.2.3 so e.PreventDefault(true) would not compile, and that the resulting park is BOUNDED at EXTERNAL_CALLBACKS_TIMEOUT (30_000L) rather than unbounded. Delete this and the next reader either "fixes" the line from reasoning — the one mistake #510 avoided — or re-opens a finding that is already answered');
     ok(!/DO NOT "FIX" THIS LINE FROM REASONING/.test(doc) || /read at source/i.test(doc),
       '★ PIN-N7 / N-12: and the docblock no longer rests on "the artifact is unreachable". That reason is dead — the source was read. A warning that states a false premise is how the next reader concludes the whole note is stale and ignores the part that is still true');
   }
@@ -16483,12 +16469,12 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
       '★★ N-12 (#46 loop ROUND 2, BEHAVIOUR): e.PreventDefault() runs AFTER the decision, never before it. It used to run unconditionally at the top of the read block, BEFORE NotificationId and AdditionalData were touched — so a throw while reading the payload left the push prevented and never displayed, and the push simply vanished');
     ok(/if \(action == PushAction\.Suppress\)\s*\{\s*e\.PreventDefault\(\);\s*return;\s*\}/.test(fgb),
       '★★ N-12 (#46 loop ROUND 2, BEHAVIOUR): a SUPPRESSED push prevents and returns. That is the mute gate and the global master doing their job; without the prevent the SDK posts the row NOTIF-5 exists to stop');
-    ok(/if \(action == PushAction\.PostOurs && !string\.IsNullOrEmpty\(fa\) && postOurPushRow\(fa!\)\)\s*\{\s*e\.PreventDefault\(\);\s*return;\s*\}/.test(fgb),
-      '★★ N-12 (#46 loop ROUND 2, BEHAVIOUR): and a push we POSTED OURSELVES prevents — but only after postOurPushRow returned TRUE. Prevent before the post and a failed post leaves the user with nothing; prevent on ShowRaw and an unattributable push is discarded, which is the fail-CLOSED direction this whole family refuses');
+    ok(/if \(postOurPushRow\(fa\)\)\s*\{\s*e\.PreventDefault\(\);\s*return;\s*\}/.test(fgb),
+      '★★ N-12 (#46 loop ROUND 2, BEHAVIOUR): and a push we POSTED OURSELVES prevents — but only after postOurPushRow returned TRUE. Prevent before the post and a failed post leaves the user with nothing');
     ok((fgb.match(/e\.PreventDefault\(\);/g) || []).length === 2,
-      '★★ N-12 (#46 loop ROUND 2): exactly TWO prevents in this handler — Suppress, and PostOurs-after-a-successful-post. ShowRaw returns without preventing, which is what makes doing nothing equal to "the SDK posts its own row": the SDK set wantsToDisplay = true before it called us');
+      '★★ N-12 (#46 loop ROUND 2): exactly TWO prevents in this handler — Suppress, and PostOurs-after-a-successful-post. A row that did not post returns without preventing, which is what makes doing nothing equal to "the SDK posts its own row": the SDK set wantsToDisplay = true before it called us');
     ok(!/e\.Notification\.display\(\)/.test(fgb),
-      '★★ N-12 (#46 loop ROUND 2): display() is GONE from this handler and must not come back. It does not "show the row we skipped" — it wakes the display waiter with TRUE and posts the SDK\'s RAW row. On the ShowRaw path nothing is waiting, so the call is at best a no-op; after a prevent it is a second row beside the one we already posted, which is symptom 3.12');
+      '★★ N-12 (#46 loop ROUND 2): display() is GONE from this handler and must not come back. It does not "show the row we skipped" — it wakes the display waiter with TRUE and posts the SDK\'s RAW row. When nothing was prevented nothing is waiting, so the call is at best a no-op; after a prevent it is a second row beside the one we already posted, which is symptom 3.12');
     ok(!/fetchPushMessages/.test(fgb) && !/shouldDisplayRawPush/.test(fgb),
       '★ #503: the foreground handler carries no COPY of the gate — the decision and the fetch both live behind decidePush. Two copies of a mute test is how one of them gets fixed and the other does not (m12)');
   }
@@ -19092,9 +19078,9 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
   ok(/manager\.Notify\(CALL_TAG, messageId, notification\);/.test(andD) && /manager\.Cancel\(CALL_TAG, messageId\);/.test(andD) && /public const string CALL_TAG = "spixi\.call";/.test(andD),
     '★ D1 Android: call rows post under the CALL_TAG; cancelNotification reaches both the tagged and the untagged id (the id scheme — CRC32 of the address, NOTIF-4 — is unchanged, so the missed row still REPLACES the incoming one)');
   ok(/string identifier = \(kind == "call" \? CALL_PREFIX : ""\) \+ messageId\.ToString\(\);/.test(iosD) && /if \(id\.Length > 0 && !id\.StartsWith\(CALL_PREFIX, StringComparison\.Ordinal\)\)/.test(iosD) && /RemoveDeliveredNotifications\(ids\.ToArray\(\)\)/.test(iosD)
-    && !/UNUserNotificationCenter\.Current\.RemoveAllDeliveredNotifications\(\);/.test(iosD.replace(/\/\/[^\n]*/g, ''))
+    && (iosD.replace(/\/\/[^\n]*/g, '').match(/UNUserNotificationCenter\.Current\.RemoveAllDeliveredNotifications\(\);/g) || []).length === 1 && /RemoveAllDeliveredNotifications\(\);/.test(iosD.slice(iosD.indexOf('public static void forgetAccount()'), iosD.indexOf('private static void setBadge(')))   // re-based (pushfix): only Delete account clears every row
     && !/OneSignalNative\.Notifications\.ClearAll\(\);/.test(iosD.slice(iosD.indexOf('public static void clearNotifications'))),
-    '★ D1 iOS (loop r1 MAJOR-4): the sweep removes delivered rows EXCEPT the call rows; BOTH blanket clears are gone — RemoveAllDeliveredNotifications AND the SDK\'s ClearAll, which is app-wide and ran one line before the sparing sweep');
+    '★ D1 iOS (loop r1 MAJOR-4): the sweep removes delivered rows EXCEPT the call rows; BOTH blanket clears are gone from it — RemoveAllDeliveredNotifications AND the SDK\'s ClearAll, which is app-wide and ran one line before the sparing sweep');
   const seenD = readFileSync(join(root, 'Spixi/Pages/Chat/SingleChatPage.Seen.cs'), 'utf8');   // re-based (revfix12, P172): the load calls clearSeenNotes, or holds it until the page is seen
   ok(/if \(!seenGate\.hold\("notes", clearSeenNotes\)\) clearSeenNotes\(\);/.test(scpD.slice(scpD.indexOf('loadApps();'), scpD.indexOf('base.onResume();')))
     && /SPushService\.cancelNotification\(SPIXI\.Meta\.SNotificationPrefs\.notificationIdFor\(friend\.walletAddress, true\)\);/.test(seenD.slice(seenD.indexOf('private void clearSeenNotes()')))
@@ -25182,8 +25168,8 @@ console.log('P2 (#708): the push-provider opt-out — row, latch, verb, apply');
   ok(/OneSignal\.ConsentGiven = SPIXI\.Meta\.SNotificationPrefs\.pushProviderEnabled;/.test(and) && !/OneSignal\.ConsentGiven = true;\s*\n\s*\/\* ★ #494/.test(and)
      && /public static bool pushProviderSupported\(\) \{ return true; \}/.test(and)
      && /OneSignal\.ConsentGiven = false;\s*sendUnsubscribeIfOwed\(false\);\s*OneSignal\.User\.PushSubscription\.OptOut\(\);/.test(and)
-     && /OneSignal\.ConsentGiven = true;\s*if \(!isInitialized\)\s*\{\s*initialize\(\);\s*\}\s*OneSignal\.User\.PushSubscription\.OptIn\(\);/.test(and),
-    '★★ #708 [Android]: consent FOLLOWS the preference at initialize() (registerEarly armed ConsentRequired, so withheld consent = the SDK\'s gate refuses every non-GET request), and the runtime apply withdraws consent FIRST, then sends its own unsubscribe request, then OptOut (Off) / gives consent, runs initialize() when not initialised and then calls OptIn always (On)');
+     && /OneSignal\.ConsentGiven = true;\s*if \(!isInitialized\)\s*\{\s*initialize\(\);\s*\}\s*SPIXI\.Meta\.SNotificationPrefs\.pushSignedOff = true;\s*signOn\(\);/.test(and),   // re-based (pushfix): the opt-in waits for the permission, else the SDK opens its own screen
+    '★★ #708 [Android]: consent FOLLOWS the preference at initialize() (registerEarly armed ConsentRequired, so withheld consent = the SDK\'s gate refuses every non-GET request), and the runtime apply withdraws consent FIRST, then sends its own unsubscribe request, then OptOut (Off) / gives consent, runs initialize() when not initialised and then signs on (On)');
   const ios = cs('Spixi/Platforms/iOS/SPushService.cs');
   ok(/if \(!SPIXI\.Meta\.SNotificationPrefs\.pushProviderEnabled\)\s*\{\s*Logging\.info\([^;]*\);\s*return;\s*\}\s*isInitializing = true;/.test(ios)
      && /public static bool pushProviderSupported\(\) \{ return true; \}/.test(ios)
@@ -36599,13 +36585,13 @@ console.log('#912: backup exclusions, the html copy skip, and the start clock');
   /* ④ the mute rewrite empties ALL of title / subtitle / body / sound (and leaves the badge alone),
      and the Suppress branch delivers WITHOUT OneSignal and disarms TimeWillExpire */
   const emptyBody = (/public static void empty\(UNMutableNotificationContent content\)\s*\{([\s\S]*?)\n        \}/.exec(gate) || [])[1] || '';
-  const suppress = (/if \(verdict\.action == SpixiPushGate\.Action\.Suppress\)\s*\{([\s\S]*?)\n            \}/.exec(svc) || [])[1] || '';
+  const suppress = (/if \(verdict\.action != SpixiPushGate\.Action\.Show\)\s*\{([\s\S]*?)\n            \}/.exec(svc) || [])[1] || '';
   const osCalls = [...svc.matchAll(/NotificationServiceExtension\.DidReceiveNotificationExtensionRequest\(/g)].map((m) => m.index);
-  const suppressAt = svc.indexOf('if (verdict.action == SpixiPushGate.Action.Suppress)');
+  const suppressAt = svc.indexOf('if (verdict.action != SpixiPushGate.Action.Show)');   // re-based (pushfix): the neutral text of a push with no readable sender goes the same way
   ok(/content\.Title = string\.Empty;/.test(emptyBody) && /content\.Body = string\.Empty;/.test(emptyBody) && /content\.Subtitle = string\.Empty;/.test(emptyBody)
      && /content\.Sound = null;/.test(emptyBody) && /content\.Badge = null;/.test(emptyBody)
      && /content\.InterruptionLevel = UNNotificationInterruptionLevel\.Passive2;/.test(emptyBody) && /content\.RelevanceScore = 0;/.test(emptyBody) && !/\.Passive;/.test(emptyBody)
-     && /SpixiPushGate\.empty\(BestAttemptContent\);/.test(suppress) && /ContentHandler = null;/.test(suppress) && /contentHandler\(BestAttemptContent\);/.test(suppress) && /return;/.test(suppress)
+     && /if \(verdict\.action == SpixiPushGate\.Action\.Suppress\) SpixiPushGate\.empty\(BestAttemptContent\);\s*else SpixiPushGate\.neutral\(BestAttemptContent\);/.test(suppress) && /ContentHandler = null;/.test(suppress) && /contentHandler\(BestAttemptContent\);/.test(suppress) && /return;/.test(suppress)
      && osCalls.length === 1 && suppressAt > 0 && osCalls[0] > suppressAt
      /* ★ #975 (office fix, iO.5): re-based — OneSignal now receives the THREAD-KEEPING WRAPPER, never the
         raw contentHandler (the wrapper re-applies the gate's thread on the final content; its own pin is in
@@ -36621,7 +36607,7 @@ console.log('#912: backup exclusions, the html copy skip, and the start clock');
   const schemaGate = (/public const int SCHEMA = (\d+);/.exec(gate) || [])[1], schemaShare = (/public const int SCHEMA = (\d+);/.exec(share) || [])[1];
   const fields = (src) => { const m = /class Store\s*\{([\s\S]*?)\n        \}/.exec(src); return m ? [...m[1].matchAll(/public ([\w<>, ]+?) (\w+) \{ get; set; \}/g)].map((x) => x[1].replace(/\s+/g, '') + ' ' + x[2]) : null; };
   const fGate = fields(gate), fShare = fields(share);
-  const sameFields = fGate && fShare && fGate.length === 7 && fGate.join('|') === fShare.join('|');   // ★ #974: + written + tagSalt (additive; SCHEMA stays 1 — the reader ignores unknown fields)
+  const sameFields = fGate && fShare && fGate.length === 8 && fGate.join('|') === fShare.join('|');   // ★ #974: + written + tagSalt, pushfix: + deleted (additive; SCHEMA stays 1 — the reader ignores unknown fields)
   const refLive = /<ItemGroup Condition="\$\(TargetFramework\.Contains\('-ios'\)\)">\s*<ProjectReference Include="\.\.\/Spixi-PushService\/Spixi-PushService\.csproj">\s*<IsAppExtension>true<\/IsAppExtension>/.test(appCsproj) && !/<!--\s*<ItemGroup[^>]*>\s*<ProjectReference Include="\.\.\/Spixi-PushService/.test(appCsproj);
   const sdkApp = (/<PackageReference Include="OneSignalSDK\.DotNet" Version="([^"]+)"/.exec(appCsproj) || [])[1], sdkExt = (/<PackageReference Include="OneSignalSDK\.DotNet" Version="([^"]+)"/.exec(extCsproj) || [])[1];
   const noRename = !/JsonPropertyName|JsonSourceGenerationOptions|PropertyNamingPolicy/.test(gate) && !/JsonPropertyName|JsonSourceGenerationOptions|PropertyNamingPolicy/.test(share);
@@ -36648,7 +36634,7 @@ console.log('#912: backup exclusions, the html copy skip, and the start clock');
         wipe deletes the store AFTER FriendList.clear() so a rebuild in that window finds it empty */
      && /if \(!Node\.isRunning\)\s*\{\s*return false;/.test(lockBody)
      && wipe.indexOf('Spixi.SPushPrefsShare.clear();') > wipe.indexOf('FriendList.clear();') && wipe.indexOf('FriendList.clear();') > 0
-     && /Store store = build\(\);/.test(lockBody) && /JsonSerializer\.Serialize\(/.test(lockBody) && /File\.Move\(tmp, path, true\);/.test(lockBody) && /excludeFromBackup\(path\);/.test(lockBody)
+     && /Store store = build\(\);/.test(lockBody) && /\n\s*write\(path, store\);/.test(lockBody) && /private static void write\(string path, Store store\)\s*\{\s*string json = JsonSerializer\.Serialize\(store, SPushPrefsStoreContext\.Default\.Store\);\s*string tmp = path \+ "\.tmp";\s*File\.WriteAllText\(tmp, json\);\s*File\.Move\(tmp, path, true\);\s*excludeFromBackup\(path\);\s*\}/.test(share)
      && /bool isOneToOne = friend\.type != FriendType\.Group\s*&& !friend\.bot\s*&& \(friend\.metaData == null \|\| friend\.metaData\.botInfo == null\);\s*if \(isOneToOne && SNotificationPrefs\.isContactMuted\(address\)\)/.test(share)
      && /if \(store\.senderName\)\s*\{\s*string name = SNotificationPrefs\.displayNameFor\(friend\);/.test(share)
      && /NSUrl\.IsExcludedFromBackupKey/.test(share)
@@ -37796,7 +37782,7 @@ console.log('Office fix round (#974–#981)');
   const np = csO('Spixi/Meta/SNotificationPrefs.cs');
   const raw = bodyO(np, 'public static bool shouldDisplayRawPush(string? fa)');
   const share = csO('Spixi/Platforms/iOS/SPushPrefsShare.cs');
-  ok(/if \(friend == null\)\s*\{\s*return !SRequestIgnore\.contains\(fa\);\s*\}/.test(raw)
+  ok(/if \(friend == null\)\s*\{\s*return !SRequestIgnore\.contains\(fa!\);\s*\}/.test(raw)
      && /foreach \(string ignored in SRequestIgnore\.list\(\)\)\s*\{\s*if \(!store\.muted\.Contains\(ignored\)\) store\.muted\.Add\(ignored\);\s*\}\s*lastMutedNotOneToOne = notOneToOne;\s*return store;/.test(bodyO(share, 'private static Store build()')),
     '★ #978: the declined requester\'s raw push is not shown (Android: shouldDisplayRawPush, an unknown sender on the list → false; every other unknown sender still shows) and on iOS the address rides the extension\'s muted set');
 }
@@ -42726,6 +42712,7 @@ await (await import(new URL('./pins-revfix10/a-cs.mjs', import.meta.url))).defau
 await (await import(new URL('./pins-pushfreeze/a-cs.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, join });   // pushfreeze (P171): a start never waits for push (Android), one version of the push package, Send log gives every part
 await (await import(new URL('./pins-revfix12/a-cs.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, join });   // revfix12 (P172): a chat counts as read when it was on the screen; what goes with a chat or an account; five small ones
 await (await import(new URL('./pins-syncfix/a-cs.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, join });   // syncfix (P175): the search for a payment's proof starts at the block that the packet names, behind its switch; the app closes the packets, the headers, the wallet list in this order
+await (await import(new URL('./pins-pushfix/a-cs.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, join });   // pushfix (P176): no start of the push SDK without an account, no page and no link of the provider, our own permission question, Delete account signs the phone off and shows no push
 await (await import(new URL('./pins-firstrow/a-rule.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, existsSync, join });   // firstrow: no "A message could not be opened." row for one of Core's own packets (the nickname of an add that comes before the keys); every old notice cell kept; SOURCE TEXT (limits in its head), the rule itself runs in csh
 for (const m of ['a-cs', 'b-card', 'b-look', 'b-sub', 'b-art', 'c-list', 'c-info']) await (await import(new URL('./pins-ag1/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ag1: the agent chat (the hooks in C#; the look, the question, the sub-line and the chat's art sheet; the list and the chat info)
 await (await import(new URL('./pins-ag2/b-edited.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ag2: no "edited" on a received text of an agent chat, on the BUILT chat page

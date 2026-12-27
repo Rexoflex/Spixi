@@ -33,8 +33,8 @@ if (mk.status !== 0) { console.log('PUSHRUN build failed\n' + (mk.stdout || '').
 let pass = 0; const bad = [];
 const ok = (n, c, more) => { if (c) pass++; else { bad.push(n); console.log('RED ' + n + ' — ' + more); } };
 const run = (way) => { const r = spawnSync('dotnet', [join(work, 'bin', 'run.dll'), ...way.split(' ')], { encoding: 'utf8' }); const v = Object.fromEntries([...r.stdout.matchAll(/^RESULT (\w+)=(.*)$/gm)].map((m) => [m[1], m[2]])); ok(way + ' ends', r.status === 0, 'exit ' + r.status + ' ' + JSON.stringify(v) + (r.stderr || '').slice(0, 600)); return v; };
-const EARLY = 'LogLevel,AlertLevel,ConsentRequired=True', LISTEN = 'User.AddObserver,PushSubscription.AddObserver,AddPermissionObserver,AddForegroundLifecycleListener,Notifications.AddClickListener,InAppMessages.AddClickListener,InAppMessages.AddLifecycleListener';
-const NODE = 'ConsentGiven=True,RequestPermission,AddTag ixi=addr', is = (n, a, b) => ok(n, a === b, `${a} (expected ${b})`), quick = (n, v) => ok(n, Number(v) < 1000, v + ' ms');
+const EARLY = 'LogLevel,AlertLevel,ConsentRequired=True', LISTEN = 'User.AddObserver,PushSubscription.AddObserver,AddPermissionObserver,AddForegroundLifecycleListener,Notifications.AddClickListener,InAppMessages.AddClickListener,InAppMessages.AddLifecycleListener,Paused=True';
+const NODE = 'ConsentGiven=True,AddTag ixi=addr', is = (n, a, b) => ok(n, a === b, `${a} (expected ${b})`), quick = (n, v) => ok(n, Number(v) < 1000, v + ' ms');
 
 const n = run('never');
 quick('never: the Application', n.app); quick('never: the start of the node', n.start); quick('never: 200 ticks', n.ticks); quick('never: the lock is free', n.lock); quick('never: a push to a killed app', n.push);
@@ -50,10 +50,10 @@ for (const [way, first, later] of [['noscreen', EARLY + ',' + EARLY, ''], ['nosc
 }
 const b = run('busy');
 quick('busy: 200 ticks', b.ticks); quick('busy: a new start of the node', b.start); quick('busy: a push', b.push); is('busy: our rows, from the extension and from the handler in the app', b.rows, '2'); is('busy: nothing passes the pool', b.held, '0');
-ok('busy: the order after it', /^ClearAllNotifications(,ClearAllNotifications)?,AddTag ixi=addr$/.test(b.order), b.order); is('busy: the main thread', b.byMain, EARLY);   // one sweep that began, one that waits; consent and the question were done at the first start
+ok('busy: the order after it', /^ClearAllNotifications(,ClearAllNotifications)?(,ConsentGiven=True)?(,ClearAllNotifications)?,AddTag ixi=addr$/.test(b.order), b.order); is('busy: the main thread', b.byMain, EARLY);   // one sweep that began, one that waits; the question was done at the first start
 const a = run('answers');
 is('answers: the order', a.order, `${EARLY},${EARLY},InitWithContext,${LISTEN},${NODE},ClearAllNotifications`); is('answers: one thread', a.threads, '1'); is('answers: the main thread', a.byMain, EARLY); is('answers: each handler once', a.listeners, '1/1');
-is('answers: shown by us, muted, raw', a.display, 'True/True/False'); is('answers: one row', a.rows, '1'); is('answers: a tap opens', a.opened, '1');
+is('answers: shown by us, muted, no sender', a.display, 'True/True/True'); is('answers: two rows', a.rows, '2'); is('answers: a tap opens', a.opened, '1');
 const r = run('retry');
 is('retry: the order', r.order, `${EARLY},${EARLY},InitWithContext,User!,${EARLY},InitWithContext,${LISTEN},${NODE}`); is('retry: each handler once', r.listeners + ' ' + r.rows, '1/1 1');
 const s = run('switch');

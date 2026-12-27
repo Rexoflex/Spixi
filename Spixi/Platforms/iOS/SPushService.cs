@@ -250,6 +250,49 @@ namespace Spixi
             OneSignal.User.AddTag("ixi", tag);
         }
 
+        /// <summary>Delete account: from here no push is shown (the mark; the extension reads its copy in the shared group), and the rows and the number on
+        /// the icon go. The phone is NOT signed off at the provider here: this SDK sends its requests side by side and repeats one that failed, so a late
+        /// sign-off could come after the sign-on of the next account and cost it its pushes. The next account writes its own tag over the old one.</summary>
+        public static void forgetAccount()
+        {
+            SPIXI.Meta.SNotificationPrefs.accountDeleted = true;
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                try
+                {
+                    UNUserNotificationCenter.Current.RemoveAllPendingNotificationRequests();
+                    UNUserNotificationCenter.Current.RemoveAllDeliveredNotifications();
+                    setBadge(0);
+                }
+                catch (Exception e)
+                {
+                    Logging.warn("forgetAccount: the rows stay: " + e.GetType().Name);
+                }
+            });
+        }
+
+        /// The number on the icon. Main thread.
+        private static void setBadge(int count)
+        {
+            if (UIDevice.CurrentDevice.CheckSystemVersion(16, 0))
+            {
+                // For iOS 16+, use UNUserNotificationCenter
+                UNUserNotificationCenter.Current.SetBadgeCount(count, (err) =>
+                {
+                    if (err != null)
+                    {
+                        Logging.warn("Set badge count failed");
+                        Logging.warn(err.ToString());
+                    }
+                });
+            }
+            else
+            {
+                // For older versions, use UIApplication
+                UIApplication.SharedApplication.ApplicationIconBadgeNumber = count;
+            }
+        }
+
         /* ★ #490 → Session AD: this method has been a bare `return;` on iOS since the
          * fork, with thirty unreachable lines below it (the SDK `ClearAll()` + a badge-count
          * write). The dead body is DELETED; the early return STAYS, and it stays for a reason
@@ -336,23 +379,7 @@ namespace Spixi
                 {
                     Logging.error("Exception while clearing all notifications: {0}.", e);
                 }
-                if (UIDevice.CurrentDevice.CheckSystemVersion(16, 0))
-                {
-                    // For iOS 16+, use UNUserNotificationCenter
-                    UNUserNotificationCenter.Current.SetBadgeCount(unreadCount, (err) =>
-                    {
-                        if (err != null)
-                        {
-                            Logging.warn("Set badge count failed");
-                            Logging.warn(err.ToString());
-                        }
-                    });
-                }
-                else
-                {
-                    // For older versions, use UIApplication
-                    UIApplication.SharedApplication.ApplicationIconBadgeNumber = unreadCount;
-                }
+                setBadge(unreadCount);
             });
         }
 
@@ -406,23 +433,7 @@ namespace Spixi
                     }
                 });
 
-                if (UIDevice.CurrentDevice.CheckSystemVersion(16, 0))
-                {
-                    // For iOS 16+, use UNUserNotificationCenter
-                    UNUserNotificationCenter.Current.SetBadgeCount(unreadCount, (err) =>
-                    {
-                        if (err != null)
-                        {
-                            Logging.warn("Set badge count failed");
-                            Logging.warn(err.ToString());
-                        }
-                    });
-                }
-                else
-                {
-                    // For older versions, use UIApplication
-                    UIApplication.SharedApplication.ApplicationIconBadgeNumber = unreadCount;
-                }
+                setBadge(unreadCount);
             });
         }
 

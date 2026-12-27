@@ -29,6 +29,12 @@ namespace Spixi
 
         }
 
+        /// Delete account: no push provider and no rows here.
+        public static void forgetAccount()
+        {
+
+        }
+
         public static void clearRemoteNotifications(int unreadCount)
         {
 

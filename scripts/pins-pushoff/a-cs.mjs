@@ -20,35 +20,35 @@
  *                    Counts over every file under Spixi/ whose name ends in `.cs` (any case; comment-stripped; a folder named
  *                    `bin`, `obj` or `node_modules` at any depth is skipped), each an EXACT map of file → count (files with 0 left
  *                    out; P = Spixi/Platforms/<platform>/SPushService.cs):
- *                    consentCount /Consent(Given|Required)/ {P Android: 4}; unsubCount `pushUnsubDone` {SNotificationPrefs.cs: 1,
+ *                    consentCount /Consent(Given|Required)/ {P Android: 6}; unsubCount `pushUnsubDone` {SNotificationPrefs.cs: 1,
  *                    P Android: 3}; keyCount `KEY_PUSH_UNSUB_DONE` {SNotificationPrefs.cs: 3}; sendCount `sendUnsubscribeIfOwed`
  *                    {P Android: 7}; hostCount /onesignal\s*\.\s*com|"onesignal\.|onesignal\."/i {PushUnsubRules.cs: 1}; lowerHost
  *                    the case-sensitive lower-case text `onesignal` {PushUnsubRules.cs: 1} (the API class is `OneSignal`, the config
  *                    field `oneSignalAppId`); urlCount /PushUnsubRules\s*\.\s*url\b/ {P Android: 1}; bodyCount
  *                    /PushUnsubRules\s*\.\s*body\b/ {P Android: 1}; optInCount /\bOptIn\b/ {P Android: 1, P iOS: 1}; optOutCount
- *                    /\bOptOut\b/ {P Android: 1, P iOS: 1}; applyCount /\bapplyPushProviderPreference\b/ {SettingsPage.xaml.cs: 1,
+ *                    /\bOptOut\b/ {P Android: 2, P iOS: 1}; applyCount /\bapplyPushProviderPreference\b/ {SettingsPage.xaml.cs: 1,
  *                    P Android: 4, P MacCatalyst: 1, P Windows: 1, P iOS: 3 (re-based by fixb7: the start rule, and by pushfreeze: the step to the worker)}; pushSubCount the word /\bPushSubscription\b/
- *                    {P Android: 4, P iOS: 4}; providerWrites /\bpushProviderEnabled\s*=(?!=)/ {SettingsPage.xaml.cs: 1}.
+ *                    {P Android: 6, P iOS: 4}; providerWrites /\bpushProviderEnabled\s*=(?!=)/ {SettingsPage.xaml.cs: 1}.
  *                    In P Android only: httpClientCount /\bHttpClient\s*\(/ 1 and /\bHttpClient\b/ 3; syncSend no /\bSend\s*\(/;
- *                    httpMethodCount `HttpMethod` 1; asyncCalls the /\b\w+Async\b/ tokens are exactly RequestPermissionAsync,
- *                    RequestPermissionAsync (the call and its log text), SendAsync; unsubFields the word counts unsubBusy 5,
+ *                    httpMethodCount `HttpMethod` 1; asyncCalls the /\b\w+Async\b/ tokens are exactly CheckStatusAsync,
+ *                    InvokeOnMainThreadAsync, RequestAsync (the question for the permission), SendAsync; unsubFields the word counts unsubBusy 5,
  *                    unsubLastMs 3, unsubDeferred 4, unsubHooked 3, unsubHttp 2, unsubSync 6; flagWords the word counts oneSignalReady
- *                    6, isInitialized 4, isInitializing 5; flagDecls each of `private static bool isInitializing = false;`, `private
+ *                    6, isInitialized 4, isInitializing 4; flagDecls each of `private static bool isInitializing = false;`, `private
  *                    static bool isInitialized = false;`, `private static bool oneSignalReady = false;` once; noLogcat heldUnsub's text has no
  *                    `Console.`, `Android.Util.Log`, `Debug.Write` or `Trace.`.
  *   a1 off order   — in the Off branch (the `else` block after `if (enabled)` in applyPushProviderPreference): it exists and the
  *                    branch begins with `OneSignal.ConsentGiven = false;`, then `sendUnsubscribeIfOwed(false);`, then
  *                    `OneSignal.User.PushSubscription.OptOut();`, then the Off log statement as the last statement; the branch names
  *                    ConsentGiven once and gives no consent.
- *   a2 consent     — the three `ConsentGiven = …;` writes of the file: `= true;` once, in the On branch; `= false;` once, in the Off
- *                    branch; the preference line once, in initialize(); no `OneSignalNative.ConsentGiven`.
+ *   a2 consent     — the five `ConsentGiven = …;` writes of the file: `= true;` in the On branch and in signOff(); `= false;` in the Off
+ *                    branch and in signOff(); the preference line once, in initialize(); no `OneSignalNative.ConsentGiven`.
  *   a3 marker      — the writes spelled `pushUnsubDone = <v>;` over Spixi/: two, both in SPushService.cs; `= true` once, in the
  *                    lock block of the HTTP continuation under `if (step == …Done)` after `step = …atAnswer(…, switchUses != uses);`;
  *                    `= false` once, in `lock (unsubSync) { switchUses++; … = false; }` right after the preference read at the top
  *                    of applyPushProviderPreference; `switchUses` four times, `uses = switchUses;` in the decision lock, no
  *                    `Interlocked` in the file.
  *   a4 on order    — the On branch begins with `ConsentGiven = true;`, then `if (!isInitialized) { initialize(); }`, then
- *                    `OneSignal.User.PushSubscription.OptIn();` outside that test (no `else`, one `isInitialized` in the branch);
+ *                    `pushSignedOff = true; signOn();` outside that test (no `else`, one `isInitialized` in the branch); OptIn in signOn():
  *                    that statement once and /\bOptIn\s*\(/ once in the file.
  *   a5 one door    — `api.onesignal.com` in one file, PushUnsubRules.cs, once; `HttpMethod.Patch` in one file, SPushService.cs, once; the request
  *                    statement built from `PushUnsubRules.url(SPIXI.Meta.Config.oneSignalAppId, id)` and `PushUnsubRules.body(token)`;
@@ -64,7 +64,7 @@
  *                    and writes setBool(…, value); the pushProviderEnabled property is the base text.
  *   a8 the method  — the declaration once; no ConsentGiven, OptIn or OptOut in the method; the calls spelled
  *                    `sendUnsubscribeIfOwed(true|false)`: five, two with true; the initialize() call right after the consent line
- *                    and its log; the connectivity hook under `!enabled && !done && !unsubHooked`; /\bDelay\s*\(/ once in the file
+ *                    and its log; the connectivity hook under `!enabled && !done && !unsubHooked`; /\bDelay\s*\(/ once in the method, three times in the file
  *                    and `unsubDeferred = true` once, in the decision lock the statement word for word: under `go == Later &&
  *                    !unsubDeferred` a `Task.Delay((int)SPIXI.PushUnsubRules.GapMs)` whose continuation clears the flag under the lock
  *                    and calls with true; no Dispose and no `.Exception` read before the continuation's lock; busy freed
@@ -102,17 +102,17 @@ import { createHash } from 'node:crypto';
 import { readdirSync as readDir } from 'node:fs';
 
 const BASE = {
-  'Spixi/Platforms/iOS/SPushService.cs': 'adead82b067de28eff56f9f1218dc5703a09aa521cf025751a08e397f958631c',   // re-based: the start rule of the OneSignal row switch (fixb7, ruling 2405 (d)); rule unchanged
-  'Spixi/Pages/Settings/SettingsPage.xaml.cs': 'f265edb15e335d99fc2236844fcc024c940f19e57a0fcc0bada68613309f6782',   // re-based by revfix3 after `git diff 961ab2d4`: the changepass branch reads the result of the one confirmed change, and the wipe's list has the side file (pins-revfix3 r5, r10), rule unchanged; before it:  re-based by macfix2: only the `ixian:share` branch got a Mac leg (pins-macshare/a-share), rule unchanged; before it re-based: the cap, the seed and the verb under PushRowRules (fixb7, ruling 2405); rule unchanged   /* re-based by revfix12 (P172) after `git diff 03c70198`: the wipe lines log a type, the memory and cache steps of SettingsPage.Forget.cs, the voice bar of an open chat; was f23a5bcf9588… */
-  'Spixi/Meta/Node.cs': '22bb438d5c2e28019d6f5e632e46611a22d68251fef87cf274b4249d72aecc84',   // re-based by train8 to the joined file: syncfix (P175: the order inside stop()), revfix3 (one condition of generateWallet: never over a wallet file that is there) and revfix4 (#3054: one line of notificationTextForType, the key and the words for sentFunds)
+  'Spixi/Platforms/iOS/SPushService.cs': 'c5fa7b70a3f21f17b35ff2af4a9ecaf8539654d05725b1a8c6f714909c488a16',   // re-based by pushfix: forgetAccount, setBadge, the in-app pages off; the opt-out code is unchanged; before it adead82b067d…: re-based: the start rule of the OneSignal row switch (fixb7, ruling 2405 (d)); rule unchanged
+  'Spixi/Pages/Settings/SettingsPage.xaml.cs': '96c8adc28db1e1f14cb6ef3bd3534a0297644105ba3198da34de28dbf8e6ca55',   // re-based by pushfix: one call at the end of the last line of wipeEverything (SPushService.forgetAccount), rule unchanged; before it f265edb15e33…: re-based by revfix3 after `git diff 961ab2d4`: the changepass branch reads the result of the one confirmed change, and the wipe's list has the side file (pins-revfix3 r5, r10), rule unchanged; before it:  re-based by macfix2: only the `ixian:share` branch got a Mac leg (pins-macshare/a-share), rule unchanged; before it re-based: the cap, the seed and the verb under PushRowRules (fixb7, ruling 2405); rule unchanged   /* re-based by revfix12 (P172) after `git diff 03c70198`: the wipe lines log a type, the memory and cache steps of SettingsPage.Forget.cs, the voice bar of an open chat; was f23a5bcf9588… */
+  'Spixi/Meta/Node.cs': 'b4c02dbee7c8104419a807c8ced276dfb6482cdec8b5fc7a2cd0e594bbac41fe',   // re-based by pushfix: the mark of Delete account goes in generateWallet and loadWallet; before it 22bb438d5c2e…: re-based by train8 to the joined file: syncfix (P175: the order inside stop()), revfix3 (one condition of generateWallet: never over a wallet file that is there) and revfix4 (#3054: one line of notificationTextForType, the key and the words for sentFunds)
 };
 
 /* the held texts (a11): made once from the tree after review round 2 of the batch's C#; re-base by reading the diff */
 const HELD = {
-  apply: '71a75a0fc289e3d8c9e2e2323880b8c155227224c6ac737f2dccec3aa9f01c13',
+  apply: '34f730a8b38f7cf368e7c01e5d3f706a7e92404fe117f558b18d52bf34403896',   // re-based (pushfix): the On branch ends in signOn(), not in OptIn()
   unsub: '1eab57fa33f55d6e70520b4949964fbbe20f6f1113d76321d9ce6093d06ea1ff',
-  init: '317374f81e81753ca707efb62a041d2aa8e73ced4d454dbf38be24cca881e902',   // re-based: the start rule call after the consent block (fixb7, ruling 2405 (d)); the rest of the held text unchanged
-  register: '4fb57ed2910909707325881324586cadacb0aabc2522414d9dab97575a91c4a4',
+  init: '06d10d4c62879b7c28debb7ad5ddc917171ec21beadda8ff599033796bff1bf5',   // re-based (pushfix): consent above the latch (each account of a process), our own question for the permission; before it   // re-based: the start rule call after the consent block (fixb7, ruling 2405 (d)); the rest of the held text unchanged
+  register: 'e58dc86b7d9d7afd8192352ba21dc8952710e2be59462b7d0251ec3f5a924b31',   // re-based (pushfix): two more handlers, no start with no account, the in-app pages off
 };
 
 export default async function (h) {
@@ -176,7 +176,7 @@ export default async function (h) {
   const onB = onS ? apply.slice(onS[0], onS[1]) : '';
   const elseAt = onS ? apply.indexOf('else', onS[1]) : -1;
   const offB = elseAt >= 0 && /^else\s*\{/.test(apply.slice(elseAt)) ? body(apply, 'else', elseAt) : '';
-  const init = body(AND, INIT_SIG);
+  const init = body(AND, INIT_SIG), signOff = body(AND, 'private static void signOff()');
   const methS = span(AND, METH_SIG);
   const meth = methS ? AND.slice(methS[0], methS[1]) : '';
   const cont = body(meth, 'ContinueWith(task =>');
@@ -186,6 +186,7 @@ export default async function (h) {
   const C_FALSE = 'OneSignal.ConsentGiven = false;', C_TRUE = 'OneSignal.ConsentGiven = true;';
   const C_PREF = 'OneSignal.ConsentGiven = SPIXI.Meta.SNotificationPrefs.pushProviderEnabled;';
   const OPT_OUT = 'OneSignal.User.PushSubscription.OptOut();', OPT_IN = 'OneSignal.User.PushSubscription.OptIn();';
+  const SIGN_ON = 'SPIXI.Meta.SNotificationPrefs.pushSignedOff = true;\n                    signOn();';   // re-based (pushfix): the opt-in stands in signOn(), which waits for the permission of the system
   const CALL0 = 'sendUnsubscribeIfOwed(false);';
   const W_OFF = 'push provider OFF (P2)', W_ON = 'push provider ON (P2)', W_USER = 'push provider OFF by user choice (P2)';
   const W_FAIL = 'applyPushProviderPreference({0}) failed';
@@ -211,13 +212,13 @@ export default async function (h) {
   {
     const writes = [...AND.matchAll(/\bConsentGiven\s*=\s*([^;]*);/g)].map((m) => m[1].trim());
     const a2 = {
-      threeWrites: count(AND, 'ConsentGiven') === 3 && writes.length === 3,
-      trueOnlyOn: count(AND, C_TRUE) === 1 && onB.includes(C_TRUE),
-      falseOnlyOff: count(AND, C_FALSE) === 1 && offB.includes(C_FALSE),
+      fiveWrites: count(AND, 'ConsentGiven') === 5 && writes.length === 5,   // re-based (pushfix): the sign-off at Delete account gives it and takes it back (pins-pushfix/a-cs)
+      trueOnlyOn: count(AND, C_TRUE) === 2 && onB.includes(C_TRUE) && signOff.includes(C_TRUE),
+      falseOnlyOff: count(AND, C_FALSE) === 2 && offB.includes(C_FALSE) && signOff.includes(C_FALSE),
       prefInInit: count(AND, C_PREF) === 1 && init.includes(C_PREF),
       noNativeConsent: AND.length > 0 && !/OneSignalNative\s*\.\s*ConsentGiven/.test(AND),
     };
-    row('a2', 'SPushService.cs: ConsentGiven is written three times — true only in the On branch, false only in the Off branch, the preference line only in initialize()', a2);
+    row('a2', 'SPushService.cs: ConsentGiven is written five times — true only in the On branch and the sign-off of Delete account, false only in the Off branch and at the end of that sign-off, the preference line only in initialize()', a2);
   }
 
   /* a3 the marker writes */
@@ -241,17 +242,17 @@ export default async function (h) {
 
   /* a4 the On order */
   {
-    const c = at(onB, C_TRUE), i = at(onB, 'if (!isInitialized)'), p = at(onB, OPT_IN);
+    const c = at(onB, C_TRUE), i = at(onB, 'if (!isInitialized)'), p = at(onB, SIGN_ON);
     const test = body(onB, 'if (!isInitialized)');
     const a4 = {
       consentFirst: nz(onB).startsWith('{ ' + C_TRUE),
       consentBeforeInit: c >= 0 && i > c,
       initWhenNot: nz(test) === '{ initialize(); }',
       optInAfter: p > i && i >= 0,
-      optInOutsideTest: !test.includes('OptIn') && !/\belse\b/.test(onB) && count(onB, 'isInitialized') === 1,
-      optInOnce: count(AND, OPT_IN) === 1 && (AND.match(/\bOptIn\s*\(/g) || []).length === 1,
+      optInOutsideTest: !/OptIn|signOn/.test(test) && !/\belse\b/.test(onB) && count(onB, 'isInitialized') === 1,
+      optInOnce: body(AND, 'private static void signOn()').includes(OPT_IN) && count(AND, OPT_IN) === 1 && (AND.match(/\bOptIn\s*\(/g) || []).length === 1,
     };
-    row('a4', 'SPushService.cs, the On branch: ConsentGiven = true first, initialize() when !isInitialized, then OptIn() always (outside the isInitialized test, no else); OptIn once in the file', a4);
+    row('a4', 'SPushService.cs, the On branch: ConsentGiven = true first, initialize() when !isInitialized, then signOn() always (outside the isInitialized test, no else); OptIn once in the file, in signOn()', a4);
   }
 
   /* a5 one door to OneSignal's server */
@@ -323,7 +324,7 @@ export default async function (h) {
       contFrees: nz(body(cont, 'lock (unsubSync)')).startsWith('{ unsubBusy = false;'),
       catchFrees: catchB.startsWith('{ if (mine) lock (unsubSync) unsubBusy = false;') && meth.includes('unsubBusy = mine = true;'),
       timeout15: count(AND, 'new System.Net.Http.HttpClient(') === 1 && meth.includes('http = unsubHttp ??= new System.Net.Http.HttpClient(') && meth.includes(') { Timeout = TimeSpan.FromSeconds(15) };'),
-      deferred: (AND.match(/\bDelay\s*\(/g) || []).length === 1 && count(AND, 'unsubDeferred = true') === 1
+      deferred: (AND.match(/\bDelay\s*\(/g) || []).length === 3 && (meth.match(/\bDelay\s*\(/g) || []).length === 1 && count(AND, 'unsubDeferred = true') === 1
         && body(meth, 'lock (unsubSync)').includes('if (go == SPIXI.PushUnsubStep.Later && !unsubDeferred) { unsubDeferred = true; System.Threading.Tasks.Task.Delay((int)SPIXI.PushUnsubRules.GapMs).ContinueWith(t => { lock (unsubSync) unsubDeferred = false; sendUnsubscribeIfOwed(true); }); }'),
       contOrder: at(cont, 'lock (unsubSync)') > 0 && !/Dispose|\.Exception/.test(cont.slice(0, at(cont, 'lock (unsubSync)'))),
       ruleRead: meth.includes('SPIXI.PushUnsubStep go = url == null || body == null ? SPIXI.PushUnsubStep.None : SPIXI.PushUnsubRules.atTrigger(enabled, done, ready, online, unsubBusy, auto, now - unsubLastMs, id, token);')
@@ -349,7 +350,7 @@ export default async function (h) {
       heldUnsub: held(unsubText, step('unsubscribe', '() => sendUnsubscribeIfOwed(auto)')) === HELD.unsub,
       heldInit: held(init, step('consent and permission', 'initialize')) === HELD.init,
       heldRegister: held(body(AND, 'public static void registerEarly()'), step('start', 'registerEarly')) === HELD.register,
-      consentCount: is(per(/Consent(Given|Required)/g), { [P_AND]: 4 }),
+      consentCount: is(per(/Consent(Given|Required)/g), { [P_AND]: 6 }),
       unsubCount: is(per(/pushUnsubDone/g), { [P_NP]: 1, [P_AND]: 3 }),
       keyCount: is(per(/KEY_PUSH_UNSUB_DONE/g), { [P_NP]: 3 }),
       sendCount: is(per(/sendUnsubscribeIfOwed/g), { [P_AND]: 7 }),
@@ -357,16 +358,16 @@ export default async function (h) {
       httpClientCount: (AND.match(/\bHttpClient\s*\(/g) || []).length === 1 && (AND.match(/\bHttpClient\b/g) || []).length === 3,
       syncSend: !/\bSend\s*\(/.test(AND),
       httpMethodCount: count(AND, 'HttpMethod') === 1,
-      asyncCalls: JSON.stringify(AND.match(/\b\w+Async\b/g)) === JSON.stringify(['RequestPermissionAsync', 'RequestPermissionAsync', 'SendAsync']),
+      asyncCalls: JSON.stringify(AND.match(/\b\w+Async\b/g)) === JSON.stringify(['CheckStatusAsync', 'InvokeOnMainThreadAsync', 'RequestAsync', 'SendAsync']),
       urlCount: is(per(/PushUnsubRules\s*\.\s*url\b/g), { [P_AND]: 1 }),
       bodyCount: is(per(/PushUnsubRules\s*\.\s*body\b/g), { [P_AND]: 1 }),
       optInCount: is(per(/\bOptIn\b/g), { [P_AND]: 1, [P_IOS]: 1 }),
-      optOutCount: is(per(/\bOptOut\b/g), { [P_AND]: 1, [P_IOS]: 1 }),
+      optOutCount: is(per(/\bOptOut\b/g), { [P_AND]: 2, [P_IOS]: 1 }),
       applyCount: is(per(/\bapplyPushProviderPreference\b/g), { 'Spixi/Pages/Settings/SettingsPage.xaml.cs': 1, [P_AND]: 4,   // re-based: + the step to the worker (pushfreeze); + the start rule call on each push platform (fixb7, ruling 2405 (d))
         'Spixi/Platforms/MacCatalyst/SPushService.cs': 1, 'Spixi/Platforms/Windows/SPushService.cs': 1, [P_IOS]: 3 }),
-      pushSubCount: is(per(/\bPushSubscription\b/g), { [P_AND]: 4, [P_IOS]: 4 }),
+      pushSubCount: is(per(/\bPushSubscription\b/g), { [P_AND]: 6, [P_IOS]: 4 }),
       providerWrites: is(per(/\bpushProviderEnabled\s*=(?!=)/g), { 'Spixi/Pages/Settings/SettingsPage.xaml.cs': 1 }),
-      flagWords: words(FLAGS) === JSON.stringify({ oneSignalReady: 6, isInitialized: 4, isInitializing: 5 }),
+      flagWords: words(FLAGS) === JSON.stringify({ oneSignalReady: 6, isInitialized: 4, isInitializing: 4 }),
       flagDecls: ['private static bool isInitializing = false;', 'private static bool isInitialized = false;', 'private static bool oneSignalReady = false;'].every((d) => count(AND, d) === 1),
       lowerHost: is(per(/onesignal/g), { [P_RU]: 1 }),
       unsubFields: words(UNSUB_FIELDS)

@@ -45,6 +45,18 @@ static class Program
                 say("order", order()); say("byMain", string.Join(",", Native.calls.Where(c => c.by == main).Select(c => c.what)));
                 return 0;
             }
+            case "busy":   // the start is long done, then the line dies and the SDK's own web requests hold both threads of its pool
+            {
+                Native.started.Set(); nodeStart(); until(() => has("AddTag ixi=addr")); Thread.Sleep(100); int before = Native.calls.Count; Native.poolFree.Reset();
+                long ticks = timed(() => { for (int i = 0; i < 200; i++) SPushService.clearNotifications(0); });
+                var node = new Thread(nodeStart); long start = timed(() => { node.Start(); node.Join(); });
+                var p = new Push("n8", "sender"); var ext = new Thread(() => new SpixiNotificationServiceExtension().OnNotificationReceived(p)); long push = timed(() => { ext.Start(); ext.Join(); });
+                var q = new Push("n9", "sender"); Native.display!.OnWillDisplay(q); Thread.Sleep(200); int held = Native.calls.Skip(before).Count(c => !c.what.StartsWith("Consent"));
+                Native.poolFree.Set(); until(() => Native.calls.Count(c => c.what == "AddTag ixi=addr") == 2); Thread.Sleep(100);
+                say("ticks", ticks); say("start", start); say("push", push); say("rows", Shade.rows.Count); say("held", held); say("order", string.Join(",", Native.calls.Skip(before).Select(c => c.what)));
+                say("byMain", string.Join(",", Native.calls.Where(c => c.by == main).Select(c => c.what)));
+                return 0;
+            }
             case "answers":   // it ends after 1.5 s, while the home page ticks
             {
                 nodeStart(); for (int i = 0; i < 15; i++) { SPushService.clearNotifications(0); Thread.Sleep(100); }

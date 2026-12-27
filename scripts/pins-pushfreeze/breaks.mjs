@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 const tree = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const PS = 'Spixi/Platforms/Android/SPushService.cs', ND = 'Spixi/Meta/Node.cs', MA = 'Spixi/Platforms/Android/MainApplication.cs', DV = 'Spixi/Pages/Dev/DevPage.xaml.cs', PR = 'Spixi/Spixi.csproj', NS = 'Spixi-PushService/Spixi-PushService.csproj',
-  WK = 'Spixi/Utils/PushWorker.cs', LP = 'Spixi/Utils/LogParts.cs', HP = 'Spixi/Pages/Home/HomePage.xaml.cs', MF = 'Spixi/Platforms/Android/AndroidManifest.xml';
+  WK = 'Spixi/Utils/PushWorker.cs', LP = 'Spixi/Utils/LogParts.cs', HP = 'Spixi/Pages/Home/HomePage.xaml.cs';
 const BREAKS = [
   { id: 'w1a', file: PS, why: 'the sweep of a tick runs on the main thread again', find: '            if (push.toWorker("clear", () => clearRemoteNotifications(unreadCount), SweepFreshMs)) return;\n', replace: '', pins: { w1: ['first', 'oneWorker'], w6: ['fresh'] } },
   { id: 'w1b', file: PS, why: 'the tag waits inside the start of the node', find: '            if (push.toWorker("tag", () => setTag(tag))) return;\n', replace: '', pins: { w1: ['first', 'oneWorker'] } },
@@ -28,9 +28,8 @@ const BREAKS = [
   { id: 'w4a', file: PS, why: 'the permission is asked before consent', find: '            OneSignal.ConsentGiven = SPIXI.Meta.SNotificationPrefs.pushProviderEnabled;\n', replace: '', pins: { w4: ['order'] } },
   { id: 'w5a', file: PS, why: 'the worker waits for the answer to the permission', find: 'OneSignal.Notifications.RequestPermissionAsync(true).ContinueWith(task =>', replace: 'OneSignal.Notifications.RequestPermissionAsync(true).Wait(); System.Threading.Tasks.Task.FromResult(true).ContinueWith(task =>', pins: { w5: ['none'] } },
   { id: 'w6a', file: PS, why: 'the tag may be dropped', find: 'push.toWorker("tag", () => setTag(tag))', replace: 'push.toWorker("tag", () => setTag(tag), SweepFreshMs)', pins: { w1: ['first'], w6: ['fresh'] } },
-  { id: 'v1a', file: NS, why: 'the iPhone extension has another version', find: 'Version="6.2.5"', replace: 'Version="6.1.9"', pins: { v1: ['one'] } },
-  { id: 'v1b', file: PR, why: 'the version that lacks a class', find: '"OneSignalSDK.DotNet" Version="6.2.5"', replace: '"OneSignalSDK.DotNet" Version="6.2.4"', pins: { v1: ['listed', 'mended', 'one'] } },
-  { id: 'v1c', file: MF, why: 'the Android build stops on the lowest version of a part of the package', find: '<uses-sdk tools:overrideLibrary="com.onesignal.logger" />', replace: '', pins: { v1: ['builds'] } },
+  { id: 'v1a', file: NS, why: 'the iPhone extension has another version', find: 'Version="6.1.9"', replace: 'Version="6.2.5"', pins: { v1: ['one'] } },
+  { id: 'v1b', file: PR, why: 'a newer package comes in with no new ruling', find: '"OneSignalSDK.DotNet" Version="6.1.9"', replace: '"OneSignalSDK.DotNet" Version="6.2.5"', pins: { v1: ['listed', 'one', 'ruled'] } },
   { id: 'l1a', file: DV, why: 'the log leaves without the dev-mode test', find: 'if (!S15SecRules.devLogExportAllowed(Preferences.Default.Get("devMode", false)))', replace: 'if (false)', pins: { l1: ['devFirst'] } },
   { id: 'l1b', file: DV, why: 'Windows saves the current log only', find: 'SFileOperations.saveAs(shareLogPath);', replace: 'SFileOperations.saveAs(Path.Combine(Config.spixiUserFolder, "ixian.log"));', pins: { l1: ['each'] } },
   { id: 'l1c', file: DV, why: 'a second tap frees the first one', find: 'if (mine) logBusy = false;', replace: 'logBusy = false;', pins: { l1: ['free'] } },

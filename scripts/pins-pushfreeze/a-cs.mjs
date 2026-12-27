@@ -7,13 +7,12 @@
  *   w4 consent  — initialize(): consent before the permission question; one question.
  *   w5 waits    — SPushService.cs waits for nothing: no Wait, Join, GetResult, Sleep, and no task.Result but in the answer of the unsubscribe.
  *   w6 sweep    — the sweep of a tick is the only call that may be dropped.
- *   v1 version  — one version of the package in both projects and in the list of third-party parts; not one that lacks a class (6.2.4) or waits inside its start; the manifest lets it build.
+ *   v1 version  — the version that Damir chose, in both projects and in the list of third-party parts.
  *   l1 sendlog  — the dev-mode test is the first statement; the zip of LogParts is what each platform gets; one at a time; no other file makes a copy of the log
  *                 but the old branch `ixian:sendLog` of the home page, which no page calls (it stays: pins-macfixa a6 and two hashes of that file hold it).
  * LIMITS (#1735): text, not compiled code: an alias, a helper with another name, reflection or a second partial is not seen; the iPhone file is not looked at.
  * Deliberate breaks (#802): scripts/pins-pushfreeze/breaks.mjs. */
 import { readdirSync as list } from 'node:fs';
-import { stripXmlComments } from '../lib/strip-xml-comments.mjs';
 
 export default async function (h) {
   const { ok, root, stripCode, readFileSync, join } = h;
@@ -84,12 +83,9 @@ export default async function (h) {
   row('w6', 'only the sweep of a tick may be dropped', { fresh: S.includes('private const long SweepFreshMs = 5000;') && count(S, 'SweepFreshMs') === 2 });
 
   const ver = ['Spixi/Spixi.csproj', 'Spixi-PushService/Spixi-PushService.csproj'].map((f) => [...raw(f).matchAll(/Include="OneSignalSDK\.DotNet" Version="([^"]+)"/g)].map((m) => m[1]).join('+'));
-  const MF = stripXmlComments(raw('Spixi/Platforms/Android/AndroidManifest.xml'));
-  const num = (ver[0].match(/^(\d+)\.(\d+)\.(\d+)$/) || []).slice(1).map(Number);
-  row('v1', 'one version of the push package, and not one that waits or lacks a class', {
+  row('v1', 'the push package that Damir chose, one version in both projects', {
     one: ver[0] !== '' && ver[0] === ver[1],
-    mended: num.length === 3 && num[0] * 1e6 + num[1] * 1e3 + num[2] >= 6002005,
-    builds: /<manifest [^>]*xmlns:tools="http:\/\/schemas\.android\.com\/tools"/.test(MF) && count(MF, '<uses-sdk') === 1 && MF.includes('<uses-sdk tools:overrideLibrary="com.onesignal.logger" />'),   // a part of the package names Android 8 as its lowest version; without this line the Android build stops
+    ruled: ver[0] === '6.1.9',   // a newer one holds a sender for its own crash reports that its maker's server can switch on: only after a new ruling
     listed: JSON.parse(raw('docs/legal/third-party-inventory.json')).components['onesignal-dotnet'].version === ver[0] && raw('Spixi/Resources/Raw/licenses/onesignal-dotnet.MIT.txt').startsWith('Component: OneSignalSDK.DotNet ' + ver[0] + '\n'),
   });
 

@@ -8,10 +8,12 @@
  *            app still gets our row through the service extension; the log says one time that push waits; the main thread named only the three early calls.
  *   noscreen the process that Android starts for a job or a push, with no page: the Application ends at once, a push has our row. With the app lock on nobody
  *            asks for consent, the permission or the tag; with it off (`noscreen node`) the node starts at the same time as the Application's own call, and the order is right.
+ *   busy     the start is long done, then the line dies and the SDK's web requests hold its pool: the ticks and a new start of the node end at once, our two push
+ *            handlers do not wait (called by hand: the real SDK calls them on a thread of that pool), and the calls run in their order when the pool is free.
  *   answers  it ends later: every other call came in the order of today, on one thread, one sweep for all the ticks; the two handlers work, once.
  *   retry    the native start fails one time: the start of the node tries again, and no handler is attached two times.
  *   switch   the Settings switch while the native start waits: a tap returns at once, consent before the opt-out and before the opt-in.
- * On a tree from before the worker `never` ends with "frozen" (exit 3): that is the fault.
+ * On a tree from before the worker `never` and `busy` end with "frozen" (exit 3): that is the fault.
  * LIMITS: the native SDK, Android and the .NET binding are stand-ins: what the native part does after a call, its receiver and its threads are read, not run. */
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -46,6 +48,9 @@ for (const [way, first, later] of [['noscreen', EARLY + ',' + EARLY, ''], ['nosc
     is(way + ': later', String(j.order).slice(String(j.order).indexOf('InitWithContext')), `InitWithContext,${LISTEN}${later}`);
   }
 }
+const b = run('busy');
+quick('busy: 200 ticks', b.ticks); quick('busy: a new start of the node', b.start); quick('busy: a push', b.push); is('busy: our rows, from the extension and from the handler in the app', b.rows, '2'); is('busy: nothing passes the pool', b.held, '0');
+ok('busy: the order after it', /^ClearAllNotifications(,ClearAllNotifications)?,AddTag ixi=addr$/.test(b.order), b.order); is('busy: the main thread', b.byMain, EARLY);   // one sweep that began, one that waits; consent and the question were done at the first start
 const a = run('answers');
 is('answers: the order', a.order, `${EARLY},${EARLY},InitWithContext,${LISTEN},${NODE},ClearAllNotifications`); is('answers: one thread', a.threads, '1'); is('answers: the main thread', a.byMain, EARLY); is('answers: each handler once', a.listeners, '1/1');
 is('answers: shown by us, muted, raw', a.display, 'True/True/False'); is('answers: one row', a.rows, '1'); is('answers: a tap opens', a.opened, '1');

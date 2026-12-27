@@ -1,12 +1,13 @@
 // Stand-in for the NATIVE OneSignal SDK, in the shape that its .NET binding has: the real managed source of the package compiles against it.
-// What waits is copied from OneSignalImp.kt of the native version in the package: InitWithContext returns at once; each getter of a service waits, without a
-// limit, until the start is done; the setters of consent and the debug manager do not wait.
+// What waits is copied from OneSignalImp.kt of the native version in the package (5.9.3, background threading on): InitWithContext returns at once; each getter of
+// a service waits, without a limit, until the start is done AND until one of the two threads of the SDK's pool is free, also long after the start; the setters
+// of consent and the debug manager do not wait.
 using System.Collections.Concurrent;
 #pragma warning disable CS8618
 public static class Native
 {
     public static readonly ConcurrentQueue<(string what, Thread by)> calls = new();
-    public static readonly ManualResetEventSlim started = new(false);
+    public static readonly ManualResetEventSlim started = new(false), poolFree = new(true);   // poolFree is reset: two web requests of the SDK hold both threads
     public static bool failStart;
     public static volatile bool failed, asked;
     public static Com.OneSignal.Android.Notifications.INotificationLifecycleListener? display;
@@ -17,7 +18,8 @@ public static class Native
     {
         if (!asked) throw new InvalidOperationException("Must call 'initWithContext' before use");
         if (failed) { note(what + "!"); throw new InvalidOperationException("Initialization failed"); }
-        started.Wait();
+        started.Wait(); poolFree.Wait();
+        if (failed) throw new InvalidOperationException("Initialization failed");
         return it;
     }
 }

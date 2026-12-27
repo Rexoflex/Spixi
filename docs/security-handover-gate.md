@@ -3080,3 +3080,11 @@ Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys *
 | `Node.stop()`: the order | one text in `ixian.log`, only when the end of the queue throws: `Error while stopping the packets ` and the exception, as `pause()` does | baseline: the wallet list closed before the queue ended → **inherited, MITIGATED-BY-US**, no flag (#1321) |
 
 Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+1** (the switch; the app never writes it) · log lines **+4** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+1** · C# files **+1** (`ProofStart.cs`; changed: `NetworkProtocol.cs` four lines, `Node.cs` only `stop()`, `SpixiFlags.cs` the switch).
+
+## Session train8 (`train8`, #3161–#3164, ruling 3108) — ten batches joined; nothing new
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| The joined tree: every new verb, key, sink, fetch, file operation and log line stands in the section of its batch above | none by the train; `SpixiFlags.cs` holds the switches of `ag1`, `ag2` and `syncfix`, each block whole | **ours, safe** |
+| `scripts/pins-qtools/e-props.mjs` (row F4, changed by `revfix4`: one more crafted text, because the limit of 200 format marks ends the search early in the others) | a check changed | **ours, safe:** the check asks for more than before; `revfix4` named it in its handoff, not in this file |
+
+Surface counts of the train itself: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.

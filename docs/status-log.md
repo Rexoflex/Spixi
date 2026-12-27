@@ -964,3 +964,14 @@ The mini app bridge listens to the main page only: one pure rule, asked by the A
   - NEXT SESSION: the train is put together from its branches (`revfix4` changes one text in `Node.cs`: the hash in `pins-pushoff/a-cs` a9 needs the merged file). Owed: the walk `docs/walk-syncfix.md`, the first compile (a draft pull request), P175 read by the backend engineer.
   - The `CLAUDE.md` "Where we are now" line that this session replaced, word for word:
   > - Last (`docs/handoff-2026-12-`): owed: `23-toolsgate` (cards) · `25-revfix2`, `26-revfix3`, `-revfix10`, `-pushfreeze` (walks).
+- **2026-12-27 · Merge train 8** (MC `train8`; `work/train8` on `redesign/frontend` @ `e03d3e61`; #3161–#3164, L464; ruling 3108). `revfix1`, `texts1`, `revfix4`, `revfix2`, `revfix7`, `revfix3`, `revfix10`, `pushfreeze`, `revfix12` and `syncfix` in one branch: one pull request, one build, one walk. No feature, no app logic of its own.
+  - Baselines on the branch: one full smoke: 8590 of 8591 rows green; the one red row was `ag2` a2, a stored line list of `SpixiFlags.init` that had to name the line of `syncfix` too: the value is made again, the module is green alone, the full run was not repeated, so there is no line "smoke test CLEAN" yet (the CI of the pull request gives the next full run) · CSH `pass=1457 fail=0` · app C# code lines 67,342 · switches 70. Review: `docs/handoff-2026-12-27-train8.md` § 4.
+  - ⚠ C# UNCOMPILED: the lists of all ten batches (their entries above).
+  - NEXT SESSION: by Mission Control. Owed: the compile for four targets, the walk `docs/walk-train8.md` (PART 0 before the install), the packets P160, P167, P168, P170, P171, P172, P175 read by the backend engineer.
+  - The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word (three of `revfix4`; then the last line of `revfix7`, `revfix12` and `syncfix`, which the merges did not keep):
+  > - Base: `redesign/frontend` @ `e03d3e61` (pull request 59): smoke 8489 · CSH 1353 · app C# code lines 65,991 · switches 69.
+  > - Walk owed, not merged: chain B of the review fixes: `work/revfix4` (#3051; holds `texts1`).
+  > - Last (`docs/handoff-2026-12-…`): `23-toolsgate` (cards owed) · `26-ag2` · `26-revfix4`.
+  > - Last (`docs/handoff-2026-12-…`): `23-toolsgate` (gate cards owed) · `24-docsb7` · `25-revfix2`, `26-revfix7` (walks owed).
+  > - Walks owed (`docs/handoff-2026-12-`): `23-toolsgate` · `25-revfix2`, `26-revfix3`, `-revfix10`, `-pushfreeze`, `27-revfix12`.
+  > - Last (`docs/handoff-2026-12-`): owed: `23-toolsgate`, `25-revfix2`, `26-revfix3`, `-revfix10`, `-pushfreeze`, `27-syncfix`.

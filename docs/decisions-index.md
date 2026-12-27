@@ -1298,3 +1298,11 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3151 | The search for a payment's proof starts at the block that the packet names, only with the proof of that block that fits its header, with one step back; switch `flagProofStart`. |
 | #3152 | `Node.stop()`: the packets end, then the headers close, then the wallet list; the network last. |
 | #3153 | The review. |
+
+### Merge train 8 (`train8`, 2026-12-27, #3161–#3164, L464, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3161 | Ten review fixes in `work/train8`: the order, the heads, the numbers. |
+| #3162 | The joins: `SpixiFlags.cs`, `lt-lt.txt`, the re-based pin values; what is done two ways is listed, not rewritten. |
+| #3163 | One walk: 22 cards in eight parts; no check dropped; two batches' steps are private. |
+| #3164 | The review, and the rulings 2861, 2872 (4), 3105, 3108. |

@@ -414,7 +414,7 @@ button.c-bubble__sender.c-bubble__sender--tile { padding-inline: var(--bubble-pa
 }
 .c-bubble-row[data-direction="sent"].c-mgrid-row > .c-bubble-row__more + .c-mgrid-col { margin-inline-start: 0; }
 
-/* a photo that is not here yet (data-pv; ruling 3103 A): the sender's preview, blurred, or a calm ground when there is none.
+/* a photo that is not here yet (data-pv): the sender's preview, blurred, or a calm ground when there is none.
    An offer has the round button and the size on it; downloading / failed keep their face on a scrim */
 .c-mbubble[data-file][data-pv] { background: linear-gradient(135deg, var(--chat-accent-tonal-hover), var(--chat-accent-tonal)); }
 .c-mbubble[data-pv]:not([data-file="offer"]):not([data-state="loaded"]) .c-mbubble__file {

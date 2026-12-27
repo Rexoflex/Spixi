@@ -4497,7 +4497,7 @@
     if (!document.documentElement.hasAttribute('data-desktop')) return;
     attachReplyDoubleClick(row, { onReply: go });
   }
-  /* The three dots beside a message, on the computer (ruling 3107): EVERY row that has a menu gets the button, also when it
+  /* The three dots beside a message, on the computer: EVERY row that has a menu gets the button, also when it
      has no Reply. Made at the first hover or focus of its row, one place for all; ★ S9 a11y (#1206): the DOM order follows
      the screen, so on a SENT row it comes before the bubble. */
   function ensureMoreButton(row) {

@@ -1336,7 +1336,7 @@
   /* ★ S20 J1 / J3 / J4 (#1440): the typed-card layout dials (the v3 layout reference) */
   --tcard-amount-size: 24px;   --tcard-unit-size: 14px;   --tcard-label-size: 13px;   --tcard-app-name-size: 18px;
   --tcard-stack-min: 200px;    --tcard-stack-min-acts: 256px;   /* acts = two 32px buttons side by side */
-  --fbubble-width: 308px;      /* ruling 3103 C: a file card has one width in every state */
+  --fbubble-width: 308px;      /* a file card has one width in every state */
   /* ★★ #993 (T1, Damir 2026-09-28): the tail is removed in both themes (the #989 dark hairline
      could not follow a clip-path tail). --bubble-tail / --bubble-tail-h are DELETED with it; the
      corner where the tail sat takes this small radius. Reversal: the two tail tokens (7px / 11px,

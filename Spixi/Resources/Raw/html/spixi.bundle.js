@@ -11123,7 +11123,7 @@ function attachReplySwipe(row, { key, onReply } = {}) {
   });
 }
 
-/* The button with the three dots beside a message on the computer (ruling 3107; it was a Reply arrow, #1198): the way to the
+/* The button with the three dots beside a message on the computer: the way to the
  * message menu without a right click. A real <button>, shown on row hover (pointer: fine), on the #1184-style data-hover
  * carry (the shell re-marks a row REPLACED under the mouse) and on keyboard focus. It opens the row's OWN menu: it sends the
  * row the right click that attachMessageMenu listens to, at the button, so there is one menu and one set of rules (the

@@ -1241,3 +1241,11 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3052 🟡 | A sent text is held until the app answers; `ixian:cdping` decides that a send was refused, so it may not be removed; `clearInput` empties nothing. |
 | #3053 🟡 | At most 200 format marks in a text of more than 4,096 characters. |
 | #3054 🟡 | No address for a nickname in the payment sheet; the rename back; "New payment message"; the review. |
+
+### Chat bubbles, first part (`bub1`, 2026-12-27, #3131–#3134, L461, no packet) — in force at the merge
+| Row | Text |
+|---|---|
+| #3131 🟡 | The look of eight bubbles; one round button, one ring, one face with a circle, for all; no tap does another thing. |
+| #3132 🟡 | The words of a file on its way; a GIF names its site and asks no server before the tap; the cover of an app invite; the square of a photo that waits. |
+| #3133 🟡 | Three dots beside a message on the computer, in place of the Reply arrow. |
+| #3134 🟡 | The quote on a wash of the person's colour; a darker box on eight colours of my own bubble; the review. |

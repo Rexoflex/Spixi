@@ -930,3 +930,8 @@ Built from Damir's rulings #1629, #1630, #1633, #1639 (WALK #1631) and #1614; le
   > - Base: `redesign/frontend` @ `ba5f58ea` (pull request 56): smoke 8415 · CSH 1339 · app C# code lines 65,833 · switches 67.
   > - Merged: 53 to 56. The new welcome and the format bar: no switch; I-WELCOME and I-FORMAT must pass before the launch (ruling 2754).
   In "Apple, owed" and "Last" words went ("status log" is "log", "gate cards" is "cards"); out of "Last" went `23-fixb9`, `23-firstrow` and `24-docsb7`, and `26-revfix4` came in.
+- **2026-12-27 · bub1** (`work/bub1` from `work/revfix4` @ `cc53f54f`; DECISIONS #3131–#3134 · L461 · no packet): the look of eight chat bubbles by the pictures that Damir picked (ruling 3103): file transfer, payment, call, app invite, quote, voice file, photo that waits, GIF · one round button, one ring and one face with a circle for all of them and the transaction list · three dots beside a message on the computer in place of the Reply arrow (ruling 3107). No C#, verb, push, storage key, request or switch; no page limit was raised.
+  Baselines on the branch: `smoke test CLEAN — 8545 pass` · CSH `pass=1353 fail=0` · app C# code lines 65,991 · switches 69. Review: `docs/review-brief-bub1.md` § 4. Walk: `docs/walk-bub1.md`.
+  The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word:
+  > - Walk owed, not merged: chain B of the review fixes: `work/revfix4` (#3051; holds `texts1`).
+  In "Last" `26-revfix4` went out and `27-bub1` came in.

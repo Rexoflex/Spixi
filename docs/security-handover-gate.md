@@ -3007,3 +3007,14 @@ Surface counts, the C# half: verbs **+0** · pushes **+0** · push arguments **+
 | The payment sheet gives no address for a contact's nickname in the form of one | a contact's nickname | ours, closed |
 | The notification of a payment message announces a message | a contact's word | ours, closed |
 | A sent text is held in the page until C# answers; a text with no answer yet can stand in the saved draft (`spixi.draft.<address>`, the same key, the user's own words) | the existing key and the existing verb `ixian:cdping:<digits>` | ours, safe: the token is made by the page, 16 digits; behind a held text the draft has the second of the tap; it is swept as before |
+
+## Session bub1 (2026-12-27) — the look of the chat bubbles; no new surface
+
+`gate-diff`: 1 item, a changed check (the first row). No packet: no C# line changed, and no verb, push, capability, `spixi.*` key, WebView setting, HTML sink, network fetch or log line is new. Names and titles of the other side go in as text (`textContent`), as before; the pin P1 of `pins-qtools/e-props` holds that for the payment card.
+
+| Item | What it touches | Ours or legacy |
+|---|---|---|
+| the check `scripts/pins-qtools/e-props.mjs` (the mutant P1-html: the amount is written as HTML) | a check changed | **ours, safe:** only the text that the mutant looks for, because one small function (`part`) writes every text of the cards now; the mutant is caught as before |
+| The cover of an open app invite reads the colours of the picture that the sign of the app has loaded (8 × 8 points of a canvas, `tintCover` in `typed-bubbles.js`) | a picture that the inviting side names | ours, safe: the same picture element, the same gate for remote pictures (`safeImageSrc`, the media switch), no second request; nothing leaves the function but two colour numbers; a picture of another site cannot be read by the browser's own rule |
+| A GIF that waits says the name of its site (the last two labels of the host, from the closed list of GIF hosts); its address stays out of the page's elements until the tap | a link of a contact | ours, safe: no request before the tap (`pins-bub1/a-files` F5) |
+| The three dots beside a message send their row a right click made by the page | the message menu | ours, safe: the menu, its lines and its guards are the ones of a real right click; no new action |

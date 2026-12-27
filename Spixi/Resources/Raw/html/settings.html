@@ -6386,7 +6386,7 @@ button.c-bubble__sender {
   color: var(--text-bubble-sent-meta) !important;
 }
 
-/* —— the quote in a reply (batch 3b; ruling 3103 F): a straight line inside a box with round corners, in the soft colour of
+/* —— the quote in a reply: a straight line inside a box with round corners, in the soft colour of
    the quoted person; at most two lines of text. The colour of the person is the anchor hue and a lightness that is solved
    per anchor for the label on this box (the table below); on my own strong bubble both are its ink. —— */
 :root { --reply-label-l: 26%; }
@@ -6900,7 +6900,7 @@ button.c-bubble__linkpreview { cursor: pointer; -webkit-tap-highlight-color: tra
   transition: transform var(--duration-100) var(--easing-accelerate), color var(--duration-100) var(--easing-accelerate), opacity var(--duration-200) var(--easing-decelerate);   /* #46 r1: opacity eases on the return only (the drag follows the finger) */
 }
 
-/* the three dots beside a message on the computer (ruling 3107): a real <button>, placed by the shell from the bubble's
+/* the three dots beside a message on the computer: a real <button>, placed by the shell from the bubble's
    own box (--more-btn-x / --more-btn-y). Hidden everywhere but the desktop flag; shown on row hover (pointer:
    fine), on the #1184-style data-hover carry, and on keyboard focus; never in selection mode. Invisible ≠ absent:
    opacity 0 keeps it in the Tab order, so focus-within can reveal it. */

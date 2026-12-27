@@ -121,7 +121,7 @@ export default async function (h) {
   /* ── F3 / F4: the mic and the clipboard ── */
   const CHAT = rd('Spixi/Pages/Chat/SingleChatPage.xaml.cs');
   const gate = body(CHAT, 'private string? mediaInputRefusal()');
-  const asIs = body(CHAT, 'private void pushVoiceRecAsItIs()');
+  const asIs = body(CHAT, 'internal void pushVoiceRecAsItIs()');
   const vrs = body(CHAT, 'private void onVoiceRecStart()');
   const vsd = body(CHAT, 'private void onVoiceSend()');
   const vRef = vrs.indexOf('string? why = mediaInputRefusal();');

@@ -110,7 +110,7 @@ const BREAKS = [
     find: 'never for the added-to-group line {7} (#1231)', replace: 'never for the added-to-group line (#1231)',
     red: { b4: ['fileIsBase'] } },
   { id: 'r3', kind: 'pins', file: SCP, why: 'SingleChatPage grows by one line',
-    find: '        private void updateMessageReadStatus(FriendMessage message, int channel)\n', replace: '\n        private void updateMessageReadStatus(FriendMessage message, int channel)\n',
+    find: '        private void updateMessageReadStatus(FriendMessage message, int channel, bool wasSeen = false)\n', replace: '\n        private void updateMessageReadStatus(FriendMessage message, int channel, bool wasSeen = false)\n',
     red: { b4: ['fileIsBase', 'lines'] } },
   /* ===== b5 reserved ids ===== */
   { id: 's1', kind: 'pins', file: SL, why: 'isReservedId is one byte only (a peer can write the notice id)',

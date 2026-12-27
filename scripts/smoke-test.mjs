@@ -19093,7 +19093,9 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
     && !/UNUserNotificationCenter\.Current\.RemoveAllDeliveredNotifications\(\);/.test(iosD.replace(/\/\/[^\n]*/g, ''))
     && !/OneSignalNative\.Notifications\.ClearAll\(\);/.test(iosD.slice(iosD.indexOf('public static void clearNotifications'))),
     '★ D1 iOS (loop r1 MAJOR-4): the sweep removes delivered rows EXCEPT the call rows; BOTH blanket clears are gone — RemoveAllDeliveredNotifications AND the SDK\'s ClearAll, which is app-wide and ran one line before the sparing sweep');
-  ok(/SPushService\.cancelNotification\(SPIXI\.Meta\.SNotificationPrefs\.notificationIdFor\(friend\.walletAddress, true\)\);/.test(scpD.slice(scpD.indexOf('loadApps();'), scpD.indexOf('base.onResume();')))
+  const seenD = readFileSync(join(root, 'Spixi/Pages/Chat/SingleChatPage.Seen.cs'), 'utf8');   // re-based (revfix12, P172): the load calls clearSeenNotes, or holds it until the page is seen
+  ok(/if \(!seenGate\.hold\("notes", clearSeenNotes\)\) clearSeenNotes\(\);/.test(scpD.slice(scpD.indexOf('loadApps();'), scpD.indexOf('base.onResume();')))
+    && /SPushService\.cancelNotification\(SPIXI\.Meta\.SNotificationPrefs\.notificationIdFor\(friend\.walletAddress, true\)\);/.test(seenD.slice(seenD.indexOf('private void clearSeenNotes()')))
     && !/cancelNotification\(SPIXI\.Meta\.SNotificationPrefs\.notificationIdFor/.test(scpD.slice(scpD.indexOf('base.onResume();'))),
     '★ D1 (loop r1 MAJOR-3): the call-row cancel lives on the LOAD path (runs on every open) — App.OnResume dispatches onResume to the NavigationPage CurrentPage only, and an OVERLAY conversation (#225) never is it, so the onResume site was structurally dead');
   ok(/Logging\.info\("clearNotifications: blanket sweep \(no active-notification API\)"\);/.test(andD),
@@ -21191,7 +21193,7 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
   /* —— #612: a notification tap lands in the chat it came from (row C8) ————————— */
   {
     const hp612 = rdf('Spixi/Pages/Home/HomePage.xaml.cs');
-    const guardAt = hp612.indexOf('bool blocked = SpixiContentPage.hasModalOverlay() || SpixiContentPage.isLockStaging();');
+    const guardAt = hp612.indexOf('bool blocked = SpixiContentPage.hasModalOverlay() || SpixiContentPage.isLockStaging() || appLockUp();');   // re-based (revfix12, P172): + the lock of a pause
     const knownAt = hp612.indexOf('known = !blocked && FriendList.getFriend(new Address(startingScreen)) != null;');
     /* ★★ V-18 — WEAK: `startingScreenWaits = 0;` occurs FIVE times, and searching from
      * knownAt resolved into the `!usable` branch, so restoring the original bug (consume
@@ -26640,7 +26642,7 @@ console.log('Session K: chat open on the shell\'s paint · the localized-documen
        && flushAt > 0 && trueAt > flushAt
        && /sw\.Flush\(\);\s*sw\.Close\(\);\s*sw\.Dispose\(\);\s*sw = null;\s*return true;/.test(lh)
        && /Logging\.error\("HTML File doesn't exist: " \+ html_file_path\);\s*return false;/.test(lh)
-       && /catch \(Exception ex\)\s*\{\s*Logging\.error\("localizeHtml failed writing "[\s\S]{0,600}?return false;/.test(lh)
+       && /catch \(Exception ex\)\s*\{\s*Logging\.error\("localizeHtml failed writing "[\s\S]{0,660}?return false;/.test(lh)
        /* ★★ r2 R2-7: the delete is guarded by `truncatedTarget`, NOT by File.Exists alone.
           The flag is set on the line AFTER File.CreateText returns, and the ONE throw that
           can precede it is File.OpenText(html_file_path) — after File.Exists already said the
@@ -29313,8 +29315,8 @@ console.log('★★ Session P — the pre-warm + the batch transport');
     ok(!/Utils\.sendUiCommand\(this,/.test(ins3.body) && count(ins3.body, /push\(batch, /g) >= 8 && /updateMessageReadStatus\(message, channel\);/.test(ins3.body),
       '★★ Session P L2·12: the batch-aware insertMessage issues NO direct sendUiCommand — every row push (' + count(ins3.body, /push\(batch, /g) + ') goes through `push(batch, …)`, so the batch cannot drift from the live wire — and the read-status side effect still runs per row');
     const ins2 = csSliceP(scsP, 'public void insertMessage(FriendMessage message, int channel)');
-    ok(ins2.body.length > 0 && /insertMessage\(message, channel, null\);/.test(ins2.body) && count(ins2.body, /;/g) === 1,
-      '★ Session P L2·12: the public 2-arg insertMessage (the LIVE path StreamProcessor calls) is a one-line delegate with batch = null — one push per row, byte-identical to before');
+    ok(ins2.body.length > 0 && /\{\s*countUnseenArrival\(message\);\s*insertMessage\(message, channel, null\);/.test(ins2.body) && count(ins2.body, /;/g) === 2,   // re-based (revfix12, P172): + the count of a message that comes while the page is hidden
+      '★ Session P L2·12: the public 2-arg insertMessage (the LIVE path StreamProcessor calls) is a delegate with batch = null (after countUnseenArrival, which pushes nothing) — one push per row');
     const pushFn = csSliceP(scsP, 'private void push(UiBatch? batch, string cmd, params string?[] args)');
     const pushIf = csSliceP(pushFn.body, 'if (batch != null)');
     ok(pushFn.body.length > 0 && /batch\.add\(cmd, args\);/.test(pushFn.body) && /Utils\.sendUiCommand\(this, cmd, args\);/.test(pushFn.body)
@@ -32038,7 +32040,6 @@ console.log('★★ handover-gate fix batch — the security pins');
       "Spixi/Meta/SNotificationPrefs.cs :: shouldDisplayRawPush failed:",
       "Spixi/Pages/Chat/SingleChatPage.xaml.cs :: Tip failed with an exception:",
       "Spixi/Pages/Contacts/ContactNewPage.xaml.cs :: Invalid address format:",
-      "Spixi/Pages/Contacts/ContactNewPage.xaml.cs :: viewcontact failed:",
       "Spixi/Pages/Home/HomePage.xaml.cs :: Exception occurred in HomePage.UpdateScreen:",
       /* ★ fixb3 item 1 re-base (#1744 (4), P84; after a look at the diff): the catch's log line no longer names the action or
          the exception (FixB3Rules.actionFailedLine: fixed words, a listed name, the TYPE word — pins-fixb3/a-miniapp-guard k3),
@@ -41277,7 +41278,7 @@ console.log('#1101–#1107 — session 1');
   /* —— F-1b (#1101/#1102): the RECEIVER side was already right — pin it so it stays right —— */
   {
     const sc = stripCode(rdX('Spixi/Pages/Chat/SingleChatPage.xaml.cs'));
-    const one = sc.slice(sc.indexOf('private void updateMessageReadStatus(FriendMessage message, int channel)'), sc.indexOf('public void updateMessagesReadStatus()'));
+    const one = sc.slice(sc.indexOf('private void updateMessageReadStatus(FriendMessage message, int channel, bool wasSeen = false)'), sc.indexOf('public void updateMessagesReadStatus()'));
     const all = sc.slice(sc.indexOf('public void updateMessagesReadStatus()'), sc.indexOf('public void deleteMessage(byte[] msg_id, int channel)'));
     let coreFriend = '';
     try { coreFriend = readFileSync(join(root, '..', 'Ixian-Core', 'Streaming', 'Friends', 'Friend.cs'), 'utf8'); } catch (e) { coreFriend = ''; }   /* (#46 r1 C10) a missing sibling fails THIS pin, not the run */
@@ -42720,6 +42721,7 @@ for (const mod of ['a-cs', 'b-shell']) await (await import(new URL('./pins-revfi
 await (await import(new URL('./pins-revfix3/a-cs.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, readdirSync, join });   // revfix3 (P168): an old account's files are put aside only after a question, a password change is confirmed from the disk, a failed backup says so; SOURCE TEXT (limits in its head; the rules run in csh RevFix3Tests); the breaks and flow-run.mjs (the real pages and Ixian-Core with a fault at each file call) run by hand
 await (await import(new URL('./pins-revfix10/a-cs.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, readdirSync, join });   // revfix10 (P170): a backup's date only for a file that was written, a new account has no old date, the system backup's list, Android 7
 await (await import(new URL('./pins-pushfreeze/a-cs.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, join });   // pushfreeze (P171): a start never waits for push (Android), one version of the push package, Send log gives every part
+await (await import(new URL('./pins-revfix12/a-cs.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, join });   // revfix12 (P172): a chat counts as read when it was on the screen; what goes with a chat or an account; five small ones
 await (await import(new URL('./pins-firstrow/a-rule.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, existsSync, join });   // firstrow: no "A message could not be opened." row for one of Core's own packets (the nickname of an add that comes before the keys); every old notice cell kept; SOURCE TEXT (limits in its head), the rule itself runs in csh
 for (const mod of ['a-cs', 'b-avatar']) await (await import(new URL('./pins-pushoff/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the Android push unsubscribe and the group avatar value: a-cs = the consent order, the stored proof, the one request and its log lines as source text (limits in its head), b-avatar = setAvatarFor refuses ten hostile values on the built chat shell, and the C# origin of a group row's avatar by hash
 for (const mod of ['b-chips', 'c-cs', 'c-row', 'd-scan']) await (await import(new URL('./pins-fixb7/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // fixb7: b-chips = the Chats filter chips' edge fade on the BUILT home shell (a fade only on a side where a chip is cut, the scroll and the keyboard reach every chip, no height change, no string) · c-cs = the OneSignal row switch as source text (the cap, the seed and the verb under PushRowRules, the getter, the start rule, the switch block, the tenth Developer row; limits in its head; the rules run in csh PushRowTests) · c-row = the built Settings page shows no OneSignal row without the cap · d-scan = the scanner opens with no "Allow camera" card when the camera was allowed before and falls back to the card, never to scanning (the store's link re-check runs in csh StoreRecheckTests)

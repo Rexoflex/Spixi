@@ -106,7 +106,7 @@ export default async function (h) {
 
   const belt = cut(page, 'private static void armPrivacyShieldSafety(', 'public static bool hasPrivacyShield(');
   row('c8', 'the 8 s release never drops the cover while the app counts as locked', {
-    asks: belt.includes('if (privacyShields.Count == 0) return; if ((Application.Current as App)?.holdLockCover() == true) { armPrivacyShieldSafety(); return; }') && belt.indexOf('holdLockCover()') < belt.indexOf('hidePrivacyShield();') && count(belt, 'hidePrivacyShield();') === 1,
+    asks: belt.includes('if (privacyShields.Count == 0) return; if (!App.isInForeground) { armPrivacyShieldSafety(); return; } if ((Application.Current as App)?.holdLockCover() == true) { armPrivacyShieldSafety(); return; }') && belt.indexOf('holdLockCover()') < belt.indexOf('hidePrivacyShield();') && count(belt, 'hidePrivacyShield();') === 1,
     answer: hold.trim() === 'public bool holdLockCover() { if (!lockInReach() && LockGuardRules.showAgain(lockShowTries, isLockScreenActive)) retryAppLock("cover-relock"); return isLockScreenActive; }',
   });
 

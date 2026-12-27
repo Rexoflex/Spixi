@@ -29,6 +29,7 @@ namespace IXICore
         }
 
         public static byte[] stringToHash(string s) => Convert.FromHexString(s);
+        public static string hashToString(byte[] b) => Convert.ToHexString(b).ToLowerInvariant();
     }
 
     /** MiniApp.parseProtocols (sha3_512Trunc) · IxiUtils (sha3_512sq) — any stable hash will do here. */
@@ -65,7 +66,10 @@ namespace IXICore.Streaming
     /** MiniAppManager.acceptAppRequest / rejectAppRequest. */
     public static class FriendList
     {
-        public static Friend getFriend(IXICore.Address a) => new Friend();
+        public static Friend? getFriend(IXICore.Address a) => gone ? null : new Friend();
+        public static bool gone;   // revfix12
+        public static int unread;   // revfix12
+        public static int getUnreadMessageCount() => unread;
     }
 }
 

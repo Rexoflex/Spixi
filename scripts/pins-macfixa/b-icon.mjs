@@ -65,7 +65,7 @@ export const EARLY = 'if (!forceRefresh && !UIHelpers.shouldRefreshApps && !AppI
 export const RELOAD = 'if (S11AppsRules.reloadChatPages(listChanged, AppIconReencode.tookReady() || appsPrePushing))';
 /* SHA-256 of rest(HomePage.xaml.cs) at the base ae7b8303 (git show ae7b8303:<file>; stripCode; the icon statement and the
  * setCaps statement taken out; whitespace collapsed) */
-export const BASE_HP = '93dbb752e6dc66a2122438ec68a50504c3e68a7293540f3cec9b1f9cf0e60f03';
+export const BASE_HP = '3ed7aa6bd97dfe9eb3f60d312963745d23002ad8e4d80f815d219c2e72505f30';   /* re-based by revfix12 (P172) after `git diff 03c70198`: ten log lines hold a type, the start chat asks for the app lock */
 export const MAX_HP_LINES = 7323;
 export const FILE_OPS = [
   'File.Exists(iconPath', 'new FileInfo(iconPath', 'File.Exists(copy', 'File.Exists(copy', 'new FileInfo(copy', 'File.ReadAllBytes(copy',

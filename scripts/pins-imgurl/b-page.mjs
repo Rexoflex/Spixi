@@ -65,7 +65,7 @@ export const THUMB_OLD = 'string? uri = chatThumbFor(fi, job.id, job.gen, out bo
 export const DOC_LINE = 'mediaBeginDocument();', REVOKE_LINE = 'mediaRevoke();', CAPS_LINE = 'caps += mediaOriginCaps() + MediaAutoFlags.capWord(MediaAutoFlags.AutoWord, SAutoDownload.loadPictures);';
 /* SHA-256 at the base ae7b8303 (stripCode; whitespace collapsed): the page; ViewerImage's three untouched bodies */
 export const BASE = {
-  page: '301589073b4336566be49446abb03f671aae7833b2617033167fe0327acb72c9',
+  page: 'f798ff935496c4f5d66c744462610d6824491aee45224f8c8d216c95b68f254a',   /* re-based by revfix12 (P172) after `git diff 03c70198`: the seen gate, five log lines; was 301589073b43… */
   dataUriOf: 'c71f43f3ffe4fc8455fb11622c268eb585e9565b677b63dd267ce48ce3c71015',
   dataUriOfAsync: '3f1303bde866c2f6eeaa9fc60d232b862c9dabf4edc65a29f485e6b3f8ce14e2',
   sourceOf: '3dca53c428176e24dd54ae83d76151b9c75ab2c3a24769e86425fbe30774f324',

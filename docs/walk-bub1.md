@@ -64,7 +64,7 @@ Result: Pass / Fail / N/A · note:
 
 1. Open a chat that has payments, on Windows and on the phone.
    You should see: on the left the face of the other person with a small circle: a green arrow down for money that came, an arrow up for money that went. Then the label, the amount and the time. A payment that is done has a small tick beside the time.
-2. Click one payment that is done.
+2. Click the face on one payment that is done.
    You should see: its details, as before. Close them.
 3. On the phone open the chat with Windows. Tap + › **Request** and ask for **0.01**.
    You should see, on Windows: the request with the buttons **Decline** and **Pay 0.01 IXI**, side by side. On the phone: **You requested · Pending** with a small clock, and **Cancel request**.
@@ -96,7 +96,7 @@ Result: Pass / Fail / N/A · note:
 ### B-QUOTE — Windows and the A52s: quotes in light and dark  (`bub1` · switch: none)
 
 1. In a chat reply to a text, to a photo and to a file: one time on Windows, one time on the phone.
-   You should see: each quote is a box with round corners, with a straight line on its left side. The box and the line have the colour of the person that you quote. A long text has two lines and then three points. While you write the reply, the line over the field is as thick.
+   You should see: each quote is a box with round corners, with a straight line on its left side. In a bubble of the other side the box and the line have the colour of the person that is quoted; in your own bubble the line is white. A long text has two lines and then three points. While you write the reply, the line over the field is as thick.
 2. Change the theme of Spixi (Light / Dark) and look again.
    You should see: every quote reads well. No quote is a black box.
 3. Open Chat appearance and try three or four bubble colours. Look at a quote in one of your own bubbles each time.
@@ -122,14 +122,14 @@ Result: Pass / Fail / N/A · note:
 
 1. Point with the mouse at a message of the other side, at one of yours, at a file and at a payment.
    You should see: a round button with three dots beside each one (on the left of your own messages). There is no reply arrow. A call card has no button.
-2. Click the three dots of one message.
-   You should see: the same menu as with the right mouse button, with **Reply** on top. Click **Reply**: the quote stands over the field. Press Escape.
+2. Click the three dots of one message, then click the same place again.
+   You should see: the same menu as with the right mouse button, with **Reply** on top. The second click closes it. Open it again and click **Reply**: the quote stands over the field. Press Escape.
 3. Double-click on the empty place beside a message.
    You should see: the quote stands over the field, as before. Press Escape.
-4. Click into the field and press **Shift+Tab** until a message has a frame. Press the arrow up, then **Tab**.
-   You should see: the frame goes to the message above; after Tab the three dots of this message have the frame.
-5. Press **Enter**, then **Escape**.
-   You should see: the menu opens and one of its lines has the focus. After Escape the menu is gone and the three dots have the frame again.
+4. Click into the field and press **Shift+Tab** until a message has a frame. Go with the arrow up to a plain text message of the other side, then press **Tab**.
+   You should see: the frame goes from message to message; after Tab the three dots of this message have the frame.
+5. Press **Enter**, look, then press **Escape**.
+   You should see: the menu opens (press Tab: a sign in it has a frame). After Escape the menu is gone and the three dots have the frame again.
 
 Result: Pass / Fail / N/A · note:
 
@@ -149,5 +149,5 @@ Result: Pass / Fail / N/A · note:
 ## Harness proof (not a card)
 These need a state that the app shows rarely, or a value that the eye cannot measure, so they stand on the tests in `scripts/pins-bub1/` (their deliberate breaks: `breaks.mjs`):
 - Two fast taps load, cancel, call or join one time (F1, F4, C1, A1). No GIF asks a server before the tap (F5).
-- The names for a screen reader, for each state (F1 to F5, P1, C1, R3). The contrast of a quote for 12 colours of persons and 27 bubble colours, and of the round button (Q2, R2).
-- The size of a card does not change with its state at 390 px: measured in Chrome (`docs/review-brief-bub1.md` § 3).
+- The names for a screen reader, for each state (F1 to F5, P1, C1, R3). The contrast of a quote for 12 colours of persons and 25 bubble colours, and of the round button (Q2, R2).
+- The size of a card does not change with its state at 390 px in English: measured in Chrome (`docs/review-brief-bub1.md` § 3).

@@ -2780,6 +2780,7 @@
   /* the face on a payment or call card: the OTHER person of that row, by the same rule. A payment that I sent into a group
      names nobody the page knows → null (the wallet disc) */
   const peerWho = (rec) => (rec.direction === 'sent' && mode.isMulti ? null : voiceWho({ ...rec, direction: 'received' }));
+  const ofPeer = (rec) => rec.direction === 'received' || !isVoiceRec(rec);   // a 1:1 chat: the rows with the peer's face
   /** a face changed: every drawn voice row that `match(rec)` picks is repainted in place; a card with a face is built again */
   function repaintFaces(match) {
     let cards = false;
@@ -3391,13 +3392,14 @@
     const bar = row.querySelector('.c-round[role="progressbar"], .c-mbubble__ring[role="progressbar"]');
     if (!named || !el) return row;
     const was = { base: named.dataset.ariaBase, label: named.getAttribute('aria-label'), bar: bar ? bar.getAttribute('aria-label') : null };
-    named.dataset.ariaBase = word + ' ' + (rec.name || '');
+    const said = word + ' ' + (rec.name || '') + ', ' + Math.round(Number(rec.progress) || 0) + '%';
+    named.dataset.ariaBase = said;
     named.setAttribute('aria-label', named.dataset.ariaBase);
     if (bar) bar.setAttribute('aria-label', word);
     try {
       const mo = new MutationObserver(() => {
         mo.disconnect();
-        if (named.dataset.ariaBase !== word + ' ' + (rec.name || '')) return;   // a final flip already re-named it
+        if (named.dataset.ariaBase !== said) return;   // a final flip already re-named it
         if (was.base != null) named.dataset.ariaBase = was.base; else delete named.dataset.ariaBase;
         if (was.label != null) named.setAttribute('aria-label', was.label); else named.removeAttribute('aria-label');
         if (bar && was.bar != null) bar.setAttribute('aria-label', was.bar);
@@ -4504,7 +4506,7 @@
     if (!row || !document.documentElement.hasAttribute('data-desktop') || moreBtnOf(row)) return;
     const rec = model.get(row.dataset.msgid || '');
     if (!isMenuableRec(rec)) return;
-    const b = createMoreButton({ row, strings: window.SL || {} });
+    const b = createMoreButton({ onOpen: () => openRowMenu(row), strings: window.SL || {} });
     b.tabIndex = row.tabIndex === 0 ? 0 : -1;
     row.dataset.moreBtn = '';
     if (rec.direction === 'sent') row.prepend(b); else row.append(b);
@@ -4835,10 +4837,14 @@
       for (let i = rows.length - 1; i >= 0 && !row; i--) row = menuableRowOf(rows[i]);
     }
     if (!row) return;
-    const rec = model.get(row.dataset.msgid || '');
     e.preventDefault();
-    openMessageMenu({ row, ...menuOptsFor(rec, row) });
+    openRowMenu(row);
   });
+  /* the menu of a row without a press: from the keyboard, or from the three dots beside it */
+  function openRowMenu(row) {
+    if (chatSelect || document.body.dataset.overlayOpen !== undefined) return;
+    openMessageMenu({ row, ...menuOptsFor(model.get(row.dataset.msgid || ''), row) });
+  }
 
   /* Bulk delete confirm — the house alertdialog (createModal role=alertdialog,
    * destructive confirm, Cancel autofocused). Damir's ask: name the COUNT. */
@@ -6932,8 +6938,8 @@
     // send (updateMessage, :2320), and the tick-only updater would never paint the
     // wallet glyph. Keyed on the flag CHANGING, so ordinary status pushes on an
     // already-paid row stay surgical and don't force a full re-render.
-    /* ★ r2 NIT: a row LEAVING failed restructures too (the Retry circle and the "Not delivered" line go, the hover reply
-       button comes) — setMessageStatus only swaps the tick, so it re-renders like the way in */
+    /* ★ r2 NIT: a row LEAVING failed restructures too (the Retry circle and the "Not delivered" line go, the three dots
+       stay) — setMessageStatus only swaps the tick, so it re-renders like the way in */
     if (rec.direction === 'sent' && rec.status !== 'failed' && prevStatus !== 'failed' && !!rec.paid === paidBefore && !faceChanged) {   // ★ #1199: an edit re-renders
       const row = liveRowOf(id);   // ★ S9: a group caption has no row of its own → re-render
       if (row) {
@@ -7229,10 +7235,12 @@
     },
 
     setNickname(nick) {
+      const other = identity.name !== (nick || '');
       identity.name = nick || '';
       invalidateMentions();                // 1:1 peer nick feeds the mention list
       refreshPendingStrip();               // ⑪ the waiting strip names the peer — nick may land after the lock
       renderTopbar();
+      if (other && !mode.isMulti) repaintFaces(ofPeer);
     },
 
     // X1 follow-up: C# pushes the peer's (or group's) avatar on chat load so the TOPBAR
@@ -7241,7 +7249,7 @@
     setAvatar(avatar) {
       identity.avatar = resolveAvatar(avatar);
       renderTopbar();
-      if (!mode.isMulti) repaintFaces((rec) => rec.direction === 'received' || !isVoiceRec(rec));   // ★ S8 (#1240): the peer's face in their voice bubbles, and on every payment and call
+      if (!mode.isMulti) repaintFaces(ofPeer);   // ★ S8 (#1240): the peer's face in their voice bubbles, and on every payment and call
     },
 
     /* ★★ #1166 P-04 (🟡 NEW push, BE ask): setAvatarFor(address, dataUri) — a group / bot sender's avatar, once per

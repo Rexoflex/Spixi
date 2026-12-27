@@ -1631,14 +1631,14 @@ button.c-bubble__linkpreview { cursor: pointer; -webkit-tap-highlight-color: tra
 :root[data-desktop] .c-bubble-row:focus-visible > .c-bubble-row__more,
 :root[data-desktop] .c-bubble-row__more:focus-visible {
   opacity: 1;
-  pointer-events: auto;
+  pointer-events: inherit;
   transition: opacity var(--duration-200) var(--easing-decelerate);
 }
 @media (hover: hover) and (pointer: fine) {
   :root[data-desktop] .c-bubble-row:hover > .c-bubble-row__more,
   :root[data-desktop] .c-bubble-row[data-hover] > .c-bubble-row__more {
     opacity: 1;
-    pointer-events: auto;
+    pointer-events: inherit;
     transition: opacity var(--duration-200) var(--easing-decelerate);
   }
   :root[data-desktop] .c-bubble-row__more:hover { color: var(--icon-action-hover); }   /* ★ 7b (#1217): the action pair */
@@ -1800,6 +1800,7 @@ button.c-round:focus-visible { outline: var(--outline-width-2) solid var(--outli
 button.c-round:active { filter: brightness(0.88); }
 .c-ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); pointer-events: none; }   /* the arc starts at 12 o'clock */
 .c-ring circle { fill: none; stroke: currentColor; stroke-width: 2.5; }   /* sanctioned: the ring's stroke (no stroke token) */
+.c-ring__arc[stroke-dasharray^="0 "] { stroke-linecap: butt; }   /* nothing done yet: no dot */
 .c-ring__track { opacity: 0.22; }   /* sanctioned: the track leaf, the ring's own ink, quiet */
 .c-ring__arc { stroke-linecap: round; transition: stroke-dasharray var(--duration-200) var(--easing-standard); }
 .c-ring[data-mode="turn"] { animation: c-ring-turn calc(4 * var(--duration-300)) linear infinite; }   /* 1.2 s from the motion token */
@@ -2630,7 +2631,7 @@ button.c-round:active { filter: brightness(0.88); }
   display: flex;
   align-items: center;
   gap: var(--spacing-12);
-  width: var(--fbubble-width);   /* one width and one height for every state: nothing moves while the file comes */
+  width: var(--fbubble-width);   /* one width for every state; one height too, while the line and the time stand side by side */
   max-width: min(var(--bubble-max-pct), var(--layout-card-max)); /* #337: card rail */
   padding: var(--spacing-8) var(--spacing-12);
   border: 0;
@@ -2742,7 +2743,7 @@ button.c-round:active { filter: brightness(0.88); }
   align-items: center;
   gap: var(--spacing-2);
 }
-.c-fbubble[data-state="progress"] .c-status-icon:not([data-tone="failed"]) { display: none; }   /* on its way: the ring speaks for the file, the tick comes when it is there (the name keeps its word) */
+.c-fbubble[data-state="progress"] .c-status-icon:not([data-tone="failed"]) { display: none; }   /* on its way: the ring speaks for the file, the tick comes when it is there (a delivered or read one is in the name at once: fileNameAria) */
 .c-fbubble__stamp .c-status-icon { flex: none; color: var(--text-neutral-02); }
 .c-fbubble__stamp .c-status-icon[data-tone="read"] { color: var(--icon-success); }
 .c-fbubble__stamp .c-status-icon[data-tone="failed"] { color: var(--icon-error); }   /* ★ #1045 (#46 r3): a failed file reads red like every failed status (was the stamp's grey) */
@@ -2843,6 +2844,8 @@ button.c-round:active { filter: brightness(0.88); }
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
+/* the row over it is a picture: a tap anywhere on it, the face too, is the layer's */
+.c-tcard__hit ~ .c-tcard__row { pointer-events: none; }
 .c-tcard__hit:focus-visible { outline: 2px solid var(--outline-focus); outline-offset: 0; }
 /* the answer to the pointer: the label gets the strong ink, no ground moves (#1012) */
 .c-tcard__hit:active ~ .c-tcard__row .c-tcard__label { color: var(--text-neutral-01); }
@@ -3545,7 +3548,7 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
      position:relative at EQUAL specificity — this file must load after it
      (as in the demos) or the button would anchor to the scroll flow */
   position: absolute;
-  /* ★ 7b (#1218 F2): above the bubble internals (media img / face / stamp, the hover reply disc: z-index 1 in the same
+  /* ★ 7b (#1218 F2): above the bubble internals (media img / face / stamp, the three dots beside a message: z-index 1 in the same
      stacking context — a photo's time pill painted OVER this button), below the composer (--z-20), menus (--z-30) and
      the scrim (--z-40). The canvas / scroller stay z-index auto (message-menu.css precondition). */
   z-index: var(--z-10);
@@ -9369,6 +9372,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   /* the face on a payment or call card: the OTHER person of that row, by the same rule. A payment that I sent into a group
      names nobody the page knows → null (the wallet disc) */
   const peerWho = (rec) => (rec.direction === 'sent' && mode.isMulti ? null : voiceWho({ ...rec, direction: 'received' }));
+  const ofPeer = (rec) => rec.direction === 'received' || !isVoiceRec(rec);   // a 1:1 chat: the rows with the peer's face
   /** a face changed: every drawn voice row that `match(rec)` picks is repainted in place; a card with a face is built again */
   function repaintFaces(match) {
     let cards = false;
@@ -9980,13 +9984,14 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     const bar = row.querySelector('.c-round[role="progressbar"], .c-mbubble__ring[role="progressbar"]');
     if (!named || !el) return row;
     const was = { base: named.dataset.ariaBase, label: named.getAttribute('aria-label'), bar: bar ? bar.getAttribute('aria-label') : null };
-    named.dataset.ariaBase = word + ' ' + (rec.name || '');
+    const said = word + ' ' + (rec.name || '') + ', ' + Math.round(Number(rec.progress) || 0) + '%';
+    named.dataset.ariaBase = said;
     named.setAttribute('aria-label', named.dataset.ariaBase);
     if (bar) bar.setAttribute('aria-label', word);
     try {
       const mo = new MutationObserver(() => {
         mo.disconnect();
-        if (named.dataset.ariaBase !== word + ' ' + (rec.name || '')) return;   // a final flip already re-named it
+        if (named.dataset.ariaBase !== said) return;   // a final flip already re-named it
         if (was.base != null) named.dataset.ariaBase = was.base; else delete named.dataset.ariaBase;
         if (was.label != null) named.setAttribute('aria-label', was.label); else named.removeAttribute('aria-label');
         if (bar && was.bar != null) bar.setAttribute('aria-label', was.bar);
@@ -11093,7 +11098,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     if (!row || !document.documentElement.hasAttribute('data-desktop') || moreBtnOf(row)) return;
     const rec = model.get(row.dataset.msgid || '');
     if (!isMenuableRec(rec)) return;
-    const b = createMoreButton({ row, strings: window.SL || {} });
+    const b = createMoreButton({ onOpen: () => openRowMenu(row), strings: window.SL || {} });
     b.tabIndex = row.tabIndex === 0 ? 0 : -1;
     row.dataset.moreBtn = '';
     if (rec.direction === 'sent') row.prepend(b); else row.append(b);
@@ -11424,10 +11429,14 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       for (let i = rows.length - 1; i >= 0 && !row; i--) row = menuableRowOf(rows[i]);
     }
     if (!row) return;
-    const rec = model.get(row.dataset.msgid || '');
     e.preventDefault();
-    openMessageMenu({ row, ...menuOptsFor(rec, row) });
+    openRowMenu(row);
   });
+  /* the menu of a row without a press: from the keyboard, or from the three dots beside it */
+  function openRowMenu(row) {
+    if (chatSelect || document.body.dataset.overlayOpen !== undefined) return;
+    openMessageMenu({ row, ...menuOptsFor(model.get(row.dataset.msgid || ''), row) });
+  }
 
   /* Bulk delete confirm — the house alertdialog (createModal role=alertdialog,
    * destructive confirm, Cancel autofocused). Damir's ask: name the COUNT. */
@@ -13521,8 +13530,8 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     // send (updateMessage, :2320), and the tick-only updater would never paint the
     // wallet glyph. Keyed on the flag CHANGING, so ordinary status pushes on an
     // already-paid row stay surgical and don't force a full re-render.
-    /* ★ r2 NIT: a row LEAVING failed restructures too (the Retry circle and the "Not delivered" line go, the hover reply
-       button comes) — setMessageStatus only swaps the tick, so it re-renders like the way in */
+    /* ★ r2 NIT: a row LEAVING failed restructures too (the Retry circle and the "Not delivered" line go, the three dots
+       stay) — setMessageStatus only swaps the tick, so it re-renders like the way in */
     if (rec.direction === 'sent' && rec.status !== 'failed' && prevStatus !== 'failed' && !!rec.paid === paidBefore && !faceChanged) {   // ★ #1199: an edit re-renders
       const row = liveRowOf(id);   // ★ S9: a group caption has no row of its own → re-render
       if (row) {
@@ -13818,10 +13827,12 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     },
 
     setNickname(nick) {
+      const other = identity.name !== (nick || '');
       identity.name = nick || '';
       invalidateMentions();                // 1:1 peer nick feeds the mention list
       refreshPendingStrip();               // ⑪ the waiting strip names the peer — nick may land after the lock
       renderTopbar();
+      if (other && !mode.isMulti) repaintFaces(ofPeer);
     },
 
     // X1 follow-up: C# pushes the peer's (or group's) avatar on chat load so the TOPBAR
@@ -13830,7 +13841,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     setAvatar(avatar) {
       identity.avatar = resolveAvatar(avatar);
       renderTopbar();
-      if (!mode.isMulti) repaintFaces((rec) => rec.direction === 'received' || !isVoiceRec(rec));   // ★ S8 (#1240): the peer's face in their voice bubbles, and on every payment and call
+      if (!mode.isMulti) repaintFaces(ofPeer);   // ★ S8 (#1240): the peer's face in their voice bubbles, and on every payment and call
     },
 
     /* ★★ #1166 P-04 (🟡 NEW push, BE ask): setAvatarFor(address, dataUri) — a group / bot sender's avatar, once per

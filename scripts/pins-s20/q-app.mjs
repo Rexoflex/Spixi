@@ -48,7 +48,7 @@ export default async function (h) {
       got.sizes = [cs(card.querySelector('.c-tcard__app-icon')).width, cs(card.querySelector('.c-tcard__sub')).fontSize, cs(card.querySelector('.c-tcard__app-name')).fontSize, cs(card.querySelector('.c-tcard__app-name')).fontWeight].map((v) => rootVar(v));
       got.invitedSub = (rows.invited.querySelector('.c-tcard__subtext') || {}).textContent;
       r.layout = kids.join() === 'c-tcard__cover,c-tcard__col,c-tcard__actions' && got.col.join() === 'c-tcard__app-name,c-tcard__sub' && got.line.join() === 'c-tcard__subtext,c-tcard__time'
-        && got.row.join() === 'c-tcard__row,c-tcard__actions' && got.invitedSub === 'Invite sent';
+        && got.row.join() === 'c-tcard__row,c-tcard__actions' && got.sizes.join() === 'var(--tcard-sign, 46px),14px,18px,700' && got.invitedSub === 'Invite sent';
       r.noErr = K.noErr(s.errs);
     } finally { s.W.close(); }
   } catch (e) { r.err = e.message; }

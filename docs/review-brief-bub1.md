@@ -15,10 +15,10 @@ The look of eight chat bubbles by the pictures that Damir picked (ruling 3103), 
 | 3 Call | The face with the telephone circle · title · "4:12 · 2:31 PM" · one round button | `createCallBubble` |
 | 4 Mini app | Open invite: a cover with the app's sign, in the colours of the picture that is loaded anyway (never a second request; a picture of another site cannot be read: then the name's colour). Settled: one row; one action = a round button with a name | `createAppBubble`, `tintCover`, `appIconEl` |
 | 5 Quote | A straight 4 px line inside a round box in the soft colour of the person, two lines of text; the same line over the message field | `.c-bubble__reply` in `message-bubble.css`, `composer.css` |
-| 6 Voice | A voice FILE that is not here: ↓ and "Tap to load · 84 KB"; the tap is `voiceplay`, as before | `away` in `paintVoiceBody`; `voiceViewOf` in `chat.html` |
+| 6 Voice | A voice FILE that is not here: ↓ and "Tap to load · 84 KB"; the tap is `voiceplay`, as before; while it waits the words take the tap too | `away` in `paintVoiceBody`; `voiceViewOf` in `chat.html` |
 | 7 Photo that waits | The square that the picture takes, a calm ground or the sender's blurred preview, one round button and the size; no face, no name | `createImageFileBubble`, `setTilePreview` |
 | 8 GIF | A clear tile with an edge, "Tap to load · tenor.com". No request before the tap: the address is not in the page's elements | `site` in `media-bubble.js` |
-| 9 Three dots | Every row that has a menu gets them at its first hover or focus, also with no Reply and beside Retry. They send the row the right click that its menu listens to | `createMoreButton`, `placeMoreButton` in `message-menu.js`; `ensureMoreButton` in `chat.html` |
+| 9 Three dots | Every row that has a menu gets them at its first hover or focus, also with no Reply and beside Retry. They open the row's menu as the menu key does | `createMoreButton`, `placeMoreButton` in `message-menu.js`; `ensureMoreButton`, `openRowMenu` in `chat.html` |
 
 **File transfer, each state that C# sends: what a tap does today → after**
 
@@ -34,13 +34,17 @@ The look of eight chat bubbles by the pictures that Damir picked (ruling 3103), 
 
 ## 2 · Accepted before the review
 - The words follow keys that exist ("Requested", "Invited you to join", "Sent you"); the pictures had other samples. "Waiting · keep Spixi open" does not name the person: in a group the page cannot know who takes the file.
-- While a file is on its way the tick of my message is not drawn (as in the picture). Its state stays in the name for a screen reader, and it is there when the file is sent.
+- While a file is on its way the tick of my message is not drawn (as in the picture). A delivered or read one is in the name for a screen reader at once, a plain sent one is not (the rule of before); all are there when the file is sent.
 - The box of the quote on MY bubble is the light wash of the picture; on the eight bubble colours where white on it is under 4.5 : 1 the box is darker (`--surface-bubble-sent-quote`).
 - A payment that I sent into a group has the wallet disc: the page does not know the person.
 - The photo tile that downloads keeps its face, and so does the full-screen photo: batch `bub2`. A cell of an album that waits looks like the single tile, because it is the same tile.
 - The three dots on an album open the menu of its first photo, as the right click beside the photos does.
 - Branches that C# never reaches stay: payment `processing`, `failed`, `canceled` by the peer, app `ended` and "End session", file `failed` with Retry.
-- At 320 and 360 px the line of a file can take a second line in some states (a long language too); at 390 px and more every state has the same height (62 px).
+- At 390 px and more a file card in English has one height in every state (62 px). At 320 and 360 px, and in languages with long words (ru: 98, 62, 78), the line or the time takes another line in some states, so the card can change its height; "Not available on this device" is 78.
+- An offer says "Tap to load", its name says "Download", as before.
+- A reaction makes an open app invite narrower: the room for the reactions (`reactions.js`) writes its own least width over the card's. Older; the step is larger now.
+- The two small turning signs (a GIF that loads, a voice message that loads) stay as they were: a play's wait must not look like a transfer. `c-look` R1 sees a second ring only when it is drawn as SVG.
+- The name of an app card stands in the card's name and in its text, as for payments and calls.
 - `row.dataset` marks, `lite` tiles and the row keys of photo1b are as they were.
 
 ## 3 · Measured in Chrome (the built page, light and dark)
@@ -48,4 +52,13 @@ The look of eight chat bubbles by the pictures that Damir picked (ruling 3103), 
 menu, anchored at the button; the focus is in the menu and goes back at Escape; Tab reaches them from the row, Enter opens them.
 
 ## 4 · Verdict
-(open)
+(open: round 2)
+
+| Round | Readers | Result |
+|---|---|---|
+| 1 | (a) the file transfer and every handler · (b) looks, contrast, names, texts, pins, records | 2 MAJOR, 3 MINOR, 2 NIT · 1 MAJOR, 7 MINOR, 10 NIT |
+
+Round 1, the MAJOR findings and what was done: (1) the face of a payment lay over the Details layer, so a tap on the face did nothing → the row over the layer takes no pointer (`b-cards` P1). (2) a second click on
+the three dots opened a second menu over the first → the button calls the shell's one way to the menu, which looks for an open one, and on the lifted row it takes no click (`d-more` M2, M4). (3) a record said that the
+tick is in the name all the time → corrected here, in #3132 and in the style sheet. MINOR and NIT: mended (the first Enter after the menu, the words of a voice file, the names "Waiting" and "Paused, 42%", the dots
+beside Retry and the app's name in right-to-left, a new nickname on the cards, the focus of the field, four breaks, walk steps, counts, stale comments) or in § 2.

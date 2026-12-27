@@ -19,9 +19,11 @@ export default async function (h) {
       r6: 'arrow-up-right:- | You paid | img=Completed | time+tick | ', p1: 'arrow-down-left:in | Sent you | img=Completed | subtext+time+tick | ', p2: 'arrow-up-right:- | You sent | img=Completed | time+tick | ', p3: 'x:bad | You sent · Declined |  | time | ', p4: 'clock-hour-10:wait | Sent you · Pending |  | time | ', p5: 'clock-hour-10:wait | You sent · Pending |  | time | ' };
     const bad = Object.keys(want).filter((id) => look(id) !== want[id]).map((id) => id + ': ' + look(id)), faces = new Set(Object.keys(want).map((id) => face(s, id)));
     const names = [s.row('p1').querySelector('.c-tcard__hit').getAttribute('aria-label'), s.row('p3').querySelector('.c-tcard').getAttribute('aria-label') || s.row('p3').querySelector('.c-tcard__hit').getAttribute('aria-label'), s.row('r3').querySelector('.c-tcard').getAttribute('aria-label')].join(' / ');
+    const over = /pointer-events: none/.test(s.rules(s.row('p1').querySelector('.c-tcard__row'))) && !/pointer-events: none/.test(s.rules(s.row('r1').querySelector('.c-tcard__actions')));   // the face and the words lie over the Details layer: a tap goes through them
     s.push('setAvatar', PNG2); await sleep(120); const later = face(s, 'p2');
-    ok(!bad.length && faces.size === 1 && faces.has(PNG) && later === PNG2 && /^Sent you, \+25 IXI, \$30\.87, Completed, Details \/ You sent, 25 IXI, Declined(, Details)? \/ You declined, 25 IXI$/.test(names),
-      'bub1 (P1): the payment card shows who, which way and what state, in every state that C# sends — ' + JSON.stringify({ bad, faces: [...faces].map((x) => x.slice(-12)), later: later === PNG2, names }));
+    s.push('setAvatar', ''); await sleep(120); s.push('setNickname', 'Zoe'); await sleep(120); const renamed = face(s, 'p2');
+    ok(!bad.length && faces.size === 1 && faces.has(PNG) && later === PNG2 && renamed === 'Z' && over && /^Sent you, \+25 IXI, \$30\.87, Completed, Details \/ You sent, 25 IXI, Declined(, Details)? \/ You declined, 25 IXI$/.test(names),
+      'bub1 (P1): the payment card shows who, which way and what state, in every state that C# sends — ' + JSON.stringify({ over, renamed, bad, faces: [...faces].map((x) => x.slice(-12)), later: later === PNG2, names }));
     s.W.close();
   }
   {
@@ -43,14 +45,14 @@ export default async function (h) {
     s.W.close();
   }
   {
-    const s = await K.open([K.app('a1'), K.app('a2', { st: 'Missing', url: 'https://x.example/app' }), K.app('a3', { me: 1 }), K.app('a4', { st: 'Joined' }), K.app('a5', { st: 'Minimized' }), K.app('a6', { st: 'Declined' }), K.app('a7', { me: 1, st: 'Declined' }), K.app('a8', { st: 'Missing' })]);
+    const s = await K.open([K.app('a1'), K.app('a2', { st: 'Missing', url: 'https://x.example/app' }), K.app('a3', { me: 1 }), K.app('a4', { st: 'Joined' }), K.app('a5', { st: 'Minimized' }), K.app('a6', { st: 'Declined' }), K.app('a7', { me: 1, st: 'Declined' }), K.app('a8', { st: 'Missing' }), K.app('a9'), K.app('b1'), K.app('b2', { me: 1 }), K.app('b3', { me: 1 })]);
     const look = (id) => { const c = s.row(id).querySelector('.c-tcard'), b = c.querySelector('button.c-round'); return [c.querySelector('.c-tcard__cover') ? 'cover' : lead(s, id), b ? 'round ' + s.glyph(b) + '=' + b.getAttribute('aria-label') + '=' + b.title : [...c.querySelectorAll('.c-button')].map((x) => x.textContent.trim()).join('/'), c.getAttribute('aria-label')].join(' | '); };
     const got = ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7', 'a8'].map(look), want = ['cover | Decline/Join | Chess, Invited you to join', 'cover | Decline/Get app | Chess, Invited you to join', 'clock-hour-10:wait | Cancel/Launch app | Chess, Invite sent', 'check:in | round rocket=Open again=Open again | Chess, You joined this app',
       'player-play:in | round player-play=Resume=Resume | Chess, In session', 'x:- |  | Chess, You declined this invite', 'x:- |  | Chess, Your invite was declined', 'cover | Decline | Chess, Invited you to join'];
-    const tap = async (id, sel) => { const from = s.sent.length, b = [...s.row(id).querySelectorAll(sel)].pop(); b.click(); b.click(); await sleep(400); return s.sent.slice(from).filter((x) => /App/.test(x)).join('+'); };
-    const taps = [await tap('a4', 'button.c-round'), await tap('a5', 'button.c-round'), await tap('a2', '.c-button')].join(' ');
+    const tap = async (id, sel) => { const from = s.sent.length, b = [...s.row(id).querySelectorAll(sel)].pop() || { click() {} }; b.click(); b.click(); await sleep(400); return s.sent.slice(from).filter((x) => /App:|appDecline|cancelInvite/.test(x)).join('+'); };
+    const taps = [await tap('a4', 'button.c-round'), await tap('a5', 'button.c-round'), await tap('a2', '.c-button'), await tap('a9', '.c-button'), await tap('b1', '.c-button:first-child'), await tap('b2', '.c-button'), await tap('b3', '.c-button:first-child')].join(' '), asks = !!s.d.querySelector('.c-modal');   // Cancel asks first, as before
     const nm = s.rules(s.row('a1').querySelector('.c-tcard__app-name')), hue = [s.row('a1').querySelector('.c-tcard__cover').dataset.hue, s.row('a1').querySelector('.c-tcard__app-icon').dataset.hue];
-    ok(got.join('\n') === want.join('\n') && taps === 'ixian:joinApp:app1 ixian:joinApp:app1 ixian:installApp:https%3A%2F%2Fx.example%2Fapp' && /-webkit-line-clamp: 2/.test(nm) && /overflow: hidden/.test(nm) && hue[0] === hue[1],
+    ok(got.join('\n') === want.join('\n') && taps === 'ixian:joinApp:app1 ixian:joinApp:app1 ixian:installApp:https%3A%2F%2Fx.example%2Fapp ixian:joinApp:app1 ixian:appDecline:b1 ixian:joinApp:app1 ' && asks && /-webkit-line-clamp: 2/.test(nm) && /overflow: hidden/.test(nm) && hue[0] === hue[1],
       'bub1 (A1): an open invite has the cover, the others are small; one action is one round button, two are two — ' + JSON.stringify({ bad: got.filter((x, i) => x !== want[i]), taps, hue }));
     s.W.close();
   }

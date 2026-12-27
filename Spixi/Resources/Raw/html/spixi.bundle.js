@@ -7640,6 +7640,7 @@ function buildVoiceBody(voice, strings) {
   }
   const time = document.createElement('span');
   time.className = 'c-voice__time u-tabular';
+  time.addEventListener('click', () => { if (wrap.dataset.away !== undefined) play.click(); });   // "Tap to load" is true on the words too
   const foot = document.createElement('span');
   foot.className = 'c-voice__foot';
   foot.append(time);
@@ -9405,8 +9406,9 @@ function createAppBubble({
   const open = state === 'invite' || state === 'missing';
   const round = !open && live.length === 1 ? createRound({ glyph: live[0].ico || 'x', label: live[0].label, onClick: live[0].run }) : null;
   const sign = appIconEl(iconUrl, name, open);
-  const nm = part('c-tcard__app-name', name);
-  nm.dir = 'auto';
+  const nm = part('c-tcard__app-name'), own = document.createElement('bdi');   // the name in its own direction, its line in the page's
+  own.textContent = name;
+  nm.append(own);
   if (open) {
     el.dataset.cover = '';
     const cover = document.createElement('div');
@@ -9535,7 +9537,6 @@ function createCallBubble({
   const dur = outcome === 'ok' ? duration : '';
   const round = onCallBack && outcome !== 'declined'
     ? createRound({ glyph: 'phone', tone: 'tonal', label: strings.callBack || 'Call back', onClick: reentryGuard(onCallBack) }) : null;
-  if (round) round.classList.add('c-tcard__call-back');
   el.append(cardRow(personLead(who, 'phone', glyph, outcome === 'missed' ? 'bad' : outcome === 'ok' && !outgoing ? 'in' : ''),
     [part('c-tcard__title', heading), cardSub(dur, timestamp, true)], round));
   el.setAttribute('role', 'group');
@@ -9583,13 +9584,13 @@ function fillFileName(el, name) {
    left "Downloading …" aria + the old glyph on the button). */
 /* #46 r3 R3-m2: ONE rule for MY transfer, card AND tile — "Sending <name>" (a download stays "Downloading") */
 /* ★ S20 Q (#1376 / #1377 E): a known size joins the name — "Download report.pdf, 2.4 MB" (unknown = today's label) */
-function fileAria(state, name, strings, direction = 'received', bytes = 0) {
+function fileAria(state, name, strings, direction = 'received', bytes = 0, waits = false) {
   const size = formatFileSize(bytes, strings);
   return (state === 'offer' ? (strings.download || 'Download')
     : state === 'failed' ? (strings.retry || 'Retry')
     : state === 'progress' ? tileProgressWord(direction, strings)
     : (strings.open || 'Open'))
-    + ' ' + name + (size ? ', ' + size : '');
+    + ' ' + name + (size ? ', ' + size : '') + (waits ? ', ' + (strings.fileWaiting || 'Waiting') : '');
 }
 /* ★ S20 Q (#1376): the byte count that C# sent (addFile arg 20); unknown = 0 */
 function fileBytes(v) {
@@ -9744,7 +9745,7 @@ function createFileBubble({
   /* ★ #1035 (#46 auditor B, M3): the BASE label is kept on the card so the sent file's tick state can be
      appended (here and on every live change — message-bubble.js syncFileTickAria); an explicit aria-label
      on a <button> replaces its content, so the tick's own label is never heard otherwise. */
-  el.dataset.ariaBase = gone ? name + ', ' + meta : fileAria(state, name, strings, direction, bytes);   // ★ #1190: never "Open <name>" on a card that opens nothing
+  el.dataset.ariaBase = gone ? name + ', ' + meta : fileAria(state, name, strings, direction, bytes, waits);   // ★ #1190: never "Open <name>" on a card that opens nothing
   el.setAttribute('aria-label', el.dataset.ariaBase);
 
   const look = { state, sent: direction === 'sent', waits, pct: progress, bytes, name, strings };
@@ -10191,7 +10192,7 @@ function setFileProgress(rowEl, progress, opts = {}) {
   if (!look) return;
   const strings = opts.strings || look.strings;
   const finalState = opts.state || (p >= 100 ? 'complete' : null);
-  const flip = !!finalState && card.dataset.state !== finalState;
+  const flip = !!finalState && card.dataset.state !== finalState, waited = look.waits;
   // #334: the cancel affordance lives only in the PRE-accept window — the first
   // packet tick or any final state removes it (post-accept retraction is BE).
   if (p > 0 || finalState) {
@@ -10203,11 +10204,13 @@ function setFileProgress(rowEl, progress, opts = {}) {
   paintFileLead(card, look);
   const line = card.querySelector('.c-fbubble__meta');
   if (opts.meta && look.state !== 'failed') line.textContent = opts.meta; else fillFileLine(line, look);
-  if (!flip) return;
-  card.dataset.state = finalState;
-  card.disabled = finalState === 'progress';
-  delete card.dataset.acted; // re-arm after an accept latch (audit r2)
-  card.dataset.ariaBase = fileAria(finalState, look.name, strings, look.sent ? 'sent' : 'received', look.bytes);
+  if (!flip && look.waits === waited) return;
+  if (flip) {
+    card.dataset.state = finalState;
+    card.disabled = finalState === 'progress';
+    delete card.dataset.acted; // re-arm after an accept latch (audit r2)
+  }
+  card.dataset.ariaBase = fileAria(look.state, look.name, strings, look.sent ? 'sent' : 'received', look.bytes);
   card.setAttribute('aria-label', fileNameAria(card));   // ★ #1035: keep the tick's state in the name — ★ #1166 r5 NIT-1: the one rule
 }
 
@@ -11125,11 +11128,12 @@ function attachReplySwipe(row, { key, onReply } = {}) {
 
 /* The button with the three dots beside a message on the computer: the way to the
  * message menu without a right click. A real <button>, shown on row hover (pointer: fine), on the #1184-style data-hover
- * carry (the shell re-marks a row REPLACED under the mouse) and on keyboard focus. It opens the row's OWN menu: it sends the
- * row the right click that attachMessageMenu listens to, at the button, so there is one menu and one set of rules (the
- * chats list does the same, chats-shell.js wrapChatRowActions). Focus was on the button, so the menu gives it back on Escape.
+ * carry (the shell re-marks a row REPLACED under the mouse) and on keyboard focus. It opens the row's OWN menu (onOpen:
+ * the shell's one way to it without a press, the same as the menu key), so there is one menu and one set of rules. From the
+ * keyboard the focus is on the button and comes back to it at Escape; a mouse press leaves the focus where it was: the
+ * message field keeps it, and typing goes on after the menu.
  * NOT a Tab stop per row (a log of 200 rows must not cost 200 Tabs): the shell makes the current row's one tabbable. */
-function createMoreButton({ row, strings = getStrings() } = {}) {
+function createMoreButton({ onOpen, strings = getStrings() } = {}) {
   const b = document.createElement('button');
   b.type = 'button';
   b.className = 'c-bubble-row__more';
@@ -11139,16 +11143,8 @@ function createMoreButton({ row, strings = getStrings() } = {}) {
   b.setAttribute('aria-haspopup', 'dialog');
   b.title = name;
   b.append(icon('dots', { size: 18 }));
-  b.addEventListener('click', (e) => {
-    e.stopPropagation();
-    b.focus({ preventScroll: true });   // WebKit gives a clicked button no focus
-    const r = b.getBoundingClientRect(), at = { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
-    const t = messageMenuTarget(row);
-    /* a real right click is pointerdown (button 2), then contextmenu; the pointerdown ends an older press of this row */
-    const P = typeof PointerEvent === 'function' ? PointerEvent : MouseEvent;
-    t.dispatchEvent(new P('pointerdown', { ...at, button: 2, buttons: 2, pointerType: 'mouse' }));
-    t.dispatchEvent(new MouseEvent('contextmenu', at));
-  });
+  b.addEventListener('mousedown', (e) => e.preventDefault());
+  b.addEventListener('click', (e) => { e.stopPropagation(); onOpen(); });
   return b;
 }
 /* the button sits beside the BUBBLE (messageMenuTarget — the one resolver): after it for a received row, before it
@@ -11161,9 +11157,9 @@ function placeMoreButton(row) {
   const tr = t.getBoundingClientRect();
   const size = b.offsetWidth || 32;
   const gap = 4;
-  const sent = row.dataset.direction === 'sent';
-  const retry = sent && row.querySelector('.c-bubble-retry');
-  const x = sent ? ((retry || t).getBoundingClientRect().left - rr.left - size - gap) : (tr.right - rr.left + gap);
+  const retry = row.querySelector('.c-bubble-retry');
+  const by = retry ? retry.getBoundingClientRect() : tr;   // beside the Retry circle, on its outer side (right-to-left turns it round)
+  const x = (retry ? by.left < tr.left : row.dataset.direction === 'sent') ? by.left - rr.left - size - gap : by.right - rr.left + gap;
   const y = tr.top - rr.top + Math.max(0, (tr.height - size) / 2);
   row.style.setProperty('--more-btn-x', Math.round(x) + 'px');   // sanctioned runtime geometry (measured)
   row.style.setProperty('--more-btn-y', Math.round(y) + 'px');

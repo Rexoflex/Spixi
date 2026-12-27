@@ -2,7 +2,7 @@
  *   F1 the file card, every state that C# sends × direction: the lead, the ONE line, what a tap sends (one time for two taps where it is one action), and
  *      nothing where nothing can be done: an offer loads · my file that nobody took yet is taken back by the round button only · a running one has no
  *      tap · a file that is here opens · F2 the ticks: the same card node, the ring and the per cent, the way back gone at the first tick, "Paused", then the
- *      file's own sign; the names for a screen reader · F3 a voice file that is not here: the arrow, "Tap to load · 84 KB", the size only when it is known, the tap is
+ *      file's own sign; the names for a screen reader · F3 a voice file that is not here: the arrow, "Tap to load · 84 KB", the size only when it is known, the tap, on the button or on the words, is
  *      C#'s voiceplay; here = play and the length · F4 a photo that waits: one round button and the size on a calm ground or on the sender's preview,
  *      ONE accept, the same square from the first frame to the last · F5 a GIF: no address on the picture before the tap (no request), the site alone in
  *      words and name; the tap gives the picture its address.
@@ -31,24 +31,26 @@ export default async function (h) {
     const s = await K.open([K.file('a1'), K.file('b1', { me: 1 }), K.file('a5', { pct: 20, transfer: 'paused:20' })]);
     const card = () => s.row('b1').querySelector('.c-fbubble'), was = card(), out = [seen(s, 'b1') + was.getAttribute('aria-label')];
     const paused = seen(s, 'a5') + ' ' + s.row('a5').querySelector('.c-fbubble').getAttribute('aria-label') + ' ' + s.row('a5').querySelector('[role="progressbar"]').getAttribute('aria-label');
-    for (const p of ['0', '30', '61']) { s.push('updateFile', 'fb1', p, 'False'); await sleep(40); const l = card().querySelector('[role="progressbar"]'); out.push([seen(s, 'b1'), l.getAttribute('aria-valuenow'), l.querySelector('.c-ring__arc').getAttribute('stroke-dasharray'), !!s.row('b1').querySelector('.c-fbubble__cancel')].join(' ')); }
+    let named = '';
+    for (const p of ['0', '30', '61']) { s.push('updateFile', 'fb1', p, 'False'); await sleep(40); named = card().getAttribute('aria-label'); const l = card().querySelector('[role="progressbar"]'); out.push([seen(s, 'b1'), l.getAttribute('aria-valuenow'), l.querySelector('.c-ring__arc').getAttribute('stroke-dasharray'), !!s.row('b1').querySelector('.c-fbubble__cancel')].join(' ')); }
     s.push('updateFile', 'fa5', '21', 'False'); await sleep(40);
     const live = seen(s, 'a5');
     s.push('updateFile', 'fb1', '100', 'True'); await sleep(60);
     const end = [seen(s, 'b1'), card().getAttribute('aria-label'), card().disabled, !!card().querySelector('.c-ring, [role="progressbar"]')].join(' ');
     const S = s.W.Spixi, f = S.createFileBubble({ name: 'x.pdf', state: 'progress', progress: 5, size: 1000, strings: {}, onRetry: () => { tries += 1; } }); let tries = 0;
     s.d.body.append(f); S.setFileProgress(f, 5, { state: 'failed' }); const fc = f.querySelector('.c-fbubble'); fc.click();
+    let taken = 0; const offer = S.createFileBubble({ name: 'y.pdf', state: 'offer', strings: {}, onAccept: () => { taken += 1; } }).querySelector('.c-fbubble'); offer.click(); offer.disabled = false; offer.click();
     const failed = [s.glyph(fc.querySelector('.c-fbubble__lead')), fc.querySelector('.c-fbubble__lead').dataset.tone, fc.querySelector('.c-fbubble__meta').textContent, tries].join();
-    ok(card() === was && out[0] === 'x:tonal | Waiting · keep Spixi openSending report.pdf, 2.3 MB' && out[1] === 'arrow-up-right:tonal | 0% · keep Spixi open 0 0 100 false' && out[2] === 'arrow-up-right:tonal | 30% · keep Spixi open 30 30 100 false'
+    ok(card() === was && out[0] === 'x:tonal | Waiting · keep Spixi openSending report.pdf, 2.3 MB, Waiting' && named === 'Sending report.pdf, 2.3 MB' && out[1] === 'arrow-up-right:tonal | 0% · keep Spixi open 0 0 100 false' && out[2] === 'arrow-up-right:tonal | 30% · keep Spixi open 30 30 100 false'
       && out[3] === 'arrow-up-right:tonal | 61% · keep Spixi open 61 61 100 false' && /^sign:PDF \| PDF · 2\.3 MB Open report\.pdf, 2\.3 MB(, \w+)? false false$/.test(end)
-      && paused === 'download:tonal | Paused · 20% Paused report.pdf Paused' && live === 'download:tonal | 21% · keep Spixi open' && failed === 'rotate-clockwise-2,error,Transfer failed · Tap to retry,1',
-    'bub1 (F2): the ticks run in place, in the same card: the ring, the per cent, no way back after the first one, then the file\'s own sign — ' + JSON.stringify({ out, end, paused, live, failed }));
+      && paused === 'download:tonal | Paused · 20% Paused report.pdf, 20% Paused' && live === 'download:tonal | 21% · keep Spixi open' && taken === 1 && failed === 'rotate-clockwise-2,error,Transfer failed · Tap to retry,1',
+    'bub1 (F2): the ticks run in place, in the same card: the ring, the per cent, no way back after the first one, then the file\'s own sign — ' + JSON.stringify({ named, taken, out, end, paused, live, failed }));
     s.W.close();
   }
   {
     const s = await K.open([K.file('a1', { voice: '1', name: 'v.ogg', size: '86016' }), K.file('a2', { voice: '1', name: 'v.ogg', size: '' }), K.file('a3', { voice: '1', name: 'v.ogg', done: 1, pct: 100 }), K.text('a4', { text: 'x', voice: '18000' })]);
     const v = (id) => { const w = s.row(id).querySelector('.c-voice'), p = w.querySelector('.c-voice__play'); return [s.glyph(p), w.querySelector('.c-voice__time').textContent, p.getAttribute('aria-label')].join(' | '); };
-    const look = ['a1', 'a2', 'a3', 'a4'].map(v); s.row('a1').querySelector('.c-voice__play').click(); s.row('a1').querySelector('.c-voice__play').click();
+    const look = ['a1', 'a2', 'a3', 'a4'].map(v); s.row('a1').querySelector('.c-voice__time').click(); s.row('a1').querySelector('.c-voice__play').click(); s.row('a4').querySelector('.c-voice__time').click();
     const tap = s.verbs(/voice|accept/).join('+');
     s.push('voiceState', 'a1', 'loading', '0', '0'); await sleep(30); const spin = !!s.row('a1').querySelector('.c-voice__spin') && !s.row('a1').querySelector('.c-voice').hasAttribute('data-away');
     s.push('updateFile', 'fa1', '100', 'True'); s.push('voiceState', 'a1', 'stopped', '0', '9000'); s.push('voiceInfo', 'a1', '9000', '10,20'); await sleep(80);

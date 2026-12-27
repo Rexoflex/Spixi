@@ -3611,7 +3611,7 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
   display: flex;
   align-items: center;
   gap: var(--spacing-12);
-  width: var(--fbubble-width);   /* one width and one height for every state: nothing moves while the file comes */
+  width: var(--fbubble-width);   /* one width for every state; one height too, while the line and the time stand side by side */
   max-width: min(var(--bubble-max-pct), var(--layout-card-max)); /* #337: card rail */
   padding: var(--spacing-8) var(--spacing-12);
   border: 0;
@@ -3723,7 +3723,7 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
   align-items: center;
   gap: var(--spacing-2);
 }
-.c-fbubble[data-state="progress"] .c-status-icon:not([data-tone="failed"]) { display: none; }   /* on its way: the ring speaks for the file, the tick comes when it is there (the name keeps its word) */
+.c-fbubble[data-state="progress"] .c-status-icon:not([data-tone="failed"]) { display: none; }   /* on its way: the ring speaks for the file, the tick comes when it is there (a delivered or read one is in the name at once: fileNameAria) */
 .c-fbubble__stamp .c-status-icon { flex: none; color: var(--text-neutral-02); }
 .c-fbubble__stamp .c-status-icon[data-tone="read"] { color: var(--icon-success); }
 .c-fbubble__stamp .c-status-icon[data-tone="failed"] { color: var(--icon-error); }   /* ★ #1045 (#46 r3): a failed file reads red like every failed status (was the stamp's grey) */
@@ -3824,6 +3824,8 @@ button.c-settings-howto__head > svg:last-child { transition: transform var(--dur
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
+/* the row over it is a picture: a tap anywhere on it, the face too, is the layer's */
+.c-tcard__hit ~ .c-tcard__row { pointer-events: none; }
 .c-tcard__hit:focus-visible { outline: 2px solid var(--outline-focus); outline-offset: 0; }
 /* the answer to the pointer: the label gets the strong ink, no ground moves (#1012) */
 .c-tcard__hit:active ~ .c-tcard__row .c-tcard__label { color: var(--text-neutral-01); }

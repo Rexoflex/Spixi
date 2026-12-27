@@ -132,8 +132,8 @@ export default async function (h) {
     /* #46 F1-4: the accessible name says Paused too (the card's / tile's explicit aria-label + the progressbar) */
     const aria = (el) => (el ? el.getAttribute('aria-label') || '' : '');
     const bar = (id) => { const x = rowOf(id); return x ? x.querySelector('[role="progressbar"]') : null; };
-    r.ariaPausedCard = /^Paused big\.zip$/.test(aria(card('pp01'))) && aria(bar('pp01')) === 'Paused';
-    r.ariaPausedTile = /^Paused IMG_9\.jpg$/.test(aria(tile('pp02'))) && aria(bar('pp02')) === 'Paused';
+    r.ariaPausedCard = /^Paused big\.zip, 41%$/.test(aria(card('pp01'))) && aria(bar('pp01')) === 'Paused';
+    r.ariaPausedTile = /^Paused IMG_9\.jpg, 7%$/.test(aria(tile('pp02'))) && aria(bar('pp02')) === 'Paused';
     r.ariaLiveCard = /^Downloading live\.zip$/.test(aria(card('pp03')));
     /* the first live tick replaces the Paused label with the live percentage — and the accessible name with Downloading */
     const row1 = rowOf('pp01');

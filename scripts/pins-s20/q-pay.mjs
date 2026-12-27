@@ -78,7 +78,8 @@ export default async function (h) {
       const amtCs = cs(noBtns.querySelector('.c-tcard__amount'));
       got.amtWrap = [amtCs.whiteSpace, amtCs.overflowWrap || amtCs.getPropertyValue('overflow-wrap'), cs(noBtns.querySelector('.c-tcard__num')).whiteSpace];
       r.wrap = got.amtWrap[0] !== 'nowrap' && got.amtWrap[2] !== 'nowrap' && /^(anywhere|break-word)$/.test(got.amtWrap[1]);
-      r.layout = got.orderNo.join() === 'c-tcard__row' && got.orderBtns.join() === 'c-tcard__row,c-tcard__actions'
+      got.amtSize = rootVar(cs(noBtns.querySelector('.c-tcard__amount')).fontSize);
+      r.layout = got.amtSize === '24px' && got.orderNo.join() === 'c-tcard__row' && got.orderBtns.join() === 'c-tcard__row,c-tcard__actions'
         && got.col.join() === 'c-tcard__label,c-tcard__amount,c-tcard__sub' && got.sub.join() === 'c-tcard__time,c-tcard__tick' && got.subBtns.join() === 'c-tcard__time'
         && noBtns.querySelector('.c-tcard__row').firstElementChild.matches('.c-marked') && !!noBtns.querySelector('.c-marked > .c-tcard__medallion');
       /* ③ strike + glyph */

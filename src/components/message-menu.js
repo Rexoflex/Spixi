@@ -522,11 +522,12 @@ export function attachReplySwipe(row, { key, onReply } = {}) {
 
 /* The button with the three dots beside a message on the computer: the way to the
  * message menu without a right click. A real <button>, shown on row hover (pointer: fine), on the #1184-style data-hover
- * carry (the shell re-marks a row REPLACED under the mouse) and on keyboard focus. It opens the row's OWN menu: it sends the
- * row the right click that attachMessageMenu listens to, at the button, so there is one menu and one set of rules (the
- * chats list does the same, chats-shell.js wrapChatRowActions). Focus was on the button, so the menu gives it back on Escape.
+ * carry (the shell re-marks a row REPLACED under the mouse) and on keyboard focus. It opens the row's OWN menu (onOpen:
+ * the shell's one way to it without a press, the same as the menu key), so there is one menu and one set of rules. From the
+ * keyboard the focus is on the button and comes back to it at Escape; a mouse press leaves the focus where it was: the
+ * message field keeps it, and typing goes on after the menu.
  * NOT a Tab stop per row (a log of 200 rows must not cost 200 Tabs): the shell makes the current row's one tabbable. */
-export function createMoreButton({ row, strings = getStrings() } = {}) {
+export function createMoreButton({ onOpen, strings = getStrings() } = {}) {
   const b = document.createElement('button');
   b.type = 'button';
   b.className = 'c-bubble-row__more';
@@ -536,16 +537,8 @@ export function createMoreButton({ row, strings = getStrings() } = {}) {
   b.setAttribute('aria-haspopup', 'dialog');
   b.title = name;
   b.append(icon('dots', { size: 18 }));
-  b.addEventListener('click', (e) => {
-    e.stopPropagation();
-    b.focus({ preventScroll: true });   // WebKit gives a clicked button no focus
-    const r = b.getBoundingClientRect(), at = { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
-    const t = messageMenuTarget(row);
-    /* a real right click is pointerdown (button 2), then contextmenu; the pointerdown ends an older press of this row */
-    const P = typeof PointerEvent === 'function' ? PointerEvent : MouseEvent;
-    t.dispatchEvent(new P('pointerdown', { ...at, button: 2, buttons: 2, pointerType: 'mouse' }));
-    t.dispatchEvent(new MouseEvent('contextmenu', at));
-  });
+  b.addEventListener('mousedown', (e) => e.preventDefault());
+  b.addEventListener('click', (e) => { e.stopPropagation(); onOpen(); });
   return b;
 }
 /* the button sits beside the BUBBLE (messageMenuTarget — the one resolver): after it for a received row, before it
@@ -558,9 +551,9 @@ export function placeMoreButton(row) {
   const tr = t.getBoundingClientRect();
   const size = b.offsetWidth || 32;
   const gap = 4;
-  const sent = row.dataset.direction === 'sent';
-  const retry = sent && row.querySelector('.c-bubble-retry');
-  const x = sent ? ((retry || t).getBoundingClientRect().left - rr.left - size - gap) : (tr.right - rr.left + gap);
+  const retry = row.querySelector('.c-bubble-retry');
+  const by = retry ? retry.getBoundingClientRect() : tr;   // beside the Retry circle, on its outer side (right-to-left turns it round)
+  const x = (retry ? by.left < tr.left : row.dataset.direction === 'sent') ? by.left - rr.left - size - gap : by.right - rr.left + gap;
   const y = tr.top - rr.top + Math.max(0, (tr.height - size) / 2);
   row.style.setProperty('--more-btn-x', Math.round(x) + 'px');   // sanctioned runtime geometry (measured)
   row.style.setProperty('--more-btn-y', Math.round(y) + 'px');

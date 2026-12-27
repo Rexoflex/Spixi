@@ -8,11 +8,15 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const tree = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const CHAT = 'src/shells/chat.html', TYPED = 'src/components/typed-bubbles.js', MSG = 'src/components/message-bubble.js', MEDIA = 'src/components/media-bubble.js', MENU = 'src/components/message-menu.js', PARTS = 'src/components/bubble-parts.js', FACE = 'src/components/avatar.js';
-const MCSS = 'src/styles/components/message-bubble.css', COMP = 'src/styles/components/composer.css', TOK = 'src/styles/tokens.css';
+const MCSS = 'src/styles/components/message-bubble.css', COMP = 'src/styles/components/composer.css', TOK = 'src/styles/tokens.css', TCSS = 'src/styles/components/typed-bubbles.css';
 const b = (pin) => (id, file, find, to, ...red) => ({ id, pin, file, find, to, red });
 const a = b('a-files'), c = b('b-cards'), l = b('c-look'), m = b('d-more');
 const BREAKS = [
   a('offer-opens-the-file', TYPED, 'offer: oneShot(onAccept),          // accept', 'offer: reentryGuard(onOpen),          // accept', 'F1'),
+  a('offer-taken-twice', TYPED, 'offer: oneShot(onAccept),          // accept', 'offer: onAccept,          // accept', 'F2'),
+  a('waiting-not-said', TYPED, "+ (waits ? ', ' + (strings.fileWaiting || 'Waiting') : '')", '', 'F2'),
+  a('waiting-said-for-ever', TYPED, 'if (!flip && look.waits === waited) return;', 'if (!flip) return;', 'F2'),
+  a('voice-words-dead', MSG, 'if (wrap.dataset.away !== undefined) play.click();', '', 'F3'),
   a('cancel-twice', TYPED, "    cancelBtn.addEventListener('click', oneShot(onCancel));\n    pair", "    cancelBtn.addEventListener('click', onCancel);\n    pair", 'F1'),
   a('no-way-back', TYPED, '  if (waits) {\n    const pair', '  if (false) {\n    const pair', 'F1'),
   a('ring-stands', TYPED, "if (run) { paintRing(lead, 'pct', pct);", "if (run) { paintRing(lead, 'pct', 0);", 'F2'),
@@ -30,7 +34,10 @@ const BREAKS = [
   c('my-face-in-a-group', CHAT, "(rec.direction === 'sent' && mode.isMulti ? null : voiceWho({ ...rec, direction: 'received' }))", "voiceWho({ ...rec, direction: 'received' })", 'P2'),
   c('call-twice', TYPED, "label: strings.callBack || 'Call back', onClick: reentryGuard(onCallBack)", "label: strings.callBack || 'Call back', onClick: onCallBack", 'C1'),
   c('call-back-on-my-no', TYPED, "const round = onCallBack && outcome !== 'declined'", 'const round = onCallBack', 'C1'),
-  c('join-twice', TYPED, "[strings.join || 'Join', 'check', onJoin, true]", "[strings.join || 'Join', 'check', () => { onJoin(); onJoin(); }, true]", 'A1'),
+  c('face-over-details', TCSS, '.c-tcard__hit ~ .c-tcard__row { pointer-events: none; }', '', 'P1'),
+  c('old-name-on-a-card', CHAT, '      if (other && !mode.isMulti) repaintFaces(ofPeer);\n', '', 'P1'),
+  c('join-twice', TYPED, 'run: once ? oneShot(fn) : reentryGuard(fn)', 'run: fn', 'A1'),
+  c('join-declines', TYPED, "[strings.join || 'Join', 'check', onJoin, true]", "[strings.join || 'Join', 'check', onDecline, true]", 'A1'),
   c('one-action-as-a-row', TYPED, 'const round = !open && live.length === 1 ?', 'const round = false ?', 'A1'),
   c('cover-loads-again', TYPED, "if (tint) img.addEventListener('load', () => tintCover(ic, img), { once: true });", "if (tint) { const two = document.createElement('img'); two.addEventListener('load', () => tintCover(ic, two)); two.src = iconSrc; ic.append(two); }", 'A2'),
   l('line-bends', MCSS, '  border: 0;\n  border-radius: var(--radius-8);\n  background: hsla(', '  border: 0;\n  border-inline-start: 4px solid var(--reply-line);\n  border-radius: var(--radius-8);\n  background: hsla(', 'Q1'),
@@ -46,7 +53,10 @@ const BREAKS = [
   m('dots-need-reply', CHAT, '    if (!isMenuableRec(rec)) return;\n    const b = createMoreButton', "    if (!isMenuableRec(rec) || !bridge.cap('reply')) return;\n    const b = createMoreButton", 'M1'),
   m('dots-on-a-phone', CHAT, "if (!row || !document.documentElement.hasAttribute('data-desktop') || moreBtnOf(row)) return;", 'if (!row || moreBtnOf(row)) return;', 'M1'),
   m('dots-after-my-bubble', CHAT, "if (rec.direction === 'sent') row.prepend(b); else row.append(b);", 'row.append(b);', 'M1'),
-  m('focus-lost', MENU, '    b.focus({ preventScroll: true });   // WebKit', '    b.blur();   // WebKit', 'M2', 'M3'),
+  m('second-menu', CHAT, 'if (chatSelect || document.body.dataset.overlayOpen !== undefined) return;\n    openMessageMenu', 'if (chatSelect) return;\n    openMessageMenu', 'M2'),
+  m('dots-click-on-a-lifted-row', MCSS, '    opacity: 1;\n    pointer-events: inherit;', '    opacity: 1;\n    pointer-events: auto;', 'M4'),
+  m('dots-take-the-focus', MENU, "  b.addEventListener('mousedown', (e) => e.preventDefault());\n", '', 'M4'),
+  m('other-row-menu', CHAT, 'onOpen: () => openRowMenu(row)', 'onOpen: () => openRowMenu(logRows()[0])', 'M2', 'M3'),
   m('every-row-a-stop', CHAT, "{ c.tabIndex = on ? 0 : -1; continue; }", '{ c.tabIndex = 0; continue; }', 'M3'),
   m('focus-lost-at-a-render', CHAT, 'if (b) { placeMoreButton(r); b.focus({ preventScroll: true }); }', 'if (b) placeMoreButton(r);', 'M3'),
   m('no-double-click', CHAT, '    attachReplyDoubleClick(row, { onReply: go });\n', '', 'M4'),

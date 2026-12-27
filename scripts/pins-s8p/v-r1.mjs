@@ -16,7 +16,7 @@
  *   2px + gap 2px → bars40 · `|| !v.live` dropped from heard → historyNeutral · noteLiveVoice's `bursting` test dropped →
  *   historyNeutral · `&& !v.gone` dropped → goneNeutral · the dark unplayed ink back to the meta ink → contrast ·
  *   the accent badge back to --surface-action-default → badge · the hint position static → hintOverlay · `&& v.live` dropped
- *   from the inline ring → historyNoRing · sendStill ignored in paintVoiceRing → stillAfter30 · Math.ceil → Math.floor →
+ *   from the inline ring → historyNoRing · sendStill ignored in paintRing's mode → stillAfter30 · Math.ceil → Math.floor →
  *   ceil · the `.c-voice__who` heir guard dropped → heirOneFace */
 import { kit } from './v-kit.mjs';
 

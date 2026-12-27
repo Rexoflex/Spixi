@@ -1,7 +1,7 @@
 /* bub1, the three dots beside a message on the computer (ruling 3107): the BUILT chat.html in jsdom. Breaks: breaks.mjs.
  *   M1 every kind of row with a menu gets the button when the mouse comes, also with no Reply (C# never said `reply`) and beside Retry; a call card has none; a phone has none; one
- *      button on a row, a named one; sent rows have it before the bubble · M2 it opens the SAME menu as a right click on the bubble: one menu, the same lines, Reply first where there is one, the action
- *      goes to that message; the focus goes in and comes back at Escape · M3 the keyboard: Tab finds the button of the row that has the focus and of no other; it opens the
+ *      button on a row, a named one; sent rows have it before the bubble · M2 it opens the SAME menu as a right click on the bubble: one menu, also after a second click, the same lines, Reply first where there is one, the action
+ *      goes to that message; the focus goes in and comes back at Escape; a mouse press takes no focus from the message field; the lifted row's button takes no click (its rule) · M3 the keyboard: Tab finds the button of the row that has the focus and of no other; it opens the
  *      menu; a render in between keeps the focus on the button of that message · M4 the double click still starts a reply, and the button does not.
  * LIMITS: jsdom has no layout: the place beside the bubble and beside Retry is measured in Chrome (the review brief). Enter and Space on a real <button> are the browser's click. */
 import { bubKit } from './kit.mjs';
@@ -16,7 +16,7 @@ export default async function (h) {
   {
     const s = await K.open(ROWS, { ...desk, caps: 'edit,resend,mediaAutoOff' }), got = {}, order = {};
     for (const id of IDS) { over(s, id); const b = over(s, id); got[id] = b.length; if (b.length) { const k = [...s.row(id).children]; order[id] = k.indexOf(b[0]) < k.findIndex((n) => n.matches('.c-bubble, .c-bubble-line, .c-tcard, .c-fbubble, .c-fbubble__pair, .c-mbubble-anchor') || n.querySelector('.c-bubble')) ? 'before' : 'after'; } }
-    const b = s.row('m1').querySelector('.c-bubble-row__more'), name = [b.tagName, b.type, b.getAttribute('aria-label'), b.title, s.glyph(b)].join(), retry = !!s.row('m9').querySelector('.c-bubble-retry');
+    const b = s.row('m1').querySelector('.c-bubble-row__more') || s.d.createElement('i'), name = [b.tagName, b.type, b.getAttribute('aria-label'), b.title, s.glyph(b)].join(), retry = !!s.row('m9').querySelector('.c-bubble-retry');
     const p = await K.open(ROWS.slice(0, 2)); p.d.documentElement.removeAttribute('data-desktop'); const phone = over(p, 'm1').length + over(p, 'm2').length; p.W.close();
     ok(IDS.every((id) => got[id] === (id === 'c1' ? 0 : 1)) && ['m2', 'm5', 'm9'].every((id) => order[id] === 'before') && ['m1', 'm3', 'm4', 'm6', 'm7', 'm8'].every((id) => order[id] === 'after') && name === 'BUTTON,button,More options,More options,dots' && retry && !phone,
       'bub1 (M1): every row with a menu gets the three dots on the computer, also with no Reply; a phone gets none — ' + JSON.stringify({ got, order, name, retry, phone }));
@@ -28,7 +28,7 @@ export default async function (h) {
       const t = s.row(id).querySelector('.c-bubble, .c-tcard, .c-fbubble, .c-mbubble');
       t.dispatchEvent(new s.W.MouseEvent('pointerdown', { bubbles: true, button: 2 })); t.dispatchEvent(new s.W.MouseEvent('contextmenu', { bubbles: true, cancelable: true })); await sleep(40);
       const right = lines(s); await esc(s);
-      const b = over(s, id)[0]; b.click(); await sleep(60); const dots = lines(s), inside = !!s.d.activeElement.closest('.c-sheet'); await esc(s);
+      const b = over(s, id)[0]; b.focus(); b.click(); await sleep(60); b.click(); await sleep(40); const dots = lines(s), inside = !!s.d.activeElement.closest('.c-sheet'); await esc(s);
       heads[id] = dots.split('/')[0];
       if (dots !== right || !dots || / && /.test(dots) || !inside || s.d.activeElement !== b || s.d.querySelector('.c-msgmenu')) diff.push([id, right, dots, inside, s.d.activeElement.className].join(' | '));
     }
@@ -49,8 +49,10 @@ export default async function (h) {
   {
     const s = await K.open(ROWS.slice(0, 2), desk), strip = () => !!s.d.querySelector('.c-composer__ctx');
     over(s, 'm1')[0].click(); await sleep(60); await esc(s); const dots = strip();
+    const press = new s.W.MouseEvent('mousedown', { bubbles: true, cancelable: true }); over(s, 'm1')[0].dispatchEvent(press);
+    const held = press.defaultPrevented, reveal = [...s.d.styleSheets].flatMap((sh) => { const out = []; const walk = (rs) => { for (const r of rs) { if (r.cssRules && !r.selectorText) walk(r.cssRules); else if (r.selectorText && /c-bubble-row__more/.test(r.selectorText) && r.style.getPropertyValue('pointer-events')) out.push(r.style.getPropertyValue('pointer-events')); } }; try { walk(sh.cssRules); } catch (e) {} return out; }).join();
     s.row('m1').querySelector('.c-bubble').dispatchEvent(new s.W.MouseEvent('dblclick', { bubbles: true, cancelable: true, button: 0 })); await sleep(60);
-    ok(!dots && strip(), 'bub1 (M4): a double click still starts the reply; the button opens the menu only — ' + JSON.stringify([dots, strip()]));
+    ok(!dots && strip() && held && reveal === 'none,inherit,inherit', 'bub1 (M4): a double click still starts the reply; the button opens the menu only; a mouse press on it takes no focus from the field; on the lifted row it takes no click — ' + JSON.stringify([dots, strip(), held, reveal]));
     s.W.close();
   }
 }

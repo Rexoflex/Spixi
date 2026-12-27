@@ -11398,7 +11398,7 @@ console.log('★ N71/N81 — the built CHAT shell actually boots');
       const d = WC.document;
       const b64 = (x) => Buffer.from(String(x), 'utf8').toString('base64');
       const T1 = Math.floor(Date.now() / 1000) - 300;
-      const cbCount = () => d.querySelectorAll('#messages .c-tcard__call-back').length;
+      const cbCount = () => d.querySelectorAll('#messages .c-tcard[data-kind="call"] button.c-round').length;
       const callArgs = (id, active) => [id, 'Outgoing call', 'False', String(T1 + (id === 'cB' ? 60 : 0)), 'True', 'False', '42', 'False', active].map(b64);
       let threw = '';
       let during = -1, after = -1, before = -1;
@@ -38177,7 +38177,7 @@ console.log('★★ #1001–#1010 — the premium polish round');
     const decl = S.createCallBubble({ direction: 'received', missed: true, declined: true, title: 'Call declined', timestamp: 1790600000000, onCallBack: cb, strings: {} });
     const live = S.createCallBubble({ direction: 'received', title: 'Incoming call', timestamp: 1790600000000, onCallBack: null, strings: {} });
     const card = (r) => r.querySelector('.c-tcard[data-kind="call"]');
-    const btn = (r) => r.querySelector('.c-tcard__call-back');
+    const btn = (r) => r.querySelector('.c-tcard[data-kind="call"] button.c-round');
     ok([out, inc, miss, noans].every((r) => !!btn(r) && btn(r).tagName === 'BUTTON' && btn(r).getAttribute('aria-label') === 'Call back')
        && !btn(decl) && !btn(live),
       '★★ #1006: the round call-back button renders for answered / missed / no-answer and is ABSENT for "You declined" (even with a handler) and while the call is LIVE (the shell passes no handler — C4)');
@@ -40362,9 +40362,9 @@ console.log('#1080 — walk #1074–#1078 fix round');
       const S = W.Spixi;
       const rj = S.createCallBubble({ direction: 'sent', missed: true, rejected: true, title: 'Call declined', timestamp: 1790600000000, onCallBack: () => {}, strings: {} });
       const both = S.createCallBubble({ direction: 'received', missed: true, declined: true, rejected: true, title: 'x', timestamp: 1790600000000, onCallBack: () => {}, strings: {} });
-      ok(rj.dataset.callOutcome === 'rejected' && !!rj.querySelector('.c-tcard__call-back')
+      ok(rj.dataset.callOutcome === 'rejected' && !!rj.querySelector('.c-tcard[data-kind="call"] button.c-round')
          && rj.querySelector('.c-tcard__title').textContent === 'Call declined'
-         && both.dataset.callOutcome === 'declined' && !both.querySelector('.c-tcard__call-back'),
+         && both.dataset.callOutcome === 'declined' && !both.querySelector('.c-tcard[data-kind="call"] button.c-round'),
         '★ #1080 F11: the card renders the peer decline as its own outcome (phone-off, C#\'s "Call declined", call-back KEPT — you may try again), and the local decline still wins over it (no call-back)');
       const ch = stripCode(rd8('src/shells/chat.html'));
       ok(/addCall\(id, text, declined, time, outgoing, missed, durationSecs, declinedLocally, active, declinedRemotely\)/.test(ch)

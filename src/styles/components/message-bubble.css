@@ -824,14 +824,14 @@ button.c-bubble__linkpreview { cursor: pointer; -webkit-tap-highlight-color: tra
 :root[data-desktop] .c-bubble-row:focus-visible > .c-bubble-row__more,
 :root[data-desktop] .c-bubble-row__more:focus-visible {
   opacity: 1;
-  pointer-events: auto;
+  pointer-events: inherit;
   transition: opacity var(--duration-200) var(--easing-decelerate);
 }
 @media (hover: hover) and (pointer: fine) {
   :root[data-desktop] .c-bubble-row:hover > .c-bubble-row__more,
   :root[data-desktop] .c-bubble-row[data-hover] > .c-bubble-row__more {
     opacity: 1;
-    pointer-events: auto;
+    pointer-events: inherit;
     transition: opacity var(--duration-200) var(--easing-decelerate);
   }
   :root[data-desktop] .c-bubble-row__more:hover { color: var(--icon-action-hover); }   /* ★ 7b (#1217): the action pair */
@@ -993,6 +993,7 @@ button.c-round:focus-visible { outline: var(--outline-width-2) solid var(--outli
 button.c-round:active { filter: brightness(0.88); }
 .c-ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); pointer-events: none; }   /* the arc starts at 12 o'clock */
 .c-ring circle { fill: none; stroke: currentColor; stroke-width: 2.5; }   /* sanctioned: the ring's stroke (no stroke token) */
+.c-ring__arc[stroke-dasharray^="0 "] { stroke-linecap: butt; }   /* nothing done yet: no dot */
 .c-ring__track { opacity: 0.22; }   /* sanctioned: the track leaf, the ring's own ink, quiet */
 .c-ring__arc { stroke-linecap: round; transition: stroke-dasharray var(--duration-200) var(--easing-standard); }
 .c-ring[data-mode="turn"] { animation: c-ring-turn calc(4 * var(--duration-300)) linear infinite; }   /* 1.2 s from the motion token */

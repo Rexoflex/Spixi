@@ -1349,7 +1349,7 @@ Summary: **1137** keys · **163** map to a legacy id · **974** new · legacy di
 | `failed` | Failed | error | short |  | — |
 | `fileDeletedLocal` | File deleted from this device | text | medium |  | — |
 | `fileUnavailable` | Not available on this device | text | medium |  | — |
-| `fileWaiting` | Waiting | error | short |  | — |
+| `fileWaiting` | Waiting | text/error | short |  | — |
 | `getApp` | Get app | text | short |  | `chat-app-get` |
 | `inSession` | In session | text | short |  | — |
 | `insufficient` | Not enough IXI to cover this amount plus the network fee. | text/error | medium |  | — |

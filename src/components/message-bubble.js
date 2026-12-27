@@ -866,6 +866,7 @@ function buildVoiceBody(voice, strings) {
   }
   const time = document.createElement('span');
   time.className = 'c-voice__time u-tabular';
+  time.addEventListener('click', () => { if (wrap.dataset.away !== undefined) play.click(); });   // "Tap to load" is true on the words too
   const foot = document.createElement('span');
   foot.className = 'c-voice__foot';
   foot.append(time);

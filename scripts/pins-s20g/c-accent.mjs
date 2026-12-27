@@ -32,7 +32,7 @@ export default async function (h) {
     const pS = add(S.createPaymentBubble({ timestamp: Date.now(), strings: {}, role: 'sent', flow: 'out', amount: '7', status: 'completed', onDetails: n }));
     const C = cascade(W);
     const side = (el) => el.closest('.c-bubble-row').dataset.direction;
-    const discs = [cR, cS].map((x) => x.querySelector('.c-tcard__call-back'));
+    const discs = [cR, cS].map((x) => x.querySelector('.c-tcard[data-kind="call"] button.c-round'));
     const hits = [pR, pS].map((x) => x.querySelector('.c-tcard__hit'));
     /* :active sits outside the cascade helper — a local winner with :active held (the r-cascade order: specificity, then source) */
     const splitSel = (x) => { const out = []; let dep = 0, cur = ''; for (const ch of x) { if (ch === '(') dep++; if (ch === ')') dep--; if (ch === ',' && dep === 0) { out.push(cur.trim()); cur = ''; } else cur += ch; } if (cur.trim()) out.push(cur.trim()); return out; };

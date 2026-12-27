@@ -58,7 +58,7 @@ export default async function (h) {
       const flat = stripCssComments(css);
       return {
         rowVisible: /:root\[data-desktop\] \.c-bubble-row:focus-visible > \.c-bubble-row__more/.test(flat),
-        btnVisible: /:root\[data-desktop\] \.c-bubble-row:focus-visible > \.c-bubble-row__more,\s*:root\[data-desktop\] \.c-bubble-row__more:focus-visible\s*\{\s*opacity:\s*1;\s*pointer-events:\s*auto;/.test(flat),
+        btnVisible: /:root\[data-desktop\] \.c-bubble-row:focus-visible > \.c-bubble-row__more,\s*:root\[data-desktop\] \.c-bubble-row__more:focus-visible\s*\{\s*opacity:\s*1;\s*pointer-events:\s*inherit;/.test(flat),
         noFocusWithin: !/\.c-bubble-row:focus-within > \.c-bubble-row__more/.test(flat),
       };
     };

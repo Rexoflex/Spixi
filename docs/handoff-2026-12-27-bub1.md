@@ -3,7 +3,7 @@
 ## 0 · State
 - `work/bub1` from `work/revfix4` @ `cc53f54f`. The look of eight chat bubbles and the three dots beside a message on the computer. DECISIONS #3131–#3134 · L461 · no packet · no switch · no C#.
 - Numbers: `smoke test CLEAN — 8545 pass` (8526 + 20 new rows − 1 retired) · CSH 1353 · `size-check` PASS · the `--check` gates · `gate-diff` MISSING 0. Review: `docs/review-brief-bub1.md` § 4.
-- Pages: `chat.html` 1,037,622 → 1,024,442 characters · `index.html` 732,939 → 733,051 (133 free under its limit). No limit was raised.
+- Pages: `chat.html` 1,037,622 → 1,025,137 characters · `index.html` 732,939 → 733,051 (133 free under its limit). No limit was raised.
 
 ## 1 · What is in
 | Part | Files | Row |
@@ -12,11 +12,11 @@
 | File, payment, call, app | `src/components/typed-bubbles.js`, `typed-bubbles.css` | #3131, #3132 |
 | Photo that waits, GIF | `media-bubble.js`, `media-bubble.css`, `createImageFileBubble` | #3132 |
 | Voice file, quote, reply bar | `message-bubble.js`, `message-bubble.css`, `composer.css`, `tokens.css` | #3132, #3134 |
-| Three dots | `createMoreButton`, `placeMoreButton` in `message-menu.js` · `ensureMoreButton` in `chat.html` | #3133 |
-| Pins and 38 breaks | `scripts/pins-bub1/` | |
+| Three dots | `createMoreButton`, `placeMoreButton` in `message-menu.js` · `ensureMoreButton`, `openRowMenu` in `chat.html` | #3133 |
+| Pins and 48 breaks | `scripts/pins-bub1/` | |
 
 ## 2 · For whoever comes next
-- **A new bubble with a round button, a ring or a small circle uses `createRound`, `paintRing`, `markFace`.** `c-look` R1 goes red when a bubble draws its own ring.
+- **A new bubble with a round button, a ring or a small circle uses `createRound`, `paintRing`, `markFace`.** `c-look` R1 goes red when a bubble draws its own ring as SVG.
 - **`bub2`:** the tile that downloads and my sending photo keep `fileFace` (name, per cent, "Keep Spixi open …") on the scrim; only their ring is the new one. A cell of an album that waits has the look of the single tile already.
 - **`agt`, `ag3`:** `agent.css` has no colours of its own for a quote now (two rules went); the three dots stand at the end of the line of an answer (`c-bubble-row__more`).
 - **A new row kind with a menu** gets the three dots from `isMenuableRec`; nothing else is needed.

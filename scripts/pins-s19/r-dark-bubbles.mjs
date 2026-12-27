@@ -6,7 +6,7 @@
  *   · each of the 7 canvases has its OWN received bubble, LIGHTER than every stop of the ground the chat PAINTS (its
  *     --gradient-chat; Mist = its own single stop #07090B, no longer the canvas-base) and ≥ 1.25 : 1 against each (B measured
  *     1.25–1.49; A was ≥ 1.2); the bubble text ≥ 7 : 1, the meta and link inks ≥ 4.5 : 1;
- *   · the reply quote inside it is a 12 % wash of the quoted person's own colour (bub1, re-based: it was one darker step, 1.2 ≤ r < 1.3): every hue 1.05 ≤ r < 1.3
+ *   · the reply quote inside it is a 12 % wash of the quoted person's own colour (bub1, re-based: it was one darker step, 1.2 ≤ r < 1.3): every hue 1.05 ≤ r < 1.4
  *     off the bubble, the quote text and the 12 identity-hue quote labels ≥ 4.5 on their own wash;
  *   · the 12 identity-hue sender NAMES (group chats) ≥ 4.5 : 1 on every canvas bubble (and the no-hue fallback);
  *   · the composer pill stays NEUTRAL — ink-750 #1E2023 on every canvas (#46 S19 M1 re-base; was "follows the bubble", #1166);
@@ -28,7 +28,7 @@
  * ★ re-based by photo1b (#1644, Damir's picks): the dark grounds, bubbles, quotes, inks and alphas follow the picked Calmer 1 / 2 step per canvas; dark Mist's ground is back at #0C0E10 with the bubble lifted to bubble : ground 1.35 (#272B2D) and the quote #151819 (1.249); the option-B 'darker ground' reads 'not lighter than A' for Mist; the pattern floor of the six coloured canvases is 0.75 × A (Mist keeps 0.97–1.15).
  * ★ artbuild (ruling 2600) RE-BASE (against #1403): ONE received bubble #262A32 on every dark canvas, so 'canvas' holds that all 7 canvases name the SAME bubble (was 7
  *   different ones) and 'optionB' keeps its ground half and 'the bubble is darker than A's'; the 'more saturated than A' half is retired (the bubble is
- *   a neutral now, by his pick). Every floor (≥ 1.15 off each stop, text ≥ 7, meta + link ≥ 4.5, quote 1.2–1.3, names, voice) is unchanged.
+ *   a neutral now, by his pick). Every floor (≥ 1.15 off each stop, text ≥ 7, meta + link ≥ 4.5, names, voice) is unchanged; the quote has its own, above.
  * Deliberate breaks (S19 F10 report): the Ocean rule's bubble line deleted (canvas fails: Ocean falls back to #1E2023, darker
  * than its light stop) · hue 0's dark name lightness back to 60 % (names fails) · a dark quote label of one hue 6 % darker (quote fails) · the dark played voice disc back to --neutral-500 (voice fails).
  * Option B breaks (S19 B report): the Aurora ground back to A #072F2B / #0C2354 / #201358 → optionB fails (Aurora stops not

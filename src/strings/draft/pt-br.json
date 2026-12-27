@@ -728,7 +728,6 @@
   "yesterday": "Ontem",
   "you": "Você",
   "youAreOwner": "Você é o dono",
-  "youInvited": "Você enviou um convite",
   "youRequested": "Você solicitou",
   "yourAddress": "Seu endereço",
   "chatGround": "Tela",
@@ -767,8 +766,6 @@
   "copyFailedOpenQr": "Não foi possível copiar. Abra o código QR para copiar o endereço completo.",
   "groundBrandGradient": "Íris",
   "patternStyleContours": "Ondas",
-  "tapToDownload": "Toque para baixar",
-  "clickToDownload": "Clique para baixar",
   "viewOnIxiScope": "Ver no ixiscope",
   "missingTxCheckingHead": "Verificando a blockchain",
   "missingTxOlder": "Transações anteriores ao bloco inicial do Spixi não aparecem aqui. O ixiscope mostra todo o seu histórico.",
@@ -1134,5 +1131,8 @@
   "agentOnline": "Online",
   "agentOffline": "Offline",
   "agentOfflineSeen": "Offline, {seen}",
-  "chatsFilter_agents": "Agentes"
+  "chatsFilter_agents": "Agentes",
+  "clickToLoad": "Clique para carregar",
+  "fileWaiting": "Aguardando",
+  "keepOpenShort": "{0} · não feche o Spixi"
 }

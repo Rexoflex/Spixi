@@ -712,6 +712,22 @@ button.c-topbar__identity-wrap:active { background: var(--surface-interactive-pr
   font-family: "Twemoji Country Flags", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", var(--font-ui);
 }
 
+/* a face with the small circle on its corner (markFace): the ring is cut out of the ground that the host names */
+.c-marked { position: relative; flex: none; display: block; }
+.c-marked__dot {
+  position: absolute;
+  inset-block-end: calc(-1 * var(--mark-out, 2px));
+  inset-inline-end: calc(-1 * var(--mark-out, 2px));
+  display: flex; align-items: center; justify-content: center;
+  width: var(--size-icon-20); height: var(--size-icon-20);
+  box-sizing: border-box;
+  border-radius: var(--radius-full);
+  border: var(--outline-width-2) solid var(--mark-ring, var(--surface-screen));
+  background: var(--surface-neutral-03);
+  color: var(--icon-neutral-01);
+}
+.c-marked__dot[data-tone="in"] { background: var(--surface-success-inverse); color: var(--icon-success); }
+
 </style>
 <style data-src="../styles/components/chip.css">
 /* c-chip — mirrors Figma chip/{small,large} + code-first selected/disabled

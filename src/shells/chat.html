@@ -732,7 +732,6 @@
     createPhotoGridBubble, addPhotoGridCell,   // ★ S9 (#1244 G = A): the photo group bubble (media-bubble.js)
     MOSAIC_MAX, setTilePreview,     // ★ S11 G (#1263 a / c): the mosaic's cap · the blurred preview in an offer (media-bubble.js)
     isMediaUrl, setMediaKeep,       // the media-origin URL grammar · the keeper (media-bubble.js)
-    formatFileSizeOf,               // ★ S20 E (#1402): the paused tile's "1.1 / 2.4 MB"
     formatFileSize,                 // ★ S11 G (#1263 a): "Download all (n) · size" (timestamp.js since #46 r3 F4 — one size format app-wide)
     timeOpts, docLocale,            // ★ S9 a11y (#1206): the row's accessible name says its time like the bubble does (timestamp.js)
     p1Log,                          // ★ S9 (8-GROW-A): the dev-only [P1] grow line (p1.js; no-op unless <html data-p1>)
@@ -741,7 +740,7 @@
     attachLazyHistory,              // ★ #1166 B2 (#1142): the scroll trigger for older history (#86)
     attachMessageMenu, openMessageMenu,   // openMessageMenu = the KEYBOARD path (Shift+F10 / Menu key)
     QUICK_REACTIONS,                // ★ S8 (#1232): the six reactions — sent as their index (message-menu.js)
-    attachReplySwipe, attachReplyDoubleClick, createReplyHoverButton, placeReplyButton,   // ★ #1198: the reply gestures (message-menu.js)
+    attachReplySwipe, attachReplyDoubleClick, createMoreButton, placeMoreButton,   // ★ #1198: the reply gestures · the three dots beside a message (message-menu.js)
     enterChatSelect, openTipSheet, openMemberSheet, openAttachSheet,
     openAttachTray, closeAttachTray, isAttachTrayOpen, revealAttachTray,   // ★ #705: the mobile tray under the composer · ★ Session K: the K1 hold
     attachEdgeBack,                 // ★ L3 (#706): the iOS back signal, one line per shell
@@ -2711,6 +2710,7 @@
     const v = voiceClips.get(String(rec.id)) || {};
     let state = v.state || 'idle';
     let gone = '';
+    let away = false;   // a received voice FILE that waits for a tap (or stands paused)
     /* ★ #46 r1 (B m-9): a voice FILE shows its transfer minimally. Not on this device (addFile local "0", complete) = a
        disabled bubble with the file card's own words; MY upload still running = the loading look until complete
        (C#'s own playing / paused / loading wins — my file is on this device and plays) */
@@ -2720,6 +2720,7 @@
         gone = rec.direction === 'received' ? (sl.fileDeletedLocal || 'File deleted from this device') : (sl.fileUnavailable || 'Not available on this device');
         state = 'idle';
       } else if (rec.direction === 'sent' && rec.fstate === 'progress' && (state === 'idle' || state === 'stopped')) state = 'loading';
+      else away = rec.direction === 'received' && (rec.fstate === 'offer' || (rec.fstate === 'progress' && !!rec.paused));
     }
     /* ★ S8 (#1239 S-A): MY clip on its way — a voice FILE while its upload runs (the ring = updateFile's percentage), an
        inline voice until its sent tick (status 'sending': the turning arc). A failed row has its own look (Retry). */
@@ -2744,7 +2745,7 @@
        every clip of the history would wear the accent again. The accent is therefore only for a received clip that
        ARRIVED LIVE in this document (v.live — set at the row's creation outside a load burst) and has not played here;
        every history row is neutral. (A persisted played flag = later C# work.) */
-    return { durMs: v.durMs || rec.voiceMs || null, peaks: v.peaks || null, state, posMs: v.posMs || 0, loadingAt: v.loadingAt || 0, gone,
+    return { durMs: v.durMs || rec.voiceMs || null, peaks: v.peaks || null, state, posMs: v.posMs || 0, loadingAt: v.loadingAt || 0, gone, away, size: rec.size || 0,
       sending, sendStill, sendPct: sending === 'file' ? Math.max(0, Math.min(100, Number(rec.progress) || 0)) : 0,
       who: voiceWho(rec), heard: voiceHeard(rec, v) };
   }
@@ -2776,9 +2777,17 @@
     if (!mode.isMulti) return { src: identity.avatar || null, name: identity.name || '', address: identity.address || '' };
     return { src: recAvatar(rec), name: senderHasNick(rec) ? rec.senderNick : '', address: rec.senderAddress || '' };
   }
-  /** repaint the face of every drawn voice row that `match(rec)` picks — in place (no renderLog) */
-  function repaintVoiceFaces(match) {
-    for (const [id, rec] of model) if (isVoiceRec(rec) && rows.has(id) && match(rec)) paintVoiceRow(id);
+  /* the face on a payment or call card: the OTHER person of that row, by the same rule. A payment that I sent into a group
+     names nobody the page knows → null (the wallet disc) */
+  const peerWho = (rec) => (rec.direction === 'sent' && mode.isMulti ? null : voiceWho({ ...rec, direction: 'received' }));
+  /** a face changed: every drawn voice row that `match(rec)` picks is repainted in place; a card with a face is built again */
+  function repaintFaces(match) {
+    let cards = false;
+    for (const [id, rec] of model) {
+      if (!rows.has(id) || !match(rec)) continue;
+      if (isVoiceRec(rec)) paintVoiceRow(id); else if (rec.kind === 'payment' || rec.kind === 'call') cards = true;
+    }
+    if (cards) renderLog();
   }
   /* ★ #46 r1 (B MAJOR-1): a voice FILE whose download C# had started for a play (loading) and that went back to an
      offer or paused never spins for good — the clip returns to idle (C# also pushes stopped, §7) */
@@ -3038,6 +3047,7 @@
       kind: media.kind,
       src: media.url,
       alt: label,
+      site: new URL(media.url).hostname.split('.').slice(-2).join('.'),   // tenor.com: every host of the allow-list has one label before its site
       timestamp: rec.ts,
       gutter: mode.isMulti && !isSent,
       strings: window.SL || {},
@@ -3293,7 +3303,7 @@
     });
     /* ★ S11 G (#1258 + #1263 c): a received photo not here yet shows the sender's preview, blurred, with ↓ + its size */
     const pv = photoTile ? offerPreviewFor(rec) : '';
-    if (pv) setTilePreview(fileRow, pv, formatFileSize(rec.size));
+    if (pv) setTilePreview(fileRow, pv);
     return fileRow;
   }
 
@@ -3364,7 +3374,7 @@
     return m ? { state: m[1], pct: Number(m[2]) } : null;
   }
   /* ★ #1177: the PAUSED progress tile's label — "Paused · 42%" on the card's second line / the tile's caption, in place
-   * of the bare percentage. Kept only until a live tick: the element keeps its data-pct, so updateFile's in-place
+   * of the percentage. Kept only until a live tick: updateFile's in-place
    * setFileProgress writes the live percentage over it, and a re-render after any live tick (transferStarted) shows
    * the plain percentage. textContent only.
    * #46 F1-4 (a11y): the ACCESSIBLE name says Paused too — the card (.c-fbubble) / tile (.c-mbubble[data-file]) carries an
@@ -3374,22 +3384,20 @@
    * (the live %) puts the originals back — one MutationObserver, disconnected on its first call. */
   function markPausedTile(row, rec) {
     if (!row || !rec || !rec.paused || rec.transferStarted || rec.fstate !== 'progress') return row;
-    const el = row.querySelector('.c-fbubble__meta[data-pct], .c-mbubble__cap[data-pct]');
+    const el = row.querySelector('.c-fbubble__meta, .c-mbubble__cap[data-pct]');
     const word = (window.SL && window.SL.filePaused) || 'Paused';
-    const pctN = Math.round(Number(rec.progress) || 0);
-    const sizeTxt = Number(rec.size) > 0 ? formatFileSizeOf(Number(rec.size) * pctN / 100, Number(rec.size)) : '';   // ★ S20 E (#1402): "Paused · 1.1 / 2.4 MB" when the size is known
-    if (el) el.textContent = word + ' · ' + (sizeTxt || (pctN + '%'));
+    if (el) el.textContent = word + ' · ' + Math.round(Number(rec.progress) || 0) + '%';
     const named = row.querySelector('.c-fbubble[data-state="progress"], .c-mbubble[data-file="progress"]');
-    const bar = row.querySelector('.c-fbubble__track[role="progressbar"], .c-mbubble__ring[role="progressbar"]');
+    const bar = row.querySelector('.c-round[role="progressbar"], .c-mbubble__ring[role="progressbar"]');
     if (!named || !el) return row;
     const was = { base: named.dataset.ariaBase, label: named.getAttribute('aria-label'), bar: bar ? bar.getAttribute('aria-label') : null };
-    named.dataset.ariaBase = word + ' ' + (rec.name || '') + (sizeTxt ? ', ' + sizeTxt : '');
+    named.dataset.ariaBase = word + ' ' + (rec.name || '');
     named.setAttribute('aria-label', named.dataset.ariaBase);
     if (bar) bar.setAttribute('aria-label', word);
     try {
       const mo = new MutationObserver(() => {
         mo.disconnect();
-        if (named.dataset.ariaBase !== word + ' ' + (rec.name || '') + (sizeTxt ? ', ' + sizeTxt : '')) return;   // a final flip already re-named it
+        if (named.dataset.ariaBase !== word + ' ' + (rec.name || '')) return;   // a final flip already re-named it
         if (was.base != null) named.dataset.ariaBase = was.base; else delete named.dataset.ariaBase;
         if (was.label != null) named.setAttribute('aria-label', was.label); else named.removeAttribute('aria-label');
         if (bar && was.bar != null) bar.setAttribute('aria-label', was.bar);
@@ -3729,6 +3737,7 @@
           flow: 'out',   // ★ #1013 (r4 NIT): their request, when I pay it, moves money OUT
           status: 'pending',
           title: rec.title || '',
+          who: peerWho(rec),
           name: payName(rec),   // ★ S20 J1
           amount: displayPaymentAmount(rec),
           fiat: rec.fiat || '',
@@ -3742,6 +3751,7 @@
         flow: 'out',   // ★ #1013 (r4 NIT)
         status: 'actionable',
         title: rec.title || '',
+        who: peerWho(rec),
         name: payName(rec),   // ★ S20 J1
         amount: displayPaymentAmount(rec),
         fiat: rec.fiat || '',
@@ -3770,6 +3780,7 @@
         flow: 'in',   // ★ #1013 (r4 NIT): my request, when paid, moves money IN — kept for an in-place swap to the pill
         status: 'pending',
         title: rec.title || '',
+        who: peerWho(rec),
         name: payName(rec),   // ★ S20 J1
         amount: displayPaymentAmount(rec),
         fiat: rec.fiat || '',
@@ -3785,6 +3796,7 @@
       /* ★ #996: a REQUEST's money moves against its message (my request paid = money IN) */
       flow: isRequestRec(rec) ? (rec.direction === 'sent' ? 'in' : 'out') : (rec.direction === 'sent' ? 'out' : 'in'),
       title: rec.title || '',
+      who: peerWho(rec),
       name: payName(rec),   // ★ S20 J1
       amount: displayPaymentAmount(rec),
       fiat: rec.fiat || '',
@@ -3908,6 +3920,7 @@
       // separately) so "No answer" (outgoing rang-out) isn't reconstructed as
       // "Missed voice call". Direction stays default until BE sends it (C4).
       title: rec.label || '',
+      who: peerWho(rec),
       duration: rec.duration || '',
       timestamp: rec.ts,
       // ★ C4 (Session AD): no "Call back" on the card of a call that is LIVE — the tap
@@ -4247,7 +4260,7 @@
     // the menu auto-hides Copy (no text) and Edit (not own text)
     if (!isMenuableRec(rec)) return;
     attachMessageMenu(row, menuOptsFor(rec, row));
-    wireReplyGestures(rec, row);   // ★ #1198: the swipe (touch), the desktop hover button + double-click
+    wireReplyGestures(rec, row);   // ★ #1198: the swipe (touch), the desktop double-click
   }
 
   /* ═══ ★★ #1198 / #1199 (S6) — WHO MAY REPLY TO / EDIT WHICH ROW ═══════════════════════════════════════════════
@@ -4298,7 +4311,7 @@
     return ({ gif: 'GIF', image: s2.image || 'Image', file: s2.file || 'File', payment: s2.payment || 'Payment',
       app: s2.app || 'App', call: s2.call || 'Voice call', voice: s2.voiceMessage || 'Voice message' })[kind] || '';   // ★ #1208: + voice
   }
-  /* ★ #1198 — the ONE reply start: the menu item, the swipe, the hover button and the double-click all land here, so
+  /* ★ #1198 — the ONE reply start: the menu item, the swipe and the double-click all land here, so
      the strip, the @-mention and the focus cannot differ by the way in. */
   function startReply(rec, opts) {
     if (!rec || !composerEl || !canReplyRec(rec)) return false;
@@ -4473,10 +4486,8 @@
     return inp;
   }
 
-  /* ★ #1198 — the gestures, per row (re-wired on every render, like the menu). The swipe on every menuable row (touch
-     only, message-menu.js); on DESKTOP the hover button (a real <button>, placed beside the bubble from its own box)
-     and the double-click. Each one checks the capability at gesture time; the hover button is built only while the
-     capability is up (setCaps re-renders once when it arrives). */
+  /* ★ #1198 — the reply gestures, per row (re-wired on every render, like the menu). The swipe on every menuable row (touch
+     only, message-menu.js); on DESKTOP the double-click. Each one checks the capability at gesture time. */
   function wireReplyGestures(rec, row) {
     /* ★ #1198 r1 (N-2): nothing is wired — no swipe, no touch-action, no double-click preventDefault — until C# declares
        `reply`; setCaps re-renders once when it lands, so the rows gain them then */
@@ -4485,35 +4496,18 @@
     attachReplySwipe(row, { key: String(rec.id), onReply: go });   // ★ r1 (B-9): keyed — a rebuilt row takes the swipe over
     if (!document.documentElement.hasAttribute('data-desktop')) return;
     attachReplyDoubleClick(row, { onReply: go });
-    /* ★ r1 (B-1 MAJOR): a FAILED send carries the Retry circle exactly where the button would sit (before the bubble,
-       sent side) — no hover button there; Reply stays in the menu and the double-click, Retry stays clickable */
-    if (rec.direction === 'sent' && rec.status === 'failed') return;
-    row.dataset.replyBtn = '';
-    placeReplyBtnInDom(row, rec, createReplyHoverButton({ onReply: go, label: replyButtonLabel(rec), strings: window.SL || {} }));
   }
-  /* ★ S9 a11y (#1206): the DOM order follows the screen — on a SENT row the button sits BEFORE the bubble (left of it), so it comes first in the row; a received row keeps it after the bubble. */
-  function placeReplyBtnInDom(row, rec, b) {
-    if (rec && rec.direction === 'sent') row.prepend(b); else row.append(b);
-  }
-  /* ★ r2 NIT: a row that LEAVES the failed state through the surgical tick path (upsertText patches the tick in place,
-     no rebuild) was built without its button — it gains it at the next hover / focus */
-  function ensureReplyButton(row) {
-    if (!row || !document.documentElement.hasAttribute('data-desktop') || row.querySelector(':scope > .c-bubble-row__reply')) return;
+  /* The three dots beside a message, on the computer (ruling 3107): EVERY row that has a menu gets the button, also when it
+     has no Reply. Made at the first hover or focus of its row, one place for all; ★ S9 a11y (#1206): the DOM order follows
+     the screen, so on a SENT row it comes before the bubble. */
+  function ensureMoreButton(row) {
+    if (!row || !document.documentElement.hasAttribute('data-desktop') || moreBtnOf(row)) return;
     const rec = model.get(row.dataset.msgid || '');
-    if (!rec || !canReplyRec(rec) || (rec.direction === 'sent' && rec.status === 'failed')) return;
-    if (row.querySelector('.c-bubble-retry')) return;   // the Retry circle is still on glass: it keeps its place
-    row.dataset.replyBtn = '';
-    const b = createReplyHoverButton({ onReply: () => { startReply(rec); }, label: replyButtonLabel(rec), strings: window.SL || {} });
+    if (!isMenuableRec(rec)) return;
+    const b = createMoreButton({ row, strings: window.SL || {} });
     b.tabIndex = row.tabIndex === 0 ? 0 : -1;
-    placeReplyBtnInDom(row, rec, b);   // ★ S9 a11y (#1206): sent = before the bubble
-  }
-  /* ★ r1 (B-7): the button's name names the message — "Reply to Bob" / "Reply to You" — through the strip's own sender
-     rule (replySourceFor: a nick, "You", "Hidden member" in a blind room); an address-shaped name is never spoken */
-  function replyButtonLabel(rec) {
-    const s2 = window.SL || {};
-    const q = replySourceFor(rec);
-    const who = q && q.sender && !isAddressShaped(q.sender) ? q.sender : '';
-    return who ? (s2.replyingTo || 'Reply to') + ' ' + who : (s2.reply || 'Reply');
+    row.dataset.moreBtn = '';
+    if (rec.direction === 'sent') row.prepend(b); else row.append(b);
   }
   /* ★ #1198 — the hover CARRY (the #1184 rule for the chat log): renderLogNow REPLACES every row, and a new node is
      not :hover until the engine re-hit-tests, so the button under a still mouse would blink out on every live update.
@@ -4524,7 +4518,7 @@
   function markHoverRow(row) {
     const prev = box.querySelector('.c-bubble-row[data-hover]');
     if (prev && prev !== row) prev.removeAttribute('data-hover');
-    if (row) { ensureReplyButton(row); row.setAttribute('data-hover', ''); placeReplyButton(row); }
+    if (row) { ensureMoreButton(row); row.setAttribute('data-hover', ''); placeMoreButton(row); }
   }
   box.addEventListener('pointerover', (e) => {
     if (e.pointerType && e.pointerType !== 'mouse') return;
@@ -4538,23 +4532,23 @@
     markHoverRow(null);
   });
   /* ★★ #1198 r2 (MINOR-3) — THE LOG IS ONE TAB STOP, WITH A ROVING ROW. A plain-text row has nothing focusable, so the
-     r1 roving reply button (tabbable only while focus was inside its row) could never be reached by Tab. Now the ROWS
+     r1 roving hover button (tabbable only while focus was inside its row) could never be reached by Tab. Now the ROWS
      rove: every message row is tabindex -1 except the CURRENT one (0; by default the newest, else the last one focused),
-     and the controls inside the other rows (links, file buttons, the quote, the reply button…) are tabindex -1 too —
+     and the controls inside the other rows (links, file buttons, the quote, the three dots…) are tabindex -1 too —
      so Tab enters the log ONCE (the current row), walks that row's own controls, then leaves the log. ArrowUp / ArrowDown
      (and Home / End) on a focused row move the current row. Shift+F10 / the ContextMenu key already open the menu for
      the row that holds focus (menuableRowOf) and keep the newest-row fallback. While the log carries the current row,
      #messages itself is not a Tab stop (tabindex -1); with no row (an empty chat) it keeps its tabindex 0 so the history
      region stays reachable. Selection mode owns the rows' tabindex (chat-select.js) — roving stands aside there and
      re-applies when data-selecting leaves the log (a MutationObserver: the exit path's onExit line is pinned as is). */
-  const replyBtnOf = (row) => row && row.querySelector(':scope > .c-bubble-row__reply');
+  const moreBtnOf = (row) => row && row.querySelector(':scope > .c-bubble-row__more');
   const ROVE_CONTROLS = 'button, a[href], input, select, textarea, [tabindex]';
   let logFocusId = null;
   const logRows = () => [...box.querySelectorAll(':scope > [data-msgid]')];
   function setRowRove(row, on) {
     row.tabIndex = on ? 0 : -1;
     for (const c of row.querySelectorAll(ROVE_CONTROLS)) {
-      if (c.classList.contains('c-bubble-row__reply')) { c.tabIndex = on ? 0 : -1; continue; }
+      if (c.classList.contains('c-bubble-row__more')) { c.tabIndex = on ? 0 : -1; continue; }
       if (on) {
         if (c.hasAttribute('data-rove-off')) {
           const orig = c.getAttribute('data-rove-off');
@@ -4612,9 +4606,9 @@
   box.addEventListener('focusin', (e) => {
     const row = e.target && e.target.closest ? e.target.closest('#messages > [data-msgid]') : null;
     if (!row) return;
-    ensureReplyButton(row);
+    ensureMoreButton(row);
     makeCurrentRow(row);
-    if (replyBtnOf(row)) placeReplyButton(row);
+    if (moreBtnOf(row)) placeMoreButton(row);
   });
   box.addEventListener('keydown', (e) => {
     if (box.hasAttribute('data-selecting')) return;          // the selection component owns the keys there
@@ -4633,7 +4627,7 @@
     makeCurrentRow(to);
     to.focus();
   });
-  /* the focus a rebuild must carry: a focused row, a control inside one (lands on its row), or a reply button */
+  /* the focus a rebuild must carry: a focused row, a control inside one (lands on its row), or the three dots */
   /* ★★ S9 a11y (#1206): every message row is an article described by "<sender>, <time>[, <status>]" (never a raw address), and restoreRowRoles gives the role back after selection mode. */
   function rowAccessibleName(rec) {
     const sl = window.SL || {};
@@ -4673,10 +4667,10 @@
     if (!ae || !box.contains(ae) || ae === box) return null;
     const row = ae.closest ? ae.closest('#messages > [data-msgid]') : null;
     if (!row) return null;
-    return { id: row.dataset.msgid, btn: ae.classList && ae.classList.contains('c-bubble-row__reply'),
+    return { id: row.dataset.msgid, btn: ae.classList && ae.classList.contains('c-bubble-row__more'),
       play: !!(ae.classList && ae.classList.contains('c-voice__play')) };   // ★ #46 r1 (B m-11): a voice play button keeps focus too
   }
-  function carryReplyHover(carry) {
+  function carryMoreHover(carry) {
     if (hoverMsgId) { const r = rows.get(hoverMsgId); if (r) markHoverRow(r); }
     roveRows();
     if (carry && carry.id) {
@@ -4686,9 +4680,10 @@
       try { has = document.hasFocus(); } catch (e) {}
       if (!has) return;
       makeCurrentRow(r);
-      const b = carry.btn ? replyBtnOf(r) : null;
+      ensureMoreButton(r);
+      const b = carry.btn ? moreBtnOf(r) : null;
       const pb = carry.play ? r.querySelector('.c-voice__play') : null;
-      if (b) { placeReplyButton(r); b.focus({ preventScroll: true }); }
+      if (b) { placeMoreButton(r); b.focus({ preventScroll: true }); }
       else if (pb) pb.focus({ preventScroll: true });
       else r.focus({ preventScroll: true });
     }
@@ -5993,8 +5988,8 @@
     // paint can't catch a blank log mid-rebuild (Damir 2026-07-07 flicker). Also
     // removes the boot spinner (it's a child of box) on the first render.
     const frag = document.createDocumentFragment();
-    /* ★ #1198: a keyboard user on a row's hover reply button keeps it across the rebuild (carryReplyHover below) */
-    const replyFocusId = logFocusCarryOf(document.activeElement);   // ★ r2: a focused row / its control / its reply button
+    /* ★ #1198: a keyboard user on a row's three dots keeps them across the rebuild (carryMoreHover below) */
+    const replyFocusId = logFocusCarryOf(document.activeElement);   // ★ r2: a focused row / its control / its three dots
     rows.clear();
     /* A1 (#302): the "Show older messages" affordance, above everything else.
        Model-driven, NOT appended imperatively — this fragment replaces the whole
@@ -6060,7 +6055,7 @@
     if (lastMsgRow) lastMsgRow.dataset.logEnd = '';
     const spT1 = devP1 ? performance.now() : 0;
     box.replaceChildren(frag);             // atomic swap — no empty intermediate state
-    carryReplyHover(replyFocusId);         // ★ #1198: the row under the mouse keeps its hover button (the #1184 carry)
+    carryMoreHover(replyFocusId);         // ★ #1198: the row under the mouse keeps its three dots (the #1184 carry)
     logDirty = false;                      // ★ Session P: on glass
     keepTypingLast();
     const spT2 = devP1 ? performance.now() : 0;
@@ -6126,14 +6121,14 @@
    * ── ★ photo1b fix r1 (S-1 / R1 / R3) — THE BUILD-TIME STATE AUDIT. What any row builder reads that is NOT its own record
    * or positionsFor (buildRow and everything it calls: text, media, file / photo tile, voice, payment, app, call, event chip,
    * grid; senderHeadOpts / tileHead; the quote and its tap; labelRow; applyRowReactions; wireMenu / menuOptsFor /
-   * wireReplyGestures / the hover button; createDateSeparator / createUnreadDivider), and how the insert stays exact:
+   * wireReplyGestures; createDateSeparator / createUnreadDivider), and how the insert stays exact:
    *   in renderCtxKey (compared with the last render's): mode (type, blind, admin, answeredFor …) · identity name / avatar /
    *     address · selfAvatar, selfNickPushed, selfNick, selfAddress (voice faces) · photoPreviews · mediaAutoloadOn() ·
    *     loadedMedia.size only while autoload is OFF (the build reads `mediaAutoloadOn() || loadedMedia.has(url)`: with autoload
-   *     ON the set is never read, and it grows after every render that loaded a GIF — fix r2 R2-1) · groupOwner (Owner chip) · the caps · composerLock (isMenuableRec → menu, swipe, hover button,
+   *     ON the set is never read, and it grows after every render that loaded a GIF — fix r2 R2-1) · groupOwner (Owner chip) · the caps · composerLock (isMenuableRec → menu, swipe,
    *     a file's Cancel — S-1) · the composer's recording state (canReplyRec) · callVisible + liveCallInLog() (a call card's
    *     Call back — R3) · groupRoster names (memberQuoteName: reply-button labels, quote senders) · avatarByAddr (recAvatar:
-   *     gutters, tile heads, voice faces) · unreadBoundaryId (positionsFor) · <html data-desktop> (the hover button, the
+   *     gutters, tile heads, voice faces) · unreadBoundaryId (positionsFor) · <html data-desktop> (the
    *     double-click) · docLocale() + the hour cycle (labelRow, bubble times) · the DAY (date labels are relative);
    *   compared on their own: window.SL (the object) · the @-mention name list (mentionKey: highlights in old rows);
    *   refused when present: a jump pulse, a rise, a log slide, select mode (state above) · a tick crossfade inside its
@@ -6149,7 +6144,7 @@
    *   Not exact by design (inert — DOM-equal, not byte-equal): on a KEPT old row an in-place mark stays where a fresh build
    *     has none or puts it elsewhere — an animation mark (c-reactions--in, data-enter, a tile's own fade class,
    *     data-live-complete, a tick's inline animation-delay and its exit ghost), the attribute ORDER after an in-place select /
-   *     reaction / hover change, the desktop hover button's inline --reply-btn-x / --reply-btn-y, and an empty `style=""`
+   *     reaction / hover change, the three dots (made at the first hover) with their inline --more-btn-x / --more-btn-y, and an empty `style=""`
    *     after the fade pass cleared a mask. They style or describe a finished change; nothing reads them back. */
   function renderCtxKey() {
     let rec = false;
@@ -6346,7 +6341,7 @@
     for (const n of tops) n.remove();
     if (sameDay) sep.remove();
     box.insertBefore(frag, at);
-    carryReplyHover(null);                 // the hover mark + the roving row (no node under focus was replaced — checked above)
+    carryMoreHover(null);                 // the hover mark + the roving row (no node under focus was replaced — checked above)
     logDirty = false;
     keepTypingLast();
     const spT2 = devP1 ? performance.now() : 0;
@@ -7246,7 +7241,7 @@
     setAvatar(avatar) {
       identity.avatar = resolveAvatar(avatar);
       renderTopbar();
-      if (!mode.isMulti) repaintVoiceFaces((rec) => rec.direction === 'received');   // ★ S8 (#1240): the peer's face in their voice bubbles
+      if (!mode.isMulti) repaintFaces((rec) => rec.direction === 'received' || !isVoiceRec(rec));   // ★ S8 (#1240): the peer's face in their voice bubbles, and on every payment and call
     },
 
     /* ★★ #1166 P-04 (🟡 NEW push, BE ask): setAvatarFor(address, dataUri) — a group / bot sender's avatar, once per
@@ -7269,7 +7264,7 @@
         if (!old || !mk) continue;
         old.replaceWith(mk({ src: recAvatar(rec), name: senderHasNick(rec) ? rec.senderNick : '', address: rec.senderAddress || '', size: Number(old.dataset.size) || 24 }));
       }
-      if (mode.isMulti) repaintVoiceFaces((rec) => rec.direction === 'received' && String(rec.senderAddress || '') === a);   // ★ S8 (#1240): the face in their voice bubbles
+      if (mode.isMulti) repaintFaces((rec) => rec.direction === 'received' && String(rec.senderAddress || '') === a);   // ★ S8 (#1240): the face in their voice bubbles
     },
 
     // setOnlineStatus receives a fully-localised string from C# (chat-online /
@@ -7858,7 +7853,7 @@
       const u = typeof uri === 'string' && AVATAR_URI_RE.test(uri) ? uri : null;
       if (u === selfAvatar) return;
       selfAvatar = u;
-      repaintVoiceFaces((rec) => rec.direction === 'sent');
+      repaintFaces((rec) => rec.direction === 'sent' && isVoiceRec(rec));
     },
 
     setCaps(list) {
@@ -7871,7 +7866,7 @@
       /* C#'s word for "Load pictures and GIFs" is read from THIS list only: Off wins over On; a list with neither word
          ends the wait and never undoes a word (the gate: mediaAutoloadOn) */
       mediaWord = words.includes('mediaAutoOff') ? 'off' : (words.includes('mediaAutoOn') ? 'on' : (mediaWord === 'wait' ? 'none' : mediaWord));
-      /* ★ #1198: the menu reads reply / edit at OPEN time (menuOptsFor getters), but the desktop hover button is BUILT
+      /* ★ #1198: the menu reads reply / edit at OPEN time (menuOptsFor getters), but the reply gestures are WIRED
          per row — a `reply` that lands after the first paint re-renders once so the rows gain it; a changed media gate
          re-renders in the same one render */
       if (((!replyBefore && bridge.cap('reply')) || autoBefore !== mediaAutoloadOn()) && firstRenderDone) renderLog();
@@ -8365,7 +8360,7 @@
       if (offerPreviews.get(key) === u) return;
       storeOfferPreview(key, u);
       const row = liveRowOf(key);   // a grouped photo's own cell; a member with no cell has nothing to patch
-      if (row) setTilePreview(row, offerPreviewFor(rec), formatFileSize(rec.size));
+      if (row) setTilePreview(row, offerPreviewFor(rec));
     },
 
     /* ★★ S9 (#1244, 🟡 NEW push): mediaPicked validates C#'s prepared batch and answers ixian:mediaSend or ixian:mediaCancel (never a path or bytes).

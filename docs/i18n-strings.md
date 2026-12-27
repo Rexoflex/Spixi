@@ -207,6 +207,13 @@ Summary: **1137** keys · **163** map to a legacy id · **974** new · legacy di
 | `mainNav` | Main | text | short |  | — |
 | `unread` | unread | aria/label | short |  | — |
 
+## bubble-parts.js (2)
+
+| Key | English | Kind | Len | {…} | Legacy id |
+|---|---|---|---|---|---|
+| `clickToLoad` | Click to load | text | short |  | — |
+| `tapToLoad` | Tap to load | text | short |  | — |
+
 ## call-overlay.js (14)
 
 | Key | English | Kind | Len | {…} | Legacy id |
@@ -496,7 +503,7 @@ Summary: **1137** keys · **163** map to a legacy id · **974** new · legacy di
 | `recordingStoppedAt` | Recording stopped, {0} | text | medium | {0} | — |
 | `recordingTime` | {0} / {1} | text | short | {0} {1} | — |
 | `recordingVoice` | Recording voice message | text | medium |  | — |
-| `reply` | Reply | text/aria/label | short |  | — |
+| `reply` | Reply | text/aria | short |  | — |
 | `replyingTo` | Reply to | aria | short |  | — |
 | `saveEdit` | Save | aria | short |  | `settings-save` |
 | `send` | Send | aria/label/title | short |  | `contact-details-send` |
@@ -811,7 +818,7 @@ Summary: **1137** keys · **163** map to a legacy id · **974** new · legacy di
 | `unlockFailed` | That password didn’t unlock the wallet. | error | medium |  | — |
 | `wrongCurrent` | That current password isn’t right. | error | medium |  | — |
 
-## media-bubble.js (7)
+## media-bubble.js (6)
 
 | Key | English | Kind | Len | {…} | Legacy id |
 |---|---|---|---|---|---|
@@ -821,7 +828,6 @@ Summary: **1137** keys · **163** map to a legacy id · **974** new · legacy di
 | `photoCountMany` | {n} photos | aria | short | {n} | `index-excerpt-photos` |
 | `photoCountOne` | 1 photo | aria | short |  | — |
 | `retry` | Retry | error/aria | short |  | `apps-failed-install-retry` |
-| `tapToLoad` | Tap to load | text | short |  | — |
 
 ## media-strip.js (3)
 
@@ -1324,39 +1330,40 @@ Summary: **1137** keys · **163** map to a legacy id · **974** new · legacy di
 |---|---|---|---|---|---|
 | `received` | Received | label/text | short |  | `index-received` |
 
-## typed-bubbles.js (57)
+## typed-bubbles.js (56)
 
 | Key | English | Kind | Len | {…} | Legacy id |
 |---|---|---|---|---|---|
-| `callBack` | Call back | aria | short |  | — |
+| `callBack` | Call back | label | short |  | — |
 | `callDeclined` | Call declined | text | short |  | `chat-call-declined` |
 | `cancelTransfer` | Cancel sending | aria | short |  | — |
-| `canceled` | Canceled | error | short |  | — |
+| `canceled` | Canceled | text | short |  | — |
 | `canceledInvite` | You canceled this invite | text | medium |  | — |
-| `clickToDownload` | Click to download | text | short |  | — |
 | `completed` | Completed | error | short |  | — |
 | `declined` | Declined | error | short |  | `chat-payment-status-declined` |
 | `declinedInvite` | You declined this invite | text | medium |  | — |
-| `details` | Details | badge | short |  | `apps-details-details` |
+| `details` | Details | label | short |  | `apps-details-details` |
 | `download` | Download | text | short |  | — |
 | `downloading` | Downloading | text | short |  | — |
-| `endSession` | End session | label | short |  | — |
+| `endSession` | End session | text | short |  | — |
 | `failed` | Failed | error | short |  | — |
 | `fileDeletedLocal` | File deleted from this device | text | medium |  | — |
 | `fileUnavailable` | Not available on this device | text | medium |  | — |
-| `getApp` | Get app | label | short |  | `chat-app-get` |
+| `fileWaiting` | Waiting | error | short |  | — |
+| `getApp` | Get app | text | short |  | `chat-app-get` |
 | `inSession` | In session | text | short |  | — |
 | `insufficient` | Not enough IXI to cover this amount plus the network fee. | text/error | medium |  | — |
 | `inviteDeclined` | Your invite was declined | text | medium |  | — |
 | `inviteSent` | Invite sent | text | short |  | `chat-app-invite-sent` |
 | `invitedYou` | Invited you to join | text | short |  | — |
-| `join` | Join | label | short |  | — |
+| `join` | Join | text | short |  | — |
 | `keepOpenReceived` | Comes directly from the sender’s device. Keep Spixi open. | text | medium |  | — |
 | `keepOpenSent` | Keep Spixi open until it’s sent. | text | medium |  | — |
-| `launchApp` | Launch app | label | short |  | `apps-launch-app` |
+| `keepOpenShort` | {0} · keep Spixi open | error | medium | {0} | — |
+| `launchApp` | Launch app | text | short |  | `apps-launch-app` |
 | `missedCall` | Missed voice call | text | short |  | — |
 | `noAnswer` | No answer | text | short |  | `chat-call-no-answer` |
-| `openAgain` | Open again | label | short |  | — |
+| `openAgain` | Open again | text | short |  | — |
 | `openFile` | Open file | error | short |  | — |
 | `payAmountIxi` | Pay {amount} IXI | label | short | {amount} | — |
 | `payNameDeclined` | {name} declined | label | short | {name} | `chat-payment-status-declined` |
@@ -1373,16 +1380,14 @@ Summary: **1137** keys · **163** map to a legacy id · **974** new · legacy di
 | `payYouSent` | You sent | error | short |  | — |
 | `paying` | Paying… | error | short |  | — |
 | `paymentFailed` | Payment failed | error | short |  | `wallet-status-failed` |
-| `pending` | Pending | label | short |  | `chat-payment-status-pending` |
+| `pending` | Pending | text | short |  | `chat-payment-status-pending` |
 | `photoDeletedLocal` | Photo deleted from this device | text | medium |  | — |
-| `resume` | Resume | label | short |  | — |
+| `resume` | Resume | text | short |  | — |
 | `sessionEnded` | Session ended | text | short |  | — |
-| `tapToDownload` | Tap to download | text | short |  | — |
 | `transferFailed` | Transfer failed · Tap to retry | error | medium |  | — |
 | `unreadMessages` | Unread messages | label | short |  | — |
 | `voiceCall` | Voice call | text | short |  | `index-excerpt-voice-call` |
 | `youDeclinedCall` | You declined | text | short |  | — |
-| `youInvited` | You have sent an invite | text | medium |  | — |
 | `youJoinedApp` | You joined this app | text | short |  | — |
 | `youRequested` | You requested | error | short |  | — |
 

@@ -26,6 +26,7 @@
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
 import { safeImageSrc } from './avatar.js';
+import { createRound, loadCta } from './bubble-parts.js';
 import { docLocale, timeOpts } from './timestamp.js';
 import { p1Log } from './p1.js';   // ★ #1181 A-FADE probe — TEMPORARY, retire with the [P1] set
 
@@ -107,9 +108,9 @@ function bindTileImg(im, load, error) {
   im.addEventListener('error', (e) => imgOwner.get(im).error(e));
 }
 
-function mediaAria(state, kind, alt, strings) {
+function mediaAria(state, kind, alt, site, strings) {
   const what = alt || (kind === 'gif' ? 'GIF' : (strings.image || 'Image'));
-  if (state === 'idle') return (strings.tapToLoad || 'Tap to load') + ', ' + what;
+  if (state === 'idle') return [loadCta(strings), what, site].filter(Boolean).join(', ');
   if (state === 'loading') return (strings.loading || 'Loading') + ', ' + what;
   if (state === 'failed') return (strings.retry || 'Retry') + ', ' + what;
   return (strings.open || 'Open') + ', ' + what;
@@ -124,6 +125,8 @@ export function createMediaBubble({
   height = 0,
   alt = '',
   autoload = false,
+  site = '',               // where a remote picture comes from (the host's site, never the whole address): shown while it waits
+  note = '',               // a word under the round button while it waits (a file's size)
   timestamp = null,
   gutter = false,          // group chats: align with gutter-indented bubbles (C8)
   onOpen,
@@ -214,21 +217,39 @@ export function createMediaBubble({
     el.append(badge);
   }
 
+  let siteEl = null;
+  if (site) {
+    siteEl = document.createElement('span');
+    siteEl.className = 'c-mbubble__site';
+    siteEl.setAttribute('aria-hidden', 'true');   // the button's name says it
+    siteEl.textContent = loadCta(strings) + ' · ' + site;
+    el.append(siteEl);
+  }
+
   const setState = (s) => {
     el.dataset.state = s;
-    el.setAttribute('aria-label', typeof ariaFor === 'function' ? ariaFor(s, el) : mediaAria(s, kind, alt, strings));
+    if (siteEl) siteEl.hidden = s !== 'idle';
+    el.setAttribute('aria-label', typeof ariaFor === 'function' ? ariaFor(s, el) : mediaAria(s, kind, alt, site, strings));
     overlay.textContent = '';
     /* ★ photo1b PO-4 (`photoTileLite`): a tile that passes `lite` is an image-FILE tile (createImageFileBubble), whose CSS hides
-       the whole overlay (`.c-mbubble[data-file] .c-mbubble__overlay { display: none }` — "the face says what a tap does"). Its
+       the whole overlay unless it is an offer (media-bubble.css — "the face says what a tap does"). Its
        download / retry icon (an `icon()` innerHTML parse) and its spinner span were built for nothing: the overlay stays an
        EMPTY span and the three states keep their data-state and aria-label. Old path (lite false): built as before. */
     if (lite) return;
-    if (s === 'idle') overlay.append(icon(kind === 'gif' ? 'player-play' : 'download', { size: 22 }));
-    else if (s === 'loading') {
+    if (s === 'loaded') return;
+    const round = createRound({ tone: 'scrim', glyph: s === 'loading' ? '' : s === 'failed' ? 'rotate-clockwise-2' : kind === 'gif' ? 'player-play' : 'download' });
+    if (s === 'loading') {
       const sp = document.createElement('span');
       sp.className = 'c-mbubble__spinner';
-      overlay.append(sp);
-    } else if (s === 'failed') overlay.append(icon('rotate-clockwise-2', { size: 22 }));
+      round.append(sp);
+    }
+    overlay.append(round);
+    if (s === 'idle' && note) {
+      const n = document.createElement('span');
+      n.className = 'c-mbubble__note u-tabular';
+      n.textContent = note;
+      overlay.append(n);
+    }
   };
 
   let currentSrc = src; // may be swapped by setMediaSrc (file-transfer path)
@@ -551,23 +572,17 @@ export function addPhotoGridCell(groupRow, cellRow, { isLast = false } = {}) {
  * with a small JPEG (≤ 8 KB, ~96 px, no metadata); the receiver's C# re-encodes it through the bounded decoder and pushes
  * it (setOfferPreview) only while "Load pictures and GIFs" is on; the shell checks the same switch again. On a photo-file
  * tile that is NOT on this device yet (offer · downloading · failed) it paints under the face: today's 12 px blur
- * (.c-mbubble__preview, the one reviewed preview sink — Gate row O-13), and on an OFFER a centre ↓ disc with the size
- * (data-pv; the file face hides). Downloading / failed keep their face on a scrim over it. The picture, once on this
- * device, covers it (setImageFileThumb). Only a `data:image/` URI is admitted (safeImageSrc, no remote); anything else
- * removes it (the face comes back).
- * setTilePreview(row, uri, sizeText) → true when the tile now shows a preview. */
-export function setTilePreview(row, uri, sizeText = '') {
+ * (.c-mbubble__preview, the one reviewed preview sink — Gate row O-13). With no preview the tile keeps its calm ground
+ * (data-pv, set by createImageFileBubble); the round button and the size are the tile's own overlay either way.
+ * Downloading / failed keep their face on a scrim over it. The picture, once on this device, covers it
+ * (setImageFileThumb). Only a `data:image/` URI is admitted (safeImageSrc, no remote); anything else removes it.
+ * setTilePreview(row, uri) → true when the tile now shows a preview. */
+export function setTilePreview(row, uri) {
   const tile = row && row.querySelector('.c-mbubble[data-file]');
   if (!tile) return false;
   const src = safeImageSrc(uri, { allowRemote: false });
   let pv = tile.querySelector(':scope > .c-mbubble__preview');
-  let mark = tile.querySelector(':scope > .c-mbubble__pvmark');
-  if (!src) {
-    if (pv) pv.remove();
-    if (mark) mark.remove();
-    delete tile.dataset.pv;
-    return false;
-  }
+  if (!src) { if (pv) pv.remove(); return false; }
   if (!pv) {
     pv = document.createElement('img');
     pv.className = 'c-mbubble__preview';
@@ -576,21 +591,5 @@ export function setTilePreview(row, uri, sizeText = '') {
     tile.prepend(pv);
   }
   if (pv.getAttribute('src') !== src) pv.src = src;
-  if (!mark) {
-    mark = document.createElement('span');
-    mark.className = 'c-mbubble__pvmark';
-    mark.setAttribute('aria-hidden', 'true');
-    const disc = document.createElement('span');
-    disc.className = 'c-mbubble__pvdisc';
-    disc.append(icon('download', { size: 22 }));
-    const size = document.createElement('span');
-    size.className = 'c-mbubble__pvsize u-tabular';
-    mark.append(disc, size);
-    tile.append(mark);
-  }
-  const size = mark.querySelector('.c-mbubble__pvsize');
-  size.textContent = String(sizeText || '');
-  size.hidden = !sizeText;
-  tile.dataset.pv = '';
   return true;
 }

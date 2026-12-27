@@ -1719,16 +1719,6 @@ function formatFileSize(bytes, strings = getStrings()) {
   return sizeNumber(v, u) + ' ' + sizeUnits(strings || {})[u];
 }
 
-/** ★ S20 Q (#1376 / #1377 E): a transfer's "1.1 / 2.4 MB" — the done part in the TOTAL's unit (one unit, said once), the
- *  same number rule as formatFileSize. done is clamped to 0…total. Unknown total (≤ 0 / not a number) → ''. */
-function formatFileSizeOf(doneBytes, totalBytes, strings = getStrings()) {
-  const t = Number(totalBytes);
-  if (!Number.isFinite(t) || t <= 0) return '';
-  const d = Math.max(0, Math.min(t, Number(doneBytes) || 0));
-  const { v, u } = sizeStep(t);
-  return sizeNumber(d / Math.pow(1024, u), u) + ' / ' + sizeNumber(v, u) + ' ' + sizeUnits(strings || {})[u];
-}
-
 /* ---- src/components/v1-flags.js ---- */
 /* ★ V1A-M (Session V1A-M Drop 2, M3) — JS-only V1 feature flags.
  *
@@ -2134,6 +2124,19 @@ function setAvatarBadge(el, { online = false, agent = false } = {}) {
   const badge = agent ? createAgentMark() : document.createElement('span');
   badge.className = want;
   el.append(badge);
+}
+
+/** A face (or an app's sign) with the small circle on its corner that says what happened: an arrow in or out, a clock, a
+ *  cross, a telephone, a microphone. One for the transaction list and the bubbles. `mark` = the icon node. */
+function markFace(face, mark, tone = '') {
+  const el = document.createElement('span');
+  el.className = 'c-marked';
+  const dot = document.createElement('span');
+  dot.className = 'c-marked__dot';
+  if (tone) dot.dataset.tone = tone;
+  dot.append(mark);
+  el.append(face, dot);
+  return el;
 }
 
 function createAvatar({ src = null, name = '', address = '', size = 48, online = false, group = false, agent = false } = {}) {
@@ -4916,21 +4919,17 @@ function createTxItem({
   });
   if (face) {
     // ★ S20 J2 (#1440): WHO first — the counterparty's face, the direction as a badge on it
-    const lead = document.createElement('span');
-    lead.className = 'c-txlist-item__face';
-    el.dataset.direction = direction;   // the badge colour follows the direction, a pending receive included
+    el.dataset.direction = direction;
+    let who;
     if (face.unknown) {
-      const disc = document.createElement('span');
-      disc.className = 'c-txlist-item__wallet';
-      disc.append(icon('wallet', { size: 24 }));
-      lead.append(disc);
+      who = document.createElement('span');
+      who.className = 'c-txlist-item__wallet';
+      who.append(icon('wallet', { size: 24 }));
     } else {
-      lead.append(createAvatar({ src: face.src || null, name: face.name || '', address: face.address || '', size: 44, group: !!face.group }));
+      who = createAvatar({ src: face.src || null, name: face.name || '', address: face.address || '', size: 44, group: !!face.group });
     }
-    const badge = document.createElement('span');
-    badge.className = 'c-txlist-item__dir';
-    badge.append(dirIcon(12));
-    lead.append(badge);
+    const lead = markFace(who, dirIcon(12), direction === 'in' ? 'in' : '');   // the circle's colour follows the direction, a pending receive included
+    lead.classList.add('c-txlist-item__face');
     el.append(lead);
   } else {
     const circle = document.createElement('span');
@@ -6719,6 +6718,59 @@ function renderFormat(text, { onText = fmtDefaultOnText } = {}) {
   return frag;
 }
 
+/* ---- src/components/bubble-parts.js ---- */
+/**
+ * bubble-parts: the round button of a bubble and its ring. One of each, for the file, the photo, the GIF, the voice
+ * message, the call and the mini app (the face with the small circle is markFace, avatar.js: the transaction list has it too).
+ *
+ * createRound({ glyph, tone, label, onClick })
+ *   onClick → a <button> with a name (and a 44 px target); without it a <span>: the bubble around it is the button
+ *   tone    → 'fill' (an action) · 'tonal' (runs, or a second action) · 'error' · 'paper' (on the strong sent bubble) · 'scrim' (on a picture)
+ * paintRing(host, mode, pct) → '' no ring · 'pct' the share that is done · 'turn' it runs, no share known · 'still' a full ring that stands (the send is overdue: nothing claims progress)
+ */
+
+
+function createRound({ glyph = '', tone = 'fill', label = '', onClick = null } = {}) {
+  const el = document.createElement(onClick ? 'button' : 'span');
+  el.className = 'c-round';
+  el.dataset.tone = tone;
+  if (onClick) {
+    el.type = 'button';
+    if (label) { el.setAttribute('aria-label', label); el.title = label; }
+    el.addEventListener('click', onClick);
+  }
+  if (glyph) el.append(icon(glyph, { size: 20 }));
+  return el;
+}
+
+/** The call to action of everything that waits for a tap (a file, a voice message, a GIF): a mouse clicks, a finger taps (#1147 (3)). */
+function loadCta(strings) {
+  return document.documentElement.hasAttribute('data-desktop') ? (strings.clickToLoad || 'Click to load') : (strings.tapToLoad || 'Tap to load');
+}
+
+/* SVG circles, no conic-gradient and no mask (the WebView baseline); pathLength 100 makes the dash a plain percentage */
+const SVG_NS = 'http://www.w3.org/2000/svg';
+function paintRing(host, mode, pct = 0) {
+  let ring = host.querySelector(':scope > .c-ring');
+  if (!mode) { if (ring) ring.remove(); return; }
+  if (!ring) {
+    ring = document.createElementNS(SVG_NS, 'svg');
+    ring.setAttribute('class', 'c-ring');
+    ring.setAttribute('viewBox', '0 0 40 40');
+    ring.setAttribute('aria-hidden', 'true');
+    ring.setAttribute('focusable', 'false');
+    for (const cls of ['c-ring__track', 'c-ring__arc']) {
+      const c = document.createElementNS(SVG_NS, 'circle');
+      for (const [k, v] of [['class', cls], ['cx', 20], ['cy', 20], ['r', 17], ['pathLength', 100]]) c.setAttribute(k, v);
+      ring.append(c);
+    }
+    host.append(ring);
+  }
+  ring.dataset.mode = mode;
+  const p = mode === 'pct' ? Math.max(0, Math.min(100, Math.round(Number(pct) || 0))) : mode === 'turn' ? 25 : 100;
+  ring.lastChild.setAttribute('stroke-dasharray', p + ' 100');
+}
+
 /* ---- src/components/message-bubble.js ---- */
 /**
  * c-bubble — chat message bubble (Figma message-bubble 11288:4442; DECISIONS
@@ -6762,6 +6814,7 @@ function renderFormat(text, { onText = fmtDefaultOnText } = {}) {
  *   strings
  * })
  */
+
 
 
 
@@ -7560,11 +7613,8 @@ const voiceWaveMemo = new WeakMap();   // .c-voice__wave → { hs: number[40], p
 function buildVoiceBody(voice, strings) {
   const wrap = document.createElement('span');
   wrap.className = 'c-voice';
-  const play = document.createElement('button');
-  play.type = 'button';
-  play.className = 'c-voice__play';
   let lastTap = 0;
-  play.addEventListener('click', () => {
+  const play = createRound({ onClick: () => {
     const v = voiceBodyState.get(wrap);
     if (!v || v.gone || typeof v.onPlay !== 'function') return;
     const t = Date.now();
@@ -7574,7 +7624,8 @@ function buildVoiceBody(voice, strings) {
     if (v.state === 'loading' && t - (v.loadingAt || 0) < VOICE_RETAP_LOADING_MS) return;
     lastTap = t;
     v.onPlay();
-  });
+  } });
+  play.classList.add('c-voice__play');
   /* ★ S8 (#1240): the wave and the time share a column — the time sits UNDER the wave's start (Telegram), so the row
      keeps room for the face at the trailing end */
   const main = document.createElement('span');
@@ -7609,54 +7660,20 @@ function paintVoiceWho(wrap, v) {
   if (!who) { if (whoEl) whoEl.remove(); return; }
   const key = [who.src || '', who.name || '', who.address || ''].join('\u0001');
   if (!whoEl || whoEl.dataset.key !== key) {
-    const fresh = document.createElement('span');
-    fresh.className = 'c-voice__who';
+    const fresh = markFace(createAvatar({ src: who.src || null, name: who.name || '', address: who.address || '', size: 40 }), icon('microphone', { size: 12 }));
+    fresh.classList.add('c-voice__who');
+    fresh.dataset.side = 'start';
     fresh.setAttribute('aria-hidden', 'true');
     fresh.dataset.key = key;
-    const badge = document.createElement('span');
-    badge.className = 'c-voice__badge';
-    badge.append(icon('microphone', { size: 12 }));
-    fresh.append(createAvatar({ src: who.src || null, name: who.name || '', address: who.address || '', size: 40 }), badge);
     if (whoEl) whoEl.replaceWith(fresh); else wrap.append(fresh);
     whoEl = fresh;
   }
   whoEl.dataset.tone = v.dir === 'received' && !v.heard && !v.gone ? 'accent' : 'neutral';   // a clip not on this device has nothing to hear
 }
 
-/* ★★ S8 (#1239 S-A) — SENDING: a ring INSIDE the play disc, round the glyph (Telegram's download grammar), in the disc's
-   own ink. `sending` = 'file' (a voice FILE upload: determinate, `sendPct` 0..100 from updateFile) | 'inline' (an inline
-   voice before its sent tick: an indeterminate arc that turns; reduced motion = a still, full ring) | '' = none. SVG
-   circles, no conic-gradient / mask (the WebView baseline); pathLength 100 makes the dash a plain percentage. */
-const SVG_NS = 'http://www.w3.org/2000/svg';
-function paintVoiceRing(play, sending, pct, still) {
-  let ring = play.querySelector(':scope > .c-voice__ring');
-  if (!sending) { if (ring) ring.remove(); return; }
-  if (!ring) {
-    ring = document.createElementNS(SVG_NS, 'svg');
-    ring.setAttribute('class', 'c-voice__ring');
-    ring.setAttribute('viewBox', '0 0 40 40');
-    ring.setAttribute('aria-hidden', 'true');
-    ring.setAttribute('focusable', 'false');
-    for (const cls of ['c-voice__ring-track', 'c-voice__ring-arc']) {
-      const c = document.createElementNS(SVG_NS, 'circle');
-      c.setAttribute('class', cls);
-      c.setAttribute('cx', '20');
-      c.setAttribute('cy', '20');
-      c.setAttribute('r', '17');
-      c.setAttribute('pathLength', '100');
-      ring.append(c);
-    }
-  }
-  ring.dataset.mode = sending;
-  /* ★ #46 r1 (S8 picks m-6): `still` = an inline send whose tick is long overdue — the arc stops turning and closes into
-     a still, full ring (the reduced-motion look): the send is still pending, nothing claims progress */
-  const isStill = sending === 'inline' && !!still;
-  if (isStill) ring.dataset.still = ''; else delete ring.dataset.still;
-  const arc = ring.lastChild;
-  const p = sending === 'file' ? Math.max(0, Math.min(100, Math.round(Number(pct) || 0))) : isStill ? 100 : 25;
-  arc.setAttribute('stroke-dasharray', p + ' 100');
-  if (ring.parentNode !== play) play.append(ring);
-}
+/* ★★ S8 (#1239 S-A) — SENDING: the ring round the glyph of the play disc (bubble-parts.js paintRing). `sending` = 'file' (a
+   voice FILE upload: `sendPct` 0..100 from updateFile) | 'inline' (an inline voice before its sent tick: an arc that turns;
+   ★ #46 r1 m-6: `sendStill` = its tick is long overdue, a still, full ring) | '' = none. */
 
 function paintVoice(wrap, voice, strings = getStrings()) {
   const v = Object.assign({ durMs: null, peaks: null, state: 'idle', posMs: 0, onPlay: null }, voiceBodyState.get(wrap) || {});
@@ -7678,7 +7695,12 @@ function paintVoice(wrap, voice, strings = getStrings()) {
   /* ★ S8 (#1239): while SENDING the disc keeps the play glyph (quieted by CSS) and the ring carries the progress — never
      the loading spinner, so the upload and a play's decode never look alike */
   const spin = v.state === 'loading' && !sending;
-  const glyph = v.state === 'playing' ? 'player-pause' : v.state === 'error' ? 'exclamation-mark' : 'player-play';
+  /* a voice FILE that is not on this device: the disc loads it (C# plays it when it is here), the line says how large it is */
+  const away = !!v.away && !v.gone && (v.state === 'idle' || v.state === 'stopped');
+  if (away) wrap.dataset.away = ''; else delete wrap.dataset.away;
+  const awayText = away ? [loadCta(strings), formatFileSize(v.size, strings)].filter(Boolean).join(' · ') : '';
+  play.dataset.tone = v.state === 'error' ? 'error' : v.dir === 'sent' ? 'paper' : 'fill';
+  const glyph = away ? 'download' : v.state === 'playing' ? 'player-pause' : v.state === 'error' ? 'exclamation-mark' : 'player-play';
   if (play.dataset.glyph !== glyph + (spin ? '-load' : '')) {
     play.dataset.glyph = glyph + (spin ? '-load' : '');
     play.textContent = '';
@@ -7691,13 +7713,14 @@ function paintVoice(wrap, voice, strings = getStrings()) {
       play.append(icon(glyph, { size: 20 }));
     }
   }
-  paintVoiceRing(play, sending, v.sendPct, v.sendStill);
+  paintRing(play, sending === 'file' ? 'pct' : sending ? (v.sendStill ? 'still' : 'turn') : '', v.sendPct);
   let label;
   if (v.state === 'playing') label = strings.pauseVoice || 'Pause voice message';
   else if (v.state === 'loading' && !sending) label = strings.voiceLoading || 'Loading voice message';
   else if (v.state === 'error') label = strings.voiceUnavailable || 'This voice message can’t be played';
   else label = dur ? fillVoiceSlots(strings.playVoiceLength || 'Play voice message, {0}', formatVoiceDuration(dur))
     : (strings.playVoice || 'Play voice message');
+  if (away) label += ', ' + awayText;
   play.setAttribute('aria-label', label);
   play.disabled = !!v.gone;
   if (v.state === 'loading' || sending) play.setAttribute('aria-busy', 'true'); else play.removeAttribute('aria-busy');
@@ -7731,12 +7754,12 @@ function paintVoice(wrap, voice, strings = getStrings()) {
   }
 
   const time = wrap.querySelector('.c-voice__time');
-  time.textContent = v.gone ? String(v.gone) : live ? formatVoiceClock(pos) : (dur ? formatVoiceDuration(dur) : '');
+  time.textContent = v.gone ? String(v.gone) : away ? awayText : live ? formatVoiceClock(pos) : (dur ? formatVoiceDuration(dur) : '');
   paintVoiceWho(wrap, v);
 }
 
 /** setVoiceBubble(row, patch) — the in-place update (voiceInfo / voiceState). `patch` merges into what the row
- *  shows: { durMs, peaks, state, posMs, onPlay, who, heard, sending, sendPct, sendStill } (★ S8 #1239 / #1240). A row without a voice body is left alone. */
+ *  shows: { durMs, peaks, state, posMs, onPlay, who, heard, sending, sendPct, sendStill, away, size } (★ S8 #1239 / #1240). A row without a voice body is left alone. */
 function setVoiceBubble(row, patch, strings = getStrings()) {
   const wrap = row && row.querySelector ? row.querySelector('.c-voice') : null;
   if (!wrap) return false;
@@ -9101,9 +9124,8 @@ function amountTone(status, amount) {
     : 'pending';
 }
 /* The row scaffold: row (direction-aligned) → card. gutter (r2 backlog C8): group chats indent received TEXT bubbles by
-   an avatar gutter — received cards take the same empty gutter so columns align. `layout` (optional) names the card's
-   grammar: 'stack' = the S20 payment bubble · 'compact' = the #996 pill (settled app cards) and the #1006 call row. */
-function cardShell(direction, modifier, layout, gutter) {
+   an avatar gutter — received cards take the same empty gutter so columns align. */
+function cardShell(direction, kind, gutter) {
   const row = document.createElement('div');
   row.className = 'c-bubble-row';
   row.dataset.direction = direction;
@@ -9115,64 +9137,65 @@ function cardShell(direction, modifier, layout, gutter) {
   }
   const el = document.createElement('div');
   el.className = 'c-tcard';
-  if (modifier) el.dataset.kind = modifier;
-  if (layout) el.dataset.layout = layout;
+  el.dataset.kind = kind;
   row.append(el);
   return { row, el };
 }
-/* #996 COMPACT pill (settled app cards — the payment pill is retired by S20 J1): medallion · small label over a large
- * value · the time at the line's end. When `onOpen` exists the WHOLE pill is one button (a stretched hit layer). */
-function compactMain({ glyph, iconEl, label, valueEl, subEl, timestamp, onOpen, openLabel }) {
-  const main = document.createElement('div');
-  main.className = 'c-tcard__main';
-  const med = iconEl || document.createElement('span');
-  med.classList.add('c-tcard__medallion');
-  med.setAttribute('aria-hidden', 'true');
-  if (!iconEl) med.append(icon(glyph, { size: 20 }));
+function part(cls, text = '') {
+  const n = document.createElement('span');
+  n.className = cls;
+  n.textContent = text;   // textContent: names and titles are peer data
+  return n;
+}
+/* the lead of a payment or a call: the face of the other person with the small circle; a person the page does not know = the plain disc */
+function personLead(who, plain, glyph, tone) {
+  let face;
+  if (who) face = createAvatar({ src: who.src || null, name: who.name || '', address: who.address || '', size: 40 });
+  else { face = part('c-tcard__medallion'); face.append(icon(plain, { size: 20 })); }
+  const lead = markFace(face, icon(glyph, { size: 12 }), tone);
+  lead.setAttribute('aria-hidden', 'true');   // the words say it
+  return lead;
+}
+function cardCol(words) {
   const col = document.createElement('span');
   col.className = 'c-tcard__col';
-  const lab = document.createElement('span');
-  lab.className = 'c-tcard__label';
-  lab.textContent = label;
-  /* ★ #1013 (Opus r2 M1): the value and the foot share ONE wrapping line (the foot drops under, end-aligned) */
-  const line = document.createElement('span');
-  line.className = 'c-tcard__line';
-  line.append(valueEl);
-  const foot = document.createElement('span');
-  foot.className = 'c-tcard__foot';
+  col.append(...words);
+  return col;
+}
+/* one card row: the lead · the words · the round button, if there is one */
+function cardRow(lead, words, round) {
+  const r = document.createElement('div');
+  r.className = 'c-tcard__row';
+  r.append(lead, cardCol(words));
+  if (round) r.append(round);
+  return r;
+}
+/* the last line of the words: the text, and the time (and the tick) at its end; `inline` = one short run, "4:12 · 2:31 PM" */
+function cardSub(text, timestamp, inline, tick) {
   const t = timeEl(timestamp);
-  if (t) foot.append(t);
-  if (foot.childNodes.length) line.append(foot);
-  col.append(lab, line);
-  if (subEl) col.append(subEl);
-  main.append(med, col);
-  if (onOpen) {
-    const hit = document.createElement('button');
-    hit.type = 'button';
-    hit.className = 'c-tcard__hit';
-    hit.setAttribute('aria-label', openLabel);
-    hit.addEventListener('click', onOpen);
-    main.prepend(hit);   // FIRST child: `.c-tcard__hit:hover ~ .c-tcard__medallion` (no :has)
-  }
-  return main;
+  if (inline) return part('c-tcard__sub u-tabular', [text, t && t.textContent].filter(Boolean).join(' · '));
+  const s = part('c-tcard__sub u-tabular');
+  s.dataset.spread = '';
+  if (text) s.append(part('c-tcard__subtext', text));
+  if (t) s.append(t);
+  if (tick) s.append(tick);
+  return s;
 }
 
-/* ★★ S20 J1 (#1440, Damir 16:36 "like a message" + 17:52 / 17:54 "keep TODAY'S colours, change only the layout") — THE
- * PAYMENT BUBBLE, one stacked layout for all 14 states (supersedes the #996 compact pill + the header card; their
- * behaviour stays): ① the label row — today's medallion at 24 px + the role label (+ the time when the bubble has
- * buttons) · ② the amount, 28 px, with today's data-tone · ③ the fiat line (hidden below 0.01) · ④ the foot — today's
- * tonal badge + the time · then today's .c-button pair. Surfaces / edges / inks are the .c-tcard rules, unchanged.
+/* THE PAYMENT CARD, one layout for every state: the face of the other person with the small circle (arrow in, arrow out,
+ * clock, cross; the wallet on a request that waits for me) · the label, with the state where the label does not say it ·
+ * the amount · the fiat (hidden below 0.01), the time and, when it is done, a small tick · then the buttons.
  * Labels come from role + flow + status (the shell always sends them; C#'s localized `title` is only the fallback for
  * an unknown role). {name} = the counterpart's display name WHEN THE SHELL KNOWS IT (a group sender's nick) — a 1:1
  * row carries no peer nick on the bridge, so the label drops the name ("Sent you", "Requested"; 🟡 noted, no C#). */
-function payBadge(status, strings) {   // today's tonal badges: [type, label, glyph]
+function payWord(status, strings) {
   return {
-    pending: ['warning', strings.pending || 'Pending', 'clock-hour-10'],
-    failed: ['error', strings.failed || 'Failed', 'alert-square-rounded'],
-    completed: ['success', strings.completed || 'Completed', 'check'],
-    declined: ['error', strings.declined || 'Declined', 'cancel'],
-    canceled: ['info', strings.canceled || 'Canceled', 'circle-x'],
-  }[status] || null;
+    pending: strings.pending || 'Pending',
+    failed: strings.failed || 'Failed',
+    completed: strings.completed || 'Completed',
+    declined: strings.declined || 'Declined',
+    canceled: strings.canceled || 'Canceled',
+  }[status] || '';
 }
 /** A nick for the middle of our own sentence: its BIDI controls (U+202A–202E, U+2066–2069, U+200E, U+200F, U+061C), C0/C1 controls
  *  and U+2028/2029 go (#46 r4/r5), so a PDI + RLO cannot close the isolate that the caller puts around it.
@@ -9187,25 +9210,25 @@ function named(name, withName, bare) {
   const n = cleanName(name);
   return n ? String(withName).replace('{name}', () => '\u2068' + n + '\u2069') : bare;
 }
-/* The face of a payment: label · glyph · whether a COMPLETED amount gets its "+". A settled REQUEST arrives as role
+/* What a payment says: label · glyph · whether a COMPLETED amount gets its "+" · `said`: the label names the state itself. A settled REQUEST arrives as role
    sent / received with the money's `flow` against the message (my request paid = sent + in; theirs paid = received + out). */
 function paymentFace(role, flow, status, name, strings) {
   const X = 'x';
   if (role !== 'request-in' && role !== 'request-out' && role !== 'sent' && role !== 'received') return null;
   const request = role === 'request-in' || role === 'request-out' || (role === 'received' && flow === 'out') || (role === 'sent' && flow === 'in');
   const mine = role === 'request-out' || role === 'sent';
-  if (status === 'canceled') return { label: strings.payYouCanceled || 'You canceled', glyph: X };
+  if (status === 'canceled') return { label: strings.payYouCanceled || 'You canceled', glyph: X, said: true };
   if (!request) {
-    if (mine) return status === 'failed' ? { label: strings.paymentFailed || 'Payment failed', glyph: X } : { label: strings.payYouSent || 'You sent', glyph: 'arrow-up-right' };
+    if (mine) return status === 'failed' ? { label: strings.paymentFailed || 'Payment failed', glyph: X, said: true } : { label: strings.payYouSent || 'You sent', glyph: 'arrow-up-right' };
     return { label: named(name, strings.payNameSentYou || '{name} sent you', strings.paySentYou || 'Sent you'), glyph: status === 'failed' ? X : 'arrow-down-left', plus: true };
   }
   if (mine) {
     if (status === 'completed') return { label: named(name, strings.payNamePaidYou || '{name} paid you', strings.payPaidYou || 'Paid you'), glyph: 'arrow-down-left', plus: true };
-    if (status === 'declined') return { label: named(name, strings.payNameDeclined || '{name} declined', strings.payRequestDeclined || 'Request declined'), glyph: X };
+    if (status === 'declined') return { label: named(name, strings.payNameDeclined || '{name} declined', strings.payRequestDeclined || 'Request declined'), glyph: X, said: true };
     return { label: strings.youRequested || 'You requested', glyph: status === 'failed' ? X : 'wallet' };
   }
   if (status === 'completed') return { label: named(name, strings.payYouPaidName || 'You paid {name}', strings.payYouPaid || 'You paid'), glyph: 'arrow-up-right' };
-  if (status === 'declined') return { label: strings.payYouDeclined || 'You declined', glyph: X };
+  if (status === 'declined') return { label: strings.payYouDeclined || 'You declined', glyph: X, said: true };
   return { label: named(name, strings.payNameRequested || '{name} requested', strings.requested || 'Requested'), glyph: status === 'failed' ? X : 'wallet' };
 }
 /* the fiat line is noise below one cent (Damir): "<$0.01", a zero, or no digits → no line */
@@ -9224,6 +9247,7 @@ function fiatShown(fiat) {
 function createPaymentBubble({
   role = 'request-in',
   title = '',             // C#'s localized title — S20 J1: only the FALLBACK label (an unknown role); the role label wins
+  who = null,             // the other person's face { src, name, address }; null = not known (the wallet disc)
   name = '',              // ★ S20 J1: the counterpart's display name when the shell knows it ('' → the name-less label)
   amount = '',            // pre-formatted (bridge sends strings)
   fiat = '',
@@ -9231,7 +9255,7 @@ function createPaymentBubble({
   insufficient = false,   // request-in: Pay disabled + caption
   timestamp = null,
   gutter = false,         // group chats: align with gutter-indented text bubbles (C8)
-  celebrate = false,      // ★ #1009 (10a): this card COMPLETED LIVE — draw the check once (the shell passes it one render only)
+  celebrate = false,      // ★ #1009 (10a): this card COMPLETED LIVE — draw the tick once (the shell passes it one render only)
   flow = '',              // ★ #996 'in' | 'out' — which way the MONEY moved (a request's is the
                           // opposite of its message direction); picks the arrow and the label
   onPay, onDecline, onCancel, onRetry, onDetails,
@@ -9240,7 +9264,7 @@ function createPaymentBubble({
   // peer-initiated events sit on the received side (audit MAJOR: 'received' was right-aligned)
   const direction = (role === 'request-in' || role === 'received') ? 'received' : 'sent';
   const face = paymentFace(role, flow, status, String(name || '').trim(), strings) || { label: title || '', glyph: 'wallet' };
-  const { row, el } = cardShell(direction, 'payment', 'stack', gutter);
+  const { row, el } = cardShell(direction, 'payment', gutter);
   row.dataset.status = status;
   if (celebrate && status === 'completed') el.dataset.liveComplete = '';
 
@@ -9275,67 +9299,45 @@ function createPaymentBubble({
      pending, or (#523) a request card the host gave a target. No target → no layer (no dead tap). */
   const details = onDetails && (status === 'completed' || ((role === 'sent' || role === 'received') && status === 'pending') || !!actions)
     ? reentryGuard(onDetails) : null;
-  const badge = payBadge(status, strings);
-  const words = [face.label, formatIxiAmount(shownAmount) + ' IXI', fiatShown(fiat) ? fiat : '', badge ? badge[1] : '', details ? (strings.details || 'Details') : ''].filter(Boolean).join(', ');
+  const word = payWord(status, strings);
+  const money = fiatShown(fiat) ? String(fiat) : '';
+  const num = formatIxiAmount(shownAmount);
+  const words = [face.label, num + ' IXI', money, face.said ? '' : word, details ? (strings.details || 'Details') : ''].filter(Boolean).join(', ');
   if (details) {
     const hit = document.createElement('button');
     hit.type = 'button';
     hit.className = 'c-tcard__hit';
     hit.setAttribute('aria-label', words);
     hit.addEventListener('click', details);
-    el.append(hit);   // FIRST child: `.c-tcard__hit:hover ~ .c-tcard__top …` (no :has)
+    el.append(hit);   // FIRST child, under everything
   } else {
     el.setAttribute('role', 'group');
     el.setAttribute('aria-label', words);
   }
 
-  const top = document.createElement('div');
-  top.className = 'c-tcard__top';
-  const med = document.createElement('span');
-  med.className = 'c-tcard__medallion';
-  med.setAttribute('aria-hidden', 'true');
-  med.append(icon(face.glyph, { size: 14 }));
-  const lab = document.createElement('span');
-  lab.className = 'c-tcard__label';
-  lab.textContent = face.label;   // textContent: the name is peer data
-  top.append(med, lab);
-  const t = timeEl(timestamp);
-  if (actions && t) top.append(t);
-  el.append(top);
-
-  const amt = document.createElement('div');
+  const done = status === 'completed', open = status === 'pending' || status === 'processing', bad = !done && !open && word && !face.said;
+  const lab = part('c-tcard__label', face.label);
+  if (word && !done && !face.said) {
+    const st = part('c-tcard__state', word);
+    st.dataset.tone = bad ? 'bad' : 'wait';
+    lab.append(' · ', st);
+  }
+  const amt = document.createElement('span');
   amt.className = 'c-tcard__amount u-tabular';
   amt.dataset.tone = tone;
   if (strike) amt.dataset.strike = '';
-  const num = document.createElement('span');
-  num.className = 'c-tcard__num';
-  num.textContent = formatIxiAmount(shownAmount);
-  const unit = document.createElement('span');
-  unit.className = 'c-tcard__unit';
-  unit.textContent = 'IXI';
-  amt.append(num, document.createTextNode(' '), unit);
-  el.append(amt);
-
-  if (fiatShown(fiat)) {
-    const f = document.createElement('div');
-    f.className = 'c-tcard__fiat u-tabular';
-    if (strike) f.dataset.tone = 'void';
-    f.textContent = fiat;
-    el.append(f);
+  amt.dataset.long = num.length > 11 ? '1' : '0';
+  amt.append(part('c-tcard__num', num), ' ', part('c-tcard__unit', 'IXI'));
+  let tick = null;
+  if (done) {
+    tick = part('c-tcard__tick');
+    tick.setAttribute('role', 'img');
+    tick.setAttribute('aria-label', word);
+    tick.append(icon('check', { size: 14 }));
   }
-
-  if (badge || (!actions && t)) {
-    const foot = document.createElement('div');
-    foot.className = 'c-tcard__bottom';
-    if (badge) {
-      const wrap = document.createElement('span');
-      wrap.className = 'c-tcard__badge';
-      wrap.append(createBadge({ type: badge[0], weight: 'tonal', label: badge[1], icon: badge[2] }));
-      foot.append(wrap);
-    }
-    if (!actions && t) foot.append(t);
-    el.append(foot);
-  }
+  const lead = personLead(who, 'wallet', open ? 'clock-hour-10' : bad ? 'x' : face.glyph,
+    open ? 'wait' : bad || status === 'failed' ? 'bad' : done && face.plus ? 'in' : '');
+  el.append(cardRow(lead, [lab, amt, cardSub(money, timestamp, false, tick)]));
   if (actions) el.append(actions);
   if (pay && insufficient && status === 'actionable') {
     const note = document.createElement('div');
@@ -9346,7 +9348,7 @@ function createPaymentBubble({
     el.append(note);
   }
   paymentOpts.set(row, {
-    role, flow, title, name, amount, fiat, status, insufficient, timestamp, gutter,
+    role, flow, title, who, name, amount, fiat, status, insufficient, timestamp, gutter,
     onPay, onDecline, onCancel, onRetry, onDetails, strings,
   });
   return row;
@@ -9367,7 +9369,10 @@ function setPaymentStatus(row, patch = {}) {
   return next;
 }
 
-/** App session card (Figma app-card): invite/invited/missing/in-session/ended. */
+/** App invite / session card. An open invite (invite, missing) has a cover in the colours of the app, then the name, what
+ *  happened, and the buttons. Every other state is small: the app's sign with the small circle; ONE action = a round
+ *  button at the end, two = two buttons under it. An action without a handler has no button (no dead buttons).
+ *  S9 (8-APP, #1247) 'joined': C# remembers the join, no Decline; "Open again" goes through the existing joinApp verb. */
 function createAppBubble({
   name = '',
   iconUrl = null,
@@ -9376,92 +9381,55 @@ function createAppBubble({
   timestamp = null,
   gutter = false,          // group chats: align with gutter-indented text bubbles (C8)
   onJoin, onDecline, onLaunch, onCancel, onGet, onEnd, onResume,
-  onOpenAgain,             // ★ S9 (8-APP, #1247): the 'joined' card's ONE button (the shell: joinApp); none → falls back to onJoin
+  onOpenAgain,             // ★ S9 (8-APP, #1247): the 'joined' card's action (the shell: joinApp); none → falls back to onJoin
   strings = getStrings(),
 } = {}) {
   const dir = direction || (state === 'invited' ? 'sent' : 'received');
-  /* ★ #996: the exact predicates of the button branches below — no button → the compact pill */
-  const hasAction = state === 'invite' || state === 'invited' || state === 'in-session'
-    || (state === 'joined' && !!(onOpenAgain || onJoin))
-    || (state === 'missing' && !!(onDecline || onGet));
-  if (!hasAction) return appCompact({ name, iconUrl, state, dir, timestamp, gutter, strings });
-  /* ★★ S20 J4 (#1440, the v3 doc's I4 — Damir confirms at the build render): the "App invite" / "App session" HEADER
-     row is gone — a 48 px icon, then a 13 px semibold line (what happened) over the 18 px bold app name with the time at
-     the end of that line; the buttons stay as today under the icon row. Colours, states and handlers unchanged. */
-  const { row, el } = cardShell(dir, 'app', null, gutter);
-  if (state === 'declined' || state === 'canceled') el.dataset.state = state;   // terminal tombstones: void tone (css)
-
-  const id = document.createElement('div');
-  id.className = 'c-tcard__app';
-  const ic = appIconEl(iconUrl, name);   // ★ #996: ONE app-icon sink for both card layouts (O-13 rule inside) · #1020 monogram fallback
-  const col = document.createElement('span');
-  col.className = 'c-tcard__app-info';
-  const nm = document.createElement('span');
-  nm.className = 'c-tcard__app-name';
-  nm.textContent = name;
-  const line = document.createElement('span');
-  line.className = 'c-tcard__app-line';
-  line.append(nm);
-  const t = timeEl(timestamp);
-  if (t) line.append(t);
-  const sub = document.createElement('span');
-  sub.className = 'c-tcard__app-sub';
-  sub.textContent = {
-    invite: strings.invitedYou || 'Invited you to join',
-    invited: strings.inviteSent || 'Invite sent',   // ★ S20 J4: the short line (was youInvited "You have sent an invite")
-    missing: strings.invitedYou || 'Invited you to join',
-    declined: dir === 'sent' ? appDeclinedByPeer(strings) : (strings.declinedInvite || 'You declined this invite'),   // ★ S8 (#1233)
-    canceled: strings.canceledInvite || 'You canceled this invite',   // ★ B2 (#533 ①): the sender's terminal tombstone
-    'in-session': strings.inSession || 'In session',
-    ended: strings.sessionEnded || 'Session ended',
-    joined: strings.youJoinedApp || 'You joined this app',   // ★ S9 (8-APP)
-  }[state] || ''; // audit r2: unknown state rendered "undefined"
-  col.append(sub, line);
-  id.append(ic, col);
-  el.append(id);
-
-  if (state === 'invite') {
-    // Decline renders ONLY when a handler exists — the legacy bridge has no
-    // decline-invite verb (C7), so an ungated Decline was a dead button that
-    // "did nothing" (Damir F5). Without it, Join takes the row (full width via
-    // actionsRow). When BE adds declineApp, the caller passes onDecline → it
-    // reappears automatically.
-    const appBtns = [];
-    if (onDecline) appBtns.push(createButton({ label: strings.decline || 'Decline', type: 'outline', size: 32, onClick: oneShot(onDecline) }));
-    appBtns.push(createButton({ label: strings.join || 'Join', type: 'fill', size: 32, icon: icon('check', { size: 16 }), onClick: oneShot(onJoin) }));
-    el.append(actionsRow(...appBtns));
-  } else if (state === 'invited') {
-    el.append(actionsRow(
-      createButton({ label: strings.cancel || 'Cancel', type: 'outline', size: 32, onClick: oneShot(onCancel) }),
-      createButton({ label: strings.launchApp || 'Launch app', type: 'fill', size: 32, icon: icon('rocket', { size: 16 }), onClick: reentryGuard(onLaunch) }),
-    ));
-  } else if (state === 'missing') {
-    // C7(a): Decline renders when the caller supplies onDecline (same gate as the
-    // 'invite' branch). C7(b): Get app renders ONLY when onGet is supplied — an invite
-    // with no install URL passes no onGet, so no dead "does nothing" button.
-    const missBtns = [];
-    if (onDecline) missBtns.push(createButton({ label: strings.decline || 'Decline', type: 'outline', size: 32, onClick: oneShot(onDecline) }));
-    if (onGet) missBtns.push(createButton({ label: strings.getApp || 'Get app', type: 'fill', size: 32, icon: icon('download', { size: 16 }), onClick: oneShot(onGet) }));
-    if (missBtns.length) el.append(actionsRow(...missBtns));
-  } else if (state === 'joined') {
-    /* ★ S9 (8-APP, #1247): C# remembers the join (SAppJoins → app_state "Joined") — ONE button, no Decline: the user
-       already accepted. It reopens the app through the existing joinApp verb. */
-    el.append(actionsRow(
-      createButton({ label: strings.openAgain || 'Open again', type: 'fill', size: 32, icon: icon('rocket', { size: 16 }), onClick: reentryGuard(onOpenAgain || onJoin) }),
-    ));
-  } else if (state === 'in-session') {
-    // End session renders only when the caller supplies onEnd (the bridge has no
-    // end-session verb today, C7 follow-up) — no dead button; Resume takes the row.
-    const sessBtns = [];
-    if (onEnd) sessBtns.push(createButton({ label: strings.endSession || 'End session', type: 'outline', size: 32, onClick: oneShot(onEnd) }));
-    sessBtns.push(createButton({ label: strings.resume || 'Resume', type: 'fill', size: 32, icon: icon('player-play', { size: 16 }), onClick: reentryGuard(onResume) }));
-    el.append(actionsRow(...sessBtns));
+  const { row, el } = cardShell(dir, 'app', gutter);
+  /* what happened · the circle's glyph and tone · the actions: [label, glyph, handler, once] (once = the card waits for the next push) */
+  const decline = [strings.decline || 'Decline', '', onDecline, true];
+  const invited = strings.invitedYou || 'Invited you to join';
+  const [sub, glyph, tone, acts] = {
+    invite: [invited, '', '', [decline, [strings.join || 'Join', 'check', onJoin, true]]],
+    missing: [invited, '', '', [decline, [strings.getApp || 'Get app', 'download', onGet, true]]],
+    invited: [strings.inviteSent || 'Invite sent', 'clock-hour-10', 'wait', [[strings.cancel || 'Cancel', '', onCancel, true], [strings.launchApp || 'Launch app', 'rocket', onLaunch]]],
+    joined: [strings.youJoinedApp || 'You joined this app', 'check', 'in', [[strings.openAgain || 'Open again', 'rocket', onOpenAgain || onJoin]]],
+    'in-session': [strings.inSession || 'In session', 'player-play', 'in', [[strings.endSession || 'End session', '', onEnd, true], [strings.resume || 'Resume', 'player-play', onResume]]],
+    ended: [strings.sessionEnded || 'Session ended', 'check', '', []],
+    /* ★ S8 (#1233): MY invite, declined by the peer (C# app_state "Declined" on my own row): "You declined" would be false */
+    declined: [dir === 'sent' ? (strings.inviteDeclined || 'Your invite was declined') : (strings.declinedInvite || 'You declined this invite'), 'x', '', []],
+    canceled: [strings.canceledInvite || 'You canceled this invite', 'x', '', []],   // ★ B2 (#533 ①): the sender's own end state
+  }[state] || ['', '', '', []];
+  el.dataset.state = state;
+  const live = acts.filter((a) => a[2]).map(([label, ico, fn, once]) => ({ label, ico, run: once ? oneShot(fn) : reentryGuard(fn) }));
+  const open = state === 'invite' || state === 'missing';
+  const round = !open && live.length === 1 ? createRound({ glyph: live[0].ico || 'x', label: live[0].label, onClick: live[0].run }) : null;
+  const sign = appIconEl(iconUrl, name, open);
+  const nm = part('c-tcard__app-name', name);
+  nm.dir = 'auto';
+  if (open) {
+    el.dataset.cover = '';
+    const cover = document.createElement('div');
+    cover.className = 'c-tcard__cover c-idhue';
+    cover.dataset.hue = String(identityIndex(String(name || '?')));   // the first letter's rule; tintCover: the picture's own colours
+    cover.setAttribute('aria-hidden', 'true');
+    cover.append(sign);
+    el.append(cover, cardCol([nm, cardSub(sub, timestamp)]));
+  } else {
+    if (!live.length && state !== 'joined') el.dataset.void = '';
+    const lead = markFace(sign, icon(glyph || 'x', { size: 12 }), tone);
+    lead.setAttribute('aria-hidden', 'true');
+    el.append(cardRow(lead, [nm, cardSub(sub, timestamp)], round));
   }
+  if (live.length && !round) {
+    el.dataset.acts = '';
+    el.append(actionsRow(...live.map((a) => createButton({ label: a.label, type: a.ico ? 'fill' : 'outline', size: 32, icon: a.ico ? icon(a.ico, { size: 16 }) : undefined, onClick: a.run }))));
+  }
+  el.setAttribute('role', 'group');
+  el.setAttribute('aria-label', [name, sub].filter(Boolean).join(', '));
   return row;
 }
 
-/* ★ #996 the COMPACT app pill — a card with no button: declined · canceled · ended (and a
- * missing app the host can neither install nor decline). Icon · sub-line label · app name. */
 /* ★ Gate row O-13 (#46 loop B, MINOR-5) — the app-invite icon is composed by the INVITING
  * PEER. `chat.html` already asks the same question at the caller and keeps the media-autoload
  * decision there, which is where it belongs. The shape test lives INSIDE the component so the
@@ -9483,7 +9451,31 @@ function appMonogram(ic, name) {
   t.textContent = (Array.from(String(name || '').trim())[0] || '?').toUpperCase();
   ic.append(t);
 }
-function appIconEl(iconUrl, name) {
+/* the cover takes the colours of the app's own picture: the picture that the sign has loaded, drawn into 8 × 8 points; no
+   second request. A picture of another site cannot be read (the canvas is tainted) and a grey one says nothing: then the
+   colour of the name stays. */
+function tintCover(ic, img) {
+  const cover = ic.closest('.c-tcard__cover');
+  if (!cover) return;
+  try {
+    const c = document.createElement('canvas');
+    c.width = c.height = 8;
+    const g = c.getContext('2d');
+    g.drawImage(img, 0, 0, 8, 8);
+    const px = g.getImageData(0, 0, 8, 8).data, sum = [0, 0, 0];
+    let all = 0;
+    for (let i = 0; i < px.length; i += 4) {
+      const w = (Math.max(px[i], px[i + 1], px[i + 2]) - Math.min(px[i], px[i + 1], px[i + 2])) * px[i + 3];   // how much colour the point has
+      for (let k = 0; k < 3; k++) sum[k] += px[i + k] * w;
+      all += w;
+    }
+    if (all < 64 * 24 * 255) return;
+    const rgb = (f) => 'rgb(' + sum.map((v) => Math.round(v / all * f)).join(',') + ')';
+    cover.style.setProperty('--av-c1', rgb(1));
+    cover.style.setProperty('--av-c2', rgb(0.62));
+  } catch (e) { /* tainted: the colour of the name stays */ }
+}
+function appIconEl(iconUrl, name, tint) {
   const ic = document.createElement('span');
   ic.className = 'c-tcard__app-icon';
   const iconSrc = safeImageSrc(APP_NOICON.test(String(iconUrl || '')) ? '' : iconUrl, { allowRemote: true });   // GATE 42: the sink value comes straight OUT of safeImageSrc
@@ -9491,6 +9483,7 @@ function appIconEl(iconUrl, name) {
     const img = document.createElement('img');
     img.alt = '';
     img.addEventListener('error', () => { img.remove(); appMonogram(ic, name); }, { once: true });
+    if (tint) img.addEventListener('load', () => tintCover(ic, img), { once: true });
     img.src = iconSrc;
     ic.append(img);
   } else {
@@ -9498,41 +9491,14 @@ function appIconEl(iconUrl, name) {
   }
   return ic;
 }
-/* ★ S8 (#1233): MY invite, declined by the peer (C# app_state "Declined" on my own row) — "You declined" would be false */
-function appDeclinedByPeer(strings) { return strings.inviteDeclined || 'Your invite was declined'; }
-function appCompact({ name, iconUrl, state, dir, timestamp, gutter, strings }) {
-  const { row, el } = cardShell(dir, 'app', 'compact', gutter);
-  if (state === 'declined' || state === 'canceled') el.dataset.state = state;
-  const subText = {
-    invite: strings.invitedYou || 'Invited you to join',
-    invited: strings.youInvited || 'You have sent an invite',
-    missing: strings.invitedYou || 'Invited you to join',
-    declined: dir === 'sent' ? appDeclinedByPeer(strings) : (strings.declinedInvite || 'You declined this invite'),   // ★ S8 (#1233)
-    canceled: strings.canceledInvite || 'You canceled this invite',
-    'in-session': strings.inSession || 'In session',
-    ended: strings.sessionEnded || 'Session ended',
-    joined: strings.youJoinedApp || 'You joined this app',   // ★ S9 (8-APP)
-  }[state] || '';
-  const nm = document.createElement('span');
-  nm.className = 'c-tcard__app-name';
-  nm.textContent = name;
-  el.append(compactMain({ iconEl: appIconEl(iconUrl, name), label: subText, valueEl: nm, timestamp, onOpen: null, openLabel: '' }));
-  el.setAttribute('role', 'group');
-  el.setAttribute('aria-label', [name, subText].filter(Boolean).join(', '));
-  return row;
-}
-
-/** Call event card — ★★ #1006 (D-07, Damir 2026-09-28): ONE compact row (~64px).
- *  An outcome-tinted 40px medallion carrying the DIRECTION glyph · a title line · a
- *  secondary line (duration · time — the time moved out of the header) · a round 36px
- *  call-back button at the inline end. The divider and the "Call back ›" link row are gone,
- *  and the card itself is NOT a tap target — only the button calls.
+/** Call event card, one row: the face of the other person with a small telephone sign in the circle · the title · the
+ *  duration and the time · one round button that calls. The card itself is NOT a tap target.
  *  Outcomes (C4 flags + #572 ④ declinedLocal; the TITLE is C#'s localized label):
- *    ok        answered (or ringing/live)  → phone-outgoing / phone-incoming, action medallion
- *    missed    incoming, nobody answered   → phone-x, the ONLY red state (title + disc)
- *    noanswer  outgoing, nobody answered   → phone-x, neutral grey
- *    declined  THIS device declined        → phone-off, neutral grey, NO call-back (#87⑦)
- *    rejected  the PEER declined (outgoing) → phone-off, neutral grey, call-back kept (★ #1080 F11 — you may try again)
+ *    ok        answered (or ringing / live)  → phone-incoming, green · phone-outgoing
+ *    missed    incoming, nobody answered     → phone-x, the ONLY red state (the title and the circle)
+ *    noanswer  outgoing, nobody answered     → phone-x
+ *    declined  THIS device declined          → phone-off, NO call-back (#87⑦)
+ *    rejected  the PEER declined (outgoing)  → phone-off, call-back kept (★ #1080 F11 — you may try again)
  *  The glyph pair phone-off (turned down) / phone-x (nobody answered) is the chats row's
  *  (#46 loop 2026-08-29) — a pin reads both surfaces. Call-back shows for ok / missed /
  *  noanswer when the host wires it; the shell passes none while the call is live (C4). */
@@ -9540,6 +9506,7 @@ function createCallBubble({
   missed = false,          // C# "never connected" (rang out) — incoming → missed, outgoing → no answer
   declined = false,        // #87⑦ / #572 ④: this device declined — wins over `missed`
   rejected = false,        // ★ #1080 F11: the peer declined our call — wins over `missed`, loses to `declined`
+  who = null,              // the other person's face { src, name, address }
   title = '',              // C#-localized label, verbatim (it knows "No answer" vs "Missed call")
   direction = 'received',  // bridge knows localSender (audit)
   directionLabel = '',     // kept for API compatibility; the title already names the direction
@@ -9551,7 +9518,7 @@ function createCallBubble({
 } = {}) {
   const outgoing = direction === 'sent';
   const outcome = declined ? 'declined' : rejected ? 'rejected' : missed ? (outgoing ? 'noanswer' : 'missed') : 'ok';
-  const { row, el } = cardShell(direction, 'call', 'compact', gutter);
+  const { row, el } = cardShell(direction, 'call', gutter);
   if (outcome === 'missed') row.dataset.missed = '';
   row.dataset.callOutcome = outcome;
   const glyph = (outcome === 'declined' || outcome === 'rejected') ? 'phone-off'
@@ -9564,38 +9531,15 @@ function createCallBubble({
       : outcome === 'noanswer' ? (strings.noAnswer || 'No answer')
       : (strings.voiceCall || 'Voice call')));
 
-  const main = document.createElement('div');
-  main.className = 'c-tcard__call';
-  const med = document.createElement('span');
-  med.className = 'c-tcard__medallion';
-  med.setAttribute('aria-hidden', 'true');
-  med.append(icon(glyph, { size: 20 }));
-  const col = document.createElement('span');
-  col.className = 'c-tcard__call-info';
-  const t = document.createElement('span');
-  t.className = 'c-tcard__title';
-  t.textContent = heading;
-  const sub = document.createElement('span');
-  sub.className = 'c-tcard__call-meta u-tabular';
-  const d = timestamp == null ? null : new Date(timestamp);
-  const timeText = d && !isNaN(d) ? cardTime(d) : '';
+  const t = timeEl(timestamp);
   const dur = outcome === 'ok' ? duration : '';
-  sub.textContent = [dur, timeText].filter(Boolean).join(' · ');
-  col.append(t);
-  if (sub.textContent) col.append(sub);
-  main.append(med, col);
+  const round = onCallBack && outcome !== 'declined'
+    ? createRound({ glyph: 'phone', tone: 'tonal', label: strings.callBack || 'Call back', onClick: reentryGuard(onCallBack) }) : null;
+  if (round) round.classList.add('c-tcard__call-back');
+  el.append(cardRow(personLead(who, 'phone', glyph, outcome === 'missed' ? 'bad' : outcome === 'ok' && !outgoing ? 'in' : ''),
+    [part('c-tcard__title', heading), cardSub(dur, timestamp, true)], round));
   el.setAttribute('role', 'group');
-  el.setAttribute('aria-label', [heading, dur, timeText].filter(Boolean).join(', '));
-  if (onCallBack && outcome !== 'declined') {
-    const cb = document.createElement('button');
-    cb.type = 'button';
-    cb.className = 'c-tcard__call-back';
-    cb.setAttribute('aria-label', strings.callBack || 'Call back');
-    cb.append(icon('phone', { size: 18 }));
-    cb.addEventListener('click', reentryGuard(onCallBack));
-    main.append(cb);
-  }
-  el.append(main);
+  el.setAttribute('aria-label', [heading, dur, t && t.textContent].filter(Boolean).join(', '));
   return row;
 }
 
@@ -9634,7 +9578,7 @@ function fillFileName(el, name) {
   return el;
 }
 
-/* file-bubble state → accessible name / leading glyph. Single source shared by
+/* file-bubble state → accessible name. Single source shared by
    createFileBubble AND setFileProgress (audit r2: the progress→complete flip
    left "Downloading …" aria + the old glyph on the button). */
 /* #46 r3 R3-m2: ONE rule for MY transfer, card AND tile — "Sending <name>" (a download stays "Downloading") */
@@ -9647,10 +9591,7 @@ function fileAria(state, name, strings, direction = 'received', bytes = 0) {
     : (strings.open || 'Open'))
     + ' ' + name + (size ? ', ' + size : '');
 }
-/* ★★ S20 Q (#1376 / #1377 E, Damir 16:40 design): the SIZE on the card's second line, when C# sent it (addFile arg 20 →
-   rec.size > 0; unknown = 0 = today's text). offer "2.4 MB · Tap to download" (desktop "Click") · transfer "1.1 / 2.4 MB"
-   (done = size × the integer pct) · complete "2.4 MB · PDF" (the extension upper-case; none → the size alone) · failed and
-   "not available" as before. textContent only (the name is peer data). */
+/* ★ S20 Q (#1376): the byte count that C# sent (addFile arg 20); unknown = 0 */
 function fileBytes(v) {
   const n = Number(v);
   return Number.isFinite(n) && n > 0 ? n : 0;
@@ -9661,46 +9602,44 @@ function fileExtUpper(name) {
   const ext = dot > 0 && dot < s.length - 1 ? s.slice(dot + 1) : '';
   return ext && ext.length <= 8 && !/\s/.test(ext) ? ext.toUpperCase() : '';   // #1005's rule: a longer tail is not an extension
 }
-function downloadCta(strings) {
-  /* ★ #1147 (3): a mouse clicks — :root[data-desktop] says "Click to download"; touch keeps "Tap" */
-  return document.documentElement.hasAttribute('data-desktop') ? (strings.clickToDownload || 'Click to download') : (strings.tapToDownload || 'Tap to download');
-}
 function pctInt(v) { return Math.max(0, Math.min(100, Math.round(Number(v) || 0))); }
-/* the offer's call to action, with the size in front in the quiet ink (textContent reads "2.4 MB · Tap to download") */
-function fillCtaLine(el, bytes, strings) {
+/* The ONE line under the name (textContent only: the name is peer data):
+ *   an offer                 "2.4 MB · Tap to load", the action in the action ink (no size known: the action alone)
+ *   my file, not taken yet   "Waiting · keep Spixi open"
+ *   running                  "42% · keep Spixi open": the bytes go from device to device, so the app must stay open
+ *   failed                   "Transfer failed · Tap to retry"
+ *   here / sent              "PDF · 2.4 MB" */
+function fillFileLine(el, { state, waits, pct, bytes, name, strings }) {
   const size = formatFileSize(bytes, strings);
   el.textContent = '';
-  if (size) {
-    const sz = document.createElement('span');
-    sz.className = 'c-fbubble__size';
-    sz.textContent = size + ' ·';   // the space is a plain text node between the units (an inline-block trims its own)
-    const go = document.createElement('span');
-    go.className = 'c-fbubble__go';   // a narrow card breaks BETWEEN the size and the action, never inside "Tap to download"
-    go.textContent = downloadCta(strings);
-    el.append(sz, ' ', go);
-    return;
-  }
-  el.append(downloadCta(strings));
+  if (state === 'offer') {
+    if (size) el.append(part('c-fbubble__size', size + ' ·'), ' ');   // two units: a narrow card breaks between them, never inside the action
+    el.append(part('c-fbubble__go', loadCta(strings)));
+  } else if (state === 'failed') el.textContent = strings.transferFailed || 'Transfer failed · Tap to retry';
+  else if (state === 'progress') el.textContent = String(strings.keepOpenShort || '{0} · keep Spixi open').replace('{0}', () => (waits ? (strings.fileWaiting || 'Waiting') : pctInt(pct) + '%'));
+  else el.textContent = [size && fileExtUpper(name), size].filter(Boolean).join(' · ');
 }
-/* ★ S20 Q (#1402, v3 Damir 18:02 — supersedes the #1377 E text): offer AND complete read "PDF · 2.4 MB" (the type first; no
-   extension → the size alone) — the tile's ↓ badge says "download", so a sized offer drops "Tap to download" (an unknown
-   size keeps it, fillCtaLine) · transfer "1.1 / 2.4 MB" (the percentage only without a size) */
-function fileSizeLine(state, bytes, progress, name, strings) {
-  if (state === 'progress') return bytes ? formatFileSizeOf(bytes * pctInt(progress) / 100, bytes, strings) : pctInt(progress) + '%';
-  if (state === 'complete' || state === 'offer') {
-    const size = formatFileSize(bytes, strings);
-    const ext = size ? fileExtUpper(name) : '';
-    return size ? (ext ? ext + ' · ' + size : size) : '';
+/* The lead of a file card: the round button while the file is on its way (offered ↓ · running = the ring, ↓ in, ↗ out, ✕
+   while I can still take it back · failed = again), the file's own sign when it is here or sent. The card is the button. */
+function paintFileLead(card, { state, sent, waits, pct, name, strings }) {
+  const old = card.querySelector('.c-fbubble__lead');
+  const run = state === 'progress';
+  const look = state === 'complete' ? 'tile' : waits ? 'x' : state === 'offer' ? 'download' : state === 'failed' ? 'rotate-clockwise-2' : sent ? 'arrow-up-right' : 'download';
+  let lead = old;
+  if (!old || old.dataset.look !== look + state) {
+    lead = look === 'tile' ? fileTile(name) : createRound({ glyph: look, tone: run ? 'tonal' : state === 'failed' ? 'error' : 'fill' });
+    lead.classList.add('c-fbubble__lead');
+    lead.dataset.look = look + state;
+    if (run) {
+      for (const [k, v] of [['role', 'progressbar'], ['aria-valuemin', '0'], ['aria-valuemax', '100'], ['aria-label', tileProgressWord(sent ? 'sent' : 'received', strings)]]) lead.setAttribute(k, v);
+    } else lead.setAttribute('aria-hidden', 'true');
+    if (old) old.replaceWith(lead); else card.prepend(lead);
   }
-  return '';
-}
-function fileGlyph(state) {
-  return state === 'failed' ? 'rotate-clockwise-2' : state === 'offer' ? 'download' : 'file-isr';
+  if (run) { paintRing(lead, 'pct', pct); lead.setAttribute('aria-valuenow', String(pctInt(pct))); }
 }
 /* ★★ #1021 (Damir 2026-09-28: "premiumize the file transfer"): the leading tile is a DOCUMENT
  * tile — the file's own extension on a gradient from the disc/avatar palette, picked by the file's
- * family, so a PDF, an archive and a photo read differently at a glance. The STATE rides a small
- * badge on the tile's corner (download · retry), not a replacement glyph. */
+ * family, so a PDF, an archive and a photo read differently at a glance. */
 const FILE_FAMILIES = [
   ['pdf', /^(pdf)$/],
   ['doc', /^(docx?|odt|rtf|pages|md|txt|csv|xlsx?|ods|numbers|pptx?|odp|key)$/],
@@ -9718,15 +9657,7 @@ function fileKind(name) {
   const label = ext && ext.length <= 4 ? ext.toUpperCase() : (ext ? ext.slice(0, 3).toUpperCase() : '');
   return { family: fam, label };
 }
-function fileBadge(state) {
-  if (state !== 'offer' && state !== 'failed') return null;
-  const b = document.createElement('span');
-  b.className = 'c-fbubble__badge';
-  b.setAttribute('aria-hidden', 'true');
-  b.append(icon(fileGlyph(state), { size: 12 }));
-  return b;
-}
-function fileTile(name, state) {
+function fileTile(name) {
   const { family, label } = fileKind(name);
   const ic = document.createElement('span');
   ic.className = 'c-fbubble__icon';
@@ -9739,21 +9670,16 @@ function fileTile(name, state) {
   } else {
     ic.append(icon('file-isr', { size: 20 }));
   }
-  const badge = fileBadge(state);
-  if (badge) ic.append(badge);
   return ic;
 }
 /** ★ A3 (#1126 / #1123 G-5): the chat's document tile, for other lists of files (Downloads). The SAME
- *  builder as the file bubble's tile, never a copy; no state badge (a listed file is on this device). */
+ *  builder as the file bubble's tile, never a copy. */
 function createFileTile(name) {
-  const tile = fileTile(name, 'complete');
+  const tile = fileTile(name);
   tile.setAttribute('aria-hidden', 'true');   // (#46 r1 B-1) decoration: the row's name is the file name, never "PDF report.pdf"
   return tile;
 }
-/* Explicit "Open file" affordance for a completed download (A8b, Damir F5): the
-   whole bubble is already a tappable button, but a labelled control makes it
-   obvious the transfer finished and the file is openable. Complete state only. */
-/* ★ S19 F13 (S18 walk, Damir 21:40): the keep-open line says which way the bytes go — MY file waits on my device sending,
+/* ★ S19 F13 (S18 walk, Damir 21:40): the keep-open line of a photo tile says which way the bytes go — MY file waits on my device sending,
    a received one comes straight from the sender's device (P2P, no server copy). One line per direction; the old
    direction-less keepOpen is retired (these were its only two readers). */
 function keepOpenText(direction, strings) {
@@ -9762,7 +9688,8 @@ function keepOpenText(direction, strings) {
     : (strings.keepOpenReceived || 'Comes directly from the sender’s device. Keep Spixi open.');
 }
 
-/** File transfer bubble (Figma compact style; progress/failed = gap fill #66).
+const fileCtl = new WeakMap();   // card el → what paintFileLead and fillFileLine read
+/** File transfer bubble: the lead · the name over ONE line · the time (paintFileLead, fillFileLine). The same height in every state.
  *  state: 'offer' (incoming, accept) | 'progress' (0-100) | 'complete' | 'failed' */
 function createFileBubble({
   direction = 'received',
@@ -9799,7 +9726,7 @@ function createFileBubble({
   el.className = 'c-fbubble';
   el.dataset.state = state;
   if (gone) { el.dataset.unavailable = ''; el.setAttribute('aria-disabled', 'true'); }
-  if (bytes && !gone) el.dataset.bytes = String(bytes);   // ★ S20 Q: setFileProgress reads it for "1.1 / 2.4 MB" and the final line
+  const waits = !!onCancel;
   // ONE persistent dispatcher keyed on live state — the state can flip later via
   // setFileProgress (audit r2: a progress-created bubble bound NO handler, so the
   // finished download was an enabled button that did nothing). Progress state has
@@ -9820,49 +9747,20 @@ function createFileBubble({
   el.dataset.ariaBase = gone ? name + ', ' + meta : fileAria(state, name, strings, direction, bytes);   // ★ #1190: never "Open <name>" on a card that opens nothing
   el.setAttribute('aria-label', el.dataset.ariaBase);
 
-  el.append(fileTile(name, state));   // ★ #1021: the document tile (extension · family colour · state badge)
+  const look = { state, sent: direction === 'sent', waits, pct: progress, bytes, name, strings };
+  paintFileLead(el, look);
+  if (!gone) fileCtl.set(el, look);   // setFileProgress paints from it
 
   const col = document.createElement('span');
   col.className = 'c-fbubble__info';
   const nm = document.createElement('span');
   nm.className = 'c-fbubble__name';
   fillFileName(nm, name);   // ★ #1005: the extension survives the ellipsis
-  const mt = document.createElement('span');
-  mt.className = 'c-fbubble__meta';
-  /* ★ #1021: the second line always SAYS something — C# sends no size, so `meta` is usually
-     empty and an offer read as a bare file name. offer = the call to action (action ink), progress
-     = the percentage (updated in place), failed = the retry line; an explicit meta still wins. */
-  /* ★ S20 Q (#1376 / #1377 E): + the size (fileSizeLine / fillCtaLine above) when it is known */
-  if (state === 'failed') mt.textContent = strings.transferFailed || 'Transfer failed · Tap to retry';
-  else if (meta) mt.textContent = meta;
-  else if (state === 'offer' && !bytes) fillCtaLine(mt, 0, strings);   // no size → today's call to action
-  else mt.textContent = fileSizeLine(state, bytes, progress, name, strings);
-  if (!meta && state !== 'failed') mt.dataset.auto = '';   // a computed line: setFileProgress rewrites it on a flip
-  if (!meta && state === 'offer' && !bytes) mt.dataset.cta = '';
-  if (!meta && state === 'progress') mt.dataset.pct = '';
-  col.append(nm, mt);
-  if (state === 'progress') {
-    const track = document.createElement('span');
-    track.className = 'c-fbubble__track';
-    track.setAttribute('role', 'progressbar'); // audit: transfers were silent to AT
-    track.setAttribute('aria-valuemin', '0');
-    track.setAttribute('aria-valuemax', '100');
-    track.setAttribute('aria-label', tileProgressWord(direction, strings)); // audit r2: nameless progressbar · #46 r3 R3-m2: mine = Sending
-    const p = Math.max(0, Math.min(100, Number(progress) || 0)); // NaN-safe (audit r2)
-    track.setAttribute('aria-valuenow', String(p));
-    const fill = document.createElement('span');
-    fill.className = 'c-fbubble__fill';
-    fill.style.width = p + '%';
-    track.append(fill);
-    col.append(track);
-    // P2P reality hint (Damir 2026-07-03): both peers must stay online for the
-    // transfer — brief muted line while in progress, removed on completion
-    const hint = document.createElement('span');
-    hint.className = 'c-fbubble__hint';
-    hint.textContent = keepOpenText(direction, strings);   // ★ S19 F13: by direction
-    col.append(hint);
-  }
-  /* ★ S20 J3 (#1440): no "Open file" link (A8b's) — the whole bubble already opens the file */
+  const foot = part('c-fbubble__foot');
+  const mt = part('c-fbubble__meta', meta);
+  if (!meta || state === 'failed') fillFileLine(mt, look);
+  foot.append(mt);
+  col.append(nm, foot);
   el.append(col);
 
   /* ★★ #1028 (walk P.22, Damir: "a SENT file needs a delivered double check, like text messages"):
@@ -9890,27 +9788,25 @@ function createFileBubble({
     stamp.className = 'c-fbubble__stamp';
     if (stampTime) stamp.append(stampTime);
     stamp.append(tick);
-    el.append(stamp);
+    foot.append(stamp);
     el.setAttribute('aria-label', fileNameAria(el));   // ★ #1166 r5 NIT-1: the ONE rule (card · tile · live)
   } else if (stampTime) {
-    el.append(stampTime);
+    foot.append(stampTime);
   }
   /* #334 (Damir ask): CANCEL on a sent-but-not-yet-accepted file offer. A
    * SIBLING of the bubble (the bubble itself is a <button> — nesting is
    * invalid HTML, and a disabled progress button swallows its children's clicks).
    * setFileProgress drops it the moment packets flow or a final state lands
    * (post-accept cancel = a different, BE-gated story — fileCancel row).
-   * ★ S20 J3 (#1440): it is no longer a "Cancel" text button OUTSIDE the bubble — it is a ✕ badge ON THE TILE (today's
-   * tile-badge look). The card and the ✕ share a positioned pair, so the ✕ sits on the tile's corner (css); same
-   * handler, same latch, same accessible name. */
-  if (onCancel) {
+   * The round button with the ring and the ✕ is drawn by the card; this button lies over it (css), with the same
+   * handler, the same latch and the same name as before. */
+  if (waits) {
     const pair = document.createElement('span');
     pair.className = 'c-fbubble__pair';
     const cancelBtn = document.createElement('button');
     cancelBtn.type = 'button';
     cancelBtn.className = 'c-fbubble__cancel';
     cancelBtn.dataset.onTile = '';
-    cancelBtn.append(icon('x', { size: 12 }));
     cancelBtn.setAttribute('aria-label', (strings.cancelTransfer || 'Cancel sending') + ' ' + name);
     cancelBtn.addEventListener('click', oneShot(onCancel));
     pair.append(el, cancelBtn);
@@ -9971,8 +9867,7 @@ function createFileGoneBubble({
  *   A complete + a C#-made preview (setFileThumb) → the picture fills the tile, the time pill over it; tap = open;
  *   B progress → the document tile inside a circular ring driven by updateFile (setFileProgress, below), the
  *     percentage and the keepOpen line; the tile is disabled as the card is; the pre-accept Cancel stays a SIBLING;
- *   C offer → the document tile + the name + "Tap to download"; no picture (nothing is decoded for a file that
- *     is not on this device).
+ *   C offer → one round button and the size (media-bubble.js, the overlay) on the sender's preview or a calm ground.
  * A tile with no picture stands on the incoming bubble ground (white in light — Damir's note). Every action, the
  * sent tick and the a11y name ("<state> <name>", + the tick) are the file card's. The names this tile is for are
  * EXACTLY the extensions C# can preview (SharedItems.imageExts) — an .svg / .tiff stays a card. */
@@ -9980,8 +9875,6 @@ const PHOTO_EXT = /\.(jpe?g|png|gif|webp|bmp|heic|avif)$/i;
 function isPhotoFileName(name) {
   return PHOTO_EXT.test(String(name == null ? '' : name));
 }
-const FILE_RING_R = 32;                              // the ring AROUND the 40 × 44 document tile (clear of its corners)
-const FILE_RING_LEN = 2 * Math.PI * FILE_RING_R;
 const fileTileCtl = new WeakMap();                   // tile el → { name, strings, direction } (the in-place final flip rebuilds its face)
 /* ★ #1147 (5) photo fade on chat open (Damir, walk #1146: "photos FLICKER in" — the glyph face first, then the swap when
    setFileThumb lands): a LOCAL photo tile (tileShowsPicture) still waiting for its preview stands QUIET — the tile ground,
@@ -10066,10 +9959,10 @@ function jpegSizeOf(b) {
   return undefined;
 }
 
-function fileFace(state, name, progress, strings, direction, bytes = 0) {
+function fileFace(state, name, progress, strings, direction) {
   const face = document.createElement('span');
   face.className = 'c-mbubble__file';
-  const glyph = fileTile(name, 'complete');          // the card's document tile; the state is said in words below
+  const glyph = fileTile(name);
   glyph.setAttribute('aria-hidden', 'true');
   if (state === 'progress') {
     const wrap = document.createElement('span');
@@ -10080,19 +9973,8 @@ function fileFace(state, name, progress, strings, direction, bytes = 0) {
     wrap.setAttribute('aria-label', tileProgressWord(direction, strings));
     const p = Math.max(0, Math.min(100, Number(progress) || 0));
     wrap.setAttribute('aria-valuenow', String(p));
-    const NS = 'http://www.w3.org/2000/svg';
-    const svg = document.createElementNS(NS, 'svg');
-    svg.setAttribute('viewBox', '0 0 72 72');
-    svg.setAttribute('aria-hidden', 'true');
-    const track = document.createElementNS(NS, 'circle');
-    track.setAttribute('class', 'c-mbubble__ring-track');
-    const fill = document.createElementNS(NS, 'circle');
-    fill.setAttribute('class', 'c-mbubble__ring-fill');
-    for (const c of [track, fill]) { c.setAttribute('cx', '36'); c.setAttribute('cy', '36'); c.setAttribute('r', String(FILE_RING_R)); }
-    fill.setAttribute('stroke-dasharray', FILE_RING_LEN.toFixed(2));
-    fill.setAttribute('stroke-dashoffset', (FILE_RING_LEN * (1 - p / 100)).toFixed(2));
-    svg.append(track, fill);
-    wrap.append(svg, glyph);
+    wrap.append(glyph);
+    paintRing(wrap, 'pct', p);
     face.append(wrap);
   } else {
     face.append(glyph);
@@ -10108,10 +9990,7 @@ function fileFace(state, name, progress, strings, direction, bytes = 0) {
     line.textContent = keepOpenText(direction, strings);   // Damir's note: ON the tile · ★ S19 F13: by direction
   } else {
     line.className = 'c-mbubble__cta';
-    /* ★ #1147 (3): desktop (a mouse) says "Click to download"; touch keeps "Tap" · ★ S20 Q (#1376): the offer leads with the size */
-    if (state === 'offer') fillCtaLine(line, bytes, strings);
-    else line.textContent = state === 'failed' ? (strings.transferFailed || 'Transfer failed · Tap to retry')
-      : (strings.openFile || 'Open file');
+    line.textContent = state === 'failed' ? (strings.transferFailed || 'Transfer failed · Tap to retry') : (strings.openFile || 'Open file');
   }
   face.append(line);
   return face;
@@ -10160,9 +10039,9 @@ function createImageFileBubble({
      transition runs from 0 exactly as for the always-built face. Old path: never called (the face is built below). */
   const ensureFace = () => {
     if (!tileEl || tileEl.querySelector(':scope > .c-mbubble__file')) return;
-    const f = fileFace(tileEl.dataset.file || state, name, progress, strings, direction, bytes);
-    /* the old path's order: [preview? img overlay badge? time] face [stamp · offer mark · "+N" label] */
-    const after = tileEl.querySelector(':scope > .c-mbubble__stamp, :scope > .c-mbubble__pvmark, :scope > .c-mgrid__more');
+    const f = fileFace(tileEl.dataset.file || state, name, progress, strings, direction);
+    /* the old path's order: [preview? img overlay badge? time] face [stamp · "+N" label] */
+    const after = tileEl.querySelector(':scope > .c-mbubble__stamp, :scope > .c-mgrid__more');
     if (after) tileEl.insertBefore(f, after); else tileEl.append(f);
     try { void getComputedStyle(f).opacity; } catch (_) {}
   };
@@ -10181,6 +10060,7 @@ function createImageFileBubble({
     /* ★ photo1b PO-4: no overlay icon / spinner on a COMPLETE tile (its overlay is display:none like every file tile's). An offered /
        downloading / failed / sending tile is built as before — "unchanged", byte-equal — there are only a few of them. */
     lite: lite && state === 'complete',
+    note: formatFileSize(bytes, strings),   // the size, under the round button of a photo that waits
     /* #46 r1 B-1: a preview that will not decode is DROPPED — the tile goes back to its file face and a tap opens the
        FILE (the CTA says "Open file"); no media retry loop on a bad picture. #1147 (5): its face comes back. */
     onSrcError: () => { unquiet(); if (onThumbError) { try { onThumbError(); } catch (_) {} } },
@@ -10222,7 +10102,10 @@ function createImageFileBubble({
      offered / downloading / failed (they show it), my own SENDING photo (ring on a scrim), a complete tile that is neither
      quiet nor loaded (it shows its face while the picture decodes, as today). */
   const lazyFace = lite && state === 'complete' && (el.hasAttribute('data-quiet') || el.dataset.state === 'loaded');
-  if (!lazyFace) el.append(fileFace(state, name, progress, strings, direction, bytes));
+  /* a photo that waits or comes in: the sender's preview (setTilePreview), or a calm ground when there is none; the place is
+     the picture's square from the first frame, so nothing moves when it lands */
+  if (direction === 'received' && state !== 'complete') el.dataset.pv = '';
+  if (state !== 'offer' && !lazyFace) el.append(fileFace(state, name, progress, strings, direction));
   const tick = direction === 'sent' && status ? createStatusIcon(status) : null;
   if (tick) {
     tick.setAttribute('width', 14);
@@ -10253,10 +10136,8 @@ function createImageFileBubble({
 /* the tile half of setFileProgress (same contract): the ring + the percentage tick in place; a final state rebuilds
    the face, re-arms the tile and names the new state. The shell then hands it a preview, if it has one. */
 function setImageFileProgress(rowEl, tile, p, opts) {
-  const fill = tile.querySelector('.c-mbubble__ring-fill');
-  if (fill) fill.setAttribute('stroke-dashoffset', (FILE_RING_LEN * (1 - p / 100)).toFixed(2));
   const ring = tile.querySelector('.c-mbubble__ring');
-  if (ring) ring.setAttribute('aria-valuenow', String(p));
+  if (ring) { paintRing(ring, 'pct', p); ring.setAttribute('aria-valuenow', String(p)); }
   const cap = tile.querySelector('.c-mbubble__cap[data-pct]');
   if (cap) cap.textContent = pctText(p);
   const finalState = opts.state || (p >= 100 ? 'complete' : null);
@@ -10268,10 +10149,11 @@ function setImageFileProgress(rowEl, tile, p, opts) {
   const ctl = fileTileCtl.get(tile) || { name: '', strings: getStrings(), direction: 'received' };
   const strings = opts.strings || ctl.strings;
   tile.dataset.file = finalState;
+  if (finalState === 'complete' && !tile.querySelector(':scope > .c-mbubble__preview')) delete tile.dataset.pv;
   tile.disabled = false;
   delete tile.dataset.acted;   // re-arm after an accept latch
   const face = tile.querySelector('.c-mbubble__file');
-  const next = fileFace(finalState, ctl.name, p, strings, ctl.direction, ctl.bytes || 0);
+  const next = fileFace(finalState, ctl.name, p, strings, ctl.direction);
   if (face) face.replaceWith(next); else tile.append(next);
   tile.dataset.ariaBase = tileAria(finalState, ctl.name, strings, ctl.direction, ctl.bytes || 0);
   tile.setAttribute('aria-label', fileNameAria(tile));
@@ -10304,48 +10186,29 @@ function setFileProgress(rowEl, progress, opts = {}) {
   const p = Math.max(0, Math.min(100, Number(progress) || 0)); // NaN-safe (audit r2)
   const imgTile = rowEl.querySelector('.c-mbubble[data-file]');   // ★ A5 #1124: an image file on the media tile
   if (imgTile) { setImageFileProgress(rowEl, imgTile, p, opts); return; }
-  const fill = rowEl.querySelector('.c-fbubble__fill');
-  if (fill) fill.style.width = p + '%';
-  const track = rowEl.querySelector('.c-fbubble__track');
-  if (track) track.setAttribute('aria-valuenow', String(p));
-  const metaEl = rowEl.querySelector('.c-fbubble__meta');
-  const bubble = rowEl.querySelector('.c-fbubble');
-  const bytes = bubble ? fileBytes(bubble.dataset.bytes) : 0;   // ★ S20 Q (#1376): the size the card was built with
-  if (metaEl && opts.meta) metaEl.textContent = opts.meta;
-  else if (metaEl && metaEl.hasAttribute('data-pct')) metaEl.textContent = fileSizeLine('progress', bytes, p, '', opts.strings || getStrings());   // ★ #1021: the live percentage (#1024: rounded like creation) · S20 Q: "1.1 / 2.4 MB" when the size is known
+  const card = rowEl.querySelector('.c-fbubble');
+  const look = card && fileCtl.get(card);
+  if (!look) return;
+  const strings = opts.strings || look.strings;
   const finalState = opts.state || (p >= 100 ? 'complete' : null);
+  const flip = !!finalState && card.dataset.state !== finalState;
   // #334: the cancel affordance lives only in the PRE-accept window — the first
   // packet tick or any final state removes it (post-accept retraction is BE).
   if (p > 0 || finalState) {
     const cancelBtn = rowEl.querySelector('.c-fbubble__cancel');
     if (cancelBtn) cancelBtn.remove();
+    look.waits = false;
   }
-  if (bubble && finalState && bubble.dataset.state !== finalState) {
-    const strings = opts.strings || getStrings();
-    bubble.dataset.state = finalState;
-    bubble.disabled = false;
-    delete bubble.dataset.acted; // re-arm after an accept latch (audit r2)
-    if (track) track.remove();
-    const hint = bubble.querySelector('.c-fbubble__hint');
-    if (hint) hint.remove(); // keep-open hint is progress-only
-    // refresh name + glyph for the new state (audit r2: stale "Downloading" aria)
-    const nm = bubble.querySelector('.c-fbubble__name');
-    bubble.dataset.ariaBase = fileAria(finalState, nm ? nm.textContent : '', strings, undefined, bytes);
-    bubble.setAttribute('aria-label', fileNameAria(bubble));   // ★ #1035: keep the tick's state in the name — ★ #1166 r5 NIT-1: the one rule
-    // ★ #1021: the tile keeps its extension; only the corner badge follows the state
-    const ic = bubble.querySelector('.c-fbubble__icon');
-    if (ic) {
-      const oldBadge = ic.querySelector('.c-fbubble__badge');
-      if (oldBadge) oldBadge.remove();
-      const nb = fileBadge(finalState);
-      if (nb) ic.append(nb);
-    }
-    if (metaEl && (metaEl.hasAttribute('data-pct') || metaEl.hasAttribute('data-cta') || metaEl.hasAttribute('data-auto'))) { metaEl.removeAttribute('data-pct'); metaEl.removeAttribute('data-cta'); if (!opts.meta) metaEl.textContent = fileSizeLine(finalState, bytes, p, nm ? nm.textContent : '', strings); }   // ★ #1024: a final flip also drops the offer's call to action · S20 Q (#1402): complete → "PDF · 2.4 MB" (unknown size → '')
-    /* ★ S20 J3: no "Open file" link on any state (the whole bubble opens the file) */
-    if (finalState === 'failed' && metaEl && !opts.meta) {
-      metaEl.textContent = strings.transferFailed || 'Transfer failed · Tap to retry';
-    }
-  }
+  Object.assign(look, { pct: p, state: finalState || look.state, strings });
+  paintFileLead(card, look);
+  const line = card.querySelector('.c-fbubble__meta');
+  if (opts.meta && look.state !== 'failed') line.textContent = opts.meta; else fillFileLine(line, look);
+  if (!flip) return;
+  card.dataset.state = finalState;
+  card.disabled = finalState === 'progress';
+  delete card.dataset.acted; // re-arm after an accept latch (audit r2)
+  card.dataset.ariaBase = fileAria(finalState, look.name, strings, look.sent ? 'sent' : 'received', look.bytes);
+  card.setAttribute('aria-label', fileNameAria(card));   // ★ #1035: keep the tick's state in the name — ★ #1166 r5 NIT-1: the one rule
 }
 
 /** "Unread messages" marker: a centred pill like the date pill, on every platform (★ fixb2 item 1, #1629 / #1639; was a full-width strip, Damir 2026-07-03; frontend-only). */
@@ -10749,9 +10612,9 @@ function setScrollLatestCount(el, count, strings = getStrings()) {
  * Actions ↔ bridge reality (§5b table): react/tip/delete via
  * ixian:contextAction:*; copy is JS-side; REPLY/EDIT render ONLY behind
  * capabilities — ★ #1198 / #1199 (S6): C# declares them (setCaps reply / edit);
- * report = bots only. The reply GESTURES (swipe, desktop hover button, double-
- * click) live at the end of this file: a swipe is a MOVED press, so it shares
- * the press record below and never opens the long-press menu.
+ * report = bots only. The reply GESTURES (swipe, double-click) and the desktop
+ * button with the three dots live at the end of this file: a swipe is a MOVED
+ * press, so it shares the press record below and never opens the long-press menu.
  *
  * attachMessageMenu(row, opts) — long-press ~500ms (cancel >10px move =
  *   scroll intent, §5b) + desktop right-click. Keyboard path (Shift+F10 on a
@@ -11102,11 +10965,10 @@ function attachMessageMenu(row, opts = {}) {
   });
 }
 
-/* ═══ ★★ #1198 (S6) — THE REPLY GESTURES: the phone swipe, the desktop hover button, the desktop double-click ═══
- * Three ways to START a reply besides the menu's "Reply" item; every one of them calls the shell's ONE start
+/* ═══ ★★ #1198 (S6) — THE REPLY GESTURES: the phone swipe, the desktop double-click ═══
+ * Two ways to START a reply besides the menu's "Reply" item; every one of them calls the shell's ONE start
  * (onReply), so the strip, the @-mention and the focus are the same whichever way the user came in. The menu stays
- * the non-gesture equivalent for every one of them (and the hover button is the non-gesture equivalent of the
- * double-click on desktop), so no gesture is the ONLY way in.
+ * the non-gesture equivalent for both (on the computer the three dots beside a message open it), so no gesture is the ONLY way in.
  *
  * ★ THE SWIPE IS A MOVED PRESS. It needs no new rule against the long-press menu: the 500 ms timer above is cancelled
  * by the > MOVE_CANCEL_PX move on the pressed node, and the document press record (#1174) marks the same press
@@ -11208,7 +11070,7 @@ function replySwipePaint(row, dx, follow) {
   if (!row.querySelector(':scope > .c-reply-swipe')) {
     const glyph = document.createElement('span');
     glyph.className = 'c-reply-swipe';
-    glyph.setAttribute('aria-hidden', 'true');   // decorative: the menu and the hover button carry the name
+    glyph.setAttribute('aria-hidden', 'true');   // decorative: the menu carries the name
     glyph.append(icon('arrow-back-up', { size: 20 }));
     row.append(glyph);
   }
@@ -11261,30 +11123,38 @@ function attachReplySwipe(row, { key, onReply } = {}) {
   });
 }
 
-/* ★ #1198 — the DESKTOP hover reply button: a real <button> named "Reply", beside the bubble, shown on row hover
- * (pointer: fine), on the #1184-style data-hover carry (the shell re-marks a row REPLACED under the mouse) and on
- * keyboard focus (focus-within). Placed by the shell (placeReplyButton):
- * the row kinds lay their bubble out differently (a text bubble, a tile in a wider anchor, a card), so the button is
- * positioned from the BUBBLE's own box, never from the row's flex order. */
-/* ★ #1198 r1 (B-7): NOT a Tab stop per row — tabindex -1 (a log of 200 rows must not cost 200 Tabs); the shell makes the
-   button of the row that HAS focus-within tabbable (roving), and the menu's Reply is the keyboard route everywhere else.
-   `label` names the message ("Reply to Bob") — the shell's sender rule, never an address. */
-function createReplyHoverButton({ onReply, label = '', strings = getStrings() } = {}) {
+/* The button with the three dots beside a message on the computer (ruling 3107; it was a Reply arrow, #1198): the way to the
+ * message menu without a right click. A real <button>, shown on row hover (pointer: fine), on the #1184-style data-hover
+ * carry (the shell re-marks a row REPLACED under the mouse) and on keyboard focus. It opens the row's OWN menu: it sends the
+ * row the right click that attachMessageMenu listens to, at the button, so there is one menu and one set of rules (the
+ * chats list does the same, chats-shell.js wrapChatRowActions). Focus was on the button, so the menu gives it back on Escape.
+ * NOT a Tab stop per row (a log of 200 rows must not cost 200 Tabs): the shell makes the current row's one tabbable. */
+function createMoreButton({ row, strings = getStrings() } = {}) {
   const b = document.createElement('button');
   b.type = 'button';
-  b.className = 'c-bubble-row__reply';
+  b.className = 'c-bubble-row__more';
   b.tabIndex = -1;
-  const name = label || strings.reply || 'Reply';
+  const name = strings.moreOptions || 'More options';
   b.setAttribute('aria-label', name);
+  b.setAttribute('aria-haspopup', 'dialog');
   b.title = name;
-  b.append(icon('arrow-back-up', { size: 18 }));
-  b.addEventListener('click', (e) => { e.stopPropagation(); if (typeof onReply === 'function') onReply(); });
+  b.append(icon('dots', { size: 18 }));
+  b.addEventListener('click', (e) => {
+    e.stopPropagation();
+    b.focus({ preventScroll: true });   // WebKit gives a clicked button no focus
+    const r = b.getBoundingClientRect(), at = { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
+    const t = messageMenuTarget(row);
+    /* a real right click is pointerdown (button 2), then contextmenu; the pointerdown ends an older press of this row */
+    const P = typeof PointerEvent === 'function' ? PointerEvent : MouseEvent;
+    t.dispatchEvent(new P('pointerdown', { ...at, button: 2, buttons: 2, pointerType: 'mouse' }));
+    t.dispatchEvent(new MouseEvent('contextmenu', at));
+  });
   return b;
 }
 /* the button sits beside the BUBBLE (messageMenuTarget — the one resolver): after it for a received row, before it
-   for a sent one; vertically centred on it. Geometry only — two custom properties on the row. */
-function placeReplyButton(row) {
-  const b = row && row.querySelector(':scope > .c-bubble-row__reply');
+   for a sent one (and before the Retry circle of a failed one); vertically centred on it. Geometry only — two custom properties on the row. */
+function placeMoreButton(row) {
+  const b = row && row.querySelector(':scope > .c-bubble-row__more');
   const t = messageMenuTarget(row);
   if (!b || !t || t === row) return;
   const rr = row.getBoundingClientRect();
@@ -11292,10 +11162,11 @@ function placeReplyButton(row) {
   const size = b.offsetWidth || 32;
   const gap = 4;
   const sent = row.dataset.direction === 'sent';
-  const x = sent ? (tr.left - rr.left - size - gap) : (tr.right - rr.left + gap);
+  const retry = sent && row.querySelector('.c-bubble-retry');
+  const x = sent ? ((retry || t).getBoundingClientRect().left - rr.left - size - gap) : (tr.right - rr.left + gap);
   const y = tr.top - rr.top + Math.max(0, (tr.height - size) / 2);
-  row.style.setProperty('--reply-btn-x', Math.round(x) + 'px');   // sanctioned runtime geometry (measured)
-  row.style.setProperty('--reply-btn-y', Math.round(y) + 'px');
+  row.style.setProperty('--more-btn-x', Math.round(x) + 'px');   // sanctioned runtime geometry (measured)
+  row.style.setProperty('--more-btn-y', Math.round(y) + 'px');
 }
 
 /* ★ #1198 — the DESKTOP double-click: on the bubble's TEXT area (a text bubble, minus its links / buttons / mentions'
@@ -11357,6 +11228,7 @@ function attachReplyDoubleClick(row, { onReply } = {}) {
  * retries). Tap on loaded → onOpen (shell viewer). Inline aspect-ratio from
  * sender dims = sanctioned runtime geometry (like #29 morphWidth).
  */
+
 
 
 
@@ -11441,9 +11313,9 @@ function bindTileImg(im, load, error) {
   im.addEventListener('error', (e) => imgOwner.get(im).error(e));
 }
 
-function mediaAria(state, kind, alt, strings) {
+function mediaAria(state, kind, alt, site, strings) {
   const what = alt || (kind === 'gif' ? 'GIF' : (strings.image || 'Image'));
-  if (state === 'idle') return (strings.tapToLoad || 'Tap to load') + ', ' + what;
+  if (state === 'idle') return [loadCta(strings), what, site].filter(Boolean).join(', ');
   if (state === 'loading') return (strings.loading || 'Loading') + ', ' + what;
   if (state === 'failed') return (strings.retry || 'Retry') + ', ' + what;
   return (strings.open || 'Open') + ', ' + what;
@@ -11458,6 +11330,8 @@ function createMediaBubble({
   height = 0,
   alt = '',
   autoload = false,
+  site = '',               // where a remote picture comes from (the host's site, never the whole address): shown while it waits
+  note = '',               // a word under the round button while it waits (a file's size)
   timestamp = null,
   gutter = false,          // group chats: align with gutter-indented bubbles (C8)
   onOpen,
@@ -11548,21 +11422,39 @@ function createMediaBubble({
     el.append(badge);
   }
 
+  let siteEl = null;
+  if (site) {
+    siteEl = document.createElement('span');
+    siteEl.className = 'c-mbubble__site';
+    siteEl.setAttribute('aria-hidden', 'true');   // the button's name says it
+    siteEl.textContent = loadCta(strings) + ' · ' + site;
+    el.append(siteEl);
+  }
+
   const setState = (s) => {
     el.dataset.state = s;
-    el.setAttribute('aria-label', typeof ariaFor === 'function' ? ariaFor(s, el) : mediaAria(s, kind, alt, strings));
+    if (siteEl) siteEl.hidden = s !== 'idle';
+    el.setAttribute('aria-label', typeof ariaFor === 'function' ? ariaFor(s, el) : mediaAria(s, kind, alt, site, strings));
     overlay.textContent = '';
     /* ★ photo1b PO-4 (`photoTileLite`): a tile that passes `lite` is an image-FILE tile (createImageFileBubble), whose CSS hides
-       the whole overlay (`.c-mbubble[data-file] .c-mbubble__overlay { display: none }` — "the face says what a tap does"). Its
+       the whole overlay unless it is an offer (media-bubble.css — "the face says what a tap does"). Its
        download / retry icon (an `icon()` innerHTML parse) and its spinner span were built for nothing: the overlay stays an
        EMPTY span and the three states keep their data-state and aria-label. Old path (lite false): built as before. */
     if (lite) return;
-    if (s === 'idle') overlay.append(icon(kind === 'gif' ? 'player-play' : 'download', { size: 22 }));
-    else if (s === 'loading') {
+    if (s === 'loaded') return;
+    const round = createRound({ tone: 'scrim', glyph: s === 'loading' ? '' : s === 'failed' ? 'rotate-clockwise-2' : kind === 'gif' ? 'player-play' : 'download' });
+    if (s === 'loading') {
       const sp = document.createElement('span');
       sp.className = 'c-mbubble__spinner';
-      overlay.append(sp);
-    } else if (s === 'failed') overlay.append(icon('rotate-clockwise-2', { size: 22 }));
+      round.append(sp);
+    }
+    overlay.append(round);
+    if (s === 'idle' && note) {
+      const n = document.createElement('span');
+      n.className = 'c-mbubble__note u-tabular';
+      n.textContent = note;
+      overlay.append(n);
+    }
   };
 
   let currentSrc = src; // may be swapped by setMediaSrc (file-transfer path)
@@ -11885,23 +11777,17 @@ function addPhotoGridCell(groupRow, cellRow, { isLast = false } = {}) {
  * with a small JPEG (≤ 8 KB, ~96 px, no metadata); the receiver's C# re-encodes it through the bounded decoder and pushes
  * it (setOfferPreview) only while "Load pictures and GIFs" is on; the shell checks the same switch again. On a photo-file
  * tile that is NOT on this device yet (offer · downloading · failed) it paints under the face: today's 12 px blur
- * (.c-mbubble__preview, the one reviewed preview sink — Gate row O-13), and on an OFFER a centre ↓ disc with the size
- * (data-pv; the file face hides). Downloading / failed keep their face on a scrim over it. The picture, once on this
- * device, covers it (setImageFileThumb). Only a `data:image/` URI is admitted (safeImageSrc, no remote); anything else
- * removes it (the face comes back).
- * setTilePreview(row, uri, sizeText) → true when the tile now shows a preview. */
-function setTilePreview(row, uri, sizeText = '') {
+ * (.c-mbubble__preview, the one reviewed preview sink — Gate row O-13). With no preview the tile keeps its calm ground
+ * (data-pv, set by createImageFileBubble); the round button and the size are the tile's own overlay either way.
+ * Downloading / failed keep their face on a scrim over it. The picture, once on this device, covers it
+ * (setImageFileThumb). Only a `data:image/` URI is admitted (safeImageSrc, no remote); anything else removes it.
+ * setTilePreview(row, uri) → true when the tile now shows a preview. */
+function setTilePreview(row, uri) {
   const tile = row && row.querySelector('.c-mbubble[data-file]');
   if (!tile) return false;
   const src = safeImageSrc(uri, { allowRemote: false });
   let pv = tile.querySelector(':scope > .c-mbubble__preview');
-  let mark = tile.querySelector(':scope > .c-mbubble__pvmark');
-  if (!src) {
-    if (pv) pv.remove();
-    if (mark) mark.remove();
-    delete tile.dataset.pv;
-    return false;
-  }
+  if (!src) { if (pv) pv.remove(); return false; }
   if (!pv) {
     pv = document.createElement('img');
     pv.className = 'c-mbubble__preview';
@@ -11910,22 +11796,6 @@ function setTilePreview(row, uri, sizeText = '') {
     tile.prepend(pv);
   }
   if (pv.getAttribute('src') !== src) pv.src = src;
-  if (!mark) {
-    mark = document.createElement('span');
-    mark.className = 'c-mbubble__pvmark';
-    mark.setAttribute('aria-hidden', 'true');
-    const disc = document.createElement('span');
-    disc.className = 'c-mbubble__pvdisc';
-    disc.append(icon('download', { size: 22 }));
-    const size = document.createElement('span');
-    size.className = 'c-mbubble__pvsize u-tabular';
-    mark.append(disc, size);
-    tile.append(mark);
-  }
-  const size = mark.querySelector('.c-mbubble__pvsize');
-  size.textContent = String(sizeText || '');
-  size.hidden = !sizeText;
-  tile.dataset.pv = '';
   return true;
 }
 
@@ -38843,5 +38713,5 @@ function mountEncPassPage({ host, bridge, strings } = {}) {
   return { el, bridge: br };
 }
 
-  window.Spixi = { p1Log: p1Log, p1Install: p1Install, p1Shown: p1Shown, p1Sent: p1Sent, getStrings: getStrings, setStrings: setStrings, applyPushedTheme: applyPushedTheme, sanitizeAmount: sanitizeAmount, toUnits: toUnits, canonicalAmount: canonicalAmount, localeSeps: localeSeps, groupAmountDisplay: groupAmountDisplay, ungroupAmountInput: ungroupAmountInput, amountEditToCanonical: amountEditToCanonical, attachAmountPreEdit: attachAmountPreEdit, amountInputToCanonical: amountInputToCanonical, amountCaretAfterFormat: amountCaretAfterFormat, formatIxiAmount: formatIxiAmount, formatFiatAmount: formatFiatAmount, fiatLine: fiatLine, zeroAmount: zeroAmount, foreignAmount: foreignAmount, attachAmountKeyboardDismiss: attachAmountKeyboardDismiss, padApply: padApply, padPaste: padPaste, createAmountDisplay: createAmountDisplay, setAmountDisplay: setAmountDisplay, createAmountPad: createAmountPad, discGrad: discGrad, DISC_SEQUENCE: DISC_SEQUENCE, spreadDiscs: spreadDiscs, setFlagBase: setFlagBase, flagEmoji: flagEmoji, flagGlyphAvailable: flagGlyphAvailable, setFlagGlyphAvailable: setFlagGlyphAvailable, FLAG_FONT_FAMILY: FLAG_FONT_FAMILY, FLAG_FONT_SCRIPT: FLAG_FONT_SCRIPT, FLAG_FONT_GLOBAL: FLAG_FONT_GLOBAL, FLAG_FONT_RANGE: FLAG_FONT_RANGE, installFlagFont: installFlagFont, installFlagFontLater: installFlagFontLater, HIDDEN_PROBE_MS: HIDDEN_PROBE_MS, isFlagFontInstalled: isFlagFontInstalled, createFlag: createFlag, LANGUAGES: LANGUAGES, FLAG_CODES: FLAG_CODES, docLocale: docLocale, timeOpts: timeOpts, dayBucketLabel: dayBucketLabel, formatChatTimestamp: formatChatTimestamp, formatTxTimestamp: formatTxTimestamp, startTimestampTicker: startTimestampTicker, formatLastSeen: formatLastSeen, formatFileSize: formatFileSize, formatFileSizeOf: formatFileSizeOf, V1_RELEASE_DEFAULTS: V1_RELEASE_DEFAULTS, v1Flag: v1Flag, createAgentMark: createAgentMark, IDENTITY_HUES: IDENTITY_HUES, identityIndex: identityIndex, hashHue: hashHue, truncateAddressMiddle: truncateAddressMiddle, ADDRESS_MIN_CHARS: ADDRESS_MIN_CHARS, isAddressShaped: isAddressShaped, isPseudoAddressNick: isPseudoAddressNick, groupEmojiOf: groupEmojiOf, safeImageSrc: safeImageSrc, setAvatarBadge: setAvatarBadge, createAvatar: createAvatar, PRESSABLE_ROW: PRESSABLE_ROW, PRESSABLE_CONTROL: PRESSABLE_CONTROL, clearPressFeedback: clearPressFeedback, attachPressFeedback: attachPressFeedback, formatCount: formatCount, createStatusIcon: createStatusIcon, createIndicator: createIndicator, createIndicators: createIndicators, capGraphemes: capGraphemes, createExcerpt: createExcerpt, createChatItem: createChatItem, refreshTimestamps: refreshTimestamps, trackRowHover: trackRowHover, clearRowHover: clearRowHover, snapRowHover: snapRowHover, carryRowHover: carryRowHover, restoreRowFocus: restoreRowFocus, createButton: createButton, setLoading: setLoading, setSuccess: setSuccess, S17_ART: S17_ART, momentAiEntry: momentAiEntry, IL_HOLD_BACKSTOP_MS: IL_HOLD_BACKSTOP_MS, watchEntrance: watchEntrance, illoWelcome1: illoWelcome1, illoWelcome2: illoWelcome2, illoWelcome3: illoWelcome3, illoWelcome4: illoWelcome4, illoRestore: illoRestore, illoChatsEmpty: illoChatsEmpty, illoContactsEmpty: illoContactsEmpty, illoAddContact: illoAddContact, illoAppsEmpty: illoAppsEmpty, illoExplore: illoExplore, illoBackup: illoBackup, illoRating: illoRating, illoBackupSheet: illoBackupSheet, illoSendIxi: illoSendIxi, illoPriv: illoPriv, illoWelcomeLayer: illoWelcomeLayer, WALLET_EMPTY_ART: WALLET_EMPTY_ART, illoWalletEmptyA: illoWalletEmptyA, illoWalletEmptyB: illoWalletEmptyB, illoWalletEmpty: illoWalletEmpty, WN_SCENE_IDS: WN_SCENE_IDS, illoWhatsNew: illoWhatsNew, illoAboutGlass: illoAboutGlass, illoContribHeart: illoContribHeart, MOMENT_ART_KINDS: MOMENT_ART_KINDS, illoMoment: illoMoment, illustrationFor: illustrationFor, createEmptyState: createEmptyState, setEmptyStateCopy: setEmptyStateCopy, createTopbar: createTopbar, setTopbarSub: setTopbarSub, seasonFor: seasonFor, applySeason: applySeason, SEASON_CHECK_MS: SEASON_CHECK_MS, SEASON_REARM_MS: SEASON_REARM_MS, SEASON_SCROLL_IDLE_MS: SEASON_SCROLL_IDLE_MS, attachSeasonal: attachSeasonal, PHONE_SHORT_SIDE_MAX: PHONE_SHORT_SIDE_MAX, LANDSCAPE_FLAG: LANDSCAPE_FLAG, isPhoneLandscape: isPhoneLandscape, attachPhoneLandscape: attachPhoneLandscape, createBottomNav: createBottomNav, setNavActive: setNavActive, setNavBadge: setNavBadge, attachLandscapeRail: attachLandscapeRail, createChip: createChip, setChipSelected: setChipSelected, createSearchField: createSearchField, setSearchValue: setSearchValue, getSearchValue: getSearchValue, resetSearchField: resetSearchField, resetSearchFields: resetSearchFields, clearHighlights: clearHighlights, setHighlights: setHighlights, createBadge: createBadge, createTxItem: createTxItem, overlayId: overlayId, setOverlayOpts: setOverlayOpts, isEditableEl: isEditableEl, openOverlay: openOverlay, isOverlayOpen: isOverlayOpen, topOverlayEl: topOverlayEl, dismissOverlay: dismissOverlay, dismissTopOverlay: dismissTopOverlay, createSheet: createSheet, openSheet: openSheet, closeSheet: closeSheet, createModal: createModal, openModal: openModal, closeModal: closeModal, isDesktopPresentation: isDesktopPresentation, clearScrimFor: clearScrimFor, attachContextMenuAnchors: attachContextMenuAnchors, anchorSheetToRow: anchorSheetToRow, anchorSheetAbove: anchorSheetAbove, createWarningBanner: createWarningBanner, setWarning: setWarning, HINT_SETUP_GRACE_MS: HINT_SETUP_GRACE_MS, HINT_GAP_MS: HINT_GAP_MS, HINT_TIPS: HINT_TIPS, HINT_IDS: HINT_IDS, hintCopy: hintCopy, parseHintsState: parseHintsState, pickHint: pickHint, updateVersionOf: updateVersionOf, createGlassCard: createGlassCard, GLASS_HOLD_MS: GLASS_HOLD_MS, createUpdateCard: createUpdateCard, createHintCard: createHintCard, showToast: showToast, formatCallDuration: formatCallDuration, callStateLine: callStateLine, callToggle: callToggle, showCallBar: showCallBar, hideCallBar: hideCallBar, LINKIFY_MAX: LINKIFY_MAX, urlSpans: urlSpans, parseFormat: parseFormat, formatSpans: formatSpans, stripFormat: stripFormat, renderFormat: renderFormat, setReplyQuoteTile: setReplyQuoteTile, createMessageBubble: createMessageBubble, setMessageStatus: setMessageStatus, replayStatusChange: replayStatusChange, removeMessage: removeMessage, createDateSeparator: createDateSeparator, VOICE_BARS: VOICE_BARS, fillVoiceSlots: fillVoiceSlots, voiceQuoteText: voiceQuoteText, formatVoiceClock: formatVoiceClock, formatVoiceDuration: formatVoiceDuration, setVoiceBubble: setVoiceBubble, applyFormat: applyFormat, mountFormatBar: mountFormatBar, createComposer: createComposer, clearComposer: clearComposer, cancelComposerContext: cancelComposerContext, composerMotion: composerMotion, emitComposerShift: emitComposerShift, bandY: bandY, canSlide: canSlide, slideBand: slideBand, stopBand: stopBand, setComposerContext: setComposerContext, getComposerContext: getComposerContext, setComposerMedia: setComposerMedia, setComposerVoice: setComposerVoice, getComposerRecording: getComposerRecording, releaseComposerRecording: releaseComposerRecording, setComposerRecLevel: setComposerRecLevel, setComposerRecording: setComposerRecording, setComposerCost: setComposerCost, cleanName: cleanName, createPaymentBubble: createPaymentBubble, setPaymentStatus: setPaymentStatus, createAppBubble: createAppBubble, createCallBubble: createCallBubble, fillFileName: fillFileName, fileKind: fileKind, createFileTile: createFileTile, createFileBubble: createFileBubble, createFileGoneBubble: createFileGoneBubble, isPhotoFileName: isPhotoFileName, resetPhotoQuiet: resetPhotoQuiet, tileShowsPicture: tileShowsPicture, jpegSize: jpegSize, fileNameAria: fileNameAria, createImageFileBubble: createImageFileBubble, setImageFileThumb: setImageFileThumb, setFileProgress: setFileProgress, createUnreadDivider: createUnreadDivider, addReactions: addReactions, openReactionsSheet: openReactionsSheet, createTypingIndicator: createTypingIndicator, createScrollToLatest: createScrollToLatest, setScrollLatestCount: setScrollLatestCount, QUICK_REACTIONS: QUICK_REACTIONS, messageMenuTarget: messageMenuTarget, attachTouchPressGuard: attachTouchPressGuard, openMessageMenu: openMessageMenu, attachMessageMenu: attachMessageMenu, REPLY_SWIPE_EDGE_PX: REPLY_SWIPE_EDGE_PX, REPLY_SWIPE_TRIGGER_PX: REPLY_SWIPE_TRIGGER_PX, REPLY_SWIPE_MAX_PX: REPLY_SWIPE_MAX_PX, REPLY_SWIPE_SETTLE_MS: REPLY_SWIPE_SETTLE_MS, attachReplySwipe: attachReplySwipe, createReplyHoverButton: createReplyHoverButton, placeReplyButton: placeReplyButton, attachReplyDoubleClick: attachReplyDoubleClick, MEDIA_URL_RE: MEDIA_URL_RE, isMediaUrl: isMediaUrl, MEDIA_KEEP_MAX: MEDIA_KEEP_MAX, setMediaKeep: setMediaKeep, mediaKeepSize: mediaKeepSize, createMediaBubble: createMediaBubble, setMediaSrc: setMediaSrc, setTileHead: setTileHead, MOSAIC_MAX: MOSAIC_MAX, mosaicRows: mosaicRows, mosaicGeometry: mosaicGeometry, createPhotoGridBubble: createPhotoGridBubble, addPhotoGridCell: addPhotoGridCell, setTilePreview: setTilePreview, createSystemNotice: createSystemNotice, AGENT_TEXT_MAX: AGENT_TEXT_MAX, parseAgentText: parseAgentText, renderAgentText: renderAgentText, growAgentText: growAgentText, createAgentChat: createAgentChat, attachLazyHistory: attachLazyHistory, attachTilesFor: attachTilesFor, hasAttachTiles: hasAttachTiles, openAttachSheet: openAttachSheet, openAttachTray: openAttachTray, revealAttachTray: revealAttachTray, closeAttachTray: closeAttachTray, isAttachTrayOpen: isAttachTrayOpen, attachEdgeBack: attachEdgeBack, settleSubscreenSlide: settleSubscreenSlide, slideSubscreenIn: slideSubscreenIn, slideSubscreenOut: slideSubscreenOut, isSubscreenSliding: isSubscreenSliding, openChannelSheet: openChannelSheet, openMemberSheet: openMemberSheet, VIEWER_URI_RE: VIEWER_URI_RE, VIEWER_WAIT_MS: VIEWER_WAIT_MS, findOpenViewer: findOpenViewer, openMediaViewer: openMediaViewer, MEDIA_CAPTION_MAX: MEDIA_CAPTION_MAX, MEDIA_STRIP_MAX: MEDIA_STRIP_MAX, openMediaStrip: openMediaStrip, createCallBackdrop: createCallBackdrop, createE2eChip: createE2eChip, showCallScreen: showCallScreen, hideCallScreen: hideCallScreen, showIncomingCall: showIncomingCall, updateIncomingCall: updateIncomingCall, hideIncomingCall: hideIncomingCall, DECLINE_MESSAGE_MAX: DECLINE_MESSAGE_MAX, declinePresets: declinePresets, createContactRequest: createContactRequest, setRequestAccepting: setRequestAccepting, repaintRowGhost: repaintRowGhost, liftedRowAddress: liftedRowAddress, openChatRowMenu: openChatRowMenu, openRemoveContactSheet: openRemoveContactSheet, setRemoveSheetGroups: setRemoveSheetGroups, setRemoveSheetResult: setRemoveSheetResult, openDeleteFlow: openDeleteFlow, openRevokeRequestFlow: openRevokeRequestFlow, clearChatRowMenuTimers: clearChatRowMenuTimers, attachChatRowMenu: attachChatRowMenu, closeChatRowSwipe: closeChatRowSwipe, wrapChatRowSwipe: wrapChatRowSwipe, chatMatchesFilter: chatMatchesFilter, chatMatchesQuery: chatMatchesQuery, orderedRequests: orderedRequests, orderedChats: orderedChats, orderedTimeline: orderedTimeline, chatsRenderPlan: chatsRenderPlan, chatsUnreadTotal: chatsUnreadTotal, renderChatsList: renderChatsList, patchChatRows: patchChatRows, applyChatRowAction: applyChatRowAction, acceptContactRequest: acceptContactRequest, completeHandshake: completeHandshake, failHandshake: failHandshake, createChatsList: createChatsList, setChatsFilter: setChatsFilter, setChatsQuery: setChatsQuery, setChatsHeaderCounts: setChatsHeaderCounts, createChatsHeader: createChatsHeader, attachChatsCollapse: attachChatsCollapse, createAppIcon: createAppIcon, createAppItem: createAppItem, openAppMenu: openAppMenu, appMatchesQuery: appMatchesQuery, orderedApps: orderedApps, recordRecent: recordRecent, orderedRecents: orderedRecents, renderAppsList: renderAppsList, applyAppAction: applyAppAction, createAppsList: createAppsList, setAppsLayout: setAppsLayout, setAppsQuery: setAppsQuery, renderAppsRecents: renderAppsRecents, createAppsRecents: createAppsRecents, createAppsHeader: createAppsHeader, setAppsHeaderEmpty: setAppsHeaderEmpty, createAppsAdd: createAppsAdd, setAddUrl: setAddUrl, setAddDiscoverFeed: setAddDiscoverFeed, setAddError: setAddError, createAppDetails: createAppDetails, showAppInstalling: showAppInstalling, showAppInstalled: showAppInstalled, showAppInstallFailed: showAppInstallFailed, showAppRemoved: showAppRemoved, createAppsDiscover: createAppsDiscover, setDiscoverFeed: setDiscoverFeed, APPS_FEED_URL: APPS_FEED_URL, feedEntryToApp: feedEntryToApp, parseAppsFeed: parseAppsFeed, createWalletHero: createWalletHero, setWalletBalance: setWalletBalance, setBalanceHidden: setBalanceHidden, setWalletHeroCompact: setWalletHeroCompact, execCopyText: execCopyText, copyText: copyText, createScanRing: createScanRing, setScanRing: setScanRing, createScanProgress: createScanProgress, ETA_WINDOW_MS: ETA_WINDOW_MS, formatScanEta: formatScanEta, scanProgressState: scanProgressState, setScanProgress: setScanProgress, txMatchesFilter: txMatchesFilter, txMatchesQuery: txMatchesQuery, orderedTxs: orderedTxs, walletLedgerEmpty: walletLedgerEmpty, txDayLabel: txDayLabel, renderWalletTxList: renderWalletTxList, createWalletTxList: createWalletTxList, setWalletFilter: setWalletFilter, setWalletQuery: setWalletQuery, flashWalletTx: flashWalletTx, createWalletFilters: createWalletFilters, createWalletTools: createWalletTools, attachWalletScroll: attachWalletScroll, openTxSheet: openTxSheet, openMissingTxSheet: openMissingTxSheet, contactDisplayName: contactDisplayName, contactSubLine: contactSubLine, createContactRow: createContactRow, setContactRowChecked: setContactRowChecked, createGlyphRow: createGlyphRow, createWalletSend: createWalletSend, openPaymentReview: openPaymentReview, setSendAddress: setSendAddress, setSendRecipient: setSendRecipient, setSendQuote: setSendQuote, setSendError: setSendError, createQrSvg: createQrSvg, setQrValue: setQrValue, createWalletReceive: createWalletReceive, openAddressSheet: openAddressSheet, closeAddressSheet: closeAddressSheet, setRequestAmount: setRequestAmount, openTipSheet: openTipSheet, openRequestSheet: openRequestSheet, getChatCopyBuffer: getChatCopyBuffer, enterChatSelect: enterChatSelect, attachSplitPaste: attachSplitPaste, DL_GLYPH: DL_GLYPH, createKindTile: createKindTile, SHARED_KINDS: SHARED_KINDS, SHARED_PREVIEW: SHARED_PREVIEW, SHARED_INLINE_MAX: SHARED_INLINE_MAX, SHARED_LONG_PRESS_MS: SHARED_LONG_PRESS_MS, parseSharedItems: parseSharedItems, sharedLinkHost: sharedLinkHost, sharedByKind: sharedByKind, createSharedSection: createSharedSection, openSharedItemMenu: openSharedItemMenu, createSharedList: createSharedList, createChatInfo: createChatInfo, setChatInfoPresence: setChatInfoPresence, setChatInfoAgent: setChatInfoAgent, createContactsPicker: createContactsPicker, setPickerMode: setPickerMode, getPickerSelection: getPickerSelection, setPickerSelection: setPickerSelection, setPickerContacts: setPickerContacts, createAddContact: createAddContact, setAddContactAddress: setAddContactAddress, setAddContactKnown: setAddContactKnown, createGroupSetup: createGroupSetup, createPendingContact: createPendingContact, setGroupAvatar: setGroupAvatar, createAddContactSheet: createAddContactSheet, mountContacts: mountContacts, createScanView: createScanView, startScanRequest: startScanRequest, setScanState: setScanState, deliverScanResult: deliverScanResult, ENC_DELIM: ENC_DELIM, ENC_MIN: ENC_MIN, passwordField: passwordField, createLockScreen: createLockScreen, setLockMode: setLockMode, createEncPassScreen: createEncPassScreen, THEME_OPTIONS: THEME_OPTIONS, backupStatusParts: backupStatusParts, ENGLISH_LANG: ENGLISH_LANG, languageNote: languageNote, settingsOptionSheet: settingsOptionSheet, attachScrollIndicator: attachScrollIndicator, radioArrows: radioArrows, createThemePicker: createThemePicker, settingsThemeSheet: settingsThemeSheet, createSettingsHub: createSettingsHub, setSettingsSaveVisible: setSettingsSaveVisible, setBackupStatus: setBackupStatus, settingsConfirm: settingsConfirm, createSettingsIgnored: createSettingsIgnored, createSettingsDanger: createSettingsDanger, createSettingsBackup: createSettingsBackup, setBackupScreenStatus: setBackupScreenStatus, PATTERN_STYLES: PATTERN_STYLES, CHAT_GROUNDS: CHAT_GROUNDS, patternLevelVar: patternLevelVar, PATTERN_SWATCH_BOOST: PATTERN_SWATCH_BOOST, readPatternLevel: readPatternLevel, SECURITY_TIERS: SECURITY_TIERS, BUBBLE_COLOURS: BUBBLE_COLOURS, BUBBLE_CORNERS: BUBBLE_CORNERS, TEXT_SIZE_PX: TEXT_SIZE_PX, createChatAppearance: createChatAppearance, createPrivacy: createPrivacy, createNotificationsScreen: createNotificationsScreen, createSecurityLevel: createSecurityLevel, ASSET_CREDITS: ASSET_CREDITS, CONTRIBUTORS: CONTRIBUTORS, createSettingsDownloads: createSettingsDownloads, setDownloadsAvatars: setDownloadsAvatars, setDownloads: setDownloads, createSettingsDev: createSettingsDev, setDevLog: setDevLog, createSettingsContributors: createSettingsContributors, aboutVersionText: aboutVersionText, createSettingsAbout: createSettingsAbout, HOWTO_SEEN_KEY: HOWTO_SEEN_KEY, HOWTO_STEPS: HOWTO_STEPS, readHowToSeen: readHowToSeen, createSettingsHowTo: createSettingsHowTo, LEGAL_DOCS: LEGAL_DOCS, launchRingQuiet: launchRingQuiet, launchRingGeometry: launchRingGeometry, openLegalDoc: openLegalDoc, createLaunchShell: createLaunchShell, setLaunchView: setLaunchView, launchShellBack: launchShellBack, launchWelcomeFit: launchWelcomeFit, setLaunchVersion: setLaunchVersion, setLaunchTerms: setLaunchTerms, setLaunchAvatar: setLaunchAvatar, setLaunchFile: setLaunchFile, showBackupNudge: showBackupNudge, showRatingNudge: showRatingNudge, WHATS_NEW_SETS: WHATS_NEW_SETS, whatsNewSlides: whatsNewSlides, createWhatsNew: createWhatsNew, MOMENT_IDS: MOMENT_IDS, momentCopy: momentCopy, momentCaps: momentCaps, showMomentSheet: showMomentSheet, ASK_WAIT_MS: ASK_WAIT_MS, MO_SESSION_MS: MO_SESSION_MS, createMomentClient: createMomentClient, momentBeforeAction: momentBeforeAction, momentAfterResult: momentAfterResult, WORD_TIP_IDS: WORD_TIP_IDS, wordTipCopy: wordTipCopy, createWordTip: createWordTip, wordTipsDone: wordTipsDone, b64ToUtf8: b64ToUtf8, createNativeBridge: createNativeBridge, NATIVE_COPY_MAX: NATIVE_COPY_MAX, NATIVE_COPY_TIMEOUT_MS: NATIVE_COPY_TIMEOUT_MS, utf8ToB64Url: utf8ToB64Url, installExecuteUiCommand: installExecuteUiCommand, html5QrcodeCamera: html5QrcodeCamera, mountScanPage: mountScanPage, mountLockPage: mountLockPage, mountEncPassPage: mountEncPassPage };
+  window.Spixi = { p1Log: p1Log, p1Install: p1Install, p1Shown: p1Shown, p1Sent: p1Sent, getStrings: getStrings, setStrings: setStrings, applyPushedTheme: applyPushedTheme, sanitizeAmount: sanitizeAmount, toUnits: toUnits, canonicalAmount: canonicalAmount, localeSeps: localeSeps, groupAmountDisplay: groupAmountDisplay, ungroupAmountInput: ungroupAmountInput, amountEditToCanonical: amountEditToCanonical, attachAmountPreEdit: attachAmountPreEdit, amountInputToCanonical: amountInputToCanonical, amountCaretAfterFormat: amountCaretAfterFormat, formatIxiAmount: formatIxiAmount, formatFiatAmount: formatFiatAmount, fiatLine: fiatLine, zeroAmount: zeroAmount, foreignAmount: foreignAmount, attachAmountKeyboardDismiss: attachAmountKeyboardDismiss, padApply: padApply, padPaste: padPaste, createAmountDisplay: createAmountDisplay, setAmountDisplay: setAmountDisplay, createAmountPad: createAmountPad, discGrad: discGrad, DISC_SEQUENCE: DISC_SEQUENCE, spreadDiscs: spreadDiscs, setFlagBase: setFlagBase, flagEmoji: flagEmoji, flagGlyphAvailable: flagGlyphAvailable, setFlagGlyphAvailable: setFlagGlyphAvailable, FLAG_FONT_FAMILY: FLAG_FONT_FAMILY, FLAG_FONT_SCRIPT: FLAG_FONT_SCRIPT, FLAG_FONT_GLOBAL: FLAG_FONT_GLOBAL, FLAG_FONT_RANGE: FLAG_FONT_RANGE, installFlagFont: installFlagFont, installFlagFontLater: installFlagFontLater, HIDDEN_PROBE_MS: HIDDEN_PROBE_MS, isFlagFontInstalled: isFlagFontInstalled, createFlag: createFlag, LANGUAGES: LANGUAGES, FLAG_CODES: FLAG_CODES, docLocale: docLocale, timeOpts: timeOpts, dayBucketLabel: dayBucketLabel, formatChatTimestamp: formatChatTimestamp, formatTxTimestamp: formatTxTimestamp, startTimestampTicker: startTimestampTicker, formatLastSeen: formatLastSeen, formatFileSize: formatFileSize, V1_RELEASE_DEFAULTS: V1_RELEASE_DEFAULTS, v1Flag: v1Flag, createAgentMark: createAgentMark, IDENTITY_HUES: IDENTITY_HUES, identityIndex: identityIndex, hashHue: hashHue, truncateAddressMiddle: truncateAddressMiddle, ADDRESS_MIN_CHARS: ADDRESS_MIN_CHARS, isAddressShaped: isAddressShaped, isPseudoAddressNick: isPseudoAddressNick, groupEmojiOf: groupEmojiOf, safeImageSrc: safeImageSrc, setAvatarBadge: setAvatarBadge, markFace: markFace, createAvatar: createAvatar, PRESSABLE_ROW: PRESSABLE_ROW, PRESSABLE_CONTROL: PRESSABLE_CONTROL, clearPressFeedback: clearPressFeedback, attachPressFeedback: attachPressFeedback, formatCount: formatCount, createStatusIcon: createStatusIcon, createIndicator: createIndicator, createIndicators: createIndicators, capGraphemes: capGraphemes, createExcerpt: createExcerpt, createChatItem: createChatItem, refreshTimestamps: refreshTimestamps, trackRowHover: trackRowHover, clearRowHover: clearRowHover, snapRowHover: snapRowHover, carryRowHover: carryRowHover, restoreRowFocus: restoreRowFocus, createButton: createButton, setLoading: setLoading, setSuccess: setSuccess, S17_ART: S17_ART, momentAiEntry: momentAiEntry, IL_HOLD_BACKSTOP_MS: IL_HOLD_BACKSTOP_MS, watchEntrance: watchEntrance, illoWelcome1: illoWelcome1, illoWelcome2: illoWelcome2, illoWelcome3: illoWelcome3, illoWelcome4: illoWelcome4, illoRestore: illoRestore, illoChatsEmpty: illoChatsEmpty, illoContactsEmpty: illoContactsEmpty, illoAddContact: illoAddContact, illoAppsEmpty: illoAppsEmpty, illoExplore: illoExplore, illoBackup: illoBackup, illoRating: illoRating, illoBackupSheet: illoBackupSheet, illoSendIxi: illoSendIxi, illoPriv: illoPriv, illoWelcomeLayer: illoWelcomeLayer, WALLET_EMPTY_ART: WALLET_EMPTY_ART, illoWalletEmptyA: illoWalletEmptyA, illoWalletEmptyB: illoWalletEmptyB, illoWalletEmpty: illoWalletEmpty, WN_SCENE_IDS: WN_SCENE_IDS, illoWhatsNew: illoWhatsNew, illoAboutGlass: illoAboutGlass, illoContribHeart: illoContribHeart, MOMENT_ART_KINDS: MOMENT_ART_KINDS, illoMoment: illoMoment, illustrationFor: illustrationFor, createEmptyState: createEmptyState, setEmptyStateCopy: setEmptyStateCopy, createTopbar: createTopbar, setTopbarSub: setTopbarSub, seasonFor: seasonFor, applySeason: applySeason, SEASON_CHECK_MS: SEASON_CHECK_MS, SEASON_REARM_MS: SEASON_REARM_MS, SEASON_SCROLL_IDLE_MS: SEASON_SCROLL_IDLE_MS, attachSeasonal: attachSeasonal, PHONE_SHORT_SIDE_MAX: PHONE_SHORT_SIDE_MAX, LANDSCAPE_FLAG: LANDSCAPE_FLAG, isPhoneLandscape: isPhoneLandscape, attachPhoneLandscape: attachPhoneLandscape, createBottomNav: createBottomNav, setNavActive: setNavActive, setNavBadge: setNavBadge, attachLandscapeRail: attachLandscapeRail, createChip: createChip, setChipSelected: setChipSelected, createSearchField: createSearchField, setSearchValue: setSearchValue, getSearchValue: getSearchValue, resetSearchField: resetSearchField, resetSearchFields: resetSearchFields, clearHighlights: clearHighlights, setHighlights: setHighlights, createBadge: createBadge, createTxItem: createTxItem, overlayId: overlayId, setOverlayOpts: setOverlayOpts, isEditableEl: isEditableEl, openOverlay: openOverlay, isOverlayOpen: isOverlayOpen, topOverlayEl: topOverlayEl, dismissOverlay: dismissOverlay, dismissTopOverlay: dismissTopOverlay, createSheet: createSheet, openSheet: openSheet, closeSheet: closeSheet, createModal: createModal, openModal: openModal, closeModal: closeModal, isDesktopPresentation: isDesktopPresentation, clearScrimFor: clearScrimFor, attachContextMenuAnchors: attachContextMenuAnchors, anchorSheetToRow: anchorSheetToRow, anchorSheetAbove: anchorSheetAbove, createWarningBanner: createWarningBanner, setWarning: setWarning, HINT_SETUP_GRACE_MS: HINT_SETUP_GRACE_MS, HINT_GAP_MS: HINT_GAP_MS, HINT_TIPS: HINT_TIPS, HINT_IDS: HINT_IDS, hintCopy: hintCopy, parseHintsState: parseHintsState, pickHint: pickHint, updateVersionOf: updateVersionOf, createGlassCard: createGlassCard, GLASS_HOLD_MS: GLASS_HOLD_MS, createUpdateCard: createUpdateCard, createHintCard: createHintCard, showToast: showToast, formatCallDuration: formatCallDuration, callStateLine: callStateLine, callToggle: callToggle, showCallBar: showCallBar, hideCallBar: hideCallBar, LINKIFY_MAX: LINKIFY_MAX, urlSpans: urlSpans, parseFormat: parseFormat, formatSpans: formatSpans, stripFormat: stripFormat, renderFormat: renderFormat, createRound: createRound, loadCta: loadCta, paintRing: paintRing, setReplyQuoteTile: setReplyQuoteTile, createMessageBubble: createMessageBubble, setMessageStatus: setMessageStatus, replayStatusChange: replayStatusChange, removeMessage: removeMessage, createDateSeparator: createDateSeparator, VOICE_BARS: VOICE_BARS, fillVoiceSlots: fillVoiceSlots, voiceQuoteText: voiceQuoteText, formatVoiceClock: formatVoiceClock, formatVoiceDuration: formatVoiceDuration, setVoiceBubble: setVoiceBubble, applyFormat: applyFormat, mountFormatBar: mountFormatBar, createComposer: createComposer, clearComposer: clearComposer, cancelComposerContext: cancelComposerContext, composerMotion: composerMotion, emitComposerShift: emitComposerShift, bandY: bandY, canSlide: canSlide, slideBand: slideBand, stopBand: stopBand, setComposerContext: setComposerContext, getComposerContext: getComposerContext, setComposerMedia: setComposerMedia, setComposerVoice: setComposerVoice, getComposerRecording: getComposerRecording, releaseComposerRecording: releaseComposerRecording, setComposerRecLevel: setComposerRecLevel, setComposerRecording: setComposerRecording, setComposerCost: setComposerCost, cleanName: cleanName, createPaymentBubble: createPaymentBubble, setPaymentStatus: setPaymentStatus, createAppBubble: createAppBubble, createCallBubble: createCallBubble, fillFileName: fillFileName, fileKind: fileKind, createFileTile: createFileTile, createFileBubble: createFileBubble, createFileGoneBubble: createFileGoneBubble, isPhotoFileName: isPhotoFileName, resetPhotoQuiet: resetPhotoQuiet, tileShowsPicture: tileShowsPicture, jpegSize: jpegSize, fileNameAria: fileNameAria, createImageFileBubble: createImageFileBubble, setImageFileThumb: setImageFileThumb, setFileProgress: setFileProgress, createUnreadDivider: createUnreadDivider, addReactions: addReactions, openReactionsSheet: openReactionsSheet, createTypingIndicator: createTypingIndicator, createScrollToLatest: createScrollToLatest, setScrollLatestCount: setScrollLatestCount, QUICK_REACTIONS: QUICK_REACTIONS, messageMenuTarget: messageMenuTarget, attachTouchPressGuard: attachTouchPressGuard, openMessageMenu: openMessageMenu, attachMessageMenu: attachMessageMenu, REPLY_SWIPE_EDGE_PX: REPLY_SWIPE_EDGE_PX, REPLY_SWIPE_TRIGGER_PX: REPLY_SWIPE_TRIGGER_PX, REPLY_SWIPE_MAX_PX: REPLY_SWIPE_MAX_PX, REPLY_SWIPE_SETTLE_MS: REPLY_SWIPE_SETTLE_MS, attachReplySwipe: attachReplySwipe, createMoreButton: createMoreButton, placeMoreButton: placeMoreButton, attachReplyDoubleClick: attachReplyDoubleClick, MEDIA_URL_RE: MEDIA_URL_RE, isMediaUrl: isMediaUrl, MEDIA_KEEP_MAX: MEDIA_KEEP_MAX, setMediaKeep: setMediaKeep, mediaKeepSize: mediaKeepSize, createMediaBubble: createMediaBubble, setMediaSrc: setMediaSrc, setTileHead: setTileHead, MOSAIC_MAX: MOSAIC_MAX, mosaicRows: mosaicRows, mosaicGeometry: mosaicGeometry, createPhotoGridBubble: createPhotoGridBubble, addPhotoGridCell: addPhotoGridCell, setTilePreview: setTilePreview, createSystemNotice: createSystemNotice, AGENT_TEXT_MAX: AGENT_TEXT_MAX, parseAgentText: parseAgentText, renderAgentText: renderAgentText, growAgentText: growAgentText, createAgentChat: createAgentChat, attachLazyHistory: attachLazyHistory, attachTilesFor: attachTilesFor, hasAttachTiles: hasAttachTiles, openAttachSheet: openAttachSheet, openAttachTray: openAttachTray, revealAttachTray: revealAttachTray, closeAttachTray: closeAttachTray, isAttachTrayOpen: isAttachTrayOpen, attachEdgeBack: attachEdgeBack, settleSubscreenSlide: settleSubscreenSlide, slideSubscreenIn: slideSubscreenIn, slideSubscreenOut: slideSubscreenOut, isSubscreenSliding: isSubscreenSliding, openChannelSheet: openChannelSheet, openMemberSheet: openMemberSheet, VIEWER_URI_RE: VIEWER_URI_RE, VIEWER_WAIT_MS: VIEWER_WAIT_MS, findOpenViewer: findOpenViewer, openMediaViewer: openMediaViewer, MEDIA_CAPTION_MAX: MEDIA_CAPTION_MAX, MEDIA_STRIP_MAX: MEDIA_STRIP_MAX, openMediaStrip: openMediaStrip, createCallBackdrop: createCallBackdrop, createE2eChip: createE2eChip, showCallScreen: showCallScreen, hideCallScreen: hideCallScreen, showIncomingCall: showIncomingCall, updateIncomingCall: updateIncomingCall, hideIncomingCall: hideIncomingCall, DECLINE_MESSAGE_MAX: DECLINE_MESSAGE_MAX, declinePresets: declinePresets, createContactRequest: createContactRequest, setRequestAccepting: setRequestAccepting, repaintRowGhost: repaintRowGhost, liftedRowAddress: liftedRowAddress, openChatRowMenu: openChatRowMenu, openRemoveContactSheet: openRemoveContactSheet, setRemoveSheetGroups: setRemoveSheetGroups, setRemoveSheetResult: setRemoveSheetResult, openDeleteFlow: openDeleteFlow, openRevokeRequestFlow: openRevokeRequestFlow, clearChatRowMenuTimers: clearChatRowMenuTimers, attachChatRowMenu: attachChatRowMenu, closeChatRowSwipe: closeChatRowSwipe, wrapChatRowSwipe: wrapChatRowSwipe, chatMatchesFilter: chatMatchesFilter, chatMatchesQuery: chatMatchesQuery, orderedRequests: orderedRequests, orderedChats: orderedChats, orderedTimeline: orderedTimeline, chatsRenderPlan: chatsRenderPlan, chatsUnreadTotal: chatsUnreadTotal, renderChatsList: renderChatsList, patchChatRows: patchChatRows, applyChatRowAction: applyChatRowAction, acceptContactRequest: acceptContactRequest, completeHandshake: completeHandshake, failHandshake: failHandshake, createChatsList: createChatsList, setChatsFilter: setChatsFilter, setChatsQuery: setChatsQuery, setChatsHeaderCounts: setChatsHeaderCounts, createChatsHeader: createChatsHeader, attachChatsCollapse: attachChatsCollapse, createAppIcon: createAppIcon, createAppItem: createAppItem, openAppMenu: openAppMenu, appMatchesQuery: appMatchesQuery, orderedApps: orderedApps, recordRecent: recordRecent, orderedRecents: orderedRecents, renderAppsList: renderAppsList, applyAppAction: applyAppAction, createAppsList: createAppsList, setAppsLayout: setAppsLayout, setAppsQuery: setAppsQuery, renderAppsRecents: renderAppsRecents, createAppsRecents: createAppsRecents, createAppsHeader: createAppsHeader, setAppsHeaderEmpty: setAppsHeaderEmpty, createAppsAdd: createAppsAdd, setAddUrl: setAddUrl, setAddDiscoverFeed: setAddDiscoverFeed, setAddError: setAddError, createAppDetails: createAppDetails, showAppInstalling: showAppInstalling, showAppInstalled: showAppInstalled, showAppInstallFailed: showAppInstallFailed, showAppRemoved: showAppRemoved, createAppsDiscover: createAppsDiscover, setDiscoverFeed: setDiscoverFeed, APPS_FEED_URL: APPS_FEED_URL, feedEntryToApp: feedEntryToApp, parseAppsFeed: parseAppsFeed, createWalletHero: createWalletHero, setWalletBalance: setWalletBalance, setBalanceHidden: setBalanceHidden, setWalletHeroCompact: setWalletHeroCompact, execCopyText: execCopyText, copyText: copyText, createScanRing: createScanRing, setScanRing: setScanRing, createScanProgress: createScanProgress, ETA_WINDOW_MS: ETA_WINDOW_MS, formatScanEta: formatScanEta, scanProgressState: scanProgressState, setScanProgress: setScanProgress, txMatchesFilter: txMatchesFilter, txMatchesQuery: txMatchesQuery, orderedTxs: orderedTxs, walletLedgerEmpty: walletLedgerEmpty, txDayLabel: txDayLabel, renderWalletTxList: renderWalletTxList, createWalletTxList: createWalletTxList, setWalletFilter: setWalletFilter, setWalletQuery: setWalletQuery, flashWalletTx: flashWalletTx, createWalletFilters: createWalletFilters, createWalletTools: createWalletTools, attachWalletScroll: attachWalletScroll, openTxSheet: openTxSheet, openMissingTxSheet: openMissingTxSheet, contactDisplayName: contactDisplayName, contactSubLine: contactSubLine, createContactRow: createContactRow, setContactRowChecked: setContactRowChecked, createGlyphRow: createGlyphRow, createWalletSend: createWalletSend, openPaymentReview: openPaymentReview, setSendAddress: setSendAddress, setSendRecipient: setSendRecipient, setSendQuote: setSendQuote, setSendError: setSendError, createQrSvg: createQrSvg, setQrValue: setQrValue, createWalletReceive: createWalletReceive, openAddressSheet: openAddressSheet, closeAddressSheet: closeAddressSheet, setRequestAmount: setRequestAmount, openTipSheet: openTipSheet, openRequestSheet: openRequestSheet, getChatCopyBuffer: getChatCopyBuffer, enterChatSelect: enterChatSelect, attachSplitPaste: attachSplitPaste, DL_GLYPH: DL_GLYPH, createKindTile: createKindTile, SHARED_KINDS: SHARED_KINDS, SHARED_PREVIEW: SHARED_PREVIEW, SHARED_INLINE_MAX: SHARED_INLINE_MAX, SHARED_LONG_PRESS_MS: SHARED_LONG_PRESS_MS, parseSharedItems: parseSharedItems, sharedLinkHost: sharedLinkHost, sharedByKind: sharedByKind, createSharedSection: createSharedSection, openSharedItemMenu: openSharedItemMenu, createSharedList: createSharedList, createChatInfo: createChatInfo, setChatInfoPresence: setChatInfoPresence, setChatInfoAgent: setChatInfoAgent, createContactsPicker: createContactsPicker, setPickerMode: setPickerMode, getPickerSelection: getPickerSelection, setPickerSelection: setPickerSelection, setPickerContacts: setPickerContacts, createAddContact: createAddContact, setAddContactAddress: setAddContactAddress, setAddContactKnown: setAddContactKnown, createGroupSetup: createGroupSetup, createPendingContact: createPendingContact, setGroupAvatar: setGroupAvatar, createAddContactSheet: createAddContactSheet, mountContacts: mountContacts, createScanView: createScanView, startScanRequest: startScanRequest, setScanState: setScanState, deliverScanResult: deliverScanResult, ENC_DELIM: ENC_DELIM, ENC_MIN: ENC_MIN, passwordField: passwordField, createLockScreen: createLockScreen, setLockMode: setLockMode, createEncPassScreen: createEncPassScreen, THEME_OPTIONS: THEME_OPTIONS, backupStatusParts: backupStatusParts, ENGLISH_LANG: ENGLISH_LANG, languageNote: languageNote, settingsOptionSheet: settingsOptionSheet, attachScrollIndicator: attachScrollIndicator, radioArrows: radioArrows, createThemePicker: createThemePicker, settingsThemeSheet: settingsThemeSheet, createSettingsHub: createSettingsHub, setSettingsSaveVisible: setSettingsSaveVisible, setBackupStatus: setBackupStatus, settingsConfirm: settingsConfirm, createSettingsIgnored: createSettingsIgnored, createSettingsDanger: createSettingsDanger, createSettingsBackup: createSettingsBackup, setBackupScreenStatus: setBackupScreenStatus, PATTERN_STYLES: PATTERN_STYLES, CHAT_GROUNDS: CHAT_GROUNDS, patternLevelVar: patternLevelVar, PATTERN_SWATCH_BOOST: PATTERN_SWATCH_BOOST, readPatternLevel: readPatternLevel, SECURITY_TIERS: SECURITY_TIERS, BUBBLE_COLOURS: BUBBLE_COLOURS, BUBBLE_CORNERS: BUBBLE_CORNERS, TEXT_SIZE_PX: TEXT_SIZE_PX, createChatAppearance: createChatAppearance, createPrivacy: createPrivacy, createNotificationsScreen: createNotificationsScreen, createSecurityLevel: createSecurityLevel, ASSET_CREDITS: ASSET_CREDITS, CONTRIBUTORS: CONTRIBUTORS, createSettingsDownloads: createSettingsDownloads, setDownloadsAvatars: setDownloadsAvatars, setDownloads: setDownloads, createSettingsDev: createSettingsDev, setDevLog: setDevLog, createSettingsContributors: createSettingsContributors, aboutVersionText: aboutVersionText, createSettingsAbout: createSettingsAbout, HOWTO_SEEN_KEY: HOWTO_SEEN_KEY, HOWTO_STEPS: HOWTO_STEPS, readHowToSeen: readHowToSeen, createSettingsHowTo: createSettingsHowTo, LEGAL_DOCS: LEGAL_DOCS, launchRingQuiet: launchRingQuiet, launchRingGeometry: launchRingGeometry, openLegalDoc: openLegalDoc, createLaunchShell: createLaunchShell, setLaunchView: setLaunchView, launchShellBack: launchShellBack, launchWelcomeFit: launchWelcomeFit, setLaunchVersion: setLaunchVersion, setLaunchTerms: setLaunchTerms, setLaunchAvatar: setLaunchAvatar, setLaunchFile: setLaunchFile, showBackupNudge: showBackupNudge, showRatingNudge: showRatingNudge, WHATS_NEW_SETS: WHATS_NEW_SETS, whatsNewSlides: whatsNewSlides, createWhatsNew: createWhatsNew, MOMENT_IDS: MOMENT_IDS, momentCopy: momentCopy, momentCaps: momentCaps, showMomentSheet: showMomentSheet, ASK_WAIT_MS: ASK_WAIT_MS, MO_SESSION_MS: MO_SESSION_MS, createMomentClient: createMomentClient, momentBeforeAction: momentBeforeAction, momentAfterResult: momentAfterResult, WORD_TIP_IDS: WORD_TIP_IDS, wordTipCopy: wordTipCopy, createWordTip: createWordTip, wordTipsDone: wordTipsDone, b64ToUtf8: b64ToUtf8, createNativeBridge: createNativeBridge, NATIVE_COPY_MAX: NATIVE_COPY_MAX, NATIVE_COPY_TIMEOUT_MS: NATIVE_COPY_TIMEOUT_MS, utf8ToB64Url: utf8ToB64Url, installExecuteUiCommand: installExecuteUiCommand, html5QrcodeCamera: html5QrcodeCamera, mountScanPage: mountScanPage, mountLockPage: mountLockPage, mountEncPassPage: mountEncPassPage };
 })();

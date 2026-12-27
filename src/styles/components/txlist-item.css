@@ -18,14 +18,14 @@
 /* W4a (#348): selected = the CHAT-ROW treatment exactly, kept beside this row's hover so the lists cannot drift. */
 .c-txlist-item[aria-current] {
   background-color: var(--surface-action-tonal-default);
-  --tx-ring: var(--surface-action-tonal-default);   /* S20: the face badge's ring follows the row */
+  --mark-ring: var(--surface-action-tonal-default);   /* S20: the face badge's ring follows the row */
 }
 @media (hover: hover) and (pointer: fine) {
   /* ★ #353: no hover tint on a selected row (:not() is load-bearing); transition-free (B-4) */
   .c-txlist-item:hover:not([aria-current]) { background-color: var(--surface-interactive-hover); }
   /* ★ #1171: the hovered row survives a live re-render (wallet-shell carryRowHover; see chatlist-item.css). */
   .c-txlist-item[data-hover]:not([aria-current]) { background-color: var(--surface-interactive-hover); }
-  .c-txlist-item:hover:not([aria-current]), .c-txlist-item[data-hover]:not([aria-current]) { --tx-ring: var(--surface-interactive-hover); }
+  .c-txlist-item:hover:not([aria-current]), .c-txlist-item[data-hover]:not([aria-current]) { --mark-ring: var(--surface-interactive-hover); }
 }
 
 /* #228: desktop row rhythm = chat rows (#226/R3) */
@@ -65,8 +65,8 @@
 }
 .c-txlist-item[data-type="failed"] .c-txlist-item__direction { color: var(--text-error); }
 
-/* ★ S20 J2 (#1440): the wallet face — avatar (or the wallet disc) + a direction badge ringed in the list surface */
-.c-txlist-item__face { position: relative; flex: none; width: var(--size-target-min); height: var(--size-target-min); }
+/* ★ S20 J2 (#1440): the wallet face, an avatar or the wallet disc (its circle: .c-marked__dot, avatar.css) */
+.c-txlist-item__face { width: var(--size-target-min); height: var(--size-target-min); }
 .c-txlist-item__face .c-avatar__initials { font-size: 17px; }
 .c-txlist-item__wallet {
   display: flex; align-items: center; justify-content: center;
@@ -75,19 +75,6 @@
   background: var(--surface-action-tonal-default);
   color: var(--icon-action-default);
 }
-.c-txlist-item__dir {
-  position: absolute;
-  inset-block-end: calc(-1 * var(--outline-width-2));
-  inset-inline-end: calc(-1 * var(--outline-width-2));
-  display: flex; align-items: center; justify-content: center;
-  width: var(--size-icon-20); height: var(--size-icon-20);
-  box-sizing: border-box;
-  border-radius: var(--radius-full);
-  border: var(--outline-width-2) solid var(--tx-ring, var(--surface-screen));
-  background: var(--surface-neutral-03);
-  color: var(--icon-neutral-01);
-}
-.c-txlist-item[data-direction="in"] .c-txlist-item__dir { background: var(--surface-success-inverse); color: var(--icon-success); }
 
 .c-txlist-item__content {
   display: flex;

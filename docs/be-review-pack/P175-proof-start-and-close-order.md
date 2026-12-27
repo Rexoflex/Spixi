@@ -21,6 +21,8 @@
 
 A number that is wrong, missing or outside gives the search of before. A node that forges the number, the proof and the header together gains only the step back: some headers later the payment is searched as before. Nothing of a guess is stored, so a restart searches as before.
 
+*Since batch small1 (P177) the look at the shape in step 2 stands before `receivedPIT2` and outside the lock; the case `pitData2` with the switch OFF has it too.*
+
 ## Threads and locks
 | Object | Who reads and writes it | Under which lock |
 |---|---|---|
@@ -50,7 +52,7 @@ Who calls it, all through `IxianHandler.shutdown()`: Delete account (the storage
 | A node names a wrong block: too low, too high, in the future, another one each time | steps 1 and 3: without the proof of that block that fits its header nothing starts | csh `only_a_number…`, `a_number_is_used_only…`; `sync-run.mjs` name=low, high, end, future, max, random, half, with and without a proof that fits the lie |
 | Core refuses a header after the start | the step back | csh `headers_that_come_without…`; `sync-run.mjs` lose=gap |
 | The step back meets a pass of Core | we change the reference only | csh `a_pass_of_Core_that_is_in_the_middle…`, `two_threads…`; `sync-run.mjs` press=1 (the real Core, one more thread that runs its pass all the time) |
-| A node sends a lot, or bytes that are no proof | only a proof as a node makes it is kept; the table has a limit; each proof is read once, and outside the lock of the waiting list (only its copy and the look at its shape are inside: 2 to 6 ms for 4 MB, 20 to 50 ms for a packet of 49 MB that is refused); at most 1,000 headers of an answer are looked at; what is outside the asked range goes | csh `a_proof_that_has_not_the_shape…`, `an_answer_with_more_headers…`, `many_payments_of_one_block…`, `the_proofs_that_are_kept…` |
+| A node sends a lot, or bytes that are no proof | only a proof as a node makes it is kept; the table has a limit; each proof is read once, and outside the lock of the waiting list (only its copy is inside; the look at its shape too, until P177: 2 to 6 ms for 4 MB, 20 to 50 ms for a packet of 49 MB that is refused); at most 1,000 headers of an answer are looked at; what is outside the asked range goes | csh `a_proof_that_has_not_the_shape…`, `an_answer_with_more_headers…`, `many_payments_of_one_block…`, `the_proofs_that_are_kept…` |
 | A header is stored and its transaction is not, at a close | the order above | pin o1; `sync-run.mjs` close=: before, 5 of 21 closes lost own transactions (24 to 750, the three with a transfer that takes 5 s to end each time); now none in 28 closes, also with a packet in work after the 2 s |
 | The change must go | the switch OFF = the text of before | pin n2 (SHA-256 of the three bodies without the four calls); `sync-run.mjs` on=0 |
 

@@ -1306,3 +1306,10 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3162 | The joins: `SpixiFlags.cs`, `lt-lt.txt`, the re-based pin values; what is done two ways is listed, not rewritten. |
 | #3163 | One walk: 22 cards in eight parts; no check dropped; two batches' steps are private. |
 | #3164 | The review, and the rulings 2861, 2872 (4), 3105, 3108. |
+
+### Two small ones: the theme after a start with no screen, the shape of a proof packet (`small1`, 2026-12-27, #3181–#3183, L466, packet P177) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3181 | Android: `MainActivity.OnCreate` lets MAUI read the theme of the phone again before the views are made; the documents are made again only when the theme changed. Closes #1311 (a) for Android. |
+| #3182 | A proof packet with a wrong shape is dropped before Ixian-Core and before `ProofStart`: one look, no switch. |
+| #3183 | The review. |

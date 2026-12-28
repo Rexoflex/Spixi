@@ -3150,3 +3150,10 @@ Surface counts of the train itself: verbs **+0** · pushes **+0** · caps **+0**
 | The payment that Core queued before the throw becomes the answer of the request (`queuedPayments`) | a read of Core's queue in memory | **ours, safe**: only a payment that was not in the queue before this send, to this contact, of this amount |
 
 Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+2** (one with an exception type) · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** (the write that was asked for is made at once) · switches **+0** · C# files **+0**.
+
+## Session train10 (`train10`, #3281–#3284, ruling 3262) — `small1`, `revfix13` and `pushfix` joined onto train 9; nothing new
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| The joined tree: every new log line and text stands in the section of its batch above | none by the train; it types no line of app code | **ours, safe** |
+
+Surface counts of the train itself: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**

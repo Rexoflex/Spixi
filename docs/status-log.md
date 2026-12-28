@@ -1013,3 +1013,15 @@ The mini app bridge listens to the main page only: one pure rule, asked by the A
   - NEXT SESSION: by Mission Control. Owed: the join, the first compile, the walk `docs/walk-revfix13.md`, P179 read by the backend engineer.
   - The `CLAUDE.md` "Where we are now" line that this session replaced, word for word:
   > - Last (`docs/handoff-2026-12-…`): `27-train8` · `23-toolsgate` (cards owed) · `26-ag2`.
+- **2026-12-27 · Merge train 10** (MC `train10`; `work/train10` on `work/train9` @ `c4899e13`; #3281–#3284, L472; ruling 3262). `small1`, `revfix13` and `pushfix` joined onto the train of `bub1` and `ag3`: one build and one walk. No feature, no line of app code by the train; one statement tried and left out (#3282).
+  - Baselines on the branch: `smoke test CLEAN — 8656 pass` (8636 + 4 `small1` + 7 `revfix13` + 9 `pushfix`), one run · CSH `pass=1482 fail=0` · app C# code lines 67,529 · switches 71.
+  - ⚠ C# UNCOMPILED: the four files of train 9 (`SpixiFlags.cs`, `SAgentChat.cs`, `AgentChatRules.cs`, `SwitchRowRules.cs`), `MainActivity.cs`, `NetworkProtocol.cs`, `ProofStart.cs`, `SPayments.cs`, `ArrivalGuard.cs`, `StreamProcessor.cs`, `SingleChatPage.xaml.cs`, `SPushService.cs` (Android, iPhone, Mac, Windows), `SNotificationServiceExtension.cs`, `SPushPrefsShare.cs`, `NotificationService.cs`, `SpixiPushGate.cs`, `SNotificationPrefs.cs`, `PushSignOffRules.cs`, `Node.cs`, `LaunchPage.OldAccount.cs`, `SettingsPage.xaml.cs`; and OneSignal .NET 6.2.3 in two projects.
+  - NEXT SESSION: `agt` starts from this branch joined with `pages1`. Owed: the compile, the walk `docs/walk-train10.md`, P176, P177 and P179 read by the backend engineer, a lawyer for two parts of the privacy policy.
+  - The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word (three of `train9`; then two of `small1`, one of `revfix13` and one of `pushfix`, which the merges did not keep):
+  > - Train 9 (`work/train9`, #3221) = train 8 (#3161) + `bub1` + `ag3`. Walks owed: `docs/walk-train8.md`, `-train9.md`.
+  > - Smoke with train 9: 8636, one timing red (#3221) · CSH 1459 · app C# code lines 67,355 · switches 71.
+  > - Last (`docs/handoff-2026-12-…`): `27-train9` · `27-train8` · `23-toolsgate` (cards owed).
+  > - `work/small1` (#3181): walk owed. Smoke 8595 · CSH 1458 · app C# code lines 67,361 · switches 70.
+  > - Last (`docs/handoff-2026-12-…`): `27-small1` · `27-train8` · `23-toolsgate` (cards owed) · `26-ag2`.
+  > - Last (`docs/handoff-2026-12-…`): `27-train8`, `27-revfix13`, `23-toolsgate` (owed).
+  > - Last (`docs/handoff-2026-12-…`): `27-pushfix` · `27-train8` · `23-toolsgate` (cards).

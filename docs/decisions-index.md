@@ -1371,3 +1371,11 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3252 | The dark inks, `u-hover`, long words in calls and dialogs, Copy on every code block. |
 | #3253 | A sign says only what is so; a sent request ends on the Chats list. |
 | #3254 | The review; one walk of 14 cards. |
+| #2931 | The join of train 10 and `pages1` in `work/agt`. |
+| #2932 | Every message of a 1:1 chat has a place: one function for "seen now", one for "which thread opens". |
+| #2933 | The list of the threads: 200, a file beside Core's folder. |
+| #2934 | Threads in an agent chat; the title and the panel; where new words go. |
+| #2935 | Which message is the last one of a chat; the 120 seconds. |
+| #2936 | Where a patch was the better choice. |
+| #2937 | Older pins read the files without the hooks of the threads. |
+| #2938 | The review; one walk with `pages1`. |

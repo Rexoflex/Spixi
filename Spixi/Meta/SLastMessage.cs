@@ -44,7 +44,7 @@ public static class SLastMessage
             FriendMessage? now = f.metaData.lastMessage;
             int nowChannel = f.metaData.lastMessageChannel;
             List<(FriendMessage m, int channel)> rows = new List<(FriendMessage, int)>();
-            long newest = long.MinValue;
+            long newest = 0;   // `written` is never below it
             void look(int channel, List<FriendMessage> list)
             {
                 foreach (FriendMessage m in list)

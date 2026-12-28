@@ -52,7 +52,7 @@ only the main chat, except where the row of the chats list was wrong (§ 5).
 ## 5 · The last message of a chat (ruling 3269; part of `flagEveryThread`)
 Core takes each message that it stores as the last one, so one that arrives late put its old text and its old day into the row of the chats list.
 - **Written** = the time of the sender, never after the arrival here: a clock that is ahead does not hold the row. An arrival time that is still to come says nothing (the clock of
-  this device was ahead).
+  this device was ahead): then the time of the sender counts.
 - **The last message** = the one that was stored last of those that were written at most 120 seconds before the newest one. The same second: the one that is the last now.
   The 120 seconds are the lead's: with none, a fast answer from a device whose clock is one second behind would lose the row to its question.
 - Four places ask: behind Core's store of a new message (only when it was written before the former last one), behind a reaction, after a delete, at the open of a chat (a saved

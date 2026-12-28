@@ -178,7 +178,7 @@ public class ThreadTests
         SThreads.want(contact(), 5);
         Assert.IsFalse(up.openWanted(), "not for another contact");
         SingleChatPage loads = new SingleChatPage(f); loads.presented(); loads.selectedChannel = 0; SThreads.want(f, 2);
-        Assert.IsFalse(loads.openWanted()); Assert.AreEqual(2, loads.selectedChannel, "a page that has not loaded yet gets it with its load");
+        Assert.IsTrue(loads.openWanted()); Assert.AreEqual(2, loads.selectedChannel, "a page that has not loaded yet gets it with its load");
     }
 
     [TestMethod]
@@ -255,6 +255,10 @@ public class ThreadTests
         Assert.IsTrue(SLastMessage.afterDelete(f, two.id) && f.metaData.lastMessage == one && f.metaData.lastMessageChannel == 1, "the newest one is in thread 1");
         zero.message = "";
         Assert.IsFalse(SLastMessage.afterDelete(f, zero.id), "a delete of an older one changes nothing");
+        Friend e = contact(); FriendMessage t1 = comes(e, 1, "of thread 1"), t2 = comes(e, 2, "of thread 2");
+        t2.message = ""; Assert.IsTrue(SLastMessage.afterDelete(e, t2.id) && e.metaData.lastMessage == t1, "the main chat has no message at all");
+        FriendMessage main = comes(e, 0, "main"); main.message = "";
+        Assert.IsTrue(SLastMessage.afterDelete(e, main.id) && e.metaData.lastMessage == t1 && e.metaData.lastMessageChannel == 1, "its only one was deleted");
         one.message = ""; int asked = CoreMessageWriter.asked;
         SLastMessage.afterDelete(f, one.id);
         Assert.IsTrue(CoreMessageWriter.asked == asked + 1 && f.metaData.lastMessage == one, "none is left: the way of before, and the chat keeps its row");

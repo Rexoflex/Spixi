@@ -36,8 +36,8 @@ export default async function ({ ok, root, stripCode, readFileSync, join }) {
     sound: NODE.includes('&& App.isInForeground && UIHelpers.isMessageSeenNow(friend, channel)'),
     pageUp: where(/isChatScreenDisplayed\(/) === 'NetworkProtocol.cs,NetworkProtocol.cs,UIHelpers.cs' && !/getChatPage\(friend\) [!=]= null/.test(NODE),
     reaction: SP.includes('UIHelpers.isMessageSeenNow(friend, resolveMessageChannel(friend, reaction.msgId, channel))'),
-    calls: SP.includes('UnreadRule.missedCallCounts(false, false, false, UIHelpers.isMessageSeenNow(friend, 0))) { SThreads.count(friend, 0); SThreads.noticed(friend, 0);')   /* a call card stands in the main chat */
-      && rd('Spixi/VoIP/VoIPManager.cs').includes('UIHelpers.isMessageSeenNow(currentCallContact, 0))) { SThreads.count(currentCallContact, 0); SThreads.noticed(currentCallContact, 0);'),
+    calls: SP.includes('UnreadRule.missedCallCounts(false, false, false, UIHelpers.isMessageSeenNow(friend, 0))) { SThreads.count(friend, 0); friend.saveMetaData();') && count(SP, 'SThreads.noticed(friend, 0);') === 1   /* a call card stands in the main chat */
+      && rd('Spixi/VoIP/VoIPManager.cs').includes('UIHelpers.isMessageSeenNow(currentCallContact, 0))) { SThreads.count(currentCallContact, 0);') && rd('Spixi/VoIP/VoIPManager.cs').includes('if (UnreadRule.missedCallCounts(currentCallInitiator, callAccepted, currentCallDeclinedLocally, false)) SThreads.noticed(currentCallContact, 0);'),
   });
 
   row('a2', 'one function says which thread a page opens on; a tap on a notification asks for the thread of its message', {
@@ -104,5 +104,5 @@ export default async function ({ ok, root, stripCode, readFileSync, join }) {
   row('a8', 'the undo of the older pins takes every hook out: ' + JSON.stringify(left), { read: hooked.length >= 13, left: left.length === 0 });
 
   const logs = ['Spixi/Meta/SThreads.cs', 'Spixi/Meta/SLastMessage.cs', 'Spixi/Utils/LastMessageRule.cs', 'Spixi/Pages/Chat/SingleChatPage.Threads.cs', 'Spixi/Pages/Home/HomePage.Threads.cs', 'Spixi/Utils/ThreadRules.cs'].flatMap((f) => [...rd(f).matchAll(/Logging\.\w+\((.*?)\);/g)].map((m) => m[1]));
-  row('a9', 'a log line of the threads holds fixed words and the type of an exception', { some: logs.length === 7, plain: logs.every((l) => /^"[^"]*"(?: \+ e\.GetType\(\)\.Name \+ "\)")?$/.test(l)) });
+  row('a9', 'a log line of the threads holds fixed words and the type of an exception', { some: logs.length === 8, plain: logs.every((l) => /^"[^"]*"(?: \+ e\.GetType\(\)\.Name \+ "\)")?$/.test(l)) });
 }

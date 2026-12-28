@@ -3170,3 +3170,17 @@ Surface counts of the train itself: verbs **+0** · pushes **+0** · caps **+0**
 | `scripts/pins-qtools/e-props.mjs` (B1: the block with Copy round a code block) | a check changed | **ours, safe:** the block is compared whole with its exact markup, then the old check runs on the rest |
 
 Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.
+
+## Session agt (`agt`, #2932–#2938) — threads of a 1:1 chat; the last message of a chat
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| A message of a 1:1 chat in a channel that is not on the page | none; the count, the notice and the sound ask `isMessageSeenNow(friend, channel)` | baseline: an open page counted as "seen" for every channel → **inherited, MITIGATED-BY-US**, `flagEveryThread` |
+| `ixian:threads:list:<from>`, `open:<number>`, `new` | verbs; whole numbers only; `open` only for a thread that exists for the contact of this page, `new` only for a contact that knows threads; else one fixed log line | **ours, safe** |
+| `setThreads`, `addThreads`, `threadRowElsewhere`; the 16th argument of `addChat`; `setThreads` on the chat info page | pushes; the name is the user's own words, the line can be the contact's: text nodes only (`pins-agt/b-page` P2, P3) | **ours, safe** |
+| `Chats/<address>.threads.json` | a file; the path from the address of a known contact, never from the page; tmp and move; at most 200 rows; excluded from the system backup with its folder | **ours, safe:** it goes with "Clear chat", the contact, "Delete all history" and Delete account (`pins-agt/a-cs` a5, `ThreadTests` c4) |
+| The number that a contact chooses | any int; negative ones and the two ends too | **ours, safe:** a limit of 200, 100 rows for each push, none below 0 is sent (`ThreadTests` c5) |
+| The time that a contact chooses | the last message of a chat | **ours, safe:** never after the arrival, never below 0 (`LastMessageTests`) |
+| `spixi.agent.threads.1` | read from the contact's protocol list; the app does not say it | **ours, safe** |
+| `[FLAGS] everythread`, `[FLAGS] agentthreads`; seven lines `threads: …`, one `last message: …` | log lines: fixed words, 0 or 1, the type of an exception | **ours, safe** (`pins-agt/a-cs` a9) |
+
+Surface counts: verbs **+1** (three words) · pushes **+3** and one optional argument · caps **+0** · `spixi.*` keys **+0** · prefs **+2** (the switches) · log lines **+10** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+1** (one file per contact) · switches **+2**.

@@ -13,8 +13,8 @@ public static class LastMessageRule
 
     /** When a message was written: the time of its sender, but never after its arrival here, so a clock that is ahead holds the row no longer
      *  than its message does, and never below 0. `received` 0 = not known. An arrival that is still to come (`now` = the time here): the clock
-     *  of this device was ahead then, so the time says nothing: 0. */
-    public static long written(long sent, long received, long now) => received > now + Slack ? 0 : Math.Max(0, received > 0 && received < sent ? received : sent);
+     *  of this device was ahead then, so it says nothing; the time of the sender counts, or 0 when that is still to come, too. */
+    public static long written(long sent, long received, long now) => Math.Max(0, received > now + Slack ? (sent > now + Slack ? 0 : sent) : received > 0 && received < sent ? received : sent);
 
     /** Does a message that was just stored need the whole question? Not when it was written at the time of the last one, or later. */
     public static bool asks(long lastWritten, long newWritten) => newWritten < lastWritten;

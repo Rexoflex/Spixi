@@ -53,8 +53,14 @@ export function createChatThreads({ getStrings, send, openPanel, closePanel, onT
     }
     const b = item('', '', () => { closePanel(); if (t.n !== shown) send('ixian:threads:open:' + t.n); }, main, side);
     b.dataset.n = t.n;
-    if (t.n === shown) { b.dataset.selected = ''; b.setAttribute('aria-current', 'true'); }
+    mark(b);
     return b;
+  }
+  /* the row of the thread on the page */
+  function mark(b) {
+    const here = Number(b.dataset.n) === shown;
+    b.toggleAttribute('data-selected', here);
+    if (here) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
   }
 
   return {
@@ -67,8 +73,9 @@ export function createChatThreads({ getStrings, send, openPanel, closePanel, onT
       shown = kind === '0' ? 0 : Number(n) || 0;
       name = String(nm || ''); waiting = Number(wait) || 0; own = mine === '1';
       if (shown !== was) onSwitch();
-      if (kind === '0') { if (list) closePanel(); } else if (list) send('ixian:threads:list:0');   // the open list follows
       onTitle();
+      if (list) list.querySelectorAll('[data-n]').forEach(mark);
+      if (kind === '0') { if (list) closePanel(); } else if (list) send('ixian:threads:list:0');   // the open list follows
     },
     /* A row takes the place of the one with its number. The first page goes to the top and keeps the older ones that the user asked for. */
     addThreads(json, from, more) {

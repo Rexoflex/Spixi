@@ -60,7 +60,7 @@ namespace SPIXI
                 {
                     selectedChannel = n;
                     SThreads.opened(friend, n);
-                    return false;
+                    return true;
                 }
             openThread(n);
             return true;
@@ -73,8 +73,8 @@ namespace SPIXI
             do
             {
                 int channel = selectedChannel;
-                loadMessages();
-                lock (seenGate) { again = SThreads.on(friend) && channel != selectedChannel && !isDisposed; firstLoadDone = !again; }
+                try { loadMessages(); }
+                finally { lock (seenGate) { again = SThreads.on(friend) && channel != selectedChannel && !isDisposed; firstLoadDone = !again; } }
             } while (again);
         }
 

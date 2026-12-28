@@ -20,6 +20,7 @@ public static class SThreads
 
     private static readonly object gate = new object();
     private static readonly Dictionary<string, ThreadList> lists = new Dictionary<string, ThreadList>(StringComparer.Ordinal);
+    private static int forgets;   // how many times `forget` ran
     private static readonly Dictionary<string, bool> marks = new Dictionary<string, bool>(StringComparer.Ordinal);   // rowMark, for a chat whose list is not read yet
     private static (string address, int? n, long at) wanted = ("", null, 0);   // the thread that the next open of this chat shows; null = that of its notification
 
@@ -34,12 +35,19 @@ public static class SThreads
     {
         string address = f.walletAddress.ToString();
         ThreadList? l;
-        lock (gate) lists.TryGetValue(address, out l);
-        ThreadList first = l ?? read(f, address, isNew);   // reads Core's lists: not under the gate
+        lock (gate) l = known(address);
+        while (l == null)
+        {
+            int then;
+            lock (gate) then = forgets;
+            ThreadList built = fromCore(f, address, isNew);   // reads Core's lists: not under the gate
+            lock (gate)
+                if ((l = known(address)) == null && then == forgets) lists[address] = l = built;   // else what was read can be deleted since: again
+        }
         bool write;
         lock (gate)
         {
-            if (!lists.TryGetValue(address, out l)) lists[address] = l = first;
+            if (lists.TryGetValue(address, out ThreadList? now)) l = now; else lists[address] = l = new ThreadList();   // deleted since: a new one
             write = change(l) && l.rows.Count > 0;
         }
         if (!write || gone(f)) return;
@@ -56,18 +64,30 @@ public static class SThreads
         }
     }
 
-    /** A contact that is gone took its folder along: a write would make it again. */
+    /** A contact that is gone took its messages along: a write would bring its list back. */
     private static bool gone(Friend f) { try { return FriendList.getFriend(f.walletAddress) == null; } catch (InvalidOperationException) { return false; } }   // Core changed its list under the read
 
-    /** The file, else (none yet, not readable, or left behind by messages that are gone) Core's folders and the read marks of their messages. Core holds `isNew` already; its
-     *  caller counts it. */
-    private static ThreadList read(Friend f, string address, FriendMessage? isNew)
+    /** The list in memory, else its file. Under the gate. */
+    private static ThreadList? known(string address)
+    {
+        if (!lists.TryGetValue(address, out ThreadList? l) && (l = stored(address)) != null) lists[address] = l;
+        return l;
+    }
+
+    /** The file; null = none yet, not readable, or left behind by messages that are gone. Under the gate: a delete never meets an open file. */
+    private static ThreadList? stored(string address)
     {
         try
         {
             if (Directory.Exists(folderOf(address)) && File.Exists(fileOf(address))) return ThreadList.fromBytes(File.ReadAllBytes(fileOf(address)));
         }
         catch (Exception e) { Logging.warn("threads: the list was not read (" + e.GetType().Name + ")"); }
+        return null;
+    }
+
+    /** The first list: Core's folders and the read marks of their messages. Core holds `isNew` already; its caller counts it. */
+    private static ThreadList fromCore(Friend f, string address, FriendMessage? isNew)
+    {
         ThreadList l = new ThreadList();
         foreach ((int n, long at) in onDisk(address).OrderByDescending(d => d.at).Take(ThreadList.Max))
         {
@@ -261,12 +281,12 @@ public static class SThreads
     {
         lock (gate)
         {
+            forgets++;
             if (address == null) { lists.Clear(); marks.Clear(); } else { lists.Remove(address); marks.Remove(address); }
-            try
-            {
-                foreach (string file in address != null ? new[] { fileOf(address), fileOf(address) + ".tmp" } : Directory.GetFiles(Path.Combine(Config.spixiUserFolder, "Chats"), "*" + FileEnd + "*")) File.Delete(file);
-            }
-            catch (Exception e) { Logging.warn("threads: the list was not deleted (" + e.GetType().Name + ")"); }
+            string[] files = address != null ? new[] { fileOf(address), fileOf(address) + ".tmp" } : Array.Empty<string>();
+            try { if (address == null) files = Directory.GetFiles(Path.Combine(Config.spixiUserFolder, "Chats"), "*" + FileEnd + "*"); } catch (Exception e) { Logging.warn("threads: no folder of the lists (" + e.GetType().Name + ")"); }
+            foreach (string file in files)
+                try { File.Delete(file); } catch (Exception e) { Logging.warn("threads: a list was not deleted (" + e.GetType().Name + ")"); }
         }
     }
 }

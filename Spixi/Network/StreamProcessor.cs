@@ -1346,13 +1346,13 @@ namespace SPIXI
                                         staleMeta.setLastMessage(stale, 0);
                                         friend.saveMetaData();
                                     }
-                                    IxianHandler.localStorage.requestWriteMessages(friend.walletAddress, 0);
+                                    IxianHandler.localStorage.requestWriteMessages(friend.walletAddress, 0); SThreads.noticed(friend, 0);
                                     /* ★★ #1148 (3): the voiceCall insert above no longer counts (UnreadRule.countsAsUnread) — this
                                      * call is MISSED by construction (never rang, never answered, never declined here), so it
                                      * counts now, through the same rule as VoIPManager.endVoIPSession. */
                                     if (UnreadRule.missedCallCounts(false, false, false, UIHelpers.isMessageSeenNow(friend, 0)))
                                     {
-                                        SThreads.count(friend, 0); SThreads.noticed(friend, 0);
+                                        SThreads.count(friend, 0);
                                         friend.saveMetaData();
                                         UIHelpers.shouldRefreshContacts = true;
                                     }

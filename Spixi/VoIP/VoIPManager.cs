@@ -444,12 +444,12 @@ namespace SPIXI.VoIP
                              * device never counts. Rule executed in scripts/csh (UnreadRule.missedCallCounts). */
                             if (UnreadRule.missedCallCounts(currentCallInitiator, callAccepted, currentCallDeclinedLocally, UIHelpers.isMessageSeenNow(currentCallContact, 0)))
                             {
-                                SThreads.count(currentCallContact, 0); SThreads.noticed(currentCallContact, 0);
+                                SThreads.count(currentCallContact, 0);
                                 currentCallContact.saveMetaData();
                                 UIHelpers.shouldRefreshContacts = true;
                             }
                             IxianHandler.localStorage.requestWriteMessages(currentCallContact.walletAddress, 0);
-                            UIHelpers.insertMessage(currentCallContact, 0, fm);
+                            UIHelpers.insertMessage(currentCallContact, 0, fm); if (UnreadRule.missedCallCounts(currentCallInitiator, callAccepted, currentCallDeclinedLocally, false)) SThreads.noticed(currentCallContact, 0);
                         }
                     }
                 }

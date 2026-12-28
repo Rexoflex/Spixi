@@ -1065,7 +1065,7 @@ The mini app bridge listens to the main page only: one pure rule, asked by the A
   > - Smoke with `look1` (#3291): 8663 (#3294) · CSH 1490 · C# code lines 67,637 · switches 72.
   > - Last (`docs/handoff-2026-12-…`): `28-look1` · `27-train10` · `23-toolsgate` (cards owed).
 - **2026-12-28 · revfix6** (MC `revfix6`; `work/revfix6` on `work/train11` @ `348f143e`; #3321–#3324, L476, packet P184). A message is read when the user can look at it, asked each time (`flagSeenNow`, ON); a received file that the user edited is still his; Windows: the page files of the start are compared by their bytes; the Mac removes only the notices of a chat that was read.
-  - Smoke 8723 (8715 + 8) · CSH `pass=1539 fail=0` (1521 + 18) · app C# code lines 68,454 (+150) · switches 75 · 59 deliberate breaks. Review: `docs/review-brief-revfix6.md` § 5.
+  - Smoke 8723 (8715 + 8) · CSH `pass=1539 fail=0` (1521 + 18) · app C# code lines 68,454 (+150) · switches 75 · 72 deliberate breaks. Review: `docs/review-brief-revfix6.md` § 5.
   - ⚠ C# UNCOMPILED: the 18 files in `docs/handoff-2026-12-28-revfix6.md` § 0.
   - NEXT SESSION: by Mission Control. Owed: the join, the compile, the walk `docs/walk-revfix6.md` (5 cards; one Mac card later), P184 read by the backend engineer.
   - The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word:

@@ -3,7 +3,7 @@
 ## 0 · State
 - `work/revfix6` on `work/train11` @ `94388f93`, then one merge of its next commit `348f143e` (#3304): the read state, the files with the start and the Mac, the tests, the records. DECISIONS #3321–#3324 (#3325–#3330 stay empty) · L476 · packet P184. No verb, no push to a page, no text of the app, no page limit raised, no change in Ixian-Core. Nothing ran on a device.
 - **C# UNCOMPILED by the app's project** (18 files): `SeenGate.cs`, `SingleChatPage.Seen.cs`, `SingleChatPage.Threads.cs`, `SingleChatPage.xaml.cs`, `SpixiContentPage.cs`, `SpixiContentPage.Life.cs`, `UIHelpers.cs`, `SpixiFlags.cs`, `SwitchRowRules.cs`, `App.xaml.cs`, `App.LockGuard.cs`, `FileMatch.cs`, `TransferManager.cs`, `ContactDetails.xaml.cs`, `SettingsPage.Forget.cs`, `SPushService.cs` (Mac) · new: `SFileOwners.cs`, `PageFiles.cs`.
-- Numbers: `smoke test CLEAN — 8723 pass` (8715 + 8; alone) · CSH `pass=1539 fail=0` (1521 + 18) · app C# code lines 68,454 (68,304 + 150) · `src/` +1 · switches 75 · gate-diff MISSING 0 · size-check PASS · 72 deliberate breaks, each red for its reason · review: 3 rounds, CLEAN (brief § 5).
+- Numbers: smoke 8723 rows (8715 + 8; alone, on the last code), 1 red: the known `pins-fixb1/f-scrollbar` item 6, a page that had not loaded; alone green two times · CSH `pass=1539 fail=0` (1521 + 18) · app C# code lines 68,454 (68,304 + 150) · `src/` +1 · switches 75 · gate-diff MISSING 0 · size-check PASS · 72 deliberate breaks, each red for its reason · review: 3 rounds, CLEAN (brief § 5).
 
 ## 1 · What is in
 | Part | Files | Row |

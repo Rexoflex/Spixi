@@ -292,7 +292,11 @@ export default async function (h) {
 
   /* ———— #46 r1 MINOR-3: the three per-peer stores live in the backup-excluded file, written deferred ———— */
   await guard('S9 A3 r1 local-only stores', async () => {
-    const files = ['Spixi/Meta/SAppJoins.cs', 'Spixi/Meta/SVoicePlayed.cs', 'Spixi/Meta/SPhotoGroups.cs'].map((f) => stripCode(rd(f)));
+    /* re-based (clean1): SAppJoins and SVoicePlayed are two sets of the one class SPeerRows; the rule is the one of before — a set
+       that names peers reads through getMigrating and writes through setDeferred, and has no other way to the preferences. */
+    const files = ['Spixi/Meta/SPhotoGroups.cs'].map((f) => stripCode(rd(f)));
+    const PR = stripCode(rd('Spixi/Meta/SPeerRows.cs'));
+    const sets = [['SAppJoins', 'app_joins'], ['SVoicePlayed', 'voice_played']].map(([n, k]) => [stripCode(rd('Spixi/Meta/' + n + '.cs')), n, k]);
     const LO = stripCode(rd('Spixi/Meta/SLocalOnlyStore.cs'));
     const sd = bodyOf(LO, 'public static void setDeferred(string key, string? value)');
     const ca = bodyOf(LO, 'public static void clearAll()');
@@ -300,6 +304,13 @@ export default async function (h) {
     ok(files.every((t) => !/Preferences\.Default\.(Set|Get)\(/.test(t) && /parse\(SLocalOnlyStore\.getMigrating\(KEY\)\)/.test(t)
         && /private static void persist\(List<string> l\)\s*\{\s*SLocalOnlyStore\.setDeferred\(KEY, (SAppDeclines\.)?serialize\(l, CAP\)\);\s*\}/.test(t)
         && count(t, /persist\(/g) >= 2 && /SLocalOnlyStore\.setDeferred\(KEY, null\);/.test(t))
+      && sets.every(([t, n, k]) => !/Preferences\.Default|SLocalOnlyStore/.test(t) && count(t, /new SPeerRows\(/g) === 1
+        && t.includes('private static readonly SPeerRows rows = new SPeerRows("' + k + '", nameof(' + n + '), CAP, localOnly: true);')
+        && count(t, /=> rows\.(?:has|add|clear|clearAll|resetCacheForTest)\(/g) === 5 && count(t, /=>/g) === 5)
+      && /list = parse\(localOnly \? SLocalOnlyStore\.getMigrating\(key\) : Preferences\.Default\.Get\(key, ""\)\);/.test(PR)
+      && /private void persist\(\)\s*\{\s*string stored = serialize\(list!, cap\);\s*if \(localOnly\)\s*\{\s*SLocalOnlyStore\.setDeferred\(key, stored\);\s*\}\s*else\s*\{\s*Preferences\.Default\.Set\(key, stored\);\s*\}\s*\}/.test(PR)
+      && count(PR, /persist\(\);/g) === 2 && /if \(localOnly\)\s*\{\s*SLocalOnlyStore\.setDeferred\(key, null\);\s*\}/.test(PR)
+      && count(PR, /Preferences\.Default\.(?:Set|Get)\(/g) === 2 && count(PR, /SLocalOnlyStore\./g) === 3
       && /System\.Threading\.Tasks\.Task\.Run\(async \(\) =>\s*\{\s*await System\.Threading\.Tasks\.Task\.Delay\(DeferMs\)\.ConfigureAwait\(false\);\s*flushIfDirty\(g\);/.test(sd)
       && /if \(flushScheduled\) return;/.test(sd) && /generation\+\+;/.test(ca) && /if \(g != generation \|\| !dirty\) return;/.test(fl),
       'S9 A3 r1 local-only stores: SAppJoins / SVoicePlayed / SPhotoGroups read through SLocalOnlyStore.getMigrating (one move out of Preferences) and write through setDeferred — one coalesced background write, dropped after a wipe (behaviour: csh S9FixTests / S9MediaTests)');
@@ -318,7 +329,7 @@ export default async function (h) {
   await guard('S9 A3 csh', async () => {
     const proj = rd('scripts/csh/csh.csproj');
     const t = stripCode(rd('scripts/csh/S9FixTests.cs'));
-    ok(['Spixi/Utils/S9FixRules.cs', 'Spixi/Meta/SAppJoins.cs', 'Spixi/Meta/SVoicePlayed.cs'].every((f) => proj.includes('<Compile Include="../../' + f + '" />'))
+    ok(['Spixi/Utils/S9FixRules.cs', 'Spixi/Meta/SPeerRows.cs', 'Spixi/Meta/SAppJoins.cs', 'Spixi/Meta/SVoicePlayed.cs'].every((f) => proj.includes('<Compile Include="../../' + f + '" />'))
       && count(t, /\[TestMethod\]/g) >= 10 && /translationReportMailto/.test(t) && /playedArg/.test(t) && /appState/.test(t),
       'S9 A3 csh: S9FixRules + SAppJoins + SVoicePlayed are compiled by the C# harness and executed by S9FixTests (run: node scripts/run-csh.mjs)');
   });

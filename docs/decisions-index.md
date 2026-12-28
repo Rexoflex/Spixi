@@ -1395,3 +1395,11 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3301 | `work/agt` (with `pages1`), the mend of the iPhone extension and `look1` in one branch: seventeen Developer rows, 74 switches; which values were made again. |
 | #3302 | One walk: 16 cards in five parts, about 94 minutes; what a browser has measured stands in the spare part; the Windows build is a step of the script. |
 | #3303 | The review. |
+
+### Read when the user can look; whose a file is; the start; the Mac's notices (`revfix6`, 2026-12-28, #3321–#3324, L476, packet P184) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3321 | One question, `seesNow`: the count, the notification, the sound, the mark and the receipt ask it each time; it goes on from #3121; switch `flagSeenNow`. |
+| #3322 | A received file belongs to the message that wrote its name last, whatever its size is now. |
+| #3323 | Windows: the page files are compared by their bytes at each start. The Mac: only the notices of a chat that was read go. |
+| #3324 | The review. |

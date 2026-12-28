@@ -3203,3 +3203,13 @@ Surface counts: verbs **+0** (one name more in the table of the existing Develop
 | The font of the phone (`look1`) on the pages that `agt` and `pages1` changed | one call of `LoadDataWithBaseURL` in the app, behind `PhoneFont.page`; a mini app keeps its marker | **ours, safe:** pins f1 to f4 on the joined tree, and `pins-look1/run.mjs` |
 
 Surface counts of the train itself: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**
+
+## Session revfix6 (`revfix6`, #3321–#3324) — read when the user can look; whose a file is; the page files of the start; the notices of the Mac (packet P184)
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| One question for "the user sees this message now" | one preference key `flagSeenNow` (a switch, read only; a stored 0 acts only in dev mode); one text in `ixian.log`: `[FLAGS] seennow on=<0 or 1>` | baseline: a message counted as read when the chat was open. **ours, safe**: a receipt goes only for a message that the user can look at (P184 § 1; csh `the_table_with_the_switch`; pins s1–s5) |
+| `SFileOwners` | one key in the store that no backup takes (`file_owners`): a cut hash of a file name and a message id, at most 1024 | **ours, safe**: no address, no name; the three wipes empty it (csh `the_store_keeps_the_newest_and_no_name`; pin f1) |
+| `PageFiles`: the start on Windows | reads our own page files and those in the user folder; writes ours; the names come from the app's own folder | **ours, safe**: no name from a page or a peer; the two texts of a failure are as before; one line with two numbers in a test build only (csh `the_page_files_are_ours_after_a_start`; pin p1) |
+| The Mac's notices | none | **ours, safe** (csh `only_the_notices_of_a_chat_that_was_read_go`; pin m1) |
+
+Surface counts: verbs **+0** (one name more in the table of the existing Developer verb) · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+1** (the switch) · keys in the local-only store **+1** · log lines **+1**, two warnings with a type, and one in a test build only · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations: the copy of the page files compares the bytes and can delete a file of its own name before it writes it · switches **+1** · C# files **+2**.

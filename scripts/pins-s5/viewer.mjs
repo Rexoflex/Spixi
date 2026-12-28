@@ -217,9 +217,9 @@ export default async function (h) {
   /* ——— 5. C# guards (MAUI-bound — source pins; the rules themselves run in scripts/csh) ——— */
   await guard('V-3 pin 5', async () => {
     const cd = cs('Spixi/Pages/Contacts/ContactDetails.xaml.cs');
-    const view = cd.slice(cd.indexOf('else if (current_url.StartsWith("ixian:sharedView:"'), cd.indexOf('else if (current_url.StartsWith("ixian:sharedDeleteLocal:"'));
-    const del = cd.slice(cd.indexOf('else if (current_url.StartsWith("ixian:sharedDeleteLocal:"'), cd.indexOf('else if (current_url.StartsWith("ixian:sharedShowInDownloads:"'));
-    const dl = cd.slice(cd.indexOf('else if (current_url.StartsWith("ixian:sharedShowInDownloads:"'), cd.indexOf('else if (current_url.StartsWith("ixian:signSend:"'));
+    const view = cd.slice(cd.indexOf('private void viewSharedItem(string current_url)'), cd.indexOf('private void deleteSharedItemLocal(string current_url)'));   // re-based (clean1): the work of each word is a method of its own, called from its branch; the rule is unchanged
+    const del = cd.slice(cd.indexOf('private void deleteSharedItemLocal(string current_url)'), cd.indexOf('private void showSharedItemInDownloads(string current_url)'));
+    const dl = cd.slice(cd.indexOf('private void showSharedItemInDownloads(string current_url)'), cd.indexOf('private void placeCall()'));
     const logs = (t) => (t.match(/Logging\.\w+\(([^;]*)\);/g) || []);
     const r = {
       anchors: view.length > 200 && del.length > 200 && dl.length > 100,

@@ -91,8 +91,8 @@ export default async function (h) {
   await guard('#1176 C#', async () => {
     const cd = stripCode(threadsBack(rd('Spixi/Pages/Contacts/ContactDetails.xaml.cs')));
     const hp = stripCode(rd('Spixi/Pages/Home/HomePage.xaml.cs'));
-    const show = cd.slice(cd.indexOf('ixian:sharedShow:'), cd.indexOf('ixian:sharedOpen:", StringComparison'));
-    const open = cd.slice(cd.indexOf('ixian:sharedOpen:", StringComparison'), cd.indexOf('ixian:sharedGroups'));
+    const show = cd.slice(cd.indexOf('private void showSharedItem(string current_url)'), cd.indexOf('private void openSharedItem(string current_url)'));   // re-based (clean1): the work of each word is a method of its own, called from its branch; the rule is unchanged
+    const open = cd.slice(cd.indexOf('private void openSharedItem(string current_url)'), cd.indexOf('private void pushSharedGroups()'));
     const bothSites = /showInChat\(item\);/.test(show) && /showInChat\(item\);/.test(open) && !/popPageAsync|requestJump/.test(show) && !/popPageAsync|requestJump/.test(open);
     const helper = /private void showInChat\(SharedItem item\)\s*\{\s*SingleChatPage\.requestJump\(friend,\s*item\.id,\s*item\.depth\);\s*bool beside\s*=\s*HomePage\.InstanceOrNull\(\)\?\.isInfoPaneBeside\(this\)\s*==\s*true;\s*if\s*\(!InfoPaneRules\.showInChatClosesInfo\(beside,\s*Utils\.getChatPage\(friend\)\s*!=\s*null\)\)\s*\{\s*return;\s*\}\s*popPageAsync\(\);\s*HomePage\.Instance\(\)\?\.onChat\(friend\.walletAddress,\s*null\);\s*\}/.test(cd);
     const home = /public bool isInfoPaneBeside\(ContactDetails cd\)\s*\{\s*return infoPaneCol2Open\s*&&\s*ReferenceEquals\(cd,\s*infoPaneCol2Page\);\s*\}/.test(hp);

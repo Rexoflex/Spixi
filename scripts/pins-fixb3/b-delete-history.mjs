@@ -190,8 +190,8 @@ export default async function (h) {
   const MAIN = /MainThread\.BeginInvokeOnMainThread\(\(\) =>\s*\{\s*if \(!page\.sharedScanGate\.isLatest\(scanToken\) \|\| page\.isDisposed\)\s*\{\s*return;\s*\}\s*SharedItems\.remember\(scanned, items\);\s*Utils\.sendUiCommand\(page, "setSharedItems", json\);\s*\}\);/;
   /* ★ fixer-12 (#46 r1 S M-2): pushSharedItems WHOLE (stripped, whitespace collapsed) — a fragment pin let `Friend scanned = <another contact>` through */
   const PUSH_WHOLE = '{ if (!friend.bot) { Friend scanned = friend; ContactDetails page = this; int scanToken = sharedScanGate.begin(); System.Threading.Tasks.Task.Run(() => { try { List<SharedItem> items = page.p1NoteShared(SharedItems.scan(scanned, remember: false)); string json = SharedItems.toJson(items); MainThread.BeginInvokeOnMainThread(() => { if (!page.sharedScanGate.isLatest(scanToken) || page.isDisposed) { return; } SharedItems.remember(scanned, items); Utils.sendUiCommand(page, "setSharedItems", json); }); } catch (Exception ex) { Logging.warn("ixian:sharedItems: " + ex.GetType().Name); } }); } }';
-  const delAt = CD.indexOf('else if (current_url.StartsWith("ixian:sharedDeleteLocal:", StringComparison.Ordinal))');
-  const delEnd = CD.indexOf('else if (current_url.StartsWith("ixian:sharedShowInDownloads:", StringComparison.Ordinal))');
+  const delAt = CD.indexOf('private void deleteSharedItemLocal(string current_url)');   // re-based (clean1): the work of each word is a method of its own, called from its branch; the rule is unchanged
+  const delEnd = CD.indexOf('private void showSharedItemInDownloads(string current_url)');
   const DEL = delAt > 0 && delEnd > delAt ? CD.slice(delAt, delEnd) : '';
   const NEW_SPANS = [ON_REMOVE, PUSH, REFRESH, HPBLOCK];
   const literals = (t) => [...t.matchAll(/"((?:[^"\\\n]|\\.)*)"/g)].map((m) => m[1]);
@@ -278,7 +278,7 @@ export default async function (h) {
     '★ fixb3 k6 cacheAfterGate (fixer-12, #46 r1 S m-1): SharedItems.scan writes its lastScan cache only when remember (default true); chat info\'s two gated scans pass remember: false and call SharedItems.remember(scanned, items) on the main thread right after the gate, before the push — a slow OLDER scan the gate dropped cannot put a deleted history\'s items back for resolve(); remember = the same key + cacheLock, never throws; every lastScan use is locked; scan / remember are called only there; the two delete sites empty the cache (remember(friend, [])) before their re-scan. LIMIT: a text read (SharedItems.cs is not in csh); the cache stays static per address — failing: ' + JSON.stringify(F(k6)));
 
   /* ── k7 · (fixer-12, #46 r1 S m-2) a viewer decode of the deleted history pushes nothing ── */
-  const vAt = CD.indexOf('else if (current_url.StartsWith("ixian:sharedView:", StringComparison.Ordinal))');
+  const vAt = CD.indexOf('private void viewSharedItem(string current_url)');
   const VIEW = vAt > 0 && delAt > vAt ? CD.slice(vAt, delAt) : '';
   const k7 = {
     found: VIEW.length > 200,
@@ -293,8 +293,8 @@ export default async function (h) {
     '★ fixb3 k7 viewerReset (fixer-12, #46 r1 S m-2): viewerLatest (volatile) is set to null by onRemoveHistory (after a successful delete, first) and by refreshSharedItemsAfterDelete; stillWanted (token == viewerLatest && !isDisposed) is unchanged and read again on the main thread right before the ONE viewerImage push — a decode of the deleted history, in flight or already queued, pushes nothing. LIMIT: a text read; closing an open viewer in the shell is the shell\'s half — failing: ' + JSON.stringify(F(k7)));
 
   /* ── k8 · (fixer-f3, #46 r2 S m-1) the push target of the sharedView and sharedDeleteLocal branches is THIS page ── */
-  const VIEW_WHOLE_SHA = 'f1540a79d752fbe7f7208d090b3ee406046daf7666fa5b02e1b6be0011cec7af';
-  const DEL_WHOLE_SHA = '96e31d2ad4fed8d41acb5937184130f31e1f2dc77406d406f87ea99917278ab2';
+  const VIEW_WHOLE_SHA = 'db01ae06f580cead8181a45475fbfe05df7ee5fafcc360d278d463ddd90596f6';   // re-based (clean1): the span is the method viewSharedItem; its body has the tokens of the branch of before (scripts/pins-clean1/dispatch-run.mjs)
+  const DEL_WHOLE_SHA = '0dc97544336474f804f219cb98d1e3a9d7ff77a3685ce48ddaa23cb28fb92d27';   // re-based (clean1): the method deleteSharedItemLocal, the same way
   const pageWrites = (t) => count(t, /\bpage\s*=[^=]/g);
   const byRef = (t) => count(t, /\b(?:ref|out|in)\s+(?:page|scanned)\b/g);
   const k8 = {
@@ -316,12 +316,12 @@ export default async function (h) {
   const CDRAW = raw(CD_F);
   const DIRECTIVE = /^\s*#/gm;   // (lead, #46 r3 S n-3) any white space before `#` (form feed, vertical tab, U+00A0)
   const rawSpan = (a, b) => { const i = CDRAW.indexOf(a), j = CDRAW.indexOf(b); return count(CDRAW, a) === 1 && count(CDRAW, b) === 1 && j > i && i >= 0 ? CDRAW.slice(i, j) : ''; };
-  const RAW_BRANCHES = rawSpan('else if (current_url.StartsWith("ixian:sharedView:", StringComparison.Ordinal))', 'else if (current_url.StartsWith("ixian:sharedShowInDownloads:", StringComparison.Ordinal))');
+  const RAW_BRANCHES = rawSpan('private void viewSharedItem(string current_url)', 'private void showSharedItemInDownloads(string current_url)');
   const RAW_METHODS = rawSpan('private void onRemoveHistory()', 'public void loadTransactions()');
   const k9 = {
     found: RAW_BRANCHES.length > 1000 && RAW_METHODS.length > 1000
       && ['private void pushSharedItems()', 'public void refreshSharedItemsAfterDelete()'].every((x) => count(RAW_METHODS, x) === 1)
-      && count(RAW_BRANCHES, 'else if (current_url.StartsWith("ixian:sharedDeleteLocal:", StringComparison.Ordinal))') === 1,
+      && count(RAW_BRANCHES, 'private void deleteSharedItemLocal(string current_url)') === 1,
     noDirectiveInSpans: count(RAW_BRANCHES, DIRECTIVE) === 0 && count(RAW_METHODS, DIRECTIVE) === 0,
     noDirectiveInFile: count(CDRAW, DIRECTIVE) === 0,
   };

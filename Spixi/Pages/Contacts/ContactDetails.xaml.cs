@@ -367,36 +367,11 @@ namespace SPIXI
             }
             else if (current_url.StartsWith("ixian:removecontact:", StringComparison.Ordinal))
             {
-                /* The same verb and the same helper as the chats row (HomePage.onRemoveContactFor): one way to remove a
-                 * contact. The argument is the leave flag alone: this page IS one contact. */
-                string leaveArg = current_url.Substring("ixian:removecontact:".Length).Trim();
-                /* With the NativeConfirm switch ON a native OK / Cancel comes first (SConfirm); a Cancel answers
-                 * removeContactResult(<addr>, "cancelled"), so the sheet puts the contact back with no error. OFF = it runs at once. */
-                if (SafetyRules.needsConfirm(SpixiFlags.NativeConfirm, SafetyRules.ConfirmVerb.RemoveContact))
-                {
-                    // with the leave flag the native text also says how many shared groups are left
-                    int alsoLeave = 0;
-                    if (leaveArg == "1" && !friend.bot && friend.type != FriendType.Group)
-                    {
-                        try { alsoLeave = SContacts.sharedGroups(friend).Count / 2; } catch (Exception) { alsoLeave = 0; }
-                    }
-                    confirmThen(SafetyRules.ConfirmVerb.RemoveContact, "removeContactResult", () => removeContactNow(leaveArg), alsoLeaveGroups: alsoLeave);
-                }
-                else
-                {
-                    removeContactNow(leaveArg);
-                }
+                askRemoveContact(current_url);
             }
             else if (current_url.Equals("ixian:removehistory", StringComparison.Ordinal))
             {
-                if (SafetyRules.needsConfirm(SpixiFlags.NativeConfirm, SafetyRules.ConfirmVerb.RemoveHistory))
-                {
-                    confirmThen(SafetyRules.ConfirmVerb.RemoveHistory, "removeHistoryResult", onRemoveHistory);
-                }
-                else
-                {
-                    onRemoveHistory();
-                }
+                askRemoveHistory();
             }
             else if (current_url.Equals("ixian:groupPhoto", StringComparison.Ordinal))
             {
@@ -404,31 +379,7 @@ namespace SPIXI
             }
             else if (current_url.StartsWith("ixian:openChat:", StringComparison.Ordinal))
             {
-                // A shared-group row opens the conversation of that group: close this page first, then the host's onChat. The
-                // token comes from the page: it is parsed with care, and an unknown address does nothing.
-                try
-                {
-                    string target = current_url.Substring("ixian:openChat:".Length).Trim();
-                    Address targetAddr = new Address(target);
-                    Friend? targetFriend = FriendList.getFriend(targetAddr);
-                    if (targetFriend != null)
-                    {
-                        /* Android, full screen, a chat open under this page: chat info RIDES the held swap. It is not closed now; the group
-                         * chat is presented above it, and chat info and the old chat close together when the group chat is drawn. Every
-                         * other case closes first and then opens (SpixiContentPage.rideAlong falls back to that too). */
-                        bool rides = Utils.getChatPage(targetFriend) == null
-                            && SpixiContentPage.rideNextChatSwap(this, "chat:" + targetFriend.walletAddress.ToString());
-                        if (!rides)
-                        {
-                            popPageAsync();
-                        }
-                        HomePage.Instance()?.onChat(targetAddr, null);
-                    }
-                }
-                catch (Exception)
-                {
-                    Logging.warn("ixian:openChat: malformed address");   // no ex.Message — carries the token
-                }
+                openGroupChat(current_url);
             }
             else if (current_url.Equals("ixian:sharedItems", StringComparison.Ordinal))
             {
@@ -436,197 +387,27 @@ namespace SPIXI
             }
             else if (current_url.StartsWith("ixian:sharedShow:", StringComparison.Ordinal))
             {
-                /* "Show in chat" of the long-press menu. The WebView names an item ("<message id hex>:<link index>") and NOTHING
-                 * else; C# resolves it from its OWN last scan and opens the conversation AT the message. Nothing is opened,
-                 * fetched or deleted. */
-                string token = current_url.Substring("ixian:sharedShow:".Length);
-                SharedItem? item = SharedItems.resolve(friend, token);
-                if (item == null)
-                {
-                    Logging.warn("ixian:sharedShow: no such item (len=" + token.Length + ")");
-                }
-                else
-                {
-                    showInChat(item);
-                }
+                showSharedItem(current_url);
             }
             else if (current_url.StartsWith("ixian:sharedOpen:", StringComparison.Ordinal))
             {
-                /* The WebView names an item ("<message id hex>:<link index>") and NOTHING else; C# resolves it from its OWN last
-                 * scan. A link opens through the external-link gate (the shell showed the address and asked first); a FILE with a
-                 * local copy that C# resolved opens; everything else (media, a file that is not on this device) opens the
-                 * conversation AT the message. */
-                string token = current_url.Substring("ixian:sharedOpen:".Length);
-                SharedItem? item = SharedItems.resolve(friend, token);
-                if (item == null)
-                {
-                    Logging.warn("ixian:sharedOpen: no such item (len=" + token.Length + ")");
-                }
-                else if (item.kind == "link")
-                {
-                    Utils.openExternal(item.url);
-                }
-                else if (item.kind == "file" && item.path != null && System.IO.File.Exists(item.path))
-                {
-                    try
-                    {
-                        SFileOperations.open(item.path);
-                    }
-                    catch (Exception ex)
-                    {
-                        Logging.warn("ixian:sharedOpen: the file did not open (" + ex.GetType().Name + ")");   // the type only
-                    }
-                }
-                else
-                {
-                    showInChat(item);
-                }
+                openSharedItem(current_url);
             }
             else if (current_url.Equals("ixian:sharedGroups", StringComparison.Ordinal))
             {
-                // The 1:1 strip "groups you are both in": read-only, name / address pairs (the shell renders them as text). The
-                // same list that the remove-contact sheet shows.
-                try
-                {
-                    List<string> args = new List<string> { friend.walletAddress.ToString() };
-                    args.AddRange(SContacts.sharedGroups(friend));
-                    Utils.sendUiCommand(this, "setSharedGroups", args.ToArray());
-                }
-                catch (Exception ex)
-                {
-                    Logging.warn("ixian:sharedGroups: " + ex.GetType().Name);   // no ex.Message: it can carry contact addresses
-                }
+                pushSharedGroups();
             }
             else if (current_url.StartsWith("ixian:sharedView:", StringComparison.Ordinal))
             {
-                /* A tap on a MEDIA tile with a local copy opens the in-app viewer. The WebView names an item and NOTHING else; C#
-                 * resolves it from its OWN last scan, takes ITS path (SharedItems.localPathOf) and makes the viewer image OFF the
-                 * UI thread (ViewerImage: a type sniff, a 20 MB cap, a bounded decode, one at a time). The answer is ONE push
-                 * viewerImage(<the token>, <data:image/jpeg;base64,…> | ""); the token is echoed only when it has the item
-                 * grammar (ViewerRules.isItemToken), never a path or a name. A page that is gone pushes nothing. Any failure =
-                 * "" (the shell keeps the thumbnail and says so). */
-                string token = current_url.Substring("ixian:sharedView:".Length);
-                if (!ViewerRules.isItemToken(token))
-                {
-                    Logging.warn("ixian:sharedView: malformed token (len=" + token.Length + ")");
-                }
-                else
-                {
-                    SharedItem? item = SharedItems.resolve(friend, token);
-                    if (item == null)
-                    {
-                        Logging.warn("ixian:sharedView: no such item (len=" + token.Length + ")");
-                    }
-                    ContactDetails page = this;
-                    viewerLatest = token;   // the latest tap wins: an older tap that still waits decodes and pushes nothing
-                    System.Threading.Tasks.Task.Run(async () =>
-                    {
-                        Func<bool> stillWanted = () => token == page.viewerLatest && !page.isDisposed;
-                        /* The path is resolved FRESH at tap time from the message (localPathOf), never taken from the last scan: a
-                         * delete and a download of the same name from another sender can have reused that path. */
-                        string? path = item != null && item.message != null && ViewerRules.mayView(item.kind, item.path != null)
-                            ? SharedItems.localPathOf(item.message) : null;
-                        string uri = path != null ? (await ViewerImage.dataUriOfAsync(path, stillWanted) ?? "") : "";
-                        if (!stillWanted())
-                        {
-                            return;
-                        }
-                        MainThread.BeginInvokeOnMainThread(() =>
-                        {
-                            if (!stillWanted())   // read AGAIN on the main thread: a history delete (viewerLatest = null) or a newer tap can have come while this push waited
-                            {
-                                return;
-                            }
-                            Utils.sendUiCommand(page, "viewerImage", token, uri);
-                        });
-                    });
-                }
+                viewSharedItem(current_url);
             }
             else if (current_url.StartsWith("ixian:sharedDeleteLocal:", StringComparison.Ordinal))
             {
-                /* "Delete from this device" of a shared item's long-press sheet (the shell asked first). The WebView names an
-                 * item and NOTHING else; C# resolves it from its OWN last scan and deletes ONLY the local copy of a RECEIVED file
-                 * inside the Downloads root that is still this message's file (SharedItems.deleteLocal, ViewerRules.mayDeleteLocal).
-                 * A SENT file (the picker's original) is never deleted. Then a new scan and ONE setSharedItems push (off the UI
-                 * thread). The message itself stays. On a failure the log gets the exception TYPE only. */
-                string token = current_url.Substring("ixian:sharedDeleteLocal:".Length);
-                SharedItem? item = SharedItems.resolve(friend, token);
-                if (item == null)
-                {
-                    Logging.warn("ixian:sharedDeleteLocal: no such item (len=" + token.Length + ")");
-                }
-                else
-                {
-                    Friend scanned = friend;
-                    ContactDetails page = this;
-                    bool deleted = false;   // set on the task, read on the main thread below (after the scan)
-                    int scanToken = sharedScanGate.begin();   // only the LATEST scan of the page pushes
-                    System.Threading.Tasks.Task.Run(() =>
-                    {
-                        try
-                        {
-                            if (!SharedItems.deleteLocal(item))
-                            {
-                                Logging.warn("ixian:sharedDeleteLocal: refused");   // a fixed word — no path, name or id
-                            }
-                            else
-                            {
-                                deleted = true;
-                            }
-                            if (deleted) { ChatMediaStore.deleteSource(item.path); }   // the FILE left this device (the message stays): what was kept from that path goes too (never throws)
-                            List<SharedItem> items = page.p1NoteShared(SharedItems.scan(scanned, remember: false));   // the [P1] probe (TEMPORARY); the cache is written below, behind the gate
-                            string json = SharedItems.toJson(items);
-                            MainThread.BeginInvokeOnMainThread(() =>
-                            {
-                                /* The OPEN chat learns of the delete: the chat page of this conversation (Utils.getChatPage: the stack, the
-                                 * desktop overlay, a staging page), if there is one, pushes THIS row again through refreshFileRow, so the shell
-                                 * drops the preview and draws "… deleted from this device". ONLY a row that the page already holds: the scan
-                                 * reads far more rows than the chat loads, and a row from outside its window would be CREATED there. The push
-                                 * of the row only, with no effect on the read status (SingleChatPage.fileRowsShown). Main thread: getChatPage
-                                 * walks the navigation stack. */
-                                if (deleted && item.message != null)
-                                {
-                                    try
-                                    {
-                                        Utils.getChatPage(scanned)?.refreshFileRow(item.message, item.channel);
-                                    }
-                                    catch (Exception ex)
-                                    {
-                                        Logging.warn("ixian:sharedDeleteLocal: chat row " + ex.GetType().Name);   // the type only
-                                    }
-                                }
-                                if (page.isDisposed || !page.sharedScanGate.isLatest(scanToken))   // an older scan never paints over a newer one (the scan after a history delete)
-                                {
-                                    return;
-                                }
-                                SharedItems.remember(scanned, items);   // the cache = the list of this push, written only after the gate
-                                Utils.sendUiCommand(page, "setSharedItems", json);
-                            });
-                        }
-                        catch (Exception ex)
-                        {
-                            Logging.warn("ixian:sharedDeleteLocal: " + ex.GetType().Name);   // the type only
-                        }
-                    });
-                }
+                deleteSharedItemLocal(current_url);
             }
             else if (current_url.StartsWith("ixian:sharedShowInDownloads:", StringComparison.Ordinal))
             {
-                /* "Show in Downloads". The WebView names an item and NOTHING else; C# resolves it from its OWN last scan and, for
-                 * a RECEIVED file with a local copy in the Downloads root, opens the Downloads screen (DownloadsPage, its own
-                 * WebView) with that row highlighted. The highlight key is the list's own row key: the stored file NAME, never a
-                 * path. */
-                string token = current_url.Substring("ixian:sharedShowInDownloads:".Length);
-                SharedItem? item = SharedItems.resolve(friend, token);
-                string? name = SharedItems.downloadsNameOf(item);
-                if (name == null)
-                {
-                    Logging.warn("ixian:sharedShowInDownloads: not in Downloads (len=" + token.Length + ")");
-                }
-                else
-                {
-                    pushPageLoaded(DownloadsPage.create(name));   // a centred dialog on desktop
-                }
+                showSharedItemInDownloads(current_url);
             }
             /* The three money verbs are the SAME verbs that SingleChatPage answers:
              *   ixian:signSend:<addr>:<amount>  → SPayments (a native confirm, then sign)
@@ -647,87 +428,23 @@ namespace SPIXI
             }
             else if (current_url.Equals("ixian:call", StringComparison.Ordinal))
             {
-                /* The same VoIPManager entry that the chat header uses. 1:1 ONLY, and the test stands here as well as in the
-                 * shell: a contact can be removed, leave the Approved state or become a bot room between the push of the
-                 * button and the tap.
-                 * NO hang-up branch, on purpose: this row says "Call", and it must not end another live call. A call is ended
-                 * from the call screen. */
-                if (SingleChatPage.canPlaceCall(friend) && !VoIPManager.isInitiated())
-                {
-                    VoIPManager.initiateCall(friend);
-                }
-                else
-                {
-                    /* NO push to the shell here, on purpose: Utils.sendUiCommand emits the command name as a BARE GLOBAL, and
-                     * contact_details.html defines no handler for a refusal, so the call would throw in the WebView. Log
-                     * only. */
-                    Logging.warn("Call refused: this contact cannot be called, or a call is already in progress.");
-                }
+                placeCall();
             }
             else if (current_url.Equals("ixian:chat", StringComparison.Ordinal))
             {
-                if (customChatBtn)
-                {
-                    popPageAsync();
-                    e.Cancel = true;
-                    return;
-                }
-                else
-                {
-                    // Close this page, then open the conversation through the host's onChat.
-                    popPageAsync();
-                    HomePage.Instance()?.onChat(friend.walletAddress, null);
-                }
+                openChat();
             }
             else if (current_url.Equals("ixian:leave", StringComparison.Ordinal))   // the whole word: an "ixian:leave…" word of a later shell must not count as "leave"
             {
-                // Leave a group or a bot room, as SingleChatPage's ixian:leave does.
-                if (friend.bot || friend.type == FriendType.Group)
-                {
-                    /* With the NativeConfirm switch ON a native OK / Cancel comes first (SConfirm). OFF = it runs at once. */
-                    if (SafetyRules.needsConfirm(SpixiFlags.NativeConfirm, SafetyRules.ConfirmVerb.Leave))
-                    {
-                        confirmThen(SafetyRules.ConfirmVerb.Leave, "leaveGroupResult", leaveRoomNow);
-                    }
-                    else
-                    {
-                        leaveRoomNow();
-                    }
-                }
+                askLeave();
             }
             else if (current_url.StartsWith("ixian:enableNotifications"))
             {
-                // A room: store the value and tell the bot. botInfo can be null (onLoad then shows the toggle ON), so it is
-                // tested here too.
-                if (friend.metaData.botInfo != null)
-                {
-                    friend.metaData.botInfo.sendNotification = true;
-                    friend.saveMetaData();
-                    StreamProcessor.sendBotAction(friend, SpixiBotActionCode.enableNotifications, new byte[1] { 1 }, 0, true);
-                }
-                else
-                {
-                    // A 1:1 contact: the SAME verb, another store. Local only: nothing is sent to the peer.
-                    SNotificationPrefs.setContactMuted(friend.walletAddress.ToString(), false);
-                }
-                // Tell the chats list, so that its row shows the new state at once.
-                UIHelpers.shouldRefreshContacts = true;
+                enableNotifications();
             }
             else if (current_url.StartsWith("ixian:disableNotifications"))
             {
-                if (friend.metaData.botInfo != null)
-                {
-                    friend.metaData.botInfo.sendNotification = false;
-                    friend.saveMetaData();
-                    StreamProcessor.sendBotAction(friend, SpixiBotActionCode.enableNotifications, new byte[1] { 0 }, 0, true);
-                }
-                else
-                {
-                    // A 1:1 contact: see ixian:enableNotifications.
-                    SNotificationPrefs.setContactMuted(friend.walletAddress.ToString(), true);
-                }
-                // Tell the chats list, so that its row shows the new state at once.
-                UIHelpers.shouldRefreshContacts = true;
+                disableNotifications();
             }
             else if (current_url.StartsWith("ixian:sendContactRequest:"))
             {
@@ -737,48 +454,18 @@ namespace SPIXI
             }
             else if (current_url.StartsWith("ixian:kick:"))
             {
-                /* With the NativeConfirm switch ON a native OK / Cancel comes first (SConfirm). OFF = it runs at once. */
-                string kickArg = current_url.Substring("ixian:kick:".Length);
-                if (SafetyRules.needsConfirm(SpixiFlags.NativeConfirm, SafetyRules.ConfirmVerb.Kick))
-                {
-                    confirmMember(SafetyRules.ConfirmVerb.Kick, kickArg, () => kickNow(kickArg));
-                }
-                else
-                {
-                    kickNow(kickArg);
-                }
+                askKick(current_url);
             }
             else if (current_url.StartsWith("ixian:ban:"))
             {
-                /* With the NativeConfirm switch ON a native OK / Cancel comes first (SConfirm). OFF = it runs at once. */
-                string banArg = current_url.Substring("ixian:ban:".Length);
-                if (SafetyRules.needsConfirm(SpixiFlags.NativeConfirm, SafetyRules.ConfirmVerb.Ban))
-                {
-                    confirmMember(SafetyRules.ConfirmVerb.Ban, banArg, () => banNow(banArg));
-                }
-                else
-                {
-                    banNow(banArg);
-                }
+                askBan(current_url);
             }
             else if (current_url.Contains("ixian:txdetails:"))
             {
-                string[] split = current_url.Split(new string[] { "ixian:txdetails:" }, StringSplitOptions.None);
-                byte[] id = Transaction.txIdLegacyToV8(split[1]);
-
-                var activity = Node.activityStorage.getActivityById(id, null, true);
-                if (activity == null)
-                {
-                    e.Cancel = true;
-                    return;
-                }
-
-                hostNav.PushAsync(new WalletSentPage(activity.transaction), Config.defaultXamarinAnimations);
+                openTransaction(current_url);
             }else if(current_url.Contains("ixian:userdefinednick:"))
             {
-                string[] split = current_url.Split(new string[] { "ixian:userdefinednick:" }, StringSplitOptions.None);
-                string nick = split[1];
-                friend.setUserDefinedNick(nick);
+                onUserDefinedNick(current_url);
             }
             else if (current_url.Trim().StartsWith("file:", StringComparison.OrdinalIgnoreCase))
             {
@@ -788,6 +475,407 @@ namespace SPIXI
             }
             e.Cancel = true;
 
+        }
+
+        /* The same verb and the same helper as the chats row (HomePage.onRemoveContactFor): one way to remove a
+         * contact. The argument is the leave flag alone: this page IS one contact. */
+        private void askRemoveContact(string current_url)
+        {
+            string leaveArg = current_url.Substring("ixian:removecontact:".Length).Trim();
+            /* With the NativeConfirm switch ON a native OK / Cancel comes first (SConfirm); a Cancel answers
+             * removeContactResult(<addr>, "cancelled"), so the sheet puts the contact back with no error. OFF = it runs at once. */
+            if (SafetyRules.needsConfirm(SpixiFlags.NativeConfirm, SafetyRules.ConfirmVerb.RemoveContact))
+            {
+                // with the leave flag the native text also says how many shared groups are left
+                int alsoLeave = 0;
+                if (leaveArg == "1" && !friend.bot && friend.type != FriendType.Group)
+                {
+                    try { alsoLeave = SContacts.sharedGroups(friend).Count / 2; } catch (Exception) { alsoLeave = 0; }
+                }
+                confirmThen(SafetyRules.ConfirmVerb.RemoveContact, "removeContactResult", () => removeContactNow(leaveArg), alsoLeaveGroups: alsoLeave);
+            }
+            else
+            {
+                removeContactNow(leaveArg);
+            }
+        }
+
+        private void askRemoveHistory()
+        {
+            if (SafetyRules.needsConfirm(SpixiFlags.NativeConfirm, SafetyRules.ConfirmVerb.RemoveHistory))
+            {
+                confirmThen(SafetyRules.ConfirmVerb.RemoveHistory, "removeHistoryResult", onRemoveHistory);
+            }
+            else
+            {
+                onRemoveHistory();
+            }
+        }
+
+        // A shared-group row opens the conversation of that group: close this page first, then the host's onChat. The
+        // token comes from the page: it is parsed with care, and an unknown address does nothing.
+        private void openGroupChat(string current_url)
+        {
+            try
+            {
+                string target = current_url.Substring("ixian:openChat:".Length).Trim();
+                Address targetAddr = new Address(target);
+                Friend? targetFriend = FriendList.getFriend(targetAddr);
+                if (targetFriend != null)
+                {
+                    /* Android, full screen, a chat open under this page: chat info RIDES the held swap. It is not closed now; the group
+                     * chat is presented above it, and chat info and the old chat close together when the group chat is drawn. Every
+                     * other case closes first and then opens (SpixiContentPage.rideAlong falls back to that too). */
+                    bool rides = Utils.getChatPage(targetFriend) == null
+                        && SpixiContentPage.rideNextChatSwap(this, "chat:" + targetFriend.walletAddress.ToString());
+                    if (!rides)
+                    {
+                        popPageAsync();
+                    }
+                    HomePage.Instance()?.onChat(targetAddr, null);
+                }
+            }
+            catch (Exception)
+            {
+                Logging.warn("ixian:openChat: malformed address");   // no ex.Message — carries the token
+            }
+        }
+
+        /* "Show in chat" of the long-press menu. The WebView names an item ("<message id hex>:<link index>") and NOTHING
+         * else; C# resolves it from its OWN last scan and opens the conversation AT the message. Nothing is opened,
+         * fetched or deleted. */
+        private void showSharedItem(string current_url)
+        {
+            string token = current_url.Substring("ixian:sharedShow:".Length);
+            SharedItem? item = SharedItems.resolve(friend, token);
+            if (item == null)
+            {
+                Logging.warn("ixian:sharedShow: no such item (len=" + token.Length + ")");
+            }
+            else
+            {
+                showInChat(item);
+            }
+        }
+
+        /* The WebView names an item ("<message id hex>:<link index>") and NOTHING else; C# resolves it from its OWN last
+         * scan. A link opens through the external-link gate (the shell showed the address and asked first); a FILE with a
+         * local copy that C# resolved opens; everything else (media, a file that is not on this device) opens the
+         * conversation AT the message. */
+        private void openSharedItem(string current_url)
+        {
+            string token = current_url.Substring("ixian:sharedOpen:".Length);
+            SharedItem? item = SharedItems.resolve(friend, token);
+            if (item == null)
+            {
+                Logging.warn("ixian:sharedOpen: no such item (len=" + token.Length + ")");
+            }
+            else if (item.kind == "link")
+            {
+                Utils.openExternal(item.url);
+            }
+            else if (item.kind == "file" && item.path != null && System.IO.File.Exists(item.path))
+            {
+                try
+                {
+                    SFileOperations.open(item.path);
+                }
+                catch (Exception ex)
+                {
+                    Logging.warn("ixian:sharedOpen: the file did not open (" + ex.GetType().Name + ")");   // the type only
+                }
+            }
+            else
+            {
+                showInChat(item);
+            }
+        }
+
+        // The 1:1 strip "groups you are both in": read-only, name / address pairs (the shell renders them as text). The
+        // same list that the remove-contact sheet shows.
+        private void pushSharedGroups()
+        {
+            try
+            {
+                List<string> args = new List<string> { friend.walletAddress.ToString() };
+                args.AddRange(SContacts.sharedGroups(friend));
+                Utils.sendUiCommand(this, "setSharedGroups", args.ToArray());
+            }
+            catch (Exception ex)
+            {
+                Logging.warn("ixian:sharedGroups: " + ex.GetType().Name);   // no ex.Message: it can carry contact addresses
+            }
+        }
+
+        /* A tap on a MEDIA tile with a local copy opens the in-app viewer. The WebView names an item and NOTHING else; C#
+         * resolves it from its OWN last scan, takes ITS path (SharedItems.localPathOf) and makes the viewer image OFF the
+         * UI thread (ViewerImage: a type sniff, a 20 MB cap, a bounded decode, one at a time). The answer is ONE push
+         * viewerImage(<the token>, <data:image/jpeg;base64,…> | ""); the token is echoed only when it has the item
+         * grammar (ViewerRules.isItemToken), never a path or a name. A page that is gone pushes nothing. Any failure =
+         * "" (the shell keeps the thumbnail and says so). */
+        private void viewSharedItem(string current_url)
+        {
+            string token = current_url.Substring("ixian:sharedView:".Length);
+            if (!ViewerRules.isItemToken(token))
+            {
+                Logging.warn("ixian:sharedView: malformed token (len=" + token.Length + ")");
+            }
+            else
+            {
+                SharedItem? item = SharedItems.resolve(friend, token);
+                if (item == null)
+                {
+                    Logging.warn("ixian:sharedView: no such item (len=" + token.Length + ")");
+                }
+                ContactDetails page = this;
+                viewerLatest = token;   // the latest tap wins: an older tap that still waits decodes and pushes nothing
+                System.Threading.Tasks.Task.Run(async () =>
+                {
+                    Func<bool> stillWanted = () => token == page.viewerLatest && !page.isDisposed;
+                    /* The path is resolved FRESH at tap time from the message (localPathOf), never taken from the last scan: a
+                     * delete and a download of the same name from another sender can have reused that path. */
+                    string? path = item != null && item.message != null && ViewerRules.mayView(item.kind, item.path != null)
+                        ? SharedItems.localPathOf(item.message) : null;
+                    string uri = path != null ? (await ViewerImage.dataUriOfAsync(path, stillWanted) ?? "") : "";
+                    if (!stillWanted())
+                    {
+                        return;
+                    }
+                    MainThread.BeginInvokeOnMainThread(() =>
+                    {
+                        if (!stillWanted())   // read AGAIN on the main thread: a history delete (viewerLatest = null) or a newer tap can have come while this push waited
+                        {
+                            return;
+                        }
+                        Utils.sendUiCommand(page, "viewerImage", token, uri);
+                    });
+                });
+            }
+        }
+
+        /* "Delete from this device" of a shared item's long-press sheet (the shell asked first). The WebView names an
+         * item and NOTHING else; C# resolves it from its OWN last scan and deletes ONLY the local copy of a RECEIVED file
+         * inside the Downloads root that is still this message's file (SharedItems.deleteLocal, ViewerRules.mayDeleteLocal).
+         * A SENT file (the picker's original) is never deleted. Then a new scan and ONE setSharedItems push (off the UI
+         * thread). The message itself stays. On a failure the log gets the exception TYPE only. */
+        private void deleteSharedItemLocal(string current_url)
+        {
+            string token = current_url.Substring("ixian:sharedDeleteLocal:".Length);
+            SharedItem? item = SharedItems.resolve(friend, token);
+            if (item == null)
+            {
+                Logging.warn("ixian:sharedDeleteLocal: no such item (len=" + token.Length + ")");
+            }
+            else
+            {
+                Friend scanned = friend;
+                ContactDetails page = this;
+                bool deleted = false;   // set on the task, read on the main thread below (after the scan)
+                int scanToken = sharedScanGate.begin();   // only the LATEST scan of the page pushes
+                System.Threading.Tasks.Task.Run(() =>
+                {
+                    try
+                    {
+                        if (!SharedItems.deleteLocal(item))
+                        {
+                            Logging.warn("ixian:sharedDeleteLocal: refused");   // a fixed word — no path, name or id
+                        }
+                        else
+                        {
+                            deleted = true;
+                        }
+                        if (deleted) { ChatMediaStore.deleteSource(item.path); }   // the FILE left this device (the message stays): what was kept from that path goes too (never throws)
+                        List<SharedItem> items = page.p1NoteShared(SharedItems.scan(scanned, remember: false));   // the [P1] probe (TEMPORARY); the cache is written below, behind the gate
+                        string json = SharedItems.toJson(items);
+                        MainThread.BeginInvokeOnMainThread(() =>
+                        {
+                            /* The OPEN chat learns of the delete: the chat page of this conversation (Utils.getChatPage: the stack, the
+                             * desktop overlay, a staging page), if there is one, pushes THIS row again through refreshFileRow, so the shell
+                             * drops the preview and draws "… deleted from this device". ONLY a row that the page already holds: the scan
+                             * reads far more rows than the chat loads, and a row from outside its window would be CREATED there. The push
+                             * of the row only, with no effect on the read status (SingleChatPage.fileRowsShown). Main thread: getChatPage
+                             * walks the navigation stack. */
+                            if (deleted && item.message != null)
+                            {
+                                try
+                                {
+                                    Utils.getChatPage(scanned)?.refreshFileRow(item.message, item.channel);
+                                }
+                                catch (Exception ex)
+                                {
+                                    Logging.warn("ixian:sharedDeleteLocal: chat row " + ex.GetType().Name);   // the type only
+                                }
+                            }
+                            if (page.isDisposed || !page.sharedScanGate.isLatest(scanToken))   // an older scan never paints over a newer one (the scan after a history delete)
+                            {
+                                return;
+                            }
+                            SharedItems.remember(scanned, items);   // the cache = the list of this push, written only after the gate
+                            Utils.sendUiCommand(page, "setSharedItems", json);
+                        });
+                    }
+                    catch (Exception ex)
+                    {
+                        Logging.warn("ixian:sharedDeleteLocal: " + ex.GetType().Name);   // the type only
+                    }
+                });
+            }
+        }
+
+        /* "Show in Downloads". The WebView names an item and NOTHING else; C# resolves it from its OWN last scan and, for
+         * a RECEIVED file with a local copy in the Downloads root, opens the Downloads screen (DownloadsPage, its own
+         * WebView) with that row highlighted. The highlight key is the list's own row key: the stored file NAME, never a
+         * path. */
+        private void showSharedItemInDownloads(string current_url)
+        {
+            string token = current_url.Substring("ixian:sharedShowInDownloads:".Length);
+            SharedItem? item = SharedItems.resolve(friend, token);
+            string? name = SharedItems.downloadsNameOf(item);
+            if (name == null)
+            {
+                Logging.warn("ixian:sharedShowInDownloads: not in Downloads (len=" + token.Length + ")");
+            }
+            else
+            {
+                pushPageLoaded(DownloadsPage.create(name));   // a centred dialog on desktop
+            }
+        }
+
+        /* The same VoIPManager entry that the chat header uses. 1:1 ONLY, and the test stands here as well as in the
+         * shell: a contact can be removed, leave the Approved state or become a bot room between the push of the
+         * button and the tap.
+         * NO hang-up branch, on purpose: this row says "Call", and it must not end another live call. A call is ended
+         * from the call screen. */
+        private void placeCall()
+        {
+            if (SingleChatPage.canPlaceCall(friend) && !VoIPManager.isInitiated())
+            {
+                VoIPManager.initiateCall(friend);
+            }
+            else
+            {
+                /* NO push to the shell here, on purpose: Utils.sendUiCommand emits the command name as a BARE GLOBAL, and
+                 * contact_details.html defines no handler for a refusal, so the call would throw in the WebView. Log
+                 * only. */
+                Logging.warn("Call refused: this contact cannot be called, or a call is already in progress.");
+            }
+        }
+
+        private void openChat()
+        {
+            if (customChatBtn)
+            {
+                popPageAsync();
+                return;
+            }
+            else
+            {
+                // Close this page, then open the conversation through the host's onChat.
+                popPageAsync();
+                HomePage.Instance()?.onChat(friend.walletAddress, null);
+            }
+        }
+
+        // Leave a group or a bot room, as SingleChatPage's ixian:leave does.
+        private void askLeave()
+        {
+            if (friend.bot || friend.type == FriendType.Group)
+            {
+                /* With the NativeConfirm switch ON a native OK / Cancel comes first (SConfirm). OFF = it runs at once. */
+                if (SafetyRules.needsConfirm(SpixiFlags.NativeConfirm, SafetyRules.ConfirmVerb.Leave))
+                {
+                    confirmThen(SafetyRules.ConfirmVerb.Leave, "leaveGroupResult", leaveRoomNow);
+                }
+                else
+                {
+                    leaveRoomNow();
+                }
+            }
+        }
+
+        private void enableNotifications()
+        {
+            // A room: store the value and tell the bot. botInfo can be null (onLoad then shows the toggle ON), so it is
+            // tested here too.
+            if (friend.metaData.botInfo != null)
+            {
+                friend.metaData.botInfo.sendNotification = true;
+                friend.saveMetaData();
+                StreamProcessor.sendBotAction(friend, SpixiBotActionCode.enableNotifications, new byte[1] { 1 }, 0, true);
+            }
+            else
+            {
+                // A 1:1 contact: the SAME verb, another store. Local only: nothing is sent to the peer.
+                SNotificationPrefs.setContactMuted(friend.walletAddress.ToString(), false);
+            }
+            // Tell the chats list, so that its row shows the new state at once.
+            UIHelpers.shouldRefreshContacts = true;
+        }
+
+        private void disableNotifications()
+        {
+            if (friend.metaData.botInfo != null)
+            {
+                friend.metaData.botInfo.sendNotification = false;
+                friend.saveMetaData();
+                StreamProcessor.sendBotAction(friend, SpixiBotActionCode.enableNotifications, new byte[1] { 0 }, 0, true);
+            }
+            else
+            {
+                // A 1:1 contact: see ixian:enableNotifications.
+                SNotificationPrefs.setContactMuted(friend.walletAddress.ToString(), true);
+            }
+            // Tell the chats list, so that its row shows the new state at once.
+            UIHelpers.shouldRefreshContacts = true;
+        }
+
+        /* With the NativeConfirm switch ON a native OK / Cancel comes first (SConfirm). OFF = it runs at once. */
+        private void askKick(string current_url)
+        {
+            string kickArg = current_url.Substring("ixian:kick:".Length);
+            if (SafetyRules.needsConfirm(SpixiFlags.NativeConfirm, SafetyRules.ConfirmVerb.Kick))
+            {
+                confirmMember(SafetyRules.ConfirmVerb.Kick, kickArg, () => kickNow(kickArg));
+            }
+            else
+            {
+                kickNow(kickArg);
+            }
+        }
+
+        /* With the NativeConfirm switch ON a native OK / Cancel comes first (SConfirm). OFF = it runs at once. */
+        private void askBan(string current_url)
+        {
+            string banArg = current_url.Substring("ixian:ban:".Length);
+            if (SafetyRules.needsConfirm(SpixiFlags.NativeConfirm, SafetyRules.ConfirmVerb.Ban))
+            {
+                confirmMember(SafetyRules.ConfirmVerb.Ban, banArg, () => banNow(banArg));
+            }
+            else
+            {
+                banNow(banArg);
+            }
+        }
+
+        private void openTransaction(string current_url)
+        {
+            string[] split = current_url.Split(new string[] { "ixian:txdetails:" }, StringSplitOptions.None);
+            byte[] id = Transaction.txIdLegacyToV8(split[1]);
+
+            var activity = Node.activityStorage.getActivityById(id, null, true);
+            if (activity == null)
+            {
+                return;
+            }
+
+            hostNav.PushAsync(new WalletSentPage(activity.transaction), Config.defaultXamarinAnimations);
+        }
+
+        private void onUserDefinedNick(string current_url)
+        {
+            string[] split = current_url.Split(new string[] { "ixian:userdefinednick:" }, StringSplitOptions.None);
+            string nick = split[1];
+            friend.setUserDefinedNick(nick);
         }
 
         /* The work of ixian:removecontact (after the native confirm, when the switch asks for one). */

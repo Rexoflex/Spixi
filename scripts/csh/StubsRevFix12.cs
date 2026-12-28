@@ -9,7 +9,7 @@ namespace Microsoft.Maui.Controls { public class Application { public static App
 
 namespace Spixi
 {
-    public class App : Microsoft.Maui.Controls.Application { public static bool isInForeground = true; public bool isAppLockActive; }
+    public class App : Microsoft.Maui.Controls.Application { public static bool isInForeground = true, returning; public bool isAppLockActive; }
 
     public static class SPushService
     {
@@ -67,6 +67,13 @@ namespace SPIXI
         public void Dispose() { isDisposed = true; onTornDown(); }
     }
 
+    /** SpixiContentPage.isCovered (SpixiContentPage.Life.cs): the real rule over a model of the lists of MAUI. */
+    public static class SpixiContentPage
+    {
+        public static bool pushed, wide = true; public static List<(bool closing, int column)> above = new List<(bool, int)>();
+        public static bool isCovered(PageBase page) => SeenGate.covered(pushed, wide, above);
+    }
+
     public partial class SingleChatPage : PageBase
     {
         public Friend friend; public List<string> receipts = new List<string>(), told = new List<string>();
@@ -88,11 +95,10 @@ namespace SPIXI
 
         private void updateMessageReadStatus(FriendMessage m, int channel, bool wasSeen = false)
         {
-            if (readWaits(m, channel)) return;
+            if (!wasSeen && readWaits(m, channel)) return;
             bool front = wasSeen || Spixi.App.isInForeground;
             if (front && SPIXI.Meta.SThreads.unreadOf(friend, channel) > 0) SPIXI.Meta.SThreads.seen(friend, channel);
-            if (m.read || m.localSender || !front || m.type == FriendMessageType.requestAdd) return;
-            m.read = true;
+            if (m.localSender || !front || m.type == FriendMessageType.requestAdd || !claimRead(m)) return;
             lock (receipts) receipts.Add(channel + ":" + IXICore.Crypto.hashToString(m.id));
         }
 
@@ -102,7 +108,16 @@ namespace SPIXI
             bool later = enterWaits();
             if (!later) { SPIXI.Meta.SThreads.seen(friend, channel); clearReactionFlag(); }
             foreach (FriendMessage m in friend.getMessages(channel)!.ToArray()) updateMessageReadStatus(m, channel);
-            if (!seenGate.hold("notes", clearSeenNotes)) clearSeenNotes();
+            notesWhenSeen();
+        }
+        /** Node.addMessageWithType: its question before the count, then the insert into the open page. Answers whether a notice is posted. */
+        public bool comes(FriendMessage m, int channel = 0)
+        {
+            SPIXI.Meta.SThreads.arrived(friend, channel, m);
+            if (!seesNow(channel) && friend.addedTimestamp <= m.timestamp && UnreadRule.countsAsUnread(m.type, m.localSender, false)) SPIXI.Meta.SThreads.count(friend, channel);
+            bool notice = Spixi.App.isInForeground == false || !seesNow(channel);
+            arrives(m, channel);
+            return notice;
         }
         public void arrives(FriendMessage m, int channel = 0) { friend.rows[channel].Add(m); countUnseenArrival(m, channel); if (shows(channel)) updateMessageReadStatus(m, channel); }
         public void presented() => cameOnScreen();

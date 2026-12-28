@@ -19084,7 +19084,7 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
     && !/OneSignalNative\.Notifications\.ClearAll\(\);/.test(iosD.slice(iosD.indexOf('public static void clearNotifications'))),
     '★ D1 iOS (loop r1 MAJOR-4): the sweep removes delivered rows EXCEPT the call rows; BOTH blanket clears are gone from it — RemoveAllDeliveredNotifications AND the SDK\'s ClearAll, which is app-wide and ran one line before the sparing sweep');
   const seenD = readFileSync(join(root, 'Spixi/Pages/Chat/SingleChatPage.Seen.cs'), 'utf8');   // re-based (revfix12, P172): the load calls clearSeenNotes, or holds it until the page is seen
-  ok(/if \(!seenGate\.hold\("notes", clearSeenNotes\)\) clearSeenNotes\(\);/.test(scpD.slice(scpD.indexOf('loadApps();'), scpD.indexOf('base.onResume();')))
+  ok(/\n\s*notesWhenSeen\(\);/.test(scpD.slice(scpD.indexOf('loadApps();'), scpD.indexOf('base.onResume();'))) && /private void notesWhenSeen\(\) \{ if \(!seenGate\.hold\("notes", clearSeenNotes, away\(\)\)\) clearSeenNotes\(\); \}/.test(seenD)   // re-based (revfix6, P184)
     && /SPushService\.cancelNotification\(SPIXI\.Meta\.SNotificationPrefs\.notificationIdFor\(friend\.walletAddress, true\)\);/.test(seenD.slice(seenD.indexOf('private void clearSeenNotes()')))
     && !/cancelNotification\(SPIXI\.Meta\.SNotificationPrefs\.notificationIdFor/.test(scpD.slice(scpD.indexOf('base.onResume();'))),
     '★ D1 (loop r1 MAJOR-3): the call-row cancel lives on the LOAD path (runs on every open) — App.OnResume dispatches onResume to the NavigationPage CurrentPage only, and an OVERLAY conversation (#225) never is it, so the onResume site was structurally dead');
@@ -26717,7 +26717,7 @@ console.log('Session K: chat open on the shell\'s paint · the localized-documen
     const flushCount = (appNC.match(/flushStartupDiagnostics\(\);/g) || []).length;
     const flushAtA = appNC.lastIndexOf('flushStartupDiagnostics();'), startAtA = appNC.indexOf('Logging.start(Config.spixiUserFolder');
     const flushEarlyA = appNC.indexOf('flushStartupDiagnostics();');
-    ok(cr.length > 300 && crErrors === 2 && !/\bthrow\b/.test(cr)
+    ok(cr.length > 300 && crErrors === 2 && !/\bthrow\b(?! htmlFailed;\s*\}\s*catch \(Exception ex\))/.test(cr)   // re-based (revfix6, P184): one file that could not be put there is told by the same catch, after the others
        && (cr.match(/Logging\.error\(/g) || []).length === 0
        && flushCount === 2
        && flushAtA > 0 && startAtA > 0 && flushAtA > startAtA
@@ -26726,7 +26726,7 @@ console.log('Session K: chat open on the shell\'s paint · the localized-documen
        && /private static void flushStartupDiagnostics\(\)\s*\{[\s\S]{0,300}?Logging\.error\(startupDiagnostic\);/.test(appNC)
        && /if \(!Directory\.Exists\(sourceDirectory\)\)\s*\{\s*recordStartupDiagnostic\("copyResources: the 'html' asset folder is MISSING from the app folder"/.test(cr)
        && /nothing was copied to 'html' in the Spixi user folder/.test(cr)
-       && /return;\s*\}\s*try\s*\{\s*copyContents\(sourceDirectory, targetDirectory\);\s*\}\s*catch \(Exception ex\)\s*\{\s*recordStartupDiagnostic\("copyResources: copying 'html' from the app folder to the Spixi user"/.test(cr)
+       && /return;\s*\}\s*try\s*\{\s*htmlTime\.Start\(\); copyContents\(sourceDirectory, targetDirectory\); htmlTime\.Stop\(\);\s*if \(htmlFailed != null\) throw htmlFailed;\s*\}\s*catch \(Exception ex\)\s*\{\s*recordStartupDiagnostic\("copyResources: copying 'html' from the app folder to the Spixi user"/.test(cr)
        /* ★ Gate row O-23 — NEITHER DIAGNOSTIC MAY CARRY AN ABSOLUTE PATH. On Windows
           `sourceDirectory`/`targetDirectory` resolve under the user profile, so the line
           published the OS ACCOUNT NAME into ixian.log, which DevPage shares in one tap.
@@ -36435,12 +36435,10 @@ console.log('#912: backup exclusions, the html copy skip, and the start clock');
   const cc = mb912(app912, 'private void copyContents(string sourceDirectory, string targetDirectory)');
   const loop = (cc.match(/foreach \(string file in Directory\.GetFiles\(sourceDirectory\)\)\s*\{([\s\S]*?)\n\s*\}\s*foreach \(string subdir/) || [, ''])[1];
   ok(loop.length > 0
-     && /var src = new FileInfo\(file\);\s*var dst = new FileInfo\(destFile\);/.test(loop)
-     && /if \(dst\.Exists && dst\.Length == src\.Length && dst\.LastWriteTimeUtc == src\.LastWriteTimeUtc\)\s*\{\s*htmlUnchanged\+\+;\s*continue;\s*\}/.test(loop)
-     && /continue;\s*\}\s*File\.Copy\(file, destFile, true\);[^\n]*\n\s*htmlCopied\+\+;/.test(loop)
+     && /bool same = PageFiles\.same\(file, destFile\);[^\n]*\n\s*if \(same\)\s*\{\s*htmlUnchanged\+\+;\s*continue;\s*\}\s*try \{ PageFiles\.put\(file, destFile\); htmlCopied\+\+; \} catch/.test(loop)   // re-based (revfix6, P184): the bytes, not the time (pins-revfix6 p1, csh RevFix6Tests)
      && /Logging\.info\("copyResources: \{0\} copied, \{1\} unchanged", htmlCopied, htmlUnchanged\);/.test(app912)
      && app912.indexOf('Logging.info("copyResources: {0} copied') > app912.indexOf('if (!Logging.start(Config.spixiUserFolder, Config.logVerbosity))'),
-    '★ #912 ③: the Windows html copy is PER FILE — a file is skipped only when it EXISTS with the same length AND the same UTC last-write time (both, on FileInfo, not one), otherwise File.Copy(…, true) still runs and is counted; the copied/unchanged receipt is logged AFTER Logging.start (a log line above it is dropped — the #46 r2 lesson). Got loop=' + loop.length);
+    '★ #912 ③: the Windows html copy is PER FILE — a file is skipped only when it is ours byte for byte, else ours is put there and counted; the copied/unchanged receipt is logged AFTER Logging.start (a log line above it is dropped — the #46 r2 lesson). Got loop=' + loop.length);
 
   /* ★ #912 ④ → RETIRED (Session AD). The five [STARTDIAG] milestones measured the cold
      start (DECISIONS #913 Debug · #925 Release, both platforms) and left with [CDPERF]'s
@@ -41590,13 +41588,13 @@ console.log('#1101–#1107 — session 1');
       /* (#46 r1 B2/A6) a delete re-push reuses the index; two overlapping builds publish only the newest */
       noRescanOnDelete: /if \(!rescan\)\s*\{\s*if \(downloadsSendersReady\)\s*\{[^}]*\}\s*return;\s*\}/.test(load) && /loadDownloads\(false\);/.test(sp),
       newestMessageWins: /if \(!map\.TryGetValue\(n, out DownloadSource\? had\) \|\| at > had\.receivedAt\)/.test(di) && /long at = fm\.receivedTimestamp > 0 \? fm\.receivedTimestamp : fm\.timestamp;/.test(di),   /* (#46 r1 M3 → r4 R4-1) newest ACROSS conversations */
-      sizeMustMatch: /if \(!SharedItems\.fileMatches\(fm, full\)\)\s*\{\s*continue;/.test(di) && /return fi\.Exists && \(ulong\)fi\.Length == want;/.test(stripCode(rdX('Spixi/Utils/FileMatch.cs')))
+      sizeMustMatch: /if \(!SharedItems\.fileMatches\(fm, full\)\)\s*\{\s*continue;/.test(di) && /return fi\.Exists && \(\(ulong\)fi\.Length == want \|\| SFileOwners\.owns\(fi\.Name, Crypto\.hashToString\(fm\.id\)\)\);/.test(stripCode(rdX('Spixi/Utils/FileMatch.cs')))
         && /public static bool fileMatches\(FriendMessage fm, string full\) => FileMatch\.matches\(fm, full\);/.test(stripCode(rdX('Spixi/Utils/SharedItems.cs')))
         /* (#46 r5 R5-2) the rule is EXECUTED by MSTest; the pin holds the test's two size cases in place */
         && /Assert\.IsFalse\(FileMatch\.matches\(file\("u:a\.jpg", 10\), p\)/.test(rdX('Spixi-UnitTests/FileMatchTests.cs')) && /Assert\.IsFalse\(FileMatch\.matches\(file\("u:a\.jpg:10"\), p\)\);/.test(rdX('Spixi-UnitTests/FileMatchTests.cs'))
         /* (#46 r5 R5-3) every lookup re-checks the file: a path reused while the screen is open has no sender */
         && /return hit != null && FileMatch\.matches\(hit\.message, full\) \? hit : null;/.test(di) && /message = fm \};/.test(di)
-        && /return full != null && File\.Exists\(full\) && fileMatches\(fm, full\) \? full : null;/.test(stripCode(rdX('Spixi/Utils/SharedItems.cs'))),   /* (#46 r4 R4-1/R4-4) a reused path is not this message's file */
+        && /return full != null && File\.Exists\(full\) && fileMatches\(fm, full\) \? full : null;/.test(stripCode(rdX('Spixi/Utils/SharedItems.cs'))),   /* (#46 r4 R4-1/R4-4) a reused path is not this message's file; re-based (revfix6, P184): or the message that wrote the name last */
       readyGate: /if \(downloadsSendersReady\)\s*\{\s*pushDownloadSenders\(paths, screen\);/.test(load)   /* ★ S10 #46 r1 re-base: the delete re-push builds senders + avatars off the UI thread (behaviour: pins-s10/b-wiring.mjs) */ && /page\.downloadsSendersReady = true;/.test(load)
         && /if \(rescan\)\s*\{\s*downloadsSendersReady = false;\s*downloadsScreen\+\+;\s*\}\s*int screen = downloadsScreen;/.test(load)
         && /if \(screen != page\.downloadsScreen\)\s*\{\s*return;\s*\}\s*page\.downloadsSendersReady = true;/.test(load),   /* (#46 r4 R4-2, r5 R5-4) */
@@ -42714,6 +42712,7 @@ await (await import(new URL('./pins-pushfix/a-cs.mjs', import.meta.url))).defaul
 await (await import(new URL('./pins-small1/a-cs.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, join });   // small1 (P177): the theme "System" after a start with no screen (Android); a packet with a wrong shape is dropped before anyone reads its tree
 await (await import(new URL('./pins-look1/a-font.mjs', import.meta.url))).default({ ok, root, stripCode, stripCssComments, readFileSync, join });   // look1 (P182): Android's pages show the font of the phone: one place, our own pages only, the stack of today behind it, SOURCE TEXT (limits in its head; the rules run in csh)
 await (await import(new URL('./pins-look1/b-welcome.mjs', import.meta.url))).default({ ok, root, readFileSync, join, JSDOM });   // look1: the picked colours of the first welcome screen (ruling 3267); the other three did not change
+await (await import(new URL('./pins-revfix6/a-cs.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, readdirSync, join });   // revfix6 (P184): a chat is read when the user looks at it; an edited file is his; the page files of the start; the Mac's notices: SOURCE TEXT
 await (await import(new URL('./pins-firstrow/a-rule.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, existsSync, join });   // firstrow: no "A message could not be opened." row for one of Core's own packets (the nickname of an add that comes before the keys); every old notice cell kept; SOURCE TEXT (limits in its head), the rule itself runs in csh
 for (const m of ['a-cs', 'b-card', 'b-look', 'b-sub', 'b-art', 'c-list', 'c-info']) await (await import(new URL('./pins-ag1/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ag1: the agent chat (the hooks in C#; the look, the question, the sub-line and the chat's art sheet; the list and the chat info)
 await (await import(new URL('./pins-ag2/b-edited.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ag2: no "edited" on a received text of an agent chat, on the BUILT chat page

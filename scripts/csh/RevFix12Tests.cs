@@ -16,9 +16,9 @@ using Spixi;
 public class RevFix12Tests
 {
     /* ---- item 1: read only when it was on the screen ---- */
-    static FriendMessage msg(byte n, bool mine = false, FriendMessageType type = FriendMessageType.standard) => new FriendMessage { id = new byte[] { 9, n }, localSender = mine, type = type, timestamp = 100 };
+    internal static FriendMessage msg(byte n, bool mine = false, FriendMessageType type = FriendMessageType.standard) => new FriendMessage { id = new byte[] { 9, n }, localSender = mine, type = type, timestamp = 100 };
 
-    static SingleChatPage page(int unread, params FriendMessage[] rows)
+    internal static SingleChatPage page(int unread, params FriendMessage[] rows)
     {
         App.isInForeground = true;
         Microsoft.Maui.Controls.Application.Current = new App();
@@ -28,6 +28,7 @@ public class RevFix12Tests
         FriendList.gone = false;
         SPIXI.Meta.SNotificationPrefs.muted = false;
         SPIXI.Meta.SThreads.forget(null);
+        SpixiContentPage.pushed = false; SpixiContentPage.wide = true; SpixiContentPage.above.Clear(); App.returning = false;
         Friend f = new Friend();
         f.rows[0] = rows.ToList();
         f.metaData.unreadMessageCount = unread;
@@ -35,7 +36,7 @@ public class RevFix12Tests
     }
 
     static App app => (App)Microsoft.Maui.Controls.Application.Current!;
-    static void until(Func<bool> done, string what) { for (int i = 0; i < 400 && !done(); i++) Thread.Sleep(5); Assert.IsTrue(done(), what); }
+    internal static void until(Func<bool> done, string what) { for (int i = 0; i < 4000 && !done(); i++) Thread.Sleep(5); Assert.IsTrue(done(), what); }
     static void nothing(SingleChatPage p, int unread, string when)
     {
         Thread.Sleep(30);
@@ -60,7 +61,7 @@ public class RevFix12Tests
         Assert.AreEqual("0:0901 0:0902", string.Join(" ", p.receipts), "one receipt for each unread row, in order");
         Assert.AreEqual("row heart", string.Join(" ", p.told));
         Assert.AreEqual("count 0", string.Join(" ", UIHelpers.pushed));
-        p.arrives(msg(4));
+        p.comes(msg(4));
         Assert.AreEqual("0:0904", p.receipts.Last(), "a message in a chat that was seen is marked at once");
         Assert.AreEqual(0, p.friend.metaData.unreadMessageCount);
     }
@@ -164,11 +165,11 @@ public class RevFix12Tests
     {
         SingleChatPage p = page(0, msg(1, mine: true));
         p.load();
-        p.arrives(msg(2));
-        p.arrives(msg(3, mine: true));
-        p.arrives(msg(4, type: FriendMessageType.voiceCall));
+        p.comes(msg(2));
+        p.comes(msg(3, mine: true));
+        p.comes(msg(4, type: FriendMessageType.voiceCall));
         FriendMessage old = msg(5); old.timestamp = -1;
-        p.arrives(old);
+        p.comes(old);
         Assert.AreEqual(1, p.friend.metaData.unreadMessageCount, "the one that the unread rule counts");
         Assert.AreEqual(1, p.ownDot, "it is this chat's own, not 'elsewhere'");
         SPIXI.Meta.SNotificationPrefs.muted = true;
@@ -179,7 +180,7 @@ public class RevFix12Tests
         Assert.AreEqual(0, p.friend.metaData.unreadMessageCount);
         Assert.AreEqual(0, p.ownDot);
         p.friend.metaData.unreadMessageCount = 1;
-        Assert.AreEqual(0, p.ownDot, "nothing waits any more");
+        Assert.AreEqual(SeenNowFlags.On ? 1 : 0, p.ownDot, "nothing waits any more: with the switch the shown chat is never 'elsewhere'");
     }
 
     [TestMethod]

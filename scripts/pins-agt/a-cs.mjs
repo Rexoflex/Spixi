@@ -8,7 +8,7 @@
  *   a4 words    — every text and file of the user goes through toWords() first: the main chat for a contact that does not know threads.
  *   a5 gone     — the list goes with the messages: "Clear chat", the contact, both wipes and "Delete all history".
  *   a6 last     — SLastMessage chooses the last message of the chat: behind Core's store of a new one, a reaction, both deletes, the open.
- *   a7 switches — two, read once, in this order; the second one never acts without the first; the two Developer rows stand last but the row of the phone's font.
+ *   a7 switches — two, read once, in this order; the second one never acts without the first; the two Developer rows stand before the row of the phone's font.
  *   a8 undo     — pins-ag1/undo.mjs takes each hook out: older pins hold the rest of these files by a hash.
  *   a9 log      — a log line of the new files holds fixed words and the type of an exception: no address, no name, no number, no text.
  * LIMITS: text, not behaviour. A second place that decides the same under another name is seen by a1 and a3 only when it uses
@@ -27,9 +27,9 @@ export default async function ({ ok, root, stripCode, readFileSync, join }) {
   const NODE = rd('Spixi/Meta/Node.cs'), SP = rd('Spixi/Network/StreamProcessor.cs'), UI = rd('Spixi/Utils/UIHelpers.cs'), SF = rd('Spixi/Utils/SpixiFlags.cs'), HOME = rd('Spixi/Pages/Home/HomePage.xaml.cs');
 
   row('a1', 'one function says whether a message is seen now; each place that counts, notifies or sounds asks it', {
-    one: UI.includes('public static bool isMessageSeenNow(Friend friend, int channel) => Utils.getChatPage(friend)?.shows(channel) == true;')
+    one: UI.includes('public static bool isMessageSeenNow(Friend friend, int channel) => Utils.getChatPage(friend)?.seesNow(channel) == true;') && SEEN.includes('internal bool seesNow(int channel) => shows(channel) && !away();')
       && PT.includes('internal bool shows(int channel) => ThreadRules.seenNow(true, SThreads.on(friend), selectedChannel, channel);') && where(/ThreadRules\.seenNow\(/) === 'SingleChatPage.Threads.cs',
-    hiddenPage: PG.includes('public void insertMessage(FriendMessage message, int channel) { countUnseenArrival(message, channel);') && SEEN.includes('if (!shows(channel) || seenGate.isSeen ||') && SEEN.includes('() => { if (shows(channel)) updateMessageReadStatus('),
+    hiddenPage: PG.includes('public void insertMessage(FriendMessage message, int channel) { countUnseenArrival(message, channel);') && SEEN.includes('if (SeenNowFlags.On || !shows(channel) || seenGate.isSeen ||') && SEEN.includes('() => { if (shows(channel)) updateMessageReadStatus('),
     sites: where(/isMessageSeenNow\(/) === 'Node.cs,Node.cs,Node.cs,StreamProcessor.cs,StreamProcessor.cs,UIHelpers.cs,VoIPManager.cs',
     count: NODE.includes('if (!UIHelpers.isMessageSeenNow(friend, channel) &&!friend_message.read)'),
     notice: NODE.includes('if (App.isInForeground == false || !UIHelpers.isMessageSeenNow(friend, channel))'),
@@ -90,13 +90,13 @@ export default async function ({ ok, root, stripCode, readFileSync, join }) {
   });
 
   const names = [...(/Rows = \{([\s\S]*?)\};/.exec(rd('Spixi/Utils/SwitchRowRules.cs')) || ['', ''])[1].matchAll(/\("([a-z0-9]+)", (\w+)\.OnKey\)/g)].map((m) => m[1] + ':' + m[2]);
-  const dev = [...(/const SWITCH_ROWS = \[([\s\S]*?)\n {2}\];/.exec(raw('src/shells/dev.html')) || ['', ''])[1].matchAll(/\['([a-z0-9]+)', '([^']*)'\]/g)].slice(-3, -1);   // the last row is the phone's font (pins-look1/a-font f4)
+  const dev = [...(/const SWITCH_ROWS = \[([\s\S]*?)\n {2}\];/.exec(raw('src/shells/dev.html')) || ['', ''])[1].matchAll(/\['([a-z0-9]+)', '([^']*)'\]/g)].filter((m, i, all) => (all[i + 1] || [])[1] === 'agentthreads' || (m[1] === 'agentthreads' && (all[i + 1] || [])[1] === 'phonefont'));   // by the neighbours: more rows follow
   row('a7', 'two switches, both ON without a stored value, read once, the second one only with the first', {
-    init: count(SF, 'AgentFieldFlags.read(); EveryThreadFlags.read(); AgentThreadFlags.read(); PhoneFontFlags.read(); bool dev = false;') === 1 && where(/(?:EveryThread|AgentThread)Flags\.read\(/) === 'SpixiFlags.cs,SpixiFlags.cs',
+    init: count(SF, 'AgentFieldFlags.read(); EveryThreadFlags.read(); AgentThreadFlags.read(); PhoneFontFlags.read(); SeenNowFlags.read(); bool dev = false;') === 1 && where(/(?:EveryThread|AgentThread)Flags\.read\(/) === 'SpixiFlags.cs,SpixiFlags.cs',
     on: count(SF, /public const string OnKey = "flag(?:EveryThread|AgentThreads)"; public static bool On \{ get; private set; \} = true;/g) === 2,
     needs: SF.includes('On &= EveryThreadFlags.On;'),
     off: TH.includes('public static bool on(Friend? f) => EveryThreadFlags.On && f != null && f.type == FriendType.Normal && !f.bot;') && where(/\bEveryThreadFlags\.On\b/) === 'SLastMessage.cs,SThreads.cs,SThreads.cs,SpixiFlags.cs,SpixiLocalStorageCallbacks.cs',
-    rows: names.slice(-3, -1).join() === 'everythread:EveryThreadFlags,agentthreads:AgentThreadFlags' && dev.map((m) => m[1]).join() === 'everythread,agentthreads' && dev[0][2].includes('— flagEveryThread (next start)') && dev[1][2].includes('— flagAgentThreads (next start)'),
+    rows: names.join().includes('everythread:EveryThreadFlags,agentthreads:AgentThreadFlags,phonefont:PhoneFontFlags') && dev.map((m) => m[1]).join() === 'everythread,agentthreads' && dev[0][2].includes('— flagEveryThread (next start)') && dev[1][2].includes('— flagAgentThreads (next start)'),
   });
 
   const hooked = files.filter((f) => /SThreads|SLastMessage|EveryThread|AgentThread|isMessageSeenNow|Threads\(|toWords|loadShown|loadCleared|onNoticeTap/.test(raw(f)) && !/\/(?:SThreads|SLastMessage|LastMessageRule|ThreadRules|SAgentChat|AgentChatRules|SpixiProtocols|DownloadsIndex|(?:SingleChat|Home)Page\.Threads)\.cs$/.test(f));

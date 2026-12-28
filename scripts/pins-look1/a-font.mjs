@@ -6,7 +6,7 @@
  *               but the folders of the guard; it starts when a WebView is made, off the main thread, and only this file reads the switch.
  *   f3 stack  — PhoneFontRules.Stack is --font-ui-native of tokens.css; that name is declared one time in the sources, and each built page links the sheet that
  *               holds it before the one end of its head (the block goes in there, so it comes later) and declares nothing itself.
- *   f4 row    — dev.html: the row stands last, once; its label names the key; the names are those of SwitchRowRules.Rows.
+ *   f4 row    — dev.html: the row stands right behind agentthreads, once; its label names the key; the names are those of SwitchRowRules.Rows.
  * LIMITS (#1735): text, not compiled code: an alias, a helper with another name, reflection or a second partial is not seen. Deliberate breaks (#802): scripts/pins-look1/breaks.mjs. */
 import { readdirSync } from 'node:fs';
 
@@ -31,7 +31,7 @@ export default async function ({ ok, root, stripCode, stripCssComments, readFile
     folders: where(/["(|\/]fonts\/|fonts\.xml|fonts_customization/g) === 'PhoneFontRules.cs' && RU.includes('@"\\A/(system|system_ext|product|vendor)/fonts/'),
     once: PF.includes('private static readonly Lazy<string> block = new(find);') && count(PF, 'find') === 2 && PF.includes('if (PhoneFontFlags.On && !block.IsValueCreated) Task.Run(() => block.Value);'),
     start: count(WV, 'public SpixiWebviewRenderer2(Context context) : base(context) { PhoneFont.warm();') === 1 && where(/\bPhoneFont\.warm\(/g) === 'WebViewRenderer.cs',
-    oneSwitch: where(/\bPhoneFontFlags\s*\.\s*On\b/g) === 'PhoneFont.cs,PhoneFont.cs' && count(rd('Spixi/Utils/SpixiFlags.cs'), 'AgentThreadFlags.read(); PhoneFontFlags.read(); bool dev = false;') === 1,
+    oneSwitch: where(/\bPhoneFontFlags\s*\.\s*On\b/g) === 'PhoneFont.cs,PhoneFont.cs' && count(rd('Spixi/Utils/SpixiFlags.cs'), 'AgentThreadFlags.read(); PhoneFontFlags.read(); SeenNowFlags.read(); bool dev = false;') === 1,
   });
 
   const decl = under('src', '.css').concat(under('src/shells', '.html'), under('src/components', '.js')).flatMap((f) => [...stripCssComments(raw(f)).matchAll(/--font-ui-native\s*:\s*([^;}]+)/g)].map((m) => m[1].trim()));
@@ -44,9 +44,9 @@ export default async function ({ ok, root, stripCode, stripCssComments, readFile
   });
 
   const dev = (/const SWITCH_ROWS = \[([\s\S]*?)\n {2}\];/.exec(raw('src/shells/dev.html')) || ['', ''])[1];
-  const rows = [...dev.matchAll(/\['([a-z0-9]+)', '([^']*)'\]/g)].map((m) => [m[1], m[2]]), last = rows[rows.length - 1] || ['', ''];
+  const rows = [...dev.matchAll(/\['([a-z0-9]+)', '([^']*)'\]/g)].map((m) => [m[1], m[2]]), at = rows.findIndex(([n]) => n === 'phonefont'), last = rows[at] || ['', ''];
   const names = [...(/Rows = \{([\s\S]*?)\};/.exec(rd('Spixi/Utils/SwitchRowRules.cs')) || ['', ''])[1].matchAll(/\("([a-z0-9]+)", /g)].map((m) => m[1]);
-  row('f4', 'the Developer row: the last one, its label names the key', {
-    last: last[0] === 'phonefont' && rows.filter(([n]) => n === 'phonefont').length === 1, label: last[1].includes('— flagPhoneFont (next start)'), sameNames: names.length === 17 && JSON.stringify(rows.map(([n]) => n)) === JSON.stringify(names),
+  row('f4', 'the Developer row: right behind agentthreads, its label names the key', {
+    last: at > 0 && rows[at - 1][0] === 'agentthreads' && rows.filter(([n]) => n === 'phonefont').length === 1, label: last[1].includes('— flagPhoneFont (next start)'), sameNames: names.length === 18 && JSON.stringify(rows.map(([n]) => n)) === JSON.stringify(names),
   });
 }

@@ -10,6 +10,7 @@ import { dirname, join } from 'node:path';
 import { readFileSync as readFileSyncRaw, readdirSync, existsSync, statSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { stripXmlComments } from './lib/strip-xml-comments.mjs';
+import { threadsBack } from './pins-ag1/undo.mjs';   // a C# file without the hooks of the threads (exact texts; pins-agt/a-cs holds the hooks)
 /* CRLF NORMALIZATION ON READ (#340; handoff-2026-08-16 "the CRLF smoke brittleness").
  * On a Windows checkout three pins failed with no code change behind them — #148③,
  * #309b, #315. Reproduced deliberately: converting exactly those three source files to
@@ -3001,7 +3002,7 @@ console.log('settings.html — Account/Settings shell (#146 + #147 premium)');
     && legacyMediaConsumers.length === 1 && /localStorage\.removeItem\(/.test(legacyMediaConsumers[0])
     && !(chatCodeM.match(/localStorage\.setItem\([^)]*\)/g) || []).some((w) => /media[._]loaded|MEDIA_LOADED/i.test(w)),
     'chat: remote media still LOADS BY DEFAULT, and the remembered set is SESSION-ONLY — the retired spixi.media.loaded. key is named once and only to be removed, and no setItem in the shell writes that family (security sweep C-1; replaces the "persists per peer" clause)');
-  ok(/\[identityTitle\(\), identity\.sub \|\| ''\]\.filter\(Boolean\)/.test(chat),
+  ok(/const sub = botChannels \? identity\.sub \|\| '' : [^\n]*;\s*return botChannels \|\| threads\.title \? \[identityTitle\(\), sub\]\.filter\(Boolean\)\.join\(' · '\) : sub;/.test(chat),   /* re-based (agt): a named thread has the name of the contact in the sub line, too */
     'chat: bot topbar keeps the member count next to the name (bug batch; #212 identityTitle refactor)');
   const mcss = readFileSync(join(root, 'src/styles/components/media-bubble.css'), 'utf8');
   ok(/\.c-bubble-row\[data-direction="sent"\] \.c-mbubble \{\s*border: 2px solid var\(--surface-bubble-sent\)/.test(mcss),
@@ -6613,7 +6614,7 @@ console.log('parity batch A (#302) — A1..A11 + W1/W2');
   /* —— A6: bot description —— */
   ok(/mode\.description = String\(botDescription/.test(chat) && /DESCRIPTION_MAX/.test(chat),
     'A6: the server description is stored and length-clamped');
-  ok(/desc\.textContent = mode\.description/.test(chat) && !/innerHTML\s*=\s*mode\.description/.test(chat),
+  ok(/openTitlePanel\([^;\n]*, mode\.description\);/.test(chat) && /desc\.textContent = description;/.test(chat) && !/innerHTML\s*=\s*(?:mode\.)?description/.test(chat),   /* re-based (agt): one panel for the channels and the threads */
     'A6 ★: textContent, never innerHTML — this string comes from a REMOTE bot server; legacy used innerHTML (js/chat.js:245)');
   ok(/chat-channel-panel__desc/.test(chat),
     'A6: it renders on the real production component (chat-channel-panel), not the demo-only channel-sheet.js');
@@ -13293,7 +13294,7 @@ console.log('N51–N59 + N36b — chat back grammar · reading set · toast · p
     '★ N51 (#376 loop A-1, MAJOR): a constructor-auto-exited selection (initial row not selectable) fires onExit BEFORE the handle lands — the dead-handle guard at startChatSelect drops it, or hardware back is WEDGED for the life of the conversation');
   ok((chatNc.match(/syncChatOverlay\(\);/g) || []).length === 15   // ★ S9 re-base +2: the photo preview sheet's open (mediaPicked) and close (its onCancel) · +2 (#523): the money cover's open + close · +3 (#705): the attach tray's open (openAttach), close (closeAttachTrayIfOpen) and the tile-close (the tray's onAction) · +1 (#721): the keyboard hand-off drop · +1 (Session K, K1): the keyboard → tray hold mounts (handKeyboardToTray)
     && /channelDropdown = overlay;\s*syncChatOverlay\(\);/.test(chatNc)
-    && /channelDropdown = null;\s*channelSheetBody = null;\s*syncChatOverlay\(\);/.test(chatNc)
+    && /channelDropdown = null;\s*channelSheetBody = null;\s*threads\.panelClosed\(\);\s*syncChatOverlay\(\);/.test(chatNc)
     && /onExit: \(\) => \{ chatSelect = null; syncChatOverlay\(\); \}/.test(chatNc),
     'N51: the off-stack surfaces sync EXPLICITLY at every open/close site (15 call sites incl. the two A-1 heals, the #523 money cover pair, the #705 tray trio, the #721 hand-off and the Session K keyboard → tray hold, the S9 photo sheet open + close — the MutationObservers only see data-overlay-open)');
 
@@ -14950,7 +14951,7 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
       '★ SND (audit MAJOR): the {4}/{5} carrier ids are excluded — those are a peer\'s NICKNAME and AVATAR updates, which the notification has always suppressed. A contact editing their nickname must not ring your phone with nothing on screen to explain it');
     // Comment-stripped: the clause carries a four-line explanation, and a window sized to fit
   // prose is a window that has stopped testing anything.
-  ok(/&& alert\s+&& App\.isInForeground && Utils\.getChatPage\(friend\) != null/
+  ok(/&& alert\s+&& App\.isInForeground && UIHelpers\.isMessageSeenNow\(friend, channel\)/
       .test(nodeCs2.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '')),
       '★ SND (audit MINOR): the effect fires on the COMPLEMENT of the notification\'s own visibility test. The notification posts when the app is backgrounded OR the chat is closed, so without this the two would DOUBLE UP on every backgrounded message once the assets land — channel sound plus in-app effect');
   ok(/&& type != FriendMessageType\.voiceCallEnd/.test(nodeCs2),
@@ -21192,7 +21193,7 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
     const knownBranchAt = hp612.indexOf('else if (known)');
     const knownBranch = knownBranchAt > 0 ? hp612.slice(knownBranchAt, knownBranchAt + 700) : '';
     const consumeAt = knownBranch.indexOf('App.startingScreen = "";');
-    const callAt = knownBranch.indexOf('onChat(new Address(startingScreen), null);');
+    const callAt = knownBranch.indexOf('onNoticeTap(new Address(startingScreen));');   // re-based (agt): the tap names its thread, then onChat (pins-agt/a-cs)
     ok(guardAt > 0 && knownAt > guardAt && knownBranchAt > knownAt
        && consumeAt >= 0 && callAt > consumeAt
        && hp612.indexOf('known = !blocked && FriendList.getFriend') < knownBranchAt,
@@ -21212,7 +21213,7 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
       const dlBlock = blockAt > 0 && blockEnd > blockAt
         ? hp612.slice(blockAt, blockEnd).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '') : '';
       const returns = (dlBlock.match(/\breturn;/g) || []).length;
-      const callIn = dlBlock.indexOf('onChat(new Address(startingScreen), null);');
+      const callIn = dlBlock.indexOf('onNoticeTap(new Address(startingScreen));');
       ok(dlBlock.length > 300 && returns === 1 && callIn >= 0
          && dlBlock.indexOf('return;') > callIn,
         '★★ #612 r2 (V-18, rewritten): exactly ONE branch of the deep-link block returns, and it is the one that already opened the chat. Every other outcome falls through, so an unresolved tick no longer swallows connectivity, the update banner, the backup reminder and the periodic loaders for the whole wait — during a cold start, which is when the link arrives');
@@ -22241,7 +22242,7 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
 
   /* —— issue 1 · a receipt refreshes the counts, and finds its channel ———————— */
   {
-    const sp = rdf('Spixi/Network/StreamProcessor.cs');
+    const sp = threadsBack(rdf('Spixi/Network/StreamProcessor.cs'));   // re-based (agt): the no-match asks the threads by the message id, then returns the fallback
     const at = sp.indexOf('case SpixiMessageCode.msgReceived:');
     /* ⚠ RE-ANCHORED by the #46 loop. This slice was a fixed 2400 characters. Fix agent L
        widened the comment above the lookup and the last string the pins below need sat at
@@ -25760,7 +25761,7 @@ console.log('Session I ②: [CDPERF] chat-open instrument · the seed harness');
     '★ Session I ② [CDPERF] chat-open: ALL SIX pieces present together (or all gone — retire the set in one batch, this pin included): onload · load n/bg · drain marker · present · Android frames probe · the shell\'s burst/paint/glass line. Got ' + JSON.stringify(pieces));
   ok(pieces[0],
     '★ Session I ②: the instrument is CURRENTLY ARMED — Damir reads the Release logcat before the L10-shape fix is built (#294). (When it is removed on his word, rewrite this pin as the reversal, never delete it.)');
-  ok(scs.indexOf('loadMessages();\n                    cdperf("load"') !== -1 && scs.indexOf('Utils.sendUiCommand(this, "onChatScreenLoaded");') < scs.indexOf('MainThread.BeginInvokeOnMainThread(() => cdperf("drain"'),
+  ok(scs.indexOf('loadShown();\n                    cdperf("load"') !== -1 && scs.indexOf('Utils.sendUiCommand(this, "onChatScreenLoaded");') < scs.indexOf('MainThread.BeginInvokeOnMainThread(() => cdperf("drain"'),
     '★ Session I ② [CDPERF]: the drain marker is posted AFTER onChatScreenLoaded — it runs once the main thread has executed every queued per-row EvaluateJavaScriptAsync (the replay), which is the number the fix shape hangs on');
   /* ★ Session P re-base, in place: the burst-ending render moved to `messagesDone` on the batch
      transport, so `paint=` now reports `lastPaintMs` — the wall time of whichever renderLogNow
@@ -29255,7 +29256,7 @@ console.log('★★ Session P — the pre-warm + the batch transport');
      and on load-more the reading anchor disarmed and the view jumped to the bottom. The three pushes must
      be adjacent: nothing between them but the cdperf stamp and the `json != null` test. */
   {
-    const lm = csSliceP(scsP, 'public void loadMessages()');
+    const lm = csSliceP(threadsBack(scsP), 'public void loadMessages()');   // re-based (agt)
     sliceOk(lm, 'SingleChatPage.loadMessages');
     const b = lm.body;
     const iClearEmpty = b.indexOf('Utils.sendUiCommand(this, "clearMessages", "false");');
@@ -29305,7 +29306,7 @@ console.log('★★ Session P — the pre-warm + the batch transport');
     ok(!/Utils\.sendUiCommand\(this,/.test(ins3.body) && count(ins3.body, /push\(batch, /g) >= 8 && /updateMessageReadStatus\(message, channel\);/.test(ins3.body),
       '★★ Session P L2·12: the batch-aware insertMessage issues NO direct sendUiCommand — every row push (' + count(ins3.body, /push\(batch, /g) + ') goes through `push(batch, …)`, so the batch cannot drift from the live wire — and the read-status side effect still runs per row');
     const ins2 = csSliceP(scsP, 'public void insertMessage(FriendMessage message, int channel)');
-    ok(ins2.body.length > 0 && /\{\s*countUnseenArrival\(message\);\s*insertMessage\(message, channel, null\);/.test(ins2.body) && count(ins2.body, /;/g) === 2,   // re-based (revfix12, P172): + the count of a message that comes while the page is hidden
+    ok(ins2.body.length > 0 && /\{\s*countUnseenArrival\(message, channel\);\s*insertMessage\(message, channel, null\);/.test(ins2.body) && count(ins2.body, /;/g) === 2,   // re-based (revfix12, P172): + the count of a message that comes while the page is hidden
       '★ Session P L2·12: the public 2-arg insertMessage (the LIVE path StreamProcessor calls) is a delegate with batch = null (after countUnseenArrival, which pushes nothing) — one push per row');
     const pushFn = csSliceP(scsP, 'private void push(UiBatch? batch, string cmd, params string?[] args)');
     const pushIf = csSliceP(pushFn.body, 'if (batch != null)');
@@ -35853,6 +35854,7 @@ console.log('★ AND-45 — the bottom inset travels into the shells');
       if (!/position:\s*(fixed|sticky)/.test(body)) continue;
       if (!/(^|;|\s)(bottom|inset-block-end):\s*0(px)?\s*(;|$)/.test(body)) continue;
       if (/\[data-desktop\]/.test(sel)) continue;
+      if (sel === '.c-agent-th--new') continue;   // agt: the last row of a panel that hangs from the top bar, at most 80 % of the window high: it stands at the end of the panel, 113 px over the edge of a 390 x 844 window (pins-agt/looks.mjs M2); in a low landscape window it reaches the edge: docs/review-brief-agt.md § 3
       if (!/--safe-bottom/.test(body)) chromeMissing.push(tag + ' ' + sel.slice(0, 60));
     }
   };
@@ -37193,7 +37195,7 @@ console.log('★ Session AD — the ours/his cutover rows: batch 1 (CH6 · C1/C2
        && /^(excerpt_senders\[helper_msg\.walletAddress\]|excerptSender)$/.test(p[11])
        && /^SReactionFlags\.has\((helper_msg|fmh)\.walletAddress\)\.ToString\(\)$/.test(p[12])),
     '★ CH6 ②: BOTH addChat pushes (the flush and the lone updateChat) carry the kind as the 11th argument after the command, #944\'s sender as the 12th and #1148\'s reaction heart 13th, LAST (' + addChatSites.length + ' sites — an older shell ignores the tail)');
-  ok(/addChat\(wallet, from, timestamp, avatar, online, excerpt_msg, type, unread, kind, mention, excerptKind, excerptSender, reactionDot(, typingEdge)?(, agent)?\)/.test(homeAD)   /* ★ #1166 r1 (C-M1) re-base: + the typing-edge marker, 14th, LAST */
+  ok(/addChat\(wallet, from, timestamp, avatar, online, excerpt_msg, type, unread, kind, mention, excerptKind, excerptSender, reactionDot(, typingEdge)?(, agent)?(, threads)?\)/.test(homeAD)   /* ★ #1166 r1 (C-M1) re-base: + the typing-edge marker, 14th, LAST */
      && /function excerptFromPush\(raw, statusType, name, excerptKind\)/.test(homeAD)
      && !/function excerptFromRaw|canonEntry\(|#sl-carriers|sl-ex-/.test(homeAD)
      && !/id="sl-ex-/.test(rdAD('src/shells/home.html')),
@@ -41420,7 +41422,7 @@ console.log('#1101–#1107 — session 1');
   /* —— Part 5 (#1106): SECURITY of the shared-items feed (CLAUDE.md ★; the gate section) —— */
   {
     const si = stripCode(rdX('Spixi/Utils/SharedItems.cs'));
-    const cd = stripCode(rdX('Spixi/Pages/Contacts/ContactDetails.xaml.cs'));
+    const cd = threadsBack(stripCode(rdX('Spixi/Pages/Contacts/ContactDetails.xaml.cs')));   // re-based (agt): "Show in chat" names the thread, too
     const items = cd.slice(cd.indexOf('current_url.Equals("ixian:sharedItems"'), cd.indexOf('current_url.StartsWith("ixian:sharedOpen:"'));
     const open = cd.slice(cd.indexOf('current_url.StartsWith("ixian:sharedOpen:"'), cd.indexOf('current_url.Equals("ixian:sharedGroups"'));
     const logs = (si.match(/Logging\.\w+\([^;]*\);/g) || []);
@@ -41535,7 +41537,7 @@ console.log('#1101–#1107 — session 1');
 
   /* —— Part 5 (#1106): the jump — C# widens the window, the chat shell scrolls or says why not —— */
   {
-    const sc = stripCode(rdX('Spixi/Pages/Chat/SingleChatPage.xaml.cs'));
+    const sc = threadsBack(stripCode(rdX('Spixi/Pages/Chat/SingleChatPage.xaml.cs')));   // re-based (agt)
     const apply = sc.slice(sc.indexOf('private void applyPendingJumpWindow(bool reload)'), sc.indexOf('private void pushPendingJump()'));
     const r = {
       capped: /if \(depth < SharedItems\.JumpCap && depth \+ 2 > messagesToShow\)/.test(apply) && /public const int JumpCap = 1000;/.test(stripCode(rdX('Spixi/Utils/SharedItems.cs'))),
@@ -41570,7 +41572,7 @@ console.log('#1101–#1107 — session 1');
 
   /* —— Part 5b (#1107/#1111): Downloads —— */
   {
-    const sp = stripCode(rdX('Spixi/Pages/Settings/SettingsPage.xaml.cs'));
+    const sp = threadsBack(stripCode(rdX('Spixi/Pages/Settings/SettingsPage.xaml.cs')));   // re-based (agt)
     const di = stripCode(rdX('Spixi/Utils/DownloadsIndex.cs'));
     const load = sp.slice(sp.indexOf('private void loadDownloads(bool rescan = true)'), sp.indexOf('public void onDeleteDownloads()'));
     const show = sp.slice(sp.indexOf('current_url.StartsWith("ixian:showDownloadInChat:"'), sp.indexOf('current_url.StartsWith("ixian:deleteDownload:"'));
@@ -42181,7 +42183,7 @@ console.log('#1101–#1107 — session 1');
     /* placement + the shell + C# */
     const ci = stripCode(rdS2('src/components/chat-info.js'));
     const cdh = stripCode(rdS2('src/shells/contact_details.html'));
-    const cd = stripCode(rdS2('Spixi/Pages/Contacts/ContactDetails.xaml.cs'));
+    const cd = threadsBack(stripCode(rdS2('Spixi/Pages/Contacts/ContactDetails.xaml.cs')));   // re-based (agt)
     const show = cd.slice(cd.indexOf('current_url.StartsWith("ixian:sharedShow:"'), cd.indexOf('current_url.StartsWith("ixian:sharedOpen:"'));
     const css = rdS2('src/styles/components/shared-items.css');
     /* 1:1: LAST, after the danger group; (#46 r1 B3) a room: where it was, ABOVE the unbounded roster */

@@ -14,6 +14,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const tree = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const SEEN = 'Spixi/Pages/Chat/SingleChatPage.Seen.cs', CD = 'src/shells/contact_details.html';
 const LR = 'Spixi/Utils/LastMessageRule.cs', LM = 'Spixi/Meta/SLastMessage.cs';
 const RU = 'Spixi/Utils/ThreadRules.cs', TH = 'Spixi/Meta/SThreads.cs', PT = 'Spixi/Pages/Chat/SingleChatPage.Threads.cs', SF = 'Spixi/Utils/SpixiFlags.cs';
 const NODE = 'Spixi/Meta/Node.cs', PG = 'Spixi/Pages/Chat/SingleChatPage.xaml.cs', SP = 'Spixi/Network/StreamProcessor.cs', UI = 'Spixi/Utils/UIHelpers.cs', SET = 'Spixi/Pages/Settings/SettingsPage.xaml.cs';
@@ -28,10 +29,10 @@ const BREAKS = [
   csh('1-from-before', TH, 'the first list says that nothing waits', 'l.row(n)!.unread = waiting(rows.FindAll(m => m != isNew));', 'l.row(n)!.unread = 0;', []),
   csh('1-two-times', TH, 'the first message after the update is counted two times', 'rows.FindAll(m => m != isNew)', 'rows', []),
   csh('2-main', TH, 'the main chat is not in the list', 'l.order(disk).Prepend(0).ToList()', 'l.order(disk).ToList()', []),
-  csh('3-last-open', RU, 'the page opens on the thread of the last notification', 'fromNotice && notice is int n ? n : row(open) != null ? open : 0', 'notice is int n ? n : row(open) != null ? open : 0', []),
+  csh('3-last-open', RU, 'the page opens on the thread of the last notification', 'fromNotice && notice is int n', 'notice is int n', []),
   csh('3-forgets', TH, 'the thread that is open is not kept', 'if (known) l.open = channel; return write; });', 'return write; });', []),
-  csh('3-tap', RU, 'a tap on a notification opens the thread that was open last', 'fromNotice && notice is int n ? n : row', 'row', []),
-  csh('3-chosen', PT, 'a thread that is chosen while the page loads loses', '} while (channel != selectedChannel && !isDisposed);', '} while (false);', []),
+  csh('3-tap', RU, 'a tap on a notification opens the thread that was open last', 'fromNotice && notice is int n && unreadOf(n, total) > 0 ? n : row', 'row', []),
+  csh('3-chosen', PT, 'a thread that is chosen while the page loads loses', '} while (again);', '} while (false);', []),
   csh('4-number', RU, 'the numbers start at 1 again', 'Math.Max(nowSec - NumberEpoch, top + 1L)', 'top + 1L', []),
   csh('4-name', RU, 'later words of the user change the name', 'r.name.Length == 0 && words != null', 'words != null', []),
   csh('4-gone', TH, 'a late message writes the list of a contact that is gone', 'if (!write || gone(f)) return;', 'if (!write) return;', []),
@@ -42,9 +43,9 @@ const BREAKS = [
   csh('6-last', LM, 'a delete looks at the way of before', 'on(f) ? settle(f, (f.metaData.lastMessage, f.metaData.lastMessageChannel), deleted)', '!on(f) ? settle(f, (f.metaData.lastMessage, f.metaData.lastMessageChannel), deleted)', []),
   csh('6-threads', LM, 'the last message is looked for in one thread only', 'at >= newest - LastMessageRule.Slack', 'false', []),
   csh('last-late', LR, 'a message that was written long ago takes the row', 'newWritten < lastWritten', 'false', []),
-  csh('last-clock', LR, 'a clock that is ahead holds the row', 'received > 0 && received < sent ? received : sent', 'sent', []),
+  csh('last-clock', LR, 'a clock that is ahead holds the row', '(0, received > 0 && received < sent ? received : sent)', '(0, sent)', []),
   csh('last-slack', LR, 'a difference of a second counts as late', 'rows[i].written >= newest - Slack', 'rows[i].written >= newest', []),
-  csh('last-same', LR, 'in one second the first one wins', 'rows[i].received >= rows[best].received', 'rows[i].received > rows[best].received', []),
+  csh('last-same', LR, 'in one second the last message changes at each open', ' && best != current', '', []),
   csh('last-open', LM, 'the open mends nothing', 'public static bool settle(Friend? f) => on(f) &&', 'public static bool settle(Friend? f) => !on(f) &&', []),
   csh('last-reaction', LM, 'a reaction is dropped for the message before it', 'if (kept.message != null && !own', 'if (false && !own', []),
   csh('last-room', LM, 'a bot room gets the rule', 'f != null && !f.bot &&', 'f != null &&', []),
@@ -72,13 +73,28 @@ const BREAKS = [
   page('2-rows', JS, 'the main chat has no name of its own', '!n ? strings.threadMain || \'Main chat\' : ', '', {}),
   page('4-new', JS, '"New thread" for every contact', 'if (kind === \'2\') list', 'list', {}),
   page('4-escape-html', JS, 'a name goes into the page as markup', 'el(\'span\', \'c-agent-th__name\', label(t.n, t.name, t.own))', '(() => { const x = el(\'span\', \'c-agent-th__name\'); x.innerHTML = label(t.n, t.name, t.own); return x; })()', {}),
-  page('5-more', JS, 'no way to the older threads', 'if (more === \'1\')', 'if (false)', {}),
+  page('5-more', JS, 'no way to the older threads', 'if (older)', 'if (false)', {}),
   page('9-switch', JS, 'the reply of the old thread stays', 'if (shown !== was) onSwitch();', '', {}),
-  page('9-follows', JS, 'the open list stays old', 'else if (list) send(\'ixian:threads:list:0\');', '', {}),
+  page('9-follows', JS, 'the open list stays old', 'else if (list) send(\'ixian:threads:list:0\');   // the open list follows', '', {}),
   page('9-toast', CHAT, 'every row of the user elsewhere is said to be in the main chat', 'if (n === \'0\') showToast', 'showToast', {}),
   page('9-delete', MENU, 'the question before "Delete chat" does not name the threads', 'if (chat.threads) {', 'if (false) {', {}),
   page('9-history', INFO, 'the question on the info page does not name the threads', '(hasThreads() ?', '(false ?', {}),
   page('switch-off', CHAT, 'the title of a chat without threads opens the list', 'threads.on ? () => { if (channelDropdown)', '!botChannels ? () => { if (channelDropdown)', {}),
+  csh('1-hidden', SEEN, 'a hidden page counts a message of another thread as its own', 'if (!shows(channel) || seenGate.isSeen', 'if (seenGate.isSeen', []),
+  csh('1-held', SEEN, 'a step that waited marks a thread that the user did not see', '() => { if (shows(channel)) updateMessageReadStatus', '() => { updateMessageReadStatus', []),
+  csh('3-stale', RU, 'a notification of a message that was read opens its thread', 'notice is int n && unreadOf(n, total) > 0 ? n', 'notice is int n ? n', []),
+  csh('3-loading', PT, 'a tap while the page loads is lost', '                if (!firstLoadDone)', '                if (!firstLoadDone && n < 0)', []),
+  csh('4-file', TH, 'the file stays after the delete', 'File.Delete(file);', ';', []),
+  csh('4-left', TH, 'a file whose messages are gone is the list', 'Directory.Exists(folderOf(address)) && File.Exists(fileOf(address))', 'File.Exists(fileOf(address))', []),
+  csh('5-back', RU, 'a thread that comes back leaves its count behind', 'row(n) ?? back(n, waits)', 'row(n) ?? add(n)', []),
+  csh('6-none', LM, 'a chat with no message left loses its row', 'if (i < 0) return deleted != null &&', 'if (i < 0) f.metaData.setLastMessage(null, 0); if (i < 0) return deleted != null &&', []),
+  csh('last-own-clock', LR, 'a clock of this device that was ahead holds the row', 'received > now + Slack ? 0 : ', '', []),
+  page('4-twice', JS, 'two taps on "Older threads" list the same threads two times', '(at && at !== loaded)', '(at && at > loaded)', {}),
+  page('4-focus', CHAT, 'the focus is lost when the title was made anew under the panel', 'title()) title().focus({ preventScroll: true });', 'title()) title();', {}),
+  page('9-kept', JS, 'a new message drops the older rows', '(more !== \'1\' || loaded <= rows.length)', 'true', {}),
+  page('9-region', CHAT, 'a sentence of the old thread stays for the screen reader', '{ refocus: false }); newStream(); },', '{ refocus: false }); },', {}),
+  page('9-select', CHAT, 'the selection of the old thread stays', 'onSwitch() { exitChatSelect(); ', 'onSwitch() { ', {}),
+  page('9-info', CD, 'the info page does not ask C#', ', hasThreads: () => state.threads,', ',', {}),
 ];
 
 const wanted = process.argv.slice(2);

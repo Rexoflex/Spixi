@@ -5993,7 +5993,7 @@ namespace SPIXI
                      * silently dropped that row's reactions, which the per-row transport delivered (r12). */
                     try
                     {
-                        insertMessage(message, selectedChannel, batch);
+                        insertMessage(message, SThreads.on(friend) ? readChannel : selectedChannel, batch);
                         lastLoadPushed++;
                     }catch(Exception e)
                     {
@@ -6419,7 +6419,7 @@ namespace SPIXI
 
         public void insertMessage(FriendMessage message, int channel)
         {
-            countUnseenArrival(message);
+            countUnseenArrival(message, channel);
             insertMessage(message, channel, null);   // ★ Session P: the LIVE path — one push per row, unchanged
         }
 

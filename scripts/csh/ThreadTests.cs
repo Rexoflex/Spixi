@@ -20,6 +20,8 @@ public class ThreadTests
     private static int seed;
     private static string folder(Friend f) => Path.Combine(Config.spixiUserFolder, "Chats", f.walletAddress.ToString());
 
+    private static string file(Friend f) => folder(f) + SThreads.FileEnd;
+
     private static Friend contact()
     {
         Spixi.App.isInForeground = true;
@@ -29,6 +31,7 @@ public class ThreadTests
         SThreads.forget(null);
         Friend f = new Friend { walletAddress = new Address("Thr" + ++seed) };
         if (Directory.Exists(folder(f))) Directory.Delete(folder(f), true);
+        SThreads.forget(f.walletAddress.ToString());
         return f;
     }
 
@@ -49,7 +52,13 @@ public class ThreadTests
 
     private static SingleChatPage open(Friend f) { SingleChatPage p = new SingleChatPage(f); p.presented(); p.open(); return p; }
     private static string last(SingleChatPage p, string command) => p.pushes.LastOrDefault(x => x.StartsWith(command + "(")) ?? "";
-    private static void restart() => SThreads.forget(null);
+    /** The app is new: nothing in memory, the files stay. */
+    private static void restart()
+    {
+        Dictionary<string, byte[]> kept = Directory.GetFiles(Path.Combine(Config.spixiUserFolder, "Chats"), "*" + SThreads.FileEnd).ToDictionary(p => p, File.ReadAllBytes);
+        SThreads.forget(null);
+        foreach (var k in kept) File.WriteAllBytes(k.Key, k.Value);
+    }
 
     [TestMethod]
     public void c1_a_message_of_a_thread_that_is_not_on_the_page_is_counted_and_can_be_reached()
@@ -99,9 +108,26 @@ public class ThreadTests
         f.metaData.lastMessageChannel = 5;
         Assert.AreEqual("0 1 0", string.Join(" ", new[] { 0, 3, 5 }.Select(n => SThreads.unreadOf(f, n))));
         Assert.IsTrue(SThreads.any(f), "the folders of Core are the list");
-        restart(); File.Delete(Path.Combine(folder(f), SThreads.FileName));
+        restart(); File.Delete(file(f));
         comes(f, 3, "the first one after the update");
         Assert.AreEqual("0 2 0", string.Join(" ", new[] { 0, 3, 5 }.Select(n => SThreads.unreadOf(f, n))), "it is counted one time");
+    }
+
+    [TestMethod]
+    public void c1_a_page_that_is_still_hidden_counts_a_message_one_time_and_marks_only_what_it_shows()
+    {
+        Friend f = contact(); comes(f, 0, "zero"); comes(f, 1, "one"); SThreads.seen(f, 0); SThreads.seen(f, 1);
+        SingleChatPage p = new SingleChatPage(f); p.open();   // not presented
+        FriendMessage m = comes(f, 1, "two", page: p); f.getMessages(1)!.Remove(m); p.arrives(m, 1);   // Node, then the page
+        Assert.AreEqual("1: 0 1", f.metaData.unreadMessageCount + ": " + SThreads.unreadOf(f, 0) + " " + SThreads.unreadOf(f, 1), "thread 1 counts it, the hidden page does not");
+        FriendMessage a = new FriendMessage { id = new byte[] { 3, 3 }, message = "in the main chat" };
+        p.arrives(a, 0);
+        Assert.AreEqual(1, SThreads.unreadOf(f, 0), "Node took it for a seen one: the page counts it");
+        p.openThread(1); p.presented();
+        for (int i = 0; i < 400 && SThreads.unreadOf(f, 1) > 0; i++) Thread.Sleep(5);
+        Thread.Sleep(30);
+        Assert.AreEqual("1 0", SThreads.unreadOf(f, 0) + " " + SThreads.unreadOf(f, 1), "it was thread 1 that the user saw");
+        Assert.IsFalse(a.read, "no mark and no receipt for the main chat");
     }
 
     [TestMethod]
@@ -143,12 +169,16 @@ public class ThreadTests
         Assert.AreEqual(1, open(f).selectedChannel);
         SThreads.want(f, null);
         Assert.AreEqual(1, open(f).selectedChannel, "seen: the thread that was open last (now 1)");
-        SingleChatPage up = open(f); SThreads.noticed(f, 0); SThreads.want(f, null);
+        open(f).openThread(2); SThreads.noticed(f, 1); SThreads.want(f, null);
+        Assert.AreEqual(2, open(f).selectedChannel, "a notification of a message that was read since names nothing");
+        SingleChatPage up = open(f); comes(f, 0, "a call"); SThreads.noticed(f, 0); SThreads.want(f, null);
         Assert.IsTrue(up.openWanted(), "the page is up on another thread");
         Assert.AreEqual(0, up.selectedChannel, "it goes to the main chat");
         Assert.IsFalse(up.openWanted(), "one time");
         SThreads.want(contact(), 5);
         Assert.IsFalse(up.openWanted(), "not for another contact");
+        SingleChatPage loads = new SingleChatPage(f); loads.presented(); loads.selectedChannel = 0; SThreads.want(f, 2);
+        Assert.IsFalse(loads.openWanted()); Assert.AreEqual(2, loads.selectedChannel, "a page that has not loaded yet gets it with its load");
     }
 
     [TestMethod]
@@ -174,12 +204,19 @@ public class ThreadTests
         Assert.AreEqual(ThreadList.Max + 21, seen.Distinct().Count(), "each one is in the pages of the list, one time");
         Assert.AreEqual(seen.Count, seen.Distinct().Count());
         restart();
-        Assert.IsTrue(new FileInfo(Path.Combine(folder(f), SThreads.FileName)).Length < 40000, "the file is small");
+        Assert.IsTrue(new FileInfo(file(f)).Length < 40000, "the file is small");
         SThreads.seen(f, 0);
         Assert.AreEqual(ThreadList.Max + 20, f.metaData.unreadMessageCount, "the main chat does not take what waits past the limit");
         SThreads.opened(f, 1); SThreads.seen(f, 1);
         Assert.AreEqual(ThreadList.Max + 19, f.metaData.unreadMessageCount, "a thread past the limit is opened, and seen");
         Assert.AreEqual(1, SThreads.openOn(f), "and it is in the list again");
+        comes(f, 2, "again"); int total = f.metaData.unreadMessageCount;
+        Assert.AreEqual(2, SThreads.unreadOf(f, 2), "one that had left the list brings its unread messages along with a new one");
+        SThreads.opened(f, 2); SThreads.seen(f, 2);
+        Assert.AreEqual(total - 2, f.metaData.unreadMessageCount);
+        for (int from = 0; ; from += ThreadList.PageSize) { var pg = SThreads.page(f, from); foreach (ThreadRow r in pg.rows) { SThreads.opened(f, r.n); SThreads.seen(f, r.n); } if (!pg.more) break; }
+        foreach (int n in seen) { SThreads.opened(f, n); SThreads.seen(f, n); }
+        Assert.AreEqual(0, f.metaData.unreadMessageCount, "who opens all of them has nothing unread");
     }
 
     [TestMethod]
@@ -218,9 +255,10 @@ public class ThreadTests
         Assert.IsTrue(SLastMessage.afterDelete(f, two.id) && f.metaData.lastMessage == one && f.metaData.lastMessageChannel == 1, "the newest one is in thread 1");
         zero.message = "";
         Assert.IsFalse(SLastMessage.afterDelete(f, zero.id), "a delete of an older one changes nothing");
-        one.message = "";
-        Assert.IsTrue(SLastMessage.afterDelete(f, one.id) && f.metaData.lastMessage == null, "none is left");
-        Friend g = contact(); int asked = CoreMessageWriter.asked; g.bot = true;
+        one.message = ""; int asked = CoreMessageWriter.asked;
+        SLastMessage.afterDelete(f, one.id);
+        Assert.IsTrue(CoreMessageWriter.asked == asked + 1 && f.metaData.lastMessage == one, "none is left: the way of before, and the chat keeps its row");
+        Friend g = contact(); asked = CoreMessageWriter.asked; g.bot = true;
         FriendMessage only = comes(g, 0, "only");
         SLastMessage.afterDelete(g, only.id);
         Assert.AreEqual(asked + 1, CoreMessageWriter.asked, "a bot room goes the way of before");
@@ -299,17 +337,25 @@ public class ThreadTests
     public void c4_the_list_goes_with_the_messages_and_never_comes_back_for_a_contact_that_is_gone()
     {
         Friend f = contact(); comes(f, 1, "one");
-        Assert.IsTrue(File.Exists(Path.Combine(folder(f), SThreads.FileName)));
+        Assert.IsTrue(File.Exists(file(f)));
         SThreads.forget(f.walletAddress.ToString()); Directory.Delete(folder(f), true); f.rows.Clear();
         Assert.IsFalse(SThreads.any(f), "nothing is left in memory");
         FriendList.gone = true;
         SThreads.noticed(f, 1); comes(f, 1, "late");
-        Assert.IsFalse(File.Exists(Path.Combine(folder(f), SThreads.FileName)), "no file for a contact that is gone");
+        Assert.IsFalse(File.Exists(file(f)), "no file for a contact that is gone");
         FriendList.gone = false;
-        File.WriteAllText(Path.Combine(folder(f), SThreads.FileName), "{ broken"); restart();
+        Friend h = contact(); comes(h, 1, "my name stays", mine: true);
+        Directory.Delete(folder(h), true); h.rows.Clear();   // Core deletes; a message comes before `forget`
+        SThreads.noticed(h, 1); Assert.IsTrue(File.Exists(file(h)) && !Directory.Exists(folder(h)), "no file and no folder in the place that Core deletes");
+        SThreads.forget(h.walletAddress.ToString());
+        Assert.IsTrue(!File.Exists(file(h)) && !SThreads.any(h), "the file that was written in between goes, too");
+        File.WriteAllText(file(h), "{\"open\":1,\"top\":1,\"rest\":0,\"rows\":[{\"n\":1,\"name\":\"left\",\"unread\":0,\"at\":1,\"mine\":true}]}");
+        SThreads.forget("another"); Assert.IsFalse(SThreads.any(h), "a file whose messages are gone says nothing");
+        SThreads.forget(null); Assert.IsFalse(File.Exists(file(h)), "the wipe takes each file");
+        File.WriteAllText(file(f), "{ broken"); restart();
         Assert.IsTrue(SThreads.any(f), "a file that cannot be read: the folders of Core");
         Friend g = contact(); comes(g, 0, "zero"); open(g);
-        Assert.IsFalse(File.Exists(Path.Combine(folder(g), SThreads.FileName)), "a chat with the main chat only has no file");
+        Assert.IsFalse(File.Exists(file(g)), "a chat with the main chat only has no file");
     }
 
     [TestMethod]

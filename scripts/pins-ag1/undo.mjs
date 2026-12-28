@@ -17,23 +17,24 @@ const THREADS = [
   ['if (onThreadsVerb(current_url)) { } else ', ''], [' threadsPushed = ThreadsNone;', ''], [' pushThreads();', ''], ['loadShown();', 'loadMessages();'], ['toWords(); ', ''],
   [', int? channel = null)', ')'], [' if (channel != null) SThreads.want(friend, channel);', ''], ['{ if (!open.openWanted()) open.applyPendingJumpWindow(true); }', 'open.applyPendingJumpWindow(true)'],
   [' int rowChannel = selectedChannel;', ''], ['refreshAppRow(row, rowChannel)', 'refreshAppRow(row, selectedChannel)'],
+  ['countUnseenArrival(message, channel);', 'countUnseenArrival(message);'], ['SThreads.on(friend) ? readChannel : selectedChannel, batch', 'selectedChannel, batch'], ['|| (msgs.Count == 0 && !SThreads.any(friend)))', '|| msgs.Count == 0)'],
   /* what is unread, and the last message after a delete */
-  [/SThreads\.unreadOf\(friend, \w+\)/g, COUNT], [/SThreads\.seen\(friend, \w+\);/g, COUNT + ' = 0;'],
+  [/SThreads\.unreadOf\(friend, (?:channel|readChannel|selectedChannel)\)/g, COUNT], [/SThreads\.seen\(friend, (?:channel|readChannel|selectedChannel)\);/g, COUNT + ' = 0;'],
   [/(zeroedUnread = true;(?:(?!UIHelpers\.setContactStatus)[\s\S])*UIHelpers\.setContactStatus\(friend\.walletAddress, friend\.online, )friend\.metaData\.unreadMessageCount/, (_, a) => a + '0'],
   [/friend\.metaData\.unreadMessageCount(, "", 0\);\s*pushZeroedChatRow\(\);)/g, (_, a) => '0' + a],
   [/SLastMessage\.afterDelete\(/g, 'CoreMessageWriter.clearDeletedLast('],
   /* a new message, a reaction, a missed call: is it seen now, the count, the notice */
   ['var formerLast = SLastMessage.before(wallet_address); ', ''], [' if (!friend_message_with_status.updated) { SThreads.arrived(friend, channel, friend_message); SLastMessage.stored(friend, friend_message, formerLast); }', ''],
-  [/ SLastMessage\.settle\(friend\);[^\n]*/, ''], [' if (SLastMessage.settle(friend)) UIHelpers.pushChatRowLive(friend);', ''], [' Utils.getChatPage(friend)?.rowElsewhere(friend_message, channel);', ''],
+  [/ SLastMessage\.settle\(friend\);(?: {3}\/\/ one that comes late is not the last message)?/, ''], [' if (SLastMessage.settle(friend)) UIHelpers.pushChatRowLive(friend);', ''], [' Utils.getChatPage(friend)?.rowElsewhere(friend_message, channel);', ''],
   ['App.isInForeground == false || !' + NOW, 'App.isInForeground == false || Utils.getChatPage(friend) == null'], ['App.isInForeground && ' + NOW, 'App.isInForeground && Utils.getChatPage(friend) != null'],
   [NOW, 'UIHelpers.isChatScreenDisplayed(friend)'], [/UIHelpers\.isMessageSeenNow\((friend|currentCallContact), (?:0|resolveMessageChannel\(friend, reaction\.msgId, channel\))\)/g, 'UIHelpers.isChatScreenDisplayed($1)'],
-  [/ SThreads\.noticed\(\w+, \w+\);/g, ''], [/SThreads\.count\((\w+), \w+\);/g, '$1.metaData.unreadMessageCount++;'],
+  [/ SThreads\.noticed\((?:friend, (?:channel|0)|currentCallContact, 0)\);/g, ''], [/SThreads\.count\((friend|currentCallContact), (?:channel|selectedChannel|0)\);/g, '$1.metaData.unreadMessageCount++;'],
   ['return SThreads.holding(friend, msgId, fallback);', 'return fallback;'], [/ {12}channel = SPIXI\.Meta\.SThreads\.holding\(friend, msg\.id, channel\);[^\n]*\n/, ''],
   [/\n {32}else if \(EveryThreadFlags\.On\) ft\.channel = channel;[^\n]*/, ''],
   [/ {8}(?:\/\*\* Is a message of this channel seen now[^\n]*\n {8})?public static bool isMessageSeenNow\([^\n]*\n\n(?: {8}\/\*\* The chat's page is up; [^\n]*\n)?/, ''],
   /* a tap on a notification, "Show in chat", the info page, the deletes of whole chats */
   ['onNoticeTap(new Address(startingScreen));', 'onChat(new Address(startingScreen), null);'], [', item.channel);', ');'], [', src.channel);', ');'],
-  [' private bool threadsTold = false;', ''], [' threadsTold = false;', ''], ['setAgentChat and setThreads of this document', 'setAgentChat of this document'], [/ if \(threadsTold != SThreads[^\n]*/, ''],
+  [' private bool threadsTold = false;', ''], [' threadsTold = false;', ''], ['setAgentChat and setThreads of this document', 'setAgentChat of this document'], [' if (threadsTold != SThreads.any(friend)) Utils.sendUiCommand(this, "setThreads", (threadsTold = !threadsTold) ? "1" : "0");', ''],
   ['SThreads.forget(null); ', ''], ['            if (peer != null) SThreads.forget(peer);\n', ''], ['chat_page.loadCleared();', 'chat_page.loadMessages();'],
 ];
 const TEXTS = [

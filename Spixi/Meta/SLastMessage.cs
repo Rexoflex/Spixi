@@ -15,7 +15,7 @@ namespace SPIXI.Meta;
 public static class SLastMessage
 {
     private static bool on(Friend? f) => EveryThreadFlags.On && f != null && !f.bot && (f.type == FriendType.Normal || f.type == FriendType.Group);
-    private static long written(FriendMessage m) => LastMessageRule.written(m.timestamp, m.receivedTimestamp);
+    private static long written(FriendMessage m) => LastMessageRule.written(m.timestamp, m.receivedTimestamp, Clock.getTimestamp());
 
     /** The last message before Core stores another one. */
     public static (FriendMessage? message, int channel) before(Address address)
@@ -61,9 +61,10 @@ public static class SLastMessage
             /* the main chat, then the threads with the newest arrival first: one that is quiet for longer than Slack cannot hold the last one */
             foreach ((int n, long at) in SThreads.arrivals(f))
                 if (n != kept.channel && at >= newest - LastMessageRule.Slack) look(n, SThreads.snapshot(f, n));
-            int i = LastMessageRule.pick(rows.Select(r => (written(r.m), r.m.receivedTimestamp)).ToList());
-            (FriendMessage? last, int lastChannel) = i < 0 ? (null, 0) : rows[i];
-            if (last == null ? now == null : now != null && nowChannel == lastChannel && same(last.id, now.id)) return false;
+            int i = LastMessageRule.pick(rows.Select(r => (written(r.m), r.m.receivedTimestamp)).ToList(), rows.FindIndex(r => r.channel == nowChannel && same(r.m.id, now?.id)));
+            if (i < 0) return deleted != null && CoreMessageWriter.clearDeletedLast(f, deleted);   // no message is left: the row stays as Core leaves it
+            (FriendMessage last, int lastChannel) = rows[i];
+            if (now != null && nowChannel == lastChannel && same(last.id, now.id)) return false;
             if (!ReferenceEquals(now, f.metaData.lastMessage)) return false;   // another message came in between: its own call decides
             f.metaData.setLastMessage(last, lastChannel);
             f.saveMetaData();

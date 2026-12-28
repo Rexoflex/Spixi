@@ -7,7 +7,7 @@ Base of the batch: `79d89e98` (the join of `work/train10` and `work/pages1`). Wh
 | Item | Where |
 |---|---|
 | The rules: the list of the threads with its limit, seen now, where new words go, the verb | `Spixi/Utils/ThreadRules.cs` |
-| The store: one small file per contact, the counts, what the page opens on | `Spixi/Meta/SThreads.cs` |
+| The store: one small file per contact (`Chats/<address>.threads.json`), the counts, what the page opens on | `Spixi/Meta/SThreads.cs` |
 | The page's half: the pushes, the verbs, the switch to another thread | `Spixi/Pages/Chat/SingleChatPage.Threads.cs` · `Spixi/Pages/Home/HomePage.Threads.cs` |
 | Which message is the last one of a chat | `Spixi/Utils/LastMessageRule.cs` · `Spixi/Meta/SLastMessage.cs` |
 | The hooks | `Node.cs`, `StreamProcessor.cs`, `VoIPManager.cs`, `SpixiPendingMessageProcessor.cs`, `SpixiLocalStorageCallbacks.cs`, `UIHelpers.cs`, `SingleChatPage.xaml.cs`, `SingleChatPage.Seen.cs`, `HomePage.xaml.cs`, `ContactDetails.xaml.cs`, `SettingsPage.xaml.cs`, `SContacts.cs`, `SPeerLocalStores.cs`, `DownloadsIndex.cs`, `SAgentChat.cs`, `AgentChatRules.cs`, `SpixiProtocols.cs` |
@@ -19,8 +19,11 @@ Base of the batch: `79d89e98` (the join of `work/train10` and `work/pages1`). Wh
 ## 2 · Accepted before the review
 The app's C# is not compiled here (no package server); `thread-run.mjs` compiles the changed parts of `Node.cs`, `StreamProcessor.cs`, `UIHelpers.cs`, the page's read marks and four whole files with the real
 Ixian-Core and runs them, and `scripts/csh` compiles the new files over models · a page is measured in the Chromium of a computer, not in a WebView · the limit of a contact whose clock is
-behind (contract § 5) · a push that comes while the app is not running carries no thread, so a tap on it opens the thread that was open last; the mark in the title shows the other one.
+behind (contract § 5) · a push that comes while the app is not running carries no thread, so a tap on it opens the thread that was open last; the mark in the title shows the other one · a contact that sends more than 100 unread
+messages in one of more than 200 unread threads leaves a count that only "Clear chat" takes away (Core keeps 100 messages in memory, so the app cannot know how many of that thread wait) · a message that
+comes in the microseconds between "is it seen" and the user's own switch to another thread has a notice and no count · the scan of the folder names at a tap on a thread runs on the UI thread, as Core's own.
 
 ## 3 · Verdict
 | Round | Readers | MAJOR | What |
 |---|---|---|---|
+| 1 | 3 | 3 | **A file could come back:** the list was written between Core's delete and our `forget`; it stands beside Core's folder now, `forget` deletes it, a write asks if its list is still the one. **A hidden page counted a message of another thread as its own.** **A thread that had left the list and came back left its count behind.** 14 MINOR: mended but one (more than 100 unread, § 2): the focus, two taps on "Older threads", the older rows, a tie that changed at each open, this device's own clock, the row of a chat whose only message was deleted, an old notification, a lost first message, a switch during a load, five tests that did not test their words |

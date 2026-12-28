@@ -18,6 +18,7 @@ namespace SPIXI
 
         private string threadsPushed = ThreadsNone;   // the last setThreads of this document
         private const string ThreadsNone = "0";
+        private bool firstLoadDone = false;
         private int freshThread = 0;               // the number of a new thread with no message yet; it is in no list
 
         internal bool shows(int channel) => ThreadRules.seenNow(true, SThreads.on(friend), selectedChannel, channel);
@@ -53,7 +54,14 @@ namespace SPIXI
         /** A thread that was asked for (a tap on a notification, "Show in chat") while this page is up. True = the page went there. UI thread. */
         internal bool openWanted()
         {
-            if (!pageLoaded || SThreads.takeWanted(friend) is not int n || n == selectedChannel) return false;
+            if (SThreads.takeWanted(friend) is not int n || n == selectedChannel) return false;
+            lock (seenGate)
+                if (!firstLoadDone)   // the load that comes, or runs now, takes it
+                {
+                    selectedChannel = n;
+                    SThreads.opened(friend, n);
+                    return false;
+                }
             openThread(n);
             return true;
         }
@@ -61,8 +69,13 @@ namespace SPIXI
         /** The load of an open. A thread that was chosen while it ran wins. */
         private void loadShown()
         {
-            int channel;
-            do { channel = selectedChannel; loadMessages(); } while (channel != selectedChannel && !isDisposed);
+            bool again;
+            do
+            {
+                int channel = selectedChannel;
+                loadMessages();
+                lock (seenGate) { again = SThreads.on(friend) && channel != selectedChannel && !isDisposed; firstLoadDone = !again; }
+            } while (again);
         }
 
         /** Before new words of the user go out: a contact that did not say that it knows threads gets them in the main chat, and the page shows it. */

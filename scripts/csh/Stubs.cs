@@ -1,7 +1,7 @@
 // csh — the C# harness (#46 r1 M2): compiles the REAL pure Spixi files below against these minimal Core/MAUI stubs and runs the MSTest classes + integration checks. Not the app; no MAUI workload needed. Run: node scripts/run-csh.mjs
 using System;
 using System.Collections.Generic;
-namespace IXICore { public static class Clock { public static long now = 10000; public static long getNetworkTimestamp() => now;
+namespace IXICore { public static class Clock { public static long now = 10000; public static long getNetworkTimestamp() => now; public static long getTimestamp() => now;
     public static long getTimestampMillis() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); }   // ★ Session Safety (S-1): the REAL MiniAppStorage's write loop runs on wall time
   public class Address { string s; public Address(string s){this.s=s;} public override string ToString()=>s;
     public Address(byte[] b){this.s=Convert.ToHexString(b);} public Address(Address a){this.s=a.s;}   // ★ Session Safety: Ixian-Core IxiUtils.copy (compiled for the REAL MiniApp* files)

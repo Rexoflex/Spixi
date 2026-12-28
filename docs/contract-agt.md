@@ -20,18 +20,20 @@ only the main chat, except where the row of the chats list was wrong (§ 5).
 ## 2 · The nine conditions
 | # | Condition | Item | Test (`scripts/csh/ThreadTests.cs`) | With the real Core (`pins-agt/thread-run`) |
 |---|---|---|---|---|
-| 1 | No message without a place | 1 | `c1_…` (3) | `count`, `notice`, `sound` |
+| 1 | No message without a place | 1 | `c1_…` (4) | `count`, `notice`, `sound` |
 | 2 | The main chat is always reachable | 1 | `c2_…` | `main` |
 | 3 | The page does not choose its thread by the last message | 1 | `c3_…` (3) | `opens` |
 | 4 | The app keeps list, names and counts; never `friend.channels` | 2 | `c4_…` (3) | `restart` |
 | 5 | An unknown number is shown; the app sets limits; never below 0 | 1 | `c5_…` (3) | `count` |
-| 6 | After a delete the last message is chosen over all threads | 1 | `c6_…`; the rule: `LastMessageTests.cs` (8) | `delete`, `last` |
+| 6 | After a delete the last message is chosen over all threads | 1 | `c6_…`; the rule: `LastMessageTests.cs` (9) | `delete`, `last` |
 | 7 | "Failed" and "sent" are found by the message id | 1 | `c7_…` | `failed`, `sent` |
 | 8 | A number other than 0 only to a contact that knows threads | 2 | `c8_…` | — |
 | 9 | The app's own rows in the main chat get a place; an unfinished file keeps its thread | 2 (the file: 1) | `c9_…` | `file` |
 
 ## 3 · The list
-- `Chats/<address>/threads.json`, beside Core's folders of the channels: it goes with "Clear chat", with the contact and with the wipe, and no backup takes it.
+- `Chats/<address>.threads.json`, beside Core's folder of the contact: no backup takes this folder. Not in Core's folder: Core removes that one whole, and a file that is
+  made in it at that moment stops the removal. `SThreads.forget` takes the file away where the messages go: "Clear chat", the contact, both wipes; a write that comes in between
+  is taken away too.
 - **Limit: 200 threads per contact.** Past it the one that was quiet for longest leaves the list: first one with nothing unread, last one in which the user wrote.
   Its messages stay in Core's files, its unread ones stay in the count of the contact (`rest`), and the panel still shows it by its number, 100 rows for each push,
   behind "Older threads". So a message past the limit is counted, has a notice and can be reached.
@@ -49,8 +51,9 @@ only the main chat, except where the row of the chats list was wrong (§ 5).
 
 ## 5 · The last message of a chat (ruling 3269; part of `flagEveryThread`)
 Core takes each message that it stores as the last one, so one that arrives late put its old text and its old day into the row of the chats list.
-- **Written** = the time of the sender, never after the arrival here: a clock that is ahead does not hold the row.
-- **The last message** = the one that was stored last of those that were written at most 120 seconds before the newest one. The same second: the one that was stored later.
+- **Written** = the time of the sender, never after the arrival here: a clock that is ahead does not hold the row. An arrival time that is still to come says nothing (the clock of
+  this device was ahead).
+- **The last message** = the one that was stored last of those that were written at most 120 seconds before the newest one. The same second: the one that is the last now.
   The 120 seconds are the lead's: with none, a fast answer from a device whose clock is one second behind would lose the row to its question.
 - Four places ask: behind Core's store of a new message (only when it was written before the former last one), behind a reaction, after a delete, at the open of a chat (a saved
   one that is wrong is mended, own messages too, and the row is pushed). The unread count of a late message stays.
@@ -61,7 +64,7 @@ Core takes each message that it stores as the last one, so one that arrives late
 | Call, app invite | as a message; a missed call that is reported late counts as unread and does not take the row |
 | Payment, payment request | have the time of their arrival: as before |
 | A message that the history lost | stays in the row by its copy, as before (`ChatHeal` puts it back into the history) |
-| Deleted (a row with no text) | is never the last one |
+| Deleted (a row with no text) | is never the last one; with no other message left the row stays as Core leaves it |
 | Private group | the same rule over its one list |
 | Bot room | no rule: its history comes in parts from its server; Core's way, as before |
 

@@ -23,6 +23,7 @@ const el = (tag, cls, ...kids) => { const n = document.createElement(tag); n.cla
 export function createChatThreads({ getStrings, send, openPanel, closePanel, onTitle, onSwitch, kindLabel }) {
   let kind = '0', shown = 0, name = '', waiting = 0, own = false;
   let list = null;        // the list in the open panel
+  let loaded = 0, older = false;   // how many rows C# gave for it, and if it has more
   /* a thread without a name: the user's own is still "New thread", one that the contact began has its number */
   function label(n, nm, mine) {
     const strings = getStrings() || {};
@@ -30,9 +31,10 @@ export function createChatThreads({ getStrings, send, openPanel, closePanel, onT
     return !n ? strings.threadMain || 'Main chat' : mine ? strings.threadNew || 'New thread' : (strings.threadOther || 'Thread {n}').split('{n}').join(String(n));
   }
 
-  function item(cls, onClick, ...kids) {
+  function item(cls, act, onClick, ...kids) {
     const b = el('button', 'c-agent-th' + cls, ...kids);
     b.type = 'button';
+    if (act) b.dataset.act = act;
     b.addEventListener('click', onClick);
     return b;
   }
@@ -49,7 +51,7 @@ export function createChatThreads({ getStrings, send, openPanel, closePanel, onT
       count.setAttribute('aria-label', t.unread + ' ' + (strings.unread || 'unread'));
       side.append(count);
     }
-    const b = item('', () => { closePanel(); if (t.n !== shown) send('ixian:threads:open:' + t.n); }, main, side);
+    const b = item('', '', () => { closePanel(); if (t.n !== shown) send('ixian:threads:open:' + t.n); }, main, side);
     b.dataset.n = t.n;
     if (t.n === shown) { b.dataset.selected = ''; b.setAttribute('aria-current', 'true'); }
     return b;
@@ -65,24 +67,30 @@ export function createChatThreads({ getStrings, send, openPanel, closePanel, onT
       shown = kind === '0' ? 0 : Number(n) || 0;
       name = String(nm || ''); waiting = Number(wait) || 0; own = mine === '1';
       if (shown !== was) onSwitch();
-      if (kind === '0') closePanel(); else if (list) send('ixian:threads:list:0');   // the open list follows
+      if (kind === '0') { if (list) closePanel(); } else if (list) send('ixian:threads:list:0');   // the open list follows
       onTitle();
     },
+    /* A row takes the place of the one with its number. The first page goes to the top and keeps the older ones that the user asked for. */
     addThreads(json, from, more) {
-      if (!list) return;
+      const at = Number(from);
+      if (!list || (at && at !== loaded)) return;
       let rows;
       const strings = getStrings() || {};
       try { rows = JSON.parse(json); } catch (e) { return; }
-      const at = document.activeElement, had = list.contains(at) ? at.dataset.n : undefined;
-      if (Number(from)) list.querySelectorAll('.c-agent-th--more, .c-agent-th--new').forEach((n) => n.remove());
-      else list.replaceChildren();
-      list.append(...rows.map(row));
-      if (more === '1') list.append(item(' c-agent-th--more', () => send('ixian:threads:list:' + (Number(from) + rows.length)), strings.threadsMore || 'Older threads'));
-      if (kind === '2') list.append(item(' c-agent-th--new', () => { closePanel(); send('ixian:threads:new'); }, icon('circle-plus', { size: 24 }), el('span', 'c-agent-th__name', strings.threadNew || 'New thread')));
-      if (had !== undefined) (list.querySelector('[data-n="' + had + '"]') || list.firstElementChild).focus({ preventScroll: true });
+      const focused = document.activeElement, had = list.contains(focused) ? focused.dataset.n || focused.dataset.act : undefined;
+      if (!at && (more !== '1' || loaded <= rows.length)) { list.replaceChildren(); loaded = 0; }
+      list.querySelectorAll('[data-act]').forEach((n) => n.remove());
+      const nodes = rows.map(row);
+      nodes.forEach((n) => { const old = list.querySelector('[data-n="' + n.dataset.n + '"]'); if (old) old.remove(); });
+      if (at) list.append(...nodes); else list.prepend(...nodes);
+      if (at || !loaded) { loaded = at + rows.length; older = more === '1'; }
+      if (older) list.append(item(' c-agent-th--more', 'more', () => send('ixian:threads:list:' + loaded), strings.threadsMore || 'Older threads'));
+      if (kind === '2') list.append(item(' c-agent-th--new', 'new', () => { closePanel(); send('ixian:threads:new'); }, icon('circle-plus', { size: 24 }), el('span', 'c-agent-th__name', strings.threadNew || 'New thread')));
+      if (had !== undefined) ((at && had === 'more' && nodes[0]) || list.querySelector('[data-n="' + had + '"], [data-act="' + had + '"]') || list.firstElementChild).focus({ preventScroll: had !== 'more' });
     },
     open() {
       const strings = getStrings() || {};
+      loaded = 0; older = false;
       list = openPanel(strings.threads || 'Threads');
       if (list) send('ixian:threads:list:0');
     },

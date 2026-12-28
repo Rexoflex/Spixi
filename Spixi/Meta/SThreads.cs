@@ -1,5 +1,6 @@
-/* The threads of the 1:1 chats — the app half of ThreadRules: one list per contact, in Chats/<address>/threads.json beside Core's own
- * folders of the channels. So it goes where the messages go: with "Clear chat", with the contact, with the wipe; no backup takes it.
+/* The threads of the 1:1 chats — the app half of ThreadRules: one list per contact, in the file Chats/<address>.threads.json beside Core's
+ * folder of the contact (not in it: Core removes that folder whole, and a file that is made in it at that moment stops the removal). No
+ * backup takes this folder. `forget` takes the file away: with "Clear chat", with the contact, with the wipe.
  * Core's channel list (friend.channels) stays empty for a 1:1 contact: with one, Core refuses each number that is not in it.
  * Any thread may call. No Core call is made under the gate. A log line holds a fixed word and an exception type only. */
 using IXICore;
@@ -14,7 +15,7 @@ namespace SPIXI.Meta;
 
 public static class SThreads
 {
-    public const string FileName = "threads.json";
+    public const string FileEnd = ".threads.json";
     private const long WantedMs = 15000;   // an open that never came does not choose the thread of a later one
 
     private static readonly object gate = new object();
@@ -25,6 +26,7 @@ public static class SThreads
     public static bool on(Friend? f) => EveryThreadFlags.On && f != null && f.type == FriendType.Normal && !f.bot;
 
     private static string folderOf(string address) => Path.Combine(Config.spixiUserFolder, "Chats", address);
+    private static string fileOf(string address) => folderOf(address) + FileEnd;
 
     /** Reads or changes the list of `f` under the gate; `change` answers whether the file has to be written. A chat with no thread has no
      *  file. The file gets the list of the moment, so the order of two writers does not matter. */
@@ -43,9 +45,10 @@ public static class SThreads
         if (!write || gone(f)) return;
         lock (gate)
         {
+            if (!lists.TryGetValue(address, out ThreadList? still) || !ReferenceEquals(still, l)) return;   // forgotten since
             try
             {
-                string path = Path.Combine(Directory.CreateDirectory(folderOf(address)).FullName, FileName);
+                string path = fileOf(address);
                 File.WriteAllBytes(path + ".tmp", l.toBytes());
                 File.Move(path + ".tmp", path, true);
             }
@@ -56,14 +59,13 @@ public static class SThreads
     /** A contact that is gone took its folder along: a write would make it again. */
     private static bool gone(Friend f) { try { return FriendList.getFriend(f.walletAddress) == null; } catch (InvalidOperationException) { return false; } }   // Core changed its list under the read
 
-    /** The file, else (none yet, or not readable) Core's folders and the read marks of their messages. Core holds `isNew` already; its
+    /** The file, else (none yet, not readable, or left behind by messages that are gone) Core's folders and the read marks of their messages. Core holds `isNew` already; its
      *  caller counts it. */
     private static ThreadList read(Friend f, string address, FriendMessage? isNew)
     {
         try
         {
-            string path = Path.Combine(folderOf(address), FileName);
-            if (File.Exists(path)) return ThreadList.fromBytes(File.ReadAllBytes(path));
+            if (Directory.Exists(folderOf(address)) && File.Exists(fileOf(address))) return ThreadList.fromBytes(File.ReadAllBytes(fileOf(address)));
         }
         catch (Exception e) { Logging.warn("threads: the list was not read (" + e.GetType().Name + ")"); }
         ThreadList l = new ThreadList();
@@ -99,7 +101,10 @@ public static class SThreads
     {
         if (channel == 0 || !on(f)) return;
         string? words = m.localSender && m.type == FriendMessageType.standard && !VoiceCodec.tryPeekInline(m.message, out _) ? ReplyQuote.stripForExcerpt(m.message) : null;
-        with(f!, l => { l.arrived(channel, m.receivedTimestamp, m.localSender, words); if (m.localSender) l.open = channel; return true; }, m);   // he writes only in the thread on his page
+        bool away = false; int waits = 0;
+        with(f!, l => { away = l.rest > 0 && l.row(channel) == null; return false; }, m);
+        if (away) waits = waiting(snapshot(f!, channel).FindAll(x => x != m));   // it had left the list: its unread ones come back with it
+        with(f!, l => { l.arrived(channel, m.receivedTimestamp, m.localSender, words, waits); if (m.localSender) l.open = channel; return true; }, m);   // he writes only in the thread on his page
     }
 
     /** One more unread message: Core's count of the contact, and the thread's own. The caller saves the contact. */
@@ -136,7 +141,7 @@ public static class SThreads
         if (on(f)) with(f, l =>
         {
             if (wanted.address != f.walletAddress.ToString()) return false;
-            if (Environment.TickCount64 - wanted.at < WantedMs) n = wanted.n ?? l.openOn(true);
+            if (Environment.TickCount64 - wanted.at < WantedMs) n = wanted.n ?? l.openOn(true, f.metaData.unreadMessageCount);
             wanted = ("", null, 0);
             return false;
         });
@@ -148,7 +153,7 @@ public static class SThreads
     {
         if (!on(f)) return f.metaData.lastMessageChannel;
         int n = 0;
-        if (takeWanted(f) is int asked) n = asked; else with(f, l => { n = l.openOn(false); return false; });
+        if (takeWanted(f) is int asked) n = asked; else with(f, l => { n = l.openOn(false, 0); return false; });
         opened(f, n);
         return n;
     }
@@ -202,7 +207,7 @@ public static class SThreads
         lock (gate)
         {
             if (lists.TryGetValue(address, out ThreadList? l)) return l.rows.Count > 0;
-            if (!marks.TryGetValue(address, out bool has)) marks[address] = has = File.Exists(Path.Combine(folderOf(address), FileName));
+            if (!marks.TryGetValue(address, out bool has)) marks[address] = has = File.Exists(fileOf(address));
             return has;
         }
     }
@@ -251,14 +256,17 @@ public static class SThreads
         lock (rows) return new List<FriendMessage>(rows);
     }
 
-    /** The messages of the contact are gone, or all of them (null). */
+    /** The messages of the contact are gone, or all of them (null): the list and its file go too, also one that was written since. */
     public static void forget(string? address)
     {
         lock (gate)
         {
-            if (address == null) { lists.Clear(); marks.Clear(); return; }
-            lists.Remove(address);
-            marks.Remove(address);
+            if (address == null) { lists.Clear(); marks.Clear(); } else { lists.Remove(address); marks.Remove(address); }
+            try
+            {
+                foreach (string file in address != null ? new[] { fileOf(address), fileOf(address) + ".tmp" } : Directory.GetFiles(Path.Combine(Config.spixiUserFolder, "Chats"), "*" + FileEnd + "*")) File.Delete(file);
+            }
+            catch (Exception e) { Logging.warn("threads: the list was not deleted (" + e.GetType().Name + ")"); }
         }
     }
 }

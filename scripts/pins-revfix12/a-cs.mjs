@@ -42,7 +42,7 @@ export default async function (h) {
     count: load.includes('bool entersLater = !prepend && enterWaits(); if (!prepend && !entersLater && SThreads.unreadOf(friend, readChannel) > 0)') && load.includes('if (!prepend && !entersLater) { clearReactionFlag(); }'),
     receipt: mark.startsWith('private void updateMessageReadStatus(FriendMessage message, int channel, bool wasSeen = false) { if (readWaits(message, channel)) return; bool front = wasSeen || App.isInForeground; if (front && ') && count(mark, 'App.isInForeground') === 1,
     notes: CH.includes('if (!seenGate.hold("notes", clearSeenNotes)) clearSeenNotes();') && count(CH, 'SPushService.clearNotifications(') === 1 && CH.indexOf('SPushService.clearNotifications(') > CH.indexOf('public override void onResume()'),
-    arrival: CH.includes('public void insertMessage(FriendMessage message, int channel) { countUnseenArrival(message);') && SE.includes('if (seenGate.isSeen || message.read || friend.addedTimestamp > message.timestamp'),
+    arrival: CH.includes('public void insertMessage(FriendMessage message, int channel) { countUnseenArrival(message, channel);') && SE.includes('if (!shows(channel) || seenGate.isSeen || message.read || friend.addedTimestamp > message.timestamp'),
     open: SE.includes('private void cameOnScreen() { if (isDisposed) return; onTheScreen = true; seenCheck(); }') && SE.includes('List<Action> steps = seenGate.open(onTheScreen && (closing || !isDisposed) && userCanLook);') && count(SE, 'onTheScreen = true;') === 1 && count(CH, 'onTheScreen') === 0,
     badge: count(CH, 'SChatPrefs.unreadTotalForBadge() - ownUnreadWaiting();') === 1,
   });

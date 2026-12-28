@@ -104,7 +104,7 @@ namespace SPIXI
             foreach (FriendMessage m in friend.getMessages(channel)!.ToArray()) updateMessageReadStatus(m, channel);
             if (!seenGate.hold("notes", clearSeenNotes)) clearSeenNotes();
         }
-        public void arrives(FriendMessage m, int channel = 0) { friend.rows[channel].Add(m); countUnseenArrival(m); updateMessageReadStatus(m, channel); }
+        public void arrives(FriendMessage m, int channel = 0) { friend.rows[channel].Add(m); countUnseenArrival(m, channel); if (shows(channel)) updateMessageReadStatus(m, channel); }
         public void presented() => cameOnScreen();
         public void tick() => seenCheck();
         public int ownDot => ownUnreadWaiting();

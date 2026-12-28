@@ -71,7 +71,11 @@ namespace SPIXI
             enter();
             foreach (FriendMessage m in friend.getMessages(selectedChannel)) { drawn.Add(m.message); updateMessageReadStatus(m, selectedChannel); }
         }
+#if THREADS
+        public void insertMessage(FriendMessage m, int channel) { if (channel != selectedChannel) return; drawn.Add(m.message); countUnseenArrival(m, channel); updateMessageReadStatus(m, channel); }
+#else
         public void insertMessage(FriendMessage m, int channel) { if (channel != selectedChannel) return; drawn.Add(m.message); countUnseenArrival(m); updateMessageReadStatus(m, channel); }
+#endif
         public void deleteMessage(byte[] id, int channel) { }
         /* a tap on a row of the list; before the batch the page has no way to another channel */
         public bool go(int channel)
@@ -173,7 +177,9 @@ static class Bench
     {
         save(f); f.freeMemory(); CoreMessageWriter.arrivals.clear();
 #if THREADS
-        SThreads.forget(null);
+        var kept = Directory.GetFiles(Path.Combine(dir, "Chats"), "*" + SThreads.FileEnd).ToDictionary(p => p, File.ReadAllBytes);
+        SThreads.forget(null);   // what is in memory; the files are of the disk
+        foreach (var k in kept) File.WriteAllBytes(k.Key, k.Value);
 #endif
     }
     static int unread(Friend f) => f.metaData.unreadMessageCount;
@@ -219,7 +225,11 @@ static class Bench
               check("3 opens: after a restart on the thread that was open last", n == 1, "opens on " + n); }
             { var f = chat(); comes(f, 1, "one"); comes(f, 2, "two"); restart(f); comes(f, 0, "three"); var p = new SingleChatPage(f); int left = unread(f);
               check("4 restart: the counts of the threads are kept", left == 2 && f.channels == null, "opens on " + p.selectedChannel + ", unread " + left); }
-            { var f = chat(); comes(f, 0, "a"); comes(f, 1, "b"); comes(f, 1, "c"); string list = Path.Combine(dir, "Chats", f.walletAddress.ToString(), "threads.json"); if (File.Exists(list)) File.Delete(list); restart(f); comes(f, 1, "d"); var p = new SingleChatPage(f); int left = unread(f);
+            { var f = chat(); comes(f, 0, "a"); comes(f, 1, "b"); comes(f, 1, "c"); save(f); f.freeMemory(); CoreMessageWriter.arrivals.clear();
+#if THREADS
+              SThreads.forget(null);
+#endif
+               comes(f, 1, "d"); var p = new SingleChatPage(f); int left = unread(f);
               check("4 first list: three messages waited, and the first one after the update comes in channel 1", p.selectedChannel == 0 && left == 3, "opens on " + p.selectedChannel + ", unread " + left); }
             { var f = chat(); foreach (int n in new[] { -1, int.MinValue, int.MaxValue, 5 }) comes(f, n, "x"); var p = new SingleChatPage(f); int at = p.selectedChannel, left = unread(f);
               check("5 any number is counted", at == 0 && left == 4, "opens on " + at + ", unread " + left); }
@@ -244,7 +254,7 @@ static class Bench
               var m = comes(f, 0, "waits"); check("control: the chat is closed", unread(f) == 1 && notices[0] == '1', "unread " + unread(f) + ", " + notices);
               f.deleteMessage(m.id, 0); UIHelpers.deleteMessage(f, 0, m.id); check("control: a delete", lastOf(f) == "seen in 0", lastOf(f));
               var s = writes(f, 0, "mine"); core("onMessageSent", f, s); var e = writes(f, 0, "mine too"); core("onMessageExpired", f, e); check("control: sent and failed", f.getMessage(0, s.id).sent && f.getMessage(0, e.id).errorSending, "found");
-              check("control: no file of a list", Directory.GetFiles(Path.Combine(dir, "Chats"), "threads.json", SearchOption.AllDirectories).All(x => !x.Contains(f.walletAddress.ToString())), "none"); }
+              check("control: no file of a list", Directory.GetFiles(Path.Combine(dir, "Chats"), "*threads.json", SearchOption.AllDirectories).All(x => !x.Contains(f.walletAddress.ToString())), "none"); }
         }
         finally { Logging.stop(); }
         Console.WriteLine("THREADRUN " + (bad == 0 ? "all as it must be" : bad + " WRONG"));

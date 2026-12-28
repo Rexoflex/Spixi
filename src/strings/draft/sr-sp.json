@@ -1138,9 +1138,9 @@
   "largeField": "Veliko polje za poruku",
   "threads": "Teme",
   "threadNew": "Nova tema",
-  "threadMain": "Glavno ćaskanje",
+  "threadMain": "Glavni razgovor",
   "threadOther": "Tema {n}",
   "threadsMore": "Starije teme",
-  "threadElsewhere": "Dodato u glavno ćaskanje.",
-  "threadsDeleted": "Brišu se sve teme ovog ćaskanja."
+  "threadElsewhere": "Dodato u glavni razgovor.",
+  "threadsDeleted": "Brišu se sve teme ovog razgovora."
 }

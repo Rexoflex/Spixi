@@ -70,20 +70,20 @@ namespace SPIXI
         }
 
         /** TRUE = the page is still hidden: the mark and the receipt of this row wait (its own message, a read one and a contact request need none).
-         *  The row is read again from Core's list by its id: a load in between makes new objects. */
+         *  The row is read again from Core's list by its id: a load in between makes new objects. Another thread on the page since: not seen. */
         private bool readWaits(FriendMessage message, int channel)
         {
             if (seenGate.isSeen) return false;
             return message.read || message.localSender || message.type == FriendMessageType.requestAdd
-                || seenGate.hold(channel + ":" + Crypto.hashToString(message.id), () => updateMessageReadStatus(friend.getMessage(channel, message.id) ?? message, channel, true));
+                || seenGate.hold(channel + ":" + Crypto.hashToString(message.id), () => { if (shows(channel)) updateMessageReadStatus(friend.getMessage(channel, message.id) ?? message, channel, true); });
         }
 
-        /** A message that comes while the page is still hidden: Node took the chat for an open one and did not count it. */
-        private void countUnseenArrival(FriendMessage message)
+        /** A message of the shown thread that comes while the page is still hidden: Node took it for a seen one and did not count it. */
+        private void countUnseenArrival(FriendMessage message, int channel)
         {
-            if (seenGate.isSeen || message.read || friend.addedTimestamp > message.timestamp
+            if (!shows(channel) || seenGate.isSeen || message.read || friend.addedTimestamp > message.timestamp
                 || !UnreadRule.countsAsUnread(message.type, message.localSender, false, UnreadRule.isSystemLineId(message.id))) return;
-            SThreads.count(friend, selectedChannel);
+            SThreads.count(friend, channel);
             friend.saveMetaData();
         }
 

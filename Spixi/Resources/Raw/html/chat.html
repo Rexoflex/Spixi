@@ -7588,7 +7588,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   /* the threads of a 1:1 chat (chat-threads.js): the title says which one is here, the panel of the bot rooms lists them */
   const threads = createChatThreads({
     getStrings: () => window.SL, send: (verb) => bridge.send(verb), kindLabel: replyKindLabel,
-    openPanel: (title) => openTitlePanel(title, '', ' c-agent-thp'), closePanel: () => closeChannelSelector(),
+    openPanel: (title) => openTitlePanel(title, '', ' c-agent-thp'), closePanel: () => closeTitlePanel(),
     onTitle: () => renderTopbar(),
     onSwitch() { exitChatSelect(); closeMediaSheetIfOpen(); if (composerEl && getComposerContext(composerEl)) cancelComposerContext(composerEl, { refocus: false }); newStream(); },
   });
@@ -8219,6 +8219,13 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     bridge.send('ixian:populateChannelSelector');
   }
 
+  /* a thread was picked, or the threads went away: the focus goes to the title that stands now (it can be made anew under the open panel) */
+  function closeTitlePanel() {
+    const open = channelDropdown, title = () => topbarHost.querySelector('.c-topbar__identity-wrap');
+    closeChannelSelector();
+    if (open && (open.contains(document.activeElement) || document.activeElement === document.body) && title()) title().focus({ preventScroll: true });
+  }
+
   /* the panel under the top bar, for the channels of a bot room and the threads of a 1:1 chat → the element that takes the list */
   function openTitlePanel(titleText, description, cls = '') {
     channelReturnFocus = document.activeElement;   // the topbar title trigger
@@ -8238,6 +8245,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     panel.setAttribute('aria-label', titleText);
     // anchor the panel directly under the topbar (+ any connectivity banner)
     panel.style.top = (topbarHost.offsetHeight + (warningBanner.offsetHeight || 0)) + 'px';
+    overlay.style.setProperty('--agent-th-top', panel.style.top);
 
     const title = document.createElement('div');
     title.className = 'chat-channel-panel__title';

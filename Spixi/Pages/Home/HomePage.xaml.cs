@@ -3557,7 +3557,7 @@ namespace SPIXI
                     }
                 }
                 else if (msgs == null
-                            || msgs.Count == 0)
+                            || (msgs.Count == 0 && !SThreads.any(friend)))
                 {
                     if (friend.metaData.unreadMessageCount != 0)
                     {

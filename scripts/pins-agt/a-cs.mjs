@@ -29,12 +29,15 @@ export default async function ({ ok, root, stripCode, readFileSync, join }) {
   row('a1', 'one function says whether a message is seen now; each place that counts, notifies or sounds asks it', {
     one: UI.includes('public static bool isMessageSeenNow(Friend friend, int channel) => Utils.getChatPage(friend)?.shows(channel) == true;')
       && PT.includes('internal bool shows(int channel) => ThreadRules.seenNow(true, SThreads.on(friend), selectedChannel, channel);') && where(/ThreadRules\.seenNow\(/) === 'SingleChatPage.Threads.cs',
+    hiddenPage: PG.includes('public void insertMessage(FriendMessage message, int channel) { countUnseenArrival(message, channel);') && SEEN.includes('if (!shows(channel) || seenGate.isSeen ||') && SEEN.includes('() => { if (shows(channel)) updateMessageReadStatus('),
     sites: where(/isMessageSeenNow\(/) === 'Node.cs,Node.cs,Node.cs,StreamProcessor.cs,StreamProcessor.cs,UIHelpers.cs,VoIPManager.cs',
     count: NODE.includes('if (!UIHelpers.isMessageSeenNow(friend, channel) &&!friend_message.read)'),
     notice: NODE.includes('if (App.isInForeground == false || !UIHelpers.isMessageSeenNow(friend, channel))'),
     sound: NODE.includes('&& App.isInForeground && UIHelpers.isMessageSeenNow(friend, channel)'),
     pageUp: where(/isChatScreenDisplayed\(/) === 'NetworkProtocol.cs,NetworkProtocol.cs,UIHelpers.cs' && !/getChatPage\(friend\) [!=]= null/.test(NODE),
     reaction: SP.includes('UIHelpers.isMessageSeenNow(friend, resolveMessageChannel(friend, reaction.msgId, channel))'),
+    calls: SP.includes('UnreadRule.missedCallCounts(false, false, false, UIHelpers.isMessageSeenNow(friend, 0))) { SThreads.count(friend, 0); SThreads.noticed(friend, 0);')   /* a call card stands in the main chat */
+      && rd('Spixi/VoIP/VoIPManager.cs').includes('UIHelpers.isMessageSeenNow(currentCallContact, 0))) { SThreads.count(currentCallContact, 0); SThreads.noticed(currentCallContact, 0);'),
   });
 
   row('a2', 'one function says which thread a page opens on; a tap on a notification asks for the thread of its message', {
@@ -43,12 +46,14 @@ export default async function ({ ok, root, stripCode, readFileSync, join }) {
     tap: HOME.includes('onNoticeTap(new Address(startingScreen));') && rd('Spixi/Pages/Home/HomePage.Threads.cs').includes('SThreads.want(friend, null); if (Utils.getChatPage(friend) is SingleChatPage open) MainThread.BeginInvokeOnMainThread(() => open.openWanted()); } onChat(address, null);'),
     noticed: NODE.includes('int chatUnread = friend.getUnreadMessageCount(); SThreads.noticed(friend, channel);'),
     jump: PG.includes('if (channel != null) SThreads.want(friend, channel);') && PG.includes('if (!open.openWanted()) open.applyPendingJumpWindow(true);'),
-    load: count(PG, 'loadShown();') === 1 && PT.includes('do { channel = selectedChannel; loadMessages(); } while (channel != selectedChannel && !isDisposed);'),
+    load: count(PG, 'loadShown();') === 1 && PT.includes('again = SThreads.on(friend) && channel != selectedChannel && !isDisposed; firstLoadDone = !again;') && PG.includes('insertMessage(message, SThreads.on(friend) ? readChannel : selectedChannel, batch);'),
   });
 
   row('a3', 'the count of a contact is written by the lists of its threads only, and an open takes the unread messages of its own thread away', {
     writers: where(/unreadMessageCount(?:\+\+|\s*=[^=])/) === 'HomePage.xaml.cs,HomePage.xaml.cs,HomePage.xaml.cs,HomePage.xaml.cs,SDevSeed.cs,SThreads.cs,SThreads.cs,SThreads.cs,SThreads.cs',   // the home page puts a count back, or takes all of it away
     open: SEEN.includes('if (SThreads.unreadOf(friend, selectedChannel) > 0) { SThreads.seen(friend, selectedChannel); friend.saveMetaData();') && PG.includes('SThreads.unreadOf(friend, readChannel) > 0) { SThreads.seen(friend, readChannel);'),
+    hidden: SEEN.includes('friend.getUnreadMessageCount()') === false && SEEN.includes('? 0 : SThreads.unreadOf(friend, selectedChannel);') && SEEN.includes('SThreads.count(friend, channel); friend.saveMetaData();'),
+    allRows: PG.includes('var messages = friend.getMessages(selectedChannel);') && /if \(SThreads\.unreadOf\(friend, selectedChannel\) > 0\) \{ SThreads\.seen\(friend, selectedChannel\); friend\.saveMetaData\(\);/.test(PG),
     front: PG.includes('if (front && SThreads.unreadOf(friend, channel) > 0) {') && PG.includes('SThreads.seen(friend, channel);'),
     list: count(PG + SEEN, 'UIHelpers.setContactStatus(friend.walletAddress, friend.online, friend.metaData.unreadMessageCount, "", 0);') === 4,
     arrival: NODE.includes('if (!friend_message_with_status.updated) { SThreads.arrived(friend, channel, friend_message);') && NODE.includes('SThreads.count(friend, channel);'),
@@ -66,15 +71,16 @@ export default async function ({ ok, root, stripCode, readFileSync, join }) {
 
   const SET = rd('Spixi/Pages/Settings/SettingsPage.xaml.cs');
   row('a5', 'the list of the threads goes with the messages', {
-    file: TH.includes('Path.Combine(Config.spixiUserFolder, "Chats", address)') && TH.includes('FileName = "threads.json"'),
+    file: TH.includes('Path.Combine(Config.spixiUserFolder, "Chats", address)') && TH.includes('FileEnd = ".threads.json"') && !TH.includes('CreateDirectory('),
     peer: rd('Spixi/Meta/SPeerLocalStores.cs').includes('if (peer != null) SThreads.forget(peer);'),
     wipes: count(SET, 'SThreads.forget(null);') === 3 && where(/SThreads\.forget\(/) === 'SPeerLocalStores.cs,SettingsPage.xaml.cs,SettingsPage.xaml.cs,SettingsPage.xaml.cs',
     page: count(SET, 'loadCleared();') === 1 && count(rd('Spixi/Utils/SContacts.cs'), 'chat_page.loadCleared();') === 1 && PT.includes('if (SThreads.on(friend)) selectedChannel = 0; loadMessages(); pushThreads();'),
+    info: rd('Spixi/Pages/Contacts/ContactDetails.xaml.cs').includes('if (threadsTold != SThreads.any(friend)) Utils.sendUiCommand(this, "setThreads", (threadsTold = !threadsTold) ? "1" : "0");') && rd('Spixi/Pages/Contacts/ContactDetails.xaml.cs').includes('agentPushed = AgentChatRules.InfoUnsent; threadsTold = false;'),
     notBack: TH.includes('if (!write || gone(f)) return;'),
   });
 
   row('a6', 'one place decides which message is the last one of a chat: at a new message, a reaction, a delete and the open; a mark finds the thread of its message', {
-    sites: where(/SLastMessage\.afterDelete\(/) === 'SingleChatPage.xaml.cs,SingleChatPage.xaml.cs,UIHelpers.cs' && where(/CoreMessageWriter\.clearDeletedLast\(/) === 'SLastMessage.cs',
+    sites: where(/SLastMessage\.afterDelete\(/) === 'SingleChatPage.xaml.cs,SingleChatPage.xaml.cs,UIHelpers.cs' && where(/CoreMessageWriter\.clearDeletedLast\(/) === 'SLastMessage.cs,SLastMessage.cs',   // a bot room; a chat with no message left
     stored: NODE.includes('var formerLast = SLastMessage.before(wallet_address); var friend_message_with_status = FriendList.addMessageWithType(') && NODE.includes('{ SThreads.arrived(friend, channel, friend_message); SLastMessage.stored(friend, friend_message, formerLast); }'),
     reaction: SP.includes('var reaction = new ReactionMessage(spixi_message.data); SLastMessage.settle(friend);'),
     open: PG.includes('healLastMessage(arrivalKey, readChannel, messages); if (SLastMessage.settle(friend)) UIHelpers.pushChatRowLive(friend);'),
@@ -98,5 +104,5 @@ export default async function ({ ok, root, stripCode, readFileSync, join }) {
   row('a8', 'the undo of the older pins takes every hook out: ' + JSON.stringify(left), { read: hooked.length >= 13, left: left.length === 0 });
 
   const logs = ['Spixi/Meta/SThreads.cs', 'Spixi/Meta/SLastMessage.cs', 'Spixi/Utils/LastMessageRule.cs', 'Spixi/Pages/Chat/SingleChatPage.Threads.cs', 'Spixi/Pages/Home/HomePage.Threads.cs', 'Spixi/Utils/ThreadRules.cs'].flatMap((f) => [...rd(f).matchAll(/Logging\.\w+\((.*?)\);/g)].map((m) => m[1]));
-  row('a9', 'a log line of the threads holds fixed words and the type of an exception', { some: logs.length === 6, plain: logs.every((l) => /^"[^"]*"(?: \+ e\.GetType\(\)\.Name \+ "\)")?$/.test(l)) });
+  row('a9', 'a log line of the threads holds fixed words and the type of an exception', { some: logs.length === 7, plain: logs.every((l) => /^"[^"]*"(?: \+ e\.GetType\(\)\.Name \+ "\)")?$/.test(l)) });
 }

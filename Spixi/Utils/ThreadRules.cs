@@ -49,11 +49,11 @@ public sealed class ThreadList
         return true;
     }
 
-    /** A new message in `n`; `words` = the text of an own text message, else null. */
-    public void arrived(int n, long at, bool own, string? words)
+    /** A new message in `n`; `words` = the text of an own text message, else null; `waits` = what is unread in a thread that had left the list. */
+    public void arrived(int n, long at, bool own, string? words, int waits = 0)
     {
         if (n == 0) return;
-        ThreadRow r = row(n) ?? add(n);
+        ThreadRow r = row(n) ?? back(n, waits);
         r.at = Math.Max(r.at, at);
         r.mine |= own;
         if (r.name.Length == 0 && words != null) r.name = nameOf(words);
@@ -79,13 +79,20 @@ public sealed class ThreadList
         open = n;
         if (n == 0 || row(n) != null) return;
         (long at, int unread, bool mine) = look();
-        ThreadRow r = add(n);
-        r.at = at; r.mine = mine; r.unread = Math.Min(unread, rest);
-        rest -= r.unread;
+        ThreadRow r = back(n, unread);
+        r.at = at; r.mine = mine;
     }
 
-    /** The thread that a chat opens on: the one of the notification that was tapped, else the one that was open last. */
-    public int openOn(bool fromNotice) => fromNotice && notice is int n ? n : row(open) != null ? open : 0;
+    private ThreadRow back(int n, int waits)
+    {
+        ThreadRow r = add(n);
+        r.unread = Math.Min(waits, rest);
+        rest -= r.unread;
+        return r;
+    }
+
+    /** The thread that a chat opens on: the one of the notification that was tapped (its message still waits), else the one that was open last. */
+    public int openOn(bool fromNotice, int total) => fromNotice && notice is int n && unreadOf(n, total) > 0 ? n : row(open) != null ? open : 0;
 
     /** The number of a new thread: above 0, above each number that is known here, never one of the disk (`used`). */
     public int fresh(long nowSec, Func<int, bool> used)

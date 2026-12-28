@@ -3,7 +3,7 @@
  *   P2 the title (the avatar stays the contact's): the contact in the main chat; else the name of the thread, its number, or "New thread"; the mark of what waits elsewhere
  *   P3 the panel: the rows in C#'s order, their counts and lines, the shown one marked; a hostile name and line stay text; "Older threads"
  *   P4 a tap: another thread asks for it, the shown one only closes, "New thread" only where C# says so; the focus comes back to the title
- *   P5 a switch: the reply, the selection and the divider of the old thread end before the new messages; the text in the field stays
+ *   P5 a switch: the reply, the selection and the sentence for a screen reader of the old thread end before the new messages; the text in the field stays
  *   P6 the open panel follows C#: asked anew, replaced, continued; the focus stays on its row; "0" closes it
  *   P7 a row of the user that went to the main chat is said; one that went to another thread is not
  *   P8 a bot room has its channels as before
@@ -61,7 +61,10 @@ export default async function (h) {
     T.buttons = rows.every((r) => r.tagName === 'BUTTON' && r.type === 'button'); T.time = !!rows[0].querySelector('.c-agent-th__time') && !rows[3].querySelector('.c-agent-th__time');
     T.noNew = rows.length === 5 && !s.q('.c-agent-th--new') && rows[4].textContent === s.SL.threadsMore;
     const m = s.mark(); rows[4].click(); T.more = s.since(m) === 'ixian:threads:list:4';
-    s.list([R(77)], '4', '0'); T.appended = s.rows().map((r) => r.dataset.n).join() === '0,5,-9,12,77';
+    rows[4].focus(); rows[4].click(); s.list([R(77), R(78)], '4', '1'); T.focusNew = s.d.activeElement === s.rows()[4]; s.list([R(77), R(78)], '4', '1');   // two taps, two answers
+    const order = () => s.rows().map((r) => r.dataset.n || r.dataset.act).join(); T.appended = order() === '0,5,-9,12,77,78,more';
+    s.list([R(77, { unread: 1 }), R(0), R(5), R(-9)], '0', '1'); T.kept = order() === '77,0,5,-9,12,78,more';   // a new message: the first page again, the older rows stay
+    await s.wait(400); const k = s.mark(); s.rows()[6].click(); await s.wait(400); T.goesOn = s.since(k) === 'ixian:threads:list:6'; s.list([R(0), R(5)], '0', '0'); T.shorter = order() === '0,5';
     row('P3', 'the panel lists the threads with their counts and lines; a hostile name stays text', { ...T, noErr: s.errs.length === 0 }); s.close();
   }
   { /* P4 */
@@ -69,6 +72,7 @@ export default async function (h) {
     s.q('.c-topbar__identity-wrap').focus(); let n = await open(); T.newLast = s.rows()[2].matches('.c-agent-th--new') && s.rows()[2].textContent === s.SL.threadNew;
     s.rows()[0].click(); await s.wait(30); T.same = s.since(n) === '' && !s.panel();
     n = await open(); s.rows()[1].click(); await s.th('2', '3', 'Three', '0', '0'); T.other = s.since(n) === 'ixian:threads:open:3' && !s.panel() && s.title() === 'Three' && s.d.activeElement === s.q('.c-topbar__identity-wrap');
+    n = await open(); s.rows()[1].focus(); await s.th('2', '3', 'Three', '7', '0'); s.rows()[0].click(); await s.th('2', '0', '', '7', '0'); T.newTitle = !s.panel() && s.d.activeElement === s.q('.c-topbar__identity-wrap');   // the title was made anew under the open panel
     n = await open(); s.rows()[2].click(); T.fresh = s.since(n) === 'ixian:threads:new' && !s.panel();
     n = await open(); s.d.dispatchEvent(new s.W.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await s.wait(30); T.escape = !s.panel() && s.since(n) === '';
     await open(); await s.tap(); T.again = !s.panel();
@@ -79,7 +83,10 @@ export default async function (h) {
     const comp = s.q('#chat-composer .c-composer'), inp = comp.querySelector('.c-composer__input'); inp.value = 'my text'; inp.dispatchEvent(new s.W.Event('input', { bubbles: true }));
     s.W.Spixi.setComposerContext(comp, { kind: 'reply', title: 'Atlas', text: 'All done.', replyId: 'm1' }); T.reply = !!s.W.Spixi.getComposerContext(comp);
     await s.th('2', '0', '', '2', '0'); T.sameThread = !!s.W.Spixi.getComposerContext(comp);
-    await s.th('2', '9', '', '0', '1'); T.replyGone = !s.W.Spixi.getComposerContext(comp); T.textStays = inp.value === 'my text';
+    s.push('addThem', 'n1', 'addrPeer', 'Atlas', '', 'Said to a screen reader', String(NOW), 'True', 'True', 'True', 'False', 'False', '', '', '', '', ''); await s.wait(300);
+    const said = () => /Said to a screen reader/.test(s.q('.c-live-region').textContent), selects = () => !!s.q('.c-chatselect-bar'); T.before = said();
+    s.q('[data-msgid="m1"]').dispatchEvent(new s.W.MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true })); await s.wait(30); T.selects = selects();
+    await s.th('2', '9', '', '0', '1'); T.saidGone = !said(); T.selectGone = !selects(); T.replyGone = !s.W.Spixi.getComposerContext(comp); T.textStays = inp.value === 'my text';
     s.push('clearMessages', 'false'); s.push('messagesDone', 'false'); await s.wait(); T.empty = !s.d.querySelector('[data-msgid]');
     row('P5', 'another thread ends the reply of the old one and keeps the text in the field', { ...T, noErr: s.errs.length === 0 }); s.close();
   }
@@ -114,8 +121,13 @@ export default async function (h) {
       const del = [...d.querySelectorAll('.c-msgmenu__item')].find((b) => b.textContent.trim() === WORDS(W).deleteChat); if (!del) return 'no entry'; del.click(); await sleep(200);
       const says = [...d.querySelectorAll('[role="dialog"], [role="alertdialog"]')].map((x) => x.textContent).join(' '); const out = says.length < 10 ? 'no question' : says.includes(NOTE); d.dispatchEvent(new W.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(300); return out; };
     const plain = await asks([]), agent = await asks(['agent']), yes = await asks(['', '1']), both = await asks(['agent', '1']), off = await asks(['', '0']); W.close();
-    const S = K && h.JSDOM; const info = (has) => { const { d: dd, W: w } = page; const el = w.Spixi.createChatInfo({ kind: 'contact', name: 'x', address: 'A', onDeleteHistory() {}, hasThreads: () => has, strings: w.SL || {} }); dd.body.append(el); const b = [...el.querySelectorAll('.c-chat-info__danger button')].find((x) => x.textContent.includes(WORDS(w).deleteHistory)); b.click(); const t = [...dd.querySelectorAll('[role="dialog"], [role="alertdialog"]')].map((x) => x.textContent).join(' '); const out = t.length < 10 ? 'no question' : t.includes(NOTE); dd.querySelectorAll('[role="dialog"], [role="alertdialog"]').forEach((x) => x.closest('body > *').remove()); return out; };
+    const info = (has) => { const { d: dd, W: w } = page; const el = w.Spixi.createChatInfo({ kind: 'contact', name: 'x', address: 'A', onDeleteHistory() {}, hasThreads: () => has, strings: w.SL || {} }); dd.body.append(el); const b = [...el.querySelectorAll('.c-chat-info__danger button')].find((x) => x.textContent.includes(WORDS(w).deleteHistory)); b.click(); const t = [...dd.querySelectorAll('[role="dialog"], [role="alertdialog"]')].map((x) => x.textContent).join(' '); const out = t.length < 10 ? 'no question' : t.includes(NOTE); dd.querySelectorAll('[role="dialog"], [role="alertdialog"]').forEach((x) => x.closest('body > *').remove()); return out; };
     const page = await K.boot(); const I = [info(false), info(true)]; page.close();
-    row('P9', 'the question before a delete says that all threads go: ' + J([plain, agent, yes, both, off, ...I]), { note: !!NOTE, list: J([plain, agent, yes, both, off]) === '[false,false,true,true,false]', info: J(I) === '[false,true]', page: readFileSync(join(root, 'src/shells/contact_details.html'), 'utf8').includes("setThreads(on) { state.threads = on === '1'; }"), harness: !!S });
+    const INFO = join(root, 'Spixi/Resources/Raw/html/contact_details.html'), cd = new JSDOM(readFileSync(INFO, 'utf8'), { runScripts: 'dangerously', resources: 'usable', pretendToBeVisual: true, url: 'file://' + INFO, virtualConsole: new VirtualConsole(), beforeParse(w) { w.matchMedia = (q) => ({ matches: true, media: q, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} }); w.HTMLCanvasElement.prototype.getContext = () => null; } }).window;
+    for (let i = 0; i < 300 && !(typeof cd.executeUiCommand === 'function' && cd.setAddress); i++) await sleep(50);
+    const to = (fn, ...a) => cd.executeUiCommand(cd[fn], ...a.map(b64)), ask = async () => { const b = [...cd.document.querySelectorAll('.c-chat-info__danger button')].find((x) => x.textContent.includes(WORDS(cd).deleteHistory)); if (!b) return 'no row ' + [...cd.document.querySelectorAll('.c-chat-info__danger button')].map((x) => x.textContent); b.click(); await sleep(300); const t = [...cd.document.querySelectorAll('[role="dialog"], [role="alertdialog"]')].map((x) => x.textContent).join(' '); cd.document.dispatchEvent(new cd.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(400); return t.includes(WORDS(cd).deleteHistoryTitle) ? t.includes(NOTE) : 'no question'; };
+    to('setContext', 'chat'); to('setRelation', 'contact'); to('setAddress', 'AAAthreads11111111111111111111111111111111111111'); to('setNickname', 'Ada'); to('setSharedGroups', 'AAAthreads11111111111111111111111111111111111111'); to('showIndicator', 'True', '0'); to('clearRecentActivity'); await sleep(500);
+    const P = [await ask()]; to('setThreads', '1'); P.push(await ask()); to('setThreads', '0'); P.push(await ask()); cd.close();
+    row('P9', 'the question before a delete says that all threads go: ' + J([plain, agent, yes, both, off, ...I, ...P]), { note: !!NOTE, list: J([plain, agent, yes, both, off]) === '[false,false,true,true,false]', info: J(I) === '[false,true]', page: J(P) === '[false,true,false]' });
   }
 }

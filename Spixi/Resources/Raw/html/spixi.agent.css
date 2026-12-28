@@ -384,7 +384,7 @@ ul.c-agent-md__sub > .c-agent-md__li { grid-template-columns: minmax(var(--spaci
 /* ═══ G · the threads of a 1:1 chat: the title and the rows of the panel under the top bar (chat-threads.js) ═══ */
 .c-agent-th__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; unicode-bidi: isolate; }
 .c-agent-thp .chat-channel-list { gap: var(--spacing-2); }
-.c-agent-thp .chat-channel-panel { max-height: 80vh; padding-bottom: 0; }
+.c-agent-thp .chat-channel-panel { max-height: min(80vh, calc(100% - var(--agent-th-top, 0px))); padding-bottom: 0; }
 html[data-desktop] .c-agent-thp .chat-channel-panel { inset-inline: var(--spacing-16) auto; width: var(--layout-card-max, 360px); max-width: calc(100% - 2 * var(--spacing-16)); }
 .c-agent-th { display: flex; align-items: center; gap: var(--spacing-12); box-sizing: border-box; width: 100%; min-height: var(--spacing-64); padding: var(--spacing-8) var(--spacing-12); border: 0; border-radius: var(--radius-12); background: transparent; color: var(--text-neutral-01); font-family: var(--font-secondary); text-align: start; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .c-agent-th[data-selected] { background: var(--surface-action-tonal-default); }

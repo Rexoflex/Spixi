@@ -4,9 +4,11 @@
  *   node scripts/pins-clean1/dispatch-run.mjs --old <rev> [--file Spixi/Pages/Contacts/ContactDetails.xaml.cs] [--class ContactDetails] [--breaks] [--table]
  * Two parts, both with the compiler's own parser (the Roslyn of the installed SDK, as scripts/quality/tokeq):
  * 1. THE WORK (dispatch/gen → "BODIES EQUAL"): branch n of now has the test of branch n of <rev>, and its body is either the body of before or ONE
- *    call of a new void method of the page (no argument, or current_url) whose body has the tokens of the body of before (comments and white space do
- *    not count; the only change that is passed, and counted, is a dropped `e.Cancel = true;`: the same statement stands at the head of onNavigating,
- *    and nothing sets it to false before that place). The rest of onNavigating, every other member of the class and the file outside the class have the
+ *    call of a new void method of the page whose body has the tokens of the body of before (comments and white space do not count). The call has no
+ *    argument, or current_url, or the text that the FIRST statement of before cut from it (`string token = current_url.Substring(…);`): that
+ *    statement is then the parameter, and the body of before names current_url nowhere else. The only other change that is passed, and counted, is a
+ *    dropped `e.Cancel = true;` as a whole statement directly before a `return;`. "Behind the chain" says what a `return` of a moved body now goes
+ *    on to, and that it changes nothing (Cancel is true from the 2nd statement of onNavigating on; only the tail, which never moves, sets it false). The rest of onNavigating, every other member of the class and the file outside the class have the
  *    same tokens as in <rev>; a new member must be such a method, used by one branch.
  * 2. THE ADDRESSES (dispatch/run → "DISPATCH EQUAL"): the REAL onNavigating of <rev> and of the work tree are compiled, with the work of each word
  *    replaced by a call that records the number of the word, and run on some 3,200 addresses: every word whole, with and without its colon, with a tail,
@@ -32,7 +34,9 @@ const CONSTS = ['Spixi/Utils/AgentChatRules.cs'];   // files whose text constant
 const BREAKS = { 'Spixi/Pages/Contacts/ContactDetails.xaml.cs': [
   ['else if (current_url.StartsWith("ixian:kick:"))', 'else if (current_url.StartsWith("ixian:kick:", StringComparison.Ordinal))', 'an inherited loose test becomes exact', 'BOTH'],
   ['else if (current_url.Equals("ixian:leave", StringComparison.Ordinal))', 'else if (current_url.StartsWith("ixian:leave", StringComparison.Ordinal))', 'a whole word becomes a start', 'BOTH'],
-  ['                askKick(current_url);', '                askBan(current_url);', 'a branch calls the method of another word', 'BODIES'],
+  ['                askKick(current_url.Substring("ixian:kick:".Length));', '                askBan(current_url.Substring("ixian:kick:".Length));', 'a branch calls the method of another word', 'BODIES'],
+  ['askBan(current_url.Substring("ixian:ban:".Length));', 'askBan(current_url.Substring("ixian:kick:".Length));', 'the argument of a word is cut by the length of another word', 'BODIES'],
+  ['openSharedGroupChat(current_url.Substring("ixian:openChat:".Length).Trim());', 'openSharedGroupChat(current_url.Substring("ixian:openChat:".Length));', 'the argument of a word is not what the work read before', 'BODIES'],
   ['            friend.setUserDefinedNick(nick);', '            friend.setUserDefinedNick(nick.Trim());', 'the work of a word changes', 'BODIES'],
   ['                askLeave();\n', '                askLeave();\n                return;\n', 'a statement more in a branch', 'BODIES'],
   ['            e.Cancel = true;\n\n            if (onNavigatingGlobal(current_url))', '            if (onNavigatingGlobal(current_url))', 'a word whose work throws is not cancelled', 'BOTH'],

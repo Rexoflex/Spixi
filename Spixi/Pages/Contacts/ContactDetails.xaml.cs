@@ -367,7 +367,7 @@ namespace SPIXI
             }
             else if (current_url.StartsWith("ixian:removecontact:", StringComparison.Ordinal))
             {
-                askRemoveContact(current_url);
+                askRemoveContact(current_url.Substring("ixian:removecontact:".Length).Trim());
             }
             else if (current_url.Equals("ixian:removehistory", StringComparison.Ordinal))
             {
@@ -379,7 +379,7 @@ namespace SPIXI
             }
             else if (current_url.StartsWith("ixian:openChat:", StringComparison.Ordinal))
             {
-                openGroupChat(current_url);
+                openSharedGroupChat(current_url.Substring("ixian:openChat:".Length).Trim());
             }
             else if (current_url.Equals("ixian:sharedItems", StringComparison.Ordinal))
             {
@@ -387,11 +387,11 @@ namespace SPIXI
             }
             else if (current_url.StartsWith("ixian:sharedShow:", StringComparison.Ordinal))
             {
-                showSharedItem(current_url);
+                showSharedItemInChat(current_url.Substring("ixian:sharedShow:".Length));
             }
             else if (current_url.StartsWith("ixian:sharedOpen:", StringComparison.Ordinal))
             {
-                openSharedItem(current_url);
+                openSharedItem(current_url.Substring("ixian:sharedOpen:".Length));
             }
             else if (current_url.Equals("ixian:sharedGroups", StringComparison.Ordinal))
             {
@@ -399,15 +399,15 @@ namespace SPIXI
             }
             else if (current_url.StartsWith("ixian:sharedView:", StringComparison.Ordinal))
             {
-                viewSharedItem(current_url);
+                viewSharedItem(current_url.Substring("ixian:sharedView:".Length));
             }
             else if (current_url.StartsWith("ixian:sharedDeleteLocal:", StringComparison.Ordinal))
             {
-                deleteSharedItemLocal(current_url);
+                deleteSharedItemLocal(current_url.Substring("ixian:sharedDeleteLocal:".Length));
             }
             else if (current_url.StartsWith("ixian:sharedShowInDownloads:", StringComparison.Ordinal))
             {
-                showSharedItemInDownloads(current_url);
+                showSharedItemInDownloads(current_url.Substring("ixian:sharedShowInDownloads:".Length));
             }
             /* The three money verbs are the SAME verbs that SingleChatPage answers:
              *   ixian:signSend:<addr>:<amount>  → SPayments (a native confirm, then sign)
@@ -432,7 +432,7 @@ namespace SPIXI
             }
             else if (current_url.Equals("ixian:chat", StringComparison.Ordinal))
             {
-                openChat();
+                openOwnChat();
             }
             else if (current_url.Equals("ixian:leave", StringComparison.Ordinal))   // the whole word: an "ixian:leave…" word of a later shell must not count as "leave"
             {
@@ -454,11 +454,11 @@ namespace SPIXI
             }
             else if (current_url.StartsWith("ixian:kick:"))
             {
-                askKick(current_url);
+                askKick(current_url.Substring("ixian:kick:".Length));
             }
             else if (current_url.StartsWith("ixian:ban:"))
             {
-                askBan(current_url);
+                askBan(current_url.Substring("ixian:ban:".Length));
             }
             else if (current_url.Contains("ixian:txdetails:"))
             {
@@ -479,9 +479,8 @@ namespace SPIXI
 
         /* The same verb and the same helper as the chats row (HomePage.onRemoveContactFor): one way to remove a
          * contact. The argument is the leave flag alone: this page IS one contact. */
-        private void askRemoveContact(string current_url)
+        private void askRemoveContact(string leaveArg)
         {
-            string leaveArg = current_url.Substring("ixian:removecontact:".Length).Trim();
             /* With the NativeConfirm switch ON a native OK / Cancel comes first (SConfirm); a Cancel answers
              * removeContactResult(<addr>, "cancelled"), so the sheet puts the contact back with no error. OFF = it runs at once. */
             if (SafetyRules.needsConfirm(SpixiFlags.NativeConfirm, SafetyRules.ConfirmVerb.RemoveContact))
@@ -514,11 +513,10 @@ namespace SPIXI
 
         // A shared-group row opens the conversation of that group: close this page first, then the host's onChat. The
         // token comes from the page: it is parsed with care, and an unknown address does nothing.
-        private void openGroupChat(string current_url)
+        private void openSharedGroupChat(string target)
         {
             try
             {
-                string target = current_url.Substring("ixian:openChat:".Length).Trim();
                 Address targetAddr = new Address(target);
                 Friend? targetFriend = FriendList.getFriend(targetAddr);
                 if (targetFriend != null)
@@ -544,9 +542,8 @@ namespace SPIXI
         /* "Show in chat" of the long-press menu. The WebView names an item ("<message id hex>:<link index>") and NOTHING
          * else; C# resolves it from its OWN last scan and opens the conversation AT the message. Nothing is opened,
          * fetched or deleted. */
-        private void showSharedItem(string current_url)
+        private void showSharedItemInChat(string token)
         {
-            string token = current_url.Substring("ixian:sharedShow:".Length);
             SharedItem? item = SharedItems.resolve(friend, token);
             if (item == null)
             {
@@ -562,9 +559,8 @@ namespace SPIXI
          * scan. A link opens through the external-link gate (the shell showed the address and asked first); a FILE with a
          * local copy that C# resolved opens; everything else (media, a file that is not on this device) opens the
          * conversation AT the message. */
-        private void openSharedItem(string current_url)
+        private void openSharedItem(string token)
         {
-            string token = current_url.Substring("ixian:sharedOpen:".Length);
             SharedItem? item = SharedItems.resolve(friend, token);
             if (item == null)
             {
@@ -613,9 +609,8 @@ namespace SPIXI
          * viewerImage(<the token>, <data:image/jpeg;base64,…> | ""); the token is echoed only when it has the item
          * grammar (ViewerRules.isItemToken), never a path or a name. A page that is gone pushes nothing. Any failure =
          * "" (the shell keeps the thumbnail and says so). */
-        private void viewSharedItem(string current_url)
+        private void viewSharedItem(string token)
         {
-            string token = current_url.Substring("ixian:sharedView:".Length);
             if (!ViewerRules.isItemToken(token))
             {
                 Logging.warn("ixian:sharedView: malformed token (len=" + token.Length + ")");
@@ -658,9 +653,8 @@ namespace SPIXI
          * inside the Downloads root that is still this message's file (SharedItems.deleteLocal, ViewerRules.mayDeleteLocal).
          * A SENT file (the picker's original) is never deleted. Then a new scan and ONE setSharedItems push (off the UI
          * thread). The message itself stays. On a failure the log gets the exception TYPE only. */
-        private void deleteSharedItemLocal(string current_url)
+        private void deleteSharedItemLocal(string token)
         {
-            string token = current_url.Substring("ixian:sharedDeleteLocal:".Length);
             SharedItem? item = SharedItems.resolve(friend, token);
             if (item == null)
             {
@@ -726,9 +720,8 @@ namespace SPIXI
          * a RECEIVED file with a local copy in the Downloads root, opens the Downloads screen (DownloadsPage, its own
          * WebView) with that row highlighted. The highlight key is the list's own row key: the stored file NAME, never a
          * path. */
-        private void showSharedItemInDownloads(string current_url)
+        private void showSharedItemInDownloads(string token)
         {
-            string token = current_url.Substring("ixian:sharedShowInDownloads:".Length);
             SharedItem? item = SharedItems.resolve(friend, token);
             string? name = SharedItems.downloadsNameOf(item);
             if (name == null)
@@ -761,7 +754,7 @@ namespace SPIXI
             }
         }
 
-        private void openChat()
+        private void openOwnChat()
         {
             if (customChatBtn)
             {
@@ -830,9 +823,8 @@ namespace SPIXI
         }
 
         /* With the NativeConfirm switch ON a native OK / Cancel comes first (SConfirm). OFF = it runs at once. */
-        private void askKick(string current_url)
+        private void askKick(string kickArg)
         {
-            string kickArg = current_url.Substring("ixian:kick:".Length);
             if (SafetyRules.needsConfirm(SpixiFlags.NativeConfirm, SafetyRules.ConfirmVerb.Kick))
             {
                 confirmMember(SafetyRules.ConfirmVerb.Kick, kickArg, () => kickNow(kickArg));
@@ -844,9 +836,8 @@ namespace SPIXI
         }
 
         /* With the NativeConfirm switch ON a native OK / Cancel comes first (SConfirm). OFF = it runs at once. */
-        private void askBan(string current_url)
+        private void askBan(string banArg)
         {
-            string banArg = current_url.Substring("ixian:ban:".Length);
             if (SafetyRules.needsConfirm(SpixiFlags.NativeConfirm, SafetyRules.ConfirmVerb.Ban))
             {
                 confirmMember(SafetyRules.ConfirmVerb.Ban, banArg, () => banNow(banArg));

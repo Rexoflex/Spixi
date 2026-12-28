@@ -280,7 +280,7 @@ export default async function (h) {
     const scan = si.slice(si.indexOf('string? local = localPathOf(fm);'), si.indexOf('string? local = localPathOf(fm);') + 600);
     const drop = /if\s*\(local\s*==\s*null\s*&&\s*!fm\.localSender\s*&&\s*fm\.completed\s*&&\s*FileRowRules\.isDeletedReceived\(fm\.localSender,\s*fm\.completed,\s*localArgOf\(fm,\s*out _\)\)\)\s*\{\s*continue;\s*\}\s*all\.Add\(new SharedItem/.test(scan);
     const cd = stripCode(rd('Spixi/Pages/Contacts/ContactDetails.xaml.cs'));
-    const del = cd.slice(cd.indexOf('private void deleteSharedItemLocal(string current_url)'), cd.indexOf('private void showSharedItemInDownloads(string current_url)'));   // re-based (clean1): the work of each word is a method of its own, called from its branch; the rule is unchanged
+    const del = cd.slice(cd.indexOf('private void deleteSharedItemLocal(string token)'), cd.indexOf('private void showSharedItemInDownloads(string token)'));   // re-based (clean1): the work of each word is a method of its own, called from its branch; the rule is unchanged
     const repush = /if\s*\(!SharedItems\.deleteLocal\(item\)\)\s*\{[^}]*\}\s*else\s*\{\s*deleted\s*=\s*true;\s*\}/.test(del)
       && /MainThread\.BeginInvokeOnMainThread\(\(\)\s*=>\s*\{\s*if\s*\(deleted\s*&&\s*item\.message\s*!=\s*null\)\s*\{\s*try\s*\{\s*Utils\.getChatPage\(scanned\)\?\.refreshFileRow\(item\.message,\s*item\.channel\);/.test(del)
       && !/insertMessage/.test(del);

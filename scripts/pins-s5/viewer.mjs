@@ -217,13 +217,13 @@ export default async function (h) {
   /* ——— 5. C# guards (MAUI-bound — source pins; the rules themselves run in scripts/csh) ——— */
   await guard('V-3 pin 5', async () => {
     const cd = cs('Spixi/Pages/Contacts/ContactDetails.xaml.cs');
-    const view = cd.slice(cd.indexOf('private void viewSharedItem(string current_url)'), cd.indexOf('private void deleteSharedItemLocal(string current_url)'));   // re-based (clean1): the work of each word is a method of its own, called from its branch; the rule is unchanged
-    const del = cd.slice(cd.indexOf('private void deleteSharedItemLocal(string current_url)'), cd.indexOf('private void showSharedItemInDownloads(string current_url)'));
-    const dl = cd.slice(cd.indexOf('private void showSharedItemInDownloads(string current_url)'), cd.indexOf('private void placeCall()'));
+    const view = cd.slice(cd.indexOf('private void viewSharedItem(string token)'), cd.indexOf('private void deleteSharedItemLocal(string token)'));   // re-based (clean1): the work of each word is a method of its own, called from its branch; the rule is unchanged
+    const del = cd.slice(cd.indexOf('private void deleteSharedItemLocal(string token)'), cd.indexOf('private void showSharedItemInDownloads(string token)'));
+    const dl = cd.slice(cd.indexOf('private void showSharedItemInDownloads(string token)'), cd.indexOf('private void placeCall()'));
     const logs = (t) => (t.match(/Logging\.\w+\(([^;]*)\);/g) || []);
     const r = {
       anchors: view.length > 200 && del.length > 200 && dl.length > 100,
-      viewTokenGrammar: /string token = current_url\.Substring\("ixian:sharedView:"\.Length\);\s*if \(!ViewerRules\.isItemToken\(token\)\)/.test(view),
+      viewTokenGrammar: /^private void viewSharedItem\(string token\)\s*\{\s*if \(!ViewerRules\.isItemToken\(token\)\)/.test(view) && /\{\s*viewSharedItem\(current_url\.Substring\("ixian:sharedView:"\.Length\)\);\s*\}/.test(cd),   // re-based (clean1): the branch cuts the token and gives it to the method, whose first statement is the test
       /* (#46 r1 A-M1) the path is resolved FRESH inside the task from the message (localPathOf), never the scan's item.path */
       viewFreshPath: /string\? path = item != null && item\.message != null && ViewerRules\.mayView\(item\.kind, item\.path != null\)\s*\? SharedItems\.localPathOf\(item\.message\) : null;/.test(view)
         && view.indexOf('SharedItems.localPathOf(item.message)') > view.indexOf('Task.Run(') && !/dataUriOf\w*\(item\.path/.test(view),

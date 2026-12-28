@@ -41423,7 +41423,7 @@ console.log('#1101–#1107 — session 1');
     const si = stripCode(rdX('Spixi/Utils/SharedItems.cs'));
     const cd = threadsBack(stripCode(rdX('Spixi/Pages/Contacts/ContactDetails.xaml.cs')));   // re-based (agt): "Show in chat" names the thread, too
     const items = cd.slice(cd.indexOf('current_url.Equals("ixian:sharedItems"'), cd.indexOf('current_url.StartsWith("ixian:sharedOpen:"'));
-    const open = cd.slice(cd.indexOf('private void openSharedItem(string current_url)'), cd.indexOf('private void pushSharedGroups()'));   // re-based (clean1): the work of ixian:sharedOpen is the method openSharedItem, called from its branch
+    const open = cd.slice(cd.indexOf('private void openSharedItem(string token)'), cd.indexOf('private void pushSharedGroups()'));   // re-based (clean1): the work of ixian:sharedOpen is the method openSharedItem, called from its branch
     const logs = (si.match(/Logging\.\w+\([^;]*\);/g) || []);
     const thumbAt = si.indexOf('private static string? thumbOf('), chansAt = si.indexOf('private static List<int> channelsOf(');
     const resolveFn = si.slice(si.indexOf('public static SharedItem? resolve('));
@@ -42183,7 +42183,7 @@ console.log('#1101–#1107 — session 1');
     const ci = stripCode(rdS2('src/components/chat-info.js'));
     const cdh = stripCode(rdS2('src/shells/contact_details.html'));
     const cd = threadsBack(stripCode(rdS2('Spixi/Pages/Contacts/ContactDetails.xaml.cs')));   // re-based (agt)
-    const show = cd.slice(cd.indexOf('private void showSharedItem(string current_url)'), cd.indexOf('private void openSharedItem(string current_url)'));   // re-based (clean1): the work of ixian:sharedShow is the method showSharedItem, called from its branch
+    const show = cd.slice(cd.indexOf('private void showSharedItemInChat(string token)'), cd.indexOf('private void openSharedItem(string token)'));   // re-based (clean1): the work of ixian:sharedShow is the method showSharedItemInChat, called from its branch
     const css = rdS2('src/styles/components/shared-items.css');
     /* 1:1: LAST, after the danger group; (#46 r1 B3) a room: where it was, ABOVE the unbounded roster */
     r.last = ci.indexOf('if (sharedSec && !roomKind) body.append(sharedSec);') > ci.indexOf('body.append(danger);')
@@ -42714,6 +42714,7 @@ await (await import(new URL('./pins-pushfix/a-cs.mjs', import.meta.url))).defaul
 await (await import(new URL('./pins-small1/a-cs.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, join });   // small1 (P177): the theme "System" after a start with no screen (Android); a packet with a wrong shape is dropped before anyone reads its tree
 await (await import(new URL('./pins-look1/a-font.mjs', import.meta.url))).default({ ok, root, stripCode, stripCssComments, readFileSync, join });   // look1 (P182): Android's pages show the font of the phone: one place, our own pages only, the stack of today behind it, SOURCE TEXT (limits in its head; the rules run in csh)
 await (await import(new URL('./pins-look1/b-welcome.mjs', import.meta.url))).default({ ok, root, readFileSync, join, JSDOM });   // look1: the picked colours of the first welcome screen (ruling 3267); the other three did not change
+await (await import(new URL('./pins-clean1/a-chain.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, join });   // clean1: ContactDetails, the branch of each of 18 words is its test and one call of its method
 await (await import(new URL('./pins-firstrow/a-rule.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, existsSync, join });   // firstrow: no "A message could not be opened." row for one of Core's own packets (the nickname of an add that comes before the keys); every old notice cell kept; SOURCE TEXT (limits in its head), the rule itself runs in csh
 for (const m of ['a-cs', 'b-card', 'b-look', 'b-sub', 'b-art', 'c-list', 'c-info']) await (await import(new URL('./pins-ag1/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ag1: the agent chat (the hooks in C#; the look, the question, the sub-line and the chat's art sheet; the list and the chat info)
 await (await import(new URL('./pins-ag2/b-edited.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ag2: no "edited" on a received text of an agent chat, on the BUILT chat page

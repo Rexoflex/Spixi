@@ -309,6 +309,7 @@ export default async function (h) {
         && count(t, /=> rows\.(?:has|add|clear|clearAll|resetCacheForTest)\(/g) === 5 && count(t, /=>/g) === 5)
       && /list = parse\(localOnly \? SLocalOnlyStore\.getMigrating\(key\) : Preferences\.Default\.Get\(key, ""\)\);/.test(PR)
       && /private void persist\(\)\s*\{\s*string stored = serialize\(list!, cap\);\s*if \(localOnly\)\s*\{\s*SLocalOnlyStore\.setDeferred\(key, stored\);\s*\}\s*else\s*\{\s*Preferences\.Default\.Set\(key, stored\);\s*\}\s*\}/.test(PR)
+      && count(PR, /\blocalOnly\b/g) === 7 && count(PR, /this\.key = key;/g) === 1 && /public SPeerRows\(string key, string name, int cap, bool localOnly\)/.test(PR) && count(PR, /this\.localOnly = localOnly;/g) === 1 && count(PR, /\blocalOnly\s*=[^=]/g) === 1 && /private readonly bool localOnly;/.test(PR)
       && count(PR, /persist\(\);/g) === 2 && /if \(localOnly\)\s*\{\s*SLocalOnlyStore\.setDeferred\(key, null\);\s*\}/.test(PR)
       && count(PR, /Preferences\.Default\.(?:Set|Get)\(/g) === 2 && count(PR, /SLocalOnlyStore\./g) === 3
       && /System\.Threading\.Tasks\.Task\.Run\(async \(\) =>\s*\{\s*await System\.Threading\.Tasks\.Task\.Delay\(DeferMs\)\.ConfigureAwait\(false\);\s*flushIfDirty\(g\);/.test(sd)

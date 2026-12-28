@@ -68,7 +68,7 @@ export default async function (h) {
     '★ S14 (#1282): every Android overlay stage keeps its permanent WrapperView through a CLIP (a ±1e5 RectangleGeometry — no shadow, so no per-frame software shadow draw on a fade); the 13c zero shadow survives only as the Developer "Shadow" mode; "None" (dev mode, non-held, non-parking) = born input-live and never flipped; the mode rides the [P1] present line — ' + JSON.stringify(c));
 
   /* ── (a2) #1283 the ride-along ── */
-  const openChat = between(CD, 'private void openGroupChat(string current_url)', 'catch (Exception)');   // re-based (clean1): the work of each word is a method of its own, called from its branch; the rule is unchanged
+  const openChat = between(CD, 'private void openSharedGroupChat(string target)', 'catch (Exception)');   // re-based (clean1): the work of each word is a method of its own, called from its branch; the rule is unchanged
   const arm = between(SCP, 'public static bool rideNextChatSwap(SpixiContentPage info, string navKey)', 'private static void dropRide(');
   const timed = between(SCP, 'private static void rideTimedOut(RideAlong ride, bool backstop)', 'private static bool rideKeeps(');
   const keepFn = between(SCP, 'private static bool rideKeeps(PreloadOp op)', 'private static void rideStaged(');

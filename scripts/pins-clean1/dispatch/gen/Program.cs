@@ -69,25 +69,58 @@ static class Gen
         sb.AppendLine("## the work of each word: the branch of before against the branch of now (compiler tokens; comments and white space do not count)");
         if (old.chain.Count != now.chain.Count) { sb.AppendLine("NOT EQUAL: " + old.chain.Count + " branches before, " + now.chain.Count + " now"); bad++; }
         var methods = now.cls.Members.OfType<MethodDeclarationSyntax>().ToDictionary(m => m.Identifier.Text + "/" + m.ParameterList.Parameters.Count);
-        var was = old.cls.Members.Where(m => m != old.nav).ToDictionary(Key, m => Toks(m)); var used = new HashSet<string>();
+        var was = old.cls.Members.Where(m => m != old.nav).ToDictionary(Key, m => Toks(m)); var used = new HashSet<string>(); var leaves = new List<string>();
         for (int i = 0; i < Math.Min(old.chain.Count, now.chain.Count); i++)
         {
             var (test, body) = old.chain[i]; var (test2, body2) = now.chain[i]; string before = Inner(body), verdict;
             if (Toks(test) != Toks(test2)) verdict = "NOT EQUAL: the test is `" + test2 + "` now";
             else if (Inner(body2) == before) verdict = "EQUAL (in place)";
             else if (i < old.chain.Count - 1 && body2.Statements.Count == 1 && body2.Statements[0] is ExpressionStatementSyntax es && es.Expression is InvocationExpressionSyntax inv && inv.Expression is IdentifierNameSyntax id
-                && inv.ArgumentList.Arguments.All(x => x.ToString() == "current_url") && methods.TryGetValue(id.Identifier.Text + "/" + inv.ArgumentList.Arguments.Count, out var m) && m.Body != null
+                && inv.ArgumentList.Arguments.Count <= 1 && inv.ArgumentList.Arguments.All(x => x.NameColon == null && x.RefKindKeyword.IsKind(SyntaxKind.None))
+                && methods.TryGetValue(id.Identifier.Text + "/" + inv.ArgumentList.Arguments.Count, out var m) && m.Body != null
                 && !was.ContainsKey("method " + id.Identifier.Text + "/" + inv.ArgumentList.Arguments.Count) && m.ReturnType.ToString() == "void" && !m.Modifiers.Any(SyntaxKind.AsyncKeyword)
-                && m.ParameterList.Parameters.All(p => p.Identifier.Text == "current_url" && p.Type!.ToString() == "string" && p.Modifiers.Count == 0))
+                && m.ParameterList.Parameters.All(p => p.Type!.ToString() == "string" && p.Modifiers.Count == 0 && p.Default == null))
             {
-                string key = id.Identifier.Text + "/" + inv.ArgumentList.Arguments.Count, after = Inner(m.Body);
-                int cancels = (before.Length - before.Replace(Cancel, "").Length) / Cancel.Length;
+                string key = id.Identifier.Text + "/" + inv.ArgumentList.Arguments.Count, after = Inner(m.Body), note = "";
+                BlockSyntax was2 = body;
+                // (1) the argument: `current_url` itself, or the first statement of before `string <name> = <the argument>;`, which is the parameter now
+                if (inv.ArgumentList.Arguments.Count == 1 && !(inv.ArgumentList.Arguments[0].ToString() == "current_url" && m.ParameterList.Parameters[0].Identifier.Text == "current_url"))
+                {
+                    string name = m.ParameterList.Parameters[0].Identifier.Text, arg = Toks(inv.ArgumentList.Arguments[0].Expression);
+                    StatementSyntax? first = was2.Statements.FirstOrDefault(); bool inTry = false;
+                    if (first is TryStatementSyntax t) { first = t.Block.Statements.FirstOrDefault(); inTry = true; }
+                    if (first is LocalDeclarationStatementSyntax d && d.Modifiers.Count == 0 && d.Declaration.Type.ToString() == "string" && d.Declaration.Variables.Count == 1 && d.Declaration.Variables[0].Identifier.Text == name
+                        && d.Declaration.Variables[0].Initializer != null && Toks(d.Declaration.Variables[0].Initializer!.Value) == arg && body.DescendantTokens().Count(x => x.Text == "current_url") == arg.Split(' ').Count(x => x == "current_url"))
+                    {
+                        was2 = was2.RemoveNode(d, SyntaxRemoveOptions.KeepNoTrivia)!;
+                        note = " — `string " + name + " = …;`, the first statement of before" + (inTry ? " (inside its try: READ that the argument cannot throw)" : "") + ", is the argument now";
+                    }
+                    else note = "!";
+                }
+                // (2) `e.Cancel = true;` as a whole statement directly before a `return;` of the branch: the method has no `e`
+                var cancels = was2.DescendantNodes().OfType<ExpressionStatementSyntax>().Where(x => Toks(x) + " " == Cancel && x.Parent is BlockSyntax pb
+                    && pb.Statements.IndexOf(x) + 1 < pb.Statements.Count && pb.Statements[pb.Statements.IndexOf(x) + 1] is ReturnStatementSyntax r && r.Expression == null).ToList();
+                if (cancels.Count > 0) { was2 = was2.RemoveNodes(cancels, SyntaxRemoveOptions.KeepNoTrivia)!; note += " — but for " + cancels.Count + " x `e.Cancel = true;` directly before a return"; }
+                bool returns = m.Body.DescendantNodes(n => !(n is AnonymousFunctionExpressionSyntax || n is LocalFunctionStatementSyntax)).OfType<ReturnStatementSyntax>().Any();
+                if (returns) { leaves.Add(id.Identifier.Text); }
                 verdict = !used.Add(key) ? "NOT EQUAL: " + id.Identifier.Text + " is the method of an earlier word too"
-                    : after == before ? "EQUAL (" + id.Identifier.Text + ")" : after == before.Replace(Cancel, "") ? "EQUAL (" + id.Identifier.Text + ") but for " + cancels + " x `e.Cancel = true;` before a return" : "NOT EQUAL (" + id.Identifier.Text + ")";
+                    : note != "!" && after == Inner(was2) ? "EQUAL (" + id.Identifier.Text + ")" + note : "NOT EQUAL (" + id.Identifier.Text + ")";
             }
-            else verdict = "NOT EQUAL (the branch is not the work of before, and not one call of a new void method of the page with the argument current_url or none)";
+            else verdict = "NOT EQUAL (the branch is not the work of before, and not one call of a new void method of the page with one text argument or none)";
             if (verdict.StartsWith("NOT")) bad++;
             sb.AppendLine($"{i:00} {test}  |  {verdict}");
+        }
+        // a `return;` of a branch left the whole method before; now it leaves only the work of the word, and what stands behind the chain runs
+        sb.AppendLine("## behind the chain");
+        {
+            var top = now.nav.Body!.Statements; int at = top.IndexOf(top.OfType<IfStatementSyntax>().Last(x => x.Else != null));
+            string behind = Toks(top.Skip(at + 1).SelectMany(x => x.DescendantTokens()));
+            BlockSyntax tail = now.chain[^1].body;
+            bool onlyTailClears = now.nav.DescendantNodes().OfType<AssignmentExpressionSyntax>().Where(x => Toks(x.Left) == "e . Cancel" && Toks(x.Right) != "true").All(x => tail.Span.Contains(x.Span));
+            bool noOtherE = now.nav.DescendantNodes().OfType<IdentifierNameSyntax>().Where(x => x.Identifier.Text == "e" && !tail.Span.Contains(x.Span)).All(x => x.Parent is MemberAccessExpressionSyntax ma && (ma.Name.Identifier.Text == "Url" || (ma.Name.Identifier.Text == "Cancel" && ma.Parent is AssignmentExpressionSyntax asg && asg.Left == ma && Toks(asg.Right) == "true")));
+            bool fine = leaves.Count == 0 || ((behind == "" || behind + " " == Cancel) && onlyTailClears && noOtherE && Toks(top[1]) + " " == Cancel);
+            sb.AppendLine((leaves.Count == 0 ? "no moved work has a `return`" : "a `return` in " + string.Join(", ", leaves) + " now goes on to: `" + behind + "`") + (fine ? (leaves.Count == 0 ? "" : " — the same: Cancel is set true as the 2nd statement, `e` is used for nothing else but e.Url, and only the tail (never replaced) sets it false") : " — NOT PROVED THE SAME"));
+            if (!fine) bad++;
         }
         sb.AppendLine("## " + Method + " around the work of the words");
         if (Toks(With(old, n => "{ }")) != Toks(With(now, n => "{ }"))) { sb.AppendLine("CHANGED: a token of " + Method + " outside the work of a word"); bad++; } else sb.AppendLine("the same tokens (head, tests, tail)");

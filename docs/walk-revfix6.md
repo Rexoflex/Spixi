@@ -17,7 +17,7 @@ You need: Windows.
    If it is different: A page without colours or without text: mark Fail.
 2. **Windows:** Run this line.
    ```
-   Select-String -Path "$env:USERPROFILE\Documents\Spixi\ixian*.log" -Pattern "\[START\] page files|copyResources:" | Select-Object -Last 6 | ForEach-Object { $_.Line }
+   Select-String -Path "$env:USERPROFILE\Documents\Spixi\ixian*.log" -Pattern "\[START\] page files|copyResources:" | Sort-Object { (Get-Item $_.Path).LastWriteTime }, LineNumber | Select-Object -Last 6 | ForEach-Object { $_.Line }
    ```
    You should see: Two lines for each start: **copyResources: 0 copied, … unchanged** (the first start after a build can copy some) and **[START] page files: all=… ms, of it reading=… ms**.
    If it is different: No line with **[START]**: the old build ran, mark N/A. "0 unchanged" at the third start: mark Fail.
@@ -100,7 +100,7 @@ You need: the Mac, two other test accounts (**P** and **Q**) that are its contac
 2. **Mac:** Click into Spixi, open the chat with **P**, wait 5 seconds, look into the notification list.
    You should see: The notice of **P** is gone, the notice of **Q** is still there, the Dock badge says 1.
    If it is different: Both are gone: mark Fail.
-3. **P:** Call the Mac, let it ring, end the call. **Mac:** Do not open that chat. Wait 10 seconds.
+3. **Mac:** Open the chat with **Q**, then click into another app. **P:** Call the Mac, let it ring, end the call. **Mac:** Click into Spixi and stay in the chat with **Q** for 10 seconds.
    You should see: The row of the missed call stays. It goes when you open the chat with **P**.
 
 Result: Pass / Fail / N/A · note:

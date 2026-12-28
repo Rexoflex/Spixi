@@ -152,6 +152,12 @@ img, svg { display: block; max-width: 100%; }
 /* Balance figures (DECISIONS.md #21) */
 .u-tabular { font-feature-settings: "tnum" 1; }
 
+/* The hover of a small text or icon button that has none of its own: a wash over whatever ground it has, for a mouse only. The
+   class stands on the element beside its own class; `:root` puts the wash over a ground that a longer selector sets. */
+@media (hover: hover) and (pointer: fine) {
+  :root .u-hover:not(:disabled):hover { background-image: linear-gradient(var(--surface-press-row-hover), var(--surface-press-row-hover)); }
+}
+
 /* Search-match highlight (DECISIONS.md #52) — warning tonal wash, ink inherited */
 .c-highlight {
   background: var(--surface-warning-inverse);

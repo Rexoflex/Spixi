@@ -688,7 +688,6 @@ export const frfr = {
   noMembers: "Aucun membre ne correspond.",
   noOwnAddress: "Votre adresse n'est pas encore disponible.",
   noPeople: "Aucun contact pour l’instant.",
-  noSharedGroups: "Aucun groupe en commun.",
   noSharedGroupsRemovable: "Aucun groupe en commun. Ce contact peut être supprimé.",
   noneSeenYet: "Personne ne l'a encore vu",
   notDelivered: "Non remis · Appuyez pour réessayer",

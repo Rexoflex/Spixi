@@ -194,7 +194,7 @@ export function createSettingsBackup({
     adv.className = 'c-settings-backup__advanced';
     const advRow = document.createElement('button');
     advRow.type = 'button';
-    advRow.className = 'c-settings-backup__adv-toggle';
+    advRow.className = 'c-settings-backup__adv-toggle u-hover';
     advRow.setAttribute('aria-expanded', 'false');
     advRow.append(document.createTextNode(strings.advanced || 'Advanced'));
     const chev = icon('chevron-down', { size: 18 });

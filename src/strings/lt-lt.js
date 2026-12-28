@@ -688,7 +688,6 @@ export const ltlt = {
   noMembers: "Nėra atitinkančių narių.",
   noOwnAddress: "Jūsų adresas dar nepasiekiamas.",
   noPeople: "Kontaktų dar nėra.",
-  noSharedGroups: "No shared groups.",
   noSharedGroupsRemovable: "Bendrų grupių nėra. Šį kontaktą galima pašalinti.",
   noneSeenYet: "Kol kas niekas to nematė",
   notDelivered: "Nepristatyta · Palieskite ir bandykite dar kartą",

@@ -688,7 +688,6 @@ export const srsp = {
   noMembers: "Nijedan član ne odgovara.",
   noOwnAddress: "Vaša adresa još nije dostupna.",
   noPeople: "Još nema kontakata.",
-  noSharedGroups: "Nema zajedničkih grupa.",
   noSharedGroupsRemovable: "Nema zajedničkih grupa. Ovaj kontakt može da se ukloni.",
   noneSeenYet: "Niko ovo još nije video",
   notDelivered: "Nije isporučeno · Dodirnite da pokušate ponovo",

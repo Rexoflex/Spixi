@@ -688,7 +688,6 @@ export const sqal = {
   noMembers: "Asnjë anëtar nuk përputhet.",
   noOwnAddress: "Adresa juaj nuk është ende e disponueshme.",
   noPeople: "Ende pa kontakte.",
-  noSharedGroups: "Asnjë grup i përbashkët.",
   noSharedGroupsRemovable: "Asnjë grup i përbashkët. Ky kontakt mund të hiqet.",
   noneSeenYet: "Askush nuk e ka parë ende",
   notDelivered: "Nuk u dorëzua · Prekni për ta riprovuar",

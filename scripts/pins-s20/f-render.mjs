@@ -64,8 +64,8 @@ export default async function (h) {
       && (t3.querySelector('code') || {}).textContent === '<img src=y onerror="window.__fmtPwned=2">' && (t3.querySelector('pre') || {}).textContent === '<i>z</i>';
     k.xss = !!t1 && !t1.querySelector('img') && !d.querySelector('#messages img[src="x"]') && W.__fmtPwned === undefined
       && t1.textContent.endsWith('<img src=x onerror="window.__fmtPwned=1">') && html.length === 0;
-    const pre = t2 && t2.querySelector(':scope > pre.c-fmt-pre');
-    k.block = !!pre && pre.textContent === 'const a = *1*;' && !pre.querySelector('strong') && t2.textContent === 'see:const a = *1*;end';
+    const pre = t2 && t2.querySelector(':scope > .c-fmt-block > pre.c-fmt-pre');
+    k.block = !!pre && pre.textContent === 'const a = *1*;' && !pre.querySelector('strong') && [...t2.childNodes].map((n) => (n === pre.parentNode ? pre : n).textContent).join('') === 'see:const a = *1*;end';   // Copy stands beside the <pre> (pins-pages1/c-looks L4)
     const C = cascade(W);
     const pre2 = pre;
     k.look = !!b && C.win(b, 'font-weight') === 'var(--font-weight-semibold)'

@@ -200,10 +200,10 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 
 /* ★ S11 H (#1263) — amount-pad.js (Send AND Request): its rules live here — the W-h gate maps amount-pad → wallet-send */
 .c-wallet-send__actions .c-amount-pad, .c-wallet-receive__bar .c-amount-pad { margin-block-end: var(--spacing-8); }
-.c-amount { display: flex; flex-direction: column; align-items: center; color: var(--text-neutral-01); outline: none; }
+.c-amount { display: flex; flex-direction: column; align-items: center; width: 100%; color: var(--text-neutral-01); outline: none; }
 .c-amount__row {
   display: inline-flex; align-items: center; font-family: var(--font-primary);
-  font-size: 56px; line-height: 64px;                   /* render A */
+  font-size: 56px; line-height: 64px;                   /* render A · the step: fitAmount (amount-pad.js) */
   font-weight: var(--font-weight-semibold); letter-spacing: var(--tracking-display-lg); white-space: nowrap;
 }
 .c-amount[data-size="m"] .c-amount__row { font-size: 44px; line-height: 52px; }

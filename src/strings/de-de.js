@@ -688,7 +688,6 @@ export const dede = {
   noMembers: "Keine Mitglieder passen.",
   noOwnAddress: "Deine Adresse ist noch nicht verfügbar.",
   noPeople: "Noch keine Kontakte.",
-  noSharedGroups: "Keine gemeinsamen Gruppen.",
   noSharedGroupsRemovable: "Keine gemeinsamen Gruppen. Dieser Kontakt kann entfernt werden.",
   noneSeenYet: "Noch hat es niemand gesehen",
   notDelivered: "Nicht zugestellt · Zum Wiederholen tippen",

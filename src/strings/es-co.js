@@ -688,7 +688,6 @@ export const esco = {
   noMembers: "Ningún miembro coincide.",
   noOwnAddress: "Tu dirección aún no está disponible.",
   noPeople: "Aún no hay contactos.",
-  noSharedGroups: "Sin grupos en común.",
   noSharedGroupsRemovable: "Sin grupos en común. Este contacto se puede eliminar.",
   noneSeenYet: "Nadie lo ha visto todavía",
   notDelivered: "No entregado · Toca para reintentar",

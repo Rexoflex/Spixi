@@ -1039,7 +1039,7 @@ export function openTxSheet({ tx = {}, host, strings = getStrings(), onExplorer,
     feeExplain.setAttribute('role', 'status');           // announced when filled (polite)
     const feeInfo = document.createElement('button');
     feeInfo.type = 'button';
-    feeInfo.className = 'c-txsheet__info';
+    feeInfo.className = 'c-txsheet__info u-hover';
     feeInfo.setAttribute('aria-label', strings.whatsThisFee || 'What is this fee?');
     feeInfo.setAttribute('aria-expanded', 'false');      // disclosure state for AT (audit n1)
     feeInfo.append(icon('info-circle', { size: 14 }));

@@ -146,7 +146,20 @@ export function createAmountDisplay({ className = '', strings = getStrings(), un
   u.textContent = unit;
   out.append(row, u);
   setAmountDisplay(out, '');
+  if (typeof ResizeObserver === 'function') new ResizeObserver(() => fitAmount(out)).observe(out);   // the first layout, a turn of the phone
   return out;
+}
+
+/* The type of the amount goes by the room, not by the count of characters: the largest of the three steps (wallet-send.css) that
+   shows every digit, and under the smallest step whatever fits. No layout yet: the observer calls again. */
+function fitAmount(display) {
+  const row = display.querySelector('.c-amount__row'), room = display.clientWidth;
+  row.style.fontSize = '';
+  for (const size of ['l', 'm', 's']) {
+    display.dataset.size = size;
+    if (row.offsetWidth <= room) return;
+  }
+  if (room) row.style.fontSize = Math.floor(parseFloat(getComputedStyle(row).fontSize) * (room / row.offsetWidth) * 0.98) + 'px';
 }
 
 /** Re-render the display for `raw` (canonical edit form). error → the error colour
@@ -173,8 +186,7 @@ export function setAmountDisplay(display, raw, { error = false } = {}) {
     row.append(num, caret);
     delete display.dataset.empty;
   }
-  const len = s.length;
-  display.dataset.size = len > 14 ? 's' : len > 10 ? 'm' : 'l';   // the type steps down, never wraps
+  fitAmount(display);
   const was = display.dataset.error !== undefined;
   if (error) {
     display.dataset.error = '';

@@ -165,6 +165,7 @@
   background: transparent;
   padding: var(--spacing-8);                 /* comfortable tap without a 44 button's visual weight */
   margin-inline-end: calc(-1 * var(--spacing-8));
+  border-radius: var(--radius-8);
   color: var(--text-action-default);
   font-size: var(--font-size-body-sm);
   font-weight: var(--font-weight-semibold);

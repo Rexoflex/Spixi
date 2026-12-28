@@ -17,18 +17,18 @@ export default async function (h) {
   }
   /* every node, attribute and value must come from the module */
   const TAGS = /^(?:div|p|h3|h4|hr|blockquote|ul|ol|li|span|strong|em|s|code|pre|button|table|thead|tbody|tr|th|td|svg|path)$/;
-  const VALUE = { class: /^(?:c-agent-md__[a-z0-9]+(?: c-agent-md__(?:end|mid|list3|list4))?|c-icon[\w -]*)$/, dir: /^(?:auto|ltr|rtl)$/, role: /^(?:list|region|status)$/, tabindex: /^0$/, scope: /^col$/, colspan: /^\d{1,2}$/, type: /^button$/, id: /^agent-md-\d+$/,
+  const VALUE = { class: /^(?:c-agent-md__[a-z0-9]+(?: c-agent-md__(?:end|mid|list3|list4))?|c-code-copy(?:__said)?|c-icon[\w -]*)$/, dir: /^(?:auto|ltr|rtl)$/, role: /^(?:list|region|status)$/, tabindex: /^0$/, scope: /^col$/, colspan: /^\d{1,2}$/, type: /^button$/, id: /^agent-md-\d+$/,
     'aria-labelledby': /^agent-md-\d+$/, 'aria-label': /^Code$/, 'aria-hidden': /^true$/, 'aria-live': /^off$/ };
   const foreign = (n, spy = []) => {
     const out = [];
     for (const e of n.querySelectorAll('*')) {
       if (!TAGS.test(e.localName)) out.push('<' + e.localName + '>');
-      if (e.closest('svg')) { if (!e.closest('.c-agent-md__copy, .c-agent-md__sign')) out.push('svg'); continue; }
+      if (e.closest('svg')) { if (!e.closest('.c-code-copy, .c-agent-md__sign')) out.push('svg'); continue; }
       for (const a of e.attributes) {
         if (a.name === 'class' && !a.value && e.localName === 'span') continue;
         else if (!VALUE[a.name] || !VALUE[a.name].test(a.value)) out.push(a.name + '=' + a.value);
       }
-      if (e.localName === 'button' && !(e.className === 'c-agent-md__copy' && e.parentNode.nextSibling.localName === 'pre')) out.push('button');
+      if (e.localName === 'button' && !(e.className === 'c-code-copy' && e.parentNode.nextSibling.localName === 'pre')) out.push('button');
     }
     return [...new Set([...out, ...spy])];
   };
@@ -89,7 +89,7 @@ export default async function (h) {
     const cut = (x, plus) => ANSWER.slice(0, ANSWER.indexOf(x) + plus), keep = (from, to, q) => { const n = renderAgentText(from), was = q.map((x) => n.querySelector(x)); if (was.some((x) => !x)) return 'none'; growAgentText(n, to); return q.every((x, i) => n.querySelector(x) === was[i] && was[i].isConnected === false && n.contains(was[i])); };
     const code = cut('tail -n', 3), closed = cut('```\n\n>', 5), row = cut('| Photos', 5), doc = s.d.body;
     const n = renderAgentText(code); doc.append(n); const r = s.d.createRange(), t = n.querySelector('pre code').firstChild; r.setStart(t, 1); r.setEnd(t, 6); s.W.getSelection().removeAllRanges(); s.W.getSelection().addRange(r); const was = String(s.W.getSelection()); growAgentText(n, closed); const sel = String(s.W.getSelection()) === was && was === 'd /sr'; n.remove();
-    const got = { above: keep(code, ANSWER, ['h3', '.c-agent-md__p', 'ul', 'table', 'pre']), code: keep(code, closed, ['pre', 'pre code', '.c-agent-md__copy']), table: keep(row, ANSWER, ['.c-agent-md__scroll', 'tbody tr']), list: keep(cut('- Photos', 8), ANSWER, ['ul', 'ul > li']), sel };
+    const got = { above: keep(code, ANSWER, ['h3', '.c-agent-md__p', 'ul', 'table', 'pre']), code: keep(code, closed, ['pre', 'pre code', '.c-code-copy']), table: keep(row, ANSWER, ['.c-agent-md__scroll', 'tbody tr']), list: keep(cut('- Photos', 8), ANSWER, ['ul', 'ul > li']), sel };
     ok(Object.values(got).every((x) => x === true), 'ag2 B (F6): what stands above, the open code block, the first rows of a table and of a list keep their nodes, and a selection in the code stays — ' + JSON.stringify(got));
   }
   {
@@ -98,7 +98,7 @@ export default async function (h) {
     const links = (renderText, t) => {
       const got = []; let before = '';
       const w = W.document.createTreeWalker(createMessageBubble({ text: t, mention, renderText, onLinkClick() {} }).querySelector('.c-bubble__text'), 5);
-      for (let n = w.nextNode(); n; n = w.nextNode()) { if (n.nodeType === 3) before += n.data.replace(/[^\p{L}\p{N}]/gu, ''); else if (n.classList.contains('c-bubble__link')) got.push(n.title + ' after ' + before); }
+      for (let n = w.nextNode(); n; n = w.nextNode()) { if (n.nodeType === 3) { if (!n.parentNode.closest('.c-code-copy')) before += n.data.replace(/[^\p{L}\p{N}]/gu, ''); } else if (n.classList.contains('c-bubble__link')) got.push(n.title + ' after ' + before); }
       return got;
     };
     const HOSTS = ['https://e.co', 'example.com', 'www.e.org'], TAILS = ['/a', '/?q=*.*', '/f(*)', '/?p=$.a[*]', '/?g=**.**', '/?q=~~!~~', '/a_b_', '/?q=_a_&b=*c*', '/X_(a_)', '/?u=https://i.co/_n_&m', '/__init__.py', '/?u=[t](https://i.co/x)&q=_a_&m', '/Москва_—_Петушки_(поэма)', '/?q=*苹果*、*香蕉*&p=2', '/a|b', '/*', '/x**'];

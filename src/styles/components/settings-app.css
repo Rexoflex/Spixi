@@ -31,6 +31,7 @@
   margin-inline-start: auto;
   padding: 0 var(--spacing-8);
   border: 0;
+  border-radius: var(--radius-8);
   background: transparent;
   color: var(--text-action-default);
   font: inherit;
@@ -40,7 +41,6 @@
   -webkit-tap-highlight-color: transparent;
 }
 .c-settings-dl__selbtn[hidden] { display: none; }
-.c-settings-dl__selbtn:focus-visible { border-radius: var(--radius-8); }
 
 /* the summary card: count + size, a storage bar by kind, the delete-all action */
 .c-settings-dl__sum {
@@ -111,9 +111,10 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;                 /* sanctioned: minimum touch target (the render's text action, 44 tall) */
-  margin: var(--spacing-2) 0 -10px;
-  padding: 0;
+  margin: var(--spacing-2) calc(-1 * var(--spacing-8)) -10px;
+  padding: 0 var(--spacing-8);      /* room for the hover beside the words; the margin takes it back */
   border: 0;
+  border-radius: var(--radius-8);
   background: transparent;
   color: var(--text-error);
   font: inherit;

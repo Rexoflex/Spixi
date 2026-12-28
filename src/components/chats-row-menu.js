@@ -370,7 +370,7 @@ function deletePeerHeader(chat, strings) {
 function deleteCheckbox(label, { checked = false, disabled = false } = {}) {
   const row = document.createElement('button');
   row.type = 'button';
-  row.className = 'c-delete-chat__opt';
+  row.className = 'c-delete-chat__opt u-hover';
   row.setAttribute('role', 'checkbox');
   row.setAttribute('aria-checked', String(!!checked));
   if (disabled) { row.disabled = true; row.setAttribute('aria-disabled', 'true'); }

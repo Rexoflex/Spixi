@@ -90,9 +90,12 @@ export function openMemberSheet({
        field below, which is the whole point of this sheet (#99 — the nickname is
        spoofable, the address is the truth). Only the title is a name. */
     const memberHasNick = !!member.name && member.name !== member.address;
-    nameRow.textContent = memberHasNick
+    const nameText = document.createElement('span');
+    nameText.className = 'c-member__name-text';      // a nickname comes with no limit: two lines
+    nameText.textContent = memberHasNick
       ? member.name
       : (member.address ? truncateAddressMiddle(member.address, 9, 6) : (member.name || ''));
+    nameRow.append(nameText);
     // #249 loop C-1: mirror the member-row Owner/Admin badge in the sheet's
     // identity block (row and sheet must not disagree about who owns the group).
     if (member.owner || member.admin) {

@@ -688,7 +688,6 @@ export const itit = {
   noMembers: "Nessun membro corrisponde.",
   noOwnAddress: "Il tuo indirizzo non è ancora disponibile.",
   noPeople: "Ancora nessun contatto.",
-  noSharedGroups: "No shared groups.",
   noSharedGroupsRemovable: "Nessun gruppo in comune. Questo contatto può essere rimosso.",
   noneSeenYet: "Nessuno l'ha ancora visto",
   notDelivered: "Non consegnato · Tocca per riprovare",

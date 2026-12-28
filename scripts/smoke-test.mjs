@@ -2713,7 +2713,7 @@ console.log('settings.html — Account/Settings shell (#146 + #147 premium)');
   const appJs = readFileSync(join(root, 'src/components/settings-app.js'), 'utf8');
   ok(/import \{ settingsConfirm(, settingsOptionSheet)? \} from '\.\/settings-shell\.js'/.test(appJs) && !/function settingsConfirm/.test(appJs),   /* ★ #1107 re-base: + the shared option sheet (the From picker) */
     'downloads deletes ride the SHARED locked confirm — no local copy (one #135-C1/#150⑥ truth)');
-  ok((appJs.match(/dataset\.hue = 'error'/g) || []).length === 0 && (appJs.match(/className = 'c-settings-dl__clear'/g) || []).length === 1,   /* ★ S17 E (#1336) re-base: the clear-all is the summary's red TEXT action now (no error disc) */
+  ok((appJs.match(/dataset\.hue = 'error'/g) || []).length === 0 && (appJs.match(/className = 'c-settings-dl__clear u-hover'/g) || []).length === 1,   /* ★ S17 E (#1336) re-base: the clear-all is the summary's red TEXT action now (no error disc) */
     "the error ink appears exactly once in settings-app (the summary's clear-all) — reservation holds (#147)");
   ok(!/\.innerHTML/.test(appJs),
     'settings-app never touches .innerHTML — bridge names/log stay text (SECURITY; the word in the doc comment is fine)');
@@ -18738,7 +18738,7 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
     const contact = W.Spixi.createChatInfo({ kind: 'contact', context: 'contact', name: 'Marta', address: '4mkzaddr', sharedGroups: null, loading: true,
       strings: {}, host: d.body, onBack() {}, onMessage() {}, onDeleteHistory() {}, onRemoveContact() {} });
     host.append(contact);
-    ok(!!contact.querySelector('.c-chat-info__shared .c-chat-info__member--skeleton'), '★ A4/A8: the 1:1 shared-groups strip shows a skeleton line until C# answers');
+    ok(!contact.querySelector('.c-chat-info__shared'), '★ A4/A8: no part for shared groups before C# answers: a contact with none would see it come and go (pins-pages1/c-looks L5)');
     /* ★ #873/#875 (Session Y) REBASE, both halves — PLACEMENT BY KIND. On a 1:1 the destructive
        group is the LAST body child (the messenger canon: nothing unbounded sits below it on a
        contact surface); the group/bot arm above keeps A3's "on top". */
@@ -18771,8 +18771,8 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
       && /<div class="contact-boot"[^>]*aria-label="[^"]+"[^>]*>/.test(cdS)
       && (cdS.match(/contact-boot__row/g) || []).length >= 3 && /\.contact-boot__disc, \.contact-boot__dot, \.contact-boot__line \{ animation: none; \}/.test(cdS),
       '★ A8 SHELL (contact_details — the LIVE info surface): the boot cover is a skeleton panel (role=status, aria-busy, reduced-motion off) and the roster rows skeleton until the first commit or 2.5 s');
-    ok(/if \(state\.sharedGroups === null\) \{ state\.sharedGroups = undefined; scheduleCommit\(\); \}/.test(cdS),
-      'A4 SHELL (loop r1): a group ask that is never answered (old exe) hides the strip after 4 s instead of shimmering forever');
+    ok(!/state\.sharedGroups = undefined/.test(cdS) && /state\.sharedGroups === null && Date\.now\(\) - bootAt < 600/.test(cdS),
+      'A4 SHELL (loop r1): a group ask that is never answered (old exe) shows no part for groups, and holds the first paint for 600 ms at the most');
     const chatDead = readFileSync(join(root, 'src/shells/chat.html'), 'utf8');
     ok(!/rosterLoading/.test(chatDead) && !/openChatInfo/.test(stripCode(chatDead)), 'A8 (loop r1) → Session Z: no skeleton code in chat.html for an in-chat info takeover — the takeover itself is deleted (#882 (c))');
     ok(/bridge\.send\('ixian:sharedGroups'\);/.test(cdS) && /setSharedGroups\(address, \.\.\.pairs\) \{/.test(cdS) && /onOpenGroup: \(g\) => \{ if \(g && g\.address\) bridge\.send\('ixian:openChat:' \+ g\.address\); \}/.test(cdS),
@@ -42742,7 +42742,7 @@ await (await import(new URL('./pins-revfix1/a-danger.mjs', import.meta.url))).de
 await (await import(new URL('./pins-texts1/a-texts.mjs', import.meta.url))).default({ ok, root, readFileSync, join });   // texts1: no danger text of it, id, lt, cn, ja is English; five native error texts in 13 languages; the own word for ban in seven; parameters of the 385 changed texts
 for (const m of ['a-chat', 'b-send', 'c-format', 'd-pages']) await (await import(new URL('./pins-revfix4/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // revfix4: the "connected" notice only in the app's own row; an update for a row that is not there; one payment, one card; a refused text comes back; the limit of the format pass; the payment sheet's address; the name renamed back; the notification of a payment message
 for (const m of ['a-files', 'b-cards', 'c-look', 'd-more']) await (await import(new URL('./pins-bub1/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // bub1: what waits for a tap (file, voice, photo, GIF: no request before the tap); the cards of a payment, a call, an app; the quote and the one round button; the three dots beside a message on the computer
-for (const m of ['b-keys']) await (await import(new URL('./pins-pages1/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // pages1: the focus under a panel, the message log for a screen reader, the dark inks, a hover on every small button, long names, Copy on code, fourteen signs that said what is not so (limits in the heads)
+for (const m of ['b-keys', 'c-looks']) await (await import(new URL('./pins-pages1/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // pages1: the focus under a panel, the message log for a screen reader, the dark inks, a hover on every small button, long names, Copy on code, fourteen signs that said what is not so (limits in the heads)
 
 /* #334 — baseline-honest summary. A run whose failures are exactly the KNOWN set prints
  * BASELINE OK + exit 0. Any OTHER failure — or a known one ABSENT (a silent fix: update this

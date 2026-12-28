@@ -688,7 +688,6 @@ export const slsi = {
   noMembers: "Noben član ne ustreza.",
   noOwnAddress: "Vaš naslov še ni na voljo.",
   noPeople: "Še ni stikov.",
-  noSharedGroups: "Ni skupnih skupin.",
   noSharedGroupsRemovable: "Ni skupnih skupin. Ta stik je mogoče odstraniti.",
   noneSeenYet: "Tega še ni nihče videl",
   notDelivered: "Ni dostavljeno · Tapnite za ponovni poskus",

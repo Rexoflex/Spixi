@@ -202,7 +202,7 @@ const FMT_TAG_CLASS = { b: 'c-fmt-b', i: 'c-fmt-i', s: 'c-fmt-s' };
 
 function fmtDefaultOnText(run, parent) { parent.append(document.createTextNode(run)); }
 
-function fmtRenderNodes(nodes, parent, onText) {
+function fmtRenderNodes(nodes, parent, onText, codeTools) {
   for (let x = 0; x < nodes.length; x++) {
     const n = nodes[x];
     if (typeof n === 'string') {
@@ -226,19 +226,25 @@ function fmtRenderNodes(nodes, parent, onText) {
       p.dir = 'ltr';
       p.textContent = n[1];
       p.tabIndex = 0;                          // a sideways-scrolling block must be reachable by keyboard
-      parent.append(p);
+      if (!codeTools) { parent.append(p); continue; }
+      const block = document.createElement('div');   // the tools stand beside the <pre>, never in it: its text is the code alone
+      block.className = 'c-fmt-block';
+      block.dir = 'ltr';
+      block.append(p, ...codeTools(n[1]));
+      parent.append(block);
     } else {
       const e = document.createElement(FMT_TAG_EL[kind]);
       e.className = FMT_TAG_CLASS[kind];
-      fmtRenderNodes(n.slice(1), e, onText);
+      fmtRenderNodes(n.slice(1), e, onText, codeTools);
       parent.append(e);
     }
   }
 }
 
-/** DOM render — never innerHTML. onText(run, parent) appends a plain run into parent. */
-export function renderFormat(text, { onText = fmtDefaultOnText } = {}) {
+/** DOM render — never innerHTML. onText(run, parent) appends a plain run into parent. codeTools(code) gives the nodes on the head of a
+ *  code block (the Copy button of a bubble); without it a block has none. */
+export function renderFormat(text, { onText = fmtDefaultOnText, codeTools = null } = {}) {
   const frag = document.createDocumentFragment();
-  fmtRenderNodes(parseFormat(text), frag, onText || fmtDefaultOnText);
+  fmtRenderNodes(parseFormat(text), frag, onText || fmtDefaultOnText, codeTools);
   return frag;
 }

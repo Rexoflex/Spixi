@@ -79,7 +79,7 @@ export function createWhatsNew({
 
   const close = document.createElement('button');
   close.type = 'button';
-  close.className = 'c-whatsnew__x';
+  close.className = 'c-whatsnew__x u-hover';
   close.setAttribute('aria-label', strings.close || 'Close');
   close.append(icon('x', { size: 22 }));
   close.addEventListener('click', () => done('close'));

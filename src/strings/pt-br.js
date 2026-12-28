@@ -688,7 +688,6 @@ export const ptbr = {
   noMembers: "Nenhum membro corresponde.",
   noOwnAddress: "Seu endereço ainda não está disponível.",
   noPeople: "Nenhum contato ainda.",
-  noSharedGroups: "Nenhum grupo em comum.",
   noSharedGroupsRemovable: "Nenhum grupo em comum. Este contato pode ser removido.",
   noneSeenYet: "Ninguém viu isto ainda",
   notDelivered: "Não entregue · Toque para tentar novamente",

@@ -38,7 +38,7 @@
  */
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
-import { copyText } from './clipboard.js';
+import { createCodeCopy } from './bubble-parts.js';
 import { LINKIFY_MAX, urlSpans } from './link-rule.js';
 import { formatSpans } from './msg-format.js';
 
@@ -338,21 +338,11 @@ function agfEdges(sc) {
 }
 
 function agfCode(b, opts) {
-  const strings = getStrings() || {}, code = agfEl('code', '', document.createTextNode(b.text)), pre = agfEl('pre', 'pre', code);
-  const word = agfEl('span', '', strings.copy || 'Copy'), said = agfEl('span', 'said'), copy = agfEl('button', 'copy', icon('copy', { size: 20 }), word);
-  const sign = agfEl('span', 'sign', icon('code', { size: 20 }));
-  let timer = 0;
-  const show = (done) => { copy.replaceChild(icon(done ? 'check' : 'copy', { size: 20 }), copy.firstChild); word.textContent = done ? strings.copied || 'Copied' : strings.copy || 'Copy'; said.textContent = done ? strings.copied || 'Copied' : ''; };
-  copy.type = 'button'; copy.setAttribute('aria-live', 'off');   // the log is a live region: "Copied" is said once, by the status
-  copy.addEventListener('click', () => copyText(code.textContent).then((ok) => {
-    clearTimeout(timer);
-    if (!ok) { show(false); if (code.textContent && opts.onCopyFail) opts.onCopyFail(); return; }
-    show(true); timer = setTimeout(() => show(false), 2000);
-  }));
-  sign.setAttribute('aria-hidden', 'true'); said.setAttribute('role', 'status');
-  pre.dir = 'ltr'; pre.setAttribute('role', 'region'); pre.setAttribute('aria-label', strings.formatCode || 'Code');
+  const code = agfEl('code', '', document.createTextNode(b.text)), pre = agfEl('pre', 'pre', code), sign = agfEl('span', 'sign', icon('code', { size: 20 }));
+  sign.setAttribute('aria-hidden', 'true');
+  pre.dir = 'ltr'; pre.setAttribute('role', 'region'); pre.setAttribute('aria-label', (getStrings() || {}).formatCode || 'Code');
   agfEdges(pre);
-  return agfEl('div', 'code', agfEl('div', 'bar', sign, copy, said), pre);
+  return agfEl('div', 'code', agfEl('div', 'bar', sign, ...createCodeCopy(() => code.textContent, opts.onCopyFail)), pre);
 }
 
 function agfTableRow(row, tag, n, opts) {

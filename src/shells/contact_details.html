@@ -116,14 +116,7 @@
   @keyframes contact-boot-shimmer { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
   @media (prefers-reduced-motion: reduce) { .contact-boot__disc, .contact-boot__dot, .contact-boot__line { animation: none; } }
   /* N27 (#367): the blocking-group list inside the remove-blocked modal.
-     max-height + scroll (loop MAJOR M1): the list is data-driven and c-modal
-     has no overflow of its own — many groups (or landscape) must scroll the
-     LIST, never push the OK button past the clipped viewport. */
-  /* Loop r2 MINOR-1: the FIXED chrome (title + intro + path + actions) alone can
-     exceed a short landscape viewport with the host scroll-locked — cap the
-     modal itself so OK is always reachable by scroll. Shell-scoped on purpose:
-     the global c-modal grammar is not this batch's to change. */
-  .c-modal { max-height: calc(100% - 32px); overflow-y: auto; }
+     max-height + scroll (loop MAJOR M1): many groups scroll in the LIST. */
   .cd-remove-blocked {
     margin: var(--spacing-8) 0 var(--spacing-12);
     padding-inline-start: var(--spacing-24);
@@ -349,7 +342,7 @@
     txs: [],             // committed tx rows (txlist-item opts)
     txsBuf: null,        // accumulator between clearRecentActivity and the settle
     callable: false,     // ★ #591: revealed by showCallButton — C# gates on codecs + FriendState.Approved, exactly as the chat header does. Default FALSE so a contact who cannot be reached never shows the action.
-    sharedGroups: null,  // ★ A4: [{ name, address }] once setSharedGroups answers; null = not yet; undefined = no answer (strip hidden)
+    sharedGroups: null,  // ★ A4: [{ name, address }] once setSharedGroups answers; null = not yet
     membersLanded: false,   // ★ A8: the first roster commit landed
     // #248: entry-dependent context — 'chat' (header/row-menu → "Chat info"/"Group
     // info", no Message action) vs 'contact' (directory → "Contact details").
@@ -599,7 +592,6 @@
       // ★ A4 (Batch A 2026-08-24): groups you are both in — asked at boot
       // (ixian:sharedGroups), answered by setSharedGroups; null until then.
       sharedGroups: state.sharedGroups,
-      loading: state.sharedGroups === null,
       onOpenGroup: (g) => { if (g && g.address) bridge.send('ixian:openChat:' + g.address); },
       // A4: `capabilities` is a FEATURE-GATE bag ("this surface supports presence"),
       // not a live-value channel — it was carrying state.online since #142 and
@@ -770,7 +762,7 @@
       address: state.address,
       avatar: state.avatarPath,
       txs: state.txs.map((t) => [t.txid, t.direction, t.status, t.amount, t.timeText, t.name]),
-      shared: state.sharedGroups ? state.sharedGroups.map((g) => g.address).sort() : String(state.sharedGroups),   // ★ A4 (null / undefined / list)
+      groups: (state.sharedGroups || []).map((g) => g.address).sort(),
       landed: state.membersLanded || (Date.now() - bootAt >= 2500),   // ★ A8
       // #248: context + group meta/roster affect the rendered panel too. Loop C-6:
       // signature sorted by address so a re-pushed roster in a different order
@@ -808,6 +800,9 @@
     });
   }
   function buildIfChanged() {
+    /* 1:1: the first paint waits for the groups that both are in (asked at boot), at most 600 ms, so that the section is there at once or
+       never and nothing under it moves */
+    if (!built && !state.isGroup && state.sharedGroups === null && Date.now() - bootAt < 600) { scheduleCommit(); return; }
     const sig = stateSig();
     if (built && sig === lastSig) return;                 // C# re-pushed identical data — no-op
     // never wipe an in-progress nickname edit; defer until it closes.
@@ -854,11 +849,8 @@
   setTimeout(() => { if (!built) commitAndBuild(); }, 1200);
   const bootAt = Date.now();
   // ★ A8: the roster skeleton ends on its own after 2.5 s (a bot room with no roster
-  // would otherwise shimmer forever — the honest note takes over); ★ A4 belt (loop r1):
-  // ContactDetails can answer NOTHING to ixian:sharedGroups on an old exe — after 4 s
-  // the strip hides instead of shimmering forever
+  // would otherwise shimmer forever — the honest note takes over)
   setTimeout(() => { if (!state.membersLanded) scheduleCommit(); }, 2600);
-  setTimeout(() => { if (state.sharedGroups === null) { state.sharedGroups = undefined; scheduleCommit(); } }, 4000);
 
   /* ═══ ★★ L1 (#640) — THE MONEY COMPOSE, IN THIS SHELL ══════════════════════
    * Damir, F5 2026-08-29: *"When on chat info or contact details, and pressing SEND
@@ -1452,7 +1444,7 @@
        and the data lands after the present by design now. */
     requestAnimationFrame(() => requestAnimationFrame(() => {
       bridge.ready();
-      bridge.send('ixian:sharedGroups');   // ★ A4: ask once at boot; the strip shows a skeleton line until the answer
+      bridge.send('ixian:sharedGroups');   // ★ A4: ask once at boot
       bridge.send('ixian:sharedItems');    // ★★ #1106: answered OFF C#'s UI thread by setSharedItems (a bot room: no answer → no section)
     }));
   }

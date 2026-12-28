@@ -14,7 +14,7 @@ export default async function ({ ok, root, readFileSync, join, JSDOM, VirtualCon
     for (let i = 0; i < 300 && !(typeof W.executeUiCommand === 'function' && W.setAddress); i++) await sleep(50);
     const push = (fn, ...a) => W.executeUiCommand(W[fn], ...a.map(b64));
     push('setContext', 'chat'); push('setRelation', 'contact'); if (room) push('setGroupInfo', '3', '0', '0', '1', '', room);
-    push('setAddress', ADDR); push('setNickname', 'Ada <b>x</b>'); push('showIndicator', 'True', '0'); push('clearRecentActivity'); await sleep(400);
+    push('setAddress', ADDR); push('setNickname', 'Ada <b>x</b>'); if (!room) push('setSharedGroups', ADDR); push('showIndicator', 'True', '0'); push('clearRecentActivity'); await sleep(400);
     const q = (s) => d.querySelector(s), sw = () => q('.c-agent-look [role="switch"]');
     return { dom, W, d, push, q, sw, rows: () => d.querySelectorAll('.c-agent-look').length, line: () => { const l = q('.c-chat-info__presence'); return l.hidden ? '' : l.textContent; }, mark: () => d.querySelectorAll('.c-chat-info__hero .c-avatar[data-agent] > .c-agent-mark').length, dot: () => d.querySelectorAll('.c-chat-info__hero .c-avatar__dot').length };
   };

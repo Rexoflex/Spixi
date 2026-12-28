@@ -87,7 +87,7 @@ export default async function (h) {
     const preRules = [...css.matchAll(/(^|\})\s*\.c-fmt-pre\s*\{([^}]*)\}/g)].map((m) => m[2]);
     got.preRule = preRules.map((x) => x.replace(/\s+/g, ' ').trim());
     const noStartRule = /border-inline-start:\s*0/.test(preRules[preRules.length - 1] || '') && !preRules.some((b) => /border-(left|right)\s*:/.test(b));   /* ★ artbuild (ruling 2600): the 3 px start rule is off */
-    got.pre = rp && { pad: C.win(rp, 'padding'), margin: C.win(rp, 'margin'), radius: C.win(rp, 'border-radius'), ws: C.win(rp, 'white-space'), ox: C.win(rp, 'overflow-x'), ow: C.win(rp, 'overflow-wrap'), osb: C.win(rp, 'overscroll-behavior-x'), sbw: C.win(rp, 'scrollbar-width'), max: C.win(rp, 'max-width'), dir: rp.dir, bgR: bg(rp), bgS: sp && bg(sp), ruleS: sp && C.win(sp, '--fmt-rule') };
+    got.pre = rp && { pad: C.win(rp, 'padding'), margin: C.win(rp.closest('.c-fmt-block') || rp, 'margin'), radius: C.win(rp, 'border-radius'), ws: C.win(rp, 'white-space'), ox: C.win(rp, 'overflow-x'), ow: C.win(rp, 'overflow-wrap'), osb: C.win(rp, 'overscroll-behavior-x'), sbw: C.win(rp, 'scrollbar-width'), max: C.win(rp, 'max-width'), dir: rp.dir, bgR: bg(rp), bgS: sp && bg(sp), ruleS: sp && C.win(sp, '--fmt-rule') };
     const P = got.pre;
     r.block = noStartRule && preRules.length === 2 && !!P && P.pad === '9px 12px 10px' && P.margin === 'var(--spacing-8) 0' && P.radius === '12px'
       && P.ws === 'pre-wrap' && P.ow === 'anywhere' && !P.ox && !P.osb && !P.sbw && P.max === '100%' && P.dir === 'ltr'   /* ★ S20G F-5 (b) re-base: it WRAPS (was white-space: pre + overflow-x: auto, the sideways scroll) */

@@ -688,7 +688,6 @@ export const ruru = {
   noMembers: "Нет подходящих участников.",
   noOwnAddress: "Ваш адрес пока недоступен.",
   noPeople: "Пока нет контактов.",
-  noSharedGroups: "Нет общих групп.",
   noSharedGroupsRemovable: "Нет общих групп. Этот контакт можно удалить.",
   noneSeenYet: "Пока никто это не видел",
   notDelivered: "Не доставлено · Нажмите, чтобы повторить",

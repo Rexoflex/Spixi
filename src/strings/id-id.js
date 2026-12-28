@@ -688,7 +688,6 @@ export const idid = {
   noMembers: "Tidak ada anggota yang cocok.",
   noOwnAddress: "Alamat Anda belum tersedia.",
   noPeople: "Belum ada kontak.",
-  noSharedGroups: "No shared groups.",
   noSharedGroupsRemovable: "Tidak ada grup bersama. Kontak ini dapat dihapus.",
   noneSeenYet: "Belum ada yang melihatnya",
   notDelivered: "Tidak terkirim · Ketuk untuk coba lagi",

@@ -59,6 +59,7 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
+@media (hover: hover) and (pointer: fine) { .c-mstrip__remove:hover::before { background: var(--neutral-950); } }
 .c-mstrip__remove::before {
   content: '';
   position: absolute;

@@ -1,0 +1,133 @@
+/* look1 — the deliberate-break runner of the phone's font (P182). BY HAND, not a pin and not part of the smoke:
+ *   node scripts/pins-look1/breaks.mjs [<break id> …]
+ * One temp copy of the tree (tracked and untracked-not-ignored files; node_modules and ../Ixian-Core linked beside it). A control
+ * runs first on the unedited copy: 0 red. Per break: one replacement in one file (`find` stands exactly once), the run, the file
+ * is put back.
+ *   kind 'csh'  — scripts/run-csh.mjs; the red tests (Class.method) must be exactly `red`.
+ *   kind 'pins' — scripts/run-pins.mjs pins-look1/a-font; the red rows and their failing keys must be exactly `red`.
+ *   kind 'run'  — scripts/pins-look1/run.mjs (PhoneFont.cs over the model of Android); the red lines must start as `red` says.
+ * Exit 0 only when the control and every selected break are as planned. A regression that is not written here is not covered. */
+import { spawnSync } from 'node:child_process';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const tree = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const RU = 'Spixi/Utils/PhoneFontRules.cs', PF = 'Spixi/Platforms/Android/PhoneFont.cs', WV = 'Spixi/Platforms/Android/WebViewRenderer.cs', SF = 'Spixi/Utils/SpixiFlags.cs', SR = 'Spixi/Utils/SwitchRowRules.cs';
+const DEV = 'src/shells/dev.html', PAGE = 'Spixi/Resources/Raw/html/lock.html', TOK = 'src/styles/tokens.css';
+const t = (...n) => n.map((x) => 'PhoneFontTests.pf_' + x), FOUR = 'one_rule_for_each_file', VAR = 'a_variable_font_spans_its_weights', ONE = 'a_weight_without_a_file_has_no_rule', NO = 'no_change', DIRS = 'each_read_only_folder_and_the_size_limit', PLACE = 'the_place_in_the_page', SWITCH = 'the_switch_and_its_row', NAME = 'a_name_of_its_own';
+const csh = (id, file, why, find, replace, red) => ({ id, kind: 'csh', file, why, find, replace, red });
+const pin = (id, file, why, find, replace, red) => ({ id, kind: 'pins', file, why, find, replace, red });
+const run1 = (id, file, why, find, replace, red) => ({ id, kind: 'run', file, why, find, replace, red });
+
+const BREAKS = [
+  /* the rules */
+  csh('x1', RU, '"sans-serif" is a font of its own', ' && family.Trim() != "sans-serif"', '', t(NAME)),
+  csh('x2', RU, 'Roboto under another name changes the page', ' || drawn[0].Path == plain.Path', '', t(NO)),
+  csh('x3', RU, 'a file that is not ok is left out, and the rest goes in', ' || !drawn.All(ok)) return "";', ') return ""; drawn = drawn.Where(ok).ToList();', t(NO)),
+  csh('x4', RU, 'a folder that apps can write', '(system|system_ext|product|vendor)/fonts/', '(system|system_ext|product|vendor|data)/fonts/(files/)?', t(NO)),
+  csh('x5', RU, 'a file name with a quote', '[A-Za-z0-9._-]*', '[^/]*', t(NO)),
+  csh('x6', RU, 'a line end behind the name', '[oO][tT][fF])\\z"', '[oO][tT][fF])$"', t(NO)),
+  csh('x7', RU, 'a collection', ' && f.Ttc == 0', '', t(NO)),
+  csh('x8', RU, 'no size limit', '> 0 and <= MaxBytes', '> 0', t(NO)),
+  csh('x9', RU, 'one rule for each answer, not for each file', 'drawn.GroupBy(f => f.Path!, StringComparer.Ordinal)', 'drawn.GroupBy(f => f.Path! + new string(\'\\0\', drawn.ToList().IndexOf(f)), StringComparer.Ordinal)', t(FOUR, VAR)),
+  csh('x10', RU, 'a variable font has its first weight only', '(f.Max > f.Min ? " " + f.Max : "")', '""', t(VAR)),
+  csh('x11', RU, 'an upright file is the italic', 'g.All(f => f.Italic)', 'g.Any(f => f.Italic)', t(VAR)),
+  csh('x12', RU, 'a late file makes the text jump', 'font-display:optional', 'font-display:swap', t(FOUR, VAR, ONE)),
+  csh('x13', RU, 'the page does not ask for the files before its first paint', 'string.Concat(files.Select(f => "<link rel=\\"preload\\" as=\\"font\\" href=\\"" + f.Url + "\\">"))', '""', t(FOUR)),
+  csh('x14', RU, 'the block stands in front of the tokens', 'IndexOf("</head>"', 'IndexOf("<style>"', t(PLACE)),
+  csh('x17', RU, 'an italic is the plain text', ' || drawn[0].Italic', '', t(NO)),
+  csh('x18', RU, 'an empty file', 'f.Bytes is > 0 and <=', 'f.Bytes is <=', t(NO)),
+  csh('x19', RU, 'a weight that CSS does not know', ' && f.Weight is >= 1 and <= 1000', '', t(NO)),
+  csh('x15', SF, 'the switch has the key of another', 'OnKey = "flagPhoneFont"', 'OnKey = "flagAgentLook"', t(SWITCH).concat(['every_name_maps_to_its_key', 'store_only_in_dev_mode_with_a_good_tail', 'table_order_and_keys'].map((x) => 'SwitchRowTests.' + x))),
+  csh('x16', RU, 'the largest file is refused', '<= MaxBytes', '< MaxBytes', t(DIRS)),
+  /* the glue over the model */
+  run1('r1', PF, 'Android 11 is asked', 'OperatingSystem.IsAndroidVersionAtLeast(31)', 'OperatingSystem.IsAndroidVersionAtLeast(31) || true', ['Android 11', '… Android was not asked']),
+  run1('r2', PF, 'a mini app gets the font', ' || SafetyRules.isMiniAppMarker(classId)', '', ['a mini app']),
+  run1('r3', PF, 'the switch OFF still changes the page', '!PhoneFontFlags.On || ', '', ['the switch OFF', '… Android was not asked']),
+  run1('r4', PF, 'the italic is not asked for', '.Append(drawn(family, 400, true))', '', ['the Motorola: four files, in front of the stack', 'found one time for eight pages and warm(), one line in the log']),
+  run1('r5', PF, 'found again for each page', 'PhoneFontRules.page(html, block.Value)', 'PhoneFontRules.page(html, find())', ['Android 11', 'Android throws', 'a collection', 'a file that is not there', 'a font that is not from a file', 'a name that Android does not know gives Roboto', 'a variable font with a narrow width that Android sets', 'a variable font with an axis of its own', 'an empty name', 'found one time for eight pages and warm(), one line in the log', 'no such text in this Android', 'the A52s: sans-serif, nothing is drawn']),
+  run1('r6', PF, 'the weight that was drawn is not read', 'over >= 1 ? (int)over : font.Style.Weight', 'font.Style.Weight', ['Android 15: a variable font with one entry keeps its real weights']),
+  run1('r7', PF, 'another axis is lost in silence', 'a.Tag is "wght" or "ital" or "slnt" ||', 'a.Tag is "wght" or "ital" or "slnt" or "GRAD" ||', ['a variable font with an axis of its own']),
+  run1('r8', PF, 'each width is the normal one', ' && a.StyleValue == 100', '', ['a variable font with a narrow width that Android sets']),
+  csh('x20', RU, 'what Android sets in the file is not looked at', ' && !f.Lost', '', t(NO)),
+  /* the source text */
+  pin('s1', WV, 'the font goes in after the page went to the WebView', '        html = PhoneFont.page(html, Element?.ClassId);\n', '', { f1: ['load', 'once'] }),
+  pin('s2', WV, 'the renderer does not say which WebView it is', 'PhoneFont.page(html, Element?.ClassId)', 'PhoneFont.page(html, null)', { f1: ['load'] }),
+  pin('s3', PF, 'the mini app guard is out', ' || SafetyRules.isMiniAppMarker(classId)', '', { f1: ['guard'] }),
+  pin('s4', PF, 'the resources that do not see the pick of the user', 'Android.App.Application.Context.Resources!', 'Android.Content.Res.Resources.System!', { f2: ['resources'] }),
+  pin('s5', PF, 'a fixed path', 'string css = "", end = "old";', 'string css = "/product/fonts/A.ttf", end = "old";', { f2: ['files', 'folders'] }),
+  pin('s6', WV, 'the first page waits for the whole question', '        PhoneFont.warm();\n', '', { f2: ['start'] }),
+  pin('s7', TOK, 'the stack of the tokens changes alone', '"Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;\n', '"Segoe UI", Roboto, sans-serif;\n', { f3: ['stack'] }),
+  pin('s8', PAGE, 'a page declares the name again', '</head>', '<style>:root{--font-ui-native: serif}</style></head>', { f3: ['pages'] }),
+  pin('s9', DEV, 'the label does not name the key', 'flagPhoneFont (next start)', 'next start', { f4: ['label'] }),
+  pin('s10', SR, 'the row is not in the table', ',\n        ("phonefont", PhoneFontFlags.OnKey)', '', { f4: ['sameNames'] }),
+  pin('s11', SF, 'the switch is not read', '            PhoneFontFlags.read();\n', '', { f2: ['oneSwitch'] }),
+];
+
+const wanted = process.argv.slice(2);
+const unknown = wanted.filter((id) => !BREAKS.some((b) => b.id === id));
+if (unknown.length) { console.error('breaks: unknown break id(s): ' + unknown.join(' ')); process.exit(2); }
+const selected = wanted.length ? BREAKS.filter((b) => wanted.includes(b.id)) : BREAKS;
+
+const top = mkdtempSync(join(tmpdir(), 'look1-break-'));
+const cleanup = () => { try { rmSync(top, { recursive: true, force: true }); } catch (e) { /* best effort */ } };
+process.on('exit', cleanup);
+for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { cleanup(); process.exit(130); });
+const copy = join(top, 'spixi');
+mkdirSync(copy);
+{
+  const list = spawnSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], { cwd: tree, maxBuffer: 1 << 28 });
+  if (list.status !== 0) { console.error('git ls-files failed: ' + list.stderr); process.exit(2); }
+  for (const rel of list.stdout.toString('utf8').split('\0').filter(Boolean)) {
+    if (rel === 'node_modules' || rel.startsWith('node_modules/') || !existsSync(join(tree, rel))) continue;
+    mkdirSync(dirname(join(copy, rel)), { recursive: true });
+    copyFileSync(join(tree, rel), join(copy, rel));
+  }
+  symlinkSync(realpathSync(join(tree, 'node_modules')), join(copy, 'node_modules'));
+  symlinkSync(realpathSync(join(tree, '..', 'Ixian-Core')), join(top, 'Ixian-Core'));
+}
+const run = (args) => { const r = spawnSync(process.execPath, args, { cwd: copy, encoding: 'utf8', maxBuffer: 1 << 28 }); return String(r.stdout || '') + String(r.stderr || ''); };
+const runners = {
+  csh() {
+    const out = run(['scripts/run-csh.mjs']);
+    if (!/CSH pass=\d+ fail=\d+/.test(out)) throw new Error('the harness did not run: ' + out.slice(-800));
+    return [...out.matchAll(/^ {2}✗ ([^:]*)/gmu)].map((m) => m[1].trim()).sort();
+  },
+  pins() {
+    const out = run(['scripts/run-pins.mjs', '--root', copy, 'pins-look1/a-font']);
+    if (!/^RESULT pass=\d+ fail=\d+/m.test(out)) throw new Error('run-pins printed no RESULT line: ' + out.slice(-800));
+    return Object.fromEntries([...out.matchAll(/^ {2}✗ ★ look1 (f\d+) .*failing: (\[[^\]]*\])/gmu)].map((m) => [m[1], JSON.parse(m[2]).sort()]));
+  },
+  run() {
+    const out = run(['scripts/pins-look1/run.mjs']);
+    if (!/^RESULT red=\d+/m.test(out)) throw new Error('the run printed no RESULT line: ' + out.slice(-800));
+    return [...out.matchAll(/^RED {2}(.*?)(?: — .*)?$/gmu)].map((m) => m[1]).sort();
+  },
+};
+const planned = (red) => JSON.stringify(Array.isArray(red) ? [...red].sort() : red);
+
+let controlOk = true;
+for (const kind of new Set(selected.map((b) => b.kind))) {
+  const red = runners[kind](), none = Object.keys(red).length === 0;
+  if (!none) controlOk = false;
+  console.log((none ? 'CONTROL: ' : 'CONTROL FAILED: ') + kind + ' red ' + JSON.stringify(red));
+}
+let good = 0;
+for (const b of selected) {
+  const file = join(copy, b.file), text = readFileSync(file, 'utf8');
+  let verdict = 'ERROR';
+  try {
+    const n = text.split(b.find).length - 1;
+    if (n !== 1) throw new Error('`find` stands ' + n + ' times in ' + b.file);
+    writeFileSync(file, text.split(b.find).join(b.replace));
+    const got = JSON.stringify(runners[b.kind]());
+    const pass = got === planned(b.red);
+    if (pass) good += 1;
+    verdict = (pass ? 'red for exactly its reason' : 'MISMATCH, planned ' + planned(b.red)) + ' — red ' + got;
+  } catch (e) { verdict = 'ERROR ' + e.message; } finally { writeFileSync(file, text); }
+  console.log('BREAK ' + b.id + ' (' + b.why + '): ' + verdict);
+}
+console.log('\nBREAKS: ' + good + '/' + selected.length + ' red for exactly their reason' + (controlOk ? '' : ' (the control FAILED)'));
+process.exit(good === selected.length && controlOk ? 0 : 1);

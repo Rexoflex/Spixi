@@ -1356,10 +1356,11 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3232 | From the start of a send on, a throw says "check your wallet activity"; a request takes the payment that Core queued as its answer, never one that is not known. |
 | #3233 | The review. |
 
-### Merge train 10 (`train10`, 2026-12-27, #3281–#3284, L472, no packet) — in force when Damir merges
+### Merge train 10 (`train10`, 2026-12-27, #3281–#3285, L472, no packet) — in force when Damir merges
 | # | Rule |
 |---|---|
 | #3281 | `small1`, `revfix13` and `pushfix` on `work/train9`: the order, the heads, the numbers; what is not in it. |
 | #3282 | The joins; one statement for `ArrivalGuard.change` was tried and left out, with the reason. |
 | #3283 | One walk: 14 cards in five parts within 90 minutes, a spare part that the merge does not need; no check dropped. |
 | #3284 | The review. |
+| #3285 | The iPhone notification extension compiles with the push package 6.2.3: one test before OneSignal is asked. |

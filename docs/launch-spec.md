@@ -27,9 +27,8 @@ window-`pagehide` scrub extends to `createLockScreen` (lands in this batch).
 
 Parsing hazards (C#-side, FE must gate — the ENC_DELIM precedent):
 - `ixian:create:<nick>:<password>` — nick = text up to the FIRST `:`, password
-  = remainder with `Replace(nick+":","")`. So: **nick must not contain `:`**,
-  and **the password must not contain the substring `<nick>:`** (it would be
-  silently corrupted). Both gated inline; §9 ask for a C#-side guard.
+  = the raw remainder (C# cuts once, #334). So: **nick must not contain `:`**,
+  gated inline. A password may contain `<nick>:` (#3313).
 - `ixian:restore:` / `ixian:proceed:` — whole remainder = password; safe.
 
 ## 2. Surface — `createLaunchShell(opts)`
@@ -113,7 +112,7 @@ password + repeat (lock `passwordField` grammar — shell-owned reveal eye,
 `autocomplete="new-password"`). Inline gates in submit order: nick empty ·
 nick contains `:` · password < ENC_MIN (10, §6① RESOLVED — the BE minimum;
 the password-length hint is shown proactively, not only as an error) ·
-repeat mismatch · password contains `<nick>:` (hazard §1). Legacy
+repeat mismatch. Legacy
 `ixian:error` (empty-nick native alert) is superseded by the inline gate.
 The form is two labelled groups (profile · password); the consent line
 (§2.1) sits above the commit button; CTA = "Create my account".
@@ -235,7 +234,7 @@ arrows · welcome carries NO consent line or checkbox · consent line on the
 create/restore forms directly above the commit button (Terms + Privacy
 links open the in-app `openDocSheet` sheet) · `ixian:accept` fires ONCE at
 the create/restore commit (latched) · create gates (empty nick · nick
-with `:` · short password · mismatch · `<nick>:` hazard) block submit with
+with `:` · short password · mismatch) block submit with
 inline error · create `done()` → tail view + fields scrubbed · functional
 window-`pagehide` dispatch scrubs + re-masks create fields · leak guard: the
 shell's window listener SELF-CLEANS on the first `pagehide` after the element
@@ -250,8 +249,7 @@ unlock field · bundle export count grows accordingly.
 
 ## 9. BE asks (ARCHITECTURE §9 queue — proposals, bridge stays frozen)
 
-1. C#-side guard for the `create:<nick>:<password>` nick-colon/`<nick>:`
-   corruption (FE gates, but the parse is fragile).
+1. (closed: C# cuts `create:<nick>:<password>` once, at the first `:`, #334.)
 2. Backup-tail routing: "Back up now" = onboardingComplete + open Backup —
    confirm no new verb needed (reuse `ixian:backup` from Home context).
 3. (carried) explicit create-failure signal instead of a silent wedge (§6②).

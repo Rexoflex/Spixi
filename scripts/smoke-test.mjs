@@ -4827,9 +4827,9 @@ console.log('launch.html — launch/onboarding shell (Phase 1 #5)');
   }
   /* ★ re-based by S20 T (#1420–#1422): create is TWO steps in one view (step 1 = nickname +
      Continue, step 2 = the passwords + "Create my account"), the commit stays ONE call; the
-     inline gates keep their intent (empty nick / ':' in nick / short / mismatch / "<nick>:"
-     never reach C#) — Continue and Create are simply OFF until their step is valid, and the
-     two gates a button cannot see (':' and "<nick>:") still answer inline. No consent line on
+     inline gates keep their intent (empty nick / ':' in nick / short / mismatch never reach
+     C#) — Continue and Create are simply OFF until their step is valid, and the one gate a
+     button cannot see (':') still answers inline. No consent line on
      create / restore any more (#1421 (1)): consent is the welcome tap. */
   const create = d.querySelector('[data-launch-view="create"]');
   const nick = create.querySelector('.c-launch__input');
@@ -4856,9 +4856,9 @@ console.log('launch.html — launch/onboarding shell (Phase 1 #5)');
   ok(cbtn.disabled, 'short password blocked (ENC_MIN — ONE truth shared with encpass; ★ S20 T: the button is off)');
   typeIn(cpw, 'longenough1'); typeIn(crp, 'different1'); cbtn.click();
   ok(cbtn.disabled, 'repeat mismatch blocked');
-  typeIn(cpw, 'xxDamir:yy'); typeIn(crp, 'xxDamir:yy'); cbtn.click();
-  ok(!cerr2.hidden,
-    'password containing "<nick>:" never sent (C# Replace corruption hazard, launch-spec §1)');
+  typeIn(cpw, 'xxDamir:yy'); typeIn(crp, 'xxDamir:yy');
+  ok(cerr2.hidden && !cbtn.disabled,
+    'a password that contains "<nick>:" is a good password: C# cuts at the first ":" (#3313; the call itself: pins-revfix8/b-pages p5)');
 
   // —— functional pagehide scrub + re-mask (the #162 grammar, launch-wide) ——
   cpw.value = 'sekrit'; crp.value = 'sekrit2';
@@ -19588,9 +19588,9 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
       '★★ #572 ③ (the #506② stacking check): the lift targets the .c-swipe WRAPPER. `.c-swipe[data-open] .c-swipe__content` carries will-change: transform, which IS a stacking context — lifting the item inside it would be capped and die SILENTLY under the scrim');
     ok(/will-change: transform/.test(sw),
       '★ #572 ③: …and that will-change still exists, so the reason above is a live hazard and not a historical note');
-    ok((rm.match(/undoLift = liftPressedRow\(sheet, row, chat && chat\.address\)/g) || []).length === 2
-       && (rm.match(/onDismiss: \(\) => undoLift\(\)/g) || []).length === 2,
-      '★ #572 ③: BOTH menu paths lift and BOTH clear through onDismiss');
+    ok((rm.match(/undoLift = liftPressedRow\(sheet, row, chat && chat\.address\)/g) || []).length === 1
+       && (rm.match(/onDismiss: \(\) => undoLift\(\)/g) || []).length === 1,
+      '★ #572 ③: the menu lifts the row and clears it through onDismiss (one menu since #3313)');
     /* ★★ round-2 MAJOR-1: onDismiss ALONE is not enough, and the first cut shipped
        exactly that. `act()` closes the sheet and runs the action in the SAME tick, the
        action re-renders the list, and onDismiss is deferred up to 400 ms — so the undo

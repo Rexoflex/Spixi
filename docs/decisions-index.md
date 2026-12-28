@@ -1388,7 +1388,8 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3292 | A page loads it from `file:` with a preload and `font-display: optional`: never no text, never a jump; the metrics of Roboto stay. |
 | #3293 | Welcome screen 1: the picked colours; screens 2 to 4 as they were; what was seen and not mended. |
 | #3294 | The review. |
-| #3295 | "Is it Roboto?" is asked of the file that was drawn, not of the answer for `sans-serif`; the log of a test build says why, and if the first page paints with the font. Its review and numbers: #3296. |
+| #3295 | "Is it Roboto?" is asked of the file that was drawn, not of the answer for `sans-serif`; the log of a test build says why, and if the first page paints with the font. |
+| #3296 | The review and the numbers of #3295. |
 
 ### Merge train 11 (`train11`, 2026-12-28, #3301–#3304, L474, no packet) — in force when Damir merges
 | # | Rule |

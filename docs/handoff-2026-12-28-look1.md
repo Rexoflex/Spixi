@@ -37,3 +37,5 @@ The first compile · the walk `docs/walk-look1.md` (6 cards, about 22 minutes) �
 | `same rule=roboto weight=400 file=Roboto…` | Android does not know the name in this app and gives Roboto: the name is the next thing |
 | `same rule=<another>` | that rule refused that file |
 - C# UNCOMPILED by the app's project: `PhoneFont.cs`, `PhoneFontRules.cs`. No other app file changed.
+- Numbers: smoke 8716 CLEAN in one full run · CSH 1523 · app C# code lines 68,337 · switches 74 · breaks 55. Review: #3296.
+- Owed: the compile for Android, then card M-FONT of `docs/walk-train11.md` again.

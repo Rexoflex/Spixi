@@ -1064,3 +1064,9 @@ The mini app bridge listens to the main page only: one pure rule, asked by the A
   > - Last (`docs/handoff-2026-12-…`): `28-agt` · `27-train10` · `23-toolsgate` (cards owed).
   > - Smoke with `look1` (#3291): 8663 (#3294) · CSH 1490 · C# code lines 67,637 · switches 72.
   > - Last (`docs/handoff-2026-12-…`): `28-look1` · `27-train10` · `23-toolsgate` (cards owed).
+- **2026-12-28 · Session look1, note 1** (MC `look1`; `work/look1b` on `work/train11` @ `348f143e`; #3295, #3296). The Motorola showed Roboto and logged `[FONT] same`. "Is it Roboto?" is asked of the file that was drawn, not of the answer for `sans-serif`; the log of a test build says why, and if the first page paints with the font. The cause is likely, not proved.
+  - Smoke 8716, CLEAN in one run · CSH `pass=1523 fail=0` · app C# code lines 68,337 · switches 74.
+  - ⚠ C# UNCOMPILED: `PhoneFont.cs`, `PhoneFontRules.cs`.
+  - NEXT SESSION: by Mission Control. Owed: the compile, card M-FONT on the Motorola.
+  - The `CLAUDE.md` line that this session replaced, word for word:
+  > - Smoke: 8715 (in two runs) · CSH 1521 · app C# code lines 68,304 · switches 74.

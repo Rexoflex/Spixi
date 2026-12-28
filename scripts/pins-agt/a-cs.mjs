@@ -27,7 +27,7 @@ export default async function ({ ok, root, stripCode, readFileSync, join }) {
   const NODE = rd('Spixi/Meta/Node.cs'), SP = rd('Spixi/Network/StreamProcessor.cs'), UI = rd('Spixi/Utils/UIHelpers.cs'), SF = rd('Spixi/Utils/SpixiFlags.cs'), HOME = rd('Spixi/Pages/Home/HomePage.xaml.cs');
 
   row('a1', 'one function says whether a message is seen now; each place that counts, notifies or sounds asks it', {
-    one: UI.includes('public static bool isMessageSeenNow(Friend friend, int channel) => Utils.getChatPage(friend)?.seesNow(channel) == true;') && SEEN.includes('internal bool seesNow(int channel) => shows(channel) && !away();')
+    one: UI.includes('public static bool isMessageSeenNow(Friend friend, int channel) => Utils.getChatPage(friend)?.seesNow(channel) == true;') && SEEN.includes('internal bool seesNow(int channel) { if (!shows(channel)) return false; bool sees = !away();')
       && PT.includes('internal bool shows(int channel) => ThreadRules.seenNow(true, SThreads.on(friend), selectedChannel, channel);') && where(/ThreadRules\.seenNow\(/) === 'SingleChatPage.Threads.cs',
     hiddenPage: PG.includes('public void insertMessage(FriendMessage message, int channel) { countUnseenArrival(message, channel);') && SEEN.includes('if (SeenNowFlags.On || !shows(channel) || seenGate.isSeen ||') && SEEN.includes('() => { if (shows(channel)) updateMessageReadStatus('),
     sites: where(/isMessageSeenNow\(/) === 'Node.cs,Node.cs,Node.cs,StreamProcessor.cs,StreamProcessor.cs,UIHelpers.cs,VoIPManager.cs',

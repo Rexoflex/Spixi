@@ -224,7 +224,11 @@ public class RevFix6Tests
             until(() => SPushService.cleared.Contains("call") && p.friend.metaData.unreadMessageCount == 0, "the count and the row of the call");
             p.told.Clear(); p.tick(); settle();
             Assert.AreEqual(0, p.told.Count, "nothing more to do");
-            SReactionFlags.set(p.friend.walletAddress.ToString());
+            SReactionFlags.set(p.friend.walletAddress.ToString()); SPushService.cleared.Clear();
+            Assert.IsFalse(p.seesNow(1), "a heart for a message of another thread");
+            p.tick(); settle();
+            Assert.AreEqual(0, p.told.Count + SPushService.cleared.Count, "it stays, and the row of a call too");
+            app.isAppLockActive = true; Assert.IsFalse(p.seesNow(0), "a heart for this thread"); app.isAppLockActive = false;
             p.tick();
             until(() => p.told.Contains("heart"), "the heart");
             SReactionFlags.clear(p.friend.walletAddress.ToString());
@@ -236,16 +240,17 @@ public class RevFix6Tests
     {
         with(true, () =>
         {
-            foreach (bool covered in new[] { true, false })
+            foreach (string how in new[] { "under a page, both go", "the page over it goes, then the chat", "unlocked, then closed" })
             {
                 SingleChatPage p = seen();
-                if (covered) SpixiContentPage.above.Add((false, -1)); else app.isAppLockActive = true;
+                bool covered = how[..5] == "under";
+                if (how[0] != 'u' || covered) SpixiContentPage.above.Add((false, -1)); else app.isAppLockActive = true;
                 p.comes(msg(7));
-                SpixiContentPage.above.Clear(); app.isAppLockActive = false;   // both pages go at once; or: unlocked, and closed before a tick
+                SpixiContentPage.above.Clear(); app.isAppLockActive = false; p.leftCovered = covered;   // no tick comes before the close
                 p.Dispose();
                 if (!covered) until(() => p.receipts.Count > 0, "the last look");
                 settle();
-                Assert.AreEqual(covered ? 0 : 1, p.receipts.Count, covered ? "it lay under a page" : "the user looked at it");
+                Assert.AreEqual(covered ? 0 : 1, p.receipts.Count, how);
                 Assert.AreEqual(covered ? 1 : 0, p.friend.metaData.unreadMessageCount);
             }
         });
@@ -264,7 +269,8 @@ public class RevFix6Tests
                 app.isAppLockActive = false;
                 Thread t = new Thread(() => p.load());
                 t.Start(); p.tick(); t.Join();
-                until(() => p.friend.rows[0].TrueForAll(m => m.read || m.localSender), "all marked"); Thread.Sleep(2);
+                until(() => p.friend.rows[0].TrueForAll(m => m.read || m.localSender), "all marked");
+                until(() => p.receipts.Count >= 50, "all sent"); settle();
                 Assert.AreEqual(50, p.receipts.Count, "round " + round);
             }
         });
@@ -341,8 +347,11 @@ public class RevFix6Tests
             Assert.IsTrue(FileMatch.matches(b, p) && !FileMatch.matches(a, p), "and was edited");
             put(dir, 20);
             Assert.IsTrue(FileMatch.matches(a, p), "the size of the message is enough, as before");
+            put(dir, 31); SFileOwners.wrote("a.docx", "", true);
+            Assert.IsFalse(FileMatch.matches(a, p) || FileMatch.matches(b, p), "a file that no message has: the old owner goes");
+            SFileOwners.wrote("a.docx", hex(b), true);
+            Assert.IsTrue(FileMatch.matches(b, p));
             SFileOwners.clear();
-            put(dir, 31);
             Assert.IsFalse(FileMatch.matches(b, p), "a wipe takes the store");
         });
     }
@@ -359,6 +368,21 @@ public class RevFix6Tests
             put(dir, 21);
             Assert.IsTrue(FileMatch.matches(a, p), "opened, then edited");
             Assert.IsFalse(FileMatch.matches(b, p) || FileMatch.matches(mine, p) || FileMatch.matches(file(4, 99), p), "the first word stays; an own file and a file of another size get none");
+        });
+    }
+
+    [TestMethod]
+    public void two_spellings_of_one_name_have_one_owner()
+    {
+        store(dir =>
+        {
+            foreach (var (one, two) in new[] { ("caf\u00e9.txt", "cafe\u0301.txt"), ("A.TXT", "a.txt"), ("\u03bf\u03c2.txt", "\u03bf\u03c3.txt") })
+            {
+                FriendMessage a = file(1, 20), b = file(2, 30);
+                SFileOwners.wrote(one, hex(a), true); SFileOwners.wrote(two, hex(b), true);
+                Assert.IsFalse(FileMatch.matches(a, put(dir, 31, one)), one);
+                Assert.IsTrue(FileMatch.matches(b, put(dir, 31, two)), two);
+            }
         });
     }
 
@@ -406,6 +430,15 @@ public class RevFix6Tests
             Assert.IsFalse(PageFiles.same(ours, there), "a link to the same bytes");
             start("a link");
             Assert.IsTrue(new FileInfo(there).LinkTarget == null && File.ReadAllText(other) == text);
+            File.WriteAllText(there + ".new", "of a start that ended in the middle");
+            File.WriteAllText(there, "old");
+            bool held = false;
+            using (new FileStream(ours, FileMode.Open, FileAccess.Read, FileShare.None))
+                try { PageFiles.put(ours, there); } catch (IOException) { held = true; }
+            Assert.IsTrue(held);
+            Assert.AreEqual("old", File.ReadAllText(there), "ours cannot be read now: what is there stays");
+            start("the next start");
+            Assert.AreEqual(1, Directory.GetFiles(u).Length, "nothing is left beside it");
             Directory.CreateDirectory(Path.Combine(u, "q.js"));
             bool threw = false; try { PageFiles.put(ours, Path.Combine(u, "q.js")); } catch (Exception) { threw = true; }
             Assert.IsTrue(threw && File.ReadAllText(ours) == text, "what cannot be put there is said");

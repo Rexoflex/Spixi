@@ -16,22 +16,22 @@ const APP = 'Spixi/App.xaml.cs', LG = 'Spixi/App.LockGuard.cs', FM = 'Spixi/Util
 const FG = 'Spixi/Pages/Settings/SettingsPage.Forget.cs', MAC = 'Spixi/Platforms/MacCatalyst/SPushService.cs', IOS = 'Spixi/Platforms/iOS/SPushService.cs', SR = 'Spixi/Utils/SwitchRowRules.cs', FL = 'Spixi/Utils/SpixiFlags.cs', DEV = 'src/shells/dev.html', ST = 'scripts/csh/StubsRevFix12.cs';
 const T = { table: 'the_table_with_the_switch', off: 'the_table_without_the_switch', over: 'what_lies_over_a_page', goes: 'a_page_that_goes_shows_the_chat_again', many: 'many_messages_while_away_each_get_one_receipt_in_order', lock: 'the_return_waits_for_the_decision_about_the_lock',
   again: 'each_time_away_has_its_own_steps', heart: 'a_missed_call_or_a_heart_goes_at_the_next_look', close: 'a_chat_that_closes_counts_as_read_only_when_nothing_lay_over_it', one: 'one_caller_marks_a_row', first: 'the_first_look_is_the_same_with_and_without_the_switch', sw: 'the_switch_and_its_row',
-  edit: 'a_file_that_the_user_edited_is_still_his', before: 'a_file_from_before_the_store_gets_its_owner_when_it_is_opened', store: 'the_store_keeps_the_newest_and_no_name', pages: 'the_page_files_are_ours_after_a_start', mac: 'only_the_notices_of_a_chat_that_was_read_go' };
+  edit: 'a_file_that_the_user_edited_is_still_his', before: 'a_file_from_before_the_store_gets_its_owner_when_it_is_opened', spell: 'two_spellings_of_one_name_have_one_owner', store: 'the_store_keeps_the_newest_and_no_name', pages: 'the_page_files_are_ours_after_a_start', mac: 'only_the_notices_of_a_chat_that_was_read_go' };
 const t = (...n) => n.map((x) => (x.includes('.') ? x : 'RevFix6Tests.' + T[x]));
 const csh = (id, file, why, find, replace, red) => ({ id, kind: 'csh', file, why, find, replace, red });
 const pin = (id, file, why, find, replace, red) => ({ id, kind: 'pins', file, why, find, replace, red });
 
 const BREAKS = [
   /* the read state */
-  csh('c1', SE, 'the lock is not asked', 'return covered || !onTheScreen || !userCanLook;', 'return covered || !onTheScreen || !App.isInForeground;', t('heart', 'lock', 'table')),
-  csh('c2', SE, 'a page over the chat is not asked at the arrival', 'if (covered) wasCovered = true;', 'covered = false;', t('close', 'goes', 'table')),
+  csh('c1', SE, 'the lock is not asked', '!userCanLook || SpixiContentPage', '!App.isInForeground || SpixiContentPage', t('heart', 'again', 'lock', 'table')),
+  csh('c2', SE, 'a page over the chat is not asked at the arrival', '!userCanLook || SpixiContentPage.isCovered(this))', '!userCanLook)', t('close', 'goes', 'table')),
   csh('c3', SE, 'the tick reads a chat that lies under a page', ' && userCanLook && !covered;', ' && userCanLook;', t('close', 'goes', 'table')),
   csh('c4', SE, 'the tick looks one time only', 'if (again && !SeenNowFlags.On) return;', 'if (again) return;', t('close', 'heart', 'goes', 'many', 'lock', 'table')),
   csh('c5', SE, 'the switch OFF looks again', 'if (again && !SeenNowFlags.On) return;', '', t('off')),
-  csh('c6', SE, 'another thread is read with the one on the page', 'internal bool seesNow(int channel) => shows(channel) && !away();', 'internal bool seesNow(int channel) => !away();', t('table', 'off')),
+  csh('c6', SE, 'another thread is read with the one on the page', 'if (!shows(channel)) return false;\n            bool sees', 'bool sees', t('table', 'off')),
   csh('c7', SE, 'the decision about the lock is not waited for', 'App.isInForeground && !App.returning', 'App.isInForeground', t('lock', 'table')),
   csh('c8', SE, 'a call or a heart without a row stays', 'steps.InsertRange(0, new Action[] { enteredChat, clearSeenNotes });', '{ }', t('heart', 'goes')),
-  csh('c9', SE, 'a chat that lay under a page is read at its close', '(closing ? wasCovered : SpixiContentPage.isCovered(this))', '(!closing && SpixiContentPage.isCovered(this))', t('close')),
+  csh('c9', SE, 'a chat that lay under a page is read at its close', '(closing ? leftCovered : SpixiContentPage.isCovered(this))', '(!closing && SpixiContentPage.isCovered(this))', t('close')),
   csh('c10', SE, 'two callers mark a row', 'lock (readGate) { if (message.read) return false; return message.read = true; }', 'if (message.read) return false; System.Threading.Thread.Yield(); return message.read = true;', t('one')),
   csh('c11', SG, 'a step that waited runs at each look', '            held = new List<Action>();\n            keys.Clear();\n', '', t('RevFix12Tests.a_step_is_held_or_runs_never_both_never_none', 'heart')),
   csh('c12', SG, 'the second time away holds nothing: a key is used up', '            keys.Clear();\n', '', t('again')),
@@ -40,31 +40,35 @@ const BREAKS = [
   csh('c15', SG, 'a page on its way out still hides', '!o.closing && ', '', t('over')),
   csh('c16', SG, 'an absent key is OFF', 'Preferences.Default.Get(Key, 1)', 'Preferences.Default.Get(Key, 0)', t('sw')),
   csh('c18', SE, 'the page under a lock draws its rows again and the count goes to zero', 'seenGate.hold("enter", enteredChat, away())', 'seenGate.hold("enter", enteredChat)', t('table')),
+  csh('c19', SE, 'a heart for another thread goes', '(missed || ', '(SReactionFlags.has(friend.walletAddress.ToString()) || ', t('heart')),
+  csh('c20', SE, 'what was missed is answered at each tick', 'if (looks) missed = false;', '', t('heart')),
   csh('c17', SG, 'the key of another switch', 'Key = "flagSeenNow"', 'Key = "flagPhoneFont"', t('sw', 'SwitchRowTests.every_name_maps_to_its_key', 'SwitchRowTests.store_only_in_dev_mode_with_a_good_tail', 'SwitchRowTests.table_order_and_keys')),
   /* the files */
   csh('f1', FM, 'only the size says whose it is', ' || SFileOwners.owns(fi.Name, Crypto.hashToString(fm.id))', '', t('before', 'edit', 'store')),
   csh('f2', FM, 'an own file or another size gets an owner', '!fm.localSender && full != null && matches(fm, full)', 'full != null', t('before')),
   csh('f3', FO, 'the first writer stays', 'if (!sure && all', 'if (all', t('edit')),
   csh('f4', FO, 'an open takes the file from the one that wrote it', 'if (!sure && all', 'if (false && all', t('before')),
-  csh('f5', FO, 'the name is in the store', 'return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(folds ? leaf.ToLowerInvariant() : leaf)), 0, 12) + "|";', 'return (folds ? leaf.ToLowerInvariant() : leaf) + "|";', t('store')),
+  csh('f5', FO, 'the name is in the store', 'Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(leaf.Normalize().ToUpperInvariant())), 0, 12) + "|";', 'leaf.Normalize().ToUpperInvariant() + "|";', t('store')),
   csh('f6', FO, 'a wipe leaves the store', 'lock (gate) SLocalOnlyStore.setDeferred(KEY, null);', 'lock (gate) { }', t('edit')),
   csh('f7', FO, 'a store without an end', 'serialize(all, CAP)', 'serialize(all, int.MaxValue)', t('store')),
+  csh('f8', FO, 'two forms of one letter are two names', 'leaf.Normalize().', 'leaf.', t('spell')),
+  csh('f9', FO, 'two cases are two names', '.ToUpperInvariant()', '', t('spell')),
   /* the page files */
   csh('p1', PF, 'the size is enough', ' && File.ReadAllBytes(ours).AsSpan().SequenceEqual(File.ReadAllBytes(there))', '', t('pages')),
   csh('p2', PF, 'a link is a file', 'f.LinkTarget == null && f.Length', 'f.Length', t('pages')),
-  csh('p3', PF, 'a read-only one stays', 'if (old.Exists && old.LinkTarget == null) old.Attributes = FileAttributes.Normal;\n            old.Delete();\n', '', t('pages')),
-  csh('p4', PF, 'a link is written through', '            if (new FileInfo(there).LinkTarget != null) throw new IOException();\n', '', t('pages')),
+  csh('p3', PF, 'the old file goes before ours is whole', 'File.Delete(fresh);', 'File.Delete(fresh); File.Delete(there);', t('pages')),
+  csh('p4', PF, 'a start that ended in the middle stops the next one', '        File.Delete(fresh);\n', '', t('pages')),
   /* the Mac */
   csh('m1', SG, 'an unread chat loses its notice', '(approved && unread == 0)', 'approved', t('mac')),
   csh('m2', SG, 'a contact request loses its notice', '(approved && unread == 0)', 'unread == 0', t('mac')),
   csh('m3', SG, 'a call row goes', '=> !call && (', '=> (', t('mac')),
   /* the source text */
-  pin('s1', SE, 'the answer for Node leaves the lock out', 'return covered || !onTheScreen || !userCanLook;', 'return covered || !onTheScreen;', { s1: ['away'] }),
-  pin('s2', SE, 'the answer for Node is only the thread', 'internal bool seesNow(int channel) => shows(channel) && !away();', 'internal bool seesNow(int channel) => shows(channel);', { s1: ['outside'] }),
+  pin('s1', SE, 'the answer for Node leaves the lock out', '!onTheScreen || !userCanLook || Spixi', '!onTheScreen || Spixi', { s1: ['away'] }),
+  pin('s2', SE, 'the answer for Node is only the thread', 'bool sees = !away();', 'bool sees = true;', { s1: ['outside'] }),
   pin('s3', SE, 'the count goes to zero at a load under a lock', 'seenGate.hold("enter", enteredChat, away())', 'seenGate.hold("enter", enteredChat)', { s1: ['held'] }),
   pin('s4', TH, 'a thread that comes on the page clears the notices past the gate', '            notesWhenSeen();\n', '            clearSeenNotes();\n', { s1: ['notes'] }),
   pin('s5', SE, 'a heart that came while away stays', 'steps.InsertRange(0, new Action[] { enteredChat, clearSeenNotes });', '{ }', { s1: ['again'] }),
-  pin('s6', SE, 'the close does not ask what lay over it', '(closing ? wasCovered : SpixiContentPage.isCovered(this))', 'SpixiContentPage.isCovered(this)', { s1: ['closing'] }),
+  pin('s6', SE, 'the close does not ask what lay over it', '(closing ? leftCovered : SpixiContentPage.isCovered(this))', 'SpixiContentPage.isCovered(this)', { s1: ['closing'] }),
   pin('s7', LF, 'the stack below the chat counts', 'overlayStack.Skip(at < 0 ? overlayStack.Count : at + 1)', 'overlayStack.Skip(at < 0 ? 0 : at + 1)', { s2: ['body'] }),
   pin('s8', CP, 'a narrow window is not known', '            pinnedWide = wide; List', '            List', { s2: ['wide'] }),
   pin('s9', APP, 'the return is not said', 'base.OnResume(); returnBegins();', 'base.OnResume();', { s3: ['first'] }),
@@ -85,6 +89,10 @@ const BREAKS = [
   pin('p6', PF, 'the time of a file is asked again', 'f.LinkTarget == null && f.Length', 'f.LinkTarget == null && f.LastWriteTimeUtc == new FileInfo(ours).LastWriteTimeUtc && f.Length', { p1: ['noStat'] }),
   pin('p7', APP, 'a failure is silent', '            if (htmlFailed != null) throw htmlFailed;\n', '', { p1: ['said'] }),
   pin('p8', APP, 'the time line is in every build', '#if SPIXI_DEV_COEXIST\n                Logging.info("[START] page files', '#if !NOTHING\n                Logging.info("[START] page files', { p1: ['time'] }),
+  pin('p9', PF, 'a read-only file is not replaced (Windows)', '        else if (old.Exists) old.Attributes = FileAttributes.Normal;\n', '', { p1: ['put'] }),
+  pin('p10', APP, 'a folder that fails stops the others', 'try { copyContents(subdir, destSubdir); } catch (Exception ex) { htmlFailed = ex; }', 'copyContents(subdir, destSubdir);', { p1: ['folder'] }),
+  pin('g5', TM, 'a file with no message keeps the old owner', '                SFileOwners.wrote(Path.GetFileName(final_file_path), "", true);', '', { f1: ['first', 'writers'] }),
+  pin('s19', LF, 'a page that leaves does not know what lay over it', '        op.target.leftCovered = covered;\n', '', { s1: ['closing'], s2: ['leave'] }),
   pin('m4', MAC, 'the sweep takes all again', '                            if (ids.Count > 0) UNUserNotificationCenter.Current.RemoveDeliveredNotifications(ids.ToArray());', '                            UNUserNotificationCenter.Current.RemoveAllDeliveredNotifications();', { m1: ['all', 'sweep'] }),
   pin('m5', MAC, 'a call row has the name of a message row', '(kind == "call" ? CALL_PREFIX : "") + messageId.ToString(), content', 'messageId.ToString(), content', { m1: ['call'] }),
   pin('m6', IOS, 'the iPhone has another prefix', 'CALL_PREFIX = "call-"', 'CALL_PREFIX = "ring-"', { m1: ['asTheIphone'] }),

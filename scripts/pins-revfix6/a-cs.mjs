@@ -3,7 +3,7 @@
  * sites that the cloud gates cannot compile. One row for each point:
  *   s1 look    — one answer (`away`) for the rows of the page and for Node, StreamProcessor and VoIPManager (UIHelpers.isMessageSeenNow; its call sites: pins-agt a1); it asks the lists of
  *                pages, onTheScreen and the one helper of front and lock; the 2 s tick is what looks again.
- *   s2 covered — SpixiContentPage.isCovered: the last page of the stack, then the overlays above this one; the window mode comes from relayoutPinnedOverlays.
+ *   s2 covered — SpixiContentPage.isCovered: the last page of the stack, then the overlays above this one; a page that leaves takes the answer along (leaveStack); the window mode comes from relayoutPinnedOverlays.
  *   s3 return  — OnResume says that it decides before the app counts as in front, and the end of that is posted, never run in place.
  *   s4 mark    — a row is marked by one caller, and the receipt stands behind that mark; no other place of the app marks a row (but the return of a pushed page with the switch OFF).
  *   s5 switch  — read once at the start; its Developer row stands behind phonefont with its key in the label.
@@ -26,16 +26,17 @@ export default async function (h) {
   const APP = rd('Spixi/App.xaml.cs'), LG = rd('Spixi/App.LockGuard.cs'), MAC = rd('Spixi/Platforms/MacCatalyst/SPushService.cs'), IOS = rd('Spixi/Platforms/iOS/SPushService.cs');
 
   row('s1', 'one answer to "can the user look at it now"; the rows, the count, the notice, the sound and the heart ask it', {
-    away: SE.includes('private bool away() { if (!SeenNowFlags.On) return false; bool covered = SpixiContentPage.isCovered(this); if (covered) wasCovered = true; return covered || !onTheScreen || !userCanLook; }'),
-    outside: SE.includes('internal bool seesNow(int channel) => shows(channel) && !away();') && where('.seesNow(') === 'UIHelpers.cs' && where('SpixiContentPage.isCovered(') === 'SingleChatPage.Seen.cs,SingleChatPage.Seen.cs',
+    away: SE.includes('private bool away() => SeenNowFlags.On && (!onTheScreen || !userCanLook || SpixiContentPage.isCovered(this));'),
+    outside: SE.includes('internal bool seesNow(int channel) { if (!shows(channel)) return false; bool sees = !away(); if (!sees) missed = true; return sees; }') && where('.seesNow(') === 'UIHelpers.cs' && where('SpixiContentPage.isCovered(') === 'SingleChatPage.Seen.cs,SingleChatPage.Seen.cs',
     held: ['bool gone = away(); if (seenGate.isSeen && !gone) return false;', '}, gone); }', 'seenGate.hold("enter", enteredChat, away())', 'seenGate.hold("notes", clearSeenNotes, away())'].every((s) => count(SE, s) === 1) && count(SE, 'seenGate.hold(') === 3 && where('seenGate.hold(').replace(/SingleChatPage\.Seen\.cs,?/g, '') === '',
     notes: where('notesWhenSeen();') === 'SingleChatPage.Threads.cs,SingleChatPage.xaml.cs',
-    again: SE.includes('bool again = seenGate.isSeen; if (again && !SeenNowFlags.On) return;') && SE.includes('steps.InsertRange(0, new Action[] { enteredChat, clearSeenNotes });') && /public override void updateScreen\(\) \{ base\.updateScreen\(\); seenCheck\(\);/.test(CH),
-    closing: SE.includes('bool covered = SeenNowFlags.On && (closing ? wasCovered : SpixiContentPage.isCovered(this));'),
+    again: SE.includes('bool again = seenGate.isSeen; if (again && !SeenNowFlags.On) return;') && SE.includes('bool more = looks && again && (missed || (friend.metaData.unreadMessageCount > 0 && SThreads.unreadOf(friend, selectedChannel) > 0)); if (looks) missed = false; List<Action> steps = seenGate.open(looks); if (more) steps.InsertRange(0, new Action[] { enteredChat, clearSeenNotes });') && /public override void updateScreen\(\) \{ base\.updateScreen\(\); seenCheck\(\);/.test(CH),
+    closing: SE.includes('bool covered = SeenNowFlags.On && (closing ? leftCovered : SpixiContentPage.isCovered(this));') && where('leftCovered = ') === 'SingleChatPage.Seen.cs,SingleChatPage.xaml.cs,SpixiContentPage.Life.cs,SpixiContentPage.Life.cs' && CH.includes('base.OnDisappearing(); leftCovered = !isDisposed;'),
   });
 
   row('s2', 'a page that lies over the chat, and chat info beside it', {
-    body: LF.includes('internal static bool isCovered(SpixiContentPage page) { Page? top = Utils.navigationStackSnapshot().LastOrDefault(); lock (preloadLock) { int at = overlayStack.FindLastIndex(o => o.target == page); return SeenGate.covered(top != null && top != page && top != overlayHost, pinnedWide, overlayStack.Skip(at < 0 ? overlayStack.Count : at + 1).Select(o => (o.closing, o.column))); } }'),
+    body: LF.includes('internal static bool isCovered(SpixiContentPage page) { var top = Utils.navigationStackSnapshot().LastOrDefault(); lock (preloadLock) { int at = overlayStack.FindLastIndex(o => o.target == page); return SeenGate.covered(top != null && top != page && top != overlayHost, pinnedWide, overlayStack.Skip(at < 0 ? overlayStack.Count : at + 1).Select(o => (o.closing, o.column))); } }'),
+    leave: LF.includes('bool covered = isCovered(op.target) || Environment.TickCount64 - lastLeft < 500; if (!overlayStack.Remove(op)) return false; lastLeft = Environment.TickCount64; op.target.leftCovered = covered; return true;') && CP.includes('if (!leaveStack(op)) { return; }') && where('overlayStack.Remove(') === 'SpixiContentPage.Life.cs',
     wide: LF.includes('private static volatile bool pinnedWide = true;') && CP.includes('public static void relayoutPinnedOverlays(bool wide) { pinnedWide = wide;') && where('pinnedWide = ') === 'SpixiContentPage.Life.cs,SpixiContentPage.cs',
     column: rd('Spixi/Pages/Home/HomePage.xaml.cs').includes('SpixiContentPage.rehomeOverlay(overlay, 2);'),
   });
@@ -64,8 +65,9 @@ export default async function (h) {
   const TM = rd('Spixi/Data/TransferManager.cs');
   row('f1', 'the message that wrote a file owns its name', {
     end: TM.includes('if (incoming) SFileOwners.wrote(Path.GetFileName(transfer.filePath), Crypto.hashToString(fm.id), true); fm.completed = true; fm.filePath = transfer.filePath;'),
-    open: CH.includes('if (File.Exists(fm.filePath)) { FileMatch.opened(fm, fm.filePath); SFileOperations.open(fm.filePath); }') && rd('Spixi/Pages/Contacts/ContactDetails.xaml.cs').includes('if (item.message != null) FileMatch.opened(item.message, item.path); SFileOperations.open(item.path);'),
-    writers: where('SFileOwners.wrote(') === 'FileMatch.cs,TransferManager.cs' && where('SFileOwners.owns(') === 'FileMatch.cs',
+    first: TM.includes('File.Move(transfer.filePath, final_file_path); SFileOwners.wrote(Path.GetFileName(final_file_path), "", true);'),
+    open: CH.includes('FileMatch.opened(fm, path); SFileOperations.open(path);') && CH.includes('if (File.Exists(fm.filePath)) { FileMatch.opened(fm, fm.filePath); SFileOperations.open(fm.filePath); }') && rd('Spixi/Pages/Contacts/ContactDetails.xaml.cs').includes('if (item.message != null) FileMatch.opened(item.message, item.path); SFileOperations.open(item.path);'),
+    writers: where('SFileOwners.wrote(') === 'FileMatch.cs,TransferManager.cs,TransferManager.cs' && where('SFileOwners.owns(') === 'FileMatch.cs',
     wipe: rd('Spixi/Pages/Settings/SettingsPage.Forget.cs').includes('DownloadsIndex.clear, Meta.SFileOwners.clear,'),
     noAddress: !/walletAddress|Preferences/.test(rd('Spixi/Meta/SFileOwners.cs')),
   });
@@ -74,6 +76,8 @@ export default async function (h) {
   const line = /#if SPIXI_DEV_COEXIST\n[^\n]*\[START\] page files[^\n]*\n#endif\n/;
   row('p1', 'after a start on Windows the page files are ours, byte for byte', {
     each: copy.includes('htmlRead.Start(); bool same = PageFiles.same(file, destFile); htmlRead.Stop(); if (same) { htmlUnchanged++; continue; } try { PageFiles.put(file, destFile); htmlCopied++; } catch (Exception ex) { htmlFailed = ex; } }'),
+    put: rd('Spixi/Utils/PageFiles.cs').includes('File.Delete(fresh); File.Copy(ours, fresh); FileInfo old = new FileInfo(there); if (old.LinkTarget != null) old.Delete(); else if (old.Exists) old.Attributes = FileAttributes.Normal; File.Move(fresh, there, true);'),
+    folder: cut(APP, 'foreach (string subdir in Directory.GetDirectories(sourceDirectory))', 'htmlFailed = ex; }').includes('try { copyContents(subdir, destSubdir); } catch (Exception ex) {'),
     noStat: !/LastWriteTime/.test(copy) && !/LastWriteTime/.test(rd('Spixi/Utils/PageFiles.cs')),
     said: APP.includes('htmlTime.Start(); copyContents(sourceDirectory, targetDirectory); htmlTime.Stop(); if (htmlFailed != null) throw htmlFailed; } catch (Exception ex) { recordStartupDiagnostic('),
     time: line.test(raw('Spixi/App.xaml.cs')) && count(APP, '[START] page files') === 1,

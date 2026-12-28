@@ -36,7 +36,7 @@ public class RevFix12Tests
     }
 
     static App app => (App)Microsoft.Maui.Controls.Application.Current!;
-    internal static void until(Func<bool> done, string what) { for (int i = 0; i < 4000 && !done(); i++) Thread.Sleep(5); Assert.IsTrue(done(), what); }
+    internal static void until(Func<bool> done, string what) { for (int i = 0; i < 1200 && !done(); i++) Thread.Sleep(5); Assert.IsTrue(done(), what); }
     static void nothing(SingleChatPage p, int unread, string when)
     {
         Thread.Sleep(30);

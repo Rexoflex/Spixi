@@ -62,7 +62,7 @@ namespace SPIXI
 
     public class PageBase
     {
-        protected volatile bool isDisposed;
+        protected volatile bool isDisposed; public volatile bool leftCovered;
         protected virtual void onTornDown() { }
         public void Dispose() { isDisposed = true; onTornDown(); }
     }

@@ -70,7 +70,9 @@ export default async function (h) {
     T.busy = s.act().hasAttribute('data-stopping') && s.act().getAttribute('aria-disabled') === 'true' && s.words() === (s.W.SL.agentStopping || 'Stopping…'); T.focus = s.d.activeElement !== s.act(); const n = s.stops(); s.act().click(); T.once = s.stops() === n && n === 'ixian:agentstop:0';
     s.type('next'); T.canWrite = s.mode() === 'send' && !s.act().hasAttribute('data-stopping') && !s.act().hasAttribute('aria-disabled');
     T.said = s.said.filter((t) => t === (s.W.SL.agentStopping || 'Stopping…')).length === 1; T.noErr = s.errs.length === 0;
-    const m = await boot(); m.W.matchMedia = (q) => ({ matches: /hover: hover/.test(q) }); await m.work('1', '', '1', '', ''); await m.wait(560); m.act().focus(); m.act().click(); T.mouse = m.d.activeElement === m.q('.c-composer__input'); m.close();
+    const m = await boot(); m.W.matchMedia = (q) => ({ matches: /hover: hover/.test(q) }); await m.work('1', '', '1', '', ''); await m.wait(560); m.act().focus(); m.act().click(); T.mouse = m.d.activeElement === m.q('.c-composer__input');
+    await m.none(); await m.work('1', '', '1', '', ''); await m.wait(560); const down = new m.W.Event('pointerdown', { bubbles: true }); down.pointerType = 'touch'; m.act().focus(); m.act().dispatchEvent(down); m.act().dispatchEvent(new m.W.MouseEvent('click', { bubbles: true, detail: 1 }));
+    T.touch = m.stops() === 'ixian:agentstop:0|ixian:agentstop:0' && m.d.activeElement !== m.act() && m.d.activeElement !== m.q('.c-composer__input'); m.close();
     row('P5', 'a tap that was meant for another button does nothing', T); s.close();
   }
   { /* P6 */

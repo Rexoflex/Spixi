@@ -22,3 +22,13 @@ a stop that ends in the same millisecond by the answer and by the limit can send
 the contract: a contact that floods costs what its messages cost.
 
 ## 3 · Verdict
+| Round | Readers | MAJOR | What |
+|---|---|---|---|
+| 1 | 3, and 2 for the languages | 1 | **The line of a stop never showed behind a photo album or a photo with a caption** (only the first photo has a row): the page asks its map of the rows now. The three readers: 10 MINOR, 13 NIT. (a) security: 2 MINOR: what waited was deleted at the start also when its contact was not found or the file could not be read; the gate row did not say that `mode` tells each open. (b) page: 4 MINOR: a new label pulled a reader who had scrolled up · the focus stayed on the button after a click, the microphone next · the colour under the mouse while it stops · "Stop sent" said what nobody knows. (c) tests and records: 4 MINOR: an older pin, four plans of breaks, "Clear chat" after the user had deleted what waits, a wrong text on a card. All mended. Languages: one text in Japanese, one in Portuguese, mended |
+| 2 | 1 | 0 | 2 MINOR: plans of three breaks; an anchor of an older break in `chat.html`. 6 NIT, mended: among them a file that could not be read the second time was deleted, and Stop with a screen reader opened the keyboard |
+| 3 | 1 | 0 | 1 MINOR: the last mend forgot a finger on a phone that reports a pointer. 2 NIT: a test each. Mended |
+| 4 | 1 | 0 | **CLEAN**, the last permitted round; the app code did not change after it. 3 MINOR: four plans of breaks and a missing test (mended, tests only) · **recorded:** on a computer with voice on, a second click on the button while it says "Stopping…" leaves the focus on it; the stop ends, the button is the microphone, and Space starts a recording. Direction of a mend: the line that moves the focus stands before both early returns of `onAction` in the mode `stop` |
+
+After the last round, by the lead, tests only: `pins-ag1/b-look` L1 knows the three marks of this batch as hooks of the agent; the hash of `Node.cs` in `pins-pushoff/a-cs` is made again.
+
+Tokens of the readers: round 1 220k + 247k + 253k and 169k for the languages, round 2 224k, round 3 148k, round 4 105k: 1.37 million in all (the target was 1.2).

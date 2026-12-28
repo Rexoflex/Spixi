@@ -10,7 +10,7 @@ export default async function (h) {
   const rules = rulesOf(stripCssComments('/*' + css.slice(css.indexOf('B · the chat page'), css.indexOf('C · the mark')) + '*/'));
   /* the whole file: each selector needs an agent hook of its own; free are only the two rules that define the ground token */
   const token = /^:root(?:\[data-theme="dark"\])? --surface-agent-answer: [^;]+;$/;
-  const all = rulesOf(stripCssComments(css)), hooked = (x) => /\[data-agent(?:-chat|-text|-field|-large|-size|-more)?(?:=[^\]]*)?\]|\.c-agent-/.test(x.replace(/:not\([^)]*\)/g, ''));
+  const all = rulesOf(stripCssComments(css)), hooked = (x) => /\[data-agent(?:-chat|-text|-field|-large|-size|-more)?(?:=[^\]]*)?\]|\.c-agent-|\[data-mode="stop"\]|\[data-stopping\]|\[data-type="working"\]/.test(x.replace(/:not\([^)]*\)/g, ''));
   const free = all.filter((r) => !token.test(r.sels.join() + ' ' + r.decl)).flatMap((r) => r.sels).filter((x) => !hooked(x));
   const bare = (x) => x.replace(/::?(?:before|after|focus-visible|active)/g, '');
   const look = rules.flatMap((r) => r.sels).filter((x) => !/\.c-agent-ask/.test(x));

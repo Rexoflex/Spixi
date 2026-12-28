@@ -1063,3 +1063,10 @@ The mini app bridge listens to the main page only: one pure rule, asked by the A
   > - Last (`docs/handoff-2026-12-…`): `28-agt` · `27-train10` · `23-toolsgate` (cards owed).
   > - Smoke with `look1` (#3291): 8663 (#3294) · CSH 1490 · C# code lines 67,637 · switches 72.
   > - Last (`docs/handoff-2026-12-…`): `28-look1` · `27-train10` · `23-toolsgate` (cards owed).
+- **2026-12-28 · "Working" and Stop in an agent chat; the receiver for the packets of an agent** (MC `ag4`; `work/ag4` on `work/train11` @ `94388f93`; #3213–#3220, L467, P178). An agent whose chat the user turned into an agent chat can say that it works: a line at the end of the thread and the row of the chats list show it. The round button is Stop meanwhile; a message of the user waits while its thread stops. Behind `flagAgentWork` (ON).
+  - SMOKELINE · CSH `pass=1540 fail=0` (1521 + 19) · app C# code lines 68,559 (68,303 + 256; the budget: 260) · switches 75.
+  - ⚠ C# UNCOMPILED: 14 files, named in `docs/handoff-2026-12-28-ag4.md` § 0.
+  - NEXT SESSION: by Mission Control. Owed: the join with the sessions beside it, the compile, the walk `docs/walk-ag4.md`, P178 read by the backend engineer.
+  - The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word:
+  > - Smoke: 8713 (one timing red) · CSH 1521 · app C# code lines 68,303 · switches 74.
+  > - Last (`docs/handoff-2026-12-…`): `28-train11` · `28-agt` · `23-toolsgate` (cards owed).

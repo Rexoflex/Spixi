@@ -9,8 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync as readFileSyncRaw, readdirSync, existsSync, statSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { stripXmlComments } from './lib/strip-xml-comments.mjs';
-import { threadsBack } from './pins-ag1/undo.mjs';   // a C# file without the hooks of the threads (exact texts; pins-agt/a-cs holds the hooks)
+import { stripXmlComments } from './lib/strip-xml-comments.mjs'; import { threadsBack } from './pins-ag1/undo.mjs';   // a C# file without the hooks of the threads (exact texts; pins-agt/a-cs holds the hooks)
 /* CRLF NORMALIZATION ON READ (#340; handoff-2026-08-16 "the CRLF smoke brittleness").
  * On a Windows checkout three pins failed with no code change behind them — #148③,
  * #309b, #315. Reproduced deliberately: converting exactly those three source files to

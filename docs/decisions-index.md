@@ -1389,9 +1389,10 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3293 | Welcome screen 1: the picked colours; screens 2 to 4 as they were; what was seen and not mended. |
 | #3294 | The review. |
 
-### Merge train 11 (`train11`, 2026-12-28, #3301–#3303, L474, no packet) — in force when Damir merges
+### Merge train 11 (`train11`, 2026-12-28, #3301–#3304, L474, no packet) — in force when Damir merges
 | # | Rule |
 |---|---|
 | #3301 | `work/agt` (with `pages1`), the mend of the iPhone extension and `look1` in one branch: seventeen Developer rows, 74 switches; which values were made again. |
 | #3302 | One walk: 16 cards in five parts, about 94 minutes; what a browser has measured stands in the spare part; the Windows build is a step of the script. |
 | #3303 | The review. |
+| #3304 | The missing `using SPIXI.Meta;` in `UIHelpers.cs`, and a row of the smoke that sees a type of that namespace out of sight. |

@@ -48,9 +48,8 @@ public class RevFix6Tests
     static string cell(string place, string ev, bool read)
     {
         SingleChatPage p = seen();
-        SpixiContentPage.above.Clear();
-        if (place == Places[1]) SpixiContentPage.above.Add((false, 2));
-        if (place == Places[2]) SpixiContentPage.above.Add((false, -1));
+        if (place == Places[1]) SpixiContentPage.shows(new SpixiContentPage(), 2);
+        if (place == Places[2]) SpixiContentPage.shows(new SpixiContentPage());
         int channel = place == Places[3] ? 1 : 0;
         if (channel == 1) p.friend.rows[1] = new List<FriendMessage>();
         bool away = ev is "return" or "another window" or "screen off" or "notice tapped";
@@ -118,9 +117,8 @@ public class RevFix6Tests
         with(false, () =>
         {
             SingleChatPage p = seen();
-            SReactionFlags.set(p.friend.walletAddress.ToString());
+            SThreads.count(p.friend, 0);
             p.tick(); settle();
-            SReactionFlags.clear(p.friend.walletAddress.ToString());
             Assert.AreEqual(0, p.told.Count, "one look, then the tick does nothing");
         });
     }
@@ -142,10 +140,10 @@ public class RevFix6Tests
         with(true, () =>
         {
             SingleChatPage p = seen();
-            SpixiContentPage.pushed = true;
+            Utils.pushed = new Microsoft.Maui.Controls.Page();
             p.comes(msg(7)); p.tick(); settle();
             Assert.AreEqual("0 1", p.receipts.Count + " " + p.friend.metaData.unreadMessageCount, "a mini app over the chat");
-            SpixiContentPage.pushed = false;
+            Utils.pushed = null;
             p.tick();
             until(() => p.receipts.Count == 1 && p.friend.metaData.unreadMessageCount == 0 && p.told.Contains("row"), "the look after it");
         });
@@ -240,14 +238,18 @@ public class RevFix6Tests
     {
         with(true, () =>
         {
-            foreach (string how in new[] { "under a page, both go", "the page over it goes, then the chat", "unlocked, then closed" })
+            foreach (string how in new[] { "under a page, both go", "under a page that is pushed", "under the chat that takes its place", "the page over it goes, then the chat", "chat info beside it goes too", "unlocked, then closed" })
             {
                 SingleChatPage p = seen();
                 bool covered = how[..5] == "under";
-                if (how[0] != 'u' || covered) SpixiContentPage.above.Add((false, -1)); else app.isAppLockActive = true;
+                SpixiContentPage? over = how.Contains("unlocked") || how.Contains("pushed") ? null : SpixiContentPage.shows(new SpixiContentPage(), how.Contains("beside") ? 2 : -1);
+                if (how.Contains("pushed")) Utils.pushed = new Microsoft.Maui.Controls.Page();
+                if (over == null || how.Contains("beside")) app.isAppLockActive = true;
                 p.comes(msg(7));
-                SpixiContentPage.above.Clear(); app.isAppLockActive = false; p.leftCovered = covered;   // no tick comes before the close
-                p.Dispose();
+                app.isAppLockActive = false;   // no tick comes before the close
+                bool goesFirst = over != null && !how.Contains("place") && !how.Contains("beside");
+                if (goesFirst) SpixiContentPage.close(over!);
+                SpixiContentPage.close(p, later: goesFirst && !covered);
                 if (!covered) until(() => p.receipts.Count > 0, "the last look");
                 settle();
                 Assert.AreEqual(covered ? 0 : 1, p.receipts.Count, how);

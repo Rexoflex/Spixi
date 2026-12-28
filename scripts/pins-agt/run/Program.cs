@@ -64,7 +64,7 @@ namespace SPIXI
         public static FileTransfer prepareFileTransfer(string name, Stream s, string path, string id) { s.Dispose(); return made = new FileTransfer(); }
     }
     /** What a phone shows: the page of one contact. The cuts of the real one stand in gen/Page.cs, SingleChatPage.Seen.cs is whole. */
-    public class PageBase { protected volatile bool isDisposed; protected virtual void onTornDown() { } }
+    public class PageBase { protected volatile bool isDisposed, leftCovered; protected virtual void onTornDown() { } }
     public partial class SingleChatPage : PageBase
     {
         public Friend friend; public int selectedChannel; public List<string> drawn = new();

@@ -28,11 +28,11 @@ public class RevFix12Tests
         FriendList.gone = false;
         SPIXI.Meta.SNotificationPrefs.muted = false;
         SPIXI.Meta.SThreads.forget(null);
-        SpixiContentPage.pushed = false; SpixiContentPage.wide = true; SpixiContentPage.above.Clear(); App.returning = false;
+        SpixiContentPage.none(); App.returning = false;
         Friend f = new Friend();
         f.rows[0] = rows.ToList();
         f.metaData.unreadMessageCount = unread;
-        return new SingleChatPage(f);
+        return (SingleChatPage)SpixiContentPage.shows(new SingleChatPage(f));
     }
 
     static App app => (App)Microsoft.Maui.Controls.Application.Current!;

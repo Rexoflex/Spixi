@@ -5,7 +5,7 @@ using System;
 using System.Collections.Generic;
 using IXICore.Streaming;
 
-namespace Microsoft.Maui.Controls { public class Application { public static Application? Current; } }
+namespace Microsoft.Maui.Controls { public class Application { public static Application? Current; } public class Page { } }
 
 namespace Spixi
 {
@@ -60,21 +60,29 @@ namespace SPIXI
         public static bool isImageName(string n) => n.EndsWith(".jpg");
     }
 
-    public class PageBase
+    /** SpixiContentPage.cs for the REAL SpixiContentPage.Life.cs: the stack of the open overlays, and closeOverlay without its views. */
+    public partial class SpixiContentPage : Microsoft.Maui.Controls.Page
     {
-        protected volatile bool isDisposed; public volatile bool leftCovered;
-        protected virtual void onTornDown() { }
+        private sealed class PreloadOp { public SpixiContentPage target = null!; public bool closing; public int column = -1; }
+        private static readonly object preloadLock = new object();
+        private static readonly List<PreloadOp> overlayStack = new List<PreloadOp>();
+        private static SpixiContentPage? overlayHost = null;
+        protected volatile bool isDisposed;
         public void Dispose() { isDisposed = true; onTornDown(); }
+        /** Nothing is open, and no page left a moment ago. */
+        public static void none() { overlayStack.Clear(); Utils.pushed = null; pinnedWide = true; lastLeft = 0; }
+        public static SpixiContentPage shows(SpixiContentPage page, int column = -1) { overlayStack.Add(new PreloadOp { target = page, column = column }); return page; }
+        /** closeOverlay; `later` = the page over it left more than a blink ago. */
+        public static void close(SpixiContentPage page, bool later = false)
+        {
+            if (later) lastLeft -= 1000;
+            PreloadOp op = overlayStack.FindLast(o => o.target == page)!;
+            lock (preloadLock) if (!leaveStack(op) || leaveStack(op)) throw new InvalidOperationException("one close, one time");
+            page.Dispose();
+        }
     }
 
-    /** SpixiContentPage.isCovered (SpixiContentPage.Life.cs): the real rule over a model of the lists of MAUI. */
-    public static class SpixiContentPage
-    {
-        public static bool pushed, wide = true; public static List<(bool closing, int column)> above = new List<(bool, int)>();
-        public static bool isCovered(PageBase page) => SeenGate.covered(pushed, wide, above);
-    }
-
-    public partial class SingleChatPage : PageBase
+    public partial class SingleChatPage : SpixiContentPage
     {
         public Friend friend; public List<string> receipts = new List<string>(), told = new List<string>();
         public SingleChatPage(Friend f) { friend = f; }

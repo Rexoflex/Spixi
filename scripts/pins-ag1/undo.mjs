@@ -15,7 +15,7 @@ const SEEN = [
   ['if (wasSeen && !SeenNowFlags.On) updateMessagesReadStatus();', 'if (wasSeen) updateMessagesReadStatus();'],
   [/ {8}\/\*\* Is a message of this channel seen now: the chat's page shows its thread[^\n]*\n[^\n]*\n/, "        /** Is a message of this channel seen now: the chat's page is up and shows its thread. Whether the app is in front is the caller's question. */\n"],
   ['Utils.getChatPage(friend)?.seesNow(channel) == true;', 'Utils.getChatPage(friend)?.shows(channel) == true;'],
-  ['pinnedWide = wide; ', ''], ['if (!leaveStack(op))', 'if (!overlayStack.Remove(op))'], [/ leftCovered = !isDisposed;(?: {3}\/\/ still on the stack[^\n]*)?/, ''], ['FileMatch.opened(fm, path); ', ''], [/ {20}FileMatch\.opened\(fm, fm\.filePath\);\n/, ''], ['if (item.message != null) FileMatch.opened(item.message, item.path); ', ''],
+  ['pinnedWide = wide; ', ''], ['try { op.target.leftCovered = true; op.target.Dispose(); } catch { }', 'try { op.target.Dispose(); } catch { }'], ['if (!leaveStack(op))', 'if (!overlayStack.Remove(op))'], [/ leftCovered = !isDisposed;(?: {3}\/\/ still on the stack[^\n]*)?/, ''], ['FileMatch.opened(fm, path); ', ''], [/ {20}FileMatch\.opened\(fm, fm\.filePath\);\n/, ''], ['if (item.message != null) FileMatch.opened(item.message, item.path); ', ''],
   ['            if (incoming) SFileOwners.wrote(Path.GetFileName(transfer.filePath), Crypto.hashToString(fm.id), true);\n', ''], [/ {16}SFileOwners\.wrote\(Path\.GetFileName\(final_file_path\), "", true\);[^\n]*\n/, ''],
 ];
 const THREADS = [

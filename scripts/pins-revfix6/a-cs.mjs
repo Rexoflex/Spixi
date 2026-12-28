@@ -31,7 +31,7 @@ export default async function (h) {
     held: ['bool gone = away(); if (seenGate.isSeen && !gone) return false;', '}, gone); }', 'seenGate.hold("enter", enteredChat, away())', 'seenGate.hold("notes", clearSeenNotes, away())'].every((s) => count(SE, s) === 1) && count(SE, 'seenGate.hold(') === 3 && where('seenGate.hold(').replace(/SingleChatPage\.Seen\.cs,?/g, '') === '',
     notes: where('notesWhenSeen();') === 'SingleChatPage.Threads.cs,SingleChatPage.xaml.cs',
     again: SE.includes('bool again = seenGate.isSeen; if (again && !SeenNowFlags.On) return;') && SE.includes('bool more = looks && again && (missed || (friend.metaData.unreadMessageCount > 0 && SThreads.unreadOf(friend, selectedChannel) > 0)); if (looks) missed = false; List<Action> steps = seenGate.open(looks); if (more) steps.InsertRange(0, new Action[] { enteredChat, clearSeenNotes });') && /public override void updateScreen\(\) \{ base\.updateScreen\(\); seenCheck\(\);/.test(CH),
-    closing: SE.includes('bool covered = SeenNowFlags.On && (closing ? leftCovered : SpixiContentPage.isCovered(this));') && where('leftCovered = ') === 'SingleChatPage.Seen.cs,SingleChatPage.xaml.cs,SpixiContentPage.Life.cs,SpixiContentPage.Life.cs' && CH.includes('base.OnDisappearing(); leftCovered = !isDisposed;'),
+    closing: SE.includes('bool covered = SeenNowFlags.On && (closing ? leftCovered : SpixiContentPage.isCovered(this));') && where('leftCovered = ') === 'SingleChatPage.Seen.cs,SingleChatPage.xaml.cs,SpixiContentPage.Life.cs,SpixiContentPage.Life.cs,SpixiContentPage.cs' && CP.includes('foreach (PreloadOp op in stale) { try { op.target.leftCovered = true; op.target.Dispose(); } catch { }') && CH.includes('base.OnDisappearing(); leftCovered = !isDisposed;'),
   });
 
   row('s2', 'a page that lies over the chat, and chat info beside it', {
@@ -76,7 +76,7 @@ export default async function (h) {
   const line = /#if SPIXI_DEV_COEXIST\n[^\n]*\[START\] page files[^\n]*\n#endif\n/;
   row('p1', 'after a start on Windows the page files are ours, byte for byte', {
     each: copy.includes('htmlRead.Start(); bool same = PageFiles.same(file, destFile); htmlRead.Stop(); if (same) { htmlUnchanged++; continue; } try { PageFiles.put(file, destFile); htmlCopied++; } catch (Exception ex) { htmlFailed = ex; } }'),
-    put: rd('Spixi/Utils/PageFiles.cs').includes('File.Delete(fresh); File.Copy(ours, fresh); FileInfo old = new FileInfo(there); if (old.LinkTarget != null) old.Delete(); else if (old.Exists) old.Attributes = FileAttributes.Normal; File.Move(fresh, there, true);'),
+    put: rd('Spixi/Utils/PageFiles.cs').includes('File.Delete(fresh); File.Copy(ours, fresh); File.SetAttributes(fresh, FileAttributes.Normal); FileInfo old = new FileInfo(there); if (old.LinkTarget != null) old.Delete(); else if (old.Exists) old.Attributes = FileAttributes.Normal; File.Move(fresh, there, true);'),
     folder: cut(APP, 'foreach (string subdir in Directory.GetDirectories(sourceDirectory))', 'htmlFailed = ex; }').includes('try { copyContents(subdir, destSubdir); } catch (Exception ex) {'),
     noStat: !/LastWriteTime/.test(copy) && !/LastWriteTime/.test(rd('Spixi/Utils/PageFiles.cs')),
     said: APP.includes('htmlTime.Start(); copyContents(sourceDirectory, targetDirectory); htmlTime.Stop(); if (htmlFailed != null) throw htmlFailed; } catch (Exception ex) { recordStartupDiagnostic('),

@@ -40,6 +40,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 
 namespace SPIXI
 {
@@ -82,9 +83,19 @@ namespace SPIXI
                 wallet.swap = true;
                 // the side file of a password change that was cut off belongs to the OLD account: it goes aside with it (no src: a backup never brings one)
                 items.Insert(items.Count - 1, new Item { dst = WalletPassChange.sideFile(Path.Combine(userFolder, walletFileName)) });
+                // and so do Core's own copies of its wallet file (none is ever taken out of `tmpDir`; undoInterrupted has them there, in the stash)
+                foreach (string? name in walletCopies(userFolder, walletFileName).Concat(walletCopies(tmpDir, walletFileName)).Select(Path.GetFileName).Distinct(StringComparer.OrdinalIgnoreCase))
+                {
+                    items.Insert(items.Count - 1, new Item { dst = Path.Combine(userFolder, name!) });
+                }
             }
             return items;
         }
+
+        /** The whole copies that Core's `WalletStorage.backup` makes beside a wallet file: `<wallet file>.<first letters of the address>.bak`. Files of
+         *  this one folder only. Throws when the folder cannot be read. */
+        public static string[] walletCopies(string folder, string walletFileName)
+            => Directory.Exists(folder) ? Directory.GetFiles(folder, walletFileName + ".*.bak") : Array.Empty<string>();
 
         static bool present(string path) => File.Exists(path) || Directory.Exists(path);
 

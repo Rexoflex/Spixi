@@ -2,7 +2,8 @@
 
 ## 0 · State
 - `work/agt` = `work/train10` @ `13b9352f` + one `--no-ff` merge of `work/pages1` @ `4063b85d` (#2931), then this batch (#2932–#2938). Nothing is merged into `redesign/frontend`; nothing ran on a device.
-- Numbers: @@NUMBERS@@
+- Numbers: `smoke test CLEAN — 8706 pass` (8656 + 32 + 18; alone, `--max-old-space-size=3072`) · CSH `pass=1513 fail=0` (1482 + 31) · app C# code lines 68,195 (67,530 + 665) · switches 73 · the `--check` gates, gate-diff, the bridge contract and size-check pass · breaks 74 of 74 red for exactly
+  their reason · `thread-run.mjs`: every line as it must be; on the join 20 are wrong, one or more for each condition that it covers.
 - The full run on the join alone: 8353 rows, then a page did not load in time while other work ran beside it, and the run ended; the 50 modules that were left ran alone on the join: 334 rows, no red one. One row of the first part was red for the same
   reason (`pins-fixb1/f-scrollbar`, item 6: the page had not loaded); alone it was green two times.
 - ⚠ C# UNCOMPILED: `SThreads.cs`, `SLastMessage.cs`, `ThreadRules.cs`, `LastMessageRule.cs`, `SingleChatPage.Threads.cs`, `HomePage.Threads.cs` (new) · `SingleChatPage.xaml.cs`, `SingleChatPage.Seen.cs`, `HomePage.xaml.cs`, `ContactDetails.xaml.cs`,
@@ -25,8 +26,10 @@
 - `scripts/pins-agt/thread-run.mjs` runs the app's text of a message with the real Ixian-Core; without a package server give it `--libs`.
 
 ## 3 · Review
-Four rounds, six fresh read-only readers: 3 MAJOR, 1, 0, 0: CLEAN. The table with each point: `docs/review-brief-agt.md` § 3. The app code is the one that the last reader read (`a8a2aaf2`); after it only a test, the break runner and records changed.
-The tests that found most: the run with the real Ixian-Core (16 faults of the base by name) and the page pins (the texts of the new component were not read by the extractor, so 13 languages would have had English).
+Four rounds, six fresh read-only readers: 3 MAJOR, 1, 0, 0: CLEAN. The table with each point: `docs/review-brief-agt.md` § 3. The app code is the one that the last reader read (`a8a2aaf2`); after it only tests, pins, the break runner and records changed. Of the older pins, sixteen rows inside `smoke-test.mjs` and two modules of the Developer page were re-based after the review (brief § 3): no reader saw these; each rule is the same, and the full run is clean.
+The tests that found most: the run with the real Ixian-Core (20 faults of the base by name) and the page pins (the texts of the new component were not read by the extractor, so 13 languages would have had English).
+
+- The smoke needs the memory of the computer for itself: a second run beside it ended it one time, and a page that was slow at the end ended it two times. `pins-photo1b/a-kit.mjs` waits for the page's dispatcher now, not for a time (L379).
 
 ## 4 · Owed
 - The compile for four targets, then the walk `docs/walk-agt.md` (15 cards, about 92 minutes), after the walk of `train10`. Two Apple cards later.

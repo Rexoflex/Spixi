@@ -1033,7 +1033,7 @@ The mini app bridge listens to the main page only: one pure rule, asked by the A
   > - Smoke with train 9: 8636, one timing red (#3221) · CSH 1459 · app C# code lines 67,355 · switches 71.
   > - Last (`docs/handoff-2026-12-…`): `27-train9` · `27-train8` · `23-toolsgate` (cards owed).
 - **2026-12-28 · Every message of a 1:1 chat has a place; threads in an agent chat; the join of `pages1`** (MC `agt`; `work/agt` on `work/train10` @ `13b9352f` + `work/pages1` @ `4063b85d`; #2931–#2938, L447–L448, P162). One function says what is seen, one which thread a page opens on, one which message is the last one of a chat. The title of the chat names the thread, a panel lists all of them. Two switches: `flagEveryThread`, `flagAgentThreads`.
-  - Baselines on the branch: @@SMOKE2@@ · CSH `pass=1513 fail=0` (1482 + 31) · app C# code lines 68,195 (67,530 + 665; the budget of the contract: +700) · switches 73.
+  - Baselines on the branch: `smoke test CLEAN — 8706 pass` (8688 + 18) · CSH `pass=1513 fail=0` (1482 + 31) · app C# code lines 68,195 (67,530 + 665; the budget of the contract: +700) · switches 73.
   - ⚠ C# UNCOMPILED: 25 files, named in `docs/handoff-2026-12-28-agt.md` § 0.
   - NEXT SESSION: the receiver of agent data ("working", Stop): the handoff § 2. Owed: the walk `docs/walk-agt.md`.
   - The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word:

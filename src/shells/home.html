@@ -4257,6 +4257,8 @@
     // patches the existing row (no duplicate) + schedules a coalesced render so
     // the new excerpt/timestamp/unread surface immediately.
     addChat(wallet, from, timestamp, avatar, online, excerpt_msg, type, unread, kind, mention, excerptKind, excerptSender, reactionDot, typingEdge, agent, threads) {
+      const amOwner = kind === 'owner';          // a private group that I own: a group in everything but what Leave does
+      if (amOwner) kind = 'group';
       // Q5: remember group/bot addresses (CH1 kind, 9th arg) for the contacts-
       // directory filter — BEFORE the tombstone gate, so a session-deleted group
       // chat still filters out of the directory takeover.
@@ -4322,6 +4324,7 @@
         // count as groups for the Groups chip (Damir, CH1 review) → chat.type 'group'
         // (chatMatchesFilter keys on it, chats-shell.js:45); 'True' = pre-amend bool safety.
         type: (kind === 'group' || kind === 'bot' || kind === 'True') ? 'group' : '1to1',
+        amOwner,
         // CH5: unread @-mention flag (10th arg) → mention indicator + Unread-filter
         // bump (chatMatchesFilter/chatsUnreadTotal read chat.mention). Always set —
         // a re-flush after read must CLEAR a stale mention.

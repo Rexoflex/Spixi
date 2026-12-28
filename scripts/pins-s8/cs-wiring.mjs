@@ -10,7 +10,7 @@
  *   Android SPushService: drop `PushFetchProbe.begin();`                                              → P1 callers
  *   avatar case: the GroupAvatarRule test moved AFTER FriendList.setAvatar                           → G1 owner-only avatar
  *   writeAddedToGroupLine: fire_local_notification `false, false)` → `true, false)`                  → G2 added line
- *   ContactDetails.onGroupPhoto: drop the `!amGroupOwner()` return                                    → G3 group photo
+ *   ContactDetails.onGroupPhoto: drop the `!SContacts.amOwner(friend)` return                                    → G3 group photo
  *   onContextAction react: drop `|| !ReactionSet.isHexId(msg_id_hex)`                                 → R1 react verb
  *   like case: sendReaction(…, `wire`, …) → `"like:"`                                                 → R1 react verb
  *   updateReactions: drop the showsReactionKey `continue`                                             → R2 push format
@@ -132,7 +132,7 @@ export default async function (h) {
     const verb = /else if \(current_url\.Equals\("ixian:groupPhoto", StringComparison\.Ordinal\)\)\s*\{\s*onGroupPhoto\(\);\s*\}/.test(CD);
     const on = bodyOf(CD, 'private void onGroupPhoto()');
     const ch = bodyOf(CD, 'changeGroupPhotoAsync()');
-    ok(verb && /if \(!amGroupOwner\(\)\)\s*\{\s*Logging\.warn\("[^"]*"\);\s*return;\s*\}/.test(on)
+    ok(verb && /if \(!SContacts\.amOwner\(friend\)\)\s*\{\s*Logging\.warn\("[^"]*"\);\s*return;\s*\}/.test(on)
       && /await SFilePicker\.PickImageAsync\(\)/.test(ch) && /SFilePicker\.ResizeImage\(ms\.ToArray\(\), 960, 960, 80\)/.test(ch)
       && /if \(full\.Length >= 500000\)/.test(ch) && /FriendList\.setAvatar\(groupAddress, full, small, null\);/.test(ch)
       && /StreamProcessor\.sendAvatar\(pf, groupAddress\);/.test(ch)

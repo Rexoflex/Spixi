@@ -1072,3 +1072,10 @@ The mini app bridge listens to the main page only: one pure rule, asked by the A
   > - `work/agt` = train 10 + `pages1` + threads of a 1:1 chat (#2931–#2938, P162). Walks owed: `docs/walk-train10.md`, then `docs/walk-agt.md`.
   > - Smoke: 8706 · CSH 1513 · app C# code lines 68,195 · switches 73.
   > - Last (`docs/handoff-2026-12-…`): `28-agt` · `27-train10` · `23-toolsgate` (cards owed).
+- **2026-12-28 · revfix8** (MC `revfix8`; `work/revfix8` on `work/train11` @ `94388f93`; #3311–#3314, L475, P183). Every text that the reviews found false says what is true, in 14 languages; the owner of a group reads that a leave removes it for all members; a bot room says "Public room"; two dead things are gone.
+  - Baselines on the branch: smoke 8727 rows (8713 + 14) in one run on the last tree, 8726 green, 1 red: the timing row 1147 (5) of `pins-s4/chat`, red and green by turns alone, on the untouched base too · CSH `pass=1521 fail=0` · app C# code lines 68,294 (−9) · switches 74.
+  - ⚠ C# UNCOMPILED: the files in `docs/handoff-2026-12-28-revfix8.md` § 0.
+  - NEXT SESSION: by Mission Control. Owed: the compile, the 4 cards of `docs/walk-revfix8.md` in the next joined walk, P183 read by the backend engineer.
+  - The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word:
+  > - Smoke: 8713 (one timing red) · CSH 1521 · app C# code lines 68,303 · switches 74.
+  > - Last (`docs/handoff-2026-12-…`): `28-train11` · `28-agt` · `23-toolsgate` (cards owed).

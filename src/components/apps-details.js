@@ -327,7 +327,7 @@ export function createAppDetails({ app = {}, strings = getStrings(), host, onIns
   trust.className = 'c-app-details__trust';
   trust.append(icon('shield-lock', { size: 16 }));
   const tt = document.createElement('span');
-  tt.textContent = strings.runsSecurely || 'Runs securely inside Spixi. Nothing leaves your device without your permission.';
+  tt.textContent = strings.runsSecurely || 'Runs inside Spixi. It can send data to other people and services. It cannot pay without your OK.';
   trust.append(tt);
   el.append(trust);
 

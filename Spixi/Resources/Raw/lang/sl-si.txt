@@ -228,9 +228,12 @@ contact-details-delete-contact-modal-title = Odstranim iz stikov
 contact-details-delete-contact-modal-subtitle = S tem boste stik odstranili s svojega seznama. Sporočil ne boste več mogli pošiljati ali prejemati, razen če stik znova dodate.
 contact-details-delete-contact-modal-confirm = Da, odstranim stik
 safety-confirm-removecontact-title = Odstrani {0}?
-safety-confirm-removecontact-leave = Zapustili boste tudi skupine, v katerih ste skupaj s tem stikom ({0}).
+safety-confirm-removecontact-leave = Zapustili boste tudi skupine, v katerih ste skupaj s tem stikom ({0}). Skupina, katere lastnik ste, se odstrani za vse njene člane.
 safety-confirm-leave-title = Zapusti {0}?
-safety-confirm-leave-text = Ne boste več prejemali sporočil iz te skupine.
+safety-confirm-leave-text = Ne boste več prejemali sporočil iz te skupine. Vaša kopija klepeta se odstrani s te naprave.
+safety-confirm-leave-owner-text = Vi ste lastnik te skupine. Če jo zapustite, se skupina in njena sporočila odstranijo z vaše naprave in z naprav vseh članov.
+group-limit-title = Preveč članov
+group-limit-text = Skupina ima lahko poleg vas največ 10 članov.
 contact-details-cannotremovecontact-title = Stika ni mogoče odstraniti
 contact-details-cannotremovecontact-text = Tega stika ni mogoče odstraniti, ker je udeleženec skupine.
 
@@ -388,8 +391,8 @@ intro-new-walletexists-title = Račun že obstaja
 intro-new-walletexists-text = Na tej napravi račun že obstaja, zato tukaj ni mogoče ustvariti novega. Znova zaženite Spixi, da nadaljujete z obstoječim računom.
 intro-restore-walletexists-title = Račun je že na tej napravi
 intro-restore-walletexists-text = Na tej napravi račun že obstaja. Če ga želite uporabiti, znova zaženite Spixi. Če želite obnoviti drug račun: znova zaženite Spixi, odprite Račun › Izbriši podatke… › Trajno izbriši račun in nato znova odprite Obnovi račun.
-intro-restore-replace-title = Želite zamenjati stike na tej napravi?
-intro-restore-replace-text = Na tej napravi so še stiki računa, katerega datoteka denarnice manjka. Obnovitev jih zamenja s stiki iz varnostne kopije. Kopija trenutnih stikov ostane shranjena v mapi s podatki aplikacije Spixi.
+intro-restore-replace-title = Želite obnoviti na tej napravi?
+intro-restore-replace-text = Na tej napravi so še stiki računa, katerega datoteka denarnice manjka. Varnostna kopija računa jih zamenja s svojimi stiki, kopija trenutnih pa ostane shranjena v mapi s podatki aplikacije Spixi. Sama datoteka denarnice jih ne spremeni.
 intro-restore-replace-confirm = Obnovi
 intro-restore-stashbusy-text = To je varnostna kopija računa Spixi, vendar je ni bilo mogoče obnoviti: kopije prejšnjih stikov na tej napravi ni bilo mogoče umakniti. Nič ni bilo spremenjeno. Znova zaženite Spixi in poskusite ponovno.
 intro-oldaccount-title = Na tej napravi že obstaja račun
@@ -680,7 +683,7 @@ onboarding-finish = Zaključi
 ; Empty State
 empty-state-title = Dobrodošli v Spixi
 empty-state-detail-1 = Varna in zasebna aplikacija za klepet z integrirano denarnico.
-empty-state-detail-2 = Vsa sporočila so šifrirana in prenašana izključno med vašo napravo in napravo vašega stika. Vaša zasebnost je popolnoma zaščitena.
+empty-state-detail-2 = Klepeti z vašimi stiki so šifrirani od konca do konca. Zgodovina klepetov je shranjena na tej napravi.
 
 ; Ixinames
 ixinames-request-title = IXI Names želi vzpostaviti povezavo

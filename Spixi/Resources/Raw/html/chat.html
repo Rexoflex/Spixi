@@ -10878,7 +10878,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     /* ★ Damir F5, 2026-08-28. Reached ONLY here: a group, my own message, a known
        roster of two or more, and not one receipt of any kind. Every other empty case
        returned above, where we have no honest answer to give. */
-    if (!parts.length) return receiptsOff ? '' : (s.noneSeenYet || 'Nobody has seen this yet');
+    if (!parts.length) return receiptsOff ? '' : (s.noneSeenYet || 'No read receipts yet');
     return parts.join(' · ');
   }
 
@@ -11450,7 +11450,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       strings: s,
       onCopy: (n, okCopy) => {
         if (!okCopy) {
-          showToast({ text: s.copyFailed || 'Couldn’t copy. Select the address text instead', tone: 'error', host: overlayHost, strings: s });
+          showToast({ text: n === 1 ? (s.copyMessageFailed || 'Couldn’t copy this message.') : (s.copyMessagesFailed || 'Couldn’t copy the messages.'), tone: 'error', host: overlayHost, strings: s });
           return;
         }
         showToast({
@@ -12531,8 +12531,16 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
    * conversation as end-to-end encrypted + P2P. Copy is i18n-overridable via
    * window.SL; "How it works" opens the security page through the legacy verb. */
   const SECURE_LINK = 'https://www.spixi.io/help-center.html';
+  /* A bot room is public: Core sends its messages with no encryption, so neither sentence of the secure notice is true there.
+     Before setChatMode has answered, the caps say it: C# declares `edit` in every chat but a bot room. */
+  function publicRoom() { return modeKnown() ? mode.isBot : bridge.cap('reply') && !bridge.cap('edit'); }
   function createSecureNotice() {
     const s = window.SL || {};
+    if (publicRoom()) return createSystemNotice({
+      glyph: 'users',
+      title: s.publicRoomTitle || 'Public room',
+      text: s.publicRoomText || 'This is a public room. Messages here are not end-to-end encrypted. The people who run it can read them.',
+    });
     return createSystemNotice({
       title: s.secureNoticeTitle || 'Encrypted. Peer-to-peer. Yours alone.',
       /* ★★ §0 LAUNCH BLOCKER — RULED BY DAMIR, AWAKE, 2026-08-30 00:20.
@@ -12568,7 +12576,10 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   function blindGroupNoticeOn() {
     return modeKnown() && mode.isMulti && (mode.type === 1 || mode.type === 2) && mode.hidesAddresses;
   }
-  let blindNoticeShown = false;
+  /* what the start of the log says about the ROOM: 'public' (in the place of the secure notice) | 'blind' (under it) | '' (the secure
+     notice alone, or older rows that wait above) */
+  function noticeKind() { return showOlder ? '' : publicRoom() ? 'public' : blindGroupNoticeOn() ? 'blind' : ''; }
+  let noticeShown = '';
   function createBlindGroupNotice() {
     const s = window.SL || {};
     const title = s.blindGroup || 'Blind group';
@@ -12693,9 +12704,9 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
        appears only once history is exhausted, which is also the demo contract
        (src/demo/chat.html:436-450) and #91's original intent. */
     if (!showOlder) frag.append(createSecureNotice());
-    blindNoticeShown = !showOlder && blindGroupNoticeOn();
-    if (blindNoticeShown) {
-      /* ★ #46 S19 M2: the pair centres as ONE group — the secure notice (appended just above: blindNoticeShown implies
+    noticeShown = noticeKind();
+    if (noticeShown === 'blind') {
+      /* ★ #46 S19 M2: the pair centres as ONE group — the secure notice (appended just above: 'blind' implies
          !showOlder) is marked followed, so its auto margin below goes (chat.html #messages > .c-sysnotice[data-followed]) */
       const secure = frag.lastElementChild;
       if (secure && secure.classList.contains('c-sysnotice')) secure.setAttribute('data-followed', '');
@@ -12971,8 +12982,8 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     rows.clear();
     if (showOlder) frag.append(buildOlderPill());
     if (!showOlder) frag.append(createSecureNotice());
-    blindNoticeShown = !showOlder && blindGroupNoticeOn();
-    if (blindNoticeShown) {
+    noticeShown = noticeKind();
+    if (noticeShown === 'blind') {
       const secure = frag.lastElementChild;
       if (secure && secure.classList.contains('c-sysnotice')) secure.setAttribute('data-followed', '');
       frag.append(createBlindGroupNotice());
@@ -13913,7 +13924,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
          bridge.exposeAll. Do not add a syncAttachAffordance() call here. */
       mode.answeredFor = identity.address;
       if (chatSelect) chatSelect.refresh();   // ★ Session AE (round-3 MINOR-7, placed by round 4): the bar's Delete reads canDeleteRec through `deletable`, and canDeleteRec reads modeKnown() — so the re-evaluation must come AFTER the answer is recorded, or the first room answer leaves Delete refused until the next render
-      if ((!showOlder && blindGroupNoticeOn()) !== blindNoticeShown) renderLog();   // ★ S19 F11
+      if (noticeKind() !== noticeShown) renderLog();   // ★ S19 F11
       // channel UI is bot-gated (channel-as-title) — re-evaluate on any mode change
       renderTopbar();
       dbg('setChatMode', { type: t, cost, showCost, admin: mode.admin, notificationsString });

@@ -45,7 +45,7 @@ function slideCopy(id, strings) {
     case 'reply': return [strings.whatsNewReplyTitle || 'React, reply and edit', strings.whatsNewReplyBody || 'Swipe a message to reply, react with one tap, or fix a typo after you send. Works best with contacts on the new Spixi.'];
     case 'voice': return [strings.whatsNewVoiceTitle || 'Voice messages', strings.whatsNewVoiceBody || 'Record a message instead of typing it. Contacts on an older Spixi get it as an audio file.'];
     case 'photos': return [strings.whatsNewPhotosTitle || 'Photos and albums', strings.whatsNewPhotosBody || 'Send up to 10 photos at once and open them full screen. Spixi removes the location from the photos you send.'];
-    case 'privacy': return [strings.whatsNewPrivacyTitle || 'Your privacy, your switches', strings.whatsNewPrivacyBody || 'Hide read receipts, typing and your online status. You find all three in Settings › Privacy.'];
+    case 'privacy': return [strings.whatsNewPrivacyTitle || 'Your privacy, your switches', strings.whatsNewPrivacyBody || 'Hide read receipts, typing and your online status. You find all three in Account › Privacy.'];
     case 'apps': return [strings.whatsNewAppsTitle || 'Mini apps, together', strings.whatsNewAppsBody || 'Invite a contact to a game or a tool. They join with one tap, right in the chat.'];
     default: return ['', ''];
   }

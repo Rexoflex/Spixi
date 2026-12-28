@@ -295,7 +295,7 @@ namespace SPIXI
 #endif
         /** The dialog texts per verb: SafetyRules.confirmTexts (pure, executed in csh over a hostile-name corpus) with the
          *  app's localisation lookup. */
-        public static (string title, string text, string ok) textsFor(SafetyRules.ConfirmVerb verb, string? name, string? fallback, int alsoLeaveGroups = 0) =>
-            SafetyRules.confirmTexts(verb, name, fallback, SpixiLocalization._SL, alsoLeaveGroups);
+        public static (string title, string text, string ok) textsFor(SafetyRules.ConfirmVerb verb, string? name, string? fallback, int alsoLeaveGroups = 0, bool owner = false) =>
+            SafetyRules.confirmTexts(verb, name, fallback, SpixiLocalization._SL, alsoLeaveGroups, owner);
     }
 }

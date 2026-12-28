@@ -21,22 +21,22 @@ const SHELL = HTML + '/spixi.bundle.js', DEMO = 'src/demo/spixi.iife.js';
 const PINS = ['pins-fixb8/a-words'];
 const P = (id, file, why, find, replace, red, rebuild = false) => ({ id, kind: 'pins', pins: PINS, file, rebuild, why, find, replace, red });
 const NO_SWITCH = 'have no switch for push in this version', LATER = 'have no switch for push today';
-const SETTINGS = "in your phone\\'s settings. The desktop app", OLD_HELD = 'You can turn this off in Settings → Notifications. The desktop app';
+const NO_DOC = 'function legalDocText(doc) {', HELD_BACK = "const PRIVACY_HELD_SUMMARY = 'No phone number.';\n" + NO_DOC;
 
 const BREAKS = [
   P('s1', POLICY, 'the head line keeps the old date', 'Last updated: 15 December 2026', 'Last updated: 22 September 2026', { w1: ['head'] }),
   P('s2', POLICY, 'a word of the § 4.4 paragraph changed', NO_SWITCH, LATER, { w1: ['para'] }),
   P('s3', POLICY, 'the § 11 cell lost "\'s processes"', "until OneSignal's processes delete it |", 'until OneSignal deletes it |', { w1: ['cell'] }),
-  P('s4', LAUNCH, 'another sentence of the held summary changed', 'No phone number or email is required. Your messages', 'No phone number is required. Your messages', { w1: ['held'] }),
-  P('s5', LAUNCH, 'the old sentence is back in the held summary (source only)', "To stop push notifications, turn off notifications for Spixi " + SETTINGS, OLD_HELD, { w1: ['held'], w4: ['launch'] }),
+  P('s4', LAUNCH, 'a held summary is back in the source', NO_DOC, HELD_BACK, { w1: ['held'] }),
+  P('s5', LAUNCH, 'an old sentence is back in launch-shell.js (source only)', NO_DOC, '/* You can turn this off in Settings → Notifications */\n' + NO_DOC, { w4: ['launch'] }),
   P('b1', BAKED, 'the baked head line is stale', 'Last updated: 15 December 2026', 'Last updated: 22 September 2026', { w2: ['head'] }),
   P('b2', BAKED, 'the baked paragraph is stale', NO_SWITCH, LATER, { w2: ['para'] }),
   P('b3', BAKED, 'the baked § 11 cell is stale', 'is active, and then until OneSignal', 'is active and then until OneSignal', { w2: ['cell'] }),
   P('b4', BAKED, 'the policy is held (no text)', 'privacy: { text: "', 'privacy: { text: null, was: "', { w2: ['cell', 'head', 'para'] }),
   P('c1', SHELL, 'the packaged bundle has another paragraph', NO_SWITCH, LATER, { w3: ['shellPara'] }),
-  P('c2', SHELL, 'the packaged bundle has the old held sentence', "To stop push notifications, turn off notifications for Spixi " + SETTINGS, OLD_HELD, { w3: ['shellHeld'], w4: ['shell'] }),
+  P('c2', SHELL, 'a held summary is back in the packaged bundle', NO_DOC, HELD_BACK, { w3: ['shellHeld'] }),
   P('c3', DEMO, 'the demo bundle has another paragraph', NO_SWITCH, LATER, { w3: ['demoPara'] }),
-  P('c4', DEMO, 'the demo bundle has the old held sentence', "To stop push notifications, turn off notifications for Spixi " + SETTINGS, OLD_HELD, { w3: ['demoHeld'], w4: ['demo'] }),
+  P('c4', DEMO, 'a held summary is back in the demo bundle', NO_DOC, HELD_BACK, { w3: ['demoHeld'] }),
   P('c5', SHELL, 'the packaged bundle has the old head line', 'Last updated: 15 December 2026', 'Last updated: 22 September 2026', { w3: ['shellHead'] }),
   P('c6', SHELL, 'the packaged bundle has another § 11 cell', 'is active, and then until OneSignal', 'is active and then until OneSignal', { w3: ['shellCell'] }),
   P('c7', DEMO, 'the demo bundle has the old head line', 'Last updated: 15 December 2026', 'Last updated: 22 September 2026', { w3: ['demoHead'] }),

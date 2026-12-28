@@ -215,8 +215,9 @@ namespace SPIXI
          *  languages already), the `safety-confirm-*` keys where none did. `sl` = the localisation lookup
          *  (SpixiLocalization._SL in the app; a dictionary in csh). The name ONLY ever reaches a `{0}` ARGUMENT, through
          *  dialogName; a malformed translation (a stray brace) falls back to "<text> <name>". The OK label is never the
-         *  Cancel label (★ #46 r1 R2 MINOR-6 (c): executed in csh). */
-        public static (string title, string text, string ok) confirmTexts(ConfirmVerb verb, string? name, string? fallback, Func<string, string?> sl, int alsoLeaveGroups = 0)
+         *  Cancel label (★ #46 r1 R2 MINOR-6 (c): executed in csh). `owner` = the user owns the private group: his leave
+         *  removes it for every member, and the text says so. */
+        public static (string title, string text, string ok) confirmTexts(ConfirmVerb verb, string? name, string? fallback, Func<string, string?> sl, int alsoLeaveGroups = 0, bool owner = false)
         {
             string n = dialogName(name, fallback);
             string L(string k) => sl(k) ?? "";
@@ -244,7 +245,7 @@ namespace SPIXI
                 case ConfirmVerb.RemoveHistory:
                     return (L("contact-details-delete-history-modal-title"), L("contact-details-delete-history-modal-subtitle"), L("contact-details-delete-history-modal-confirm"));
                 case ConfirmVerb.Leave:
-                    return (F("safety-confirm-leave-title"), L("safety-confirm-leave-text"), L("chat-bot-leave"));
+                    return (F("safety-confirm-leave-title"), L(owner ? "safety-confirm-leave-owner-text" : "safety-confirm-leave-text"), L("chat-bot-leave"));
                 case ConfirmVerb.Kick:
                     return (F("chat-modal-kick-title"), F("chat-modal-kick-body"), L("chat-modal-kick-kick-button"));
                 default:

@@ -1407,3 +1407,11 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3302 | One walk: 16 cards in five parts, about 94 minutes; what a browser has measured stands in the spare part; the Windows build is a step of the script. |
 | #3303 | The review. |
 | #3304 | The missing `using SPIXI.Meta;` in `UIHelpers.cs`, and a row of the smoke that sees a type of that namespace out of sight. |
+
+### Texts that were not true (`revfix8`, 2026-12-28, #3311–#3314, L475, packet P183) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3311 | A text says only what holds in each case in which the code shows it; the table old / new is in the walk sheet. |
+| #3312 | The owner of a group reads that a leave removes it for all: `SContacts.amOwner`, the kind `owner` of `addChat`; "Public room" for a bot room. |
+| #3313 | "Cancel handshake" and the rule on a password with the nickname are gone; four keys more take no native text. |
+| #3314 | The review. |

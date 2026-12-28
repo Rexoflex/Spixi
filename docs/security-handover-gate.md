@@ -3216,3 +3216,13 @@ Surface counts of the train itself: verbs **+0** · pushes **+0** · caps **+0**
 | `UIHelpers.documentsHaveOldTheme`, the push `setTheme` to Account | none | **ours, safe** |
 
 Surface counts: verbs **+0** · pushes **+2** · caps **+1** · `spixi.*` keys **+0** · prefs **+0** · log lines **+1** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.
+
+## Session revfix8 (`revfix8`, #3311–#3314) — texts that were not true, in 14 languages (packet P183)
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| `addChat`, the 9th argument: one value more, `owner` | an existing push to the home page; it says only that I own this private group | baseline: the argument is ours → **ours, safe**: my own role, no address, no roster; the contact info page shows the same (P183, pins u7, p2) |
+| `SContacts.amOwner` | reads the roster and my own address; two copies of the rule went out | **ours, safe**: a doubt is "no" |
+| A new password with the nickname and ":" in it is accepted | the existing verb of the first start, unchanged; C# cuts at the first ":" and the nickname cannot hold one | **ours, safe**: no change on the C# side; the rule in the page was ours and refused a good password (pin p5) |
+| The texts | text nodes only | **ours, safe** |
+
+Surface counts: verbs **+0** · pushes **+0** (one value more) · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.

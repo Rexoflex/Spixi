@@ -4751,7 +4751,7 @@ namespace SPIXI
         {
             try
             {
-                var t = SConfirm.textsFor(SafetyRules.ConfirmVerb.Leave, friend.nickname, friend.walletAddress.ToString());   // ★ #46 r1 (R2 N-1): no "Leave Leave Group?"
+                var t = SConfirm.textsFor(SafetyRules.ConfirmVerb.Leave, friend.nickname, friend.walletAddress.ToString(), owner: SContacts.amOwner(friend));   // ★ #46 r1 (R2 N-1): no "Leave Leave Group?"
                 if (!await SConfirm.askAsync(this, SafetyRules.ConfirmVerb.Leave, t.title, t.text, t.ok))
                 {
                     return;

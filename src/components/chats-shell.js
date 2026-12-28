@@ -288,14 +288,8 @@ function buildChatRowNode(listEl, state, c, opts, ctx) {
   }
   if (c.pinned) el.dataset.pinned = '';                // shell markers for pin/mute
   if (c.muted) el.dataset.muted = '';
-  if (c.handshaking) {                                 // #109: no open/swipe/pin — but a cancel menu so a stalled handshake is recoverable
+  if (c.handshaking) {                                 // #109: no open, swipe, pin or menu: the request is accepted already and nothing here can take that back
     el.dataset.handshaking = ''; el.setAttribute('aria-busy', 'true');
-    if (opts.rowMenu !== false) {
-      attachChatRowMenu(el, {
-        chat: c, host: opts.host, strings, handshaking: true, onLongPress: opts.onRowLongPress,
-        onAction: (action) => { if (action === 'cancelHandshake') failHandshake(listEl, state, c, opts); },
-      });
-    }
     /* ★ DT-1 A (#46 r1): on desktop a handshaking row is wrapped too — NO action (nothing to pin or mute yet), but the same
        hover unit as every row, so #1171 carries its hover across the frequent re-renders of the 3 s hold */
     if (opts.hoverActions && c.address) return wrapChatRowActions(listEl, state, c, el, el, opts, strings, caps, true);
@@ -616,16 +610,6 @@ export function completeHandshake(listEl, state, chat, opts = {}) {
   chat.handshaking = false;
   chat.excerpt = { type: 'text', text: strings.handshakeReady || '' };   // empty until a real message arrives
   chat.timestamp = Date.now();
-  renderChatsList(listEl, state, opts);
-  if (opts.onModelChange) opts.onModelChange(state);
-}
-
-/** Handshake failed / timed out / user-cancelled — remove the stranded chat so a
- *  never-completing handshake is never an un-removable trap (bridge failure signal
- *  §9, OR the row's Cancel-handshake action). No-op if it already settled/left. */
-export function failHandshake(listEl, state, chat, opts = {}) {
-  if (!chat || (state.chats || []).indexOf(chat) === -1 || !chat.handshaking) return;
-  state.chats = (state.chats || []).filter((c) => c !== chat);
   renderChatsList(listEl, state, opts);
   if (opts.onModelChange) opts.onModelChange(state);
 }

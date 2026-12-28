@@ -5,7 +5,7 @@
  *   · network ("Decentralized" · "Spixi runs on the Ixian network of independent nodes.", topology-star art) on an exe
  *     WITH the `hintHelp` cap: Learn more → shown, done, then the fixed verb `ixian:hintHelp:network` (no URL, no
  *     openLink) — and nothing else; on an exe WITHOUT the cap the same card has NO Learn more (× still = done);
- *   · quantum ("Ready for quantum computers" · "Current Spixi apps use post-quantum encryption.") and nophone
+ *   · quantum ("Post-quantum chat encryption" · "Current Spixi apps use post-quantum encryption.") and nophone
  *     ("No phone number" · "Your account is a key on your device.") have no Learn more, cap or not;
  *   · the in-app targets are unchanged by the predicate: backup keeps its Learn more (→ ixian:backup) with AND without
  *     the `hintHelp` cap.
@@ -93,7 +93,7 @@ export default async function (h) {
     n.quantum = await flow(WITH, [...OLD5, 'network'], async (S) => {
       const c = hint(S.d);
       return !!c && c.dataset.tip === 'quantum' && !c.querySelector('.c-glass-card__link')
-        && txt(c, '.c-glass-card__title') === 'Ready for quantum computers'
+        && txt(c, '.c-glass-card__title') === 'Post-quantum chat encryption'
         && txt(c, '.c-glass-card__text') === 'Current Spixi apps use post-quantum encryption.' ? true : 'quantum card';
     });
     n.nophone = await flow(WITH, [...OLD5, 'network', 'quantum'], async (S) => {
@@ -120,5 +120,5 @@ export default async function (h) {
     });
   } catch (e) { n.err = e.message; }
   ok(Object.values(n).every((x) => x === true),
-    '★ S12 A (#1267): tip 1 "Decentralized" · "Spixi runs on the Ixian network of independent nodes." — with the hintHelp cap Learn more sends done then the bare ixian:hintHelp:network (no URL); WITHOUT the cap the card has no Learn more (× = shown + done); tip 3 "Ready for quantum computers" and tip 4 "No phone number" · "Your account is a key on your device." have no link; all eight done = no card; backup keeps its in-app Learn more (ixian:backup) with and without the cap — ' + JSON.stringify(n));
+    '★ S12 A (#1267): tip 1 "Decentralized" · "Spixi runs on the Ixian network of independent nodes." — with the hintHelp cap Learn more sends done then the bare ixian:hintHelp:network (no URL); WITHOUT the cap the card has no Learn more (× = shown + done); tip 3 "Post-quantum chat encryption" and tip 4 "No phone number" · "Your account is a key on your device." have no link; all eight done = no card; backup keeps its in-app Learn more (ixian:backup) with and without the cap — ' + JSON.stringify(n));
 }

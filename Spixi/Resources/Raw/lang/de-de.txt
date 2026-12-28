@@ -228,9 +228,12 @@ contact-details-delete-contact-modal-title = Kontakt entfernen
 contact-details-delete-contact-modal-subtitle = Dieser Kontakt wird aus deiner Liste entfernt. Du kannst keine Nachrichten mehr senden oder empfangen, es sei denn, du fügst ihn erneut hinzu.
 contact-details-delete-contact-modal-confirm = Ja, Kontakt entfernen
 safety-confirm-removecontact-title = {0} entfernen?
-safety-confirm-removecontact-leave = Du verlässt auch die Gruppen, die du mit diesem Kontakt teilst ({0}).
+safety-confirm-removecontact-leave = Du verlässt auch die Gruppen, die du mit diesem Kontakt teilst ({0}). Eine Gruppe, die dir gehört, wird für alle ihre Mitglieder entfernt.
 safety-confirm-leave-title = {0} verlassen?
-safety-confirm-leave-text = Du erhältst keine Nachrichten mehr aus dieser Gruppe.
+safety-confirm-leave-text = Du erhältst keine Nachrichten mehr aus dieser Gruppe. Deine Kopie des Chats wird von diesem Gerät entfernt.
+safety-confirm-leave-owner-text = Diese Gruppe gehört dir. Wenn du sie verlässt, werden die Gruppe und ihre Nachrichten von deinem Gerät und von den Geräten aller Mitglieder entfernt.
+group-limit-title = Zu viele Mitglieder
+group-limit-text = Eine Gruppe kann außer dir bis zu 10 Mitglieder haben.
 contact-details-cannotremovecontact-title = Kontakt kann nicht entfernt werden
 contact-details-cannotremovecontact-text = Dieser Kontakt kann nicht entfernt werden, da er Teilnehmer einer Gruppe ist.
 
@@ -388,8 +391,8 @@ intro-new-walletexists-title = Konto existiert bereits
 intro-new-walletexists-text = Auf diesem Gerät existiert bereits ein Konto, daher kann hier kein neues erstellt werden. Starte Spixi neu, um das bestehende Konto zu verwenden.
 intro-restore-walletexists-title = Konto ist bereits auf diesem Gerät
 intro-restore-walletexists-text = Auf diesem Gerät existiert bereits ein Konto. Um es zu verwenden, starte Spixi neu. Um ein anderes Konto wiederherzustellen: starte Spixi neu, öffne Konto › Daten löschen… › Konto löschen und öffne dann erneut Konto wiederherstellen.
-intro-restore-replace-title = Kontakte auf diesem Gerät ersetzen?
-intro-restore-replace-text = Auf diesem Gerät sind noch Kontakte eines Kontos, dessen Wallet-Datei fehlt. Die Wiederherstellung ersetzt sie durch die Kontakte aus der Sicherung. Eine Kopie der aktuellen Kontakte wird im Spixi-Datenordner aufbewahrt.
+intro-restore-replace-title = Auf diesem Gerät wiederherstellen?
+intro-restore-replace-text = Auf diesem Gerät sind noch Kontakte eines Kontos, dessen Wallet-Datei fehlt. Eine Kontosicherung ersetzt sie durch ihre eigenen Kontakte, und eine Kopie der aktuellen Kontakte wird im Spixi-Datenordner aufbewahrt. Eine Wallet-Datei allein ändert sie nicht.
 intro-restore-replace-confirm = Wiederherstellen
 intro-restore-stashbusy-text = Dies ist eine Spixi-Kontosicherung, aber sie konnte nicht wiederhergestellt werden: Eine Kopie früherer Kontakte auf diesem Gerät konnte nicht beiseitegelegt werden. Es wurde nichts geändert. Starte Spixi neu und versuche es dann erneut.
 intro-oldaccount-title = Auf diesem Gerät ist bereits ein Konto
@@ -658,7 +661,7 @@ onboarding-bot-skip = Jetzt überspringen
 ; Empty State
 empty-state-title = Willkommen bei Spixi
 empty-state-detail-1 = Deine sichere Peer-to-Peer-Chat-App mit integrierter Wallet.
-empty-state-detail-2 = Genieße verschlüsselte Unterhaltungen, bei denen deine Nachrichten nur zwischen deinem Gerät und dem deines Kontakts gespeichert und übertragen werden. So bleibt deine Privatsphäre gewahrt.
+empty-state-detail-2 = Chats mit deinen Kontakten sind Ende-zu-Ende-verschlüsselt. Dein Chatverlauf ist auf diesem Gerät gespeichert.
 
 ; Ixinames
 ixinames-request-title = IXI Names möchte eine Verbindung herstellen

@@ -4827,9 +4827,9 @@ console.log('launch.html — launch/onboarding shell (Phase 1 #5)');
   }
   /* ★ re-based by S20 T (#1420–#1422): create is TWO steps in one view (step 1 = nickname +
      Continue, step 2 = the passwords + "Create my account"), the commit stays ONE call; the
-     inline gates keep their intent (empty nick / ':' in nick / short / mismatch / "<nick>:"
-     never reach C#) — Continue and Create are simply OFF until their step is valid, and the
-     two gates a button cannot see (':' and "<nick>:") still answer inline. No consent line on
+     inline gates keep their intent (empty nick / ':' in nick / short / mismatch never reach
+     C#) — Continue and Create are simply OFF until their step is valid, and the one gate a
+     button cannot see (':') still answers inline. No consent line on
      create / restore any more (#1421 (1)): consent is the welcome tap. */
   const create = d.querySelector('[data-launch-view="create"]');
   const nick = create.querySelector('.c-launch__input');
@@ -4856,9 +4856,9 @@ console.log('launch.html — launch/onboarding shell (Phase 1 #5)');
   ok(cbtn.disabled, 'short password blocked (ENC_MIN — ONE truth shared with encpass; ★ S20 T: the button is off)');
   typeIn(cpw, 'longenough1'); typeIn(crp, 'different1'); cbtn.click();
   ok(cbtn.disabled, 'repeat mismatch blocked');
-  typeIn(cpw, 'xxDamir:yy'); typeIn(crp, 'xxDamir:yy'); cbtn.click();
-  ok(!cerr2.hidden,
-    'password containing "<nick>:" never sent (C# Replace corruption hazard, launch-spec §1)');
+  typeIn(cpw, 'xxDamir:yy'); typeIn(crp, 'xxDamir:yy');
+  ok(cerr2.hidden && !cbtn.disabled,
+    'a password that contains "<nick>:" is a good password: C# cuts at the first ":" (#3313; the call itself: pins-revfix8/b-pages p5)');
 
   // —— functional pagehide scrub + re-mask (the #162 grammar, launch-wide) ——
   cpw.value = 'sekrit'; crp.value = 'sekrit2';
@@ -13068,10 +13068,11 @@ console.log('#370/#371 — D-19b reverse-resolve · N48 amOwner · N49/N50 · R2
 
   /* —— N48: self-only amOwner —— */
   const cdcs370 = nc(read('Spixi/Pages/Contacts/ContactDetails.xaml.cs'));
-  ok(/amOwner = ownerAddress != null && selfAddress != null && ownerAddress\.SequenceEqual\(selfAddress\);/.test(cdcs370)
+  const own370 = nc(read('Spixi/Utils/SContacts.cs'));   // revfix8: the rule has one home, SContacts.amOwner
+  ok(/bool amOwner = SContacts\.amOwner\(friend\);/.test(cdcs370) && /return ownerAddress != null && selfAddress != null && ownerAddress\.SequenceEqual\(selfAddress\);/.test(own370)
     && /"group" : "bot",\s*amOwner \? "1" : "0"\);/.test(cdcs370),
     'N48 (#370): setGroupInfo carries MY OWN owner status as an additive 7th arg, computed from the RAW owner address — the masked owner string stays empty for blind groups (no other identity leaks)');
-  ok(/bool amOwner = false;[\s\S]{0,400}?if \(friend\.type == FriendType\.Group\)[\s\S]{0,600}?amOwner = ownerAddress/.test(cdcs370),
+  ok(/public static bool amOwner\(Friend\? group\)\s*\{\s*if \(group == null \|\| group\.type != FriendType\.Group\)\s*\{\s*return false;/.test(own370),
     'N48 (#370, loop A-5): amOwner computes for GROUPS only — a BOT room\'s getOwner() degrades to "first roster entry learned" (+ the 500-cap eviction reshuffles it), which could tell a bot-room member "You are the owner"');
   ok(cd370src.includes('setGroupInfo(count, blind, admin, notifications, owner, kind, amOwner)')
     && cd370src.includes('amOwner: state.group.amOwner')
@@ -19127,13 +19128,13 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
   }
   ok(/anchorSheetToRow\(sheet, row, \{ host, align: tinted \}\)/.test(mmJsE),
     '★ Batch E (a): the message menu anchors to the pressed row, aligned with the BUBBLE (sent sits right, received left)');
-  /* ★ #587 REBASE, rewritten in place: both exits still anchor and all THREE gestures
+  /* ★ #587 REBASE, rewritten in place: the menu still anchors (one exit since revfix8: a handshaking row has no menu) and all THREE gestures
      still thread the row — they now carry the press-time rect with it, because a chats
      flush can detach the row between the gesture and the open (see #587). The property
      is unchanged; the shape grew one argument. */
-  ok((crmJsE.match(/anchorSheetToRow\(sheet, row, \{ host, address: chat && chat\.address \}\)/g) || []).length === 2
+  ok((crmJsE.match(/anchorSheetToRow\(sheet, row, \{ host, address: chat && chat\.address \}\)/g) || []).length === 1
      && (crmJsE.match(/openChatRowMenu\(\{ row, \.\.\.opts \}\)/g) || []).length === 3,
-    '★ Batch E (a) (#587 rebase): both exits anchor (handshaking + main) and all three gestures thread the row through — the anchor now also carries the ADDRESS, so a row a flush replaced can be re-resolved');
+    '★ Batch E (a) (#587 rebase): the menu anchors and all three gestures thread the row through — the anchor now also carries the ADDRESS, so a row a flush replaced can be re-resolved');
   /* ★ #1067 REBASE (Damir: "animate slightly, not instant"): the rest state is scale(0.92) + opacity 0 —
      it GROWS out of the pressed message (the origin is set by anchorSheetToRow), still no travel */
   /* ★ #1071 REBASE (Damir: "fade OUT the way it grows in"): the rest-state rule times the CLOSE with the
@@ -19587,9 +19588,9 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
       '★★ #572 ③ (the #506② stacking check): the lift targets the .c-swipe WRAPPER. `.c-swipe[data-open] .c-swipe__content` carries will-change: transform, which IS a stacking context — lifting the item inside it would be capped and die SILENTLY under the scrim');
     ok(/will-change: transform/.test(sw),
       '★ #572 ③: …and that will-change still exists, so the reason above is a live hazard and not a historical note');
-    ok((rm.match(/undoLift = liftPressedRow\(sheet, row, chat && chat\.address\)/g) || []).length === 2
-       && (rm.match(/onDismiss: \(\) => undoLift\(\)/g) || []).length === 2,
-      '★ #572 ③: BOTH menu paths lift and BOTH clear through onDismiss');
+    ok((rm.match(/undoLift = liftPressedRow\(sheet, row, chat && chat\.address\)/g) || []).length === 1
+       && (rm.match(/onDismiss: \(\) => undoLift\(\)/g) || []).length === 1,
+      '★ #572 ③: the menu lifts the row and clears it through onDismiss (one menu since #3313)');
     /* ★★ round-2 MAJOR-1: onDismiss ALONE is not enough, and the first cut shipped
        exactly that. `act()` closes the sheet and runs the action in the SAME tick, the
        action re-renders the list, and onDismiss is deferred up to 400 ms — so the undo
@@ -20687,7 +20688,7 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
       '★ V-8 THE PAIR: the twin surface still carries the same predicate. These two are the ONE rule "does this room have a knowable owner", and the whole finding is that they drifted — a pin on one alone is how they drift again');
     {
       const gAtV = cdV.indexOf('bool blindGroup = friend.type != FriendType.Group || blind;');
-      const amOwnerAtV = cdV.indexOf('if (friend.type == FriendType.Group)', gAtV > 0 ? gAtV : 0);
+      const amOwnerAtV = cdV.indexOf('bool amOwner = SContacts.amOwner(friend);', gAtV > 0 ? gAtV : 0);
       ok(gAtV > 0 && amOwnerAtV > gAtV,
         '★ V-8: and N48\'s amOwner — which was ALREADY gated correctly, three lines below, with the reason written out — is still there and still group-only. It is the evidence the author of the owner push had the right rule in hand and applied it to only one of the two');
     }
@@ -22481,7 +22482,7 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
        ★ THE LINE IS REACHED IN EXACTLY ONE PLACE — the tail, after both counts came back
        zero. The four returns above it stay silent, and that is pinned separately and harder,
        because those four are the cases where we have no honest answer to give. */
-    ok(ran && out.readNone === 'Nobody has seen this yet' && out.fileNone === 'Nobody has seen this yet',
+    ok(ran && out.readNone === 'No read receipts yet' && out.fileNone === 'No read receipts yet',
       '★★★ ROUND 6 EXECUTED — A ROOM WITH NO RECEIPTS SAYS SO. { seen: 0 } in a known group answers "' + JSON.stringify(out.readNone) + '", not the empty string. We have the roster, the message is ours, and every member reported nothing — that is an answer, not a gap. A file row with no download and no read says the same thing');
     ok(ran && out.fileDl === '2 of 3 downloaded' && out.fileBoth === '1 of 3 read · 2 of 3 downloaded'
        && out.fileOver === '3 of 3 downloaded',
@@ -22502,11 +22503,11 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
           roster1: out.silentRoster1, roster0: out.silentRoster0 }
       : {};
     const speaking = Object.keys(silent).filter((k) => silent[k] !== '');
-    ok(ran && speaking.length === 0 && out.textWithDl === 'Nobody has seen this yet',
+    ok(ran && speaking.length === 0 && out.textWithDl === 'No read receipts yet',
       '★★★ ROUND 6 EXECUTED — THE FOUR SILENT RETURNS STAY SILENT. An INCOMING message, a 1:1, a BOT room and a roster under 2 all return the EMPTY STRING even with nothing to report. They are silent because we have no honest answer, not because the answer is "nobody": each returns before the counts are read, so the sentence would be a claim about a set we never looked at. A roster of 0 gives others = -1 and is silent too. And a TEXT row carrying a stray download count DOES speak, because it is a real group row with a real roster. Cases that wrongly spoke: ' + JSON.stringify(speaking));
     ok(ran && out.bot === '',
       '★★★ ROUND 4 EXECUTED — A BOT ROOM SAYS NOTHING. It used to answer "Delivered". A bot reports no per-member receipt, so there is no honest count and no honest roster to divide by; "Delivered" was the delivered clause under another name, and the tick above the menu already says it. Got: ' + JSON.stringify(ran ? out.bot : out.err));
-    ok(ran && out.negative === 'Nobody has seen this yet' && out.garbage === 'Nobody has seen this yet',
+    ok(ran && out.negative === 'No read receipts yet' && out.garbage === 'No read receipts yet',
       '★★ ROUND 6 EXECUTED: a NEGATIVE or non-numeric count still never prints "-5 of 3 read" — the clamp floors at zero as well as capping at the roster, so both land on the no-receipts sentence rather than on a number nobody can read');
     /* ★ AND THE SENTENCE IS A KEY, NOT A LITERAL. The English text is the `||` fallback for
        a missing dictionary; a dictionary that HAS the key must win, or the row ships English
@@ -22521,7 +22522,7 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
     const ddDrift = ran ? ddKeys.filter((k) => out[k] !== outBuilt[k]) : ['<did not run>'];
     ok(ran && ddBuilt.length > 200 && ddDrift.length === 0,
       '★★★ ROUND 4 EXECUTED, DIFFERENTIAL: the BUILT chat shell and the SOURCE chat shell give the SAME answer for all fourteen inputs. The built shell is what ships; a stale or mangled artifact makes every source pin in this block a comment. Cases that differ: ' + JSON.stringify(ddDrift));
-    ok(ran && outBuilt.readNone === 'Nobody has seen this yet' && outBuilt.read2 === '2 of 3 read'
+    ok(ran && outBuilt.readNone === 'No read receipts yet' && outBuilt.read2 === '2 of 3 read'
        && outBuilt.silentBot === '' && outBuilt.silentOneToOne === ''
        && !/delivered/i.test(String(outBuilt.fileBoth || 'x')),
       '★★★ ROUND 6 EXECUTED, ON THE SHIPPED FILE: the artifact under Spixi/Resources/Raw/html reports READ and DOWNLOADED, says "nobody has seen this yet" for a group with no receipts, stays SILENT for a bot room and a 1:1, and never says the word "delivered". Got: ' + JSON.stringify([outBuilt.read2, outBuilt.readNone, outBuilt.fileBoth]));
@@ -26011,8 +26012,8 @@ console.log('Session I ①: legal docs baked at build time (#733)');
      && (lsCode.match(/openDocSheet\(/g) || []).length === (lsCode.match(/legalDocText\('(?:terms|privacy)'\)/g) || []).length + 1   /* every caller of the sheet reads legalDocText (+1 = the definition) */
      && !/strings\.termsBody|strings\.privacyBody/.test(lsCode),
     '★ #733: every opener (openLegalDoc ×2 — ★ re-based by S20 T #1421 (1): the consent line ×2 left the create / restore forms) reads legalDocText() — no strings.termsBody / strings.privacyBody override can shadow the baked document');
-  ok(/LEGAL_LEAD_ENGLISH_ONLY \+ '\\n\\n' \+ baked\.text/.test(lsCode) && /if \(doc === 'privacy'\) return PRIVACY_HELD_SUMMARY/.test(lsCode),
-    '★ #733: legalDocText = the English-only lead + the baked text; a HELD privacy document falls back to the honest #730 summary (the claim boundaries stay)');
+  ok(/LEGAL_LEAD_ENGLISH_ONLY \+ '\\n\\n' \+ baked\.text/.test(lsCode) && !/PRIVACY_HELD_SUMMARY/.test(lsCode) && /The full document is available at/.test(lsCode),
+    '★ #733: legalDocText = the English-only lead + the baked text; a HELD document shows where it can be read; no second, short version of the facts stands in the code (revfix8)');
   ok(/import \{ LEGAL_DOCS \} from '\.\/legal-docs\.js'/.test(ls) && /bakeLegalDocs\(root\)/.test(bb) && bb.indexOf("'src/components/legal-docs.js'") < bb.indexOf("'src/components/launch-shell.js'"),
     '★ #733: build-demo-bundle BAKES docs/legal before it reads its sources, and legal-docs.js precedes launch-shell.js (its one importer) in the concatenation order');
   /* the hold is DERIVED from the markdown, never hand-set: the generated file must agree
@@ -42739,6 +42740,7 @@ for (const m of ['a-chat', 'b-send', 'c-format', 'd-pages']) await (await import
 for (const m of ['a-files', 'b-cards', 'c-look', 'd-more']) await (await import(new URL('./pins-bub1/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // bub1: what waits for a tap (file, voice, photo, GIF: no request before the tap); the cards of a payment, a call, an app; the quote and the one round button; the three dots beside a message on the computer
 for (const m of ['b-keys', 'c-looks', 'd-signs']) await (await import(new URL('./pins-pages1/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // pages1: the focus under a panel, the message log for a screen reader, the dark inks, a hover on every small button, long names, Copy on code, fourteen signs that said what is not so (limits in the heads)
 for (const m of ['a-leave', 'b-save', 'c-theme', 'd-request']) await (await import(new URL('./pins-small2/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // small2: the waits at leaving and at the end of the node, a Save that failed, the theme, the answer to a request that is sent, a growing answer for a screen reader
+for (const m of ['a-texts', 'b-pages']) await (await import(new URL('./pins-revfix8/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // revfix8: texts that the reviews found false: none of the old texts stands in a language, the new ones are there in all, the ways to a page have its name, the owner of a group reads what happens, the notice of a public room (the breaks: pins-revfix8/breaks.mjs, by hand)
 
 /* #334 — baseline-honest summary. A run whose failures are exactly the KNOWN set prints
  * BASELINE OK + exit 0. Any OTHER failure — or a known one ABSENT (a silent fix: update this

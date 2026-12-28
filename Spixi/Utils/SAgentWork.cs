@@ -120,11 +120,11 @@ public static class SAgentWork
         for (int sent = 0; ;)
         {
             string path = Path.Combine(folder, key(f) + "." + n + FileEnd);
-            string[] go;
+            string[] go = [];
             lock (gate)
             {
                 if (of(f, n) is not { stopping: true } s || (at >= 0 && s.stopAt != at)) return;
-                go = linesOf(path).Skip(sent).ToArray();
+                if (File.Exists(path)) done("read what waited", () => go = linesOf(path).Skip(sent).ToArray());
                 if (go.Length == 0) { s.ended(how); if (sent > 0) done("delete a file", () => File.Delete(path)); return; }
             }
             foreach (string line in go) { send(f, line); sent++; }
@@ -149,22 +149,19 @@ public static class SAgentWork
         if (row == null || !string.IsNullOrEmpty(row.message)) CoreStreamProcessor.sendSpixiMessage(f, m, null, part[0]);
     });
 
-    private static string[] linesOf(string path)
-    {
-        string[] lines = [];
-        if (File.Exists(path)) done("read what waited", () => lines = File.ReadAllLines(path).Where(l => l.Length > 0).ToArray());
-        return lines;
-    }
+    private static string[] linesOf(string path) => File.ReadAllLines(path).Where(l => l.Length > 0).ToArray();
 
-    /** The files of one contact ("*" = of all) go away; what is in them goes out first, when it shall and the contact is there. */
-    private static void empty(string address, bool goesOut) => done("empty the files", () =>
+    /** The files of one contact ("*" = of all) go away; what is in them goes out first, when it shall. One that cannot be read stays; so does one
+     *  whose contact is not there when the app starts: its list of contacts may not be whole. */
+    private static void empty(string address, bool goesOut) => done("look for files", () =>
     {
         foreach (string path in Directory.Exists(folder) ? Directory.GetFiles(folder, address + ".*" + FileEnd) : [])
-        {
-            Friend? f = goesOut ? friend(Path.GetFileName(path).Split('.')[0]) : null;
-            if (f != null) foreach (string line in linesOf(path)) send(f, line);
-            done("delete a file", () => File.Delete(path));
-        }
+            done("empty a file", () =>
+            {
+                Friend? f = goesOut ? friend(Path.GetFileName(path).Split('.')[0]) : null;
+                if (f != null) foreach (string line in linesOf(path)) send(f, line);
+                if (f != null || !goesOut || address != "*") File.Delete(path);
+            });
     });
 
     /** The app started: what waited when it was closed goes out now. The switch is not asked. */

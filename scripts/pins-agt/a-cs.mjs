@@ -96,7 +96,7 @@ export default async function ({ ok, root, stripCode, readFileSync, join }) {
     on: count(SF, /public const string OnKey = "flag(?:EveryThread|AgentThreads)"; public static bool On \{ get; private set; \} = true;/g) === 2,
     needs: SF.includes('On &= EveryThreadFlags.On;'),
     off: TH.includes('public static bool on(Friend? f) => EveryThreadFlags.On && f != null && f.type == FriendType.Normal && !f.bot;') && where(/\bEveryThreadFlags\.On\b/) === 'SLastMessage.cs,SThreads.cs,SThreads.cs,SpixiFlags.cs,SpixiLocalStorageCallbacks.cs',
-    rows: names.slice(-4, -2).join() === 'everythread:EveryThreadFlags,agentthreads:AgentThreadFlags' && dev.map((m) => m[1]).join() === 'everythread,agentthreads' && dev[0][2].includes('— flagEveryThread (next start)') && dev[1][2].includes('— flagAgentThreads (next start)'),
+    rows: names.slice(-3, -1).join() === 'everythread:EveryThreadFlags,agentthreads:AgentThreadFlags' && dev.map((m) => m[1]).join() === 'everythread,agentthreads' && dev[0][2].includes('— flagEveryThread (next start)') && dev[1][2].includes('— flagAgentThreads (next start)'),
   });
 
   const hooked = files.filter((f) => /SThreads|SLastMessage|EveryThread|AgentThread|isMessageSeenNow|Threads\(|toWords|loadShown|loadCleared|onNoticeTap/.test(raw(f)) && !/\/(?:SThreads|SLastMessage|LastMessageRule|ThreadRules|AgentWorkRules|SAgentWork|SAgentChat|AgentChatRules|SpixiProtocols|DownloadsIndex|(?:SingleChat|Home)Page\.Threads|SingleChatPage\.Work)\.cs$/.test(f));

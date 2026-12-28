@@ -57,6 +57,8 @@ export default async function (h) {
     await s.wait(560); s.act().click(); T.verb = s.stops() === 'ixian:agentstop:0' && !s.sent.some((c) => /^ixian:chat:/.test(c));
     s.push('setAgentWork', '1', '7', '1', '', '2', '', ''); await s.wait(20); s.push('setAgentWork', '1', '7', '1', '', '1', '', ''); await s.wait(560); s.act().click(); T.thread = s.stops() === 'ixian:agentstop:0|ixian:agentstop:7';
     s.W.Spixi.setComposerContext(s.q('.c-composer'), { kind: 'reply', title: 'x', text: 'y' }); T.reply = s.mode() === 'send'; s.W.Spixi.setComposerContext(s.q('.c-composer'), null); T.again = s.mode() === 'stop';
+    s.W.Spixi.setComposerContext(s.q('.c-composer'), { kind: 'edit', title: 'x', text: 'y' }); T.edit = s.mode() !== 'stop'; s.W.Spixi.setComposerContext(s.q('.c-composer'), null);
+    s.W.Spixi.setComposerMedia(s.q('.c-composer'), 1); T.photo = s.mode() === 'send'; s.W.Spixi.setComposerMedia(s.q('.c-composer'), 0); T.last = s.mode() === 'stop';
     await s.none(); T.end = s.mode() === idle; T.noErr = s.errs.length === 0;
     row('P4', 'Stop stands in the place of Send while the field is empty', T); s.close();
   }
@@ -65,7 +67,7 @@ export default async function (h) {
     await s.work('1', '', '1', '', ''); s.act().click(); T.guard = s.stops() === '';
     await s.none(); await s.wait(560); PE('pointerdown'); const was = s.mode(); await s.work('1', '', '1', '', ''); T.finger = s.mode() === was; PE('pointerup'); await s.wait(120); T.then = s.mode() === 'stop';
     await s.wait(560); s.act().click(); await s.work('1', '', '2', '', '');
-    T.busy = s.act().hasAttribute('data-stopping') && s.act().getAttribute('aria-disabled') === 'true' && s.words() === (s.W.SL.agentStopping || 'Stopping…'); const n = s.stops(); s.act().click(); T.once = s.stops() === n && n === 'ixian:agentstop:0';
+    T.busy = s.act().hasAttribute('data-stopping') && s.act().getAttribute('aria-disabled') === 'true' && s.words() === (s.W.SL.agentStopping || 'Stopping…'); T.focus = s.d.activeElement === s.q('.c-composer__input'); const n = s.stops(); s.act().click(); T.once = s.stops() === n && n === 'ixian:agentstop:0';
     s.type('next'); T.canWrite = s.mode() === 'send' && !s.act().hasAttribute('data-stopping') && !s.act().hasAttribute('aria-disabled');
     T.said = s.said.filter((t) => t === (s.W.SL.agentStopping || 'Stopping…')).length === 1; T.noErr = s.errs.length === 0;
     row('P5', 'a tap that was meant for another button does nothing', T); s.close();
@@ -75,10 +77,13 @@ export default async function (h) {
     await s.work('1', '', '2', '', 'm2'); T.noneYet = !s.note();
     await s.work('0', '', '0', 'stopped', 'm2'); T.stopped = s.told() === text('agentStopped', 'Stopped') && s.before(s.note()) === 'm2'; T.said = s.said.includes(text('agentStopped', 'Stopped'));
     s.push(...NEXT('n1', false, 'later')); await s.wait(120); T.stays = s.before(s.note()) === 'm2' && s.d.querySelectorAll('.c-agent-note').length === 1;
-    await s.work('0', '', '0', 'silent', 'm2'); T.silent = s.told() === text('agentStopSilent', 'Stop sent. The agent did not answer.');
+    await s.work('0', '', '0', 'silent', 'm2'); T.silent = s.told() === text('agentStopSilent', 'The agent did not respond to Stop.');
     await s.work('1', 'x', '1', 'silent', 'm2'); T.both = !!s.note() && s.last() === s.line()[0];
+    s.push('setAgentWork', '1', '0', '1', '', '2', '', ''); await s.wait(20); const told = s.said.length; s.push('setAgentWork', '1', '5', '0', '', '0', 'stopped', ''); await s.wait(20); T.quiet = s.said.length === told; await s.work('1', 'x', '1', 'silent', 'm2');
     s.push('deleteMessage', 'm2'); await s.wait(150); T.rowGone = !s.note();
     await s.work('0', '', '0', 'constructor', ''); T.word = !s.note(); T.noErr = s.errs.length === 0;
+    { const g = await boot({ items: [...K.ITEMS, K.photo('ph1', true, K.T + 20, 'a.jpg', '1111111111111111|0|2|'), K.photo('ph2', true, K.T + 20, 'b.jpg', '1111111111111111|1|2|')], pre: (x) => x.push('setPhotoPreviews', 'True') }); await g.work('0', '', '0', 'silent', 'ph2'); await g.wait(60);
+      T.album = !!g.note() && g.before(g.note()) === 'ph1' && !g.q('[data-msgid="ph2"]') && g.note().parentNode === g.box; g.close(); }
     row('P6', 'the line that a stop leaves', T);
     /* P7 */
     await s.work('1', 'x', '1', 'stopped', 'm1'); s.push('onChatScreenReady', 'addrOther'); await s.wait(60);

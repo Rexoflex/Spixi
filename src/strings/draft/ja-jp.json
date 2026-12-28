@@ -1089,7 +1089,7 @@
   "agentStop": "停止",
   "agentStopping": "停止しています…",
   "agentStopped": "停止しました",
-  "agentStopSilent": "停止を送信しました。エージェントから応答がありませんでした。",
+  "agentStopSilent": "エージェントは停止リクエストに応答しませんでした。",
   "agentWorking": "作業中",
   "chatsFilter_agents": "エージェント",
   "clickToLoad": "クリックして読み込む",

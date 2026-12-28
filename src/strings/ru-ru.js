@@ -60,7 +60,7 @@ export const ruru = {
   agentOnline: "В сети",
   agentShow: "Показывать как чат с агентом",
   agentStop: "Остановить",
-  agentStopSilent: "Запрос на остановку отправлен. Агент не ответил.",
+  agentStopSilent: "Агент не ответил на запрос об остановке.",
   agentStopped: "Остановлено",
   agentStopping: "Остановка…",
   agentSwitchHelp: "Меняет вид этого чата, показывает, когда агент работает, и позволяет его остановить.",

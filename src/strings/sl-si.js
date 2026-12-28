@@ -60,7 +60,7 @@ export const slsi = {
   agentOnline: "Na voljo",
   agentShow: "Prikaži kot klepet z agentom",
   agentStop: "Ustavi",
-  agentStopSilent: "Zahteva za ustavitev je poslana. Agent ni odgovoril.",
+  agentStopSilent: "Agent ni odgovoril na zahtevo za ustavitev.",
   agentStopped: "Ustavljeno",
   agentStopping: "Ustavljanje…",
   agentSwitchHelp: "Spremeni videz tega klepeta, pokaže, kdaj agent dela, in vam omogoča, da ga ustavite.",

@@ -63,7 +63,7 @@ export const enUS = {
   agentOnline: "Online",
   agentShow: "Show as agent chat",
   agentStop: "Stop",
-  agentStopSilent: "Stop sent. The agent did not answer.",
+  agentStopSilent: "The agent did not respond to Stop.",
   agentStopped: "Stopped",
   agentStopping: "Stopping…",
   agentSwitchHelp: "Changes how this chat looks, shows when the agent works and lets you stop it.",

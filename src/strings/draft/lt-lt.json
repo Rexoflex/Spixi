@@ -1088,7 +1088,7 @@
   "agentStop": "Sustabdyti",
   "agentStopping": "Stabdoma…",
   "agentStopped": "Sustabdyta",
-  "agentStopSilent": "Prašymas sustabdyti išsiųstas. Agentas neatsakė.",
+  "agentStopSilent": "Agentas neatsakė į prašymą sustabdyti.",
   "agentWorking": "Dirba",
   "chatsFilter_agents": "Agentai",
   "clickToLoad": "Spustelėkite, kad įkeltumėte",

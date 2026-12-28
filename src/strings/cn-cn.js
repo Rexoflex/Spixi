@@ -60,7 +60,7 @@ export const cncn = {
   agentOnline: "在线",
   agentShow: "显示为智能体聊天",
   agentStop: "停止",
-  agentStopSilent: "已发送停止请求。智能体没有回应。",
+  agentStopSilent: "智能体没有回应停止请求。",
   agentStopped: "已停止",
   agentStopping: "正在停止…",
   agentSwitchHelp: "更改此聊天的外观，显示智能体何时在工作，并让您可以停止它。",

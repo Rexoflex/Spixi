@@ -1134,7 +1134,7 @@
   "agentStop": "Stoppen",
   "agentStopping": "Wird gestoppt…",
   "agentStopped": "Gestoppt",
-  "agentStopSilent": "Stopp gesendet. Der Agent hat nicht geantwortet.",
+  "agentStopSilent": "Der Agent hat auf „Stoppen“ nicht reagiert.",
   "agentWorking": "Arbeitet",
   "chatsFilter_agents": "Agenten",
   "clickToLoad": "Zum Laden klicken",

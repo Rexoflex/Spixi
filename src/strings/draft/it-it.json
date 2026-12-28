@@ -1096,7 +1096,7 @@
   "agentStop": "Ferma",
   "agentStopping": "Arresto in corso…",
   "agentStopped": "Fermato",
-  "agentStopSilent": "Stop inviato. L’agente non ha risposto.",
+  "agentStopSilent": "L’agente non ha risposto allo stop.",
   "agentWorking": "Al lavoro",
   "chatsFilter_agents": "Agenti",
   "clickToLoad": "Fai clic per caricare",

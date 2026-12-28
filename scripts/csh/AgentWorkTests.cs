@@ -171,6 +171,10 @@ public class AgentWorkTests
         Thread.Sleep(1050);
         comes(f, working(0, "one", ",\"id\":\"a\"")); Assert.AreEqual("0", state(f, 0), "the same one again");
         comes(f, working(0, "two", ",\"id\":\"c\"")); Assert.AreEqual("1|0|1|two|1||", state(f, 0));
+        for (int i = 0; i < 61; i++) comes(f, idle(0).Replace("}", ",\"id\":\"n" + i + "\"}"));
+        Thread.Sleep(1050);
+        comes(f, working(0, "three", ",\"id\":\"a\"")); Assert.IsFalse(state(f, 0).Contains("three"), "one of the last 64");
+        comes(f, idle(0).Replace("}", ",\"id\":\"last\"}")); comes(f, working(0, "three", ",\"id\":\"a\"")); Assert.IsTrue(state(f, 0).Contains("three"), "and older than that");
     }
 
     [TestMethod]
@@ -291,7 +295,8 @@ public class AgentWorkTests
         File.WriteAllBytes(file(f), kept[..^1]); SAgentWork.sendLeft(); Assert.AreEqual("chat 0 one", said[^1], "a file that is cut gives what is whole");
         File.WriteAllBytes(file(f), new byte[] { 255, 255, 255, 127, 1 }); SAgentWork.sendLeft(); Assert.AreEqual(4, said.Length, "a file that is none gives nothing");
         FriendList.gone = true; File.WriteAllBytes(file(f), kept); SAgentWork.sendLeft(); FriendList.gone = false;
-        Assert.AreEqual("4 False", said.Length + " " + File.Exists(file(f)), "nothing for a contact that is gone");
+        Assert.AreEqual("4 True", said.Length + " " + File.Exists(file(f)), "the contact is not there: it waits for the next start");
+        SAgentWork.sendLeft(); Assert.AreEqual("6 False", said.Length + " " + File.Exists(file(f)));
     }
 
     [TestMethod]
@@ -306,9 +311,11 @@ public class AgentWorkTests
     [TestMethod]
     public void s6_clear_chat_sends_what_waits_and_a_contact_that_is_gone_gets_nothing()
     {
-        Friend f = agent(); comes(f, working(0)); Utils.page!.verb("ixian:agentstop:0"); sends(f, row(f, 0, "x"), 0);
+        Friend f = agent(); comes(f, working(0)); Utils.page!.verb("ixian:agentstop:0"); FriendMessage x = row(f, 0, "x"), y = row(f, 0, "y"); sends(f, x, 0); sends(f, y, 0);
+        x.message = "x, edited"; y.message = "";
+        SAgentWork.forget(f.walletAddress.ToString());   // SContacts.removeHistory: before the rows go
         SThreads.forget(f.walletAddress.ToString());
-        Assert.AreEqual("chat 0 x 0 False", said[^1] + " " + state(f, 0) + " " + File.Exists(file(f)));
+        Assert.AreEqual("2 chat 0 x, edited 0 False", said.Length + " " + said[^1] + " " + state(f, 0) + " " + File.Exists(file(f)));
         f = agent(); comes(f, working(0)); Utils.page!.verb("ixian:agentstop:0"); sends(f, row(f, 0, "x"), 0);
         FriendList.gone = true; SThreads.forget(f.walletAddress.ToString()); FriendList.gone = false;
         Assert.AreEqual("1 False", said.Length + " " + File.Exists(file(f)));

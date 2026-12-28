@@ -312,7 +312,9 @@ export function createComposer({
     if (performance.now() - stopFlipAt < STOP_GUARD_MS) return;
     if (mode === 'stop') {
       const s = composerStop.get(el);
-      if (s && s.state === '1') s.onStop();
+      if (!s || s.state !== '1') return;
+      s.onStop();
+      if (byTouch) action.blur(); else input.focus();   // as after a send: this button is the mic next, and Space would start a recording
       return;
     }
     if (mode === 'mic') {

@@ -1136,7 +1136,7 @@
   "agentStop": "Остановить",
   "agentStopping": "Остановка…",
   "agentStopped": "Остановлено",
-  "agentStopSilent": "Запрос на остановку отправлен. Агент не ответил.",
+  "agentStopSilent": "Агент не ответил на запрос об остановке.",
   "agentWorking": "Работает",
   "chatsFilter_agents": "Агенты",
   "clickToLoad": "Щёлкните для загрузки",

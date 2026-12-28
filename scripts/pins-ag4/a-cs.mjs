@@ -48,7 +48,7 @@ export default async function ({ ok, root, stripCode, readFileSync, join }) {
 
   row('c4', 'what waits is not lost', {
     start: NODE.includes('streamProcessor.start(); SAgentWork.sendLeft();') && where(/SAgentWork\.sendLeft\(/) === 'Node.cs',
-    gone: rd('Spixi/Meta/SThreads.cs').includes('public static void forget(string? address) { SAgentWork.forget(address); lock (gate)') && where(/SAgentWork\.forget\(/) === 'SThreads.cs',
+    gone: rd('Spixi/Meta/SThreads.cs').includes('public static void forget(string? address) { SAgentWork.forget(address); lock (gate)') && where(/SAgentWork\.forget\(/) === 'SContacts.cs,SThreads.cs' && rd('Spixi/Utils/SContacts.cs').includes('SAgentWork.forget(friend.walletAddress.ToString()); if (!friend.deleteHistory())'),
     answer: NODE.includes('Utils.getChatPage(friend)?.rowElsewhere(friend_message, channel); SAgentWork.answered(friend, channel, friend_message);'),
     disk: WK.includes('of(f, m.channel)?.stopping == true && done("keep a message", () => File.AppendAllText('),
   });
@@ -70,7 +70,7 @@ export default async function ({ ok, root, stripCode, readFileSync, join }) {
 
   const NEW = /\/(?:SAgentWork|AgentWorkRules|SingleChatPage\.(?:Work|Threads)|SThreads|SAgentChat)\.cs$/, hooked = files.filter((f) => /SAgentWork|AgentWorkFlags|onWorkVerb|pushWork|workPushed/.test(raw(f)) && !NEW.test(f));
   const left = hooked.filter((f) => /SAgentWork|AgentWork|onWorkVerb|pushWork|workPushed/.test(agentBack(raw(f))));
-  row('c7', 'the undo of the older pins takes every hook out: ' + JSON.stringify(left), { read: hooked.length === 6, left: left.length === 0 });
+  row('c7', 'the undo of the older pins takes every hook out: ' + JSON.stringify(left), { read: hooked.length === 7, left: left.length === 0 });
 
   const logs = [...(WK + ' ' + PW).matchAll(/Logging\.\w+\((.*?)\);/g)].map((m) => m[1]), whats = [...WK.matchAll(/\bdone\((?!string what)(.{0,30})/g)].map((m) => m[1]);
   row('c8', 'a log line holds fixed words and the type of an exception', { some: logs.join('|') === '"agent work: could not " + what + " (" + e.GetType().Name + ")"|flagsLine(On)|"ixian:agentstop refused"', plain: whats.length === 7 && whats.every((x) => /^"[a-z ]+", \(\) =>/.test(x)), silent: !take.includes('Logging.') && !RU.includes('Logging.') });

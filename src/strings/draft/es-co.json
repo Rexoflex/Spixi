@@ -1134,7 +1134,7 @@
   "agentStop": "Detener",
   "agentStopping": "Deteniendo…",
   "agentStopped": "Detenido",
-  "agentStopSilent": "Se envió la orden de detener. El agente no respondió.",
+  "agentStopSilent": "El agente no respondió a la orden de detener.",
   "agentWorking": "Trabajando",
   "chatsFilter_agents": "Agentes",
   "clickToLoad": "Haz clic para cargar",

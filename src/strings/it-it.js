@@ -60,7 +60,7 @@ export const itit = {
   agentOnline: "Online",
   agentShow: "Mostra come chat con agente",
   agentStop: "Ferma",
-  agentStopSilent: "Stop inviato. L’agente non ha risposto.",
+  agentStopSilent: "L’agente non ha risposto allo stop.",
   agentStopped: "Fermato",
   agentStopping: "Arresto in corso…",
   agentSwitchHelp: "Cambia l’aspetto di questa chat, mostra quando l’agente è al lavoro e ti permette di fermarlo.",

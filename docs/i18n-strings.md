@@ -38,7 +38,7 @@ Summary: **1148** keys · **164** map to a legacy id · **984** new · legacy di
 
 | Key | English | Kind | Len | {…} | Legacy id |
 |---|---|---|---|---|---|
-| `agentStopSilent` | Stop sent. The agent did not answer. | text | medium |  | — |
+| `agentStopSilent` | The agent did not respond to Stop. | text | medium |  | — |
 | `agentStopped` | Stopped | text | short |  | — |
 | `agentStopping` | Stopping… | text/aria | short |  | — |
 | `agentWorking` | Working | text/label | short |  | — |

@@ -60,7 +60,7 @@ export const srsp = {
   agentOnline: "Na mreži",
   agentShow: "Prikaži kao razgovor sa agentom",
   agentStop: "Zaustavi",
-  agentStopSilent: "Zahtev za zaustavljanje je poslat. Agent nije odgovorio.",
+  agentStopSilent: "Agent nije odgovorio na zahtev za zaustavljanje.",
   agentStopped: "Zaustavljeno",
   agentStopping: "Zaustavljanje…",
   agentSwitchHelp: "Menja izgled ovog razgovora, prikazuje kada agent radi i omogućava vam da ga zaustavite.",

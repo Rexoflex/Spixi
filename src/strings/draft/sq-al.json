@@ -1161,7 +1161,7 @@
   "agentStop": "Ndalo",
   "agentStopping": "Po ndalet…",
   "agentStopped": "U ndal",
-  "agentStopSilent": "Kërkesa për ndalim u dërgua. Agjenti nuk u përgjigj.",
+  "agentStopSilent": "Agjenti nuk iu përgjigj kërkesës për ndalim.",
   "agentWorking": "Po punon",
   "chatsFilter_agents": "Agjentët",
   "clickToLoad": "Klikoni për ta ngarkuar",

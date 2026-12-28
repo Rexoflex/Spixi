@@ -11,7 +11,7 @@ A packet of type 45 whose session field is the hash of `spixi.agent.1` goes to `
 The app sends two packets of its own with Core's `sendAppProtocolData`: `mode` (the agent chat opens, or is turned off) and `stop` (the user's tap).
 
 ## 2 · A message that waits
-An agent that is being stopped can lose a message that comes in that moment. So between the tap on Stop and the answer to it (at most 6 s) a new message of the user in that thread is stored in the chat as always, and its bytes wait in the file `Chats/<address>.<thread>.held`, a line for each one. `hold` stands in the place of the send at four places of `SingleChatPage.xaml.cs` (text, voice, caption, file). It says yes only when the file is written; else the message goes out at once. They go out in order through Core's `sendSpixiMessage` with their own ids. The next start sends what a closed app left; the switch is not asked there.
+An agent that is being stopped can lose a message that comes in that moment. So between the tap on Stop and the answer to it (at most 6 s) a new message of the user in that thread is stored in the chat as always, and its bytes wait in the file `Chats/<address>.<thread>.held`, a line for each one. `hold` stands in the place of the send at four places of `SingleChatPage.xaml.cs` (text, voice, caption, file). It says yes only when the file is written; else the message goes out at once. They go out in order through Core's `sendSpixiMessage` with their own ids. The next start sends what a closed app left; the switch is not asked there. A file that cannot be read, or whose contact is not in the list at that moment, stays for the start after it.
 
 ## Threat → rule → proof
 | What could go wrong | What stops it | Proof |
@@ -27,7 +27,9 @@ An agent that is being stopped can lose a message that comes in that moment. So 
 ## Left open
 - The bytes that wait are not encrypted, as the history of the chat beside them. They are there for 6 s at most while the app runs.
 - `stop` ends the turn of the agent, not what it started in the background. No text of the app says otherwise.
+- **`mode` tells the agent each time that its chat is opened** (one time in 10 s at most). Before this batch it heard one question in each run of the app. The user chose the agent chat by himself, and the question to him says that he sees when the agent works; no privacy setting stops it. For you: is that right with "read marks off"?
+- "stopped" carries no number of the stop: one that comes after our 6 s, when the user has stopped a second turn meanwhile, ends the second stop. The packets carry no time that we read: a late "working" shows for 30 s at most.
 - An agent that starts again while the chat is open says "working" again only after the next open: it learns `mode` there.
-- Between the end of the process and the next start a message can wait for long; the chat shows it as not sent yet.
+- Between the end of the process, or a phone that puts the app to sleep, and the next start a message can wait for long; the chat shows it as not sent yet.
 
-⚠ C# UNCOMPILED here as an app (13 files). The two new files are compiled and RUN with the real Ixian-Core `097341a`; the hooks were parsed.
+⚠ C# UNCOMPILED here as an app (14 files). The two new files are compiled and RUN with the real Ixian-Core `097341a`; the hooks were parsed.

@@ -60,7 +60,7 @@ export const ltlt = {
   agentOnline: "Prisijungęs",
   agentShow: "Rodyti kaip pokalbį su agentu",
   agentStop: "Sustabdyti",
-  agentStopSilent: "Prašymas sustabdyti išsiųstas. Agentas neatsakė.",
+  agentStopSilent: "Agentas neatsakė į prašymą sustabdyti.",
   agentStopped: "Sustabdyta",
   agentStopping: "Stabdoma…",
   agentSwitchHelp: "Pakeičia šio pokalbio išvaizdą, rodo, kada agentas dirba, ir leidžia jį sustabdyti.",

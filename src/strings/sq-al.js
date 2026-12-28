@@ -60,7 +60,7 @@ export const sqal = {
   agentOnline: "Në linjë",
   agentShow: "Shfaqe si bisedë me agjent",
   agentStop: "Ndalo",
-  agentStopSilent: "Kërkesa për ndalim u dërgua. Agjenti nuk u përgjigj.",
+  agentStopSilent: "Agjenti nuk iu përgjigj kërkesës për ndalim.",
   agentStopped: "U ndal",
   agentStopping: "Po ndalet…",
   agentSwitchHelp: "Ndryshon pamjen e kësaj bisede, tregon kur agjenti punon dhe ju lejon ta ndaloni.",

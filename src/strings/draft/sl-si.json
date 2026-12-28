@@ -1135,7 +1135,7 @@
   "agentStop": "Ustavi",
   "agentStopping": "Ustavljanje…",
   "agentStopped": "Ustavljeno",
-  "agentStopSilent": "Zahteva za ustavitev je poslana. Agent ni odgovoril.",
+  "agentStopSilent": "Agent ni odgovoril na zahtevo za ustavitev.",
   "agentWorking": "Dela",
   "chatsFilter_agents": "Agenti",
   "clickToLoad": "Kliknite za nalaganje",

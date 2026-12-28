@@ -59,7 +59,7 @@
   "agentOnline": "En línea",
   "agentShow": "Mostrar como chat de agente",
   "agentStop": "Detener",
-  "agentStopSilent": "Se envió la orden de detener. El agente no respondió.",
+  "agentStopSilent": "El agente no respondió a la orden de detener.",
   "agentStopped": "Detenido",
   "agentStopping": "Deteniendo…",
   "agentSwitchHelp": "Cambia el aspecto de este chat, muestra cuándo el agente está trabajando y te permite detenerlo.",

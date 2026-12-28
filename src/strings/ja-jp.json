@@ -59,7 +59,7 @@
   "agentOnline": "オンライン",
   "agentShow": "エージェントチャットとして表示",
   "agentStop": "停止",
-  "agentStopSilent": "停止を送信しました。エージェントから応答がありませんでした。",
+  "agentStopSilent": "エージェントは停止リクエストに応答しませんでした。",
   "agentStopped": "停止しました",
   "agentStopping": "停止しています…",
   "agentSwitchHelp": "このチャットの見た目を変え、エージェントが作業中かどうかを表示し、停止できるようにします。",

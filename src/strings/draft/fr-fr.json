@@ -1134,7 +1134,7 @@
   "agentStop": "Arrêter",
   "agentStopping": "Arrêt en cours…",
   "agentStopped": "Arrêté",
-  "agentStopSilent": "Arrêt envoyé. L’agent n’a pas répondu.",
+  "agentStopSilent": "L’agent n’a pas répondu à la demande d’arrêt.",
   "agentWorking": "Travaille",
   "chatsFilter_agents": "Agents",
   "clickToLoad": "Cliquez pour charger",

@@ -1089,7 +1089,7 @@
   "agentStop": "Hentikan",
   "agentStopping": "Menghentikan…",
   "agentStopped": "Dihentikan",
-  "agentStopSilent": "Permintaan berhenti dikirim. Agen tidak menjawab.",
+  "agentStopSilent": "Agen tidak menjawab permintaan berhenti.",
   "agentWorking": "Sedang bekerja",
   "chatsFilter_agents": "Agen",
   "clickToLoad": "Klik untuk memuat",

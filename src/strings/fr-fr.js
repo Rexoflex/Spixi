@@ -60,7 +60,7 @@ export const frfr = {
   agentOnline: "En ligne",
   agentShow: "Afficher comme conversation avec un agent",
   agentStop: "Arrêter",
-  agentStopSilent: "Arrêt envoyé. L’agent n’a pas répondu.",
+  agentStopSilent: "L’agent n’a pas répondu à la demande d’arrêt.",
   agentStopped: "Arrêté",
   agentStopping: "Arrêt en cours…",
   agentSwitchHelp: "Change l’apparence de cette conversation, montre quand l’agent travaille et vous permet de l’arrêter.",

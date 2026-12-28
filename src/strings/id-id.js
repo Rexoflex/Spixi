@@ -60,7 +60,7 @@ export const idid = {
   agentOnline: "Online",
   agentShow: "Tampilkan sebagai obrolan agen",
   agentStop: "Hentikan",
-  agentStopSilent: "Permintaan berhenti dikirim. Agen tidak menjawab.",
+  agentStopSilent: "Agen tidak menjawab permintaan berhenti.",
   agentStopped: "Dihentikan",
   agentStopping: "Menghentikan…",
   agentSwitchHelp: "Mengubah tampilan obrolan ini, menunjukkan kapan agen bekerja, dan memungkinkan Anda menghentikannya.",

@@ -7,6 +7,7 @@
  *   M3 Stop has the place and the size of Send (44 px), also in the large field
  *   M4 the answer takes the place of the line: it is whole in view over the field, and the line is gone
  *   M5 reduced motion: nothing moves
+ *   M7 a new label does not move a reader who scrolled up; one at the end stays there
  *   M6 (with --html <the pages of the base>) a chat with no state has the same pixels on both
  * LIMITS: the Chromium of a computer, not a WebView of a phone. */
 import { mkdirSync } from 'node:fs';
@@ -40,7 +41,11 @@ for (const [name, { still, ...o }] of Object.entries(CASES)) {
   check('M4 ' + name, text[0] < line.b && text[1] <= field.y && !(await f('.c-agent-work')), 'the line at ' + line.y.toFixed(0) + ', the words at ' + text[0].toFixed(0));
   await work('1', 'terminal', '2', '', 'answer'); await sleep(250); await s.shot(join(dir, name + '-stopping.png'));
   const busy = await f('.c-composer__action'); if (still) check('M5 button', busy.moving === 0, busy.moving + ' moving');
+  await s.page.hover('.c-composer__action'); await sleep(250); const under = await f('.c-composer__action'); check('M2 ' + name + ' busy, under the mouse', under.ratio >= 4.5, under.ratio.toFixed(1)); await s.page.mouse.move(5, 5);
   for (const note of ['stopped', 'silent']) { await work('0', '', '0', note, 'answer'); await sleep(250); await s.shot(join(dir, name + '-' + note + '.png')); const n = await f('.c-agent-note'); check('M1 ' + name + ' ' + note, n.x >= 0 && n.r <= W + 0.5 && n.b <= field.y + 0.5 && n.ratio >= 4.5, JSON.stringify([n.x, n.r, n.b, n.ratio])); }
+  const top = (by) => s.read((d) => { const l = document.querySelector('.messages'); if (d) l.scrollTop = l.scrollHeight - l.clientHeight - d; return Math.round(l.scrollHeight - l.clientHeight - l.scrollTop); }, by);
+  await work('1', 'one', '1', '', ''); await sleep(250); await s.page.mouse.wheel(0, 0); const end = await top(0), up = await top(120); await sleep(900); await work('1', 'two', '1', '', ''); await sleep(250); const stays = await top(0);
+  check('M7 ' + name, end <= 24 && (up < 100 || stays === up), 'at the end ' + end + ', scrolled up ' + up + ', after a new label ' + stays);
   if (s.errs.length) check('errors ' + name, false, s.errs.join(' '));
   await s.close();
 }

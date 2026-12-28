@@ -1134,7 +1134,7 @@
   "agentStop": "Zaustavi",
   "agentStopping": "Zaustavljanje…",
   "agentStopped": "Zaustavljeno",
-  "agentStopSilent": "Zahtev za zaustavljanje je poslat. Agent nije odgovorio.",
+  "agentStopSilent": "Agent nije odgovorio na zahtev za zaustavljanje.",
   "agentWorking": "Radi",
   "chatsFilter_agents": "Agenti",
   "clickToLoad": "Kliknite da učitate",

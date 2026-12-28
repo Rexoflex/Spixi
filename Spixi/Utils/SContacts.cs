@@ -623,7 +623,7 @@ namespace SPIXI
             {
                 return false;
             }
-            if (!friend.deleteHistory())
+            SAgentWork.forget(friend.walletAddress.ToString()); if (!friend.deleteHistory())   // what waits goes out while its rows are there
             {
                 return false;
             }

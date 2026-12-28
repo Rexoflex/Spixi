@@ -60,7 +60,7 @@ export const dede = {
   agentOnline: "Online",
   agentShow: "Als Agenten-Chat anzeigen",
   agentStop: "Stoppen",
-  agentStopSilent: "Stopp gesendet. Der Agent hat nicht geantwortet.",
+  agentStopSilent: "Der Agent hat auf „Stoppen“ nicht reagiert.",
   agentStopped: "Gestoppt",
   agentStopping: "Wird gestoppt…",
   agentSwitchHelp: "Ändert das Aussehen dieses Chats, zeigt, wann der Agent arbeitet, und lässt dich ihn stoppen.",

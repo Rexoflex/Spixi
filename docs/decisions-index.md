@@ -1363,3 +1363,11 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3282 | The joins; one statement for `ArrivalGuard.change` was tried and left out, with the reason. |
 | #3283 | One walk: 14 cards in five parts within 90 minutes, a spare part that the merge does not need; no check dropped. |
 | #3284 | The review. |
+
+### The font of the phone, and welcome screen 1 (`look1`, 2026-12-28, #3291–#3294, L473, packet P182) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3291 | Android 12+: our pages show the phone's own text font; one class asks Android, one line gives it to a page; any doubt = no change; switch `flagPhoneFont`. |
+| #3292 | A page loads it from `file:` with a preload and `font-display: optional`: never no text, never a jump; the metrics of Roboto stay. |
+| #3293 | Welcome screen 1: the picked colours; screens 2 to 4 as they were; what was seen and not mended. |
+| #3294 | The review. |

@@ -1395,3 +1395,11 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3301 | `work/agt` (with `pages1`), the mend of the iPhone extension and `look1` in one branch: seventeen Developer rows, 74 switches; which values were made again. |
 | #3302 | One walk: 16 cards in five parts, about 94 minutes; what a browser has measured stands in the spare part; the Windows build is a step of the script. |
 | #3303 | The review. |
+
+### A mute without the contact list, the files of an account, a held text and its thread (`revfix14`, 2026-12-28, #3331–#3334, L477, packet P185) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3331 | A push in a process that never loaded the contact list asks the stored mute of the sender; a group message of a muted person is silent there too (ruling 3277). |
+| #3332 | One table of files: Delete account × Create over × Restore over; Core's copies of the wallet file go after it, or aside with it. |
+| #3333 | A held text belongs to its channel and is no draft in the chats list; a group name and an app address go out encoded; one English sentence. |
+| #3334 | The review. |

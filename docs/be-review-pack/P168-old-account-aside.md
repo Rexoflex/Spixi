@@ -9,7 +9,7 @@
 
 ## What and why
 1. **Create and Restore over an account that is not opened** (a phone after a transfer, a lost stored password: "Unlock your wallet" → Back). Create tested only a LOADED wallet, and Core writes with `FileMode.Create`; Restore refused with a way out that a
-   locked account does not have. Now both ask once ("An account is already on this device"). Restore asks only after the backup has opened with its password. After a yes the old wallet file, `Acc`, `account.ixi`, the own avatar and a side file (2) are put
+   locked account does not have. Now both ask once ("An account is already on this device"). Restore asks only after the backup has opened with its password. After a yes the old wallet file with Core's copies of it (`wallet.ixi.<id>.bak`, P185), `Acc`, `account.ixi`, the own avatar and a side file (2) are put
    aside in `restore-previous/<stamp>` (P30). No screen opens them; Delete account removes them.
 2. **The password change.** Core's `writeWallet` sets its password in memory first, then truncates and writes the file; `isValidPassword` looks at the memory only, so the test after the write was always true. Now one helper serves both hosts: a whole copy
    of the file (`wallet.ixi.before-change`), the write (its result is read), then a NEW `WalletStorage` opens the file on the disk with the new password. Only then, with the new file flushed to the disk, the copy goes and the stored password moves. Else the copy goes back and the memory has the old password.
@@ -45,7 +45,7 @@ A failure that is no kill is rolled back at once; a roll-back that a held file s
 A caller that did not ask gets the conflict of #1297, nothing touched · no file there: Create and Restore as they were, no question · the contacts question of P30 · the 10-character rule, the exact split, the store rules of P24 · a LOADED account: the two refusals with their texts.
 
 ## Left open
-- **What else of the old account stays, as with a restore of today:** the message files in `Chats` (they show again if the same contact is added), the send queue (Core drops it for contacts that are not there), the payment database, the installed mini apps, `Downloads`, Core's `wallet.ixi.<id>.bak`,
+- **What else of the old account stays, as with a restore of today:** the message files in `Chats` (they show again if the same contact is added), the send queue (Core drops it for contacts that are not there), the payment database, the installed mini apps, `Downloads`,
   native settings. One of them matters: the date of the last backup. After Create over an old account the new one shows it, and the reminder to back up can wait up to 30 days (mended by P170).
 - When a stop before the rename is followed by a start whose stored password opens the old account at once, no launch page runs: the account shows what the stop left (perhaps the contacts of the backup), and its own ones stay in the stash. The next launch page puts them back and
   puts the contacts made meanwhile aside (`new-Acc`); after a password change in between nothing goes back by itself. The usual case has no stored password; for a typed one the unlock takes the run back first, and only a file that another program still holds leaves this state.

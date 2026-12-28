@@ -401,3 +401,33 @@ html[data-desktop] .c-agent-thp .chat-channel-panel { inset-inline: var(--spacin
 .c-agent-th--more { justify-content: center; min-height: var(--size-target-min); color: var(--text-action-default); }
 /* the last row stays in view over a long list */
 .c-agent-th--new { position: sticky; bottom: 0; border-radius: 0; background-color: var(--surface-menu, var(--surface-neutral-01)); color: var(--text-action-default); }
+
+/* ═══ H · "Working" and Stop (agent-work.js, the button: composer.js) ═══ */
+/* the line stands where the answer comes, as high as one line of it: the first words take its place without a jump */
+.c-agent-work { display: flex; align-items: center; gap: var(--spacing-8); box-sizing: border-box; min-width: 0; max-width: calc(720px + 2 * var(--spacing-16)); min-height: calc(var(--spacing-24) * var(--chat-text-scale, 1)); margin-top: var(--spacing-16); padding-inline: var(--spacing-16); color: var(--text-neutral-01); font-family: var(--font-secondary); font-size: calc(var(--font-size-body-sm) * var(--chat-text-scale, 1)); line-height: calc(var(--line-height-body-sm) * var(--chat-text-scale, 1)); animation: c-agent-work-in var(--duration-200) var(--easing-decelerate); }
+.c-agent-work__sign { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: var(--spacing-4); min-width: calc(var(--spacing-24) + var(--spacing-2)); color: var(--icon-neutral-01); }
+.c-agent-work__sign .c-typing__dot { background: currentColor; }
+.c-agent-work__sign svg { display: none; }
+.c-agent-work__words { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@keyframes c-agent-work-in { from { opacity: 0; } }
+/* what a stop left: it stays behind its row */
+.c-agent-note { display: flex; align-items: flex-start; gap: var(--spacing-4); box-sizing: border-box; max-width: calc(720px + 2 * var(--spacing-16)); margin: var(--spacing-12) 0 0; padding-inline: var(--spacing-12) var(--spacing-16); color: var(--text-neutral-01); font-family: var(--font-secondary); font-size: calc(var(--font-size-body-sm) * var(--chat-text-scale, 1)); line-height: 1.4; }
+.c-agent-note svg { flex: none; color: var(--icon-neutral-01); }
+.c-agent-note > span { min-width: 0; overflow-wrap: anywhere; }
+.c-composer__action[data-mode="stop"] { position: relative; background: var(--surface-neutral-inverse-01); color: var(--text-neutral-on-inverse); }
+.c-composer__action[data-mode="stop"]:not([data-stopping]):active { background: var(--surface-neutral-inverse-02); }
+@media (hover: hover) and (pointer: fine) { .c-composer__action[data-mode="stop"]:not([data-stopping]):hover { background: var(--surface-neutral-inverse-02); } }
+/* the tap is out: the square gets small inside a turning ring */
+.c-composer__action[data-stopping] { cursor: default; }
+.c-composer__action[data-stopping] svg { transform: scale(0.7); }
+.c-composer__action[data-stopping]::after { content: ''; position: absolute; inset: var(--spacing-8); border: var(--outline-width-2) solid currentColor; border-inline-end-color: transparent; border-radius: var(--radius-full); animation: c-agent-stop-turn calc(var(--duration-300) * 3) linear infinite; }
+@keyframes c-agent-stop-turn { to { transform: rotate(360deg); } }
+/* no moving part: the hourglass says "it works" */
+@media (prefers-reduced-motion: reduce) {
+  .c-agent-work, .c-composer__action[data-stopping]::after { animation: none; }
+  .c-agent-work__sign .c-typing__dot { display: none; }
+  .c-agent-work__sign svg { display: block; }
+}
+/* the row of the chats list: the word never gives way, the agent's label is cut */
+.c-excerpt[data-type="working"] > .c-excerpt__sender { max-width: none; flex-shrink: 0; font-weight: var(--font-weight-medium); }
+.c-chatlist-item .c-excerpt[data-type="working"] > .c-excerpt__text { unicode-bidi: isolate; }

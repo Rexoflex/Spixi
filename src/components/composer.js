@@ -14,6 +14,7 @@
  * clearComposer(el) — bridge clearInput hook (#44 free fn)
  * setComposerVoice(el, on) · setComposerRecording(el, state, ms) · getComposerRecording(el) — ★ #1208
  * setComposerRecLevel(el, level) — ★ S8 (#1239): one live-wave bar per C# voiceRecLevel push
+ * setComposerStop(el, state, onStop) — an agent works in this chat: with an empty field the button is Stop (agent-work.js)
  * setComposerForm(el, form) · shrinkComposer(el) — which kind of field this is (agent-field.js has the other one)
  * setComposerMedia(el, n, { maxLength, onTooLong }) — ★ S10 P1 (#1254): the media strip's photo count
  *
@@ -155,8 +156,32 @@ export function createComposer({
     if (over) counter.setAttribute('data-over', ''); else counter.removeAttribute('data-over');
   };
 
+  /* Stop has the place of Send while the field is empty. The button never changes under a finger, and a tap in the first moment
+     after Stop came, or went by itself, does nothing: it was meant for the button of before. */
+  let pressed = false, stopFlipAt = -STOP_GUARD_MS;
+  const wantsStop = () => composerStop.has(el) && !composerRec.has(el) && !composerCtx.has(el) && !hasText() && !mediaN();
   const syncAction = () => {
+    const stopHere = action.dataset.mode === 'stop', stopNext = wantsStop();
+    if (pressed && stopHere !== stopNext) return;
+    if (stopHere !== stopNext && !hasText()) stopFlipAt = performance.now();
+    paintAction(stopNext);
+  };
+  const release = () => { if (pressed) { pressed = false; syncAction(); } };
+  const paintAction = (stopNext) => {
     action.removeAttribute('aria-busy');   // ★ S15 F: only the strip's send branch below sets it
+    action.removeAttribute('aria-disabled');
+    if (stopNext) {
+      const busy = composerStop.get(el).state === '2';   // the tap is out, the agent has not answered yet
+      delete action.dataset.ctx;
+      action.replaceChildren(icon('player-stop-filled', { size: 24 }));
+      action.dataset.mode = 'stop';
+      action.disabled = false;
+      action.toggleAttribute('data-stopping', busy);
+      if (busy) action.setAttribute('aria-disabled', 'true');
+      action.setAttribute('aria-label', busy ? strings.agentStopping || 'Stopping…' : strings.agentStop || 'Stop');
+      return;
+    }
+    action.removeAttribute('data-stopping');
     /* ★ #1208 (S7): while the RECORDING BAR is up (C# pushed voiceRec recording / stopped) the trailing disc is
        "Send voice message" — the same 44 disc in the same place, so the bar swap moves nothing. It wins over every
        other mode: the bar hides the field, so neither a draft nor a reply / edit context can be sent from here. */
@@ -274,11 +299,22 @@ export function createComposer({
   /* ★ S20G r1 B-2: the pointer of the press that led to this click — a keyboard click has no pointerdown (and detail 0),
      so a stale touch press (pressed, dragged off, no click) older than 1.5 s never counts; consumed by the click. */
   let downType = '', downAt = 0;
-  action.addEventListener('pointerdown', (e) => { downType = e.pointerType || ''; downAt = performance.now(); });   // ★ S20H ⑪ (#1423): a monotonic clock — a wall-clock step back stretched the window
-  action.addEventListener('click', (e) => {
+  action.addEventListener('pointerdown', (e) => {
+    downType = e.pointerType || ''; downAt = performance.now();
+    pressed = true;
+    for (const t of ['pointerup', 'pointercancel']) window.addEventListener(t, () => setTimeout(release, STOP_RELEASE_MS), { once: true });   // the click comes first
+  });   // ★ S20H ⑪ (#1423): a monotonic clock — a wall-clock step back stretched the window
+  action.addEventListener('click', (e) => { onAction(e); release(); });
+  function onAction(e) {
     const byTouch = e.detail > 0 && (downType === 'touch' || downType === 'pen') && performance.now() - downAt < 1500;
     downType = '';
     const mode = action.dataset.mode;
+    if (performance.now() - stopFlipAt < STOP_GUARD_MS) return;
+    if (mode === 'stop') {
+      const s = composerStop.get(el);
+      if (s && s.state === '1') s.onStop();
+      return;
+    }
     if (mode === 'mic') {
       const t = Date.now();
       if (t - micAt < MIC_GUARD_MS) return;
@@ -296,7 +332,7 @@ export function createComposer({
       return;
     }
     send(byTouch);
-  });
+  }
 
   if (mentionSource) wireMentions(el, input, mentionSource, strings);
   mountFormatBar(el, { field, input, strings });   // the Aa toggle + the bar, a row of the composer
@@ -773,6 +809,9 @@ export function getComposerContext(el) { return composerCtx.get(el) || null; }
 const composerVoice = new WeakMap();   // composer el → the shell's "voice is on" answer (setComposerVoice)
 const composerRec = new WeakMap();     // composer el → { state, baseMs, baseAt, openedAt, pending, bar, timer, … }
 const composerParts = new WeakMap();   // composer el → { field, input, action, strings, onVoiceCancel }
+const composerStop = new WeakMap();    // composer el → { state: '1' can be stopped | '2' stops now, onStop }
+const STOP_GUARD_MS = 500;             // a double tap on Send does not stop the agent
+const STOP_RELEASE_MS = 60;
 const MIC_GUARD_MS = 800;              // one start per tap burst (C# answers well inside it)
 const SEND_GUARD_MS = 400;             // the mic tap's twin cannot be a send
 const REC_PENDING_MS = 4000;           // ✕ / ➤ wait this long for C#'s answer, then re-arm (never a dead bar)
@@ -789,6 +828,14 @@ export function setComposerMedia(el, n, { maxLength = 0, onTooLong = null, busy 
   const c = Math.max(0, Number(n) || 0);
   if (c) composerMedia.set(el, { n: c, maxLength: Number(maxLength) || 0, onTooLong, busy: !!busy });
   else composerMedia.delete(el);
+  resyncComposer(el);
+}
+
+/** setComposerStop(el, state, onStop) — '1' = the agent can be stopped, '2' = it stops now, '' = it does not work. */
+export function setComposerStop(el, state, onStop) {
+  const was = composerStop.get(el);
+  if ((was ? was.state : '') === state) return;
+  if (state) composerStop.set(el, { state, onStop }); else composerStop.delete(el);
   resyncComposer(el);
 }
 

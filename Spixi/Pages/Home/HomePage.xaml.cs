@@ -3833,7 +3833,7 @@ namespace SPIXI
 
             string type = "";
 
-            if (friend.isTyping)
+            if (SAgentWork.rowOf(friend) is string work) { excerpt = work; excerptSender = ""; excerptKind = "working"; } else if (friend.isTyping)
             {
                 excerpt = SpixiLocalization._SL("index-excerpt-typing");
                 excerptSender = "";   // #944: the typing line is not the tail message — no sender prefix
@@ -5384,7 +5384,7 @@ namespace SPIXI
                     UIHelpers.shouldRefreshContacts = false;
                 }
 
-                SAgentChat.tickRows(); updateContactStatus();
+                SAgentChat.tickRows(); SAgentWork.tickRows(); updateContactStatus();
                 raiseTxDirtyIfRowsStale();   // ★ #1132 lever 2: a rename / price tick reaches rows the tab entry no longer re-pushes
                 loadTransactions(false);
 

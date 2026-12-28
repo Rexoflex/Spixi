@@ -124,6 +124,11 @@ export function capGraphemes(text, max) {
 }
 export function createExcerpt({ type = 'text', text = '', sender = null, dots = false, strings = getStrings() } = {}) {
   text = text == null ? '' : String(text);         // harden: a non-string from the bridge must not throw (.includes) and abort the whole list render
+  /* an agent works: "Working: {its label}", or the word alone */
+  if (type === 'working') {
+    const word = strings.agentWorking || 'Working';
+    if (text) sender = word; else text = word;
+  }
   const el = document.createElement('span');
   el.className = 'c-excerpt';
   el.dataset.type = type;
@@ -248,7 +253,7 @@ export function createChatItem({
   nameEl.className = 'c-chatlist-item__name';
   nameEl.textContent = displayName;
   const line = createExcerpt({ ...excerpt, strings });
-  const typing = !!excerpt && excerpt.type === 'typing';   // a contact that types is not offline
+  const typing = !!excerpt && (excerpt.type === 'typing' || excerpt.type === 'working');   // a contact that types or works is not offline
   if (agent && agentOffline && !online && !typing) {
     const off = document.createElement('span');
     off.className = 'c-agent-offline';

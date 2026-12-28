@@ -7398,7 +7398,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     copyText,                // ★ #993: the shared copy with the file:// fallback (menu Copy)
     formatLastSeen,          // ★ #1103: "last seen …" (the header sub-line when the contact is not online)
     stripFormat,             // ★ S20 F (#1378): quote / strip excerpts drop the marks
-    createAgentChat, createChatThreads,
+    createAgentChat, createChatThreads, createAgentWork,
   } = window.Spixi;
 
   /* —— W5 chat pattern STYLE (Damir 2026-08-12) ——————————————————————————————
@@ -7572,18 +7572,24 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   const agentChat = createAgentChat({
     root: document.documentElement, getLog: () => box, getName: identityTitle, getAddress: () => identity.address, getStrings: () => window.SL, getComposer: () => composerEl,
     send: (verb) => bridge.send(verb),
-    paint(fn) {
-      const end = firstRenderDone && nearBottom();
-      fn();
-      if (!firstRenderDone) return;   // the first render places it
-      keepTypingLast();
-      if (end) pinLogEnd();
-      scheduleComposerFade();
-    },
+    paint: agentPaint,
     onChange(look) { renderTopbar(); if (look && firstRenderDone) renderLog(); },
     atEnd: () => performance.now() >= smoothJumpUntil && (performance.now() < toEndUntil || logEndTop() - box.scrollTop < 24),
     pin: () => pinLogEnd(),
     copyFailed,
+  });
+  function agentPaint(fn) {
+    const end = firstRenderDone && nearBottom();
+    fn();
+    if (!firstRenderDone) return;   // the first render places it
+    keepTypingLast();
+    if (end) pinLogEnd();
+    scheduleComposerFade();
+  }
+  /* what the agent does in the thread on the page (agent-work.js): the line at the end of the log, Stop in the place of Send */
+  const agentWork = createAgentWork({
+    getLog: () => box, getComposer: () => composerEl, getStrings: () => window.SL, send: (verb) => bridge.send(verb),
+    say: (text) => saidRegion._say('', text), paint: agentPaint, onLine: () => hideTyping(),
   });
   /* the threads of a 1:1 chat (chat-threads.js): the title says which one is here, the panel of the bot rooms lists them */
   const threads = createChatThreads({
@@ -8684,11 +8690,12 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   // so this must re-add it whenever typing is ACTIVE (audit M3: the old
   // parentNode===box guard could never re-append a just-cleared pill).
   function keepTypingLast() {
-    agentChat.keep();
+    agentChat.keep(); agentWork.keep();
     if (typingActive && typingRow) box.append(typingRow);
   }
   let typingWho = '';
   function showTyping(who, nick) {
+    if (agentWork.on) return;   // the line says more
     /* ★ C21 (Session AD): the typist rides the push (address + nick, rooms only, never
        blind). Name from the nick → this shell's roster maps → the truncated address;
        a 1:1 (or an old exe) names nobody. The pill is REBUILT when the typist changes
@@ -14329,9 +14336,11 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     // C#→JS acks. onChatScreenReady carries the peer address; store it so the
     // avatar hue is identity-stable even before setNickname lands.
     setAgentChat: agentChat.setAgentChat,
+    setAgentWork: agentWork.setAgentWork,
     onChatScreenReady(address) {
       refreshPatternPrefsIfChanged();      // ★ Session P: a pre-warmed document re-reads the appearance prefs at attach (text size, pattern, ground)
       if (!firstRenderDone) armFirstPaintFallback();   // ★ Session P: the peer is known now — the spinner may not stick (see armFirstPaintFallback)
+      agentWork.setAgentWork('0');
       restartBootSpinner(address);          // a stopped ring turns again before the first render
       exitChatSelect();                    // per-peer reset: a selection (and its contextual
                                            // topbar) must never survive into another conversation

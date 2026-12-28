@@ -548,7 +548,7 @@ namespace SPIXI
                 // of popping the conversation. Display-state only, no payload.
                 shellOverlayOpen = current_url.EndsWith(":1", StringComparison.Ordinal);
             }
-            else if (SAgentChat.onVerb(current_url, this, friend, ref agentPushed)) { } else if (onThreadsVerb(current_url)) { } else if (current_url.Equals("ixian:details", StringComparison.Ordinal))
+            else if (SAgentChat.onVerb(current_url, this, friend, ref agentPushed)) { } else if (onThreadsVerb(current_url)) { } else if (onWorkVerb(current_url)) { } else if (current_url.Equals("ixian:details", StringComparison.Ordinal))
             {
                 onContactDetails();
             }
@@ -2057,7 +2057,7 @@ namespace SPIXI
 
             warningDisplayed = false;
             unreadIndicatorDisplayed = false;
-            setNickname = ""; agentPushed = AgentChatRules.ChatUnsent; threadsPushed = ThreadsNone;
+            setNickname = ""; agentPushed = AgentChatRules.ChatUnsent; threadsPushed = ThreadsNone; workPushed = "0";
             setOnlineStatus = false;
             lastGroupCountPushed = null;   // N22: a WebView reload resets identity.sub — re-arm the count push
             lastPresenceKey = null;   // ★ #1103: a WebView reload gets its presence line again
@@ -2197,7 +2197,7 @@ namespace SPIXI
 
                 loadApps();
 
-                askCapabilitiesOnce();   // ★★ #1207 (S7): the capability ask — once per contact per app run (off the UI thread)
+                SAgentWork.opened(friend); askCapabilitiesOnce();   // ★★ #1207 (S7): the capability ask — once per contact per app run (off the UI thread)
 
                 if (!Preferences.Default.ContainsKey("rating_action"))
                 {
@@ -2293,7 +2293,7 @@ namespace SPIXI
             // Finally, clear the input field
             Utils.sendUiCommand(this, "clearInput");
 
-            CoreStreamProcessor.sendChatMessage(friend, friend_message, selectedChannel);
+            if (!SAgentWork.hold(friend, spixi_message, friend_message.id)) CoreStreamProcessor.sendChatMessage(friend, friend_message, selectedChannel);
         }
 
         /* ═══ ★★ #1198 / #1199 (session 6b) — REPLY + EDIT, THE C# HALF ═══
@@ -3011,7 +3011,7 @@ namespace SPIXI
             sendPreparedStage = 2;   // ★ #46 r1 B m-12: Core holds the message now
 
             SpixiMessage spixi_message = new SpixiMessage(SpixiMessageCode.fileHeader, transfer.getBytes(), selectedChannel);
-            StreamProcessor.sendSpixiMessage(friend, spixi_message, null, friend_message.id);
+            if (!SAgentWork.hold(friend, spixi_message, friend_message.id)) StreamProcessor.sendSpixiMessage(friend, spixi_message, null, friend_message.id);
 
             friend_message.transferId = transfer.uid;
             friend_message.filePath = transfer.filePath;
@@ -3903,7 +3903,7 @@ namespace SPIXI
                     Logging.error("Media: the caption could not be stored — not sending it.");
                     return;
                 }
-                CoreStreamProcessor.sendChatMessage(friend, cm, selectedChannel);
+                if (!SAgentWork.hold(friend, spixi_message, cm.id)) CoreStreamProcessor.sendChatMessage(friend, cm, selectedChannel);
             }
             catch (Exception e)
             {
@@ -9400,7 +9400,7 @@ namespace SPIXI
                 return false;
             }
             stored = true;
-            CoreStreamProcessor.sendChatMessage(friend, friend_message, selectedChannel);
+            if (!SAgentWork.hold(friend, spixi_message, friend_message.id)) CoreStreamProcessor.sendChatMessage(friend, friend_message, selectedChannel);
             return true;
         }
 
@@ -10458,7 +10458,7 @@ namespace SPIXI
                 Utils.sendUiCommand(this, "setNickname", friend.nickname);
                 setNickname = friend.nickname;
             }
-            SAgentChat.push(this, friend, ref agentPushed); pushThreads();
+            SAgentChat.push(this, friend, ref agentPushed); pushThreads(); pushWork();
             if (friend.bot)
             {
                 // #288 review: the unlock edge lives ONLY in the non-bot branch below. A

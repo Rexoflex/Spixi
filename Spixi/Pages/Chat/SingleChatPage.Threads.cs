@@ -45,6 +45,7 @@ namespace SPIXI
             selectedChannel = channel;
             if (other) SThreads.opened(friend, channel);
             pushThreads();
+            pushWork();
             if (!other) return;
             loadMessages();
             Utils.sendUiCommand(this, "onChatScreenLoaded");

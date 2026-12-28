@@ -351,7 +351,7 @@ namespace SPIXI.Meta
                 // Start the network queue
                 NetworkQueue.start();
 
-                streamProcessor.start();
+                streamProcessor.start(); SAgentWork.sendLeft();
 
                 // Start the keepalive thread
                 PresenceList.startKeepAlive();
@@ -1307,7 +1307,7 @@ namespace SPIXI.Meta
                 }
                 else
                 {
-                    UIHelpers.insertMessage(friend, channel, friend_message); Utils.getChatPage(friend)?.rowElsewhere(friend_message, channel);
+                    UIHelpers.insertMessage(friend, channel, friend_message); Utils.getChatPage(friend)?.rowElsewhere(friend_message, channel); SAgentWork.answered(friend, channel, friend_message);
                 }
 
                 UIHelpers.shouldRefreshContacts = true;

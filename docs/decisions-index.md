@@ -1333,3 +1333,11 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3222 | The joins: `SpixiFlags.cs`, the drafts, the three pin values; the quote and the three dots in an agent chat. |
 | #3223 | One walk: 13 cards in four parts; no check dropped. |
 | #3224 | The review. |
+
+### The pages: keys, looks, signs (`pages1`, 2026-12-27, #3251–#3254, L471, no packet) — in force at the merge
+| # | Rule |
+|---|---|
+| #3251 | `coverPage` for a panel over a page; `live-region.js` for a new message; the log is no live region. |
+| #3252 | The dark inks, `u-hover`, long words in calls and dialogs, Copy on every code block. |
+| #3253 | A sign says only what is so; a sent request ends on the Chats list. |
+| #3254 | The review; one walk of 14 cards. |

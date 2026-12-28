@@ -3118,3 +3118,16 @@ Surface counts of the train itself: verbs **+0** · pushes **+0** · caps **+0**
 | The joined tree: every new argument, switch, key and log line stands in the section of its batch above | none by the train; `SpixiFlags.cs` holds the switches of `ag1`, `ag2`, `ag3` and `syncfix`, each block whole | **ours, safe** |
 
 Surface counts of the train itself: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**
+
+## Session pages1 (`pages1`, #3251–#3254) — keys, looks and signs of the pages; nothing new
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| A photo of a contact in the call page, the contact page and the payment page | `resolveAvatar` takes a `data:image` address only (`safeImageSrc`); the payment page also the path that C# sends, never an address with a scheme or a host | baseline: the contact page and the payment page loaded what they were given (the parts of the call page refused it) → **inherited, MITIGATED-BY-US**, no flag (#1321) |
+| A nickname with the shape of an address (chat row, request card, delete sheet) | none; the own address of the contact, shortened, stands there | baseline: the nickname was shown as the name → **inherited, MITIGATED-BY-US**, no flag (#1321) |
+| The unlock field is emptied when the page is hidden, too | none; one listener for `visibilitychange` on the lock page | **ours, safe** |
+| Copy on a code block in every chat | the verb `ixian:copytext` as before; the code alone, at a tap | **ours, safe:** the button of the agent's answers, in one function now |
+| `src/components/live-region.js` | texts of messages go in as text (`textContent`) for five seconds, for a screen reader; emptied when another chat opens | **ours, safe** |
+| `ContactNewPage.finishSent` calls `HomePage.landOnTab("chats")` | the push `landOnTab` as before, a fixed word | **ours, safe** |
+| `scripts/pins-qtools/e-props.mjs` (B1: the block with Copy round a code block) | a check changed | **ours, safe:** the block is compared whole with its exact markup, then the old check runs on the rest |
+
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.

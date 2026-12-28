@@ -25,7 +25,8 @@
 - `scripts/pins-agt/thread-run.mjs` runs the app's text of a message with the real Ixian-Core; without a package server give it `--libs`.
 
 ## 3 · Review
-@@REVIEW3@@
+Four rounds, six fresh read-only readers: 3 MAJOR, 1, 0, 0: CLEAN. The table with each point: `docs/review-brief-agt.md` § 3. The app code is the one that the last reader read (`a8a2aaf2`); after it only a test, the break runner and records changed.
+The tests that found most: the run with the real Ixian-Core (16 faults of the base by name) and the page pins (the texts of the new component were not read by the extractor, so 13 languages would have had English).
 
 ## 4 · Owed
 - The compile for four targets, then the walk `docs/walk-agt.md` (15 cards, about 92 minutes), after the walk of `train10`. Two Apple cards later.

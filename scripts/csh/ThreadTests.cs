@@ -179,6 +179,7 @@ public class ThreadTests
         Assert.IsFalse(up.openWanted(), "not for another contact");
         SingleChatPage loads = new SingleChatPage(f); loads.presented(); loads.selectedChannel = 0; SThreads.want(f, 2);
         Assert.IsTrue(loads.openWanted()); Assert.AreEqual(2, loads.selectedChannel, "a page that has not loaded yet gets it with its load");
+        Assert.IsFalse(loads.pushes.Any(x => x.StartsWith("messages of")), "and no second load runs beside that one");
     }
 
     [TestMethod]

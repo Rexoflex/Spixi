@@ -72,7 +72,7 @@ Core takes each message that it stores as the last one, so one that arrives late
 Which writer put an older copy back: each `setLastMessage` and `saveMetaData` was read. Core's marks write only the message that is the last one already; the app's four other writers
 too. An older message gets into the row in three ways: a late message, a late reaction, a delete that chose by the order of arrival. All three go through the rule now.
 **Limit:** a contact whose clock is behind by more than two minutes looks like one whose messages come late: its row shows my newer message until that is older than the answer. The
-count and the notice are right. **And this device's own clock:** a message that was stored while it was days ahead comes back into the row when that day is there, as it stands at the end of the history too.
+count and the notice are right. **And this device's own clock:** a message that was stored while it was days ahead stands at the end of the history after a reload, and can come back into the row at an open until that day is over.
 
 ## 6 · Decisions of the lead (the prompt left them open)
 - In the main chat the title stays the name of the contact, with the chevron; in a thread it is the name of the thread and the contact stands in the line under it.

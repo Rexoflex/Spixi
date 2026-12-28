@@ -60,11 +60,11 @@ export default async function (h) {
     T.shown = rows.filter((r) => r.getAttribute('aria-current') === 'true').map((r) => r.dataset.n).join() === '5' && rows[1].hasAttribute('data-selected');
     T.buttons = rows.every((r) => r.tagName === 'BUTTON' && r.type === 'button'); T.time = !!rows[0].querySelector('.c-agent-th__time') && !rows[3].querySelector('.c-agent-th__time');
     T.noNew = rows.length === 5 && !s.q('.c-agent-th--new') && rows[4].textContent === s.SL.threadsMore;
-    const m = s.mark(); rows[4].click(); T.more = s.since(m) === 'ixian:threads:list:4';
-    rows[4].focus(); rows[4].click(); s.list([R(77), R(78)], '4', '1'); T.focusNew = s.d.activeElement === s.rows()[4]; s.list([R(77), R(78)], '4', '1');   // two taps, two answers
+    const m = s.mark(); if (rows[4]) rows[4].click(); T.more = s.since(m) === 'ixian:threads:list:4';
+    if (rows[4]) { rows[4].focus(); rows[4].click(); } s.list([R(77), R(78)], '4', '1'); T.focusNew = s.d.activeElement === s.rows()[4]; s.list([R(77), R(78)], '4', '1');   // two taps, two answers
     const order = () => s.rows().map((r) => r.dataset.n || r.dataset.act).join(); T.appended = order() === '0,5,-9,12,77,78,more';
     s.list([R(77, { unread: 1 }), R(0), R(5), R(-9)], '0', '1'); T.kept = order() === '77,0,5,-9,12,78,more';   // a new message: the first page again, the older rows stay
-    await s.wait(400); const k = s.mark(); s.rows()[6].click(); await s.wait(400); T.goesOn = s.since(k) === 'ixian:threads:list:6'; s.list([R(0), R(5)], '0', '0'); T.shorter = order() === '0,5';
+    await s.wait(400); const k = s.mark(); if (s.rows()[6]) s.rows()[6].click(); await s.wait(400); T.goesOn = s.since(k) === 'ixian:threads:list:6'; s.list([R(0), R(5)], '0', '0'); T.shorter = order() === '0,5';
     row('P3', 'the panel lists the threads with their counts and lines; a hostile name stays text', { ...T, noErr: s.errs.length === 0 }); s.close();
   }
   { /* P4 */

@@ -1032,3 +1032,16 @@ The mini app bridge listens to the main page only: one pure rule, asked by the A
   - The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word:
   > - Smoke with train 9: 8636, one timing red (#3221) · CSH 1459 · app C# code lines 67,355 · switches 71.
   > - Last (`docs/handoff-2026-12-…`): `27-train9` · `27-train8` · `23-toolsgate` (cards owed).
+- **2026-12-28 · Every message of a 1:1 chat has a place; threads in an agent chat; the join of `pages1`** (MC `agt`; `work/agt` on `work/train10` @ `13b9352f` + `work/pages1` @ `4063b85d`; #2931–#2938, L447–L448, P162). One function says what is seen, one which thread a page opens on, one which message is the last one of a chat. The title of the chat names the thread, a panel lists all of them. Two switches: `flagEveryThread`, `flagAgentThreads`.
+  - Baselines on the branch: @@SMOKE2@@ · CSH `pass=1513 fail=0` (1482 + 31) · app C# code lines 68,195 (67,530 + 665; the budget of the contract: +700) · switches 73.
+  - ⚠ C# UNCOMPILED: 25 files, named in `docs/handoff-2026-12-28-agt.md` § 0.
+  - NEXT SESSION: the receiver of agent data ("working", Stop): the handoff § 2. Owed: the walk `docs/walk-agt.md`.
+  - The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word:
+  > - Train 10 (`work/train10`, #3281) = train 9 (#3221) + `small1` + `revfix13` + `pushfix`. Walk owed: `docs/walk-train10.md`.
+  > - Smoke with train 10: 8656, CLEAN · CSH 1482 · app C# code lines 67,529 · switches 71.
+  > - Last (`docs/handoff-2026-12-…`): `27-train10` · `27-train9` · `23-toolsgate` (cards owed).
+  > - `work/pages1` on it (#3251; walk owed): smoke 8668 · CSH 1459 · C# code lines 67,356 · switches 71.
+  > - Last (`docs/handoff-2026-12-…`): `27-pages1` · `27-train9` · `23-toolsgate` (cards owed).
+  > - Trains 9, 10 and `pages1` are joined in `work/agt` (#2931). Walks owed: `docs/walk-train10.md`, then `docs/walk-agt.md`.
+  > - Smoke with the join: 8688 expected · CSH 1482 · app C# code lines 67,530 · switches 71.
+  > - Last (`docs/handoff-2026-12-…`): `27-train10` · `27-pages1` · `23-toolsgate` (cards owed).

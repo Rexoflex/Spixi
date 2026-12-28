@@ -113,7 +113,7 @@ public class LastMessageTests
         store(f, "mine, next week", 600000, 600000, mine: true); Clock.now = T; store(f, "after the clock was put right", 100, 100, mine: true);
         Assert.AreEqual("after the clock was put right in 0", last(f));
         Assert.IsFalse(SLastMessage.settle(f)); Assert.AreEqual("after the clock was put right in 0", last(f), "also at an open");
-        Friend g = contact(); store(g, "before", 0, 0); Clock.now = T + 86400;   // a day ahead
+        Friend g = contact(); store(g, "before", 0, 0); store(g, "in a thread", 1000, 1000, channel: 3); Clock.now = T + 86400;   // a day ahead
         store(g, "hello", 3600, 86400); Clock.now = T + 3700;
         Assert.IsFalse(SLastMessage.settle(g)); Assert.AreEqual("hello in 0", last(g), "the time of the sender is right");
         Clock.now = T + 86400; store(g, "my answer", 86405, 86405, mine: true); Clock.now = T + 3800;

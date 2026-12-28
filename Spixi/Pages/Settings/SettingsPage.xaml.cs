@@ -342,8 +342,8 @@ namespace SPIXI
 
             Utils.sendUiCommand(this, "setNickname", IxianHandler.localStorage.nickname);
             selectedAppearance = ThemeManager.getActiveAppearance();
-            int activeAppearanceIdx = (int)selectedAppearance;
-            Utils.sendUiCommand(this, "setAppearance", activeAppearanceIdx.ToString());
+            Utils.sendUiCommand(this, "setAppearance", ((int)selectedAppearance).ToString());
+            Utils.sendUiCommand(this, "setTheme", ThemeManager.getResolvedAppearanceName());   // after the choice: with "System" the document can be an older file, made in another theme
 
             if (Preferences.Default.ContainsKey("lockenabled"))
             {

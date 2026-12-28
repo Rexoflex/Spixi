@@ -81,7 +81,7 @@ export default async function ({ ok, root, stripCode, readFileSync, join }) {
 
   row('a6', 'one place decides which message is the last one of a chat: at a new message, a reaction, a delete and the open; a mark finds the thread of its message', {
     sites: where(/SLastMessage\.afterDelete\(/) === 'SingleChatPage.xaml.cs,SingleChatPage.xaml.cs,UIHelpers.cs' && where(/CoreMessageWriter\.clearDeletedLast\(/) === 'SLastMessage.cs,SLastMessage.cs',   // a bot room; a chat with no message left
-    stored: NODE.includes('var formerLast = SLastMessage.before(wallet_address); var friend_message_with_status = FriendList.addMessageWithType(') && NODE.includes('{ SThreads.arrived(friend, channel, friend_message); SLastMessage.stored(friend, friend_message, formerLast); }'),
+    stored: NODE.includes('var formerLast = SLastMessage.before(wallet_address); (FriendMessage? message, bool updated) friend_message_with_status; try { friend_message_with_status = FriendList.addMessageWithType(')   /* re-based (small2): a refused add keeps its mark (pins-small2 a5) */ && NODE.includes('{ SThreads.arrived(friend, channel, friend_message); SLastMessage.stored(friend, friend_message, formerLast); }'),
     reaction: SP.includes('var reaction = new ReactionMessage(spixi_message.data); SLastMessage.settle(friend);'),
     open: PG.includes('healLastMessage(arrivalKey, readChannel, messages); if (SLastMessage.settle(friend)) UIHelpers.pushChatRowLive(friend);'),
     writers: where(/\.setLastMessage\(/) === 'CoreMessageWriter.cs,HomePage.xaml.cs,Node.cs,SLastMessage.cs,StreamProcessor.cs,VoIPManager.cs',   // the others write the same message again (its marks, its text), or what a delete left

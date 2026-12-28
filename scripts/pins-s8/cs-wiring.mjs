@@ -78,7 +78,7 @@ export default async function (h) {
 
   /* ———— P1: the probe notes ONLY the null-endpoint (mailbox) path, at the TOP (before the ignore filter and Core) ———— */
   await guard('S8 P1 note site', async () => {
-    const rcv = bodyOf(SP, 'public override ReceiveDataResponse? receiveData(');
+    const rcv = bodyOf(SP, 'private ReceiveDataResponse? receive(');   // re-based (small2): receiveData stands in StreamProcessor.PushServer.cs and calls this body
     ok(/int p1Cls = endpoint == null \? PushFetchProbe\.note\(bytes\) : PushFetchProbe\.ClsOff;/.test(rcv)
       && before(rcv, 'PushFetchProbe.note(bytes)', 'isIgnoredRequest(bytes)') && before(rcv, 'isIgnoredRequest(bytes)', 'base.receiveData(bytes, endpoint)')
       && /if \(p1Cls != PushFetchProbe\.ClsOff && rdr\.spixiMessage != null\)\s*\{\s*PushFetchProbe\.noteCode\(p1Cls, \(int\)rdr\.spixiMessage\.type\);/.test(rcv),

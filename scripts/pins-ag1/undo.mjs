@@ -8,6 +8,8 @@ const PUSH = 'SAgentChat.push(this, friend, ref agentPushed);';
 const lastClass = (head) => new RegExp('\\n\\n {4}/\\* ' + head + '(?:(?!\\n\\n {4}/\\*)[\\s\\S])*?\\n {4}\\}(?=\\n\\}\\n$)');
 const COUNT = 'friend.metaData.unreadMessageCount', NOW = 'UIHelpers.isMessageSeenNow(friend, channel)';
 const THREADS = [
+  /* small2: the body of receiveData has a name of its own, for the look of StreamProcessor.PushServer.cs (pins-small2/a-leave holds both) */
+  ['private ReceiveDataResponse? receive(byte[] bytes, RemoteEndpoint endpoint, bool fireLocalNotification, bool alert)', 'public override ReceiveDataResponse? receiveData(byte[] bytes, RemoteEndpoint endpoint, bool fireLocalNotification = true, bool alert = true)'], ['partial class StreamProcessor : CoreStreamProcessor', 'class StreamProcessor : CoreStreamProcessor'],
   /* the two switches of the threads */
   ['            EveryThreadFlags.read();\n            AgentThreadFlags.read();\n', ''],
   [',\n        ("everythread", EveryThreadFlags.OnKey),\n        ("agentthreads", AgentThreadFlags.OnKey)', ''],

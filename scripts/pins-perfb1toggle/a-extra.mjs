@@ -240,7 +240,7 @@ export default async function (h) {
     // ★ coldstart1 (#1680, #1596): re-based after a look at the diff — the only change in OnCreate is 5 inserted mark lines (ActIn, ActBase, coldDraw, ActHold, ActOut); nothing else moved (base 92c0f7a9…); round 1 (F1): the coldDraw line now passes `this` (`SPIXI.P1Perf.coldDraw(this);`, the decor is read inside the dev body) — the only change since the first re-base, read over `git diff Spixi/Platforms/Android/MainActivity.cs`
     // re-based by small1 (P177) after its diff: the head of OnCreate, where MAUI reads the theme again (pins-small1 t1); was 34da99dbc5e5…
     // re-based for memtour: the one MemProbe.onIntent line in OnNewIntent's dev group (NI_FROZEN and the onNewIntent shape; was 96273af7…, read over `git diff Spixi/Platforms/Android/MainActivity.cs`: one added line, nothing else moved)
-    const OC_FROZEN = 'c3aba7d244ed747df04e5f5955324ed1d6cc661cecc0d8463c14f288d9aeb337', NI_FROZEN = '59bf55f8e91dc7f4a9feaeafaab981a7f5192c9165adade87eb7dba995f4265a';
+    const OC_FROZEN = 'a19c2c1dded7e1570498fd965c97e09345e76fcb6ca96f2955d5d97c8ddcb408',   /* re-based (small2, P180) after its diff: the documents are made again after a pushed theme; was c3aba7d244ed… */ NI_FROZEN = '59bf55f8e91dc7f4a9feaeafaab981a7f5192c9165adade87eb7dba995f4265a';
     const c = {
       onCreateBody: sha(oc) === OC_FROZEN,
       onNewIntentBody: sha(ni) === NI_FROZEN,

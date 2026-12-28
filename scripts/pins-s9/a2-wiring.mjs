@@ -235,7 +235,7 @@ export default async function (h) {
       /* ★ S12 D re-base (#1267): share delegates to saveAs (the Save probe needs ok · cancel · fail); the outcome is still
          FileSaver's own — saveOutcome(IsSuccessful, …) executed in csh (S12SaveTests) — and only SaveOk is true */
       winResult: /^\{\s*string outcome = await saveAs\(filepath\);\s*return Task\.FromResult\(outcome == S11MediaRules\.SaveOk\);\s*\}$/.test(winShare)
-        && /string outcome = S11MediaRules\.saveOutcome\(fileSaverResult\.IsSuccessful, fileSaverResult\.Exception is OperationCanceledException\);/.test(bodyOf(win, 'public static async Task<string> saveAs(string filepath, bool backup = false)'))
+        && /string outcome = S11MediaRules\.saveOutcome\(fileSaverResult\.IsSuccessful, fileSaverResult\.Exception is OperationCanceledException\);/.test(bodyOf(win, 'public static async Task<string> saveAs(string filepath, bool callerTells = false)'))
         && !/Task\.FromResult\(true\)/.test(win),
       androidResult: /shareFile\(filepath, title\);\s*return true;/.test(andShare) && /saveFile\(filepath, title\);\s*return true;\s*\}\s*return false;\s*\}$/.test(andShare),
       onePending: /lock \(askGate\)\s*\{\s*askCts\?\.Cancel\(\);\s*askCts = mine;\s*\}/.test(ask) && /ct\.ThrowIfCancellationRequested\(\);\s*saved = await MainThread/.test(ask)

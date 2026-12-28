@@ -48,16 +48,17 @@ export default async function (h) {
   });
 
   row('s3', 'Windows, iPhone and Mac answer with the same words', {
-    windows: WF.includes('public static Task<string> shareBackup(string filepath, string title) => saveAs(filepath, true);') && WF.includes('if (!backup) try'),
-    wholeFirst: WF.includes('if (backup) { fileStream.CopyTo(whole); whole.Position = 0; } Stream source = backup ? whole : fileStream;') && count(WF, 'SaveAsync(fileName, source, CancellationToken.None)') === 2,
-    iphone: IF.includes('public static async Task<string> shareBackup(string filepath, string title) { await share(filepath, title); return SPIXI.BackupSaveRules.Unknown; }'),
-    mac: MF.includes('{ Task shared = share(filepath, title); await shared; return shared is Task<string> choice ? choice.Result : SPIXI.BackupSaveRules.Unknown; }') && MF.includes('IXICore.Meta.Logging.info(SPIXI.MacSaveRules.logLine(choice, result)); return SPIXI.MacSaveRules.backupAnswer(choice, result); }'),
+    windows: WF.includes('public static Task<string> shareBackup(string filepath, string title) => saveAs(filepath, true);') && WF.includes('if (!callerTells) try'),
+    wholeFirst: WF.includes('if (callerTells) { fileStream.CopyTo(whole); whole.Position = 0; } Stream source = callerTells ? whole : fileStream;') && count(WF, 'SaveAsync(fileName, source, CancellationToken.None)') === 2,
+    iphone: IF.includes('static async Task<string> shareWithAnswer(string filepath, string title) { await share(filepath, title); return SPIXI.BackupSaveRules.Unknown; }'),   // re-based (small2): the body has a name for its two callers
+    twoCallers: [IF, MF].every((t) => t.includes('public static Task<string> shareBackup(string filepath, string title) => shareWithAnswer(filepath, title);')),
+    mac: MF.includes('static async Task<string> shareWithAnswer(string filepath, string title) { Task shared = share(filepath, title); await shared; return shared is Task<string> choice ? choice.Result : SPIXI.BackupSaveRules.Unknown; }') && MF.includes('IXICore.Meta.Logging.info(SPIXI.MacSaveRules.logLine(choice, result)); return SPIXI.MacSaveRules.backupAnswer(choice, result); }'),
   });
 
-  row('s4', 'Save of a photo is the call of before', {
-    call: count(rd('Spixi/Pages/Chat/SingleChatPage.xaml.cs'), 'SFileOperations.saveFile(path, name, S11MediaRules.imageMimeOf(name));') === 1,
-    path: AF.includes('if (code == MainActivity.SaveFileId) context.SaveFilePath = filepath;') && count(MA, 'SaveFilePath') === 2,
-    code: AF.includes('string mimeType = "application/octet-stream", int code = MainActivity.SaveFileId)') && MA.includes('public const int SaveFileId = 1001;'),
+  row('s4', 'Save of a photo has its own code and its own answer, beside those of a backup', {   // re-based (small2)
+    call: count(rd('Spixi/Pages/Chat/SingleChatPage.xaml.cs'), 'saving = SFileOperations.savePhoto(path, name);') === 1 && AF.includes('saveFile(filepath, name, SPIXI.S11MediaRules.imageMimeOf(name), end: end); return end.Task;'),
+    path: AF.includes('if (code == MainActivity.SaveFileId) MainActivity.SaveFile = (filepath, end);') && (MA.match(/\bSaveFile\b/g) || []).length === 2,
+    code: AF.includes('string mimeType = "application/octet-stream", int code = MainActivity.SaveFileId, TaskCompletionSource<string>? end = null)') && MA.includes('public const int SaveFileId = 1001;'),
   });
 
   const put = cut(OA, 'private static RestoreMoves.Result putInPlace(', 'return moveResult;');

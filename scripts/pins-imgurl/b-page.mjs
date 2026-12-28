@@ -66,7 +66,7 @@ export const THUMB_OLD = 'string? uri = chatThumbFor(fi, job.id, job.gen, out bo
 export const DOC_LINE = 'mediaBeginDocument();', REVOKE_LINE = 'mediaRevoke();', CAPS_LINE = 'caps += mediaOriginCaps() + MediaAutoFlags.capWord(MediaAutoFlags.AutoWord, SAutoDownload.loadPictures);';
 /* SHA-256 at the base ae7b8303 (stripCode; whitespace collapsed): the page; ViewerImage's three untouched bodies */
 export const BASE = {
-  page: 'f9c88429cfd1b40e513996bbcab58a42ec5939570197c77966696d923bf1ddfb',   /* re-based by revfix13 (P179) after its diff of the page: updateRequestFundsStatus (one new statement, one written shorter); was f798ff935496… · re-based by revfix12 (P172) after `git diff 03c70198`: the seen gate, five log lines; was 301589073b43… */
+  page: '5e6efc3cc6a7ee14470baf96623cdd9d1bcb0f3eb7aa1ed7446ad014413ac229',   /* re-based (small2, P180) after its diff: a photo Save with its answer on each platform, the word requestAnswer; was f9c88429cfd1… */   /* re-based by revfix13 (P179) after its diff of the page: updateRequestFundsStatus (one new statement, one written shorter); was f798ff935496… · re-based by revfix12 (P172) after `git diff 03c70198`: the seen gate, five log lines; was 301589073b43… */
   dataUriOf: 'c71f43f3ffe4fc8455fb11622c268eb585e9565b677b63dd267ce48ce3c71015',
   dataUriOfAsync: '3f1303bde866c2f6eeaa9fc60d232b862c9dabf4edc65a29f485e6b3f8ce14e2',
   sourceOf: '3dca53c428176e24dd54ae83d76151b9c75ab2c3a24769e86425fbe30774f324',

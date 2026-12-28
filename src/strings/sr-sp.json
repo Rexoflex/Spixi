@@ -574,7 +574,7 @@
   "leaveGroupFailed": "Nije bilo moguće napustiti grupu.",
   "leaveGroupNote": "Svi u grupi saznaju da si je napustio, čak i ako su trenutno van mreže.",
   "leaveGroupTitle": "Napustiti grupu?",
-  "leaveGroupsConfirmBody": "Prvo napuštaš označene grupe. Njihova ćaskanja se uklanjaju sa ovog uređaja. Zatim se uklanja kontakt. Grupa čiji ste vlasnik uklanja se za sve njene članove.",
+  "leaveGroupsConfirmBody": "Prvo napuštate označene grupe. Njihova ćaskanja se uklanjaju sa ovog uređaja. Zatim se uklanja kontakt. Grupa čiji ste vlasnik uklanja se za sve njene članove.",
   "leaveGroupsConfirmTitle": "Napustiti {n} grupa i ukloniti {name}?",
   "leaveOwnerBody": "Vi ste vlasnik ove grupe. Ako je napustite, grupa i njene poruke uklanjaju se sa vašeg uređaja i sa uređaja svih članova.",
   "leaveTitle": "Napustiti ovu grupu?",

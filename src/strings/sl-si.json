@@ -574,7 +574,7 @@
   "leaveGroupFailed": "Skupine ni bilo mogoče zapustiti.",
   "leaveGroupNote": "Vsi v skupini izvejo, da si jo zapustil, tudi če trenutno niso povezani.",
   "leaveGroupTitle": "Zapustim skupino?",
-  "leaveGroupsConfirmBody": "Najprej zapustiš označene skupine. Njihovi klepeti se odstranijo s te naprave. Nato se odstrani stik. Skupina, katere lastnik ste, se odstrani za vse njene člane.",
+  "leaveGroupsConfirmBody": "Najprej zapustite označene skupine. Njihovi klepeti se odstranijo s te naprave. Nato se odstrani stik. Skupina, katere lastnik ste, se odstrani za vse njene člane.",
   "leaveGroupsConfirmTitle": "Zapustim {n} skupin in odstranim {name}?",
   "leaveOwnerBody": "Vi ste lastnik te skupine. Če jo zapustite, se skupina in njena sporočila odstranijo z vaše naprave in z naprav vseh članov.",
   "leaveTitle": "Zapustim to skupino?",

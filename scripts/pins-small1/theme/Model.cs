@@ -79,8 +79,9 @@ namespace SPIXI
     }
     public static class UIHelpers
     {
-        public static void pushThemeToAllPages() { foreach (Page p in App.pages) p.push(ThemeManager.getResolvedAppearanceName()); SpixiContentPage.repaintSystemBarsFor(null); }
-        public static void reloadAllPages() { foreach (Page p in App.pages) p.reload(); }
+        public static bool documentsHaveOldTheme;   // as the app's: a push sets it, new documents end it (pins-small1/a-cs t1)
+        public static void pushThemeToAllPages() { documentsHaveOldTheme = true; foreach (Page p in App.pages) p.push(ThemeManager.getResolvedAppearanceName()); SpixiContentPage.repaintSystemBarsFor(null); }
+        public static void reloadAllPages() { documentsHaveOldTheme = false; foreach (Page p in App.pages) p.reload(); }
     }
 }
 
@@ -90,7 +91,7 @@ partial class App : Application, IPlatformApplication
     public static int events, made, early;
     IApplication IPlatformApplication.Application => this;
     /** The process starts, with or without a screen: the constructor of the app reads the theme and makes the first page. */
-    public App(ThemeAppearance pick) { events = made = early = 0; IPlatformApplication.Current = this; MainActivity.Instance = null; ThemeManager.loadTheme("spixiui", pick); wire(); pages = new() { new Page() }; }
+    public App(ThemeAppearance pick) { events = made = early = 0; UIHelpers.documentsHaveOldTheme = false; IPlatformApplication.Current = this; MainActivity.Instance = null; ThemeManager.loadTheme("spixiui", pick); wire(); pages = new() { new Page() }; }
 }
 
 class Bundle { }
@@ -131,6 +132,18 @@ static class Scenes
             Phone.dark = night; new App(ThemeAppearance.automatic); MainActivity first = MainActivity.open(); App.pages.Add(new Page()); App.pages[1].view = new View(was);
             first.gone(); Phone.dark = !night; MainActivity.open();
             scene("system: a second activity, the phone changed while there was none", seen(now) && App.events == 1);
+
+            /* the phone changes in front of the user, then the system makes the activity again in the same process */
+            Phone.dark = night; new App(ThemeAppearance.automatic); first = MainActivity.open(); MauiActivity.change(!night); App.pages.Add(new Page()); App.pages[1].view = new View(App.pages[1].doc);
+            first.gone(); first = MainActivity.open();
+            scene($"system: the phone changed from {was} to {now} with the app in front, then a second activity", seen(now) && App.made == 2);
+            first.gone(); first = MainActivity.open();
+            scene("  a third activity, no change since", seen(now) && App.made == 2);
+            MauiActivity.change(night); MauiActivity.change(!night); App.pages.Add(new Page()); MauiActivity.change(night); first.gone(); MainActivity.open();
+            scene("  there and back with a page made in between, then one more activity", seen(was));
+            Phone.dark = night; new App(ThemeAppearance.automatic); first = MainActivity.open(); ThemeManager.changeAppearance(night ? ThemeAppearance.light : ThemeAppearance.dark); UIHelpers.pushThemeToAllPages();
+            first.gone(); MainActivity.open();
+            scene($"own choice {now} in front of the user, then a second activity", seen(now));
 
             foreach (ThemeAppearance pick in new[] { ThemeAppearance.light, ThemeAppearance.dark })
             {

@@ -8,8 +8,8 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const tree = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..'), argv = process.argv.slice(2), l = argv.indexOf('--libs'), libs = l >= 0 ? ['--libs', resolve(argv.splice(l, 2)[1])] : [];
-const MA = 'Spixi/Platforms/Android/MainActivity.cs', AP = 'Spixi/App.xaml.cs', NP = 'Spixi/Network/NetworkProtocol.cs', PS = 'Spixi/Utils/ProofStart.cs';
-const READ = '        IPlatformApplication.Current?.Application?.ThemeChanged();\n', AGAIN = '        if (ThemeManager.getResolvedAppearanceName() != theme)\n        {\n            UIHelpers.reloadAllPages();\n        }\n', BASE = '        Instance = this;\n\n        base.OnCreate(bundle);\n';
+const MA = 'Spixi/Platforms/Android/MainActivity.cs', AP = 'Spixi/App.xaml.cs', NP = 'Spixi/Network/NetworkProtocol.cs', PS = 'Spixi/Utils/ProofStart.cs', UI = 'Spixi/Utils/UIHelpers.cs';
+const READ = '        IPlatformApplication.Current?.Application?.ThemeChanged();\n', AGAIN = '        if (UIHelpers.documentsHaveOldTheme)\n        {\n            UIHelpers.reloadAllPages();\n        }\n', BASE = '        Instance = this;\n\n        base.OnCreate(bundle);\n';
 const DROP = '                                Logging.warn("Received pit data with a wrong shape from {0}. Ignoring.", endpoint.getFullAddress());\n                                return;\n', CORE = '                            Node.tiv.receivedPIT2(data, endpoint);\n';
 const SHAPE = 'a_proof_that_has_not_the_shape_of_a_node_is_never_read', TREE = 'the_tree_of_a_packet_is_found_only_when_it_has_the_shape_that_a_node_sends';
 const BREAKS = [
@@ -18,7 +18,7 @@ const BREAKS = [
   { id: 't1c', file: MA, why: 'the handler paints the bars of a window that is not made', find: READ + AGAIN + '        Instance = this;\n', replace: '        Instance = this;\n' + READ + AGAIN, pins: { t1: ['head'] }, theme: true },
   { id: 't1d', file: MA, why: 'the documents stay in the old theme', find: AGAIN, replace: '', pins: { t1: ['head'], t2: ['again'] }, theme: true },
   { id: 't1e', file: MA, why: 'the documents are made again at every start', find: AGAIN, replace: '        UIHelpers.reloadAllPages();\n', pins: { t1: ['head'] }, theme: true },
-  { id: 't1f', file: MA, why: 'an own choice is looked at as "System"', find: '        string theme = ThemeManager.getResolvedAppearanceName();\n' + READ + '        if (ThemeManager.getResolvedAppearanceName() != theme)', replace: '        var theme = Microsoft.Maui.Controls.Application.Current?.RequestedTheme;\n' + READ + '        if (Microsoft.Maui.Controls.Application.Current?.RequestedTheme != theme)', pins: { t1: ['head'] }, theme: true },
+  { id: 't1f', file: UI, why: 'a push of the theme leaves no mark', find: '            documentsHaveOldTheme = true;\n', replace: '', pins: { t1: ['old'] } },
   { id: 't2a', file: AP, why: 'the handler makes the documents again in front of the user', find: '                UIHelpers.pushThemeToAllPages();\n            };', replace: '                UIHelpers.reloadAllPages();\n            };', pins: { t2: ['again', 'event'] }, theme: true },
   { id: 't2b', file: AP, why: 'the handler does not keep an own choice', find: '                if (ThemeManager.getActiveAppearance() != ThemeAppearance.automatic)\n                    return;\n', replace: '', pins: { t2: ['event'] }, theme: true },
   { id: 'g1a', file: NP, why: 'Ixian-Core reads the packet before the look', find: '                            int tree = ProofStart.treeAt(data);\n', replace: CORE + '                            int tree = ProofStart.treeAt(data);\n', pre: ['                            }\n' + CORE, '                            }\n'], pins: { g1: ['look'] }, proof: true },

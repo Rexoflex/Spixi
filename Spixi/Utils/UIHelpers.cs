@@ -482,6 +482,7 @@ namespace SPIXI
         public static void pushThemeToAllPages()
         {
             string themeName = ThemeManager.getResolvedAppearanceName();
+            documentsHaveOldTheme = true;
             /* ★ Session P (prewarm-chat-spec §2): the blank chat spare's document was
              * generated in the OLD theme and it receives no push (it is in no enumerator).
              * Drop it here — the ONE home both theme paths share — and the next warm
@@ -555,25 +556,14 @@ namespace SPIXI
             Logging.info("[THEME] push name=" + S16FixRules.themeWord(themeName) + " pages=" + pushed);   // ★ S16 (#1311 (a)): fixed word + an integer
         }
 
-        // Reload the webview contents on all pages in the navigation stack
-        // On iOS it will also pop the current page in the navigation stack
-        //
-        /* ★ N71 (#421): the THEME no longer comes here — see pushThemeToAllPages.
-         *
-         * ⚠ HONEST NOTE (#46 audit): that leaves this method with NO callers at all.
-         * The first draft of this comment claimed it was "now the LANGUAGE path"; it is
-         * not. SettingsPage's language pick hand-rolls its own sweep (reloadShell +
-         * reloadDefaultDetail + getChatPages) and says at its own call site that
-         * reloadAllPages is deliberately not used there. So the "one enumerator" goal
-         * is only half delivered: the theme paths share it, the language path still
-         * does not, and the includeModal=false branch is currently unexercised.
-         * It is left in place rather than deleted or repointed, because pointing the
-         * language sweep here would change which surfaces a language pick reloads —
-         * a real behaviour change that wants its own batch and its own F5, not a
-         * ride-along in a theming round. Logged for Damir; do not read this method as
-         * live code. */
+        /** A theme was pushed and the pages that were there still have the documents of before: a view that loads one again shows the old theme. */
+        public static bool documentsHaveOldTheme { get; private set; }
+
+        /* Makes the documents of all pages in the navigation stack again. One caller: MainActivity.OnCreate, when the documents have an old theme and the views of a new
+         * activity are about to load them. A theme that changes in front of the user is pushed (pushThemeToAllPages); a new language has its own sweep in SettingsPage. */
         public static void reloadAllPages()
         {
+            documentsHaveOldTheme = false;
             // ★ N66 (#385): until that batch the OS-theme-flip caller could never
             // reach this method (App.xaml.cs pinned UserAppTheme, so MAUI never
             // raised RequestedThemeChanged again after boot). It is reachable at any

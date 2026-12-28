@@ -441,14 +441,13 @@ public class MainActivity : MauiAppCompatActivity
         SPIXI.P1Perf.cold(SPIXI.ColdMark.ActIn);   // ★ coldstart1 (#1680)
         /* The theme "System" follows a change that came while there was no activity (#3181). MAUI reads the theme of the phone when it makes the Application,
          * then only in OnConfigurationChanged of an activity: a process that a push started at night was still dark in the morning. Here MAUI reads it again;
-         * a change raises its own event, and the handler in App.xaml.cs does what it always does. The pages that exist hold documents of the old theme,
-         * and the views of this activity load them after this point: so the documents are made again here. The same theme, or an own choice Light or Dark:
-         * nothing is made again.
+         * a change raises its own event, and the handler in App.xaml.cs does what it always does: it pushes the theme. The pages that exist hold documents of
+         * the old theme, and the views of this activity load them after this point: so the documents are made again here. The same after a theme that was
+         * pushed while the activity before this one was in front. No push since the documents were made: nothing is made again.
          * It stands before `Instance`: the handler also paints the system bars of Instance, and this activity has no window content yet. With no activity
-         * before this one that step only logs a warning; setEdgeToEdge below paints the bars. */
-        string theme = ThemeManager.getResolvedAppearanceName();
+         * before this one that step paints nothing; setEdgeToEdge below paints the bars. */
         IPlatformApplication.Current?.Application?.ThemeChanged();
-        if (ThemeManager.getResolvedAppearanceName() != theme)
+        if (UIHelpers.documentsHaveOldTheme)
         {
             UIHelpers.reloadAllPages();
         }
@@ -828,13 +827,13 @@ public class MainActivity : MauiAppCompatActivity
             using (var outputStream = ContentResolver.OpenOutputStream(uri))
             {
                 inputStream.CopyTo(outputStream);
-            return true;
             }
+            return true;
         }
         catch (Exception ex)
         {
-            return false;
             Logging.error($"Error saving file: {ex.Message}");
+            return false;
         }
     }
 

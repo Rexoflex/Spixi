@@ -838,7 +838,7 @@ export default async function (h) {
         && (sc.match(/"setFileThumb"/g) || []).length === 2,
       /* setPhotoPreviews: told in onLoad BEFORE the history load, again on a re-appear, and only on a change */
       tell: /pushHeaderAvatar\(\);\s*thumbDoc\+\+;\s*lock \(thumbsSent\)\s*\{\s*thumbsSent\.Clear\(\);\s*\}\s*photoPreviewsPushed = null;\s*pushPhotoPreviews\(\);/.test(onLoad)
-        && onLoad.indexOf('pushPhotoPreviews();') < onLoad.indexOf('loadMessages();')
+        && onLoad.indexOf('pushPhotoPreviews();') < onLoad.indexOf('loadShown();')
         && /if \(friend != null && photoPreviewsPushed != null\)\s*\{\s*pushPhotoPreviews\(\);\s*\}\s*if \(presentedFromPreload\)/.test(appear)
         && /if \(photoPreviewsPushed == on\)\s*\{\s*return;\s*\}\s*photoPreviewsPushed = on;\s*Utils\.sendUiCommand\(this, "setPhotoPreviews", on \? "True" : "False"\);/.test(sc)
         && (sc.match(/"setPhotoPreviews"/g) || []).length === 1,

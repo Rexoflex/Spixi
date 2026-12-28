@@ -193,7 +193,7 @@ export default async function (h) {
   const b5 = {
     afterBump: count(onLoadN, GATE_LOAD + DOC_LINE) === 1 && count(SCP, DOC_LINE) === 1 && count(SCP, 'thumbDoc++') === 1
       && onLoadN.indexOf('thumbDoc++;') > 0 && onLoadN.indexOf('thumbDoc++;') < onLoadN.indexOf(DOC_LINE)
-      && onLoadN.indexOf(DOC_LINE) < onLoadN.indexOf('loadMessages(') && onLoadN.indexOf(DOC_LINE) < onLoadN.indexOf(CAPS_LINE),
+      && onLoadN.indexOf(DOC_LINE) < onLoadN.indexOf('loadShown(') && onLoadN.indexOf(DOC_LINE) < onLoadN.indexOf(CAPS_LINE),
     body: begin === '{ WebView? owner = _webView; if (!ImgurlFlags.MediaOrigin || owner == null) return; mediaOwner = new WeakReference<WebView>(owner); MediaGrants.beginDocument(owner, thumbDoc); }',
   };
   ok(F(b5).length === 0,

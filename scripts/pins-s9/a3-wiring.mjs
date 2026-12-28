@@ -99,7 +99,7 @@ export default async function (h) {
       && /if \(friend == null \|\| friend\.bot \|\| string\.IsNullOrEmpty\(app_id\)\)/.test(m)
       && /return rows\.FindLast\(m => m\.id != null && S9FixRules\.marksJoin\(m\.type == FriendMessageType\.appSession, m\.localSender, AppInviteRules\.appIdOf\(m\.message\), app_id\)\);/.test(m)
       && /SAppJoins\.add\(friend\.walletAddress\.ToString\(\), Crypto\.hashToString\(row\.id\)\)/.test(m) && logsFixed(m)
-      && /bool closed = page\.sessionId == null \|\| Node\.MiniAppManager\.getAppPage\(friend\.walletAddress, page\.sessionId\) != page;\s*if \(closed\)\s*\{\s*page\.Disappearing -= handler;\s*\}\s*if \(!isDisposed\)\s*\{\s*refreshAppRow\(row, selectedChannel\);/.test(wch) && /page\.Disappearing \+= handler;/.test(wch)
+      && /bool closed = page\.sessionId == null \|\| Node\.MiniAppManager\.getAppPage\(friend\.walletAddress, page\.sessionId\) != page;\s*if \(closed\)\s*\{\s*page\.Disappearing -= handler;\s*\}\s*if \(!isDisposed\)\s*\{\s*refreshAppRow\(row, rowChannel\);/.test(wch) && /^\{[\s\S]*int rowChannel = selectedChannel;\s*handler = /.test(wch) && /page\.Disappearing \+= handler;/.test(wch)
       && /app_state = S9FixRules\.appState\(app_state == "Missing", app_state == "Minimized",\s*rowHex\.Length > 0 && SAppJoins\.has\(peerKey, rowHex\),\s*rowHex\.Length > 0 && SAppDeclines\.has\(peerKey, rowHex\)\);/.test(ins),
       'S9 A3 APP: Join stores the newest INCOMING invite row of that app as joined (S9FixRules.marksJoin: never my own invite, never the call app), re-pushes it now and once more when the mini-app page leaves the screen; the push reads S9FixRules.appState (Declined > Missing > Minimized > Joined > invite)');
   });
@@ -229,7 +229,7 @@ export default async function (h) {
       }
     }
     const fg = bodyOf(stripCode(rd('Spixi/Meta/SPeerLocalStores.cs')), 'public static void forget(string? peer)');
-    const fgOk = /^\{\s*SAppJoins\.clear\(peer\);\s*SVoicePlayed\.clear\(peer\);\s*SPhotoGroups\.clear\(peer\);\s*\}$/.test(fg);
+    const fgOk = /^\{\s*SAppJoins\.clear\(peer\);\s*SVoicePlayed\.clear\(peer\);\s*SPhotoGroups\.clear\(peer\);\s*if \(peer != null\) SThreads\.forget\(peer\);\s*\}$/.test(fg);
     const sw = bodyOf(stripCode(rd('Spixi/Utils/SentSweepOnForget.cs')), 'public static void forget(string? peer)');
     const sweepFirst = /^\{\s*SPeerLocalStores\.forget\(peer\);/.test(sw);   // ★ quotebox2 size re-base: the helper forgets the stores first
     ok(decl >= 7 && paired === decl && all >= 3 && allPaired === all && fgOk && sweepFirst,

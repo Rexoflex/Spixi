@@ -70,7 +70,7 @@ export default async function ({ ok, root, stripCode, readFileSync, join }) {
   row('a3', 'the chat page: one push per tick after the name, the first one after setChatMode and setCaps and before the messages', {
     site: count(CHAT, PUSH) === 1 && order(tick, 'setNickname = friend.nickname; }', PUSH, 'if (friend.bot)'),
     reset: count(CHAT, 'agentPushed = AgentChatRules.ChatUnsent;') === 2 && order(load, 'setNickname = ""; agentPushed = AgentChatRules.ChatUnsent;', 'updateScreen();'),
-    first: order(load, '"setChatMode"', 'Utils.sendUiCommand(this, "setCaps", caps);', 'updateScreen();', 'Task.Run(', 'loadMessages();') && load.indexOf('loadMessages();') > load.indexOf('updateScreen();'),
+    first: order(load, '"setChatMode"', 'Utils.sendUiCommand(this, "setCaps", caps);', 'updateScreen();', 'Task.Run(', 'loadShown();') && load.indexOf('loadShown();') > load.indexOf('updateScreen();'),
   });
 
   const infoTick = body(INFO, 'public override void updateScreen()');
@@ -85,7 +85,7 @@ export default async function ({ ok, root, stripCode, readFileSync, join }) {
     flushNote: count(flush, 'helper_msgs.Add(helper_msg); SAgentChat.noteRow(friend, helper_msg.walletAddress);') === 1,
     flush: /chatsBatch\.add\("addChat", helper_msg\.walletAddress, [^;]*SReactionFlags\.has\(helper_msg\.walletAddress\)\.ToString\(\)\); SAgentChat\.extendRow\(chatsBatch, helper_msg\.walletAddress\);/.test(flush),
     sites: count(HOME, '"addChat"') === 2,
-    tail: AG.includes('Utils.sendUiCommand(page, command, noted(row[0]) is { Length: > 0 } word ? row.Append(word).ToArray() : row);') && AG.includes('{ if (noted(address) is { Length: > 0 } word) batch.extendLast("", word); }'),
+    tail: AG.includes('Utils.sendUiCommand(page, command, AgentChatRules.rowTail(noted(row[0]), SThreads.rowMark(row[0])) is { Length: > 0 } tail ? row.Concat(tail).ToArray() : row);') && AG.includes('{ if (AgentChatRules.rowTail(noted(address), SThreads.rowMark(address)) is { Length: > 0 } tail) batch.extendLast(["", .. tail]); }'),
     tick: count(body(HOME, 'public override void updateScreen()'), 'SAgentChat.tickRows(); updateContactStatus();') === 1,
   });
 

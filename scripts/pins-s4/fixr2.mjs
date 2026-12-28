@@ -3,6 +3,7 @@
  * tokens are read as the COMPUTED custom properties of the live root on each ground. The one C# row (the A-M1 guard) is a
  * SOURCE pin: VoIPManager is MAUI / Ixian-Core bound (SPushService, Friend.endCall) and cannot run in scripts/csh.
  * Every pin was broken on purpose before it was believed (the breaks are in the fixer's report). */
+import { threadsBack } from '../pins-ag1/undo.mjs';   // the hooks of the threads out (exact texts; pins-agt/a-cs holds them)
 export default async function (h) {
   const { ok, root, stripCode, readFileSync, join, JSDOM, VirtualConsole, sleep } = h;
   const rd = (p) => readFileSync(join(root, p), 'utf8');
@@ -193,7 +194,7 @@ export default async function (h) {
 
   /* ——— the A-M1 guard (#46 r2 NIT): C# source pin — VoIPManager is MAUI- and Core-bound, scripts/csh cannot run it ——— */
   {
-    const voip = stripCode(rd('Spixi/VoIP/VoIPManager.cs'));
+    const voip = stripCode(threadsBack(rd('Spixi/VoIP/VoIPManager.cs')));
     const end = voip.slice(voip.indexOf('private static void endVoIPSession()'), voip.indexOf('public static void acceptCall('));
     const iTry = end.search(/try\s*\{\s*if \(currentCallContact != null\)\s*\{\s*bool callAccepted =/);
     const iCount = end.indexOf('currentCallContact.metaData.unreadMessageCount++;');

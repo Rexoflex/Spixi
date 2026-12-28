@@ -340,7 +340,7 @@ export default async function (h) {
       p0Order: iTake > 0 && iTake < iBefore && iBefore < iRead && iRead < iAfter && iAfter < iEmpty,
       anchorInLock: iLock > 0 && iAnchor > iLock && /HistoryAnchor\? anchor = historyAnchor;\s*byte\[\]\? anchorId = anchor != null && anchor\.channel == readChannel \? anchor\.id : null;/.test(lm)
         && /\{\s*prependUntil = anchorId;\s*\}\s*else\s*\{\s*prepend = false;\s*\}/.test(lm),
-      noUnreadOnPrepend: /bool entersLater = !prepend && enterWaits\(\);/.test(lm) && /if \(!prepend && !entersLater && friend\.metaData\.unreadMessageCount > 0\)/.test(lm) && /if \(!prepend && !entersLater\)\s*\{\s*clearReactionFlag\(\);\s*\}/.test(lm)   /* re-based (revfix12, P172): + the wait of a hidden page */ && (lm.match(/clearReactionFlag\(\)/g) || []).length === 1,
+      noUnreadOnPrepend: /bool entersLater = !prepend && enterWaits\(\);/.test(lm) && /if \(!prepend && !entersLater && SThreads\.unreadOf\(friend, readChannel\) > 0\)/.test(lm) && /if \(!prepend && !entersLater\)\s*\{\s*clearReactionFlag\(\);\s*\}/.test(lm)   /* re-based (revfix12, P172): + the wait of a hidden page */ && (lm.match(/clearReactionFlag\(\)/g) || []).length === 1,
       stopsAtAnchor: iBreak > iAnchor && iBreak < iNothing && iNothing < iSkip && iSkip < iFirst && /SequenceEqual\(prependUntil\)\)\s*\{\s*break;\s*\}/.test(lm),
       anchorNext: /if \(firstPushedId != null\)\s*\{\s*historyAnchor = new HistoryAnchor\(firstPushedId, readChannel\);\s*\}\s*else if \(!prepend\)\s*\{\s*historyAnchor = null;\s*\}/.test(lm),
       prependBranch: preBranch.length > 0 && !/clearMessages/.test(preBranch) && iPre > iLock && iPreDone > iPre,

@@ -250,7 +250,7 @@ const V = 'json = null; } ' + V_INS1 + ' ' + V_DEFER + ' ' + V_INS2 + ' if (firs
 const EARLY = 'if (olderClosedEarly(olderJob, readChannel)) { return; }';   // ★ histcs #46 r3 (S3 NIT-1): + the load's own read channel
 /* ★ histcs #46 r2 (S2 MINOR-1/-2): the fallback drop — in the build's lock, after the `if (prepend) { … }` anchor block, before the unread zero; and (O3 M1) the one statement of applyPendingJumpWindow */
 const FB = 'if (olderFallbackDrop(olderJob, prepend)) { return; }';
-const FB_CTX = 'else { prepend = false; } } ' + FB + ' bool entersLater = !prepend && enterWaits(); if (!prepend && !entersLater && friend.metaData.unreadMessageCount > 0)';   // re-based (revfix12, P172): on a page that is still hidden the count and the heart wait (pins-revfix12 r2)
+const FB_CTX = 'else { prepend = false; } } ' + FB + ' bool entersLater = !prepend && enterWaits(); if (!prepend && !entersLater && SThreads.unreadOf(friend, readChannel) > 0)';   // re-based (revfix12, P172): on a page that is still hidden the count and the heart wait (pins-revfix12 r2)
 const SIG_AJW = 'private void applyPendingJumpWindow(bool reload)';
 const AJW = 'if (reload && !widened && depth < SharedItems.JumpCap && olderBusy.held) { widened = true; }';
 const AJW_CTX = 'widened = true; } ' + AJW + ' if (reload) {';

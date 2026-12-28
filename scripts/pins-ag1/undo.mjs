@@ -1,11 +1,43 @@
-/* The agent chat's texts taken out of the C# files that other pins hold as "the rest of the file = the base" by a SHA-256. Each text
+/* The agent chat's texts, and the hooks of the threads of a 1:1 chat, taken out of the C# files that other pins hold as "the rest of the file = the base" by a SHA-256. Each text
  * is exact (a changed hook stays in and the reader's hash is red), and pins-ag1/a-cs holds the hooks at their places. Takes the raw
  * text (LF) or the text with its comments out. The texts of the switch of the message field go first, then those of the formatting
- * switch: the classes stand in the order look, formatting, field (pins-ag2/a-cs and pins-ag3/a-cs hold them). A class block is taken
+ * switch: the classes stand in the order look, formatting, field (pins-ag2/a-cs and pins-ag3/a-cs hold them); the two of the threads stand behind them
+ * and go first (pins-agt/a-cs holds their hooks). A class block is taken
  * out only while no other commented block stands behind it. Not a pin. */
 const PUSH = 'SAgentChat.push(this, friend, ref agentPushed);';
 const lastClass = (head) => new RegExp('\\n\\n {4}/\\* ' + head + '(?:(?!\\n\\n {4}/\\*)[\\s\\S])*?\\n {4}\\}(?=\\n\\}\\n$)');
+const COUNT = 'friend.metaData.unreadMessageCount', NOW = 'UIHelpers.isMessageSeenNow(friend, channel)';
+const THREADS = [
+  /* the two switches of the threads */
+  ['            EveryThreadFlags.read();\n            AgentThreadFlags.read();\n', ''],
+  [',\n        ("everythread", EveryThreadFlags.OnKey),\n        ("agentthreads", AgentThreadFlags.OnKey)', ''],
+  [lastClass('One switch; OFF = no new threads'), ''], [lastClass('One switch; OFF = a 1:1 chat as Core keeps it'), ''],
+  /* the chat page: which thread it opens on, its verbs, its pushes, where new words go, the jump */
+  ['selectedChannel = SThreads.openOn(friend);', 'selectedChannel = friend.metaData.lastMessageChannel;'],
+  ['if (onThreadsVerb(current_url)) { } else ', ''], [' threadsPushed = ThreadsNone;', ''], [' pushThreads();', ''], ['loadShown();', 'loadMessages();'], ['toWords(); ', ''],
+  [', int? channel = null)', ')'], [' if (channel != null) SThreads.want(friend, channel);', ''], ['{ if (!open.openWanted()) open.applyPendingJumpWindow(true); }', 'open.applyPendingJumpWindow(true)'],
+  [' int rowChannel = selectedChannel;', ''], ['refreshAppRow(row, rowChannel)', 'refreshAppRow(row, selectedChannel)'],
+  /* what is unread, and the last message after a delete */
+  [/SThreads\.unreadOf\(friend, \w+\)/g, COUNT], [/SThreads\.seen\(friend, \w+\);/g, COUNT + ' = 0;'],
+  [/(zeroedUnread = true;(?:(?!UIHelpers\.setContactStatus)[\s\S])*UIHelpers\.setContactStatus\(friend\.walletAddress, friend\.online, )friend\.metaData\.unreadMessageCount/, (_, a) => a + '0'],
+  [/friend\.metaData\.unreadMessageCount(, "", 0\);\s*pushZeroedChatRow\(\);)/g, (_, a) => '0' + a],
+  [/SLastMessage\.afterDelete\(/g, 'CoreMessageWriter.clearDeletedLast('],
+  /* a new message, a reaction, a missed call: is it seen now, the count, the notice */
+  ['var formerLast = SLastMessage.before(wallet_address); ', ''], [' if (!friend_message_with_status.updated) { SThreads.arrived(friend, channel, friend_message); SLastMessage.stored(friend, friend_message, formerLast); }', ''],
+  [/ SLastMessage\.settle\(friend\);[^\n]*/, ''], [' if (SLastMessage.settle(friend)) UIHelpers.pushChatRowLive(friend);', ''], [' Utils.getChatPage(friend)?.rowElsewhere(friend_message, channel);', ''],
+  ['App.isInForeground == false || !' + NOW, 'App.isInForeground == false || Utils.getChatPage(friend) == null'], ['App.isInForeground && ' + NOW, 'App.isInForeground && Utils.getChatPage(friend) != null'],
+  [NOW, 'UIHelpers.isChatScreenDisplayed(friend)'], [/UIHelpers\.isMessageSeenNow\((friend|currentCallContact), (?:0|resolveMessageChannel\(friend, reaction\.msgId, channel\))\)/g, 'UIHelpers.isChatScreenDisplayed($1)'],
+  [/ SThreads\.noticed\(\w+, \w+\);/g, ''], [/SThreads\.count\((\w+), \w+\);/g, '$1.metaData.unreadMessageCount++;'],
+  ['return SThreads.holding(friend, msgId, fallback);', 'return fallback;'], [/ {12}channel = SPIXI\.Meta\.SThreads\.holding\(friend, msg\.id, channel\);[^\n]*\n/, ''],
+  [/\n {32}else if \(EveryThreadFlags\.On\) ft\.channel = channel;[^\n]*/, ''],
+  [/ {8}(?:\/\*\* Is a message of this channel seen now[^\n]*\n {8})?public static bool isMessageSeenNow\([^\n]*\n\n(?: {8}\/\*\* The chat's page is up; [^\n]*\n)?/, ''],
+  /* a tap on a notification, "Show in chat", the info page, the deletes of whole chats */
+  ['onNoticeTap(new Address(startingScreen));', 'onChat(new Address(startingScreen), null);'], [', item.channel);', ');'], [', src.channel);', ');'],
+  [' private bool threadsTold = false;', ''], [' threadsTold = false;', ''], ['setAgentChat and setThreads of this document', 'setAgentChat of this document'], [/ if \(threadsTold != SThreads[^\n]*/, ''],
+  ['SThreads.forget(null); ', ''], ['            if (peer != null) SThreads.forget(peer);\n', ''], ['chat_page.loadCleared();', 'chat_page.loadMessages();'],
+];
 const TEXTS = [
+  ...THREADS,
   /* the switch of the message field */
   ['            AgentFieldFlags.read();\n', ''], [',\n        ("agentfield", AgentFieldFlags.OnKey)', ''],
   [lastClass('One switch; OFF = an agent chat has the message field'), ''],
@@ -25,4 +57,7 @@ const TEXTS = [
   ['            AgentLookFlags.read();\n', ''], [',\n        ("agentlook", AgentLookFlags.OnKey)', ''],
   [lastClass('One switch; OFF = no agent chat anywhere'), ''],
 ];
-export const agentBack = (text) => TEXTS.reduce((t, [now, was]) => (typeof now === 'string' ? t.split(now).join(was) : t.replace(now, was)), text);
+const back = (texts) => (text) => texts.reduce((t, [now, was]) => (typeof now === 'string' ? t.split(now).join(was) : t.replace(now, was)), text);
+export const agentBack = back(TEXTS);
+/* only the hooks of the threads, for a pin that quotes the line that a hook stands on */
+export const threadsBack = back(THREADS);

@@ -35,7 +35,7 @@ export default async function ({ ok, root, stripCode, readFileSync, join }) {
   });
 
   row('a2', 'the switch: read once at the start, after the switch of the formatting; its value is asked at the push only', {
-    init: count(FLAGS, 'AgentFormatFlags.read(); AgentFieldFlags.read(); bool dev = false;') === 1 && only(/AgentFieldFlags\.read\(/g, SF_F),
+    init: count(FLAGS, 'AgentFormatFlags.read(); AgentFieldFlags.read(); EveryThreadFlags.read(); AgentThreadFlags.read(); bool dev = false;') === 1 && only(/AgentFieldFlags\.read\(/g, SF_F),
     oneReader: only(/AgentFieldFlags\s*\.\s*On\b/g, AG_F),
   });
 
@@ -43,12 +43,12 @@ export default async function ({ ok, root, stripCode, readFileSync, join }) {
   row('a3', 'no other C# file names the switch: ' + JSON.stringify(elsewhere), { filesRead: files.length > 250, elsewhere: elsewhere.length === 0 });
 
   const dev = (/const SWITCH_ROWS = \[([\s\S]*?)\n {2}\];/.exec(raw('src/shells/dev.html')) || ['', ''])[1];
-  const devRows = [...dev.matchAll(/\['([a-z0-9]+)', '([^']*)'\]/g)].map((m) => [m[1], m[2]]), last = devRows[devRows.length - 1] || ['', ''];
+  const devRows = [...dev.matchAll(/\['([a-z0-9]+)', '([^']*)'\]/g)].map((m) => [m[1], m[2]]), last = devRows[devRows.length - 3] || ['', ''];
   const names = [...(/Rows = \{([\s\S]*?)\};/.exec(rd(SR_F)) || ['', ''])[1].matchAll(/\("([a-z0-9]+)", /g)].map((m) => m[1]);
-  row('a4', 'the Developer row: the last one, its label names the key', {
+  row('a4', 'the Developer row: the last one before the two of the threads, its label names the key', {
     last: last[0] === 'agentfield' && devRows.filter(([n]) => n === 'agentfield').length === 1,
     label: last[1].includes('— flagAgentField (next start)'),
-    sameNames: names.length === 14 && JSON.stringify(devRows.map(([n]) => n)) === JSON.stringify(names),
+    sameNames: names.length === 16 && JSON.stringify(devRows.map(([n]) => n)) === JSON.stringify(names),
   });
 
   const back = agentBack(raw(SF_F)), more = raw(SF_F).replace(/\n\}\n$/, '\n\n    /* Another switch. */\n    public static class OtherFlags\n    {\n    }\n}\n');

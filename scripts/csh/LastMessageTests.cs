@@ -113,8 +113,13 @@ public class LastMessageTests
         store(f, "mine, next week", 600000, 600000, mine: true); Clock.now = T; store(f, "after the clock was put right", 100, 100, mine: true);
         Assert.AreEqual("after the clock was put right in 0", last(f));
         Assert.IsFalse(SLastMessage.settle(f)); Assert.AreEqual("after the clock was put right in 0", last(f), "also at an open");
-        Friend g = contact(); Clock.now = T + 86400; store(g, "before", -3600, 82800); store(g, "hello", 0, 86400); Clock.now = T + 10;   // it was a day ahead
+        Friend g = contact(); store(g, "before", 0, 0); Clock.now = T + 86400;   // a day ahead
+        store(g, "hello", 3600, 86400); Clock.now = T + 3700;
         Assert.IsFalse(SLastMessage.settle(g)); Assert.AreEqual("hello in 0", last(g), "the time of the sender is right");
+        Clock.now = T + 86400; store(g, "my answer", 86405, 86405, mine: true); Clock.now = T + 3800;
+        Assert.IsFalse(SLastMessage.settle(g)); Assert.AreEqual("my answer in 0", last(g), "no time of it is right: it stands behind the one before it");
+        store(g, "the next one", 3900, 3900); Assert.AreEqual("the next one in 0", last(g));
+        Assert.IsFalse(SLastMessage.settle(g));
         Assert.AreEqual(0, LastMessageRule.written(long.MinValue, 5, 5), "a sender can name any time");
     }
 

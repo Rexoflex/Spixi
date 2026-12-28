@@ -52,7 +52,8 @@ only the main chat, except where the row of the chats list was wrong (§ 5).
 ## 5 · The last message of a chat (ruling 3269; part of `flagEveryThread`)
 Core takes each message that it stores as the last one, so one that arrives late put its old text and its old day into the row of the chats list.
 - **Written** = the time of the sender, never after the arrival here: a clock that is ahead does not hold the row. An arrival time that is still to come says nothing (the clock of
-  this device was ahead): then the time of the sender counts.
+  this device was ahead): then the time of the sender counts, and
+  for a message of my own (both times are wrong) the time of the message before it.
 - **The last message** = the one that was stored last of those that were written at most 120 seconds before the newest one. The same second: the one that is the last now.
   The 120 seconds are the lead's: with none, a fast answer from a device whose clock is one second behind would lose the row to its question.
 - Four places ask: behind Core's store of a new message (only when it was written before the former last one), behind a reaction, after a delete, at the open of a chat (a saved
@@ -71,7 +72,7 @@ Core takes each message that it stores as the last one, so one that arrives late
 Which writer put an older copy back: each `setLastMessage` and `saveMetaData` was read. Core's marks write only the message that is the last one already; the app's four other writers
 too. An older message gets into the row in three ways: a late message, a late reaction, a delete that chose by the order of arrival. All three go through the rule now.
 **Limit:** a contact whose clock is behind by more than two minutes looks like one whose messages come late: its row shows my newer message until that is older than the answer. The
-count and the notice are right.
+count and the notice are right. **And this device's own clock:** a message that was stored while it was days ahead comes back into the row when that day is there, as it stands at the end of the history too.
 
 ## 6 · Decisions of the lead (the prompt left them open)
 - In the main chat the title stays the name of the contact, with the chevron; in a thread it is the name of the thread and the contact stands in the line under it.

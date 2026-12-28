@@ -74,7 +74,8 @@ namespace SPIXI
             {
                 int channel = selectedChannel;
                 try { loadMessages(); }
-                finally { lock (seenGate) { again = SThreads.on(friend) && channel != selectedChannel && !isDisposed; firstLoadDone = !again; } }
+                catch (Exception) { lock (seenGate) firstLoadDone = true; throw; }
+                lock (seenGate) { again = SThreads.on(friend) && channel != selectedChannel && !isDisposed; firstLoadDone = !again; }
             } while (again);
         }
 

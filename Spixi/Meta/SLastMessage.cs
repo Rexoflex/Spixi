@@ -43,15 +43,18 @@ public static class SLastMessage
         {
             FriendMessage? now = f.metaData.lastMessage;
             int nowChannel = f.metaData.lastMessageChannel;
-            List<(FriendMessage m, int channel)> rows = new List<(FriendMessage, int)>();
-            long newest = 0;   // `written` is never below it
+            List<(FriendMessage m, int channel, long at)> rows = new List<(FriendMessage, int, long)>();
+            long newest = 0;
             void look(int channel, List<FriendMessage> list)
             {
+                long at = 0;   // a message with no time that says anything has the one of the message before it
                 foreach (FriendMessage m in list)
                 {
+                    long time = written(m);
+                    if (time != LastMessageRule.Unknown) at = time;
                     if (!ChatHeal.isLive(m.type, m.message) || (deleted != null && same(m.id, deleted))) continue;
-                    rows.Add((m, channel));
-                    newest = Math.Max(newest, written(m));
+                    rows.Add((m, channel, at));
+                    newest = Math.Max(newest, at);
                 }
             }
             List<FriendMessage> own = SThreads.snapshot(f, kept.channel);
@@ -61,9 +64,9 @@ public static class SLastMessage
             /* the main chat, then the threads with the newest arrival first: one that is quiet for longer than Slack cannot hold the last one */
             foreach ((int n, long at) in SThreads.arrivals(f))
                 if (n != kept.channel && at >= newest - LastMessageRule.Slack) look(n, SThreads.snapshot(f, n));
-            int i = LastMessageRule.pick(rows.Select(r => (written(r.m), r.m.receivedTimestamp)).ToList(), rows.FindIndex(r => r.channel == nowChannel && same(r.m.id, now?.id)));
+            int i = LastMessageRule.pick(rows.Select(r => (r.at, r.m.receivedTimestamp)).ToList(), rows.FindIndex(r => r.channel == nowChannel && same(r.m.id, now?.id)));
             if (i < 0) return deleted != null && CoreMessageWriter.clearDeletedLast(f, deleted);   // no message is left: the row stays as Core leaves it
-            (FriendMessage last, int lastChannel) = rows[i];
+            (FriendMessage last, int lastChannel, _) = rows[i];
             if (now != null && nowChannel == lastChannel && same(last.id, now.id)) return false;
             if (!ReferenceEquals(now, f.metaData.lastMessage)) return false;   // another message came in between: its own call decides
             f.metaData.setLastMessage(last, lastChannel);

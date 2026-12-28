@@ -238,7 +238,7 @@ public class RevFix6Tests
     {
         with(true, () =>
         {
-            foreach (string how in new[] { "under a page, both go", "under a page that is pushed", "under the chat that takes its place", "the page over it goes, then the chat", "chat info beside it goes too", "unlocked, then closed" })
+            foreach (string how in new[] { "under a page, both go", "under a page that is pushed", "under the chat that takes its place", "the page over it goes, then the chat", "chat info stays beside it", "unlocked, then closed" })
             {
                 SingleChatPage p = seen();
                 bool covered = how[..5] == "under";

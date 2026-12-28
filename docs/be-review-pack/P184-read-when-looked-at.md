@@ -45,4 +45,4 @@ A tick removes the notices of a chat that has nothing unread, not all of them. A
 - A received file from before this version that is opened only from Downloads has the old rule (the size) until it is opened from its chat.
 - The time of the page files on a slow disk: the walk.
 
-⚠ C# UNCOMPILED as an app (19 files). `SeenGate`, `SingleChatPage.Seen`, `SingleChatPage.Threads`, `FileMatch`, `SFileOwners` and `PageFiles` run in the C# harness.
+⚠ C# UNCOMPILED as an app (18 files). `SeenGate`, `SpixiContentPage.Life`, `SingleChatPage.Seen`, `SingleChatPage.Threads`, `FileMatch`, `SFileOwners` and `PageFiles` run in the C# harness.

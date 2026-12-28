@@ -1031,6 +1031,10 @@ function openDocSheet(st, title, text) {
   const strings = st.strings;
   const bodyEl = document.createElement('div');
   bodyEl.className = 'c-launch__terms-body u-scroll';
+  /* the text takes the focus (the first control of the sheet, so a keyboard open lands on it): the arrow keys, Page Down and End scroll it */
+  bodyEl.tabIndex = 0;
+  bodyEl.setAttribute('role', 'region');
+  bodyEl.setAttribute('aria-label', title);
   // inline [label](https://…) → anchors (validated https only); the rest is
   // plain text nodes. Content is app-controlled (strings), never user input.
   const appendRich = (el, s) => {
@@ -1652,6 +1656,7 @@ function buildRestore(st) {
     fSub.textContent = has ? (strings.fileChange || 'Change') : (strings.fileSub || 'The file you saved from Spixi');
     fSub.classList.toggle('c-launch__filecard-change', has);
     fEnd.replaceChildren(...(has ? [] : [icon('chevron-right', { size: 20 })]));
+    setWrong(false);                             // nobody has tried the password on this file yet
     sync();
   };
   st.renderFile();

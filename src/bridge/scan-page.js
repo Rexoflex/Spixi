@@ -16,7 +16,7 @@
  *             (integration gap is visible, never silent — spec §4).
  * Returns { el, bridge } (tests introspect both).
  */
-import { createScanView, deliverScanResult, startScanRequest } from '../components/scan-shell.js';
+import { createScanView, deliverScanResult, setScanTorch, startScanRequest } from '../components/scan-shell.js';
 import { createNativeBridge } from './native.js';
 
 /* #305: remember that the camera was granted once, so the shell's consent card
@@ -258,7 +258,18 @@ export function html5QrcodeCamera(win) {
     } catch (_) { /* capability probing must never break scanning */ }
   }
 
-  return {
+  /* Does this camera have a light? A constraint for a light that is not there is ignored in silence, so the capabilities decide.
+     Some Android stacks fill them some time after play, so no light is asked again. */
+  function tellTorch(inst, again = [700, 1000, 2000, 4000]) {
+    if (instance !== inst) return;
+    let has = false;
+    try { const c = inst.getRunningTrackCameraCapabilities(), f = c && c.torchFeature && c.torchFeature(); has = !!f && f.isSupported(); } catch (_) { /* no answer = no light */ }
+    if (provider.onTorchKnown) provider.onTorchKnown(has);
+    if (!has && again.length) setTimeout(() => tellTorch(inst, again.slice(1)), again[0]);
+  }
+
+  const provider = {
+    onTorchKnown: null,            // (has) — the page shows the torch button or not
     start(feedEl, onText, ctrl) {
       if (!feedEl.id) feedEl.id = 'spixi-scan-feed'; // Html5Qrcode mounts by element id
       const desktop = (w.document || document).documentElement.hasAttribute('data-desktop');
@@ -364,7 +375,7 @@ export function html5QrcodeCamera(win) {
           // one re-latch per start is the contract.
           feedSizer = attachFeedSizer(feedEl, desktop, null);
           launch(
-            (ni) => { applyPreferredZoom(ni, true); },
+            (ni) => { applyPreferredZoom(ni, true); tellTorch(ni); },
             (label) => (err) => { try { console.error('scan re-latch failed (' + label + ')', err); } catch (e2) { /* console gone */ } },
           );
         };
@@ -382,7 +393,7 @@ export function html5QrcodeCamera(win) {
       };
       /* A8: the real completion anchor legacy never had. Every successful start
          path routes through here instead of calling ctrl.done() directly. */
-      launch((inst) => { ctrl.done(); applyPreferredZoom(inst, true); }, fail);
+      launch((inst) => { ctrl.done(); applyPreferredZoom(inst, true); tellTorch(inst); }, fail);
     },
     stop() {
       const inst = instance;
@@ -404,6 +415,7 @@ export function html5QrcodeCamera(win) {
         .catch(() => { track.torch = prev; ctrl.fail(); });   // unsupported track → button reverts
     },
   };
+  return provider;
 }
 
 /* ————————————————————————————————————————————————————————————————————————————
@@ -427,7 +439,7 @@ export function html5QrcodeCamera(win) {
  *     (role=status): video WxH/ready/paused · track live/muted · frame black?.
  *     track.muted=true ⇒ WebKit suspended capture natively (C#/WebKit-side);
  *     video 0×0 ⇒ inline rendering refused; healthy video + black frames ⇒
- *     canvas readback; NO line shown but still no scans ⇒ decode-side (console).
+ *     a dark picture (console only); NO line shown but still no scans ⇒ decode-side (console).
  *
  * Healthy platforms never show the line (probe logs one line and stops), so this
  * ships everywhere (Android bring-up gets it free). Fail-soft: nothing here can
@@ -461,7 +473,7 @@ function probeScanFeed(feedEl) {
       track: t ? { state: t.readyState, muted: t.muted, enabled: t.enabled } : null,
       frame,
       box,
-      dead: !v || v.videoWidth === 0 || v.paused || (t ? t.muted : false) || frame === 'black'
+      dead: !v || v.videoWidth === 0 || v.paused || (t ? t.muted : false)   // a dark frame is no fault: a covered lens or a dark room (the console line still names it)
         || String(frame).indexOf('readback-') === 0        // a blocked readback ALSO blocks the decoder — that is dead, not healthy (#304 blind spot)
         || !box || box.w === 0 || box.h === 0,             // frames nobody can see or scan
     };
@@ -558,7 +570,9 @@ export function mountScanPage({ host, bridge, strings, camera } = {}) {
     },
     // torch affordance only when the provider can drive it (capability-gated UI)
     onTorch: cam && cam.setTorch ? (on, ctrl) => cam.setTorch(on, ctrl) : undefined,
+    hasTorch: false,                             // until the running camera says that it has a light
   });
+  if (cam) cam.onTorchKnown = (has) => setScanTorch(el, has);
 
   (host || document.body).append(el);
   br.ready();                                    // ixian:onload — C# flushes queued pushes

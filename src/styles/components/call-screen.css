@@ -112,8 +112,17 @@
   line-height: var(--line-height-display-md);
   letter-spacing: var(--tracking-heading-md);
   font-weight: var(--font-weight-semibold);
+}
+/* the name of the other person comes with no limit (Core): two lines, here and on the incoming call */
+.c-callscreen__name, .c-callin__name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
   overflow-wrap: anywhere;
 }
+@media (min-height: 600px) { .c-callin__name { -webkit-line-clamp: 3; } }
+@media (max-height: 480px) and (min-width: 560px) { :root:not([data-desktop]) .c-callscreen__name { -webkit-line-clamp: 1; } }   /* a phone held sideways: the End button keeps its place */
 .c-callscreen__state {
   margin: 0;
   font-size: var(--font-size-body-md);

@@ -171,17 +171,18 @@ export function createLockScreen({
   const input = pwField.input;
   form.append(pwField.wrap);
 
-  // SECURITY §5 widened per Damir 2026-07-06 (#162 backlog [L2], launch-spec
-  // #0④): a backgrounded unlock screen scrubs too — window-level pagehide
-  // (element-level never fires, the #162 audit class). The lock screen has no
-  // unmount hook (it IS the page), so the listener self-cleans on the first
-  // pagehide after the element leaves the DOM (demo/jsdom re-creation guard).
-  const onPageHide = () => {
-    if (!el.isConnected) { window.removeEventListener('pagehide', onPageHide); return; }
+  // SECURITY §5 widened per Damir 2026-07-06 (#162 backlog [L2], launch-spec #0④): an unlock
+  // screen that leaves the screen scrubs too. A WebView in a background app gets no `pagehide`,
+  // only a hidden document, so both are heard. The lock screen has no unmount hook (it IS the
+  // page): the listeners leave at the first event after the element left the DOM.
+  const onGone = (e) => {
+    if (!el.isConnected) { window.removeEventListener('pagehide', onGone); document.removeEventListener('visibilitychange', onGone); return; }
+    if (e.type !== 'pagehide' && !document.hidden) return;
     input.value = '';
     pwField.mask();
   };
-  window.addEventListener('pagehide', onPageHide);
+  window.addEventListener('pagehide', onGone);
+  document.addEventListener('visibilitychange', onGone);
 
   const err = document.createElement('p');
   err.className = 'c-lock__error';

@@ -233,6 +233,7 @@
   font-family: var(--font-secondary);
   font-size: var(--font-size-body-sm);
 }
+.c-launch__terms-body:focus-visible { outline-offset: calc(-1 * var(--outline-width-2)); }   /* the sheet cuts a ring outside the box */
 .c-launch__terms-body p { margin: 0 0 var(--spacing-12); }
 .c-launch__terms-h {
   margin: var(--spacing-16) 0 var(--spacing-8);
@@ -266,6 +267,7 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
+@media (hover: hover) and (pointer: fine) { .c-launch__link:hover { text-decoration-thickness: 2px; } }   /* a link inside a sentence: its line, no ground */
 .c-launch__link:focus-visible {
   outline: var(--outline-width-2) solid var(--outline-action-default);
   outline-offset: 1px;

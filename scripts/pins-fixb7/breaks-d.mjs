@@ -36,7 +36,7 @@ const BREAKS = [
     { d1: ['noFrame'] }),
   P('b3', SS, 'the hint is shown in starting', 'hint.hidden = !scanning;', 'hint.hidden = !scanning && !starting;',
     { d1: ['noHint'] }),
-  P('b4', SS, 'the torch is shown in starting', 'if (torch) torch.hidden = !scanning;', 'if (torch) torch.hidden = !scanning && !starting;',
+  P('b4', SS, 'the torch is shown in starting', 'if (torch) torch.hidden = !scanning || !st.hasTorch;', 'if (torch) torch.hidden = !scanning && !starting;',
     { d1: ['noTorch'] }),
   P('b5', SS, 'the time-out moves the view to scanning (a timer frees the gate to the dishonest state)', "if (st.state === 'starting') setScanState(el, 'prompt'); }, START_WAIT_MS);", "if (st.state === 'starting') setScanState(el, 'scanning'); }, START_WAIT_MS);",
     { d4: ['card', 'notScanning', 'prompt', 'quiet', 'title'] }),

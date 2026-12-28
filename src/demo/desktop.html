@@ -1374,15 +1374,13 @@
       const el = createSettingsBackup({
         status: stgs.backup, host: frame, strings,
         onBack: dtSettingsBack,
-        onBackup: ({ password }, ctrl) => setTimeout(() => {
-          if (password !== 'hunter2') { ctrl.fail(); return; }
-          stgs.backup = { last: fmtToday(), dirtyCount: 0 };
+        onBackup: () => setTimeout(() => {
+          stgs.backup = { last: fmtToday(), at: Date.now() / 1000, dirtyCount: 0 };
           setBackupStatus(settingsHub, stgs.backup);
           setBackupScreenStatus(el, stgs.backup);
-          ctrl.done();
           toast('OS share sheet would open with spixi.account.backup.ixi');
         }, 900),
-        onExportWallet: (ctrl) => setTimeout(() => { ctrl.done(); toast('OS share sheet would open with wallet.ixi'); }, 700),
+        onExportWallet: () => setTimeout(() => { setBackupScreenStatus(el, { last: fmtToday(), at: Date.now() / 1000 }); toast('OS share sheet would open with wallet.ixi'); }, 700),
       });
       return el;
     },
@@ -1849,7 +1847,7 @@
           app, strings, host: frame,
           onLaunch: (a) => launchApp(a),
           onOpen: (a) => dtOpenAppDetail('details', a),
-          onCopyUrl: () => {},
+          onCopyUrl: () => true,
           onInstall: (a, ctrl) => setTimeout(() => {
             a.installed = true;
             if (!ast.apps.some((x) => x.id === a.id)) ast.apps = [a, ...ast.apps];

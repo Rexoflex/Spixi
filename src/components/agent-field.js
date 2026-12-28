@@ -74,10 +74,12 @@ function agentForm(el, strings) {
     edges();
   };
 
+  const covers = (n) => !!slot && !slot.contains(n) && slot.parentElement.contains(n);
   function setLarge(on) {
     if (on === !!slot) return false;
     const was = field.offsetHeight, host = slot || el.parentElement, held = document.activeElement === size;
     slot = on ? host : null;
+    if (on && covers(document.activeElement)) document.activeElement.blur();   // a redraw of the log would focus the row again and shrink the field
     host.toggleAttribute('data-agent-large', on);
     paint();
     fit();
@@ -107,7 +109,7 @@ function agentForm(el, strings) {
     shrink();
   };
   /* the large field covers the log: a focus that goes there must not be hidden */
-  const onFocus = (e) => { if (slot && !slot.contains(e.target) && slot.parentElement.contains(e.target)) shrink(); };
+  const onFocus = (e) => { if (covers(e.target)) shrink(); };
   /* the text is one part of the box only: a press beside it is a press on the text */
   const onBox = (e) => { if (e.target === field) { e.preventDefault(); toText(); } };
   size.addEventListener('mousedown', (e) => e.preventDefault());   // the text keeps the focus and the keyboard

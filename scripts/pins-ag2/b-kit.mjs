@@ -36,7 +36,7 @@ cd /srv && ls -1t | tail -n 14
 
 The steps are in [the guide](https://docs.example.org/clean?a=1). Shall I?`;
 /* the notation of vectors.json: the tags, and the classes that carry a meaning */
-export const plainHtml = (root) => root.innerHTML.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/c-agent-md__/g, '').replace(/ (?:dir|role|tabindex|title|aria-[\w-]+|scope|type|id)="[^"]*"/g, '')
+export const plainHtml = (root) => root.innerHTML.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/c-agent-md__/g, '').replace(/c-code-copy__/g, '').replace(/c-code-copy/g, 'copy').replace(/ (?:dir|role|tabindex|title|aria-[\w-]+|scope|type|id)="[^"]*"/g, '')
   .replace(/ class="(?:p|h1|h2|li|mark|item|list|sub|icode|q|hr|table|scroll|code|pre)?"/g, '');
 export function formatKit(h) {
   const K = agentKit(h);

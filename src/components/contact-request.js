@@ -18,7 +18,7 @@
  * setRequestAccepting(row, strings) — latch Accept to "Accepting…" (loading).
  */
 import { getStrings } from './strings-runtime.js';
-import { createAvatar, truncateAddressMiddle } from './avatar.js';
+import { createAvatar, isAddressShaped, truncateAddressMiddle } from './avatar.js';
 import { createButton, setLoading } from './button.js';
 import { formatChatTimestamp } from './timestamp.js';
 import { icon } from './icons.js';
@@ -27,8 +27,9 @@ export function createContactRequest({ name = '', nick = '', address = '', avata
   // #211 address-display canon: a raw address is NEVER shown in full on a chat
   // surface. A request friend's nick/name often DEFAULTS to its own address (no
   // custom name yet) — treat a name that IS the address as "no name" and
-  // middle-truncate, matching the chat-list rows / bubble sender labels.
-  const realName = (nick && nick !== address) ? nick : (name && name !== address) ? name : '';
+  // middle-truncate, matching the chat-list rows / bubble sender labels. A nickname
+  // that looks like an address is no name either: it would show somebody else's address as the sender's.
+  const realName = [nick, name].find((n) => n && n !== address && !isAddressShaped(n)) || '';
   const display = realName || truncateAddressMiddle(address);   // iOS-14: ONE canon helper (was a local 6…4 duplicate)
 
   const row = document.createElement('div');
@@ -93,6 +94,7 @@ export function createContactRequest({ name = '', nick = '', address = '', avata
 
   const time = document.createElement('span');
   time.className = 'c-contact-request__time u-tabular';
+  if (timestamp) time.dataset.ts = String(timestamp);   // refreshTimestamps moves it to "Yesterday"
   time.textContent = formatChatTimestamp(timestamp, strings);
   row.append(time);
 

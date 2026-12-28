@@ -2153,6 +2153,9 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   border-radius: var(--radius-24);
   box-shadow: var(--elevation-3);
   padding: var(--spacing-24);
+  /* taller than the screen (large text, a small or a turned phone): the text scrolls, the buttons stay (__actions) */
+  max-height: calc(100% - 2 * (var(--spacing-16) + max(var(--safe-top, 0px), var(--safe-bottom, 0px))));
+  overflow-y: auto;
   transform: translate(-50%, -50%) scale(0.95);
   opacity: 0;
   transition: transform var(--duration-200) var(--easing-standard),
@@ -2172,29 +2175,14 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   line-height: var(--line-height-body-md);
   letter-spacing: var(--tracking-body-md);
   color: var(--text-neutral-02);
-  /* ★★ E1d (Damir on device, 2026-08-29 — Windows AND mobile): a long URL OVERFLOWS the
-     dialog. The external-link confirm (#82, chat.html confirmOpenLink) puts the raw URL in
-     this slot as its body, and a URL is ONE unbroken token — no spaces, and a query string
-     or a `#fragment` gives the line breaker nothing to work with. The modal is capped at
-     360px, so the text ran straight past the rounded corner on both platforms.
-     ⚠ `anywhere`, not `break-word`: `overflow-wrap: break-word` only breaks BETWEEN
-     opportunities and still refuses to split a single long token in several engines, which
-     is exactly the case here. `anywhere` breaks only when the line would otherwise overflow,
-     so ordinary body copy in every other modal is untouched — it is not `word-break:
-     break-all`, which would hyphen-less-chop normal sentences too.
-     ★ This slot is shared by every modal body, which is why the fix belongs here and not in
-     the link dialog: the same overflow waits for any long token — a wallet address, a
-     file name, a base58 transaction id — and those are all things this app puts in dialogs. */
+  /* a long token (a URL, an address, a file name) breaks inside the dialog. `anywhere`, not `break-word`, which still refuses to
+     split a single long token in several engines; ordinary words are untouched (E1d). */
   overflow-wrap: anywhere;
 }
 
 .c-modal__actions {
   display: flex;
-  /* ★ Batch B/C loop r1 M-1 (2026-08-24): WRAP. A long localized confirm label
-     ("Supprimer le compte", "Отменить приглашение") overflowed the fixed pair —
-     nowrap labels + flex-basis 0 + min-width:auto has no out. Wrapping drops the
-     long action onto its own full-width row (the remove-contact sheet's answer);
-     short pairs render exactly as before. */
+  /* WRAP: a long localized confirm label gets a full row of its own; short pairs stand side by side */
   flex-wrap: wrap;
   gap: var(--spacing-8);
   justify-content: flex-end;
@@ -2202,6 +2190,13 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
      last content line sat flush against the buttons (Damir screenshot, install modal).
      Collapses with __body's margin-block-end so plain modals keep their 24 gap. */
   margin-block-start: var(--spacing-24);
+  /* at the bottom of a dialog that scrolls; it holds the bottom padding of the dialog, so no text shows under the buttons */
+  position: sticky;
+  bottom: calc(-1 * var(--spacing-24));
+  margin-block-end: calc(-1 * var(--spacing-24));
+  padding-block-end: var(--spacing-24);
+  background: inherit;
+  box-shadow: 0 calc(-1 * var(--spacing-8)) 0 var(--surface-sheet);   /* the same ground: air between the text and the buttons */
 }
 .c-modal__actions .c-button { flex: 1 1 0; } /* equal-width pair (spec ②). ⚠ NO min-width:0 here — loop r2 R2-1: with flex-basis 0 a used min of 0 makes every item's hypothetical size 0, so the wrap above could NEVER fire; min-width:auto (the label's min-content) is what trips it. Measured in Chrome: with auto, the long confirm wraps to its own full row; with 0 it spilled 43px past its button */
 
@@ -2332,6 +2327,7 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
    ring; the root itself must not ring either — it is a dialog container (tabindex -1, never a Tab
    stop), and APG gives a focused dialog container no indicator. (0,2,0) beats base.css :focus-visible. */
 [data-overlay-root]:focus { outline: none; }
+[data-cover]:focus { outline: none; }
 
 </style>
 <style data-src="../styles/components/toast.css">
@@ -2550,9 +2546,11 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   display: flex;
   align-items: center;
   gap: var(--spacing-12);
-  width: 100%;
+  width: calc(100% + 2 * var(--spacing-8));
   min-height: var(--size-target-min);   /* ≥44px touch target */
-  padding: var(--spacing-4) 0;
+  padding: var(--spacing-4) var(--spacing-8);   /* room for the hover; the margin takes it back */
+  margin-inline: calc(-1 * var(--spacing-8));
+  border-radius: var(--radius-8);
   border: 0;
   background: transparent;
   text-align: start;
@@ -6948,10 +6946,10 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 
 /* ★ S11 H (#1263) — amount-pad.js (Send AND Request): its rules live here — the W-h gate maps amount-pad → wallet-send */
 .c-wallet-send__actions .c-amount-pad, .c-wallet-receive__bar .c-amount-pad { margin-block-end: var(--spacing-8); }
-.c-amount { display: flex; flex-direction: column; align-items: center; color: var(--text-neutral-01); outline: none; }
+.c-amount { display: flex; flex-direction: column; align-items: center; width: 100%; color: var(--text-neutral-01); outline: none; }
 .c-amount__row {
   display: inline-flex; align-items: center; font-family: var(--font-primary);
-  font-size: 56px; line-height: 64px;                   /* render A */
+  font-size: 56px; line-height: 64px;                   /* render A · the step: fitAmount (amount-pad.js) */
   font-weight: var(--font-weight-semibold); letter-spacing: var(--tracking-display-lg); white-space: nowrap;
 }
 .c-amount[data-size="m"] .c-amount__row { font-size: 44px; line-height: 52px; }
@@ -7579,6 +7577,7 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
   background: transparent;
   padding: var(--spacing-8);                 /* comfortable tap without a 44 button's visual weight */
   margin-inline-end: calc(-1 * var(--spacing-8));
+  border-radius: var(--radius-8);
   color: var(--text-action-default);
   font-size: var(--font-size-body-sm);
   font-weight: var(--font-weight-semibold);
@@ -7837,7 +7836,6 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
      topbar directory). Mirrors chat.html .chat-info-takeover: z-30 sits above the
      bars but below any sheet/modal it spawns; the c-contacts panel is height:100%
      → fills this. Closed via its own back button, never an ixian: nav verb. */
-  .contacts-takeover:focus { outline: none; }   /* #46 r3: the held cover takes focus — no ring on a pane */
   .contacts-takeover {
     position: fixed; inset: 0; z-index: var(--z-30, 30);
     background: var(--surface-screen);
@@ -8101,7 +8099,7 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
     startTimestampTicker, refreshTimestamps,
     createNativeBridge, installExecuteUiCommand,
     attachEdgeBack,   // ★ L3 (#706): the iOS back signal + the one-level chain
-    slideSubscreenIn, slideSubscreenOut, settleSubscreenSlide,   // ★ Session H: the in-shell subscreen slide (wallet Receive/Send; contacts slides inside mountContacts)
+    coverPage, slideSubscreenIn, slideSubscreenOut, settleSubscreenSlide,   // ★ Session H: the in-shell subscreen slide (wallet Receive/Send; contacts slides inside mountContacts)
     dismissTopOverlay,                   // AND-29 v2 (#336): hardware back closes a sheet/menu first
     mountContacts,                       // Track D: contacts picker/directory takeover
     // wallet (tab2)
@@ -9352,6 +9350,7 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
       return;
     }
     if (id === 'account' || !NAV_TO_TAB[id]) return;
+    closeHomeTakeovers();
     activeNav = id;
     setNavActive(nav, id);
     railDiag('landOnTab', id);
@@ -9969,14 +9968,15 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
   // 'requests' view with no chip to escape it. Fall back to 'all' + sync the header chip
   // selection (the chips' own click handler didn't fire on this programmatic switch).
   function isRequestRow(c) { return !!(c && (c.request || (c.excerpt && c.excerpt.type === 'request'))); }
+  function showAllChats() {
+    setChatsFilter(list, state, 'all', opts);
+    for (const chip of header.querySelectorAll('.c-chip[data-filter]')) setChipSelected(chip, chip.dataset.filter === 'all');
+  }
   function leaveRequestsFilterIfEmpty() {
     if (state.filter === 'agents' ? (state.chats || []).some((c) => c && c.agent) : state.filter !== 'requests'
       || (state.requests || []).length
       || (state.chats || []).some(isRequestRow)) return;   // M5: outgoing rows hold the filter open too
-    setChatsFilter(list, state, 'all', opts);
-    for (const chip of header.querySelectorAll('.c-chip[data-filter]')) {
-      setChipSelected(chip, chip.dataset.filter === 'all');
-    }
+    showAllChats();
   }
   /** Decode HTML entities in a C#-sent string. The bridge delivers excerpts as
    *  HTML-encoded text (legacy home.js rendered them via innerHTML) — e.g. an
@@ -10750,7 +10750,8 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
     }));
     over.append(body);
     document.body.append(over);
-    slideSubscreenIn(document.body, over, null, { positioned: false, append: false });   // ★ Session H: slides in over the wallet (stylesheet decides desktop / reduced motion)
+    coverPage(over);   // the page under it: no focus, no key
+    slideSubscreenIn(document.body, over, null, { positioned: false, append: false });
   }
 
   /* ★ #589 — the wallet zero-state's "Show my address": the ONE address surface
@@ -10836,7 +10837,7 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
       // ★ S11 H (#1263): the user's Back (top bar / hardware) on step 2 returns to step 1 (the compose decides; a locked or step-1 compose closes)
       if (reason === 'back' && walletSendView && walletSendView._stepBack && walletSendView._stepBack()) return;
       if (walletSendView && walletSendView._closeReview) { try { walletSendView._closeReview(); } catch (e) {} }   // loop r1 M4: no orphan sheet
-      if (reason === 'back') slideSubscreenOut(document.body, over, () => { over.remove(); syncHomeOverlay(); }, { positioned: false }); else over.remove();   // ★ Session H: the user's Back slides (see mountWalletReceive) · MAJOR-1: post-remove sync reports the real 0
+      if (reason === 'back') slideSubscreenOut(document.body, over, () => { over.remove(); syncHomeOverlay(); }, { positioned: false }); else over.remove();   // see mountWalletReceive
       walletTakeover = null; walletTakeoverClose = null;
       walletSendView = null; walletSendCtrl = null;           // stale pushes must find nobody
       clearWalletSendWait();
@@ -10888,7 +10889,8 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
     body.append(walletSendView);
     over.append(body);
     document.body.append(over);
-    slideSubscreenIn(document.body, over, null, { positioned: false, append: false });   // ★ Session H: slides in over the wallet (stylesheet decides desktop / reduced motion)
+    coverPage(over);   // the page under it: no focus, no key
+    slideSubscreenIn(document.body, over, null, { positioned: false, append: false });
   }
 
   const hero = createWalletHero({
@@ -11273,6 +11275,7 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
     body.append(appsAddEl);
     over.append(body);
     document.body.append(over);
+    coverPage(over);
     appsGetBtn = appsAddEl.querySelector('.c-apps-add__field .c-button');
     slideSubscreenIn(document.body, over, null, { positioned: false, append: false });
   }
@@ -11691,7 +11694,8 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
 
   /* map legacy addChat `type` → redesigned chat status badge.
    * legacy: read | confirmed | pending | default | typing | ''  (home.js:405) */
-  function statusFromType(type) {
+  function statusFromType(type, kind) {
+    if (kind === 'payment' && type !== 'failed') return undefined;   // a tick is the delivery of the NOTE, not of the money: the card and the wallet say that
     switch (type) {
       case 'read': return 'read';
       case 'confirmed': return 'delivered';
@@ -11986,7 +11990,7 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
          failed own tail therefore always means "activity that is not a message".
          ⚠ BE ROW: stop counting a reaction as an unread MESSAGE, or push it as its own
          signal. Fix it there, not here. Do not re-open this gate. */
-      const st = statusFromType(type);
+      const st = statusFromType(type, excerptKind);
       if (st && (n === 0 || st === 'failed')) chat.status = st;
       // CH8: re-apply a sticky reaction excerpt (see reactionExcerpts above);
       // read chats / newer real messages clear it, drafts keep priority.
@@ -12535,7 +12539,7 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
      * native alert and no push, so contact_new.html arms a 6-second timer and guesses.
      * Here the button is resolved by what actually happened. */
     onRequestResult(ok, message) {
-      if (contactsView && contactsView.addRequestResult) contactsView.addRequestResult(ok, message);
+      if (contactsView && contactsView.addRequestResult(ok, message)) { showAllChats(); landOnTabNow('chats'); }   // sent: the new row stands there
     },
     /* ★ Session T — the add-app screen's two C# answers. `showUrlError` is the SAME
      * push app_new.html has always consumed; `closeAddApp` is new and only exists

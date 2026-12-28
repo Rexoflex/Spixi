@@ -65,7 +65,7 @@
 // into the bundle → "Unexpected identifier 'as'"). Both fail the syntax gate.
 import { createContactsPicker, setPickerContacts, createGroupSetup, setGroupAvatar, setPickerMode, createAddContact, setAddContactAddress, setAddContactKnown, createAddContactSheet } from '../components/contacts-shell.js';
 import { openSheet, closeSheet } from '../components/sheet.js';   // ★ #863: the add-contact chooser
-import { isOverlayOpen } from '../components/overlay.js';         // ★ #863: re-entrancy reads the stack, not a handle
+import { isOverlayOpen, coverPage } from '../components/overlay.js';   // ★ #863: re-entrancy reads the stack, not a handle · the page under a panel takes no focus and no key
 import { slideSubscreenIn, slideSubscreenOut } from '../components/subscreen-slide.js';
 import { clearPressFeedback } from '../components/pressable.js';   // ★ #589: a press must not outlive the screen that owned it
 
@@ -189,6 +189,7 @@ export function mountContacts({
     });
     picker.hidden = true;                     // keep it mounted: back restores the selection
     overlay.append(groupPanel);
+    coverPage(groupPanel);
   };
 
   /* purpose 'app' — confirm the multi-user launch targets. Close FIRST, then send:
@@ -266,6 +267,7 @@ export function mountContacts({
     });
     picker.hidden = true;
     overlay.append(addPanel);
+    coverPage(addPanel);
     return addPanel;
   };
 
@@ -326,6 +328,7 @@ export function mountContacts({
   overlay.append(picker);
   host.append(overlay);
   if (!enterInstant) slideSubscreenIn(host, overlay, null, { positioned: false, append: false });   // ★ Session H: slides in over the list (instant on desktop / reduced motion — the stylesheet decides)
+  coverPage(overlay);
 
   return {
     el: overlay,
@@ -359,16 +362,18 @@ export function mountContacts({
       addValidCtrl = null;
       setAddContactKnown(addPanel, kind, address, nick, checked, offer);
     },
+    /** → true when the request went out for the user who still waits here (the host then shows the Chats list). */
     addRequestResult(ok, message) {
-      if (!addSendCtrl) return;
+      if (!addSendCtrl) return false;
       const ctrl = addSendCtrl;
       addSendCtrl = null;
       if (String(ok) === '1') {
         try { ctrl.done(); } catch (e) {}
-        closeAddContact();            // sent — back to the picker, which the roster refresh repaints
-        return;
+        closeAddContact();
+        return true;
       }
       try { ctrl.fail(message || ''); } catch (e) {}
+      return false;
     },
     addScanResult(address) {
       if (!addPanel || !address) return;

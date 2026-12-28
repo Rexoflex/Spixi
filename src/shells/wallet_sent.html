@@ -141,7 +141,7 @@
     createNativeBridge, installExecuteUiCommand,
     attachEdgeBack, dismissTopOverlay,   // ★ L3 (#706): the iOS back signal + the one-level chain
     truncateAddressMiddle,               // #276: address-shaped counterparty names render truncated
-    isAddressShaped,                     // ★ #589: the ONE address-shape test (was a local 20-char regex)
+    safeImageSrc, isAddressShaped,       // ★ #589: the ONE address-shape test (was a local 20-char regex)
     createButton,                        // #285: the per-view reveal button
     formatTxTimestamp,                   // iOS-55 (#325): epoch → localized display (docLocale)
     groupAmountDisplay,                  // ★ I-6 (#360): locale-aware grouping, full precision — the FEE (header: fees are sub-0.01)
@@ -194,11 +194,11 @@
   // Counterparty avatar: C# pushes a raw path — normalize Windows separators
   // (#206 canon); the `img/…` WebView-relative sentinel (spixiavatar.png = "no
   // avatar stored") degrades to the deterministic gradient like every other
-  // redesigned surface (#206 ⑦).
+  // redesigned surface (#206 ⑦). A remote address never loads: a scheme (a drive letter is none), "//host", "\\host".
   function resolveAvatar(path) {
     const p = String(path || '').replace(/\\/g, '/');
     if (!p || p.indexOf('img/') === 0) return null;
-    return p;
+    return safeImageSrc(p) || (/^(\/\/|[a-z][a-z0-9+.-]+:)/i.test(p) ? null : p);
   }
   // Unknown-counterparty detection (#252 equality carriers): C# sends the
   // LOCALIZED "Unknown Recipient/Sender" as the username when there is no

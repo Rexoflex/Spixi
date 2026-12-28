@@ -49,7 +49,7 @@ export default async function (h) {
     const preRules = [...css.matchAll(/(^|\})\s*\.c-fmt-pre\s*\{([^}]*)\}/g)].map((m) => m[2]);
     const noStartRule = /border-inline-start:\s*0/.test(preRules[preRules.length - 1] || '');   /* artbuild */
     got.block = pres.map((p) => p && { ws: C.win(p, 'white-space'), ow: C.win(p, 'overflow-wrap'), ox: C.win(p, 'overflow-x'), o: C.win(p, 'overflow'), osb: C.win(p, 'overscroll-behavior-x'), sbw: C.win(p, 'scrollbar-width'),
-      pad: C.win(p, 'padding'), margin: C.win(p, 'margin'), radius: C.win(p, 'border-radius') });
+      pad: C.win(p, 'padding'), margin: C.win(p.closest('.c-fmt-block') || p, 'margin'), radius: C.win(p, 'border-radius') });
     r.block = noStartRule && got.block.every((b) => !!b && b.ws === 'pre-wrap' && b.ow === 'anywhere' && !b.ox && !b.o && !b.osb && !b.sbw
       && b.pad === '9px 12px 10px' && b.margin === 'var(--spacing-8) 0' && b.radius === '12px');
     /* (3) */

@@ -41,6 +41,7 @@ button.c-member__id:active { background: var(--surface-interactive-pressed); }
   color: var(--text-neutral-01);
   overflow-wrap: anywhere;
 }
+.c-member__name-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .c-member__chevron { color: var(--icon-neutral-02); flex: none; }
 [dir="rtl"] .c-member__chevron { transform: scaleX(-1); } /* points inline-end (freeze audit) */
 .c-member__payrow {

@@ -1091,7 +1091,7 @@
 
   /* text */
   --text-neutral-01: var(--neutral-100);
-  --text-neutral-02: var(--neutral-400);
+  --text-neutral-02: #A9ADB4;           /* one step under --neutral-400: in a chat row the name (16.2 : 1) leads and the second line follows */
   --text-neutral-inverse-01: var(--neutral-900);
   --text-neutral-inverse-02: var(--neutral-800);
   --text-neutral-disabled: var(--neutral-430);
@@ -1131,7 +1131,7 @@
   /* text/region */
   --text-bubble-sent: var(--neutral-10);          /* WHITE on the saturated outgoing bubble (Damir 2026-07-07 — was neutral-950/black) */
   --text-bubble-sent-meta: var(--primary-50);     /* ★ N81 (#422): the SAME ink as light — see the light-mode note */
-  --text-bubble-received: var(--neutral-100);
+  --text-bubble-received: #DCE0E4;      /* one step under --neutral-100: softer for long messages */
   --text-bubble-received-meta: var(--neutral-400);
   /* saturated deep-blue outgoing bubble → LIGHT glyphs pop (mirror light mode; the
      old 700/800 values were tuned for the pale primary-400 bubble). */

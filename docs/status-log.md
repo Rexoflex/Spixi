@@ -1025,3 +1025,10 @@ The mini app bridge listens to the main page only: one pure rule, asked by the A
   > - Last (`docs/handoff-2026-12-…`): `27-small1` · `27-train8` · `23-toolsgate` (cards owed) · `26-ag2`.
   > - Last (`docs/handoff-2026-12-…`): `27-train8`, `27-revfix13`, `23-toolsgate` (owed).
   > - Last (`docs/handoff-2026-12-…`): `27-pushfix` · `27-train8` · `23-toolsgate` (cards).
+- **2026-12-27 · The pages** (MC `pages1`; `work/pages1` on `work/train9` @ `c4899e13`; #3251–#3254, L471). The focus under a panel, a new message for a screen reader, the dark inks, hovers, long words, Copy on code, and fourteen signs that said what is not so. No switch, no packet, no new text; two texts that nothing used any more left the language files (`noSharedGroups`, `backupShared`).
+  - Baselines on the branch: `smoke test CLEAN — 8668 pass` (8636 + 32) · CSH `pass=1459 fail=0` · app C# code lines 67,356 · switches 71.
+  - ⚠ C# UNCOMPILED: `ContactNewPage.xaml.cs` (one line).
+  - NEXT SESSION: `revfix8` (the texts), `small2` (the answer to a payment request: `docs/handoff-2026-12-27-pages1.md` § 2). Owed: the walk `docs/walk-pages1.md`.
+  - The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word:
+  > - Smoke with train 9: 8636, one timing red (#3221) · CSH 1459 · app C# code lines 67,355 · switches 71.
+  > - Last (`docs/handoff-2026-12-…`): `27-train9` · `27-train8` · `23-toolsgate` (cards owed).

@@ -26,7 +26,7 @@ export function createAppsHeader({ layout = 'list', strings = getStrings(), disc
 
   const toggle = document.createElement('button');
   toggle.type = 'button';
-  toggle.className = 'c-apps-header__toggle';
+  toggle.className = 'c-apps-header__toggle u-hover';
   let current = layout === 'grid' ? 'grid' : 'list';
   const applyToggle = (lay) => {
     current = lay;

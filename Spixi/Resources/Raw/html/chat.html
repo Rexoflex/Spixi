@@ -1370,6 +1370,7 @@ button.c-bubble__linkpreview { cursor: pointer; -webkit-tap-highlight-color: tra
 .c-bubble-failnote {
   margin-top: var(--spacing-2);
   padding-inline: var(--spacing-4);
+  border-radius: var(--radius-8);
   font-size: var(--font-size-body-xs);
   line-height: var(--line-height-body-xs);
   letter-spacing: var(--tracking-body-xs);
@@ -1810,6 +1811,10 @@ button.c-round:active { filter: brightness(0.88); }
   .c-ring[data-mode="turn"] { animation: none; }
   .c-ring[data-mode="turn"] .c-ring__arc { stroke-dasharray: 100 0; }
 }
+
+/* the hover of a quote or a link card (u-hover): on my own bubble a small lift, so that the box stays a box */
+.c-bubble__reply, .c-bubble__linkpreview { --surface-press-row-hover: var(--surface-press-row); }
+.c-bubble-row[data-direction="sent"] .c-bubble__reply, .c-bubble-row[data-direction="sent"] .c-bubble__linkpreview { --surface-press-row-hover: rgba(255, 255, 255, 0.06); }   /* sanctioned: half of --surface-wash-on-hero, so that the white words keep their contrast */
 
 </style>
 <style data-src="../styles/components/composer.css">
@@ -3112,6 +3117,9 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   border-radius: var(--radius-24);
   box-shadow: var(--elevation-3);
   padding: var(--spacing-24);
+  /* taller than the screen (large text, a small or a turned phone): the text scrolls, the buttons stay (__actions) */
+  max-height: calc(100% - 2 * (var(--spacing-16) + max(var(--safe-top, 0px), var(--safe-bottom, 0px))));
+  overflow-y: auto;
   transform: translate(-50%, -50%) scale(0.95);
   opacity: 0;
   transition: transform var(--duration-200) var(--easing-standard),
@@ -3131,29 +3139,14 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   line-height: var(--line-height-body-md);
   letter-spacing: var(--tracking-body-md);
   color: var(--text-neutral-02);
-  /* ★★ E1d (Damir on device, 2026-08-29 — Windows AND mobile): a long URL OVERFLOWS the
-     dialog. The external-link confirm (#82, chat.html confirmOpenLink) puts the raw URL in
-     this slot as its body, and a URL is ONE unbroken token — no spaces, and a query string
-     or a `#fragment` gives the line breaker nothing to work with. The modal is capped at
-     360px, so the text ran straight past the rounded corner on both platforms.
-     ⚠ `anywhere`, not `break-word`: `overflow-wrap: break-word` only breaks BETWEEN
-     opportunities and still refuses to split a single long token in several engines, which
-     is exactly the case here. `anywhere` breaks only when the line would otherwise overflow,
-     so ordinary body copy in every other modal is untouched — it is not `word-break:
-     break-all`, which would hyphen-less-chop normal sentences too.
-     ★ This slot is shared by every modal body, which is why the fix belongs here and not in
-     the link dialog: the same overflow waits for any long token — a wallet address, a
-     file name, a base58 transaction id — and those are all things this app puts in dialogs. */
+  /* a long token (a URL, an address, a file name) breaks inside the dialog. `anywhere`, not `break-word`, which still refuses to
+     split a single long token in several engines; ordinary words are untouched (E1d). */
   overflow-wrap: anywhere;
 }
 
 .c-modal__actions {
   display: flex;
-  /* ★ Batch B/C loop r1 M-1 (2026-08-24): WRAP. A long localized confirm label
-     ("Supprimer le compte", "Отменить приглашение") overflowed the fixed pair —
-     nowrap labels + flex-basis 0 + min-width:auto has no out. Wrapping drops the
-     long action onto its own full-width row (the remove-contact sheet's answer);
-     short pairs render exactly as before. */
+  /* WRAP: a long localized confirm label gets a full row of its own; short pairs stand side by side */
   flex-wrap: wrap;
   gap: var(--spacing-8);
   justify-content: flex-end;
@@ -3161,6 +3154,13 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
      last content line sat flush against the buttons (Damir screenshot, install modal).
      Collapses with __body's margin-block-end so plain modals keep their 24 gap. */
   margin-block-start: var(--spacing-24);
+  /* at the bottom of a dialog that scrolls; it holds the bottom padding of the dialog, so no text shows under the buttons */
+  position: sticky;
+  bottom: calc(-1 * var(--spacing-24));
+  margin-block-end: calc(-1 * var(--spacing-24));
+  padding-block-end: var(--spacing-24);
+  background: inherit;
+  box-shadow: 0 calc(-1 * var(--spacing-8)) 0 var(--surface-sheet);   /* the same ground: air between the text and the buttons */
 }
 .c-modal__actions .c-button { flex: 1 1 0; } /* equal-width pair (spec ②). ⚠ NO min-width:0 here — loop r2 R2-1: with flex-basis 0 a used min of 0 makes every item's hypothetical size 0, so the wrap above could NEVER fire; min-width:auto (the label's min-content) is what trips it. Measured in Chrome: with auto, the long confirm wraps to its own full row; with 0 it spilled 43px past its button */
 
@@ -3291,6 +3291,7 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
    ring; the root itself must not ring either — it is a dialog container (tabindex -1, never a Tab
    stop), and APG gives a focused dialog container no indicator. (0,2,0) beats base.css :focus-visible. */
 [data-overlay-root]:focus { outline: none; }
+[data-cover]:focus { outline: none; }
 
 </style>
 <style data-src="../styles/components/reactions.css">
@@ -3746,9 +3747,11 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   display: flex;
   align-items: center;
   gap: var(--spacing-12);
-  width: 100%;
+  width: calc(100% + 2 * var(--spacing-8));
   min-height: var(--size-target-min);   /* ≥44px touch target */
-  padding: var(--spacing-4) 0;
+  padding: var(--spacing-4) var(--spacing-8);   /* room for the hover; the margin takes it back */
+  margin-inline: calc(-1 * var(--spacing-8));
+  border-radius: var(--radius-8);
   border: 0;
   background: transparent;
   text-align: start;
@@ -5016,6 +5019,7 @@ button.c-member__id:active { background: var(--surface-interactive-pressed); }
   color: var(--text-neutral-01);
   overflow-wrap: anywhere;
 }
+.c-member__name-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .c-member__chevron { color: var(--icon-neutral-02); flex: none; }
 [dir="rtl"] .c-member__chevron { transform: scaleX(-1); } /* points inline-end (freeze audit) */
 .c-member__payrow {
@@ -6086,6 +6090,7 @@ button.c-bubble__sender.c-bubble__sender--tile { padding-inline: var(--bubble-pa
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
+@media (hover: hover) and (pointer: fine) { .c-mstrip__remove:hover::before { background: var(--neutral-950); } }
 .c-mstrip__remove::before {
   content: '';
   position: absolute;
@@ -6269,11 +6274,27 @@ button.c-bubble__sender.c-bubble__sender--tile { padding-inline: var(--bubble-pa
 @media (prefers-reduced-motion: reduce) { .c-fmtbar { animation: none; } }
 .c-fmtbar__btn { flex: 1; width: auto; }
 /* the code block: a panel of its own, deeper than the bubble, with a quiet strip on top (the sign, no word) */
-.c-fmt-pre { min-width: 168px; box-sizing: border-box; border-inline-start: 0; border-radius: 12px; padding: 9px 12px 10px; font-size: 13px; line-height: 20px; background: var(--code-bg); color: var(--code-ink); box-shadow: inset 0 0 0 1px var(--code-line);
-  --code-bg: #f4f6fd; --code-ink: #1c2240; --code-line: rgba(72, 92, 190, .16); --code-strip: rgba(72, 92, 190, .08); --code-sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235b6fe0' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 8l-4 4l4 4M17 8l4 4l-4 4M14 4l-4 16'/%3E%3C/svg%3E"); }
+.c-fmt-pre { min-width: 168px; box-sizing: border-box; border-inline-start: 0; border-radius: 12px; padding: 9px 12px 10px; font-size: 13px; line-height: 20px; background: var(--code-bg); color: var(--code-ink); box-shadow: inset 0 0 0 1px var(--code-line); }
+.c-fmt-pre, .c-fmt-block { --code-bg: #f4f6fd; --code-ink: #1c2240; --code-line: rgba(72, 92, 190, .16); --code-strip: rgba(72, 92, 190, .08); --code-sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235b6fe0' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 8l-4 4l4 4M17 8l4 4l-4 4M14 4l-4 16'/%3E%3C/svg%3E"); }
 .c-fmt-pre::before { content: ""; display: block; height: 26px; margin: -9px -12px 8px; border-radius: 12px 12px 0 0; background: var(--code-sign) 11px 50% / 14px no-repeat, var(--code-strip); box-shadow: inset 0 -1px 0 var(--code-line); }
-[data-theme="dark"] .c-fmt-pre { --code-bg: #11131a; --code-ink: #dfe4f5; --code-line: rgba(160, 176, 255, .14); --code-strip: rgba(160, 176, 255, .08); --code-sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239fb4ff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 8l-4 4l4 4M17 8l4 4l-4 4M14 4l-4 16'/%3E%3C/svg%3E"); }
-.c-bubble-row[data-direction="sent"] .c-fmt-pre { background: var(--code-bg); --code-bg: rgba(8, 12, 40, .34); --code-ink: #fff; --code-line: rgba(255, 255, 255, .14); --code-strip: rgba(255, 255, 255, .09); --code-sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 8l-4 4l4 4M17 8l4 4l-4 4M14 4l-4 16'/%3E%3C/svg%3E"); }
+[data-theme="dark"] .c-fmt-pre, [data-theme="dark"] .c-fmt-block { --code-bg: #11131a; --code-ink: #dfe4f5; --code-line: rgba(160, 176, 255, .14); --code-strip: rgba(160, 176, 255, .08); --code-sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239fb4ff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 8l-4 4l4 4M17 8l4 4l-4 4M14 4l-4 16'/%3E%3C/svg%3E"); }
+.c-bubble-row[data-direction="sent"] .c-fmt-pre { background: var(--code-bg); }
+.c-bubble-row[data-direction="sent"] .c-fmt-pre, .c-bubble-row[data-direction="sent"] .c-fmt-block { --surface-press-row: var(--surface-wash-on-hero); --surface-press-row-hover: var(--surface-wash-on-hero-strong); --code-bg: rgba(8, 12, 40, .34); --code-ink: #fff; --code-line: rgba(255, 255, 255, .14); --code-strip: rgba(255, 255, 255, .09); --code-sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 8l-4 4l4 4M17 8l4 4l-4 4M14 4l-4 16'/%3E%3C/svg%3E"); }
+/* with Copy on the strip: the block around the panel has the margins, and the strip the height of the button */
+.c-fmt-block { position: relative; max-width: 100%; margin: var(--spacing-8) 0; }
+.c-fmt-block:first-child { margin-block-start: 0; }
+.c-fmt-block:last-child { margin-block-end: 0; }
+.c-fmt-block > .c-fmt-pre { margin: 0; min-width: min(calc(168px * var(--chat-text-scale, 1)), calc(100vw - 100px)); }   /* the button on the strip grows with the text; 100 px: what a bubble leaves on a narrow screen */
+.c-fmt-block > .c-fmt-pre::before { height: 36px; }
+.c-fmt-block > .c-code-copy { position: absolute; top: 2px; right: 2px; min-height: 32px; border-radius: 10px; color: var(--code-ink); }
+.c-fmt-block > .c-code-copy::after { content: ''; position: absolute; inset: -6px -2px; }   /* a target of 44 */
+/* Copy on the head of a code block, in every chat (createCodeCopy, bubble-parts.js). Hover and press are see-through washes, so they show on any head */
+.c-code-copy { display: inline-flex; white-space: nowrap; align-items: center; justify-content: center; gap: var(--spacing-4); min-width: var(--size-target-min); min-height: var(--size-target-min); padding: 0 var(--spacing-12); border: 0; border-radius: var(--radius-8); background: none; color: var(--text-neutral-01); font-family: var(--font-secondary); font-size: calc(var(--font-size-label-sm) * var(--chat-text-scale, 1)); line-height: inherit; font-weight: var(--font-weight-medium); cursor: pointer; touch-action: manipulation; }
+@media (hover: hover) and (pointer: fine) { .c-code-copy:hover { background: var(--surface-press-row); } }
+.c-code-copy:active { background: var(--surface-press-row-hover); }
+.c-code-copy:focus-visible { outline-offset: calc(-1 * var(--outline-width-2)); }
+[data-selecting] .c-code-copy { pointer-events: none; }
+.c-code-copy__said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* inline code: a small tile in the colours of the code block (no outline); square corners and the code font keep it apart from the round @-mention */
 .c-fmt-code { padding: 2px 6px 3px; border-radius: 7px; font-size: .88em; font-weight: 500; box-shadow: none; background: var(--code-chip); color: var(--code-chip-ink); --code-chip: #e8ecfb; --code-chip-ink: #3a4bbf; }
 [data-theme="dark"] .c-fmt-code { --code-chip: #3a4160; --code-chip-ink: #cdd6ff; }
@@ -6583,10 +6604,10 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 
 /* ★ S11 H (#1263) — amount-pad.js (Send AND Request): its rules live here — the W-h gate maps amount-pad → wallet-send */
 .c-wallet-send__actions .c-amount-pad, .c-wallet-receive__bar .c-amount-pad { margin-block-end: var(--spacing-8); }
-.c-amount { display: flex; flex-direction: column; align-items: center; color: var(--text-neutral-01); outline: none; }
+.c-amount { display: flex; flex-direction: column; align-items: center; width: 100%; color: var(--text-neutral-01); outline: none; }
 .c-amount__row {
   display: inline-flex; align-items: center; font-family: var(--font-primary);
-  font-size: 56px; line-height: 64px;                   /* render A */
+  font-size: 56px; line-height: 64px;                   /* render A · the step: fitAmount (amount-pad.js) */
   font-weight: var(--font-weight-semibold); letter-spacing: var(--tracking-display-lg); white-space: nowrap;
 }
 .c-amount[data-size="m"] .c-amount__row { font-size: 44px; line-height: 52px; }
@@ -7245,7 +7266,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   <div id="chat-topbar"></div>
   <div class="c-chat-canvas">
     <!-- tabindex: keyboard users must be able to scroll text-only history -->
-    <div class="messages u-scroll" id="messages" role="log" aria-label="Messages" data-sl-aria="messagesLog" tabindex="0"><div class="chat-boot" aria-hidden="true"><span class="chat-boot__spinner"></span></div></div>
+    <div class="messages u-scroll" id="messages" role="log" aria-live="off" aria-label="Messages" data-sl-aria="messagesLog" tabindex="0"><div class="chat-boot" aria-hidden="true"><span class="chat-boot__spinner"></span></div></div>
     <!-- ★ #711 (Damir 2026-08-30): the composer FLOATS — it lives inside the canvas, so
          the gradient and the pattern run on behind a bar that has no background of its
          own. Still in the flex flow (no absolute positioning): the keyboard margin, the
@@ -7331,7 +7352,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     p1Log,                          // ★ S9 (8-GROW-A): the dev-only [P1] grow line (p1.js; no-op unless <html data-p1>)
     createPaymentBubble, createCallBubble,
     createAppBubble, createSystemNotice, createUnreadDivider,
-    attachLazyHistory,              // ★ #1166 B2 (#1142): the scroll trigger for older history (#86)
+    createLiveRegion, attachLazyHistory,   // ★ #1166 B2 (#1142): the scroll trigger for older history (#86)
     attachMessageMenu, openMessageMenu,   // openMessageMenu = the KEYBOARD path (Shift+F10 / Menu key)
     QUICK_REACTIONS,                // ★ S8 (#1232): the six reactions — sent as their index (message-menu.js)
     attachReplySwipe, attachReplyDoubleClick, createMoreButton, placeMoreButton,   // ★ #1198: the reply gestures · the three dots beside a message (message-menu.js)
@@ -7562,8 +7583,9 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     onChange(look) { renderTopbar(); if (look && firstRenderDone) renderLog(); },
     atEnd: () => performance.now() >= smoothJumpUntil && (performance.now() < toEndUntil || logEndTop() - box.scrollTop < 24),
     pin: () => pinLogEnd(),
-    copyFailed: () => showToast({ text: (window.SL || {}).copyMessageFailed || 'Couldn’t copy this message.', tone: 'error', host: overlayHost, strings: window.SL || {} }),
+    copyFailed,
   });
+  function copyFailed() { showToast({ text: (window.SL || {}).copyMessageFailed || 'Couldn’t copy this message.', tone: 'error', host: overlayHost, strings: window.SL || {} }); }
   /* #343: ONE call lights up press feedback for every pressable surface in this
      shell (src/components/pressable.js). Delegated on document, so rows created
      later by a re-render are covered without re-attaching. A new shell needs
@@ -9491,6 +9513,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       onReplyClick: quoteTapFor(rec),
       edited: !!rec.edited && (isSent || !agentChat.on),   // ★ #1199: C# says edited (addMe / addThem arg 14, updateMessage arg 8); an agent's answer that grows by replaces is not "edited"
       renderText: agentChat.textOf(rec),
+      onCopyFail: copyFailed,
     }));
   }
 
@@ -11225,14 +11248,29 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   });
   /* the focus a rebuild must carry: a focused row, a control inside one (lands on its row), or the three dots */
   /* ★★ S9 a11y (#1206): every message row is an article described by "<sender>, <time>[, <status>]" (never a raw address), and restoreRowRoles gives the role back after selection mode. */
+  function rowSender(rec) {
+    const sl = window.SL || {};
+    if (rec.direction === 'sent') return sl.you || 'You';
+    if (senderHasNick(rec)) return rec.senderNick;
+    if (mode.blind) return sl.hiddenMember || 'Hidden member';
+    if (mode.isMulti) return rec.senderAddress ? truncateAddressMiddle(rec.senderAddress, 9, 6) : '';
+    return identity.name && !isAddressShaped(identity.name) ? identity.name : '';
+  }
+  /* The log is no live region: a render draws every row again, and a screen reader would hear the whole chat. This region gets
+     "sender: text" of a NEW message of another person, and nothing for an older row, a receipt, a redraw or my own, nor for an edit (an agent's text that changes in the first
+     minute is no edit: it is said again). */
+  const saidRegion = createLiveRegion();
+  box.after(saidRegion);
+  function sayArrival(rec) {
+    if (rec.direction !== 'received' || rec.eventChip) return;
+    const q = replySourceFor(rec);
+    if (q.kind) saidRegion._say(rowSender(rec), q.text || replyKindLabel(q.kind));
+    else if (agentChat.on) saidRegion._sayGrowing(rec.id, rowSender(rec), () => { const r = model.get(rec.id); return r ? String(r.text || '') : null; });
+    else saidRegion._say(rowSender(rec), rec.text || '');
+  }
   function rowAccessibleName(rec) {
     const sl = window.SL || {};
-    let who = '';
-    if (rec.direction === 'sent') who = sl.you || 'You';
-    else if (senderHasNick(rec)) who = rec.senderNick;
-    else if (mode.blind) who = sl.hiddenMember || 'Hidden member';
-    else if (mode.isMulti) who = rec.senderAddress ? truncateAddressMiddle(rec.senderAddress, 9, 6) : '';
-    else who = identity.name && !isAddressShaped(identity.name) ? identity.name : '';
+    const who = rowSender(rec);
     let when = '';
     try { const d = new Date(rec.ts); if (!isNaN(d)) when = d.toLocaleTimeString(docLocale(), timeOpts()); } catch (e) { when = ''; }
     const st = rec.direction === 'sent' && rec.status ? (sl['status-' + rec.status] || '') : '';
@@ -11421,7 +11459,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
    * message — the one a keyboard user is looking at. */
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'ContextMenu' && !(e.shiftKey && e.key === 'F10')) return;
-    if (chatSelect) return;                                   // already selecting: Space toggles, Esc exits
+    if (chatSelect || isFieldLarge(composerEl)) return;       // already selecting: Space toggles, Esc exits · a large field covers the rows
     if (document.body.dataset.overlayOpen !== undefined) return;
     const ae = document.activeElement;
     if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable)) return;
@@ -14153,6 +14191,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       if (played !== undefined) s6.played = played;   // ★ S9 (8-FACE): arg 13 — the stored played flag; absent = unchanged
       upsertText(key, message, dir, existing ? existing.ts : Date.now(),
         { sent, confirmed, read, paid, errorSending }, s6);
+      saidRegion._grew(key);
       noteEditAnswer(key, message, quoteText);   // ★ r2 (MAJOR-2): C#'s answer to a Save — the same body = landed, another = refused
     },
 
@@ -14251,6 +14290,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       if (identity.address && identity.address !== String(address || '')) { if (sends.length) saveDraft(fieldDraft()); sends = []; early = []; heldSaved = false; }   // a held text stays with ITS chat
       identity.address = address || '';
       identity.avatar = null;              // per-peer reset (desktop reparent); setAvatar (onLoad) re-sets it
+      saidRegion._clear();
       hideTyping();                        // ★ #1080 F17 (#46 r1): peer A's typing line must not open peer B's topbar (pre-warmed spare)
       disarmSendEnter();                   // ★ S15 E (#1301): a send to peer A never animates peer B's row
       if (!identity.name) renderTopbar();
@@ -15217,6 +15257,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       }
     },
     setSelectedChannel(index, icon, name) {
+      saidRegion._clear();
       channelState.has = true;
       channelState.index = Number(index) || 0;
       channelState.icon = icon || '';
@@ -15460,6 +15501,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   }
   function noteArrival(existing, rec) {
     if (existing || bursting) return;                    // update or history stream — not an arrival
+    if (performance.now() >= enterQuietUntil) sayArrival(rec);   // the load is done (messagesDone): a screen reader hears it
     /* #376 loop B-1 (MAJOR): `bursting` alone is NOT a complete flush gate — the
        load-more and reloadScreen paths never push onChatScreenLoaded, so their
        burst can only end by the 250ms idle timer, and ONE main-thread stall

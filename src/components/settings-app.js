@@ -251,7 +251,7 @@ export function createSettingsDownloads({
   const bar = el.querySelector('.c-topbar');
   const selBtn = document.createElement('button');
   selBtn.type = 'button';
-  selBtn.className = 'c-settings-dl__selbtn';
+  selBtn.className = 'c-settings-dl__selbtn u-hover';
   selBtn.addEventListener('click', () => setSelecting(!selecting));
   if (bar && canSelect) {
     const acts = document.createElement('div');
@@ -291,7 +291,7 @@ export function createSettingsDownloads({
   if (onClearAll) {
     const clear = document.createElement('button');
     clear.type = 'button';
-    clear.className = 'c-settings-dl__clear';   // the ONE error-hue destructive action on this surface (#147⑤ reservation)
+    clear.className = 'c-settings-dl__clear u-hover';   // the ONE error-hue destructive action on this surface (#147⑤ reservation)
     clear.textContent = strings.clearDownloads || 'Delete all downloads';
     clear.addEventListener('click', () => settingsConfirm({
       title: strings.clearDownloadsTitle || 'Delete all downloads?',
@@ -468,7 +468,7 @@ export function createSettingsDownloads({
   selN.className = 'c-settings-dl__selcount';
   const goBtn = document.createElement('button');
   goBtn.type = 'button';
-  goBtn.className = 'c-settings-dl__go';
+  goBtn.className = 'c-settings-dl__go u-hover';
   goBtn.append(icon('message', { size: 18 }));
   const goLab = document.createElement('span');
   goLab.textContent = strings.showInChat || 'Show in chat';
@@ -482,7 +482,7 @@ export function createSettingsDownloads({
   });
   const delBtn = document.createElement('button');
   delBtn.type = 'button';
-  delBtn.className = 'c-settings-dl__del';
+  delBtn.className = 'c-settings-dl__del u-hover';
   delBtn.append(icon('trash', { size: 18 }));
   const delLab = document.createElement('span');
   delLab.textContent = strings.delete || 'Delete';
@@ -898,8 +898,8 @@ export function createSettingsDev({
   copyBtn.classList.add('c-settings-dev__copy');
   actions.append(copyBtn);
 
-  /* Send log (Damir) — wallet-export grammar: latched, loading, success morph,
-     sync throw → fail path (#141-m4). The share itself is C#'s (§9b ask ⑦). */
+  /* Send log (Damir) — latched, sync throw → fail path (#141-m4). The share itself is C#'s (§9b ask ⑦) and has no answer: the button
+     shows for a second that it works on it, and never says "Sent" — the share or the Save-as can be cancelled. */
   if (onSendLog) {
     let sending = false;                   // latched (one share at a time)
     const sendBtn = createButton({
@@ -910,11 +910,7 @@ export function createSettingsDev({
         sending = true;
         setLoading(sendBtn, true);
         const ctrl = appCtrl(
-          () => {
-            sending = false;
-            setLoading(sendBtn, false);
-            setSuccess(sendBtn, { label: strings.sent || 'Sent' });
-          },
+          () => setTimeout(() => { sending = false; setLoading(sendBtn, false); }, 1000),
           (msg) => {
             sending = false;
             setLoading(sendBtn, false);

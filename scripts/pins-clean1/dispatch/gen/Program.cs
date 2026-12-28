@@ -88,12 +88,20 @@ static class Gen
                 {
                     string name = m.ParameterList.Parameters[0].Identifier.Text, arg = Toks(inv.ArgumentList.Arguments[0].Expression);
                     StatementSyntax? first = was2.Statements.FirstOrDefault(); bool inTry = false;
-                    if (first is TryStatementSyntax t) { first = t.Block.Statements.FirstOrDefault(); inTry = true; }
+                    // the cut stood as the first statement INSIDE a try and is evaluated outside it now: passed only where it cannot throw, that is
+                    // `current_url.Substring("<word>".Length)` (with or without `.Trim()`) behind the test `current_url.StartsWith("<word>", StringComparison.Ordinal)`
+                    if (first is TryStatementSyntax t)
+                    {
+                        first = t.Block.Statements.FirstOrDefault(); inTry = true;
+                        var lit = test.DescendantNodes().OfType<LiteralExpressionSyntax>().Where(l => l.IsKind(SyntaxKind.StringLiteralExpression)).Select(l => l.ToString()).ToList();
+                        string cut = lit.Count == 1 ? "current_url . Substring ( " + lit[0] + " . Length )" : "?";
+                        if (lit.Count != 1 || Toks(test) != "current_url . StartsWith ( " + lit[0] + " , StringComparison . Ordinal )" || (arg != cut && arg != cut + " . Trim ( )")) first = null;
+                    }
                     if (first is LocalDeclarationStatementSyntax d && d.Modifiers.Count == 0 && d.Declaration.Type.ToString() == "string" && d.Declaration.Variables.Count == 1 && d.Declaration.Variables[0].Identifier.Text == name
                         && d.Declaration.Variables[0].Initializer != null && Toks(d.Declaration.Variables[0].Initializer!.Value) == arg && body.DescendantTokens().Count(x => x.Text == "current_url") == arg.Split(' ').Count(x => x == "current_url"))
                     {
                         was2 = was2.RemoveNode(d, SyntaxRemoveOptions.KeepNoTrivia)!;
-                        note = " — `string " + name + " = …;`, the first statement of before" + (inTry ? " (inside its try: READ that the argument cannot throw)" : "") + ", is the argument now";
+                        note = " — `string " + name + " = …;`, the first statement of before" + (inTry ? " (it stood inside a try: it cannot throw, the test is the ordinal start of the same word)" : "") + ", is the argument now";
                     }
                     else note = "!";
                 }

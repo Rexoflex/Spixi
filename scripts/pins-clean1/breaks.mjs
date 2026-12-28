@@ -15,6 +15,7 @@ const BREAKS = [
   { why: 'a ban is cut by the length of another word', find: 'askBan(current_url.Substring("ixian:ban:".Length));', replace: 'askBan(current_url.Substring("ixian:kick:".Length));', red: ['askBan:branch'] },
   { why: 'two words go to one method', find: '                openSharedItem(current_url.Substring("ixian:sharedOpen:".Length));', replace: '                viewSharedItem(current_url.Substring("ixian:sharedOpen:".Length));', red: ['openSharedItem:branch', 'openSharedItem:calls', 'viewSharedItem:calls'] },
   { why: 'a second statement in a branch', find: '                askLeave();\n', replace: '                askLeave();\n                leaveRoomNow();\n', red: ['askLeave:branch'] },
+  { why: 'a method is called through this. from a second place', find: '                pushSharedGroups();\n', replace: '                pushSharedGroups(); this.askKick("x");\n', red: ['askKick:calls', 'pushSharedGroups:branch'] },
   { why: 'a method is called from a second place', find: '                placeCall();\n', replace: '                placeCall();\n            }\n            else if (current_url.Equals("ixian:call2", StringComparison.Ordinal))\n            {\n                placeCall();\n', red: ['placeCall:calls'] },
 ];
 /* The pins of the work that moved into methods (their spans are the methods now): one change in each method, the named module must be red in a row

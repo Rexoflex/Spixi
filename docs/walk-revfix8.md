@@ -2,7 +2,7 @@
 
 ★ **NOT YET: this needs the joined build.** The branch is `work/revfix8`; there is no build card and no page here: the batch that joins the train gives the ONE build, the check "build=NEW" and the page. The cards are in the form of "Spixi walk · train 10".
 
-4 cards, about 18 minutes in all (an estimate). No switch. **No card sends IXI, and no card leaves a group:** each one ends with **Cancel**.
+4 cards, about 18 minutes in all (an estimate). No switch. **No card sends IXI, and no card leaves a group:** each step about a leave ends with **Cancel**.
 
 Only TEST accounts (L149): Windows and the A52s, contacts of each other. Never `adb uninstall`, never `pm clear`, never Delete account. Spixi is set to **English**; only the last card changes the language of Windows.
 **Two groups:** **TextOwn**, made on Windows with the A52s in it; **TextMember**, made on the A52s with Windows in it. If you have such groups from an older walk, take them.
@@ -50,7 +50,7 @@ You need: Windows, with **TextOwn** and **TextMember** in Chats. The A52s only m
    If it is different: The text of the owner: mark Fail. Click **Cancel**.
 3. **Windows:** Open **TextOwn**, click its name at the top. Go down and click **Leave group**. Read the text. Click **Cancel**.
    You should see: The same text of the owner as in step 1.
-4. **Windows:** Open **TextMember**, click its name at the top. Click **Leave group**. Read the text. Then click **Leave**: a window of Windows opens. Read it. In that window click **Cancel**.
+4. **Windows:** Open **TextMember**, click its name at the top. Click **Leave group**. Read the text. Stop here with **Cancel** if you ever changed "System confirm before remove, leave, kick, ban" on the Developer page of this PC (it is ON by itself). Then click **Leave**: a window of Windows opens. Read it. In that window click **Cancel**.
    You should see: In the page: "You stop receiving its messages. Your copy of the chat is removed from this device." In the window: "You will stop getting messages from this group. Your copy of the chat is removed from this device." After **Cancel** the group is still there.
    If it is different: No window of Windows opens and the group is gone: mark Fail and write it in the note.
 
@@ -74,7 +74,7 @@ Result: Pass / Fail / N/A · note:
    You should see: "Zvoki in zvonjenje ob klicu"
 2. **Windows:** Open **TextOwn**, click its name at the top. Click the red row **Zapusti skupino**. Read the text. Click **Prekliči**.
    You should see: "Vi ste lastnik te skupine. Če jo zapustite, se skupina in njena sporočila odstranijo z vaše naprave in z naprav vseh članov."
-3. **Windows:** Open the mini apps, open the details of one app. Read the line with the shield.
+3. **Windows:** Click **Aplikacije** and open the details of one app. Read the line with the shield.
    You should see: "Teče znotraj Spixija. Podatke lahko pošilja drugim osebam in storitvam. Brez vaše potrditve ne more plačati."
 4. **Windows:** Go to **Račun** › **Jezik** and choose **English**.
    You should see: The app is in English again.

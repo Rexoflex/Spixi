@@ -20,3 +20,13 @@ Plain and short. Never "money", "no servers", "no central server", "anonymous", 
 
 ## 3 · Accepted before the review
 The app is not compiled here · the C# rows of the pins are source text (their limits stand in the head of `a-texts.mjs`) · other false texts that the lead met are not mended here; they stand in the status doc of the session.
+
+## 4 · Verdict
+**CLEAN by step 7 of the loop in `docs/process.md`: the last fresh reader found 0 MAJOR, and each MINOR is fixed or recorded.** Three rounds, five fresh read-only readers. Round 1: (a) each new English text against the code, one reader looking for a case in which it is false: 1 MAJOR (a search in Receive said "No contact matches" for a contact who had not accepted yet), 2 MINOR, 3 NIT; the rest of the texts, the owner rule, the notice and the password cut were read as right; (b), (c) the 13 languages, two readers: 0 MAJOR, 9 MINOR (terms that differ from the label of the page, a form of address, an unclear sentence), 9 NIT; nearly all are mended. Round 2, one reader, the mends: 0 MAJOR, 2 MINOR (a condition read as an order in time in two languages), 3 NIT, mended. Round 3, one reader, those words and the walk: 0 MAJOR, 2 MINOR, 5 NIT: a step of the walk needed a condition (mended, a document), and one Lithuanian sentence has a form that a strict grammar does not take; its meaning is clear and the form is the one of the old text, so it stays, recorded with its better words. No app file changed after the last reader.
+**Recorded, not mended (the direction of a mend):**
+| Text | Better words | Why not now |
+|---|---|---|
+| lt `momentAutoDlBody` | "Tada jūsų kontaktų nuotraukos bus atsisiunčiamos, kai tik atkeliaus, iki 10 MB kiekviena. …" | found by the last reader; the code stays as he read it |
+| id `momentAutoDlBody`, the last sentence | "Aktifkan di Akun › Privasi." | the same; a NIT |
+| sl, two ways to a page | "pod Račun › Zasebnost" for "v Račun › Zasebnost" | the same; a NIT, and the form stands in other languages too |
+| sl, sr `leaveGroupBody`, `leaveGroupNote` | the formal form | older texts, not false; they are in the status doc of the session |

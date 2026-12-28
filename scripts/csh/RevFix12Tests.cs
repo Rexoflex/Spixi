@@ -26,7 +26,7 @@ public class RevFix12Tests
         UIHelpers.pushed.Clear();
         FriendList.unread = 0;
         FriendList.gone = false;
-        SPIXI.Meta.SNotificationPrefs.muted = false;
+        SPIXI.Meta.SNotificationPrefs.setContactMuted("A", false);
         SPIXI.Meta.SThreads.forget(null);
         Friend f = new Friend();
         f.rows[0] = rows.ToList();
@@ -171,9 +171,9 @@ public class RevFix12Tests
         p.arrives(old);
         Assert.AreEqual(1, p.friend.metaData.unreadMessageCount, "the one that the unread rule counts");
         Assert.AreEqual(1, p.ownDot, "it is this chat's own, not 'elsewhere'");
-        SPIXI.Meta.SNotificationPrefs.muted = true;
+        SPIXI.Meta.SNotificationPrefs.setContactMuted("A", true);
         Assert.AreEqual(0, p.ownDot, "a muted chat is not in the sum");
-        SPIXI.Meta.SNotificationPrefs.muted = false;
+        SPIXI.Meta.SNotificationPrefs.setContactMuted("A", false);
         p.presented();
         until(() => p.receipts.Contains("0:0902"), "marked when seen");
         Assert.AreEqual(0, p.friend.metaData.unreadMessageCount);

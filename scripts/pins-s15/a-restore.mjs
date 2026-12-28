@@ -66,12 +66,13 @@ export default async function (h) {
     '★ S15 A (#1297): restoreAccountFile moves ONLY through RestoreMoves (plan → apply, all or nothing; the one File.Move left is the zip-slip rehome), the own avatar goes to getOwnAvatarPath(false), the moves run before any preference changes, and a wallet in place that the user was not asked about shows "Nothing was changed" and nothing is touched — never "free space" — ' + JSON.stringify(w));
   const tryLine = (re) => wipe.split('\n').some((l) => /try \{/.test(l) && re.test(l));
   const x = {
-    rootAvatar: /new\[\] \{ "avatar\.jpg", Config\.walletFile \+ "\.tmp", Config\.walletFile \+ "\.tmp\.zip", WalletPassChange\.sideFile\(Config\.walletFile\) \}/.test(wipe)
-      && tryLine(/File\.Delete\(sp\)/),
+    // re-based (revfix14): the list and its delete stand in WipeRest.namedFiles, each file alone (run in csh, RevFix14Tests)
+    rootAvatar: /new\[\] \{ "avatar\.jpg", "spixi\.account\.backup\.ixi", walletFile \+ "\.tmp", walletFile \+ "\.tmp\.zip", WalletPassChange\.sideFile\(walletFile\) \}/.test(readFileSync(join(root, 'Spixi/Utils/WipeRest.cs'), 'utf8'))
+      && wipe.split('WipeRest.namedFiles(Config.spixiUserFolder, Config.walletFile,').length === 2,
     scratch: /new\[\] \{ "tmp_zip", LaunchPage\.RestoreStashFolder \}/.test(wipe) && tryLine(/Directory\.Delete\(sd, true\)/),
     // ★ S15 #46 r1 (R3 MINOR-7): the whole guarded statement, not tokens
     accRoot: /try \{ string accRoot = Path\.Combine\(Config\.spixiUserFolder, "Acc"\); if \(Directory\.Exists\(accRoot\)\) \{ Directory\.Delete\(accRoot, true\); \} \} catch \(Exception ex\) \{ Logging\.error\("wipe: Acc root threw: " \+ ex\.GetType\(\)\.Name\); \}/.test(wipe),
-    afterShutdown: wipe.indexOf('IxianHandler.shutdown()') >= 0 && wipe.indexOf('"avatar.jpg"') > wipe.indexOf('IxianHandler.shutdown()'),
+    afterShutdown: wipe.indexOf('IxianHandler.shutdown()') >= 0 && wipe.indexOf('WipeRest.namedFiles(') > wipe.indexOf('IxianHandler.shutdown()'),
     typeOnlyLogs: !/Logging\.error\("wipe: restore (leftover|scratch) threw: " \+ ex\)/.test(wipe),
   };
   ok(Object.values(x).every(Boolean),

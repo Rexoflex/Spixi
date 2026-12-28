@@ -4,10 +4,12 @@
  * contract; this file is the thin adapter that carries the same shell
  * callbacks over the frozen MAUI bridge (ARCHITECTURE §2, bridge-audit-A/B).
  *
- * JS→C#: `location.href = "ixian:<command>[:<params>]"` — RAW legacy
- *   composition, no encoding (C# HttpUtility.UrlDecodes the whole URL; a
- *   pre-encode here would double-decode on some WebViews — mirror legacy,
- *   hazards stay §9 asks, the real fix is the §8 `ixian:secure` proposal).
+ * JS→C#: `location.href = "ixian:<command>[:<params>]"` — sent as
+ *   it is given, no encoding here. C# decodes the whole verb ONE time
+ *   (HttpUtility.UrlDecode), so a caller with free text encodes that part itself
+ *   (encodeURIComponent: a message, a group name, an app address, a file name).
+ *   ⚠ PASSWORDS go out raw ON PURPOSE (launch.html, lock-page.js): a wallet is encrypted
+ *   under what C# reads today. Never encode them (LaunchPage.xaml.cs, GUARDRAIL).
  * C#→JS: C# injects `executeUiCommand(fnRef, 'b64', ...)` — bare page-global
  *   function references, every arg a Base64-encoded UTF-8 string.
  *

@@ -1079,3 +1079,11 @@ The mini app bridge listens to the main page only: one pure rule, asked by the A
   - The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word:
   > - Smoke: 8713 (one timing red) · CSH 1521 · app C# code lines 68,303 · switches 74.
   > - Last (`docs/handoff-2026-12-…`): `28-train11` · `28-agt` · `23-toolsgate` (cards owed).
+- **2026-12-28 · Session revfix14** (MC `revfix14`; `work/revfix14` on `work/train11` @ `94388f93`; #3331–#3334, L477, packet P185; rulings 3262, 3276, 3277). A push in a process that never loaded the contact list asks the stored mute; one table of the files beside the wallet file (Delete account × Create over × Restore over); a sent text that waits for its answer belongs to its thread and is no draft in the chats list; a group name and an app address go out encoded; one English sentence; words in P18, P167, P168, P179.
+  - Smoke: one full run, alone: 8727 rows (8713 + 14), 8725 green, 2 red: `pins-defaultsb/a-defaults` d8 and `pins-pushoff/a-cs` a9 hold the hash of `SettingsPage.xaml.cs`; the value was made again in both and the two modules are green alone, the full run was not repeated · CSH `pass=1530 fail=0` (1521 + 9) · app C# code lines 68,334 (+31) · switches 74 · 42 deliberate breaks, each one caught. Review: `docs/review-brief-revfix14.md` § 3.
+  - ⚠ C# UNCOMPILED: the files in `docs/handoff-2026-12-28-revfix14.md` § 0.
+  - NEXT SESSION: by Mission Control. Owed: the join, the compile, the walk `docs/walk-revfix14.md`, P185 read by the backend engineer.
+  - The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word:
+  > - Train 11 (`work/train11`, #3301) = train 10 (merged: 61) + `pages1` + `agt` (threads) + `look1`. Walk owed: `docs/walk-train11.md`.
+  > - Smoke: 8713 (one timing red) · CSH 1521 · app C# code lines 68,303 · switches 74.
+  > - Last (`docs/handoff-2026-12-…`): `28-train11` · `28-agt` · `23-toolsgate` (cards owed).

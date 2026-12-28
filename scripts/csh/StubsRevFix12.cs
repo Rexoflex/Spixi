@@ -45,8 +45,6 @@ namespace Spixi
 
 namespace SPIXI.VoIP { public static class VoIPManager { public static bool isInitiated() => false; } }
 
-namespace SPIXI.Meta { public static class SNotificationPrefs { public static bool muted; public static bool isChatMuted(Friend f) => muted; public static int notificationIdFor(IXICore.Address a, bool call) => 1; } }
-
 namespace SPIXI
 {
     public static class UIHelpers { public static List<string> pushed = new List<string>(); public static void setContactStatus(IXICore.Address a, bool on, int unread, string ex, long ts) => pushed.Add("count " + unread); }

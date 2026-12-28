@@ -119,7 +119,7 @@ export default async function (h) {
     keep: inOrder(put, 'RestoreMoves.undoInterrupted(', 'if (RestoreMoves.cutOffRemains(Config.spixiUserFolder, stashDir, Config.walletFile)) { moveFail = RestoreMoves.RollbackIncomplete; return RestoreMoves.Result.Failed; }', 'bool keepPrev = SpixiFlags.S20G || replaceOld || File.Exists(Path.Combine(stashDir, Config.walletFile));', 'RestoreMoves.apply(moves, stashDir, keepPrev, out moveFail)', 'if (moveResult == RestoreMoves.Result.Done) keepPreviousContacts(stashDir);'),
     belt: RM.includes('foreach (var it in items) keepStash |= it.swap;'),
     order: inOrder(cut(RM, 'public static Result apply(IReadOnlyList<Item> items, string stashDir, bool keepStash', 'public static bool undoInterrupted('), 'old = copyWhole(items[last].dst, copy);', 'for (int i = 0;', 'if (i == last && copy != null) { File.Move(it.src, it.dst, true); settle(stashDir); continue; }', 'File.WriteAllBytes(absent[absent.Count - 1], Array.Empty<byte>());', 'movePath(it.src, it.dst, it.dir);'),
-    wipe: SP.includes('Config.walletFile + ".tmp.zip", WalletPassChange.sideFile(Config.walletFile) })'),
+    wipe: SP.includes('WipeRest.namedFiles(Config.spixiUserFolder, Config.walletFile,') && rd('Spixi/Utils/WipeRest.cs').includes('walletFile + ".tmp.zip", WalletPassChange.sideFile(walletFile) }'),   // re-based (revfix14): the list stands in WipeRest
   });
 
   const dir = join(root, 'Spixi/Resources/Raw/lang'), raw = LP + ' ' + BP + ' ' + EP;

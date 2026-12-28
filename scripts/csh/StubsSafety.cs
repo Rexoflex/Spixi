@@ -69,6 +69,7 @@ namespace IXICore.Streaming
         public static Friend? getFriend(IXICore.Address a) => gone ? null : one != null && one.walletAddress.ToString() == a.ToString() ? one : new Friend();
         public static Friend? one;   // LastMessageTests: the contact that is asked for
         public static bool gone;   // revfix12
+        public static bool contactsLoaded = true;   // revfix14
         public static int unread;   // revfix12
         public static int getUnreadMessageCount() => unread;
     }

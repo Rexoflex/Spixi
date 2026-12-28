@@ -3226,3 +3226,15 @@ Surface counts: verbs **+0** · pushes **+2** · caps **+1** · `spixi.*` keys *
 | The texts | text nodes only | **ours, safe** |
 
 Surface counts: verbs **+0** · pushes **+0** (one value more) · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.
+
+## Session revfix14 (`revfix14`, #3331–#3334, rulings 3262, 3276, 3277) — a mute without the contact list, the files of an account, a held text and its thread, free text as typed (packet P185)
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| `Spixi/Utils/WipeRest.cs`, `files` (called by `namedFiles` and `walletCopies`): `File.Delete` in the user folder at Delete account | a file delete: five fixed names and one pattern, `wallet.ixi.*.bak`, in that one folder, the pattern only when the wallet file is gone; no name comes from a page | **ours, safe** (P185 § 2; csh `RevFix14Tests`; pin d2) |
+| `RestoreMoves.plan`: Core's copies of the old wallet file go aside with it | the moves of P168, more files; all or nothing | **ours, safe** (csh; `pins-revfix3/flow-run.mjs`) |
+| `SNotificationPrefs.shouldDisplayRawPush` | reads one stored preference (the mute of an address) in a process without the contact list | **ours, safe**: it only silences; a group message of a muted person is silent there too (ruling 3277) |
+| `ixian:creategroup:`, `ixian:fetch:` | the same verbs; their free text is encoded by the page and decoded one time by C#, as before | **ours, safe** (`pins-revfix14/b-held` e1) |
+| The mark of a held text in `spixi.draft.<address>` | the same key; the mark holds the number of the channel | **ours, safe**: the user's own text, as before |
+| `wipe: a copy of the wallet file threw: <type>` | a log line: fixed words, the type of an exception | **ours, safe** (pin d2) |
+
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+1** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+1** (the delete moved from `SettingsPage`) · switches **+0**.

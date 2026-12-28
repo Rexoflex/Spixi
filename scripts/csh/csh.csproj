@@ -143,6 +143,8 @@
     <!-- The two REAL Opus wrappers and their interfaces over the Concentus model of StubsOpus.cs (tests: OpusManagedTests.cs) -->
     <Compile Include="../../Spixi/VoIP/OpusDecoder.cs" /><Compile Include="../../Spixi/VoIP/OpusEncoder.cs" /><Compile Include="../../Spixi/VoIP/IAudioDecoder.cs" /><Compile Include="../../Spixi/VoIP/IAudioEncoder.cs" /><Compile Include="../../Spixi/VoIP/CodecTools.cs" />
     <!-- revfix12 (P172): when a chat counts as read (the gate and the REAL page half over a model page), the cache copies of Delete account, the REAL VoiceClips over a stub recorder (tests: RevFix12Tests.cs, stubs: StubsRevFix12.cs) -->
+    <!-- revfix14 (P185): the push gate of a mute with and without the contact list; the files of Delete account, Create over and Restore over (tests: RevFix14Tests.cs, stubs: StubsRevFix14.cs) -->
+    <Compile Include="../../Spixi/Meta/SNotificationPrefs.cs" /><Compile Include="../../Spixi/Meta/SRequestIgnore.cs" />
     <Compile Include="../../Spixi/Utils/SeenGate.cs" /><Compile Include="../../Spixi/Pages/Chat/SingleChatPage.Seen.cs" /><Compile Include="../../Spixi/Utils/WipeRest.cs" />
     <Compile Include="../../Spixi/VoIP/VoiceClips.cs" /><Compile Include="../../Spixi/VoIP/IAudioRecorder.cs" /><Compile Include="../../Spixi/VoIP/IAudioPlayer.cs" />
     <Compile Include="../../Spixi/Utils/ThreadRules.cs" /><Compile Include="../../Spixi/Meta/SThreads.cs" /><Compile Include="../../Spixi/Utils/LastMessageRule.cs" /><Compile Include="../../Spixi/Meta/SLastMessage.cs" /><Compile Include="../../Spixi/Pages/Chat/SingleChatPage.Threads.cs" />   <!-- the threads of a 1:1 chat: the rules, the REAL store over a temp folder, the REAL page half over the model page (tests: ThreadTests.cs, LastMessageTests.cs) -->

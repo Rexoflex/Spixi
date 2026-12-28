@@ -167,8 +167,8 @@
     // the rare no-signal case, above C#'s 15 s fetch ceiling.
     onFetchUrl: (url) => {
       if (!url) { setAddError(addEl, strings.enterAppUrl || 'Enter an app link.'); return; }
+      bridge.send('ixian:fetch:' + encodeURIComponent(url));   // C# decodes each verb once; first, because a broken sign throws
       if (getBtn) setLoading(getBtn, true);
-      bridge.send('ixian:fetch:' + url);
       clearTimeout(fetchGrace);
       fetchGrace = setTimeout(() => {
         if (getBtn) setLoading(getBtn, false);

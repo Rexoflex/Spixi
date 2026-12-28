@@ -12831,6 +12831,9 @@ function createAgentChat({ root, getLog, getName, getAddress, getStrings, getCom
  *   on                       the chat has threads, so the title opens the list
  *   waiting                  unread messages in the other threads
  *   title                    the name of the thread on the page; '' = the main chat (the title stays the contact)
+ *   shown                    the number of the thread on the page, as C# said it last; 0 = the main chat
+ *   words                    where the user's new words go: that thread, or the main chat when the contact does not know threads (ThreadRules.wordsTo);
+ *                            null = not known: another thread was tapped and C# has not opened it yet ("New thread" on a new thread stays there)
  *   setThreads(kind, n, name, waiting, own)   "0" no threads · "1" the list · "2" the list with "New thread"
  *   addThreads(json, from, more)              the rows [{ n, name, unread, own, ts, kind, text }], the main chat first
  *   open()                   the title was tapped: the panel, with the rows asked for anew
@@ -12846,7 +12849,7 @@ function createAgentChat({ root, getLog, getName, getAddress, getStrings, getCom
 const el = (tag, cls, ...kids) => { const n = document.createElement(tag); n.className = cls; n.append(...kids); return n; };
 
 function createChatThreads({ getStrings, send, openPanel, closePanel, onTitle, onSwitch, kindLabel }) {
-  let kind = '0', shown = 0, name = '', waiting = 0, own = false;
+  let kind = '0', shown = 0, name = '', waiting = 0, own = false, going = false;
   let list = null;        // the list in the open panel
   let loaded = 0, older = false;   // how many rows C# gave for it, and if it has more
   /* a thread without a name: the user's own is still "New thread", one that the contact began has its number */
@@ -12876,7 +12879,7 @@ function createChatThreads({ getStrings, send, openPanel, closePanel, onTitle, o
       count.setAttribute('aria-label', t.unread + ' ' + (strings.unread || 'unread'));
       side.append(count);
     }
-    const b = item('', '', () => { closePanel(); if (t.n !== shown) send('ixian:threads:open:' + t.n); }, main, side);
+    const b = item('', '', () => { closePanel(); if (t.n !== shown) { going = true; send('ixian:threads:open:' + t.n); } }, main, side);
     b.dataset.n = t.n;
     mark(b);
     return b;
@@ -12892,12 +12895,14 @@ function createChatThreads({ getStrings, send, openPanel, closePanel, onTitle, o
     get on() { return kind !== '0'; },
     get waiting() { return waiting; },
     get title() { return kind !== '0' && shown ? label(shown, name, own) : ''; },
+    get shown() { return shown; },
+    get words() { return going ? null : kind === '2' && shown > 0 ? shown : 0; },
     setThreads(k, n, nm, wait, mine) {
       const was = shown;
       kind = k === '1' || k === '2' ? k : '0';
       shown = kind === '0' ? 0 : Number(n) || 0;
       name = String(nm || ''); waiting = Number(wait) || 0; own = mine === '1';
-      if (shown !== was) onSwitch();
+      if (shown !== was) { going = false; onSwitch(); }
       onTitle();
       if (list) list.querySelectorAll('[data-n]').forEach(mark);
       if (kind === '0') { if (list) closePanel(); } else if (list) send('ixian:threads:list:0');   // the open list follows
@@ -12917,7 +12922,7 @@ function createChatThreads({ getStrings, send, openPanel, closePanel, onTitle, o
       if (at) list.append(...nodes); else list.prepend(...nodes);
       if (at || !loaded) { loaded = at + rows.length; older = more === '1'; }
       if (older) list.append(item(' c-agent-th--more', 'more', () => send('ixian:threads:list:' + loaded), strings.threadsMore || 'Older threads'));
-      if (kind === '2') list.append(item(' c-agent-th--new', 'new', () => { closePanel(); send('ixian:threads:new'); }, icon('circle-plus', { size: 24 }), el('span', 'c-agent-th__name', strings.threadNew || 'New thread')));
+      if (kind === '2') list.append(item(' c-agent-th--new', 'new', () => { closePanel(); going = !(own && shown && !name); send('ixian:threads:new'); }, icon('circle-plus', { size: 24 }), el('span', 'c-agent-th__name', strings.threadNew || 'New thread')));
       if (had !== undefined) ((at && had === 'more' && nodes[0]) || list.querySelector('[data-n="' + had + '"], [data-act="' + had + '"]') || list.firstElementChild).focus({ preventScroll: had !== 'more' });
     },
     open() {
@@ -29745,7 +29750,7 @@ function mountContacts({
       onCreate: ({ name, blind, addresses }, ctrl) => {
         if (addresses.length < 2) { ctrl.fail(strings.groupNeedsTwo || 'Select at least 2 people to create a group.'); return; }
         // grammar mirrors the legacy ixian:select payload 1:1 (HomePage parses it)
-        bridge.send('ixian:creategroup:' + (blind ? '1' : '0') + name + ':|' + addresses.join('|'));
+        bridge.send('ixian:creategroup:' + (blind ? '1' : '0') + encodeURIComponent(name) + ':|' + addresses.join('|'));
         ctrl.done();
         // Opus MAJOR-5: close the takeover — C# opens the new conversation over the
         // home shell; leaving the setup panel mounted underneath let a user back out
@@ -38214,10 +38219,12 @@ function wordTipsDone(json) {
  * contract; this file is the thin adapter that carries the same shell
  * callbacks over the frozen MAUI bridge (ARCHITECTURE §2, bridge-audit-A/B).
  *
- * JS→C#: `location.href = "ixian:<command>[:<params>]"` — RAW legacy
- *   composition, no encoding (C# HttpUtility.UrlDecodes the whole URL; a
- *   pre-encode here would double-decode on some WebViews — mirror legacy,
- *   hazards stay §9 asks, the real fix is the §8 `ixian:secure` proposal).
+ * JS→C#: `location.href = "ixian:<command>[:<params>]"` — sent as
+ *   it is given, no encoding here. C# decodes the whole verb ONE time
+ *   (HttpUtility.UrlDecode), so a caller with free text encodes that part itself
+ *   (encodeURIComponent: a message, a group name, an app address, a file name).
+ *   ⚠ PASSWORDS go out raw ON PURPOSE (launch.html, lock-page.js): a wallet is encrypted
+ *   under what C# reads today. Never encode them (LaunchPage.xaml.cs, GUARDRAIL).
  * C#→JS: C# injects `executeUiCommand(fnRef, 'b64', ...)` — bare page-global
  *   function references, every arg a Base64-encoded UTF-8 string.
  *

@@ -134,6 +134,7 @@ namespace SPIXI.Lang
     public static class SpixiLocalization { static readonly Dictionary<string, string> en = File.ReadAllLines(Environment.GetEnvironmentVariable("FLOW_LANG")).Where(l => l.Contains(" = ")).ToDictionary(l => l.Split(" = ")[0], l => l.Substring(l.IndexOf(" = ") + 3));
         public static string _SL(string k) => en.TryGetValue(k, out var v) ? v : null; public static void addCustomString(string a, string b) { } public static bool loadLanguage(string l) => true; }
 }
+namespace SPIXI.Meta { public static class SNotificationPrefs { public static bool accountDeleted; } }   // LaunchPage.OldAccount and Node take the mark of Delete account away
 namespace SPIXI.Meta
 {
     public static class Config

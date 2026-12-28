@@ -83,7 +83,7 @@ export default async function (h) {
     one: count(ST, 'forgetCacheCopies();') === 1 && body(SITES[0][1]).includes('forgetChatsInMemory(); forgetCacheCopies();'),
     android: /#if ANDROID foreach \(Func<Java\.IO\.File\?> folder in new Func<Java\.IO\.File\?>\[\] \{ \(\) => Android\.App\.Application\.Context\.CacheDir, \(\) => Android\.App\.Application\.Context\.ExternalCacheDir \}\)/.test(copies),
     names: rd('Spixi/Utils/WipeRest.cs').includes('public const string PickerFolder = "2203693cc04e0be7f4f024d5f9499e13"; private const int BackupKeepMinutes = 60; public static readonly string[] CacheFolders = { PickerFolder, SafetyRules.ShareFolderName };') && rd('Spixi/Utils/SafetyRules.cs').includes('ShareFolderName = "share";'),
-    oneDelete: count(rd('Spixi/Utils/WipeRest.cs'), 'Delete(') === 2 && count(copies, 'WipeRest.cacheCopies(folder()?.AbsolutePath,') === 1 && !/Delete\(/.test(SF),
+    oneDelete: count(cut(rd('Spixi/Utils/WipeRest.cs'), 'public static void cacheCopies(', 'private static bool isFreshBackup('), 'Delete(') === 2 && count(copies, 'WipeRest.cacheCopies(folder()?.AbsolutePath,') === 1 && !/Delete\(/.test(SF),
     version: /<PackageReference Include="Microsoft\.Maui\.Essentials" Version="10\.0\.71"|<MauiVersion>10\.0\.71<|Microsoft\.Maui\.Controls" Version="10\.0\.71"/.test(readFileSync(join(root, 'Spixi/Spixi.csproj'), 'utf8')),
   });
 
@@ -113,7 +113,8 @@ export default async function (h) {
   for (const [f, lits] of Object.entries(LINES)) { const t = rd('Spixi/' + f); for (const lit of lits) { const c = calls(t, lit); if (!c.length || !c.every(typeOnly)) bad.push(f.split('/').pop() + ': ' + lit); } }
   const wipe = [...ST.matchAll(/Logging\.error\("(wipe: [^"]*|W14: account wipe threw: )"[^;]*;/g)].map((m) => m[0]);
   row('r8', 'a log line of the redesign names the type of an exception, not its text, and no full path' + (bad.length ? ' ' + JSON.stringify(bad) : ''), {
-    typeOnly: bad.length === 0, wipes: wipe.length >= 22 && wipe.every((s) => typeOnly(s) || s === 'Logging.error("wipe: deleteWallet returned false");'),
+    typeOnly: bad.length === 0, wipes: wipe.length >= 22 && wipe.every((s) => typeOnly(s) || s === 'Logging.error("wipe: deleteWallet returned false");' || /^Logging\.error\("wipe: [^"]*" \+ type\)+;$/.test(s))   // `type`: WipeRest gives the type of an exception and nothing else (re-based, revfix14)
+     ,
     noPath: !/DID NOT WRITE " \+ localized_file_path|the source " \+ assets_file_path/.test(CP) && CP.includes('"generatePage: localization DID NOT WRITE " + html_file_name'),
   });
 

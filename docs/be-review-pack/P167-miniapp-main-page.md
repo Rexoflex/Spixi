@@ -29,6 +29,10 @@ one of its main page, does the address start with `file:`. A local file goes on 
 | WebKit gets no answer, or two | Cancel through the one-shot `decide`, then return, before the base call | `bridge-run.mjs` (exactly one answer per navigation); pin m2 |
 | A later edit goes round the rule | the callers, the order and the places that raise the event are pinned | pins m1–m3 |
 
+## The limit that stays
+iPhone and Mac name the frame that asks and the frame that is navigated; Android and Windows name only the second one. A web site does not load in a frame of a mini app there, by the rules for remote addresses. What a mini app itself puts into a frame is the author's to
+fence: somebody else's HTML is shown as text, or in a frame with `sandbox` and without `allow-top-navigation`.
+
 ## As before
 Every verb and its answer · Spixi's own dialog before a payment, a name action or a sign-in · the rules for remote addresses · the storage, the network data, Back.
 

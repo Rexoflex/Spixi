@@ -8,7 +8,7 @@
  *   a4 words    — every text and file of the user goes through toWords() first: the main chat for a contact that does not know threads.
  *   a5 gone     — the list goes with the messages: "Clear chat", the contact, both wipes and "Delete all history".
  *   a6 last     — SLastMessage chooses the last message of the chat: behind Core's store of a new one, a reaction, both deletes, the open.
- *   a7 switches — two, read once, in this order; the second one never acts without the first; the two Developer rows stand last.
+ *   a7 switches — two, read once, in this order; the second one never acts without the first; the two Developer rows stand last but the row of the phone's font.
  *   a8 undo     — pins-ag1/undo.mjs takes each hook out: older pins hold the rest of these files by a hash.
  *   a9 log      — a log line of the new files holds fixed words and the type of an exception: no address, no name, no number, no text.
  * LIMITS: text, not behaviour. A second place that decides the same under another name is seen by a1 and a3 only when it uses

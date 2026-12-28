@@ -3195,3 +3195,11 @@ Surface counts: verbs **+1** (three words) · pushes **+3** and one optional arg
 | Welcome screen 1 | colours and places in a static drawing | **ours, safe** (pins w1–w3, `pins-artbuild2/a-welcome` (2)) |
 
 Surface counts: verbs **+0** (one name more in the table of the existing Developer verb) · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+1** (the switch) · log lines **+1**, and one in a test build only · WebView settings **+0** · HTML sinks **+0** (the page text that C# gives to `LoadDataWithBaseURL` has one constant block more) · network fetches **+0** · file operations **+0** (the size of five system files is read) · switches **+1** · C# files **+2**.
+
+## Merge train 11 (`train11`, #3301) — the join of `agt`, the last commit of train 10 and `look1`; nothing new
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| The joined tree | each batch has its own section above; the join adds no line of app code | **ours, safe:** `gate-diff` over the whole branch: every item has its row |
+| The font of the phone (`look1`) on the pages that `agt` and `pages1` changed | one call of `LoadDataWithBaseURL` in the app, behind `PhoneFont.page`; a mini app keeps its marker | **ours, safe:** pins f1 to f4 on the joined tree, and `pins-look1/run.mjs` |
+
+Surface counts of the train itself: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**

@@ -64,5 +64,5 @@ const TEXTS = [
 ];
 const back = (texts) => (text) => texts.reduce((t, [now, was]) => (typeof now === 'string' ? t.split(now).join(was) : t.replace(now, was)), text);
 export const agentBack = back(TEXTS);
-/* only the hooks of the threads, for a pin that quotes the line that a hook stands on */
+/* only the hooks of the threads, for a pin that quotes the line that a hook stands on (for SpixiFlags.cs take agentBack: the class of the phone's font stands behind the two of the threads) */
 export const threadsBack = back(THREADS);

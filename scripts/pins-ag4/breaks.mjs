@@ -52,6 +52,7 @@ runBreaks([
   csh('s-again', WK, 'the file stays when it was sent', 'if (f != null || !goesOut || address != "*") File.Delete(path);', 'if (!goesOut) File.Delete(path);', [S4, S6]),
   csh('s-nobody', WK, 'a contact that is not there at the start loses what waited', 'if (f != null || !goesOut || address != "*") File', 'File', [S4]),
   csh('h-window', WK, 'one packet is remembered', 'KnownIds = 64', 'KnownIds = 1', [H7]),
+  csh('s-unread', WK, 'a file that was not read is deleted', 'if (read) done(', 'if (sent > 0) done(', [S5]),
   csh('s-disk', WK, 'a message that is not on the disk waits', 'done("keep a message", () =>', 'null != (object)done("keep a message", () =>', [S5]),
   csh('s-clear', WK, 'what waited is lost with "Clear chat"', 'empty(address ?? "*", address != null);', 'empty(address ?? "*", false);', [S6]),
   csh('s-whole', RU, '"Stopped" beside the whole answer', 'answeredToo ? "" : how', 'how', [S7]),
@@ -74,7 +75,7 @@ runBreaks([
 
   pin('c-clear', 'Spixi/Utils/SContacts.cs', 'the rows go before what waits is sent', 'SAgentWork.forget(friend.walletAddress.ToString()); if', 'if', { c4: ['gone'], c7: ['read'] }),
   page('p-album', CHAT, 'a photo of an album is no row', 'getRow: (id) => rows.get(id)', 'getRow: (id) => box.querySelector(\'[data-msgid="\' + id + \'"]\')', { P6: ['album'] }),
-  page('p-focus', COMP, 'Stop keeps the focus', "if (matchMedia('(hover: hover)').matches) input.focus(); else action.blur();", '', { P5: ['focus'] }),
+  page('p-focus', COMP, 'Stop keeps the focus', "if (!byTouch && matchMedia('(hover: hover)').matches) input.focus(); else action.blur();", '', { P5: ['focus', 'mouse'] }),
   page('p-other', JS, 'the end of a stop is said for another thread', 'was = n === thread ? now : \'\'', 'was = now', { P6: ['quiet'] }),
   page('p-keep', CHAT, 'the line stays where it was', 'agentChat.keep(); agentWork.keep();', 'agentChat.keep();', { P2: ['afterRender', 'afterRow', 'noLabel', 'one', 'text'], P5: ['busy'], P6: ['album', 'both', 'silent', 'stays', 'stopped'] }),
   page('p-pill', CHAT, 'the typing pill beside the line', 'if (agentWork.on) return;   // the line says more', '', { P2: ['stillNone'] }),

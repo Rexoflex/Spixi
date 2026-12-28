@@ -306,6 +306,12 @@ public class AgentWorkTests
         Directory.CreateDirectory(file(f));
         try { Assert.IsTrue(sends(f, row(f, 0, "x"), 0)); } finally { Directory.Delete(file(f)); }
         comes(f, stopped(0)); Assert.AreEqual(1, said.Length, "and it is not sent a second time");
+        f = agent(); comes(f, working(0)); Utils.page!.verb("ixian:agentstop:0"); sends(f, row(f, 0, "one"), 0);
+        FriendMessage late = row(f, 0, "late"); FileStream? other = null;
+        CoreStreamProcessor.sending = () => { if (other == null) { sends(f, late, 0); other = new FileStream(file(f), FileMode.Open, FileAccess.Read, FileShare.None); } };
+        try { comes(f, stopped(0)); } finally { CoreStreamProcessor.sending = null; other?.Dispose(); }
+        Assert.AreEqual("chat 0 one True", said[^1] + " " + File.Exists(file(f)), "a file that cannot be read stays");
+        SAgentWork.sendLeft(); Assert.AreEqual("chat 0 late False", said[^1] + " " + File.Exists(file(f)));
     }
 
     [TestMethod]

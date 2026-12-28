@@ -664,6 +664,11 @@ namespace Spixi
 
         public static void setEdgeToEdge(string surfaceColor = null, string topColor = null)
         {
+            var activity = MainActivity.Instance;
+            if (activity == null)
+            {
+                return;   // no activity yet: its own OnCreate paints the bars
+            }
             string colorString = string.IsNullOrEmpty(surfaceColor) ? ThemeManager.getSurfaceColorString() : surfaceColor;
             string topColorString = string.IsNullOrEmpty(topColor) ? colorString : topColor;
 
@@ -679,7 +684,7 @@ namespace Spixi
             }
 
             // Get the root content view that MAUI uses
-            var rootView = MainActivity.Instance.FindViewById(Android.Resource.Id.Content);
+            var rootView = activity.FindViewById(Android.Resource.Id.Content);
 
             if (rootView != null)
             {
@@ -713,7 +718,7 @@ namespace Spixi
              * it retires a stale launch drawable that has no business showing after boot.
              * ⚠ The splash itself is unaffected: this runs from OnCreate onward, long after
              * the system has already drawn the launch screen. */
-            var window0 = MainActivity.Instance?.Window;
+            var window0 = activity.Window;
             if (window0 != null)
             {
                 try
@@ -736,7 +741,7 @@ namespace Spixi
             // theme name. For the themed surface the answer is identical to before; for
             // a fixed-dark screen in light mode it is the opposite one, which is the
             // point. Rec. 601 weights, the same rule the platform docs use.
-            var window = MainActivity.Instance.Window;
+            var window = activity.Window;
             if (window != null)
             {
                 var controller = AndroidX.Core.View.WindowCompat.GetInsetsController(window, window.DecorView);

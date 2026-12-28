@@ -20,7 +20,7 @@ using System.Linq;
 
 namespace SPIXI
 {    
-    class StreamProcessor : CoreStreamProcessor
+    partial class StreamProcessor : CoreStreamProcessor
     {
         public StreamProcessor(PendingMessageProcessor pendingMessageProcessor, StreamCapabilities streamCapabilities) : base(pendingMessageProcessor, streamCapabilities)
         {
@@ -337,8 +337,8 @@ namespace SPIXI
             }
         }
 
-        // Called when receiving S2 data from clients
-        public override ReceiveDataResponse? receiveData(byte[] bytes, RemoteEndpoint endpoint, bool fireLocalNotification = true, bool alert = true)
+        // S2 data from clients and, with no endpoint, from the push server (StreamProcessor.PushServer.cs)
+        private ReceiveDataResponse? receive(byte[] bytes, RemoteEndpoint endpoint, bool fireLocalNotification, bool alert)
         {
             // ★ S8 (#1229): [P1] mailbox probe — the only null-endpoint caller is OfflinePushMessages.cs:165 (dev only, no-op otherwise)
             int p1Cls = endpoint == null ? PushFetchProbe.note(bytes) : PushFetchProbe.ClsOff;

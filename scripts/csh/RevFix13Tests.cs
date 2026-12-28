@@ -101,6 +101,33 @@ public class RevFix13Tests
     }
 
     [TestMethod]
+    public void a_load_that_put_the_row_back_and_has_not_marked_it_yet()
+    {
+        var c = new Chat(false); int looks = 0;
+        // another thread's load: it read the file from before the answer, and after the write of the answer it put the noted row into that list; its own mark comes later
+        Assert.IsTrue(c.answer(() =>
+        {
+            if (looks++ != 1) return c.core.getMessages(CH);
+            var noted = c.core.getMessages(CH).First(m => m.n == 55); c.core.disk[CH].First(m => m.n == 55).text = "m55";
+            var l = c.core.getMessages(CH, 40); l[l.FindIndex(m => m.n == 55)] = noted; return l;
+        }));
+        Assert.AreEqual(":x", c.core.diskText(CH, 55), "in the file at the end of the answer"); Assert.AreEqual(N, c.core.disk[CH].Count);
+    }
+
+    [TestMethod]
+    public void the_list_of_an_unfinished_load_gets_no_further_write()
+    {
+        // 300 old rows, ten in each second; the load of another thread has read the file with the answer in it, and has not cut its first second yet
+        var core = new CoreModel(); var guard = new ArrivalGuard<GMsg>(m => m.id, m => m.ts);
+        for (int i = 1; i <= 300; i++) core.arrive(new GMsg(i, i / 10), CH, null, i);
+        core.writerPass(); core.freeMemory(); core.getMessages(CH, 21);
+        int looks = 0;
+        Assert.IsTrue(guard.change(CoreModel.A, CH, BitConverter.GetBytes(295), () => looks++ == 1 ? core.getMessages(CH, 45) : core.getMessages(CH), Chat.open, m => m.text = ":x", () => 1000, core));
+        core.writerPass();
+        Assert.AreEqual(":x", core.diskText(CH, 295)); Assert.AreEqual(300, core.disk[CH].Count, "no old row leaves the file");
+    }
+
+    [TestMethod]
     public void an_older_change_of_the_row_does_not_come_back()
     {
         var c = new Chat(false);

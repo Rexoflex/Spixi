@@ -1144,5 +1144,6 @@
   "threadOther": "Тема {n}",
   "threadsMore": "Более старые темы",
   "threadElsewhere": "Добавлено в основной чат.",
-  "threadsDeleted": "Все темы этого чата будут удалены."
+  "threadsDeleted": "Все темы этого чата будут удалены.",
+  "photoNotSaved": "Не удалось сохранить фото."
 }

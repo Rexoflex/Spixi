@@ -9511,7 +9511,7 @@ console.log('#348b — F5 follow-up fixes');
      exists to remove — with the whole suite green. */
   /* ★ #1198/#1199 re-base (session 6b): SingleChatPage's caps are now built in a `caps` local (reply always, edit unless
      a bot room) and pushed as `"setCaps", caps` — the tipResult cap still leads that literal. */
-  ok(/if \(!bridge\.cap\('tipResult'\)\)/.test(chB) && (/setCaps", "tipResult/.test(scpB) || /string caps = "tipResult[^"]*";[\s\S]{0,1700}?"setCaps", caps\);/.test(scpB))   /* ★ imgurl re-base: window 1500 → 1700 — the media-origin cap call `caps += mediaOriginCaps();` (MEASURED 1 601 chars between the literal and the push in the raw file) */   /* ★ S9 re-base: window 300 → 1500 — the S9 media / camera caps (A1, #1244) and their comment sit between the literal and the push */
+  ok(/if \(!bridge\.cap\('tipResult'\)\)/.test(chB) && (/setCaps", "tipResult/.test(scpB) || /string caps = "tipResult[^"]*";[\s\S]{0,1800}?"setCaps", caps\);/.test(scpB))   /* re-based (small2): 1700 → 1800, one more cap line */   /* ★ imgurl re-base: window 1500 → 1700 — the media-origin cap call `caps += mediaOriginCaps();` (MEASURED 1 601 chars between the literal and the push in the raw file) */   /* ★ S9 re-base: window 300 → 1500 — the S9 media / camera caps (A1, #1244) and their comment sit between the literal and the push */
     && /setCaps\(list\) \{[\s\S]{0,300}?bridge\.capabilities\[c\] = true;/.test(chB),
     '★ D-10 (#348b, audit): the wait is CAPABILITY-GATED. A new shell on an old exe would otherwise freeze 12 s after a SUCCESSFUL tip and then claim it may have failed; an old shell on a new exe would show no error at all. Both combinations were worse than the bug being fixed');
   /* ⚠ Gate row O-12 changed the SHAPE of this line and not its meaning: the replacement
@@ -15613,9 +15613,9 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
      other caller, and BOTH callers are pinned. */
   {
     const dpu = code(fnOf(andPushA, 'private static PushAction decidePushUncached('));
-    ok(dpu.length > 200 && /if \(SPIXI\.Meta\.Node\.isRunning\)/.test(dpu)
+    ok(dpu.length > 200 && /if \(SPIXI\.Meta\.Node\.fetchMayBegin\(\)\)/.test(dpu)   /* re-based (small2): the node takes messages now (pins-small2 a4) */
        && (dpu.match(/fetchPushMessages/g) || []).length === 1
-       && dpu.indexOf('SPIXI.Meta.Node.isRunning') < dpu.indexOf('fetchPushMessages'),
+       && dpu.indexOf('SPIXI.Meta.Node.fetchMayBegin()') < dpu.indexOf('fetchPushMessages'),
       '★ PIN-N4 (#493 KEPT): the Ixian fetch is still attempted ONLY when a node exists to serve it. fetchPushMessages needs the push URL, the stream processor and a wallet — on a cold push it can only throw, or burn an HTTP round-trip inside a push callback. The guard is strictly narrowing: where the fetch works today the node IS running');
     ok(/System\.Threading\.Monitor\.TryEnter\(SPIXI\.Meta\.Node\.pushFetchLock, SPIXI\.Meta\.Node\.PUSH_FETCH_TRY_MS, ref fetchTaken\);/.test(dpu)
        && /else\s*\{\s*ulong p1Before = SPIXI\.P1Perf\.enabled \? OfflinePushMessages\.receivedOfflineMessages : 0;\s*bool fetched = OfflinePushMessages\.fetchPushMessages\(true, true\);[\s\S]{0,700}?if \(fetched\)\s*\{\s*return PushAction\.Suppress;/.test(dpu)   /* ★ #1155 re-base: the fetch result is kept so afterPushBatch runs on both outcomes (pins-s5/p0.mjs) · ★ 7b re-base (#1222): + the counter read before the fetch and the dev-only [P1] count line after it · ★ 7b #46 r1 (A-NIT1) re-base: the counter is read only when P1Perf.enabled, the dev-only block sits after afterPushBatch (window 400 → 700) */
@@ -15638,7 +15638,7 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
          on a loaded wallet (a half-started node runs this loop with none, and
          fetchPushMessages signs with the primary key — fatalexception.txt 12:28:06).
          The anchor tracks the guarded line; the wallet clause is pinned below. */
-      const loopFetchAnchor = 'if (Config.enablePushNotifications && IxianHandler.wallets.Count > 0)';
+      const loopFetchAnchor = 'if (Config.enablePushNotifications && IxianHandler.wallets.Count > 0 && fetchMayBegin())';   // re-based (small2): + the question before each fetch
       ok(nodeNC.indexOf(loopFetchAnchor) > 0,
         '★ F5-3 (#553): the node-loop fetch runs ONLY with a wallet loaded — Config.enablePushNotifications && IxianHandler.wallets.Count > 0. Drop the wallet clause and a zombie start (running latched, no wallet) throws KeyNotFoundException out of the fetch every 2.5 s');
       const loopFetch = nodeNC.slice(nodeNC.indexOf(loopFetchAnchor),
@@ -33252,8 +33252,7 @@ console.log('\n— handover gate: the third pin pass (loop C repairs · the thre
     const IDENT39 = /\b(?:recipient|nickname|walletAddress|address|addr|pass|password)\b/i;
     const blank39 = (t) => t.replace(/@"(?:[^"]|"")*"|"(?:\\.|[^"\\\n])*"/g, '""');
     const subjects39 = [
-      ['HomePage.onSendRequest', 'Spixi/Pages/Home/HomePage.xaml.cs', 'private void onSendRequest(string current_url)'],
-      ['SPayments.handleSendRequest', 'Spixi/Utils/SPayments.cs', 'handleSendRequest'],
+      ['SPayments.sendRequest', 'Spixi/Utils/SPayments.cs', 'public static bool sendRequest('],   // re-based (small2): one body for the chat, the contact page and the wallet
     ];
     const bad39 = [];
     let seen39 = 0, calls39 = 0;
@@ -33267,10 +33266,10 @@ console.log('\n— handover gate: the third pin pass (loop C repairs · the thre
         if (IDENT39.test(a)) bad39.push(name + ' → ' + a.replace(/\s+/g, ' ').slice(0, 80));
       }
     }
-    ok(seen39 === 2 && calls39 >= 4 && bad39.length === 0,
-      '★★ GATE 39 (F-15): a WALK over every Logging call in the two request-composition twins — ' + calls39 + ' calls across ' + seen39 + ' methods — finds none that hands the logger a peer identity. `new Address(recipient)` succeeds two statements above HomePage\'s guard, so the value on that line is a WELL-FORMED wallet address and the refusal is a NORMAL path, not an error one. Leaking: [' + (bad39.join(' | ') || 'none') + ']');
+    ok(seen39 === 1 && calls39 >= 3 && bad39.length === 0 && !/Logging\./.test(csSlice3(stripCode(rd3('Spixi/Pages/Home/HomePage.xaml.cs')), 'private void onSendRequest(string current_url)') || 'Logging.'),
+      '★★ GATE 39 (F-15): a WALK over every Logging call in SPayments.sendRequest, the one body of a payment request — ' + calls39 + ' calls across ' + seen39 + ' method — finds none that hands the logger a peer identity. `new Address(recipient)` succeeds above its guard, so the value on that line is a WELL-FORMED wallet address and the refusal is a NORMAL path, not an error one. Leaking: [' + (bad39.join(' | ') || 'none') + ']');
     /* the diagnostic must survive the redaction, or the next author deletes the guard */
-    const hp39 = csSlice3(stripCode(rd3('Spixi/Pages/Home/HomePage.xaml.cs')), 'private void onSendRequest(string current_url)');
+    const hp39 = csSlice3(stripCode(rd3('Spixi/Utils/SPayments.cs')), 'public static bool sendRequest(');
     ok(/known: /.test(hp39) && /approved: /.test(hp39) && /state: /.test(hp39) && /type: /.test(hp39) && /bot: /.test(hp39),
       '★ GATE 39: the refusal still answers the diagnostic question — it prints the five FLAGS that decided it (known · approved · state · type · bot), which name nobody. A guard that logs nothing at all is a guard support cannot read, and that is how the address comes back');
   }
@@ -37679,7 +37678,7 @@ console.log('Office fix round (#974–#981)');
     '★ #978: SRequestIgnore keys on the CANONICAL address (parsed, so a spelling cannot slip past), is capped at 256 (oldest dropped), is an app preference (not a spixi.* WebView key), and its ' + logs.length + ' log lines carry counts and exception TYPES only (leaks: ' + JSON.stringify(logLeak) + ')');
 
   const sp = csO('Spixi/Network/StreamProcessor.cs');
-  const rd = bodyO(sp, 'public override ReceiveDataResponse? receiveData(byte[] bytes, RemoteEndpoint endpoint, bool fireLocalNotification = true, bool alert = true)');
+  const rd = bodyO(sp, 'private ReceiveDataResponse? receive(byte[] bytes, RemoteEndpoint endpoint, bool fireLocalNotification, bool alert)');   // re-based (small2): receiveData stands in StreamProcessor.PushServer.cs and calls this body
   const peek = bodyO(sp, 'private static bool isIgnoredRequest(byte[] bytes)');
   /* each refusal is a WHOLE `if (<condition>) { return false; }` (a `false &&` or an inverted test fails the
      match), found in this order; the one acceptance follows the last */
@@ -42739,6 +42738,7 @@ await (await import(new URL('./pins-texts1/a-texts.mjs', import.meta.url))).defa
 for (const m of ['a-chat', 'b-send', 'c-format', 'd-pages']) await (await import(new URL('./pins-revfix4/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // revfix4: the "connected" notice only in the app's own row; an update for a row that is not there; one payment, one card; a refused text comes back; the limit of the format pass; the payment sheet's address; the name renamed back; the notification of a payment message
 for (const m of ['a-files', 'b-cards', 'c-look', 'd-more']) await (await import(new URL('./pins-bub1/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // bub1: what waits for a tap (file, voice, photo, GIF: no request before the tap); the cards of a payment, a call, an app; the quote and the one round button; the three dots beside a message on the computer
 for (const m of ['b-keys', 'c-looks', 'd-signs']) await (await import(new URL('./pins-pages1/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // pages1: the focus under a panel, the message log for a screen reader, the dark inks, a hover on every small button, long names, Copy on code, fourteen signs that said what is not so (limits in the heads)
+for (const m of ['a-leave', 'b-save', 'c-theme', 'd-request']) await (await import(new URL('./pins-small2/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // small2: the waits at leaving and at the end of the node, a Save that failed, the theme, the answer to a request that is sent, a growing answer for a screen reader
 
 /* #334 — baseline-honest summary. A run whose failures are exactly the KNOWN set prints
  * BASELINE OK + exit 0. Any OTHER failure — or a known one ABSENT (a silent fix: update this

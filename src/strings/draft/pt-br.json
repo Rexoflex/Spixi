@@ -1142,5 +1142,6 @@
   "threadOther": "Tópico {n}",
   "threadsMore": "Tópicos mais antigos",
   "threadElsewhere": "Adicionado à conversa principal.",
-  "threadsDeleted": "Todos os tópicos desta conversa serão apagados."
+  "threadsDeleted": "Todos os tópicos desta conversa serão apagados.",
+  "photoNotSaved": "Não foi possível salvar a foto."
 }

@@ -771,6 +771,7 @@ export const sqal = {
   photoCountMany: "{n} foto",
   photoCountOne: "1 foto",
   photoDeletedLocal: "Fotoja u fshi nga kjo pajisje",
+  photoNotSaved: "Fotoja nuk u ruajt dot.",
   photoOfCount: "{i} / {n}",
   photoPreviewsHint: "Fotot që keni dërguar ose shkarkuar shfaqen si figurë në bisedë. Joaktiv: çdo foto mbetet kartë skedari.",
   photoPreviewsTitle: "Shfaq parapamjet e fotove në biseda",

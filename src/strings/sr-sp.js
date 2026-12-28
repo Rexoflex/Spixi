@@ -771,6 +771,7 @@ export const srsp = {
   photoCountMany: "Fotografije: {n}",
   photoCountOne: "1 fotografija",
   photoDeletedLocal: "Fotografija je obrisana sa ovog uređaja",
+  photoNotSaved: "Fotografija nije mogla da se sačuva.",
   photoOfCount: "{i} / {n}",
   photoPreviewsHint: "Fotografije koje ste poslali ili preuzeli prikazuju se kao slika u ćaskanju. Isključeno: svaka fotografija ostaje kartica datoteke.",
   photoPreviewsTitle: "Prikaži preglede fotografija u ćaskanjima",

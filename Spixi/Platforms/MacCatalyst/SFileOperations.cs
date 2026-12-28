@@ -42,13 +42,16 @@ namespace Spixi
             return Microsoft.Maui.ApplicationModel.MainThread.InvokeOnMainThreadAsync(() => saveChoice(filepath, title));
         }
 
-        /** The end of the choice for a backup (MacSaveRules.backupAnswer); the switch OFF hears no end. */
-        public static async Task<string> shareBackup(string filepath, string title)
+        /** The end of the choice (MacSaveRules.backupAnswer); the switch OFF hears no end. */
+        static async Task<string> shareWithAnswer(string filepath, string title)
         {
             Task shared = share(filepath, title);
             await shared;
             return shared is Task<string> choice ? choice.Result : SPIXI.BackupSaveRules.Unknown;
         }
+
+        public static Task<string> shareBackup(string filepath, string title) => shareWithAnswer(filepath, title);
+        public static Task<string> savePhoto(string filepath, string name) => shareWithAnswer(filepath, name);
 
         /** The switch OFF: the macOS share menu only (no save-to-folder destination on the Mac). */
         static Task shareMenu(string filepath, string title)

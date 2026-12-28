@@ -1064,3 +1064,11 @@ The mini app bridge listens to the main page only: one pure rule, asked by the A
   > - Last (`docs/handoff-2026-12-…`): `28-agt` · `27-train10` · `23-toolsgate` (cards owed).
   > - Smoke with `look1` (#3291): 8663 (#3294) · CSH 1490 · C# code lines 67,637 · switches 72.
   > - Last (`docs/handoff-2026-12-…`): `28-look1` · `27-train10` · `23-toolsgate` (cards owed).
+- **2026-12-28 · Small mends before the launch** (MC `small2`; `work/small2` on `work/agt` @ `88eb08ac`; #3241–#3247, L470, P180). Leaving the app waits for no request; a message is fetched only when the node can take it, and is on the disk or still on the push server; the Save of the photo viewer says when it failed; Account and a new activity on Android have the theme; "Requested" after the answer. No switch.
+  - Baselines on the branch: `smoke test CLEAN — 8717 pass` (8706 + 11) · CSH `pass=1516 fail=0` (1513 + 3) · app C# code lines 68,201 (68,195 + 6) · switches 73.
+  - ⚠ C# UNCOMPILED: `Node.cs`, `StreamProcessor.cs`, `StreamProcessor.PushServer.cs` (new), `SPushService.cs` (Android, iPhone), `SFileOperations.cs` (four platforms), `MainActivity.cs`, `SPlatformUtils.cs` (Android), `SingleChatPage.xaml.cs`, `ContactDetails.xaml.cs`, `HomePage.xaml.cs`, `SettingsPage.xaml.cs`, `SPayments.cs`, `ArrivalGuard.cs`, `CoreMessageWriter.cs`, `S11MediaRules.cs`, `UIHelpers.cs`.
+  - NEXT SESSION: the next join takes this branch. Owed: the compile for four targets, the walk `docs/walk-small2.md`, P180 read by the backend engineer.
+  - The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word:
+  > - `work/agt` = train 10 + `pages1` + threads of a 1:1 chat (#2931–#2938, P162). Walks owed: `docs/walk-train10.md`, then `docs/walk-agt.md`.
+  > - Smoke: 8706 · CSH 1513 · app C# code lines 68,195 · switches 73.
+  > - Last (`docs/handoff-2026-12-…`): `28-agt` · `27-train10` · `23-toolsgate` (cards owed).

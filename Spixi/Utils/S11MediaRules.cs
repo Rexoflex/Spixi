@@ -439,13 +439,13 @@ namespace SPIXI
 
         // —— ★ S12 D (#1266 / #1267): the Save probe — reason codes only (never an id, a name or a path) ——
 
-        /** The platform save's outcome (Windows FileSaver): saved · the user cancelled · anything else. */
+        /** The platform save's outcome: saved · the user cancelled · anything else. */
         public const string SaveOk = "ok";
         public const string SaveCancel = "cancel";
         public const string SaveFail = "fail";
 
         /** Every code `[P1] savephoto r=<code>` may carry: onSavePhoto's exits (parse · nomsg · notfile · nopath · lookup),
-         *  `start` (the platform save was started), then — Windows, the observed task — ok · cancel · fail. */
+         *  `start` (the platform save was started), then — the observed task — ok · cancel · fail. */
         private static readonly string[] savePhotoCodes = { "parse", "nomsg", "notfile", "nopath", "lookup", "start", SaveOk, SaveCancel, SaveFail };
 
         /** ★ S12 D2 (#46 R1-NIT-5): the whitelist is read-only to callers (a wrapper, not the array). */
@@ -457,6 +457,10 @@ namespace SPIXI
         {
             return successful ? SaveOk : (cancelled ? SaveCancel : SaveFail);
         }
+
+        /** True = the end of a Save that the user must hear: no photo file, or a write that failed. Not at the start, for a saved photo, after a cancel, or
+         *  when a sheet of the system took the file and tells nothing (BackupSaveRules.Unknown). */
+        public static bool saveFailed(string code) => code != "start" && code != SaveOk && code != SaveCancel && code != BackupSaveRules.Unknown;
 
         /** The probe line's body for a KNOWN code (Ordinal); anything else → null (nothing is logged). */
         public static string? savePhotoLine(string? code)

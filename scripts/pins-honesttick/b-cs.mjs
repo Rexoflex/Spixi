@@ -73,11 +73,11 @@
 import { createHash } from 'node:crypto';
 import { agentBack, threadsBack } from '../pins-ag1/undo.mjs';   // takes the agent chat's hooks out (exact texts), so the base hash stays; pins-ag1/a-cs holds them
 
-const SP_LINES = 1801, SCP_LINES = 10670;
+const SP_LINES = 1801, SCP_LINES = 10664;
 const BASE = {
   /* SHA-256 of norm(stripCode(git show 0152059d:Spixi/Network/StreamProcessor.cs)) — the code, comments stripped, white space collapsed */
   spCode: '02a4c7a02715b16aee50f5a8a1f4750886f0da6e4d8cd635fadc6350c461ecb1',   /* re-based by revfix13 (P179) after its diff: one line, the answer to a request is noted before its write; was dd2e95cd6185… · re-based by revfix12 (P172) after `git diff 03c70198`: six log lines hold the type of an exception; was e00a5f5f7f88… */
-  scp: 'caa2bd8c0e432c104a0a6f00525fb8339578cacc526943b27316f63afba927fe',   /* re-based by revfix13 (P179) after its diff: updateRequestFundsStatus (one new statement, one written shorter); was ba5254fb982f… · re-based by revfix12 (P172) after `git diff 03c70198`: the seen gate (SingleChatPage.Seen.cs), five log lines; was 2f7b86d53a94… */
+  scp: 'dabbe90ee40b50ddb5b61ce8c50a5e0ca787a18cc7331da0d35d86186771938b',   /* re-based (small2, P180) after its diff: a photo Save with its answer on each platform, the word requestAnswer; was caa2bd8c0e43… */   /* re-based by revfix13 (P179) after its diff: updateRequestFundsStatus (one new statement, one written shorter); was ba5254fb982f… · re-based by revfix12 (P172) after `git diff 03c70198`: the seen gate (SingleChatPage.Seen.cs), five log lines; was 2f7b86d53a94… */
   unread: '6d241b2bebbaf55580c070cf0460bf40fa55e57f1373ab4e1a704b24ebf28e5f',
   /* train7 re-base (merge train 7: honesttick, then fixb7): the two files of b6 with this batch's text taken out = the fixb7 files
    * (SHA-256 of `git show origin/work/fixb7:<file>`, a8f41f45); was 7e3372d47de9… and 361e9cfb81ce… (the 0152059d files); rule unchanged */
@@ -149,7 +149,7 @@ export default async function (h) {
   const spRaw = raw(SP_F), SP = stripCode(spRaw);
   const CALL = 'if (OpenFail.take(rdr, fireLocalNotification, alert)) { return rdr; }';
   const CALL_RE = /^ *if \(OpenFail\.take\(rdr, fireLocalNotification, alert\)\) \{ return rdr; \}\n/m;
-  const RD_SIG = 'public override ReceiveDataResponse? receiveData(byte[] bytes, RemoteEndpoint endpoint, bool fireLocalNotification = true, bool alert = true)';
+  const RD_SIG = 'private ReceiveDataResponse? receive(byte[] bytes, RemoteEndpoint endpoint, bool fireLocalNotification, bool alert)';   // re-based (small2): receiveData stands in StreamProcessor.PushServer.cs and calls this body
   const rdBody = body(SP, RD_SIG);
   const rdN = norm(rdBody);
   const PLACE = 'Logging.warn("receiveData: the SpixiMessage payload is null. The message is ignored."); return rdr; } ' + CALL + ' int channel = spixi_message.channel; try { switch (spixi_message.type)';

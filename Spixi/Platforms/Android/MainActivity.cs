@@ -64,7 +64,8 @@ public class MainActivity : MauiAppCompatActivity
     public const int PickImageId = 1000;
     public const int SaveFileId = 1001;
     public const int PickImagesId = 1002;   // ★ S9 (#1244): the chat's multi-photo pick (SFilePicker.PickImagesAsync)
-    public string SaveFilePath { get; set; }
+    /** The file that the open "Save as" picker is for, and who hears the end. Static: the answer can reach an activity that the system made again. */
+    public static (string path, TaskCompletionSource<string>? end) SaveFile { get; set; }
 
     public TaskCompletionSource<SpixiImageData?> PickImageTaskCompletionSource { set; get; }
     /* ★ S9 #46 r1 m-9: STATIC — the result reaches whichever MainActivity instance the system delivers it to (a recreated
@@ -440,14 +441,13 @@ public class MainActivity : MauiAppCompatActivity
         SPIXI.P1Perf.cold(SPIXI.ColdMark.ActIn);   // ★ coldstart1 (#1680)
         /* The theme "System" follows a change that came while there was no activity (#3181). MAUI reads the theme of the phone when it makes the Application,
          * then only in OnConfigurationChanged of an activity: a process that a push started at night was still dark in the morning. Here MAUI reads it again;
-         * a change raises its own event, and the handler in App.xaml.cs does what it always does. The pages that exist hold documents of the old theme,
-         * and the views of this activity load them after this point: so the documents are made again here. The same theme, or an own choice Light or Dark:
-         * nothing is made again.
+         * a change raises its own event, and the handler in App.xaml.cs does what it always does: it pushes the theme. The pages that exist hold documents of
+         * the old theme, and the views of this activity load them after this point: so the documents are made again here. The same after a theme that was
+         * pushed while the activity before this one was in front. No push since the documents were made: nothing is made again.
          * It stands before `Instance`: the handler also paints the system bars of Instance, and this activity has no window content yet. With no activity
-         * before this one that step only logs a warning; setEdgeToEdge below paints the bars. */
-        string theme = ThemeManager.getResolvedAppearanceName();
+         * before this one that step paints nothing; setEdgeToEdge below paints the bars. */
         IPlatformApplication.Current?.Application?.ThemeChanged();
-        if (ThemeManager.getResolvedAppearanceName() != theme)
+        if (UIHelpers.documentsHaveOldTheme)
         {
             UIHelpers.reloadAllPages();
         }
@@ -759,15 +759,23 @@ public class MainActivity : MauiAppCompatActivity
             PickImagesTaskCompletionSource?.TrySetResult(picked);
             PickImagesTaskCompletionSource = null;
         }
-        else if (requestCode == SaveFileId && resultCode == Result.Ok && intent != null)
+        else if (requestCode == SaveFileId)
         {
-            Android.Net.Uri? uri = intent.Data;
-            if (uri != null)
+            (string filePath, TaskCompletionSource<string>? end) = SaveFile;
+            Android.Net.Uri? uri = resultCode == Result.Ok ? intent?.Data : null;
+            if (uri == null)
+            {
+                end?.TrySetResult(S11MediaRules.SaveCancel);
+            }
+            else
             {
                 /* ★ S11 G3 (#1263 MINOR-8): the copy runs OFF the UI thread (a 20 MB photo or a backup must not stall the
                  * frame); the path is read here, on the main thread, before the task starts. */
-                string filePath = SaveFilePath;
-                _ = Task.Run(() => SaveFileToUri(uri, filePath));
+                _ = Task.Run(() =>
+                {
+                    bool saved = SaveFileToUri(uri, filePath);
+                    end?.TrySetResult(saved ? S11MediaRules.SaveOk : S11MediaRules.SaveFail);
+                });
             }
         }
         else if (BackupSaveRules.isSave(requestCode))
@@ -811,7 +819,7 @@ public class MainActivity : MauiAppCompatActivity
         finally { row?.Close(); }
     }
 
-    private void SaveFileToUri(Android.Net.Uri uri, string filePath)
+    private bool SaveFileToUri(Android.Net.Uri uri, string filePath)
     {
         try
         {
@@ -820,10 +828,12 @@ public class MainActivity : MauiAppCompatActivity
             {
                 inputStream.CopyTo(outputStream);
             }
+            return true;
         }
         catch (Exception ex)
         {
             Logging.error($"Error saving file: {ex.Message}");
+            return false;
         }
     }
 

@@ -92,9 +92,9 @@ const BASE = {
   onResume: '8c20e427c1d07ea28c808ee427abc72630d661959da6891dfd7bd63fdd1e9b6b',
   onPause: 'bedb6c9d196bef7b6bdd47367387bcdc46382e8de6634211212e23c076803915',
   mauiFile: 'aec7a9aaef37b700d84b7d598543dc7de57c5d882b778a886cd16b415e3484c3',
-  nodePause: '9664099a74cd44367321ee4d301eef735968762514eb066d00e2f6841c4929eb',
-  nodeResume: '8c6e754b151d15fd41c58dcf21b7405f046414b6d501b1bef3e0c13522d235a2',
-  nodeStop: 'c9cd5aff43ac5101e0b5e6c77bb14e2b7644625c5899c0368d15da29a4d25a7c',   // re-based by syncfix (P175): the order of the close (packets, headers, wallet list), held word for word by pins-syncfix o1; before it 2f1c830bb0d0…
+  nodePause: '173b12c2e9594ad0a4ba29e8f294697220805e797dd5ee831c39a702b5537337',   /* re-based (small2, P180) after its diff: the pause waits for nothing; was 9664099a74cd… */
+  nodeResume: 'cf62f36a01461f125b201241c83c8f16b79a4f013350ae8d9f658cec2d27f0c6',   /* re-based (small2, P180) after its diff: a new loop begins after the end of the one before it; was 8c6e754b151d… */
+  nodeStop: 'b007db5f60898206266a26e021877199a96e2889d3ecaf0d80aa576d0d6931e3',   /* re-based (small2, P180) after its diff: the stop counts itself, and waits 1 s at most for the loops after its own order; was c9cd5aff43ac… */   // re-based by syncfix (P175): the order of the close (packets, headers, wallet list), held word for word by pins-syncfix o1; before it 2f1c830bb0d0…
 };
 const ROW_NAMES = ['mediaautoword', 'mediasettings', 'mediaresend', 'memcollect', 'cachetrim', 'invskipblock', 'unobservedlimit', 'netpause', 'addagain', 'openfail', 'pushrow', 'agentlook', 'agentformat', 'agentfield', 'everythread', 'agentthreads', 'phonefont']; // renewkeys re-base: the ninth row (addagain) is appended after netpause; honesttick re-base: the tenth (openfail) after addagain; train7 re-base: the eleventh (pushrow of fixb7) after openfail
 const SAFETY = ['safeappid', 'safestorage', 'safepick', 'nativeconfirm', 'historylock', 'winappmarker'];

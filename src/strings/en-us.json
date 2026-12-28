@@ -770,6 +770,7 @@
   "photoCountMany": "{n} photos",
   "photoCountOne": "1 photo",
   "photoDeletedLocal": "Photo deleted from this device",
+  "photoNotSaved": "The photo could not be saved.",
   "photoOfCount": "{i} / {n}",
   "photoPreviewsHint": "Photos you sent or downloaded show as a picture in the chat. Off: every photo stays a file card.",
   "photoPreviewsTitle": "Show photo previews in chats",

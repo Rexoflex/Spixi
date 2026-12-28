@@ -770,6 +770,7 @@
   "photoCountMany": "{n} photos",
   "photoCountOne": "1 photo",
   "photoDeletedLocal": "Photo supprimée de cet appareil",
+  "photoNotSaved": "Impossible d’enregistrer la photo.",
   "photoOfCount": "{i} / {n}",
   "photoPreviewsHint": "Les photos que vous avez envoyées ou téléchargées s'affichent comme une image dans la conversation. Désactivé : chaque photo reste une carte de fichier.",
   "photoPreviewsTitle": "Afficher l'aperçu des photos dans les conversations",

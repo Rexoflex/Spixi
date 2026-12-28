@@ -249,7 +249,7 @@ namespace Spixi
         /// <summary>★ S11 G3 (#1263 MINOR-8): `mimeType` names the document type for the system "Save as" picker (the
         /// viewer's Save passes the photo's image MIME, S11MediaRules.imageMimeOf); every other caller keeps
         /// application/octet-stream. Main thread (the picker); MainActivity copies the bytes off the UI thread.</summary>
-        public static void saveFile(string filepath, string title, string mimeType = "application/octet-stream", int code = MainActivity.SaveFileId)
+        public static void saveFile(string filepath, string title, string mimeType = "application/octet-stream", int code = MainActivity.SaveFileId, TaskCompletionSource<string>? end = null)
         {
             // #334 AND-21: own save-as round-trip — no resume lock on return.
             App.noteOwnIntentRoundTrip();
@@ -260,7 +260,7 @@ namespace Spixi
             saveIntent.PutExtra(Intent.ExtraTitle, Path.GetFileName(filepath));
             saveIntent.AddFlags(ActivityFlags.GrantWriteUriPermission);
 
-            if (code == MainActivity.SaveFileId) context.SaveFilePath = filepath;   // a backup is named by its code
+            if (code == MainActivity.SaveFileId) MainActivity.SaveFile = (filepath, end);   // a backup is named by its code
             try
             {
                 context.StartActivityForResult(saveIntent, code);
@@ -271,6 +271,15 @@ namespace Spixi
                 throw;
             }
         }
+
+        /** "Save as" for a photo; ends when the picker is closed and the copy is done (SaveOk, SaveCancel, SaveFail). */
+        public static Task<string> savePhoto(string filepath, string name)
+        {
+            var end = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+            saveFile(filepath, name, SPIXI.S11MediaRules.imageMimeOf(name), end: end);
+            return end.Task;
+        }
+
         public static string getMimeType(Android.Net.Uri uri)
         {
             string mime_type = null;

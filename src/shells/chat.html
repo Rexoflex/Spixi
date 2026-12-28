@@ -5652,6 +5652,7 @@
   /* #528: in-chat Request — the #139 amount sheet (peer known, no balance guard).
    * ONE verb per request (`ixian:sendrequest:<addr>:<amount>`, the W8 grammar on
    * SingleChatPage now); the request-out card arrives via the normal push. */
+  let requestCtrl = null;                              // the sheet that waits for sendRequestResult
   function openRequestForPeer() {
     // ★★ ONE PREDICATE (round 2, MAJOR-2) — see openSendTakeover.
     if (!attachFlags().payments || !identity.address) return;
@@ -5664,8 +5665,9 @@
       host: overlayHost,
       strings: window.SL || {},
       onRequest: (payload, ctrl) => {
+        requestCtrl = ctrl;
         bridge.send('ixian:sendrequest:' + identity.address + ':' + payload.amount);
-        ctrl.done();                                   // a request is a message — the card push confirms
+        if (!bridge.cap('requestAnswer')) handlers.sendRequestResult('ok');   // an app that sends no answer
       },
     });
   }
@@ -8149,6 +8151,12 @@
       const m = String(message || '');
       c.fail(m === '' ? null : m);
     },
+    // The answer to ixian:sendrequest. At 'fail' a native alert has said why: the sheet is free again, with no second text.
+    sendRequestResult(status) {
+      const c = requestCtrl;
+      requestCtrl = null;
+      if (c) { if (String(status) === 'ok') c.done(); else c.fail(''); }
+    },
     // ★ B2: the cancel-invite outcome. 'ok' needs nothing (the card is already the
     // tombstone). 'fail' (not my invite / bot / unknown id) → undo the tombstone, say so.
     cancelInviteResult(id, status) {
@@ -8400,6 +8408,12 @@
       if (u && ((u.length <= VIEWER_URI_MAX && VIEWER_URI_RE.test(u)) || mediaUrlOk(u))) { v.setSrc(u); return; }
       v.setFailed();
       viewerFailedToast();
+    },
+
+    /* savePhotoFailed() — C#'s word that the viewer's Save ended without a saved photo: no file any more, or a write that failed. Silent after a cancel. */
+    savePhotoFailed() {
+      const sl = window.SL || {};
+      showToast({ text: sl.photoNotSaved || 'The photo could not be saved.', host: overlayHost, strings: sl });
     },
 
     /* ★★ A5 #1124 (#1133, 🟡 NEW push, BE ask): setFileThumb(<message id hex>, <data uri>) — the preview of a LOCAL

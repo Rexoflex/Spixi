@@ -12,7 +12,7 @@ MAUI reads the theme of the phone when it makes the `Application`, then only in 
 | Step | What it does |
 |---|---|
 | `IPlatformApplication.Current?.Application?.ThemeChanged()` | MAUI reads the theme again. The same value: nothing happens. A new one: its event `RequestedThemeChanged`, and our handler in `App.xaml.cs` as always |
-| the theme of the app changed → `UIHelpers.reloadAllPages()` | the documents of the pages (the navigation stack, the overlays, the empty right pane) are made again, before the views of this activity load them |
+| a theme was pushed since the documents were made (`UIHelpers.documentsHaveOldTheme`, small2) → `UIHelpers.reloadAllPages()` | the documents of the pages (the navigation stack, the overlays, the empty right pane) are made again, before the views of this activity load them |
 | then `Instance = this` | the handler paints the system bars of `Instance`; this window has no content yet; `setEdgeToEdge()` below paints them |
 
 ## Item 2 · The shape of a proof packet
@@ -38,6 +38,6 @@ The look takes no lock and makes no copy. Three rules are new: the proof of a bl
 ## Left open
 - A second activity in the same process: a page that is modal, a page that is still loading behind another one, and a call that runs are not in `reloadAllPages` (a call must not be loaded again); they get the push only, as before this batch. A page that lies under another one loads its new document one time more when it comes back.
 - When all 256 branches of one node of a tree are of one kind, Core writes their number in one byte (0) and cannot read its own packet; such a packet was refused by Core before and is dropped now.
-- A theme that changed while the app was in front, then an activity that Android made again: the documents of the pages are still those of before the change, as before this batch.
+- A theme that changed while the app was in front, then an activity that Android made again: the documents of the pages are made again since small2 (every push of a theme marks them as old). One document too many can be made after a change there and back.
 
 ⚠ C# UNCOMPILED here as an app: `MainActivity.cs`, `NetworkProtocol.cs`, `ProofStart.cs`. The new lines of `OnCreate` were compiled against our built `Microsoft.Maui.dll` 10.0.71 for Android; `ProofStart.cs` and the case `pitData2` were compiled and RUN with the real Ixian-Core `097341a`.

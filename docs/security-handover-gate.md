@@ -3203,3 +3203,16 @@ Surface counts: verbs **+0** (one name more in the table of the existing Develop
 | The font of the phone (`look1`) on the pages that `agt` and `pages1` changed | one call of `LoadDataWithBaseURL` in the app, behind `PhoneFont.page`; a mini app keeps its marker | **ours, safe:** pins f1 to f4 on the joined tree, and `pins-look1/run.mjs` |
 
 Surface counts of the train itself: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**
+
+## Session small2 (`small2`, #3241–#3246, rulings 3207, 3262) — the late pass of the node loop, and small mends (packet P180)
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| A message of the push server that this run of the node cannot take (`StreamProcessor.PushServer.cs`), and the question before each fetch (`Node.fetchMayBegin`) | none new; Core writes its own line for the exception, with a fixed text of ours | baseline: Core dropped it and took it off the server → **inherited, MITIGATED-BY-US**, no flag (#1321) |
+| `Node.pause`, `resume`, the end of `stop`; the price request (`updateIxiPrice`) takes the token of the loop | the same two requests to the same addresses, with the same content; one fixed log line | baseline: a wait with no limit at each leave → **inherited, MITIGATED-BY-US**, no flag |
+| `savePhotoFailed` | a push with no argument; one new text | **ours, safe** |
+| `MainActivity.SaveFile` (Android), the answers of "Save as" | the path is C#'s own (`SharedItems.localPathOf`), as before; the copy is the one of before | **ours, safe** |
+| `sendRequestResult(status, "")`, the capability word `requestAnswer` | a push with a fixed word; the verb `ixian:sendrequest` as before | **ours, safe** |
+| `SPayments.sendRequest` for the chat, the contact page and the wallet | a chat message, nothing is signed; the line of a refusal holds five flags and no address, a throw its type | baseline: two bodies with the same guards → **ours, safe** |
+| `UIHelpers.documentsHaveOldTheme`, the push `setTheme` to Account | none | **ours, safe** |
+
+Surface counts: verbs **+0** · pushes **+2** · caps **+1** · `spixi.*` keys **+0** · prefs **+0** · log lines **+1** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.

@@ -770,6 +770,7 @@
   "photoCountMany": "Nuotraukų: {n}",
   "photoCountOne": "1 nuotrauka",
   "photoDeletedLocal": "Nuotrauka ištrinta iš šio įrenginio",
+  "photoNotSaved": "Nuotraukos išsaugoti nepavyko.",
   "photoOfCount": "{i} / {n}",
   "photoPreviewsHint": "Jūsų išsiųstos ar atsisiųstos nuotraukos pokalbyje rodomos kaip paveikslėlis. Išjungta: kiekviena nuotrauka lieka failo kortele.",
   "photoPreviewsTitle": "Rodyti nuotraukų peržiūras pokalbiuose",

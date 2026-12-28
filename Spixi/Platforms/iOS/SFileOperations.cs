@@ -61,11 +61,14 @@ namespace Spixi
         }
 
         /** share() returns while the sheet is open and never hears its end. */
-        public static async Task<string> shareBackup(string filepath, string title)
+        static async Task<string> shareWithAnswer(string filepath, string title)
         {
             await share(filepath, title);
             return SPIXI.BackupSaveRules.Unknown;
         }
+
+        public static Task<string> shareBackup(string filepath, string title) => shareWithAnswer(filepath, title);
+        public static Task<string> savePhoto(string filepath, string name) => shareWithAnswer(filepath, name);
 
         static UIViewController? GetVisibleViewController()
         {

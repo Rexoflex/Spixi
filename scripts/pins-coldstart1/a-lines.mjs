@@ -147,7 +147,7 @@ const BASE_BODIES = {
   maOnCreate: '2c46ef2f5b2443855f8b5fd2fd9a2073be68b67a5f62a925c399d654e1555e37',
   mpCreate: '312cd95ac2d9ef060f8d6f6eb50aba6a8611fe7b0f4eee7fa64b38675e5a3015',   // re-based: the trailing comment of the onActivityCreate hook line changed (`git diff` read: that one comment, no code, no cold mark moved); was c9c3be94a7682276…   // re-based by memlean (2026-12-02): `git diff 97fd1459 -- Spixi/MauiProgram.cs` read — two pure insertions in the Android lifecycle block, `SPIXI.BackgroundMemory.onResume();` (with its comment) as the FIRST statement of android.OnResume and `SPIXI.BackgroundMemory.onPause();` (with its comment) as the last statement of android.OnPause; no cold mark moved; was b222d4761253…   // re-based: the network pause switch added three guarded hook lines and one android.OnApplicationCreate line to the Android lifecycle block (`git diff` read: pure insertions, no cold mark moved); was a25235d2e1eaff82…   // re-based: the OnPause hook line of the network pause takes the guard `&& !SPIXI.NetPauseAndroid.visible(activity)` (`git diff` read: that one line changed in place, no cold mark moved); was 72ff43ebf923a1ec…
   appCtor: '63701501de5ec2003c1ab3b87db26f9be943b4ebcf79f6b5bd3b15f1273723af',
-  actOnCreate: '1488cc0272d573c52d7cd94ca362ba42462a6d6eccf8268cf6dc8509ffe47440',
+  actOnCreate: 'c426c80bf1e8e894fd20f4697cfb30e8ca56943c48214bd0dbd886d656cac153',   /* re-based (small2, P180) after its diff: the documents are made again after a pushed theme (pins-small1 t1); was 1488cc0272d5… */
   actOnResume: '0711f68ba7e720bf4b12c10be3a2da89675044e16bb576dffb9e810cd7f495ac',
   wvCreate: 'd20a29ecf194dc3ec3dce6bbc48e0aecb0e61d817d0ec16d6090d3a4f11c53b8',
   wvLoad: '04e87498fc8e1bca669d23be863f0c71dbc929062b795458b175b4ba4d99ee96',   // re-based by look1: one line first in the body, `html = PhoneFont.page(html, Element?.ClassId);` (a pure insertion, `git diff` read; without it the body is the one of before); was 30beb4d966ff…
@@ -198,7 +198,7 @@ export const SITES = [
   ['HomeIn', 'appCtor', 'homeIsBootRoot = true;', 'MainPage = new NavigationPage(HomePage.Instance());', 5],
   ['HomeOut', 'appCtor', 'MainPage = new NavigationPage(HomePage.Instance());', '}', 5],
   ['CtorOut', 'appCtor', 'NavigationPage.SetHasNavigationBar(MainPage, false);', '}', 2],
-  ['ActIn', 'actOnCreate', '{', 'string theme = ThemeManager.getResolvedAppearanceName();', 1],   // small1 (P177): the theme is read again first (pins-small1 t1); the hash of the body is re-based too
+  ['ActIn', 'actOnCreate', '{', 'IPlatformApplication.Current?.Application?.ThemeChanged();', 1],   // re-based (small2): the theme of before is not read;   // small1 (P177): the theme is read again first (pins-small1 t1); the hash of the body is re-based too
   ['ActBase', 'actOnCreate', 'base.OnCreate(bundle);', 'OnBackPressedDispatcher.AddCallback(this, new SpixiBackCallback(this));', 1],
   ['ActHold', 'actOnCreate', '§draw', 'startBootHold(rootView);', 1],
   ['ActOut', 'actOnCreate', 'Permissions.RequestAsync<Permissions.StorageWrite>();', 'handleNotificationIntent(Intent);', 1],

@@ -96,42 +96,50 @@ namespace SPIXI
          * address MUST be the peer whose surface is open. A request is a chat MESSAGE
          * — nothing is signed and nothing is broadcast here (SECURITY.md).
          *
-         * ★ Every rejection is SURFACED (#268 FIX-3): the sheet has already morphed to
-         * "Requested", so a silent no-op is the ⑪ delivery lie. Guards mirror
-         * HomePage.onSendRequest — approved + Normal + !bot — and FAIL CLOSED.
+         * ★ Every rejection is SURFACED (#268 FIX-3) by a native alert, and the sheet hears it. The
+         * recipient list of a page is no boundary: only a 1:1 person who accepted, in both directions
+         * (`approved` = I accepted, `state` = we are connected), gets a request. FAIL CLOSED on the type.
          */
         public static void handleSendRequest(SpixiContentPage page, Friend friend, string payload)
+        {
+            // the sheet says "Requested" only after "ok"; at "fail" an alert has said why, so no second text
+            Utils.sendUiCommand(page, "sendRequestResult", sendRequest(page, friend, payload) ? "ok" : "fail", "");
+        }
+
+        /** The one body for the chat, the contact page and the wallet. True = the request stands in the chat and went to Core. */
+        public static bool sendRequest(SpixiContentPage page, Friend? friend, string payload)
         {
             try
             {
                 int sep = payload.IndexOf(':');
                 if (sep <= 0)
                 {
-                    return;
+                    return false;
                 }
                 string addr = payload.Substring(0, sep);
                 string amountStr = payload.Substring(sep + 1);
                 if (friend == null || friend.bot || friend.type != FriendType.Normal
                     || !friend.approved || friend.state != FriendState.Approved)
                 {
-                    Logging.warn("sendrequest rejected: peer not an approved contact");
+                    // five flags, never the address: ixian.log can be shared
+                    Logging.warn("sendrequest rejected: recipient (known: " + (friend != null) + ", approved: " + friend?.approved
+                        + ", state: " + friend?.state + ", type: " + friend?.type + ", bot: " + friend?.bot + ")");
                     page.displaySpixiAlert(SpixiLocalization._SL("global-invalid-address-title"), SpixiLocalization._SL("global-invalid-address-text"), SpixiLocalization._SL("global-dialog-ok"));
-                    return;
+                    return false;
                 }
                 if (!friend.walletAddress.ToString().Equals(addr, StringComparison.Ordinal))
                 {
                     Logging.warn("sendrequest rejected: address is not the open peer");
                     page.displaySpixiAlert(SpixiLocalization._SL("global-invalid-address-title"), SpixiLocalization._SL("global-invalid-address-text"), SpixiLocalization._SL("global-dialog-ok"));
-                    return;
+                    return false;
                 }
-                // The HomePage.onSendRequest amount normalization, verbatim — a second
-                // dot is REJECTED (IxiNumber silently truncates "1.2.3" to 1.2 while the
+                // A second dot is REJECTED (IxiNumber silently truncates "1.2.3" to 1.2 while the
                 // stored message text would keep the full string).
                 string[] amount_split = amountStr.Split(new string[] { "." }, StringSplitOptions.None);
                 if (amount_split.Length > 2)
                 {
                     page.displaySpixiAlert(SpixiLocalization._SL("wallet-error-amount-title"), SpixiLocalization._SL("wallet-error-amountdecimal-text"), SpixiLocalization._SL("global-dialog-ok"));
-                    return;
+                    return false;
                 }
                 if (amount_split.Length == 1)
                 {
@@ -142,20 +150,22 @@ namespace SPIXI
                 if (_amount == 0 || _amount < (long)0)
                 {
                     page.displaySpixiAlert(SpixiLocalization._SL("wallet-error-amount-title"), SpixiLocalization._SL("wallet-error-amount-text"), SpixiLocalization._SL("global-dialog-ok"));
-                    return;
+                    return false;
                 }
-                // the exact HomePage.onSendRequest send pair (:1193-1195)
                 FriendMessage? friend_message = Node.addMessageWithType(null, FriendMessageType.requestFunds, friend.walletAddress, 0, amountStr, true);
                 if (friend_message == null)
                 {
                     page.displaySpixiAlert(SpixiLocalization._SL("global-invalid-address-title"), SpixiLocalization._SL("global-invalid-address-text"), SpixiLocalization._SL("global-dialog-ok"));
-                    return;
+                    return false;
                 }
                 CoreStreamProcessor.transactionRequest(friend_message.id, friend, _amount, null, null);
+                return true;
             }
             catch (Exception ex)
             {
-                Logging.error("handleSendRequest failed: " + ex.Message);
+                Logging.error("handleSendRequest failed: " + ex.GetType().Name);
+                page.displaySpixiAlert(SpixiLocalization._SL("wallet-request-error-title"), SpixiLocalization._SL("wallet-request-error-text"), SpixiLocalization._SL("global-dialog-ok"));
+                return false;
             }
         }
 

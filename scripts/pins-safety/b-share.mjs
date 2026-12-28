@@ -195,7 +195,7 @@ export default async function (h) {
 
   /* ── logs, open, save ── */
   const open = body(SFO, 'public static void open(string file_path)');
-  const save = body(SFO, 'public static void saveFile(string filepath, string title, string mimeType = "application/octet-stream", int code = MainActivity.SaveFileId)');
+  const save = body(SFO, 'public static void saveFile(string filepath, string title, string mimeType = "application/octet-stream", int code = MainActivity.SaveFileId, TaskCompletionSource<string>? end = null)');
   const logs = [...SFO.matchAll(/Logging\.(?:error|warn|info)\(([^;]*)\);/g)].map((m) => m[1]);
   const lg = {
     openTypeOnly: /catch \(Exception e\)\s*\{\s*Logging\.error\("Exception occured while trying to open file \(" \+ e\.GetType\(\)\.Name \+ "\)"\);\s*\}/.test(open),

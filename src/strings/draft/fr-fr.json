@@ -1142,5 +1142,6 @@
   "threadOther": "Fil {n}",
   "threadsMore": "Fils plus anciens",
   "threadElsewhere": "Ajouté à la conversation principale.",
-  "threadsDeleted": "Tous les fils de cette conversation sont supprimés."
+  "threadsDeleted": "Tous les fils de cette conversation sont supprimés.",
+  "photoNotSaved": "Impossible d’enregistrer la photo."
 }

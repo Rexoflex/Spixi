@@ -244,7 +244,7 @@ export default async function (h) {
   const askWin = span(win, 'public static async Task<bool> askAsync(').text;
   const DIALOG_NON = /Task<bool>\? dialog = [^;]*;/;
   /* today's SConfirm.cs (efcde241), comment-stripped and whitespace-normalised */
-  const TODAY_SHA = 'a2b534b8e703c4ba86a427f4590ddcead8b10c72194b51008dfa4c1a4e91c3f1';
+  const TODAY_SHA = 'b2dcbdaf146862071da9e41cc7b02dc6260fbcfba393c3b0065bd25ae85ee16f';   // re-based by revfix8: the owner parameter of the leave text
   const names = ['ConfirmSafeDefault', 'showSafeDefaultConfirm', 'winXamlRoot', 'winDialogStyle', 'ContentDialog', 'FixB1Rules.confirmIsOk'];
   const walk = (d) => readdirSync(join(root, d), { withFileTypes: true }).flatMap((e) =>
     e.name === 'obj' || e.name === 'bin' ? [] : e.isDirectory() ? walk(d + '/' + e.name) : (e.name.endsWith('.cs') ? [d + '/' + e.name] : []));
@@ -294,7 +294,7 @@ export default async function (h) {
     + (wh.same ? '' : ' ' + JSON.stringify({ diffAt, win: winAsBase.slice(Math.max(0, diffAt - 60), diffAt + 100), non: nonN.slice(Math.max(0, diffAt - 60), diffAt + 100) })));
 
   /* ── FILE (★ #46 r2, R2-1): the WHOLE file, by SHA-256 ── */
-  const FILE_FROZEN = '6b76e4a7e7ec7b93390de84b229a52115c29f9294b67fec1d8d5a4dc368a7e8f';   // ★ re-based by fixb2 #46 r1 (comment path; was 63bd4339fc2c…) · before it: re-based by fixb2 item 3 (Q-1 scroll; was 3bff64ba18a6…, fixb2 item 4 before it: was 5afccab598ef…; fixb2 item 3 before it: was b9b4d3b127a8…)
+  const FILE_FROZEN = '05905719b33ba06ce21c197a2151ab1ddac919c0a402da52538df908d2b544ae';   // re-based by revfix8 after its diff: the owner parameter of the leave text   // ★ re-based by fixb2 #46 r1 (comment path; was 63bd4339fc2c…) · before it: re-based by fixb2 item 3 (Q-1 scroll; was 3bff64ba18a6…, fixb2 item 4 before it: was 5afccab598ef…; fixb2 item 3 before it: was b9b4d3b127a8…)
   const hashFile = (f) => createHash('sha256').update(readBytes(join(root, f))).digest('hex');   // ★ #46 r4: the EXACT bytes (no CRLF read as LF; a BOM or any line end counts)
   const fileGot = hashFile(SC_F);
   ok(fileGot === FILE_FROZEN,
@@ -312,7 +312,7 @@ export default async function (h) {
 
   /* ── PERIMETER (★ #46 r4, R4-1 / R4-2): the three pure rules the confirm leans on, WHOLE ── */
   // macfix2 re-base: S16PassRules.cs, after `git diff 1e55b66d -- Spixi/Utils/S16PassRules.cs`: 10 added, 0 changed, no #if = AddStatusWords and addStatusWord after writeFailedLine (pins-macshare/a-share a5); the rule is unchanged
-  const PERIM = { 'Spixi/Utils/SafetyRules.cs': 'b924bcbc109135a8b0a903d1afdfb46255e36a8a72757ae00ca0b79204f7fdc3', 'Spixi/Utils/ConfirmGate.cs': '6019bb6a613476953ff65b4c9e865bd7f3f4cca50f7af4ec9c06a8a14c291290', 'Spixi/Utils/S16PassRules.cs': '38798c7cc471aa972af2cc3f264bfbd66455c4da7aa753f874d8e0923cbb16cd' };   /* re-based by revfix12 (P172) after `git diff 03c70198`: SafetyRules.cleanDialogText */
+  const PERIM = { 'Spixi/Utils/SafetyRules.cs': '1f0cc623ad88005bd4fa34b9b5e1375b646a40d7efea52afcd9f93f18781020f', 'Spixi/Utils/ConfirmGate.cs': '6019bb6a613476953ff65b4c9e865bd7f3f4cca50f7af4ec9c06a8a14c291290', 'Spixi/Utils/S16PassRules.cs': '38798c7cc471aa972af2cc3f264bfbd66455c4da7aa753f874d8e0923cbb16cd' };   /* re-based by revfix8 after its diff: SafetyRules.confirmTexts, the owner parameter of the leave text */   /* re-based by revfix12 (P172) after `git diff 03c70198`: SafetyRules.cleanDialogText */
   const perimBad = Object.entries(PERIM).filter(([f, want]) => hashFile(f) !== want).map(([f, want]) => f + ' want ' + want.slice(0, 12) + '… got ' + hashFile(f).slice(0, 12) + '…');
   ok(perimBad.length === 0,
     '★ fixb1 item 1 PERIMETER (#46 r4 R4-1 / R4-2): SafetyRules.cs, ConfirmGate.cs and S16PassRules.cs are each held WHOLE by SHA-256 of their EXACT bytes — a run-time OS arm (`System.OperatingSystem.IsWindows()`), a Windows-only statement, a comment line-ended by a lone CR / U+0085 / U+2028 / U+2029 (C# ends a `//` comment there; the stripper does not), a `\\u` identifier escape: the csh harness runs none of them. A line-end or BOM change also turns this red. Re-base a hash ONLY after a look at the diff (#1596) — failing: ' + JSON.stringify(perimBad));

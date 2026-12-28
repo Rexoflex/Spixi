@@ -1,7 +1,7 @@
 /* The agent chat's texts, and the hooks of the threads of a 1:1 chat, taken out of the C# files that other pins hold as "the rest of the file = the base" by a SHA-256. Each text
  * is exact (a changed hook stays in and the reader's hash is red), and pins-ag1/a-cs holds the hooks at their places. Takes the raw
  * text (LF) or the text with its comments out. The switch of the phone's font stands last and goes first (pins-look1/a-font holds it), then the two of the threads and
- * their hooks (pins-agt/a-cs), then the texts of the switch of the message field, then those of the formatting switch: the classes stand in the order look,
+ * their hooks (pins-agt/a-cs), before them the two texts of revfix8, then the texts of the switch of the message field, then those of the formatting switch: the classes stand in the order look,
  * formatting, field, threads, font (pins-ag2/a-cs and pins-ag3/a-cs hold the first three). A class block is taken
  * out only while no other commented block stands behind it. Not a pin. */
 const PUSH = 'SAgentChat.push(this, friend, ref agentPushed);';
@@ -39,6 +39,8 @@ const THREADS = [
   ['SThreads.forget(null); ', ''], ['            if (peer != null) SThreads.forget(peer);\n', ''], ['chat_page.loadCleared();', 'chat_page.loadMessages();'],
 ];
 const TEXTS = [
+  /* who owns a private group (revfix8, pins-revfix8/a-texts u7): the leave dialog of the chat page, the kind of a chats row */
+  [', owner: SContacts.amOwner(friend));', ');'], ['SContacts.rowKind(friend)', 'friend.bot ? "bot" : (friend.type == FriendType.Group ? "group" : "")'],
   /* the switch of the phone's font (look1): it stands behind them */
   ['            PhoneFontFlags.read();\n', ''], [',\n        ("phonefont", PhoneFontFlags.OnKey)', ''],
   [lastClass('One switch; OFF = Android\'s pages show Roboto'), ''],

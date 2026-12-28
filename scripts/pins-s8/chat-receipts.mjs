@@ -1,9 +1,9 @@
 /* ==== SESSION 8 (S1) — ★ S8 (#1234, #46 r1 X5 / B-MAJOR-1) READ RECEIPTS OFF REACHES THE CHAT SHELL, EXECUTED on the
  * BUILT chat.html (jsdom, a group of 4 = 3 others; the s1Kit model).
  *   · C# pushes setReadReceipts('True'|'False') at load and on a Privacy toggle; never pushed = True (an older exe)
- *   · True: the long-press detail of my group message says "n of m read" / "Nobody has seen this yet" (the L2 line)
- *   · False: NO seen sentence at all — neither "n of m read" (even with a stale seen: count) nor "Nobody has seen this
- *     yet" (false: receipts are reciprocal, nobody reports). What is still true stays: a file's "n of m downloaded"
+ *   · True: the long-press detail of my group message says "n of m read" / "No read receipts yet" (the L2 line)
+ *   · False: NO seen sentence at all — neither "n of m read" (even with a stale seen: count) nor "No read
+ *     receipts yet" (false: receipts are reciprocal, nobody reports). What is still true stays: a file's "n of m downloaded"
  *   · any other value is ignored; True again brings the sentences back (read at menu OPEN time — no re-render)
  * Deliberate breaks: see the S8 S1 hand-back. */
 import { s1Kit } from '../pins-s7b/s1-boot.mjs';
@@ -60,10 +60,10 @@ export default async function (h) {
     r.on = [await detailOf(W, d, 'bb01'), await detailOf(W, d, 'bb02'), await detailOf(W, d, 'bb03')];
     r.noErr = noErr(errs);
 
-    const NOBODY = 'Nobody has seen this yet';
+    const NOBODY = 'No read receipts yet';
     ok(r.def[0] === '2 of 3 read' && r.def[1] === NOBODY && r.def[2] === '2 of 3 downloaded' && r.on.join('|') === r.def.join('|'),
-      '★ S8 (#1234, X5): read receipts ON (never pushed = True, and again after setReadReceipts("True")) — the group detail reads "2 of 3 read" / "Nobody has seen this yet" / "2 of 3 downloaded" — ' + JSON.stringify(r));
+      '★ S8 (#1234, X5): read receipts ON (never pushed = True, and again after setReadReceipts("True")) — the group detail reads "2 of 3 read" / "No read receipts yet" / "2 of 3 downloaded" — ' + JSON.stringify(r));
     ok(r.off[0] === '' && r.off[1] === '' && r.off[2] === '2 of 3 downloaded' && r.junk === '' && r.noErr,
-      '★ S8 (#1234, #46 r1 X5 / B-MAJOR-1): read receipts OFF — no seen sentence at all (no "n of m read" from a stale seen: count, no "Nobody has seen this yet", which would be false), only the still-true download clause; an unknown value is ignored — ' + JSON.stringify(r));
+      '★ S8 (#1234, #46 r1 X5 / B-MAJOR-1): read receipts OFF — no seen sentence at all (no "n of m read" from a stale seen: count, no "No read receipts yet", which would be false), only the still-true download clause; an unknown value is ignored — ' + JSON.stringify(r));
   });
 }

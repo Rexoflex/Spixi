@@ -356,8 +356,9 @@ export function createAppDetails({ app = {}, strings = getStrings(), host, onIns
       copyBtn.setAttribute('aria-label', strings.copyUrl || 'Copy link');
       copyBtn.append(icon('copy', { size: 18 }));
       copyBtn.addEventListener('click', () => {
-        if (onCopyUrl) onCopyUrl(app.url);
-        showToast({ text: strings.copied || 'Copied', tone: 'success', host });
+        Promise.resolve(onCopyUrl ? onCopyUrl(app.url) : false).then((ok) => showToast(ok
+          ? { text: strings.copied || 'Copied', tone: 'success', host }
+          : { text: strings.sharedCopyFailed || 'Couldn’t copy', tone: 'error', host }));
       });
       urlRow.append(u, copyBtn);
       adv.append(urlRow);

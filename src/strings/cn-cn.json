@@ -116,7 +116,6 @@
   "backupNudgeSkip": "暂不备份",
   "backupNudgeTitle": "别忘了备份",
   "backupRestoreNote": "恢复账户需要此文件和您的密码。Spixi 无法为您找回其中任何一项。",
-  "backupShared": "已分享",
   "backupStatusDate": "已备份 · {date}",
   "backupStatusDirty": "自上次备份以来新增 {n} 位联系人",
   "backupStatusNever": "尚未备份",

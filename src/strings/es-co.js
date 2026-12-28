@@ -117,7 +117,6 @@ export const esco = {
   backupNudgeSkip: "Ahora no",
   backupNudgeTitle: "No olvides hacer una copia de seguridad",
   backupRestoreNote: "Para restaurar necesitas este archivo y tu contraseña. Spixi no puede recuperar ninguno por ti.",
-  backupShared: "Compartido",
   backupStatusDate: "Copia hecha · {date}",
   backupStatusDirty: "{n} contactos nuevos desde la última copia",
   backupStatusNever: "Aún sin copia de seguridad",

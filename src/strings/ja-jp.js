@@ -117,7 +117,6 @@ export const jajp = {
   backupNudgeSkip: "今はしない",
   backupNudgeTitle: "バックアップを忘れずに",
   backupRestoreNote: "復元にはこのファイルとパスワードが必要です。Spixi はどちらも復旧できません。",
-  backupShared: "共有済み",
   backupStatusDate: "バックアップ済み・{date}",
   backupStatusDirty: "前回のバックアップ以降、新しい連絡先が {n} 件",
   backupStatusNever: "まだバックアップされていません",

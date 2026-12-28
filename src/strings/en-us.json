@@ -116,7 +116,6 @@
   "backupNudgeSkip": "Not now",
   "backupNudgeTitle": "Don’t forget to back up",
   "backupRestoreNote": "Restoring needs this file and your password. Spixi can’t recover either for you.",
-  "backupShared": "Shared",
   "backupStatusDate": "Backed up · {date}",
   "backupStatusDirty": "{n} new contacts since last backup",
   "backupStatusNever": "Not backed up yet",

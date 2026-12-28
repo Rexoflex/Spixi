@@ -362,16 +362,18 @@ export function mountContacts({
       addValidCtrl = null;
       setAddContactKnown(addPanel, kind, address, nick, checked, offer);
     },
+    /** → true when the request went out for the user who still waits here (the host then shows the Chats list). */
     addRequestResult(ok, message) {
-      if (!addSendCtrl) return;
+      if (!addSendCtrl) return false;
       const ctrl = addSendCtrl;
       addSendCtrl = null;
       if (String(ok) === '1') {
         try { ctrl.done(); } catch (e) {}
-        closeAddContact();            // sent — back to the picker, which the roster refresh repaints
-        return;
+        closeAddContact();
+        return true;
       }
       try { ctrl.fail(message || ''); } catch (e) {}
+      return false;
     },
     addScanResult(address) {
       if (!addPanel || !address) return;

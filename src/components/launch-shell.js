@@ -1656,6 +1656,7 @@ function buildRestore(st) {
     fSub.textContent = has ? (strings.fileChange || 'Change') : (strings.fileSub || 'The file you saved from Spixi');
     fSub.classList.toggle('c-launch__filecard-change', has);
     fEnd.replaceChildren(...(has ? [] : [icon('chevron-right', { size: 20 })]));
+    setWrong(false);                             // nobody has tried the password on this file yet
     sync();
   };
   st.renderFile();

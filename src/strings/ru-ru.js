@@ -117,7 +117,6 @@ export const ruru = {
   backupNudgeSkip: "Не сейчас",
   backupNudgeTitle: "Не забудьте сделать резервную копию",
   backupRestoreNote: "Для восстановления нужны этот файл и ваш пароль. Spixi не может восстановить их за вас.",
-  backupShared: "Отправлено",
   backupStatusDate: "Резервная копия · {date}",
   backupStatusDirty: "Новых контактов с последней резервной копии: {n}",
   backupStatusNever: "Резервная копия ещё не создана",

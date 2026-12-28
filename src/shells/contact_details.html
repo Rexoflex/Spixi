@@ -237,7 +237,7 @@
     attachPressFeedback,
     openRemoveContactSheet, setRemoveSheetGroups, setRemoveSheetResult,   // ★★ spec §4: the SAME sheet the chats row opens
     isPseudoAddressNick, dismissTopOverlay,          // D-19b (#370) blind pseudo-key display guard · N50 back-dismiss wiring
-    isAddressShaped,                                 // ★ #591: an address-shaped "nickname" must not become the sheet's title
+    safeImageSrc, isAddressShaped,                   // ★ #591: an address-shaped "nickname" must not become the sheet's title
     showToast,                                       // N55: optimistic request-sent feedback,
     openAddressSheet,                                // ★ #591: the ONE address surface, peer variant
     applyPushedTheme,
@@ -364,15 +364,9 @@
     membersBuf: null,    // accumulator between clearMembers and the settle
   };
 
-  /** Resolve a C# avatar arg to an <img> src or null (same rule as the other
-   *  shells). Threaded into the c-chat-info hero; a path that can't load degrades
-   *  cleanly via the avatar component's onerror → deterministic gradient. */
-  function resolveAvatar(path) {
-    if (!path) return null;
-    const p = String(path).replace(/\\/g, '/');
-    if (p === 'img/spixiavatar.png' || p === 'img/spixi-group-avatar.png') return null;
-    return p;
-  }
+  /** A photo is a data:image URI (C# reads the file, X1). Everything else — a sentinel, a path that was no file, a remote
+   *  address (its host would learn that this contact is looked at) — is no photo → the deterministic gradient. */
+  const resolveAvatar = (v) => safeImageSrc(v) || null;
 
   /* Best-effort direction from the LOCALIZED tx type ("Sent"/"Received"). C#
    * sends a localized string, not an enum (a fragile signal — flagged as a BE

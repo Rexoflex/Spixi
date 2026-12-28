@@ -117,7 +117,6 @@ export const srsp = {
   backupNudgeSkip: "Ne sada",
   backupNudgeTitle: "Ne zaboravite da sačuvate rezervnu kopiju",
   backupRestoreNote: "Za vraćanje su potrebni ova datoteka i vaša lozinka. Spixi ne može da vrati nijedno od toga umesto vas.",
-  backupShared: "Podeljeno",
   backupStatusDate: "Rezervna kopija · {date}",
   backupStatusDirty: "{n} novih kontakata od poslednje rezervne kopije",
   backupStatusNever: "Rezervna kopija još nije napravljena",

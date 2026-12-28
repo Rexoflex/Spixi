@@ -117,7 +117,6 @@ export const frfr = {
   backupNudgeSkip: "Pas maintenant",
   backupNudgeTitle: "N'oubliez pas de faire une sauvegarde",
   backupRestoreNote: "La restauration nécessite ce fichier et votre mot de passe. Spixi ne peut récupérer ni l'un ni l'autre pour vous.",
-  backupShared: "Partagé",
   backupStatusDate: "Sauvegardé · {date}",
   backupStatusDirty: "{n} nouveaux contacts depuis la dernière sauvegarde",
   backupStatusNever: "Pas encore sauvegardé",

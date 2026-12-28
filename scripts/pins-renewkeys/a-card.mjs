@@ -293,7 +293,7 @@ export default async function (h) {
     s2.push('onRequestResult', '1', '');
     r2.closed = await until(() => !d.querySelector('.contacts-takeover .c-contacts-add'), 3000);
     await sleep(100);
-    r2.tail = { reqs, afterClose: requests(s2, n0 + reqs.length) };
+    r2.tail = { reqs, afterClose: requests(s2, n0 + reqs.length).filter((v) => !/^ixian:(?:tab:tab1|homeoverlay:0|coverpainted)$/.test(v)) };   // pages1: a sent request ends on the Chats list, that tells C# its tab
     r2.noErr = K.noErr(s2.errs) || JSON.stringify(s2.errs);
   } catch (e) { r2.threw = String(e && e.message); }
   finally { if (s2 && s2.close) s2.close(); }

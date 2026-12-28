@@ -117,7 +117,6 @@ export const dede = {
   backupNudgeSkip: "Jetzt nicht",
   backupNudgeTitle: "Nicht vergessen zu sichern",
   backupRestoreNote: "Zum Wiederherstellen brauchst du diese Datei und dein Passwort. Spixi kann keines von beiden für dich wiederherstellen.",
-  backupShared: "Geteilt",
   backupStatusDate: "Gesichert · {date}",
   backupStatusDirty: "{n} neue Kontakte seit der letzten Sicherung",
   backupStatusNever: "Noch nicht gesichert",

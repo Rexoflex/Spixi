@@ -116,7 +116,6 @@
   "backupNudgeSkip": "Ne zdaj",
   "backupNudgeTitle": "Ne pozabite na varnostno kopijo",
   "backupRestoreNote": "Za obnovitev sta potrebna ta datoteka in vaše geslo. Spixi vam nobenega ne more povrniti.",
-  "backupShared": "Deljeno",
   "backupStatusDate": "Varnostna kopija · {date}",
   "backupStatusDirty": "{n} novih stikov od zadnje varnostne kopije",
   "backupStatusNever": "Varnostna kopija še ni bila ustvarjena",

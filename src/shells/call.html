@@ -239,7 +239,7 @@
     showCallScreen, hideCallScreen,
     createNativeBridge, installExecuteUiCommand, utf8ToB64Url, dismissTopOverlay,
     applyPushedTheme,
-    isAddressShaped, truncateAddressMiddle,   // ★ B3 (#1084): the #211 address canon for the caller name
+    isAddressShaped, safeImageSrc, truncateAddressMiddle,   // ★ B3 (#1084): the #211 address canon for the caller name
     } = window.Spixi;
   const strings = window.SL || {};
 
@@ -255,12 +255,9 @@
   const bridge = createNativeBridge();
   installExecuteUiCommand();
 
-  // C# pushes sentinels/paths through un-encoded (X1) — anything that isn't a
-  // data/http(s) URI can't resolve in this self-contained shell → gradient.
-  function resolveAvatar(v) {
-    const s = String(v || '');
-    return /^(data:image\/|https?:\/\/)/.test(s) ? s : null;
-  }
+  // A photo is a data:image URI (X1). A sentinel or a path can't resolve in this self-contained shell, and a remote
+  // address would tell its host that this call rings → gradient.
+  const resolveAvatar = (v) => safeImageSrc(v) || null;
 
   /* ★ #1074: what THIS platform can do (setCallCaps) and C#'s echo of the live controls
    * (setCallAudio). Every cap defaults OFF — a control renders only after C# says its verb

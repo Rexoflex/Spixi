@@ -957,7 +957,7 @@
   function backupStatus() {
     const t = Number(backupLastSecs) || 0;
     if (t > 0) {
-      return { last: new Date(t * 1000).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) };
+      return { at: t, last: new Date(t * 1000).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) };
     }
     return {};
   }
@@ -1944,8 +1944,8 @@
         // src/demo/images → html/images; fail-soft to the shield placeholder).
         illustration: 'backup',   // ★ S11 A2 (#1263, R2-m5): the inline art's NAME (illustrations.js) — the PNG is deleted
         onBack: showHub,
-        onBackup: (_payload, ctrl) => { bridge.send('ixian:backupAccount'); ctrl.done(); },   // ★ S2: C# pushes setLastBackup after it
-        onExportWallet: (ctrl) => { bridge.send('ixian:backupWallet'); ctrl.done(); },
+        onBackup: () => bridge.send('ixian:backupAccount'),   // ★ S2: C# pushes setLastBackup after each end of it
+        onExportWallet: () => bridge.send('ixian:backupWallet'),
         strings,
       });
       // Q1-② (#267, S16a) · #804: Downloads as a SUBLEVEL on every form factor — the SAME
@@ -2491,7 +2491,7 @@
       scheduleRebuild();                     // the hub's Backup row re-derives
       // an OPEN Backup sublevel keeps its live node through rebuildHub (the "keep the
       // sublevel" rule) — patch its status line in place (#46 loop C-12: it used to stay
-      // "Not backed up yet" after the push until the screen was re-entered)
+      // "Not backed up yet" after the push until the screen was re-entered); a newer date is also the answer to its button
       try {
         const scr = (paneMode ? detailWrap : root).querySelector('.c-settings-backup');
         if (scr) setBackupScreenStatus(scr, backupStatus());

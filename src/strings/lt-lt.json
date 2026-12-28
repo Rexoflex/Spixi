@@ -116,7 +116,6 @@
   "backupNudgeSkip": "Dabar ne",
   "backupNudgeTitle": "Nepamirškite atlikti atsarginės kopijos",
   "backupRestoreNote": "Atkūrimui reikės šio failo ir jūsų slaptažodžio. Spixi negali atkurti nei vieno iš jų už jus.",
-  "backupShared": "Pasidalinta",
   "backupStatusDate": "Kopija sukurta · {date}",
   "backupStatusDirty": "Nauji kontaktai po paskutinės kopijos: {n}",
   "backupStatusNever": "Kopija dar nesukurta",

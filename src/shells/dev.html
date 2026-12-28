@@ -131,8 +131,7 @@
     devEl = createSettingsDev({
       strings,
       onBack: () => bridge.send('ixian:back'),
-      // Optimistic done (backup S2 reality: the share sheet gives no completion
-      // signal) — the "Sent" morph confirms the HANDOFF to the OS, not delivery.
+      // done = the verb is out; the share sheet gives no completion signal, so the button claims nothing
       ...(bridge.cap('sendlog')
         ? { onSendLog: (ctrl) => { bridge.send('ixian:sendlog'); ctrl.done(); } }
         : {}),

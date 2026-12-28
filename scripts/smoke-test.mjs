@@ -2036,14 +2036,14 @@ console.log('settings.html — Account/Settings shell (#146 + #147 premium)');
   dhost.remove();
 
   /* —— backup screen: password modal, inline errors, success morph —— */
-  let bkPayload = null, bkCtrl = null, exCtrl = null, exCalls = 0;
+  let bkCalls = 0, exCalls = 0;
   const bhost = d.createElement('div');
   d.body.append(bhost);
   const bk = S.createSettingsBackup({
     status: { last: null, dirtyCount: 0 },
     onBack() {},
-    onBackup: (p, ctrl) => { bkPayload = p; bkCtrl = ctrl; },
-    onExportWallet: (ctrl) => { exCalls++; exCtrl = ctrl; },
+    onBackup: () => { bkCalls++; },
+    onExportWallet: () => { exCalls++; },
   });
   bhost.append(bk);
   ok(!!bk.querySelector('.c-settings-backup__art-disc')
@@ -2059,12 +2059,12 @@ console.log('settings.html — Account/Settings shell (#146 + #147 premium)');
 
   // R2 (#201): backup fires DIRECTLY — the password modal was removed (theater:
   // C# ignores the entered password, encrypts with the stored walletpass pref,
-  // be-cutover S12). CTA → onBackup({}, ctrl) with a loading→success morph, NO modal.
+  // be-cutover S12). CTA → onBackup(), NO modal; the button answers a newer date of C# only (pins-pages1/d-signs S2).
   bk.querySelector('.c-settings-backup__cta').click();
   await sleep(20);
-  ok(bkCtrl && bkPayload && !bkPayload.password && !d.querySelector('.c-settings-backup__pw-input'),
+  ok(bkCalls === 1 && !d.querySelector('.c-settings-backup__pw-input') && !bk.querySelector('.c-settings-backup__cta').textContent.includes('Backed up'),
     'CTA fires backup directly (no password modal — theater removed R2)');
-  bkCtrl.done();
+  S.setBackupScreenStatus(bk, { last: '4 Jul', at: 100, dirtyCount: 0 });
   await sleep(450);
   ok(bk.querySelector('.c-settings-backup__cta').textContent.includes('Backed up'),
     'CTA morphs to "Backed up" (#29 setSuccess)');
@@ -2083,8 +2083,9 @@ console.log('settings.html — Account/Settings shell (#146 + #147 premium)');
     'Advanced opens via data-open (transition-friendly, a11y state carried)');
   const exBtn = bk.querySelector('.c-settings-backup__adv-box .c-button');
   exBtn.click(); exBtn.click();
+  ok(exCalls === 0, 'one backup at a time: a tap on the other button in the first second starts nothing');
+  await sleep(700); exBtn.click(); exBtn.click();
   ok(exCalls === 1, 'wallet export latched — no double share');
-  exCtrl.done();
   bhost.remove();
 
   /* R2 (#201): backup fires directly (password theater removed) — a thrown
@@ -2493,7 +2494,7 @@ console.log('settings.html — Account/Settings shell (#146 + #147 premium)');
   sendBtn.click();                            // latched — must not fire twice
   ok(sendCalls === 1 && !!sendCtrl, 'Send log fires ONCE, latched while in flight');
   sendCtrl.done();
-  ok(sendBtn.textContent.includes('Sent'), 'send ctrl.done morphs the button to Sent');
+  ok(!sendBtn.textContent.includes('Sent'), 'send ctrl.done claims nothing: the share can be cancelled (pins-pages1/d-signs S3)');
   const devThrow = S.createSettingsDev({
     log: 'x', onBack() {},
     onSendLog: () => { throw new Error('bridge not ready'); },
@@ -5475,7 +5476,8 @@ console.log('native bridge adapters (Phase 3 #173, docs/native-bridge-spec.md �
   ok(scan.el.dataset.state === 'scanning' && camCalls.start === 1,
     'Allow camera starts the provider; grant → scanning');
   const torchBtn = scan.el.querySelector('.c-scan__torch');
-  ok(!!torchBtn, 'torch affordance renders because the provider can drive it (capability-gated UI)');
+  ok(!!torchBtn && torchBtn.hidden, 'the torch button waits until the camera says that it has a light (capability-gated UI; pins-pages1/d-signs S4)');
+  S.setScanTorch(scan.el, true);
   torchBtn.click();
   ok(torchBtn.getAttribute('aria-pressed') === 'true' && camCalls.torch.join() === 'true',
     'torch click drives provider.setTorch (optimistic flip held on done)');
@@ -6719,7 +6721,7 @@ console.log('F5 fix batch (#301) — F1/F2/F3/iOS-29 attempt 4');
     'F1: fail() still reaches ctrl exactly once — the wrapper adds only the r4 grant-flag clear, never alters one-shot semantics');
   ok(/v\.paused \|\| v\.videoWidth === 0/.test(scanJs) && /r\.catch\(\(\) => \{\}\)/.test(scanJs),
     'F1: the play() re-kick fires only on a stalled video and swallows its rejection — it must never break a working camera');
-  ok(/t\.muted/.test(scanJs) && /frame === 'black'/.test(scanJs),
+  ok(/t\.muted/.test(scanJs) && /frame = max < 16 \? 'black' : 'live'/.test(scanJs),
     'F1: the probe distinguishes the three failure layers — muted track (native suspend) vs 0×0 video (inline refused) vs black frames (canvas readback)');
   ok(!/AllowsInlineMediaPlayback/.test(iosHandler),
     'F1 ★: NO AllowsInlineMediaPlayback in the handler — MAUI already sets it at construction (MauiWKWebView.CreateConfiguration); writing it again would ship a proven no-op as a "fix"');
@@ -23234,15 +23236,15 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
        conversation showed the red retry state while the row beside it showed no tick at
        all. That is the same bubble-versus-row split #647① closed, in a narrower window. */
     const hh = rdf('src/shells/home.html');
-    ok(/const st = statusFromType\(type\);\s*\r?\n\s*if \(st && \(n === 0 \|\| st === 'failed'\)\) chat\.status = st;/.test(hh)
-       && !/if \(n === 0\) \{\s*\r?\n\s*const st = statusFromType\(type\);/.test(hh),
+    ok(/const st = statusFromType\(type, excerptKind\);\s*\r?\n\s*if \(st && \(n === 0 \|\| st === 'failed'\)\) chat\.status = st;/.test(hh)
+       && !/if \(n === 0\) \{\s*\r?\n\s*const st = statusFromType\(type, excerptKind\);/.test(hh),
       '★★ #46 loop (findings-B MINOR-4): the `failed` leg LEAVES the unread gate, and every other state keeps the legacy rule byte for byte. A failure is not a delivery state. ⚠ SOURCE shell — the built one is regenerated after this session');
     ok(/case 'failed': return 'failed';/.test(hh),
       '★ #46 loop PAIR: and statusFromType still maps the type at all — without this the exemption above would exempt nothing');
     /* ★★ THE ARTIFACT HALF. home.html builds to index.html. */
     const idxB = rdf('Spixi/Resources/Raw/html/index.html');
-    ok(/const st = statusFromType\(type\);\s*\n\s*if \(st && \(n === 0 \|\| st === 'failed'\)\) chat\.status = st;/.test(idxB)
-       && !/if \(n === 0\) \{\s*\n\s*const st = statusFromType\(type\);/.test(idxB)
+    ok(/const st = statusFromType\(type, excerptKind\);\s*\n\s*if \(st && \(n === 0 \|\| st === 'failed'\)\) chat\.status = st;/.test(idxB)
+       && !/if \(n === 0\) \{\s*\n\s*const st = statusFromType\(type, excerptKind\);/.test(idxB)
        && /case 'failed': return 'failed';/.test(idxB),
       '★★ #46 loop (findings-B MINOR-4), ON THE SHIPPED SHELL: the failed leg leaves the unread gate in index.html too, and the old gated form is gone from it. The conversation shows the red retry state; the row beside it must not show a blank');
   }
@@ -42742,7 +42744,7 @@ await (await import(new URL('./pins-revfix1/a-danger.mjs', import.meta.url))).de
 await (await import(new URL('./pins-texts1/a-texts.mjs', import.meta.url))).default({ ok, root, readFileSync, join });   // texts1: no danger text of it, id, lt, cn, ja is English; five native error texts in 13 languages; the own word for ban in seven; parameters of the 385 changed texts
 for (const m of ['a-chat', 'b-send', 'c-format', 'd-pages']) await (await import(new URL('./pins-revfix4/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // revfix4: the "connected" notice only in the app's own row; an update for a row that is not there; one payment, one card; a refused text comes back; the limit of the format pass; the payment sheet's address; the name renamed back; the notification of a payment message
 for (const m of ['a-files', 'b-cards', 'c-look', 'd-more']) await (await import(new URL('./pins-bub1/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // bub1: what waits for a tap (file, voice, photo, GIF: no request before the tap); the cards of a payment, a call, an app; the quote and the one round button; the three dots beside a message on the computer
-for (const m of ['b-keys', 'c-looks']) await (await import(new URL('./pins-pages1/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // pages1: the focus under a panel, the message log for a screen reader, the dark inks, a hover on every small button, long names, Copy on code, fourteen signs that said what is not so (limits in the heads)
+for (const m of ['b-keys', 'c-looks', 'd-signs']) await (await import(new URL('./pins-pages1/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // pages1: the focus under a panel, the message log for a screen reader, the dark inks, a hover on every small button, long names, Copy on code, fourteen signs that said what is not so (limits in the heads)
 
 /* #334 — baseline-honest summary. A run whose failures are exactly the KNOWN set prints
  * BASELINE OK + exit 0. Any OTHER failure — or a known one ABSENT (a silent fix: update this

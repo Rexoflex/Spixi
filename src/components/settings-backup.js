@@ -10,36 +10,36 @@
  * CTA → fires the backup DIRECTLY (NO password prompt — DECISIONS #199 / be-cutover
  * S12): ixian:backupAccount ignores any entered password and encrypts with the stored
  * `walletpass` pref (bridge-audit-B §2), and the wallet-only export never prompted —
- * so the confirm modal was pure theater + inconsistent. Latched → loading → ctrl.done
- * morphs setSuccess "Backed up" (#29) and refreshes the status line (mirrors the
- * Advanced wallet export). Real password-protected backup = BE ask S12.
+ * so the confirm modal was pure theater + inconsistent. Real password-protected backup = BE ask S12.
+ *
+ * The buttons claim nothing at the tap: C# answers each end of a backup with `setLastBackup`, and only a NEWER date there
+ * (setBackupScreenStatus) makes the button that was tapped say "Backed up" (#29) — after a cancel or a failure the date is the
+ * same, and the button stays as it was. A second tap inside TAP_QUIET_MS does nothing (the system sheet is on its way).
  *
  * Hero = token-styled PLACEHOLDER composition (#146④): shield-lock on a wash
  * disc + satellite motifs (identity/wallet/contacts). `.c-settings-backup__art`
  * is the swap slot for illustration #6 when the illustration language lands.
- *
- * State honesty (backup-ux-spec §5.4): "backed up" after ctrl.done is only as
- * true as the share-sheet ambiguity allows — the real state needs the §9
- * timestamp/completion asks; mocks stamp the date on done.
  */
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
 import { illustrationFor } from './illustrations.js';   // ★ S11 B (#1262)
 import { discGrad, spreadDiscs } from './disc.js';
-import { createButton, setLoading, setSuccess } from './button.js';
+import { createButton, setSuccess } from './button.js';
 import { createTopbar } from './topbar.js';
 import { overlayId } from './overlay.js';           // advanced-reveal aria id only (password modal removed, #199)
 import { backupStatusParts } from './settings-shell.js';
 
+const TAP_QUIET_MS = 1000;
+
 export function createSettingsBackup({
-  status = {},                   // { last, dirtyCount } — same vocabulary as the hub row
+  status = {},                   // { last, at, dirtyCount } — same vocabulary as the hub row; at = the time of the last backup (seconds)
   host,
   illustration = null,           // OPTIONAL art: an illustrations.js NAME ('backup' — what every host passes,
                                  // ★ S11 G3 #1263 NIT-1), a factory, else an image src (decorative alt="", img
                                  // error → the token-styled shield placeholder); none → that placeholder.
   onBack,
-  onBackup,                      // ({}, ctrl) — ixian:backupAccount (no password arg, #199)
-  onExportWallet,                // (ctrl) — ixian:backupWallet (Advanced)
+  onBackup,                      // () — ixian:backupAccount (no password arg, #199)
+  onExportWallet,                // () — ixian:backupWallet (Advanced)
   strings = getStrings(),
 } = {}) {
   const el = document.createElement('div');
@@ -110,41 +110,24 @@ export function createSettingsBackup({
      lives ON the hero panel (#148③): promise → status → action, one moment.
      The password-confirm modal was REMOVED: ixian:backupAccount ignores any typed
      password + encrypts with the stored walletpass pref, and wallet-export never
-     prompted, so the confirm step was theater + inconsistent. Fires directly here,
-     mirroring the Advanced wallet export (latched → loading → optimistic success).
-     No completion callback exists (C#→JS none) → ctrl.done is optimistic ("share
-     sheet opened"). Real password-protected backup = BE ask S12. */
-  let backingUp = false;                                 // latched (one share at a time)
+     prompted, so the confirm step was theater + inconsistent. Real password-protected
+     backup = BE ask S12. */
+  const bits = { strings, live, at: Number(status.at) || 0, tapped: null };   // setBackupScreenStatus reads it
+  let tappedAt = -TAP_QUIET_MS;
+  /* one tap on either button: the verb goes out, and the button waits for the date (see the head) */
+  const start = (btn, send, failText) => {
+    if (Date.now() - tappedAt < TAP_QUIET_MS) return;
+    tappedAt = Date.now();
+    bits.tapped = btn;
+    live.textContent = '';
+    try { send(); } catch (ex) { bits.tapped = null; tappedAt = -TAP_QUIET_MS; live.textContent = failText; }
+  };
   const cta = createButton({
     label: strings.backupCta || 'Back up now', type: 'fill', size: 56, width: 'full',
-    onClick: runBackup,
+    onClick: () => start(cta, onBackup, strings.backupFailed || 'Couldn’t back up.'),
   });
   cta.classList.add('c-settings-backup__cta');
   heroSec.append(cta);
-
-  function runBackup() {
-    if (backingUp) return;
-    backingUp = true;
-    setLoading(cta, true);
-    const ctrl = backupCtrl(
-      () => {
-        backingUp = false;
-        setLoading(cta, false);
-        setSuccess(cta, { label: strings.backupDone || 'Backed up' });   // #29 morph
-        live.textContent = strings.backupDone || 'Backed up';
-      },
-      (msg) => {
-        backingUp = false;
-        setLoading(cta, false);
-        live.textContent = msg || strings.backupFailed || 'Couldn’t back up.';
-      },
-    );
-    try {
-      onBackup({}, ctrl);                                // 2-arg (payload, ctrl) contract preserved
-    } catch (ex) {
-      ctrl.fail();                                       // sync throw → unlatch + clear spinner (#141-m4)
-    }
-  }
 
   /* ——— what's inside — 2×2 disc tiles (#148③ premium pass) ——— */
   const inside = document.createElement('div');
@@ -209,31 +192,9 @@ export function createSettingsBackup({
     advNote.className = 'c-settings-backup__adv-note';
     advNote.textContent = strings.backupAdvancedNote ||
       'The raw wallet file, for cold storage or other Ixian tools. Doesn’t include contacts or your account.';
-    let exporting = false;                                       // latched (one share at a time)
     const exportBtn = createButton({
       label: strings.backupAdvanced || 'Export wallet file only', type: 'outline', size: 44, width: 'full',
-      onClick: () => {
-        if (exporting) return;
-        exporting = true;
-        setLoading(exportBtn, true);
-        const ctrl = backupCtrl(
-          () => {
-            exporting = false;
-            setLoading(exportBtn, false);
-            setSuccess(exportBtn, { label: strings.backupShared || 'Shared' });
-          },
-          (msg) => {
-            exporting = false;
-            setLoading(exportBtn, false);
-            live.textContent = msg || strings.backupExportFailed || 'Couldn’t export the wallet file.';
-          },
-        );
-        try {
-          onExportWallet(ctrl);
-        } catch (ex) {
-          ctrl.fail();                       // sync throw → unlatch + clear spinner (#141-m4)
-        }
-      },
+      onClick: () => start(exportBtn, onExportWallet, strings.backupExportFailed || 'Couldn’t export the wallet file.'),
     });
     advBox.append(advNote, exportBtn);
     advRow.addEventListener('click', () => {
@@ -247,23 +208,22 @@ export function createSettingsBackup({
     body.append(adv);
   }
 
-  el._statusBits = { statusLine, strings };                      // setBackupScreenStatus hook
+  bits.statusLine = statusLine;
+  el._statusBits = bits;
   setBackupScreenStatus(el, status);
   return el;
 }
 
-/* free fn (#44): the screen's status line — same vocabulary as the hub row */
+/* free fn (#44): the screen's status line — same vocabulary as the hub row — and the answer to a tap: a newer date */
 export function setBackupScreenStatus(el, status = {}) {
   const bits = el._statusBits;
   if (!bits) return;
   bits.statusLine.textContent = backupStatusParts(status, bits.strings).text;
-}
-
-/* one-shot ctrl (#138 m1) — module-local (chat-info owns `ctrlFor`) */
-function backupCtrl(onDone, onFail) {
-  let used = false;
-  return {
-    done: () => { if (used) return; used = true; onDone(); },
-    fail: (msg) => { if (used) return; used = true; onFail(msg); },
-  };
+  const at = Number(status.at) || 0, newer = at > bits.at;
+  bits.at = at;
+  if (!newer || !bits.tapped) return;
+  const label = bits.strings.backupDone || 'Backed up';
+  setSuccess(bits.tapped, { label });
+  bits.live.textContent = label;
+  bits.tapped = null;
 }

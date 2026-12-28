@@ -117,7 +117,6 @@ export const itit = {
   backupNudgeSkip: "Non ora",
   backupNudgeTitle: "Non dimenticare di fare il backup",
   backupRestoreNote: "Per ripristinare servono questo file e la tua password. Spixi non può recuperare né l'uno né l'altra.",
-  backupShared: "Condiviso",
   backupStatusDate: "Backup eseguito · {date}",
   backupStatusDirty: "{n} nuovi contatti dall'ultimo backup",
   backupStatusNever: "Nessun backup ancora",

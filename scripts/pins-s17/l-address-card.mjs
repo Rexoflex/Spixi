@@ -16,6 +16,7 @@
  * address row → the order clause fails. ★ S18 D1: `name: peerName` dropped from openPeerAddressSheet → the peer clause fails
  * (peerNamed false); the guard dropped (name: state.name) → the peer clause fails (peerAddr false). */
 import { aKit } from '../pins-s11/a-kit.mjs';
+const PHOTO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';   // C# sends the picture itself (Utils.imageToDataUri)
 export default async function (h) {
   const { ok, sleep } = h;
   const K = aKit(h);
@@ -76,7 +77,7 @@ export default async function (h) {
   const peerPath = async (nick) => {
     const c = await K.boot('contact_details.html', { wait: 900 });
     try {
-      c.push('setAddress', ADDR); c.push('setNickname', nick); c.push('setAvatar', 'Avatars/liu-kang.png');
+      c.push('setAddress', ADDR); c.push('setNickname', nick); c.push('setAvatar', PHOTO);
       await sleep(400);
       const row = c.d.querySelector('.c-chat-info__addr-row');
       if (row) row.click();
@@ -92,7 +93,7 @@ export default async function (h) {
   };
   try {
     const named = await peerPath('Liu Kang');
-    r.peerNamed = named.sheet && named.avatar === 'Avatars/liu-kang.png' && named.name === 'Liu Kang' && named.title === 'Ixian address'   /* re-based by #46 r2 MINOR-2: the name sits in the card once; the heading says what the sheet is */ && named.fences;
+    r.peerNamed = named.sheet && named.avatar === PHOTO && named.name === 'Liu Kang' && named.title === 'Ixian address'   /* re-based by #46 r2 MINOR-2: the name sits in the card once; the heading says what the sheet is */ && named.fences;
     const echo = await peerPath(ADDR);
     r.peerAddr = echo.sheet && echo.avatar === null && echo.name === null && echo.title === 'Ixian address' && echo.fences;
     if (!r.peerNamed || !r.peerAddr) r.peerDetail = JSON.stringify({ named, echo });

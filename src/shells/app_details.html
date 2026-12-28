@@ -244,7 +244,7 @@
 
       // copy the dev install URL — no bridge verb; best-effort Clipboard API
       // (the component shows its own "Copied" toast regardless).
-      onCopyUrl: (url) => { copyText(url); },   // ★ #993: + the file:// fallback
+      onCopyUrl: (url) => copyText(url),   // ★ #993: + the file:// fallback
     }));
     scroll.scrollTop = 0;
     /* ★★ Session M — THE PRESENT SIGNAL (the #766 generalisation to the DATA pages).

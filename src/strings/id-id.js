@@ -117,7 +117,6 @@ export const idid = {
   backupNudgeSkip: "Tidak Sekarang",
   backupNudgeTitle: "Jangan lupa untuk mencadangkan",
   backupRestoreNote: "Pemulihan memerlukan file ini dan kata sandi Anda. Spixi tidak dapat memulihkan keduanya untuk Anda.",
-  backupShared: "Dibagikan",
   backupStatusDate: "Dicadangkan · {date}",
   backupStatusDirty: "{n} kontak baru sejak cadangan terakhir",
   backupStatusNever: "Belum dicadangkan",

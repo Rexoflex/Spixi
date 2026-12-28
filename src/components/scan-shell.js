@@ -63,7 +63,7 @@ function sync(st) {
 
   frame.hidden = !scanning;
   hint.hidden = !scanning;
-  if (torch) torch.hidden = !scanning;
+  if (torch) torch.hidden = !scanning || !st.hasTorch;
   card.hidden = scanning || starting;
   if (scanning) {
     hint.textContent = strings.scanHint || 'Point your camera at a Spixi QR code';
@@ -93,7 +93,7 @@ function sync(st) {
 }
 
 export function createScanView({
-  state = 'prompt', onRequestPermission, onDecode, onTorch, onCancel, strings = getStrings(),
+  state = 'prompt', onRequestPermission, onDecode, onTorch, hasTorch = true, onCancel, strings = getStrings(),
 } = {}) {
   const el = document.createElement('section');
   el.className = 'c-scan';
@@ -182,6 +182,7 @@ export function createScanView({
     state: STATES.includes(state) ? state : 'prompt',
     delivered: false,
     requesting: false,
+    hasTorch,
     opts: { onRequestPermission, onDecode, onTorch, onCancel, strings },
     els: { root: el, frame, hint, torch, card, disc, cardTitle, cardCopy, cta, success },
   };
@@ -220,6 +221,14 @@ export function startScanRequest(el) {
   if (st.state === 'starting') {                 // no answer in time → the honest card that asks
     setTimeout(() => { if (st.state === 'starting') setScanState(el, 'prompt'); }, START_WAIT_MS);
   }
+}
+
+/** The camera has a light, or not: the torch button is there only where it can do something. */
+export function setScanTorch(el, has) {
+  const st = scanState.get(el);
+  if (!st) return;
+  st.hasTorch = !!has;
+  sync(st);
 }
 
 /** Move between permission states; 'scanning' shows frame + hint + torch. */

@@ -898,8 +898,8 @@ export function createSettingsDev({
   copyBtn.classList.add('c-settings-dev__copy');
   actions.append(copyBtn);
 
-  /* Send log (Damir) — wallet-export grammar: latched, loading, success morph,
-     sync throw → fail path (#141-m4). The share itself is C#'s (§9b ask ⑦). */
+  /* Send log (Damir) — latched, sync throw → fail path (#141-m4). The share itself is C#'s (§9b ask ⑦) and has no answer: the button
+     shows for a second that it works on it, and never says "Sent" — the share or the Save-as can be cancelled. */
   if (onSendLog) {
     let sending = false;                   // latched (one share at a time)
     const sendBtn = createButton({
@@ -910,11 +910,7 @@ export function createSettingsDev({
         sending = true;
         setLoading(sendBtn, true);
         const ctrl = appCtrl(
-          () => {
-            sending = false;
-            setLoading(sendBtn, false);
-            setSuccess(sendBtn, { label: strings.sent || 'Sent' });
-          },
+          () => setTimeout(() => { sending = false; setLoading(sendBtn, false); }, 1000),
           (msg) => {
             sending = false;
             setLoading(sendBtn, false);

@@ -202,7 +202,7 @@ export function liftedRowAddress() {
  */
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
-import { createAvatar } from './avatar.js';
+import { createAvatar, isAddressShaped } from './avatar.js';
 import { createSheet, openSheet, closeSheet } from './sheet.js';
 import { createModal, openModal } from './modal.js';
 import { createButton } from './button.js';
@@ -358,7 +358,7 @@ function deletePeerHeader(chat, strings) {
   h.append(createAvatar({ src: chat.avatar, name: chat.name, address: chat.address, size: 40, group: chat.type === 'group', strings }));
   const nm = document.createElement('span');
   nm.className = 'c-delete-chat__name';
-  nm.textContent = chat.name || chat.address || '';
+  nm.textContent = (isAddressShaped(chat.name) ? '' : chat.name) || chat.address || '';   // a nickname that looks like an address names somebody else
   h.append(nm);
   return h;
 }

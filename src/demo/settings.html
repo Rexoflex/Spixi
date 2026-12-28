@@ -157,20 +157,19 @@
     const backup = createSettingsBackup({
       status: state.backup, host: phone, strings,
       onBack: showHub,
-      // legacy: ixian:backupAccount — password validated first (ixian:error → INLINE)
-      onBackup: ({ password }, ctrl) => setTimeout(() => {
-        if (password !== 'hunter2') { ctrl.fail(); return; }
-        if (bridgeFails) { ctrl.fail('Backup failed — try again.'); return; }
-        state.backup = { last: fmtToday(), dirtyCount: 0 };
+      // ixian:backupAccount — C# answers with the date of the last backup (a failure: the same date)
+      onBackup: () => setTimeout(() => {
+        if (bridgeFails) return;
+        state.backup = { last: fmtToday(), at: Date.now() / 1000, dirtyCount: 0 };
         setBackupStatus(hub, state.backup);           // the hub row nudge clears
         setBackupScreenStatus(backup, state.backup);
-        ctrl.done();
         toast('OS share sheet would open with spixi.account.backup.ixi');
       }, 900),
       // legacy: ixian:backupWallet — raw wallet.ixi share
-      onExportWallet: (ctrl) => setTimeout(() => {
-        if (bridgeFails) { ctrl.fail(); return; }
-        ctrl.done();
+      onExportWallet: () => setTimeout(() => {
+        if (bridgeFails) return;
+        state.backup = { last: fmtToday(), at: Date.now() / 1000, dirtyCount: 0 };
+        setBackupScreenStatus(backup, state.backup);
         toast('OS share sheet would open with wallet.ixi');
       }, 700),
     });

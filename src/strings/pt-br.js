@@ -117,7 +117,6 @@ export const ptbr = {
   backupNudgeSkip: "Agora não",
   backupNudgeTitle: "Não se esqueça de fazer backup",
   backupRestoreNote: "A restauração exige este arquivo e sua senha. O Spixi não pode recuperar nenhum dos dois para você.",
-  backupShared: "Compartilhado",
   backupStatusDate: "Backup feito · {date}",
   backupStatusDirty: "{n} novos contatos desde o último backup",
   backupStatusNever: "Backup ainda não feito",

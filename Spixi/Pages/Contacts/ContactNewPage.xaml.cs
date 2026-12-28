@@ -383,7 +383,7 @@ namespace SPIXI
             finishSent(contactName);
         }
 
-        /** The page's answer to a sent request (also SAddAgain's, after an "Add again"): the pick, else the pop. */
+        /** The page's answer to a sent request (also SAddAgain's, after an "Add again"): the pick, else the pop and the Chats list. */
         public void finishSent(string? contactName)
         {
             if (pickSucceeded != null)
@@ -393,6 +393,7 @@ namespace SPIXI
             else
             {
                 popPageAsync();
+                HomePage.InstanceOrNull()?.landOnTab("chats");   // the new row "Request sent" stands there; the shell closes its Contacts panel first
             }
         }
 

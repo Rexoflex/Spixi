@@ -116,7 +116,6 @@
   "backupNudgeSkip": "Jo tani",
   "backupNudgeTitle": "Mos harroni kopjen rezervë",
   "backupRestoreNote": "Rikthimi kërkon këtë skedar dhe fjalëkalimin tuaj. Spixi nuk mund t'jua rikuperojë asnjërin prej tyre.",
-  "backupShared": "U nda",
   "backupStatusDate": "Kopja u krye · {date}",
   "backupStatusDirty": "{n} kontakte të reja që nga kopja e fundit",
   "backupStatusNever": "Pa kopje ende",

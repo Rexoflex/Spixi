@@ -1870,7 +1870,7 @@ public partial class App : Application
         foreach (string subdir in Directory.GetDirectories(sourceDirectory))
         {
             string destSubdir = Path.Combine(targetDirectory, Path.GetFileName(subdir));
-            copyContents(subdir, destSubdir);
+            try { copyContents(subdir, destSubdir); } catch (Exception ex) { htmlFailed = ex; }
         }
     }
 }

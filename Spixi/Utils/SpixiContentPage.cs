@@ -3028,7 +3028,7 @@ namespace SPIXI
             {
                 // Reviewer MINOR-4: two racing closers (closeTopOverlay reads the top
                 // outside the lock) must not double-run the teardown + host hook.
-                if (!overlayStack.Remove(op))
+                if (!leaveStack(op))
                 {
                     return;
                 }

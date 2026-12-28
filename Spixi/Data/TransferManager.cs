@@ -886,6 +886,7 @@ namespace SPIXI
                     final_file_path = Path.Combine(downloadsPath, "file-" + Guid.NewGuid().ToString("N"));
                 }
                 File.Move(transfer.filePath, final_file_path);
+                SFileOwners.wrote(Path.GetFileName(final_file_path), "", true);   // nobody's until its message is found below
                 transfer.filePath = final_file_path;
                 transfer.fileName = Path.GetFileName(final_file_path);
             }

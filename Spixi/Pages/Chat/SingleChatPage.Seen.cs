@@ -18,26 +18,26 @@ namespace SPIXI
         private readonly SeenGate seenGate = new SeenGate();
         private volatile bool onTheScreen = false;
         private volatile bool countWaits = false;   // this chat's own unread count still stands although its rows are loaded
-        private volatile bool wasCovered = false;   // since the last look a step waited because another page lay over this one
+        private volatile bool missed = false;   // something came for the shown thread while the user could not look (a call or a heart has no row that waits)
 
         internal static bool userCanLook => SeenGate.canLook(App.isInForeground && !App.returning, (Microsoft.Maui.Controls.Application.Current as App)?.isAppLockActive == true);
 
         /** The user cannot look at this page now. The switch OFF: never (SeenGate knows one look only). Any thread. */
-        private bool away()
-        {
-            if (!SeenNowFlags.On) return false;
-            bool covered = SpixiContentPage.isCovered(this);
-            if (covered) wasCovered = true;
-            return covered || !onTheScreen || !userCanLook;
-        }
+        private bool away() => SeenNowFlags.On && (!onTheScreen || !userCanLook || SpixiContentPage.isCovered(this));
 
-        /** A message of this thread is seen the moment it comes. */
-        internal bool seesNow(int channel) => shows(channel) && !away();
+        /** What comes now for this thread is seen. */
+        internal bool seesNow(int channel)
+        {
+            if (!shows(channel)) return false;
+            bool sees = !away();
+            if (!sees) missed = true;
+            return sees;
+        }
 
         private void cameOnScreen()
         {
             if (isDisposed) return;
-            onTheScreen = true;
+            onTheScreen = true; leftCovered = false;
             seenCheck();
         }
 
@@ -47,12 +47,12 @@ namespace SPIXI
         {
             bool again = seenGate.isSeen;
             if (again && !SeenNowFlags.On) return;
-            bool covered = SeenNowFlags.On && (closing ? wasCovered : SpixiContentPage.isCovered(this));   // a page that closes is in no list any more
+            bool covered = SeenNowFlags.On && (closing ? leftCovered : SpixiContentPage.isCovered(this));   // a page that closes is in no list any more
             bool looks = onTheScreen && (closing || !isDisposed) && userCanLook && !covered;
+            bool more = looks && again && (missed || (friend.metaData.unreadMessageCount > 0 && SThreads.unreadOf(friend, selectedChannel) > 0));
+            if (looks) missed = false;
             List<Action> steps = seenGate.open(looks);
-            if (looks) wasCovered = false;
-            // a missed call or a heart that came meanwhile has no row that waits
-            if (looks && again && ((friend.metaData.unreadMessageCount > 0 && SThreads.unreadOf(friend, selectedChannel) > 0) || SReactionFlags.has(friend.walletAddress.ToString()))) steps.InsertRange(0, new Action[] { enteredChat, clearSeenNotes });
+            if (more) steps.InsertRange(0, new Action[] { enteredChat, clearSeenNotes });
             if (steps.Count == 0) return;
             Task.Run(() =>
             {

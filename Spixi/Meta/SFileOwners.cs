@@ -16,14 +16,10 @@ public static class SFileOwners
     public const int CAP = 1024;
     private static readonly object gate = new object();
 
-    /** The name as the disk compares it: Windows, iPhone and Mac take two cases of a name as one file. */
-    private static string mark(string leaf)
-    {
-        bool folds = OperatingSystem.IsWindows() || OperatingSystem.IsMacCatalyst() || OperatingSystem.IsIOS();
-        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(folds ? leaf.ToLowerInvariant() : leaf)), 0, 12) + "|";
-    }
+    /** Two spellings that some disk takes as one file (the case, a composed letter) have one mark; two files with one mark only lose an owner. */
+    private static string mark(string leaf) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(leaf.Normalize().ToUpperInvariant())), 0, 12) + "|";
 
-    /** `id` (hex) wrote the file of this name; `sure` = a transfer ended here, else the first word stays. */
+    /** `id` (hex) wrote the file of this name ("" = it is not known who); `sure` = a transfer ended here, else the first word stays. */
     public static void wrote(string leaf, string id, bool sure)
     {
         try
@@ -34,7 +30,7 @@ public static class SFileOwners
                 List<string> all = SAppDeclines.parse(SLocalOnlyStore.get(KEY));
                 if (!sure && all.Exists(e => e.StartsWith(m, StringComparison.Ordinal))) return;
                 all.RemoveAll(e => e.StartsWith(m, StringComparison.Ordinal));
-                all.Add(m + id);
+                if (id.Length > 0) all.Add(m + id);
                 SLocalOnlyStore.setDeferred(KEY, SAppDeclines.serialize(all, CAP));
             }
         }
@@ -43,7 +39,7 @@ public static class SFileOwners
 
     public static bool owns(string leaf, string id)
     {
-        try { lock (gate) return SAppDeclines.parse(SLocalOnlyStore.get(KEY)).Contains(mark(leaf) + id); }
+        try { return ("," + SLocalOnlyStore.get(KEY) + ",").Contains("," + mark(leaf) + id + ",", StringComparison.Ordinal); }
         catch (Exception e) { Logging.warn("SFileOwners.owns failed: " + e.GetType().Name); return false; }
     }
 

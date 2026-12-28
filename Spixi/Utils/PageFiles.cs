@@ -18,20 +18,15 @@ public static class PageFiles
         catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { return false; }
     }
 
-    /** Puts our file there. One that cannot be written over (read-only, a link, no right to write into it) goes first. */
+    /** Puts our file there: a whole copy beside it first, then it takes the place, also of a read-only file or a link. */
     public static void put(string ours, string there)
     {
-        try
-        {
-            if (new FileInfo(there).LinkTarget != null) throw new IOException();
-            File.Copy(ours, there, true);
-        }
-        catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
-        {
-            FileInfo old = new FileInfo(there);
-            if (old.Exists && old.LinkTarget == null) old.Attributes = FileAttributes.Normal;
-            old.Delete();
-            File.Copy(ours, there, true);
-        }
+        string fresh = there + ".new";
+        File.Delete(fresh);
+        File.Copy(ours, fresh);
+        FileInfo old = new FileInfo(there);
+        if (old.LinkTarget != null) old.Delete();
+        else if (old.Exists) old.Attributes = FileAttributes.Normal;
+        File.Move(fresh, there, true);
     }
 }

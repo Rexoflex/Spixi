@@ -71,8 +71,7 @@ namespace Spixi
         /// <summary>Delete account: the rows and the number on the icon go. There is no push provider to sign off at.</summary>
         public static void forgetAccount()
         {
-            try { UNUserNotificationCenter.Current.RemoveAllPendingNotificationRequests(); UNUserNotificationCenter.Current.RemoveAllDeliveredNotifications(); } catch (Exception e) { Logging.warn("forgetAccount: " + e.GetType().Name); }
-            setBadge(0);
+            setBadge(0); try { UNUserNotificationCenter.Current.RemoveAllPendingNotificationRequests(); UNUserNotificationCenter.Current.RemoveAllDeliveredNotifications(); } catch (Exception e) { Logging.warn("forgetAccount: " + e.GetType().Name); }
         }
 
         /// <summary>★ #979: the unread count the caller computed IS the Dock badge.</summary>

@@ -471,7 +471,7 @@ namespace SPIXI
             VoiceClips.interruptHost(this, "left");   // ★ #1208 (S7): the page leaves — a recording stops and is kept, a clip stops
             clearPendingVoicePlay(null);   // ★ #46 r1 A M3 / r2 MAJOR: nothing plays later; a document that survives hears `stopped`
             webView = null;
-            base.OnDisappearing();
+            base.OnDisappearing(); leftCovered = !isDisposed;   // still on the stack: a page came over it
             if (isDisposed)
             {
                 dropMediaBatch();   // ★ S9 #46 r1 m-2: the page is torn down (base.OnDisappearing disposed it) — its prepared photos go
@@ -724,7 +724,7 @@ namespace SPIXI
                     string path = Path.Combine(TransferManager.downloadsPath, filename);
                     if (File.Exists(path))
                     {
-                        SFileOperations.open(path);
+                        FileMatch.opened(fm, path); SFileOperations.open(path);
                     }
                 }
             }

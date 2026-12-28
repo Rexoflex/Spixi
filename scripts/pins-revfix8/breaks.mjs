@@ -23,7 +23,7 @@ const BREAKS = [
   b('serbian-says-du', 'a-texts', D('sr-sp'), '"Dodirnite da učitate"', '"Dodirni da učitaš "', 'u4'),
   b('decline-is-ignore', 'a-texts', N('fr-fr'), 'chat-ignore = Refuser', 'chat-ignore = ignorer', 'u5'),
   b('tip-says-ignore', 'a-texts', D('pt-br'), 'aceitar ou recusar.', 'aceitar ou só ignorar.', 'u5'),
-  b('unpin-is-unlock', 'a-texts', D('it-it'), '"Rimuovi dai fissati"', '"Sblocca"', 'u1', 'u5'),
+  b('unpin-is-unlock', 'a-texts', D('it-it'), '"Rimuovi dalle fissate"', '"Sblocca"', 'u1', 'u5'),
   b('latin-letter', 'a-texts', N('ru-ru'), 'chat-call-missed = Пропущенный', 'chat-call-missed = Пропущеyный', 'u1', 'u5'),
   b('claim-in-english', 'a-texts', 'src/strings/en-us.json', 'Runs inside Spixi. It can', 'Runs inside Spixi, with no servers. It can', 'u6'),
   /* C# */
@@ -48,7 +48,7 @@ const BREAKS = [
   b('menu-on-an-accepted-request', 'b-pages', J('chats-shell'), "el.setAttribute('aria-busy', 'true');\n", "el.setAttribute('aria-busy', 'true'); attachChatRowMenu(el, { chat: c, host: opts.host, strings, capabilities: caps });\n", 'p4'),
   b('restore-says-nothing', 'b-pages', J('launch-shell'), 'fields.append(card, pwF.field, err, note, listNote);', 'fields.append(card, pwF.field, err, note);', 'p5'),
   b('good-password-is-refused', 'b-pages', J('launch-shell'), "    err2.setMessage('');\n    inFlight = true;", "    if (p.includes(name + ':')) return;\n    err2.setMessage('');\n    inFlight = true;", 'p5'),
-  b('receive-asks-for-an-address', 'b-pages', J('wallet-receive'), "strings.noContactMatchRequest || 'No contact matches “{q}”.'", "strings.noContactMatch || 'No contact matches “{q}”. You can paste their address instead.'", 'p6'),
+  b('receive-asks-for-an-address', 'b-pages', J('wallet-receive'), "strings.noContactMatchRequest || 'No one in this list matches “{q}”.'", "strings.noContactMatch || 'No contact matches “{q}”. You can paste their address instead.'", 'p6'),
   b('two-messages-read-as-one', 'b-pages', CHAT, "(s.copyMessagesFailed || 'Couldn’t copy the messages.')", "(s.copyMessageFailed || 'Couldn’t copy this message.')", 'p6'),
 ];
 const only = process.argv.slice(2);

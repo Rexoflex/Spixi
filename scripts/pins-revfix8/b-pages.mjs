@@ -70,6 +70,6 @@ export default async function (h) {
       for (const i of ids.slice(1)) K.rowOf(c.d, i).click(); await sleep(60); const cp = [...c.d.querySelectorAll('button')].find((b) => !b.closest('[hidden], .c-msgmenu') && (b.getAttribute('aria-label') === 'Copy' || text(b) === 'Copy')); if (!cp) return 'no Copy'; cp.click(); await sleep(400);
       const verb = c.sent.filter((v) => v.startsWith('ixian:copytext:')).pop() || ''; c.push('nativeCopyResult', verb.split(':')[2] || '', '0'); await sleep(200); const t = text([...c.d.querySelectorAll('.c-toast')].pop()); c.W.close(); return t; };
     const one = await said(['cc01']), two = await said(['cc01', 'cc02']);
-    row('p6', 'small ones', { app: text(a.querySelector('.c-app-details__trust')) === 'Runs inside Spixi. It can send data to other people and services. It cannot pay without your OK.', hub: /Sounds and ringtone/.test(hub.textContent) && !/previews|badges/.test(hub.textContent), none: none === 'No contact matches “zzz”.' || none, one: one === 'Couldn’t copy this message.' || one, two: two === 'Couldn’t copy the messages.' || two }); W.close();
+    row('p6', 'small ones', { app: text(a.querySelector('.c-app-details__trust')) === 'Runs inside Spixi. It can send data to other people and services. It cannot pay without your OK.', hub: /Sounds and ringtone/.test(hub.textContent) && !/previews|badges/.test(hub.textContent), none: none === 'No one in this list matches “zzz”.' || none, one: one === 'Couldn’t copy this message.' || one, two: two === 'Couldn’t copy the messages.' || two }); W.close();
   }
 }

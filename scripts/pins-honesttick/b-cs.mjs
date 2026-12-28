@@ -90,19 +90,19 @@ const BASE = {
 /* revfix13 re-base (P179): each file has one new line, wallet-send-noanswer-text (pins-revfix13/a-cs r4 holds its words); no other line changed. */
 /* revfix8 re-base: seven texts changed and one to three new lines per file (pins-revfix8/a-texts holds them; old-texts.json there has the old ones). */
 const LANG_BASE = {
-  'cn-cn': '5841ac549ca4753b3e09218d811ec4bf81a261ea144b8a51da11e79ca9e4ca9e',
+  'cn-cn': '842e6e4384d4a2da6ffd5d49a264ac90179b75d8b1f696623774a2e260628bb0',
   'de-de': 'f88b182180a4fa97d548996e80b0094f62950527e7774dadd0c36a4da6949ae5',
   'en-us': 'e04d2c9cfcfebe4581eb95cf8faea2013b9c852f23d2bdcde90140294478bb99',
-  'es-co': '29c162265811765b115c55e6908f9b459a1c59f4b6ac3cb2adef0df0bf8ebc98',
+  'es-co': 'f2d81cb142879b9e56f34294c90102251df25b67e5bd2b2dc89a091366903b42',
   'fr-fr': '549e7bc7f1cac843998e7227a9946e2ecaf92ffabf2779e515656b39c6eca411',
   'id-id': '2c0cfa73a51684e917ef3b127bb6f05f383913cc4c9db8448eedb19832538ccd',
   'it-it': 'a46bdcecf6fe90c97dc1373291e98697f308c69b326b56acdb8a8d64243b680e',
-  'ja-jp': '756a9b86534f157001c028f3ac8fb4a8ae705ea095a916ecda1e37c10a688a89',
+  'ja-jp': '781c67441bbcdb732683f03e712440b8aabb370999393ae1cb97e539ed8a0f5e',
   'lt-lt': 'ac6f617ff90039dc7f07db7f03543d2fe20b92bf7cc663d2dd28c8d676fe69b9',
-  'pt-br': '79b985cca3497f3bf27e8c3330460c06a70312885ecd222a7b85c9402325e305',
+  'pt-br': '83d5952e978e39fd09cd7ed2639d825a0afef8f432f4ad96875398199782c97f',
   'ru-ru': '08beb2861e74efd7e20564e5ab56f5759cf294aaf4dc3722304b097cf5eca241',
-  'sl-si': '9d56d82b05aff6c271c25c5b19aa6c2e2fa8e0f924c389b305364e2819a64f8e',
-  'sq-al': '3b3e052535770fbd0c134f8ef9a7a1c9fcccb008077593bcc49b9676da318c21',
+  'sl-si': '168230c96cc3d0563d89ce6287593e85873b77cb98e74582988f36293c9b0069',
+  'sq-al': 'cb358859f158f2e6e9c20b064784cd0bba529126617c6349f84958e717ca2c2e',
   'sr-sp': '568a9ca6ba600914db8f8573cf33f4cf3618e267d92d2fadd9d8585f89b30f1e',
 };
 const WORDS = {

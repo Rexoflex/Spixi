@@ -683,7 +683,7 @@ onboarding-finish = Zaključi
 ; Empty State
 empty-state-title = Dobrodošli v Spixi
 empty-state-detail-1 = Varna in zasebna aplikacija za klepet z integrirano denarnico.
-empty-state-detail-2 = Klepeti z vašimi stiki so šifrirani od konca do konca. Zgodovina klepetov je shranjena v tej napravi.
+empty-state-detail-2 = Klepeti z vašimi stiki so šifrirani od konca do konca. Zgodovina klepetov je shranjena na tej napravi.
 
 ; Ixinames
 ixinames-request-title = IXI Names želi vzpostaviti povezavo

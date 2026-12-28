@@ -190,9 +190,7 @@ export function liftedRowAddress() {
  *
  * Pin/Mute are CAPABILITY-GATED (parkable until BE persists them, #67/§8): shown
  * only when capabilities.pin / capabilities.mute are truthy. Chat info is always
- * present. Delete is capability-gated. A HANDSHAKING row (#109, still establishing)
- * gets a single "Cancel handshake" action instead — the row's only recovery path
- * (it has no swipe / open), so a stalled handshake is never an un-removable trap.
+ * present. Delete is capability-gated. A HANDSHAKING row (#109) has no menu: it settles by itself.
  *
  * openChatRowMenu({ chat, row, host, onAction, strings, capabilities }) → sheet
  *   row (★ Batch E (a), #557): the pressed row element — on mobile the menu

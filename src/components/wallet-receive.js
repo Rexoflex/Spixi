@@ -444,7 +444,7 @@ export function createWalletReceive({
       const none = document.createElement('p');
       none.className = 'c-wallet-receive__none';
       none.setAttribute('role', 'note');
-      none.textContent = (strings.noContactMatchRequest || 'No contact matches “{q}”.').split('{q}').join(q);
+      none.textContent = (strings.noContactMatchRequest || 'No one in this list matches “{q}”.').split('{q}').join(q);
       rows.append(none);
     }
     syncCta();                                             // freshly built rows inherit the current rule/count line

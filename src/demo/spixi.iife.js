@@ -15777,9 +15777,7 @@ function liftedRowAddress() {
  *
  * Pin/Mute are CAPABILITY-GATED (parkable until BE persists them, #67/§8): shown
  * only when capabilities.pin / capabilities.mute are truthy. Chat info is always
- * present. Delete is capability-gated. A HANDSHAKING row (#109, still establishing)
- * gets a single "Cancel handshake" action instead — the row's only recovery path
- * (it has no swipe / open), so a stalled handshake is never an un-removable trap.
+ * present. Delete is capability-gated. A HANDSHAKING row (#109) has no menu: it settles by itself.
  *
  * openChatRowMenu({ chat, row, host, onAction, strings, capabilities }) → sheet
  *   row (★ Batch E (a), #557): the pressed row element — on mobile the menu
@@ -25107,7 +25105,7 @@ function createWalletReceive({
       const none = document.createElement('p');
       none.className = 'c-wallet-receive__none';
       none.setAttribute('role', 'note');
-      none.textContent = (strings.noContactMatchRequest || 'No contact matches “{q}”.').split('{q}').join(q);
+      none.textContent = (strings.noContactMatchRequest || 'No one in this list matches “{q}”.').split('{q}').join(q);
       rows.append(none);
     }
     syncCta();                                             // freshly built rows inherit the current rule/count line
@@ -37827,9 +37825,9 @@ function momentCopy(id, ctx = {}, strings = getStrings()) {
     };
     case 'autodl': return {
       title: strings.momentAutoDlTitle || 'Download photos automatically?',
-      body: strings.momentAutoDlBody || 'Photos from your contacts download when they arrive, up to 10 MB each. You can change this in Account › Privacy.',
+      body: strings.momentAutoDlBody || 'Then photos from your contacts download when they arrive, up to 10 MB each. You turn it on in Account › Privacy.',
       /* ★ #46 security r1 (MAJOR-1, Damir 22:2x "Open Settings"): the chat WebView is UNTRUSTED, so the offer never writes the
-         setting from here — the fill button opens Settings › Privacy (ixian:openPrivacy) where the user picks Wi-Fi only / Always */
+         setting from here — the fill button opens Account › Privacy (ixian:openPrivacy) where the user picks Wi-Fi only / Always */
       buttons: [['fill', strings.momentOpenSettings || 'Open Settings', 'settings'], ['text', strings.backupNudgeSkip || 'Not now', 'dismiss']],
     };
     case 'offline': return {

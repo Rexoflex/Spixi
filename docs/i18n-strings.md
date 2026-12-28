@@ -942,7 +942,7 @@ Summary: **1145** keys · **165** map to a legacy id · **980** new · legacy di
 | `momentAppBody` | It runs inside Spixi. Only open apps from people you trust. | text | medium |  | — |
 | `momentAppInvited` | {name} invited you to this app. | text | medium | {name} | — |
 | `momentAppTitle` | Before you open {app} | title | medium | {app} | — |
-| `momentAutoDlBody` | Photos from your contacts download when they arrive, up to 10 MB each. You can change this in Account › Privacy. | title | long |  | — |
+| `momentAutoDlBody` | Then photos from your contacts download when they arrive, up to 10 MB each. You turn it on in Account › Privacy. | title | long |  | — |
 | `momentAutoDlTitle` | Download photos automatically? | title | medium |  | — |
 | `momentFirstIxiBody` | Your wallet is only on this device. A backup is one file, locked with your password, that brings it back on a new phone. | title | long |  | — |
 | `momentFirstIxiTitle` | You received your first IXI | title | medium |  | — |
@@ -1430,7 +1430,7 @@ Summary: **1145** keys · **165** map to a legacy id · **980** new · legacy di
 | `fiatApprox` | ≈ {f} | text | short | {f} | — |
 | `moneyFrom` | From | text/aria | short |  | — |
 | `moreContacts` | {n} more. Keep typing to narrow it down | text | medium | {n} | — |
-| `noContactMatchRequest` | No contact matches “{q}”. | text | medium | {q} | — |
+| `noContactMatchRequest` | No one in this list matches “{q}”. | text | medium | {q} | — |
 | `noOwnAddress` | Your address isn’t available yet. | text | medium |  | — |
 | `peerAddressBody` | This is their address on the Ixian network. Scan the code or copy the address to send IXI. | text | long |  | — |
 | `peerAddressTitle` | Ixian address | text/title | short |  | — |

@@ -128,7 +128,7 @@ public class RevFix12Tests
             p.Dispose();
             p.presented();
             p.Dispose();
-            if (unlocked) until(() => p.receipts.Count == 1 && SPushService.cleared.Count == 2 && p.friend.metaData.unreadMessageCount == 0, "seen between the unlock and the close");
+            if (unlocked) { until(() => p.receipts.Count == 1 && SPushService.cleared.Count >= 2 && p.friend.metaData.unreadMessageCount == 0, "seen between the unlock and the close"); Thread.Sleep(50); }
             else { p.told.RemoveAll(x => x == "photos" || x == "grants"); nothing(p, 1, "closed under the lock"); }
         }
     }

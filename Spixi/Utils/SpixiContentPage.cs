@@ -2813,7 +2813,7 @@ namespace SPIXI
             // tear their WebViews down defensively.
             foreach (PreloadOp op in stale)
             {
-                try { op.target.Dispose(); } catch { }
+                try { op.target.leftCovered = true; op.target.Dispose(); } catch { }
             }
             // #315: a parked overlay is parented to the OLD host's grid — same orphan
             // class as the stale list above; tear it down with them.

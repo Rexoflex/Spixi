@@ -23,7 +23,7 @@ public static class PageFiles
     {
         string fresh = there + ".new";
         File.Delete(fresh);
-        File.Copy(ours, fresh);
+        File.Copy(ours, fresh); File.SetAttributes(fresh, FileAttributes.Normal);   // a copy takes "read-only" along
         FileInfo old = new FileInfo(there);
         if (old.LinkTarget != null) old.Delete();
         else if (old.Exists) old.Attributes = FileAttributes.Normal;

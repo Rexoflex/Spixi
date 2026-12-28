@@ -16,7 +16,7 @@ const BREAKS = [
   b('title-in-english', 'a-texts', D('sr-sp'), '"publicRoomTitle": "Javna soba"', '"publicRoomTitle": "Public room"', 'u2'),
   b('count-is-lost', 'a-texts', N('ja-jp'), '退出します（{0}）。', '退出します。', 'u2'),
   b('native-text-is-missing', 'a-texts', N('ru-ru'), 'group-limit-title = Слишком много участников\n', '', 'u2'),
-  b('way-that-is-not-there', 'a-texts', D('sl-si'), 'spremenite v Račun › Zasebnost', 'spremenite v Profil › Zasebnost', 'u3'),
+  b('way-that-is-not-there', 'a-texts', D('sl-si'), 'vklopite v Račun › Zasebnost', 'vklopite v Profil › Zasebnost', 'u3'),
   b('title-takes-the-button', 'a-texts', 'scripts/build-locales.mjs', "  'clearDownloadsTitle', 'deleteHistoryTitle', 'leaveGroupTitle',\n", '', 'u1', 'u4'),
   b('one-message-is-many', 'a-texts', 'scripts/build-locales.mjs', "  'status-sent',\n", '', 'u1', 'u4'),
   b('english-in-lithuanian', 'a-texts', D('lt-lt'), /"keepInvite": "[^"]*"/, '"keepInvite": "Keep it"', 'u1', 'u4'),

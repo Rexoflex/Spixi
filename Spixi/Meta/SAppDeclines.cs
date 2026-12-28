@@ -7,7 +7,10 @@ namespace SPIXI.Meta
     /// session). Read by SingleChatPage's addAppRequest push (app_state "Declined").
     /// Keyed by the ROW (message id), not the session: Spixi's session id is the hash of the app id
     /// (MiniAppPage.sessionIdFor), so a later invite to the same app is a new row and starts undeclined. Wiped with the
-    /// account (<see cref="clearAll"/>), and per contact on remove / delete-history / re-add (<see cref="clear"/>).
+    /// account (<see cref="clearAll"/>). Per peer, <see cref="clear"/> is called by each place that forgets a peer, one
+    /// line before SPeerLocalStores.forget (or SentSweepOnForget.forget): a contact removed, a history deleted, a room
+    /// left, a request declined or undone, a contact added again.
+    /// The one set of SPeerRows that is kept in the app preferences (localOnly: false).
     /// </summary>
     public static class SAppDeclines
     {
@@ -23,6 +26,7 @@ namespace SPIXI.Meta
 
         public static void clearAll() => rows.clearAll();
 
+        /** Tests only. */
         public static void resetCacheForTest() => rows.resetCacheForTest();
     }
 }

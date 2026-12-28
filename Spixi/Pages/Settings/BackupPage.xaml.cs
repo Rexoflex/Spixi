@@ -34,7 +34,6 @@ namespace SPIXI
 
         private void onLoad()
         {
-            // The page opens with the date of the last backup.
             pushBackupStatus(this);
         }
 
@@ -110,16 +109,19 @@ namespace SPIXI
         /* The last account backup ended with an exception, not with the refused password: another text, the same alert. */
         private static bool backupThrew = false;
         private const string BackupFailedText = "Something went wrong, so no backup was made. Check the free space on this device, then try again.";
-        private const int AlertWaitMs = 15 * 60 * 1000;
+        private const int AlertWaitMs = 15 * 60 * 1000;   // how long alertBackupFailed waits for a moment in which it can show its alert
         private const string NotSavedText = "The backup was not saved. A backup file from this try can be empty or incomplete, so do not use it. Check the free space, then back up again.";
 
         /* The two backups use no page state: C# names every path, and the page sends only the bare verb. They are static
          * so that SettingsPage can run them for the backup screen inside its Account pane. */
 
         /* The date of the last backup is kept by C#; the pages keep nothing. It is the moment a backup was seen whole on
-         * its place, or the user's own yes (BackupSaveRules.after); a cancel, a failure or a throw records nothing. It
-         * carries the address of the account that was open at the tap, so no other account shows it. The pages get it as
-         * one push, `setLastBackup(<unix seconds>)`; the home reminder reads the preference itself
+         * its place, or the user's own yes (BackupSaveRules.after). A cancel, a failure or a throw records nothing; a
+         * failed save that took the older file with it also REMOVES the date (BackupSaveRules.Lost → forgetDate).
+         * The date carries the address of the account that was open when the save began (Android, when the app was
+         * ended behind the picker: the account that is open when the picker answers), and only that account shows it.
+         * A date with no address, of an older version, goes to the account that reads it first. The pages get it as one
+         * push, `setLastBackup(<unix seconds>)`; the home reminder reads the preference itself
          * (HomePage.displayBackupReminder). */
         private const string LAST_BACKUP_PREF = "lastBackupTimestamp";
 
@@ -170,15 +172,17 @@ namespace SPIXI
             }
         }
 
-        /* A cancelled share is not a backup. Where a platform reports the outcome, the outcome decides; where it does
-         * not, a native alert asks:
-         *   · Windows: FileSaver's own result · Android, Save: the picker's answer and the app's own copy: saved = the
-         *     date (no question), cancelled = nothing, failed = an alert and no date;
+        /* A cancelled share is not a backup. Where a platform reports the outcome, the outcome decides: saved = the date
+         * (no question), cancelled = nothing, failed = an alert and no new date (and no date at all when the failed save
+         * took the older file with it). Where it does not, a native alert asks:
+         *   · Windows: FileSaver's own result;
+         *   · Android, Save: the picker's answer and the app's own copy;
          *   · Android, Share: the chooser that follows reports nothing: ask;
          *   · iOS: share() returns while the sheet is still open: wait for it to close, then ask;
-         *   · Mac: the save panel's cancel = nothing, a failure = the alert, anything else: ask.
-         * "Yes" records the date; "No" (or a failed alert) does not. The texts are C#'s own (Resources/Raw/lang, with ??
-         * fallbacks); the root page shows the question, on the main thread.
+         *   · Mac: the save panel's cancel = nothing, a failure = the alert, anything else: wait as on iOS, then ask.
+         * "Yes" records the date; "No" (or a failed alert) does not. The texts of the question are C#'s own
+         * (Resources/Raw/lang, with ?? fallbacks), none comes from the WebView; the root page shows the question, on the
+         * main thread.
          * One pending question at a time: a new backup cancels the wait or question before it, and so does BackupPage
          * when it leaves the screen (cancelPendingAsk). A cancelled question asks nothing and records nothing. */
         private static readonly object askGate = new object();
@@ -275,8 +279,8 @@ namespace SPIXI
 #if IOS || MACCATALYST
         /* On iOS and Mac `SFileOperations.share` returns as soon as it PRESENTS the activity sheet, so the question would
          * open on top of the sheet before the user acted. Wait until no UIActivityViewController is presented: asked on
-         * the main thread every 300 ms, for at most 15 minutes (then the question is asked anyway). A share that waits
-         * for its own end would make this wait needless. */
+         * the main thread every 300 ms, 3000 times (15 minutes; then the question is asked anyway). The wait would not
+         * be needed if SFileOperations.share returned only when the sheet is closed. */
         private static async Task waitForAppleShareSheet(CancellationToken ct)
         {
             await Task.Delay(500, ct);   // the sheet's present animation was not awaited by share()
@@ -357,9 +361,11 @@ namespace SPIXI
             }
         }
 
-        /** The shell says "Backed up" at the tap, and the save has no page and no result there: the root page says the truth, when there is one, the
-         *  app is not locked (the answer of the picker can have started it again) and no native confirm stands. It waits for that moment for at
-         *  most AlertWaitMs; then the alert is dropped (the page keeps the date of before). */
+        /** A save that failed is told by a native alert on the root page: the page said "Backed up" at the tap and gets
+         *  no result. The alert waits for a moment in which there is a root page, the app is not locked (the answer of
+         *  the picker can have started the app again) and no native confirm is open: it looks every 500 ms. When the
+         *  waits add up to AlertWaitMs it is dropped, with one log line; the page then shows what is stored (the date of
+         *  before, or no date after a save that took the older file with it). */
         private static void alertBackupFailed(string key, string english)
         {
             MainThread.BeginInvokeOnMainThread(async () =>

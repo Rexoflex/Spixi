@@ -3,9 +3,11 @@ namespace SPIXI.Meta
     /// <summary>
     /// The mini-app invite rows that THIS DEVICE JOINED, kept so that the card reads "Joined" (one "Open again" button on
     /// `ixian:joinApp`) after the app page closed and after a restart. One writer: SingleChatPage.onJoinApp marks the
-    /// NEWEST incoming invite row of that app (S9FixRules.marksJoin). Read by the addAppRequest push (S9FixRules.appState:
-    /// Declined > Minimized > Joined > invite). Wiped with the account (<see cref="clearAll"/>) and per contact on
-    /// remove / delete-history / re-add (<see cref="clear"/>, the SAppDeclines sites).
+    /// NEWEST incoming invite row of that app (S9FixRules.marksJoin says which row). Read by the addAppRequest push
+    /// (S9FixRules.appState gives the word of the card: Declined > Minimized > Joined > invite). Wiped with the account
+    /// (<see cref="clearAll"/>). Per peer, <see cref="clear"/> has one caller, SPeerLocalStores.forget, which each place
+    /// that forgets a peer calls (the list: SAppDeclines).
+    /// Kept in the local-only file (localOnly: true; the reason: SPeerRows).
     /// </summary>
     public static class SAppJoins
     {
@@ -21,6 +23,7 @@ namespace SPIXI.Meta
 
         public static void clearAll() => rows.clearAll();
 
+        /** Tests only. */
         public static void resetCacheForTest() => rows.resetCacheForTest();
     }
 }

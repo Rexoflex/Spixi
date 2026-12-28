@@ -10,11 +10,14 @@ namespace SPIXI.Meta
     /// A set of chat rows that this device remembers: SAppDeclines, SAppJoins and SVoicePlayed are one set each.
     ///
     /// Storage: ONE string, entries `<peer address>|<message id hex>` joined by ',' (base58 and hex carry neither sign),
-    /// oldest first, at most `cap` entries (the oldest goes first). With `localOnly` the string lives in the SLocalOnlyStore
-    /// file, which no system backup takes, and each write is deferred to one background write; the first read moves a value
-    /// that an older version left in the preferences. Without it the string is an app preference.
-    /// Never a `spixi.*` WebView key; nothing here crosses the bridge. Log lines carry exception TYPES only. Only `entry`
-    /// can throw (a null id).
+    /// in the order of the adds; past `cap` entries the oldest are dropped.
+    /// `localOnly` says where the string is kept. The entries name PEER ADDRESSES, so a set belongs in the SLocalOnlyStore
+    /// file, which no system backup takes: true. Each write there is deferred to one background write, so that no file is
+    /// written on the UI thread; the first read moves a value that an older version left in the preferences. With false
+    /// the string is an app preference, which a system backup does take: SAppDeclines is the one set that is kept so, and
+    /// a new set takes true.
+    /// Never a `spixi.*` WebView key; nothing here crosses the bridge. Log lines carry exception TYPES only. The instance
+    /// members never throw; of the pure statics, `entry` throws for a null id and `serialize` / `clearInto` for a null list.
     /// </summary>
     public sealed class SPeerRows
     {
@@ -142,7 +145,7 @@ namespace SPIXI.Meta
             }
         }
 
-        /** The contact is removed / its history deleted / it is re-added: forget its rows. A no-op is a lookup, no write. */
+        /** Forget the rows of one peer (who calls it: the summary of each set). A no-op is a lookup, no write. */
         public void clear(string? peer)
         {
             if (string.IsNullOrEmpty(peer))

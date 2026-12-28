@@ -2845,6 +2845,7 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
    ring; the root itself must not ring either — it is a dialog container (tabindex -1, never a Tab
    stop), and APG gives a focused dialog container no indicator. (0,2,0) beats base.css :focus-visible. */
 [data-overlay-root]:focus { outline: none; }
+[data-cover]:focus { outline: none; }
 
 </style><!-- overlay stack (scrim) for the incoming-call overlay -->
 <style data-src="../styles/components/avatar.css">

@@ -1142,6 +1142,7 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
    ring; the root itself must not ring either — it is a dialog container (tabindex -1, never a Tab
    stop), and APG gives a focused dialog container no indicator. (0,2,0) beats base.css :focus-visible. */
 [data-overlay-root]:focus { outline: none; }
+[data-cover]:focus { outline: none; }
 
 </style><!-- c-sheet: Terms/Privacy doc sheet + the settings pickers -->
 <style data-src="../styles/components/toast.css">
@@ -3458,6 +3459,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   font-family: var(--font-secondary);
   font-size: var(--font-size-body-sm);
 }
+.c-launch__terms-body:focus-visible { outline-offset: calc(-1 * var(--outline-width-2)); }   /* the sheet cuts a ring outside the box */
 .c-launch__terms-body p { margin: 0 0 var(--spacing-12); }
 .c-launch__terms-h {
   margin: var(--spacing-16) 0 var(--spacing-8);
@@ -3491,6 +3493,7 @@ html:root .c-account .c-settings__row[aria-current][data-pressfade]::before {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
+@media (hover: hover) and (pointer: fine) { .c-launch__link:hover { text-decoration-thickness: 2px; } }   /* a link inside a sentence: its line, no ground */
 .c-launch__link:focus-visible {
   outline: var(--outline-width-2) solid var(--outline-action-default);
   outline-offset: 1px;

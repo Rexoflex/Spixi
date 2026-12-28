@@ -12102,7 +12102,7 @@ console.log('#356→#370 — D-19/D-19b honest sender on address-less bot-room r
     '★ D-19 r2 (#356, loop r1 MAJOR-5): the address seeding at the top of insertMessage guards the Address? dereference — an EMPTY friend nickname (one empty nick push persists "") plus Core 0.9.8k\'s null sender address NRE\'d on every row; history load swallowed it per-row and the chat rendered permanently empty');
   {
     const copyLadder = (t) => {
-      const a = t.indexOf('if (senderHasNick(rec)) return rec.senderNick;');
+      const a = t.indexOf('if (senderHasNick(rec)) return rec.senderNick;', t.indexOf('senderOf: (r)'));   // the copy of the select mode, not rowSender
       if (a < 0) return false;
       const seg = t.slice(a, a + 500);
       const b = seg.indexOf("if (mode.blind) return s.hiddenMember || 'Hidden member';");
@@ -13320,7 +13320,7 @@ console.log('N51–N59 + N36b — chat back grammar · reading set · toast · p
     ok((txt.match(/noteArrival\(existing, rec\);/g) || []).length === 5,
       '★ N53 (' + label + '): ALL FIVE upserts (text/file/app/payment/call) count an arrival — a partial wiring would badge texts but not the payment that scrolled past you');
   }
-  ok(/function noteArrival\(existing, rec\) \{\s*if \(existing \|\| bursting\) return;\s*if \(Date\.now\(\) < stlFlushQuietUntil\) return;\s*if \(rec && rec\.direction === 'sent'\) return;\s*if \(rec && rec\.kind === 'call' && !rec\.direction\) return;\s*if \(nearBottom\(\) && !heldReplyRow\(\)\) return;\s*setStlUnread\(stlUnread \+ 1\);\s*\}/.test(chatNc),
+  ok(/function noteArrival\(existing, rec\) \{\s*if \(existing \|\| bursting\) return;\s*if \(performance\.now\(\) >= enterQuietUntil\) sayArrival\(rec\);\s*if \(Date\.now\(\) < stlFlushQuietUntil\) return;\s*if \(rec && rec\.direction === 'sent'\) return;\s*if \(rec && rec\.kind === 'call' && !rec\.direction\) return;\s*if \(nearBottom\(\) && !heldReplyRow\(\)\) return;\s*setStlUnread\(stlUnread \+ 1\);\s*\}/.test(chatNc),
     '★ N53: noteArrival counts only a LIVE incoming CREATE while scrolled up — updates, the history burst, the post-clearMessages quiet window, own sends, directionless old-exe call rows and at-bottom arrivals never inflate the badge');
   {
     const cm = chatNc.slice(chatNc.indexOf('clearMessages('), chatNc.indexOf('clearMessages(') + 2600);
@@ -42742,6 +42742,7 @@ await (await import(new URL('./pins-revfix1/a-danger.mjs', import.meta.url))).de
 await (await import(new URL('./pins-texts1/a-texts.mjs', import.meta.url))).default({ ok, root, readFileSync, join });   // texts1: no danger text of it, id, lt, cn, ja is English; five native error texts in 13 languages; the own word for ban in seven; parameters of the 385 changed texts
 for (const m of ['a-chat', 'b-send', 'c-format', 'd-pages']) await (await import(new URL('./pins-revfix4/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // revfix4: the "connected" notice only in the app's own row; an update for a row that is not there; one payment, one card; a refused text comes back; the limit of the format pass; the payment sheet's address; the name renamed back; the notification of a payment message
 for (const m of ['a-files', 'b-cards', 'c-look', 'd-more']) await (await import(new URL('./pins-bub1/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // bub1: what waits for a tap (file, voice, photo, GIF: no request before the tap); the cards of a payment, a call, an app; the quote and the one round button; the three dots beside a message on the computer
+for (const m of ['b-keys']) await (await import(new URL('./pins-pages1/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // pages1: the focus under a panel, the message log for a screen reader, the dark inks, a hover on every small button, long names, Copy on code, fourteen signs that said what is not so (limits in the heads)
 
 /* #334 — baseline-honest summary. A run whose failures are exactly the KNOWN set prints
  * BASELINE OK + exit 0. Any OTHER failure — or a known one ABSENT (a silent fix: update this

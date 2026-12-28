@@ -225,7 +225,6 @@
      topbar directory). Mirrors chat.html .chat-info-takeover: z-30 sits above the
      bars but below any sheet/modal it spawns; the c-contacts panel is height:100%
      → fills this. Closed via its own back button, never an ixian: nav verb. */
-  .contacts-takeover:focus { outline: none; }   /* #46 r3: the held cover takes focus — no ring on a pane */
   .contacts-takeover {
     position: fixed; inset: 0; z-index: var(--z-30, 30);
     background: var(--surface-screen);
@@ -488,7 +487,7 @@
     startTimestampTicker, refreshTimestamps,
     createNativeBridge, installExecuteUiCommand,
     attachEdgeBack,   // ★ L3 (#706): the iOS back signal + the one-level chain
-    slideSubscreenIn, slideSubscreenOut, settleSubscreenSlide,   // ★ Session H: the in-shell subscreen slide (wallet Receive/Send; contacts slides inside mountContacts)
+    coverPage, slideSubscreenIn, slideSubscreenOut, settleSubscreenSlide,   // ★ Session H: the in-shell subscreen slide (wallet Receive/Send; contacts slides inside mountContacts)
     dismissTopOverlay,                   // AND-29 v2 (#336): hardware back closes a sheet/menu first
     mountContacts,                       // Track D: contacts picker/directory takeover
     // wallet (tab2)
@@ -3137,7 +3136,8 @@
     }));
     over.append(body);
     document.body.append(over);
-    slideSubscreenIn(document.body, over, null, { positioned: false, append: false });   // ★ Session H: slides in over the wallet (stylesheet decides desktop / reduced motion)
+    coverPage(over);   // the page under it: no focus, no key
+    slideSubscreenIn(document.body, over, null, { positioned: false, append: false });
   }
 
   /* ★ #589 — the wallet zero-state's "Show my address": the ONE address surface
@@ -3275,7 +3275,8 @@
     body.append(walletSendView);
     over.append(body);
     document.body.append(over);
-    slideSubscreenIn(document.body, over, null, { positioned: false, append: false });   // ★ Session H: slides in over the wallet (stylesheet decides desktop / reduced motion)
+    coverPage(over);   // the page under it: no focus, no key
+    slideSubscreenIn(document.body, over, null, { positioned: false, append: false });
   }
 
   const hero = createWalletHero({
@@ -3660,6 +3661,7 @@
     body.append(appsAddEl);
     over.append(body);
     document.body.append(over);
+    coverPage(over);
     appsGetBtn = appsAddEl.querySelector('.c-apps-add__field .c-button');
     slideSubscreenIn(document.body, over, null, { positioned: false, append: false });
   }

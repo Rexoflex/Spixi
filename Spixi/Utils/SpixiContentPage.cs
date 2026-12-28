@@ -3718,7 +3718,7 @@ namespace SPIXI
         // Full-span ops (column < 0, incl. the margin-inset Account pane) are untouched.
         public static void relayoutPinnedOverlays(bool wide)
         {
-            List<PreloadOp> ops;
+            pinnedWide = wide; List<PreloadOp> ops;
             lock (preloadLock)
             {
                 ops = new List<PreloadOp>(overlayStack);

@@ -1,5 +1,6 @@
 using IXICore.Meta;
 using System;
+using System.Linq;
 
 namespace SPIXI;
 
@@ -9,6 +10,20 @@ public partial class SpixiContentPage
 {
     /** The page is really gone: Dispose passed its on-stack guard (an overlay, a pushed page, a staged one). It can come more than one time. */
     protected virtual void onTornDown() { }
+
+    private static volatile bool pinnedWide = true;   // relayoutPinnedOverlays: FALSE = a narrow window, each pinned page takes all of it
+
+    /** Another page of the app lies over this open one: a pushed page (a mini app, the scanner, a payment) or an overlay above it. Chat info in
+     *  its own column beside the conversation does not. Not known here: a modal page, and the ring of a call. Any thread. */
+    internal static bool isCovered(SpixiContentPage page)
+    {
+        Page? top = Utils.navigationStackSnapshot().LastOrDefault();
+        lock (preloadLock)
+        {
+            int at = overlayStack.FindLastIndex(o => o.target == page);
+            return SeenGate.covered(top != null && top != page && top != overlayHost, pinnedWide, overlayStack.Skip(at < 0 ? overlayStack.Count : at + 1).Select(o => (o.closing, o.column)));
+        }
+    }
 
 #if ANDROID
     /** The trim hook's drop (TrimRules.drops; the caller read the switch). Returns the bits really dropped: 1 = the spare,

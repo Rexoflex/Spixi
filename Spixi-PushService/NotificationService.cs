@@ -118,11 +118,11 @@ namespace OneSignalNotificationServiceExtension
         {
             // Called just before the extension will be terminated by the system.
             // Use this as an opportunity to deliver your "best attempt" at modified content, otherwise the original push payload will be used.
-            if (ContentHandler == null || ReceivedRequest == null) return;   // a null request cannot be forwarded (CS8604 under TreatWarningsAsErrors)   // a Suppress already delivered — nothing left to hand over
+            // No handler: a Suppress or a Neutral delivers it itself, or no push came yet. No request or no content: nothing to hand over (OneSignal takes no null), and iOS shows the push as it came.
+            if (ContentHandler == null || ReceivedRequest == null || BestAttemptContent == null) return;
 
             NotificationServiceExtension.ServiceExtensionTimeWillExpireRequest(ReceivedRequest, BestAttemptContent);
-
-            if (BestAttemptContent != null) ContentHandler?.Invoke(BestAttemptContent);
+            ContentHandler?.Invoke(BestAttemptContent);   // "?.": a Suppress or a Neutral on the other thread can take the handler away in between
         }
     }
 }

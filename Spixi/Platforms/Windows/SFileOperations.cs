@@ -30,9 +30,10 @@ namespace Spixi
             return Task.FromResult(outcome == S11MediaRules.SaveOk);
         }
 
-        /** The three answers for a backup. The caller tells a failure in the user's language, so no toast. The whole file is read first: the user can
+        /** The three answers, for a backup and for the Save of the photo viewer. The caller tells a failure in the user's language, so no toast. The whole file is read first: the user can
          *  pick the file in Spixi's own folder, and the saver empties its target before it reads. */
         public static Task<string> shareBackup(string filepath, string title) => saveAs(filepath, true);
+        public static Task<string> savePhoto(string filepath, string name) => saveAs(filepath, true);
 
         /* ★ S12 D (#1266 candidate): the platform "Save as" for C#'s own file → S11MediaRules.SaveOk | SaveCancel | SaveFail.
          *   · the source opens SHARE-TOLERANT (read; others may keep it open for read / write / delete) — File.OpenRead
@@ -44,15 +45,15 @@ namespace Spixi
          *   · the source open failing — IOException (FileNotFound / DirectoryNotFound / a share violation) or
          *     UnauthorizedAccessException (no read access; ★ S12 D2 #46 R1-MINOR-2: it escaped to the backup / log callers)
          *     → its TYPE logged, SaveFail. Nothing else is caught here (FileSaver reports its own failures in the result). */
-        public static async Task<string> saveAs(string filepath, bool backup = false)
+        public static async Task<string> saveAs(string filepath, bool callerTells = false)
         {
             try
             {
                 string fileName = Path.GetFileName(filepath);
                 using FileStream fileStream = new FileStream(filepath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
                 using MemoryStream whole = new MemoryStream();
-                if (backup) { fileStream.CopyTo(whole); whole.Position = 0; }
-                Stream source = backup ? whole : fileStream;
+                if (callerTells) { fileStream.CopyTo(whole); whole.Position = 0; }
+                Stream source = callerTells ? whole : fileStream;
                 FileSaverResult fileSaverResult = MainThread.IsMainThread
                     ? await FileSaver.Default.SaveAsync(fileName, source, CancellationToken.None)
                     : await MainThread.InvokeOnMainThreadAsync(async () => await FileSaver.Default.SaveAsync(fileName, source, CancellationToken.None));   // the BackupPage.xaml.cs:210 shape (Func<Task<T>> → T)
@@ -60,7 +61,7 @@ namespace Spixi
                 if (outcome == S11MediaRules.SaveFail)
                 {
                     Logging.warn("share failed: " + (fileSaverResult.Exception?.GetType().Name ?? "none"));
-                    if (!backup) try
+                    if (!callerTells) try
                     {
                         await Toast.Make("The file was not saved. Error: " + (fileSaverResult.Exception?.Message ?? "")).Show(CancellationToken.None);
                     }

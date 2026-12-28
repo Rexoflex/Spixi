@@ -8410,6 +8410,12 @@
     setFileThumb(id, uri) {
       const key = String(id == null ? '' : id);
       const u = typeof uri === 'string' ? uri : '';
+    /* savePhotoFailed() — C#'s word that the viewer's Save ended without a saved photo: no file any more, or a write that failed. Silent after a cancel. */
+    savePhotoFailed() {
+      const sl = window.SL || {};
+      showToast({ text: sl.photoNotSaved || 'The photo could not be saved.', host: overlayHost, strings: sl });
+    },
+
       if (!photoPreviews || !u || !fileThumbOk(u)) return;
       const rec = model.get(key);
       if (!rec && key && Date.now() < thumbHoldUntil) {      // ★ #1166 R3-N2: the re-flush gap — hold it for the row (claimHeldThumb)

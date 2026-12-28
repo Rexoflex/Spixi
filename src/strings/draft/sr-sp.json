@@ -1142,5 +1142,6 @@
   "threadOther": "Tema {n}",
   "threadsMore": "Starije teme",
   "threadElsewhere": "Dodato u glavni razgovor.",
-  "threadsDeleted": "Brišu se sve teme ovog razgovora."
+  "threadsDeleted": "Brišu se sve teme ovog razgovora.",
+  "photoNotSaved": "Fotografija nije mogla da se sačuva."
 }

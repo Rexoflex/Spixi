@@ -1096,5 +1096,6 @@
   "threadOther": "话题 {n}",
   "threadsMore": "更早的话题",
   "threadElsewhere": "已添加到主聊天。",
-  "threadsDeleted": "此聊天的所有话题都将被删除。"
+  "threadsDeleted": "此聊天的所有话题都将被删除。",
+  "photoNotSaved": "无法保存照片。"
 }

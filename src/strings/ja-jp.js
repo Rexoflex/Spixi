@@ -771,6 +771,7 @@ export const jajp = {
   photoCountMany: "{n} 枚の写真",
   photoCountOne: "1 枚の写真",
   photoDeletedLocal: "このデバイスから写真を削除しました",
+  photoNotSaved: "写真を保存できませんでした。",
   photoOfCount: "{i} / {n}",
   photoPreviewsHint: "送信またはダウンロードした写真は、チャット内に画像として表示されます。オフ：すべての写真がファイルカードのまま表示されます。",
   photoPreviewsTitle: "チャットで写真のプレビューを表示",

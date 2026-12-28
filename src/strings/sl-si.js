@@ -771,6 +771,7 @@ export const slsi = {
   photoCountMany: "Fotografije: {n}",
   photoCountOne: "1 fotografija",
   photoDeletedLocal: "Fotografija je izbrisana s te naprave",
+  photoNotSaved: "Fotografije ni bilo mogoče shraniti.",
   photoOfCount: "{i} / {n}",
   photoPreviewsHint: "Fotografije, ki ste jih poslali ali prenesli, so v klepetu prikazane kot slika. Izklopljeno: vsaka fotografija ostane kartica datoteke.",
   photoPreviewsTitle: "Prikaži predogled fotografij v klepetih",

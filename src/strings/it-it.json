@@ -770,6 +770,7 @@
   "photoCountMany": "{n} foto",
   "photoCountOne": "1 foto",
   "photoDeletedLocal": "Foto eliminata da questo dispositivo",
+  "photoNotSaved": "Impossibile salvare la foto.",
   "photoOfCount": "{i} / {n}",
   "photoPreviewsHint": "Le foto che hai inviato o scaricato appaiono come immagine nella chat. Disattivato: ogni foto resta una scheda file.",
   "photoPreviewsTitle": "Mostra anteprime delle foto nelle chat",

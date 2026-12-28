@@ -771,6 +771,7 @@ export const ptbr = {
   photoCountMany: "{n} fotos",
   photoCountOne: "1 foto",
   photoDeletedLocal: "Foto excluída deste dispositivo",
+  photoNotSaved: "Não foi possível salvar a foto.",
   photoOfCount: "{i} / {n}",
   photoPreviewsHint: "Fotos que você enviou ou baixou aparecem como imagem na conversa. Desligado: toda foto fica como cartão de arquivo.",
   photoPreviewsTitle: "Mostrar prévias de fotos nas conversas",

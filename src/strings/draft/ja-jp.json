@@ -1097,5 +1097,6 @@
   "threadOther": "スレッド {n}",
   "threadsMore": "以前のスレッド",
   "threadElsewhere": "メインチャットに追加しました。",
-  "threadsDeleted": "このチャットのすべてのスレッドが削除されます。"
+  "threadsDeleted": "このチャットのすべてのスレッドが削除されます。",
+  "photoNotSaved": "写真を保存できませんでした。"
 }

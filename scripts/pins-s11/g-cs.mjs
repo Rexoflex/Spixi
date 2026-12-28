@@ -146,20 +146,24 @@ export default async function (h) {
     && /friend\.getMessage\(selectedChannel, Crypto\.stringToHash\(hexId\)\)/.test(sv)
     && /fm\.type == FriendMessageType\.fileHeader && \(fm\.completed \|\| fm\.localSender\)\s*&& SharedItems\.parseFileHeader\(fm\.message, out string n, out _\) && SharedItems\.isImageName\(n\)/.test(sv)
     && /path = SharedItems\.localPathOf\(fm\);/.test(sv)
-    /* ★ S12 D re-base (#1267): Windows now calls SFileOperations.saveAs and OBSERVES the task (pins-s12/d-save.mjs pins it
-       whole); Android / iOS / Mac calls are unchanged */
-    && /#if ANDROID\s*SFileOperations\.saveFile\(path, name, S11MediaRules\.imageMimeOf\(name\)\);\s*#elif WINDOWS\s*saving = SFileOperations\.saveAs\(path\);\s*#elif IOS \|\| MACCATALYST\s*_ = SFileOperations\.share\(path, name\);\s*#endif/.test(sv)
+    /* re-based (small2): each platform gives its answer, observed by one function (pins-s12/d-save.mjs) */
+    && /try\s*\{\s*saving = SFileOperations\.savePhoto\(path, name\);/.test(sv)
     && (sv.match(/Logging\.\w+\(([^;]*)\);/g) || []).every((l) => /^Logging\.warn\("[^"]+" \+ e\.GetType\(\)\.Name\);$/.test(l));
   /* ★ S11 G3 (MINOR-8): Android — the MIME reaches the picker (main thread); the copy runs off the UI thread */
   const AF = stripCode(rd('Spixi/Platforms/Android/SFileOperations.cs'));
   const AM = stripCode(rd('Spixi/Platforms/Android/MainActivity.cs'));
-  r.androidSave = whole(bodyOf(AF, 'public static void saveFile(string filepath, string title, string mimeType = "application/octet-stream", int code = MainActivity.SaveFileId)')   /* re-based (revfix10, P170): a backup is named by its request code; a photo as before */, `{ App.noteOwnIntentRoundTrip();
+  r.androidSave = whole(bodyOf(AF, 'public static void saveFile(string filepath, string title, string mimeType = "application/octet-stream", int code = MainActivity.SaveFileId, TaskCompletionSource<string>? end = null)')   /* re-based (revfix10, P170): a backup is named by its request code; a photo as before */, `{ App.noteOwnIntentRoundTrip();
       var context = MainActivity.Instance; Intent saveIntent = new Intent(Intent.ActionCreateDocument); saveIntent.AddCategory(Intent.CategoryOpenable);
       saveIntent.SetType(string.IsNullOrEmpty(mimeType) ? "application/octet-stream" : mimeType); saveIntent.PutExtra(Intent.ExtraTitle, Path.GetFileName(filepath));
-      saveIntent.AddFlags(ActivityFlags.GrantWriteUriPermission); if (code == MainActivity.SaveFileId) context.SaveFilePath = filepath;
+      saveIntent.AddFlags(ActivityFlags.GrantWriteUriPermission); if (code == MainActivity.SaveFileId) MainActivity.SaveFile = (filepath, end);
       try { context.StartActivityForResult(saveIntent, code); } catch (Exception) { App.clearOwnIntentStamp(); throw; } }`)
-    && whole(bodyOf(AM, 'else if (requestCode == SaveFileId && resultCode == Result.Ok && intent != null)'), `{ Android.Net.Uri? uri = intent.Data;
-      if (uri != null) { string filePath = SaveFilePath; _ = Task.Run(() => SaveFileToUri(uri, filePath)); } }`)
+    && whole(bodyOf(AM, 'else if (requestCode == SaveFileId)'), `{ (string filePath, TaskCompletionSource<string>? end) = SaveFile; Android.Net.Uri? uri = resultCode == Result.Ok ? intent?.Data : null;
+      if (uri == null) { end?.TrySetResult(S11MediaRules.SaveCancel); }
+      else { _ = Task.Run(() => { bool saved = SaveFileToUri(uri, filePath); end?.TrySetResult(saved ? S11MediaRules.SaveOk : S11MediaRules.SaveFail); }); } }`)
+    && whole(bodyOf(AF, 'public static Task<string> savePhoto(string filepath, string name)'), `{ var end = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+      saveFile(filepath, name, SPIXI.S11MediaRules.imageMimeOf(name), end: end); return end.Task; }`)
+    && whole(bodyOf(AM, 'private bool SaveFileToUri(Android.Net.Uri uri, string filePath)'), `{ try { using (var inputStream = File.OpenRead(filePath)) using (var outputStream = ContentResolver.OpenOutputStream(uri)) { inputStream.CopyTo(outputStream); } return true; }
+      catch (Exception ex) { Logging.error($"Error saving file: {ex.Message}"); return false; } }`)
     && (AM.match(/SaveFileToUri\(/g) || []).length === 2;
   r.cap = /caps \+= ",media";\s*caps \+= ",savePhoto";/.test(cs);
   /* the harness runs the rules */

@@ -771,6 +771,7 @@ export const ruru = {
   photoCountMany: "Фото: {n}",
   photoCountOne: "1 фото",
   photoDeletedLocal: "Фото удалено с этого устройства",
+  photoNotSaved: "Не удалось сохранить фото.",
   photoOfCount: "{i} / {n}",
   photoPreviewsHint: "Фото, которые вы отправили или скачали, показываются в чате как изображение. Выкл.: каждое фото остаётся карточкой файла.",
   photoPreviewsTitle: "Показывать превью фото в чатах",

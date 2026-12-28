@@ -64,7 +64,8 @@ public class MainActivity : MauiAppCompatActivity
     public const int PickImageId = 1000;
     public const int SaveFileId = 1001;
     public const int PickImagesId = 1002;   // ★ S9 (#1244): the chat's multi-photo pick (SFilePicker.PickImagesAsync)
-    public string SaveFilePath { get; set; }
+    /** The file that the open "Save as" picker is for, and who hears the end. Static: the answer can reach an activity that the system made again. */
+    public static (string path, TaskCompletionSource<string>? end) SaveFile { get; set; }
 
     public TaskCompletionSource<SpixiImageData?> PickImageTaskCompletionSource { set; get; }
     /* ★ S9 #46 r1 m-9: STATIC — the result reaches whichever MainActivity instance the system delivers it to (a recreated
@@ -759,15 +760,23 @@ public class MainActivity : MauiAppCompatActivity
             PickImagesTaskCompletionSource?.TrySetResult(picked);
             PickImagesTaskCompletionSource = null;
         }
-        else if (requestCode == SaveFileId && resultCode == Result.Ok && intent != null)
+        else if (requestCode == SaveFileId)
         {
-            Android.Net.Uri? uri = intent.Data;
-            if (uri != null)
+            (string filePath, TaskCompletionSource<string>? end) = SaveFile;
+            Android.Net.Uri? uri = resultCode == Result.Ok ? intent?.Data : null;
+            if (uri == null)
+            {
+                end?.TrySetResult(S11MediaRules.SaveCancel);
+            }
+            else
             {
                 /* ★ S11 G3 (#1263 MINOR-8): the copy runs OFF the UI thread (a 20 MB photo or a backup must not stall the
                  * frame); the path is read here, on the main thread, before the task starts. */
-                string filePath = SaveFilePath;
-                _ = Task.Run(() => SaveFileToUri(uri, filePath));
+                _ = Task.Run(() =>
+                {
+                    bool saved = SaveFileToUri(uri, filePath);
+                    end?.TrySetResult(saved ? S11MediaRules.SaveOk : S11MediaRules.SaveFail);
+                });
             }
         }
         else if (BackupSaveRules.isSave(requestCode))
@@ -811,7 +820,7 @@ public class MainActivity : MauiAppCompatActivity
         finally { row?.Close(); }
     }
 
-    private void SaveFileToUri(Android.Net.Uri uri, string filePath)
+    private bool SaveFileToUri(Android.Net.Uri uri, string filePath)
     {
         try
         {
@@ -819,10 +828,12 @@ public class MainActivity : MauiAppCompatActivity
             using (var outputStream = ContentResolver.OpenOutputStream(uri))
             {
                 inputStream.CopyTo(outputStream);
+            return true;
             }
         }
         catch (Exception ex)
         {
+            return false;
             Logging.error($"Error saving file: {ex.Message}");
         }
     }

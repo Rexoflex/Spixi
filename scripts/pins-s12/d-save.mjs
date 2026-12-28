@@ -5,7 +5,7 @@
  * (S11MediaRules.savePhotoLine · saveOutcome) is EXECUTED by the C# harness (scripts/csh/S12SaveTests.cs).
  *   PROBE     · onSavePhoto names every exit ONCE — `[P1] savephoto r=parse|nomsg|notfile|nopath|lookup|start|fail`
  *               (noteSavePhoto: dev builds only, a known code only — never the id, the name or a path);
- *   OBSERVED  · Windows keeps the saveAs task and observes it (observeSavePhoto → r=ok|cancel|fail, an exception's TYPE);
+ *   OBSERVED  · each platform's task is observed (observeSavePhoto → r=ok|cancel|fail, an exception's TYPE); re-based (small2): a failure is told to the page (saveFailed);
  *   CANDIDATE · Windows SFileOperations.saveAs: a share-tolerant open (FileShare.ReadWrite | Delete), FileSaver on the
  *               UI thread (marshalled when off it — the BackupPage.xaml.cs:210 shape), a cancel = no toast, a failure =
  *               its TYPE logged + the toast kept, IOException or UnauthorizedAccessException on the open → its TYPE + fail (D2 #46 R1-MINOR-2); `share` keeps its Task<Task<bool>>
@@ -50,63 +50,57 @@ export default async function (h) {
         else { reason = "notfile"; } }
       catch (Exception e) { Logging.warn("savePhoto lookup failed: " + e.GetType().Name); path = null; reason = "lookup"; }
       if (path == null) { noteSavePhoto(reason); return; }
-#if WINDOWS
       Task<string>? saving = null;
-#endif
       string started = "start";
       try {
-#if ANDROID
-        SFileOperations.saveFile(path, name, S11MediaRules.imageMimeOf(name));
-#elif WINDOWS
-        saving = SFileOperations.saveAs(path);
-#elif IOS || MACCATALYST
-        _ = SFileOperations.share(path, name);
-#endif
+        saving = SFileOperations.savePhoto(path, name);
       }
       catch (Exception e) { Logging.warn("savePhoto failed: " + e.GetType().Name); started = S11MediaRules.SaveFail; }
       noteSavePhoto(started);
-#if WINDOWS
       if (saving != null) { _ = observeSavePhoto(saving); }
-#endif
     }`);
-  r.note = whole(bodyOf(cs, 'private static void noteSavePhoto(string code)'), `{
+  r.note = whole(bodyOf(cs, 'private void noteSavePhoto(string code)'), `{
+      if (S11MediaRules.saveFailed(code)) { Utils.sendUiCommand(this, "savePhotoFailed"); }
       if (!P1Perf.enabled) { return; }
       string? line = S11MediaRules.savePhotoLine(code);
       if (line != null) { P1Perf.line(line); } }`);
-  r.observe = whole(bodyOf(cs, 'private static async Task observeSavePhoto(Task<string> saving)'), `{
+  r.observe = whole(bodyOf(cs, 'private async Task observeSavePhoto(Task<string> saving)'), `{
       string outcome;
       try { outcome = await saving; }
       catch (OperationCanceledException) { outcome = S11MediaRules.SaveCancel; }
       catch (Exception e) { Logging.warn("savePhoto failed: " + e.GetType().Name); outcome = S11MediaRules.SaveFail; }
       noteSavePhoto(outcome); }`)
-    /* the observer exists for Windows only, and it is the ONLY consumer of the task */
-    && /#if WINDOWS\s*private static async Task observeSavePhoto\(Task<string> saving\)/.test(cs)
-    && count(cs, /observeSavePhoto\(/g) === 2 && count(cs, /noteSavePhoto\(/g) === 5 && count(cs, /SFileOperations\.saveAs\(/g) === 1;
+    /* re-based (small2): the observer is there on every platform, and it is the ONLY consumer of the task */
+    && count(cs, /observeSavePhoto\(/g) === 2 && count(cs, /noteSavePhoto\(/g) === 5 && count(cs, /SFileOperations\.(saveAs|saveFile|share)\(/g) === 0;
 
   /* CANDIDATE — Windows SFileOperations, WHOLE */
   r.share = whole(bodyOf(win, 'public static async Task<Task<bool>> share(string filepath, string title)'), `{
       string outcome = await saveAs(filepath);
       return Task.FromResult(outcome == S11MediaRules.SaveOk); }`);
-  r.saveAs = whole(bodyOf(win, 'public static async Task<string> saveAs(string filepath, bool backup = false)')   /* re-based (revfix10, P170): a backup is read whole first and has no toast, its caller tells it */, `{
+  r.saveAs = whole(bodyOf(win, 'public static async Task<string> saveAs(string filepath, bool callerTells = false)')   /* re-based (revfix10, P170): a backup is read whole first and has no toast, its caller tells it */, `{
       try { string fileName = Path.GetFileName(filepath);
         using FileStream fileStream = new FileStream(filepath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-        using MemoryStream whole = new MemoryStream(); if (backup) { fileStream.CopyTo(whole); whole.Position = 0; } Stream source = backup ? whole : fileStream;
+        using MemoryStream whole = new MemoryStream(); if (callerTells) { fileStream.CopyTo(whole); whole.Position = 0; } Stream source = callerTells ? whole : fileStream;
         FileSaverResult fileSaverResult = MainThread.IsMainThread
           ? await FileSaver.Default.SaveAsync(fileName, source, CancellationToken.None)
           : await MainThread.InvokeOnMainThreadAsync(async () => await FileSaver.Default.SaveAsync(fileName, source, CancellationToken.None));
         string outcome = S11MediaRules.saveOutcome(fileSaverResult.IsSuccessful, fileSaverResult.Exception is OperationCanceledException);
         if (outcome == S11MediaRules.SaveFail) {
           Logging.warn("share failed: " + (fileSaverResult.Exception?.GetType().Name ?? "none"));
-          if (!backup) try { await Toast.Make("The file was not saved. Error: " + (fileSaverResult.Exception?.Message ?? "")).Show(CancellationToken.None); }
+          if (!callerTells) try { await Toast.Make("The file was not saved. Error: " + (fileSaverResult.Exception?.Message ?? "")).Show(CancellationToken.None); }
           catch (Exception e) { Logging.warn("share toast failed: " + e.GetType().Name); } }
         return outcome; }
       catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { Logging.warn("share failed: " + e.GetType().Name); return S11MediaRules.SaveFail; } }`)
     && !/File\.OpenRead\(/.test(win) && !/\.Exception\.Message/.test(win);
   /* re-based (revfix10, P170): the backup takes the three words of saveAs, with no toast */
   r.backup = /public static Task<string> shareBackup\(string filepath, string title\) => saveAs\(filepath, true\);/.test(win) && count(bp, /string outcome = await SFileOperations\.shareBackup\(/g) === 2;
+  /* small2: each platform's savePhoto gives its answer; the page has no #if */
+  r.photo = win.includes('public static Task<string> savePhoto(string filepath, string name) => saveAs(filepath, true);')
+    && ['iOS', 'MacCatalyst'].every((p) => rd('Spixi/Platforms/' + p + '/SFileOperations.cs').includes('public static Task<string> savePhoto(string filepath, string name) => shareWithAnswer(filepath, name);'))
+    && rd('Spixi/Platforms/Android/SFileOperations.cs').includes('public static Task<string> savePhoto(string filepath, string name)');
   /* every log line in the touched C# = a fixed text + an exception TYPE (never a message, an id, a name or a path) */
-  const logs = [bodyOf(cs, 'private void onSavePhoto(string tail)'), bodyOf(cs, 'private static async Task observeSavePhoto(Task<string> saving)'),
-    bodyOf(win, 'public static async Task<string> saveAs(string filepath, bool backup = false)')].join('\n').match(/Logging\.\w+\([^;]*\);/g) || [];
+  const logs = [bodyOf(cs, 'private void onSavePhoto(string tail)'), bodyOf(cs, 'private async Task observeSavePhoto(Task<string> saving)'),
+    bodyOf(win, 'public static async Task<string> saveAs(string filepath, bool callerTells = false)')].join('\n').match(/Logging\.\w+\([^;]*\);/g) || [];
   r.logsTypeOnly = logs.length === 6 && logs.every((l) => /^Logging\.warn\("[^"]+" \+ (?:e\.GetType\(\)\.Name|\(fileSaverResult\.Exception\?\.GetType\(\)\.Name \?\? "none"\))\);$/.test(l));
 
   /* the pure half: whole, and the harness runs it */

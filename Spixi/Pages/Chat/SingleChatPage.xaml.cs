@@ -8644,14 +8644,14 @@ namespace SPIXI
          * the SHOWN channel and requires what the viewer requires (a fileHeader · an image name · ON this device: completed or
          * my own → SharedItems.localPathOf, C#'s own rule); then the platform's own save UI, the one the backup uses — Android
          * the system "Save as" document picker (SFileOperations.saveFile), Windows the FileSaver "Save as" dialog, iOS / Mac the
-         * share sheet ("Save Image" / "Save to Files"). The USER picks where; nothing is written without that step. No push,
-         * no answer; log = the exception TYPE only.
+         * share sheet ("Save Image" / "Save to Files"). The USER picks where; nothing is written without that step. An
+         * end without a file goes to the page (savePhotoFailed); log = the exception TYPE only.
          * ★ S11 G3 (#1263 MINOR-8): Android gets the photo's MIME from C#'s own name (S11MediaRules.imageMimeOf — the picker
          * names the type, not application/octet-stream) and MainActivity copies the bytes OFF the UI thread once the user
          * picked the place (the picker itself stays on the main thread). Other platforms unchanged.
          * ★ S12 D (#1266 / #1267 — Windows Save did nothing, C# logged nothing): every exit names its reason (noteSavePhoto);
-         * Windows calls SFileOperations.saveAs (share-tolerant open, FileSaver on the UI thread, a cancel without a toast)
-         * and OBSERVES its task (observeSavePhoto). Android / iOS / Mac calls unchanged. */
+         * each platform's SFileOperations.savePhoto gives its answer (Windows: saveAs, a share-tolerant open, FileSaver on the
+         * UI thread), and observeSavePhoto OBSERVES the task. */
         private void onSavePhoto(string tail)
         {
             if (!S11MediaRules.parseSavePhoto(tail, out string hexId))
@@ -8692,19 +8692,11 @@ namespace SPIXI
                 noteSavePhoto(reason);
                 return;
             }
-#if WINDOWS
             Task<string>? saving = null;
-#endif
             string started = "start";
             try
             {
-#if ANDROID
-                SFileOperations.saveFile(path, name, S11MediaRules.imageMimeOf(name));   // ★ S11 G3 (#1263 MINOR-8): the image MIME
-#elif WINDOWS
-                saving = SFileOperations.saveAs(path);   // ★ S12 D (#1266): OBSERVED below — the `_ =` discard lost every outcome
-#elif IOS || MACCATALYST
-                _ = SFileOperations.share(path, name);
-#endif
+                saving = SFileOperations.savePhoto(path, name);   // on an iPhone the share sheet, which tells nothing
             }
             catch (Exception e)
             {
@@ -8712,21 +8704,24 @@ namespace SPIXI
                 started = S11MediaRules.SaveFail;
             }
             noteSavePhoto(started);
-#if WINDOWS
             if (saving != null)
             {
                 _ = observeSavePhoto(saving);
             }
-#endif
         }
 
         /* ★ S12 D (#1266 / #1267): the Save probe — ONE `[P1] savephoto r=<code>` per call (dev builds; P1Perf grammar):
          * parse · nomsg (no such message in the SHOWN channel) · notfile (not a fileHeader / not on this device / not an image
          * name) · nopath (localPathOf null) · lookup (an exception) · start (the platform save started) · fail (it threw at
-         * once). A fixed word only — never the id, the name or a path (S11MediaRules.savePhotoLine refuses any other code). */
-        private static void noteSavePhoto(string code)
+         * once). A fixed word only — never the id, the name or a path (S11MediaRules.savePhotoLine refuses any other code).
+         * An end without a file is told to the page, in every build. */
+        private void noteSavePhoto(string code)
         {
             if (!P1Perf.enabled)
+            if (S11MediaRules.saveFailed(code))
+            {
+                Utils.sendUiCommand(this, "savePhotoFailed");
+            }
             {
                 return;
             }
@@ -8737,10 +8732,9 @@ namespace SPIXI
             }
         }
 
-#if WINDOWS
-        /* ★ S12 D (#1266): Windows only — the FileSaver task is OBSERVED: `savephoto r=ok|cancel|fail` once it ends; an
+        /* ★ S12 D (#1266): the platform's save is OBSERVED: `savephoto r=ok|cancel|fail` once it ends; an
          * exception logs its TYPE (never a message or a path). Never throws (it runs discarded). */
-        private static async Task observeSavePhoto(Task<string> saving)
+        private async Task observeSavePhoto(Task<string> saving)
         {
             string outcome;
             try
@@ -8758,7 +8752,6 @@ namespace SPIXI
             }
             noteSavePhoto(outcome);
         }
-#endif
 
         /* ═══ ★ S8 picks (#1239 / #1240) — two NEW pushes for the voice shell (🟡; docs/security-handover-gate.md §S8 picks) ═══
          * Kept OUTSIDE the #1208 voice section below on purpose: that section's pin (pins-s7/cs.mjs "no audio into the

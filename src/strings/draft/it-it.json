@@ -1104,5 +1104,6 @@
   "threadOther": "Discussione {n}",
   "threadsMore": "Discussioni precedenti",
   "threadElsewhere": "Aggiunto alla chat principale.",
-  "threadsDeleted": "Tutte le discussioni di questa chat vengono eliminate."
+  "threadsDeleted": "Tutte le discussioni di questa chat vengono eliminate.",
+  "photoNotSaved": "Impossibile salvare la foto."
 }

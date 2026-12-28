@@ -771,6 +771,7 @@ export const dede = {
   photoCountMany: "{n} Fotos",
   photoCountOne: "1 Foto",
   photoDeletedLocal: "Foto von diesem Gerät gelöscht",
+  photoNotSaved: "Das Foto konnte nicht gespeichert werden.",
   photoOfCount: "{i} / {n}",
   photoPreviewsHint: "Fotos, die du gesendet oder heruntergeladen hast, erscheinen im Chat als Bild. Aus: Jedes Foto bleibt eine Dateikarte.",
   photoPreviewsTitle: "Fotovorschau in Chats anzeigen",

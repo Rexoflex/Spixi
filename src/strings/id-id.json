@@ -770,6 +770,7 @@
   "photoCountMany": "{n} foto",
   "photoCountOne": "1 foto",
   "photoDeletedLocal": "Foto dihapus dari perangkat ini",
+  "photoNotSaved": "Foto tidak dapat disimpan.",
   "photoOfCount": "{i} / {n}",
   "photoPreviewsHint": "Foto yang Anda kirim atau unduh tampil sebagai gambar di obrolan. Mati: setiap foto tetap berupa kartu file.",
   "photoPreviewsTitle": "Tampilkan pratinjau foto di obrolan",

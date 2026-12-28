@@ -1143,5 +1143,6 @@
   "threadOther": "Tema {n}",
   "threadsMore": "Starejše teme",
   "threadElsewhere": "Dodano v glavni klepet.",
-  "threadsDeleted": "Izbrisane bodo vse teme tega klepeta."
+  "threadsDeleted": "Izbrisane bodo vse teme tega klepeta.",
+  "photoNotSaved": "Fotografije ni bilo mogoče shraniti."
 }

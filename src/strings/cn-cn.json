@@ -770,6 +770,7 @@
   "photoCountMany": "{n} 张照片",
   "photoCountOne": "1 张照片",
   "photoDeletedLocal": "照片已从此设备删除",
+  "photoNotSaved": "无法保存照片。",
   "photoOfCount": "{i} / {n}",
   "photoPreviewsHint": "你发送或下载的照片会在聊天中显示为图片。关闭：所有照片都显示为文件卡片。",
   "photoPreviewsTitle": "在聊天中显示照片预览",

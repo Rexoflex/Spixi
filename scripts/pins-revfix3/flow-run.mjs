@@ -61,6 +61,12 @@ for (const [m, words, p] of [['create', 'acc= account=new avatar=new-avatar wall
   const date = fresh(); await run([m, date]); await started(date, m + ': the new account has no date of a backup', (o) => word(o, 'opened') === p && word(o, 'date') === 'none');
   for (const w of [['olddate'], ['olddate', 'nofile']]) { const acc = fresh(); await run([m, acc, ...w]); await started(acc, m + ' ' + w.join(' ') + ': a date of an older version does not go to the new account', (o) => word(o, 'opened') === p && word(o, 'date') === 'none'); }
 }
+/* revfix14: Core's own copy of the wallet file (`wallet.ixi.<first letters>.bak`) goes aside with the old account; the only one beside the new wallet file is the new account's */
+for (const m of ['create', 'restore', 'bare']) {
+  const acc = fresh(), oldCopy = 'wallet.ixi.4oldAcct.bak'; cpSync(join(acc, 'wallet.ixi'), join(acc, oldCopy)); const r = await run([m, acc]);
+  const top = readdirSync(acc).filter((f) => f.endsWith('.bak')), kept = files(join(acc, 'restore-previous')).filter((f) => f.endsWith(oldCopy));
+  check(m + ': the old copy is aside, the new account has its own', r.out.includes('home') && top.length === 1 && /^wallet\.ixi\.[1-9A-HJ-NP-Za-km-z]{8}\.bak$/.test(top[0]) && top[0] !== oldCopy && kept.length === 1, r.out + '\n' + top + '\n' + kept); gone(acc);
+}
 { const acc = await plain(['pass'], (o) => /changed=True memOld=False memNew=True fileOld=False fileNew=True side=False/.test(o) && /successfully changed/.test(o), 'password: changed on the disk, no copy left'); await started(acc, 'password: the new one opens', (o) => word(o, 'opened') === NEW); }
 { const acc = await plain(['backup', 'noacc'], (o) => /RESULT ok=True/.test(o) && !/not made/.test(o) && (o.match(/ALERT Did you save/g) || []).length === 2, 'backup: no contacts folder is no error'); gone(acc); }
 { const acc = await plain(['backup', 'throws'], (o) => /RESULT ok=False/.test(o) && (o.match(/ALERT Backup not made \| Something went wrong/g) || []).length === 2, 'backup: an exception says so, for the account and for the wallet file'); gone(acc); }

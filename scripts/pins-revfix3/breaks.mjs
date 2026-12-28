@@ -56,7 +56,7 @@ const BREAKS = [
   { id: 'r10e', file: OA, why: 'a second try starts over a roll-back that could not finish', find: 'if (RestoreMoves.cutOffRemains(Config.spixiUserFolder, stashDir, Config.walletFile))', replace: 'if (false)', pins: { r10: ['keep'] } },
   { id: 'r10b', file: RM, why: 'the rule class does not keep it either', find: 'foreach (var it in items) keepStash |= it.swap;', replace: '', pins: { r10: ['belt'] }, csh: ['with_the_switch_off_the_stash_that_holds_a_wallet_is_kept_too'] },
   { id: 'r10c', file: RM, why: 'no copy before the first move: a cut-off run is not known', find: 'old = copyWhole(items[last].dst, copy);', replace: 'old = File.ReadAllBytes(items[last].dst);', pins: { r10: ['order'] }, csh: ['a_cut_off_run_in_a_fresh_stash_is_found_too', 'a_cut_off_run_that_cannot_be_taken_back_is_seen_until_it_is', 'a_replace_that_was_done_is_never_taken_back', 'a_roll_back_that_could_not_finish_is_finished_later', 'a_run_that_was_cut_off_at_each_step_is_taken_back_at_the_next_start', 'a_wallet_file_that_cannot_be_read_counts_as_a_cut_off_run', 'an_undo_that_is_stopped_goes_on_at_the_next_start', 'asked_the_old_account_goes_aside_whole_and_the_new_one_is_in_its_place', 'contacts_made_after_a_cut_off_run_go_aside_and_are_not_deleted', 'two_times_in_the_same_second_keep_two_folders', 'what_the_old_account_did_not_have_goes_away_again_and_what_it_gets_later_stays', 'with_the_switch_off_the_stash_that_holds_a_wallet_is_kept_too'] },
-  { id: 'r10d', file: SP, why: 'Delete account leaves the side file', find: ', WalletPassChange.sideFile(Config.walletFile) })', replace: ' })', pins: { r10: ['wipe'] } },
+  { id: 'r10d', file: 'Spixi/Utils/WipeRest.cs', why: 'Delete account leaves the side file', find: ', WalletPassChange.sideFile(walletFile) }', replace: ' }', pins: { r10: ['wipe'] } },
   { id: 'r11a', file: EN, why: 'a text and its code differ', find: 'intro-oldaccount-title = An account is already on this device', replace: 'intro-oldaccount-title = An account is on this device', pins: { r11: ['english'] } },
   { id: 'r11b', file: JA, why: 'a language has no text', find: 'intro-oldaccount-create-confirm = ', replace: 'intro-oldaccount-create-confirmed = ', pins: { r11: ['all'] } },
   { id: 'k1', file: RM, why: 'a caller that did not ask replaces the wallet', find: 'if (replaceWallet)\n', replace: 'if (true)\n', pins: {}, csh: ['not_asked_the_old_wallet_is_a_conflict_as_before'], also: true },
@@ -100,7 +100,7 @@ for (const b of sel) {
   writeFileSync(at, crlf ? next.replace(/\n/g, '\r\n') : next);
   const p = order(pins()), k = [RM, PC].includes(b.file) ? csh() : [];
   writeFileSync(at, raw);
-  const mine = k.filter((x) => !/^S(15|20G)RestoreTests\./.test(x)), others = k.length - mine.length;
+  const reds = k.filter((x) => !/^RevFix14Tests\./.test(x)), mine = reds.filter((x) => !/^S(15|20G)RestoreTests\./.test(x)), others = reds.length - mine.length;   // RevFix14Tests runs the same moves with more files: pins-revfix14/breaks.mjs
   const good = same(p, order(b.pins)) && same(mine, [...(b.csh || [])].sort()) && (b.also ? others > 0 : others === 0);
   if (!good) bad++;
   console.log((good ? '✓ ' : '✗ ') + b.id + ' ' + b.why + ' → ' + JSON.stringify(p) + (k.length ? ' csh ' + JSON.stringify(k) : ''));

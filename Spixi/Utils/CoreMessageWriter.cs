@@ -100,7 +100,8 @@ namespace SPIXI
             }
             catch (Exception e)
             {
-                // Core throws when storage is not running (stopping / wiped) — nothing to keep then.
+                // Core throws when its storage is not running. The rows stay in memory over a stop, so the channel stays marked for the next start; a wipe clears the marks.
+                arrivals.markDirty(address, channel);
                 Logging.warn("[P0] write request skipped: " + e.GetType().Name);
             }
         }

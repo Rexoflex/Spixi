@@ -21,20 +21,16 @@ namespace SPIXI
     {
         string appId = null;
 
-        // N24 (loop fix A-1): the home shell highlights the apps-tab row whose
-        // details pane is OPEN. HomePage pushes the highlight from
-        // onOverlayPresented — presentation is the truth; a pushPageLoaded call
-        // site can be DROPPED before present (lock shown in place, another
-        // preload staging) and a fire-and-forget push there highlighted a row
-        // whose pane never opened. The fetched-app ctor has no appId until
-        // install — fall through to the fetched app's own id.
+        // The app that this page shows: the home page highlights its row in the apps tab while this pane is
+        // open (HomePage pushes the highlight when the overlay is really presented). A page made from a
+        // fetched app has no appId until the install: then the id of the fetched app.
         public string selectedAppId { get { return appId ?? (fetchedApp != null ? fetchedApp.id : null) ?? ""; } }
 
         MiniApp fetchedApp = null;
 
-        /* ★ S19 F5 (MO-APP at Install, P28, flag SpixiFlags.S17Moments): the app THIS page asks the app moment for — the
-         * INSTALLED app first (#46 S19 security MINOR-1: Open always launches the installed app, so its caps are the ones to
-         * show), else the fetched appinfo (not yet installed). SMoments answers only for an ask whose app id equals selectedAppId. */
+        /* The app that this page asks the app moment for (switch SpixiFlags.S17Moments): the INSTALLED app first,
+         * because Open always starts the installed app, and its capabilities are the ones to show; else the fetched
+         * app info (not installed yet). SMoments answers only an ask whose app id is selectedAppId. */
         public MiniApp? momentApp
         {
             get
@@ -49,25 +45,15 @@ namespace SPIXI
 
         private string? path = null;
 
-        /* ★★ L3 (Session F) — A SHEET OPEN IN THIS SHELL IS NOW A BACK LEVEL.
-         * The defect: this page emitted/consumed ixian:back but never asked the shell
-         * whether an overlay was up, so hardware back POPPED THE PAGE OUT FROM UNDER an
-         * open modal. Identical to N50 (#370) on ContactDetails and #336 on Home; this
-         * is that same grammar, not a new one — the shell mirrors its overlay state and
-         * back is routed INTO the shell while it is up.
-         * ★ Self-heal: the shell's appDetailsBack re-syncs when nothing was actually open, so a
-         * stale mirror can never wedge back. */
+        /* True while a sheet or a modal of the page is open. The page reports that state with
+         * ixian:appdetailsoverlay, and Back then goes INTO the page (appDetailsBack) and does not pop this
+         * page from under an open modal. When nothing was open, appDetailsBack of the page sends the state
+         * again, so an old value here cannot block Back. */
         private bool shellOverlayOpen = false;
 
 
-        /* ⓘ #840: `installing` IS NO LONGER READ. It existed to force the shell's
-         * `installed` flag to "false" for every add-flow arrival, which is the defect
-         * #840 removed — the page now reports what getInstalledApps() says. The private
-         * field is deleted (an assigned-but-never-read field is a CS0414 warning and,
-         * worse, reads as live logic); the PARAMETER stays so this bug-fix batch does not
-         * churn eight positional call sites in code that cannot be compiled where it was
-         * written. Dropping the parameter and updating those callers is a tidy-up, and it
-         * belongs in a batch that ends in a build. Nothing branches on it today. */
+        /* `installing` is not read: the page reports what getInstalledApps() says. The parameter stays for
+         * the callers that give it by position. */
         public AppDetailsPage(string app_id, string? path = null, bool installing = false)
         {
             InitializeComponent();
@@ -127,7 +113,7 @@ namespace SPIXI
             }
             else if (current_url.StartsWith("ixian:appdetailsoverlay:", StringComparison.Ordinal))
             {
-                // L3: display-state only, no payload — the homeoverlay/cdoverlay grammar.
+                // display state only, no payload (the form of homeoverlay / cdoverlay)
                 shellOverlayOpen = current_url.EndsWith(":1", StringComparison.Ordinal);
             }
             else if (current_url.Equals("ixian:back", StringComparison.Ordinal))
@@ -172,8 +158,7 @@ namespace SPIXI
 
         private void onLoad()
         {
-            // ★ Session H review (auditor B MINOR-2): fresh document → the mirror starts
-            // CLOSED (the #337 lesson; ContactDetails/SingleChatPage both do this).
+            // A fresh page document: the mirror of its overlay state starts CLOSED.
             shellOverlayOpen = false;
             MiniApp app = fetchedApp;
             string icon = null;
@@ -193,7 +178,7 @@ namespace SPIXI
             {
                 icon = "";
             }
-            icon = Utils.imageToDataUri(icon);   // X1 (local icon path → data-URI; http remote-icon URL passes through)
+            icon = Utils.imageToDataUri(icon);   // a local icon path becomes a data URI; an http icon URL passes through
 
             var app_list = Node.MiniAppManager.getInstalledApps();
             bool app_installed = app_list.ContainsKey(appId);
@@ -210,37 +195,16 @@ namespace SPIXI
                 appId,
                 app.hasCapability(MiniAppCapabilities.SingleUser).ToString(),
                 app.hasCapability(MiniAppCapabilities.MultiUser).ToString(), 
-                /* ★★ #840 / AND-43 — THE SCREEN USED TO BE TOLD THE APP WAS ABSENT
-                 * BECAUSE OF HOW YOU GOT HERE. Damir: "i can always readd same app and it
-                 * alwys shows install despite it being installed already." This argument
-                 * was `installing ? "false" : app_installed.ToString()`, and `installing`
-                 * is TRUE for every route that arrives from the ADD flow (a fetched URL, a
-                 * picked file, an app invite in a chat). So the override discarded
-                 * `app_installed` — computed three lines up from getInstalledApps(), which
-                 * IS the truth — and asserted "not installed" from the caller's intent.
-                 * It was harmless for the case it was presumably written for (a genuinely
-                 * new app is not installed anyway, so forcing false changed nothing) and
-                 * wrong for the only case where it changed anything: re-adding something
-                 * you already have.
-                 * ⚠ THIS ROUTES THE ADD FLOW TO A DIFFERENT SCREEN. `installed` drives the
-                 * whole action area (app_details.html → apps-details.js): true renders the
-                 * compact Open pill + a quiet Uninstall row and NO sticky Install bar. That
-                 * is the correct destination for a re-add, and it is also what keeps the
-                 * install-confirm morph out of reach — the morph starts at the Install
-                 * button's onClick, and in this layout there is no Install button to start
-                 * it, so no ctrl is ever latched.
-                 * ⓘ CONSEQUENCE, FLAGGED NOT GUESSED: onInstall() re-installs from either
-                 * source (installFromUrl / installFromPath), so a user who picks a FILE for
-                 * an app they already have now lands on Open/Uninstall and cannot install
-                 * that package. There is no Update affordance in the component and no
-                 * version comparison anywhere, so inventing one is a design call, not a bug
-                 * fix — recorded for Damir rather than built. */
+                /* What getInstalledApps() says, whatever way led here: an app that the user adds a second
+                 * time IS installed. `installed` chooses the whole action area of the page: true shows the
+                 * Open pill and the Uninstall row, and NO Install bar. So a user who picks a FILE of an app
+                 * that is installed already cannot install that package: there is no update action. */
                 app_installed.ToString(),
                 app_verified.ToString(),
                 (true).ToString());
 
-            /* ★ S19 F5 (MO-APP at Install, P28): the app moment asks BEFORE ixian:install and before the Open pill of an app that
-             * was never opened (app_details.html). Flag OFF = no cap, no push (the shell then installs / opens at once, today). */
+            /* The app moment: the page asks before ixian:install, and before the Open pill of an app that was never
+             * opened (app_details.html). Switch OFF = no cap and no push: the page installs or opens at once. */
             if (SpixiFlags.S17Moments)
             {
                 Utils.sendUiCommand(this, "setCaps", "moments");
@@ -263,12 +227,12 @@ namespace SPIXI
             {
                 if (path == null)
                 {
-                    string? app_name = await Node.MiniAppManager.installFromUrlAsync(fetchedApp);   // ★ S9 C-04 (#1245): awaited, bounded, capped
+                    string? app_name = await Node.MiniAppManager.installFromUrlAsync(fetchedApp);   // awaited; the download has a time limit and a size cap
                     if (app_name != null)
                     {
                         UIHelpers.shouldRefreshApps = true;
-                        /* ★ #46 S19 (security MINOR-1): the moment showed the FETCHED appinfo's caps — when the installed package
-                           differs (id or caps), that id is no longer seen and its first open shows the real caps */
+                        /* The moment showed the capabilities of the FETCHED app info. When the installed package differs (its id
+                           or its capabilities), the app counts as not seen, so that its first open shows the real capabilities. */
                         MiniApp? installed = fetchedApp.id != null ? Node.MiniAppManager.getApp(fetchedApp.id) : null;
                         if (S17MomentRules.installedDiffers(fetchedApp.id, capNames(fetchedApp), installed?.id, capNames(installed)))
                         {
@@ -329,8 +293,7 @@ namespace SPIXI
 
             app.image = Node.MiniAppManager.getAppIconPath(appId);
 
-            // #225: replaces=this — close this details overlay only after the refreshed
-            // one is visible (reviewer MAJOR fix).
+            // replaces: this — this details overlay closes only after the new one is visible.
             pushPageLoaded(new AppDetailsPage(app, null, false, friendOrGroup, true), replaces: this);
 }
 
@@ -349,8 +312,8 @@ namespace SPIXI
             }
         }
 
-        /* ★ #715: HomePage asks this BEFORE closeTopOverlay — on mobile this page is a
-         * HomePage overlay and never receives OnBackButtonPressed itself. Same rule, one home. */
+        /* HomePage asks this BEFORE closeTopOverlay: on a phone this page is an overlay of HomePage and never
+         * gets OnBackButtonPressed itself. The same test as in OnBackButtonPressed. */
         public override bool routeShellBack()
         {
             if (shellOverlayOpen && pageLoaded)
@@ -363,9 +326,7 @@ namespace SPIXI
 
         protected override bool OnBackButtonPressed()
         {
-            // L3: a shell overlay (this screen's two confirm modals) consumes back before
-            // the page pops — the order every native surface keeps.
-            // ★ review N-3: same predicate as routeShellBack (see DownloadsPage).
+            // An open sheet or modal of the page takes Back before the page pops (the test of routeShellBack).
             if (shellOverlayOpen && pageLoaded)
             {
                 Utils.sendUiCommand(this, "appDetailsBack");
@@ -384,7 +345,7 @@ namespace SPIXI
 
             MainThread.BeginInvokeOnMainThread(() =>
             {
-                hostNav.PushAsync(miniAppPage, Config.defaultXamarinAnimations);   // #225: root nav
+                hostNav.PushAsync(miniAppPage, Config.defaultXamarinAnimations);   // on the root navigation
             });
         }
 
@@ -396,68 +357,27 @@ namespace SPIXI
                 return;
             }
 
-            // Damir 2026-08-13: the multi-user launch must use the REDESIGNED picker
-            // (the one group creation uses), not the legacy WalletRecipientPage. This
-            // page has no contacts roster of its own, so it hands the pick to the home
-            // shell, which owns the roster and answers with
-            // ixian:startappwith:<appId>:|<addr>… (HomePage.onStartAppWith).
-            //
-            // ★ W9-③ (Damir, Windows F5 2026-08-13): "the selection from app details
-            // closes the app details pane and returns to chat." HAND OFF FIRST, TEAR
-            // DOWN SECOND.
-            //
-            // #340 audit (C-MINOR-6) CORRECTS THIS RATIONALE — the previous wording claimed
-            // "the old order called popPageAsync() before the hand-off". It did not: at
-            // 40f74cf4 onStartAppMulti pushed WalletRecipientPage and contained no pop at
-            // all; the pop lived in its HandlePickAppMultiUserSucceeded (deleted with the
-            // legacy picker, Session N), i.e. it ran AFTER the
-            // user picked. There was no order to reverse. What Damir saw is that closing
-            // this overlay (tagged formpane, column 1) drops the detail column back to the
-            // conversation behind it — and that still happens, because we still pop. What
-            // actually saves the flow is home.pickAppTargets parking the shell on the APPS
-            // tab before it opens the picker (src/shells/home.html), so neither the launch
-            // nor the abandon path can end on the chats list. Keep that in mind before
-            // "simplifying" the shell side away: it is load-bearing, this ordering is not.
-            //
-            // The ordering is still the right way round and is kept deliberately: popping
-            // first would arm closeOverlay's main-thread teardown (hide → wait → detach →
-            // Dispose THIS page, +250 ms slide-out on iOS) before the pick request is
-            // issued. Note the two calls do NOT execute inside one delegate as previously
-            // claimed — pickAppTargets → sendUiCommand → sendMessage re-queues the eval onto
-            // the main thread — but the eval is queued BEFORE closeOverlay's own
-            // continuations, so the effective order holds. popPageAsync is idempotent
-            // (overlayStack.Remove guard), so a double tap cannot double-pop.
+            // The multi-user start uses the contact picker of the home page (the one of group creation): this
+            // page has no contact list. The home page answers with ixian:startappwith:<appId>:|<addr>…
+            // (HomePage.onStartAppWith). Hand off FIRST, close SECOND: the pick request is queued before the
+            // teardown of this overlay starts. The close shows what is behind this pane; home.pickAppTargets
+            // puts the home page on the APPS tab before it opens the picker, so the flow never ends on the
+            // chats list: keep that part of the page. popPageAsync is safe for a double tap.
             HomePage? home = HomePage.InstanceOrNull();
             if (home != null)
             {
                 MainThread.BeginInvokeOnMainThread(() =>
                 {
                     home.pickAppTargets(appId);   // the picker must exist before this page can go
-                    popPageAsync();               // #225-aware: closes this overlay/page
+                    popPageAsync();               // closes this overlay or page
                 });
                 return;
             }
 
-            /* No live home shell. HomePage._singletonInstance is cleared only by
-             * HomePage.stop() (Node.stop / delete account / force-new), and stop() does NOT
-             * tear overlays down — so this branch is reachable in principle (a Node.stop()
-             * while an app-details overlay is open, from any of its four construction
-             * sites: home shell, chat, app-new, this page's own replace) and never in a
-             * normal session. ★ Session N (legacy purge): the fallback that pushed the
-             * legacy WalletRecipientPage picker here is DELETED with that page (it was
-             * the last construction site, and it kept bootstrap + jQuery + FontAwesome +
-             * the Inter fonts shipping for a screen nobody could reach). LOGGED, NOT
-             * SURFACED: the details page stays where it is and the tap does nothing visible —
-             * the user can back out. Reversal: git restore
-             * Pages/Wallet/WalletRecipientPage.* + Raw/html/wallet_recipient.html and
-             * re-add the push here.
-             * ★ #46 r2 NIT-5: the line used to report the id LENGTH only, and a character
-             * count diagnoses nothing — "an app id of 12 chars" names no app, so the log
-             * entry could not be acted on. The id is WebView-supplied text and ixian.log is
-             * offered through the share sheet, so it is printed ONLY when it matches a
-             * bounded safe shape (1–64 chars of A–Z a–z 0–9 . _ -, which is what an
-             * appinfo.spixi id legitimately looks like); anything else falls back to the
-             * length. Raw unbounded text therefore never reaches the log. */
+            /* No live home page: possible only after HomePage.stop() with this overlay still open, never in a
+             * normal session. The tap then does nothing that the user sees (the page stays, Back works), and
+             * one line is logged. The app id is text from the WebView, and ixian.log can be shared: the id is
+             * printed only in a bounded safe form (1 to 64 characters of A–Z a–z 0–9 . _ -), else its length. */
             bool idIsSafe = appId != null && appId.Length > 0 && appId.Length <= 64;
             if (idIsSafe)
             {
@@ -485,7 +405,7 @@ namespace SPIXI
             MainThread.BeginInvokeOnMainThread(async () =>
             {
                 await Task.Delay(200); // WinUI Crash fix
-                await hostNav.PushAsync(miniAppPage, Config.defaultXamarinAnimations);   // #225: root nav
+                await hostNav.PushAsync(miniAppPage, Config.defaultXamarinAnimations);   // on the root navigation
             });
 
             return miniAppPage.sessionId;

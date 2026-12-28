@@ -150,7 +150,8 @@ namespace SPIXI
             /* The Call action is REVEALED, never assumed: a call to a contact who cannot receive it would run the whole
              * path (the permission prompt, a call bubble in the history, CallPage, 45 seconds of ringing) while the peer
              * gets nothing. Every C# site asks ONE method, SingleChatPage.canPlaceCall(friend): change the rule there. It
-             * reads the friend LIVE, not `isGroup` (set once): Core can turn a contact into a bot room while this page is open. */
+             * reads the friend LIVE, not `isGroup` (set once): Core can turn a contact into a bot room on the network thread
+             * while this page is open. The money test below keeps `isGroup` on purpose; see its note. */
             if (SingleChatPage.canPlaceCall(friend))
             {
                 Utils.sendUiCommand(this, "showCallButton", "");

@@ -363,8 +363,8 @@ namespace SPIXI
         /** A save that failed is told by a native alert on the root page: the page gets only the stored date, which
          *  does not say why there is no new one. The alert waits for a moment in which there is a root page, the app is not locked (the answer of
          *  the picker can have started the app again) and no native confirm is open: it looks every 500 ms. When the
-         *  waits add up to AlertWaitMs it is dropped, with one log line. The page has the stored date from the end of
-         *  the save: the date of before, or no date when the older file can be gone. */
+         *  waits add up to AlertWaitMs it is dropped, with one log line. A page shows the stored date (pushed at the end
+         *  of the save, read at its load): the date of before, or no date when the older file can be gone. */
         private static void alertBackupFailed(string key, string english)
         {
             MainThread.BeginInvokeOnMainThread(async () =>

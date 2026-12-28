@@ -1410,6 +1410,18 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3303 | The review. |
 | #3304 | The missing `using SPIXI.Meta;` in `UIHelpers.cs`, and a row of the smoke that sees a type of that namespace out of sight. |
 
+### "Working" and Stop in an agent chat (`ag4`, 2026-12-28, #3213–#3220, L467, packet P178) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3213 | One receiver for the packets of an agent: whose, how large, which form, how often; it changes a line and a row, nothing else. |
+| #3214 | "Working · label": when it comes and goes; the row of the chats list; one word for a screen reader. |
+| #3215 | Stop is the round button; a text gives Send back; two rules against a wrong tap. |
+| #3216 | What stays of a stop, and why it does not stay after a restart. |
+| #3217 | A message waits while its thread stops; where, and when it goes out. |
+| #3218 | `mode` at each open; the switch `flagAgentWork`; why its class does not stand in `SpixiFlags.cs`. |
+| #3219 | The question and the help of the switch say what is there. |
+| #3220 | The review. |
+
 ### Texts that were not true (`revfix8`, 2026-12-28, #3311–#3314, L475, packet P183) — in force when Damir merges
 | # | Rule |
 |---|---|

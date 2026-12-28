@@ -3238,3 +3238,17 @@ Surface counts: verbs **+0** · pushes **+0** (one value more) · caps **+0** ·
 | `wipe: a copy of the wallet file threw: <type>` | a log line: fixed words, the type of an exception | **ours, safe** (pin d2) |
 
 Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+1** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+1** (the delete moved from `SettingsPage`) · switches **+0**.
+
+## Session ag4 (`ag4`, #3213–#3220) — "working" and Stop in an agent chat; the receiver for the packets of an agent
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| Data of the app protocol `spixi.agent.1` from a contact | no verb; `StreamProcessor.cs` gives it to `SAgentWork.receive` before the mini apps | baseline: such data went to an open mini app of that protocol, else nowhere. **ours, safe:** only from a normal contact whose chat the user turned into an agent chat, not through a group; 2,048 bytes before the parse; one "working" in a second (`AgentWorkTests` h1–h7) |
+| `ixian:agentstop:<n>` | verb; a whole number, equal to the thread on the page; else one fixed log line | **ours, safe** (s1) |
+| `setAgentWork`; the excerpt kind `working` of `addChat` | pushes; the label is the agent's word, one line, 24 characters: text nodes only (`pins-ag4/b-page` P2, P8) | **ours, safe** |
+| `mode`, `stop` to the agent | Core's `sendAppProtocolData`; fixed words and a number; `mode` only to a contact that said `spixi.agent.1`, `stop` only to one that said "working" | baseline: the capability question goes out one time in each run of the app. **ours, accepted:** `mode` tells the agent each open of its chat, one time in 10 s at most, because it forgets the mode when it starts again; only after the user's own yes for this chat (m1, s1); a question for the backend engineer in P178 |
+| `Chats/<address>.<thread>.held` | a file: `File.AppendAllText`, `File.ReadAllLines`, `File.Delete`; the path from the address of the page's contact and a number, never from the page; the bytes of messages of the user that wait at most 6 s; not encrypted, as the history beside it | **ours, safe:** it goes with the send, "Clear chat", the contact, "Delete all history" and Delete account (s3–s6) |
+| `flagAgentWork` | a preference, read at the start; written by the Developer page only | **ours, safe** |
+| `docs/bridge-contract.json`: the verb `agentstop` | one more entry, no mark: it stores nothing, opens nothing, names no path | **ours, safe** |
+| `[FLAGS] agentwork`; `agent work: could not …`; `ixian:agentstop refused` | log lines: fixed words, 0 or 1, the type of an exception | **ours, safe** (`pins-ag4/a-cs` c8) |
+
+Surface counts: verbs **+1** · pushes **+1** and one more value of an existing argument · caps **+0** · `spixi.*` keys **+0** · prefs **+1** (the switch) · log lines **+3** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** (two small packets through Core) · file operations **+1** (a file for each thread that stops, for seconds) · switches **+1**.

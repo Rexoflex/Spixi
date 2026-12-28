@@ -79,6 +79,7 @@ const FILES = [
   'src/components/media-bubble.js',
   'src/components/system-notice.js',
   'src/components/agent-format.js', // the text of an agent's answer as nodes: before agent-chat.js, its consumer
+  'src/components/agent-work.js',  // "Working" and Stop of an agent chat: after composer.js and icons.js
   'src/components/agent-field.js', // the message field of an agent chat: after composer.js, before agent-chat.js, its consumer
   'src/components/agent-chat.js',   // the chat page of an agent chat: the state, the question, the sub-line
   'src/components/chat-threads.js', // the threads of a 1:1 chat: the title and the rows of its panel

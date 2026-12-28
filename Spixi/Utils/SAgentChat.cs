@@ -20,14 +20,14 @@ public static class SAgentChat
 
     private static bool canBe(Friend f) => AgentChatRules.canBe((int)f.type, f.bot, f.approved, (int)f.state);
     private static bool eligible(Friend f) => AgentLookFlags.On && canBe(f);
-    private static bool shown(Friend f) => eligible(f) && SChatPrefs.isAgentChat(f.walletAddress.ToString());
+    internal static bool shown(Friend f) => eligible(f) && SChatPrefs.isAgentChat(f.walletAddress.ToString());
 
     // the test of the connectivity warning bar
     private static long connectedSec() => span.look(Environment.TickCount64, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
         () => NetworkClientManager.getConnectedClients(true).Count() > 0);
 
     // a throw = Core changed the list under the read: no claim this time
-    private static bool claims(Friend f) { try { return SpixiProtocols.supports(f.supportedProtocols, SpixiProtocols.AgentId); } catch (Exception) { return false; } }
+    internal static bool claims(Friend f) { try { return SpixiProtocols.supports(f.supportedProtocols, SpixiProtocols.AgentId); } catch (Exception) { return false; } }
 
     /** An agent chat whose contact says that it knows threads: only then the app sends in a number other than 0. */
     public static bool knowsThreads(Friend f)
@@ -60,7 +60,9 @@ public static class SAgentChat
         string refused = AgentChatRules.refusal(AgentLookFlags.On, canBe(f), answer, () => claims(f));
         // the page showed "on" at the tap: with no claim it gets the state again
         if (refused.Length > 0) { Logging.warn("ixian:agentchat refused: " + refused); if (refused == AgentChatRules.NoClaim) lock (page) { sent = "?"; push(page, f, ref sent); } return true; }
+        bool was = shown(f);
         SChatPrefs.setAgentAnswer(f.walletAddress.ToString(), answer == true);
+        SAgentWork.chosen(f, was, answer == true);
         push(page, f, ref sent);
         UIHelpers.pushChatRowLive(f);
         return true;

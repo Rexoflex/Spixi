@@ -221,7 +221,7 @@ export default async function (h) {
       && /PrivacyRules\.shownStatus\(SPrivacyPrefs\.readReceipts, ref sent, ref confirmed, ref read\);/.test(dt)
       && /type = PrivacyRules\.shownStatus\(SPrivacyPrefs\.readReceipts, "read"\);/.test(HOME)
       && /if \(PrivacyRules\.sendsTyping\(SPrivacyPrefs\.typingIndicators\)\)\s*\{\s*StreamProcessor\.sendTyping\(friend\);/.test(SCP)
-      && /if \(PrivacyRules\.showsTyping\(SPrivacyPrefs\.typingIndicators\)\)\s*\{\s*handleFriendIsTyping\(friend, group_sender_address\);/.test(ty),
+      && /if \(PrivacyRules\.showsTyping\(SPrivacyPrefs\.typingIndicators\)\)\s*\{\s*if \(!SAgentWork\.speaks\(friend\)\) handleFriendIsTyping\(friend, group_sender_address\);/.test(ty),
       'S8 PR1 receipts + typing: no msgRead / typing sent while off, and none shown (bubbles, chats row; the card pushes keep raw flags their shells discard — smoke L2) (#1234)');
   });
 

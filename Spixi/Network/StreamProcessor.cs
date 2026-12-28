@@ -661,7 +661,7 @@ namespace SPIXI
                         // ★ S8 (#1234): typing indicators OFF → an incoming typing is not shown (reciprocal)
                         if (PrivacyRules.showsTyping(SPrivacyPrefs.typingIndicators))
                         {
-                            handleFriendIsTyping(friend, group_sender_address);
+                            if (!SAgentWork.speaks(friend)) handleFriendIsTyping(friend, group_sender_address);
                         }
                         break;
 
@@ -1021,7 +1021,7 @@ namespace SPIXI
 
                     case SpixiMessageCode.appProtocolData:
                         // app data received, find the protocol id of the app and forward the data to it
-                        handleAppProtocolData(sender_address, spixi_message.data, group_sender_address);
+                        if (!SAgentWork.receive(friend, spixi_message.data, group_sender_address)) handleAppProtocolData(sender_address, spixi_message.data, group_sender_address);
                         break;
 
                     case SpixiMessageCode.transactionRequest:

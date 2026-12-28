@@ -33,9 +33,13 @@ namespace SPIXI.Lang { static class SpixiLocalization { public static string _SL
 
 namespace SPIXI
 {
+#if !CASES
+    /* "working" and Stop have cases of their own: ../../pins-ag4/work-run.mjs */
+    static class SAgentWork { public static void forget(string a) { } public static void answered(Friend f, int channel, FriendMessage m) { } }
+#endif
     static class P1Perf { public const bool enabled = false; public static void line(string s) { } }
     static class ChatMediaStore { public static void deleteMessage(Address a, byte[] id) { } }
-    static class Utils { public static SingleChatPage page; public static SingleChatPage getChatPage(Friend f) => page?.friend == f ? page : null; }
+    static partial class Utils { public static SingleChatPage page; public static SingleChatPage getChatPage(Friend f) => page?.friend == f ? page : null; }
     static partial class UIHelpers
     {
         public static bool shouldRefreshContacts;
@@ -107,7 +111,7 @@ namespace SPIXI
 namespace SPIXI.Meta
 {
     public static class Config { public static string spixiUserFolder; }
-    static class SPrivacyPrefs { public static bool readReceipts = true; }
+    static class SPrivacyPrefs { public static bool readReceipts = true, hideOnline = false; }
     static class SNotificationPrefs
     {
         public static bool showSenderName = false;
@@ -138,7 +142,7 @@ namespace SPIXI.Meta
     }
 }
 
-static class Bench
+static partial class Bench
 {
     static int bad, seed = 1; static string dir;
     static void check(string name, bool good, string facts) { if (!good) bad++; Console.WriteLine((good ? "ok    " : "WRONG ") + name + ": " + facts); }
@@ -208,6 +212,9 @@ static class Bench
         Microsoft.Maui.Controls.Application.Current = new Spixi.App();
         try
         {
+#if CASES
+            cases(); if (bad >= 0) return bad == 0 ? 0 : 1;
+#endif
             { var f = chat(); new SingleChatPage(f); comes(f, 1, "one");
               check("1 count: the page is on the main chat, a message comes in channel 1", unread(f) == 1, "unread " + unread(f));
               check("1 notice: the same message", Spixi.SPushService.shown.Count == 1, notices);

@@ -1351,7 +1351,7 @@ export function setChatInfoAgent(el, { agentChat = '', onAgentChat = null, onlin
     const help = document.createElement('span');
     help.className = 'c-agent-look__help';
     help.id = overlayId('agent-look-help');
-    help.textContent = strings.agentSwitchHelp || 'Changes how this chat looks and shows steps, documents and questions.';
+    help.textContent = strings.agentSwitchHelp || 'Changes how this chat looks, shows when the agent works and lets you stop it.';
     text.append(title, help);
     label.append(rowGlyph('message'), text);
     const sw = document.createElement('button');

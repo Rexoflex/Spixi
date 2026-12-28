@@ -10129,7 +10129,7 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
    *  Anything else falls through to `text`. */
   const PUSHED_EXCERPT_KINDS = new Set([
     'typing', 'request-sent', 'request', 'request-done', 'payment', 'app-invite',
-    'file', 'call', 'call-missed', 'call-declined', 'connected', 'reaction', 'text',
+    'file', 'call', 'call-missed', 'call-declined', 'connected', 'reaction', 'text', 'working',
     'reply',   // ★ S8 (#1236): C# strips the quote and marks a reply; the row shows the BODY with a reply glyph
     'photo',   // ★ S9 (🟡 NEW value, A1): a photo / photo group — text "Photo" / "{n} photos" / the caption; an old exe never sends it
   ]);
@@ -10177,7 +10177,7 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
    *  The draft returns by itself: C# re-pushes the row without the typing status when it ends. */
   const EXCERPT_NO_SENDER = new Set(['typing', 'draft', 'request', 'request-done', 'connected']);   // #944
   function excerptFor(address, raw, statusType, name, excerptKind, sender) {
-    const peerTyping = statusType === 'typing' || excerptKind === 'typing';
+    const peerTyping = statusType === 'typing' || excerptKind === 'typing' || excerptKind === 'working';
     const draft = peerTyping ? '' : getDraft(address);
     if (draft) return { type: 'draft', text: stripFormat(draft) };   // S20 F (#1378)
     const ex = excerptFromPush(raw, statusType, name, excerptKind);
@@ -11998,7 +11998,7 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
       if (st && (n === 0 || st === 'failed')) chat.status = st;
       // CH8: re-apply a sticky reaction excerpt (see reactionExcerpts above);
       // read chats / newer real messages clear it, drafts keep priority.
-      const rx = reactionExcerpts.get(wallet);
+      const rx = excerptKind !== 'working' && reactionExcerpts.get(wallet);
       if (rx) {
         /* #1148 (4): a reaction no longer raises the count (C-05), so "read" = no count AND no heart — the line stays while the heart does */
         if ((n === 0 && !chat.reaction) || (t && t > rx.ts)) reactionExcerpts.delete(wallet);
@@ -12133,7 +12133,7 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
       // through the same draft-first path as addChat.
       /* ★ B12 (#46 r1 M3): an EMPTY status tick must not replace a live typing line with the draft — typing is
          transient and ends with an addChat re-push, which restores the draft by itself. */
-      if (!(!excerpt && c.excerpt && c.excerpt.type === 'typing' && c.excerpt.dots)) {
+      if (!(!excerpt && c.excerpt && (c.excerpt.type === 'typing' && c.excerpt.dots || c.excerpt.type === 'working'))) {
         const ex = excerptFor(address, excerpt, undefined, undefined, 'text'); if (excerpt || ex.type === 'draft') c.excerpt = ex;
       }
       const t = Number(timestamp);

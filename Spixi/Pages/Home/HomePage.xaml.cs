@@ -1942,135 +1942,20 @@ namespace SPIXI
          * Receive takeover owns the address surface (#527/#589). */
 
         // Q2-⑥ (#268, W8 LANDED): `ixian:sendrequest:` on the home shell — the
-        // Receive takeover's "request from a contact" strip. Parse + validate +
-        // dispatch lifted VERBATIM from the legacy receive page's onNavigating and
-        // onRequest (WalletReceivePage, deleted with ★★ L1 #640); the ONLY deltas are
-        // (a) no popPageAsync (HomePage
-        // stays), (b) no e.Cancel plumbing (the caller cancels unconditionally).
+        // Receive takeover's "request from a contact" strip: `<addr>:<amount>`, more of them
+        // with '|' between; the first one that is refused ends it. The rules: SPayments.sendRequest.
         // ★ SECURITY.md: requestFunds is a CHAT MESSAGE (an ask) — nothing is
         // signed or broadcast here; the payer later reviews in the native flow.
         private void onSendRequest(string current_url)
         {
-            try
+            foreach (string request in current_url.Substring("ixian:sendrequest:".Length).Split('|', StringSplitOptions.RemoveEmptyEntries))
             {
-                string[] split = current_url.Split(new string[] { "ixian:sendrequest:" }, StringSplitOptions.None);
-
-                // Extract all addresses and amounts
-                string[] addresses_split = split[1].Split(new string[] { "|" }, StringSplitOptions.None);
-
-                foreach (var address_amount in addresses_split)
+                Friend? contact = null;
+                try { contact = FriendList.getFriend(new Address(request.Split(':')[0])); } catch (Exception) { }   // no address: refused as no contact
+                if (!SPayments.sendRequest(this, contact, request))
                 {
-                    if (address_amount == "")
-                    {
-                        continue;
-                    }
-
-                    string[] split_address_amount = address_amount.Split(':');
-                    if (split_address_amount.Count() < 2)
-                        continue;
-
-                    string recipient = split_address_amount[0];
-                    string amount = split_address_amount[1];
-                    if (!ExtendedAddress.Validate(recipient))
-                    {
-                        displaySpixiAlert(SpixiLocalization._SL("global-invalid-address-title"), SpixiLocalization._SL("global-invalid-address-text"), SpixiLocalization._SL("global-dialog-ok"));
-                        return;
-                    }
-                    string[] amount_split = amount.Split(new string[] { "." }, StringSplitOptions.None);
-                    if (amount_split.Length > 2)
-                    {
-                        displaySpixiAlert(SpixiLocalization._SL("wallet-error-amount-title"), SpixiLocalization._SL("wallet-error-amountdecimal-text"), SpixiLocalization._SL("global-dialog-ok"));
-                        return;
-                    }
-
-                    // Add decimals if none found
-                    if (amount_split.Length == 1)
-                        amount = String.Format("{0}.0", amount);
-
-                    IxiNumber _amount = amount;
-
-                    if (_amount == 0 || _amount < (long)0)
-                    {
-                        displaySpixiAlert(SpixiLocalization._SL("wallet-error-amount-title"), SpixiLocalization._SL("wallet-error-amount-text"), SpixiLocalization._SL("global-dialog-ok"));
-                        return;
-                    }
-
-                    Address recipient_address = new Address(recipient);
-                    Friend? request_friend = FriendList.getFriend(recipient_address);
-
-                    // #268 audit FIX 1/2/3 — RECIPIENT GUARD. A deliberate,
-                    // documented DEVIATION from the verbatim lift: legacy
-                    // the legacy receive page's onRequest guarded only
-                    // `friend != null && amount > 0` and silently did nothing
-                    // otherwise (its own `// else error?` at :196 flags the hole).
-                    //
-                    // The frontend recipient list is NOT a security boundary, and
-                    // it cannot even see every bad case:
-                    //  · an INCOMING, not-yet-accepted request is routed out of the
-                    //    chats list into the Requests feed (loadChats), so that
-                    //    contact has no chat row, is never flagged "pending" in the
-                    //    shell, and DOES render in the money strip;
-                    //  · a group/bot with a custom avatar and no chat row slips past
-                    //    the shell's avatar-sentinel + CH1 "kind" heuristics.
-                    // Composing a requestFunds toward a peer who has not accepted us
-                    // (or toward a group/bot) is the ⑪ "delivery lie" class on a
-                    // money surface: the shell latches "Request sent ✓" for a message
-                    // that cannot arrive. So: FAIL CLOSED here, and always surface
-                    // the rejection (FIX 3 — no more silent no-op).
-                    //
-                    // FAIL-CLOSED on type: only FriendType.Normal is a 1:1 person;
-                    // anything else (Group / Payment / Temporary / any future member
-                    // added in Ixian-Core) is rejected rather than allowed.
-                    //
-                    // ★ BOTH handshake flags are checked, deliberately (Q2 re-review):
-                    // `approved` means "I approved THEM" (its only writes are the two
-                    // accept handlers — HomePage.onAcceptRequest and
-                    // SingleChatPage.onAcceptFriendRequest), so a contact *I* added who
-                    // has NOT accepted me yet can still be `approved` — the exact
-                    // outgoing-pending recipient this guard exists to reject. The app's
-                    // canonical "we are connected" test is `state == Approved`: a friend
-                    // that is not Approved has its chat-list excerpt forced to
-                    // "waiting for response" (getFriendMessageHelper) and gets NO call
-                    // button (SingleChatPage:667). Checking both covers both directions
-                    // and cannot reject a contact that shows a normal chat row today.
-                    if (request_friend == null
-                        || !request_friend.approved
-                        || request_friend.state != FriendState.Approved
-                        || request_friend.type != FriendType.Normal
-                        || request_friend.bot)
-                    {
-                        // ★ HANDOVER SWEEP G-2: the ADDRESS IS GONE from this line.
-                        // `new Address(recipient)` succeeded two statements above, so
-                        // `recipient` here is a well-formed wallet address, not a
-                        // malformed token — a normal refusal wrote a real peer address
-                        // into ixian.log, which DevPage renders and shares. The clean twin
-                        // SPayments.handleSendRequest logs a fixed sentence; this one now
-                        // matches it, and keeps only the flags, which answer the
-                        // diagnostic question and name nobody.
-                        Logging.warn("sendrequest: rejected recipient"
-                            + " (known: " + (request_friend != null)
-                            + ", approved: " + (request_friend != null ? request_friend.approved.ToString() : "n/a")
-                            + ", state: " + (request_friend != null ? request_friend.state.ToString() : "n/a")
-                            + ", type: " + (request_friend != null ? request_friend.type.ToString() : "n/a")
-                            + ", bot: " + (request_friend != null ? request_friend.bot.ToString() : "n/a") + ")");
-                        displaySpixiAlert(SpixiLocalization._SL("global-invalid-address-title"), SpixiLocalization._SL("global-invalid-address-text"), SpixiLocalization._SL("global-dialog-ok"));
-                        return;
-                    }
-
-                    if (_amount > 0)
-                    {
-                        FriendMessage? friend_message = Node.addMessageWithType(null, FriendMessageType.requestFunds, request_friend.walletAddress, 0, amount, true);
-
-                        StreamProcessor.transactionRequest(friend_message.id, request_friend, _amount, null, null);
-                    }
+                    return;
                 }
-            }
-            catch (Exception ex)
-            {
-                // ★ Sweep G-3: no `ex`. `new Address(recipient)` runs inside this try and
-                // Ixian-Core formats the whole base58 into its exception text.
-                Logging.error("Exception occurent for sendrequest action: " + ex.GetType().Name);
-                displaySpixiAlert(SpixiLocalization._SL("wallet-request-error-title"), SpixiLocalization._SL("wallet-request-error-text"), SpixiLocalization._SL("global-dialog-ok"));
             }
         }
 

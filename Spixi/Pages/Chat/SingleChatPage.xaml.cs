@@ -2050,6 +2050,7 @@ namespace SPIXI
                 caps += ",camera";
             }
 #endif
+            caps += ",requestAnswer";   // SPayments.handleSendRequest answers the sheet of a request
             caps += SpixiFlags.Photo1bChatCaps;   // ★ photo1b (#1641 / #1742): the shell switches (contract-photo1b § 4)
             caps += mediaOriginCaps() + MediaAutoFlags.capWord(MediaAutoFlags.AutoWord, SAutoDownload.loadPictures);   // the MediaOrigin partial's caps, then mediaAutoOn / mediaAutoOff; "" = switch OFF
             Utils.sendUiCommand(this, "setCaps", caps);
@@ -8717,11 +8718,11 @@ namespace SPIXI
          * An end without a file is told to the page, in every build. */
         private void noteSavePhoto(string code)
         {
-            if (!P1Perf.enabled)
             if (S11MediaRules.saveFailed(code))
             {
                 Utils.sendUiCommand(this, "savePhotoFailed");
             }
+            if (!P1Perf.enabled)
             {
                 return;
             }

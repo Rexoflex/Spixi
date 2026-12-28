@@ -285,22 +285,12 @@ namespace SPIXI
                 // another member's ("If I am owner, I should know even in blind
                 // groups"). Computed from the raw owner address, NOT the masked
                 // `owner` string above, so the blind suppression stays intact.
-                bool amOwner = false;
                 // Loop A-5 (#370): GROUPS only. For a BOT room getOwner() degrades to
                 // "the first roster entry we happened to learn" (BotUsers.First(), and
                 // the 500-cap eviction reshuffles it) — a bot-room member could read a
                 // false "You are the owner". A private group's roster is small and
                 // creator-first, so the claim is reliable exactly where N48 aims.
-                if (friend.type == FriendType.Group)
-                {
-                    try
-                    {
-                        var ownerAddress = friend.users.getOwner();
-                        var selfAddress = IxianHandler.getWalletStorage().getPrimaryAddress();
-                        amOwner = ownerAddress != null && selfAddress != null && ownerAddress.SequenceEqual(selfAddress);
-                    }
-                    catch { }
-                }
+                bool amOwner = SContacts.amOwner(friend);
                 Utils.sendUiCommand(this, "setGroupInfo",
                     friend.users.contacts.Count.ToString(),
                     blind ? "1" : "0",
@@ -1210,7 +1200,7 @@ namespace SPIXI
             {
                 string who = name ?? friend.nickname;
                 // ★ #46 r1 (R2 N-1): with no nickname the dialog names the contact / room by its address, never "Remove ?"
-                var t = SConfirm.textsFor(verb, who, fallback ?? friend.walletAddress.ToString(), alsoLeaveGroups);
+                var t = SConfirm.textsFor(verb, who, fallback ?? friend.walletAddress.ToString(), alsoLeaveGroups, SContacts.amOwner(friend));
                 if (!await SConfirm.askAsync(this, verb, t.title, t.text, t.ok))
                 {
                     if (cancelPush != null)
@@ -1407,26 +1397,6 @@ namespace SPIXI
             }
         }
 
-        /** ★ S8 (#1231): am I this private GROUP's owner? The setGroupInfo `amOwner` rule (groups only — a bot room's
-         *  getOwner() is not reliable), raw addresses, never thrown. */
-        private bool amGroupOwner()
-        {
-            if (friend == null || friend.type != FriendType.Group)
-            {
-                return false;
-            }
-            try
-            {
-                var ownerAddress = friend.users.getOwner();
-                var selfAddress = IxianHandler.getWalletStorage().getPrimaryAddress();
-                return ownerAddress != null && selfAddress != null && ownerAddress.SequenceEqual(selfAddress);
-            }
-            catch (Exception)
-            {
-                return false;
-            }
-        }
-
         /* ★ #46 r1 (A-NIT-5): one picker at a time — a second tap while the picker (or the send) runs does nothing. */
         private int groupPhotoBusy = 0;
 
@@ -1442,7 +1412,7 @@ namespace SPIXI
          * are re-pushed. Cancel = nothing. The log names no address. */
         private void onGroupPhoto()
         {
-            if (!amGroupOwner())
+            if (!SContacts.amOwner(friend))
             {
                 Logging.warn("ixian:groupPhoto: not the group owner — ignored");
                 return;
@@ -1486,7 +1456,7 @@ namespace SPIXI
                 {
                     return;   // ★ S8 picks (r5 NIT-2): no 128 px copy — no local setAvatar (it would wipe the thumb), no send
                 }
-                if (!amGroupOwner())
+                if (!SContacts.amOwner(friend))
                 {
                     return;   // the roster changed while the picker was open
                 }

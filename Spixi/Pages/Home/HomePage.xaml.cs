@@ -4070,7 +4070,7 @@ namespace SPIXI
                 // CH1: trailing chat kind (group/bot/1:1) · CH5: unread @-mention flag ·
                 // CH6: the excerpt kind · #944: the excerpt sender. New args go LAST — never reorder.
                 // ★ #1166 P-04: the 4th argument is "" for a photo (setAvatarFor went once, before it) — the position is kept.
-                SAgentChat.noteRow(friend, fmh.walletAddress); SAgentChat.sendUiCommand(this, "addChat", fmh.walletAddress, fmh.nickname, fmh.timestamp.ToString(), avatarArg(fmh.walletAddress, fmh.avatar, null), fmh.onlineString, fmh.excerpt, fmh.type, fmh.unreadCount.ToString(), friend.bot ? "bot" : (friend.type == FriendType.Group ? "group" : ""), hasUnreadMention(friend).ToString(), excerptKind, excerptSender, SReactionFlags.has(fmh.walletAddress).ToString(), typingEdge ? "1" : "");   // ★ #1148 (4): 13th arg, the reaction heart (🟡; an older shell ignores it) · ★ #1166 r1: 14th, the typing-edge marker
+                SAgentChat.noteRow(friend, fmh.walletAddress); SAgentChat.sendUiCommand(this, "addChat", fmh.walletAddress, fmh.nickname, fmh.timestamp.ToString(), avatarArg(fmh.walletAddress, fmh.avatar, null), fmh.onlineString, fmh.excerpt, fmh.type, fmh.unreadCount.ToString(), SContacts.rowKind(friend), hasUnreadMention(friend).ToString(), excerptKind, excerptSender, SReactionFlags.has(fmh.walletAddress).ToString(), typingEdge ? "1" : "");   // ★ #1148 (4): 13th arg, the reaction heart (🟡; an older shell ignores it) · ★ #1166 r1: 14th, the typing-edge marker
             }
         }
 
@@ -4266,7 +4266,7 @@ namespace SPIXI
                     }
 
                     helper_msgs.Add(helper_msg); SAgentChat.noteRow(friend, helper_msg.walletAddress);
-                    chat_kinds[helper_msg.walletAddress] = friend.bot ? "bot" : (friend.type == FriendType.Group ? "group" : "");
+                    chat_kinds[helper_msg.walletAddress] = SContacts.rowKind(friend);
                     mention_flags[helper_msg.walletAddress] = hasUnreadMention(friend);
                     excerpt_kinds[helper_msg.walletAddress] = excerptKind;
                     excerpt_senders[helper_msg.walletAddress] = excerptSender;

@@ -278,7 +278,7 @@ namespace SPIXI
                 // before it, password = the raw remainder, separator chars and all —
                 // matching the unlock (ixian:proceed:) and restore (ixian:restore:)
                 // remainder semantics. Behavior-identical for every payload the redesigned
-                // shell can emit (it gates colon-nicks and "<nick>:"-containing passwords,
+                // shell can emit (it gates colon-nicks,
                 // launch-shell.js).
                 // ⚠ GUARDRAIL: do NOT change the HttpUtility.UrlDecode above and do NOT
                 // "harmonize" the unlock/restore parse paths — existing wallets were
@@ -689,8 +689,8 @@ namespace SPIXI
                 try
                 {
                     Task<bool> ask = displaySpixiAlert(
-                        SpixiLocalization._SL("intro-restore-replace-title") ?? "Replace the contacts on this device?",
-                        SpixiLocalization._SL("intro-restore-replace-text") ?? "This device still has contacts from an account whose wallet file is missing. Restore replaces them with the contacts in the backup. A copy of the current contacts is kept in the Spixi data folder.",
+                        SpixiLocalization._SL("intro-restore-replace-title") ?? "Restore on this device?",
+                        SpixiLocalization._SL("intro-restore-replace-text") ?? "This device still has contacts from an account whose wallet file is missing. An account backup replaces them with its own contacts, and a copy of the current ones is kept in the Spixi data folder. A wallet file alone does not change them.",
                         SpixiLocalization._SL("intro-restore-replace-confirm") ?? "Restore",
                         SpixiLocalization._SL("global-dialog-cancel") ?? "Cancel");
                     replace = ask != null && await ask;

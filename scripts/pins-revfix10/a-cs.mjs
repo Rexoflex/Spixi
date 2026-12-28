@@ -1,7 +1,7 @@
 /* ==== revfix10 a-cs (P170) — "Backed up" only for a file that was written; a new account has no old date; the system backup's list; Android 7
  * SOURCE TEXT, comment-stripped. The rules, the copy, the date and the list run in the C# harness (scripts/csh/RevFix10Tests.cs); the pages run with the real
  * Ixian-Core in scripts/pins-revfix3/flow-run.mjs, by hand. This module holds the call sites that the cloud gates cannot compile:
- *   s1 stamp    — the date is written in one function, called two times: behind "written" and behind the user's yes; the text of a failure is one key.
+ *   s1 stamp    — the date is written in one function, called two times: behind "written" and behind the user's yes; the text of a failure is one key; the alert waits for a page, and the wait has an end.
  *   s2 android  — Save of a backup waits for the picker AND the copy: its own request code, the copy's result goes to the waiting save (or, after a restart,
  *                 to the same rule), the document that could not be filled is removed.
  *   s3 others   — Windows: the three words of saveAs, no toast, the whole file read before the saver empties its target; iPhone: unknown; Mac: the end of the choice.
@@ -29,7 +29,8 @@ export default async function (h) {
     oneWriter: count(BP, 'Preferences.Default.Set(LAST_BACKUP_PREF') === 2 && count(BP, 'Preferences.Default.Set(LAST_BACKUP_PREF, BackupSaveRules.stamp(Clock.getTimestamp(), account));') === 1,
     sameAccount: BP.includes('private static void recordBackup(string account) { try { if (account != openAccount()) { Logging.info("backup: another account is open now - no stamp"); return; } Preferences.Default.Set('),
     atTheTap: count(BP, 'string account = openAccount(); string outcome = await SFileOperations.shareBackup(') === 2 && count(BP, 'await recordBackupIfSaved(outcome, account);') === 2,
-    alertWaits: BP.includes('while (Application.Current?.MainPage == null || (Application.Current as App)?.isAppLockActive == true || SConfirm.isOpen) await Task.Delay(500);'),
+    alertWaits: BP.includes('int waited = 0; while (Application.Current?.MainPage == null || (Application.Current as App)?.isAppLockActive == true || SConfirm.isOpen) { if (') && BP.includes('} await Task.Delay(500); waited += 500; } await Application.Current.MainPage.DisplayAlert('),
+    alertEnds: BP.includes('private const int AlertWaitMs = 15 * 60 * 1000;') && BP.includes('{ if (waited >= AlertWaitMs) { Logging.warn("backup: the alert was dropped (no page, a lock or a question for too long)"); return; } await Task.Delay(500);'),
   });
 
   const save = cut(AF, 'private static async Task<string> saveBackup(string filepath, string title) {', 'public static void shareFile('), end = cut(MA, 'private void endBackupSave(int code, bool picked, Android.Net.Uri? uri) {', 'private static long documentSize(');

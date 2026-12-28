@@ -110,6 +110,7 @@ namespace SPIXI
         /* The last account backup ended with an exception, not with the refused password: another text, the same alert. */
         private static bool backupThrew = false;
         private const string BackupFailedText = "Something went wrong, so no backup was made. Check the free space on this device, then try again.";
+        private const int AlertWaitMs = 15 * 60 * 1000;
         private const string NotSavedText = "The backup was not saved. A backup file from this try can be empty or incomplete, so do not use it. Check the free space, then back up again.";
 
         /* The two backups use no page state: C# names every path, and the page sends only the bare verb. They are static
@@ -357,14 +358,25 @@ namespace SPIXI
         }
 
         /** The shell says "Backed up" at the tap, and the save has no page and no result there: the root page says the truth, when there is one, the
-         *  app is not locked (the answer of the picker can have started it again) and no native confirm stands. */
+         *  app is not locked (the answer of the picker can have started it again) and no native confirm stands. It waits for that moment for at
+         *  most AlertWaitMs; then the alert is dropped (the page keeps the date of before). */
         private static void alertBackupFailed(string key, string english)
         {
             MainThread.BeginInvokeOnMainThread(async () =>
             {
                 try
                 {
-                    while (Application.Current?.MainPage == null || (Application.Current as App)?.isAppLockActive == true || SConfirm.isOpen) await Task.Delay(500);
+                    int waited = 0;
+                    while (Application.Current?.MainPage == null || (Application.Current as App)?.isAppLockActive == true || SConfirm.isOpen)
+                    {
+                        if (waited >= AlertWaitMs)
+                        {
+                            Logging.warn("backup: the alert was dropped (no page, a lock or a question for too long)");
+                            return;
+                        }
+                        await Task.Delay(500);
+                        waited += 500;
+                    }
                     await Application.Current.MainPage.DisplayAlert(SpixiLocalization._SL("settings-backup-refused-title") ?? "Backup not made", SpixiLocalization._SL(key) ?? english, SpixiLocalization._SL("global-dialog-ok") ?? "OK");
                 }
                 catch (Exception e)

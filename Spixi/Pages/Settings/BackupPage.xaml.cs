@@ -95,8 +95,8 @@ namespace SPIXI
             pushBackupStatus(this);
         }
 
-        /** The page says "Backed up" at the tap and gets no result, so a backup that was not made is told by a native alert.
-         *  Both callers (onBackupAccount here, SettingsPage's ixian:backupAccount) call this when backupAccount() answers
+        /** The page gets one thing at the end of a backup, the stored date (setLastBackup): the same date as before
+         *  says "no new backup", not why. So a backup that was not made is told by a native alert. Both callers (onBackupAccount here, SettingsPage's ixian:backupAccount) call this when backupAccount() answers
          *  false. Nothing was recorded, so the page keeps the date of before. */
         public static void alertBackupRefused(SpixiContentPage page)
         {
@@ -117,12 +117,12 @@ namespace SPIXI
 
         /* The date of the last backup is kept by C#; the pages keep nothing. It is the moment a backup was seen whole on
          * its place, or the user's own yes (BackupSaveRules.after). A cancel, a failure or a throw records nothing; a
-         * failed save that took the older file with it also REMOVES the date (BackupSaveRules.Lost → forgetDate).
-         * The date carries the address of the account that was open when the save began (Android, when the app was
-         * ended behind the picker: the account that is open when the picker answers), and only that account shows it.
-         * A date with no address, of an older version, goes to the account that reads it first. The pages get it as one
-         * push, `setLastBackup(<unix seconds>)`; the home reminder reads the preference itself
-         * (HomePage.displayBackupReminder). */
+         * failed save after which the older file is gone, or can be gone, also REMOVES the date (BackupSaveRules.Lost →
+         * forgetDate). The date carries the address of the account that was open when the save began (Android, when the
+         * app was ended behind the picker: the account that is open when the picker answers), and only that account
+         * shows it. A date with no address (of an older version, or of a save that ended while no wallet was open) goes
+         * to the account that reads it first. The pages get it as one push, `setLastBackup(<unix seconds>)`; the home
+         * reminder reads the preference itself (HomePage.displayBackupReminder). */
         private const string LAST_BACKUP_PREF = "lastBackupTimestamp";
 
         public static long lastBackupTimestamp()
@@ -174,15 +174,14 @@ namespace SPIXI
 
         /* A cancelled share is not a backup. Where a platform reports the outcome, the outcome decides: saved = the date
          * (no question), cancelled = nothing, failed = an alert and no new date (and no date at all when the failed save
-         * took the older file with it). Where it does not, a native alert asks:
+         * can have taken the older file with it). Where it does not, a native alert asks:
          *   · Windows: FileSaver's own result;
          *   · Android, Save: the picker's answer and the app's own copy;
          *   · Android, Share: the chooser that follows reports nothing: ask;
          *   · iOS: share() returns while the sheet is still open: wait for it to close, then ask;
          *   · Mac: the save panel's cancel = nothing, a failure = the alert, anything else: wait as on iOS, then ask.
          * "Yes" records the date; "No" (or a failed alert) does not. The texts of the question are C#'s own
-         * (Resources/Raw/lang, with ?? fallbacks), none comes from the WebView; the root page shows the question, on the
-         * main thread.
+         * (Resources/Raw/lang, with ?? fallbacks), none comes from the WebView; the root page shows it, on the main thread.
          * One pending question at a time: a new backup cancels the wait or question before it, and so does BackupPage
          * when it leaves the screen (cancelPendingAsk). A cancelled question asks nothing and records nothing. */
         private static readonly object askGate = new object();
@@ -361,11 +360,11 @@ namespace SPIXI
             }
         }
 
-        /** A save that failed is told by a native alert on the root page: the page said "Backed up" at the tap and gets
-         *  no result. The alert waits for a moment in which there is a root page, the app is not locked (the answer of
+        /** A save that failed is told by a native alert on the root page: the page gets only the stored date, which
+         *  does not say why there is no new one. The alert waits for a moment in which there is a root page, the app is not locked (the answer of
          *  the picker can have started the app again) and no native confirm is open: it looks every 500 ms. When the
-         *  waits add up to AlertWaitMs it is dropped, with one log line; the page then shows what is stored (the date of
-         *  before, or no date after a save that took the older file with it). */
+         *  waits add up to AlertWaitMs it is dropped, with one log line. The page has the stored date from the end of
+         *  the save: the date of before, or no date when the older file can be gone. */
         private static void alertBackupFailed(string key, string english)
         {
             MainThread.BeginInvokeOnMainThread(async () =>

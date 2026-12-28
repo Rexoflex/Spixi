@@ -11,11 +11,10 @@ namespace SPIXI.Meta
     ///
     /// Storage: ONE string, entries `<peer address>|<message id hex>` joined by ',' (base58 and hex carry neither sign),
     /// in the order of the adds; past `cap` entries the oldest are dropped.
-    /// `localOnly` says where the string is kept. The entries name PEER ADDRESSES, so a set belongs in the SLocalOnlyStore
-    /// file, which no system backup takes: true. Each write there is deferred to one background write, so that no file is
-    /// written on the UI thread; the first read moves a value that an older version left in the preferences. With false
-    /// the string is an app preference, which a system backup does take: SAppDeclines is the one set that is kept so, and
-    /// a new set takes true.
+    /// `localOnly` says where the string is kept. true = the SLocalOnlyStore file, which no system backup takes: the place
+    /// for entries that name PEER ADDRESSES. Each write there is deferred to one background write, so that no file is
+    /// written on the UI thread; the first read moves a value that an older version left in the preferences. false = an
+    /// app preference. A new set takes true.
     /// Never a `spixi.*` WebView key; nothing here crosses the bridge. Log lines carry exception TYPES only. The instance
     /// members never throw; of the pure statics, `entry` throws for a null id and `serialize` / `clearInto` for a null list.
     /// </summary>

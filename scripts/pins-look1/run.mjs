@@ -21,6 +21,11 @@ for (const [was, now] of [['private static readonly Lazy<string> block', 'intern
   text = text.replace(was, now);
 }
 writeFileSync(join(work, 'gen', 'PhoneFont.cs'), text);
-const r = spawnSync('dotnet', ['run', '--project', work, '-c', 'Release', '-p:SpixiRoot=' + root], { encoding: 'utf8', cwd: work, maxBuffer: 1 << 28 });
-console.log([...new Set((r.stdout + r.stderr).split('\n').filter((l) => /^(ok|RED|RESULT)\b|error|warning (?!CA1416)/.test(l)))].slice(0, 40).join('\n'));
-process.exitCode = r.status === 0 && /^RESULT red=0$/m.test(r.stdout) ? 0 : 1;
+/* two times: as a test build (the log says why, the first page has the probe) and as a store build (neither) */
+let good = 0;
+for (const dev of ['SPIXI_DEV_COEXIST', 'STORE']) {
+  const r = spawnSync('dotnet', ['run', '--project', work, '-c', 'Release', '-p:SpixiRoot=' + root, '-p:Dev=' + dev], { encoding: 'utf8', cwd: work, maxBuffer: 1 << 28 });
+  console.log(dev + '\n' + [...new Set((r.stdout + r.stderr).split('\n').filter((l) => /^(ok|RED|RESULT)\b|error|warning (?!CA1416)/.test(l)))].slice(0, 40).join('\n'));
+  if (r.status === 0 && /^RESULT red=0$/m.test(r.stdout)) good++;
+}
+process.exitCode = good === 2 ? 0 : 1;

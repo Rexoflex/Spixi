@@ -28,19 +28,38 @@ public static class PhoneFontRules
     /** A folder of fonts on a partition that Android mounts read-only, then one plain file name (it goes into CSS and HTML as it is). */
     private static readonly Regex File = new(@"\A/(system|system_ext|product|vendor)/fonts/[A-Za-z0-9_-][A-Za-z0-9._-]*\.([tT][tT][fF]|[oO][tT][fF])\z", RegexOptions.CultureInvariant);
 
-    /** Does Android name a font of its own for text? "sans-serif" is Roboto: the pages have it already. */
+    /** The font that our pages have already. Asked of the file: "sans-serif" is no measure, a phone maker can draw it with his own font. */
+    private static readonly Regex Roboto = new(@"/Roboto(Static)?-[^/]*\z", RegexOptions.CultureInvariant);
+
+    /** Does Android name a font for text? "sans-serif" is the name of Android's own setting: no change. */
     public static bool named(string? family) => !string.IsNullOrWhiteSpace(family) && family.Trim() != "sans-serif";
 
-    private static bool ok(Face f) => f.Path != null && File.IsMatch(f.Path) && f.Bytes is > 0 and <= MaxBytes && f.Ttc == 0 && !f.Lost && f.Weight is >= 1 and <= 1000;
+    private static string no(Face f) =>
+        f.Path == null ? "nofile" : !File.IsMatch(f.Path) ? "place" : f.Bytes is not (> 0 and <= MaxBytes) ? "size"
+        : f.Ttc != 0 ? "collection" : f.Lost ? "axis" : f.Weight is not (>= 1 and <= 1000) ? "weight" : "";
+
+    /** The rule that says no to the answers, the weight and the bare name of that file; "" = the page gets the block. */
+    public static string why(IReadOnlyList<Face> drawn)
+    {
+        if (drawn.Count == 0 || drawn[0].Italic) return "rule=upright";
+        var (rule, f) = Roboto.IsMatch(drawn[0].Path ?? "") ? ("roboto", drawn[0]) : drawn.Select(d => (no(d), d)).FirstOrDefault(x => x.Item1 != "", ("", default));
+        return rule == "" ? "" : "rule=" + rule + " weight=" + f.Weight + (f.Italic ? "i" : "") + " file=" + name(f);
+    }
+
+    /** A bare file name for the log: no folder, and no letter that a line of the log could trip on. */
+    public static string name(Face f)
+    {
+        string s = Regex.Replace((f.Path ?? "").Split('/')[^1], "[^A-Za-z0-9._-]", "_");
+        return s.Length <= 64 ? s : s[..64];
+    }
 
     /** The block for a page: one preload and one @font-face for each file, and the family in front of the stack; "" = no change.
-     *  `plain` = the font of "sans-serif" (a family that Android does not know gives it back); `drawn` = the answers, the plain
-     *  text weight first. One answer that is not ok = no change at all.
+     *  `drawn` = the answers, the plain text weight first. One answer that a rule refuses = no change at all.
      *  A file that answers for two weights is a variable font: its rule spans them. A weight with no file of its own has no
      *  rule: the browser takes the nearest one, or makes it. */
-    public static string block(Face plain, IReadOnlyList<Face> drawn)
+    public static string block(IReadOnlyList<Face> drawn)
     {
-        if (drawn.Count == 0 || drawn[0].Italic || drawn[0].Path == plain.Path || !drawn.All(ok)) return "";
+        if (why(drawn).Length > 0) return "";
         var files = drawn.GroupBy(f => f.Path!, StringComparer.Ordinal).Select(g => (Url: "file://" + g.Key, Min: g.Min(f => f.Weight), Max: g.Max(f => f.Weight), Italic: g.All(f => f.Italic))).ToList();
         return string.Concat(files.Select(f => "<link rel=\"preload\" as=\"font\" href=\"" + f.Url + "\">")) + "<style>"
             + string.Concat(files.Select(f => "@font-face{font-family:\"" + Family + "\";src:url(\"" + f.Url + "\");font-weight:" + f.Min + (f.Max > f.Min ? " " + f.Max : "")

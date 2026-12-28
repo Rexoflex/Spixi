@@ -73,6 +73,7 @@ export function on1Kit(h) {
       },
     });
     await sleep(wait);
+    for (let i = 0; i < 300 && !(typeof dom.window.executeUiCommand === 'function' && dom.window.document.querySelector('.c-launch__slide, .c-launch__form')); i++) await sleep(100);   // a busy computer: the page is up when it has drawn (small2)
     const W = dom.window;
     const d = W.document;
     const push = (fn, ...a) => W.executeUiCommand(W[fn], ...a.map((x) => (x == null ? null : b64(x))));

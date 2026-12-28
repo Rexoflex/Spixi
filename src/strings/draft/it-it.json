@@ -960,7 +960,7 @@
   "momentAiTitle": "Tradotto con l’IA",
   "momentUnderstand": "Ho capito",
   "momentAutoDlTitle": "Scaricare le foto automaticamente?",
-  "momentAutoDlBody": "Le foto dei tuoi contatti si scaricano allora all’arrivo, fino a 10 MB ciascuna. Puoi attivarlo in Account › Privacy.",
+  "momentAutoDlBody": "Così le foto dei tuoi contatti si scaricano all’arrivo, fino a 10 MB ciascuna. Puoi attivarlo in Account › Privacy.",
   "momentOfflineTitle": "In attesa di {name}",
   "momentOfflineBody": "I file arrivano direttamente dal dispositivo di {name}. Il download riprende da solo quando {name} torna online.",
   "momentFirstIxiTitle": "Hai ricevuto i tuoi primi IXI",

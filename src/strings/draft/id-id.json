@@ -953,7 +953,7 @@
   "momentAiTitle": "Diterjemahkan dengan AI",
   "momentUnderstand": "Saya mengerti",
   "momentAutoDlTitle": "Unduh foto secara otomatis?",
-  "momentAutoDlBody": "Foto dari kontak Anda kemudian diunduh saat tiba, hingga 10 MB per foto. Anda mengaktifkannya di Akun › Privasi.",
+  "momentAutoDlBody": "Setelah diaktifkan, foto dari kontak Anda diunduh saat tiba, hingga 10 MB per foto. Anda mengaktifkannya di Akun › Privasi.",
   "momentOfflineTitle": "Menunggu {name}",
   "momentOfflineBody": "File datang langsung dari perangkat {name}. Unduhan berlanjut sendiri saat {name} online kembali.",
   "momentFirstIxiTitle": "Anda menerima IXI pertama Anda",

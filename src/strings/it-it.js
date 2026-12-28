@@ -635,7 +635,7 @@ export const itit = {
   momentAppInstallTitle: "Prima di installare {app}",
   momentAppInvited: "{name} ti ha invitato a questa app.",
   momentAppTitle: "Prima di aprire {app}",
-  momentAutoDlBody: "Le foto dei tuoi contatti si scaricano allora all’arrivo, fino a 10 MB ciascuna. Puoi attivarlo in Account › Privacy.",
+  momentAutoDlBody: "Così le foto dei tuoi contatti si scaricano all’arrivo, fino a 10 MB ciascuna. Puoi attivarlo in Account › Privacy.",
   momentAutoDlTitle: "Scaricare le foto automaticamente?",
   momentFirstIxiBody: "Il tuo portafoglio è solo su questo dispositivo. Un backup è un file, protetto dalla tua password, che lo riporta su un nuovo telefono.",
   momentFirstIxiTitle: "Hai ricevuto i tuoi primi IXI",

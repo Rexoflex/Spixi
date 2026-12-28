@@ -635,7 +635,7 @@ export const idid = {
   momentAppInstallTitle: "Sebelum memasang {app}",
   momentAppInvited: "{name} mengundang Anda ke aplikasi ini.",
   momentAppTitle: "Sebelum membuka {app}",
-  momentAutoDlBody: "Foto dari kontak Anda kemudian diunduh saat tiba, hingga 10 MB per foto. Anda mengaktifkannya di Akun › Privasi.",
+  momentAutoDlBody: "Setelah diaktifkan, foto dari kontak Anda diunduh saat tiba, hingga 10 MB per foto. Anda mengaktifkannya di Akun › Privasi.",
   momentAutoDlTitle: "Unduh foto secara otomatis?",
   momentFirstIxiBody: "Dompet Anda hanya ada di perangkat ini. Cadangan adalah satu file, dikunci dengan kata sandi Anda, yang mengembalikannya di ponsel baru.",
   momentFirstIxiTitle: "Anda menerima IXI pertama Anda",

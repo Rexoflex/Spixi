@@ -7532,6 +7532,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   }
   window.addEventListener('storage', (e) => {
     if (!e.key || Object.values(PATTERN_PREF_KEYS).indexOf(e.key) >= 0) refreshPatternPrefsIfChanged();   // ★ S17 C: every key of the ladder
+    if (e.key && e.key === draftKey() && e.newValue === null) { early = []; heldSaved = false; }   // another page deleted the history: a text that waits for its thread goes too
   });
   window.addEventListener('focus', refreshPatternPrefsIfChanged);
   document.addEventListener('visibilitychange', () => {
@@ -7856,7 +7857,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   // Bot channel selector state — declared BEFORE the topbar renderer because the
   // channel-as-title (Option A) reads channelState during the first synchronous
   // paint (see the bot-channel bridge-protocol note further down).
-  const channelState = { has: false, index: 0, name: '', icon: '', unread: false };
+  const channelState = { has: false, index: 0, said: 0, name: '', icon: '', unread: false };   // index: also a tap that C# has not answered yet; said: C#'s word
   let channelList = [];               // accumulated per open, from addChannelToSelector
   let channelDropdown = null;         // top-anchored selector overlay (open = non-null)
   let channelSheetBody = null;        // the live channel list inside the panel
@@ -14022,6 +14023,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       // no Accept/Decline affordance. markRequestResolved still drops it on accept.
       if (composerLock !== 'incoming') removeRequestPane();
       order = [];
+      logChannel = pageChannel();
       hideTyping();
       typingRow = null;
       // clearMessages marks the START of a load burst (loadMessages, xaml:1110) —
@@ -15309,7 +15311,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     },
     setSelectedChannel(index, icon, name) {
       channelState.has = true;
-      channelState.index = Number(index) || 0;
+      channelState.index = channelState.said = Number(index) || 0;
       channelState.icon = icon || '';
       channelState.name = name || '';
       newStream();
@@ -15704,9 +15706,8 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   }, { passive: true });
 
   /* —— composer (JS→C# emits) ——————————————————————————————————————————————
-   * send  → ixian:chat:<encodeURIComponent(text)>  (legacy chat.js:409 — chat
-   *         text is the ONE ixian verb that is URI-encoded; native.js otherwise
-   *         composes raw, so we encode here and hand bridge.send the whole cmd).
+   * send  → ixian:chat:<encodeURIComponent(text)>  (native.js
+   *         adds no encoding, so free text is encoded here).
    * typing → ixian:typing, throttled to >1s like legacy (chat.js:423). Legacy
    *         suppresses typing in group chats; mirror that.
    * The field empties at the tap; the text is held until C# answers (holdSend). */
@@ -15798,28 +15799,35 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
    * that was sent comes back. No answer at all: the page asks again and waits.
    * The saved draft: it goes at the tap (the chats list reads it when C# pushes the new last message, and would show a sent
    * text as "Draft"). A held text enters it when the page asks, and with every later save until the answer (the field loses the
-   * focus, the user types on, the page goes to the background or closes), in front of the user's own words, with the second of the tap
-   * and SENT_END behind it, in signs that have no width and no look. The next open looks for its row in the history: an own row
+   * focus, the user types on, the page goes to the background or closes), in front of the user's own words, with the second of the tap,
+   * the channel or thread that it went to and SENT_END behind it, in signs that have no width and no look (home.html, getDraft, leaves it
+   * out of the chats list). Only that channel answers it: on another one it waits. The next open looks for its row in the history: an own row
    * with this text and not older than the tap = it was sent; none = it goes back to the field; a history that does not go back to the
    * tap = the text stays in the draft until an older page answers it.
    * A row answers a held text by its words and its time: both clocks are this device's (C# stamps an own row when it stores it), so
    * an older message with the same words is no answer. */
   const SEND_ASK_MS = 1000, SEND_ASK_AGAIN_MS = 5000;
   const SENT_END = '\u2063';
-  const HELD_DIGITS = '\u2060\u2061\u2062\u2064';   // the second of the tap, to the base 4
+  const HELD_DIGITS = '\u2060\u2061\u2062\u2064';   // to the base 4: the second of the tap (AT_SIGNS of them), then the channel
+  const AT_SIGNS = 16;
   const HELD_SIGNS = /[\u2060-\u2064]/g;
-  let sends = [];              // { text, at: the second of the tap, ctx: its reply context | null, row: its row came, asked: sent before the last question }
-  let early = [];              // { text, at }: held texts of the document before this one
+  let sends = [];              // { text, at: the second of the tap, ch: its channel or thread, ctx: its reply context | null, row: its row came, asked: sent before the last question }
+  let early = [];              // { text, at, ch }: held texts of the document before this one, and refused ones of another channel; ch null = not known (a mark of an older build, sendChannel): any channel answers it
   let strayRow = false;        // C# sent a link by itself (the GIF key of the keyboard), or the row is a text of signs only (not held): the next clearInput is not for a held text
   let heldSaved = false;       // the saved draft holds a held text
   let sendAskT = 0, sendAskN = 0, sendAskToken = '';
   const tapSecond = () => Math.floor(Date.now() / 1000);
+  let logChannel = 0;          // the channel of the rows on the page
+  const pageChannel = () => (mode.isBot && channelState.has ? channelState.said : threads.shown);   // the one that C# named last
+  const sendChannel = () => (!modeKnown() || (mode.isBot && !channelState.has) ? null : mode.isBot ? channelState.index : threads.words);   // null = not known yet
+  const heldSigns = (n, width) => n.toString(4).padStart(width, '0').replace(/\d/g, (d) => HELD_DIGITS[d]);
+  const heldNumber = (signs) => parseInt([...signs].map((c) => HELD_DIGITS.indexOf(c)).join(''), 4) || 0;
   function heldMark(s) {
-    return s.text.replace(HELD_SIGNS, '') + ' ' + s.at.toString(4).replace(/\d/g, (d) => HELD_DIGITS[d]) + SENT_END;
+    return s.text.replace(HELD_SIGNS, '') + ' ' + heldSigns(s.at, AT_SIGNS) + (s.ch == null ? '' : heldSigns(s.ch, 1)) + SENT_END;
   }
   function heldRead(part) {
     const m = /[\u2060-\u2062\u2064]*$/.exec(part)[0];
-    return { text: part.slice(0, part.length - m.length).trim(), at: parseInt([...m].map((c) => HELD_DIGITS.indexOf(c)).join(''), 4) || 0 };
+    return { text: part.slice(0, part.length - m.length).trim(), at: heldNumber(m.slice(0, AT_SIGNS)), ch: m.length > AT_SIGNS ? heldNumber(m.slice(AT_SIGNS)) : null };
   }
   /* C#'s row of this typed text: C# trims it, and shows a text that is itself quote-shaped as its body only (noteEditAnswer) */
   function sentAs(s, shown, ts) {
@@ -15830,7 +15838,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   function armSendAsk(ms) { if (!sendAskT) sendAskT = setTimeout(askSends, ms); }
   function holdSend(text, ctx, at) {
     if (!text.replace(HELD_SIGNS, '').trim()) return;
-    sends.push({ text, at, ctx, row: false, asked: false });
+    sends.push({ text, at, ch: sendChannel(), ctx, row: false, asked: false });
     armSendAsk(SEND_ASK_MS);
   }
   function askSends() {
@@ -15844,7 +15852,8 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   }
   function noteOwnRow(id, text, ts, quoted) {
     if (!sends.length || model.has(String(id))) return;
-    const fits = sends.filter((x) => !x.row && sentAs(x, text, ts));
+    const all = sends.filter((x) => !x.row && sentAs(x, text, ts)), here = all.filter((x) => x.ch === pageChannel());
+    const fits = here.length ? here : all;   // the same words can wait in two channels
     const s = fits.find((x) => (!!x.ctx || x.text.startsWith('> ')) === quoted) || fits[0];
     if (s) s.row = true;
     else if (ts >= sends[0].at * 1000 && /^(https?:\/\/\S+)?$/.test(String(text).replace(HELD_SIGNS, '').trim())) strayRow = true;
@@ -15858,7 +15867,9 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   function sendAskAnswered(token) {
     if (!sendAskToken || token !== sendAskToken) return false;
     sendAskToken = '';
-    const refused = sends.filter((s) => s.asked && !s.row);
+    const here = (s) => s.ch == null || s.ch === pageChannel();
+    const refused = sends.filter((s) => s.asked && !s.row && here(s));
+    early.push(...sends.filter((s) => s.asked && !s.row && !here(s)));   // back to the field when its channel is on the page again
     sends = sends.filter((s) => !s.asked);
     clearTimeout(sendAskT); sendAskT = 0;
     if (sends.length) armSendAsk(SEND_ASK_MS);
@@ -15877,13 +15888,14 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     saveDraft(fieldDraft());
   }
   function settleEarly() {
-    if (!early.length) return;
+    if (!early.length || logChannel !== pageChannel()) return;
     const mine = order.map((id) => model.get(id)).filter((r) => r.kind === 'text' && r.direction === 'sent');
     /* Does the history on the page go back to the tap? It is whole; or it holds an older row of mine. A row of the other side can be
        written long before it came in, so it takes five of them. */
     const reaches = (ms) => !showOlder || mine.some((r) => r.ts < ms) || order.filter((id) => model.get(id).ts < ms).length >= 5;
     const back = [];
     early = early.filter((s) => {
+      if (s.ch != null && s.ch !== logChannel) return true;
       const k = mine.findIndex((r) => sentAs(s, r.text, r.ts));
       if (k >= 0) { mine.splice(k, 1); return false; }   // one row answers one text
       if (!reaches(s.at * 1000)) return true;

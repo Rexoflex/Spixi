@@ -10168,9 +10168,10 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
    * WhatsApp parity. A draft is the user's OWN unsent text, not history →
    * SECURITY.md-OK to cache. Fail-soft if localStorage is unavailable. */
   const DRAFT_PREFIX = 'spixi.draft.';
+  const HELD_TEXTS = /^[^]*[\u2060-\u2062\u2064]\u2063/;   // sent texts that wait for an answer (chat.html, heldMark)
   function getDraft(addr) {
     if (!addr) return '';
-    try { return (localStorage.getItem(DRAFT_PREFIX + addr) || '').trim(); } catch (_) { return ''; }
+    try { return (localStorage.getItem(DRAFT_PREFIX + addr) || '').replace(HELD_TEXTS, '').trim(); } catch (_) { return ''; }
   }
   /** Excerpt for a chat row: a peer typing push wins (★ B12, #1084 N2), then a pending draft, else the pushed kind.
    *  The draft returns by itself: C# re-pushes the row without the typing status when it ends. */
@@ -11256,8 +11257,8 @@ html[data-landscape] .c-apps-explore__text { max-width: none; }
       discover: false,                          // phase 1: no in-app feed (#216 A2)
       onFetchUrl: (url) => {
         if (!url) { setAddError(appsAddEl, strings.enterAppUrl || 'Enter an app link.'); return; }
+        bridge.send('ixian:fetch:' + encodeURIComponent(url));   // first: it can throw
         if (appsGetBtn) setLoading(appsGetBtn, true);
-        bridge.send('ixian:fetch:' + url);
         /* ★ A4 (Session AD): the grace timer sits ABOVE C#'s 15 s fetch ceiling
            (MiniAppManager httpClient.Timeout) — failure pushes showUrlError(reason) and
            success pushes closeAddApp, so this only covers a genuine no-signal case. It

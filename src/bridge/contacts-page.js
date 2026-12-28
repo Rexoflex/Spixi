@@ -179,7 +179,7 @@ export function mountContacts({
       onCreate: ({ name, blind, addresses }, ctrl) => {
         if (addresses.length < 2) { ctrl.fail(strings.groupNeedsTwo || 'Select at least 2 people to create a group.'); return; }
         // grammar mirrors the legacy ixian:select payload 1:1 (HomePage parses it)
-        bridge.send('ixian:creategroup:' + (blind ? '1' : '0') + name + ':|' + addresses.join('|'));
+        bridge.send('ixian:creategroup:' + (blind ? '1' : '0') + encodeURIComponent(name) + ':|' + addresses.join('|'));
         ctrl.done();
         // Opus MAJOR-5: close the takeover — C# opens the new conversation over the
         // home shell; leaving the setup panel mounted underneath let a user back out

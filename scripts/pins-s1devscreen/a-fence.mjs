@@ -26,7 +26,7 @@ const BASE = [['s20size', 'S20FileSizeKey'], ['s20g', 'S20GKey'], ['v1ixihelp', 
   ['s17m', 'S17MomentsKey'], ['s17', 'S17BridgeKey'], ['securepass', 'SecureWalletPassKey'], ['mediagate', 'MediaInputGateKey']];
 const SENDLOG_SHA = 'b0dde5f2e017959e6c562ef85950b4e50812263c5b15a88a8fe2dcb25d05d643';   // onSendLog, comments stripped, white space folded; re-based (pushfreeze, P171): the zip of LogParts instead of the copy; macfix2 re-base: + the Mac leg after it (pins-macshare/a-share a2, a4)   /* re-based by revfix12 (P172) after `git diff 03c70198`: one log line of onSendLog holds a type */
 const FLAG_ROWS = 'securepass,mediagate,s17,s17m,s20size,s20g,v1ixihelp,v1hints,safeappid,safestorage,safepick,nativeconfirm,historylock,winappmarker,'
-  + 'mediaautoword,mediasettings,mediaresend,memcollect,cachetrim,invskipblock,unobservedlimit,netpause,addagain,openfail,pushrow,agentlook,agentformat,agentfield,everythread,agentthreads,phonefont';
+  + 'mediaautoword,mediasettings,mediaresend,memcollect,cachetrim,invskipblock,unobservedlimit,netpause,addagain,openfail,pushrow,agentlook,agentformat,agentfield,everythread,agentthreads,phonefont,agentwork';
 
 export default async function (h) {
   const { ok, root, stripCode, readFileSync, readdirSync, join } = h;
@@ -122,7 +122,7 @@ export default async function (h) {
     await K.sleep(50);
     e1.verbs = [...new Set(s.sent)].sort().join() === 'ixian:back,ixian:onload,ixian:sendlog';
     push('setFlashDev', '1,1,1'); push('setContainerDev', 'clip'); push('setFlagsDev', '1,1,1,1'); push('setFlagsDevS20', '1'); push('setFlagsDevS20G', '1');
-    push('setFlagsDevV1', '1,1'); push('setFlagsDevSafety', '1,1,1,1,1,1', '1,1,1,1,1,1,1,0,1,1,0,1,1,1,1,1,1'); push('setCaps', 'devmoments');
+    push('setFlagsDevV1', '1,1'); push('setFlagsDevSafety', '1,1,1,1,1,1', '1,1,1,1,1,1,1,0,1,1,0,1,1,1,1,1,1,1'); push('setCaps', 'devmoments');
     e2.cards = await until(() => CARDS.every((c) => !!d.querySelector(c)));
     e2.flagRows = [...d.querySelectorAll('.c-dev-flags [data-flag]')].map((x) => x.dataset.flag).join() === FLAG_ROWS;
     e2.flashRows = d.querySelectorAll('.c-dev-flash [role="switch"]').length === 3;

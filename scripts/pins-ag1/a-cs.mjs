@@ -86,7 +86,7 @@ export default async function ({ ok, root, stripCode, readFileSync, join }) {
     flush: /chatsBatch\.add\("addChat", helper_msg\.walletAddress, [^;]*SReactionFlags\.has\(helper_msg\.walletAddress\)\.ToString\(\)\); SAgentChat\.extendRow\(chatsBatch, helper_msg\.walletAddress\);/.test(flush),
     sites: count(HOME, '"addChat"') === 2,
     tail: AG.includes('Utils.sendUiCommand(page, command, AgentChatRules.rowTail(noted(row[0]), SThreads.rowMark(row[0])) is { Length: > 0 } tail ? row.Concat(tail).ToArray() : row);') && AG.includes('{ if (AgentChatRules.rowTail(noted(address), SThreads.rowMark(address)) is { Length: > 0 } tail) batch.extendLast(["", .. tail]); }'),
-    tick: count(body(HOME, 'public override void updateScreen()'), 'SAgentChat.tickRows(); updateContactStatus();') === 1,
+    tick: count(body(HOME, 'public override void updateScreen()'), 'SAgentChat.tickRows(); SAgentWork.tickRows(); updateContactStatus();') === 1,
   });
 
   const rows = body(AG, 'public static void tickRows()');

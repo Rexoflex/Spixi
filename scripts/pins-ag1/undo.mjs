@@ -38,7 +38,17 @@ const THREADS = [
   [' private bool threadsTold = false;', ''], [' threadsTold = false;', ''], ['setAgentChat and setThreads of this document', 'setAgentChat of this document'], [' if (threadsTold != SThreads.any(friend)) Utils.sendUiCommand(this, "setThreads", (threadsTold = !threadsTold) ? "1" : "0");', ''],
   ['SThreads.forget(null); ', ''], ['            if (peer != null) SThreads.forget(peer);\n', ''], ['chat_page.loadCleared();', 'chat_page.loadMessages();'],
 ];
+/* "working" and Stop (pins-ag4/a-cs holds them): their switch stands behind the phone's font, and each hook on a line beside those of the threads */
+const WORK = [
+  ['            AgentWorkFlags.read();\n', ''], [',\n        ("agentwork", AgentWorkFlags.WorkKey)', ''], [lastClass('One switch; OFF = the app says nothing to an agent'), ''],
+  [' workPushed = "0";', ''], ['if (onWorkVerb(current_url)) { } else ', ''], [' pushWork();', ''], ['SAgentWork.opened(friend); ', ''],
+  [/if \(!SAgentWork\.hold\(friend, spixi_message, (?:friend_message|cm)\.id\)\) /g, ''],
+  ['if (!SAgentWork.receive(friend, spixi_message.data, group_sender_address)) ', ''], ['if (!SAgentWork.speaks(friend)) ', ''],
+  [' SAgentWork.sendLeft();', ''], [' SAgentWork.answered(friend, channel, friend_message);', ''], ['SAgentWork.tickRows(); ', ''],
+  ['if (SAgentWork.rowOf(friend) is string work) { excerpt = work; excerptSender = ""; excerptKind = "working"; } else ', ''],
+];
 const TEXTS = [
+  ...WORK,
   /* the switch of the phone's font (look1): it stands behind them */
   ['            PhoneFontFlags.read();\n', ''], [',\n        ("phonefont", PhoneFontFlags.OnKey)', ''],
   [lastClass('One switch; OFF = Android\'s pages show Roboto'), ''],
@@ -65,4 +75,4 @@ const TEXTS = [
 const back = (texts) => (text) => texts.reduce((t, [now, was]) => (typeof now === 'string' ? t.split(now).join(was) : t.replace(now, was)), text);
 export const agentBack = back(TEXTS);
 /* only the hooks of the threads, for a pin that quotes the line that a hook stands on (for SpixiFlags.cs take agentBack: the class of the phone's font stands behind the two of the threads) */
-export const threadsBack = back(THREADS);
+export const threadsBack = back([...WORK.slice(3), ...THREADS]);

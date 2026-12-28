@@ -7,13 +7,8 @@
  *   kind 'page' — the bundle and the shells are built, then pins-agt/b-page, the same way
  * The number in an id is the condition of docs/contract-agt.md. Exit 0 only when the control and every selected break are as planned. A
  * regression that is not written here is not covered. */
-import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { runBreaks } from './break-lab.mjs';
 
-const tree = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SEEN = 'Spixi/Pages/Chat/SingleChatPage.Seen.cs', CD = 'src/shells/contact_details.html';
 const LR = 'Spixi/Utils/LastMessageRule.cs', LM = 'Spixi/Meta/SLastMessage.cs';
 const RU = 'Spixi/Utils/ThreadRules.cs', TH = 'Spixi/Meta/SThreads.cs', PT = 'Spixi/Pages/Chat/SingleChatPage.Threads.cs', SF = 'Spixi/Utils/SpixiFlags.cs';
@@ -100,68 +95,4 @@ const BREAKS = [
   page('9-info', CD, 'the info page does not ask C#', ', hasThreads: () => state.threads,', ',', { P9: ['page'] }),
 ];
 
-const wanted = process.argv.slice(2);
-const unknown = wanted.filter((id) => !BREAKS.some((b) => b.id === id));
-if (unknown.length) { console.error('breaks: unknown break id(s): ' + unknown.join(' ')); process.exit(2); }
-const selected = wanted.length ? BREAKS.filter((b) => wanted.includes(b.id)) : BREAKS;
-
-const top = mkdtempSync(join(tmpdir(), 'agt-break-'));
-const cleanup = () => { try { rmSync(top, { recursive: true, force: true }); } catch (e) { /* best effort */ } };
-process.on('exit', cleanup);
-for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { cleanup(); process.exit(130); });
-const copy = join(top, 'spixi');
-mkdirSync(copy);
-{
-  const list = spawnSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], { cwd: tree, maxBuffer: 1 << 28 });
-  if (list.status !== 0) { console.error('git ls-files failed: ' + list.stderr); process.exit(2); }
-  for (const rel of list.stdout.toString('utf8').split('\0').filter(Boolean)) {
-    if (rel === 'node_modules' || rel.startsWith('node_modules/') || !existsSync(join(tree, rel))) continue;
-    mkdirSync(dirname(join(copy, rel)), { recursive: true });
-    copyFileSync(join(tree, rel), join(copy, rel));
-  }
-  symlinkSync(realpathSync(join(tree, 'node_modules')), join(copy, 'node_modules'));
-  symlinkSync(realpathSync(join(tree, '..', 'Ixian-Core')), join(top, 'Ixian-Core'));
-}
-const run = (args) => { const r = spawnSync(process.execPath, args, { cwd: copy, encoding: 'utf8', maxBuffer: 1 << 28 }); return String(r.stdout || '') + String(r.stderr || ''); };
-const rows = (mod, re) => {
-  const out = run(['scripts/run-pins.mjs', '--root', copy, mod]);
-  if (!/^RESULT pass=\d+ fail=\d+/m.test(out)) throw new Error('run-pins printed no RESULT line: ' + out.slice(-800));
-  return Object.fromEntries([...out.matchAll(re)].map((m) => [m[1], JSON.parse(m[2]).sort()]));
-};
-const runners = {
-  csh() {
-    const out = run(['scripts/run-csh.mjs']);
-    if (!/CSH pass=\d+ fail=\d+/.test(out)) throw new Error('the harness did not run: ' + out.slice(-800));
-    return [...out.matchAll(/^ {2}✗ ([^:]*)/gmu)].map((m) => m[1].trim()).sort();
-  },
-  pins: () => rows('pins-agt/a-cs', /^ {2}✗ ★ agt (a\d+) .*failing: (\[[^\]]*\])$/gmu),
-  page: (file) => {
-    if (file) for (const s of ['build-demo-bundle', 'build-shells']) { const r = spawnSync(process.execPath, ['scripts/' + s + '.mjs'], { cwd: copy, encoding: 'utf8', maxBuffer: 1 << 28 }); if (r.status !== 0) throw new Error(s + ': ' + String(r.stderr).slice(-400)); }
-    return rows('pins-agt/b-page', /^ {2}✗ agt (P\d+) .*failing: (\[[^\]]*\])$/gmu);
-  },
-};
-const planned = (red) => JSON.stringify(Array.isArray(red) ? [...red].sort() : red);
-
-let controlOk = true;
-for (const kind of new Set(selected.map((b) => b.kind))) {
-  const red = runners[kind](), none = Object.keys(red).length === 0;
-  if (!none) controlOk = false;
-  console.log((none ? 'CONTROL: ' : 'CONTROL FAILED: ') + kind + ' red ' + JSON.stringify(red));
-}
-let good = 0;
-for (const b of selected) {
-  const file = join(copy, b.file), text = readFileSync(file, 'utf8');
-  let verdict = 'ERROR';
-  try {
-    const n = text.split(b.find).length - 1;
-    if (n !== 1) throw new Error('`find` stands ' + n + ' times in ' + b.file);
-    writeFileSync(file, text.split(b.find).join(b.replace));
-    const got = JSON.stringify(runners[b.kind](b.file));
-    const pass = got === planned(b.red) && Object.keys(b.red).length > 0;   // a break that nothing sees is no pass
-    if (pass) good += 1;
-    verdict = (pass ? 'red for exactly its reason' : 'MISMATCH, planned ' + planned(b.red)) + ' — red ' + got;
-  } catch (e) { verdict = 'ERROR ' + e.message; } finally { writeFileSync(file, text); }
-  console.log('BREAK ' + b.id + ' (' + b.why + '): ' + verdict);
-}
-console.log('\nBREAKS: ' + good + '/' + selected.length + ' red for exactly their reason' + (controlOk ? '' : ' (the control FAILED)'));
-process.exit(good === selected.length && controlOk ? 0 : 1);
+runBreaks(BREAKS, { pins: ['pins-agt/a-cs', /^ {2}✗ ★ agt (a\d+) .*failing: (\[[^\]]*\])$/gmu], page: ['pins-agt/b-page', /^ {2}✗ agt (P\d+) .*failing: (\[[^\]]*\])$/gmu] });

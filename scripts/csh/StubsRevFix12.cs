@@ -49,10 +49,10 @@ namespace SPIXI.Meta { public static class SNotificationPrefs { public static bo
 
 namespace SPIXI
 {
-    public static class UIHelpers { public static List<string> pushed = new List<string>(); public static void setContactStatus(IXICore.Address a, bool on, int unread, string ex, long ts) => pushed.Add("count " + unread); }
+    public static partial class UIHelpers { public static List<string> pushed = new List<string>(); public static void setContactStatus(IXICore.Address a, bool on, int unread, string ex, long ts) => pushed.Add("count " + unread); }
 
-    /** Whether the contact is shown as an agent chat and said that it knows threads: the test says it. */
-    public static class SAgentChat { public static bool knows; public static bool knowsThreads(Friend f) => AgentThreadFlags.On && knows; }
+    /** Whether the contact is shown as an agent chat, says that it is an agent, and said that it knows threads: the test says it. */
+    public static class SAgentChat { public static bool knows, chat, agent; public static bool knowsThreads(Friend f) => AgentThreadFlags.On && knows; public static bool shown(Friend f) => chat && f.type == FriendType.Normal && !f.bot && f.approved; public static bool claims(Friend f) => agent; }
     public static class CoreMessageWriter { public static int asked; public static bool clearDeletedLast(Friend f, byte[] id) { asked++; return false; } }
     public static class SharedItems
     {
@@ -82,9 +82,10 @@ namespace SPIXI
         internal void loadMessages() { load(selectedChannel); pushes.Add("messages of " + selectedChannel); Action? d = duringLoad; duringLoad = null; d?.Invoke(); }
         private static bool rendersNothing(FriendMessage m) => m.message == "";
         internal void open() { selectedChannel = SPIXI.Meta.SThreads.openOn(friend); pushThreads(); loadShown(); }
-        internal bool verb(string url) => onThreadsVerb(url);
+        internal bool verb(string url) => onThreadsVerb(url) || onWorkVerb(url);
         internal void words() => toWords();
         internal void tickThreads() => pushThreads();
+        internal void tickWork() => pushWork();
 
         private void updateMessageReadStatus(FriendMessage m, int channel, bool wasSeen = false)
         {

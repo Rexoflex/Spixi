@@ -1,10 +1,10 @@
-/* look1 — the deliberate-break runner of the phone's font (P182). BY HAND, not a pin and not part of the smoke:
+/* look1 — the deliberate-break runner of the phone's font (P182) and of the first welcome screen. BY HAND, not a pin and not part of the smoke:
  *   node scripts/pins-look1/breaks.mjs [<break id> …]
  * One temp copy of the tree (tracked and untracked-not-ignored files; node_modules and ../Ixian-Core linked beside it). A control
  * runs first on the unedited copy: 0 red. Per break: one replacement in one file (`find` stands exactly once), the run, the file
  * is put back.
  *   kind 'csh'  — scripts/run-csh.mjs; the red tests (Class.method) must be exactly `red`.
- *   kind 'pins' — scripts/run-pins.mjs pins-look1/a-font; the red rows and their failing keys must be exactly `red`.
+ *   kind 'pins' — scripts/run-pins.mjs pins-look1/a-font pins-look1/b-welcome; the red rows and their failing keys must be exactly `red`.
  *   kind 'run'  — scripts/pins-look1/run.mjs (PhoneFont.cs over the model of Android); the red lines must start as `red` says.
  * Exit 0 only when the control and every selected break are as planned. A regression that is not written here is not covered. */
 import { spawnSync } from 'node:child_process';
@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 
 const tree = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const RU = 'Spixi/Utils/PhoneFontRules.cs', PF = 'Spixi/Platforms/Android/PhoneFont.cs', WV = 'Spixi/Platforms/Android/WebViewRenderer.cs', SF = 'Spixi/Utils/SpixiFlags.cs', SR = 'Spixi/Utils/SwitchRowRules.cs';
-const DEV = 'src/shells/dev.html', PAGE = 'Spixi/Resources/Raw/html/lock.html', TOK = 'src/styles/tokens.css';
+const DEV = 'src/shells/dev.html', PAGE = 'Spixi/Resources/Raw/html/lock.html', BUN = 'Spixi/Resources/Raw/html/spixi.bundle.js', TOK = 'src/styles/tokens.css';
 const t = (...n) => n.map((x) => 'PhoneFontTests.pf_' + x), FOUR = 'one_rule_for_each_file', VAR = 'a_variable_font_spans_its_weights', ONE = 'a_weight_without_a_file_has_no_rule', NO = 'no_change', DIRS = 'each_read_only_folder_and_the_size_limit', PLACE = 'the_place_in_the_page', SWITCH = 'the_switch_and_its_row', NAME = 'a_name_of_its_own';
 const csh = (id, file, why, find, replace, red) => ({ id, kind: 'csh', file, why, find, replace, red });
 const pin = (id, file, why, find, replace, red) => ({ id, kind: 'pins', file, why, find, replace, red });
@@ -64,6 +64,13 @@ const BREAKS = [
   pin('s9', DEV, 'the label does not name the key', 'flagPhoneFont (next start)', 'next start', { f4: ['label'] }),
   pin('s10', SR, 'the row is not in the table', ',\n        ("phonefont", PhoneFontFlags.OnKey)', '', { f4: ['sameNames'] }),
   pin('s11', SF, 'the switch is not read', '            PhoneFontFlags.read();\n', '', { f2: ['oneSwitch'] }),
+  /* the welcome */
+  pin('w1', BUN, 'the bubble is white again', '#8792ff', '#ffffff', { w1: ['bubble'] }),
+  pin('w2', BUN, 'the moon stands where it stood', 'cx="257" cy="76" r="75.6"', 'cx="195" cy="116" r="75.6"', { w1: ['moon'] }),
+  pin('w3', BUN, 'a star on the moon', '<circle cx="257" cy="76" r="75.6"', '<circle cx="250" cy="60" r="1" fill="#fff"/><circle cx="257" cy="76" r="75.6"', { w1: ['stars'] }),
+  pin('w4', BUN, 'the new light shines into screen 2', 'opacity:calc(1 - var(--p));', '', { w3: ['fresh'] }),
+  pin('w5', BUN, 'the stars of screen 2 stand on the moon', '--i:0;z-index:calc(1 - var(--p))', '--i:0', { w3: ['front'] }),
+  pin('w6', BUN, 'another screen changes too', 'id="w1oz@@" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0cf"', 'id="w1oz@@" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0ce"', { w2: ['hash'] }),
 ];
 
 const wanted = process.argv.slice(2);
@@ -96,9 +103,9 @@ const runners = {
     return [...out.matchAll(/^ {2}✗ ([^:]*)/gmu)].map((m) => m[1].trim()).sort();
   },
   pins() {
-    const out = run(['scripts/run-pins.mjs', '--root', copy, 'pins-look1/a-font']);
+    const out = run(['scripts/run-pins.mjs', '--root', copy, 'pins-look1/a-font', 'pins-look1/b-welcome']);
     if (!/^RESULT pass=\d+ fail=\d+/m.test(out)) throw new Error('run-pins printed no RESULT line: ' + out.slice(-800));
-    return Object.fromEntries([...out.matchAll(/^ {2}✗ ★ look1 (f\d+) .*failing: (\[[^\]]*\])/gmu)].map((m) => [m[1], JSON.parse(m[2]).sort()]));
+    return Object.fromEntries([...out.matchAll(/^ {2}✗ ★ look1 ([fw]\d+) .*failing: (\[[^\]]*\])/gmu)].map((m) => [m[1], JSON.parse(m[2]).sort()]));
   },
   run() {
     const out = run(['scripts/pins-look1/run.mjs']);

@@ -3,7 +3,7 @@
 ## 0 · State
 - `work/clean1` on `work/train11` @ `348f143e` (started on `94388f93`; the mend of train 11 for the compile is merged in, `--no-ff`). Nine commits of work, each one kind only, then the merge, then the records. DECISIONS #3341–#3343 (#3344–#3350 stay empty) · L478 · packet P186. No verb, no push, no key, no text of the app, no switch.
 - **C# UNCOMPILED by the app's project:** `BackupPage.xaml.cs`, `ContactDetails.xaml.cs`. `SPeerRows.cs`, `SAppDeclines.cs`, `SAppJoins.cs`, `SVoicePlayed.cs` are compiled by the C# harness (csh) only.
-- Numbers: SMOKE_RESULT · CSH 1524 (1521 + 3) · app C# code lines 68,160 (−144) · comment lines of the app −346, of the touched files 689 → 343 · switches 74 · `size-check` PASS · `gate-diff` OK · `bridge-contract --check` 199 verbs equal · the MSBuild harness 127 held.
+- Numbers: smoke 8716 rows, all green, in one full run, alone (8715 + 1) · CSH 1524 (1521 + 3) · app C# code lines 68,160 (−144) · comment lines of the app −346, of the touched files 689 → 343 · switches 74 · `size-check` PASS · `gate-diff` OK · `bridge-contract --check` 199 verbs equal · the MSBuild harness 127 held.
 - Review: three rounds, the last one with 0 MAJOR and 2 MINOR that are recorded (#3343; `docs/review-brief-clean1.md` § 5).
 
 ## 1 · What is in

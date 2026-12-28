@@ -104,7 +104,7 @@ app-action-response-payment-service-confirmation = {0} demande un paiement de {1
 ; Chat Screen
 chat-sent-contact-request = a envoyé une demande de contact
 chat-accept = Accepter
-chat-ignore = Ignorer
+chat-ignore = Refuser
 chat-type-placeholder = Saisissez un message...
 chat-send-media = Média
 chat-send-file = Fichier
@@ -228,9 +228,12 @@ contact-details-delete-contact-modal-title = Supprimer le contact
 contact-details-delete-contact-modal-subtitle = Ce contact sera supprimé de votre liste. Vous ne pourrez plus envoyer ou recevoir de messages à moins de l’ajouter à nouveau.
 contact-details-delete-contact-modal-confirm = Oui, supprimer le contact
 safety-confirm-removecontact-title = Supprimer {0} ?
-safety-confirm-removecontact-leave = Vous quitterez aussi les groupes que vous partagez avec ce contact ({0}).
+safety-confirm-removecontact-leave = Vous quitterez aussi les groupes que vous partagez avec ce contact ({0}). Un groupe qui vous appartient est supprimé pour tous ses membres.
 safety-confirm-leave-title = Quitter {0} ?
-safety-confirm-leave-text = Vous ne recevrez plus de messages de ce groupe.
+safety-confirm-leave-text = Vous ne recevrez plus de messages de ce groupe. Votre copie de la discussion est supprimée de cet appareil.
+safety-confirm-leave-owner-text = Ce groupe vous appartient. Si vous le quittez, le groupe et ses messages sont supprimés de votre appareil et des appareils de tous les membres.
+group-limit-title = Trop de membres
+group-limit-text = Un groupe peut compter jusqu’à 10 membres en plus de vous.
 contact-details-cannotremovecontact-title = Impossible de supprimer le contact
 contact-details-cannotremovecontact-text = Ce contact ne peut pas être supprimé car il est participant d’un groupe.
 
@@ -388,8 +391,8 @@ intro-new-walletexists-title = Le compte existe déjà
 intro-new-walletexists-text = Un compte existe déjà sur cet appareil, il est donc impossible d’en créer un nouveau ici. Redémarrez Spixi pour continuer avec le compte existant.
 intro-restore-walletexists-title = Un compte est déjà sur cet appareil
 intro-restore-walletexists-text = Un compte existe déjà sur cet appareil. Pour l’utiliser, redémarrez Spixi. Pour restaurer un autre compte : redémarrez Spixi, ouvrez Compte › Supprimer les données… › Supprimer définitivement le compte, puis ouvrez à nouveau Restaurer le compte.
-intro-restore-replace-title = Remplacer les contacts de cet appareil ?
-intro-restore-replace-text = Cet appareil contient encore des contacts d’un compte dont le fichier de portefeuille est manquant. La restauration les remplace par les contacts de la sauvegarde. Une copie des contacts actuels est conservée dans le dossier de données de Spixi.
+intro-restore-replace-title = Restaurer sur cet appareil ?
+intro-restore-replace-text = Cet appareil contient encore des contacts d’un compte dont le fichier de portefeuille est manquant. Une sauvegarde de compte les remplace par ses propres contacts, et une copie des contacts actuels est conservée dans le dossier de données de Spixi. Un fichier de portefeuille seul ne les modifie pas.
 intro-restore-replace-confirm = Restaurer
 intro-restore-stashbusy-text = Il s’agit d’une sauvegarde de compte Spixi, mais elle n’a pas pu être restaurée : une copie des contacts précédents de cet appareil n’a pas pu être mise de côté. Rien n’a été modifié. Redémarrez Spixi, puis réessayez.
 intro-oldaccount-title = Un compte est déjà sur cet appareil
@@ -658,7 +661,7 @@ onboarding-bot-skip = Passer pour le moment
 ; Empty State
 empty-state-title = Bienvenue sur Spixi
 empty-state-detail-1 = Votre application de messagerie peer-to-peer sécurisée avec un portefeuille intégré.
-empty-state-detail-2 = Profitez de discussions cryptées qui garantissent que vos messages sont stockés et transmis uniquement entre votre appareil et celui de votre contact, préservant ainsi votre vie privée.
+empty-state-detail-2 = Les discussions avec vos contacts sont chiffrées de bout en bout. L’historique de vos discussions est enregistré sur cet appareil.
 
 ; Ixinames
 ixinames-request-title = IXI Names demande une connexion

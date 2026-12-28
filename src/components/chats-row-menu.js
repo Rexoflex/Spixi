@@ -194,10 +194,10 @@ export function liftedRowAddress() {
  * gets a single "Cancel handshake" action instead — the row's only recovery path
  * (it has no swipe / open), so a stalled handshake is never an un-removable trap.
  *
- * openChatRowMenu({ chat, row, host, onAction, strings, capabilities, handshaking }) → sheet
+ * openChatRowMenu({ chat, row, host, onAction, strings, capabilities }) → sheet
  *   row (★ Batch E (a), #557): the pressed row element — on mobile the menu
  *   anchors to it (dropdown above the row); absent → bottom sheet, unchanged.
- *   onAction(action) — 'pin' | 'mute' | 'favorite' | 'info' | 'delete' | 'cancelHandshake' | 'revokeRequest' (B1)
+ *   onAction(action) — 'pin' | 'mute' | 'favorite' | 'info' | 'delete' | 'revokeRequest' (B1)
  * attachChatRowMenu(row, opts) — wires long-press + right-click on the row
  */
 import { getStrings } from './strings-runtime.js';
@@ -227,7 +227,7 @@ function isRoomRow(chat) {
   return chat.type === 'group' || chat.type === 'bot' || chat.isGroup === true;
 }
 
-export function openChatRowMenu({ chat = {}, row = null, host, onAction, onNeedGroups, strings = getStrings(), capabilities = {}, handshaking = false } = {}) {
+export function openChatRowMenu({ chat = {}, row = null, host, onAction, onNeedGroups, strings = getStrings(), capabilities = {} } = {}) {
   closeChatRowSwipe();                              // any open swipe drawer closes when a sheet takes over (single-open invariant across row types)
   const content = document.createElement('div');
   content.className = 'c-msgmenu';                 // reuse the sheet-menu styling
@@ -250,33 +250,6 @@ export function openChatRowMenu({ chat = {}, row = null, host, onAction, onNeedG
     b.addEventListener('click', onClick);
     list.append(b);
   };
-
-  // #109: a handshaking row can ONLY be cancelled (its recovery path) — no
-  // pin/mute/info/open while the key exchange is still in flight.
-  // (L7 removed "Mark as read"; this list named it until the #46 loop r2 sweep. A
-  // comment that describes behaviour the code no longer has is a defect here, #647.)
-  if (handshaking) {
-    item('x', strings.cancelHandshake || 'Cancel handshake', () => {
-      releaseRowLift();   // round-2 MAJOR-1: the modal replaces the menu; the lift must not survive it
-      closeSheet(sheet);
-      openModal(createModal({
-        title: strings.cancelHandshakeTitle || 'Cancel handshake?',
-        body: strings.cancelHandshakeBody || 'This stops establishing the secure connection and removes the chat.',
-        role: 'alertdialog', host,
-        actions: [
-          { label: strings.keepWaiting || 'Keep waiting', type: 'text', autofocus: true },
-          { label: strings.cancel || 'Cancel', type: 'fill', intent: 'destructive', onClick: () => { if (onAction) onAction('cancelHandshake'); } },
-        ],
-      }));
-    }, true);
-    content.append(list);
-    let undoLift = () => {};
-    const sheet = createSheet({ content, host, strings, onDismiss: () => undoLift(), blurDismiss: true });   // ★ S8 (#1235)
-    openSheet(sheet);
-    anchorSheetToRow(sheet, row, { host, address: chat && chat.address });   // ★ Batch E (a) (#557): mobile dropdown, above the row
-    undoLift = liftPressedRow(sheet, row, chat && chat.address);    // ★ #572 ③: and the row it points at lifts above the scrim
-    return sheet;
-  }
 
   // toggles reflect what tapping DOES (glyph + label). Pin/Mute parkable (§8).
   if (capabilities.pin) {
@@ -413,7 +386,9 @@ export function openRemoveContactSheet({ chat = {}, host, strings = getStrings()
   const body = document.createElement('p');
   body.className = 'c-delete-chat__body';
   body.textContent = isGroup
-    ? (strings.leaveGroupBody || 'Leave this group? You stop receiving its messages. Your copy of the chat is removed from this device.')
+    ? (chat.amOwner
+      ? (strings.leaveOwnerBody || 'You own this group. If you leave, the group and its messages are removed from your device and from the devices of all members.')
+      : (strings.leaveGroupBody || 'Leave this group? You stop receiving its messages. Your copy of the chat is removed from this device.'))
     : (strings.removeSheetBody || 'Remove this contact from your device? Their chat and files go with them. They keep their copy.');
   content.append(body);
 
@@ -536,7 +511,7 @@ export function openRemoveContactSheet({ chat = {}, host, strings = getStrings()
         .split('{n}').join(String(leaveGroups.length)).split('{name}').join(chat.name || chat.address || ''),
       // loop r1 A-4 (C#): leaving a group REMOVES that group's chat from this device
       // (Core removeFriend → deleteMessages) — the copy says so
-      body: strings.leaveGroupsConfirmBody || 'You leave the ticked groups first. Their chats are removed from this device. Then the contact is removed.',
+      body: strings.leaveGroupsConfirmBody || 'You leave the ticked groups first. Their chats are removed from this device. Then the contact is removed. A group that you own is removed for all its members.',
       role: 'alertdialog', host,
       actions: [
         // ⚠ Cancel here means "I changed my mind", and the sheet is already gone —
@@ -675,8 +650,9 @@ export function openDeleteFlow({ chat = {}, host, onAction, onNeedGroups, string
   if (cbLeave) {
     const note = document.createElement('p');
     note.className = 'c-delete-chat__body';
-    note.textContent = strings.leaveGroupNote
-      || 'Everyone in the group is told you left, even if they are offline right now.';
+    note.textContent = chat.amOwner
+      ? (strings.leaveOwnerBody || 'You own this group. If you leave, the group and its messages are removed from your device and from the devices of all members.')
+      : (strings.leaveGroupNote || 'Everyone in the group is told you left, even if they are offline right now.');
     content.append(note);
   }
 
@@ -868,8 +844,7 @@ export function attachChatRowMenu(row, opts = {}) {
      ONLY way a keyboard user reaches ANY row action. Shift+F10 and the dedicated
      ContextMenu/Apps key are the standard "open context menu" bindings.
      ⚠ Keep this route working whatever the menu holds. Today the menu builds Pin/Unpin,
-     Mute/Unmute, Chat info and Hide request / Delete chat; a handshaking row builds Cancel
-     handshake alone.
+     Mute/Unmute, Chat info and Hide request / Delete chat; a handshaking row has no menu.
      ⚠ THIS LINE NAMED "Mark-read" UNTIL THE #46 LOOP r2 SWEEP. L7 removed that action on
      purpose (see the note beside the menu items above) and the enumeration here was left
      behind, so it promised a keyboard path to an action that no longer exists. Do not read

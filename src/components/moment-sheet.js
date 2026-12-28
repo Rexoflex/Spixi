@@ -79,7 +79,7 @@ export function momentCopy(id, ctx = {}, strings = getStrings()) {
     };
     case 'autodl': return {
       title: strings.momentAutoDlTitle || 'Download photos automatically?',
-      body: strings.momentAutoDlBody || 'Photos from your contacts download when they arrive, up to 10 MB each. You can change this in Settings › Privacy.',
+      body: strings.momentAutoDlBody || 'Photos from your contacts download when they arrive, up to 10 MB each. You can change this in Account › Privacy.',
       /* ★ #46 security r1 (MAJOR-1, Damir 22:2x "Open Settings"): the chat WebView is UNTRUSTED, so the offer never writes the
          setting from here — the fill button opens Settings › Privacy (ixian:openPrivacy) where the user picks Wi-Fi only / Always */
       buttons: [['fill', strings.momentOpenSettings || 'Open Settings', 'settings'], ['text', strings.backupNudgeSkip || 'Not now', 'dismiss']],

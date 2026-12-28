@@ -228,9 +228,10 @@ contact-details-delete-contact-modal-title = Remove from contact
 contact-details-delete-contact-modal-subtitle = This will remove the contact from your list. You’ll no longer be able to send or receive messages unless you add them again.
 contact-details-delete-contact-modal-confirm = Yes, Remove Contact
 safety-confirm-removecontact-title = Remove {0}?
-safety-confirm-removecontact-leave = You also leave the groups you share with this contact ({0}).
+safety-confirm-removecontact-leave = You also leave the groups you share with this contact ({0}). A group that you own is removed for all its members.
 safety-confirm-leave-title = Leave {0}?
-safety-confirm-leave-text = You will stop getting messages from this group.
+safety-confirm-leave-text = You will stop getting messages from this group. Your copy of the chat is removed from this device.
+safety-confirm-leave-owner-text = You own this group. If you leave, the group and its messages are removed from your device and from the devices of all members.
 contact-details-cannotremovecontact-title = Cannot Remove Contact
 contact-details-cannotremovecontact-text = This contact cannot be removed because they are a participant in a group.
 
@@ -391,8 +392,8 @@ intro-new-walletexists-title = Account already exists
 intro-new-walletexists-text = An account already exists on this device, so a new one can’t be created here. Restart Spixi to continue with the existing account.
 intro-restore-walletexists-title = Account already on this device
 intro-restore-walletexists-text = An account already exists on this device. To use it, restart Spixi. To restore a different account: restart Spixi, open Account › Delete data… › Delete account, then open Restore again.
-intro-restore-replace-title = Replace the contacts on this device?
-intro-restore-replace-text = This device still has contacts from an account whose wallet file is missing. Restore replaces them with the contacts in the backup. A copy of the current contacts is kept in the Spixi data folder.
+intro-restore-replace-title = Restore on this device?
+intro-restore-replace-text = This device still has contacts from an account whose wallet file is missing. An account backup replaces them with its own contacts, and a copy of the current ones is kept in the Spixi data folder. A wallet file alone does not change them.
 intro-restore-replace-confirm = Restore
 intro-restore-stashbusy-text = This is a Spixi account backup, but it could not be restored: a copy of earlier contacts on this device could not be moved aside. Nothing was changed. Restart Spixi, then try again.
 intro-oldaccount-title = An account is already on this device
@@ -661,7 +662,7 @@ onboarding-bot-skip = Skip for now
 ; Empty State
 empty-state-title = Welcome to Spixi
 empty-state-detail-1 = Your secure peer-to-peer chat app with an integrated wallet.
-empty-state-detail-2 = Enjoy encrypted conversations that ensure your messages are stored and transmitted only between your device and your contacts, keeping your privacy intact.
+empty-state-detail-2 = Chats with your contacts are end-to-end encrypted. Your chat history is stored on this device.
 
 ; Ixinames
 ixinames-request-title = IXI Names Wants to Connect

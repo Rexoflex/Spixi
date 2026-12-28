@@ -1198,7 +1198,9 @@ export function createChatInfo({
   if ((kind === 'group' || kind === 'bot') && onLeave) {
     dangerRow(strings.leaveGroup || 'Leave group', 'arrow-back-up', () => ({
       title: strings.leaveTitle || 'Leave this group?',
-      bodyText: strings.leaveBody || 'You’ll stop receiving messages. Rejoining needs a new invite.',
+      bodyText: amOwner && kind === 'group'
+        ? (strings.leaveOwnerBody || 'You own this group. If you leave, the group and its messages are removed from your device and from the devices of all members.')
+        : (strings.leaveBody || 'You stop receiving its messages. Your copy of the chat is removed from this device.'),
       confirmLabel: strings.leaveConfirm || 'Leave',
       run: (ctrl) => onLeave(ctrl),
     }));

@@ -749,10 +749,6 @@
           });
           hs.dataset.handshaking = '';
           hs.setAttribute('aria-busy', 'true');       // un-openable; NOT added to rowEls
-          attachChatRowMenu(hs, {                      // cancel so a stalled handshake is recoverable (§7)
-            chat: { name: req.name, address: req.address }, host: frame, strings, handshaking: true,
-            onAction: (action) => { if (action === 'cancelHandshake') { hs.remove(); toast('Handshake canceled'); } },
-          });
           row.replaceWith(hs);
           setTimeout(() => {                           // bridge handshake-complete → real, openable chat
             const chat = createChatItem({

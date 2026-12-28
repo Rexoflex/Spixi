@@ -228,9 +228,12 @@ contact-details-delete-contact-modal-title = Ukloniti iz kontakata
 contact-details-delete-contact-modal-subtitle = Ovo će kontakt ukloniti sa vaše liste. Nećete moći slati ni primati poruke dok ga ponovo ne dodate.
 contact-details-delete-contact-modal-confirm = Da, ukloni kontakt
 safety-confirm-removecontact-title = Ukloniti {0}?
-safety-confirm-removecontact-leave = Napustićete i grupe koje delite sa ovim kontaktom ({0}).
+safety-confirm-removecontact-leave = Napustićete i grupe koje delite sa ovim kontaktom ({0}). Grupa čiji ste vlasnik uklanja se za sve njene članove.
 safety-confirm-leave-title = Napustiti {0}?
-safety-confirm-leave-text = Više nećete primati poruke iz ove grupe.
+safety-confirm-leave-text = Više nećete primati poruke iz ove grupe. Vaša kopija ćaskanja se uklanja sa ovog uređaja.
+safety-confirm-leave-owner-text = Vi ste vlasnik ove grupe. Ako je napustite, grupa i njene poruke uklanjaju se sa vašeg uređaja i sa uređaja svih članova.
+group-limit-title = Previše članova
+group-limit-text = Grupa može imati najviše 10 članova pored vas.
 contact-details-cannotremovecontact-title = Nije moguće ukloniti kontakt
 contact-details-cannotremovecontact-text = Ovaj kontakt nije moguće ukloniti jer je učesnik grupe.
 
@@ -388,8 +391,8 @@ intro-new-walletexists-title = Nalog već postoji
 intro-new-walletexists-text = Na ovom uređaju već postoji nalog, pa ovde nije moguće kreirati novi. Ponovo pokrenite Spixi da nastavite sa postojećim nalogom.
 intro-restore-walletexists-title = Nalog već postoji na ovom uređaju
 intro-restore-walletexists-text = Na ovom uređaju već postoji nalog. Da biste ga koristili, ponovo pokrenite Spixi. Da biste vratili drugi nalog: ponovo pokrenite Spixi, otvorite Nalog › Izbriši podatke… › Trajno izbriši nalog, a zatim ponovo otvorite Vrati nalog.
-intro-restore-replace-title = Zameniti kontakte na ovom uređaju?
-intro-restore-replace-text = Na ovom uređaju još postoje kontakti naloga čija datoteka novčanika nedostaje. Vraćanje ih zamenjuje kontaktima iz rezervne kopije. Kopija trenutnih kontakata čuva se u fascikli sa podacima aplikacije Spixi.
+intro-restore-replace-title = Vratiti na ovaj uređaj?
+intro-restore-replace-text = Na ovom uređaju još postoje kontakti naloga čija datoteka novčanika nedostaje. Rezervna kopija naloga ih zamenjuje svojim kontaktima, a kopija trenutnih čuva se u fascikli sa podacima aplikacije Spixi. Sama datoteka novčanika ih ne menja.
 intro-restore-replace-confirm = Vrati
 intro-restore-stashbusy-text = Ovo je rezervna kopija Spixi naloga, ali je nije bilo moguće vratiti: kopiju ranijih kontakata na ovom uređaju nije bilo moguće skloniti u stranu. Ništa nije promenjeno. Ponovo pokrenite Spixi, pa pokušajte ponovo.
 intro-oldaccount-title = Na ovom uređaju već postoji nalog
@@ -680,7 +683,7 @@ onboarding-finish = Završi
 ; Empty State
 empty-state-title = Dobrodošli u Spixi
 empty-state-detail-1 = Vaša sigurna peer-to-peer aplikacija za razgovor sa integrisanim novčanikom.
-empty-state-detail-2 = Poruke su šifrovane i prenose se isključivo između vašeg uređaja i uređaja vašeg kontakta. Vaša privatnost je u potpunosti zaštićena.
+empty-state-detail-2 = Ćaskanja sa vašim kontaktima su šifrovana s kraja na kraj. Istorija ćaskanja se čuva na ovom uređaju.
 
 ; Ixinames
 ixinames-request-title = IXI Names želi povezivanje

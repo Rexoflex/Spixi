@@ -228,9 +228,10 @@ contact-details-delete-contact-modal-title = Hiq nga kontaktet
 contact-details-delete-contact-modal-subtitle = Kjo do ta heqë kontaktin nga lista juaj. Nuk do të mund të dërgoni ose të merrni më mesazhe, përveç nëse e shtoni përsëri.
 contact-details-delete-contact-modal-confirm = Po, hiq kontaktin
 safety-confirm-removecontact-title = Të hiqet {0}?
-safety-confirm-removecontact-leave = Do të dilni edhe nga grupet që ndani me këtë kontakt ({0}).
+safety-confirm-removecontact-leave = Do të dilni edhe nga grupet që ndani me këtë kontakt ({0}). Një grup që është i juaji hiqet për të gjithë anëtarët e tij.
 safety-confirm-leave-title = Të dilet nga {0}?
-safety-confirm-leave-text = Nuk do të merrni më mesazhe nga ky grup.
+safety-confirm-leave-text = Nuk do të merrni më mesazhe nga ky grup. Kopja juaj e bisedës hiqet nga kjo pajisje.
+safety-confirm-leave-owner-text = Ky grup është i juaji. Nëse dilni, grupi dhe mesazhet e tij hiqen nga pajisja juaj dhe nga pajisjet e të gjithë anëtarëve.
 contact-details-cannotremovecontact-title = Kontakti nuk mund të hiqet
 contact-details-cannotremovecontact-text = Ky kontakt nuk mund të hiqet sepse është pjesëmarrës në një grup.
 
@@ -391,8 +392,8 @@ intro-new-walletexists-title = Llogaria ekziston tashmë
 intro-new-walletexists-text = Në këtë pajisje ekziston tashmë një llogari, prandaj këtu nuk mund të krijohet një e re. Rinisni Spixi-n për të vazhduar me llogarinë ekzistuese.
 intro-restore-walletexists-title = Llogaria është tashmë në këtë pajisje
 intro-restore-walletexists-text = Në këtë pajisje ekziston tashmë një llogari. Për ta përdorur, rinisni Spixi-n. Për të rikthyer një llogari tjetër: rinisni Spixi-n, hapni Llogaria › Fshi të dhënat… › Fshi llogarinë, pastaj hapni përsëri „Rikthe llogarinë ekzistuese“.
-intro-restore-replace-title = Të zëvendësohen kontaktet në këtë pajisje?
-intro-restore-replace-text = Kjo pajisje ka ende kontakte nga një llogari së cilës i mungon skedari i portofolit. Rikthimi i zëvendëson me kontaktet nga kopja rezervë. Një kopje e kontakteve aktuale ruhet në dosjen e të dhënave të Spixi-t.
+intro-restore-replace-title = Të rikthehet në këtë pajisje?
+intro-restore-replace-text = Kjo pajisje ka ende kontakte nga një llogari së cilës i mungon skedari i portofolit. Një kopje rezervë e llogarisë i zëvendëson me kontaktet e veta, dhe një kopje e atyre aktuale ruhet në dosjen e të dhënave të Spixi-t. Vetëm një skedar portofoli nuk i ndryshon ato.
 intro-restore-replace-confirm = Rikthe
 intro-restore-stashbusy-text = Kjo është një kopje rezervë e llogarisë Spixi, por nuk mund të rikthehej: një kopje e kontakteve të mëparshme në këtë pajisje nuk mund të zhvendosej mënjanë. Nuk u ndryshua asgjë. Rinisni Spixi-n, pastaj provoni përsëri.
 intro-oldaccount-title = Në këtë pajisje ka tashmë një llogari
@@ -661,7 +662,7 @@ onboarding-bot-skip = Kapërce tani për tani
 ; Empty State
 empty-state-title = Mirë se vini në Spixi
 empty-state-detail-1 = Aplikacioni juaj i sigurt i bisedave nga pajisja në pajisje, me portofol të integruar.
-empty-state-detail-2 = Gëzoni biseda të enkriptuara: mesazhet tuaja ruhen dhe transmetohen vetëm mes pajisjes suaj dhe kontakteve tuaja, kështu privatësia juaj mbetet e paprekur.
+empty-state-detail-2 = Bisedat me kontaktet tuaja janë me enkriptim skaj-më-skaj. Historiku i bisedave tuaja ruhet në këtë pajisje.
 
 ; Ixinames
 ixinames-request-title = IXI Names kërkon të lidhet

@@ -1006,24 +1006,14 @@ function buildWelcome(st) {
 // summaries' tail (Damir #733: "keep the English-only line"); the document's own
 // "Last updated" line follows it from the bake.
 const LEGAL_LEAD_ENGLISH_ONLY = 'This document is provided in English only.';
-/* ★ Session H gate sweep (OURS-3) + #730: the claim boundaries (no phone/email · content
- * stays on device · push token+IP to OneSignal on Android/iOS for every account, with no
- * switch while flagPushRow is OFF · NO push provider on Windows/Catalyst —
- * pushProviderSupported() is false there) are facts and must survive any rewrite. 🟡 Damir: the #730
- * wording pass. This text renders ONLY while the full policy is held — which, since
- * 2026-09-08, is no longer the case: it is the fallback for a FUTURE hold, not the
- * shipping copy. Keep it accurate anyway; it is one bad edit away from being live. */
-const PRIVACY_HELD_SUMMARY = 'No phone number or email is required. Your messages stay on your device, and IXI Labs cannot read your message history or access your wallet keys.\n\nOn Android and iOS, notification delivery uses OneSignal, a push provider: a push token and your IP address reach it. To stop push notifications, turn off notifications for Spixi in your phone\'s settings. The desktop app uses no push provider.\n\nThe full Privacy Policy is provided in English only.';
-
 /** The sheet text for a legal document: the baked full document under the lead line,
- *  or — for a HELD document — the honest summary. Pure; one source for the four callers
- *  (consent line ×2, openLegalDoc ×2). */
+ *  or, for a HELD document, the lead line and where to read it. Pure; one source for the
+ *  callers. */
 function legalDocText(doc) {
   const baked = LEGAL_DOCS[doc];
   if (baked && baked.text) return LEGAL_LEAD_ENGLISH_ONLY + '\n\n' + baked.text;
-  if (doc === 'privacy') return PRIVACY_HELD_SUMMARY;
-  // terms is never held today (no marker in terms-of-use.md); if it ever is, the bake
-  // prints the hold and the sheet must still open — the English-only line + a pointer.
+  // no document is held today; if one ever is, the bake prints the hold and the sheet
+  // must still open: a second, short version of the facts is not kept here.
   return LEGAL_LEAD_ENGLISH_ONLY + '\n\nThe full document is available at [spixi.io](https://www.spixi.io).';
 }
 
@@ -1450,10 +1440,6 @@ function buildCreate(st) {
       return fail2((strings.newTooShort || 'The password needs at least {n} characters.').replace('{n}', String(ENC_MIN)), pw.input);
     }
     if (p !== r) return fail2(strings.repeatMismatch || 'The passwords don’t match.', rp.input);
-    if (p.includes(name + ':')) {
-      // Replace(nick+":","") corruption hazard — never sent (launch-spec §1; §9 C# ask)
-      return fail2(strings.badPassword || 'That password contains an unsupported character sequence.', pw.input);
-    }
     err2.setMessage('');
     inFlight = true;
     /* ★ #46 r1: the user STAYS on step 2 while the account is being made (and after success,
@@ -1583,7 +1569,10 @@ function buildRestore(st) {
   // honesty line kept (spec §2.3): self-custody has no recovery path
   note.append(keyG, mk('span', null, strings.restoreNote
     || 'Restoring needs this file and your password. Spixi can’t recover either for you.'));
-  fields.append(card, pwF.field, err, note);
+  const listNote = mk('p', 'c-launch__fnote', strings.restoreListNote
+    || 'After a restore, older transactions may not show in the list. That does not change your balance.');
+  listNote.dataset.align = 'start';
+  fields.append(card, pwF.field, err, note, listNote);
   body.append(hero, fields);
   v.append(body);
 

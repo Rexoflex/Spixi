@@ -32,4 +32,4 @@ An agent that is being stopped can lose a message that comes in that moment. So 
 - An agent that starts again while the chat is open says "working" again only after the next open: it learns `mode` there.
 - Between the end of the process, or a phone that puts the app to sleep, and the next start a message can wait for long; the chat shows it as not sent yet.
 
-⚠ C# UNCOMPILED here as an app (14 files). The two new files are compiled and RUN with the real Ixian-Core `097341a`; the hooks were parsed.
+⚠ C# UNCOMPILED here as an app (14 files). The three new files are compiled and RUN with the real Ixian-Core `097341a`; the hooks were parsed.

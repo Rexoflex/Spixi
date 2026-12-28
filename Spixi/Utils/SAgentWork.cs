@@ -124,8 +124,8 @@ public static class SAgentWork
             lock (gate)
             {
                 if (of(f, n) is not { stopping: true } s || (at >= 0 && s.stopAt != at)) return;
-                if (File.Exists(path)) done("read what waited", () => go = linesOf(path).Skip(sent).ToArray());
-                if (go.Length == 0) { s.ended(how); if (sent > 0) done("delete a file", () => File.Delete(path)); return; }
+                bool read = File.Exists(path) && done("read what waited", () => go = linesOf(path).Skip(sent).ToArray());
+                if (go.Length == 0) { s.ended(how); if (read) done("delete a file", () => File.Delete(path)); return; }
             }
             foreach (string line in go) { send(f, line); sent++; }
         }

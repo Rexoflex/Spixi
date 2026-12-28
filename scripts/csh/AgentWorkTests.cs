@@ -314,7 +314,7 @@ public class AgentWorkTests
         Friend f = agent(); comes(f, working(0)); Utils.page!.verb("ixian:agentstop:0"); FriendMessage x = row(f, 0, "x"), y = row(f, 0, "y"); sends(f, x, 0); sends(f, y, 0);
         x.message = "x, edited"; y.message = "";
         SAgentWork.forget(f.walletAddress.ToString());   // SContacts.removeHistory: before the rows go
-        SThreads.forget(f.walletAddress.ToString());
+        f.getMessages(0)!.Clear(); SThreads.forget(f.walletAddress.ToString());
         Assert.AreEqual("2 chat 0 x, edited 0 False", said.Length + " " + said[^1] + " " + state(f, 0) + " " + File.Exists(file(f)));
         f = agent(); comes(f, working(0)); Utils.page!.verb("ixian:agentstop:0"); sends(f, row(f, 0, "x"), 0);
         FriendList.gone = true; SThreads.forget(f.walletAddress.ToString()); FriendList.gone = false;

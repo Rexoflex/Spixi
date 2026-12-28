@@ -14332,12 +14332,12 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     onChatScreenReady(address) {
       refreshPatternPrefsIfChanged();      // ★ Session P: a pre-warmed document re-reads the appearance prefs at attach (text size, pattern, ground)
       if (!firstRenderDone) armFirstPaintFallback();   // ★ Session P: the peer is known now — the spinner may not stick (see armFirstPaintFallback)
-      agentWork.setAgentWork('0'); restartBootSpinner(address);          // a stopped ring turns again before the first render
+      restartBootSpinner(address);          // a stopped ring turns again before the first render
       exitChatSelect();                    // per-peer reset: a selection (and its contextual
                                            // topbar) must never survive into another conversation
       closeSendTakeover();                 // round-2 MINOR: an open money cover must not strand into peer B
       closeMediaSheetIfOpen();             // ★ S9: A's photo batch is cancelled (mediaCancel) — it never goes to B
-      closePayReview();                    // loop r1 B-3 (Batch W): the request-in review sheet sweeps with the compose
+      agentWork.setAgentWork('0'); closePayReview();   // loop r1 B-3 (Batch W): the request-in review sheet sweeps with the compose
       if (identity.address && identity.address !== String(address || '')) { if (sends.length) saveDraft(fieldDraft()); sends = []; early = []; heldSaved = false; }   // a held text stays with ITS chat
       identity.address = address || '';
       identity.avatar = null;              // per-peer reset (desktop reparent); setAvatar (onLoad) re-sets it

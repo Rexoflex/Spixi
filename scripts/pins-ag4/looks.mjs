@@ -45,7 +45,7 @@ for (const [name, { still, ...o }] of Object.entries(CASES)) {
   for (const note of ['stopped', 'silent']) { await work('0', '', '0', note, 'answer'); await sleep(250); await s.shot(join(dir, name + '-' + note + '.png')); const n = await f('.c-agent-note'); check('M1 ' + name + ' ' + note, n.x >= 0 && n.r <= W + 0.5 && n.b <= field.y + 0.5 && n.ratio >= 4.5, JSON.stringify([n.x, n.r, n.b, n.ratio])); }
   const top = (by) => s.read((d) => { const l = document.querySelector('.messages'); if (d) l.scrollTop = l.scrollHeight - l.clientHeight - d; return Math.round(l.scrollHeight - l.clientHeight - l.scrollTop); }, by);
   await work('1', 'one', '1', '', ''); await sleep(250); await s.page.mouse.wheel(0, 0); const end = await top(0), up = await top(120); await sleep(900); await work('1', 'two', '1', '', ''); await sleep(250); const stays = await top(0);
-  check('M7 ' + name, end <= 24 && (up < 100 || stays === up), 'at the end ' + end + ', scrolled up ' + up + ', after a new label ' + stays);
+  check('M7 ' + name, end <= 24 && up > 24 && stays === up, 'at the end ' + end + ', scrolled up ' + up + ', after a new label ' + stays);
   if (s.errs.length) check('errors ' + name, false, s.errs.join(' '));
   await s.close();
 }

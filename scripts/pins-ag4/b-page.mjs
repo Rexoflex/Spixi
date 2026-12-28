@@ -57,7 +57,7 @@ export default async function (h) {
     await s.wait(560); s.act().click(); T.verb = s.stops() === 'ixian:agentstop:0' && !s.sent.some((c) => /^ixian:chat:/.test(c));
     s.push('setAgentWork', '1', '7', '1', '', '2', '', ''); await s.wait(20); s.push('setAgentWork', '1', '7', '1', '', '1', '', ''); await s.wait(560); s.act().click(); T.thread = s.stops() === 'ixian:agentstop:0|ixian:agentstop:7';
     s.W.Spixi.setComposerContext(s.q('.c-composer'), { kind: 'reply', title: 'x', text: 'y' }); T.reply = s.mode() === 'send'; s.W.Spixi.setComposerContext(s.q('.c-composer'), null); T.again = s.mode() === 'stop';
-    s.W.Spixi.setComposerContext(s.q('.c-composer'), { kind: 'edit', title: 'x', text: 'y' }); T.edit = s.mode() !== 'stop'; s.W.Spixi.setComposerContext(s.q('.c-composer'), null);
+    s.W.Spixi.setComposerContext(s.q('.c-composer'), { kind: 'edit', title: 'x', text: 'y', prefill: false }); T.edit = s.mode() !== 'stop'; s.W.Spixi.setComposerContext(s.q('.c-composer'), null);
     s.W.Spixi.setComposerMedia(s.q('.c-composer'), 1); T.photo = s.mode() === 'send'; s.W.Spixi.setComposerMedia(s.q('.c-composer'), 0); T.last = s.mode() === 'stop';
     await s.none(); T.end = s.mode() === idle; T.noErr = s.errs.length === 0;
     row('P4', 'Stop stands in the place of Send while the field is empty', T); s.close();
@@ -66,8 +66,8 @@ export default async function (h) {
     const s = await boot(), T = {}, PE = (t) => { const e = new s.W.Event(t, { bubbles: true }); e.pointerType = 'mouse'; s.act().dispatchEvent(e); };
     await s.work('1', '', '1', '', ''); s.act().click(); T.guard = s.stops() === '';
     await s.none(); await s.wait(560); PE('pointerdown'); const was = s.mode(); await s.work('1', '', '1', '', ''); T.finger = s.mode() === was; PE('pointerup'); await s.wait(120); T.then = s.mode() === 'stop';
-    await s.wait(560); s.act().click(); await s.work('1', '', '2', '', '');
-    T.busy = s.act().hasAttribute('data-stopping') && s.act().getAttribute('aria-disabled') === 'true' && s.words() === (s.W.SL.agentStopping || 'Stopping…'); T.focus = s.d.activeElement === s.q('.c-composer__input'); const n = s.stops(); s.act().click(); T.once = s.stops() === n && n === 'ixian:agentstop:0';
+    await s.wait(560); s.act().focus(); s.act().click(); await s.work('1', '', '2', '', '');
+    T.busy = s.act().hasAttribute('data-stopping') && s.act().getAttribute('aria-disabled') === 'true' && s.words() === (s.W.SL.agentStopping || 'Stopping…'); T.focus = s.d.activeElement !== s.act(); const n = s.stops(); s.act().click(); T.once = s.stops() === n && n === 'ixian:agentstop:0';
     s.type('next'); T.canWrite = s.mode() === 'send' && !s.act().hasAttribute('data-stopping') && !s.act().hasAttribute('aria-disabled');
     T.said = s.said.filter((t) => t === (s.W.SL.agentStopping || 'Stopping…')).length === 1; T.noErr = s.errs.length === 0;
     row('P5', 'a tap that was meant for another button does nothing', T); s.close();

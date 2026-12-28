@@ -8491,7 +8491,7 @@ function createComposer({
       const s = composerStop.get(el);
       if (!s || s.state !== '1') return;
       s.onStop();
-      if (byTouch) action.blur(); else input.focus();   // as after a send: this button is the mic next, and Space would start a recording
+      if (matchMedia('(hover: hover)').matches) input.focus(); else action.blur();   // this button is the mic next, and Space would start a recording
       return;
     }
     if (mode === 'mic') {

@@ -1053,9 +1053,10 @@ The mini app bridge listens to the main page only: one pure rule, asked by the A
   - The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word:
   > - Smoke with train 10: 8656, CLEAN · CSH 1482 · app C# code lines 67,529 · switches 71.
   > - Last (`docs/handoff-2026-12-…`): `27-train10` · `27-train9` · `23-toolsgate` (cards owed).
-- **2026-12-28 · Merge train 11** (MC `train11`; `work/train11` on `work/agt` @ `88eb08ac`; #3301–#3303, L474; ruling 3262). The last commit of train 10 and `look1` joined onto `agt` with `pages1`: one build and one walk. No feature, no line of app code by the train.
+- **2026-12-28 · Merge train 11** (MC `train11`; `work/train11` on `work/agt` @ `88eb08ac`; #3301–#3304, L474; ruling 3262). The last commit of train 10 and `look1` joined onto `agt` with `pages1`: one build and one walk. No feature; one line of app code by the train (#3304).
   - Baselines on the branch: smoke 8713 rows in one run (8706 + 7), 1 red (`pins-fixb1/f-scrollbar` item 6, a page that had not loaded; alone green two times) · CSH `pass=1521 fail=0` (1513 + 8) · app C# code lines 68,303 · switches 74.
   - ⚠ C# UNCOMPILED: the files in `docs/handoff-2026-12-28-train11.md` § 0.
+  - 2026-12-28, one commit more (#3304): the first compile on the PC stopped at one missing `using SPIXI.Meta;` in `UIHelpers.cs`; the line is in, and two rows of the smoke see this kind of error (8715 rows, app C# code lines 68,304). All rows green, in two runs (handoff § 6).
   - NEXT SESSION: by Mission Control. Owed: the compile, the walk `docs/walk-train11.md`, P162 and P182 read by the backend engineer.
   - The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word (three of `agt`; then the two of `look1` that the merge did not keep):
   > - `work/agt` = train 10 + `pages1` + threads of a 1:1 chat (#2931–#2938, P162). Walks owed: `docs/walk-train10.md`, then `docs/walk-agt.md`.

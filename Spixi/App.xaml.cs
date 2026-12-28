@@ -278,6 +278,9 @@ public partial class App : Application
             {
                 // #912: the html copy is per-file now (see copyContents); this is its receipt.
                 Logging.info("copyResources: {0} copied, {1} unchanged", htmlCopied, htmlUnchanged);
+#if SPIXI_DEV_COEXIST
+                Logging.info("[START] page files: all={0} ms, of it reading={1} ms", htmlTime.ElapsedMilliseconds, htmlRead.ElapsedMilliseconds);
+#endif
             }
 
             // ★ S16 (#1312 rule 1): the flags, read ONCE, first thing after the logger; then the L8 secure read starts so
@@ -1219,7 +1222,7 @@ public partial class App : Application
 
     protected override void OnResume()
     {
-        base.OnResume();
+        base.OnResume(); returnBegins();
         isInForeground = true;
 #if ANDROID
         SpixiContentPage.spareKeepOnResume();   // ★ perfb1 P-11 switch 2: a kept spare — the limit now, the proof POSTED (after the lock decisions below)
@@ -1785,6 +1788,8 @@ public partial class App : Application
      * half-instrument logs a number nobody reads. */
     private static int htmlCopied = 0;
     private static int htmlUnchanged = 0;
+    private static Exception? htmlFailed = null;   // the last file that could not be put there; the others are
+    private static readonly System.Diagnostics.Stopwatch htmlTime = new(), htmlRead = new();
 
     private static void recordStartupDiagnostic(string message)
     {
@@ -1833,7 +1838,8 @@ public partial class App : Application
 
         try
         {
-            copyContents(sourceDirectory, targetDirectory);
+            htmlTime.Start(); copyContents(sourceDirectory, targetDirectory); htmlTime.Stop();
+            if (htmlFailed != null) throw htmlFailed;
         }
         catch (Exception ex)
         {
@@ -1851,21 +1857,14 @@ public partial class App : Application
         foreach (string file in Directory.GetFiles(sourceDirectory))
         {
             string destFile = Path.Combine(targetDirectory, Path.GetFileName(file));
-            /* ★ #912: 51 files / ~7 MB were rewritten into Documents on EVERY Windows
-             * launch. Win32 CopyFile (what File.Copy is on Windows) preserves the
-             * source's last-write time, so an unchanged file is one whose length AND
-             * last-write time match — a stat, not a write. Either differs → copied,
-             * which is exactly the F5-after-a-shell-edit case: the staged source is
-             * newer, so it is taken. A missing file is copied too. */
-            var src = new FileInfo(file);
-            var dst = new FileInfo(destFile);
-            if (dst.Exists && dst.Length == src.Length && dst.LastWriteTimeUtc == src.LastWriteTimeUtc)
+            // read, not written, when it is ours already (PageFiles)
+            htmlRead.Start(); bool same = PageFiles.same(file, destFile); htmlRead.Stop();
+            if (same)
             {
                 htmlUnchanged++;
                 continue;
             }
-            File.Copy(file, destFile, true); // overwrite existing files
-            htmlCopied++;
+            try { PageFiles.put(file, destFile); htmlCopied++; } catch (Exception ex) { htmlFailed = ex; }
         }
 
         foreach (string subdir in Directory.GetDirectories(sourceDirectory))

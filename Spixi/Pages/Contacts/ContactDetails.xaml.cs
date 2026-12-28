@@ -670,7 +670,7 @@ namespace SPIXI
                 {
                     try
                     {
-                        SFileOperations.open(item.path);
+                        if (item.message != null) FileMatch.opened(item.message, item.path); SFileOperations.open(item.path);
                     }
                     catch (Exception ex)
                     {

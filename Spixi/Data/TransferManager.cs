@@ -925,6 +925,7 @@ namespace SPIXI
             {
                 return;
             }
+            if (incoming) SFileOwners.wrote(Path.GetFileName(transfer.filePath), Crypto.hashToString(fm.id), true);
             fm.completed = true;
             fm.filePath = transfer.filePath;
 

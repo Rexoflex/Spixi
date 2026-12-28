@@ -1250,6 +1250,17 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #2888 | A lock that was not shown is tried again (5 times, 1 s apart); the cover stays while the app counts as locked (beside #438, #507). |
 | #2889 | The review. |
 
+### Agent chats, batch 4 (`ag3`, 2026-12-27, #2996–#3002, L452, packet P165) — in force at the merge
+| Row | Text |
+|---|---|
+| #2996 🟡 | Which kind of field a chat has is one answer: the form of the composer; one text element for all. |
+| #2997 🟡 | The look of the agent field; its limits stand in `agent.css` (7 and 12 lines, at most half of the free height). |
+| #2998 🟡 | The large form: who makes it large and small; Back, Escape, Enter; the log. |
+| #2999 🟡 | The switch `AgentField`; the fourth argument of `setAgentChat`. |
+| #3000 🟡 | The measures; what is not in the batch. |
+| #3001 🟡 | 4 px of space on each side of an agent's bubbles (replaces "from edge to edge" of #2903). |
+| #3002 🟡 | A hover for Copy, the line after the question and the tools of the agent field; pressed stays stronger. |
+
 ### Mini app bridge (`revfix7`, 2026-12-26, #3031–#3033, L455, packet P167) — in force when Damir merges
 | # | Rule |
 |---|---|
@@ -1292,6 +1303,14 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3123 | Five small ones: log lines, the cover of a paused app, names in native questions, the camera of the iPhone, the size of a picture. |
 | #3124 | The review. |
 
+### Chat bubbles, first part (`bub1`, 2026-12-27, #3131–#3134, L461, no packet) — in force at the merge
+| Row | Text |
+|---|---|
+| #3131 🟡 | The look of eight bubbles; one round button, one ring, one face with a circle, for all; no tap does another thing. |
+| #3132 🟡 | The words of a file on its way; a GIF names its site and asks no server before the tap; the cover of an app invite; the square of a photo that waits. |
+| #3133 🟡 | Three dots beside a message on the computer, in place of the Reply arrow. |
+| #3134 🟡 | The quote on a wash of the person's colour; a darker box on eight colours of my own bubble; the review. |
+
 ### Slow sync (`syncfix`, 2026-12-27, #3151–#3153, L463, packet P175) — in force when Damir merges
 | # | Rule |
 |---|---|
@@ -1306,3 +1325,42 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3162 | The joins: `SpixiFlags.cs`, `lt-lt.txt`, the re-based pin values; what is done two ways is listed, not rewritten. |
 | #3163 | One walk: 22 cards in eight parts; no check dropped; two batches' steps are private. |
 | #3164 | The review, and the rulings 2861, 2872 (4), 3105, 3108. |
+
+### Push fixes (`pushfix`, 2026-12-27, #3171–#3174, L465, packet P176) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3171 | OneSignal .NET 6.2.3 with our own fixes (replaces #3095): the SDK starts only with an account; Spixi asks for the notification permission itself. |
+| #3172 | Delete account: a positive mark hides the pushes; Android signs the phone off through the SDK's own list; the iPhone does not; the next account signs on again. |
+| #3173 | The privacy policy says what push does; two parts wait for a lawyer. |
+| #3174 | The review. |
+
+### Two small ones: the theme after a start with no screen, the shape of a proof packet (`small1`, 2026-12-27, #3181–#3183, L466, packet P177) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3181 | Android: `MainActivity.OnCreate` lets MAUI read the theme of the phone again before the views are made; the documents are made again only when the theme changed. Closes #1311 (a) for Android. |
+| #3182 | A proof packet with a wrong shape is dropped before Ixian-Core and before `ProofStart`: one look, no switch. |
+| #3183 | The review. |
+
+### Merge train 9 (`train9`, 2026-12-27, #3221–#3224, L468, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3221 | `bub1` and `ag3` on `work/train8`: the order, the heads, the numbers. |
+| #3222 | The joins: `SpixiFlags.cs`, the drafts, the three pin values; the quote and the three dots in an agent chat. |
+| #3223 | One walk: 13 cards in four parts; no check dropped. |
+| #3224 | The review. |
+
+### The answer to a payment request (`revfix13`, 2026-12-27, #3231–#3233, L469, packet P179) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3231 | A request that was paid or declined keeps its answer in each order with a load; one home for the answer (`SPayments.answerRequest`), one rule for the row (`ArrivalGuard.change`). |
+| #3232 | From the start of a send on, a throw says "check your wallet activity"; a request takes the payment that Core queued as its answer, never one that is not known. |
+| #3233 | The review. |
+
+### Merge train 10 (`train10`, 2026-12-27, #3281–#3285, L472, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3281 | `small1`, `revfix13` and `pushfix` on `work/train9`: the order, the heads, the numbers; what is not in it. |
+| #3282 | The joins; one statement for `ArrivalGuard.change` was tried and left out, with the reason. |
+| #3283 | One walk: 14 cards in five parts within 90 minutes, a spare part that the merge does not need; no check dropped. |
+| #3284 | The review. |
+| #3285 | The iPhone notification extension compiles with the push package 6.2.3: one test before OneSignal is asked. |

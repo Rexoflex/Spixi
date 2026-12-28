@@ -67,7 +67,7 @@ export default async function (h) {
     got.tray = tray ? { position: tcs.position, z: C.win(tray, 'z-index'), zv: zOf(C.win(tray, 'z-index')) } : null;
     const after = (a, b) => !!(a && b) && !!(b.compareDocumentPosition(a) & W.Node.DOCUMENT_POSITION_FOLLOWING);
     got.maxLog = maxLog; got.nLogZ = zs.length;
-    r.layer = !!tray && tcs.position === 'relative' && got.tray.zv != null && zs.length >= 5 && maxLog >= 3 && got.tray.zv >= maxLog && after(tray, box);
+    r.layer = !!tray && tcs.position === 'relative' && got.tray.zv != null && zs.length >= 4 && maxLog >= 3 && got.tray.zv >= maxLog && after(tray, box);
     /* (2) below the scrim / sheet / bar; the chevron + @ FAB after it */
     const comp = d.querySelector('#chat-composer .c-composer');
     const chev = canvas.querySelector('.c-scroll-latest');

@@ -123,17 +123,17 @@ export default async function (h) {
     const txt = (id) => { const r = rowOf(id); return r ? r.textContent : ''; };
     const tile = (id) => { const r = rowOf(id); return r ? r.querySelector('.c-mbubble[data-file]') : null; };
     const r = {
-      pausedCard: !!card('pp01') && card('pp01').dataset.state === 'progress' && /Paused · 41%/.test(txt('pp01')) && !/(Tap|Click) to download/.test(txt('pp01')),
-      pausedTile: !!tile('pp02') && tile('pp02').dataset.file === 'progress' && /Paused · 7%/.test(txt('pp02')) && !/(Tap|Click) to download/.test(txt('pp02')),
+      pausedCard: !!card('pp01') && card('pp01').dataset.state === 'progress' && /Paused · 41%/.test(txt('pp01')) && !/(Tap|Click) to load/.test(txt('pp01')),
+      pausedTile: !!tile('pp02') && tile('pp02').dataset.file === 'progress' && /Paused · 7%/.test(txt('pp02')) && !/(Tap|Click) to load/.test(txt('pp02')),
       liveCard: !!card('pp03') && card('pp03').dataset.state === 'progress' && /63%/.test(txt('pp03')) && !/Paused/.test(txt('pp03')),
-      offerUnchanged: !!card('pp04') && card('pp04').dataset.state === 'offer' && /(Tap|Click) to download/.test(txt('pp04')),
+      offerUnchanged: !!card('pp04') && card('pp04').dataset.state === 'offer' && /(Tap|Click) to load/.test(txt('pp04')),
       junkIsOffer: !!card('pp05') && card('pp05').dataset.state === 'offer' && !/<b>/.test(rowOf('pp05') ? rowOf('pp05').innerHTML : '<b>'),
     };
     /* #46 F1-4: the accessible name says Paused too (the card's / tile's explicit aria-label + the progressbar) */
     const aria = (el) => (el ? el.getAttribute('aria-label') || '' : '');
     const bar = (id) => { const x = rowOf(id); return x ? x.querySelector('[role="progressbar"]') : null; };
-    r.ariaPausedCard = /^Paused big\.zip$/.test(aria(card('pp01'))) && aria(bar('pp01')) === 'Paused';
-    r.ariaPausedTile = /^Paused IMG_9\.jpg$/.test(aria(tile('pp02'))) && aria(bar('pp02')) === 'Paused';
+    r.ariaPausedCard = /^Paused big\.zip, 41%$/.test(aria(card('pp01'))) && aria(bar('pp01')) === 'Paused';
+    r.ariaPausedTile = /^Paused IMG_9\.jpg, 7%$/.test(aria(tile('pp02'))) && aria(bar('pp02')) === 'Paused';
     r.ariaLiveCard = /^Downloading live\.zip$/.test(aria(card('pp03')));
     /* the first live tick replaces the Paused label with the live percentage — and the accessible name with Downloading */
     const row1 = rowOf('pp01');

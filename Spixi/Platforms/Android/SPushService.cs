@@ -3,8 +3,10 @@ using Android.Content;
 using Android.Graphics;
 using Android.OS;
 using AndroidX.Core.App;
+using IXICore;
 using IXICore.Meta;
 using IXICore.Streaming;
+using Microsoft.Maui.ApplicationModel;
 using OneSignalSDK.DotNet;
 using OneSignalSDK.DotNet.Core.Debug;
 using System;
@@ -40,12 +42,12 @@ namespace Spixi
         public const string TitleKey = "title";
         public const string MessageKey = "message";
 
-        private static bool isInitializing = false;
-        private static bool isInitialized = false;
+        private static bool isInitializing = false;   // the question for the permission is on its way
+        private static bool isInitialized = false;    // it is answered: one question in a process
 
         /* ★ #493 (#483) — THE SDK IS READY LONG BEFORE THE PERMISSION ANSWER IS.
          *
-         * `isInitialized` has always meant "RequestPermissionAsync came back successfully",
+         * `isInitialized` means "the permission question came back",
          * which is a DIFFERENT question from "is the OneSignal SDK up". Everything that
          * actually needs the SDK — the WillDisplay gate, ClearAllNotifications — needs only
          * the latter, and gating them on the former is why Damir's 2026-08-22 log carries
@@ -66,8 +68,8 @@ namespace Spixi
 
         /* Every call into the SDK runs on this one thread, in the order of the calls: the SDK makes a call wait for its own start and for one of its two web threads,
          * and on a line that gives no answer that takes minutes. A method below that starts with `push.toWorker(…)` returns at once when another thread calls it, and runs its body on the worker.
-         * Not on it, because the Application needs them at once and they do not wait: the log level, the two handlers and ConsentRequired (registerEarly).
-         * The two handlers and the service extension are called BY the SDK; they call nothing of it that waits. */
+         * Not on it, because the Application needs them at once and they do not wait: the log level, the handlers and ConsentRequired (registerEarly).
+         * The handlers and the service extension are called BY the SDK; they call nothing of it that waits. */
         private static readonly SPIXI.PushWorker push = new(line => Logging.warn(line));
         private const long SweepFreshMs = 5000;   // the home page asks for the sweep about each second
 
@@ -99,6 +101,9 @@ namespace Spixi
         /// MAUI app is built, and lifecycle ordering is the class that produced #442, #454
         /// and #460. Idempotent, because `initialize()` also calls it as a belt for any path
         /// that reaches the node without the Application hook having run.
+        ///
+        /// The SDK itself starts only when <see cref="startWanted"/> says so: its start contacts OneSignal and
+        /// Google, and with no account nobody has accepted the documents.
         /// </summary>
         public static void registerEarly()
         {
@@ -117,6 +122,9 @@ namespace Spixi
                     handlersAttached = true;
                     OneSignal.Notifications.Clicked += handleNotificationOpened;
                     OneSignal.Notifications.WillDisplay += handleNotificationReceived;
+                    // The same call closes a page that is on the screen.
+                    OneSignal.InAppMessages.DidDisplay += (o, a) => push.toWorker("in-app page", () => OneSignal.InAppMessages.Paused = true);
+                    OneSignal.Notifications.PermissionChanged += (o, a) => signOn();
                 }
 
                 /* ★★ P1 (privacy work order 2026-08-29) — CONSENT GATE, SET BEFORE Initialize.
@@ -133,15 +141,27 @@ namespace Spixi
                  * attach here for the same reason. */
                 OneSignal.ConsentRequired = true;
 
+                if (!startWanted())
+                {
+                    Logging.info("push: no account on this phone, the SDK is not started");
+                    return;
+                }
+
                 /* `Initialize` waits: the .NET part adds its own listeners at the end of it, and each of them waits for the start of the native SDK. A push that
                  * wakes a dead process does not need it: Android gives the push to the SDK's receiver, which starts the native SDK by itself with the app id
                  * that it has stored, and makes our SNotificationServiceExtension from its name in the manifest. */
                 if (push.toWorker("start", registerEarly)) return;
 
                 OneSignal.Initialize(SPIXI.Meta.Config.oneSignalAppId);
+                OneSignal.InAppMessages.Paused = true;   // no page of the provider on top of Spixi
 
                 oneSignalReady = true;
                 Logging.info("[NOTIFDIAG] OneSignal handlers registered in the Application, consent gate ARMED (#493 + P1)");
+                if (clearRemoteNotificationsAfterInit)
+                {
+                    clearRemoteNotificationsAfterInit = false;
+                    clearRemoteNotifications(0);
+                }
             }
             catch (Exception e)
             {
@@ -149,24 +169,24 @@ namespace Spixi
                 // defect (#489, below) was a flag that survived its own failure.
                 oneSignalReady = false;
                 Logging.error("registerEarly failed: {0}", e);
+                return;
             }
+            signOff();   // one that a former process left open goes on; with an account it does nothing
         }
+
+        /// <summary>May the SDK start? An account is loaded or its file is there, or a sign-off is still open. The test in the Application is for the FILE,
+        /// because no wallet is loaded there. A file that cannot be seen for a moment costs no push: Android's receiver starts the native SDK by itself,
+        /// and the start of the node comes here again with the account loaded.</summary>
+        private static bool startWanted() =>
+            IxianHandler.wallets.Count > 0 || SPIXI.Meta.SNotificationPrefs.accountFileThere() || (SPIXI.Meta.SNotificationPrefs.accountDeleted && SPIXI.Meta.SNotificationPrefs.pushSignOffOpen);
 
         public static void initialize()
         {
             if (push.toWorker("consent and permission", initialize)) return;
 
-            // Belt: normally MainApplication.OnCreate has already done this. A path that
-            // reaches node start without it must still end up with handlers.
+            // Belt: normally MainApplication.OnCreate has already done this. The first account of this process
+            // (created, restored, or opened by a password) gets its start here.
             registerEarly();
-
-            if (isInitializing
-                || isInitialized)
-            {
-                return;
-            }
-
-            isInitializing = true;
 
             /* ★★ P1 — CONSENT GIVEN. This runs from Node.start(), which needs a wallet, so
              * reaching it means onboarding is behind us: on a first install the user has been
@@ -179,64 +199,60 @@ namespace Spixi
              * that is never persisted (LaunchPage.xaml.cs:53/217, checked). Rather than invent
              * a second source of truth that could disagree with the wallet, the wallet's
              * existence is used; if a persisted flag is ever added, set it HERE and nowhere
-             * else. */
+             * else.
+             * At EACH start of the node, above the latch below: the account can be the second one of this process, and the sign-off
+             * of the first one took the consent back. */
             /* ★★ P2 (#708): CONSENT FOLLOWS THE USER'S CHOICE. With the push provider switched
              * off, consent is WITHHELD — registerEarly armed ConsentRequired before Initialize,
              * so the SDK's gate refuses every request that has a method (its GET requests still
              * pass), and the app sends its one unsubscribe request itself below. The OS
              * notification permission is still requested below: the
              * app raises LOCAL notifications for polled messages (Node.mainLoop →
-             * fetchPushMessages with fireLocalNotification on Android) and those need it too.
-             * ⚠ Whether OneSignal's RequestPermissionAsync still prompts while consent is
-             * withheld could not be verified in the container (no NuGet egress); the default
-             * is ON, so on a fresh install the prompt always runs with consent given, and the
-             * grant persists across the user later turning the provider off. */
+             * fetchPushMessages with fireLocalNotification on Android) and those need it too. */
             OneSignal.ConsentGiven = SPIXI.Meta.SNotificationPrefs.pushProviderEnabled;
             if (!SPIXI.Meta.SNotificationPrefs.pushProviderEnabled)
             {
                 Logging.info("[NOTIFDIAG] push provider OFF by user choice (P2) — consent withheld, SDK transmits nothing");
                 sendUnsubscribeIfOwed(false);   // owed until OneSignal's server answers it (SNotificationPrefs.pushUnsubDone)
             }
+
+            if (isInitializing
+                || isInitialized)
+            {
+                return;
+            }
+            isInitializing = true;
+
             // a STORED Off while the row is out (PushRowRules): the existing On path opts the device in again; its
             // initialize() call returns at the latch set above, and with the preference On no unsubscribe is owed
             if (SPIXI.PushRowRules.optInAtStart(SPIXI.PushRowFlags.On, SPIXI.Meta.SNotificationPrefs.pushProviderStored)) applyPushProviderPreference();
 
-            /* ★ #494 (#489) — THE LATCH THAT SWALLOWED ITS OWN RETRY.
-             *
-             * `isInitializing` was set here and NEVER reset; `isInitialized` was set only in
-             * the success branch. So one fault or cancellation — the user tapping "Don't
-             * allow", a cancelled task, anything — left both flags in a state where every
-             * later call returned at the guard above, permanently disabling push
-             * initialization for the whole process. It is reset on EVERY completion path,
-             * and synchronously too: RequestPermissionAsync can throw before it ever returns
-             * a task, and that path used to leave the latch stuck as well. */
+            askPermission();
+        }
+
+        /* Spixi asks "may Spixi send notifications" itself (POST_NOTIFICATIONS, Android 13 and newer; below it the answer is yes with no question). The SDK would
+         * ask through a see-through screen of its own, and that one can stay over the app and take the taps. The SDK sees the answer by itself: it looks at the
+         * permission each second while the app is in front, and at each return to it.
+         * One question in a process. Android shows it until the user has said no two times; an answer that he gave before stays.
+         * An error takes the latch back, so the next start of the node asks again; a question that Android ended with no answer comes again in the next process. */
+        private static async void askPermission()
+        {
             try
             {
-                OneSignal.Notifications.RequestPermissionAsync(true).ContinueWith(task =>
+                if (await Permissions.CheckStatusAsync<Permissions.PostNotifications>() != PermissionStatus.Granted)
                 {
-                    isInitializing = false;
-
-                    if (task.IsCompletedSuccessfully)
-                    {
-                        isInitialized = true;
-
-                        if (clearRemoteNotificationsAfterInit)
-                        {
-                            clearRemoteNotificationsAfterInit = false;
-                            clearRemoteNotifications(0);
-                        }
-                    }
-                    else
-                    {
-                        Logging.warn("Notification permission request failed or was cancelled.");
-                    }
-                });
+                    // Android answers "no" at once to a question that comes while another one is open (MainActivity asks for the camera at its start), or with no
+                    // page: so it waits until our page is in front with nothing over it.
+                    while (ActivityStateManager.Default.GetCurrentActivity()?.HasWindowFocus != true) await System.Threading.Tasks.Task.Delay(1000);
+                    await MainThread.InvokeOnMainThreadAsync(() => Permissions.RequestAsync<Permissions.PostNotifications>());
+                }
+                isInitialized = true;
             }
             catch (Exception e)
             {
-                isInitializing = false;
-                Logging.error("RequestPermissionAsync threw: {0}", e);
+                Logging.error("the notification permission was not asked: " + e.GetType().Name);
             }
+            isInitializing = false;
         }
 
         /* ★★ P2 (#708) — THE RUNTIME HALF OF THE OPT-OUT. Called by SettingsPage on the
@@ -247,9 +263,7 @@ namespace Spixi
          *         SNotificationPrefs.pushUnsubDone), whatever OptOut does after it: OptOut sets the
          *         SDK's own model to opted out, and its update request waits in the SDK's queue.
          *   ON  → consent given, initialize() when the permission step has not completed in this
-         *         process, then OptIn always: the SDK always queues an update, whose `enabled` is
-         *         true only when its status is subscribed and a token exists (false with the OS
-         *         notification permission denied).
+         *         process, then signOn(): with the OS notification permission denied the opt-in waits for it.
          * Every use, under `unsubSync`, counts up `switchUses` and clears the marker: an answer that
          * arrives after a later use is stale (PushUnsubRules.atAnswer), and an Off always owes a
          * fresh proof. Withdrawn consent clears nothing: the id, the token and the SDK's queue stay. */
@@ -272,7 +286,8 @@ namespace Spixi
                     {
                         initialize();
                     }
-                    OneSignal.User.PushSubscription.OptIn();
+                    SPIXI.Meta.SNotificationPrefs.pushSignedOff = true;
+                    signOn();
                     Logging.info("[NOTIFDIAG] push provider ON (P2) — consent given, subscription opted in");
                 }
                 else
@@ -360,7 +375,69 @@ namespace Spixi
         public static void setTag(string tag)
         {
             if (push.toWorker("tag", () => setTag(tag))) return;
+            if (SPIXI.Meta.SNotificationPrefs.pushSignedOff) OneSignal.User.RemoveTag("ixi");   // the SDK sends nothing for a value that it holds already, and the same account can come back
             OneSignal.User.AddTag("ixi", tag);
+            signOn();
+        }
+
+        /* The account that is here now opts the phone in when it is out (a sign-off at Delete account, or the switch). What counts is the SDK's own state: our mark
+         * can be lost when a wipe ends half way.
+         * Only with the permission of the system: at an opt-in without it the SDK opens its own see-through screen and asks. So this comes again when the SDK tells
+         * that the permission changed.
+         * After a sign-off the opt-in is asked for two times, the second one at the call that finds the phone in: the SDK keeps its state first and its request a
+         * moment later, so an end of the process between the two would leave a phone that is in here and out at the provider. Then the marks go. */
+        private static void signOn()
+        {
+            if (push.toWorker("sign-on", signOn)) return;
+            if (!SPIXI.Meta.SNotificationPrefs.pushProviderEnabled || SPIXI.Meta.SNotificationPrefs.accountDeleted || !OneSignal.Notifications.Permission) return;
+            bool isIn = OneSignal.User.PushSubscription.OptedIn;
+            if (!isIn || SPIXI.Meta.SNotificationPrefs.pushSignedOff) OneSignal.User.PushSubscription.OptIn();
+            if (isIn) SPIXI.Meta.SNotificationPrefs.pushSignedOff = SPIXI.Meta.SNotificationPrefs.pushSignOffOpen = false;
+        }
+
+        /* DELETE ACCOUNT (the last step of SettingsPage.wipeEverything) — the phone is signed off at the provider.
+         *   The SDK keeps its requests in ONE list on the disk, sends those about one phone in their order (it can fold two into one, the later value wins), and only
+         *   while consent is given. So the sign-off is left in that list (no request of our own): what the next account asks for stands behind it, and a late
+         *   sign-off can never undo a later sign-on.
+         *   Consent stays until the list holds no request of the sign-off any more, and is taken back then. The SDK has no call that says so, so its stored list is
+         *   read (PushSignOffRules.waits). With no line, or when the process ends, the sign-off stays open (pushSignOffOpen), and the next start of the app goes on
+         *   with it, also with no account (startWanted).
+         *   All of it runs on the worker, as initialize() and setTag() do: an account that comes takes the mark accountDeleted away first, so no pass of the sign-off
+         *   can run after its sign-on. */
+        private static long signOffAt = 0;   // when this process asked last (worker only); 0 = not yet
+
+        public static void forgetAccount()
+        {
+            SPIXI.Meta.SNotificationPrefs.pushSignedOff = true;
+            SPIXI.Meta.SNotificationPrefs.pushSignOffOpen = true;
+            SPIXI.Meta.SNotificationPrefs.accountDeleted = true;   // from here no push is shown (SNotificationPrefs.shouldDisplayRawPush)
+            try { NotificationManagerCompat.From(Android.App.Application.Context)?.CancelAll(); }   // the missed calls too; on Android the number on the icon counts the rows
+            catch (Exception e) { Logging.warn("forgetAccount: the rows stay: " + e.GetType().Name); }
+            push.toWorker("sign-off", () => { signOffAt = 0; registerEarly(); signOff(); });
+            clearRemoteNotifications(0);   // else the SDK puts its own rows back at the next start
+        }
+
+        private static void signOff()
+        {
+            if (push.toWorker("sign-off", signOff)) return;
+            if (!SPIXI.Meta.SNotificationPrefs.accountDeleted || !SPIXI.Meta.SNotificationPrefs.pushSignOffOpen) return;
+            long now = System.Environment.TickCount64;
+            if (signOffAt != 0)
+            {
+                if (now - signOffAt < SPIXI.PushSignOffRules.LookMs) return;   // the look of the last pass is still to come
+                if (!SPIXI.PushSignOffRules.waits(Android.App.Application.Context.GetSharedPreferences(SPIXI.PushSignOffRules.SdkStore, FileCreationMode.Private)?.GetString(SPIXI.PushSignOffRules.SdkRequests, null)))
+                {
+                    OneSignal.ConsentGiven = false;
+                    SPIXI.Meta.SNotificationPrefs.pushSignOffOpen = false;
+                    Logging.info("push sign-off: nothing of it waits any more, consent withdrawn");
+                    return;
+                }
+            }
+            signOffAt = now;
+            OneSignal.ConsentGiven = true;
+            OneSignal.User.RemoveTag("ixi");
+            OneSignal.User.PushSubscription.OptOut();
+            System.Threading.Tasks.Task.Delay((int)SPIXI.PushSignOffRules.LookMs + 500).ContinueWith(t => signOff());
         }
 
         public static void clearRemoteNotifications(int unreadCount)
@@ -624,15 +701,15 @@ namespace Spixi
         ///
         /// Both entry points call THIS, so the mute, the global master and the
         /// one-row-per-chat id can never disagree between foreground and background.
+        /// The text, the picture and the link of a push are never shown: the SDK's own row comes only
+        /// when ours could not be posted, so that no push is lost.
         /// </summary>
         internal enum PushAction
         {
-            /// Nothing is posted — the Ixian fetch handled it, or the user muted it.
+            /// Nothing is posted — the Ixian fetch handled it, the user muted it, or the account of this phone was deleted.
             Suppress,
-            /// Post OUR row, keyed on the chat address (#495).
+            /// Post OUR row, keyed on the chat address (#495); without a readable sender one neutral row.
             PostOurs,
-            /// Let OneSignal post its own row: no addressee, so we cannot key or attribute it.
-            ShowRaw,
         }
 
         /* ★ #503: ONE notification must be decided ONCE. The foreground listener and the
@@ -643,36 +720,10 @@ namespace Spixi
          * returns the same answer without re-running the fetch or re-posting.
          * Bounded: notification ids are short-lived and the cap keeps a long-running
          * process from accumulating them. */
-        /* ★★ MAJOR-7 (#46 loop, ROUND 2, 2026-08-22). THE MEMO CARRIES THE ADDRESS BESIDE
-         * THE ACTION. ROUND 2 CORRECTS WHAT THAT IS FOR.
-         *
-         * ⚠ READ AT SOURCE, NOT REASONED. The OneSignal Android SDK is open source and
-         * `raw.githubusercontent.com` answers from this container, so
-         * `NotificationGenerationProcessor.kt` was read directly. `nuget.org` is still 403;
-         * the source is the better artifact anyway. ONE call to `processNotificationData`
-         * drives BOTH lanes. The service extension runs first. The foreground listener runs
-         * second, and only when the app is in the foreground. But a `PreventDefault(true)`
-         * from the extension sets `discard`, and `processHandlerResponse` then returns null,
-         * which ENDS the function.
-         *
-         * ★ SO A MEMO ENTRY WHOSE ACTION IS `Suppress` OR `PostOurs` CAN NEVER BE READ BY THE
-         * OTHER LANE. Both of those paths discard, and the discard stops the second lane. The
-         * round-1 comment here claimed the memo repaired a `PostOurs` handed to a lane whose
-         * own read of `fa` came back empty. That state is unreachable. The claim is withdrawn.
-         *
-         * ★ THE REACHABLE ASYMMETRY RUNS THE OTHER WAY, AND IT IS REAL. `ShowRaw` is the only
-         * action that leaves both lanes alive. The extension reads `fa` with
-         * `JSONObject.OptString`; the foreground lane reads it with `Convert.ToString` on a
-         * managed dictionary. When the extension's read comes back empty it decides `ShowRaw`,
-         * stores `(ShowRaw, null)` and does NOT prevent — so the foreground lane runs, reads
-         * the address correctly, hits the memo and shows the raw unformatted OneSignal row for
-         * a chat we could have keyed and formatted. `decidePush` now upgrades that one case.
-         * See the comment on the hit path below.
-         *
-         * The fill-in from the memo INTO the caller stays. It is unreachable with the SDK as
-         * it ships today. It costs four lines, and it fails safe if the SDK ever stops ending
-         * the call on a discard. It is INSURANCE. It is not a guarantee, and this comment no
-         * longer states it as one. */
+        /* THE MEMO CARRIES THE ADDRESS BESIDE THE ACTION (#46 loop MAJOR-7). Read in the SDK's source (`NotificationGenerationProcessor.kt`): ONE call to
+         * `processNotificationData` drives BOTH lanes, the service extension first and then the foreground listener, and a `PreventDefault(true)` of the extension
+         * ENDS the function. Both actions prevent, so the second lane runs only when our row could not be posted. The fill-in from the memo INTO the caller is
+         * INSURANCE: it fails safe if the SDK ever stops ending the call on a discard. */
         private readonly struct PushDecision
         {
             internal PushDecision(PushAction action, string? fa) { this.action = action; this.fa = fa; }
@@ -702,36 +753,6 @@ namespace Spixi
             {
                 /* ★ item 6 (#46 loop, round 2): the notification id comes off the wire too. */
                 Logging.info("[NOTIFDIAG] push " + SPIXI.Utils.logSafe(notificationId) + " already decided (" + seen.action + ") — " + where + " is a repeat");
-
-                /* ★★ MAJOR-7 (#46 loop, ROUND 2): THE ONE ASYMMETRY THE SDK CAN PRODUCE.
-                 *
-                 * `ShowRaw` is the only action after which both lanes run — it is the only one
-                 * that does not discard, and a discard ends `processNotificationData`. It is
-                 * also chosen for exactly one reason: `decideFromAddress` returns it when `fa`
-                 * is empty. So a stored `(ShowRaw, null)` means "the first lane could not read
-                 * the address". If THIS lane read one, the first lane's answer was made with
-                 * less than we have, and the memo must not freeze it.
-                 *
-                 * ⚠ THE UPGRADE DOES NOT RE-RUN THE FETCH. It re-enters `decideFromAddress`,
-                 * which is the address half of the decision and touches no network. A second
-                 * fetch for one push is the thing this memo exists to prevent, and the first
-                 * lane already ran it.
-                 *
-                 * ⚠ WHAT THIS TRADES. The upgrade can turn a row the user WOULD have seen into
-                 * no row at all, because `shouldDisplayRawPush` now sees the address and can
-                 * apply a per-chat mute that the first lane could not. That is the correct
-                 * answer — it is NOTIF-5's whole point — but it is a real behaviour change and
-                 * it is stated here rather than hidden. It can also turn ONE raw row into ONE
-                 * Spixi row. It cannot produce two rows: the extension left `wantsToDisplay`
-                 * true, and this lane prevents whenever it posts. */
-                if (seen.action == PushAction.ShowRaw
-                    && string.IsNullOrEmpty(seen.fa)
-                    && !string.IsNullOrEmpty(fa))
-                {
-                    PushAction upgraded = decideFromAddress(fa, where);
-                    Logging.info("[NOTIFDIAG] the memo held ShowRaw with no address and " + where + " has one — upgraded to " + upgraded);
-                    return upgraded;
-                }
 
                 if (string.IsNullOrEmpty(fa))
                 {
@@ -867,13 +888,8 @@ namespace Spixi
             return decideFromAddress(fa, where);
         }
 
-        /* ★ MAJOR-7 (#46 loop, ROUND 2): THE ADDRESS HALF OF THE DECISION, ON ITS OWN.
-         *
-         * Everything here depends on `fa` and nothing here touches the network.
-         * `decidePushUncached` ends in it, and the memo's `ShowRaw` upgrade re-enters it. That
-         * split is the whole reason the upgrade can correct an answer without a SECOND fetch
-         * for one push. ⚠ It must stay ONE method: two copies of a mute test is how one of
-         * them gets fixed and the other does not, which is m12 in this very file family. */
+        /* THE ADDRESS HALF OF THE DECISION, ON ITS OWN: everything here depends on `fa` and nothing touches the network. ⚠ It must stay the ONE place that asks
+         * the mute: two copies of a mute test is how one of them gets fixed and the other does not, which is m12 in this very file family. */
         private static PushAction decideFromAddress(string? fa, string where)
         {
             /* ★ NOTIF-5 (Damir device round 2026-08-21) — THE SECOND DOOR.
@@ -893,15 +909,7 @@ namespace Spixi
                 Logging.info("[NOTIFDIAG] raw push suppressed by mute/global master (" + where + ")");
                 return PushAction.Suppress;
             }
-
-            if (string.IsNullOrEmpty(fa))
-            {
-                /* No addressee: there is no id to key on and no chat to open, so the raw row
-                 * is still the best available answer. Same fail-open direction as
-                 * shouldDisplayRawPush — a push we cannot attribute is not one we may drop. */
-                return PushAction.ShowRaw;
-            }
-            return PushAction.PostOurs;
+            return PushAction.PostOurs;   // also with no sender: a push we cannot attribute is not one we may drop
         }
 
         /* ★ handover sweep O-25: THE SANITISER MOVED TO `SPIXI.Utils.logSafe`.
@@ -915,17 +923,19 @@ namespace Spixi
         /// <summary>★ #495: post OUR row for a push, keyed on the chat address so a second
         /// message from the same sender REPLACES the first instead of stacking beside it.
         /// Returns false when it could not, so the caller can fall back to the raw row —
-        /// a push must never be lost to our own formatting.</summary>
-        internal static bool postOurPushRow(string fa)
+        /// a push must never be lost to our own formatting.
+        /// With no readable sender the row is neutral: the same words, one row for all of them (id 0), and a tap opens Spixi only.</summary>
+        internal static bool postOurPushRow(string? fa)
         {
             try
             {
-                int notifId = SPIXI.Meta.SNotificationPrefs.notificationIdFor(new IXICore.Address(fa), false);
+                Address? sender = SPIXI.Meta.SNotificationPrefs.pushSender(fa);
+                int notifId = SPIXI.Meta.SNotificationPrefs.notificationIdFor(sender, false);
                 string notifText = SPIXI.Lang.SpixiLocalization._SL("notification-new-message") ?? "New Message";
 
                 // chatUnread 0: with no node there is no unread count to state, and
                 // showLocalNotification only adds the "N new messages" sub-text above 1.
-                showLocalNotification(notifId, "Spixi", notifText, fa, true, 0, "message", 0);
+                showLocalNotification(notifId, "Spixi", notifText, sender == null ? "" : fa!, true, 0, "message", 0);
                 Logging.info("[NOTIFDIAG] push posted as a Spixi row, id keyed on the sender (#495)");
                 return true;
             }
@@ -970,8 +980,7 @@ namespace Spixi
             /* ★ m9 (#46 loop, 2026-08-22): the extension guards this call and this lane did
              * not. An exception that escapes here throws into the SDK's own event dispatch. A
              * push callback must never throw — the extension's docblock states that rule and
-             * this lane must follow it too. `ShowRaw` is the fail-open answer: the SDK's row is
-             * better than no row. ⚠ Round 2 also moved `PreventDefault()` BELOW this call, so
+             * this lane must follow it too. Our own row is the fail-open answer. ⚠ Round 2 also moved `PreventDefault()` BELOW this call, so
              * a throw here no longer leaves the push prevented AND never displayed. */
             PushAction action;
             try
@@ -980,8 +989,8 @@ namespace Spixi
             }
             catch (Exception ex)
             {
-                Logging.error("handleNotificationReceived: decidePush failed, the raw push is kept: " + ex.GetType().Name);
-                action = PushAction.ShowRaw;
+                Logging.error("handleNotificationReceived: decidePush failed, the push is shown: " + ex.GetType().Name);
+                action = PushAction.PostOurs;
             }
             /* ⚠⚠ MAJOR-6 (#46 loop, ROUND 2) — READ AT SOURCE, AND THE ANSWER IS THAT THIS
              * LINE CANNOT BE FIXED. IT CAN ONLY BE MOVED AND EXPLAINED.
@@ -990,12 +999,12 @@ namespace Spixi
              * OneSignal SDKs are open source and `raw.githubusercontent.com` answers, so both
              * missing facts were read out of the shipping source at the pinned version:
              *
-             *   1. `OneSignalSDK.DotNet` 6.1.9 →
+             *   1. `OneSignalSDK.DotNet` 6.2.3 →
              *      `OneSignalSDK.DotNet.Android/AndroidNotificationsManager.cs` →
              *      `AndroidNotificationWillDisplayEventArgs.PreventDefault()` calls
              *      `_willDisplayEvent.PreventDefault()`. It IS the native no-argument form.
              *   2. `OneSignalSDK.DotNet.Core/Notifications/NotificationWillDisplayEventArgs.cs`
-             *      at tag 6.1.9 declares exactly `public abstract void PreventDefault();`.
+             *      at tag 6.2.3 declares exactly `public abstract void PreventDefault();`.
              *      THERE IS NO BOOLEAN OVERLOAD ON THE MANAGED SURFACE. `e.PreventDefault(true)`
              *      would not compile. The extension gets the boolean because it implements the
              *      NATIVE `INotificationServiceExtension` and holds the native event object.
@@ -1022,9 +1031,7 @@ namespace Spixi
              * ★ WHAT ROUND 2 DID CHANGE: the call MOVED. It ran unconditionally at the top of
              * the read block, BEFORE `NotificationId` and `AdditionalData` were touched, so a
              * throw while reading the payload left the push prevented and never displayed — the
-             * push vanished. It now runs only on the two paths that mean it. `ShowRaw` no
-             * longer prevents at all, which also removes the prevent-then-undo round trip and
-             * makes this lane match the extension's `ShowRaw` return exactly.
+             * push vanished. It now runs only on the two paths that mean it.
              *
              * ⚠ VERIFIED SAFE TO MOVE. `CallbackProducer.fire` invokes the handler
              * synchronously and the SDK reads `isPreventDefault` only AFTER
@@ -1037,11 +1044,7 @@ namespace Spixi
                     e.PreventDefault();
                     return;
                 }
-                /* ★ MAJOR-7 (#46 loop): the address guard. `decidePush` fills `fa` in from the
-                 * memo when this lane could not read it, and upgrades a `ShowRaw` that was
-                 * decided without an address. If `fa` is STILL empty we cannot post our row, so
-                 * fall through to the SDK's row rather than post nothing. */
-                if (action == PushAction.PostOurs && !string.IsNullOrEmpty(fa) && postOurPushRow(fa!))
+                if (postOurPushRow(fa))
                 {
                     e.PreventDefault();
                     return;
@@ -1054,9 +1057,8 @@ namespace Spixi
                 Logging.error("handleNotificationReceived: could not apply the decision, the raw push is kept: " + ex.GetType().Name);
             }
 
-            /* ShowRaw, or our own row did not post. Return WITHOUT PreventDefault. The SDK left
-             * `wantsToDisplay` true before it called us, so doing nothing IS the raw row — the
-             * same thing the extension does on its own `ShowRaw` return. `display()` is not
+            /* Our own row did not post. Return WITHOUT PreventDefault. The SDK left
+             * `wantsToDisplay` true before it called us, so doing nothing IS the raw row. `display()` is not
              * called and must not be: it only wakes a waiter, and nothing is waiting. */
         }
 

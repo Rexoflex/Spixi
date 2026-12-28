@@ -300,9 +300,10 @@ namespace SPIXI
             AddAgainFlags.read();
             OpenFailFlags.read();
             PushRowFlags.read();
+            ProofStartFlags.read();
             AgentLookFlags.read();
             AgentFormatFlags.read();
-            ProofStartFlags.read();
+            AgentFieldFlags.read();
             bool dev = false;
             int sp = 1, mg = 1, sb = 1, sm = 1, fs = 1, sg = 1;
             int vi = 1, vh = 1;   // ★ V1A-M M1 / M2
@@ -1419,5 +1420,22 @@ namespace SPIXI
         }
 
         public static string flagsLine(bool on) => "[FLAGS] agentformat on=" + (on ? 1 : 0);
+    }
+
+    /* One switch; OFF = an agent chat has the message field of every chat: the chat page gets no fourth argument of
+     * setAgentChat (AgentChatRules.chatArgs). Absent = ON; a stored 0 acts only in dev mode (S16PassRules.effectiveFlag); a store
+     * that throws keeps it ON. Read once, by SpixiFlags.init; the one [FLAGS] line holds fixed words and 0|1 only. */
+    public static class AgentFieldFlags
+    {
+        public const string OnKey = "flagAgentField";
+        public static bool On { get; private set; } = true;
+
+        internal static void read()
+        {
+            try { On = S16PassRules.effectiveFlag(Preferences.Default.Get("devMode", false), Preferences.Default.Get(OnKey, 1)); } catch (Exception) { On = true; }
+            try { Logging.info(flagsLine(On)); } catch (Exception) { }
+        }
+
+        public static string flagsLine(bool on) => "[FLAGS] agentfield on=" + (on ? 1 : 0);
     }
 }

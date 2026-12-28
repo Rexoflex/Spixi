@@ -646,6 +646,7 @@ wallet-error-amount-text = Prosimo, vnesite veljaven znesek.
 wallet-error-amountdecimal-text = Prosimo, vnesite pravilen decimalni znesek.
 wallet-error-balance-title = Nezadostno stanje
 wallet-error-balance-text = Vaše stanje je prenizko za to transakcijo. Skupni strošek transakcije je {0}, vaše trenutno stanje pa je {1}.
+wallet-send-noanswer-text = Ni odgovora aplikacije. Pred ponovnim poskusom preveri aktivnost denarnice.
 wallet-error-balance-fee-text = Znesek skupaj z omrežno provizijo presega vaše razpoložljivo stanje.
 
 ; Onboarding join official bot

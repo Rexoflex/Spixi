@@ -10,7 +10,7 @@ export default async function (h) {
   const rules = rulesOf(stripCssComments('/*' + css.slice(css.indexOf('B · the chat page'), css.indexOf('C · the mark')) + '*/'));
   /* the whole file: each selector needs an agent hook of its own; free are only the two rules that define the ground token */
   const token = /^:root(?:\[data-theme="dark"\])? --surface-agent-answer: [^;]+;$/;
-  const all = rulesOf(stripCssComments(css)), hooked = (x) => /\[data-agent(?:-chat|-text)?(?:=[^\]]*)?\]|\.c-agent-/.test(x.replace(/:not\([^)]*\)/g, ''));
+  const all = rulesOf(stripCssComments(css)), hooked = (x) => /\[data-agent(?:-chat|-text|-field|-large|-size|-more)?(?:=[^\]]*)?\]|\.c-agent-/.test(x.replace(/:not\([^)]*\)/g, ''));
   const free = all.filter((r) => !token.test(r.sels.join() + ' ' + r.decl)).flatMap((r) => r.sels).filter((x) => !hooked(x));
   const bare = (x) => x.replace(/::?(?:before|after|focus-visible|active)/g, '');
   const look = rules.flatMap((r) => r.sels).filter((x) => !/\.c-agent-ask/.test(x));
@@ -19,7 +19,7 @@ export default async function (h) {
   {
     const s = await K.boot({ state: '1' });
     s.root.setAttribute('data-desktop', '');
-    s.box.setAttribute('data-selecting', ''); for (const r of s.box.querySelectorAll('[data-msgid]')) { r.dataset.selected = ''; if (!r.querySelector('.c-bubble-row__reply')) r.append(Object.assign(s.d.createElement('button'), { className: 'c-bubble-row__reply' })); }
+    s.box.setAttribute('data-selecting', ''); for (const r of s.box.querySelectorAll('[data-msgid]')) { r.dataset.selected = ''; if (!r.querySelector('.c-bubble-row__more')) r.append(Object.assign(s.d.createElement('button'), { className: 'c-bubble-row__more' })); }
     s.W.Spixi.addReactions(s.d.querySelector('[data-msgid="m1"]'), { reactions: [{ emoji: '❤️', count: 1 }] });
     s.d.querySelector('[data-msgid="m2b"]').dataset.logEnd = ''; s.d.querySelector('[data-msgid="m2"]').dataset.mentionPulse = '';
     s.d.querySelector('[data-msgid="m1"] .c-bubble').prepend(Object.assign(s.d.createElement('div'), { className: 'c-bubble__reply' }));

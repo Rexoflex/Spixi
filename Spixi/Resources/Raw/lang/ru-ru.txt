@@ -646,6 +646,7 @@ wallet-error-amount-text = Введите правильное число.
 wallet-error-amountdecimal-text = Введтите корректное десятичное число.
 wallet-error-balance-title = Недостаточно средств
 wallet-error-balance-text = Баланс недостаточен для этой транзакции. Суммарная стоимость этой транзакции {0}, но доступный баланс {1}.
+wallet-send-noanswer-text = Нет ответа от приложения. Проверьте активность кошелька, прежде чем повторить попытку.
 wallet-error-balance-fee-text = Сумма вместе с комиссией сети превышает ваш доступный баланс.
 
 ; Onboarding join official bot

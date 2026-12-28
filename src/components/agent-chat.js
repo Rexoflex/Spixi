@@ -3,10 +3,11 @@
  * that the look hangs on (agent.css), the one question, the line after "yes", the sub-line. The shell lends the log, the
  * name, the strings and the bridge. Both the name and the words reach the page as text nodes only.
  *
- * createAgentChat({ root, getLog, getName, getAddress, getStrings, send, paint, onChange }) → {
+ * createAgentChat({ root, getLog, getName, getAddress, getStrings, getComposer, send, paint, onChange }) → {
  *   on                       the chat is shown as an agent chat
- *   setAgentChat(state, off, fmt)  "1" agent chat · "ask" show the question · any other value neither; off "1" = known to be
- *                            offline; fmt "1" = the answers are formatted (agent-format.js)
+ *   setAgentChat(state, off, fmt, fld)  "1" agent chat · "ask" show the question · any other value neither; off "1" = known to
+ *                            be offline; fmt "1" = the answers are formatted (agent-format.js); fld "1" = the message field has
+ *                            the form of an agent chat (agent-field.js)
  *   textOf(rec)              the renderer for the text of this message, or null = the one of every chat
  *   grow(row, text)          a newer text in a row that stands in the log; false = the shell renders as in every chat
  *   subText(text, seen, online)  the sub-line: `text` as it is, or "Offline, {seen}"
@@ -19,6 +20,7 @@
  * takes its other form. atEnd() = the reader follows the end; pin() puts the log to it. copyFailed() says that a copy did not work.
  */
 import { truncateAddressMiddle } from './avatar.js';
+import { setAgentField } from './agent-field.js';
 import { growAgentText, renderAgentText } from './agent-format.js';
 import { createButton } from './button.js';
 import { capGraphemes } from './chatlist-item.js';
@@ -36,7 +38,7 @@ function agentSay(el, tpl, name) {
 }
 const agentEl = (tag, cls, ...kids) => { const n = document.createElement(tag); n.className = cls; n.append(...kids); return n; };
 
-export function createAgentChat({ root, getLog, getName, getAddress, getStrings, send, paint, onChange, atEnd, pin, copyFailed }) {
+export function createAgentChat({ root, getLog, getName, getAddress, getStrings, getComposer, send, paint, onChange, atEnd, pin, copyFailed }) {
   let on = false, offline = false, format = false;
   let node = null;        // the question or the line: one of them at most
   let asking = false;     // node is the question
@@ -134,7 +136,7 @@ export function createAgentChat({ root, getLog, getName, getAddress, getStrings,
 
   return {
     get on() { return on; },
-    setAgentChat(state, off, fmt) {
+    setAgentChat(state, off, fmt, fld) {
       const was = on, wasOffline = offline, wasFormat = format;
       on = state === '1';
       format = on && fmt === '1';
@@ -151,6 +153,7 @@ export function createAgentChat({ root, getLog, getName, getAddress, getStrings,
         } else if (asking || !on) mount(null, false);
       });
       saidYes = false;
+      setAgentField(getComposer(), on && fld === '1', getStrings() || {});
       const look = on !== was || format !== wasFormat;
       if (look || offline !== wasOffline) onChange(look);
     },

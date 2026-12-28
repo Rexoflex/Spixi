@@ -29,7 +29,7 @@
  *                       sendReceivedConfirmation, no msgRead, no sendSpixiMessage and no message id of the packet (its one `.id` is
  *                       lm.id, the id of the newest stored row) — firstrow re-base: but for the ONE read OpenFailRules.coreOwnId(rdr.streamMessage.id),
  *                       the last argument of decide (a yes or no; the id itself is stored, sent and logged nowhere).
- *   b4 the read line  — SingleChatPage.xaml.cs has exactly 10,685 lines; inside updateMessageReadStatus the sendsReadReceipt line is
+ *   b4 the read line  — SingleChatPage.xaml.cs has exactly 10,670 lines; inside updateMessageReadStatus the sendsReadReceipt line is
  *                       `… UnreadRule.isAddedToGroupLineId(message.id) || SystemLineRules.isOpenFailNoticeId(message.id)))`, once; with the
  *                       added `|| SystemLineRules.isOpenFailNoticeId(message.id)` taken out the file hashes to the base (exact text).
  *   b5 reserved ids   — SystemLineRules: isReservedId = `(id != null && id.Length == 1) || isOpenFailNoticeId(id)`, isOpenFailNoticeId =
@@ -76,8 +76,8 @@ import { agentBack } from '../pins-ag1/undo.mjs';   // takes the agent chat's ho
 const SP_LINES = 1801, SCP_LINES = 10670;
 const BASE = {
   /* SHA-256 of norm(stripCode(git show 0152059d:Spixi/Network/StreamProcessor.cs)) — the code, comments stripped, white space collapsed */
-  spCode: 'dd2e95cd6185a1425d8f49641db1857dde41560bc64a1f365f890a15da4ade2e',   /* re-based by revfix12 (P172) after `git diff 03c70198`: six log lines hold the type of an exception; was e00a5f5f7f88… */
-  scp: 'ba5254fb982f37b74f4af9468463d82fe7ada913cd033f22afdfd127316011a9',   /* re-based by revfix12 (P172) after `git diff 03c70198`: the seen gate (SingleChatPage.Seen.cs), five log lines; was 2f7b86d53a94… */
+  spCode: '02a4c7a02715b16aee50f5a8a1f4750886f0da6e4d8cd635fadc6350c461ecb1',   /* re-based by revfix13 (P179) after its diff: one line, the answer to a request is noted before its write; was dd2e95cd6185… · re-based by revfix12 (P172) after `git diff 03c70198`: six log lines hold the type of an exception; was e00a5f5f7f88… */
+  scp: 'caa2bd8c0e432c104a0a6f00525fb8339578cacc526943b27316f63afba927fe',   /* re-based by revfix13 (P179) after its diff: updateRequestFundsStatus (one new statement, one written shorter); was ba5254fb982f… · re-based by revfix12 (P172) after `git diff 03c70198`: the seen gate (SingleChatPage.Seen.cs), five log lines; was 2f7b86d53a94… */
   unread: '6d241b2bebbaf55580c070cf0460bf40fa55e57f1373ab4e1a704b24ebf28e5f',
   /* train7 re-base (merge train 7: honesttick, then fixb7): the two files of b6 with this batch's text taken out = the fixb7 files
    * (SHA-256 of `git show origin/work/fixb7:<file>`, a8f41f45); was 7e3372d47de9… and 361e9cfb81ce… (the 0152059d files); rule unchanged */
@@ -87,21 +87,22 @@ const BASE = {
 /* revfix1 re-base (#2877): id-id, ja-jp, lt-lt, ru-ru, sr-sp hold 19 corrected texts; with the old ones of pins-revfix1/old-texts.json put back each file gives its old hash.
    texts1 re-base (#2921): the 13 translations hold 192 changed native texts; with the 180 old texts put back and the 12 new lines taken out each file gives its hash of before */
 /* revfix4 re-base (#3054): each file has the line notification-payment-message in the place of notification-payment-received; no other line changed. */
+/* revfix13 re-base (P179): each file has one new line, wallet-send-noanswer-text (pins-revfix13/a-cs r4 holds its words); no other line changed. */
 const LANG_BASE = {
-  'cn-cn': 'c4bfbd10a0b0a0147bc3ffa1f299bafc886844d5ac2855c719a555d3ee7b85aa',
-  'de-de': '6a6d4a7078b2de32ed9e2ef507e2730c2a5661d2d23752a96dd82311668b3884',
-  'en-us': '7ac736840d1ac712813635488201b8ea5fe0c15bd33e4d494f43b9a9996a6c90',
-  'es-co': '6dc8e313528bb01cd0e39d8101c1f72108520f4f1657c5ce0cd080858abd60bd',
-  'fr-fr': '5558537ccb6af675aaa717c6905e7c095853bd23ab53fb2385a26a5187ed443f',
-  'id-id': '15abcb2979c9e507824c3a62ae69f5bf70d2a11c61a6a6996ed433012da2317a',
-  'it-it': '4df52769219025f8f9adc2723f868813b995e8dadc95972df8913fc91564846d',
-  'ja-jp': '34faeeb30cba64e350289ef3c27d1ec883078913f8d323bb032fbdb018658ff4',
-  'lt-lt': '5d1931115df103d7f5458028ced9467d4857d9744c1dfeea6e29492b6e9be53f',
-  'pt-br': '1b857489dd0b76612024319ce08a30d1b93cfafeecf17158a2a760092d72bcd9',
-  'ru-ru': 'c2766c670a84fcf7b60a866971565dff4250bd5175be7d41fde1a23d4c3f5da8',
-  'sl-si': '51e7b58d2e30d5f66d4128d31662bfe66cb1ebf6db824b0375b3ea1fa5895347',
-  'sq-al': '8e220c768956060ad3cb2c3f706fd5d2beef5c30d4112fe931cd7f2486af1ad0',
-  'sr-sp': '13694f0deff9f648b2996e39285055be92b7e5e8a333973963b7a0adcf86d0d4',
+  'cn-cn': '26b402fd72098aa6184f771f6692f784267e2bda56903b5bb7c73cb0eb0435dd',
+  'de-de': '8cf8438cffef8f3c604ef9731e7c8be769c768e1020d847975e3e2314dd79b61',
+  'en-us': 'c387723824e42c00cc0dd1727d165a78b0183bf03aec52902b246d0ab1162953',
+  'es-co': '8526218fc54976fb0706565c95856979afff1c97fdfc3279ef3a3f0aeec7b149',
+  'fr-fr': 'ddac443c024677cbc0ccc0c9a23d87cc5bb8787d2dc50b0cd057d9d66f1b7a1e',
+  'id-id': 'e514f318df83c5395c51c0f19521ac299369add862170d7311b6d4756a9d6432',
+  'it-it': 'a8f876048f00cefd984fbaa3836a657e35027dd23952d79b3668bac5d3a1cdb8',
+  'ja-jp': '48290776ea09daad4d11598d6b19ece062ff3aa5837726c0a7baae9728926b7d',
+  'lt-lt': 'fdd138bfee1ac58555fb073650554899d3c03e3a55685f5b3ad70c6413314038',
+  'pt-br': '5e114110e99c1c1a8fc3501f8472d0f1532867e7944dded011fab7c7434bb2c1',
+  'ru-ru': '9f8b915c649b3283dbdd506d517a160ff2b063d519c5ec51213ddcb61c3d87bf',
+  'sl-si': '8bc144c20fd3e1e9f9db1bb7093478bdbddf096111ed4f1c6316864e4ccfabbf',
+  'sq-al': '6df4a22b41bcad4d830fbffc74739dc2344f4aece494fd7186fda2d79f477787',
+  'sr-sp': '7707aaa2101f198bccd7b2fa458c6c0332345a9f6f377e0a1d3190d0b70b76c3',
 };
 const WORDS = {
   'en-us': 'A message could not be opened.', 'de-de': 'Eine Nachricht konnte nicht geöffnet werden.', 'fr-fr': 'Un message n’a pas pu être ouvert.',
@@ -264,8 +265,8 @@ export default async function (h) {
     restIsBase: sfRest !== '' && count(sfRaw, INIT_LINE) === 1 && sha(sfRest.replace(INIT_LINE, '')) === BASE.flags,
     onReadByGlue: same(cs.filter((f) => /\bOpenFailFlags\s*\.\s*On\b(?!Key)/.test(code[f])).sort(), [OF_F]) && count(OF, /\bOpenFailFlags\s*\.\s*On\b(?!Key)/g) === 1,
     noWriter: cs.every((f) => !/\b(?:Set|Remove)\s*\([^;]*(?:OpenFailFlags\s*\.\s*OnKey|"flagOpenFail")/.test(code[f])),
-    rowsEnd: rowsText.endsWith('("addagain", AddAgainFlags.OnKey), ("openfail", OpenFailFlags.OnKey), ("pushrow", PushRowFlags.OnKey), ("agentlook", AgentLookFlags.OnKey), ("agentformat", AgentFormatFlags.OnKey)') && count(rowsText, '("openfail"') === 1,   // train7 re-base: the eleventh row pushrow of fixb7 follows; rule unchanged
-    tenRows: count(rowsText, /\("[a-z0-9]+", /g) === 13,   // train7 re-base: eleven pairs (the key name stays)
+    rowsEnd: rowsText.endsWith('("addagain", AddAgainFlags.OnKey), ("openfail", OpenFailFlags.OnKey), ("pushrow", PushRowFlags.OnKey), ("agentlook", AgentLookFlags.OnKey), ("agentformat", AgentFormatFlags.OnKey), ("agentfield", AgentFieldFlags.OnKey)') && count(rowsText, '("openfail"') === 1,   // train7 re-base: the eleventh row pushrow of fixb7 follows; rule unchanged
+    tenRows: count(rowsText, /\("[a-z0-9]+", /g) === 14,   // train7 re-base: eleven pairs (the key name stays)
     rowsRestIsBase: count(ruRaw, PAIR) === 1 && sha(agentBack(ruRaw).replace(PAIR, '')) === BASE.rows,
     rowAbsent: count(SF, 'public static int rowAbsent(string key) => key == PauseKey ? (NetPauseRules.DefaultOn ? 1 : 0) : key == PushRowFlags.OnKey ? (PushRowRules.DefaultOn ? 1 : 0) : 1;') === 1,   // train7 re-base: the fixb7 text (pins-fixb7/c-cs c2 holds it); this batch still changes no character of it, and it still gives 1 for flagOpenFail
   };

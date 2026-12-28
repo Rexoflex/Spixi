@@ -2,7 +2,7 @@
  * On the BUILT chat.html (jsdom):
  *   · my sending file (pre-accept, the shell wires onCancel) has NO Cancel button outside the bubble: the ✕ is a button
  *     paired with the card (.c-fbubble__pair), the x glyph with no text, today's name "Cancel sending <name>", placed
- *     absolutely on the tile corner (css), and a click calls the SAME onCancel once (the #268 one-shot latch);
+ *     absolutely over the round button of the card (css, bub1; it was a badge on the tile corner), and a click calls the SAME onCancel once (the #268 one-shot latch);
  *   · the first packet tick (updateFile) drops the ✕ (pre-accept only, as before);
  *   · no "Open file" link on a complete card — built complete, or flipped complete by setFileProgress — while the whole
  *     card still opens the file (onOpen fires);
@@ -48,14 +48,15 @@ export default async function (h) {
       got.afterTick = !!(K.rowOf(d, 'fs') || d).querySelector('.c-fbubble__cancel');
       r.noOutside = got.shellPair && got.shellOutside === 0 && /^absolute /.test(got.shellPos || '') && got.shellText === ''
         && got.shellLabel === 'Cancel sending Photos-Bled.zip' && got.afterTick === false;
-      r.rtl = !!got.rtl && /--fbubble-badge-x/.test(got.rtl[0]) && /^(auto)?$/.test(got.rtl[1]) && /^(auto)?$/.test(got.rtl[2]);
+      r.rtl = !!got.rtl && /var\(--spacing-12\)/.test(got.rtl[0]) && /^(auto)?$/.test(got.rtl[1]) && /^(auto)?$/.test(got.rtl[2]);
       /* the component: one click → onCancel once; the ✕ is the x glyph */
       let canceled = 0, opened = 0;
       const host = d.createElement('div'); d.body.append(host);
       const fr = S.createFileBubble({ direction: 'sent', name: 'a.zip', state: 'progress', progress: 0, size: 1000, status: 'sent', timestamp: Date.now(), strings: {}, onCancel: () => { canceled += 1; } });
       host.append(fr);
       const fx = fr.querySelector('.c-fbubble__pair > .c-fbubble__cancel[data-on-tile]');
-      got.xGlyph = !!fx && fx.querySelector('svg') && fx.querySelector('svg').innerHTML === W.SpixiIcons.icon('x').innerHTML;
+      const lead = fr.querySelector('.c-fbubble > .c-fbubble__lead.c-round svg');   // bub1: the round button under it draws the sign, the ✕ button lies over it
+      got.xGlyph = !!fx && !!lead && lead.innerHTML === W.SpixiIcons.icon('x').innerHTML;
       if (fx) { fx.click(); fx.click(); }
       r.cancelOnce = canceled === 1 && got.xGlyph === true && !fr.querySelector(':scope > .c-fbubble__cancel');
       /* no Open link: built complete, flipped complete; the card still opens */

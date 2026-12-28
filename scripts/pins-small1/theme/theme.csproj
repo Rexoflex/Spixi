@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The head of MainActivity.OnCreate and the theme handler of App.xaml.cs (cut out by ../run.mjs into gen/), the real ThemeManager.cs, and Model.cs. -->
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net$(BundledNETCoreAppTargetFrameworkVersion)</TargetFramework><ImplicitUsings>disable</ImplicitUsings><Nullable>annotations</Nullable><DefineConstants>$(DefineConstants);ANDROID</DefineConstants></PropertyGroup>
+  <ItemGroup><Compile Include="$(SpixiRoot)/Spixi/Utils/ThemeManager.cs" /></ItemGroup>
+</Project>

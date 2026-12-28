@@ -653,7 +653,6 @@
   "yesterday": "昨日",
   "you": "あなた",
   "youAreOwner": "あなたがオーナーです",
-  "youInvited": "招待を送信しました",
   "youRequested": "あなたのリクエスト",
   "yourAddress": "あなたのアドレス",
   "chatGround": "キャンバス",
@@ -691,8 +690,6 @@
   "copyFailedOpenQr": "コピーできませんでした。QRコードを開いて完全なアドレスをコピーしてください。",
   "groundBrandGradient": "アイリス",
   "patternStyleContours": "ウェーブ",
-  "tapToDownload": "タップしてダウンロード",
-  "clickToDownload": "クリックしてダウンロード",
   "viewOnIxiScope": "ixiscope で表示",
   "missingTxCheckingHead": "ブロックチェーンを確認中",
   "missingTxOlder": "Spixiの開始ブロックより前の取引はここに表示されません。ixiscopeで全履歴を確認できます。",
@@ -1089,5 +1086,9 @@
   "agentOnline": "オンライン",
   "agentOffline": "オフライン",
   "agentOfflineSeen": "オフライン（{seen}）",
-  "chatsFilter_agents": "エージェント"
+  "chatsFilter_agents": "エージェント",
+  "clickToLoad": "クリックして読み込む",
+  "fileWaiting": "待機中",
+  "keepOpenShort": "{0} · Spixi を開いたままに",
+  "largeField": "大きいメッセージ入力欄"
 }

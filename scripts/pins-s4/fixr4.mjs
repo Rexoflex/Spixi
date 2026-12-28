@@ -218,34 +218,34 @@ export default async function (h) {
       quote = d.createElement('button'); quote.className = 'c-bubble__reply';
       (row.querySelector('.c-bubble') || row).prepend(quote);
     }
-    const fill = hex(resolveVal(W.getComputedStyle(quote).getPropertyValue('background')));   // the cascade's winner (specificity, not source order)
+    const washed = /^hsla\(var\(--reply-h, 220\), var\(--sender-label-s\), var\(--reply-label-l\), 0\.12\)$/.test(norm(W.getComputedStyle(quote).getPropertyValue('background')));   // the cascade's winner; bub1 (re-based): a 12 % wash of the quoted person's colour
+    const washOf = (ink) => bubble.map((x, i) => Math.round(x * 0.88 + ink[i] * 0.12));
     const bubble = hex(resolve('--surface-bubble-received'));
     const textInk = hex(resolve('--text-neutral-02'));
     const r = {}, n = {};
-    if (fill && bubble && textInk) {
-      n.fill = fill.map((v) => v.toString(16).padStart(2, '0')).join('');
-      n.vsBubble = Math.round(cr(fill, bubble) * 1000) / 1000;
-      r.surface = n.vsBubble >= 1.19;                                  // the N81 target: reads as a surface on the bubble
-      r.notLoud = n.vsBubble < 1.3;                                    // one step, not a jump
-      n.text = Math.round(cr(textInk, fill) * 100) / 100;
-      r.textAA = n.text >= 4.5;
+    if (washed && bubble && textInk) {
       /* each identity hue's quote label (dark: s 70 %, its own --reply-label-l) on the quote fill */
       const hues = W.Spixi && W.Spixi.IDENTITY_HUES;
-      const low = [];
+      const low = [], offs = [], texts = [];
       if (Array.isArray(hues)) {
         for (let i = 0; i < 12; i++) {
           quote.setAttribute('data-idhue', String(i));
           const l = parseFloat(W.getComputedStyle(quote).getPropertyValue('--reply-label-l'));
-          const c = cr(hsl(hues[i], 70, l), fill);
+          const fill = washOf(hsl(hues[i], 70, l)), c = cr(hsl(hues[i], 70, l), fill);
+          offs.push(cr(fill, bubble)); texts.push(cr(textInk, fill));
           if (!(c >= 4.5)) low.push(i + ':' + c.toFixed(2));
         }
         r.labelsAA = low.length === 0;
+        n.vsBubble = [Math.min(...offs), Math.max(...offs)].map((x) => Math.round(x * 1000) / 1000); n.text = Math.round(Math.min(...texts) * 100) / 100;
+        r.surface = n.vsBubble[0] >= 1.15;                               // reads as a surface on the bubble
+        r.notLoud = n.vsBubble[1] < 1.4;
+        r.textAA = n.text >= 4.5;
       } else r.hues = false;
       n.low = low;
     } else r.resolved = false;
     r.noErr = S.errs.length === 0;
     ok(Object.values(r).every(Boolean),
-      '★ #46 r4 m2: the DARK reply quote reads as a surface on the ink-750 received bubble again — its fill (the winning rule on a live quote, computed) is ≥ 1.19:1 against the received bubble (was 1.063 on ink-700; re-based by S19 F10: the default Mist canvas carries its own bubble — #1F2326 since S19 option B, was #292B2D — and the quote follows it one step DARKER via --surface-bubble-received-quote, #090A0C at 1.25 : 1), one step only, and the quote text + all 12 identity-hue quote labels hold ≥ 4.5:1 on it — ' + JSON.stringify(r) + ' ' + JSON.stringify(n) + (made ? ' (quote node placed)' : ''));
+      '★ #46 r4 m2: the DARK reply quote reads as a surface on the ink-750 received bubble again — its fill (the winning rule on a live quote, computed; bub1: a 12 % wash of the quoted person\'s colour) is 1.15–1.4:1 against the received bubble for every hue, and the quote text + all 12 identity-hue quote labels hold ≥ 4.5:1 on it — ' + JSON.stringify(r) + ' ' + JSON.stringify(n) + (made ? ' (quote node placed)' : ''));
     S.dom.window.close();
   }
 }

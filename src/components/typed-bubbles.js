@@ -15,10 +15,10 @@
  */
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
-import { safeImageSrc, identityIndex } from './avatar.js';
+import { safeImageSrc, identityIndex, createAvatar, markFace } from './avatar.js';
+import { createRound, loadCta, paintRing } from './bubble-parts.js';
 import { createButton } from './button.js';
-import { createBadge } from './badge.js';
-import { docLocale, timeOpts, formatFileSize, formatFileSizeOf } from './timestamp.js';   // ★ S20 Q (#1376): + the size line
+import { docLocale, timeOpts, formatFileSize } from './timestamp.js';   // ★ S20 Q (#1376): + the size line
 import { createStatusIcon } from './chatlist-item.js';   // ★ #1028 (P.22): the SENT file's tick — the text bubble's glyph set
 import { formatIxiAmount } from './money.js';   // #143: shared money module (was defined here)
 import { createMediaBubble, setMediaSrc } from './media-bubble.js';   // ★ A5 #1124 (#1133): an image FILE renders on the c-mbubble tile
@@ -85,9 +85,8 @@ function amountTone(status, amount) {
     : 'pending';
 }
 /* The row scaffold: row (direction-aligned) → card. gutter (r2 backlog C8): group chats indent received TEXT bubbles by
-   an avatar gutter — received cards take the same empty gutter so columns align. `layout` (optional) names the card's
-   grammar: 'stack' = the S20 payment bubble · 'compact' = the #996 pill (settled app cards) and the #1006 call row. */
-function cardShell(direction, modifier, layout, gutter) {
+   an avatar gutter — received cards take the same empty gutter so columns align. */
+function cardShell(direction, kind, gutter) {
   const row = document.createElement('div');
   row.className = 'c-bubble-row';
   row.dataset.direction = direction;
@@ -99,64 +98,65 @@ function cardShell(direction, modifier, layout, gutter) {
   }
   const el = document.createElement('div');
   el.className = 'c-tcard';
-  if (modifier) el.dataset.kind = modifier;
-  if (layout) el.dataset.layout = layout;
+  el.dataset.kind = kind;
   row.append(el);
   return { row, el };
 }
-/* #996 COMPACT pill (settled app cards — the payment pill is retired by S20 J1): medallion · small label over a large
- * value · the time at the line's end. When `onOpen` exists the WHOLE pill is one button (a stretched hit layer). */
-function compactMain({ glyph, iconEl, label, valueEl, subEl, timestamp, onOpen, openLabel }) {
-  const main = document.createElement('div');
-  main.className = 'c-tcard__main';
-  const med = iconEl || document.createElement('span');
-  med.classList.add('c-tcard__medallion');
-  med.setAttribute('aria-hidden', 'true');
-  if (!iconEl) med.append(icon(glyph, { size: 20 }));
+function part(cls, text = '') {
+  const n = document.createElement('span');
+  n.className = cls;
+  n.textContent = text;   // textContent: names and titles are peer data
+  return n;
+}
+/* the lead of a payment or a call: the face of the other person with the small circle; a person the page does not know = the plain disc */
+function personLead(who, plain, glyph, tone) {
+  let face;
+  if (who) face = createAvatar({ src: who.src || null, name: who.name || '', address: who.address || '', size: 40 });
+  else { face = part('c-tcard__medallion'); face.append(icon(plain, { size: 20 })); }
+  const lead = markFace(face, icon(glyph, { size: 12 }), tone);
+  lead.setAttribute('aria-hidden', 'true');   // the words say it
+  return lead;
+}
+function cardCol(words) {
   const col = document.createElement('span');
   col.className = 'c-tcard__col';
-  const lab = document.createElement('span');
-  lab.className = 'c-tcard__label';
-  lab.textContent = label;
-  /* ★ #1013 (Opus r2 M1): the value and the foot share ONE wrapping line (the foot drops under, end-aligned) */
-  const line = document.createElement('span');
-  line.className = 'c-tcard__line';
-  line.append(valueEl);
-  const foot = document.createElement('span');
-  foot.className = 'c-tcard__foot';
+  col.append(...words);
+  return col;
+}
+/* one card row: the lead · the words · the round button, if there is one */
+function cardRow(lead, words, round) {
+  const r = document.createElement('div');
+  r.className = 'c-tcard__row';
+  r.append(lead, cardCol(words));
+  if (round) r.append(round);
+  return r;
+}
+/* the last line of the words: the text, and the time (and the tick) at its end; `inline` = one short run, "4:12 · 2:31 PM" */
+function cardSub(text, timestamp, inline, tick) {
   const t = timeEl(timestamp);
-  if (t) foot.append(t);
-  if (foot.childNodes.length) line.append(foot);
-  col.append(lab, line);
-  if (subEl) col.append(subEl);
-  main.append(med, col);
-  if (onOpen) {
-    const hit = document.createElement('button');
-    hit.type = 'button';
-    hit.className = 'c-tcard__hit';
-    hit.setAttribute('aria-label', openLabel);
-    hit.addEventListener('click', onOpen);
-    main.prepend(hit);   // FIRST child: `.c-tcard__hit:hover ~ .c-tcard__medallion` (no :has)
-  }
-  return main;
+  if (inline) return part('c-tcard__sub u-tabular', [text, t && t.textContent].filter(Boolean).join(' · '));
+  const s = part('c-tcard__sub u-tabular');
+  s.dataset.spread = '';
+  if (text) s.append(part('c-tcard__subtext', text));
+  if (t) s.append(t);
+  if (tick) s.append(tick);
+  return s;
 }
 
-/* ★★ S20 J1 (#1440, Damir 16:36 "like a message" + 17:52 / 17:54 "keep TODAY'S colours, change only the layout") — THE
- * PAYMENT BUBBLE, one stacked layout for all 14 states (supersedes the #996 compact pill + the header card; their
- * behaviour stays): ① the label row — today's medallion at 24 px + the role label (+ the time when the bubble has
- * buttons) · ② the amount, 28 px, with today's data-tone · ③ the fiat line (hidden below 0.01) · ④ the foot — today's
- * tonal badge + the time · then today's .c-button pair. Surfaces / edges / inks are the .c-tcard rules, unchanged.
+/* THE PAYMENT CARD, one layout for every state: the face of the other person with the small circle (arrow in, arrow out,
+ * clock, cross; the wallet on a request that waits for me) · the label, with the state where the label does not say it ·
+ * the amount · the fiat (hidden below 0.01), the time and, when it is done, a small tick · then the buttons.
  * Labels come from role + flow + status (the shell always sends them; C#'s localized `title` is only the fallback for
  * an unknown role). {name} = the counterpart's display name WHEN THE SHELL KNOWS IT (a group sender's nick) — a 1:1
  * row carries no peer nick on the bridge, so the label drops the name ("Sent you", "Requested"; 🟡 noted, no C#). */
-function payBadge(status, strings) {   // today's tonal badges: [type, label, glyph]
+function payWord(status, strings) {
   return {
-    pending: ['warning', strings.pending || 'Pending', 'clock-hour-10'],
-    failed: ['error', strings.failed || 'Failed', 'alert-square-rounded'],
-    completed: ['success', strings.completed || 'Completed', 'check'],
-    declined: ['error', strings.declined || 'Declined', 'cancel'],
-    canceled: ['info', strings.canceled || 'Canceled', 'circle-x'],
-  }[status] || null;
+    pending: strings.pending || 'Pending',
+    failed: strings.failed || 'Failed',
+    completed: strings.completed || 'Completed',
+    declined: strings.declined || 'Declined',
+    canceled: strings.canceled || 'Canceled',
+  }[status] || '';
 }
 /** A nick for the middle of our own sentence: its BIDI controls (U+202A–202E, U+2066–2069, U+200E, U+200F, U+061C), C0/C1 controls
  *  and U+2028/2029 go (#46 r4/r5), so a PDI + RLO cannot close the isolate that the caller puts around it.
@@ -171,25 +171,25 @@ function named(name, withName, bare) {
   const n = cleanName(name);
   return n ? String(withName).replace('{name}', () => '\u2068' + n + '\u2069') : bare;
 }
-/* The face of a payment: label · glyph · whether a COMPLETED amount gets its "+". A settled REQUEST arrives as role
+/* What a payment says: label · glyph · whether a COMPLETED amount gets its "+" · `said`: the label names the state itself. A settled REQUEST arrives as role
    sent / received with the money's `flow` against the message (my request paid = sent + in; theirs paid = received + out). */
 function paymentFace(role, flow, status, name, strings) {
   const X = 'x';
   if (role !== 'request-in' && role !== 'request-out' && role !== 'sent' && role !== 'received') return null;
   const request = role === 'request-in' || role === 'request-out' || (role === 'received' && flow === 'out') || (role === 'sent' && flow === 'in');
   const mine = role === 'request-out' || role === 'sent';
-  if (status === 'canceled') return { label: strings.payYouCanceled || 'You canceled', glyph: X };
+  if (status === 'canceled') return { label: strings.payYouCanceled || 'You canceled', glyph: X, said: true };
   if (!request) {
-    if (mine) return status === 'failed' ? { label: strings.paymentFailed || 'Payment failed', glyph: X } : { label: strings.payYouSent || 'You sent', glyph: 'arrow-up-right' };
+    if (mine) return status === 'failed' ? { label: strings.paymentFailed || 'Payment failed', glyph: X, said: true } : { label: strings.payYouSent || 'You sent', glyph: 'arrow-up-right' };
     return { label: named(name, strings.payNameSentYou || '{name} sent you', strings.paySentYou || 'Sent you'), glyph: status === 'failed' ? X : 'arrow-down-left', plus: true };
   }
   if (mine) {
     if (status === 'completed') return { label: named(name, strings.payNamePaidYou || '{name} paid you', strings.payPaidYou || 'Paid you'), glyph: 'arrow-down-left', plus: true };
-    if (status === 'declined') return { label: named(name, strings.payNameDeclined || '{name} declined', strings.payRequestDeclined || 'Request declined'), glyph: X };
+    if (status === 'declined') return { label: named(name, strings.payNameDeclined || '{name} declined', strings.payRequestDeclined || 'Request declined'), glyph: X, said: true };
     return { label: strings.youRequested || 'You requested', glyph: status === 'failed' ? X : 'wallet' };
   }
   if (status === 'completed') return { label: named(name, strings.payYouPaidName || 'You paid {name}', strings.payYouPaid || 'You paid'), glyph: 'arrow-up-right' };
-  if (status === 'declined') return { label: strings.payYouDeclined || 'You declined', glyph: X };
+  if (status === 'declined') return { label: strings.payYouDeclined || 'You declined', glyph: X, said: true };
   return { label: named(name, strings.payNameRequested || '{name} requested', strings.requested || 'Requested'), glyph: status === 'failed' ? X : 'wallet' };
 }
 /* the fiat line is noise below one cent (Damir): "<$0.01", a zero, or no digits → no line */
@@ -208,6 +208,7 @@ function fiatShown(fiat) {
 export function createPaymentBubble({
   role = 'request-in',
   title = '',             // C#'s localized title — S20 J1: only the FALLBACK label (an unknown role); the role label wins
+  who = null,             // the other person's face { src, name, address }; null = not known (the wallet disc)
   name = '',              // ★ S20 J1: the counterpart's display name when the shell knows it ('' → the name-less label)
   amount = '',            // pre-formatted (bridge sends strings)
   fiat = '',
@@ -215,7 +216,7 @@ export function createPaymentBubble({
   insufficient = false,   // request-in: Pay disabled + caption
   timestamp = null,
   gutter = false,         // group chats: align with gutter-indented text bubbles (C8)
-  celebrate = false,      // ★ #1009 (10a): this card COMPLETED LIVE — draw the check once (the shell passes it one render only)
+  celebrate = false,      // ★ #1009 (10a): this card COMPLETED LIVE — draw the tick once (the shell passes it one render only)
   flow = '',              // ★ #996 'in' | 'out' — which way the MONEY moved (a request's is the
                           // opposite of its message direction); picks the arrow and the label
   onPay, onDecline, onCancel, onRetry, onDetails,
@@ -224,7 +225,7 @@ export function createPaymentBubble({
   // peer-initiated events sit on the received side (audit MAJOR: 'received' was right-aligned)
   const direction = (role === 'request-in' || role === 'received') ? 'received' : 'sent';
   const face = paymentFace(role, flow, status, String(name || '').trim(), strings) || { label: title || '', glyph: 'wallet' };
-  const { row, el } = cardShell(direction, 'payment', 'stack', gutter);
+  const { row, el } = cardShell(direction, 'payment', gutter);
   row.dataset.status = status;
   if (celebrate && status === 'completed') el.dataset.liveComplete = '';
 
@@ -259,67 +260,45 @@ export function createPaymentBubble({
      pending, or (#523) a request card the host gave a target. No target → no layer (no dead tap). */
   const details = onDetails && (status === 'completed' || ((role === 'sent' || role === 'received') && status === 'pending') || !!actions)
     ? reentryGuard(onDetails) : null;
-  const badge = payBadge(status, strings);
-  const words = [face.label, formatIxiAmount(shownAmount) + ' IXI', fiatShown(fiat) ? fiat : '', badge ? badge[1] : '', details ? (strings.details || 'Details') : ''].filter(Boolean).join(', ');
+  const word = payWord(status, strings);
+  const money = fiatShown(fiat) ? String(fiat) : '';
+  const num = formatIxiAmount(shownAmount);
+  const words = [face.label, num + ' IXI', money, face.said ? '' : word, details ? (strings.details || 'Details') : ''].filter(Boolean).join(', ');
   if (details) {
     const hit = document.createElement('button');
     hit.type = 'button';
     hit.className = 'c-tcard__hit';
     hit.setAttribute('aria-label', words);
     hit.addEventListener('click', details);
-    el.append(hit);   // FIRST child: `.c-tcard__hit:hover ~ .c-tcard__top …` (no :has)
+    el.append(hit);   // FIRST child, under everything
   } else {
     el.setAttribute('role', 'group');
     el.setAttribute('aria-label', words);
   }
 
-  const top = document.createElement('div');
-  top.className = 'c-tcard__top';
-  const med = document.createElement('span');
-  med.className = 'c-tcard__medallion';
-  med.setAttribute('aria-hidden', 'true');
-  med.append(icon(face.glyph, { size: 14 }));
-  const lab = document.createElement('span');
-  lab.className = 'c-tcard__label';
-  lab.textContent = face.label;   // textContent: the name is peer data
-  top.append(med, lab);
-  const t = timeEl(timestamp);
-  if (actions && t) top.append(t);
-  el.append(top);
-
-  const amt = document.createElement('div');
+  const done = status === 'completed', open = status === 'pending' || status === 'processing', bad = !done && !open && word && !face.said;
+  const lab = part('c-tcard__label', face.label);
+  if (word && !done && !face.said) {
+    const st = part('c-tcard__state', word);
+    st.dataset.tone = bad ? 'bad' : 'wait';
+    lab.append(' · ', st);
+  }
+  const amt = document.createElement('span');
   amt.className = 'c-tcard__amount u-tabular';
   amt.dataset.tone = tone;
   if (strike) amt.dataset.strike = '';
-  const num = document.createElement('span');
-  num.className = 'c-tcard__num';
-  num.textContent = formatIxiAmount(shownAmount);
-  const unit = document.createElement('span');
-  unit.className = 'c-tcard__unit';
-  unit.textContent = 'IXI';
-  amt.append(num, document.createTextNode(' '), unit);
-  el.append(amt);
-
-  if (fiatShown(fiat)) {
-    const f = document.createElement('div');
-    f.className = 'c-tcard__fiat u-tabular';
-    if (strike) f.dataset.tone = 'void';
-    f.textContent = fiat;
-    el.append(f);
+  amt.dataset.long = num.length > 11 ? '1' : '0';
+  amt.append(part('c-tcard__num', num), ' ', part('c-tcard__unit', 'IXI'));
+  let tick = null;
+  if (done) {
+    tick = part('c-tcard__tick');
+    tick.setAttribute('role', 'img');
+    tick.setAttribute('aria-label', word);
+    tick.append(icon('check', { size: 14 }));
   }
-
-  if (badge || (!actions && t)) {
-    const foot = document.createElement('div');
-    foot.className = 'c-tcard__bottom';
-    if (badge) {
-      const wrap = document.createElement('span');
-      wrap.className = 'c-tcard__badge';
-      wrap.append(createBadge({ type: badge[0], weight: 'tonal', label: badge[1], icon: badge[2] }));
-      foot.append(wrap);
-    }
-    if (!actions && t) foot.append(t);
-    el.append(foot);
-  }
+  const lead = personLead(who, 'wallet', open ? 'clock-hour-10' : bad ? 'x' : face.glyph,
+    open ? 'wait' : bad || status === 'failed' ? 'bad' : done && face.plus ? 'in' : '');
+  el.append(cardRow(lead, [lab, amt, cardSub(money, timestamp, false, tick)]));
   if (actions) el.append(actions);
   if (pay && insufficient && status === 'actionable') {
     const note = document.createElement('div');
@@ -330,7 +309,7 @@ export function createPaymentBubble({
     el.append(note);
   }
   paymentOpts.set(row, {
-    role, flow, title, name, amount, fiat, status, insufficient, timestamp, gutter,
+    role, flow, title, who, name, amount, fiat, status, insufficient, timestamp, gutter,
     onPay, onDecline, onCancel, onRetry, onDetails, strings,
   });
   return row;
@@ -351,7 +330,10 @@ export function setPaymentStatus(row, patch = {}) {
   return next;
 }
 
-/** App session card (Figma app-card): invite/invited/missing/in-session/ended. */
+/** App invite / session card. An open invite (invite, missing) has a cover in the colours of the app, then the name, what
+ *  happened, and the buttons. Every other state is small: the app's sign with the small circle; ONE action = a round
+ *  button at the end, two = two buttons under it. An action without a handler has no button (no dead buttons).
+ *  S9 (8-APP, #1247) 'joined': C# remembers the join, no Decline; "Open again" goes through the existing joinApp verb. */
 export function createAppBubble({
   name = '',
   iconUrl = null,
@@ -360,92 +342,56 @@ export function createAppBubble({
   timestamp = null,
   gutter = false,          // group chats: align with gutter-indented text bubbles (C8)
   onJoin, onDecline, onLaunch, onCancel, onGet, onEnd, onResume,
-  onOpenAgain,             // ★ S9 (8-APP, #1247): the 'joined' card's ONE button (the shell: joinApp); none → falls back to onJoin
+  onOpenAgain,             // ★ S9 (8-APP, #1247): the 'joined' card's action (the shell: joinApp); none → falls back to onJoin
   strings = getStrings(),
 } = {}) {
   const dir = direction || (state === 'invited' ? 'sent' : 'received');
-  /* ★ #996: the exact predicates of the button branches below — no button → the compact pill */
-  const hasAction = state === 'invite' || state === 'invited' || state === 'in-session'
-    || (state === 'joined' && !!(onOpenAgain || onJoin))
-    || (state === 'missing' && !!(onDecline || onGet));
-  if (!hasAction) return appCompact({ name, iconUrl, state, dir, timestamp, gutter, strings });
-  /* ★★ S20 J4 (#1440, the v3 doc's I4 — Damir confirms at the build render): the "App invite" / "App session" HEADER
-     row is gone — a 48 px icon, then a 13 px semibold line (what happened) over the 18 px bold app name with the time at
-     the end of that line; the buttons stay as today under the icon row. Colours, states and handlers unchanged. */
-  const { row, el } = cardShell(dir, 'app', null, gutter);
-  if (state === 'declined' || state === 'canceled') el.dataset.state = state;   // terminal tombstones: void tone (css)
-
-  const id = document.createElement('div');
-  id.className = 'c-tcard__app';
-  const ic = appIconEl(iconUrl, name);   // ★ #996: ONE app-icon sink for both card layouts (O-13 rule inside) · #1020 monogram fallback
-  const col = document.createElement('span');
-  col.className = 'c-tcard__app-info';
-  const nm = document.createElement('span');
-  nm.className = 'c-tcard__app-name';
-  nm.textContent = name;
-  const line = document.createElement('span');
-  line.className = 'c-tcard__app-line';
-  line.append(nm);
-  const t = timeEl(timestamp);
-  if (t) line.append(t);
-  const sub = document.createElement('span');
-  sub.className = 'c-tcard__app-sub';
-  sub.textContent = {
-    invite: strings.invitedYou || 'Invited you to join',
-    invited: strings.inviteSent || 'Invite sent',   // ★ S20 J4: the short line (was youInvited "You have sent an invite")
-    missing: strings.invitedYou || 'Invited you to join',
-    declined: dir === 'sent' ? appDeclinedByPeer(strings) : (strings.declinedInvite || 'You declined this invite'),   // ★ S8 (#1233)
-    canceled: strings.canceledInvite || 'You canceled this invite',   // ★ B2 (#533 ①): the sender's terminal tombstone
-    'in-session': strings.inSession || 'In session',
-    ended: strings.sessionEnded || 'Session ended',
-    joined: strings.youJoinedApp || 'You joined this app',   // ★ S9 (8-APP)
-  }[state] || ''; // audit r2: unknown state rendered "undefined"
-  col.append(sub, line);
-  id.append(ic, col);
-  el.append(id);
-
-  if (state === 'invite') {
-    // Decline renders ONLY when a handler exists — the legacy bridge has no
-    // decline-invite verb (C7), so an ungated Decline was a dead button that
-    // "did nothing" (Damir F5). Without it, Join takes the row (full width via
-    // actionsRow). When BE adds declineApp, the caller passes onDecline → it
-    // reappears automatically.
-    const appBtns = [];
-    if (onDecline) appBtns.push(createButton({ label: strings.decline || 'Decline', type: 'outline', size: 32, onClick: oneShot(onDecline) }));
-    appBtns.push(createButton({ label: strings.join || 'Join', type: 'fill', size: 32, icon: icon('check', { size: 16 }), onClick: oneShot(onJoin) }));
-    el.append(actionsRow(...appBtns));
-  } else if (state === 'invited') {
-    el.append(actionsRow(
-      createButton({ label: strings.cancel || 'Cancel', type: 'outline', size: 32, onClick: oneShot(onCancel) }),
-      createButton({ label: strings.launchApp || 'Launch app', type: 'fill', size: 32, icon: icon('rocket', { size: 16 }), onClick: reentryGuard(onLaunch) }),
-    ));
-  } else if (state === 'missing') {
-    // C7(a): Decline renders when the caller supplies onDecline (same gate as the
-    // 'invite' branch). C7(b): Get app renders ONLY when onGet is supplied — an invite
-    // with no install URL passes no onGet, so no dead "does nothing" button.
-    const missBtns = [];
-    if (onDecline) missBtns.push(createButton({ label: strings.decline || 'Decline', type: 'outline', size: 32, onClick: oneShot(onDecline) }));
-    if (onGet) missBtns.push(createButton({ label: strings.getApp || 'Get app', type: 'fill', size: 32, icon: icon('download', { size: 16 }), onClick: oneShot(onGet) }));
-    if (missBtns.length) el.append(actionsRow(...missBtns));
-  } else if (state === 'joined') {
-    /* ★ S9 (8-APP, #1247): C# remembers the join (SAppJoins → app_state "Joined") — ONE button, no Decline: the user
-       already accepted. It reopens the app through the existing joinApp verb. */
-    el.append(actionsRow(
-      createButton({ label: strings.openAgain || 'Open again', type: 'fill', size: 32, icon: icon('rocket', { size: 16 }), onClick: reentryGuard(onOpenAgain || onJoin) }),
-    ));
-  } else if (state === 'in-session') {
-    // End session renders only when the caller supplies onEnd (the bridge has no
-    // end-session verb today, C7 follow-up) — no dead button; Resume takes the row.
-    const sessBtns = [];
-    if (onEnd) sessBtns.push(createButton({ label: strings.endSession || 'End session', type: 'outline', size: 32, onClick: oneShot(onEnd) }));
-    sessBtns.push(createButton({ label: strings.resume || 'Resume', type: 'fill', size: 32, icon: icon('player-play', { size: 16 }), onClick: reentryGuard(onResume) }));
-    el.append(actionsRow(...sessBtns));
+  const { row, el } = cardShell(dir, 'app', gutter);
+  /* what happened · the circle's glyph and tone · the actions: [label, glyph, handler, once] (once = the card waits for the next push) */
+  const decline = [strings.decline || 'Decline', '', onDecline, true];
+  const invited = strings.invitedYou || 'Invited you to join';
+  const [sub, glyph, tone, acts] = {
+    invite: [invited, '', '', [decline, [strings.join || 'Join', 'check', onJoin, true]]],
+    missing: [invited, '', '', [decline, [strings.getApp || 'Get app', 'download', onGet, true]]],
+    invited: [strings.inviteSent || 'Invite sent', 'clock-hour-10', 'wait', [[strings.cancel || 'Cancel', '', onCancel, true], [strings.launchApp || 'Launch app', 'rocket', onLaunch]]],
+    joined: [strings.youJoinedApp || 'You joined this app', 'check', 'in', [[strings.openAgain || 'Open again', 'rocket', onOpenAgain || onJoin]]],
+    'in-session': [strings.inSession || 'In session', 'player-play', 'in', [[strings.endSession || 'End session', '', onEnd, true], [strings.resume || 'Resume', 'player-play', onResume]]],
+    ended: [strings.sessionEnded || 'Session ended', 'check', '', []],
+    /* ★ S8 (#1233): MY invite, declined by the peer (C# app_state "Declined" on my own row): "You declined" would be false */
+    declined: [dir === 'sent' ? (strings.inviteDeclined || 'Your invite was declined') : (strings.declinedInvite || 'You declined this invite'), 'x', '', []],
+    canceled: [strings.canceledInvite || 'You canceled this invite', 'x', '', []],   // ★ B2 (#533 ①): the sender's own end state
+  }[state] || ['', '', '', []];
+  el.dataset.state = state;
+  const live = acts.filter((a) => a[2]).map(([label, ico, fn, once]) => ({ label, ico, run: once ? oneShot(fn) : reentryGuard(fn) }));
+  const open = state === 'invite' || state === 'missing';
+  const round = !open && live.length === 1 ? createRound({ glyph: live[0].ico || 'x', label: live[0].label, onClick: live[0].run }) : null;
+  const sign = appIconEl(iconUrl, name, open);
+  const nm = part('c-tcard__app-name'), own = document.createElement('bdi');   // the name in its own direction, its line in the page's
+  own.textContent = name;
+  nm.append(own);
+  if (open) {
+    el.dataset.cover = '';
+    const cover = document.createElement('div');
+    cover.className = 'c-tcard__cover c-idhue';
+    cover.dataset.hue = String(identityIndex(String(name || '?')));   // the first letter's rule; tintCover: the picture's own colours
+    cover.setAttribute('aria-hidden', 'true');
+    cover.append(sign);
+    el.append(cover, cardCol([nm, cardSub(sub, timestamp)]));
+  } else {
+    if (!live.length && state !== 'joined') el.dataset.void = '';
+    const lead = markFace(sign, icon(glyph || 'x', { size: 12 }), tone);
+    lead.setAttribute('aria-hidden', 'true');
+    el.append(cardRow(lead, [nm, cardSub(sub, timestamp)], round));
   }
+  if (live.length && !round) {
+    el.dataset.acts = '';
+    el.append(actionsRow(...live.map((a) => createButton({ label: a.label, type: a.ico ? 'fill' : 'outline', size: 32, icon: a.ico ? icon(a.ico, { size: 16 }) : undefined, onClick: a.run }))));
+  }
+  el.setAttribute('role', 'group');
+  el.setAttribute('aria-label', [name, sub].filter(Boolean).join(', '));
   return row;
 }
 
-/* ★ #996 the COMPACT app pill — a card with no button: declined · canceled · ended (and a
- * missing app the host can neither install nor decline). Icon · sub-line label · app name. */
 /* ★ Gate row O-13 (#46 loop B, MINOR-5) — the app-invite icon is composed by the INVITING
  * PEER. `chat.html` already asks the same question at the caller and keeps the media-autoload
  * decision there, which is where it belongs. The shape test lives INSIDE the component so the
@@ -467,7 +413,31 @@ function appMonogram(ic, name) {
   t.textContent = (Array.from(String(name || '').trim())[0] || '?').toUpperCase();
   ic.append(t);
 }
-function appIconEl(iconUrl, name) {
+/* the cover takes the colours of the app's own picture: the picture that the sign has loaded, drawn into 8 × 8 points; no
+   second request. A picture of another site cannot be read (the canvas is tainted) and a grey one says nothing: then the
+   colour of the name stays. */
+function tintCover(ic, img) {
+  const cover = ic.closest('.c-tcard__cover');
+  if (!cover) return;
+  try {
+    const c = document.createElement('canvas');
+    c.width = c.height = 8;
+    const g = c.getContext('2d');
+    g.drawImage(img, 0, 0, 8, 8);
+    const px = g.getImageData(0, 0, 8, 8).data, sum = [0, 0, 0];
+    let all = 0;
+    for (let i = 0; i < px.length; i += 4) {
+      const w = (Math.max(px[i], px[i + 1], px[i + 2]) - Math.min(px[i], px[i + 1], px[i + 2])) * px[i + 3];   // how much colour the point has
+      for (let k = 0; k < 3; k++) sum[k] += px[i + k] * w;
+      all += w;
+    }
+    if (all < 64 * 24 * 255) return;
+    const rgb = (f) => 'rgb(' + sum.map((v) => Math.round(v / all * f)).join(',') + ')';
+    cover.style.setProperty('--av-c1', rgb(1));
+    cover.style.setProperty('--av-c2', rgb(0.62));
+  } catch (e) { /* tainted: the colour of the name stays */ }
+}
+function appIconEl(iconUrl, name, tint) {
   const ic = document.createElement('span');
   ic.className = 'c-tcard__app-icon';
   const iconSrc = safeImageSrc(APP_NOICON.test(String(iconUrl || '')) ? '' : iconUrl, { allowRemote: true });   // GATE 42: the sink value comes straight OUT of safeImageSrc
@@ -475,6 +445,7 @@ function appIconEl(iconUrl, name) {
     const img = document.createElement('img');
     img.alt = '';
     img.addEventListener('error', () => { img.remove(); appMonogram(ic, name); }, { once: true });
+    if (tint) img.addEventListener('load', () => tintCover(ic, img), { once: true });
     img.src = iconSrc;
     ic.append(img);
   } else {
@@ -482,41 +453,14 @@ function appIconEl(iconUrl, name) {
   }
   return ic;
 }
-/* ★ S8 (#1233): MY invite, declined by the peer (C# app_state "Declined" on my own row) — "You declined" would be false */
-function appDeclinedByPeer(strings) { return strings.inviteDeclined || 'Your invite was declined'; }
-function appCompact({ name, iconUrl, state, dir, timestamp, gutter, strings }) {
-  const { row, el } = cardShell(dir, 'app', 'compact', gutter);
-  if (state === 'declined' || state === 'canceled') el.dataset.state = state;
-  const subText = {
-    invite: strings.invitedYou || 'Invited you to join',
-    invited: strings.youInvited || 'You have sent an invite',
-    missing: strings.invitedYou || 'Invited you to join',
-    declined: dir === 'sent' ? appDeclinedByPeer(strings) : (strings.declinedInvite || 'You declined this invite'),   // ★ S8 (#1233)
-    canceled: strings.canceledInvite || 'You canceled this invite',
-    'in-session': strings.inSession || 'In session',
-    ended: strings.sessionEnded || 'Session ended',
-    joined: strings.youJoinedApp || 'You joined this app',   // ★ S9 (8-APP)
-  }[state] || '';
-  const nm = document.createElement('span');
-  nm.className = 'c-tcard__app-name';
-  nm.textContent = name;
-  el.append(compactMain({ iconEl: appIconEl(iconUrl, name), label: subText, valueEl: nm, timestamp, onOpen: null, openLabel: '' }));
-  el.setAttribute('role', 'group');
-  el.setAttribute('aria-label', [name, subText].filter(Boolean).join(', '));
-  return row;
-}
-
-/** Call event card — ★★ #1006 (D-07, Damir 2026-09-28): ONE compact row (~64px).
- *  An outcome-tinted 40px medallion carrying the DIRECTION glyph · a title line · a
- *  secondary line (duration · time — the time moved out of the header) · a round 36px
- *  call-back button at the inline end. The divider and the "Call back ›" link row are gone,
- *  and the card itself is NOT a tap target — only the button calls.
+/** Call event card, one row: the face of the other person with a small telephone sign in the circle · the title · the
+ *  duration and the time · one round button that calls. The card itself is NOT a tap target.
  *  Outcomes (C4 flags + #572 ④ declinedLocal; the TITLE is C#'s localized label):
- *    ok        answered (or ringing/live)  → phone-outgoing / phone-incoming, action medallion
- *    missed    incoming, nobody answered   → phone-x, the ONLY red state (title + disc)
- *    noanswer  outgoing, nobody answered   → phone-x, neutral grey
- *    declined  THIS device declined        → phone-off, neutral grey, NO call-back (#87⑦)
- *    rejected  the PEER declined (outgoing) → phone-off, neutral grey, call-back kept (★ #1080 F11 — you may try again)
+ *    ok        answered (or ringing / live)  → phone-incoming, green · phone-outgoing
+ *    missed    incoming, nobody answered     → phone-x, the ONLY red state (the title and the circle)
+ *    noanswer  outgoing, nobody answered     → phone-x
+ *    declined  THIS device declined          → phone-off, NO call-back (#87⑦)
+ *    rejected  the PEER declined (outgoing)  → phone-off, call-back kept (★ #1080 F11 — you may try again)
  *  The glyph pair phone-off (turned down) / phone-x (nobody answered) is the chats row's
  *  (#46 loop 2026-08-29) — a pin reads both surfaces. Call-back shows for ok / missed /
  *  noanswer when the host wires it; the shell passes none while the call is live (C4). */
@@ -524,6 +468,7 @@ export function createCallBubble({
   missed = false,          // C# "never connected" (rang out) — incoming → missed, outgoing → no answer
   declined = false,        // #87⑦ / #572 ④: this device declined — wins over `missed`
   rejected = false,        // ★ #1080 F11: the peer declined our call — wins over `missed`, loses to `declined`
+  who = null,              // the other person's face { src, name, address }
   title = '',              // C#-localized label, verbatim (it knows "No answer" vs "Missed call")
   direction = 'received',  // bridge knows localSender (audit)
   directionLabel = '',     // kept for API compatibility; the title already names the direction
@@ -535,7 +480,7 @@ export function createCallBubble({
 } = {}) {
   const outgoing = direction === 'sent';
   const outcome = declined ? 'declined' : rejected ? 'rejected' : missed ? (outgoing ? 'noanswer' : 'missed') : 'ok';
-  const { row, el } = cardShell(direction, 'call', 'compact', gutter);
+  const { row, el } = cardShell(direction, 'call', gutter);
   if (outcome === 'missed') row.dataset.missed = '';
   row.dataset.callOutcome = outcome;
   const glyph = (outcome === 'declined' || outcome === 'rejected') ? 'phone-off'
@@ -548,38 +493,14 @@ export function createCallBubble({
       : outcome === 'noanswer' ? (strings.noAnswer || 'No answer')
       : (strings.voiceCall || 'Voice call')));
 
-  const main = document.createElement('div');
-  main.className = 'c-tcard__call';
-  const med = document.createElement('span');
-  med.className = 'c-tcard__medallion';
-  med.setAttribute('aria-hidden', 'true');
-  med.append(icon(glyph, { size: 20 }));
-  const col = document.createElement('span');
-  col.className = 'c-tcard__call-info';
-  const t = document.createElement('span');
-  t.className = 'c-tcard__title';
-  t.textContent = heading;
-  const sub = document.createElement('span');
-  sub.className = 'c-tcard__call-meta u-tabular';
-  const d = timestamp == null ? null : new Date(timestamp);
-  const timeText = d && !isNaN(d) ? cardTime(d) : '';
+  const t = timeEl(timestamp);
   const dur = outcome === 'ok' ? duration : '';
-  sub.textContent = [dur, timeText].filter(Boolean).join(' · ');
-  col.append(t);
-  if (sub.textContent) col.append(sub);
-  main.append(med, col);
+  const round = onCallBack && outcome !== 'declined'
+    ? createRound({ glyph: 'phone', tone: 'tonal', label: strings.callBack || 'Call back', onClick: reentryGuard(onCallBack) }) : null;
+  el.append(cardRow(personLead(who, 'phone', glyph, outcome === 'missed' ? 'bad' : outcome === 'ok' && !outgoing ? 'in' : ''),
+    [part('c-tcard__title', heading), cardSub(dur, timestamp, true)], round));
   el.setAttribute('role', 'group');
-  el.setAttribute('aria-label', [heading, dur, timeText].filter(Boolean).join(', '));
-  if (onCallBack && outcome !== 'declined') {
-    const cb = document.createElement('button');
-    cb.type = 'button';
-    cb.className = 'c-tcard__call-back';
-    cb.setAttribute('aria-label', strings.callBack || 'Call back');
-    cb.append(icon('phone', { size: 18 }));
-    cb.addEventListener('click', reentryGuard(onCallBack));
-    main.append(cb);
-  }
-  el.append(main);
+  el.setAttribute('aria-label', [heading, dur, t && t.textContent].filter(Boolean).join(', '));
   return row;
 }
 
@@ -618,23 +539,20 @@ export function fillFileName(el, name) {
   return el;
 }
 
-/* file-bubble state → accessible name / leading glyph. Single source shared by
+/* file-bubble state → accessible name. Single source shared by
    createFileBubble AND setFileProgress (audit r2: the progress→complete flip
    left "Downloading …" aria + the old glyph on the button). */
 /* #46 r3 R3-m2: ONE rule for MY transfer, card AND tile — "Sending <name>" (a download stays "Downloading") */
 /* ★ S20 Q (#1376 / #1377 E): a known size joins the name — "Download report.pdf, 2.4 MB" (unknown = today's label) */
-function fileAria(state, name, strings, direction = 'received', bytes = 0) {
+function fileAria(state, name, strings, direction = 'received', bytes = 0, waits = false) {
   const size = formatFileSize(bytes, strings);
   return (state === 'offer' ? (strings.download || 'Download')
     : state === 'failed' ? (strings.retry || 'Retry')
     : state === 'progress' ? tileProgressWord(direction, strings)
     : (strings.open || 'Open'))
-    + ' ' + name + (size ? ', ' + size : '');
+    + ' ' + name + (size ? ', ' + size : '') + (waits ? ', ' + (strings.fileWaiting || 'Waiting') : '');
 }
-/* ★★ S20 Q (#1376 / #1377 E, Damir 16:40 design): the SIZE on the card's second line, when C# sent it (addFile arg 20 →
-   rec.size > 0; unknown = 0 = today's text). offer "2.4 MB · Tap to download" (desktop "Click") · transfer "1.1 / 2.4 MB"
-   (done = size × the integer pct) · complete "2.4 MB · PDF" (the extension upper-case; none → the size alone) · failed and
-   "not available" as before. textContent only (the name is peer data). */
+/* ★ S20 Q (#1376): the byte count that C# sent (addFile arg 20); unknown = 0 */
 function fileBytes(v) {
   const n = Number(v);
   return Number.isFinite(n) && n > 0 ? n : 0;
@@ -645,46 +563,44 @@ function fileExtUpper(name) {
   const ext = dot > 0 && dot < s.length - 1 ? s.slice(dot + 1) : '';
   return ext && ext.length <= 8 && !/\s/.test(ext) ? ext.toUpperCase() : '';   // #1005's rule: a longer tail is not an extension
 }
-function downloadCta(strings) {
-  /* ★ #1147 (3): a mouse clicks — :root[data-desktop] says "Click to download"; touch keeps "Tap" */
-  return document.documentElement.hasAttribute('data-desktop') ? (strings.clickToDownload || 'Click to download') : (strings.tapToDownload || 'Tap to download');
-}
 function pctInt(v) { return Math.max(0, Math.min(100, Math.round(Number(v) || 0))); }
-/* the offer's call to action, with the size in front in the quiet ink (textContent reads "2.4 MB · Tap to download") */
-function fillCtaLine(el, bytes, strings) {
+/* The ONE line under the name (textContent only: the name is peer data):
+ *   an offer                 "2.4 MB · Tap to load", the action in the action ink (no size known: the action alone)
+ *   my file, not taken yet   "Waiting · keep Spixi open"
+ *   running                  "42% · keep Spixi open": the bytes go from device to device, so the app must stay open
+ *   failed                   "Transfer failed · Tap to retry"
+ *   here / sent              "PDF · 2.4 MB" */
+function fillFileLine(el, { state, waits, pct, bytes, name, strings }) {
   const size = formatFileSize(bytes, strings);
   el.textContent = '';
-  if (size) {
-    const sz = document.createElement('span');
-    sz.className = 'c-fbubble__size';
-    sz.textContent = size + ' ·';   // the space is a plain text node between the units (an inline-block trims its own)
-    const go = document.createElement('span');
-    go.className = 'c-fbubble__go';   // a narrow card breaks BETWEEN the size and the action, never inside "Tap to download"
-    go.textContent = downloadCta(strings);
-    el.append(sz, ' ', go);
-    return;
-  }
-  el.append(downloadCta(strings));
+  if (state === 'offer') {
+    if (size) el.append(part('c-fbubble__size', size + ' ·'), ' ');   // two units: a narrow card breaks between them, never inside the action
+    el.append(part('c-fbubble__go', loadCta(strings)));
+  } else if (state === 'failed') el.textContent = strings.transferFailed || 'Transfer failed · Tap to retry';
+  else if (state === 'progress') el.textContent = String(strings.keepOpenShort || '{0} · keep Spixi open').replace('{0}', () => (waits ? (strings.fileWaiting || 'Waiting') : pctInt(pct) + '%'));
+  else el.textContent = [size && fileExtUpper(name), size].filter(Boolean).join(' · ');
 }
-/* ★ S20 Q (#1402, v3 Damir 18:02 — supersedes the #1377 E text): offer AND complete read "PDF · 2.4 MB" (the type first; no
-   extension → the size alone) — the tile's ↓ badge says "download", so a sized offer drops "Tap to download" (an unknown
-   size keeps it, fillCtaLine) · transfer "1.1 / 2.4 MB" (the percentage only without a size) */
-function fileSizeLine(state, bytes, progress, name, strings) {
-  if (state === 'progress') return bytes ? formatFileSizeOf(bytes * pctInt(progress) / 100, bytes, strings) : pctInt(progress) + '%';
-  if (state === 'complete' || state === 'offer') {
-    const size = formatFileSize(bytes, strings);
-    const ext = size ? fileExtUpper(name) : '';
-    return size ? (ext ? ext + ' · ' + size : size) : '';
+/* The lead of a file card: the round button while the file is on its way (offered ↓ · running = the ring, ↓ in, ↗ out, ✕
+   while I can still take it back · failed = again), the file's own sign when it is here or sent. The card is the button. */
+function paintFileLead(card, { state, sent, waits, pct, name, strings }) {
+  const old = card.querySelector('.c-fbubble__lead');
+  const run = state === 'progress';
+  const look = state === 'complete' ? 'tile' : waits ? 'x' : state === 'offer' ? 'download' : state === 'failed' ? 'rotate-clockwise-2' : sent ? 'arrow-up-right' : 'download';
+  let lead = old;
+  if (!old || old.dataset.look !== look + state) {
+    lead = look === 'tile' ? fileTile(name) : createRound({ glyph: look, tone: run ? 'tonal' : state === 'failed' ? 'error' : 'fill' });
+    lead.classList.add('c-fbubble__lead');
+    lead.dataset.look = look + state;
+    if (run) {
+      for (const [k, v] of [['role', 'progressbar'], ['aria-valuemin', '0'], ['aria-valuemax', '100'], ['aria-label', tileProgressWord(sent ? 'sent' : 'received', strings)]]) lead.setAttribute(k, v);
+    } else lead.setAttribute('aria-hidden', 'true');
+    if (old) old.replaceWith(lead); else card.prepend(lead);
   }
-  return '';
-}
-function fileGlyph(state) {
-  return state === 'failed' ? 'rotate-clockwise-2' : state === 'offer' ? 'download' : 'file-isr';
+  if (run) { paintRing(lead, 'pct', pct); lead.setAttribute('aria-valuenow', String(pctInt(pct))); }
 }
 /* ★★ #1021 (Damir 2026-09-28: "premiumize the file transfer"): the leading tile is a DOCUMENT
  * tile — the file's own extension on a gradient from the disc/avatar palette, picked by the file's
- * family, so a PDF, an archive and a photo read differently at a glance. The STATE rides a small
- * badge on the tile's corner (download · retry), not a replacement glyph. */
+ * family, so a PDF, an archive and a photo read differently at a glance. */
 const FILE_FAMILIES = [
   ['pdf', /^(pdf)$/],
   ['doc', /^(docx?|odt|rtf|pages|md|txt|csv|xlsx?|ods|numbers|pptx?|odp|key)$/],
@@ -702,15 +618,7 @@ export function fileKind(name) {
   const label = ext && ext.length <= 4 ? ext.toUpperCase() : (ext ? ext.slice(0, 3).toUpperCase() : '');
   return { family: fam, label };
 }
-function fileBadge(state) {
-  if (state !== 'offer' && state !== 'failed') return null;
-  const b = document.createElement('span');
-  b.className = 'c-fbubble__badge';
-  b.setAttribute('aria-hidden', 'true');
-  b.append(icon(fileGlyph(state), { size: 12 }));
-  return b;
-}
-function fileTile(name, state) {
+function fileTile(name) {
   const { family, label } = fileKind(name);
   const ic = document.createElement('span');
   ic.className = 'c-fbubble__icon';
@@ -723,21 +631,16 @@ function fileTile(name, state) {
   } else {
     ic.append(icon('file-isr', { size: 20 }));
   }
-  const badge = fileBadge(state);
-  if (badge) ic.append(badge);
   return ic;
 }
 /** ★ A3 (#1126 / #1123 G-5): the chat's document tile, for other lists of files (Downloads). The SAME
- *  builder as the file bubble's tile, never a copy; no state badge (a listed file is on this device). */
+ *  builder as the file bubble's tile, never a copy. */
 export function createFileTile(name) {
-  const tile = fileTile(name, 'complete');
+  const tile = fileTile(name);
   tile.setAttribute('aria-hidden', 'true');   // (#46 r1 B-1) decoration: the row's name is the file name, never "PDF report.pdf"
   return tile;
 }
-/* Explicit "Open file" affordance for a completed download (A8b, Damir F5): the
-   whole bubble is already a tappable button, but a labelled control makes it
-   obvious the transfer finished and the file is openable. Complete state only. */
-/* ★ S19 F13 (S18 walk, Damir 21:40): the keep-open line says which way the bytes go — MY file waits on my device sending,
+/* ★ S19 F13 (S18 walk, Damir 21:40): the keep-open line of a photo tile says which way the bytes go — MY file waits on my device sending,
    a received one comes straight from the sender's device (P2P, no server copy). One line per direction; the old
    direction-less keepOpen is retired (these were its only two readers). */
 function keepOpenText(direction, strings) {
@@ -746,7 +649,8 @@ function keepOpenText(direction, strings) {
     : (strings.keepOpenReceived || 'Comes directly from the sender’s device. Keep Spixi open.');
 }
 
-/** File transfer bubble (Figma compact style; progress/failed = gap fill #66).
+const fileCtl = new WeakMap();   // card el → what paintFileLead and fillFileLine read
+/** File transfer bubble: the lead · the name over ONE line · the time (paintFileLead, fillFileLine). The same height in every state.
  *  state: 'offer' (incoming, accept) | 'progress' (0-100) | 'complete' | 'failed' */
 export function createFileBubble({
   direction = 'received',
@@ -783,7 +687,7 @@ export function createFileBubble({
   el.className = 'c-fbubble';
   el.dataset.state = state;
   if (gone) { el.dataset.unavailable = ''; el.setAttribute('aria-disabled', 'true'); }
-  if (bytes && !gone) el.dataset.bytes = String(bytes);   // ★ S20 Q: setFileProgress reads it for "1.1 / 2.4 MB" and the final line
+  const waits = !!onCancel;
   // ONE persistent dispatcher keyed on live state — the state can flip later via
   // setFileProgress (audit r2: a progress-created bubble bound NO handler, so the
   // finished download was an enabled button that did nothing). Progress state has
@@ -801,52 +705,23 @@ export function createFileBubble({
   /* ★ #1035 (#46 auditor B, M3): the BASE label is kept on the card so the sent file's tick state can be
      appended (here and on every live change — message-bubble.js syncFileTickAria); an explicit aria-label
      on a <button> replaces its content, so the tick's own label is never heard otherwise. */
-  el.dataset.ariaBase = gone ? name + ', ' + meta : fileAria(state, name, strings, direction, bytes);   // ★ #1190: never "Open <name>" on a card that opens nothing
+  el.dataset.ariaBase = gone ? name + ', ' + meta : fileAria(state, name, strings, direction, bytes, waits);   // ★ #1190: never "Open <name>" on a card that opens nothing
   el.setAttribute('aria-label', el.dataset.ariaBase);
 
-  el.append(fileTile(name, state));   // ★ #1021: the document tile (extension · family colour · state badge)
+  const look = { state, sent: direction === 'sent', waits, pct: progress, bytes, name, strings };
+  paintFileLead(el, look);
+  if (!gone) fileCtl.set(el, look);   // setFileProgress paints from it
 
   const col = document.createElement('span');
   col.className = 'c-fbubble__info';
   const nm = document.createElement('span');
   nm.className = 'c-fbubble__name';
   fillFileName(nm, name);   // ★ #1005: the extension survives the ellipsis
-  const mt = document.createElement('span');
-  mt.className = 'c-fbubble__meta';
-  /* ★ #1021: the second line always SAYS something — C# sends no size, so `meta` is usually
-     empty and an offer read as a bare file name. offer = the call to action (action ink), progress
-     = the percentage (updated in place), failed = the retry line; an explicit meta still wins. */
-  /* ★ S20 Q (#1376 / #1377 E): + the size (fileSizeLine / fillCtaLine above) when it is known */
-  if (state === 'failed') mt.textContent = strings.transferFailed || 'Transfer failed · Tap to retry';
-  else if (meta) mt.textContent = meta;
-  else if (state === 'offer' && !bytes) fillCtaLine(mt, 0, strings);   // no size → today's call to action
-  else mt.textContent = fileSizeLine(state, bytes, progress, name, strings);
-  if (!meta && state !== 'failed') mt.dataset.auto = '';   // a computed line: setFileProgress rewrites it on a flip
-  if (!meta && state === 'offer' && !bytes) mt.dataset.cta = '';
-  if (!meta && state === 'progress') mt.dataset.pct = '';
-  col.append(nm, mt);
-  if (state === 'progress') {
-    const track = document.createElement('span');
-    track.className = 'c-fbubble__track';
-    track.setAttribute('role', 'progressbar'); // audit: transfers were silent to AT
-    track.setAttribute('aria-valuemin', '0');
-    track.setAttribute('aria-valuemax', '100');
-    track.setAttribute('aria-label', tileProgressWord(direction, strings)); // audit r2: nameless progressbar · #46 r3 R3-m2: mine = Sending
-    const p = Math.max(0, Math.min(100, Number(progress) || 0)); // NaN-safe (audit r2)
-    track.setAttribute('aria-valuenow', String(p));
-    const fill = document.createElement('span');
-    fill.className = 'c-fbubble__fill';
-    fill.style.width = p + '%';
-    track.append(fill);
-    col.append(track);
-    // P2P reality hint (Damir 2026-07-03): both peers must stay online for the
-    // transfer — brief muted line while in progress, removed on completion
-    const hint = document.createElement('span');
-    hint.className = 'c-fbubble__hint';
-    hint.textContent = keepOpenText(direction, strings);   // ★ S19 F13: by direction
-    col.append(hint);
-  }
-  /* ★ S20 J3 (#1440): no "Open file" link (A8b's) — the whole bubble already opens the file */
+  const foot = part('c-fbubble__foot');
+  const mt = part('c-fbubble__meta', meta);
+  if (!meta || state === 'failed') fillFileLine(mt, look);
+  foot.append(mt);
+  col.append(nm, foot);
   el.append(col);
 
   /* ★★ #1028 (walk P.22, Damir: "a SENT file needs a delivered double check, like text messages"):
@@ -874,27 +749,25 @@ export function createFileBubble({
     stamp.className = 'c-fbubble__stamp';
     if (stampTime) stamp.append(stampTime);
     stamp.append(tick);
-    el.append(stamp);
+    foot.append(stamp);
     el.setAttribute('aria-label', fileNameAria(el));   // ★ #1166 r5 NIT-1: the ONE rule (card · tile · live)
   } else if (stampTime) {
-    el.append(stampTime);
+    foot.append(stampTime);
   }
   /* #334 (Damir ask): CANCEL on a sent-but-not-yet-accepted file offer. A
    * SIBLING of the bubble (the bubble itself is a <button> — nesting is
    * invalid HTML, and a disabled progress button swallows its children's clicks).
    * setFileProgress drops it the moment packets flow or a final state lands
    * (post-accept cancel = a different, BE-gated story — fileCancel row).
-   * ★ S20 J3 (#1440): it is no longer a "Cancel" text button OUTSIDE the bubble — it is a ✕ badge ON THE TILE (today's
-   * tile-badge look). The card and the ✕ share a positioned pair, so the ✕ sits on the tile's corner (css); same
-   * handler, same latch, same accessible name. */
-  if (onCancel) {
+   * The round button with the ring and the ✕ is drawn by the card; this button lies over it (css), with the same
+   * handler, the same latch and the same name as before. */
+  if (waits) {
     const pair = document.createElement('span');
     pair.className = 'c-fbubble__pair';
     const cancelBtn = document.createElement('button');
     cancelBtn.type = 'button';
     cancelBtn.className = 'c-fbubble__cancel';
     cancelBtn.dataset.onTile = '';
-    cancelBtn.append(icon('x', { size: 12 }));
     cancelBtn.setAttribute('aria-label', (strings.cancelTransfer || 'Cancel sending') + ' ' + name);
     cancelBtn.addEventListener('click', oneShot(onCancel));
     pair.append(el, cancelBtn);
@@ -955,8 +828,7 @@ export function createFileGoneBubble({
  *   A complete + a C#-made preview (setFileThumb) → the picture fills the tile, the time pill over it; tap = open;
  *   B progress → the document tile inside a circular ring driven by updateFile (setFileProgress, below), the
  *     percentage and the keepOpen line; the tile is disabled as the card is; the pre-accept Cancel stays a SIBLING;
- *   C offer → the document tile + the name + "Tap to download"; no picture (nothing is decoded for a file that
- *     is not on this device).
+ *   C offer → one round button and the size (media-bubble.js, the overlay) on the sender's preview or a calm ground.
  * A tile with no picture stands on the incoming bubble ground (white in light — Damir's note). Every action, the
  * sent tick and the a11y name ("<state> <name>", + the tick) are the file card's. The names this tile is for are
  * EXACTLY the extensions C# can preview (SharedItems.imageExts) — an .svg / .tiff stays a card. */
@@ -964,8 +836,6 @@ const PHOTO_EXT = /\.(jpe?g|png|gif|webp|bmp|heic|avif)$/i;
 export function isPhotoFileName(name) {
   return PHOTO_EXT.test(String(name == null ? '' : name));
 }
-const FILE_RING_R = 32;                              // the ring AROUND the 40 × 44 document tile (clear of its corners)
-const FILE_RING_LEN = 2 * Math.PI * FILE_RING_R;
 const fileTileCtl = new WeakMap();                   // tile el → { name, strings, direction } (the in-place final flip rebuilds its face)
 /* ★ #1147 (5) photo fade on chat open (Damir, walk #1146: "photos FLICKER in" — the glyph face first, then the swap when
    setFileThumb lands): a LOCAL photo tile (tileShowsPicture) still waiting for its preview stands QUIET — the tile ground,
@@ -1050,10 +920,10 @@ function jpegSizeOf(b) {
   return undefined;
 }
 
-function fileFace(state, name, progress, strings, direction, bytes = 0) {
+function fileFace(state, name, progress, strings, direction) {
   const face = document.createElement('span');
   face.className = 'c-mbubble__file';
-  const glyph = fileTile(name, 'complete');          // the card's document tile; the state is said in words below
+  const glyph = fileTile(name);
   glyph.setAttribute('aria-hidden', 'true');
   if (state === 'progress') {
     const wrap = document.createElement('span');
@@ -1064,19 +934,8 @@ function fileFace(state, name, progress, strings, direction, bytes = 0) {
     wrap.setAttribute('aria-label', tileProgressWord(direction, strings));
     const p = Math.max(0, Math.min(100, Number(progress) || 0));
     wrap.setAttribute('aria-valuenow', String(p));
-    const NS = 'http://www.w3.org/2000/svg';
-    const svg = document.createElementNS(NS, 'svg');
-    svg.setAttribute('viewBox', '0 0 72 72');
-    svg.setAttribute('aria-hidden', 'true');
-    const track = document.createElementNS(NS, 'circle');
-    track.setAttribute('class', 'c-mbubble__ring-track');
-    const fill = document.createElementNS(NS, 'circle');
-    fill.setAttribute('class', 'c-mbubble__ring-fill');
-    for (const c of [track, fill]) { c.setAttribute('cx', '36'); c.setAttribute('cy', '36'); c.setAttribute('r', String(FILE_RING_R)); }
-    fill.setAttribute('stroke-dasharray', FILE_RING_LEN.toFixed(2));
-    fill.setAttribute('stroke-dashoffset', (FILE_RING_LEN * (1 - p / 100)).toFixed(2));
-    svg.append(track, fill);
-    wrap.append(svg, glyph);
+    wrap.append(glyph);
+    paintRing(wrap, 'pct', p);
     face.append(wrap);
   } else {
     face.append(glyph);
@@ -1092,10 +951,7 @@ function fileFace(state, name, progress, strings, direction, bytes = 0) {
     line.textContent = keepOpenText(direction, strings);   // Damir's note: ON the tile · ★ S19 F13: by direction
   } else {
     line.className = 'c-mbubble__cta';
-    /* ★ #1147 (3): desktop (a mouse) says "Click to download"; touch keeps "Tap" · ★ S20 Q (#1376): the offer leads with the size */
-    if (state === 'offer') fillCtaLine(line, bytes, strings);
-    else line.textContent = state === 'failed' ? (strings.transferFailed || 'Transfer failed · Tap to retry')
-      : (strings.openFile || 'Open file');
+    line.textContent = state === 'failed' ? (strings.transferFailed || 'Transfer failed · Tap to retry') : (strings.openFile || 'Open file');
   }
   face.append(line);
   return face;
@@ -1144,9 +1000,9 @@ export function createImageFileBubble({
      transition runs from 0 exactly as for the always-built face. Old path: never called (the face is built below). */
   const ensureFace = () => {
     if (!tileEl || tileEl.querySelector(':scope > .c-mbubble__file')) return;
-    const f = fileFace(tileEl.dataset.file || state, name, progress, strings, direction, bytes);
-    /* the old path's order: [preview? img overlay badge? time] face [stamp · offer mark · "+N" label] */
-    const after = tileEl.querySelector(':scope > .c-mbubble__stamp, :scope > .c-mbubble__pvmark, :scope > .c-mgrid__more');
+    const f = fileFace(tileEl.dataset.file || state, name, progress, strings, direction);
+    /* the old path's order: [preview? img overlay badge? time] face [stamp · "+N" label] */
+    const after = tileEl.querySelector(':scope > .c-mbubble__stamp, :scope > .c-mgrid__more');
     if (after) tileEl.insertBefore(f, after); else tileEl.append(f);
     try { void getComputedStyle(f).opacity; } catch (_) {}
   };
@@ -1165,6 +1021,7 @@ export function createImageFileBubble({
     /* ★ photo1b PO-4: no overlay icon / spinner on a COMPLETE tile (its overlay is display:none like every file tile's). An offered /
        downloading / failed / sending tile is built as before — "unchanged", byte-equal — there are only a few of them. */
     lite: lite && state === 'complete',
+    note: formatFileSize(bytes, strings),   // the size, under the round button of a photo that waits
     /* #46 r1 B-1: a preview that will not decode is DROPPED — the tile goes back to its file face and a tap opens the
        FILE (the CTA says "Open file"); no media retry loop on a bad picture. #1147 (5): its face comes back. */
     onSrcError: () => { unquiet(); if (onThumbError) { try { onThumbError(); } catch (_) {} } },
@@ -1206,7 +1063,10 @@ export function createImageFileBubble({
      offered / downloading / failed (they show it), my own SENDING photo (ring on a scrim), a complete tile that is neither
      quiet nor loaded (it shows its face while the picture decodes, as today). */
   const lazyFace = lite && state === 'complete' && (el.hasAttribute('data-quiet') || el.dataset.state === 'loaded');
-  if (!lazyFace) el.append(fileFace(state, name, progress, strings, direction, bytes));
+  /* a photo that waits or comes in: the sender's preview (setTilePreview), or a calm ground when there is none; the place is
+     the picture's square from the first frame, so nothing moves when it lands */
+  if (direction === 'received' && state !== 'complete') el.dataset.pv = '';
+  if (state !== 'offer' && !lazyFace) el.append(fileFace(state, name, progress, strings, direction));
   const tick = direction === 'sent' && status ? createStatusIcon(status) : null;
   if (tick) {
     tick.setAttribute('width', 14);
@@ -1237,10 +1097,8 @@ export function createImageFileBubble({
 /* the tile half of setFileProgress (same contract): the ring + the percentage tick in place; a final state rebuilds
    the face, re-arms the tile and names the new state. The shell then hands it a preview, if it has one. */
 function setImageFileProgress(rowEl, tile, p, opts) {
-  const fill = tile.querySelector('.c-mbubble__ring-fill');
-  if (fill) fill.setAttribute('stroke-dashoffset', (FILE_RING_LEN * (1 - p / 100)).toFixed(2));
   const ring = tile.querySelector('.c-mbubble__ring');
-  if (ring) ring.setAttribute('aria-valuenow', String(p));
+  if (ring) { paintRing(ring, 'pct', p); ring.setAttribute('aria-valuenow', String(p)); }
   const cap = tile.querySelector('.c-mbubble__cap[data-pct]');
   if (cap) cap.textContent = pctText(p);
   const finalState = opts.state || (p >= 100 ? 'complete' : null);
@@ -1252,10 +1110,11 @@ function setImageFileProgress(rowEl, tile, p, opts) {
   const ctl = fileTileCtl.get(tile) || { name: '', strings: getStrings(), direction: 'received' };
   const strings = opts.strings || ctl.strings;
   tile.dataset.file = finalState;
+  if (finalState === 'complete' && !tile.querySelector(':scope > .c-mbubble__preview')) delete tile.dataset.pv;
   tile.disabled = false;
   delete tile.dataset.acted;   // re-arm after an accept latch
   const face = tile.querySelector('.c-mbubble__file');
-  const next = fileFace(finalState, ctl.name, p, strings, ctl.direction, ctl.bytes || 0);
+  const next = fileFace(finalState, ctl.name, p, strings, ctl.direction);
   if (face) face.replaceWith(next); else tile.append(next);
   tile.dataset.ariaBase = tileAria(finalState, ctl.name, strings, ctl.direction, ctl.bytes || 0);
   tile.setAttribute('aria-label', fileNameAria(tile));
@@ -1288,48 +1147,31 @@ export function setFileProgress(rowEl, progress, opts = {}) {
   const p = Math.max(0, Math.min(100, Number(progress) || 0)); // NaN-safe (audit r2)
   const imgTile = rowEl.querySelector('.c-mbubble[data-file]');   // ★ A5 #1124: an image file on the media tile
   if (imgTile) { setImageFileProgress(rowEl, imgTile, p, opts); return; }
-  const fill = rowEl.querySelector('.c-fbubble__fill');
-  if (fill) fill.style.width = p + '%';
-  const track = rowEl.querySelector('.c-fbubble__track');
-  if (track) track.setAttribute('aria-valuenow', String(p));
-  const metaEl = rowEl.querySelector('.c-fbubble__meta');
-  const bubble = rowEl.querySelector('.c-fbubble');
-  const bytes = bubble ? fileBytes(bubble.dataset.bytes) : 0;   // ★ S20 Q (#1376): the size the card was built with
-  if (metaEl && opts.meta) metaEl.textContent = opts.meta;
-  else if (metaEl && metaEl.hasAttribute('data-pct')) metaEl.textContent = fileSizeLine('progress', bytes, p, '', opts.strings || getStrings());   // ★ #1021: the live percentage (#1024: rounded like creation) · S20 Q: "1.1 / 2.4 MB" when the size is known
+  const card = rowEl.querySelector('.c-fbubble');
+  const look = card && fileCtl.get(card);
+  if (!look) return;
+  const strings = opts.strings || look.strings;
   const finalState = opts.state || (p >= 100 ? 'complete' : null);
+  const flip = !!finalState && card.dataset.state !== finalState, waited = look.waits;
   // #334: the cancel affordance lives only in the PRE-accept window — the first
   // packet tick or any final state removes it (post-accept retraction is BE).
   if (p > 0 || finalState) {
     const cancelBtn = rowEl.querySelector('.c-fbubble__cancel');
     if (cancelBtn) cancelBtn.remove();
+    look.waits = false;
   }
-  if (bubble && finalState && bubble.dataset.state !== finalState) {
-    const strings = opts.strings || getStrings();
-    bubble.dataset.state = finalState;
-    bubble.disabled = false;
-    delete bubble.dataset.acted; // re-arm after an accept latch (audit r2)
-    if (track) track.remove();
-    const hint = bubble.querySelector('.c-fbubble__hint');
-    if (hint) hint.remove(); // keep-open hint is progress-only
-    // refresh name + glyph for the new state (audit r2: stale "Downloading" aria)
-    const nm = bubble.querySelector('.c-fbubble__name');
-    bubble.dataset.ariaBase = fileAria(finalState, nm ? nm.textContent : '', strings, undefined, bytes);
-    bubble.setAttribute('aria-label', fileNameAria(bubble));   // ★ #1035: keep the tick's state in the name — ★ #1166 r5 NIT-1: the one rule
-    // ★ #1021: the tile keeps its extension; only the corner badge follows the state
-    const ic = bubble.querySelector('.c-fbubble__icon');
-    if (ic) {
-      const oldBadge = ic.querySelector('.c-fbubble__badge');
-      if (oldBadge) oldBadge.remove();
-      const nb = fileBadge(finalState);
-      if (nb) ic.append(nb);
-    }
-    if (metaEl && (metaEl.hasAttribute('data-pct') || metaEl.hasAttribute('data-cta') || metaEl.hasAttribute('data-auto'))) { metaEl.removeAttribute('data-pct'); metaEl.removeAttribute('data-cta'); if (!opts.meta) metaEl.textContent = fileSizeLine(finalState, bytes, p, nm ? nm.textContent : '', strings); }   // ★ #1024: a final flip also drops the offer's call to action · S20 Q (#1402): complete → "PDF · 2.4 MB" (unknown size → '')
-    /* ★ S20 J3: no "Open file" link on any state (the whole bubble opens the file) */
-    if (finalState === 'failed' && metaEl && !opts.meta) {
-      metaEl.textContent = strings.transferFailed || 'Transfer failed · Tap to retry';
-    }
+  Object.assign(look, { pct: p, state: finalState || look.state, strings });
+  paintFileLead(card, look);
+  const line = card.querySelector('.c-fbubble__meta');
+  if (opts.meta && look.state !== 'failed') line.textContent = opts.meta; else fillFileLine(line, look);
+  if (!flip && look.waits === waited) return;
+  if (flip) {
+    card.dataset.state = finalState;
+    card.disabled = finalState === 'progress';
+    delete card.dataset.acted; // re-arm after an accept latch (audit r2)
   }
+  card.dataset.ariaBase = fileAria(look.state, look.name, strings, look.sent ? 'sent' : 'received', look.bytes);
+  card.setAttribute('aria-label', fileNameAria(card));   // ★ #1035: keep the tick's state in the name — ★ #1166 r5 NIT-1: the one rule
 }
 
 /** "Unread messages" marker: a centred pill like the date pill, on every platform (★ fixb2 item 1, #1629 / #1639; was a full-width strip, Damir 2026-07-03; frontend-only). */

@@ -18,6 +18,8 @@ static class Program
     static int Main(string[] a)
     {
         var dead = new Thread(() => { Thread.Sleep(20000); say("frozen", true); Environment.Exit(3); }) { IsBackground = true }; dead.Start();   // the caller stood still
+        if (a[0] == "account") return Account.run(a);
+        File.WriteAllText(Path.Combine(Disk.dir, "wallet.ixi"), ""); SPIXI.Meta.SNotificationPrefs.setContactMuted("muted", true);
         bool lockOff = a.Length > 1;   // the app lock is off: the App starts the node on a thread of the pool, inside base.OnCreate, at about the time of registerEarly
         if (lockOff) new Thread(nodeStart).Start();
         long app = timed(SPushService.registerEarly);
@@ -41,7 +43,7 @@ static class Program
                 Thread.Sleep(500);
                 var p = new Push("n7", "sender"); var ext = new Thread(() => new SpixiNotificationServiceExtension().OnNotificationReceived(p)); long push = timed(() => { ext.Start(); ext.Join(); });
                 say("app", app); say("push", push); say("row", Shade.rows.Count); say("before", order());
-                Native.started.Set(); until(() => has(lockOff ? "AddTag ixi=addr" : "InAppMessages.AddLifecycleListener")); Thread.Sleep(200);
+                Native.started.Set(); until(() => has(lockOff ? "AddTag ixi=addr" : "Paused=True")); Thread.Sleep(200);
                 say("order", order()); say("byMain", string.Join(",", Native.calls.Where(c => c.by == main).Select(c => c.what)));
                 return 0;
             }
@@ -74,9 +76,9 @@ static class Program
             }
             case "switch":   // the Settings switch (its release switch On): Off, then On, while the start still waits; then the phone comes online
             {
-                SPIXI.PushRowFlags.On = true; nodeStart(); SPIXI.Meta.SNotificationPrefs.stored = false; long off = timed(SPushService.applyPushProviderPreference);
+                SPIXI.PushRowFlags.On = true; nodeStart(); SPIXI.Meta.SNotificationPrefs.pushProviderEnabled = false; long off = timed(SPushService.applyPushProviderPreference);
                 Native.started.Set(); until(() => has("OptOut")); int before = Native.calls.Count;
-                SPIXI.Meta.SNotificationPrefs.stored = true; long on = timed(SPushService.applyPushProviderPreference); until(() => has("OptIn"));
+                SPIXI.Meta.SNotificationPrefs.pushProviderEnabled = true; long on = timed(SPushService.applyPushProviderPreference); until(() => has("OptIn"));
                 Native.started.Reset(); long hook = timed(Microsoft.Maui.Networking.Connectivity.Current.change);
                 say("taps", Math.Max(Math.Max(off, on), hook)); say("order", string.Join(",", Native.calls.Where(c => c.what.StartsWith("Consent") || c.what.StartsWith("Opt")).Select(c => c.what)));
                 say("byMain", string.Join(",", Native.calls.Where(c => c.by == main).Select(c => c.what).Distinct()));

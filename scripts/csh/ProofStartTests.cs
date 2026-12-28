@@ -47,17 +47,20 @@ public class ProofStartTests
 {
     private const ulong Asked = 250, Window = 10000;
 
-    public ProofStartTests() { lock (PendingTransactions.pendingTransactions) PendingTransactions.pendingTransactions.Clear(); ProofStart.check(ulong.MaxValue, ulong.MaxValue); ProofStart.proof(new byte[] { 0, 0 }, ulong.MaxValue, Asked); }
+    public ProofStartTests() { lock (PendingTransactions.pendingTransactions) PendingTransactions.pendingTransactions.Clear(); ProofStart.check(ulong.MaxValue, ulong.MaxValue); ProofStart.proof(new byte[] { 0, 0 }, 2, ulong.MaxValue, Asked); }
 
     private static byte[] packet(ulong id, ulong made, ulong named) => BitConverter.GetBytes(id).Concat(BitConverter.GetBytes(made)).Concat(BitConverter.GetBytes(named)).ToArray();
 
-    private static byte[] tree(params ulong[] ids) => shape(3, ids);
+    private static byte[] tree(params ulong[] ids) => shape(2, ids);
     /** The bytes of Core's list of transactions: one closed and one open branch in each of the `levels`, then a leaf with the ids. */
     private static byte[] shape(int levels, params ulong[] ids) => new byte[] { 3, 3, 44 }.Concat(Enumerable.Range(0, levels).SelectMany(_ => new byte[] { 254, 1, 9 }.Concat(new byte[44]).Concat(new byte[] { 1, 7 })))
         .Append((byte)255).Concat(BitConverter.GetBytes(ids.Length)).Concat(ids.SelectMany(i => BitConverter.GetBytes(8).Concat(BitConverter.GetBytes(i)))).ToArray();
     private static byte[] num(ulong n) => IXICore.Utils.IxiVarInt.GetIxiVarIntBytes(n);
     private static byte[] proofOf(ulong block, byte[] t) => num(block).Concat(num((ulong)t.Length)).Concat(t).ToArray();
     private static byte[] header(ulong block, byte[] t) { byte[] h = num(12).Concat(num(block)).Concat(System.Security.Cryptography.SHA256.HashData(t)).ToArray(); return num((ulong)h.Length).Concat(h).ToArray(); }
+
+    /** As the case pitData2 of NetworkProtocol.cs: the look at the shape, then the proof. */
+    private static void came(byte[] p, ulong last, ulong asked) { int at = ProofStart.treeAt(p); if (at >= 0) ProofStart.proof(p, at, last, asked); }
 
     /** As handleTransactionsChunk3: new in the list, then the offer. The object of the search of today comes back. */
     private static Transaction arrive(ulong id, ulong made, ulong named, ulong last)
@@ -73,7 +76,7 @@ public class ProofStartTests
     private static Transaction start(ulong id, ulong made, ulong named, ulong last)
     {
         var tx = arrive(id, made, named, last);
-        ProofStart.proof(proofOf(named, tree(id)), last, Asked);
+        came(proofOf(named, tree(id)), last, Asked);
         ProofStart.headers(header(named, tree(id)));
         return tx;
     }
@@ -111,20 +114,20 @@ public class ProofStartTests
         var a = arrive(1, 1009, 1010, 1000);
         ProofStart.headers(header(1010, tree(1)));
         Assert.IsFalse(runs(1, a), "no proof came");
-        ProofStart.proof(proofOf(1010, tree(7, 8)), 1000, Asked);
+        came(proofOf(1010, tree(7, 8)), 1000, Asked);
         ProofStart.headers(header(1010, tree(7, 8)));
         Assert.IsFalse(runs(1, a), "the proof of the named block does not hold it: a wrong number");
-        ProofStart.proof(proofOf(1010, tree(1)), 1000, Asked);
+        came(proofOf(1010, tree(1)), 1000, Asked);
         ProofStart.headers(header(1010, tree(7, 8)));
         Assert.IsFalse(runs(1, a), "a proof that does not fit the header");
         ProofStart.headers(header(1010, tree(1)));
         Assert.IsFalse(runs(1, a), "a proof is read one time: the same header again and again costs nothing");
-        ProofStart.proof(proofOf(1010, tree(1)), 1000, Asked);
+        came(proofOf(1010, tree(1)), 1000, Asked);
         ProofStart.headers(header(1011, tree(1)));
         Assert.IsFalse(runs(1, a), "the header of another block");
         ProofStart.headers(header(1009, tree(5)).Concat(header(1010, tree(1))).ToArray());
         Assert.IsTrue(runs(1, a), "the proof, the payment in it, the header: now");
-        ProofStart.proof(proofOf(1020, tree(2, 3)), 1000, Asked);
+        came(proofOf(1020, tree(2, 3)), 1000, Asked);
         var b = arrive(2, 1009, 1020, 1000); var c = arrive(3, 1009, 1020, 1000); var d = arrive(4, 1009, 1020, 1000);
         ProofStart.headers(header(1020, tree(2, 3)));
         Assert.IsTrue(runs(2, b) && runs(3, c) && !runs(4, d), "over a relay the proof can come before the payments; two in one block, one that is not in it");
@@ -134,10 +137,10 @@ public class ProofStartTests
     public void a_payment_that_got_no_start_is_forgotten_with_the_headers_of_its_answer()
     {
         var a = arrive(1, 1009, 1010, 1000);
-        ProofStart.proof(proofOf(1010, tree(1)), 1000, Asked);
+        came(proofOf(1010, tree(1)), 1000, Asked);
         ProofStart.check(751, 1000);
         ProofStart.check(1001, 1250);
-        ProofStart.proof(proofOf(1010, tree(1)), 1000, Asked);
+        came(proofOf(1010, tree(1)), 1000, Asked);
         ProofStart.headers(header(1010, tree(1)));
         Assert.IsTrue(ReferenceEquals(held(1), a), "the search of today runs on; nothing comes later");
     }
@@ -146,7 +149,7 @@ public class ProofStartTests
     public void bytes_that_nobody_can_read_do_not_stop_the_headers()
     {
         var a = arrive(1, 1009, 1010, 1000);
-        ProofStart.proof(proofOf(1010, new byte[] { 1, 2, 3 }), 1000, Asked);
+        came(proofOf(1010, new byte[] { 1, 2, 3 }), 1000, Asked);
         ProofStart.headers(header(1010, tree(1)));
         ProofStart.headers(new byte[] { 200, 1, 2 });
         ProofStart.headers(new byte[] { 0 });
@@ -158,19 +161,19 @@ public class ProofStartTests
     public void the_proofs_that_are_kept_have_a_limit_and_go_with_their_headers()
     {
         var a = arrive(1, 1009, 1249, 1000);
-        byte[] large(ulong first) => tree(Enumerable.Range(0, 1453).Select(i => first + (ulong)i * 1000).ToArray());   // 17,591 bytes: 238 of them fit into 4 MB
-        for (ulong n = 1001; n < 1249; n++) ProofStart.proof(proofOf(n, large(9)), 1000, Asked);
+        byte[] large(ulong first) => tree(Enumerable.Range(0, 1453).Select(i => first + (ulong)i * 1000).ToArray());   // 17,542 bytes: 239 of them fit into 4 MB
+        for (ulong n = 1001; n < 1249; n++) came(proofOf(n, large(9)), 1000, Asked);
         byte[] big = large(1);
-        ProofStart.proof(proofOf(1249, big), 1000, Asked);
+        came(proofOf(1249, big), 1000, Asked);
         ProofStart.headers(header(1249, big));
         Assert.IsTrue(ReferenceEquals(held(1), a), "over the limit: not kept, the payment is searched as today");
         ProofStart.check(751, 1100);   // 100 headers are here
-        ProofStart.proof(proofOf(1249, big), 1100, Asked);
-        ProofStart.proof(proofOf(1100, big), 1100, Asked);
+        came(proofOf(1249, big), 1100, Asked);
+        came(proofOf(1100, big), 1100, Asked);
         ProofStart.headers(header(1249, big));
         Assert.IsTrue(!ReferenceEquals(held(1), a), "there is room again");
-        for (ulong n = 1101; n < 1350; n++) ProofStart.proof(proofOf(n, large(9)), 1100, Asked);
-        ProofStart.proof(proofOf(200, big), 100, Asked);
+        for (ulong n = 1101; n < 1350; n++) came(proofOf(n, large(9)), 1100, Asked);
+        came(proofOf(200, big), 100, Asked);
         var b = arrive(1001, 150, 200, 100);
         ProofStart.headers(header(200, big));
         Assert.IsTrue(!ReferenceEquals(held(1001), b), "another account starts at a lower block: what is kept from before goes");
@@ -181,20 +184,34 @@ public class ProofStartTests
     {
         var a = arrive(1, 1009, 1010, 1000);
         byte[] good = tree(1);
-        byte[] with(int at, params byte[] v) { byte[] t = good.ToArray(); v.CopyTo(t, at); return t; }   // good: 3 bytes, 3 levels of 49, 255 at 150, the count at 151, the length of the id at 155, the id at 159
-        var bad = new Dictionary<string, byte[]> { ["a level more"] = shape(4, 1), ["another kind"] = with(0, 1), ["other levels"] = with(1, 4), ["other hashes"] = with(2, 32),
-            ["another node"] = with(150, 7), ["more ids than bytes"] = with(151, 2), ["a byte too many"] = good.Append((byte)0).ToArray(), ["a byte too few"] = good[..^1], ["cut in a branch"] = good[..60], ["cut before a leaf"] = good[..150],
+        byte[] with(int at, params byte[] v) { byte[] t = good.ToArray(); v.CopyTo(t, at); return t; }   // good: 3 bytes, 2 levels of 49, 255 at 101, the count at 102, the length of the id at 106, the id at 110
+        var bad = new Dictionary<string, byte[]> { ["a level more"] = shape(3, 1), ["a level less"] = shape(1, 1), ["another kind"] = with(0, 1), ["other levels"] = with(1, 4), ["other hashes"] = with(2, 32),
+            ["another node"] = with(101, 7), ["more ids than bytes"] = with(102, 2), ["a byte too many"] = good.Append((byte)0).ToArray(), ["a byte too few"] = good[..^1], ["cut in a branch"] = good[..60], ["cut before a leaf"] = good[..101],
             ["only the head"] = good[..3], ["more closed branches than bytes"] = with(4, 255), ["more open branches"] = with(50, 2),
-            ["a length below zero"] = tree(1, 1)[..155].Concat(BitConverter.GetBytes(-4)).Concat(tree(1, 1)[155..]).ToArray(), ["a length past the end"] = tree(1, 1)[..155].Concat(BitConverter.GetBytes(int.MaxValue)).Concat(tree(1, 1)[155..]).ToArray() };
+            ["a length below zero"] = tree(1, 1)[..106].Concat(BitConverter.GetBytes(-4)).Concat(tree(1, 1)[106..]).ToArray(), ["a length past the end"] = tree(1, 1)[..106].Concat(BitConverter.GetBytes(int.MaxValue)).Concat(tree(1, 1)[106..]).ToArray() };
         foreach (var (why, t) in bad)
         {
-            ProofStart.proof(proofOf(1010, t), 1000, Asked);
+            came(proofOf(1010, t), 1000, Asked);
             ProofStart.headers(header(1010, t));
             Assert.IsTrue(ReferenceEquals(held(1), a), why);
         }
-        ProofStart.proof(proofOf(1010, good), 1000, Asked);
+        came(proofOf(1010, good), 1000, Asked);
         ProofStart.headers(header(1010, good));
         Assert.IsTrue(!ReferenceEquals(held(1), a), "the good one");
+    }
+
+    [TestMethod]
+    public void the_tree_of_a_packet_is_found_only_when_it_has_the_shape_that_a_node_sends()
+    {
+        byte[] none = { 3, 3, 44, 254, 0, 0 }, closed = new byte[] { 3, 3, 44, 254, 2 }.Concat(new byte[90]).Append((byte)0).ToArray();
+        foreach (byte[] t in new[] { none, closed, shape(2, 1), shape(2, 1, 2, 3) })
+            foreach (ulong block in new ulong[] { 7, 1010, 70000, 6400000, ulong.MaxValue })
+                Assert.AreEqual(proofOf(block, t).Length - t.Length, ProofStart.treeAt(proofOf(block, t)), "a block with no transaction, one with no own transaction, one with own ones");
+        foreach (byte[] t in new[] { new byte[0], none[..3], none[..4], none[..5], none.Append((byte)0).ToArray(), closed[..^1], closed[..50], shape(0, 1), shape(1, 1), shape(3, 1), shape(2, 1)[..^1], new byte[] { 1 }.Concat(none[1..]).ToArray(), new byte[] { 2 }.Concat(none[1..]).ToArray(), new byte[] { 3, 3, 44, 255, 0, 0 }, new byte[] { 3, 3, 44, 254, 0, 1, 7, 255 } })
+            Assert.AreEqual(-1, ProofStart.treeAt(proofOf(1010, t)), BitConverter.ToString(t));
+        ulong n = (ulong)none.Length;
+        foreach (ulong length in new ulong[] { 0, n - 1, n + 1, 300, int.MaxValue, uint.MaxValue, (1UL << 32) + n, ulong.MaxValue })
+            Assert.AreEqual(-1, ProofStart.treeAt(num(1010).Concat(num(length)).Concat(none).ToArray()), "the length says " + length);
     }
 
     [TestMethod]
@@ -204,7 +221,7 @@ public class ProofStartTests
         var first = ids.Select(i => arrive(i, 1009, 1010, 1000)).ToList(); var other = arrive(5, 1009, 1010, 1000);
         byte[] t = tree(Enumerable.Range(1, 3000).Select(i => (ulong)i * 1000).ToArray());
         PrefixInclusionTree.locked = 0;
-        ProofStart.proof(proofOf(1010, t), 1000, Asked);
+        came(proofOf(1010, t), 1000, Asked);
         ProofStart.headers(header(1010, t));
         Assert.IsTrue(ids.Zip(first).All(x => !ReferenceEquals(held(x.First), x.Second)) && ReferenceEquals(held(5), other), "each one that the proof holds");
         Assert.AreEqual(0, PrefixInclusionTree.locked, "the home page waits for that lock");
@@ -215,7 +232,7 @@ public class ProofStartTests
     {
         var a = arrive(1, 1009, 1010, 1000);
         byte[] many(int n) => Enumerable.Range(0, n).SelectMany(_ => header(5, tree(5))).Concat(header(1010, tree(1))).ToArray();
-        ProofStart.proof(proofOf(1010, tree(1)), 1000, Asked);
+        came(proofOf(1010, tree(1)), 1000, Asked);
         ProofStart.headers(many(1000));
         Assert.IsTrue(ReferenceEquals(held(1), a), "1,000 are read");
         ProofStart.headers(many(999));
@@ -227,13 +244,13 @@ public class ProofStartTests
     {
         byte[] b = packet(1, 1009, 1010);
         var tx = arrive(1, 1009, 1010, 1000);
-        ProofStart.proof(proofOf(1010, tree(1)), 1000, Asked);
+        came(proofOf(1010, tree(1)), 1000, Asked);
         PendingTransactions.remove(tx.id);
         ProofStart.headers(header(1010, tree(1)));
         Assert.IsTrue(held(1) == null, "gone before the start: it does not come back");
         var other = new Transaction(b, false, true);
         PendingTransactions.addIncomingTransaction(other);
-        ProofStart.proof(proofOf(1010, tree(1)), 1000, Asked);
+        came(proofOf(1010, tree(1)), 1000, Asked);
         ProofStart.headers(header(1010, tree(1)));
         Assert.IsTrue(ReferenceEquals(held(1), other), "another object of the same payment");
         PendingTransactions.remove(other.id);
@@ -323,7 +340,7 @@ public class ProofStartTests
             foreach (var g in said.Where(x => x.Value >= from && x.Value < from + 50).GroupBy(x => x.Value))
             {
                 byte[] t = tree(g.Select(x => x.Key).ToArray());
-                ProofStart.proof(proofOf(g.Key, t), from - 1, Asked); ProofStart.headers(header(g.Key, t));
+                came(proofOf(g.Key, t), from - 1, Asked); ProofStart.headers(header(g.Key, t));
             }
             Interlocked.Exchange(ref last, (long)from + 49); ProofStart.check(from == 1201 ? from : 700, from + 49); Thread.Sleep(1);
         }

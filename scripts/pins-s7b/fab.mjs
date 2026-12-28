@@ -6,7 +6,7 @@
  *     plus a source sweep: EVERY z-index in the built CSS on a bubble-internal selector (c-mbubble · c-bubble · c-voice ·
  *     c-fbubble · c-tcard · reaction) is a plain integer below the FAB's — a new one cannot climb over it silently
  *   · #1217: on desktop the hover disc resolves to the menu surface + elevation 2 + the action icon colour, 36 × 36, and
- *     placeReplyButton centres it from its MEASURED width (a 36 px disc beside a 60 px bubble → y = top + 12)
+ *     placeMoreButton centres it from its MEASURED width (a 36 px disc beside a 60 px bubble → y = top + 12)
  * Deliberate breaks: see the 7b hand-back. */
 export default async function (h) {
   const { ok, root, readFileSync, join, JSDOM, VirtualConsole, sleep } = h;
@@ -64,7 +64,8 @@ export default async function (h) {
     const stamp = tile && tile.querySelector('.c-mbubble__stamp, .c-mbubble__time');
     const img = tile && tile.querySelector('.c-mbubble__img');
     const textRow = d.querySelector('#messages [data-msgid="tt01"]');
-    const btn = textRow && textRow.querySelector(':scope > .c-bubble-row__reply');
+    if (textRow) textRow.querySelector('.c-bubble').dispatchEvent(new W.MouseEvent('pointerover', { bubbles: true }));   // bub1: the three dots are made at the first hover
+    const btn = textRow && textRow.querySelector(':scope > .c-bubble-row__more');
     const zf = z(fab);
     const r = {
       fabIsToken: zf === tok('--z-10'),
@@ -94,7 +95,7 @@ export default async function (h) {
     const flat = [];
     const walk = (rules, media) => { for (const ru of Array.from(rules || [])) { if (ru.cssRules && ru.media) walk(ru.cssRules, ru.media.mediaText); else if (ru.selectorText) flat.push({ sel: ru.selectorText, color: ru.style.getPropertyValue('color'), media }); } };
     for (const sh of Array.from(d.styleSheets)) { try { walk(sh.cssRules, ''); } catch (e) {} }
-    const stateRule = (pseudo) => flat.filter((x) => x.sel.split(',').some((s) => s.trim() === ':root[data-desktop] .c-bubble-row__reply' + pseudo));
+    const stateRule = (pseudo) => flat.filter((x) => x.sel.split(',').some((s) => s.trim() === ':root[data-desktop] .c-bubble-row__more' + pseudo));
     const hov = stateRule(':hover');
     const act = stateRule(':active');
     r.m27Hover = hov.length === 1 && /var\(--icon-action-hover\)/.test(hov[0].color) && /hover:\s*hover/.test(hov[0].media) && /pointer:\s*fine/.test(hov[0].media);
@@ -106,13 +107,13 @@ export default async function (h) {
       textRow.getBoundingClientRect = rect({ left: 0, top: 0, width: 400, height: 80 });
       if (bubble) bubble.getBoundingClientRect = rect({ left: 200, top: 10, width: 180, height: 60 });
       Object.defineProperty(btn, 'offsetWidth', { configurable: true, get: () => parseFloat(W.getComputedStyle(btn).width) || 0 });
-      W.Spixi.placeReplyButton(textRow);
-      place = textRow.style.getPropertyValue('--reply-btn-x') + ',' + textRow.style.getPropertyValue('--reply-btn-y');
+      W.Spixi.placeMoreButton(textRow);
+      place = textRow.style.getPropertyValue('--more-btn-x') + ',' + textRow.style.getPropertyValue('--more-btn-y');
     }
     r.h2Centred = place === '160px,22px';   // sent: 200 − 36 − 4 = 160 · 10 + (60 − 36) / 2 = 22
     r.noErr = errs.filter((e) => /ReferenceError|TypeError|dispatch failed/.test(e)).length === 0;
     ok(Object.values(r).every(Boolean),
-      '★ 7b (#1218 F2 + #1217 H2) on the BUILT chat shell: the scroll-to-latest chevron and the @ FAB sit on --z-10 — above a photo tile\'s stamp and picture and the hover reply disc (z-index 1, the same stacking context: the bug was the time pill over the chevron), below the composer, menus, scrim, lifted row and sheets; every bubble-internal z-index in the built CSS is an integer below it; the desktop hover disc is the menu surface + elevation 2 + the action icon, 36 × 36, centred from its measured width; its :hover (hover-capable media) is --icon-action-hover and its :active --icon-action-pressed (#46 r1 M27) — '
+      '★ 7b (#1218 F2 + #1217 H2) on the BUILT chat shell: the scroll-to-latest chevron and the @ FAB sit on --z-10 — above a photo tile\'s stamp and picture and the hover disc with the three dots (z-index 1, the same stacking context: the bug was the time pill over the chevron), below the composer, menus, scrim, lifted row and sheets; every bubble-internal z-index in the built CSS is an integer below it; the desktop hover disc is the menu surface + elevation 2 + the action icon, 36 × 36, centred from its measured width; its :hover (hover-capable media) is --icon-action-hover and its :active --icon-action-pressed (#46 r1 M27) — '
       + JSON.stringify(r) + ' z=' + [zf, z(mfab), z(stamp), z(img), z(btn)].join('/') + ' place=' + place + ' climbers=' + JSON.stringify(climbers) + ' ' + errs.slice(0, 2).join(' | '));
     dom.window.close();
   } catch (e) { ok(false, '#1218 fab THREW: ' + (e && e.stack || e)); }

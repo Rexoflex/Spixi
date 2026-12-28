@@ -646,6 +646,7 @@ wallet-error-amount-text = Unesite važeći iznos.
 wallet-error-amountdecimal-text = Unesite ispravan decimalni iznos.
 wallet-error-balance-title = Nedovoljan iznos na stanju
 wallet-error-balance-text = Nemate dovoljno sredstava za ovu transakciju. Ukupni trošak transakcije je {0}, a vaše trenutno stanje je {1}.
+wallet-send-noanswer-text = Nema odgovora aplikacije. Proveri aktivnost novčanika pre novog pokušaja.
 wallet-error-balance-fee-text = Zbir iznosa i mrežne naknade veći je od vašeg dostupnog stanja.
 
 ; Onboarding join official bot

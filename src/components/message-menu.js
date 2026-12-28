@@ -9,9 +9,9 @@
  * Actions ↔ bridge reality (§5b table): react/tip/delete via
  * ixian:contextAction:*; copy is JS-side; REPLY/EDIT render ONLY behind
  * capabilities — ★ #1198 / #1199 (S6): C# declares them (setCaps reply / edit);
- * report = bots only. The reply GESTURES (swipe, desktop hover button, double-
- * click) live at the end of this file: a swipe is a MOVED press, so it shares
- * the press record below and never opens the long-press menu.
+ * report = bots only. The reply GESTURES (swipe, double-click) and the desktop
+ * button with the three dots live at the end of this file: a swipe is a MOVED
+ * press, so it shares the press record below and never opens the long-press menu.
  *
  * attachMessageMenu(row, opts) — long-press ~500ms (cancel >10px move =
  *   scroll intent, §5b) + desktop right-click. Keyboard path (Shift+F10 on a
@@ -362,11 +362,10 @@ export function attachMessageMenu(row, opts = {}) {
   });
 }
 
-/* ═══ ★★ #1198 (S6) — THE REPLY GESTURES: the phone swipe, the desktop hover button, the desktop double-click ═══
- * Three ways to START a reply besides the menu's "Reply" item; every one of them calls the shell's ONE start
+/* ═══ ★★ #1198 (S6) — THE REPLY GESTURES: the phone swipe, the desktop double-click ═══
+ * Two ways to START a reply besides the menu's "Reply" item; every one of them calls the shell's ONE start
  * (onReply), so the strip, the @-mention and the focus are the same whichever way the user came in. The menu stays
- * the non-gesture equivalent for every one of them (and the hover button is the non-gesture equivalent of the
- * double-click on desktop), so no gesture is the ONLY way in.
+ * the non-gesture equivalent for both (on the computer the three dots beside a message open it), so no gesture is the ONLY way in.
  *
  * ★ THE SWIPE IS A MOVED PRESS. It needs no new rule against the long-press menu: the 500 ms timer above is cancelled
  * by the > MOVE_CANCEL_PX move on the pressed node, and the document press record (#1174) marks the same press
@@ -468,7 +467,7 @@ function replySwipePaint(row, dx, follow) {
   if (!row.querySelector(':scope > .c-reply-swipe')) {
     const glyph = document.createElement('span');
     glyph.className = 'c-reply-swipe';
-    glyph.setAttribute('aria-hidden', 'true');   // decorative: the menu and the hover button carry the name
+    glyph.setAttribute('aria-hidden', 'true');   // decorative: the menu carries the name
     glyph.append(icon('arrow-back-up', { size: 20 }));
     row.append(glyph);
   }
@@ -521,41 +520,53 @@ export function attachReplySwipe(row, { key, onReply } = {}) {
   });
 }
 
-/* ★ #1198 — the DESKTOP hover reply button: a real <button> named "Reply", beside the bubble, shown on row hover
- * (pointer: fine), on the #1184-style data-hover carry (the shell re-marks a row REPLACED under the mouse) and on
- * keyboard focus (focus-within). Placed by the shell (placeReplyButton):
- * the row kinds lay their bubble out differently (a text bubble, a tile in a wider anchor, a card), so the button is
- * positioned from the BUBBLE's own box, never from the row's flex order. */
-/* ★ #1198 r1 (B-7): NOT a Tab stop per row — tabindex -1 (a log of 200 rows must not cost 200 Tabs); the shell makes the
-   button of the row that HAS focus-within tabbable (roving), and the menu's Reply is the keyboard route everywhere else.
-   `label` names the message ("Reply to Bob") — the shell's sender rule, never an address. */
-export function createReplyHoverButton({ onReply, label = '', strings = getStrings() } = {}) {
+/* The button with the three dots beside a message on the computer: the way to the
+ * message menu without a right click. A real <button>, shown on row hover (pointer: fine), on the #1184-style data-hover
+ * carry (the shell re-marks a row REPLACED under the mouse) and on keyboard focus. It opens the row's OWN menu (onOpen:
+ * the shell's one way to it without a press, the same as the menu key), so there is one menu and one set of rules. From the
+ * keyboard the focus is on the button and comes back to it at Escape; a mouse press leaves the focus where it was: the
+ * message field keeps it, and typing goes on after the menu.
+ * NOT a Tab stop per row (a log of 200 rows must not cost 200 Tabs): the shell makes the current row's one tabbable. */
+export function createMoreButton({ onOpen, strings = getStrings() } = {}) {
   const b = document.createElement('button');
   b.type = 'button';
-  b.className = 'c-bubble-row__reply';
+  b.className = 'c-bubble-row__more';
   b.tabIndex = -1;
-  const name = label || strings.reply || 'Reply';
+  const name = strings.moreOptions || 'More options';
   b.setAttribute('aria-label', name);
+  b.setAttribute('aria-haspopup', 'dialog');
   b.title = name;
-  b.append(icon('arrow-back-up', { size: 18 }));
-  b.addEventListener('click', (e) => { e.stopPropagation(); if (typeof onReply === 'function') onReply(); });
+  b.append(icon('dots', { size: 18 }));
+  b.addEventListener('mousedown', (e) => e.preventDefault());
+  b.addEventListener('click', (e) => {
+    e.stopPropagation();
+    /* the menu stands where a right click says (desktop-anchors.js), so the row hears one at the button; its bubble does not */
+    const r = b.getBoundingClientRect(), row = b.parentElement;
+    if (row) row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }));
+    /* the second click of a double click never lands on a line of the menu that has just opened under it */
+    const second = (ev) => { if (ev.detail > 1) { ev.preventDefault(); ev.stopPropagation(); } };
+    document.addEventListener('click', second, true);
+    setTimeout(() => document.removeEventListener('click', second, true), 600);
+    onOpen();
+  });
   return b;
 }
 /* the button sits beside the BUBBLE (messageMenuTarget — the one resolver): after it for a received row, before it
-   for a sent one; vertically centred on it. Geometry only — two custom properties on the row. */
-export function placeReplyButton(row) {
-  const b = row && row.querySelector(':scope > .c-bubble-row__reply');
+   for a sent one (and before the Retry circle of a failed one); vertically centred on it. Geometry only — two custom properties on the row. */
+export function placeMoreButton(row) {
+  const b = row && row.querySelector(':scope > .c-bubble-row__more');
   const t = messageMenuTarget(row);
   if (!b || !t || t === row) return;
   const rr = row.getBoundingClientRect();
   const tr = t.getBoundingClientRect();
   const size = b.offsetWidth || 32;
   const gap = 4;
-  const sent = row.dataset.direction === 'sent';
-  const x = sent ? (tr.left - rr.left - size - gap) : (tr.right - rr.left + gap);
+  const retry = row.querySelector('.c-bubble-retry');
+  const by = retry ? retry.getBoundingClientRect() : tr;   // beside the Retry circle, on its outer side (right-to-left turns it round)
+  const x = (retry ? by.left < tr.left : row.dataset.direction === 'sent') ? by.left - rr.left - size - gap : by.right - rr.left + gap;
   const y = tr.top - rr.top + Math.max(0, (tr.height - size) / 2);
-  row.style.setProperty('--reply-btn-x', Math.round(x) + 'px');   // sanctioned runtime geometry (measured)
-  row.style.setProperty('--reply-btn-y', Math.round(y) + 'px');
+  row.style.setProperty('--more-btn-x', Math.round(x) + 'px');   // sanctioned runtime geometry (measured)
+  row.style.setProperty('--more-btn-y', Math.round(y) + 'px');
 }
 
 /* ★ #1198 — the DESKTOP double-click: on the bubble's TEXT area (a text bubble, minus its links / buttons / mentions'

@@ -67,6 +67,7 @@ const FILES = [
   'src/components/callbar.js',
   'src/components/link-rule.js',       // ★ S20 F (#46 r1): the one link rule — before msg-format + message-bubble (both read it)
   'src/components/msg-format.js',      // ★ S20 F (#1378): the formatting parse / render / strip — before message-bubble (its consumer) and the shells
+  'src/components/bubble-parts.js',    // the round button and the ring: before message-bubble, media-bubble and typed-bubbles
   'src/components/message-bubble.js',
   'src/components/format-bar.js',      // ★ S20 F (#1378): the Aa format bar — before composer (it mounts it)
   'src/components/composer.js',
@@ -78,6 +79,7 @@ const FILES = [
   'src/components/media-bubble.js',
   'src/components/system-notice.js',
   'src/components/agent-format.js', // the text of an agent's answer as nodes: before agent-chat.js, its consumer
+  'src/components/agent-field.js', // the message field of an agent chat: after composer.js, before agent-chat.js, its consumer
   'src/components/agent-chat.js',   // the chat page of an agent chat: the state, the question, the sub-line
   'src/components/lazy-history.js',
   'src/components/attach-sheet.js',

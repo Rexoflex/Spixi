@@ -53,6 +53,8 @@ namespace OneSignalNotificationServiceExtension
         {
             /// Rewrite to empty content and deliver without OneSignal (a muted push earns no receipt).
             Suppress,
+            /// No readable sender: our own neutral text, delivered without OneSignal.
+            Neutral,
             /// Deliver through OneSignal, with the thread id and (opt-in) the name applied first.
             Show,
         }
@@ -87,6 +89,8 @@ namespace OneSignalNotificationServiceExtension
             /// TAG of the push's address (see <see cref="tagOf"/>), never the address; the app's
             /// log prints the same tags for its muted set, so the two can be compared on the device.
             public string tagSalt { get; set; } = "";
+            /// The app deleted the account of this phone (SPushPrefsShare.setAccountDeleted): no push is shown. Missing = false.
+            public bool deleted { get; set; } = false;
         }
 
         /// <summary>The path of the shared file, or null when the container is not available
@@ -179,7 +183,8 @@ namespace OneSignalNotificationServiceExtension
 
         /// <summary>
         /// The decision, mirroring <c>SNotificationPrefs.shouldDisplayRawPush</c> as far as a
-        /// separate process can: the global master first; no address → show; a muted 1:1 →
+        /// separate process can: a deleted account and the global master first; no readable
+        /// address → shown with our own neutral text; a muted 1:1 →
         /// suppress; everything else → show. The app writes ONLY genuine 1:1 contacts into
         /// <c>muted</c>, so the extension needs no notion of "group" at all.
         /// ⚠ THE KNOWN LIMIT, stated so nobody reads more into the filter (#46 reviewers B-3/C-3):
@@ -195,9 +200,9 @@ namespace OneSignalNotificationServiceExtension
         {
             try
             {
+                if (store != null && (store.deleted || !store.enabled)) return new Verdict(Action.Suppress, null, null);
+                if (fa == null || !looksLikeAddress(fa)) return new Verdict(Action.Neutral, null, null);
                 if (store == null) return new Verdict(Action.Show, null, fa);
-                if (!store.enabled) return new Verdict(Action.Suppress, null, null);
-                if (string.IsNullOrEmpty(fa)) return new Verdict(Action.Show, null, null);
                 if (store.muted != null && store.muted.Contains(fa)) return new Verdict(Action.Suppress, null, null);
                 string? name = null;
                 if (store.senderName && store.nicks != null && store.nicks.TryGetValue(fa, out string? nick) && !string.IsNullOrEmpty(nick))
@@ -229,6 +234,29 @@ namespace OneSignalNotificationServiceExtension
             content.Sound = null;
             content.Badge = null;
             try { content.InterruptionLevel = UNNotificationInterruptionLevel.Passive2; content.RelevanceScore = 0; } catch (Exception) { /* pre-15 runtime: the fields do not exist; the text is already gone */ }
+        }
+
+        /// <summary>The shape of an Ixian address: 40 to 100 characters of the base58 alphabet. This process has no Ixian code, so the checksum is
+        /// not tested.</summary>
+        public static bool looksLikeAddress(string fa)
+        {
+            if (fa.Length < 40 || fa.Length > 100) return false;
+            foreach (char c in fa) if ("123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz".IndexOf(c) < 0) return false;
+            return true;
+        }
+
+        /// <summary>Our own words in place of what the push carries: its text, picture, buttons and link go. Only the id of the push stays in the
+        /// user info (custom → i): with it the SDK still hands a push that comes while the app is open to the app, which fetches the messages. A tap opens Spixi and
+        /// nothing else. The sound and the number stay as they came.</summary>
+        public static void neutral(UNMutableNotificationContent content)
+        {
+            content.Title = "Spixi";
+            content.Subtitle = string.Empty;
+            content.Body = "New Message";
+            content.Attachments = new UNNotificationAttachment[0];
+            content.CategoryIdentifier = string.Empty;
+            content.UserInfo = content.UserInfo?.TryGetValue(new NSString("custom"), out var custom) == true && custom is NSDictionary all && all.TryGetValue(new NSString("i"), out var id) && id != null
+                ? NSDictionary.FromObjectAndKey(NSDictionary.FromObjectAndKey(id, new NSString("i")), new NSString("custom")) : new NSDictionary();
         }
 
         /// <summary>

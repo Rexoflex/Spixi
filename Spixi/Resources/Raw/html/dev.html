@@ -3031,6 +3031,22 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
   font-family: "Twemoji Country Flags", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", var(--font-ui);
 }
 
+/* a face with the small circle on its corner (markFace): the ring is cut out of the ground that the host names */
+.c-marked { position: relative; flex: none; display: block; }
+.c-marked__dot {
+  position: absolute;
+  inset-block-end: calc(-1 * var(--mark-out, 2px));
+  inset-inline-end: calc(-1 * var(--mark-out, 2px));
+  display: flex; align-items: center; justify-content: center;
+  width: var(--size-icon-20); height: var(--size-icon-20);
+  box-sizing: border-box;
+  border-radius: var(--radius-full);
+  border: var(--outline-width-2) solid var(--mark-ring, var(--surface-screen));
+  background: var(--surface-neutral-03);
+  color: var(--icon-neutral-01);
+}
+.c-marked__dot[data-tone="in"] { background: var(--surface-success-inverse); color: var(--icon-success); }
+
 </style><!-- caller avatar in the incoming-call overlay -->
 <style data-src="../styles/components/toast.css">
 /* c-toast — transient feedback, bottom-anchored above the bottom bar.
@@ -3333,6 +3349,7 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
     ['pushrow', 'Settings: the "Instant delivery via OneSignal" row; off = no row, push always on — flagPushRow (default OFF; next start)'],
     ['agentlook', 'Agent chats: the question, the look, the mark and the "Agents" filter; off = every chat as a normal chat — flagAgentLook (next start)'],
     ['agentformat', 'Agent chats: headings, lists, tables and code in the answers of an agent; off = the text as every chat shows it — flagAgentFormat (next start)'],
+    ['agentfield', 'Agent chats: the message field with its own row of tools and a large form; off = the field of every chat — flagAgentField (next start)'],
   ];
   const RESET_QUIET_MS = 1000;   // ★ S19 F8 (#1371): taps on Reset moment sheets inside this window after one are ignored
   let lastResetAt = -1e9;

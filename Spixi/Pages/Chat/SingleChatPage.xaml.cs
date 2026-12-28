@@ -10362,6 +10362,9 @@ namespace SPIXI
          * shell used to infer from the icon's spelling. */
         public void updateRequestFundsStatus(byte[] msg_id, byte[]? txid, string status)
         {
+            // again behind a page in flight: that page may carry the request as it was
+            if (HistcsFlags.LoadMoreOffUi && olderBusy.held) olderLatePushes.Enqueue(() => updateRequestFundsStatus(msg_id, txid, status));
+            else if (HistcsFlags.LoadMoreOffUi && Volatile.Read(ref olderPostsPending) > 0) olderPostBehind(() => updateRequestFundsStatus(msg_id, txid, status));
             string status_icon = "fa-clock";
             string statusEnum = "pending";
             bool enableView = true;
@@ -10372,10 +10375,7 @@ namespace SPIXI
                 enableView = false;
             }
 
-            string txid_string = "";
-            if (txid != null)
-                txid_string = Transaction.getTxIdString(txid);
-
+            string txid_string = txid != null ? Transaction.getTxIdString(txid) : "";
             Utils.sendUiCommand(this, "updatePaymentRequestStatus", Crypto.hashToString(msg_id), txid_string, status, status_icon, enableView.ToString(), statusEnum);
         }
 

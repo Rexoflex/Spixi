@@ -32,6 +32,8 @@
  *                         strictly newer than every older row on disk.
  *  - afterPushBatch()   — after each push fetch and on low memory: every dirty channel, drained + requested + flushed.
  *  - recentAddresses()  — Node.onLowMemory does not free a chat with an arrival in the last RECENT_MS.
+ *  - change()           — one row is changed in place (a payment request is answered): the row is looked up in the list that
+ *                         Core holds NOW, noted as an update, written at once and looked up again.
  *  - forgetMessage() / forgetAddress() / clear() — a local delete, a cleared history, a removed contact, a wipe.
  * Remaining (stated, only CORE-8 closes it): an arrival that fetched the OLD list before the read and adds to it AFTER
  * afterReread ran (µs); a low-memory free between Core's add and note() (µs, before the address is "recent"); a crash
@@ -328,6 +330,43 @@ namespace SPIXI
             lock (gate)
             {
                 dirty[(address, channel)] = ++generation;
+            }
+        }
+
+        /** Changes one stored row so that no replacing read can undo it. `list` gives the list that Core holds now, with the row in
+         *  it when the chat still has it. A load on another thread can put a new list in its place at any moment, also right before
+         *  the write. So the row is looked up again after each write; it is done when the row is changed (`open` is false for it)
+         *  and the list is the one from before the write: then that list was written. A message that arrives adds to the same list
+         *  and asks for no more turns. The change is noted, so that no older copy in the ledger takes its place. Returns false when
+         *  the chat has no open row with this id: nothing was changed. */
+        public bool change(string address, int channel, byte[] id, Func<List<TMsg>?> list, Func<TMsg, bool> open, Action<TMsg> set, Func<long> nowMs, IMessageWriter writer)
+        {
+            bool changed = false;
+            List<TMsg>? written = null;
+            while (true)
+            {
+                List<TMsg>? rows = list();
+                TMsg? row = openRow(rows, id, m => true);
+                if (row == null) return changed;
+                if (open(row))
+                {
+                    set(row);
+                    note(address, channel, row, nowMs(), isUpdate: true);
+                    changed = true;
+                }
+                else if (!changed || ReferenceEquals(rows, written)) return changed;
+                beforeReread(address, channel, writer);
+                written = rows;
+            }
+        }
+
+        /** The row with this id in `list` when it is still open, else null. */
+        public TMsg? openRow(List<TMsg>? list, byte[] id, Func<TMsg, bool> open)
+        {
+            if (list == null) return null;
+            lock (list)
+            {
+                return list.Find(m => sameId(idOf(m), id) && open(m));
             }
         }
 

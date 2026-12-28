@@ -13,7 +13,7 @@
  *   ① home.html faceOf `hits.length === 1 ? hits[0]` → `hits[0]` — the shared-nickname row shows a photo.
  *   ② txlist-item.js `el.dataset.direction = direction` → `= 'out'` — the received badge loses the success fill.
  *   ③ home.html faceOf `return r.address ? { unknown: true } : { name: r.name };` → `return { name: r.name };` — no wallet disc.
- *   ④ txlist-item.css: drop `--tx-ring` from the [aria-current] rule — the selected row's badge keeps the screen ring. */
+ *   ④ txlist-item.css: drop `--mark-ring` from the [aria-current] rule — the selected row's badge keeps the screen ring. */
 import { aKit } from '../pins-s11/a-kit.mjs';
 export default async function (h) {
   const { ok, sleep } = h;
@@ -49,7 +49,7 @@ export default async function (h) {
     const W = s.W;
     const row = (id) => s.d.querySelector('#wallet-scroll .c-txlist-item[data-txid="' + id + '"]');
     const face = (id) => { const r = row(id); return r && r.querySelector('.c-txlist-item__face'); };
-    const dir = (id) => { const r = row(id); return r && r.querySelector('.c-txlist-item__dir'); };
+    const dir = (id) => { const r = row(id); return r && r.querySelector('.c-txlist-item__face > .c-marked__dot'); };
     const decl = (el, p) => (el ? W.getComputedStyle(el).getPropertyValue(p).trim() : '');
     /* jsdom does not expand a shorthand that holds var() — read the matching rules' own text (the cascade's input) */
     const ruleText = (el) => {
@@ -80,20 +80,20 @@ export default async function (h) {
       recvFill: [decl(dir('tx2'), 'background'), decl(dir('tx2'), 'background-color')].includes('var(--surface-success-inverse)'),
       recvInk: decl(dir('tx2'), 'color') === 'var(--icon-success)',
       sentInk: decl(dir('tx1'), 'color') === 'var(--icon-neutral-01)',
-      ring: /border: var\(--outline-width-2\) solid var\(--tx-ring, var\(--surface-screen\)\)/.test(ruleText(dir('tx1'))),
+      ring: /border: var\(--outline-width-2\) solid var\(--mark-ring, var\(--surface-screen\)\)/.test(ruleText(dir('tx1'))),
       size20: decl(dir('tx1'), 'width') === 'var(--size-icon-20)',
     };
     ok(Object.values(r2).every(Boolean),
       '★ S20 J2 (#1440): the 20 px direction badge — sent ↗ "Sent" on the neutral fill, received ↙ "Received" on the success-tonal fill, ringed 2 px in the list surface — ' + JSON.stringify(r2));
     /* #46 r1 NIT: the ring follows the row — a selected row (desktop) rings the badge in the selected fill, not the screen */
-    const rest = decl(row('tx1'), '--tx-ring');
+    const rest = decl(row('tx1'), '--mark-ring');
     s.push('selectTx', 'tx1');
     await sleep(60);
-    const r2b = { rest: rest === '' || rest === 'var(--surface-screen)', sel: row('tx1').hasAttribute('aria-current') && decl(row('tx1'), '--tx-ring') === 'var(--surface-action-tonal-default)' };
+    const r2b = { rest: rest === '' || rest === 'var(--surface-screen)', sel: row('tx1').hasAttribute('aria-current') && decl(row('tx1'), '--mark-ring') === 'var(--surface-action-tonal-default)' };
     s.push('selectTx', '');
     await sleep(60);
     ok(r2b.rest && r2b.sel,
-      '★ S20 J2 (#46 r1): the badge ring follows the row state — the screen colour at rest, the selected fill on a selected row (hover sets --tx-ring the same way) — ' + JSON.stringify(r2b));
+      '★ S20 J2 (#46 r1): the badge ring follows the row state — the screen colour at rest, the selected fill on a selected row (hover sets --mark-ring the same way) — ' + JSON.stringify(r2b));
     /* hidden balance: no face says WHO */
     s.push('setHideBalance', 'True');
     await sleep(120);

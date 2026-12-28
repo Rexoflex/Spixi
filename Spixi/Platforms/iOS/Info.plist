@@ -70,5 +70,8 @@
 	     Group in both entitlements. -->
 	<key>OneSignal_app_groups_key</key>
 	<string>group.com.ixilabs.spixi</string>
+	<!-- A tap is handled by the app; the SDK opens nothing itself. -->
+	<key>OneSignal_suppress_launch_urls</key>
+	<true/>
 </dict>
 </plist>

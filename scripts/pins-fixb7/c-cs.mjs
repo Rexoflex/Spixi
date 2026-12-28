@@ -30,9 +30,9 @@
  *                   order as at the base; the verb literal twice in the file (the test and the Substring).
  *   c7 Android    — Platforms/Android/SPushService.cs initialize(): ONE statement `if (SPIXI.PushRowRules.optInAtStart(SPIXI.PushRowFlags.On,
  *                   SPIXI.Meta.SNotificationPrefs.pushProviderStored)) applyPushProviderPreference();` after `isInitializing = true;`
- *                   and the consent line, before RequestPermissionAsync; optInAtStart once in the file; the On branch of
- *                   applyPushProviderPreference still holds `if (!isInitialized) { initialize(); }` and initialize() still opens
- *                   with registerEarly() and the latch (so the nested call returns at once).
+ *                   and the consent line, before askPermission(); optInAtStart once in the file; the On branch of
+ *                   applyPushProviderPreference still holds `if (!isInitialized) { initialize(); }` and initialize() still has
+ *                   the latch right before that statement (so the nested call returns at once).
  *   c8 iOS        — Platforms/iOS/SPushService.cs initialize(): ONE statement `if (SPIXI.PushRowRules.optInAtStart(…))
  *                   MainThread.BeginInvokeOnMainThread(applyPushProviderPreference);` inside the RequestPermissionAsync
  *                   continuation, right after `isInitialized = true;`; optInAtStart once in the file; the apply's On branch is
@@ -127,11 +127,11 @@ export default async function (h) {
     const dev = raw('src/shells/dev.html');
     const sw = (/const SWITCH_ROWS = \[([\s\S]*?)\n {2}\];/.exec(dev) || ['', ''])[1];
     const swRows = [...sw.matchAll(/\['([a-z0-9]+)', '((?:[^'\\]|\\.)*)'\]/g)].map((m) => [m[1], m[2]]);
-    const last = swRows[swRows.length - 3] || ['', ''];
+    const last = swRows[swRows.length - 4] || ['', ''];
     const notAuto = (/const NOT_AUTO = \[([^\]]*)\]/.exec(raw('scripts/pins-walkauto/a-auto.mjs')) || ['', ''])[1];
     const c3 = {
-      rowsEnd: nz(rows).endsWith('("addagain", AddAgainFlags.OnKey), ("openfail", OpenFailFlags.OnKey), ("pushrow", PushRowFlags.OnKey), ("agentlook", AgentLookFlags.OnKey), ("agentformat", AgentFormatFlags.OnKey)') && count(rows, '"pushrow"') === 1 && names.length === 13,   // train7 re-base: openfail (honesttick) tenth, pushrow eleventh; rule unchanged
-      devLast: last[0] === 'pushrow' && (swRows[swRows.length - 4] || [''])[0] === 'openfail' && (swRows[swRows.length - 2] || [''])[0] === 'agentlook' && (swRows[swRows.length - 1] || [''])[0] === 'agentformat' && (swRows[swRows.length - 5] || [''])[0] === 'addagain' &&   /* train7 re-base: openfail (honesttick) between */ swRows.filter(([n]) => n === 'pushrow').length === 1,
+      rowsEnd: nz(rows).endsWith('("addagain", AddAgainFlags.OnKey), ("openfail", OpenFailFlags.OnKey), ("pushrow", PushRowFlags.OnKey), ("agentlook", AgentLookFlags.OnKey), ("agentformat", AgentFormatFlags.OnKey), ("agentfield", AgentFieldFlags.OnKey)') && count(rows, '"pushrow"') === 1 && names.length === 14,   // train7 re-base: openfail (honesttick) tenth, pushrow eleventh; rule unchanged
+      devLast: last[0] === 'pushrow' && (swRows[swRows.length - 5] || [''])[0] === 'openfail' && (swRows[swRows.length - 3] || [''])[0] === 'agentlook' && (swRows[swRows.length - 2] || [''])[0] === 'agentformat' && (swRows[swRows.length - 1] || [''])[0] === 'agentfield' && (swRows[swRows.length - 6] || [''])[0] === 'addagain' &&   /* train7 re-base: openfail (honesttick) between */ swRows.filter(([n]) => n === 'pushrow').length === 1,
       devLabel: last[1].includes('flagPushRow') && last[1].includes('default OFF') && last[1].includes('next start'),
       sameNames: JSON.stringify(swRows.map(([n]) => n)) === JSON.stringify(names),
       notAuto: /'pushrow'/.test(notAuto),
@@ -190,8 +190,8 @@ export default async function (h) {
       once: count(init, START + 'applyPushProviderPreference();') === 1 && count(AND, 'optInAtStart') === 1,
       afterLatch: latch >= 0 && s > latch,
       afterConsent: consent >= 0 && s > consent,
-      beforeAsk: s >= 0 && at(init, 'RequestPermissionAsync') > s,
-      latchInOn: nz(on).includes('if (!isInitialized) { initialize(); }') && nz(init).startsWith('{ if (push.toWorker("consent and permission", initialize)) return; registerEarly(); if (isInitializing || isInitialized) { return; } isInitializing = true;'),
+      beforeAsk: s >= 0 && at(init, 'askPermission();') > s,
+      latchInOn: nz(on).includes('if (!isInitialized) { initialize(); }') && nz(init).includes('if (isInitializing || isInitialized) { return; } isInitializing = true; ' + START + 'applyPushProviderPreference();'),
     };
     row('7', 'Android SPushService.initialize(): the start rule calls applyPushProviderPreference() once, after isInitializing = true and the consent line, before the permission ask; its initialize() call returns at the latch', c7);
   }

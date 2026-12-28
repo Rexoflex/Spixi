@@ -3,8 +3,8 @@
  * both faces —
  *   · the photo tile (.c-mbubble__hint): MY photo sending → keepOpenSent "Keep Spixi open until it’s sent."; a received
  *     photo downloading → keepOpenReceived "Comes directly from the sender’s device. Keep Spixi open.";
- *   · the file card (.c-fbubble__hint, a PDF): the same pair;
- *   · the line still goes when the transfer completes (the card's hint is progress-only);
+ *   · the file card (a PDF): one line for both, "10% · keep Spixi open" (bub1; the round button says which way: ↓ in, ↗ out);
+ *   · the line still goes when the transfer completes (the card's words are progress-only);
  *   · en-us carries both values (typographic ’), keepOpen is retired, and all 12 locales have both keys drafted.
  * Deliberate breaks (S19 report): keepOpenText ignores the direction (always the received line) → the sent clauses fail;
  * the photo tile passes no direction (fileFace(…, undefined)) → the sent-tile clause fails. */
@@ -32,19 +32,19 @@ export default async function (h) {
       const now = {
         tileSent: txt('pS', '.c-mbubble[data-file] .c-mbubble__hint'),
         tileRecv: txt('pR', '.c-mbubble[data-file] .c-mbubble__hint'),
-        cardSent: txt('dS', '.c-fbubble .c-fbubble__hint'),
-        cardRecv: txt('dR', '.c-fbubble .c-fbubble__hint'),
+        cardSent: txt('dS', '.c-fbubble .c-fbubble__meta'),
+        cardRecv: txt('dR', '.c-fbubble .c-fbubble__meta'),
       };
       det.now = now;
       r.tileSent = now.tileSent === SENT;
       r.tileRecv = now.tileRecv === RECV;
-      r.cardSent = now.cardSent === SENT;
-      r.cardRecv = now.cardRecv === RECV;
+      r.cardSent = now.cardSent === '10% · keep Spixi open';
+      r.cardRecv = now.cardRecv === '10% · keep Spixi open';
       push('updateFile', 'fdR', '100', 'True');
       push('updateFile', 'fpR', '100', 'True');
       await sleep(150);
-      det.done = { card: txt('dR', '.c-fbubble__hint'), tile: txt('pR', '.c-mbubble__hint') };
-      r.goneOnComplete = det.done.card === null && det.done.tile === null;
+      det.done = { card: txt('dR', '.c-fbubble__meta'), tile: txt('pR', '.c-mbubble__hint') };
+      r.goneOnComplete = det.done.card === '' && det.done.tile === null;
     } finally { s.W.close(); }
     const en = JSON.parse(readFileSync(join(root, 'src/strings/en-us.json'), 'utf8'));
     r.enUs = en.keepOpenSent === SENT && en.keepOpenReceived === RECV && !('keepOpen' in en);
@@ -52,5 +52,5 @@ export default async function (h) {
     r.locales = locs.every((c) => { const L = JSON.parse(readFileSync(join(root, 'src/strings', c + '.json'), 'utf8')); return L.keepOpenSent && L.keepOpenSent !== SENT && L.keepOpenReceived && L.keepOpenReceived !== RECV; });
   } catch (e) { r.threw = e.message; }
   const pass = Object.values(r).every((v) => v === true);
-  ok(pass, '★ S19 F13 (transfer text): the keep-open line is by direction on the photo tile AND the file card — mine "Keep Spixi open until it’s sent.", received "Comes directly from the sender’s device. Keep Spixi open."; gone on complete; en-us + 12 locales, keepOpen retired — ' + JSON.stringify(r) + (pass ? '' : ' ' + JSON.stringify(det)));
+  ok(pass, '★ S19 F13 (transfer text): the keep-open line is by direction on the photo tile, and on the file card (bub1) one short line for both — mine "Keep Spixi open until it’s sent.", received "Comes directly from the sender’s device. Keep Spixi open."; gone on complete; en-us + 12 locales, keepOpen retired — ' + JSON.stringify(r) + (pass ? '' : ' ' + JSON.stringify(det)));
 }

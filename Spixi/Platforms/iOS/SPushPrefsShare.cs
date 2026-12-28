@@ -28,7 +28,8 @@ namespace Spixi
     ///     list is empty there and a write would replace a good store with an empty one
     ///     (#46 reviewer MINOR-5) — the previous store stays;
     ///   · and it is DELETED by the account wipe (<see cref="clear"/>), with the rest of the
-    ///     account's data.
+    ///     account's data; the last step of the wipe puts a store there that says only
+    ///     "deleted" (<see cref="setAccountDeleted"/>), until an account is there again.
     ///   Until the first write there is NO store and the extension fails open. A nick that
     ///   changes while the app is ALREADY in the background is stale in the store until the
     ///   next OnSleep; the push then shows OneSignal's own title. Accepted.
@@ -73,6 +74,8 @@ namespace Spixi
             public long written { get; set; } = 0;
             /// ★ #974: the per-install trace salt (see <see cref="traceSalt"/>).
             public string tagSalt { get; set; } = "";
+            /// "The account of this phone was deleted": the extension shows no push (<see cref="setAccountDeleted"/>).
+            public bool deleted { get; set; } = false;
         }
 
         /// <summary>The store file's path, or null when the App Group container is not
@@ -118,12 +121,7 @@ namespace Spixi
                     Store store = build();
                     store.written = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
                     store.tagSalt = traceSalt();
-                    // source-generated: reflection JSON is IL2026 under iOS trimming
-                    string json = JsonSerializer.Serialize(store, SPushPrefsStoreContext.Default.Store);
-                    string tmp = path + ".tmp";
-                    File.WriteAllText(tmp, json);
-                    File.Move(tmp, path, true);
-                    excludeFromBackup(path);
+                    write(path, store);
                     /* ★ #974 (iO.11): ONE fixed-vocabulary line per write — the counts and the SALTED
                      * tags of the muted set (never an address; the salt is not in any log). The
                      * extension's [SPUSH] line prints the same tag for the push it gated, so the
@@ -141,6 +139,34 @@ namespace Spixi
                 // ★ The store carries addresses; the exception text may repeat one. Type + sanitised message only.
                 Logging.warn("SPushPrefsShare.sync failed: " + e.GetType().Name + ": " + SPIXI.Utils.logSafe(e.Message));
                 return false;
+            }
+        }
+
+        /// Under <see cref="writeLock"/>.
+        private static void write(string path, Store store)
+        {
+            // source-generated: reflection JSON is IL2026 under iOS trimming
+            string json = JsonSerializer.Serialize(store, SPushPrefsStoreContext.Default.Store);
+            string tmp = path + ".tmp";
+            File.WriteAllText(tmp, json);
+            File.Move(tmp, path, true);
+            excludeFromBackup(path);
+        }
+
+        /// <summary>The extension's copy of <c>SNotificationPrefs.accountDeleted</c>, its one caller. true: a store that says only this, after <see cref="clear"/>
+        /// (no address, no name). false: the store goes; an account is there again, and the next <see cref="sync"/> writes the full one. Never throws.</summary>
+        public static void setAccountDeleted(bool deleted)
+        {
+            if (!deleted) { clear(); return; }
+            try
+            {
+                string? path = storePath();
+                if (path == null) return;
+                lock (writeLock) { write(path, new Store { deleted = true, written = DateTimeOffset.UtcNow.ToUnixTimeSeconds() }); }
+            }
+            catch (Exception e)
+            {
+                Logging.warn("SPushPrefsShare.setAccountDeleted failed: " + e.GetType().Name);
             }
         }
 

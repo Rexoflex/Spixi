@@ -10384,7 +10384,7 @@ console.log('multi-select entry gestures · counted confirm · attach sheet titl
     && /startChatSelect\(row\);/.test(chatShell2),
     'the production shell carries the same ⌘/Ctrl-click entry (Shift is left alone — it extends a text selection)');
   ok(/e\.key !== 'ContextMenu' && !\(e\.shiftKey && e\.key === 'F10'\)/.test(chatShell2)
-    && /openMessageMenu\(\{ row, \.\.\.menuOptsFor\(rec, row\) \}\)/.test(chatShell2),
+    && /e\.preventDefault\(\);\s*openRowMenu\(row\);\s*\}\);/.test(chatShell2) && /function openRowMenu\(row\) \{[^}]*openMessageMenu\(\{ row, \.\.\.menuOptsFor\(model\.get\(row\.dataset\.msgid \|\| ''\), row\) \}\);/.test(chatShell2),   /* re-based by bub1: one function for the key and the three dots */
     'keyboard users get IN via Shift+F10 / the Menu key (the menu carries Select); Esc is the way out');
   ok(/if \(chatSelect\) \{ exitChatSelect\(\); return; \}/.test(chatShell2),
     '★ back (edge-swipe) exits SELECTION first — it never leaves the conversation while the contextual bar is up');
@@ -11401,7 +11401,7 @@ console.log('★ N71/N81 — the built CHAT shell actually boots');
       const d = WC.document;
       const b64 = (x) => Buffer.from(String(x), 'utf8').toString('base64');
       const T1 = Math.floor(Date.now() / 1000) - 300;
-      const cbCount = () => d.querySelectorAll('#messages .c-tcard__call-back').length;
+      const cbCount = () => d.querySelectorAll('#messages .c-tcard[data-kind="call"] button.c-round').length;
       const callArgs = (id, active) => [id, 'Outgoing call', 'False', String(T1 + (id === 'cB' ? 60 : 0)), 'True', 'False', '42', 'False', active].map(b64);
       let threw = '';
       let during = -1, after = -1, before = -1;
@@ -13274,8 +13274,8 @@ console.log('N51–N59 + N36b — chat back grammar · reading set · toast · p
          conversation under an open tray. */
       /* ★ 7b (#1219) re-based: a FIFTH, the composer's reply / edit strip (Back closes it first) — re-synced by a
          MutationObserver on the composer's data-ctx */
-      && /return document\.body\.dataset\.overlayOpen !== undefined\s*\|\| box\.dataset\.overlayOpen !== undefined\s*\|\| !!channelDropdown \|\| !!chatSelect\s*\|\| !!chatSendView\s*\|\| \(composerEl && isAttachTrayOpen\(composerEl\)\)\s*\|\| \(composerEl && !!getComposerContext\(composerEl\)\)\s*\|\| !!mediaStrip;/.test(nc(txt))   /* ★ S10 P1 re-base (#1254): the open strip counts (behaviour: pins-s10/c-strip.mjs) */
-      && /new MutationObserver\(syncChatOverlay\)\.observe\(composerEl, \{ subtree: true, attributes: true, attributeFilter: \['data-ctx'\] \}\)/.test(txt),
+      && /return document\.body\.dataset\.overlayOpen !== undefined\s*\|\| box\.dataset\.overlayOpen !== undefined\s*\|\| !!channelDropdown \|\| !!chatSelect\s*\|\| !!chatSendView\s*\|\| \(composerEl && isAttachTrayOpen\(composerEl\)\)\s*\|\| \(composerEl && !!getComposerContext\(composerEl\)\)\s*\|\| isFieldLarge\(composerEl\)\s*\|\| !!mediaStrip;/.test(nc(txt))   /* ★ S10 P1 re-base (#1254): the open strip counts (behaviour: pins-s10/c-strip.mjs) · the large field of an agent chat counts too (behaviour: pins-ag3/b-field.mjs) */
+      && /new MutationObserver\(syncChatOverlay\)\.observe\(composerEl, \{ subtree: true, attributes: true, attributeFilter: \['data-ctx', 'data-agent-field'\] \}\)/.test(txt),
       'N51 (' + label + '): the mirror covers body[data-overlay-open], the BOX host (loop A-2: the reactions inspect sheet mounts on #messages — dead until C8, covered now) and the THREE off-stack surfaces (+ the #705 attach tray)');
   }
   /* ★ #705 re-based: the attach TRAY arm sits after the stack and before the money
@@ -15470,7 +15470,7 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
       '★ #493 (NEGATIVE, comments stripped): initialize() no longer registers anything — it is the PERMISSION half only. If Initialize crept back here it would run at node start again and the cold-push window would silently reopen with every pin still green');
     ok(/registerEarly\(\);/.test(init),
       '#493: initialize() still calls registerEarly() as a belt, for any path that reaches node start without the Application hook having run');
-    ok(/RequestPermissionAsync/.test(init),
+    ok(/isInitializing = true;[\s\S]*askPermission\(\);\s*\}\s*$/.test(init.trim()) && (code(andPushA).match(/askPermission\(\)/g) || []).length === 2 && !/RequestPermissionAsync/.test(code(andPushA)),   // re-based (pushfix): Spixi asks itself, not the SDK
       '★ #493: the OS permission prompt deliberately did NOT move. It puts a dialog on screen and must fire at a chosen moment, never from a background push');
   }
   ok(/SPushService\.setTag\(tag\);/.test(nodeCsA),
@@ -15478,9 +15478,9 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
 
   /* — #494 (#489): the latch that swallowed its own retry, BOTH platforms — */
   for (const [name, src] of [['Android', andPushA], ['iOS', iosPushA]]) {
-    ok(/ContinueWith\(task =>\s*\n\s*\{\s*\n\s*isInitializing = false;/.test(src),
+    ok(name === 'Android' ? /private static async void askPermission\(\)\s*\{\s*try\s*\{/.test(src) : /ContinueWith\(task =>\s*\n\s*\{\s*\n\s*isInitializing = false;/.test(src),   // re-based (pushfix): on Android the question is our own, and the reset stands below its try / catch, on every way out
       `★ #494 (#489, ${name}): isInitializing is reset as the FIRST statement of the continuation. The faulted and cancelled branches both return early and were the exact paths that stuck — reset anywhere below them fixes nothing`);
-    ok(/catch \(Exception e\)\s*\n\s*\{[\s\S]{0,400}?isInitializing = false;/.test(src),
+    ok(name === 'Android' ? /catch \(Exception e\)\s*\{\s*Logging\.error\("the notification permission was not asked: " \+ e\.GetType\(\)\.Name\);\s*\}\s*isInitializing = false;\s*\}/.test(src) : /catch \(Exception e\)\s*\n\s*\{[\s\S]{0,400}?isInitializing = false;/.test(src),
       `★ #494 (${name}): the SYNCHRONOUS path too. RequestPermissionAsync can throw before it ever hands back a task, and that path stuck the latch as well`);
   }
   /* ★ CAUGHT BY MUTATION: the first version of this pin counted `isInitializing = false;`
@@ -15488,8 +15488,8 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
    * one of the two resets deleted. The declaration is excluded now. A pin that counts its
    * own subject's declaration is the vacuous-pass class, twice in two batches. */
   const latchResets = (t) => (code(t).match(/(?<!bool )isInitializing = false;/g) || []).length;
-  ok(latchResets(andPushA) >= 2 && latchResets(iosPushA) >= 2,
-    '#494: BOTH reset sites — the continuation and the synchronous catch — are real code on both platforms, not prose about them and not the declaration counted twice');
+  ok(latchResets(andPushA) === 1 && latchResets(iosPushA) >= 2,
+    '#494: the reset sites — the continuation and the synchronous catch on the iPhone, the one line below the try / catch on Android (pushfix) — are real code, not prose about them and not the declaration counted twice');
 
   /* — #493: the SDK-ready question is not the permission question — */
   {
@@ -15512,20 +15512,20 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
      * there are TWO of them now, which is the point of #503. */
     const handler = code(fnOf(andPushA, 'static void handleNotificationReceived('));
     const nseA = readFileSync(join(root, 'Spixi/Platforms/Android/SNotificationServiceExtension.cs'), 'utf8');
-    ok(/postOurPushRow\(fa!\)/.test(handler),
+    ok(/postOurPushRow\(fa\)/.test(handler),
       '★ #495 REACHABILITY (foreground): the gated fall-through calls our poster, not OneSignal\'s own display');
-    ok(/SPushService\.postOurPushRow\(fa!\)/.test(code(nseA)),
+    ok(/SPushService\.postOurPushRow\(fa\)/.test(code(nseA)),
       '★★ #503 REACHABILITY (background): and so does the SERVICE EXTENSION — the lane a killed-app push actually takes. #493 wired all of this to a foreground listener that could never fire for it');
     ok(!/e\.Notification\.display\(\);/.test(handler.slice(0, handler.indexOf('PushAction action'))),
-      '★ #495 (NEGATIVE, comments stripped): the handler does not post the raw row BEFORE the decision. The surviving display() call is the ShowRaw fall-through, after the gate');
+      '★ #495 (NEGATIVE, comments stripped): the handler does not post the raw row BEFORE the decision. The raw row comes only when ours could not be posted');
   }
-  ok(/internal static bool postOurPushRow\(string fa\)/.test(andPushA),
+  ok(/internal static bool postOurPushRow\(string\? fa\)/.test(andPushA),
     '★ #495: the push is re-posted through our own builder rather than OneSignal\'s. A unique id per push is what makes five messages five rows — NOTIF-4 fixed that for LOCAL notifications and the push path never inherited it');
   {
     const cold = fnOf(andPushA, 'internal static bool postOurPushRow(');
-    ok(/SPIXI\.Meta\.SNotificationPrefs\.notificationIdFor\(new IXICore\.Address\(fa\), false\)/.test(cold),
+    ok(/Address\? sender = SPIXI\.Meta\.SNotificationPrefs\.pushSender\(fa\);\s*int notifId = SPIXI\.Meta\.SNotificationPrefs\.notificationIdFor\(sender, false\);/.test(cold),
       '★ #495: the id is keyed on the SENDER address through the SAME helper the local poster and the canceller use (SNotificationPrefs.notificationIdFor), so a second push REPLACES the first row instead of stacking. One id source, and they cannot drift apart');
-    ok(/showLocalNotification\(notifId, "Spixi", notifText, fa, true, 0, "message", 0\);/.test(cold),
+    ok(/showLocalNotification\(notifId, "Spixi", notifText, sender == null \? "" : fa!, true, 0, "message", 0\);/.test(cold),
       '#495: posted through showLocalNotification, so the row inherits our channel, ic_stat_spixi and the brand accent — 3.12\'s "legacy type notification beside ours" was that mismatch');
     ok(/SPIXI\.Lang\.SpixiLocalization\._SL\("notification-new-message"\) \?\? "New Message"/.test(cold),
       '★ #495: the body is the app\'s OWN per-type string, NOT the push payload. That is AND-15\'s design (never message text), it is strictly more private than the raw row it replaces, and it means this fix reads no new OneSignal API at all');
@@ -15591,13 +15591,10 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
     }
   }
   {
-    /* ★★ N-9 (#46 loop ROUND 2): THE NO-ADDRESSEE LEG AND THE MUTE GATE MOVED.
-       `decidePushUncached` is the NETWORK half now; `decideFromAddress` is the ADDRESS
-       half, and the memo's ShowRaw upgrade re-enters it. Both pins follow the code to its
-       new home rather than being loosened to the whole file. */
+    /* ★★ N-9 (#46 loop ROUND 2): `decidePushUncached` is the NETWORK half; `decideFromAddress` is the ADDRESS half. */
     const decide = code(fnOf(andPushA, 'private static PushAction decideFromAddress(string? fa, string where)'));
-    ok(decide.length > 200 && /if \(string\.IsNullOrEmpty\(fa\)\)[\s\S]{0,400}?return PushAction\.ShowRaw;/.test(decide),
-      '★ #495: no addressee → the raw row still posts. There is no id to key on and no chat to open, and the fail-open rule holds everywhere in this family: a push we cannot attribute is not one we may drop');
+    ok(decide.length > 200 && /return PushAction\.Suppress;\s*\}\s*return PushAction\.PostOurs;/.test(decide) && !/ShowRaw/.test(code(andPushA)),
+      '★ #495, re-based (pushfix): no readable addressee → our own neutral row posts, never the text of the push. The fail-open rule holds everywhere in this family: a push we cannot attribute is not one we may drop');
     ok(/if \(!SPIXI\.Meta\.SNotificationPrefs\.shouldDisplayRawPush\(fa\)\)[\s\S]{0,200}?return PushAction\.Suppress;/.test(decide),
       '★ NOTIF-5: the mute and the global master are consulted BEFORE anything is posted — and now on the background lane too, which is where 2.4, 2.5 and 2.6 failed');
     /* ⚠ ONE COPY OF THE MUTE TEST, IN THE WHOLE FILE. m12 in this very file family is
@@ -16292,7 +16289,7 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
   ok(/using Com\.OneSignal\.Android\.Notifications;/.test(nseNC)
      && /INotificationServiceExtension/.test(nseNC)
      && /public void OnNotificationReceived\(INotificationReceivedEvent/.test(nseNC),
-    '★ #503: the interface, its namespace and its one method are the shipping ones. Read out of OneSignalSDK.DotNet 6.1.9 — core-release.aar, com.onesignal.notifications.INotificationServiceExtension, mapped by the Core binding Metadata.xml — not recalled (#495: no unverifiable API name goes between Damir and a green build)');
+    '★ #503: the interface, its namespace and its one method are the shipping ones. Read out of OneSignalSDK.DotNet 6.2.3 (the same as in 6.1.9) — core-release.aar, com.onesignal.notifications.INotificationServiceExtension, mapped by the Core binding Metadata.xml — not recalled (#495: no unverifiable API name goes between Damir and a green build)');
 
   ok(/Java\.Lang\.Object, INotificationServiceExtension/.test(nseNC),
     '#503: it is a Java.Lang.Object — the SDK instantiates it through JNI');
@@ -16306,10 +16303,10 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
   {
     const oi = nseNC.indexOf('OnNotificationReceived');
     const body = nseNC.slice(oi);
-    ok(/if \(action == SPushService\.PushAction\.ShowRaw\)\s*\{\s*return;/.test(body.replace(/\s+/g, ' ')) || /ShowRaw\)[\s\S]{0,60}?return;/.test(body),
-      '★ #503: ShowRaw returns WITHOUT PreventDefault — an unattributable push still reaches the user as OneSignal\'s own row. Same fail-open direction as shouldDisplayRawPush: a push we cannot read is not one we may drop');
-    ok(body.indexOf('PreventDefault(true)') > body.indexOf('ShowRaw'),
-      '#503: the discard happens only AFTER the ShowRaw escape');
+    ok(!/ShowRaw/.test(nseNC) && (body.match(/return;/g) || []).length === 1,
+      '★ #503, re-based (pushfix): one way out without PreventDefault — our own row did not post. An unattributable push reaches the user as OUR neutral row: a push we cannot read is not one we may drop, and its text is not one we may show');
+    ok(body.indexOf('PreventDefault(true)') > body.indexOf('return;') && body.indexOf('return;') > 0,
+      '#503: the discard happens only AFTER that escape');
   }
 
   /* one decision, two entry points.
@@ -16335,7 +16332,7 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
      && !/Dictionary<string, PushAction>/.test(pushNC),
     '★★ PIN-N2 (#46 loop MAJOR-7): the memo is keyed to PushDecision, not to PushAction. With the action alone the second lane applies a decision made from an address it never saw');
   ok(/decidedPushes\[notificationId!\] = new PushDecision\(action, fa\);/.test(pushNC),
-    '★ PIN-N2 (#46 loop MAJOR-7): and the WRITE stores the address the decision was made from. A memo that stores an empty address can fill nothing in, and the ShowRaw upgrade below cannot tell "no address" from "not recorded"');
+    '★ PIN-N2 (#46 loop MAJOR-7): and the WRITE stores the address the decision was made from. A memo that stores an empty address can fill nothing in');
 
   /* ══ ★★ THE MEMO — #503, MAJOR-7, and the ROUND-2 upgrade (N-5 … N-8) ═══════════════
      ⚠ SLICED TO decidePush AT BOTH ENDS. Everything below reads that one method. */
@@ -16351,25 +16348,17 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
     ok((dp.match(/lock \(decidedPushes\)/g) || []).length === 2,
       '★ #503: exactly TWO critical sections in decidePush — the read and the write. A third is a lock taken around the fetch, which is what round 1 did and what m10 had to undo; none at all is the torn read');
     ok(hitAt > lockEnd && /if \(hit\)\s*\{/.test(dp) && dp.indexOf('return seen.action;') > hitAt,
-      '★ #503 / N-5 (#46 loop ROUND 2): one notification is decided ONCE, keyed on OneSignal\'s id — the `if (hit)` branch returns the stored answer and never re-enters decidePushUncached. Delete that early return and a repeat runs the offline fetch a second time and posts a second row, which is the NOTIF-4 family. ⚠ The read is taken under the lock and the BRANCH is outside it, on purpose: the upgrade path below calls decideFromAddress, and no lock may be held across it');
+      '★ #503 / N-5 (#46 loop ROUND 2): one notification is decided ONCE, keyed on OneSignal\'s id — the `if (hit)` branch returns the stored answer and never re-enters decidePushUncached. Delete that early return and a repeat runs the offline fetch a second time and posts a second row, which is the NOTIF-4 family.');
     /* ★★ N-7 / MAJOR-7 — the hit path hands the caller the address its own read missed. */
     ok(/if \(string\.IsNullOrEmpty\(fa\)\)\s*\{\s*fa = seen\.fa;\s*\}\s*return seen\.action;/.test(dp),
       '★★ PIN-N2 / N-7 (#46 loop MAJOR-7), THE HIT PATH: a memo hit fills an EMPTY `fa` in from the stored value before it returns. It is INSURANCE, not a live guard — a discard ends processNotificationData, so a stored Suppress or PostOurs cannot be read by the other lane with the SDK as it ships. It costs four lines and it fails safe if the SDK ever stops ending the call on a discard; without it that change would make the extension discard the SDK row and post nothing, with nothing logged');
     ok(/TryGetValue\(notificationId!, out PushDecision raced\)\)\s*\{\s*if \(string\.IsNullOrEmpty\(fa\)\)\s*\{\s*fa = raced\.fa;\s*\}\s*return raced\.action;/.test(dp),
       '★★ PIN-N2 (#46 loop MAJOR-7), THE RACED PATH: the same fill-in on the "first answer wins" branch. Two lanes can reach decidePushUncached together, and the loser takes this branch — it needs the winner\'s address for exactly the same reason');
-    /* ★★ N-8 — THE ONE ASYMMETRY THE SDK CAN REALLY PRODUCE.
-       `ShowRaw` is the only action that leaves both lanes alive, and it is chosen for
-       exactly one reason: decideFromAddress returns it when `fa` is empty. A stored
-       (ShowRaw, null) therefore means "the first lane could not read the address". If THIS
-       lane read one, the memo must not freeze the poorer answer. */
-    const upAt = dp.indexOf('seen.action == PushAction.ShowRaw');
-    ok(upAt > hitAt && upAt > 0
-       && /seen\.action == PushAction\.ShowRaw\s*&&\s*string\.IsNullOrEmpty\(seen\.fa\)\s*&&\s*!string\.IsNullOrEmpty\(fa\)/.test(dp)
-       && /PushAction upgraded = decideFromAddress\(fa, where\);/.test(dp)
-       && dp.indexOf('PushAction upgraded = decideFromAddress(fa, where);') > upAt,
-      '★★ N-8 (#46 loop MAJOR-7, ROUND 2) — THE ShowRaw UPGRADE. The extension reads `fa` with JSONObject.OptString and the foreground lane with Convert.ToString on a managed dictionary. When the extension\'s read comes back empty it decides ShowRaw, stores (ShowRaw, null) and does NOT prevent — so the foreground lane runs, reads the address correctly, hits the memo, and would show the raw unformatted OneSignal row for a chat we could have keyed, formatted and muted. This block re-decides that ONE case');
+    /* N-8, re-based (pushfix): both actions prevent, so no second lane reads the memo while our row stands; the upgrade of a raw row is gone with the raw row. */
+    ok(!/decideFromAddress/.test(dp) && (dp.match(/decidePushUncached\(fa, where\)/g) || []).length === 1,
+      '★★ N-8 (#46 loop MAJOR-7), re-based (pushfix): decidePush decides ONE time, below the memo; a hit re-decides nothing');
     ok(!/fetchPushMessages/.test(dp),
-      '★★ N-8 (#46 loop ROUND 2): and the upgrade re-enters decideFromAddress, which is the ADDRESS half and touches no network. decidePush contains NO fetch of its own. Point it at decidePushUncached instead and one push runs the offline fetch TWICE — the exact thing this memo exists to prevent, re-introduced by the code that repairs the memo');
+      '★★ N-8 (#46 loop ROUND 2): decidePush contains NO fetch of its own: one push never runs the offline fetch TWICE — the exact thing this memo exists to prevent');
     /* ★★ N-11 (#46 loop item 6) — the notification id comes off the wire too. */
     ok(/Logging\.info\("\[NOTIFDIAG\] push " \+ (?:SPIXI\.Utils\.)?logSafe\(notificationId\) \+ " already decided/.test(dp),
       '★★ N-11 (#46 loop item 6): the "already decided" line runs the notification id through logSafe (qualified since O-25 moved the sanitiser to shared code — the spelling is free, the sanitising is not). The id is wire data like `fa`, Logging writes the message verbatim and adds the line prefix itself, so an id carrying a newline forges whole LINES in ixian.log — the artifact this project uses as evidence');
@@ -16395,7 +16384,7 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
 
   /* the manifest keeps the #334 accent meta-data beside it */
   ok(/com\.onesignal\.NotificationAccentColor\.DEFAULT/.test(manifest),
-    '#503: the #334 accent meta-data stays — it styles the SDK-rendered row on the ShowRaw path, which is the one row we deliberately still let through');
+    '#503: the #334 accent meta-data stays — it styles the SDK-rendered row, which comes only when our own could not be posted');
 
   /* ══ ★★ PIN-N1 — #46 loop MAJOR-4 + MAJOR-5: POST BEFORE DISCARD, AND ONE ID SCHEME ══
      PreventDefault(true) cannot be undone — that is #510's own bytecode reading. The old
@@ -16413,7 +16402,7 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
     ok(oi1 > 0 && b1.indexOf('postOurPushRow') > 0
        && b1.indexOf('postOurPushRow') < b1.indexOf('PreventDefault(true)'),
       '★★ PIN-N1 (#46 loop MAJOR-4): our row is posted BEFORE the SDK\'s row is discarded. PreventDefault(true) cannot be undone, so the order is the whole guarantee — a formatting failure now keeps the SDK row instead of leaving the user with nothing');
-    ok(/if \(action == SPushService\.PushAction\.PostOurs && !SPushService\.postOurPushRow\(fa!\)\)\s*\{\s*return;/.test(b1),
+    ok(/if \(action == SPushService\.PushAction\.PostOurs && \(silent \|\| !SPushService\.postOurPushRow\(fa\)\)\)\s*\{\s*return;/.test(b1),
       '★★ PIN-N1 (#46 loop MAJOR-4): a FAILED post returns at once and never reaches PreventDefault. No fallback poster is needed, and none may come back: the old one re-entered the method that had just thrown');
     ok(!/GetHashCode/.test(nseNC),
       '★★ PIN-N1 (#46 loop MAJOR-5, comments stripped): the SECOND id scheme is gone from this file. String.GetHashCode is randomised for each process, so one sender gave one row per process life, the rows stacked, and cancelNotification could reach none of them. Every poster in the app keys on SNotificationPrefs.notificationIdFor, which is a CRC32 of the address');
@@ -16421,16 +16410,13 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
       '★★ PIN-N1 (#46 loop MAJOR-4, comments stripped): the extension no longer calls showLocalNotification directly. That call WAS the fallback, and it shared the throw with the poster it was meant to rescue');
   }
 
-  /* ══ ★★ PIN-N3 — #46 loop MAJOR-7: A BELT IN EACH LANE ═══════════════════════════════ */
+  /* ══ ★★ PIN-N3 — #46 loop MAJOR-7, re-based (pushfix): AN EMPTY ADDRESS IN EACH LANE ══ */
   {
-    const oi3 = nseNC.indexOf('OnNotificationReceived');
-    const b3 = nseNC.slice(oi3);
-    const emptyFaGuard = b3.indexOf('PushAction.PostOurs && string.IsNullOrEmpty(fa)');
-    ok(emptyFaGuard > 0 && emptyFaGuard < b3.indexOf('PreventDefault(true)')
-       && /if \(action == SPushService\.PushAction\.PostOurs && string\.IsNullOrEmpty\(fa\)\)\s*\{[\s\S]{0,300}?return;\s*\}/.test(b3),
-      '★★ PIN-N3 (#46 loop MAJOR-7, background lane): PostOurs with an EMPTY address returns BEFORE any PreventDefault, so the SDK keeps its row. Without this belt a memo hit hands PostOurs to a lane whose own read of `fa` came back empty; the lane then discards the SDK row and posts nothing, and nothing is logged — the push disappears');
-    ok(/if \(action == PushAction\.PostOurs && !string\.IsNullOrEmpty\(fa\) && postOurPushRow\(fa!\)\)/.test(pushNC),
-      '★★ PIN-N3 (#46 loop MAJOR-7, foreground lane): the same belt on the other side — a non-empty address is required BEFORE our poster runs. Without it new Address(null) throws inside the poster, the poster returns false, and the lane falls through to display(): a raw row beside the row the other lane already posted, which is symptom 3.12 returning');
+    const b3 = nseNC.slice(nseNC.indexOf('OnNotificationReceived')), post = pushNC.slice(pushNC.indexOf('internal static bool postOurPushRow('), pushNC.indexOf('static void handleNotificationReceived'));
+    ok(b3.indexOf('postOurPushRow(fa)') > 0 && b3.indexOf('postOurPushRow(fa)') < b3.indexOf('PreventDefault(true)') && /Address\? sender = SPIXI\.Meta\.SNotificationPrefs\.pushSender\(fa\);/.test(post),
+      '★★ PIN-N3 (background lane): PostOurs with an EMPTY address posts the neutral row before any PreventDefault, so the push does not disappear');
+    ok(/if \(postOurPushRow\(fa\)\)/.test(pushNC) && /public static Address\? pushSender\(string\? fa\)\s*\{\s*try \{ return string\.IsNullOrEmpty\(fa\) \? null : new Address\(fa\); \}\s*catch \(Exception\) \{ return null; \}\s*\}/.test(nc(readFileSync(join(root, 'Spixi/Meta/SNotificationPrefs.cs'), 'utf8'))),
+      '★★ PIN-N3 (foreground lane): the same poster, and an address that is missing or wrong is null there, never a throw: a throw would show the raw row beside ours, which is symptom 3.12');
   }
 
   /* ══ ★ PIN-N6 — #46 loop m11: the tap guard reads the VALUE, not the literal ═════════ */
@@ -16467,7 +16453,7 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
        && /bounded/i.test(doc)
        && /AndroidNotificationsManager/.test(doc)
        && /no boolean overload/i.test(doc),
-      '★★ PIN-N7 / N-12 (#46 loop MAJOR-6, ROUND 2): the docblock above the foreground e.PreventDefault() records what was READ AT SOURCE — that AndroidNotificationsManager.PreventDefault() IS the native no-argument form, that NotificationWillDisplayEventArgs declares no boolean overload at 6.1.9 so e.PreventDefault(true) would not compile, and that the resulting park is BOUNDED at EXTERNAL_CALLBACKS_TIMEOUT (30_000L) rather than unbounded. Delete this and the next reader either "fixes" the line from reasoning — the one mistake #510 avoided — or re-opens a finding that is already answered');
+      '★★ PIN-N7 / N-12 (#46 loop MAJOR-6, ROUND 2): the docblock above the foreground e.PreventDefault() records what was READ AT SOURCE — that AndroidNotificationsManager.PreventDefault() IS the native no-argument form, that NotificationWillDisplayEventArgs declares no boolean overload at 6.2.3 so e.PreventDefault(true) would not compile, and that the resulting park is BOUNDED at EXTERNAL_CALLBACKS_TIMEOUT (30_000L) rather than unbounded. Delete this and the next reader either "fixes" the line from reasoning — the one mistake #510 avoided — or re-opens a finding that is already answered');
     ok(!/DO NOT "FIX" THIS LINE FROM REASONING/.test(doc) || /read at source/i.test(doc),
       '★ PIN-N7 / N-12: and the docblock no longer rests on "the artifact is unreachable". That reason is dead — the source was read. A warning that states a false premise is how the next reader concludes the whole note is stale and ignores the part that is still true');
   }
@@ -16483,12 +16469,12 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
       '★★ N-12 (#46 loop ROUND 2, BEHAVIOUR): e.PreventDefault() runs AFTER the decision, never before it. It used to run unconditionally at the top of the read block, BEFORE NotificationId and AdditionalData were touched — so a throw while reading the payload left the push prevented and never displayed, and the push simply vanished');
     ok(/if \(action == PushAction\.Suppress\)\s*\{\s*e\.PreventDefault\(\);\s*return;\s*\}/.test(fgb),
       '★★ N-12 (#46 loop ROUND 2, BEHAVIOUR): a SUPPRESSED push prevents and returns. That is the mute gate and the global master doing their job; without the prevent the SDK posts the row NOTIF-5 exists to stop');
-    ok(/if \(action == PushAction\.PostOurs && !string\.IsNullOrEmpty\(fa\) && postOurPushRow\(fa!\)\)\s*\{\s*e\.PreventDefault\(\);\s*return;\s*\}/.test(fgb),
-      '★★ N-12 (#46 loop ROUND 2, BEHAVIOUR): and a push we POSTED OURSELVES prevents — but only after postOurPushRow returned TRUE. Prevent before the post and a failed post leaves the user with nothing; prevent on ShowRaw and an unattributable push is discarded, which is the fail-CLOSED direction this whole family refuses');
+    ok(/if \(postOurPushRow\(fa\)\)\s*\{\s*e\.PreventDefault\(\);\s*return;\s*\}/.test(fgb),
+      '★★ N-12 (#46 loop ROUND 2, BEHAVIOUR): and a push we POSTED OURSELVES prevents — but only after postOurPushRow returned TRUE. Prevent before the post and a failed post leaves the user with nothing');
     ok((fgb.match(/e\.PreventDefault\(\);/g) || []).length === 2,
-      '★★ N-12 (#46 loop ROUND 2): exactly TWO prevents in this handler — Suppress, and PostOurs-after-a-successful-post. ShowRaw returns without preventing, which is what makes doing nothing equal to "the SDK posts its own row": the SDK set wantsToDisplay = true before it called us');
+      '★★ N-12 (#46 loop ROUND 2): exactly TWO prevents in this handler — Suppress, and PostOurs-after-a-successful-post. A row that did not post returns without preventing, which is what makes doing nothing equal to "the SDK posts its own row": the SDK set wantsToDisplay = true before it called us');
     ok(!/e\.Notification\.display\(\)/.test(fgb),
-      '★★ N-12 (#46 loop ROUND 2): display() is GONE from this handler and must not come back. It does not "show the row we skipped" — it wakes the display waiter with TRUE and posts the SDK\'s RAW row. On the ShowRaw path nothing is waiting, so the call is at best a no-op; after a prevent it is a second row beside the one we already posted, which is symptom 3.12');
+      '★★ N-12 (#46 loop ROUND 2): display() is GONE from this handler and must not come back. It does not "show the row we skipped" — it wakes the display waiter with TRUE and posts the SDK\'s RAW row. When nothing was prevented nothing is waiting, so the call is at best a no-op; after a prevent it is a second row beside the one we already posted, which is symptom 3.12');
     ok(!/fetchPushMessages/.test(fgb) && !/shouldDisplayRawPush/.test(fgb),
       '★ #503: the foreground handler carries no COPY of the gate — the decision and the fetch both live behind decidePush. Two copies of a mute test is how one of them gets fixed and the other does not (m12)');
   }
@@ -19092,9 +19078,9 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
   ok(/manager\.Notify\(CALL_TAG, messageId, notification\);/.test(andD) && /manager\.Cancel\(CALL_TAG, messageId\);/.test(andD) && /public const string CALL_TAG = "spixi\.call";/.test(andD),
     '★ D1 Android: call rows post under the CALL_TAG; cancelNotification reaches both the tagged and the untagged id (the id scheme — CRC32 of the address, NOTIF-4 — is unchanged, so the missed row still REPLACES the incoming one)');
   ok(/string identifier = \(kind == "call" \? CALL_PREFIX : ""\) \+ messageId\.ToString\(\);/.test(iosD) && /if \(id\.Length > 0 && !id\.StartsWith\(CALL_PREFIX, StringComparison\.Ordinal\)\)/.test(iosD) && /RemoveDeliveredNotifications\(ids\.ToArray\(\)\)/.test(iosD)
-    && !/UNUserNotificationCenter\.Current\.RemoveAllDeliveredNotifications\(\);/.test(iosD.replace(/\/\/[^\n]*/g, ''))
+    && (iosD.replace(/\/\/[^\n]*/g, '').match(/UNUserNotificationCenter\.Current\.RemoveAllDeliveredNotifications\(\);/g) || []).length === 1 && /RemoveAllDeliveredNotifications\(\);/.test(iosD.slice(iosD.indexOf('public static void forgetAccount()'), iosD.indexOf('private static void setBadge(')))   // re-based (pushfix): only Delete account clears every row
     && !/OneSignalNative\.Notifications\.ClearAll\(\);/.test(iosD.slice(iosD.indexOf('public static void clearNotifications'))),
-    '★ D1 iOS (loop r1 MAJOR-4): the sweep removes delivered rows EXCEPT the call rows; BOTH blanket clears are gone — RemoveAllDeliveredNotifications AND the SDK\'s ClearAll, which is app-wide and ran one line before the sparing sweep');
+    '★ D1 iOS (loop r1 MAJOR-4): the sweep removes delivered rows EXCEPT the call rows; BOTH blanket clears are gone from it — RemoveAllDeliveredNotifications AND the SDK\'s ClearAll, which is app-wide and ran one line before the sparing sweep');
   const seenD = readFileSync(join(root, 'Spixi/Pages/Chat/SingleChatPage.Seen.cs'), 'utf8');   // re-based (revfix12, P172): the load calls clearSeenNotes, or holds it until the page is seen
   ok(/if \(!seenGate\.hold\("notes", clearSeenNotes\)\) clearSeenNotes\(\);/.test(scpD.slice(scpD.indexOf('loadApps();'), scpD.indexOf('base.onResume();')))
     && /SPushService\.cancelNotification\(SPIXI\.Meta\.SNotificationPrefs\.notificationIdFor\(friend\.walletAddress, true\)\);/.test(seenD.slice(seenD.indexOf('private void clearSeenNotes()')))
@@ -20831,14 +20817,14 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
       const dBody = dAt > 0 ? spayD.slice(dAt, spayD.indexOf('/// <summary>', dAt + 10)) : '';
       ok(dAt > 0 && dBody.length > 600,
         '★ DECISION 3 harness self-check: the decline body is a real slice');
-      ok(/requestMsg == null[\s\S]{0,200}?requestMsg\.message\.StartsWith\(":"\)/.test(dBody)
+      ok(/requestMsg == null \|\| !isOpenRequest\(requestMsg\)/.test(dBody) && /m\.type == FriendMessageType\.requestFunds && !m\.localSender && !m\.message\.StartsWith\(":"\)/.test(spayD)   /* revfix13 (P179) re-base: one test of an open request for Pay and Decline */
          && /"payRequestResult", msgIdHex, "gone", ""/.test(dBody),
         '★★ DECISION 3: the guards the deleted page LACKED — a null message, a request that is ours, and one already answered. It answers "gone" rather than silence, so the card\'s one-shot latch releases instead of leaving a dead button');
-      ok(/SpixiMessageCode\.requestFundsResponse, Encoding\.UTF8\.GetBytes\(msg_id\)\)/.test(dBody)
+      ok(/answerRequest\(page, friend, requestMsg\.id, null\);/.test(dBody) && /SpixiMessageCode\.requestFundsResponse, Encoding\.UTF8\.GetBytes\(payment == null \? msg_id : msg_id \+ ":" \+ txid\)\)/.test(spayD)   /* revfix13 (P179) re-base: answerRequest is the one home of the mark, the card and the message; null = declined */
          && !/sendTransactionFrom/.test(dBody) && !/addTransaction/.test(dBody),
         '★★ DECISION 3: a decline SENDS A MESSAGE and spends NOTHING — a requestFundsResponse carrying the request id and NO txid is what says "no". Nothing on this path can reach the money');
-      ok(/requestMsg\.message = "::" \+ requestMsg\.message;/.test(dBody)
-         && /chat-payment-status-declined/.test(dBody),
+      ok(/m => m\.message = ":" \+ \(payment == null \? ":" \+ m\.message : txid\)/.test(spayD)   /* revfix13 (P179) re-base: in answerRequest */
+         && /payment == null \? "chat-payment-status-declined" : "chat-payment-status-pending"/.test(spayD),
         '★ DECISION 3: the local copy takes the settled `::` marker and the card flips through the ordinary status push — "the outcome shows on both sides"');
       const rAt = scpD.indexOf('private void onDeclineRequest(string msg_id)');
       const rBody = rAt > 0 ? scpD.slice(rAt, rAt + 900) : '';
@@ -25182,8 +25168,8 @@ console.log('P2 (#708): the push-provider opt-out — row, latch, verb, apply');
   ok(/OneSignal\.ConsentGiven = SPIXI\.Meta\.SNotificationPrefs\.pushProviderEnabled;/.test(and) && !/OneSignal\.ConsentGiven = true;\s*\n\s*\/\* ★ #494/.test(and)
      && /public static bool pushProviderSupported\(\) \{ return true; \}/.test(and)
      && /OneSignal\.ConsentGiven = false;\s*sendUnsubscribeIfOwed\(false\);\s*OneSignal\.User\.PushSubscription\.OptOut\(\);/.test(and)
-     && /OneSignal\.ConsentGiven = true;\s*if \(!isInitialized\)\s*\{\s*initialize\(\);\s*\}\s*OneSignal\.User\.PushSubscription\.OptIn\(\);/.test(and),
-    '★★ #708 [Android]: consent FOLLOWS the preference at initialize() (registerEarly armed ConsentRequired, so withheld consent = the SDK\'s gate refuses every non-GET request), and the runtime apply withdraws consent FIRST, then sends its own unsubscribe request, then OptOut (Off) / gives consent, runs initialize() when not initialised and then calls OptIn always (On)');
+     && /OneSignal\.ConsentGiven = true;\s*if \(!isInitialized\)\s*\{\s*initialize\(\);\s*\}\s*SPIXI\.Meta\.SNotificationPrefs\.pushSignedOff = true;\s*signOn\(\);/.test(and),   // re-based (pushfix): the opt-in waits for the permission, else the SDK opens its own screen
+    '★★ #708 [Android]: consent FOLLOWS the preference at initialize() (registerEarly armed ConsentRequired, so withheld consent = the SDK\'s gate refuses every non-GET request), and the runtime apply withdraws consent FIRST, then sends its own unsubscribe request, then OptOut (Off) / gives consent, runs initialize() when not initialised and then signs on (On)');
   const ios = cs('Spixi/Platforms/iOS/SPushService.cs');
   ok(/if \(!SPIXI\.Meta\.SNotificationPrefs\.pushProviderEnabled\)\s*\{\s*Logging\.info\([^;]*\);\s*return;\s*\}\s*isInitializing = true;/.test(ios)
      && /public static bool pushProviderSupported\(\) \{ return true; \}/.test(ios)
@@ -36599,20 +36585,20 @@ console.log('#912: backup exclusions, the html copy skip, and the start clock');
   /* ④ the mute rewrite empties ALL of title / subtitle / body / sound (and leaves the badge alone),
      and the Suppress branch delivers WITHOUT OneSignal and disarms TimeWillExpire */
   const emptyBody = (/public static void empty\(UNMutableNotificationContent content\)\s*\{([\s\S]*?)\n        \}/.exec(gate) || [])[1] || '';
-  const suppress = (/if \(verdict\.action == SpixiPushGate\.Action\.Suppress\)\s*\{([\s\S]*?)\n            \}/.exec(svc) || [])[1] || '';
+  const suppress = (/if \(verdict\.action != SpixiPushGate\.Action\.Show\)\s*\{([\s\S]*?)\n            \}/.exec(svc) || [])[1] || '';
   const osCalls = [...svc.matchAll(/NotificationServiceExtension\.DidReceiveNotificationExtensionRequest\(/g)].map((m) => m.index);
-  const suppressAt = svc.indexOf('if (verdict.action == SpixiPushGate.Action.Suppress)');
+  const suppressAt = svc.indexOf('if (verdict.action != SpixiPushGate.Action.Show)');   // re-based (pushfix): the neutral text of a push with no readable sender goes the same way
   ok(/content\.Title = string\.Empty;/.test(emptyBody) && /content\.Body = string\.Empty;/.test(emptyBody) && /content\.Subtitle = string\.Empty;/.test(emptyBody)
      && /content\.Sound = null;/.test(emptyBody) && /content\.Badge = null;/.test(emptyBody)
      && /content\.InterruptionLevel = UNNotificationInterruptionLevel\.Passive2;/.test(emptyBody) && /content\.RelevanceScore = 0;/.test(emptyBody) && !/\.Passive;/.test(emptyBody)
-     && /SpixiPushGate\.empty\(BestAttemptContent\);/.test(suppress) && /ContentHandler = null;/.test(suppress) && /contentHandler\(BestAttemptContent\);/.test(suppress) && /return;/.test(suppress)
+     && /if \(verdict\.action == SpixiPushGate\.Action\.Suppress\) SpixiPushGate\.empty\(BestAttemptContent\);\s*else SpixiPushGate\.neutral\(BestAttemptContent\);/.test(suppress) && /ContentHandler = null;/.test(suppress) && /contentHandler\(BestAttemptContent\);/.test(suppress) && /return;/.test(suppress)
      && osCalls.length === 1 && suppressAt > 0 && osCalls[0] > suppressAt
      /* ★ #975 (office fix, iO.5): re-based — OneSignal now receives the THREAD-KEEPING WRAPPER, never the
         raw contentHandler (the wrapper re-applies the gate's thread on the final content; its own pin is in
         the office-fix block). The order is unchanged: apply, then OneSignal. */
      && /SpixiPushGate\.apply\(BestAttemptContent, verdict\);\s*Action<UNNotificationContent> wrapped = threadKeeper\(verdict\.thread, contentHandler\);\s*ContentHandler = wrapped;\s*NotificationServiceExtension\.DidReceiveNotificationExtensionRequest\(request, BestAttemptContent, wrapped\);/.test(svc)
-     && /if \(ContentHandler == null \|\| ReceivedRequest == null\) return;/.test((/public override void TimeWillExpire\(\)\s*\{([\s\S]*?)\n        \}/.exec(svc) || [])[1] || ''),   // r2 MINOR-2: a null request cannot be forwarded (CS8604 under TreatWarningsAsErrors)
-    '★★ #919 ④: the mute rewrite clears title, subtitle, body AND sound, drops the level to Passive2 (not the [Obsolete] Passive) with zero relevance, badge = null; OneSignal\'s handler is called EXACTLY ONCE in the file (' + osCalls.length + '), AFTER the Suppress branch\'s return — the Suppress branch delivers the emptied content itself and disarms TimeWillExpire, which then returns early (and also on a null ReceivedRequest)');
+     && /if \(ContentHandler == null \|\| ReceivedRequest == null \|\| BestAttemptContent == null\) return;\s*NotificationServiceExtension\.ServiceExtensionTimeWillExpireRequest\(ReceivedRequest, BestAttemptContent\);/.test((/public override void TimeWillExpire\(\)\s*\{([\s\S]*?)\n        \}/.exec(svc) || [])[1] || ''),   // r2 MINOR-2 · re-based (train 10, #3285): no null goes to OneSignal, neither the request nor the content (CS8604 under TreatWarningsAsErrors); source text: another order of the three tests, or a comment between them and the call, is red too
+    '★★ #919 ④: the mute rewrite clears title, subtitle, body AND sound, drops the level to Passive2 (not the [Obsolete] Passive) with zero relevance, badge = null; OneSignal\'s handler is called EXACTLY ONCE in the file (' + osCalls.length + '), AFTER the Suppress branch\'s return — the Suppress branch delivers the emptied content itself and disarms TimeWillExpire, which then returns early (and also on a null ReceivedRequest or a null BestAttemptContent, before OneSignal is asked)');
   /* ⑤ the two halves speak the same store: FILE_NAME and SCHEMA equal, the Store shapes
      field-for-field identical, both serialisers source-generated (reflection JSON is IL2026
      under iOS trimming and the extension treats warnings as errors), the csproj reference
@@ -36621,7 +36607,7 @@ console.log('#912: backup exclusions, the html copy skip, and the start clock');
   const schemaGate = (/public const int SCHEMA = (\d+);/.exec(gate) || [])[1], schemaShare = (/public const int SCHEMA = (\d+);/.exec(share) || [])[1];
   const fields = (src) => { const m = /class Store\s*\{([\s\S]*?)\n        \}/.exec(src); return m ? [...m[1].matchAll(/public ([\w<>, ]+?) (\w+) \{ get; set; \}/g)].map((x) => x[1].replace(/\s+/g, '') + ' ' + x[2]) : null; };
   const fGate = fields(gate), fShare = fields(share);
-  const sameFields = fGate && fShare && fGate.length === 7 && fGate.join('|') === fShare.join('|');   // ★ #974: + written + tagSalt (additive; SCHEMA stays 1 — the reader ignores unknown fields)
+  const sameFields = fGate && fShare && fGate.length === 8 && fGate.join('|') === fShare.join('|');   // ★ #974: + written + tagSalt, pushfix: + deleted (additive; SCHEMA stays 1 — the reader ignores unknown fields)
   const refLive = /<ItemGroup Condition="\$\(TargetFramework\.Contains\('-ios'\)\)">\s*<ProjectReference Include="\.\.\/Spixi-PushService\/Spixi-PushService\.csproj">\s*<IsAppExtension>true<\/IsAppExtension>/.test(appCsproj) && !/<!--\s*<ItemGroup[^>]*>\s*<ProjectReference Include="\.\.\/Spixi-PushService/.test(appCsproj);
   const sdkApp = (/<PackageReference Include="OneSignalSDK\.DotNet" Version="([^"]+)"/.exec(appCsproj) || [])[1], sdkExt = (/<PackageReference Include="OneSignalSDK\.DotNet" Version="([^"]+)"/.exec(extCsproj) || [])[1];
   const noRename = !/JsonPropertyName|JsonSourceGenerationOptions|PropertyNamingPolicy/.test(gate) && !/JsonPropertyName|JsonSourceGenerationOptions|PropertyNamingPolicy/.test(share);
@@ -36648,7 +36634,7 @@ console.log('#912: backup exclusions, the html copy skip, and the start clock');
         wipe deletes the store AFTER FriendList.clear() so a rebuild in that window finds it empty */
      && /if \(!Node\.isRunning\)\s*\{\s*return false;/.test(lockBody)
      && wipe.indexOf('Spixi.SPushPrefsShare.clear();') > wipe.indexOf('FriendList.clear();') && wipe.indexOf('FriendList.clear();') > 0
-     && /Store store = build\(\);/.test(lockBody) && /JsonSerializer\.Serialize\(/.test(lockBody) && /File\.Move\(tmp, path, true\);/.test(lockBody) && /excludeFromBackup\(path\);/.test(lockBody)
+     && /Store store = build\(\);/.test(lockBody) && /\n\s*write\(path, store\);/.test(lockBody) && /private static void write\(string path, Store store\)\s*\{\s*string json = JsonSerializer\.Serialize\(store, SPushPrefsStoreContext\.Default\.Store\);\s*string tmp = path \+ "\.tmp";\s*File\.WriteAllText\(tmp, json\);\s*File\.Move\(tmp, path, true\);\s*excludeFromBackup\(path\);\s*\}/.test(share)
      && /bool isOneToOne = friend\.type != FriendType\.Group\s*&& !friend\.bot\s*&& \(friend\.metaData == null \|\| friend\.metaData\.botInfo == null\);\s*if \(isOneToOne && SNotificationPrefs\.isContactMuted\(address\)\)/.test(share)
      && /if \(store\.senderName\)\s*\{\s*string name = SNotificationPrefs\.displayNameFor\(friend\);/.test(share)
      && /NSUrl\.IsExcludedFromBackupKey/.test(share)
@@ -37594,7 +37580,7 @@ console.log('Office fix round (#974–#981)');
      && /UNMutableNotificationContent copy = \(UNMutableNotificationContent\)content\.MutableCopy\(\);\s*copy\.ThreadIdentifier = want!;\s*outContent = copy;/.test(keeper)
      && /final\(outContent\);\s*\};\s*\}$/.test(keeper.trim())
      && /if \(string\.IsNullOrEmpty\(want\)\) return "none";\s*if \(had == want\) return "kept";\s*return string\.IsNullOrEmpty\(had\) \? "lost" : "changed";/.test(stateBody)
-     && /if \(ContentHandler == null \|\| ReceivedRequest == null\) return;/.test(bodyO(svc, 'public override void TimeWillExpire()'))
+     && /if \(ContentHandler == null \|\| ReceivedRequest == null \|\| BestAttemptContent == null\) return;\s*NotificationServiceExtension\.ServiceExtensionTimeWillExpireRequest\(ReceivedRequest, BestAttemptContent\);\s*ContentHandler\?\.Invoke\(BestAttemptContent\);/.test(bodyO(svc, 'public override void TimeWillExpire()'))
      && /DidReceiveNotificationExtensionRequest\(request, BestAttemptContent, wrapped\);/.test(svc) && !/DidReceiveNotificationExtensionRequest\([^;]*contentHandler\)/.test(svc),
     '★★ #975 (iO.5): OneSignal is handed a WRAPPER — it delivers ONCE (Interlocked; the TimeWillExpire belt calls the same wrapper), compares the final content\'s thread with the gate\'s (kept/lost/changed/none), re-applies it on a mutable copy when lost or changed, and always delivers');
 
@@ -37796,7 +37782,7 @@ console.log('Office fix round (#974–#981)');
   const np = csO('Spixi/Meta/SNotificationPrefs.cs');
   const raw = bodyO(np, 'public static bool shouldDisplayRawPush(string? fa)');
   const share = csO('Spixi/Platforms/iOS/SPushPrefsShare.cs');
-  ok(/if \(friend == null\)\s*\{\s*return !SRequestIgnore\.contains\(fa\);\s*\}/.test(raw)
+  ok(/if \(friend == null\)\s*\{\s*return !SRequestIgnore\.contains\(fa!\);\s*\}/.test(raw)
      && /foreach \(string ignored in SRequestIgnore\.list\(\)\)\s*\{\s*if \(!store\.muted\.Contains\(ignored\)\) store\.muted\.Add\(ignored\);\s*\}\s*lastMutedNotOneToOne = notOneToOne;\s*return store;/.test(bodyO(share, 'private static Store build()')),
     '★ #978: the declined requester\'s raw push is not shown (Android: shouldDisplayRawPush, an unknown sender on the list → false; every other unknown sender still shows) and on iOS the address rides the extension\'s muted set');
 }
@@ -38126,12 +38112,13 @@ console.log('★★ #1001–#1010 — the premium polish round');
   {
     const mb = stripCssComments(rdP('src/styles/components/message-bubble.css'));
     const rows = [];
+    const onWash = (ink, g) => cr(ink, '#' + [1, 3, 5].map((k) => Math.round(parseInt(ink.slice(k, k + 2), 16) * 0.12 + parseInt(g.slice(k, k + 2), 16) * 0.88).toString(16).padStart(2, '0')).join(''));
     for (let i = 0; i < 12; i++) {
       const lm = new RegExp('^\\.c-bubble__sender\\[data-idhue="' + i + '"\\], \\.c-bubble__reply\\[data-idhue="' + i + '"\\] \\{ --sender-label-l: (\\d+)%; --reply-label-l: (\\d+)%; \\}', 'm').exec(mb);
       const dm = new RegExp('^\\[data-theme="dark"\\] \\.c-bubble__sender\\[data-idhue="' + i + '"\\], \\[data-theme="dark"\\] \\.c-bubble__reply\\[data-idhue="' + i + '"\\] \\{ --sender-label-l: (\\d+)%; --reply-label-l: (\\d+)%; \\}', 'm').exec(mb);
       if (!lm || !dm) { rows.push({ i, missing: true }); continue; }
       const h = S.IDENTITY_HUES[i];
-      rows.push({ i, name: cr(hsl2hex(h, 62, +lm[1]), '#ffffff'), quote: cr(hsl2hex(h, 62, +lm[2]), '#edf0f2'), dname: cr(hsl2hex(h, 70, +dm[1]), '#1e2023'), dquote: cr(hsl2hex(h, 70, +dm[2]), '#2c2e31') });
+      rows.push({ i, name: cr(hsl2hex(h, 62, +lm[1]), '#ffffff'), quote: onWash(hsl2hex(h, 62, +lm[2]), '#ffffff'), dname: cr(hsl2hex(h, 70, +dm[1]), '#1e2023'), dquote: onWash(hsl2hex(h, 70, +dm[2]), '#1e2023') });   // ★ re-based by bub1: the quote stands on a 12 % wash of its own colour (was a neutral step)
     }
     const low = rows.filter((r) => r.missing || [r.name, r.quote, r.dname, r.dquote].some((c) => !(c >= 4.5)));
     ok(rows.length === 12 && low.length === 0
@@ -38180,7 +38167,7 @@ console.log('★★ #1001–#1010 — the premium polish round');
     const decl = S.createCallBubble({ direction: 'received', missed: true, declined: true, title: 'Call declined', timestamp: 1790600000000, onCallBack: cb, strings: {} });
     const live = S.createCallBubble({ direction: 'received', title: 'Incoming call', timestamp: 1790600000000, onCallBack: null, strings: {} });
     const card = (r) => r.querySelector('.c-tcard[data-kind="call"]');
-    const btn = (r) => r.querySelector('.c-tcard__call-back');
+    const btn = (r) => r.querySelector('.c-tcard[data-kind="call"] button.c-round');
     ok([out, inc, miss, noans].every((r) => !!btn(r) && btn(r).tagName === 'BUTTON' && btn(r).getAttribute('aria-label') === 'Call back')
        && !btn(decl) && !btn(live),
       '★★ #1006: the round call-back button renders for answered / missed / no-answer and is ABSENT for "You declined" (even with a handler) and while the call is LIVE (the shell passes no handler — C4)');
@@ -38198,9 +38185,9 @@ console.log('★★ #1001–#1010 — the premium polish round');
       '★ #1006: the card itself is NOT a tap target — only the button calls');
     const tb = stripCssComments(rdP('src/styles/components/typed-bubbles.css'));
     ok(/\.c-bubble-row\[data-call-outcome="missed"\] \.c-tcard__title \{ color: var\(--text-error\); \}/.test(tb)
-       && /\.c-bubble-row\[data-call-outcome="declined"\] \.c-tcard__medallion,\s*\.c-bubble-row\[data-call-outcome="noanswer"\] \.c-tcard__medallion \{[^}]*background: var\(--surface-neutral-03\);/.test(tb)
+       && [out, inc, miss, noans, decl].map((r) => r.querySelector('.c-marked__dot').dataset.tone || '').join() === ',in,bad,,'   /* ★ re-based by bub1: the state is the small circle on the face */
        && !/data-call-outcome="(declined|noanswer)"\][^{]*\{[^}]*error/.test(tb),
-      '★ #1006: missed is the ONLY red state — declined and no-answer take the neutral grey medallion');
+      '★ #1006: missed is the ONLY red state — an answered call that came in is green, declined and no-answer keep the neutral circle');
   }
 
   /* —— #1004 (D-03): a pending amount is not a warning —— */
@@ -38330,10 +38317,9 @@ console.log('★★ #1001–#1010 — the premium polish round');
       '★ #1013 (r2 n3): an unseen line still detached 5s after its watch is UNOBSERVED (no permanent observer ref for a row nobody appended); the fresh one is not');
     holder.remove();
     const tb = stripCssComments(rdP('src/styles/components/typed-bubbles.css'));
-    const cbRules = [...tb.matchAll(/\.c-tcard__call-back[^{]*\{[^}]*\}/g)].map((m) => m[0]);
-    ok(/\.c-bubble-row\[data-direction="sent"\]\[data-call-outcome="noanswer"\] \.c-tcard__medallion \{ background: var\(--surface-neutral-04\); \}/.test(tb)
-       && cbRules.length > 0 && !cbRules.some((r) => /tonal-(hover|pressed)/.test(r)),
-      '★ #1012 (r1 m5/m6): the sent-side unanswered disc is one step deeper (neutral-03 was 1.04:1 on the #1003 tint), and the call-back disc never takes the SOLID dark tonal-hover/-pressed');
+    const cbRules = [...mb.matchAll(/[^{}]*\.c-round[^{]*\{[^}]*\}/g)].map((m) => m[0]);
+    ok(!/\.c-round[^{]*\{[^}]*(?:background|color):|c-tcard__call-back/.test(tb) && cbRules.length > 5 && !cbRules.some((r) => /tonal-(hover|pressed)/.test(r)),
+      '★ #1012 (r1 m6; re-based by bub1): the round button (call back and all others) has its rules in one sheet and never takes the SOLID dark tonal-hover/-pressed');
     const sc = stripCssComments(rdP('src/styles/components/settings-shell.css'));
     ok(!/\.c-settings__addr-btn/.test(sc) && !/copyFailedOpenQr/.test(stripCode(rdP('src/components/settings-shell.js'))),
       '★ fixb1 item 5 (was #1012 r1 m7/m8): the header Copy / QR buttons, their 44px hit-area rule and the QR-pointing failure text left with the header (pins-fixb1/e-header)');
@@ -38352,10 +38338,10 @@ console.log('★★ #1001–#1010 — the premium polish round');
       for (const status of ['actionable', 'pending', 'processing', 'failed', 'completed', 'declined', 'canceled']) {
         const r = S.createPaymentBubble({ role, status, amount: '5', timestamp: Date.now(), strings: {}, ...all });
         const el = r.querySelector('.c-tcard');
-        /* ★ re-based by S20 Q (#1440 J1): ONE stacked layout for every payment (the pill + header card retired); the
+        /* ★ re-based by S20 Q (#1440 J1) and by bub1: ONE row for every payment; the
            product rule below — which states ACT — is unchanged and now reads "has buttons" directly */
         const compact = !r.querySelectorAll('.c-button').length;
-        if (el.dataset.layout !== 'stack') mism.push(role + '/' + status + ' not the stacked bubble');
+        if (el.querySelectorAll(':scope > .c-tcard__row > .c-marked + .c-tcard__col').length !== 1) mism.push(role + '/' + status + ' not the one row');
         /* the equivalence alone cannot see a predicate that NARROWS (a pill that hides the
            Retry is consistent with itself), so the contract of which states ACT is pinned too —
            it is the product rule, not an implementation detail: the user can pay, decline,
@@ -38363,19 +38349,22 @@ console.log('★★ #1001–#1010 — the premium polish round');
         const mustAct = (role === 'request-in' && ['actionable', 'processing', 'failed'].includes(status))
           || (role === 'request-out' && status === 'pending') || (role === 'sent' && status === 'failed');
         if (mustAct !== !compact) mism.push(role + '/' + status + (mustAct ? ' lost its actions' : ' gained a full card'));
-        if (['pending', 'completed', 'failed', 'declined', 'canceled'].includes(status) !== !!r.querySelector('.c-tcard__badge .c-badge[data-weight="tonal"]')) mism.push(role + '/' + status + ' badge mismatch');   // ★ S20 J1: today's tonal badge on every settled / pending state
+        /* bub1: every settled / pending state is said ONE time: by the label itself, by the word after it, or (completed) by the named tick */
+        const word = { pending: 'Pending', completed: 'Completed', failed: 'Failed', declined: 'Declined', canceled: 'Canceled' }[status], tick = r.querySelector('.c-tcard__tick[role="img"]');
+        const said = [r.querySelector('.c-tcard__label').textContent, tick ? tick.getAttribute('aria-label') : ''].join(' ').toLowerCase().split((word || '-').toLowerCase()).length - 1;
+        if (word ? said !== 1 : !!tick || !!r.querySelector('.c-tcard__state')) mism.push(role + '/' + status + ' says its state ' + said + ' times');
       }
     }
-    const appMism = [];
+    const appMism = [], el = (r) => r.querySelector('.c-tcard');
     for (const state of ['invite', 'invited', 'missing', 'declined', 'canceled', 'in-session', 'ended']) {
       const r = S.createAppBubble({ name: 'Chess', state, timestamp: Date.now(), strings: {}, onJoin: h, onDecline: h, onCancel: h, onGet: h, onResume: h, onEnd: h });
-      const compact = r.querySelector('.c-tcard').dataset.layout === 'compact';
-      const buttons = r.querySelectorAll('.c-button').length;
+      const compact = !el(r).hasAttribute('data-acts') && !r.querySelector('button.c-round');   // bub1: one action = the round button in the row
+      const buttons = r.querySelectorAll('.c-button, button.c-round').length;
       if (compact === (buttons > 0)) appMism.push(state + (compact ? ' compact+' + buttons : ' full, no button'));
       if (['invite', 'invited', 'missing', 'in-session'].includes(state) === compact) appMism.push(state + (compact ? ' lost its actions' : ' gained a full card'));
     }
     ok(mism.length === 0 && appMism.length === 0,
-      '★★ #996 (re-based S20 J1 #1440): every payment role × status is the stacked bubble and ACTS exactly where the product rule says (Pay · Decline · Retry · Cancel request), with today\'s tonal badge on every pending / settled state; app cards: COMPACT ⇔ NO ACTION BUTTON. Mismatches: '
+      '★★ #996 (re-based S20 J1 #1440): every payment role × status is the one row (bub1) and ACTS exactly where the product rule says (Pay · Decline · Retry · Cancel request), and every pending / settled state is said one time; app cards: no button ⇔ NO ACTION. Mismatches: '
       + JSON.stringify(mism.concat(appMism)));
 
     /* the pill's Details: ONE stretched button when there is somewhere to go, a labelled group
@@ -38395,8 +38384,8 @@ console.log('★★ #1001–#1010 — the premium polish round');
     const live = S.createPaymentBubble({ role: 'sent', status: 'completed', amount: '1', celebrate: true, timestamp: Date.now(), strings: {} });
     const hist = S.createPaymentBubble({ role: 'sent', status: 'completed', amount: '1', timestamp: Date.now(), strings: {} });
     const pend = S.createPaymentBubble({ role: 'sent', status: 'pending', amount: '1', celebrate: true, timestamp: Date.now(), strings: {} });
-    /* ★ re-based by S20 Q (#1440 J1): the check is the Completed badge's (today's tonal badge; the live draw = a wipe of its glyph) */
-    const ok1009 = (r) => !!r.querySelector('.c-tcard__badge .c-badge[data-type="success"] svg');
+    /* ★ re-based by bub1: the check is the small tick at the end of the last line (the live draw = a wipe of its glyph) */
+    const ok1009 = (r) => !!r.querySelector('.c-tcard__sub > .c-tcard__tick svg');
     ok(live.querySelector('.c-tcard').hasAttribute('data-live-complete') && ok1009(live)
        && !hist.querySelector('.c-tcard').hasAttribute('data-live-complete') && ok1009(hist)
        && !pend.querySelector('.c-tcard').hasAttribute('data-live-complete') && !ok1009(pend),
@@ -38405,7 +38394,7 @@ console.log('★★ #1001–#1010 — the premium polish round');
     const reqOut = S.createPaymentBubble({ role: 'request-out', flow: 'in', status: 'pending', amount: '7', timestamp: Date.now(), strings: {}, onCancel: () => {} });
     d.body.append(reqOut);
     const swapped = S.setPaymentStatus(reqOut, { status: 'completed' });
-    const med = swapped.querySelector('.c-tcard__medallion');
+    const med = swapped.querySelector('.c-marked__dot');
     const mk = W.SpixiIcons && W.SpixiIcons.icon;
     const same = (name) => !!med && !!mk && med.querySelector('svg').innerHTML === mk(name).innerHTML;
     ok(!!reqOut.querySelector('.c-button') && !swapped.querySelector('.c-button')   /* ★ re-based by S20 Q (#1440 J1): one layout — the swap drops the button (was full → pill) */
@@ -38506,50 +38495,41 @@ console.log('★★ #1001–#1010 — the premium polish round');
     ok(!!mono && mono.classList.contains('c-tcard__app-icon--mono') && mono.classList.contains('c-idhue')
        && mono.dataset.hue === String(S.identityIndex('chess club')) && mono.textContent === 'C' && !mono.querySelector('svg')
        && /\.c-tcard__actions \.c-button\[data-width="full"\] \{ width: auto; flex: 1 1 0; min-width: max-content; \}/.test(tb)
-       && /\.c-tcard:not\(\[data-layout\]\) \{ min-width: min\(var\(--bubble-max-pct\), 264px\); \}/.test(tb),
+       && /\.c-tcard\[data-acts\] \{ min-width: min\(var\(--bubble-max-pct\), var\(--tcard-stack-min-acts\)\); \}/.test(tb),
       '★★ #1020: an app with no icon is a MONOGRAM on its identity gradient (the avatar treatment, hue from its name) instead of the shared rocket, and a card that acts puts its two buttons SIDE BY SIDE (equal widths, a floor wide enough for both; a long pair still wraps whole)');
     /* #1021 the document tile */
     const kinds = ['a.pdf', 'b.docx', 'c.zip', 'd.JPG', 'e.m4a', 'f.mov', 'g.json', 'h.weird', 'noext'].map((n) => S.fileKind(n));
     const offer = S.createFileBubble({ name: 'Holiday.zip', state: 'offer', timestamp: Date.now(), strings: {}, onAccept() {} });
     const prog = S.createFileBubble({ name: 'Report.pdf', state: 'progress', progress: 45, timestamp: Date.now(), strings: {} });
-    const t0 = offer.querySelector('.c-fbubble__icon'), m0 = offer.querySelector('.c-fbubble__meta');
+    const here = S.createFileBubble({ name: 'Holiday.zip', state: 'complete', size: 2048, timestamp: Date.now(), strings: {}, onOpen() {} });
+    const t0 = here.querySelector('.c-fbubble__icon'), m0 = offer.querySelector('.c-fbubble__meta');
     const m1 = prog.querySelector('.c-fbubble__meta');
-    const progBadge = !!prog.querySelector('.c-fbubble__badge');   // read at creation (mutation N9: after the flip it proves nothing)
+    const lead = (x) => x.querySelector('.c-fbubble__lead'), leads = [offer, prog].map((x) => lead(x).className + ':' + lead(x).dataset.tone + ':' + !!x.querySelector('.c-fbubble__icon')).join();   // read at creation (mutation N9: after the flip it proves nothing)
     S.setFileProgress(prog, 70);
     const pct70 = m1.textContent;
     S.setFileProgress(prog, 100);
     ok(kinds.map((k) => k.family).join() === 'pdf,doc,archive,image,audio,video,code,other,other'
        && kinds[3].label === 'JPG' && kinds[8].label === ''
-       && t0.dataset.kind === 'archive' && t0.querySelector('.c-fbubble__ext').textContent === 'ZIP' && !!t0.querySelector('.c-fbubble__badge')
-       && m0.textContent === 'Tap to download' && m0.hasAttribute('data-cta')
-       && !progBadge && !prog.querySelector('.c-fbubble__badge') && pct70 === '70%'
-       && prog.querySelector('.c-fbubble').dataset.state === 'complete' && m1.textContent === '' && !m1.hasAttribute('data-pct')
+       && t0.dataset.kind === 'archive' && t0.querySelector('.c-fbubble__ext').textContent === 'ZIP' && !here.querySelector('.c-round')
+       && leads === 'c-round c-fbubble__lead:fill:false,c-round c-fbubble__lead:tonal:false' && m0.textContent === 'Tap to load' && pct70 === '70% · keep Spixi open'
+       && prog.querySelector('.c-fbubble').dataset.state === 'complete' && m1.textContent === '' && !prog.querySelector('.c-round')
        && prog.querySelector('.c-fbubble__ext').textContent === 'PDF',
-      '★★ #1021: the file card leads with a DOCUMENT TILE (its extension on the family colour — pdf/doc/archive/image/audio/video/code/other), the state rides a corner badge (download on an offer), an offer says "Tap to download", progress shows a live percentage that setFileProgress updates, and the flip to complete keeps the tile and clears the percentage');
+      '★★ #1021: a file that is here leads with a DOCUMENT TILE (its extension on the family colour — pdf/doc/archive/image/audio/video/code/other); one on its way (re-based by bub1) leads with the round button, an offer says "Tap to load", a transfer has a live percentage that setFileProgress updates, and the flip to complete puts the tile there and clears the percentage');
   }
 
   /* —— #1013 (Opus r2 fixes) —— */
   {
     const tb = stripCssComments(rdP('src/styles/components/typed-bubbles.css'));
-    const mainRule = (tb.match(/\n\.c-tcard__main \{[^}]*\}/) || [''])[0];
-    const lineRule = (tb.match(/\n\.c-tcard__line \{[^}]*\}/) || [''])[0];
-    const footRule = (tb.match(/\n\.c-tcard__foot \{[^}]*\}/) || [''])[0];
-    /* the DOM half, executed: the amount and the foot are children of ONE line element */
-    /* ★ re-based by S20 Q (#1440 J1): the payment pill is retired — the settled APP pill is the line's remaining reader */
+    const rule = (x) => (tb.match(new RegExp('\\n\\.c-tcard__' + x + ' \\{[^}]*\\}')) || [''])[0];
+    /* ★ re-based by bub1: the last line of the words (the text + the time) is the one that wraps */
     const pill = S.createAppBubble({ name: 'A very long app name for the line', state: 'declined', timestamp: Date.now(), strings: {} });
-    const ln = pill.querySelector('.c-tcard__line');
-    ok(/grid-template-columns: auto minmax\(0, 1fr\);/.test(mainRule) && !/max-content/.test(mainRule)
-       && /grid-template-areas: "med label" "med line" "med sub";/.test(mainRule)
-       && /display: flex;/.test(lineRule) && /flex-wrap: wrap;/.test(lineRule) && /min-width: 0;/.test(lineRule)
-       && /margin-inline-start: auto;/.test(footRule)
-       && !!ln && ln.children.length === 2 && ln.children[0].classList.contains('c-tcard__app-name') && ln.children[1].classList.contains('c-tcard__foot'),
-      '★★ #1013 (r2 M1): the amount and the foot share ONE wrapping line in a shrinkable track, so on a 320–430px phone the foot drops UNDER the amount instead of running past the card edge (the old minmax(max-content, …) grid measured +2…+79px). Layout is not measurable in jsdom; the render (narrow-*.png, 0px overflow at 320/360/393/430) and the walk row carry the pixels');
-    const medRules = [...tb.matchAll(/\.c-tcard__hit:(hover|active) ~ \.c-tcard__medallion,\s*\.c-tcard__hit:\1 ~ \.c-tcard__top > \.c-tcard__medallion \{[^}]*\}/g)].map((m) => m[0]);   /* ★ re-based by S20 Q (#1440 J1): + the stacked bubble's label-row medallion */
-    /* ★ S20G Q-5 re-base (#1413 ⑥, ruling 3): + the two guarded accent rules (typed-bubbles.css @supports block: the Details
-       hover / press ink = --chat-accent-ink-strong; behaviour: pins-s20g/c-accent) — still INK only, never a background */
-    ok(medRules.length === 4 && medRules.filter((r) => /color: var\(--icon-action-(hover|pressed)\);/.test(r)).length === 2
-       && medRules.filter((r) => /color: var\(--chat-accent-ink-strong\);/.test(r)).length === 2 && medRules.every((r) => !/background/.test(r)),
-      '★ #1013 (r2 m1): the pill medallion under the pointer moves its INK only — the dark tonal-hover/-pressed fill is the solid action blue and the medallion ink fell to 1.95:1 on it (the #1012 m6 call-back rule)');
+    const ln = pill.querySelector('.c-tcard__sub[data-spread]');
+    ok(/min-width: 0;/.test(rule('col')) && /\n\.c-tcard__sub\[data-spread\] \{[^}]*display: flex;[^}]*flex-wrap: wrap;/.test(tb) && /margin-inline-start: auto;/.test(rule('time'))
+       && !!ln && ln.children.length === 2 && ln.children[0].classList.contains('c-tcard__subtext') && ln.children[1].classList.contains('c-tcard__time'),
+      '★★ #1013 (r2 M1): the words of a card stand in a column that can shrink, and its last line wraps: on a 320–430px phone the time drops UNDER the text instead of running past the card edge. Layout is not measurable in jsdom; the render (narrow-*.png, 0px overflow at 320/360/393/430) and the walk row carry the pixels');
+    const pressRules = [...tb.matchAll(/\.c-tcard__hit:(?:hover|active) ~ [^{]*\{[^}]*\}/g)].map((m) => m[0]);
+    ok(pressRules.length === 2 && pressRules.every((r) => /\.c-tcard__label \{ color: var\(--text-neutral-01\); \}/.test(r)),
+      '★ #1013 (r2 m1; re-based by bub1): Details under the pointer moves the label\'s INK only, no ground');
     /* ★ #1013 (r3 MINOR-2): a WALK, not three samples — every sublevel stylesheet, every
        declaration: no bare --surface-card / --surface-screen fill survives (the hub pair or
        nothing), every screen ROOT takes the settings ground, and the section card pins its
@@ -38571,8 +38551,8 @@ console.log('★★ #1001–#1010 — the premium polish round');
       '★ #1013 (r2 m3 → r3 MINOR-1/2): every Account SUBLEVEL takes the hub pair — all three sublevel stylesheets carry NO bare --surface-card/--surface-screen fill (dev log · security tier · backup panels found by r3), every screen root sits on --surface-settings-ground, and the section card pins its input tone. Dark: ground = surface-screen, card = surface-card, unchanged. Bare: ' + JSON.stringify(bare) + ' · wrong input tone: ' + JSON.stringify(inputOnCard) + ' · roots: ' + JSON.stringify(roots.map((r) => r[0] + ' ' + r[2])));
     const cs = stripCssComments(rdP('src/styles/components/chat-select.css'));
     const deadList = (cs.match(/(\[data-selecting\][^{]*)\{ pointer-events: none; \}/) || ['', ''])[1];
-    ok(/\.c-tcard__hit/.test(deadList) && /\.c-tcard__call-back/.test(deadList),
-      '★ #1013 (r2 m4): while SELECTING, the pill\'s Details layer and the call-back disc are dead like every other in-card control — no pressed flash under a selection tap');
+    ok(/\.c-tcard__hit/.test(deadList) && /button\.c-round/.test(deadList),
+      '★ #1013 (r2 m4): while SELECTING, the card\'s Details layer and the round buttons are dead like every other in-card control — no pressed flash under a selection tap');
     const ss = stripCssComments(rdP('src/styles/components/settings-shell.css'));
     ok(!/\.c-settings__addr-btn/.test(ss),
       '★ fixb1 item 5 (was #1013 r2 n4): the spacing rule of the header Copy / QR buttons left with the buttons');
@@ -38907,7 +38887,7 @@ console.log('★★ #1028+ — the overnight finalization');
     /* #46 r3 R3-m2 re-base: a FINISHED sent card (f0) carries it; a card still SENDING (f1) is "Sending report.pdf" alone
        (the tile's R2-N2 rule — the tick is the message's, not the file's) */
     r.aria = /, /.test(btnOf('f0').getAttribute('aria-label')) && btnOf('f0').getAttribute('aria-label').endsWith(t0[0].getAttribute('aria-label'))
-      && btnOf('f1').getAttribute('aria-label') === btnOf('f1').dataset.ariaBase && btnOf('f1').dataset.ariaBase === ((W.SL && W.SL['status-sending']) || 'Sending') + ' report.pdf'
+      && btnOf('f1').getAttribute('aria-label') === btnOf('f1').dataset.ariaBase && btnOf('f1').dataset.ariaBase === ((W.SL && W.SL['status-sending']) || 'Sending') + ' report.pdf, ' + ((W.SL && W.SL.fileWaiting) || 'Waiting')   /* re-based by bub1: nobody took it yet, the name says so */
       && btnOf('f9').getAttribute('aria-label') === btnOf('f9').dataset.ariaBase;
     push('updateFileTicks', 'f1', 'True', 'True', 'False');
     push('updateFileTicks', 'f0', 'True', 'True', 'False');
@@ -39121,7 +39101,7 @@ console.log('★★ #1028+ — the overnight finalization');
          && /:root:not\(\[data-theme='dark'\]\)\[data-chat-ground='gradient'\]/.test(tk66)
          /* #46 r1 (C MINOR-1): the notice card gets its edge back on the dark gradient; (C MINOR-3) the failed badge keeps the loud red */
          && !/:root\[data-theme='dark'\](?:\[data-chat-ground='gradient'\]| \[data-chat-ground='gradient'\]) \.c-sysnotice__card/.test(stripCssComments(readFileSync(join(root, 'src/styles/components/system-notice.css'), 'utf8')))   /* ★ #1354: the #1066 DARK hairline RETIRED with the neutral card (the light white-card rule stays) */
-         && /\.c-fbubble\[data-state="failed"\] \.c-fbubble__badge \{ background: var\(--error-600\);/.test(stripCssComments(readFileSync(join(root, 'src/styles/components/typed-bubbles.css'), 'utf8'))),
+         && /\.c-round\[data-tone="error"\] \{ background: var\(--error-600\);/.test(stripCssComments(readFileSync(join(root, 'src/styles/components/message-bubble.css'), 'utf8'))),   /* re-based by bub1: the failed file has the round button */
         '★★ #1066 (Damir, picked B): the DARK brand gradient — blue-violet #151B36 → #11142A → the #0C0E10 midnight ground — on the root (the chat) and on a descendant (the settings preview + dot), with the flat descendant reset so the Solid dot never inherits it; the light rule is untouched');
     }
     const wsc = stripCssComments(readFileSync(join(root, 'src/styles/components/wallet-shell.css'), 'utf8'));
@@ -40372,15 +40352,15 @@ console.log('#1080 — walk #1074–#1078 fix round');
       const S = W.Spixi;
       const rj = S.createCallBubble({ direction: 'sent', missed: true, rejected: true, title: 'Call declined', timestamp: 1790600000000, onCallBack: () => {}, strings: {} });
       const both = S.createCallBubble({ direction: 'received', missed: true, declined: true, rejected: true, title: 'x', timestamp: 1790600000000, onCallBack: () => {}, strings: {} });
-      ok(rj.dataset.callOutcome === 'rejected' && !!rj.querySelector('.c-tcard__call-back')
+      ok(rj.dataset.callOutcome === 'rejected' && !!rj.querySelector('.c-tcard[data-kind="call"] button.c-round')
          && rj.querySelector('.c-tcard__title').textContent === 'Call declined'
-         && both.dataset.callOutcome === 'declined' && !both.querySelector('.c-tcard__call-back'),
+         && both.dataset.callOutcome === 'declined' && !both.querySelector('.c-tcard[data-kind="call"] button.c-round'),
         '★ #1080 F11: the card renders the peer decline as its own outcome (phone-off, C#\'s "Call declined", call-back KEPT — you may try again), and the local decline still wins over it (no call-back)');
       const ch = stripCode(rd8('src/shells/chat.html'));
       ok(/addCall\(id, text, declined, time, outgoing, missed, durationSecs, declinedLocally, active, declinedRemotely\)/.test(ch)
          && /rejected: !!rec\.declinedRemote/.test(ch)
-         && rulesFor('.c-tcard__medallion').some((r) => /data-call-outcome="rejected"/.test(r.selector)),
-        '★ #1080 F11: the chat shell reads the 10th arg into the card, and the rejected outcome gets the declined medallion tint');
+         && !rj.querySelector('.c-marked__dot').dataset.tone && !both.querySelector('.c-marked__dot').dataset.tone,   /* re-based by bub1: the neutral circle */
+        '★ #1080 F11: the chat shell reads the 10th arg into the card, and the rejected outcome gets the neutral circle of a declined call');
     } finally {
       globalThis.window = hadWin; globalThis.document = hadDoc;
     }
@@ -42449,7 +42429,7 @@ console.log('#1101–#1107 — session 1');
     const alpha = Number((/\.c-fbubble__stamp \.c-status-icon\[data-tone\] \{ opacity: ([\d.]+); \}/.exec(tb) || [])[1]);
     const tickCr = ['light', 'dark'].map((th) => (ink && alpha > 0 ? crO(mixS3(resolveTok(th, ink), resolveTok(th, '--surface-card-sent'), alpha), resolveTok(th, '--surface-card-sent')) : 0));
     const r = {
-      children: /\.c-fbubble__stamp > \*,\s*\.c-fbubble > \.c-fbubble__time,\s*\.c-tcard__time \{ opacity: 0\.7; \}/.test(tb),
+      children: /\.c-fbubble__stamp > \*,\s*\.c-fbubble__foot > \.c-fbubble__time,\s*\.c-fbubble--gone > \.c-fbubble__time,\s*\.c-tcard__time \{ opacity: 0\.7; \}/.test(tb),
       /* (0,3,0): beats the global delivered fade (0,2,0) whatever the stylesheet order */
       tickWeight: alpha === 0.7,
       readFull: /\.c-fbubble__stamp \.c-status-icon\[data-tone="read"\],\s*\.c-fbubble__stamp \.c-status-icon\[data-tone="failed"\] \{ opacity: 1; \}/.test(tb)
@@ -42724,12 +42704,16 @@ await (await import(new URL('./pins-revfix7/a-cs.mjs', import.meta.url))).defaul
 await (await import(new URL('./pins-revfix3/a-cs.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, readdirSync, join });   // revfix3 (P168): an old account's files are put aside only after a question, a password change is confirmed from the disk, a failed backup says so; SOURCE TEXT (limits in its head; the rules run in csh RevFix3Tests); the breaks and flow-run.mjs (the real pages and Ixian-Core with a fault at each file call) run by hand
 await (await import(new URL('./pins-revfix10/a-cs.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, readdirSync, join });   // revfix10 (P170): a backup's date only for a file that was written, a new account has no old date, the system backup's list, Android 7
 await (await import(new URL('./pins-pushfreeze/a-cs.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, join });   // pushfreeze (P171): a start never waits for push (Android), one version of the push package, Send log gives every part
+await (await import(new URL('./pins-revfix13/a-cs.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, readdirSync, join });   // revfix13 (P179): the answer to a payment request is kept; the words after a throw in a send
 await (await import(new URL('./pins-revfix12/a-cs.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, join });   // revfix12 (P172): a chat counts as read when it was on the screen; what goes with a chat or an account; five small ones
 await (await import(new URL('./pins-syncfix/a-cs.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, join });   // syncfix (P175): the search for a payment's proof starts at the block that the packet names, behind its switch; the app closes the packets, the headers, the wallet list in this order
+await (await import(new URL('./pins-pushfix/a-cs.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, join });   // pushfix (P176): no start of the push SDK without an account, no page and no link of the provider, our own permission question, Delete account signs the phone off and shows no push
+await (await import(new URL('./pins-small1/a-cs.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, join });   // small1 (P177): the theme "System" after a start with no screen (Android); a packet with a wrong shape is dropped before anyone reads its tree
 await (await import(new URL('./pins-firstrow/a-rule.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, existsSync, join });   // firstrow: no "A message could not be opened." row for one of Core's own packets (the nickname of an add that comes before the keys); every old notice cell kept; SOURCE TEXT (limits in its head), the rule itself runs in csh
 for (const m of ['a-cs', 'b-card', 'b-look', 'b-sub', 'b-art', 'c-list', 'c-info']) await (await import(new URL('./pins-ag1/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ag1: the agent chat (the hooks in C#; the look, the question, the sub-line and the chat's art sheet; the list and the chat info)
 await (await import(new URL('./pins-ag2/b-edited.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ag2: no "edited" on a received text of an agent chat, on the BUILT chat page
 for (const m of ['a-cs', 'b-format', 'b-chat']) await (await import(new URL('./pins-ag2/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ag2: the formatting of an agent's answer (the switch and the third argument in C#; the module: vectors, hostile texts, links, limits, every prefix; the chat page: who gets it, "edited", the row that grows, the reader's place)
+for (const m of ['a-cs', 'b-field', 'c-row', 'd-hover']) await (await import(new URL('./pins-ag3/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the message field of an agent chat, on the BUILT chat page, and its switch in C#; the space beside an agent's text
 for (const mod of ['a-cs', 'b-avatar']) await (await import(new URL('./pins-pushoff/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the Android push unsubscribe and the group avatar value: a-cs = the consent order, the stored proof, the one request and its log lines as source text (limits in its head), b-avatar = setAvatarFor refuses ten hostile values on the built chat shell, and the C# origin of a group row's avatar by hash
 for (const mod of ['b-chips', 'c-cs', 'c-row', 'd-scan']) await (await import(new URL('./pins-fixb7/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // fixb7: b-chips = the Chats filter chips' edge fade on the BUILT home shell (a fade only on a side where a chip is cut, the scroll and the keyboard reach every chip, no height change, no string) · c-cs = the OneSignal row switch as source text (the cap, the seed and the verb under PushRowRules, the getter, the start rule, the switch block, the tenth Developer row; limits in its head; the rules run in csh PushRowTests) · c-row = the built Settings page shows no OneSignal row without the cap · d-scan = the scanner opens with no "Allow camera" card when the camera was allowed before and falls back to the card, never to scanning (the store's link re-check runs in csh StoreRecheckTests)
 for (const mod of ['a-words']) await (await import(new URL('./pins-fixb8/' + mod + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // fixb8: a-words = the ruled privacy texts word for word: the three policy texts in the source, the baked policy and the two bundles, the held summary in the source and its new sentence in the two bundles; and the old sentences of the OneSignal switch in none of them
@@ -42746,6 +42730,7 @@ for (const mod of ['a-member-sheet', 'b-older-anchor']) await (await import(new 
 await (await import(new URL('./pins-revfix1/a-danger.mjs', import.meta.url))).default({ ok, root, readFileSync, join });   // revfix1: Delete account names the wallet in all 14 languages (five said that it is kept); the English that the translations were read against; the 40 replaced texts do not come back
 await (await import(new URL('./pins-texts1/a-texts.mjs', import.meta.url))).default({ ok, root, readFileSync, join });   // texts1: no danger text of it, id, lt, cn, ja is English; five native error texts in 13 languages; the own word for ban in seven; parameters of the 385 changed texts
 for (const m of ['a-chat', 'b-send', 'c-format', 'd-pages']) await (await import(new URL('./pins-revfix4/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // revfix4: the "connected" notice only in the app's own row; an update for a row that is not there; one payment, one card; a refused text comes back; the limit of the format pass; the payment sheet's address; the name renamed back; the notification of a payment message
+for (const m of ['a-files', 'b-cards', 'c-look', 'd-more']) await (await import(new URL('./pins-bub1/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // bub1: what waits for a tap (file, voice, photo, GIF: no request before the tap); the cards of a payment, a call, an app; the quote and the one round button; the three dots beside a message on the computer
 
 /* #334 — baseline-honest summary. A run whose failures are exactly the KNOWN set prints
  * BASELINE OK + exit 0. Any OTHER failure — or a known one ABSENT (a silent fix: update this

@@ -2263,7 +2263,9 @@
         }
       ],
       "payload": "ixian:notifPushProvider:",
-      "marks": []
+      "marks": [
+        "keys"
+      ]
     },
     "notifSenderName": {
       "senders": [

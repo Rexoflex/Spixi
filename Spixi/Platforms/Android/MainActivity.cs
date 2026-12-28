@@ -438,6 +438,19 @@ public class MainActivity : MauiAppCompatActivity
     protected override void OnCreate(Bundle? bundle)
     {
         SPIXI.P1Perf.cold(SPIXI.ColdMark.ActIn);   // ★ coldstart1 (#1680)
+        /* The theme "System" follows a change that came while there was no activity (#3181). MAUI reads the theme of the phone when it makes the Application,
+         * then only in OnConfigurationChanged of an activity: a process that a push started at night was still dark in the morning. Here MAUI reads it again;
+         * a change raises its own event, and the handler in App.xaml.cs does what it always does. The pages that exist hold documents of the old theme,
+         * and the views of this activity load them after this point: so the documents are made again here. The same theme, or an own choice Light or Dark:
+         * nothing is made again.
+         * It stands before `Instance`: the handler also paints the system bars of Instance, and this activity has no window content yet. With no activity
+         * before this one that step only logs a warning; setEdgeToEdge below paints the bars. */
+        string theme = ThemeManager.getResolvedAppearanceName();
+        IPlatformApplication.Current?.Application?.ThemeChanged();
+        if (ThemeManager.getResolvedAppearanceName() != theme)
+        {
+            UIHelpers.reloadAllPages();
+        }
         Instance = this;
 
         base.OnCreate(bundle);

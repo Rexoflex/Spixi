@@ -2,7 +2,7 @@
  * SOURCE TEXT, comment-stripped. The worker and the zip run in the C# harness (scripts/csh/PushWorkerTests.cs, LogPartsTests.cs); SPushService.cs runs with the real
  * managed source of the OneSignal package in scripts/pins-pushfreeze/push-run.mjs, by hand. This module holds the call sites that the cloud gates cannot compile:
  *   w1 worker   — Android: each method that names the SDK begins with the step to the worker; only registerEarly names it before that step.
- *   w2 early    — registerEarly: the handlers, then ConsentRequired, then the step to the worker, then Initialize, one time.
+ *   w2 early    — registerEarly: the handlers, then ConsentRequired, then the test for an account, then the step to the worker, then Initialize, one time.
  *   w3 lock     — in Node.start nothing of push stands inside startLock but the two calls that are left with the worker, consent before the tag.
  *   w4 consent  — initialize(): consent before the permission question; one question.
  *   w5 waits    — SPushService.cs waits for nothing: no Wait, Join, GetResult, Sleep, and no task.Result but in the answer of the unsubscribe.
@@ -40,6 +40,8 @@ export default async function (h) {
     'public static void applyPushProviderPreference()': 'if (push.toWorker("provider switch", applyPushProviderPreference)) return;',
     'private static void sendUnsubscribeIfOwed(bool auto)': 'if (push.toWorker("unsubscribe", () => sendUnsubscribeIfOwed(auto))) return;',
     'public static void setTag(string tag)': 'if (push.toWorker("tag", () => setTag(tag))) return;',
+    'private static void signOn()': 'if (push.toWorker("sign-on", signOn)) return;',   // pushfix: + the two steps of the sign-off at Delete account
+    'private static void signOff()': 'if (push.toWorker("sign-off", signOff)) return;',
     'public static void clearRemoteNotifications(int unreadCount)': 'if (push.toWorker("clear", () => clearRemoteNotifications(unreadCount), SweepFreshMs)) return;',
   };
   const bodies = Object.keys(STEP).map((k) => block(S, k)), SDK = /\bOneSignal(?:Native)?\s*\./g, uses = (t) => (t.match(SDK) || []).length;
@@ -48,17 +50,17 @@ export default async function (h) {
     first: Object.entries(STEP).every(([k, v], i) => bodies[i].startsWith(k + ' { ' + v)),
     nowhereElse: uses(own) > 0 && uses(own) === uses(early) + bodies.reduce((n, b) => n + uses(b), 0),
     noOtherFile: ALL.filter((f) => f !== P && !/\/Platforms\/(iOS|MacCatalyst)\//.test(f)).every((f) => { const t = rd(f).replace(/using [^;]*;|\[Register\([^)]*\)\]/g, ''); return uses(t) === 0 && !/\bCom\.OneSignal\b/.test(t); }),
-    oneWorker: count(S, 'new(line => Logging.warn(line));') === 1 && S.includes('private static readonly SPIXI.PushWorker push = ') && count(S, 'push.toWorker(') === 6,
+    oneWorker: count(S, 'new(line => Logging.warn(line));') === 1 && S.includes('private static readonly SPIXI.PushWorker push = ') && count(S, 'push.toWorker(') === 10,   // + the page of the provider (a handler of registerEarly) and forgetAccount
   });
 
   const at = (t, s) => { const i = t.indexOf(s); return i < 0 ? NaN : i; };
   const eStep = at(early, 'if (push.toWorker("start", registerEarly)) return;');
   row('w2', 'the handlers and the consent gate stand before the start of the SDK, and that start is left with the worker', {
     order: at(early, 'OneSignal.Notifications.Clicked += handleNotificationOpened;') < at(early, 'OneSignal.Notifications.WillDisplay += handleNotificationReceived;')
-      && at(early, 'WillDisplay +=') < at(early, 'OneSignal.ConsentRequired = true;') && at(early, 'OneSignal.ConsentRequired = true;') < eStep && eStep < at(early, 'OneSignal.Initialize(SPIXI.Meta.Config.oneSignalAppId);'),
-    readyAfter: early.includes('OneSignal.Initialize(SPIXI.Meta.Config.oneSignalAppId); oneSignalReady = true;') && count(S, 'oneSignalReady = true') === 1,
+      && at(early, 'WillDisplay +=') < at(early, 'OneSignal.ConsentRequired = true;') && at(early, 'OneSignal.ConsentRequired = true;') < eStep && at(early, 'if (!startWanted()) {') < eStep && eStep < at(early, 'OneSignal.Initialize(SPIXI.Meta.Config.oneSignalAppId);'),
+    readyAfter: early.includes('OneSignal.Initialize(SPIXI.Meta.Config.oneSignalAppId); OneSignal.InAppMessages.Paused = true; oneSignalReady = true;') && count(S, 'oneSignalReady = true') === 1,
     once: count(S, 'OneSignal.Initialize(') === 1 && count(S, 'handlersAttached = true;') === 1,
-    early: uses(early.slice(0, eStep)) === 5,
+    early: uses(early.slice(0, eStep)) === 8,   // the log level twice, four handlers (one of them names the SDK inside), ConsentRequired
     application: ALL.filter((f) => rd(f).includes('SPushService.registerEarly')).join() === 'Spixi/Platforms/Android/MainApplication.cs' && count(rd('Spixi/Platforms/Android/MainApplication.cs'), 'SPushService.') === 1 && block(rd('Spixi/Platforms/Android/MainApplication.cs'), 'public override void OnCreate()').includes('base.OnCreate(); SPIXI.P1Perf.cold(SPIXI.ColdMark.BaseOut); try { SPushService.registerEarly(); }'),
   });
 
@@ -71,8 +73,8 @@ export default async function (h) {
 
   const init = bodies[0];
   row('w4', 'consent before the permission question', {
-    order: at(init, 'registerEarly();') < at(init, 'OneSignal.ConsentGiven = SPIXI.Meta.SNotificationPrefs.pushProviderEnabled;') && at(init, 'OneSignal.ConsentGiven =') < at(init, 'OneSignal.Notifications.RequestPermissionAsync(true)'),
-    one: count(S, 'RequestPermissionAsync(') === 1,
+    order: at(init, 'registerEarly();') < at(init, 'OneSignal.ConsentGiven = SPIXI.Meta.SNotificationPrefs.pushProviderEnabled;') && at(init, 'OneSignal.ConsentGiven =') < at(init, 'askPermission();'),
+    one: count(S, 'Permissions.RequestAsync<Permissions.PostNotifications>()') === 1 && !S.includes('RequestPermissionAsync'),   // pushfix: our own question, not the SDK's
   });
 
   row('w5', 'SPushService.cs waits for nothing', {
@@ -85,7 +87,7 @@ export default async function (h) {
   const ver = ['Spixi/Spixi.csproj', 'Spixi-PushService/Spixi-PushService.csproj'].map((f) => [...raw(f).matchAll(/Include="OneSignalSDK\.DotNet" Version="([^"]+)"/g)].map((m) => m[1]).join('+'));
   row('v1', 'the push package that Damir chose, one version in both projects', {
     one: ver[0] !== '' && ver[0] === ver[1],
-    ruled: ver[0] === '6.1.9',   // a newer one holds a sender for its own crash reports that its maker's server can switch on: only after a new ruling
+    ruled: ver[0] === '6.2.3',   // another one only after a new ruling
     listed: JSON.parse(raw('docs/legal/third-party-inventory.json')).components['onesignal-dotnet'].version === ver[0] && raw('Spixi/Resources/Raw/licenses/onesignal-dotnet.MIT.txt').startsWith('Component: OneSignalSDK.DotNet ' + ver[0] + '\n'),
   });
 

@@ -4,6 +4,8 @@
 |---|---|---|---|---|
 | MEDIUM (push delivery) | none (the tag is the public address, as before) | none (no verb, no push) | none: a hole is closed (#1321) | 6 min |
 
+⚠ **Changed by P176 (pushfix):** the package is OneSignal .NET 6.2.3 now; Spixi asks for the permission itself, so the first row of "What the old package leaves open" is closed; the number on the icon is off. The worker is as described here.
+
 **Look here first:** `Spixi/Platforms/Android/SPushService.cs` (six lines `push.toWorker(…)`) · `Spixi/Utils/PushWorker.cs` (whole) · `Spixi/Utils/LogParts.cs` (whole) · "What the old package leaves open" below.
 **The rule over all of it:** the main thread and `Node.start` only leave a push call with one worker thread; they never wait for the SDK.
 

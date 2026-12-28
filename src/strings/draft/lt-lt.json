@@ -652,7 +652,6 @@
   "yesterday": "Vakar",
   "you": "Jūs",
   "youAreOwner": "Jūs esate savininkas",
-  "youInvited": "Išsiuntėte kvietimą",
   "youRequested": "Jūs paprašėte",
   "yourAddress": "Jūsų adresas",
   "chatGround": "Drobė",
@@ -690,8 +689,6 @@
   "copyFailedOpenQr": "Nepavyko nukopijuoti. Atidarykite QR kodą, kad nukopijuotumėte visą adresą.",
   "groundBrandGradient": "Irisas",
   "patternStyleContours": "Bangos",
-  "tapToDownload": "Palieskite, kad atsisiųstumėte",
-  "clickToDownload": "Spustelėkite, kad atsisiųstumėte",
   "viewOnIxiScope": "Peržiūrėti per ixiscope",
   "missingTxCheckingHead": "Tikrinama blokų grandinė",
   "missingTxOlder": "Operacijos iki Spixi pradinio bloko čia nerodomos. ixiscope rodo visą istoriją.",
@@ -1088,5 +1085,9 @@
   "agentOnline": "Prisijungęs",
   "agentOffline": "Atsijungęs",
   "agentOfflineSeen": "Atsijungęs, {seen}",
-  "chatsFilter_agents": "Agentai"
+  "chatsFilter_agents": "Agentai",
+  "clickToLoad": "Spustelėkite, kad įkeltumėte",
+  "fileWaiting": "Laukiama",
+  "keepOpenShort": "{0} · neuždarykite Spixi",
+  "largeField": "Didelis žinutės laukas"
 }

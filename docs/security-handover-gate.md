@@ -3018,6 +3018,18 @@ Surface counts, the C# half: verbs **+0** · pushes **+0** · push arguments **+
 
 Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+4** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0** · C# files **+3** (`App.LockGuard.cs`, `LockGuardRules.cs`, `SpixiContentPage.KeyCover.cs`; changed: `App.xaml.cs`, `SpixiContentPage.cs`).
 
+## The message field of an agent chat (`docs/contract-ag3.md`) — an agent chat has a field with its own row of tools and a large form (2026-12-27)
+Packet: [P165](be-review-pack/P165-agent-chat-field.md), switch `AgentFieldFlags.On` (`flagAgentField`, default ON; a stored 0 acts only in dev mode). C# and the chat page.
+| item | trigger | verdict |
+|---|---|---|
+| 🟡 the optional fourth argument `"1"` of `setAgentChat` on the chat page; with it the third argument is `"1"` or `"0"` | one new argument, one new value of an argument | **ours, safe:** fixed words; only for a chat that the user has accepted as an agent chat, with the switch ON; in every other case the push keeps the arguments that it has without this switch. The push to the chat info page and `setCaps` do not change |
+| the switch key `flagAgentField`, the 14th Developer row `agentfield` (`ixian:devflash:agentfield:0\|1`) and the 14th position of the second argument of `setFlagsDevSafety` | prefs; one name in the existing `ixian:devflash:` family | **ours, safe:** stored only in dev mode and only for the tail `0` or `1`, by the existing branch; it changes only the form of the message field |
+| the line `[FLAGS] agentfield on=0\|1` | `ixian.log` | **ours, safe:** fixed words and one digit; no address, no name, no text of a message |
+| the page component `src/components/agent-field.js` and the form of a composer (`setComposerForm`, `shrinkComposer` in `composer.js`) | the user's own text in the field | **ours, safe:** the text element is the one of every chat and nothing writes its text; a copy of the field, made to measure where the cursor stands, holds the text up to the cursor and leaves the page in the same step. No HTML sink, no verb, no page storage, no network. The send, the hold of a sent text and the draft do not change |
+| `ixian:chatoverlay:1` goes out while the field is large too | an existing verb | **ours, safe:** the same verb and values; it lets Back make the field small before it leaves the chat |
+
+Surface counts, the C# half: verbs **+0** · pushes **+0** · push arguments **+1** · caps **+0** · `spixi.*` localStorage keys **+0** · prefs **+1** (the switch key) · log lines **+1** (`[FLAGS]`) · WebView settings **+0** · network fetches **+0** · file operations **+0** · C# files **+0**. The page half: HTML sinks **+0** · network fetches **+0** · page storage **+0** · verbs **+0** (one more reason to send `chatoverlay`).
+
 ## Session revfix7 (`revfix7`, #3031–#3033, ruling 2960) — the mini app bridge listens to the main page only (packet P167)
 | item | verb / key / sink / fetch / log? | verdict |
 |---|---|---|
@@ -3072,6 +3084,17 @@ Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys *
 
 Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+5** (each with an exception type) · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+1** (the delete of two fixed folders) · switches **+0** · C# files **+4** (`SeenGate.cs`, `SingleChatPage.Seen.cs`, `WipeRest.cs`, `SettingsPage.Forget.cs`).
 
+## Session bub1 (2026-12-27) — the look of the chat bubbles; no new surface
+
+`gate-diff`: 1 item, a changed check (the first row). No packet: no C# line changed, and no verb, push, capability, `spixi.*` key, WebView setting, HTML sink, network fetch or log line is new. Names and titles of the other side go in as text (`textContent`), as before; the pin P1 of `pins-qtools/e-props` holds that for the payment card.
+
+| Item | What it touches | Ours or legacy |
+|---|---|---|
+| the check `scripts/pins-qtools/e-props.mjs` (the mutant P1-html: the amount is written as HTML) | a check changed | **ours, safe:** only the text that the mutant looks for, because one small function (`part`) writes every text of the cards now; the mutant is caught as before |
+| The cover of an open app invite reads the colours of the picture that the sign of the app has loaded (8 × 8 points of a canvas, `tintCover` in `typed-bubbles.js`) | a picture that the inviting side names | ours, safe: the same picture element, the same gate for remote pictures (`safeImageSrc`, the media switch), no second request; nothing leaves the function but two colour numbers; a picture of another site cannot be read by the browser's own rule |
+| A GIF that waits says the name of its site (the last two labels of the host, from the closed list of GIF hosts); its address stays out of the page's elements until the tap | a link of a contact | ours, safe: no request before the tap (`pins-bub1/a-files` F5) |
+| The three dots beside a message open the menu of their row | the message menu | ours, safe: the same call and the same lines as the menu key; no new action |
+
 ## Session syncfix (`syncfix`, #3151–#3153, rulings 3105, 3106, 2872 (4)) — the search for a payment's proof starts at the block that the packet names; the order of the close (packet P175)
 | item | verb / key / sink / fetch / log? | verdict |
 |---|---|---|
@@ -3088,3 +3111,49 @@ Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys *
 | `scripts/pins-qtools/e-props.mjs` (row F4, changed by `revfix4`: one more crafted text, because the limit of 200 format marks ends the search early in the others) | a check changed | **ours, safe:** the check asks for more than before; `revfix4` named it in its handoff, not in this file |
 
 Surface counts of the train itself: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.
+
+## Session pushfix (`pushfix`, #3171–#3174; the rulings are in the private project) — the push package 6.2.3 with our own fixes; Delete account ends the push (packet P176)
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| OneSignal .NET 6.1.9 → 6.2.3 in both projects | the same host, no new field and no new request (READ in the source of both versions); the library that sends logs and crashes is not in the package (COUNTED) | **ours, safe** (pin v1 holds the version) |
+| The push SDK starts only with an account or with an open sign-off (`SPushService.registerEarly`, `startWanted`) | fewer requests; one log text `push: no account on this phone, the SDK is not started` | baseline: the SDK started at the first start of the app → inherited, **closed by us** (pin p1) |
+| In-app pages paused at each start and closed when one shows; no link opened from a push; the SDK's number off | two manifest lines, one `Info.plist` line; no fetch | inherited, **tighter** (pins p2, p3) |
+| A push with no readable sender: our own fixed words | none | **ours, safe** (pin p8, csh `the_neutral_text_keeps_nothing_of_the_push_but_the_sound`) |
+| Our own question for `POST_NOTIFICATIONS` (`askPermission`, MAUI `Permissions`) | the permission that the manifest had; one log text with an exception type | **ours, safe** (pin p4) |
+| Delete account: marks, the rows, the sign-off (`forgetAccount`, `signOff`) | three preferences (`notif_account_deleted`, `notif_push_signed_off`, `notif_push_sign_off_open`: true or false, no address); the iPhone's shared store holds `deleted` and a time only; the SDK's own requests (remove the tag, opt out), none of ours; the app READS one text of the SDK's preferences and looks for six fixed words; log texts: fixed words, exception types | inherited shape, **tighter** (pins p5 to p8, `account-run.mjs`) |
+| `notifPushProvider` in `docs/bridge-contract.json` has the mark `keys` now | an existing verb whose settings row is out of v1; its handler starts the SDK through `startWanted`, which counts the loaded wallets and looks for the wallet file | **ours, safe:** no key, no address and no password is read (pin p1) |
+| `Spixi/Platforms/iOS/SPushPrefsShare.cs`: `File.WriteAllText` and `File.Move` stand in the helper `write` now, for its two callers `sync` and `setAccountDeleted` | the same fixed file in the shared group, the same excluded-from-backup step; nothing from a page or a peer names it | **ours, safe** (pin p8) |
+| The privacy policy | text only | **ours**; two parts wait for a lawyer |
+
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+3** (Android and iPhone; true or false) · log lines **+5** (fixed words, exception types) · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** (hosts the same; the SDK's own requests at Delete account) · file operations **+0** (the write of the shared store moved into a helper; one caller more) · switches **+0** · C# files **+1** (`PushSignOffRules.cs`).
+
+## Session small1 (`small1`, #3181–#3183, rulings 3111, 3117) — the theme after a start with no screen; the shape of a proof packet (packet P177)
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| `MainActivity.OnCreate` lets MAUI read the theme of the phone again and makes the documents of the pages again when it changed | none; the lines `[THEME] event` and `[THEME] push` can come at a new moment (fixed words, as before), and before the first activity two warnings `repaintSystemBars: …` with the stack of the app's own code | baseline: the theme of the process stayed → **inherited, MITIGATED-BY-US**, no flag (#1321) |
+| The case `pitData2`: a packet with a wrong shape is dropped before anyone reads its tree | one text in `ixian.log`: `Received pit data with a wrong shape from <address of the node>. Ignoring.`, the form of the line above it | baseline: no such look. **ours, safe**: one check more; a packet with the right shape goes the way of before (P177; pins g1, g2; the real Core in `run.mjs proof`) |
+
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+1** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0** · C# files **+0** (changed: `MainActivity.cs` only `OnCreate`, `NetworkProtocol.cs` only the case `pitData2`, `ProofStart.cs`).
+
+## Session train9 (`train9`, #3221–#3224, ruling 3204) — `bub1` and `ag3` joined onto train 8; nothing new
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| The joined tree: every new argument, switch, key and log line stands in the section of its batch above | none by the train; `SpixiFlags.cs` holds the switches of `ag1`, `ag2`, `ag3` and `syncfix`, each block whole | **ours, safe** |
+
+Surface counts of the train itself: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**
+
+## Session revfix13 (`revfix13`, #3231–#3233, rulings 2963, 3204) — the answer to a payment request is kept; the words after a throw in a send (packet P179)
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| The mark "paid" or "declined" of a request (`SPayments.answerRequest`, `rowsWith`, `ArrivalGuard.change`; the asker's side in `StreamProcessor.cs`) | none; two texts in `ixian.log`: "the answered request is no open row of this chat", "the request was not marked: `<exception type>`" | baseline: the open of a chat did no replacing read, a load of older rows did; the replacing read at each open is ours → **FIXED in code**, no flag (#1321) |
+| The words after a throw in a send (`SPayments.textAfterThrow`, one new text in the 14 language files) | the reason of the two results that exist (`signSendResult`, `payRequestResult`) | baseline: no answer after a throw; "could not be sent, try again" is ours → **FIXED in code**, no flag |
+| The payment that Core queued before the throw becomes the answer of the request (`queuedPayments`) | a read of Core's queue in memory | **ours, safe**: only a payment that was not in the queue before this send, to this contact, of this amount |
+
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+2** (one with an exception type) · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** (the write that was asked for is made at once) · switches **+0** · C# files **+0**.
+
+## Session train10 (`train10`, #3281–#3284, ruling 3262) — `small1`, `revfix13` and `pushfix` joined onto train 9; nothing new
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| The joined tree: every new log line and text stands in the section of its batch above | none by the train; it types no line of app code | **ours, safe** |
+
+Surface counts of the train itself: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**

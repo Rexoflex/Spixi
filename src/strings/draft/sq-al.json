@@ -207,7 +207,6 @@
   "clear": "Pastro kërkimin",
   "clearDownloads": "Fshi të gjitha shkarkimet",
   "clearDownloadsTitle": "Të fshihen të gjitha shkarkimet?",
-  "clickToDownload": "Klikoni për ta shkarkuar",
   "close": "Mbyll",
   "colourBlue": "Blu",
   "colourGraphite": "Grafit",
@@ -931,7 +930,6 @@
   "tabAccount": "Llogaria",
   "tabApps": "Aplikacionet",
   "tabNotReady": "Ky seksion nuk është ende pjesë e ridizajnit.",
-  "tapToDownload": "Prekni për ta shkarkuar",
   "tapToLoad": "Prekni për ta ngarkuar",
   "termsLink": "Kushtet e përdorimit",
   "termsTitle": "Kushtet e përdorimit",
@@ -1048,7 +1046,6 @@
   "you": "Ju",
   "youAreOwner": "Ju jeni pronari",
   "youDeclinedCall": "E refuzuat",
-  "youInvited": "Keni dërguar një ftesë",
   "youJoinedApp": "U bashkuat me këtë aplikacion",
   "youRequested": "Kërkuat",
   "yourAddress": "Adresa juaj",
@@ -1161,5 +1158,9 @@
   "agentOnline": "Në linjë",
   "agentOffline": "Jashtë linje",
   "agentOfflineSeen": "Jashtë linje, {seen}",
-  "chatsFilter_agents": "Agjentët"
+  "chatsFilter_agents": "Agjentët",
+  "clickToLoad": "Klikoni për ta ngarkuar",
+  "fileWaiting": "Në pritje",
+  "keepOpenShort": "{0} · mos e mbyllni Spixi-n",
+  "largeField": "Fushë e madhe për mesazhin"
 }

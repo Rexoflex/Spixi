@@ -5,7 +5,7 @@
  *   · a control added IN PLACE into a row that is not the current one (a reaction pill) leaves the Tab order (tabindex -1);
  *     the current row's stays reachable
  *   · selection mode forgets the current row: after enter + exit the newest row is current again (not the one focused before)
- * Deliberate breaks (S9 B1 hand-back; #46 M1: aria-describedby → aria-label → roleName): labelRow call dropped → roleName · placeReplyBtnInDom → always append → replyOrder ·
+ * Deliberate breaks (S9 B1 hand-back; #46 M1: aria-describedby → aria-label → roleName): labelRow call dropped → roleName · ensureMoreButton → always append → replyOrder ·
  *   the in-place MutationObserver's setRowRove dropped → inPlace · `logFocusId = null` in the selecting observer dropped → focusReset */
 import { b1Kit } from './b1-kit.mjs';
 export default async function (h) {
@@ -31,9 +31,10 @@ export default async function (h) {
     await sleep(100);
     const c3 = K.rowOf(d, 'cc03');
     r.relabel = !!c3 && / Read$/.test(desc(c3) || '');
-    /* reply button DOM order (desktop) */
-    const firstIsBtn = (row) => !!row && !!row.firstElementChild && row.firstElementChild.classList.contains('c-bubble-row__reply');
-    const lastIsBtn = (row) => !!row && !!row.lastElementChild && row.lastElementChild.classList.contains('c-bubble-row__reply');
+    /* DOM order of the three dots (desktop; bub1: made at the first hover, they replace the reply button) */
+    for (const id of ['cc01', 'cc02']) K.rowOf(d, id).querySelector('.c-bubble').dispatchEvent(new W.MouseEvent('pointerover', { bubbles: true }));
+    const firstIsBtn = (row) => !!row && !!row.firstElementChild && row.firstElementChild.classList.contains('c-bubble-row__more');
+    const lastIsBtn = (row) => !!row && !!row.lastElementChild && row.lastElementChild.classList.contains('c-bubble-row__more');
     r.replyOrder = firstIsBtn(K.rowOf(d, 'cc02')) && lastIsBtn(K.rowOf(d, 'cc01')) && !firstIsBtn(K.rowOf(d, 'cc01'));
     /* in place: a reaction pill into cc01 (not current: the newest row is) */
     const cur = () => [...d.querySelectorAll('#messages > [data-msgid]')].find((x) => x.tabIndex === 0);

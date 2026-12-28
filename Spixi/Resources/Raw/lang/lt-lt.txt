@@ -622,6 +622,7 @@ wallet-error-amount-text = Įveskite teisingą sumą.
 wallet-error-amountdecimal-text = Įveskite teisingą skaičių po kablelio.
 wallet-error-balance-title = Nepakankamas balansas
 wallet-error-balance-text = Balansas per mažas šiai operacijai. Bendra operacijos kaina yra {0}, o dabartinis balansas yra {1}.
+wallet-send-noanswer-text = Programa neatsakė. Prieš bandydami dar kartą, patikrinkite piniginės veiklą.
 wallet-error-balance-fee-text = Suma kartu su tinklo mokesčiu viršija jūsų turimą balansą.
 
 ; Onboarding join official bot

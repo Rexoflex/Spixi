@@ -29,7 +29,7 @@
  *   a fresh tile starts 'loading' (the KEY chain dispatches the loads in both documents), a tick's crossfade (its exit ghost
  *   [data-exit], data-enter, the inline animation-delay — the full render REPLAYS a live tick inside 300 ms on the rebuilt row; the
  *   KEY step tickIn300ms therefore pushes its page in the tick's own task, asserts the MODES, and compares the logs 950 ms later;
- *   the KEY chain compares every step with those three marks dropped: fix r3 R3-1), and the desktop hover button's inline --reply-btn-x / --reply-btn-y —
+ *   the KEY chain compares every step with those three marks dropped: fix r3 R3-1), and the desktop hover button's inline --more-btn-x / --more-btn-y —
  *   accepted by the lead (fix r1 R4, fix r2 R2-3, fix r3 R3-2). An open reactions "+N" sheet and its scrim live INSIDE
  *   #messages (out of flow): the full render's replaceChildren drops them (the sheet vanishes under the user), the insert keeps
  *   them — the new path differs there and is better (fix r3 R3-3); no case here opens one. A spent one-shot button ([data-acted]) and a lifted row ([data-menu-lift]) are NOT inert: the insert refuses while one is
@@ -223,7 +223,7 @@ export default async function (h) {
     const all = textHistory({ hostile: false, quote: false, unread: false });
     all[220] = K.call(hid('a', 220), tsOf(220));
     all[150] = K.call(hid('a', 150), tsOf(150), { active: true });
-    const callBacks = (s) => s.box.querySelectorAll('.c-tcard__call-back').length;
+    const callBacks = (s) => s.box.querySelectorAll('.c-tcard[data-kind="call"] button.c-round').length;
     await runCase('R3', { parts: slices(all), expect: ['full', 'insert', 'insert'], pre: (s) => s.push('showCallButton'), probe: callBacks, want: (pr) => pr[0] === 1 && pr.slice(1).every((n) => n === 0) });
   }
 

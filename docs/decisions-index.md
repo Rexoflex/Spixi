@@ -1379,3 +1379,14 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #2936 | Where a patch was the better choice. |
 | #2937 | Older pins read the files without the hooks of the threads. |
 | #2938 | The review; one walk with `pages1`. |
+
+### Small mends before the launch (`small2`, 2026-12-28, #3241–#3247, L470, P180) — in force at the merge
+| # | Rule |
+|---|---|
+| #3241 | Leaving waits for no request, the end of the node 1 s at most; a message is on the disk or still on the push server. |
+| #3242 | The Save of the photo viewer says when it failed. |
+| #3243 | Account gets the theme when it opens; Android makes the documents again after a pushed theme. |
+| #3244 | "Requested" after the answer; one body for a payment request. |
+| #3245 | `ArrivalGuard.change`, the growing answer, tests that wait for the page. |
+| #3246 | A message is fetched only when the node can take it; a push that wakes the app posts our own row first. |
+| #3247 | The review. |

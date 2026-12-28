@@ -1046,3 +1046,10 @@ The mini app bridge listens to the main page only: one pure rule, asked by the A
   > - Trains 9, 10 and `pages1` are joined in `work/agt` (#2931). Walks owed: `docs/walk-train10.md`, then `docs/walk-agt.md`.
   > - Smoke with the join: 8688 expected · CSH 1482 · app C# code lines 67,530 · switches 71.
   > - Last (`docs/handoff-2026-12-…`): `27-train10` · `27-pages1` · `23-toolsgate` (cards owed).
+- **2026-12-28 · Session look1** (MC `look1`; `work/look1` on `work/train10` @ `13b9352f`; #3291–#3294, L473, packet P182; rulings 3267, 3268). Android 12 and newer: our pages show the font that the phone uses for its text (`flagPhoneFont`, ON; any doubt = the page as before). Welcome screen 1 has the picked colours; screens 2 to 4 are unchanged.
+  - 8663 smoke rows in one full run, 1 red: `pins-s20f/l-slides`, which names a scene by its number of shapes (32 → 35: each badge has one shape more than the line had); the value is made again and the module is green alone, the full run was not repeated · CSH `pass=1490 fail=0` · app C# code lines 67,637 (+108) · switches 72 · 45 deliberate breaks, each one caught. Review: `docs/review-brief-look1.md` § 4.
+  - ⚠ C# UNCOMPILED: `PhoneFont.cs`, `PhoneFontRules.cs`, `WebViewRenderer.cs`, `SpixiFlags.cs`, `SwitchRowRules.cs`.
+  - NEXT SESSION: by Mission Control. Owed: the join, the first compile, the walk `docs/walk-look1.md`, P182 read by the backend engineer.
+  - The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word:
+  > - Smoke with train 10: 8656, CLEAN · CSH 1482 · app C# code lines 67,529 · switches 71.
+  > - Last (`docs/handoff-2026-12-…`): `27-train10` · `27-train9` · `23-toolsgate` (cards owed).

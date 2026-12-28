@@ -3186,3 +3186,12 @@ Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys *
 | `[FLAGS] everythread`, `[FLAGS] agentthreads`; eight lines `threads: …`, one `last message: …` | log lines: fixed words, 0 or 1, the type of an exception | **ours, safe** (`pins-agt/a-cs` a9) |
 
 Surface counts: verbs **+1** (three words) · pushes **+3** and one optional argument · caps **+0** · `spixi.*` keys **+0** · prefs **+2** (the switches) · log lines **+10** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+1** (one file per contact) · switches **+2**.
+
+## Session look1 (`look1`, #3291–#3294, rulings 3267, 3268) — Android: the pages show the font of the phone (packet P182); the colours of welcome screen 1
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| `PhoneFont.cs`, `PhoneFontRules.cs`: the font files that Android names go into the head of our own pages | one preference key `flagPhoneFont` (a switch, read only; a stored 0 acts only in dev mode); two texts in `ixian.log`: `[FLAGS] phonefont on=<0 or 1>` and, in a test build only, `[FONT] <one of old, unnamed, error, same, own> ms=<n>`, one time each | baseline: no such path. **ours, safe**: only a plain file name in one of four read-only folders gets into a page; any doubt = the page as it was (P182; pins f1–f4; csh `PhoneFontTests`) |
+| The page loads up to five files by `file:` | the WebView settings are unchanged; the files are those that Android itself loads into the app to draw text; no network | **ours, safe**: a mini app never gets the block (pin f1, `run.mjs`) |
+| Welcome screen 1 | colours and places in a static drawing | **ours, safe** (pins w1–w3, `pins-artbuild2/a-welcome` (2)) |
+
+Surface counts: verbs **+0** (one name more in the table of the existing Developer verb) · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+1** (the switch) · log lines **+1**, and one in a test build only · WebView settings **+0** · HTML sinks **+0** (the page text that C# gives to `LoadDataWithBaseURL` has one constant block more) · network fetches **+0** · file operations **+0** (the size of five system files is read) · switches **+1** · C# files **+2**.

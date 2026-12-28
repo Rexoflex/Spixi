@@ -90,13 +90,13 @@ export default async function ({ ok, root, stripCode, readFileSync, join }) {
   });
 
   const names = [...(/Rows = \{([\s\S]*?)\};/.exec(rd('Spixi/Utils/SwitchRowRules.cs')) || ['', ''])[1].matchAll(/\("([a-z0-9]+)", (\w+)\.OnKey\)/g)].map((m) => m[1] + ':' + m[2]);
-  const dev = [...(/const SWITCH_ROWS = \[([\s\S]*?)\n {2}\];/.exec(raw('src/shells/dev.html')) || ['', ''])[1].matchAll(/\['([a-z0-9]+)', '([^']*)'\]/g)].slice(-2);
+  const dev = [...(/const SWITCH_ROWS = \[([\s\S]*?)\n {2}\];/.exec(raw('src/shells/dev.html')) || ['', ''])[1].matchAll(/\['([a-z0-9]+)', '([^']*)'\]/g)].slice(-3, -1);   // the last row is the phone's font (pins-look1/a-font f4)
   row('a7', 'two switches, both ON without a stored value, read once, the second one only with the first', {
-    init: count(SF, 'AgentFieldFlags.read(); EveryThreadFlags.read(); AgentThreadFlags.read(); bool dev = false;') === 1 && where(/(?:EveryThread|AgentThread)Flags\.read\(/) === 'SpixiFlags.cs,SpixiFlags.cs',
+    init: count(SF, 'AgentFieldFlags.read(); EveryThreadFlags.read(); AgentThreadFlags.read(); PhoneFontFlags.read(); bool dev = false;') === 1 && where(/(?:EveryThread|AgentThread)Flags\.read\(/) === 'SpixiFlags.cs,SpixiFlags.cs',
     on: count(SF, /public const string OnKey = "flag(?:EveryThread|AgentThreads)"; public static bool On \{ get; private set; \} = true;/g) === 2,
     needs: SF.includes('On &= EveryThreadFlags.On;'),
     off: TH.includes('public static bool on(Friend? f) => EveryThreadFlags.On && f != null && f.type == FriendType.Normal && !f.bot;') && where(/\bEveryThreadFlags\.On\b/) === 'SLastMessage.cs,SThreads.cs,SThreads.cs,SpixiFlags.cs,SpixiLocalStorageCallbacks.cs',
-    rows: names.slice(-2).join() === 'everythread:EveryThreadFlags,agentthreads:AgentThreadFlags' && dev.map((m) => m[1]).join() === 'everythread,agentthreads' && dev[0][2].includes('— flagEveryThread (next start)') && dev[1][2].includes('— flagAgentThreads (next start)'),
+    rows: names.slice(-3, -1).join() === 'everythread:EveryThreadFlags,agentthreads:AgentThreadFlags' && dev.map((m) => m[1]).join() === 'everythread,agentthreads' && dev[0][2].includes('— flagEveryThread (next start)') && dev[1][2].includes('— flagAgentThreads (next start)'),
   });
 
   const hooked = files.filter((f) => /SThreads|SLastMessage|EveryThread|AgentThread|isMessageSeenNow|Threads\(|toWords|loadShown|loadCleared|onNoticeTap/.test(raw(f)) && !/\/(?:SThreads|SLastMessage|LastMessageRule|ThreadRules|SAgentChat|AgentChatRules|SpixiProtocols|DownloadsIndex|(?:SingleChat|Home)Page\.Threads)\.cs$/.test(f));

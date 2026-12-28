@@ -6742,6 +6742,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 
   /* Request — the #139 amount sheet. ONE verb per request; the peer is known, so
    * there is no balance guard and nothing is signed. */
+  let requestCtrl = null;                              // the sheet that waits for sendRequestResult
   function openRequestForPeer() {
     if (state.isGroup || !state.address) return;      // ⚠ isGroup, not the always-truthy bag
     openRequestSheet({
@@ -6749,8 +6750,9 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       host: document.body,
       strings,
       onRequest: (payload, ctrl) => {
+        requestCtrl = ctrl;
         bridge.send('ixian:sendrequest:' + state.address + ':' + payload.amount);
-        ctrl.done();                                 // a request is a message — C# alerts on refusal
+        if (!bridge.cap('requestAnswer')) handlers.sendRequestResult('ok');   // an app that sends no answer
       },
     });
   }
@@ -6776,6 +6778,13 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     // ★ N71 (#421): body moved to theme-runtime.js — five shells carried a copy of
     // it and thirteen carried none, which is how #251 and #288 MAJOR-1 both happened.
     setTheme(name) { applyPushedTheme(name); },
+
+    // The answer to ixian:sendrequest. At 'fail' a native alert has said why: the sheet is free again, with no second text.
+    sendRequestResult(status) {
+      const c = requestCtrl;
+      requestCtrl = null;
+      if (c) { if (String(status) === 'ok') c.done(); else c.fail(''); }
+    },
 
     // Q4-③ (#270): call-ui wiring GONE — calls present on the native CallPage
     // (identity comes from C#'s Friend, so the roster resolve is obsolete too).

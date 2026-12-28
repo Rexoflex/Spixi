@@ -1137,5 +1137,12 @@
   "clickToLoad": "Щёлкните для загрузки",
   "fileWaiting": "Ожидание",
   "keepOpenShort": "{0} · не закрывайте Spixi",
-  "largeField": "Большое поле ввода сообщения"
+  "largeField": "Большое поле ввода сообщения",
+  "threads": "Темы",
+  "threadNew": "Новая тема",
+  "threadMain": "Основной чат",
+  "threadOther": "Тема {n}",
+  "threadsMore": "Более старые темы",
+  "threadElsewhere": "Добавлено в основной чат.",
+  "threadsDeleted": "Все темы этого чата будут удалены."
 }

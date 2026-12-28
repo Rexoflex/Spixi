@@ -1089,5 +1089,12 @@
   "clickToLoad": "Spustelėkite, kad įkeltumėte",
   "fileWaiting": "Laukiama",
   "keepOpenShort": "{0} · neuždarykite Spixi",
-  "largeField": "Didelis žinutės laukas"
+  "largeField": "Didelis žinutės laukas",
+  "threads": "Temos",
+  "threadNew": "Nauja tema",
+  "threadMain": "Pagrindinis pokalbis",
+  "threadOther": "Tema {n}",
+  "threadsMore": "Senesnės temos",
+  "threadElsewhere": "Pridėta į pagrindinį pokalbį.",
+  "threadsDeleted": "Bus ištrintos visos šio pokalbio temos."
 }

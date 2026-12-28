@@ -1135,5 +1135,12 @@
   "clickToLoad": "Clique para carregar",
   "fileWaiting": "Aguardando",
   "keepOpenShort": "{0} · não feche o Spixi",
-  "largeField": "Campo de mensagem grande"
+  "largeField": "Campo de mensagem grande",
+  "threads": "Tópicos",
+  "threadNew": "Novo tópico",
+  "threadMain": "Conversa principal",
+  "threadOther": "Tópico {n}",
+  "threadsMore": "Tópicos mais antigos",
+  "threadElsewhere": "Adicionado à conversa principal.",
+  "threadsDeleted": "Todos os tópicos desta conversa serão apagados."
 }

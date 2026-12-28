@@ -1135,5 +1135,12 @@
   "clickToLoad": "Haz clic para cargar",
   "fileWaiting": "En espera",
   "keepOpenShort": "{0} · no cierres Spixi",
-  "largeField": "Campo de mensaje grande"
+  "largeField": "Campo de mensaje grande",
+  "threads": "Hilos",
+  "threadNew": "Nuevo hilo",
+  "threadMain": "Chat principal",
+  "threadOther": "Hilo {n}",
+  "threadsMore": "Hilos anteriores",
+  "threadElsewhere": "Se agregó al chat principal.",
+  "threadsDeleted": "Se eliminan todos los hilos de este chat."
 }

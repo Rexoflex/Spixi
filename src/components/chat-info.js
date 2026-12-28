@@ -222,6 +222,7 @@ export function createChatInfo({
   onContactRequest,              // member sheet passthrough
   onViewContact,                 // member sheet passthrough (relation 'contact' → contact page)
   onDeleteHistory, onRemoveContact, onLeave,   // (ctrl)
+  hasThreads = () => false,      // 1:1: the chat has more than the main chat, asked when "Delete chat history" is tapped
   /* ★★ REMOVE-CONTACT SPEC §4: the host owns the confirmation surface for Remove.
    * Contact details opens the SHARED remove sheet — which is a decision surface in
    * its own right, with the shared groups and a way past them — so stacking this
@@ -1176,7 +1177,7 @@ export function createChatInfo({
   if (kind !== 'group' && onDeleteHistory) {
     dangerRow(strings.deleteHistory || 'Delete chat history', 'trash', () => ({
       title: strings.deleteHistoryTitle || 'Delete chat history?',
-      bodyText: strings.deleteHistoryBody || 'Messages are removed from this device. The contact keeps their copy.',
+      bodyText: (strings.deleteHistoryBody || 'Messages are removed from this device. The contact keeps their copy.') + (hasThreads() ? ' ' + (strings.threadsDeleted || 'All threads of this chat are deleted.') : ''),
       confirmLabel: strings.deleteConfirm || 'Delete',
       run: (ctrl) => onDeleteHistory(ctrl),
     }), { tone: 'quiet' });

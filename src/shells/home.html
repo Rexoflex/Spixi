@@ -4256,7 +4256,7 @@
     // render here; (2) a LONE call from updateChat on a message event — upsert
     // patches the existing row (no duplicate) + schedules a coalesced render so
     // the new excerpt/timestamp/unread surface immediately.
-    addChat(wallet, from, timestamp, avatar, online, excerpt_msg, type, unread, kind, mention, excerptKind, excerptSender, reactionDot, typingEdge, agent) {
+    addChat(wallet, from, timestamp, avatar, online, excerpt_msg, type, unread, kind, mention, excerptKind, excerptSender, reactionDot, typingEdge, agent, threads) {
       // Q5: remember group/bot addresses (CH1 kind, 9th arg) for the contacts-
       // directory filter — BEFORE the tombstone gate, so a session-deleted group
       // chat still filters out of the directory takeover.
@@ -4346,7 +4346,7 @@
       chat.request = isReqRow;
       // always set: a push without the 15th arg ends the agent chat
       chat.agent = /^agent(-offline)?$/.test(agent);
-      chat.agentOffline = agent === 'agent-offline';
+      chat.agentOffline = agent === 'agent-offline'; chat.threads = threads === '1';
       // 6e.3: re-seed the persisted pin — a structural flush rebuilds rows from
       // scratch, so the client-only flag would otherwise die on every reflush.
       // Only set when pinned: an undefined key lets upsert-merge keep an existing

@@ -660,6 +660,12 @@ export function openDeleteFlow({ chat = {}, host, onAction, onNeedGroups, string
   const cbLeave = isGroupChat ? deleteCheckbox(strings.leaveGroup || 'Leave group') : null;
   if (cbLeave) optsWrap.append(cbLeave.row);
   content.append(optsWrap);
+  if (chat.threads) {
+    const note = document.createElement('p');
+    note.className = 'c-delete-chat__body';
+    note.textContent = strings.threadsDeleted || 'All threads of this chat are deleted.';
+    content.append(note);
+  }
   /* ★ What the tick may TRUTHFULLY promise, read at Ixian-Core 097341a (#672 · #676):
    * the leave rides the PENDING-message path with a push notification, per member, so it
    * reaches members who are offline; on their device handleLeave runs

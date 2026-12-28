@@ -5964,6 +5964,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     online: false,       // showIndicator — NOT rendered by the component yet (gap), no rebuild
     sharedItems: null,   // ★★ #1106: setSharedItems (parseSharedItems) — null until C# answers (a bot room never does)
     lastSeen: 0,         // ★ #1103: showIndicator's 2nd arg — the "last seen …" line (targeted text, no rebuild)
+    threads: false,      // setThreads — the chat has more than the main chat
     agentChat: '',       // setAgentChat — the agent switch row ('1' | '0'); '' = no row (in place, no rebuild)
     avatarPath: null,    // setAvatar — rendered in the c-chat-info hero; onerror → gradient fallback
     txs: [],             // committed tx rows (txlist-item opts)
@@ -6206,7 +6207,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       sharedTab: cdSharedTab, onSharedTab: (k) => { cdSharedTab = k; },     // ★ G-6 (#46 r1 B2)
       online: state.online,            // A4 (#302): seed the hero dot on (re)build; live flips go
                                        // through setChatInfoPresence, see showIndicator
-      agentChat: state.agentChat, onAgentChat,
+      agentChat: state.agentChat, onAgentChat, hasThreads: () => state.threads,
       nickname: '',                    // no separate wire-name vs override signal; name = display name,
                                        // edit prefills empty w/ name as placeholder (empty = clear override)
       txs: state.txs,
@@ -6914,6 +6915,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       if (built && !state.isGroup) setChatInfoPresence(root.lastElementChild, next, seen, strings);
     },
 
+    setThreads(on) { state.threads = on === '1'; },
     setAgentChat(on) { applyAgentChat(on === '1' || on === '0' ? on : ''); },
 
     // tx list is cleared + fully re-pushed every second. Buffer between clear and

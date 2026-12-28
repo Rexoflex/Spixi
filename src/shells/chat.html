@@ -784,7 +784,7 @@
     copyText,                // ★ #993: the shared copy with the file:// fallback (menu Copy)
     formatLastSeen,          // ★ #1103: "last seen …" (the header sub-line when the contact is not online)
     stripFormat,             // ★ S20 F (#1378): quote / strip excerpts drop the marks
-    createAgentChat,
+    createAgentChat, createChatThreads,
   } = window.Spixi;
 
   /* —— W5 chat pattern STYLE (Damir 2026-08-12) ——————————————————————————————
@@ -970,6 +970,13 @@
     atEnd: () => performance.now() >= smoothJumpUntil && (performance.now() < toEndUntil || logEndTop() - box.scrollTop < 24),
     pin: () => pinLogEnd(),
     copyFailed,
+  });
+  /* the threads of a 1:1 chat (chat-threads.js): the title says which one is here, the panel of the bot rooms lists them */
+  const threads = createChatThreads({
+    getStrings: () => window.SL, send: (verb) => bridge.send(verb), kindLabel: replyKindLabel,
+    openPanel: (title) => openTitlePanel(title, '', ' c-agent-thp'), closePanel: () => closeChannelSelector(),
+    onTitle: () => renderTopbar(),
+    onSwitch() { exitChatSelect(); closeMediaSheetIfOpen(); if (composerEl && getComposerContext(composerEl)) cancelComposerContext(composerEl, { refocus: false }); newStream(); },
   });
   function copyFailed() { showToast({ text: (window.SL || {}).copyMessageFailed || 'Couldn’t copy this message.', tone: 'error', host: overlayHost, strings: window.SL || {} }); }
   /* #343: ONE call lights up press feedback for every pressable surface in this
@@ -1310,9 +1317,9 @@
    * M16 (#59): while C# reports connecting, the connectivity text REPLACES the
    * presence sub (WhatsApp/Telegram grammar); presence returns when it clears. */
   function topbarSubText(botChannels) {
-    return connectivitySub || (botChannels
-      ? [identityTitle(), identity.sub || ''].filter(Boolean).join(' · ')
-      : agentChat.subText(identity.sub || '', lastSeenEpoch ? identity.sub : '', identity.online));
+    if (connectivitySub) return connectivitySub;
+    const sub = botChannels ? identity.sub || '' : agentChat.subText(identity.sub || '', lastSeenEpoch ? identity.sub : '', identity.online);
+    return botChannels || threads.title ? [identityTitle(), sub].filter(Boolean).join(' · ') : sub;
   }
   function renderTopbarNow() {
     /* Multi-select: the contextual selection bar is mounted INSIDE this slot (it
@@ -1320,7 +1327,8 @@
      * rebuilt on six triggers — a presence tick mid-selection would silently drop
      * the bar and strand the user in selection mode with no way out. Detach it,
      * then put it back (listeners live on its own children, so they survive). */
-    const keepSelectBar = topbarHost.querySelector('.c-chatselect-bar');
+    const keepSelectBar = topbarHost.querySelector('.c-chatselect-bar'), at = document.activeElement;
+    if (threads.on && at.matches('.c-topbar__identity-wrap')) focusTitleAfterRender = true;   // a thread was picked: the focus is on the title, and stays
     topbarHost.textContent = '';
     if (keepSelectBar) topbarHost.append(keepSelectBar);
     const s = window.SL || {};
@@ -1374,7 +1382,7 @@
       // Header tap. bot channels → open the channel selector (title = affordance).
       // #248: everything else routes like the info icon — 1:1 AND groups go to the
       // shell-side surface (ixian:details); plain bots keep the in-chat takeover.
-      onIdentity: botChannels ? () => openChannelSelector() : infoTap,
+      onIdentity: botChannels ? () => openChannelSelector() : threads.on ? () => { if (channelDropdown) closeChannelSelector(); else threads.open(); } : infoTap,
       onBack: () => bridge.send('ixian:back'),
       /* A3 (#302): the unread-elsewhere state has to ride the BACK LABEL, not a
          nested badge element. createButton puts backLabel on the button's
@@ -1395,14 +1403,22 @@
     // Inject the chevron (and an any-channel-unread dot) into the title so the
     // channel-as-title reads as a dropdown affordance. Done here (not in the
     // shared c-topbar component) to keep the component generic.
-    if (botChannels) {
+    if (botChannels || threads.on) {
       tb.classList.add('is-bot-channels');
       const nameEl = tb.querySelector('.c-topbar__name');
       if (nameEl && window.SpixiIcons && window.SpixiIcons.icon) {
-        if (channelState.unread) {
+        if (!botChannels) {   // the avatar stays the contact's; a name of any length keeps the chevron in view
+          const words = document.createElement('span');
+          words.className = 'c-agent-th__title';
+          words.textContent = threads.title || nameEl.textContent;
+          nameEl.replaceChildren(words);
+          tb.querySelector('.c-topbar__identity-wrap').setAttribute('aria-haspopup', 'dialog');
+        }
+        if (botChannels ? channelState.unread : threads.waiting) {
           const dot = document.createElement('span');
           dot.className = 'chat-channel-unread-dot';
-          dot.setAttribute('aria-hidden', 'true');
+          if (botChannels) dot.setAttribute('aria-hidden', 'true');
+          else { dot.setAttribute('role', 'img'); dot.setAttribute('aria-label', s.unreadElsewhere || 'Unread messages'); }
           nameEl.append(dot);
         }
         const chev = window.SpixiIcons.icon('chevron-down', { size: 18 });
@@ -1436,7 +1452,7 @@
     topbarHost.append(tb);
     // channel row-select coalesces a topbar rebuild; land focus on the NEW title
     // (the old trigger is detached by textContent='' above → would drop to body).
-    if (focusTitleAfterRender && botChannels) {
+    if (focusTitleAfterRender && (botChannels || threads.on)) {
       focusTitleAfterRender = false;
       const wrap = tb.querySelector('.c-topbar__identity-wrap');
       if (wrap) wrap.focus({ preventScroll: true });
@@ -1503,6 +1519,27 @@
     return b;
   }
 
+  /* another channel or thread comes on the page: its messages follow */
+  function newStream() {
+    saidRegion._clear();
+    // A3: a channel switch is a NEW message stream — C# pushes setSelectedChannel
+    // and THEN loadMessages() (clearMessages → burst), on both the initial load and
+    // a switch. onChatScreenReady does NOT re-fire, so without this reset the spent
+    // latch (and a stale boundary id matching no row) would kill the divider in
+    // every channel after the first.
+    resetUnreadBoundary();
+    /* A1: same reasoning — a channel switch is a new stream and onChatScreenReady
+       does not re-fire, so an in-flight loadmore's spinner/anchor from the
+       previous channel must not survive into this one. The incoming
+       clearMessages then sets showOlder correctly for the new channel.
+       (Note for the record: C# does NOT reset messagesToShow on a channel switch
+       (:249-256 calls loadMessages() with the grown window), so an expanded
+       window carries across channels. The pill simply reflects that faithfully.) */
+    resetOlder();
+    setStlUnread(0);   // N53: the counter must not carry across bot channels (a switch = a new room)
+    hideTyping();      // ★ #1080 F17 (#46 r1): a typist in the old channel is not typing in this one
+  }
+
   /* Channel selector — a top-anchored panel that slides DOWN from directly under
    * the topbar (Option A, Damir F5 2026-07-08). Opened by tapping the topbar
    * title; NOT a bottom sheet. Scrim + Esc close it. */
@@ -1522,6 +1559,7 @@
     const el = channelDropdown;
     channelDropdown = null;
     channelSheetBody = null;
+    threads.panelClosed();
     syncChatOverlay();   // N51: the selector is NOT on the shared stack — mirror its close to C#
     // restore focus to the title trigger — only if focus is ours to move (still
     // inside the closing overlay or dropped to body), matching overlay.js policy.
@@ -1561,12 +1599,19 @@
     // pointer tap having landed focus on the title trigger the restore is a no-op
     // by policy; a trapped-focus (keyboard) close restores to the stored trigger.
     if (channelDropdown) { closeChannelSelector(); return; }
+    channelList = [];
+    openTitlePanel((window.SL || {}).channels || 'Channels', mode.description);
+    // pull the list — C# answers with addChannelToSelector per channel
+    bridge.send('ixian:populateChannelSelector');
+  }
+
+  /* the panel under the top bar, for the channels of a bot room and the threads of a 1:1 chat → the element that takes the list */
+  function openTitlePanel(titleText, description, cls = '') {
     channelReturnFocus = document.activeElement;   // the topbar title trigger
     const s = window.SL || {};
-    channelList = [];
 
     const overlay = document.createElement('div');
-    overlay.className = 'chat-channel-overlay';
+    overlay.className = 'chat-channel-overlay' + cls;
     const scrim = document.createElement('div');
     scrim.className = 'chat-channel-overlay__scrim';
     scrim.addEventListener('click', closeChannelSelector);
@@ -1576,13 +1621,13 @@
     panel.setAttribute('role', 'dialog');
     panel.setAttribute('aria-modal', 'true');
     panel.setAttribute('tabindex', '-1');
-    panel.setAttribute('aria-label', s.channels || 'Channels');
+    panel.setAttribute('aria-label', titleText);
     // anchor the panel directly under the topbar (+ any connectivity banner)
     panel.style.top = (topbarHost.offsetHeight + (warningBanner.offsetHeight || 0)) + 'px';
 
     const title = document.createElement('div');
     title.className = 'chat-channel-panel__title';
-    title.textContent = s.channels || 'Channels';
+    title.textContent = titleText;
     panel.append(title);
 
     /* A6 (#302): the bot/server description, on the one bot-owned surface this
@@ -1591,10 +1636,10 @@
        to survive. textContent (never innerHTML): the string is authored by a REMOTE
        bot server. Already clamped in setChatMode; -webkit-line-clamp caps the
        visual height so a long one can't blow the panel. */
-    if (mode.description) {
+    if (description) {
       const desc = document.createElement('p');
       desc.className = 'chat-channel-panel__desc t-body-sm';
-      desc.textContent = mode.description;
+      desc.textContent = description;
       panel.append(desc);
     }
 
@@ -1633,9 +1678,7 @@
     requestAnimationFrame(() => { if (channelDropdown === overlay) overlay.classList.add('is-open'); });
     // move focus into the panel now (list is still loading → the panel itself)
     panel.focus({ preventScroll: true });
-
-    // pull the list — C# answers with addChannelToSelector per channel
-    bridge.send('ixian:populateChannelSelector');
+    return channelSheetBody;
   }
 
   /* —— message log —————————————————————————————————————————————————————————— */
@@ -8643,28 +8686,19 @@
       }
     },
     setSelectedChannel(index, icon, name) {
-      saidRegion._clear();
       channelState.has = true;
       channelState.index = Number(index) || 0;
       channelState.icon = icon || '';
       channelState.name = name || '';
-      // A3: a channel switch is a NEW message stream — C# pushes setSelectedChannel
-      // and THEN loadMessages() (clearMessages → burst), on both the initial load and
-      // a switch. onChatScreenReady does NOT re-fire, so without this reset the spent
-      // latch (and a stale boundary id matching no row) would kill the divider in
-      // every channel after the first.
-      resetUnreadBoundary();
-      /* A1: same reasoning — a channel switch is a new stream and onChatScreenReady
-         does not re-fire, so an in-flight loadmore's spinner/anchor from the
-         previous channel must not survive into this one. The incoming
-         clearMessages then sets showOlder correctly for the new channel.
-         (Note for the record: C# does NOT reset messagesToShow on a channel switch
-         (:249-256 calls loadMessages() with the grown window), so an expanded
-         window carries across channels. The pill simply reflects that faithfully.) */
-      resetOlder();
-      setStlUnread(0);   // N53: the counter must not carry across bot channels (a switch = a new room)
-      hideTyping();      // ★ #1080 F17 (#46 r1): a typist in the old channel is not typing in this one
+      newStream();
       renderTopbar();
+    },
+    setThreads: threads.setThreads,
+    addThreads: threads.addThreads,
+    /* the user's own row went into the main chat while a thread is here */
+    threadRowElsewhere(n) {
+      const s = window.SL || {};
+      if (n === '0') showToast({ text: s.threadElsewhere || 'Added to Main chat.', host: overlayHost, strings: s });
     },
     // "true" ⇒ all read; anything else (incl. "") ⇒ unread (legacy chat.js:1345)
     setChannelSelectorStatus(status) {

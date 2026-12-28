@@ -1136,5 +1136,12 @@
   "clickToLoad": "Kliknite za nalaganje",
   "fileWaiting": "Čakanje",
   "keepOpenShort": "{0} · naj Spixi ostane odprt",
-  "largeField": "Veliko polje za sporočilo"
+  "largeField": "Veliko polje za sporočilo",
+  "threads": "Teme",
+  "threadNew": "Nova tema",
+  "threadMain": "Glavni klepet",
+  "threadOther": "Tema {n}",
+  "threadsMore": "Starejše teme",
+  "threadElsewhere": "Dodano v glavni klepet.",
+  "threadsDeleted": "Izbrisane bodo vse teme tega klepeta."
 }

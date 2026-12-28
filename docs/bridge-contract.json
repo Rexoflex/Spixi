@@ -853,7 +853,8 @@
       ],
       "payload": "ixian:chat | ixian:chat:*",
       "marks": [
-        "money"
+        "money",
+        "path"
       ]
     },
     "chatedit": {
@@ -1090,7 +1091,9 @@
         }
       ],
       "payload": "ixian:creategroup:*:|*",
-      "marks": []
+      "marks": [
+        "path"
+      ]
     },
     "data": {
       "senders": [],
@@ -2438,7 +2441,9 @@
         }
       ],
       "payload": "ixian:openChat:*",
-      "marks": []
+      "marks": [
+        "path"
+      ]
     },
     "openDownload": {
       "senders": [
@@ -3439,6 +3444,22 @@
         }
       ],
       "payload": "ixian:tab:* | ixian:tab:tab1",
+      "marks": []
+    },
+    "threads": {
+      "senders": [
+        "chat.html"
+      ],
+      "emitFiles": [
+        "src/components/chat-threads.js"
+      ],
+      "handlers": [
+        {
+          "file": "Spixi/Pages/Chat/SingleChatPage.Threads.cs",
+          "member": "onThreadsVerb"
+        }
+      ],
+      "payload": "ixian:threads:list:* | ixian:threads:list:0 | ixian:threads:new | ixian:threads:open:*",
       "marks": []
     },
     "topsurface": {

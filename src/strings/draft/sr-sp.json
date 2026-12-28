@@ -1135,5 +1135,12 @@
   "clickToLoad": "Kliknite da učitate",
   "fileWaiting": "Čeka se",
   "keepOpenShort": "{0} · držite Spixi otvoren",
-  "largeField": "Veliko polje za poruku"
+  "largeField": "Veliko polje za poruku",
+  "threads": "Teme",
+  "threadNew": "Nova tema",
+  "threadMain": "Glavno ćaskanje",
+  "threadOther": "Tema {n}",
+  "threadsMore": "Starije teme",
+  "threadElsewhere": "Dodato u glavno ćaskanje.",
+  "threadsDeleted": "Brišu se sve teme ovog ćaskanja."
 }

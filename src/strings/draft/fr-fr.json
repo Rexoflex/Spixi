@@ -1135,5 +1135,12 @@
   "clickToLoad": "Cliquez pour charger",
   "fileWaiting": "En attente",
   "keepOpenShort": "{0} · gardez Spixi ouvert",
-  "largeField": "Grand champ de message"
+  "largeField": "Grand champ de message",
+  "threads": "Fils",
+  "threadNew": "Nouveau fil",
+  "threadMain": "Discussion principale",
+  "threadOther": "Fil {n}",
+  "threadsMore": "Fils plus anciens",
+  "threadElsewhere": "Ajouté à la discussion principale.",
+  "threadsDeleted": "Tous les fils de cette discussion sont supprimés."
 }

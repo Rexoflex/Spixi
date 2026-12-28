@@ -51,6 +51,15 @@ namespace SPIXI
 {
     public static class UIHelpers { public static List<string> pushed = new List<string>(); public static void setContactStatus(IXICore.Address a, bool on, int unread, string ex, long ts) => pushed.Add("count " + unread); }
 
+    /** Whether the contact is shown as an agent chat and said that it knows threads: the test says it. */
+    public static class SAgentChat { public static bool knows; public static bool knowsThreads(Friend f) => AgentThreadFlags.On && knows; }
+    public static class CoreMessageWriter { public static int asked; public static bool clearDeletedLast(Friend f, byte[] id) { asked++; return false; } }
+    public static class SharedItems
+    {
+        public static bool parseFileHeader(string m, out string name, out ulong size) { string[] p = m.Split(':'); name = p.Length > 1 ? p[1] : ""; size = 0; return p.Length > 1; }
+        public static bool isImageName(string n) => n.EndsWith(".jpg");
+    }
+
     public class PageBase
     {
         protected volatile bool isDisposed;
@@ -67,11 +76,21 @@ namespace SPIXI
         private void dropMediaBatch() => told.Add("photos");
         private void mediaRevoke() => told.Add("grants");
         private static void onMain(Action a) => a();
+        /* SingleChatPage.xaml.cs for SingleChatPage.Threads.cs (tests: ThreadTests.cs) */
+        internal int selectedChannel; internal bool pageLoaded = true; public List<string> pushes = new List<string>();
+        internal Action? duringLoad;
+        internal void loadMessages() { load(selectedChannel); pushes.Add("messages of " + selectedChannel); Action? d = duringLoad; duringLoad = null; d?.Invoke(); }
+        private static bool rendersNothing(FriendMessage m) => m.message == "";
+        internal void open() { selectedChannel = SPIXI.Meta.SThreads.openOn(friend); pushThreads(); loadShown(); }
+        internal bool verb(string url) => onThreadsVerb(url);
+        internal void words() => toWords();
+        internal void tickThreads() => pushThreads();
+
         private void updateMessageReadStatus(FriendMessage m, int channel, bool wasSeen = false)
         {
             if (readWaits(m, channel)) return;
             bool front = wasSeen || Spixi.App.isInForeground;
-            if (front && friend.metaData.unreadMessageCount > 0) friend.metaData.unreadMessageCount = 0;
+            if (front && SPIXI.Meta.SThreads.unreadOf(friend, channel) > 0) SPIXI.Meta.SThreads.seen(friend, channel);
             if (m.read || m.localSender || !front || m.type == FriendMessageType.requestAdd) return;
             m.read = true;
             lock (receipts) receipts.Add(channel + ":" + IXICore.Crypto.hashToString(m.id));
@@ -81,8 +100,8 @@ namespace SPIXI
         public void load(int channel = 0)
         {
             bool later = enterWaits();
-            if (!later) { friend.metaData.unreadMessageCount = 0; clearReactionFlag(); }
-            foreach (FriendMessage m in friend.rows[channel].ToArray()) updateMessageReadStatus(m, channel);
+            if (!later) { SPIXI.Meta.SThreads.seen(friend, channel); clearReactionFlag(); }
+            foreach (FriendMessage m in friend.getMessages(channel)!.ToArray()) updateMessageReadStatus(m, channel);
             if (!seenGate.hold("notes", clearSeenNotes)) clearSeenNotes();
         }
         public void arrives(FriendMessage m, int channel = 0) { friend.rows[channel].Add(m); countUnseenArrival(m); updateMessageReadStatus(m, channel); }

@@ -52,17 +52,17 @@ namespace SPIXI
             return false;
         }
 
-        /** The unread messages of this chat inside SChatPrefs.unreadTotalForBadge while they wait: the "unread elsewhere" dot leaves them out. */
-        private int ownUnreadWaiting() => !countWaits || !friend.approved || SNotificationPrefs.isChatMuted(friend) ? 0 : friend.getUnreadMessageCount();
+        /** The unread messages of the shown thread inside SChatPrefs.unreadTotalForBadge while they wait: the "unread elsewhere" dot leaves them out. */
+        private int ownUnreadWaiting() => !countWaits || !friend.approved || SNotificationPrefs.isChatMuted(friend) ? 0 : SThreads.unreadOf(friend, selectedChannel);
 
         /** The open's own step: the unread count and the reaction heart of the chats list. */
         private void enteredChat()
         {
-            if (friend.metaData.unreadMessageCount > 0)
+            if (SThreads.unreadOf(friend, selectedChannel) > 0)
             {
-                friend.metaData.unreadMessageCount = 0;
+                SThreads.seen(friend, selectedChannel);
                 friend.saveMetaData();
-                UIHelpers.setContactStatus(friend.walletAddress, friend.online, 0, "", 0);
+                UIHelpers.setContactStatus(friend.walletAddress, friend.online, friend.metaData.unreadMessageCount, "", 0);
                 pushZeroedChatRow();
             }
             countWaits = false;
@@ -83,7 +83,7 @@ namespace SPIXI
         {
             if (seenGate.isSeen || message.read || friend.addedTimestamp > message.timestamp
                 || !UnreadRule.countsAsUnread(message.type, message.localSender, false, UnreadRule.isSystemLineId(message.id))) return;
-            friend.metaData.unreadMessageCount++;
+            SThreads.count(friend, selectedChannel);
             friend.saveMetaData();
         }
 

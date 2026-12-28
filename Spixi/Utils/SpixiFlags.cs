@@ -304,6 +304,8 @@ namespace SPIXI
             AgentLookFlags.read();
             AgentFormatFlags.read();
             AgentFieldFlags.read();
+            EveryThreadFlags.read();
+            AgentThreadFlags.read();
             bool dev = false;
             int sp = 1, mg = 1, sb = 1, sm = 1, fs = 1, sg = 1;
             int vi = 1, vh = 1;   // ★ V1A-M M1 / M2
@@ -1437,5 +1439,41 @@ namespace SPIXI
         }
 
         public static string flagsLine(bool on) => "[FLAGS] agentfield on=" + (on ? 1 : 0);
+    }
+
+    /* One switch; OFF = a 1:1 chat as Core keeps it: the page opens on the channel of the last message, an open page of the contact counts
+     * as "seen" for each channel, and there is no list of the threads (SThreads.on). Absent = ON; a stored 0 acts only in dev mode
+     * (S16PassRules.effectiveFlag); a store that throws keeps it ON. Read once, by SpixiFlags.init; the one [FLAGS] line holds fixed words
+     * and 0|1 only. */
+    public static class EveryThreadFlags
+    {
+        public const string OnKey = "flagEveryThread";
+        public static bool On { get; private set; } = true;
+
+        internal static void read()
+        {
+            try { On = S16PassRules.effectiveFlag(Preferences.Default.Get("devMode", false), Preferences.Default.Get(OnKey, 1)); } catch (Exception) { On = true; }
+            try { Logging.info(flagsLine(On)); } catch (Exception) { }
+        }
+
+        public static string flagsLine(bool on) => "[FLAGS] everythread on=" + (on ? 1 : 0);
+    }
+
+    /* One switch; OFF = no new threads: the list offers none, and new words go to the thread on the page (ThreadRules.wordsTo). It acts only
+     * while the switch of all threads is ON. Absent = ON; a stored 0 acts only in dev mode (S16PassRules.effectiveFlag); a store that throws
+     * keeps it ON. Read once, by SpixiFlags.init, after the switch above; the one [FLAGS] line holds fixed words and 0|1 only. */
+    public static class AgentThreadFlags
+    {
+        public const string OnKey = "flagAgentThreads";
+        public static bool On { get; private set; } = true;
+
+        internal static void read()
+        {
+            try { On = S16PassRules.effectiveFlag(Preferences.Default.Get("devMode", false), Preferences.Default.Get(OnKey, 1)); } catch (Exception) { On = true; }
+            On &= EveryThreadFlags.On;
+            try { Logging.info(flagsLine(On)); } catch (Exception) { }
+        }
+
+        public static string flagsLine(bool on) => "[FLAGS] agentthreads on=" + (on ? 1 : 0);
     }
 }

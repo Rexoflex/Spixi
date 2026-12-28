@@ -5280,7 +5280,7 @@ namespace SPIXI
                         startingScreenWaits = 0;
                         try
                         {
-                            onChat(new Address(startingScreen), null);
+                            onNoticeTap(new Address(startingScreen));
                         }
                         catch (Exception e)
                         {

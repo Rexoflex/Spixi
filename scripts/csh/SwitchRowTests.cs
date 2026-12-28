@@ -1,4 +1,4 @@
-// The Developer rows of fourteen switches — SwitchRowRules, EXECUTED: the table (names and keys, in the contract's order), the dev
+// The Developer rows of sixteen switches — SwitchRowRules, EXECUTED: the table (names and keys, in the contract's order), the dev
 // verb map, the positions argument of the second setFlagsDevSafety argument (as DevPage reads it: absent = 1, the netpause
 // row absent = 0 through NetPauseFlags.rowAbsent, and since fixb7 the pushrow row too; every other row, addagain and openfail too, absent = 1), and the store decision of the DevPage branch
 // (dev mode on AND a known name AND parseFlagTail) run over the stubbed Preferences. The DevPage branch itself runs in DevPageTests.cs, and
@@ -21,6 +21,7 @@
 // The twelfth row `agentlook` -> flagAgentLook (AgentLookFlags.OnKey), absent = 1 (ON); its own tests: AgentChatTests.the_switch_and_its_row.
 // The thirteenth row `agentformat` -> flagAgentFormat (AgentFormatFlags.OnKey), absent = 1 (ON); its own tests: AgentChatTests.the_format_switch_and_its_row.
 // The fourteenth row `agentfield` -> flagAgentField (AgentFieldFlags.OnKey), absent = 1 (ON); its own tests: AgentChatTests.the_field_switch_and_its_row.
+// The fifteenth row `everythread` -> flagEveryThread and the sixteenth `agentthreads` -> flagAgentThreads, both absent = 1 (ON); their own tests: ThreadTests.the_switches_and_their_rows.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -31,8 +32,8 @@ using SPIXI;
 [TestClass]
 public class SwitchRowTests
 {
-    private static readonly string[] WantNames = { "mediaautoword", "mediasettings", "mediaresend", "memcollect", "cachetrim", "invskipblock", "unobservedlimit", "netpause", "addagain", "openfail", "pushrow", "agentlook", "agentformat", "agentfield" };
-    private static readonly string[] WantKeys = { "flagMediaAutoWord", "flagMediaSettingsWord", "flagMediaWordResend", "flagMemCollect", "flagCacheTrim", "flagInvSkipBlock", "flagUnobservedRateLimit", "flagNetPause", "flagAddAgain", "flagOpenFail", "flagPushRow", "flagAgentLook", "flagAgentFormat", "flagAgentField" };
+    private static readonly string[] WantNames = { "mediaautoword", "mediasettings", "mediaresend", "memcollect", "cachetrim", "invskipblock", "unobservedlimit", "netpause", "addagain", "openfail", "pushrow", "agentlook", "agentformat", "agentfield", "everythread", "agentthreads" };
+    private static readonly string[] WantKeys = { "flagMediaAutoWord", "flagMediaSettingsWord", "flagMediaWordResend", "flagMemCollect", "flagCacheTrim", "flagInvSkipBlock", "flagUnobservedRateLimit", "flagNetPause", "flagAddAgain", "flagOpenFail", "flagPushRow", "flagAgentLook", "flagAgentFormat", "flagAgentField", "flagEveryThread", "flagAgentThreads" };
 
     /** The DevPage branch's store decision, word for word: dev mode on, a name of the table, a tail of exactly "0" / "1". */
     private static bool apply(bool devMode, string? url)
@@ -49,7 +50,7 @@ public class SwitchRowTests
     /** DevPage's reader, word for word: the stored int, absent = NetPauseFlags.rowAbsent (1, the netpause row 0). */
     private static int devRead(string k) => Preferences.Default.Get(k, NetPauseFlags.rowAbsent(k));
 
-    /** Runs `body` with the fourteen keys absent, then puts back what the store held before. */
+    /** Runs `body` with the sixteen keys absent, then puts back what the store held before. */
     private static void withCleanKeys(Action body)
     {
         var d = Preferences.Default.d;
@@ -69,7 +70,7 @@ public class SwitchRowTests
         Assert.AreEqual(string.Join(",", WantNames), string.Join(",", SwitchRowRules.Rows.Select(r => r.Name)), "the names in the contract's order");
         Assert.AreEqual(string.Join(",", WantKeys), string.Join(",", SwitchRowRules.Rows.Select(r => r.Key)), "the keys in the same order");
         Assert.AreEqual(MediaAutoFlags.AutoWordKey + "," + MediaWordFlags.SettingsWordKey + "," + MediaWordFlags.ResendKey + ","
-            + MemoryFlags.MemCollectKey + "," + MemoryFlags.CacheTrimKey + "," + MemoryFlags.InvSkipBlockKey + "," + UnobservedFlags.RateLimitKey + "," + NetPauseFlags.PauseKey + "," + AddAgainFlags.OnKey + "," + OpenFailFlags.OnKey + "," + PushRowFlags.OnKey + "," + AgentLookFlags.OnKey + "," + AgentFormatFlags.OnKey + "," + AgentFieldFlags.OnKey, string.Join(",", SwitchRowRules.Rows.Select(r => r.Key)),
+            + MemoryFlags.MemCollectKey + "," + MemoryFlags.CacheTrimKey + "," + MemoryFlags.InvSkipBlockKey + "," + UnobservedFlags.RateLimitKey + "," + NetPauseFlags.PauseKey + "," + AddAgainFlags.OnKey + "," + OpenFailFlags.OnKey + "," + PushRowFlags.OnKey + "," + AgentLookFlags.OnKey + "," + AgentFormatFlags.OnKey + "," + AgentFieldFlags.OnKey + "," + EveryThreadFlags.OnKey + "," + AgentThreadFlags.OnKey, string.Join(",", SwitchRowRules.Rows.Select(r => r.Key)),
             "the keys are the switch consts");
         foreach (string n in SwitchRowRules.Rows.Select(r => r.Name))
         {
@@ -130,9 +131,9 @@ public class SwitchRowTests
             }
             Assert.IsTrue(apply(true, "ixian:devflash:mediaresend:1"), "mediaresend:1 stored");
             Assert.AreEqual(1, Preferences.Default.Get("flagMediaWordResend", 0), "flagMediaWordResend = 1, only that key");
-            Assert.AreEqual("0,0,1,0,0,0,0,0,0,0,0,0,0,0", SwitchRowRules.positionsArg(devRead), "the echo reads the stored values");
+            Assert.AreEqual("0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0", SwitchRowRules.positionsArg(devRead), "the echo reads the stored values");
             Assert.IsTrue(apply(true, "ixian:devflash:netpause:1"), "netpause:1 stored");
-            Assert.AreEqual("0,0,1,0,0,0,0,1,0,0,0,0,0,0", SwitchRowRules.positionsArg(devRead), "the netpause row ON");
+            Assert.AreEqual("0,0,1,0,0,0,0,1,0,0,0,0,0,0,0,0", SwitchRowRules.positionsArg(devRead), "the netpause row ON");
         });
     }
 
@@ -141,19 +142,19 @@ public class SwitchRowTests
     {
         withCleanKeys(() =>
         {
-            Assert.AreEqual("1,1,1,1,1,1,1,0,1,1,0,1,1,1", SwitchRowRules.positionsArg(devRead), "all absent → 1 each, the netpause row 0 (default OFF), the addagain, openfail, agentlook, agentformat and agentfield rows 1 (default ON), the pushrow row 0 (default OFF)");
-            Assert.AreEqual("1,1,1,1,1,1,1,1,1,1,1,1,1,1", SwitchRowRules.positionsArg(k => Preferences.Default.Get(k, 1)), "a reader with absent = 1 → 1 each");
+            Assert.AreEqual("1,1,1,1,1,1,1,0,1,1,0,1,1,1,1,1", SwitchRowRules.positionsArg(devRead), "all absent → 1 each, the netpause row 0 (default OFF), the addagain, openfail, agentlook, agentformat and agentfield rows 1 (default ON), the pushrow row 0 (default OFF)");
+            Assert.AreEqual("1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1", SwitchRowRules.positionsArg(k => Preferences.Default.Get(k, 1)), "a reader with absent = 1 → 1 each");
             Preferences.Default.Set("flagMediaAutoWord", 0);
             Preferences.Default.Set("flagMediaWordResend", 7);
             Preferences.Default.Set("flagCacheTrim", 0);
             Preferences.Default.Set("flagInvSkipBlock", -1);
-            Assert.AreEqual("0,1,1,1,0,1,1,0,1,1,0,1,1,1", SwitchRowRules.positionsArg(devRead), "mixed: a stored 0 → 0, anything else (7, -1, absent) → 1, in the table order");
+            Assert.AreEqual("0,1,1,1,0,1,1,0,1,1,0,1,1,1,1,1", SwitchRowRules.positionsArg(devRead), "mixed: a stored 0 → 0, anything else (7, -1, absent) → 1, in the table order");
         });
         // the Developer row of a default-OFF switch (netpause) shows ON on a throwing store while the switch itself is OFF: a dev-only display gap, recorded
-        Assert.AreEqual("1,1,1,1,1,1,1,1,1,1,1,1,1,1", SwitchRowRules.positionsArg(k => throw new InvalidOperationException("store")), "a store that throws → 1 each");
-        Assert.AreEqual("0,1,0,1,0,1,0,0,0,0,0,0,0,0", SwitchRowRules.positionsArg(k => k == "flagMediaSettingsWord" || k == "flagMemCollect" || k == "flagInvSkipBlock" ? throw new InvalidOperationException("store") : 0),
+        Assert.AreEqual("1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1", SwitchRowRules.positionsArg(k => throw new InvalidOperationException("store")), "a store that throws → 1 each");
+        Assert.AreEqual("0,1,0,1,0,1,0,0,0,0,0,0,0,0,0,0", SwitchRowRules.positionsArg(k => k == "flagMediaSettingsWord" || k == "flagMemCollect" || k == "flagInvSkipBlock" ? throw new InvalidOperationException("store") : 0),
             "a read that throws → 1 for that key only");
-        Assert.AreEqual("1,1,1,1,1,1,1,1,1,1,1,1,1,1", SwitchRowRules.positionsArg(null), "no reader → 1 each (the default before the read)");
+        Assert.AreEqual("1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1", SwitchRowRules.positionsArg(null), "no reader → 1 each (the default before the read)");
     }
 
     [TestMethod]
@@ -176,7 +177,7 @@ public class SwitchRowTests
         // rows whose switch is absent = ON (unobservedlimit included, as idlefix says), OFF only for netpause (default OFF)
         // renewkeys: nine rows now; the ninth, addagain, is absent = ON like the seven
         // honesttick: ten rows now; the tenth, openfail, is absent = ON like the seven
-        Assert.AreEqual(14, SwitchRowRules.Rows.Length, "fourteen rows (openfail tenth, pushrow eleventh, agentlook twelfth, agentformat thirteenth, agentfield fourteenth)");
+        Assert.AreEqual(16, SwitchRowRules.Rows.Length, "sixteen rows (openfail tenth, pushrow eleventh, agentlook twelfth, agentformat thirteenth, agentfield fourteenth, everythread fifteenth, agentthreads sixteenth)");
         Assert.AreEqual(9, Array.FindIndex(SwitchRowRules.Rows, r => r.Name == "openfail" && r.Key == OpenFailFlags.OnKey), "openfail is the 10th row");
         Assert.AreEqual(8, Array.FindIndex(SwitchRowRules.Rows, r => r.Name == "addagain" && r.Key == AddAgainFlags.OnKey), "addagain is the 9th row");
         Assert.AreEqual(6, Array.FindIndex(SwitchRowRules.Rows, r => r.Name == "unobservedlimit" && r.Key == UnobservedFlags.RateLimitKey), "unobservedlimit is the 7th row");
@@ -188,7 +189,7 @@ public class SwitchRowTests
         withCleanKeys(() =>
         {
             string[] got = SwitchRowRules.positionsArg(devRead).Split(',');
-            Assert.AreEqual(14, got.Length, "one digit per row");
+            Assert.AreEqual(16, got.Length, "one digit per row");
             for (int i = 0; i < got.Length; i++)
             {
                 Assert.AreEqual(SwitchRowRules.Rows[i].Name == "netpause" || SwitchRowRules.Rows[i].Name == "pushrow" ? "0" : "1", got[i], SwitchRowRules.Rows[i].Name + " absent → its digit");

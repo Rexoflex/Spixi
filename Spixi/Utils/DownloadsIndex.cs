@@ -28,6 +28,7 @@ namespace SPIXI
         public string label = "";      // the conversation's display name
         public string key = "";        // an opaque per-scan key for the shell's filter (never an address)
         public string idHex = "";      // the file message id (C#'s own)
+        public int channel = 0;
         public int depth = 0;          // messages newer than it in its channel (the #1106 jump)
         public long receivedAt = 0;    // (#46 r4 R4-1) the newest message wins ACROSS conversations
         public FriendMessage message = null!;   // (#46 r5 R5-3) re-checked at every lookup: the path can be reused while the screen is open
@@ -126,7 +127,7 @@ namespace SPIXI
                         // newest first inside a channel; ACROSS conversations the newest message that wrote this path wins (#46 r4 R4-1)
                         if (!map.TryGetValue(n, out DownloadSource? had) || at > had.receivedAt)
                         {
-                            map[n] = new DownloadSource { friend = f, label = label, key = key, idHex = Crypto.hashToString(fm.id), depth = depth, receivedAt = at, message = fm };
+                            map[n] = new DownloadSource { friend = f, label = label, key = key, idHex = Crypto.hashToString(fm.id), channel = ch, depth = depth, receivedAt = at, message = fm };
                         }
                     }
                 }

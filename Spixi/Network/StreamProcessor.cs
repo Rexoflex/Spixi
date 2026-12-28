@@ -935,7 +935,7 @@ namespace SPIXI
                         break;
 
                     case SpixiMessageCode.msgReaction:
-                        var reaction = new ReactionMessage(spixi_message.data);
+                        var reaction = new ReactionMessage(spixi_message.data); SLastMessage.settle(friend);   // one that comes late is not the last message
                         /* ★★ #1148 (3)+(4), = C-05: a reaction NEVER raises the unread count (it added 1 per reaction here —
                          * in a room per received:/seen: receipt too). A like / tip on MY message, from someone else, with the
                          * chat not open sets the chats-list HEART instead (SReactionFlags; UnreadRule.reactionRaisesDot,
@@ -946,7 +946,7 @@ namespace SPIXI
                             FriendMessage? target = friend.getMessage(resolveMessageChannel(friend, reaction.msgId, channel), reaction.msgId);
                             if (UnreadRule.reactionRaisesDot(reaction.reaction, target != null && target.localSender,
                                     reactorAddr != null && IxianHandler.getWalletStorage().isMyAddress(reactorAddr),
-                                    UIHelpers.isChatScreenDisplayed(friend))
+                                    UIHelpers.isMessageSeenNow(friend, resolveMessageChannel(friend, reaction.msgId, channel)))
                                 && SReactionFlags.set(friend.walletAddress.ToString()))
                             {
                                 /* ★ #1166 P-03: the heart rides the row push below (updateReactions → HomePage.updateChat
@@ -1350,9 +1350,9 @@ namespace SPIXI
                                     /* ★★ #1148 (3): the voiceCall insert above no longer counts (UnreadRule.countsAsUnread) — this
                                      * call is MISSED by construction (never rang, never answered, never declined here), so it
                                      * counts now, through the same rule as VoIPManager.endVoIPSession. */
-                                    if (UnreadRule.missedCallCounts(false, false, false, UIHelpers.isChatScreenDisplayed(friend)))
+                                    if (UnreadRule.missedCallCounts(false, false, false, UIHelpers.isMessageSeenNow(friend, 0)))
                                     {
-                                        friend.metaData.unreadMessageCount++;
+                                        SThreads.count(friend, 0); SThreads.noticed(friend, 0);
                                         friend.saveMetaData();
                                         UIHelpers.shouldRefreshContacts = true;
                                     }
@@ -1796,7 +1796,7 @@ namespace SPIXI
             {
                 Logging.warn("resolveMessageChannel: " + ex.GetType().Name);
             }
-            return fallback;
+            return SThreads.holding(friend, msgId, fallback);
         }
     }
 }

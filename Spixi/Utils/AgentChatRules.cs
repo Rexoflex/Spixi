@@ -59,6 +59,9 @@ public static class AgentChatRules
 
     /** The 15th argument of addChat; "" = not an agent chat, the argument is not sent (`offline` is then not asked). */
     public static string rowWord(bool agentChat, Func<bool> offline) => !agentChat ? "" : offline() ? "agent-offline" : "agent";
+
+    /** What goes after the 14th argument of addChat: the word, then "1" for a chat with threads; nothing that is empty at the end. */
+    public static string[] rowTail(string word, bool threads) => threads ? [word, "1"] : word.Length > 0 ? [word] : [];
 }
 
 /** For how long the app has had a connection without a break. Two clocks in ms: a monotonic one measures, and a gap on EITHER

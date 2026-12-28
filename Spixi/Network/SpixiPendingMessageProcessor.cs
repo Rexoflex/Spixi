@@ -47,6 +47,7 @@ namespace SPIXI.Network
          * `markGroupCopyFailed` works around for expiry, same resolution. */
         protected override void onMessageSent(Friend friend, int channel, StreamMessage msg)
         {
+            channel = SPIXI.Meta.SThreads.holding(friend, msg.id, channel);   // Core names 0 for each message of a 1:1 chat
             friend.setMessageSent(channel, msg.id);
             CoreMessageWriter.arrivals.markDirty(friend.walletAddress.ToString(), channel);   // ★ #1155 r4 m2: "sent" survives a quick re-open
             UIHelpers.shouldRefreshContacts = true;

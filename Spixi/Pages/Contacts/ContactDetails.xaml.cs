@@ -71,7 +71,7 @@ namespace SPIXI
         // row-menu entry renders "Chat info"/"Group info" (context 'chat'); ONLY the
         // contacts directory keeps "Contact details" + the Message action.
         private bool chatContext = false;
-        private bool isGroup = false; private string agentPushed = AgentChatRules.InfoUnsent;   // the last setAgentChat of this document
+        private bool isGroup = false; private string agentPushed = AgentChatRules.InfoUnsent; private bool threadsTold = false;   // the last setAgentChat and setThreads of this document
         // N50 (#370): the shell's overlay-stack state (ixian:cdoverlay mirror) —
         // volatile like homeShellOverlayOpen (nav thread writes, back path reads).
         public volatile bool shellOverlayOpen = false;
@@ -110,7 +110,7 @@ namespace SPIXI
          * where HomePage writes the pane state. */
         private void showInChat(SharedItem item)
         {
-            SingleChatPage.requestJump(friend, item.id, item.depth);
+            SingleChatPage.requestJump(friend, item.id, item.depth, item.channel);
             bool beside = HomePage.InstanceOrNull()?.isInfoPaneBeside(this) == true;
             if (!InfoPaneRules.showInChatClosesInfo(beside, Utils.getChatPage(friend) != null))
             {
@@ -137,7 +137,7 @@ namespace SPIXI
             // language flip) builds a fresh document with no overlay open, and the
             // MutationObserver mirror only reports CHANGES — reset here or a stale
             // true swallows hardware back (the #337 homeShellOverlayOpen lesson).
-            shellOverlayOpen = false; agentPushed = AgentChatRules.InfoUnsent;
+            shellOverlayOpen = false; agentPushed = AgentChatRules.InfoUnsent; threadsTold = false;
 
             // #247: pane layout FIRST — coalesces ahead of the present, so the shell
             // never paints a takeover layout that reflows into the pane grammar.
@@ -1555,7 +1555,7 @@ namespace SPIXI
         // Executed every second
         public override void updateScreen()
         {
-            Utils.sendUiCommand(this, "setNickname", friend.nickname); SAgentChat.push(this, friend, ref agentPushed);
+            Utils.sendUiCommand(this, "setNickname", friend.nickname); SAgentChat.push(this, friend, ref agentPushed); if (threadsTold != SThreads.any(friend)) Utils.sendUiCommand(this, "setThreads", (threadsTold = !threadsTold) ? "1" : "0");
 
             string avatar = IxianHandler.localStorage.getAvatarPath(friend.walletAddress.ToString(), false);
             if (avatar == null)

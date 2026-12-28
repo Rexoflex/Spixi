@@ -1381,13 +1381,14 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #2937 | Older pins read the files without the hooks of the threads. |
 | #2938 | The review; one walk with `pages1`. |
 
-### The font of the phone, and welcome screen 1 (`look1`, 2026-12-28, #3291–#3294, L473, packet P182) — in force when Damir merges
+### The font of the phone, and welcome screen 1 (`look1`, 2026-12-28, #3291–#3296, L473, packet P182) — in force when Damir merges
 | # | Rule |
 |---|---|
 | #3291 | Android 12+: our pages show the phone's own text font; one class asks Android, one line gives it to a page; any doubt = no change; switch `flagPhoneFont`. |
 | #3292 | A page loads it from `file:` with a preload and `font-display: optional`: never no text, never a jump; the metrics of Roboto stay. |
 | #3293 | Welcome screen 1: the picked colours; screens 2 to 4 as they were; what was seen and not mended. |
 | #3294 | The review. |
+| #3295 | "Is it Roboto?" is asked of the file that was drawn, not of the answer for `sans-serif`; the log of a test build says why, and if the first page paints with the font. Its review and numbers: #3296. |
 
 ### Merge train 11 (`train11`, 2026-12-28, #3301–#3304, L474, no packet) — in force when Damir merges
 | # | Rule |

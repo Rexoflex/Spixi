@@ -7,6 +7,7 @@
  *   f3 stack  — PhoneFontRules.Stack is --font-ui-native of tokens.css; that name is declared one time in the sources, and each built page links the sheet that
  *               holds it before the one end of its head (the block goes in there, so it comes later) and declares nothing itself.
  *   f4 row    — dev.html: the row stands last, once; its label names the key; the names are those of SwitchRowRules.Rows.
+ *   f5 test   — the two lines for the log of a test build ([FONT] of the app, and the probe in the first page) stand inside #if SPIXI_DEV_COEXIST; the probe calls no word of the app.
  * LIMITS (#1735): text, not compiled code: an alias, a helper with another name, reflection or a second partial is not seen. Deliberate breaks (#802): scripts/pins-look1/breaks.mjs. */
 import { readdirSync } from 'node:fs';
 
@@ -23,7 +24,7 @@ export default async function ({ ok, root, stripCode, stripCssComments, readFile
     load: /^public void LoadHtml\(string html, string baseUrl\) \{ html = PhoneFont\.page\(html, Element\?\.ClassId\); .*Control\.LoadDataWithBaseURL\(baseUrl \?\? AssetBaseUrl, html, "text\/html", "UTF-8", null\);/.test(load),
     once: where(/\bLoadDataWithBaseURL\(/g) === 'WebViewRenderer.cs' && where(/\bPhoneFont\.page\(/g) === 'WebViewRenderer.cs' && where(/\bPhoneFontRules\.page\(/g) === 'PhoneFont.cs',
     sources: /^SpixiContentPage\.cs(,SpixiContentPage\.cs)*$/.test(where(/new HtmlWebViewSource\b/g)) && where(/new UrlWebViewSource\(\)/g) === 'MiniAppPage.xaml.cs',
-    guard: PF.includes('!PhoneFontFlags.On || SafetyRules.isMiniAppMarker(classId) ? html : PhoneFontRules.page(html, block.Value);'),
+    guard: PF.includes('if (!PhoneFontFlags.On || SafetyRules.isMiniAppMarker(classId)) return html; string css = block.Value;') && PF.includes('return PhoneFontRules.page(html, css);'),
   });
   row('f2', 'Android is asked, one time, for the font that the user picked', {
     resources: PF.includes('var res = Android.App.Application.Context.Resources!; int id = res.GetIdentifier("config_bodyFontFamily", "string", "android");') && !/Resources\.System/.test(PF),
@@ -32,6 +33,12 @@ export default async function ({ ok, root, stripCode, stripCssComments, readFile
     once: PF.includes('private static readonly Lazy<string> block = new(find);') && count(PF, 'find') === 2 && PF.includes('if (PhoneFontFlags.On && !block.IsValueCreated) Task.Run(() => block.Value);'),
     start: count(WV, 'public SpixiWebviewRenderer2(Context context) : base(context) { PhoneFont.warm();') === 1 && where(/\bPhoneFont\.warm\(/g) === 'WebViewRenderer.cs',
     oneSwitch: where(/\bPhoneFontFlags\s*\.\s*On\b/g) === 'PhoneFont.cs,PhoneFont.cs' && count(rd('Spixi/Utils/SpixiFlags.cs'), 'AgentThreadFlags.read(); PhoneFontFlags.read(); bool dev = false;') === 1,
+  });
+
+  const PFraw = raw('Spixi/Platforms/Android/PhoneFont.cs'), store = PFraw.replace(/^#if SPIXI_DEV_COEXIST\r?\n[\s\S]*?^#endif/gm, ''), probe = (/const string Probe = """([\s\S]*?)""";/.exec(PFraw) || ['', ''])[1];
+  row('f5', 'a store build has neither line nor probe', {
+    fenced: count(PFraw, '#if') === 3 && !/Probe|\basked\b|Logging\.|<script|^\s*#/m.test(store),
+    quiet: probe.includes('console.info("[FONT] page used="') && !/ixian:|location|fetch|XMLHttp|localStorage|executeUi|innerHTML|\+\s*"\s*\$\{/.test(probe),
   });
 
   const decl = under('src', '.css').concat(under('src/shells', '.html'), under('src/components', '.js')).flatMap((f) => [...stripCssComments(raw(f)).matchAll(/--font-ui-native\s*:\s*([^;}]+)/g)].map((m) => m[1].trim()));

@@ -1396,3 +1396,10 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3302 | One walk: 16 cards in five parts, about 94 minutes; what a browser has measured stands in the spare part; the Windows build is a step of the script. |
 | #3303 | The review. |
 | #3304 | The missing `using SPIXI.Meta;` in `UIHelpers.cs`, and a row of the smoke that sees a type of that namespace out of sight. |
+
+### Clean C# for the reviewer: the first files (`clean1`, 2026-12-28, #3341–#3343, L478, packet P186) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3341 | Two kinds of commits, never mixed: WORDS (comments; the token proof) and CODE (a table of before against now). `SPeerRows`; the work of 18 words of `ContactDetails` in named methods; the alert of a failed backup ends after 15 minutes. |
+| #3342 | 🟡 A dispatcher stays a chain: a table of words breaks the verb contract check. The pin `a-chain` holds the link from each word to its method. |
+| #3343 | The review. |

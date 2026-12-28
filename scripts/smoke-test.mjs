@@ -41042,7 +41042,7 @@ console.log('#1086 — the office-walk fix round (A1, B1–B15)');
   {
     const home = stripCode(rdX('src/shells/home.html'));
     const fn = home.slice(home.indexOf('function excerptFor(address, raw, statusType, name, excerptKind, sender) {'));
-    ok(/const peerTyping = statusType === 'typing' \|\| excerptKind === 'typing';\s*const draft = peerTyping \? '' : getDraft\(address\);\s*if \(draft\) return \{ type: 'draft', text: stripFormat\(draft\) \};/.test(fn.slice(0, 400))   /* re-based by S20 F (#1378): the draft line is stripped of the format marks */
+    ok(/const peerTyping = statusType === 'typing' \|\| excerptKind === 'typing' \|\| excerptKind === 'working';\s*const draft = peerTyping \? '' : getDraft\(address\);\s*if \(draft\) return \{ type: 'draft', text: stripFormat\(draft\) \};/.test(fn.slice(0, 400))   /* re-based by S20 F (#1378): the draft line is stripped of the format marks */
        && /else if \(chat\.excerpt\.type !== 'draft' && chat\.excerpt\.type !== 'typing'\) chat\.excerpt = rx\.excerpt;/.test(home),
       '★★ B12 (office walk #1084, N2: "with a draft in the chat, peer typing does not show in the row"): the draft used to win over everything; a typing push now wins over the draft (and over the sticky reaction), and the draft returns without new code — C# re-pushes the row with no typing status when the peer sends or stops (StreamProcessor.handleFriendIsTyping sets shouldRefreshContacts on both edges)');
   }

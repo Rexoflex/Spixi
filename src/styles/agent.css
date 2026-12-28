@@ -419,7 +419,8 @@ html[data-desktop] .c-agent-thp .chat-channel-panel { inset-inline: var(--spacin
 @media (hover: hover) and (pointer: fine) { .c-composer__action[data-mode="stop"]:not([data-stopping]):hover { background: var(--surface-neutral-inverse-02); } }
 /* the tap is out: the square gets small inside a turning ring */
 .c-composer__action[data-stopping] { cursor: default; }
-.c-composer__action[data-mode="stop"][data-stopping]:hover, .c-composer__action[data-mode="stop"][data-stopping]:active { background: var(--surface-neutral-inverse-01); }
+.c-composer__action[data-mode="stop"][data-stopping]:active { background: var(--surface-neutral-inverse-01); color: var(--text-neutral-on-inverse); }
+@media (hover: hover) and (pointer: fine) { .c-composer__action[data-mode="stop"][data-stopping]:hover { background: var(--surface-neutral-inverse-01); color: var(--text-neutral-on-inverse); } }
 .c-composer__action[data-stopping] svg { transform: scale(0.7); }
 .c-composer__action[data-stopping]::after { content: ''; position: absolute; inset: var(--spacing-8); border: var(--outline-width-2) solid currentColor; border-inline-end-color: transparent; border-radius: var(--radius-full); animation: c-agent-stop-turn calc(var(--duration-300) * 3) linear infinite; }
 @keyframes c-agent-stop-turn { to { transform: rotate(360deg); } }

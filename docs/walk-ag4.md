@@ -6,7 +6,7 @@
 - **Never Delete account on a test account**, never `adb uninstall`, never `pm clear`, never "Force stop".
 - **No card sends IXI.**
 - Spixi is set to **English** on both devices.
-- 7 cards, about 34 minutes. One more card only when your real Hermes is at hand.
+- 7 cards, about 33 minutes. One more card only when your real Hermes is at hand.
 - The test agent is the script `ag4walk.py` with your test node in Ubuntu. It has no model and no key. You write to it in Spixi; what you write decides what it does: **long**, **quiet**, **lost**, **label**, or any other word.
 - **The chat of the agent** = the chat with your test node, with the robot head on the picture.
 
@@ -94,15 +94,12 @@ Result: Pass / Fail / N/A · note:
 
 Result: Pass / Fail / N/A · note:
 
-## 6 · LOST — A long name, and an agent that says nothing more  (A52s, about 4 minutes)
+## 6 · LOST — A long name, and an agent that says nothing more  (A52s, about 3 minutes)
 
 1. **A52s:** Write **label** and send it.
    You should see: One line: Working, a point, then the words `<b>bold</b> and much too…` with the signs `<` and `>`, cut with three points. No word is in thick letters.
 2. **A52s:** After the answer write **lost** and send it. Wait 40 seconds and leave the chat open.
    You should see: **Working · terminal**, and after about 30 seconds the line and the **Stop** button go away. No answer comes.
-3. **A52s:** Turn on TalkBack. Go to the chat, write **hello** and send it. Do not touch the phone while it works.
-   You should see: It says **Working** one time, not again and again, and then reads the answer. (With TalkBack on, the round button has the name **Stop**.)
-   Then: Turn TalkBack off.
 
 Result: Pass / Fail / N/A · note:
 

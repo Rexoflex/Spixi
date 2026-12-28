@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The table "case -> what happens" of the three sets of chat rows, from the files of ONE tree. Run by ../storetrace-run.mjs, which builds it
+       one time for the tree of before and one time for this tree. No package (nuget.config of scripts/csh is not needed: nothing is restored from a feed). -->
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net$(BundledNETCoreAppTargetFrameworkVersion)</TargetFramework><ImplicitUsings>disable</ImplicitUsings><Nullable>enable</Nullable>
+    <NoWarn>CS8600;CS8602;CS8604;CS8625;CS8618</NoWarn><EnableDefaultCompileItems>false</EnableDefaultCompileItems></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" /><Compile Include="Stubs.cs" />
+    <Compile Include="$(Tree)/Spixi/Meta/SAppDeclines.cs" /><Compile Include="$(Tree)/Spixi/Meta/SAppJoins.cs" /><Compile Include="$(Tree)/Spixi/Meta/SVoicePlayed.cs" />
+    <Compile Include="$(Tree)/Spixi/Meta/SLocalOnlyStore.cs" />
+    <Compile Include="$(Tree)/Spixi/Meta/SPeerRows.cs" Condition="Exists('$(Tree)/Spixi/Meta/SPeerRows.cs')" />
+  </ItemGroup>
+</Project>

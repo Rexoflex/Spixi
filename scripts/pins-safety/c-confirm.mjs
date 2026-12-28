@@ -62,11 +62,11 @@ export default async function (h) {
 
   /* ── INFO: ContactDetails ── */
   const CD = rd('Spixi/Pages/Contacts/ContactDetails.xaml.cs');
-  const rc = body(CD, 'else if (current_url.StartsWith("ixian:removecontact:", StringComparison.Ordinal))');
-  const rh = body(CD, 'else if (current_url.Equals("ixian:removehistory", StringComparison.Ordinal))');
-  const lv = body(CD, 'else if (current_url.Equals("ixian:leave", StringComparison.Ordinal))');
-  const ki = body(CD, 'else if (current_url.StartsWith("ixian:kick:"))');
-  const bn = body(CD, 'else if (current_url.StartsWith("ixian:ban:"))');
+  const rc = body(CD, 'private void askRemoveContact(string leaveArg)');   // re-based (clean1): the work of each word is a method of its own, called from its branch; the rule is unchanged
+  const rh = body(CD, 'private void askRemoveHistory()');
+  const lv = body(CD, 'private void askLeave()');
+  const ki = body(CD, 'private void askKick(string kickArg)');
+  const bn = body(CD, 'private void askBan(string banArg)');
   const ct = body(CD, 'private async void confirmThen(');
   const split = (b, verb, push, act, offCall) => new RegExp('if \\(SafetyRules\\.needsConfirm\\(SpixiFlags\\.NativeConfirm, SafetyRules\\.ConfirmVerb\\.' + verb + '\\)\\)\\s*\\{\\s*confirmThen\\(SafetyRules\\.ConfirmVerb\\.' + verb + ', ' + push + ', ' + act + '\\);\\s*\\}\\s*else\\s*\\{\\s*' + offCall + ';\\s*\\}').test(b);
   const info = {

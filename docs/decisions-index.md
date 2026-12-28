@@ -1437,3 +1437,10 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3332 | One table of files: Delete account × Create over × Restore over; Core's copies of the wallet file go after it, or aside with it. |
 | #3333 | A held text belongs to its channel and is no draft in the chats list; a group name and an app address go out encoded; one English sentence. |
 | #3334 | The review. |
+
+### Clean C# for the reviewer: the first files (`clean1`, 2026-12-28, #3341–#3343, L478, packet P186) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3341 | Two kinds of commits, never mixed: WORDS (comments; the token proof) and CODE (a table of before against now). `SPeerRows`; the work of 18 words of `ContactDetails` in named methods; the alert of a failed backup ends after 15 minutes. |
+| #3342 | 🟡 A dispatcher stays a chain: a table of words breaks the verb contract check. The pin `a-chain` holds the link from each word to its method. |
+| #3343 | The review. |

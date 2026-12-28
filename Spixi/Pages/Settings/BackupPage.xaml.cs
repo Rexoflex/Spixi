@@ -1,6 +1,6 @@
 ﻿using IXICore;
 using IXICore.Meta;
-using Microsoft.Maui.ApplicationModel;   // ★ H-13 (#1245): MainThread for the native "Did you save the backup?" alert
+using Microsoft.Maui.ApplicationModel;
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Controls.Xaml;
 using Microsoft.Maui.Storage;
@@ -11,7 +11,7 @@ using System;
 using System.IO;
 using System.IO.Compression;
 using System.Text;
-using System.Threading;   // ★ H-13 r1: the one pending question (CancellationTokenSource)
+using System.Threading;
 using System.Threading.Tasks;
 using System.Web;
 
@@ -34,8 +34,6 @@ namespace SPIXI
 
         private void onLoad()
         {
-            // ★ S2 (loop m3): the standalone Backup page (the home nudge, the mobile takeover)
-            // must open with the recorded stamp, not "not backed up yet"
             pushBackupStatus(this);
         }
 
@@ -43,7 +41,7 @@ namespace SPIXI
         private void onNavigating(object sender, WebNavigatingEventArgs e)
         {
             string current_url = HttpUtility.UrlDecode(e.Url);
-            // #797: cancel first. A throw in a branch must not leave an ixian: navigation for the WebView to load.
+            // Cancel first: a throw in a branch must not leave an ixian: navigation for the WebView to load.
             e.Cancel = true;
 
             if (onNavigatingGlobal(current_url))
@@ -85,22 +83,21 @@ namespace SPIXI
         private async void onBackupWallet()
         {
             await backupWallet();
-            pushBackupStatus(this);   // ★ S2: the standalone page's own row
+            pushBackupStatus(this);
         }
 
         private async void onBackupAccount()
         {
             if (!await backupAccount())
             {
-                alertBackupRefused(this);   // ★ S16 #46 r1 (R2 MAJOR-1)
+                alertBackupRefused(this);
             }
-            pushBackupStatus(this);   // ★ S2
+            pushBackupStatus(this);
         }
 
-        /** ★ S16 #46 r1 (R2 MAJOR-1): the shells morph "Backed up" optimistically (no completion push exists, and none is
-         *  added) — a REFUSED backup (no stored password that opens the wallet) says so natively. Both callers
-         *  (onBackupAccount here, SettingsPage's ixian:backupAccount) call this on a false return. The status line stays
-         *  honest by itself: nothing is recorded, so setLastBackup re-pushes the old stamp. */
+        /** The page gets one thing at the end of a backup, the stored date (setLastBackup): the same date as before
+         *  says "no new backup", not why. So a backup that was not made is told by a native alert. Both callers (onBackupAccount here, SettingsPage's ixian:backupAccount) call this when backupAccount() answers
+         *  false. Nothing was recorded, so the page keeps the date of before. */
         public static void alertBackupRefused(SpixiContentPage page)
         {
             _ = page.displaySpixiAlert(SpixiLocalization._SL("settings-backup-refused-title") ?? "Backup not made",
@@ -112,19 +109,20 @@ namespace SPIXI
         /* The last account backup ended with an exception, not with the refused password: another text, the same alert. */
         private static bool backupThrew = false;
         private const string BackupFailedText = "Something went wrong, so no backup was made. Check the free space on this device, then try again.";
+        private const int AlertWaitMs = 15 * 60 * 1000;   // how long alertBackupFailed waits for a moment in which it can show its alert
         private const string NotSavedText = "The backup was not saved. A backup file from this try can be empty or incomplete, so do not use it. Check the free space, then back up again.";
 
-        /* #243: the two backup operations are SELF-CONTAINED (no page state; C#
-         * names every path, the WebView only sends the bare trigger verb) — static
-         * so SettingsPage can forward ixian:backupAccount/backupWallet and render
-         * the backup screen as a SUBLEVEL inside the Account pane (be-cutover S15).
-         * Bodies unchanged from the instance handlers they replace. */
+        /* The two backups use no page state: C# names every path, and the page sends only the bare verb. They are static
+         * so that SettingsPage can run them for the backup screen inside its Account pane. */
 
-        /* ★ S2 (Session AD): the LAST-BACKUP stamp is C#-OWNED: the shells keep nothing. It is the moment a backup was seen
-         * whole on its place, or the user's own yes (BackupSaveRules.after); a cancel, a failure or a throw records
-         * nothing. It carries the address of the account that was open at the tap, so no other account shows it.
-         * The stamp reaches the shells as ONE push, `setLastBackup(<unix seconds>)`, while the
-         * home nudge reads the preference directly (HomePage.displayBackupReminder). */
+        /* The date of the last backup is kept by C#; the pages keep nothing. It is the moment a backup was seen whole on
+         * its place, or the user's own yes (BackupSaveRules.after). A cancel, a failure or a throw records nothing; a
+         * failed save after which the older file is gone, or can be gone, also REMOVES the date (BackupSaveRules.Lost →
+         * forgetDate). The date carries the address of the account that was open when the save began (Android, when the
+         * app was ended behind the picker: the account that is open when the picker answers), and only that account
+         * shows it. A date with no address (of an older version, or of a save that ended while no wallet was open) goes
+         * to the account that reads it first. The pages get it as one push, `setLastBackup(<unix seconds>)`; the home
+         * reminder reads the preference itself (HomePage.displayBackupReminder). */
         private const string LAST_BACKUP_PREF = "lastBackupTimestamp";
 
         public static long lastBackupTimestamp()
@@ -174,22 +172,22 @@ namespace SPIXI
             }
         }
 
-        /* ★ H-13 (#1245, Damir): a CANCELLED share used to count as a backup. Now the outcome decides where a platform
-         * reports one, and a NATIVE alert asks where it does not:
-         *   · Windows — FileSaver's own result · Android, Save — the picker's answer and the app's own copy: saved =
-         *     stamp (no question), cancelled = nothing, failed = an alert and no stamp;
-         *   · Android, Share — the chooser that follows reports nothing: ask;
-         *   · iOS — share() returns while the sheet is still open: wait for it to close, then ask;
-         *   · Mac — the save panel's cancel = nothing, a failure = the alert, anything else: ask.
-         * "Yes" stamps, "No" (or a failed alert) does not. No verb, no WebView text: the strings are C#'s own
-         * (Resources/Raw/lang, with ?? fallbacks). The root page hosts it (the displaySpixiAlert rule), main thread.
-         * ★ #46 r1 (R1-B): ONE pending question at a time — a new backup cancels the previous wait / question, and
-         * BackupPage leaving the screen cancels it (cancelPendingAsk); a cancelled question asks nothing and stamps
-         * nothing. */
+        /* A cancelled share is not a backup. Where a platform reports the outcome, the outcome decides: saved = the date
+         * (no question), cancelled = nothing, failed = an alert and no new date (and no date at all when the failed save
+         * can have taken the older file with it). Where it does not, a native alert asks:
+         *   · Windows: FileSaver's own result;
+         *   · Android, Save: the picker's answer and the app's own copy;
+         *   · Android, Share: the chooser that follows reports nothing: ask;
+         *   · iOS: share() returns while the sheet is still open: wait for it to close, then ask;
+         *   · Mac: the save panel's cancel = nothing, a failure = the alert, anything else: wait as on iOS, then ask.
+         * "Yes" records the date; "No" (or a failed alert) does not. The texts of the question are C#'s own
+         * (Resources/Raw/lang, with ?? fallbacks), none comes from the WebView; the root page shows it, on the main thread.
+         * One pending question at a time: a new backup cancels the wait or question before it, and so does BackupPage
+         * when it leaves the screen (cancelPendingAsk). A cancelled question asks nothing and records nothing. */
         private static readonly object askGate = new object();
         private static CancellationTokenSource? askCts;
 
-        /// <summary>★ H-13 r1: drops the pending "Did you save the backup?" wait / question (no stamp).</summary>
+        /// <summary>Drops the pending "Did you save the backup?" wait or question; no date is recorded.</summary>
         public static void cancelPendingAsk()
         {
             lock (askGate)
@@ -278,10 +276,10 @@ namespace SPIXI
         }
 
 #if IOS || MACCATALYST
-        /* ★ H-13: on iOS / Mac `SFileOperations.share` returns as soon as it PRESENTS the activity sheet (it does not
-         * await its dismissal), so the question would open on top of the sheet before the user acted. Wait until no
-         * UIActivityViewController is presented any more: polled on the main thread every 300 ms, bounded at 15 min
-         * (after that the question is asked anyway). The better fix is a completion-awaiting share (reported). */
+        /* On iOS and Mac `SFileOperations.share` returns as soon as it PRESENTS the activity sheet, so the question would
+         * open on top of the sheet before the user acted. Wait until no UIActivityViewController is presented: asked on
+         * the main thread every 300 ms, 3000 times (15 minutes; then the question is asked anyway). The wait would not
+         * be needed if SFileOperations.share returned only when the sheet is closed. */
         private static async Task waitForAppleShareSheet(CancellationToken ct)
         {
             await Task.Delay(500, ct);   // the sheet's present animation was not awaited by share()
@@ -292,7 +290,7 @@ namespace SPIXI
                 {
                     return;
                 }
-                await Task.Delay(300, ct);   // ★ H-13 r1: a newer backup / the page leaving cancels the wait
+                await Task.Delay(300, ct);   // a newer backup or the page leaving cancels the wait
             }
         }
 
@@ -353,7 +351,7 @@ namespace SPIXI
                 string filepath = Path.Combine(docpath, Config.walletFile);
                 string account = openAccount();
                 string outcome = await SFileOperations.shareBackup(filepath, "Backup Spixi Wallet");
-                await recordBackupIfSaved(outcome, account);   // ★ H-13: AFTER the sheet returned; the outcome or the user's "Yes"
+                await recordBackupIfSaved(outcome, account);   // after the sheet returned: its outcome, or the user's "Yes"
             }
             catch (Exception ex)
             {
@@ -362,15 +360,28 @@ namespace SPIXI
             }
         }
 
-        /** The shell says "Backed up" at the tap, and the save has no page and no result there: the root page says the truth, when there is one, the
-         *  app is not locked (the answer of the picker can have started it again) and no native confirm stands. */
+        /** A save that failed is told by a native alert on the root page: the page gets only the stored date, which
+         *  does not say why there is no new one. The alert waits for a moment in which there is a root page, the app is not locked (the answer of
+         *  the picker can have started the app again) and no native confirm is open: it looks every 500 ms. When the
+         *  waits add up to AlertWaitMs it is dropped, with one log line. The page has the stored date from the end of
+         *  the save: the date of before, or no date when the older file can be gone. */
         private static void alertBackupFailed(string key, string english)
         {
             MainThread.BeginInvokeOnMainThread(async () =>
             {
                 try
                 {
-                    while (Application.Current?.MainPage == null || (Application.Current as App)?.isAppLockActive == true || SConfirm.isOpen) await Task.Delay(500);
+                    int waited = 0;
+                    while (Application.Current?.MainPage == null || (Application.Current as App)?.isAppLockActive == true || SConfirm.isOpen)
+                    {
+                        if (waited >= AlertWaitMs)
+                        {
+                            Logging.warn("backup: the alert was dropped (no page, a lock or a question for too long)");
+                            return;
+                        }
+                        await Task.Delay(500);
+                        waited += 500;
+                    }
                     await Application.Current.MainPage.DisplayAlert(SpixiLocalization._SL("settings-backup-refused-title") ?? "Backup not made", SpixiLocalization._SL(key) ?? english, SpixiLocalization._SL("global-dialog-ok") ?? "OK");
                 }
                 catch (Exception e)
@@ -388,10 +399,9 @@ namespace SPIXI
             try
             {
                 backupThrew = false;
-                /* ★ S16 L8 (#1312, P03): the archive is encrypted with the STORED password — read it FIRST (off the UI
-                 * thread; the store bounds its own wait) and refuse unless it opens this wallet. Legacy read the plaintext
-                 * preference with a "" default and encrypted with whatever came back: a missing or stale value made a
-                 * backup nobody can open. Refusing before the zip is built also leaves no unencrypted archive behind. */
+                /* The archive is encrypted with the STORED password: read it first (off the UI thread; the store bounds
+                 * its own wait) and refuse unless it opens this wallet. A missing or stale password would make a backup
+                 * that nobody can open. Refusing before the zip is built also leaves no unencrypted archive behind. */
                 string? password = await Task.Run(() => WalletPassStore.read());
                 if (string.IsNullOrEmpty(password) || !IxianHandler.getWalletStorage().isValidPassword(password))
                 {
@@ -415,13 +425,10 @@ namespace SPIXI
                         var files = Directory.EnumerateFiles(dir);
                         foreach (var file in files)
                         {
-                            /* ★ #565 (Damir, A2 walk 2026-08-25): FORWARD slashes in zip entry names.
-                               Path.Combine used the PLATFORM separator, so a backup made on Windows
-                               carried entries named "Acc\\xxx\\file" — and extracting that on
-                               Android/iOS creates FILES with backslashes in their names instead of
-                               the Acc directory tree. The restore then found no Acc folder and
-                               silently degraded to a wallet-only restore (no contacts). The zip
-                               spec (APPNOTE 4.4.17) mandates "/" — write it explicitly. */
+                            /* Zip entry names take FORWARD slashes (the zip format, APPNOTE 4.4.17, asks for "/").
+                               With the platform separator a backup made on Windows carries entries named
+                               "Acc\\xxx\\file"; Android and iOS extract those as FILES with backslashes in their
+                               names, so the restore finds no Acc folder and brings back the wallet with no contacts. */
                             archive.CreateEntryFromFile(file, "Acc/" + file.Substring(file.IndexOf(root_path) + root_path.Length + 1).Replace('\\', '/'));
                         }
                     }
@@ -429,12 +436,10 @@ namespace SPIXI
                     {
                         archive.CreateEntryFromFile(Path.Combine(Config.spixiUserFolder, "account.ixi"), "account.ixi");
                     }
-                    /* ★ S15 (#1297, Damir 2026-10-10): the REAL own avatar. The legacy line packed <user>/avatar.jpg (the root),
-                     * a path only a restore ever wrote and nothing ever read — so a backup carried a stale avatar or none.
-                     * The app's own avatar is Core's getOwnAvatarPath(false) (= html/Avatars/avatar.jpg).
-                     * ★ S15 #46 r1 (MINOR-1): under a NEW entry name, RestoreMoves.OwnAvatarEntry ("own_avatar.jpg"), the only
-                     * entry the restore puts back there. A legacy backup's "avatar.jpg" entry is the stale root file (a removed
-                     * avatar, another account's) — the restore ignores it, as before S15, so it is never served to peers. */
+                    /* The own avatar is Core's getOwnAvatarPath(false) (= html/Avatars/avatar.jpg). It goes in under the entry
+                     * name RestoreMoves.OwnAvatarEntry ("own_avatar.jpg"), the only entry that the restore puts back there.
+                     * The "avatar.jpg" entry of an older backup is a stale file of the user folder's root (a removed avatar,
+                     * or another account's): the restore ignores it, so it is never served to peers. */
                     string ownAvatar = IxianHandler.localStorage.getOwnAvatarPath(false);
                     if (File.Exists(ownAvatar))
                     {
@@ -454,7 +459,7 @@ namespace SPIXI
                 File.WriteAllBytes(backup_file_name, encrypted_backup);
                 string account = openAccount();
                 string outcome = await SFileOperations.shareBackup(backup_file_name, "Share Spixi Account Backup File");
-                await recordBackupIfSaved(outcome, account);   // ★ H-13: AFTER the sheet returned; the outcome or the user's "Yes"
+                await recordBackupIfSaved(outcome, account);   // after the sheet returned: its outcome, or the user's "Yes"
             }
             catch (Exception ex)
             {
@@ -465,7 +470,7 @@ namespace SPIXI
             return true;
         }
 
-        // ★ H-13 r1 (R1-B): the question belongs to this screen — leaving it drops a pending wait / question.
+        // The question belongs to this screen: leaving it drops a pending wait or question.
         protected override void OnDisappearing()
         {
             cancelPendingAsk();

@@ -19455,7 +19455,7 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
     && iSend567 > 0 && iCatch567 > iSend567 && iRem567 > iCatch567 && iFlag567 > iRem567
     && !/pendingDeletion = true/.test(sc567),
     '★ #567 ① (#797 · Session O): SContacts.leaveGroup = sendLeave (in a try) → catch → immediate removeFriend for group AND bot → the refresh flag; pendingDeletion is never set');
-  const cdLeaveBr = cd567c.slice(cd567c.indexOf('current_url.Equals("ixian:leave"'), cd567c.indexOf('current_url.StartsWith("ixian:enableNotifications"'));
+  const cdLeaveBr = cd567c.slice(cd567c.indexOf('private void askLeave()'), cd567c.indexOf('private void enableNotifications()'));   // re-based (clean1): the work of the word is the method askLeave, called from its branch
   const cdLeave = /leaveRoomNow\(\)/.test(cdLeaveBr) ? cdLeaveBr + leaveBodyOf(cd567c) : '';   // ★ Session Safety re-rebase
   ok(cdLeave.length > 0 && /SContacts\.leaveGroup\(friend\)/.test(cdLeave) && !/sendLeave\(/.test(cdLeave) && !/FriendList\.removeFriend\(/.test(cdLeave)
      && !/pendingDeletion = true/.test(cd567)
@@ -28184,8 +28184,8 @@ console.log('Session M: the apps layout · the present signal on the DATA pages'
       /* ⚠ RAW read, deliberately (see the block docblock): this asserts a COMMENT is gone. */
       && !/Otherwise it's just normal navigation/.test(readFileSync(join(root, 'Spixi/Pages/Contacts/ContactDetails.xaml.cs'), 'utf8')),
       '★ #797 ②: the tail re-allows ONLY a file: navigation (the shell\'s own load); an unknown ixian: verb stays on the page (the #335 OnboardPage rule) — the open "anything unmatched" else is gone');
-    const cdLeaveAt = cd797.indexOf('current_url.Equals("ixian:leave", StringComparison.Ordinal)');
-    const cdLeaveBr = cdLeaveAt < 0 ? '' : cd797.slice(cdLeaveAt, cd797.indexOf('ixian:enableNotifications', cdLeaveAt));
+    const cdLeaveAt = cd797.indexOf('private void askLeave()');   // re-based (clean1): the work of the word is the method askLeave, called from its branch
+    const cdLeaveBr = cdLeaveAt < 0 ? '' : cd797.slice(cdLeaveAt, cd797.indexOf('private void enableNotifications()', cdLeaveAt));
     const cdLeave = /leaveRoomNow\(\)/.test(cdLeaveBr) ? cdLeaveBr + leaveBodyOf797(cd797) : '';   // ★ Session Safety re-rebase (the body moved into leaveRoomNow, unchanged)
     /* ★ #46 r1 RE-REBASE — THIS PIN WENT RED AND IT WAS RIGHT TO. Round 1 made
        SContacts.leaveGroup REPORT the local removal (Session O ④), so both call sites now
@@ -41423,7 +41423,7 @@ console.log('#1101–#1107 — session 1');
     const si = stripCode(rdX('Spixi/Utils/SharedItems.cs'));
     const cd = threadsBack(stripCode(rdX('Spixi/Pages/Contacts/ContactDetails.xaml.cs')));   // re-based (agt): "Show in chat" names the thread, too
     const items = cd.slice(cd.indexOf('current_url.Equals("ixian:sharedItems"'), cd.indexOf('current_url.StartsWith("ixian:sharedOpen:"'));
-    const open = cd.slice(cd.indexOf('current_url.StartsWith("ixian:sharedOpen:"'), cd.indexOf('current_url.Equals("ixian:sharedGroups"'));
+    const open = cd.slice(cd.indexOf('private void openSharedItem(string token)'), cd.indexOf('private void pushSharedGroups()'));   // re-based (clean1): the work of ixian:sharedOpen is the method openSharedItem, called from its branch
     const logs = (si.match(/Logging\.\w+\([^;]*\);/g) || []);
     const thumbAt = si.indexOf('private static string? thumbOf('), chansAt = si.indexOf('private static List<int> channelsOf(');
     const resolveFn = si.slice(si.indexOf('public static SharedItem? resolve('));
@@ -42183,7 +42183,7 @@ console.log('#1101–#1107 — session 1');
     const ci = stripCode(rdS2('src/components/chat-info.js'));
     const cdh = stripCode(rdS2('src/shells/contact_details.html'));
     const cd = threadsBack(stripCode(rdS2('Spixi/Pages/Contacts/ContactDetails.xaml.cs')));   // re-based (agt)
-    const show = cd.slice(cd.indexOf('current_url.StartsWith("ixian:sharedShow:"'), cd.indexOf('current_url.StartsWith("ixian:sharedOpen:"'));
+    const show = cd.slice(cd.indexOf('private void showSharedItemInChat(string token)'), cd.indexOf('private void openSharedItem(string token)'));   // re-based (clean1): the work of ixian:sharedShow is the method showSharedItemInChat, called from its branch
     const css = rdS2('src/styles/components/shared-items.css');
     /* 1:1: LAST, after the danger group; (#46 r1 B3) a room: where it was, ABOVE the unbounded roster */
     r.last = ci.indexOf('if (sharedSec && !roomKind) body.append(sharedSec);') > ci.indexOf('body.append(danger);')
@@ -42714,6 +42714,7 @@ await (await import(new URL('./pins-pushfix/a-cs.mjs', import.meta.url))).defaul
 await (await import(new URL('./pins-small1/a-cs.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, join });   // small1 (P177): the theme "System" after a start with no screen (Android); a packet with a wrong shape is dropped before anyone reads its tree
 await (await import(new URL('./pins-look1/a-font.mjs', import.meta.url))).default({ ok, root, stripCode, stripCssComments, readFileSync, join });   // look1 (P182): Android's pages show the font of the phone: one place, our own pages only, the stack of today behind it, SOURCE TEXT (limits in its head; the rules run in csh)
 await (await import(new URL('./pins-look1/b-welcome.mjs', import.meta.url))).default({ ok, root, readFileSync, join, JSDOM });   // look1: the picked colours of the first welcome screen (ruling 3267); the other three did not change
+await (await import(new URL('./pins-clean1/a-chain.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, join });   // clean1: ContactDetails, the branch of each of 18 words is its test and one call of its method
 await (await import(new URL('./pins-firstrow/a-rule.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, existsSync, join });   // firstrow: no "A message could not be opened." row for one of Core's own packets (the nickname of an add that comes before the keys); every old notice cell kept; SOURCE TEXT (limits in its head), the rule itself runs in csh
 for (const m of ['a-cs', 'b-card', 'b-look', 'b-sub', 'b-art', 'c-list', 'c-info']) await (await import(new URL('./pins-ag1/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ag1: the agent chat (the hooks in C#; the look, the question, the sub-line and the chat's art sheet; the list and the chat info)
 await (await import(new URL('./pins-ag2/b-edited.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // ag2: no "edited" on a received text of an agent chat, on the BUILT chat page

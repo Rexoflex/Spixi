@@ -3252,3 +3252,12 @@ Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys *
 | `[FLAGS] agentwork`; `agent work: could not …`; `ixian:agentstop refused` | log lines: fixed words, 0 or 1, the type of an exception | **ours, safe** (`pins-ag4/a-cs` c8) |
 
 Surface counts: verbs **+1** · pushes **+1** and one more value of an existing argument · caps **+0** · `spixi.*` keys **+0** · prefs **+1** (the switch) · log lines **+3** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** (two small packets through Core) · file operations **+1** (a file for each thread that stops, for seconds) · switches **+1**.
+
+## Session clean1 (`clean1`, #3341–#3343) — our C# in a cleaner form on three places (packet P186); nothing new
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| `SPeerRows`: one class behind `SAppDeclines`, `SAppJoins`, `SVoicePlayed` | none new: the three keys, their places and their stored strings are those of before, byte for byte (`pins-clean1/storetrace-run.mjs`, csh `PeerRowsTests`) | **ours, safe:** no entry moves to another store |
+| `ContactDetails.onNavigating`: the work of 18 words in named methods | none: the 28 tests, their order and the verb contract file are unchanged (`bridge-contract --check`: 199 verbs equal) | **ours, safe:** `pins-clean1/dispatch-run.mjs`, pin `pins-clean1/a-chain` |
+| `BackupPage.alertBackupFailed`: the wait ends after 15 minutes | one log line of fixed words, `backup: the alert was dropped (no page, a lock or a question for too long)`: no path, no address | **ours, safe** |
+
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+1** (fixed words) · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.

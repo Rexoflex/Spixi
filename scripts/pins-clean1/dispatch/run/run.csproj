@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Runs the REAL onNavigating of before and of now (written by ../gen into $(Gen)) with stand-ins for the page around them. ICU is on: four tests of
+       before compare by the rules of the current culture. -->
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net$(BundledNETCoreAppTargetFrameworkVersion)</TargetFramework><ImplicitUsings>disable</ImplicitUsings><Nullable>disable</Nullable>
+    <NoWarn>CS0162;CS0164;CS0168;CS0219;CS0414;CS0649;CS1998;CS8632</NoWarn><InvariantGlobalization>false</InvariantGlobalization><EnableDefaultCompileItems>false</EnableDefaultCompileItems></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Harness.cs" /><Compile Include="$(Gen)/Old.cs" /><Compile Include="$(Gen)/New.cs" /><Compile Include="$(Gen)/Words.cs" /><Compile Include="$(Gen)/Consts.cs" />
+  </ItemGroup>
+</Project>

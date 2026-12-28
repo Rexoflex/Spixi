@@ -2,34 +2,36 @@
 using IXICore.Meta;
 using IXICore.SpixiBot;
 using IXICore.Streaming;
-using Spixi;                             // SPayments/SContacts et al. (review N-6: the #591 SSpixiCodecInfo note was stale — that symbol left this file in round 3)
-using Microsoft.Maui.ApplicationModel;   // F5-2 r2 (loop A-4): the posted drained-marker breadcrumb
+using Spixi;
+using Microsoft.Maui.ApplicationModel;
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.Controls.Xaml;
 using SPIXI.Lang;
 using SPIXI.Meta;
-using SPIXI.VoIP;                        // ★ #591: the Call action delegates to VoIPManager
+using SPIXI.VoIP;
 using System;
 using System.Collections.Generic;
 using System.Web;
 
 namespace SPIXI
 {
+    // Contact details, and the "Chat info" / "Group info" of a conversation. In the comments of this file "the shell" is
+    // the page's own document in the WebView (contact_details.html); it sends the ixian: words that onNavigating takes.
     [XamlCompilation(XamlCompilationOptions.Compile)]
 	public partial class ContactDetails : SpixiContentPage
 	{
         private Friend friend = null;
         private bool customChatBtn = false;
 
-        /* ★ #1194 (Damir: the desktop chat-info CLOSE flickers with ~9+ media tiles, or with previews — not sure which)
-         * PROBE — TEMPORARY, retire with the [P1] set: the media-tile count and how many of them carry a preview, from
-         * the LAST shared-items push of this page. HomePage adds them to its `[P1] infopane close` line (integers only;
-         * -1 = no push yet). Written on the scan thread, read on the UI thread (ints: atomic). */
+        /* A TEMPORARY probe. The [P1] lines of the log are measurements; this one asks if the CLOSE of the desktop
+         * chat-info pane flickers because of many media tiles (9 or more) or because of their previews: the count of
+         * media tiles in the LAST shared-items push of this page, and how many of them carry a preview. HomePage adds
+         * them to its `[P1] infopane` lines (integers only; -1 = no push yet). It goes when the [P1] lines go: these
+         * fields, p1NoteShared and its two calls. Written on the scan thread, read on the UI thread (ints: atomic). */
         internal volatile int p1MediaTiles = -1;
         internal volatile int p1MediaPreviews = -1;
-        /* ★ #1194 (#46 r4 m3): what the shell DRAWS in place — at most 9 media tiles (#1195, shared-items.js SHARED_INLINE_MAX)
-         * = the first 9 media rows in push order (parseSharedItems keeps C#'s order, reads the first 200 rows; sharedByKind
-         * keeps it; createSharedSection slices 0..9) — and how many of THOSE carry a preview. tiles= / previews= stay the scan's. */
+        /* What the shell DRAWS in place: at most 9 media tiles (shared-items.js SHARED_INLINE_MAX), the first 9 media rows in
+         * push order of the first 200 rows that it reads, and how many of THOSE carry a preview. */
         private const int P1InlineMax = 9;        // = SHARED_INLINE_MAX
         private const int P1ShellRowsRead = 200;  // = parseSharedItems rows.slice(0, 200)
         internal volatile int p1MediaShown = -1;
@@ -63,24 +65,22 @@ namespace SPIXI
             }
             return items;
         }
-        // Unit 6 (#247): desktop pane hosting — "2" = the column beside the open
-        // conversation, "1" = the detail slot, null = the mobile/full-span takeover.
-        // Pushed to the shell BEFORE any content (SettingsPage setPaneMode pattern).
+        // The desktop pane that hosts this page: "2" = the column beside the open conversation, "1" = the detail slot,
+        // null = the phone or full-width page. Pushed to the shell BEFORE any content.
         private string paneCol = null;
-        // #248 (Damir F5 item 1): entry-dependent surface — a chat header / chats
-        // row-menu entry renders "Chat info"/"Group info" (context 'chat'); ONLY the
-        // contacts directory keeps "Contact details" + the Message action.
+        // How the page was entered: from a chat header or a chats row menu it reads "Chat info" / "Group info" (context
+        // 'chat'); only the contacts directory keeps "Contact details" and the Message action.
         private bool chatContext = false;
         private bool isGroup = false; private string agentPushed = AgentChatRules.InfoUnsent; private bool threadsTold = false;   // the last setAgentChat and setThreads of this document
-        // N50 (#370): the shell's overlay-stack state (ixian:cdoverlay mirror) —
-        // volatile like homeShellOverlayOpen (nav thread writes, back path reads).
+        // The overlay state of the shell (it tells it with ixian:cdoverlay). Volatile: the navigation thread writes, the
+        // back path reads.
         public volatile bool shellOverlayOpen = false;
-        // ★ #1166 V-3 (#46 r1 A-M2): the token of the LATEST sharedView tap — an older tap still queued at the decode gate
-        // decodes and pushes nothing. Written on the UI thread, read on the pool thread (and again on the main thread before the
-        // push). ★ fixb3 (#46 r1 S m-2): a history delete sets it to null — a decode of the deleted history pushes nothing.
+        // The token of the LATEST sharedView tap: an older tap that still waits at the decode gate decodes and pushes nothing.
+        // Written on the UI thread, read on the pool thread (and again on the main thread before the push). A history delete
+        // sets it to null, so a decode of the deleted history pushes nothing.
         private volatile string? viewerLatest = null;
-        // ★ fixb3 item 2 (#1744 (3)): the generation of this page's shared-items scans — only the LATEST scan pushes
-        // setSharedItems (a late boot scan cannot repaint a deleted history after the re-scan). FixB3ChatInfoRules.cs.
+        // The generation of this page's shared-items scans: only the LATEST scan pushes setSharedItems, so a late first scan
+        // cannot repaint a deleted history (the class SharedScanGate, in FixB3ChatInfoRules.cs).
         private readonly SharedScanGate sharedScanGate = new SharedScanGate();
 
 		public ContactDetails (Friend lfriend, bool customChatButton = false, string paneColumn = null, bool chat_context = false)
@@ -92,22 +92,15 @@ namespace SPIXI
             customChatBtn = customChatButton;
             paneCol = paneColumn;
             chatContext = chat_context;
-            // #249 (Damir F5 r3): BOTS get the group surface too (members/notifications/
-            // owner as a desktop pane) — the in-chat takeover overtook the conversation.
+            // A bot room gets the group surface too (members, notifications, owner).
             isGroup = friend.type == FriendType.Group || friend.bot;
 
-            /* ★ The [CDPERF] probe that lived here from 2026-08-29 is REMOVED (L10, #668).
-             * It answered its question: docs/cdperf-2026-08-29-android.md holds BOTH
-             * measurements and the trade the fix makes. The numbers are only there now. */
             loadPage(webView, "contact_details.html");
         }
 
-        /* ★ #1176 (Damir, desktop): "Show in chat" from the chat-info pane BESIDE the conversation (column 2) used to
-         * close the pane — the jump went requestJump → popPageAsync → HomePage.onChat for every layout. Beside an open
-         * chat the pane now STAYS: requestJump alone scrolls that open chat (SingleChatPage.requestJump → its
-         * applyPendingJumpWindow). Phone / column 1 / a full-span page / no open chat: today's close + open (the rule,
-         * InfoPaneRules.showInChatClosesInfo, executed by scripts/csh). Runs on the WebView navigation (UI) thread,
-         * where HomePage writes the pane state. */
+        /* "Show in chat" from the chat-info pane BESIDE the conversation (column 2) keeps the pane: requestJump alone
+         * scrolls the open chat. Phone, column 1, a full-width page or no open chat: close this page and open the chat
+         * (InfoPaneRules.showInChatClosesInfo). Runs on the UI thread, where HomePage writes the pane state. */
         private void showInChat(SharedItem item)
         {
             SingleChatPage.requestJump(friend, item.id, item.depth, item.channel);
@@ -120,7 +113,7 @@ namespace SPIXI
             HomePage.Instance()?.onChat(friend.walletAddress, null);
         }
 
-        // #247: HomePage's toggle/close routing compares by address, never by instance.
+        // HomePage compares panes by address, never by instance.
         public string friendAddressString()
         {
             return friend.walletAddress.ToString();
@@ -133,110 +126,43 @@ namespace SPIXI
 
         private void onLoad()
         {
-            // N50 (#370 loop A-3/B-4): a shell RELOAD (reloadAllPages on a theme or
-            // language flip) builds a fresh document with no overlay open, and the
-            // MutationObserver mirror only reports CHANGES — reset here or a stale
-            // true swallows hardware back (the #337 homeShellOverlayOpen lesson).
+            // A shell RELOAD (a theme or language change) builds a new document with no overlay open, and the shell tells only
+            // CHANGES: reset here, or a stale true swallows the hardware back.
             shellOverlayOpen = false; agentPushed = AgentChatRules.InfoUnsent; threadsTold = false;
 
-            // #247: pane layout FIRST — coalesces ahead of the present, so the shell
-            // never paints a takeover layout that reflows into the pane grammar.
+            // The pane layout FIRST, so the shell never paints the full-page layout and then reflows into the pane.
             if (paneCol != null)
             {
                 Utils.sendUiCommand(this, "setPaneMode", paneCol);
             }
 
-            // #248: entry-dependent context (chat header/row-menu = 'chat' → "Chat
-            // info"/"Group info", no Message action; contacts directory = 'contact').
+            // The entry context: 'chat' (from a chat header or a row menu: "Chat info" / "Group info", no Message action) or
+            // 'contact' (the contacts directory).
             Utils.sendUiCommand(this, "setContext", chatContext ? "chat" : "contact");
-            /* ★ C17 (Session AD): the RELATION, so a PENDING contact (our request sent, not
-             * yet accepted) gets the minimal pending profile — one "Cancel request" action —
-             * instead of a full contact page whose every action C# would refuse. The same
-             * predicate the directory push and the group roster use. Rooms send nothing. */
+            /* The relation, so that a PENDING contact (our request sent, not accepted yet) gets the short pending profile and
+             * not a full contact page whose every action C# would refuse. The same test that the directory push and the
+             * group roster use. Rooms send nothing. */
             if (!isGroup)
             {
                 Utils.sendUiCommand(this, "setRelation", contactRelationFor(friend.walletAddress));
             }
 
-            /* ★★ #591 (audit MAJOR): the Call action is REVEALED, never assumed.
-             * The shell has no notion of relation state, so an unconditional button
-             * would ring on a contact who cannot receive it — send a request, open Chat
-             * info, tap Call, and `initiateCall` runs the whole path: the permission
-             * prompt, a call bubble written into history, CallPage presented, a dial
-             * tone, power locks, 45 seconds of ringing, and the peer gets nothing. That
-             * is the ⑪ delivery-lie class the composer lock (#275) exists to prevent,
-             * one tap away on the same contact.
-             * Same gate and the SAME VERB as the chat header — one rule for "can this
-             * person be called", not two that can drift.
-             * ★★ ROUND 2 (#46 loop, own sweep): that sentence was NOT TRUE when it was
-             * written. The chat header tested only codecs and `state == Approved`, with no
-             * room test, so a group and a bot room showed the phone action and a tap rang
-             * a room address. The sibling now carries `!friend.bot && friend.type !=
-             * FriendType.Group`, which is exactly this page's `!isGroup` (:46 = Group ||
-             * bot), so the two gates are equal today.
-             * ★★ ROUND 3 (review3-cs MAJOR-2) — THERE WERE THREE HOMES, NOT TWO, AND THE
-             * THIRD ONE ANSWERED DIFFERENTLY. Every call bubble in the chat shell carries a
-             * "Call back" link that sent `ixian:call` whatever either reveal decided. Both
-             * start legs also lacked the AUDIO CODEC term that both reveals carried, so a
-             * codec-less device could reach `VoIPManager.initiateCall` through them.
-             * All four C# sites now ask ONE method — `SingleChatPage.canPlaceCall(friend)`.
-             * Read its header; change the rule there.
-             * ★★ AND THIS SITE NOW READS THE FRIEND LIVE (review3-cs MINOR-5). It used to
-             * read `isGroup`, a field computed ONCE in the constructor at :46. `friend.bot`
-             * has a private setter that Core's `setBotMode()` flips off the wire on the
-             * network thread, and this page can be open and parked while that happens: the
-             * snapshot then said "not a room" about a friend that had become one, and the
-             * chat surface refused the identical friend. The money gate below KEEPS
-             * `isGroup` on purpose — see its own note. */
+            /* The Call action is REVEALED, never assumed: a call to a contact who cannot receive it would run the whole
+             * path (the permission prompt, a call bubble in the history, CallPage, 45 seconds of ringing) while the peer
+             * gets nothing. Every C# site asks ONE method, SingleChatPage.canPlaceCall(friend): change the rule there. It
+             * reads the friend LIVE, not `isGroup` (set once): Core can turn a contact into a bot room while this page is open. */
             if (SingleChatPage.canPlaceCall(friend))
             {
                 Utils.sendUiCommand(this, "showCallButton", "");
             }
 
-            /* ★★ L1 (#640): declare that THIS build answers the two money composes.
-             * The shell gates Pay and Request on these capabilities (#242 grammar), so a
-             * build whose C# half is missing shows a dead tap instead of a legacy screen
-             * that no longer exists. 1:1 ONLY — a group panel renders no money action.
-             *
-             * ★★ #46 loop O (MAJOR-2) — THE PUSH IS GATED ON THE RELATION, NOT ONLY ON
-             * `!isGroup`. The old line declared both caps for EVERY non-group peer with no
-             * state test. `SPayments.handleSendRequest` then refused every peer that is not
-             * an approved FriendType.Normal contact and showed a native alert — but the
-             * shell had already morphed the sheet to "Requested". A control must not report
-             * an outcome it did not cause (Damir's ⑪ rule). Before L1 the same tap opened
-             * the legacy page, which claimed nothing, so L1 INTRODUCED the false confirm.
-             *
-             * The gate is the SAME rule the callee applies (SPayments.cs:111-113): a real
-             * 1:1 contact, not a bot, approved, and in FriendState.Approved. So the cap is
-             * present only when the send can really happen. FIX AGENT F gates `onPay` and
-             * `onRequest` in contact_details.html on these two caps, so an absent capability
-             * renders NO action instead of a dead tap.
-             *
-             * The composer lock in SingleChatPage (:854-855) refuses the same set on the
-             * chat surface. It keeps RequestReceived unlocked because the incoming-request
-             * pane is that state's own affordance. This page has no such pane, and a money
-             * compose to a peer who has not been accepted still cannot be delivered, so
-             * RequestReceived gets no money action here.
-             *
-             * ★★ ROUND 2 (#46 loop, review-cs MINOR-8) — WHY THIS GATE AND THE CALL GATE
-             * ABOVE ARE DELIBERATELY DIFFERENT, AND MUST STAY DIFFERENT. The review notes
-             * that the Call reveal (:138-145) and this one disagree by two terms,
-             * `friend.approved` and `type == FriendType.Normal`, so a FriendType that is
-             * neither Normal nor Group would render a Call button and no money action on
-             * one panel. That reads as drift and it is not. They are TWO RULES for TWO
-             * CALLEES, and each one mirrors its own callee verbatim:
-             *   · the call gate mirrors what VoIPManager can actually place — see the
-             *     sibling test at SingleChatPage.xaml.cs:933;
-             *   · this gate mirrors SPayments.cs:111-113, which refuses `friend == null ||
-             *     friend.bot || friend.type != FriendType.Normal || !friend.approved ||
-             *     friend.state != FriendState.Approved` and shows a native alert.
-             * A control must not report an outcome it did not cause. Making the two tests
-             * identical would break one mirror, whichever way it was unified.
-             * ⚠ FriendType lives in Ixian-Core, which is FROZEN at 097341a and is NOT in
-             * this checkout, so "is there a type that is neither Normal nor Group" cannot be
-             * answered here. For MONEY the honest posture is to fail CLOSED, and mirroring
-             * the callee does exactly that: an unknown type gets no money action, because
-             * SPayments would refuse it anyway. Do not relax this to `!isGroup`. */
+            /* Tell the shell that this build answers the two money composes: it shows Pay and Request only with these
+             * capabilities. The test is the SAME as the callee's (SPayments.handleSendRequest refuses, with a native alert,
+             * a bot, a peer of another type than Normal, and a contact that is not approved or not in
+             * FriendState.Approved), so the actions are there only when the send can really happen; a contact whose
+             * request is not accepted yet gets none.
+             * This test and the call test above are DIFFERENT on purpose (`friend.approved`, `type == FriendType.Normal`):
+             * each mirrors its own callee. For money an unknown FriendType fails CLOSED. Do not relax this to `!isGroup`. */
             if (!isGroup
                 && friend != null
                 && !friend.bot
@@ -244,52 +170,29 @@ namespace SPIXI
                 && friend.approved
                 && friend.state == FriendState.Approved)
             {
-                // ★ S17 F (#1340, P28): + moments — the first-payment moment before the review (flag SpixiFlags.S17Moments)
+                // + moments: the first-payment moment (switch SpixiFlags.S17Moments)
                 Utils.sendUiCommand(this, "setCaps", "composeSend,composeRequest" + (SpixiFlags.S17Moments ? ",moments" : "") + ",requestAnswer");
                 SMoments.pushTo(this);
             }
 
             if (isGroup)
             {
-                // #248 GROUP INFO shell-side (Damir F5 item 2): this page now carries
-                // the group surface too, so group info gets the same desktop pane /
-                // takeover behavior as 1:1. Meta + full roster (masking mirrors
-                // SingleChatPage.loadContacts for blind groups).
-                // ★★ #613: this line claimed to mirror SingleChatPage.loadContacts and did
-                // not — that one qualifies on FriendType.Group, exactly as legacy does, and
-                // this one did not. THIS is the live surface (#249 routes all group and bot
-                // info here), so a public bot channel's whole roster rendered as [Unknown].
+                // Group info: the meta data and the full roster. A blind group hides its participants (Utils.hidesParticipants).
                 bool blind = Utils.hidesParticipants(friend);
                 bool amAdmin = friend.metaData.botInfo != null && friend.metaData.botInfo.admin;
                 bool notifications = friend.metaData.botInfo == null || friend.metaData.botInfo.sendNotification;
-                /* Owner address: identity-revealing → NEVER sent for a blind group.
-                 *
-                 * ★★ V-8 (#46 loop 2026-08-29): this gated on `!blind` ALONE, and three
-                 * lines below `amOwner` is correctly gated on FriendType.Group with the
-                 * reason written out — in a BOT room getOwner() degrades to "the first
-                 * roster entry we happened to learn", reshuffled by the 500-cap eviction,
-                 * so an arbitrary participant of a public channel was branded its owner.
-                 * #616 fixed exactly this in SingleChatPage:721 — the surface #249 records
-                 * as unreachable — and left the live one. #613 then WIDENED it: before
-                 * #613 the read here was the raw flag, so a FLAGGED bot room suppressed
-                 * the owner and afterwards pushed one.
-                 * Same predicate as SingleChatPage:726, verbatim. */
+                /* The owner's address reveals an identity: NEVER sent for a blind group, and never for a bot room, where
+                 * getOwner() is only the first roster entry that we happened to learn (the 500-entry cap reshuffles it). */
                 bool blindGroup = friend.type != FriendType.Group || blind;
                 string owner = "";
                 if (!blindGroup)
                 {
                     try { owner = friend.users.getOwner()?.ToString() ?? ""; } catch { }
                 }
-                // N48 (#370, Damir dial #369): MY OWN owner status, pushed for blind
-                // groups too — it reveals only my own identity to my own UI, never
-                // another member's ("If I am owner, I should know even in blind
-                // groups"). Computed from the raw owner address, NOT the masked
-                // `owner` string above, so the blind suppression stays intact.
-                // Loop A-5 (#370): GROUPS only. For a BOT room getOwner() degrades to
-                // "the first roster entry we happened to learn" (BotUsers.First(), and
-                // the 500-cap eviction reshuffles it) — a bot-room member could read a
-                // false "You are the owner". A private group's roster is small and
-                // creator-first, so the claim is reliable exactly where N48 aims.
+                // MY OWN owner status is pushed for a blind group too: it shows only my own identity to my own UI. It is made
+                // from the raw owner address, NOT from the masked `owner` string above.
+                // GROUPS only: in a bot room getOwner() is not reliable (see above), and a member could read a false "You are
+                // the owner".
                 bool amOwner = SContacts.amOwner(friend);
                 Utils.sendUiCommand(this, "setGroupInfo",
                     friend.users.contacts.Count.ToString(),
@@ -297,67 +200,24 @@ namespace SPIXI
                     amAdmin ? "1" : "0",
                     notifications ? "1" : "0",
                     owner,
-                    friend.type == FriendType.Group ? "group" : "bot",   // #249: surface kind
-                    amOwner ? "1" : "0");                                // N48 (#370): additive — old shells ignore it
-                /* ★★ L10 (2026-08-31): PRESENT BEFORE THE ROSTER BURST.
-                 * Measured (docs/cdperf-2026-08-29-android.md): a bot room takes 250 ms
-                 * from ixian:onload to present, against 111 ms for a private group and
-                 * 106 ms for a 1:1. The +142 ms is right below — loadMembers walks the
-                 * roster and does a file read plus a base64 encode (imageToDataUri) and
-                 * one marshal PER MEMBER, synchronously on the UI thread, and a bot room
-                 * is the only surface with a large one (up to a 500 cap). Everything
-                 * above this line is a handful of pushes and costs nothing measurable,
-                 * which is why the other two surfaces do not pay.
-                 *
-                 * ⚠⚠ AND A HOIST ALONE DOES NOTHING — but not for the reason a first
-                 * cut of this comment gave, and the difference is the whole fix.
-                 * That draft said presentPreload's body is QUEUED because it runs inside
-                 * MainThread.BeginInvokeOnMainThread. It is not: that API runs the action
-                 * INLINE when the caller is already on the main thread, and a Navigating
-                 * handler is. This tree knows it — SpixiContentPage.cs writes
-                 * `if (MainThread.IsMainThread) drop(); else MainThread.BeginInvoke…`,
-                 * treating the two arms as equivalent. So the present below completes
-                 * SYNCHRONOUSLY (four of the five ContactDetails push sites pass
-                 * revealDelayMs: 0. The fifth, in ContactNewPage, passes only the 4000 ms
-                 * TIMEOUT and leaves revealDelayMs at its 120 ms default: there the reveal
-                 * AWAITS first and the burst can run ahead of it, so the L10 win simply does
-                 * not apply on that one entry (review B MINOR-3); on the four that hold
-                 * presentPreload has no await before its opacity flip), and a second
-                 * BeginInvokeOnMainThread for the burst would have run inline too —
-                 * leaving the roster exactly where it started and the fix measuring zero.
-                 *
-                 * What actually costs the user the 142 ms is that the UI THREAD NEVER
-                 * RETURNS: the present is applied, but no frame can be composited until
-                 * onLoad finishes, and onLoad is busy doing a file read and a base64 per
-                 * member. So the burst has to leave the turn for real. Dispatcher.Dispatch
-                 * always posts — that is the distinction it carries from
-                 * DispatchIfRequired, which is the conditional one.
-                 *
-                 * ★ AND IT WAS MEASURED RATHER THAN ASSERTED. Two temporary [CDPERF] lines
-                 * proved the post is real on Damir's device — `roster burst` landed AFTER
-                 * `onLoad returned` on both opens (+18 ms, +15 ms), and `presented` moved
-                 * 250 ms → 104 ms. The probe is gone; the numbers are in
-                 * docs/cdperf-2026-08-29-android.md. ⚠ If you change this, put an
-                 * instrument back FIRST: the old "presented" line improved either way, so
-                 * a broken version of this fix reports itself as a success.
-                 *
-                 * ⚠ deferPreloadReady is deliberately NOT set. It would stop the base
-                 * handler (SpixiContentPage.webViewNavigating) from presenting, and that
-                 * call is the belt that covers a page which never reaches this line.
-                 * presentPreload is one-shot via op.tryFinish(), so the later call is a
-                 * harmless no-op and the belt is kept.
-                 *
-                 * Order: setPaneMode, setContext and setGroupInfo are all issued above,
-                 * and the member COUNT rides setGroupInfo, so the panel knows how many
-                 * rows to expect before one arrives. The roster now lands after
-                 * setAddress and updateScreen too; contact_details.html funnels every
-                 * push into its own state and paints on a coalesced settle, so it has no
-                 * push-order dependency in either direction. */
+                    friend.type == FriendType.Group ? "group" : "bot",   // the kind of surface
+                    amOwner ? "1" : "0");
+                /* PRESENT BEFORE THE ROSTER. loadMembers reads a file and encodes a base64 picture for each member (a bot room
+                 * has up to 500), so the page is presented first and the roster leaves this turn of the UI thread.
+                 * It must be Dispatcher.Dispatch, which always posts: MainThread.BeginInvokeOnMainThread runs INLINE on the
+                 * main thread, and then no frame is drawn before the roster is done.
+                 * deferPreloadReady is NOT set, on purpose: the base handler (SpixiContentPage.webViewNavigating) still presents
+                 * a page that never reaches this line, and presentPreload runs one time only, so the second call does nothing.
+                 * The member COUNT goes with setGroupInfo above; the shell paints from its own state, so the order of the
+                 * roster against setAddress and updateScreen does not matter.
+                 * Only for a push of this page with revealDelayMs: 0 (HomePage, SingleChatPage). ContactNewPage keeps the
+                 * default reveal delay: there the reveal waits first, and the pushes of onLoad can run ahead of it.
+                 * The measurements are in docs/cdperf-2026-08-29-android.md. Before a change here measure the time to the
+                 * ROSTER too, not only the time to the presented page. */
                 signalPreloadReady();
                 Dispatcher.Dispatch(() =>
                 {
-                    // presentPreload's abandoned branch disposes the target, and with a
-                    // real post there is now a window in which that can happen first.
+                    // The page can be disposed between the post and this run.
                     if (isDisposed)
                     {
                         return;
@@ -368,25 +228,10 @@ namespace SPIXI
 
             Utils.sendUiCommand(this, "setAddress", friend.walletAddress.ToString());
 
-            /* ★ NOTIF-2 (Damir's 2026-08-21 block) — the per-1:1 mute, the one surface in
-             * his notifications ask that had no bridge verb at all (the shell carried
-             * `notifications: OFF — no bridge verb (§9)` since #142).
-             *
-             * A 1:1 contact has NO botInfo — that object exists only for groups and bots
-             * (GroupChat.cs:56/:103, CoreStreamProcessor.cs:2680) — so there is nowhere in
-             * Ixian-Core to put the flag, and adding one would be a Core change this
-             * session may not make. It is therefore a LOCAL, device-side preference:
-             * muting someone changes what THIS device does and tells the sender nothing,
-             * which is also the right privacy answer.
-             *
-             * Pushed for the 1:1 case only; the group surface already carries its own
-             * value as setGroupInfo's fourth argument, and that one IS synced. */
-            /* ⚠ AUDIT MINOR: the READ gate must match the WRITE gate. The writes below branch
-             * on `friend.metaData.botInfo != null`, not on `isGroup` — so a group or bot whose
-             * BotInfo has not arrived yet takes the LOCAL-mute write branch while this push
-             * was skipped, and the shell then showed the default-ON group value over a mute
-             * that was really in force. The toggle appeared to reset itself on reopen. Both
-             * sides now ask the same question. */
+            /* The mute of a 1:1 contact is a LOCAL preference of this device: a 1:1 contact has no botInfo, and the mute tells
+             * the sender nothing. A group or bot room carries its own value in setGroupInfo.
+             * The READ test here must be the WRITE test of the two notification verbs (`botInfo != null`, not `isGroup`): a
+             * room whose BotInfo has not arrived yet is muted locally, and the shell must show that. */
             if (friend.metaData == null || friend.metaData.botInfo == null)
             {
                 Utils.sendUiCommand(this, "setContactNotifications",
@@ -396,21 +241,10 @@ namespace SPIXI
             updateScreen();
         }
 
-        // #248: full participant roster for the group surface — same push contract
-        // as SingleChatPage.loadContacts (CI1), incl. the blind-group masking.
-        /* ★ Session H (Damir, L10's family): THE ROSTER LEAVES THE UI THREAD IN CHUNKS.
-         * L10 moved the burst off onLoad's turn (one Dispatcher.Dispatch), which let the
-         * page PRESENT at ~104 ms — but the burst itself was still one post: a file read,
-         * a base64 (imageToDataUri, cached after the first open) and one
-         * EvaluateJavaScriptAsync marshal PER MEMBER, synchronously, so no frame could
-         * composite for its whole length and the shell's skeleton → real swap painted as
-         * one late jump. Chunks of 24 (the shell's own measured frame batch) with a
-         * Dispatcher.Dispatch between them let a frame through after every chunk.
-         * The roster CONTENT and ORDER are byte-identical — the per-member body moved
-         * verbatim. The snapshot is taken under lock (BotUsers' own convention — the old
-         * foreach iterated the live OrderedDictionary unlocked, an inherited hazard) and
-         * a generation counter orphans a superseded chain: a reload's clearMembers must
-         * never interleave with the previous chain's addMember. */
+        /* The full roster of the group surface, in chunks: 24 members (the frame batch of the shell), then
+         * Dispatcher.Dispatch, so that a frame can be drawn after each chunk. The list is copied under the roster's lock,
+         * and a newer loadMembers makes an older chain stop (membersLoadSeq): the clearMembers of a reload must never
+         * interleave with the addMember calls of the chain before it. */
         private int membersLoadSeq = 0;
         private const int membersChunk = 24;
 
@@ -418,16 +252,13 @@ namespace SPIXI
         {
             Utils.sendUiCommand(this, "clearMembers");
             int seq = ++membersLoadSeq;
-            // #249 (Damir F5 r3): the LOCAL user is a participant too, but has no
-            // participant nick / stored contact avatar — resolve self from localStorage.
+            // The LOCAL user is a participant too, but has no participant nick and no stored contact avatar: both come from
+            // localStorage.
             Address selfAddress = IxianHandler.getWalletStorage().getPrimaryAddress();
             var contacts = friend.users.contacts;
             List<KeyValuePair<Address, BotContact>> entries = new List<KeyValuePair<Address, BotContact>>(contacts.Count);
-            // ⚠ (review B MINOR-6): BotUsers' own mutators serialise the WHOLE roster to
-            // disk while holding this lock (writeContactsToFile), so at the 500 cap this
-            // snapshot can block the UI thread behind one such write. Accepted: the wait
-            // is bounded by one file write, and snapshotting WITHOUT the lock is the data
-            // race the old foreach had. A Core-side fix (write outside the lock) = BE.
+            // BotUsers writes the WHOLE roster to disk while it holds this lock, so this copy can wait on the UI thread for
+            // one such write (it would not, if Ixian-Core wrote outside the lock). A copy WITHOUT the lock would be a data race.
             lock (contacts)
             {
                 foreach (var contact in contacts)
@@ -460,10 +291,8 @@ namespace SPIXI
                 {
                     avatar = "img/spixiavatar.png";
                 }
-                avatar = Utils.imageToDataUri(avatar);   // X1
-                // nick resolution mirrors SingleChatPage.resolveNick's fallback chain
-                // (participant nick → the local friend's nickname if we know them),
-                // + the self row falls back to MY OWN nickname (#249).
+                avatar = Utils.imageToDataUri(avatar);
+                // The nick: the participant's own, else the nickname of the local contact; my own row falls back to MY nickname.
                 string nick = contact.Value.getNick();
                 if (string.IsNullOrEmpty(nick))
                 {
@@ -488,7 +317,7 @@ namespace SPIXI
                     }
                     address = "[Unknown]";
                 }
-                // D-5/N26 (#366): trailing relation ("" on blind rows — no identity hints).
+                // The last argument is the relation ("" on a blind row: no hint of an identity).
                 Utils.sendUiCommand(this, "addMember", address, nick, avatar, contact.Value.getPrimaryRole().ToString(), blind ? "" : contactRelationFor(contactAddress));
             }
             if (end < entries.Count)
@@ -503,13 +332,9 @@ namespace SPIXI
         private void onNavigating(object sender, WebNavigatingEventArgs e)
         {
             string current_url = HttpUtility.UrlDecode(e.Url);
-            /* ★★ #797: CANCEL FIRST, like HomePage:594 and SingleChatPage:280. This page
-             * set e.Cancel only at the END of the chain, so a branch that threw left the
-             * navigation UNcancelled — Android's ShouldOverrideUrlLoading catches the
-             * throw, reads Cancel == false, and lets the WebView load `ixian:leave` as a
-             * page: "Webpage not available", the whole details surface gone. The one
-             * legitimate navigation (the shell's own file: load) is re-allowed at the
-             * tail. An unknown ixian: verb now stays on the page too (the #335 rule). */
+            /* CANCEL FIRST: a branch that throws must not leave the navigation for the WebView to load (Android would then
+             * load "ixian:leave" as a page). The one real navigation, the shell's own file: load, is allowed again at the
+             * tail. An unknown ixian: word stays on the page too. */
             e.Cancel = true;
 
             if (onNavigatingGlobal(current_url))
@@ -524,329 +349,64 @@ namespace SPIXI
             }
             else if (current_url.StartsWith("ixian:cdoverlay:", StringComparison.Ordinal))
             {
-                // N50 (#370): the shell mirrors its overlay-stack state (sheets, the
-                // remove-blocked modal) so hardware back can be routed INTO the shell
-                // — the homeoverlay grammar (#336). Display-state only, no payload.
+                // The shell tells its overlay state (a sheet, the modal), so that the hardware back can be sent INTO the shell.
+                // A display state only.
                 shellOverlayOpen = current_url.EndsWith(":1", StringComparison.Ordinal);
             }
             else if (SAgentChat.onVerb(current_url, this, friend, ref agentPushed)) { } else if (current_url.Equals("ixian:back", StringComparison.Ordinal))
             {
                 popPageAsync();
             }
-            /* ★ Session AF (#947, Damir's ruling on AE.13): the pending profile no longer offers
-             * "Cancel request", so this page no longer answers `ixian:undorequest` — the C17
-             * (Session AD) branch is DELETED rather than left as a WebView-reachable
-             * removeFriend path nothing sends. ⚠ Since #562 the chat's outgoing waiting strip and
-             * the chats row HIDE a request rather than cancel it; the only live sender of the verb
-             * is the chat's INCOMING request pane (Decline → SingleChatPage). HomePage's
-             * `ixian:undorequest:<addr>` has had no sender since #562 — a Damir dial (#947). */
             else if (current_url.StartsWith("ixian:removecontact:", StringComparison.Ordinal))
             {
-                /* ★★ REMOVE-CONTACT SPEC §4 (Damir, screenshots 2026-08-28): ONE FLOW.
-                 * This page used to answer a refusal with a dead end — "Cannot remove
-                 * contact — this contact is a member of these groups: • seengroup" and a
-                 * single OK. It named the obstacle and offered no way past it, while the
-                 * chats row already had the actionable answer: tick the groups, leave
-                 * them, remove the contact, in one gesture.
-                 * The shell opens the SAME sheet now, so this page speaks the SAME verb
-                 * and the SAME helper as HomePage.onRemoveContactFor — one implementation
-                 * of "remove this contact", not two that can drift. The payload is the
-                 * leave flag alone: this page IS one contact.
-                 * `ixian:remove` and the removeBlocked push are RETIRED with it. */
-                string leaveArg = current_url.Substring("ixian:removecontact:".Length).Trim();
-                /* ★ Session Safety (S-5, m168, P35): flag ON → a native OK / Cancel first (SConfirm); a Cancel answers
-                 * removeContactResult(<addr>, "cancelled") so the sheet puts the contact back with no error. The body is
-                 * unchanged, moved into removeContactNow(). OFF = it runs at once, as before. */
-                if (SafetyRules.needsConfirm(SpixiFlags.NativeConfirm, SafetyRules.ConfirmVerb.RemoveContact))
-                {
-                    // ★ #46 r2 (m-4): with the leave flag the native text names how many shared groups are left too
-                    int alsoLeave = 0;
-                    if (leaveArg == "1" && !friend.bot && friend.type != FriendType.Group)
-                    {
-                        try { alsoLeave = SContacts.sharedGroups(friend).Count / 2; } catch (Exception) { alsoLeave = 0; }
-                    }
-                    confirmThen(SafetyRules.ConfirmVerb.RemoveContact, "removeContactResult", () => removeContactNow(leaveArg), alsoLeaveGroups: alsoLeave);
-                }
-                else
-                {
-                    removeContactNow(leaveArg);
-                }
+                askRemoveContact(current_url.Substring("ixian:removecontact:".Length).Trim());
             }
             else if (current_url.Equals("ixian:removehistory", StringComparison.Ordinal))
             {
-                if (SafetyRules.needsConfirm(SpixiFlags.NativeConfirm, SafetyRules.ConfirmVerb.RemoveHistory))   // ★ Session Safety (S-5, P35)
-                {
-                    confirmThen(SafetyRules.ConfirmVerb.RemoveHistory, "removeHistoryResult", onRemoveHistory);
-                }
-                else
-                {
-                    onRemoveHistory();
-                }
+                askRemoveHistory();
             }
             else if (current_url.Equals("ixian:groupPhoto", StringComparison.Ordinal))
             {
-                onGroupPhoto();   // ★ S8 (#1231): the owner changes the group's picture
+                onGroupPhoto();   // the owner changes the picture of the group
             }
             else if (current_url.StartsWith("ixian:openChat:", StringComparison.Ordinal))
             {
-                // ★ A4: a shared-group row → that group's conversation. Close this
-                // details overlay first, then the host's onChat (wide/narrow aware) —
-                // the ixian:chat grammar, address-scoped. Peer-supplied token: parsed
-                // defensively (the A-4 rule), unknown address = no-op.
-                try
-                {
-                    string target = current_url.Substring("ixian:openChat:".Length).Trim();
-                    Address targetAddr = new Address(target);
-                    Friend? targetFriend = FriendList.getFriend(targetAddr);
-                    if (targetFriend != null)
-                    {
-                        /* ★ S14 (#1283, Damir 13C-SWAP): Android, full screen, a chat open under this info → chat info RIDES the held
-                         * swap: not closed now, the group chat is presented above it (held until drawn), and chat info + the old
-                         * chat close together when the group's grounds come back. Every other case (desktop, iOS, wide, the
-                         * target chat already open, a navigation in flight) → the old way: close first, then open. The ride
-                         * itself falls back to that close on any path that does not take the held swap (SpixiContentPage.rideAlong). */
-                        bool rides = Utils.getChatPage(targetFriend) == null
-                            && SpixiContentPage.rideNextChatSwap(this, "chat:" + targetFriend.walletAddress.ToString());
-                        if (!rides)
-                        {
-                            popPageAsync();
-                        }
-                        HomePage.Instance()?.onChat(targetAddr, null);
-                    }
-                }
-                catch (Exception)
-                {
-                    Logging.warn("ixian:openChat: malformed address");   // no ex.Message — carries the token
-                }
+                openSharedGroupChat(current_url.Substring("ixian:openChat:".Length).Trim());
             }
             else if (current_url.Equals("ixian:sharedItems", StringComparison.Ordinal))
             {
-                pushSharedItems();   // ★★ #1106 — the body is pushSharedItems (★ fixb3 item 2: the delete re-scan shares it)
+                pushSharedItems();   // the scan after a delete uses it too
             }
             else if (current_url.StartsWith("ixian:sharedShow:", StringComparison.Ordinal))
             {
-                /* ★ G-6 (#1120, 🟡 a NEW presentation verb — BE ask + T1): the long-press menu's "Show in chat". The WebView
-                 * names an item ("<message id hex>:<link index>") — NOTHING else; C# resolves it from its OWN last scan and
-                 * opens the conversation AT the message — the exact jump sharedOpen already makes for media and for a file
-                 * with no local copy, now for any kind. Nothing is opened, fetched or deleted. */
-                string token = current_url.Substring("ixian:sharedShow:".Length);
-                SharedItem? item = SharedItems.resolve(friend, token);
-                if (item == null)
-                {
-                    Logging.warn("ixian:sharedShow: no such item (len=" + token.Length + ")");
-                }
-                else
-                {
-                    showInChat(item);   // ★ #1176
-                }
+                showSharedItemInChat(current_url.Substring("ixian:sharedShow:".Length));
             }
             else if (current_url.StartsWith("ixian:sharedOpen:", StringComparison.Ordinal))
             {
-                /* ★★ #1106: the WebView names an item ("<message id hex>:<link index>") — NOTHING else. C# resolves it
-                 * from its OWN last scan: a link opens through the shared external-link gate (the shell showed the
-                 * address and asked first); a FILE with a local copy C# resolved opens; everything else (media, a file
-                 * not on this device) opens the conversation AT the message. */
-                string token = current_url.Substring("ixian:sharedOpen:".Length);
-                SharedItem? item = SharedItems.resolve(friend, token);
-                if (item == null)
-                {
-                    Logging.warn("ixian:sharedOpen: no such item (len=" + token.Length + ")");
-                }
-                else if (item.kind == "link")
-                {
-                    Utils.openExternal(item.url);
-                }
-                else if (item.kind == "file" && item.path != null && System.IO.File.Exists(item.path))
-                {
-                    try
-                    {
-                        SFileOperations.open(item.path);
-                    }
-                    catch (Exception ex)
-                    {
-                        Logging.warn("ixian:sharedOpen: the file did not open (" + ex.GetType().Name + ")");   // (#46 r3 R3-5) the type only
-                    }
-                }
-                else
-                {
-                    showInChat(item);   // ★ #1176
-                }
+                openSharedItem(current_url.Substring("ixian:sharedOpen:".Length));
             }
             else if (current_url.Equals("ixian:sharedGroups", StringComparison.Ordinal))
             {
-                // ★ Batch A (#540) A4: the 1:1 info strip "groups you are both in" —
-                // read-only, name/address pairs (each arg transport-escaped; the shell
-                // renders via textContent). The same enumeration the remove-contact
-                // refusal names (N27), now also asked up front.
-                try
-                {
-                    List<string> args = new List<string> { friend.walletAddress.ToString() };
-                    args.AddRange(SContacts.sharedGroups(friend));
-                    Utils.sendUiCommand(this, "setSharedGroups", args.ToArray());
-                }
-                catch (Exception ex)
-                {
-                    Logging.warn("ixian:sharedGroups: " + ex.GetType().Name);   // sweep G-3: no ex.Message — the enumeration handles contact addresses
-                }
+                pushSharedGroups();
             }
             else if (current_url.StartsWith("ixian:sharedView:", StringComparison.Ordinal))
             {
-                /* ★ #1166 V-3 (#1144 / #1145 (1), 🟡 a NEW verb + push pair — BE ask): a tap on a MEDIA tile with a local
-                 * copy opens the in-app viewer. The WebView names an item ("<message id hex>:<link index>") — NOTHING else;
-                 * C# resolves it from its OWN last scan, takes ITS path (SharedItems.localPathOf), and makes the viewer
-                 * image OFF the UI thread (ViewerImage.dataUriOf: sniff + 20 MB cap + a bounded decode, one at a time).
-                 * The answer is ONE push viewerImage(<the token>, <data:image/jpeg;base64,…> | "") — the token is echoed
-                 * only when it has the item grammar (ViewerRules.isItemToken), never a path or a name. A torn-down page
-                 * pushes nothing. Any failure → "" (the shell keeps the thumbnail and says so). */
-                string token = current_url.Substring("ixian:sharedView:".Length);
-                if (!ViewerRules.isItemToken(token))
-                {
-                    Logging.warn("ixian:sharedView: malformed token (len=" + token.Length + ")");
-                }
-                else
-                {
-                    SharedItem? item = SharedItems.resolve(friend, token);
-                    if (item == null)
-                    {
-                        Logging.warn("ixian:sharedView: no such item (len=" + token.Length + ")");
-                    }
-                    ContactDetails page = this;
-                    viewerLatest = token;   // (#46 r1 A-M2) latest tap wins: an older queued tap decodes and pushes nothing
-                    System.Threading.Tasks.Task.Run(async () =>
-                    {
-                        Func<bool> stillWanted = () => token == page.viewerLatest && !page.isDisposed;
-                        /* (#46 r1 A-M1) the path is resolved FRESH at tap time from the message (localPathOf: received →
-                         * the Downloads-root rule + fileMatches, sent → an absolute existing path) — never the last scan's
-                         * path, which a delete + a same-named download from another sender can have reused. */
-                        string? path = item != null && item.message != null && ViewerRules.mayView(item.kind, item.path != null)
-                            ? SharedItems.localPathOf(item.message) : null;
-                        string uri = path != null ? (await ViewerImage.dataUriOfAsync(path, stillWanted) ?? "") : "";
-                        if (!stillWanted())
-                        {
-                            return;
-                        }
-                        MainThread.BeginInvokeOnMainThread(() =>
-                        {
-                            if (!stillWanted())   // ★ fixb3 (#46 r1 S m-2): read AGAIN on the main thread — a history delete (viewerLatest = null) or a newer tap that ran while this push was queued wins
-                            {
-                                return;
-                            }
-                            Utils.sendUiCommand(page, "viewerImage", token, uri);
-                        });
-                    });
-                }
+                viewSharedItem(current_url.Substring("ixian:sharedView:".Length));
             }
             else if (current_url.StartsWith("ixian:sharedDeleteLocal:", StringComparison.Ordinal))
             {
-                /* ★ #1166 V-3 (#1154, 🟡 a NEW verb — BE ask): "Delete from this device" on a shared item's long-press sheet
-                 * (the shell asked first, a destructive confirm). The WebView names an item — NOTHING else; C# resolves it
-                 * from its OWN last scan and deletes ONLY a RECEIVED file's local copy inside the Downloads root that is
-                 * still this message's file (SharedItems.deleteLocal → ViewerRules.mayDeleteLocal). A SENT file (the
-                 * picker's original) is never deleted. Then a rescan + ONE setSharedItems re-push (off the UI thread). The
-                 * message itself stays (the chat keeps its file row). Logs the exception TYPE only, on failure. */
-                string token = current_url.Substring("ixian:sharedDeleteLocal:".Length);
-                SharedItem? item = SharedItems.resolve(friend, token);
-                if (item == null)
-                {
-                    Logging.warn("ixian:sharedDeleteLocal: no such item (len=" + token.Length + ")");
-                }
-                else
-                {
-                    Friend scanned = friend;
-                    ContactDetails page = this;
-                    bool deleted = false;   // ★ #1190: set on the task, read on the main thread below (after the scan)
-                    int scanToken = sharedScanGate.begin();   // ★ fixb3 item 2 (#46 r1): this re-scan takes a token too — only the LATEST scan of the page pushes
-                    System.Threading.Tasks.Task.Run(() =>
-                    {
-                        try
-                        {
-                            if (!SharedItems.deleteLocal(item))
-                            {
-                                Logging.warn("ixian:sharedDeleteLocal: refused");   // a fixed word — no path, name or id
-                            }
-                            else
-                            {
-                                deleted = true;
-                            }
-                            if (deleted) { ChatMediaStore.deleteSource(item.path); }   // ★ photo1a PO-3 / PO-6 · review round 1 (F6): the FILE left this device (the message stays) — what was kept from that path goes; a later re-download is kept again (C#'s own path, the one deleteLocal deleted; never throws)
-                            List<SharedItem> items = page.p1NoteShared(SharedItems.scan(scanned, remember: false));   // ★ #1194 probe — TEMPORARY · ★ fixb3 (#46 r1 S m-1): the cache is written below, after the gate
-                            string json = SharedItems.toJson(items);
-                            MainThread.BeginInvokeOnMainThread(() =>
-                            {
-                                /* ★★ #1190 (#1173 (3)): the OPEN chat learns of the delete. Before, nothing told it — the row kept
-                                 * its in-memory preview, so Show in chat → a tap opened the viewer on it and C# answered "" ("This
-                                 * image could not be opened"); a reopen rebuilt it as a dead glyph tile. Now the chat page of this
-                                 * conversation (Utils.getChatPage: the stack, the desktop overlay, a staging page), if any, re-pushes
-                                 * THIS row through refreshFileRow — the existing addFile push, whose 16th argument is now "0" → the
-                                 * shell drops the preview and draws "… deleted from this device" (the VoIP card re-push is the
-                                 * precedent). (#46 r4 M1) ONLY a row that page already holds: the scan reads far more rows than the
-                                 * chat loads, and a row from outside its window would be CREATED there (a "new message"); and the
-                                 * row's push only — no read-status side effects (SingleChatPage.fileRowsShown). Main thread:
-                                 * getChatPage walks the navigation stack. No new push, no log. */
-                                if (deleted && item.message != null)
-                                {
-                                    try
-                                    {
-                                        Utils.getChatPage(scanned)?.refreshFileRow(item.message, item.channel);
-                                    }
-                                    catch (Exception ex)
-                                    {
-                                        Logging.warn("ixian:sharedDeleteLocal: chat row " + ex.GetType().Name);   // the type only
-                                    }
-                                }
-                                if (page.isDisposed || !page.sharedScanGate.isLatest(scanToken))   // ★ fixb3 item 2: an older scan never paints over a newer one (a history delete's re-scan)
-                                {
-                                    return;
-                                }
-                                SharedItems.remember(scanned, items);   // ★ fixb3 (#46 r1 S m-1): the cache = the list of this push, written only after the gate
-                                Utils.sendUiCommand(page, "setSharedItems", json);
-                            });
-                        }
-                        catch (Exception ex)
-                        {
-                            Logging.warn("ixian:sharedDeleteLocal: " + ex.GetType().Name);   // the type only
-                        }
-                    });
-                }
+                deleteSharedItemLocal(current_url.Substring("ixian:sharedDeleteLocal:".Length));
             }
             else if (current_url.StartsWith("ixian:sharedShowInDownloads:", StringComparison.Ordinal))
             {
-                /* ★ #1166 V-3 (#1154, 🟡 a NEW verb — BE ask): "Show in Downloads". The WebView names an item — NOTHING else;
-                 * C# resolves it from its OWN last scan and, for a RECEIVED file with a local copy in the Downloads root,
-                 * opens the Downloads screen (DownloadsPage, its own WebView — the presentation SettingsPage's fallback
-                 * branch already uses) with that row highlighted. The highlight key is the list's own row key (the stored
-                 * file NAME, which the list already carries — never a path). */
-                string token = current_url.Substring("ixian:sharedShowInDownloads:".Length);
-                SharedItem? item = SharedItems.resolve(friend, token);
-                string? name = SharedItems.downloadsNameOf(item);
-                if (name == null)
-                {
-                    Logging.warn("ixian:sharedShowInDownloads: not in Downloads (len=" + token.Length + ")");
-                }
-                else
-                {
-                    pushPageLoaded(DownloadsPage.create(name));   // ★ S9 A3 #1173 (8): a centred dialog on desktop
-                }
+                showSharedItemInDownloads(current_url.Substring("ixian:sharedShowInDownloads:".Length));
             }
-            /* ★★ L1 (#640) — THE LEGACY MONEY BRANCHES ARE GONE.
-             *
-             * Damir, F5 2026-08-29: *"When on chat info or contact details, and pressing
-             * SEND or RECEIVE it fires the LEGACY SEND and RECEIVE SCREENS. Nothing
-             * legacy was supposed to exist in this app anymore, we need to clean it
-             * out."* This page was the ONLY live route into `WalletSendPage` /
-             * `WalletReceivePage`; both pages are deleted with this row, the way #635
-             * deleted `WalletContactRequestPage`.
-             *
-             * `ixian:send` and `ixian:request` are no longer emitted by any shell and no
-             * longer handled anywhere. The three verbs below replace them and are the
-             * SAME verbs SingleChatPage answers — one money grammar for both surfaces:
-             *   ixian:signSend:<addr>:<amount>  → SPayments (native confirm, then sign)
-             *   ixian:feeQuery:<addr>:<amount>  → SPayments (quote only, spends nothing)
-             *   ixian:sendrequest:<addr>:<amt>  → SPayments (a chat MESSAGE, no signing)
-             * ★ SECURITY.md is unchanged: the WebView still composes INTENT only. */
+            /* The three money verbs are the SAME verbs that SingleChatPage answers, all with `<addr>:<amount>` and all in
+             * SPayments: signSend (a native confirm, then sign), feeQuery (a quote only, spends nothing), sendrequest (a
+             * chat MESSAGE, no signing). The WebView composes the INTENT only. */
             else if (current_url.StartsWith("ixian:signSend:", StringComparison.Ordinal))
             {
-                SPayments.handleSignSend(this, current_url.Substring("ixian:signSend:".Length), friend.walletAddress);   // ★ review MINOR-4: this surface is peer-locked
+                SPayments.handleSignSend(this, current_url.Substring("ixian:signSend:".Length), friend.walletAddress);   // this page pays its own contact only
             }
             else if (current_url.StartsWith("ixian:feeQuery:", StringComparison.Ordinal))
             {
@@ -858,179 +418,48 @@ namespace SPIXI
             }
             else if (current_url.Equals("ixian:call", StringComparison.Ordinal))
             {
-                /* ★ #591 (Damir's details mockup): the action row gained CALL, and this
-                 * page had no such verb — SingleChatPage was the only handler, so the
-                 * button would have been dead the day it shipped (#215).
-                 *
-                 * Delegates to the SAME VoIPManager entry the chat header uses, so the
-                 * call surface, its ring, its timeout and its lock interaction are all
-                 * unchanged (#270/#272). 1:1 ONLY, and the guard is here as well as in
-                 * the shell: a group has no call target, and `friend` on a group page
-                 * would hand VoIPManager a room address.
-                 *
-                 * ⚠ NO hangup branch, deliberately. The chat header is a TOGGLE because
-                 * it lives inside the conversation the call belongs to; this row says
-                 * "Call" and nothing else, so making it silently hang up an unrelated
-                 * live call would be a destructive action behind a non-destructive
-                 * label. An in-progress call is ended from the call surface itself. */
-                /* ⚠ This is the belt for the reveal above: a contact can be removed, fall
-                 * out of Approved, or be promoted to a bot room between the push and the
-                 * tap. Without it this is the ② delivery lie (audit MAJOR).
-                 * ★★ ROUND 3 (review3-cs MAJOR-2): ONE RULE. This leg used to spell the
-                 * test out and it MISSED the audio-codec term that the reveal above carried,
-                 * so a codec-less device that reached this verb dialled anyway. It also read
-                 * the constructor's `isGroup` snapshot instead of the live friend
-                 * (MINOR-5). Both are closed by asking the one method. */
-                if (SingleChatPage.canPlaceCall(friend) && !VoIPManager.isInitiated())
-                {
-                    VoIPManager.initiateCall(friend);
-                }
-                else
-                {
-                    /* ⚠ NO push on this surface, deliberately. `Utils.sendUiCommand` emits
-                     * the command name as a BARE GLOBAL, so a name this shell does not
-                     * define throws in the WebView before the dispatcher can catch it
-                     * (#258). `contact_details.html` has no refusal handler and it is not in
-                     * this batch's file scope. The chat shell has one. Log only, here. */
-                    Logging.warn("Call refused: this contact cannot be called, or a call is already in progress.");
-                }
+                placeCall();
             }
             else if (current_url.Equals("ixian:chat", StringComparison.Ordinal))
             {
-                if (customChatBtn)
-                {
-                    popPageAsync();
-                    e.Cancel = true;
-                    return;
-                }
-                else
-                {
-                    // #225: close this details overlay, then open the conversation via
-                    // the host's onChat (tagged chat overlay, wide/narrow aware).
-                    popPageAsync();
-                    HomePage.Instance()?.onChat(friend.walletAddress, null);
-                }
+                openOwnChat();
             }
-            else if (current_url.Equals("ixian:leave", StringComparison.Ordinal))   // ★ review MINOR-7: was a bare-name PREFIX test — any future ixian:leave* verb from this shell would have been swallowed as "leave this room"
+            else if (current_url.Equals("ixian:leave", StringComparison.Ordinal))   // the whole word: an "ixian:leave…" word of a later shell must not count as "leave"
             {
-                // #248 group surface: leave — mirrors SingleChatPage's ixian:leave
-                // (group AND bot: sendLeave + immediate removeFriend, #567).
-                if (friend.bot || friend.type == FriendType.Group)
-                {
-                    /* ★ Session Safety (S-5, m168, P35): flag ON → a native OK / Cancel first (SConfirm); the body is
-                     * unchanged, moved into leaveRoomNow(). OFF = it runs at once, as before. */
-                    if (SafetyRules.needsConfirm(SpixiFlags.NativeConfirm, SafetyRules.ConfirmVerb.Leave))
-                    {
-                        confirmThen(SafetyRules.ConfirmVerb.Leave, "leaveGroupResult", leaveRoomNow);
-                    }
-                    else
-                    {
-                        leaveRoomNow();
-                    }
-                }
+                askLeave();
             }
             else if (current_url.StartsWith("ixian:enableNotifications"))
             {
-                // #248: mirrors SingleChatPage — persist + bot action. Loop fix A-2:
-                // onLoad tolerates a null botInfo (defaults the toggle ON), so the
-                // forward must too — never NPE inside the navigating callback.
-                if (friend.metaData.botInfo != null)
-                {
-                    friend.metaData.botInfo.sendNotification = true;
-                    friend.saveMetaData();
-                    StreamProcessor.sendBotAction(friend, SpixiBotActionCode.enableNotifications, new byte[1] { 1 }, 0, true);
-                }
-                else
-                {
-                    // ★ NOTIF-2: the 1:1 case. The SAME verb rather than a new one — the
-                    // shell is asking the identical question and only the storage differs,
-                    // so an old shell that already sends this verb starts working the day
-                    // the capability is enabled. Local only: nothing is sent to the peer.
-                    SNotificationPrefs.setContactMuted(friend.walletAddress.ToString(), false);
-                }
-                /* ⚠ AUDIT MINOR: tell the CHAT LIST. Muting from here agreed with the row menu
-                 * about STORAGE but never told the list, so on a wide layout the row kept
-                 * showing un-muted (and its full badge) until some unrelated event happened to
-                 * refresh contacts. Two surfaces, one truth. */
-                UIHelpers.shouldRefreshContacts = true;
+                enableNotifications();
             }
             else if (current_url.StartsWith("ixian:disableNotifications"))
             {
-                if (friend.metaData.botInfo != null)
-                {
-                    friend.metaData.botInfo.sendNotification = false;
-                    friend.saveMetaData();
-                    StreamProcessor.sendBotAction(friend, SpixiBotActionCode.enableNotifications, new byte[1] { 0 }, 0, true);
-                }
-                else
-                {
-                    // ★ NOTIF-2: the 1:1 case — see the enable branch above.
-                    SNotificationPrefs.setContactMuted(friend.walletAddress.ToString(), true);
-                }
-                /* ⚠ AUDIT MINOR: tell the CHAT LIST. Muting from here agreed with the row menu
-                 * about STORAGE but never told the list, so on a wide layout the row kept
-                 * showing un-muted (and its full badge) until some unrelated event happened to
-                 * refresh contacts. Two surfaces, one truth. */
-                UIHelpers.shouldRefreshContacts = true;
+                disableNotifications();
             }
             else if (current_url.StartsWith("ixian:sendContactRequest:"))
             {
-                // N26 (#366): the group-info member sheet's Add-contact — the SAME
-                // guarded path SingleChatPage uses (SpixiContentPage helper: self
-                // guard · pendingDeletion heal · exists alert · requestAddSent marker).
+                // "Add contact" of the member sheet: the same guarded path that SingleChatPage uses
+                // (SpixiContentPage.sendContactRequestGuarded).
                 sendContactRequestGuarded(current_url.Substring("ixian:sendContactRequest:".Length));
             }
             else if (current_url.StartsWith("ixian:kick:"))
             {
-                /* ★ Session Safety (S-5, m168, P35): flag ON → a native OK / Cancel first (SConfirm); the body is unchanged,
-                 * moved into kickNow(). OFF = it runs at once, as before. */
-                string kickArg = current_url.Substring("ixian:kick:".Length);
-                if (SafetyRules.needsConfirm(SpixiFlags.NativeConfirm, SafetyRules.ConfirmVerb.Kick))
-                {
-                    confirmMember(SafetyRules.ConfirmVerb.Kick, kickArg, () => kickNow(kickArg));
-                }
-                else
-                {
-                    kickNow(kickArg);
-                }
+                askKick(current_url.Substring("ixian:kick:".Length));
             }
             else if (current_url.StartsWith("ixian:ban:"))
             {
-                /* ★ Session Safety (S-5, m168, P35): flag ON → a native OK / Cancel first (SConfirm); the body is unchanged,
-                 * moved into banNow(). OFF = it runs at once, as before. */
-                string banArg = current_url.Substring("ixian:ban:".Length);
-                if (SafetyRules.needsConfirm(SpixiFlags.NativeConfirm, SafetyRules.ConfirmVerb.Ban))
-                {
-                    confirmMember(SafetyRules.ConfirmVerb.Ban, banArg, () => banNow(banArg));
-                }
-                else
-                {
-                    banNow(banArg);
-                }
+                askBan(current_url.Substring("ixian:ban:".Length));
             }
             else if (current_url.Contains("ixian:txdetails:"))
             {
-                string[] split = current_url.Split(new string[] { "ixian:txdetails:" }, StringSplitOptions.None);
-                byte[] id = Transaction.txIdLegacyToV8(split[1]);
-
-                var activity = Node.activityStorage.getActivityById(id, null, true);
-                if (activity == null)
-                {
-                    e.Cancel = true;
-                    return;
-                }
-
-                hostNav.PushAsync(new WalletSentPage(activity.transaction), Config.defaultXamarinAnimations);   // #225: root nav
+                openTransaction(current_url);
             }else if(current_url.Contains("ixian:userdefinednick:"))
             {
-                string[] split = current_url.Split(new string[] { "ixian:userdefinednick:" }, StringSplitOptions.None);
-                string nick = split[1];
-                friend.setUserDefinedNick(nick);
+                onUserDefinedNick(current_url);
             }
             else if (current_url.Trim().StartsWith("file:", StringComparison.OrdinalIgnoreCase))
             {
-                // allow normal navigation only for local files (#797: was "anything
-                // unmatched", which let an unknown ixian: verb replace the page)
+                // allow normal navigation only for local files
                 e.Cancel = false;
                 return;
             }
@@ -1038,7 +467,392 @@ namespace SPIXI
 
         }
 
-        /* ★ Session Safety (S-5, P35): the ixian:removecontact body, moved out of onNavigating unchanged. */
+        /* The same verb as the chats row (HomePage.onRemoveContactFor), and removeContactNow calls the same helper
+         * (SContacts.removeContact): one way to remove a contact. The argument is the leave flag alone ("1" = also leave
+         * the groups that we share): this page IS one contact. */
+        private void askRemoveContact(string leaveArg)
+        {
+            // A Cancel answers removeContactResult(<addr>, "cancelled"), so the sheet puts the contact back with no error.
+            if (SafetyRules.needsConfirm(SpixiFlags.NativeConfirm, SafetyRules.ConfirmVerb.RemoveContact))
+            {
+                // with the leave flag the native text also says how many shared groups go too (two list entries a group)
+                int alsoLeave = 0;
+                if (leaveArg == "1" && !friend.bot && friend.type != FriendType.Group)
+                {
+                    try { alsoLeave = SContacts.sharedGroups(friend).Count / 2; } catch (Exception) { alsoLeave = 0; }
+                }
+                confirmThen(SafetyRules.ConfirmVerb.RemoveContact, "removeContactResult", () => removeContactNow(leaveArg), alsoLeaveGroups: alsoLeave);
+            }
+            else
+            {
+                removeContactNow(leaveArg);
+            }
+        }
+
+        private void askRemoveHistory()
+        {
+            if (SafetyRules.needsConfirm(SpixiFlags.NativeConfirm, SafetyRules.ConfirmVerb.RemoveHistory))
+            {
+                confirmThen(SafetyRules.ConfirmVerb.RemoveHistory, "removeHistoryResult", onRemoveHistory);
+            }
+            else
+            {
+                onRemoveHistory();
+            }
+        }
+
+        // A shared-group row opens the conversation of that group: close this page first, then the host's onChat. The
+        // token comes from the page: it is parsed with care, and an unknown address does nothing.
+        private void openSharedGroupChat(string target)
+        {
+            try
+            {
+                Address targetAddr = new Address(target);
+                Friend? targetFriend = FriendList.getFriend(targetAddr);
+                if (targetFriend != null)
+                {
+                    /* Android, full screen, a chat open under this page: this page is not closed now. The group chat is loaded
+                     * above it, shown only when it is drawn, and this page and the old chat close together at that moment
+                     * (SpixiContentPage.rideNextChatSwap: true = it took that work, and it closes this page itself if the
+                     * chat never comes). Every other case closes first and then opens. */
+                    bool rides = Utils.getChatPage(targetFriend) == null
+                        && SpixiContentPage.rideNextChatSwap(this, "chat:" + targetFriend.walletAddress.ToString());
+                    if (!rides)
+                    {
+                        popPageAsync();
+                    }
+                    HomePage.Instance()?.onChat(targetAddr, null);
+                }
+            }
+            catch (Exception)
+            {
+                Logging.warn("ixian:openChat: malformed address");   // no ex.Message — carries the token
+            }
+        }
+
+        /* The five words of a shared item (sharedShow, sharedOpen, sharedView, sharedDeleteLocal, sharedShowInDownloads):
+         * the WebView names an item ("<message id hex>:<link index>") and NOTHING else, and C# resolves it from its OWN
+         * last scan (SharedItems.resolve). This one, "Show in chat", opens the conversation AT the message: no file or
+         * link is opened, nothing is fetched or deleted. */
+        private void showSharedItemInChat(string token)
+        {
+            SharedItem? item = SharedItems.resolve(friend, token);
+            if (item == null)
+            {
+                Logging.warn("ixian:sharedShow: no such item (len=" + token.Length + ")");
+            }
+            else
+            {
+                showInChat(item);
+            }
+        }
+
+        /* A link opens through the external-link gate (the shell showed the address and asked first); a FILE with a
+         * local copy that C# resolved opens; everything else (media, a file that is not on this device) opens the
+         * conversation AT the message. */
+        private void openSharedItem(string token)
+        {
+            SharedItem? item = SharedItems.resolve(friend, token);
+            if (item == null)
+            {
+                Logging.warn("ixian:sharedOpen: no such item (len=" + token.Length + ")");
+            }
+            else if (item.kind == "link")
+            {
+                Utils.openExternal(item.url);
+            }
+            else if (item.kind == "file" && item.path != null && System.IO.File.Exists(item.path))
+            {
+                try
+                {
+                    SFileOperations.open(item.path);
+                }
+                catch (Exception ex)
+                {
+                    Logging.warn("ixian:sharedOpen: the file did not open (" + ex.GetType().Name + ")");   // the type only
+                }
+            }
+            else
+            {
+                showInChat(item);
+            }
+        }
+
+        // The 1:1 strip "groups you are both in": read-only, name / address pairs (the shell renders them as text). The
+        // same list that the remove-contact sheet shows.
+        private void pushSharedGroups()
+        {
+            try
+            {
+                List<string> args = new List<string> { friend.walletAddress.ToString() };
+                args.AddRange(SContacts.sharedGroups(friend));
+                Utils.sendUiCommand(this, "setSharedGroups", args.ToArray());
+            }
+            catch (Exception ex)
+            {
+                Logging.warn("ixian:sharedGroups: " + ex.GetType().Name);   // no ex.Message: it can carry contact addresses
+            }
+        }
+
+        /* A tap on a MEDIA tile with a local copy opens the in-app viewer. C# takes ITS path (SharedItems.localPathOf)
+         * and makes the viewer image OFF the UI thread (ViewerImage: a type sniff, a 20 MB cap, a bounded decode, one at
+         * a time). The answer is ONE push viewerImage(<the token>, <data:image/jpeg;base64,…> | ""); the token is echoed
+         * only when it has the item grammar (ViewerRules.isItemToken), never a path or a name. A page that is gone pushes
+         * nothing. Any failure = "" (the shell keeps the thumbnail and says so). */
+        private void viewSharedItem(string token)
+        {
+            if (!ViewerRules.isItemToken(token))
+            {
+                Logging.warn("ixian:sharedView: malformed token (len=" + token.Length + ")");
+            }
+            else
+            {
+                SharedItem? item = SharedItems.resolve(friend, token);
+                if (item == null)
+                {
+                    Logging.warn("ixian:sharedView: no such item (len=" + token.Length + ")");
+                }
+                ContactDetails page = this;
+                viewerLatest = token;   // the latest tap wins: an older tap that still waits decodes and pushes nothing
+                System.Threading.Tasks.Task.Run(async () =>
+                {
+                    Func<bool> stillWanted = () => token == page.viewerLatest && !page.isDisposed;
+                    /* The path is resolved FRESH at tap time from the message (localPathOf), never taken from the last scan: a
+                     * delete and a download of the same name from another sender can have reused that path. */
+                    string? path = item != null && item.message != null && ViewerRules.mayView(item.kind, item.path != null)
+                        ? SharedItems.localPathOf(item.message) : null;
+                    string uri = path != null ? (await ViewerImage.dataUriOfAsync(path, stillWanted) ?? "") : "";
+                    if (!stillWanted())
+                    {
+                        return;
+                    }
+                    MainThread.BeginInvokeOnMainThread(() =>
+                    {
+                        if (!stillWanted())   // read AGAIN on the main thread: a history delete (viewerLatest = null) or a newer tap can have come while this push waited
+                        {
+                            return;
+                        }
+                        Utils.sendUiCommand(page, "viewerImage", token, uri);
+                    });
+                });
+            }
+        }
+
+        /* "Delete from this device" of a shared item's long-press sheet (the shell asked first). Deletes ONLY the local
+         * copy of a RECEIVED file inside the Downloads root that is still this message's file (SharedItems.deleteLocal,
+         * ViewerRules.mayDeleteLocal); a SENT file (the picker's original) is never deleted. After the delete, and after
+         * a refusal too, a new scan (off the UI thread) and ONE setSharedItems push (on the main thread). The message
+         * itself stays. On a failure the log gets the exception TYPE only. */
+        private void deleteSharedItemLocal(string token)
+        {
+            SharedItem? item = SharedItems.resolve(friend, token);
+            if (item == null)
+            {
+                Logging.warn("ixian:sharedDeleteLocal: no such item (len=" + token.Length + ")");
+            }
+            else
+            {
+                Friend scanned = friend;
+                ContactDetails page = this;
+                bool deleted = false;   // set on the task, read on the main thread below (after the scan)
+                int scanToken = sharedScanGate.begin();   // only the LATEST scan of the page pushes
+                System.Threading.Tasks.Task.Run(() =>
+                {
+                    try
+                    {
+                        if (!SharedItems.deleteLocal(item))
+                        {
+                            Logging.warn("ixian:sharedDeleteLocal: refused");   // a fixed word — no path, name or id
+                        }
+                        else
+                        {
+                            deleted = true;
+                        }
+                        if (deleted) { ChatMediaStore.deleteSource(item.path); }   // the FILE left this device (the message stays): what was kept from that path goes too (never throws)
+                        List<SharedItem> items = page.p1NoteShared(SharedItems.scan(scanned, remember: false));   // p1NoteShared: the temporary probe at the head of the class; the cache is written below, behind the gate
+                        string json = SharedItems.toJson(items);
+                        MainThread.BeginInvokeOnMainThread(() =>
+                        {
+                            /* The OPEN chat learns of the delete: its page (Utils.getChatPage), if there is one, pushes THIS row again
+                             * through refreshFileRow, so the shell drops the preview and draws "… deleted from this device". ONLY a row
+                             * that the page already holds (the scan reads far more rows than the chat loads; a row from outside its
+                             * window would be CREATED there), with no effect on the read status (SingleChatPage.fileRowsShown).
+                             * Main thread: getChatPage walks the navigation stack. */
+                            if (deleted && item.message != null)
+                            {
+                                try
+                                {
+                                    Utils.getChatPage(scanned)?.refreshFileRow(item.message, item.channel);
+                                }
+                                catch (Exception ex)
+                                {
+                                    Logging.warn("ixian:sharedDeleteLocal: chat row " + ex.GetType().Name);   // the type only
+                                }
+                            }
+                            if (page.isDisposed || !page.sharedScanGate.isLatest(scanToken))   // an older scan never paints over a newer one (the scan after a history delete)
+                            {
+                                return;
+                            }
+                            SharedItems.remember(scanned, items);   // the cache = the list of this push, written only after the gate
+                            Utils.sendUiCommand(page, "setSharedItems", json);
+                        });
+                    }
+                    catch (Exception ex)
+                    {
+                        Logging.warn("ixian:sharedDeleteLocal: " + ex.GetType().Name);   // the type only
+                    }
+                });
+            }
+        }
+
+        /* "Show in Downloads": for a RECEIVED file with a local copy in the Downloads root, opens the Downloads screen
+         * (DownloadsPage, its own WebView) with that row highlighted. The highlight key is the list's own row key: the
+         * stored file NAME, never a path. */
+        private void showSharedItemInDownloads(string token)
+        {
+            SharedItem? item = SharedItems.resolve(friend, token);
+            string? name = SharedItems.downloadsNameOf(item);
+            if (name == null)
+            {
+                Logging.warn("ixian:sharedShowInDownloads: not in Downloads (len=" + token.Length + ")");
+            }
+            else
+            {
+                pushPageLoaded(DownloadsPage.create(name));   // a centred dialog on desktop
+            }
+        }
+
+        /* The same VoIPManager entry that the chat header uses. 1:1 ONLY, and the test stands here as well as in the
+         * shell: a contact can be removed, leave the Approved state or become a bot room between the push of the
+         * button and the tap. NO hang-up branch, on purpose: this row says "Call", and it must not end another live
+         * call. A call is ended from the call screen. */
+        private void placeCall()
+        {
+            if (SingleChatPage.canPlaceCall(friend) && !VoIPManager.isInitiated())
+            {
+                VoIPManager.initiateCall(friend);
+            }
+            else
+            {
+                /* NO push to the shell here, on purpose: Utils.sendUiCommand emits the command name as a BARE GLOBAL, and
+                 * contact_details.html defines no handler for a refusal, so the call would throw in the WebView. Log
+                 * only. */
+                Logging.warn("Call refused: this contact cannot be called, or a call is already in progress.");
+            }
+        }
+
+        private void openOwnChat()
+        {
+            if (customChatBtn)
+            {
+                popPageAsync();
+                return;
+            }
+            else
+            {
+                popPageAsync();
+                HomePage.Instance()?.onChat(friend.walletAddress, null);
+            }
+        }
+
+        // Leave a group or a bot room, as SingleChatPage's ixian:leave does.
+        private void askLeave()
+        {
+            if (friend.bot || friend.type == FriendType.Group)
+            {
+                if (SafetyRules.needsConfirm(SpixiFlags.NativeConfirm, SafetyRules.ConfirmVerb.Leave))
+                {
+                    confirmThen(SafetyRules.ConfirmVerb.Leave, "leaveGroupResult", leaveRoomNow);
+                }
+                else
+                {
+                    leaveRoomNow();
+                }
+            }
+        }
+
+        private void enableNotifications()
+        {
+            // A room that has its BotInfo: store the value and tell the bot. onLoad reads by the same test of botInfo.
+            if (friend.metaData.botInfo != null)
+            {
+                friend.metaData.botInfo.sendNotification = true;
+                friend.saveMetaData();
+                StreamProcessor.sendBotAction(friend, SpixiBotActionCode.enableNotifications, new byte[1] { 1 }, 0, true);
+            }
+            else
+            {
+                // No BotInfo (a 1:1 contact, or a room that has not got it yet): the local mute. Nothing is sent to the peer.
+                SNotificationPrefs.setContactMuted(friend.walletAddress.ToString(), false);
+            }
+            // Tell the chats list, so that its row shows the new state at once.
+            UIHelpers.shouldRefreshContacts = true;
+        }
+
+        private void disableNotifications()
+        {
+            if (friend.metaData.botInfo != null)
+            {
+                friend.metaData.botInfo.sendNotification = false;
+                friend.saveMetaData();
+                StreamProcessor.sendBotAction(friend, SpixiBotActionCode.enableNotifications, new byte[1] { 0 }, 0, true);
+            }
+            else
+            {
+                // No BotInfo: the local mute, as in enableNotifications.
+                SNotificationPrefs.setContactMuted(friend.walletAddress.ToString(), true);
+            }
+            // Tell the chats list, so that its row shows the new state at once.
+            UIHelpers.shouldRefreshContacts = true;
+        }
+
+        // The address of a member, as the page sent it; kickNow parses it.
+        private void askKick(string kickArg)
+        {
+            if (SafetyRules.needsConfirm(SpixiFlags.NativeConfirm, SafetyRules.ConfirmVerb.Kick))
+            {
+                confirmMember(SafetyRules.ConfirmVerb.Kick, kickArg, () => kickNow(kickArg));
+            }
+            else
+            {
+                kickNow(kickArg);
+            }
+        }
+
+        private void askBan(string banArg)
+        {
+            if (SafetyRules.needsConfirm(SpixiFlags.NativeConfirm, SafetyRules.ConfirmVerb.Ban))
+            {
+                confirmMember(SafetyRules.ConfirmVerb.Ban, banArg, () => banNow(banArg));
+            }
+            else
+            {
+                banNow(banArg);
+            }
+        }
+
+        private void openTransaction(string current_url)
+        {
+            string[] split = current_url.Split(new string[] { "ixian:txdetails:" }, StringSplitOptions.None);
+            byte[] id = Transaction.txIdLegacyToV8(split[1]);
+
+            var activity = Node.activityStorage.getActivityById(id, null, true);
+            if (activity == null)
+            {
+                return;
+            }
+
+            hostNav.PushAsync(new WalletSentPage(activity.transaction), Config.defaultXamarinAnimations);
+        }
+
+        private void onUserDefinedNick(string current_url)
+        {
+            string[] split = current_url.Split(new string[] { "ixian:userdefinednick:" }, StringSplitOptions.None);
+            string nick = split[1];
+            friend.setUserDefinedNick(nick);
+        }
+
+        /* The work of ixian:removecontact (after the native confirm, when the switch asks for one). */
         private void removeContactNow(string leaveArg)
         {
             bool leaveShared = leaveArg == "1";
@@ -1050,10 +864,7 @@ namespace SPIXI
             }
             catch (Exception ex)
             {
-                // ★ Sweep G-3: no ex.Message. SContacts.removeContact builds an Address
-                // from each shared-group id; that ctor is fenced inside SContacts today,
-                // but the fence is in another file and the message answers nothing this
-                // line needs.
+                // no ex.Message: it can carry the address of a group
                 Logging.error("ixian:removecontact failed: " + ex.GetType().Name);
             }
             try
@@ -1069,44 +880,24 @@ namespace SPIXI
                 popToRootAsync();
                 var homePage = HomePage.Instance();
                 homePage?.removeDetailContent();
-                // iOS-28: the refresh flag is only consumed by the 2s tick, but that is
-                // only consumed by the 2s updateUILoop tick (Node.cs:388 →
-                // HomePage.updateScreen:2128) — so the deleted contact's chat row stayed
-                // on screen for up to two seconds after the user popped back, reading as
-                // "the delete did nothing". Flush NOW, exactly like onRemoveHistory
-                // re-renders the live chat instead of trusting the tick (iOS-24, #283).
-                // updateScreen() self-guards on the flag, so this is idempotent.
+                // Redraw the chats list NOW: the 2 s tick alone would leave the row of the removed contact on the screen for
+                // up to two seconds. updateScreen() tests the flag itself.
                 homePage?.updateScreen();
             }
         }
 
-        /* ★ Session Safety (S-5, P35): the ixian:leave body (group AND bot), moved out of onNavigating unchanged. */
+        /* The work of ixian:leave (a group or a bot room). */
         private void leaveRoomNow()
         {
-            /* ★ F5-2 (#555, r2 per loop A-4/A-5) — BREADCRUMBS. The bot-group
-             * removal crash reached no log. Each step logs BEFORE it runs, so
-             * the last line in ixian.log brackets the crash site on the next
-             * repro. No address in any line (the handover-gate log rule).
-             * ⚠ ONE flush before the navigation work + one in the posted
-             * drained-marker (A-5: Logging.flush is an unbounded spin on the
-             * UI thread — the writer thread drains continuously anyway, the
-             * flush is the belt, and four of them was ANR-shaped).
-             * ⚠ "dispatched", not "done": popToRootAsync and the alert are
-             * fire-and-forget — the async teardown runs on LATER main-thread
-             * turns (A-4). The posted marker below is queued AFTER the nav
-             * lambda, so it brackets that first async turn too; a crash after
-             * it is in still-later navigation work. */
+            /* The [CRASHDIAG] lines: each step logs BEFORE it runs, so the last line in ixian.log shows where a crash was.
+             * No address in any line. One flush before the navigation work and one in the posted marker, not more:
+             * Logging.flush waits on the UI thread with no limit. "dispatched", not "done": popToRootAsync and the alert do their
+             * work on LATER turns of the main thread; the posted marker stands behind the first of them. */
             IXICore.Meta.Logging.info("[CRASHDIAG] leave: start (bot=" + friend.bot + ")");
-            // ★ #567: ONE grammar for group AND bot — sendLeave + immediate
-            // removeFriend (the pendingDeletion wait fed the BE §1e-6 core
-            // crash). ★ #797: ONE HOME too — SContacts.leaveGroup, which now
-            // survives a leave notice with no route (the group whose members
-            // are not in contacts); this page inlined the pair and was the copy
-            // that threw out of onNavigating. The try is the A-4 belt.
-            /* ★ #797 loop r2: report the LOCAL removal. leaveGroup returns the
-             * removeFriend result, and a throw here means we never learned it.
-             * Both cases leave the record in place, so the page must not pop
-             * and the user must not read "Contact deleted." */
+            /* One way to leave a group or a bot room: SContacts.leaveGroup (sendLeave, then removeFriend at once). It
+             * answers whether the LOCAL record went. False = the record stays, so the page must not close and must not
+             * say "Contact deleted". A throw is taken as false: the page says an error and stays, although the record
+             * can be gone already. */
             bool left = false;
             try
             {
@@ -1126,19 +917,11 @@ namespace SPIXI
             else
             {
                 IXICore.Meta.Logging.info("[CRASHDIAG] leave: sent, presenting the alert");
-                /* ★ #46 loop B, MAJOR-1 — TELL THE SHELL THE ROOM IS GONE.
-                 * This branch removed the friend and pushed nothing, so the shell
-                 * kept every localStorage key that carries this address: the user's
-                 * own unsent DRAFT first, then the eight per-conversation markers and
-                 * the address inside spixi.pins. `leaveGroupResult` is the command
-                 * name HomePage.onLeaveGroupFor already uses for this exact outcome,
-                 * so this is a second CALL SITE, not a new push.
-                 * ⚠ ORDER: sendUiCommand queues the eval on the main thread, and
-                 * popToRootAsync below queues the teardown after it. The sweep
-                 * therefore runs on a live WebView. This is the same order the
-                 * ixian:removecontact branch above uses.
-                 * ⚠ SUCCESS ONLY. A refused leave keeps the record, so the local data
-                 * must stay — the refusal branch above pushes nothing on purpose. */
+                /* Tell the shell that the room is gone, so that it drops what its localStorage keeps for this address
+                 * (the unsent draft, the keys of this conversation, the address in spixi.pins). HomePage.onLeaveGroupFor
+                 * sends the same command.
+                 * ORDER: sendUiCommand queues the script before popToRootAsync queues the teardown, so it runs on a
+                 * live WebView. SUCCESS ONLY: a refused leave keeps the record, so the local data must stay. */
                 try { Utils.sendUiCommand(this, "leaveGroupResult", friend.walletAddress.ToString(), "left"); } catch (Exception) { }
                 displaySpixiAlert(SpixiLocalization._SL("contact-details-removedcontact-title"), SpixiLocalization._SL("contact-details-removedcontact-text"), SpixiLocalization._SL("global-dialog-ok"));
                 IXICore.Meta.Logging.info("[CRASHDIAG] leave: popping to root");
@@ -1154,12 +937,11 @@ namespace SPIXI
             }
         }
 
-        /* ★ Session Safety (S-5, P35): the ixian:kick body, moved out of onNavigating unchanged (the payload is the verb tail). */
+        /* The work of ixian:kick; the argument is the text after the word. */
         private void kickNow(string verbArg)
         {
-            // #248: admin kick/ban — mirrors SingleChatPage.onKickUser/onBanUser.
-            // Loop fix A-4: the payload rides the WebView URL — parse defensively
-            // (a malformed/masked address must never throw in onNavigating).
+            // The address comes from the WebView: a malformed or masked one must never throw out of this method (it runs
+            // from onNavigating, or after the native confirm).
             string str_address = verbArg;
             try
             {
@@ -1168,14 +950,12 @@ namespace SPIXI
             }
             catch (Exception ex)
             {
-                // ★ HANDOVER SWEEP G-3: no ex.Message. The token comes from the group
-                // roster the BOT supplies, and Ixian-Core's Address ctor formats the
-                // whole base58 into its exception text (Address.cs).
+                // no ex.Message: the Address constructor of Ixian-Core puts the whole token into its exception text
                 Logging.warn("kick: invalid address payload: " + ex.GetType().Name);
             }
         }
 
-        /* ★ Session Safety (S-5, P35): the ixian:ban body, moved out of onNavigating unchanged (the payload is the verb tail). */
+        /* The work of ixian:ban; the argument is the text after the word. */
         private void banNow(string verbArg)
         {
             string str_address = verbArg;
@@ -1186,20 +966,23 @@ namespace SPIXI
             }
             catch (Exception ex)
             {
-                Logging.warn("ban: invalid address payload: " + ex.GetType().Name);   // sweep G-3: no ex.Message — carries the token
+                Logging.warn("ban: invalid address payload: " + ex.GetType().Name);   // no ex.Message: it carries the token
             }
         }
 
-        /** ★ Session Safety (S-5, m168, P35): run `act` only after a native OK (SConfirm, flag NativeConfirm). Cancel / busy /
-         *  a dialog error → `cancelPush` (when given) answers (<this contact's address>, "cancelled") through the verb's EXISTING
-         *  result push, so the shell restores its row with no error; an older shell reads it as a refusal. The dialog names the
-         *  contact / room by its nickname, or `name` (a member) with `fallback` (its address). */
+        /** Runs `act` only after a native OK (SConfirm). Each caller tests the switch first (SafetyRules.needsConfirm
+         *  with SpixiFlags.NativeConfirm): with the switch off the work runs at once. Every other answer of
+         *  SConfirm.askAsync (Cancel, another dialog open, a dialog error, an OK that came too fast, the app lock) is a
+         *  cancel: `cancelPush` (when given) answers (<this contact's address>, "cancelled") through the result push that
+         *  the verb already has, so the shell puts its row back with no error, and `onCancel` (when given) runs. The dialog
+         *  names the contact or room by its nickname, or by `name` (a member) with `fallback` (its address);
+         *  `alsoLeaveGroups` > 0 adds the count of shared groups to the text. */
         private async void confirmThen(SafetyRules.ConfirmVerb verb, string? cancelPush, Action act, string? name = null, string? fallback = null, Action? onCancel = null, int alsoLeaveGroups = 0)
         {
             try
             {
                 string who = name ?? friend.nickname;
-                // ★ #46 r1 (R2 N-1): with no nickname the dialog names the contact / room by its address, never "Remove ?"
+                // with no nickname the dialog names the contact or room by its address
                 var t = SConfirm.textsFor(verb, who, fallback ?? friend.walletAddress.ToString(), alsoLeaveGroups, SContacts.amOwner(friend));
                 if (!await SConfirm.askAsync(this, verb, t.title, t.text, t.ok))
                 {
@@ -1221,10 +1004,9 @@ namespace SPIXI
             }
         }
 
-        /** ★ Session Safety (S-5, P35) + #46 r1 (R2 MAJOR-1): kick / ban parse the member address FIRST — a malformed payload is
-         *  the action's own fixed warn and NO dialog (a page cannot put its own text into a native dialog); the dialog names the
-         *  member by their declared nick, else the PARSED address. A Cancel re-sends the roster (R2 MINOR-1: the member sheet
-         *  removed the row when it sent the verb). */
+        /** Kick and ban parse the member's address FIRST: a malformed one gets the fixed warn line and NO dialog (a page
+         *  cannot put its own text into a native dialog). The dialog names the member by the declared nick, else by the
+         *  PARSED address. A Cancel sends the roster again, because the member sheet removed the row when it sent the verb. */
         private void confirmMember(SafetyRules.ConfirmVerb verb, string strAddress, Action act)
         {
             Address a;
@@ -1257,50 +1039,33 @@ namespace SPIXI
             });
         }
 
-        /* ★★ REMOVE-CONTACT SPEC §4: `onRemove()` and its `removeBlocked` push are GONE.
-         * That method was the dead end — it re-ran Core's isFriendInGroup predicate only
-         * to NAME the blocking groups in a modal with a single OK, and it was a second,
-         * drifting implementation of "remove this contact" beside SContacts.removeContact.
-         * The verb above uses the shared helper, which also knows how to LEAVE the
-         * blocking groups first, which is the whole point of the sheet. */
-
-        /* ★ fixb3 item 2 (#1744 (3), P85): ONE body for "Delete history" — SContacts.removeHistory, the chats-list path's
-         * body (HomePage.onRemoveHistoryFor). It deletes the history (Core), clears the local stores (reaction flags,
-         * declined invites, the peer-local stores), runs the Sent sweep (my Sent copies this history named go too — this
-         * page did NOT run it before: fixb3 mechanisms § 0), deletes the kept thumbnails / peaks (ChatMediaStore.deleteChat),
-         * forgets the arrivals, flushes the contacts and repaints an OPEN conversation (iOS-24, #283: clearMessages + the
-         * empty reload). Then this page tells its own shell and re-scans its shared items: before, nothing asked for them
-         * again, so a pane that stays open (Windows: chat info beside the chat) kept showing the deleted media and files. */
+        /* "Delete history" has one body, SContacts.removeHistory (the chats list uses it too): it deletes the history and
+         * what this device keeps for it, and repaints an OPEN conversation. Then this page tells its own shell and scans
+         * its shared items again: a pane that stays open (chat info beside the chat) must not go on showing the deleted
+         * media and files. */
         private void onRemoveHistory()
         {
             if (SContacts.removeHistory(friend))
             {
-                viewerLatest = null;   // ★ fixb3 (#46 r1 S m-2): a viewer decode of the deleted history still in flight pushes nothing (stillWanted reads it)
-                SharedItems.remember(friend, new List<SharedItem>());   // ★ fixb3 (#46 r2 S n-1): the cache is emptied at the delete — resolve() answers no token of the deleted history before the re-scan's push writes the new list
-                /* ★ #46 loop B, MAJOR-1 — THE CONVERSATION IS GONE ON DISK, SO SAY SO.
-                 * Without this push the shell kept the user's own unsent DRAFT
-                 * and the per-conversation markers for a chat that no longer exists.
-                 * `removeHistoryResult` is the command name HomePage.onRemoveHistoryFor
-                 * already uses for this outcome — a second call site, not a new push.
-                 * ⚠ SCOPE: "history", not "contact". The CONTACT stays, so the shell keeps
-                 * the two contact-STATE markers (hidereq · hsstage) and the pin.
-                 * This page does not pop here, so the WebView is live when the sweep runs. */
+                viewerLatest = null;   // a viewer decode of the deleted history that still runs pushes nothing (stillWanted reads it)
+                SharedItems.remember(friend, new List<SharedItem>());   // the cache is emptied at the delete: resolve() answers no token of the deleted history before the push of the new scan
+                /* Tell the shell that the conversation is gone on disk, so that it drops the unsent draft and the keys of
+                 * this conversation in its localStorage. HomePage.onRemoveHistoryFor sends the same command. "history",
+                 * not "contact": the CONTACT stays, so the shell keeps the two keys of the state of the contact (hidereq,
+                 * hsstage) and the pin. This page does not close here, so the WebView is live. */
                 try { Utils.sendUiCommand(this, "removeHistoryResult", friend.walletAddress.ToString(), "ok"); } catch (Exception) { }
-                pushSharedItems();   // ★ fixb3 item 2: the re-scan of the emptied history pushes [] — the shared section goes
+                pushSharedItems();   // the scan of the emptied history pushes []: the shared section goes
                 displaySpixiAlert(SpixiLocalization._SL("contact-details-deletedhistory-title"), SpixiLocalization._SL("contact-details-deletedhistory-text"), SpixiLocalization._SL("global-dialog-ok"));
             }
         }
 
-        /* ★★ #1106 (be-cutover CI6): the shared media / files / links of this conversation. 1:1 + groups; a bot
-         * room gets no answer (v1, Damir) and the shell keeps the section hidden. The scan reads history from
-         * disk, so it runs OFF the UI thread; the answer is ONE push (ids, kinds, labels, sizes, times, small
-         * data: thumbs — never a path).
-         * ★ fixb3 item 2 (#1744 (3)): the boot ask (ixian:sharedItems) and the re-scan after a delete share this body. Each
-         * scan takes a token BEFORE its task; on the main thread, right before the push, only the LATEST scan of a live
-         * page pushes (SharedScanGate) — a late boot scan cannot paint the deleted history again after the re-scan.
-         * ★ fixb3 (#46 r1 S m-1): the scan does NOT write SharedItems' cache itself (remember: false); the push that passed the gate
-         * writes it (SharedItems.remember) — so resolve() (sharedView / sharedShow / sharedOpen / …) answers from the list the
-         * shell holds, and a slow older scan cannot put the deleted history's items back after the re-scan. */
+        /* The shared media, files and links of this conversation: 1:1 and groups; a bot room gets no answer, and the shell
+         * keeps the section hidden. The scan reads the history from disk, so it runs OFF the UI thread; the answer is ONE
+         * push (ids, kinds, labels, sizes, times, small data: thumbs; never a path). The first ask (ixian:sharedItems)
+         * and the scan after a delete share this body. Each scan takes a token BEFORE its task; on the main thread, right
+         * before the push, only the LATEST scan of a live page pushes (SharedScanGate). The scan does NOT write the cache
+         * of SharedItems itself (remember: false): the push that passed the gate writes it, so resolve() answers from the
+         * list that the shell holds, and a slow older scan cannot bring back the items of a deleted history. */
         private void pushSharedItems()
         {
             if (!friend.bot)
@@ -1312,7 +1077,7 @@ namespace SPIXI
                 {
                     try
                     {
-                        List<SharedItem> items = page.p1NoteShared(SharedItems.scan(scanned, remember: false));   // ★ #1194 probe — TEMPORARY · ★ fixb3 (#46 r1 S m-1): the cache is written below, by the scan that may push
+                        List<SharedItem> items = page.p1NoteShared(SharedItems.scan(scanned, remember: false));   // p1NoteShared: the temporary probe at the head of the class; the cache is written below, behind the gate
                         string json = SharedItems.toJson(items);
                         MainThread.BeginInvokeOnMainThread(() =>
                         {
@@ -1320,7 +1085,7 @@ namespace SPIXI
                             {
                                 return;
                             }
-                            SharedItems.remember(scanned, items);   // ★ fixb3 (#46 r1 S m-1): resolve() answers from the list this push gives the shell — an older scan the gate dropped never writes it
+                            SharedItems.remember(scanned, items);   // resolve() answers from the list that this push gives the shell; a scan that the gate dropped never writes it
                             Utils.sendUiCommand(page, "setSharedItems", json);
                         });
                     }
@@ -1332,14 +1097,14 @@ namespace SPIXI
             }
         }
 
-        /** ★ fixb3 item 2: HomePage.onRemoveHistoryFor (the chats-list "Delete chat") tells an OPEN chat-info page of that
-         *  contact to re-scan — the pane beside the chat (Windows) would keep the deleted media otherwise. Never throws. */
+        /** HomePage.onRemoveHistoryFor (the "Delete chat" of the chats list) tells an OPEN chat-info page of that contact to
+         *  scan again: the pane beside the chat would keep the deleted media otherwise. Never throws. */
         public void refreshSharedItemsAfterDelete()
         {
             try
             {
-                viewerLatest = null;   // ★ fixb3 (#46 r1 S m-2): a viewer decode of the deleted history still in flight pushes nothing (stillWanted reads it)
-                SharedItems.remember(friend, new List<SharedItem>());   // ★ fixb3 (#46 r2 S n-1): the cache is emptied at the delete; the re-scan's push writes the new list
+                viewerLatest = null;   // a viewer decode of the deleted history that still runs pushes nothing (stillWanted reads it)
+                SharedItems.remember(friend, new List<SharedItem>());   // the cache is emptied at the delete; the push of the new scan writes the new list
                 pushSharedItems();
             }
             catch (Exception ex)
@@ -1355,22 +1120,13 @@ namespace SPIXI
             {
                 Transaction transaction = Node.activityStorage.getActivityById(activity.id, null, true).transaction;
                 
-                /* ★ CI2 (Session AD): the DIRECTION and the STATUS are pushed as ENUMS, the
-                 * way the wallet tab has pushed them since W1 — the shell used to derive the
-                 * direction from the LOCALIZED label with a stem regex (German "ERHALTEN"
-                 * never matched: every received payment showed as sent with a "-"), and the
-                 * status collapsed Pending/Expired/Reverted/Rejected/Unknown into "error",
-                 * which the shell showed as pending for ever. The localized label still
-                 * rides for DISPLAY; the decisions are the two trailing args (new args LAST):
-                 *   direction  `in` | `out`
-                 *   status     `true` (Final) · `false` (Pending) · `unknown` · `error`
-                 * A received amount is the NET amount, as the wallet tab shows it. */
+                /* The DIRECTION (`in` | `out`) and the STATUS (`true` = Final · `false` = Pending · `unknown` · `error`) go
+                 * as fixed words in the two last arguments (a new argument goes behind them, never between); the localized
+                 * label is for DISPLAY only. A received amount is the NET amount, as the wallet tab shows it. */
                 bool outgoing = activity.type == IXICore.Activity.ActivityType.TransactionSent
                     || activity.type == IXICore.Activity.ActivityType.IxiName;
                 string tx_type = SpixiLocalization._SL(outgoing ? "global-sent" : "global-received");
-                // iOS-55/#328 (W1 class): raw epoch seconds — the shell numeric-detects
-                // and formats via formatTxTimestamp/docLocale (translated month names);
-                // the old unixTimeStampToString was a hard-coded US "MM/dd/yyyy HH:mm:ss".
+                // The raw Unix seconds: the shell formats the time in the language of the page.
                 string time = activity.timestamp.ToString();
 
                 string confirmed = "error";
@@ -1397,19 +1153,16 @@ namespace SPIXI
             }
         }
 
-        /* ★ #46 r1 (A-NIT-5): one picker at a time — a second tap while the picker (or the send) runs does nothing. */
+        /* One picker at a time: a second tap while the picker (or the send) runs does nothing. */
         private int groupPhotoBusy = 0;
 
-        /* ★ S8 (#1231) — THE OWNER CHANGES THE GROUP PHOTO (`ixian:groupPhoto`, no args).
-         * Owner only (a non-owner verb = ignored + warn). The SAME native picker + resize the own-avatar change uses
-         * (SettingsPage.onChangeAvatarAsync: SFilePicker.PickImageAsync → ResizeImage 960×960 q80; the 128 px copy as
-         * StreamProcessor's avatar case makes it). No temp file and no WebView path: the bytes stay in memory and are stored
-         * by Core's FriendList.setAvatar(group, full, 128, null) (FriendList.cs:136 — a Group friend is not a bot, so the
-         * group's own address). Then CoreStreamProcessor.sendAvatar(member, group) (CoreStreamProcessor.cs:2323: the group's
-         * stored picture, group-addressed, no push) to every member that is a contact of mine — the receivers accept it
-         * because it comes from the owner (GroupAvatarRule). A picture of 500 000 bytes or more is refused (every receiver
-         * drops it: StreamProcessor's avatar case). Then the hero (`setAvatar`), the open chat's header and the chats list
-         * are re-pushed. Cancel = nothing. The log names no address. */
+        /* The owner changes the group photo (`ixian:groupPhoto`, no arguments). Owner only: the verb of another member is
+         * ignored, with a warn line. The native picker and the resize are those of the own-avatar change (960×960, quality
+         * 80; a 128 px copy). No temp file and no WebView path: the bytes stay in memory, and Core stores them
+         * (FriendList.setAvatar, under the group's own address). Then StreamProcessor.sendAvatar to every member that
+         * is a contact of mine; the receivers accept it because it comes from the owner (GroupAvatarRule). A picture of
+         * 500 000 bytes or more is refused, because every receiver drops it. Then the hero picture (`setAvatar`), the
+         * header of the open chat and the chats list are pushed again. Cancel = nothing. The log names no address. */
         private void onGroupPhoto()
         {
             if (!SContacts.amOwner(friend))
@@ -1434,7 +1187,7 @@ namespace SPIXI
                     return;   // cancel
                 }
                 byte[]? full;
-                // ★ #46 r1 (A-NIT-5): the picked stream is disposed on every path (a throw in CopyTo included)
+                // the picked stream is disposed on every path (also when CopyTo throws)
                 using (System.IO.Stream src = picked.stream)
                 using (System.IO.MemoryStream ms = new System.IO.MemoryStream())
                 {
@@ -1454,7 +1207,7 @@ namespace SPIXI
                 byte[]? small = SFilePicker.ResizeImage(full, 128, 128, 100);
                 if (small == null || small.Length == 0)
                 {
-                    return;   // ★ S8 picks (r5 NIT-2): no 128 px copy — no local setAvatar (it would wipe the thumb), no send
+                    return;   // no 128 px copy: no local setAvatar (it would wipe the small picture), no send
                 }
                 if (!SContacts.amOwner(friend))
                 {
@@ -1532,19 +1285,20 @@ namespace SPIXI
             {
                 avatar = "";
             }
-            avatar = Utils.imageToDataUri(avatar);   // X1
+            avatar = Utils.imageToDataUri(avatar);
 
             Utils.sendUiCommand(this, "setAvatar", avatar);
 
-            // #248 group surface: no presence line, no 1:1 payment activity — the
-            // per-second tick only refreshes the group name/photo.
+            // A group or bot room has no presence line and no payment list: the tick refreshes only the name and the picture.
             if (isGroup)
             {
                 return;
             }
 
-            /* ★★ #1103: the DISPLAYED state (a sighting ≤ 150 s old) + the last sighting as LOCAL Unix seconds when not
-             * online ("0" = unknown → nothing). An older shell ignores the trailing arg. */
+            /* The state that is SHOWN (PresenceDisplay.shownOnline: Core says online, no setting hides the presence —
+             * this user's own "Hide my online status" hides everybody's, a contact can hide its own —, and there is a
+             * sighting of the last 150 s), and the last sighting as LOCAL Unix seconds when not
+             * online ("0" = not known: nothing is shown). */
             if (PresenceDisplay.shownOnline(friend))
             {
                 Utils.sendUiCommand(this, "showIndicator", "true", "0");
@@ -1559,10 +1313,8 @@ namespace SPIXI
 
         protected override bool OnBackButtonPressed()
         {
-            // N50 (#370, #369 F5): a shell overlay (remove-blocked modal, member
-            // sheet) consumes back before the page pops — the same order every
-            // native surface keeps. The shell self-heals a stale flag (cdBack
-            // re-syncs when nothing was open), so back can never wedge.
+            // An overlay of the shell (a sheet, the member sheet) takes the back press before the page closes. The shell
+            // corrects a stale flag itself (cdBack tells its state again when nothing was open), so back cannot get stuck.
             if (shellOverlayOpen)
             {
                 Utils.sendUiCommand(this, "cdBack");

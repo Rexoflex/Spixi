@@ -156,7 +156,7 @@ export default async function (h) {
       /Utils\.getChatPage\(friend\)\?\.deleteMessage\(msgId, channel\);\s*ChatMediaStore\.deleteMessage\(friend\.walletAddress, msgId\);\s*SLastMessage\.afterDelete\(friend, msgId\);/),
     'SingleChatPage.deleteMessage (the open page\'s delete notification)': P(SCP_F, 'public void deleteMessage(byte[] msg_id, int channel)', 'deleteMessage',
       /Interlocked\.Increment\(ref fileDeleteGen\);\s*ChatMediaStore\.deleteMessage\(friend\?\.walletAddress, msg_id\);\s*\}$/),
-    'ContactDetails chat-info "Delete from this device" (sharedDeleteLocal)': P('Spixi/Pages/Contacts/ContactDetails.xaml.cs', 'private void onNavigating(object sender, WebNavigatingEventArgs e)', 'deleteSource',
+    'ContactDetails chat-info "Delete from this device" (sharedDeleteLocal)': P('Spixi/Pages/Contacts/ContactDetails.xaml.cs', 'private void deleteSharedItemLocal(string token)', 'deleteSource',
       /deleted = true;\s*\}\s*if \(deleted\) \{ ChatMediaStore\.deleteSource\(item\.path\); \}/),   // round 1 (F6): the FILE left, the message stays — by the path
     'ContactDetails.onRemoveHistory (a chat history deleted)': P('Spixi/Pages/Contacts/ContactDetails.xaml.cs', 'private void onRemoveHistory()', 'deleteChat',
       /^\{\s*if \(SContacts\.removeHistory\(friend\)\)\s*\{/, 0, 0),   // ★ fixb3 re-base (item 2, P85): ONE body — the page calls SContacts.removeHistory (its row below holds the ONE deleteChat), so no store call of its own

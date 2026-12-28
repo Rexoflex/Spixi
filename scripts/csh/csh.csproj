@@ -45,6 +45,7 @@
     <Compile Include="../../Spixi/Utils/SystemLineRules.cs" />   <!-- ★ #46 r1 (A-MINOR-2): peers cannot write a one-byte-id row -->
     <Compile Include="../../Spixi/Utils/ReactionSet.cs" />
     <Compile Include="../../Spixi/Utils/AppInviteRules.cs" />
+    <Compile Include="../../Spixi/Meta/SPeerRows.cs" />
     <Compile Include="../../Spixi/Meta/SAppDeclines.cs" />
     <Compile Include="../../Spixi/Utils/PrivacyRules.cs" />
     <Compile Include="../../Spixi/Meta/SPrivacyPrefs.cs" />

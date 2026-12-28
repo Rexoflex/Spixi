@@ -7252,7 +7252,7 @@ console.log('#315 — Account as a peer tab (iOS-46 route (a): park + re-present
   }
   ok(/disposeParkedOverlay\(\);/.test((readFileSync(join(root, 'Spixi/Meta/Node.cs'), 'utf8').replace(/\r\n/g, '\n').match(/public static void onLowMemory\(\)\s*\n\s*\{([\s\S]*?)\n        \}\n/) || [])[1] || ''),   /* ★ #1155 re-base: the BODY (the P0 guard lengthened it past the 900-char window) */
     '#46 r1 MINOR-3: low memory releases the warm WebView — the memory dial has a pressure valve, and the content-process-death window shrinks to presented-only');
-  ok(/if \(!overlayStack\.Remove\(op\)\)[\s\S]{0,1900}?parkedOverlay = op;\s*\r?\n\s*parked = true;\s*\r?\n\s*\}\s*\r?\n\s*\}\s*\r?\n\s*MainThread\.BeginInvokeOnMainThread/.test(scp)
+  ok(/if \(!leaveStack\(op\)\)[\s\S]{0,1900}?parkedOverlay = op;\s*\r?\n\s*parked = true;\s*\r?\n\s*\}\s*\r?\n\s*\}\s*\r?\n\s*MainThread\.BeginInvokeOnMainThread/.test(scp)
     && /stillParked = parkedOverlay == op;/.test(scp)
     && /op\.parkOnClose && op\.target\.pageLoaded/.test(scp),
     '#46 r1 MINOR-1 (+r2): the park claim sits between the stack-Remove and the lock CLOSE (r2 pin: anchored on the un-relocatable neighbors — moving the claim outside the lock breaks the brace run before MainThread), the deferred hide re-checks it, and only a BOOTED shell parks (pageLoaded gate — a wedged shell takes the pre-#315 dispose self-heal)');

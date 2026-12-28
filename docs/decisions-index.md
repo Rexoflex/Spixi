@@ -1395,3 +1395,15 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3301 | `work/agt` (with `pages1`), the mend of the iPhone extension and `look1` in one branch: seventeen Developer rows, 74 switches; which values were made again. |
 | #3302 | One walk: 16 cards in five parts, about 94 minutes; what a browser has measured stands in the spare part; the Windows build is a step of the script. |
 | #3303 | The review. |
+
+### "Working" and Stop in an agent chat (`ag4`, 2026-12-28, #3213–#3220, L467, packet P178) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3213 | One receiver for the packets of an agent: whose, how large, which form, how often; it changes a line and a row, nothing else. |
+| #3214 | "Working · label": when it comes and goes; the row of the chats list; one word for a screen reader. |
+| #3215 | Stop is the round button; a text gives Send back; two rules against a wrong tap. |
+| #3216 | What stays of a stop, and why it does not stay after a restart. |
+| #3217 | A message waits while its thread stops; where, and when it goes out. |
+| #3218 | `mode` at each open; the switch `flagAgentWork`; why its class does not stand in `SpixiFlags.cs`. |
+| #3219 | The question and the help of the switch say what is there. |
+| #3220 | The review. |

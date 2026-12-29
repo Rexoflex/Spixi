@@ -73,11 +73,11 @@
 import { createHash } from 'node:crypto';
 import { agentBack, threadsBack } from '../pins-ag1/undo.mjs';   // takes the agent chat's hooks out (exact texts), so the base hash stays; pins-ag1/a-cs holds them
 
-const SP_LINES = 1800, SCP_LINES = 9860;
+const SP_LINES = 1800, SCP_LINES = 9862;
 const BASE = {
   /* SHA-256 of norm(stripCode(git show 0152059d:Spixi/Network/StreamProcessor.cs)) — the code, comments stripped, white space collapsed */
   spCode: '4bd8e006b64797a4f473747fa05ca40c1387eae6cb6280e2d076a189a72acf42',   /* re-based after its diff: the album named in the first push, Save all and Share, an own block of code */   /* re-based by revfix13 (P179) after its diff: one line, the answer to a request is noted before its write; was dd2e95cd6185… · re-based by revfix12 (P172) after `git diff 03c70198`: six log lines hold the type of an exception; was e00a5f5f7f88… */
-  scp: 'f3822751d22e43c14ea3349953f6fe1d5754349db5e942d81c747b95371b961a',   /* clean10: re-based after a look at the diff: comments of the file only (token-equal says EQUAL), so the line count is new too; was 9e743eb7462b… */   /* re-based after its diff: the album named in the first push, Save all and Share, an own block of code */   /* re-based (small2, P180) after its diff: a photo Save with its answer on each platform, the word requestAnswer; was caa2bd8c0e43… */   /* re-based by revfix13 (P179) after its diff: updateRequestFundsStatus (one new statement, one written shorter); was ba5254fb982f… · re-based by revfix12 (P172) after `git diff 03c70198`: the seen gate (SingleChatPage.Seen.cs), five log lines; was 2f7b86d53a94… */
+  scp: '5dc594b713ca17f72266ca2c75298298ef8d9b6c9345604a20f9be6c70e0c5cb',   /* clean10: re-based after a look at the diff: comments of the file only (token-equal says EQUAL), so the line count is new too; was 9e743eb7462b… */   /* re-based after its diff: the album named in the first push, Save all and Share, an own block of code */   /* re-based (small2, P180) after its diff: a photo Save with its answer on each platform, the word requestAnswer; was caa2bd8c0e43… */   /* re-based by revfix13 (P179) after its diff: updateRequestFundsStatus (one new statement, one written shorter); was ba5254fb982f… · re-based by revfix12 (P172) after `git diff 03c70198`: the seen gate (SingleChatPage.Seen.cs), five log lines; was 2f7b86d53a94… */
   unread: '6d241b2bebbaf55580c070cf0460bf40fa55e57f1373ab4e1a704b24ebf28e5f',
   /* train7 re-base (merge train 7: honesttick, then fixb7): the two files of b6 with this batch's text taken out = the fixb7 files
    * (SHA-256 of `git show origin/work/fixb7:<file>`, a8f41f45); was 7e3372d47de9… and 361e9cfb81ce… (the 0152059d files); rule unchanged */

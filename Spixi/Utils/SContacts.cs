@@ -10,23 +10,11 @@ using System.IO;
 namespace SPIXI
 {
     /// <summary>
-    /// ★ Batch A (2026-08-24 overnight, #539–#541): the contact-removal helpers the
-    /// HomePage chats list needed and never had.
-    ///
-    /// A6 — THE DATA BUG. The redesigned chats-row menu ("Delete chat" → "Delete
-    /// contact too?") emitted NO verb: home.html onPersist tombstoned the row locally
-    /// ("no HomePage dispatch yet — intent only") and the contact + history stayed on
-    /// disk. Only ContactDetails (ixian:remove / ixian:removehistory, page-scoped, no
-    /// address argument) ever reached C#. These helpers give HomePage per-ADDRESS
-    /// verbs with the SAME bodies ContactDetails uses, so the two entry points cannot
-    /// disagree.
-    ///
-    /// A4/A5 — SHARED GROUPS. FriendList.removeFriend REFUSES a contact who is in any
-    /// group (Core isFriendInGroup, computed and discarded there — the N27 class). The
-    /// enumeration below is the SAME predicate with the result KEPT, so the shell can
-    /// list the blocking groups (the remove-contact sheet) and, on the user's explicit
-    /// choice, leave them FIRST and then remove — one verb, one order, no race between
-    /// two location.href sends.
+    /// Remove a contact, leave a group or a bot room and delete a history, each by ADDRESS. Home and Contact details
+    /// call the same members, so the two entries cannot disagree. Also the files that go with a history: the received
+    /// files in Downloads (collectReceivedMedia, purgeFiles) and my own Sent copies (scheduleSentSweep).
+    /// FriendList.removeFriend refuses a contact who is in a group. sharedGroups lists those groups, so that the shell
+    /// can show them and removeContact can leave them first: one verb, one order.
     /// </summary>
     public static class SContacts
     {
@@ -89,8 +77,9 @@ namespace SPIXI
         public static string rowKind(Friend friend) => friend.bot ? "bot" : amOwner(friend) ? "owner" : friend.type == FriendType.Group ? "group" : "";
 
         /// <summary>
-        /// Leave ONE group or bot — one grammar since #567: sendLeave, then
-        /// immediate removeFriend. Returns false when the friend is not a group/bot.
+        /// Leave ONE group or bot room: send the leave notice, then remove the record at once, with no wait for an answer.
+        /// Returns true when the record is gone; false for a friend that is not a group or a bot room, and when the
+        /// removal was refused.
         /// </summary>
         public static bool leaveGroup(Friend group)
         {
@@ -98,27 +87,9 @@ namespace SPIXI
             {
                 return false;
             }
-            /* ★ #567 (Damir: "mitigate"): bots take the GROUP grammar — sendLeave,
-             * then IMMEDIATE removeFriend. The old pendingDeletion-until-confirmed
-             * wait fed the server's `leaveConfirmed` into the frozen core's
-             * self-recursive `StreamClientManager.getClient` (BE §1e-6) = a
-             * deterministic StackOverflow crash. With the friend gone, core drops
-             * the confirm on its unknown-sender path — no crash, and the row
-             * disappears at once (the perception Damir wants). The core one-line
-             * fix may restore the acknowledged grammar later (BE row). */
-            /* ★★ #797 (Damir, Android walk N): a group whose members are NOT in contacts
-             * could never be left. Core's sendGroupSpixiMessage THROWS when the notice
-             * has no route — "primary contact missing" when the owner is not a contact
-             * (CoreStreamProcessor.cs:349/402 at 097341a), BotUsers.getOwner on an empty
-             * roster (contacts.First()), a null botInfo. The throw left this method BEFORE
-             * removeFriend ran, so the record stayed; on ContactDetails it also left
-             * onNavigating before e.Cancel was set, and Android loaded `ixian:leave` as a
-             * page — "Webpage not available". Delete every contact, and the group you
-             * shared with them becomes undeletable; a restore brings it back the same way.
-             * These are STRUCTURAL states of this record (sendMessage itself is async and
-             * never throws here), so nobody can be told and the local removal is the whole
-             * of what "leave" can still mean — the half that never ran. No address in the
-             * log line (the handover-gate log rule). */
+            /* The notice can throw before anything is sent: Core has no route when the owner of the group is not a contact,
+             * when the roster is empty, or when the bot info is null. The local removal must still run, so the throw is
+             * caught here. No address in the log line. */
             try
             {
                 CoreStreamProcessor.sendLeave(group, null);
@@ -131,21 +102,25 @@ namespace SPIXI
             // Report the LOCAL removal. removeContact maps false to "fail", so a refused
             // removal must not read as a completed leave.
             bool removed = FriendList.removeFriend(group);
-            CoreMessageWriter.arrivals.forgetAddress(group.walletAddress.ToString());   // ★ P0 #1155: a left room gets nothing put back on a quick re-join
+            CoreMessageWriter.arrivals.forgetAddress(group.walletAddress.ToString());   // what the arrival guard keeps for this address goes, also when the removal was refused
             if (!removed)
             {
                 Logging.warn("leaveGroup: the local removal was refused");
             }
             else
             {
-                SChatPrefs.forgetAgent(group.walletAddress?.ToString()); SChatPrefs.setFavorite(group.walletAddress?.ToString(), false);   // CH4: the preference leaves with the record
-                SReactionFlags.clear(group.walletAddress?.ToString());    // #46 r1 A-M3 (#1148 (4)): the reaction heart leaves with the group
-                SAppDeclines.clear(group.walletAddress?.ToString());    // ★ S8 #46 r4 (MINOR-3): the declined invite rows leave with it too
-                SPeerLocalStores.forget(group.walletAddress?.ToString());   // ★ S9: the joined rows, played clips and photo groups leave with it too
-                scheduleSentSweep();   // ★ S9 #46 r1 m-3: my Sent copies the left room named go too
-                ChatMediaStore.deleteChat(group.walletAddress);   // ★ photo1a PO-3 / PO-6: the kept thumbnails and peaks of the left room go too (never throws)
+                // What leaves with a left room: the agent answer and the favourite mark, the reaction mark, the declined app
+                // invites, the rows of SPeerLocalStores (joined apps, played clips, photo groups, threads), my Sent copies that
+                // no history names any more (a sweep, off this thread), the kept media of the chat (never throws), the kept
+                // voice recording, and the mute setting of this address.
+                SChatPrefs.forgetAgent(group.walletAddress?.ToString()); SChatPrefs.setFavorite(group.walletAddress?.ToString(), false);
+                SReactionFlags.clear(group.walletAddress?.ToString());
+                SAppDeclines.clear(group.walletAddress?.ToString());
+                SPeerLocalStores.forget(group.walletAddress?.ToString());
+                scheduleSentSweep();
+                ChatMediaStore.deleteChat(group.walletAddress);
                 SPIXI.VoIP.VoiceClips.forget(group.walletAddress?.ToString() ?? "");   // the kept recording leaves with the record
-                SNotificationPrefs.forgetContact(group.walletAddress?.ToString());   // ★ S15 (O-06, #1293): the per-contact mute key leaves with the record
+                SNotificationPrefs.forgetContact(group.walletAddress?.ToString());
             }
             UIHelpers.shouldRefreshContacts = true;
             return removed;
@@ -167,8 +142,7 @@ namespace SPIXI
             }
             if (friend.bot || friend.type == FriendType.Group)
             {
-                // loop r1: a group/bot LEAVES — a bot stays listed (pendingDeletion) until the
-                // server acknowledges, so the shell must not toast "Contact removed" for it
+                // a group or a bot room is LEFT, not removed: the answer is "left", so that the shell does not say "Contact removed"
                 return leaveGroup(friend) ? "left" : "fail";
             }
             if (leaveSharedGroups)
@@ -193,63 +167,35 @@ namespace SPIXI
             }
             if (FriendList.removeFriend(friend))
             {
-                CoreMessageWriter.arrivals.forgetAddress(friend.walletAddress.ToString());   // ★ P0 #1155: a removed contact gets nothing put back on a quick re-add
+                CoreMessageWriter.arrivals.forgetAddress(friend.walletAddress.ToString());   // what the arrival guard keeps for this address goes
                 UIHelpers.shouldRefreshContacts = true;
-                SChatPrefs.forgetAgent(friend.walletAddress?.ToString()); SChatPrefs.setFavorite(friend.walletAddress?.ToString(), false);   // CH4: the preference leaves with the record
-                SSightingStore.forget(friend.walletAddress?.ToString());   // ★ G-2: the kept sighting leaves with the contact
-                SReactionFlags.clear(friend.walletAddress?.ToString());    // ★ #1148 (4): the reaction heart too
-                SAppDeclines.clear(friend.walletAddress?.ToString());    // ★ S8 #46 r4 (MINOR-3): the declined invite rows leave with it too
-                SPeerLocalStores.forget(friend.walletAddress?.ToString());   // ★ S9: the joined rows, played clips and photo groups leave with it too
-                scheduleSentSweep();   // ★ S9 #46 r1 m-3: my Sent copies this history named go too
-                ChatMediaStore.deleteChat(friend.walletAddress);   // ★ photo1a PO-3 / PO-6: the kept thumbnails and peaks of the removed contact go too (never throws)
+                // What leaves with a removed contact: the agent answer and the favourite mark, the kept sighting, the reaction
+                // mark, the declined app invites, the rows of SPeerLocalStores (joined apps, played clips, photo groups, threads),
+                // my Sent copies that no history names any more (a sweep, off this thread), the kept media of the chat (never
+                // throws), the kept voice recording, and the mute setting of this address.
+                SChatPrefs.forgetAgent(friend.walletAddress?.ToString()); SChatPrefs.setFavorite(friend.walletAddress?.ToString(), false);
+                SSightingStore.forget(friend.walletAddress?.ToString());
+                SReactionFlags.clear(friend.walletAddress?.ToString());
+                SAppDeclines.clear(friend.walletAddress?.ToString());
+                SPeerLocalStores.forget(friend.walletAddress?.ToString());
+                scheduleSentSweep();
+                ChatMediaStore.deleteChat(friend.walletAddress);
                 SPIXI.VoIP.VoiceClips.forget(friend.walletAddress?.ToString() ?? "");   // the kept recording leaves with the record
-                SNotificationPrefs.forgetContact(friend.walletAddress?.ToString());   // ★ S15 (O-06, #1293): the per-contact mute key leaves with the record
+                SNotificationPrefs.forgetContact(friend.walletAddress?.ToString());
                 return "ok";
             }
             blockers = sharedGroups(friend);
             return blockers.Count > 0 ? "blocked" : "fail";
         }
 
-        /* ★ CH3 (Session AD) — "Delete media & files", the chats-row delete modal's second
-         * checkbox (#194), which had NO verb since it was built (home.html: "detail.media
-         * still has no verb — noted as a BE row, not faked"). The row was filed as BE; it is
-         * ours (#927: app storage, an app verb). The files live where C# put them —
-         * TransferManager.completeFileTransfer moves a finished INCOMING transfer into the
-         * Downloads root and stamps the path onto the message (`fm.filePath`, `fm.completed`).
-         *
-         * Two halves, so a REFUSED deletion never costs the user a file:
-         *   1. collectReceivedMedia — READ-ONLY, and read-only for real: it parses THIS
-         *      contact's history files ITSELF (readMessagesRaw) instead of going through Core's
-         *      readLastMessages, because Core's reader fires localStorageCallbacks.processMessage
-         *      on every row it parses, and SpixiLocalStorageCallbacks re-arms every incomplete
-         *      OUTGOING transfer it meets with an OPEN FileStream (#46 loop, auditor A MINOR-3).
-         *      The history format is Core's own (LocalStorage.readMessagesFile at 097341a: int32
-         *      version · string address · int32 count · [int32 len · FriendMessage bytes]); a
-         *      file that does not parse is skipped, never guessed at. It runs on the caller's
-         *      thread BEFORE the deletion (the history is gone after it) and costs one
-         *      contact's history — the same order as the deletion itself.
-         *      It returns the paths of completed, RECEIVED file transfers that sit INSIDE the
-         *      Downloads root. A path recorded under an OLD app container (iOS re-roots the
-         *      sandbox on every update, auditor A MINOR-5) is re-resolved by its leaf name —
-         *      ONLY when the recorded parent directory is itself a Downloads directory (the
-         *      leaf is peer-chosen at receive time, S16 is open: a name like `../x/y.jpg`
-         *      recorded outside the root must never be re-rooted into it, loop r2).
-         *      Outgoing transfers are the user's own source files anywhere on the device and
-         *      are never listed; a path that resolves outside the root is skipped, never deleted.
-         *   2. purgeFiles — runs only AFTER the history/contact deletion reported success, OFF
-         *      the UI thread (the caller wraps it in Task.Run: walking every other contact's
-         *      history is not onNavigating work — loop r2 MINOR "ANR-shaped"). It first drops
-         *      any path ANOTHER contact's history also names (auditor A MINOR-4: receive-time
-         *      names are made unique only against files that exist at that moment, so B's
-         *      deleted photo.jpg and A's later photo.jpg share a path), then deletes what is
-         *      left, re-checking the root per file. A per-file failure is logged by TYPE and
-         *      counted; the purge never throws into its caller.
-         * The verb carries the choice as a trailing `:media` token (HomePage); without it
-         * nothing here runs and the three delete verbs behave exactly as before.
-         * ⚠ Residual, accepted: a transfer completed inside the writer's ~200 ms deferral is
-         * still `completed=false` on disk and stays; a file whose only OTHER referrer's history
-         * is already gone (an orphan) is not protected; the log line names the counts only. */
-        /** ★ S9 #46 r2 m2: a read's completeness — false when ANY history file or directory could not be read in full. */
+        /* "Delete media and files" of a deleted history, in two halves, so that a deletion that is refused never costs
+         * the user a file. collectReceivedMedia lists the files BEFORE the deletion (the history is gone after it);
+         * purgeFiles deletes them AFTER the deletion succeeded. The callers run them only for a verb with ":media".
+         * The history files are parsed HERE (readMessagesRaw), in Core's own format, and not with Core's
+         * readLastMessages: that reader calls localStorageCallbacks.processMessage for each row, and the app's callback
+         * opens a FileStream for each outgoing transfer that is not complete. A file that does not parse is skipped. */
+
+        /** Whether a read was complete: false when ANY history file or folder could not be read in full. */
         private sealed class ReadStatus
         {
             public bool complete = true;
@@ -265,9 +211,8 @@ namespace SPIXI
             List<FriendMessage> messages = new List<FriendMessage>();
             try
             {
-                // FileShare.Delete too: Core's writer swaps the file with File.Replace, which
-                // Windows refuses while a handle without Delete sharing is open — and the
-                // refused write request would have been DROPPED (loop r2 MINOR)
+                // FileShare.Delete too: Core's writer swaps the file with File.Replace, and Windows refuses that while a
+                // handle without Delete sharing is open.
                 using (BinaryReader reader = new BinaryReader(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)))
                 {
                     reader.ReadInt32();          // version
@@ -280,7 +225,7 @@ namespace SPIXI
                         {
                             if (status != null)
                             {
-                                status.complete = false;   // ★ #46 r2 m2: a partial list
+                                status.complete = false;   // a partial list
                             }
                             break;
                         }
@@ -294,7 +239,7 @@ namespace SPIXI
                 Logging.warn("readMessagesRaw: a history file did not parse (" + e.GetType().Name + ")");
                 if (status != null)
                 {
-                    status.complete = false;   // ★ #46 r2 m2
+                    status.complete = false;
                 }
             }
             return messages;
@@ -350,7 +295,7 @@ namespace SPIXI
             }
         }
 
-        /// <summary>★ #1106: the same vetted rule for SharedItems (chat info) and the Downloads sender match — one home.</summary>
+        /// <summary>receivedMediaPathOf for SharedItems (chat info) and for the sender match of Downloads: one rule, one home.</summary>
         internal static string? receivedMediaPathOfPublic(FriendMessage fm)
         {
             return receivedMediaPathOf(fm);
@@ -367,13 +312,9 @@ namespace SPIXI
             {
                 return Path.GetFullPath(fm.filePath);
             }
-            // a path recorded under an old container root: same leaf, current root — but ONLY
-            // when the recorded parent was a Downloads directory itself (never a peer-shaped path).
-            // ★ loop r3 M-1: the recorded path is C#'s, but its LEAF came from the peer (S16 is
-            // open: transfer.fileName is not cleaned at receive time), so a name carrying a `..`
-            // segment can put a "Downloads" parent in front of a file that is not this peer's —
-            // a path with any `.`/`..` segment never re-roots. Paths from an old container never
-            // carry one.
+            // A path recorded under an old container root: the same leaf under today's root, but ONLY when the recorded
+            // parent was a Downloads folder itself. The leaf came from the peer, so a path with any "." or ".." segment is
+            // never re-rooted (a path from an old container never has one).
             if (hasDotSegment(fm.filePath))
             {
                 return null;
@@ -403,12 +344,11 @@ namespace SPIXI
             return false;
         }
 
-        /* ═══ ★ S9 #46 r1 m-3 — MY DURABLE SENT COPIES leave with the history that names them ═══
-         * <spixiUserFolder>/Sent/<uid><ext> are C#'s own copies of the photos and files I sent (#1200). When a history is
-         * deleted (one contact, a contact removal, a room leave) the rows that named them are gone — the copies would stay as
-         * private orphans. scheduleSentSweep runs OFF the UI thread AFTER the deletion: it deletes every DIRECT child of Sent/
-         * whose name is a sent copy (PhotoRules.isSentCopyName), older than SentSweepMinAgeSeconds (a send in flight is never
-         * touched), that NO remaining history names as a sent file's path. deleteAllSentCopies (the account wipe / delete all
+        /* My Sent copies leave with the history that names them. <spixiUserFolder>/Sent/<uid><ext> are C#'s own copies
+         * of the photos and files that I sent. scheduleSentSweep runs OFF the UI thread, AFTER a deletion (one history,
+         * a contact removal, a room leave): it deletes every DIRECT child of Sent/ whose name is a sent copy
+         * (PhotoRules.isSentCopyName), that is older than SentSweepMinAgeSeconds (a send in flight is never touched) and
+         * that NO remaining history names as the path of a sent file. deleteAllSentCopies (the account wipe, delete all
          * history) deletes every sent copy and every pending photo. Never throws; logs a count only. */
         public const long SentSweepMinAgeSeconds = 600;
         private static int sentSweepRunning = 0;
@@ -418,7 +358,7 @@ namespace SPIXI
             return Path.Combine(Config.spixiUserFolder, PhotoRules.SentFolderName);
         }
 
-        private static int sentSweepAgain = 0;   // ★ #46 r2 m5: a request while a sweep runs → one more pass after it
+        private static int sentSweepAgain = 0;   // a request while a sweep runs: one more pass after it
 
         public static void scheduleSentSweep()
         {
@@ -446,7 +386,7 @@ namespace SPIXI
             });
         }
 
-        /** One pass (OFF the UI thread). ★ #46 r2 m2: if ANY history read failed or was partial, NOTHING is deleted. */
+        /** One pass (OFF the UI thread). If ANY history read failed or was partial, NOTHING is deleted. */
         private static void sweepSentOnce()
         {
             int deleted = 0;
@@ -472,7 +412,7 @@ namespace SPIXI
                     }
                     foreach (FriendMessage fm in allMessagesOnDisk(f.walletAddress, status))
                     {
-                        // ★ #46 r3 MAJOR: named by LEAF (+ a "Sent" parent) — a path recorded under an older app root still counts
+                        // named by LEAF (with a "Sent" parent): a path recorded under an older app root still counts
                         string? sentLeaf = fm.localSender && fm.type == FriendMessageType.fileHeader ? PhotoRules.sentLeafOf(fm.filePath) : null;
                         if (sentLeaf != null)
                         {
@@ -611,12 +551,9 @@ namespace SPIXI
                 Logging.error("purgeFiles: the other-contact walk failed (" + e.GetType().Name + ") — nothing deleted");
                 return 0;
             }
-            /* ★ #1202 (#1190 TODO, #46 r4 m2 — session 6b): an OPEN chat of the owner is told by the CALLER after this
-             * returns (HomePage.schedulePurge: on the main thread, Utils.getChatPage(owner)?.refreshHeldFileRows()) — the
-             * purge holds paths, not rows, and runs off the UI thread. Today all three callers have already emptied
-             * (removehistory reloads the chat) or closed (removecontact / leavegroup) that chat, so it is the belt for a
-             * page that still holds rows. Another contact's chat is never affected: a path another history names is
-             * spared above. */
+            /* An OPEN chat of the owner is told by the CALLER after this returns (HomePage.schedulePurge, on the main
+             * thread: refreshHeldFileRows of that chat page): the purge holds paths, not rows, and runs off the UI thread.
+             * Another contact's chat is never affected: a path that another history names is spared above. */
             foreach (string path in paths)
             {
                 try
@@ -637,7 +574,9 @@ namespace SPIXI
                     Logging.warn("purgeFiles: one file could not be deleted (" + e.GetType().Name + ")");
                 }
             }
-            ChatMediaStore.deleteChat(owner);   // ★ photo1a PO-3 / PO-6 · review round 1 (F1): the owner's received files are gone — so is everything kept from them. AFTER the file deletes: a decode that still found a file read the store's generation before this call moves it (a per-contact purge; null owner / never throws)
+            // The owner's received files are gone, and so is what was kept from them. Keep this AFTER the file deletes:
+            // a decode that still found a file read the store's generation before this call moves it. A null owner is safe.
+            ChatMediaStore.deleteChat(owner);
             return deleted;
         }
 
@@ -652,18 +591,22 @@ namespace SPIXI
             {
                 return false;
             }
-            SReactionFlags.clear(friend.walletAddress?.ToString());    // #46 r1 A-M2 (#1148 (4)): the reacted-to messages are gone, so is the heart
-            SAppDeclines.clear(friend.walletAddress?.ToString());    // ★ S8 #46 r4 (MINOR-3): the declined invite rows leave with it too
-            SPeerLocalStores.forget(friend.walletAddress?.ToString());   // ★ S9: the joined rows, played clips and photo groups leave with it too
+            // What leaves with a deleted history (the contact stays): the reaction mark, the declined app invites, the rows
+            // of SPeerLocalStores (joined apps, played clips, photo groups, threads), the kept voice recording, my Sent copies
+            // that no history names any more (a sweep, off this thread), the kept media of the chat (never throws), and what
+            // the arrival guard keeps for this address.
+            SReactionFlags.clear(friend.walletAddress?.ToString());
+            SAppDeclines.clear(friend.walletAddress?.ToString());
+            SPeerLocalStores.forget(friend.walletAddress?.ToString());
             SPIXI.VoIP.VoiceClips.forget(friend.walletAddress?.ToString() ?? "");   // the kept recording too, as the text draft
-            scheduleSentSweep();   // ★ S9 #46 r1 m-3: my Sent copies this history named go too
-            ChatMediaStore.deleteChat(friend.walletAddress);   // ★ photo1a PO-3 / PO-6: the kept thumbnails and peaks of the deleted history go too (never throws)
+            scheduleSentSweep();
+            ChatMediaStore.deleteChat(friend.walletAddress);
             if (friend.walletAddress != null)
             {
-                CoreMessageWriter.arrivals.forgetAddress(friend.walletAddress.ToString());   // ★ P0 #1155: a cleared chat gets nothing put back
+                CoreMessageWriter.arrivals.forgetAddress(friend.walletAddress.ToString());
             }
             UIHelpers.shouldRefreshContacts = true;
-            // iOS-24 (#283): an OPEN conversation must repaint the emptied history now
+            // an OPEN conversation must repaint the emptied history now
             var chat_page = Utils.getChatPage(friend);
             if (chat_page != null)
             {

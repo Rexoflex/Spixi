@@ -1,11 +1,9 @@
-/* ★ lockb (the lock batch, Damir's ruling #1825 (3); #1478: its OWN switch, the old path is the fallback; contract
- * docs/contract-lockb.md § 3 "The clock rule"; the mechanism: docs/lockb-mechanisms.md § 5) — the SECOND CLOCK of the lock delay.
+/* The SECOND CLOCK of the lock delay (its own switch; the old path is the fallback; contract: docs/contract-lockb.md).
  *
  * WHAT. App.OnResume takes a pause lock down WITHOUT an authentication when the app was away for at most 5 / 60 s
- * (DefaultsRules.withinGrace). The base measures that absence with DateTime.Now alone. That is local wall time, and the person
- * who holds the unlocked phone can set it: the clock or the time zone moved back to 0–60 s after the leaving stamp (or a
- * daylight-saving fall-back) makes an absence of any length read as "inside", and the lock comes down with no authentication
- * (R1-1). The negative guard of DefaultsRules.withinGrace stops only a clock set back to BEFORE the stamp.
+ * (DefaultsRules.withinGrace). The base measures that absence with DateTime.Now alone, which is local wall time.
+ * Wall time can change while the app is away, so the absence is measured a second time, with a clock that cannot
+ * be set.
  *
  * THE RULE (withinGrace below). The lock comes down without an authentication only when BOTH clocks say "inside the bound":
  *   1. the wall rule, unchanged: DefaultsRules.withinGrace(wallSecondsAway, oneMinute)                 — false → OUTSIDE;
@@ -16,7 +14,7 @@
  *      a negative difference is OUTSIDE.
  * Step 1 comes first and is never skipped: the result can only be MORE locks than the base, never fewer (the wall test stays
  * as a belt). This file unlocks nothing: the rule only says whether a lock that is already on the screen needs an
- * authentication (L157, fail closed).
+ * authentication (fail closed).
  *
  * THE CLOCK. Android `SystemClock.elapsedRealtime()`: milliseconds since boot, it counts deep sleep, and neither the user nor
  * an app can set it. NOT Environment.TickCount64 and NOT Stopwatch: on Linux / Android they read CLOCK_MONOTONIC, which STOPS
@@ -33,7 +31,7 @@
  * step 1 must also say "inside" — the base's whole test. The second clock never adds an "inside".)
  *
  * THE PLATFORMS. Android only. iPhone, Mac, Windows and the harness have no second clock here (nowMs() == null): the wall
- * rule alone = the base. (Apple: a question for the Apple phase, the status doc; Windows does not lock on background.)
+ * rule alone = the base. (Windows does not lock on background.)
  *
  * No MAUI type, no Core type, no Preferences, no log call: the harness runs this file (scripts/csh/LockClockTests.cs). The one
  * text it builds (diagSuffix) is fixed words and digits only. */

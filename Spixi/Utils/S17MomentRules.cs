@@ -1,4 +1,4 @@
-/* ★ S17 F (#1340) — THE MOMENT SHEETS: the PURE rules of the bridge, executed by scripts/csh (S17MomentTests.cs). The
+/* THE MOMENT SHEETS: the PURE rules of the bridge, executed by scripts/csh (S17MomentTests.cs). The
  * store and the MAUI glue (SMoments, the four pages' caps / push, the verb branch in SpixiContentPage.onNavigatingGlobal)
  * only call these. Review packet: docs/be-review-pack/P28-moments.md. Flag: SpixiFlags.S17Moments (OFF = no cap, no push,
  * every verb below ignored).
@@ -10,8 +10,8 @@
  *   · the ANSWER momentAnswer(id, arg, "1"|"0", caps) — caps = MiniAppCapabilities NAMES (constants), app moment only.
  *   · the PUSH setMoments {"seen":[ids],"apps":[app ids],"lang":"<code>"|"","session":true|false}.
  * Seen flags: SLocalOnlyStore (device only, never in a backup, wiped with the account) — "moments.seen" (ids, csv),
- * "moments.apps" (app ids, csv, the newest MaxApps kept). ★ S19 F4: the language is seen per SESSION, in memory
- * (SessionLangs); "moments.langs" is no longer written — the dev reset still removes an S17 / S18 value.
+ * "moments.apps" (app ids, csv, the newest MaxApps kept). The language is seen per SESSION, in memory
+ * (SessionLangs); "moments.langs" is no longer written — the dev reset still removes an old stored value.
  */
 using System;
 using System.Collections.Generic;
@@ -32,8 +32,8 @@ namespace SPIXI
         public const int MaxLangs = 40;
         public const long MaxSessionMs = 6L * 60 * 60 * 1000;   // a session ends 6 h after its first moment / card
 
-        /** The seven ids (MOMENTS.md) + ★ V1A-M M1 `ixihelp` (the "What is IXI?" moment, home only, flag SpixiFlags.V1IxiHelp —
-         *  V1AMRules; it obeys the session rule but never takes the session — takesSession) + ★ S20I `addrhelp` (the "How people
+        /** The seven ids (MOMENTS.md) + `ixihelp` (the "What is IXI?" moment, home only, flag SpixiFlags.V1IxiHelp —
+         *  V1AMRules; it obeys the session rule but never takes the session — takesSession) + `addrhelp` (the "How people
          *  find you" moment, a Settings page on screen only, every account once, flag SpixiFlags.S20AddrHelp — S20IRules; the ixihelp session
          *  rule). `lang` and `app` carry an argument; the others never do. */
         public static readonly string[] Ids = { "lang", "autodl", "offline", "firstixi", "mic", "app", "pay", "ixihelp", "addrhelp" };
@@ -84,11 +84,11 @@ namespace SPIXI
         public enum Decision { Grant, Refuse, Consume }
 
         /** MOMENTS.md: once per id (per language / per app); at most ONE per session and never in a session with a card —
-         *  except firstixi (safety) and lang (★ S19 F4). Seen wins over everything; Consume wins over the session rule (it shows nothing). */
+         *  except firstixi (safety) and lang. Seen wins over everything; Consume wins over the session rule (it shows nothing). */
         public static Decision decide(string id, bool seen, bool sessionMoment, bool sessionCard, Eligible eligible)
             => decide(id, seen, sessionMoment, sessionCard, eligible, false);
 
-        /** ★ S20 G (#1379): `installMoment` = this ask is the app moment AT INSTALL (see installMoment below) — exempt like lang. */
+        /** `installMoment` = this ask is the app moment AT INSTALL (see installMoment below) — exempt like lang. */
         public static Decision decide(string id, bool seen, bool sessionMoment, bool sessionCard, Eligible eligible, bool installMoment)
         {
             if (seen) return Decision.Refuse;
@@ -98,31 +98,31 @@ namespace SPIXI
             return Decision.Grant;
         }
 
-        /** ★ S19 F4 (MO-LANG, Damir 2026-10-12): the ids outside the one-per-session + card rule — firstixi (safety) and lang (the
+        /** The ids outside the one-per-session + card rule — firstixi (safety) and lang (the
          *  user's own language pick: once per language per SESSION, it never waits for an earlier moment or a card). */
         public static bool exemptFromSession(string id) => id == "firstixi" || id == "lang";
 
         /** Does this grant take the session? The exempt ids do not — a language sheet never blocks pay / mic / app / autodl /
-         *  offline, and never holds home's cards back. ★ V1A-M #46 r1 (A-MINOR-1): nor does `ixihelp` — it RESPECTS the
+         *  offline, and never holds home's cards back. Nor does `ixihelp` — it RESPECTS the
          *  session (not exempt: refused after a moment or a card this session) but never TAKES it, so "What is IXI?" never
          *  holds back the first-payment `pay` sheet, mic / app / autodl / offline or home's hint / rating cards. */
         public static bool takesSession(string id) => !exemptFromSession(id) && !respectsButNeverTakes(id);
 
-        /** ★ V1A-M #46 r1: the ids that obey the one-per-session + card rule but never take the session (`ixihelp` and ★ S20I `addrhelp`). */
-        public static bool respectsButNeverTakes(string id) => id == "ixihelp" || id == "addrhelp";   // ★ S20I: + addrhelp
+        /** The ids that obey the one-per-session + card rule but never take the session (`ixihelp` and `addrhelp`). */
+        public static bool respectsButNeverTakes(string id) => id == "ixihelp" || id == "addrhelp";
 
-        /** ★ S20 G (#1379, the S19 residual "the install moment takes the session, so an unmarked app re-asks later"): the app
+        /** The app
          *  moment AT INSTALL — asked by App details (before Install, or before the Open pill of an app never opened) or the
          *  corrective re-ask of an app C# unmarked after its install in this process (SMoments.unmarkApp: the package's caps
          *  differ from the fetched ones the sheet showed). It stands in for the install confirm the user is already in, so it
-         *  is outside the one-per-session + card rule and never takes the session (the lang rule, S19 F4). Every other app
+         *  is outside the one-per-session + card rule and never takes the session (as `lang`). Every other app
          *  ask (the grid, an invite) keeps the rule. */
         public static bool installMoment(string id, bool onAppDetails, bool unmarkedThisProcess) =>
             id == "app" && (onAppDetails || unmarkedThisProcess);
         public static bool exemptFromSession(string id, bool installMoment) => exemptFromSession(id) || (installMoment && id == "app");
-        public static bool takesSession(string id, bool installMoment) => !exemptFromSession(id, installMoment) && !respectsButNeverTakes(id);   // ★ V1A-M #46 r1
+        public static bool takesSession(string id, bool installMoment) => !exemptFromSession(id, installMoment) && !respectsButNeverTakes(id);
 
-        /** ★ S19 F4: the language moment's own check — Settings only, the language the user just applied only, never English. */
+        /** The language moment's own check — Settings only, the language the user just applied only, never English. */
         public static Eligible langEligible(bool onSettings, string? arg, string? pendingLang) =>
             onSettings && isLangCode(arg) && !isEnglish(arg!) && string.Equals(arg, pendingLang, StringComparison.Ordinal)
                 ? Eligible.Yes : Eligible.Wait;
@@ -130,7 +130,7 @@ namespace SPIXI
         /** A session ends MaxSessionMs after its start, or when the wall clock went back (0 = no session yet). */
         public static bool sessionExpired(long since, long now) => since != 0 && (now - since >= MaxSessionMs || now < since);
 
-        /** ★ S19 F4: the languages whose moment showed in THIS session — memory only (never stored: a restart asks again), at
+        /** The languages whose moment showed in THIS session — memory only (never stored: a restart asks again), at
          *  most MaxLangs, cleared MaxSessionMs after the first one (a desktop app left running is not one endless session) and
          *  by the dev reset. Codes are validated on the way in. Locked: the ask and the push may run on different threads. */
         public sealed class SessionLangs
@@ -182,7 +182,7 @@ namespace SPIXI
             }
         }
 
-        /** ★ S20 G (#1379): the app ids C# unmarked after their install in THIS process (SMoments.unmarkApp) — their next app
+        /** The app ids C# unmarked after their install in THIS process (SMoments.unmarkApp) — their next app
          *  ask is the corrective install moment (installMoment). Memory only; app ids validated on the way in; at most
          *  MaxUnmarked (the oldest goes); an id leaves when its moment is granted; cleared by the dev reset. Locked. */
         public const int MaxUnmarked = 40;
@@ -220,12 +220,12 @@ namespace SPIXI
             public int count { get { lock (gate) { return ids.Count; } } }
         }
 
-        /** ★ S19 F5 (MO-APP at Install): App details hosts ONE moment — `app`, for the page's OWN app id only (the app it shows,
+        /** App details hosts ONE moment — `app`, for the page's OWN app id only (the app it shows,
          *  fetched or installed). Any other id or argument from that page is refused before it is read further. */
         public static bool appDetailsAsk(string? id, string? arg, string? pageAppId) =>
             id == "app" && isAppId(pageAppId) && string.Equals(arg, pageAppId, StringComparison.Ordinal);
 
-        /* —— ★ S18 D3: the decision log line (the S17 walk could not tell "refused by the session rule" from "never asked") —— */
+        /* —— The decision log line (it tells "refused by the session rule" from "never asked") —— */
         /** WHY decide() answered as it did, in its own order: seen · consume (= ok: the id's own check says it is never
          *  needed) · wait · session (a moment this session) · card (a card this session) · ok (granted). */
         public enum Why { Seen, Wait, Session, Card, Ok }
@@ -247,7 +247,7 @@ namespace SPIXI
             return Why.Ok;
         }
 
-        /** At most this many ask lines per process (a page that spams asks cannot flood ixian.log; a walk asks ~20). */
+        /** At most this many ask lines per process (a page that spams asks cannot flood ixian.log). */
         public const int MaxAskLines = 100;
 
         public static string decisionWord(Decision d) => d == Decision.Grant ? "grant" : d == Decision.Consume ? "consume" : "refuse";
@@ -290,7 +290,7 @@ namespace SPIXI
             return string.Join(",", list);
         }
 
-        /** ★ #46 S19 (security MINOR-1): one item out of a stored list (validated both ways, like addToList). */
+        /** One item out of a stored list (validated both ways, like addToList). */
         public static string removeFromList(string? csv, string item, Func<string, bool> valid)
         {
             List<string> list = parseList(csv, valid);
@@ -298,7 +298,7 @@ namespace SPIXI
             return string.Join(",", list);
         }
 
-        /** ★ #46 S19 (security MINOR-1): after a URL install, does the INSTALLED app differ from the fetched appinfo the App
+        /** After a URL install, does the INSTALLED app differ from the fetched appinfo the App
          *  details moment showed — another id (the package's own appinfo id) or another capability set? Then the moment the
          *  user saw named the wrong caps: its seen mark goes (SMoments.unmarkApp) and the next open asks with the real ones.
          *  No installed app = differs. Capability names compared as a set (order, duplicates and SingleUser included). */

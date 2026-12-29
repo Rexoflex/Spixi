@@ -1,13 +1,12 @@
-/* ★ Session Safety #46 r2/r3 (S-5, P35) — the PURE state machine behind SConfirm (the native confirm before a destructive verb),
- * executed by scripts/csh (ConfirmGateTests.cs). No MAUI; one lock.
- *   · ONE confirm at a time: tryEnter → a token (> 0) or 0 (refused: a confirm is up, or another Spixi alert is up).
- *   · Released ONLY by exit(token) — when the dialog's own task completes (MAUI completes it on dismissal). ★ #46 r3 MAJOR-1:
- *     a time bound (r2) released a confirm that was still ON SCREEN, so a page could wait it out and stack alerts again. There
- *     is NO time bound now: the gate FAILS CLOSED. If a dialog task ever never completed, confirms answer "busy" (nothing
- *     destructive happens) and other alerts are dropped (a dropped OK/Cancel alert answers false = cancel) until restart —
- *     recorded in P35 + a walk row (rotate / background the app with a confirm open, then use a confirm and a payment).
- *   · Other alerts are tracked one by one (tryAlertOpened → a token, alertClosed(token)), so a late close of one alert can never
- *     uncount another (#46 r3 MINOR-1). An unknown or repeated close is ignored. */
+/* The PURE state machine behind SConfirm (the native confirm before a destructive verb); the harness runs it
+ * (scripts/csh/ConfirmGateTests.cs). No MAUI; one lock.
+ *   · ONE confirm at a time: tryEnter gives a token (> 0), or 0 (refused: a confirm is up, or another Spixi alert is up).
+ *   · Released ONLY by exit(token), when the dialog's own task completes (MAUI completes it on dismissal). There is
+ *     NO time limit: the gate FAILS CLOSED. If a dialog task never completes, confirms answer "busy" (nothing
+ *     destructive happens) and other alerts are dropped (a dropped OK / Cancel alert answers false = cancel) until
+ *     the app starts again.
+ *   · Other alerts are counted one by one (tryAlertOpened gives a token, alertClosed(token) takes it), so a late
+ *     close of one alert can never uncount another. An unknown or repeated close is ignored. */
 using System.Collections.Generic;
 
 namespace SPIXI
@@ -51,7 +50,7 @@ namespace SPIXI
             get { lock (sync) { return holder != 0; } }
         }
 
-        /** ★ #46 r4 (NIT-1): the drop test and the count in ONE step — 0 while a confirm holds the gate (the alert must be
+        /** The drop test and the count in ONE step — 0 while a confirm holds the gate (the alert must be
          *  dropped), else the alert's token for alertClosed. */
         public long tryAlertOpened()
         {

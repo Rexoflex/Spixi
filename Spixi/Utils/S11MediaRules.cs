@@ -1,12 +1,12 @@
-/* ★ S11 G (#1258 + #1263 a / c) — the PURE half of the photo preview IN THE OFFER, the album's size argument and the
+/* The PURE half of the photo preview IN THE OFFER, the album's size argument and the
  * viewer's Save verb (scripts/csh: S11MediaTests.cs). No MAUI, no Core type, no disk — the harness executes every rule.
  * The call sites (SingleChatPage: prepareBatch → the sender's preview, sendPreparedFile → the FileTransfer `preview`,
  * insertMessage → addFile arg 20 + the offer-preview push, `ixian:savePhoto:`; StreamProcessor.handleFileHeader → the
  * received preview into OfferPreviewCache) are MAUI-bound — scripts/pins-s11/g-cs.mjs.
  *
- * SECURITY (CLAUDE.md ★; docs/security-handover-gate.md "S11 G"):
+ * SECURITY:
  *   · SENDER: the preview is re-encoded from DECODED PIXELS of C#'s own prepared photo (Spixi.SThumbnail.makeViewerJpeg —
- *     no metadata on any of the 4 encoders, the S9 pin), ≤ OfferPreviewMaxBytes, long edge ≤ OfferPreviewEdges[0]; a photo
+ *     no metadata on any of the 4 encoders), ≤ OfferPreviewMaxBytes, long edge ≤ OfferPreviewEdges[0]; a photo
  *     whose preview does not fit at any rung of the ladder gets NONE (never a bigger one); never for a non-photo.
  *   · RECEIVER: the peer's bytes are length-checked (≤ OfferPreviewMaxBytes — the wire reader's own cap is 64 KB,
  *     PhotoRules.previewLengthOk), must be a JPEG by their first bytes AND by a parsed frame header with a sane size
@@ -15,11 +15,11 @@
  *     peer's bytes — and pushed only while "Load pictures and GIFs" (the SAutoDownload mirror) AND photo previews are on
  *     (offerPreviewPushOk). The push carries the message id + a data: JPEG — never a path, a name or an address.
  *   · ixian:savePhoto:<hex> carries a message id only (parseSavePhoto — the viewImage grammar); C# resolves its own file.
- *   · ★ S11 G3 (#1263 round-3): the push also needs the auto-download CONTACT rule (MINOR-4) · the re-encodes run on ONE
- *     serial worker over a bounded queue (SerialQueue, MINOR-5) · setEncoded keeps the 2 MB bound (NIT-5) · the worker's
- *     start-up sweep deletes only C#'s own temp leaves (isOfferTempName) · Android Save names the image MIME (imageMimeOf,
- *     MINOR-8).
- *   · ★ S12 D (#1266 / #1267): the Save probe's reason codes (savePhotoLine — a fixed word, never an id / name / path) and
+ *   · The push also needs the auto-download CONTACT rule · the re-encodes run on ONE
+ *     serial worker over a bounded queue (SerialQueue) · setEncoded keeps the 2 MB bound · the worker's
+  *     start-up sweep deletes only C#'s own temp leaves (isOfferTempName) · Android Save names the image MIME
+  *     (imageMimeOf).
+ *   · The Save probe's reason codes (savePhotoLine — a fixed word, never an id / name / path) and
  *     the FileSaver outcome (saveOutcome: ok · cancel · fail). */
 using System;
 using System.Collections.Generic;
@@ -28,12 +28,12 @@ namespace SPIXI
 {
     public static class S11MediaRules
     {
-        // —— the preview in the offer (#1258) ——
+        // —— the preview in the offer ——
 
-        /** The preview's byte cap — sender AND receiver (Damir #1258: "≤ 8 KB"). */
+        /** The preview's byte cap — sender AND receiver. */
         public const int OfferPreviewMaxBytes = 8 * 1024;
 
-        /** The sender's ladder: the long edge tried first (~96 px, #1258), then smaller ones until the JPEG fits the cap. */
+        /** The sender's ladder: the long edge tried first (~96 px), then smaller ones until the JPEG fits the cap. */
         public static readonly int[] OfferPreviewEdges = { 96, 72, 56 };
 
         /** A received preview larger than this on either side is refused before any decode (the ladder's largest rung is
@@ -101,16 +101,16 @@ namespace SPIXI
 
         /** The shell gets an offer's preview only while BOTH switches are on ("Load pictures and GIFs" — the C# mirror —
          *  and "Show photo previews"), for a RECEIVED file not on this device yet that has an image name.
-         *  ★ S11 G3 (#1263 MINOR-4, the lead's decision 🟡): AND only when the CONTACT half of the auto-download rule passes
+         *  AND only when the CONTACT half of the auto-download rule passes
          *  (`contactOk` = S11ChatRules.contactOkForAuto: an approved 1:1 contact, not pending / being deleted; a group only
          *  with visible participants and an approved sender contact; never a bot room) — a stranger's picture is never drawn
-         *  without a tap; that tile keeps today's file face. */
+         *  without a tap; that tile keeps the plain file face. */
         public static bool offerPreviewPushOk(bool loadPictures, bool photoPreviews, bool localSender, bool completed, bool isImageName, bool contactOk)
         {
             return loadPictures && photoPreviews && !localSender && !completed && isImageName && contactOk;
         }
 
-        // —— ★ S11 G3 (#1263 MINOR-5 / NIT-5): the re-encode worker's pure parts ——
+        // —— The re-encode worker's pure parts ——
 
         /** At most this many re-encodes wait for the one serial worker (a burst beyond it is NOT queued — its sent-key is
          *  forgotten, so a later document asks again). */
@@ -148,7 +148,7 @@ namespace SPIXI
         }
 
         /// <summary>
-        /// ★ S11 G3 (#1263 MINOR-5): a BOUNDED queue drained by ONE worker. `enqueue` says whether the caller must start the
+        /// A BOUNDED queue drained by ONE worker. `enqueue` says whether the caller must start the
         /// worker (nobody drains it now); `next` hands the worker its next item, or — under the same lock — marks the worker
         /// stopped when the queue is empty, so an item enqueued a moment later starts a new one (never two at once, never
         /// an item left with no worker). Thread-safe.
@@ -205,7 +205,7 @@ namespace SPIXI
             }
         }
 
-        /** addFile arg 20 (#1263 a): the size in bytes for a RECEIVED file not on this device yet, "" otherwise. */
+        /** addFile arg 20: the size in bytes for a RECEIVED file not on this device yet, "" otherwise. */
         public static string offerSizeArg(bool localSender, bool completed, ulong size)
         {
             if (localSender || completed || size == 0)
@@ -215,10 +215,10 @@ namespace SPIXI
             return size.ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
 
-        /** ★ S20 E (#1376, P29, flag SpixiFlags.S20FileSize — offerSizeArg above stays the OFF path): addFile arg 20 in BOTH
+        /** Switch SpixiFlags.S20FileSize (offerSizeArg above stays the OFF path): addFile arg 20 in BOTH
          *  directions — invariant digits, or "" when the size is not known. Each source is C#'s own:
          *  received (offer or done) = the header size · sent in flight = the outgoing transfer's size (0 = none), else (the
-         *  transfer gone after a restart, #46 S20 r1) the local copy's length · sent and done = the length of the C#-resolved local copy (-1 = not measured / missing). A 0 size is "" (unknown). */
+         *  transfer gone after a restart) the local copy's length · sent and done = the length of the C#-resolved local copy (-1 = not measured / missing). A 0 size is "" (unknown). */
         public static string fileSizeArg(bool localSender, bool completed, ulong headerBytes, ulong outgoingBytes, long localFileBytes)
         {
             ulong bytes;
@@ -228,7 +228,7 @@ namespace SPIXI
             }
             else if (!completed)
             {
-                // ★ #46 S20 r1 (auditor B MINOR): the live transfer first; gone (an app restart) → the local copy
+                // The live transfer first; gone (an app restart) → the local copy
                 bytes = outgoingBytes > 0 ? outgoingBytes : (localFileBytes > 0 ? (ulong)localFileBytes : 0);
             }
             else
@@ -238,7 +238,7 @@ namespace SPIXI
             return bytes == 0 ? "" : bytes.ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
 
-        /** ★ S20 E (P29): the start log line of SpixiFlags.S20FileSize — fixed words. */
+        /** The start log line of SpixiFlags.S20FileSize — fixed words. */
         public static string fileSizeFlagLine(bool on) => "[FLAGS] s20filesize=" + (on ? "1" : "0");
 
         /** The cache key: the peer (the chat) + the message id hex (lower case) — a preview is never shown in another chat. */
@@ -325,8 +325,8 @@ namespace SPIXI
                 }
             }
 
-            /** Records C#'s re-encode (a data: URI) for a key still held; counts toward the byte bound — ★ S11 G3 (#1263
-             *  NIT-5): and EVICTS (oldest first) so the total stays within MaxBytes after it, as put does. */
+            /** Records C#'s re-encode (a data: URI) for a key still held; counts toward the byte bound,
+             *  and EVICTS (oldest first) so the total stays within MaxBytes after it, as put does. */
             public void setEncoded(string key, string uri)
             {
                 if (string.IsNullOrEmpty(uri))
@@ -381,9 +381,9 @@ namespace SPIXI
             return "data:image/jpeg;base64," + Convert.ToBase64String(reencoded!);
         }
 
-        // —— the viewer's Save (#1263 a) ——
+        // —— the viewer's Save ——
 
-        /** ★ S11 G3 (#1263 MINOR-8): the MIME the Android "Save as" picker is given for a photo — from C#'s own file NAME's
+        /** The MIME the Android "Save as" picker is given for a photo — from C#'s own file NAME's
          *  extension (the SharedItems.isImageName list); anything else → application/octet-stream (today's value). */
         public static string imageMimeOf(string? name)
         {
@@ -437,7 +437,7 @@ namespace SPIXI
             return true;
         }
 
-        // —— ★ S12 D (#1266 / #1267): the Save probe — reason codes only (never an id, a name or a path) ——
+        // —— The Save probe — reason codes only (never an id, a name or a path) ——
 
         /** The platform save's outcome: saved · the user cancelled · anything else. */
         public const string SaveOk = "ok";
@@ -448,7 +448,7 @@ namespace SPIXI
          *  `start` (the platform save was started), then — the observed task — ok · cancel · fail. */
         private static readonly string[] savePhotoCodes = { "parse", "nomsg", "notfile", "nopath", "lookup", "start", SaveOk, SaveCancel, SaveFail };
 
-        /** ★ S12 D2 (#46 R1-NIT-5): the whitelist is read-only to callers (a wrapper, not the array). */
+        /** The whitelist is read-only to callers (a wrapper, not the array). */
         public static readonly IReadOnlyList<string> SavePhotoCodes = Array.AsReadOnly(savePhotoCodes);
 
         /** FileSaverResult → a code: IsSuccessful → ok; an OperationCanceledException (the picker closed — CommunityToolkit

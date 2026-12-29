@@ -1,4 +1,4 @@
-// P170. Is the backup saved? The pure half: what an answer of the platform leads to, the copy into the document that Android's picker made, the saves
+// Is the backup saved? The pure half: what an answer of the platform leads to, the copy into the document that Android's picker made, the saves
 // that wait for their picker, and the stored date. The rule over all of it: a date is stored only when the app wrote the whole file itself, or when the
 // user said so because the app could not know. No MAUI and no Android type, so the harness runs it (scripts/csh/RevFix10Tests.cs).
 using System;

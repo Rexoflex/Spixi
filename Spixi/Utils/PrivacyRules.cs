@@ -1,6 +1,6 @@
-/* ★ S8 (#1234) — THE THREE PRIVACY SWITCHES, as rules (the prefs: SPrivacyPrefs; Account → Privacy).
+/* The three privacy switches, as rules (the prefs: SPrivacyPrefs; Account → Privacy).
  *
- * Damir's call (#1234): RECIPROCAL for read receipts and online status; typing follows the same rule (our call).
+  * RECIPROCAL for read receipts and for the online status; typing follows the same rule.
  *   · readReceipts OFF → no msgRead is sent (SingleChatPage.updateMessageReadStatus), AND every status this device SHOWS
  *     that would say `read` says `confirmed` (delivered) instead — chat bubbles (SingleChatPage.deliveryTicks) and the
  *     chats-list row (HomePage.getFriendMessageHelper) — and a room's `seen:` count is not pushed (the long-press detail).
@@ -48,11 +48,9 @@ namespace SPIXI
             return type ?? "";
         }
 
-        /** ★ S8 (#1234): the ONE read-receipt key — Core turns a group msgRead into the reaction "seen:" itself
-         *  (Ixian-Core CoreStreamProcessor.cs:631), so Spixi has to name it once to hide it. The ROUND 4 PART 2
-         *  "no key list" pin exempts exactly this declaration by site; nothing else may name the key.
-         *  ★ #46 r1 (C-MAJOR-1): PRIVATE — another file cannot name the key through this constant either (the smoke pin
-         *  counts its uses: exactly one, in showsReactionKey below). */
+        /** The ONE read-receipt key: Core turns a group msgRead into the reaction "seen:" itself, so Spixi has to name it
+         *  once to hide it. PRIVATE: another file cannot name the key through this constant, and nothing else may name
+         *  the key (a smoke pin counts its uses: exactly one, in showsReactionKey below). */
         private const string ReadReceiptKey = "seen";
 
         /** Push this reaction key (`received`, `seen`, `like`, `tip`, `fileReceived`, …)? Receipts off → no `seen`. */

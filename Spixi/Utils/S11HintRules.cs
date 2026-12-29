@@ -1,11 +1,11 @@
-/* ★ S11 A (#1262) — the PURE half of the Chats-list hint cards (scripts/csh: S11HintTests.cs). No MAUI, no Core type,
+/* The PURE half of the Chats-list hint cards (scripts/csh: S11HintTests.cs). No MAUI, no Core type,
  * no disk — the harness executes every rule. The store is Spixi/Meta/SHints.cs (over SLocalOnlyStore); the call sites
  * (HomePage `ixian:hint:` + the `setHints` push, SettingsPage `ixian:hintsoff:`) are pinned by scripts/pins-s11/a-cs.mjs.
  *
- * THE SPLIT (Damir, #1262): C# only STORES — firstSeen, lastShown, the done ids, the off switch. The home SHELL decides
+ * THE SPLIT: C# only STORES — firstSeen, lastShown, the done ids, the off switch. The home SHELL decides
  * which tip (if any) shows (glass-card.js pickHint). So nothing here chooses a tip.
  *
- * SECURITY (CLAUDE.md ★): the verbs carry only an action word from a fixed pair and a tip id from a fixed whitelist —
+ * SECURITY: the verbs carry only an action word from a fixed pair and a tip id from a fixed whitelist —
  * both validated here before anything is written, and nothing from the WebView is ever logged or stored verbatim
  * (the stored ids are this file's own constants). The push carries numbers, those constants and a bool. */
 using System;
@@ -18,12 +18,12 @@ namespace SPIXI
 {
     public static class S11HintRules
     {
-        /** The tip ids the home shell may report (glass-card.js HINT_IDS: tips 5–9, then ★ S12 A (#1267) tips 1, 3, 4).
-         *  Tip 2 (e2e) is HELD (#1267) until the new site has a page — add an id HERE and in HINT_TIPS together; an id
+        /** The tip ids the home shell may report (glass-card.js HINT_IDS: tips 5–9, then tips 1, 3, 4).
+         *  Tip 2 (e2e) is not in the list. Add an id HERE and in HINT_TIPS together; an id
          *  this list does not know is ignored. */
         public static readonly string[] TipIds = { "backup", "wallet", "apps", "addcontact", "tip", "network", "quantum", "nophone" };
 
-        /** ★ V1A-M M2 (P31, flag SpixiFlags.V1Hints): the WORD tips (word-tip.js WORD_TIP_IDS) — "contact request" under the
+        /** Switch SpixiFlags.V1Hints: the WORD tips (word-tip.js WORD_TIP_IDS) — "contact request" under the
          *  first incoming request, "no phone book" in the empty Chats state. NOT in TipIds on purpose: TipIds = the rotation
          *  list the shell picks from (glass-card.js HINT_IDS, pinned equal by pins-s12/a-cs.mjs). isTipId admits both lists,
          *  so parseVerb / parseDone / addDone / pushJson / SHints.markDone carry a word id like a tip id; HomePage takes a
@@ -40,10 +40,10 @@ namespace SPIXI
             {
                 if (string.Equals(t, id, StringComparison.Ordinal)) return true;
             }
-            return isWordId(id);   // ★ V1A-M M2
+            return isWordId(id);   // a word id
         }
 
-        /** ★ V1A-M M2: one of WordIds (exact, Ordinal). */
+        /** One of WordIds (exact, Ordinal). */
         public static bool isWordId(string? id)
         {
             if (string.IsNullOrEmpty(id)) return false;
@@ -72,7 +72,7 @@ namespace SPIXI
             return true;
         }
 
-        /** ★ S12 A (#1267): `ixian:hintHelp:<id>` → the payload after "ixian:hintHelp:" → C#'s OWN compile-time URL for
+        /** `ixian:hintHelp:<id>` → the payload after "ixian:hintHelp:" → C#'s OWN compile-time URL for
          *  that tip's Learn more, or null. Exact (Ordinal) id match — a case change, a space, a path is null. The URL
          *  never comes from the WebView; the id only picks one of these constants. */
         public static string? helpUrlFor(string? id)
@@ -131,7 +131,7 @@ namespace SPIXI
         }
 
         /** The `setHints` push: {"firstSeen":ms,"lastShown":ms,"done":["id",…],"off":bool,"now":ms}. Every value is a
-         *  number, a bool or one of TipIds / ★ V1A-M WordIds (isTipId) — built by hand on purpose (no escaping question can arise). */
+         *  number, a bool or one of TipIds / WordIds (isTipId) — built by hand on purpose (no escaping question can arise). */
         public static string pushJson(long firstSeen, long lastShown, IEnumerable<string> done, bool off, long now)
         {
             StringBuilder sb = new StringBuilder(128);

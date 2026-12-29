@@ -1,6 +1,6 @@
-/* ★ fixb2 (Fix batch 2, #1312 rule 1 / #1478) — the PURE half of the batch's C# items. No MAUI, no Core type: the harness
- * runs it (scripts/csh/FixB2ConfirmTests.cs). Item 3 (the Windows safe-default confirm, inside SpixiFlags.ConfirmSafeDefault,
- * no new switch): which template button the focus step may move to and when the default-button accent state is applied.
+/* PURE rules of the Windows safe-default confirm. No MAUI, no Core type: the harness runs it
+ * (scripts/csh/FixB2ConfirmTests.cs). Item 3 (inside SpixiFlags.ConfirmSafeDefault, no switch of its own): which
+ * template button the focus step may move to, and when the accent state of the default button is applied.
  * SConfirm.cs (`#if WINDOWS`) calls these rules. Each item keeps its members between its own markers. */
 namespace SPIXI
 {
@@ -44,7 +44,7 @@ namespace SPIXI
         // ── end item 3 ──
 
         // ── item 4 ──
-        /* Item 4 (n-20261117-win-confirm-enter-payment-miniapp, #1633; tests: scripts/csh/FixB2PayTests.cs) — Windows: the
+        /* Item 4 (tests: scripts/csh/FixB2PayTests.cs) — Windows: the
          * payment send confirm and the three mini-app confirms through the safe-default dialog of SConfirm
          * (SConfirm.askPlainSafeWinAsync). Two switches, one per call-site family; the answer rule stays
          * FixB1Rules.confirmIsOk (only ContentDialogResult.Primary is yes). */
@@ -55,7 +55,7 @@ namespace SPIXI
             return "[FLAGS] payconfirmdefault=" + (payConfirmDefault ? "1" : "0") + " appconfirmdefault=" + (appConfirmDefault ? "1" : "0");
         }
 
-        /** A call site shows the safe-default dialog ONLY when its OWN switch is on AND the alert drop of Session Safety is on
+        /** A call site shows the safe-default dialog ONLY when its OWN switch is on AND the alert drop is on
          *  (the NativeConfirm switch: every other Spixi alert is dropped while a confirm holds the gate). WHY the second term:
          *  the safe dialog is outside MAUI's alert queue and WinUI allows ONE ContentDialog at a time — a MAUI alert that opens
          *  over it throws inside MAUI's own handler and the app stops. With the drop off, nothing keeps other alerts away, so the

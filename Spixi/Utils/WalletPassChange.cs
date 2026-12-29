@@ -1,4 +1,4 @@
-// P168. A change of the wallet password that ends in one of two states: the file on the disk opens with the NEW password, or
+// A change of the wallet password that ends in one of two states: the file on the disk opens with the NEW password, or
 // the file is what it was and opens with the OLD one. Core's writeWallet sets its password in memory first and then writes over the
 // file, so neither its memory nor a file that is there says that the write went well: the bool is read, and the file is opened again.
 //   1. a whole copy of the wallet file beside it (`wallet.ixi.before-change`); no copy (a full disk) = refused, nothing changed;

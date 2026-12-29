@@ -1,8 +1,8 @@
-/* ★ #1132 (session 4, the ranked P-1 levers in docs/p1-measurement.md) — the PURE decisions behind levers 2, 3, 5 and 11.
+/* The PURE decisions behind four speed levers of the chat open (the measurements: docs/p1-measurement.md).
  *
- * SpixiContentPage and HomePage are MAUI-bound and compile nowhere outside the app, so each rule they apply is stated
- * HERE as booleans / bytes in → one answer out, and scripts/csh executes it (#46 r1 M2). No MAUI type, no Core type:
- * the call sites read their own state and pass it in. Change a rule here and the harness says so.
+ * SpixiContentPage and HomePage are MAUI-bound and compile nowhere outside the app, so each rule that they apply is
+ * stated HERE as booleans / bytes in → one answer out, and the harness runs it (scripts/csh). No MAUI type, no Core
+ * type: the call sites read their own state and pass it in.
  */
 using System;
 using System.Collections.Generic;
@@ -19,17 +19,17 @@ namespace SPIXI
             return isChat && (booted || claimWarming);
         }
 
-        /** Lever 5 (#46 r1 A-N3): a claim on a WARMING spare was cancelled before its attach — re-run the tap on the cold
+        /** Lever 5: a claim on a WARMING spare was cancelled before its attach — re-run the tap on the cold
          *  path? Only when the DOCUMENT failed or went stale under a tap that still stands: it never booted (`boot`), its
          *  attach threw (`attach`), or a theme / language / dev-mode re-bake or low memory dropped it (`theme` · `reload` ·
-         *  `language` · `devmode` · `lowmem`). `lowmem` re-runs too (#46 r2 R2-N4): the low-memory drop (Node.cs
+         *  `language` · `devmode` · `lowmem`). `lowmem` re-runs too: the low-memory drop (Node.cs
          *  onLowMemory) gives back the SPARE — a hidden WebView nobody asked for — not the conversation the user tapped;
          *  the cold open builds the one WebView that tap needs anyway (the floor of any open), so dropping the tap
          *  would save nothing and lose the user's action. Never when the user or the app LEFT: a chat sweep (`close`: tab switch,
          *  cleardetail, tx detail), the host was replaced (`host`), shutdown (`stop`), backgrounding (`sleep`: a cold load
          *  into a suspending process is the dead-renderer case the drop exists for). Unknown word → no retry (one more tap
          *  beats a conversation opening over a screen the user chose). */
-        /** Lever 5 (#46 r2 R2-N5): the cold re-run of a cancelled warming claim is POSTED (cancelTakenWarmingSpare may run
+        /** Lever 5: the cold re-run of a cancelled warming claim is POSTED (cancelTakenWarmingSpare may run
          *  off the main thread). A navigation that started in between — the user's next tap, any pushPageLoaded /
          *  pushModalLoaded / spare take, each bumps the navigation sequence under preloadLock — is NEWER and wins, and so
          *  does a later cancel that does not re-run (a `close` sweep, `sleep` …: the user or the app left): the re-run
@@ -56,7 +56,7 @@ namespace SPIXI
             }
         }
 
-        /** Lever 5 (#46 r1 C-cs2): the `[P1]` bodies of the claim, built HERE so the fence is executed — fixed words and
+        /** Lever 5: the `[P1]` bodies of the claim, built HERE so the fence is executed — fixed words and
          *  an integer only. `why` passes only as a fixed lowercase word of 1–12 letters, anything else reads `other`. */
         internal static string p1ClaimWait(long ms)
         {
@@ -154,7 +154,7 @@ namespace SPIXI
         /** Lever 2: must the rows this document already holds be re-pushed although nothing raised the dirty flag? Only
          *  when the document HOLDS rows (`pushed`) and an input the rows render changed since that push: the names, or the
          *  fiat price. Before the first push the tab entry forces anyway, so this never adds a boot-time push. */
-        /** Lever 2 (#46 r1 A-N5): the wallet latch is a DOCUMENT GENERATION, not a bool. HomePage bumps its generation at
+        /** Lever 2: the wallet latch is a DOCUMENT GENERATION, not a bool. HomePage bumps its generation at
          *  every site the document's rows die (onLoaded · reload · reloadShell); a burst reads the generation BEFORE its
          *  rows and, after them, latches THAT generation (or NotFed when the page could not receive it). A burst that
          *  straddles a reload therefore latches the OLD generation, which never equals the new one: an old-document burst

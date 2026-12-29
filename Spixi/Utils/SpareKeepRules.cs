@@ -1,9 +1,9 @@
-/* ★ perfb1 P-11 switch 2 (SpixiFlags.SpareKeepShortSleep, opt-in, Android only) — keep the chat spare over a short sleep.
+/* SpixiFlags.SpareKeepShortSleep (opt-in, Android only): keep the chat spare over a short sleep.
  *
  * Why the app drops the spare at sleep, and why a kept one must be PROVEN before use: docs/perfb1-spare-drop-reason.md.
  * The states of a kept spare: None (not kept: a normal spare) → Kept (sleep; unproven) → Proving (the return; unproven)
  * → Proven (the proof answered in time: a normal READY spare again) | Dropped (every other way out). Only Proven (or None)
- * may be handed to a chat open; only the proof's ANSWER leads to Proven (a timer can only drop, L157).
+ * may be handed to a chat open; only the proof's ANSWER leads to Proven (a timer can only drop).
  *
  * Pure: no MAUI type, no Core type, no `using`. The state lives in SpixiContentPage (under its preload lock);
  * scripts/csh executes these rules (PerfB1SpareKeepTests.cs).

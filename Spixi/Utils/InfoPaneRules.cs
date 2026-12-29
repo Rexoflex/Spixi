@@ -1,6 +1,6 @@
 namespace SPIXI
 {
-    /* ★ #1176 — the chat-info "Show in chat" rule. PURE (no MAUI, no Core type), so scripts/csh EXECUTES it
+    /* The chat-info "Show in chat" rule. PURE (no MAUI, no Core type), so scripts/csh EXECUTES it
      * (InfoPaneRulesTests.cs). The call site (ContactDetails.showInChat) is MAUI-bound; scripts/pins-s6/cs.mjs pins
      * that it asks this rule and HomePage.isInfoPaneBeside. */
     public static class InfoPaneRules

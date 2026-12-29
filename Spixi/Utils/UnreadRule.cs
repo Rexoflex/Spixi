@@ -1,19 +1,17 @@
-/* ★★ #1148 (3) (Damir walk, session 4: "an outgoing unanswered call left 2 unread and nothing new in the chat") — THE UNREAD RULE.
+/* THE UNREAD RULE.
  *
- * The unread COUNT (Core `Friend.metaData.unreadMessageCount`) is raised ONLY by Spixi, at three sites, and each one asks
- * this class: Node.addMessageWithType (a new message), VoIPManager.endVoIPSession + StreamProcessor's late-call path (a
- * MISSED incoming call). Before: Node raised it for EVERY new message whose `read` was false — and Core sets `read`
- * false for my OWN messages too (FriendMessage.cs:71,90) — so my call card, my file, an update of a message already
- * shown and every reaction (StreamProcessor msgReaction, = C-05; in a room that included the received:/seen: receipts)
- * each counted against me.
+ * The unread COUNT (Core `Friend.metaData.unreadMessageCount`) is raised ONLY by Spixi, at three sites, and each one
+ * asks this class: Node.addMessageWithType (a new message), VoIPManager.endVoIPSession and StreamProcessor's
+ * late-call path (a MISSED incoming call). `read` alone cannot be the test: Core sets `read` false for my OWN
+ * messages too, and an update of a message already shown and every reaction would count as well.
  *
- * Damir's rule: the count is incoming chat messages, MISSED incoming calls, incoming files, payments / payment requests,
- * app invites and contact requests — never my own messages, call cards I made, the "connected" line, reactions or
- * message updates. A reaction to MY message raises a separate indicator instead (SReactionFlags, the chats-list heart).
+ * The rule: the count is incoming chat messages, MISSED incoming calls, incoming files, payments / payment requests
+ * and app invites; never my own messages, call cards that I made, the "connected" line, reactions or message
+ * updates. A contact request is not counted (see below). A reaction to MY message raises a separate indicator
+ * (SReactionFlags, the heart of the chats list).
  *
- * PURE: the Core enum in, booleans in, one answer out — no MAUI, no Friend. scripts/csh executes every case
- * (UnreadRuleTests.cs; the csh stubs mirror Core's FriendMessageType). No Core change; the v1.1 BE row is "Core sets
- * read=true for own messages". Wrong counts already on devices clear when each chat opens (SingleChatPage).
+ * PURE: the Core enum in, booleans in, one answer out; no MAUI, no Friend. The harness runs every case
+ * (scripts/csh/UnreadRuleTests.cs; its stubs mirror Core's FriendMessageType). No Core change.
  */
 using IXICore.Streaming;
 
@@ -39,8 +37,8 @@ namespace SPIXI
                 case FriendMessageType.requestFunds:   // a payment request to me
                 case FriendMessageType.appSession:     // an app invite
                     return true;
-                /* #1150 (Damir): a contact request is NOT an unread — its card already carries Accept / Decline and the
-                 * requests nav badge counts the cards (home.html). Superseded #1148 (3) "contact requests count". */
+                /* A contact request is NOT an unread: its card already carries Accept / Decline, and the requests nav badge
+                 * counts the cards (home.html). */
                 case FriendMessageType.requestAdd:
                 default:                               // voiceCall at insert, voiceCallEnd, appSessionEnd, kicked, banned, requestAddSent, reaction
                     return false;
@@ -49,17 +47,17 @@ namespace SPIXI
 
         /** The fixed one-byte ids Spixi writes for lines that are not a contact's message: {1} = the "connected" line
          *  (StreamProcessor requestAdd/acceptAdd/acceptAddBot, HomePage.writeConnectedLine) · {4} / {5} = the nickname /
-         *  avatar ids Node's notification site already skips · ★ S8 (#1231) {7} = the "added you to this group" line
-         *  (StreamProcessor.writeAddedToGroupLine). ★ #46 r1 (A-MINOR-1): NOT {6} — Core sends every avatar with id {6}
-         *  (CoreStreamProcessor.cs:2346) and a room's receipts for {6} would land on the line (Friend.addReaction). No peer
+         *  avatar ids Node's notification site already skips · {7} = the "added you to this group" line
+         *  (StreamProcessor.writeAddedToGroupLine). NOT {6} — Core sends every avatar with id {6}
+         *  and a room's receipts for {6} would land on the line (Friend.addReaction). No peer
          *  can write a one-byte id row (StreamProcessor drops it: SystemLineRules.isReservedId). */
         public static bool isSystemLineId(byte[]? id)
         {
             return id != null && id.Length == 1 && (id[0] == 1 || id[0] == 4 || id[0] == 5 || id[0] == AddedToGroupLineId);
         }
 
-        /** ★ S8 (#1231): the id of the "added you to this group" line — a line only THIS device wrote (no read receipt).
-         *  ★ #46 r1 (A-MINOR-1): 7, not 6 (Core's avatar id). The chat shell matches it as "07". */
+        /** The id of the "added you to this group" line — a line only THIS device wrote (no read receipt).
+         *  7, not 6 (Core's avatar id). The chat shell matches it as "07". */
         public const byte AddedToGroupLineId = 7;
 
         public static bool isAddedToGroupLineId(byte[]? id)
@@ -67,10 +65,10 @@ namespace SPIXI
             return id != null && id.Length == 1 && id[0] == AddedToGroupLineId;
         }
 
-        /** #1150 (Damir): the app ICON badge counts a pending incoming contact request as 1 for as long as it is pending
+        /** The app ICON badge counts a pending incoming contact request as 1 for as long as it is pending
          *  (until Accept / Decline) — the same rule as the Chats tab badge (home.html navUnreadTotal: + each pending card).
          *  The predicate mirrors HomePage.updateChat's routing to the requests feed: not approved, the last message is an
-         *  incoming requestAdd. Its own unread count is NOT added (a count left from before #1150 would double it). */
+         *  incoming requestAdd. Its own unread count is NOT added (an older stored count would double it). */
         public static bool isPendingIncomingRequest(bool approved, bool hasLastMessage, FriendMessageType lastType, bool lastLocalSender)
         {
             return !approved && hasLastMessage && lastType == FriendMessageType.requestAdd && !lastLocalSender;

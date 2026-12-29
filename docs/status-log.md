@@ -1139,3 +1139,8 @@ The mini app bridge listens to the main page only: one pure rule, asked by the A
   > - Smoke: 8723 (1 timing red) · CSH 1539 · app C# code lines 68,454 · switches 75.
   > - Merged: the art train with `fixb9` (54), `firstrow` (55). The new welcome and the format bar: no switch; I-WELCOME and I-FORMAT must pass before the launch (ruling 2754).
   > - Last (`docs/handoff-2026-12-…`): `28-revfix6` · `28-train11` · `23-toolsgate` (cards).
+- **2026-12-29 · Session Clean 8** (MC `clean8`; `work/clean8` on `work/train12` @ `d9fc1a71`; #3421–#3423, L484; the row `clean8` of the cleaning plan). Settings and Backup read cleaner for the backend engineer. WORDS: every comment of `SettingsPage.xaml.cs` says what, why and the one warning (`token-equal`: no code token changed). CODE: the work of 8 words of `SettingsPage.onNavigating` stands in named methods, the chain of 46 tests stays (`pins-clean1/dispatch-run.mjs --class SettingsPage`: 198,324 rows equal; pin `pins-clean8/a-chain`); `BackupPage.backupAccount()` answers one of three words in place of true / false and a static flag (`pins-clean8/backup-run.mjs`: 50 rows equal). `ixian:changepass:` and the delete paths: comments only.
+  - Baselines on the branch: `smoke test CLEAN — 8782 pass` (one full run, alone, on the last code) · CSH `pass=1575 fail=0` · app C# code lines 68,655 · switches 76.
+  - ⚠ C# UNCOMPILED: `SettingsPage.xaml.cs`, `BackupPage.xaml.cs`.
+  - Review: three rounds, MAJOR 3 → 1 → 0; two MINOR on comment words are recorded (`docs/review-brief-clean8.md` § 5).
+  - NEXT SESSION: by Mission Control. Owed: the compile, the walk `docs/walk-clean8.md` (3 cards, about 15 minutes), the two comment mends.

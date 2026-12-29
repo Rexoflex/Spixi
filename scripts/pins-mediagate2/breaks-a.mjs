@@ -257,7 +257,7 @@ const BREAKS = [
     /* prefix / noExit: the span from the body's `{` to the call does not exist without the call */
     red: { k6: ['call', 'callLine', 'onlyCaller', 'prefix', 'noExit'] } },
   { id: 'k6b', kind: 'pins', pins: K, file: SP, why: 'onLoad sends the word twice (a second caller)',
-    find: 'pushIgnoredRequests();               // the list of declined requests', replace: 'pushIgnoredRequests(); resendSettingsWord();               // the list of declined requests',
+    find: 'pushIgnoredRequests();   // the list of declined requests', replace: 'pushIgnoredRequests(); resendSettingsWord();   // the list of declined requests',
     red: { k6: ['onlyCaller'] } },
   { id: 'k6c', kind: 'pins', pins: K, file: SPW, why: 'an empty word is sent (the switch OFF would end the old path)',
     find: 'if (word.Length > 0) Utils.sendUiCommand(this, "setCaps", word);', replace: 'Utils.sendUiCommand(this, "setCaps", word);',

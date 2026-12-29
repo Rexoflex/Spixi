@@ -1460,3 +1460,10 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3372 | No page limit is raised: history comments leave `home.html`; two comment sentences of `clean1`. |
 | #3373 | One walk: 16 cards in five parts, about 95 minutes. |
 | #3374 | The review. |
+
+### Clean C# for the reviewer: Settings and Backup (`clean8`, 2026-12-29, #3421–#3423, L484, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3421 | Comments of `SettingsPage` say what, why and the one warning; the work of 8 words of its `onNavigating` in named methods (the chain stays); `backupAccount()` answers one of three words, no flag. |
+| #3422 | 🟡 `ixian:changepass:` and the branches with a `return` stay in the chain. The proofs: `dispatch-run --class SettingsPage`, `backup-run`, pin `pins-clean8/a-chain`. A refused backup has no walk step. |
+| #3423 | The review. |

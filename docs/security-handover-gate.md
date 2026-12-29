@@ -3280,3 +3280,12 @@ Surface counts: verbs **+0** (one name more in the table of the existing Develop
 | The stores that go with the account | `Chats/*.held` (`ag4`), `file_owners` (`revfix6`), the three sets behind `SPeerRows` (`clean1`) | **ours, safe:** each one is emptied by Delete account |
 
 Surface counts of the train itself: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**
+
+## Session clean8 (`clean8`, #3421–#3423) — Settings and Backup in a cleaner form; nothing new
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| `SettingsPage.onNavigating`: the work of 8 words in named methods (`openDevPage`, `landOnTabThenExit`, `openStorePage`, `openAboutLink`, `openDownload`, `showDownloadInChat`, `deleteDownload`, `switchPaymentAuth`) | none: the 46 tests, their order and the verb contract file are unchanged (`bridge-contract --check`: 200 verbs equal). The `File.Delete` of `deleteDownload` is the one of the branch of before, on the path that `TransferManager.resolveDownloadPath` gives for the name | **ours, safe:** `pins-clean1/dispatch-run.mjs --class SettingsPage`, pin `pins-clean8/a-chain` |
+| `SettingsPage.xaml.cs` and `SettingsPage.MediaWord.cs`: comments only; and four comments of `BackupPage.xaml.cs` | none: no code token changed (`quality/token-equal.mjs`). The line of `wipeEverything` that deletes the `Acc` root (`Directory.Delete`) lost its comment, nothing else | **ours, safe** |
+| `BackupPage.backupAccount`: the answer is one of three words (`BackupResult`), not `true` / `false` and a static flag | none: no key, no log line, no file operation and no text is new; each caller shows the alert of before for the word (`alertBackupNotMade`) | **ours, safe:** `pins-clean8/backup-run.mjs` (50 rows, before and now equal) |
+
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.

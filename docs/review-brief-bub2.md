@@ -65,3 +65,4 @@ now, as without one. A phone on its side (740 × 340): the photo is 297 × 223 (
 | 3 | the last fixes | 0 MAJOR, 2 MINOR, 3 NIT. The code stays as this reader read it. MINOR 1 (no button for a while after a chat is opened again) is recorded in § 2: the photo loads by a tap, nothing is lost. MINOR 2 and NIT 1 (walk cards 2 and 6), NIT 2 (§ 2), NIT 3 (two more breaks): mended |
 
 **CLEAN** at round 3: 0 MAJOR in rounds 2 and 3, each MINOR mended or recorded with its reason.
+After round 3 only tests and records changed: `b-album.mjs` (one case more for A9, and a broken page gives a red row, not a stop) and the planned rows of `breaks.mjs`: 56 of 56 breaks are red for their reason.

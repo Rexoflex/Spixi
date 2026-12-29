@@ -2,7 +2,7 @@
 
 ## 0 · State
 - `work/bub2` on `work/train12` @ `d9fc1a71` (#3141–#3144, L462, packet P174). Not merged, not walked.
-- Numbers: `smoke test CLEAN — @SMOKE@ pass` (one full run, alone, on the last code) · CSH `pass=1583 fail=0` · app C# code lines 68,803 (+176) · switches 77 (`flagD2AlbumGeo`, new) · verbs 202 (+2: `savePhotos`, `sharePhotos`) · the `--check` gates, `cs-syntax-check`, bridge contract, isolation, size PASS, gate-diff MISSING 0 · deliberate breaks @BREAKS@, each red for its reason.
+- Numbers: `smoke test CLEAN — 8812 pass` (one full run, alone, on the last code) · CSH `pass=1583 fail=0` · app C# code lines 68,803 (+176) · switches 77 (`flagD2AlbumGeo`, new) · verbs 202 (+2: `savePhotos`, `sharePhotos`) · the `--check` gates, `cs-syntax-check`, bridge contract, isolation, size PASS, gate-diff MISSING 0 · deliberate breaks 56/56, each red for its reason.
 - ⚠ C# UNCOMPILED by the app's project (13 files, all under `Spixi/`):
   - `Meta/SPhotoGroups.cs`, `Network/StreamProcessor.cs`
   - `Pages/Chat/SingleChatPage.xaml.cs`, `Pages/Chat/SingleChatPage.Photos.cs` (new), `Pages/Home/HomePage.xaml.cs`

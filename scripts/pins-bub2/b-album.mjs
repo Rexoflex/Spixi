@@ -10,12 +10,14 @@ import { photoKit } from './kit.mjs';
 export default async function (h) {
   const { ok } = h, K = photoKit(h), J = JSON.stringify;
   const come = (s, id, i, o = {}) => s.push(...K.photo(id, { i, ...o }));
+  const ring = (s) => { const g = s.grid() || {}; return g.load + ' ' + g.text; };
   const order = (s) => [...s.d.querySelectorAll('.c-mgrid > .c-mgrid__cell')].map((c) => (c.matches('.c-mgrid__place') ? '_' : (/IMG_(\w+)\./.exec(c.querySelector('.c-mbubble').getAttribute('aria-label')) || [])[1])).join();
-  const geo = (s) => { const g = s.d.querySelector('.c-mgrid'); return g.getAttribute('style') + [...g.querySelectorAll('.c-mgrid__cell')].map((c) => c.dataset.row).join(''); };
-  const load = (s) => s.d.querySelector('.c-mgrid__load');
+  const none = (s) => s.d.createElement('i');   // a broken page gives a red row, not a stop
+  const geo = (s) => { const g = s.d.querySelector('.c-mgrid') || none(s); return g.getAttribute('style') + [...g.querySelectorAll('.c-mgrid__cell')].map((c) => c.dataset.row).join(''); };
+  const load = (s) => s.d.querySelector('.c-mgrid__load') || none(s);
   {
     const s = await K.open([K.text('t1', { text: 'hi' })]), got = {};
-    come(s, 'b02', 2); await s.wait(60); got.one = s.g() + ' ' + order(s); const size = geo(s), place = s.d.querySelector('.c-mgrid__place'); got.quiet = place.getAttribute('aria-hidden') + place.querySelectorAll('button').length + s.d.querySelectorAll('.c-mbubble__time').length;
+    come(s, 'b02', 2); await s.wait(60); got.one = s.g() + ' ' + order(s); const size = geo(s), place = s.d.querySelector('.c-mgrid__place') || none(s); got.quiet = String(place.getAttribute('aria-hidden')) + place.querySelectorAll('button').length + s.d.querySelectorAll('.c-mbubble__time').length;
     come(s, 'b00', 0); come(s, 'b03', 3); await s.wait(60); got.three = s.g() + ' ' + order(s); got.same = geo(s) === size; come(s, 'b01', 1); await s.wait(60); got.four = s.g() + ' ' + order(s); got.still = geo(s) === size;
     ok(J(got) === J({ one: '4,4,3,wait,1 photo · 2.3 MB _,_,b02,_', quiet: got.quiet.startsWith('true0') ? got.quiet : 'true0', three: '4,4,1,wait,3 photos · 6.9 MB b00,_,b02,b03', same: true, four: '4,4,0,wait,4 photos · 9.2 MB b00,b01,b02,b03', still: true }), 'bub2 (A1): the album has its size from the first photo on — ' + J(got));
     s.sent.length = 0; load(s).click(); if (load(s).matches('button')) load(s).click(); const g2 = {}; g2.asked = (await s.out(/acceptfile/i)).split(',').length; g2.run = s.g(); g2.role = [load(s).getAttribute('role'), load(s).getAttribute('aria-valuetext'), load(s).getAttribute('aria-label')].join();
@@ -68,11 +70,12 @@ export default async function (h) {
     ok(J(got) === J({ away: '4,4,0,wait,3 photos · 6.9 MB', asks: '3 4,4,0,run,0 of 4', alone: '3,3,0,wait,2 photos · 4.6 MB 1', opened: '4,4,0,wait,3 photos · 6.9 MB', rest: '4,4,0,wait,2 photos · 4.6 MB', second: '4,4,0,run,0 of 2' }), 'bub2 (A8): the photos that wait can be loaded beside one that does not come — ' + J(got));
   }
   {
-    const got = [], s = await K.open([]), step = async () => { await s.wait(60); got.push(s.grid().load + ' ' + s.grid().text); };
+    const got = [], s = await K.open([]), step = async () => { await s.wait(60); got.push(ring(s)); };
     come(s, 'b00', 0); s.push('updateFile', 'fb00', '20', 'False'); await step(); s.push('updateFile', 'fb00', '100', 'True'); await step();
     come(s, 'b01', 1); await step(); s.push('updateFile', 'fb01', '100', 'True'); come(s, 'b02', 2); come(s, 'b03', 3); await step(); for (const id of ['fb02', 'fb03']) { s.push('updateFile', id, '50', 'False'); s.push('updateFile', id, '100', 'True'); } await step(); s.W.close();
     const f = await K.open([]); come(f, 'b00', 0, { n: 2 }); come(f, 'b01', 1, { n: 2 }); await f.wait(60); load(f).focus(); load(f).click(); await f.wait(60); got.push((f.d.activeElement.getAttribute('aria-label') || '').includes('b00')); f.W.close();
-    const t = await K.open([]); come(t, 'b00', 0); await t.wait(60); load(t).click(); come(t, 'b01', 1); t.push('updateFile', 'fb01', '20', 'False'); await t.wait(60); got.push(t.grid().load + ' ' + t.grid().text); t.W.close();
-    ok(J(got) === J(['run 0 of 4', 'run 1 of 4', 'run 1 of 4', 'run 2 of 4', ' ', true, 'run 0 of 4']), 'bub2 (A9): photos that load by themselves: one ring from the first to the last — ' + J(got));
+    const r = await K.open([0, 1].map((i) => K.photo('b0' + i, { i, done: 1 }))); come(r, 'b02', 2); r.push('updateFile', 'fb02', '20', 'False'); await r.wait(60); got.push(ring(r)); r.W.close();
+    const t = await K.open([]); come(t, 'b00', 0); await t.wait(60); load(t).click(); come(t, 'b01', 1); t.push('updateFile', 'fb01', '20', 'False'); await t.wait(60); got.push(ring(t)); t.W.close();
+    ok(J(got) === J(['run 0 of 4', 'run 1 of 4', 'run 1 of 4', 'run 2 of 4', ' ', true, 'run 2 of 4', 'run 0 of 4']), 'bub2 (A9): photos that load by themselves: one ring from the first to the last — ' + J(got));
   }
 }

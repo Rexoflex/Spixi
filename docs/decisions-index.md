@@ -1460,3 +1460,10 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3372 | No page limit is raised: history comments leave `home.html`; two comment sentences of `clean1`. |
 | #3373 | One walk: 16 cards in five parts, about 95 minutes. |
 | #3374 | The review. |
+
+### Clean C# for the reviewer: comments of the small files (`clean6`, 2026-12-29, #3431–#3432, L485, no packet) — in force when Damir merges
+
+| Row | What it rules |
+|---|---|
+| #3431 | Comments only, 100 files of `Utils`, `Meta`, `Network`, `Data`, `MiniApps`, `VoIP`, `Interfaces`; the token proof; what is not done and why. |
+| #3432 | The review: three rounds, 2 → 1 → 0 MAJOR; 2 MINOR and 1 NIT recorded. |

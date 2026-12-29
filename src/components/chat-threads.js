@@ -14,8 +14,8 @@
  *   open(e)                  the title was tapped: the list, with the rows asked for anew; again = it closes
  *   firstPage(face)          what a thread with no message shows: the picture of the contact and one question
  * }
- * onSwitch() runs when another thread comes on the page, before its
- * messages; onNew() when the user asked for a new one. kindLabel(kind) = the page's word for a message without text.
+ * onSwitch() runs when another thread comes on the page, onNew() when the user asked for a new one.
+ * kindLabel(kind) = the page's word for a message without text.
  */
 import { shortContactName } from './agent-chat.js';
 import { icon } from './icons.js';
@@ -73,8 +73,11 @@ export function createChatThreads({ getStrings, send, panel, getName, getAddress
   /* only the main chat: what threads are for, in place of a list with one row */
   function why() {
     const strings = getStrings() || {};
-    return threadEl('div', 'c-titlepanel__why', threadEl('p', 'c-titlepanel__why-title', strings.threadsWhyTitle || 'Keep topics apart'),
+    const n = threadEl('div', 'c-titlepanel__why', threadEl('p', 'c-titlepanel__why-title', strings.threadsWhyTitle || 'Keep topics apart'),
       threadEl('p', 'c-titlepanel__why-text', strings.threadsWhyText || 'Give a trip, a project or an idea its own thread. Your main chat stays tidy.'));
+    n.id = 'threads-why';
+    list.closest('[role="dialog"]').setAttribute('aria-describedby', n.id);   // no row says it to a screen reader
+    return n;
   }
 
   return {

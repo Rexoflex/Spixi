@@ -1115,7 +1115,7 @@
   "threadMain": "メインチャット",
   "threadOther": "{name} からのスレッド",
   "threadsMore": "以前のスレッド",
-  "threadElsewhere": "あなたのメインチャットに追加しました。",
+  "threadElsewhere": "メインチャットに追加しました。",
   "threadsDeleted": "このチャットのすべてのスレッドも削除されます。",
   "photoNotSaved": "写真を保存できませんでした。",
   "countOf": "{i} / {n}",

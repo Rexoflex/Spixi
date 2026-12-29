@@ -48,7 +48,7 @@
   "addressOnly": "Contacto solo con dirección",
   "admin": "Administrador",
   "advanced": "Avanzado",
-  "agentAskBody": "Un chat de agente tiene su propio aspecto y puede tener hilos para temas distintos. Ves cuándo {name} está trabajando y puedes detenerlo. {name} no obtiene permisos adicionales.",
+  "agentAskBody": "Un chat de agente tiene su propio aspecto y puede tener hilos para temas distintos. Ves cuándo {name} está trabajando y puedes detener su trabajo. {name} no obtiene permisos adicionales.",
   "agentAskNo": "Dejar como chat normal",
   "agentAskTitle": "{name} dice que es un agente",
   "agentLabel": "Agente",

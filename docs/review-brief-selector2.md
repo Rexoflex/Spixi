@@ -30,3 +30,9 @@ What stays: the bridge words, "Older threads", `chatoverlay` (Back closes the li
 `scripts/pins-selector2/b-panel.mjs` (jsdom, built pages), `breaks.mjs`, `looks.mjs` (Chromium, by hand: sizes, contrast, place, motion, the base beside it).
 
 ## 4 · Rounds
+Round 1 (two readers): 2 MAJOR, 9 MINOR, 5 NIT, all mended.
+- MAJOR: after "delete history" on a thread the main chat showed the first page of the thread and no security notice: C# sends the empty log first and the name of the thread after it. The head of the log now belongs to the thread of its messages (`headThread`, `takeHead`): a switch with no messages after it draws the log anew after 500 ms. The same mend for a thread that is named after its messages.
+- MAJOR: a long list on the computer had the plain system scroll bar, white in dark. It has the bar of the app (`u-scroll`).
+- The move of the messages starts with the messages (`clearMessages`), so no other render takes it. The text of a room is cut after four lines, as before. Hover and pressed text at least 4.5 : 1. A row that comes again keeps the focus.
+- The list with 60 threads: the rows, their layout and the first frame of the move are three tasks, each as long as before the batch.
+- `looks.mjs` measures hover and pressed, larger text, and three films of each move; all green.

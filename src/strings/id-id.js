@@ -1044,7 +1044,7 @@ export const idid = {
   threads: "Utas",
   threadsDeleted: "Ini juga menghapus semua utas di obrolan ini.",
   threadsMore: "Utas lama",
-  threadsWhyText: "Beri perjalanan, proyek, atau ide utasnya sendiri. Obrolan utama Anda tetap rapi.",
+  threadsWhyText: "Buat utas tersendiri untuk perjalanan, proyek, atau ide. Obrolan utama Anda tetap rapi.",
   threadsWhyTitle: "Pisahkan topik",
   tierBasic: "Dasar",
   tierBasicDesc: "Utamakan kenyamanan. Kunci opsional, pratinjau aktif, laporan dibaca aktif.",

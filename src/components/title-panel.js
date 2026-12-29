@@ -42,22 +42,24 @@ export function titlePanelRow({ sign = '', name, line = '', time = '', count = 0
   if (sign) { const s = panelEl('span', 'c-titlepanel__sign', sign); s.setAttribute('aria-hidden', 'true'); row.append(s); }
   const main = panelEl('span', 'c-titlepanel__main', panelText('span', 'c-titlepanel__name', name));
   if (line) main.append(panelText('span', 'c-titlepanel__line', line));
-  const side = panelEl('span', 'c-titlepanel__side'), here = panelEl('span', 'c-titlepanel__here', icon('check', { size: 20 }));
+  const side = panelEl('span', 'c-titlepanel__side');
   if (time) side.append(panelEl('span', 'c-titlepanel__time', time));
   if (count || dot) { row.dataset.waits = ''; side.append(waitsSign(count, waits)); }
-  side.append(here);
   row.append(main, side);
   row.addEventListener('click', onPick);
   return row;
 }
 export function markTitlePanelRow(row, here) {
+  const tick = row.querySelector('.c-titlepanel__here');
   if (here) row.setAttribute('aria-current', 'true'); else row.removeAttribute('aria-current');
+  if (here && !tick) row.querySelector('.c-titlepanel__side').append(panelEl('span', 'c-titlepanel__here', icon('check', { size: 20 })));
+  if (!here && tick) tick.remove();
 }
 
 export function createTitlePanel({ getBar, getStrings, onChange }) {
   const root = document.documentElement;
   let keys = false;    // the last click in the panel or on the title was a key
-  let now = null;      // the open panel: { over, box, scroll, list, note, byKeys, onClosed, shown, height, timer }
+  let now = null;      // the open panel: { over, box, scroll, list, byKeys, onClosed, shown, placed, height, timer }
 
   const title = () => getBar().querySelector('.c-topbar__identity-wrap');
   const stops = () => [...now.box.querySelectorAll('button')];
@@ -70,23 +72,23 @@ export function createTitlePanel({ getBar, getStrings, onChange }) {
 
   function show() {
     clearTimeout(now.timer);
-    const { box, scroll, list, height } = now, here = list.querySelector('[aria-current]');
+    const { box, scroll, list, height } = now, here = list.querySelector('[aria-current]'), first = !now.shown;
+    /* what reads the layout comes before what changes it: one layout for the whole list */
     now.height = box.offsetHeight;
-    if (!now.shown) {
-      now.shown = true;
-      [...list.children].slice(0, PANEL_ROWS_IN).concat(box.querySelector('.c-titlepanel__foot') || []).forEach((n, i) => { n.dataset.in = ''; n.style.setProperty('--in', i); });
-      box.dataset.shown = '';
-      now.placed = false;
-    } else if (now.height > height && box.animate && !calm()) {
-      const cut = (px) => 'inset(-40px -40px ' + px + 'px -40px)';
-      box.animate([{ clipPath: cut(now.height - height) }, { clipPath: cut(-40) }], { duration: 200, easing: 'ease-out' });
-    }
     if (here && !now.placed) {
       const r = here.getBoundingClientRect(), s = scroll.getBoundingClientRect();
       if (r.bottom > s.bottom - 24) scroll.scrollTop += r.top - s.top - (s.height - r.height) / 2;
       now.placed = true;
     }
     more();
+    if (first) {
+      now.shown = true;
+      [...list.children].slice(0, PANEL_ROWS_IN).concat(box.querySelector('.c-titlepanel__foot') || []).forEach((n, i) => { n.dataset.in = ''; n.style.setProperty('--in', i); });
+      box.dataset.shown = '';
+    } else if (now.height > height && box.animate && !calm()) {
+      const cut = (px) => 'inset(-40px -40px ' + px + 'px -40px)';
+      box.animate([{ clipPath: cut(now.height - height) }, { clipPath: cut(-40) }], { duration: 200, easing: 'ease-out' });
+    }
     if (now.byKeys && document.activeElement === box && !list.querySelector('.c-titlepanel__wait')) focus(here || stops()[0] || box);
   }
 
@@ -111,7 +113,7 @@ export function createTitlePanel({ getBar, getStrings, onChange }) {
     close();
     const strings = getStrings() || {};
     const dim = panelEl('div', 'c-titlepanel__dim'), list = panelEl('div', 'c-titlepanel__list', panelEl('p', 'c-titlepanel__wait', strings.loading || 'Loading'));
-    const scroll = panelEl('div', 'c-titlepanel__scroll', ...(note ? [panelText('p', 'c-titlepanel__note', note)] : []), list);
+    const scroll = panelEl('div', 'c-titlepanel__scroll u-scroll', ...(note ? [panelText('p', 'c-titlepanel__note', note)] : []), list);
     const box = panelEl('div', 'c-titlepanel__box', scroll), over = panelEl('div', 'c-titlepanel', dim, box);
     box.setAttribute('role', 'dialog');
     box.setAttribute('aria-modal', 'true');
@@ -164,7 +166,8 @@ export function createTitlePanel({ getBar, getStrings, onChange }) {
     rowsCame(wait = 0) {
       if (!now) return;
       clearTimeout(now.timer);
-      if (wait) now.timer = setTimeout(show, wait); else show();
+      const mine = now;   // in a frame of its own, before it is painted: the rows and their layout are not one long task
+      now.timer = setTimeout(() => requestAnimationFrame(() => { if (now === mine) show(); }), wait);
     },
     foot(node) {
       if (!now) return;

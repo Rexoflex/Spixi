@@ -49,10 +49,10 @@ export default async function (h) {
     const title = d.querySelector('.c-topbar__identity-wrap');
     if (title) title.click();
     await sleep(60);
-    r.selectorOpen = !!d.querySelector('.c-titlepanel[data-open]');
+    r.selectorOpen = !!d.querySelector('.c-titlepanel');
     W.dispatchEvent(new W.Event('blur'));
-    await sleep(320);   // the close detaches after its slide (≤ 260 ms)
-    r.selectorAfter = !!d.querySelector('.c-titlepanel[data-open]');
+    await sleep(420);   // the list leaves the page 320 ms after the close
+    r.selectorAfter = !!d.querySelector('.c-titlepanel');
     r.noErr = noErr(errs);
     return r;
   };

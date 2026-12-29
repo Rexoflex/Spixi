@@ -1124,7 +1124,7 @@
   "agentAskBody": "Ein Agenten-Chat hat ein eigenes Aussehen und kann für jedes Anliegen ein eigenes Thema haben. Du siehst, wann {name} arbeitet, und kannst das stoppen. {name} bekommt keine zusätzlichen Berechtigungen.",
   "agentShow": "Als Agenten-Chat anzeigen",
   "agentAskNo": "Als normalen Chat behalten",
-  "agentNow": "Agenten-Chat ist an.",
+  "agentNow": "Der Agenten-Chat ist an.",
   "agentNowLink": "In der Chat-Info ändern",
   "agentSwitchHelp": "Gibt diesem Chat ein eigenes Aussehen, zeigt, wann der Agent arbeitet, und lässt dich ihn stoppen.",
   "agentLabel": "Agent",

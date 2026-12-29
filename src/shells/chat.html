@@ -889,8 +889,13 @@
     getStrings: () => window.SL, send: (verb) => bridge.send(verb), kindLabel: replyKindLabel, panel: titlePanel,
     getName: identityTitle, getAddress: () => identity.address, onNew: () => focusNewThread(),
     onTitle: () => renderTopbar(),
-    onSwitch() { exitChatSelect(); closeMediaSheetIfOpen(); if (composerEl && getComposerContext(composerEl)) cancelComposerContext(composerEl, { refocus: false }); newStream(); },
+    onSwitch() { exitChatSelect(); closeMediaSheetIfOpen(); if (composerEl && getComposerContext(composerEl)) cancelComposerContext(composerEl, { refocus: false }); newStream(); headTimer = setTimeout(() => { takeHead(); if (firstRenderDone && noticeKind() !== noticeShown) renderLog(); }, HEAD_WAIT_MS); },
   });
+  /* The thread that the log on the page belongs to. C# names a thread and then sends its messages: until they come (clearMessages) the log is
+     the one of before. When none come, the log was there first (a deleted history, a notification during the first load). */
+  const HEAD_WAIT_MS = 500;
+  let headThread = 0, headTimer = 0;
+  function takeHead() { clearTimeout(headTimer); headThread = threads.shown; }
   const channels = createChatChannels({ getStrings: () => window.SL, send: (verb) => bridge.send(verb), panel: titlePanel, getNote: () => mode.description, onTitle: () => renderTopbar(), onSwitch: () => newStream() });
   function copyFailed() { showToast({ text: (window.SL || {}).copyMessageFailed || 'Couldn’t copy this message.', tone: 'error', host: overlayHost, strings: window.SL || {} }); }
   /* #343: ONE call lights up press feedback for every pressable surface in this
@@ -1153,8 +1158,6 @@
   }
   let callVisible = false;   // showCallButton reveals the topbar phone action (1:1, peer reachable)
 
-
-
   const topbarHost = document.getElementById('chat-topbar');
   /* ★ #1080 F17: the peer-typing state the TOPBAR reads — declared here, above the first synchronous
      renderTopbarNow(), because the log's typingActive is declared further down (a read of it from the
@@ -1232,7 +1235,7 @@
      * the bar and strand the user in selection mode with no way out. Detach it,
      * then put it back (listeners live on its own children, so they survive). */
     const keepSelectBar = topbarHost.querySelector('.c-chatselect-bar');
-    const titleHad = (threads.on || mode.isBot) && document.activeElement.matches('.c-topbar__identity-wrap');   // it is made anew below and keeps the focus
+    const had = document.activeElement, titleHad = had.matches('.c-topbar__identity-wrap') && (threads.on || mode.isBot || !!had.closest('.c-titlepanel-bar'));   // it is made anew below and keeps the focus
     topbarHost.textContent = '';
     if (keepSelectBar) topbarHost.append(keepSelectBar);
     const s = window.SL || {};
@@ -1355,9 +1358,8 @@
   topbarHost.after(warningBanner);
 
   /* another channel or thread comes on the page: its messages follow */
-  let streamComes = false;      // the next render shows the messages of another channel or thread: they come up into their place
+  let streamComes = false;      // the next render shows the messages of another channel or thread: they come up into their place (clearMessages)
   function newStream() {
-    streamComes = firstRenderDone;
     saidRegion._clear();
     // A3: a channel switch is a NEW message stream — C# pushes setSelectedChannel
     // and THEN loadMessages() (clearMessages → burst), on both the initial load and
@@ -5591,7 +5593,7 @@
   }
   /* what the start of the log says about the ROOM: 'public' (in the place of the secure notice) | 'blind' (under it) | '' (the secure
      notice alone, or older rows that wait above) | 'thread' (nothing: the secure notice stands in the main chat only) */
-  function noticeKind() { return showOlder ? '' : threads.shown ? 'thread' : publicRoom() ? 'public' : blindGroupNoticeOn() ? 'blind' : ''; }
+  function noticeKind() { return showOlder ? '' : headThread ? 'thread' : publicRoom() ? 'public' : blindGroupNoticeOn() ? 'blind' : ''; }
   let noticeShown = '';
   function createBlindGroupNotice() {
     const s = window.SL || {};
@@ -5793,7 +5795,6 @@
     if (riseAt) markRise();
     if (logSlide) markLogSlide();           // ★ S20 A (#1378): a composer slide in flight CONTINUES on the rebuilt rows
     firstRenderDone = true;                 // boot spinner is now gone
-    if (streamComes && !bursting) { streamComes = false; delete box.dataset.comes; void box.offsetWidth; box.dataset.comes = ''; }
     if (typeof updateMentionFab === 'function') updateMentionFab();  // refresh @ jump FAB (#8)
     // Multi-select: every row node above is BRAND NEW, so the selection (kept by
     // message id) has to be re-painted onto them. refresh() also prunes ids whose
@@ -5806,6 +5807,7 @@
     /* ★ photo1b PO-0 / HV-0 (dev builds): the split; `fade` is closed by the caller (closeSplit) — the pass stays LAST */
     if (devP1) renderSplit = { build: spT1 - spT0, swap: spT2 - spT1, fix: spT3 - spT2, fade: -1, fadeAt: performance.now(), photo: spPhoto, voice: spVoice };
     composerFadeNow();                      // ★ Session AE: every row node is new — the composer-band masks are re-derived NOW, after the swap (when this render runs inside renderLog's rAF a scheduled pass would leave the new rows unmasked for a frame; elsewhere it is simply the earliest correct moment)
+    if (streamComes && !bursting) { streamComes = false; delete box.dataset.comes; void box.offsetWidth; box.dataset.comes = ''; }   // after the pass above: it measures the rows in their place
   }
 
   /* ════ ★★ photo1b HV-1 (cap `olderInsert`, switch HistoryInsertOnly) — AN OLDER PAGE INSERTS ONLY ITS OWN ROWS ════
@@ -7042,7 +7044,9 @@
       // no Accept/Decline affordance. markRequestResolved still drops it on accept.
       if (composerLock !== 'incoming') removeRequestPane();
       order = [];
+      if (firstRenderDone && logChannel !== pageChannel()) streamComes = true;
       logChannel = pageChannel();
+      takeHead();
       hideTyping();
       typingRow = null;
       // clearMessages marks the START of a load burst (loadMessages, xaml:1110) —

@@ -39,7 +39,7 @@ export default async function (h) {
   { /* Q1 */
     const s = await boot({ state: '1' }), T = {}; await s.th('2', '3', 'T3', '2', '1'); T.shut = s.title().getAttribute('aria-expanded') === 'false';
     await s.open(LIST); const b = s.box1(); T.dialog = b.getAttribute('role') === 'dialog' && b.getAttribute('aria-modal') === 'true' && b.getAttribute('aria-label') === EN.threads;
-    T.says = s.title().getAttribute('aria-expanded') === 'true' && s.root.dataset.titlePanel === 'open'; T.told = s.over() === 'ixian:chatoverlay:1'; T.shown = b.dataset.shown === '';
+    T.says = s.title().getAttribute('aria-expanded') === 'true' && s.root.dataset.titlePanel === 'open'; T.told = s.over() === 'ixian:chatoverlay:1'; T.shown = b.dataset.shown === ''; T.moves = [...b.querySelectorAll('[data-in]')].map((n) => n.style.getPropertyValue('--in')).join() === '0,1,2,3';
     const n = s.sent.length; s.push('chatBack'); await s.wait(40); T.back = !s.box1() && !s.sent.slice(n).includes('ixian:back') && s.over() === 'ixian:chatoverlay:0'; T.shutAgain = s.title().getAttribute('aria-expanded') === 'false' && s.root.dataset.titlePanel === 'closing';
     await s.wait(400); T.gone = !s.q('.c-titlepanel') && s.root.dataset.titlePanel === undefined;
     await s.open(LIST); s.q('.c-titlepanel__dim').click(); T.dim = !s.box1(); await s.wait(400);
@@ -56,11 +56,11 @@ export default async function (h) {
   }
   { /* Q3 */
     const s = await boot({ pre(x) { x.push('setChatMode', '3', '0', '', 'False', EVIL); x.push('setSelectedChannel', '1', '', 'general'); } }), T = {}; await s.wait();
-    s.push('setChannelSelectorStatus', 'false'); await s.wait(); T.point = !!s.q('.c-topbar__name .c-titlepanel__point') && !s.q('.c-topbar__name .c-titlepanel__count');
+    s.push('setChannelSelectorStatus', 'false'); await s.wait(); T.point = !!s.q('.c-topbar__name .c-titlepanel__point') && s.q('.c-topbar__name .c-titlepanel__point').getAttribute('aria-label') === EN.unreadElsewhere && !s.q('.c-topbar__name .c-titlepanel__count');
     await s.open(null, 0); [['0', 'first', 'False'], ['1', 'general', 'False'], ['2', EVIL, 'True'], ['1', 'general', 'False']].forEach(([n, name, u]) => s.push('addChannelToSelector', n, name, '', u)); await s.wait(90);
     const r = s.rows(), part = (n, c) => { const x = n.querySelector('.c-titlepanel__' + c); return x ? x.textContent : null; };
-    T.names = r.map((n) => part(n, 'name')).join('|') === ['first', 'general', EVIL].join('|') && r.every((n) => part(n, 'sign') === '#'); T.waits = r.map((n) => n.dataset.waits !== undefined && !!n.querySelector('.c-titlepanel__point[aria-label]')).join() === 'false,false,true';
-    T.here = r.map((n) => n.getAttribute('aria-current')).join() === ',true,'; T.focus = s.d.activeElement === r[1]; T.note = s.q('.c-titlepanel__note').textContent === EVIL && !s.box1().querySelector('img, b') && !s.W.__evil; T.noNew = !s.fresh();
+    T.names = r.map((n) => part(n, 'name')).join('|') === ['first', 'general', EVIL].join('|') && r.every((n) => part(n, 'sign') === '#'); T.waits = r.map((n) => n.dataset.waits !== undefined && !!n.querySelector('.c-titlepanel__point[aria-label="' + EN.unreadElsewhere + '"]')).join() === 'false,false,true';
+    T.here = r.map((n) => n.getAttribute('aria-current')).join() === ',true,'; T.focus = s.d.activeElement === r[1]; T.note = s.q('.c-titlepanel__note').textContent === EVIL && s.q('.c-titlepanel__note').nextElementSibling.contains(r[0]) && !s.box1().querySelector('img, b') && !s.W.__evil; T.noNew = !s.fresh(); s.push('addChannelToSelector', '1', 'general', '', 'False'); await s.wait(90); T.keeps = s.d.activeElement === s.rows()[1] && s.rows().length === 3;
     const n = s.sent.length; await s.click(r[2], 1); T.picks = s.sent.slice(n).filter((c) => /hannel/.test(c)).join() === 'ixian:selectChannel:2' && !s.box1() && s.q('.c-topbar__name').textContent === '# ' + EVIL;
     s.push('setSelectedChannel', '2', '', 'two'); await s.wait(); T.named = s.q('.c-topbar__name').textContent === '# two';
     row('Q3', 'the channels of a bot room are the same list', { ...T, noErr: s.errs.length === 0 }); s.close();
@@ -84,19 +84,21 @@ export default async function (h) {
     await s.th('2', '3', 'T3', '0', '1'); await s.load(text('b1', 'one')); T.thread = !card() && !page();
     await s.th('2', '9', '', '0', '1'); await s.load(); T.first = !card() && !!page() && page().querySelector('p').textContent === EN.threadFirst && page().querySelector('.c-avatar').dataset.size === '80' && !!page().querySelector('.c-agent-mark');
     s.push('addMe', 'b2', 'addrMe', 'Me', '', 'hello', String(NOW), 'True', 'True', 'True', 'False', 'False', '', '', '', '', ''); await s.wait(300); T.goes = !page() && !card() && !!s.q('[data-msgid="b2"]');
-    await s.th('2', '0', '', '0', '0'); await s.load(text('b3', 'three')); T.back = card() && s.q('#messages > .c-sysnotice').outerHTML === was; await s.load(); T.empty = card() && !page(); s.close();
+    await s.th('2', '0', '', '0', '0'); await s.load(text('b3', 'three')); T.back = card() && s.q('#messages > .c-sysnotice').outerHTML === was; await s.load(); T.empty = card() && !page();
+    await s.th('2', '3', 'T3', '0', '1'); await s.load(text('b4', 'four')); await s.load(); s.push('setThreads', '2', '0', '', '0', '0'); await s.wait(700); T.cleared = card() && !page();   // a deleted history: the empty log comes first, then the name
+    await s.load(text('b5', 'five')); s.push('setThreads', '2', '3', 'T3', '0', '1'); await s.wait(700); T.late = !card() && !page(); s.close();
     const p = await boot(); T.person = !!p.q('#messages > .c-sysnotice'); p.push('setChatMode', '2', '0', '', 'False', '', '', 'True'); await p.wait(300); T.blind = p.d.querySelectorAll('#messages > .c-sysnotice').length === 2 && p.q('#messages > .c-sysnotice').dataset.followed === '' && p.d.querySelectorAll('[data-blind-notice]').length === 1; p.close();
     row('Q6', 'the security notice stands in the main chat only', { ...T, noErr: s.errs.length === 0 });
   }
   { /* Q7 */
     const s = await boot({ state: '1' }), T = {}, why = () => s.q('.c-titlepanel__why'); await s.th('2', '0', '', '0', '0'); await s.open([R(0, { name: '' })], 0);
-    T.why = !!why() && why().textContent === EN.threadsWhyTitle + EN.threadsWhyText && s.rows().length === 0 && !!s.fresh(); T.focus = s.at() === 'new'; s.push('addThreads', J(LIST), '0', '0'); T.list = !why() && s.rows().length === 3; s.key('Escape'); await s.wait(400);
+    T.why = !!why() && why().textContent === EN.threadsWhyTitle + EN.threadsWhyText && s.rows().length === 0 && !!s.fresh(); T.focus = s.at() === 'new'; T.said = s.box1().getAttribute('aria-describedby') === why().id && !!why().id; s.push('addThreads', J(LIST), '0', '0'); T.list = !why() && s.rows().length === 3; s.key('Escape'); await s.wait(400);
     await s.th('2', '9', '', '0', '1'); await s.open([R(0, { name: '' })]); T.wayBack = !why() && s.rows().length === 1 && s.rows()[0].dataset.n === '0'; s.key('Escape'); await s.wait(400);
     await s.th('1', '0', '', '0', '0'); await s.open([R(0, { name: '' })]); T.noNew = !why() && !s.fresh(); await s.th('2', '0', '', '0', '0'); T.newComes = !!s.fresh(); await s.th('1', '0', '', '0', '0'); T.newGoes = !s.fresh();
     row('Q7', 'a chat with only the main chat says what threads are for', { ...T, noErr: s.errs.length === 0 }); s.close();
   }
   { /* Q8 */
-    const s = await boot({ state: '1' }), T = {}, comes = () => s.box.dataset.comes !== undefined; T.first = !comes(); await s.th('2', '3', 'T3', '0', '1'); T.waits = !comes(); await s.load(text('c1', 'one')); T.comes = comes();
+    const s = await boot({ state: '1' }), T = {}, comes = () => s.box.dataset.comes !== undefined; T.first = !comes(); await s.th('2', '3', 'T3', '0', '1'); s.push(...text('c0', 'late')); await s.wait(200); T.waits = !comes() && !!s.q('#messages > .c-sysnotice'); await s.load(text('c1', 'one')); T.comes = comes();
     s.box.dispatchEvent(new s.W.Event('animationend')); T.ends = !comes(); s.push(...text('c2', 'two')); await s.wait(300); T.once = !comes(); row('Q8', 'the messages of another thread come up into their place', { ...T, noErr: s.errs.length === 0 }); s.close();
     const r = await boot({ pre(x) { x.push('setChatMode', '3', '0', '', 'False', ''); x.push('setSelectedChannel', '1', '', 'general'); } }), o = r.box.dataset.comes === undefined; r.push('setSelectedChannel', '2', '', 'two'); await r.load(text('c3', 'x'));
     row('Q8b', 'the messages of another channel too', { first: o, comes: r.box.dataset.comes !== undefined }); r.close();
@@ -128,9 +130,9 @@ export default async function (h) {
     row('Q13', 'the torch button shows a torch, and light only while it is on', { sign: same && t.querySelector('svg').innerHTML !== icons('eye').innerHTML, off: off === 'true,false', on: light() === 'true,true' && t.getAttribute('aria-pressed') === 'true' && asked.join() === 'true', name: name0 === EN.torch && t.getAttribute('aria-label') === EN.torch }); s.close();
   }
   { /* Q14 */
-    const KEYS = ['agentAskBody', 'agentNow', 'agentNowLink', 'agentSwitchHelp', 'agentStopSilent', 'threadElsewhere', 'threadsDeleted', 'threadOther', 'threadFirst', 'threadsWhyTitle', 'threadsWhyText', 'chatsEmptyAgents'], bad = [], gaps = [];
+    const KEYS = ['agentAskBody', 'agentNow', 'agentNowLink', 'agentSwitchHelp', 'agentStopSilent', 'threadElsewhere', 'threadsDeleted', 'threadOther', 'threadFirst', 'threadsWhyTitle', 'threadsWhyText', 'chatsEmptyAgents'], OLD = JSON.parse(readFileSync(join(root, 'scripts/pins-selector2/old-texts.json'), 'utf8')), bad = [], gaps = [];
     const count = (t) => (t.match(/\{[a-z]+\}/g) || []).sort().join();
-    for (const l of ['cn-cn', 'de-de', 'es-co', 'fr-fr', 'id-id', 'it-it', 'ja-jp', 'lt-lt', 'pt-br', 'ru-ru', 'sl-si', 'sq-al', 'sr-sp']) { const D = JSON.parse(readFileSync(join(root, 'src/strings/' + l + '.json'), 'utf8')); for (const k of KEYS) if (!D[k] || D[k] === EN[k] || count(D[k]) !== count(EN[k])) bad.push(l + ':' + k); if (!/[.。]$/.test(D.agentNow) || /[.。]$/.test(D.agentNowLink)) gaps.push(l); }
+    for (const l of ['cn-cn', 'de-de', 'es-co', 'fr-fr', 'id-id', 'it-it', 'ja-jp', 'lt-lt', 'pt-br', 'ru-ru', 'sl-si', 'sq-al', 'sr-sp']) { const D = JSON.parse(readFileSync(join(root, 'src/strings/' + l + '.json'), 'utf8')); for (const k of KEYS) if (!D[k] || D[k] === EN[k] || count(D[k]) !== count(EN[k])) bad.push(l + ':' + k); for (const [k, w] of Object.entries(OLD[l])) if (D[k] === w) bad.push(l + ':' + k + ' is the text of before'); if (!/[.。]$/.test(D.agentNow) || /[.。]$/.test(D.agentNowLink)) gaps.push(l); }
     const line = async (SL) => { const s = await boot({ state: 'ask' }); Object.assign(s.W.SL, SL); s.btn('tonal').click(); s.push('setAgentChat', '1'); await s.wait(); const t = s.line()[0].textContent; s.close(); return t; };
     row('Q14', 'the texts in each language: ' + J([bad, gaps]), { all: bad.length === 0, stops: gaps.length === 0, space: await line({}) === EN.agentNow + ' ' + EN.agentNowLink, noSpace: await line({ agentNow: '开启。', agentNowLink: '更改' }) === '开启。更改' });
   }

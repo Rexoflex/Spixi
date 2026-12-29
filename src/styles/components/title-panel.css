@@ -33,9 +33,10 @@ html[data-title-panel] .c-composer { z-index: var(--z-10); }
 /* the open bar has the ground of the list, and no line between them */
 html[data-title-panel="open"]:not([data-desktop]) .c-topbar.c-titlepanel-bar { background: var(--surface-sheet); border-bottom-color: var(--surface-sheet); }
 
-.c-titlepanel__scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--spacing-8); }
+.c-titlepanel__scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--spacing-8); scrollbar-gutter: auto; }   /* the bar of the app; the same edge on both sides while there is none */
+@media (hover: hover) and (pointer: fine) { .c-titlepanel__scroll:hover, .c-titlepanel__scroll:focus-within { scrollbar-color: var(--outline-neutral-04) transparent; } }   /* the usual tone is the ground of this card in dark */
 .c-titlepanel__list { display: flex; flex-direction: column; gap: var(--spacing-2); }
-.c-titlepanel__note { margin: 0; padding: var(--spacing-8) var(--spacing-12) var(--spacing-12); color: var(--text-neutral-02); font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); overflow-wrap: anywhere; }
+.c-titlepanel__note { margin: var(--spacing-8) var(--spacing-12) var(--spacing-12); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; color: var(--text-neutral-02); font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); overflow-wrap: anywhere; }
 .c-titlepanel__wait { margin: 0; padding: var(--spacing-16); text-align: center; color: var(--text-neutral-02); font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); }
 
 .c-titlepanel__row { flex: none; display: flex; align-items: center; gap: var(--spacing-12); box-sizing: border-box; width: 100%; min-height: var(--row-h-stacked); padding: var(--spacing-8) var(--spacing-12); border: 0; border-radius: var(--radius-16); background: transparent; color: var(--text-neutral-01); font-family: var(--font-secondary); text-align: start; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -46,7 +47,7 @@ html[data-title-panel="open"]:not([data-desktop]) .c-topbar.c-titlepanel-bar { b
 .c-titlepanel__line { font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); color: var(--text-neutral-02); }
 .c-titlepanel__side { flex: none; align-self: stretch; display: flex; flex-direction: column; align-items: flex-end; gap: var(--spacing-4); padding-top: var(--spacing-4); }
 .c-titlepanel__time { font-size: var(--font-size-body-xs); line-height: var(--line-height-body-xs); color: var(--text-neutral-02); }
-.c-titlepanel__here { display: none; color: var(--icon-action-default); }
+.c-titlepanel__here { display: inline-flex; color: var(--icon-action-default); }
 .c-titlepanel__count { direction: ltr; box-sizing: border-box; flex: none; min-width: var(--spacing-20); height: var(--spacing-20); padding-inline: var(--spacing-4); display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-full); background: var(--surface-accent); color: var(--text-neutral-inverse-01); font-family: var(--font-secondary); font-size: var(--font-size-label-xs); line-height: 1; font-weight: var(--font-weight-semibold); }
 .c-titlepanel__point { flex: none; width: 8px; height: 8px; margin-inline: var(--spacing-4); border-radius: var(--radius-full); background: var(--icon-accent); }
 /* a channel has one line: its sign and its mark stand on the middle of it */
@@ -54,12 +55,16 @@ html[data-title-panel="open"]:not([data-desktop]) .c-topbar.c-titlepanel-bar { b
 .c-titlepanel__row--one { min-height: var(--row-h-nav); }
 .c-titlepanel__row[data-waits]:not([aria-current]) .c-titlepanel__name { font-weight: var(--row-name-weight-unread); }
 .c-titlepanel__row[aria-current] { background-color: var(--surface-press-row); }
-.c-titlepanel__row[aria-current] .c-titlepanel__here { display: inline-flex; }
 .c-titlepanel__row[aria-current] .c-titlepanel__count, .c-titlepanel__row[aria-current] .c-titlepanel__point { display: none; }
 @media (hover: hover) and (pointer: fine) { .c-titlepanel__row:hover { background-image: linear-gradient(var(--surface-press-row), var(--surface-press-row)); } }
 .c-titlepanel__row:active { background-image: linear-gradient(var(--surface-press-row-hover), var(--surface-press-row-hover)); }
+/* a pressed row is a lighter (or darker) ground: its quiet inks step up with it */
+.c-titlepanel__row:active .c-titlepanel__line, .c-titlepanel__row:active .c-titlepanel__time, .c-titlepanel__row:active .c-titlepanel__sign { color: var(--text-neutral-01); }
 .c-titlepanel__row:focus-visible { outline: var(--outline-width-2) solid var(--outline-focus); outline-offset: calc(-1 * var(--outline-width-2)); }
 .c-titlepanel__row--more { justify-content: center; min-height: var(--size-target-min); color: var(--text-action-default); font-size: var(--font-size-body-md); line-height: var(--line-height-body-md); font-weight: var(--font-weight-medium); }
+
+@media (hover: hover) and (pointer: fine) { .c-titlepanel__row--more:hover { color: var(--text-action-hover); } }
+.c-titlepanel__row--more:active { color: var(--text-action-pressed); }
 
 .c-titlepanel__why { padding: var(--spacing-12) var(--spacing-12) var(--spacing-8); overflow-wrap: anywhere; }
 .c-titlepanel__why > p { margin: 0; }
@@ -68,8 +73,8 @@ html[data-title-panel="open"]:not([data-desktop]) .c-topbar.c-titlepanel-bar { b
 
 .c-titlepanel__foot { flex: none; position: relative; padding: var(--spacing-8) var(--spacing-16) var(--spacing-16); }
 .c-titlepanel__foot > .c-button { background: var(--surface-press-row); color: var(--text-action-default); font-weight: var(--font-weight-medium); }
-@media (hover: hover) and (pointer: fine) { .c-titlepanel__foot > .c-button:hover { background: var(--surface-press-row-hover); } }
-.c-titlepanel__foot > .c-button:active { background: var(--surface-press-row-hover); }
+@media (hover: hover) and (pointer: fine) { .c-titlepanel__foot > .c-button:hover { background: var(--surface-press-row-hover); color: var(--text-action-hover); } }
+.c-titlepanel__foot > .c-button:active { background: var(--surface-press-row-hover); color: var(--text-action-pressed); }
 /* there is more under the edge */
 .c-titlepanel__scroll::after { content: ""; position: absolute; inset-inline: 0; bottom: 0; height: var(--spacing-40); background: linear-gradient(transparent, var(--titlepanel-ground)); opacity: 0; pointer-events: none; transition: opacity var(--duration-100) var(--easing-standard); }
 .c-titlepanel__foot::before { content: ""; position: absolute; inset-inline: 0; bottom: 100%; height: var(--spacing-24); background: linear-gradient(transparent, var(--titlepanel-ground)); opacity: 0; pointer-events: none; transition: opacity var(--duration-100) var(--easing-standard); }

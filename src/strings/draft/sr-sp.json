@@ -1126,7 +1126,7 @@
   "agentAskNo": "Ostavi kao običan razgovor",
   "agentNow": "Razgovor sa agentom je uključen.",
   "agentNowLink": "Promenite u informacijama o razgovoru",
-  "agentSwitchHelp": "Daje ovom razgovoru svoj izgled, prikazuje kada agent radi i omogućava vam da ga zaustavite.",
+  "agentSwitchHelp": "Daje ovom razgovoru poseban izgled, prikazuje kada agent radi i omogućava vam da ga zaustavite.",
   "agentLabel": "Agent",
   "agentOnline": "Na mreži",
   "agentOffline": "Van mreže",
@@ -1161,7 +1161,7 @@
   "photosShareAll": "Podeli sve fotografije ({n})",
   "share": "Podeli",
   "threadFirst": "Šta je sledeće?",
-  "threadsWhyTitle": "Razdvojite teme",
+  "threadsWhyTitle": "Držite teme odvojeno",
   "threadsWhyText": "Dajte putovanju, projektu ili ideji sopstvenu temu. Vaš glavni razgovor ostaje uredan.",
   "chatsEmptyAgents": "Još nema razgovora sa agentima"
 }

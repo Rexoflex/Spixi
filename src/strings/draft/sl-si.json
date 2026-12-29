@@ -1127,7 +1127,7 @@
   "agentAskNo": "Pusti kot običajen klepet",
   "agentNow": "Klepet z agentom je vklopljen.",
   "agentNowLink": "Spremenite v podatkih o klepetu",
-  "agentSwitchHelp": "Temu klepetu da svoj videz, pokaže, kdaj agent dela, in vam omogoča, da ga ustavite.",
+  "agentSwitchHelp": "Temu klepetu da lasten videz, pokaže, kdaj agent dela, in vam omogoča, da ga ustavite.",
   "agentLabel": "Agent",
   "agentOnline": "Na voljo",
   "agentOffline": "Nedosegljiv",
@@ -1163,6 +1163,6 @@
   "share": "Deli",
   "threadFirst": "Kaj sledi?",
   "threadsWhyTitle": "Ločite teme",
-  "threadsWhyText": "Potovanju, projektu ali ideji dajte svojo temo. Vaš glavni klepet ostane pregleden.",
+  "threadsWhyText": "Potovanju, projektu ali ideji namenite lastno temo. Vaš glavni klepet ostane pregleden.",
   "chatsEmptyAgents": "Ni še klepetov z agenti"
 }

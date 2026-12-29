@@ -6236,9 +6236,10 @@ html[data-title-panel] .c-composer { z-index: var(--z-10); }
 /* the open bar has the ground of the list, and no line between them */
 html[data-title-panel="open"]:not([data-desktop]) .c-topbar.c-titlepanel-bar { background: var(--surface-sheet); border-bottom-color: var(--surface-sheet); }
 
-.c-titlepanel__scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--spacing-8); }
+.c-titlepanel__scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--spacing-8); scrollbar-gutter: auto; }   /* the bar of the app; the same edge on both sides while there is none */
+@media (hover: hover) and (pointer: fine) { .c-titlepanel__scroll:hover, .c-titlepanel__scroll:focus-within { scrollbar-color: var(--outline-neutral-04) transparent; } }   /* the usual tone is the ground of this card in dark */
 .c-titlepanel__list { display: flex; flex-direction: column; gap: var(--spacing-2); }
-.c-titlepanel__note { margin: 0; padding: var(--spacing-8) var(--spacing-12) var(--spacing-12); color: var(--text-neutral-02); font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); overflow-wrap: anywhere; }
+.c-titlepanel__note { margin: var(--spacing-8) var(--spacing-12) var(--spacing-12); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; color: var(--text-neutral-02); font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); overflow-wrap: anywhere; }
 .c-titlepanel__wait { margin: 0; padding: var(--spacing-16); text-align: center; color: var(--text-neutral-02); font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); }
 
 .c-titlepanel__row { flex: none; display: flex; align-items: center; gap: var(--spacing-12); box-sizing: border-box; width: 100%; min-height: var(--row-h-stacked); padding: var(--spacing-8) var(--spacing-12); border: 0; border-radius: var(--radius-16); background: transparent; color: var(--text-neutral-01); font-family: var(--font-secondary); text-align: start; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -6249,7 +6250,7 @@ html[data-title-panel="open"]:not([data-desktop]) .c-topbar.c-titlepanel-bar { b
 .c-titlepanel__line { font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); color: var(--text-neutral-02); }
 .c-titlepanel__side { flex: none; align-self: stretch; display: flex; flex-direction: column; align-items: flex-end; gap: var(--spacing-4); padding-top: var(--spacing-4); }
 .c-titlepanel__time { font-size: var(--font-size-body-xs); line-height: var(--line-height-body-xs); color: var(--text-neutral-02); }
-.c-titlepanel__here { display: none; color: var(--icon-action-default); }
+.c-titlepanel__here { display: inline-flex; color: var(--icon-action-default); }
 .c-titlepanel__count { direction: ltr; box-sizing: border-box; flex: none; min-width: var(--spacing-20); height: var(--spacing-20); padding-inline: var(--spacing-4); display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-full); background: var(--surface-accent); color: var(--text-neutral-inverse-01); font-family: var(--font-secondary); font-size: var(--font-size-label-xs); line-height: 1; font-weight: var(--font-weight-semibold); }
 .c-titlepanel__point { flex: none; width: 8px; height: 8px; margin-inline: var(--spacing-4); border-radius: var(--radius-full); background: var(--icon-accent); }
 /* a channel has one line: its sign and its mark stand on the middle of it */
@@ -6257,12 +6258,16 @@ html[data-title-panel="open"]:not([data-desktop]) .c-topbar.c-titlepanel-bar { b
 .c-titlepanel__row--one { min-height: var(--row-h-nav); }
 .c-titlepanel__row[data-waits]:not([aria-current]) .c-titlepanel__name { font-weight: var(--row-name-weight-unread); }
 .c-titlepanel__row[aria-current] { background-color: var(--surface-press-row); }
-.c-titlepanel__row[aria-current] .c-titlepanel__here { display: inline-flex; }
 .c-titlepanel__row[aria-current] .c-titlepanel__count, .c-titlepanel__row[aria-current] .c-titlepanel__point { display: none; }
 @media (hover: hover) and (pointer: fine) { .c-titlepanel__row:hover { background-image: linear-gradient(var(--surface-press-row), var(--surface-press-row)); } }
 .c-titlepanel__row:active { background-image: linear-gradient(var(--surface-press-row-hover), var(--surface-press-row-hover)); }
+/* a pressed row is a lighter (or darker) ground: its quiet inks step up with it */
+.c-titlepanel__row:active .c-titlepanel__line, .c-titlepanel__row:active .c-titlepanel__time, .c-titlepanel__row:active .c-titlepanel__sign { color: var(--text-neutral-01); }
 .c-titlepanel__row:focus-visible { outline: var(--outline-width-2) solid var(--outline-focus); outline-offset: calc(-1 * var(--outline-width-2)); }
 .c-titlepanel__row--more { justify-content: center; min-height: var(--size-target-min); color: var(--text-action-default); font-size: var(--font-size-body-md); line-height: var(--line-height-body-md); font-weight: var(--font-weight-medium); }
+
+@media (hover: hover) and (pointer: fine) { .c-titlepanel__row--more:hover { color: var(--text-action-hover); } }
+.c-titlepanel__row--more:active { color: var(--text-action-pressed); }
 
 .c-titlepanel__why { padding: var(--spacing-12) var(--spacing-12) var(--spacing-8); overflow-wrap: anywhere; }
 .c-titlepanel__why > p { margin: 0; }
@@ -6271,8 +6276,8 @@ html[data-title-panel="open"]:not([data-desktop]) .c-topbar.c-titlepanel-bar { b
 
 .c-titlepanel__foot { flex: none; position: relative; padding: var(--spacing-8) var(--spacing-16) var(--spacing-16); }
 .c-titlepanel__foot > .c-button { background: var(--surface-press-row); color: var(--text-action-default); font-weight: var(--font-weight-medium); }
-@media (hover: hover) and (pointer: fine) { .c-titlepanel__foot > .c-button:hover { background: var(--surface-press-row-hover); } }
-.c-titlepanel__foot > .c-button:active { background: var(--surface-press-row-hover); }
+@media (hover: hover) and (pointer: fine) { .c-titlepanel__foot > .c-button:hover { background: var(--surface-press-row-hover); color: var(--text-action-hover); } }
+.c-titlepanel__foot > .c-button:active { background: var(--surface-press-row-hover); color: var(--text-action-pressed); }
 /* there is more under the edge */
 .c-titlepanel__scroll::after { content: ""; position: absolute; inset-inline: 0; bottom: 0; height: var(--spacing-40); background: linear-gradient(transparent, var(--titlepanel-ground)); opacity: 0; pointer-events: none; transition: opacity var(--duration-100) var(--easing-standard); }
 .c-titlepanel__foot::before { content: ""; position: absolute; inset-inline: 0; bottom: 100%; height: var(--spacing-24); background: linear-gradient(transparent, var(--titlepanel-ground)); opacity: 0; pointer-events: none; transition: opacity var(--duration-100) var(--easing-standard); }
@@ -7660,8 +7665,13 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     getStrings: () => window.SL, send: (verb) => bridge.send(verb), kindLabel: replyKindLabel, panel: titlePanel,
     getName: identityTitle, getAddress: () => identity.address, onNew: () => focusNewThread(),
     onTitle: () => renderTopbar(),
-    onSwitch() { exitChatSelect(); closeMediaSheetIfOpen(); if (composerEl && getComposerContext(composerEl)) cancelComposerContext(composerEl, { refocus: false }); newStream(); },
+    onSwitch() { exitChatSelect(); closeMediaSheetIfOpen(); if (composerEl && getComposerContext(composerEl)) cancelComposerContext(composerEl, { refocus: false }); newStream(); headTimer = setTimeout(() => { takeHead(); if (firstRenderDone && noticeKind() !== noticeShown) renderLog(); }, HEAD_WAIT_MS); },
   });
+  /* The thread that the log on the page belongs to. C# names a thread and then sends its messages: until they come (clearMessages) the log is
+     the one of before. When none come, the log was there first (a deleted history, a notification during the first load). */
+  const HEAD_WAIT_MS = 500;
+  let headThread = 0, headTimer = 0;
+  function takeHead() { clearTimeout(headTimer); headThread = threads.shown; }
   const channels = createChatChannels({ getStrings: () => window.SL, send: (verb) => bridge.send(verb), panel: titlePanel, getNote: () => mode.description, onTitle: () => renderTopbar(), onSwitch: () => newStream() });
   function copyFailed() { showToast({ text: (window.SL || {}).copyMessageFailed || 'Couldn’t copy this message.', tone: 'error', host: overlayHost, strings: window.SL || {} }); }
   /* #343: ONE call lights up press feedback for every pressable surface in this
@@ -7924,8 +7934,6 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   }
   let callVisible = false;   // showCallButton reveals the topbar phone action (1:1, peer reachable)
 
-
-
   const topbarHost = document.getElementById('chat-topbar');
   /* ★ #1080 F17: the peer-typing state the TOPBAR reads — declared here, above the first synchronous
      renderTopbarNow(), because the log's typingActive is declared further down (a read of it from the
@@ -8003,7 +8011,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
      * the bar and strand the user in selection mode with no way out. Detach it,
      * then put it back (listeners live on its own children, so they survive). */
     const keepSelectBar = topbarHost.querySelector('.c-chatselect-bar');
-    const titleHad = (threads.on || mode.isBot) && document.activeElement.matches('.c-topbar__identity-wrap');   // it is made anew below and keeps the focus
+    const had = document.activeElement, titleHad = had.matches('.c-topbar__identity-wrap') && (threads.on || mode.isBot || !!had.closest('.c-titlepanel-bar'));   // it is made anew below and keeps the focus
     topbarHost.textContent = '';
     if (keepSelectBar) topbarHost.append(keepSelectBar);
     const s = window.SL || {};
@@ -8126,9 +8134,8 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   topbarHost.after(warningBanner);
 
   /* another channel or thread comes on the page: its messages follow */
-  let streamComes = false;      // the next render shows the messages of another channel or thread: they come up into their place
+  let streamComes = false;      // the next render shows the messages of another channel or thread: they come up into their place (clearMessages)
   function newStream() {
-    streamComes = firstRenderDone;
     saidRegion._clear();
     // A3: a channel switch is a NEW message stream — C# pushes setSelectedChannel
     // and THEN loadMessages() (clearMessages → burst), on both the initial load and
@@ -12362,7 +12369,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   }
   /* what the start of the log says about the ROOM: 'public' (in the place of the secure notice) | 'blind' (under it) | '' (the secure
      notice alone, or older rows that wait above) | 'thread' (nothing: the secure notice stands in the main chat only) */
-  function noticeKind() { return showOlder ? '' : threads.shown ? 'thread' : publicRoom() ? 'public' : blindGroupNoticeOn() ? 'blind' : ''; }
+  function noticeKind() { return showOlder ? '' : headThread ? 'thread' : publicRoom() ? 'public' : blindGroupNoticeOn() ? 'blind' : ''; }
   let noticeShown = '';
   function createBlindGroupNotice() {
     const s = window.SL || {};
@@ -12564,7 +12571,6 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     if (riseAt) markRise();
     if (logSlide) markLogSlide();           // ★ S20 A (#1378): a composer slide in flight CONTINUES on the rebuilt rows
     firstRenderDone = true;                 // boot spinner is now gone
-    if (streamComes && !bursting) { streamComes = false; delete box.dataset.comes; void box.offsetWidth; box.dataset.comes = ''; }
     if (typeof updateMentionFab === 'function') updateMentionFab();  // refresh @ jump FAB (#8)
     // Multi-select: every row node above is BRAND NEW, so the selection (kept by
     // message id) has to be re-painted onto them. refresh() also prunes ids whose
@@ -12577,6 +12583,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     /* ★ photo1b PO-0 / HV-0 (dev builds): the split; `fade` is closed by the caller (closeSplit) — the pass stays LAST */
     if (devP1) renderSplit = { build: spT1 - spT0, swap: spT2 - spT1, fix: spT3 - spT2, fade: -1, fadeAt: performance.now(), photo: spPhoto, voice: spVoice };
     composerFadeNow();                      // ★ Session AE: every row node is new — the composer-band masks are re-derived NOW, after the swap (when this render runs inside renderLog's rAF a scheduled pass would leave the new rows unmasked for a frame; elsewhere it is simply the earliest correct moment)
+    if (streamComes && !bursting) { streamComes = false; delete box.dataset.comes; void box.offsetWidth; box.dataset.comes = ''; }   // after the pass above: it measures the rows in their place
   }
 
   /* ════ ★★ photo1b HV-1 (cap `olderInsert`, switch HistoryInsertOnly) — AN OLDER PAGE INSERTS ONLY ITS OWN ROWS ════
@@ -13813,7 +13820,9 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       // no Accept/Decline affordance. markRequestResolved still drops it on accept.
       if (composerLock !== 'incoming') removeRequestPane();
       order = [];
+      if (firstRenderDone && logChannel !== pageChannel()) streamComes = true;
       logChannel = pageChannel();
+      takeHead();
       hideTyping();
       typingRow = null;
       // clearMessages marks the START of a load burst (loadMessages, xaml:1110) —

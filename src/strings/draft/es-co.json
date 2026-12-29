@@ -1121,7 +1121,7 @@
   "slide2Copy3": "Cifrado poscuántico en tu dispositivo y enviado de par a par.",
   "patternDunes": "Dunas",
   "agentAskTitle": "{name} dice que es un agente",
-  "agentAskBody": "Un chat de agente tiene su propio aspecto y puede tener hilos para temas distintos. Ves cuándo {name} está trabajando y puedes detenerlo. {name} no obtiene permisos adicionales.",
+  "agentAskBody": "Un chat de agente tiene su propio aspecto y puede tener hilos para temas distintos. Ves cuándo {name} está trabajando y puedes detener su trabajo. {name} no obtiene permisos adicionales.",
   "agentShow": "Mostrar como chat de agente",
   "agentAskNo": "Dejar como chat normal",
   "agentNow": "El chat de agente está activado.",

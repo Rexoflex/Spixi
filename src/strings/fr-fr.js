@@ -1037,7 +1037,7 @@ export const frfr = {
   themeSystem: "Système",
   thisApp: "cette app",
   threadElsewhere: "Ajouté à votre conversation principale.",
-  threadFirst: "Et maintenant ?",
+  threadFirst: "Et ensuite ?",
   threadMain: "Conversation principale",
   threadNew: "Nouveau fil",
   threadOther: "Fil de {name}",

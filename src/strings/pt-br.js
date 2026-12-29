@@ -1044,7 +1044,7 @@ export const ptbr = {
   threads: "Tópicos",
   threadsDeleted: "Isso também apaga todos os tópicos desta conversa.",
   threadsMore: "Tópicos mais antigos",
-  threadsWhyText: "Dê a uma viagem, um projeto ou uma ideia seu próprio tópico. Sua conversa principal continua organizada.",
+  threadsWhyText: "Dê a uma viagem, a um projeto ou a uma ideia um tópico próprio. Sua conversa principal continua organizada.",
   threadsWhyTitle: "Separe os assuntos",
   tierBasic: "Básico",
   tierBasicDesc: "Comodidade em primeiro lugar. Bloqueio opcional, prévias ativadas, confirmações de leitura ativadas.",

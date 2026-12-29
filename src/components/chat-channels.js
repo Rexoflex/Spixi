@@ -58,7 +58,9 @@ export function createChatChannels({ getStrings, send, panel, getNote, onTitle, 
       row.dataset.n = n;
       if (empty) { list.replaceChildren(); empty = false; }
       const was = list.querySelector('[data-n="' + n + '"]');   // the answer to an open that was closed at once can still come
+      const had = was && was === document.activeElement;
       if (was) was.replaceWith(row); else list.append(row);
+      if (had) row.focus({ preventScroll: true });
       panel.rowsCame(CHANNEL_ROWS_MS);
     },
   };

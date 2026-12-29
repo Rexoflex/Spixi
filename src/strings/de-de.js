@@ -53,7 +53,7 @@ export const dede = {
   agentAskNo: "Als normalen Chat behalten",
   agentAskTitle: "{name} gibt an, ein Agent zu sein",
   agentLabel: "Agent",
-  agentNow: "Agenten-Chat ist an.",
+  agentNow: "Der Agenten-Chat ist an.",
   agentNowLink: "In der Chat-Info ändern",
   agentOffline: "Offline",
   agentOfflineSeen: "Offline, {seen}",

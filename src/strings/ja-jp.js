@@ -1036,7 +1036,7 @@ export const jajp = {
   themeLight: "ライト",
   themeSystem: "システム",
   thisApp: "このアプリ",
-  threadElsewhere: "あなたのメインチャットに追加しました。",
+  threadElsewhere: "メインチャットに追加しました。",
   threadFirst: "次は何をしますか？",
   threadMain: "メインチャット",
   threadNew: "新しいスレッド",

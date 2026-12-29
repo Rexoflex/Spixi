@@ -50,7 +50,7 @@ const BREAKS = [
   s('late-answer-judges-all', CHAT, 'const refused = sends.filter((s) => s.asked && !s.row && here(s));', 'const refused = sends.filter((s) => !s.row && here(s));', 'S4'),
   s('any-answer-counts', CHAT, 'token !== sendAskToken', 'token.length !== 16', 'S4'),
   s('ask-once', CHAT, '    armSendAsk(SEND_ASK_AGAIN_MS);\n', '', 'S4'),
-  s('row-alone-no-answer', CHAT, 's.asked && !s.row);', 's.asked);', 'S4'),
+  s('row-alone-no-answer', CHAT, 'const refused = sends.filter((s) => s.asked && !s.row && here(s));', 'const refused = sends.filter((s) => s.asked && here(s));', 'S4'),
   s('not-in-the-draft', CHAT, "const held = [...early, ...sends].map(heldMark).join('');", "const held = '';", 'S2', 'S4', 'S7', 'S8'),
   s('draft-kept-at-the-tap', CHAT, 'if (heldSaved) { saveDraft(\'\'); return; }', "saveDraft(''); return;", 'S2'),
   s('draft-not-cleaned', CHAT, '    if (heldSaved) saveDraft(fieldDraft());\n', '', 'S2', 'S4'),

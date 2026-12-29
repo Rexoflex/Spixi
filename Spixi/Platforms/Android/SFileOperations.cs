@@ -330,10 +330,11 @@ namespace Spixi
 
         /** The share window of the system for one photo or more, each as a copy in share/ (stageForShare). What the other app does with them is
          *  not reported: opened = done. */
-        public static async Task<(int done, int failed)> sharePhotos(List<(string path, string name)> files)
+        public static Task<(int done, int failed)> sharePhotos(List<(string path, string name)> files)
         {
             var context = MainActivity.Instance;
-            List<string> staged = await Task.Run(() => files.ConvertAll(f => stageForShare(context, f.path)));
+            /* the copies, the stamp and the start are one turn of the UI thread, as in shareFile: a stamp that came after the user left the app would open the lock at the return */
+            List<string> staged = files.ConvertAll(f => stageForShare(context, f.path));
             App.noteOwnIntentRoundTrip();   // no lock on the way back
             try
             {
@@ -343,7 +344,7 @@ namespace Spixi
                 if (uris.Count == 1) send.PutExtra(Intent.ExtraStream, uris[0]); else send.PutParcelableArrayListExtra(Intent.ExtraStream, uris);
                 send.AddFlags(ActivityFlags.GrantReadUriPermission);
                 context.StartActivity(Intent.CreateChooser(send, ""));
-                return (files.Count, 0);
+                return Task.FromResult((files.Count, 0));
             }
             catch (Exception)
             {

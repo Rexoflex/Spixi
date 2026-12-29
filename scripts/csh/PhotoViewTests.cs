@@ -74,7 +74,7 @@ public class PhotoViewTests
         foreach (string? bad in new[] { null, "", ",", "01,", ",01", "01,,02", "01,01", "0a,0A", "01;02", "01, 02", "../x", "C:\\x", "/own/a.jpg", "0", "zz", "01:02", ten + ",ff" })
         {
             Assert.IsFalse(S11MediaRules.parsePhotoIds(bad, out string[] none) || none.Length > 0, "refused: " + bad);
-            Assert.AreEqual(" > ", run(p, "ixian:savePhotos:" + bad) , "nothing happens: " + bad);
+            Assert.AreEqual(" > photosDone(save|0|1)", run(p, "ixian:savePhotos:" + bad), "nothing is taken, and the page hears it: " + bad);
         }
         foreach (string other in new[] { "ixian:savePhoto:01", "ixian:savePhotos", "ixian:sharePhoto:01", "ixian:share", "x" }) Assert.IsFalse(p.photos(other), "not its verb: " + other);
     }
@@ -106,6 +106,12 @@ public class PhotoViewTests
             bool threw = false;
             try { S11MediaRules.copyInto(to, Path.Combine(root, "none"), "z.jpg"); } catch (IOException) { threw = true; }
             Assert.IsTrue(threw && !File.Exists(Path.Combine(to, "z.jpg")), "no source: an error, and no empty file");
+            if (OperatingSystem.IsLinux())   // a file that opens and cannot be read: a full disk or a stick that was pulled ends in the same place
+            {
+                threw = false;
+                try { S11MediaRules.copyInto(to, "/proc/self/mem", "half.jpg"); } catch (IOException) { threw = true; }
+                Assert.IsTrue(threw && !File.Exists(Path.Combine(to, "half.jpg")), "a copy that breaks leaves no half photo");
+            }
         }
         finally { Directory.Delete(root, true); }
     }

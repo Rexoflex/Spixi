@@ -25,7 +25,11 @@ public partial class SingleChatPage
         if (!saves && !url.StartsWith("ixian:sharePhotos:", StringComparison.Ordinal)) return false;
         string tail = url.Substring((saves ? "ixian:savePhotos:" : "ixian:sharePhotos:").Length);
         if (S11MediaRules.parsePhotoIds(tail, out string[] ids)) _ = photosTo(saves, ids);
-        else Logging.warn("photos: the ids were refused");
+        else
+        {
+            Logging.warn("photos: the ids were refused");
+            Utils.sendUiCommand(this, "photosDone", saves ? "save" : "share", "0", "1");
+        }
         return true;
     }
 

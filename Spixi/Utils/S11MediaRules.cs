@@ -454,8 +454,16 @@ namespace SPIXI
             string leaf = PhotoRules.SafeFileName(name), stem = Path.GetFileNameWithoutExtension(leaf), ext = Path.GetExtension(leaf), to = Path.Combine(folder, leaf);
             using FileStream from = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
             for (int n = 2; File.Exists(to); n++) to = Path.Combine(folder, stem + " (" + n + ")" + ext);
-            using FileStream copy = new FileStream(to, FileMode.CreateNew, FileAccess.Write);
-            from.CopyTo(copy);
+            FileStream copy = new FileStream(to, FileMode.CreateNew, FileAccess.Write);
+            try
+            {
+                using (copy) from.CopyTo(copy);
+            }
+            catch (Exception)
+            {
+                try { File.Delete(to); } catch (Exception) { }   // no half photo stays
+                throw;
+            }
         }
 
         // —— ★ S12 D (#1266 / #1267): the Save probe — reason codes only (never an id, a name or a path) ——

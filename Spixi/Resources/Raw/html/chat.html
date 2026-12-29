@@ -5889,10 +5889,12 @@ div.c-mgrid__load { pointer-events: none; font-variant-numeric: tabular-nums; }
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  text-align: left;
   font-size: var(--font-size-body-md);
   line-height: 1.3;
   font-weight: var(--font-weight-medium);
 }
+[dir="rtl"] .c-mviewer__name { text-align: right; }   /* the side is the page's, the cut is the name's */
 .c-mviewer__sub { font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); color: var(--text-neutral-02); }
 .c-mviewer__count { white-space: pre; }
 
@@ -6003,7 +6005,7 @@ div.c-mgrid__load { pointer-events: none; font-variant-numeric: tabular-nums; }
   flex-direction: column;
   align-items: center;
   gap: var(--spacing-4);
-  padding: var(--spacing-8) var(--spacing-2);
+  padding: var(--spacing-8) 0;
   border: 0;
   border-radius: var(--radius-12);
   background: transparent;
@@ -6013,7 +6015,7 @@ div.c-mgrid__load { pointer-events: none; font-variant-numeric: tabular-nums; }
   -webkit-tap-highlight-color: transparent;
 }
 .c-mviewer__sign { height: 24px; font-size: 20px; line-height: 24px; }
-.c-mviewer__word { max-width: 100%; overflow-wrap: anywhere; text-align: center; font-size: var(--font-size-label-sm); line-height: var(--line-height-label-sm); }
+.c-mviewer__word { max-width: 100%; overflow-wrap: anywhere; text-align: center; font-size: 11px; line-height: 14px; }   /* sanctioned: five words beside each other on a small phone, in each language */
 
 /* a panel at a button: the menu, the reactions */
 .c-mviewer__pop {
@@ -6054,6 +6056,15 @@ div.c-mgrid__load { pointer-events: none; font-variant-numeric: tabular-nums; }
 }
 .c-mviewer__btn:active, .c-mviewer__act:active, .c-mviewer__item:active { background: var(--surface-interactive-pressed); }
 .c-mviewer button:focus-visible { outline: var(--outline-width-2) solid var(--icon-neutral-01); outline-offset: -2px; }
+
+/* a phone on its side, a low window: the photo gets the room */
+@media (max-height: 480px) {
+  .c-mviewer__bar { min-height: var(--size-target-min); padding-block: max(0px, var(--safe-top, 0px)) 0; }
+  .c-mviewer__caption { max-height: var(--line-height-body-md); box-sizing: content-box; padding-block: var(--spacing-2); }
+  .c-mviewer__strip { display: none; }
+  .c-mviewer__acts { padding-block: 0; }
+  .c-mviewer__act { flex-direction: row; justify-content: center; min-height: var(--size-target-min); max-width: 160px; padding-block: 0; }
+}
 
 /* Details: a word and its value */
 .c-photo-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--spacing-8) var(--spacing-16); margin: 0; font-size: var(--font-size-body-md); line-height: var(--line-height-body-md); }
@@ -9806,7 +9817,8 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
      a photo that never came (or a sender who counted wrong) costs one new layout, then the bubble has the size of what is there. */
   const PLACES_MS = 120000;
   const comingAlbums = new Map();   // the key of an album → { count, until, seen: the indexes that came }
-  const albumRuns = new Map();      // the key of an album → the ids that its ring counts
+  const albumRuns = new Map();      // the key of an album → its run (albumLoad)
+  const aloneIds = new Set();       // the photos that were tapped alone
   const albumKey = (r) => r.direction + '|' + (r.direction === 'received' ? String(r.senderAddress || '') : '') + '|' + r.group.gid;
   function noteAlbum(rec) {
     if (!bridge.cap('albumGeo') || !gridEligible(rec) || rec.direction !== 'received') return;
@@ -9815,13 +9827,17 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     if (!a) {
       a = { count: rec.group.count, until: Date.now() + PLACES_MS, seen: new Set() };
       comingAlbums.set(key, a);
-      setTimeout(() => { if (comingAlbums.get(key) === a && a.seen.size < a.count) renderLog(); }, PLACES_MS + 50);
+      setTimeout(() => { if (comingAlbums.get(key) === a && missing(a).length) renderLog(); }, PLACES_MS + 50);
     }
     a.seen.add(rec.group.index);
   }
-  function placesOf(key) {
+  const missing = (a) => Array.from({ length: a.count }, (_, i) => i).filter((i) => !a.seen.has(i));
+  /* `list` = the photos of the album that the log holds, also those from the store: none of them is a place, also not after it was deleted */
+  function placesOf(key, list) {
     const a = comingAlbums.get(key);
-    return a && Date.now() < a.until ? Array.from({ length: a.count }, (_, i) => i).filter((i) => !a.seen.has(i)) : [];
+    if (!a) return [];
+    for (const r of list) a.seen.add(r.group.index);
+    return Date.now() < a.until ? missing(a) : [];
   }
   function gridEligible(r) {
     return !!r && r.kind === 'file' && !!r.group && photoPreviews && isPhotoFileName(r.name) && !r.voiceFile
@@ -9842,7 +9858,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     const memberLead = new Map();
     const skip = new Set();
     for (const [key, list] of byKey) {
-      const places = placesOf(key);
+      const places = placesOf(key, list);
       let caption = null;
       const capId = (list.find((r) => r.group.cap) || { group: {} }).group.cap || '';
       if (capId) {
@@ -9887,7 +9903,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       if (!m) { addPhotoGridPlace(row, { timestamp: i === last ? g.members[g.members.length - 1].ts : null }); return; }
       const cell = addPhotoGridCell(row, markPausedTile(buildFileRow(m), m), { isLast: i === last });
       if (!cell) return;
-      cell.toggleAttribute('data-alone', !!m.alone);
+      cell.toggleAttribute('data-alone', aloneIds.has(String(m.id)));
       gridCells.set(String(m.id), cell);
       if (isMenuableRec(m)) attachMessageMenu(cell, menuOptsFor(m, row));   // EVERY cell its own menu; Select = the group row
     });
@@ -9912,24 +9928,25 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     }
     return row;
   }
-  /* what the middle of an album says (setAlbumLoad). A RUN = the photos that come in together: asked for with the button, or taken by C# by itself
-     (the auto-download); a photo that was tapped alone is not of it and has its own ring. While a run lives its ring counts; else the button offers
-     what still waits; a single photo has its own round button. */
+  /* what the middle of an album says (setAlbumLoad). A RUN = the photos that come in together: those of the button, or, when C# loads photos by itself,
+     the whole album with the places. A photo that was tapped alone is not of it and has its own ring. A run has a ring that counts; else the button
+     offers what waits. */
   function albumLoad(g) {
     if (g.members[0].direction !== 'received' || g.members.length + g.places.length < 2) return null;
-    const live = g.members.filter((m) => !m.alone && (m.fstate === 'progress' || (m.fstate === 'offer' && asked(m))));
-    if (!live.length) {
-      albumRuns.delete(g.key);
-      const offers = groupOffers(g), sizes = offers.map((m) => Number(m.size) || 0);
-      return !offers.length ? null : { count: offers.length, size: sizes.every((b) => b > 0) ? formatFileSize(sizes.reduce((a, b) => a + b, 0)) : '',
-        onLoad: () => acceptGroupOffers(g) };
+    const was = albumRuns.get(g.key), fresh = (m) => !!was && was.auto && Date.now() - (m.cameAt || 0) < ACCEPT_GUARD_MS;   // C# takes it in a moment
+    const mine = g.members.filter((m) => !aloneIds.has(String(m.id))), live = mine.filter((m) => m.fstate === 'progress' || (m.fstate === 'offer' && (asked(m) || fresh(m))));
+    const offers = groupOffers(g).filter((m) => !asked(m) && !fresh(m)), waits = (m) => m.paused && !m.transferStarted;
+    if (offers.length && live.every(waits)) {   // also beside a photo whose sender went away: the others can be loaded
+      const sizes = offers.map((m) => Number(m.size) || 0);
+      return { count: offers.length, size: sizes.every((b) => b > 0) ? formatFileSize(sizes.reduce((a, b) => a + b, 0)) : '', onLoad: () => acceptGroupOffers(g) };
     }
-    const run = albumRuns.get(g.key) || new Set();
-    for (const m of live) run.add(String(m.id));
+    if (!live.length && !(was && was.auto && g.places.length)) { albumRuns.delete(g.key); return null; }
+    const run = was || { ids: new Set(), auto: live.every((m) => !m.acceptAskedAt) };
+    for (const m of live) run.ids.add(String(m.id));
     albumRuns.set(g.key, run);
-    const of = g.members.filter((m) => run.has(String(m.id))), here = of.filter((m) => m.fstate === 'complete');
-    return { done: here.length, total: of.length, pct: of.reduce((n, m) => n + (m.fstate === 'complete' ? 100 : Number(m.progress) || 0), 0) / of.length,
-      paused: live.every((m) => m.paused && !m.transferStarted) };
+    const of = run.auto ? mine : mine.filter((m) => run.ids.has(String(m.id))), total = of.length + (run.auto ? g.places.length : 0);
+    return { done: of.filter((m) => m.fstate === 'complete').length, total, pct: of.reduce((n, m) => n + (m.fstate === 'complete' ? 100 : Number(m.progress) || 0), 0) / total,
+      paused: live.length > 0 && live.every(waits) };
   }
   /* a photo of an album ticked or came: the button or the ring follows in place */
   function paintAlbum(id) {
@@ -9948,7 +9965,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   function askAccept(rec, withAlbum) {
     if (asked(rec)) return false;
     rec.acceptAskedAt = Date.now();
-    rec.alone = !withAlbum;
+    if (withAlbum) aloneIds.delete(String(rec.id)); else aloneIds.add(String(rec.id));
     bridge.send('ixian:acceptfile:' + rec.fileid);
     rec.manualAccept = true;                                   // ★ S17 F (#1340): the user asked for this one (the autodl moment)
     rec.acceptEcho = true;                                     // ★ S19 F3: C#'s "0" echo of the accept is not the peer
@@ -10042,9 +10059,15 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     },
     captionOf: (rec) => { const g = albumOf(rec); return g && g.caption ? String(g.caption.text) : ''; },
     canReply: (rec) => canReplyRec(rec), reply: (rec) => startReply(rec, { single: true }),
-    canReact: (rec) => isMenuableRec(rec), mine: ownReaction, react: (rec, emoji) => onMenuAction('react', rec, null, emoji),
-    canDelete: (rec) => isMenuableRec(rec) && canDeleteRec(rec), askDelete: (id, host) => askDelete(1, () => { const rec = model.get(String(id)); if (rec) onMenuAction('delete', rec); }, host),
+    canReact: (rec) => isMenuableRec(rec), mine: ownReaction, react: (rec, emoji) => { if (rec) onMenuAction('react', rec, null, emoji); },
+    canDelete: (rec) => isMenuableRec(rec) && canDeleteRec(rec), focus: focusPhoto, askDelete: (id, host) => askDelete(1, () => { const rec = model.get(String(id)); if (rec) onMenuAction('delete', rec); }, host),
   });
+  /* the view closed and the log was made anew under it: the focus goes to the photo that was on the screen */
+  function focusPhoto(id) {
+    const lead = gridMembers.get(id), row = rows.get(lead || id), tiles = row ? row.querySelectorAll('.c-mbubble') : [];
+    const at = lead ? gridGroups.get(lead).members.findIndex((m) => String(m.id) === id) : 0, now = document.activeElement;
+    if (tiles[at] && (now === document.body || now.closest('.c-mviewer'))) tiles[at].focus({ preventScroll: true });
+  }
   function openFileOrViewer(rec) {
     if (rec.localGone && rec.fstate === 'complete') return;   // ★ #1190: not on this device (belt: no tap there)
     if (!viewThumbOf(rec)) { bridge.send('ixian:openfile:' + rec.fileid); return; }
@@ -10802,61 +10825,14 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     if (!modeKnown()) return false;
     return !mode.isBot || !!mode.admin;
   }
-  /* ═══ ★★ L2 (#641) — THE RECEIPT DETAIL, IN THE LONG-PRESS MENU ═══════════════
-   *
-   * Damir, 2026-08-27: *"perhaps we don't need in the long press menu to show
-   * delivered. Just seen and downloaded if there's a file. having delivered seems
-   * redundant"*. He is right. The reason decides the shape of this function.
-   *
-   * ★★ THE BUBBLE TICK ALREADY ANSWERS "DID IT ARRIVE". C# derives that one answer
-   * and pushes it as the message status. This menu answers the part the tick cannot
-   * show: who has READ the message, and who has PULLED the file. A delivered count
-   * here repeated the tick. Three review rounds found an impossible sentence on that
-   * repeated count, every round on this line. Duplication is what produced it.
-   *
-   * ★★ THE SHELL DERIVES NOTHING ABOUT DELIVERY. It prints two counts that C# sends.
-   * It reconciles nothing. The delivery rule has ONE home and that home is C#. Do NOT
-   * add a `received:` term to this function. Do NOT take a maximum over the receipt
-   * keys. `parseReactions` drops `received:` for the same reason: a number that no
-   * reader may use must not be kept, because the next agent finds it and uses it.
-   *
-   * ★ TWO CLEAN KEYS, AND ONLY TWO.
-   *   · `seen:`         — the READ count. Core writes one per member.
-   *   · `fileReceived:` — the DOWNLOAD count. A FILE row only.
-   * Both count DISTINCT members, because Core de-duplicates a reaction by sender.
-   * ⚠ `like:` and `tip:` are NOT usable here, and this is why the "one rule, all
-   * receipt keys" story cannot be completed: SingleChatPage.xaml.cs:1934 and :1751
-   * add the LOCAL user's own like and own tip under the local address. So `like:1`
-   * can name nobody but me (review3-fe MAJOR-2).
-   *
-   * The denominator is the OTHER members: `groupRoster.size` counts every participant
-   * INCLUDING this device (C# loadContacts pushes one addContact per `friend.users`
-   * entry), so the people who can confirm are one fewer.
-   *
-   * ★ EVERY CLAUSE CARRIES ITS OWN DENOMINATOR. A clause can then be dropped without
-   * changing what the other clause means, and a row with one clause reads exactly
-   * like a row with two.
-   *
-   * ★★ NO COUNTS, NO LINE. The menu says NOTHING rather than say something it cannot
-   * support. That one rule covers every empty case:
-   *   · an INCOMING message — no line. The counts describe my own message.
-   *   · a 1:1 chat — no line. The bubble says it all.
-   *   · a BOT room — no line. A bot reports no per-member receipt, so there is no
-   *     honest count and no honest roster to divide by.
-   *   · a roster under 2 — no line. A denominator we do not have.
-   *   · nobody read and nobody downloaded — ★ SEE THE NEXT PARAGRAPH. This one case
-   *     is no longer silent.
-   *
-   * ★★ THE EMPTY-COUNT CASE SAYS SO IN WORDS (Damir F5, 2026-08-28: *"the row should
-   * say - nobody has seen this yet"*). He is right, and the reason is precise: the
-   * four cases above are silent because we have NO HONEST ANSWER — no roster, no
-   * receipts to describe, or a room type that reports none. This case is different.
-   * We HAVE the roster, the message is mine, and every member has reported nothing.
-   * "Nobody has seen this yet" is exactly that fact, stated.
-   * ⚠ It is still NOT "0 of 3 read". A zero reads as a measurement of every member;
-   * the sentence reads as the absence of any report, which is what we actually know.
-   * The other four returns stay empty — do not fold them into this line.
-   */
+  /* THE RECEIPT DETAIL IN THE LONG-PRESS MENU: who has READ my message, and who has PULLED the file. The bubble's tick answers "did it
+   * arrive"; that rule has ONE home, C#, so there is no `received:` term here and no maximum over the receipt keys.
+   * Two keys: `seen:` (reads) and `fileReceived:` (downloads, a file row only). Both count DISTINCT members, because Core keeps one reaction
+   * for each sender. `like:` and `tip:` cannot be used: they hold the local user's own.
+   * The denominator is the OTHER members (`groupRoster.size` counts this device too), and every clause carries its own, so one can be dropped.
+   * NO COUNTS, NO LINE, where there is no honest answer: an incoming message · a 1:1 chat (the bubble says it) · a bot room (no receipt per
+   * member) · a roster under 2. With a roster, my message and no report at all it says so in words, never "0 of 3": a zero reads as a
+   * measurement of every member. */
   function receiptDetail(rec) {
     if (!rec || rec.direction !== 'sent') return '';
     if (mode.isBot) return '';                          // a bot reports no per-member receipt
@@ -13701,7 +13677,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     }
     if (!existing) claimHeldThumb(rec);   // ★ #1166 R3-N2: a preview that landed before this row
     noteLiveVoice(existing, rec);   // ★ #46 r1 (S8 picks M-2): a voice FILE that arrived live
-    if (!existing && !rec.fromLoad && !prependBatch) noteAlbum(rec);
+    if (!existing && !rec.fromLoad && !prependBatch) { noteAlbum(rec); if (rec.group) { rec.cameAt = Date.now(); setTimeout(() => paintAlbum(id), ACCEPT_GUARD_MS + 50); } }
     model.set(id, rec);
     orderInsert(id);
     if (!prependBatch) hideTyping();   // ★ #1166 r1 N5
@@ -14175,6 +14151,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       olderInsertArmed = false;
       settleOlder(landed);   // after the paint: the trigger re-checks on the new geometry
       settleEarly();
+      if (!prependAnswer) photoView.keep((id) => model.has(String(id)));
       dbg('messagesDone');
     },
 
@@ -14365,7 +14342,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       syncMediaKeep();                          // per-peer reset
       offerPreviews.clear();                    // ★ S11 G (#1258): the same per-peer reset for the offer previews
       avatarByAddr.clear();                // ★ #1166 P-04: per-peer reset (C# starts its once-per-document avatar set again at this push)
-      heldThumbs.clear(); thumbHoldUntil = 0; liveTransfers.clear(); comingAlbums.clear(); albumRuns.clear();   // ★ #1166 R3-N2 / R3-N3: per-peer reset
+      heldThumbs.clear(); thumbHoldUntil = 0; liveTransfers.clear(); comingAlbums.clear(); albumRuns.clear(); aloneIds.clear(); photoView.keep(() => false);   // ★ #1166 R3-N2 / R3-N3: per-peer reset
       resetPhotoQuiet();                   // #46 r2 R2-MAJ1: the photo quiet waits too — desktop A → B → A re-waits, no glyph-then-swap
       loadDeclinedApps();                  // ★ S8 (#1233): reset the optimistic set for this peer (C# holds the state)
       loadCanceledApps();                  // ★ B2: …and which own invites they canceled
@@ -15259,7 +15236,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
         relation: RELATIONS.has(relation) ? relation : (prev.relation || ''),
       });
       invalidateMentions();                // roster nick changed → rebuild the mention name list
-      if (addr === groupOwner) repaintEvents();
+      if (isOwnerAddr(addr)) repaintEvents();
     },
     // #248 (Damir item 3): the group/bot OWNER address — the bubbles' Owner chip and the
     // in-chat member sheet read it (isOwnerAddr). Never pushed for blind groups (C#

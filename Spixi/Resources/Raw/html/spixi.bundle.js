@@ -13256,7 +13256,8 @@ function createTitlePanel({ getBar, getStrings, onChange }) {
     rowsCame(wait = 0) {
       if (!now) return;
       clearTimeout(now.timer);
-      const mine = now;   // in a frame of its own, before it is painted: the rows and their layout are not one long task
+      if (now.shown) { show(); return; }   // before the next frame is painted: the box still has its old height on the screen
+      const mine = now;                    // in a frame of its own: the rows and their first layout are not one long task
       now.timer = setTimeout(() => requestAnimationFrame(() => { if (now === mine) show(); }), wait);
     },
     foot(node) {

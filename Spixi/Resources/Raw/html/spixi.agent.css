@@ -388,6 +388,7 @@ ul.c-agent-md__sub > .c-agent-md__li { grid-template-columns: minmax(var(--spaci
 #chat-composer[data-agent-large] ~ .c-scroll-latest, #chat-composer[data-agent-large] ~ .chat-mention-fab { visibility: hidden; }
 
 /* ═══ G · the first page of a new thread (chat-threads.js); the list of the threads is title-panel.css ═══ */
+#messages > .c-agent-seat { flex: none; margin-top: auto; }
 #messages > .c-agent-first { margin-block: auto; padding: var(--spacing-24); display: flex; flex-direction: column; align-items: center; gap: var(--spacing-16); text-align: center; }
 .c-agent-first__title { margin: 0; color: var(--text-neutral-01); font-size: var(--font-size-heading-sm); line-height: var(--line-height-heading-sm); letter-spacing: var(--tracking-heading-sm); font-weight: var(--font-weight-semibold); text-wrap: balance; }
 

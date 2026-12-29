@@ -8,6 +8,7 @@
  *   chat without threads has the same pixels on both · M7 a list that changes while it is open keeps its place and its focus; the turn of the
  *   phone keeps it inside · M8 the open with the processor four times slower: the edge only goes down, no message moves, no task over
  *   50 ms that the base has not · M9 reduced motion: nothing moves · M10 the keyboard alone · M11 at the end of the list no fade lies over the last row
+ *   M12 a short thread stands at the message field as the main chat does; a list whose rows come late grows and never shows its full height first
  * LIMITS: the Chromium of a computer, not a WebView of a phone. */
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -27,7 +28,7 @@ const MANY = ROWS.concat(Array.from({ length: 56 }, (_, i) => ({ n: 100 + i, nam
 const CHANNELS = 'general|flying-spots|repairs|photos|weather|meetups|rules|beginners|batteries|marketplace|video-editing|off-topic'.split('|');
 const NOTE = 'A room for people who fly small drones at the lake. Be kind, and keep your distance to the birds.';
 const title = (s) => s.page.locator('.c-topbar__identity-wrap');
-const threads = async (o, rows, shown = '6', name = 'Flight on Tuesday') => { const s = await open({ scale: 2, state: ['1', '0', '1', '1'], ...o }); if (o.css) await s.page.addStyleTag({ content: o.css }); await s.push('setThreads', '2', shown, name, '122', '1'); await sleep(900);   // no messages follow here, so the page draws its log anew after half a second (HEAD_WAIT_MS)
+const threads = async (o, rows, shown = '6', name = 'Flight on Tuesday') => { const s = await open({ scale: 2, state: ['1', '0', '1', '1'], ...o }); if (o.css) await s.page.addStyleTag({ content: o.css }); await s.push('setThreads', '2', shown, name, '122', '1'); await sleep(1900);   // no messages follow here, so the page draws its log anew after a while (HEAD_WAIT_MS)
   s.fill = () => s.push('addThreads', JSON.stringify(rows), '0', rows.length > 50 ? '1' : '0'); return s; };
 const room = async (o) => { const s = await open({ scale: 2, mode: '3', state: null, ...o }); if (o.css) await s.page.addStyleTag({ content: o.css }); await s.push('setChatMode', '3', '0', '', 'False', NOTE); await s.push('setSelectedChannel', '3', '', 'photos'); await s.push('setChannelSelectorStatus', 'false'); await s.push('messagesDone'); await sleep(200);
   s.fill = async () => { for (let i = 0; i < CHANNELS.length; i++) await s.push('addChannelToSelector', String(i), CHANNELS[i], '', i === 2 || i === 5 ? 'True' : 'False'); }; return s; };
@@ -70,6 +71,13 @@ for (const [form, o] of Object.entries(FORMS)) for (const [kind, make] of Object
     const s = await threads(o, [ROWS[0]], '0', ''); await s.tap(title(s)); await sleep(60); await s.fill(); await sleep(700); await s.shot(join(dir, form + '-one.png')); await s.page.keyboard.press('Escape'); await sleep(400);
     await s.push('setThreads', '2', '9', '', '0', '1'); await s.push('clearMessages', 'false'); await s.push('messagesDone'); await s.push('onChatScreenLoaded'); await sleep(600); await s.shot(join(dir, form + '-first.png')); await s.close();
   }
+}
+{ /* M12 */
+  const gap = async (s, ...rows) => { await s.push('clearMessages', 'false'); for (const [id, t] of rows) await s.push('addThem', id, 'addrPeer', 'Atlas', '', t, String(NOW), 'True', 'True', 'True', 'False', 'False'); await s.push('messagesDone'); await s.push('onChatScreenLoaded'); await sleep(700); return s.read(() => Math.round(document.querySelector('.c-composer').getBoundingClientRect().top - [...document.querySelectorAll('#messages > [data-msgid]')].pop().getBoundingClientRect().bottom)); };
+  const s = await open({ rows: 2 }), main = await gap(s, ['g1', 'one'], ['g2', 'two']); await s.push('setThreads', '2', '5', 'T', '0', '1'); const thread = await gap(s, ['h1', 'one'], ['h2', 'two']); await s.shot(join(dir, 'short.png')); check('M12', main === thread && thread < 20, 'the last message to the field: main chat ' + main + ' px, thread ' + thread + ' px'); await s.close();
+  /* the rows come after the list said that it loads: it grows, and never shows its full height first */
+  for (const [form, make] of Object.entries({ phone: () => threads({}, MANY), wide: () => threads({ desktop: true }, MANY) })) { const t = await make(); await t.tap(title(t)); await sleep(450); await t.read(() => { window.__h = []; const step = () => { const b = document.querySelector('.c-titlepanel__box'), cut = /inset\(-40px -40px ([\d.]+)px/.exec(getComputedStyle(b).clipPath); window.__h.push(b.offsetHeight - (cut ? Math.round(+cut[1]) : 0)); if (window.__h.length < 60) requestAnimationFrame(step); }; requestAnimationFrame(step); }); await t.fill(); await sleep(900); const f = await t.read(() => window.__h);
+    check('M12 grows ' + form, f.every((x, i) => !i || x >= f[i - 1] - 1), f.slice(0, 30).join()); await t.close(); }
 }
 { /* M7 */
   const s = await threads({}, MANY, '6'); await s.tap(title(s)); await sleep(60); await s.fill(); await sleep(600);

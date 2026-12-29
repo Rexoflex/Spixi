@@ -889,13 +889,20 @@
     getStrings: () => window.SL, send: (verb) => bridge.send(verb), kindLabel: replyKindLabel, panel: titlePanel,
     getName: identityTitle, getAddress: () => identity.address, onNew: () => focusNewThread(),
     onTitle: () => renderTopbar(),
-    onSwitch() { exitChatSelect(); closeMediaSheetIfOpen(); if (composerEl && getComposerContext(composerEl)) cancelComposerContext(composerEl, { refocus: false }); newStream(); headTimer = setTimeout(() => { takeHead(); if (firstRenderDone && noticeKind() !== noticeShown) renderLog(); }, HEAD_WAIT_MS); },
+    onSwitch() { exitChatSelect(); closeMediaSheetIfOpen(); if (composerEl && getComposerContext(composerEl)) cancelComposerContext(composerEl, { refocus: false }); newStream(); headFollows(); },
   });
-  /* The thread that the log on the page belongs to. C# names a thread and then sends its messages: until they come (clearMessages) the log is
-     the one of before. When none come, the log was there first (a deleted history, a notification during the first load). */
-  const HEAD_WAIT_MS = 500;
-  let headThread = 0, headTimer = 0;
-  function takeHead() { clearTimeout(headTimer); headThread = threads.shown; }
+  /* The thread that the log on the page belongs to. In a switch C# names the thread and then sends its messages: until they come
+     (clearMessages) the log is the one of before. A deleted history comes the other way round: the empty log, and at once the name. After a
+     notification during the first load the name comes late, and no messages follow it. */
+  const NAME_AFTER_LOAD_MS = 300, HEAD_WAIT_MS = 1500;
+  let headThread = 0, headOf = 0, headTimer = 0, loadedAt = -1e9;
+  function takeHead() { clearTimeout(headTimer); headThread = threads.shown; headOf = pageChannel(); }
+  function headFollows() {
+    const settle = () => { takeHead(); if (firstRenderDone && noticeKind() !== noticeShown) renderLogNow(); };
+    clearTimeout(headTimer);
+    if (!order.length && !bursting && performance.now() - loadedAt < NAME_AFTER_LOAD_MS) { settle(); logChannel = headOf; }
+    else headTimer = setTimeout(settle, HEAD_WAIT_MS);
+  }
   const channels = createChatChannels({ getStrings: () => window.SL, send: (verb) => bridge.send(verb), panel: titlePanel, getNote: () => mode.description, onTitle: () => renderTopbar(), onSwitch: () => newStream() });
   function copyFailed() { showToast({ text: (window.SL || {}).copyMessageFailed || 'Couldn’t copy this message.', tone: 'error', host: overlayHost, strings: window.SL || {} }); }
   /* #343: ONE call lights up press feedback for every pressable surface in this
@@ -5616,6 +5623,7 @@
     if (showOlder) { frag.append(buildOlderPill()); return; }
     if (noticeShown === 'thread') {
       if (!order.length) frag.append(threads.firstPage(createAvatar({ src: identity.avatar || null, name: identityTitle(), address: identity.address || '', size: 80, agent: agentChat.on })));
+      else { const seat = document.createElement('div'); seat.className = 'c-agent-seat'; frag.append(seat); }   // a short log stands at the message field: the notice does that elsewhere
       return;
     }
     const secure = createSecureNotice();
@@ -5980,7 +5988,7 @@
     if (!sep || !sep.classList.contains('c-datesep')) return false;
     const tops = [];
     for (let n = box.firstElementChild; n && n !== sep; n = n.nextElementSibling) {
-      if (n.dataset.msgid !== undefined || !(n.classList.contains('chat-older') || n.classList.contains('c-sysnotice') || n.hasAttribute('data-blind-notice'))) return false;
+      if (n.dataset.msgid !== undefined || !(n.classList.contains('chat-older') || n.classList.contains('c-sysnotice') || n.classList.contains('c-agent-seat') || n.hasAttribute('data-blind-notice'))) return false;
       tops.push(n);
     }
     if (tops.length > 2) return false;
@@ -7044,7 +7052,7 @@
       // no Accept/Decline affordance. markRequestResolved still drops it on accept.
       if (composerLock !== 'incoming') removeRequestPane();
       order = [];
-      if (firstRenderDone && logChannel !== pageChannel()) streamComes = true;
+      if (firstRenderDone && headOf !== pageChannel()) streamComes = true;
       logChannel = pageChannel();
       takeHead();
       hideTyping();
@@ -7189,6 +7197,7 @@
       settleOlder(landed);   // after the paint: the trigger re-checks on the new geometry
       settleEarly();
       if (!prependAnswer) photoView.keep((id) => model.has(String(id)));
+      loadedAt = performance.now();
       dbg('messagesDone');
     },
 

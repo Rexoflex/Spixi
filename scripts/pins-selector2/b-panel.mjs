@@ -81,12 +81,12 @@ export default async function (h) {
   }
   { /* Q6 */
     const s = await boot({ state: '1' }), T = {}, card = () => !!s.q('#messages > .c-sysnotice'), page = () => s.q('#messages > .c-agent-first'); T.main = card() && !page(); const was = s.q('#messages > .c-sysnotice').outerHTML;
-    await s.th('2', '3', 'T3', '0', '1'); await s.load(text('b1', 'one')); T.thread = !card() && !page();
+    await s.th('2', '3', 'T3', '0', '1'); await s.load(text('b1', 'one')); T.thread = !card() && !page() && s.box.firstElementChild.className === 'c-agent-seat';
     await s.th('2', '9', '', '0', '1'); await s.load(); T.first = !card() && !!page() && page().querySelector('p').textContent === EN.threadFirst && page().querySelector('.c-avatar').dataset.size === '80' && !!page().querySelector('.c-agent-mark');
     s.push('addMe', 'b2', 'addrMe', 'Me', '', 'hello', String(NOW), 'True', 'True', 'True', 'False', 'False', '', '', '', '', ''); await s.wait(300); T.goes = !page() && !card() && !!s.q('[data-msgid="b2"]');
     await s.th('2', '0', '', '0', '0'); await s.load(text('b3', 'three')); T.back = card() && s.q('#messages > .c-sysnotice').outerHTML === was; await s.load(); T.empty = card() && !page();
-    await s.th('2', '3', 'T3', '0', '1'); await s.load(text('b4', 'four')); await s.load(); s.push('setThreads', '2', '0', '', '0', '0'); await s.wait(700); T.cleared = card() && !page();   // a deleted history: the empty log comes first, then the name
-    await s.load(text('b5', 'five')); s.push('setThreads', '2', '3', 'T3', '0', '1'); await s.wait(700); T.late = !card() && !page(); s.close();
+    await s.th('2', '3', 'T3', '0', '1'); await s.load(text('b4', 'four')); delete s.box.dataset.comes; await s.load(); s.push('setThreads', '2', '0', '', '0', '0'); T.cleared = card() && !page(); await s.load(text('b6', 'six')); T.calm = s.box.dataset.comes === undefined;   // a deleted history: the empty log comes first, then the name
+    await s.load(text('b5', 'five')); await s.wait(400); s.push('setThreads', '2', '3', 'T3', '0', '1'); await s.wait(1700); T.late = !card() && !page(); s.close();
     const p = await boot(); T.person = !!p.q('#messages > .c-sysnotice'); p.push('setChatMode', '2', '0', '', 'False', '', '', 'True'); await p.wait(300); T.blind = p.d.querySelectorAll('#messages > .c-sysnotice').length === 2 && p.q('#messages > .c-sysnotice').dataset.followed === '' && p.d.querySelectorAll('[data-blind-notice]').length === 1; p.close();
     row('Q6', 'the security notice stands in the main chat only', { ...T, noErr: s.errs.length === 0 });
   }

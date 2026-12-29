@@ -637,7 +637,7 @@ namespace SPIXI.Meta
                             updateIxiPrice();
                         }
 
-                        connectToBotNodes();
+                        connectToBotNodes(); SAvatarHeal.step();
 
                         if (VoIPManager.currentCallStartedTime == 0
                             && VoIPManager.currentCallInitiated != 0

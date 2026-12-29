@@ -271,9 +271,9 @@ export default async function (h) {
   const code = Object.fromEntries(cs.map((f) => [f, rd(f)]));
   const withLit = cs.filter((f) => code[f].includes('"flagAddAgain"')).sort();
   /* honesttick round 1 fix: the new OpenFailFlags.OnKey must not satisfy this row. A file names the key by `AddAgainFlags . OnKey` (qualified, white space allowed) or by a bare `OnKey`; a bare
-     `OnKey` counts in SpixiFlags.cs only INSIDE the AddAgainFlags block (`afl`), and in another file only when it is not the tail of another qualifier (`Other.OnKey`; each match is read with its qualifier). */
+     `OnKey` counts in SpixiFlags.cs only INSIDE the AddAgainFlags block (`afl`), and in another file only when it is not the tail of another qualifier (`Other.OnKey`; each match is read with its qualifier). avatarheal: the file with the class AvatarHealFlags has a key of its own. */
   const namesKey = (f) => /\bAddAgainFlags\s*\.\s*OnKey\b/.test(code[f])
-    || (f === SF_F ? /\bOnKey\b/.test(afl) : [...code[f].matchAll(/\b(\w+)\s*\.\s*OnKey\b|\bOnKey\b/g)].some((m) => m[1] === undefined || m[1] === 'AddAgainFlags'));
+    || (/public static class AvatarHealFlags\b/.test(code[f]) ? false : f === SF_F ? /\bOnKey\b/.test(afl) : [...code[f].matchAll(/\b(\w+)\s*\.\s*OnKey\b|\bOnKey\b/g)].some((m) => m[1] === undefined || m[1] === 'AddAgainFlags'));
   const withName = cs.filter(namesKey).sort();
   const writers = cs.filter((f) => /\b(?:Set|Remove)\s*\([^;]*(?:\bOnKey\b|"flagAddAgain")/.test(code[f])).sort();
   const rowsText = norm((/Rows = \{([\s\S]*?)\};/.exec(RU) || ['', ''])[1]);
@@ -290,8 +290,8 @@ export default async function (h) {
     noWriter: writers.length === 0,
     /* honesttick re-base: the tenth row ("openfail", OpenFailFlags.OnKey) follows addagain; the key names rowsEnd / nineRows stay (the rule is unchanged) */
     /* train7 re-base: then the eleventh row ("pushrow", PushRowFlags.OnKey) of fixb7 (the rule is unchanged) */
-    rowsEnd: rowsText.endsWith('("netpause", NetPauseFlags.PauseKey), ("addagain", AddAgainFlags.OnKey), ("openfail", OpenFailFlags.OnKey), ("pushrow", PushRowFlags.OnKey), ("agentlook", AgentLookFlags.OnKey), ("agentformat", AgentFormatFlags.OnKey), ("agentfield", AgentFieldFlags.OnKey), ("everythread", EveryThreadFlags.OnKey), ("agentthreads", AgentThreadFlags.OnKey), ("phonefont", PhoneFontFlags.OnKey)') && count(rowsText, '("addagain"') === 1,
-    nineRows: count(rowsText, /\("[a-z0-9]+", /g) === 17,
+    rowsEnd: rowsText.endsWith('("netpause", NetPauseFlags.PauseKey), ("addagain", AddAgainFlags.OnKey), ("openfail", OpenFailFlags.OnKey), ("pushrow", PushRowFlags.OnKey), ("agentlook", AgentLookFlags.OnKey), ("agentformat", AgentFormatFlags.OnKey), ("agentfield", AgentFieldFlags.OnKey), ("everythread", EveryThreadFlags.OnKey), ("agentthreads", AgentThreadFlags.OnKey), ("phonefont", PhoneFontFlags.OnKey), ("avatarheal", AvatarHealFlags.OnKey)') && count(rowsText, '("addagain"') === 1,
+    nineRows: count(rowsText, /\("[a-z0-9]+", /g) === 18,
   };
   row('b5', 'SpixiFlags.cs: the AddAgainFlags block (flagAddAgain, default ON, S16PassRules.effectiveFlag, one [FLAGS] line), read once in init right after UnobservedFlags.read(); SwitchRowRules.Rows ends with netpause, addagain, pushrow', b5);
 

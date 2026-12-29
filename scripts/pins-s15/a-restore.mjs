@@ -93,7 +93,7 @@ export default async function (h) {
     guarded: /if \(!File\.Exists\(Path\.Combine\(Config\.spixiUserFolder, Config\.walletFile\)\)\)\s*\{\s*Utils\.sendUiCommand\(this, "wipeLocalState"\);\s*\}/.test(onLoad),
     // ★ S15 #46 r1 (R2 m-2): onLoad's guarded push and the successful create's, first in its block; re-based (revfix3): and the two restores over an old account, before the preferences
     places: (LP.match(/"wipeLocalState"/g) || []).length === 4
-      && (LP.match(/if \(oldAccountConfirmed\) Utils\.sendUiCommand\(this, "wipeLocalState"\);\s*ChatMediaStore\.wipe\(\);\s*applyRestorePrefs\(pass\);/g) || []).length === 2,
+      && (LP.match(/if \(oldAccountConfirmed\) Utils\.sendUiCommand\(this, "wipeLocalState"\);\s*ChatMediaStore\.wipe\(\);\s*SAvatarHeal\.(?:restored|clear)\(\);\s*applyRestorePrefs\(pass\);/g) || []).length === 2,
     create: /if \(makeWallet\(replaceOld, pass, out bool nothingChanged\)\)\s*\{\s*Utils\.sendUiCommand\(this, "wipeLocalState"\);/.test(body(LP, 'private void createAccount(string nick, string pass, bool replaceOld)')),
   };
   let s4 = null;

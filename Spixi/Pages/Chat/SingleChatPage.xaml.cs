@@ -2197,7 +2197,7 @@ namespace SPIXI
 
                 loadApps();
 
-                askCapabilitiesOnce();   // ★★ #1207 (S7): the capability ask — once per contact per app run (off the UI thread)
+                askCapabilitiesOnce(); SAvatarHeal.chatOpened(friend);   // ★★ #1207 (S7): the capability ask — once per contact per app run (off the UI thread)
 
                 if (!Preferences.Default.ContainsKey("rating_action"))
                 {

@@ -158,7 +158,7 @@ const APP_F = 'Spixi/App.xaml.cs', LOCK_F = 'Spixi/Pages/Launch/LockPage.xaml.cs
 
 /* FROZEN from the base 462ba3e4: `git show 462ba3e4:<path> | sha256sum` (the exact bytes) */
 const BASE = {
-  app: 'a0abdd36640e00145ce09cd041d9ae08cb068242c3402c32c24549e38818a12c',   // re-based by revfix6 after `git diff 94388f93 -- Spixi/App.xaml.cs` read: OnResume starts with returnBegins(); the start copy reads each page file (PageFiles) and its dev line; pins-revfix6/a-cs holds them (was 154951eb2243…); before it: Spixi/App.xaml.cs, re-based by revfix2 after a look at `git diff ba5f58ea -- Spixi/App.xaml.cs` (5 code lines: the idle and the resume caller go through showAppLock, `if (relockIfLost()) return;` after the resume lock, the sweep ends with syncKeyCover, the failed show resets its stamp; pins-revfix2/a-cs c6, c9 hold them); previous: 1e1245f3c4a683747a8ee766863ee5beb313ac70b438978be9487a1a931e6ed5
+  app: '3e733145da5950b906b7a4baa66c2070b3668c8a428bb37c4f093628f834bf70',   // re-based by clean3: comments only in App.xaml.cs (`node scripts/quality/token-equal.mjs` says RESULT EQUAL for the file); seven neighbour lines of APP_HUNKS are comment lines and have their new words; rule unchanged (was a0abdd36640e…); before it: re-based by revfix6 after `git diff 94388f93 -- Spixi/App.xaml.cs` read: OnResume starts with returnBegins(); the start copy reads each page file (PageFiles) and its dev line; pins-revfix6/a-cs holds them (was 154951eb2243…); before it: Spixi/App.xaml.cs, re-based by revfix2 after a look at `git diff ba5f58ea -- Spixi/App.xaml.cs` (5 code lines: the idle and the resume caller go through showAppLock, `if (relockIfLost()) return;` after the resume lock, the sweep ends with syncKeyCover, the failed show resets its stamp; pins-revfix2/a-cs c6, c9 hold them); previous: 1e1245f3c4a683747a8ee766863ee5beb313ac70b438978be9487a1a931e6ed5
   lock: 'aa8f89cb05ab3a72cabd988fed1de5f3f37daf04f49d4f024ba83f01ac04279d',   // Spixi/Pages/Launch/LockPage.xaml.cs — re-based by clean3: comments only (`node scripts/quality/token-equal.mjs` says RESULT EQUAL for the file); three neighbour lines of LOCK_HUNKS are comment lines and have their new words; rule unchanged; was 20e6d1f3cfe2…
   flags: '285e8fabf1746cc9d1eb1da18b2dfd83acc11e0c552f97d23032d1aaa568c6a3',  // applockoff re-base (ruling 2558), after `git diff e8b9ac15 -- Spixi/Utils/SpixiFlags.cs`: 8 lines added, 7 removed, all in place, no #if = the App lock switch only (its key comment, its property comment, its local `da = 0`, its read `Get(DefaultAppLockOnKey, 0)`, its compute `DefaultsRules.appLockSwitch(dev, da)`) and the catch comment; was 1ffff5a1e642…; rule unchanged. Before it: Spixi/Utils/SpixiFlags.cs — fixb7 re-base (item 3; `git diff 0152059d -- Spixi/Utils/SpixiFlags.cs` read: `PushRowFlags.read();` in init after `AddAgainFlags.read();`, NetPauseFlags.rowAbsent + its comment name flagPushRow, the PushRowFlags class at the end; the LockbFlags block untouched; was 1d1ba11efbc3…); rule unchanged
 };
@@ -176,19 +176,19 @@ export const APP_HUNKS = [
   { n: 'markBackgrounded', after: ['if (backgroundedDate == null)', '{', 'backgroundedDate = DateTime.Now;'], before: '}', put: [],
     code: 'backgroundedMono = LockClockRules.nowMs();' },
   { n: 'onUnlock', after: ['backgroundedDate = DefaultsRules.stampAfterUnlock(backgroundedDate, SpixiFlags.LockDelayOneMinute);   // ★ defaultsb (#1750): a verified unlock clears the leaving stamp'],
-    before: '/* ★ #438 break-my-verdict MAJOR-2: AUTH IS THE DEFINITIVE RELEASE. Background', put: [],
+    before: '/* A VERIFIED UNLOCK ALWAYS TAKES THE COVER DOWN. Whatever left a cover up, it must not stay over an unlocked app: the', put: [],
     code: 'unlockedMono = LockClockRules.nowMs(); backgroundedMono = LockClockRules.keepTwin(backgroundedDate, backgroundedMono);' },
   { n: 'OnResume read+clear', after: ['DateTime? wentAway = backgroundedDate;', 'backgroundedDate = null;'],
     before: 'TimeSpan sinceBackground = wentAway.HasValue ? (DateTime.Now - wentAway.Value) : sinceUnlock;', put: [],
     code: 'long? wentAwayMono = backgroundedMono; backgroundedMono = null;' },
   { n: 'OnResume second clock', after: ['bool withinGrace = DefaultsRules.withinGrace(sinceBackground.TotalSeconds, SpixiFlags.LockDelayOneMinute);'],
-    before: '/* ★ F3 (audit MINOR): log the resume UNCONDITIONALLY. Instrumented only inside the', put: [],
+    before: '/* The resume is logged in EACH case, not only inside the branch: else a log with no line can mean "OnResume did not run"', put: [],
     code: 'bool secondClock = LockbFlags.SecondClock; long? nowMono = secondClock ? LockClockRules.nowMs() : null; long? stampMono = wentAway.HasValue ? wentAwayMono : unlockedMono; '
       + 'if (secondClock && withinGrace) { withinGrace = LockClockRules.withinGrace(sinceBackground.TotalSeconds, nowMono, stampMono, SpixiFlags.LockDelayOneMinute); }' },
   { n: 'OnResume diag tail', after: ['+ " stamped=" + wentAway.HasValue'], before: 'if (!(ownIntentReturn || withinGrace) || !dismissPauseLock(held))',
     put: ['                + " withinGrace=" + withinGrace);'],
     code: '+ " withinGrace=" + withinGrace + LockClockRules.diagSuffix(secondClock, nowMono, stampMono));' },
-  { n: '#500 twin', after: ['* was offered to him. */'], before: 'backgroundedDate = wentAway;', put: [],
+  { n: '#500 twin', after: ['* nothing while the stamp is set, so each pause in front of the lock leaves the first leaving edge in place. */'], before: 'backgroundedDate = wentAway;', put: [],
     code: 'backgroundedMono = wentAwayMono;' },
   { n: 'note before the Android arm', after: ['SLockDiag.mark("resume/lock-stays-up", "releasing deferred auth · stamp restored (#500)");'], before: '#if ANDROID', put: [],
     code: '' },
@@ -196,13 +196,13 @@ export const APP_HUNKS = [
     code: 'LockPage? up = pauseLock; if (up != null) { up.releaseHold("post-resume"); }' },
   { n: 'dismissPauseLock pop-failed', after: ['Logging.error("dismissPauseLock: pop failed: " + e);'], before: '}', put: [],
     code: 'lp.releaseHold("pop-failed");' },
-  { n: 'lockOnPause handler release', after: ['pendingForegroundAuth = null;', 'isLockScreenActive = false;', '// AUDIT MINOR-2: hideSurface() already ran. Nothing else re-asserts a', '// live call\'s ring or bar on this path.', 'UIHelpers.refreshAppRequests = true;'], before: '});', put: [],
+  { n: 'lockOnPause handler release', after: ['pendingForegroundAuth = null;', 'isLockScreenActive = false;', '// CallPage.hideSurface() ran above: show the state of a live call again.', 'UIHelpers.refreshAppRequests = true;'], before: '});', put: [],
     code: 'lockPage.releaseHold("not-presented");' },
-  { n: 'lockOnPause failed capture', after: ['Logging.error("lockOnPause failed: " + e);'], before: '// ★ F3 (audit MINOR): the deferred-auth handoff dies with the lock. Now that the', put: [],
+  { n: 'lockOnPause failed capture', after: ['Logging.error("lockOnPause failed: " + e);'], before: '// The hand-off of the deferred prompt ends with the lock, as in the handler above.', put: [],
     code: 'LockPage? failed = pauseLock;' },
-  { n: 'lockOnPause catch release', after: ['UIHelpers.refreshAppRequests = true;   // AUDIT MINOR-2, the other failure path'], before: '}', put: [],
+  { n: 'lockOnPause catch release', after: ['UIHelpers.refreshAppRequests = true;   // as in the handler above: the state of a live call again'], before: '}', put: [],
     code: 'failed?.releaseHold("not-presented");' },
-  { n: 'promptWindowOpens call', after: ['* reasoning about is worse than none. The latch itself is untouched. */'], before: 'pendingForegroundAuth = held;', put: [],
+  { n: 'promptWindowOpens call', after: ['* activity is really resumed. A named edge and not a delay, on purpose. authDeferred is not touched here. */'], before: 'pendingForegroundAuth = held;', put: [],
     code: 'held.promptWindowOpens();' },
 ];
 /* the masked, collapsed code of LockPage.releaseHold (review r1): held inside the b7 hunk of the methods and, with its call sites, by b10 */

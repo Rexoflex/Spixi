@@ -125,13 +125,11 @@ namespace SPIXI
                 SPushService.clearNotifications(unreadCount);
             }
 
-            /* ★ D1 (#549, loop r1 MAJOR-3): the call-row cancel lives on the load
-             * path that runs on EVERY open — App.OnResume dispatches onResume() to the
-             * NavigationPage's CurrentPage only, and since #225 a conversation is an
-             * OVERLAY inside HomePage, so SingleChatPage.onResume never fires in overlay
-             * mode. The message sweep now spares call rows; THIS is the one place the
-             * missed call is "seen" (its bubble is in this log), so this contact's call
-             * row clears on open. Other contacts' missed calls stay. */
+            /* The call notification of this contact is cancelled here, on the path that runs at
+             * EVERY open: a conversation that is shown as an overlay inside HomePage gets no
+             * onResume() (App.OnResume calls it for the current page of the NavigationPage only).
+             * The missed call is "seen" here, because its bubble is in this log; the missed calls
+             * of other contacts stay. */
             try
             {
                 if (friend != null && friend.walletAddress != null)

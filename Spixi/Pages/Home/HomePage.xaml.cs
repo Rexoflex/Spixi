@@ -3245,9 +3245,8 @@ namespace SPIXI
                 friends = new List<Friend>(FriendList.friends);
             }
 
-            /* The first runs after process start are the boot window; an EMPTY roster is
-             * always worth a line, however late it happens. Everything else is silent, so
-             * a long session does not bury the evidence. */
+            /* The first runs after the start, and each run with an EMPTY friend list, write a line. All else is
+             * silent. */
             bool diag = restoreDiagRuns < 8 || friends.Count == 0;
             if (diag)
             {
@@ -3261,18 +3260,12 @@ namespace SPIXI
                 int unread = 0;
                 foreach (Friend friend in friends)
                 {
-                    // ★ CH4 (Session AD): a MUTED chat does not count toward the badge —
-                    // the shell's own total already skipped it (chats-shell.js), so the
-                    // two badges disagreed on every muted 1:1 with unread messages. The
-                    // predicate is SNotificationPrefs.isChatMuted, the one the settings and
-                    // conversation sites also use through SChatPrefs.unreadTotalForBadge.
-                    // The #572 heal below still runs for a muted friend: it repairs the
-                    // STORED count, which the row and the chip read regardless of mute.
-                    // pendingDeletion is skipped like unreadTotalForBadge skips it (loop A-8):
-                    // a leaving bot is not a chat row and must not feed the badge either
+                    // What counts for the badge: not a MUTED chat (SNotificationPrefs.isChatMuted; the total of the
+                    // shell and SChatPrefs.unreadTotalForBadge use the same test), and not a friend that is being
+                    // deleted (it is no chat row). healOutgoingRequestUnread below still runs for a muted friend:
+                    // it mends the STORED count, which the row reads with or without a mute.
                     bool mutedForBadge = friend.pendingDeletion || SNotificationPrefs.isChatMuted(friend);
-                    // #572 ①: heal the stale count BEFORE it is read, so the same flush
-                    // that hides the row also stops feeding the indicator.
+                    // Mend the stale count BEFORE it is read, so that this flush does not add it to the indicator.
                     healOutgoingRequestUnread(friend);
                     int umc = friend.getUnreadMessageCount();
                     if (mutedForBadge)
@@ -3294,25 +3287,24 @@ namespace SPIXI
                     Utils.sendUiCommand(this, "setUnreadIndicator", "0");
                 }
 
-                long cdFlushTicks = System.Diagnostics.Stopwatch.GetTimestamp();   // ★ Session M [CDPERF] (temporary)
-                /* ★ #1166 P-03: the whole flush is ONE push now — `addChats(json)`. The shell runs clearChats ·
-                 * clearRequests itself, then every item below through the SAME handlers (addChat · addRequest ·
-                 * setAvatarFor, an allowlist), then clearChatsDone — the old order, in one EvaluateJavaScript call
-                 * instead of 2 + N + M + 1 (#801, the chat history's B1 + B3). CH2: the requests feed is still cleared
-                 * within the same flush, so the done render paints chats + requests together. */
+                long cdFlushTicks = System.Diagnostics.Stopwatch.GetTimestamp();   // [CDPERF], temporary
+                /* The whole flush is ONE push, addChats(json). The shell runs clearChats and clearRequests itself, then
+                 * each item below by the handler of its name (addChat, addRequest, setAvatarFor; a fixed list), then
+                 * clearChatsDone. The requests are cleared in the same flush, so that the chats and the requests are
+                 * drawn together. */
                 ChatsBatch chatsBatch = new ChatsBatch();
 
                 // Prepare a list of message helpers, to facilitate sorting and communication with the UI
                 List<FriendMessageHelper> helper_msgs = new List<FriendMessageHelper>();
-                // CH2: incoming contact requests (their requestAdd, not yet approved) → requests feed
+                // the incoming contact requests (their requestAdd, not approved yet): for the requests feed
                 List<FriendMessageHelper> request_msgs = new List<FriendMessageHelper>();
-                // CH1: chat kind per wallet address (FriendMessageHelper lives in Ixian-Core — no new field)
+                // for each address: the chat kind (FriendMessageHelper is a class of Ixian-Core: no new field there)
                 Dictionary<string, string> chat_kinds = new Dictionary<string, string>();
-                // CH5: unread @-mention flag per wallet address
+                // for each address: the unread @-mention flag
                 Dictionary<string, bool> mention_flags = new Dictionary<string, bool>();
-                // CH6: excerpt kind per wallet address (same reason as chat_kinds)
+                // for each address: the excerpt kind
                 Dictionary<string, string> excerpt_kinds = new Dictionary<string, string>();
-                // #944: excerpt sender per wallet address (same reason as chat_kinds)
+                // for each address: the excerpt sender
                 Dictionary<string, string> excerpt_senders = new Dictionary<string, string>();
 
                 foreach (Friend friend in friends)
@@ -3328,13 +3320,10 @@ namespace SPIXI
                         continue;
                     }
 
-                    // CH2: an INCOMING contact request (they sent a requestAdd, I haven't approved)
-                    // goes to the requests feed with Accept/Decline — NOT the chat list. Detected
-                    // from the last message (their requestAdd, !localSender); an OUTGOING request I
-                    // sent (localSender) stays a normal "waiting for response" chat row.
-                    // NOTE (graceful degrade): this keys on the LAST message being the requestAdd —
-                    // if an unapproved friend sends a follow-up before I accept, they fall through to
-                    // the chat list; opening that row still offers the legacy in-chat Accept/Decline.
+                    // An INCOMING contact request (they sent a requestAdd, I did not approve it) goes to the requests
+                    // feed with Accept / Decline, NOT to the chat list. It is known by the LAST message (their
+                    // requestAdd). A request that I sent stays a common chat row ("waiting for response"). A friend
+                    // that is not approved and sends one more message before I accept goes to the chat list.
                     var lm = friend.metaData.lastMessage;
                     if (!friend.approved && lm != null && lm.type == FriendMessageType.requestAdd && !lm.localSender)
                     {
@@ -3357,16 +3346,15 @@ namespace SPIXI
                 // Add the messages visually
                 foreach (FriendMessageHelper helper_msg in sorted_msgs)
                 {
-                    // CH1: trailing chat kind · CH5: mention flag · CH6: excerpt kind · #944: excerpt sender · #1148 (4): reaction heart. New args go LAST — never reorder.
-                    // ★ #1166 P-03 / P-04: into the batch; the 4th argument is "" for a photo (its setAvatarFor item goes just before, once per document).
+                    // The arguments of updateChat, without the typing edge. New arguments go LAST: never change the
+                    // order. The fourth argument is "" for a photo (its setAvatarFor item stands just before the row).
                     chatsBatch.add("addChat", helper_msg.walletAddress, helper_msg.nickname, helper_msg.timestamp.ToString(), avatarArg(helper_msg.walletAddress, helper_msg.avatar, chatsBatch), helper_msg.onlineString, helper_msg.excerpt, helper_msg.type, helper_msg.unreadCount.ToString(), chat_kinds[helper_msg.walletAddress], mention_flags[helper_msg.walletAddress].ToString(), excerpt_kinds[helper_msg.walletAddress], excerpt_senders[helper_msg.walletAddress], SReactionFlags.has(helper_msg.walletAddress).ToString()); SAgentChat.extendRow(chatsBatch, helper_msg.walletAddress);   // ★ #1148 (4): 13th arg, the reaction heart
                 }
 
-                // CH2: incoming contact requests (newest first) — the FE renders these as
-                // Accept/Decline request cards + drives the Requests filter chip.
+                // The incoming contact requests, newest first: the page draws them as cards with Accept / Decline.
                 foreach (FriendMessageHelper rm in request_msgs.OrderByDescending(x => x.timestamp))
                 {
-                    chatsBatch.add("addRequest", rm.walletAddress, rm.nickname, avatarArg(rm.walletAddress, rm.avatar, chatsBatch), rm.timestamp.ToString());   // ★ #1166 P-03 / P-04
+                    chatsBatch.add("addRequest", rm.walletAddress, rm.nickname, avatarArg(rm.walletAddress, rm.avatar, chatsBatch), rm.timestamp.ToString());
                 }
 
                 // Clear the lists so they will be collected by the GC
@@ -3380,35 +3368,28 @@ namespace SPIXI
                 {
                     Logging.info("[RESTOREDIAG] loadChats flushed: chats={0} requests={1} unread={2}", chatRowsPushed, requestRowsPushed, unread);
                 }
-                sendBatchOrRows("addChats", chatsBatch, new[] { "clearChats", "clearRequests" }, new[] { "clearChatsDone" });   // ★ #1166 P-03: ONE push
+                sendBatchOrRows("addChats", chatsBatch, new[] { "clearChats", "clearRequests" }, new[] { "clearChatsDone" });   // one push
                 if (cdChatsRuns < 4)
                 {
                     cdChatsRuns++;
-                    /* Elapsed from the top of the flush block, so it covers every row push
-                     * AND the done verb — the same window the shell's flush→done pair
-                     * covers, measured from the other end. */
+                    /* From the head of the flush block to the end of the push. */
                     Logging.info("[CDPERF] chats flush rows=" + chatRowsPushed + " reqs=" + requestRowsPushed
                         + " dispatch=" + (long)System.Diagnostics.Stopwatch.GetElapsedTime(cdFlushTicks).TotalMilliseconds + "ms");
                 }
-                rearmChatSpareAfterDrop();   // ★ perfb1 P-11: before trigger B, so a taken re-arm schedules it again
+                rearmChatSpareAfterDrop();   // before warmChatSpareAfterFirstPaint: a re-arm that is taken here lets it start its timer again
                 warmAccountAfterFirstPaint();
                 warmChatSpareAfterFirstPaint();
             }
         }
 
-        /* ★ Batch C (#546) C3 — #533 ②: ACCOUNT WARM-BOOT AFTER FIRST PAINT. Once the
-         * chats list has flushed for the first time (clearChatsDone), pre-create the
-         * SettingsPage into the PARKED slot (#315) — hidden, loaded, its data pushed —
-         * so the first Account tap is the instant representParkedOverlay path. NEVER
-         * at boot: the delay is what keeps the boot cost at zero (the chats list wins
-         * the CPU; this runs once, a beat later). Narrow (non-rail) mode only — the rail
-         * pane builds a pane-geometry page that a park cannot re-present (#315 scope
-         * guard). Fail-closed in warmParkedOverlay (lock up, preload in flight, a parked
-         * page already there → nothing happens). Node.onLowMemory still disposes the
-         * parked page under real pressure (#315 kept). */
+        /* The warm start of Account. After the first flush of the chats list a SettingsPage is made into the PARKED
+         * slot (hidden, loaded, with its data), so that the first tap on Account presents it at once
+         * (representParkedOverlay). Not at the start of the app: the wait below leaves the CPU to the first paint of
+         * the list. Not for the rail pane: that page has a pane geometry, and a parked page is never presented into
+         * it. warmParkedOverlay can refuse (a lock, a load in progress, a parked page): then nothing happens. */
         private bool accountWarmed = false;
-        /* ★ perfb1 #46 r2 R2-4: true = the gated foreground refusal below released the latch. A quiet resume has no chats
-         * flush, so HomePage.onResume asks the warm again once (main thread, like the refusal). Never set with the gate off. */
+        /* True: the foreground test below gave the latch back while the app was in the background. A resume has no
+         * chats flush, so onResume asks for the warm again, one time. Never set while the idle gate is off. */
         private bool accountWarmRetryOnResume = false;
         private void warmAccountAfterFirstPaint()
         {
@@ -3429,11 +3410,10 @@ namespace SPIXI
                     {
                         return;
                     }
-                    /* ★ perfb1 P-12 (WarmOnIdle): on Android the Account boot also waits until WarmIdleRules.QuietMs
-                     * without a touch AND WarmIdleRules.StaggerMs after the last hidden boot (the chat spare's, #46 r1 A-1)
-                     * — each wait the remaining time, one waiter (accountWarmed), nothing after stop(). 0 on every other
-                     * platform and with the switch OFF → the 900 ms above, unchanged. warmParkedOverlay then keeps every
-                     * refusal. */
+                    /* With the switch WarmOnIdle, on Android, the warm also waits until there was no touch for
+                     * WarmIdleRules.QuietMs AND until WarmIdleRules.StaggerMs passed after the last hidden start of a
+                     * WebView (the spare chat page). Each wait is the time that is left. Nothing runs after stop().
+                     * On each other platform and with the switch off the wait is 0. */
                     for (long idleWaitMs = SpixiContentPage.inputIdleWaitMs(); idleWaitMs > 0; idleWaitMs = SpixiContentPage.inputIdleWaitMs())
                     {
                         await Task.Delay((int)idleWaitMs);
@@ -3442,16 +3422,16 @@ namespace SPIXI
                             return;
                         }
                     }
-                    /* ★ #46 r1 A-6 (gate on only): "no touch for QuietMs" is also true when the user LEFT the app — no boot
-                     * in the background; the latch is released so the next chats flush asks again. Then (A-1) the boot is
-                     * stamped in this same main-thread turn as the gate's 0 (no await between), so the spare staggers. */
+                    /* Gate on only: "no touch" is also true when the user LEFT the app. No WebView starts in the
+                     * background: the latch is given back, so that the next chats flush (or onResume) asks again. */
                     if (!WarmIdleRules.bootsAfterWait(SpixiContentPage.inputIdleGates(), running, App.isInForeground))
                     {
                         accountWarmed = false;
                         accountWarmRetryOnResume = true;
                         return;
                     }
-                    // ★ #46 r2 R2-6: stamped BEFORE warmParkedOverlay's refusals — a refused warm can delay the spare by up to 900 ms, once (one stamp per trigger)
+                    // Stamped BEFORE warmParkedOverlay can refuse, and in the same main-thread turn as the answer of
+                    // the gate (no await between), so that the spare chat page keeps its distance to this start.
                     SpixiContentPage.markHiddenBoot();
                     if (!warmParkedOverlay(new SettingsPage()))
                     {
@@ -3465,29 +3445,12 @@ namespace SPIXI
             });
         }
 
-        /* ═══ ★★ Session P — THE PRE-WARM's TWO TRIGGERS (#780, docs/prewarm-chat-spec.md §2) ═══
-         *
-         * A: after a conversation closes and none remains (onOverlayClosed, above) — posted
-         *    350 ms later, on the main thread: "idle after the close settles", never
-         *    synchronously on the close. The `chats-after-close` frame probe (#799) measures
-         *    the same 600 ms window; if its drop count rises with the spare, this delay is
-         *    the dial (or gate the warm on the list being idle — spec §4 row 1).
-         * B: once, after the chats list has flushed for the first time (clearChatsDone) —
-         *    1800 ms later, AFTER the Account warm (900 ms) has had its load, so two WebViews
-         *    never boot on top of the first list paint.
-         * Both run through ONE gate, `warmSpareChat` (SpixiContentPage), which refuses when
-         * a spare exists, a lock is up, a conversation is open or staging, or this page is
-         * not the host at the top of the stack. A refused warm costs nothing; the next close
-         * asks again. `hasSpareChat` is asked first so a page is never constructed for a
-         * spare that already exists (warmSpareChat's post-construction refusals — no content,
-         * a lost race — do construct and Dispose; both are logged). */
-        /* ⚠ 2026-09-06: this is the SHIPPED value. The 1200 ms probe experiment is superseded —
-         * moving the warm does not remove the resident hidden WebView, and that is what the app
-         * now feels (Account -> Backup, chat info, list scrolling). See CHAT_SPARE_ENABLED. */
-        /* ★ #1147 (4) (walk #1146: 12 of 37 Android opens `attach spare=0 why=none` — a quick re-open inside the 350 ms found
-         * no spare at all): 0 = "warm at once" (Damir). Still POSTED — Task.Delay(0).ContinueWith runs on the pool and
-         * BeginInvokeOnMainThread queues the warm behind the close turn (the old WebView is already disposed; never inside
-         * the close). A re-open in the warm window claims the WARMING spare (lever 5); chats-after-close watches the cost. */
+        /* When the spare chat page is warmed. A: after a conversation closed and none is left (onOverlayClosed),
+         * CHAT_SPARE_WARM_AFTER_CLOSE_MS later; 0 = at once, but never inside the close (the continuation of
+         * Task.Delay runs on a pool thread and puts the warm into the queue of the main thread). B: one time, after
+         * the first flush of the chats list, 1800 ms later: AFTER the warm of Account (900 ms), so that two WebViews
+         * do not start on top of the first paint. C: see CHAT_SPARE_WARM_AFTER_PRESENT_MS. All go through the gate
+         * warmSpareChat of SpixiContentPage; a refused warm costs nothing, and the next close asks again. */
         private const int CHAT_SPARE_WARM_AFTER_CLOSE_MS = 0;
         private const int CHAT_SPARE_WARM_AFTER_FIRST_PAINT_MS = 1800;
         private bool chatSpareFirstWarmScheduled = false;
@@ -3502,12 +3465,11 @@ namespace SPIXI
             scheduleChatSpareWarm(CHAT_SPARE_WARM_AFTER_FIRST_PAINT_MS);
         }
 
-        /* ★ perfb1 P-11 (SpixiFlags.SpareRearm, default ON): after a drop that re-arms (sleep · theme · language · reload ·
-         * devmode — SpareRearmRules) the next chats flush releases trigger B's one-shot latch, so the +1800 ms warm runs
-         * again through the same funnel (every refusal kept; on Android behind the idle gate). Never while a lock is up or
-         * staging, never in the background (#46 r1 A-3 / S-6); `stop` cancels it. Switch OFF: takeSpareRearm is always
-         * false → the old path. True = taken (the latch is released); the pending re-arm is taken under SpixiContentPage's
-         * preload lock, so only ONE caller wins it. */
+        /* With the switch SpareRearm (on by default): after a drop of the spare that asks for a new one (sleep, theme,
+         * language, reload, dev mode; SpareRearmRules), the next chats flush gives the one-shot of trigger B back, so
+         * that the warm runs again 1800 ms later by the same path, with each refusal. Not while a lock is up or
+         * staging. Switch off: takeSpareRearm always answers false. True = taken; the pending re-arm is taken under
+         * the preload lock of SpixiContentPage, so only ONE caller gets it. */
         private bool rearmChatSpareAfterDrop()
         {
             if (SpixiContentPage.takeSpareRearm(appLockUp()))
@@ -3518,11 +3480,10 @@ namespace SPIXI
             return false;
         }
 
-        /* ★ perfb1 P-11 (SpareRearm): App.OnResume calls this on the NavigationPage's CurrentPage when the resume does NOT
-         * lock (App.xaml.cs:1317–1322); HomePage is that page while home is on screen (overlays live outside the stack,
-         * #225). A quiet resume has no chats flush, so a pending re-arm is taken HERE and trigger B is scheduled at once:
-         * resume + 1800 ms through the same funnel. A locked resume never reaches here — the 2 s tick takes it after the
-         * unlock (askSpareRearmFlush in updateScreen). */
+        /* App.OnResume calls this on the current page of the NavigationPage when the resume does NOT lock; that is
+         * HomePage while home is on the screen (overlays are not on the stack). A resume has no chats flush, so a
+         * pending re-arm of the spare is taken HERE and trigger B starts its timer at once. After a resume that
+         * locks, the tick takes it after the unlock (askSpareRearmFlush in updateScreen). */
         public override void onResume()
         {
             base.onResume();
@@ -3530,8 +3491,8 @@ namespace SPIXI
             {
                 warmChatSpareAfterFirstPaint();
             }
-            /* ★ #46 r2 R2-4: the Account warm was refused in the background (gate on only) — ask it again here, once, through
-             * the same method: its latch (no second SettingsPage), its 900 ms, the gate, the foreground test and the stamp. */
+            /* The warm of Account was refused in the background: ask again here, one time, by the same method (its
+             * latch, its wait, the gate, the foreground test and the stamp). */
             if (accountWarmRetryOnResume)
             {
                 accountWarmRetryOnResume = false;
@@ -3546,8 +3507,7 @@ namespace SPIXI
             return Microsoft.Maui.Controls.Application.Current is App app && app.isAppLockActive;
         }
 
-        /* ★ perfb1 P-12: the quiet time passed — re-enter the spare funnel at warmChatSpareNow (every check again);
-         * nothing runs after stop(). */
+        /* The quiet time passed: go into warmChatSpareNow again (each test again). Nothing runs after stop(). */
         protected override void onSpareIdleRecheck()
         {
             if (!running)
@@ -3557,43 +3517,12 @@ namespace SPIXI
             warmChatSpareNow();
         }
 
-        /* ★★ DIAL — the pre-warm's on/off switch, and the ONE place either trigger can be
-         * stopped. BOTH triggers funnel through this method, so the flag disables the whole
-         * of #800 without touching a guard, a log line or a pin. It is deliberately SILENT:
-         * a new `why=` stamp would break the log-set pin and the security gate's line count.
-         * The signal is the ABSENCE of `chat warm start` and of `attach spare=1`.
-         *
-         * MEASURED, 2026-09-06, Motorola, Release + dev-coexist, heavy seed (53 chats),
-         * four `dumpsys meminfo` readings PAIRED inside one process — the cross-build
-         * comparison was discarded because the same build drifted 58 MB between two reads:
-         *     WebViews 3 (no spare) : TOTAL PSS 292 844 / 305 522 KB
-         *     WebViews 4 (spare)    : TOTAL PSS 312 588 / 316 496 KB
-         *   paired cost  = +19.7 MB and +11.0 MB PSS  ->  ~15 MB, about 5% of the app.
-         * The ordering tracks the WebView count, not elapsed time: the second no-spare read
-         * came AFTER the first spare read and was lower. Within-condition spread 12.7 MB, so
-         * the effect is at the edge of the noise and the honest figure is a RANGE.
-         * Buys, same device, same day: `attach spare=1 tap=0ms` on 10/10 opens, and
-         * `chat present t=` 300/409 ms -> 113/152 ms (67 ms best). 15 MB for that is the
-         * trade Damir took (#802). Flip to `false` to un-take it in one token.
-         *
-         * ⚠ This flag does NOT touch the batch transport (#801), which has no resident cost.
-         * ⚠ It is also NOT the cure for the Account -> Password/Backup/Download stutter, and
-         *   ★ Session Q (#804) is what cured it — by DELETING those three page pushes, not by
-         *   pre-warming them. Backup, Downloads and Change password now render as sublevels
-         *   inside the already-open settings WebView, exactly like How-to-use and About, which
-         *   were always smooth. A current shell no longer opens any of the three pages, so the
-         *   plan this paragraph used to record — "point this same pre-warm at those three
-         *   shells" — would now cost about 45 MB of resident WebView for surfaces nothing can
-         *   reach. It is deleted rather than annotated, because a stale plan in a docblock is
-         *   an instruction (#772).
-         *   The jank itself PREDATED this branch (proven on a stashed baseline build, same
-         *   seed) and its mechanism is recorded in DECISIONS #803: three cold 130-230 ms
-         *   Chromium boots on the main thread, in-process, with no renderer processes on this
-         *   device. The three `pushPageLoaded` sites survive as the no-cap fallback, in
-         *   SettingsPage.onNavigating's `ixian:encpass`, `ixian:backup` and `ixian:downloads`
-         *   branches. Cited by BRANCH, not by line: the older `SettingsPage:383/489/501` was
-         *   exact when written, and #804's own comment insertions moved it twice inside one
-         *   session. A line number is an anchor only while nothing above it grows (#773). */
+        /* The switch of the spare chat page. `false` stops each warm: every trigger goes through
+         * scheduleChatSpareWarm. It is SILENT on purpose (no log line): the sign is that the lines `chat warm start`
+         * and `attach spare=1` are absent. The trade, measured on one Android phone, in pairs inside one process:
+         *   3 WebViews (no spare): TOTAL PSS 292 844 / 305 522 KB · 4 WebViews (spare): TOTAL PSS 312 588 / 316 496 KB
+         *   cost: +19.7 MB and +11.0 MB PSS (about 15 MB) · gain: `attach spare=1 tap=0ms` on 10/10 opens, and
+         *   `chat present t=` 300/409 ms -> 113/152 ms. */
         private const bool CHAT_SPARE_ENABLED = true;
 
         private void scheduleChatSpareWarm(int delayMs)
@@ -3611,26 +3540,22 @@ namespace SPIXI
             {
                 if (SpixiContentPage.hasSpareChat())
                 {
-                    return;   // silent by design: a spare is READY or warming, nothing to do
+                    return;   // silent on purpose: a spare is READY or warming
                 }
                 if (!running || !App.isInForeground)
                 {
-                    /* ★ Session P (#802 r12): RE-ARM trigger B. On WinUI OnSleep fires on window
-                     * DEACTIVATION (#507), so a user who alt-tabs during the first 1.8 s would
-                     * otherwise spend the one-shot on a refusal and never get a spare until a
-                     * conversation closed. THIS refusal re-arms; the next clearChatsDone then
-                     * schedules again. Bounded: one Task.Delay + one log per flush while
-                     * backgrounded, no page constructed, and `stop()` clears `running` BEFORE its
-                     * drop, so nothing is scheduled after shutdown. A backgrounded capture carries
-                     * repeated `why=background` lines — that is the instrument, not a fault.
-                     * Trigger A is unaffected. */
+                    /* THIS refusal gives the one-shot of trigger B back. An app that is in the background at that
+                     * moment (on Windows: a minimized window) would else use up the one-shot and get no spare
+                     * before a conversation closes; now the next flush of the chats list starts the timer again.
+                     * No page is made here. stop() clears `running` BEFORE its drop, so nothing starts after a
+                     * shutdown. A log of an app in the background holds this line many times. */
                     chatSpareFirstWarmScheduled = false;
-                    Logging.info("[CDPERF] chat warm refused why=background");   // ★ Session P [CDPERF] — TEMPORARY (#802 r11: a warm that silently did not happen reads as "the trigger never fired")
+                    Logging.info("[CDPERF] chat warm refused why=background");   // [CDPERF], temporary: a warm that did not run must show in the log
                     return;
                 }
-                // The column a chat would take NOW — the spare is staged where it will present,
-                // so a READY spare attaches without a WebView resize (re-homed only if the
-                // window mode changes in between). The gate logs every other refusal itself.
+                // The column that a chat would take NOW: the spare is staged where it will be presented, so that a
+                // READY spare attaches with no resize of its WebView (it moves only when the window mode changes in
+                // between). The gate logs each other refusal itself.
                 warmSpareChat(() => SingleChatPage.createSpare(), rightContent.IsVisible ? 1 : -1);
             }
             catch (Exception ex)
@@ -3639,15 +3564,12 @@ namespace SPIXI
             }
         }
 
-        /* ★ #1132 lever 3 — DESKTOP RE-WARM (trigger C). A wide desktop window switches conversations by tag-replace and
-         * never closes one, so trigger A (after a close, none remaining) never fires there and every open after the first
-         * was cold (Windows 221 / 261 ms vs ~90 on a spare, #803 (7)). After a conversation PRESENTS on a wide desktop
-         * window, warm the next spare BESIDE it. 600 ms: past the present's own 600 ms frame window, so the warm does not
-         * land in (or skew) the open it follows. Same funnel (scheduleChatSpareWarm → warmChatSpareNow → warmSpareChat),
-         * same dial (CHAT_SPARE_ENABLED); warmSpareChat keeps every refusal but `chat`, which it relaxes only through
-         * spareMayWarmBesideOpenChat below — never beside a STAGING chat. Cost: ONE more resident chat WebView2 while a
-         * conversation is open on desktop (the Android spare measured ~15 MB PSS, #802; WebView2 unmeasured). Phones and
-         * narrow windows: unchanged. */
+        /* Trigger C, desktop. In a wide desktop window a new conversation replaces the open one by its tag and none
+         * is closed, so trigger A does not come there. After a conversation is PRESENTED in such a window, the next
+         * spare is warmed BESIDE it, 600 ms later (after the frame window of that present). The same path and the
+         * same switch. warmSpareChat keeps each refusal but "a chat is open", and gives that one up only through
+         * spareMayWarmBesideOpenChat below; never beside a chat that is STAGING. Cost: one more chat WebView in
+         * memory while a conversation is open on desktop. Phones and narrow windows: no trigger C. */
         private const int CHAT_SPARE_WARM_AFTER_PRESENT_MS = 600;
 
         private static bool isDesktopPlatform()
@@ -3660,9 +3582,9 @@ namespace SPIXI
             return OpenPerfRules.besideOpenChatPlacement(isDesktopPlatform(), rightContent.IsVisible, column);
         }
 
-        /* ★ #1132 lever 5: a WARMING spare the tap took did not boot in time (or its attach threw) — SpixiContentPage
-         * cancelled it. Re-run the tap: the slot is empty now, so onChat stamps `spare=0 why=none` and takes today's cold
-         * path. `navKey` is the "chat:<address>" key onChat itself composed (never shell input). */
+        /* A WARMING spare that took the tap did not load in time (or its attach threw), and SpixiContentPage cancelled
+         * it. Run the tap again: the slot is empty now, so onChat takes the construct path. navKey is the
+         * "chat:<address>" key that onChat made itself (never text from the page). */
         protected override void onSpareClaimAbandoned(string navKey)
         {
             const string prefix = "chat:";
@@ -3725,14 +3647,10 @@ namespace SPIXI
             }
         }
 
-        /* ★ #1132 lever 2 — the row inputs no dirty flag carries. Read in the tree (loadTransactions' addPaymentActivity):
-         * a row renders the tx id, direction, the counterparty's NICKNAME (else its address), the raw epoch, the amount, the
-         * amount × Node.fiatPrice, and the activity status. Status and new rows already raise shouldRefreshTransactions
-         * (Node.addIncomingTransaction / addTransaction, SpixiTransactionInclusionCallbacks.refreshTransactionPages,
-         * StreamProcessor transactionSend). The language re-bake and an OS theme flip reload the document (the latch
-         * resets); an in-app theme pick is CSS only; the clock format is baked per document; hide-balance has its own push.
-         * That leaves NAMES (a contact renamed, added, removed — Core's FriendList, many writers) and the FIAT PRICE
-         * (Node.updateIxiPrice) — compared here against what the last push rendered. Cheap: one pass over the contacts. */
+        /* A wallet row shows two things that no dirty flag covers: the NAME of the other side (a contact that was
+         * renamed, added or removed) and the FIAT price. Both are compared here with what the last push showed; a
+         * difference raises UIHelpers.shouldRefreshTransactions. A new row and a new status raise that flag where
+         * they happen. Cost: one pass over the contacts. */
         private void raiseTxDirtyIfRowsStale()
         {
             try
@@ -3760,14 +3678,12 @@ namespace SPIXI
             return OpenPerfRules.walletNameSignature(names);
         }
 
-        /* ★ S10 F6 (#1254): the FIRST Wallet tab visit painted an empty wallet, then the rows — the tab entry was the first
-         * push this document ever got. Once the home shell is on screen (ixian:bootDropped) AND the document announced itself
-         * (ixian:onload) — whichever comes SECOND (★ #46 r1 M4: with reduced motion bootDropped precedes the onload, whose
-         * generation bump used to kill the pre-push; S10FixRules.PrePushGate) — ONCE per document and
-         * S10FixRules.PrePushDelayMs later, the rows are pushed while the user is still on another tab: the same forced push
-         * the tab entry makes (loadTransactions(true) — off the UI thread, under txPushLock), only when the document was never
-         * fed and the wallet tab is not the current one (S10FixRules.walletPrePush). A document reloaded meanwhile → nothing
-         * (its own events schedule again). UI thread only. */
+        /* The wallet rows BEFORE the first visit of the Wallet tab, so that the tab does not start empty. When the home
+         * shell is on the screen (ixian:bootDropped) AND the document reported (ixian:onload), whichever comes
+         * SECOND (S10FixRules.PrePushGate), ONE time for each document and S10FixRules.PrePushDelayMs later: the
+         * forced push of the tab entry (loadTransactions(true), off the UI thread, under txPushLock). Only when the
+         * document has no rows yet and Wallet is not the current tab (S10FixRules.walletPrePush). A document that
+         * was reloaded in between gets nothing from this run: its own events start a new one. UI thread only. */
         private readonly S10FixRules.PrePushGate prePushGate = new S10FixRules.PrePushGate();
         private int prePushDocGen = -1;
         private int prePushRanGen = -1;
@@ -3802,10 +3718,10 @@ namespace SPIXI
                     {
                         try
                         {
-                            loadTransactions(true);   // on the pool: the burst runs here, so its end is the probe's end
+                            loadTransactions(true);   // on a pool thread; the probe line comes at its end
                             if (P1Perf.enabled)
                             {
-                                P1Perf.line("wallet prepush rows=" + System.Threading.Volatile.Read(ref lastTxRows) + " ms=" + P1Perf.msSince(t0));   // TEMPORARY [P1]
+                                P1Perf.line("wallet prepush rows=" + System.Threading.Volatile.Read(ref lastTxRows) + " ms=" + P1Perf.msSince(t0));   // temporary [P1]
                             }
                         }
                         catch (Exception e)
@@ -3821,8 +3737,8 @@ namespace SPIXI
             }));
         }
 
-        /** ★ S10 F6 — TEMPORARY, retire with the [P1] set: the first Wallet tab visit of a document — was it pre-pushed, how
-         *  many rows did this document get before it, how long after bootDropped (-1 = no bootDropped for this document). */
+        /** A temporary [P1] probe, for the first visit of the Wallet tab of a document: was it pre-pushed, how many
+         *  rows did this document get before, how long after bootDropped (-1 = no bootDropped for this document). */
         private void probeFirstWalletVisit()
         {
             if (!P1Perf.enabled)
@@ -3840,15 +3756,12 @@ namespace SPIXI
             P1Perf.line("wallet tab2 first prepushed=" + (prePushRanGen == gen ? "1" : "0") + " rows=" + rows + " ms=" + ms);
         }
 
-        /* ★ S11 F (#1262, Damir: "I have a feeling it loads when I open mini apps"): the Apps twin of the F6 wallet
-         * pre-push above. Nothing fed the installed list at boot (UIHelpers.shouldRefreshApps starts false), so the FIRST
-         * tab3 entry of a document ran loadApps(true) on the UI thread — per app an icon file read + base64
-         * (Utils.imageToDataUri) and one EvaluateJavaScript carrying that data URI, then reloadScreen() per chat page.
-         * Same pattern, own state: a second S10FixRules.PrePushGate over the SAME document generation (txDocGen — bumped
-         * exactly where appsPushedToShell resets), S11AppsRules.AppsPrePushDelayMs later (after the wallet burst), only a
-         * never-fed document while Apps is not current (S11AppsRules.appsPrePush), the SAME forced push the tab entry makes
-         * (loadApps(true) — on the pool, like the tick's loadApps(false) already runs; appsPushLock serializes it).
-         * No new push, no network: the list and icons are local files. UI thread only. */
+        /* The same for the Apps tab. Without it, the FIRST entry of the tab runs loadApps(true) on the UI thread: for
+         * each app a read of its icon file, a base64 text, and a push with that data URI. A gate of its own over the
+         * SAME document generation (txDocGen goes up exactly where appsPushedToShell is cleared),
+         * S11AppsRules.AppsPrePushDelayMs later (after the wallet push), only for a document with no app rows while
+         * Apps is not the current tab (S11AppsRules.appsPrePush). The push is loadApps(true) on a pool thread, under
+         * appsPushLock. The list and the icons are local files: no network. UI thread only. */
         private readonly S10FixRules.PrePushGate appsPrePushGate = new S10FixRules.PrePushGate();
         private int appsPrePushDocGen = -1;
         private int appsPrePushRanGen = -1;
@@ -3917,9 +3830,9 @@ namespace SPIXI
             }));
         }
 
-        /** ★ S11 F — the tab3 entry. The latch is read INSIDE appsPushLock (Monitor is re-entrant; loadApps takes it
-         *  again): read outside, a tap during a running pre-push saw "not fed", waited for the lock and pushed the whole
-         *  list a second time. Unchanged otherwise: the first entry of a never-fed document forces, then the gate decides. */
+        /** The entry of the Apps tab. The latch is read INSIDE appsPushLock (the lock is re-entrant; loadApps takes it
+         *  again): read outside, a tap during a running pre-push would see "no rows", wait for the lock, and push
+         *  the whole list a second time. */
         private void enterAppsTab()
         {
             long t0 = P1Perf.now();
@@ -3927,11 +3840,11 @@ namespace SPIXI
             {
                 loadApps(!appsPushedToShell);
             }
-            probeFirstAppsVisit(t0);   // ★ S11 F — TEMPORARY [P1]
+            probeFirstAppsVisit(t0);   // temporary [P1]
         }
 
-        /** ★ S11 F — TEMPORARY, retire with the [P1] set: the first Apps tab visit of a document — was it pre-pushed, how
-         *  many apps, how long after bootDropped (-1 = no bootDropped for this document), what the entry cost. */
+        /** A temporary [P1] probe, for the first visit of the Apps tab of a document: was it pre-pushed, how many
+         *  apps, how long after bootDropped (-1 = none for this document), and what the entry cost. */
         private void probeFirstAppsVisit(long entryT0)
         {
             if (!P1Perf.enabled)
@@ -3959,29 +3872,12 @@ namespace SPIXI
 
         public void loadTransactions(bool forceRefresh)
         {
-            /* ★★ ROUND 2 — THIS FLUSH MUST NEVER RUN ON THE UI THREAD.
-             * The body below reads the WHOLE activity history: count 0 means unlimited,
-             * and every surviving row costs one getActivityById under Ixian-Core's storage
-             * lock. Two callers reach it from the UI thread — the tab2 branch of the shell
-             * URL handler (:847) and filterTransactions (:2367) — and a third runs it on
-             * Node.updateUILoop's pool thread every 2 s (:2763).
-             * Before txPushLock a tap paid for its own scan. With txPushLock a tap ALSO
-             * waited for the tick's scan. Either way the Wallet tab freezes under the
-             * finger, and the second one is a freeze this batch would have added.
-             * One guard removes both, and it removes the older half as well: hand the work
-             * to the pool and return at once. Nothing is lost — every row leaves through
-             * Utils.sendUiCommand, which marshals to the main thread itself
-             * (SpixiContentPage.evaluateJavascript), so this method never needed the UI
-             * thread. Neither UI caller reads state after the call.
-             * ⚠ The recursion terminates. Task.Run always runs on a thread-pool thread,
-             * where MainThread.IsMainThread is false, so the second entry falls through to
-             * the lock.
-             * ⚠ The catch is not decoration. On the UI thread a throw used to reach the
-             * caller's handler. On the pool it would be an unobserved task exception.
-             * ⚠ WHAT THIS TRADES. Two queued flushes may run in either order. That is
-             * harmless here and only here: addPaymentActivity reads transactionFilter LIVE,
-             * per row, so both runs paint the same list from the same field. Capture that
-             * field into a local and the order stops being harmless. */
+            /* This push never runs on the UI thread: a UI caller gives it to the pool and returns at once. The body
+             * reads the WHOLE activity history (count 0 = no limit), each row with one getActivityById under the
+             * storage lock of Ixian-Core, and the tick runs the same body under txPushLock. No UI caller reads a
+             * result; the rows leave through Utils.sendUiCommand. The catch is needed: on the pool a throw would be
+             * an unobserved exception. Two queued pushes can run in either order. That is harmless ONLY because
+             * addPaymentActivity reads transactionFilter live, for each row: do not copy that field into a local. */
             if (MainThread.IsMainThread)
             {
                 Task.Run(() =>
@@ -4008,12 +3904,12 @@ namespace SPIXI
                     detailContent.updateScreen();
                 }
                 UIHelpers.shouldRefreshTransactions = false;
-                // ★ #1132 lever 2: what these rows will render of the names and the price, read BEFORE the rows are built —
-                // a rename or a price tick DURING the burst then differs from it and re-raises the gate (raiseTxDirtyIfRowsStale)
+                // What these rows will show of the names and the price, read BEFORE the rows are built: a rename or
+                // a new price DURING the push then differs from it and asks for a new push (raiseTxDirtyIfRowsStale).
                 long nameSigAtPush = walletNameSignatureNow();
                 IxiNumber fiatAtPush = Node.fiatPrice;
-                int txGenAtPush = System.Threading.Volatile.Read(ref txDocGen);   // ★ #46 r1 A-N5: the document these rows are for
-                long p1T0 = P1Perf.now();   // ★ P-1 (#1127) — TEMPORARY, retire with the [P1] set: the push burst
+                int txGenAtPush = System.Threading.Volatile.Read(ref txDocGen);   // the document that these rows are for
+                long p1T0 = P1Perf.now();   // temporary [P1]: the time of the push
                 int p1Rows = 0;
                 Utils.sendUiCommand(this, "clearPaymentActivity", filterToString(transactionFilter));
 
@@ -4068,16 +3964,11 @@ namespace SPIXI
                         confirmed = "error";
                     }
 
-                    // iOS-55 (#325, W1 LANDED): push the RAW EPOCH (seconds) — the shell
-                    // formats it via formatTxTimestamp/docLocale, the same translation
-                    // machinery as chat rows. The old pre-formatted string came out of
-                    // DateTime.ToString under the .NET culture, which never follows the
-                    // APP language (wallet rows stayed English under sl-si). The shell
-                    // numeric-detects, so an OLD shell build shows raw digits only in a
-                    // mismatched-build scenario (bundle always ships both together).
+                    // The RAW epoch in seconds: the shell formats it for the language of the app, as it does for chat
+                    // rows.
                     string time = activity.timestamp.ToString();
                     Utils.sendUiCommand(this, "addPaymentActivity", tx.getTxIdString(), received, tx_text, time, amount_string, fiat_amount_string, confirmed);
-                    p1Rows++;   // ★ P-1 (#1127) — TEMPORARY
+                    p1Rows++;   // temporary [P1]
                 }
 
                 foreach (var activity in Node.activityStorage.getActivitiesByStatus(IXICore.Activity.ActivityStatus.Rejected, true))
@@ -4107,89 +3998,42 @@ namespace SPIXI
                     addPaymentActivity(activityWithTx);
                 }
 
-                // ★ #1132 lever 2: AFTER the loop and only if this document could receive it — the #340 rule appsPushedToShell
-                // follows (a burst queued into an unloaded page is dropped by Dispose; latching on it would strand the wallet empty)
+                // AFTER the loop, and only when this document could get the rows (pageLoaded), as for
+                // appsPushedToShell: a push into a page that is not loaded is dropped, and a latch on it would leave
+                // the wallet empty.
                 System.Threading.Interlocked.Exchange(ref txPushedNameSig, nameSigAtPush);
                 txPushedFiat = fiatAtPush;
                 System.Threading.Interlocked.Exchange(ref txPushedGen, OpenPerfRules.walletLatchAfterBurst(pageLoaded, txGenAtPush));
-                System.Threading.Volatile.Write(ref lastTxRows, p1Rows);   // ★ S10 F6 — TEMPORARY [P1]: the probes' row count
+                System.Threading.Volatile.Write(ref lastTxRows, p1Rows);   // temporary [P1]: the row count for the probes
                 System.Threading.Volatile.Write(ref lastTxRowsGen, txGenAtPush);
 
-                /* ★ #506③ — the END of the burst, which this flush never announced.
-                 *
-                 * Damir on device: the empty state arrives about a second late on wallet and
-                 * mini-apps but not on chats. The row read that as "the other two lack the
-                 * zeroReady gate chats has"; they do NOT — all three are gated. The gate IS
-                 * the delay: chats opens it on the real clearChatsDone verb, while wallet and
-                 * apps had none and could only guess with a 400 ms quiet window after the last
-                 * push.
-                 *
-                 * This method is synchronous and every push is already out, so the end of the
-                 * burst is exactly here — no guessing left. Mirrors clearChatsDone (:2299),
-                 * which has carried the same job for the chats flush since #189.
-                 * ⚠ The shell keeps its quiet-window timer as a BELT, so an older exe that
-                 * never sends this still opens the gate on the old schedule. */
+                /* The END of the push. The shell holds its empty state back until the rows are in; this word says
+                 * that they are, as clearChatsDone does for the chats. The method is synchronous and each push is out,
+                 * so the end is exactly here. The shell keeps a quiet-time timer for an app that does not send it. */
                 Utils.sendUiCommand(this, "clearPaymentActivityDone");
                 if (P1Perf.enabled)
                 {
-                    // ★ P-1 (#1127) — TEMPORARY: the burst is queued here (sendUiCommand marshals; the WebView runs it after).
+                    // Temporary [P1]: the pushes are queued here; the WebView runs them after.
                     P1Perf.line("wallet txpush rows=" + p1Rows + " force=" + (forceRefresh ? "1" : "0") + " ms=" + P1Perf.msSince(p1T0));
                 }
             }
         }
 
-        /* ★ N76 (#391, Damir's dial): does this account hold anything worth losing yet?
-         *
-         * The onboarding tail asked every new user to make a backup on the screen right
-         * after account creation — the one moment they have NOTHING to protect and have
-         * not seen the app. The tail is gone; the nudge now waits for the FIRST REAL
-         * ASSET and fires once, and the 30-day period starts from there.
-         *
-         * A contact covers "a message was sent" on its own: there is no way to send one
-         * without adding a contact first, and the contact is itself the thing a lost
-         * account cannot rebuild. The BALANCE leg is not optional — funds can arrive
-         * before any messaging happens at all.
-         *
-         * Cheap enough for the 1 Hz tick: a count and a cached balance, both already
-         * read elsewhere in this file. Never throws the tick (the whole updateScreen
-         * body is fenced, but a nudge must not be the thing that stops it). */
+        /* Does this account hold a thing that a lost account cannot get back? The backup reminder waits for the FIRST
+         * such asset: a contact (no message can be sent with no contact) or a balance (funds can arrive before a
+         * message). Cheap enough for the tick: a walk of the friend list and the cached balance. It never throws. */
         private bool hasBackupWorthyAsset()
         {
             try
             {
                 lock (FriendList.friends)
                 {
-                    /* ★ review MAJOR-3: a bare Count > 0 is not "an asset". It counts
-                     * (a) the Spixi Group Chat bot, which the chat-list empty-state CTA this
-                     * same batch added puts there on ONE tap — so the nudge fired a second
-                     * after the user tapped Join, on an account with nothing to protect, and
-                     * burned the 30-day slot; and (b) UNAPPROVED incoming contact requests,
-                     * which live in this list too (loadChats reads them from here and routes
-                     * them to the requests feed) — one unsolicited request on a fresh account
-                     * did the same. An asset is a contact the user actually has: approved,
-                     * not queued for deletion, not the bot.
-                     *
-                     * ★ F-1 (#395, #399): the guard above read `friend.approved`, and that flag
-                     * is DEAD for this purpose. `Friend.approved` DEFAULTS TO TRUE
-                     * (Ixian-Core Friend.cs:196; ctor :233 `bool approve = true`) and every
-                     * OUTGOING request in this app adds the friend without passing it
-                     * (joinBot · ContactNewPage :195 · SingleChatPage :1426 ·
-                     * SpixiContentPage.addContactByAddress) — line numbers deliberately omitted where
-                     * this batch moved the code — so it is true from the moment you SEND a
-                     * request, and the nudge fired on the community bot one second after the
-                     * Join tap and on a scanned QR before the other side accepted. Only an
-                     * INCOMING request clears it (CoreStreamProcessor :1763/:1837 pass false).
-                     *
-                     * The live signal is the STATE. All four outgoing sites pass
-                     * FriendState.RequestSent; the handshake sets Approved
-                     * (CoreStreamProcessor :1908/:1991/:2181/:2236); a pre-v6 stored friend is
-                     * upgraded to Approved on load when an aes key is present (Friend.cs:341),
-                     * so legacy accounts still count. Two useful consequences: a GROUP is
-                     * created Approved (GroupChat.cs:34/:70) and counts, which is right — a
-                     * group is not rebuildable either; and the community BOT never reaches
-                     * Approved at all (handleAcceptAddBot :2072-2097 sets bot mode and the
-                     * handshake status, never the state), so it is excluded even in the window
-                     * before `bot` flips true. Keep `!friend.bot` as the belt. */
+                    /* An asset is a contact that the user really has: state Approved, not being deleted, not a bot. A
+                     * plain count would also take the community bot and incoming requests, which are in this list too.
+                     * The STATE, not `friend.approved`: that field is true by default and no outgoing request passes
+                     * it, so it is true from the moment a request is SENT; only an incoming request clears it. Each
+                     * outgoing request starts with FriendState.RequestSent, and the handshake sets Approved. A group
+                     * is made Approved and counts. Keep `!friend.bot` too. */
                     foreach (Friend friend in FriendList.friends)
                     {
                         if (friend != null && friend.state == FriendState.Approved && !friend.pendingDeletion && !friend.bot)
@@ -4216,11 +4060,9 @@ namespace SPIXI
         {
             if (!Preferences.Default.ContainsKey("backupReminderTimestamp"))
             {
-                // ★ N76: no stamp = this account has never been nudged. Wait for the
-                // first asset instead of firing on the first tick after creation.
-                // A RESTORE seeds the stamp at the restore itself (LaunchPage.onRestore),
-                // so a restored account skips this branch entirely and only ever sees the
-                // 30-day reminder — "don't ask someone who just restored from a backup".
+                // No stored time: this account was never reminded. Wait for the first asset, not for the first tick
+                // after the account was made. A RESTORE stores the time itself (LaunchPage), so a restored account
+                // does not come here and gets only the reminder after the period.
                 if (!hasBackupWorthyAsset())
                 {
                     return;
@@ -4230,8 +4072,7 @@ namespace SPIXI
             {
                 return;
             }
-            // ★ S2 (Session AD): a backup made within the reminder period suppresses the
-            // nudge HERE (the home shell used to gate this on its localStorage stamp).
+            // A backup that was made inside the reminder period holds the reminder back.
             long lastBackup = BackupPage.lastBackupTimestamp();
             if (lastBackup > 0 && Clock.getTimestamp() - lastBackup <= Config.backupReminder)
             {
@@ -4239,13 +4080,13 @@ namespace SPIXI
             }
 
             Utils.sendUiCommand(this, "toggleAnimatedSlider", "backup-prompt");
-            /* ★ H-3 (#1245, Damir): "Not now" sends nothing, so the push-time stamp stays — it is what holds the
-             * nudge back for 30 days after a dismiss. "Back up now" (ixian:backup) stamps again at the click. */
+            /* "Not now" sends nothing, so the time that is stored here, at the push, stays: it holds the reminder
+             * back for the period after a dismiss. "Back up now" (ixian:backup) stores the time again at the tap. */
             Preferences.Default.Set("backupReminderTimestamp", Clock.getTimestamp().ToString());
             System.Threading.Interlocked.Exchange(ref backupNudgeOpen, 1);
         }
 
-        /// <summary>★ H-3 (#1245): 1 = the backup nudge was pushed and its "Back up now" has not fired yet.</summary>
+        /// <summary>1 = the backup reminder was pushed and its "Back up now" did not come yet.</summary>
         private static int backupNudgeOpen;
 
         private void updateDebugOverlay()
@@ -4261,23 +4102,18 @@ namespace SPIXI
             info += "<a title='Offline Messages (Received/Sent)'><span>OFFM:</span>" + OfflinePushMessages.receivedOfflineMessages + "/" + OfflinePushMessages.sentOfflineMessages + "</a>";
             info += "<a title='Pending Stream Messages'><span>PSTRM:</span>" + CoreStreamProcessor.pendingMessageProcessor.countPendingMessages() + "</a>";
 #if ANDROID
-            /* ★ AND-7b (#407): show what the app actually asked the system bars for, live
-             * and per tab. Damir reported the glyphs inverting against the app theme; the
-             * rule here is instrument, do not guess (#215), and the on-screen probe is
-             * faster for him than sharing a log. "glyphs=dark" = we asked for dark icons,
-             * i.e. we believe the surface under them is light. */
+            /* What the app asked the system bars for, live and for each tab. "glyphs=dark" = dark icons were asked
+             * for: the surface under them is taken as light. */
             info += "<a title='System bars: colour asked for, its luminance, and the glyph colour requested'><span>BAR:</span>" + Spixi.SPlatformUtils.lastBarState + "</a>";
 #endif
             Utils.sendUiCommand(this, "updateDebugInfo", info);
         }
 
-        /* ★ #612: how many UNBLOCKED ticks a pending notification deep link may wait for
-         * the friend to load. `updateUILoop` ticks every two seconds (Node.cs), so ten is
-         * ~20 s of real waiting — a CEILING, not a target; the common case resolves on the
-         * first tick. ⚠ Ticks spent BLOCKED (a lock up, a page staging) are not counted at
-         * all: waiting is correct there and has no bound worth imposing, which is what
-         * Android's equivalent does. The budget is keyed to the address it is counting for,
-         * so a second tap does not inherit the first tap's spent ticks. */
+        /* How many ticks that are NOT blocked a pending deep link of a notification may wait for its friend to load
+         * (the tick of Node.updateUILoop comes every two seconds). A limit, not a target: most cases end at the first
+         * tick. A tick that is BLOCKED (a lock is up, a page is staging) is not counted: waiting is right there.
+         * The count belongs to the address that it counts for, so a second tap does not get the used ticks of the
+         * first. */
         private const int STARTING_SCREEN_MAX_WAITS = 10;
         private int startingScreenWaits = 0;
         private string startingScreenPending = "";

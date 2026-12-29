@@ -2681,33 +2681,21 @@ namespace SPIXI
             }
 
             string str_online = "false";
-            if (PresenceDisplay.shownOnline(friend))   // ★ #1103: the displayed state, not Core's routing flag
+            if (PresenceDisplay.shownOnline(friend))   // the state that is shown, not the routing flag of Ixian-Core
                 str_online = "true";
 
-            /* ★★★ ISSUE 2 (Damir on device, twice): "in chat it's a double check, in the
-             * chats row it's still a clock — on restart still the same."
-             *
-             * ⚠ `friend.metaData.lastMessage` IS A SERIALIZED COPY — `Friend.setLastMessage`
-             * does `new FriendMessage(msg.getBytes())` — and NOTHING refreshes it when a
-             * reaction lands: `addReaction` never calls it. So the snapshot carries ZERO
-             * reactions, the delivery question reads it and always answers false, and the
-             * row falls through to the stale flags. It survives a restart because the
-             * snapshot is what was persisted.
-             *
-             * The self-heal below already existed and already re-fetches the LIVE message —
-             * it was simply gated on `!sent && !confirmed`, which skips exactly the case
-             * that needs it. A localSender message now always resolves against the live
-             * list before anything is derived from it. One `Find` on a list already in
-             * memory, on a path that already re-runs every second. */
+            /* friend.metaData.lastMessage is a serialized COPY (Friend.setLastMessage builds a new FriendMessage from
+             * the bytes), and nothing writes it again when a reaction arrives: its flags and reactions can be old. The
+             * status below reads them. So a message of ours is first replaced by the LIVE one of the loaded list,
+             * before anything is read from it. */
             if (lastmsg.localSender)
             {
                 var msgs = friend.getMessages(friend.metaData.lastMessageChannel);
                 var msg = friend.getMessage(friend.metaData.lastMessageChannel, lastmsg.id);
                 if (msg != null)
                 {
-                    /* ★ ALWAYS take the live instance — it is the one that carries the
-                     * reactions. The metaData copy is only re-persisted when a stored FLAG
-                     * actually moved, so this does not add a write per tick. */
+                    /* Always take the live message. The stored copy is written again only when a stored FLAG changed,
+                     * so this adds no write at each tick. */
                     lastmsg = msg;
                     if (msg.sent != friend.metaData.lastMessage.sent
                         || msg.confirmed != friend.metaData.lastMessage.confirmed
@@ -2731,10 +2719,10 @@ namespace SPIXI
                 }
             }
 
-            /* ★ S10 F3 (#1254): a deleted PHOTO stayed as the row's "Photo". Core's delete recompute keeps a blanked fileHeader
-             * row as lastMessage (Friend.cs:964-972 — `type != standard` passes it with empty text). The excerpt reads the
-             * newest LIVE row of that channel instead (ChatHeal.isLive); none → the empty excerpt of a cleared chat. Display
-             * only — the saved copy is replaced at the delete sites (CoreMessageWriter.clearDeletedLast). */
+            /* A deleted photo: the delete in Core can leave an emptied fileHeader row as lastMessage (a row that is not
+             * `standard` passes with an empty text). The excerpt then reads the newest LIVE row of that channel
+             * (ChatHeal.isLive); with none, the empty excerpt of a cleared chat. For the display only: the stored
+             * copy is replaced where the delete runs (CoreMessageWriter.clearDeletedLast). */
             bool s10Dead = false;
             if (lastmsg.type == FriendMessageType.fileHeader && !ChatHeal.isLive(lastmsg.type, lastmsg.message))
             {
@@ -2751,41 +2739,37 @@ namespace SPIXI
 
             // Generate the excerpt depending on message type
             string excerpt = lastmsg.message;
-            /* ★ #1198 (session 6b): a REPLY travels as "> Name: quote\nbody" (ReplyQuote, the text-quote convention) —
-             * the chats row shows the BODY, never the quote line. Shape only (ReplyQuote.stripForExcerpt: a quote line +
-             * a non-empty body → the body; anything else unchanged), standard text only; the event kinds below replace
-             * the excerpt anyway. The notification never carries text (NOTIF-2), so it needs nothing. */
+            /* A REPLY is sent as "> Name: quote\nbody" (ReplyQuote). The row shows the BODY, never the quote line:
+             * stripForExcerpt gives the body when there is a quote line and a body that is not empty, else the text as
+             * it is. Standard text only; the event kinds below replace the excerpt. */
             if (lastmsg.type == FriendMessageType.standard)
             {
                 excerpt = ReplyQuote.stripForExcerpt(excerpt);
             }
-            // ★ S8 (#1236): the row's excerpt is a REPLY's body (the same shape test stripForExcerpt makes)
+            // the text has the form of a reply (the same test as in stripForExcerpt)
             bool s8Reply = lastmsg.type == FriendMessageType.standard && ReplyQuote.looksLikeReply(lastmsg.message);
-            /* ★ #1208 (session 7): a VOICE message never shows its marker line or its base64 here — an inline voice text
-             * (VoiceCodec.tryPeekInline: the shape + bounds, no decode) reads "🎤 Voice message (0:12)" in the receiver's
-             * language — not in a bot room (§7: the row there shows the plain first line, so the list keeps today's
-             * excerpt). A voice FILE: the fileHeader branch below. */
-            if (lastmsg.type == FriendMessageType.standard && VoiceCodec.rendersAsVoice(friend.bot)   // ★ #46 r1 §7: a bot room → today's excerpt
+            /* A VOICE message never shows its marker line or its base64 here. An inline voice text
+             * (VoiceCodec.tryPeekInline: the form and the limits, no decode) reads "🎤 Voice message (0:12)" in the
+             * language of this device. Not in a bot room: there the row shows the plain first line. A voice FILE:
+             * the fileHeader branch below. */
+            if (lastmsg.type == FriendMessageType.standard && VoiceCodec.rendersAsVoice(friend.bot)   // not in a bot room
                 && VoiceCodec.tryPeekInline(lastmsg.message, out int voiceMs))
             {
-                excerpt = "🎤 " + VoiceCodec.lengthLabel(SpixiLocalization._SL("chat-voice-message-length"), voiceMs);   // ★ #46 r2: the localized template (cn / ja full-width)
+                excerpt = "🎤 " + VoiceCodec.lengthLabel(SpixiLocalization._SL("chat-voice-message-length"), voiceMs);   // the localized template
             }
             else if (lastmsg.type == FriendMessageType.standard && VoiceCodec.tryPeekInline(lastmsg.message, out _))
             {
-                excerpt = VoiceCodec.firstLine(lastmsg.message);   // ★ lead (#46 r1): a bot room shows the row's plain FIRST line — never the base64
+                excerpt = VoiceCodec.firstLine(lastmsg.message);   // a bot room shows the plain FIRST line, never the base64
             }
-            bool skipSelfPrefix = false;   // #265: "You: No answer" reads wrong (see below)
+            bool skipSelfPrefix = false;   // "You: No answer" reads wrong (see below)
 
             if (friend.state != FriendState.Approved)
             {
                 if (friend.bot == false)
                 {
                     excerpt = SpixiLocalization._SL("chat-waiting-for-response");
-                    /* CH6: the OUTGOING pending request row (M5). The shell used to
-                     * recognise it by the carrier text AND a direction guard on the
-                     * status type (non-empty = a localSender tick type, xaml below) —
-                     * the same condition, written once, here. An incoming unapproved
-                     * fall-through (a follow-up before accept) stays plain text. */
+                    /* Our own pending request (the row "Request sent"): the last message is ours. An incoming
+                     * message of a contact that is not approved stays plain text. */
                     if (lastmsg.localSender && lastmsg.type != FriendMessageType.voiceCallEnd)
                     {
                         excerptKind = "request-sent";
@@ -2796,7 +2780,7 @@ namespace SPIXI
             {
                 if (s10Dead)
                 {
-                    excerpt = "";   // ★ S10 F3: every row of the channel is deleted — the cleared chat's empty excerpt
+                    excerpt = "";   // each row of the channel is deleted: the empty excerpt of a cleared chat
                     skipSelfPrefix = true;
                 }
                 else if (lastmsg.type == FriendMessageType.requestFunds)
@@ -2839,7 +2823,7 @@ namespace SPIXI
                 {
                     if (friend.approved)
                     {
-                        // #273: a SETTLED event — never the Requests filter's key
+                        // the request is over: a kind of its own, not "request"
                         excerpt = SpixiLocalization._SL("index-excerpt-contact-accepted");
                         excerptKind = "request-done";
                     }
@@ -2853,23 +2837,23 @@ namespace SPIXI
                 {
                     excerpt = SpixiLocalization._SL("index-excerpt-file");
                     excerptKind = "file";
-                    /* ★ #1208: a voice FILE (the name rule + the size cap, as the chat row's V3) → "🎤 Voice message";
-                     * kind "text" (the mic glyph is in the text — no paperclip beside it). */
-                    if (VoiceCodec.rendersAsVoice(friend.bot)   // ★ #46 r1 §7: a bot room → today's "File"
+                    /* A voice FILE (the name rule and the size limit, as in the chat) reads "🎤 Voice message". Kind
+                     * "text": the mic is in the text, so no file glyph stands beside it. */
+                    if (VoiceCodec.rendersAsVoice(friend.bot)   // not in a bot room: "File"
                         && SharedItems.parseFileHeader(lastmsg.message, out string voiceName, out ulong voiceSize)
                         && VoiceCodec.isVoiceFileName(voiceName)
-                        && ((voiceSize != 0 ? voiceSize : lastmsg.fileSize) <= (ulong)VoiceCodec.MaxOggBytes))   // 0 = unknown → voice
+                        && ((voiceSize != 0 ? voiceSize : lastmsg.fileSize) <= (ulong)VoiceCodec.MaxOggBytes))   // 0 = the size is not known: a voice file
                     {
                         excerpt = "🎤 " + (SpixiLocalization._SL("chat-voice-message") ?? "Voice message");
                         excerptKind = "text";
                     }
-                    /* ★ S9 A1 r1 (Damir pick, 🟡 NEW kind "photo"): a photo FILE (SharedItems.isImageName — the voice branch above
-                     * wins) → "Photo", or "{n} photos" when the row is in a stored photo group of count > 1 (SPhotoGroups). */
+                    /* A photo FILE (SharedItems.isImageName; the voice branch above wins) reads "Photo", or
+                     * "{n} photos" when the row is in a stored photo group of more than one (SPhotoGroups). */
                     else if (SharedItems.parseFileHeader(lastmsg.message, out string photoName, out _)
                         && SharedItems.isImageName(photoName))
                     {
-                        /* ★ S10 F3 (#1254): "{n} photos" = the LIVE members of that group still in the list (a deleted member no
-                         * longer counts); this row is live, so at least 1 → "Photo". */
+                        /* {n} = the LIVE members of that group that are still in the list (a deleted member does not
+                         * count). This row is live, so the count is at least 1. */
                         int photoCount = lastmsg.id != null
                             && SPhotoGroups.countOf(SPhotoGroups.get(friend.walletAddress.ToString(), Crypto.hashToString(lastmsg.id))) > 1
                             ? Math.Max(1, livePhotoMembers(friend, friend.metaData.lastMessageChannel, lastmsg))
@@ -2882,9 +2866,8 @@ namespace SPIXI
                 }
                 else if (lastmsg.type == FriendMessageType.reaction)
                 {
-                    // CH8's lastMessage shape (Core handleMsgReaction writes a heart glyph
-                    // as the text) — the row shows the reaction glyph + "Reacted", never
-                    // the raw entity. The shell used to sniff a lone U+2764 for this.
+                    // The last message is a reaction (Core's handleMsgReaction stores it with a heart entity as its
+                    // text). The kind tells the shell to draw the reaction form of the row, not that text.
                     excerptKind = "reaction";
                 }
                 else if (isConnectedEventMessage(lastmsg))
@@ -2893,19 +2876,16 @@ namespace SPIXI
                 }
                 else if (lastmsg.type == FriendMessageType.voiceCall || lastmsg.type == FriendMessageType.voiceCallEnd)
                 {
-                    // #265 (Damir): the row said "Voice Call" for EVERY call — a missed
-                    // call is the one you most need to see in the list. Derive the same
-                    // way the chat bubble does (SingleChatPage:1616-1630): an EMPTY
-                    // message on an ended/session-less call = never connected →
-                    // "Missed call" (incoming) / "No answer" (outgoing). A duration
-                    // means it connected → the plain call label.
+                    // A call that did not connect is told apart, as the bubble in the chat does it: an EMPTY message
+                    // on a call that ended or has no session did not connect: "Missed call" (incoming) or "No answer"
+                    // (outgoing). A text (the duration) means that it connected: the plain call label.
                     excerpt = SpixiLocalization._SL("index-excerpt-voice-call");
                     excerptKind = "call";
-                    // #572 ④: the row keys on the SAME evidence the bubble does, so a
-                    // declined call cannot say "Missed call" in one place and not the other.
+                    // The row reads the SAME evidence as the bubble, so that a declined call does not read "Missed
+                    // call" in one of the two places.
                     bool declinedLocally = VoIPManager.isDeclinedLocally(lastmsg);
-                    bool declinedRemotely = VoIPManager.isDeclinedRemotely(lastmsg);   // ★ #1080 F11: the caller's row reads "Call declined" too
-                    bool declinedAny = declinedLocally || declinedRemotely;   // ★ #1080 F11: either side turned it down
+                    bool declinedRemotely = VoIPManager.isDeclinedRemotely(lastmsg);   // the row of the caller reads "Call declined" too
+                    bool declinedAny = declinedLocally || declinedRemotely;   // one of the two sides declined
                     if ((lastmsg.message == "" || declinedAny)
                         && (lastmsg.type == FriendMessageType.voiceCallEnd || !VoIPManager.hasSession(lastmsg.id)))
                     {
@@ -2914,54 +2894,44 @@ namespace SPIXI
                             : lastmsg.localSender
                             ? SpixiLocalization._SL("chat-call-no-answer")
                             : SpixiLocalization._SL("chat-call-missed");
-                        // CH6: no-answer (outgoing) and missed (incoming) share one glyph
+                        // "No answer" (outgoing) and "Missed call" (incoming) have one glyph
                         excerptKind = declinedAny ? "call-declined" : "call-missed";
-                        // review NIT: "You: No answer" reads wrong — the label already
-                        // says whose side it was. Skip the self-prefix for this one.
+                        // No "You:" before it: the label says whose side it was.
                         skipSelfPrefix = true;
                     }
                 }
 
-                /* ★ S8 (#1236): a stripped reply on a plain text row → kind `reply` (the shell's reply glyph + a visually
-                 * hidden "Reply:" prefix); the excerpt stays the body; a room keeps its excerptSender below. A voice text is
-                 * never reply-shaped (its first line is the marker), and every event kind above keeps its own. */
+                /* A plain text row whose text is a reply: kind `reply` (the reply glyph of the shell). The excerpt
+                 * stays the body; a room keeps its sender below. Each event kind above keeps its own kind. */
                 if (s8Reply && excerptKind == "text" && lastmsg.type == FriendMessageType.standard)
                 {
                     excerptKind = "reply";
                 }
 
-                /* ★ S9 A1 r1 (Damir pick): the CAPTION text of a photo group (its id == a captionId SPhotoGroups holds for this
-                 * chat) → kind "photo" with the caption as the excerpt (the shell's photo glyph). */
+                /* The CAPTION of a photo group (its id is a caption id that SPhotoGroups holds for this chat): kind
+                 * "photo", with the caption as the excerpt. */
                 if (excerptKind == "text" && lastmsg.type == FriendMessageType.standard && lastmsg.id != null
                     && SPhotoGroups.isCaption(friend.walletAddress.ToString(), Crypto.hashToString(lastmsg.id),
-                        lastmsg.localSender ? SPhotoGroups.FromMe : (lastmsg.senderAddress != null ? lastmsg.senderAddress.ToString() : friend.walletAddress.ToString())))   // ★ #46 r1 M-2: only a text of the photos' OWN sender
+                        lastmsg.localSender ? SPhotoGroups.FromMe : (lastmsg.senderAddress != null ? lastmsg.senderAddress.ToString() : friend.walletAddress.ToString())))   // only a text of the sender of the photos
                 {
                     excerptKind = "photo";
                 }
 
-                /* ★ #969 (Damir, dial (d)): in a ROOM an own tail no longer bakes the
-                 * index-excerpt-self text prefix — it travels as the excerpt SENDER below
-                 * ("You: hi", the same styled span as "George: hi"). 1:1 rows keep the old
-                 * baked prefix (empty in most locales). */
+                /* In a ROOM (a group or a bot) a last message of ours does not get the text prefix
+                 * index-excerpt-self: it goes as the excerpt SENDER below ("You: hi", in the same form as
+                 * "George: hi"). A 1:1 row keeps the prefix in the text (it is empty in most languages). */
                 bool isRoomRow = friend.type == FriendType.Group || friend.bot;
                 if (lastmsg.localSender && !skipSelfPrefix && !isRoomRow && SpixiLocalization._SL("index-excerpt-self") is { Length: > 0 } self)   // no word: no space either, a block of code is known at the start of its line only
                 {
                     excerpt = self + " " + excerpt;
                 }
 
-                /* ★ #944 (Damir 2026-09-24): in a GROUP or a BOT room the row said "hi there"
-                 * with no hint of WHO wrote it — the row name is the room, not the person.
-                 * Own messages in a room travel as the localized "You" (#969, Damir's dial
-                 * (d)); every other member now travels
-                 * as its own addChat argument, so the shell renders the styled
-                 * c-excerpt__sender span instead of baking it into the text.
-                 * ⚠ The same name the bubble shows: resolveExcerptSender mirrors
-                 * SingleChatPage.resolveNick (message nick → room roster → contact list).
-                 * An unresolvable sender travels as the ADDRESS and the shell shortens it
-                 * (#211 — never a full base58 in an excerpt) — except in a BLIND room,
-                 * where it travels as "" (no prefix; #946).
-                 * ⚠ Event kinds keep their own sentence and get NO prefix: a request, the
-                 * "connected" line. Typing overrides below and clears it. */
+                /* In a GROUP or BOT room the row names WHO wrote the last message. The sender goes as its own argument
+                 * of addChat, and the shell draws it as a styled span. A message of ours: the localized "You". Each
+                 * other member: the name that the bubble shows (resolveExcerptSender). A sender with no name goes as
+                 * the ADDRESS, and the shell shortens it; in a BLIND room it goes as "" (no prefix).
+                 * The event kinds keep their own sentence and get NO prefix: a request, the "connected" line. The
+                 * typing line below clears the sender. */
                 if (isRoomRow
                     && excerptKind != "request" && excerptKind != "request-done" && excerptKind != "connected")
                 {
@@ -2971,13 +2941,13 @@ namespace SPIXI
                     }
                     else if (!skipSelfPrefix)
                     {
-                        // #969: an own tail in a room reads "You: …" (localized; never the nick).
+                        // our own last message in a room reads "You: …" (localized; never the nickname)
                         excerptSender = SpixiLocalization._SL("index-excerpt-you");
                     }
                 }
                 if (s10Dead)
                 {
-                    excerptSender = "";   // ★ S10 F3 (#1254): no sender before the empty excerpt of an all-deleted channel
+                    excerptSender = "";   // no sender before the empty excerpt of a channel whose rows are all deleted
                 }
             }
 
@@ -2991,59 +2961,39 @@ namespace SPIXI
                     avatar = "img/spixi-group-avatar.png";
                 }
             }
-            avatar = Utils.imageToDataUri(avatar);   // X1 (feeds both addChat pushes via the helper)
+            avatar = Utils.imageToDataUri(avatar);   // for both addChat pushes
 
             string type = "";
 
             if (SAgentWork.rowOf(friend) is string work) { excerpt = work; excerptSender = ""; excerptKind = "working"; } else if (friend.isTyping)
             {
                 excerpt = SpixiLocalization._SL("index-excerpt-typing");
-                excerptSender = "";   // #944: the typing line is not the tail message — no sender prefix
+                excerptSender = "";   // the typing line is not the last message: no sender
                 type = "typing";
-                excerptKind = "typing";   // CH6: typing outranks every kind above (the shell's first test)
+                excerptKind = "typing";   // typing wins over each kind that was set above
             }
             else if (lastmsg.localSender && lastmsg.type != FriendMessageType.voiceCallEnd)
             {
-                /* ★★ L2 (#641) — THE CHATS ROW OBEYS THE SAME GROUP RULE AS THE BUBBLE.
-                 *
-                 * The first cut of this row forced `read = false` for a group at the CHAT
-                 * push and left this derivation alone, so the same message could show a grey
-                 * double check in the conversation and a GREEN one in the list beside it —
-                 * on a tablet, both on screen at once. Core's `Friend.addReaction` does set
-                 * the stored `read` when every member reports `seen:`, and `UIHelpers`
-                 * refreshes both surfaces from the same event.
-                 * ⚠ "Count the surfaces, not the fix" — the rule this row was written under,
-                 * broken by the row itself. Groups only; a bot room is FriendType.Normal
-                 * with `bot` true and never reports reads anyway. */
+                /* The status of our own last message. A GROUP row obeys the rule of the bubble in the chat, so that the
+                 * list and the conversation never disagree: it shows no "read" (a group message whose stored `read`
+                 * is set counts as delivered here), and "delivered" comes from UIHelpers.anyOtherMemberHasMessage,
+                 * the ONE place of that rule: do not write the rule out here. This row passes `false` for "cannot
+                 * tell": it must not claim a delivery that it cannot see (markGroupCopyFailed passes `true`, on
+                 * purpose). The group test comes FIRST, so a 1:1 chat and a bot room never call the method. */
                 bool isGroupRow = friend.type == FriendType.Group;
-                /* ⚠ THE FIRST FIX FOR THIS ROW PATCHED ONLY HALF OF IT, and the
-                 * break-my-verdict pass caught the other half. Re-routing `read` stopped the
-                 * GREEN tick, but the chats row still read the STORED `confirmed`, which
-                 * Core only sets at the full member count — so at one confirmed member the
-                 * bubble showed a double check and the list beside it showed a single one.
-                 * The derivation has to live wherever the answer is rendered, which is the
-                 * whole point of "count the surfaces". */
-                /* ★★ #647 round 4 — ONE HOME. This row asks the same method the bubble
-                 * tick and the expiry ask: UIHelpers.anyOtherMemberHasMessage. Do not
-                 * spell the rule out here and do not add a reaction key here.
-                 * ⚠ This row passes `false` as the unreadable answer. It must not claim
-                 * a delivery it cannot see. markGroupCopyFailed passes `true`, because a
-                 * false red FAILED cannot be cleared. The two directions are deliberate.
-                 * ⚠ The room test comes FIRST, so a 1:1 chat never calls the method. */
                 if (lastmsg.errorSending)
                 {
                     type = "failed";
                 }
                 else if (lastmsg.read && !isGroupRow)
                 {
-                    // ★ S8 (#1234): read receipts OFF → this row shows delivered, never read (reciprocal)
+                    // read receipts off: this row shows "delivered", never "read" (the setting works both ways)
                     type = PrivacyRules.shownStatus(SPrivacyPrefs.readReceipts, "read");
                 }
                 else
                 {
-                    // ★ review N-1: computed only when the two cheap branches above miss —
-                    // anyOtherMemberHasMessage takes a lock and walks reactions, and this
-                    // helper runs per row per flush.
+                    // Computed only when the two cheap branches above miss: anyOtherMemberHasMessage takes a lock and
+                    // walks the reactions, and this function runs for each row at each flush.
                     bool groupDelivered = isGroupRow && lastmsg.localSender
                         && (lastmsg.confirmed
                             || UIHelpers.anyOtherMemberHasMessage(friend, lastmsg, false));
@@ -3063,18 +3013,10 @@ namespace SPIXI
                 }
             }
 
-            // ★ THE BADGE DIAL: the TRUE count — see the addContact site. FriendMessageHelper
-            // lives in Ixian-Core and cannot carry a muted flag, so the mute rides its own
-            // additive `setChatMuted` push instead.
-            /* ★ #719 (Damir's walk, 2026-08-30): a row with an unread badge and NO excerpt was
-             * seen on BOTH sides of a contact request (the requester after accept; the
-             * acceptor after the handshake). No branch above yields an empty excerpt for a
-             * message with text, so the message itself must be empty — and this line says
-             * which type wrote it. Diagnostic only: type, flags and lengths, never content. */
-            // ★ review MINOR-5: CAPPED — this helper runs per row per flush (≈1 Hz with a
-            // receipt storm on top), so one unapproved bot row could print thousands of
-            // lines into the 5-file rolling log the other probes share. Twelve lines
-            // answer #719's question; the cap resets with the process.
+            // The unread count of the helper is the TRUE count. FriendMessageHelper is a class of Ixian-Core and
+            // cannot carry a muted flag: the mute goes with its own push, setChatMuted.
+            // A diagnostic for a row with an empty excerpt: the type, the flags and the lengths, never the content.
+            // At most 12 lines for each process, because this function runs for each row at each flush.
             if (string.IsNullOrEmpty(excerpt) && excerptDiagLogged < 12)
             {
                 excerptDiagLogged++;
@@ -3086,14 +3028,11 @@ namespace SPIXI
             return helper_msg;
         }
 
-        /* #944 — the name a group/bot-room excerpt shows for the tail's sender. The SAME
-         * order SingleChatPage.resolveNick uses for the bubble, so the list and the
-         * conversation never name one person two ways: the nick the message carries →
-         * the room's roster → the local contact list → the address (the shell shortens
-         * it, #211). An own message never reaches here (the caller skips localSender),
-         * and a message from this wallet on another device returns "" rather than the
-         * local nick: the caller names an own room tail with the localized "You" instead
-         * (#969, index-excerpt-you). A BLIND room never returns an address. */
+        /* The name that the excerpt of a group or bot room shows for the sender of the last message. The SAME order as
+         * SingleChatPage.resolveNick uses for the bubble, so that the list and the conversation give one person one
+         * name: the nick in the message, the roster of the room, the local contact list, then the address (the shell
+         * shortens it). The caller does not ask for a message with localSender. A message of this wallet that came
+         * from another device gives "" (no prefix). A BLIND room never gives an address. */
         private static string resolveExcerptSender(Friend friend, FriendMessage msg)
         {
             try
@@ -3121,10 +3060,8 @@ namespace SPIXI
                 {
                     return contact.nickname;
                 }
-                /* ★ Session AF (#946, review E-1): a BLIND room never shows an address — the
-                 * bubble's ladder renders "Hidden member" there (#369), and on the owner's
-                 * device this address is the member's REAL one. Fails closed like CH8's
-                 * reactor push: a room whose info has not arrived counts as blind. */
+                /* A BLIND room never shows an address (the bubble shows "Hidden member" there). A room whose info has
+                 * not arrived counts as blind (Utils.hidesParticipants). */
                 if (Utils.hidesParticipants(friend))
                 {
                     return "";
@@ -3133,20 +3070,18 @@ namespace SPIXI
             }
             catch (Exception e)
             {
-                // A name is decoration — a failure must never cost the row.
+                // A name is decoration: a failure here must not cost the row.
                 Logging.warn("resolveExcerptSender: {0}", e.GetType().Name);
                 return "";
             }
         }
 
-        /* ★ #1166 P-04 — the avatar of a row, ONCE per address per document. `avatar` is what Utils.imageToDataUri
-         * returned for the row (a data URI, an "img/…" sentinel, or a raw-path fallback). A photo goes to the shell as
-         * `setAvatarFor(address, dataUri)` — into the flush's batch when there is one, else as its own push (the raw
-         * data: fast path) — the first time, and again only when it changed; a photo that went away sends
-         * `setAvatarFor(address, "")`. The returned value is the row's avatar ARGUMENT: "" for a photo (the shell keys
-         * the photo by address), the short non-data value otherwise (unchanged — the group sentinel still marks a group
-         * for an old-exe fallback). An older shell has no setAvatarFor (unknown push → no-op) and shows the initials /
-         * gradient until it is replaced; the shell and the exe ship together. */
+        /* The avatar of a row, ONE time for each address and document. `avatar` is what Utils.imageToDataUri gave for
+         * the row (a data URI, an "img/…" name, or a path). A photo goes to the shell as setAvatarFor(address,
+         * dataUri): into the batch of the flush when there is one, else as its own push; the first time, and again
+         * only when it changed. A photo that is gone sends setAvatarFor(address, ""). The answer is the avatar
+         * ARGUMENT of the row: "" for a photo (the shell finds the photo by the address), else the short value as it
+         * is (the group name still marks a group). */
         private string avatarArg(string address, string avatar, ChatsBatch? batch)
         {
             string arg = avatarLedger.rowArg(address, avatar, out string? push);
@@ -3164,11 +3099,10 @@ namespace SPIXI
             return arg;
         }
 
-        /* ★ #1166 P-03 — a full flush in ONE push (the #801 batch transport, `addMessages` grammar): `cmd(json)` where
-         * json = { "strs": [], "items": [ { "f", "a" } ] } (ChatsBatch). The shell runs `before` itself, dispatches each
-         * item to the SAME handler the per-row transport called (an allowlist), then `after` — so one EvaluateJavaScript
-         * call replaces 2 + N (chats) / 1 + 3N (contacts). If the JSON cannot be built, the rows go the old way, one push
-         * each, wrapped in the same `before` / `after` pushes (the flush is never lost). Log: the exception TYPE only. */
+        /* A full flush in ONE push: cmd(json), json = { "strs": [], "items": [ { "f", "a" } ] } (ChatsBatch). The shell
+         * runs `before` itself, gives each item to the handler of its name (a fixed list), then runs `after`. When the
+         * JSON cannot be built, the rows go one push each, between the `before` and the `after` pushes: the flush is
+         * never lost. The log gets the TYPE of the exception only. */
         private void sendBatchOrRows(string cmd, ChatsBatch batch, string[] before, string[] after)
         {
             string? json = null;
@@ -3199,14 +3133,14 @@ namespace SPIXI
             }
         }
 
-        /* ★ #1166 r1 (C-M1): `typingEdge` = this push is a typing START or END edge (UIHelpers.refreshChatRowLive), not a
-         * message event. It rides as addChat's 14th argument ("1" / ""), LAST, so no position moves; the shell never lets a
-         * typing edge resurrect a deleted / hidden row (the END edge carries the normal tail, so the kind alone cannot say). */
+        /* typingEdge: this push is the START or the END of typing (UIHelpers.refreshChatRowLive), not a message event.
+         * It is the 14th argument of addChat ("1" / ""). The shell does not let a typing edge bring back a row that
+         * was deleted or hidden; the END edge carries the common last message, so the kind alone cannot say it. */
         public void updateChat(Friend friend, bool typingEdge = false)
         {
             lock (refreshLock)
             {
-                // ★ #1166 r1 (C-N1): a leaving group / bot is not a chat row — the same skip loadChats makes
+                // a group or a bot that we are leaving is no chat row (loadChats skips it too)
                 if (friend.pendingDeletion)
                 {
                     return;
@@ -3217,27 +3151,25 @@ namespace SPIXI
                     return;
                 }
 
-                // CH2: an incoming contact request goes to the REQUESTS feed, not a chat row —
-                // mirror loadChats here so a LONE updateChat (a message event, e.g. the arriving
-                // requestAdd) doesn't briefly render the request as a normal, button-less,
-                // tappable chat row (Damir F5: a half-second window where tapping the row acted
-                // on the request). addRequest is a lone push — the FE upserts + re-renders.
+                // An incoming contact request goes to the REQUESTS feed, not to a chat row, as in loadChats. A lone
+                // updateChat (the requestAdd that arrives) must not show the request for a moment as a common chat
+                // row that can be tapped. addRequest is one push; the page adds or updates its card.
                 var lm = friend.metaData.lastMessage;
                 if (!friend.approved && lm != null && lm.type == FriendMessageType.requestAdd && !lm.localSender)
                 {
-                    Utils.sendUiCommand(this, "addRequest", fmh.walletAddress, fmh.nickname, avatarArg(fmh.walletAddress, fmh.avatar, null), fmh.timestamp.ToString());   // ★ #1166 P-04
+                    Utils.sendUiCommand(this, "addRequest", fmh.walletAddress, fmh.nickname, avatarArg(fmh.walletAddress, fmh.avatar, null), fmh.timestamp.ToString());
                     return;
                 }
 
-                // CH1: trailing chat kind (group/bot/1:1) · CH5: unread @-mention flag ·
-                // CH6: the excerpt kind · #944: the excerpt sender. New args go LAST — never reorder.
-                // ★ #1166 P-04: the 4th argument is "" for a photo (setAvatarFor went once, before it) — the position is kept.
+                // After the unread count: the chat kind (group / bot / 1:1), the unread @-mention flag, the excerpt
+                // kind, the excerpt sender, the reaction flag, the typing edge. New arguments go LAST: never change
+                // the order. The fourth argument is "" for a photo (setAvatarFor went before it); the position stays.
                 SAgentChat.noteRow(friend, fmh.walletAddress); SAgentChat.sendUiCommand(this, "addChat", fmh.walletAddress, fmh.nickname, fmh.timestamp.ToString(), avatarArg(fmh.walletAddress, fmh.avatar, null), fmh.onlineString, fmh.excerpt, fmh.type, fmh.unreadCount.ToString(), SContacts.rowKind(friend), hasUnreadMention(friend).ToString(), excerptKind, excerptSender, SReactionFlags.has(fmh.walletAddress).ToString(), typingEdge ? "1" : "");   // ★ #1148 (4): 13th arg, the reaction heart (🟡; an older shell ignores it) · ★ #1166 r1: 14th, the typing-edge marker
             }
         }
 
-        // CH8: a counterpart reacted — push a structured reaction excerpt to the chats
-        // list (reactions never become lastMessage, so addChat can't carry this).
+        // A peer reacted: push the reaction line of the chats row (addChatReaction: who, which reaction, when).
+        // addChat does not carry these.
         public void updateChatReaction(Friend friend, Address reactor_address, string reaction)
         {
             if (reactor_address == null
@@ -3249,16 +3181,14 @@ namespace SPIXI
             lock (refreshLock)
             {
                 string nick = friend.nickname;
-                // ★ CH8 (Session AD): the reactor's ADDRESS, appended (new args LAST) so the
-                // shell can fall back to its truncated form when no nick resolves — the
-                // chat bubbles' nameless-sender treatment (#194). NEVER for a blind room.
+                // The ADDRESS of the reactor is the last argument: the shell shows its short form when there is no
+                // nick. NEVER for a blind room.
                 string reactor = "";
                 if (friend.bot || friend.type == FriendType.Group)
                 {
-                    // the NICK is what a room shows on every bubble, blind or not (the roster
-                    // hides ADDRESSES, not names) — #46 loop auditor A MINOR-2: the first cut
-                    // gated the nick with the address and every room lost its names until
-                    // botInfo arrived (hidesParticipants fails closed on a null botInfo)
+                    // The NICK is what a room shows on each bubble, blind or not: a blind room hides ADDRESSES, not
+                    // names. So the nick does not depend on hidesParticipants (which says "blind" while the room
+                    // info has not arrived).
                     nick = "";
                     if (friend.users.hasUser(reactor_address) && friend.users.getUser(reactor_address).getNick() != "")
                     {
@@ -3266,14 +3196,14 @@ namespace SPIXI
                     }
                     else
                     {
-                        // CH8: a member who is also a CONTACT has a nick this device knows
+                        // a member who is also a CONTACT has a nick that this device knows
                         Friend? asContact = FriendList.getFriend(reactor_address);
                         if (asContact != null && !string.IsNullOrEmpty(asContact.nickname))
                         {
                             nick = asContact.nickname;
                         }
                     }
-                    // only the ADDRESS is withheld in a blind room
+                    // only the ADDRESS is held back in a blind room
                     if (!Utils.hidesParticipants(friend))
                     {
                         reactor = reactor_address.ToString();
@@ -3284,15 +3214,9 @@ namespace SPIXI
             }
         }
 
-        /* ★★ #565 ② — THE OWED CAPTURE: contacts appear only on the 3rd restart after a
-         * restore, and BOTH earlier captures (#571 ②) ended before the chat list flushed.
-         * This is the window that decides it, and it prints the three numbers that split
-         * the three candidate layers apart:
-         *   · Acc files on disk = 0  → the RESTORE did not land the tree (ours, #565)
-         *   · Acc files > 0 but friends = 0 → LocalStorage.readAccountFile did not read
-         *     it back on this boot (core — a BE row, not ours to patch)
-         *   · friends > 0 but rows = 0 → the FLUSH dropped them (ours, this method)
-         * Gate note: counts and one boolean. No address, no nickname, no filename. */
+        /* [RESTOREDIAG], a diagnostic for "the contacts show only after some restarts of a restored account". It prints
+         * three numbers at the first flushes of the chat list: the files under Acc on disk, the friends in memory,
+         * the rows that were pushed. Counts and one boolean only: no address, no nickname, no file name. */
         static int restoreDiagRuns = 0;
 
         private static int accFileCount()
@@ -3304,22 +3228,13 @@ namespace SPIXI
             }
             catch (Exception)
             {
-                return -2;   // unreadable — distinct from "absent" (-1) and from "empty" (0)
+                return -2;   // cannot be read: not "absent" (-1) and not "empty" (0)
             }
         }
 
-        /* ★ Session M [CDPERF] — TEMPORARY, and it answers ONE question the chat-open
-         * numbers left open (#764): the chats list flushes ~60 rows as ~60 separate
-         * EvaluateJavaScriptAsync calls, and nobody has measured what that costs on the C#
-         * side. The shell's own probe already stamps `flush` and `done` (home.html
-         * probeMark) — those are when the FIRST push is executed and when the done verb
-         * lands, i.e. the renderer's view. This is the DISPATCHER's view of the same
-         * window, and the pair is what separates "C# is slow to emit" from "the renderer is
-         * slow to execute" — the exact split that decided the chat-open route.
-         * Fixed words + integers only (the handover-gate log rule). One line per flush, and
-         * only for the boot window: a 1 Hz updateScreen would otherwise bury the evidence,
-         * which is the mistake [RESTOREDIAG] above was written to avoid.
-         * ⚠ RETIRE WITH THE [CDPERF] SET (handoff §2 ⑬) — one grep for CDPERF. */
+        /* [CDPERF], temporary: what one flush of the chats list costs on the C# side, to set beside the `flush` and
+         * `done` marks of the shell's own probe. Fixed words and integers only. One line for each flush, and only
+         * for the first flushes after the start. Retire it with the [CDPERF] set. */
         private int cdChatsRuns = 0;
 
         private void loadChats()

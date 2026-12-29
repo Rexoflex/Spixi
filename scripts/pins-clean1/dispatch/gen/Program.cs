@@ -84,7 +84,7 @@ static class Gen
             else if (i < old.chain.Count - 1 && body2.Statements.Count == 1 && body2.Statements[0] is ExpressionStatementSyntax es && es.Expression is InvocationExpressionSyntax inv && inv.Expression is IdentifierNameSyntax id
                 && inv.ArgumentList.Arguments.Count <= 1 && inv.ArgumentList.Arguments.All(x => x.NameColon == null && x.RefKindKeyword.IsKind(SyntaxKind.None))
                 && methods.TryGetValue(id.Identifier.Text + "/" + inv.ArgumentList.Arguments.Count, out var m) && m.Body != null
-                && !was.ContainsKey("method " + id.Identifier.Text + "/" + inv.ArgumentList.Arguments.Count) && m.ReturnType.ToString() == "void" && !m.Modifiers.Any(SyntaxKind.AsyncKeyword)
+                && !was.ContainsKey("method " + id.Identifier.Text + "/" + inv.ArgumentList.Arguments.Count) && m.ReturnType.ToString() == "void" && !m.Modifiers.Any(SyntaxKind.AsyncKeyword) && m.AttributeLists.Count == 0
                 && m.ParameterList.Parameters.All(p => p.Type!.ToString() == "string" && p.Modifiers.Count == 0 && p.Default == null))
             {
                 string key = id.Identifier.Text + "/" + inv.ArgumentList.Arguments.Count, after = Inner(m.Body), note = "";

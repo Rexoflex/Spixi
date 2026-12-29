@@ -5,7 +5,8 @@
  * Two parts, both with the compiler's own parser (the Roslyn of the installed SDK, as scripts/quality/tokeq):
  * 1. THE WORK (dispatch/gen → "BODIES EQUAL"): branch n of now has the test of branch n of <rev>, and its body is either the body of before or ONE
  *    call of a new void method of the page whose body has the tokens of the body of before (comments and white space do not count). The call has no
- *    argument, or current_url, or the text that the FIRST statement of before cut from it (`string token = current_url.Substring(…);`): that
+ *    argument, or current_url, or what the FIRST statement of before made from it (`string token = current_url.Substring(…);`, or for SettingsPage
+ *    `string file_name = downloadNameFromUrl(e.Url, current_url, "<word>");`): that
  *    statement is then the parameter, and the body of before names current_url nowhere else. Where that statement stood inside a `try` (one
  *    word of ContactDetails, ixian:openChat:), it is passed only as `current_url.Substring("<word>".Length)`, with or without `.Trim()`, behind the test
  *    `current_url.StartsWith("<word>", StringComparison.Ordinal)`: that cut cannot throw, so the try caught nothing from it. The only other change that is passed, and counted, is a
@@ -14,7 +15,7 @@
  *    same tokens as in <rev>; a new member must be such a method, used by one branch. No symbol is defined in this parse, so the code under an #if is
  *    text to it: that text (as tokens) and every directive are compared too, in their order.
  * 2. THE ADDRESSES (dispatch/run → "DISPATCH EQUAL"): the REAL onNavigating of <rev> and of the work tree are compiled, with the work of each word
- *    replaced by a call that records the number of the word, and run on some 2,900 addresses: every word whole, with and without its colon, with a tail,
+ *    replaced by a call that records the number of the word, and run on some 2,900 addresses (ContactDetails; 7,083 for SettingsPage): every word whole, with and without its colon, with a tail,
  *    one sign shorter, in capitals, behind other text, with signs that a comparison by culture passes over, encoded as a WebView can send it, two
  *    words in one address, file: addresses, unknown words; in 7 cultures; with the shared verbs (onNavigatingGlobal) taking none, all, some, and with
  *    the work of the word throwing. Each row: which word ran, cancelled or not, what the shared verbs were asked. --table prints the rows of the
@@ -22,7 +23,10 @@
  * --breaks: each change below, made in a copy of the work tree's file, must make part 1 or part 2 fail.
  * LIMITS: the stand-ins of dispatch/run/Harness.cs take the place of the page (WebNavigatingEventArgs, onNavigatingGlobal, SAgentChat.onVerb as its own
  * first statement); a rule class that a test calls is the real file (REAL below: S17Rules for SettingsPage), and a branch under an #if is not run; the work itself is not run, it is compared as tokens. A statement in a moved body means the same in its method only if it names no
- * local of onNavigating but current_url and does not use `e`: the compile of the app is the proof of that (the cloud does not compile the pages). */
+ * local of onNavigating but current_url and does not use `e`: the compile of the app is the proof of that (the cloud does not compile the pages).
+ * NOT SEEN, each a change that this proof calls equal: a new method with a name that the class, a partial file of it or its base class already has (the call
+ * of another word can then bind to it; the a-chain pin of the page counts the calls in the main file) · the PLACE of an #if block among the statements around it (the
+ * text under each #if and the order of the blocks are compared, not where a block stands). An attribute on a new method is refused. */
 import { spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -60,6 +64,7 @@ const BREAKS = { 'Spixi/Pages/Contacts/ContactDetails.xaml.cs': [
   ['            e.Cancel = true;\n\n            if (onNavigatingGlobal(current_url))', '            if (onNavigatingGlobal(current_url))', 'a word whose work throws is not cancelled', 'BOTH'],
   ['                e.Cancel = false;\n                return;', '                return;', 'the page\'s own file: load is cancelled', 'BOTH'],
   ['        private void openDevPage()\n', '        private async void openDevPage()\n', 'the method of a word is async', 'BODIES'],
+  ['        private void openStorePage()\n', '        [System.Diagnostics.Conditional("NEVER")]\n        private void openStorePage()\n', 'the method of a word has an attribute that compiles its call away', 'BODIES'],
 ] };
 const work = mkdtempSync(join(tmpdir(), 'dispatch-'));
 process.on('exit', () => { try { rmSync(work, { recursive: true, force: true }); } catch (e) { /* best effort */ } });

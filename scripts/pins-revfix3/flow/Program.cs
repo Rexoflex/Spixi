@@ -72,7 +72,7 @@ static class P
                 account("old", Old, 3); noBak();
                 foreach (string n in new[] { "0", "1", "2" }) Directory.Move(at("Acc", "old" + n), at("Acc", "same" + n));   // an earlier backup of the SAME account: the same wallet bytes, other things
                 put(at("account.ixi"), "same-account"); put(at("html", "Avatars", "avatar.jpg"), "same-avatar");
-                if (!BackupPage.backupAccount().Result) throw new Exception("no second backup");
+                if (BackupPage.backupAccount().Result != BackupPage.BackupResult.Made) throw new Exception("no second backup");
                 File.WriteAllBytes(dir + ".same", Spixi.SFileOperations.shared);
                 foreach (string n in new[] { "0", "1", "2" }) Directory.Move(at("Acc", "same" + n), at("Acc", "old" + n));
                 put(at("account.ixi"), "old-account"); put(at("html", "Avatars", "avatar.jpg"), "old-avatar");

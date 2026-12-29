@@ -4,8 +4,8 @@
  *   · a received group of 7 shows ALL seven cells (rows 3 + 4: data-row 3,3,3,4,4,4,4), no "+N", "7 photos";
  *   · EVERY cell has its own menu — the 4th (S10's "+N" cell, walk #1260) and the 7th answer a right-click, and the menu's
  *     Reply on the 7th replies to THAT photo;
- *   · the FOOTER under the photos of a received group with offers: "Download all (2) · 1.6 MB" (addFile arg 20) + the time;
- *     the cells' own times hide (computed display none); one offer with no size (an old exe) → "Download all (2)";
+ *   · the BUTTON in the middle of a received group with offers: "2 photos · 1.6 MB" (addFile arg 20); the last cell says the time; one
+ *     offer with no size (an old exe) → "2 photos";
  *   · past MOSAIC_MAX a passive "+N" LABEL (a span, aria-hidden, pointer-events none) — the last cell's tile and menu
  *     stay live;
  *   · DESKTOP: the hover Reply of a group row sits BESIDE the album (after the column on a received row, before it on a
@@ -50,13 +50,11 @@ export default async function (h) {
     r.spans = /\.c-mgrid \{[^}]*grid-template-columns: repeat\(12, minmax\(0, 1fr\)\);[^}]*grid-template-rows: var\(--mosaic-rows, 1fr\);[^}]*aspect-ratio: var\(--mosaic-ratio, 1\);/.test(css)
       && /\.c-mgrid > \.c-mgrid__cell\[data-row="2"\] \{ grid-column: span 6; \}/.test(css) && /\.c-mgrid > \.c-mgrid__cell\[data-row="3"\] \{ grid-column: span 4; \}/.test(css)
       && /\.c-mgrid > \.c-mgrid__cell\[data-row="4"\] \{ grid-column: span 3; \}/.test(css);
-    /* 3. the footer */
-    const foot = row && row.querySelector('.c-mgrid-box > .c-mgrid__foot');
-    const dl = foot && foot.querySelector('.c-mgrid__dlall');
-    r.footer = !!dl && dl.textContent.trim() === 'Download all (2) · 1.6 MB' && !!foot.querySelector('time.c-mgrid__time')
-      && foot.lastElementChild.tagName === 'TIME' && row.querySelector('.c-mgrid-box').hasAttribute('data-dlall');
-    const cellTime = cells[6] && cells[6].querySelector('.c-mbubble__time');
-    r.cellTimeHidden = !!cellTime && W.getComputedStyle(cellTime).display === 'none';
+    /* 3. the button in the middle, the time in the last cell */
+    const dl = row && row.querySelector('.c-mgrid > button.c-mgrid__load');
+    r.button = !!dl && dl.textContent.trim() === '2 photos · 1.6 MB' && !row.querySelector('.c-mgrid__foot');
+    const shown = cells.map((c) => c.querySelector('.c-mbubble__time')).map((x) => (x && W.getComputedStyle(x).display !== 'none' ? 1 : 0)).join('');
+    r.lastCellTime = shown === '0000001';
     if (dl) dl.click();
     await sleep(60);
     r.acceptsBoth = s.sent.filter((v) => v.startsWith('ixian:acceptfile:')).join() === 'ixian:acceptfile:x2,ixian:acceptfile:x5';
@@ -86,7 +84,7 @@ export default async function (h) {
   finally { if (s) { try { s.W.close(); } catch (_) {} s = null; } }
   if (process.env.GDBG) console.log(JSON.stringify(r));
   ok(Object.values(r).length > 10 && Object.values(r).every((x) => x === true),
-    '★★ S11 G (#1263 a = A) the MOSAIC album on the built chat shell: the row table 1…10 + the grid geometry; seven received photos = seven cells in rows 3 + 4 (no "+N"); every cell has its own menu (the 4th and the 7th reply to THEIR photo); the footer says "Download all (2) · 1.6 MB" (addFile arg 20) beside the time, the cells\' own times hide, a tap accepts both offers — ' + JSON.stringify(r));
+    '★★ S11 G (#1263 a = A) the MOSAIC album on the built chat shell: the row table 1…10 + the grid geometry; seven received photos = seven cells in rows 3 + 4 (no "+N"); every cell has its own menu (the 4th and the 7th reply to THEIR photo); the button in the middle says "2 photos · 1.6 MB" (addFile arg 20), the last cell says the time, a tap accepts both offers — ' + JSON.stringify(r));
 
   /* —— an old exe (no arg 20) → no size; past MOSAIC_MAX a passive label; the desktop hover Reply beside the album —— */
   const o = {};
@@ -104,8 +102,8 @@ export default async function (h) {
     for (let i = 0; i < 12; i++) push('setFileThumb', 'm' + i, JPG);
     await sleep(300);
     const ra = K.rowOf(d, 'a0');
-    const dl = ra && ra.querySelector('.c-mgrid__dlall');
-    o.noSize = !!dl && dl.textContent.trim() === 'Download all (2)';
+    const dl = ra && ra.querySelector('button.c-mgrid__load');
+    o.noSize = !!dl && dl.textContent.trim() === '2 photos';
     const rm = K.rowOf(d, 'm0');
     const gm = rm && rm.querySelector('.c-mgrid');
     const lastCell = gm && gm.querySelectorAll(':scope > .c-mgrid__cell')[9];
@@ -137,5 +135,5 @@ export default async function (h) {
   finally { if (s) { try { s.W.close(); } catch (_) {} s = null; } }
   if (process.env.GDBG) console.log(JSON.stringify(o));
   ok(Object.values(o).length > 6 && Object.values(o).every((x) => x === true),
-    '★ S11 G (#1263 a) an older exe (no size) keeps "Download all (n)"; past MOSAIC_MAX the "+N" is a passive LABEL (span, aria-hidden, pointer-events none; the tile stays live); on the desktop the three dots sit BESIDE the album (after it received, before it sent — a flex item, not the measured --more-btn-x that put it over the photos) and their Reply quotes the group — ' + JSON.stringify(o));
+    '★ S11 G (#1263 a) an older exe (no size) gets a button without a size; past MOSAIC_MAX the "+N" is a passive LABEL (span, aria-hidden, pointer-events none; the tile stays live); on the desktop the three dots sit BESIDE the album (after it received, before it sent — a flex item, not the measured --more-btn-x that put it over the photos) and their Reply quotes the group — ' + JSON.stringify(o));
 }

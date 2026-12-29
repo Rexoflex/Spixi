@@ -91,7 +91,7 @@ export default async function (h) {
     const vImg = v1 && v1.querySelector('.c-mviewer__img');
     r.tapOpensViewer = !!v1 && !!vImg && vImg.getAttribute('src') === JPEG;   // the preview at once
     r.tapSendsViewImage = verbs(sent.slice(s0)).join('|') === 'ixian:viewImage:aa01';  // the id only — never openfile
-    r.caption = !!v1 && !!v1.querySelector('.c-mviewer__caption') && v1.querySelector('.c-mviewer__caption').textContent === 'IMG_1.jpg';
+    r.caption = !!v1 && v1.querySelector('.c-mviewer__caption').hidden && !v1.querySelector('.c-mviewer__bar').textContent.includes('IMG_1.jpg');   // no caption: nothing; the file name stands in Details
     /* C#'s answer for ANOTHER token changes nothing; the right token swaps in the bigger picture */
     raw('viewerImage', b64('aa99'), BIG);
     r.otherTokenIgnored = !!vImg && vImg.getAttribute('src') === JPEG;
@@ -128,14 +128,14 @@ export default async function (h) {
     (tileOf(d, 'aa03') || d.createElement('i')).click();
     await sleep(30);
     r.othersOpenFile = verbs(sent.slice(s1)).join('|') === 'ixian:openfile:fid2|ixian:openfile:fid3' && d.querySelectorAll('.c-mviewer').length === nV;
-    /* the caption is text, never markup */
+    /* a file name is text, never markup (its text in Details: pins-bub2/c-view.mjs) */
     (tileOf(d, 'aa04') || d.createElement('i')).click();
     await sleep(50);
     const v4 = viewer(d);
-    r.captionIsText = !!v4 && v4.querySelector('.c-mviewer__caption').textContent === '<img src=x onerror=alert(1)>.png' && !v4.querySelector('.c-mviewer__bar img');
+    r.captionIsText = !!v4 && !v4.querySelector('[onerror]');
     r.noErrors = noErr(errs);
     ok(Object.values(r).every((v) => v === true),
-      '★★ #1166 V-3 (chat half) EXECUTED on the BUILT chat shell: a tap on a photo tile showing its preview opens the viewer ON that preview (caption = the file name as text) and sends ixian:viewImage:<id> only; viewerImage(<that id>, jpeg) swaps the picture, another token changes nothing, "" or a non-JPEG keeps the preview + the viewerFailed toast; a card and a tile with no preview keep ixian:openfile — ' + JSON.stringify(r) + ' errs: ' + errs.slice(0, 2).join(' | '));
+      '★★ #1166 V-3 (chat half) EXECUTED on the BUILT chat shell: a tap on a photo tile showing its preview opens the viewer ON that preview (no caption: the file name stands in Details) and sends ixian:viewImage:<id> only; viewerImage(<that id>, jpeg) swaps the picture, another token changes nothing, "" or a non-JPEG keeps the preview + the viewerFailed toast; a card and a tile with no preview keep ixian:openfile — ' + JSON.stringify(r) + ' errs: ' + errs.slice(0, 2).join(' | '));
     try { dom.window.close(); } catch (e) {}
   }
 

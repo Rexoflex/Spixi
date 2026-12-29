@@ -23,6 +23,8 @@ const BASE_WAIT = 'f0443a2716eccd7c5910006d142e1c3fccded0b9e9df2aba9dbe88c6bef3b
 const ADDR = 'IxianHandler.getWalletStorage().getPrimaryAddress().ToString()';
 const BASE_SHARE = '{ Share.RequestAsync(new ShareTextRequest { Text = ' + ADDR + ', }); }';
 const TEST = 'if (!SPIXI.MacShareFlags.NoItemsHandler) ';
+/* the items are the caller's now; for one file they are the base statement, word for word */
+const ITEMS = 'NSUrl url = NSUrl.FromFilename(filepath); NSObject[] items = SPIXI.MacSaveRules.isPhoto(name) ? new NSObject[] { url } : new NSObject[] { NSObject.FromObject(title), url };';
 const ANCHOR = 'if (menu.PopoverPresentationController != null) { menu.PopoverPresentationController.SourceView = host.View; menu.PopoverPresentationController.SourceRect = new CoreGraphics.CGRect(host.View!.Bounds.X + host.View.Bounds.Width / 2, host.View.Bounds.Y + host.View.Bounds.Height / 2, 0, 0); }';
 const SHARE_TEXT = '{ UIViewController host = topController(); var done = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously); var menu = new UIActivityViewController(new NSObject[] { new NSString(text) }, null); anchor(menu, host); await show(host, menu, done, SPIXI.MacSaveRules.Cancelled); }';
 const ADDR_LEG = 'if (MacShareFlags.NoItemsHandler) { _ = Spixi.SFileOperations.shareText(' + ADDR + '); return; }';
@@ -36,7 +38,7 @@ export default async function (h) {
   const texts = csTexts(h);
   const sum = (s) => texts.reduce((n, [, t]) => n + count(t, s), 0);
   const MAC = rd(MAC_F), send = body(rd(DEV_F), 'private async void onSendLog()');
-  const wait = norm(body(MAC, 'static Task<string> shareAndWait(UIViewController host, string filepath, string title, string name)'));
+  const wait = norm(body(MAC, 'static Task<string> shareAndWait(UIViewController host, NSObject[] items)'));
   const shares = [HOME_F, SET_F].map((f) => body(rd(f), 'current_url.Equals("ixian:share", StringComparison.Ordinal)'));
   const legOf = (t) => { const mac = []; withoutMac(t, mac); return norm(mac.join(' ')); };
 
@@ -45,7 +47,8 @@ export default async function (h) {
     tested: count(wait, TEST + 'menu.CompletionWithItemsHandler = (type, completed, returned, error) => ') === 1,
   });
   row('a2 off', 'with the switch OFF each of the four share sites is its base statement', {
-    wait: sha(wait.replace(TEST, '').replace('anchor(menu, host);', ANCHOR)) === BASE_WAIT && norm(body(MAC, 'static void anchor(UIActivityViewController menu, UIViewController host)')) === '{ ' + ANCHOR + ' }',
+    wait: sha(wait.replace('var menu =', ITEMS + ' var menu =').replace(TEST, '').replace('anchor(menu, host);', ANCHOR)) === BASE_WAIT && norm(body(MAC, 'static void anchor(UIActivityViewController menu, UIViewController host)')) === '{ ' + ANCHOR + ' }'
+      && count(norm(MAC), 'await shareAndWait(host, SPIXI.MacSaveRules.isPhoto(name) ? new NSObject[] { NSUrl.FromFilename(filepath) } : new NSObject[] { NSObject.FromObject(title), NSUrl.FromFilename(filepath) })') === 1,
     sendLog: sha(norm(withoutMac(send))) === BASE_SENDLOG,
     home: norm(withoutMac(shares[0])) === BASE_SHARE,
     settings: norm(withoutMac(shares[1])) === BASE_SHARE,

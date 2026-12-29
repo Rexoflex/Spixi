@@ -141,14 +141,7 @@ export default async function (h) {
     && /push\(batch, "addFile",[^;]*fGroup, fPlayed, fSize\);\s*noteThumbCandidate\(message, name, batch\);\s*noteOfferPreview\(message, name, batch\);/.test(cs);
   /* SAVE */
   r.saveBranch = /else if \(current_url\.StartsWith\("ixian:savePhoto:", StringComparison\.Ordinal\)\)\s*\{\s*onSavePhoto\(current_url\.Substring\("ixian:savePhoto:"\.Length\)\);\s*\}/.test(cs);
-  const sv = between(cs, 'private void onSavePhoto(string tail)', 'private const int SelfAvatarPx');
-  r.saveBody = /if \(!S11MediaRules\.parseSavePhoto\(tail, out string hexId\)\)\s*\{\s*noteSavePhoto\("parse"\);\s*return;/.test(sv)   /* ★ S12 D re-base (#1267): the probe names the exit first */
-    && /friend\.getMessage\(selectedChannel, Crypto\.stringToHash\(hexId\)\)/.test(sv)
-    && /fm\.type == FriendMessageType\.fileHeader && \(fm\.completed \|\| fm\.localSender\)\s*&& SharedItems\.parseFileHeader\(fm\.message, out string n, out _\) && SharedItems\.isImageName\(n\)/.test(sv)
-    && /path = SharedItems\.localPathOf\(fm\);/.test(sv)
-    /* re-based (small2): each platform gives its answer, observed by one function (pins-s12/d-save.mjs) */
-    && /try\s*\{\s*saving = SFileOperations\.savePhoto\(path, name\);/.test(sv)
-    && (sv.match(/Logging\.\w+\(([^;]*)\);/g) || []).every((l) => /^Logging\.warn\("[^"]+" \+ e\.GetType\(\)\.Name\);$/.test(l));
+  r.saveBody = /^\s*<Compile [^\n]*SingleChatPage\.Photos\.cs" \/>/m.test(rd('scripts/csh/csh.csproj'));   /* the body: held whole by pins-s12/d-save.mjs, executed by scripts/csh/PhotoViewTests.cs */
   /* ★ S11 G3 (MINOR-8): Android — the MIME reaches the picker (main thread); the copy runs off the UI thread */
   const AF = stripCode(rd('Spixi/Platforms/Android/SFileOperations.cs'));
   const AM = stripCode(rd('Spixi/Platforms/Android/MainActivity.cs'));
@@ -160,12 +153,13 @@ export default async function (h) {
     && whole(bodyOf(AM, 'else if (requestCode == SaveFileId)'), `{ (string filePath, TaskCompletionSource<string>? end) = SaveFile; Android.Net.Uri? uri = resultCode == Result.Ok ? intent?.Data : null;
       if (uri == null) { end?.TrySetResult(S11MediaRules.SaveCancel); }
       else { _ = Task.Run(() => { bool saved = SaveFileToUri(uri, filePath); end?.TrySetResult(saved ? S11MediaRules.SaveOk : S11MediaRules.SaveFail); }); } }`)
-    && whole(bodyOf(AF, 'public static Task<string> savePhoto(string filepath, string name)'), `{ var end = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+    && whole(bodyOf(AF, 'public static Task<string> savePhoto(string filepath, string name)'), `{ if (HasGallery) return Task.Run(() => toGallery(filepath, name) ? SPIXI.S11MediaRules.SaveGallery : SPIXI.S11MediaRules.SaveFail);
+      var end = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
       saveFile(filepath, name, SPIXI.S11MediaRules.imageMimeOf(name), end: end); return end.Task; }`)
     && whole(bodyOf(AM, 'private bool SaveFileToUri(Android.Net.Uri uri, string filePath)'), `{ try { using (var inputStream = File.OpenRead(filePath)) using (var outputStream = ContentResolver.OpenOutputStream(uri)) { inputStream.CopyTo(outputStream); } return true; }
       catch (Exception ex) { Logging.error($"Error saving file: {ex.Message}"); return false; } }`)
     && (AM.match(/SaveFileToUri\(/g) || []).length === 2;
-  r.cap = /caps \+= ",media";\s*caps \+= ",savePhoto";/.test(cs);
+  r.cap = /caps \+= ",media";\s*caps \+= SFileOperations\.PhotoCaps \+ \(AlbumGeoFlags\.On \? ",albumGeo" : ""\);/.test(cs);
   /* the harness runs the rules */
   r.csh = /<Compile Include="\.\.\/\.\.\/Spixi\/Utils\/S11MediaRules\.cs" \/>/.test(rd('scripts/csh/csh.csproj'))
     && /\[TestClass\]\s*public class S11MediaTests/.test(rd('scripts/csh/S11MediaTests.cs'));

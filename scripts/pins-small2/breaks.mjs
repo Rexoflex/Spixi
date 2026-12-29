@@ -10,7 +10,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const tree = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..'), argv = process.argv.slice(2), l = argv.indexOf('--libs'), libs = l >= 0 ? resolve(argv.splice(l, 2)[1]) : '';
-const ND = 'Spixi/Meta/Node.cs', PS = 'Spixi/Network/StreamProcessor.PushServer.cs', AN = 'Spixi/Platforms/Android/SPushService.cs', IO = 'Spixi/Platforms/iOS/SPushService.cs', CW = 'Spixi/Utils/CoreMessageWriter.cs', CP = 'Spixi/Pages/Chat/SingleChatPage.xaml.cs', MR = 'Spixi/Utils/S11MediaRules.cs';
+const ND = 'Spixi/Meta/Node.cs', PS = 'Spixi/Network/StreamProcessor.PushServer.cs', AN = 'Spixi/Platforms/Android/SPushService.cs', IO = 'Spixi/Platforms/iOS/SPushService.cs', CW = 'Spixi/Utils/CoreMessageWriter.cs', MR = 'Spixi/Utils/S11MediaRules.cs';
 const MA = 'Spixi/Platforms/Android/MainActivity.cs', ST = 'Spixi/Pages/Settings/SettingsPage.xaml.cs', SP = 'Spixi/Utils/SPayments.cs', CD = 'Spixi/Pages/Contacts/ContactDetails.xaml.cs', CH = 'src/shells/chat.html', CT = 'src/shells/contact_details.html';
 const PUSH = '            Utils.sendUiCommand(this, "setTheme", ThemeManager.getResolvedAppearanceName());   // after the choice: with "System" the document can be an older file, made in another theme\n', PICK = '            Utils.sendUiCommand(this, "setAppearance", ((int)selectedAppearance).ToString());\n';
 const ANSWER = "        if (!bridge.cap('requestAnswer')) handlers.sendRequestResult('ok');", TWO = ['stop in the middle of a message, before', 'stop in the middle of a message, after'], DEL = 'Delete account while the pass waits, the answer comes ';
@@ -31,8 +31,8 @@ const BREAKS = [
   { id: 'l14', file: CW, why: 'a refused write drops its mark', find: '                arrivals.markDirty(address, channel);\n', replace: '', pins: { a5: ['write'] }, run: ["stop between Core's list"] },
   { id: 'l15', file: ND, why: 'a refused add leaves no mark', find: 'catch (Exception) { CoreMessageWriter.arrivals.markDirty(wallet_address.ToString(), channel); throw; }', replace: 'catch (Exception) { throw; }', pins: { a5: ['add'] }, run: ["stop between Core's list"] },
   { id: 'l16', file: ND, why: 'the loop fetches also after a start that failed', find: '&& fetchMayBegin())', replace: '&& (fetchMayBegin() || true))', pins: { a4: ['asks'] }, run: ['Delete account, a pass comes', 'the start of the node fails'] },
-  { id: 's1', file: CH, why: 'the page is silent', find: "      showToast({ text: sl.photoNotSaved ||", replace: "      if (false) showToast({ text: sl.photoNotSaved ||", pins: { b1: ['said'] } },
-  { id: 's2', file: CP, why: 'the page does not hear of it', find: '                Utils.sendUiCommand(this, "savePhotoFailed");\n', replace: '', other: ['pins-s12/d-save'] },
+  { id: 's1', file: CH, why: 'the page is silent', find: "savePhotoFailed() { photoView.done('save', 0, 1); }", replace: 'savePhotoFailed() { }', pins: { b1: ['said'] } },
+  { id: 's2', file: 'Spixi/Pages/Chat/SingleChatPage.Photos.cs', why: 'the page does not hear of it', find: 'if (S11MediaRules.saveFailed(code)) Utils', replace: 'if (false) Utils', other: ['pins-s12/d-save'] },
   { id: 's3', file: MR, why: 'a cancel is told', find: ' && code != SaveCancel && code != BackupSaveRules.Unknown', replace: ' && code != BackupSaveRules.Unknown', csh: ['Small2SaveTests.only_an_end_without_a_file_is_told'] },
   { id: 's4', file: MA, why: 'a copy that failed counts as saved', find: 'saved ? S11MediaRules.SaveOk : S11MediaRules.SaveFail', replace: 'S11MediaRules.SaveOk', other: ['pins-s11/g-cs'] },
   { id: 't1', file: ST, why: 'Account does not get the theme', find: PUSH, replace: '', pins: { t2: ['load', 'push'] } },

@@ -62,7 +62,7 @@ import { createHash } from 'node:crypto';
 import { agentBack } from '../pins-ag1/undo.mjs';   // takes the agent chat's hooks out (exact texts), so the base hash stays; pins-ag1/a-cs holds them
 import { readdirSync as readDir } from 'node:fs';
 
-const HOME_BASE_SHA = '90eb47297b61c74e2350eb91b2112eb6f29891ca5eea4fbad6b57794d1bef424';   /* re-based (small2, P180) after its diff: a request of the wallet page goes through SPayments.sendRequest; was ec1f5350ea9f… */   // SHA-256 of git show 279e4c0b:Spixi/Pages/Home/HomePage.xaml.cs (UTF-8, CRLF to LF)   /* re-based by revfix12 (P172) after `git diff 03c70198`: ten log lines hold a type, the start chat asks for the app lock */
+const HOME_BASE_SHA = '76dddff812a834b83ee64188ac8f3ee75a99d736d52054fcc6f4a314e744974f';   /* re-based after its diff: the album named in the first push, Save all and Share, an own block of code */   /* re-based (small2, P180) after its diff: a request of the wallet page goes through SPayments.sendRequest; was ec1f5350ea9f… */   // SHA-256 of git show 279e4c0b:Spixi/Pages/Home/HomePage.xaml.cs (UTF-8, CRLF to LF)   /* re-based by revfix12 (P172) after `git diff 03c70198`: ten log lines hold a type, the start chat asks for the app lock */
 const HOME_LINES = 7208;   // re-based (small2): the body of a request stands in SPayments.sendRequest
 
 /* the frozen lists of the base (read from the tree of the batch; the batch's added lines carry none that is new) */
@@ -129,7 +129,7 @@ export default async function (h) {
   const cNew = raw('src/shells/contact_new.html'), pg = raw('src/bridge/contacts-page.js');
   const b1 = {
     verbsFrozen: Object.keys(VERBS).every((f) => sub(verbsOf(f), VERBS[f])),
-    contractFrozen: verbKeys.length === 200 && verbKeys.includes('request'),
+    contractFrozen: verbKeys.length === 202 && verbKeys.includes('request'),
     handlerHost1: count(cNew, "onAddAgain: (addr, ctrl) => { sendCtrl = ctrl; againCtrl = ctrl; bridge.send('ixian:request:' + addr); },") === 1,
     handlerHost2: count(pg, "onAddAgain: (addr, ctrl) => { addSendCtrl = ctrl; bridge.send('ixian:request:' + addr); },") === 1,
     keysFrozen: Object.keys(KEYS).every((f) => sub(keysOf(f), KEYS[f])),
@@ -290,8 +290,8 @@ export default async function (h) {
     noWriter: writers.length === 0,
     /* honesttick re-base: the tenth row ("openfail", OpenFailFlags.OnKey) follows addagain; the key names rowsEnd / nineRows stay (the rule is unchanged) */
     /* train7 re-base: then the eleventh row ("pushrow", PushRowFlags.OnKey) of fixb7 (the rule is unchanged) */
-    rowsEnd: rowsText.endsWith('("netpause", NetPauseFlags.PauseKey), ("addagain", AddAgainFlags.OnKey), ("openfail", OpenFailFlags.OnKey), ("pushrow", PushRowFlags.OnKey), ("agentlook", AgentLookFlags.OnKey), ("agentformat", AgentFormatFlags.OnKey), ("agentfield", AgentFieldFlags.OnKey), ("everythread", EveryThreadFlags.OnKey), ("agentthreads", AgentThreadFlags.OnKey), ("phonefont", PhoneFontFlags.OnKey), ("seennow", SeenNowFlags.Key), ("agentwork", AgentWorkFlags.WorkKey)') && count(rowsText, '("addagain"') === 1,
-    nineRows: count(rowsText, /\("[a-z0-9]+", /g) === 19,
+    rowsEnd: rowsText.endsWith('("netpause", NetPauseFlags.PauseKey), ("addagain", AddAgainFlags.OnKey), ("openfail", OpenFailFlags.OnKey), ("pushrow", PushRowFlags.OnKey), ("agentlook", AgentLookFlags.OnKey), ("agentformat", AgentFormatFlags.OnKey), ("agentfield", AgentFieldFlags.OnKey), ("everythread", EveryThreadFlags.OnKey), ("agentthreads", AgentThreadFlags.OnKey), ("phonefont", PhoneFontFlags.OnKey), ("seennow", SeenNowFlags.Key), ("agentwork", AgentWorkFlags.WorkKey), ("albumgeo", AlbumGeoFlags.Key)') && count(rowsText, '("addagain"') === 1,
+    nineRows: count(rowsText, /\("[a-z0-9]+", /g) === 20,
   };
   row('b5', 'SpixiFlags.cs: the AddAgainFlags block (flagAddAgain, default ON, S16PassRules.effectiveFlag, one [FLAGS] line), read once in init right after UnobservedFlags.read(); SwitchRowRules.Rows ends with netpause, addagain, pushrow', b5);
 

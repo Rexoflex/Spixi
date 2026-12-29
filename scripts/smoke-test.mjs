@@ -11571,7 +11571,7 @@ console.log('#944 — the group / bot-room excerpt names its sender ("George: hi
     .replace(/Address\? addr = msg\.senderAddress;/, '')
     .replace(/if \(addr != null && addr\.SequenceEqual\(IxianHandler\.primaryWalletAddress\)\)/, '')
     .replace(/if \(addr == null\)/, '')
-    .replace(/var rosterNick = friend\.users\?\.getUser\(addr\)\?\.getNick\(\);/, '')
+    .replace(/var rosterNick = SMemberName\.of\(friend, addr\);/, '')
     .replace(/var contact = FriendList\.getFriend\(addr\);/, '')
     .replace(/return addr\.ToString\(\);/, '');
   const readAt = rsTry.indexOf('Address? addr = msg.senderAddress;');

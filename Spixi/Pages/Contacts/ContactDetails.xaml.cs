@@ -303,7 +303,7 @@ namespace SPIXI
                 }
                 avatar = Utils.imageToDataUri(avatar);
                 // The nick: the participant's own, else the nickname of the local contact; my own row falls back to MY nickname.
-                string nick = contact.Value.getNick();
+                string nick = SMemberName.of(friend, contact.Value.getNick());
                 if (string.IsNullOrEmpty(nick))
                 {
                     if (isSelf)
@@ -1034,7 +1034,7 @@ namespace SPIXI
             {
                 if (friend.users != null && friend.users.hasUser(a))
                 {
-                    nick = friend.users.getUser(a)?.getNick() ?? "";
+                    nick = SMemberName.of(friend, a);
                 }
             }
             catch (Exception)

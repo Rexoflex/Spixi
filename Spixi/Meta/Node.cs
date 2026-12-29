@@ -1147,7 +1147,7 @@ namespace SPIXI.Meta
                 if (isRoom && showSender && who != null)
                 {
                     // the room's own roster nick first, then a contact's nick (HomePage.updateChatReaction's order)
-                    if (friend.users.hasUser(who) && friend.users.getUser(who).getNick() != "")
+                    if (SMemberName.of(friend, who) != "")
                     {
                         member = friend.users.getUser(who).getNick();
                     }

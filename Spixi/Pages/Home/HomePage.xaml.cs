@@ -3667,9 +3667,9 @@ namespace SPIXI
                  * ("You: hi", the same styled span as "George: hi"). 1:1 rows keep the old
                  * baked prefix (empty in most locales). */
                 bool isRoomRow = friend.type == FriendType.Group || friend.bot;
-                if (lastmsg.localSender && !skipSelfPrefix && !isRoomRow)
+                if (lastmsg.localSender && !skipSelfPrefix && !isRoomRow && SpixiLocalization._SL("index-excerpt-self") is { Length: > 0 } self)   // no word: no space either, a block of code is known at the start of its line only
                 {
-                    excerpt = SpixiLocalization._SL("index-excerpt-self") + " " + excerpt;
+                    excerpt = self + " " + excerpt;
                 }
 
                 /* ★ #944 (Damir 2026-09-24): in a GROUP or a BOT room the row said "hi there"

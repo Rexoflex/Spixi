@@ -8,7 +8,7 @@
 - Spixi is set to **English** on both devices. On Windows start the build with Ctrl+F5.
 - 8 cards, about 35 minutes, and one iPhone card for later.
 - **The two of you** = the chat between your test account on Windows and your test account on the A52s.
-- On Windows and on the A52s, Settings → Privacy: **Load pictures and GIFs** is on. **Download photos automatically** is **off** on Windows and **on** on the A52s, so card 1 shows both ways.
+- On Windows and on the A52s, Settings → Privacy: **Load pictures and GIFs** is on. **Download photos automatically** is **Off** on Windows and **Always** on the A52s, so card 1 shows both ways.
 
 ## 1 · ALBUM — An album keeps its size  (Windows + A52s, about 5 minutes)
 

@@ -1,6 +1,6 @@
 ﻿using IXICore;
 using IXICore.Activity;
-using IXICore.SpixiBot;   // ★ MUTE-UX: SpixiBotActionCode for the group/bot mute action
+using IXICore.SpixiBot;   // SpixiBotActionCode: the mute action of a group or a bot
 using IXICore.Meta;
 using IXICore.Network;
 using IXICore.Streaming;
@@ -14,11 +14,11 @@ using Microsoft.Maui.Controls.Xaml;
 using Microsoft.Maui.Devices;
 using Microsoft.Maui.Storage;
 using Spixi;
-using SPIXI.Interfaces;   // #265: SpixiImageData (the in-shell group-avatar pick)
+using SPIXI.Interfaces;   // SpixiImageData: the pick of a group avatar
 using SPIXI.Lang;
 using SPIXI.Meta;
 using SPIXI.MiniApps;
-using SPIXI.VoIP;   // #265: the missed-call excerpt derivation uses VoIPManager.hasSession
+using SPIXI.VoIP;   // VoIPManager.hasSession: the excerpt of a missed call
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -35,8 +35,8 @@ namespace SPIXI
         private static HomePage? _singletonInstance;
 
         private SpixiContentPage? detailContent = null;
-        /* ★ perfb1 P-13 (PhoneNoEmptyDetail): null on a phone display with the switch ON — built at the first wide layout
-         * (buildDefaultDetailOnFirstWide). Switch OFF: built here, at the same moment as before (EmptyDetailRules). */
+        /* The empty detail pane. Null on a phone display while the switch PhoneNoEmptyDetail is on: it is then built at
+         * the first wide layout (buildDefaultDetailOnFirstWide). With the switch off it is built here. */
         private SpixiContentPage? defaultDetailContent = EmptyDetailRules.constructAtStart(SpixiFlags.PhoneNoEmptyDetail, phoneForEmptyDetail()) ? new EmptyDetail() : null;
 
         private object refreshLock = new object();
@@ -59,15 +59,9 @@ namespace SPIXI
             return _singletonInstance;
         }
 
-        /* AND-1 (#329, first Android run 2026-08-11): READ-ONLY accessor — returns
-         * the existing instance or null, NEVER constructs. Instance() constructing
-         * on first touch is correct only for the App-start assignment (App.xaml.cs,
-         * wallet present + decrypted); every caller that merely pokes the LIVE page
-         * must use this instead. The Android boot fired RequestedThemeChanged →
-         * reloadAllPages → Instance() → HomePage ctor → Node.start() on a
-         * WALLET-LESS install → the getWalletStorage NRE storm over the onboarding
-         * carousel (fatal dialog + 1 Hz TransactionInclusion re-throws). Latent on
-         * every platform; Android's boot-time theme event was the first to fire it. */
+        /* The live instance or null; it never constructs. Instance() constructs on the first touch, and the constructor
+         * starts the node: that is right only at app start, with a decrypted wallet. A caller that only wants to reach
+         * the live page uses this one. */
         public static HomePage? InstanceOrNull()
         {
             return _singletonInstance;
@@ -76,201 +70,130 @@ namespace SPIXI
         private ushort transactionFilter = 0; // 0-All 1-Sent 2-Received
 
         private string currentTab = "tab1";
-        // #285 one-shot: set by reloadShell() so the reloaded shell's boot-time
-        // ixian:tab:tab1 (shell Fix #8) does not run the #240 overlay-exit sweep
-        // and tear down the settings pane the language pick lives in.
+        // One shot, set by reloadShell(): the reloaded shell sends ixian:tab:tab1 at its start, and that word must not
+        // close the overlays (the language pick is in the Account pane).
         private bool suppressNextTabOverlayExit = false;
-        // #288 review (break-my-verdict): epochs reloadShell so a belt started by an
-        // EARLIER reload cannot clear a suppression flag armed by a LATER one.
+        // Counts the calls of reloadShell(), so that the timer of an earlier reload cannot clear the flag of a later one.
         private int reloadShellGen = 0;
-        // PERF (Damir F5 2026-08-13: "apps performance ... always reloads some images,
-        // flickers"): tab3 used to force loadApps(true), so EVERY switch to Apps re-pushed
-        // clearApps + addApp×N — each addApp carrying a ~240 KB data-URI icon — and
-        // reloadScreen()'d every live chat page, for a list that had not changed. This
-        // latch keeps the FIRST entry into a fresh shell forcing (nothing has been fed to
-        // that document yet); afterwards the normal shouldRefreshApps gate decides.
-        // Reset in onLoaded() — a new document knows nothing about the old one's rows.
-        //
-        // #340 audit (C-MAJOR-1/2): the forced push per tab3 entry was ALSO the self-heal for
-        // every "shell rows and C# disagree" state, and this latch removed it — so a lost or
-        // interleaved push is now permanent for the session instead of transient. Three
-        // hardenings, all in this file: (a) reset on the DOCUMENT dying (reload/reloadShell)
-        // as well as on the new one announcing itself via onLoaded — ixian:onload is a known
-        // racy handshake on WinUI, and apps was the one surface with no other recovery;
-        // (b) the flag is set AFTER the push loop, not before, so a push that never lands
-        // cannot latch; (c) volatile + appsPushLock, because loadApps runs on the UI thread
-        // (tab entry) AND on Node.updateUILoop's thread-pool tick (updateScreen) with no
-        // marshalling — two interleaved runs let one run's clearApps drop rows the other had
-        // already delivered, and the latch then made that short list stick.
+        /* True when this document has the app rows. The first entry into the Apps tab of a new document forces a full
+         * push (each app row carries its icon as a data URI); later entries leave it to the shouldRefreshApps gate.
+         *   - It is cleared where the document dies (reload, reloadShell) and where a new one reports (onLoaded).
+         *   - It is set AFTER the push loop, so a push that did not reach the page cannot latch it.
+         *   - volatile, and loadApps holds appsPushLock: loadApps runs on the UI thread (the tab entry) and on the pool
+         *     thread of Node.updateUILoop (updateScreen). Two runs at one time would mix their rows. */
         private volatile bool appsPushedToShell = false;
-        /* ★ #1132 lever 2: the wallet twin of appsPushedToShell — every Wallet tab entry used to FORCE a full re-push
-         * (`[P1] wallet txpush rows=50 force=1`, 67 ms C# + 2 dropped frames per visit). Same lifecycle: reset where the
-         * apps latch resets (onLoaded · reload · reloadShell), set AFTER the row loop to `pageLoaded`. The two inputs a
-         * row renders that no dirty flag carried — contact names and the fiat price — are remembered per push
-         * (txPushedNameSig / txPushedFiat) and re-raise the gate when they move (raiseTxDirtyIfRowsStale). */
-        /* ★ #46 r1 A-N5: the latch is a document GENERATION (OpenPerfRules.walletLatchAfterBurst / walletDocumentFed) —
-         * txDocGen is bumped wherever the rows die, a burst latches the generation it read BEFORE its rows, so a burst that
-         * straddles a reload latches the old one and can never mark the fresh document fed. */
+        /* The same latch for the wallet rows, as a document generation. txDocGen goes up wherever the rows die (onLoaded,
+         * reload, reloadShell). A push reads the generation BEFORE its rows and stores it in txPushedGen after them, so a
+         * push that runs across a reload cannot mark the new document as fed. A row also shows contact names and the
+         * fiat price: their values at the last push are kept (txPushedNameSig, txPushedFiat), and
+         * raiseTxDirtyIfRowsStale asks for a new push when one of them changed. */
         private int txDocGen = 0;
         private int txPushedGen = OpenPerfRules.WalletNotFed;
         private bool txPushedToShell => OpenPerfRules.walletDocumentFed(System.Threading.Volatile.Read(ref txPushedGen), System.Threading.Volatile.Read(ref txDocGen));
-        private long txPushedNameSig = 0;                 // Interlocked: written on the pool flush, read on the UI thread and the tick
+        private long txPushedNameSig = 0;   // Interlocked: written by the push on a pool thread, read on the UI thread and on the tick
         private volatile IxiNumber? txPushedFiat = null;
         private readonly object appsPushLock = new object();
-        // ★ #46 loop m14: the wallet flush needs the SAME serialization loadApps got after
-        // #340, for the same reason. loadTransactions runs on the UI thread (a filter tap,
-        // tab entry) AND on Node.updateUILoop's thread-pool tick, with no marshalling. Two
-        // interleaved runs let one run's clearPaymentActivity drop rows the other had
-        // already delivered, and — new since #506③ — let the FIRST run's
-        // clearPaymentActivityDone open the zero gate in the middle of the second run's
-        // burst. open() also cancels the shell's 400 ms quiet-window belt, which used to
-        // cover exactly this case, so the empty state paints over a populated wallet.
-        // Dedicated lock, like appsPushLock, to stay out of the chats/contacts lock order.
-        //
-        // ★ ROUND 2 — THE LOCK ALONE TRADED A RACE FOR A FREEZE, AND THE FREEZE IS WORSE.
-        // loadApps holds this lock over a BOUNDED body: the installed-app count.
-        // loadTransactions holds it over an UNBOUNDED one: getActivitiesBySeedHashAndType
-        // with count 0 reads the whole activity history, and each row then costs one
-        // getActivityById under Ixian-Core's storage lock. The tick runs that scan on
-        // Node.updateUILoop's pool thread every 2 s. A user who taps the Wallet tab or a
-        // filter chip used to run the same scan ON THE UI THREAD, and with the lock added
-        // they also waited for the tick's scan first. That is a visible freeze on the tap.
-        // The fix is not a smaller lock. loadTransactions must simply never run on the UI
-        // thread — see the dispatch at the top of the method. The lock then costs the UI
-        // thread nothing, because the UI thread no longer takes it.
-        // ⚠ NOTE FOR WHOEVER REVIVES SPLIT VIEW: detailContent.updateScreen() is called
-        // inside BOTH appsPushLock and txPushLock. detailContent is dead today — it is
-        // only ever assigned null (:37, :3543) — so the call is unreachable and the two
-        // locks cannot interact. The instant a split view assigns it, one detail page that
-        // calls back into loadApps and loadTransactions inverts the two lock orders and
-        // deadlocks the tick against a tap. Do not build for it now. Do read this first.
+        /* loadTransactions holds txPushLock for its whole push, as loadApps holds appsPushLock: it runs from the tick and
+         * from a tap, and two runs at one time would let the "clear" of one remove the rows of the other. A lock of its
+         * own, to stay out of the lock order of the chats and the contacts. The body reads the whole activity history,
+         * so loadTransactions never runs on the UI thread (see its head) and the UI thread never waits for this lock.
+         * Warning: detailContent.updateScreen() is called inside BOTH locks. detailContent is only ever null today. If a
+         * split view assigns it, a detail page that calls loadApps and loadTransactions can deadlock the two locks. */
         private readonly object txPushLock = new object();
-        /* ★ #1166 P-04: the avatar of each chats / requests / contacts row is pushed ONCE per address per document
-         * (`setAvatarFor`, again only when it changed) and the rows carry "" in their avatar argument. The ledger keeps
-         * address → length:hash (ChatsListRules.cs, executed in scripts/csh); it is reset wherever the document dies —
-         * the same three places as appsPushedToShell (onLoaded · reload · reloadShell). */
+        /* The avatar of each chat, request and contact row is sent one time per address and document (setAvatarFor;
+         * again only when it changed); the rows carry "" in their avatar argument. The ledger keeps what was sent
+         * (ChatsListRules.cs). It is reset where the document dies: onLoaded, reload, reloadShell. */
         private readonly AvatarLedger avatarLedger = new AvatarLedger();
         private bool hideBalance = false;
 
         private bool running = false;
 
         private bool fromSettings = false;
-        private static int excerptDiagLogged = 0;   // ★ review MINOR-5: the [EXCERPTDIAG] cap (12 lines/process)
+        private static int excerptDiagLogged = 0;   // the limit of the [EXCERPTDIAG] log lines: 12 for each process
         private bool fromChat = false;
-        // AND-29 (#336): true while a WebView-internal home takeover (contacts/new-chat,
-        // wallet Receive/Send) is open — pushed by the shell via ixian:homeoverlay so
-        // hardware back closes it instead of exiting the app.
+        // True while a sheet or a takeover inside the home WebView is open (contacts, new chat, wallet Receive / Send).
+        // The shell reports it with ixian:homeoverlay, so that the hardware back closes it and does not leave the app.
         private bool homeShellOverlayOpen = false;
-        /* ★ L6 review MAJOR-2: the same push now carries a LEVEL, and 2 means a
-         * FULL-SHELL TAKEOVER (contacts, wallet Receive/Send) rather than a sheet.
-         * It exists for systemBarSurfaceColorString below: a takeover is an opaque
-         * --surface-screen cover from y=0, and this page otherwise paints the status
-         * bar with the WALLET HERO colour whenever currentTab is tab2. */
+        /* True while that surface is a takeover of the whole shell (level 2 of the same word), not a sheet. For
+         * systemBarSurfaceColorString: a takeover covers the screen from the top, so the status bar must not take the
+         * colour of the wallet hero while it is open on tab2. */
         private bool homeShellTakeoverOpen = false;
 
-        // D1 (#240): native resizable left pane. The boundary sits between two
-        // ISOLATED WebViews (#221 model), so the divider must be native — a thin
-        // pan-grip at the right edge of column 0 resizes the chats/list pane
-        // against the detail pane. Demo grammar (desktop-split-spec §1): 280–520,
-        // double-click resets; width persisted across restarts.
+        // The left pane (the lists) can be resized. The two panes are separate WebViews, so the divider is native: a
+        // thin grip at the right edge of column 0. A double click sets the default width; the width is stored.
         private const double leftPaneMinWidth = 280;
-        private const double leftPaneMaxWidth = 624;   // #243: 520 + 20% (Damir)
-        private const double leftPaneDefaultWidth = 440;   // ★ fixb2 item 2 (🟡 dial): 400 + 40 — the double-click reset AND the first-run default
-        // #245: the home shell's desktop nav rail is 72 CSS px (#237 r2 dial); CSS px
-        // == DIPs in the WebView at default zoom, so the Account peer-pane insets by
-        // this much to keep the rail visible. Single source C#-side; if the rail is
-        // ever re-dialed in bottomnav.css, update BOTH (flagged in the spec).
+        private const double leftPaneMaxWidth = 624;
+        private const double leftPaneDefaultWidth = 440;   // the first-run width, and the width after a double click on the divider
+        // The width of the navigation rail of the home shell on desktop, in CSS px (= DIPs at the default zoom). The
+        // Account pane starts this far from the left, so that the rail stays visible. The same number stands in
+        // bottomnav.css: change both.
         private const double railWidthDip = 72;
         private double leftPaneWidth = leftPaneDefaultWidth;
         private double panStartPaneWidth = leftPaneDefaultWidth;
 
-        /* Unit 6 (#247): chat-info as an integrated desktop PANE — a ContactDetails
-         * overlay (its OWN WebView, shell side of the #221 wall) pinned to mainGrid
-         * col 2 BESIDE the open conversation. Coordination is C#-only: the
-         * conversation emits ixian:details, this page hosts/closes the pane. */
-        private const double infoPaneWidth = 360;      // Damir dial
-        private const double infoPaneMinWidth = 280;   // below this the pane closes/degrades
-        private const double detailMinWidth = 320;     // conversation keeps at least this
-        private bool infoPaneCol2Pending = false;      // set at push, consumed at present
-        private bool infoPaneCol2Open = false;         // col 2 currently expanded
-        /* ★ S9 A3 #1179 (a) (#1247): the col-2 info pane FOLLOWS a chat switch (desktop) — the address of the chat it
-         * follows (set in onChat, consumed when the new pane presents), the pane it replaces, and "present the new pane
-         * with NO column motion" (the column is already at its width). UI thread. */
-        private readonly S9FixRules.InfoPaneFollow infoPaneFollow = new S9FixRules.InfoPaneFollow();   // ★ #46 r1 (MAJOR-1): lives until pane B presents
+        /* Chat info as a pane on desktop: a ContactDetails overlay (its own WebView) in column 2 of mainGrid, beside
+         * the open conversation. The two do not talk to each other: the conversation sends ixian:details, and this
+         * page opens and closes the pane. */
+        private const double infoPaneWidth = 360;   // the wanted width of the pane
+        private const double infoPaneMinWidth = 280;   // with less room than this the pane does not stand beside the chat
+        private const double detailMinWidth = 320;   // the conversation keeps at least this width
+        private bool infoPaneCol2Pending = false;   // set at the push, used at the present
+        private bool infoPaneCol2Open = false;   // column 2 is open
+        /* On desktop the info pane follows a switch of the chat: the address of the chat that it follows (set in onChat,
+         * used when the new pane is presented), the pane that it replaces, and "present the new pane with no column
+         * motion" (the column has its width already). UI thread only. */
+        private readonly S9FixRules.InfoPaneFollow infoPaneFollow = new S9FixRules.InfoPaneFollow();   // lives until the new pane is presented
         private ContactDetails? infoPaneFollowFrom = null;
         private bool infoPaneSwapNoMotion = false;
         private int infoPaneFollowRun = 0;
-        /* ★ #1166 lever 7 (#1165 (3)) — HOW THE DESKTOP INFO PANE ARRIVES. ONE TOKEN, TWO PATHS:
-         *   "width" — col 2 runs 0 → pane width on the slide clock (SpixiContentPage.slideInMs / slideInEasing, 220 ms);
-         *             the pane is laid out at its full width and CLIPPED by the column (the info shell never reflows);
-         *             it fades on the same clock. Close = the reverse on the exit clock (slideOutMs, CubicIn, 160 ms).
-         *             Damir's pick, with its stated cost: one WebView2 resize + a chat reflow PER FRAME.
-         *   "push"  — the fallback (docs/sheets/session4/README.md option 3): the opaque pane travels its full width
-         *             over the chat with col 2 at 0, and the column widens ONCE at the end; close collapses the column
-         *             at once and the pane travels out.
-         * The walk decides (the `[P1] frames infopane` / `infopane-close` lines + the eye): dropped frames or a blank
-         * edge → change "width" to "push" here. Nothing else changes. Any other value = "width". */
+        /* How the info pane arrives on desktop. One constant, two ways:
+         *   "width": column 2 goes from 0 to the pane width on the slide clock of SpixiContentPage. The pane has its full
+         *            width from the start and the column clips it; it fades on the same clock. The close is the reverse.
+         *            Cost: the conversation is laid out again at each frame.
+         *   "push":  the pane moves over the chat with column 2 at 0, and the column gets its width one time at the end.
+         * Each other value is read as "width". */
         private const string InfoPaneMotion = "width";
-        private const string InfoPaneAnim = "infopane-col";   // the MAUI animation handle on this page
-        private ContactDetails? infoPaneCol2Page = null;      // the pane that owns col 2 (set at present, cleared at collapse)
-        private int infoPaneMotionRun = 0;                    // the run a finish callback belongs to (a newer run wins)
+        private const string InfoPaneAnim = "infopane-col";   // the name of the MAUI animation on this page
+        private ContactDetails? infoPaneCol2Page = null;   // the pane that has column 2 (set at the present, cleared at the collapse)
+        private int infoPaneMotionRun = 0;   // the run that an end callback belongs to (a newer run wins)
         private bool paneDividerPanning = false;
 #if WINDOWS || MACCATALYST
-        private readonly FixB1Rules.DividerLine paneDividerLineState = new FixB1Rules.DividerLine();   // ★ fixb1 item 4 (P51): hover / drag
+        private readonly FixB1Rules.DividerLine paneDividerLineState = new FixB1Rules.DividerLine();   // the hover and drag state of the divider line
 #endif
 
         public bool devMode = false;
 
-        // ★ Loop r1 (#357 r2): volatile like appsPushedToShell one screen up — written on the UI
-        // thread (onLoaded, reload, reloadShell), read+written on Node.updateUILoop's pool tick.
+        // volatile: written on the UI thread (onLoaded, reload, reloadShell), read and written on the pool tick of
+        // Node.updateUILoop.
         private volatile bool warningDisplayed = false;
         private int connectivityWarningDelayCounter = 0;
 
-        /* ★ N70 (#402): the update notice never appeared when the app STARTED OFFLINE.
-         * UpdateVerify checks once at start and then sleeps its whole period
-         * (Config.cs:47 — one hour), so a session that began with no network showed
-         * nothing until that hour elapsed or the app was restarted. Inherited
-         * behaviour; #383 is what made it visible.
-         * `sawOffline` is the EDGE detector — `warningDisplayed` is not, because the
-         * offline state is only DISPLAYED after a delay cycle, so a short outage sets no
-         * flag while still leaving the version answer stale. One re-arm per session. */
+        /* The update check runs one time at the start and then waits its whole period, so an app that started with no
+         * network has no version answer for that time. sawOffline is the edge detector: when the network is back and
+         * the check ended with an error, the check is started again, one time for each session (rearmUpdateCheck).
+         * warningDisplayed cannot be the detector: the offline state is shown only after a delay, so a short outage
+         * does not set it. */
         private bool sawOffline = false;
         private bool updateCheckRearmed = false;
 
-        /* #440/#443/#451: blockchain-scan progress.
-         *
-         * `scanOriginBlock` is where the CURRENT catch-up started. ★ #451, Damir on
-         * device: it used to be the first height each RUN observed, so closing the app at
-         * 6% and reopening it showed 0% again — the scan had genuinely kept its place
-         * (TransactionInclusion resumes from the highest stored header) and only the BAR
-         * forgot. It measured "how far since I opened the app" instead of "how far
-         * through this catch-up". So it is PERSISTED now, and it belongs to the catch-up,
-         * not to the session: written when we first fall behind, kept across restarts,
-         * and CLEARED once we are current so the next real gap starts from zero again.
-         *
-         * The two `last` fields make the 1 Hz push change-only. */
+        /* The progress of the blockchain scan. scanOriginBlock is the height where the current catch-up started. It is
+         * stored: written when the node first falls behind, kept over a restart, and cleared when the node is current,
+         * so that the bar shows the way through this catch-up and not the way since the app opened.
+         * lastScanCurrent and lastScanTarget stop a push when nothing changed. */
         private const string SCAN_ORIGIN_PREF = "scanOriginBlock";
-        // Matches the shell's HIDE_LAG, so the anchor lives exactly as long as the strip
-        // can be visible. Kept in both places on purpose — the shell must work against an
-        // exe that does not send this at all.
+        // The same number as HIDE_LAG of the shell (scan-progress.js), so that the origin lives as long as the strip
+        // can show. In both places on purpose: the shell must also work with an app that does not send it.
         private const ulong SCAN_CURRENT_LAG = 2;
-        /* ★ F6 (2026-08-22, Damir on device: "the scan row appears and disappears at
-         * random"). How far BELOW our own height a reported network target may sit before we
-         * stop believing it. Being genuinely a block or two ahead of the peer majority is
-         * normal; being 700 000 ahead is not — see the SCANDIAG evidence in
-         * docs/f5-verdict-2026-08-22.md §3. 16 is far outside the legitimate range and far
-         * inside the observed garbage. */
+        /* How far BELOW our own height a reported network target may be before it is not believed. One or two blocks
+         * ahead of the peer majority is normal; a much larger gap is a wrong report. */
         private const ulong SCAN_TARGET_STALE_MARGIN = 16;
         private bool scanOriginLoaded = false;
         private ulong scanOriginBlock = 0;
         private ulong lastScanCurrent = ulong.MaxValue;
         private ulong lastScanTarget = ulong.MaxValue;
-        /* #456: read once per process. A wallet GENERATED on this device has no history
-         * behind it, so the shell may suppress the scan row while that wallet is also
-         * empty and unfunded — "checking for your transactions" is noise when there is
-         * provably nothing to check for. See the LaunchPage create/restore sites for why
-         * this preference has to exist: nothing else in the app can tell a new wallet
-         * from a restored one. */
+        /* Read one time for each process. A wallet that was MADE on this device has no history, so the shell may hide
+         * the scan row while that wallet is also empty. Nothing else in the app can tell a new wallet from a restored
+         * one: LaunchPage writes this preference at the create and at the restore. */
         private bool walletCreatedHere = Preferences.Default.Get("walletCreatedHere", "") == "1";
 
         // Interal cache object to store contact status items
@@ -293,8 +216,8 @@ namespace SPIXI
             this.Title = "Spixi";
             webView.Opacity = 0;
 
-            // #225: HomePage hosts the redesigned screens as flicker-free OVERLAYS
-            // (own WebView each — SECURITY.md §1 intact) instead of pushed pages.
+            // This page hosts the other screens as overlays, each in its own WebView (SECURITY.md §1), not as pushed
+            // pages.
             setOverlayHost(this);
 
             devMode = Preferences.Default.Get("devMode", false);
@@ -302,21 +225,19 @@ namespace SPIXI
             hideBalance = (bool)Preferences.Default.Get("hidebalance", false);
             SpixiLocalization.addCustomString("miniAppsStartNoteHidden", Preferences.Default.Get("miniAppsStartNoteHidden", false) ? "true" : "false");
             SpixiLocalization.addCustomString("devMode", devMode ? "true" : "false");
-            SpixiLocalization.addCustomString("hourCycle", Utils.deviceHourCycle());   // ★ Session I: the device's 12/24-hour setting reaches every generated document
+            SpixiLocalization.addCustomString("hourCycle", Utils.deviceHourCycle());   // the 12 / 24 hour setting of the device, for every generated document
             SpixiLocalization.addCustomString("apps-not-sure-text", string.Format(SpixiLocalization.getLocalizedString("apps-not-sure-text"), Config.spixiAppsUrl));
 
             loadPage(webView, "index.html");
 
-            if (defaultDetailContent != null)   // ★ perfb1 P-13: null = deferred to the first wide layout
+            if (defaultDetailContent != null)   // null: it is built at the first wide layout
             {
                 rightContent.Content = defaultDetailContent.Content;
             }
 
-            // D1 (#240): divider gestures + persisted pane width. The grip is a
-            // native BoxView pinned to column 0's trailing edge (HomePage.xaml) —
-            // it never overlaps the column-1 overlays (chat/Account panes), and a
-            // full-span overlay/lock stage is added AFTER it, so a takeover or an
-            // in-place lock always covers the grip (#230 ordering intact).
+            // The divider: its gestures and the stored pane width. The grip is a native BoxView at the trailing edge of
+            // column 0 (HomePage.xaml). It does not overlap the overlays of column 1, and a full-width overlay or lock
+            // stage is added after it, so those cover the grip.
             leftPaneWidth = clampLeftPaneWidth(Preferences.Default.Get("leftPaneWidth", leftPaneDefaultWidth));
             var dividerPan = new PanGestureRecognizer();
             dividerPan.PanUpdated += onPaneDividerPan;
@@ -327,16 +248,13 @@ namespace SPIXI
                 leftPaneWidth = leftPaneDefaultWidth;
                 applyLeftPaneWidth();
                 Preferences.Default.Set("leftPaneWidth", leftPaneWidth);
-                updateInfoPaneWidth();   // ★ fixb2 item 2 (#46 r1 O2): as the pan's Running arm — keep the conversation >= detailMinWidth (#247)
+                updateInfoPaneWidth();   // as in the pan: the conversation keeps detailMinWidth
             };
             paneDivider.GestureRecognizers.Add(dividerReset);
 
 #if WINDOWS
-            // #242 (Damir F5: "no cursor change, hard to catch"): give the grip the
-            // ↔ resize cursor. MAUI has no cross-platform cursor API; on WinUI the
-            // cursor lives on UIElement.ProtectedCursor (protected → reflection, the
-            // established WinUI-3 workaround). Presentation-only; try/catch so a
-            // WinAppSDK rename can never take the app down.
+            // The resize cursor on the grip. MAUI has no cursor API; on WinUI the cursor is UIElement.ProtectedCursor
+            // (protected, so by reflection). In a try: a new name in the SDK must not stop the app.
             paneDivider.HandlerChanged += (s, ev) =>
             {
                 try
@@ -359,19 +277,17 @@ namespace SPIXI
             };
 #endif
 #if MACCATALYST
-            /* ★ #980 (M2): the Mac half of the ↔ affordance (SMacCursor). MAUI's
-             * PointerGestureRecognizer is the hover signal on Catalyst (UIHoverGestureRecognizer). */
+            /* The same on the Mac (SMacCursor). PointerGestureRecognizer is the hover signal on Catalyst. */
             var dividerHover = new PointerGestureRecognizer();
             dividerHover.PointerEntered += (s, ev) => { Spixi.SMacCursor.hovered = true; Spixi.SMacCursor.pushResizeLeftRight(); };
             dividerHover.PointerExited += (s, ev) => { Spixi.SMacCursor.hovered = false; if (!paneDividerPanning) Spixi.SMacCursor.pop(); };
             paneDivider.GestureRecognizers.Add(dividerHover);
 #endif
 #if WINDOWS || MACCATALYST
-            /* ★ fixb1 item 4 (P51): the divider line (HomePage.xaml paneDividerLine) shows in the accent of the active theme
-             * while the pointer is on the grip and for the whole drag (FixB1Rules.DividerLine, executed in csh). PointerMoved
-             * shows it again after a drag ended on the grip. Switch SpixiFlags.DividerHoverLine OFF = no recognizer, no
-             * handler, the line never shows (the old behaviour). On the Mac the line rides on the cursor's own hover
-             * recognizer above (one hover recognizer on the grip; its cursor handlers stay as they are); Windows had none. */
+            /* The divider line (paneDividerLine in HomePage.xaml) shows in the accent colour while the pointer is on the
+             * grip and for the whole drag (FixB1Rules.DividerLine). PointerMoved shows it again after a drag that ended
+             * on the grip. Switch DividerHoverLine off: no recognizer, the line never shows. On the Mac the line uses
+             * the hover recognizer of the cursor above; Windows gets its own. */
             if (SpixiFlags.DividerHoverLine)
             {
 #if MACCATALYST
@@ -392,111 +308,19 @@ namespace SPIXI
             {
                 running = true;
 
-                /* ★ D-9 (Damir, 2026-08-15): A CRASH THAT COULD NOT ANNOUNCE ITSELF.
-                 * He restarted after a delete-account and got a BLACK SCREEN — no error,
-                 * no dialog, nothing. The debugger caught an unhandled exception in this
-                 * lambda, with Spixi.WinUI.App.InitializeComponent still on the stack.
-                 * The catches below are total, so the ONLY way an exception escapes is if
-                 * the REPORTING throws: displaySpixiAlert hosts on
-                 * Application.Current.MainPage, and this runs while MainPage is still
-                 * being assigned. On WinUI a ContentDialog with no usable XamlRoot throws.
-                 * So the error path died while describing the error.
-                 * Rules now: LOG FIRST — the log is the only channel guaranteed to work —
-                 * and never let the alert take the process down with it.
-                 * ⚠ This does NOT fix the underlying start failure. That is D-6: an
-                 * account wipe leaves the wallet behind, so startup skips the launch page
-                 * and comes straight here to a HomePage whose account data is gone. This
-                 * only guarantees that any future start failure is VISIBLE. */
+                /* The start of the node, off the UI thread. Each failure is LOGGED FIRST and then shown with
+                 * safeFatalAlert: this can run while the main page is still being set, and an alert that cannot be
+                 * shown must not end the process. */
                 Task.Run(async () =>
                 {
                     try
                     {
-                        /* ★★ #46 loop O (L11 F1) — A FALSE "Fatal exception" ON A LANGUAGE
-                         * CHANGE. Damir, F5 2026-08-29: a native "Fatal exception" dialog,
-                         * then a blank dark screen, after he changed the language back to
-                         * English. `Node.start()` (Node.cs:215) returns false for TWO
-                         * different things: "the node is already running", and a real start
-                         * failure. This block treated both as fatal and returned BEFORE
-                         * `Node.connectToNetwork()`.
-                         *
-                         * `running` in HomePage is an INSTANCE field, and a language change
-                         * builds a SECOND HomePage (Instance() rebuilds when the singleton is
-                         * null or not running). So this block re-enters on an already-running
-                         * node.
-                         *
-                         * ★★ ROUND 2 (review-cs MAJOR-1) — `Node.isRunning` ALONE IS NOT THE
-                         * SIGNAL, AND ROUND 1 COULD HAVE HIDDEN A REAL FAILURE.
-                         * `Node.start()` assigns `running = true` at Node.cs:307, nine lines
-                         * BEFORE its first failure return at Node.cs:316, and no failure path
-                         * clears it. So a genuinely FAILED start leaves `running == true`.
-                         * The next HomePage would read that as "already running", show no
-                         * dialog and start nothing: the app boots on a dead node in silence.
-                         * That state is not hypothetical — App.xaml.cs:1373-1378 records it
-                         * from a real device log (fatalexception.txt, 2026-08-24 12:28:00).
-                         *
-                         * ★★ ROUND 3 (review3-cs MAJOR-1) — ROUND 2 PUT THE SECOND TERM ON
-                         * THE WRONG SIDE OF THE THROW SITE, AND THIS COMMENT SAID SO IN
-                         * WORDS THAT WERE NOT TRUE. It claimed `startCounter` was
-                         * incremented "past the wallet read". It was not: `startCounter++`
-                         * sat ABOVE `SPushService.initialize()`, above the wallet read and
-                         * above the unfenced `SPushService.setTag()`. The wallet read is the
-                         * exact statement the device log names as the zombie's throw site,
-                         * so the state this test was added to EXCLUDE satisfied both terms,
-                         * and the app booted silently onto a node that never connected.
-                         * `EnsureNodeRunning` could not repair it either: the status is
-                         * `warmUp`, not `stopped`, so App.xaml.cs:1404 falls to "Node is
-                         * already running".
-                         *
-                         * `Node.start()` now increments `startCounter` as its LAST statement
-                         * before `return true` (Node.cs). So the term means what it always
-                         * claimed to mean: a start COMPLETED at least once this
-                         * process-life. App.xaml.cs:1399 asks the same question the same way.
-                         *
-                         * ★★ AND A COMPLETED START IS NOT A CONNECTED NODE. `Node.start()`
-                         * never calls `connectToNetwork()`; all three callers of start() make
-                         * that call themselves (App.xaml.cs:381, App.xaml.cs:1426 and :402
-                         * below). A throw inside that step leaves `running == true` and
-                         * `startCounter > 0` on a node that never reached the network — the
-                         * same silent boot, one door further along. `Node.connectCounter`
-                         * (Node.cs) is incremented by the last statement of
-                         * `connectToNetwork()`, so the three terms together answer
-                         * "is this node up AND did this process connect it":
-                         *   · running && startCounter > 0 && connectCounter > 0 → a healthy
-                         *     node. Not a failure.
-                         *   · running && (startCounter == 0 || connectCounter == 0) → the
-                         *     half-started node. Fall through: Node.start() answers false
-                         *     ("already running") and the fatal dialog is shown, which is
-                         *     honest — the user is told, instead of being handed a dead app.
-                         *   · !running → the node was stopped. Fall through and start it
-                         *     again; a stale connectCounter cannot be read, because
-                         *     `isRunning` gates it.
-                         * ⚠ WHY THE ZOMBIE ARM ONLY REPORTS AND DOES NOT REPAIR. Repairing
-                         * it means stopping a half-started node and starting it again, over
-                         * Ixian-Core services that are FROZEN at 097341a and absent from this
-                         * checkout, and `Node.stop()` itself early-returns on `!running`.
-                         * That is BE row CORE-6. Until it is answered the honest act is to
-                         * say so, not to guess.
-                         *
-                         * ★★ ROUND 2 (review-cs MAJOR-2) — WHY connectToNetwork() IS STILL
-                         * NOT CALLED ON THE ALREADY-RUNNING ARM. Verified at source, because
-                         * the review claimed the tree answers this in the opposite direction:
-                         *   · App.xaml.cs:1404-1427 and App.xaml.cs:360-381 both call
-                         *     `Node.connectToNetwork()` ONLY after a successful `Node.start()`
-                         *     on a node whose status was `stopped` or `stopping`.
-                         *   · No site in this tree calls `connectToNetwork()` on a node that
-                         *     is already running. There is no precedent to follow.
-                         *   · `Node.connectToNetwork` (Node.cs:385) calls
-                         *     `StreamClientManager.start()` and `NetworkClientManager.start(2)`.
-                         *     Both live in Ixian-Core, which is FROZEN at 097341a and is not
-                         *     in this checkout, so "is a second start() safe" cannot be
-                         *     answered here. That is BE row CORE-5.
-                         * ⚠ AND THE OLD COMMENT'S DIAGNOSIS IS WITHDRAWN. It said the
-                         * skipped connectToNetwork() left the stream session down, and that
-                         * this caused the decrypt and SpixiMessage parse errors in the log.
-                         * Nothing in this tree shows a HomePage rebuild dropping the stream
-                         * session; the node keeps running and nothing disconnects it. The
-                         * cause of that error storm is NOT established here. Do not re-open
-                         * this arm on the strength of that sentence. */
+                        /* `running` is a field of the instance, and a language change builds a second HomePage, so this
+                         * block also runs on a node that is up. Node.start() answers false for "already running" AND for
+                         * a real failure; the three terms tell them apart. startCounter and connectCounter go up as the
+                         * last statement of Node.start() and of Node.connectToNetwork(), so together they say "this
+                         * process started the node and connected it": nothing to do. Running with a counter at 0:
+                         * Node.start() answers false and the alert is shown. connectToNetwork() follows a good start only. */
                         if (Node.isRunning && Node.startCounter > 0 && Node.connectCounter > 0)
                         {
                             Logging.info("HomePage start block re-entered on a running, started and connected node — not a failure.");
@@ -528,10 +352,8 @@ namespace SPIXI
             }
         }
 
-        /* ★ D-9: an alert that cannot be presented must not kill the process.
-         * The message is already in the log by the time this runs, so a swallowed
-         * presentation failure loses nothing — while an unhandled one loses everything,
-         * because it takes the app down to a black screen with no explanation. */
+        /* An alert that cannot be shown must not end the process. The message is in the log before this runs, so
+         * nothing is lost when the present fails. */
         private async Task safeFatalAlert(string title, string body)
         {
             try
@@ -544,22 +366,11 @@ namespace SPIXI
             }
         }
 
-        /* ★★ #836 / AND-41 — THE SHELL CANNOT SEE `rightContent.IsVisible`, AND IT HAS TO.
-         * #827 moved Add contact and Add app into this shell to kill the cold Chromium
-         * boot (#803: 130–230 ms on the main thread). That removed the C# page push and,
-         * with it, the #256 M7 desktop routing that landed both screens in the DETAIL
-         * COLUMN — Damir, on Windows: "add app on windows no longer opens in pane".
-         * The honest shape is a FORK, not a revert: the boot cost is what makes the push
-         * wrong on a phone, and the pane is what makes it right on a desktop. So the shell
-         * takes over when there is no pane and asks for the page when there is one.
-         * ⚠ IT CANNOT BE `data-desktop`. That flag is the #228 PLATFORM flag, constant
-         * across resize — a narrow desktop window has it set while `rightContent` is
-         * hidden, so gating on it would push a full-window page (column -1) and hand back
-         * exactly the cold boot #827 removed. The signal has to be the live pane state,
-         * which only C# holds, so C# says it.
-         * ⓘ Pushed on CHANGE only: this handler runs on every resize tick, and the shell
-         * needs an edge, not a stream. `-1` means "never pushed", so the first call always
-         * sends — including the one that follows onLoaded's re-arm below. */
+        /* Tells the shell whether the detail pane is on the screen (rightContent.IsVisible). With no pane the shell
+         * opens Add contact and Add app itself; with a pane it asks for a page there. The shell cannot use its own
+         * desktop flag: that flag is the platform and stays set in a narrow window, where the pane is hidden.
+         * Sent on a change only (the size handler runs at each resize step). -1 = not sent yet, so the first call
+         * always sends, also after onLoaded set it back. */
         private int paneAvailablePushed = -1;
 
         private void pushPaneAvailable()
@@ -570,29 +381,17 @@ namespace SPIXI
             Utils.sendUiCommand(this, "setPaneAvailable", now.ToString());
         }
 
-        /* ★ #923 (Damir, 2026-09-22: "single pane on landscape") — A PHONE IS ONE PANE IN EVERY
-         * POSTURE. The split below keyed on the page WIDTH alone (`Width < 700` dp), and a phone
-         * held landscape is 915 dp wide: the chats list dropped into a ~400 dp column beside the
-         * welcome pane, and a conversation opened as a ~515 × 412 dp slot (the #922 review found
-         * it — nobody had rotated a phone against this line). The rule is now the DEVICE's: a
-         * display whose SHORT side is under PHONE_SHORT_SIDE_DIP is a phone and stays single-pane
-         * at any width; tablets (short side ≥ 600) and desktop windows keep the split at 700.
-         * ★ 600 is the SAME constant the shells use (`landscape-runtime.js` PHONE_SHORT_SIDE_MAX)
-         * so the rail and the pane agree on what a phone is — a pin holds the two equal.
-         * ⓘ Read from `DeviceDisplay.MainDisplayInfo` in device-independent units (pixels ÷
-         * density), the short side so rotation does not flip the answer. Any failure to read the
-         * display is NOT a phone (the old width rule then decides) — a desktop must never lose
-         * its panes to a missing display record. */
+        /* A phone is one pane in every posture: a display whose SHORT side is under PHONE_SHORT_SIDE_DIP stays single
+         * pane at each width (a phone in landscape is wider than 700). Tablets and desktop windows keep the split at
+         * 700. The same number as PHONE_SHORT_SIDE_MAX of the shells (landscape-runtime.js); a pin holds the two
+         * equal. Read in device-independent units, the short side, so a rotation does not change the answer. A display
+         * that cannot be read is NOT a phone: the width rule then decides. */
         private const double PHONE_SHORT_SIDE_DIP = 600;
 
         private static bool isPhoneDisplay()
         {
-            /* ★ #926 (r-review MAJOR-2): a MOBILE rule. On WinUI MainDisplayInfo is the
-             * monitor in pixels with Density = DPI ÷ 96, so a 1920 × 1080 laptop at 200 %
-             * reads a short side of 540 and would have been "a phone" — single-pane at every
-             * width, no chat beside the list, no Account pane. Same platform test the #348
-             * review chose (MAJOR-10: platform, never Idiom); the shells' half already
-             * refuses `data-desktop`. */
+            /* For Android and iOS only. On Windows the display record is the monitor in pixels with its scale, so a
+             * laptop at 200 % has a short side under 600 and would count as a phone. */
             if (DeviceInfo.Platform != DevicePlatform.Android && DeviceInfo.Platform != DevicePlatform.iOS)
             {
                 return false;
@@ -609,14 +408,14 @@ namespace SPIXI
             }
         }
 
-        /* ★ perfb1 P-13: the rule's "phone display" input. The display is read only with the switch ON (OFF = no read). */
+        /* The "phone display" input of the EmptyDetail rules. The display is read only with the switch on. */
         private static bool phoneForEmptyDetail()
         {
             return SpixiFlags.PhoneNoEmptyDetail && isPhoneDisplay();
         }
 
-        /* ★ perfb1 P-13: the deferred EmptyDetail is built here, at the first wide layout (OnPageSizeChanged, main thread),
-         * once — the rule refuses when the page exists. From then on it behaves as before (theme push, removeDetailContent). */
+        /* Builds the EmptyDetail that the constructor left out, at the first wide layout (OnPageSizeChanged, main
+         * thread), one time: the rule refuses when the page exists. */
         private void buildDefaultDetailOnFirstWide()
         {
             if (!EmptyDetailRules.constructNow(SpixiFlags.PhoneNoEmptyDetail, phoneForEmptyDetail(), true, defaultDetailContent != null))
@@ -635,49 +434,45 @@ namespace SPIXI
                 mainGrid.ColumnDefinitions[0].Width = GridLength.Star;
                 //mainGrid.ColumnDefinitions[1].Width = new GridLength(0);
                 mainGrid.ColumnDefinitions[1].Width = new GridLength(0);
-                setInfoColumnNow(0);   // #247 info pane · ★ #1166 lever 7: stops a running column motion first
+                setInfoColumnNow(0);   // also stops a running motion of the column
                 rightContent.IsVisible = false;
-                paneDivider.IsVisible = false;   // D1: no divider in single-pane
+                paneDivider.IsVisible = false;   // no divider with one pane
 #if WINDOWS || MACCATALYST
-                paneDividerLineState.dragEnd();   // ★ fixb1 item 4: the line goes with the grip (dragEnd clears drag AND hover)
+                paneDividerLineState.dragEnd();   // the line goes with the grip (dragEnd clears the drag and the hover)
                 paneDividerLine.IsVisible = false;
 #endif
                 removeDetailContent(false);
-                // #225-M2: column-pinned overlays (chat col 1, info col 2) would strand
-                // invisible-but-open in a zero-width column — re-home them full-span
-                // (the mobile takeover presentation). Property flips only, no re-attach;
-                // infoPaneCol2Open stays set so re-widening restores the pane.
+                // An overlay pinned to a column (the chat in column 1, the info pane in column 2) would stay open and
+                // unseen in a column of width 0: give them the full width. Properties only, nothing is attached again.
+                // infoPaneCol2Open stays set, so that a wider window brings the pane back.
                 SpixiContentPage.relayoutPinnedOverlays(false);
-                relayoutAccountPane(false);   // ★ #1080 F7
+                relayoutAccountPane(false);
             }
             else
             {
-                // Show both panes — D1 (#240): column 0 uses the persisted,
-                // user-resizable width (was a fixed 400).
+                // Show both panes. Column 0 has the stored width that the user set.
                 applyLeftPaneWidth();
                 //mainGrid.ColumnDefinitions[1].Width = new GridLength(2);
                 mainGrid.ColumnDefinitions[1].Width = GridLength.Star;
-                buildDefaultDetailOnFirstWide();   // ★ perfb1 P-13: a no-op unless the page was deferred
+                buildDefaultDetailOnFirstWide();   // does nothing when the page exists
                 rightContent.IsVisible = true;
                 paneDivider.IsVisible = true;
-                // #247: restore/adjust the info-pane column while its overlay is open;
-                // a wide-but-squeezed window closes the pane (honest degrade — the
-                // surface is read-only, one tap re-opens it).
+                // Give the info pane column its width again while its overlay is open. In a window that is wide but
+                // has too little room, the pane closes.
                 updateInfoPaneWidth();
-                // #225-M2: re-pin re-homed overlays back to their columns.
+                // Pin the overlays to their columns again.
                 SpixiContentPage.relayoutPinnedOverlays(true);
-                relayoutAccountPane(true);    // ★ #1080 F7
+                relayoutAccountPane(true);
             }
 
-            pushPaneAvailable();   // #836: the shell forks Add contact / Add app on this
+            pushPaneAvailable();   // the shell decides with this where Add contact and Add app open
 
         }
 
-        /* ★ #1080 F7: the Account pane across the breakpoint — its stage margin (the rail strip) follows the
-         * window (SpixiContentPage.relayoutInsetOverlays) and the settings shell is told which layout it is in,
-         * so a narrow window shows the full-window Account (its own rail) instead of a pane beside a strip of
-         * whatever sits under it. Called on every size change on each side of the breakpoint; the shell's
-         * setPaneMode handler is a no-op when the value does not change. */
+        /* The Account pane on both sides of the breakpoint: its stage margin (the strip of the rail) follows the window
+         * (SpixiContentPage.relayoutInsetOverlays), and the settings shell is told which layout it is in, so that a
+         * narrow window shows Account over the whole window. Called at each size change; the shell does nothing when
+         * the value is the same. */
         private static void relayoutAccountPane(bool wide)
         {
             foreach (SpixiContentPage page in SpixiContentPage.relayoutInsetOverlays(wide))
@@ -689,9 +484,9 @@ namespace SPIXI
             }
         }
 
-        // #247: size (or close) the info-pane column against the current window +
-        // left-pane widths. The conversation keeps >= detailMinWidth; the pane gets
-        // min(infoPaneWidth, what's left) and closes below infoPaneMinWidth.
+        // Sets the width of the info pane column for the window and the left pane, or closes the pane. The
+        // conversation keeps detailMinWidth; the pane gets min(infoPaneWidth, the rest) and closes when the rest is
+        // under infoPaneMinWidth.
         private void updateInfoPaneWidth()
         {
             if (!infoPaneCol2Open)
@@ -701,17 +496,17 @@ namespace SPIXI
             double avail = Width - mainGrid.ColumnDefinitions[0].Width.Value - detailMinWidth;
             if (avail >= infoPaneMinWidth)
             {
-                setInfoColumnNow(Math.Min(infoPaneWidth, avail));   // ★ #1166 lever 7: stops a running column motion first
+                setInfoColumnNow(Math.Min(infoPaneWidth, avail));   // also stops a running motion of the column
             }
             else
             {
-                closeContactDetailsOverlays();   // collapses col 2 via onOverlayClosed
+                closeContactDetailsOverlays();   // onOverlayClosed then collapses column 2
             }
         }
 
-        /* ★ #1166 lever 7: the ONE way to set col 2 outside the motion — stops a running column animation first, so
-         * the animation's next tick can never overwrite a collapse / a resize. MAUI's AbortAnimation runs the finish
-         * callback with cancelled = true; that callback only releases the stage (it never writes the column). */
+        /* The one way to set column 2 outside the motion. It stops a running column animation first, so that the next
+         * step of the animation cannot write over a collapse or a resize. AbortAnimation runs the end callback with
+         * cancelled = true; that callback then only releases the stage and does not write the column. */
         private void setInfoColumnNow(double width)
         {
             try { this.AbortAnimation(InfoPaneAnim); } catch (Exception) { }
@@ -723,16 +518,16 @@ namespace SPIXI
             return InfoPaneMotion == "push" ? ColumnMotion.Push : ColumnMotion.Width;
         }
 
-        /* ★ #1166 lever 7: the col-2 pin decision, ONE copy — onOverlayPresented and the entry query
-         * (overlayColumnMotion, asked by revealStage in the same main-thread turn, just before) read the same inputs,
-         * so they cannot disagree. Loop fix A-3/B-3: col 0's Width.Value only under the wide guard. */
+        /* Does the info pane get column 2? One copy of the test: onOverlayPresented and overlayColumnMotion (asked by
+         * revealStage in the same main-thread turn, just before) read the same inputs and cannot disagree. The width of
+         * column 0 is read only when the layout is wide. */
         private bool infoPaneFitsCol2(ContactDetails cd, out double paneW)
         {
             paneW = 0;
             bool wide = rightContent.IsVisible;
             double avail = wide ? (Width - mainGrid.ColumnDefinitions[0].Width.Value - detailMinWidth) : 0;
-            // Re-check: the conversation may have closed or SWITCHED during the load —
-            // col 2 is only for the open conversation's OWN info (#249).
+            // The conversation can close or change while the pane loads: column 2 is only for the info of the
+            // conversation that is open.
             bool chatOpenIsTarget = SpixiContentPage.getOverlayPages()
                 .Exists(p => p is SingleChatPage scp && scp.friend.walletAddress.ToString() == cd.friendAddressString());
             if (wide && chatOpenIsTarget && avail >= infoPaneMinWidth)
@@ -743,26 +538,26 @@ namespace SPIXI
             return false;
         }
 
-        /** ★ #1176: is this chat-info page the desktop pane pinned to column 2 BESIDE the open conversation? (the state
-         *  onOverlayPresented sets and onOverlayClosed / a col-1 present clears — UI thread). ContactDetails.showInChat
-         *  keeps that pane open on "Show in chat". */
+        /** Is this chat info page the desktop pane in column 2, beside the open conversation? onOverlayPresented sets
+         *  that state; onOverlayClosed and a present in column 1 clear it (UI thread). ContactDetails.showInChat keeps
+         *  such a pane open on "Show in chat". */
         public bool isInfoPaneBeside(ContactDetails cd)
         {
             return infoPaneCol2Open && ReferenceEquals(cd, infoPaneCol2Page);
         }
 
-        /* ★ S16 #46 r3 (M1): the F3/F4 media gate's "beside" — the col-2 pane counts as beside the chat only while the right
-         * column is SHOWN. A narrowed window (< 700, OnPageSizeChanged) hides rightContent and relays both pinned stages to
-         * column 0, where the info pane covers the chat, but infoPaneCol2Open stays set on purpose (re-widening restores the
-         * pane) — so isInfoPaneBeside alone would call a covering pane "beside". isInfoPaneBeside itself stays (showInChat). */
+        /* "Beside" for the media gate of chat info: the pane counts as beside the chat only while the right column is
+         * SHOWN. A narrow window hides rightContent and moves both pinned stages to column 0, where the info pane covers
+         * the chat, but infoPaneCol2Open stays set (a wider window brings the pane back). So isInfoPaneBeside alone
+         * would say "beside" for a pane that covers the chat. */
         public bool isInfoPaneBesideNow(ContactDetails cd)
         {
             return rightContent.IsVisible && isInfoPaneBeside(cd);
         }
 
-        /* ★ #1166 lever 7: SpixiContentPage asks how the col-2 pane moves. Entering: only the pane that is about to be
-         * pinned to col 2 (infoPaneCol2Pending + the same fit test onOverlayPresented runs). Leaving: only the pane that
-         * owns the open column. Everything else = None (today's slide). */
+        /* SpixiContentPage asks how the info pane moves. On entry: only the pane that is about to get column 2
+         * (infoPaneCol2Pending and the fit test of onOverlayPresented). On exit: only the pane that has the open
+         * column. All else: None (the common slide). */
         public override ColumnMotion overlayColumnMotion(SpixiContentPage overlay, bool entering, out double paneWidth)
         {
             paneWidth = 0;
@@ -779,7 +574,7 @@ namespace SPIXI
                 }
                 if (infoPaneSwapNoMotion)
                 {
-                    return ColumnMotion.None;   // ★ S9 A3 #1179 (a): a pane that follows a chat switch — no column animation
+                    return ColumnMotion.None;   // a pane that follows a chat switch: no column animation
                 }
                 return infoPaneMotionMode();
             }
@@ -790,17 +585,17 @@ namespace SPIXI
             paneWidth = mainGrid.ColumnDefinitions[2].Width.Value;
             return paneWidth > 0 ? infoPaneMotionMode() : ColumnMotion.None;
 #else
-            /* ★ #1166 r1 (C-M2): lever 7 is DESKTOP only (WinUI · Mac Catalyst) — a wide Android / iOS tablet also shows
-             * rightContent, and keeps today's slide (no col-2 width animation there). */
+            /* Desktop only (WinUI, Mac Catalyst). A wide Android or iOS tablet also shows rightContent and keeps the
+             * common slide. */
             return ColumnMotion.None;
 #endif
         }
 
-        /* ★ #1166 lever 7: the column half of the motion. `to` is the target width; Width animates from the column's
-         * CURRENT width (a re-pin over an open column is then a fade only), Push holds the column and sets `to` once at
-         * the end. The stage is released (fills its column again) at the end of an OPEN, cancelled or not. [P1]: one
-         * `infopane <open|close> motion= ms=` at the start + the frame probe, one `infopane done …` at the end with the
-         * real elapsed ms and the number of column writes (= WebView2 resizes) — dev-only, fixed words + integers. */
+        /* The column part of the motion. `to` is the target width. Width animates from the CURRENT width of the column
+         * (a new pane over an open column is then a fade only); Push holds the column and sets `to` one time at the
+         * end. At the end of an OPEN the stage is released (it fills its column again), cancelled or not. The [P1]
+         * lines (dev only, fixed words and integers): one at the start, one `infopane done` at the end with the real
+         * time and the number of column writes. */
         private void animateInfoColumn(bool open, double to, ContactDetails pane)
         {
             ColumnMotion mode = infoPaneMotionMode();
@@ -811,7 +606,7 @@ namespace SPIXI
             double from = mainGrid.ColumnDefinitions[2].Width.IsAbsolute ? mainGrid.ColumnDefinitions[2].Width.Value : 0;
             if (!open && mode == ColumnMotion.Push)
             {
-                mainGrid.ColumnDefinitions[2].Width = new GridLength(0);   // push close: the column goes first, the pane travels out
+                mainGrid.ColumnDefinitions[2].Width = new GridLength(0);   // push close: the column goes first, then the pane moves out
             }
             long p1T0 = P1Perf.now();
             int writes = 0;
@@ -820,9 +615,9 @@ namespace SPIXI
             {
                 P1Perf.line("infopane " + (open ? "open" : "close") + " motion=" + (mode == ColumnMotion.Push ? "push" : "width")
                     + " ms=" + ms + " col=" + (long)Math.Round(to)
-                    + " from=" + (long)Math.Round(from)   // ★ #1194 probe: the column it shrinks from (a 360 pane clipped by lever 7?)
-                    + " tiles=" + (pane != null ? pane.p1MediaTiles : -1) + " previews=" + (pane != null ? pane.p1MediaPreviews : -1)   // ★ #1194 probe — TEMPORARY
-                    + " shown=" + (pane != null ? pane.p1MediaShown : -1) + " shownPreviews=" + (pane != null ? pane.p1MediaShownPreviews : -1));   // ★ #1194 (#46 r4 m3): what the shell draws in place (≤ 9)
+                    + " from=" + (long)Math.Round(from)   // the width that the column starts from
+                    + " tiles=" + (pane != null ? pane.p1MediaTiles : -1) + " previews=" + (pane != null ? pane.p1MediaPreviews : -1)   // temporary probe
+                    + " shown=" + (pane != null ? pane.p1MediaShown : -1) + " shownPreviews=" + (pane != null ? pane.p1MediaShownPreviews : -1));   // what the shell draws in place
                 P1Perf.framesAfter(open ? "infopane" : "infopane-close");
             }
             Action<double> tick = mode == ColumnMotion.Width
@@ -844,11 +639,11 @@ namespace SPIXI
                             if (open && mode == ColumnMotion.Push)
                             {
                                 writes++;
-                                mainGrid.ColumnDefinitions[2].Width = new GridLength(to);   // push open: the ONE widen, at the end
+                                mainGrid.ColumnDefinitions[2].Width = new GridLength(to);   // push open: the one write of the width, at the end
                             }
                             else if (mode == ColumnMotion.Width)
                             {
-                                mainGrid.ColumnDefinitions[2].Width = new GridLength(to);   // land exactly on the target
+                                mainGrid.ColumnDefinitions[2].Width = new GridLength(to);   // end exactly on the target
                             }
                         }
                         if (open)
@@ -862,7 +657,7 @@ namespace SPIXI
                         }
                         if (open && !cancelled && run == infoPaneMotionRun)
                         {
-                            updateInfoPaneWidth();   // a resize during the motion: re-fit against the window now
+                            updateInfoPaneWidth();   // the window changed size during the motion: fit again now
                         }
                     }
                     catch (Exception ex)
@@ -872,22 +667,22 @@ namespace SPIXI
                 });
         }
 
-        /* ★ #1166 lever 7: SpixiContentPage's exit hook — the column collapse on the exit clock beside the stage's own
-         * fade (Width) or travel (Push). Only for the pane that owns col 2 (overlayColumnMotion answered for it). */
+        /* The exit hook of SpixiContentPage: the column collapses on the exit clock, beside the fade (Width) or the
+         * move (Push) of the stage. Only for the pane that has column 2. */
         public override void startOverlayColumnExit(SpixiContentPage overlay, ColumnMotion motion)
         {
             if (overlay is ContactDetails cd && ReferenceEquals(cd, infoPaneCol2Page) && motion != ColumnMotion.None)
             {
-                // the pane is leaving: a window resize inside the 160 ms must not re-widen its column (updateInfoPaneWidth)
+                // the pane is leaving: a resize of the window during the exit must not open its column again
+                // (updateInfoPaneWidth)
                 infoPaneCol2Open = false;
                 infoPaneCol2Page = null;
                 animateInfoColumn(false, 0, cd);
             }
         }
 
-        /* ————— D1 (#240): native left-pane divider ————————————————————————————
-         * Pure presentation: resizes mainGrid column 0 between the two isolated
-         * WebViews. No bridge, no page content, no signing paths touched. */
+        /* The native divider of the left pane. It changes the width of column 0 of mainGrid, between the two WebViews.
+         * No bridge word and no page content is involved. */
 
         private double clampLeftPaneWidth(double w)
         {
@@ -896,9 +691,8 @@ namespace SPIXI
                 return leftPaneDefaultWidth;
             }
             double max = leftPaneMaxWidth;
-            // #243: the raised max (624) must never starve the detail pane on a
-            // just-wide-enough window (at 700px it would leave 76px) — reserve a
-            // usable detail width; the ceiling grows with the window.
+            // The largest width must leave room for the detail pane in a window that is only just wide: keep 320 for
+            // it. The limit grows with the window.
             if (Width > 0)
             {
                 max = Math.Max(leftPaneMinWidth, Math.Min(max, Width - 320));
@@ -908,8 +702,8 @@ namespace SPIXI
 
         private void applyLeftPaneWidth()
         {
-            // Clamp the APPLIED width only — the user's chosen width (field +
-            // preference) survives a temporary window shrink and comes back.
+            // Only the APPLIED width is limited. The width that the user chose (the field and the preference) stays,
+            // and comes back when the window is wide again.
             mainGrid.ColumnDefinitions[0].Width = new GridLength(clampLeftPaneWidth(leftPaneWidth));
         }
 
@@ -920,49 +714,48 @@ namespace SPIXI
                 case GestureStatus.Started:
                     panStartPaneWidth = leftPaneWidth;
                     paneDividerPanning = true;
-                    Logging.info("[DIVIDER] pan started");   // ★ #980 (M2): did the grip receive the drag at all? (fixed words, no geometry)
+                    Logging.info("[DIVIDER] pan started");   // did the grip get the drag? (fixed words, no geometry)
 #if WINDOWS || MACCATALYST
-                    if (SpixiFlags.DividerHoverLine) { paneDividerLineState.dragStart(); applyPaneDividerLine(); }   // ★ fixb1 item 4
+                    if (SpixiFlags.DividerHoverLine) { paneDividerLineState.dragStart(); applyPaneDividerLine(); }
 #endif
                     break;
                 case GestureStatus.Running:
-                    // Defensive: WinUI has been seen skipping Started — seed the
-                    // anchor from the first Running tick instead of drifting.
+                    // WinUI can leave out Started: take the start width at the first Running step.
                     if (!paneDividerPanning)
                     {
                         panStartPaneWidth = leftPaneWidth;
                         paneDividerPanning = true;
 #if WINDOWS || MACCATALYST
-                        if (SpixiFlags.DividerHoverLine) { paneDividerLineState.dragStart(); applyPaneDividerLine(); }   // ★ fixb1 item 4
+                        if (SpixiFlags.DividerHoverLine) { paneDividerLineState.dragStart(); applyPaneDividerLine(); }
 #endif
                     }
                     leftPaneWidth = clampLeftPaneWidth(panStartPaneWidth + e.TotalX);
                     applyLeftPaneWidth();
-                    updateInfoPaneWidth();   // #247: keep the conversation >= detailMinWidth
+                    updateInfoPaneWidth();   // the conversation keeps detailMinWidth
                     break;
                 case GestureStatus.Completed:
                 case GestureStatus.Canceled:
                     paneDividerPanning = false;
                     Preferences.Default.Set("leftPaneWidth", leftPaneWidth);
-                    Logging.info("[DIVIDER] pan ended width=" + (int)leftPaneWidth);   // ★ #980 (M2)
+                    Logging.info("[DIVIDER] pan ended width=" + (int)leftPaneWidth);
 #if MACCATALYST
-                    if (!Spixi.SMacCursor.hovered) Spixi.SMacCursor.pop();   // a drag that ended off the grip never saw PointerExited
+                    if (!Spixi.SMacCursor.hovered) Spixi.SMacCursor.pop();   // a drag that ended off the grip got no PointerExited
 #endif
 #if WINDOWS || MACCATALYST
-                    if (SpixiFlags.DividerHoverLine) { paneDividerLineState.dragEnd(); applyPaneDividerLine(); }   // ★ fixb1 item 4
+                    if (SpixiFlags.DividerHoverLine) { paneDividerLineState.dragEnd(); applyPaneDividerLine(); }
 #endif
                     break;
             }
         }
 
 #if WINDOWS || MACCATALYST
-        /** ★ fixb1 item 4 (P51): the line shows only with the switch on, while the grip itself is shown, and while the state
-         *  says hover or drag. Its colour is the accent of the theme active at each apply while it shows (light → brand-600
-         *  #3050BD, dark → brand-400 #769DFF). */
+        /** The line shows only with the switch on, while the grip is shown, and while the state says hover or drag.
+         *  Its colour is the accent of the theme that is active at each apply (light: brand-600 #3050BD, dark:
+         *  brand-400 #769DFF). */
         private void applyPaneDividerLine()
         {
             bool show = SpixiFlags.DividerHoverLine && paneDivider.IsVisible && paneDividerLineState.visible;
-            if (show)   // ★ #46 r1 (O-C-6): every apply while shown — a theme flip during a hover or a drag takes the new accent
+            if (show)   // at each apply while it shows: a theme change during a hover or a drag gets the new accent
             {
                 paneDividerLine.Color = Microsoft.Maui.Graphics.Color.FromArgb(ThemeManager.getResolvedAppearanceName() == "dark" ? "#769DFF" : "#3050BD");
             }
@@ -975,7 +768,7 @@ namespace SPIXI
             running = false;
             _singletonInstance = null;
             removeDetailContent(false);
-            SpixiContentPage.dropSpareChat("stop");   // ★ Session P: delete-account / shutdown tear the spare down too
+            SpixiContentPage.dropSpareChat("stop");   // the spare chat page goes too (delete account, shutdown)
         }
 
         private void onNavigating(object sender, WebNavigatingEventArgs e)

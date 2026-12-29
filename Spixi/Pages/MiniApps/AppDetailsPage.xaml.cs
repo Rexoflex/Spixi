@@ -362,7 +362,7 @@ namespace SPIXI
             // (HomePage.onStartAppWith). Hand off FIRST, close SECOND: the pick request is queued before the
             // teardown of this overlay starts. The close shows what is behind this pane; home.pickAppTargets
             // puts the home page on the APPS tab before it opens the picker, so the flow never ends on the
-            // chats list: keep that part of the page. popPageAsync is safe for a double tap.
+            // chats list: keep that step of home.html. popPageAsync is safe for a double tap.
             HomePage? home = HomePage.InstanceOrNull();
             if (home != null)
             {

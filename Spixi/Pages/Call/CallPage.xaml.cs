@@ -36,7 +36,8 @@ namespace SPIXI
 
         /* The LIVE call surface, for the theme sweep. On the usual path this page is a ContentView in the grid of
          * the overlay host: it is in no NavigationStack, ModalStack or overlay stack, so
-         * UIHelpers.getLiveShellPages cannot find it. Read only: it never makes a page. */
+         * UIHelpers.getLiveShellPages cannot find it there and takes it from here. Read only: it never makes
+         * a page. */
         public static CallPage? getLiveSurface()
         {
             /* Read under callLock, as every reader of `current` in this file: hideSurface sets it to null
@@ -71,18 +72,17 @@ namespace SPIXI
         private static readonly System.Diagnostics.Stopwatch swapClock = System.Diagnostics.Stopwatch.StartNew();
         private static long swapStartedMs = 0;        // for the [CALLSWAP] log line: hidden → revealed, and by what (painted or timeout)
         /* A probe: between the paint request and the reveal, [CALLSWAP] also logs WHEN the native layout ran, when
-         * the stage got its new height and when the call WebView did (the MAUI layout, the resize of the WebView or
-         * the paint of the page). Integers only: no address, no name. */
+         * the stage got its new height and when the call WebView did, so that the log shows where the time goes:
+         * the MAUI layout, the resize of the WebView or the paint of the page. Integers only: no address, no name. */
         private static bool swapProbeArmed = false;
         private static readonly object speakerChainLock = new object();
         private static Task speakerChain = Task.CompletedTask;   // the speaker route switches, one after the other, off the UI thread
         public static readonly Color callGround = Color.FromArgb("#14161c");   // = surfaceColorStringFor("call.html")
-        /* On DESKTOP the stage is TRANSPARENT and call.html paints everything itself: the dark scrim of the ring
-         * OVER the app, and the minimised card with its own corners and shadow. A WebView2 is a separate
-         * composition visual that a MAUI Border does not clip, so native rounding does not reach the card there.
-         * The phone keeps the opaque dark stage (no white flash at a ring). The frame before the first paint is
-         * not seen, because the stage is revealed only when the page is ready (Opacity 0 until then).
-         * Windows: see winScrim. */
+        /* On the Mac the stage is TRANSPARENT and call.html paints everything itself: the dark scrim of the ring
+         * OVER the app, and the minimised card with its own corners and shadow. On Windows this is the start
+         * value only: the scrim of ring and full is native there, and only the card is a WebView (see
+         * winScrim). The phone keeps the opaque dark stage (no white flash at a ring). The frame before the
+         * first paint is not seen: the stage is revealed only when the page is ready (Opacity 0 until then). */
 #if WINDOWS || MACCATALYST
         public static readonly Color stageGround = Colors.Transparent;
 #else
@@ -201,13 +201,12 @@ namespace SPIXI
             e.Cancel = true;
         }
 
-        /* The call verbs. They are handled HERE and not in onNavigatingGlobal: only the call page can send them, so
-         * no other page (a mini app too) can mute, route, silence or decline a call.
+        /* The call verbs, handled HERE and not in onNavigatingGlobal: only the call page can send them, so no other
+         * page (a mini app too) can mute, route, silence or decline a call. The message text is never logged.
          *   ixian:callExpand · callMinimise · callPainted:<token> · callCardH:<dip>     presentation only
          *   ixian:callMute:<0|1>:<sid> · callSpeaker:<0|1>:<sid> · callSilence:<sid>    mute · route · the LOCAL ring
          *   ixian:callDeclineMsg:<sid>:<base64url UTF-8>                               reject, and one chat message
-         * Each argument is tested (<sid> hex, the flag "0" or "1", a number digits only, the text base64url); the
-         * message text is never logged. */
+         * Each argument is tested: <sid> hex, the flag "0" or "1", a number digits only, the text base64url. */
         private void onCallControl(string url)
         {
             try
@@ -438,9 +437,9 @@ namespace SPIXI
                 return;
             }
             /* What this platform can do (no dead buttons) and the live control state, read from VoIPManager
-             * each time: the buttons show what C# did. Pushed BEFORE setCallUi: the page renders at each
-             * push, so the state for the new kind must be there already (a push from ring to in-call must
-             * not show the card for a frame on its way to the expanded screen). */
+             * each time: the buttons show what C# did. Pushed BEFORE setCallUi: setCallUi is the push that
+             * makes the views, so the caps and the control state for the new kind must be there already (a
+             * push from ring to in-call must not show the card for a frame on its way to the expanded screen). */
             Utils.sendUiCommand(this, "setCallCaps",
                 "1",                                            // mute: all four platforms (zeroed PCM)
                 SPlatformUtils.callSpeakerRoute ? "1" : "0",    // speaker route
@@ -483,8 +482,8 @@ namespace SPIXI
             string nick = friend.nickname;
             string address = friend.walletAddress.ToString();
             string session = Crypto.hashToString(session_id);
-            // imageToDataUri reads a file. Do it HERE, off the main thread, and not inside the lambda: the
-            // read of an avatar that is not cached must not block the UI thread when the ring has to paint.
+            // imageToDataUri reads a file. Do it HERE, on the thread of the caller, and not inside the lambda:
+            // the read of an avatar that is not cached must not block the UI thread when the ring has to paint.
             string avatar = Utils.imageToDataUri(IxianHandler.localStorage.getAvatarPath(address));
             MainThread.BeginInvokeOnMainThread(() =>
             {
@@ -507,8 +506,9 @@ namespace SPIXI
                 return;
             }
             string session = Crypto.hashToString(session_id);
-            // Take the contact and its avatar ONE time, off the main thread: the identity cannot then go
-            // with the text of another call, and the file read for the data URI is never on the UI thread.
+            // Take the contact and its avatar ONE time, on the thread of the caller: the identity cannot then
+            // go with the text of another call, and the file read for the data URI is not inside the
+            // dispatched lambda (the one caller on the main thread is the modal hand-off of hideSurface).
             Friend? f = VoIPManager.currentCallContact;
             string nick = f != null ? f.nickname : "";
             string address = f != null ? f.walletAddress.ToString() : "";
@@ -519,7 +519,8 @@ namespace SPIXI
                 // modal covers the window): hand off and return. hideSurface clears its state at once and,
                 // when the modal has really popped, asserts the current call state again; that comes back
                 // here with wasModal == false and stages the card in place. The view work of hideSurface
-                // is DISPATCHED, so a call of ensureSurface in this same turn would take the dying modal.
+                // is DISPATCHED: in this same turn the dying modal is still on the ModalStack, so
+                // ensureSurface would find the host covered and stage no card.
                 bool wasModal;
                 lock (callLock)
                 {
@@ -746,13 +747,13 @@ namespace SPIXI
                 {
                     Opacity = 0,                 // revealed on shell-ready (or the timeout)
                     InputTransparent = true,
-                    BackgroundColor = stageGround,   // the dark call ground on a phone; transparent on desktop, where call.html paints the scrim and the card
+                    BackgroundColor = stageGround,   // the dark call ground on a phone; transparent on desktop (see stageGround)
                     StrokeThickness = 0,
                     Stroke = Colors.Transparent,
                     Padding = new Thickness(0),
                     StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = new CornerRadius(0) },
                     ZIndex = Z_CALL_SURFACE,
-                    Shadow = cardShadowFor("ring"),   // phones: a shadow that is NOT null from the start (see cardShadowFor)
+                    Shadow = cardShadowFor("ring"),   // Android: a shadow that is NOT null from the start (see cardShadowFor)
                 };
                 try
                 {
@@ -769,7 +770,7 @@ namespace SPIXI
                     }
                     grid.Children.Add(stage);    // WebView gets a handler → boots
 #if ANDROID
-                    stage.Handler?.UpdateValue(nameof(IView.Opacity));   // at connect MAUI puts the first Opacity = 0 on the inner view only: put it on the permanent wrapper too
+                    stage.Handler?.UpdateValue(nameof(IView.Opacity));   // at connect MAUI puts the first Opacity = 0 on the native view inside the wrapper only: put it on the permanent wrapper too
 #endif
                     grid.SizeChanged += onHostGridSizeChanged;
                     stage.SizeChanged += onStageSizeChanged;            // for the [CALLSWAP] probe
@@ -1188,9 +1189,9 @@ namespace SPIXI
                     return;
                 }
                 probeSwap("layout", mode == "bar" ? cardHeightDip : -1);   // [CALLSWAP] probe: the native layout ran
-                // The stage is sized directly, with no value measured from the grid: VisualElement.Height is -1
-                // before the first arrange, and a margin computed from it would leave the OPAQUE stage, which
-                // takes input, over the WHOLE window in "bar" mode.
+                // The card height is a constant, and each read of the grid size has a fallback:
+                // VisualElement.Height is -1 before the first arrange, and a margin computed from it would
+                // leave the OPAQUE stage, which takes input, over the WHOLE window in "bar" mode.
                 if (mode == "bar")
                 {
                     /* The minimised call is a floating CARD BELOW the top bar of the app (the status-bar inset,
@@ -1207,10 +1208,9 @@ namespace SPIXI
                         .SelectMany(s => s.Windows)
                         .FirstOrDefault(w => w.IsKeyWindow);
                     /* On the Mac NO window is key while another app is active, and a call answered then must
-                     * still place the card below the inset. The fallback is the SAME lookup that the inset push
-                     * to the pages uses (SpixiContentPage: the platform view of MAUI's first window), not the
-                     * first UIWindow of ConnectedScenes: the order of that list is not defined, and it can hold
-                     * helper windows. */
+                     * still place the card below the inset. The fallback is the SAME window lookup as in
+                     * SpixiContentPage (the platform view of MAUI's first window), not the first UIWindow of
+                     * ConnectedScenes: the order of that list is not defined, and it can hold helper windows. */
                     if (win == null)
                     {
                         win = Application.Current?.Windows?.FirstOrDefault()?.Handler?.PlatformView as UIKit.UIWindow;
@@ -1273,7 +1273,7 @@ namespace SPIXI
                     stage.HeightRequest = -1;
                     stage.WidthRequest = -1;
                     stage.StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = new CornerRadius(0) };
-                    stage.Shadow = cardShadowFor(mode);   // phones keep a shadow of opacity 0 (the container stays); desktop: null
+                    stage.Shadow = cardShadowFor(mode);   // Android keeps a shadow of opacity 0 (the container stays); iPhone and desktop: null
                     stage.Margin = new Thickness(0);
                 }
 #if WINDOWS

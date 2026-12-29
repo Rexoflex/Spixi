@@ -25,8 +25,8 @@ namespace SPIXI
         }
 
         /* A measuring instrument for the opening of this screen (log lines [CDPERF] appnew, fixed words and
-         * integers): the three stamps that the chat also has (constructor → onload → present), and on Android
-         * the frame probe for the 600 ms after the present. It goes when the other [CDPERF] lines go. */
+         * integers): two stamps (onload, present), each as the time from the constructor, and on Android the
+         * frame probe for the 600 ms after the present. It goes when the other [CDPERF] lines go. */
         private readonly System.Diagnostics.Stopwatch openClock = System.Diagnostics.Stopwatch.StartNew();
         private static void cdperf(string what, string detail = "")
         {

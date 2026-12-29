@@ -106,8 +106,8 @@ namespace SPIXI
             bool hideBalancePref = Preferences.Default.Get("hidebalance", false);
             Logging.info("[WALLETDIAG] setHideBalance push · hidebalance=" + hideBalancePref);
             Utils.sendUiCommand(this, "setHideBalance", hideBalancePref.ToString());
-            // Each ixian:onload is a FRESH page document (a theme change loads the page again): the latches of
-            // the last burst are reset with it, or the burst for the new document would be skipped as
+            // Each ixian:onload is a FRESH page document (a reload of the page gives a new one): the latches
+            // of the last burst are reset with it, or the burst for the new document would be skipped as
             // "unchanged" and the card would stay blank. The reset is done inside the locked pass, so that a
             // tick that ends at the same moment cannot set burstPushed again.
             checkTransaction(true);
@@ -364,7 +364,7 @@ namespace SPIXI
         public void showTransaction(Transaction tx)
         {
             /* A tap that cannot be shown changes nothing (activity.transaction can be null): a null here
-             * would throw inside the pass AFTER its clearEntries. */
+             * would become the transaction of the page, and no pass would render again. */
             if (tx == null)
             {
                 return;

@@ -498,9 +498,9 @@ namespace SPIXI
             updateScreen();
         }
 
-        // This WebView runs THIRD-PARTY code: it must never get the call or app-request pushes. They carry
-        // the caller's wallet address and the id of the live call session, which onNavigatingGlobal would take
-        // back as appAccept / appReject / hangUp. So this page is not in the call broadcast.
+        // This WebView runs THIRD-PARTY code. `false` makes onNavigatingGlobal refuse the call verbs from it
+        // (appAccept of a call, appReject, hangUp): a mini app must not answer or end a call. No page gets a
+        // call push now, but do NOT remove this override as dead.
         public override bool acceptsCallPushes => false;
 
         // Executed every second

@@ -37,8 +37,8 @@
  *   Times are Core's `timestamp` — an edit keeps it (every replace passes the existing time back).
  *   A KNOWN LIMIT: on the PEER's device two messages with the same excerpt, the same tier and the
  *   same time can still be confused (e.g. two "ok" answers by the same sender in the same second): the line carries no
- *   id, so the peer picks the later one. The sender's own device always picks the exact target (1.). To remove it needs
- *   an id on the wire (docs/be-cutover-ixian-core-reply-carrier.md).
+ *   id, so the peer picks the later one. The sender's own device always picks the exact target (1.). Only an id on the wire
+ *   removes it (docs/be-cutover-ixian-core-reply-carrier.md).
  * PURE: no MAUI, no Friend, no FriendMessage — scripts/csh executes every case (ReplyQuoteTests.cs). */
 using System;
 using System.Collections.Generic;

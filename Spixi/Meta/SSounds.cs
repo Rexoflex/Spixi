@@ -6,8 +6,8 @@ namespace SPIXI.Meta
     /// <summary>
     /// In-app sound effects: one for an outgoing chat message and one for an incoming one.
     ///
-    /// The platform call is the static `SPlatformUtils` class of each Platforms/ folder; this class is its single
-    /// caller for these effects.
+    /// The platform call is the static `SPlatformUtils` class of each Platforms/ folder (not the interface
+    /// Interfaces/IPlatformUtils.cs, which no class implements); this class is its single caller for these effects.
     ///
     /// The files (Spixi/Resources/Raw/sounds/):
     ///   sounds/message_sent.mp3      — an outgoing chat message

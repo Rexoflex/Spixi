@@ -146,8 +146,8 @@ namespace SPIXI.Meta
         }
 
         /** A sighting of `address` at `networkSeconds`. Written only when the COARSE value moves forward, so a contact
-          *  costs at most one preference write per 5 minutes. The disk write runs OUTSIDE the lock that the UI's reads take;
-          *  `writeGate` serialises the writes, and each one stores the LATEST state. */
+         *  costs at most one preference write per 5 minutes. The disk write runs OUTSIDE the lock that the UI's reads take;
+         *  `writeGate` serialises the writes, and each one stores the LATEST state. */
         public static void note(string? address, long networkSeconds)
         {
             bool changed;

@@ -57,9 +57,8 @@ namespace SPIXI
 
         /** A call site shows the safe-default dialog ONLY when its OWN switch is on AND the alert drop is on
          *  (the NativeConfirm switch: every other Spixi alert is dropped while a confirm holds the gate). WHY the second term:
-         *  the safe dialog is outside MAUI's alert queue and WinUI allows ONE ContentDialog at a time — a MAUI alert that opens
-         *  over it throws inside MAUI's own handler and the app stops. With the drop off, nothing keeps other alerts away, so the
-         *  call site keeps the old path (MAUI's queued alert). Anything else — the switch off — is the old path too. */
+         *  the safe dialog is outside MAUI's alert queue, and WinUI allows ONE ContentDialog at a time. So with the drop
+         *  off the call site keeps the old path (MAUI's queued alert). Anything else — the switch off — is the old path too. */
         public static bool useSafeDialog(bool ownSwitch, bool alertDropOn)
         {
             return ownSwitch && alertDropOn;

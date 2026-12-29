@@ -53,7 +53,7 @@ namespace SPIXI
          *   localArg      — the argument itself.
          * A SENT file's only record is FriendMessage.filePath = what the picker handed onSendFile. On Android that can be the
          * PATH PART of a content:// URI ("/document/image:12", "/picker/0/…"), which is never a file, or a COPY in the app
-         * cache, which the OS may clear. For both, SharedItems.localPathOf finds nothing. */
+         * cache, which the OS may clear. SharedItems.localPathOf never finds the first, and the second only until the OS clears the cache. */
 
         /** The case words (fixed lowercase tokens — the [P1] grammar). */
         public const string CaseExists = "exists";

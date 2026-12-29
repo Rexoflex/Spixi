@@ -6,8 +6,8 @@
  *   · the id `addrhelp` in the moment set (S17MomentRules.Ids; no argument). Settings only, and only once that page is
  *     ON SCREEN (SettingsPage.shownToUser: true at HomePage.onOverlayPresented, false again at onOverlayClosed — the phone
  *     warms Account hidden at start and parks it hidden on close, so a load is not an open; the present re-pushes setMoments
-  *     so the page asks again); once per id; refused after a moment or a card this session (NOT exempt), but it never
-  *     TAKES the session (as ixihelp: S17MomentRules.respectsButNeverTakes).
+ *     so the page asks again); once per id; refused after a moment or a card this session (NOT exempt), but it never
+ *     TAKES the session (as ixihelp: S17MomentRules.respectsButNeverTakes).
  *   · OFF = no `addrhelp` cap, the ask `ixian:moment:addrhelp` ignored before anything is read further (SMoments.handleVerb).
  *
  * SECURITY: no new WebView / spixi.* key and no new store key (the local-only "moments.seen" carries the

@@ -100,8 +100,8 @@ namespace SPIXI
          * and presses Enter still presses OK.
          * NOT an option: the two texts swapped in DisplayAlert (Cancel as the primary). MAUI answers true only for the
          * primary and false for everything else, so Esc or a closed dialog would read as OK.
-         * LIMIT: this dialog is outside MAUI's alert queue, and WinUI allows ONE ContentDialog at a time. Every Spixi alert
-         * goes through displaySpixiAlert, which DROPS other alerts while a confirm is up; a confirm that opens while a
+         * LIMIT: this dialog is outside MAUI's alert queue, and WinUI allows ONE ContentDialog at a time. Spixi alerts
+         * go through displaySpixiAlert, which DROPS them while a confirm is up (a new alert must use it too); a confirm that opens while a
          * MAUI alert is up throws in ShowAsync: the task faults, askAsync's catch logs its fixed line and answers Cancel
          * (fail closed). No XamlRoot → Cancel. No timer frees anything: the task completes only when the dialog closes or
          * throws. Switch SpixiFlags.ConfirmSafeDefault OFF = the displaySpixiAlert call above. */
@@ -255,11 +255,11 @@ namespace SPIXI
          * ContentDialogResult.Primary is yes (FixB1Rules.confirmIsOk), with the focus step above. Each call site has its own switch
          * (SpixiFlags.PayConfirmSafeDefault / MiniAppConfirmSafeDefault, with NativeConfirm: FixB2Rules.useSafeDialog); its
          * `#else` / OFF arm is the old displaySpixiAlert call.
-          * THE GATE: this entry HOLDS it (tryEnter / exit, as askAsync does) and does not count as a plain alert, because
-          * the dialog is outside MAUI's alert queue and WinUI allows ONE ContentDialog at a time. While this entry holds
-          * the gate, displaySpixiAlert DROPS every other Spixi alert. Refused at once (false, one fixed line) while a
-          * confirm or any other Spixi alert is up.
-          * NOT here, because the old path of these call sites has neither: the 600 ms rule and the app-lock checks of askAsync.
+         * THE GATE: this entry HOLDS it (tryEnter / exit, as askAsync does) and does not count as a plain alert, because
+         * the dialog is outside MAUI's alert queue and WinUI allows ONE ContentDialog at a time. While this entry holds
+         * the gate, displaySpixiAlert DROPS every other Spixi alert. Refused at once (false, one fixed line) while a
+         * confirm or any other Spixi alert is up.
+         * This entry has the gate and the fail-closed answer; the 600 ms rule and the app-lock checks belong to askAsync.
          * FAIL CLOSED: a refused gate, no XamlRoot, an empty button text, Esc, the Close button, a dialog closed any other
          * way, a null task and every throw (a second ContentDialog too) answer false. Never throws; no timer; the two
          * log lines are fixed words and an exception TYPE name — no title, text, name, address or amount. */

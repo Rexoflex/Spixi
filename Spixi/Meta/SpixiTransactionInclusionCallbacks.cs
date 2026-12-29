@@ -22,7 +22,8 @@ namespace SPIXI.Meta
              * restored account walks the whole chain and finds every historical transaction for the first time: each
              * one would play. A sent transaction also arrives here on VERIFICATION, not at the user's send. The
              * funds-type exclusions in Node.cs stay: a funds event plays no in-app effect (the notification of a
-             * backgrounded app is a separate path). */
+             * backgrounded app is a separate path). Do not bring the sound back behind a once-per-transaction guard:
+             * a fresh install or a restored account has no record of what already played. */
         }
 
         private void requestBalanceUpdate(Transaction tx)

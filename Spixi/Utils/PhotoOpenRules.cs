@@ -1,4 +1,4 @@
-/* The PURE half of three changes of the chat open, one switch per change (contract: docs/contract-photo1a.md):
+/* The PURE half of three parts of the chat open (contract: docs/contract-photo1a.md):
  * PO-0 (the developer-only [P1] chat lines), PO-1 (SpixiFlags.PhotoMediaAfterPaint: the media of a chat open waits for the
  * shell's paint signal; each push is built off the main thread) and PO-5 (SpixiFlags.PhotoFewerFileChecks: one file-check
  * pass per file row, the 1:1 avatar and the two re-checked preferences once per load). No MAUI type, no Core type: the harness runs it

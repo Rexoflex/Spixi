@@ -15,8 +15,8 @@ namespace SPIXI.Meta
     ///     every entry to maybeAuthenticate together with the branch taken, and the resume path prints whether
     ///     `onForegroundReturned()` was reached at all;
     ///   · the time of each phase: relative milliseconds from the pause onward (a long gap between `push-requested`
-    ///     and `webview-onload`, or after `presented`, shows where a blank frame comes from);
-    ///   · the status bar: `repaintSystemBars` reports every call and the colours it resolved, and `barsNotRepainted`
+    ///     and `webview-onload`, or after `lock/onPresentedInPlace`, shows where a blank frame comes from);
+    ///   · the status bar: `repaintSystemBars` reports each call that bears on a lock, with the colours that it resolved, and `barsNotRepainted`
     ///     records that the pause path made no such call.
     ///
     /// Light on allocations and exception-proof on purpose: it sits on the pause path, which is time-critical, and a
@@ -59,9 +59,8 @@ namespace SPIXI.Meta
                 string c;
                 lock (sync)
                 {
-                    /* A mark on a clock that was never started: only the Android pause path calls startCycle, but marks also
-                     * come at launch. So a clock that is not running STARTS here, under a name that says that the cycle was
-                     * inferred and not declared. */
+                    /* A mark that comes before any startCycle: the clock is not running. It STARTS here, and an empty
+                     * cycle gets the name `auto`, which says that the cycle was inferred and not declared. */
                     if (!clock.IsRunning)
                     {
                         clock.Restart();
@@ -124,7 +123,7 @@ namespace SPIXI.Meta
 #endif
 
         /// <summary>A point where the bars were NOT repainted, and the code path
-        /// that skipped it. The pause-presented lock is the suspect.</summary>
+        /// that skipped it.</summary>
         public static void barsNotRepainted(string where)
         {
 #if SPIXI_DEV_COEXIST

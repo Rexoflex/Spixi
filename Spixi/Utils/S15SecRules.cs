@@ -39,8 +39,8 @@ namespace SPIXI
             return TimeSpan.FromMilliseconds(delta);
         }
 
-        /* fail-closed must not become "relock every poll". When GetLastInputInfo keeps
-         * failing, every poll reads IdleUnknown — and the watcher re-locked 30 s after each unlock. The unknown leg now locks
+        /* Fail-closed must not become "relock every poll": when GetLastInputInfo keeps
+         * failing, every poll reads IdleUnknown. The unknown leg locks
          * ONCE per unknown streak: once an unknown read has caused a lock, or has been seen while the lock is up (the user
          * then unlocks), further unknown reads count as NOT idle until a read SUCCEEDS (which ends the streak). The
          * wall-clock gap leg (sleep / hibernate) is untouched and still locks on its own. `unknownSpent` is the watcher's

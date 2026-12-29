@@ -41,8 +41,8 @@
  *
  * THE QUOTE CHAT (seed index 56, "Seed 57"): exactly 1000 TEXT rows (SDevSeedPlan.quotePlan), four of them replies
  * in the app's own stored shape, every id 16 bytes, FIXED times below the file chats; no file, no network.
- * seed(profile), unseed() and status() each call the three extra parts; unseed's ONE removal loop ends at the quote
- * chat (QuoteChatFirst + QuoteChats).
+ * seed(profile) and status() each handle the three extra parts; unseed() calls the image part and the file part
+ * (the quote chat has no file), and its ONE removal loop ends at the quote chat (QuoteChatFirst + QuoteChats).
  */
 #if SPIXI_DEV_COEXIST
 using IXICore;
@@ -281,7 +281,7 @@ namespace SPIXI
                                 continue;   // already there (a top-up): Core refused the id, its stored fields stay
                             }
                             // the fields a COMPLETED transfer leaves (TransferManager.completeFileTransfer; handleFileHeader)
-                            // `completed` BEFORE `filePath`, as TransferManager.completeFileTransfer sets them (:923-924) —
+                            // `completed` BEFORE `filePath`, as TransferManager.completeFileTransfer sets them —
                             // Core's writer thread reads the row without a lock, and a SENT row with a filePath and completed == false is
                             // re-armed as a transfer on read
                             fm.transferId = SDevSeedPlan.transferUid(i, m.j);
@@ -527,7 +527,7 @@ namespace SPIXI
                                 continue;   // already there (a top-up): Core refused the id, its stored fields stay
                             }
                             // the fields a COMPLETED transfer leaves (TransferManager.completeFileTransfer; handleFileHeader)
-                            // `completed` BEFORE `filePath`, as TransferManager.completeFileTransfer sets them (:918-919) —
+                            // `completed` BEFORE `filePath`, as TransferManager.completeFileTransfer sets them —
                             // Core's writer thread reads the row without a lock, and a SENT row with a filePath and completed == false is
                             // re-armed as a transfer on read
                             fm.transferId = SDevSeedPlan.transferUid(i, m.j);
@@ -572,10 +572,10 @@ namespace SPIXI
 
         /** 1 = written (a temp leaf in Sent/, then a move) and PROVEN ours after the move, 0 = there with OUR bytes
          *  (kept), -1 = a foreign file holds the name, or the file under our name is not ours after the move (the caller writes no row).
-          *  File.Move(a, b) is not an atomic no-replace on Unix (.NET checks that b does not exist, then calls rename(2)).
-          *  The content proof after the move guards the ADOPT direction: a row is written only for a file that holds our
-          *  bytes. The proof compares the file read back with the array just written (no second build of the bytes).
-          *  Sent/, Voice/ and Downloads/
+         *  File.Move(a, b) is not an atomic no-replace on Unix (.NET checks that b does not exist, then calls rename(2)).
+         *  The content proof after the move guards the ADOPT direction: a row is written only for a file that holds our
+         *  bytes. The proof compares the file read back with the array just written (no second build of the bytes).
+         *  Sent/, Voice/ and Downloads/
          *  are children of Config.spixiUserFolder, so the move is a rename on one volume. An IO error throws to the caller (counted, its
          *  type logged); our temp is deleted on the way out. */
         private static int ensureFileChatFile(string fSent, string fPath, int i, SDevSeedPlan.FileMsg m)
@@ -617,7 +617,7 @@ namespace SPIXI
             return 0;
         }
 
-        /** After unseed's ONE removal loop removed the file chats' contacts (its bound now ends at the file chats; Core
+        /** After unseed's ONE removal loop removed the file chats' contacts (the loop covers them too; Core
          *  deletes their history; FriendList.removeFriend + SNotificationPrefs.forgetContact there): the files of a REMOVED chat only, by
          *  the content proof (SDevSeedPlan.mayDelete), and the temp leaves by their exact name (mayDeleteFileTmp). There is no album. */
         private static string unseedFileChats()
@@ -637,8 +637,8 @@ namespace SPIXI
                         refused++;   // the contact is still there (its removal was refused): its files stay with it
                         continue;
                     }
-                    // The per-contact Spixi stores of THIS address (SAppJoins, SVoicePlayed — the played voice rows —
-                    // and SPhotoGroups), as the app's own contact removal forgets them (SContacts.cs:175, ContactDetails.xaml.cs:1296)
+                    // The per-contact Spixi stores of THIS address (SAppJoins, SVoicePlayed, SPhotoGroups, SThreads), as
+                    // SContacts.removeContact forgets them
                     SPeerLocalStores.forget(address.ToString());
                     if (!fDirsOk)
                     {
@@ -699,8 +699,8 @@ namespace SPIXI
             return n;
         }
 
-        /** The ids in Core's in-memory list of channel 0 (Friend.getMessages; Core locks the list itself the same way,
-         *  FriendList.cs:253) — a copy, for SDevSeedPlan.topUpAction; null when Core could not read the chat. */
+        /** The ids in Core's in-memory list of channel 0 (Friend.getMessages; Core locks the list itself the same way):
+         *  a copy, for SDevSeedPlan.topUpAction; null when Core could not read the chat. */
         private static List<byte[]?>? presentIds(Friend friend)
         {
             List<FriendMessage>? msgs = friend.getMessages(0);

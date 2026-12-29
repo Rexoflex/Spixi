@@ -11,10 +11,10 @@
  *     wallet's S10FixRules.PrePushDelayMs so the two bursts never share the WebView's script queue
  *   · appsPrePush        — only a never-fed document, only while Apps is not the current tab (its entry pushes then)
  *   · reloadChatPages    — the pre-push of an unchanged list does not reload the chat pages (loadMessages)
-  *   · prePushLine / firstVisitLine — the TEMPORARY [P1] bodies (fixed words + integers: the P1Perf grammar; every
-  *     integer is formatted with the INVARIANT culture, so that a culture's own minus sign or digits never reach a
-  *     log line that the probes parse)
-  *   · appsLatchAfterBurst — the latch that a finished burst may set (the same rule as the wallet's) */
+ *   · prePushLine / firstVisitLine — the TEMPORARY [P1] bodies (fixed words + integers: the P1Perf grammar; every
+ *     integer is formatted with the INVARIANT culture, so that a culture's own minus sign or digits never reach a
+ *     log line that the probes parse)
+ *   · appsLatchAfterBurst — the latch that a finished burst may set (the same rule as the wallet's) */
 using System;
 using System.Globalization;
 

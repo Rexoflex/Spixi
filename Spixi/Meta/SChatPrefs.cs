@@ -7,7 +7,8 @@ using System.Collections.Generic;
 namespace SPIXI.Meta
 {
     /// <summary>
-    /// Per-chat APP preferences for which Ixian-Core has no field: FAVORITES. The shape is that of the 1:1 mute of
+    /// App preferences of the chats for which Ixian-Core has no field: the favorites, the photo-preview switch and
+    /// the badge total (the agent part is in SChatPrefs.Agent.cs). The shape of the FAVORITES is that of the 1:1 mute of
     /// SNotificationPrefs: one bool per address under a fixed prefix, stored only when true (so the key set is bounded
     /// by the chats that the user marked), and every failure logged by TYPE with a sanitised message: the key EMBEDS
     /// the peer address, and ixian.log is shown by DevPage and can be shared.

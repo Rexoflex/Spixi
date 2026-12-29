@@ -7,7 +7,7 @@
  * (pending = true, no thumb, its key reserved up front); when the photo is prepared its placeholder is REPLACED in place
  * (same key, same position); when it fails — or its tile was ✕-ed while it was still being prepared — the placeholder is
  * gone and the prepared file is discarded. A key is "still wanted" only while its placeholder is in the list, so a
-  * dropped key never comes back. Every push is pickedJson(shown): the placeholders carry `"pending":"1"`. */
+ * dropped key never comes back. Every push is pickedJson(shown): the placeholders carry `"pending":"1"`. */
 using System;
 using System.Collections.Generic;
 

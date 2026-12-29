@@ -1,6 +1,6 @@
 /* The three privacy switches, as rules (the prefs: SPrivacyPrefs; Account → Privacy).
  *
-  * RECIPROCAL for read receipts and for the online status; typing follows the same rule.
+ * RECIPROCAL for read receipts and for the online status; typing follows the same rule.
  *   · readReceipts OFF → no msgRead is sent (SingleChatPage.updateMessageReadStatus), AND every status this device SHOWS
  *     that would say `read` says `confirmed` (delivered) instead — chat bubbles (SingleChatPage.deliveryTicks) and the
  *     chats-list row (HomePage.getFriendMessageHelper) — and a room's `seen:` count is not pushed (the long-press detail).

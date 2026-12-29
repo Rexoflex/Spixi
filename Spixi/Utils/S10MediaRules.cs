@@ -59,14 +59,14 @@ namespace SPIXI
             return true;
         }
 
-        /** F4: buzz through the Vibrator only when the view's own haptic was refused (ok false), the user has NOT switched
+        /** Buzz through the Vibrator only when the view's own haptic was refused (ok false), the user has NOT switched
          *  touch feedback off (hfe ≠ 0; -1 = unknown) and the predefined effects exist (API 29+). */
         public static bool hapticFallback(bool ok, int hfe, int sdk)
         {
             return !ok && hfe != 0 && sdk >= 29;
         }
 
-        /** F4: the probe word of an `ixian:haptic:` argument — the exact word, or null (unknown = nothing logged). */
+        /** The probe word of an `ixian:haptic:` argument — the exact word, or null (unknown = nothing logged). */
         public static string? hapticWord(string? raw)
         {
             switch (raw)
@@ -78,7 +78,7 @@ namespace SPIXI
             }
         }
 
-        /** F4: long and success play the HEAVY click; click plays the click. */
+        /** Long and success play the HEAVY click; click plays the click. */
         public static bool hapticHeavy(string? word)
         {
             return word == HapticLong || word == HapticSuccess;

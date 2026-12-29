@@ -10,8 +10,7 @@
  * (2) The two catch lines: fixed words, the name and the exception TYPE name (a .NET identifier, checked); never
  * the action text, an argument, e.Message or e.ToString(). The Developer page shows the log and shares it with one
  * tap, and the action text of a mini app can hold anything. There is NO switch.
- * NOT changed by this guard: the error alert shows the action text on the user's own screen, and
- * `sendActionRejected(jsonResult.c, jsonResult.id, e.Message)` sends e.Message to the SAME mini app, not to the log. */
+ * This guard is about the log lines only. */
 using System;
 using IXICore.Meta;
 

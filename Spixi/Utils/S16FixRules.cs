@@ -121,7 +121,7 @@ namespace SPIXI
         }
 
         /** A failed re-arm keeps its claim only when the failure is FINAL — the source file or its folder is
-         *  gone (the 1 436-line case); a transient one (a sharing violation, protected data during an iOS background load) must be retried by the next message load. */
+         *  gone; a transient one (a sharing violation, protected data during an iOS background load) must be retried by the next message load. */
         public static bool rearmKeepsClaim(Exception e)
         {
             return e is System.IO.FileNotFoundException || e is System.IO.DirectoryNotFoundException;

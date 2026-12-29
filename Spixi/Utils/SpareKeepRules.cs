@@ -1,4 +1,4 @@
-/* SpixiFlags.SpareKeepShortSleep (opt-in, Android only): keep the chat spare over a short sleep.
+/* SpixiFlags.SpareKeepShortSleep (default ON, Android only): keep the chat spare over a short sleep.
  *
  * Why the app drops the spare at sleep, and why a kept one must be PROVEN before use: docs/perfb1-spare-drop-reason.md.
  * The states of a kept spare: None (not kept: a normal spare) → Kept (sleep; unproven) → Proving (the return; unproven)

@@ -1,4 +1,4 @@
-/* The PURE decisions behind four speed levers of the chat open (the measurements: docs/p1-measurement.md).
+/* The PURE decisions behind four speed levers of the home page and the chat open (the measurements: docs/p1-measurement.md).
  *
  * SpixiContentPage and HomePage are MAUI-bound and compile nowhere outside the app, so each rule that they apply is
  * stated HERE as booleans / bytes in → one answer out, and the harness runs it (scripts/csh). No MAUI type, no Core
@@ -94,7 +94,7 @@ namespace SPIXI
             return placementAllows && !chatStaging;
         }
 
-        /** Lever 11: ms between hiding a closing overlay stage and removing it (#229b). The wait exists for WinUI — a WebView2
+        /** Lever 11: ms between hiding a closing overlay stage and removing it. The wait exists for WinUI — a WebView2
          *  surface torn down in the frame it is still visible flashes — so Windows keeps 100. Android needs only the hide to
          *  reach glass before the teardown: one 60 Hz frame. iOS / Mac keep 100 (not measured, not changed). */
         internal static int closeHideWaitMs(bool windows, bool android)

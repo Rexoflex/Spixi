@@ -17,7 +17,8 @@ namespace SPIXI.Meta
     /// Store: two keys in the backup-excluded local-only file (<see cref="SLocalOnlyStore"/>, the file of the hint
     /// counters), wiped with the account by <c>SLocalOnlyStore.clearAll()</c>. Values are fixed ids and mini-app ids,
     /// validated on the way in and out. The language moment is once per language per SESSION: the set is in memory
-    /// (sessionLangs). The session bits are in memory; a "session" ends with the process OR SessionMs after its
+    /// (sessionLangs); the key `moments.langs` of an older version is not written or read any more, and the dev
+    /// reset still removes it. The session bits are in memory; a "session" ends with the process OR SessionMs after its
     /// first moment / card (a desktop app left running is not one endless session).
     ///
     /// Security: the verbs are accepted only from the pages that host a moment (Home, a chat, Settings, Contact
@@ -156,7 +157,7 @@ namespace SPIXI.Meta
                         eligible = S17MomentRules.langEligible(page is SettingsPage, arg, pendingLang);
                         break;
                     case "autodl":
-                        /* the offer only while the setting is Off, Load pictures is on and the Tips switch is on (MOMENTS.md: 2 is an offer);
+                        /* the offer only while the setting is Off, Load pictures is on and the Tips switch is on;
                            its button only OPENS Settings › Privacy */
                         eligible = (page is SingleChatPage && SAutoDownload.setting == "off" && SAutoDownload.loadPictures && !SHints.off)
                             ? S17MomentRules.Eligible.Yes : S17MomentRules.Eligible.Wait;
@@ -209,8 +210,8 @@ namespace SPIXI.Meta
                         break;
                     case V1AMRules.IxiHelpId:
                         /* The "What is IXI?" moment — home only (the Wallet tab's first open), flag on; it obeys
-                           the once-per-id + one-per-session + no-card rule (not exempt) but never TAKES the session (
-                           S17MomentRules.takesSession — the pay sheet and home's cards are never held back by it) */
+                              the once-per-id + one-per-session + no-card rule (not exempt) but never TAKES the session
+                              (S17MomentRules.takesSession: the pay sheet and home's cards are never held back by it) */
                         eligible = V1AMRules.ixiHelpEligible(SpixiFlags.V1IxiHelp, page is HomePage);
                         break;
                     case S20IRules.AddrHelpId:

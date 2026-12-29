@@ -58,16 +58,12 @@ namespace SPIXI.Meta
 
         // Default SPIXI settings
         public static bool defaultXamarinAnimations = false;
-        public static uint messagesToLoad = 50;  // the rows of one history load (25 rarely cover one screen of history)
+        public static uint messagesToLoad = 50;  // the rows of one history load
                                                  // Opening a chat pushes ONE EvaluateJavaScriptAsync per message
-                                                 // (Utils.sendUiCommand:180 -> SpixiContentPage:187), and the shell
-                                                 // then waits 250 ms after the LAST one before its single render.
-                                                 // 100 messages therefore meant ~100 process-boundary crossings
-                                                 // before anything appeared - the measured cause of "entering a chat
-                                                 // is laggy". 25 fills a phone screen with room to spare; load-more
-                                                 // fetches the next chunk with the same constant. Revert this line
-                                                 // alone to undo. The real fix is batching the push (be-cutover, the
-                                                 // addMessages verb in docs/chat-transport-spec.md).
+                                                 // (Utils.sendUiCommand), and the shell then waits 250 ms after the
+                                                 // LAST one before its single render: a higher value makes the chat
+                                                 // open slower (measure before a change). Load-more fetches the next
+                                                 // chunk with the same constant.
         public static ulong txConfirmationBlocks = 10; // Number of blocks until transaction is confirmed
 
         // Push notifications OneSignal AppID

@@ -156,7 +156,7 @@ namespace SPIXI.MiniApps
             // If an app url is provided, this app metadata is likely from a remote source
             if (app_url != null)
             {
-                // C7(b): remember the source URL so app invites can always carry an
+                // Remember the source URL so app invites can always carry an
                 // install URL (getAppInfo → "id||url||name"). The appinfo.spixi often
                 // omits a `url=` line; without this a fetched app loses its origin and
                 // the invite emits an empty URL → the receiver's "Get app" no-ops.

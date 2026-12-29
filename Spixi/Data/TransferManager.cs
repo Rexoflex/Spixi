@@ -773,8 +773,8 @@ namespace SPIXI
         }
 
 
-        /* The unfinished-sent-file re-arm (SpixiLocalStorageCallbacks) runs ONCE per transfer id per session —
-         * it ran on every message load and re-opened / re-failed the same file (1 436 error lines in 3.5 h). claimRearm is true
+        /* The unfinished-sent-file re-arm (SpixiLocalStorageCallbacks) runs ONCE per transfer id per session: a
+         * message load must not open the same file again. claimRearm is true
          * only the first time for an id; hasOutgoing is the EXACT id under the list lock (getOutgoingTransfer below is a
          * substring match, unlocked). The claims clear with the outgoing list at the manager's stop cleanup (onUpdate). */
         private static readonly S16FixRules.RearmLedger rearmClaims = new S16FixRules.RearmLedger();

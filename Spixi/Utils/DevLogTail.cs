@@ -3,8 +3,8 @@
  * Why (Ixian-Core, Meta/Logging.cs): with the console mirror ON, `log_internal` sets
  * Console.ForegroundColor for a warn / error line BEFORE Console.WriteLine, Debug.WriteLine and the file write, inside one
  * try — on Android that setter throws PlatformNotSupportedException and the WHOLE line is lost from logcat AND from the
-  * file. So the dev build keeps the console mirror OFF (App.xaml.cs), and this tail copies `<folder>/ixian.log`
-  * (Core's `logfilename`; Core rolls it on start and on size) to logcat instead.
+ * file. So the dev build keeps the console mirror OFF (App.xaml.cs), and this tail copies `<folder>/ixian.log`
+ * (Core's `logfilename`; Core rolls it on start and on size) to logcat instead.
  *
  * One background thread per process (never stops), a poll every PollMs: open the file (FileShare.ReadWrite | Delete — Core
  * holds it open for writing), read from the last offset to the end, hand each COMPLETE line to Android.Util.Log.Info

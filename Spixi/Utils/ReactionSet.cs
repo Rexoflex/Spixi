@@ -7,12 +7,12 @@
  * reaction text ≤ 32 UTF-16 units). ❤️ is sent as the bare `like:` — exactly
  * what an older app sends — so an old heart and a new heart are the same reaction. Every other quick emoji = `like:<emoji>`.
  * Push: each like entry becomes `like:<emoji>:<count>;` (emoji grouped, first-seen order); my own = `like:<emoji>;`.
-  * The emoji in a peer's `like:` is UNTRUSTED. The rule is an ALLOW-LIST: this app only ever SENDS the six, so only
-  * these are SHOWN: one of the six, or 👍 + exactly one skin-tone modifier U+1F3FB–1F3FF. Everything else (null / "",
-  * ❤ without VS16, any other emoji, flags, letters, `:` / `;`) is shown as ❤️. The shell's reactionEmoji (chat.html)
-  * is the same rule and renders it with textContent only; the shared case table scripts/pins-s8/emoji-cases.json
-  * pins both sides.
-  * PURE: no MAUI, no Core type; the harness runs every rule (scripts/csh/S8RulesTests.cs). */
+ * The emoji in a peer's `like:` is UNTRUSTED. The rule is an ALLOW-LIST: this app only ever SENDS the six, so only
+ * these are SHOWN: one of the six, or 👍 + exactly one skin-tone modifier U+1F3FB–1F3FF. Everything else (null / "",
+ * ❤ without VS16, any other emoji, flags, letters, `:` / `;`) is shown as ❤️. The shell's reactionEmoji (chat.html)
+ * is the same rule and renders it with textContent only; the shared case table scripts/pins-s8/emoji-cases.json
+ * pins both sides.
+ * PURE: no MAUI, no Core type; the harness runs every rule (scripts/csh/S8RulesTests.cs). */
 using System;
 using System.Collections.Generic;
 using System.Globalization;

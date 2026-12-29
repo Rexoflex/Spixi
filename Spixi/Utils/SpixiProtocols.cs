@@ -1,10 +1,10 @@
 /* The capability answer. A peer may ask (Core SpixiMessageCode.getAppProtocols)
  * which Spixi protocols this app speaks; StreamProcessor answers with CoreStreamProcessor.sendAppProtocols(friend, ids()).
- * ids = the UTF-8 bytes of "spixi.reply.1" then "spixi.edit.1". Only an approved, known, normal 1:1 contact gets an
+ * ids = the UTF-8 bytes of "spixi.reply.1", "spixi.edit.1" and "spixi.voice.1", in this order. Only an approved, known, normal 1:1 contact gets an
  * answer — never a group, a bot room, an unknown or an unapproved sender (an answer to a stranger tells it this device
  * is online and which build it runs). At most ONE answer per address per 60 s: a static map address → the last answer
  * (monotonic ms), capped at 512 entries, the oldest dropped.
- * The list gains "spixi.voice.1" (order reply, edit, voice). THE ASK: the open of an
+ * THE ASK: the open of an
  * approved, normal 1:1 chat (not a group, not a bot) sends ONE getAppProtocols per contact per app run (claimAsk: a
  * lock-guarded set of the asked addresses, capped at 512, the oldest dropped — a dropped address may be asked again).
  * The stored answer (Core Friend.supportedProtocols, no expiry) is trusted at once: supports() is an exact UTF-8 byte

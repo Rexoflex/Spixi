@@ -39,7 +39,7 @@ namespace SPIXI
             public string? error;   // exception type name, null = no throw
         }
 
-        /** App() top, before `new Node()`: with the flag on, a wallet file present (A no-wallet launch
+        /** App() top, before `new Node()`: with the flag on, a wallet file present (a no-wallet launch
          *  never builds the secure store) and no plaintext left to migrate, start the secure read now so it overlaps the
          *  rest of the start (Node.loadWallet waits for it, bounded). */
         public static void prefetch(bool walletPresent)

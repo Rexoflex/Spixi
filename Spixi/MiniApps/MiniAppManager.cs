@@ -23,15 +23,12 @@ namespace SPIXI.MiniApps
         Dictionary<string, MiniApp> appList = new Dictionary<string, MiniApp>();
 
         private Dictionary<byte[], MiniAppPage> appPages = new Dictionary<byte[], MiniAppPage>(new ByteArrayComparer());
-        /* A BOUNDED fetch. The default HttpClient timeout is 100 s; the
-         * shells' "maybe failed" grace timer used to fire at 8 s while the fetch was still
-         * running, and a success up to 92 s later then closed the panel under the user.
-         * 15 s is the ceiling; the shells' timer sits ABOVE it, so it only ever fires when
-         * no signal came at all. */
+        /* A BOUNDED fetch: 15 s is the ceiling (the default HttpClient timeout is 100 s). The "maybe failed" timer
+         * of the shells stands ABOVE it, so it fires only when no signal came at all. */
         private static readonly HttpClient httpClient = new HttpClient() { Timeout = TimeSpan.FromSeconds(15) };
 
         /// <summary>Why a fetch returned null — a fixed vocabulary the shell maps to a
-        /// localized line: url · http · size · timeout · invalid · error · network (The request
+        /// localized line: url · http · size · timeout · invalid · error · network (the request
         /// never got an answer — DNS / connection; an older shell shows its generic line for it).</summary>
         public enum FetchFailure { None, Url, Http, Size, Timeout, Invalid, Error, Network }
         /// <summary>The whole-fetch deadline (HEAD + GET); the shells' 20 s grace must stay above it.</summary>
@@ -228,8 +225,7 @@ namespace SPIXI.MiniApps
             catch (HttpRequestException e)
             {
                 /* No HTTP status = DNS / connection → `network` (S19FetchRules, csh); a status → `http`.
-                   The line names the exception TYPE and the reason word only — e.Message can hold the host name (tighter
-                   than base, gate row). */
+                      The line names the exception TYPE and the reason word only — e.Message can hold the host name. */
                 FetchFailure f = S19FetchRules.isNetworkFailure(e.StatusCode.HasValue ? (int)e.StatusCode.Value : (int?)null, e.HttpRequestError)
                     ? FetchFailure.Network : FetchFailure.Http;
                 Logging.error("App fetch failed: " + e.GetType().Name + " " + fetchFailureName(f));
@@ -474,9 +470,8 @@ namespace SPIXI.MiniApps
                             deleteDirQuietly(source_app_path);
                             return null;
                         }
-                        /* Windows (NTFS) and the Mac (APFS) are case-INSENSITIVE, appList is not. `COM.FOO.APP`
-                         * would skip the update branch (no version check) and land in com.foo.app's own folder and storage. A
-                         * case variant of an installed id is refused outright. */
+                        /* Windows (NTFS) and the Mac (APFS) are case-INSENSITIVE, appList is not. A case variant of an
+                         * installed id is refused outright. */
                         string? caseTwin = null;
                         lock (appList)
                         {
@@ -621,8 +616,8 @@ namespace SPIXI.MiniApps
         }
 
         /* The account wipe removes the installed mini apps too, so that a create or a restore does not inherit them.
-         * ONE lock for the whole sweep, and a snapshot of the keys: `remove` mutates appList, so enumerating it live
-         * would throw. Each delete is wrapped on its own: one app whose directory is held open must not skip the rest. */
+         * ONE lock for the whole sweep. Each delete is wrapped on its own: one app whose directory is held open must
+         * not skip the rest. */
         public int removeAllApps()
         {
             int removed = 0;
@@ -768,7 +763,7 @@ namespace SPIXI.MiniApps
             string[] parts = app_info.Split("||");
             if (parts.Length < 4)
             {
-                return app_info;   // no icon field — the pre-C7(b) shape, unchanged
+                return app_info;   // no icon field: the older shape, unchanged
             }
             parts[3] = safeAppIconUrl(parts[3]);
             return string.Join("||", parts);   // every other segment is preserved exactly

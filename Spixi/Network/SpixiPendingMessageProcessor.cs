@@ -20,8 +20,9 @@ namespace SPIXI.Network
          * One exception, in Core: sendPushMessage also returns true on its skip path (the recipient is no longer a
          * friend: the queue entry is dropped WITHOUT a post). That can only be a chat whose row and history were
          * just deleted, so nobody sees that check. Do not build anything new on "returned true = posted".
-         * It fires for the OFFLINE-recipient path only. When the peer is online the direct relay reports nothing,
-         * and the bubble goes from the clock to the double check with the receipt.
+         * It fires for the push-server path only (the peer is offline, forcePush is set, or the direct send
+         * failed). After a direct send the relay reports nothing, and the bubble goes from the clock to the double
+         * check with the receipt.
          * In a GROUP the plain call writes nowhere: `sendGroupSpixiMessage` fans the send out per MEMBER, so
          * `friend` here is a member, and its message list does not hold the group message (`setMessageSent` finds
          * nothing). forEachGroupHolding finds the group. */
@@ -157,8 +158,9 @@ namespace SPIXI.Network
          * forEachGroupHolding, and it CAN store its messages on another channel (`botInfo.defaultChannel`, set from
          * a BotInfo off the wire). With 0, `setMessageError` and `getMessage` would find no message there, and the
          * bubble would keep its clock. So the channel is resolved from the message id.
-         * FAIL-SOFT: the resolver returns the fallback when no channel holds the id, so a 1:1 chat (always channel
-         * 0) keeps its answer. It cannot write to a channel that does not hold the message.
+         * FAIL-SOFT: the resolver returns the fallback when no channel holds the id. It finds the channel of a bot
+         * room and the thread of a 1:1 chat (SThreads.holding); a message on channel 0 keeps its answer. It cannot
+         * write to a channel that does not hold the message.
          * `markGroupCopyFailed` is still handed the ARGUMENT, not `ch`: that walk starts on a GROUP, and `ch` is
          * the channel of a BOT ROOM, a different room. The group walk does its own resolve per group. */
         protected override void onMessageExpired(Friend friend, int channel, StreamMessage msg)

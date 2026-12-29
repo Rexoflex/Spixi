@@ -99,7 +99,7 @@ namespace SPIXI
 
         /** The last segment of a name a picker or provider supplied — both `/` and `\` are separators on every platform
          *  (a provider DISPLAY_NAME is free text); control characters and the bidi controls (SafetyRules.isBidiControl) are
-         *  dropped — other format characters stay (A ZWJ emoji name keeps its joiners); `.` and `..` and
+         *  dropped — other format characters stay (a ZWJ emoji name keeps its joiners); `.` and `..` and
          *  an empty result become "file"; capped at 128 characters KEEPING the extension (≤ 16 characters) and never splitting
          *  a surrogate pair. Used for display and for sending, never as a path that C# writes. */
         public static string safeBaseName(string? name)
@@ -170,7 +170,7 @@ namespace SPIXI
         /** A peer-chosen name or an address shown inside a NATIVE dialog — control characters, line / paragraph
          *  separators, the bidi controls and all that draws nothing dropped (a joiner, an emoji selector and the tags of a flag
          *  stay where they do something), trimmed, capped at 48 characters with "…" (never splitting a surrogate
-         *  pair); an empty result → `fallback`, cleaned THE SAME WAY (The fallback is WebView text too). */
+         *  pair); an empty result → `fallback`, cleaned THE SAME WAY (the fallback is WebView text too). */
         public static string dialogName(string? raw, string? fallback)
         {
             string s = cleanDialogText(raw);
@@ -216,7 +216,7 @@ namespace SPIXI
          *  languages already), the `safety-confirm-*` keys where none did. `sl` = the localisation lookup
          *  (SpixiLocalization._SL in the app; a dictionary in csh). The name ONLY ever reaches a `{0}` ARGUMENT, through
          *  dialogName; a malformed translation (a stray brace) falls back to "<text> <name>". The OK label is never the
-         *  Cancel label (Executed in csh). `owner` = the user owns the private group: his leave
+         *  Cancel label (the harness checks it). `owner` = the user owns the private group: his leave
          *  removes it for every member, and the text says so. */
         public static (string title, string text, string ok) confirmTexts(ConfirmVerb verb, string? name, string? fallback, Func<string, string?> sl, int alsoLeaveGroups = 0, bool owner = false)
         {

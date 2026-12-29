@@ -741,7 +741,7 @@ namespace SPIXI
         }
 
         /** Is file chat `i` complete in this list of ids? The seed writes a chat OLDEST first, so its NEWEST planned id
-         *  present = every row was written. Core's own refusal of a known id (FriendList.cs:258) sees only the in-memory list, which
+         *  present = every row was written. Core's own refusal of a known id sees only the in-memory list, which
          *  after the chat page's loadMessages holds about 51 rows — NOT MaxPlan — so a top-up of a 100-message chat cannot rely on it;
          *  a complete chat is skipped instead. False for any other i and for an empty list. */
         public static bool chatComplete(IEnumerable<byte[]?> presentIds, int i)

@@ -17,11 +17,11 @@ namespace SPIXI
      *   · a sighting = the presence keepalive timestamp (`friend.lastSeenTime`, network seconds, set in
      *     NetworkProtocol from presence only) or the creation time of the newest message from them that reached us
      *     (noteHeard — memory only, the same clock).
-      *   · OnlineWindowSec = 150 = one keepalive (CoreConfig.clientKeepAliveInterval 100 s) + 50 s for a late or
-      *     lost packet. The [PRESENCE] probe logs the gaps between keepalives.
-      * lastSeenEpoch = the newest sighting in LOCAL Unix seconds, 0 when none is known (after a restart, before the
-      * first keepalive: Core does not persist lastSeenTime; the UI then shows nothing). The accuracy is the keepalive
-      * cadence, about ±2 min. Never more precise in the UI. */
+     *   · OnlineWindowSec = 150 = one keepalive (CoreConfig.clientKeepAliveInterval 100 s) + 50 s for a late or
+     *     lost packet. The [PRESENCE] probe logs the gaps between keepalives.
+     * lastSeenEpoch = the newest sighting in LOCAL Unix seconds, 0 when none is known (after a restart, before the
+     * first keepalive: Core does not persist lastSeenTime; the UI then shows nothing). The accuracy is the keepalive
+     * cadence, about ±2 min. Never more precise in the UI. */
     public static class PresenceDisplay
     {
         public const long OnlineWindowSec = 150;

@@ -80,6 +80,7 @@ namespace SPIXI
         /// Leave ONE group or bot room: send the leave notice, then remove the record at once, with no wait for an answer.
         /// Returns true when the record is gone; false for a friend that is not a group or a bot room, and when the
         /// removal was refused.
+        /// Keep this order: the record must be gone before the answer of the room can arrive. Do not bring back a wait for it.
         /// </summary>
         public static bool leaveGroup(Friend group)
         {
@@ -110,7 +111,7 @@ namespace SPIXI
             else
             {
                 // What leaves with a left room: the agent answer and the favourite mark, the reaction mark, the declined app
-                // invites, the rows of SPeerLocalStores (joined apps, played clips, photo groups, threads), my Sent copies that
+                // invites, the rows of SPeerLocalStores (joined apps, played clips, photo groups, threads and the agent work that waits), my Sent copies that
                 // no history names any more (a sweep, off this thread), the kept media of the chat (never throws), the kept
                 // voice recording, and the mute setting of this address.
                 SChatPrefs.forgetAgent(group.walletAddress?.ToString()); SChatPrefs.setFavorite(group.walletAddress?.ToString(), false);
@@ -170,7 +171,7 @@ namespace SPIXI
                 CoreMessageWriter.arrivals.forgetAddress(friend.walletAddress.ToString());   // what the arrival guard keeps for this address goes
                 UIHelpers.shouldRefreshContacts = true;
                 // What leaves with a removed contact: the agent answer and the favourite mark, the kept sighting, the reaction
-                // mark, the declined app invites, the rows of SPeerLocalStores (joined apps, played clips, photo groups, threads),
+                // mark, the declined app invites, the rows of SPeerLocalStores (joined apps, played clips, photo groups, threads and the agent work that waits),
                 // my Sent copies that no history names any more (a sweep, off this thread), the kept media of the chat (never
                 // throws), the kept voice recording, and the mute setting of this address.
                 SChatPrefs.forgetAgent(friend.walletAddress?.ToString()); SChatPrefs.setFavorite(friend.walletAddress?.ToString(), false);
@@ -193,7 +194,9 @@ namespace SPIXI
          * purgeFiles deletes them AFTER the deletion succeeded. The callers run them only for a verb with ":media".
          * The history files are parsed HERE (readMessagesRaw), in Core's own format, and not with Core's
          * readLastMessages: that reader calls localStorageCallbacks.processMessage for each row, and the app's callback
-         * opens a FileStream for each outgoing transfer that is not complete. A file that does not parse is skipped. */
+         * opens a FileStream for each outgoing transfer that is not complete. A file that does not parse is skipped.
+         * Only RECEIVED files inside the Downloads root are listed. The path of a SENT row is the user's own file,
+         * anywhere on the device: it is never listed and never deleted. */
 
         /** Whether a read was complete: false when ANY history file or folder could not be read in full. */
         private sealed class ReadStatus
@@ -592,7 +595,7 @@ namespace SPIXI
                 return false;
             }
             // What leaves with a deleted history (the contact stays): the reaction mark, the declined app invites, the rows
-            // of SPeerLocalStores (joined apps, played clips, photo groups, threads), the kept voice recording, my Sent copies
+            // of SPeerLocalStores (joined apps, played clips, photo groups, threads and the agent work that waits), the kept voice recording, my Sent copies
             // that no history names any more (a sweep, off this thread), the kept media of the chat (never throws), and what
             // the arrival guard keeps for this address.
             SReactionFlags.clear(friend.walletAddress?.ToString());

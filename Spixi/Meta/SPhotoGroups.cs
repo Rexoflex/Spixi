@@ -12,12 +12,12 @@ namespace SPIXI.Meta
     /// INCOMING row) and the SENDER (SingleChatPage's mediaSend, for its own rows, so the sender sees the same
     /// grid). Read by SingleChatPage's addFile push (arg 18, PhotoRules.groupArg) and HomePage's chats-list excerpt.
     ///
-    /// FIRST WRITER WINS (a row's group is never rewritten — a hostile peer replaying a message id cannot
-    /// regroup or ungroup a row), and every entry records WHO sent the row (`from`: "me" for my own rows, else the sender's
+    /// FIRST WRITER WINS (a row's group is never rewritten, also when a message id comes a second time), and every
+    /// entry records WHO sent the row (`from`: "me" for my own rows, else the sender's
     /// address) so a caption is matched only to a text from the SAME sender (isCaption).
     /// A per-peer cap (<see cref="PEER_CAP"/>) on top of the global one, and a LINEAR parse.
     ///
-    /// Storage (the SAppDeclines shape): ONE app preference string, entries
+    /// Storage: ONE string under one key of the backup-excluded SLocalOnlyStore file, entries
     /// `<peer>|<msgIdHex>|<gid>|<index>|<count>|<captionId>|<from>` joined by ',' (base58, hex, digits and "me" carry neither
     /// ',' nor '|'; a 6-field entry of an older version reads with from = ""), oldest first.
     /// Wiped with the account (<see cref="clearAll"/>) and per contact (<see cref="clear"/>, via

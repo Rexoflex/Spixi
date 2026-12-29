@@ -21,7 +21,7 @@ namespace SPIXI
             return justConfirm && !appLock ? ChangeLeg.Cancel : ChangeLeg.Refuse;
         }
 
-        /** F1: authSucceeded releases the app lock only when it carries TRUE (a verified password or biometric). A false,
+        /** authSucceeded releases the app lock only when it carries TRUE (a verified password or biometric). A false,
          *  a missing value or another EventArgs type never unlocks. */
         public static bool unlockReleases(EventArgs? e)
         {
@@ -48,7 +48,7 @@ namespace SPIXI
          *            the chat although it is still the top overlay. isShownChat (the 1 Hz tick's rule) also
          *            counts a ContactDetails on top as "shown"; that holds only for the desktop column-2 pane BESIDE the
          *            chat — on a phone (full-span), in desktop column 1 and in a NARROWED window (< 700, the col-2 pane
-          *            relaid over the chat) it COVERS the chat (infoCovers).
+         *            relaid over the chat) it COVERS the chat (infoCovers).
          * The reason is a FIXED word (it goes into a log line). */
         public const string RefuseLocked = "locked";
         public const string RefuseBackground = "background";
@@ -77,7 +77,7 @@ namespace SPIXI
         }
 
         /* The home decline removes exactly what the request CARD shows (HomePage: `!friend.approved &&
-         * lastMessage is their requestAdd`, i.e. not mine) — The card's own predicate, no more (a bot
+         * lastMessage is their requestAdd`, i.e. not mine): the card's own predicate, no more (a bot
          * or payment-type card's Decline works again) and no less (an approved contact or my own request is refused). */
         public static bool declineAllowed(bool approved, bool lastIsRequestAdd, bool lastFromMe)
         {

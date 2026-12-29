@@ -17,8 +17,8 @@
  *   · ixian:savePhoto:<hex> carries a message id only (parseSavePhoto — the viewImage grammar); C# resolves its own file.
  *   · The push also needs the auto-download CONTACT rule · the re-encodes run on ONE
  *     serial worker over a bounded queue (SerialQueue) · setEncoded keeps the 2 MB bound · the worker's
-  *     start-up sweep deletes only C#'s own temp leaves (isOfferTempName) · Android Save names the image MIME
-  *     (imageMimeOf).
+ *     start-up sweep deletes only C#'s own temp leaves (isOfferTempName) · Android Save names the image MIME
+ *     (imageMimeOf).
  *   · The Save probe's reason codes (savePhotoLine — a fixed word, never an id / name / path) and
  *     the FileSaver outcome (saveOutcome: ok · cancel · fail). */
 using System;

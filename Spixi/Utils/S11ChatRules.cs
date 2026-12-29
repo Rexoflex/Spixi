@@ -377,7 +377,7 @@ namespace SPIXI
         }
 
         /** The CONTACT half of the decision, pure. A ROOM is `friend.bot || type == Group`
-         *  (Ixian-Core `Friend.setBotMode` sets `bot` and keeps `type == Normal`, so a type test alone missed every bot
+         *  (Ixian-Core `Friend.setBotMode` sets `bot` and keeps `type == Normal`, so a type test alone does not see a bot
          *  room / public channel). Never: a chat that is not approved (a pending request) or is being deleted · a BOT room
          *  (strangers post there — a tap still downloads) · a room that hides its participants · a group photo whose
          *  sender is not an approved contact. A 1:1 with an approved contact passes. */

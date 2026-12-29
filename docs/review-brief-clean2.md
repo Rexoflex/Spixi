@@ -24,11 +24,12 @@ The batch changes only how one file READS: `Spixi/Utils/SpixiContentPage.cs`. No
 | 5 | Smoke: the row about comment sentences of this file reads the new words | scripts only | § 3; red between commit 2 and this one |
 | 6 | comments after review round 1 | WORDS | `… --base 2503da65 --head 018c9cb0` → `RESULT EQUAL` |
 | 7 | comments after review round 2 | WORDS | `… --base 018c9cb0 --head 283dc82e` → `RESULT EQUAL` |
+| 8 | comments after review round 3 | WORDS | `… --base dfadcf61 --head 6f6ec3c6` → `RESULT EQUAL` |
 
 The whole branch: `node scripts/quality/token-equal.mjs --base d9fc1a71 --head HEAD` → `RESULT EQUAL` (1 file compared, 27,056 tokens;
 Roslyn 5.0.0-2.26569.110). 
 
-Numbers, base → head: comment lines of the file 2,498 → 1,147 · lines of the file 7,728 → 6,373 · app C# code lines 68,627 → 68,627 ·
+Numbers, base → head: comment lines of the file 2,498 → 1,148 · lines of the file 7,728 → 6,374 · app C# code lines 68,627 → 68,627 ·
 switches 76 → 76 · CSH 1575 → 1575 · MSBuild harness 127 held · `size-check` PASS · `gate-diff` 0 items · `bridge-contract` 200 verbs equal ·
 `isolation-check` OK · app C# lines changed against the fork +78,792 / −4,968 → +77,438 / −4,969.
 
@@ -79,9 +80,8 @@ after review round 2". MINOR: the comment of the retry in `pushPageLoaded` gave 
 chrome pass runs after a present that PUSHES the page, not after a present in place. The reader searched the whole file and found no
 comment that still says that a post always runs later.
 
-**Round 3, the last** (one fresh read-only reader, over the commit of round 2): **0 MAJOR, 1 MINOR, 2 NIT.** No warning was lost. The
-C# file did not change after this round (SHA-256 below). The findings are recorded here with the words of the mend, for the join or
-for the next cleaning batch:
+**Round 3** (one fresh read-only reader, over the commit of round 2): **0 MAJOR, 1 MINOR, 2 NIT.** No warning was lost. The findings,
+with the words of the mend that the reader gave (all three are mended in the commit "comments after review round 3"; see round 4):
 - MINOR (the reader: "low end"), `popPageAsync`, the comment before `if (disposed)`: "has left its stack" is not exact; a page that was
   never pushed (a dropped target, a staged page, an overlay page) has the flag too. The conclusion of the comment is true in every
   case. Mend: "A page that is already DISPOSED is on no stack (a forced Dispose is the one exception), so PopAsync here would take the
@@ -94,11 +94,23 @@ for the next cleaning batch:
   most NATIVE_COPY_MAX chars."
 Recorded also: the rule list of `ixian:copytext` has 8 lines (a list).
 
-**Verdict: 1 MAJOR in round 1, 0 MAJOR in rounds 2 and 3. The last permitted round is not clean in the strict sense: 1 MINOR and 2 NIT
-on comment words are recorded, not mended. No reader found a warning that is lost in the text of now.**
+**Round 4** (Damir permitted one more round in the work session: "Do another round if needed"; one fresh read-only reader, over the
+commit "comments after review round 3", which mends the three sentences of round 3): **0 MAJOR, 0 MINOR, 1 NIT. CLEAN.** Each clause
+of the three comments was checked against the code and is true; nothing was lost. The rule line of `ixian:copytext` did not take the
+words that round 3 gave (they made the limit of the text a limit of the payload again): it names the token, the payload (base64url
+that decodes to strict UTF-8) and the length of the decoded text. The C# file did not change after this round (SHA-256 below).
+- NIT, recorded with the words of the mend, not mended: in the head of `applyPlatformPageChrome`, "the present of a preloaded page
+  that pushes it" is true but the words can be read wrongly ("pushes" has another sense one sentence before). Mend: "after a preloaded
+  page is presented by a push (PushAsync or PushModalAsync: the page loads staged off-screen, where the iOS safe area reads zero)".
+- Not provable from the code, said by the reader and not a finding: "so PopAsync here would take the screen that the user sees"
+  (`popPageAsync`) is a statement about MAUI at run time; the guard is correct in each case.
+
+**Verdict: CLEAN at round 4. MAJOR per round: 1, 0, 0, 0. MINOR open: 0. One NIT on words is recorded, not mended. No reader found a
+warning that is lost in the text of now.**
 
 | File, as the last reader read it | SHA-256 |
 |---|---|
-| `Spixi/Utils/SpixiContentPage.cs` | `38fcd589b0fb2e7fcb2aa0309af2ff48e62f979462e1bf9edf9ea31458af3a2c` |
+| `Spixi/Utils/SpixiContentPage.cs` | `f32b0948805489f2837389df3b2db829bcc36490f0a92367e6b7b41ec901a371` |
 
-Sub-agent tokens: 912,720 (round 1: 295,003 + 299,218 · round 2: 196,844 · round 3: 121,655); the target was 900,000.
+Sub-agent tokens: 1,027,178 (round 1: 295,003 + 299,218 · round 2: 196,844 · round 3: 121,655 · round 4: 114,458); the target of the
+prompt was 900,000 for three rounds.

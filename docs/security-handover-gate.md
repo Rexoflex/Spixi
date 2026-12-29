@@ -3271,3 +3271,12 @@ Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys *
 | The Mac's notices | none | **ours, safe** (csh `only_the_notices_of_a_chat_that_was_read_go`; pin m1) |
 
 Surface counts: verbs **+0** (one name more in the table of the existing Developer verb) · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+1** (the switch) · keys in the local-only store **+1** · log lines **+1**, two warnings with a type, and one in a test build only · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations: the copy of the page files compares the bytes, writes a copy with the end `.new` beside the file and moves it into its place · switches **+1** · C# files **+2**.
+
+## Merge train 12 (`train12`, #3371) — the join of seven batches; nothing new
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| The joined tree | each batch has its own section above; the join adds no line of app code but two calls of `SPeerRows` in `SFileOwners.cs`, the same work under its new name | **ours, safe:** `gate-diff` over the whole branch: 22 items, each has its row |
+| Each send of a chat in an agent chat (`ag4`) beside the other batches | the four sends of text and files ask `SAgentWork.hold` first; no other batch adds a send | **ours, safe:** read, and pins of `ag4` on the joined tree |
+| The stores that go with the account | `Chats/*.held` (`ag4`), `file_owners` (`revfix6`), the three sets behind `SPeerRows` (`clean1`) | **ours, safe:** each one is emptied by Delete account |
+
+Surface counts of the train itself: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**

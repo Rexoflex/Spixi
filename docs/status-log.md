@@ -1116,3 +1116,26 @@ The mini app bridge listens to the main page only: one pure rule, asked by the A
   > - Smoke: 8715 (in two runs) · CSH 1521 · app C# code lines 68,304 · switches 74.
   > - Merged: `toolsgate` (53), the art train with `fixb9` (54), `firstrow` (55). The new welcome and the format bar: no switch; I-WELCOME and I-FORMAT must pass before the launch (ruling 2754).
   > - Last (`docs/handoff-2026-12-…`): `28-train11` · `28-agt` · `23-toolsgate` (cards owed).
+- **2026-12-29 · Merge train 12** (MC `train12`; `work/train12` on `work/train11` @ `348f143e`; #3371–#3374, L479; ruling 3262). `small2`, `revfix8`, `revfix14`, `look1b`, `ag4`, `clean1` and `revfix6` in one branch: one build and one walk. No feature; two calls in `SFileOwners.cs` by the train (#3371), and two commits of comments (#3372).
+  - Baselines on the branch: (is written after the run) · CSH `pass=1575 fail=0` · app C# code lines 68,627 · switches 76.
+  - ⚠ C# UNCOMPILED: the files in `docs/handoff-2026-12-29-train12.md` § 0.
+  - NEXT SESSION: by Mission Control. Owed: the compile, the walk of train 11, the walk `docs/walk-train12.md`, the packets of the batches read by the backend engineer.
+  - The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word (three of the merge; then those of the batches that the merges did not keep):
+  > - Train 11 (`work/train11`, #3301) = train 10 (merged: 61) + `pages1` + `agt` (threads) + `look1`. Walk owed: `docs/walk-train11.md`.
+  > - Smoke with `look1b` (#3295): 8716 · CSH 1523 · C# code lines 68,337 · switches 74.
+  > - Last (`docs/handoff-2026-12-…`): `28-revfix8` · `28-train11` · `23-toolsgate`.
+  > - `work/small2` = `agt` (train 10, `pages1`, threads) + small mends (#3241, P180). Walks owed: `docs/walk-train10.md`, `-agt`, `-small2`.
+  > - Smoke: 8717 · CSH 1516 · app C# code lines 68,201 · switches 73.
+  > - Last (`docs/handoff-2026-12-…`): `28-small2` · `28-agt` · `23-toolsgate` (cards owed).
+  > - Smoke with `revfix8` (texts, #3311): 8727 · CSH 1521 · app C# code lines 68,294 · switches 74.
+  > - `work/revfix14` (#3331) on train 11 (`work/train11`, #3301: `pages1`, `agt`, `look1`). Walks owed: `docs/walk-train11.md`, `docs/walk-revfix14.md`.
+  > - Smoke: 8727 · CSH 1530 · app C# code lines 68,334 · switches 74.
+  > - Last (`docs/handoff-2026-12-…`): `28-revfix14` · `28-train11` · `23-toolsgate` (cards owed).
+  > - `work/ag4` on it (#3213; walk owed): smoke 8730 · CSH 1540 · C# code lines 68,559 · switches 75.
+  > - Last (`docs/handoff-2026-12-…`): `28-ag4` · `28-train11` · `23-toolsgate`.
+  > - With `clean1`: smoke 8716 · CSH 1524 · app C# code lines 68,160 · switches 74.
+  > - Last (`docs/handoff-2026-12-…`): `28-clean1` · `28-train11` · `23-toolsgate` (cards owed).
+  > - Train 11 (`work/train11`, #3301) = train 10 (merged: 61) + `pages1` + `agt` + `look1`; on it `revfix6` (#3321). Walks: `docs/walk-train11.md`, `-revfix6.md`.
+  > - Smoke: 8723 (1 timing red) · CSH 1539 · app C# code lines 68,454 · switches 75.
+  > - Merged: the art train with `fixb9` (54), `firstrow` (55). The new welcome and the format bar: no switch; I-WELCOME and I-FORMAT must pass before the launch (ruling 2754).
+  > - Last (`docs/handoff-2026-12-…`): `28-revfix6` · `28-train11` · `23-toolsgate` (cards).

@@ -1452,3 +1452,11 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3341 | Two kinds of commits, never mixed: WORDS (comments; the token proof) and CODE (a table of before against now). `SPeerRows`; the work of 18 words of `ContactDetails` in named methods; the alert of a failed backup ends after 15 minutes. |
 | #3342 | 🟡 A dispatcher stays a chain: a table of words breaks the verb contract check. The pin `a-chain` holds the link from each word to its method. |
 | #3343 | The review. |
+
+### Merge train 12 (`train12`, 2026-12-29, #3371–#3374, L479, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3371 | `small2`, `revfix8`, `revfix14`, `look1b`, `ag4`, `clean1`, `revfix6` in one branch on train 11: nineteen Developer rows, 76 switches; two calls in `SFileOwners.cs` follow a function that moved. |
+| #3372 | No page limit is raised: history comments leave `home.html`; two comment sentences of `clean1`. |
+| #3373 | One walk: 16 cards in five parts, about 94 minutes. |
+| #3374 | The review. |

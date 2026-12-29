@@ -22,7 +22,7 @@ export default async function (h) {
   const PH = rd('Spixi/Pages/Chat/SingleChatPage.Photos.cs'), CH = rd('Spixi/Pages/Chat/SingleChatPage.xaml.cs');
   row('C2', 'the page names messages, C# names files', {
     branch: count(CH, 'else if (onPhotosVerb(current_url)) { }') === 1 && count(CH, 'onSavePhoto(') === 1, path: count(PH, 'SharedItems.localPathOf(fm)') === 1 && !/Path\.|File\.|Directory\./.test(PH), shown: count(PH, 'friend?.getMessage(selectedChannel, ') === 1,
-    push: count(PH, 'Utils.sendUiCommand(this, "photosDone"') === 2 && count(PH, 'Utils.sendUiCommand(this, "savePhotoFailed")') === 1, quiet: [...PH.matchAll(/Logging\.\w+\(([^;]*)\);/g)].every((m) => /^"[^"]*"( \+ e\.GetType\(\)\.Name)?$/.test(m[1])),
+    push: count(PH, 'Utils.sendUiCommand(this, "photosDone"') === 3 && count(PH, 'Utils.sendUiCommand(this, "savePhotoFailed")') === 1, quiet: [...PH.matchAll(/Logging\.\w+\(([^;]*)\);/g)].every((m) => /^"[^"]*"( \+ e\.GetType\(\)\.Name)?$/.test(m[1])),
   });
   const HP = rd('Spixi/Pages/Home/HomePage.xaml.cs');
   row('C3', 'an own block of code shows as code in the chats list', { word: HP.includes('if (lastmsg.localSender && !skipSelfPrefix && !isRoomRow && SpixiLocalization._SL("index-excerpt-self") is { Length: > 0 } self)') && HP.includes('excerpt = self + " " + excerpt;'), once: count(HP, '"index-excerpt-self"') === 1 });

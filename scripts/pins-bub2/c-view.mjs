@@ -3,7 +3,8 @@
  *   nothing; then the next photo, after the last one the photo before it, after the only one the view closes; a photo that goes while its question stands takes the question away; another photo that
  *   goes leaves this one · V3 a group: the person of THIS photo, "You" on mine; a bot room: no Delete on another person's photo without the admin right; a blind group: no address · V4 a GIF, a photo that is
  *   not loaded, a photo that is gone, an album with both · V5 the capabilities of the platform · V6 the answers · V7 Details · V8 a second tap, a reaction from outside, my reaction · V9 the bars do not
- *   close, the stage does; Escape takes the panel first; the texts of a stranger are text; the view before a contact is accepted.
+ *   close, the stage does; Escape takes the panel first; the focus goes back to the photo, also when its row was made anew; the texts of a stranger are text · V10 the log is made anew: a photo
+ *   that is still there stays in the view, one that is not leaves it; another chat closes the view; a repeated place in an album: ten ids at most.
  * LIMITS: no layout, no picture decode, no gallery, no share window: Chrome (docs/review-brief-bub2.md) and the walk hold those. */
 import { photoKit } from './kit.mjs';
 export default async function (h) {
@@ -29,7 +30,7 @@ export default async function (h) {
   {
     const s = await K.open([...album(), K.photo('d01', { done: 1 })]); await s.show(...ALL, 'd01'); s.tap('b01'); await s.wait(80); await s.out(/./);
     const got = {};
-    s.act('delete'); await s.wait(80); got.asks = s.modal().querySelector('.c-modal__title, h2').textContent + await s.out(ACT); s.no(); await s.wait(260); got.no = await s.out(ACT) + !!s.modal() + s.t('.c-mviewer__count');
+    s.act('delete'); await s.wait(80); got.asks = (s.modal() ? s.modal().querySelector('.c-modal__title, h2').textContent : 'no question') + await s.out(ACT); s.no(); await s.wait(260); got.no = await s.out(ACT) + !!s.modal() + s.t('.c-mviewer__count');
     s.act('delete'); await s.wait(80); s.yes(); got.yes = await s.out(ACT); s.push('deleteMessage', 'b01'); await s.wait(260); got.next = s.t('.c-mviewer__count'); s.act('save'); got.now = await s.out(ACT);
     s.act('delete'); await s.wait(80); s.push('deleteMessage', 'b00'); await s.wait(260); got.other = !!s.modal() + s.t('.c-mviewer__count'); s.push('deleteMessage', 'b02'); await s.wait(260); got.goes = !!s.modal() + s.t('.c-mviewer__count') + s.q('.c-mviewer__strip').hidden + await s.out(ACT);
     s.act('delete'); await s.wait(80); s.yes(); got.last = await s.out(ACT); s.push('deleteMessage', 'b03'); await s.wait(260); got.closed = s.acts();
@@ -74,8 +75,8 @@ export default async function (h) {
   }
   {
     const got = [];
-    for (const a of [['photosDone', 'save', '1', '0'], ['photosDone', 'save', '4', '0'], ['photosDone', 'save', '3', '1'], ['photosDone', 'save', '0', '4'], ['photosDone', 'share', '0', '1'], ['savePhotoFailed'], ['photosDone', 'share', '2', '0']]) { const s = await K.open(album()); s.push(...a); await s.wait(80); got.push(s.toast()); s.W.close(); }
-    ok(J(got) === J(['Photo saved', 'Photos saved (4)', 'Saved: 3. Not saved: 1.', 'Saved: 0. Not saved: 4.', 'Sharing did not work.', 'The photo could not be saved.', '']), 'bub2 (V6): one answer, with the number that did not work — ' + J(got));
+    for (const a of [['photosDone', 'save', '1', '0'], ['photosDone', 'save', '4', '0'], ['photosDone', 'save', '3', '1'], ['photosDone', 'save', '0', '4'], ['photosDone', 'share', '0', '1'], ['savePhotoFailed'], ['photosDone', 'share', '2', '0'], ['photosDone', 'share', '2', '1']]) { const s = await K.open(album()); s.push(...a); await s.wait(80); got.push(s.toast()); s.W.close(); }
+    ok(J(got) === J(['Photo saved', 'Photos saved (4)', 'Saved: 3. Not saved: 1.', 'Saved: 0. Not saved: 4.', 'Sharing did not work.', 'The photo could not be saved.', '', '']), 'bub2 (V6): one answer, with the number that did not work — ' + J(got));
   }
   {
     const s = await K.open([K.photo('d01', { done: 1, name: 'IMG_d01.<b>x</b>.jpg' }), K.photo('d02', { done: 1, size: '0' })]); await s.show('d01', 'd02'); const got = {};
@@ -87,10 +88,10 @@ export default async function (h) {
     const s = await K.open(album()); await s.show(...ALL); s.tap('b00'); await s.wait(80); await s.out(/./); const got = {}, sign = () => s.q('[data-act="react"] .c-mviewer__sign').textContent;
     s.act('save'); s.act('save'); s.menu()[0].click(); got.once = await s.out(ACT); await s.wait(1050); s.act('save'); got.later = await s.out(ACT);
     got.sign = sign(); const react = async () => { s.act('react'); await s.wait(80); return [...s.v().querySelectorAll('.c-mviewer__pop[data-open] .c-msgmenu__react')]; };
-    const row = await react(); got.row = row.length; row[0].click(); got.mine = sign() + (s.v().querySelector('.c-mviewer__pop[data-open]') === null); await s.out(/./);
+    const row = await react(); got.row = row.length; row[0].click(); got.mine = sign() + s.q('[data-act="react"]').getAttribute('aria-label') + (s.v().querySelector('.c-mviewer__pop[data-open]') === null); await s.out(/./);
     const again = await react(); again[0].click(); got.again = again.length + (await s.out(ACT)) + again[0].getAttribute('aria-pressed'); s.key('Escape'); await s.wait(80);
     s.key('ArrowRight'); got.other = sign(); s.push('addReactions', 'b01', 'like:🔥:1;', 'like:🔥;', ''); await s.wait(80); got.pushed = sign();
-    ok(J(got) === J({ once: 'ixian:savePhoto:b00', later: 'ixian:savePhoto:b00', sign: '', row: 6, mine: '👍true', again: '1true', other: '', pushed: '🔥' }), 'bub2 (V8): one wish is one request; one reaction per person, the sign of this photo — ' + J(got));
+    ok(J(got) === J({ once: 'ixian:savePhoto:b00,ixian:savePhotos:b00,b01,b02,b03', later: 'ixian:savePhoto:b00', sign: '', row: 6, mine: '👍React, 👍true', again: '1true', other: '', pushed: '🔥' }), 'bub2 (V8): the same request two times in a second is one, another one goes out; one reaction per person, the sign of this photo — ' + J(got));
     s.W.close();
   }
   {
@@ -100,7 +101,15 @@ export default async function (h) {
     for (const c of ['.c-mviewer__bar', '.c-mviewer__foot', '.c-mviewer__acts', '.c-mviewer__who']) down(s.q(c)); await s.wait(80); got.bars = s.acts() !== 'closed';
     s.menu(); await s.wait(80); s.key('Escape'); await s.wait(300); got.esc1 = !!s.q('.c-mviewer__pop[data-open]') + ',' + (s.acts() !== 'closed'); s.key('Escape'); await s.wait(300); got.esc2 = s.acts() + ' ' + (s.d.activeElement.getAttribute('aria-label') || '').includes('b00');
     s.tap('b00'); await s.wait(700); down(s.q('.c-mviewer__stage')); await s.wait(300); got.stage = s.acts();
-    ok(J(got) === J({ dark: 'darkdialogtrue', label: 'Image, <img src=x>, T, 1 of 4', text: '0<img src=x>', names: 0, bars: true, esc1: 'false,true', esc2: 'closed true', stage: 'closed' }), 'bub2 (V9): the bars never close it, the stage does; Escape takes the panel first — ' + J(got));
+    s.tap('b01'); await s.wait(80); s.push('addReactions', 'b01', 'like:👍:1;', '', ''); await s.wait(80); s.key('Escape'); await s.wait(700); got.back = (s.d.activeElement.getAttribute('aria-label') || '').includes('b01');
+    ok(J(got) === J({ dark: 'darkdialogtrue', label: 'Image, <img src=x>, T, 1 of 4', text: '0<img src=x>', names: 0, bars: true, esc1: 'false,true', esc2: 'closed true', stage: 'closed', back: true }), 'bub2 (V9): the bars never close it, the stage does; Escape takes the panel first — ' + J(got));
     s.W.close();
+  }
+  {
+    const got = {}, s = await K.open(album()); await s.show(...ALL); s.tap('b01'); await s.wait(80); const flush = (...rows) => { s.push('clearMessages', 'false'); for (const r of rows) s.push(...r); s.push('messagesDone'); };
+    flush(...album().filter((a) => a[1] !== 'b00')); await s.wait(300); got.same = s.t('.c-mviewer__name') + s.t('.c-mviewer__count'); s.act('delete'); await s.wait(80); flush(...album().slice(2)); await s.wait(300); got.next = !!s.modal() + s.t('.c-mviewer__count'); await s.out(/./);
+    flush(); await s.wait(300); got.empty = s.acts() + (await s.out(ACT)); flush(...album()); await s.show(...ALL); s.tap('b00'); await s.wait(80); got.again = s.t('.c-mviewer__count'); s.push('onChatScreenReady', 'addrOther'); await s.wait(300); got.other = s.acts(); got.errs = K.noErr(s.errs); s.W.close();
+    const m = await K.open(Array.from({ length: 12 }, (_, i) => K.photo('c' + String(i).padStart(2, '0'), { i: i % 10, n: 10, done: 1 }))); await m.show(...Array.from({ length: 12 }, (_, i) => 'c' + String(i).padStart(2, '0'))); m.tap('c00'); await m.wait(80); const line = m.menu()[0]; got.many = line.textContent; line.click(); got.ids = (await m.out(/savePhotos/)).split(',').length; m.W.close();
+    ok(J(got) === J({ same: 'addrPeer · 1 of 3', next: 'false · 1 of 2', empty: 'closed', again: ' · 1 of 4', other: 'closed', errs: true, many: 'Save all photos (10)', ids: 10 }), 'bub2 (V10): the view follows the log and never stands over another chat — ' + J(got));
   }
 }

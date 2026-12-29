@@ -128,7 +128,7 @@ export default async function (h) {
     (tileOf(d, 'aa03') || d.createElement('i')).click();
     await sleep(30);
     r.othersOpenFile = verbs(sent.slice(s1)).join('|') === 'ixian:openfile:fid2|ixian:openfile:fid3' && d.querySelectorAll('.c-mviewer').length === nV;
-    /* a file name is text, never markup (its text in Details: pins-bub2/c-view.mjs) */
+    /* the file name of a sender is not drawn in the view at all; in Details it is text: pins-bub2/c-view.mjs V7 holds that case, this row only that none came in */
     (tileOf(d, 'aa04') || d.createElement('i')).click();
     await sleep(50);
     const v4 = viewer(d);

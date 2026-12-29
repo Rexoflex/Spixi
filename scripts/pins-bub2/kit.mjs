@@ -20,8 +20,8 @@ export function photoKit(h) {
     s.menu = () => { const b = s.q('.c-mviewer__dots'); if (!b || b.hidden) return null; b.click(); return [...s.v().querySelectorAll('.c-mviewer__item')]; };
     s.shut = async () => { if (s.v()) s.v().close(); await h.sleep(320); };
     s.modal = () => s.d.querySelector('.c-modal[data-open]');
-    s.yes = () => [...s.modal().querySelectorAll('button')].pop().click();
-    s.no = () => s.modal().querySelector('button').click();
+    s.yes = () => { if (s.modal()) [...s.modal().querySelectorAll('button')].pop().click(); };
+    s.no = () => { if (s.modal()) s.modal().querySelector('button').click(); };
     /* a tap on the photo `id`: a row of its own, or a cell of an album */
     s.tile = (id) => [...s.d.querySelectorAll('#messages .c-mbubble')].find((b) => (b.getAttribute('aria-label') || '').includes('IMG_' + id + '.')) || (s.row(id) && s.row(id).querySelector('.c-mbubble, .c-fbubble'));
     s.tap = (id) => s.tile(id).click();

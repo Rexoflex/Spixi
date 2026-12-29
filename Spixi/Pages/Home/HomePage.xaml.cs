@@ -4127,38 +4127,12 @@ namespace SPIXI
 
                 if (App.startingScreen != "")
                 {
-                    /* ★★ #612 (device row C8): A NOTIFICATION TAP LANDED ON THE CHATS LIST
-                     * INSTEAD OF THE CHAT IT CAME FROM.
-                     *
-                     * The push carries `fa`, the sender's address, and the tap handler does
-                     * read it — it writes it here. The defect is what happened next: the
-                     * global was CLEARED first and the navigation attempted second, so every
-                     * way the attempt could fail silently consumed the deep link.
-                     *   · `onChat` returns without doing anything when the friend is not yet
-                     *     in FriendList — a race a cold start is guaranteed to run;
-                     *   · `pushPageLoaded` deliberately DROPS the target while a modal
-                     *     overlay (the resume lock) is up, or while another page is staging.
-                     *     Its own comment names this vector and says the link is lost.
-                     * Android has never had the bug: `MainActivity.tryNavigateToChat` refuses
-                     * to drive the navigation while those two predicates hold, and retries.
-                     * The rule moves here, where both platforms pass: DO NOT CONSUME WHAT
-                     * YOU HAVE NOT DELIVERED.
-                     *
-                     * ⚠ ROUND 2 (adversarial review). Three corrections, all of them the
-                     * difference between a fix and a new defect:
-                     *   1. THE COUNTER DOES NOT RUN WHILE BLOCKED. `updateUILoop` ticks every
-                     *      TWO seconds (Node.cs), not one, so the first cut's ceiling was ~20s
-                     *      — and it burned that budget during the LOCK, which is the one state
-                     *      where waiting is unambiguously right. Enter a password slowly and
-                     *      the link was dropped before the lock closed: the very symptom this
-                     *      is fixing. Android counts only unblocked attempts; so does this.
-                     *   2. IT NO LONGER SWALLOWS THE TICK. `return`ing on every unresolved
-                     *      tick skipped connectivity, the update banner, the backup reminder
-                     *      and the periodic loaders for the whole wait — during a cold start,
-                     *      which is exactly when the user is watching.
-                     *   3. THE BUDGET IS KEYED TO THE ADDRESS. A second tap overwrites
-                     *      `App.startingScreen`, and an un-keyed counter handed the new link
-                     *      the old link's spent budget. */
+                    /* The address of a notification tap. It is NOT cleared before the chat can open: onChat does
+                     * nothing while the friend is not in FriendList (a cold start), and pushPageLoaded drops its target
+                     * while a lock is up or another page is staging. So the link is cleared only when it was given
+                     * (known), when it cannot be used, or at the limit. Ticks while BLOCKED are not counted. A tick
+                     * that waits does not return: the rest of updateScreen still runs. The count belongs to the
+                     * address: a second tap starts at 0. */
                     string startingScreen = App.startingScreen;
                     if (startingScreenPending != startingScreen)
                     {
@@ -4174,9 +4148,8 @@ namespace SPIXI
                     }
                     catch (Exception e)
                     {
-                        // an unparseable address can never resolve — drop it rather than retry
-                        // sweep G-3: no `e` — the address comes off a push intent extra and
-                        // Ixian-Core's Address ctor formats it into the exception text
+                        // An address that cannot be parsed will never open: drop the link. The type only: the address
+                        // comes from the notification, and the message of the exception holds it.
                         Logging.error("Start screen address is not usable, dropping the deep link: " + e.GetType().Name);
                         usable = false;
                     }
@@ -4197,7 +4170,7 @@ namespace SPIXI
                         }
                         catch (Exception e)
                         {
-                            Logging.error("Error in selecting start screen: " + e.GetType().Name);   // sweep G-3: no `e` — carries the address
+                            Logging.error("Error in selecting start screen: " + e.GetType().Name);   // the type only: the message holds the address
                         }
                         return;
                     }
@@ -4212,24 +4185,11 @@ namespace SPIXI
                     // and fall through: the rest of this tick still runs while we wait
                 }
 
-                /* ★ N40 (#383, Damir 2026-08-18): connectivity and "update available" were the
-                 * two arms of ONE if/else. Three defects came out of that:
-                 *   1. An advertised update hid the offline state FOREVER — the connectivity
-                 *      arm was simply unreachable. The version check runs on a 1-hour period
-                 *      (Config.cs:47), which is why the state was honest at boot and gone
-                 *      "after long use" (the whole D-21/N40 symptom).
-                 *   2. The update arm never owned `warningDisplayed`, so the latch it competed
-                 *      for was left true and the `if (!warningDisplayed)` guard blocked the
-                 *      offline push even if the arm had been reachable.
-                 *   3. A throw anywhere in the version computation took the connectivity state
-                 *      with it, on every tick, silently.
-                 * Fix: connectivity FIRST and UNCONDITIONALLY, in its own try, and BEFORE every
-                 * other worker in this method (review MINOR-5: a recurring throw in
-                 * displayBackupReminder/loadApps/loadChats/loadTransactions aborts the tick
-                 * and would starve connectivity through a different door); the version
-                 * check runs last, in its own try. Damir's dial: BOTH may show — the shell
-                 * routes them to different regions (title-state vs banner, home.html) and no
-                 * longer clears one when the other lands. */
+                /* The connection state comes FIRST, in its own try, and before each other worker of this method: a
+                 * throw in displayBackupReminder, loadApps, loadChats or loadTransactions ends the tick and must not
+                 * take this state with it. The update notice is checked last, in its own try. BOTH can show: the shell
+                 * puts them in different places (the title state and the banner) and does not clear one for the
+                 * other. */
                 try
                 {
                     // Check the ixian dlt
@@ -4241,14 +4201,9 @@ namespace SPIXI
                             warningDisplayed = false;
                         }
                         connectivityWarningDelayCounter = 0;
-                        // ★ N70: the offline→online EDGE. Nothing else in the app sees it.
-                        // ★ #443: the edge is consumed only when the re-arm could actually
-                        // ANSWER. If the very first check is still in flight when the network
-                        // returns (!ready && !error), clearing the flag here threw the edge
-                        // away and the next answer waited a full checkVersionSeconds — one
-                        // hour — which is the same "never appears" the row was opened for,
-                        // just slower. Holding the flag costs one early-returning call per
-                        // tick and re-tries on the next tick instead.
+                        // The edge from offline to online: start the update check again (see sawOffline). The edge
+                        // is used up only when rearmUpdateCheck answers true. While the first check has no answer yet
+                        // it answers false: the flag stays, and the next tick asks again.
                         if (sawOffline && rearmUpdateCheck())
                         {
                             sawOffline = false;
@@ -4282,9 +4237,8 @@ namespace SPIXI
 
                 loadApps(false);
 
-                /* ★ perfb1 P-11 (SpareRearm): a resume (or an unlock) has no chats flush of its own — a pending re-arm asks
-                 * for ONE here, on the existing flag (no new push); never while a lock is up or staging, never in the
-                 * background (#46 r1 A-3 / S-6). */
+                /* A resume or an unlock has no chats flush of its own: a pending re-arm of the spare chat page asks
+                 * for ONE here, by the flag that exists. Not while a lock is up or staging. */
                 if (SpixiContentPage.askSpareRearmFlush(appLockUp()))
                 {
                     UIHelpers.shouldRefreshContacts = true;
@@ -4298,7 +4252,7 @@ namespace SPIXI
                 }
 
                 SAgentChat.tickRows(); SAgentWork.tickRows(); updateContactStatus();
-                raiseTxDirtyIfRowsStale();   // ★ #1132 lever 2: a rename / price tick reaches rows the tab entry no longer re-pushes
+                raiseTxDirtyIfRowsStale();   // a rename or a new price reaches rows that the tab entry does not push again
                 loadTransactions(false);
 
                 try
@@ -4310,12 +4264,9 @@ namespace SPIXI
 
                     if (UpdateVerify.compareVersionsWithSuffix(new_version, cur_version) > 0)
                     {
-                        /* Pushed EVERY tick, as it always was. Review MINOR-3: a C#-side
-                          * "pushed already" latch is the D-20/#357 strand class all over again
-                          * — a tick that lands in a reload window latches a DYING document and
-                          * the notice is gone for the session. It is also redundant: the shell
-                          * refuses a re-push of a notice the user dismissed (home.html
-                          * dismissedNotice), so the dismissal survives without C# state. */
+                        /* Pushed at EVERY tick, with no "pushed already" latch in C#: a tick during a reload would
+                         * latch on a document that is going, and the notice would be gone for the session. The shell
+                         * refuses a notice that the user dismissed, so the dismiss holds with no state here. */
                         Utils.sendUiCommand(this, "showWarning", String.Format(SpixiLocalization._SL("global-update-available"), new_version));
                     }
                 }
@@ -4323,63 +4274,26 @@ namespace SPIXI
                 {
                     Logging.error("Exception occurred in HomePage.UpdateScreen: " + e);
                 }
-                /* ★ #440/#443 — BLOCKCHAIN-SCAN PROGRESS. Every number already exists in
-                 * the build; nothing in Spixi/Pages read block height before this.
-                 *   current = IxianHandler.getLastBlockHeight() → Node.cs:599, the
-                 *             TIV header scan's own position.
-                 *   target  = IxianHandler.getHighestKnownNetworkBlockHeight() → Core's
-                 *             default (IxianNode.cs:101) → a middle-third majority over
-                 *             connected peers, clamped by a time estimate.
-                 *   origin  = the FIRST non-zero height this session saw. ⚠ NOT
-                 *             CoreConfig.bakedBlockHeight: a resumed run continues from
-                 *             stored headers nowhere near it, so anchoring there makes
-                 *             every launch read a few percent while the client is current.
-                 * ★ ZERO IS UNKNOWN. getLastBlockHeight() is 0 before the first header
-                 * lands and determineHighestNetworkBlockNum() is 0 with no peers —
-                 * dividing them gives a confident 0%. Both are passed through verbatim
-                 * and the shell owns the indeterminate state.
-                 * Pushed only on CHANGE: this runs every second and the scan steps 250
-                 * headers at a time, so an unconditional push would be mostly noise. */
+                /* The progress of the blockchain scan.
+                 *   current = IxianHandler.getLastBlockHeight(): the position of the header scan.
+                 *   target  = the height that the connected peers report (see below).
+                 *   origin  = where this catch-up started (scanOriginBlock).
+                 * ZERO MEANS "NOT KNOWN": current is 0 before the first header, target is 0 with no peers. Both go to
+                 * the shell as they are; the shell shows that state as indeterminate. Pushed on a CHANGE only. */
                 try
                 {
                     ulong scanCurrent = IxianHandler.getLastBlockHeight();
-                    /* ★ #453, Damir on device: the bar restarted at 0% on EVERY launch even
-                     * after #451 persisted the anchor — because of WHICH height we asked for.
-                     * `getHighestKnownNetworkBlockHeight()` is max(OUR height, the peer
-                     * majority), and the majority is 0 until peers connect. So for the first
-                     * seconds of every launch it returned our OWN height, target == current,
-                     * the caught-up test below read that as "current" and WIPED the anchor.
-                     * Peers then arrived, target jumped, and the anchor re-set to wherever
-                     * the scan was: 0%. It also made the row vanish in that same window.
-                     * `determineHighestNetworkBlockNum()` returns 0 with no peers, which is
-                     * the "we do not know yet" signal — and the shell already owns that
-                     * state as INDETERMINATE. So ask for the raw answer and pass the zero
-                     * through instead of hiding it behind a max(). */
+                    /* determineHighestNetworkBlockNum(), NOT getHighestKnownNetworkBlockHeight(): that one is the
+                     * larger of OUR height and the answer of the peers, so with no peers it gives our own height.
+                     * target == current would then read as "caught up" below and clear the origin. The raw answer
+                     * is 0 with no peers, and 0 means "not known". */
                     ulong scanTarget = CoreProtocolMessage.determineHighestNetworkBlockNum();
 
-                    /* ★ F6 — THE FIX, and the device log is what found it. #453 already
-                     * handled "no peers yet" (target 0) and "target == current at boot". It
-                     * did NOT handle a target that is a real, non-zero, WILDLY STALE number:
-                     *     [SCANDIAG] current=6028792 target=5333999 origin=0 lag=-694793
-                     * — the peer majority reporting a height ~700 000 blocks behind us, for
-                     * roughly the first 40 seconds of a run.
-                     *
-                     * That single bad reading caused BOTH halves of what Damir saw:
-                     *   · the shell's caught-up test is `lag <= 2`, and a NEGATIVE lag
-                     *     satisfies it, so the row vanished while the phone was 150 000
-                     *     blocks behind — "appears and disappears at random";
-                     *   · worse, the anchor logic below read it as caught up and RETIRED the
-                     *     origin, so when the target corrected the bar re-anchored to the
-                     *     current height and restarted from 0 % — exactly his note, "the scan
-                     *     was at 19 %, I restarted, and now there's no scan".
-                     *
-                     * A target we cannot believe is not "caught up", it is NOT KNOWN — and
-                     * this codebase already has a channel for that, the zero the shell renders
-                     * as indeterminate. So an implausible target is converted into it rather
-                     * than given a new state of its own.
-                     *
-                     * ⚠ ADDITIVE comparison, never a ulong subtraction (#453, and the pin
-                     * that caught the same class in this batch's own probe). */
+                    /* A target far BELOW our own height cannot be believed (the peers can report an old height for
+                     * some time after the start). That is not "caught up", it is NOT KNOWN: it becomes 0, the value
+                     * that the shell shows as indeterminate. Else the caught-up tests, here and in the shell, would
+                     * pass for it, and the origin would be cleared. An ADDITIVE comparison, never a subtraction of
+                     * ulongs. */
                     if (scanTarget > 0 && scanCurrent > scanTarget + SCAN_TARGET_STALE_MARGIN)
                     {
                         Logging.info("[SCANDIAG] target " + scanTarget + " is below current "
@@ -4405,23 +4319,19 @@ namespace SPIXI
                         }
 
                         ulong newOrigin = scanOriginBlock;
-                        /* ⚠ `scanTarget > 0` is the whole guard: a zero target means NO PEERS,
-                         * not "caught up", and clearing on it is exactly the #453 bug.
-                         * ⚠ And the comparison is ADDITIVE, never `scanTarget - scanCurrent`:
-                         * these are ulongs, so a target BELOW the current height — normal
-                         * when we are momentarily ahead of what peers report — underflows to
-                         * an enormous number and the test silently never fires. */
+                        /* `scanTarget > 0` is needed: a target of 0 means NO PEERS, not "caught up". And the comparison
+                         * is ADDITIVE, never `scanTarget - scanCurrent`: these are ulongs, and a target BELOW the
+                         * current height (normal when we are a moment ahead of the peers) would wrap to a very large
+                         * number. */
                         if (scanTarget > 0 && scanTarget <= scanCurrent + SCAN_CURRENT_LAG)
                         {
-                            // Caught up — retire the anchor so the NEXT gap starts at 0%.
+                            // Caught up: clear the origin, so that the NEXT gap starts at 0 %.
                             newOrigin = 0;
                         }
                         else if (scanOriginBlock == 0 || scanCurrent < scanOriginBlock)
                         {
-                            /* We just fell behind, OR the current height dropped below the
-                             * anchor — a re-org, a restore or a storage reset. Without the
-                             * second case the bar sits frozen at 0% for the whole catch-up
-                             * and then jumps (audit MINOR-4). */
+                            /* We just fell behind, OR the current height is below the origin (a re-org, a restore, a
+                             * reset of the storage): the origin starts here. */
                             newOrigin = scanCurrent;
                         }
                         if (newOrigin != scanOriginBlock)
@@ -4435,28 +4345,10 @@ namespace SPIXI
                     {
                         lastScanCurrent = scanCurrent;
                         lastScanTarget = scanTarget;
-                        /* #456: FOURTH ARGUMENT, additive. The shell decides visibility —
-                         * it is the side that knows the balance and the row count — so
-                         * this only reports whether the wallet was generated here. An
-                         * older shell ignores the extra argument. */
-                        /* ★ F6 INSTRUMENTATION (log only — Damir: "the scan row appears and
-                         * disappears at random"). #294 forbids building past a missing repro,
-                         * and this one cannot be decided from source: BOTH suspects in
-                         * scan-progress.js:164-224 are consistent with what he saw — the
-                         * SHOW_LAG 20 / HIDE_LAG 2 hysteresis oscillating around the band,
-                         * and the indeterminate (target == 0) frame un-hiding a row the lag
-                         * test had just hidden, which is the #446 MAJOR shape turned on
-                         * itself.
-                         *
-                         * The triple is logged at the PUSH, so the log shows exactly what the
-                         * shell was told and in what order. `lag` is printed because it is
-                         * the number the shell actually branches on: a log that alternates
-                         * lag=3, lag=1, lag=25 is the hysteresis, while one that stays stable
-                         * but is punctuated by target=0 frames is the indeterminate re-show.
-                         * Two different fixes; one 60-second log tells them apart.
-                         *
-                         * Only fires when a value CHANGED (the enclosing guard), so a quiet
-                         * chain writes nothing. */
+                        /* The fourth argument says whether the wallet was made on this device. The shell decides
+                         * whether the row shows: it knows the balance and the row count. The [SCANDIAG] line holds
+                         * what the shell is told, in order; `lag` is the number that the shell decides on. Written
+                         * only when a value CHANGED. */
                         Logging.info("[SCANDIAG] current=" + scanCurrent
                             + " target=" + scanTarget
                             + " origin=" + scanOriginBlock
@@ -4480,7 +4372,7 @@ namespace SPIXI
                 // Check if we should reload certain elements
                 if (Node.changedSettings == true)
                 {
-                    Utils.sendUiCommand(this, "loadAvatar", Utils.imageToDataUri(IxianHandler.localStorage.getOwnAvatarPath()));   // X1
+                    Utils.sendUiCommand(this, "loadAvatar", Utils.imageToDataUri(IxianHandler.localStorage.getOwnAvatarPath()));
                     Node.changedSettings = false;
                 }
 
@@ -4503,28 +4395,18 @@ namespace SPIXI
                     return;
                 }
 
-                // C18 (#265, Opus review MINOR-5): consume the global refresh flag HERE.
-                // Nine pages override updateScreen() WITHOUT calling base (MiniApp,
-                // ContactDetails, WalletSent, Downloads, Dev, Contributors, Apps,
-                // AppNew, AppDetails) — with one of those stack-last AND another as the
-                // top overlay, nothing consumed the flag and the ring never rendered
-                // anywhere. HomePage always ticks, so this is the reliable consumer;
-                // flag cleared FIRST, then a single broadcast to every call-capable
-                // WebView (base.updateScreen keeps working for the present-time path).
+                // The global flag refreshAppRequests is used up HERE. Some pages override updateScreen() and do not
+                // call the base; with such pages on top, nothing else would use the flag. HomePage always ticks. The
+                // flag is cleared FIRST, then one broadcast goes to each WebView that can show a call.
                 if (UIHelpers.refreshAppRequests)
                 {
                     UIHelpers.refreshAppRequests = false;
                     SpixiContentPage.broadcastCallState();
                 }
-                /* ★★ #46 loop O (L11 F2): `Last()` threw "Sequence contains no elements"
-                 * when the 2 s tick landed inside the teardown window, where the
-                 * NavigationStack is empty. The throw is caught below, so it was noise —
-                 * but it is noise that hides a REAL error in exactly the window where an
-                 * error matters. `LastOrDefault()` returns null there, and every use of
-                 * `page` below already tolerates null. */
-                /* ★ C-01 (#1245): this tick runs on Node.updateUILoop's POOL thread — the NavigationStack is read on
-                 * the MAIN thread (a copy, Utils.navigationStackSnapshot), bounded at 500 ms; a busy main thread falls
-                 * back to the last main-thread copy instead of enumerating the live list off-thread. */
+                /* This tick runs on the POOL thread of Node.updateUILoop. The NavigationStack is read on the MAIN
+                 * thread (a copy, Utils.navigationStackSnapshot), with a limit of 500 ms; when the main thread is
+                 * busy, the last copy that it made is used. LastOrDefault: the stack can be empty during a teardown,
+                 * and each use of `page` below accepts null. */
                 Page[] navCopy;
                 if (MainThread.IsMainThread)
                 {
@@ -4553,17 +4435,15 @@ namespace SPIXI
                     ((SpixiContentPage)detailContent).updateScreen();
                 }
 
-                // #225: overlays are live surfaces outside the NavigationStack — tick
-                // the TOP one (parity with the old top-of-stack behaviour: the chat
-                // overlay gets its online-status/nick updates every second).
+                // Overlays are live surfaces outside the NavigationStack: tick the TOP one too (a chat overlay gets
+                // its online state and its nick from this).
                 var topOverlay = SpixiContentPage.getTopOverlay();
                 if (topOverlay != null && topOverlay.pageLoaded)
                 {
                     topOverlay.updateScreen();
                 }
-                // #247: with a chat-info PANE open, the conversation sits BELOW it in
-                // the overlay stack but stays VISIBLE beside it — keep it ticking too
-                // (it was the top overlay whenever visible before the pane existed).
+                // With a chat info PANE open, the conversation is BELOW it in the overlay stack but stays VISIBLE
+                // beside it: tick it too.
                 if (topOverlay is ContactDetails)
                 {
                     foreach (SpixiContentPage op in SpixiContentPage.getOverlayPages())
@@ -4581,34 +4461,24 @@ namespace SPIXI
             }
         }
 
-        // #225: overlays never fire OnAppearing on this host (it is never detached) —
-        // per-close refreshes live here instead.
-        /* ★ Session I — L14 cover handshake: SettingsPage received `ixian:handoff` and is
-         * holding its pop. Tell the home shell to consume the hand-off NOW (it mounts the
-         * directory cover and answers `ixian:coverpainted`), instead of leaving the
-         * consumer to a storage event that WKWebView may never fire. */
+        /* The cover handshake: SettingsPage got ixian:handoff and holds its pop. Tell the home shell to take the
+         * hand-off NOW: it mounts the cover of the directory and answers ixian:coverpainted. */
         protected internal override void onCoverHandoff()
         {
             Utils.sendUiCommand(this, "onHandoff");
         }
 
-        /* ★ S11's store retired (Session AD). The Account page used to hand "land on the
-         * tab I tapped" to this shell through a localStorage key (`spixi.landtab`, #238:
-         * a storage event + focus/visibility fallbacks + a 15 s staleness guard + the
-         * [LANDTAB] probe that measured which consumer won). It is ONE PUSH now:
-         * SettingsPage receives `ixian:landtab:<id>` from its shell and forwards it here
-         * BEFORE it sends its own exit verb, so the home document switches its tab while
-         * it is still covered — the earliest of the old consumers, on every platform,
-         * WKWebView included (which never fired the cross-document storage event).
-         * `id` is one word from a FIXED set (the shell's nav ids); anything else is
-         * dropped here and logged as "other" — no free text reaches the log or the push. */
+        /* "Land on the tab that I tapped", from Account: SettingsPage gets ixian:landtab:<id> from its shell and
+         * passes it here BEFORE it sends its own exit word, so that the home document changes its tab while it is
+         * still covered. `id` is one word of a FIXED set (the nav ids of the shell); each other value is dropped here
+         * and logged as "other": no free text reaches the log or the push. */
         private static readonly string[] LAND_TAB_IDS = { "chats", "wallet", "apps", "contacts" };
 
         public void landOnTab(string id)
         {
             if (P1Perf.enabled)
             {
-                // ★ P-1 (#1127) — TEMPORARY, retire with the [P1] set: the id only when it is [a-z0-9]{1,12}.
+                // Temporary [P1]: the id only when it is [a-z0-9]{1,12}.
                 P1Perf.line("landtab " + (id != null && System.Text.RegularExpressions.Regex.IsMatch(id, "^[a-z0-9]{1,12}\\z") ? id : "other") + " recv");
             }
             if (id == null || Array.IndexOf(LAND_TAB_IDS, id) < 0)
@@ -4619,19 +4489,19 @@ namespace SPIXI
             Utils.sendUiCommand(this, "landOnTab", id);
         }
 
+        // An overlay closed. Overlays do not raise OnAppearing on this host (it is never detached), so the
+        // refreshes after a close are here.
         public override void onOverlayClosed(SpixiContentPage overlay)
         {
             if (overlay is SettingsPage)
             {
-                /* ★ S20I #46 r1 (security MINOR-1): a closed Account page is parked HIDDEN (#315) — it is no longer on
-                 * screen, so the address moment must wait again until the next present (onOverlayPresented sets it) */
+                /* A closed Account page is parked HIDDEN: it is not on the screen, so the address moment waits again
+                 * until the next present (onOverlayPresented sets the flag). */
                 ((SettingsPage)overlay).shownToUser = false;
-                // Same refresh the (push-era) fromSettings branch below does.
+                // The same refresh as the fromSettings branch of OnAppearing.
                 Utils.sendUiCommand(this, "setTheme", ThemeManager.getResolvedAppearanceName());
-                Utils.sendUiCommand(this, "loadAvatar", Utils.imageToDataUri(IxianHandler.localStorage.getOwnAvatarPath()));   // X1
-                // #245: drop the rail's Account highlight back to the real in-page tab.
-                // (★ Session I: the [PAINTDIAG] account-closed stamp retired with its set; the
-                // flash it measured is closed by the L14 cover handshake — onCoverHandoff below.)
+                Utils.sendUiCommand(this, "loadAvatar", Utils.imageToDataUri(IxianHandler.localStorage.getOwnAvatarPath()));
+                // The rail marks the real tab of the page again, not Account.
                 Utils.sendUiCommand(this, "onSettingsClosed");
                 UIHelpers.shouldRefreshContacts = true;
                 fromSettings = false;
@@ -4639,19 +4509,16 @@ namespace SPIXI
             else if (overlay is SingleChatPage)
             {
                 fromChat = false;
-                // N49 (#370, #369 F5): drop the chats-list row highlight when the
-                // conversation closes — it stayed tinted for the whole session.
-                // Tag-replace ordering (the N24/AppDetailsPage branch below): switching
-                // conversations closes the OLD chat AFTER the new one presented and
-                // pushed its own highlight — clear only when NO conversation remains.
+                // Clear the highlight of the row in the chats list when the conversation closes. A change of
+                // conversation closes the OLD chat AFTER the new one was presented and marked its own row: clear only
+                // when NO conversation is left.
                 if (!SpixiContentPage.getOverlayPages().Exists(p => p is SingleChatPage))
                 {
                     Utils.sendUiCommand(this, "selectChat", "");
                 }
-                // #247: a conversation's info pane has no life of its own — closing
-                // the chat closes it (no dirty state; commits are per-action).
-                // ★ S9 A3 #1179 (a): not while the pane is following a switch to a chat that is open (the tag-replace closes
-                // the OLD chat after the new one presented) — the new pane's own tag-replace closes the old pane.
+                // The info pane of a conversation closes with its chat (it holds no unsaved state). Not while the
+                // pane follows a switch to a chat that is open: the OLD chat closes after the new one was presented,
+                // and the new pane closes the old pane by its tag.
                 string? followed = infoPaneFollow.target;
                 bool followChatOpen = followed != null
                     && SpixiContentPage.getOverlayPages().Exists(p => p is SingleChatPage scf && scf.friend != null && scf.friend.walletAddress.ToString() == followed);
@@ -4660,43 +4527,30 @@ namespace SPIXI
                     endInfoPaneFollow();
                     closeContactDetailsOverlays();
                 }
-                // #334 iOS-64: the chat flushed its draft to localStorage on the way
-                // out, but home only re-reads drafts at a STRUCTURAL row rebuild —
-                // without this the "Draft:" excerpt lagged until the next natural
-                // flush (~10s+). Same one-liner the SettingsPage branch above ships.
+                // The chat stored its draft on the way out, and home reads the drafts only when it builds the rows
+                // again: ask for that, so that the "Draft:" excerpt shows now.
                 UIHelpers.shouldRefreshContacts = true;
-                /* #902 (the #46 loop over #897, MINOR): before #897 a conversation closed only
-                 * because the user closed it, on the chats list. The tab sweep now closes one
-                 * while the user is ARRIVING on Wallet or Apps — and the "rate the app" prompt
-                 * and the chats-list frame probe both rode that close. A prompt over the
-                 * wallet the user just opened is wrong, and a probe labelled
-                 * `chats-after-close` that measures 600 ms of the WALLET tab poisons the very
-                 * number the pre-warm decision (#864) waits on. Both want the chats list on
-                 * screen. The spare warm below is deliberately NOT gated: skipping it makes
-                 * the next conversation open cold, and whether it costs the wallet's paint
-                 * anything is unmeasured (#294). */
-                bool chatsListOnScreen = currentTab == "tab1" && !homeShellTakeoverOpen;   // r2: the L6 hand-off closes a chat on tab1 UNDER a full-shell takeover — the same predicate the hero colour already uses
+                /* The rating prompt and the frame probe of the chats list want the chats list ON THE SCREEN. A tab
+                 * switch also closes a conversation, while the user arrives on Wallet or Apps. The warm of the spare
+                 * below is NOT held back by this test: without it the next conversation opens cold. */
+                bool chatsListOnScreen = currentTab == "tab1" && !homeShellTakeoverOpen;   // a takeover of the whole shell covers the list on tab1 too
                 if (SpixiFlags.S20G && fromSettings)
                 {
-                    chatsListOnScreen = false;   // ★ S20G F-1: closed for the Account overlay (onSettings) — the chats list is not on screen
+                    chatsListOnScreen = false;   // closed for the Account overlay (onSettings): the chats list is not on the screen
                 }
                 if (chatsListOnScreen)
                 {
                     checkForRating();
                 }
-                /* ★ Session O [CDPERF] — TEMPORARY. The pre-warm's BEFORE number (prewarm-chat-spec
-                 * §4 row 1, #780's one warning): the 600 ms after a conversation closes is when the
-                 * user scrolls the chats list, and it is where warm() is scheduled (Session P, below
-                 * in the same guard). The same probe the present uses, started HERE, reports the
-                 * list's frame drops before the pre-warm existed — and now after it, from the same
-                 * line. Only when no conversation remains (a tag-replace close would measure the
-                 * NEW chat instead). Fixed words + integers. Retire with the [CDPERF] set. */
+                /* [CDPERF], temporary: the frames of the chats list in the 600 ms after a conversation closed, where
+                 * the warm of the spare starts. Only when no conversation is left (after a change of conversation it
+                 * would measure the NEW chat). Fixed words and integers. */
                 if (!SpixiContentPage.getOverlayPages().Exists(p => p is SingleChatPage))
                 {
 #if ANDROID
                     try
                     {
-                        if (chatsListOnScreen)   // #902: the label says CHATS — measure only the chats list
+                        if (chatsListOnScreen)   // the label says CHATS: measure the chats list only
                         {
                             SingleChatPage.CdperfFrameProbe.start(System.Diagnostics.Stopwatch.StartNew(), "chats-after-close");
                         }
@@ -4706,22 +4560,17 @@ namespace SPIXI
                         Logging.warn("[CDPERF] chats-after-close probe failed to start: " + ex.GetType().Name);
                     }
 #endif
-                    /* ★★ Session P — TRIGGER A of the pre-warm (prewarm-chat-spec §2): the
-                     * conversation closed and none remains → warm the next spare on IDLE, after
-                     * the close animation, never synchronously on the close (#780's one warning
-                     * is jank moved onto the chats list; the probe above measures exactly that
-                     * window, before and after). Same guard as the probe on purpose: a
-                     * tag-replace close would warm while the NEW chat is presenting. */
+                    /* Trigger A of the spare chat page (see CHAT_SPARE_WARM_AFTER_CLOSE_MS): the conversation closed
+                     * and none is left. Inside the same test as the probe on purpose: after a change of conversation
+                     * the warm would run while the NEW chat is presented. */
                     scheduleChatSpareWarm(CHAT_SPARE_WARM_AFTER_CLOSE_MS);
                 }
             }
             else if (overlay is AppDetailsPage)
             {
-                // N24: drop the apps-tab row highlight when the details pane closes.
-                // Tag-replace ordering (the ContactDetails branch below): the OLD pane
-                // closes AFTER its replacement presented — clear only when NO details
-                // pane remains, or a replace would wipe the highlight the new pane
-                // just pushed. Narrow closes push a harmless no-op clear.
+                // Clear the highlight of the row in the Apps tab when the details pane closes. The OLD pane closes
+                // AFTER its replacement was presented: clear only when NO details pane is left, else the mark of the
+                // new pane would go.
                 if (!SpixiContentPage.getOverlayPages().Exists(p => p is AppDetailsPage))
                 {
                     Utils.sendUiCommand(this, "selectApp", "");
@@ -4730,39 +4579,35 @@ namespace SPIXI
             else if (overlay is ContactDetails)
             {
                 infoPaneCol2Pending = false;
-                // Collapse the info column only when NO info pane remains open — a
-                // "chatinfo" tag-replace closes the OLD pane AFTER the new one
-                // presented (and re-expanded the column for itself).
+                // Collapse the info column only when NO info pane is left open: a "chatinfo" tag swap closes the OLD
+                // pane AFTER the new one was presented (and the new one opened the column for itself).
                 if (!SpixiContentPage.getOverlayPages().Exists(p => p is ContactDetails))
                 {
                     infoPaneCol2Open = false;
-                    infoPaneCol2Page = null;   // ★ #1166 lever 7
-                    setInfoColumnNow(0);       // ★ #1166 lever 7: stops a running column motion first
+                    infoPaneCol2Page = null;
+                    setInfoColumnNow(0);   // also stops a running motion of the column
                 }
             }
         }
 
-        // Unit 6 (#247): presentation-time pin of the chat-info pane. The overlay was
-        // staged full-span with a leading margin (real width during load); NOW — in the
-        // same main-thread frame it became visible — pin it to col 2 and expand the
-        // column, so the pane appears fully painted with zero empty-strip frames.
-        // Room is re-checked against the CURRENT window (it may have changed during the
-        // load); no room anymore → the pane degrades to the full-span takeover.
+        // An overlay was presented. For the chat info pane: it was staged over the full width with a leading margin
+        // (its real width during the load). NOW, in the main-thread turn in which it became visible, it gets
+        // column 2 and the column opens. The room is tested again for the window as it is NOW; with no room the
+        // pane goes to column 1 or to the full width.
         public override void onOverlayPresented(SpixiContentPage overlay)
         {
             if (overlay is SingleChatPage && isDesktopPlatform() && rightContent.IsVisible)
             {
-                scheduleChatSpareWarm(CHAT_SPARE_WARM_AFTER_PRESENT_MS);   // ★ #1132 lever 3: trigger C (see the constant)
+                scheduleChatSpareWarm(CHAT_SPARE_WARM_AFTER_PRESENT_MS);   // trigger C (see the constant)
             }
             if (overlay is SettingsPage)
             {
-                /* ★★ B7 (office walk #1084, Mac: Back from Contacts showed the Wallet before Account).
-                 * The home shell holds its Contacts takeover on glass over the Back-to-Account hop
-                 * until the Account page is really visible — this is that moment (fresh present AND
-                 * the parked re-present, representParkedOverlay). A fixed verb, no payload. */
+                /* The home shell holds its Contacts takeover over the step back to Account until the Account page is
+                 * really visible: this is that moment (a new present AND the present of the parked page). A fixed
+                 * word, no argument. */
                 Utils.sendUiCommand(this, "onSettingsShown");
-                /* ★ S20I (P32): the Account page is on screen NOW — the address moment may be granted from here on, and the
-                 * page re-reads its moment state (a warm page asked while hidden and was told to wait) */
+                /* The Account page is on the screen NOW: the address moment can be given from here on, and the page
+                 * reads its moment state again (a warm page asked while it was hidden and was told to wait). */
                 if (SpixiFlags.S17Moments && SpixiFlags.S20AddrHelp)
                 {
                     ((SettingsPage)overlay).shownToUser = true;
@@ -4772,33 +4617,25 @@ namespace SPIXI
             }
             if (overlay is SingleChatPage presentedChat)
             {
-                /* ★ #1093 (Damir, Android: FAB → contact flashed the chats list): the home shell holds its
-                 * FAB picker over the chat open until the conversation is visible — this is that moment.
-                 * A fixed verb, no payload; a no-op in the shell when nothing is held. */
+                /* The home shell holds its contact picker over the open of a chat until the conversation is visible:
+                 * this is that moment. A fixed word, no argument; the shell does nothing when it holds nothing. */
                 Utils.sendUiCommand(this, "onChatShown");
-                // N49 (#370): the chats-list row highlight is pushed at PRESENT time —
-                // the one moment the conversation provably exists (the N24/A-1 grammar;
-                // the old push at the pushPageLoaded call site could highlight a row
-                // whose staged page was dropped). WIDE only (loop r2 F-1): on a phone
-                // the takeover's CLOSE ANIMATION reveals the list BEFORE the clear
-                // lands, so an unconditional stamp painted the just-left row tinted
-                // for the whole slide-out — and cost two render passes per open.
-                // (Named presentedChat, not scp — a lambda at the end of this method
-                // already declares scp; the shadow would be CS0136.)
+                // The highlight of the row in the chats list is sent at the PRESENT, the one moment when the
+                // conversation is known to be open (a staged page can be dropped). WIDE only: on a phone the close
+                // animation of the takeover shows the list BEFORE the clear arrives, and the row would be marked for
+                // the whole slide out.
                 if (rightContent.IsVisible)
                 {
                     Utils.sendUiCommand(this, "selectChat", presentedChat.friend.walletAddress.ToString());
                 }
-                followInfoPane(presentedChat);   // ★ S9 A3 #1179 (a)
+                followInfoPane(presentedChat);   // the desktop info pane follows
                 return;
             }
             if (overlay is AppDetailsPage)
             {
-                // N24 (loop A-1): the apps-tab row highlight is pushed at PRESENT
-                // time — the one moment the pane provably exists. A drop before
-                // present (lock in place, preload staging) now simply never
-                // highlights. Narrow presents push too: the takeover covers the
-                // list, so the stamp is invisible there and the close clears it.
+                // The highlight of the row in the Apps tab is sent at the PRESENT, the one moment when the pane is
+                // known to be open. A narrow present sends it too: the takeover covers the list, and the close
+                // clears it.
                 Utils.sendUiCommand(this, "selectApp", ((AppDetailsPage)overlay).selectedAppId);
                 return;
             }
@@ -4808,27 +4645,26 @@ namespace SPIXI
             }
             if (!infoPaneCol2Pending)
             {
-                // Loop fix A-1 (MAJOR): a col-1/full-span info pane presented while a
-                // PREVIOUS col-2 pane is still expanded (the "chatinfo" tag-replace is
-                // about to close it) — the new pane does NOT own col 2, and the old
-                // pane's onOverlayClosed will see "a ContactDetails remains" and skip
-                // the collapse. Collapse it here, or the empty 360px column stays.
+                // An info pane for column 1 or the full width was presented while a pane of BEFORE still has column 2
+                // open (the "chatinfo" tag swap is about to close it). The new pane does not have column 2, and the
+                // onOverlayClosed of the old pane will see "a ContactDetails is left" and not collapse. Collapse
+                // here, or an empty column stays.
                 if (infoPaneCol2Open)
                 {
                     infoPaneCol2Open = false;
-                    infoPaneCol2Page = null;   // ★ #1166 lever 7
-                    setInfoColumnNow(0);       // ★ #1166 lever 7: stops a running column motion first
+                    infoPaneCol2Page = null;
+                    setInfoColumnNow(0);   // also stops a running motion of the column
                 }
                 return;
             }
-            // ★ #1166 lever 7: the fit test (wide · the open chat is the target · room) moved into infoPaneFitsCol2 —
-            // the same copy revealStage's entry query read a moment ago, BEFORE the flag is consumed here.
+            // The fit test is infoPaneFitsCol2: the copy that overlayColumnMotion read a moment ago for revealStage,
+            // BEFORE the flag is used up here.
             bool wide = rightContent.IsVisible;
             ContactDetails cd = (ContactDetails)overlay;
             bool willSlide = overlayColumnMotion(overlay, true, out _) != ColumnMotion.None;   // what revealStage was told
             infoPaneCol2Pending = false;
-            infoPaneSwapNoMotion = false;   // ★ S9 A3 #1179 (a): consumed — the swapped pane snaps to the width the column already has
-            if (infoPaneFollow.onPanePresented(cd.friendAddressString()))   // ★ #46 r1 (MAJOR-1): step (3) — the follow is done
+            infoPaneSwapNoMotion = false;   // used up: the swapped pane takes the width that the column has
+            if (infoPaneFollow.onPanePresented(cd.friendAddressString()))   // the follow ends here
             {
                 infoPaneFollowFrom = null;
             }
@@ -4839,49 +4675,47 @@ namespace SPIXI
                 infoPaneCol2Page = cd;
                 if (willSlide)
                 {
-                    /* ★ #1166 lever 7: the column moves on the slide clock (InfoPaneMotion) — it no longer snaps to the
-                     * pane width in this frame. The [P1] `infopane open` line + `frames infopane` come from here. */
+                    /* The column moves on the slide clock (InfoPaneMotion). The [P1] lines `infopane open` and
+                     * `frames infopane` come from there. */
                     animateInfoColumn(true, paneW, cd);
                 }
                 else
                 {
-                    setInfoColumnNow(paneW);   // a stage that did not slide (no motion asked) gets today's snap
+                    setInfoColumnNow(paneW);   // a stage that did not slide gets its width at once
                     SpixiContentPage.releaseStageWidth(cd);
                     if (P1Perf.enabled)
                     {
-                        P1Perf.line("infopane col w=" + (long)Math.Round(paneW));   // ★ P-1 (#1127) — TEMPORARY
+                        P1Perf.line("infopane col w=" + (long)Math.Round(paneW));   // temporary [P1]
                         P1Perf.framesAfter("infopane");
                     }
                 }
             }
             else
             {
-                // #248 degrade grammar: on a WIDE window the info covers only the
-                // conversation region (col 1, the detail slot); narrow = full span.
+                // No room in column 2. In a WIDE window the info covers only the conversation region (column 1);
+                // narrow: the full width.
                 SpixiContentPage.rehomeOverlay(overlay, wide ? 1 : -1);
-                SpixiContentPage.releaseStageWidth(overlay);   // ★ #1166 lever 7 belt: never leave a pinned width outside col 2
-                // A-1 family: this pane no longer owns col 2 — if a replaced col-2
-                // pane left the column expanded, collapse it.
+                SpixiContentPage.releaseStageWidth(overlay);   // never leave a pinned width outside column 2
+                // This pane does not have column 2: when a replaced pane left the column open, collapse it.
                 if (infoPaneCol2Open)
                 {
                     infoPaneCol2Open = false;
-                    infoPaneCol2Page = null;   // ★ #1166 lever 7
-                    setInfoColumnNow(0);       // ★ #1166 lever 7: stops a running column motion first
+                    infoPaneCol2Page = null;
+                    setInfoColumnNow(0);   // also stops a running motion of the column
                 }
             }
         }
 
-        /** ★ #1107 (#46 r3 R3-2): Downloads "Show in chat" — the Account pane leaves (its own save-if-dirty exit) so the
-         *  conversation, which may already be open UNDER it on a wide window, is the one the user sees. */
+        /** "Show in chat" of Downloads: the Account pane goes (by its own exit, which saves), so that the
+         *  conversation, which can be open UNDER it in a wide window, is what the user sees. */
         public void exitAccountForChat()
         {
             MainThread.BeginInvokeOnMainThread(() => requestSettingsOverlayExit());
         }
 
-        // Unit 2 (#240): ask an open Account overlay to EXIT ITSELF — the shell runs
-        // its save-if-dirty path (ixian:save/ixian:back → SettingsPage pops → the
-        // overlay closes). Direct closeOverlay would discard held nickname/avatar/lock
-        // edits. A shell that never booted has nothing to save → close it directly.
+        // Asks an open Account overlay to EXIT ITSELF: its shell saves held edits, then the page pops and the
+        // overlay closes. A direct close would drop held edits (nickname, avatar, lock). A shell that is not loaded
+        // has nothing to save: it is closed directly.
         private void requestSettingsOverlayExit()
         {
             foreach (SpixiContentPage p in SpixiContentPage.getOverlayPages())
@@ -4894,15 +4728,12 @@ namespace SPIXI
                     }
                     else
                     {
-                        // #340 audit (B-MAJOR-1, scenario B): this branch closes the Account
-                        // WITHOUT going through the shell, so SettingsPage's own ixian:back /
-                        // onSaveSettings sweep never runs. pageLoaded is cleared synchronously
-                        // by reload(), and an OS theme flip reloads every overlay
-                        // (UIHelpers.reloadAllPages) — so "Account open with the password pane
-                        // up, theme flips, user taps a tab" lands HERE and would strand the
-                        // password pane over the next tab. Sweep before removing.
+                        // This branch closes Account WITHOUT its shell, so the own close of SettingsPage does not
+                        // run. reload() clears pageLoaded at once, and a theme change of the OS reloads each overlay:
+                        // a sublevel overlay of Account (the password pane) would then stay over the next tab. Close
+                        // the sublevels before the page.
                         sp.closeSublevelOverlays();
-                        removePage(sp);   // wedged/never-booted shell: nothing to save
+                        removePage(sp);   // the shell is not loaded: nothing to save
                     }
                     return;
                 }
@@ -4911,57 +4742,46 @@ namespace SPIXI
 
         protected override bool OnBackButtonPressed()
         {
-            // #230: while a lock is shown in place, HomePage is still the CurrentPage —
-            // swallow back entirely (the lock's own OnBackButtonPressed never runs).
+            // While a lock is shown in place, HomePage is still the CurrentPage: take the back and do nothing (the
+            // OnBackButtonPressed of the lock does not run).
             if (SpixiContentPage.hasModalOverlay())
             {
                 return true;
             }
-            // Q4-③ (#270): while the native call RING covers the window, back must
-            // not navigate the app underneath — Accept/Decline/timeout are the
-            // exits (the in-call BAR strip does NOT swallow back; the app is live).
+            // While the native call RING covers the window, back does not navigate the app under it: Accept, Decline
+            // and the timeout are the ways out. (The call strip of a running call does not take the back.)
             if (CallPage.isRingPresented())
             {
-                // ★ #1074 (#46 r1 MINOR-7): back still never navigates under the ring, but it is
-                // handed to the call shell, which closes an open decline-with-message sheet
-                // (the ring itself cannot be dismissed — no local verb exists).
+                // The press goes to the call shell, which closes an open "decline with a message" sheet. The ring
+                // itself cannot be dismissed by back.
                 CallPage.forwardBackToShell();
                 return true;
             }
-            // ★ #1074: back on the EXPANDED call screen minimises it to the card (the
-            // Android dialer rule) — it never navigates the app under a full-window call.
+            // Back on the EXPANDED call screen makes it small (the card). It does not navigate the app under a call
+            // that fills the window.
             if (CallPage.minimiseOnBack())
             {
                 return true;
             }
-            // Unit 2 (#240) close-audit: an Account overlay holds uncommitted edits —
-            // route back THROUGH the shell (takeover→hub, hub→save-if-dirty exit),
-            // exactly like SettingsPage.OnBackButtonPressed did when it was pushed.
-            // (Pre-existing #225 gap fixed: closeTopOverlay bypassed the save path.)
+            // An Account overlay holds edits that are not stored: back goes THROUGH its shell (takeover to hub, hub
+            // to the exit that saves). closeTopOverlay below would go past the save.
             if (SpixiContentPage.getTopOverlay() is SettingsPage sp && sp.pageLoaded)
             {
                 Utils.sendUiCommand(sp, "onBack");
                 return true;
             }
-            // N50 (#370, #369 F5): a ContactDetails overlay with an open SHELL
-            // overlay (the remove-blocked modal, a member sheet) consumes back
-            // inside the shell first — closeTopOverlay below would pop the whole
-            // page from under the modal. Same slot as the SettingsPage route
-            // above; the shell self-heals a stale flag (cdBack re-syncs).
+            // A ContactDetails overlay with an open surface in its SHELL (a modal, a member sheet) takes back
+            // inside the shell first: closeTopOverlay below would pop the whole page from under that surface. The
+            // shell sets a stale flag right again itself.
             if (SpixiContentPage.getTopOverlay() is ContactDetails cd && cd.pageLoaded && cd.shellOverlayOpen)
             {
                 Utils.sendUiCommand(cd, "cdBack");
                 return true;
             }
-            // N51: a chat conversation is a HomePage OVERLAY on mobile (#225), so its
-            // own OnBackButtonPressed never runs — with an overlay.js sheet (attach/
-            // share/menu), the hand-rolled channel selector or select mode open in
-            // the chat shell, closeTopOverlay below would pop the WHOLE
-            // SingleChatPage from under it. Same slot as the ContactDetails route
-            // above; the shell self-heals a stale flag (chatBack re-syncs). Var name
-            // deliberately NOT scp (the CS0136 lesson, loop A-1 #372).
-            // ★ #715: any other overlay with its own shell back level (Downloads, App details —
-            // the Session F routes that never fired because the press lands HERE on mobile).
+            // A conversation is an OVERLAY of HomePage on mobile, so its own OnBackButtonPressed does not run. With
+            // a sheet, the channel selector or the select mode open in the chat shell, closeTopOverlay below would
+            // pop the WHOLE SingleChatPage from under it. First each other overlay that has its own back level in
+            // its shell (routeShellBack: Downloads, App details), then the chat.
             if (SpixiContentPage.getTopOverlay() is SpixiContentPage topShell && topShell.routeShellBack())
             {
                 return true;
@@ -4971,66 +4791,35 @@ namespace SPIXI
                 Utils.sendUiCommand(chatOverlay, "chatBack");
                 return true;
             }
-            /* ★★ L8 — SWALLOW BACK WHILE A SLIDE-OUT IS STILL ON SCREEN.
-             * The op leaves overlayStack at the START of its close, so a second press inside
-             * the 220 ms animation finds nothing above and would fall through to `base` —
-             * which BACKGROUNDS THE APP while the panel is visibly still there. The
-             * InputTransparent guard on the stage cannot help: Android's back button never
-             * consults the visual tree. This must sit BEFORE the shell-takeover route as
-             * well, or the press would instead close a takeover the user cannot see.
-             *
-             * ★★ #46 loop O (MAJOR-1) — THIS SWALLOW MUST SIT ABOVE closeTopOverlay.
-             * The swallow was below closeTopOverlay before. closeTopOverlay returns false
-             * only when the overlay stack is EMPTY, so the swallow was reachable only with
-             * an empty stack. Chat info never opens over an empty stack: on mobile the
-             * conversation is itself a HomePage overlay (#225) and chat info stacks on top
-             * of it, so the stack is [chat, chatinfo]. Press one removed chatinfo at t=0 and
-             * started the 220 ms slide. Press two, inside that slide, found chat on top and
-             * closed the CONVERSATION instantly. The info panel then finished its slide
-             * across a bare chats list. popToRootAsync refuses to make that same state:
-             * SpixiContentPage.popToRootAsync sets `bool slideTop = overlays.Count == 1;`
-             * for exactly this reason. Hardware back must agree with it.
-             *
-             * ⚠ The swallow stays BELOW the SettingsPage, ContactDetails and SingleChatPage
-             * shell routes above. Those routes read the layer that is still on the stack and
-             * give the press to that page's own shell. A slide-out above them does not make
-             * their press ours to eat.
-             *
-             * ⚠ The counter is time-bounded (SLIDE_OUT_MAX_SECONDS = 1 s), so a slide that
-             * never completes cannot deaden back for the rest of the session. */
+            /* Take the back while an overlay still SLIDES OUT: its op leaves overlayStack at the START of the close,
+             * so a second press during the animation does not find it. ABOVE closeTopOverlay: with [chat, chat info]
+             * on the stack the second press would else close the CONVERSATION at once. ABOVE the shell-takeover
+             * branch: the press would else close a takeover that the user cannot see. BELOW the SettingsPage,
+             * ContactDetails and SingleChatPage branches: they give the press to the shell of the page that is still
+             * on the stack. The flag has a time limit, so a slide that does not end cannot block back. */
             if (SpixiContentPage.isOverlaySlidingOut())
             {
                 return true;
             }
-            // #225: hardware/host back closes the top NATIVE overlay first.
-            // #337 audit MAJOR (AND-29 r3): this must run BEFORE the shell-takeover
-            // branch — native overlays (chat, ContactDetails, formpane, txdetail)
-            // always render ABOVE the home WebView, and the directory takeover
-            // DELIBERATELY stays open under a pushed ContactDetails/ContactNewPage
-            // (back-from-details must land on the directory). With the old order the
-            // first back inside the details page invisibly closed the directory
-            // underneath and the visible page ignored the press.
-            // ★★ L8: hardware back is a BACK gesture, so it slides the top overlay out
-            // when that overlay slid in (chat info). Before this, only the shell's own
-            // Back button reached the animated path and Android back flipped instantly.
+            // Back closes the top NATIVE overlay. BEFORE the shell-takeover branch: a native overlay (a chat,
+            // ContactDetails, a form pane, a transaction detail) is always ABOVE the home WebView, and the directory
+            // takeover stays open under a ContactDetails on purpose (back from the details goes to the directory).
+            // true: the overlay slides out when it slid in.
             if (SpixiContentPage.closeTopOverlay(true))
             {
                 return true;
             }
-            // AND-29 (#336): a WebView-internal home takeover (contacts/new-chat,
-            // wallet Receive/Send) or an overlay.js sheet is open — it is NOT a
-            // native overlay, so base would miss it and EXIT THE APP. Route back
-            // into the shell to close it (state pushed via ixian:homeoverlay).
+            // A takeover or a sheet INSIDE the home WebView is open (contacts, new chat, wallet Receive / Send). It
+            // is no native overlay, so the base would not see it and would leave the app: send back into the shell
+            // (the state comes with ixian:homeoverlay).
             if (homeShellOverlayOpen)
             {
                 Utils.sendUiCommand(this, "homeBack");
                 return true;
             }
 #if ANDROID
-            /* ★ S13 (#1277, Damir): Back on the chats list sends Spixi to the BACKGROUND instead of finishing the activity
-             * (WhatsApp / Telegram behaviour). Finishing it destroyed MainActivity (walk recording 09:53: "MainActivity destroyed"),
-             * and the next start showed Android's stale snapshot of the last chat, then the home boot skeleton. The task stays,
-             * so the next open resumes the same activity. Fallback: the old exit if there is no activity to move. */
+            /* Back on the chats list sends Spixi to the BACKGROUND and does not end the activity, so that the next
+             * open resumes the same activity. When there is no activity to move: the base behaviour. */
             try
             {
                 global::Android.App.Activity? act = Microsoft.Maui.ApplicationModel.Platform.CurrentActivity;

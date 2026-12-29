@@ -7,23 +7,24 @@
 **Look here first:** `Spixi/Pages/Chat/SingleChatPage.Photos.cs` (new, whole) · `SFileOperations.toGallery` (Android) · `S11MediaRules.parsePhotoIds`, `copyInto` · `SPhotoGroups.staged` with its one caller, `StreamProcessor.handleFileHeader`.
 
 ## 1 · What the page can ask, and what C# decides
-The page sends message ids, nothing else: 1 to 10 different hex ids, else the whole request is refused. C# looks for each id in the channel that is shown, takes only an image file that is on this device, and gets the path from its own rule
+The page sends message ids, nothing else: 1 to 10 different hex ids, else the whole request is refused and the page is told (`photosDone`, 0, 1). C# looks for each id in the channel that is shown, takes only an image file that is on this device, and gets the path from its own rule
 (`SharedItems.localPathOf`). It is the lookup of the viewer and of the one Save that was there (P-list row of `savePhoto`), moved into one function (`photoFile`). No value of the page names a file or a folder; the log has fixed words and the type of an exception.
 
 | Platform | Save (one) | Save all | Share |
 |---|---|---|---|
-| Android 10 and later | into the gallery, `Pictures/Spixi`, no window, no new permission (MediaStore, `is_pending` until the bytes are there; a copy that fails is taken back) | the same, one after the other | `ACTION_SEND` or `ACTION_SEND_MULTIPLE` with copies in `share/` through the FileProvider (`stageForShare`, P34) |
-| Android 9 and older | "Save as" of the system, as before | not offered; the page offers "Share all" | the same |
+| Android 10 and later | into the gallery, `Pictures/Spixi`, no window, no new permission (MediaStore, `is_pending` until the bytes are there; a copy that fails is taken back) | the same, one after the other | `ACTION_SEND` or `ACTION_SEND_MULTIPLE` with copies in `share/` through the FileProvider (`stageForShare`, P34); copies, own-intent stamp and start in one turn of the UI thread, as `shareFile` |
+| Android 9 and older | "Save as" of the system, as before | not offered; the page offers "Share all" (we have no such phone: not walked) | the same |
 | Windows | "Save as", as before | one folder window, then `copyInto`: `CreateNew`, a taken name gets " (2)" | the MAUI share window with the files |
 | Mac | the choice that was there (Save File, Add to Photos, Share) | one save panel for all | the share menu |
 | iPhone | not offered | not offered | the share sheet ("Save Image" is in it) |
 
 | What could go wrong | What stops it | Proof |
 |---|---|---|
+| The app lock is skipped at the return from the share window of another moment | the stamp stands only in the turn that starts the window | read |
 | The page asks for a file that is no photo, or for one of another chat | `photoFile`: shown channel, file message, here, image name | csh `only_a_photo_of_the_shown_channel…` |
 | The file name of a sender leads out of the folder | `PhotoRules.SafeFileName` before the name is used | csh `a_copy_never_writes_over_a_file` |
-| A file of the user is written over | `CreateNew` and the next free name; the gallery gives its own | the same test |
-| Many windows or copies by quick taps | the page: one request in a second; C#: at most 10 ids | pin V8, csh `ids_only…` |
+| A file of the user is written over, or a half photo stays | `CreateNew` and the next free name; a copy that breaks is deleted; the gallery gives its own name, and a failed entry is taken back | the same test |
+| Many windows or copies by quick taps | the page: the same request goes out one time in a second; C#: at most 10 ids | pin V8, csh `ids_only…` |
 | A failure is silent | one answer with the number that did not work; silent only after a cancel | csh `all_photos_get_one_answer…`, `share_speaks_only…` |
 
 A photo in the gallery can be read by other apps with the right to see photos, and by a cloud backup of the phone. That is the wish of the user who taps Save; nothing is copied without a tap.

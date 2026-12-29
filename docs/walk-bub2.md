@@ -8,18 +8,18 @@
 - Spixi is set to **English** on both devices. On Windows start the build with Ctrl+F5.
 - 8 cards, about 35 minutes, and one iPhone card for later.
 - **The two of you** = the chat between your test account on Windows and your test account on the A52s.
-- The setting **Load pictures and GIFs** can be on or off. With it off you tap the button of the album yourself.
+- On Windows and on the A52s, Settings → Privacy: **Load pictures and GIFs** is on. **Download photos automatically** is **off** on Windows and **on** on the A52s, so card 1 shows both ways.
 
 ## 1 · ALBUM — An album keeps its size  (Windows + A52s, about 5 minutes)
 
 1. **Windows:** Open the chat of the two of you and leave it on the screen.
 2. **A52s:** In the same chat press **+**, then **Photos**. Pick **4** photos of your phone that may go away, write **Album one** under them and send.
-   You should see on **Windows**: One bubble with **four places** comes at once. It does not grow and does not jump while the photos come in. In the middle: **4 photos** and the size, or, when pictures load by themselves, a ring with **1 of 4**, **2 of 4** and so on.
+   You should see on **Windows**: One bubble with **four places** comes at once. It does not grow and does not jump while the photos come in. In the middle: a button with **4 photos** and the size (while the photos come in it counts up: **1 photo**, **2 photos**).
    If it is different: A bubble that gets larger with each photo: mark Fail and say how it grew.
-3. **Windows:** If there is a button in the middle, press it one time.
+3. **Windows:** Press the button one time.
    You should see: The button becomes a ring that counts to 4. Then four photos, the words **Album one** under them, no ring.
 4. **Windows → A52s:** Do steps 1 to 3 the other way round, with **3** photos and no words. The phone shows the open chat.
-   You should see: The same: one bubble with three places from the start.
+   You should see on the **A52s**: One bubble with three places from the start. The photos load by themselves: a ring counts **0 of 3**, **1 of 3**, **2 of 3**, and is gone at the end.
 
 Result: Pass / Fail / N/A · note:
 
@@ -35,7 +35,7 @@ Result: Pass / Fail / N/A · note:
    You should see: File name, size and date. The back button of the phone closes it, and the photo is still there.
 5. Tap **Reply**.
    You should see: The chat, and over the message field the file name of the **first** photo. Tap the ✕ there.
-6. Tap a photo again. Tap the dark space over it.
+6. Tap a photo again. Tap the dark space over it or beside it.
    You should see: The chat again. (A tap on the bars does not close the photo.)
 
 Result: Pass / Fail / N/A · note:
@@ -66,7 +66,7 @@ Result: Pass / Fail / N/A · note:
 
 Result: Pass / Fail / N/A · note:
 
-## 5 · SHARE — Share one and all  (A52s + Windows, about 3 minutes)
+## 5 · SHARE — Share one photo  (A52s + Windows, about 3 minutes)
 
 1. **A52s:** Open a photo and tap **Share**. Close the window of the phone with the back button.
    You should see: The window of the phone with the photo, then the photo again. No question for the app lock.
@@ -106,9 +106,11 @@ Result: Pass / Fail / N/A · note:
 ## 8 · MENU — The three dots and a code message  (Windows, about 3 minutes)
 
 1. **Windows:** In a chat send a very long message: paste about 60 lines of any text.
-2. Move the mouse to the middle of that message and press the three dots beside it two times, quickly.
-   You should see: The menu stands beside the button, not on it. No line of the menu runs.
-3. Close the menu. Write three signs ` and the word **hello** and three signs ` in one line and send it. Go to **Chats**.
+2. Move the mouse to the middle of that message and press the three dots beside it one time.
+   You should see: The menu stands beside the button, not on it.
+3. Press the same place one more time.
+   You should see: The menu closes. Nothing else happens: no reply, no copy, no question.
+4. Write three signs ` and the word **hello** and three signs ` in one line and send it. Go to **Chats**.
    You should see: The row of this chat shows **hello** as code, without the signs.
 
 Result: Pass / Fail / N/A · note:

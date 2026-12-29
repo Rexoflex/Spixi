@@ -9,7 +9,7 @@ The album of photos that keeps its size, the photo in full screen with its actio
 
 | # | What is new | Where |
 |---|---|---|
-| 1 Album | From its first photo on the bubble has a place for each photo that the sender named, for 120 s at most, only while it comes in live. One button in the middle ("4 photos · 9.2 MB"), then one ring ("1 of 4"); a photo tapped alone has its own ring. Own switch `flagD2AlbumGeo` (Developer row `albumgeo`, cap `albumGeo`) | `media-bubble.js` (`addPhotoGridPlace`, `setAlbumLoad`); `chat.html` `noteAlbum`, `placesOf`, `albumLoad`, `paintAlbum`, `askAccept`; C# `SPhotoGroups.staged`, `StreamProcessor.handleFileHeader`, `AlbumGeoFlags.cs` |
+| 1 Album | From its first photo on the bubble has a place for each photo that the sender named, for 120 s at most, only while it comes in live. One button in the middle ("4 photos · 9.2 MB"), then one ring ("1 of 4"): it counts the photos of the button, or the whole album when C# loads photos by itself; a photo tapped alone has its own ring. Own switch `flagD2AlbumGeo` (Developer row `albumgeo`, cap `albumGeo`) | `media-bubble.js` (`addPhotoGridPlace`, `setAlbumLoad`); `chat.html` `noteAlbum`, `placesOf`, `albumLoad`, `paintAlbum`, `askAccept`, `aloneIds`; C# `SPhotoGroups.staged`, `StreamProcessor.handleFileHeader`, `AlbumGeoFlags.cs` |
 | 2 Photo in full screen | Top: back, face, name, time, "2 of 4", menu. The photo from edge to edge. Caption, small pictures, the bar: Reply, React, Share, Save, Delete. Menu: Save all (or Share all), Details | `media-viewer.js` (the view), `photo-view.js` (new: the actions), `createReactRow` in `message-menu.js`, the hooks in `chat.html` (`createPhotoView({…})`, `askDelete`); C# `SingleChatPage.Photos.cs` (new), `S11MediaRules.parsePhotoIds`, `copyInto`, the four `SFileOperations.cs` |
 | 3 Event lines | "You are now connected" and "added you to this group" with the face, the name and a small sign; by the fixed row ids 01 and 07 only | `chat-event.js` (new); `eventWho`, `buildEventRow`, `repaintEvents` in `chat.html` |
 | 4 Agent bubbles | 8 px from the edge, as the message field; on the computer the space of the scroll bar is taken off | `agent.css`, `--log-gutter` in `agent-chat.js` |
@@ -39,14 +39,23 @@ Delete is offered by the rule of the message menu (`canDeleteRec`): in a bot roo
 - "Save all" names the photos that are in the view. A photo of the album that is not loaded is not in the view, so it is not counted.
 - In a window narrower than 800 px on the computer the answer of an agent stands 10 px from the edge, the field 8: the scroll bar has 10 px of its own there.
 - Windows: Save of one photo asks for a place and a name, as before; the window of the system is the answer, no second word from us.
-- Share: what the other app does is not reported by any system, so nothing is said after a good Share.
+- Share: what the other app does is not reported by any system, so nothing is said after a good Share, also when one photo of "Share all" was gone: the window shows how many there are.
+- The view follows the log: when the log is made anew, a photo that is not in it leaves the view; another chat closes it.
+- Android copies the photos for the share window on the UI thread (as it did for one file), so that the own-intent stamp cannot come after the user has left the app; ten large photos can hold the page for a moment.
+- Under 480 px of height the small pictures are not drawn and the caption has one line; the swipe and the keys turn the page.
+- At 320 px three words of the bar break (pt-br Compartilhar, ru Поделиться, ja リアクション); from 360 px on none does in the 14 languages.
+- In an album of two at 320 px the button leaves about 20 px over and under it for a tap on one photo.
+- With the auto-download the button "1 photo" can stand for a moment, until C# has started the first photo: the page does not know the setting.
 - The Indonesian text for "Me:" in the chats list is not empty, so there an own code message still shows its first signs.
-- `chat.html` has 1,974 characters left of its limit; no limit is raised.
+- `chat.html` has 2,215 characters left of its limit; no limit is raised.
 
 ## 3 · Measured in Chrome (the built page, light and dark)
 390, 320, 700, 900, 1000 and 1300 px, right-to-left, a wide stand-in font, group, agent chat: no page error, no overflow. The mosaic of four is 288 × 236 from the first photo to the last. The answer of an agent and
 the message field: 8 to 352 at 360 px, 78 to 822 at 900 px. Three dots beside a very long message: today the menu stands 3 px over its button, now beside it. An open invite with a reaction: 204 px wide before, 256
-now, as without one. Contrast of the attach signs: 4.56 : 1 at the lowest in light, 5.56 in dark.
+now, as without one. A phone on its side (740 × 340): the photo is 297 × 223 (208 × 156 before). Contrast of the attach signs: 4.56 : 1 at the lowest in light, 5.56 in dark.
 
 ## 4 · Verdict
-(after the rounds)
+| Round | Reader | Result |
+|---|---|---|
+| 1 | (a) which photo each action takes, the C# | 2 MAJOR (places for photos that were stored before; the own-intent stamp of Share after the app was left), 6 MINOR, 1 NIT: all mended |
+| 1 | (b) looks, names, texts, pins, walk | 2 MAJOR (the ring did not count the album when photos load by themselves; a walk step that could not show what it said), 7 MINOR, 7 NIT: mended, but n4 (§ 2) |

@@ -47,7 +47,7 @@ const BREAKS = [
   s('edit-wait-not-ended', CHAT, '{ noteEditAnswer(key, message, quoteText); return; }', '{ return; }', 'S10'),
   s('quote-shape-not-known', CHAT, "(got === t || (t.startsWith('> ') && nl > 0 && got === t.slice(nl + 1).trim()));", 'got === t;', 'S3'),
   s('ask-never', CHAT, '    armSendAsk(SEND_ASK_MS);\n  }\n  function askSends', '  }\n  function askSends', 'S1', 'S3', 'S4', 'S5', 'S6', 'S9'),
-  s('late-answer-judges-all', CHAT, 'const refused = sends.filter((s) => s.asked && !s.row);', 'const refused = sends.filter((s) => !s.row);', 'S4'),
+  s('late-answer-judges-all', CHAT, 'const refused = sends.filter((s) => s.asked && !s.row && here(s));', 'const refused = sends.filter((s) => !s.row && here(s));', 'S4'),
   s('any-answer-counts', CHAT, 'token !== sendAskToken', 'token.length !== 16', 'S4'),
   s('ask-once', CHAT, '    armSendAsk(SEND_ASK_AGAIN_MS);\n', '', 'S4'),
   s('row-alone-no-answer', CHAT, 's.asked && !s.row);', 's.asked);', 'S4'),

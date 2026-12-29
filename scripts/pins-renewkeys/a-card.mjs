@@ -326,7 +326,7 @@ export default async function (h) {
     const btn = (n) => d.querySelector('.c-dev-flags [data-flag="' + n + '"]');
     const state = (n) => { const b = btn(n); return b ? b.getAttribute('aria-checked') : 'absent'; };
     const SAFE = '1,0,1,1,0,1';
-    const NINE = '1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1';   // nineteen digits (the two of the threads, phonefont, then agentwork); honesttick re-base: ten digits, addagain is still the 9th; train7 re-base: eleven digits (the name kept)
+    const NINE = '1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1';   // nineteen digits (the two of the threads, phonefont, seennow, then agentwork); honesttick re-base: ten digits, addagain is still the 9th; train7 re-base: eleven digits (the name kept)
     if (!ready) {
       for (const o of [e1, e2, e3, e4]) o.boot = 'the dev shell did not boot within ' + BOOT_MS + ' ms';
     } else {

@@ -16,7 +16,7 @@ const BREAKS = [
   { id: 'name-no-limit', pin: 'b-card', file: JS, find: 'capGraphemes(n, 60) || n', to: 'n', red: ['C7'] },
   { id: 'name-no-bound', pin: 'b-card', file: JS, find: 'c.length > 240', to: 'false', red: ['C7'] },
   { id: 'name-rename-raw', pin: 'b-card', file: JS, find: '      const name = askName();\n', to: "      const name = getName() || '';\n", red: ['C7'] },
-  { id: 'card-lost-in-render', pin: 'b-card', file: CHAT, find: '    agentChat.keep();\n', to: '', red: ['C1'] },
+  { id: 'card-lost-in-render', pin: 'b-card', file: CHAT, find: 'agentChat.keep(); agentWork.keep();', to: 'agentWork.keep();', red: ['C1'] },
   { id: 'card-as-row', pin: 'b-card', file: JS, find: "card.setAttribute('role', 'group');", to: "card.setAttribute('role', 'group'); card.dataset.msgid = 'ask';", red: ['C2'] },
   { id: 'card-two-verbs', pin: 'b-card', file: JS, find: '      if (!asking) return;\n      const had = node.contains(document.activeElement);\n', to: '      const had = false;\n', red: ['C3'] },
   { id: 'card-line-at-end', pin: 'b-card', file: JS, find: 'const at = asking ? null :', to: 'const at = asking || after ? null :', red: ['C3', 'C6'] },

@@ -4,7 +4,7 @@ The same cards are the private page "Spixi walk · train 12" (https://claude.ai/
 
 ★ **NOT YET: this needs the build of train12** (`work/train12`). The main chat tells you when the compile is green.
 
-16 cards in 5 parts, about 94 minutes in all (an estimate). The part "If you have time" is not needed for the merge. The Apple cards are for later.
+16 cards in 5 parts, about 95 minutes in all (an estimate). The part "If you have time" is not needed for the merge. The Apple cards are for later.
 
 - **Parts 1 to 4: only TEST accounts,** never your own account. **Part 5 is your own account on the Motorola:** you only look.
 - **No card sends IXI.** Never press **Confirm & send**.
@@ -150,9 +150,9 @@ You need: Windows.
 
 Result: Pass / Fail / N/A · note:
 
-## Part 3 · Windows and the A52s — about 44 minutes
+## Part 3 · Windows and the A52s — about 45 minutes
 
-### GROUP — A group keeps its name, and its owner reads that it goes for all  (revfix14 PLUS · revfix8 W-GROUP (steps 1, 2, 4) · clean1 INFO (step 8) · about 5 minutes)
+### GROUP — A group keeps its name, and its owner reads that it goes for all  (revfix14 PLUS · revfix8 W-GROUP · clean1 INFO (step 8) · about 6 minutes)
 
 You need: Windows, A52s.
 **Careful:** **Each leave in this card ends with Cancel.** Nothing is removed.
@@ -162,12 +162,15 @@ You need: Windows, A52s.
    If it is different: **Mum Dad** with a space: Fail. You have only one test contact: take any group that Windows made for steps 3 and 4, and write it in the note.
 2. **A52s:** Open Spixi and look at the chats.
    You should see: The group is there with the name **Mum+Dad**.
-3. **Windows:** In **Chats** right-click **Mum+Dad** and click **Delete chat**. Read the text under the box **Leave group**. Do NOT tick a box. Click **Cancel**.
-   You should see: "You own this group. If you leave, the group and its messages are removed from your device and from the devices of all members."
+3. **Windows:** In **Chats** right-click **Mum+Dad** and click **Delete chat**. Read the text under the box **Leave group**. Do NOT tick a box. Click **Cancel**. Open **Mum+Dad**, click its name at the top, click **Leave group**, read the text, click **Cancel**.
+   You should see: Two times: "You own this group. If you leave, the group and its messages are removed from your device and from the devices of all members."
    If it is different: "Everyone in the group is told you left …": mark Fail. Click **Cancel**.
-4. **Windows:** Open a group that the **A52s** made. (You have none: make one on the A52s with Windows in it, name **TextMember**.) Click its name at the top. Stop after the page text with **Cancel** if you ever changed "System confirm before remove, leave, kick, ban" on the Developer page of this PC (it is ON by itself). Click **Leave group**, read the text, then click **Leave**: a window of Windows opens. Read it. In that window click **Cancel**.
-   You should see: In the page: "You stop receiving its messages. Your copy of the chat is removed from this device." In the window: "You will stop getting messages from this group. Your copy of the chat is removed from this device." After **Cancel** the group is still there.
+4. **Windows:** Open a group that the **A52s** made. (You have none: make one on the A52s with Windows in it, name **TextMember**.) In **Chats** right-click it, click **Delete chat**, read the text under **Leave group**, tick nothing, click **Cancel**. Open that group and click its name at the top. Stop after the page text with **Cancel** if you ever changed "System confirm before remove, leave, kick, ban" on the Developer page of this PC (it is ON by itself). Click **Leave group**, read the text, then click **Leave**: a window of Windows opens. Read it. In that window click **Cancel**.
+   You should see: At **Delete chat**: "Everyone in the group is told you left, even if they are offline right now." In the page: "You stop receiving its messages. Your copy of the chat is removed from this device." In the window: "You will stop getting messages from this group. Your copy of the chat is removed from this device." After **Cancel** the group is still there.
    If it is different: No window of Windows opens and the group is gone: mark Fail and write it in the note.
+5. **A52s:** Open **Mum+Dad**, open its **Group info**, tap **Leave group** and say yes in the sheet of the page. In the window of the phone tap **Cancel**.
+   You should see: The window of the phone asks. After **Cancel** the group is still in the list.
+   If it is different: The group is gone and no window came: Fail.
 
 Result: Pass / Fail / N/A · note:
 
@@ -183,20 +186,20 @@ You need: Windows, A52s.
    **A52s:** Look at the chat.
    You should see: Windows: **Requested**, then the sheet closes and the card of the request is in the chat, one time. A52s: the request, one time.
    If it is different: The button keeps turning: Fail.
-3. **Windows:** Click the name at the top of the chat. Click **Pay**, look, and close it. Do NOT send. Click **Request**, amount **2**, the large button.
+3. **Windows:** Go to **Contacts** and click the contact of the A52s: the page **Contact details**. Click **Request**, amount **2**, the large button.
    **A52s:** Tap **Decline** on both requests.
-   You should see: **Chat info** with **Call**, **Pay**, **Request**, the switch for the notifications, **Shared media**, **Groups you are both in**, **Payments**, and the red actions at the end. **Requested**, as in step 2. After Decline both cards on Windows say so.
-4. **Windows:** Switch the notifications off. Close Chat info and open it again.
-   You should see: The switch is still off.
-   Then: Switch it on again.
-5. **Windows:** In **Shared media** click the photo: it opens large, inside Spixi. Click the button with the arrow down into a bar, at the top right. In the window "Save as" press **Cancel**.
+   You should see: **Requested**, as in step 2. After Decline both cards on Windows say so.
+4. **Windows:** In the chat with the A52s click the photo: it opens large, inside Spixi. Click the button with the arrow down into a bar, at the top right. In the window "Save as" press **Cancel**.
    You should see: The window "Save as" came. After **Cancel** the photo, and no words.
    If it is different: Nothing opens and no words come: Fail.
-6. **Windows:** Leave the photo open in Spixi. In Explorer open **Documents › Spixi › Downloads** and give the photo another name. Click the same button in Spixi.
+5. **Windows:** Leave the photo open in Spixi. In Explorer open **Documents › Spixi › Downloads** and give the photo another name. Click the same button in Spixi.
    You should see: **The photo could not be saved.** at the bottom.
    If it is different: Nothing, or an English note of Windows beside it: Fail.
    Then: Give the photo its old name back. Close the photo.
-7. **Windows:** In **Shared media** open the menu of the photo (the right mouse button) and choose **Show in chat**. Open Chat info again. Open the menu of the file and choose **Show in Downloads**. Close it. In Chat info click the group in **Groups you are both in**.
+6. **Windows:** Click the name at the top of the chat: **Chat info** opens. Click **Pay**, look, and close it. Do NOT send. Click **Mute**. Close Chat info and open it again.
+   You should see: The buttons **Call**, **Pay**, **Mute**, then **Shared media**, **Groups you are both in**, **Payments**, and the red actions at the end. The button still says **Unmute**.
+   Then: Click **Unmute**.
+7. **Windows:** In **Shared media** click the photo: it opens large. Close it. Open its menu (the right mouse button) and choose **Show in chat**. Open Chat info again. Open the menu of the file and choose **Show in Downloads**. Close it. In Chat info click the group in **Groups you are both in**.
    You should see: The chat shows that photo. The **Downloads** screen with that file marked. The chat of the group opens.
 8. **A52s:** Open the photo of step 1 in the chat, tap the same button, choose a folder, save.
    You should see: No words. The photo is in the folder.
@@ -259,7 +262,7 @@ You need: A52s, Windows.
 - **Two green ticks** under a message = the other side read it. Two grey ticks = it only arrived. Give a tick 10 seconds.
 - App lock stays On for the next card. You put it back there.
 
-1. **A52s:** Account › **Security & privacy**: **App lock** On (was it on already? Write it in the note), **Read receipts** On (on Windows too). Open the chat with Windows and look at it. Go to the Home screen (do not swipe Spixi away).
+1. **A52s:** Account › **Security & privacy**: **App lock** On (was it on already? Write it in the note), **Read receipts** On, on Windows too (was one of them off? Write it in the note). Open the chat with Windows and look at it. Go to the Home screen (do not swipe Spixi away).
    **Windows:** Open the chat with the A52s. Send **a1** and **a2**. Wait 15 seconds.
    You should see: A notification on the A52s. On Windows **no** green ticks.
    If it is different: Two green ticks: mark Fail.
@@ -276,6 +279,7 @@ You need: A52s, Windows.
    **A52s:** Send **a3**. Wait 15 seconds.
    **Windows:** Click into Spixi.
    You should see: On the A52s **a3** has no green ticks before the click, and two within 10 seconds after it.
+   Then: **Read receipts** as they were before the card.
 
 Result: Pass / Fail / N/A · note:
 
@@ -331,7 +335,7 @@ You need: Windows, A52s.
    ```
    powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer\train12.ps1" -Step probe-open
    ```
-   **A52s:** It shows the welcome screen: **Create new account**, name **Old One**, a password that you write down for this card. Account › **Backup** › **Back up now** › **Save File**, and save the file in Downloads.
+   **A52s:** It shows the welcome screen: **Create new account**, name **Old One**, a password that you write down for this card. Account › **Backup** › **Back up now** › **Save File**, and save the file in Downloads. It can ask for the notifications and, in step 5, for the camera: allow both.
    You should see: The Backup screen comes back with the date of today. There is NO question **Did you save the backup?**.
    If it is different: Your test account is there: STOP, you are in the wrong app.
 3. **Windows:** Run this line. It says which kinds of files are there, no name.
@@ -368,7 +372,7 @@ You need: Windows, A52s.
    You should see: No chat and no contact. Nothing of **old 1** or **old 2**.
    If it is different: Something of the old account is there: Fail, make a photo.
 8. **A52s:** Open Settings › Apps › **SpixiProbe**. ★ Read the name at the top. It must be **SpixiProbe**. Tap **Uninstall**. Delete the backup file in Downloads.
-   You should see: Settings › Apps shows no SpixiProbe. Spixi Dev is there, with your account.
+   You should see: Settings › Apps shows no SpixiProbe. Spixi Dev is there, with your account. (The contact **New Two** on Windows can stay.).
    If it is different: The page shows another name: STOP, go back.
 
 Result: Pass / Fail / N/A · note:
@@ -577,6 +581,7 @@ Result: Pass / Fail / N/A · note:
 ### IDLE — Windows: under the lock that comes by itself nothing is read  (revfix6 IDLE)
 
 You need: Windows, A52s.
+**Careful:** Do step 4 also when you stop before the end: it takes the 1 minute out again.
 
 1. **Windows:** Account › Security & privacy: App lock is **On** (turn it on if not). Close Spixi, wait 5 seconds. Run this line. It sets the idle lock to 1 minute.
    ```
@@ -723,6 +728,10 @@ You need: Windows.
    You should see: The window to save the file COMES. After it the button says **Backed up**, and there is no message **Backup not made**.
 7. **Windows:** Run these two lines.
    ```
+   powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\Claude\Projects\Spixi Rework Of Frontend\Claude outputs\_transfer\train12.ps1" -Step state
+   ```
+    The next line.
+   ```
    "backup=" + [bool](Get-ChildItem "$env:USERPROFILE\Documents" -Filter "rf3-three*" -File | Where-Object { $_.Length -gt 1000 })
    ```
    You should see: **wallet=True aside=0 walletsAside=0 contactsAside=0 contactsNow=0 sidefile=False**. **backup=True**.
@@ -845,7 +854,7 @@ Result: Pass / Fail / N/A · note:
 | small2 LEAVE | LEAVE (steps 1, 2) |
 | small2 WAKE | WAKE (steps 3, 4) |
 | small2 DELETE | PROBE (step 6) |
-| small2 SAVE | INFO (steps 5, 6, 8) · I-SAVE, later |
+| small2 SAVE | INFO (steps 4, 5, 8) · I-SAVE, later |
 | small2 THEME | W-ACC (step 4) · A-THEME, in the spare part |
 | small2 REQUEST | INFO (steps 2, 3) |
 | revfix8 READ | READ: the new texts only |
@@ -862,12 +871,13 @@ Result: Pass / Fail / N/A · note:
 | ag4 THREADS, OFF | THREADS |
 | ag4 HERMES | HERMES, in the spare part |
 | clean1 BACKUP | W-ACC (steps 1 to 3) · PROBE (step 2) |
-| clean1 INFO | INFO · GROUP (step 4) |
+| clean1 INFO | INFO · GROUP (step 5) |
 | clean1 INVITE | INVITE, in the spare part |
 | revfix6 AWAY, LOCK | SEEN |
 | revfix6 START, FILE | FILE |
 | revfix6 IDLE | IDLE, in the spare part, with a lock after 1 minute in place of 10 |
 | revfix6 MAC-NOTES | MAC-NOTES, later |
+| Not walked, and why | clean1 INFO 7, 9, 12 (members and picture of a group, a call, kick and ban: the bodies are the same, proved with old and new code) · clean1 BACKUP 5 (a cancel on the A52s: the cancel is walked on Windows) · small2 THEME 3 (a fixed theme: a pin walks it on the built page) · ag4 THREADS 5 (the same page on the phone) |
 
 ## What moved into the spare part, and why
 

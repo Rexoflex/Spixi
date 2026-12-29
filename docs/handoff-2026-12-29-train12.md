@@ -39,8 +39,10 @@
 ## 4 · For whoever comes next
 - A new Developer row goes behind `agentwork` and moves the same files; `pins-ag1/undo.mjs`: the class that stands last goes out first.
 - `index.html` has 2,352 characters of room, `chat.html` 3,307.
+- For the main chat, not mended here (no batch of this train changes the file, and a join adds no feature): declining a call with a message in an agent chat whose agent is just stopping sends the text at once; the four sends of the chat page wait (at most 6 s). One line in `VoIPManager.cs`, for a small batch.
+- Two older break runners held texts that this join moved (`pins-agt`, `pins-revfix10`), and two were old before it (`pins-ag1/breaks-b`, `pins-revfix4`): the texts are made again and the eight breaks ran. `pins-revfix12/breaks.mjs` does not run through since `agt`.
 - The handoffs of the seven batches hold, but for their numbers and their walk sheets: `docs/walk-train12.md` replaces those.
 
 ## 5 · Owed
-- The compile for four targets; the walk `docs/walk-train12.md` (16 cards, about 94 minutes), after the walk of train 11. Two Apple cards later.
+- The compile for four targets; the walk `docs/walk-train12.md` (16 cards, about 95 minutes), after the walk of train 11. Two Apple cards later.
 - The new packets of the batches (P178, P179, P180, P183 to P186) and the changed ones (P167, P168, P177, P18, P182) read by the backend engineer.

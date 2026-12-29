@@ -555,9 +555,9 @@ namespace SPIXI
 
         // The platform chrome of the page: the insets (native padding, or pushes to the shell), the page background and,
         // on Android, the system-bar strip. It runs when the page has loaded (webViewNavigated → checkIfPageLoaded), after
-        // a present that pushes the page (PushAsync or PushModalAsync: a preloaded page loads staged off-screen, where the
-        // iOS safe area reads zero), when a parked page is shown again, when the spare chat page gets its friend, and on
-        // Android at OnAppearing.
+        // the present of a preloaded page that pushes it (PushAsync or PushModalAsync: the page loads staged off-screen,
+        // where the iOS safe area reads zero), when a parked page is shown again, when the spare chat page gets its
+        // friend, and on Android at OnAppearing.
         internal void applyPlatformPageChrome()
         {
             // First take the surface from the theme of now: after a theme change the cached fields are one theme behind.
@@ -5677,7 +5677,8 @@ namespace SPIXI
                  * nativeCopyResult(token, "1"|"0"), so that the shell shows the NATIVE result. The rules:
                  *   · WRITE ONLY: nothing reads the clipboard back. The text is never logged (a failure logs the exception
                  *     TYPE only).
-                 *   · Fully tested first: a token of at most 16 ASCII digits; the decoded text at most NATIVE_COPY_MAX chars.
+                 *   · Fully tested first: the token (at most 16 ASCII digits), the payload (base64url that decodes to strict
+                 *     UTF-8) and the length of the decoded text (at most NATIVE_COPY_MAX chars).
                  *   · Refused for a mini-app WebView (!hasGeneratedContent), and while the app is NOT in the foreground.
                  *   · At most ONE accepted write per COPY_MIN_INTERVAL_MS in the whole process. */
                 if (!hasGeneratedContent)
@@ -6148,8 +6149,8 @@ namespace SPIXI
                 return;
             }
 
-            // Not an open overlay and not a staging preload. A page that is already DISPOSED has left its stack (a
-            // forced Dispose is the one exception), so PopAsync here would take the screen that the user sees.
+            // Not an open overlay and not a staging preload. A page that is already DISPOSED is on no stack (a forced
+            // Dispose is the one exception), so PopAsync here would take the screen that the user sees.
             if (disposed)
             {
                 Logging.warn("popPageAsync on a disposed page — ignored (V-5 / #328)");

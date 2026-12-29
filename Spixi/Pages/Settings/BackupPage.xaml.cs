@@ -96,8 +96,9 @@ namespace SPIXI
             pushBackupStatus(this);
         }
 
-        /** What became of an account backup. Made: it went ahead. Refused: no stored password opens the wallet, and nothing
-         *  was written. Failed: an exception. */
+        /** What became of an account backup. Made: the archive was built and given to the save or share step; that step
+         *  tells its own end (recordBackupIfSaved), so Made does not say that a file was saved. Refused: no stored password
+         *  opens the wallet, and nothing was written. Failed: an exception. */
         public enum BackupResult { Made, Refused, Failed }
 
         /** The page gets one thing at the end of a backup, the stored date (setLastBackup): the same date as before
@@ -394,9 +395,10 @@ namespace SPIXI
             });
         }
 
-        /** Made = the backup went ahead, also when the user closed the share sheet (each platform reports that as a value,
-         *  not as an exception; recordBackupIfSaved reads it). Refused = no stored password that opens the wallet: nothing
-         *  was written. Failed = an exception. The caller alerts for Refused and Failed (alertBackupNotMade). */
+        /** Made = the archive was built and given to the save or share step, also when the user closed the sheet or the
+         *  save failed (each platform reports that as a value, not as an exception; recordBackupIfSaved reads it and tells
+         *  a save that failed itself). Refused = no stored password that opens the wallet: nothing was written. Failed =
+         *  an exception. The caller alerts for Refused and Failed (alertBackupNotMade). */
         public static async Task<BackupResult> backupAccount()
         {
             try

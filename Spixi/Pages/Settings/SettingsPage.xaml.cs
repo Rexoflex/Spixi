@@ -40,7 +40,8 @@ namespace SPIXI
         bool lockEnabled = false;
 
         // paneMode: HomePage hosts this page as the Account pane of a wide window, not as a full-window page. Display
-        // only. masterWidth is the width that HomePage gives for the hub column. Both are sent at each onLoad.
+        // only. masterWidth is the width that HomePage gives for the hub column. At each onLoad a pane page sends the
+        // window state (setPaneMode) and the width (setPaneMetrics).
         bool paneMode = false;
         double masterWidth = 0;
 
@@ -72,8 +73,9 @@ namespace SPIXI
         private static long pendingScreenAt = 0;
         private bool shellLoaded = false;
         /* True while this page is on the screen: HomePage sets it when it presents the page (a parked one too) and clears
-         * it when it closes the page. A load alone does not count: a page can be loaded while it is hidden. SMoments reads
-         * it for the "How people find you" moment (S20IRules). */
+         * it when it closes the page. HomePage sets it only with the switches S17Moments and S20AddrHelp on; else it
+         * stays false. A load alone does not count: a page can be loaded while it is hidden. SMoments reads it for the
+         * "How people find you" moment (S20IRules). */
         public volatile bool shownToUser = false;
 
         internal static void openAt(string screen)
@@ -194,7 +196,7 @@ namespace SPIXI
             {
                 caps += ",pushProvider";
             }
-            // The three Privacy switches. Tests read the order of the cap lines from here to the dev cap
+            // The three Privacy switches. Tests read the order of the cap lines from here to the setCaps push
             // (scripts/pins-s4/nav.mjs, scripts/pins-s11/a-cs.mjs): keep it.
             caps += ",readReceipts,typing,hideOnline";
             // photoAutoDl: the Privacy row "Download photos automatically" (ixian:photoAutoDl:).
@@ -414,9 +416,9 @@ namespace SPIXI
             else if (current_url.Equals("ixian:encpass", StringComparison.Ordinal))
             {
                 /* Change the wallet password on the page EncryptionPassword. Only a page with no `encpassInline` cap sends
-                 * this word: do not delete the branch because the page of today does not send it. The new page covers
-                 * this one exactly (column -1, this page's own stage margin), and closeSublevelOverlays closes it with
-                 * the Account. */
+                 * this word. Do not delete this branch, or the branches ixian:backup and ixian:downloads below, because
+                 * the page of today does not send the word. The new page covers this one exactly (column -1, this page's
+                 * own stage margin), and closeSublevelOverlays closes it with the Account. */
                 pushPageLoaded(new EncryptionPassword(), 4000, null, -1, null,
                     getOverlayStageMargin(this), revealDelayMs: 0);   // load, then move in; a form gets nothing after its load, so it shows with no delay
             }
@@ -555,10 +557,9 @@ namespace SPIXI
             else if (current_url.StartsWith("ixian:language:", StringComparison.Ordinal))
             {
                 string lang = current_url.Substring("ixian:language:".Length);
-                // Everything below depends on this answer. loadLanguage logs why it refused.
+                // Everything below depends on this answer.
                 bool languageLoaded = SpixiLocalization.loadLanguage(lang);
-                // The code came in an address, and the log can be shown and shared (DevPage): safeForLog cuts it and
-                // takes out the signs that could make a new log line.
+                // langForLog: the code as this handler logs it (safeForLog).
                 string langForLog = safeForLog(lang);
                 Logging.info("Language pick: requested '" + langForLog + "', loaded=" + languageLoaded
                     + ", active now '" + SpixiLocalization.getCurrentLanguage() + "'");
@@ -699,7 +700,8 @@ namespace SPIXI
                 {
                     // Turn on lock
                     lockEnabled = true;
-                    // Answer with the value that C# holds, as the other direction does (HandleAuthSucceeded).
+                    // lockEnabled is a field only: saveSettingsCore writes it to the preference `lockenabled`. The page
+                    // sends its save (ixian:apply:) when this push arrives with a changed value, so the push must stay.
                     Utils.sendUiCommand(this, "setLockEnabled", lockEnabled.ToString());
                 }
                 else
@@ -744,7 +746,8 @@ namespace SPIXI
             e.Cancel = true;
         }
 
-        // The Developer row: opens DevPage, as Home's ixian:dev does, only while developer mode is on.
+        // The Developer row: opens DevPage, the page that Home's ixian:dev opens. This method tests the preference devMode
+        // itself.
         private void openDevPage()
         {
             if (Preferences.Default.Get("devMode", false))
@@ -855,9 +858,10 @@ namespace SPIXI
         private void deleteDownload(string file_name)
         {
             string path = TransferManager.resolveDownloadPath(file_name);
-            /* An open chat that holds the row of this file is told. The row is looked up BEFORE File.Delete (the
-             * index knows a file by its path on the disk). After a delete that happened, the chat page of that
-             * conversation sends that one row again (refreshHeldFileRow). No entry in the index: nothing to tell. */
+            /* An open chat that holds the row of this file is told. The row is looked up BEFORE File.Delete:
+             * DownloadsIndex.sourceOf checks the file on the disk against its message, so after the delete it answers
+             * null. After a delete that happened, the chat page of that conversation sends that one row again
+             * (refreshHeldFileRow). No entry in the index: nothing to tell. */
             DownloadSource? deletedSrc = null;
             if (path != null && File.Exists(path))
             {
@@ -939,8 +943,8 @@ namespace SPIXI
             popPageAsync();
         }
 
-        /* Closes the pages that this page opened over itself (EncryptionPassword, BackupPage, DownloadsPage), so that none
-         * outlives the Account: the open overlays, and the one that still loads (popPageAsync on it cancels the load).
+        /* Closes every EncryptionPassword, BackupPage and DownloadsPage (the pages that the Account opens over itself), so
+         * that none outlives the Account: the open overlays, and the one that still loads (popPageAsync on it cancels the load).
          * Only a page with no inline caps opens them, so this is idle most of the time; it must stay for that page.
          * The list names types on purpose: the slot of a loading page is shared with pushModalLoaded, so a sweep of
          * "whatever loads" would cancel a lock page. Add a type when the Account opens another page over itself. */
@@ -963,8 +967,8 @@ namespace SPIXI
 
         /* One exit for each time the page is shown: the first exit word (landtab, back, handoff, save) runs the cleanup
          * and the pop; a later one inside ExitLatchMs is ignored with a fixed log line. onLoad and onRepresentedNative
-         * clear the latch. ExitLatchMs is under the page's own retry (EXIT_HEAL_MS, 2500 ms, in settings.html): a page
-         * whose exit did not close it sends the word again, and that one must be heard. UI thread only. */
+         * clear the latch. ExitLatchMs is under EXIT_HEAL_MS (2500 ms, in settings.html): after that time a page whose
+         * exit did not close it (a pane) takes an exit request again, and that word must be heard. UI thread only. */
         private long exitLatchTick = 0;
         private const int ExitLatchMs = 2000;
         private bool claimExit()
@@ -1079,8 +1083,8 @@ namespace SPIXI
             }
         }
 
-        // Makes a value from a WebView address safe for the log, which DevPage shows and can share: 32 signs at most;
-        // letters, digits, '-' and '_' stay, every other sign becomes '?'.
+        // A value from a WebView address in the form that this page logs: 32 signs at most; letters, digits, '-' and '_'
+        // stay, every other sign becomes '?'.
         private static string safeForLog(string value)
         {
             if (value == null)
@@ -1111,7 +1115,8 @@ namespace SPIXI
 
         /* The answer of the lock page for ixian:lock:off. A cancel is safe on that page: this handler reads e.Value, so
          * a cancel leaves the lock on. The push goes out in both cases, with the value that C# holds: the page moved its
-         * switch at the tap, and a cancel must move it back. */
+         * switch at the tap, and a cancel must move it back. After a yes the field is false, and the preference follows
+         * at the page's save, which this push starts (as for ixian:lock:on). */
         private void HandleAuthSucceeded(object sender, EventArgs<bool> e)
         {
             bool succeeded = e.Value;
@@ -1199,8 +1204,9 @@ namespace SPIXI
             }
             deleteInFlight = true;
 
-            // Two calls of BeginInvokeOnMainThread around the wipe: on the main thread each runs its action at once,
-            // from another thread it posts it.
+            // The wipe and goToWelcome run on the main thread and must stay there: IxianHandler.shutdown() calls
+            // HomePage.stop(), which changes the view tree, and goToWelcome changes the navigation. On the main thread
+            // BeginInvokeOnMainThread runs its action at once; from another thread it posts it.
             MainThread.BeginInvokeOnMainThread(() =>
             {
                 MainThread.BeginInvokeOnMainThread(() =>
@@ -1215,7 +1221,8 @@ namespace SPIXI
                 }
                 finally
                 {
-                    // After a throw too: the user lands on the welcome page, and that is the confirmation. No alert.
+                    // After a throw too: the user lands on the welcome page, and that is the confirmation. No alert, and
+                    // nothing here reads the account again.
                     goToWelcome();
                 }
                 });
@@ -1224,15 +1231,15 @@ namespace SPIXI
 
         /* Delete account: everything goes; the caller then shows the welcome page. The order is part of the work:
          * first the push to the page, then the network and the node are stopped BEFORE a file is deleted, then the chain
-         * caches, the account data, the wallet, the preferences and the stores beside them. Each step has its own try:
-         * one failure must not skip the rest. A log line holds the type of the exception only (a path can hold an
-         * address or a file name). */
+         * caches, the account data, the wallet, the preferences and the stores beside them. Each step has its own try,
+         * here or inside the method that it calls: one failure must not skip the rest, and a new step needs one of the
+         * two. A log line holds the type of the exception only (a path can hold an address or a file name). */
         private void wipeEverything()
         {
-            // 0. The spixi.* keys of the WebView store, first: the push needs this page alive.
-            // NO platform file separates one SPIXI SHELL from another, so this page clears the keys of all; a page with
-            // a store of its own would need its own step here. Only the mini-app WebView is apart, and it keeps nothing:
-            // DomStorageEnabled is off for it on Android, and iOS gives it a NonPersistentDataStore.
+            // 0. The app's keys of the WebView store (spixi.* and the one key of the scanner), first: the push needs this
+            // page alive. NO platform file separates one SPIXI SHELL from another, so this page clears the keys of all; a
+            // page with a store of its own would need its own step here. On Android and iOS the mini-app WebView has a
+            // store of its own and keeps nothing in it (DomStorageEnabled off; a NonPersistentDataStore).
             try { Utils.sendUiCommand(this, "wipeLocalState"); } catch (Exception ex) { Logging.error("wipe: local state push threw: " + ex.GetType().Name); }
 
             // 1. stop everything that holds files open
@@ -1252,8 +1259,8 @@ namespace SPIXI
             try { IxianHandler.localStorage.deleteAllAvatars(); } catch (Exception ex) { Logging.error("wipe: avatars threw: " + ex.GetType().Name); }
             try { IxianHandler.localStorage.deleteAccountFile(); } catch (Exception ex) { Logging.error("wipe: account file threw: " + ex.GetType().Name); }
             // What a restore writes outside Core's own folders goes too: the named files of the user folder, the
-            // folder of the unpacked archive, the staged files, and (below) the Acc root with the folders of contacts
-            // that are in no friend list.
+            // folder of the unpacked archive, the folder where a restore put the account of before, and (below) the
+            // Acc root with the folders of contacts that are in no friend list.
             WipeRest.namedFiles(Config.spixiUserFolder, Config.walletFile, type => Logging.error("wipe: restore leftover threw: " + type));   // and the last account backup
             foreach (string staleDir in new[] { "tmp_zip", LaunchPage.RestoreStashFolder })
             {
@@ -1280,7 +1287,7 @@ namespace SPIXI
             try { Spixi.SPushPrefsShare.clear(); } catch (Exception ex) { Logging.error("wipe: push store threw: " + ex.GetType().Name); }
 #endif
 
-            // 4. the wallet — file, list, balances
+            // 4. the wallet — file, list, balances (the balances too: a restore in this process adds the same address again)
             try
             {
                 var ws = IxianHandler.getWalletStorage();
@@ -1332,8 +1339,9 @@ namespace SPIXI
             }
         }
 
-        /* The account data of a wipe as one list. Nothing calls it: wipeEverything runs these steps itself, each in its
-         * own try. */
+        /* The account data of a wipe as one list. Nothing calls it: wipeEverything runs these steps itself. Tests read
+         * this method by its head and its lines (scripts/smoke-test.mjs, pins-revfix12, pins-photo1a): take it out only
+         * together with them. */
         private void wipeAccountData()
         {
             IxianHandler.localStorage.deleteAllAvatars();
@@ -1357,7 +1365,8 @@ namespace SPIXI
          * authSucceeded). Only an answer of true acts; a cancel changes nothing. A second word while a lock page for it is
          * up is ignored. The latch is a time, not a flag: a lock page that went away with no answer blocks the word for
          * DeleteLockLatchMs at most, and a present that throws clears it. A throw in the work is caught (the type only).
-         * Downloads: the list is sent again after the delete, with no new scan (the page asked for it before the lock). */
+         * Downloads: the list is sent again after the delete, with no new scan (the Downloads screen asked for it before
+         * the lock; a page with no Downloads screen drops it). */
         private long historyLockUp = 0;   // when the lock page for ixian:deleteh went up; 0 = none (UI thread only)
         private long downloadsLockUp = 0;   // the same for ixian:deleted
         private const long DeleteLockLatchMs = 120000;
@@ -1439,7 +1448,7 @@ namespace SPIXI
         // The file name of a download word. It is taken from the RAW address and unescaped exactly ONE time (%xx only),
         // not from the decoded address: that one is form-decoded ('+' is a space there), and the name must be the one
         // that the page showed. The page sends the name with encodeURIComponent: the two halves belong together. The
-        // decoded address is the fallback when the raw one does not start with the word.
+        // decoded address is the fallback when the raw one does not start with the word, or when the unescape fails.
         // TransferManager.resolveDownloadPath still checks the result.
         private static string downloadNameFromUrl(string raw_url, string decoded_url, string prefix)
         {

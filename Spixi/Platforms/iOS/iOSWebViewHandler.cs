@@ -105,7 +105,7 @@ namespace Spixi.Platforms.iOS
                         {
                             // Through the one external-open gate (Utils.openExternal), as every other link: it parses
                             // the text one time and refuses a link that does not parse or that has userinfo. The log
-                            // line has the kind of link and the exception TYPE only, never the URL or ex.Message.
+                            // line has the scheme and the exception TYPE only, never the URL or ex.Message.
                             try { SPIXI.Utils.openExternal(external); }
                             catch (Exception oex) { IXICore.Meta.Logging.error("Browser handoff failed for a {0} link: {1}", verbLabel(external), oex.GetType().Name); }
                         });
@@ -142,7 +142,8 @@ namespace Spixi.Platforms.iOS
         /* The one label of a navigation that a log line of this file may carry: the scheme, and for our own
          * bridge addresses the verb name up to and with the second ':'. A text outside ASCII letters, digits
          * and ':' is refused, so a password, a nickname, a host, a path or a query never gets into the label.
-         * LaunchPage.logVerbName has a like rule (it is private to its page): keep the two in step. */
+         * LaunchPage.logVerbName has a like rule (private to its page), but a weaker one: this rule is the
+         * stricter of the two and must stay so. */
         internal static string verbLabel(string? url)
         {
             try
@@ -347,8 +348,8 @@ namespace Spixi.Platforms.iOS
          * our own pages AND the mini-app WebView (third-party code), which declares ClassId="miniapp" in
          * MiniAppPage.xaml; Android reads the same marker (WebViewRenderer.cs). This method reads it for a
          * PRIVILEGE (camera, browser hand-off, page console, media origin); isMiniAppHost reads it for the
-         * storage. The marker is read off the MAUI view (ClassId is a MAUI concept). Fail closed: no view or
-         * an unknown one = not trusted. */
+         * storage and for the bridge rule of DecidePolicy. The marker is read off the MAUI view (ClassId is a
+         * MAUI concept). Fail closed: no view or an unknown one = not trusted. */
         internal bool isTrustedHost()
         {
             try
@@ -368,7 +369,7 @@ namespace Spixi.Platforms.iOS
          * not get. This method takes the storage of our pages away, which an unknown host must not lose: it
          * could be one of our pages, and its spixi.* keys would be gone at the next start. A mini app cannot
          * remove the marker: our own XAML sets it. Limit: a WebView with no readable MAUI view keeps the
-         * default store. */
+         * default store, and the mini-app bridge rule of DecidePolicy does not refuse it. */
         internal bool isMiniAppHost()
         {
             try
@@ -479,9 +480,9 @@ namespace Spixi.Platforms.iOS
                 ]
                 """;
 
-        /* The same rules without anchors: the fallback of compileContentRules for a WebKit that refuses the
-         * anchored list. An exception of this list can match inside a longer URL, but the list still blocks
-         * every host that matches no exception, which is better than no rule list. */
+        /* The older rule list, without anchors: the fallback of compileContentRules for a WebKit that refuses
+         * the anchored list. An exception of this list can match inside a longer URL, but the list still
+         * blocks every host that matches no exception, which is better than no rule list. */
         const string unanchoredContentRules = """
                 [
                     {
@@ -593,7 +594,7 @@ namespace Spixi.Platforms.iOS
          * (DecidePolicy sees navigations, not image loads), so a failed compile must not end with no rules and
          * no sign: first the anchored list; if WebKit refuses it, the unanchored list (the app loses the
          * anchors, never all of its blocking); if that fails too, an error line, because nothing else can be
-         * attached. A log line has the name of the list and WebKit's own message: no user data. */
+         * attached. A log line has fixed words and WebKit's own message: no user data. */
         static void compileContentRules(WKWebView platformView, string identifier, string rules, bool isFallback, Action? anchoredFailed = null)
         {
             WKContentRuleListStore.DefaultStore.CompileContentRuleList(identifier, rules,

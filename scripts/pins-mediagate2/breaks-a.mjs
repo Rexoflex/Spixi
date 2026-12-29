@@ -257,7 +257,7 @@ const BREAKS = [
     /* prefix / noExit: the span from the body's `{` to the call does not exist without the call */
     red: { k6: ['call', 'callLine', 'onlyCaller', 'prefix', 'noExit'] } },
   { id: 'k6b', kind: 'pins', pins: K, file: SP, why: 'onLoad sends the word twice (a second caller)',
-    find: 'pushIgnoredRequests();               // ★ #978', replace: 'pushIgnoredRequests(); resendSettingsWord();               // ★ #978',
+    find: 'pushIgnoredRequests();               // the list of declined requests', replace: 'pushIgnoredRequests(); resendSettingsWord();               // the list of declined requests',
     red: { k6: ['onlyCaller'] } },
   { id: 'k6c', kind: 'pins', pins: K, file: SPW, why: 'an empty word is sent (the switch OFF would end the old path)',
     find: 'if (word.Length > 0) Utils.sendUiCommand(this, "setCaps", word);', replace: 'Utils.sendUiCommand(this, "setCaps", word);',
@@ -266,7 +266,7 @@ const BREAKS = [
     find: 'string word = mediaWordCap();', replace: 'string word = ",mediaAutoOn";',
     red: { k2: ['resend', 'whole'], k6: ['fixedWord'] } },
   { id: 'k6e', kind: 'pins', pins: K, file: SP, why: 'the re-present leaves onRepresentedNative before the call (a return in front of it)',
-    find: 'exitLatchTick = 0;   // ★ S14 #46 r1 (MIN-1): a re-presented Account may exit again', replace: 'exitLatchTick = 0; if (isPaneMode) return;   // ★ S14 #46 r1 (MIN-1): a re-presented Account may exit again',
+    find: 'exitLatchTick = 0;   // a page that is shown again may exit again', replace: 'exitLatchTick = 0; if (isPaneMode) return;   // a page that is shown again may exit again',
     red: { k6: ['prefix', 'noExit'] } },
   { id: 'k5f', kind: 'pins', pins: K, file: TESTS, why: 'a test of the real SAutoDownload.cs is renamed (the count of tests holds)',
     find: 'public void reader_absent_is_on()', replace: 'public void reader_absent_reads_on()',

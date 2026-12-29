@@ -3,20 +3,14 @@ using SPIXI.Meta;
 namespace SPIXI;
 
 /* The Settings page's half of C#'s word for "Load pictures and GIFs" (C#'s copy in SAutoDownload is the one source of
- * truth). No new `ixian:` verb name, push name or `spixi.*` key: one more fixed word on the page's existing setCaps list,
- * that word alone on the same push each time a parked page is shown again, and the existing setCaps push of the chat
- * pages sent again.
+ * truth). No new `ixian:` verb name, push name or `spixi.*` key: one more fixed word on the page's existing setCaps list.
  *   · SettingsWord ON: the list of onLoad carries mediaAutoOn / mediaAutoOff, so the Privacy row shows C#'s copy and a
- *     pick in the auto-download sheet sends that copy back. A parked page is shown again WITHOUT onLoad, so every
- *     re-present sends the word of a new read (resendSettingsWord): the row never keeps the word of its load. OFF = no
- *     word at either place, the shell reads its own stored key as before.
- *   · Resend ON: when the `ixian:photoAutoDl:` verb changes the copy, every open chat page is told its word again, so an
- *     Off closes a conversation that is already open; OFF = an open chat page keeps the word of its load.
- *   · Fail closed: the copy is read with SAutoDownload.loadPicturesRead, and a read that failed (null) is Off in both
- *     words (MediaWordFlags.settingsWord / resendWord): no word says On unless a read said On, so a pick cannot raise the copy.
- *   · The verb's one bit (`:0|1`) is stored as before, and its read-back is the only thing an open chat page is told (one
- *     of two fixed words); nothing else of the page leaves the handler. The one log call of this file holds a fixed text
- *     and an exception TYPE. */
+ *     pick sends that copy back; a parked page gets the word of a new read each time it is shown (resendSettingsWord).
+ *     OFF = no word at either place: the page reads its own stored key.
+ *   · Resend ON: when the `ixian:photoAutoDl:` verb changes the copy, every open chat page is told its word again. OFF =
+ *     an open chat page keeps the word of its load.
+ *   · Fail closed: a read of the copy that failed (null) is Off in both words (MediaWordFlags.settingsWord / resendWord):
+ *     no word says On unless a read said On, so a pick cannot raise the copy. */
 public partial class SettingsPage
 {
     /** The word for this page's setCaps list; "" with the switch OFF; Off when the copy cannot be read. */

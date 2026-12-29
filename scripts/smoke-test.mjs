@@ -15935,7 +15935,9 @@ console.log('#440 — blockchain-scan strip (executed against the built bundle)'
    * grace test IS the gate. */
   ok(/backgroundedDate = wentAway;\s*\n\s*SLockDiag\.mark\("resume\/lock-stays-up"/.test(appG),
     '★★ #500 SECURITY (audit MAJOR on #496): when the lock STAYS UP the stamp is put back, so the absence keeps accumulating until the lock is actually resolved. Clearing it there let a 2-second background flick — or simply cancelling the pattern prompt — dismiss an unauthenticated lock after hours away. That would have shipped the dial WEAKER than the design it replaced, which is not what Damir was offered');
-  ok(/#496 \(#484\) CORRECTS WHAT THIS COMMENT USED TO PROMISE/.test(appCsG),
+  /* clean3 (comments only): the check asked for the words of the correction note, which are history. The rule is the same: the stale
+     promise is not in the file, and the comment of dismissPauseLock says what the gate is. */
+  ok(!/cannot be extended by backgrounding/.test(appCsG) && /checks nothing itself: the grace test of the caller IS the gate/.test(appCsG),
     '★ #496: dismissPauseLock\'s docblock promised the window "cannot be extended by backgrounding the app over and over" — TRUE under the old measure and FALSE under this one. A stale comment on a security dial is worse than none, so it is corrected in place rather than left to be believed');
 }
 
@@ -26963,9 +26965,10 @@ console.log('Session K: chat open on the shell\'s paint · the localized-documen
        /* ★★ r3 R3-4: same rule, App.xaml.cs — the retired phrase exists once, quoted, and the
           correction states what IS true of that call (platform-gated, never once-per-process,
           so it runs on every construction — which is the property the paragraph needs). */
-       && retiredR24Count === 1
-       && appP.includes('⚠ r3 R3-4: "' + retiredR24 + '" is what this line used to say')
-       && /the copy is gated by PLATFORM only, never by a once-per-process test, so it runs on EVERY App\(\) construction on Windows/.test(appP)
+       /* clean3 (comments only): the retired phrase stood there one time, quoted, as history; it is out of the file now (count 0), and
+          the comment says what IS true of that call in its own words. The rule is the same. */
+       && retiredR24Count === 0
+       && /The copy above runs at EVERY construction on Windows \(its only gate is the platform\)/.test(appP)
        /* ★★ r3 R3-6: and the corrections that replaced the two stale counts and the rotted
           citations are PRESENT — a needle list alone goes green on a deleted paragraph. */
        && /⚠ r3 R3-6: THREE, not two\./.test(scpP)

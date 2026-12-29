@@ -39,6 +39,14 @@ inherited comments.
 words. Its break script found some of its texts by comment words; these have the new words. No rule changed:
 `node scripts/pins-lockb/b-csharp-breaks.mjs` → `BREAKS: every row as planned (66 mutations)`.
 
+**Two checks of `scripts/smoke-test.mjs` asked for history words in comments of `App.xaml.cs`** (the first full smoke was red in these two
+rows only, 8779 of 8781): the note "#496 (#484) CORRECTS WHAT THIS COMMENT USED TO PROMISE" at `dismissPauseLock`, and the quoted old
+sentence "copyResources() runs unconditionally above" with its mark. Each check keeps its rule with other words: the stale statement is
+not in the file (for the second one: count 0, where it was 1 in quotation marks), and the comment says the true thing ("the grace test
+of the caller IS the gate"; "The copy above runs at EVERY construction on Windows (its only gate is the platform)"). Four breaks by
+hand on `App.xaml.cs` (the stale sentence put back; the true sentence changed), each red in its row. **This change of the two checks was
+made after the last review round; no reader read it.** The second check also holds words of `SpixiContentPage.cs` (not a file of this batch).
+
 ## 3 · The one question for a reader
 **Which comment says something that the code does not do, and which warning was lost?**
 - The OLD text of a file: `git show d9fc1a71:<path>`. The NEW text: the work tree.

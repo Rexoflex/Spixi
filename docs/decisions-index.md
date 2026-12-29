@@ -1468,3 +1468,9 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3142 | 🟡 The photo in full screen: each action names the photo on the screen; Android 10+ saves into the gallery album "Spixi"; Android 9 and older: one photo with "Save as", "Share all"; iPhone: Share only. |
 | #3143 | Event lines with a face; agent answers in line with the message field; colours of the attach sheet; an own block of code in the chats list; the menu clear of its button; a reaction makes no card narrower. |
 | #3144 | The review. |
+
+### Clean C# for the reviewer: the comments of the chat page (`clean10`, 2026-12-29, #3461–#3462, L488, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3461 | The comments of `SingleChatPage.xaml.cs` say what, why and the one warning; a map of the file; no code token changed; hook lines and one file-write tail are not touched; pins that read comment words have new anchors. |
+| #3462 | The review: CLEAN at round 4; cost over the target. |

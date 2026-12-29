@@ -36,3 +36,19 @@ Round 1 (two readers): 2 MAJOR, 9 MINOR, 5 NIT, all mended.
 - The move of the messages starts with the messages (`clearMessages`), so no other render takes it. The text of a room is cut after four lines, as before. Hover and pressed text at least 4.5 : 1. A row that comes again keeps the focus.
 - The list with 60 threads: the rows, their layout and the first frame of the move are three tasks, each as long as before the batch.
 - `looks.mjs` measures hover and pressed, larger text, and three films of each move; all green.
+
+Round 2 (one reader, the fixes): 1 MAJOR, 3 MINOR, 1 NIT, all mended.
+- MAJOR: a short thread hung from the top of the page: the security notice also holds a short log at the message field. A thread has an empty element for that (`c-agent-seat`).
+- A list whose rows come after "Loading" showed its full height for one frame. A deleted history showed the head of the thread for half a second; now it changes at once. A plain reload after it played the move.
+
+Round 3 (one reader, the fixes): **no MAJOR**, 2 MINOR, 3 NIT. The code is what this reader read, so these are recorded and not mended:
+
+| # | What | Direction of a mend |
+|---|---|---|
+| MINOR | A bot room, only when C# needs more than 250 ms for its channels (the list says "Loading" first): opened with the keyboard, the focus stands on the first channel, not on the open one, and the open one stands at the lower edge. The list grows in two steps. With a finger or a mouse the right row has its tick | `title-panel.js` `rowsCame`: call `show()` at once only when `wait` is 0; with a wait keep the box clipped to `now.height` until `show()` runs. A pin: channels after "Loading", the open one not first |
+| MINOR | A thread that is asked for less than 300 ms after an EMPTY main chat has loaded shows "What's next?" until its messages are there, and they come without the move | `headFollows`: only when `threads.shown === 0` (a deleted history always ends in the main chat) |
+| NIT | A switch whose messages need more than 1.5 s has no move | accept: the page cannot tell it from a name that comes late |
+| NIT | The timer of `headFollows` can paint in the middle of a load that takes longer than 1.5 s | `renderLog()` in the timer, the synchronous call for the deleted history only |
+| NIT | After a name that came late, words that wait for their row come back to the field only at the next load, as before the batch | `logChannel = headOf` inside `settle` |
+
+**Verdict: CLEAN at round 3** (0 MAJOR). Cost: about 858,000 sub-agent tokens (readers 780,000, translation check 78,000).

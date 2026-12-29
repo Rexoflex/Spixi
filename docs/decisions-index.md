@@ -1468,3 +1468,10 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3142 | 🟡 The photo in full screen: each action names the photo on the screen; Android 10+ saves into the gallery album "Spixi"; Android 9 and older: one photo with "Save as", "Share all"; iPhone: Share only. |
 | #3143 | Event lines with a face; agent answers in line with the message field; colours of the attach sheet; an own block of code in the chats list; the menu clear of its button; a reaction makes no card narrower. |
 | #3144 | The review. |
+
+### The list of threads and channels (`selector2`, 2026-12-29, #3441–#3443, L486, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3441 | 🟡 The bar opens: one list (`title-panel.js`) for threads and channels; phone: bar and list are one piece; computer: a card. |
+| #3442 | 🟡 First page of a thread, no security notice in a thread; the line about the main chat waits until the page is seen; "App invite"; the torch; 12 agent texts. |
+| #3443 | The review. |

@@ -3293,3 +3293,14 @@ Surface counts of the train itself: verbs **+0** · pushes **+0** · caps **+0**
 | Names and sentences in the new lines and in full screen | none | **ours, safe:** text nodes only (pins V7, V9, L1) |
 
 Surface counts: verbs **+2** · pushes **+1** · caps **+3** · `spixi.*` keys **+0** · prefs **+1** (the switch) · log lines **+5** (fixed words and a type) · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations: copies of a photo on this device to the gallery, to a folder that the user picks, or for the share window, each after a tap · switches **+1**.
+
+## Session selector2 (`selector2`, #3441–#3443) — the list of threads and channels, the agent texts, the torch (no packet: page code only)
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| The list under the title | none new: `threads:list`, `threads:open`, `threads:new`, `populateChannelSelector`, `selectChannel`, `chatoverlay` as before | **ours, safe:** names, lines and the text of a room are text nodes only (pins Q3, Q11) |
+| "Thread from {name}" | the name of the contact in a sentence of ours | **ours, safe:** cleaned of direction signs, at most 60 characters, isolated (pin Q11) |
+| The security notice | not in a thread; in the main chat, a group and a room as before | **ours, safe:** a ruling of Damir; pin Q6 |
+| The question for an agent chat | new words; the promise "no extra permissions" is the one of before ("no other rights") | **ours, safe** |
+| The list of the verbs | `docs/bridge-contract.json`: `populateChannelSelector` and `selectChannel` are sent by `chat-channels.js` now | **ours, safe:** made by `bridge-contract.mjs --write` |
+
+Surface counts: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**.

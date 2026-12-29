@@ -13,10 +13,11 @@ public partial class ScanPage : SpixiContentPage
 
     private bool allowScanning = true;
 
-    /* ★ S16 #46 r4 (m1, #1313 MAJOR #9): the ONE WebView Android may give the camera, by IDENTITY — registered here, in the
-     * only constructor, right after InitializeComponent built it. WebViewRenderer.OnPermissionRequest grants VIDEO only when
-     * the requesting element IS this object AND carries the "scan" marker, so a marker forged on another WebView (any
-     * spelling) is refused. The newest ScanPage wins: an older one under it (a double tap) is refused the camera. Weak: a closed scan page does not stay alive through this field. Main thread only. */
+    /* The ONE WebView that may get the camera, by IDENTITY: registered here, in the only constructor, right after
+     * InitializeComponent made it. The capture gates (Android: WebViewRenderer.OnPermissionRequest, which also asks
+     * for the "scan" marker; iOS: MediaCaptureUIDelegate) grant only when the WebView that asks IS this object, so
+     * a marker on another WebView is refused. The newest ScanPage wins: an older one under it (a double tap) is
+     * refused the camera. Weak: a closed scan page does not stay alive through this field. Main thread only. */
     private static WeakReference<WebView>? scanWebView;
 
     internal static bool isScanWebView(object? view)
@@ -85,7 +86,7 @@ public partial class ScanPage : SpixiContentPage
     private void onNavigating(object sender, WebNavigatingEventArgs e)
     {
         string current_url = HttpUtility.UrlDecode(e.Url);
-        // #797: cancel first. A throw in a branch must not leave an ixian: navigation for the WebView to load.
+        // Cancel first. A throw in a branch must not leave an ixian: navigation for the WebView to load.
         e.Cancel = true;
 
         if (onNavigatingGlobal(current_url))
@@ -108,9 +109,8 @@ public partial class ScanPage : SpixiContentPage
         }
         else if (current_url.StartsWith("ixian:qrresult:", StringComparison.Ordinal))
         {
-            // Anchored, and everything after the first prefix is the payload. A URL that
-            // merely CONTAINS the verb no longer matches; a URL that IS the prefix yields an
-            // empty payload, which processQRResult receives as before.
+            // Anchored: a URL that only CONTAINS the verb does not match. All after the prefix is the
+            // payload; a URL that IS the prefix gives an empty payload to processQRResult.
             try
             {
                 processQRResult(current_url.Substring("ixian:qrresult:".Length));
@@ -125,11 +125,11 @@ public partial class ScanPage : SpixiContentPage
         else if (current_url.Trim().StartsWith("file:", StringComparison.OrdinalIgnoreCase))
         {
 #if ANDROID
-            /* ★ S16 #46 r2 (n1, #1313 MAJOR #9): Android gives the camera to THIS WebView (its "scan" marker), whatever it
-             * shows. Android loads the shell through LoadDataWithBaseURL (no navigation event, a reload too) and the shell
-             * navigates only to ixian: verbs (html5-qrcode navigates nowhere), so a file: navigation here is never ours —
-             * e.g. a local download. Refused. (iOS / Mac / Windows load the shell AS a file: navigation and grant the
-             * camera by their own rule, so they keep the old branch.) */
+            /* Android gives the camera to THIS WebView, whatever it shows. Android loads the page through
+             * LoadDataWithBaseURL (no navigation event, at a reload too), and the page navigates only to ixian: verbs
+             * (html5-qrcode navigates nowhere), so a file: navigation here is never ours (a local download, for
+             * example): refused. iOS, Mac and Windows load the page AS a file: navigation and grant the camera by
+             * their own rule, so they keep the branch below. */
             IXICore.Meta.Logging.warn("ScanPage: a file navigation was refused");
             e.Cancel = true;
             return;

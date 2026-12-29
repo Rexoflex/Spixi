@@ -2,7 +2,7 @@
 
 ## 0 · State
 - `work/smooth1` from `work/train12` @ `d9fc1a71`. DECISIONS #3391–#3394 (#3391 is the stopped item) · L481 · no packet · no switch · no new text, verb, push or key. Page code only: **no C# file changed, nothing in `src/shells/` changed.**
-- Numbers: @@SMOKE@@ (8781 + 8) · CSH and the app's C# code lines as the base (1575, 68,627) · switches 76 · size-check PASS · the `--check` gates · gate-diff MISSING 0. Review: `docs/review-brief-smooth1.md` § 3.
+- Numbers: `smoke test CLEAN — 8789 pass` (one full run, alone, on the last code) (8781 + 8) · CSH and the app's C# code lines as the base (1575, 68,627) · switches 76 · size-check PASS · the `--check` gates · gate-diff MISSING 0. Review: `docs/review-brief-smooth1.md` § 3.
 - Pages: `index.html` 730,569 of 733,184 characters, `chat.html` 1,035,668 of 1,039,360. No limit was raised.
 
 ## 1 · For whoever comes next

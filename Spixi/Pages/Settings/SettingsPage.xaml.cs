@@ -41,7 +41,7 @@ namespace SPIXI
 
         // paneMode: HomePage hosts this page as the Account pane of a wide window, not as a full-window page. Display
         // only. masterWidth is the width that HomePage gives for the hub column. At each onLoad a pane page sends the
-        // window state (setPaneMode) and the width (setPaneMetrics).
+        // window state (setPaneMode) and, when it is known, the width (setPaneMetrics).
         bool paneMode = false;
         double masterWidth = 0;
 
@@ -196,7 +196,7 @@ namespace SPIXI
             {
                 caps += ",pushProvider";
             }
-            // The three Privacy switches. Tests read the order of the cap lines from here to the setCaps push
+            // The three Privacy switches. Tests read the order of the cap lines from the hints cap to the setCaps push
             // (scripts/pins-s4/nav.mjs, scripts/pins-s11/a-cs.mjs): keep it.
             caps += ",readReceipts,typing,hideOnline";
             // photoAutoDl: the Privacy row "Download photos automatically" (ixian:photoAutoDl:).
@@ -416,9 +416,9 @@ namespace SPIXI
             else if (current_url.Equals("ixian:encpass", StringComparison.Ordinal))
             {
                 /* Change the wallet password on the page EncryptionPassword. Only a page with no `encpassInline` cap sends
-                 * this word. Do not delete this branch, or the branches ixian:backup and ixian:downloads below, because
-                 * the page of today does not send the word. The new page covers this one exactly (column -1, this page's
-                 * own stage margin), and closeSublevelOverlays closes it with the Account. */
+                 * this word. That the page of today does not send the word is no reason to delete this branch, or the
+                 * branches ixian:backup and ixian:downloads below. The new page covers this one exactly (column -1, this
+                 * page's own stage margin), and closeSublevelOverlays closes it with the Account. */
                 pushPageLoaded(new EncryptionPassword(), 4000, null, -1, null,
                     getOverlayStageMargin(this), revealDelayMs: 0);   // load, then move in; a form gets nothing after its load, so it shows with no delay
             }
@@ -475,12 +475,14 @@ namespace SPIXI
             else if (current_url.Equals("ixian:backup", StringComparison.Ordinal))
             {
                 // Only a page with no `backupInline` cap sends this word. In a pane, BackupPage takes the detail column.
-                // Home has its own ixian:backup branch (the backup reminder): BackupPage serves both.
+                // Home has its own ixian:backup branch (the backup reminder): BackupPage serves both. Do not delete the
+                // branch (see ixian:encpass).
                 pushPageLoaded(new BackupPage(), 4000, null, paneMode ? 1 : -1);   // load, then move in
             }
             else if (current_url.Equals("ixian:downloads", StringComparison.Ordinal))
             {
-                // Only a page with no `downloadsInline` cap sends this word. DownloadsPage is a page of its own.
+                // Only a page with no `downloadsInline` cap sends this word. DownloadsPage is a page of its own. Do not
+                // delete the branch (see ixian:encpass).
                 pushPageLoaded(DownloadsPage.create());
             }
             else if (current_url.Equals("ixian:loadDownloads", StringComparison.Ordinal))
@@ -559,7 +561,7 @@ namespace SPIXI
                 string lang = current_url.Substring("ixian:language:".Length);
                 // Everything below depends on this answer.
                 bool languageLoaded = SpixiLocalization.loadLanguage(lang);
-                // langForLog: the code as this handler logs it (safeForLog).
+                // langForLog: the code as this handler logs it (safeForLog). Log langForLog, never lang.
                 string langForLog = safeForLog(lang);
                 Logging.info("Language pick: requested '" + langForLog + "', loaded=" + languageLoaded
                     + ", active now '" + SpixiLocalization.getCurrentLanguage() + "'");
@@ -746,8 +748,8 @@ namespace SPIXI
             e.Cancel = true;
         }
 
-        // The Developer row: opens DevPage, the page that Home's ixian:dev opens. This method tests the preference devMode
-        // itself.
+        // The Developer row: opens DevPage (the page that Home's ixian:dev opens) while the preference devMode is on; else
+        // one log line.
         private void openDevPage()
         {
             if (Preferences.Default.Get("devMode", false))
@@ -859,7 +861,7 @@ namespace SPIXI
         {
             string path = TransferManager.resolveDownloadPath(file_name);
             /* An open chat that holds the row of this file is told. The row is looked up BEFORE File.Delete:
-             * DownloadsIndex.sourceOf checks the file on the disk against its message, so after the delete it answers
+             * DownloadsIndex.sourceOf checks the file on the disk against its message, so after the delete it can answer
              * null. After a delete that happened, the chat page of that conversation sends that one row again
              * (refreshHeldFileRow). No entry in the index: nothing to tell. */
             DownloadSource? deletedSrc = null;
@@ -1083,8 +1085,8 @@ namespace SPIXI
             }
         }
 
-        // A value from a WebView address in the form that this page logs: 32 signs at most; letters, digits, '-' and '_'
-        // stay, every other sign becomes '?'.
+        // A value from a WebView address goes to the log only through this method: 32 signs at most; letters, digits,
+        // '-' and '_' stay, every other sign becomes '?'.
         private static string safeForLog(string value)
         {
             if (value == null)
@@ -1238,8 +1240,8 @@ namespace SPIXI
         {
             // 0. The app's keys of the WebView store (spixi.* and the one key of the scanner), first: the push needs this
             // page alive. NO platform file separates one SPIXI SHELL from another, so this page clears the keys of all; a
-            // page with a store of its own would need its own step here. On Android and iOS the mini-app WebView has a
-            // store of its own and keeps nothing in it (DomStorageEnabled off; a NonPersistentDataStore).
+            // page with a store of its own would need its own step here. On Android and iOS the mini-app WebView keeps
+            // nothing (DomStorageEnabled off; a NonPersistentDataStore).
             try { Utils.sendUiCommand(this, "wipeLocalState"); } catch (Exception ex) { Logging.error("wipe: local state push threw: " + ex.GetType().Name); }
 
             // 1. stop everything that holds files open
@@ -1366,7 +1368,7 @@ namespace SPIXI
          * up is ignored. The latch is a time, not a flag: a lock page that went away with no answer blocks the word for
          * DeleteLockLatchMs at most, and a present that throws clears it. A throw in the work is caught (the type only).
          * Downloads: the list is sent again after the delete, with no new scan (the Downloads screen asked for it before
-         * the lock; a page with no Downloads screen drops it). */
+         * the lock; a page that is not on its Downloads screen drops it). */
         private long historyLockUp = 0;   // when the lock page for ixian:deleteh went up; 0 = none (UI thread only)
         private long downloadsLockUp = 0;   // the same for ixian:deleted
         private const long DeleteLockLatchMs = 120000;

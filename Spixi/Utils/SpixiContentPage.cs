@@ -1976,7 +1976,7 @@ namespace SPIXI
                 {
                     return;   // superseded, swept or cancelled meanwhile — cancelPreload owns the teardown
                 }
-                P1Perf.line(OpenPerfRules.p1ClaimWait(P1Perf.msSince(t0)));   // ★ P-1 (#1127) — TEMPORARY: the wait this claim paid (fixed words + an int, #46 r1 C-cs2)
+                P1Perf.line(OpenPerfRules.p1ClaimWait(P1Perf.msSince(t0)));   // [P1] diagnostic, temporary: how long this claim waited (fixed words and an integer)
                 try
                 {
                     attach(spare);
@@ -1996,7 +1996,7 @@ namespace SPIXI
             Interlocked.Exchange(ref page.spareAttachOnBoot, run);
             if (spare.spareShellBooted)
             {
-                Interlocked.Exchange(ref page.spareAttachOnBoot, null)?.Invoke();   // belt (unreachable while Navigating is main-thread, see above)
+                Interlocked.Exchange(ref page.spareAttachOnBoot, null)?.Invoke();   // cannot happen while Navigating runs on the main thread (pushSpareChat read false in this same turn); it keeps a Navigating from another thread from parking an attach that nobody runs
                 return;
             }
             Task.Delay(SPARE_CLAIM_BOOT_MS).ContinueWith(_ => MainThread.BeginInvokeOnMainThread(() =>
@@ -2008,9 +2008,9 @@ namespace SPIXI
             }));
         }
 
-        /** ★ #1132 lever 5: drop a taken-warming spare that could not attach, and give the tap back to the host. The
-         *  synchronous activePreload clear is pushSpareChat's attach-throws rule (the cold push must not dedupe against a
-         *  dead op carrying the same navKey). `why` is a fixed word. Main thread. */
+        /** Drop a spare that was taken while warming and could not attach, and give the tap back to the host.
+         *  activePreload is cleared synchronously, as in the catch of pushSpareChat: the cold push must not meet a dead op
+         *  with the same navKey. `why` is a fixed word. Main thread. */
         private void abandonSpareClaim(PreloadOp op, string why)
         {
             bool mine;
@@ -2027,7 +2027,7 @@ namespace SPIXI
             {
                 return;   // the user went elsewhere: nothing to give back
             }
-            P1Perf.line(OpenPerfRules.p1ClaimAbandon(why));   // ★ P-1 (#1127) — TEMPORARY (a fixed word, #46 r1 C-cs2)
+            P1Perf.line(OpenPerfRules.p1ClaimAbandon(why));   // [P1] diagnostic, temporary (a fixed word)
             if (!OpenPerfRules.takenClaimRetries(why))
             {
                 return;
@@ -2042,16 +2042,12 @@ namespace SPIXI
             }
         }
 
-        /** ★ #1132 lever 5: the host's chat sweep (HomePage.closeChatOverlays — a tab switch, the L6 cleardetail, a tx detail
-         *  opened over another conversation) drops a STAGING chat only when it has a friend; a spare taken WARMING has none
-         *  until its onload. This drops that one: abandoned first (a posted attach then returns) AND activePreload cleared
-         *  SYNCHRONOUSLY under the same lock (abandonSpareClaim's rule, #46 r1 A-N2: a tap in the turn before cancelPreload's
-         *  posted clear must not be refused `staging` or deduped against this dead op), the parked attach cleared, the op
-         *  cancelled. No-op for anything else. Also run by dropSpareChat (a theme / language flip, sleep, low memory, host
-         *  change: a pre-attach document is as stale as a slot spare). `why` is the caller's fixed word;
-         *  OpenPerfRules.takenClaimRetries decides whether the tap still stands (#46 r1 A-N3): a stale document re-runs it
-         *  on the cold path, a `close` / `host` / `stop` / `sleep` does not (the user or the app left). Any thread (the
-         *  lock, the Exchange, cancelPreload's marshal; the re-run is posted to the main thread after the cancel's post). */
+        /** The host's chat sweep (HomePage.closeChatOverlays) drops a STAGING chat only when it has a friend; a spare that
+         *  was taken while warming has none until its onload. This drops that one: abandoned first (a posted attach then
+         *  returns) AND activePreload cleared SYNCHRONOUSLY under the same lock (a tap in the turn before cancelPreload's
+         *  posted clear must not meet this dead op), the parked attach cleared, the op cancelled. Nothing for any other
+         *  op. dropSpareChat runs it too. `why` is the caller's fixed word: OpenPerfRules.takenClaimRetries decides whether
+         *  the tap runs again on the cold path (a stale document) or not (the user or the app left). Any thread. */
         public static void cancelTakenWarmingSpare(string why)
         {
             PreloadOp? op;
@@ -2060,7 +2056,7 @@ namespace SPIXI
             {
                 if (!OpenPerfRules.takenClaimRetries(why))
                 {
-                    navSeq++;   // #46 r2 R2-N5: a LEAVE (close · host · stop · sleep) is newer than any posted cold re-run too — even with no op here
+                    navSeq++;   // a LEAVE (close · host · stop · sleep) is newer than any posted cold re-run too, even with no op here
                 }
                 op = activePreload;
                 if (op == null || !(op.target is SingleChatPage s) || s.friend != null)
@@ -2073,7 +2069,7 @@ namespace SPIXI
             }
             Interlocked.Exchange(ref op.target.spareAttachOnBoot, null);
             cancelPreload(op);
-            P1Perf.line(OpenPerfRules.p1ClaimAbandon(why));   // ★ P-1 (#1127) — TEMPORARY (a fixed word, #46 r1 C-cs2)
+            P1Perf.line(OpenPerfRules.p1ClaimAbandon(why));   // [P1] diagnostic, temporary (a fixed word)
             string? navKey = op.navKey;
             SpixiContentPage host = op.host;
             if (navKey == null || !OpenPerfRules.takenClaimRetries(why))
@@ -2089,7 +2085,7 @@ namespace SPIXI
                 }
                 if (!stands)
                 {
-                    return;   // #46 r2 R2-N5: the user tapped (or something navigated) after the cancel — that newer one wins
+                    return;   // the user tapped (or something navigated) after the cancel: the newer one wins
                 }
                 try
                 {
@@ -2102,32 +2098,23 @@ namespace SPIXI
             });
         }
 
-        /** ★ #1132 lever 5: the host re-runs a tap whose warming spare was abandoned (HomePage: the cold chat open). `navKey`
-         *  is the C#-composed key pushSpareChat was given, never shell input. Default: nothing. */
+        /** The host runs a tap again whose warming spare was abandoned (HomePage: the cold chat open). `navKey` is the key
+         *  that C# composed for pushSpareChat, never shell input. Default: nothing. */
         protected virtual void onSpareClaimAbandoned(string navKey)
         {
         }
 
-        /** In-place present hook (#230): fired instead of OnAppearing when a modal-mode
-         *  page is shown in place. Default no-op; LockPage arms biometrics off it. */
+        /** Called instead of OnAppearing when a modal-mode page is shown in place. Default: nothing; LockPage starts its
+         *  authentication from it. */
         public virtual void onPresentedInPlace()
         {
         }
 
-        /** ★ N71 1.5: the LIVE lock page, or null. The lock is the visible surface
-         *  whenever it is up, and it is fixed dark in both themes — so anything that
-         *  paints from "the current surface" (the system bars) has to find it. The
-         *  in-place case is the one that needs the modalOverlayOp lookup: such a lock is
-         *  in no navigation collection at all. Read-only, never constructs.
-         *
-         *  ★★ #46 loop W-4.6 on #507: PUBLIC now, because `App.sweepStrandedCover` has to
-         *  ask the lock a question — "did your WebView load?" — that no navigation
-         *  collection can answer. The IN-PLACE case is the one the hatch needs most:
-         *  Damir's failing session presented the app lock in place and it never loaded.
-         *  ⚠ The lookup order puts the in-place op FIRST, which is right for a system-bar
-         *  repaint and WRONG for "which lock is the user looking at" once two locks can
-         *  stack. The hatch therefore checks the top of the ModalStack itself and falls
-         *  back to this. */
+        /** The LIVE lock page, or null. Read-only, never constructs. The lock is the visible surface while it is up, and
+         *  it is dark in both themes, so a painter of "the surface of now" (the system bars) must find it. A lock that is
+         *  shown in place is in no navigation collection: hence the modalOverlayOp lookup, which comes FIRST. That order
+         *  is right for the system bars and wrong for "which lock does the user see" when two locks can stack:
+         *  App.sweepStrandedCover looks at the top of the ModalStack itself and falls back to this. */
         public static SpixiContentPage? liveLockPage()
         {
             try
@@ -2174,16 +2161,10 @@ namespace SPIXI
             }
         }
 
-        /** ★ Q4-③ re-review (#270 loop r2): TRUE while a LOCK is STAGING via
-         *  pushModalLoaded — loaded invisibly, not presented yet (≤ timeout + 120ms).
-         *  hasModalOverlay()/ModalStack/NavigationStack are all still BLIND in that
-         *  window, so CallPage.lockUp() would have let a ring present: with a legacy
-         *  page on top that ring takes the MODAL fallback, the lock is then pushed
-         *  ABOVE it, and hideSurface (which may only ever pop the TOP modal) can no
-         *  longer remove the call modal — a dead, back-swallowing page is left on the
-         *  ModalStack under the lock and surfaces when the lock pops. Derived state
-         *  only (activePreload is always cleared by presentPreload/cancelPreload), so
-         *  this can never latch on and suppress the call UI. */
+        /** True while a LOCK is STAGING through pushModalLoaded: loaded unseen, not presented yet. hasModalOverlay(), the
+         *  ModalStack and the NavigationStack do not see it in that window, and no call surface must be presented under a
+         *  lock that is on its way (CallPage.lockUp reads this). Derived state: presentPreload and cancelPreload always
+         *  clear activePreload, so this cannot stay true. */
         public static bool isLockStaging()
         {
             lock (preloadLock)
@@ -2193,13 +2174,11 @@ namespace SPIXI
                 {
                     return true;
                 }
-                /* ★★ #46 loop MAJOR-3 on #507 — the RESERVED turn, before the stage exists.
-                 * See the lockPreloadPending field for the defect this closes. A negative age
-                 * (the clock moved backwards) must not read as "just now" — the same guard
-                 * ownIntentFresh() carries. */
+                // The RESERVED turn, before the stage exists (see lockPreloadPending). A negative age must not read as "just
+                // now".
                 if (lockPreloadPending)
                 {
-                    double age = (Environment.TickCount64 - lockPreloadPendingAt) / 1000.0;   // ★ S16 #46 r1: monotonic
+                    double age = (Environment.TickCount64 - lockPreloadPendingAt) / 1000.0;   // monotonic
                     return age >= 0 && age <= LOCK_PRELOAD_PENDING_MAX_SECONDS;
                 }
                 return false;
@@ -2224,8 +2203,7 @@ namespace SPIXI
             {
                 try
                 {
-                    // #229b pattern: hide first (no-repaint property flip), let the
-                    // frame commit, then detach + dispose the WebView.
+                    // Hide first (a property change, no repaint), let the frame commit, then detach and dispose the WebView.
                     op.stage.Opacity = 0;
                     op.stage.InputTransparent = true;
                     syncKeyCover();   // before the lock's view leaves the tree: the page that had the focus has it again
@@ -2240,18 +2218,12 @@ namespace SPIXI
                     Logging.error("Modal overlay close failed: " + ex);
                     syncKeyCover();   // a failed close never leaves the pages without keys
                 }
-                /* ★ F-4 (#395/#399): give the strip back to the page that is visible again.
-                 * #393 MAJOR-4 put this in closeOverlay and believed it covered the resume
-                 * lock — it does not. The lock is a MODAL overlay and closes through THIS
-                 * method (LockPage.performUnlock and the ixian:change confirm path), so
-                 * unlocking in light mode kept the lock's fixed-dark strip with light icons
-                 * over a light Home until the next real navigation. This is the site the
-                 * behaviour runs through (#395: pin the path, not the fix's existence). */
+                // Give the system-bar strip back to the page that is visible again. A lock that was shown in place closes
+                // through THIS method, not through closeOverlay, so the repaint must be here too.
                 repaintSystemBars(visibleSurfacePage(op.host));
             });
-            // Q4-③ review (MAJOR-1): a call surface is never presented while a lock is up
-            // — re-assert the VoIP state now the lock is going away (ring/bar returns on
-            // the next UI tick; no live call = no-op).
+            // A call surface is never presented while a lock is up: assert the VoIP state again now that the lock goes
+            // (the ring or the bar comes back at the next UI tick; no live call = nothing).
             UIHelpers.refreshAppRequests = true;
             return true;
         }
@@ -2265,11 +2237,9 @@ namespace SPIXI
                 stale = new List<PreloadOp>(overlayStack);
                 overlayStack.Clear();
                 overlayHost = host;
-                // #230: a lock shown in place on the OLD host would be stranded
-                // invisible with back swallowed forever — drop and dispose it, and
-                // clear the app's lock latch so the NEXT resume re-locks (fail closed).
-                // Practically unreachable: host recreation needs user interaction,
-                // which the visible lock blocks.
+                // A lock that is shown in place on the OLD host would stay unseen, with back swallowed: drop and dispose it,
+                // and clear the app's lock latch (onLockPresentFailed), so that the NEXT resume locks again (fail closed).
+                // Almost unreachable: a new host needs an action of the user, and the visible lock blocks that.
                 staleModal = modalOverlayOp;
                 modalOverlayOp = null;
             }
@@ -2282,10 +2252,9 @@ namespace SPIXI
                     (Application.Current as App)?.onLockPresentFailed();
                 }
             }
-            // Q4-③ review (MINOR-7): the native call stage is parented to the OLD host's
-            // grid — a re-created host would strand it (invisible, and `current` non-null
-            // forever ⇒ no ring/bar for this call OR any later one until restart). Tear it
-            // down and re-assert: a live call re-stages onto the new host on the next tick.
+            // The native call stage is a child of the OLD host's grid: a new host would leave it unseen, with no ring and
+            // no bar for this call or for a later one. Tear it down and assert again: a live call is staged on the new
+            // host at the next tick.
             try
             {
                 CallPage.hideSurface();
@@ -2295,16 +2264,14 @@ namespace SPIXI
             {
                 Logging.warn("setOverlayHost (call surface): " + ex);
             }
-            // A re-created host (HomePage singleton reset) orphans previous overlays —
-            // tear their WebViews down defensively.
+            // A new host (the HomePage singleton was reset) orphans the overlays of before: tear their WebViews down.
             foreach (PreloadOp op in stale)
             {
                 try { op.target.leftCovered = true; op.target.Dispose(); } catch { }
             }
-            // #315: a parked overlay is parented to the OLD host's grid — same orphan
-            // class as the stale list above; tear it down with them.
+            // A parked overlay is a child of the OLD host's grid too.
             disposeParkedOverlay();
-            // ★ Session P: the chat spare is parented to the old host's grid too.
+            // So is the spare chat page.
             dropSpareChat("host");
         }
 
@@ -2316,8 +2283,8 @@ namespace SPIXI
             }
         }
 
-        /** Q4-③ (#270): the registered overlay host (HomePage) — the grid the
-         *  native call surface stages into. Null until HomePage registers. */
+        /** The registered overlay host (HomePage): the grid that the native call surface is staged into. Null until
+         *  HomePage registers. */
         public static SpixiContentPage? getOverlayHost()
         {
             lock (preloadLock)
@@ -2341,18 +2308,10 @@ namespace SPIXI
             }
         }
 
-        /** W7 (Damir F5, Windows: Account → Change wallet password "hangs"): the stage
-         *  INSET of the open overlay presenting `page` — Thickness.Zero when that page
-         *  is not an open overlay (mobile takeover / push fallback), which is exactly
-         *  the pre-W7 default.
-         *
-         *  A page opened FROM an overlay-hosted page passes this back as its own
-         *  stageMargin (with column = -1) so it covers its OPENER EXACTLY. The #265 ②
-         *  class this closes: a col-1 pin covers only the DETAIL region of the full-span
-         *  Account pane, so the hub beside it stays visible AND live — every hub row
-         *  still opens its sublevel, into a detail region hidden behind the new page.
-         *  Nothing happens on screen, and the surface reads as frozen. Covering the
-         *  opener makes the sublevel a real takeover: no live-but-blind surface left. */
+        /** The stage INSET of the open overlay that shows `page`; Thickness.Zero when that page is not an open overlay.
+         *  A page that is opened FROM an overlay page passes this as its own stageMargin (with column = -1), so that it
+         *  covers its OPENER EXACTLY. A pin to column 1 would cover only the detail region of a full-span pane: the hub
+         *  beside it would stay visible and live, and its rows would open pages behind the new one. */
         public static Thickness getOverlayStageMargin(SpixiContentPage page)
         {
             lock (preloadLock)
@@ -2362,32 +2321,15 @@ namespace SPIXI
             }
         }
 
-        /* ★ SECURITY GATE (Opus review of #265, MAJOR-1; still load-bearing under Q4).
-         * Call state must NEVER reach an UNTRUSTED WebView, and an untrusted WebView must
-         * never be able to ACT on a call. MiniAppPage hosts third-party publisher code in
-         * a SpixiContentPage — and it IS on the NavigationStack — so the old broadcast
-         * would have handed it the caller's wallet address + the live VoIP session id,
-         * which `onNavigatingGlobal` would then accept back as appAccept/appReject/hangUp
-         * (i.e. a mini-app could answer or kill your calls).
-         *
-         * Q4-③ (#270) closed the OUTBOUND half structurally: there is no broadcast left at
-         * all — call state is pushed to exactly ONE WebView, CallPage's own (see
-         * CallPage.pushState). This flag now gates the INBOUND half: onAppAccept /
-         * onAppReject / onNavigatingGlobal's hangUp all refuse a surface that returns
-         * false. MiniAppPage overrides it to false; keep it that way. (The Q4 review
-         * removed the now-dead getLivePages() enumerator this flag used to filter — the
-         * gate itself must NOT be removed with it.) */
+        /* SECURITY GATE. Call state never goes to an UNTRUSTED WebView, and an untrusted WebView never acts on a call.
+         * Outbound: call state is pushed to ONE WebView only, CallPage's own (CallPage.pushState). Inbound: onAppAccept
+         * and onAppReject (for a call session) and the hang up of onNavigatingGlobal refuse a page that answers false
+         * here. MiniAppPage (third-party code, and it IS on the NavigationStack) overrides this to false: keep it so, and
+         * never remove the gate. */
         public virtual bool acceptsCallPushes => true;
 
-        /* Q4-③ (#270): the C18 per-WebView broadcast is GONE — Damir's F5 showed
-         * its endpoint (N rings, N bars, roster-less identities). The three
-         * broadcast entry points KEEP their names/callers (VoIPManager +
-         * HomePage are untouched) but now present/dismiss the ONE native call
-         * surface (CallPage). No shell receives any call push anymore — the
-         * call-ui.js wirings were removed with this change (dead code). The
-         * ★ #221 wall is intact: CallPage is its own WebView; the inbound
-         * appAccept/appReject/hangUp verbs keep their acceptsCallPushes gates
-         * (mini-apps still see nothing and can still act on nothing). */
+        /* The three broadcast methods below keep their names for their callers (VoIPManager, HomePage), but they present
+         * or dismiss the ONE native call surface (CallPage). No shell gets a call push. */
 
         /** Assert the CURRENT VoIP state onto the native call surface —
          *  ring (incoming, unanswered) / bar (dialing, in-call) / dismissed.
@@ -2396,10 +2338,9 @@ namespace SPIXI
         {
             try
             {
-                // Review MINOR-9: snapshot the VoIP state ONCE. endVoIPSession clears
-                // currentCallContact on another thread, so re-reading it per branch could
-                // NRE mid-teardown — and the catch below would then swallow it and leave a
-                // STALE surface up. A torn-down (or half-torn-down) call = hide.
+                // Read the VoIP state ONE time. endVoIPSession clears currentCallContact on another thread, so a second read
+                // per branch could throw in the middle of a teardown, and the catch below would leave a STALE surface up. A
+                // call that is torn down (or half torn down) = hide.
                 byte[]? sid = VoIPManager.currentCallSessionId;
                 Friend? contact = VoIPManager.currentCallContact;
                 if (!VoIPManager.isInitiated() || sid == null || contact == null)
@@ -2442,32 +2383,17 @@ namespace SPIXI
             catch (Exception e) { Logging.warn("broadcastHideCallBar: " + e); }
         }
 
-        /* ═══ ★★ L8 — A SLIDE-OUT IN FLIGHT SWALLOWS BACK ═════════════════════════════
-         *
-         * ⚠ THIS EXISTS BECAUSE THE FIRST CUT OF L8 MADE HARDWARE BACK EXIT THE APP.
-         * `closeOverlay` removes the op from `overlayStack` synchronously, under the lock,
-         * at the top — deliberately, so back handling and the same-tag sweep see it as
-         * closed. Before L8 the stage went invisible on the next dispatcher turn, so that
-         * window was about one frame. With the slide it is 220 ms of VISIBLE animation, and
-         * a second back press in that window found an EMPTY stack, missed every shell route,
-         * and fell through to `base.OnBackButtonPressed()` — which backgrounds the app while
-         * the panel is still on screen.
-         *
-         * ⚠ The animation comment says the stage goes INPUT-DEAD first, and it does — but
-         * `InputTransparent` governs TOUCH hit-testing on a VisualElement. The Android
-         * hardware back button never consults the visual tree, so that guard does not travel
-         * to the press this row put on the animated path. A counter does.
-         *
+        /* ————— A slide-out in flight swallows back ——————————————————————————————————————
+         * closeOverlay removes the op from overlayStack synchronously, at its top, so that back handling and the same-tag
+         * sweep see it as closed. During the slide the panel is still VISIBLE, and a second back press would find an EMPTY
+         * stack and go on to base.OnBackButtonPressed(), which sends the app to the background. InputTransparent does not
+         * help: it rules TOUCH, and the hardware back of Android does not ask the visual tree. A counter does.
          * Read by HomePage.OnBackButtonPressed BEFORE it can reach `base`. */
         private static int slideOutInFlight = 0;
         private static long slideOutStartedAt = 0;
-        /* ⚠ THE BELT, and the break-my-verdict pass is why it is here. The counter alone is
-         * a LATCH: if `TranslateTo` ever completes-never — the handler torn down mid-flight,
-         * the animation ticker stopped because the app suspended inside the 220 ms — the
-         * `finally` never runs and hardware back is dead for the rest of the session, with
-         * no overlay on screen to explain it. This file already learned that lesson once:
-         * `lockPreloadPending` is time-bounded for exactly the same hazard (:689). One
-         * animation is 220 ms; a second is four hundred times too long to be real. */
+        /* The counter alone is a LATCH: if TranslateTo never completes (the handler is torn down in flight, or the app
+         * is suspended in the animation), the `finally` never runs and hardware back would be dead for the session. So
+         * the answer also has an age limit, much longer than one animation. */
         private const double SLIDE_OUT_MAX_SECONDS = 1;
 
         public static bool isOverlaySlidingOut()
@@ -2485,10 +2411,9 @@ namespace SPIXI
             return age >= 0 && age <= SLIDE_OUT_MAX_SECONDS;
         }
 
-        /* Hardware/host back: close the top overlay if one is open. Returns true when handled.
-         * ★★ L8 (#630 mirror): `slideOut` is passed by the HARDWARE BACK caller only. The
-         * other caller resurfaces a buried Account pane by closing the overlays above it —
-         * that is housekeeping, not a back gesture, and it must stay instant. */
+        /* Hardware or host back: close the top overlay if one is open. Returns true when handled. Only the HARDWARE BACK
+         * caller passes `slideOut`; the other caller closes the overlays above a buried Account pane, and that must be
+         * instant. */
         public static bool closeTopOverlay(bool slideOut = false)
         {
             PreloadOp? top;
@@ -2506,39 +2431,30 @@ namespace SPIXI
 
         private static void closeOverlay(PreloadOp op, bool slideOut = false)
         {
-            long p1T0 = P1Perf.now();   // ★ P-1 (#1127) — TEMPORARY, retire with the [P1] set
+            long p1T0 = P1Perf.now();   // [P1] diagnostic, temporary
             SpixiContentPage? host;
             PreloadOp? evicted = null;
             bool parked = false;
             lock (preloadLock)
             {
-                // Reviewer MINOR-4: two racing closers (closeTopOverlay reads the top
-                // outside the lock) must not double-run the teardown + host hook.
+                // Two closers at the same time (closeTopOverlay reads the top outside the lock) must not both run the
+                // teardown and the host hook.
                 if (!leaveStack(op))
                 {
                     return;
                 }
-                // ★ L8: a back press within 220 ms of OPENING aborts the slide-in, whose
-                // `finally` would then post TranslationX = 0 into the middle of the
-                // slide-out and snap the panel back for a frame. The flag suppresses it.
+                // A back press soon after the OPEN aborts the slide-in, whose `finally` would then set TranslationX = 0 in
+                // the middle of the slide-out. The flag stops that.
                 op.closing = true;
                 host = overlayHost;
-                // #46 r2 MINOR-1: only a BOOTED shell is worth keeping warm — a page
-                // that presented via the 4s timeout with its WebView wedged
-                // (pageLoaded false, the removePage never-booted branch) must take
-                // the dispose path so the next tap constructs fresh (the pre-#315
-                // self-heal); parking it would re-present the same dead page forever.
+                // Only a shell that STARTED is kept warm. A page that was presented by the timeout with a WebView that never
+                // loaded (pageLoaded false) takes the dispose path, so that the next tap builds a new one.
                 if (op.parkOnClose && op.target.pageLoaded)
                 {
-                    // iOS-46 route (a) (#315): PARK — the stage stays in the host grid
-                    // (hidden below), the page and its WebView stay alive and warm.
-                    // #46 r1 MINOR-1: the slot is claimed in the SAME lock section
-                    // that removes the op from the stack — an ixian:settings landing
-                    // inside the hide window finds the parked op and re-presents it
-                    // (net effect: the page simply stays open) instead of racing a
-                    // duplicate SettingsPage into existence. Single slot: a different
-                    // already-parked op (unreachable today — only Account parks) is
-                    // evicted + disposed on the main thread below.
+                    // PARK: the stage stays in the host grid (hidden below); the page and its WebView stay alive. The slot
+                    // is claimed in the SAME lock section that removes the op from the stack: an ixian:settings that lands
+                    // in the hide window finds the parked op and shows it again, and no second SettingsPage is made. One
+                    // slot: another parked op is evicted, and disposed on the main thread below.
                     if (parkedOverlay != null && parkedOverlay != op)
                     {
                         evicted = parkedOverlay;
@@ -2549,8 +2465,8 @@ namespace SPIXI
             }
             MainThread.BeginInvokeOnMainThread(async () =>
             {
-                string p1Kind = p1CloseStart(op, parked, slideOut);   // ★ P-1 (#1127) — TEMPORARY, retire with the [P1] set
-                dropHoldShield(op);   // ★ S16 (#1294 (c)): a close during the hold takes the shield with it
+                string p1Kind = p1CloseStart(op, parked, slideOut);   // [P1] diagnostic, temporary
+                dropHoldShield(op);   // a close during the hold takes the shield with it
                 if (evicted != null)
                 {
                     try
@@ -2567,14 +2483,12 @@ namespace SPIXI
                 }
                 try
                 {
-                    // #46 r2: branch on the CLAIM decision (parked), not the flag —
-                    // a parkOnClose op that failed the pageLoaded gate must take the
-                    // dispose path below, never fall into a hide-only limbo.
+                    // Branch on the CLAIM (parked), not on the flag: a parkOnClose op that failed the pageLoaded test must
+                    // take the dispose path below.
                     if (parked)
                     {
-                        // #46 r1 MINOR-1: hide ONLY while still parked — a re-present
-                        // that already reclaimed the op (tap-Account-inside-the-window
-                        // race) must not have its page hidden out from under it.
+                        // Hide ONLY while still parked: a re-present that already took the op back must not have its page
+                        // hidden.
                         bool stillParked;
                         lock (preloadLock)
                         {
@@ -2584,77 +2498,26 @@ namespace SPIXI
                         {
                             op.stage.Opacity = 0;
                             op.stage.InputTransparent = true;
-                            /* ★★ L8 — THE PARKED BRANCH MUST RESET THE TRANSLATION TOO, and a
-                             * smoke pin caught that my own fix had broken this. A parked op
-                             * REUSES its stage on the next present, so a stuck translation
-                             * comes back displaced. The slide-IN's `finally` used to be the
-                             * only reset; it now skips a CLOSING stage (so it cannot snap one
-                             * back mid-exit), which moved the guarantee onto the exit paths.
-                             * The dispose branch below already resets. This is the other one. */
+                            // A parked op REUSES its stage at the next present, so the translation is reset here too. The
+                            // `finally` of the slide-in skips a CLOSING stage; the exit paths give the reset (this one and
+                            // the dispose branch below).
                             op.stage.TranslationX = 0;
                         }
                         if (stillParked)
                         {
-                            p1CloseDone(p1Kind, p1T0);   // ★ P-1 (#1127) — TEMPORARY: the parked stage is hidden
+                            p1CloseDone(p1Kind, p1T0);   // [P1] diagnostic, temporary: the parked stage is hidden
                         }
                     }
                     else
                     {
-                        // #326 (iOS-56 polish, Damir pick): a BACK-initiated close on iOS
-                        // SLIDES the stage right (~250ms CubicOut) before the teardown —
-                        // the WebView beneath is live (#225 architecture), so this is a
-                        // true previous-screen reveal, the native-pop look. iOS-only:
-                        // WinUI keeps the #229b instant flip (flash class), Android keeps
-                        // its native transitions; non-back closes (close-audits, tab
-                        // switches, removePage) pass slideOut=false and stay instant.
-                        // #328 loop fixes:
-                        // (1) the stage goes INPUT-DEAD before the first animation frame —
-                        //     the op left overlayStack synchronously, so a second back-tap
-                        //     during the slide would fall through popPageAsync onto the
-                        //     native stack (the #272 pop-the-top class, audit MAJOR), and
-                        //     any button in the closing page could still fire verbs on a
-                        //     page mid-teardown;
-                        // (2) COLUMN-PINNED stages (wide/iPad split, op.column >= 0) never
-                        //     slide — phone pop-grammar across a split layout dragged the
-                        //     pane over its neighbour (audit MINOR).
-                        /* ═══ ★★ L8 (#641 batch) — THE SLIDE-OUT IS THE MIRROR OF THE SLIDE-IN ═══
-                         *
-                         * Damir, 2026-08-29: *"I like the slide in effect it's great makes it
-                         * smoother, we just need a slide out, when closing the chat info on
-                         * Android."*
-                         *
-                         * The rule is now: AN OP THAT SLID IN, SLIDES OUT — on every platform,
-                         * `op.slideIn` being the same per-op flag `presentPreload` read. Chat
-                         * info is the only caller that sets it today (#630), so nothing else
-                         * changes behaviour, and a future surface that opts into the slide-in
-                         * gets its mirror for free instead of needing a second decision.
-                         * iOS keeps #326 as well: EVERY back-initiated close slides there,
-                         * which is the native pop look and is not tied to the slide-in.
-                         *
-                         * ⚠ The overlay already left `overlayStack` at the TOP of this method,
-                         * under the lock — so back handling, the same-tag sweep and
-                         * closeTopOverlay all see it as closed for the whole 250 ms. That is
-                         * the same rule that made the slide-IN fire-and-forget.
-                         * ⚠ COLUMN-PINNED stages (wide/iPad split, op.column >= 0) never
-                         * slide — phone pop-grammar across a split layout drags the pane over
-                         * its neighbour (#328 audit MINOR).
-                         * ⚠ The stage goes INPUT-DEAD before the first animation frame, so a
-                         * second back-press during the slide cannot fall through onto the
-                         * native stack (#272 pop-the-top class). */
+                        /* The slide-out. Rule 1: an op that SLID IN slides out, on every platform and in every column (the
+                         * mirror of slideStageIn, which has no column test and no platform test). Rule 2, iOS only: every
+                         * other back-initiated close slides right, as a native pop does, but never a stage that is pinned to
+                         * a column (it would move over the pane beside it). Every other close (the close-audits, a tab
+                         * switch, removePage) passes slideOut = false and is instant. The stage loses input BEFORE the first
+                         * frame: the op left overlayStack at the top of this method, so a second back press in the slide must
+                         * not go on to the native stack, and no button of the closing page must act. */
                         bool isIos = Microsoft.Maui.Devices.DeviceInfo.Platform == Microsoft.Maui.Devices.DevicePlatform.iOS;
-                        /* ⚠ TWO CORRECTIONS THE AUDIT FORCED, both about the word "mirror".
-                         * ① NO COLUMN GUARD ON THE MIRROR. `slideStageIn` has never had one,
-                         *    and chat info is pushed with column 1 AND slideIn true — so on a
-                         *    wide window the panel slid IN and flipped OUT, which is exactly
-                         *    the entry/exit drift this row exists to remove. #328's column
-                         *    guard stays on the #326 path, where it was written.
-                         * ② WINUI IS IN — Damir closed the dial, 2026-08-29. The earlier cut
-                         *    held it back on the #229b WebView2 repaint hazard, but the
-                         *    review pointed out that argument was already breached by the
-                         *    entry half: `slideStageIn` has NEVER been platform-gated, so
-                         *    Windows was already transforming that WebView on the way in.
-                         *    Holding only the exit back bought no safety and guaranteed the
-                         *    asymmetry this row exists to remove. */
                         bool mirrorSlide = op.slideIn;
                         bool legacyIosSlide = isIos && !op.slideIn && op.column < 0;
                         if (slideOut && (mirrorSlide || legacyIosSlide))
@@ -2663,22 +2526,17 @@ namespace SPIXI
                             System.Threading.Interlocked.Increment(ref slideOutInFlight);
                             try
                             {
-                                // ★ S14 (#1282): a None-mode stage (inputFixed) is never flipped
+                                // a stage with fixed input (inputFixed) is never changed
                                 if (!op.inputFixed) op.stage.InputTransparent = true;
                                 double w = op.stage.Width > 0
                                     ? op.stage.Width
                                     : (op.host.Width > 0 ? op.host.Width : 500);
-                                /* ⚠ TWO timings, deliberately, and this is not drift.
-                                 * A slide-IN op gets the EXACT MIRROR of `slideStageIn`
-                                 * (220 ms, and CubicIn because the mirror of a decelerating
-                                 * entry is an accelerating exit). Everything else on iOS keeps
-                                 * #326 BYTE-FOR-BYTE (250 ms CubicOut) — that was Damir's own
-                                 * pick for the native pop look, it ships today, and this row
-                                 * has no mandate to re-time it. */
-                                /* ★ #1166 lever 7: the host that animated this overlay's column in animates it out — the
-                                 * reverse on the exit clock (ScreenSlideOutMs, CubicIn). Width: the stage keeps its width
-                                 * (pinned, anchored at the column's leading edge) and fades while the host collapses the
-                                 * column. Push: the host collapses the column at once, the opaque stage (pinned to the
+                                // Two timings, on purpose. An op that slid in gets the mirror of slideStageIn (CubicIn: the
+                                // mirror of an entry that slows down is an exit that speeds up). Every other close on iOS
+                                // keeps 250 ms and CubicOut.
+                                /* The host that animated the column of this overlay in animates it out (ScreenSlideOutMs, CubicIn).
+                                 * Width: the stage keeps its width (pinned at the column's leading edge) and fades while the host
+                                 * closes the column. Push: the host closes the column at once, and the opaque stage (pinned to the
                                  * window's trailing edge) travels its full width out. Any failure = the mirror below. */
                                 ColumnMotion exitMotion = ColumnMotion.None;
                                 if (op.slideIn)
@@ -2702,8 +2560,7 @@ namespace SPIXI
                                 }
                                 else if (op.slideIn)
                                 {
-                                    /* ★ Session I hybrid: the mirror — 40% travel + fade to 0, CubicIn.
-                                     * ★ #1166 lever 12: the duration is the named ScreenSlideOutMs (160; was a literal 220). */
+                                    // The mirror: a part of the width as travel (SlideTravel) and a fade to 0, CubicIn.
                                     await Task.WhenAll(
                                         op.stage.TranslateTo(w * SlideTravel, 0, ScreenSlideOutMs, Easing.CubicIn),
                                         op.stage.FadeTo(0, ScreenSlideOutMs, Easing.CubicIn));
@@ -2719,24 +2576,22 @@ namespace SPIXI
                                 System.Threading.Interlocked.Decrement(ref slideOutInFlight);
                             }
                         }
-                        // #229b (Damir F5: chat-info → conversation flashed): HIDE first —
-                        // an Opacity flip is the #225-proven no-repaint operation — let the
-                        // frame commit, and only THEN detach + dispose. Removing/tearing
-                        // down a WebView2's composition surface in the same frame it is
-                        // still visible briefly flashes the reveal on WinUI.
+                        // HIDE first (a change of Opacity makes no repaint), let the frame commit, and only THEN detach and
+                        // dispose: on WinUI, a WebView2 surface that is torn down in the frame in which it is still visible
+                        // shows for a moment.
                         op.stage.Opacity = 0;
-                        // ★ S14 (#1282): a None-mode stage (inputFixed) is never flipped
+                        // a stage with fixed input (inputFixed) is never changed
                         if (!op.inputFixed) op.stage.InputTransparent = true;
-                        /* ★ #1132 lever 11: the 100 ms is the WinUI half of #229b and stays there; Android only needs the
-                         * hide on glass before the teardown — one frame (OpenPerfRules.closeHideWaitMs). iOS / Mac: 100, unchanged. */
+                        // The wait before the teardown: one frame on Android, 100 ms on the other platforms
+                        // (OpenPerfRules.closeHideWaitMs).
                         await Task.Delay(OpenPerfRules.closeHideWaitMs(
                             Microsoft.Maui.Devices.DeviceInfo.Platform == Microsoft.Maui.Devices.DevicePlatform.WinUI,
                             Microsoft.Maui.Devices.DeviceInfo.Platform == Microsoft.Maui.Devices.DevicePlatform.Android));
-                        p1CloseStep(p1Kind, "posted", p1T0);   // ★ #1147 (6) close probe — TEMPORARY: the posted hide wait is over
+                        p1CloseStep(p1Kind, "posted", p1T0);   // [P1] close probe, temporary: the posted hide wait is over
                         op.hostGrid.Children.Remove(op.stage);
-                        p1CloseStep(p1Kind, "removed", p1T0);   // ★ #1147 (6) close probe — TEMPORARY: right after the Remove
-                        p1CloseDone(p1Kind, p1T0);   // ★ P-1 (#1127) — TEMPORARY: the stage is removed
-                        op.stage.TranslationX = 0;   // #326 belt: never hand a translated stage to any reuse path
+                        p1CloseStep(p1Kind, "removed", p1T0);   // [P1] close probe, temporary: just after the Remove
+                        p1CloseDone(p1Kind, p1T0);   // [P1] diagnostic, temporary: the stage is removed
+                        op.stage.TranslationX = 0;   // never give a translated stage to a reuse path
                         op.stage.Content = null;
                         op.target.Content = op.targetContent;   // reattach for a clean Dispose
                         op.target.Dispose();                    // tear the WebView down
@@ -2746,11 +2601,10 @@ namespace SPIXI
                 {
                     Logging.error("Overlay close failed: " + ex);
                 }
-                // ★ N73 review MAJOR-4: the overlay took the strip with it — give it back
-                // to the page that is visible again, BEFORE the host's own close hook runs
-                // (that hook may navigate, and a navigation repaints on its own anyway).
+                // The overlay had the system-bar strip: give it back to the page that is visible again, BEFORE the host's
+                // own close hook runs (that hook can navigate, and a navigation paints the bars itself).
                 repaintSystemBars(visibleSurfacePage(host));
-                PreloadOp? hookRider = op.riderHook;   // ★ S14 (#1283): a held swap's chat info survives this chat's "close its info panes" hook
+                PreloadOp? hookRider = op.riderHook;   // the chat info of a held swap stays through this chat's "close its info panes" hook
                 if (hookRider != null)
                 {
                     hookRider.keepThroughHook = true;
@@ -2770,8 +2624,8 @@ namespace SPIXI
             });
         }
 
-        /* ★ P-1 (#1127) — TEMPORARY, retire with the [P1] set: `close <kind> start slide=`, on the close's main-thread
-         * turn (only a claimed close gets here). slide = the slide-out branch will run (same test; a parked close never slides). */
+        /* [P1] diagnostic, temporary: "close <kind> start slide=", on the main-thread turn of the close (only a claimed
+         * close comes here). slide = the slide-out branch will run (the same test; a parked close never slides). */
         private static string p1CloseStart(PreloadOp op, bool parked, bool slideOut)
         {
             string kind = P1Perf.kind(op.target);
@@ -2784,9 +2638,8 @@ namespace SPIXI
             return kind;
         }
 
-        /* ★ #1147 (6) close probe — TEMPORARY, retire with the [P1] set: `close <kind> posted|removed ms=` from the SAME t0 as
-         * `done` (the closeOverlay call), so the walk splits the Android close (159 / 435 ms, wait 16 ms) into the main-thread
-         * waits + the slide (→ posted) and the Remove (→ removed). Fixed words + an integer: `step` is a literal at each call. */
+        /* [P1] close probe, temporary: "close <kind> posted|removed ms=" from the SAME t0 as `done` (the closeOverlay
+         * call). Fixed words and an integer: `step` is a literal at each call. */
         private static void p1CloseStep(string kind, string step, long t0)
         {
             if (!P1Perf.enabled)
@@ -2796,7 +2649,7 @@ namespace SPIXI
             P1Perf.line("close " + kind + " " + step + " ms=" + P1Perf.msSince(t0));
         }
 
-        /* ★ P-1 (#1127) — TEMPORARY, retire with the [P1] set: `close <kind> done ms=` + the frame window. */
+        /* [P1] diagnostic, temporary: "close <kind> done ms=" and the frame window. */
         private static void p1CloseDone(string kind, long t0)
         {
             if (!P1Perf.enabled)
@@ -2807,41 +2660,16 @@ namespace SPIXI
             P1Perf.framesAfter("close-" + kind);
         }
 
-        /* ★ N73 review MAJOR-4: repaint the Android system-bar strip for a page that is
-         * becoming visible again WITHOUT a navigation. applyPlatformPageChrome covers a
-         * page that loads, OnAppearing covers a page that is re-attached — an overlay
-         * (chat info, Account) and an in-place LOCK are neither: the host was never
-         * detached, so nothing fires when they go away. The resume lock is the sharp case,
-         * because it paints the strip its own fixed dark and light icons: without this,
-         * unlocking in light mode left a dark strip with light icons over a light Home
-         * until the next real page navigation. No-op on every other platform. */
-        /* ★ F-4: which page owns the strip once the thing on top of it goes away? An
-         * overlay may still be open UNDER a closing lock (Account, chat info, the form
-         * pane), and it — not the host — is what the user sees. Fall back to the caller's
-         * page when the stack is empty. Cheap, and it removes the same approximation from
-         * the overlay close path, where a second open overlay had the identical problem. */
+        /* Which page has the system-bar strip when the thing above it goes away? A lock first (see below). Then the top
+         * overlay: one can still be open UNDER a closing lock or a closing overlay, and it, not the host, is what the
+         * user sees. The caller's page is the fallback when the stack is empty. */
         private static SpixiContentPage? visibleSurfacePage(SpixiContentPage? fallback)
         {
             try
             {
-                /* ★ N71 1.5 (Damir F5 2026-08-19): A LOCK OUTRANKS EVERYTHING.
-                 *
-                 * A lock shown IN PLACE (#230) is in no collection this method used to
-                 * consult — not overlayStack, not the NavigationStack — so the bars were
-                 * painted from whatever sits UNDER it, and flipping the OS theme with the
-                 * lock up recoloured the status and navigation bars against a screen that
-                 * is fixed dark in both themes.
-                 *
-                 * The blindness is not new; the SYMPTOM is. reloadAllPages used to reload
-                 * every page in turn, and each reload ran its own chrome pass, so the lock
-                 * happened to repaint last and accidentally corrected the answer. #421
-                 * replaced that sweep with a push, which is right — but it also removed a
-                 * piece of last-wins luck the bars had been relying on.
-                 *
-                 * Same three tests CallPage.lockUp() uses, in the same order and for the
-                 * same reason: in-place first (the case that has no page to find), then
-                 * the modal stack, then the top of the navigation stack. Cheap, and it
-                 * fails safe — if no lock is up, nothing below changes. */
+                // A LOCK IS ABOVE EVERYTHING. A lock that is shown in place is in no collection that the code below reads,
+                // and it is dark in both themes: the bars are painted from it, not from the page under it. If no lock is
+                // up, nothing below changes.
                 SpixiContentPage? lockPage = liveLockPage();
                 if (lockPage != null)
                 {
@@ -2854,13 +2682,9 @@ namespace SPIXI
                         return overlayStack[overlayStack.Count - 1].target;
                     }
                 }
-                /* ★ F-4 (audit r2): with no overlay open and no caller page, the surface
-                 * that becomes visible is the root navigation's CURRENT page. Reached when a
-                 * modal-fallback lock was staged over a plain PUSHED page with no overlay
-                 * open — the legacy money flow, scan, backup. (With the Account pane open
-                 * the branch above already answers with that overlay, which is what the
-                 * user sees.) Popping a modal is not a navigation, so without this
-                 * repaintSystemBarsFor(null) resolved to null and repainted nothing. */
+                // With no overlay open and no caller page, the surface that becomes visible is the CURRENT page of the root
+                // navigation (a lock that was pushed as a modal page over a plain pushed page). To pop a modal page is not
+                // a navigation, so nothing else paints the bars then.
                 if (fallback == null)
                 {
                     return (Application.Current?.MainPage as NavigationPage)?.CurrentPage as SpixiContentPage;
@@ -2873,24 +2697,23 @@ namespace SPIXI
             return fallback;
         }
 
-        /** ★ F-4: the ONE entry point for a page that becomes visible with no navigation
-         *  and no overlay teardown behind it — today the COLD-START lock, which unlocks by
-         *  rewriting the navigation stack (InsertPageBefore + removePage in LockPage.performUnlock)
-         *  rather than by navigating or by closing an overlay. Same defect as the resume
-         *  lock, second site. */
-        /** ★ AND-7b (#407): repaint the bar for THIS page's own current surface. The home
-         *  shell calls it on every tab change, because the surface under the status bar
-         *  changes with the tab and nothing navigates. */
+        /** Paint the bars for THIS page's own surface of now. The home shell calls it at every change of tab: the
+         *  surface under the status bar changes with the tab and nothing navigates. */
         protected void repaintOwnSystemBars()
         {
             repaintSystemBars(this);
         }
 
+        /** For a caller outside this class, where a page becomes visible with no navigation (an unlock, a theme change):
+         *  paint the bars for the surface that is visible now (a lock, else the top overlay, else `page`). */
         public static void repaintSystemBarsFor(SpixiContentPage? page)
         {
             repaintSystemBars(visibleSurfacePage(page));
         }
 
+        /* Paint the Android system-bar strip for a page that is visible with no navigation behind it: an overlay or a
+         * lock that was shown in place went away, the host was never detached, and nothing else paints. Nothing on the
+         * other platforms. */
         private static void repaintSystemBars(SpixiContentPage? page)
         {
 #if ANDROID
@@ -2900,18 +2723,13 @@ namespace SPIXI
                 {
                     string bottom = page.liveSurfaceColorString();
                     string top = page.systemBarSurfaceColorString();
-                    /* ★ F2 INSTRUMENTATION (log only): every repaint that DOES happen, with
-                     * the page that asked and the two colours it resolved. Paired with the
-                     * `bars/skip` line in App.lockOnPause this says, for one background,
-                     * whether the pause-presented lock ever repaints the bars — and if it
-                     * does, whether it asks for the wrong colour instead of not asking. */
+                    // A diagnostic: every repaint that happens, with the page that asked and the two colours.
                     SPIXI.Meta.SLockDiag.barsRepainted(page.GetType().Name, bottom, top);
-                    SPlatformUtils.setEdgeToEdge(bottom, top);   // ★ AND-7d/e: bottom, top — BOTH live
+                    SPlatformUtils.setEdgeToEdge(bottom, top);   // bottom, top: both resolved now
                 }
                 else
                 {
-                    // ★ F2: resolved to nothing — nothing was repainted, and the bars keep
-                    // whatever the previous screen asked for.
+                    // Resolved to no page: nothing is painted, and the bars keep what the screen before asked for.
                     SPIXI.Meta.SLockDiag.barsNotRepainted("repaintSystemBars: visibleSurfacePage resolved null");
                 }
             }
@@ -2922,56 +2740,33 @@ namespace SPIXI
 #endif
         }
 
-        // Host hook: fired on the overlay HOST (HomePage) after an overlay closed —
-        // the host was never detached, so OnAppearing does not fire; per-close
-        // refreshes (Account exit, rating prompt) live here instead.
-        /* ★★ #715 (Damir on device, 2026-08-30): "the confirm dialog — OS back goes back to
-         * Account rather than dismissing the dialog." Session F gave DownloadsPage and
-         * AppDetailsPage a shell back route in THEIR OnBackButtonPressed — but on mobile both
-         * are HomePage OVERLAYS (#225), and Android delivers back to the page on the
-         * navigation stack, which is HomePage. HomePage routed only Settings, ContactDetails
-         * and SingleChatPage by name and then called closeTopOverlay, so the overlay closed
-         * under its open dialog. ONE virtual instead of a fourth and fifth name: an overlay
-         * that has a shell overlay open handles the press itself and returns true. */
+        /* Back for an overlay page. An overlay page is not on the navigation stack, so Android gives the back press to
+         * the host (HomePage), and the host asks the top overlay here first: an overlay that has a dialog of its shell
+         * open handles the press itself and returns true. */
         public virtual bool routeShellBack() { return false; }
 
-        /* ★★ Session I — THE L14 COVER HANDSHAKE (#731's measured way-in flash, 56/88 ms).
-         *
-         * MECHANISM, measured by [PAINTDIAG] (#727 → #731, Android): on Account → Contacts
-         * the shell consumed the spixi.landtab hand-off BEFORE C# hid the Account pane, but
-         * the directory cover took 104–109 ms to reach glass and closeOverlay hid the pane
-         * 20–50 ms into that build — the chat list showed through the gap. (The way-back was
-         * clean: 9→4 ms. Windows way-in was already clean: the cover preceded the close by
-         * ~90 ms.) So the pane must close ON the painted cover, not on exit — a handshake:
-         *
-         *   settings.html  ── ixian:handoff ──▶ SettingsPage: the ixian:back cleanup, then
-         *                                       popOnCoverPainted() instead of popPageAsync()
-         *   HomePage       ── onHandoff ──────▶ home.html consumeLandTab('handoff') (deterministic
-         *                                       on WKWebView too, which drops storage events)
-         *   home.html      ── ixian:coverpainted ▶ HomePage → coverPainted() → the waiter pops
-         *   backstop: 400 ms (#326's completes-never grammar — ~4× the measured cover build)
-         *
-         * ONE waiter slot: only Account takes this route today. A cover that painted just
-         * before the waiter registered (the storage event won by a wide margin) counts if
-         * it is ≤ 600 ms old, so the pop is never held for a signal that already passed.
-         * The two Logging.info lines carry fixed words only (the handover-gate log rule).
-         * Retired with this batch: the whole [PAINTDIAG] set (two shell emits, the
-         * HomePage handler, two C# stamps) — the smoke pin that held the set now holds
-         * its absence + this handshake. */
+        /* ————— The cover handshake (Account → another tab) ——————————————————————————————
+         * The Account pane closes ON the painted cover of the home shell, not at its exit; else the page under it
+         * shows for a moment.
+         *   settings.html ── ixian:landtab:<id> ─▶ SettingsPage: its exit work, then popOnCoverPainted() (not popPageAsync())
+         *   this class    ── onCoverHandoff() ───▶ HomePage pushes onHandoff to home.html
+         *   home.html     ── ixian:coverpainted ─▶ HomePage → coverPainted() → the waiter pops
+         * Upper limit: CoverWaitBackstopMs. ONE waiter slot. A cover that was painted just before the waiter registered
+         * counts while it is not older than CoverPaintedFreshMs. The two log lines have fixed words only. */
         private static SpixiContentPage? coverWaiter = null;
         private static int coverWaitSeq = 0;
         private static long coverPaintedTick = 0;
         private const int CoverWaitBackstopMs = 400;
         private const int CoverPaintedFreshMs = 600;
 #if WINDOWS
-        private const int CoverSettleWindowsMs = 120;   // ★ B7 (#1084): WebView2 composition settle after `coverpainted`
+        private const int CoverSettleWindowsMs = 120;   // the time that WebView2 needs to composite after `coverpainted`
 #endif
 
         /// <summary>The overlay host's hook: push the hand-off consumer to the home shell.</summary>
         protected internal virtual void onCoverHandoff() { }
 
-        /// <summary>★ S2 (Session AD): a PARKED page is re-presented (no onLoad) — a page that
-        /// shows state another page may have changed re-pushes it here.</summary>
+        /// <summary>A PARKED page is shown again (no onLoad): a page that shows state which another page can
+        /// change pushes it again here.</summary>
         protected internal virtual void onRepresentedNative() { }
 
         /// <summary>
@@ -2994,7 +2789,7 @@ namespace SPIXI
             if (paintedAlready)
             {
 #if WINDOWS
-                // #46 r1 m4: a cover painted a moment ago has the same WebView2 composition exposure — same settle.
+                // A cover that was painted a moment ago has the same WebView2 exposure: the same settle.
                 IXICore.Meta.Logging.info("[L14] cover already painted — pop after settle " + CoverSettleWindowsMs + " ms");
                 _ = Task.Delay(CoverSettleWindowsMs).ContinueWith(_ => MainThread.BeginInvokeOnMainThread(() =>
                 {
@@ -3019,7 +2814,7 @@ namespace SPIXI
         /// <summary>The home shell's `ixian:coverpainted` — release the waiter, if any.</summary>
         public static void coverPainted()
         {
-            P1Perf.line("landtab cover");   // ★ P-1 (#1127) — TEMPORARY, retire with the [P1] set (HomePage's ixian:coverpainted)
+            P1Perf.line("landtab cover");   // [P1] diagnostic, temporary (HomePage's ixian:coverpainted)
             int seq;
             lock (preloadLock)
             {
@@ -3043,12 +2838,9 @@ namespace SPIXI
             }
             int settleMs = 0;
 #if WINDOWS
-            /* ★★ B7 (office walk #1084 = #1083 F1: Account → Contacts still flashes on WINDOWS; Android
-             * passes with the same handshake). The shell's second rAF says the cover is committed, but
-             * WebView2 composites a WebView that sits UNDER another native view (the home WebView under
-             * the Account page) on its own schedule — the pop uncovered a home frame the compositor had
-             * not yet replaced. A short settle, Windows only, and only on the "cover" signal (the
-             * backstop has already waited 400 ms). Logged with the value so the walk can confirm it. */
+            // Windows: the shell says that the cover is committed, but WebView2 composites a WebView that is UNDER
+            // another native view on its own schedule. A short settle, only on the "cover" signal (the upper limit
+            // has already waited). Logged with its value.
             if (why == "cover")
             {
                 settleMs = CoverSettleWindowsMs;
@@ -3070,29 +2862,27 @@ namespace SPIXI
             }
         }
 
+        // Called on the overlay HOST (HomePage) after an overlay closed. The host was never detached, so OnAppearing
+        // does not come; what the host must refresh after a close is done here.
         public virtual void onOverlayClosed(SpixiContentPage overlay)
         {
         }
 
-        // Host hook (unit 6, #247): fired on the overlay HOST in the same main-thread
-        // frame an overlay-mode page is made VISIBLE. Presentation-only — HomePage
-        // pins the chat-info pane to its column + expands the column here, so the
-        // pane appears fully painted in one frame (no empty strip while it loads).
+        // Called on the overlay HOST in the same main-thread frame in which an overlay-mode page is made VISIBLE.
+        // Presentation only: HomePage pins the chat-info pane to its column and opens the column here, so that the
+        // pane shows fully painted in one frame.
         public virtual void onOverlayPresented(SpixiContentPage overlay)
         {
         }
 
-        /* ★ #1166 lever 7 (#1165 (3)) — A HOST THAT OWNS AN OVERLAY'S COLUMN MAY OWN ITS MOTION.
-         * The desktop chat-info pane lives in HomePage's col 2. Today the column snaps 0 → 360 in the present frame
-         * and only the stage slides (one ~105 ms frame at the snap, p1-measurement row 6). With a ColumnMotion the
-         * host animates its column on the slide clock and the STAGE does only its half:
-         *   Width — the stage is laid out at the pane width (WidthRequest, Start: anchored at the column's leading
-         *           edge, clipped by the window as the column grows), no travel, fades on the same clock.
-         *   Push  — the stage is laid out at the pane width (End: its trailing edge on the window edge), opaque,
-         *           travels the full pane width; the host widens the column ONCE at the end.
-         * Presentation only: nothing re-attaches, no WebView is shared (#221), no bridge traffic. `None` (the
-         * default, every other host and overlay) = today's 40% slide + fade, byte for byte.
-         * Pure query — no side effects: revealStage (entering) and closeOverlay's slide branch (leaving) ask it. */
+        /* A host that owns the column of an overlay can own its motion (the desktop chat-info pane is in a column of
+         * HomePage). The host animates its column on the slide clock and the STAGE does its half:
+         *   Width: the stage is laid out at the pane width, anchored at the column's leading edge (the window clips it
+         *          while the column grows); no travel, it fades on the same clock.
+         *   Push:  the stage is laid out at the pane width with its trailing edge on the window edge, opaque, and
+         *          travels the full pane width; the host widens the column ONE time at the end.
+         * None (the default): the part slide and the fade. Presentation only: nothing is attached again, no WebView is
+         * shared. A pure query: revealStage (entering) and the slide branch of closeOverlay (leaving) ask it. */
         public enum ColumnMotion { None, Width, Push }
 
         public virtual ColumnMotion overlayColumnMotion(SpixiContentPage overlay, bool entering, out double paneWidth)
@@ -3101,27 +2891,27 @@ namespace SPIXI
             return ColumnMotion.None;
         }
 
-        /* ★ #1166 lever 7: the LEAVING half's host side — called by closeOverlay right after the stage was pinned to
-         * its width and before the stage animation starts (the column collapse rides the same 160 ms clock). */
+        /* The host side of the LEAVING half: closeOverlay calls it just after the stage was pinned to its width and
+         * before the stage animation starts (the column closes on the same clock). */
         public virtual void startOverlayColumnExit(SpixiContentPage overlay, ColumnMotion motion)
         {
         }
 
-        /* ★ #1166 lever 7: the slide clock, for a host that animates its column beside the stage. */
+        /* The slide clock, for a host that animates its column beside the stage. */
         public static uint slideInMs => ScreenSlideInMs;
         public static uint slideOutMs => ScreenSlideOutMs;
         public static Easing slideInEasing => ScreenSlideEasing;
 
-        /* ★ #1166 lever 7: lay a stage out at a fixed width, anchored at the column's leading (Start) or trailing
-         * (End) edge, so a column narrower than the pane CLIPS it instead of reflowing the shell inside. */
+        /* Lay a stage out at a fixed width, anchored at the column's leading (Start) or trailing (End) edge, so that a
+         * column narrower than the pane CLIPS it and the shell inside does not reflow. */
         private static void pinStageWidth(PreloadOp op, double width, bool alignEnd)
         {
             op.stage.WidthRequest = width;
             op.stage.HorizontalOptions = alignEnd ? LayoutOptions.End : LayoutOptions.Start;
         }
 
-        /* ★ #1166 lever 7: the column motion is over — the stage fills its column again (a later window resize
-         * re-sizes the pane as before). Main thread. No-op for a target that is not an open overlay. */
+        /* The column motion is over: the stage fills its column again. Main thread. Nothing for a target that is not
+         * an open overlay. */
         public static void releaseStageWidth(SpixiContentPage target)
         {
             PreloadOp? op;
@@ -3144,12 +2934,9 @@ namespace SPIXI
             }
         }
 
-        // Unit 6 (#247): re-home a PRESENTED overlay stage. Presentation-only property
-        // flips (attached props + margin) — nothing re-attaches, nothing repaints blank.
-        // column >= 0 pins to that grid column (margin cleared); column < 0 = full-span
-        // zero-margin takeover. Mutates op.column (this IS the op's placement from now
-        // on — relayoutPinnedOverlays returns it here after a resize round-trip).
-        // MAIN THREAD ONLY (called from onOverlayPresented / host size handlers).
+        // Move a PRESENTED overlay stage. Presentation only (attached properties and the margin): nothing is attached
+        // again. column >= 0 pins to that grid column; column < 0 = the full span. It changes op.column: this IS the
+        // op's placement from now on (relayoutPinnedOverlays returns it here after a resize). MAIN THREAD ONLY.
         public static void rehomeOverlay(SpixiContentPage target, int column)
         {
             PreloadOp? op;
@@ -3164,16 +2951,8 @@ namespace SPIXI
             try
             {
                 op.stage.Margin = new Thickness(0);
-                // #340 audit (B-MINOR-1): stageMargin is the op's MEMORY of the inset its
-                // stage carries (a sublevel inherits it to cover its opener exactly — W7).
-                // Rehoming rewrites the real margin, so the memory has to move with it.
-                // FORWARD GUARD, not a live bug (r2 reviewer): the only pages given a
-                // non-default stageMargin today are the Account pane and its encpass
-                // sublevel, and rehomeOverlay's only callers pass ContactDetails, whose
-                // margin is already default — so the sets are disjoint and this is a no-op
-                // on every current path. It stops being a no-op the moment a rehomed
-                // overlay opens a sublevel, and the failure then is the W7 one: a live
-                // uncovered strip of the opener beside a sublevel that thinks it covers it.
+                // stageMargin is the op's memory of the inset of its stage (a page that is opened from it takes it, to
+                // cover its opener exactly). This method writes the real margin, so the memory changes with it.
                 op.stageMargin = new Thickness(0);
                 if (column >= 0 && op.hostGrid.ColumnDefinitions.Count > column)
                 {
@@ -3194,14 +2973,10 @@ namespace SPIXI
             }
         }
 
-        // #225-M2 (unit 6 batch): resizing across the pane breakpoint used to strand a
-        // column-pinned overlay (chat col 1, info col 2) invisible-but-open in a
-        // zero-width column. Re-home every pinned stage on each breakpoint crossing:
-        // narrow → col 0 + full column-span (the mobile takeover presentation);
-        // wide → back to its pinned column. Includes a still-STAGING overlay-mode op
-        // (resize mid-load), so the present can never land in a collapsed column.
-        // Does NOT mutate op.column — that is the memory of where to return.
-        // Full-span ops (column < 0, incl. the margin-inset Account pane) are untouched.
+        // A resize across the pane breakpoint must not leave a column-pinned overlay open in a column with no width.
+        // At each crossing every pinned stage moves: narrow → column 0 with the full span; wide → back to its column.
+        // A still-STAGING overlay-mode op is included, so that its present cannot land in a closed column. op.column
+        // does NOT change: it is the memory of where to return. Full-span ops (column < 0) are not touched.
         public static void relayoutPinnedOverlays(bool wide)
         {
             pinnedWide = wide; List<PreloadOp> ops;
@@ -3239,15 +3014,11 @@ namespace SPIXI
             }
         }
 
-        /* ★ #1080 F7 (Damir, walk ⑤: "resizing the Account pane: the RAIL disappears and a chat shows
-         * below it"). relayoutPinnedOverlays skips full-span ops on purpose — but the Account pane is a
-         * full-span op with a STAGE MARGIN (the 72dip rail strip, #245), and that margin only makes sense
-         * while the home shell draws the rail. Below the breakpoint the home shell draws a bottom bar, the
-         * strip showed whatever sat under it (the conversation, re-homed full-span by the loop above), and
-         * the Account shell still laid out as a pane. Narrow → the margin drops to 0 (the stage covers the
-         * window, like the phone takeover) and the op's MEMORY (op.stageMargin) is kept; wide → the margin
-         * returns. Presentation-only property flips. Returns the inset pages touched so the host can tell
-         * each one which layout it is in (SettingsPage.applyWindowWide). MAIN THREAD ONLY. */
+        /* relayoutPinnedOverlays leaves full-span ops alone, but the Account pane is a full-span op with a STAGE MARGIN
+         * (the strip of the rail), and that margin is correct only while the home shell draws the rail. Narrow → the
+         * margin is 0 (the stage covers the window) and the op's memory (op.stageMargin) is kept; wide → the margin
+         * comes back. Presentation only. Returns the pages that it changed, so that the host can tell each one its
+         * layout (SettingsPage.applyWindowWide). MAIN THREAD ONLY. */
         public static List<SpixiContentPage> relayoutInsetOverlays(bool wide)
         {
             List<PreloadOp> ops;
@@ -3279,9 +3050,8 @@ namespace SPIXI
             return touched;
         }
 
-        // Native pushes (legacy wallet/scan/mini-app pages, modals) issued FROM an
-        // overlay page must ride the ROOT NavigationPage — an overlay page is not in
-        // the navigation tree, so its own Navigation proxy is detached.
+        // A native push (a pushed page, a modal page) FROM an overlay page must go through the ROOT NavigationPage: an
+        // overlay page is not in the navigation tree, so its own Navigation is detached.
         protected INavigation hostNav
         {
             get
@@ -3290,19 +3060,16 @@ namespace SPIXI
             }
         }
 
-        // Pages whose content pops in AFTER ixian:onload (the conversation loads its
-        // messages on a background task and reveals with a FadeTo) set this true in
-        // their ctor and call signalPreloadReady() themselves at their reveal point.
+        // A page whose content comes AFTER ixian:onload (the conversation loads its messages on a background task) sets
+        // this true in its constructor and calls signalPreloadReady() itself when it reveals.
         protected bool deferPreloadReady = false;
 
-        // Set just before a preloaded page is presented; pages that re-render in
-        // OnAppearing (the conversation's reloadScreen) consume it to skip the
-        // redundant first re-render — the staged load already did that work.
+        // Set just before a preloaded page is presented. A page that renders again in OnAppearing reads it to skip
+        // that first render: the staged load already did the work.
         protected bool presentedFromPreload = false;
 
-        // Live message routing (Utils.getChatPage) must also see a conversation that is
-        // currently STAGING off-screen — its WebView is live and accepts UI pushes — so
-        // messages arriving during the load-then-move window aren't dropped (audit m2).
+        // The routing of live messages (Utils.getChatPage) must also see a conversation that is STAGING off-screen: its
+        // WebView is live and takes UI pushes, so a message that arrives in that window is not lost.
         public static SpixiContentPage? getStagingPage()
         {
             lock (preloadLock)
@@ -3330,24 +3097,10 @@ namespace SPIXI
             }
         }
 
-        // Open a redesigned screen without flicker. Overlay mode (host = HomePage at
-        // the top of the native stack): the page loads invisibly and is then SHOWN in
-        // place — no push, no re-parent. Fallback (no host / a legacy page pushed
-        // above the host): round-1 load-then-PushAsync. tag = replace-group (opening
-        // a "chat" overlay closes the previous one AFTER the new one is visible —
-        // seamless conversation switching); column pins the overlay to a grid column
-        // (desktop: 1 = the detail pane; -1 = full span).
-        // stageMargin (#245): insets the overlay stage inside the host grid — the
-        // Account peer-pane leaves the home rail strip (leading 72dip) visible and
-        // interactive. Presentation-only; zero margin = exact previous behavior.
-        // parkOnClose (#315, iOS-46 route (a)): close hides + keeps the overlay warm
-        // instead of disposing it (see PreloadOp.parkOnClose). Only HomePage's
-        // narrow-mode Account push sets it.
-        /* ★ Batch C (#546) C3: pre-create an overlay page into the PARKED slot without
-         * presenting it. Fail-closed guards (all return false = nothing warmed, the tap
-         * path stays the fresh-construct one): a lock up · a preload in flight · a
-         * parked page already there · overlay mode not holding · no host grid. The
-         * caller decides WHEN (HomePage: after the chats list first paints). */
+        /* Make an overlay page ahead of time into the PARKED slot, with no present. Every guard fails closed (false =
+         * nothing warmed, and the tap builds a new page): a lock is shown in place · a preload is in flight · a parked
+         * page is there already · overlay mode does not hold · an overlay is open. The caller decides WHEN (HomePage:
+         * after the first paint of the chats list). */
         public bool warmParkedOverlay(SpixiContentPage target, int timeoutMs = 6000)
         {
             lock (preloadLock)
@@ -3372,15 +3125,11 @@ namespace SPIXI
         }
         private static bool warmPending = false;   // the warm push is between the tap and staging
 
-        /* ★ C3 (#546, loop r1): an Account TAP while the warm page is still STAGING must
-         * not be silently dropped (pushPageLoaded drops a new target while a preload is
-         * active). If the in-flight preload IS the warm-parked page of this type, flip it
-         * to PRESENT-on-load — the tap's answer arrives when the load finishes, which is
-         * sooner than a fresh construct. True = the caller is done (a present is coming).
-         * The flip happens under the preload lock, before presentPreload's park branch
-         * reads parkOnLoad; if the park already happened, this returns false and the
-         * caller's representParkedOverlay path presents the parked page instantly. */
-        private static bool warmClaimRequested = false;   // loop r1 MINOR-4: a claim inside the preloadPending window
+        /* A TAP on Account while the warm page is still STAGING must not be lost. If the preload in flight IS the warm
+         * page of this type, change it to PRESENT on load: true = the caller is done (a present comes). The change is
+         * made under preloadLock, before the park branch of presentPreload reads parkOnLoad; if the park already
+         * happened, this returns false and the caller shows the parked page with representParkedOverlay. */
+        private static bool warmClaimRequested = false;   // a claim in the preloadPending window
         public static bool claimWarmingOverlay<T>() where T : SpixiContentPage
         {
             lock (preloadLock)
@@ -3388,12 +3137,11 @@ namespace SPIXI
                 if (activePreload != null && activePreload.parkOnLoad && activePreload.target is T)
                 {
                     activePreload.parkOnLoad = false;
-                    activePreload.p1Mark();   // ★ P-1 (#1127) — TEMPORARY: a claimed warm op's open counts from the tap
+                    activePreload.p1Mark();   // [P1] diagnostic, temporary: the open of a claimed warm op counts from the tap
                     return true;
                 }
-                // loop r1 MINOR-4: warmParkedOverlay sets preloadPending one dispatcher turn
-                // before activePreload exists — a tap in that window claims by FLAG; the
-                // staging turn consumes it (below) and the op presents on load.
+                // warmParkedOverlay sets preloadPending one dispatcher turn before activePreload exists: a tap in that
+                // window claims by this FLAG; the staging turn reads it, and the op presents on load.
                 if (preloadPending && warmPending)
                 {
                     warmClaimRequested = true;
@@ -3404,57 +3152,32 @@ namespace SPIXI
         }
 
         /// <summary>
-        /// ★★ V-19 / V-7 (#46 loop 2026-08-29) — A USER NAVIGATION WINS.
-        ///
-        /// This method used to DROP the target whenever anything was already staging,
-        /// silently: the shell had already sent its verb, got no answer, no error and no
-        /// result push, so it could not even fall back. ONE silent drop explained three
-        /// separate reports — the lost deep link (row C8), "click through the chats list
-        /// too fast and it does not register", and "sometimes the first click does not
-        /// open the chat". The last one is the worst, because the FIRST click after a
-        /// cold start lands inside the Account warm-park's 6000 ms budget.
-        ///
-        /// Damir's ruling, 2026-08-29: a user click ALWAYS wins a staging page. So:
-        ///   · a BACKGROUND warm park (parkOnLoad) never competes — it yields, always;
-        ///   · the SAME navigation arriving twice is deduped, not restarted, so hammering
-        ///     one row cannot keep cancelling its own load and make it slower;
-        ///   · anything else CANCELS what is staging and takes the slot.
-        /// The only remaining silent drop is a lock shown in place, which is deliberate
-        /// (#230) and where the user cannot act anyway.
-        ///
-        /// `navKey` identifies the navigation for the dedupe. Two nulls never match — a
-        /// caller that does not name its navigation gets the supersede path, never a
-        /// wrong dedupe.
-        /// `supersedeRetries` covers the one-dispatcher-turn window in which the slot is
-        /// RESERVED (`preloadPending`) but no op exists yet to cancel: there is nothing to
-        /// supersede, so the call re-enters on the next turn instead of being discarded.
-        /// The staging turn always clears `preloadPending`, so the window cannot outlive
-        /// a turn and the retries cannot loop.
+        /// Open a screen with no flicker. Overlay mode (the host is registered and is the top of the native stack): the
+        /// page loads unseen and is then SHOWN in place; else: load, then PushAsync. `tag` is a replace group (a new
+        /// "chat" overlay closes the one before AFTER it is visible); `column` pins the overlay to a grid column.
+        /// A USER NAVIGATION WINS over a page that is staging: a background park (parkOnLoad) always yields; the SAME
+        /// navigation again (the same navKey; two nulls never match) lets the load finish; any other one CANCELS what is
+        /// staging and takes the slot. `supersedeRetries`: in the one dispatcher turn in which the slot is RESERVED and
+        /// no op is there to cancel, the call enters again on the next turn. Under a lock the target is dropped.
         /// </summary>
         public void pushPageLoaded(SpixiContentPage target, int timeoutMs = 4000, string? tag = null, int column = -1, SpixiContentPage? replaces = null, Thickness stageMargin = default, bool parkOnClose = false, bool parkOnLoad = false, string? navKey = null, int revealDelayMs = 120, bool slideIn = false, int supersedeRetries = 2)
         {
             PreloadOp? superseded = null;
             lock (preloadLock)
             {
-                // #230 SECURITY (Opus review): never stage/present an overlay while a
-                // lock is SHOWN IN PLACE. The lock stage was added LAST to the host grid
-                // (topmost); a new overlay stage would be added on top of it, covering the
-                // lock and exposing the content behind it. User input is already frozen by
-                // the opaque lock stage, so this only guards PROGRAMMATIC navigation — the
-                // real vector is a push-notification-driven onChat (App.startingScreen →
-                // HomePage.onChat → pushPageLoaded) racing the resume-lock. Fail closed:
-                // drop the target (the caller re-navigates after unlock; the deep-link is
-                // intentionally lost rather than shown under the lock). Nor over the cover of a lock that could not be shown yet.
+                // SECURITY: never stage or present an overlay while a lock is SHOWN IN PLACE, or while the cover of a
+                // lock waits. The lock stage is the top child of the host grid, and a new stage would be added above
+                // it. Fail closed: drop the target (the caller navigates again after the unlock).
                 if (lockCoverWaits() || modalOverlayOp != null)
                 {
-                    warmPending = false; warmClaimRequested = false;   // loop r2 R2-4: no stuck warm flags
+                    warmPending = false; warmClaimRequested = false;   // no warm flag stays set
                     try { target.Dispose(); } catch { }
                     return;
                 }
-                /* ★ S16 (#1320 F2): nor while a lock is still STAGING (≤ 1.2 s, the desktop idle lock) — the supersede
-                 * below would cancel the lock (#629). Dropped like the #230 case. The age is the lock's reservation stamp
-                 * (pushModalLoaded sets lockPreloadPendingAt, monotonic ms; no second lock can reserve while one stages); past
-                 * 5 s a stuck stage no longer blocks navigation, and cancelPreload still never cancels a lock. */
+                /* Nor while a lock is still STAGING: the supersede below would cancel the lock. Dropped as above. The age is
+                 * that of the lock's reservation stamp (lockPreloadPendingAt, monotonic); S16SecRules.overlayRefused decides
+                 * with it, so that a stage that never ends does not block navigation for ever. cancelPreload never cancels
+                 * a lock in any case. */
                 if (S16SecRules.overlayRefused(isLockStaging(), Environment.TickCount64 - lockPreloadPendingAt))
                 {
                     warmPending = false; warmClaimRequested = false;
@@ -3466,9 +3189,8 @@ namespace SPIXI
                 {
                     if (parkOnLoad)
                     {
-                        // The background warm park always yields. It exists to make a
-                        // LATER tap fast; competing with a live one would be the whole
-                        // defect in reverse.
+                        // The background park always yields: it is there to make a LATER tap fast, and must not compete
+                        // with a live one.
                         warmPending = false; warmClaimRequested = false;
                         try { target.Dispose(); } catch { }
                         return;
@@ -3477,26 +3199,22 @@ namespace SPIXI
                     {
                         if (navKey != null && activePreload.navKey == navKey)
                         {
-                            // The SAME navigation is already staging. Answer it by letting
-                            // it finish — cancelling and re-staging would restart the load
-                            // and make an impatient second tap SLOWER than one tap.
+                            // The SAME navigation is already staging: let it finish. To cancel and stage again would
+                            // start the load again and make a second tap SLOWER than one tap.
                             try { target.Dispose(); } catch { }
                             return;
                         }
-                        // A different, user-initiated navigation. Take the slot.
-                        // ⚠ If the staged page has ALREADY claimed its present, tryFinish
-                        // inside cancelPreload returns false and it presents anyway; the
-                        // new page then stages and, sharing the tag, replaces it. A brief
-                        // wrong screen beats a navigation that never happened.
+                        // Another navigation of the user: take the slot. If the staged page has ALREADY claimed its
+                        // present, tryFinish in cancelPreload returns false and it presents all the same; the new
+                        // page then stages and, with the same tag, replaces it.
                         superseded = activePreload;
                         activePreload = null;
                         warmPending = false; warmClaimRequested = false;
                     }
                     else
                     {
-                        // The reservation window: the slot is taken but no op exists yet,
-                        // so there is nothing to cancel. Re-enter on the next dispatcher
-                        // turn, by which time the staging block has run.
+                        // The reservation window: the slot is taken but no op is there to cancel. Enter again on the
+                        // next dispatcher turn; the staging block has run by then.
                         if (supersedeRetries > 0)
                         {
                             MainThread.BeginInvokeOnMainThread(() =>
@@ -3511,21 +3229,20 @@ namespace SPIXI
                 preloadPending = true;
                 if (!parkOnLoad)
                 {
-                    navSeq++;   // #46 r2 R2-N5: a navigation (not the background warm park) — newer than any posted cold re-run
+                    navSeq++;   // a navigation (not the background park): newer than any posted cold re-run
                 }
             }
             if (superseded != null)
             {
-                // Queued BEFORE the staging block below, so the outgoing stage is gone
-                // from the host grid before the new one is added.
+                // Queued BEFORE the staging block below, so that the old stage is out of the host grid before the
+                // new one is added.
                 cancelPreload(superseded);
             }
 
             MainThread.BeginInvokeOnMainThread(() =>
             {
-                // OVERLAY mode when a host is registered AND nothing legacy is pushed
-                // above it (else the overlay would render beneath the pushed page) —
-                // otherwise fall back to round-1 load-then-PushAsync from this page.
+                // OVERLAY mode when a host is registered AND it is the top of the native stack (else the overlay
+                // would be under the pushed page); if not, load and then PushAsync from this page.
                 SpixiContentPage? oh;
                 lock (preloadLock) { oh = overlayHost; }
                 bool overlayMode = oh != null
@@ -3537,8 +3254,8 @@ namespace SPIXI
 
                 if (hostGrid == null || targetContent == null)
                 {
-                    // Nowhere to stage — plain push (pre-fix behaviour).
-                    lock (preloadLock) { preloadPending = false; warmPending = false; warmClaimRequested = false; }   // r2 R2-4
+                    // Nowhere to stage: a plain push.
+                    lock (preloadLock) { preloadPending = false; warmPending = false; warmClaimRequested = false; }
                     presentPlain(target);
                     return;
                 }
@@ -3548,22 +3265,15 @@ namespace SPIXI
                     Opacity = 0,
                     InputTransparent = true,
                     CascadeInputTransparent = true,
-                    Margin = stageMargin,   // #245: zero by default; peer-pane rail inset
-                    // #248 (Damir F5: dark slivers on light mode while dragging the
-                    // divider): WebView2 composition surfaces LAG a resize — paint the
-                    // stage with the page's own themed surface so any exposed strip
-                    // matches the shell instead of whatever sits behind the stage.
-                    // ★ S9 A3 #1173 (8): a page that owns its ground (the Downloads dialog's scrim) → transparent.
+                    Margin = stageMargin,   // zero by default; the inset of the rail for the Account pane
+                    // The surface of a WebView2 lags behind a resize: paint the stage with the page's own surface, so
+                    // that a strip that shows for a moment matches the shell. A page that owns its ground → transparent.
                     BackgroundColor = target.ownsStageGround ? Colors.Transparent : target.pageSurfaceColor,
                 };
 
-                // Q1 review (#266/#267 loop, ① formpane): a CHAINED push INHERITS the slot of
-                // the overlay it replaces when the caller left the defaults. AppNewPage /
-                // AppDetailsPage cannot see the host's column state, so their replaces: pushes
-                // fell back to column = -1 (full span) — picking a file/URL in the col-1
-                // add-app pane blew the details screen up into a full-window takeover, exactly
-                // the quirk ① was meant to kill. Presentation-only; a non-overlay caller (no
-                // matching op in the stack) keeps the -1 default.
+                // A CHAINED push takes the tag and the column of the overlay that it replaces when the caller left the
+                // defaults: AppNewPage and AppDetailsPage cannot see the host's columns, and the default (-1) would
+                // make the next screen take the full window. Presentation only; with no op in the stack, -1 stays.
                 if (replaces != null && tag == null && column < 0)
                 {
                     PreloadOp? prev;
@@ -3580,88 +3290,63 @@ namespace SPIXI
                 op.tag = tag;
                 op.column = column;
                 op.replaces = replaces;
-                op.stageMargin = stageMargin;   // W7: geometry memory (see PreloadOp.stageMargin)
-                // #315: parking only makes sense for the in-place overlay presentation —
-                // a push-fallback page leaves the host grid at present time.
+                op.stageMargin = stageMargin;   // the memory of the geometry (see PreloadOp.stageMargin)
+                // Parking is only for the overlay presentation in place: a page of the push fallback leaves the host
+                // grid at its present.
                 op.parkOnClose = parkOnClose && overlayMode;
-                op.parkOnLoad = parkOnLoad && overlayMode;   // C3 (#546): a non-overlay fallback cannot park — it presents
-                op.navKey = navKey;                         // ★★ V-19: the supersede dedupe key
-                op.revealDelayMs = revealDelayMs < 0 ? 0 : revealDelayMs;   // ★★ item 6
+                op.parkOnLoad = parkOnLoad && overlayMode;   // a fallback with no overlay cannot park: it presents
+                op.navKey = navKey;                         // the key for "the same navigation again"
+                op.revealDelayMs = revealDelayMs < 0 ? 0 : revealDelayMs;
 #if ANDROID
-                /* ★ S12 E (#1267, V-26): a COLD chat open (no warm spare) had the same one flat ground frame as the held
-                 * opens (walk #1266: the first open of the recording) — it revealed its opaque stage before the native WebView
-                 * had drawn. It now takes the same hold as the warm spare (holdStageUntilDrawn → the paint answer → the
-                 * S12 grounds wait), with the spare's zero shadow so the input flip never re-parents the WebView (#1101).
-                 * ★ S12 #46 r1 (R1-MAJOR-1): ONLY a list → chat open. A chat → chat swap (a wide pane, a shared-group row,
-                 * "Send message" over an open chat) keeps today's opaque reveal: the same-tag sweep closes the old chat in
-                 * the same turn, so a held (transparent) new chat would show the list or the empty pane between the two.
-                 * And only a SingleChatPage (NIT-3: a `replaces:` push can inherit the "chat" tag). */
+                /* A COLD open of a chat from the list (no spare) takes the same hold as the spare: its opaque stage would
+                 * else be shown before the native WebView has drawn. Only a SingleChatPage with the tag "chat", in overlay
+                 * mode, with no chat open. */
                 bool chatOpenNow;
                 lock (preloadLock) { chatOpenNow = overlayStack.Exists(o => o.target is SingleChatPage); }
                 if (overlayMode && tag == "chat" && target is SingleChatPage && !chatOpenNow)
                 {
-                    op.holdUntilDrawn = true;   // ★ S14 (#1282): its permanent container comes from applyStageContainer below
+                    op.holdUntilDrawn = true;   // its permanent container comes from applyStageContainer below
                 }
-                /* ★ S13 (#1277): a chat → chat swap is HELD too — the R1-MAJOR-1 problem (the sweep closed the old chat in the same
-                 * turn, so the transparent new chat showed the list) is solved by deferring that sweep to the release
-                 * (PreloadOp.deferredStale, closeDeferredStale). Android only, like the hold. */
+                /* A chat → chat swap is HELD too. The same-tag sweep would close the old chat in the same turn, and the
+                 * transparent new chat would show the list: so that sweep is deferred to the release of the hold
+                 * (PreloadOp.deferredStale, closeDeferredStale). Android only, as the hold. */
                 else if (overlayMode && tag == "chat" && target is SingleChatPage && chatOpenNow)
                 {
                     op.holdUntilDrawn = true;
                     op.deferredStale = new List<PreloadOp>();
                 }
-                /* ★ S13 (12-FLASH): EVERY overlay chat stage (the held list → chat open AND the chat → chat swap) gets the permanent
-                 * container (the zero shadow) and NO input cascade — the same pair as the warm spare (see "★ S13 (12-FLASH, launch
-                 * blocker)"): the reveal / close input flips then never re-parent the chat WebView.
-                 * ★ S13 (#1277, walk recordings 09:53 / 09:54): EVERY overlay stage, not only the chat — chat info slides in and its
-                 * `liftStageInput` flip re-parented ITS WebView the same way (skeleton → the chat underneath → skeleton). */
-                /* ★ S14 (#1282): the permanent container (applyStageContainer) is applied below, once op.slideIn is known. */
-                /* ★ S14 (#1283): a pending chat-info ride-along is owned by THIS push only when it is the held chat → chat swap of the
-                 * full-screen layout; any other chat push drops it (chat info then closes the old way). */
+                /* Every overlay stage gets a permanent container and no input cascade (see warmSpareChat): the input
+                 * changes of reveal and close then never give its WebView a new parent. Applied below, when op.slideIn is
+                 * known. */
+                /* A pending chat-info ride belongs to THIS push only when it is the held chat → chat swap of the
+                 * full-screen layout; any other chat push drops it (chat info then closes in the usual way). */
                 if (target is SingleChatPage)
                 {
                     rideStaged(op, op.deferredStale != null && column < 0);
                 }
 #endif
-                /* ★★ L9 (#707, Damir 2026-08-30): "On mobile all subscreens slide. On desktop
-                 * only the chat info from the actual chat slides in and out; the rest
-                 * crossfades or just appears instant."
-                 * So the per-op flag stays what it was (chat info is the ONE caller that
-                 * sets it, on every platform), and MOBILE adds a platform rule on top: an
-                 * in-place overlay that takes the whole screen (column < 0 — a column-pinned
-                 * pane on a wide iPad split keeps #328's rule and never slides) slides in
-                 * from the trailing edge. L8's mirror then slides it out for free, because
-                 * it reads this same flag. Desktop is untouched: Windows/Mac ops keep the
-                 * opacity flip unless the caller asked for the slide.
-                 * ⚠ The push FALLBACK (no overlay host) is not here on purpose — a plain
-                 * PushAsync already carries the platform's own push transition. */
+                /* The slide. The per-op flag is the caller's (chat info sets it, on every platform). On a PHONE there is
+                 * one rule more: an overlay in place that takes the whole screen (column < 0) slides in from the trailing
+                 * edge; a pane that is pinned to a column never slides. The slide-out reads the same flag. Desktop: the
+                 * change of opacity, unless the caller asked for the slide. The push FALLBACK is not here on purpose: a
+                 * plain PushAsync has the platform's own transition. */
                 bool mobilePlatform = Microsoft.Maui.Devices.DeviceInfo.Platform == Microsoft.Maui.Devices.DevicePlatform.Android
                     || Microsoft.Maui.Devices.DeviceInfo.Platform == Microsoft.Maui.Devices.DevicePlatform.iOS;
-                /* ★ #718 (Damir on device): ACCOUNT IS A PEER TAB — "same as Apps and Wallet" — so
-                 * the mobile rule excludes the `settings` tag. Everything pushed FROM Account
-                 * (Backup, Downloads, Change password) is a subscreen and still slides. */
+                // Account is a tab beside Apps and Wallet, so the phone rule leaves the tag "settings" out. A page that is
+                // pushed FROM Account is a subscreen and slides.
                 bool peerTab = tag == "settings";
-                /* ★ #735① (Damir, Release build on the Motorola, 2026-08-31): THE CONVERSATION
-                 * LEAVES THE MOBILE SLIDE RULE — "it's always yanky", the motion jumps straight
-                 * to the end; a janky slide is worse than none. Amends #707 the way #718 did
-                 * for Account: tag `chat` is excluded; sublevels and takeovers keep theirs
-                 * (walk rows A1–A4 passed). The cause is the chat-open stutter, not the slide:
-                 * the shell's one-shot paint of the whole history lands on the UI thread inside
-                 * the 300 ms window — Session I's [CDPERF] chat-open stamps measure exactly
-                 * that, and the L10-shape fix (present → post → chunk) follows the numbers.
-                 * Consequence (one flag, entry AND exit — L8): the conversation's close is the
-                 * pre-#707 state again — instant on Android/Windows, the #326 250 ms CubicOut
-                 * on an iOS back. A separate exit dial is a one-line change if his eye asks. */
+                // The conversation (tag "chat") is out of the phone rule too: it opens with no slide. The same flag rules the
+                // exit: its close is instant, but an iOS back, which slides.
                 bool conversation = tag == "chat";
-                op.slideIn = overlayMode && (slideIn || (mobilePlatform && column < 0 && !peerTab && !conversation));   // ★★ item 6: only the in-place present can slide · L9: every mobile subscreen does · #718: not a peer tab · #735①: not the conversation
-                // loop r2 R2-4: the warm flags clear on EVERY staging outcome — a stuck
-                // warmPending made a later claim return true with no present coming
+                op.slideIn = overlayMode && (slideIn || (mobilePlatform && column < 0 && !peerTab && !conversation));   // only the present in place can slide; on a phone every subscreen does, but not a tab and not the conversation
+                // The warm flags are cleared at EVERY outcome of the staging: a warmPending that stays set would make a
+                // later claim return true with no present to come.
                 lock (preloadLock)
                 {
                     warmPending = false;
                     if (warmClaimRequested)
                     {
-                        warmClaimRequested = false;            // a tap landed inside the pending window (MINOR-4)
+                        warmClaimRequested = false;            // a tap landed inside the pending window
                         if (op.parkOnLoad)
                         {
                             op.parkOnLoad = false;             // present on load instead of parking
@@ -3669,12 +3354,9 @@ namespace SPIXI
                     }
                 }
 #if ANDROID
-                /* ★ S14 (#1282): the permanent container is a CLIP now (applyStageContainer — the zero shadow made PlatformWrapperView
-                 * software-draw the whole stage on every fade step); held / parking stages always keep one (the input flip).
-                 * #46 fix r1 (R1 MINOR-1): the Developer "None" applies ONLY to a stage that slides in (the case it probes); every
-                 * other stage keeps the clip. ⚠ Dev-only hazard, accepted for the probe: a None stage is born input-live, so while
-                 * it stages (Opacity 0) and while it closes it is hit-testable — a tap there lands on the invisible / leaving page.
-                 * Applied before hostGrid.Children.Add (no handler yet). */
+                /* The permanent container of an overlay stage (applyStageContainer); a held or parking stage always keeps one.
+                 * The Developer mode "None" applies ONLY to a stage that slides in, and for its probe only: such a stage has
+                 * input from its start (PreloadOp.inputFixed). Applied before hostGrid.Children.Add (no handler yet). */
                 if (overlayMode)
                 {
                     op.containerWord = applyStageContainer(stage, S11ChatRules.stageNeedsInputFlip(op.holdUntilDrawn, op.parkOnClose || op.parkOnLoad, op.slideIn));
@@ -3685,8 +3367,8 @@ namespace SPIXI
 
                 try
                 {
-                    // Detach the content from the unrealized page so restoring it later is
-                    // a real property change (Parent must come back to the page pre-push).
+                    // Take the content off the page that is not shown, so that to put it back later is a real change of
+                    // the property (its Parent must be the page again before a push).
                     target.Content = null;
                     stage.Content = targetContent;
                     if (column >= 0 && hostGrid.ColumnDefinitions.Count > column)
@@ -3724,7 +3406,7 @@ namespace SPIXI
                     }
                     catch { }
                     try { target.Content = targetContent; } catch { }
-                    rideCancelled(op);   // #46 fix r1 (R1 MINOR-4): an owned ride never outlives its owner's staging → chat info closes the old way
+                    rideCancelled(op);   // a ride never lives longer than the staging of its owner: chat info then closes in the usual way
                     presentPlain(target);
                     return;
                 }
@@ -3737,43 +3419,36 @@ namespace SPIXI
             });
         }
 
-        /* ————— Modal variant (#229, the LOCK screen) ————————————————————————————
-         * Same load-then-present staging as pushPageLoaded, but the target is
-         * presented with PushModalAsync on the ROOT nav (covers overlays AND pushed
-         * pages — the lock's requirement). Differences, both deliberate:
-         *   1. NEVER drops the target. The lock is a security/privacy surface — if
-         *      another preload is in flight, staging is impossible (non-Grid host)
-         *      or staging throws, fall back to an IMMEDIATE plain modal push
-         *      (pre-#229 behaviour: flickers, but always locks).
-         *   2. Shorter timeout: the screen the user left stays visible while the
-         *      lock stages, so exposure is capped at ~1.2s (lock.html is local and
-         *      typically signals in well under 300ms).
-         * SECURITY: staging changes presentation TIMING only — auth logic, unlock
-         * events and the encpass path are untouched; the staged page keeps its own
-         * isolated WebView (SECURITY.md §1). */
+        /* ————— The modal variant (the lock screen) ——————————————————————————————————————
+         * The same staging as pushPageLoaded, but the target is shown in place over everything, or presented with
+         * PushModalAsync on the ROOT navigation (presentPreload decides). Two differences, both on purpose:
+         *   1. It NEVER drops the target. If another preload is in flight, if there is no grid to stage in, or if the
+         *      staging throws, the fallback is a plain modal push AT ONCE: a lock always comes.
+         *   2. A shorter timeout: a lock must not wait long for its shell.
+         * SECURITY: staging changes only WHEN the lock shows. The auth logic and the unlock events are not touched,
+         * and the staged page keeps its own WebView (SECURITY.md §1). */
         public void pushModalLoaded(SpixiContentPage target, int timeoutMs = 1200)
         {
             lock (preloadLock)
             {
                 if (preloadPending || activePreload != null)
                 {
-                    navSeq++;   // #46 r3 R3-N1: the busy fallback is a navigation too (a lock over a posted cold re-run)
+                    navSeq++;   // the busy fallback is a navigation too (a lock over a posted cold re-run)
                     presentPlainModal(target);
                     return;
                 }
                 preloadPending = true;
-                navSeq++;   // #46 r2 R2-N5
-                /* ★★ #46 loop MAJOR-3 on #507: the lock is RESERVED from here, one whole
-                 * dispatcher turn before `activePreload` exists. Every exit below clears it. */
+                navSeq++;   // newer than any posted cold re-run
+                // The lock is RESERVED from here, one whole dispatcher turn before activePreload exists. Every exit
+                // below clears it.
                 lockPreloadPending = target is LockPage;
                 lockPreloadPendingAt = Environment.TickCount64;
             }
 
             MainThread.BeginInvokeOnMainThread(() =>
             {
-                // Stage in THIS page's grid — but an OVERLAY page's Content is null
-                // (it lives in the host's stage, #225), so fall back to the overlay
-                // host's grid; else plain modal push (never drop a lock).
+                // Stage in THIS page's grid. The Content of an OVERLAY page is null (it is in the host's stage), so the
+                // fallback is the grid of the overlay host; else a plain modal push (never drop a lock).
                 SpixiContentPage hostPage = this;
                 Grid? hostGrid = this.Content as Grid;
                 if (hostGrid == null)
@@ -3800,9 +3475,8 @@ namespace SPIXI
                     Opacity = 0,
                     InputTransparent = true,
                     CascadeInputTransparent = true,
-                    BackgroundColor = target.pageSurfaceColor,   // #248: themed resize backing (lock = its own dark)
-                    // Q4-③ (#270): a LOCK must cover EVERYTHING, including a live
-                    // call's native ring/bar stage (Z_CALL_SURFACE = 100).
+                    BackgroundColor = target.pageSurfaceColor,   // the backing while the WebView resizes (the lock: its own dark)
+                    // A LOCK covers EVERYTHING, the native ring and bar stage of a live call included (Z_CALL_SURFACE).
                     ZIndex = CallPage.Z_CALL_SURFACE * 2,
                 };
 
@@ -3825,16 +3499,14 @@ namespace SPIXI
                     {
                         activePreload = op;
                         preloadPending = false;
-                        lockPreloadPending = false;   // ★ MAJOR-3: activePreload answers from here
+                        lockPreloadPending = false;   // activePreload answers from here
                     }
                     hostGrid.Children.Add(stage);   // WebView gets a handler → starts loading
 
-                    // Reviewer MAJOR-1: the lock's threat model is "someone else resumes
-                    // the app" — while the lock stages (≤ timeout+120ms), the old screen
-                    // must not accept INPUT either. Do not rely on the invisible stage
-                    // hit-testing (iOS skips alpha-0 views); freeze the host outright.
-                    // Restored on every path: present/timeout/abandoned/exception (the
-                    // presentPreload finally) and the staging-failure catch below.
+                    // While the lock stages, the screen of before must not take INPUT either. Do not rely on the
+                    // hit-testing of the unseen stage (iOS skips views with alpha 0): freeze the host. Given back on
+                    // every path: present, timeout, abandoned and exception (the `finally` of presentPreload) and the
+                    // catch below.
                     hostGrid.InputTransparent = true;
                     hostGrid.CascadeInputTransparent = true;
                     syncKeyCover();   // the freeze above stops the pointer only; this stops the keys
@@ -3846,7 +3518,7 @@ namespace SPIXI
                     {
                         activePreload = null;
                         preloadPending = false;
-                        lockPreloadPending = false;   // ★ MAJOR-3
+                        lockPreloadPending = false;
                     }
                     try
                     {
@@ -3877,33 +3549,32 @@ namespace SPIXI
                     await hostNav.PushModalAsync(target, Config.defaultXamarinAnimations);
                     if (target is LockPage)
                     {
-                        hidePrivacyShield();   // #438: the lock is on screen — uncover
+                        hidePrivacyShield();   // the lock is on the screen: uncover
                     }
                 }
                 catch (Exception ex)
                 {
                     Logging.error("Exception while modally pushing " + target.GetType().Name + ": " + ex.GetType().Name);
-                    // Reviewer MINOR-5, fail CLOSED: a LOCK that failed to present must
-                    // clear the app's active-lock latch, else every later resume skips
-                    // locking until restart.
+                    // Fail CLOSED: a LOCK that failed to present clears the app's lock latch (onLockPresentFailed), so
+                    // that a later resume locks again.
                     if (target is LockPage)
                     {
                         (Application.Current as App)?.onLockPresentFailed();
-                        hidePrivacyShield();   // #438: a failed lock leaves the app UNLOCKED
+                        hidePrivacyShield();   // with the latch clear, the cover has no lock to wait for
                     }
                 }
             });
         }
 
-        // C3 loop r1: the park decision reads parkOnLoad UNDER the lock, so a concurrent
-        // claimWarmingOverlay flip (an Account tap mid-load) reliably turns the park into a present
+        // The park decision reads parkOnLoad UNDER the lock, so that a claimWarmingOverlay at the same time (a tap on
+        // Account in the load) surely turns the park into a present.
         private static bool parkOnLoadNow(PreloadOp op)
         {
             lock (preloadLock) { return op.parkOnLoad; }
         }
 
-        /* ★ P-1 (#1127) — TEMPORARY, retire with the [P1] set: `[P1] open <kind> present ms= overlay= slide=` +
-         * the 600 ms frame window. ms counts from the op's construction (or the spare attach). */
+        /* [P1] diagnostic, temporary: "[P1] open <kind> present ms= overlay= slide=" and the frame window. ms counts
+         * from the construction of the op (or from the spare attach). */
         private static void p1Present(PreloadOp op, bool overlay)
         {
             if (!P1Perf.enabled)
@@ -3913,23 +3584,20 @@ namespace SPIXI
             string kind = P1Perf.kind(op.target);
             P1Perf.line("open " + kind + " present ms=" + P1Perf.msSince(op.p1Start)
                 + " overlay=" + (overlay ? "1" : "0") + " slide=" + (overlay && op.slideIn ? "1" : "0")
-                + (op.containerWord.Length > 0 ? " container=" + op.containerWord : ""));   // ★ S14 (#1282): clip | shadow | none (fixed words)
+                + (op.containerWord.Length > 0 ? " container=" + op.containerWord : ""));   // clip | shadow | none (fixed words)
             P1Perf.framesAfter("open-" + kind);
             if (op.p1FromSpare)
             {
-                op.target.p1SpareAfterArm();   // ★ #1166 lever 4 probe — TEMPORARY
+                op.target.p1SpareAfterArm();   // [P1] probe, temporary
             }
         }
 
-        /* ★ #1166 lever 4 PROBE — TEMPORARY, retire with the [P1] set; NO FIX (#1165 (2)). p1-measurement lever 4: the
-         * gap after a chat present is on the SPARE path only (spare: 2–3 drops, gap 66–122 ms; cold: 0 drops, gap 22).
-         * The hypothesis is the chat's loadApps() — this says what really runs. For 600 ms after a SPARE present, every
-         * C#→shell push of THIS page is stamped `[P1] spare-after push=<verb> t=<ms> q=<0|1>` (q=1 = queued, the shell
-         * was not loaded) and a named work item `[P1] spare-after work=<word> t=<ms>` (SingleChatPage.loadApps: one tag);
-         * the window closes with `[P1] spare-after end n=<pushes>`. Read beside `frames open-singlechatpage` (same
-         * clock: the present). Grammar = the P-1 stamp set: <verb> is the code-defined executeUiCommand function name,
-         * lowercased and cut to [a-z0-9_]{1,30} ("js" for a raw script) — never an argument, a name or an address.
-         * Dev-only: armed only when P1Perf.enabled (a store build compiles every body to a no-op and never arms). */
+        /* [P1] probe, temporary; dev builds only (armed only when P1Perf.enabled). For P1SpareAfterWindowMs after the
+         * present of a SPARE, every C# → shell push of THIS page is logged as "[P1] spare-after push=<verb> t=<ms>
+         * q=<0|1>" (q=1 = queued: the shell was not loaded), a named work item as "[P1] spare-after work=<word> t=<ms>",
+         * and the window ends with "[P1] spare-after end n=<pushes>". <verb> is the name of the executeUiCommand
+         * function from the code, in lower case and cut to [a-z0-9_]{1,30} ("js" for a raw script): never an
+         * argument, a name or an address. */
         private const long P1SpareAfterWindowMs = 600;
         private long p1SpareAfterT0 = 0;    // Stopwatch timestamp of the arm; 0 = not armed (Interlocked: pushes come from any thread)
         private int p1SpareAfterPushes = 0;
@@ -3954,7 +3622,7 @@ namespace SPIXI
             });
         }
 
-        /** ★ #1166 lever 4 probe — TEMPORARY: a named work item inside the window. `what` is a code literal word. */
+        /** [P1] probe, temporary: a named work item inside the window. `what` is a literal word of the code. */
         internal void p1SpareAfterWork(string what)
         {
             long ms = p1SpareAfterMs();
@@ -4030,25 +3698,18 @@ namespace SPIXI
             {
                 try
                 {
-                    // Let the shell paint the data its onload handler just pushed before
-                    // the page becomes visible (queued EvaluateJavaScriptAsync work).
-                    // ★★ Item 6: per-op now. A page that paints a SKELETON at boot asks
-                    // for 0 and shows it; holding it would present a finished panel and
-                    // the skeleton would never be seen (which is exactly what happened).
+                    // Let the shell paint the data that its onload handler pushed before the page becomes visible.
+                    // Per op: a page that paints a SKELETON at its start asks for 0 and shows it.
                     if (op.revealDelayMs > 0)
                     {
-                        /* ★★ Session M: the shell's `ixian:painted` (bridge.painted, sent one
-                         * committed frame after its first real render) ends the hold early.
-                         * WhenAny, never WhenAll: the timer must still fire for a shell that
-                         * does not signal, and no page may be held longer than it is today. */
+                        // The shell's ixian:painted ends the wait early. WhenAny, never WhenAll: the timer must still
+                        // end the wait for a shell that does not signal.
                         await Task.WhenAny(Task.Delay(op.revealDelayMs), op.painted.Task);
                     }
 
                     if (op.abandoned)
                     {
-                        // The staged page bailed out while the present was queued (the
-                        // conversation's bot-not-ready path blocks the main thread past
-                        // the timeout) — honour the bail: never show a dead page (M1).
+                        // The staged page gave up while the present was queued: never show a dead page.
                         op.hostGrid.Children.Remove(op.stage);
                         op.stage.Content = null;
                         op.target.Content = op.targetContent;
@@ -4056,30 +3717,19 @@ namespace SPIXI
                     }
                     else if (op.modalMode)
                     {
-                        // MODAL present (#229/#230, the lock screen). Damir F5 proved the
-                        // PushModalAsync present STILL flashes on WinUI — the modal push
-                        // re-attaches the WebView, the structural #225 repaint. So, like
-                        // #225 screens, the lock is SHOWN IN PLACE (opacity flip, zero
-                        // re-attach) whenever its host is the top-of-stack page with no
-                        // modal above — the stage was added LAST, so it covers Home AND
-                        // every open overlay. Only when something native is pushed/modal
-                        // above (money flow, mini-app) fall back to the real modal push.
+                        // MODAL present (the lock screen). A PushModalAsync attaches the WebView again, which shows on
+                        // WinUI. So the lock is SHOWN IN PLACE (a change of opacity, nothing is attached) when its host
+                        // is the top page of the stack with no modal page above: the stage was added LAST, so it covers
+                        // the host AND every open overlay. With a native page or a modal page above, the real modal push
+                        // is used.
                         INavigation? rootNav = (Application.Current?.MainPage as NavigationPage)?.Navigation;
                         bool canShowInPlace;
                         lock (preloadLock)
                         {
-                            // #230 SECURITY (Opus re-audit): in-place present is only SAFE
-                            // over the registered overlay host (HomePage) — that page's
-                            // OnBackButtonPressed swallows back while a lock is up AND
-                            // pushPageLoaded's guard blocks overlays covering the lock.
-                            // App.OnResume stages the resume lock on the CURRENT page,
-                            // which may be a pushed LEGACY page (Wallet Send / Scan / Backup
-                            // / mini-app / …). Those pages pop themselves on back with NO
-                            // hasModalOverlay guard, so an in-place lock hosted by them is
-                            // dismissable via hardware back → content exposed without auth.
-                            // When the host is NOT the overlay host, fall through to the
-                            // real PushModalAsync (ModalStack sits above the page tree and
-                            // the LOCK page's own OnBackButtonPressed swallows back).
+                            // SECURITY: a lock is shown in place ONLY over the registered overlay host. That page
+                            // swallows back while a lock is up, and the guard of pushPageLoaded keeps an overlay from
+                            // covering the lock. Over any other host, the real PushModalAsync is used: the ModalStack
+                            // is above the page tree, and LockPage's own OnBackButtonPressed swallows back there.
                             canShowInPlace = rootNav != null
                                 && op.host == overlayHost
                                 && rootNav.NavigationStack.LastOrDefault() == op.host
@@ -4094,19 +3744,17 @@ namespace SPIXI
                             op.stage.Opacity = 1;
                             lock (preloadLock) { modalOverlayOp = op; if (activePreload == op) activePreload = null; }   // shown, no longer staging; closed via closeModalOverlay (LockPage)
                             syncKeyCover();   // the lock takes the focus
-                            // #438: the lock's stage is now visible ABOVE the privacy
-                            // shield — uncover, the lock is the cover from here.
+                            // The lock's stage is visible ABOVE the privacy shield now: uncover. The lock is the cover
+                            // from here.
                             hidePrivacyShield();
-                            // OnAppearing never fires for an in-place present — give the
-                            // page its "really visible now" signal (LockPage arms
-                            // biometrics off it; default is a no-op).
+                            // OnAppearing does not come for a present in place: tell the page that it is visible now.
                             try { op.target.onPresentedInPlace(); }
                             catch (Exception ex) { Logging.warn("onPresentedInPlace failed: " + ex); }
                         }
                         else
                         {
-                            // Detach the stage, restore the page's Content and push it
-                            // modally on the ROOT nav — fully painted, no boot frame.
+                            // Detach the stage, give the page its Content back and push it as a modal page on the ROOT
+                            // navigation: it is fully painted.
                             op.hostGrid.Children.Remove(op.stage);
                             op.stage.Content = null;
                             op.target.Content = op.targetContent;
@@ -4114,25 +3762,21 @@ namespace SPIXI
                             op.target.presentedFromPreload = true;
                             // A lock must never be silently dropped — root nav, else the host's.
                             await (rootNav ?? op.host.Navigation).PushModalAsync(op.target, Config.defaultXamarinAnimations);
-                            hidePrivacyShield();   // #438: the modal is on screen — uncover
+                            hidePrivacyShield();   // the modal page is on the screen: uncover
 
-                            // Reviewer MINOR-2: re-apply platform page chrome now the page is
-                            // really attached (iOS insets read 0 while staged) —
-                            // mirrors the push path. ★ AND-7 (#401) deleted the Android-15
-                            // modal branch this used to also serve.
+                            // Apply the platform chrome again now that the page is really attached (the iOS insets
+                            // read 0 while it was staged), as the push path does.
                             await Task.Delay(250);
                             op.target.applyPlatformPageChrome();
                         }
                     }
                     else if (op.overlayMode && parkOnLoadNow(op))
                     {
-                        // ★ C3 (#546): WARM PARK — loaded, data pushed, never shown. The stage
-                        // stays hidden in the host grid exactly as a parked-on-close page does;
-                        // representParkedOverlay presents it on the first Account tap. A page
-                        // that only PRESENTED via the timeout (WebView wedged, pageLoaded false)
-                        // is not worth keeping — dispose it, the tap constructs fresh (#46 r2
-                        // MINOR-1, the same rule parkOnClose applies). A parked slot claimed
-                        // meanwhile (a manual open that closed while we loaded) wins: never two.
+                        // WARM PARK: loaded, data pushed, never shown. The stage stays hidden in the host grid, as a
+                        // page that was parked on close; representParkedOverlay shows it at the first tap on Account.
+                        // A page that came here by the timeout (or with pageLoaded false) is not kept: it is disposed,
+                        // and the tap builds a new one. If the parked slot was taken meanwhile, that one wins: never
+                        // two. Nothing is parked while a lock is shown in place.
                         bool parkedNow = false;
                         lock (preloadLock)
                         {
@@ -4154,118 +3798,35 @@ namespace SPIXI
                         {
                             Logging.info("warm park ready: " + op.target.GetType().Name);
                         }
-                        /* ★ #1041 (#46 r1, auditor A MINOR): the page loaded OFF-SCREEN, and its
-                         * load-time chrome pass (checkIfPageLoaded → applyPlatformPageChrome) painted
-                         * the ONE process-wide Android bar pair from ITS surface — so a warm park
-                         * finishing while the user sat on the Wallet hero left dark glyphs on the
-                         * blue hero. The page the user actually sees takes the bars back. */
-                        /* ★ #1042 (#46 r2): NULL fallback, not op.host — with a fallback the resolver returns
-                         * that page and never reaches the root navigation's CurrentPage, so a page pushed
-                         * directly (scan, backup, a call) inside the warm window would get Home's bars. */
+                        // The page loaded OFF-SCREEN, and the chrome pass of its load painted the one pair of Android
+                        // bars from ITS surface: the page that the user sees takes the bars back. A NULL fallback, not
+                        // op.host: with a fallback the resolver never looks at the CurrentPage of the root navigation,
+                        // and a page that was pushed in the warm window would get the host's bars.
                         try { repaintSystemBars(visibleSurfacePage(null)); }
                         catch (Exception ex) { Logging.warn("warm park repaint: " + ex.GetType().Name); }
                     }
                     else if (op.overlayMode)
                     {
-                        // OVERLAY present (#225): the view is already attached + painted —
-                        // showing it is a property flip, nothing re-attaches, nothing can
-                        // repaint blank. Content stays hosted in the stage until close.
-                        /* ★★ #46 A3 (MINOR), RE-SCOPED BY r2 R2-2 — THE STAGE IS INPUT-DEAD
-                         * FOR THE FIRST 32 ms OF THE ENTRY. NOT FOR THE WHOLE 300 ms.
-                         *
-                         * DEFECT: this line used to CLEAR InputTransparent right before
-                         * `revealStage`. Session I's hybrid entry (grep
-                         * `Session I hybrid: 40% travel`) starts the stage at 40% travel with
-                         * `Opacity = 0`, and this file's own easing puts opacity below 3 %
-                         * until 15.3 ms — one frame at 60 Hz. A tap in that window is
-                         * delivered to a page the user cannot see at all.
-                         *
-                         * PREVENTS: exactly that mis-delivered tap, and NOTHING WIDER. The
-                         * window blocked is SlideInputDeadMs = 32 ms (two frames; the full
-                         * measured curve is tabulated on that constant), after which
-                         * `liftStageInput` makes the stage live again with ~89 % of the
-                         * animation still to run. Round 1 put the only clear in
-                         * `slideStageIn`'s `finally` and so blocked the entire 300 ms — a tap
-                         * at 250 ms, when the stage is at 99.0 % opacity and 0.41 % of its
-                         * travel from home, was discarded; before round 1 it was delivered.
-                         * That `finally` clear is still there, as the BELT (see it).
-                         *
-                         * ⚠ r3 R3-6 — SEARCHABLE ANCHORS, NOT LINE NUMBERS. The `file:line`
-                         * citations here were HEAD offsets in a file this loop has since grown
-                         * by hundreds of lines, so they pointed at the wrong place
-                         * (:1706-1708 → :1689, :1728 → :1718, :2375 → :2388, :2573 → :2586).
-                         * ⚠ r4 R4-1: FIVE, not four. That sweep wrote "every" and missed the
-                         * one in the DEFECT paragraph above it: `:3060-3064` was Session I's
-                         * hybrid entry at HEAD and lands in unrelated code in this tree —
-                         * ⚠ r5: and it has ALREADY MOVED AGAIN since r4 named it, which is the
-                         * whole argument: r4 wrote what that offset pointed at, r4's own
-                         * insertions in this docblock pushed it 21 lines, and the description
-                         * rotted inside the round that wrote it. So this says only that it
-                         * rots, never what it currently hits. Where the entry moved to is
-                         * deliberately NOT a number here either, it is the anchor above. So the paragraph retiring rotted citations shipped one,
-                         * and the universal claim is what hid it: "all of them" reads as a
-                         * completed sweep, so nobody re-counts. Five, all anchors now.
-                         * A number rots on the next edit and nothing reports it; a quoted
-                         * string is found by grep and, when it stops matching, the grep returns
-                         * NOTHING BUT THIS INSTRUCTION instead of pointing somewhere plausible.
-                         * (An anchor quoted here matches itself — so every count below includes
-                         * the instruction that states it.)
-                         *
-                         * The EXIT path has always guarded this and says so in as many words
-                         * (grep "stage goes INPUT-DEAD before the first animation frame" —
-                         * THREE lines: this instruction and the two exit sites); this closes
-                         * the entry/exit asymmetry with the same rule, scoped to the frames
-                         * that actually justify it. ⚠ r4 R4-4: that grep used to carry a
-                         * leading "the" and claim two sites. It returned ONE line — itself.
-                         * The slide-out site opens "⚠ The stage goes" (capital, so the article
-                         * excluded it) and the #328 loop-fixes site wrapped the sentence across
-                         * two comment lines, out of reach of any single-line grep. That site is
-                         * reflowed and the article is out of the anchor; run it and see three.
-                         *
-                         * Both reveal paths (fresh present here, and the parked re-present —
-                         * grep "a re-presented parked overlay") route through `revealStage`,
-                         * so both end input-live: the no-slide branch immediately (it is fully
-                         * visible in that same frame), the slide branch at SlideInputDeadMs
-                         * through `liftStageInput`, with the `finally` as the belt behind it.
-                         *
-                         * The assignment to TRUE is explicit rather than assumed: the stage is
-                         * constructed input-transparent (all THREE stage constructions — the
-                         * page path, the modal path and Session P's pre-warm spare — grep
-                         * `InputTransparent = true,` WITH the trailing comma, the object-
-                         * initialiser form; ⚠ r4 R4-4 / Session P: in THIS file that grep
-                         * returns SEVEN lines, not three — the three constructions, the
-                         * `CascadeInputTransparent` that follows each of them and matches as
-                         * a substring, and this instruction) and every exit path
-                         * sets it back, but a reveal that depends on someone else's leftover
-                         * state is the class of bug this row is about.
-                         *
-                         * REVERSAL: put `op.stage.InputTransparent = false;` back here and drop
-                         * the clears; the incoming page is tappable again while it is still
-                         * fully transparent and 40 % off-screen. ⚠ If you revert only HALF —
-                         * the clear here without removing the later clears — nothing breaks; if
-                         * you remove ALL THE LATER CLEARS without restoring one here, the
-                         * overlay is permanently input-DEAD, which is a worse bug than the one
-                         * this fixes. (r3 R3-6: "BOTH later clears" was the count before r2
-                         * R2-2 added `liftStageInput`; there are three now.) */
-                        // ★ S14 (#1282): a None-mode stage (inputFixed) is never flipped
+                        // OVERLAY present: the view is already attached and painted, so to show it is a change of
+                        // properties. The content stays in the stage until the close.
+                        // The stage has NO input at the start of the entry: a stage that slides in starts almost
+                        // transparent, and a tap must not go to a page that the user cannot see. Set to true here on
+                        // purpose, not taken from the construction. revealStage gives the input back (the three
+                        // places: see representParkedOverlay). Never remove those and keep this line: the overlay
+                        // would never take input. A stage with fixed input (inputFixed) is never changed.
                         if (!op.inputFixed) op.stage.InputTransparent = true;
-                        /* ★★ Item 6 (Damir): SLIDE IN from the trailing edge — revealStage
-                         * (shared with the parked re-present since L9, #707) — which is now
-                         * also what makes the stage input-live again. */
+                        // revealStage shows the stage (with the slide when the op has it) and gives the input back.
                         revealStage(op);
                         lock (preloadLock)
                         {
                             overlayStack.Add(op);
                         }
 
-                        // Unit 6 (#247): presentation-time layout on the HOST in the
-                        // same frame the overlay becomes visible (chat-info pane pin +
-                        // column expand). Runs BEFORE the same-tag close below, so a
-                        // replaced pane's onOverlayClosed sees the new one already open.
+                        // The page's own hook: it is visible now.
                         try
                         {
 #if WINDOWS
-                            op.target.wv2Stamp("present");   // ★ Session K [WV2]
+                            op.target.wv2Stamp("present");   // [WV2] diagnostic
 #endif
                             op.target.onPreloadPresented();
                         }
@@ -4273,7 +3834,10 @@ namespace SPIXI
                         {
                             Logging.warn("onPreloadPresented failed: " + ex.GetType().Name);
                         }
-                        p1Present(op, true);   // ★ P-1 (#1127) — TEMPORARY, retire with the [P1] set
+                        p1Present(op, true);   // [P1] diagnostic, temporary
+                        // The layout work of the HOST for the present, in the same frame in which the overlay becomes
+                        // visible. It runs BEFORE the same-tag close below, so that the onOverlayClosed of a replaced
+                        // pane sees the new one already open.
                         try
                         {
                             op.host.onOverlayPresented(op.target);
@@ -4283,16 +3847,10 @@ namespace SPIXI
                             Logging.warn("onOverlayPresented failed: " + ex.GetType().Name);
                         }
 
-                        // Same-tag replacement (chat switching): close the previous
-                        // overlay of this tag only AFTER the new one is visible —
-                        // a seamless swap with no intermediate frame.
-                        // Q1 re-review (#267 loop): the op REPLACES is excluded from the
-                        // tag sweep — since a chained push now INHERITS the replaced
-                        // overlay's tag, it would otherwise match here, be removed from
-                        // overlayStack, and then miss the `replaces` lookup below → the
-                        // fallback `removePage` would fire on a page that is no longer an
-                        // overlay (spurious exception log + a Dispose racing the fade).
-                        // The `replaces` branch is the ONE owner of that teardown.
+                        // Same-tag replacement (a switch of chats): close the overlay of this tag that was open
+                        // before, only AFTER the new one is visible. The op that this one REPLACES is not in this
+                        // sweep (a chained push has the tag of the overlay that it replaces): the `replaces` branch
+                        // below is the ONE owner of that teardown.
                         if (op.tag != null)
                         {
                             List<PreloadOp> stale;
@@ -4302,14 +3860,14 @@ namespace SPIXI
                             }
                             if (op.deferredStale != null && op.holdUntilDrawn)
                             {
-                                op.deferredStale.AddRange(stale);   // ★ S13 (#1277): closed when the new chat's grounds come back (closeDeferredStale)
-                                /* #46 r1 m1: the old chat stays on glass but goes input-dead, so a tap meant for the new chat never lands in
-                                 * the old conversation (its stage has the permanent container + no cascade: no re-parent). */
+                                op.deferredStale.AddRange(stale);   // closed when the grounds of the new chat come back (closeDeferredStale)
+                                // The old chat stays visible but loses its input, so that a tap for the new chat does not land
+                                // in the old conversation (its stage has the permanent container and no cascade: no new parent).
                                 foreach (PreloadOp s in stale)
                                 {
                                     s.swappedOut = true;
                                     try { s.stage.InputTransparent = true; } catch (Exception) { }
-                                    dropHoldShield(s);   // ★ S16 (#1294 (c)): swapped out — the new chat's own shield covers the hold
+                                    dropHoldShield(s);   // swapped out: the shield of the new chat covers the hold
                                 }
                             }
                             else
@@ -4319,13 +3877,11 @@ namespace SPIXI
                                     closeOverlay(s);
                                 }
                             }
-                            takeRide(op, stale);   // ★ S14 (#1283): the chat info riding this swap stays on glass until the deferred close (a no-op without an owned ride)
+                            takeRide(op, stale);   // the chat info that rides this swap stays visible until the deferred close (nothing without an owned ride)
                         }
 
-                        // Chained navigation: close/remove the page this one replaces —
-                        // also only now that the replacement is visible (reviewer MAJOR:
-                        // the old removePage(this)-at-stage-time orphaned the caller's
-                        // overlay stage and left a dead frame under the new screen).
+                        // Chained navigation: close or remove the page that this one replaces, also only now that
+                        // the new one is visible.
                         if (op.replaces != null)
                         {
                             PreloadOp? replacedOverlay;
@@ -4339,19 +3895,17 @@ namespace SPIXI
                             }
                             else
                             {
-                                op.host.removePage(op.replaces);   // legacy pushed caller
+                                op.host.removePage(op.replaces);   // the caller was a pushed page
                             }
                         }
 
-                        // Overlays never get OnAppearing — run the once-visible refresh
-                        // (app requests / call bar / per-page data) explicitly.
+                        // An overlay never gets OnAppearing: run the refresh of a page that has become visible here.
                         try
                         {
                             UIHelpers.refreshAppRequests = true;
 #if IOS
-                            // iOS-29 r2 (#303) review MAJOR-1: chat is presented through THIS
-                            // machinery on iOS too, so OnAppearing never fires for it — attach
-                            // the keyboard observer here as well (idempotent; chat.html-gated).
+                            // The chat is presented through THIS code on iOS too, so OnAppearing does not come for
+                            // it: attach the keyboard observer here (idempotent).
                             op.target.attachKeyboardInsetObserver();
 #endif
                             op.target.updateScreen();

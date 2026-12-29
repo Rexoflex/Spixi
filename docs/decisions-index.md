@@ -1403,3 +1403,8 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3341 | Two kinds of commits, never mixed: WORDS (comments; the token proof) and CODE (a table of before against now). `SPeerRows`; the work of 18 words of `ContactDetails` in named methods; the alert of a failed backup ends after 15 minutes. |
 | #3342 | 🟡 A dispatcher stays a chain: a table of words breaks the verb contract check. The pin `a-chain` holds the link from each word to its method. |
 | #3343 | The review. |
+
+### Clean C# for the reviewer: four shared files and ten pages (`clean4`, 2026-12-29, #3381, L480, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3381 | WORDS only: the comments of `Utils.cs`, `iOSWebViewHandler.cs`, `WebViewRenderer.cs`, `VoIPManager.cs` and ten pages say what and why; the token proof for each commit. Four hashes that hold comments have one new value; the words that a pin or `gate-diff` reads are kept. The review. |

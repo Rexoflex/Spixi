@@ -39,11 +39,10 @@ using Microsoft.Maui.Platform;
 namespace SPIXI
 {
     /* SpixiContentPage: the base class of every page that shows one WebView. The map of this file, in its order:
-     *
      *   1. The WebView of the page: loadPage, the native grounds (applyPageSurfaceColor), the message queue to the
      *      shell (sendMessage), the platform chrome (applyPlatformPageChrome: the insets and the system bars).
      *   2. "Load, then move": PreloadOp (one navigation that stages a page unseen) and the static state.
-     *   3. The privacy shield: the cover while a lock is on its way.
+     *   3. The privacy shield: the cover in the background and while a lock is on its way.
      *   4. The parked overlay (representParkedOverlay) and the spare chat page (warm, keep over a sleep, take).
      *   5. The lock in place (liveLockPage, isLockStaging, closeModalOverlay) and setOverlayHost.
      *   6. The call surface (acceptsCallPushes, broadcastCallState).
@@ -52,19 +51,21 @@ namespace SPIXI
      *   9. The open: warmParkedOverlay, pushPageLoaded (pages and overlays), pushModalLoaded (the lock) and
      *      presentPreload (where a staged page becomes visible).
      *  10. The slide clock. Android: the hold of a chat present until its WebView has drawn, the tap shield, the
-     *      container of a stage, the ride of chat info on a chat swap. Then the reveal (revealStage, slideStageIn).
+     *      container of a stage, the ride of chat info on a chat swap. Then the reveal (revealStage, slideStageIn)
+     *      and cancelPreload.
      *  11. The localized document: reload, generatePage and its cache, the fallback ladder.
-     *  12. Alerts, and the shared words of every page (onNavigatingGlobal: the call words, painted, moment, copy,
-     *      haptic).
+     *  12. Alerts, the call words (onAppAccept, onAppReject), the page life (updateScreen, OnAppearing,
+     *      OnDisappearing → Dispose) and the shared words of every page (onNavigatingGlobal: painted, moment,
+     *      cdping, copy, haptic, hangUp).
      *  13. iOS: the keyboard inset. Dispose, and the navigation helpers (popPageAsync, popToRootAsync, removePage).
      *  14. Two helpers for contacts (contactRelationFor, sendContactRequestGuarded).
      * Two more files hold parts of this class: SpixiContentPage.KeyCover.cs (the keys under a lock: syncKeyCover,
      * lockCoverWaits) and SpixiContentPage.Life.cs (the memory trim, onTornDown, isCovered).
-     *
      * Three rules for the whole file:
      *   - Each page keeps its OWN WebView, JS context and bridge (SECURITY.md §1). A stage hosts only the native view.
      *   - The static state of navigation (activePreload, overlayStack, modalOverlayOp, parkedOverlay, spareChatOp …)
-     *     belongs to preloadLock: take the lock to read or write it. Touch a view on the main thread only.
+     *     belongs to preloadLock: take the lock to read or write it. The statics of the privacy shield and of the
+     *     idle gate have no lock: they are for the main thread only. Touch a view on the main thread only.
      *   - In the present, hold and close paths the ORDER of the statements is the behaviour. A comment there says
      *     why one line stands before another: keep that order.
      * The temporary diagnostics have the log words [P1], [CDPERF], [MEMDIAG] and [WV2]; scripts read these lines. */
@@ -241,7 +242,7 @@ namespace SPIXI
 
         /* Sets the page, content and WebView backgrounds and the two cached surface fields. It has no effect outside this
          * page, so the theme sweep can call it for every page. applyPlatformPageChrome is different: on Android it also
-         * paints the system bars, which are one pair for the whole process, and must run for the visible page only. */
+         * paints the system bars, which are one pair for the whole process, so a sweep over all pages must not call it. */
         internal void applyPageSurfaceColor()
         {
             pageSurfaceColorString = surfaceColorStringFor(loadedHtmlFileName ?? "");
@@ -368,7 +369,9 @@ namespace SPIXI
                 signalPreloadReady();
             }
             /* A spare chat page that was taken while its shell was still starting attaches here: the shell has just started
-             * (the page's own onNavigating ran first). Posted, so that it runs after this event; one time only (Exchange). */
+             * (the page's own onNavigating ran first). One time only (Exchange). This event comes on the main thread, where
+             * MainThread.BeginInvokeOnMainThread runs the action at once: the attach runs INSIDE this event, before the
+             * lines below. It is a real post only for an event from another thread. */
             if (e.Url != null && e.Url.StartsWith("ixian:onload", StringComparison.Ordinal))
             {
                 Action? claimed = Interlocked.Exchange(ref spareAttachOnBoot, null);
@@ -540,8 +543,8 @@ namespace SPIXI
             {
                 messageQueue.Enqueue(msg);
                 /* Test again after the enqueue: a pool thread can read pageLoaded == false just before the UI thread sets it and
-                 * drains the queue, and nothing would drain this entry later. The drain is POSTED to the main thread, never run
-                 * here: a second drainer on this thread could deliver an earlier entry after a later one. With the post, every
+                 * drains the queue, and nothing would drain this entry later. The drain is handed to the MAIN thread and never
+                 * runs on a pool thread: a second drainer there could deliver an earlier entry after a later one. So every
                  * dequeue is on one thread, in the order of the queue. */
                 if (pageLoaded && _webView != null)
                 {
@@ -551,9 +554,10 @@ namespace SPIXI
         }
 
 
-        // The platform chrome of the page: the safe-area padding and the page background. Called when the page has loaded
-        // (webViewNavigated → checkIfPageLoaded) and again after a "load, then move" present: a preloaded page loads while
-        // it is staged off-screen, where the iOS safe area reads zero.
+        // The platform chrome of the page: the insets (native padding, or pushes to the shell), the page background and,
+        // on Android, the system-bar strip. It runs when the page has loaded (webViewNavigated → checkIfPageLoaded), after
+        // a present (a preloaded page loads staged off-screen, where the iOS safe area reads zero), when a parked page is
+        // shown again, when the spare chat page gets its friend, and on Android at OnAppearing.
         internal void applyPlatformPageChrome()
         {
             // First take the surface from the theme of now: after a theme change the cached fields are one theme behind.
@@ -688,11 +692,10 @@ namespace SPIXI
 
         /* ————— "Load, then move" ——————————————————————————————————————————————————————
          * pushPageLoaded() keeps the user on the current screen while the WebView of the new page loads unseen (staged in
-         * the current page's Grid at Opacity 0 and InputTransparent, so that it gets a handler and starts). The page is
-         * shown when its shell sends ixian:onload. A timeout or a staging failure falls back to a plain PushAsync.
+         * the current page's Grid at Opacity 0 and InputTransparent). The page is shown when its shell sends ixian:onload,
+         * or at the timeout as it is then (presentPreload). A staging failure falls back to a plain PushAsync.
          * SECURITY (SECURITY.md §1): the staged page keeps its OWN WebView, JS context and bridge handlers; only the native
-         * view tree hosts it for a time, and coordination is C# only. A staging that is abandoned Dispose()s the page: a
-         * hidden WebView is never left alive. */
+         * view tree hosts it for a time. A staging that is abandoned Dispose()s the page: no hidden WebView stays alive. */
 
         private class PreloadOp
         {
@@ -832,7 +835,7 @@ namespace SPIXI
         private static PreloadOp? activePreload = null;
         /* Counted up (under preloadLock) by every navigation that takes the staging slot (a pushPageLoaded that is not the
          * background park, a pushModalLoaded, a spare take) and by a cancel with no new run (the user or the app left). A
-         * posted cold run (cancelTakenWarmingSpare) stands only while the value is unchanged
+         * cold run that cancelTakenWarmingSpare hands to the main thread stands only while the value is unchanged
          * (OpenPerfRules.coldRerunStands). */
         private static long navSeq = 0;
 #if MACCATALYST
@@ -861,11 +864,11 @@ namespace SPIXI
 #endif
         private static bool preloadPending = false;   // reserved between the tap and staging
 
-        /* The staging window of a lock opens BEFORE activePreload is set: pushModalLoaded reserves, and its staging block
-         * runs on the next dispatcher turn. This stamp makes isLockStaging() true for that turn too, so that no second
-         * lock and no call surface is presented over a lock that is on its way. The stamp has an age limit as well as its
-         * clears: every exit of pushModalLoaded clears it, and a block that never ran must not hold isLockStaging() true
-         * for the rest of the session. */
+        /* The staging window of a lock can open BEFORE activePreload is set: pushModalLoaded reserves, and when its caller
+         * is not on the main thread the staging block runs on a later dispatcher turn (on the main thread it runs at
+         * once). This stamp makes isLockStaging() true for that time too, so that no second lock and no call surface is
+         * presented over a lock that is on its way. The stamp has an age limit as well as its clears: every exit of
+         * pushModalLoaded clears it, and a block that never ran must not hold isLockStaging() true for the session. */
         private static bool lockPreloadPending = false;
         // Monotonic: Environment.TickCount64 (ms) at the reservation, so a change of the wall clock cannot change the
         // window. Read only as an age.
@@ -874,11 +877,10 @@ namespace SPIXI
 
         /* ————— Overlay navigation ———————————————————————————————————————————————————————
          * WinUI paints the surface of a WebView2 again each time the view is attached to the tree (a pushed page, a pop, a
-         * pane that moves): an empty frame. So a redesigned screen is not pushed. It loads unseen in the HOST page's Grid
-         * and is then made VISIBLE; on close it is removed and Disposed, and the screen below was never detached. HomePage
-         * registers as the host; when the host is not the top of the native stack, the fallback is load-then-PushAsync.
-         * SECURITY (SECURITY.md §1): each overlay keeps its OWN WebView, JS context and bridge. The native Grid hosts N
-         * isolated WebViews; nothing is merged into a shared document, and coordination is C# only. */
+         * pane that moves): an empty frame. So a redesigned screen is not pushed: it loads unseen in the HOST page's Grid
+         * and is then made VISIBLE; on close it is removed and Disposed. HomePage registers as the host; when the host is
+         * not the top of the native stack, the fallback is load-then-PushAsync. SECURITY (SECURITY.md §1): each overlay
+         * keeps its OWN WebView, JS context and bridge; nothing is merged into a shared document. */
 
         private static SpixiContentPage? overlayHost = null;
         private static readonly List<PreloadOp> overlayStack = new List<PreloadOp>();
@@ -893,11 +895,11 @@ namespace SPIXI
         private static PreloadOp? parkedOverlay = null;
 
         /* ————— The privacy shield ———————————————————————————————————————————————————————
-         * A synchronous opaque cover over the pages while a lock is on its way: the lock's WebView is staged hidden and is
-         * presented only when lock.html is ready, and for that time the cover is what the screen shows. The order is:
-         * shield first, stage behind it, present. Do not replace it with a plain modal push. The colour is the lock's own
-         * ground. The shield is NOT input-transparent: it takes all taps for its whole life. Z order: above the native
-         * call surface and below the lock's own stage (a ring shows a name and a photo; the lock outranks it). */
+         * A synchronous opaque cover over the pages, in two cases: with the app lock on, for the whole time in the
+         * background (App.OnSleep; not on Windows); and while a lock is on its way (its WebView is staged hidden and is
+         * presented only when lock.html is ready). The order for a lock: shield first, stage behind it, present. Do not
+         * present the lock with a plain modal push instead: it would show before its shell is ready. The shield has the
+         * lock's ground colour and takes all taps. Z order: above the native call surface, below the lock's own stage. */
         private const string PRIVACY_SHIELD_COLOR = "#13171b";
         private static readonly List<(Grid grid, ContentView view)> privacyShields = new List<(Grid, ContentView)>();
 
@@ -1038,9 +1040,8 @@ namespace SPIXI
             List<(Grid grid, ContentView view)> shields = new List<(Grid, ContentView)>(privacyShields);
             privacyShields.Clear();
             /* Removing a child is a UI operation. The callers are on the main thread, but a platform callback (biometrics) can
-             * come on another thread, and a throw here would leave the cover until the timed release. Marshal only when it is
-             * necessary: BeginInvoke defers to the next loop turn even on the main thread, which could change the order of a
-             * hide and a show. */
+             * come on another thread, and a throw here would leave the cover until the timed release. On the main thread the
+             * drop runs here, at once, so a hide and a show keep their order; from another thread it goes to the main thread. */
             Action drop = () =>
             {
                 bool putBack = false;
@@ -1132,7 +1133,8 @@ namespace SPIXI
         }
 
         /** Show the parked overlay again in place: no construction, no WebView start, no new flush of data. It returns
-         *  false (the caller then builds a new page, after disposeParkedOverlay()) unless all of these hold, in this order:
+         *  false (the caller then builds a new page, after disposeParkedOverlay()) unless the parked page is `target` and
+         *  all of these hold, in this order:
          *    · no lock is shown in place and no lock cover waits;
          *    · overlay mode holds (the host is registered AND is the top of the native stack);
          *    · no other overlay is open: the parked stage kept its old place among the host grid's children, so under a
@@ -1243,17 +1245,15 @@ namespace SPIXI
         /* ————— The spare chat page ——————————————————————————————————————————————————————
          * A SingleChatPage with NO friend: its WebView is staged hidden in the host grid and its shell has started, so
          * that a tap on a chat does not wait for the WebView and the document. On the tap, HomePage.onChat attaches the
-         * friend (SingleChatPage.attach) and pushSpareChat presents the SAME stage through the overlay path of a new
-         * chat (presentPreload, tag "chat"). It is used one time and closes as every chat does (closeOverlay disposes it).
-         * State: warming (stage added, WebView loading) → ready (spareShellBooted) → taken by pushSpareChat → in use
-         * (activePreload, then overlayStack) → closed. A spare whose shell does not start in the warm timeout is dropped. */
-        /* While it warms and waits, the spare is in NO collection (not activePreload, not overlayStack, not
-         * parkedOverlay): it blocks no navigation and no lock, and back, the UI tick and the sweeps do not see it.
-         * Utils.getChatPages and UIHelpers.getLiveShellPages also skip a chat page with no friend. It becomes
-         * activePreload only in pushSpareChat, just BEFORE the friend is attached.
-         * SECURITY (SECURITY.md §1): the spare has its own WebView and JS context, as every staged chat. The blank
-         * document gets no push before the attach but the insets from this class, and SingleChatPage.onNavigating drops
-         * every word but ixian:onload while the page is blank. */
+         * friend (SingleChatPage.attach) and pushSpareChat presents the SAME stage through the overlay path of a new chat.
+         * It is used one time and closes as every chat does. State: warming → ready (spareShellBooted) → taken by
+         * pushSpareChat → in use (activePreload, then overlayStack) → closed. A spare that does not start is dropped. */
+        /* While it warms and waits, the spare is in NO collection (not activePreload, overlayStack or parkedOverlay): it
+         * blocks no navigation and no lock, and no sweep sees it (Utils.getChatPages and UIHelpers.getLiveShellPages also
+         * skip a chat page with no friend). So each change that a sweep pushes to the live pages, or that generatePage
+         * writes into a document (theme, language, a reload of all pages, the developer mode), DROPS the spare
+         * (dropSpareChat); a new change of that kind must drop it too. SECURITY (SECURITY.md §1): the spare has its own
+         * WebView and JS context; while blank it gets only the insets, and its page drops every word but ixian:onload. */
         private static PreloadOp? spareChatOp = null;
         private const int SPARE_CHAT_WARM_TIMEOUT_MS = 6000;
 
@@ -1393,7 +1393,7 @@ namespace SPIXI
          *  the column that a chat would take NOW (wide → 1, narrow → -1), so the attach does not resize the WebView (the
          *  mode is tested again at the attach). Every guard fails closed: false, nothing warmed, and ONE fixed-word line
          *  "[CDPERF] chat warm refused why=<word>". Before the construction: exists · lock · host (this page is not the
-         *  registered host at the top of the native stack) · staging (a reservation in its one-turn window) · chat (a
+         *  registered host at the top of the native stack) · staging (a reservation that has no op yet) · chat (a
          *  conversation is open or staging) · grid. After it, the page is Disposed: content · race. */
         public bool warmSpareChat(Func<SingleChatPage> make, int column)
         {
@@ -1409,7 +1409,7 @@ namespace SPIXI
                 else if (lockCoverWaits() || modalOverlayOp != null) refused = "lock";
                 else if (!(overlayHost == this
                     && (Application.Current?.MainPage as NavigationPage)?.Navigation.NavigationStack.LastOrDefault() == this)) refused = "host";
-                else if (preloadPending) refused = "staging";   // a reservation (chat, lock, pane) in its one-turn window
+                else if (preloadPending) refused = "staging";   // a reservation (chat, lock, pane) that has no op yet
                 else if (OpenPerfRules.warmBesideOpenChat(besideChatPlacement, activePreload != null && activePreload.target is SingleChatPage))
                 {
                     // Desktop, wide: warm BESIDE the open conversation (it does not close on a switch of chats, so the warm
@@ -1590,11 +1590,10 @@ namespace SPIXI
 
         /* ————— Keep the spare over a short sleep (switch SpareKeepShortSleep, Android only) ————————————————————
          * App.OnSleep keeps a READY spare in its slot (no chat staging, app lock off, no lock up) instead of a drop. From
-         * then it is UNPROVEN, and pushSpareChat treats it as no spare. App.OnResume: the limit first
-         * (SpareKeepRules.LimitMs), then the proof, POSTED so that it runs after OnResume's lock decisions:
-         * document.readyState on the spare's OWN WebView must answer "complete" in SpareKeepRules.ProofDeadlineMs. Only the
-         * answer sets Proven; the timers only drop. The spare stays in spareChatOp, so every other drop still drops it. The
-         * proof reads one word and writes nothing. State under preloadLock; a spareKeepOp that left the slot = not kept. */
+         * then it is UNPROVEN, and pushSpareChat treats it as no spare. App.OnResume: the limit first, then the proof,
+         * POSTED so that it runs after OnResume's lock decisions: document.readyState on the spare's OWN WebView must
+         * answer "complete" in SpareKeepRules.ProofDeadlineMs. Only the answer sets Proven; the timers only drop. Every
+         * other drop still drops the spare. State under preloadLock; a spareKeepOp that left the slot = not kept. */
 #if ANDROID
         private static PreloadOp? spareKeepOp = null;
         private static int spareKeepState = SpareKeepRules.None;
@@ -1908,7 +1907,7 @@ namespace SPIXI
                     op.column = column;
                     op.navKey = navKey;
                     activePreload = op;   // from here: getStagingPage routes live pushes to it; a user tap elsewhere supersedes it
-                    navSeq++;             // a newer navigation than any posted cold re-run
+                    navSeq++;             // a newer navigation than any pending cold re-run
                 }
             }
             if (why != null)
@@ -1955,11 +1954,10 @@ namespace SPIXI
 
         /* ————— A tap takes the WARMING spare ————————————————————————————————————————————
          * pushSpareChat took the op: spareChatOp is clear (a second tap reads `none`) and activePreload = op (a tap on
-         * another row supersedes it, as for any staging chat). The document has NOT started, so the attach is parked on
-         * the page and runs ONE time, on the main thread, from the spare's own ixian:onload (webViewNavigating, after
-         * SingleChatPage.onNavigating marked it started). After that the path is that of a ready spare. NOTHING presents
-         * before the attach: a document with no friend is never shown. A spare that does not start in
-         * SPARE_CLAIM_BOOT_MS is cancelled, and the host runs the tap again on the cold path (onSpareClaimAbandoned). */
+         * another row supersedes it). The document has NOT started, so the attach is parked on the page and runs ONE
+         * time, on the main thread, from the spare's own ixian:onload (webViewNavigating, after the page's onNavigating
+         * marked it started). NOTHING presents before the attach: a document with no friend is never shown. A spare that
+         * does not start in SPARE_CLAIM_BOOT_MS is cancelled; the host runs the tap again cold (onSpareClaimAbandoned). */
         private const bool SPARE_CLAIM_WARMING = true;      // false = a warming spare is refused (why=warming)
         private const int SPARE_CLAIM_BOOT_MS = 1000;       // about four times the time that a spare still needs to start
         private Action? spareAttachOnBoot = null;           // set on the TAKEN spare's page only; consumed by Interlocked.Exchange
@@ -2043,11 +2041,11 @@ namespace SPIXI
         }
 
         /** The host's chat sweep (HomePage.closeChatOverlays) drops a STAGING chat only when it has a friend; a spare that
-         *  was taken while warming has none until its onload. This drops that one: abandoned first (a posted attach then
-         *  returns) AND activePreload cleared SYNCHRONOUSLY under the same lock (a tap in the turn before cancelPreload's
-         *  posted clear must not meet this dead op), the parked attach cleared, the op cancelled. Nothing for any other
-         *  op. dropSpareChat runs it too. `why` is the caller's fixed word: OpenPerfRules.takenClaimRetries decides whether
-         *  the tap runs again on the cold path (a stale document) or not (the user or the app left). Any thread. */
+         *  was taken while warming has none until its onload. This drops that one: abandoned first (an attach that comes
+         *  later then returns) AND activePreload cleared SYNCHRONOUSLY under the same lock (cancelPreload clears it on the
+         *  main thread, which can be later; a tap before that must not meet this dead op), the parked attach cleared, the
+         *  op cancelled. For any other op it only counts navSeq up when `why` is a leave. dropSpareChat runs it too.
+         *  OpenPerfRules.takenClaimRetries(why) decides whether the tap runs again on the cold path. Any thread. */
         public static void cancelTakenWarmingSpare(string why)
         {
             PreloadOp? op;
@@ -2056,7 +2054,7 @@ namespace SPIXI
             {
                 if (!OpenPerfRules.takenClaimRetries(why))
                 {
-                    navSeq++;   // a LEAVE (close · host · stop · sleep) is newer than any posted cold re-run too, even with no op here
+                    navSeq++;   // a LEAVE (close · host · stop · sleep) is newer than any pending cold re-run too, even with no op here
                 }
                 op = activePreload;
                 if (op == null || !(op.target is SingleChatPage s) || s.friend != null)
@@ -2174,7 +2172,7 @@ namespace SPIXI
                 {
                     return true;
                 }
-                // The RESERVED turn, before the stage exists (see lockPreloadPending). A negative age must not read as "just
+                // The RESERVED time, before the stage exists (see lockPreloadPending). A negative age must not read as "just
                 // now".
                 if (lockPreloadPending)
                 {
@@ -2514,9 +2512,7 @@ namespace SPIXI
                          * mirror of slideStageIn, which has no column test and no platform test). Rule 2, iOS only: every
                          * other back-initiated close slides right, as a native pop does, but never a stage that is pinned to
                          * a column (it would move over the pane beside it). Every other close (the close-audits, a tab
-                         * switch, removePage) passes slideOut = false and is instant. The stage loses input BEFORE the first
-                         * frame: the op left overlayStack at the top of this method, so a second back press in the slide must
-                         * not go on to the native stack, and no button of the closing page must act. */
+                         * switch, removePage) passes slideOut = false and is instant. */
                         bool isIos = Microsoft.Maui.Devices.DeviceInfo.Platform == Microsoft.Maui.Devices.DevicePlatform.iOS;
                         bool mirrorSlide = op.slideIn;
                         bool legacyIosSlide = isIos && !op.slideIn && op.column < 0;
@@ -2526,7 +2522,9 @@ namespace SPIXI
                             System.Threading.Interlocked.Increment(ref slideOutInFlight);
                             try
                             {
-                                // a stage with fixed input (inputFixed) is never changed
+                                // The stage loses input BEFORE the first frame: the op left overlayStack at the top of this
+                                // method, so a second back press in the slide must not go on to the native stack, and no
+                                // button of the closing page must act. A stage with fixed input (inputFixed) is never changed.
                                 if (!op.inputFixed) op.stage.InputTransparent = true;
                                 double w = op.stage.Width > 0
                                     ? op.stage.Width
@@ -3140,8 +3138,9 @@ namespace SPIXI
                     activePreload.p1Mark();   // [P1] diagnostic, temporary: the open of a claimed warm op counts from the tap
                     return true;
                 }
-                // warmParkedOverlay sets preloadPending one dispatcher turn before activePreload exists: a tap in that
-                // window claims by this FLAG; the staging turn reads it, and the op presents on load.
+                // preloadPending can be set before activePreload exists (the staging block of pushPageLoaded runs
+                // on the main thread, at once or on a later turn): a tap in that window claims by this FLAG; the
+                // staging block reads it, and the op presents on load.
                 if (preloadPending && warmPending)
                 {
                     warmClaimRequested = true;
@@ -3154,11 +3153,10 @@ namespace SPIXI
         /// <summary>
         /// Open a screen with no flicker. Overlay mode (the host is registered and is the top of the native stack): the
         /// page loads unseen and is then SHOWN in place; else: load, then PushAsync. `tag` is a replace group (a new
-        /// "chat" overlay closes the one before AFTER it is visible); `column` pins the overlay to a grid column.
-        /// A USER NAVIGATION WINS over a page that is staging: a background park (parkOnLoad) always yields; the SAME
-        /// navigation again (the same navKey; two nulls never match) lets the load finish; any other one CANCELS what is
-        /// staging and takes the slot. `supersedeRetries`: in the one dispatcher turn in which the slot is RESERVED and
-        /// no op is there to cancel, the call enters again on the next turn. Under a lock the target is dropped.
+        /// "chat" overlay closes the one before AFTER it is visible). A USER NAVIGATION WINS over a page that is staging:
+        /// a background park (parkOnLoad) always yields; the SAME navigation again (the same navKey; two nulls never
+        /// match) lets the load finish; any other one CANCELS what is staging and takes the slot. While the slot is only
+        /// RESERVED, the call is handed to the main thread again (`supersedeRetries`). Under a lock the target is dropped.
         /// </summary>
         public void pushPageLoaded(SpixiContentPage target, int timeoutMs = 4000, string? tag = null, int column = -1, SpixiContentPage? replaces = null, Thickness stageMargin = default, bool parkOnClose = false, bool parkOnLoad = false, string? navKey = null, int revealDelayMs = 120, bool slideIn = false, int supersedeRetries = 2)
         {
@@ -3166,8 +3164,7 @@ namespace SPIXI
             lock (preloadLock)
             {
                 // SECURITY: never stage or present an overlay while a lock is SHOWN IN PLACE, or while the cover of a
-                // lock waits. The lock stage is the top child of the host grid, and a new stage would be added above
-                // it. Fail closed: drop the target (the caller navigates again after the unlock).
+                // lock waits. Fail closed: drop the target (the caller navigates again after the unlock).
                 if (lockCoverWaits() || modalOverlayOp != null)
                 {
                     warmPending = false; warmClaimRequested = false;   // no warm flag stays set
@@ -3213,8 +3210,8 @@ namespace SPIXI
                     }
                     else
                     {
-                        // The reservation window: the slot is taken but no op is there to cancel. Enter again on the
-                        // next dispatcher turn; the staging block has run by then.
+                        // The reservation window: the slot is taken but no op is there to cancel. Hand the call to the
+                        // main thread again (from another thread that is a later turn, when the staging block has run).
                         if (supersedeRetries > 0)
                         {
                             MainThread.BeginInvokeOnMainThread(() =>
@@ -3229,13 +3226,13 @@ namespace SPIXI
                 preloadPending = true;
                 if (!parkOnLoad)
                 {
-                    navSeq++;   // a navigation (not the background park): newer than any posted cold re-run
+                    navSeq++;   // a navigation (not the background park): newer than any pending cold re-run
                 }
             }
             if (superseded != null)
             {
-                // Queued BEFORE the staging block below, so that the old stage is out of the host grid before the
-                // new one is added.
+                // Before the staging block below (both go to the main thread in this order), so that the old stage
+                // is out of the host grid before the new one is added.
                 cancelPreload(superseded);
             }
 
@@ -3433,14 +3430,14 @@ namespace SPIXI
             {
                 if (preloadPending || activePreload != null)
                 {
-                    navSeq++;   // the busy fallback is a navigation too (a lock over a posted cold re-run)
+                    navSeq++;   // the busy fallback is a navigation too (a lock over a pending cold re-run)
                     presentPlainModal(target);
                     return;
                 }
                 preloadPending = true;
-                navSeq++;   // newer than any posted cold re-run
-                // The lock is RESERVED from here, one whole dispatcher turn before activePreload exists. Every exit
-                // below clears it.
+                navSeq++;   // newer than any pending cold re-run
+                // The lock is RESERVED from here until activePreload exists (the staging block below: a later
+                // turn when the caller is not on the main thread). Every exit below clears it.
                 lockPreloadPending = target is LockPage;
                 lockPreloadPendingAt = Environment.TickCount64;
             }
@@ -3719,17 +3716,17 @@ namespace SPIXI
                     {
                         // MODAL present (the lock screen). A PushModalAsync attaches the WebView again, which shows on
                         // WinUI. So the lock is SHOWN IN PLACE (a change of opacity, nothing is attached) when its host
-                        // is the top page of the stack with no modal page above: the stage was added LAST, so it covers
-                        // the host AND every open overlay. With a native page or a modal page above, the real modal push
-                        // is used.
+                        // is the top page of the stack with no modal page above: its stage has the highest ZIndex of
+                        // the host grid, so it covers the host, every open overlay and the call surface. With a native
+                        // page or a modal page above, the real modal push is used.
                         INavigation? rootNav = (Application.Current?.MainPage as NavigationPage)?.Navigation;
                         bool canShowInPlace;
                         lock (preloadLock)
                         {
-                            // SECURITY: a lock is shown in place ONLY over the registered overlay host. That page
-                            // swallows back while a lock is up, and the guard of pushPageLoaded keeps an overlay from
-                            // covering the lock. Over any other host, the real PushModalAsync is used: the ModalStack
-                            // is above the page tree, and LockPage's own OnBackButtonPressed swallows back there.
+                            // SECURITY: a lock is shown in place ONLY over the registered overlay host: that page
+                            // swallows back while a lock is up, and pushPageLoaded stages no overlay then. Over any
+                            // other host, the real PushModalAsync is used: the ModalStack is above the page tree, and
+                            // LockPage's own OnBackButtonPressed swallows back there.
                             canShowInPlace = rootNav != null
                                 && op.host == overlayHost
                                 && rootNav.NavigationStack.LastOrDefault() == op.host
@@ -3808,12 +3805,11 @@ namespace SPIXI
                     else if (op.overlayMode)
                     {
                         // OVERLAY present: the view is already attached and painted, so to show it is a change of
-                        // properties. The content stays in the stage until the close.
-                        // The stage has NO input at the start of the entry: a stage that slides in starts almost
-                        // transparent, and a tap must not go to a page that the user cannot see. Set to true here on
-                        // purpose, not taken from the construction. revealStage gives the input back (the three
-                        // places: see representParkedOverlay). Never remove those and keep this line: the overlay
-                        // would never take input. A stage with fixed input (inputFixed) is never changed.
+                        // properties. The content stays in the stage until the close. The stage has NO input at the
+                        // start of the entry: a stage that slides in starts almost transparent, and a tap must not go
+                        // to a page that the user cannot see. Set to true here on purpose, not taken from the
+                        // construction. revealStage gives the input back (the three places: see representParkedOverlay).
+                        // Never remove those and keep this line: the overlay would never take input.
                         if (!op.inputFixed) op.stage.InputTransparent = true;
                         // revealStage shows the stage (with the slide when the op has it) and gives the input back.
                         revealStage(op);
@@ -4020,16 +4016,18 @@ namespace SPIXI
         });
 
 #if ANDROID
-        /* The longest that the page below is held over a chat open. After it the grounds come back all the same, and
-         * the log line says why=cap. */
+        /* The longest that the hold of a chat present waits (for the paint answer of the shell, or for the visual-state
+         * callback). After it the hold is released all the same (the stage gets input; the log line says why=cap). On the
+         * default path the grounds then still wait for the draw of the WebView, at most S11ChatRules.GroundCapMs more
+         * (S12GroundWait). */
         private const int HoldCapMs = 250;
 
         /* SHOW the stage now with every ground under the chat WebView TRANSPARENT (the stage and the page content in
          * it; the MAUI and the native WebView too, for a page that does not keep them transparent), so that the page
          * below stays visible until the chat has drawn. chat.html paints its own opaque ground, so the first chat frame
          * covers that page. The order: grounds transparent, then the tap shield, then Opacity 1. At the end of the hold
-         * (drawn, the limit, or no view) the grounds ALWAYS come back, also on a close (they are the backing for a
-         * resize); the stage gets input only if no close and no swap-out started. */
+         * the stage gets input, but only if no close and no swap-out started. The grounds ALWAYS come back, also on a
+         * close (they are the backing for a resize): at once, or on the default path after the draw (S12GroundWait). */
         private static void holdStageUntilDrawn(PreloadOp op)
         {
             Android.Webkit.WebView? native = null;
@@ -4041,10 +4039,10 @@ namespace SPIXI
             PreloadOp held = op;
             Android.Webkit.WebView? heldView = native;
             /* Two paths. Default: the hold asks the chat shell for a new paint (the paintAck push; the shell answers
-             * with ixian:painted) and releases after that answer; the grounds stay transparent until then, and HoldCapMs
-             * is the upper limit (S11PaintHold). With the Developer switch "candidate off": the path below (PresentHold).
-             * Two more Developer switches skip the write of the grounds or the change of input at the release (each
-             * then runs FlashDeferMs later). The switches work in dev mode only. */
+             * with ixian:painted) and releases after that answer, or at HoldCapMs (S11PaintHold); the grounds stay
+             * transparent until S12GroundWait ends. With the Developer switch "candidate off": the path below
+             * (PresentHold). Two more Developer switches skip the write of the grounds or the change of input at the
+             * release (each then runs FlashDeferMs later). The switches work in dev mode only. */
             int flash = flashBitsNow();
             int seq = ++op.holdSeq;   // the number of this hold on the stage
             S11FlashProbe? probe = S11FlashProbe.start(native);
@@ -4372,9 +4370,8 @@ namespace SPIXI
          *  content of now. At the start the wait posts the WebView's visual-state callback (`ready` = Chromium has the DOM
          *  state of now for its NEXT draw) and registers an OnDrawListener on the view's tree. When the callback comes it
          *  invalidates the view; a real DRAW of the tree after `ready`, plus GroundAfterDrawFrames frame callbacks, ends
-         *  the wait (S11ChatRules.groundStep). GroundCapMs is the upper limit, on the frame loop AND on a timer (with no
-         *  frames the grounds still come back). MAIN THREAD. It ends one time and removes the listener. With a newer hold
-         *  of the same stage (deferredOwns false) it writes nothing: that hold owns the grounds. */
+         *  the wait (S11ChatRules.groundStep). GroundCapMs is the upper limit, on the frame loop AND on a timer. MAIN
+         *  THREAD. With a newer hold of the same stage (deferredOwns false) it writes nothing: that hold owns the grounds. */
         private sealed class S12GroundWait
         {
             private readonly PreloadOp op;
@@ -4818,6 +4815,7 @@ namespace SPIXI
         private static RideAlong? rideAlong = null;   // under preloadLock
         private const int RideTimeoutMs = 2000;          // unowned: onChat never staged a push
         private const int RideOwnedBackstopMs = 5000;    // owned: past the chat push's own 4 s load timeout (HomePage.onChat)
+        // a rider whose swap never gave the grounds back is settled after this time
         private const int RideSettleBackstopMs = 3000;
 
         /** Arm the ride for `info` (a ContactDetails overlay) and for the chat push with the key `navKey`. True = armed:
@@ -5040,7 +5038,7 @@ namespace SPIXI
          *  where the user returns to. */
         private static void closeDeferredStale(PreloadOp held)
         {
-            settleRider(held, "deferred");   // the chat info that rode this swap: first, before the old chat closes
+            settleRider(held, "deferred");   // the chat info that rode this swap closes first, so that the close hook of the old chat (HomePage: a closed chat closes its info panes) finds no info pane
             List<PreloadOp>? stale = held.deferredStale;
             held.deferredStale = null;
             if (stale == null || stale.Count == 0)
@@ -5276,9 +5274,9 @@ namespace SPIXI
         /* The localized document is computed ONE time per (file, version of the SpixiLocalization dictionary), not at
          * every open. Why the cache is safe: EVERY change of the dictionary counts its version up, and a new version
          * makes every cached entry stale. A document that is already live does not change with the dictionary; the
-         * shells' own pushes (setTheme, setDevMode, setInsetTop) keep it up to date. Windows: the file ll_<name> is
-         * written again only when its version differs; a new process starts empty, so the first open of each page
-         * writes it. */
+         * shells' own pushes (setTheme, setDevMode, setInsetTop) keep it up to date. Every platform but Android: the file
+         * ll_<name> is written again only when its version differs; a new process starts empty, so the first open of
+         * each page writes it. */
         private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (int version, string html)> localizedHtmlCache = new();
         private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, int> localizedFileVersion = new();
 
@@ -5330,11 +5328,11 @@ namespace SPIXI
                 bool fresh = localizedFileVersion.TryGetValue(html_file_name, out int written) && written == version && File.Exists(localized_file_path);
                 if (!fresh)
                 {
-                    /* A file counts as fresh only when THIS call wrote it, not because it exists: when the source is
-                     * missing, localizeHtml writes nothing, and a ll_ file of a build before can still be in the
-                     * user's html folder. The log tells the two cases apart (a stale file, no file). DEGRADE, NEVER
-                     * THROW: generatePage runs on the UI thread in page constructors (LaunchPage's too), and a throw
-                     * here would stop the app from starting. Every fallback below is in a try. */
+                    /* A file counts as fresh only when this process wrote it at this version of the dictionary, not
+                     * because it exists: when the source is missing, localizeHtml writes nothing, and a ll_ file of a
+                     * build before can still be in the user's html folder. The log tells the two cases apart (a stale
+                     * file, no file). DEGRADE, NEVER THROW: generatePage runs on the UI thread in page constructors
+                     * (LaunchPage's too), and a throw here would stop the app from starting. Every fallback is in a try. */
                     bool wrote = SpixiLocalization.localizeHtml(assets_file_path, localized_file_path);
                     if (wrote && SpixiLocalization.getDictionaryVersion() == version)
                     {
@@ -5677,9 +5675,10 @@ namespace SPIXI
                  * nativeCopyResult(token, "1"|"0"), so that the shell shows the NATIVE result. The rules:
                  *   · WRITE ONLY: nothing reads the clipboard back. The text is never logged (a failure logs the exception
                  *     TYPE only).
-                 *   · Fully tested first: a token of at most 16 ASCII digits, and a base64url payload with a limit (64 000 chars).
+                 *   · Fully tested first: a token of at most 16 ASCII digits, and a base64url payload whose decoded text is
+                 *     at most NATIVE_COPY_MAX (64 000) chars.
                  *   · Refused for a mini-app WebView (!hasGeneratedContent), and while the app is NOT in the foreground.
-                 *   · At most ONE accepted write per COPY_MIN_INTERVAL_MS in the whole process: C# cannot see a user gesture. */
+                 *   · At most ONE accepted write per COPY_MIN_INTERVAL_MS in the whole process. */
                 if (!hasGeneratedContent)
                 {
                     return true;
@@ -5845,8 +5844,8 @@ namespace SPIXI
         /// <summary>The limit of one native copy (chars). The same value as NATIVE_COPY_MAX in native.js.</summary>
         public const int NATIVE_COPY_MAX = 64000;
 
-        /// <summary>The minimum time between two ACCEPTED native copies, in the whole process. A person cannot tap
-        /// Copy two times inside it.</summary>
+        /// <summary>The minimum time between two ACCEPTED native copies, in the whole process. A request inside it is
+        /// refused; a double tap on one Copy still gets the answer "1" (see tryTakeCopySlot).</summary>
         public const int COPY_MIN_INTERVAL_MS = 750;
         private static long lastCopyTicks = 0;
         /* A SHA-256 of the last text that a native copy WROTE (set only after SetTextAsync succeeded, cleared when a new
@@ -5935,9 +5934,9 @@ namespace SPIXI
         /* The NATIVE keyboard signal (iOS). A shell lifts its composer above the soft keyboard with a CSS inset
          * (--kb-inset). UIKeyboardWillChangeFrame and WillHide always have the settled END frame, so the exact overlap
          * is pushed into the shell (window.__setKbInset; the push is guarded, so it does nothing where that is not
-         * defined). The shell's own visualViewport code stays as the second source. Only the shells of
-         * KEYBOARD_INSET_SHELLS get it; MiniAppPage never sets loadedHtmlFileName, so third-party content is out by
-         * construction. */
+         * defined). chat.html, index.html and intro.html keep their own visualViewport code as a second source; call.html
+         * has this signal only. Only the shells of KEYBOARD_INSET_SHELLS get it; MiniAppPage never sets
+         * loadedHtmlFileName, so third-party content is out by construction. */
         private NSObject? kbChangeObserver = null;
         private NSObject? kbHideObserver = null;
         private IDisposable? kbScrollPin = null;   // the contentOffset pin while the keyboard is up
@@ -5998,7 +5997,8 @@ namespace SPIXI
                     var screen = UIScreen.MainScreen.Bounds;
                     // A floating or split keyboard of an iPad gives a NARROWER frame in the middle of the screen:
                     // the bottom-overlap rule would compute a wrong inset. A docked keyboard has the full width:
-                    // push only for that one, and leave the other to the shell's own code.
+                    // push only for that one. For the other, a shell with its own visualViewport code sets the
+                    // inset itself; call.html gets no inset.
                     if (e.FrameEnd.Width < screen.Width)
                         return;
                     double overlap = Math.Max(0, (double)(screen.Height - e.FrameEnd.Y));
@@ -6146,8 +6146,8 @@ namespace SPIXI
                 return;
             }
 
-            // Not an open overlay and not a staging preload. A page that is already DISPOSED was never pushed
-            // either, so PopAsync here would take the screen that the user sees.
+            // Not an open overlay and not a staging preload. A page that is already DISPOSED is on no stack, so
+            // PopAsync here would take the screen that the user sees.
             if (disposed)
             {
                 Logging.warn("popPageAsync on a disposed page — ignored (V-5 / #328)");
@@ -6309,8 +6309,8 @@ namespace SPIXI
 
         /* The GUARDED send of a contact request, shared by SingleChatPage and ContactDetails (the member sheet opens
            on both): the self guard · the heal of pendingDeletion · the alert "already exists" · addFriend,
-           sendContactRequest and the request-sent marker. The address comes in the WebView URL and a peer can
-           influence it: parse it in a try/catch, and never throw in onNavigating. */
+           sendContactRequest and the request-sent marker. The address comes in the WebView URL: parse it in a
+           try/catch, and never throw in onNavigating. */
         public void sendContactRequestGuarded(string str_address)
         {
             Address address;

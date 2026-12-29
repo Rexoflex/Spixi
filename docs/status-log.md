@@ -1117,7 +1117,7 @@ The mini app bridge listens to the main page only: one pure rule, asked by the A
   > - Merged: `toolsgate` (53), the art train with `fixb9` (54), `firstrow` (55). The new welcome and the format bar: no switch; I-WELCOME and I-FORMAT must pass before the launch (ruling 2754).
   > - Last (`docs/handoff-2026-12-…`): `28-train11` · `28-agt` · `23-toolsgate` (cards owed).
 - **2026-12-29 · Merge train 12** (MC `train12`; `work/train12` on `work/train11` @ `348f143e`; #3371–#3374, L479; ruling 3262). `small2`, `revfix8`, `revfix14`, `look1b`, `ag4`, `clean1` and `revfix6` in one branch: one build and one walk. No feature; two calls in `SFileOwners.cs` by the train (#3371), and two commits of comments (#3372).
-  - Baselines on the branch: (is written after the run) · CSH `pass=1575 fail=0` · app C# code lines 68,627 · switches 76.
+  - Baselines on the branch: `smoke test CLEAN — 8781 pass` (one full run, alone, on the last code) · CSH `pass=1575 fail=0` · app C# code lines 68,627 · switches 76.
   - ⚠ C# UNCOMPILED: the files in `docs/handoff-2026-12-29-train12.md` § 0.
   - NEXT SESSION: by Mission Control. Owed: the compile, the walk of train 11, the walk `docs/walk-train12.md`, the packets of the batches read by the backend engineer.
   - The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word (three of the merge; then those of the batches that the merges did not keep):

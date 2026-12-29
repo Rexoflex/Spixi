@@ -176,7 +176,7 @@ export default async function (h) {
     }
     return '';
   };
-  const landBody = sliceBody(SP, 'else if (current_url.StartsWith("ixian:landtab:", StringComparison.Ordinal))');
+  const landBody = sliceBody(SP, 'private void landOnTabThenExit(string current_url)');   /* clean8: the work of ixian:landtab: stands in this method, with the whole address (pins-clean8/a-chain: the branch is its one call) */
   const js = landBody
     .replace(/HomePage\.InstanceOrNull\(\)\?\.landOnTab\(/g, 'HP.landOnTab(')
     .replace(/\.Substring\(/g, '.__sub(').replace(/\.IndexOf\(/g, '.indexOf(').replace(/\.Length\b/g, '.length')
@@ -267,7 +267,7 @@ export default async function (h) {
     && cases.every(([id, url]) => typeof url === 'string' && /^https:\/\/[^@\s]+$/.test(url) && url === feUrl(id))
     && (mapM.match(/\breturn\b/g) || []).length === 5 && /default: return null;/.test(mapM)
     && !/current_url|Substring|\+/.test(mapM);
-  const aboutB = sliceBody(SP, 'else if (current_url.StartsWith("ixian:aboutLink:", StringComparison.Ordinal))');
+  const aboutB = sliceBody(SP, 'private void openAboutLink(string current_url)');   /* clean8: the work of ixian:aboutLink: stands in this method, with the whole address (pins-clean8/a-chain: the branch is its one call) */
   r.csAbout = /^\s*string\? aboutUrl = aboutLinkUrl\(current_url\.Substring\("ixian:aboutLink:"\.Length\)\);\s*if \(aboutUrl == null\)\s*\{\s*Logging\.warn\("aboutLink: unknown id \(other\) — ignored"\);\s*\}\s*else\s*\{\s*Utils\.openExternal\(aboutUrl\);\s*\}\s*$/.test(aboutB);
   r.csNoOpenLink = !/"ixian:openLink:"/.test(SP);
 

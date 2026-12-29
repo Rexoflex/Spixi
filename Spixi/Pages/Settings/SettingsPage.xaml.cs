@@ -319,38 +319,14 @@ namespace SPIXI
             {
                 onLoad();
             }
-            // The Developer row opens DevPage, as Home's ixian:dev does. The whole word: `ixian:devseed` must not come here.
+            // The whole word: `ixian:devseed` must not come here.
             else if (current_url.Equals("ixian:dev", StringComparison.Ordinal))
             {
-                if (Preferences.Default.Get("devMode", false))
-                {
-                    // DevPage is a modal page. It is pushed through HomePage, which is in the navigation tree; this page
-                    // can be an overlay, which is not.
-                    HomePage.InstanceOrNull()?.Navigation.PushModalAsync(new DevPage());
-                }
-                else
-                {
-                    Logging.warn("ixian:dev refused: developer mode is off");
-                }
+                openDevPage();
             }
-            /* `ixian:landtab:<id>` or `ixian:landtab:<id>:<nick>`: go to a tab of Home and leave Account, in ONE word. The
-             * id is the text before the first ':' behind the word; the rest (it can hold ':') is the nickname, saved as
-             * ixian:apply: saves it. HomePage drops an id outside its fixed set, and the exit still runs. Order: land,
-             * save, exit. */
             else if (current_url.StartsWith("ixian:landtab:", StringComparison.Ordinal))
             {
-                if (claimExit())   // one exit for each time the page is shown
-                {
-                    string landRest = current_url.Substring("ixian:landtab:".Length);
-                    int landSep = landRest.IndexOf(':');
-                    string landId = landSep < 0 ? landRest : landRest.Substring(0, landSep);
-                    HomePage.InstanceOrNull()?.landOnTab(landId);
-                    if (landSep >= 0)
-                    {
-                        saveSettingsCore(landRest.Substring(landSep + 1));   // the same save as ixian:apply:
-                    }
-                    exitCleanup(true);
-                }
+                landOnTabThenExit(current_url);
             }
             else if (current_url.Equals("ixian:back", StringComparison.Ordinal)
                 || current_url.Equals("ixian:handoff", StringComparison.Ordinal))
@@ -421,24 +397,9 @@ namespace SPIXI
                     onDeleteDownloads();
                 }
             }
-            /* About › Rate Spixi: the store page of this platform (constants of Config), opened through
-             * Utils.openExternal. The whole word; no tail is read. It does not write the preference `rating_action`, which
-             * is the state of Home's own question. Other platforms open nothing (and get no `rate` cap). */
             else if (current_url.Equals("ixian:rating:yes", StringComparison.Ordinal))
             {
-                string? rateUrl = null;
-                if (Microsoft.Maui.Devices.DeviceInfo.Platform == Microsoft.Maui.Devices.DevicePlatform.Android)
-                {
-                    rateUrl = Config.ratingAndroidUrl;
-                }
-                else if (Microsoft.Maui.Devices.DeviceInfo.Platform == Microsoft.Maui.Devices.DevicePlatform.iOS)
-                {
-                    rateUrl = Config.ratingiOSUrl;
-                }
-                if (rateUrl != null)
-                {
-                    Utils.openExternal(rateUrl);
-                }
+                openStorePage();
             }
             else if (current_url.StartsWith("ixian:reportTranslation:", StringComparison.Ordinal))
             {
@@ -446,19 +407,9 @@ namespace SPIXI
                 // address itself (Utils.openTranslationReport); no link from the WebView is opened.
                 Utils.openTranslationReport(current_url.Substring("ixian:reportTranslation:".Length));
             }
-            // The About and How-to rows send a fixed id, never an address: C# owns the addresses (aboutLinkUrl). An
-            // unknown id is logged as a fixed word and ignored.
             else if (current_url.StartsWith("ixian:aboutLink:", StringComparison.Ordinal))
             {
-                string? aboutUrl = aboutLinkUrl(current_url.Substring("ixian:aboutLink:".Length));
-                if (aboutUrl == null)
-                {
-                    Logging.warn("aboutLink: unknown id (other) — ignored");
-                }
-                else
-                {
-                    Utils.openExternal(aboutUrl);
-                }
+                openAboutLink(current_url);
             }
             else if (current_url.Equals("ixian:encpass", StringComparison.Ordinal))
             {
@@ -544,86 +495,15 @@ namespace SPIXI
             }
             else if (current_url.StartsWith("ixian:openDownload:", StringComparison.Ordinal))
             {
-                // The page sends a file NAME; TransferManager.resolveDownloadPath makes the path and answers null for a
-                // name that it refuses. The words are openDownload / deleteDownload, not open / delete, so that a test
-                // by the start of the word cannot meet the delete words of the account.
-                string file_name = downloadNameFromUrl(e.Url, current_url, "ixian:openDownload:");
-                string path = TransferManager.resolveDownloadPath(file_name);
-                if (path != null && File.Exists(path))
-                {
-                    // A file that is in use, or that the app may not read, must not throw out of the handler.
-                    try
-                    {
-                        SFileOperations.open(path);
-                    }
-                    catch (Exception ex)
-                    {
-                        Logging.warn("Exception while opening a download: " + ex.GetType().Name);   // the type only: the message can hold the path
-                    }
-                }
+                openDownload(downloadNameFromUrl(e.Url, current_url, "ixian:openDownload:"));
             }
             else if (current_url.StartsWith("ixian:showDownloadInChat:", StringComparison.Ordinal))
             {
-                // "Show in chat": the same rule for the name. The sender comes from C#'s own index (DownloadsIndex): no
-                // entry, no jump.
-                string file_name = downloadNameFromUrl(e.Url, current_url, "ixian:showDownloadInChat:");
-                string? path = TransferManager.resolveDownloadPath(file_name);
-                DownloadSource? src = path != null ? DownloadsIndex.sourceOf(path) : null;
-                if (src == null)
-                {
-                    Logging.warn("showDownloadInChat: no sender is known for this file");
-                }
-                else
-                {
-                    SingleChatPage.requestJump(src.friend, src.idHex, src.depth, src.channel);
-                    HomePage.Instance()?.exitAccountForChat();   // in a wide window the conversation can be open under this pane
-                    HomePage.Instance()?.onChat(src.friend.walletAddress, null);
-                }
+                showDownloadInChat(downloadNameFromUrl(e.Url, current_url, "ixian:showDownloadInChat:"));
             }
             else if (current_url.StartsWith("ixian:deleteDownload:", StringComparison.Ordinal))
             {
-                string file_name = downloadNameFromUrl(e.Url, current_url, "ixian:deleteDownload:");
-                string path = TransferManager.resolveDownloadPath(file_name);
-                /* An open chat that holds the row of this file is told. The row is looked up BEFORE File.Delete (the
-                 * index knows a file by its path on the disk). After a delete that happened, the chat page of that
-                 * conversation sends that one row again (refreshHeldFileRow). No entry in the index: nothing to tell. */
-                DownloadSource? deletedSrc = null;
-                if (path != null && File.Exists(path))
-                {
-                    try
-                    {
-                        deletedSrc = DownloadsIndex.sourceOf(path);
-                    }
-                    catch (Exception)
-                    {
-                        deletedSrc = null;
-                    }
-                    // A locked or read-only file must not throw out of the handler.
-                    try
-                    {
-                        File.Delete(path);
-                        SingleChatPage.noteFileDeleted();   // a chat load that runs now checks its file rows again
-                        ChatMediaStore.deleteSource(path);   // what was kept from this file (thumbnail, peaks) goes too
-                    }
-                    catch (Exception ex)
-                    {
-                        deletedSrc = null;   // not deleted: the row stays as it is
-                        Logging.warn("Exception while deleting a download: " + ex.GetType().Name);   // the type only: the message can hold the path
-                    }
-                }
-                if (deletedSrc != null && path != null && !File.Exists(path))
-                {
-                    try
-                    {
-                        Utils.getChatPage(deletedSrc.friend)?.refreshHeldFileRow(deletedSrc.message);
-                    }
-                    catch (Exception ex)
-                    {
-                        Logging.warn("deleteDownload: chat row " + ex.GetType().Name);   // the type only
-                    }
-                }
-                // Always: after a refused name or a failed delete the list must show what is on the disk.
-                loadDownloads(false);   // false: the index of senders is used again (a delete only removes a file)
+                deleteDownload(downloadNameFromUrl(e.Url, current_url, "ixian:deleteDownload:"));
             }
             else if (current_url.StartsWith("ixian:save:", StringComparison.Ordinal))
             {
@@ -832,22 +712,7 @@ namespace SPIXI
             }
             else if (current_url.StartsWith("ixian:paymentAuth:", StringComparison.Ordinal))
             {
-                // "Confirm payments": stored at once, not with Save. The answer is the stored value, read again.
-                string status = current_url.Substring("ixian:paymentAuth:".Length);
-                if (status.Equals("on", StringComparison.Ordinal))
-                {
-                    // On makes the setting stronger: no question.
-                    Preferences.Default.Set(SPayments.PAYMENT_AUTH_PREF, true);
-                    Utils.sendUiCommand(this, "setPaymentAuth", SPayments.paymentAuthEnabled().ToString());
-                }
-                else
-                {
-                    // Off makes a security setting weaker: the lock page asks first, as for ixian:lock:off. Both ends
-                    // answer (HandlePaymentAuthOffAuth).
-                    var authPage = new LockPage(true);
-                    authPage.authSucceeded += HandlePaymentAuthOffAuth;
-                    pushModalLoaded(authPage);
-                }
+                switchPaymentAuth(current_url.Substring("ixian:paymentAuth:".Length));
             }
             else if (current_url.StartsWith("ixian:appearance:", StringComparison.Ordinal))
             {
@@ -878,7 +743,178 @@ namespace SPIXI
             e.Cancel = true;
         }
 
+        // The Developer row: opens DevPage, as Home's ixian:dev does, only while developer mode is on.
+        private void openDevPage()
+        {
+            if (Preferences.Default.Get("devMode", false))
+            {
+                // DevPage is a modal page. It is pushed through HomePage, which is in the navigation tree; this page
+                // can be an overlay, which is not.
+                HomePage.InstanceOrNull()?.Navigation.PushModalAsync(new DevPage());
+            }
+            else
+            {
+                Logging.warn("ixian:dev refused: developer mode is off");
+            }
+        }
 
+        /* `ixian:landtab:<id>` or `ixian:landtab:<id>:<nick>`: go to a tab of Home and leave Account, in ONE word. The id is
+         * the text before the first ':' behind the word; the rest (it can hold ':') is the nickname, saved as ixian:apply:
+         * saves it. HomePage drops an id outside its fixed set, and the exit still runs. Order: land, save, exit. */
+        private void landOnTabThenExit(string current_url)
+        {
+            if (claimExit())   // one exit for each time the page is shown
+            {
+                string landRest = current_url.Substring("ixian:landtab:".Length);
+                int landSep = landRest.IndexOf(':');
+                string landId = landSep < 0 ? landRest : landRest.Substring(0, landSep);
+                HomePage.InstanceOrNull()?.landOnTab(landId);
+                if (landSep >= 0)
+                {
+                    saveSettingsCore(landRest.Substring(landSep + 1));   // the same save as ixian:apply:
+                }
+                exitCleanup(true);
+            }
+        }
+
+        /* About › Rate Spixi (ixian:rating:yes, the whole word: no tail is read): the store page of this platform
+         * (constants of Config), opened through Utils.openExternal. It does not write the preference `rating_action`,
+         * which is the state of Home's own question. Other platforms open nothing (and get no `rate` cap). */
+        private void openStorePage()
+        {
+            string? rateUrl = null;
+            if (Microsoft.Maui.Devices.DeviceInfo.Platform == Microsoft.Maui.Devices.DevicePlatform.Android)
+            {
+                rateUrl = Config.ratingAndroidUrl;
+            }
+            else if (Microsoft.Maui.Devices.DeviceInfo.Platform == Microsoft.Maui.Devices.DevicePlatform.iOS)
+            {
+                rateUrl = Config.ratingiOSUrl;
+            }
+            if (rateUrl != null)
+            {
+                Utils.openExternal(rateUrl);
+            }
+        }
+
+        // The About and How-to rows send a fixed id, never an address: C# owns the addresses (aboutLinkUrl). An unknown id
+        // is logged as a fixed word and ignored.
+        private void openAboutLink(string current_url)
+        {
+            string? aboutUrl = aboutLinkUrl(current_url.Substring("ixian:aboutLink:".Length));
+            if (aboutUrl == null)
+            {
+                Logging.warn("aboutLink: unknown id (other) — ignored");
+            }
+            else
+            {
+                Utils.openExternal(aboutUrl);
+            }
+        }
+
+        // Opens a downloaded file. The page sends a file NAME (downloadNameFromUrl); TransferManager.resolveDownloadPath
+        // makes the path and answers null for a name that it refuses. The words are openDownload / deleteDownload, not
+        // open / delete, so that a test by the start of the word cannot meet the delete words of the account.
+        private void openDownload(string file_name)
+        {
+            string path = TransferManager.resolveDownloadPath(file_name);
+            if (path != null && File.Exists(path))
+            {
+                // A file that is in use, or that the app may not read, must not throw out of the handler.
+                try
+                {
+                    SFileOperations.open(path);
+                }
+                catch (Exception ex)
+                {
+                    Logging.warn("Exception while opening a download: " + ex.GetType().Name);   // the type only: the message can hold the path
+                }
+            }
+        }
+
+        // "Show in chat" for a downloaded file: the same rule for the name as openDownload. The sender comes from C#'s
+        // own index (DownloadsIndex): no entry, no jump.
+        private void showDownloadInChat(string file_name)
+        {
+            string? path = TransferManager.resolveDownloadPath(file_name);
+            DownloadSource? src = path != null ? DownloadsIndex.sourceOf(path) : null;
+            if (src == null)
+            {
+                Logging.warn("showDownloadInChat: no sender is known for this file");
+            }
+            else
+            {
+                SingleChatPage.requestJump(src.friend, src.idHex, src.depth, src.channel);
+                HomePage.Instance()?.exitAccountForChat();   // in a wide window the conversation can be open under this pane
+                HomePage.Instance()?.onChat(src.friend.walletAddress, null);
+            }
+        }
+
+        // Deletes one downloaded file: the same rule for the name as openDownload. The list is sent again in each case.
+        private void deleteDownload(string file_name)
+        {
+            string path = TransferManager.resolveDownloadPath(file_name);
+            /* An open chat that holds the row of this file is told. The row is looked up BEFORE File.Delete (the
+             * index knows a file by its path on the disk). After a delete that happened, the chat page of that
+             * conversation sends that one row again (refreshHeldFileRow). No entry in the index: nothing to tell. */
+            DownloadSource? deletedSrc = null;
+            if (path != null && File.Exists(path))
+            {
+                try
+                {
+                    deletedSrc = DownloadsIndex.sourceOf(path);
+                }
+                catch (Exception)
+                {
+                    deletedSrc = null;
+                }
+                // A locked or read-only file must not throw out of the handler.
+                try
+                {
+                    File.Delete(path);
+                    SingleChatPage.noteFileDeleted();   // a chat load that runs now checks its file rows again
+                    ChatMediaStore.deleteSource(path);   // what was kept from this file (thumbnail, peaks) goes too
+                }
+                catch (Exception ex)
+                {
+                    deletedSrc = null;   // not deleted: the row stays as it is
+                    Logging.warn("Exception while deleting a download: " + ex.GetType().Name);   // the type only: the message can hold the path
+                }
+            }
+            if (deletedSrc != null && path != null && !File.Exists(path))
+            {
+                try
+                {
+                    Utils.getChatPage(deletedSrc.friend)?.refreshHeldFileRow(deletedSrc.message);
+                }
+                catch (Exception ex)
+                {
+                    Logging.warn("deleteDownload: chat row " + ex.GetType().Name);   // the type only
+                }
+            }
+            // Always: after a refused name or a failed delete the list must show what is on the disk.
+            loadDownloads(false);   // false: the index of senders is used again (a delete only removes a file)
+        }
+
+        // "Confirm payments" (ixian:paymentAuth:on / :off): stored at once, not with Save. The answer is the stored value,
+        // read again.
+        private void switchPaymentAuth(string status)
+        {
+            if (status.Equals("on", StringComparison.Ordinal))
+            {
+                // On makes the setting stronger: no question.
+                Preferences.Default.Set(SPayments.PAYMENT_AUTH_PREF, true);
+                Utils.sendUiCommand(this, "setPaymentAuth", SPayments.paymentAuthEnabled().ToString());
+            }
+            else
+            {
+                // Off makes a security setting weaker: the lock page asks first, as for ixian:lock:off. Both ends
+                // answer (HandlePaymentAuthOffAuth).
+                var authPage = new LockPage(true);
+                authPage.authSucceeded += HandlePaymentAuthOffAuth;
+                pushModalLoaded(authPage);
+            }
+        }
 
         /* The fixed map from an id of ixian:aboutLink: to its address. Anything else = null. */
         internal static string? aboutLinkUrl(string id)

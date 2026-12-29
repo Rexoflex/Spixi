@@ -336,7 +336,7 @@ export default async function (h) {
 
   /* ———— #1202 (#1190 TODO): the Downloads delete and the contact purge refresh an OPEN chat's file rows ———— */
   await guard('#1202 downloads delete', async () => {
-    const at = SET.indexOf('current_url.StartsWith("ixian:deleteDownload:", StringComparison.Ordinal)');
+    const at = SET.indexOf('private void deleteDownload(string file_name)');   /* clean8: the work of ixian:deleteDownload: stands in this method (pins-clean8/a-chain: the branch is its one call) */
     const b = at >= 0 ? bodyOf(SET, ')', at) : '';
     const src = b.indexOf('deletedSrc = DownloadsIndex.sourceOf(path);');
     const del = b.indexOf('File.Delete(path);');

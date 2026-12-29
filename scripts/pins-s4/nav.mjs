@@ -157,7 +157,8 @@ export default async function (h) {
     /* ★ S14 re-base (#1284): the cleanup moved into exitCleanup(deferPop); handoff and landtab both defer · ★ S14 #46 r1 re-base: + the claimExit latch wraps the body (pins-s14/b-settings.mjs) */
     ok(/exitCleanup\(current_url\.Equals\("ixian:handoff", StringComparison\.Ordinal\)\);/.test(sp)
        && /private void exitCleanup\(bool deferPop\)\s*\{[\s\S]*?if \(deferPop\)\s*\{\s*popOnCoverPainted\(\);/.test(sp)
-       && /StartsWith\("ixian:landtab:", StringComparison\.Ordinal\)\)\s*\{[\s\S]{0,450}?HomePage\.InstanceOrNull\(\)\?\.landOnTab\(landId\);[\s\S]{0,200}?exitCleanup\(true\);/.test(sp)
+       && /StartsWith\("ixian:landtab:", StringComparison\.Ordinal\)\)\s*\{\s*landOnTabThenExit\(current_url\);\s*\}/.test(sp)   /* clean8: the work of the word stands in landOnTabThenExit */
+       && /private void landOnTabThenExit\(string current_url\)\s*\{[\s\S]{0,450}?HomePage\.InstanceOrNull\(\)\?\.landOnTab\(landId\);[\s\S]{0,200}?exitCleanup\(true\);/.test(sp)
        && /await Task\.Delay\(CoverWaitBackstopMs\);\s*releaseCoverWaiter\(seq, "backstop"\);/.test(pop) && /private const int CoverWaitBackstopMs = 400;/.test(scp),
       '★ #1133 lever 10 (SOURCE — MAUI-only): SettingsPage forwards landtab to HomePage, `ixian:handoff` holds the pop in popOnCoverPainted, and the 400 ms backstop releases it when no `coverpainted` arrives — the fallback that keeps a tab hand-off from stranding Account');
   }

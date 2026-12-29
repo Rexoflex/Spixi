@@ -37297,7 +37297,7 @@ console.log('★ Session AD — the ours/his cutover rows: batch 1 (CH6 · C1/C2
   }
 
   /* ── S9: the Developer row is CAP-gated on the persisted devMode, and the verb refuses without it */
-  const devBranch = methodAD(setPAD, 'else if (current_url.Equals("ixian:dev", StringComparison.Ordinal))');
+  const devBranch = methodAD(setPAD, 'private void openDevPage()');   // re-based (clean8): the work of ixian:dev is the method openDevPage, called from its branch (pins-clean8/a-chain)
   ok(devBranch.length > 0 && /if \(Preferences\.Default\.Get\("devMode", false\)\)\s*\{\s*HomePage\.InstanceOrNull\(\)\?\.Navigation\.PushModalAsync\(new DevPage\(\)\);\s*\}/.test(devBranch)
      && !/\bNavigation\.PushModalAsync\(new DevPage/.test(devBranch.replace(/HomePage\.InstanceOrNull\(\)\?\.Navigation\.PushModalAsync/g, ''))   // never THIS page's own Navigation (loop B M1)
      && !/pushPageLoaded\(new DevPage/.test(setPAD)   // and not a fourth overlay page either (#804 PIN 6, loop r2 M1.3)
@@ -41572,7 +41572,7 @@ console.log('#1101–#1107 — session 1');
     const sp = threadsBack(stripCode(rdX('Spixi/Pages/Settings/SettingsPage.xaml.cs')));   // re-based (agt)
     const di = stripCode(rdX('Spixi/Utils/DownloadsIndex.cs'));
     const load = sp.slice(sp.indexOf('private void loadDownloads(bool rescan = true)'), sp.indexOf('public void onDeleteDownloads()'));
-    const show = sp.slice(sp.indexOf('current_url.StartsWith("ixian:showDownloadInChat:"'), sp.indexOf('current_url.StartsWith("ixian:deleteDownload:"'));
+    const show = sp.slice(sp.indexOf('private void showDownloadInChat(string file_name)'), sp.indexOf('private void deleteDownload(string file_name)'));   // re-based (clean8): the work of ixian:showDownloadInChat: is the method showDownloadInChat, called from its branch (pins-clean8/a-chain)
     const r = {
       newestFirst: /foreach \(var f in files\.OrderByDescending\(x => x\.ctime\)\)/.test(load),
       sizeArg: /Utils\.sendUiCommand\(this, "addFile", Path\.GetFileName\(f\.path\), f\.ctime\.ToString\(System\.Globalization\.CultureInfo\.InvariantCulture\), f\.size\.ToString\(System\.Globalization\.CultureInfo\.InvariantCulture\)\);/.test(load),
@@ -42743,6 +42743,7 @@ for (const m of ['a-files', 'b-cards', 'c-look', 'd-more']) await (await import(
 for (const m of ['b-keys', 'c-looks', 'd-signs']) await (await import(new URL('./pins-pages1/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // pages1: the focus under a panel, the message log for a screen reader, the dark inks, a hover on every small button, long names, Copy on code, fourteen signs that said what is not so (limits in the heads)
 for (const m of ['a-leave', 'b-save', 'c-theme', 'd-request']) await (await import(new URL('./pins-small2/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // small2: the waits at leaving and at the end of the node, a Save that failed, the theme, the answer to a request that is sent, a growing answer for a screen reader
 for (const m of ['a-texts', 'b-pages']) await (await import(new URL('./pins-revfix8/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // revfix8: texts that the reviews found false: none of the old texts stands in a language, the new ones are there in all, the ways to a page have its name, the owner of a group reads what happens, the notice of a public room (the breaks: pins-revfix8/breaks.mjs, by hand)
+await (await import(new URL('./pins-clean8/a-chain.mjs', import.meta.url))).default({ ok, root, stripCode, readFileSync, join });   // clean8: SettingsPage, the branch of each of 8 words is its test and one call of its method
 
 /* #334 — baseline-honest summary. A run whose failures are exactly the KNOWN set prints
  * BASELINE OK + exit 0. Any OTHER failure — or a known one ABSENT (a silent fix: update this

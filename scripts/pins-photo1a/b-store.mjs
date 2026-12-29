@@ -170,10 +170,10 @@ export default async function (h) {
       /scheduleSentSweep\(\);\s*ChatMediaStore\.deleteChat\(friend\.walletAddress\);/),
     'DownloadsPage file delete (Downloads list)': P('Spixi/Pages/Downloads/DownloadsPage.xaml.cs', 'private void onNavigating(object sender, WebNavigatingEventArgs e)', 'deleteSource',
       /File\.Delete\(path\);\s*SingleChatPage\.noteFileDeleted\(\);\s*ChatMediaStore\.deleteSource\(path\);/),
-    'SettingsPage file delete (Settings downloads list)': P('Spixi/Pages/Settings/SettingsPage.xaml.cs', 'private void onNavigating(object sender, WebNavigatingEventArgs e)', 'deleteSource',
-      /File\.Delete\(path\);\s*SingleChatPage\.noteFileDeleted\(\);\s*ChatMediaStore\.deleteSource\(path\);/, 2),   // ★ photo1a re-base (2026-11-18): PO-5's noteFileDeleted() sits between the delete and the store call, as in DownloadsPage
+    'SettingsPage file delete (Settings downloads list)': P('Spixi/Pages/Settings/SettingsPage.xaml.cs', 'private void deleteDownload(string file_name)' /* clean8: the work of ixian:deleteDownload: stands in this method (pins-clean8/a-chain) */, 'deleteSource',
+      /File\.Delete\(path\);\s*SingleChatPage\.noteFileDeleted\(\);\s*ChatMediaStore\.deleteSource\(path\);/),   // ★ photo1a re-base (2026-11-18): PO-5's noteFileDeleted() sits between the delete and the store call, as in DownloadsPage · clean8: the method holds this ONE store call (n was 2 while the body was the whole onNavigating)
     'SettingsPage photo previews OFF (ixian:photoPreviews, wipeThumbs)': P('Spixi/Pages/Settings/SettingsPage.xaml.cs', 'private void onNavigating(object sender, WebNavigatingEventArgs e)', 'wipeThumbs',
-      /foreach \(var chat_page in Utils\.getChatPages\(\)\) chat_page\.onPhotoPreviewsChanged\(\);[^\n]*\s*if \(!SChatPrefs\.photoPreviews\) ChatMediaStore\.wipeThumbs\(\);/, 2),
+      /foreach \(var chat_page in Utils\.getChatPages\(\)\) chat_page\.onPhotoPreviewsChanged\(\);[^\n]*\s*if \(!SChatPrefs\.photoPreviews\) ChatMediaStore\.wipeThumbs\(\);/),   // clean8: onNavigating holds this ONE store call now (the file delete stands in deleteDownload)
     /* ★ fixb5 re-base (2026-11-25, #1963 (5), P104): the Home decline, success branch, behind SmallFixFlags.DeclineClears — after the Sent sweep, as SContacts.removeContact */
     'HomePage.onDeclineRequest (a contact request declined on Home, success branch)': P('Spixi/Pages/Home/HomePage.xaml.cs', 'private void onDeclineRequest(string address)', 'deleteChat',
       /if \(SmallFixFlags\.DeclineClears\) SContacts\.scheduleSentSweep\(\);[^\n]*\s*if \(SmallFixFlags\.DeclineClears\) ChatMediaStore\.deleteChat\(friend\.walletAddress\);/),

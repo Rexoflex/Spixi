@@ -405,7 +405,7 @@ namespace Spixi.Platforms.iOS
             _navigationDelegate = new SecureNavigationDelegate(this);
             _uiDelegate = new MediaCaptureUIDelegate(this);   // the delegate asks this handler which kind of page it serves
             platformView.NavigationDelegate = _navigationDelegate;
-            platformView.UIDelegate = _uiDelegate;   // without it getUserMedia is denied
+            platformView.UIDelegate = _uiDelegate;   // iOS scan: without this getUserMedia is auto-denied
 
             platformView.ScrollView.ContentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentBehavior.Never;
             platformView.ScrollView.ScrollEnabled = false;

@@ -211,8 +211,9 @@ namespace SPIXI
             return $"{(bytes / 1024.0 / 1024.0):0.##} MB";
         }
 
-        // Every argument reaches the page base64-encoded: UiCommandText.build composes the one executeUiCommand text
-        // (the off-thread push path uses the same composer). No value that C# did not encode reaches the JS literal.
+        // Every argument that is not null reaches the page base64-encoded: UiCommandText.build composes the one
+        // executeUiCommand text (the off-thread push path uses the same composer). No value that C# did not encode
+        // reaches the JS literal.
         public static void sendUiCommand(SpixiContentPage contentPage, string command, params string[] arguments)
         {
             try
@@ -303,8 +304,8 @@ namespace SPIXI
                 }
             }
 
-            // An open conversation overlay (desktop) is a live page outside the NavigationStack: message routing must
-            // find it.
+            // An open conversation overlay is a live page outside the NavigationStack (on a phone too): message
+            // routing must find it.
             foreach (var overlay in SpixiContentPage.getOverlayPages())
             {
                 if (overlay is SingleChatPage overlayChat && overlayChat.friend == friend)
@@ -420,7 +421,7 @@ namespace SPIXI
         private const int SCAN_AMOUNT_MAX = 32;
 
         /* The address part of a scanned text: all before the FIRST colon, whatever the tail says (the grammar is
-         * addr · addr:ixi · addr:send:<amount>).
+         * addr · addr:ixi · addr:send:<amount>). A text with no colon, or one that starts with it, comes back whole.
          * NOT for app links: a mini-app URL has "://", and this rule would cut it to "https". The two add-app scan
          * branches (AppNewPage.processQRResult, the app branch of HomePage.processQRResult) cut at ":ixi" for that
          * reason, and must stay so. */
@@ -542,7 +543,9 @@ namespace SPIXI
                 : kind == ExternalTarget.MailCompose
                   && target.Scheme.Equals(Uri.UriSchemeMailto, StringComparison.Ordinal);
 
-            // The log lines here name the kind and the scheme only, never the link and never ex.Message (it repeats the value).
+            // Limit: only the parsed Uri is tested. That the text is the one that the user saw is the duty of the
+            // caller (no decode of a link between the confirm and this call).
+            // The log lines here have the kind, the scheme and the exception type only: never the link, never ex.Message.
             if (!admit)
             {
                 Logging.warn("openExternal refused a link: kind=" + kind + " scheme=" + target.Scheme);
@@ -551,7 +554,7 @@ namespace SPIXI
 
             try
             {
-                /* Not awaited: the callers are synchronous event handlers. So the catch below sees only a synchronous throw;
+                /* Not awaited: most callers are synchronous event handlers. So the catch below sees only a synchronous throw;
                  * the usual failure (no browser, nothing takes the intent) comes inside the Task, and the continuation logs it.
                  * A mail link goes to the Launcher: Browser.OpenAsync is an in-app browser on iOS and Mac (http and https only). */
                 (kind == ExternalTarget.MailCompose ? Launcher.Default.OpenAsync(target) : Browser.Default.OpenAsync(target)).ContinueWith(t =>

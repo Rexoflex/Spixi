@@ -75,11 +75,10 @@ namespace SPIXI.MiniApps
             catch (ThreadInterruptedException) { }
         }
 
-        /* ★ Session Safety (S-1, P33 — H-6): the table name (and the app id) came straight from the mini app's SDK call
-         * (MiniAppActionHandler STORAGE_GET / STORAGE_SET) into Path.Combine, so `t = "../../wallet.ixi"` made the storage loop
-         * truncate and rewrite the wallet, and a rooted `t` read any file outside AppsStorage. The handler refuses first; this
-         * is the belt: flag ON, the file is `AppsStorage/<safe app id>/<safe table>` and lies inside AppsStorage, else null —
-         * checked BEFORE a cache entry exists, so a refused name never reaches the write loop. */
+        /* The table name (and the app id) come from the mini app's SDK call (MiniAppActionHandler STORAGE_GET /
+         * STORAGE_SET). The handler refuses first; this is the belt: flag ON, the file is
+         * `AppsStorage/<safe app id>/<safe table>` and lies inside AppsStorage, else null. It is checked BEFORE a
+         * cache entry exists, so a refused name never reaches the write loop. */
         private string? safeTablePath(string appId, string table)
         {
             string? appStoragePath = SafetyRules.childPath(appsStoragePath, appId, false);
@@ -91,7 +90,7 @@ namespace SPIXI.MiniApps
         {
             if (SpixiFlags.SafeStorage && safeTablePath(appId, table) == null)
             {
-                Logging.warn("MiniAppStorage: refused an unsafe storage name");   // ★ S-1: fixed words, never the name
+                Logging.warn("MiniAppStorage: refused an unsafe storage name");   // Fixed words, never the name
                 return null;
             }
             lock (appDataCache)
@@ -155,7 +154,7 @@ namespace SPIXI.MiniApps
 
         private void writeStorageData(string appId, string table)
         {
-            // ★ Session Safety (S-1, P33): flag ON — re-checked here, before the cache lookup and before any folder or file
+            // flag ON: checked again here, before the cache lookup and before any folder or file
             string? safe_table_path = null;
             if (SpixiFlags.SafeStorage)
             {
@@ -169,7 +168,7 @@ namespace SPIXI.MiniApps
             var madc = getStorageCache(appId, table);
             if (madc == null)
             {
-                return;   // ★ S-1: refused (flag ON only)
+                return;   // Refused (flag ON only)
             }
             lock (madc)
             {
@@ -198,7 +197,7 @@ namespace SPIXI.MiniApps
             var madc = getStorageCache(appId, table);
             if (madc == null)
             {
-                return null;   // ★ Session Safety (S-1): refused (flag ON only) — the answer a missing key gets
+                return null;   // refused (flag ON only): the answer that a missing key gets
             }
             lock (madc)
             {
@@ -215,7 +214,7 @@ namespace SPIXI.MiniApps
             var madc = getStorageCache(appId, table);
             if (madc == null)
             {
-                return;   // ★ Session Safety (S-1): refused (flag ON only) — nothing is cached, nothing is written
+                return;   // refused (flag ON only): nothing is cached, nothing is written
             }
             lock (madc)
             {

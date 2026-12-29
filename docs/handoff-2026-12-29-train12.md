@@ -2,7 +2,7 @@
 
 ## 0 · State
 - `work/train12` = `work/train11` @ `348f143e` + seven `--no-ff` merges: `small2` @ `6c0c3ca2`, `revfix8` @ `a819a7e5`, `revfix14` @ `6edc697c`, `look1b` @ `6929f5ad`, `ag4` @ `b431dd95`, `clean1` @ `c778ec6d`, `revfix6` @ `def0f6e6` (#3371). `revfix6` stands last and not before `clean1`: it was pushed while the others were joined. Between them two commits of comments (#3372), behind them the join of two calls in `SFileOwners.cs`, the values, the records. Not in it: `commb1`, `clean4`, `avatarheal`. Nothing ran on a device. Train 11 is not walked yet; this branch goes onto `redesign/frontend` after it.
-- Numbers: (is written after the run) · CSH `pass=1575 fail=0` · app C# code lines 68,627 · switches 76 · verbs 200 · the `--check` gates, `cs-syntax-check`, the bridge contract, the isolation check, size PASS, gate-diff 22 items MISSING 0 · deliberate breaks: (is written after the runs)
+- Numbers: (is written after the run) · CSH `pass=1575 fail=0` · app C# code lines 68,627 · switches 76 · verbs 200 · the `--check` gates, `cs-syntax-check`, the bridge contract, the isolation check, size PASS, gate-diff 22 items MISSING 0 · deliberate breaks: each suite of the batches one time, each break red for its reason: `small2` 28, `revfix8` 37, `revfix14` 42, `look1b` 55, `ag4` 74, `clean1` 18, `revfix6` 72, and nine of four older suites (§ 4)
 - ⚠ C# UNCOMPILED by the app's project (56 files, all under `Spixi/`):
   - root, `Data`, `Network`: `App.xaml.cs`, `App.LockGuard.cs`, `TransferManager.cs`, `StreamProcessor.cs`, `StreamProcessor.PushServer.cs`
   - `Meta`: `Node.cs`, `SAppDeclines.cs`, `SAppJoins.cs`, `SFileOwners.cs`, `SNotificationPrefs.cs`, `SPeerRows.cs`, `SThreads.cs`, `SVoicePlayed.cs`
@@ -40,7 +40,7 @@ Three rounds, four fresh read-only readers. No finding in app code that this tra
 - A new Developer row goes behind `agentwork` and moves the same files; `pins-ag1/undo.mjs`: the class that stands last goes out first.
 - `index.html` has 2,352 characters of room, `chat.html` 3,307.
 - For the main chat, not mended here (no batch of this train changes the file, and a join adds no feature): declining a call with a message in an agent chat whose agent is just stopping sends the text at once; the four sends of the chat page wait (at most 6 s). One line in `VoIPManager.cs`, for a small batch.
-- Four older break runners held texts that the batches of this join moved (`pins-agt`, `pins-revfix10`, `pins-ag1/breaks-b`, `pins-revfix4`): @@OLD `pins-revfix12/breaks.mjs` does not run through since `agt`.
+- Four older break runners held texts that the batches of this join moved (`pins-agt`, `pins-revfix10`, `pins-ag1/breaks-b`, `pins-revfix4`): the texts are made again, and the nine breaks ran, each red for its reason. `pins-revfix12/breaks.mjs` does not run through since `agt`.
 - The handoffs of the seven batches hold, but for their numbers and their walk sheets: `docs/walk-train12.md` replaces those.
 
 ## 5 · Owed

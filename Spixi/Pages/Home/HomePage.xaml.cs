@@ -29,6 +29,36 @@ using System.Web;
 
 namespace SPIXI
 {
+    /* HomePage: the root page. Its WebView shows the home shell (index.html: the Chats, Wallet and Apps tabs and the
+     * contacts); each other screen opens over it as an overlay with its own WebView. The map of this file, in its
+     * order:
+     *   1. The state: the singleton, the latches of what this document was given (app rows, wallet rows, avatars),
+     *      the pane widths, the scan progress.
+     *   2. The constructor (the divider, the start of the node), the pane layout (OnPageSizeChanged, the phone test),
+     *      the column of the info pane and its motion, the divider.
+     *   3. onNavigating: the words of the home shell.
+     *   4. Chat info (openContactDetails, the pane that follows a chat switch) and the closes of the detail column
+     *      (closeChatOverlays and the functions beside it).
+     *   5. Scans, the group setup (HandlePickSucceeded), What's new, the colour under the status bar.
+     *   6. onLoaded: what a new document gets. Account (onSettings), a transaction (onTransaction), a chat (onChat).
+     *   7. The lists: loadContacts, the excerpt and the state of a chat row (getFriendMessageHelper), updateChat,
+     *      loadChats (the unread badge, the requests feed).
+     *   8. The warm starts after the first paint: Account and the spare chat page.
+     *   9. The wallet rows (loadTransactions), the pre-pushes of the Wallet and Apps tabs, the backup reminder.
+     *  10. updateScreen (the tick: a notification link, the connection state, the lists, the update notice, the scan
+     *      progress) and OnUpdateUI (the tick of the top pages).
+     *  11. onOverlayClosed, onOverlayPresented, the hardware back (OnBackButtonPressed).
+     *  12. The update check, the cache of contact states, reload and reloadShell.
+     *  13. Mini apps (loadApps, the start with targets), contact requests, the "request sent" marker and the
+     *      "connected" line, and the words that delete (history, contact, leave a group, decline).
+     * HomePage.Threads.cs holds one more part of this class (a tap on a notification). Rules for the whole file:
+     *   - Each overlay keeps its OWN WebView (SECURITY.md §1). The pages are coordinated here, in C#.
+     *   - onNavigating: our words that carry data are tested as a whole prefix and stand ABOVE the inherited
+     *     Contains() branches: keep that order. A log line never holds text from the page.
+     *   - The lists are pushed from the tick (a pool thread) and from the UI thread: loadChats, loadContacts and
+     *     updateChat under refreshLock, loadApps under appsPushLock, loadTransactions under txPushLock.
+     *   - The log words [P1], [CDPERF], [RESTOREDIAG], [SCANDIAG], [EXCERPTDIAG] and [CRASHDIAG] mark diagnostics;
+     *     scripts read some of these lines. */
     [XamlCompilation(XamlCompilationOptions.Compile)]
     public partial class HomePage : SpixiContentPage
     {

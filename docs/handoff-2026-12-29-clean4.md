@@ -7,7 +7,7 @@
 - Numbers, base → head: app C# code lines 68,160 → 68,160 · switches 74 → 74 · CSH 1524 → 1524 · comment lines of the 15 files
   2,098 → 1,025 (of the app 22,407 → 21,334) · `size-check` PASS · `gate-diff` 0 items, OK · `bridge-contract --check` 199 verbs equal ·
   `isolation-check` OK · the MSBuild harness: every scenario held · lines of app C# changed against the fork: +78,112 → about +77,040.
-  The full smoke: the last commit of the branch gives its number.
+  The full smoke: 8716 rows, all green, in one full run, alone (the number of the base: no new row).
 - Review: three rounds, CLEAN (0 MAJOR in rounds 2 and 3; 2 NIT of the last round are recorded: `docs/review-brief-clean4.md` § 5).
 
 ## 1 · What is in

@@ -525,9 +525,10 @@ namespace SPIXI
                 // A backup that was not made is told by a native alert. The page gets the stored date after each end.
                 runBackupThenPush(async () =>
                 {
-                    if (!await BackupPage.backupAccount())
+                    BackupPage.BackupResult result = await BackupPage.backupAccount();
+                    if (result != BackupPage.BackupResult.Made)
                     {
-                        BackupPage.alertBackupRefused(this);
+                        BackupPage.alertBackupNotMade(this, result);
                     }
                 });
             }

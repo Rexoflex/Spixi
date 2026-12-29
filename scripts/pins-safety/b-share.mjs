@@ -131,7 +131,7 @@ export default async function (h) {
   const share = {
     found: shareAsync.length > 0 && shareFile.length > 0 && sfTry.length > 0,
     noSwallow: /shareFile\(filepath, title\);\s*return true;/.test(shareAsync) && !/\btry\b|\bcatch\b/.test(shareAsync),
-    backupAwaits: awaitedInTry('public static async Task backupWallet()') && awaitedInTry('public static async Task<bool> backupAccount()')
+    backupAwaits: awaitedInTry('public static async Task backupWallet()') && awaitedInTry('public static async Task<BackupResult> backupAccount()')   /* re-based (clean8): the answer is one of three words */
       /* re-based (revfix10, P170): Android's shareBackup goes through the same share(), with no try */
       && /await share\(filepath, title, \(\) => saving = saveBackup\(filepath, title\)\);/.test(body(SFO, 'public static async Task<string> shareBackup(string filepath, string title)'))
       && !/\btry\b/.test(body(SFO, 'public static async Task<string> shareBackup(string filepath, string title)')),

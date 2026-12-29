@@ -129,12 +129,13 @@ export default async function (h) {
 
   /* ── (e) BackupPage refuses unless the stored value opens the wallet ── */
   const BP = rd('Spixi/Pages/Settings/BackupPage.xaml.cs');
-  const bk = body(BP, 'public static async Task<bool> backupAccount()');
+  const bk = body(BP, 'public static async Task<BackupResult> backupAccount()');
   const refuse = (() => { const i = bk.indexOf('if (string.IsNullOrEmpty(password) || !IxianHandler.getWalletStorage().isValidPassword(password))'); return i < 0 ? '' : body(bk.slice(i), 'if (string.IsNullOrEmpty(password)'); })();
   const e = {
     read: /string\? password = await Task\.Run\(\(\) => WalletPassStore\.read\(\)\);/.test(bk),
-    refuse: refuse.length > 0 && /Logging\.error\("[^"+]*"\);\s*return false;\s*\}$/.test(refuse)
-      && /\}\s*return true;\s*\}$/.test(bk) && (bk.match(/return false;/g) || []).length === 2 && /backupThrew = true;\s*return false;/.test(bk),   // re-based (revfix3): an exception is no backup either
+    refuse: refuse.length > 0 && /Logging\.error\("[^"+]*"\);\s*return BackupResult\.Refused;\s*\}$/.test(refuse)
+      && /\}\s*return BackupResult\.Made;\s*\}$/.test(bk) && (bk.match(/return BackupResult\.Made;/g) || []).length === 1 && (bk.match(/return BackupResult\.(?:Refused|Failed);/g) || []).length === 2
+      && /Logging\.error\("Exception backing up account: " \+ ex\.ToString\(\)\);\s*return BackupResult\.Failed;/.test(bk),   // re-based (revfix3): an exception is no backup either · re-based (clean8): the answer is one of three words (made, refused, failed), no flag
     order: bk.indexOf('WalletPassStore.read()') < bk.indexOf('if (string.IsNullOrEmpty(password)')
       && bk.indexOf('if (string.IsNullOrEmpty(password)') < bk.indexOf('ZipFile.Open(')
       && bk.indexOf('ZipFile.Open(') < bk.indexOf('encryptWithPassword(bytes_to_encrypt, password, true)'),
@@ -144,10 +145,11 @@ export default async function (h) {
      callers, with a string every language file carries. */
   const LANGS = readdirSync(join(root, 'Spixi/Resources/Raw/lang')).filter((x) => /^[a-z]{2}-[a-z]{2}\.txt$/.test(x));
   const onBk = body(BP, 'private async void onBackupAccount()');
-  const alertFn = body(BP, 'public static void alertBackupRefused(SpixiContentPage page)');
+  const alertFn = body(BP, 'public static void alertBackupNotMade(SpixiContentPage page, BackupResult result)');
   const spBk = slice(SP, 'current_url.Equals("ixian:backupAccount", StringComparison.Ordinal)', 'current_url.Equals("ixian:backupWallet"');
-  e.alertBoth = /^\{\s*if \(!await backupAccount\(\)\)\s*\{\s*alertBackupRefused\(this\);\s*\}\s*pushBackupStatus\(this\);\s*\}$/.test(onBk)
-    && /runBackupThenPush\(async \(\) =>\s*\{\s*if \(!await BackupPage\.backupAccount\(\)\)\s*\{\s*BackupPage\.alertBackupRefused\(this\);\s*\}\s*\}\);/.test(spBk)
+  /* re-based (clean8): each caller takes the word and alerts for every word but Made (the text for the word: pins-revfix3/a-cs r7) */
+  e.alertBoth = /^\{\s*BackupResult result = await backupAccount\(\);\s*if \(result != BackupResult\.Made\)\s*\{\s*alertBackupNotMade\(this, result\);\s*\}\s*pushBackupStatus\(this\);\s*\}$/.test(onBk)
+    && /runBackupThenPush\(async \(\) =>\s*\{\s*BackupPage\.BackupResult result = await BackupPage\.backupAccount\(\);\s*if \(result != BackupPage\.BackupResult\.Made\)\s*\{\s*BackupPage\.alertBackupNotMade\(this, result\);\s*\}\s*\}\);/.test(spBk)
     && !/runBackupThenPush\(BackupPage\.backupAccount\)/.test(SP);
   e.alertKeys = /_SL\("settings-backup-refused-title"\) \?\? "[^"]+"/.test(alertFn) && /_SL\("settings-backup-refused-text"\) \?\? "[^"]+"/.test(alertFn)
     && /displaySpixiAlert\(/.test(alertFn);

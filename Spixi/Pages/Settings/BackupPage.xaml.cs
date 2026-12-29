@@ -88,26 +88,29 @@ namespace SPIXI
 
         private async void onBackupAccount()
         {
-            if (!await backupAccount())
+            BackupResult result = await backupAccount();
+            if (result != BackupResult.Made)
             {
-                alertBackupRefused(this);
+                alertBackupNotMade(this, result);
             }
             pushBackupStatus(this);
         }
 
+        /** What became of an account backup. Made: it went ahead. Refused: no stored password opens the wallet, and nothing
+         *  was written. Failed: an exception. */
+        public enum BackupResult { Made, Refused, Failed }
+
         /** The page gets one thing at the end of a backup, the stored date (setLastBackup): the same date as before
-         *  says "no new backup", not why. So a backup that was not made is told by a native alert. Both callers (onBackupAccount here, SettingsPage's ixian:backupAccount) call this when backupAccount() answers
-         *  false. Nothing was recorded, so the page keeps the date of before. */
-        public static void alertBackupRefused(SpixiContentPage page)
+         *  says "no new backup", not why. So a backup that was not made is told by a native alert, with the text for its
+         *  word. Both callers (onBackupAccount here, SettingsPage's ixian:backupAccount) call this for Refused and Failed. */
+        public static void alertBackupNotMade(SpixiContentPage page, BackupResult result)
         {
             _ = page.displaySpixiAlert(SpixiLocalization._SL("settings-backup-refused-title") ?? "Backup not made",
-                backupThrew ? SpixiLocalization._SL("settings-backup-failed-text") ?? BackupFailedText
+                result == BackupResult.Failed ? SpixiLocalization._SL("settings-backup-failed-text") ?? BackupFailedText
                     : SpixiLocalization._SL("settings-backup-refused-text") ?? "Spixi could not read your saved password, so no backup was made. Restart Spixi, enter your password if asked, then back up again.",
                 SpixiLocalization._SL("global-dialog-ok") ?? "OK");
         }
 
-        /* The last account backup ended with an exception, not with the refused password: another text, the same alert. */
-        private static bool backupThrew = false;
         private const string BackupFailedText = "Something went wrong, so no backup was made. Check the free space on this device, then try again.";
         private const int AlertWaitMs = 15 * 60 * 1000;   // how long alertBackupFailed waits for a moment in which it can show its alert
         private const string NotSavedText = "The backup was not saved. A backup file from this try can be empty or incomplete, so do not use it. Check the free space, then back up again.";
@@ -391,14 +394,13 @@ namespace SPIXI
             });
         }
 
-        /** false = no backup: REFUSED (no stored password that opens the wallet — nothing written) or an exception; the
-         *  caller alerts. true = it went ahead, also when the user closed the share sheet (each platform reports that as a value, not
-         *  as an exception; recordBackupIfSaved reads it). */
-        public static async Task<bool> backupAccount()
+        /** Made = the backup went ahead, also when the user closed the share sheet (each platform reports that as a value,
+         *  not as an exception; recordBackupIfSaved reads it). Refused = no stored password that opens the wallet: nothing
+         *  was written. Failed = an exception. The caller alerts for Refused and Failed (alertBackupNotMade). */
+        public static async Task<BackupResult> backupAccount()
         {
             try
             {
-                backupThrew = false;
                 /* The archive is encrypted with the STORED password: read it first (off the UI thread; the store bounds
                  * its own wait) and refuse unless it opens this wallet. A missing or stale password would make a backup
                  * that nobody can open. Refusing before the zip is built also leaves no unencrypted archive behind. */
@@ -406,7 +408,7 @@ namespace SPIXI
                 if (string.IsNullOrEmpty(password) || !IxianHandler.getWalletStorage().isValidPassword(password))
                 {
                     Logging.error("Backup refused: no stored password that opens the wallet.");
-                    return false;
+                    return BackupResult.Refused;
                 }
 
                 // TODO add file header
@@ -464,10 +466,9 @@ namespace SPIXI
             catch (Exception ex)
             {
                 Logging.error("Exception backing up account: " + ex.ToString());
-                backupThrew = true;
-                return false;
+                return BackupResult.Failed;
             }
-            return true;
+            return BackupResult.Made;
         }
 
         // The question belongs to this screen: leaving it drops a pending wait or question.

@@ -637,7 +637,7 @@ namespace SPIXI
                         refused++;   // the contact is still there (its removal was refused): its files stay with it
                         continue;
                     }
-                    // The per-contact Spixi stores of THIS address (SAppJoins, SVoicePlayed, SPhotoGroups, SThreads), as
+                    // The per-contact Spixi stores of THIS address (SAppJoins, SVoicePlayed, SPhotoGroups and the thread store), as
                     // SContacts.removeContact forgets them
                     SPeerLocalStores.forget(address.ToString());
                     if (!fDirsOk)

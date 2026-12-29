@@ -159,7 +159,7 @@ namespace SPIXI.Network
          * a BotInfo off the wire). With 0, `setMessageError` and `getMessage` would find no message there, and the
          * bubble would keep its clock. So the channel is resolved from the message id.
          * FAIL-SOFT: the resolver returns the fallback when no channel holds the id. It finds the channel of a bot
-         * room and the thread of a 1:1 chat (SThreads.holding); a message on channel 0 keeps its answer. It cannot
+         * room and the thread of a 1:1 chat; a message on channel 0 keeps its answer. It cannot
          * write to a channel that does not hold the message.
          * `markGroupCopyFailed` is still handed the ARGUMENT, not `ch`: that walk starts on a GROUP, and `ch` is
          * the channel of a BOT ROOM, a different room. The group walk does its own resolve per group. */

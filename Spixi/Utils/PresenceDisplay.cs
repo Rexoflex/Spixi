@@ -14,7 +14,7 @@ namespace SPIXI
      * (CoreConfig.clientPresenceExpiration) plus cleanup. So it does not say that the contact is here now.
      *
      * shownOnline = friend.online AND the newest sighting is at most OnlineWindowSec old.
-     *   · a sighting = the presence keepalive timestamp (`friend.lastSeenTime`, network seconds, always a presence
+     *   · a sighting = the presence keepalive timestamp (`friend.lastSeenTime`, network seconds; for a contact of the friend list always a presence
      *     timestamp: set in NetworkProtocol, and by Core's transactionSend for a payment contact that Core adds) or
      *     the creation time of the newest message from them that reached us
      *     (noteHeard — memory only, the same clock).

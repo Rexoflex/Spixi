@@ -1852,10 +1852,11 @@ namespace SPIXI
             // Execute timer-related functionality immediately
             updateScreen();
 
-            // 1:1 only: a group (FriendType.Group, bot == false) must not take the lock of a
-            // pending contact. That lock belongs to a contact request, and the removal of a
-            // request (ixian:undorequest) sends no leave message; a room leaves through
-            // leaveRoomNow.
+            // 1:1 only: a group (FriendType.Group, bot == false) never takes the lock of a
+            // pending contact. The lock hides the composer and shows the strip of an outgoing
+            // contact request, and both the words and the control of that strip are for a
+            // person, not for a room. updateScreen() has the same test on its pending edge:
+            // keep the two alike.
             if (!friend.bot && friend.type != FriendType.Group)
             {
                 // The lock is for ANY 1:1 that is not Approved, not only RequestSent: the chats
@@ -2906,7 +2907,7 @@ namespace SPIXI
                         r.caseWord = PhotoRules.CaseMissingData;
                         return r;
                     }
-                    try { File.SetLastWriteTimeUtc(dest, DateTime.UtcNow); } catch (Exception) { }   // a fresh time for the sweep of the Sent folder
+                    try { File.SetLastWriteTimeUtc(dest, DateTime.UtcNow); } catch (Exception) { }   // ★ #46 r2 m2: fresh for the Sent sweep
                     r.path = dest;
                     r.caseWord = PhotoRules.CaseCopy;
                 }
@@ -7998,7 +7999,7 @@ namespace SPIXI
             string lv = Math.Max(0, Math.Min(100, level)).ToString(System.Globalization.CultureInfo.InvariantCulture);
             MainThread.BeginInvokeOnMainThread(() =>
             {
-                if (!isDisposed && (stillValid == null || stillValid()))   // tested again HERE: a level must not reach the shell after the "stopped" of its recording
+                if (!isDisposed && (stillValid == null || stillValid()))   // tested again HERE: a level must not reach the shell after its recording has ended
                 {
                     Utils.sendUiCommand(this, "voiceRecLevel", lv);
                 }

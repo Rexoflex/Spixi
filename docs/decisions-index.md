@@ -1460,3 +1460,8 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3372 | No page limit is raised: history comments leave `home.html`; two comment sentences of `clean1`. |
 | #3373 | One walk: 16 cards in five parts, about 95 minutes. |
 | #3374 | The review. |
+
+### Clean C# for the reviewer: the comments of `SpixiContentPage.cs` (`clean2`, 2026-12-29, #3401, L482, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3401 | Comments only, proved by the token stream; a map at the class head; six smoke rows read code (or the new words) in place of history comments; three review rounds, 1 MINOR and 2 NIT recorded. |

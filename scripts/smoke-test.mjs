@@ -5968,7 +5968,7 @@ console.log('missing-bits Batch B — B2 pattern default · B3 tx-details shell 
        * session, and both branch on the same resolved appearance. */
       ok(/return liveSurfaceColorString\(\);/.test(
         scp.slice(scp.indexOf('protected virtual string systemBarSurfaceColorString()'),
-          scp.indexOf('// ★ N73 (#391): the same answer as a hex string')))
+          scp.indexOf('private static string surfaceColorStringFor(string html_file_name)')))   /* the end of the slice is the next method's head (code), not a comment */
         && /return surfaceColorStringFor\(loadedHtmlFileName \?\? ""\);/.test(
           scp.slice(scp.indexOf('protected string liveSurfaceColorString()'),
             scp.indexOf('protected virtual string systemBarSurfaceColorString()'))),
@@ -6779,7 +6779,7 @@ console.log('r2 (#303) — keyboard native+hardened · amount-QR drop');
     'iOS-29 r2: both notifications observed — WillChangeFrame carries the settled END frame (the determinism the vv event lacks), WillHide zeroes the inset');
   ok(/window\.__setKbInset && window\.__setKbInset\(/.test(scp),
     'iOS-29 r2: the push is guard-called — a shell without the hook (or a stale build) is a silent no-op, never a JS error');
-  ok(/detachKeyboardInsetObserver\(\);   \/\/ iOS-29 r2/.test(scp),
+  ok(/try \{ onTornDown\(\); \}[^\n]*\r?\n#if IOS\s*\r?\n\s*detachKeyboardInsetObserver\(\);/.test(scp),   /* the call in the teardown of Dispose, by the code before it */
     'iOS-29 r2: observers detach on the real teardown path (Dispose-when-popped) — no leaked NSObject observers pushing into dead pages');
   ok(/op\.target\.attachKeyboardInsetObserver\(\);/.test(scp),
     'iOS-29 r2 ★★: the observer ALSO attaches at the overlay present — chat is overlay-presented on iOS and OnAppearing never fires there (review MAJOR-1; OnAppearing alone = dead native lever in the primary flow)');
@@ -14189,7 +14189,7 @@ console.log('#441–#447 — reply-to · privacy shield · banked bugs · wallet
     '★ #438 Z-ORDER: the shield sits ABOVE the native call surface and BELOW the lock\'s own stage. A ring showing the caller\'s name and photo is content too — #272 ruled the lock outranks the call surface and the shield inherits that ruling');
   ok(/foreach \(Page m in nav\.Navigation\.ModalStack\)/.test(scp438),
     '★ #438: EVERY resume shape, not just Chats. An open conversation is an overlay inside the same host grid, but the ModalStack sits ABOVE the page tree — a page-grid cover can never reach it, so the top modal is shielded too');
-  ok(/hidePrivacyShield\(\);\s*\n\s*\/\/ OnAppearing never fires for an in-place present/.test(scp438)
+  ok(/hidePrivacyShield\(\);\s*\n(?:\s*\/\/[^\n]*\n)*\s*try \{ op\.target\.onPresentedInPlace\(\); \}/.test(scp438)   /* the uncover stands just before the in-place hook (comment lines between are skipped) */
     && /PushModalAsync\(op\.target, Config\.defaultXamarinAnimations\);\s*\n\s*hidePrivacyShield\(\);/.test(scp438),
     '★ #438: the shield is dropped the moment the lock is really visible — on BOTH present paths (#230 in-place and the real modal push)');
   ok(/\(Application\.Current as App\)\?\.onLockPresentFailed\(\);\s*\n[\s\S]{0,240}?hidePrivacyShield\(\);/.test(scp438),
@@ -20581,7 +20581,7 @@ console.log('W5/W6/PA1 money pass (#522–#529) — compose live, quote-gated fe
        places that can now be the last writer. */
     ok(/if \(!op\.closing\)\s*\r?\n\s*\{\s*\r?\n\s*try \{ stage\.TranslationX = 0; stage\.Opacity = 1; \} catch \(Exception\) \{ \}/.test(scp6)   // ★ Session I hybrid: the opacity settles beside the translation
        && /op\.stage\.InputTransparent = true;\s*\r?\n[\s\S]{0,700}?op\.stage\.TranslationX = 0;\s*\r?\n\s*\}/.test(scp6)
-       && /op\.stage\.TranslationX = 0;   \/\/ #326 belt/.test(scp6),
+       && /op\.stage\.TranslationX = 0;[^\n]*\r?\n\s*op\.stage\.Content = null;\s*\r?\n\s*op\.target\.Content = op\.targetContent;/.test(scp6),   /* the reset of the dispose branch, by the two statements behind it */
       '★★ ITEM 6 + L8: the translation is ALWAYS reset — by the slide-in unless the stage is closing, by the PARKED close branch, and by the dispose branch. The parked overlay reuses its stage, so a stuck translation would come back displaced on a later present');
     ok(/op\.slideIn = overlayMode && \(slideIn \|\|/.test(scp6) && !/op\.slideIn = slideIn && overlayMode;/.test(scp6),
       '★ ITEM 6 → L9: only the IN-PLACE present can slide — `overlayMode &&` leads the expression. The push fallback re-parents the page, which is the #225 repaint this whole machinery exists to avoid — animating it would add a transform to a frame that is already blank');
@@ -27024,7 +27024,8 @@ console.log('Session K: chat open on the shell\'s paint · the localized-documen
     const wv2 = [/private void wv2Stamp\(string what\)/.test(scp), /wv2Stamp\("load"\);/.test(scp), /wv2Stamp\("navigated"\);/.test(scp), /op\.target\.wv2Stamp\("present"\);/.test(scp)];
     ok(wv2.every(Boolean) || wv2.every((x) => !x),
       '★ Session K [WV2] (#754/#755 Windows ghosts): load · navigated · present, Windows-only, ONE clock per page — a set. Got ' + JSON.stringify(wv2));
-    ok(/#if WINDOWS\s*\n\s*\/\* ★ Session K \(#755[\s\S]*?wv2\.DefaultBackgroundColor = webViewDefaultGround\(\)\.ToWindowsColor\(\);/.test(scp),   /* ★ #1093 RE-BASE: through the overridable hook (CallPage overrides it on Windows) */
+    ok(/#if WINDOWS\s*\n(?:\s*(?:\/\*|\*)[^\n]*\n)+\s*try\s*\{\s*if \(_webView\.Handler\?\.PlatformView is Microsoft\.Maui\.Platform\.MauiWebView wv2\)\s*\{\s*wv2\.DefaultBackgroundColor = webViewDefaultGround\(\)\.ToWindowsColor\(\);/.test(scp)
+      && scp.indexOf('wv2.DefaultBackgroundColor = webViewDefaultGround().ToWindowsColor();') > scp.indexOf('internal void applyPageSurfaceColor()') && scp.indexOf('wv2.DefaultBackgroundColor = webViewDefaultGround().ToWindowsColor();') < scp.indexOf('internal static void recolourStagedGrounds('),   /* ★ #1093 RE-BASE: through the overridable hook (CallPage overrides it on Windows) */
       '★ Session K (#755): WebView2\'s DefaultBackgroundColor is applied inside applyPageSurfaceColor (every surface pass, as soon as the platform view exists) — the same shape as the Android F1 block; webViewNavigating alone was the FIRST NAVIGATION, after a staged overlay could already be composed white');
   }
   /* ★ walk J2 T1 — the group avatar rides the composer's edge, from ONE token */

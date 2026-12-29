@@ -1,4 +1,4 @@
-/* e-tile fingerprints of the photo scenario with the cap absent, on the build of bub1 (was 55feaddc: the tile of a photo that waits and the ring changed there); regenerate with e-tile-capture.mjs — see e-tile.mjs (7) */
+/* e-tile fingerprints of the photo scenario with the cap absent, on the build of bub1 (was 55feaddc: the tile of a photo that waits and the ring changed there); the times lost the class u-tabular (#3393), nothing else; regenerate with e-tile-capture.mjs — see e-tile.mjs (7) */
 export default {
  "quiet": {
   "all": "3e0546329a0f",
@@ -229,7 +229,7 @@ export default {
   ]
  },
  "states0": {
-  "all": "1ccd793ec936",
+  "all": "670a939869c1",
   "rows": [
    "ca39b92aee6d",
    "492e2fa17b0f",
@@ -238,13 +238,13 @@ export default {
    "d30fd56fabe7",
    "499751c19554",
    "89cdbf44c458",
-   "a4c2cb4e2117",
-   "0d3781bd3a38",
-   "f1e96cc859a0"
+   "635889eba56d",
+   "d90a19ac6f04",
+   "d0e9e4506baf"
   ]
  },
  "states1": {
-  "all": "173c9528ada3",
+  "all": "bcf5ba49712c",
   "rows": [
    "ca39b92aee6d",
    "492e2fa17b0f",
@@ -253,13 +253,13 @@ export default {
    "d07c795c0fd6",
    "499751c19554",
    "89cdbf44c458",
-   "a4c2cb4e2117",
-   "0d3781bd3a38",
-   "f1e96cc859a0"
+   "635889eba56d",
+   "d90a19ac6f04",
+   "d0e9e4506baf"
   ]
  },
  "states2": {
-  "all": "173c9528ada3",
+  "all": "bcf5ba49712c",
   "rows": [
    "ca39b92aee6d",
    "492e2fa17b0f",
@@ -268,9 +268,9 @@ export default {
    "d07c795c0fd6",
    "499751c19554",
    "89cdbf44c458",
-   "a4c2cb4e2117",
-   "0d3781bd3a38",
-   "f1e96cc859a0"
+   "635889eba56d",
+   "d90a19ac6f04",
+   "d0e9e4506baf"
   ]
  }
 };

@@ -187,7 +187,7 @@ export function createWalletReceive({
     display = createAmountDisplay({ className: 'c-wallet-receive__amount', strings });
     display.setAttribute('aria-label', strings.requestAmount || 'Request an amount');
     fiat = document.createElement('p');
-    fiat.className = 'c-wallet-receive__fiat u-tabular';
+    fiat.className = 'c-wallet-receive__fiat';
     fiat.hidden = true;
     amtBox.append(display, fiat);
     step2.append(amtBox);
@@ -618,14 +618,14 @@ export function openAddressSheet({ address = '', strings = getStrings(), host, o
   const addrRow = document.createElement('div');
   addrRow.className = 'c-wallet-receive__addr c-addr-sheet__addr';
   const addrValue = document.createElement('span');
-  addrValue.className = 'c-wallet-receive__addrvalue u-tabular';
+  addrValue.className = 'c-wallet-receive__addrvalue';
   addrValue.textContent = address;
   /* ★ #1358: ONE start…end group (8 + 8). The full value stays in the DOM (screen readers read it; it is what a pin and a
      selection see); a tap on the short form shows it in full, a second tap folds it again. */
   const addrS = String(address);
   const shortBtn = document.createElement('button');
   shortBtn.type = 'button';
-  shortBtn.className = 'c-addr-sheet__short u-tabular u-hover';
+  shortBtn.className = 'c-addr-sheet__short u-hover';
   shortBtn.setAttribute('aria-expanded', 'false');
   shortBtn.setAttribute('aria-label', addrS);
   shortBtn.textContent = addrS.length > 20 ? addrS.slice(0, 8) + ' … ' + addrS.slice(-8) : addrS;

@@ -45,7 +45,7 @@ Figma variants: today / yesterday / weekday / date. Rules (best practice, matchi
 | older | `DD MMM YYYY` | 03 Jun 2025 |
 
 - Re-render triggers: minute tick only while a visible row shows a today-time; midnight rollover re-classifies all rows (single scheduled task, not per-row timers).
-- All timestamps tabular (`.u-tabular`) so columns don't shimmy.
+- Times have the normal digits of the font (#3393); digits of one width stand only where a number runs (base.css).
 - Same component serves conversation date-separators and bubble times with different variants (bubble: always `HH:mm`).
 
 ## 4. Indicators (18px, radius-full)

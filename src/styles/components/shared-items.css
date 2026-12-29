@@ -145,7 +145,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.c-shared__row-title { font-size: var(--font-size-body-md); line-height: var(--line-height-body-md); }
+.c-shared__row-title { font-size: var(--font-size-body-md); line-height: var(--line-height-body-md); font-weight: var(--row-title-weight); }
 .c-shared__row-sub { font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); color: var(--text-neutral-02); }
 @media (hover: hover) and (pointer: fine) {
   .c-shared__row:hover, .c-shared__all:hover { background: var(--surface-card-hover); }

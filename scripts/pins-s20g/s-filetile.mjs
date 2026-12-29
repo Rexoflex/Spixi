@@ -53,7 +53,7 @@ export default async function (h) {
         name: nm && [cs(nm).fontSize, cs(nm).fontWeight, nm.textContent].join(' '), meta: mt && [cs(mt).fontSize, mt.textContent].join(' '), aria: row.getAttribute('aria-label') };
     });
     r.chatInfo = n.ci.length === 3 && n.ci.map((x) => x.kind + ':' + x.tag).join() === 'pdf:PDF,archive:ZIP,other:-'
-      && n.ci.every((x) => x.hidden === 'true' && x.svg && /^15\.5px (600|var\(--font-weight-semibold\)) /.test(x.name || '') && /^13\.5px /.test(x.meta || ''))
+      && n.ci.every((x) => x.hidden === 'true' && x.svg && /^15\.5px (500|var\(--row-title-weight\)) /.test(x.name || '') && /^13\.5px /.test(x.meta || ''))
       && /Not on this device$/.test(n.ci[1].meta) && !/Not on this device/.test(n.ci[0].meta)
       && n.ci[1].aria === 'backup.zip, ' + n.ci[1].meta.replace(/^13\.5px /, '');
     const ct = rows[0] && rows[0].querySelector('.c-file-tile');

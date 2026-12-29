@@ -273,7 +273,7 @@ export function createChatItem({
   if (pinned) row1.append(icon('pin', { size: 16 }));
   if (timestamp) {                                   // 0 / NaN / undefined → no time (0 is an "unset" sentinel, not 1970)
     const time = document.createElement('span');
-    time.className = 'c-chatlist-item__time u-tabular';
+    time.className = 'c-chatlist-item__time';
     time.textContent = formatChatTimestamp(timestamp, strings);
     time.dataset.ts = timestamp;
     row1.append(time);

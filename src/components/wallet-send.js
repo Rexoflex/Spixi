@@ -263,7 +263,7 @@ export function createWalletSend({
   const amtDisplay = createAmountDisplay({ className: 'c-wallet-send__amount', strings });
   amtDisplay.setAttribute('aria-label', strings.amount || 'Amount');
   const fiat = document.createElement('p');
-  fiat.className = 'c-wallet-send__fiat u-tabular';
+  fiat.className = 'c-wallet-send__fiat';
   fiat.hidden = true;
   amtBox.append(amtDisplay, fiat);
   amtSec.append(amtBox);
@@ -311,7 +311,7 @@ export function createWalletSend({
   const amtRow = document.createElement('div');
   amtRow.className = 'c-wallet-send__amountrow';
   const availLine = document.createElement('p');
-  availLine.className = 'c-wallet-send__meta u-tabular';
+  availLine.className = 'c-wallet-send__meta';
   const renderAvail = () => {
     if (balU === null) { availLine.textContent = ''; return; }   // ★ MINOR-2: unknown until the first quote
     availLine.textContent = (strings.available || 'Available: {b} IXI').split('{b}').join(groupAmountDisplay(fromUnits(balU)));   // ★ I-6 (#360)
@@ -334,7 +334,7 @@ export function createWalletSend({
   amtSec.append(overRow);
 
   const feeLine = document.createElement('p');
-  feeLine.className = 'c-wallet-send__meta c-wallet-send__fee u-tabular';
+  feeLine.className = 'c-wallet-send__meta c-wallet-send__fee';
   feeLine.setAttribute('role', 'status');                  // the fee arriving IS the unlock signal (loop a11y)
   amtSec.append(feeLine);
   el.append(amtSec);
@@ -367,7 +367,7 @@ export function createWalletSend({
     picked.append(pn);
     if (hasName) {
       const pa = document.createElement('span');
-      pa.className = 'c-wallet-send__pickedaddr u-tabular';
+      pa.className = 'c-wallet-send__pickedaddr';
       pa.textContent = truncateAddressMiddle(recipient.address, 9, 6);
       picked.append(pa);
     }
@@ -734,7 +734,7 @@ export function openPaymentReview({
   wn.className = 'c-sendreview__name';
   wn.textContent = (r.name && r.name !== r.address) ? r.name : (strings.address || 'Address');
   const wa = document.createElement('div');
-  wa.className = 'c-sendreview__addr u-tabular';
+  wa.className = 'c-sendreview__addr';
   wa.textContent = r.address || '';
   wt.append(wn, wa);
   who.append(wt);
@@ -746,7 +746,7 @@ export function openPaymentReview({
     const rr = document.createElement('div');
     rr.className = 'c-sendreview__row';
     const l = document.createElement('span'); l.className = 'c-sendreview__rowlabel'; l.textContent = label;
-    const v = document.createElement('span'); v.className = 'c-sendreview__rowvalue u-tabular';
+    const v = document.createElement('span'); v.className = 'c-sendreview__rowvalue';
     rr.append(l, v);
     rowsBox.append(rr);
     return v;

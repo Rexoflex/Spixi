@@ -145,7 +145,7 @@ export function createScanProgress({ strings = getStrings(), onOpen } = {}) {
   col.append(text, sub);
 
   const pct = document.createElement('span');
-  pct.className = 'c-scanprog__pct u-tabular';
+  pct.className = 'c-scanprog__pct';
   pct.setAttribute('role', 'progressbar');
   pct.setAttribute('aria-valuemin', '0');
   pct.setAttribute('aria-valuemax', '100');

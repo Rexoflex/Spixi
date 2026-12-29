@@ -35,7 +35,7 @@
   font-family: var(--font-secondary);
   font-size: var(--font-size-label-md);
   line-height: var(--line-height-label-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--row-title-weight);
   color: var(--text-neutral-01);
   overflow: hidden;
   text-overflow: ellipsis;

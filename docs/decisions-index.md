@@ -1460,3 +1460,11 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3372 | No page limit is raised: history comments leave `home.html`; two comment sentences of `clean1`. |
 | #3373 | One walk: 16 cards in five parts, about 95 minutes. |
 | #3374 | The review. |
+
+### smooth1 (2026-12-29, #3391–#3394, L481, no packet) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #3391 | 🟡 The format bar that rises with the field is not in the branch: stopped after the last review round. |
+| #3392 | One function for a part that opens in its place (`unfold.js`); the tapped row stays as far as the page can scroll. |
+| #3393 | The names of all lists: weight 500 by `--row-title-weight`. Digits of one width only where a number runs or is typed: one rule in `base.css`. |
+| #3394 | The review. |

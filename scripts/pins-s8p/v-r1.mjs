@@ -231,7 +231,7 @@ export default async function (h) {
     const track = hint && hint.parentElement;
     const cs = (e, p) => W.getComputedStyle(e).getPropertyValue(p);
     r.hintOverlay = !!track && track.classList.contains('c-composer__rec-track') && wave.parentElement === track
-      && cs(hint, 'position') === 'absolute' && cs(track, 'position') === 'relative' && hint.classList.contains('u-tabular')
+      && cs(hint, 'position') === 'absolute' && cs(track, 'position') === 'relative' && cs(hint, 'font-variant-numeric') === 'tabular-nums'   /* re-based: the rule of the running numbers stands in base.css */
       && [...bar.children].indexOf(track) === [...bar.children].indexOf(bar.querySelector('.c-composer__rec-time')) + 1;
     /* ★ #46 picks r2 (MINOR-1): one line beside ≥ 48 px of wave, or hidden — the CSS (max-width 100% − 48 px, nowrap, a
        cramped hint is visibility:hidden) and the flag from the hint's own overflow (jsdom has no layout: the widths are stubbed) */

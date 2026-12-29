@@ -1360,7 +1360,7 @@
   --row-time-size: 12px;                              /* ★ Session J (walk A7 "the chats-row timestamp still reads huge"): MEASURED on the reference screenshots — digit height TG 21–22 px · WA 28 · ours 25 at 14 CSS; TG's row time is ≈12 CSS on this phone. Reversal = var(--font-size-body-sm) (14) */
   --row-time-line-height: 16px;                       /* reversal = var(--line-height-body-sm) (20) */
   --tx-name-size: 15px;                               /* was var(--font-size-body-lg) = 18 mobile */
-  --tx-name-weight: var(--font-weight-semibold);      /* was regular (#277) */
+  --tx-name-weight: var(--row-title-weight);          /* the names of all lists have one weight */
   --chip-weight: var(--font-weight-medium);           /* ★ #1148 (1) (Damir walk, session 4): 600 → 500 — supersedes #735 P.S. "weight UP" for every c-chip (chats / wallet filters); the selected chip keeps 500, its fill shows the state. Reversal = var(--font-weight-semibold); before #735 = inherited regular */
 
   /* ★ SESSION I — THE GAP CANON (sheets 3a/3b/3c, "canon everywhere"). Four row heights
@@ -1392,9 +1392,6 @@
   --menu-row-h: 40px;                                 /* was var(--size-target-min) = 44 */
   --menu-row-gap: 10px;                               /* was var(--spacing-12) */
   --menu-gap: 4px;                                    /* was var(--spacing-8) */
-
-  /* balance figures: tabular numerals so digits align and don't jitter on update
-     (Sora + Source Sans 3 both ship tnum). Usage: .u-tabular { font-feature-settings: "tnum" 1; } */
 
   /* ★ S11 B (#1262) — illustration set. The inline art (illustrations.js) reads these, so
      one drawing serves both themes; values = the design file's .t-light set. The art's

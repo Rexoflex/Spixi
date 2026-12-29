@@ -277,7 +277,7 @@
 .c-chat-info__presence[hidden] { display: none; }
 /* ★ Session Y (#875 P7): THE ADDRESS UNDER THE NAME — the hero's last line. The #211
    truncated form in the sub register, a 16px code glyph beside it (the sheet it opens IS
-   the QR), tabular so the digits sit still. It is a <button> when a host wires the
+   the QR). It is a <button> when a host wires the
    sheet: reset the button box, keep a 32 min-height + padding, wash on press.
    ★ Damir (Session Y, on four rendered variants): the TAPPABLE line is ACTION INK — blue
    text + blue glyph, no ground (iOS Contacts' number, Telegram's @username: the oldest
@@ -602,6 +602,7 @@ button.c-chat-info__hero-addr:active { background: var(--surface-interactive-pre
   min-width: 0;
   color: var(--text-neutral-01);
   font-size: var(--font-size-body-md);
+  font-weight: var(--row-title-weight);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

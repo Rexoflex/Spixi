@@ -1139,3 +1139,10 @@ The mini app bridge listens to the main page only: one pure rule, asked by the A
   > - Smoke: 8723 (1 timing red) · CSH 1539 · app C# code lines 68,454 · switches 75.
   > - Merged: the art train with `fixb9` (54), `firstrow` (55). The new welcome and the format bar: no switch; I-WELCOME and I-FORMAT must pass before the launch (ruling 2754).
   > - Last (`docs/handoff-2026-12-…`): `28-revfix6` · `28-train11` · `23-toolsgate` (cards).
+- **2026-12-29 · Session smooth1** (MC `smooth1`; `work/smooth1` on `work/train12` @ `d9fc1a71`; #3391–#3394, L481; rulings 3354, 3355). Parts that open in their place move softly by one function (`unfold.js`: the six steps of How to use, the payments in Chat info, Read more and Advanced, the link field of Add app, the receipt); the names of all lists have the weight 500; digits of one width only where a number runs or is typed. **Stopped: the format bar that rises with the field (#3391), not clean at the last permitted round.** Page code only.
+  - Baselines on the branch: @@SMOKE@@ (one full run, alone, on the last code) · CSH and app C# code lines as the base (1575 · 68,627) · switches 76.
+  - NEXT SESSION: by Mission Control. Owed: the walk `docs/walk-smooth1.md` (3 cards) after train 12; one more review round for the bar, if Damir gives it.
+  - The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word:
+  > - `work/train12` (#3371) = train 11 + `small2`, `revfix8`, `revfix14`, `look1b`, `ag4`, `clean1`, `revfix6`. Walks owed: `docs/walk-train11.md`, `-train12.md`.
+  > - Smoke: 8781 · CSH 1575 · C# code lines 68,627 · switches 76.
+  > - Last (`docs/handoff-2026-12-…`): `29-train12` · `28-train11` · `23-toolsgate`.

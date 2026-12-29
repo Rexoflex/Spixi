@@ -867,7 +867,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-variant-numeric: tabular-nums;
 }
 .c-settings__ignored-row .c-button { flex: none; }
 

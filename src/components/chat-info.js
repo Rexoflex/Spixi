@@ -71,6 +71,7 @@ import { createTopbar } from './topbar.js';
 import { createBadge } from './badge.js';
 import { createSearchField } from './search-field.js';
 import { createTxItem } from './txlist-item.js';
+import { unfold } from './unfold.js';
 import { createModal, openModal } from './modal.js';
 import { overlayId, setOverlayOpts, dismissOverlay } from './overlay.js';
 import { createSheet, openSheet, closeSheet } from './sheet.js';
@@ -381,7 +382,7 @@ export function createChatInfo({
     if (onAddressSheet) addrRow.type = 'button';
     addrRow.className = 'c-chat-info__addr-row c-chat-info__hero-addr';
     const addrVal = document.createElement('span');
-    addrVal.className = 'c-chat-info__addr-value u-tabular';
+    addrVal.className = 'c-chat-info__addr-value';
     addrVal.textContent = truncateAddressMiddle(address, 9, 6);
     addrRow.append(addrVal);
     if (onAddressSheet) {
@@ -1087,7 +1088,7 @@ export function createChatInfo({
     toggle.setAttribute('aria-controls', list.id);
     let built = false;
     toggle.addEventListener('click', () => {
-      const open = list.hidden;
+      const open = toggle.getAttribute('aria-expanded') !== 'true';
       if (open && !built) {                    // lazy — same reveal grammar as the QR
         for (const tx of txs.slice(0, TX_PREVIEW)) {
           list.append(createTxItem({ ...tx, onClick: onTx ? () => onTx(tx) : tx.onClick, strings }));
@@ -1109,7 +1110,7 @@ export function createChatInfo({
         }
         built = true;
       }
-      list.hidden = !open;
+      unfold(list, open);
       toggle.setAttribute('aria-expanded', String(open));
       try { p1Shown(open ? 'chatinfo-txs-open' : 'chatinfo-txs-close'); } catch (e) {}   // ★ P-1 (#1127) — TEMPORARY, retire with the [P1] set
     });

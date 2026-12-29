@@ -299,7 +299,7 @@
 .c-settings-security__tier-name {
   color: var(--text-neutral-01);
   font-size: var(--font-size-body-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--row-title-weight);
 }
 .c-settings-security__tier-desc {
   color: var(--text-neutral-02);
@@ -479,7 +479,6 @@
   text-align: end;
   font-weight: var(--font-weight-bold);
   color: var(--text-action-default);
-  font-feature-settings: "tnum" 1;
 }
 .c-settings-appearance__cn { flex: none; width: 22px; height: 18px; border: 2.2px solid var(--text-neutral-02); border-inline-start: 0; border-block-end: 0; }
 .c-settings-appearance__cn--s { border-start-end-radius: 3px; }

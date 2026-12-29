@@ -47,9 +47,9 @@ export function createChatThreads({ getStrings, send, openPanel, closePanel, onT
     const line = t.kind ? kindLabel(t.kind) : t.text;
     if (line) main.append(el('span', 'c-agent-th__line', line));
     const side = el('span', 'c-agent-th__side');
-    if (t.ts) side.append(el('span', 'c-agent-th__time u-tabular', formatChatTimestamp(t.ts * 1000, strings)));
+    if (t.ts) side.append(el('span', 'c-agent-th__time', formatChatTimestamp(t.ts * 1000, strings)));
     if (t.unread) {
-      const count = el('span', 'c-agent-th__count u-tabular', formatCount(t.unread));
+      const count = el('span', 'c-agent-th__count', formatCount(t.unread));
       count.setAttribute('role', 'img');
       count.setAttribute('aria-label', t.unread + ' ' + (strings.unread || 'unread'));
       side.append(count);

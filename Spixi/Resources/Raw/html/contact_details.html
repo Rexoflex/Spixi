@@ -1580,7 +1580,7 @@ html:root .c-modal:not([data-open]) * {   /* ★ Batch A loop r1 (A-1): a CLOSIN
 .c-chat-info__presence[hidden] { display: none; }
 /* ★ Session Y (#875 P7): THE ADDRESS UNDER THE NAME — the hero's last line. The #211
    truncated form in the sub register, a 16px code glyph beside it (the sheet it opens IS
-   the QR), tabular so the digits sit still. It is a <button> when a host wires the
+   the QR). It is a <button> when a host wires the
    sheet: reset the button box, keep a 32 min-height + padding, wash on press.
    ★ Damir (Session Y, on four rendered variants): the TAPPABLE line is ACTION INK — blue
    text + blue glyph, no ground (iOS Contacts' number, Telegram's @username: the oldest
@@ -1905,6 +1905,7 @@ button.c-chat-info__hero-addr:active { background: var(--surface-interactive-pre
   min-width: 0;
   color: var(--text-neutral-01);
   font-size: var(--font-size-body-md);
+  font-weight: var(--row-title-weight);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2250,7 +2251,7 @@ button.c-chat-info__hero-addr:active { background: var(--surface-interactive-pre
   color: var(--text-neutral-01);
   font-family: var(--font-secondary);
   font-size: var(--font-size-body-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--row-title-weight);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2641,7 +2642,7 @@ button.c-chat-info__hero-addr:active { background: var(--surface-interactive-pre
   font-weight: var(--font-weight-semibold);
   color: var(--text-neutral-02);
 }
-.c-contacts-group__members-count { font-weight: var(--font-weight-medium); font-variant-numeric: tabular-nums; }
+.c-contacts-group__members-count { font-weight: var(--font-weight-medium); }
 .c-contacts-group__chips {
   display: flex;
   flex-wrap: wrap;
@@ -3012,7 +3013,7 @@ button.c-chat-info__hero-addr:active { background: var(--surface-interactive-pre
 </style><!-- #251: group-surface member filter (≥8 members) -->
 <style data-src="../styles/components/member-sheet.css">
 /* c-member — group member identity sheet (#99). Centered identity column;
-   the address is the hero: full, tabular, copyable. */
+   the address is the hero: full, copyable. */
 
 .c-member {
   display: flex;
@@ -4222,7 +4223,7 @@ button.c-member__id:active { background: var(--surface-interactive-pressed); }
   flex: 1; min-width: 0;
   font-family: var(--font-secondary);
   font-size: var(--font-size-body-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--row-title-weight);
   color: var(--text-neutral-01);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
@@ -4517,7 +4518,7 @@ button.c-member__id:active { background: var(--surface-interactive-pressed); }
   color: var(--text-neutral-01);
   font-family: var(--font-secondary);
   font-size: var(--font-size-body-md);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--row-title-weight);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -4802,7 +4803,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 .c-amount-pad__key {
   height: clamp(48px, 8vh, 64px); display: grid; place-items: center; margin: 0; padding: 0;
   border: 0; border-radius: var(--radius-16); background: transparent; color: var(--text-neutral-01);
-  font-family: var(--font-primary); font-size: 28px; font-weight: var(--font-weight-medium); font-variant-numeric: tabular-nums;
+  font-family: var(--font-primary); font-size: 28px; font-weight: var(--font-weight-medium);
   cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent; touch-action: manipulation;
 }
@@ -5325,7 +5326,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
 /* count inside a filter chip (Damir 2026-07-09): a plain trailing NUMBER, sits
    after the label via the chip's flex gap. Muted so the label stays primary; the
    selected chip tints it with the chip text colour (inherits currentColor). */
-.c-chip__count { flex: none; font-variant-numeric: tabular-nums; opacity: 0.7; }
+.c-chip__count { flex: none; opacity: 0.7; }
 .c-chip[aria-pressed="true"] .c-chip__count { opacity: 1; }
 
 /* readonly (display) variant — non-interactive tags e.g. app permissions/capabilities */
@@ -5571,7 +5572,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.c-shared__row-title { font-size: var(--font-size-body-md); line-height: var(--line-height-body-md); }
+.c-shared__row-title { font-size: var(--font-size-body-md); line-height: var(--line-height-body-md); font-weight: var(--row-title-weight); }
 .c-shared__row-sub { font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); color: var(--text-neutral-02); }
 @media (hover: hover) and (pointer: fine) {
   .c-shared__row:hover, .c-shared__all:hover { background: var(--surface-card-hover); }
@@ -5674,7 +5675,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   color: var(--text-neutral-01);
   font-size: 15.5px;                /* sanctioned: the render's row name */
   line-height: 1.3;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--row-title-weight);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -5683,7 +5684,6 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   color: var(--text-neutral-02);
   font-size: 13.5px;                /* sanctioned: the render's row meta */
   line-height: 1.35;
-  font-feature-settings: "tnum" 1;
 }
 
 </style><!-- ★ S20G Q-1 / B-5: chat info › Files rows lead with the shared file type tile (createKindTile) -->

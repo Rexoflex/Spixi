@@ -74,7 +74,7 @@ function timeEl(timestamp) {
   const d = new Date(timestamp);
   if (isNaN(d)) return null;
   const t = document.createElement('time');
-  t.className = 'c-tcard__time u-tabular';
+  t.className = 'c-tcard__time';
   t.setAttribute('datetime', d.toISOString());
   t.textContent = cardTime(d);
   return t;
@@ -134,8 +134,8 @@ function cardRow(lead, words, round) {
 /* the last line of the words: the text, and the time (and the tick) at its end; `inline` = one short run, "4:12 · 2:31 PM" */
 function cardSub(text, timestamp, inline, tick) {
   const t = timeEl(timestamp);
-  if (inline) return part('c-tcard__sub u-tabular', [text, t && t.textContent].filter(Boolean).join(' · '));
-  const s = part('c-tcard__sub u-tabular');
+  if (inline) return part('c-tcard__sub', [text, t && t.textContent].filter(Boolean).join(' · '));
+  const s = part('c-tcard__sub');
   s.dataset.spread = '';
   if (text) s.append(part('c-tcard__subtext', text));
   if (t) s.append(t);
@@ -284,7 +284,7 @@ export function createPaymentBubble({
     lab.append(' · ', st);
   }
   const amt = document.createElement('span');
-  amt.className = 'c-tcard__amount u-tabular';
+  amt.className = 'c-tcard__amount';
   amt.dataset.tone = tone;
   if (strike) amt.dataset.strike = '';
   amt.dataset.long = num.length > 11 ? '1' : '0';
@@ -734,7 +734,7 @@ export function createFileBubble({
     const d = new Date(timestamp);
     if (!isNaN(d)) { // audit r2
       stampTime = document.createElement('time');
-      stampTime.className = 'c-fbubble__time u-tabular';
+      stampTime.className = 'c-fbubble__time';
       stampTime.setAttribute('datetime', d.toISOString());
       stampTime.textContent = cardTime(d);
     }
@@ -812,7 +812,7 @@ export function createFileGoneBubble({
     const d = new Date(timestamp);
     if (!isNaN(d)) {
       const time = document.createElement('time');
-      time.className = 'c-fbubble__time u-tabular';
+      time.className = 'c-fbubble__time';
       time.setAttribute('datetime', d.toISOString());
       time.textContent = cardTime(d);
       el.append(time);

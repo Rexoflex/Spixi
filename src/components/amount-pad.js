@@ -140,7 +140,7 @@ export function createAmountDisplay({ className = '', strings = getStrings(), un
   out.setAttribute('aria-atomic', 'true');
   out.tabIndex = -1;                                       // the step's focus target (no keyboard to raise)
   const row = document.createElement('span');
-  row.className = 'c-amount__row u-tabular';
+  row.className = 'c-amount__row';
   const u = document.createElement('span');
   u.className = 'c-amount__unit';
   u.textContent = unit;

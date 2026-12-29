@@ -138,7 +138,7 @@ export function showCallScreen({
   n.className = 'c-callscreen__name';
   n.textContent = name || truncateAddressMiddle(address || '');
   const st = document.createElement('p');
-  st.className = 'c-callscreen__state u-tabular';
+  st.className = 'c-callscreen__state';
   st.setAttribute('aria-live', 'off');
   who.append(av, n, st);
   card.append(who);

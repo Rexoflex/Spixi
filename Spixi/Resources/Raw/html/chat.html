@@ -6063,6 +6063,8 @@ div.c-mgrid__load { pointer-events: none; font-variant-numeric: tabular-nums; }
   .c-mviewer__caption { max-height: var(--line-height-body-md); box-sizing: content-box; padding-block: var(--spacing-2); }
   .c-mviewer__strip { display: none; }
   .c-mviewer__acts { padding-block: 0; }
+}
+@media (max-height: 480px) and (min-width: 600px) {
   .c-mviewer__act { flex-direction: row; justify-content: center; min-height: var(--size-target-min); max-width: 160px; padding-block: 0; }
 }
 
@@ -9832,7 +9834,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     a.seen.add(rec.group.index);
   }
   const missing = (a) => Array.from({ length: a.count }, (_, i) => i).filter((i) => !a.seen.has(i));
-  /* `list` = the photos of the album that the log holds, also those from the store: none of them is a place, also not after it was deleted */
+  /* `list` = the photos of the album that the log holds, also those from the store: none of them is a place, also not when it is deleted from now on */
   function placesOf(key, list) {
     const a = comingAlbums.get(key);
     if (!a) return [];
@@ -9936,12 +9938,14 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     const was = albumRuns.get(g.key), fresh = (m) => !!was && was.auto && Date.now() - (m.cameAt || 0) < ACCEPT_GUARD_MS;   // C# takes it in a moment
     const mine = g.members.filter((m) => !aloneIds.has(String(m.id))), live = mine.filter((m) => m.fstate === 'progress' || (m.fstate === 'offer' && (asked(m) || fresh(m))));
     const offers = groupOffers(g).filter((m) => !asked(m) && !fresh(m)), waits = (m) => m.paused && !m.transferStarted;
-    if (offers.length && live.every(waits)) {   // also beside a photo whose sender went away: the others can be loaded
+    const single = (m) => !was && !m.acceptAskedAt && !m.cameAt;   // it ran before this page was made: nobody knows why, so it speaks for itself
+    if (offers.length && live.every((m) => waits(m) || single(m))) {   // also beside a photo whose sender went away: the others can be loaded
       const sizes = offers.map((m) => Number(m.size) || 0);
       return { count: offers.length, size: sizes.every((b) => b > 0) ? formatFileSize(sizes.reduce((a, b) => a + b, 0)) : '', onLoad: () => acceptGroupOffers(g) };
     }
     if (!live.length && !(was && was.auto && g.places.length)) { albumRuns.delete(g.key); return null; }
-    const run = was || { ids: new Set(), auto: live.every((m) => !m.acceptAskedAt) };
+    const run = was || { ids: new Set(), auto: false };
+    if (live.some((m) => m.cameAt && !m.acceptAskedAt)) run.auto = true;
     for (const m of live) run.ids.add(String(m.id));
     albumRuns.set(g.key, run);
     const of = run.auto ? mine : mine.filter((m) => run.ids.has(String(m.id))), total = of.length + (run.auto ? g.places.length : 0);
@@ -9975,6 +9979,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   }
   function acceptGroupOffers(g) {
     if (composerLock) return;
+    if (!(albumRuns.get(g.key) || {}).auto) albumRuns.delete(g.key);   // a new tap, a new count
     for (const m of groupOffers(g)) askAccept(m, true);
     paintAlbum(g.lead.id);
   }

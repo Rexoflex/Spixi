@@ -1148,7 +1148,7 @@ The mini app bridge listens to the main page only: one pure rule, asked by the A
   > - Last (`docs/handoff-2026-12-…`): `29-train12` · `28-train11` · `23-toolsgate`.
   > - Smoke: 8781 · CSH 1575 · C# code lines 68,627 · switches 76.
 - **2026-12-29 · The list of threads and channels** (MC `selector2`; `work/selector2` on `work/bub2` @ `75752018`; #3441–#3443, L486, no packet). The bar opens, for threads and channels; the first page of a thread; an app invite from a thread; the torch; the agent texts in 14 languages. Page code only.
-  - Baselines on the branch: smoke SMOKE_RESULT · CSH and C# code lines as `bub2` (no C# changed): 1583 · 68,803 · switches 77.
+  - Baselines on the branch: smoke 8827 rows (8812 + 15), one full run, alone, on the last code: 8824 green and three red, rows of `pins-ag1` that held the old agent texts; their text is made anew after the run, the modules alone are green, with breaks · CSH and C# code lines as `bub2` (no C# changed): 1583 · 68,803 · switches 77.
   - NEXT SESSION: by Mission Control. Owed: the walk `docs/walk-selector2.md` with the walk of the next join.
   - The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word:
   > - `work/bub2` (#3141–#3144) = train 12 (#3371) + `bub2`. Walks owed: `docs/walk-train11.md`, `-train12.md`, `-bub2.md`.

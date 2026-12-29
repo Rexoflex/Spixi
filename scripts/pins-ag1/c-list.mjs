@@ -71,7 +71,7 @@ export default async function ({ ok, root, readFileSync, join, JSDOM, VirtualCon
   await lone(...args(A, 'Ada', { agent: 'agent-offline' })); Y.back = is(st(A), 1, 0, 1);
   row('12', 'no label while the contact types; it comes back with the message', Y);
   const none = (o) => S.createChatsList({ chats: [], requests: [], ...o }, {}).textContent;
-  row('13', 'an empty Agents view does not say "No chats yet"', { agents: none({ filter: 'agents' }) === 'No chats match “Agents”', search: none({ filter: 'agents', query: 'zed' }) === 'No chats match “zed”', groups: none({ filter: 'groups' }) === 'No groups yet' });
+  row('13', 'an empty Agents view says that there is no agent chat', { agents: none({ filter: 'agents' }) === 'No agent chats yet', search: none({ filter: 'agents', query: 'zed' }) === 'No chats match “zed”', groups: none({ filter: 'groups' }) === 'No groups yet' });
 
   /* the filter */
   await flush(args(A, 'Ada', { agent: 'agent', unread: 2 }), args(B, 'Bob', { agent: 'agent-offline', age: 15 }), args(C, 'Cy', { age: 20, unread: 1 }));

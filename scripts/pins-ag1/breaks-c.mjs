@@ -26,7 +26,7 @@ const BREAKS = [
   { id: 'l14-cache-forgets', pin: L, file: C + 'chats-shell.js', find: 'setAvatarBadge(hit.el, c);', to: 'setAvatarBadge(hit.el, { online: c.online });', red: ['9'] },
   { id: 'l15-name-as-html', pin: L, file: C + 'chatlist-item.js', find: 'nameEl.textContent = displayName;', to: 'nameEl.innerHTML = displayName;', red: ['10'] },
   { id: 'l16-label-while-typing', pin: L, file: C + 'chatlist-item.js', find: 'agentOffline && !online && !typing)', to: 'agentOffline && !online)', red: ['12'] },
-  { id: 'l17-empty-agents', pin: L, file: C + 'chats-shell.js', find: "state.filter === 'agents' ? (strings", to: "state.filter === 'none' ? (strings", red: ['13'] },
+  { id: 'l17-empty-agents', pin: L, file: C + 'chats-shell.js', find: "    case 'agents': return strings.chatsEmptyAgents || 'No agent chats yet';\n", to: '', red: ['13'] },
   { id: 'i1-row-without-push', pin: I, file: C + 'chat-info.js', find: '  if (agentChat) setChatInfoAgent(', to: "  agentChat = agentChat || '0'; if (agentChat) setChatInfoAgent(", red: ['1'] },
   { id: 'i10-any-kind', pin: I, file: C + 'chat-info.js', find: "el && el.dataset.kind === 'contact' ? el.querySelector", to: "el ? el.querySelector", red: ['8'] },
   { id: 'i2-below-danger', pin: I, file: C + 'chat-info.js', find: 'danger.before(wrap)', to: 'danger.after(wrap)', red: ['2'] },

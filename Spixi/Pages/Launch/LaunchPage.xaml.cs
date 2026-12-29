@@ -98,8 +98,8 @@ namespace SPIXI
         {
             Utils.sendUiCommand(this, "setVersion", Config.version);
             /* No wallet file on this device = no live account: each spixi.* key in the shared WebView store is a leftover that a create or a
-             * restore would inherit. It is cleared HERE, at the load of this page: a push sent directly before goHome can be lost with this
-             * page's WebView. The retry view keeps its store: a wallet file is there, and the store belongs to that account. */
+             * restore would inherit. It is cleared HERE, at the load of this page, before a create or a restore starts.
+             * The retry view keeps its store: a wallet file is there, and the store belongs to that account. */
             if (!File.Exists(Path.Combine(Config.spixiUserFolder, Config.walletFile)))   // Node.checkForExistingWallet's own test, without its error log line
             {
                 Utils.sendUiCommand(this, "wipeLocalState");
@@ -121,8 +121,8 @@ namespace SPIXI
             // Cancel first: a throw in a branch must not leave an ixian: navigation for the WebView to load.
             e.Cancel = true;
 
-            /* The branch is chosen by the verb at its START (`verb`), never by Contains() on the whole URL: the payload is free text
-             * (a password) and must never choose the branch.
+            /* The branch is chosen by a test at the START of `verb` (the URL from its first `ixian:`), never by Contains() on the
+             * whole URL: the payload is free text (a password) and must never choose the branch.
              * The PARSES below still cut `current_url` as they always did (IndexOf for create, Split for restore and proceed), on
              * purpose: wallets are encrypted under the passwords that today's decode and parse give. Only the choice of the branch
              * uses `verb`. */
@@ -166,7 +166,8 @@ namespace SPIXI
                 string v = verb.Substring("ixian:view:".Length);
                 if (v == "welcome" || v == "create" || v == "restore" || v == "retry")
                 {
-                    // The shell builds the view again at a change, so a sheet that was open is gone.
+                    // A new view starts with no open sheet for C#: the flag must not live on into the next view. (The shell
+                    // sends its own state at each open and close of a sheet, and again after each `launchBack`.)
                     shellOverlayOpen = false;
                     trackView(v);
                 }
@@ -296,8 +297,10 @@ namespace SPIXI
 
         }
 
-        /* The fence for the branches that carry a wallet password in plain text (ixian:create:, ixian:restore:, ixian:proceed:).
-         * A throw of such a branch must stop HERE, inside the branch: what catches it outside this page is not written for a secret.
+        /* The fence for the branches that carry a wallet password in plain text (ixian:create:, ixian:restore:, ixian:proceed:, and
+         * the two questions that go on with one of them); ixian:language: uses it too.
+         * A throw of such a branch must stop HERE, inside the branch: the URL of such a navigation must not leave this handler in
+         * an exception.
          * The catch says the NAME of the verb and the TYPE of the exception. Never the URL, never ex.Message: a message can repeat the
          * value that caused it, and on this page that value is the password.
          * The catch must also free the form: the forms wait, disabled, for an answer of C#, and removeLoadingOverlay is that answer.
@@ -323,8 +326,8 @@ namespace SPIXI
         }
 
         /* The NAME of a verb for the log. It ends at the second ':', so "ixian:create:<nick>:<password>" is logged as "ixian:create:";
-         * a verb with no second ':' is logged whole. A name with another character than a letter, a digit or ':' and a URL that is
-         * not an ixian: verb are logged as a fixed word, never by their content. Never throws. */
+         * a verb with no second ':' is logged whole. A name with another character than a letter, a digit or ':' and a URL with no
+         * `ixian:` in it are logged as a fixed word, never by their content. Never throws. */
         private static void logVerbName(string verb)
         {
             try
@@ -635,7 +638,7 @@ namespace SPIXI
             Utils.sendUiCommand(this, "setUploadedFileName", pickedName ?? filepath);
         }
 
-        /* The preference writes of a restore. Both restore paths call this only AFTER the wallet verified, directly before
+        /* The preference writes of a restore. Both restore paths call this only AFTER the wallet verified, before
          * Node.loadWallet(pass): a restore with a wrong password changes no preference and not the stored password. */
         private static void applyRestorePrefs(string pass)
         {
@@ -784,9 +787,8 @@ namespace SPIXI
             NotAnAccountBackup,
             Restored,
             Failed,
-            /* An account backup whose inner wallet did not verify. The method has ALREADY
-             * shown the password error and released the shell, so the caller must not
-             * speak over it with a second, wrong reason. */
+            /* An account backup that failed, and the method has ALREADY told the user why (the password error, or its own alert)
+             * and freed the form: the caller must add nothing. */
             FailedReported,
             /* The backup opened with its password and an old account is on the device: the user decides first. Nothing moved. */
             AskFirst,
@@ -807,8 +809,8 @@ namespace SPIXI
                 {
                     Directory.Delete(tmpDirectory, true);
                 }
-                // A run that was killed can leave the DECRYPTED account archive on the disk, and nothing later knows its name: it is
-                // removed here.
+                // A run that was killed can leave the scratch archive of an earlier try on the disk, and nothing later knows its
+                // name: it is removed here.
                 try
                 {
                     string strayZip = source_path + ".zip";
@@ -1003,10 +1005,12 @@ namespace SPIXI
         }
 
         /* The first part of the fence in restoreAccountFile: a PLAIN RELATIVE name. Each segment is a real name; no root, no drive.
-         *   · ".." leaves the folder; "." hides one; "" comes from a doubled or last separator;
+         *   · ".." leaves the folder; "." is a segment that does nothing and can hide a ".."; "" comes from a doubled or last
+         *     separator;
          *   · a rooted name replaces the root (Path.Combine drops its first argument when the second one is rooted);
          *   · ":" names a drive on Windows.
-         * It refuses what it does not know, and it looks for no pattern. Both separators split the name: the platform's, and "/". */
+         * It passes only a name of which each part is plain; it does not look for known bad shapes. Both separators split the name:
+         * the platform's, and "/". */
         private static bool isPlainRelativeEntry(string relative)
         {
             if (string.IsNullOrEmpty(relative))

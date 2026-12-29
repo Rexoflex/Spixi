@@ -32,7 +32,7 @@ namespace SPIXI
          * not show before it. The page knows it in its FIRST FRAME, from the string LockAuthPending in the document ("1" = hold the form
          * behind the spinner; "0" on Windows, where no prompt comes): a push would arrive after the first paint.
          * The string is a constant of the platform; the gate of maybeAuthenticate has state. The two can disagree (a reload of a live
-         * lock holds the form again for a prompt that is over): onLoad ends the hold in that case, and the page ends it by itself
+         * lock holds the form again for a prompt that was started already): onLoad ends the hold in that case, and the page ends it by itself
          * after 3 s. Written at EVERY construction, so that a later load never reads an old value. */
         private static void markAuthPending()
         {
@@ -82,8 +82,8 @@ namespace SPIXI
          * Never cleared: it says how the lock was built. With LockbFlags.HoldWhileDeferred off, or with false here, each rule of
          * LockShellRules gives the behaviour without the hold. */
         private bool builtDeferred = false;
-        /* True when App.OnResume said that this lock stays up (promptWindowOpens); never cleared. A load after that sends "1" (the hold
-         * with the 3 s limit), never "True". It never unlocks anything. */
+        /* True when App.OnResume said that this lock stays up (promptWindowOpens, with the switch on, for the pause lock only); never
+         * cleared. A load after that sends "1" (the hold with the 3 s limit), never "True". It never unlocks anything. */
         private bool promptWindowOpened = false;
         /* True when releaseHold showed the form of this lock with no prompt to come; never cleared, and only releaseHold sets it. onLoad
          * passes it to the rule beside promptWindowOpened, so a reload of such a lock (a theme change makes the live page again)
@@ -124,11 +124,12 @@ namespace SPIXI
             return age >= BLANK_LOCK_MIN_AGE_SECONDS;
         }
 
-        /** (c) Load lock.html again into the same WebView. `reload()`, not `loadPage()`: loadPage subscribes Navigating / Navigated
-         *  again, and each `ixian:` verb would then arrive two times, `ixian:unlock:` too. reload() makes the source again and does
-         *  nothing when Dispose has cleared the WebView. A reload of a lock that has a page is no new case: onLoad ends the hold
-         *  when the prompt is over.
-         *  TRUE = a reload was started. FALSE = the count is used up; it never means that the lock came down. */
+        /** (c) Load lock.html again into the same WebView. `reload()`, not `loadPage()`: loadPage subscribes the base
+         *  handlers of Navigating / Navigated again, and each of them would then run two times for each navigation. reload() makes
+         *  the source again and does nothing when Dispose has cleared the WebView. A reload of a lock that has a page is no new
+         *  case: onLoad ends the hold when the prompt was started already.
+         *  TRUE = a reload was started. FALSE = no reload: the page is there, the lock is ending, or the count is used up. FALSE
+         *  never means that the lock came down. */
         public bool repairBlankUi(string why)
         {
             if (lockClosing || uiReady)
@@ -241,12 +242,13 @@ namespace SPIXI
             if (appLockMode)
                 Utils.sendUiCommand(this, "setAppLock", "True");
 
-            // A reload of a live lock holds the form again (the string in the document), but the prompt is over and no push will
-            // come: end the hold at once, so that the user does not wait for the 3 s limit.
+            // A reload of a live lock holds the form again (the string in the document), but the prompt was started already and
+            // no push will come: end the hold at once, so that the user does not wait for the 3 s limit.
             if (authAttempted)
                 revealPasswordForm();
             // The hold of the pause lock, sent as a STATE at every load (a reload starts the page from the string again): "True"
-            // while the prompt is deferred, "1" when its window opened; null = no push (not the pause lock, or the switch off).
+            // while the prompt is deferred and its window is not open, else "1"; null = no push (not the pause lock, the switch
+            // off, or the prompt was started: then the reveal above is the last word).
             string? loadHold = LockShellRules.holdPushAtLoad(LockbFlags.HoldWhileDeferred, builtDeferred, authDeferred, promptWindowOpened || holdReleased, authAttempted);
             if (loadHold != null)
                 sendAuthPending(loadHold);
@@ -301,7 +303,9 @@ namespace SPIXI
 
             /* Never prompt into an app that is in the BACKGROUND. The pause lock is pushed while the activity pauses, so OnAppearing fires
              * there and the WebView runs on; the system cancels a prompt at that moment. The prompt is deferred and NOT counted in
-             * authAttempted: App sets authDeferred when it builds a pause lock and clears it from OnResume. */
+             * authAttempted (a prompt that the system cancels would use up the one try of this lock). App sets authDeferred when it
+             * builds a pause lock; onForegroundReturned clears it when the activity is really resumed (App.releaseDeferredAuth,
+             * after OnResume, never from inside it). */
             if (authDeferred)
             {
                 SPIXI.Meta.SLockDiag.authGates("maybeAuthenticate", uiReady, pageVisible,
@@ -538,7 +542,7 @@ namespace SPIXI
          * yet, onLoad calls maybeAuthenticate again later and must find the latch down. */
         public void onForegroundReturned()
         {
-            // One log line at each call: it shows that App.OnResume reached this method.
+            // One log line at each call: it shows that App reached this method (through releaseDeferredAuth on Android).
             SPIXI.Meta.SLockDiag.mark("lock/onForegroundReturned", "clearing authDeferred");
             authDeferred = false;
             maybeAuthenticate();

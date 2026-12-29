@@ -6989,40 +6989,22 @@ namespace SPIXI
             }
             if (HistcsFlags.LoadMoreOffUi && olderBusy.held)
             {
-                olderLatePushes.Enqueue(() => updateMessage(message, channel));   // ★ histcs #46 r4 (S4 MINOR-1): an edit again behind a page in flight (that page may carry the old text)
+                olderLatePushes.Enqueue(() => updateMessage(message, channel));   // an edit goes again behind a page in flight (that page can hold the old text)
             }
-            /* ★★ TEXT ONLY, AND THIS IS THE CHOKE POINT.
-             *
-             * The push below sends `message.message` as the BUBBLE TEXT. That field is
-             * display text for a standard message and for nothing else. A fileHeader
-             * holds the raw header `uid:name:size` (this file parses it that way at the
-             * fileHeader branch of insertMessage), an appSession holds the app info
-             * string, and a payment holds a transaction id.
-             *
-             * The shell handler is `upsertText`. It OVERWRITES the row's text, and when
-             * the id is not loaded it CREATES a text row stamped with the CURRENT time.
-             * So one download of an out-of-window group file painted a phantom outgoing
-             * bubble reading `9f2a…:holiday.jpg:2048576` at the bottom of the log, and
-             * long-press Copy on a file card copied the header string.
-             *
-             * The guard lives HERE, not at the callers. Seven sites push through this
-             * method: the C11 reaction re-push above, the receipt in StreamProcessor, the
-             * updated-message path in Node, and the four hooks in
-             * SpixiPendingMessageProcessor. Every one of them can hold a file, app or
-             * payment message.
-             *
-             * ⚠ NOTHING IS LOST. The file, app and payment cards DISCARD the delivery
-             * flags in the shell (see the addFile and addAppRequest notes above), so
-             * they have no tick this push could have advanced. The reaction and download
-             * counts reach the card through `addReactions`, which is a different push
-             * and is not gated. */
+            /* TEXT ONLY, and this is the one place for that guard. The push below sends
+             * message.message as the TEXT of the bubble, and that field is display text for a
+             * standard message only: a fileHeader holds the raw header (uid:name:size), an
+             * appSession the app info, a payment a transaction id. The shell handler overwrites
+             * the text of the row, and creates a text row for an id that it has not loaded.
+             * Every caller comes through here (the reaction path above, StreamProcessor, Node,
+             * SpixiPendingMessageProcessor), and each can hold a message that is not text.
+             * Nothing is lost: the reaction and download counts reach the cards through
+             * addReactions, which is another push. */
             if (message.type == FriendMessageType.fileHeader)
             {
-                /* ★★ #1028 (walk P.22): a sent FILE's live delivery tick. It cannot ride the
-                 * push below (that one carries message.message as the bubble TEXT — the raw
-                 * `uid:name:size` header, see above), so a file gets its own FLAGS-ONLY push.
-                 * No text, no name, no path: an id and three booleans. The shell ignores it for
-                 * a received file and for an id it has not loaded. */
+                /* The live delivery tick of a sent FILE. It cannot go with the push below (see
+                 * above), so a file gets a push of its own with FLAGS only: an id and three
+                 * booleans; no text, no name, no path. */
                 deliveryTicks(message, out bool fSent, out bool fConfirmed, out bool fRead);
                 Utils.sendUiCommand(this, "updateFileTicks", Crypto.hashToString(message.id), fSent.ToString(), fConfirmed.ToString(), fRead.ToString());
                 return;
@@ -7031,10 +7013,9 @@ namespace SPIXI
             {
                 return;
             }
-            /* ★ #981 (M1): a status push for a row whose text is now EMPTY (a deleted message)
-             * must not reach the shell — its handler OVERWRITES the row's text and, for an id it
-             * has not loaded, CREATES a text row: either way an empty bubble. The removal itself
-             * is the deleteMessage push; there is nothing for this push to say. */
+            /* A status push for a row whose text is now EMPTY (a deleted message) must not go to
+             * the shell: it would make an empty bubble. The removal itself is the deleteMessage
+             * push. */
             if (string.IsNullOrEmpty(message.message))
             {
                 Logging.info("updateMessage: an EMPTY standard row was not pushed.");
@@ -7046,9 +7027,9 @@ namespace SPIXI
             {
                 paid = true;
             }
-            /* ★★ #1198 / #1199 (session 6b) — args 8–11 (P2): `edited` · `replyTo` · `quoteName` · `quoteText`, the SAME
-             * match as insertMessage's text row (an edited reply keeps its quote: the edit re-sends the original quote
-             * line); arg 2 = the BODY when matched. An older shell ignores 8–11. */
+            /* Arguments 8 to 11: edited, replyTo, quoteName, quoteText, by the SAME match as the
+             * text row of insertMessage (an edited reply keeps its quote: the edit sends the
+             * original quote line again). Argument 2 is the BODY when matched. */
             string rowText = message.message;
             string replyTo = "";
             string quoteName = "";
@@ -7056,42 +7037,41 @@ namespace SPIXI
             if (matchReply(message, channel, null, out ReplyQuote.Match? rm) && rm != null)
             {
                 rowText = rm.body;
-                replyTo = rm.targetIdHex;   // "" for Damir P2's fallback box
-                quoteName = ReplyQuote.bridgeName(rm, isOneToOneRoom());   // ★ 7b (#1215): the SAME bridge args as the row push
-                quoteText = ReplyQuote.bridgeText(rm);                     // ★ 7b (#1224 (6))
+                replyTo = rm.targetIdHex;   // "" for the box of a quote with no match
+                quoteName = ReplyQuote.bridgeName(rm, isOneToOneRoom());   // the SAME marker rule as the row push
+                quoteText = ReplyQuote.bridgeText(rm);
             }
             string edited = EditRules.isEdited(message.type, message.sequence, friend.bot) ? "1" : "";
-            /* ★★ #1208 (S7): the SAME voice rule as the row push (V2) — a tick update of a voice row carries its FIRST LINE
-             * only (never the base64), no reply / edited args, and arg 12 `voice` = the duration ("" otherwise). An older
-             * shell ignores arg 12. */
+            /* The SAME voice rule as the row push: a tick update of a voice row carries its FIRST
+             * LINE only (never the base64), no reply or edited arguments, and argument 12 is the
+             * duration ("" otherwise). */
             string voice = voiceRowArg(message, ref rowText, ref replyTo, ref edited, ref quoteName, ref quoteText);
-            // ★★ L2 (#641): the group answer is DERIVED — see deliveryTicks.
+            // For a group the delivery answer is DERIVED: see deliveryTicks.
             deliveryTicks(message, out bool tSent, out bool tConfirmed, out bool tRead);
-            // ★ S9 A3 8-FACE (#1247, 🟡): arg 13 `played` — the SAME rule as the row push's arg 18. An older shell ignores it.
+            // Argument 13, played: the SAME rule as argument 18 of the row push.
             Utils.sendUiCommand(this, "updateMessage", Crypto.hashToString(message.id), rowText, tSent.ToString(), tConfirmed.ToString(), tRead.ToString(), paid.ToString(), message.errorSending.ToString(), edited, replyTo, quoteName, quoteText, voice, voicePlayedArg(message, voice));
         }
 
-        /** ★ #1166 A-N4: `channel` = the TRANSFER's own channel (FileTransfer.channel — TransferManager passes it; an
-         *  incoming transfer has already left TransferManager's lists when it completes, so the page cannot look it up). */
+        /** `channel` = the TRANSFER's own channel (TransferManager passes it): an incoming
+         *  transfer has left the lists of TransferManager when it completes, so the page cannot
+         *  look it up. */
         public void updateFile(string uid, string progress, bool complete, int channel)
         {
             Utils.sendUiCommand(this, "updateFile", uid, progress, complete.ToString());
             if (complete)
             {
-                thumbAfterTransfer(uid, channel);   // ★ A5 #1124: a finished transfer may now be a LOCAL image
-                voiceAfterTransfer(uid, channel);   // ★ #1208: a finished VOICE file — its waveform, and the play the tap asked for
+                thumbAfterTransfer(uid, channel);   // a finished transfer can be a LOCAL image now
+                voiceAfterTransfer(uid, channel);   // a finished VOICE file: its waveform, and the play that the tap asked for
             }
         }
 
-        /* ★ #46 r1 (X5 — B-MAJOR-1 / A-MINOR-5): THE PRIVACY SWITCHES REACH AN OPEN CHAT.
-         * `setReadReceipts("True"|"False")` tells the shell the receipts switch (once per document before the first history
-         * push, and on a change) — while False the long-press detail shows no "seen" sentence. SettingsPage calls
-         * onPrivacyChanged on EVERY live chat page after any of the 3 switches (Utils.getChatPages, like
-         * onPhotoPreviewsChanged): the switch is re-told, and when receipts changed (a "read" tick must read as delivered
-         * at once, the room's seen counts go) or typing was turned OFF (a shown typing pill must go), the history is
-         * re-flushed — clearMessages hides the typing pill, every row is pushed again through deliveryTicks /
-         * updateReactions with the new switch. Hide-online needs nothing here: the 1 Hz presence push follows the switch.
-         * Main thread; a failure logs its TYPE only. */
+        /* The privacy switches reach an OPEN chat. setReadReceipts("True" | "False") tells the
+         * shell the receipts switch (one time per document before the first history push, and
+         * at a change). SettingsPage calls onPrivacyChanged on EVERY live chat page after a
+         * change of a privacy switch: the switch is told again and, when the receipts changed
+         * or typing was turned OFF, the history is loaded again (every row goes through
+         * deliveryTicks / updateReactions with the new switch; clearMessages hides a shown
+         * typing pill). Main thread; a failure logs its type only. */
         private bool? readReceiptsPushed = null;   // the value this document was told; null = not yet (main thread)
         private bool typingShownKnown = true;      // the typing switch this document last saw (main thread)
 
@@ -7130,37 +7110,25 @@ namespace SPIXI
             }
         }
 
-        /* ═══ ★★ A5 #1124 — PHOTO PREVIEWS IN THE CHAT (Damir #1133 (3); 🟡 NEW push `setFileThumb`, BE ask) ═══
-         *
-         * WHAT: an image FILE message whose file is LOCAL on this device — sent by me, or downloaded by the user's tap and
-         * COMPLETED — gets a small JPEG preview, pushed as `setFileThumb(<message id hex>, <data:image/jpeg;base64,…>)`.
-         * The shell draws it on the media tile (chat.html setFileThumb; typed-bubbles.js createImageFileBubble).
-         * The pref (SChatPrefs.photoPreviews, Account → Privacy) reaches the shell as `setPhotoPreviews("True"|"False")`,
-         * once before the first history push of a document and again on a re-appear with a changed value.
-         *
-         * SECURITY (CLAUDE.md ★; docs/security-handover-gate.md "Session 4 — A5"):
-         *   · only when SChatPrefs.photoPreviews; only a fileHeader whose name C# can preview (SharedItems.isImageName);
-         *     only a file on THIS device — `message.completed` (a download the user tapped) or MY OWN file
-         *     (`localSender`: the picker's file is local from the first moment; `completed` waits for the peer's
-         *     fileFullyReceived, TransferManager.cs:707 — #46 r1 A-M2) — and a path from SharedItems.localPathOf — C#'s OWN
-         *     vetted rule (received → the Downloads-root rule; sent → an absolute path that exists). No WebView value
-         *     reaches a file op;
-         *   · the decode is a contact's file in the app process (the G-6b exposure, widened to the chat render): only a
-         *     file whose FIRST BYTES pass ImageSniff.looksLikeImage reaches SThumbnail.makeJpeg, never above
-         *     ChatThumbSourceMax (= the G-6b cap, SharedItems.ThumbSourceMax, 20 MB — #46 r1 A-M3), the platform decode is
-         *     bounded (SThumbnail), the result ≤ ChatThumbMaxBytes;
-         *   · OFF the UI thread (one drainer per page, one file at a time), the push ON the main thread; a page that is
-         *     torn down (isDisposed) decodes nothing more and pushes nothing (#46 r1 A-M3);
-         *   · at most ONCE per (message, file version) per document (`thumbsSent`, keyed by the document number too);
-         *   · the push carries the message id and the JPEG — never a path, a name or an address; no log line.
-         * Not SharedItems.thumbOf: it is private, 160 px, and passes a small file through AS IS (any of four MIME types —
-         * the chat accepts a JPEG only). The same sniff, caps and cache shape, at 320 px. */
+        /* Photo previews in the chat. An image FILE message whose file is on this device (sent
+         * by me, or a COMPLETED download) gets a small JPEG preview:
+         * setFileThumb(<message id hex>, <data:image/jpeg;base64,…>). The preference
+         * (SChatPrefs.photoPreviews) goes to the shell as setPhotoPreviews, one time before the
+         * first history push of a document and again when the chat comes back with a new value.
+         * SECURITY: only with the preference ON; only a fileHeader with an image name
+         * (SharedItems.isImageName); only a path from SharedItems.localPathOf, C#'s OWN rule
+         * (no value of the WebView reaches a file operation). The file comes from a contact:
+         * only a file whose FIRST BYTES pass ImageSniff.looksLikeImage is decoded, never one
+         * above ChatThumbSourceMax; the decode is bounded and the result ≤ ChatThumbMaxBytes.
+         * The decode is OFF the UI thread (one drainer per page, one file at a time), the push
+         * ON it; a torn-down page decodes and pushes nothing more. At most ONE time per
+         * (message, file version) per document (thumbsSent). The push carries the message id
+         * and the JPEG, never a path, a name or an address; no log line. */
         public const long ChatThumbSourceMax = SharedItems.ThumbSourceMax;
         public const int ChatThumbPx = 320;
         public const long ChatThumbMaxBytes = 64 * 1024;
-        /* ≤ 64 entries × ≤ 87 384 base64 chars (64 KB of JPEG) ≈ 11 MB of UTF-16 at the very worst for the process; a 320 px
-         * preview is ~10–25 KB, so ~2–4 MB in practice. FULL → the OLDEST entry goes (FIFO, #46 r1 A-M3): a chat with fewer
-         * previews than this is decoded once per process, a bigger history decodes its oldest previews again. */
+        /* At most 64 entries, each at most 64 KB of JPEG as base64 text. FULL: the OLDEST entry
+         * goes (FIFO); a longer history decodes its oldest previews again. */
         private const int ChatThumbCacheMax = 64;
 
         private static readonly object chatThumbLock = new object();
@@ -7178,7 +7146,7 @@ namespace SPIXI
             public readonly int doc;
             public readonly string id;
             public readonly FriendMessage fm;
-            public readonly long gen;   // ★ photo1a review round 1 (F1): the store's delete generation of this chat when the job was MADE
+            public readonly long gen;   // the delete generation of this chat in the store when the job was MADE
             public ThumbJob(int d, string i, FriendMessage m, long g) { doc = d; id = i; fm = m; gen = g; }
         }
 
@@ -7194,11 +7162,11 @@ namespace SPIXI
             Utils.sendUiCommand(this, "setPhotoPreviews", on ? "True" : "False");
         }
 
-        /** ★ #46 r1 A-M1: the Privacy switch changed (SettingsPage, `ixian:photoPreviews:`) while this chat is ALIVE — an
-         *  overlay under Account never gets OnAppearing, so SettingsPage tells every live chat page. A changed value is told
-         *  (the shell flips every image between the tile and the card); ON re-flushes the history so insertMessage queues
-         *  the previews the OFF time never made. A document not told yet (photoPreviewsPushed null) hears it in onLoad.
-         *  Main thread (the settings verb runs in a WebView Navigating handler); a failure logs its TYPE only. */
+        /** The Privacy switch changed while this chat is ALIVE: a chat under Account gets no
+         *  OnAppearing, so SettingsPage tells every live chat page. A changed value is told; ON
+         *  loads the history again, so that insertMessage queues the previews that were not
+         *  made while it was OFF. A document that was not told yet hears it in onLoad. Main
+         *  thread; a failure logs its type only. */
         public void onPhotoPreviewsChanged()
         {
             try
@@ -7224,7 +7192,7 @@ namespace SPIXI
          *  a load burst defers it to messagesDone. */
         private void noteThumbCandidate(FriendMessage message, string name, UiBatch? batch)
         {
-            RowCache? rowOnce = rowCacheFor(batch);   // ★ photo1a PO-5: a batch load reads the pref once
+            RowCache? rowOnce = rowCacheFor(batch);   // a batch load reads the preference one time
             if (rowOnce != null)
             {
                 if (message == null || message.id == null || !(message.completed || message.localSender) || !SharedItems.isImageName(name)
@@ -7246,11 +7214,12 @@ namespace SPIXI
             enqueueThumb(id, message);
         }
 
-        /** updateFile(complete): the message whose transfer finished, if it is an image file on this device.
-         *  ★ #1166 A-N4 (#46 r1): the message is looked up in the TRANSFER's own channel (`channel`), never in whatever
-         *  channel the page shows now. A transfer of ANOTHER channel than the shown one queues nothing: the shell holds only
-         *  the shown channel's rows (loadMessages), so its preview would be refused there AND burn its once-per-document
-         *  slot; that channel's own re-flush (insertMessage → noteThumbCandidate) queues it when the user switches to it. */
+        /** updateFile(complete): the message whose transfer finished, when it is an image file on
+         *  this device. The message is looked up in the TRANSFER's own channel (`channel`), never
+         *  in the channel that the page shows now. A transfer of ANOTHER channel queues nothing:
+         *  the shell holds only the rows of the shown channel, so the preview would be refused
+         *  there AND use up its one-time slot of the document; the load of that channel queues it
+         *  when the user changes to it. */
         private void thumbAfterTransfer(string uid, int channel)
         {
             try
@@ -7287,14 +7256,14 @@ namespace SPIXI
 
         private void enqueueThumb(string id, FriendMessage fm)
         {
-            /* ★ photo1a review round 1 (F1): the LIVE paths (a row that arrives, a transfer that ends) — the store's delete
-             * generation is read when the job is MADE, from a row the page holds — a delete of the message, the chat, the file
-             * or the store before the decode ends keeps nothing (lock-free, no disk; switch OFF = not read: chatThumbFor's
-             * OFF path ignores it) */
+            /* The LIVE paths (a row that arrives, a transfer that ends): the delete generation of
+             * the store is read when the job is MADE, from a row that the page holds, so that a
+             * delete of the message, the chat, the file or the store before the decode ends keeps
+             * nothing (no lock, no disk; switch OFF = not read). */
             enqueueThumb(id, fm, SpixiFlags.PhotoThumbStore ? ChatMediaStore.generationOf(friend?.walletAddress) : ChatGenReadHere);
         }
 
-        /** ★ photo1a review round 2 (F-2): the job with the generation its caller read EARLIER (loadMessages: before the rows). */
+        /** The job with the generation that its caller read EARLIER (loadMessages: before the rows). */
         private void enqueueThumb(string id, FriendMessage fm, long gen)
         {
             thumbQueue.Enqueue(new ThumbJob(thumbDoc, id, fm, gen));
@@ -7350,8 +7319,9 @@ namespace SPIXI
             }
             string version = fi.Length.ToString(System.Globalization.CultureInfo.InvariantCulture)
                 + "|" + fi.LastWriteTimeUtc.Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            /* the DOCUMENT number is in the key (#46 r1 A-N1): a job of the old document that passed the check above just
-               before onLoad cleared the set must not take the new document's slot for the same message */
+            /* The DOCUMENT number is in the key: a job of the old document that passed the test
+               above just before onLoad cleared the set must not take the slot of the new
+               document for the same message. */
             string sentKey = job.doc.ToString(System.Globalization.CultureInfo.InvariantCulture) + "|" + job.id + "|" + version;
             lock (thumbsSent)
             {
@@ -7360,24 +7330,25 @@ namespace SPIXI
                     return;   // this message's file, this version, already went to this document
                 }
             }
-            string? uri = mediaUrlFor(job.doc) ? mediaThumbValue(fi, job, out bool hit) : chatThumbFor(fi, job.id, job.gen, out hit);   // ★ photo1a: the store / LRU (switch OFF = chatThumbOf); hit = no decode. The URL path: a grant of the same bytes (MediaOrigin partial)
+            string? uri = mediaUrlFor(job.doc) ? mediaThumbValue(fi, job, out bool hit) : chatThumbFor(fi, job.id, job.gen, out hit);   // the store or the memory cache (switch OFF: chatThumbOf); hit = no decode. The URL path gives a grant for the same bytes (the MediaOrigin partial)
             if (uri == null)
             {
                 return;
             }
             int doc = job.doc;
             string id = job.id;
-            // ★ photo1a PO-1: the command text is built HERE, on the drainer thread (Utils.sendUiCommand's exact text); OFF = null
+            // The command text is built HERE, on the drainer thread (the exact text of Utils.sendUiCommand); switch OFF = null.
             string? builtCmd = SpixiFlags.PhotoMediaAfterPaint ? UiCommandText.build("setFileThumb", id, uri) : null;
-            /* ★ #46 r1 (C-open MINOR-2, memory): the closure below holds ONE copy of the picture — the built text, or (OFF) the
-               data URI. It never names `uri`, so `uri` is not captured: ~48 jobs released at once hold what they held before. */
+            /* The closure below holds ONE copy of the picture: the built text, or (switch OFF) the
+               data URI. It never names `uri`, so `uri` is not captured. */
             string? plainUri = builtCmd == null ? uri : null;
             MainThread.BeginInvokeOnMainThread(() =>
             {
                 if (isDisposed || doc != thumbDoc || friend == null || !SChatPrefs.photoPreviews)
                 {
-                    /* #46 r2 R2-N1: NOT sent — give the slot back. The key is taken before the decode (one job per file per
-                       document), so a fast OFF → ON (its re-flush queues the file again) must find it free */
+                    /* NOT sent: give the slot back. The key is taken before the decode (one job per file
+                       per document), so a quick OFF → ON of the preference (its load queues the file
+                       again) must find it free. */
                     lock (thumbsSent)
                     {
                         thumbsSent.Remove(sentKey);
@@ -7386,13 +7357,13 @@ namespace SPIXI
                 }
                 if (builtCmd != null)
                 {
-                    sendBuiltCommand(builtCmd);   // ★ photo1a PO-1: the main thread only hands the text over
+                    sendBuiltCommand(builtCmd);   // the main thread only hands the text over
                 }
                 else
                 {
                     Utils.sendUiCommand(this, "setFileThumb", id, plainUri!);   // OFF: the data URI (non-null: checked above)
                 }
-                mediaCounts.thumb(doc, hit);   // ★ photo1a PO-0
+                mediaCounts.thumb(doc, hit);
             });
         }
 
@@ -7439,7 +7410,7 @@ namespace SPIXI
                     {
                         while (chatThumbCache.Count >= ChatThumbCacheMax && chatThumbOrder.Count > 0)
                         {
-                            chatThumbCache.Remove(chatThumbOrder.Dequeue());   // bounded: the OLDEST goes (#46 r1 A-M3 — was a full reset)
+                            chatThumbCache.Remove(chatThumbOrder.Dequeue());   // bounded: the OLDEST goes
                         }
                         chatThumbOrder.Enqueue(key);
                     }
@@ -7453,22 +7424,20 @@ namespace SPIXI
             }
         }
 
-        /* ★ photo1a PO-3 (P67; switch SpixiFlags.PhotoThumbStore, Android only — ChatMediaStore.platformOn). ON: the memory
-         * cache is this true LRU — 128 entries (ChatMediaStoreRules.MemoryThumbs), a hit makes the entry the freshest, the
-         * least recently used one goes — and it holds the JPEG BYTES (≤ 128 × 64 KB = 8 MB at the very worst; ~2–3 MB in
-         * practice: about 2.7 times less than the data-URI strings); the data URI is built per call (chatThumbFor).
-         * The key is the store's own key hash (ChatMediaStore.thumbKeyOf: the account, the chat, the message
-         * id, the file's path + size + write time, the edge) — no path or id as text. Every delete the store sees clears
-         * it (ChatMediaStore.onDelete), so the bytes leave the memory with the files — and an entry is only ever put
-         * through ChatMediaStore.ifCurrent (★ review round 1, F1 / n1): a decode that ends after a delete puts nothing back.
-         * ★ review round 1 (F4): "this file version has no preview" is NOT an LRU entry any more — it sat there for the whole
-         * process and every hit made it the freshest. chatThumbMisses holds it for at most ChatMediaStoreRules.MissKeepMs
-         * (2 minutes), never refreshed: a decode that failed for a passing reason is tried again.
-         * OFF: the old cache (chatThumbLock / chatThumbCache / chatThumbOrder — 64 data-URI strings, the oldest goes) and
-         * chatThumbOf are used, exactly as before — these stay empty. */
+        /* The memory cache of the previews with the switch SpixiFlags.PhotoThumbStore ON (Android
+         * only: ChatMediaStore.platformOn): a true LRU of ChatMediaStoreRules.MemoryThumbs entries
+         * that holds the JPEG BYTES; the data URI is built per call (chatThumbFor). The key is the
+         * key hash of the store (ChatMediaStore.thumbKeyOf): no path or id as text. Every delete
+         * that the store sees clears the LRU (ChatMediaStore.onDelete), and an entry is put only
+         * through ChatMediaStore.ifCurrent, so a decode that ends after a delete puts nothing back.
+         * "This file version has no preview" is NOT an LRU entry: chatThumbMisses holds it for at
+         * most ChatMediaStoreRules.MissKeepMs and never refreshes it, so a decode that failed for
+         * a passing reason is tried again.
+         * OFF: the old cache (chatThumbLock / chatThumbCache / chatThumbOrder) and chatThumbOf
+         * are used, and these stay empty. */
         private static readonly ChatMediaLru<string, byte[]> chatThumbLru = newChatThumbLru();
         private static readonly ChatMediaMisses chatThumbMisses = newChatThumbMisses();
-        /* the store keeps what THIS page makes: the same edge and the same byte cap, or the store is not used at all */
+        /* The store keeps what THIS page makes: the same edge and the same byte cap, or the store is not used at all. */
         private static readonly bool chatThumbStoreFits = ChatThumbPx == ChatMediaStoreRules.ThumbPx && ChatThumbMaxBytes == ChatMediaStoreRules.ThumbMaxBytes;
 
         private static ChatMediaLru<string, byte[]> newChatThumbLru()
@@ -7485,38 +7454,34 @@ namespace SPIXI
             return misses;
         }
 
-        /** ★ photo1a PO-3 (P67) — what processThumb calls: the data URI ("data:image/jpeg;base64,…") of the 320 px preview of
-         *  the local file `fi` of THIS chat's message `idHex` (C#'s own id text — Crypto.hashToString), or null (no preview).
-         *  `hit` = no decode ran: the answer came from the memory LRU or from the store on disk. Any thread. Never throws.
-         *  Switch PhotoThumbStore OFF (or no store on this platform, or no wallet) = EXACTLY chatThumbOf(fi); `hit` = its
-         *  memory cache held this file version.
-         *  This form reads the store's delete generation HERE — after the caller resolved the file. The form below takes the
-         *  generation the caller read EARLIER (★ review round 1, F1): use that one. */
+        /** What processThumb calls: the data URI of the preview of the local file `fi` for the
+         *  message `idHex` of THIS chat (C#'s own id text), or null (no preview). `hit` = no
+         *  decode ran: the answer came from the memory LRU or from the store on disk. Any thread.
+         *  Never throws. Switch PhotoThumbStore OFF (or no store on this platform, or no wallet)
+         *  = chatThumbOf(fi). This form reads the delete generation of the store HERE, after the
+         *  caller resolved the file; prefer the form below with a generation read EARLIER. */
         private string? chatThumbFor(FileInfo fi, string idHex, out bool hit)
         {
             return chatThumbFor(fi, idHex, ChatGenReadHere, out hit);
         }
 
-        /** "The caller read no generation: read it in the call, right after the switch check" (never a number the store gives). */
+        /** "The caller read no generation: read it in the call" (never a number that the store gives). */
         private const long ChatGenReadHere = long.MinValue;
 
-        /** ★ photo1a review round 1 (F1) — chatThumbFor with the store's delete generation of this chat as the CALLER read
-         *  it (ChatMediaStore.generationOf(friend.walletAddress)) BEFORE it resolved the source — at best when the job was
-         *  made from a row that was there. A delete of the message, the chat, the file or the whole store after that read
-         *  moves the generation: the decode is still shown once (as before the store existed), but NOTHING is kept — not
-         *  on disk, not in the memory LRU — however long the decode sat in a queue.
-         *  ON, in this order — correctness before speed:
-         *   1. the same gate as chatThumbOf, before any cache: the size cap and the first-bytes sniff of the SOURCE (the
-         *      caller resolved it with SharedItems.localPathOf: no source on the device = no call = no preview);
-         *   2. the version = the file's full path + size + write time (the old memory key); the key = the store's hash over
-         *      the account, this chat (the page's own friend), the message id, that version and the edge;
-         *   3. the memory LRU → a "no preview" mark that is still young (F4) → the store (ChatMediaStore.getThumb checks the
-         *      file's header against exactly this key: a changed source, another chat's or account's file, a broken file =
-         *      a miss) → the decode (SThumbnail, as before);
-         *   4. a fresh decode is KEPT (memory + disk) only when the file is still the version that was keyed AND no delete
-         *      moved the generation — a file that changed or was deleted while it was decoded is shown once, as before,
-         *      and stored under nothing.
-         *  Nothing new crosses the bridge: the caller pushes the same `setFileThumb(id, uri)`. No log line. */
+        /** chatThumbFor with the delete generation of this chat in the store as the CALLER read it
+         *  BEFORE it resolved the source (at best when the job was made). A delete of the message,
+         *  the chat, the file or the whole store after that read moves the generation: the decode
+         *  is still shown one time, but NOTHING is kept, on disk or in the memory LRU.
+         *  ON, in this order (correctness before speed):
+         *   1. the gate of chatThumbOf, before any cache: the size cap and the first-bytes sniff
+         *      of the SOURCE;
+         *   2. the version = full path + size + write time of the file; the key = the hash of the
+         *      store over the account, this chat, the message id, that version and the edge;
+         *   3. the memory LRU → a young "no preview" mark → the store (ChatMediaStore.getThumb
+         *      tests the header of the file against exactly this key) → the decode (SThumbnail);
+         *   4. a fresh decode is KEPT (memory and disk) only when the file is still the keyed
+         *      version AND no delete moved the generation.
+         *  Nothing new crosses the bridge. No log line. */
         private string? chatThumbFor(FileInfo fi, string idHex, long gen, out bool hit)
         {
             hit = false;
@@ -7529,7 +7494,7 @@ namespace SPIXI
                 }
                 if (gen == ChatGenReadHere)
                 {
-                    gen = ChatMediaStore.generationOf(chat);   // the form without a generation: read HERE, before the source is looked at
+                    gen = ChatMediaStore.generationOf(chat);   // the form with no generation: read HERE, before the source is looked at
                 }
                 long length = fi.Length;
                 if (length <= 0 || length > ChatThumbSourceMax || !ImageSniff.looksLikeImage(readHead16(fi.FullName)))
@@ -7552,20 +7517,20 @@ namespace SPIXI
                 if (chatThumbMisses.has(key, Environment.TickCount64))
                 {
                     hit = true;
-                    return null;   // the decoder gave nothing for this file version less than 2 minutes ago
+                    return null;   // the decoder gave nothing for this file version a short time ago
                 }
                 byte[]? keptOrNone = ChatMediaStore.getThumb(chat, idHex, version);
                 if (keptOrNone != null)
                 {
                     byte[] kept = keptOrNone;
                     hit = true;
-                    ChatMediaStore.ifCurrentThumb(chat, idHex, gen, () => chatThumbLru.put(key, kept));   // not when a delete ran since `gen` (n1)
+                    ChatMediaStore.ifCurrentThumb(chat, idHex, gen, () => chatThumbLru.put(key, kept));   // not when a delete ran since `gen`
                     return chatThumbUri(kept);
                 }
                 byte[]? made = Spixi.SThumbnail.makeJpeg(fi.FullName, ChatThumbPx);
                 if (made == null || made.Length <= 0 || made.Length > ChatThumbMaxBytes)
                 {
-                    chatThumbMisses.note(key, Environment.TickCount64);   // ★ F4: remembered for 2 minutes at most, never on disk
+                    chatThumbMisses.note(key, Environment.TickCount64);   // remembered for a short time only, never on disk
                     return null;
                 }
                 byte[] jpeg = made;
@@ -7588,15 +7553,16 @@ namespace SPIXI
             return "data:image/jpeg;base64," + Convert.ToBase64String(jpeg);
         }
 
-        /** ★ photo1a PO-3: the old path, untouched — chatThumbOf — plus the answer "did its memory cache hold this file
-         *  version" (the same key chatThumbOf builds; asked just before it. A file whose first bytes no longer pass the
-         *  sniff is answered null by chatThumbOf before its cache: the one case where `hit` can say true for a null). */
+        /** The old path, chatThumbOf, and the answer "did its memory cache hold this file version"
+         *  (the same key as chatThumbOf builds, asked just before it). A file whose first bytes
+         *  do not pass the sniff gets null from chatThumbOf before its cache: the one case where
+         *  `hit` can be true for a null. */
         private static string? chatThumbOld(FileInfo fi, out bool hit)
         {
             hit = false;
             if (!P1Perf.enabled)
             {
-                return chatThumbOf(fi);   // ★ review round 3 (NIT-2): a store build with the switch OFF = EXACTLY the base call; `hit` is read by the dev [P1] counts only
+                return chatThumbOf(fi);   // a store build with the switch OFF: exactly the call of chatThumbOf; only the developer counts read `hit`
             }
             try
             {
@@ -7614,24 +7580,20 @@ namespace SPIXI
             return chatThumbOf(fi);
         }
 
-        /* ═══ ★★ S11 G (#1258 + #1263 c = A) — THE PREVIEW IN A RECEIVED OFFER (🟡 NEW push `setOfferPreview(<hexMsgId>,
-         * <data uri>)`, BE ask) ═══
-         * StreamProcessor.handleFileHeader keeps the peer's preview (S11MediaRules.offerPreviewAccept: ≤ 8 KB, a JPEG by its
-         * first bytes and its frame header, ≤ 256 px) in the process's bounded IN-MEMORY cache (S11MediaRules.offerPreviews,
-         * first writer wins) and tells an open chat (offerPreviewArrived). A history load notes each offer row AFTER its
-         * addFile push (noteOfferPreview, batched like the thumbnails). Before the shell sees it, C# RE-ENCODES it through the
-         * bounded platform decoder (offerPreviewUriOfAsync: a temp file of C#'s own name → Spixi.SThumbnail.makeViewerJpeg ≤ 96 px →
-         * deleted; one decode at a time: mediaDecodeGate) — the WebView never decodes the peer's bytes. Pushed only while
-         * "Load pictures and GIFs" (the SAutoDownload mirror) AND "Show photo previews" are on, for a RECEIVED image file not
-         * on this device yet (S11MediaRules.offerPreviewPushOk), once per message per document, never to a torn-down page or
-         * an older document. The push carries the message id + the JPEG — never a path, a name or an address; logs = the
-         * exception TYPE only.
-         * ★ S11 G3 (#1263, round-3): MINOR-4 (the lead's decision 🟡) — a preview is pushed only when the CONTACT half of the
-         * auto-download rule passes (autoDownloadContactOk → S11ChatRules.contactOkForAuto, inside offerPreviewPushOk);
-         * otherwise the tile keeps today's file face. MINOR-5 — ONE process-wide serial worker drains a bounded queue
-         * (S11MediaRules.SerialQueue, OfferPreviewQueueMax) and AWAITS the decode gate (WaitAsync — no pool thread parks);
-         * every path that did not push forgets the sent-key (a later document asks again). NIT-5 — the worker's first start
-         * in the process sweeps stale `spixi-offer-<32 hex>.jpg` leaves (C#'s own names only) from the cache folder. */
+        /* The preview in a RECEIVED offer (the push setOfferPreview(<message id hex>, <data uri>)).
+         * StreamProcessor.handleFileHeader keeps the preview of the peer (accepted by
+         * S11MediaRules.offerPreviewAccept: its size, a JPEG by its first bytes and its frame
+         * header, its edge) in a bounded IN-MEMORY cache of the process (first writer wins) and
+         * tells an open chat (offerPreviewArrived). A history load notes each offer row AFTER
+         * its addFile push (noteOfferPreview). Before the shell gets it, C# ENCODES IT AGAIN
+         * through the bounded platform decoder (offerPreviewUriOfAsync; one decode at a time):
+         * the WebView never decodes the bytes of the peer. Pushed only when
+         * S11MediaRules.offerPreviewPushOk passes (both picture settings ON, a RECEIVED image
+         * file that is not on this device yet, and the contact half of the auto-download rule),
+         * one time per message per document, never to a torn-down page or an older document.
+         * ONE serial worker for the process drains a bounded queue; every path that did not
+         * push forgets the sent-key. The push carries the message id and the JPEG, never a
+         * path, a name or an address; logs: the exception type only. */
         private readonly HashSet<string> offerPreviewsSent = new HashSet<string>(StringComparer.Ordinal);   // "<doc>|<id>" — lock itself
 
         private string offerKeyOf(string id)
@@ -7641,7 +7603,7 @@ namespace SPIXI
 
         private void noteOfferPreview(FriendMessage message, string name, UiBatch? batch)
         {
-            RowCache? rowOnce = rowCacheFor(batch);   // ★ photo1a PO-5: a batch load reads the two prefs once
+            RowCache? rowOnce = rowCacheFor(batch);   // a batch load reads the two preferences one time
             if (rowOnce != null)
             {
                 if (message == null || message.id == null || friend == null
@@ -7688,8 +7650,8 @@ namespace SPIXI
             }
         }
 
-        /** Main thread: once per message per document; the re-encode OFF the UI thread (the one serial worker), the push
-         *  back on the main thread. */
+        /** Main thread: one time per message per document. The encode is OFF the UI thread (the
+         *  one serial worker), the push back on the main thread. */
         private void enqueueOfferPreview(string id)
         {
             int doc = thumbDoc;
@@ -7709,7 +7671,7 @@ namespace SPIXI
             OfferJob job = new OfferJob(this, doc, id, sentKey, offerKeyOf(id));
             if (!offerJobs.enqueue(job, out bool startWorker))
             {
-                forgetOfferPreview(sentKey);   // the queue is full — NOT sent; a later document asks again
+                forgetOfferPreview(sentKey);   // the queue is full: NOT sent; a later document asks again
                 return;
             }
             if (startWorker)
@@ -7718,7 +7680,7 @@ namespace SPIXI
             }
         }
 
-        /** One re-encode request (the page, its document, the message id, the sent-key, the cache key). */
+        /** One encode request (the page, its document, the message id, the sent-key, the cache key). */
         private sealed class OfferJob
         {
             public readonly SingleChatPage page;
@@ -7738,7 +7700,7 @@ namespace SPIXI
         }
 
         private static readonly S11MediaRules.SerialQueue<OfferJob> offerJobs = new S11MediaRules.SerialQueue<OfferJob>(S11MediaRules.OfferPreviewQueueMax);
-        private static int offerTempsSwept = 0;   // 1 = this process's first worker swept the cache folder
+        private static int offerTempsSwept = 0;   // 1 = the first worker of this process swept the cache folder
 
         private void forgetOfferPreview(string sentKey)
         {
@@ -7748,13 +7710,14 @@ namespace SPIXI
             }
         }
 
-        /** THE one worker (SerialQueue: never two at once). Each job: the awaited re-encode, then finishOfferPreview —
-         *  which pushes on the main thread or forgets the sent-key. Nothing escapes an iteration. */
+        /** THE one worker (SerialQueue: never two at once). Each job: the awaited encode, then
+         *  finishOfferPreview, which pushes on the main thread or forgets the sent-key. Nothing
+         *  escapes an iteration. */
         private static async Task offerPreviewWorkerAsync()
         {
             if (Interlocked.Exchange(ref offerTempsSwept, 1) == 0)
             {
-                sweepOfferTemps();   // before this process's first temp file — the worker is the only writer of these leaves
+                sweepOfferTemps();   // before the first temp file of this process: the worker is the only writer of these files
             }
             while (offerJobs.next(out OfferJob job))
             {
@@ -7780,8 +7743,9 @@ namespace SPIXI
             }
         }
 
-        /** No preview (a failed re-encode, the gate's timeout, an evicted entry) → forget the sent-key; else the push on the
-         *  main thread, re-checked there (page alive, same document, both switches) — not pushed → forget it too. */
+        /** No preview (a failed encode, the timeout of the gate, an evicted entry): forget the
+         *  sent-key. Else the push on the main thread, tested again there (the page alive, the
+         *  same document, both settings); not pushed: forget it too. */
         private void finishOfferPreview(OfferJob job, string? uri)
         {
             if (uri == null)
@@ -7794,15 +7758,16 @@ namespace SPIXI
             {
                 if (isDisposed || job.doc != thumbDoc || friend == null || !SChatPrefs.photoPreviews || !SAutoDownload.loadPictures)
                 {
-                    forgetOfferPreview(job.sentKey);   // NOT sent — a later document / an ON again may ask once more
+                    forgetOfferPreview(job.sentKey);   // NOT sent: a later document, or ON again, can ask one more time
                     return;
                 }
                 Utils.sendUiCommand(this, "setOfferPreview", job.id, answer);
             });
         }
 
-        /** The worker's start-up sweep (NIT-5): a crash between the temp write and its delete leaves a leaf behind; only
-         *  leaves of C#'s own exact shape (S11MediaRules.isOfferTempName) are deleted. Never throws; a type-only log. */
+        /** The sweep at the start of the worker: a crash between the temp write and its delete
+         *  leaves a file behind. Only files of C#'s own exact name shape
+         *  (S11MediaRules.isOfferTempName) are deleted. Never throws; the log has a type only. */
         private static void sweepOfferTemps()
         {
             try
@@ -7829,8 +7794,9 @@ namespace SPIXI
             }
         }
 
-        /** The worker (OFF the UI thread): C#'s own re-encode of a kept peer preview (cached once per key), or null. The
-         *  decode gate is AWAITED (WaitAsync, OfferPreviewGateMs); a timeout = null (the caller forgets the sent-key). */
+        /** The worker (OFF the UI thread): C#'s own encode of a kept preview of a peer (cached one
+         *  time per key), or null. The decode gate is AWAITED (WaitAsync, OfferPreviewGateMs); a
+         *  timeout gives null (the caller forgets the sent-key). */
         private static async Task<string?> offerPreviewUriOfAsync(string key)
         {
             string? done = S11MediaRules.offerPreviews.encoded(key);
@@ -7843,8 +7809,8 @@ namespace SPIXI
             {
                 return null;
             }
-            /* C#'s own name in the app's own cache folder (MAUI FileSystem.CacheDirectory — the folder SharedItems already reads;
-               a packaged Windows app's StorageFile reaches it), deleted below on every path */
+            /* C#'s own name in the cache folder of the app (MAUI FileSystem.CacheDirectory); the
+               file is deleted below on every path. */
             string tmp = Path.Combine(Microsoft.Maui.Storage.FileSystem.CacheDirectory, S11MediaRules.offerTempName(Guid.NewGuid().ToString("N")));
             byte[]? encoded = null;
             bool entered = false;
@@ -7879,27 +7845,24 @@ namespace SPIXI
             return uri;
         }
 
-        /* ═══ ★★ #1166 V-3 — THE MEDIA VIEWER, CHAT HALF (#1165 (9); 🟡 NEW verb `ixian:viewImage:<hexMsgId>` + NEW push
-         * `viewerImage(<hexMsgId>, <data uri | "">)`, BE ask) ═══
-         * A tap on a photo tile that shows its preview opens the shell's viewer on the preview at once and asks C# for a
-         * bigger picture (ViewerImage.dataUriOf: long edge ≤ ViewerImage.MaxEdge, JPEG ≤ ViewerImage.MaxJpegBytes).
-         * SECURITY (CLAUDE.md ★; docs/security-handover-gate.md "Session 4 — A5" widened to the viewer):
-         *   · the WebView sends a MESSAGE ID only — hex, bounded; C# finds the message in the SHOWN channel's loaded list
-         *     (friend.getMessage(selectedChannel, id)) and requires: a fileHeader · an image name (SharedItems.isImageName) ·
-         *     a file ON THIS DEVICE by the chat preview's own rule (completed or my own, then SharedItems.localPathOf —
-         *     received → the vetted Downloads-root rule; sent → an absolute existing path). No WebView value reaches a file op;
-         *   · ViewerImage.dataUriOfAsync (sniffed, ≤ the G-6b 20 MB cap, a bounded platform decode behind ViewerImage's ONE
-         *     process-wide gate, awaited — no pool thread parks) runs OFF the UI thread. ★ #46 r1 A-M2: LATEST TAP WINS —
-         *     viewerLatest holds the newest token; an older tap is dropped before and after the gate (stillWanted) and
-         *     pushes NOTHING (its viewer is closed in the shell); the push goes back on the main thread, re-checked, and
-         *     nothing is pushed to a page that is torn down (isDisposed) or a document that is not the one that asked;
-         *   · the push carries the shell's own token (validated as hex here, so only a hex string is ever echoed) and the
-         *     JPEG — never a path, a name or an address. Any failure after the grammar check → "" (the shell says so);
-         *   · log: the exception TYPE only. */
-        private const int ViewImageIdMaxHex = 128;   // 64 bytes of id — a Core message id is far shorter
-        private volatile string? viewerLatest = null;   // ★ #46 r1 A-M2: the newest ixian:viewImage token (latest tap wins)
+        /* The media viewer, the chat half: the verb ixian:viewImage:<message id hex> and the push
+         * viewerImage(<message id hex>, <data uri | "">). A tap on a photo tile opens the viewer
+         * of the shell on the preview and asks C# for a bigger picture (ViewerImage).
+         * SECURITY: the WebView sends a MESSAGE ID only (hex, bounded). C# finds the message in
+         * the loaded list of the SHOWN channel and needs: a fileHeader, an image name, and a file
+         * ON THIS DEVICE by the rule of the chat preview (completed or my own, then
+         * SharedItems.localPathOf). No value of the WebView reaches a file operation. The decode
+         * (sniffed, capped, bounded, behind the ONE gate of ViewerImage) runs OFF the UI thread.
+         * THE LATEST TAP WINS: viewerLatest holds the newest token; an older tap is dropped before
+         * and after the gate (stillWanted) and pushes NOTHING. The push is on the main thread,
+         * tested again, and never goes to a torn-down page or to another document than the one
+         * that asked. It carries the token of the shell (validated as hex here, so only a hex
+         * string is echoed) and the JPEG, never a path, a name or an address. A failure after
+         * the grammar check gives "". Log: the exception type only. */
+        private const int ViewImageIdMaxHex = 128;   // 64 bytes of id: a Core message id is far shorter
+        private volatile string? viewerLatest = null;   // the newest ixian:viewImage token (the latest tap wins)
 
-        /** The verb's id grammar: an even-length, non-empty run of hex digits, ≤ ViewImageIdMaxHex. */
+        /** The id grammar of the verb: a run of hex digits of even length, not empty, at most ViewImageIdMaxHex. */
         private static bool isHexMsgId(string? s)
         {
             if (string.IsNullOrEmpty(s) || s.Length > ViewImageIdMaxHex || (s.Length & 1) != 0)
@@ -7917,14 +7880,14 @@ namespace SPIXI
             return true;
         }
 
-        /** ixian:viewImage:<hexMsgId> — MAIN THREAD (the Navigating handler). */
+        /** ixian:viewImage:<message id hex>. MAIN THREAD (the Navigating handler). */
         private void onViewImage(string hexId)
         {
             if (!isHexMsgId(hexId))
             {
-                return;   // not a token this shell could have built — nothing is echoed back
+                return;   // not a token that this shell can build: nothing is echoed back
             }
-            viewerLatest = hexId;   // ★ #46 r1 A-M2: every earlier tap is no longer wanted
+            viewerLatest = hexId;   // every earlier tap is no longer wanted
             int doc = thumbDoc;
             string? path = null;
             try
@@ -7953,8 +7916,8 @@ namespace SPIXI
                 string? uri = null;
                 try
                 {
-                    if (mediaUrlFor(doc)) uri = await viewerValueAsync(doc, hexId, file, stillWanted);   // the URL path: a grant of the same decode (MediaOrigin partial)
-                    else uri = await ViewerImage.dataUriOfAsync(file, stillWanted);   // awaits ViewerImage's gate — OFF the UI thread
+                    if (mediaUrlFor(doc)) uri = await viewerValueAsync(doc, hexId, file, stillWanted);   // the URL path: a grant for the same decode (the MediaOrigin partial)
+                    else uri = await ViewerImage.dataUriOfAsync(file, stillWanted);   // awaits the gate of ViewerImage, OFF the UI thread
                 }
                 catch (Exception e)
                 {
@@ -7963,7 +7926,7 @@ namespace SPIXI
                 }
                 if (!stillWanted())
                 {
-                    return;   // a newer tap (or a closed page): this viewer is gone — push nothing
+                    return;   // a newer tap (or a closed page): this viewer is gone, push nothing
                 }
                 string answer = uri ?? "";
                 MainThread.BeginInvokeOnMainThread(() =>
@@ -7986,32 +7949,25 @@ namespace SPIXI
             Utils.sendUiCommand(this, "viewerImage", hexId, uri);
         }
 
-        /* ═══ ★ S8 picks (#1239 / #1240) — two NEW pushes for the voice shell (🟡; docs/security-handover-gate.md §S8 picks) ═══
-         * Kept OUTSIDE the #1208 voice section below on purpose: that section's pin (pins-s7/cs.mjs "no audio into the
-         * WebView") allows voiceRec / voiceState / voiceInfo only; these two are pinned by scripts/pins-s8p/c-wiring.mjs.
-         *
-         * `voiceRecLevel(level)` (#1239) — the rec bar's live wave. VoiceClips.onRecLevel calls it (any thread) for the LIVE
-         *   recording only, on a fixed 100 ms grid of the recording clock (10/s on every platform, ≥ 50 ms apart, the
-         *   PEAK since the last push — VoiceLevel.Gate, #46 r1 A MINOR-1); level = ONE integer 0–100 (VoiceLevel: RMS →
-         *   dBFS, −50…0 dB → 0…100). Posted to the main thread; nothing for a torn-down page; `stillValid` (isLiveRecording) is asked again
-         *   there, so a level posted just before the recording ended never lands after its `stopped`. Never logged.
-         *
-         * `setSelfAvatar(dataUri)` (#1240) — MY avatar for the sent voice bubble: a 128 px JPEG data URI, the size and form
-         *   of the senders' `setAvatarFor` pictures (Core's `_128.jpg` thumbs; StreamProcessor's avatar case makes them with
-         *   SFilePicker.ResizeImage(…, 128, 128, 100) — the same call here, from Core's own avatar.jpg: C#'s own path, no
-         *   WebView value). "" = I have no avatar (the shell shows my initials). Once per document BEFORE the first history
-         *   push (onLoad, beside setReadReceipts) and again when it changed (SettingsPage applyAvatar / onRemoveAvatar →
-         *   onSelfAvatarChanged on every live chat page, like onPhotoPreviewsChanged). The URI is cached per process by the
-         *   file's length + write time (one resize per avatar). #46 r1 A MINOR-2: the RESIZE never runs on the main thread —
-         *   onLoad pushes a KNOWN answer at once (a cached URI, or "" for no file: a stat only), else ONE shared resize runs
-         *   on the pool (selfAvatarDataUriAsync; a second caller joins it) and the answer is pushed on the main thread when
-         *   ready, if the page is alive, the document is the same and no newer request came (then it may land after the first
-         *   history rows — the shell re-paints the sent voice faces). The cache is warmed off the main thread at node start
-         *   (Node.start) and after a change (SettingsPage.applyAvatar), so onLoad normally has it. It could not be made (a
-         *   decode / read failure) → nothing, or "" (initials) when this document already shows a picture of mine (NIT-2:
-         *   never a stale face). No log line but an exception TYPE. */
+        /* Two pushes for the voice UI. They stand OUTSIDE the voice section below on purpose: a
+         * pin of that section allows only voiceRec / voiceState / voiceInfo in it.
+         * voiceRecLevel(level): the live wave of the recording bar. VoiceClips.onRecLevel calls it
+         *   (any thread) for the LIVE recording only, on a fixed time grid (VoiceLevel.Gate);
+         *   level = ONE integer 0 to 100. Posted to the main thread; nothing for a torn-down
+         *   page; `stillValid` is asked again there, so that a level posted just before the
+         *   recording ended does not land after its "stopped". Never logged.
+         * setSelfAvatar(dataUri): MY avatar for the sent voice bubble, a 128 px JPEG data URI made
+         *   from Core's own avatar.jpg (C#'s own path, no value of the WebView). "" = I have no
+         *   avatar. One time per document BEFORE the first history push (onLoad) and again when
+         *   it changed (SettingsPage → onSelfAvatarChanged on every live chat page). The URI is
+         *   cached per process by length + write time of the file. The RESIZE never runs on the
+         *   main thread: onLoad pushes a KNOWN answer at once (a cached URI, or "" for no file:
+         *   a stat only); else ONE shared resize runs on the pool (selfAvatarDataUriAsync) and
+         *   the answer is pushed on the main thread when it is ready, if the page is alive, the
+         *   document is the same and no newer request came. The cache is warmed off the main
+         *   thread (warmSelfAvatar). No log line but an exception type. */
         private const int SelfAvatarPx = 128;
-        private const long SelfAvatarSourceMax = 4 * 1024 * 1024;   // avatar.jpg is ≤ 960 px q80 (SettingsPage); a belt
+        private const long SelfAvatarSourceMax = 4 * 1024 * 1024;   // avatar.jpg is much smaller (SettingsPage limits it); a second limit
         private static readonly object selfAvatarLock = new object();
         private static string? selfAvatarKey = null;     // "<length>:<write ticks>" of the avatar.jpg the cached URI came from
         private static string selfAvatarUri = "";
@@ -8021,21 +7977,22 @@ namespace SPIXI
         private bool selfAvatarDoc = false;              // a document of this page has loaded (main thread)
         private int selfAvatarReq = 0;                   // bumped per request (main thread): an older answer is dropped
 
-        /** ★ S8 picks (#1239) IVoiceHost: `voiceRecLevel(level)` — posted to the main thread; nothing for a torn-down page. */
+        /** IVoiceHost: voiceRecLevel(level). Posted to the main thread; nothing for a torn-down page. */
         public void pushVoiceRecLevel(int level, Func<bool>? stillValid = null)
         {
             string lv = Math.Max(0, Math.Min(100, level)).ToString(System.Globalization.CultureInfo.InvariantCulture);
             MainThread.BeginInvokeOnMainThread(() =>
             {
-                if (!isDisposed && (stillValid == null || stillValid()))   // re-checked HERE: still the live recording
+                if (!isDisposed && (stillValid == null || stillValid()))   // tested again HERE: still the live recording
                 {
                     Utils.sendUiCommand(this, "voiceRecLevel", lv);
                 }
             });
         }
 
-        /** A STAT of my avatar.jpg — no read, no decode: safe on the main thread. true = the answer is known now ("" = no
-         *  avatar of mine; null = it cannot be made — the size rule; a cached URI); false = a resize is needed (`key`). */
+        /** A STAT of my avatar.jpg, with no read and no decode: safe on the main thread. true =
+         *  the answer is known now ("" = I have no avatar; null = it cannot be made, by the size
+         *  rule; or a cached URI); false = a resize is necessary (`key`). */
         private static bool selfAvatarPeek(out string? uri, out string path, out string key)
         {
             key = "";
@@ -8065,7 +8022,7 @@ namespace SPIXI
             return false;
         }
 
-        /** The resize — on the POOL only (selfAvatarDataUriAsync). null = it could not be made (a type-only warn). */
+        /** The resize, on the POOL only (selfAvatarDataUriAsync). null = it could not be made (the warning has a type only). */
         private static string? selfAvatarMake(string path, string key)
         {
             string? uri = null;
@@ -8097,9 +8054,9 @@ namespace SPIXI
             return uri;
         }
 
-        /** My avatar as a 128 px JPEG data URI ("" = no avatar of mine; null = it could not be made). A known answer comes
-         *  back COMPLETED (a stat only); else ONE shared resize runs on the pool (a caller for the same file joins it).
-         *  Never throws. */
+        /** My avatar as a 128 px JPEG data URI ("" = I have no avatar; null = it could not be
+         *  made). A known answer comes back COMPLETED (a stat only); else ONE shared resize runs
+         *  on the pool (a caller for the same file joins it). Never throws. */
         private static Task<string?> selfAvatarDataUriAsync()
         {
             try
@@ -8130,17 +8087,19 @@ namespace SPIXI
             }
         }
 
-        /** ★ #46 r1 A MINOR-2: start the resize of my avatar's URI on the pool NOW (Node.start, SettingsPage.applyAvatar),
-         *  so the next onLoad pushes it at once, before the history. The caller does a stat only; the shared task is
-         *  registered before this returns, so a chat page asking right after joins it (one resize). Never throws. */
+        /** Start the resize of my avatar on the pool NOW (Node.start, SettingsPage.applyAvatar), so
+         *  that the next onLoad can push it at once, before the history. The caller does a stat
+         *  only; the shared task is registered before this returns, so a chat page that asks
+         *  just after it joins the same resize. Never throws. */
         public static void warmSelfAvatar()
         {
             _ = selfAvatarDataUriAsync();
         }
 
-        /** Tell this document my avatar. Main thread. A known answer is told AT ONCE (onLoad: before the history push);
-         *  else when the pool resize is done — on the main thread, only if this page is alive, the document is the same
-         *  and no newer request came. */
+        /** Tell this document my avatar. Main thread. A known answer is told AT ONCE (onLoad:
+         *  before the history push); else when the resize on the pool is done: on the main
+         *  thread, and only if this page is alive, the document is the same and no newer request
+         *  came. */
         private void pushSelfAvatar()
         {
             if (isDisposed)
@@ -8160,7 +8119,7 @@ namespace SPIXI
                 string? uri = done.Status == TaskStatus.RanToCompletion ? done.Result : null;
                 MainThread.BeginInvokeOnMainThread(() =>
                 {
-                    if (isDisposed || doc != thumbDoc || req != selfAvatarReq)   // re-checked HERE, on the main thread
+                    if (isDisposed || doc != thumbDoc || req != selfAvatarReq)   // tested again HERE, on the main thread
                     {
                         return;
                     }
@@ -8169,8 +8128,9 @@ namespace SPIXI
             }, TaskScheduler.Default);
         }
 
-        /** Main thread: `setSelfAvatar` when this document has not got this one. null (could not be made) = nothing — or ""
-         *  (initials) when this document shows a picture of mine (#46 r1 A NIT-2: never a stale face after a change). */
+        /** Main thread: setSelfAvatar when this document does not have this value. null (could
+         *  not be made) = nothing, or "" (initials) when this document shows a picture of mine:
+         *  never a stale face after a change. */
         private void tellSelfAvatar(string? uri)
         {
             if (uri == null)
@@ -8189,9 +8149,9 @@ namespace SPIXI
             Utils.sendUiCommand(this, "setSelfAvatar", uri);
         }
 
-        /** ★ S8 picks (#1240): my avatar changed (SettingsPage applyAvatar / onRemoveAvatar) while this chat is ALIVE — an
-         *  overlay under Account gets no OnAppearing (the onPhotoPreviewsChanged rule). A page with no document yet hears it
-         *  in onLoad; a torn-down page nothing (#46 r1 A NIT-6). Main thread; a failure logs its TYPE only. */
+        /** My avatar changed (SettingsPage) while this chat is ALIVE: a chat under Account gets no
+         *  OnAppearing, so SettingsPage tells the page. A page with no document yet hears it in
+         *  onLoad; a torn-down page hears nothing. Main thread; a failure logs its type only. */
         public void onSelfAvatarChanged()
         {
             try
@@ -8208,26 +8168,25 @@ namespace SPIXI
             }
         }
 
-        /* ═══ ★★ #1208 (S7) — VOICE MESSAGES, THE PAGE HALF (#1136 (b); 🟡 NEW verbs V7 `ixian:voicerec:start|cancel|send`,
-         * V8 `ixian:voiceplay:<idHex>`; NEW pushes V4 `voiceInfo`, V5 `voiceState`, V6 `voiceRec`; V1 cap `voice`; V2 / V3
-         * arg 17 on addMe / addThem / addFile (+ arg 12 on updateMessage); BE ask B-30) ═══
-         * The audio itself is VoiceClips (Spixi/VoIP/VoiceClips.cs: one recording, one player, the kept clips per chat). This
-         * page answers the verbs, decides the ROUTE of a send, and tells the shell what C# knows.
-         *   SEND (➤) — the clip (live or kept) → VoiceCodec.chooseRoute(normal 1:1, bot, approved, the peer's answered
-         *     `spixi.voice.1` (SpixiProtocols.supports on Core's stored list, #1207), the inline text's length, Core's
-         *     maxChatMessageSize) → INLINE: humanLine + "\n" + encodeInline as ONE plain `chat` message, exactly onSend's plain
-         *     path but NO clearInput (the text draft stays) · FILE: muxOgg → C# writes VoiceCodec.voiceFileName(now UTC) in
-         *     ITS OWN folder (<spixiUserFolder>/Voice — app-private, KEPT so the sender can play its own clip) → the existing
-         *     file send (sendPreparedFile — the picker's own post-picker half). A failed send gives the clip back (kept).
-         *   PLAY (V8) — the id is C#'s own 32-hex row id; C# finds the row in ITS list of the open channel and parses the
-         *     clip ITSELF (inline: tryParseInline · file: the C#-resolved local path, ≤ MaxOggBytes, tryDemuxOgg) — bounded,
-         *     off the UI thread. A received voice FILE not on the device: the tap ACCEPTS the download (onAcceptFile, the
-         *     existing path), pushes `loading`, and plays when updateFile reports it complete while this document lives.
-         *   WAVEFORM (V4) — every voice row is decoded ONCE per document, off the UI and network threads (one drainer,
-         *     a bounded queue), the result cached per process (bounded); a failure → voiceState(id, 'error').
-         * SECURITY (CLAUDE.md ★): no WebView value reaches a file op (the id is looked up; C# names and places the .ogg); no
-         * audio byte, path or name crosses into the WebView (ids, state words and integers only); every parse of peer data
-         * is VoiceCodec's bounded one; logs carry fixed words and exception TYPES — never an id, text, path or address. */
+        /* Voice messages, the page half. The audio itself is VoiceClips (one recording, one
+         * player, the kept clips per chat). This page answers the verbs, decides the ROUTE of a
+         * send and tells the shell what C# knows.
+         *   SEND: the clip (live or kept) → VoiceCodec.chooseRoute. INLINE: the first line + "\n"
+         *     + encodeInline as ONE plain chat message, as onSend sends plain text but with NO
+         *     clearInput (the text draft stays). FILE: muxOgg → C# writes
+         *     VoiceCodec.voiceFileName(now) in ITS OWN folder (<spixiUserFolder>/Voice, kept so
+         *     that the sender can play its own clip) → sendPreparedFile. A failed send gives the
+         *     clip back (kept).
+         *   PLAY: the id is C#'s own row id; C# finds the row in ITS list of the open channel and
+         *     parses the clip ITSELF, bounded and off the UI thread. A received voice FILE that
+         *     is not on the device: the tap ACCEPTS the download (onAcceptFile), pushes "loading"
+         *     and plays when updateFile reports it complete while this document lives.
+         *   WAVEFORM: every voice row is decoded ONE time per document, off the UI and network
+         *     threads (one drainer, a bounded queue); the result is cached per process.
+         * SECURITY: no value of the WebView reaches a file operation (the id is looked up; C#
+         * names and places the .ogg); no audio byte, path or name goes into the WebView (ids,
+         * state words and integers only); every parse of data of a peer is VoiceCodec's bounded
+         * one; logs have fixed words and exception types only. */
         private const int VoiceInfoQueueMax = 128;
         private const int VoiceInfoCacheMax = 256;
         private static readonly object voiceInfoCacheLock = new object();
@@ -8244,7 +8203,7 @@ namespace SPIXI
             public readonly int doc;
             public readonly string id;
             public readonly FriendMessage fm;
-            public readonly long gen;   // ★ photo1a review round 1 (F1): the store's delete generation of this chat when the job was MADE
+            public readonly long gen;   // the delete generation of this chat in the store when the job was MADE
             public VoiceInfoJob(int d, string i, FriendMessage m, long g) { doc = d; id = i; fm = m; gen = g; }
         }
 
@@ -8255,13 +8214,14 @@ namespace SPIXI
             public readonly int doc;
             public readonly int channel;
             public readonly long sinceMs;   // Environment.TickCount64 at the tap
-            public int goneTicks = 0;       // #46 r2: consecutive 1 Hz ticks that saw the transfer gone and the row not complete
+            public int goneTicks = 0;   // 1 Hz ticks in a row that saw the transfer gone and the row not complete
             public PendingVoicePlay(string i, string u, int d, int c, long t) { idHex = i; uid = u; doc = d; channel = c; sinceMs = t; }
         }
 
-        /** ★ #1208 V1: does this chat offer the mic? An approved 1:1, or an approved private group whose members are known
-         *  (a voice FILE needs the group transfer); never a bot room, never a blind group (Utils.hidesParticipants fails
-         *  closed while the room info is missing). The record and send verbs re-check it. */
+        /** Does this chat offer the microphone? An approved 1:1, or an approved private group
+         *  that shows its participants (a voice FILE needs the group transfer); never a bot room,
+         *  never a blind group (Utils.hidesParticipants fails closed while the room info is
+         *  missing). The record and send verbs test it again. */
         public static bool voiceCapFor(Friend? f)
         {
             return f != null && !f.bot && f.state == FriendState.Approved
@@ -8279,25 +8239,25 @@ namespace SPIXI
             get { return !isDisposed && friend != null; }
         }
 
-        /** V6 `voiceRec(state, elapsedMs)` — posted to the main thread; nothing for a torn-down page. */
+        /** voiceRec(state, elapsedMs). Posted to the main thread; nothing for a torn-down page. */
         public void pushVoiceRec(string state, int elapsedMs, Func<bool>? stillValid = null)
         {
             string ms = Math.Max(0, elapsedMs).ToString(System.Globalization.CultureInfo.InvariantCulture);
             MainThread.BeginInvokeOnMainThread(() =>
             {
-                if (!isDisposed && (stillValid == null || stillValid()))   // #46 r1 B m-3: re-checked HERE, on the main thread
+                if (!isDisposed && (stillValid == null || stillValid()))   // tested again HERE, on the main thread
                 {
                     Utils.sendUiCommand(this, "voiceRec", state, ms);
                 }
             });
         }
 
-        /** V5 `voiceState(idHex, state, posMs, durMs)` — posted to the main thread; nothing for a torn-down page. */
+        /** voiceState(idHex, state, posMs, durMs). Posted to the main thread; nothing for a torn-down page. */
         public void pushVoiceState(string idHex, string state, int posMs, int durMs)
         {
             if (state == "playing")
             {
-                storeVoicePlayed(idHex);   // ★ S9 A3 8-FACE: the clip really plays — remember it (a received clip the user tapped)
+                storeVoicePlayed(idHex);   // the clip really plays: remember it (a received clip that the user tapped)
             }
             string pos = Math.Max(0, posMs).ToString(System.Globalization.CultureInfo.InvariantCulture);
             string dur = Math.Max(0, durMs).ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -8310,8 +8270,8 @@ namespace SPIXI
             });
         }
 
-        /** V8's id grammar (CONTRACT §7, #46 r1 B m-6 / A N9): parseMessageIdHex's rule — an even number of hex digits,
-         *  2 .. 2 × CoreConfig.maxMessageIdSize (the shell's QUOTE_ID_RE bound). */
+        /** The id grammar of ixian:voiceplay: (the rule of parseMessageIdHex): an even number of
+         *  hex digits, 2 to 2 × CoreConfig.maxMessageIdSize. */
         private static bool isVoiceIdHex(string? s)
         {
             if (s == null || s.Length < 2 || s.Length % 2 != 0 || s.Length > 2 * CoreConfig.maxMessageIdSize)
@@ -8329,9 +8289,10 @@ namespace SPIXI
             return true;
         }
 
-        /** ★ #1208 V2: a standard row whose text is an inline voice message (VoiceCodec.tryPeekInline — shape + bounds, no
-         *  base64 decode) shows its FIRST LINE only (never the base64) and is never a reply or an edit; the result is arg 17
-         *  of addMe / addThem and arg 12 of updateMessage — the duration in ms, or "" (not a voice row; a bot room, where
+        /** A standard row whose text is an inline voice message (VoiceCodec.tryPeekInline: shape
+         *  and bounds, no base64 decode) shows its FIRST LINE only (never the base64) and is
+         *  never a reply or an edit. The result is the voice argument of the row pushes: the
+         *  duration in ms, or "" (not a voice row; or a bot room, where
          *  VoiceCodec.rendersAsVoice is false: the first line as plain text). */
         private string voiceRowArg(FriendMessage message, ref string rowText, ref string replyTo, ref string edited, ref string quoteName, ref string quoteText)
         {
@@ -8347,11 +8308,11 @@ namespace SPIXI
             return VoiceCodec.rendersAsVoice(friend.bot) ? durMs.ToString(System.Globalization.CultureInfo.InvariantCulture) : "";
         }
 
-        /* ★ S9 A3 8-FACE (#1243 (4), #1247; 🟡 NEW push args, no new verb) — THE PLAYED FLAG.
-         * The existing `ixian:voiceplay:<id>` path finds the row in C#'s OWN list (onVoicePlay); a RECEIVED clip's own hex
-         * is noted there, and when C# itself pushes `voiceState … playing` for that hex (VoiceClips → pushVoiceState) the clip
-         * is stored in SVoicePlayed (peer|msgIdHex). My own clips are never noted. The note set is per page, small (a tap
-         * adds one hex; `playing` removes it) and capped. No WebView value is stored: the hex is C#'s own (ownHex). */
+        /* THE PLAYED FLAG. onVoicePlay finds the row in C#'s OWN list and notes the hex of a
+         * RECEIVED clip here; when C# itself pushes voiceState "playing" for that hex
+         * (pushVoiceState), the clip is stored in SVoicePlayed (peer | message id). My own clips
+         * are never noted. The note set is per page, small and capped. No value of the WebView
+         * is stored: the hex is C#'s own. */
         private readonly HashSet<string> voicePlayCandidates = new HashSet<string>(StringComparer.Ordinal);
         private const int VoicePlayCandidatesCap = 64;
 
@@ -8365,7 +8326,7 @@ namespace SPIXI
             {
                 if (voicePlayCandidates.Count >= VoicePlayCandidatesCap)
                 {
-                    voicePlayCandidates.Clear();   // a burst of taps that never played: start over (the next tap notes again)
+                    voicePlayCandidates.Clear();   // a burst of taps that never played: start again (the next tap notes again)
                 }
                 voicePlayCandidates.Add(ownHex);
             }
@@ -8391,8 +8352,8 @@ namespace SPIXI
             }
         }
 
-        /** ★ S9 A3 8-FACE: the `played` arg (addMe / addThem arg 18, updateMessage arg 13) — S9FixRules.playedArg over the
-         *  row's voice arg (`voice` != "": an inline voice row this room renders as voice) and SVoicePlayed. */
+        /** The `played` argument of the row pushes: S9FixRules.playedArg over the voice argument
+         *  of the row (not "" = a voice row) and SVoicePlayed. */
         private string voicePlayedArg(FriendMessage message, string voiceArg)
         {
             bool isVoice = voiceArg.Length > 0;
@@ -8401,16 +8362,17 @@ namespace SPIXI
             return S9FixRules.playedArg(isVoice, message.localSender, stored);
         }
 
-        /** ★ #1208 V3: is this file row a VOICE file? C#'s own name rule (VoiceCodec.isVoiceFileName), the size cap (an unknown
-         *  size — 0 — counts; the demux re-checks the real size) and not a bot room. */
+        /** Is this file row a VOICE file? C#'s own name rule (VoiceCodec.isVoiceFileName), the
+         *  size cap (a size that is not known, 0, passes; the demux tests the real size) and
+         *  not a bot room. */
         private bool isVoiceFileRow(FriendMessage message, string name)
         {
             if (message.type != FriendMessageType.fileHeader || !VoiceCodec.isVoiceFileName(name) || !VoiceCodec.rendersAsVoice(friend.bot))
             {
                 return false;
             }
-            /* #46 r2 NIT: the HEADER's size first (`uid:name:size` — what the peer's device reads too, ReplyQuote.headerSizeFits /
-               HomePage), Core's fileSize only when the header carries none — the same rule on both devices */
+            /* The size of the HEADER first (uid:name:size, which the device of the peer reads too),
+               Core's fileSize only when the header has none: the same rule on both devices. */
             ulong size = 0;
             if (SharedItems.parseFileHeader(message.message, out _, out ulong headerSize))
             {
@@ -8423,23 +8385,21 @@ namespace SPIXI
             return size == 0 || size <= (ulong)VoiceCodec.MaxOggBytes;
         }
 
-        /** addFile's arg 17: "1" for a voice file row, else "". */
+        /** The voice argument of addFile: "1" for a voice file row, else "". */
         private string voiceFileArg(FriendMessage message, string name)
         {
             return isVoiceFileRow(message, name) ? "1" : "";
         }
 
-        /* ---- V7: the recorder verbs (main thread — the Navigating handler) ---- */
+        /* ---- The recorder verbs (main thread: the Navigating handler) ---- */
 
-        /** ★ S16 (#1320 F3/F4, Damir a1; flag SpixiFlags.MediaInputGate): the voice recorder and the paste verb act only for the chat
-         *  on screen, in the foreground, with no lock. null = go on, else a fixed word. Flag off = no refusal. Main thread.
-         *  ★ #46 r1 (R1-M2, R4-3): each primitive is read here and S16SecRules.mediaInputRefusal combines them (executed in
-         *  csh). "On screen" adds presentPreload's canShowInPlace test to isShownChat: no modal, and — for an overlay chat —
-         *  the overlay host is the top of the navigation stack (a mini-app, Wallet Send or Scan pushed over Home covers the
-         *  chat while it is still the top overlay). No navigation page = fail closed (modalOpen). ★ #46 r2 (M1): a chat-info
-         *  page on top COVERS the chat unless it is the desktop column-2 pane beside it (HomePage.isInfoPaneBesideNow: the right
-         *  column is shown — a narrowed window stacks the pane over the chat, #46 r3 M1); no
-         *  homePage (every phone chat) = covers — isShownChat itself stays the 1 Hz tick's rule. */
+        /** The voice recorder and the paste verb act only for the chat that is on screen, in the
+         *  foreground, with no lock (switch SpixiFlags.MediaInputGate; OFF = no refusal). null =
+         *  go on, else a fixed word. Main thread. Each fact is read here and
+         *  S16SecRules.mediaInputRefusal combines them. "On screen" is isShownChat plus: no
+         *  modal page; for a chat shown as an overlay, the overlay host is the top of the
+         *  navigation stack; no chat-info page on top, unless it is the pane beside the chat on
+         *  a wide window (HomePage.isInfoPaneBesideNow). No navigation page = refused. */
         private string? mediaInputRefusal()
         {
             Microsoft.Maui.Controls.INavigation? rootNav = (Microsoft.Maui.Controls.Application.Current?.MainPage as Microsoft.Maui.Controls.NavigationPage)?.Navigation;
@@ -8456,8 +8416,9 @@ namespace SPIXI
                 modalOpen: rootNav == null || rootNav.ModalStack.Count > 0);
         }
 
-        /** ★ S16 #46 r1 (R1-n4): a refused recorder verb answers with the state as it is NOW — this chat recording →
-         *  `recording`, a kept clip → `stopped`, else `idle` (the input, no toast). It takes nothing from the recorder. */
+        /** A refused recorder verb is answered with the state as it is NOW: this chat is
+         *  recording → "recording", a kept clip → "stopped", else "idle". It takes nothing from
+         *  the recorder. */
         internal void pushVoiceRecAsItIs()
         {
             int recNow = VoiceClips.recordingMs(this);
@@ -8480,8 +8441,8 @@ namespace SPIXI
                     pushVoiceRec("error", 0);
                     return;
                 }
-                /* ★ S16 (#1320 F3): the gate runs BEFORE startRecording (and its OS permission request). A refusal is
-                 * silent: the state as it is now (pushVoiceRecAsItIs). */
+                /* The gate runs BEFORE startRecording (and its permission request to the OS). A
+                 * refusal is silent: the state as it is now (pushVoiceRecAsItIs). */
                 string? why = mediaInputRefusal();
                 if (why != null)
                 {
@@ -8499,13 +8460,13 @@ namespace SPIXI
                         }
                         else
                         {
-                            // an interrupt already ended it (it pushed its own state) — tell the state as it is now
+                            // An interrupt ended it already (and pushed its own state): tell the state as it is now.
                             int keptNow = VoiceClips.keptMs(voiceChatKey);
                             pushVoiceRec(keptNow > 0 ? "stopped" : "idle", keptNow);
                         }
                         break;
                     case VoiceRecStart.Kept:
-                        pushVoiceRec("stopped", VoiceClips.keptMs(voiceChatKey));   // ✕ or ➤ the kept clip first
+                        pushVoiceRec("stopped", VoiceClips.keptMs(voiceChatKey));   // the kept clip must be dropped (✕) or sent (➤) first
                         break;
                     case VoiceRecStart.Busy:
                         pushVoiceRec("busy", 0);
@@ -8538,9 +8499,10 @@ namespace SPIXI
             pushVoiceRec("idle", 0);
         }
 
-        /** V7 `ixian:voicerec:send` — see the section header (SEND). §7 (#46 r1 B m-5): a refused / failed send pushes
-         *  `sendfail` then `stopped` (the clip is kept); `error` is a RECORDING failure only. #46 r1 B m-12: once the message
-         *  is STORED (stored = true), a later throw keeps NOTHING — a second ➤ would send it twice. */
+        /** ixian:voicerec:send (see SEND in the section header). A refused or failed send pushes
+         *  "sendfail" and then "stopped" (the clip is kept); "error" is for a RECORDING failure
+         *  only. When the message is STORED (stored = true), a later throw keeps NOTHING: a
+         *  second ➤ would send it two times. */
         private void onVoiceSend()
         {
             string key = voiceChatKey;
@@ -8548,9 +8510,9 @@ namespace SPIXI
             bool stored = false;
             try
             {
-                /* ★ S16 #46 r1 (R1-M2): the same gate as `start`, BEFORE takeForSend — a covered / background / locked chat
-                 * sends nothing. Safe for the clip: a refusal TAKES nothing (a running recording keeps running, a kept clip
-                 * stays kept) and answers with the state as it is; the shell's ➤ wait ends on its own timer. */
+                /* The same gate as `start`, BEFORE takeForSend: a covered, background or locked chat
+                 * sends nothing. Safe for the clip: a refusal TAKES nothing (a recording that runs
+                 * keeps running, a kept clip stays kept) and answers with the state as it is. */
                 string? why = mediaInputRefusal();
                 if (why != null)
                 {
@@ -8594,7 +8556,7 @@ namespace SPIXI
                 Logging.warn("Voice: send failed (" + e.GetType().Name + ")");
                 if (stored || packets == null)
                 {
-                    pushVoiceRec("idle", 0);   // the message exists (its row shows the send state) — the clip is NOT given back
+                    pushVoiceRec("idle", 0);   // the message exists (its row shows the send state): the clip is NOT given back
                 }
                 else
                 {
@@ -8603,7 +8565,7 @@ namespace SPIXI
             }
         }
 
-        /** A send that did not store anything: the clip goes back to the chat's bar — `sendfail`, then `stopped` (§7). */
+        /** A send that stored nothing: the clip goes back to the bar of the chat ("sendfail", then "stopped"). */
         private void voiceSendFailed(string key, List<byte[]> packets)
         {
             int durMs = packets.Count * VoiceCodec.FrameMs;
@@ -8612,9 +8574,10 @@ namespace SPIXI
             pushVoiceRec("stopped", durMs);
         }
 
-        /** The INLINE route: onSend's plain path (SpixiMessageCode.chat · Node.addMessageWithType · sendChatMessage — the
-         *  envelope id = the record id, so the ticks land) with NO clearInput: the composer's text draft stays.
-         *  `stored` turns true the moment Core holds the message. */
+        /** The INLINE route: the plain path of onSend (SpixiMessageCode.chat,
+         *  Node.addMessageWithType, sendChatMessage: the envelope id is the record id, so the
+         *  ticks land) with NO clearInput: the text draft of the composer stays. `stored` is
+         *  true from the moment that Core holds the message. */
         private bool sendVoiceInline(string text, ref bool stored)
         {
             toWords(); SpixiMessage spixi_message = new SpixiMessage(SpixiMessageCode.chat, Encoding.UTF8.GetBytes(text), selectedChannel);
@@ -8636,11 +8599,12 @@ namespace SPIXI
             return Path.Combine(Config.spixiUserFolder, "Voice");
         }
 
-        /** The FILE route: Ogg Opus (VoiceCodec.muxOgg, a random serial) written under a name C# makes
-         *  (VoiceCodec.voiceFileName — the same UTC second twice takes the next second's name; never an overwrite), then the
-         *  existing file send. The file is KEPT: the sender's own row plays it. #46 r1 C N7: an Ogg over MaxOggBytes (a
-         *  receiver would refuse it as voice) is never sent. #46 r1 A N4: a send that throws BEFORE the transfer exists
-         *  deletes the .ogg again (and its stream); once the transfer holds the stream, the file stays (it serves the peer). */
+        /** The FILE route: Ogg Opus (VoiceCodec.muxOgg, a random serial) written under a name that
+         *  C# makes (VoiceCodec.voiceFileName; a name that is taken gives the name of the next
+         *  second, never an overwrite), then the file send. The file is KEPT: the sender's own
+         *  row plays it. An Ogg over MaxOggBytes is never sent (a receiver would refuse it as
+         *  voice). A send that throws BEFORE the transfer exists deletes the .ogg again (and
+         *  its stream); when the transfer holds the stream, the file stays (it serves the peer). */
         private bool sendVoiceFile(List<byte[]> packets, ref bool stored)
         {
             if (friend.bot || Utils.hidesParticipants(friend))
@@ -8677,11 +8641,11 @@ namespace SPIXI
                 }
                 catch (IOException) when (!created && File.Exists(p))
                 {
-                    // this second's name is taken — the next one
+                    // The name of this second is taken: try the next one.
                 }
                 catch (Exception) when (created)
                 {
-                    deleteOwnVoiceFile(p);   // a half-written file of ours never stays
+                    deleteOwnVoiceFile(p);   // a file of ours that is written only in part never stays
                     throw;
                 }
             }
@@ -8696,17 +8660,17 @@ namespace SPIXI
             sendPreparedUid = null;
             try
             {
-                stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);   // #46 r2: inside the try
+                stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);   // inside the try
                 friend_message = sendPreparedFile(name, stream, path);
             }
             catch (Exception)
             {
                 if (sendPreparedStage >= 2)
                 {
-                    stored = true;   // Core holds the file message — nothing is given back, the file serves the peer
+                    stored = true;   // Core holds the file message: nothing is given back, the file serves the peer
                     throw;
                 }
-                withdrawVoiceFile(stream, path);   // #46 r2: nothing stored — no transfer, no stream, no .ogg stays
+                withdrawVoiceFile(stream, path);   // nothing stored: no transfer, no stream, no .ogg stays
                 throw;
             }
             if (friend_message == null)
@@ -8717,15 +8681,16 @@ namespace SPIXI
             stored = true;
             if (friend_message.id != null)
             {
-                // the live row was pushed before the path was set — its waveform now (the sender's own file)
+                // The live row was pushed before the path was set: its waveform now (the sender's own file).
                 enqueueVoiceInfo(Crypto.hashToString(friend_message.id), friend_message);
             }
             return true;
         }
 
-        /** #46 r2 (orphans): a voice file send that failed BEFORE Core stored the message — the transfer stage 1 registered
-         *  is removed (TransferManager.removeOutgoingTransfer disposes its stream), else the stream is closed here; then the
-         *  .ogg goes. A retry (➤ again) makes ONE new file and transfer. */
+        /** A voice file send that failed BEFORE Core stored the message: the transfer that stage
+         *  1 registered is removed (TransferManager.removeOutgoingTransfer disposes its stream),
+         *  else the stream is closed here; then the .ogg goes. A new try (➤ again) makes ONE new
+         *  file and transfer. */
         private void withdrawVoiceFile(Stream? stream, string path)
         {
             try
@@ -8748,7 +8713,7 @@ namespace SPIXI
             deleteOwnVoiceFile(path);
         }
 
-        /** Delete a .ogg THIS page made in voiceFolder() (C#'s own path — never a WebView value). */
+        /** Delete a .ogg that THIS page made in voiceFolder() (C#'s own path, never a value of the WebView). */
         private static void deleteOwnVoiceFile(string path)
         {
             try
@@ -8761,7 +8726,7 @@ namespace SPIXI
             }
         }
 
-        /* ---- V8: play / pause / resume (main thread) ---- */
+        /* ---- Play / pause / resume (main thread) ---- */
 
         private void onVoicePlay(string idHex)
         {
@@ -8779,17 +8744,17 @@ namespace SPIXI
                 if (fm == null || fm.id == null || !VoiceCodec.rendersAsVoice(friend.bot))
                 {
                     Logging.warn("ixian:voiceplay: no voice row holds the id");
-                    pushVoiceState(idHex, "error", 0, 0);   // #46 r2 NIT (§7 never silent): the id passed the hex grammar above
+                    pushVoiceState(idHex, "error", 0, 0);   // never silent: the id passed the hex grammar above
                     return;
                 }
-                ownHex = Crypto.hashToString(fm.id);   // C#'s own hex from here on — never the WebView's
-                /* a new tap replaces a play still waiting for its download — the OTHER row's bubble hears `stopped` (#46 r2
-                   MAJOR); a tap on THAT row re-evaluates it below (§7) */
+                ownHex = Crypto.hashToString(fm.id);   // C#'s own hex from here on, never that of the WebView
+                /* A new tap replaces a play that still waits for its download: the bubble of the
+                   OTHER row is told "stopped"; a tap on THAT same row is decided again below. */
                 clearPendingVoicePlay(ownHex);
-                noteVoicePlayCandidate(ownHex, fm.localSender);   // ★ S9 A3 8-FACE: a RECEIVED clip is stored as played on its `playing`
+                noteVoicePlayCandidate(ownHex, fm.localSender);   // a RECEIVED clip is stored as played when its "playing" is pushed
                 if (VoIPManager.isInitiated())
                 {
-                    // §7: a tap during a call is answered — `stopped` with the clip's length (an inline peek; a file: 0)
+                    // A tap during a call gets an answer: "stopped" with the length of the clip (inline: a peek; a file: 0).
                     Logging.info("Voice: play refused (call active)");
                     int callDur = fm.type == FriendMessageType.standard && VoiceCodec.tryPeekInline(fm.message, out int peekMs) ? peekMs : 0;
                     pushVoiceState(ownHex, "stopped", 0, callDur);
@@ -8824,7 +8789,7 @@ namespace SPIXI
                 }
                 if (fm.type == FriendMessageType.fileHeader && SharedItems.parseFileHeader(fm.message, out string name, out _) && isVoiceFileRow(fm, name))
                 {
-                    string? path = SharedItems.localPathOf(fm);   // C#'s own rule — never a WebView value
+                    string? path = SharedItems.localPathOf(fm);   // C#'s own rule, never a value of the WebView
                     if (path != null)
                     {
                         string fileHex = ownHex;
@@ -8833,7 +8798,7 @@ namespace SPIXI
                     }
                     if (!fm.localSender && !fm.completed && !string.IsNullOrEmpty(fm.transferId))
                     {
-                        startVoiceDownload(fm, ownHex, channel);   // ★ #1208 (4): the first play tap accepts the download
+                        startVoiceDownload(fm, ownHex, channel);   // the first play tap accepts the download
                         return;
                     }
                 }
@@ -8845,21 +8810,22 @@ namespace SPIXI
                 if (ownHex != null)
                 {
                     clearPendingVoicePlay(ownHex);
-                    pushVoiceState(ownHex, "error", 0, 0);   // never left on `loading`
+                    pushVoiceState(ownHex, "error", 0, 0);   // never left on "loading"
                 }
             }
         }
 
-        /** #46 r1 B MAJOR-1 / A M2 (§7): a voice FILE not on this device — the tap accepts the download through the existing
-         *  path (onAcceptFile), but `loading` is pushed ONLY when a transfer really runs afterwards; no transfer (a blind room,
-         *  an unknown group sender, a refused accept) → `error`. The clip that is playing stops (B m-2). A row that is
-         *  already downloading (a second tap on `loading`) gets `loading` again. The pending play is watched by
-         *  checkPendingVoicePlay (updateScreen, 1 Hz): a transfer that is gone or paused → `stopped`. */
+        /** A voice FILE that is not on this device: the tap accepts the download through
+         *  onAcceptFile, but "loading" is pushed ONLY when a transfer really runs after that; no
+         *  transfer (a blind room, an unknown sender of a group, a refused accept) gives
+         *  "error". A row that is downloading already (a second tap on "loading") gets "loading"
+         *  again. checkPendingVoicePlay (updateScreen, 1 Hz) watches the pending play: a
+         *  transfer that is gone or paused gives "stopped". */
         private void startVoiceDownload(FriendMessage fm, string ownHex, int channel)
         {
             if (fm.localSender)
             {
-                Logging.warn("Voice: the download could not start (own row)");   // ★ S9 #46 r4: my own clip is never downloaded over
+                Logging.warn("Voice: the download could not start (own row)");   // my own clip is never downloaded over
                 pushVoiceState(ownHex, "error", 0, 0);
                 return;
             }
@@ -8881,13 +8847,13 @@ namespace SPIXI
                 pushVoiceState(ownHex, "error", 0, 0);
                 return;
             }
-            VoiceClips.stopPlayback(true);   // #46 r2 NIT: the playing clip stops only once this tap's download really runs
+            VoiceClips.stopPlayback(true);   // the clip that plays stops only when the download of this tap really runs
             clearPendingVoicePlay(ownHex);
             Interlocked.Exchange(ref pendingVoicePlay, new PendingVoicePlay(ownHex, fm.transferId, thumbDoc, channel, Environment.TickCount64));
             pushVoiceState(ownHex, "loading", 0, 0);
         }
 
-        /** TransferManager's incoming transfer of exactly `uid` (getIncomingTransfer matches with Contains). */
+        /** The incoming transfer of exactly `uid` in TransferManager (getIncomingTransfer matches with Contains). */
         private static FileTransfer? incomingTransferOf(string uid)
         {
             if (string.IsNullOrEmpty(uid))
@@ -8898,9 +8864,10 @@ namespace SPIXI
             return t != null && t.uid == uid ? t : null;
         }
 
-        /** #46 r2 MAJOR: clear the pending play; its bubble hears `stopped` (main thread, isDisposed-gated by pushVoiceState)
-         *  unless it is `keepId` (a tap on that same row re-evaluates it and answers itself) or of an older document (the
-         *  shell is new). Every replace / clear of a pending play goes through here or answers the bubble itself. */
+        /** Clear the pending play; its bubble is told "stopped" (through pushVoiceState, which
+         *  tests isDisposed) unless it is `keepId` (a tap on that same row decides it again and
+         *  answers itself) or of an older document. Every replace or clear of a pending play
+         *  goes through here, or answers the bubble itself. */
         private void clearPendingVoicePlay(string? keepId)
         {
             PendingVoicePlay? old = Interlocked.Exchange(ref pendingVoicePlay, null);
@@ -8910,9 +8877,9 @@ namespace SPIXI
             }
         }
 
-        /** #46 r2 MINOR: is THIS chat on screen? HomePage.onUpdateUI's own rule for the 1 Hz tick — the TOP overlay, or a
-         *  conversation under an open chat-info pane (ContactDetails on top); with no overlay, the top of the navigation
-         *  stack. Main thread. */
+        /** Is THIS chat on screen? The rule of HomePage.onUpdateUI for the 1 Hz tick: the TOP
+         *  overlay, or a conversation under an open chat-info page (ContactDetails on top); with
+         *  no overlay, the top of the navigation stack. Main thread. */
         private bool isShownChat()
         {
             SpixiContentPage? top = SpixiContentPage.getTopOverlay();
@@ -8924,10 +8891,11 @@ namespace SPIXI
             return navTop == this;
         }
 
-        /** #46 r1 B MAJOR-1: TransferManager tells the page nothing when a transfer stalls or is dropped (no failure / pause
-         *  hook reaches it — only updateFile progress and completion), so the 1 Hz updateScreen watches the ONE pending play:
-         *  completed → voiceAfterTransfer; the transfer gone, paused (FileRowRules.transferStateArg "paused:") or never
-         *  started within PausedAfterSeconds → `stopped`; an older document → forgotten. Main thread. */
+        /** TransferManager tells the page nothing when a transfer stalls or is dropped (only
+         *  progress and completion reach updateFile), so the 1 Hz updateScreen watches the ONE
+         *  pending play: completed → voiceAfterTransfer; the transfer gone, paused
+         *  (FileRowRules.transferStateArg "paused:") or not started within PausedAfterSeconds →
+         *  "stopped"; an older document → forgotten. Main thread. */
         private void checkPendingVoicePlay()
         {
             PendingVoicePlay? want = Volatile.Read(ref pendingVoicePlay);
@@ -8949,11 +8917,11 @@ namespace SPIXI
                     FriendMessage? done = findChannelMessageByTransfer(want.channel, want.uid);
                     if (done != null && done.completed)
                     {
-                        voiceAfterTransfer(want.uid, want.channel);   // the completion tick was missed — play now
+                        voiceAfterTransfer(want.uid, want.channel);   // the completion tick was missed: play now
                         return;
                     }
-                    /* #46 r2 (completion race): completeFileTransfer removes the transfer BEFORE it sets fm.completed
-                       (TransferManager.cs:681-707) — "gone" counts as dropped only on TWO consecutive ticks */
+                    /* completeFileTransfer removes the transfer BEFORE it sets fm.completed: "gone"
+                       counts as dropped only on TWO ticks in a row. */
                     want.goneTicks++;
                     stalled = want.goneTicks >= 2;
                 }
@@ -8977,15 +8945,15 @@ namespace SPIXI
             }
         }
 
-        /** A row of `channel` by its transfer id: the in-memory list, then the CACHED deeper read (findChannelMessage's
-         *  order — #46 r1 A M4). */
+        /** A row of `channel` by its transfer id: the in-memory list, then the CACHED deeper read
+         *  (the order of findChannelMessage). */
         private FriendMessage? findChannelMessageByTransfer(int channel, string uid)
         {
             if (string.IsNullOrEmpty(uid))
             {
                 return null;
             }
-            // ★ S9 #46 r4: both callers follow a DOWNLOAD (a pending play) — an incoming row only
+            // Both callers follow a DOWNLOAD (a pending play): an incoming row only.
             FriendMessage? m = channelSnapshot(channel).Find(x => !x.localSender && x.transferId == uid);
             if (m != null)
             {
@@ -8995,8 +8963,8 @@ namespace SPIXI
             return deep?.Find(x => !x.localSender && x.transferId == uid);
         }
 
-        /** #46 r1 B m-10: deleteMessage (local or remote) — the deleted row's clip stops, its pending download play is
-         *  forgotten (the row is gone: nothing to tell). */
+        /** deleteMessage (local or remote): the clip of the deleted row stops, and its pending
+         *  play after a download is forgotten (the row is gone: nothing to tell). */
         private void voiceRowDeleted(byte[]? msgId)
         {
             if (msgId == null)
@@ -9011,7 +8979,7 @@ namespace SPIXI
                 {
                     Interlocked.CompareExchange(ref pendingVoicePlay, null, want);
                 }
-                // #46 r2 NIT: stopPlayback may wait for the run thread (≤ 1 s) — never on the network thread of a remote delete
+                // stopPlayback can wait for the play thread: never on the network thread of a remote delete.
                 Task.Run(() =>
                 {
                     try
@@ -9030,7 +8998,7 @@ namespace SPIXI
             }
         }
 
-        /** A voice FILE on this device → bounded read + demux → play. A pool thread. */
+        /** A voice FILE on this device: a bounded read, the demux, then play. On a pool thread. */
         private void playVoiceFile(string idHex, string path)
         {
             try
@@ -9049,8 +9017,9 @@ namespace SPIXI
             pushVoiceState(idHex, "error", 0, 0);
         }
 
-        /** A C#-resolved voice file → its packets. Read at most MaxOggBytes + 1 bytes (a bigger file is refused, also one
-         *  that grew after the size check); VoiceCodec.tryDemuxOgg is the bounded parse. */
+        /** A voice file that C# resolved → its packets. At most MaxOggBytes + 1 bytes are read (a
+         *  bigger file is refused, also one that grew after the size test);
+         *  VoiceCodec.tryDemuxOgg is the bounded parse. */
         private static bool readVoiceFile(string path, out List<byte[]>? packets, out int durMs)
         {
             packets = null;
@@ -9073,10 +9042,10 @@ namespace SPIXI
             return VoiceCodec.tryDemuxOgg(buf, out packets, out durMs);
         }
 
-        /** updateFile(complete): a voice FILE of the shown channel arrived — the play a tap asked for (once, for this
-         *  document; #46 r1: decided BEFORE the voice-row test — a row that is no longer a voice file answers `error`), and
-         *  its waveform. The row is found like onVoicePlay finds it (#46 r1 A M4). The network thread; the work goes to the
-         *  pool. */
+        /** updateFile(complete): a voice FILE of the shown channel arrived. First the play that a
+         *  tap asked for (one time, for this document; decided BEFORE the voice-row test: a row
+         *  that is no longer a voice file answers "error"), then its waveform. The row is found
+         *  as onVoicePlay finds it. Called on the network thread; the work goes to the pool. */
         private void voiceAfterTransfer(string uid, int channel)
         {
             try
@@ -9088,7 +9057,7 @@ namespace SPIXI
                 FriendMessage? fm = findChannelMessageByTransfer(channel, uid);
                 if (fm != null && !fm.completed)
                 {
-                    return;   // not done yet — a pending play keeps waiting
+                    return;   // not done yet: a pending play keeps waiting
                 }
                 PendingVoicePlay? want = Volatile.Read(ref pendingVoicePlay);
                 bool mine = want != null && want.uid == uid && want.doc == thumbDoc
@@ -9099,7 +9068,7 @@ namespace SPIXI
                 {
                     if (!voice || idHex != want.idHex)
                     {
-                        pushVoiceState(want.idHex, "error", 0, 0);   // the row is gone or no voice file any more
+                        pushVoiceState(want.idHex, "error", 0, 0);   // the row is gone, or it is no voice file now
                     }
                     else
                     {
@@ -9110,10 +9079,10 @@ namespace SPIXI
                         }
                         else
                         {
-                            /* #46 r2 (MAJOR + MINOR A M3): the auto-play needs THIS chat on screen (the overlay tick's own
-                               predicate — an overlay covered by another never gets OnDisappearing) and no call; otherwise
-                               the bubble hears `stopped`, never left on `loading`. The predicate reads the overlay /
-                               navigation stacks: on the main thread. */
+                            /* The automatic play needs THIS chat on screen (isShownChat: a chat that
+                               another page covers gets no OnDisappearing) and no call; else the bubble is
+                               told "stopped" and is never left on "loading". The test reads the overlay
+                               and navigation stacks: on the main thread. */
                             string playHex = want.idHex;
                             MainThread.BeginInvokeOnMainThread(() =>
                             {
@@ -9121,10 +9090,9 @@ namespace SPIXI
                                 {
                                     return;
                                 }
-                                /* ★ lead (#46 r3 MINOR-1 / MINOR-2): also never in the background on a PHONE (the pocket case — the
-                                   background interrupt does not clear a pending play; #46 r4 MINOR-A: on a desktop a window that lost
-                                   focus is still on screen, #505, the same split as App.OnSleep's interruptAll) and never over a
-                                   running recording (play would end it) */
+                                /* Also never in the background on a PHONE (the background interrupt does not
+                                   clear a pending play); the foreground flag is tested on Android and iOS
+                                   only. And never over a recording that runs (the play would end it). */
                                 bool backgrounded = false;
 #if ANDROID || IOS
                                 backgrounded = !App.isInForeground;
@@ -9151,9 +9119,9 @@ namespace SPIXI
             }
         }
 
-        /* ---- V4: the waveform, once per document, off the UI and network threads ---- */
+        /* ---- The waveform: one time per document, off the UI and network threads ---- */
 
-        /** insertMessage: a voice row (inline, or a file on this device); a load burst defers it to after the batch. */
+        /** insertMessage: a voice row (inline, or a file on this device); a load burst defers it until after the batch. */
         private void noteVoiceInfo(FriendMessage message, UiBatch? batch)
         {
             if (message.id == null)
@@ -9171,16 +9139,16 @@ namespace SPIXI
 
         private void enqueueVoiceInfo(string id, FriendMessage fm)
         {
-            enqueueVoiceInfo(id, fm, SpixiFlags.VoicePeaksStore ? ChatMediaStore.generationOf(friend?.walletAddress) : ChatGenReadHere);   // ★ photo1a review round 1 (F1): the LIVE paths read when the job is MADE
+            enqueueVoiceInfo(id, fm, SpixiFlags.VoicePeaksStore ? ChatMediaStore.generationOf(friend?.walletAddress) : ChatGenReadHere);   // the LIVE paths read the generation when the job is MADE
         }
 
-        /** ★ photo1a review round 2 (F-2): the job with the generation its caller read EARLIER (loadMessages: before the rows). */
+        /** The job with the generation that its caller read EARLIER (loadMessages: before the rows). */
         private void enqueueVoiceInfo(string id, FriendMessage fm, long gen)
         {
             if (Interlocked.Increment(ref voiceInfoQueued) > VoiceInfoQueueMax)
             {
                 Interlocked.Decrement(ref voiceInfoQueued);
-                return;   // bounded: the row keeps its plain bars (a reload asks again)
+                return;   // bounded: the row keeps its plain bars (a new load asks again)
             }
             voiceInfoQueue.Enqueue(new VoiceInfoJob(thumbDoc, id, fm, gen));
             if (Interlocked.CompareExchange(ref voiceInfoWorker, 1, 0) == 0)
@@ -9235,11 +9203,11 @@ namespace SPIXI
             bool notYet;
             try
             {
-                info = voiceInfoFor(job.fm, job.id, job.gen, out notYet, out _);   // ★ photo1a: B2's store (switch OFF = voiceInfoOf)
+                info = voiceInfoFor(job.fm, job.id, job.gen, out notYet, out _);   // the store of the peaks (switch OFF: voiceInfoOf)
             }
             catch (Exception e)
             {
-                // #46 r1 A N5: a throw (a file that vanished, a decode) answers `error` ONCE, like a refused parse / demux
+                // A throw (a file that vanished, a decode) answers "error" ONE time, as a refused parse or demux does.
                 Logging.warn("Voice: waveform failed (" + e.GetType().Name + ")");
                 info = null;
                 notYet = false;
@@ -9248,14 +9216,15 @@ namespace SPIXI
             {
                 lock (voiceInfoSent)
                 {
-                    voiceInfoSent.Remove(sentKey);   // the file is not here yet — its completion asks again
+                    voiceInfoSent.Remove(sentKey);   // the file is not here yet: its completion asks again
                 }
                 return;
             }
             int doc = job.doc;
             string id = job.id;
-            /* ★ photo1a PO-1: the command text is built HERE, on the drainer thread (Utils.sendUiCommand's exact text); OFF, or
-             * a value the old main-thread statements would have refused (no '|'), = null → the old statements below */
+            /* The command text is built HERE, on the drainer thread (the exact text of
+             * Utils.sendUiCommand). Switch OFF, or a value with no '|': null, and the statements
+             * on the main thread below build it. */
             string? builtCmd = null;
             if (SpixiFlags.PhotoMediaAfterPaint)
             {
@@ -9278,16 +9247,16 @@ namespace SPIXI
                 {
                     lock (voiceInfoSent)
                     {
-                        voiceInfoSent.Remove(sentKey);   // #46 r1 A N5: NOT sent — the slot is not taken
+                        voiceInfoSent.Remove(sentKey);   // NOT sent: the slot is not taken
                     }
                     return;
                 }
                 if (builtCmd != null)
                 {
-                    sendBuiltCommand(builtCmd);   // ★ photo1a PO-1: the main thread only hands the text over
+                    sendBuiltCommand(builtCmd);   // the main thread only hands the text over
                     if (info != null)
                     {
-                        mediaCounts.voice(doc);   // ★ photo1a PO-0: a voiceInfo push
+                        mediaCounts.voice(doc);   // a voiceInfo push
                     }
                     return;
                 }
@@ -9298,7 +9267,7 @@ namespace SPIXI
                 }
                 int bar = info.IndexOf('|');
                 Utils.sendUiCommand(this, "voiceInfo", id, info.Substring(0, bar), info.Substring(bar + 1));
-                mediaCounts.voice(doc);   // ★ photo1a PO-0: a voiceInfo push
+                mediaCounts.voice(doc);   // a voiceInfo push
             });
         }
 
@@ -9372,11 +9341,12 @@ namespace SPIXI
             return info;
         }
 
-        /* ★ photo1a PO-6 / review round 1 (F1, reader n1): the peaks the STORE's key names sit in an LRU of their own —
-         * 256 texts (ChatMediaStoreRules.MemoryPeaks), cleared by every delete the store sees (ChatMediaStore.onDelete) and
-         * only ever put through ChatMediaStore.ifCurrent: the peaks of a deleted message do not stay in memory, and a
-         * decode that ends after a delete puts nothing back. The old cache (voiceInfoCache, the switch-OFF path) is not
-         * touched by this path any more — it holds only what voiceInfoOf puts, as before the batch. */
+        /* The peaks under the key of the STORE have an LRU of their own
+         * (ChatMediaStoreRules.MemoryPeaks texts): every delete that the store sees clears it
+         * (ChatMediaStore.onDelete), and an entry is put only through ChatMediaStore.ifCurrent,
+         * so the peaks of a deleted message do not stay in memory and a decode that ends after a
+         * delete puts nothing back. The old cache (voiceInfoCache) is for the switch-OFF path
+         * only: it holds what voiceInfoOf puts. */
         private static readonly ChatMediaLru<string, string> voiceInfoLru = newVoiceInfoLru();
 
         private static ChatMediaLru<string, string> newVoiceInfoLru()
@@ -9386,31 +9356,30 @@ namespace SPIXI
             return lru;
         }
 
-        /** ★ photo1a PO-6 (P68) — what processVoiceInfo calls: "<durMs>|<peaksCsv>" EXACTLY as voiceInfoOf returns it;
-         *  `notYet` as voiceInfoOf sets it (a voice FILE that is not on this device); `hit` = no Opus decode ran: the answer
-         *  came from the memory cache or from the store on disk. Any thread. Throws where voiceInfoOf throws (a file that
-         *  vanished mid-read): the caller's catch answers `error` once, as before.
-         *  Switch VoicePeaksStore OFF (or no store on this platform, or no wallet) = EXACTLY voiceInfoOf.
-         *  This form reads the store's delete generation HERE, before the source is resolved. The form below takes the
-         *  generation the caller read EARLIER (★ review round 1, F1): use that one. */
+        /** What processVoiceInfo calls: "<durMs>|<peaksCsv>" EXACTLY as voiceInfoOf returns it;
+         *  `notYet` as voiceInfoOf sets it (a voice FILE that is not on this device); `hit` = no
+         *  Opus decode ran: the answer came from the memory cache or from the store on disk. Any
+         *  thread. It throws where voiceInfoOf throws (a file that vanished during the read): the
+         *  catch of the caller answers "error" one time. Switch VoicePeaksStore OFF (or no store
+         *  on this platform, or no wallet) = voiceInfoOf. This form reads the delete generation
+         *  of the store HERE; prefer the form below with a generation read EARLIER. */
         private string? voiceInfoFor(FriendMessage fm, string idHex, out bool notYet, out bool hit)
         {
             return voiceInfoFor(fm, idHex, ChatGenReadHere, out notYet, out hit);
         }
 
-        /** ★ photo1a review round 1 (F1) — voiceInfoFor with the store's delete generation of this chat as the CALLER read
-         *  it (ChatMediaStore.generationOf(friend.walletAddress)) before the source was resolved — at best when the job was
-         *  made. A delete of the message, the chat, the file or the whole store after that read moves the generation: the
-         *  result is still returned once, but NOTHING is kept (disk or memory), however late the decode ends.
-         *  ON: the version = an inline row's text (its length + its SHA-256) / a voice file's full path + size + write
-         *  time (the source is resolved first with SharedItems.localPathOf, as before: no file = notYet, nothing is read
-         *  from the store); the key = the store's hash over the account, this chat, the message id and that version. The
-         *  memory LRU (voiceInfoLru, under that key) → the store (ChatMediaStore.getPeaks: a changed source, another
-         *  chat's or account's file, a text that is not today's grammar = a miss) → the decode, as before. A fresh result
-         *  is kept only when the source is still the version that was keyed (a file: path, size, write time · an inline
-         *  row: the message still holds the text that was decoded — a deleted row's text is blanked by Core) and no delete
-         *  moved the generation. Nothing new crosses the bridge: the caller pushes the same `voiceInfo(id, durMs, csv)`.
-         *  No log line. */
+        /** voiceInfoFor with the delete generation of this chat in the store as the CALLER read it
+         *  before the source was resolved (at best when the job was made). A delete of the
+         *  message, the chat, the file or the whole store after that read moves the generation:
+         *  the result is still returned one time, but NOTHING is kept (disk or memory).
+         *  ON: the version = the text of an inline row (its length and its SHA-256), or full path
+         *  + size + write time of a voice file (resolved first with SharedItems.localPathOf: no
+         *  file = notYet, and nothing is read from the store). The key = the hash of the store
+         *  over the account, this chat, the message id and that version. The memory LRU → the
+         *  store (ChatMediaStore.getPeaks) → the decode. A fresh result is kept only when the
+         *  source is still the keyed version (an inline row: the message still holds the text
+         *  that was decoded; Core blanks the text of a deleted row) and no delete moved the
+         *  generation. Nothing new crosses the bridge. No log line. */
         private string? voiceInfoFor(FriendMessage fm, string idHex, long gen, out bool notYet, out bool hit)
         {
             hit = false;
@@ -9421,7 +9390,7 @@ namespace SPIXI
             }
             if (gen == ChatGenReadHere)
             {
-                gen = ChatMediaStore.generationOf(chat);   // the form without a generation: read HERE, before the source is resolved
+                gen = ChatMediaStore.generationOf(chat);   // the form with no generation: read HERE, before the source is resolved
             }
             notYet = false;
             string? text = null;
@@ -9475,7 +9444,7 @@ namespace SPIXI
             {
                 string kept = keptOrNone;
                 hit = true;
-                ChatMediaStore.ifCurrentPeaks(chat, idHex, gen, () => voiceInfoLru.put(key, kept));   // not when a delete ran since `gen` (n1)
+                ChatMediaStore.ifCurrentPeaks(chat, idHex, gen, () => voiceInfoLru.put(key, kept));   // not when a delete ran since `gen`
                 return kept;
             }
             List<byte[]>? packets;
@@ -9508,15 +9477,16 @@ namespace SPIXI
             return info;
         }
 
-        /** ★ photo1a PO-6: the old path, untouched — voiceInfoOf — plus `hit` for an INLINE row: did the memory cache hold
-         *  its old key (asked just before; no disk). A voice FILE's old key needs the file's length, which voiceInfoOf
-         *  reads itself — it is not read twice here: `hit` stays false for a file row on this path. */
+        /** The old path, voiceInfoOf, and `hit` for an INLINE row: did the memory cache hold its
+         *  old key (asked just before; no disk). The old key of a voice FILE needs the length of
+         *  the file, which voiceInfoOf reads itself: it is not read two times, so `hit` stays
+         *  false for a file row on this path. */
         private string? voiceInfoOld(FriendMessage fm, string idHex, out bool notYet, out bool hit)
         {
             hit = false;
             if (!P1Perf.enabled)
             {
-                return voiceInfoOf(fm, idHex, out notYet);   // ★ review round 3 (NIT-2): a store build with the switch OFF = EXACTLY the base call
+                return voiceInfoOf(fm, idHex, out notYet);   // a store build with the switch OFF: exactly the call of voiceInfoOf
             }
             try
             {
@@ -9536,10 +9506,11 @@ namespace SPIXI
             return voiceInfoOf(fm, idHex, out notYet);
         }
 
-        /** ★★ #1207 (S7) — THE CAPABILITY ASK: an approved, normal 1:1, non-bot chat asks its contact ONCE per app run which
-         *  Spixi protocols it speaks (SpixiProtocols.claimAsk — the rule + the once-per-process map); Core's ask waits in the
-         *  pending queue until both apps are online; the answer replaces Core's stored list (StreamProcessor). Off the UI
-         *  thread (onLoad's Task). The log names no contact. */
+        /** The capability ask: an approved, normal, non-bot 1:1 chat asks its contact ONE time
+         *  per app run which Spixi protocols it speaks (SpixiProtocols.claimAsk has the rule and
+         *  the once-per-process map). Core's ask waits in the pending queue until both apps are
+         *  online; the answer replaces Core's stored list (StreamProcessor). Off the UI thread
+         *  (the Task of onLoad). The log names no contact. */
         private void askCapabilitiesOnce()
         {
             try
@@ -9570,7 +9541,7 @@ namespace SPIXI
         {
             string status = SpixiLocalization._SL("chat-payment-status-pending");
             string status_icon = "fa-clock";
-            string statusEnum = "pending";   // C1: the enum rides as the 4th arg (new args LAST)
+            string statusEnum = "pending";   // the status enum is the 4th argument (new arguments LAST)
 
             if (verified)
             {
@@ -9582,13 +9553,12 @@ namespace SPIXI
             Utils.sendUiCommand(this, "updateTransactionStatus", txid, status, status_icon, statusEnum);
         }
 
-        /* C1: `status` is the LOCALIZED phrase the StreamProcessor composes
-         * (chat-payment-status-pending / -declined). The enum is derived from the same
-         * comparison the icon already made, so the 6th argument names the decision the
-         * shell used to infer from the icon's spelling. */
+        /* `status` is the LOCALIZED phrase that StreamProcessor composes. The enum (the 6th
+         * argument) comes from the same comparison as the icon, so the shell does not have to
+         * read the decision from the icon. */
         public void updateRequestFundsStatus(byte[] msg_id, byte[]? txid, string status)
         {
-            // again behind a page in flight: that page may carry the request as it was
+            // Again behind a page in flight: that page can hold the request as it was.
             if (HistcsFlags.LoadMoreOffUi && olderBusy.held) olderLatePushes.Enqueue(() => updateRequestFundsStatus(msg_id, txid, status));
             else if (HistcsFlags.LoadMoreOffUi && Volatile.Read(ref olderPostsPending) > 0) olderPostBehind(() => updateRequestFundsStatus(msg_id, txid, status));
             string status_icon = "fa-clock";
@@ -9605,10 +9575,9 @@ namespace SPIXI
             Utils.sendUiCommand(this, "updatePaymentRequestStatus", Crypto.hashToString(msg_id), txid_string, status, status_icon, enableView.ToString(), statusEnum);
         }
 
-        /* C2: the fiat sub-line for a payment card — the wallet tab's own arithmetic
-         * (HomePage addPaymentActivity: amount × Node.fiatPrice, human-formatted).
-         * "" when the amount is unknown ("?" until the tx is fetched) or no price is
-         * known yet (fiatPrice 0 at boot); the shell hides an empty sub-line. */
+        /* The fiat line of a payment card, by the arithmetic of the wallet tab (amount ×
+         * Node.fiatPrice). "" when the amount is not known ("?" until the transaction is
+         * fetched) or no price is known yet; the shell hides an empty line. */
         private static string paymentFiatFor(string amount)
         {
             try
@@ -9625,8 +9594,8 @@ namespace SPIXI
             }
         }
 
-        /* C2: can the available balance cover this amount? Amount-only, deliberately
-         * (see the requestFunds block). Unknown amount / balance → false: the card
+        /* Can the available balance cover this amount? Amount only, on purpose (see the
+         * requestFunds block). An amount or balance that is not known gives false: the card
          * must not disable Pay on a guess; the review sheet has the real quote. */
         private static bool paymentInsufficient(string amount)
         {
@@ -9636,11 +9605,9 @@ namespace SPIXI
                 {
                     return false;
                 }
-                // ★ #46 loop (auditor C, item 13): the flag is a SNAPSHOT at chat load and the
-                // shell disables Pay on it — judged before the wallet has synced (every
-                // balance 0, none verified) it would have locked every request card until the
-                // chat was reopened. An UNVERIFIED balance answers "not insufficient": the
-                // native review page is the authority and prices the fee on a live quote.
+                // The flag is a SNAPSHOT at the chat load, and the shell disables Pay on it. A
+                // balance that is NOT VERIFIED yet (before the wallet has synced) answers "not
+                // insufficient": the review step is the authority.
                 bool anyVerified = false;
                 foreach (var b in IxianHandler.balances)
                 {
@@ -9687,14 +9654,11 @@ namespace SPIXI
             SAgentChat.push(this, friend, ref agentPushed); pushThreads(); pushWork();
             if (friend.bot)
             {
-                // #288 review: the unlock edge lives ONLY in the non-bot branch below. A
-                // friend that BECOMES a bot while the pending latch is set (joinBot creates
-                // the group-chat friend as RequestSent with bot == false; the bot metadata
-                // lands later) would never receive showRequestSentModal("0") — a dead
-                // composer + "Waiting for response…" + a Cancel-request strip on a chat the
-                // user has already joined, until they back out and re-enter (onLoad resets
-                // the latch). Bots are never pending-locked by design, so releasing is
-                // unconditionally safe here.
+                // The unlock edge is ONLY in the non-bot branch below. A friend that BECOMES a
+                // bot while the pending latch is set (joinBot makes the friend as RequestSent
+                // with bot == false; the bot metadata comes later) would never get
+                // showRequestSentModal("0"). A bot is never locked as pending, so the release
+                // here is always safe.
                 if (_waitingForContactConfirmation)
                 {
                     _waitingForContactConfirmation = false;
@@ -9709,21 +9673,12 @@ namespace SPIXI
             }
             else if (friend.type == FriendType.Group)
             {
-                // N22 (Damir, bot parity): a private group has no meaningful online or
-                // offline state — its presence sub-line is the MEMBER COUNT, the same
-                // localized string the bot branch pushes above. The count source is
-                // friend.users.contacts.Count — the same one ContactDetails pushes for
-                // the group-info surface (setGroupInfo, ContactDetails.xaml.cs:85), so
-                // the topbar and the info pane can never disagree. Pushed only when the
-                // text CHANGES: updateScreen ticks at 1 Hz and every setOnlineStatus
-                // push rebuilds the shell topbar (the #288 churn class); the latch is
-                // re-armed in onLoad so a WebView reload gets its count again. Groups
-                // never set _waitingForContactConfirmation (both set sites exclude
-                // FriendType.Group), so no unlock edge is lost by this hoist — and a
-                // group can no longer hit the 1:1 online/offline branch below.
-                // Approved groups only: a not-yet-approved group (the joinBot window,
-                // legacy pending states) kept an EMPTY sub-line before this change —
-                // "0 members" there would be new noise, so silence stays the status quo.
+                // A private group has no online / offline state: its line under the name is the
+                // MEMBER COUNT, the same localized string as the bot branch above. The count is
+                // friend.users.contacts.Count, as on the group-info page. Pushed only when the
+                // text CHANGES: updateScreen runs at 1 Hz and every setOnlineStatus push
+                // rebuilds the top bar of the shell; onLoad arms the latch again. Approved
+                // groups only: a group that is not approved yet keeps an empty line.
                 if (friend.state == FriendState.Approved)
                 {
                     int groupMemberCount = 0;
@@ -9743,10 +9698,10 @@ namespace SPIXI
             {
                 if (friend.state == FriendState.Approved)
                 {
-                    /* ★★ #1103: "online" = PresenceDisplay.shownOnline (a sighting ≤ 150 s old), and when not online the
-                     * trailing arg carries the last sighting as LOCAL Unix seconds ("0" = unknown → the shell shows
-                     * nothing). An older shell ignores the trailing arg and reads the text as before. Pushed on a CHANGE
-                     * only (the #288 churn rule): online ⇄ not, or the last-seen minute moved. */
+                    /* "online" = PresenceDisplay.shownOnline. When not online, the trailing
+                     * argument is the last sighting in seconds ("0" = not known: the shell shows
+                     * nothing). Pushed on a CHANGE only: online ⇄ not, or the last-seen minute
+                     * moved. */
                     bool shownNow = PresenceDisplay.shownOnline(friend);
                     string seenArg = shownNow ? "0" : PresenceDisplay.lastSeenArg(friend);
                     string presenceKey = shownNow ? "on" : "off:" + (long.Parse(seenArg, System.Globalization.CultureInfo.InvariantCulture) / 60).ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -9761,10 +9716,9 @@ namespace SPIXI
                     {
                         _waitingForContactConfirmation = false;
                         Utils.sendUiCommand(this, "showRequestSentModal", "0");
-                        // #275 review A4: the sub-line still reads "Waiting for response" and
-                        // the OFFLINE accept pushes no presence above (setOnlineStatus is
-                        // false) — clear it explicitly. The online case already pushed
-                        // chat-online this same tick.
+                        // The line under the name still says "Waiting for response", and an
+                        // accept while the peer is OFFLINE pushed no presence above: clear it
+                        // here. (The online case pushed chat-online in this same pass.)
                         if (!shownNow)
                         {
                             Utils.sendUiCommand(this, "setOnlineStatus", SpixiLocalization._SL("chat-offline"), seenArg);
@@ -9772,35 +9726,30 @@ namespace SPIXI
                     }
                 }
                 else if (friend.type != FriendType.Group)
-                       // #275: any non-Approved state — legacy states must get the waiting
-                       // presence + the accept→unlock edge-detector too, matching the
-                       // chats-list pending predicate (HomePage:1606, state != Approved).
-                       // #275 review A1: groups excluded — see the onLoad guard.
+                       // Any state that is not Approved gets the waiting presence and the
+                       // accept → unlock edge below, as the pending test of the chats list.
+                       // Groups are out: see the guard in onLoad.
                 {
                     if (!_waitingForContactConfirmation)
                     {
-                        // #275 review A5: push ONCE on the pending edge, not at 1 Hz — the
-                        // presence push tears down + rebuilds the shell topbar every second
-                        // (chat.html renderTopbar), killing keyboard focus on topbar actions
-                        // and churning the aria-live sub region.
+                        // Push ONE time on the pending edge, not at 1 Hz: every presence push
+                        // rebuilds the top bar of the shell.
                         Utils.sendUiCommand(this, "setOnlineStatus", SpixiLocalization._SL("chat-waiting-for-response"));
-                        // #275 review A3: symmetric lock edge — a chat that regresses into a
-                        // pending state MID-SESSION locks now, not only at onLoad.
-                        // RequestReceived keeps the request-pane affordance (its generic
-                        // 'incoming' lock derives shell-side from the waiting presence).
+                        // The lock edge: a chat that goes back into a pending state DURING the
+                        // session is locked now, not only at onLoad. RequestReceived keeps the
+                        // pane of an incoming request.
                         if (friend.state != FriendState.RequestReceived)
                         {
                             Utils.sendUiCommand(this, "showRequestSentModal", "1");
                         }
-                        // Q1 review (#266/#267 loop): latch on EITHER pending state, not just the
-                        // outgoing one set at onLoad. This turns the Approved branch above into a
-                        // general "was pending → is now Approved" edge detector, so the composer
-                        // unlock (showRequestSentModal "0") is pushed exactly once on EVERY accept
-                        // path — including an incoming request accepted from the chats-list card
-                        // on desktop, and an accept while the freshly-approved peer is OFFLINE.
+                        // The latch is set for EVERY pending state, not only the outgoing one of
+                        // onLoad. That makes the Approved branch above an edge detector "was
+                        // pending → is Approved now", so the unlock of the composer
+                        // (showRequestSentModal "0") is pushed exactly one time on EVERY accept
+                        // path, also when the newly approved peer is OFFLINE.
                         _waitingForContactConfirmation = true;
-                        setOnlineStatus = false;   // #275 review A4: re-arm the presence push for the next Approved tick
-                        lastPresenceKey = null;    // ★ #1103: the same re-arm for the presence latch
+                        setOnlineStatus = false;   // arm the presence push again for the next Approved pass
+                        lastPresenceKey = null;   // and the presence latch
                     }
                 }
 
@@ -9847,7 +9796,7 @@ namespace SPIXI
             }
 
             // Show the messages indicator
-            int msgCount = SChatPrefs.unreadTotalForBadge() - ownUnreadWaiting();   // ★ CH4 (Session AD): mute-aware, one predicate
+            int msgCount = SChatPrefs.unreadTotalForBadge() - ownUnreadWaiting();   // the badge total (muted chats are out), minus what still waits in the shown thread
             if(msgCount > 0)
             {
                 if (!unreadIndicatorDisplayed)
@@ -9861,15 +9810,13 @@ namespace SPIXI
                 Utils.sendUiCommand(this, "setUnreadIndicator", "0");
                 unreadIndicatorDisplayed = false;
             }
-            checkPendingVoicePlay();   // ★ #46 r1 B MAJOR-1: a voice download that stalls never leaves its bubble on `loading`
+            checkPendingVoicePlay();   // a voice download that stalls never leaves its bubble on "loading"
         }
 
         protected override bool OnBackButtonPressed()
         {
-            // N51: a shell overlay (sheet/menu, the channel selector, select mode)
-            // consumes back before the page pops — the N50 ContactDetails order.
-            // The shell self-heals a stale flag (chatBack re-syncs when nothing
-            // was open), so back can never wedge.
+            // An overlay of the shell (a sheet or menu, the channel selector, select mode) takes
+            // the back key before the page pops, as on ContactDetails.
             if (shellOverlayOpen)
             {
                 Utils.sendUiCommand(this, "chatBack");
@@ -9890,8 +9837,8 @@ namespace SPIXI
             {
                 SPushService.clearNotifications(unreadCount);
             }
-            // (the D1 call-row cancel lives on the LOAD path above — onResume never fires
-            //  for an overlay conversation, loop r1 MAJOR-3)
+            // (The call notification of this contact is cancelled in clearSeenNotes: onResume does not
+            //  run for a conversation that is shown as an overlay.)
         }
     }
 }

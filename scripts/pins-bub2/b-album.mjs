@@ -4,7 +4,7 @@
  *   count: the places go after 120 s, one time · A4 no places: a chat that is opened later, my own album, the switch off (no cap `albumGeo`) · A5 one, two and ten photos, eleven · A6 the button's right click opens
  *   the menu of the first photo; a caption stays under the photos; another chat starts with nothing
  *   · A7 photos of the album that were stored before, or that come in a load, are never a place too, nor is a deleted one · A8 a photo whose sender went away does not take the button from the others; a photo that
- *   was tapped alone stays alone after a load · A9 when C# loads by itself the ring counts the album from its first photo, with no button and no gap between two photos; the keys go on when the button goes.
+ *   was tapped alone stays alone after a load, and one that ran before the chat was opened again; a second tap counts its own photos · A9 when C# loads by itself the ring counts the album from its first photo, with no button and no gap between two photos; the keys go on when the button goes.
  * LIMITS: jsdom has no layout: the measured size (288 by 236 from the first to the last photo) is of Chrome, docs/review-brief-bub2.md. The 120 s are a moved clock. */
 import { photoKit } from './kit.mjs';
 export default async function (h) {
@@ -63,13 +63,16 @@ export default async function (h) {
   {
     const got = {}, s = await K.open([K.photo('b00', { i: 0, transfer: 'paused:40' }), ...[1, 2, 3].map((i) => K.photo('b0' + i, { i }))]); got.away = s.g(); await s.out(/./); load(s).click(); got.asks = (await s.out(/acceptfile/i)).split(',').length + ' ' + s.g(); s.W.close();
     const a = await K.open([0, 1, 2].map((i) => K.photo('b0' + i, { i, n: 3 }))); a.tap('b01'); a.push('updateFile', 'fb01', '30', 'False'); await a.wait(60); a.push('clearMessages', 'false'); for (const i of [0, 1, 2]) a.push(...K.photo('b0' + i, { i, n: 3 })); a.push('messagesDone'); a.push('updateFile', 'fb01', '40', 'False'); await a.wait(80); got.alone = a.g() + ' ' + a.d.querySelectorAll('.c-mgrid__cell[data-alone]').length; a.W.close();
-    ok(J(got) === J({ away: '4,4,0,wait,3 photos · 6.9 MB', asks: '3 4,4,0,run,0 of 4', alone: '3,3,0,wait,2 photos · 4.6 MB 1' }), 'bub2 (A8): the photos that wait can be loaded beside one that does not come — ' + J(got));
+    const o = await K.open([K.photo('b00', { i: 0, transfer: 'live:30' }), ...[1, 2, 3].map((i) => K.photo('b0' + i, { i }))]); got.opened = o.g(); o.W.close();
+    const w = await K.open([0, 1].map((i) => K.photo('b0' + i, { i }))); load(w).click(); for (const i of [2, 3]) w.push(...K.photo('b0' + i, { i })); for (const i of [0, 1]) w.push('updateFile', 'fb0' + i, '100', 'True'); await w.wait(60); got.rest = w.g(); load(w).click(); await w.wait(60); got.second = w.g(); w.W.close();
+    ok(J(got) === J({ away: '4,4,0,wait,3 photos · 6.9 MB', asks: '3 4,4,0,run,0 of 4', alone: '3,3,0,wait,2 photos · 4.6 MB 1', opened: '4,4,0,wait,3 photos · 6.9 MB', rest: '4,4,0,wait,2 photos · 4.6 MB', second: '4,4,0,run,0 of 2' }), 'bub2 (A8): the photos that wait can be loaded beside one that does not come — ' + J(got));
   }
   {
     const got = [], s = await K.open([]), step = async () => { await s.wait(60); got.push(s.grid().load + ' ' + s.grid().text); };
     come(s, 'b00', 0); s.push('updateFile', 'fb00', '20', 'False'); await step(); s.push('updateFile', 'fb00', '100', 'True'); await step();
     come(s, 'b01', 1); await step(); s.push('updateFile', 'fb01', '100', 'True'); come(s, 'b02', 2); come(s, 'b03', 3); await step(); for (const id of ['fb02', 'fb03']) { s.push('updateFile', id, '50', 'False'); s.push('updateFile', id, '100', 'True'); } await step(); s.W.close();
     const f = await K.open([]); come(f, 'b00', 0, { n: 2 }); come(f, 'b01', 1, { n: 2 }); await f.wait(60); load(f).focus(); load(f).click(); await f.wait(60); got.push((f.d.activeElement.getAttribute('aria-label') || '').includes('b00')); f.W.close();
-    ok(J(got) === J(['run 0 of 4', 'run 1 of 4', 'run 1 of 4', 'run 2 of 4', ' ', true]), 'bub2 (A9): photos that load by themselves: one ring from the first to the last — ' + J(got));
+    const t = await K.open([]); come(t, 'b00', 0); await t.wait(60); load(t).click(); come(t, 'b01', 1); t.push('updateFile', 'fb01', '20', 'False'); await t.wait(60); got.push(t.grid().load + ' ' + t.grid().text); t.W.close();
+    ok(J(got) === J(['run 0 of 4', 'run 1 of 4', 'run 1 of 4', 'run 2 of 4', ' ', true, 'run 0 of 4']), 'bub2 (A9): photos that load by themselves: one ring from the first to the last — ' + J(got));
   }
 }

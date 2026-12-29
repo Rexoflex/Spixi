@@ -44,10 +44,12 @@ Delete is offered by the rule of the message menu (`canDeleteRec`): in a bot roo
 - Android copies the photos for the share window on the UI thread (as it did for one file), so that the own-intent stamp cannot come after the user has left the app; ten large photos can hold the page for a moment.
 - Under 480 px of height the small pictures are not drawn and the caption has one line; the swipe and the keys turn the page.
 - At 320 px three words of the bar break (pt-br Compartilhar, ru Поделиться, ja リアクション); from 360 px on none does in the 14 languages.
+- A photo of the album that was deleted, or whose file is gone, before the first live photo came has an empty place, for 120 s at most.
+- A photo that was on its way before the chat was opened again has its own ring; the button offers the others.
 - In an album of two at 320 px the button leaves about 20 px over and under it for a tap on one photo.
 - With the auto-download the button "1 photo" can stand for a moment, until C# has started the first photo: the page does not know the setting.
 - The Indonesian text for "Me:" in the chats list is not empty, so there an own code message still shows its first signs.
-- `chat.html` has 2,215 characters left of its limit; no limit is raised.
+- `chat.html` has 1,842 characters left of its limit; no limit is raised.
 
 ## 3 · Measured in Chrome (the built page, light and dark)
 390, 320, 700, 900, 1000 and 1300 px, right-to-left, a wide stand-in font, group, agent chat: no page error, no overflow. The mosaic of four is 288 × 236 from the first photo to the last. The answer of an agent and
@@ -59,3 +61,4 @@ now, as without one. A phone on its side (740 × 340): the photo is 297 × 223 (
 |---|---|---|
 | 1 | (a) which photo each action takes, the C# | 2 MAJOR (places for photos that were stored before; the own-intent stamp of Share after the app was left), 6 MINOR, 1 NIT: all mended |
 | 1 | (b) looks, names, texts, pins, walk | 2 MAJOR (the ring did not count the album when photos load by themselves; a walk step that could not show what it said), 7 MINOR, 7 NIT: mended, but n4 (§ 2) |
+| 2 | the fixes | 0 MAJOR, 1 MINOR (a chat opened again took one photo for a whole run), 4 NIT: mended; the case of the last NIT is accepted (§ 2) |

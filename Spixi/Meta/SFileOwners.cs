@@ -27,11 +27,11 @@ public static class SFileOwners
             lock (gate)
             {
                 string m = mark(leaf);
-                List<string> all = SAppDeclines.parse(SLocalOnlyStore.get(KEY));
+                List<string> all = SPeerRows.parse(SLocalOnlyStore.get(KEY));
                 if (!sure && all.Exists(e => e.StartsWith(m, StringComparison.Ordinal))) return;
                 all.RemoveAll(e => e.StartsWith(m, StringComparison.Ordinal));
                 if (id.Length > 0) all.Add(m + id);
-                SLocalOnlyStore.setDeferred(KEY, SAppDeclines.serialize(all, CAP));
+                SLocalOnlyStore.setDeferred(KEY, SPeerRows.serialize(all, CAP));
             }
         }
         catch (Exception e) { Logging.warn("SFileOwners.wrote failed: " + e.GetType().Name); }

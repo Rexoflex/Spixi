@@ -134,9 +134,9 @@ public class SwitchRowTests
             }
             Assert.IsTrue(apply(true, "ixian:devflash:mediaresend:1"), "mediaresend:1 stored");
             Assert.AreEqual(1, Preferences.Default.Get("flagMediaWordResend", 0), "flagMediaWordResend = 1, only that key");
-            Assert.AreEqual("0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0", SwitchRowRules.positionsArg(devRead), "the echo reads the stored values");
+            Assert.AreEqual("0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0", SwitchRowRules.positionsArg(devRead), "the echo reads the stored values");
             Assert.IsTrue(apply(true, "ixian:devflash:netpause:1"), "netpause:1 stored");
-            Assert.AreEqual("0,0,1,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0", SwitchRowRules.positionsArg(devRead), "the netpause row ON");
+            Assert.AreEqual("0,0,1,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0", SwitchRowRules.positionsArg(devRead), "the netpause row ON");
         });
     }
 
@@ -151,13 +151,13 @@ public class SwitchRowTests
             Preferences.Default.Set("flagMediaWordResend", 7);
             Preferences.Default.Set("flagCacheTrim", 0);
             Preferences.Default.Set("flagInvSkipBlock", -1);
-            Assert.AreEqual("0,1,1,1,0,1,1,0,1,1,0,1,1,1,1,1,1,1", SwitchRowRules.positionsArg(devRead), "mixed: a stored 0 → 0, anything else (7, -1, absent) → 1, in the table order");
+            Assert.AreEqual("0,1,1,1,0,1,1,0,1,1,0,1,1,1,1,1,1,1,1", SwitchRowRules.positionsArg(devRead), "mixed: a stored 0 → 0, anything else (7, -1, absent) → 1, in the table order");
         });
         // the Developer row of a default-OFF switch (netpause) shows ON on a throwing store while the switch itself is OFF: a dev-only display gap, recorded
-        Assert.AreEqual("1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1", SwitchRowRules.positionsArg(k => throw new InvalidOperationException("store")), "a store that throws → 1 each");
-        Assert.AreEqual("0,1,0,1,0,1,0,0,0,0,0,0,0,0,0,0,0,0", SwitchRowRules.positionsArg(k => k == "flagMediaSettingsWord" || k == "flagMemCollect" || k == "flagInvSkipBlock" ? throw new InvalidOperationException("store") : 0),
+        Assert.AreEqual("1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1", SwitchRowRules.positionsArg(k => throw new InvalidOperationException("store")), "a store that throws → 1 each");
+        Assert.AreEqual("0,1,0,1,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0", SwitchRowRules.positionsArg(k => k == "flagMediaSettingsWord" || k == "flagMemCollect" || k == "flagInvSkipBlock" ? throw new InvalidOperationException("store") : 0),
             "a read that throws → 1 for that key only");
-        Assert.AreEqual("1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1", SwitchRowRules.positionsArg(null), "no reader → 1 each (the default before the read)");
+        Assert.AreEqual("1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1", SwitchRowRules.positionsArg(null), "no reader → 1 each (the default before the read)");
     }
 
     [TestMethod]
@@ -192,7 +192,7 @@ public class SwitchRowTests
         withCleanKeys(() =>
         {
             string[] got = SwitchRowRules.positionsArg(devRead).Split(',');
-            Assert.AreEqual(18, got.Length, "one digit per row");
+            Assert.AreEqual(19, got.Length, "one digit per row");
             for (int i = 0; i < got.Length; i++)
             {
                 Assert.AreEqual(SwitchRowRules.Rows[i].Name == "netpause" || SwitchRowRules.Rows[i].Name == "pushrow" ? "0" : "1", got[i], SwitchRowRules.Rows[i].Name + " absent → its digit");

@@ -73,10 +73,10 @@ Rework of the Spixi MAUI app's WebView frontend: 29 HTML pages → 9 flow shells
 
 ## Where we are now (≤ 10 bullets of ≤ 200 characters; replace, never append; old text → `docs/status-log.md`)
 - Train 11 (`work/train11`, #3301) = train 10 (merged: 61) + `pages1` + `agt` (threads) + `look1`. Walk owed: `docs/walk-train11.md`.
-- With `clean1`: smoke 8716 · CSH 1524 · app C# code lines 68,160 · switches 74.
+- With `avatarheal`: smoke 8723 · CSH 1545 · C# code lines 68,386 · switches 75.
 - Merged: `toolsgate` (53), the art train with `fixb9` (54), `firstrow` (55). The new welcome and the format bar: no switch; I-WELCOME and I-FORMAT must pass before the launch (ruling 2754).
 - Apple, owed: the art train, `artbatch3`, `artbatch4`, `fixb9`, `firstrow`; `macfix2` (39 cards); older: log.
 - ★ Size rule, every batch: `node scripts/size-check.mjs --base origin/redesign/frontend --head HEAD` must PASS.
 - The Mac ships in v0.9.30 (#1464). Tab: after the launch.
-- Last (`docs/handoff-2026-12-…`): `28-clean1` · `28-train11` · `23-toolsgate` (cards owed).
+- Last (`docs/handoff-2026-12-…`): `29-avatarheal` · `28-clean1` · `23-toolsgate` (cards owed).
 - The main chat's rows up to 2766 are in `DECISIONS.md`, nine held out (#2846).

@@ -1403,3 +1403,11 @@ These rows are heading blocks in `DECISIONS.md` (`grep -nE '^## (WALK )?#NNNN' D
 | #3341 | Two kinds of commits, never mixed: WORDS (comments; the token proof) and CODE (a table of before against now). `SPeerRows`; the work of 18 words of `ContactDetails` in named methods; the alert of a failed backup ends after 15 minutes. |
 | #3342 | 🟡 A dispatcher stays a chain: a table of words breaks the verb contract check. The pin `a-chain` holds the link from each word to its method. |
 | #3343 | The review. |
+
+### The pictures of the contacts after a restore; the name of a member in a private group (`avatarheal`, 2026-12-29, #2971–#2974, L449, packet P163) — in force when Damir merges
+| # | Rule |
+|---|---|
+| #2971 | One time after the restore of an account backup the app asks each approved 1:1 contact for his picture, one in a pass of the node's loop; a chat with no picture asks at most one time a day. Switch `flagAvatarHeal`. |
+| #2972 | 🟡 The own picture goes only to a contact who answered: Core repeats a message without a receipt every 2.5 seconds. |
+| #2973 | A name with the shape of an address is no name, on reading in a private group that shows its members, and in `createGroup`. |
+| #2974 | The review. |

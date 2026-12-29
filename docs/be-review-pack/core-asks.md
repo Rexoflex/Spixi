@@ -108,3 +108,9 @@ Efficiency findings in Ixian-Core from our read-only audit of 2026-12-20 (ruling
 | W-32 | The peers file: two full writes, up to one time per minute (`Peer/PeerStorage.cs:177–:219`) | Rename; dirty only on add or remove | PROVED |
 | W-38 | Disk work per message: a received message costs 2 full rewrites of the chat file; a sent one 4 over its life (`Streaming/Storage/LocalStorage.cs:675–:771`) | An append-only log (size L) | PROVED |
 | W-39 | A trace string is built for each received packet and then dropped (`Network/NetworkQueue.cs:409`; `Meta/Logging.cs:511–:514`) | A level guard | PROVED |
+
+## avatarheal (2026-12-29) — pictures and names of contacts (two asks, not blockers; P163)
+| Ask | Where (Ixian-Core `097341a`) | Why | What we did instead |
+|---|---|---|---|
+| AVATAR-1 · a message number for each picture in a 1:1 chat, as a bot room has it | `requestAvatar` (`Streaming/CoreStreamProcessor.cs:2428`, `{4}`), `sendAvatar` (`:2323`, `{6}`); the queue keeps one message of a number for each contact (`Streaming/PendingMessageProcessor.cs`, `sendMessage(OffloadedMessage)`) | the question for the picture of a new group and the question for its maker's own picture replace each other while he is offline, and so do the two pictures (READ in the code) | nothing; the app cannot see the queue |
+| NAME-1 · a private group hears of the names of its members later than at its start | the names travel one time, in `createGroup` (`Streaming/Models/CreateGroupMessage.cs`, `Streaming/GroupChat.cs`); a `nick` message goes to contacts only | a member who is no contact of the reader keeps the name of that moment, or his address when the maker's app had no name | an address counts as "no name" on reading and on sending (`MemberNameRule`); a contact shows with his own name |

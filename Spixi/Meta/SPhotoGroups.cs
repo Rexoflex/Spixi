@@ -216,13 +216,37 @@ namespace SPIXI.Meta
             {
                 lock (gate)
                 {
-                    return find(load(), peer, msgIdHex);
+                    string stored = find(load(), peer, msgIdHex);
+                    if (stored.Length > 0 || stage.key != rowKey(peer, msgIdHex)) return stored;
                 }
+                stage.drawn = true;
+                return stage.group;
             }
             catch (Exception e)
             {
                 Logging.warn("SPhotoGroups.get failed: " + e.GetType().Name);
                 return "";
+            }
+        }
+
+        /* The group of a row that Core is about to store. Core pushes a new row to the open chat from inside its own call, before anything can
+         * be recorded for it, so `get` answers for that ONE row on that ONE thread while the call runs, and the page draws the whole album from
+         * the first photo on. Nothing is recorded here: `set` comes after Core's word, as before. */
+        [ThreadStatic] private static (string? key, string group, bool drawn) stage;
+
+        /** Runs `store` with the group staged. `drawn` = a row went to the page with it. */
+        public static T staged<T>(string peer, string msgIdHex, string group, Func<T> store, out bool drawn)
+        {
+            if (AlbumGeoFlags.On && PhotoRules.parseGroupArg(group, out _, out _, out _, out _)) stage = (rowKey(peer, msgIdHex), group, false);
+            try
+            {
+                T stored = store();
+                drawn = stage.drawn;
+                return stored;
+            }
+            finally
+            {
+                stage = default;
             }
         }
 

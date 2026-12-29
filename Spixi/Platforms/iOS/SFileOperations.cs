@@ -40,24 +40,31 @@ namespace Spixi
 
         public static Task share(string filepath, string title)
         {
-            var items = new NSObject[] { NSObject.FromObject(title), NSUrl.FromFilename(filepath) };
+            shareSheet(GetVisibleViewController()!, new NSObject[] { NSObject.FromObject(title), NSUrl.FromFilename(filepath) });
+            return Task.FromResult(true);
+        }
+
+        private static void shareSheet(UIViewController vc, NSObject[] items)
+        {
             var activityController = new UIActivityViewController(items, null);
-            var vc = GetVisibleViewController();
-
-            NSString[] excludedActivityTypes = null;
-
-            if (excludedActivityTypes != null && excludedActivityTypes.Length > 0)
-                activityController.ExcludedActivityTypes = excludedActivityTypes;
-
-            if (UIDevice.CurrentDevice.CheckSystemVersion(8, 0))
+            if (activityController.PopoverPresentationController != null)
             {
-                if (activityController.PopoverPresentationController != null)
-                {
-                    activityController.PopoverPresentationController.SourceView = vc.View;
-                }
+                activityController.PopoverPresentationController.SourceView = vc.View;
             }
             vc.PresentViewControllerAsync(activityController, true);
-            return Task.FromResult(true);
+        }
+
+        /** Share only: the sheet has "Save Image" (for one photo and for several), so a Save of our own would open the same window. */
+        public const string PhotoCaps = ",sharePhotos";
+        public static Task<(int done, int failed)> savePhotos(List<(string path, string name)> files) => sharePhotos(files);
+
+        /** The files alone, with no title beside them: a text item can hide "Save Image". No page to show it on = nothing was shared. */
+        public static Task<(int done, int failed)> sharePhotos(List<(string path, string name)> files)
+        {
+            UIViewController? vc = GetVisibleViewController();
+            if (vc == null) return Task.FromResult((0, files.Count));
+            shareSheet(vc, files.ConvertAll(f => (NSObject)NSUrl.FromFilename(f.path)).ToArray());
+            return Task.FromResult((files.Count, 0));
         }
 
         /** share() returns while the sheet is open and never hears its end. */

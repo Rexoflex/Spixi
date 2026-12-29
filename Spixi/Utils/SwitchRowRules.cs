@@ -26,7 +26,8 @@ public static class SwitchRowRules
         ("agentthreads", AgentThreadFlags.OnKey),
         ("phonefont", PhoneFontFlags.OnKey),
         ("seennow", SeenNowFlags.Key),
-        ("agentwork", AgentWorkFlags.WorkKey) };
+        ("agentwork", AgentWorkFlags.WorkKey),
+        ("albumgeo", AlbumGeoFlags.Key) };
 
     /** `ixian:devflash:<name>:<tail>` for a name of Rows → its key and the tail after "<name>:" (the caller checks the tail
      *  with S16PassRules.parseFlagTail). Any other verb (another name, a prefix of a name, no ':' after the name, null) →

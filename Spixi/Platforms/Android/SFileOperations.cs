@@ -9,6 +9,7 @@ using Android.Content;
 using Android.Content.PM;
 using Android.Net.Wifi;
 using Android.OS;
+using Android.Provider;
 using Android.Webkit;
 using IXICore.Meta;
 using Java.IO;
@@ -272,12 +273,83 @@ namespace Spixi
             }
         }
 
-        /** "Save as" for a photo; ends when the picker is closed and the copy is done (SaveOk, SaveCancel, SaveFail). */
+        /** The gallery takes a picture with no window and no permission since Android 10. Before that the app would need the right to write
+         *  everywhere, so an older phone keeps "Save as", for one photo; its page offers "Share all" in place of "Save all". */
+        private static bool HasGallery => Build.VERSION.SdkInt >= BuildVersionCodes.Q;
+        public static string PhotoCaps => HasGallery ? ",savePhoto,savePhotos,sharePhotos" : ",savePhoto,sharePhotos";
+
+        /** Into the gallery (SaveGallery, SaveFail); on an older phone "Save as", which ends when the picker is closed and the copy is done. */
         public static Task<string> savePhoto(string filepath, string name)
         {
+            if (HasGallery) return Task.Run(() => toGallery(filepath, name) ? SPIXI.S11MediaRules.SaveGallery : SPIXI.S11MediaRules.SaveFail);
             var end = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
             saveFile(filepath, name, SPIXI.S11MediaRules.imageMimeOf(name), end: end);
             return end.Task;
+        }
+
+        public static Task<(int done, int failed)> savePhotos(List<(string path, string name)> files) => Task.Run(() =>
+        {
+            int done = files.Count(f => toGallery(f.path, f.name));
+            return (done, files.Count - done);
+        });
+
+        /** One picture into Pictures/Spixi, the album "Spixi" of the gallery. It is "pending" (no other app sees it) until all its bytes are
+         *  there; a copy that fails goes away again. The gallery gives a second picture of the same name a name of its own. */
+        private static bool toGallery(string filepath, string name)
+        {
+            ContentResolver? gallery = Android.App.Application.Context.ContentResolver;
+            Android.Net.Uri? pictures = MediaStore.Images.Media.ExternalContentUri, entry = null;
+            if (gallery == null || pictures == null) return false;
+            try
+            {
+                using var about = new ContentValues();
+                about.Put("_display_name", SPIXI.PhotoRules.SafeFileName(name));
+                about.Put("mime_type", SPIXI.S11MediaRules.imageMimeOf(name));
+                about.Put("relative_path", "Pictures/Spixi");
+                about.Put("is_pending", 1);
+                entry = gallery.Insert(pictures, about);
+                if (entry == null) return false;
+                using (System.IO.Stream? to = gallery.OpenOutputStream(entry))
+                using (var from = new System.IO.FileStream(filepath, System.IO.FileMode.Open, System.IO.FileAccess.Read, System.IO.FileShare.ReadWrite))
+                {
+                    if (to == null) throw new System.IO.IOException();
+                    from.CopyTo(to);
+                }
+                using var ready = new ContentValues();
+                ready.Put("is_pending", 0);
+                gallery.Update(entry, ready, null, null);
+                return true;
+            }
+            catch (Exception e)
+            {
+                Logging.warn("The gallery did not take a photo (" + e.GetType().Name + ")");
+                try { if (entry != null) gallery.Delete(entry, null, null); } catch (Exception) { }
+                return false;
+            }
+        }
+
+        /** The share window of the system for one photo or more, each as a copy in share/ (stageForShare). What the other app does with them is
+         *  not reported: opened = done. */
+        public static async Task<(int done, int failed)> sharePhotos(List<(string path, string name)> files)
+        {
+            var context = MainActivity.Instance;
+            List<string> staged = await Task.Run(() => files.ConvertAll(f => stageForShare(context, f.path)));
+            App.noteOwnIntentRoundTrip();   // no lock on the way back
+            try
+            {
+                List<IParcelable> uris = staged.ConvertAll(f => (IParcelable)FileProvider.GetUriForFile(context, context.PackageName + ".provider", new File(f))!);
+                Intent send = new Intent(uris.Count == 1 ? Intent.ActionSend : Intent.ActionSendMultiple);
+                send.SetType("image/*");
+                if (uris.Count == 1) send.PutExtra(Intent.ExtraStream, uris[0]); else send.PutParcelableArrayListExtra(Intent.ExtraStream, uris);
+                send.AddFlags(ActivityFlags.GrantReadUriPermission);
+                context.StartActivity(Intent.CreateChooser(send, ""));
+                return (files.Count, 0);
+            }
+            catch (Exception)
+            {
+                App.clearOwnIntentStamp();
+                throw;
+            }
         }
 
         public static string getMimeType(Android.Net.Uri uri)

@@ -23,6 +23,7 @@
  *     the FileSaver outcome (saveOutcome: ok · cancel · fail). */
 using System;
 using System.Collections.Generic;
+using System.IO;
 
 namespace SPIXI
 {
@@ -437,16 +438,37 @@ namespace SPIXI
             return true;
         }
 
+        /** ixian:savePhotos: / ixian:sharePhotos: — 1 to PhotoRules.MaxBatch different message ids with a comma between them; else refused. */
+        public static bool parsePhotoIds(string? tail, out string[] ids)
+        {
+            ids = (tail ?? "").Split(',', PhotoRules.MaxBatch + 1);
+            bool ok = ids.Length <= PhotoRules.MaxBatch && Array.TrueForAll(ids, i => parseSavePhoto(i, out _))
+                && new HashSet<string>(ids, StringComparer.OrdinalIgnoreCase).Count == ids.Length;
+            if (!ok) ids = Array.Empty<string>();
+            return ok;
+        }
+
+        /** Copies a photo into a folder that the user picked. A file that is there stays: the copy takes the next free name, "a (2).jpg". */
+        public static void copyInto(string folder, string source, string name)
+        {
+            string leaf = PhotoRules.SafeFileName(name), stem = Path.GetFileNameWithoutExtension(leaf), ext = Path.GetExtension(leaf), to = Path.Combine(folder, leaf);
+            using FileStream from = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            for (int n = 2; File.Exists(to); n++) to = Path.Combine(folder, stem + " (" + n + ")" + ext);
+            using FileStream copy = new FileStream(to, FileMode.CreateNew, FileAccess.Write);
+            from.CopyTo(copy);
+        }
+
         // —— ★ S12 D (#1266 / #1267): the Save probe — reason codes only (never an id, a name or a path) ——
 
         /** The platform save's outcome: saved · the user cancelled · anything else. */
         public const string SaveOk = "ok";
         public const string SaveCancel = "cancel";
         public const string SaveFail = "fail";
+        public const string SaveGallery = "gallery";   // saved with no window: the page says so, nothing else does
 
         /** Every code `[P1] savephoto r=<code>` may carry: onSavePhoto's exits (parse · nomsg · notfile · nopath · lookup),
          *  `start` (the platform save was started), then — the observed task — ok · cancel · fail. */
-        private static readonly string[] savePhotoCodes = { "parse", "nomsg", "notfile", "nopath", "lookup", "start", SaveOk, SaveCancel, SaveFail };
+        private static readonly string[] savePhotoCodes = { "parse", "nomsg", "notfile", "nopath", "lookup", "start", SaveOk, SaveCancel, SaveFail, SaveGallery };
 
         /** ★ S12 D2 (#46 R1-NIT-5): the whitelist is read-only to callers (a wrapper, not the array). */
         public static readonly IReadOnlyList<string> SavePhotoCodes = Array.AsReadOnly(savePhotoCodes);
@@ -460,7 +482,7 @@ namespace SPIXI
 
         /** True = the end of a Save that the user must hear: no photo file, or a write that failed. Not at the start, for a saved photo, after a cancel, or
          *  when a sheet of the system took the file and tells nothing (BackupSaveRules.Unknown). */
-        public static bool saveFailed(string code) => code != "start" && code != SaveOk && code != SaveCancel && code != BackupSaveRules.Unknown;
+        public static bool saveFailed(string code) => code != "start" && code != SaveOk && code != SaveGallery && code != SaveCancel && code != BackupSaveRules.Unknown;
 
         /** The probe line's body for a KNOWN code (Ordinal); anything else → null (nothing is logged). */
         public static string? savePhotoLine(string? code)

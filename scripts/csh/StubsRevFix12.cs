@@ -52,7 +52,7 @@ namespace SPIXI
     /** Whether the contact is shown as an agent chat, says that it is an agent, and said that it knows threads: the test says it. */
     public static class SAgentChat { public static bool knows, chat, agent; public static bool knowsThreads(Friend f) => AgentThreadFlags.On && knows; public static bool shown(Friend f) => chat && f.type == FriendType.Normal && !f.bot && f.approved; public static bool claims(Friend f) => agent; }
     public static class CoreMessageWriter { public static int asked; public static bool clearDeletedLast(Friend f, byte[] id) { asked++; return false; } }
-    public static class SharedItems
+    public static partial class SharedItems
     {
         public static bool parseFileHeader(string m, out string name, out ulong size) { string[] p = m.Split(':'); name = p.Length > 1 ? p[1] : ""; size = 0; return p.Length > 1; }
         public static bool isImageName(string n) => n.EndsWith(".jpg");

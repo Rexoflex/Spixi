@@ -3280,3 +3280,16 @@ Surface counts: verbs **+0** (one name more in the table of the existing Develop
 | The stores that go with the account | `Chats/*.held` (`ag4`), `file_owners` (`revfix6`), the three sets behind `SPeerRows` (`clean1`) | **ours, safe:** each one is emptied by Delete account |
 
 Surface counts of the train itself: verbs **+0** · pushes **+0** · caps **+0** · `spixi.*` keys **+0** · prefs **+0** · log lines **+0** · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations **+0** · switches **+0**
+
+## Session bub2 (`bub2`, #3141–#3144) — the album that keeps its size, the photo in full screen, small looks of the chat (packet P174)
+| item | verb / key / sink / fetch / log? | verdict |
+|---|---|---|
+| Save all, Share one, Share all | two verbs `ixian:savePhotos:<ids>`, `ixian:sharePhotos:<ids>`; one push `photosDone`; caps `savePhotos`, `sharePhotos`; log: "photos: the ids were refused", "photos failed: <type>", "The gallery did not take a photo (<type>)", "A photo was not saved (<type>)" | baseline: Save of one photo (`savePhoto`, #1263). **ours, safe:** 1 to 10 message ids, the lookup of the viewer, C#'s own path; no value of the page names a file or a folder (P174 § 1; csh `PhotoViewTests`; pins bub2 C1, C2) |
+| Android: the gallery | writes into `Pictures/Spixi` through MediaStore on Android 10+; no new permission | **ours, safe:** only after a tap on Save; a picture that is there is never read; a half copy is taken back |
+| Windows: a folder of the user | `copyInto` with `CreateNew` | **ours, safe:** never over a file; the name passes `SafeFileName` |
+| Share | copies in `share/` through the FileProvider, as `share()` does (P34) | **ours, safe:** the source is never granted |
+| The first push of a photo names its album | one preference key `flagD2AlbumGeo` (a switch, read only; a stored 0 acts only in dev mode); one text in `ixian.log`: `[FLAGS] albumgeo on=<0 or 1>` | **ours, safe:** the same validated group string as before, one push earlier; what is recorded did not change (csh `the_first_push…`) |
+| The list of the verbs | `docs/bridge-contract.json`: the two new verbs with their one handler; `savePhoto` and `viewImage` are sent by `photo-view.js` now | **ours, safe:** made by `bridge-contract.mjs --write` |
+| Names and sentences in the new lines and in full screen | none | **ours, safe:** text nodes only (pins V7, V9, L1) |
+
+Surface counts: verbs **+2** · pushes **+1** · caps **+3** · `spixi.*` keys **+0** · prefs **+1** (the switch) · log lines **+5** (fixed words and a type) · WebView settings **+0** · HTML sinks **+0** · network fetches **+0** · file operations: copies of a photo on this device to the gallery, to a folder that the user picks, or for the share window, each after a tap · switches **+1**.

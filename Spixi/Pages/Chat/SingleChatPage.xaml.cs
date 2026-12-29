@@ -1852,8 +1852,10 @@ namespace SPIXI
             // Execute timer-related functionality immediately
             updateScreen();
 
-            // 1:1 only: a group (FriendType.Group, bot == false) never takes the lock of a
-            // pending contact.
+            // 1:1 only: a group (FriendType.Group, bot == false) must not take the lock of a
+            // pending contact. That lock belongs to a contact request, and the removal of a
+            // request (ixian:undorequest) sends no leave message; a room leaves through
+            // leaveRoomNow.
             if (!friend.bot && friend.type != FriendType.Group)
             {
                 // The lock is for ANY 1:1 that is not Approved, not only RequestSent: the chats
@@ -5872,8 +5874,8 @@ namespace SPIXI
             {
                 return null;
             }
-            // A bot room is resolved; a group that hides its participants, or a chat whose
-            // botInfo is not loaded, gives null.
+            // null while botInfo is not loaded, and where Utils.hidesParticipants says so (the
+            // mask of a GROUP).
             if (friend.metaData == null || friend.metaData.botInfo == null
                 || Utils.hidesParticipants(friend))
             {
@@ -7996,7 +7998,7 @@ namespace SPIXI
             string lv = Math.Max(0, Math.Min(100, level)).ToString(System.Globalization.CultureInfo.InvariantCulture);
             MainThread.BeginInvokeOnMainThread(() =>
             {
-                if (!isDisposed && (stillValid == null || stillValid()))   // tested again HERE: still the live recording
+                if (!isDisposed && (stillValid == null || stillValid()))   // tested again HERE: a level must not reach the shell after the "stopped" of its recording
                 {
                     Utils.sendUiCommand(this, "voiceRecLevel", lv);
                 }

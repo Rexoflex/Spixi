@@ -5,7 +5,7 @@ using System;
 namespace SPIXI.Meta
 {
     /// <summary>
-    /// ★ S11 C (#1262, Damir: Settings › Privacy, default OFF): the photo AUTO-DOWNLOAD setting and C#'s copy of
+    /// The photo AUTO-DOWNLOAD setting and C#'s copy of
     /// "Load pictures and GIFs". The copy is the source of truth: the Settings page and the chat pages are told it as
     /// the cap word mediaAutoOn / mediaAutoOff (each behind its own switch: MediaWordFlags, MediaAutoFlags), and the
     /// `:0|1` tail of the `ixian:photoAutoDl:` verb writes it — the user's flip of the Settings row, or that word sent

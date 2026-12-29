@@ -1,4 +1,4 @@
-/* ★ S16 (#1312 rule 1, L8 / #909, P03, flag SpixiFlags.SecureWalletPass) — where the wallet password lives.
+/* Where the wallet password lives (switch SpixiFlags.SecureWalletPass).
  * The thin platform shell around S16PassRules (the decision core, executed over a stub in scripts/csh/S16PassTests.cs).
  * MAUI 10.0.71 facts behind the shape (maui-SecureStorage.*.cs):
  *   · Windows PlatformGetAsync/SetAsync AWAIT DataProtectionProvider on the caller's SynchronizationContext → blocking the
@@ -29,7 +29,7 @@ namespace SPIXI
         private static readonly object prefetchLock = new object();
         private static Task<SecureResult>? prefetchTask = null;
         private static Stopwatch? coldWatch = null;
-        /* ★ S16 #46 r1 (R2 MINOR-4): the no-wallet clear() runs without a wait; every later secure call awaits it FIRST
+        /* The no-wallet clear() runs without a wait; every later secure call awaits it FIRST
          * (explicit order — not left to the semaphore's queue), so a create's write can never be overtaken by it. */
         private static volatile Task pendingClear = Task.CompletedTask;
 
@@ -39,7 +39,7 @@ namespace SPIXI
             public string? error;   // exception type name, null = no throw
         }
 
-        /** App() top, before `new Node()`: with the flag on, a wallet file present (★ #46 r1 MINOR-4: a no-wallet launch
+        /** App() top, before `new Node()`: with the flag on, a wallet file present (A no-wallet launch
          *  never builds the secure store) and no plaintext left to migrate, start the secure read now so it overlaps the
          *  rest of the start (Node.loadWallet waits for it, bounded). */
         public static void prefetch(bool walletPresent)
@@ -248,7 +248,7 @@ namespace SPIXI
                         prefetchTask = null;
                     }
                 }
-                // ★ #46 r1 (R2 MINOR-1): the cold bound only for that prefetch; a read-back / fresh read waits ReadBackMs
+                // The cold bound only for that prefetch; a read-back / fresh read waits ReadBackMs
                 int ms = S16PassRules.readBoundMs(t != null);
                 if (t == null)
                 {
@@ -268,7 +268,7 @@ namespace SPIXI
                     try
                     {
 #if IOS || MACCATALYST
-                        // ★ L8: ThisDeviceOnly — never in an iCloud / encrypted-backup restore to another device.
+                        // ThisDeviceOnly — never in an iCloud / encrypted-backup restore to another device.
                         await SecureStorage.Default.SetAsync(Key, value, global::Security.SecAccessible.AfterFirstUnlockThisDeviceOnly).ConfigureAwait(false);
 #else
                         await SecureStorage.Default.SetAsync(Key, value).ConfigureAwait(false);

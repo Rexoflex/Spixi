@@ -5,7 +5,7 @@ using System;
 namespace SPIXI.Meta
 {
     /// <summary>
-    /// ★ S8 (#1234): the three Account → Privacy switches — the SChatPrefs.photoPreviews shape (SChatPrefs.cs:30–60): a
+    /// The three Account → Privacy switches — the SChatPrefs.photoPreviews shape: a
     /// FIXED app-preference key per switch (no address, no content), a plain bool, a Preferences failure logged by TYPE
     /// and answered with the default, never a throw. Verbs `ixian:readReceipts|typingIndicators|hideOnline:on|off`
     /// (SettingsPage: store, then echo the stored value). The rules that read them: PrivacyRules.

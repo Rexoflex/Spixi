@@ -30,10 +30,10 @@ namespace SPIXI.Meta
         // Read-only values
         public static readonly string aboutUrl = "https://www.spixi.io";
         public static readonly string guideUrl = "https://www.spixi.io/help-center.html";
-        public static readonly string aboutNetworkUrl = "https://www.ixian.io";   // ★ S14 (#1285): About › Ixian network (ixian:aboutLink:network)
-        public static readonly string sourceCodeUrl = "https://github.com/ixian-platform/Spixi";   // ★ S14 (#1285): About › Source code (ixian:aboutLink:source)
-        public static readonly string updateHelpUrl = "https://www.spixi.io/download.html";   // ★ S11 A2 (#1263): the update card's "How to update" (ixian:updateHelp) — one page for the stores, the APK and desktop
-        public static readonly string networkHelpUrl = "https://www.ixian.io";   // ★ S12 A (#1267): hint tip 1's "Learn more" (ixian:hintHelp:network → S11HintRules.helpUrlFor)
+        public static readonly string aboutNetworkUrl = "https://www.ixian.io";   // About › Ixian network (ixian:aboutLink:network)
+        public static readonly string sourceCodeUrl = "https://github.com/ixian-platform/Spixi";   // About › Source code (ixian:aboutLink:source)
+        public static readonly string updateHelpUrl = "https://www.spixi.io/download.html";   // The update card's "How to update" (ixian:updateHelp) — one page for the stores, the APK and desktop
+        public static readonly string networkHelpUrl = "https://www.ixian.io";   // Hint tip 1's "Learn more" (ixian:hintHelp:network → S11HintRules.helpUrlFor)
         public static readonly string explorerUrl = "https://explorer.ixian.io/";
         public static readonly string spixiAppsUrl = "https://apps.spixi.io/";
 
@@ -58,7 +58,7 @@ namespace SPIXI.Meta
 
         // Default SPIXI settings
         public static bool defaultXamarinAnimations = false;
-        public static uint messagesToLoad = 50;  // N52: 25 → 50 (the #343 cut overshot — 25 rows rarely cover one screen of history). Was 100 pre-#343. ⚠ every row is its own EvaluateJavaScriptAsync marshal (#298) — re-measure chat entry on the A52 (the #349 baseline is 234 ms cold at 25).
+        public static uint messagesToLoad = 50;  // the rows of one history load (25 rarely cover one screen of history)
                                                  // Opening a chat pushes ONE EvaluateJavaScriptAsync per message
                                                  // (Utils.sendUiCommand:180 -> SpixiContentPage:187), and the shell
                                                  // then waits 250 ms after the LAST one before its single render.

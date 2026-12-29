@@ -8,21 +8,20 @@ using System.Text;
 namespace SPIXI.Meta
 {
     /// <summary>
-    /// ★ G-2 (session 2, #1116 (2), #1118: Damir picked (a)) — THE LAST SIGHTING OF EACH CONTACT, KEPT ON THIS DEVICE.
+    /// THE LAST SIGHTING OF EACH CONTACT, KEPT ON THIS DEVICE.
     ///
-    /// Before: a sighting lived in memory only (#1103), so a contact not seen since the app started showed NO
-    /// "last seen" at all (#1115 LAST fail). Now the newest sighting this device made — a presence keepalive or a
-    /// message from them (the same two sources as PresenceDisplay) — is kept across restarts, so "last seen
-    /// recently / a long time ago" can show. Known limit (#1117 (3), accepted): a sighting needs both apps online at
-    /// the same time, so the value can only read OLDER than the truth, never newer.
+    /// The newest sighting that this device made (a presence keepalive or a message from them: the same two sources
+    /// as PresenceDisplay) is kept across restarts, so that "last seen recently / a long time ago" can show for a
+    /// contact not seen since the app started. Limit: a sighting needs both apps online at the same time, so the
+    /// value can only read OLDER than the truth, never newer.
     ///
     /// Storage: ONE app preference string `address:seconds` joined by ',' (base58 carries no ':' or ','), seconds =
-    /// NETWORK seconds ROUNDED DOWN to <see cref="GRAIN_SEC"/> (5 min) — the UI shows three words (#1113), so a finer
+    /// NETWORK seconds ROUNDED DOWN to <see cref="GRAIN_SEC"/> (5 min) — the UI shows three words, so a finer
     /// time would only be a more precise record of a contact's routine on disk. Capped at <see cref="CAP"/> contacts
     /// (the oldest sighting goes first). An app preference, never a <c>spixi.*</c> WebView key; the value never crosses
     /// the bridge (the shells get the existing "last seen" seconds argument, as before). Wiped with the account
     /// (SettingsPage wipe → Preferences.Default.Clear + <see cref="clear"/>), forgotten with the contact
-    /// (<see cref="forget"/>). Nothing here logs an address (O-26): the lines carry counts. Never throws.
+    /// (<see cref="forget"/>). Nothing here logs an address: the lines carry counts. Never throws.
     /// </summary>
     public static class SSightingStore
     {
@@ -30,7 +29,7 @@ namespace SPIXI.Meta
         public const int CAP = 512;
         public const long GRAIN_SEC = 300;
         private static readonly object gate = new object();
-        private static readonly object writeGate = new object();   // (#46 r1 A6) the Preferences write, OUTSIDE `gate`
+        private static readonly object writeGate = new object();   // the Preferences write, OUTSIDE `gate`
         private static Dictionary<string, long>? cache;
 
         /** Pure: a network-seconds sighting coarsened to the stored grain (rounded DOWN — never newer). */
@@ -110,7 +109,7 @@ namespace SPIXI.Meta
             return d;
         }
 
-        /** Pure (#46 r1 M3, EXECUTED by the unit tests): record a sighting in `d`. True = `d` changed (write it): the
+        /** Pure (the unit tests run it): record a sighting in `d`. True = `d` changed (write it): the
          *  COARSE value moved FORWARD (an older or equal one never overwrites), or a first sighting. Over `cap` the
          *  oldest sighting is dropped (possibly this one). */
         public static bool noteInto(Dictionary<string, long> d, string? address, long networkSeconds, int cap)
@@ -147,8 +146,8 @@ namespace SPIXI.Meta
         }
 
         /** A sighting of `address` at `networkSeconds`. Written only when the COARSE value moves forward, so a contact
-         *  costs at most one preference write per 5 minutes. The disk write runs OUTSIDE the lock the UI's reads take
-         *  (#46 r1 A6); `writeGate` serialises the writes, and each one stores the LATEST state. */
+          *  costs at most one preference write per 5 minutes. The disk write runs OUTSIDE the lock that the UI's reads take;
+          *  `writeGate` serialises the writes, and each one stores the LATEST state. */
         public static void note(string? address, long networkSeconds)
         {
             bool changed;

@@ -4,40 +4,21 @@ using System;
 namespace SPIXI.Meta
 {
     /// <summary>
-    /// ★ SND-1 / SND-2 / SND-3 (Damir's 2026-08-21 block) — in-app sound effects.
+    /// In-app sound effects: one for an outgoing chat message and one for an incoming one.
     ///
-    /// STATE BEFORE THIS: the app played exactly FOUR sounds, all call-related
-    /// (default_ringtone / dialing_tone / busy_tone / error_tone in
-    /// Spixi/Resources/Raw/sounds/). Nothing else in the app made a sound, and
-    /// `SSystemAlert.flash()` — which `Node.cs` calls on EVERY received message — is an
-    /// empty method body on every platform.
+    /// The platform call is the static `SPlatformUtils` class of each Platforms/ folder; this class is its single
+    /// caller for these effects.
     ///
-    /// ⚠ VERIFY-FIRST CORRECTION to the brief: it says to add "one generic verb on
-    /// `Spixi/Interfaces/IPlatformUtils.cs:20-24`". That interface is DEAD CODE — nothing
-    /// implements it and nothing consumes it (one grep: the only hit is its own
-    /// declaration). The real binding is a per-platform STATIC `SPlatformUtils` class
-    /// selected by the Platforms/ folder convention, so the verb is added there, four
-    /// times, and this class is the single caller.
+    /// The files (Spixi/Resources/Raw/sounds/):
+    ///   sounds/message_sent.mp3      — an outgoing chat message
+    ///   sounds/message_received.mp3  — an incoming chat message
+    /// A file that is not there plays nothing: the platform layer reports a missing asset once and returns.
     ///
-    /// ★ NO SOUND ASSETS ARE INVENTED HERE. Damir picks them; the brief says so
-    /// explicitly. What ships is the plumbing, the settings switch and the call sites,
-    /// all fail-soft: `playEffect` on a file that does not exist logs at debug level and
-    /// returns. So the app is silent today and becomes audible the moment the four files
-    /// are dropped into Spixi/Resources/Raw/sounds/ — no code change.
+    /// Transactions make NO sound: transactionVerified fires for every historical transaction of a restored account,
+    /// and for a sent one it fires on settlement, not on the send. See SpixiTransactionInclusionCallbacks.
     ///
-    /// THE FILE CONTRACT (drop these in, nothing else to do):
-    ///   sounds/message_sent.mp3      — SND-1, an outgoing chat message
-    ///   sounds/message_received.mp3  — SND-1, an incoming chat message
-    ///
-    /// ⚠ SND-2 (tx_sent/tx_received) IS REMOVED — Damir's design reversal of #506
-    /// (2026-08-23). Transactions make NO sound: transactionVerified fires for every
-    /// historical transaction on a restored account (a 60,000-block walk chimed for
-    /// each one), and "sent" fired on settlement, not on send. See
-    /// SpixiTransactionInclusionCallbacks.transactionVerified for the full record.
-    ///
-    /// SND-3 (a desktop-specific off switch) is the same `inAppSounds` preference: it is
-    /// per-device by construction, because MAUI Preferences are per-install. The switch
-    /// is on the Notifications screen on every platform.
+    /// The switch is the `inAppSounds` preference on the Notifications screen. It is per device, because MAUI
+    /// Preferences are per install.
     /// </summary>
     public static class SSounds
     {
@@ -57,38 +38,25 @@ namespace SPIXI.Meta
                 {
                     return;
                 }
-                /* ★ THE SOUND BELT (owed since 2026-08-22, handoff §3): every effect that
-                 * is actually about to play NAMES ITSELF in the log. ⚠ #46 r1 (auditor D
-                 * MAJOR-1): this line alone was NOT the whole belt — the app has six
-                 * audio sources plus the notification channel. The full set now:
-                 *   · this line (message effects, "SND play: <asset>")
-                 *   · four "SND call-tone: …" lines at the VoIPManager triggers
-                 *   · one "SND notif attempt: …" line at Node.cs's local-notification site
-                 *   · the BACKGROUND push lanes (a killed/idle app) log under [NOTIFDIAG]
-                 *     (SPushService.decidePush / postOurPushRow — #510/#514), not SND
-                 * With those, a "random sound" report resolves in one round — grep SND
-                 * for the in-app sources AND [NOTIFDIAG] for the push lanes. Sits AFTER the preference gate so a muted app logs nothing.
-                 * Info level: trace is dropped by the shipped logVerbosity (Ixian-Core
-                 * Logging.cs:191). Logs ATTEMPTS only, never suppressions — an absent
-                 * line means "we played nothing", not "nothing happened". */
+                /* Every effect that is about to play NAMES ITSELF in the log ("SND play: <asset>"). The other sound
+                 * sources have their own lines: four "SND call-tone: …" lines at the VoIPManager triggers, one
+                 * "SND notif attempt: …" line at the local-notification site of Node.cs, and the BACKGROUND push lanes
+                 * under [NOTIFDIAG]. This line stands AFTER the preference gate, so a muted app logs nothing. Info level:
+                 * the shipped logVerbosity drops trace. It logs ATTEMPTS only: no line means "we played nothing", not
+                 * "nothing happened". */
                 Logging.info("SND play: " + assetPath);
                 Spixi.SPlatformUtils.playEffect(assetPath);
             }
             catch (Exception e)
             {
-                /* ⚠ 2026-08-22: was `Logging.trace`, which the shipped app DROPS —
-                 * Config.logVerbosity is info|warn|error = 14 and trace = 1, so `14 & 1 == 0`
-                 * (Ixian-Core Logging.cs:191). A failure here was therefore invisible. The
-                 * platform layer memoises a missing asset and reports it once; anything that
-                 * reaches THIS catch is a real fault and is worth a warn every time. */
+                /* warn, not trace: the shipped logVerbosity (info | warn | error) drops trace. The platform layer
+                 * remembers a missing asset and reports it once; what reaches THIS catch is a real fault. */
                 Logging.warn("SSounds.play(" + assetPath + ") failed: " + e.GetType().Name);
             }
         }
 
         public static void messageSent() { play(MessageSent); }
         public static void messageReceived() { play(MessageReceived); }
-        /* transactionSent()/transactionReceived() DELETED with SND-2 — see the class
-         * docblock. Dead methods kept "for later" read as live surface; the reversal
-         * row is the record, and re-adding them needs a row of its own. */
+        /* Transactions have no sound methods: see the class comment. */
     }
 }

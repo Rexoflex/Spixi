@@ -29113,13 +29113,15 @@ console.log('★★ Session P — the pre-warm + the batch transport');
        the RAW file, because the price lives in a comment and stripCode deletes it. */
     const hpRawP = rdP('Spixi/Pages/Home/HomePage.xaml.cs');
     const spareFlag = (hpP.match(/private const bool CHAT_SPARE_ENABLED = (true|false);/) || [])[1];
-    const dialDoc = hpRawP.slice(Math.max(0, hpRawP.indexOf('★★ DIAL')), hpRawP.indexOf('private const bool CHAT_SPARE_ENABLED'));
+    /* the docblock is the comment that stands directly before the constant (its place is read from the code, not from a word of the comment) */
+    const dialEnd = hpRawP.indexOf('private const bool CHAT_SPARE_ENABLED'), dialAt = dialEnd > 0 ? hpRawP.lastIndexOf('/*', dialEnd) : -1;
+    const dialDoc = dialAt > 0 ? hpRawP.slice(dialAt, dialEnd) : '';
     const schedP = csSliceP(hpP, 'private void scheduleChatSpareWarm(int delayMs)');
     sliceOk(schedP, 'HomePage.scheduleChatSpareWarm');
     ok((spareFlag === 'true' || spareFlag === 'false')
       && /^\s*if \(!CHAT_SPARE_ENABLED\)\s*\{\s*return;\s*\}\s*Task\.Delay\(delayMs\)\.ContinueWith\(_ => MainThread\.BeginInvokeOnMainThread\(warmChatSpareNow\)\);\s*$/.test(schedP.body.slice(schedP.body.indexOf('{') + 1, schedP.body.lastIndexOf('}')))
       && count(hpP, /CHAT_SPARE_ENABLED/g) === 2
-      && hpRawP.indexOf('★★ DIAL') > 0
+      && dialAt > 0 && /^\/\*[\s\S]*?\*\/\s*$/.test(dialDoc) && (dialDoc.match(/\*\//g) || []).length === 1
       && /TOTAL PSS 292 844 \/ 305 522 KB/.test(dialDoc) && /TOTAL PSS 312 588 \/ 316 496 KB/.test(dialDoc)
       && /\+19\.7 MB and \+11\.0 MB PSS/.test(dialDoc) && /tap=0ms` on 10\/10 opens/.test(dialDoc)
       && /present t=` 300\/409 ms -> 113\/152 ms/.test(dialDoc),

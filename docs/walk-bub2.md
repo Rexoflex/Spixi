@@ -30,7 +30,7 @@ Result: Pass / Fail / N/A · note:
 2. Swipe to the next photo. Tap the first small photo.
    You should see: **3 of 3**, then **1 of 3**.
 3. Tap **React**, then the heart.
-   You should see: The heart stands in the place of the sign of React. On the other photos the sign is the empty one.
+   You should see: The heart stands in the place of the sign of React. On the other photos the sign is the empty one. Look, then tap the first small photo again.
 4. Tap the three dots, then **Details**.
    You should see: File name, size and date. The back button of the phone closes it, and the photo is still there.
 5. Tap **Reply**.
@@ -84,7 +84,7 @@ Result: Pass / Fail / N/A · note:
    You should see: The next photo, and **2 of 2**. The other two are still there.
 4. Do it two times more.
    You should see: After the last one the chat. The words **To delete** are still in the chat, no photo.
-5. **A52s:** Send **2** photos to Windows. **Windows:** open the first one in full screen. **A52s:** hold that photo in the chat and choose **Delete**.
+5. **A52s:** Send **2** photos to Windows. **Windows:** press the button in the middle, wait until both photos are there, then open the first one in full screen. **A52s:** hold that photo in the chat and choose **Delete**.
    You should see on **Windows**: The open photo goes by itself, and the other photo of the two is there.
    If it is different: Say if the photo stayed, and if it is still in the chat after you close it.
 

@@ -1139,3 +1139,11 @@ The mini app bridge listens to the main page only: one pure rule, asked by the A
   > - Smoke: 8723 (1 timing red) · CSH 1539 · app C# code lines 68,454 · switches 75.
   > - Merged: the art train with `fixb9` (54), `firstrow` (55). The new welcome and the format bar: no switch; I-WELCOME and I-FORMAT must pass before the launch (ruling 2754).
   > - Last (`docs/handoff-2026-12-…`): `28-revfix6` · `28-train11` · `23-toolsgate` (cards).
+- **2026-12-29 · Bubbles 2** (MC `bub2`; `work/bub2` on `work/train12` @ `d9fc1a71`; #3141–#3144, L462, packet P174). The album keeps its size, the photo in full screen with its actions, two event lines with a face, agent answers in line with the message field, colours of the attach sheet, an own block of code in the chats list, the menu clear of its button.
+  - Baselines on the branch: `smoke test CLEAN — @SMOKE@ pass` (one full run, alone, on the last code) · CSH `pass=1583 fail=0` · app C# code lines 68,803 · switches 77.
+  - ⚠ C# UNCOMPILED: the 13 files in `docs/handoff-2026-12-29-bub2.md` § 0.
+  - NEXT SESSION: by Mission Control. Owed: the compile, the walk `docs/walk-bub2.md`, P174 read by the backend engineer.
+  - The `CLAUDE.md` "Where we are now" lines that this session replaced, word for word:
+  > - `work/train12` (#3371) = train 11 + `small2`, `revfix8`, `revfix14`, `look1b`, `ag4`, `clean1`, `revfix6`. Walks owed: `docs/walk-train11.md`, `-train12.md`.
+  > - Last (`docs/handoff-2026-12-…`): `29-train12` · `28-train11` · `23-toolsgate`.
+  > - Smoke: 8781 · CSH 1575 · C# code lines 68,627 · switches 76.

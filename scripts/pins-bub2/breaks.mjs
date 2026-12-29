@@ -1,5 +1,5 @@
 /* The deliberate breaks of the pins of bub2, and of the C# tests PhotoViewTests. BY HAND, not a pin, not in the smoke:  node scripts/pins-bub2/breaks.mjs [<break id> …]
- * The runner is the one of pins-bub1/breaks.mjs: one temp copy of the tree, a CONTROL first (0 red), then per break ONE replacement (`find` stands exactly once), the bundle
+ * The runner is the one of pins-bub1/breaks.mjs: one temp copy of the tree, a CONTROL first (0 red), then per break ONE replacement (`find` stands exactly once; a pattern with /g: every place), the bundle
  * and the shells built, the pin, the file put back. PASS = the red rows are exactly `red`. Pin 'csh' = the C# harness, and only its red tests of PhotoViewTests may be there. */
 import { execFileSync, spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -16,11 +16,11 @@ const BREAKS = [
   v('save-the-first', VIEW, "run: (it) => sendOnce('ixian:savePhoto:' + it.token)", "run: (it, view) => sendOnce('ixian:savePhoto:' + view.items()[0].token)", 'V1', 'V2'),
   v('reply-stays-open', VIEW, 'const rec = recOf(it); view.close(); chat.reply(rec);', 'const rec = recOf(it); chat.reply(rec);', 'V1'),
   v('delete-asks-nothing', CHAT, "askDelete: (id, host) => askDelete(1, () => { const rec = model.get(String(id)); if (rec) onMenuAction('delete', rec); }, host),", "askDelete: (id) => { const rec = model.get(String(id)); if (rec) onMenuAction('delete', rec); },", 'V2'),
-  v('the-question-stays', MV, '    if (i === at) clear();\n', '', 'V2'),
+  v('the-question-stays', MV, '    if (i === at) clear();\n', '', 'V2', 'V10'),
   v('a-deleted-photo-stays', CHAT, '      photoView.gone(id);\n', '', 'V2'),
   v('the-name-of-the-chat', CHAT, "!mode.isMulti ? peerQuoteName() || truncateAddressMiddle(who.address) : h.senderIsAddress", "true ? peerQuoteName() || truncateAddressMiddle(who.address) : h.senderIsAddress", 'V3', 'V9'),
   v('delete-in-a-bot-room', CHAT, 'canDelete: (rec) => isMenuableRec(rec) && canDeleteRec(rec),', 'canDelete: (rec) => isMenuableRec(rec),', 'V3'),
-  v('a-gone-photo-opens', CHAT, "rec.fstate === 'complete' && !rec.localGone && isPhotoFileName", "rec.fstate === 'complete' && isPhotoFileName", 'V4'),
+  v('a-gone-photo-opens', CHAT, /\brec\.localGone\b(?! =)/g, 'false', 'V4'),   // three guards stand one behind the other: all of them out
   v('not-loaded-in-the-view', CHAT, 'g ? g.members.filter(viewThumbOf) : []', 'g ? g.members : []', 'V4'),
   v('save-all-for-all', VIEW, "const saves = chat.cap('savePhotos'), of", 'const saves = true, of', 'V5'),
   v('half-is-good', VIEW, "      if (!bad) chat.toast(ok === 1", "      if (ok) chat.toast(ok === 1", 'V6'),
@@ -38,6 +38,8 @@ const BREAKS = [
   a('a-stored-photo-is-a-place', CHAT, '    for (const r of list) a.seen.add(r.group.index);\n', '', 'A7'),
   a('one-away-stops-all', CHAT, 'live.every((m) => waits(m) || single(m))', '!live.length', 'A8'),
   a('opened-again-is-a-run', CHAT, 'const single = (m) => !was && !m.acceptAskedAt && !m.cameAt;', 'const single = () => false;', 'A8'),
+  a('auto-found-too-late', CHAT, 'if (live.some((m) => m.cameAt && !m.acceptAskedAt)) run.auto = true;', 'if (!was) run.auto = live.some((m) => m.cameAt && !m.acceptAskedAt);', 'A9'),
+  a('the-old-count-goes-on', CHAT, '    if (!(albumRuns.get(g.key) || {}).auto) albumRuns.delete(g.key);   // a new tap, a new count\n', '', 'A8'),
   a('a-gap-between-two-photos', CHAT, 'if (!live.length && !(was && was.auto && g.places.length))', 'if (!live.length)', 'A9'),
   a('the-ring-counts-what-runs', CHAT, 'const of = run.auto ? mine : ', 'const of = false ? mine : ', 'A9'),
   a('no-switch', CHAT, "if (!bridge.cap('albumGeo') || !gridEligible(rec)", 'if (!gridEligible(rec)', 'A4'),
@@ -90,7 +92,7 @@ console.log('control: green');
 let good = 0;
 for (const b of picked) {
   const p = join(tmp, b.file), was = readFileSync(p, 'utf8'), n = was.split(b.find).length - 1; let why = '', red = [];
-  if (n !== 1) why = 'find stands ' + n + ' times';
+  if (b.find.global ? n < 1 : n !== 1) why = 'find stands ' + n + ' times';
   else {
     writeFileSync(p, was.replace(b.find, () => b.to));
     try { red = run(b.pin); if (red.map((x) => x.tag).join() !== b.red.join()) why = 'red rows: ' + red.map((x) => x.tag).join() + ' (planned: ' + b.red.join() + ')'; } catch (e) { why = e.message; }

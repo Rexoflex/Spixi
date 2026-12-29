@@ -3083,3 +3083,23 @@
     --chat-accent-fill: color-mix(in srgb, var(--surface-bubble-sent), #FFFFFF 15%);   /* sanctioned: 1.40 → 2.05, white 5.82 */
   }
 }
+/* the round buttons of the attach sheet: a soft ground and a strong sign, one pair for each action. Each sign has 4.5 : 1 or more on its
+   ground (light: 4.56 at the lowest, dark: 5.56). The four hues of the ramps are the ramp's; pink, teal and the blue are of this sheet. */
+:root {
+  --attach-photo: #decfee; --attach-photo-ink: var(--purple-600);
+  --attach-camera: var(--orange-100); --attach-camera-ink: var(--orange-600);
+  --attach-file: #c9d5ed; --attach-file-ink: #3050bd;
+  --attach-app: #efcbdc; --attach-app-ink: #a3266a;
+  --attach-pay: var(--green-100); --attach-pay-ink: var(--green-700);
+  --attach-request: #c2dcd9; --attach-request-ink: #00695f;
+}
+[data-theme="dark"] {
+  --attach-photo: var(--purple-800); --attach-photo-ink: var(--purple-300);
+  --attach-camera: var(--orange-800); --attach-camera-ink: var(--orange-300);
+  --attach-file: #192853; --attach-file-ink: #98b5fc;
+  --attach-app: #4f1734; --attach-app-ink: #f09bc4;
+  --attach-pay: var(--green-800); --attach-pay-ink: var(--green-300);
+  --attach-request: #0f3632; --attach-request-ink: #6cc9bd;
+}
+/* a button on a photo (the ground is --surface-scrim-strong), under the mouse and pressed; the same in both themes */
+:root { --surface-scrim-pressed: rgba(17, 18, 19, 0.86); }

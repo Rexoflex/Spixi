@@ -1,76 +1,37 @@
 /**
- * c-mviewer — full-screen media viewer (#86 last v1 gap): the c-mbubble
- * onOpen target. V1 = fit-to-screen + close (+ optional Save); pinch/zoom was
- * post-v1 (#86 note) — ★ S11 E (#1262) adds it (below). Rides the overlay stack (#56): Esc, ✕ and
- * swipe-to-dismiss close it (the viewer covers the scrim, so scrim-tap is
- * unreachable — freeze audit); focus contained, back-hook via
- * dismissTopOverlay.
+ * c-mviewer: one photo (or the photos of an album) in full screen: at the top the way back, a face, a name, a line below it and a menu; the photo
+ * from edge to edge; the caption and the small pictures of the album; a bar of actions with words. Rides the overlay stack (Esc, back, focus).
  *
- * openMediaViewer({ host, src, alt, kind, onSave, token, strings }) → el
- *   onSave — shell hook (P2P: saving = local file op via bridge); omitted =
- *   no Save button.
- *   ★ #1166 V-3 (#1144 / #1145 (1)) token — a string naming the picture C# is making (the chat: the message id hex;
- *   chat info: "<id hex>:<n>"). With a token the viewer opens in a LOADING state: it shows `src` (the tile's thumbnail,
- *   may be '') under a subtle spinner, aria-busy="true", until the shell calls
- *     el.setSrc(uri)  — the viewer-size picture arrived: only a `data:image/jpeg;base64,…` URI or a media-origin URL
- *                       (isMediaUrl, media-bubble.js) is taken (anything else
- *                       = setFailed); the busy state ends;
- *     el.setFailed()  — the picture could not be made: the busy state ends, the thumbnail stays. The SHELL shows the
- *                       `viewerFailed` toast (one place per shell — this component never toasts).
- *   A viewer still busy after VIEWER_WAIT_MS stops the spinner by itself (an older exe never answers) and keeps the thumbnail.
- *   ★ S9 (#1244 G = A) items / index / onPage — a PHOTO GROUP: items = [{ src, token, alt }] in the group's order, the
- *   viewer opens on items[index] (its src / token / alt replace the single ones) and pages with ‹ › (the foot), the
- *   ArrowLeft / ArrowRight keys and a horizontal swipe; "2 / 7" says where it is. Each page starts the token's
- *   loading state again (the thumbnail invisible under the spinner) and calls onPage(i, item) — the shell asks C# for
- *   that picture (viewImage). One item (or none) = today's viewer, byte-identical.
- *   ★ S10 F2 (#1254) onReply(i, item) — a Reply button in the top bar (leading; Save keeps the trailing slot) — the viewer
- *   closes, then onReply(index, the item on screen) (the shell replies to THAT photo). canReplyItem(i, item) → false hides
- *   it on that page (#46 n-3); the glyph mirrors in RTL (#46 n-2).
- *   ★ S11 G (#1263 a — walk #1260 10-GRID: "opening the viewer there is no reply"): S10 offered Reply in a PAGED viewer
- *   only (`pages.length > 1`), and the chat opened every lone photo — a 1:1 photo, or a group's only photo on this
- *   device — as a single viewer with no onReply, so most opens had none, on every platform. Now EVERY viewer given
- *   onReply has it; a single viewer's item = { src, token, alt } as opened. onSave(i, item) gets the item on screen too.
- *   findOpenViewer(token) → the OPEN viewer opened for exactly that token, or null (a closed one is never returned,
- *   so a late push lands nowhere). Without a token the viewer is today's: no loading state, src as given.
+ * openMediaViewer({ host, src, alt, kind, id, token, items, index, onPage, onUrlFailed, headOf, captionOf, actions, menu, strings }) → el
+ *   items / index — an album: [{ id, src, token, alt }] in its order; it opens on items[index]. None, or one: that single picture. The thumbnails, the
+ *     ArrowLeft / ArrowRight keys and a sideways swipe turn the page; each page calls onPage(item) (the shell asks C# for that picture).
+ *   headOf(item) → { name, line, face } · captionOf(item) → text. Without headOf the name is `alt`.
+ *   actions / menu — [{ id, glyph, word, run(item, el, button), shown(item), mark(item) }]: the bar, and the lines of the menu. `shown` false hides one on
+ *     that page; `mark` = a text in place of the sign (my reaction). What an action does is the shell's; a page changes only what is asked again (refresh).
+ *   token — names the picture that C# is making. With one the view opens in a LOADING state: the thumbnail stays INVISIBLE (it is a square crop; it
+ *     would jump to the true shape) under a quiet spinner, aria-busy, until
+ *       el.setSrc(uri)   the picture: only a `data:image/jpeg;base64,…` URI or a media-origin URL (isMediaUrl) is taken, else setFailed
+ *       el.setFailed()   it could not be made: the thumbnail shows. The SHELL says so (this component never toasts)
+ *     After VIEWER_WAIT_MS the spinner ends by itself. Without a token `src` is the picture.
+ *   el.items() = the pictures that are in the view · el.refresh() asks headOf, captionOf, shown and mark again · el.close()
+ *   el.removeItem(id) — that picture is gone: the next one shows, or the last, or the view closes · el.pop(button, content) — a small panel at a button
+ * findOpenViewer(token) → the OPEN view that waits for exactly that token, or null · eachOpenViewer(fn).
  *
- *   ★ #1180 (WALK #1172 W-VIEW, #1173 (1)) — the viewer's OWN motion and the click outside:
- *   · OPEN with no jump: the chat tile's preview is a SQUARE centre crop (SThumbnail.makeThumbnail, every platform), and
- *     the loading viewer stretched it to the stage, then swapped it for the real-aspect picture → the shape jumped. A
- *     loading viewer now keeps the thumbnail INVISIBLE (`data-pending` on the img: opacity 0) under the spinner; the
- *     viewer-size picture fades in once decoded (setSrc → load → decode → next frame). A failure / the wait end shows
- *     the thumbnail (better than nothing). A viewer without a token is unchanged (its src is the real picture).
- *   · CLOSE fast: the viewer had NO transition of its own, so dismissOverlay's removal waited for its 400 ms fallback
- *     timer (Windows log: overlay-close → chatoverlay 410 ms) while the scrim faded under a still-opaque viewer. The
- *     viewer now fades with [data-open] — open 200 ms decelerate, close 100 ms accelerate (close faster than open) —
- *     and its own scrim closes at the same 100 ms, so the transitionend removes both together.
- *   · A click / tap OUTSIDE the picture closes (the dim stage, the bar and the foot around the buttons); a press that
- *     became a swipe does not count as a click; the picture itself does not close.
- *
- *   ★ S11 E (#1262, Damir 23:48) — PINCH TO ZOOM + a smoother page swipe:
- *   · ZOOM (Pointer Events): two fingers scale around their midpoint, 1×–4× with a rubber band past the limits that
- *     settles back on release; when zoomed one finger PANS inside the picture's bounds and the page swipe + the
- *     swipe-to-dismiss are OFF; a double tap / double click on the picture toggles 1× ↔ 2.5× at that point; ctrl + wheel
- *     (a trackpad pinch) zooms around the pointer, a plain wheel pans a zoomed picture. Every page change resets to 1×
- *     (a new viewer always opens at 1×). Transform-only (translate3d + scale), writes in one rAF per frame, will-change
- *     only while a gesture runs; the stage is the one `touch-action: none` box (css).
- *   · PAGING (a paged viewer): the "picture moves dragX / 3, then swaps" swipe became a TRACK — prev / current / next
- *     slides side by side follow the finger 1:1; a flick (≥ 0.3 px/ms) or a drag past 35 % of the width turns the page,
- *     anything less snaps back; resistance past the first / last photo. The ‹ › buttons and ←/→ slide the same way. The
- *     page state commits at the release (counter, onPage, the #1180 loading state) and the track settles from where
- *     the picture stood (motion tokens; reduced motion = instant). A neighbour slide only shows a picture this viewer
- *     already holds — C#'s viewer-size picture for the pages next to the one on screen, or that page's thumbnail
- *     (★ S11 G R2-m6: no longer only one #1180 had shown) — no new fetch rule; the current picture stays the one
- *     `.c-mviewer__img`.
+ * MOTION: opens with a fade of 200 ms, closes with 100 ms (its scrim too). A tap on the empty stage closes; the bars around it never do (Delete is there).
+ * GESTURES (Pointer Events, one write per frame): two fingers scale around their middle, 1 to 4 times, with a rubber band; a zoomed picture pans and
+ *   then the page swipe and the swipe down are off; a double tap or double click goes to 2.5 and back; ctrl + wheel zooms. A page change is always 1:1.
+ *   In an album the finger moves a TRACK with the neighbours beside the picture; a flick or 35 % of the width turns the page. A neighbour shows only
+ *   what this view already holds: no request is made for it.
  */
 import { getStrings } from './strings-runtime.js';
 import { icon } from './icons.js';
-import { openOverlay, dismissOverlay, setOverlayOpts, isOverlayOpen } from './overlay.js';
+import { openOverlay, dismissOverlay, setOverlayOpts, isOverlayOpen, topOverlayEl } from './overlay.js';
 import { isMediaUrl } from './media-bubble.js';
 
 /** ★ #1166 V-3: the one data URI shape the viewer takes from C# (the contract regex). */
 export const VIEWER_URI_RE = /^data:image\/jpeg;base64,[A-Za-z0-9+\/]+=*$/;
 export const VIEWER_WAIT_MS = 20000;
-const openViewers = new Set();   // ★ #1166 V-3: viewers opened WITH a token (pruned when closed)
+const openViewers = new Set();   // pruned when closed
 
 /** ★ #1166 V-3: the open viewer opened for `token`, or null. */
 export function findOpenViewer(token) {
@@ -84,87 +45,60 @@ export function findOpenViewer(token) {
   return hit;
 }
 
+export function eachOpenViewer(fn) { for (const v of [...openViewers]) if (isOverlayOpen(v)) fn(v); }
+
 export function openMediaViewer({
   host,
   src = '',
   alt = '',
   kind = 'image',
-  onSave,
+  id = '',
   token = '',
   items = null,
   index = 0,
   onPage = null,
-  onReply = null,
-  canReplyItem = null,   // ★ S10 #46 n-3: (i, item) → false hides Reply on that page
-  onUrlFailed = null,    // a media-origin picture did not load (the shell toasts)
+  onUrlFailed = null,
+  headOf = null,
+  captionOf = null,
+  actions = [],
+  menu = [],
   strings = getStrings(),
 } = {}) {
-  const pages = Array.isArray(items) ? items.filter((it) => it && it.token) : [];
-  const canReply = typeof onReply === 'function';   // ★ S10 F2 · ★ S11 G (#1263 a): every viewer, not only a paged one
-  const single = { src, token: String(token == null ? '' : token), alt };   // ★ S11 G: a single viewer's item (Reply / Save)
-  let at = pages.length > 1 ? Math.max(0, Math.min(pages.length - 1, Number(index) || 0)) : 0;
-  if (pages.length > 1) { src = pages[at].src || ''; token = pages[at].token; alt = pages[at].alt || alt; }
+  const pages = Array.isArray(items) && items.length > 1 ? items.slice() : [{ id: id || String(token || ''), src, token: String(token || ''), alt }];
+  let at = Math.max(0, Math.min(pages.length - 1, Number(index) || 0));
+  const paged = pages.length > 1;
+  const item = () => pages[at];
+  src = item().src || '';
+  token = String(item().token || '');
   const el = document.createElement('section');
   el.className = 'c-mviewer';
+  el.dataset.theme = 'dark';   // a photo stands on dark in both themes
   el.setAttribute('role', 'dialog');
   el.setAttribute('aria-modal', 'true');
-  el.setAttribute('aria-label', alt || (kind === 'gif' ? 'GIF' : (strings.image || 'Image')));
   el.tabIndex = -1;
+  const node = (tag, cls, ...kids) => { const n = document.createElement(tag); n.className = cls; n.append(...kids); return n; };
+  const button = (cls, label, ...kids) => { const b = node('button', cls, ...kids); b.type = 'button'; if (label) { b.setAttribute('aria-label', label); b.title = label; } return b; };
 
-  // #336 (Damir F5 iOS #1): the close ✕ used to live in a TOP bar with no
-  // safe-area inset — on iOS edge-to-edge it sat UNDER the status bar and
-  // wasn't tappable. The top bar now carries only the caption + optional Save
-  // (with the top inset), and CLOSE moved to a prominent bottom-centered button
-  // (below). A top bar renders only when there's something to show.
-  let capEl = null;
-  let replyBtn = null;
-  const itemNow = () => (pages.length > 1 ? pages[at] : single);   // ★ S11 G: the item on screen (a single viewer's own)
-  const syncReply = () => {
-    if (!replyBtn) return;
-    let okR = true;
-    if (typeof canReplyItem === 'function') { try { okR = !!canReplyItem(at, itemNow()); } catch (_) { okR = false; } }
-    replyBtn.hidden = !okR;
-  };
-  if (alt || onSave || canReply) {
-    const bar = document.createElement('div');
-    bar.className = 'c-mviewer__bar';
-    const spacer = () => {   // balance a one-sided button so the caption stays centered
-      const sp = document.createElement('span');
-      sp.className = 'c-mviewer__spacer';
-      sp.setAttribute('aria-hidden', 'true');
-      return sp;
-    };
-    if (canReply) {
-      const rb = document.createElement('button');
-      rb.type = 'button';
-      rb.className = 'c-mviewer__btn c-mviewer__reply';
-      rb.setAttribute('aria-label', strings.reply || 'Reply');
-      const g = icon('arrow-back-up', { size: 22 });
-      if (document.documentElement.dir === 'rtl') g.style.transform = 'scaleX(-1)';   // n-2: the arrow points inline-start
-      rb.append(g);
-      replyBtn = rb;
-      /* the viewer closes FIRST (its focus restore is synchronous), so the shell's reply strip keeps the focus it gives */
-      rb.addEventListener('click', () => { if (rb.hidden) return; const i = at; const it = itemNow(); dismissOverlay(el); try { onReply(i, it); } catch (_) {} });
-      bar.append(rb);
-    } else if (onSave) bar.append(spacer());
-    if (alt) {
-      const cap = document.createElement('span');
-      cap.className = 'c-mviewer__caption';
-      cap.textContent = alt;
-      capEl = cap;
-      bar.append(cap);
+  /* the top: back · face · name and the line below it · menu */
+  const close = button('c-mviewer__btn c-mviewer__close', strings.back || 'Back', icon('arrow-left', { size: 24 }));
+  close.addEventListener('click', () => el.close());
+  const face = node('span', 'c-mviewer__face'), who = document.createElement('bdi'), name = node('span', 'c-mviewer__name', who), line = node('span', 'c-mviewer__line'), count = node('span', 'c-mviewer__count');
+  face.setAttribute('aria-hidden', 'true');
+  count.setAttribute('aria-live', 'polite');
+  const dots = button('c-mviewer__btn c-mviewer__dots', strings.moreOptions || 'More options', icon('dots', { size: 24 }));
+  dots.setAttribute('aria-haspopup', 'menu');
+  dots.addEventListener('click', () => {
+    const list = node('div', 'c-mviewer__menu');
+    list.setAttribute('role', 'menu');
+    for (const m of menu.filter((x) => x.shown(item()))) {
+      const b = button('c-mviewer__item', '', icon(m.glyph, { size: 20 }), m.word(strings));
+      b.setAttribute('role', 'menuitem');
+      b.addEventListener('click', () => { el.pop(null); m.run(item(), el, dots); });
+      list.append(b);
     }
-    if (onSave) {
-      const save = document.createElement('button');
-      save.type = 'button';
-      save.className = 'c-mviewer__btn';
-      save.setAttribute('aria-label', strings.save || 'Save');
-      save.append(icon('download', { size: 22 }));
-      save.addEventListener('click', () => { try { onSave(at, itemNow()); } catch (_) {} });   // ★ S11 G: the photo on screen
-      bar.append(save);
-    } else if (canReply) bar.append(spacer());
-    el.append(bar);
-  }
+    el.pop(dots, list);
+  });
+  el.append(node('div', 'c-mviewer__bar', close, face, node('span', 'c-mviewer__who', name, node('span', 'c-mviewer__sub', line, count)), dots));
 
   const stage = document.createElement('div');
   stage.className = 'c-mviewer__stage';
@@ -180,7 +114,7 @@ export function openMediaViewer({
      (or none) = no track: the img sits in the stage as before. */
   let track = null;
   const peers = [];
-  if (pages.length > 1) {
+  if (paged) {
     track = document.createElement('div');
     track.className = 'c-mviewer__track';
     for (const side of [-1, 0, 1]) {
@@ -205,7 +139,6 @@ export function openMediaViewer({
 
   /* ★ #1166 V-3: the loading state — a subtle spinner on a scrim disc over the thumbnail (media-bubble's spinner
      grammar); prefers-reduced-motion = a static ring (css). setSrc / setFailed / the wait end it. */
-  const tok = token == null ? '' : String(token);
   let waitT = 0;
   /* ★ #1180: show the picture — a fade from opacity 0 (the pending style was painted before: the flip runs a frame later) */
   const reveal = () => {
@@ -225,7 +158,7 @@ export function openMediaViewer({
   /* ★ #1180 (#46 r1 m3): a picture that passes the URI shape but does not decode — back to the thumbnail, shown */
   img.addEventListener('error', () => {
     if (!fullSrc || img.getAttribute('src') !== fullSrc) return;
-    if (fullOf.get(at) === fullSrc) fullOf.delete(at);   // ★ S11 E: never offered to a neighbour slide again
+    if (fullOf.get(item()) === fullSrc) fullOf.delete(item());   // never offered to a neighbour slide again
     const wasUrl = isMediaUrl(fullSrc);
     fullSrc = '';
     if (thumbSrc) img.src = thumbSrc; else img.removeAttribute('src');
@@ -250,7 +183,7 @@ export function openMediaViewer({
     fullSrc = u;   // ★ #1180: revealed at its load (+ decode), never before
     /* ★ S11 E: a neighbour slide may show it later — a data: picture only: C# keeps ONE viewer URL per WebView, so the
        next page's answer revokes this one (a page back asks C# again) */
-    if (track && !isMediaUrl(u)) { fullOf.set(at, u); keepNear(); }
+    if (track && !isMediaUrl(u)) { fullOf.set(item(), u); keepNear(); }
     img.src = u;
     delete el.dataset.failed;
     endBusy();
@@ -276,9 +209,8 @@ export function openMediaViewer({
     }
     if (waitT) clearTimeout(waitT);
     waitT = setTimeout(() => { waitT = 0; if (el.dataset.loading !== undefined) { endBusy(); if (!fullSrc) reveal(); } }, VIEWER_WAIT_MS);
-    openViewers.add(el);
   };
-  if (tok) startBusy(tok);
+  if (token) startBusy(token);
   stage.addEventListener('dragstart', (e) => e.preventDefault());
 
   /* ★ S11 E (#1262): the zoom state of the picture on screen — scale s (1…4) and a pan (x, y) in px, written as ONE
@@ -344,8 +276,8 @@ export function openMediaViewer({
   };
 
   /* ★ S11 E: the neighbour slides and the picture cache (the pages next to the one on screen only) */
-  const keepNear = () => { for (const k of [...fullOf.keys()]) if (Math.abs(k - at) > 1) fullOf.delete(k); };
-  const peerSrc = (i) => (i < 0 || i >= pages.length ? '' : fullOf.get(i) || pages[i].src || '');   // ★ S11 G (R2-m6): the known thumbnail
+  const keepNear = () => { for (const it of [...fullOf.keys()]) if (Math.abs(pages.indexOf(it) - at) > 1 || !pages.includes(it)) fullOf.delete(it); };
+  const peerSrc = (i) => (i < 0 || i >= pages.length ? '' : fullOf.get(pages[i]) || pages[i].src || '');   // ★ S11 G (R2-m6): the known thumbnail
   const refreshPeers = () => {
     for (const p of peers) {
       /* the NEXT page sits on the inline-end side: right in LTR, left in RTL (the ←/→ keys and the swipe agree) */
@@ -357,83 +289,123 @@ export function openMediaViewer({
     }
   };
 
-  // #336 (Damir F5 iOS #1): prominent bottom-centered CLOSE — easy to spot + reach,
-  // clear of the notch/status bar, with the home-indicator safe-area inset.
-  const foot = document.createElement('div');
-  foot.className = 'c-mviewer__foot';
-  const close = document.createElement('button');
-  close.type = 'button';
-  close.className = 'c-mviewer__close';
-  close.setAttribute('aria-label', strings.close || 'Close');
-  close.append(icon('x', { size: 24 }));
-  close.addEventListener('click', () => dismissOverlay(el));
-  foot.append(close);
-  el.append(foot);
+  /* below the photo: the caption, the small pictures of the album, the bar */
+  const caption = node('p', 'c-mviewer__caption'), strip = node('div', 'c-mviewer__strip u-scroll'), bar = node('div', 'c-mviewer__acts');
+  caption.dir = 'auto';
+  strip.setAttribute('role', 'group');
+  strip.setAttribute('aria-label', strings.photos || 'Photos');
+  const ofText = (i) => (strings.countOf || '{i} of {n}').split('{i}').join(String(i + 1)).split('{n}').join(String(pages.length));
+  const acts = actions.map((a) => {
+    const sign = node('span', 'c-mviewer__sign'), b = button('c-mviewer__act', '', sign, node('span', 'c-mviewer__word', a.word(strings)));
+    sign.setAttribute('aria-hidden', 'true');
+    b.dataset.act = a.id;
+    b.addEventListener('click', () => a.run(item(), el, b));
+    bar.append(b);
+    return { a, b, sign };
+  });
+  el.append(node('div', 'c-mviewer__foot', caption, strip, bar));
 
-  /* ★ S9 (#1244 G = A): paging through a photo group — ‹ ✕ › in the foot, a "2 / 7" counter, ←/→ keys, a horizontal swipe */
-  let showPage = null;
-  if (pages.length > 1) {
-    const mk = (cls, glyph, label) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'c-mviewer__btn c-mviewer__nav ' + cls;
-      b.setAttribute('aria-label', label);
-      b.append(icon(glyph, { size: 24 }));
-      return b;
-    };
-    const prev = mk('c-mviewer__prev', 'chevron-left', strings.previousPhoto || 'Previous photo');
-    const next = mk('c-mviewer__next', 'chevron-right', strings.nextPhoto || 'Next photo');
-    const count = document.createElement('span');
-    count.className = 'c-mviewer__count';
-    count.setAttribute('aria-live', 'polite');
-    foot.prepend(prev);
-    foot.append(next);
-    foot.before(count);
-    foot.dataset.paged = '';
-    showPage = (i, quiet) => {
-      if (i < 0 || i >= pages.length) return false;
-      at = i;
-      const it = pages[at];
-      resetZoom();   // ★ S11 E (#1262): a new page always starts at 1×
-      /* ★ S11 E: a page whose viewer-size picture this viewer already holds (the neighbour slide showed it) takes it at
-         once — no spinner, no pending fade (the slide that moved in must not blink); onPage still runs (the shell's
-         current item) and C#'s answer lands on the same picture. Every other page = the #1180 loading state as before. */
-      const cached = fullOf.get(at) || '';
-      fullSrc = cached;
-      thumbSrc = it.src || '';
-      if (cached) { delete img.dataset.pending; img.src = cached; }
-      else {
-        img.dataset.pending = '';
-        if (thumbSrc) img.src = thumbSrc; else img.removeAttribute('src');
-      }
-      delete el.dataset.failed;
-      if (cached) { el._viewerToken = String(it.token); openViewers.add(el); endBusy(); }
-      else startBusy(String(it.token));
-      keepNear();
-      refreshPeers();
-      if (capEl) capEl.textContent = it.alt || '';
-      el.setAttribute('aria-label', it.alt || (strings.image || 'Image'));
-      count.textContent = (strings.photoOfCount || '{i} / {n}').split('{i}').join(String(at + 1)).split('{n}').join(String(pages.length));
-      prev.disabled = at === 0;
-      next.disabled = at === pages.length - 1;
-      /* ★ #46 M7: a disabled button drops its focus to BODY — hand it to the other arrow, else the close */
-      const ae = document.activeElement;
-      if ((ae === prev || ae === next) && ae.disabled) { const to = ae === prev ? next : prev; (to.disabled ? close : to).focus({ preventScroll: true }); }
-      syncReply();
-      if (!quiet && typeof onPage === 'function') { try { onPage(at, it); } catch (_) {} }
-      return true;
-    };
-    prev.addEventListener('click', () => turnPage(at - 1));   // ★ S11 E (#1262): the track slides (reduced motion: instant)
-    next.addEventListener('click', () => turnPage(at + 1));
-    el.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-        e.preventDefault();
-        turnPage(at + ((e.key === 'ArrowRight') !== (document.documentElement.dir === 'rtl') ? 1 : -1));
-      }
+  const centre = () => {   // the small picture of this photo, in the middle of a strip that is wider than the window
+    const b = strip.children[at];
+    if (b && strip.scrollWidth > strip.clientWidth) strip.scrollLeft += b.getBoundingClientRect().left + b.offsetWidth / 2 - strip.getBoundingClientRect().left - strip.clientWidth / 2;
+  };
+  /* what belongs to the photo on the screen */
+  el.refresh = () => {
+    const it = item(), h = (headOf && headOf(it)) || { name: it.alt || (kind === 'gif' ? 'GIF' : strings.image || 'Image') }, many = pages.length > 1;
+    face.replaceChildren(...(h.face ? [h.face] : []));
+    face.hidden = !h.face;
+    who.textContent = h.name || '';
+    line.textContent = h.line || '';
+    count.textContent = many ? (h.line ? ' · ' : '') + ofText(at) : '';
+    el.setAttribute('aria-label', [strings.image || 'Image', h.name, h.line, many ? ofText(at) : ''].filter(Boolean).join(', '));
+    caption.textContent = (captionOf && captionOf(it)) || '';
+    caption.hidden = !caption.textContent;
+    for (const { a, b, sign } of acts) {
+      const mark = (a.mark && a.mark(it)) || '';
+      b.hidden = !a.shown(it);
+      sign.replaceChildren(mark || icon(a.glyph, { size: 24 }));
+    }
+    bar.hidden = acts.every(({ b }) => b.hidden);
+    dots.hidden = !menu.some((m) => m.shown(it));
+    strip.hidden = !many;
+    const small = [...strip.children];
+    if (small.length !== pages.length) {
+      strip.replaceChildren(...pages.map((x) => {
+        const pic = document.createElement('img'), b = button('c-mviewer__small', '', pic);
+        pic.alt = '';
+        pic.draggable = false;
+        if (x.src) pic.src = x.src;
+        b.addEventListener('click', () => turnPage(pages.indexOf(x)));
+        return b;
+      }));
+    }
+    [...strip.children].forEach((b, i) => {
+      b.setAttribute('aria-label', ofText(i));
+      if (i === at) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
     });
-    showPage(at, true);
+    centre();
+  };
+  const showPage = (i, quiet) => {
+    if (i < 0 || i >= pages.length) return false;
+    at = i;
+    const it = item();
+    resetZoom();   // a new page always starts at 1 : 1
+    /* a picture that this view already holds (the neighbour slide showed it) takes the page at once: no spinner, no fade. onPage runs all the same,
+       and C#'s answer lands on the same picture */
+    const cached = fullOf.get(it) || '';
+    fullSrc = cached;
+    thumbSrc = it.src || '';
+    if (cached) { delete img.dataset.pending; img.src = cached; }
+    else {
+      img.dataset.pending = '';
+      if (thumbSrc) img.src = thumbSrc; else img.removeAttribute('src');
+    }
+    delete el.dataset.failed;
+    if (cached) { el._viewerToken = String(it.token); endBusy(); } else startBusy(String(it.token));
+    keepNear();
+    refreshPeers();
+    el.refresh();
+    if (!quiet && typeof onPage === 'function') onPage(it);
+    return true;
+  };
+  if (paged) {
+    el.addEventListener('keydown', (e) => {
+      if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || topOverlayEl() !== el) return;   // a panel or a question over the photo has the keys
+      e.preventDefault();
+      turnPage(at + ((e.key === 'ArrowRight') !== rtl() ? 1 : -1));
+    });
   }
-  el.showPage = (i) => (showPage ? showPage(i) : false);
+  el.items = () => pages.slice();
+  el.removeItem = (gone) => {
+    const i = pages.findIndex((x) => String(x.id) === String(gone));
+    if (i < 0) return;
+    if (pages.length === 1) { el.close(); return; }
+    if (i === at) clear();
+    const shown = item();
+    pages.splice(i, 1);
+    if (i === at) { endSettle(); moveTrack(0); showPage(Math.min(at, pages.length - 1)); } else { at = pages.indexOf(shown); keepNear(); refreshPeers(); el.refresh(); }
+    if (!el.contains(document.activeElement) && topOverlayEl() === el) el.focus({ preventScroll: true });   // the button that had the focus can be gone
+  };
+
+  /* a small panel at a button of this view: the menu, the reactions. null closes it */
+  let panel = null;
+  el.pop = (at0, content) => {
+    if (panel) { const p = panel; panel = null; dismissOverlay(p); }
+    if (!at0) return;
+    const p = node('div', 'c-mviewer__pop', content), vr = el.getBoundingClientRect(), br = at0.getBoundingClientRect(), under = br.top < vr.top + vr.height / 2;
+    p.dataset.under = under ? '1' : '0';
+    panel = p;
+    openOverlay(p, { host: el, lightDismiss: true, escDismiss: true, blurDismiss: true, onDismiss: () => { if (panel === p) panel = null; at0.setAttribute('aria-expanded', 'false'); } });
+    const veil = p.previousElementSibling;
+    if (veil && veil.classList.contains('c-scrim')) veil.dataset.dtClear = '';
+    at0.setAttribute('aria-expanded', 'true');
+    const w = p.offsetWidth, mid = br.left + br.width / 2 - vr.left;
+    p.style.left = Math.round(Math.max(8, Math.min(vr.width - w - 8, mid - w / 2))) + 'px';
+    p.style[under ? 'top' : 'bottom'] = Math.round(under ? br.bottom - vr.top : vr.bottom - br.top) + 4 + 'px';
+  };
+  /* what stands over this photo (a panel, a question, the details) goes before the view or the photo does: it was about them */
+  const clear = () => { for (let top = topOverlayEl(); top && top !== el && el.contains(top); top = topOverlayEl()) dismissOverlay(top, { instant: true }); };
+  el.close = () => { clear(); dismissOverlay(el); };
 
   /* ★ S11 E (#1262): the TRACK's settle — the page state commits at once (counter, onPage, the picture), and the track
      then slides from where the old picture stood to rest: one transition on transform (motion tokens, css
@@ -460,7 +432,7 @@ export function openMediaViewer({
   /* turn to page i from a track offset (0 = at rest: the ‹ › buttons and the keys; a drag hands its offset over) */
   const turnPage = (i, off = 0) => {
     const from = at;
-    if (!showPage || !showPage(i)) { settleTrack(off); return false; }
+    if (i === at || !showPage(i)) { settleTrack(off); return false; }
     settleTrack(off + (i - from) * (rtl() ? -1 : 1) * (pageW() + PAGE_GAP));   // the same picture stays under the finger
     return true;
   };
@@ -629,7 +601,7 @@ export function openMediaViewer({
         lastTap = { t: now, x: e.clientX, y: e.clientY };
       } else lastTap = null;
       /* ★ #1180: a TAP on the dim stage (not on the picture) closes — like the swipe; a cancelled press never does */
-      if (up && !downOnImg && !secondOfPair && tapCloseReady()) dismissOverlay(el);
+      if (up && !downOnImg && !secondOfPair && tapCloseReady()) el.close();
       return;
     }
     if (m === 'y') {
@@ -697,14 +669,6 @@ export function openMediaViewer({
     gest = null;
     img.style.transition = '';
   });
-  /* ★ #1180: a click on the viewer's own dim ground around the bar / the foot / the caption (never on a button) closes
-     too — not the second click of a double click, not during the open fade (#46 r1 M2 / n2) */
-  el.addEventListener('click', (e) => {
-    const t = e.target;
-    if (!t || !t.closest || t.closest('button') || (e.detail || 0) > 1 || !tapCloseReady()) return;
-    if (t === el || t.closest('.c-mviewer__bar') || t.closest('.c-mviewer__foot')) dismissOverlay(el);
-  });
-
   /* ★ #1166 V-3 (#46 r1 C-N4): every close path (✕, swipe, Esc, back) clears the wait timer and drops the viewer from
      openViewers — a closed viewer is never found and holds nothing. ★ S11 E (#1262): the zoom / track state lives in
      this viewer's closure only — a zoomed picture fades out where it is (no jump to 1× inside the 100 ms close fade)
@@ -717,7 +681,10 @@ export function openMediaViewer({
      click-through viewer let a double click's second press reach the scrim (open → closed at once). Outside taps close
      through the stage / ground handlers above. */
   setOverlayOpts(el, { host, lightDismiss: false, escDismiss: true, onDismiss: onClosed });
+  if (paged) showPage(at, true); else el.refresh();
+  openViewers.add(el);
   openOverlay(el);
+  centre();
   /* ★ #1180: the viewer's own scrim closes at the viewer's speed (overlay.css), so the two leave in the same frame */
   const sc = el.previousElementSibling;
   if (sc && sc.classList && sc.classList.contains('c-scrim')) sc.dataset.mviewer = '';

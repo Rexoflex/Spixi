@@ -67,6 +67,7 @@ const FILES = [
   'src/components/callbar.js',
   'src/components/link-rule.js',       // ★ S20 F (#46 r1): the one link rule — before msg-format + message-bubble (both read it)
   'src/components/msg-format.js',      // ★ S20 F (#1378): the formatting parse / render / strip — before message-bubble (its consumer) and the shells
+  'src/components/chat-event.js',      // a line of the app itself in a chat: after avatar.js
   'src/components/bubble-parts.js',    // the round button and the ring: before message-bubble, media-bubble and typed-bubbles
   'src/components/message-bubble.js',
   'src/components/format-bar.js',      // ★ S20 F (#1378): the Aa format bar — before composer (it mounts it)
@@ -91,6 +92,7 @@ const FILES = [
   'src/components/channel-sheet.js',
   'src/components/member-sheet.js',
   'src/components/media-viewer.js',
+  'src/components/photo-view.js',      // a photo of a chat in full screen: after media-viewer.js, message-menu.js and sheet.js
   'src/components/media-strip.js',   // ★ S10 P1 (#1254): the paste / attach strip (replaces the S9 media-send-sheet.js)
   'src/components/call-screen.js',   // ★ #1074: the expanded in-call view (imports callbar.js — must follow it)
   'src/components/call-overlay.js',  // ★ #1074: imports call-screen.js (backdrop + e2e chip) — must follow it

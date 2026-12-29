@@ -130,6 +130,7 @@ function buildAttachGrid(tiles, strings, onPick) {
     const tile = document.createElement('button');
     tile.type = 'button';
     tile.className = 'c-attach__tile';
+    tile.dataset.action = a.id;   // its colour (attach-sheet.css)
     const med = document.createElement('span');
     med.className = 'c-attach__medallion';
     med.setAttribute('aria-hidden', 'true');

@@ -144,6 +144,8 @@ export function createAgentChat({ root, getLog, getName, getAddress, getStrings,
       const ask = state === 'ask';
       if (on !== was || ask !== asking || (node && !on && !ask)) paint(() => {
         root.toggleAttribute('data-agent-chat', on);
+        const log = getLog();   // the space that the log keeps free for its scroll bar, the same on both edges: agent.css takes it off the space beside an answer
+        root.style.setProperty('--log-gutter', (log.offsetWidth - log.clientWidth) / 2 + 'px');
         if (on !== was) rowsOf().forEach(mark);
         if (ask) { if (!asking) mount(question(), true); }
         else if (on && saidYes) {

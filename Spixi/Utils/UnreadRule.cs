@@ -1,8 +1,9 @@
 /* THE UNREAD RULE.
  *
- * The unread COUNT (Core `Friend.metaData.unreadMessageCount`) is raised ONLY by Spixi, at three sites, and each one
- * asks this class: Node.addMessageWithType (a new message), VoIPManager.endVoIPSession and StreamProcessor's
- * late-call path (a MISSED incoming call). `read` alone cannot be the test: Core sets `read` false for my OWN
+ * The unread COUNT (Core `Friend.metaData.unreadMessageCount`) is raised ONLY by Spixi (SThreads.count), at four
+ * sites, and each one asks this class: Node.addMessageWithType (a new message), SingleChatPage.countUnseenArrival
+ * (an arrival while the page is still hidden), VoIPManager.endVoIPSession and StreamProcessor's late-call path
+ * (a MISSED incoming call). `read` alone cannot be the test: Core sets `read` false for my OWN
  * messages too, and an update of a message already shown and every reaction would count as well.
  *
  * The rule: the count is incoming chat messages, MISSED incoming calls, incoming files, payments / payment requests

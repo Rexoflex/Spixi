@@ -80,7 +80,8 @@ namespace SPIXI
         /// Leave ONE group or bot room: send the leave notice, then remove the record at once, with no wait for an answer.
         /// Returns true when the record is gone; false for a friend that is not a group or a bot room, and when the
         /// removal was refused.
-        /// Keep this order: the record must be gone before the answer of the room can arrive. Do not bring back a wait for it.
+        /// Keep this order: the record must be gone before the answer of the room can arrive. Do not bring back a wait for it
+        /// (the reason is in Core, StreamClientManager.getClient: docs/security-review-for-be-engineer.md §1e-6).
         /// </summary>
         public static bool leaveGroup(Friend group)
         {
@@ -88,9 +89,10 @@ namespace SPIXI
             {
                 return false;
             }
-            /* The notice can throw before anything is sent: Core has no route when the owner of the group is not a contact,
-             * when the roster is empty, or when the bot info is null. The local removal must still run, so the throw is
-             * caught here. No address in the log line. */
+            /* The notice of a group can throw before anything is sent: Core throws when the bot info is null, when it must
+             * send through the owner (the room hides its participants, or a member is not a contact) and the owner is not
+             * a contact, and when it asks an empty roster for the owner. The local removal must still run, so the throw
+             * is caught here. No address in the log line. */
             try
             {
                 CoreStreamProcessor.sendLeave(group, null);
@@ -195,8 +197,8 @@ namespace SPIXI
          * The history files are parsed HERE (readMessagesRaw), in Core's own format, and not with Core's
          * readLastMessages: that reader calls localStorageCallbacks.processMessage for each row, and the app's callback
          * opens a FileStream for each outgoing transfer that is not complete. A file that does not parse is skipped.
-         * Only RECEIVED files inside the Downloads root are listed. The path of a SENT row is the user's own file,
-         * anywhere on the device: it is never listed and never deleted. */
+         * Only RECEIVED files inside the Downloads root are listed. A SENT row is never listed here: its path is the
+         * user's own file, anywhere on the device, or my own copy in Sent/ (which goes with the Sent sweep). */
 
         /** Whether a read was complete: false when ANY history file or folder could not be read in full. */
         private sealed class ReadStatus

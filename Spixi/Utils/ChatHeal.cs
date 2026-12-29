@@ -4,7 +4,7 @@
  * reaches the disk only through a delayed write request, and LocalStorage can drop that request while the same
  * chat is being written. So the saved excerpt can hold a message that the next disk read does not.
  *
- * The heal (SingleChatPage.loadMessages, after the re-read): when the saved last message is an INCOMING message of
+ * The heal (SingleChatPage.loadMessages, after the re-read): when the saved last message is an INCOMING message (not in a bot room) of
  * the read channel that is not a reaction, its id is NOT in the loaded list, and it is not older than the newest
  * loaded row, the saved copy is inserted in receivedTimestamp order and the channel is written. Never a duplicate
  * id; never older than the end of the window (an older row is history outside the window, not a loss); never a

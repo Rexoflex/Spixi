@@ -53,7 +53,7 @@ namespace SPIXI
         /** Call after EVERY friend.deleteMessage. Core's delete recomputes metaData.lastMessage only when it finds the row;
          *  when the row exists only as that saved excerpt, the excerpt keeps the deleted text and the next loadMessages
          *  would heal it back. So: replace it with the newest live row of its channel (ChatHeal.isLive), or clear it, and
-         *  save. Returns true when it changed. Never throws. */
+         *  save (also when the excerpt is the blanked fileHeader row that Core's own recompute kept). Returns true when it changed. Never throws. */
         public static bool clearDeletedLast(Friend friend, byte[] msgId)
         {
             try

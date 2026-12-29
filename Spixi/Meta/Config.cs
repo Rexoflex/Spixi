@@ -59,11 +59,11 @@ namespace SPIXI.Meta
         // Default SPIXI settings
         public static bool defaultXamarinAnimations = false;
         public static uint messagesToLoad = 50;  // the rows of one history load
-                                                 // Opening a chat pushes ONE EvaluateJavaScriptAsync per message
-                                                 // (Utils.sendUiCommand), and the shell then waits 250 ms after the
-                                                 // LAST one before its single render: a higher value makes the chat
-                                                 // open slower (measure before a change). Load-more fetches the next
-                                                 // chunk with the same constant.
+                                                 // One load crosses to the shell ONCE: clearMessages, addMessages
+                                                 // (one JSON batch with every row) and messagesDone
+                                                 // (SingleChatPage.loadMessages). A higher value makes the batch larger
+                                                 // and the chat open slower (measure before a change). Load-more
+                                                 // fetches the next chunk with the same constant.
         public static ulong txConfirmationBlocks = 10; // Number of blocks until transaction is confirmed
 
         // Push notifications OneSignal AppID

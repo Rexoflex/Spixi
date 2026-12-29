@@ -78,7 +78,7 @@ namespace SPIXI
 
         /* The home decline removes exactly what the request CARD shows (HomePage: `!friend.approved &&
          * lastMessage is their requestAdd`, i.e. not mine): the card's own predicate, no more (a bot
-         * or payment-type card's Decline works again) and no less (an approved contact or my own request is refused). */
+         * or a payment-type card can be declined too) and no less (an approved contact or my own request is refused). */
         public static bool declineAllowed(bool approved, bool lastIsRequestAdd, bool lastFromMe)
         {
             return !approved && lastIsRequestAdd && !lastFromMe;

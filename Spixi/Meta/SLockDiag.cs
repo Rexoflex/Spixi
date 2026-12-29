@@ -14,8 +14,8 @@ namespace SPIXI.Meta
     ///   · the prompt on RESUME: the four gates (uiReady · pageVisible · authAttempted · authDeferred) are printed on
     ///     every entry to maybeAuthenticate together with the branch taken, and the resume path prints whether
     ///     `onForegroundReturned()` was reached at all;
-    ///   · the time of each phase: relative milliseconds from the pause onward (a long gap between `push-requested`
-    ///     and `webview-onload`, or after `lock/onPresentedInPlace`, shows where a blank frame comes from);
+    ///   · the time of each phase: relative milliseconds from the pause onward (a long gap between `pause/push-requested`
+    ///     and `lock/webview-onload`, or after `lock/onPresentedInPlace`, shows where a blank frame comes from);
     ///   · the status bar: `repaintSystemBars` reports each call that bears on a lock, with the colours that it resolved, and `barsNotRepainted`
     ///     records that the pause path made no such call.
     ///

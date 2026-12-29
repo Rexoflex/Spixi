@@ -210,8 +210,8 @@ namespace SPIXI.Meta
                         break;
                     case V1AMRules.IxiHelpId:
                         /* The "What is IXI?" moment — home only (the Wallet tab's first open), flag on; it obeys
-                              the once-per-id + one-per-session + no-card rule (not exempt) but never TAKES the session
-                              (S17MomentRules.takesSession: the pay sheet and home's cards are never held back by it) */
+                           the once-per-id + one-per-session + no-card rule (not exempt) but never TAKES the session
+                           (S17MomentRules.takesSession: the pay sheet and home's cards are never held back by it) */
                         eligible = V1AMRules.ixiHelpEligible(SpixiFlags.V1IxiHelp, page is HomePage);
                         break;
                     case S20IRules.AddrHelpId:

@@ -225,7 +225,7 @@ namespace SPIXI.MiniApps
             catch (HttpRequestException e)
             {
                 /* No HTTP status = DNS / connection → `network` (S19FetchRules, csh); a status → `http`.
-                      The line names the exception TYPE and the reason word only — e.Message can hold the host name. */
+                   The line names the exception TYPE and the reason word only — e.Message can hold the host name. */
                 FetchFailure f = S19FetchRules.isNetworkFailure(e.StatusCode.HasValue ? (int)e.StatusCode.Value : (int?)null, e.HttpRequestError)
                     ? FetchFailure.Network : FetchFailure.Http;
                 Logging.error("App fetch failed: " + e.GetType().Name + " " + fetchFailureName(f));

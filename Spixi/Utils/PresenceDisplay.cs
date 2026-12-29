@@ -10,12 +10,13 @@ namespace SPIXI
     /* What the UI calls "online", and "last seen". DISPLAY ONLY.
      *
      * `friend.online` is NOT touched here: Ixian-Core routes on it (PendingMessageProcessor sends direct, or through
-     * the offline server / a push), and it stays true until the 300 s presence expiry
+     * the offline server / a push), and it normally stays true until the 300 s presence expiry
      * (CoreConfig.clientPresenceExpiration) plus cleanup. So it does not say that the contact is here now.
      *
      * shownOnline = friend.online AND the newest sighting is at most OnlineWindowSec old.
-     *   · a sighting = the presence keepalive timestamp (`friend.lastSeenTime`, network seconds, set in
-     *     NetworkProtocol from presence only) or the creation time of the newest message from them that reached us
+     *   · a sighting = the presence keepalive timestamp (`friend.lastSeenTime`, network seconds, always a presence
+     *     timestamp: set in NetworkProtocol, and by Core's transactionSend for a payment contact that Core adds) or
+     *     the creation time of the newest message from them that reached us
      *     (noteHeard — memory only, the same clock).
      *   · OnlineWindowSec = 150 = one keepalive (CoreConfig.clientKeepAliveInterval 100 s) + 50 s for a late or
      *     lost packet. The [PRESENCE] probe logs the gaps between keepalives.

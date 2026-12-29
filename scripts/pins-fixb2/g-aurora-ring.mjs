@@ -94,7 +94,7 @@ export default async function (h) {
   const sha = (f) => createHash('sha256').update(readFileSync(join(root, f), 'utf8').replace(/^﻿/, '').replace(/\r\n/g, '\n')).digest('hex');
   const HELD = {
     'Spixi/Utils/S17MomentRules.cs': '5099105f1b3032ec0ab7f1ac0e3bd5fcb1e321e4579ba78632b3ee69848254c7',   // re-based by clean6: comments only (token-equal says EQUAL)
-    'Spixi/Meta/SMoments.cs': '328b69387b99e2d023083cb844eb1476c8ed54cf011d93824368a02959f50db7',   // re-based by clean6: comments only (token-equal says EQUAL)
+    'Spixi/Meta/SMoments.cs': '812be07d32b207bb049caa0573e1172aa5b0b41d55a3de6e361836dc13c99145',   // re-based by clean6: comments only (token-equal says EQUAL)
     'src/components/moment-sheet.js': '91816bc76379ca11ad67dec00b56b2f76cc9f29a6048c01a57f4a0159624bed8',   /* re-based by revfix8: one text, "Account › Privacy" */
     'src/styles/components/moment-sheet.css': '74165734d522d878ad6732319500e230c040e3bccde5b3d66392fa7c2c71beeb'   /* artbuild2: re-based — one size for all sheets, appended; no default changed */,
   };

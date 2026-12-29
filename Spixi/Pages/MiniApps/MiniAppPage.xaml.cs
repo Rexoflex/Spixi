@@ -39,8 +39,8 @@ namespace SPIXI
 
         private MiniAppActionHandler? miniAppActionHandler;
 
-        /** ★ S8 (#1233): a mini-app session id — sha3_512sqTrunc of the app id's UTF-8 bytes (the constructor's rule, moved
-         *  here unchanged so SingleChatPage / StreamProcessor derive the SAME id from a stored invite row). */
+        /** The session id of a mini app: sha3_512sqTrunc of the UTF-8 bytes of the app id. The constructor uses it, and
+         *  SingleChatPage / StreamProcessor get the SAME id from a stored invite row. */
         public static byte[] sessionIdFor(string app_id)
         {
             return CryptoManager.lib.sha3_512sqTrunc(UTF8Encoding.UTF8.GetBytes(app_id));
@@ -53,7 +53,7 @@ namespace SPIXI
 
 
             // TODO randomize session id and add support for more users
-            sessionId = sessionIdFor(app_id);   // ★ S8 (#1233): the one home of the math (Join's accept + Decline's reject reuse it)
+            sessionId = sessionIdFor(app_id);   // the same id that an accept and a decline of the invite compute
 
             appId = app_id;
 
@@ -114,11 +114,10 @@ namespace SPIXI
         {
             string current_url = HttpUtility.UrlDecode(e.Url);
             e.Cancel = true;
-            /* ★ A-8 / S-04 (#1245): the bridge verbs are fenced. This runs on the UI thread for EVERY navigation the
-             * installed mini app's own code makes; a malformed verb used to throw out of here (Substring with no '=',
-             * FromBase64String on bad input) and take Spixi down. Now a bad verb is dropped with one fixed-word line
-             * (never the URL: it carries the app's data), and the navigation stays cancelled. Cancel-first and the ONE
-             * `file:` re-allow stay in this method (Session O ①). */
+            /* The bridge verbs are fenced. This runs on the UI thread for EVERY navigation that the code of the installed
+             * mini app makes, and a malformed verb must not throw out of here: it is dropped with one line of fixed words
+             * (never the URL: it holds the app's data), and the navigation stays cancelled. The cancel at the head and the
+             * ONE `file:` re-allow stay in this method. */
             bool handled;
             try
             {
@@ -142,7 +141,7 @@ namespace SPIXI
             e.Cancel = true;
         }
 
-        /** ★ A-8: the mini-app bridge verbs (the global ones first). True = the URL was a verb (handled or dropped). */
+        /** The bridge verbs of the mini app (the global ones first). True = the URL was a verb (handled or dropped). */
         private bool handleBridgeUrl(string current_url)
         {
             if (onNavigatingGlobal(current_url))
@@ -174,7 +173,7 @@ namespace SPIXI
             }
             else if (current_url.StartsWith("ixian:protocolData", StringComparison.Ordinal))
             {
-                // ★ A-8: validate BEFORE slicing — no '=' (or an empty id) drops the verb
+                // validate BEFORE the cut: no '=' (or an empty id) drops the verb
                 if (!AuditRules.trySplitKeyValue(current_url.Substring("ixian:protocolData".Length), out string protocolId, out string data))
                 {
                     Logging.warn("MiniAppPage: protocolData without a key was dropped");
@@ -201,7 +200,7 @@ namespace SPIXI
             }
             else if (current_url.StartsWith("ixian:setStorageData", StringComparison.Ordinal))
             {
-                // ★ A-8: validate BEFORE slicing; bad base64 drops the verb (it never stores a partial value)
+                // validate BEFORE the cut; bad base64 drops the verb (a part of a value is never stored)
                 if (!AuditRules.trySplitKeyValue(current_url.Substring("ixian:setStorageData".Length), out string key, out string value))
                 {
                     Logging.warn("MiniAppPage: setStorageData without a key was dropped");
@@ -226,7 +225,7 @@ namespace SPIXI
             }
             else if (current_url.StartsWith("xa:", StringComparison.Ordinal))
             {
-                // ★ A-8: bad base64 drops the verb
+                // bad base64 drops the verb
                 byte[]? actionBytes = AuditRules.tryBase64(current_url.Substring("xa:".Length));
                 if (actionBytes == null)
                 {
@@ -260,8 +259,8 @@ namespace SPIXI
 
         private async void handleAction(string action)
         {
-            // ★ fixb3 item 1 (#1744 (4), P84): no handler before ixian:onload → refused as "not ready" (one fixed-word line with the
-            // command NAME only, the existing SpixiAppSdk.ar reply); no dialog, no exception, no call into the handler.
+            // No handler before ixian:onload: the action is refused as "not ready" (one line of fixed words with the command
+            // NAME only, and the SpixiAppSdk.ar reply). No dialog, no exception, no call into the handler.
             if (FixB3Rules.refuseBeforeOnload(miniAppActionHandler != null, () => { var p = JsonConvert.DeserializeObject<MiniAppActionBase>(action); return (p?.c, p?.id); }, sendActionRejected))
             {
                 return;
@@ -297,9 +296,9 @@ namespace SPIXI
                     || jsonResult.c == MiniAppCommands.NAME_ALLOW_SUBNAMES)
                 {
 #if WINDOWS
-                    // ★ fixb2 item 4 (#1633): Windows — Enter alone must not approve a name action: the answer goes to the service.
-                    // Switch ON: SConfirm's safe-default dialog with the same texts — only its OK (Primary) button is yes. Switch OFF =
-                    // the old call. The block under it is the old block (each preprocessor arm is a whole statement).
+                    // Windows: Enter alone must not approve a name action (the answer goes to the service).
+                    // Switch ON: the safe-default dialog of SConfirm with the same texts; only its OK (Primary) button is yes.
+                    // Switch OFF: the old call. The block under it is the old block (each preprocessor arm is a whole statement).
                     if (!await (FixB2Rules.useSafeDialog(SpixiFlags.MiniAppConfirmSafeDefault, SpixiFlags.NativeConfirm)
                         ? SConfirm.askPlainSafeWinAsync(SpixiLocalization._SL("app-action-title"), string.Format(SpixiLocalization._SL("app-action-response-confirmation"), actionResponse), SpixiLocalization._SL("global-dialog-ok"), SpixiLocalization._SL("global-dialog-cancel"))
                         : displaySpixiAlert(SpixiLocalization._SL("app-action-title"), string.Format(SpixiLocalization._SL("app-action-response-confirmation"), actionResponse), SpixiLocalization._SL("global-dialog-ok"), SpixiLocalization._SL("global-dialog-cancel"))))
@@ -326,9 +325,9 @@ namespace SPIXI
                     }
 
 #if WINDOWS
-                    // ★ fixb2 item 4 (#1633): Windows — Enter alone must not approve a payment a mini app asks for.
-                    // Switch ON: SConfirm's safe-default dialog with the same texts — only its OK (Primary) button is yes. Switch OFF =
-                    // the old call. The block under it is the old block (each preprocessor arm is a whole statement).
+                    // Windows: Enter alone must not approve a payment that a mini app asks for.
+                    // Switch ON: the safe-default dialog of SConfirm with the same texts; only its OK (Primary) button is yes.
+                    // Switch OFF: the old call. The block under it is the old block (each preprocessor arm is a whole statement).
                     if (!await (FixB2Rules.useSafeDialog(SpixiFlags.MiniAppConfirmSafeDefault, SpixiFlags.NativeConfirm)
                         ? SConfirm.askPlainSafeWinAsync(SpixiLocalization._SL("app-action-title"), string.Format(SpixiLocalization._SL("app-action-response-payment-user-confirmation"), nick, tx.toList.Values.First().amount.ToString() + " IXI"), SpixiLocalization._SL("global-dialog-ok"), SpixiLocalization._SL("global-dialog-cancel"))
                         : displaySpixiAlert(SpixiLocalization._SL("app-action-title"), string.Format(SpixiLocalization._SL("app-action-response-payment-user-confirmation"), nick, tx.toList.Values.First().amount.ToString() + " IXI"), SpixiLocalization._SL("global-dialog-ok"), SpixiLocalization._SL("global-dialog-cancel"))))
@@ -363,9 +362,9 @@ namespace SPIXI
                 else
                 {
 #if WINDOWS
-                    // ★ fixb2 item 4 (#1633): Windows — Enter alone must not approve any other action, e.g. auth: the answer goes to the service.
-                    // Switch ON: SConfirm's safe-default dialog with the same texts — only its OK (Primary) button is yes. Switch OFF =
-                    // the old call. The block under it is the old block (each preprocessor arm is a whole statement).
+                    // Windows: Enter alone must not approve any other action, an auth for example (the answer goes to the service).
+                    // Switch ON: the safe-default dialog of SConfirm with the same texts; only its OK (Primary) button is yes.
+                    // Switch OFF: the old call. The block under it is the old block (each preprocessor arm is a whole statement).
                     if (!await (FixB2Rules.useSafeDialog(SpixiFlags.MiniAppConfirmSafeDefault, SpixiFlags.NativeConfirm)
                         ? SConfirm.askPlainSafeWinAsync(SpixiLocalization._SL("app-action-title"), string.Format(SpixiLocalization._SL("app-action-response-confirmation"), actionResponse), SpixiLocalization._SL("global-dialog-ok"), SpixiLocalization._SL("global-dialog-cancel"))
                         : displaySpixiAlert(SpixiLocalization._SL("app-action-title"), string.Format(SpixiLocalization._SL("app-action-response-confirmation"), actionResponse), SpixiLocalization._SL("global-dialog-ok"), SpixiLocalization._SL("global-dialog-cancel"))))
@@ -381,7 +380,7 @@ namespace SPIXI
                 }
 
                 HttpResponseMessage? response = null;
-                // ★ C-04 (#1245): awaited (was `.Result` on the UI thread) and bounded
+                // awaited (no `.Result` on the UI thread), with a time limit
                 using (HttpClient client = new HttpClient() { Timeout = TimeSpan.FromSeconds(AuditRules.MiniAppPostTimeoutSeconds) })
                 {
                     try
@@ -499,10 +498,9 @@ namespace SPIXI
             updateScreen();
         }
 
-        // ★ #265 (Opus review MAJOR-1): this WebView runs THIRD-PARTY publisher code —
-        // it must never receive call/app-request pushes (they carry the caller's wallet
-        // address + the live VoIP session id, which onNavigatingGlobal would accept back
-        // as appAccept/appReject/hangUp). Opt OUT of the C18 broadcast.
+        // This WebView runs THIRD-PARTY code: it must never get the call or app-request pushes. They carry
+        // the caller's wallet address and the id of the live call session, which onNavigatingGlobal would take
+        // back as appAccept / appReject / hangUp. So this page is not in the call broadcast.
         public override bool acceptsCallPushes => false;
 
         // Executed every second

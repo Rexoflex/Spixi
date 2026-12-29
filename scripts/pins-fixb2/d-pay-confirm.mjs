@@ -199,7 +199,7 @@ export default async function (h) {
    * guard FixB3Rules.refuseBeforeOnload) and its two catch log lines became FixB3Rules.responseFailedLine / actionFailedLine;
    * nothing else in the file changed (pins-fixb3/a-miniapp-guard k4 / k5 hash the rest against 14ae57f2). The three values
    * were 4250a1e3…dc0adfb (APP_BASE_BYTES), 982be72c…48559825 (APP_HA_REST), 315ab912…a21f60 (APP_FILE_REST) at 06a4845d. */
-  const APP_BASE_BYTES = '1bce4043d4cf014a3c4d08b4f668ef1ef145c9607cd1a2be351270a9e6569f76';   // MiniAppPage.xaml.cs at 06a4845d + fixb3 item 1, the exact bytes (a BOM)
+  const APP_BASE_BYTES = '6528700af98e0af0d743505bc416718e5da7d194909a995d6504cab5f6f50d1f';   // MiniAppPage.xaml.cs at 06a4845d + fixb3 item 1, the exact bytes (a BOM); re-based by clean4: comments in new words (no code token changed: token-equal); was 1bce4043d4cf…
   const APP_HA_REST = 'd9413ab5b0bf32cde31b136b539fd8dfcd64f3cdd724565e2b0ee1638e47c154';      // that handleAction body, its three conditions as <CONFIRM>
   const APP_FILE_REST = 'd573a46080ec847482f3fe46b5b22ad27b0844dbe231ccb77bcc8e063894efde';    // that file (stripped, normalised), its three conditions as <CONFIRM>
   const HA_SIG = 'private async void handleAction(string action)';

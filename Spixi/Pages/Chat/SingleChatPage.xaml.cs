@@ -4040,21 +4040,18 @@ namespace SPIXI
 
             StreamProcessor.sendAcceptAdd(friend, true);
 
-            // #434: the local accept writes the connected line too (see
-            // HomePage.writeConnectedLine — ONE implementation, two call sites).
-            // Node.addMessageWithType → UIHelpers.insertMessage already pushes the new
-            // line into a VISIBLE chat screen, so no extra refresh is needed here (and
-            // an updateScreen() would re-run the pending/waiting branches mid-accept).
+            // The local accept writes the "connected" line too (HomePage.writeConnectedLine: ONE
+            // implementation, two call sites). Node.addMessageWithType → UIHelpers.insertMessage
+            // pushes the new line into a VISIBLE chat, so no refresh is needed here (an
+            // updateScreen() would run the pending / waiting branches in the middle of the accept).
             HomePage.writeConnectedLine(friend);
         }
 
         public void onViewPayment(string msg_id)
         {
-            /* ★ QUEUE ITEM 15: this Find was UNGUARDED. A message id that is not in this
-             * channel — a canceled request whose card is still on screen, a stale push —
-             * returned null and every line below dereferenced it. The same class as the
-             * white error page WalletContactRequestPage showed on Pay after a cancel,
-             * which is gone with that page. stringToHash can throw on a malformed id too. */
+            /* The id can be one that is not in this channel (a cancelled request whose card is
+             * still on screen, a stale push), and stringToHash can throw on a malformed id: test
+             * for null before any use. */
             FriendMessage? msg = null;
             try
             {
@@ -4087,21 +4084,17 @@ namespace SPIXI
 
                 if (homePage != null)
                 {
-                    homePage.onTransaction(b_id, null, fromConversation: true);   // #902: back must return to THIS conversation
+                    homePage.onTransaction(b_id, null, fromConversation: true);   // fromConversation: back must return to THIS conversation
                     return;
                 }
 
-                hostNav.PushAsync(new WalletSentPage(transaction), Config.defaultXamarinAnimations);   // #225: root nav
+                hostNav.PushAsync(new WalletSentPage(transaction), Config.defaultXamarinAnimations);   // the root navigation
 
                 return;
             }
 
-            /* ★★ Damir decision 4: the requestFunds branch USED to push the native
-             * payment page. That page is gone, and there is nothing legitimate to route
-             * here any more — an incoming request is Pay (the review sheet + the native
-             * confirm) or Decline, both on the card. A shell that still asks is either
-             * older than this build or asking about a card it should not have offered a
-             * Details link on; either way, doing nothing is the honest answer. */
+            /* An incoming request that is not paid has nothing to show here: its card has Pay
+             * (the review sheet and the native confirm) and Decline. Do nothing. */
             if (msg.type == FriendMessageType.requestFunds && !msg.localSender)
             {
                 Logging.warn("viewPayment on an unpaid request — the card carries Pay and Decline now");
@@ -4129,7 +4122,7 @@ namespace SPIXI
                 session_id = custom_app_page.sessionId;
                 MainThread.BeginInvokeOnMainThread(() =>
                 {
-                    hostNav.PushAsync(custom_app_page, Config.defaultXamarinAnimations);   // #225: root nav
+                    hostNav.PushAsync(custom_app_page, Config.defaultXamarinAnimations);   // the root navigation
                 });
             }
 
@@ -4146,21 +4139,21 @@ namespace SPIXI
 
         public void onJoinApp(string app_id)
         {
-            /* ★ S9 A3 #46 r1 (MINOR-2): "Open again" (a card already Joined) rides the same verb — it REOPENS: no second
-             * appRequestAccept (after a restart the per-run claim is empty) and no new mark. Only a Join of an invite row
-             * that is not joined yet accepts + marks (S9FixRules.joinIsReopen). */
+            /* "Open again" on a card that is already Joined comes with the same verb: it only
+             * REOPENS, with no second appRequestAccept and no new mark. Only a Join of an invite
+             * row that is not joined yet accepts and marks (S9FixRules.joinIsReopen). */
             FriendMessage? joinRow = findJoinRow(app_id);
             bool reopen = S9FixRules.joinIsReopen(joinRow?.id != null, joinRow?.id != null && SAppJoins.has(friend.walletAddress.ToString(), Crypto.hashToString(joinRow!.id!)));
             FriendMessage? joinedRow = joinRow;
             if (!reopen)
             {
-                sendJoinAccept(app_id);   // ★ S8 (#1233): an INCOMING invite tells its inviter (once per peer + session per run)
-                joinedRow = markJoined(joinRow);   // ★ S9 A3 8-APP: the card reads "Joined" from now on (SAppJoins)
+                sendJoinAccept(app_id);   // an INCOMING invite tells its inviter (one time per peer and session in a run)
+                joinedRow = markJoined(joinRow);   // the card says "Joined" from now on (SAppJoins)
             }
             if (homePage != null)
             {
                 byte[] session = homePage.onJoinApp(app_id, friend);
-                watchAppPageClose(Node.MiniAppManager.getAppPage(friend.walletAddress, session), joinedRow);   // ★ #46 r1: THIS page, by its session
+                watchAppPageClose(Node.MiniAppManager.getAppPage(friend.walletAddress, session), joinedRow);   // THIS page, by its session
                 refreshAppRow(joinedRow, selectedChannel);
                 return;
             }
@@ -4173,17 +4166,17 @@ namespace SPIXI
 
             MainThread.BeginInvokeOnMainThread(() =>
             {
-                hostNav.PushAsync(miniAppPage, Config.defaultXamarinAnimations);   // #225: root nav
+                hostNav.PushAsync(miniAppPage, Config.defaultXamarinAnimations);   // the root navigation
             });
 
         }
 
-        /* ★ S9 A3 8-APP (#1243 (3), #1247) — A DURABLE "JOINED". `ixian:joinApp:<appId>` carries no row, so the row is the
-         * NEWEST incoming invite row of that app in this chat (S9FixRules.marksJoin — the card the user tapped, or a newer
-         * invite of the same app); it is stored in SAppJoins (peer|msgIdHex) and re-pushed (refreshAppRow) — the addAppRequest
-         * push then says Minimized while the page lives and Joined after it closed (S9FixRules.appState). My own invite
-         * (Launch) and the call app are never marked. A bot room never gets here (onApp / sendJoinAccept refuse bots — the
-         * same here). Never throws; the log names nothing. Returns the marked row (null = none). */
+        /* A "Joined" that lasts. ixian:joinApp:<app id> names no row, so the row is the NEWEST
+         * incoming invite row of that app in this chat (S9FixRules.marksJoin). markJoined stores
+         * it in SAppJoins (peer | message id) and refreshAppRow pushes it again: the row then
+         * says Minimized while the app page lives and Joined after it closed
+         * (S9FixRules.appState). My own invite and the call app are never marked; a bot room
+         * never gets here. Never throws; the log names nothing. Returns the row (null = none). */
         private FriendMessage? findJoinRow(string? app_id)
         {
             try
@@ -4234,10 +4227,10 @@ namespace SPIXI
             }
         }
 
-        /* ★ S9 A3 8-APP: when the mini-app page leaves the screen (its own back removes it from MiniAppManager first —
-         * MiniAppPage.onBack — so the re-push then reads Joined, not Minimized), the joined row is re-pushed once. A page
-         * covered by another page also fires Disappearing: the re-push is idempotent (it still reads Minimized). The handler
-         * is removed after its first run; a torn-down chat page pushes nothing (isDisposed). Main thread (MAUI page events). */
+        /* When the mini-app page leaves the screen, the joined row is pushed again: the back of
+         * the page removes it from MiniAppManager first (MiniAppPage.onBack), so the row then
+         * says Joined, not Minimized. A torn-down chat page pushes nothing. Main thread (MAUI
+         * page events). */
         private void watchAppPageClose(MiniAppPage? page, FriendMessage? row)
         {
             if (page == null || row == null)
@@ -4249,8 +4242,8 @@ namespace SPIXI
             {
                 try
                 {
-                    /* ★ #46 r1 (MINOR-2): a COVERING page also fires Disappearing — the handler stays until the page has
-                     * really left MiniAppManager (its back removes it first), so the real close still re-pushes "Joined" */
+                    /* A page that COVERS the app page fires Disappearing too: the handler stays until
+                     * the page has really left MiniAppManager, so the real close still pushes "Joined". */
                     bool closed = page.sessionId == null || Node.MiniAppManager.getAppPage(friend.walletAddress, page.sessionId) != page;
                     if (closed)
                     {
@@ -4269,12 +4262,12 @@ namespace SPIXI
             page.Disappearing += handler;
         }
 
-        /* ★ S8 (#1233) — JOIN SAYS YES. `ixian:joinApp:<appId>` carries no row, so the row is the NEWEST appSession row of
-         * that app in this chat (the card the user just tapped, or a newer one): when it is INCOMING (not my own invite's
-         * Launch), not the call app, and this (peer, session) was not accepted in this run, Core's own
-         * sendAppRequestAccept(friend, sessionId) goes out (CoreStreamProcessor.cs:3071-3077: pending, no server copy, no
-         * push). sessionId = MiniAppPage.sessionIdFor(appId). A bot room never gets here (onApp refuses bots; the same here).
-         * AppInviteRules (csh). Never throws; the log names nothing. */
+        /* Join tells the inviter "yes". ixian:joinApp:<app id> names no row, so the row is the
+         * NEWEST appSession row of that app in this chat. When it is INCOMING (not my own
+         * invite), not the call app, and this (peer, session) was not accepted in this run,
+         * Core's sendAppRequestAccept(friend, sessionId) is sent; sessionId =
+         * MiniAppPage.sessionIdFor(appId). The rule is AppInviteRules. A bot room never gets
+         * here. Never throws; the log names nothing. */
         private void sendJoinAccept(string? app_id)
         {
             try
@@ -4308,13 +4301,13 @@ namespace SPIXI
             }
         }
 
-        /* ★ S8 (#1233) — DECLINE. `ixian:appDecline:<msgIdHex>`: the id is validated (hex), the row must be an INCOMING,
-         * non-blank appSession invite in THIS chat (AppInviteRules.canDecline). The app / session come from the STORED row,
-         * never from the WebView. 1:1: a SILENT appRequestReject — Core's sendAppRequestReject (CoreStreamProcessor.cs:
-         * 3079-3085) with its flags except push OFF (pending + server copy, no push: the sendSilentMsgDelete pattern). A
-         * GROUP: local only — one member's no is not the room's answer, and a reject there would fan out to every member.
-         * Then the row is stored as declined (SAppDeclines) and re-pushed with app_state "Declined" (the shell's optimistic
-         * state, confirmed). Main thread (onNavigating). The log names nothing. */
+        /* Decline: ixian:appDecline:<message id hex>. The id is validated (hex); the row must be
+         * an INCOMING appSession invite of THIS chat that is not blank (AppInviteRules.canDecline).
+         * The app and the session come from the STORED row, never from the WebView. 1:1: an
+         * appRequestReject is sent with no push notification. A GROUP: local only (the no of one
+         * member is not the answer of the room, and a reject there would go to every member).
+         * Then the row is stored as declined (SAppDeclines) and pushed again as "Declined".
+         * Main thread (onNavigating). The log names nothing. */
         private void onAppDecline(string msgIdHex)
         {
             try
@@ -4348,8 +4341,9 @@ namespace SPIXI
             }
         }
 
-        /** ★ S8 (#1233): re-push ONE app invite row (its declined state changed) through the SAME addAppRequest push — the
-         *  shell's upsertApp updates the row it holds in place. No read-status side effect (the appRowOnlyPass return). */
+        /** Push ONE app invite row again (its state changed) through the SAME addAppRequest
+         *  push; the shell updates the row that it holds in place. No effect on the read status
+         *  (insertMessage returns early for appRowOnlyPass). */
         public void refreshAppRow(FriendMessage? message, int channel)
         {
             if (message == null || message.type != FriendMessageType.appSession)
@@ -4388,25 +4382,21 @@ namespace SPIXI
 
             MainThread.BeginInvokeOnMainThread(() =>
             {
-                pushPageLoaded(new AppDetailsPage(app, null, true, friend));   // load-then-move (N3)
+                pushPageLoaded(new AppDetailsPage(app, null, true, friend));
             });
         }
 
-        /* ★ Session Safety (S-5, P35): the room leave, moved out of onNavigating unchanged so the flag-ON path can run it after
-         * the native confirm. Callers: the ixian:leave branch (flag OFF: at once) and confirmLeave (after OK). */
+        /* Leave the room. Callers: the ixian:leave branch (switch NativeConfirm OFF: at once) and
+         * confirmLeave (after the OK). */
         private void leaveRoomNow()
         {
-            /* ★ F5-2 r2 (#555, loop A-6): the THIRD leave path — currently
-             * unreachable (chat.html routes info taps to ixian:details), but one
-             * shell edit from live. Bracketed like the other two so the
-             * diagnostic cannot exonerate a path it never watched. */
+            /* The [CRASHDIAG] lines bracket this leave path as they do the other two (Contact
+             * details, the chats list). */
             IXICore.Meta.Logging.info("[CRASHDIAG] chatleave: start (bot=" + friend.bot + ")");
-            // ★ #567: one grammar for group AND bot (the pendingDeletion wait
-            // fed the BE §1e-6 core crash). ★ #797: ONE HOME — SContacts.leaveGroup
-            // (it survives a leave notice with no route; this inline copy did not).
-            /* ★ #797 loop r2: report the LOCAL removal, as on ContactDetails.
-             * A false result or a throw leaves the record in place, so the
-             * page must not pop and the user must not read "Contact deleted." */
+            // One form for a group AND a bot, with ONE home: SContacts.leaveGroup.
+            /* Report the LOCAL removal, as ContactDetails does: a false result or a throw leaves
+             * the record in place, so the page must not pop and the user must not read
+             * "Contact deleted". */
             bool left = false;
             try
             {
@@ -4414,7 +4404,7 @@ namespace SPIXI
             }
             catch (Exception)
             {
-                Logging.error("ixian:leave failed");   // no ex.Message — Core formats the address into its text
+                Logging.error("ixian:leave failed");   // no ex.Message: Core's text can hold the address
             }
             if (!left)
             {
@@ -4427,17 +4417,11 @@ namespace SPIXI
             {
                 IXICore.Meta.Logging.info("[CRASHDIAG] chatleave: sent, presenting the alert");
                 IXICore.Meta.Logging.flush();
-                /* ★ #46 loop B, MAJOR-1 — TELL THE SHELL THE ROOM IS GONE.
-                 * The friend is removed and this branch pushed nothing, so every
-                 * localStorage key that carries this address survived: the user's own
-                 * unsent DRAFT first. `leaveGroupResult` is the command name
-                 * HomePage.onLeaveGroupFor already uses for this outcome — a second
-                 * call site, not a new push. The eval is queued on the main thread
-                 * before popPageAsync queues the teardown, so the sweep runs on a live
-                 * WebView. Success only: a refused leave keeps the record and the data.
-                 * ⚠ The emitter in chat.html is the retained-but-unreachable in-chat
-                 * info takeover (#249 loop C-3). This handler is wired for the day
-                 * that block is lit up again; it is not a live path today. */
+                /* Tell the shell that the room is gone, with the command name that
+                 * HomePage.onLeaveGroupFor uses, so that the shell drops what it kept for this
+                 * address (the draft first). Queued on the main thread before popPageAsync queues
+                 * the teardown, so the WebView is still alive. On success only: a refused leave
+                 * keeps the record and the data. */
                 try { Utils.sendUiCommand(this, "leaveGroupResult", friend.walletAddress.ToString(), "left"); } catch (Exception) { }
                 displaySpixiAlert(SpixiLocalization._SL("contact-details-removedcontact-title"), SpixiLocalization._SL("contact-details-removedcontact-text"), SpixiLocalization._SL("global-dialog-ok"));
                 popPageAsync();
@@ -4446,7 +4430,7 @@ namespace SPIXI
             }
         }
 
-        /** ★ Session Safety (S-5, P35): the leave after a native OK. Cancel = nothing (this page has no pending row). */
+        /** The leave after a native OK. Cancel = nothing (this page has no pending row). */
         private async void confirmLeave()
         {
             try
@@ -4464,8 +4448,9 @@ namespace SPIXI
             }
         }
 
-        /** ★ Session Safety (S-5, P35): kick / ban after a native OK. The address is parsed first (the A-4 rule: a malformed
-         *  payload is a fixed warn, never a throw); the dialog names the member by their declared nick, else the address. */
+        /** Kick or ban after a native OK. The address is parsed first (a malformed payload is a
+         *  fixed warning, never a throw); the dialog names the member by the declared nickname,
+         *  else by the address. */
         private async void confirmMemberAction(SafetyRules.ConfirmVerb verb, string str_address)
         {
             try
@@ -4532,8 +4517,8 @@ namespace SPIXI
 
 
         /// <summary>
-        /// ⚠ AUDIT MINOR: one place that knows how a chat is muted, so the three entry points
-        /// (this page, ContactDetails, and the chat-list row menu) cannot disagree.
+        /// The one place in this page that knows how a chat is muted: the synced botInfo flag
+        /// when the chat has one (a group or a bot), else the local preference of a 1:1.
         /// </summary>
         private void setChatNotifications(bool enabled)
         {
@@ -4566,14 +4551,10 @@ namespace SPIXI
                 data = msg_id_hex.Substring(sep_offset + 1);
                 msg_id_hex = msg_id_hex.Substring(0, sep_offset);
             }
-            /* ★ review r2: stringToHash is OUTSIDE the tip fence, and the fence's own
-             * comment names it as one of the throws it exists to contain. It is not a
-             * theoretical gap: a malformed or truncated id throws here, the tip case is
-             * never entered, nothing answers, and BOTH consequences land in full — the
-             * sheet frozen with dismissal disabled until the 12 s backstop, and an
-             * unhandled exception out of a MAUI Navigating handler, which kills the
-             * process on Android and iOS. Fence the prologue too. */
-            tipMsgIdHex = msg_id_hex;   // ★ audit: correlate the tip answer with its message
+            /* stringToHash can throw on a malformed or cut id: catch it HERE, before the switch.
+             * A tip must still get its answer (else its sheet stays frozen), and an exception
+             * that leaves a MAUI Navigating handler ends the process on Android and iOS. */
+            tipMsgIdHex = msg_id_hex;   // so that the tip answer names its message
             byte[] msg_id;
             try
             {
@@ -4588,48 +4569,23 @@ namespace SPIXI
                 }
                 return;
             }
-            int quickIndex = ReactionSet.HeartIndex;   // ★ S8 (#1232): `like` = ❤️; `react` sets its validated index
+            int quickIndex = ReactionSet.HeartIndex;   // `like` = the heart; `react` sets its own validated index
             switch(action)
             {
                 case "tip":
-                    /* ★ audit 2026-08-15 — EVERY EXIT MUST ANSWER, INCLUDING A THROW.
-                     * The sheet disables light-dismiss and Esc while money is in flight, so
-                     * an unanswered exit strands the user in a frozen sheet until the 12 s
-                     * backstop fires. The early returns below each report; a THROW did not.
-                     * The exposed lines are real: Crypto.stringToHash on a malformed id,
-                     * new IxiNumber on a malformed amount, prepareTransactionFrom — and,
-                     * worst, sendReaction / addTransaction AFTER addReaction has already
-                     * committed the local tip pill.
-                     * ★ It also prevents a CRASH: onNavigating dispatches this bare, so an
-                     * escaping exception leaves a MAUI Navigating handler unhandled, which
-                     * takes the process down on Android and iOS.
-                     * ⚠ Correction to the older comments in this method: several claim a
-                     * throw escapes "before e.Cancel = true (:424)". That is WRONG —
-                     * e.Cancel is set at the TOP of onNavigating (:106) and :424 is a
-                     * redundant re-set. The real consequence is the crash above, which is
-                     * worse than what those comments describe, so every guard still stands. */
+                    /* EVERY EXIT MUST ANSWER (sendTipResult), ALSO A THROW: the sheet cannot be
+                     * dismissed while money is in flight. Lines that can throw: new IxiNumber on a
+                     * malformed amount, prepareTransactionFrom, and sendReaction / addTransaction
+                     * AFTER addReaction has stored the local tip.
+                     * The try also keeps an exception inside onNavigating: one that leaves a MAUI
+                     * Navigating handler takes the process down on Android and iOS. */
                     try
                     {
-                    // W8 (#348, Damir F5): tip is now allowed in BOT groups. It was
-                    // blocked for every bot, which is why the option was missing there
-                    // while a normal group still had it.
-                    // BLIND chats stay blocked, and the test had to move to say so
-                    // correctly: a bot is chat_type 3 REGARDLESS of
-                    // hideParticipantAddresses (onLoad:604-608), so a blind BOT would
-                    // have fallen straight through a `friend.type == Group` test and
-                    // reached the money path with a hidden sender. The flag is now
-                    // read for bots AND groups, and never for a 1:1 — botInfo is null
-                    // there, and onLoad only waits for it when chat_type > 0 (:622).
-                    // ★ review MAJOR-14/MINOR-16: FAIL CLOSED on missing metadata.
-                    // The old `friend.bot || (Group && …botInfo…)` short-circuited for a
-                    // bot and never touched botInfo; this predicate reads it for bots too,
-                    // and botInfo genuinely can be null here — this file null-guards the
-                    // identical expression twice (:596, :2042), and a friend can BECOME a
-                    // bot after onLoad computed chat_type (joinBot creates it as Normal,
-                    // the metadata lands later, and nothing re-runs onLoad). Without this
-                    // the NRE escapes onNavigating before `e.Cancel = true`, so the WebView
-                    // navigates to the raw ixian: URL — the documented MAJOR class.
-                    // Unknown blindness means we do not pay: refuse.
+                    // A tip is allowed in a group and in a bot room, but not where the senders
+                    // are hidden. The flag is read for bots AND groups (a bot has no chat type
+                    // of its own for "blind"), and never for a 1:1, where botInfo is null.
+                    // FAIL CLOSED: botInfo can be null here (a friend can BECOME a bot after
+                    // onLoad ran; the metadata comes later). Not known = no payment.
                     if (friend.bot || friend.type == FriendType.Group)
                     {
                         if (friend.metaData == null || friend.metaData.botInfo == null)
@@ -4647,23 +4603,18 @@ namespace SPIXI
                     }
 
                     FriendMessage msg = friend.getMessages(selectedChannel).Find(x => x.id != null && x.id.SequenceEqual(msg_id));
-                    // The message must exist before anything reads it. Find() returns
-                    // null for an id that is not in THIS channel, and every line below
-                    // is on the money path.
+                    // The message must exist before anything reads it: Find() gives null for an
+                    // id that is not in THIS channel, and every line below is on the money path.
                     if (msg == null)
                     {
                         Logging.error("Tip target message was not found in this channel.");
                         sendTipResult(false, SpixiLocalization._SL("chat-modal-tip-error-body"));
                         return;
                     }
-                    /* ★ Session AF (#950, Damir on AE.12): a SECOND tip on the same message from this
-                     * wallet. Core keeps ONE tip per sender per message (FriendMessage.addReaction
-                     * refuses a second entry for the same sender under the same key, #942), so the
-                     * old path showed the native confirm, the user said yes, addReaction returned
-                     * false and the sheet read "An unknown error occurred" — after asking to spend.
-                     * The refusal is known here, BEFORE any transaction is prepared or confirmed:
-                     * say the true thing and stop. The post-confirm branch below keeps the generic
-                     * copy for Core refusals we cannot name, and re-uses this test first. */
+                    /* A SECOND tip on the same message from this wallet: Core keeps ONE tip per
+                     * sender per message (FriendMessage.addReaction refuses a second one). This is
+                     * known here, BEFORE a transaction is prepared or confirmed: say so and stop.
+                     * The branch after the confirm tests it again first. */
                     if (hasOwnTip(msg))
                     {
                         Logging.info("Tip refused: this wallet already tipped the message.");
@@ -4674,31 +4625,18 @@ namespace SPIXI
                     if (friend.bot
                        || (friend.type == FriendType.Group && !friend.metaData.botInfo.hideParticipantAddresses))
                     {
-                        // This bot branch existed already but was DEAD — the guard above
-                        // returned for every bot before it could run. It is the author's
-                        // own intent for how a bot tip resolves its recipient, and it is
-                        // what now carries the bot case.
-                        // Guard the address: Ixian-Core 0.9.8k stopped storing
-                        // senderAddress on 1:1 messages, and an own or system post in a
-                        // channel can carry none either. Paying a null recipient is not
-                        // a thing we do.
-                        // ★ D-19b (#370): a NAMED address-less row gets one repair try —
-                        // the same roster reverse-resolve insertMessage used to offer the
-                        // Tip button (exact single match; blind rooms never reach this
-                        // branch — the hideParticipantAddresses guard above refused).
-                        // Re-resolving AT SPEND TIME is deliberate: if the roster changed
-                        // since render (a second member now shares the nick), the match
-                        // goes ambiguous and the tip refuses instead of paying the wrong
-                        // person.
+                        // A tip in a room goes to the sender of the message. Guard the address:
+                        // a message can have no senderAddress (an own or a system post). A NAMED
+                        // row with no address gets one repair try, the roster lookup by nickname
+                        // that insertMessage uses (one exact match only). It is done again HERE,
+                        // at the time of the spend, on purpose: when the roster changed since the
+                        // row was shown, the tip is refused and does not pay another person.
                         Address? tipTarget = msg.senderAddress;
                         if (tipTarget == null)
                         {
                             tipTarget = reverseResolveSenderByNick(msg.senderNick);
-                            // ★ A-2 (#370) RENDER→SPEND BINDING: the resolve must equal
-                            // the address this page PUSHED for this row — the address the
-                            // user is looking at in the sheet. A roster change between
-                            // render and spend (or a row the FE never got an address for)
-                            // refuses instead of silently paying somewhere else.
+                            // The resolved address must equal the address that this page PUSHED
+                            // for this row, the one that the user sees in the sheet; else refuse.
                             if (tipTarget != null
                                 && (!resolvedSenderByMsgId.TryGetValue(msg_id_hex, out string shownAddr)
                                     || shownAddr != tipTarget.ToString()))
@@ -4709,15 +4647,10 @@ namespace SPIXI
                         }
                         if (tipTarget == null)
                         {
-                            // ★ review r2 MEDIUM: this must not be silent. Answer honestly
-                            // instead of dropping it. (History: before #356 the slot was
-                            // seeded with friend.nickname on a null-address message, so the
-                            // FE guard saw a non-empty string and offered Tip; #356 sends ""
-                            // and the FE guard now suppresses Tip on those rows — this
-                            // branch remains as the belt for an old shell on a new exe.)
+                            // Not silent: the sheet gets its answer. The shell offers no Tip on a
+                            // row with no address; this branch is the second check.
                             Logging.error("Tip target message carries no sender address.");
-                            // ★ review r3: chat-modal-tip-title is "Tip {0}?" — a FORMAT
-                            // string. Passed raw it printed a literal {0} in every locale.
+                            // The error BODY: chat-modal-tip-title is a format string ("Tip {0}?").
                             sendTipResult(false, SpixiLocalization._SL("chat-modal-tip-error-body"));
                             return;
                         }
@@ -4726,27 +4659,14 @@ namespace SPIXI
                     IxiNumber amount = new IxiNumber(data);
                     var prepTx = Node.prepareTransactionFrom(IxianHandler.getWalletStorage().getPrimaryAddress(), sender_address, amount);
                     var tx = prepTx.transaction;
-                    // ★ review r2 CRITICAL: prepareTransactionFrom RETURNS NULL — on
-                    // insufficient funds (Node.cs:938) and on a foreign from-address
-                    // (:883). Every line below dereferences tx, so an over-balance tip
-                    // threw an NRE, and the throw escapes onNavigating before
-                    // `e.Cancel = true` (:424) — so the WebView then navigated to the raw
-                    // ixian: URL and destroyed the conversation document.
-                    // The tip sheet cannot catch this for us: the shell opens it with
-                    // `balance: null` on purpose (chat.html:2124), because C# owns the real
-                    // balance check. This IS that check.
-                    // The legacy confirm page was the precedent for the shape
-                    // (WalletSend2Page, deleted with ★★ L1 #640).
+                    // prepareTransactionFrom RETURNS NULL (not enough funds, a from-address that
+                    // is not ours), and every line below reads tx. The shell opens the tip sheet
+                    // with no balance on purpose: C# owns the balance check, and this is it.
                     if (tx == null)
                     {
-                        // ★ review r3: say WHY. prepareTransactionFrom checks the balance
-                        // itself (check_balance defaults true, Node.cs:936-946), so this
-                        // branch IS the insufficient-funds case in practice — and
-                        // "Invalid Amount" told a user with 5 IXI trying to tip 50 that
-                        // their amount was malformed.
-                        // ★ I-7 (Damir): INLINE; C# composes the text, the shell renders it.
-                        // ★ S14 (#1286): the text carries NO balance (the r4 "total vs balance"
-                        // sentence did — a tip of a huge amount read the balance in one call).
+                        // In practice this is the case of not enough funds
+                        // (prepareTransactionFrom tests the balance itself). The text is composed
+                        // by C# and shown in the sheet; it holds NO balance.
                         sendTipResult(false, SPayments.insufficientTipText());
                         return;
                     }
@@ -4757,44 +4677,26 @@ namespace SPIXI
                         sendTipResult(false, SpixiLocalization._SL("wallet-error-amount-text"));
                         return;
                     }
-                    // ★ review r3: a BELT, not the live path — the guard above already
-                    // returns for an over-balance tip. Kept because `check_balance` is
-                    // Ixian-Core's behaviour, not ours, and #215 says do not assume it.
+                    // A second check: the guard above already returns for a tip over the
+                    // balance, but that balance test is Ixian-Core's behaviour, not ours.
                     if (tx.amount + tx.fee > balance)
                     {
-                        sendTipResult(false, SPayments.insufficientTipText());   // ★ S14 (#1286): no balance in the text
+                        sendTipResult(false, SPayments.insufficientTipText());   // no balance in the text
                     }
                     else
                     {
-                        /* ★ D-11 RESOLVED BY DELETION (audit 2026-08-15).
-                         * Damir's complaint was that the tip ALERT asked "Tip <group name>?"
-                         * instead of naming the member. A nick ladder was written here to
-                         * fix it — and the audit proved the whole thing was DEAD CODE. The
-                         * name the user reads is now SPayments.recipientDisplay, which is
-                         * the SAME ladder Send and Pay use: the nickname when the target is
-                         * a contact, and always the full address under it. It never says
-                         * the group's name, because it never looks at the group.
-                         *
-                         * ★★ V-2 (#46 loop 2026-08-29) — THE NATIVE CONFIRM.
-                         * Everything below spends money from a WebView-composed amount, and
-                         * until now it did so with no native wall at all. CLAUDE.md forbids
-                         * exactly that, and V-1 proved the cost: a paste could put a hundred
-                         * times the intended amount on the wire with the right number still
-                         * on screen, and this was the one surface where nothing asked again.
-                         * Damir's ruling, 2026-08-29: the native dialog IS the tip's review
-                         * step — presets and custom alike, one grammar, and it shows the fee
-                         * because the prepared transaction already carries it.
-                         *
-                         * ⚠ ORDER. The confirm runs BEFORE friend.addReaction. The reaction
-                         * writes the local tip pill, so confirming after it would leave a
-                         * pill over a payment the user had just refused. The old order was
-                         * safe only because nothing could refuse.
-                         *
-                         * ⚠ onNavigating is synchronous, so the wait cannot happen inline.
-                         * The tail runs in a local async lambda over values captured HERE —
-                         * tipMsgIdHex is a field and every contextAction overwrites it, so
-                         * the answer carries the id this tip was started with. Every exit
-                         * still answers exactly once, including a throw. */
+                        /* The NATIVE CONFIRM is the review step of a tip: everything below spends
+                         * money from an amount that the WebView composed. The dialog names the
+                         * payee as Send and Pay do (SPayments) and shows the fee of the prepared
+                         * transaction.
+                         * ORDER: the confirm runs BEFORE friend.addReaction. The reaction writes
+                         * the local tip mark; a confirm after it would leave a mark over a payment
+                         * that the user refused.
+                         * onNavigating is synchronous, so the wait cannot be inline: the tail runs
+                         * in a local async lambda over values captured HERE (tipMsgIdHex is a
+                         * field that every contextAction overwrites, so the answer has the id
+                         * that this tip started with). Every exit still answers exactly one time,
+                         * also a throw. */
                         var relaysForTip = relayNodeAddresses;
                         var txForTip = tx;
                         var senderForTip = sender_address;
@@ -4806,58 +4708,48 @@ namespace SPIXI
                         {
                             try
                             {
-                                // The sheet arms a 12 s backstop for an exe that never
-                                // answers. A human reading a dialog is not that case, so
-                                // say "I have it" before the wait — the shell re-arms at
-                                // 120 s instead of accusing a live confirm of being lost.
+                                // Tell the sheet "pending" before the wait: a user who reads the
+                                // dialog is not a build that never answers, and the shell then
+                                // waits longer for the answer.
                                 sendTipResultFor("pending", "", tipIdForAnswer);
                                 bool confirmed = await SPayments.confirmTip(this, tipPayee, txForTip.amount, txForTip.fee);
                                 if (!confirmed)
                                 {
-                                    // A cancel is not a failure. "cancel" re-enables the sheet
-                                    // silently — an error line here would tell the user that
-                                    // something went wrong with a tip they chose not to send.
+                                    // A cancel is not a failure: "cancel" enables the sheet again
+                                    // silently, with no error line.
                                     sendTipResultFor("cancel", "", tipIdForAnswer);
                                     return;
                                 }
-                                /* ★ C6 (Session AD): the tip token carries the AMOUNT. It used to be
-                                 * `"tip:" + txForTip.id` — and `Transaction.id` is a byte[], so every
-                                 * tip ever stored or sent read `tip:System.Byte[]` (the baseline had
-                                 * the same line). Core keeps the text after the first ':' as the
-                                 * reaction's per-sender data (≤ 32 chars in total; an IxiNumber
-                                 * string fits, a txid string never did), so the recipient can now
-                                 * show "Tipped 5 IXI". The amount is what the TIPPER's client claims —
-                                 * a display fact, never a balance; the real transfer is the tx. */
+                                /* The tip token holds the AMOUNT ("tip:<amount>"). Core keeps the
+                                 * text after the first ':' as the data of the reaction per sender
+                                 * (a short text: an IxiNumber string fits), so the recipient can
+                                 * show the amount. It is what the client of the TIPPER says: a
+                                 * display fact, never a balance; the real transfer is the tx. */
                                 string tipToken = "tip:" + txForTip.amount.ToString();
                                 if (friend.addReaction(IxianHandler.getWalletStorage().getPrimaryAddress(), new ReactionMessage(msgIdForTip, tipToken), channelForTip))
                                 {
-                                    CoreMessageWriter.arrivals.markDirty(friend.walletAddress.ToString(), channelForTip);   // ★ #1155 r4 m2: the tip pill survives a quick re-open
+                                    CoreMessageWriter.arrivals.markDirty(friend.walletAddress.ToString(), channelForTip);   // the tip mark must be on disk for a quick open of the chat again
                                     updateReactions(msgIdForTip, channelForTip);
-                                    sendSilentReaction(friend, msgIdForTip, tipToken, channelForTip);   // ★ S9 (Damir): a tip reaction raises no push notification
+                                    sendSilentReaction(friend, msgIdForTip, tipToken, channelForTip);   // a tip reaction raises no push notification
                                     IxianHandler.addTransaction(txForTip, relaysForTip, new() { senderForTip }, null, true);
-                                    // D-10: the SHEET reports the result — it morphs and closes,
-                                    // and the tip pill lands over the message via addReactions.
+                                    // The SHEET reports the result, and the tip mark comes on the
+                                    // message through updateReactions above.
                                     sendTipResultFor("1", "", tipIdForAnswer);
                                 }
                                 else
                                 {
-                                    // 🟡 D-12: this is the "you already tipped this message" case in
-                                    // practice (Damir proved the one-tip rule by testing, and it holds
-                                    // in legacy too) — but Friend.addReaction is Ixian-Core and can
-                                    // refuse for reasons we cannot enumerate, so the copy stays
-                                    // generic until the BE engineer confirms. It is at least INLINE
-                                    // and on the sheet now, instead of a native dialog.
-                                    // ★ #950: the one refusal we CAN name gets its true copy (a race: a tip
-                                    // that landed between the pre-check and the confirm); the rest stay generic.
+                                    // In practice: "you already tipped this message" (a tip that
+                                    // came between the first test and the confirm). That refusal
+                                    // gets its own text; Friend.addReaction is Ixian-Core and can
+                                    // refuse for other reasons, which get the generic text.
                                     sendTipResultFor("0", SpixiLocalization._SL(hasOwnTip(msg) ? "chat-modal-tip-already-body" : "chat-modal-tip-error-body"), tipIdForAnswer);
                                 }
                             }
                             catch (Exception commitEx)
                             {
-                                // The sheet is WAITING and its dismissal is disabled while money
-                                // is in flight. An unanswered exit strands it until the 12 s
-                                // backstop. The known residual of the D-10 note still applies:
-                                // a throw AFTER addReaction leaves a pill over a "failed" answer.
+                                // The sheet is WAITING and cannot be dismissed: answer it. Known
+                                // limit: a throw AFTER addReaction leaves a tip mark over a
+                                // "failed" answer.
                                 Logging.error("Tip commit failed: " + commitEx);
                                 try { sendTipResultFor("0", SpixiLocalization._SL("chat-modal-tip-error-body"), tipIdForAnswer); } catch (Exception) { }
                             }
@@ -4867,23 +4759,11 @@ namespace SPIXI
                     }
                     catch (Exception tipEx)
                     {
-                        /* The sheet is WAITING. Answer it, then let the log carry the detail.
-                         *
-                         * 🟡 KNOWN RESIDUAL (review r2 finding 2b, logged in
-                         * docs/f5-findings-2026-08-15.md under D-10). This answer is always
-                         * "not sent". friend.addReaction above commits the tip pill to the
-                         * LOCAL store before sendReaction and addTransaction run, so a throw
-                         * in either of those two leaves the sheet saying "failed" over a
-                         * message that already carries a tip pill.
-                         * It is NOT fixed here, on purpose:
-                         *   · an honest third answer ("unsure") needs a new string in 13
-                         *     locale files — the same block that holds D-12;
-                         *   · rolling the reaction back needs a remove counterpart to
-                         *     Friend.addReaction, which is Ixian-Core, and this repository
-                         *     holds no evidence that one exists (#215: zero C# without
-                         *     evidence). The BE engineer answers this.
-                         * Before #348 the same throw escaped into onNavigating and destroyed
-                         * the conversation document, so this catch is still the big win. */
+                        /* The sheet is WAITING: answer it; the log has the detail. Known limit:
+                         * the answer is always "not sent", but friend.addReaction stores the tip
+                         * mark locally before sendReaction and addTransaction run, so a throw in
+                         * one of those two leaves "failed" over a message that has a tip mark.
+                         * Ixian-Core has no call here that takes a reaction back. */
                         Logging.error("Tip failed with an exception: " + tipEx);
                         sendTipResult(false, SpixiLocalization._SL("chat-modal-tip-error-body"));
                     }
@@ -4896,15 +4776,9 @@ namespace SPIXI
                         Logging.error("Send IXI is not supported in this chat.");
                         return;
                     }
-                    /* ★★ MINOR-5 (#46 loop r2) — GUARD THE LOOKUP. `getMessages` can return
-                     * null, and `Find` returns null for an id that is not in this channel.
-                     * The old line chained `.senderAddress` onto both, so a stale or crafted
-                     * id threw a NullReferenceException. `onContextAction` is dispatched BARE
-                     * from `onNavigating` (:333), and this file already records what that
-                     * costs: an escaping exception leaves a MAUI Navigating handler unhandled
-                     * and takes the process down on Android and iOS (the note at the top of this method).
-                     * ⚠ THIS FILE MIXES BOTH FORMS. `:1810` and `:1831` guard; four sites did
-                     * not. All four are repaired in this batch. Count the surfaces. */
+                    /* Guard the lookup: getMessages can return null, and Find returns null for an
+                     * id that is not in this channel. An exception must not leave onNavigating
+                     * (see the note at the top of this method). */
                     FriendMessage? req_msg = friend.getMessages(selectedChannel)?.Find(x => x.id != null && x.id.SequenceEqual(msg_id));
                     if (req_msg == null || req_msg.senderAddress == null)
                     {
@@ -4916,7 +4790,7 @@ namespace SPIXI
                     if (new_friend != null)
                     {
                         new_friend.save();
-                        SRequestIgnore.remove(new_friend_address.ToString());   // ★ #985 (r3): the user's own request is their latest word — take it off the ignore list BEFORE the send (a throwing send must not leave it listed)
+                        SRequestIgnore.remove(new_friend_address.ToString());   // my own request is my last word: off the ignore list BEFORE the send (a send that throws must not leave it listed)
 
                         UIHelpers.shouldRefreshContacts = true;
 
@@ -4929,10 +4803,9 @@ namespace SPIXI
                     }
                     break;
 
-                /* ★★ MINOR-5 (#46 loop r2): the same unguarded chain as sendContactRequest
-                 * above, twice. One lookup serves both rows now, so the rule has ONE home.
-                 * ⚠ Scope is unchanged: kick and ban stay bot-room only. This guard refuses
-                 * a message id the channel does not hold; it grants nothing. */
+                /* One guarded lookup for both rows. The scope does not change: kick and ban are
+                 * for a bot room only. The guard refuses a message id that the channel does not
+                 * hold; it grants nothing. */
                 case "kickUser":
                 case "banUser":
                     {
@@ -4957,27 +4830,25 @@ namespace SPIXI
                     if (friend.bot)
                     {
                         StreamProcessor.sendMsgReport(friend, msg_id, selectedChannel);
-                        CoreMessageWriter.arrivals.forgetMessage(friend.walletAddress.ToString(), msg_id);   // ★ P0 #1155: never put back
-                        CoreMessageWriter.arrivals.markDirty(friend.walletAddress.ToString(), selectedChannel);   // ★ #1155 r3 m2: the blanked row reaches disk before a quick re-open
+                        CoreMessageWriter.arrivals.forgetMessage(friend.walletAddress.ToString(), msg_id);   // never put back
+                        CoreMessageWriter.arrivals.markDirty(friend.walletAddress.ToString(), selectedChannel);   // the blanked row must be on disk before a quick open of the chat again
                         friend.deleteMessage(msg_id, selectedChannel);
-                        ChatMediaStore.deleteMessage(friend.walletAddress, msg_id);   // ★ photo1a review round 1 (F2): the reported row is blanked — its kept thumbnail and peaks go with it (never throws)
+                        ChatMediaStore.deleteMessage(friend.walletAddress, msg_id);   // the reported row is blanked: its kept thumbnail and waveform peaks go with it (never throws)
                         SLastMessage.afterDelete(friend, msg_id);   // ★ 7b #46 r1 (A-MINOR-1): same as the delete below
                     }
                     break;
 
                 case "cancelInvite":
-                    // ★ Batch B (#544) B2 — app-invite CANCEL (#533 ①, the locked shape): the
-                    // RECIPIENT's invite is REMOVED through the existing msgDelete path, and the
-                    // SENDER'S copy STAYS (the shell paints it as a persistent "Canceled"
-                    // tombstone — the #214 declined pattern; the user keeps the bubble unless
-                    // they delete it). So: sendMsgDelete to the peer, NO local delete. Guarded to
-                    // an OWN appSession message — anything else is a no-op (a crafted id must
-                    // not turn into a remote delete of somebody else's message).
+                    // Cancel my own app invite: the invite of the RECIPIENT is removed through
+                    // the msgDelete path, and the copy of the SENDER STAYS (the shell shows it as
+                    // "Canceled"). So: a delete message to the peer and NO local delete. Only for
+                    // an OWN appSession message; for any other id nothing is sent (an id from the
+                    // WebView must not become a remote delete of another message).
                     {
                         FriendMessage inv_msg = friend.getMessages(selectedChannel)?.Find(x => x.id != null && x.id.SequenceEqual(msg_id));
                         if (inv_msg != null && inv_msg.type == FriendMessageType.appSession && inv_msg.localSender && !friend.bot)
                         {
-                            sendSilentMsgDelete(friend, msg_id, selectedChannel);   // ★ A10 (#1128)
+                            sendSilentMsgDelete(friend, msg_id, selectedChannel);   // sent with no push notification
                             Utils.sendUiCommand(this, "cancelInviteResult", Crypto.hashToString(msg_id), "ok");
                         }
                         else
@@ -4988,12 +4859,9 @@ namespace SPIXI
                     break;
 
                 case "deleteMessage":
-                    // #334 (file-send Cancel): deleting an OWN un-completed file OFFER
-                    // is the cancel path — ALSO kill the in-memory outgoing transfer,
-                    // or the "deleted" offer kept serving a late Accept until an app
-                    // restart. Deleting the message keeps it dead across history
-                    // reloads (the SpixiLocalStorageCallbacks resurrect re-prepares
-                    // only surviving incomplete own fileHeader messages).
+                    // A delete of my OWN file OFFER that is not completed is its cancel: remove
+                    // the outgoing transfer in memory too, or the deleted offer would still serve
+                    // a late Accept until the app starts again.
                     {
                         FriendMessage del_msg = friend.getMessages(selectedChannel)?.Find(x => x.id != null && x.id.SequenceEqual(msg_id));
                         if (del_msg != null && del_msg.type == FriendMessageType.fileHeader && del_msg.localSender && !del_msg.completed)
@@ -5002,22 +4870,22 @@ namespace SPIXI
                         }
                         if (del_msg != null && del_msg.type == FriendMessageType.fileHeader && del_msg.localSender)
                         {
-                            // ★ S9 (#1200): my durable Sent/ copy leaves with the message (only a path under Sent/)
+                            // My durable Sent/ copy leaves with the message (only a path under Sent/).
                             TransferManager.removeOutgoingTransfer(del_msg.transferId);
                             deleteSentCopyOf(del_msg);
                         }
-                        if (del_msg != null && del_msg.type == FriendMessageType.fileHeader && del_msg.localSender) ChatMediaStore.deleteMessage(friend.walletAddress, msg_id);   // ★ photo1a review round 1 (F2): my Sent copy left just now — so does what was kept from it (a bot room's own delete waits for the server echo; never throws)
+                        if (del_msg != null && del_msg.type == FriendMessageType.fileHeader && del_msg.localSender) ChatMediaStore.deleteMessage(friend.walletAddress, msg_id);   // what was kept from my Sent copy goes too (in a bot room the delete waits for the echo of the server; never throws)
                     }
-                    sendSilentMsgDelete(friend, msg_id, selectedChannel);   // ★ A10 (#1128)
+                    sendSilentMsgDelete(friend, msg_id, selectedChannel);   // sent with no push notification
                     if (!friend.bot)
                     {
-                        CoreMessageWriter.arrivals.forgetMessage(friend.walletAddress.ToString(), msg_id);   // ★ P0 #1155: never put back
-                        CoreMessageWriter.arrivals.markDirty(friend.walletAddress.ToString(), selectedChannel);   // ★ #1155 r3 m2: the blanked row reaches disk before a quick re-open
+                        CoreMessageWriter.arrivals.forgetMessage(friend.walletAddress.ToString(), msg_id);   // never put back
+                        CoreMessageWriter.arrivals.markDirty(friend.walletAddress.ToString(), selectedChannel);   // the blanked row must be on disk before a quick open of the chat again
                         if (friend.deleteMessage(msg_id, selectedChannel))
                         {
                             deleteMessage(msg_id, selectedChannel);
-                            // ★ C16 / Q12 (Session AD): Core just recomputed lastMessage —
-                            // the chats row learns it NOW, not at the next full flush.
+                            // Core has just computed lastMessage again: the chats row learns it
+                            // NOW, not at the next full flush.
                             UIHelpers.refreshChatRow(friend);
                         }
                         if (SLastMessage.afterDelete(friend, msg_id))   // ★ 7b #46 r1 (A-MINOR-1): a miss left the text in the saved excerpt (F9)
@@ -5027,11 +4895,12 @@ namespace SPIXI
                     }
                     break;
 
-                /* ★ S8 (#1232): `react:<msgIdHex>:<index>` — the hex id and 0 ≤ index ≤ 5 are validated (else ignored), then the
-                 * like case below is the ONE writer for both verbs. `like` (the old verb) = index 1 (❤️, quickIndex's default),
-                 * whose wire is still the bare `like:`. One reaction per person per message, not removable (Core
-                 * FriendMessage.addReaction keeps the FIRST `like` per sender — FriendMessage.cs:282): a second emoji adds and
-                 * sends nothing. The like body is the old one with ReactionSet.wireFor in place of the literal. */
+                /* react:<message id hex>:<index>: the hex id and the index are validated (else
+                 * the verb is ignored); then the like case below is the ONE writer for both
+                 * verbs. `like` (the old verb) is the heart, quickIndex's default. One reaction
+                 * per person per message, and it cannot be removed: Core's
+                 * FriendMessage.addReaction keeps the FIRST one per sender, so a second emoji
+                 * adds nothing and sends nothing. */
                 case "react":
                     {
                         int index = ReactionSet.parseIndex(data);
@@ -5045,13 +4914,11 @@ namespace SPIXI
                     goto case "like";
 
                 case "like":
-                    string wire = ReactionSet.wireFor(quickIndex);   // ★ S8 (#1232): see `react` above
+                    string wire = ReactionSet.wireFor(quickIndex);   // see `react` above
                     var address = IxianHandler.getWalletStorage().getPrimaryAddress();
-                    /* ★★ ROUND 3 (review3-cs MINOR-1) — THE WRITER OF THE PAIR. It read the
-                     * same raw chain and threw on a group with no BotInfo: the tap did
-                     * nothing and no reaction was stored. Read `updateReactions` for why
-                     * the BotInfo term stays beside the one-truth predicate. Both sites
-                     * must derive on exactly the same condition. */
+                    /* The WRITER of the pair: updateReactions is the reader, and both must derive
+                     * the address on exactly the same condition. Read updateReactions for why the
+                     * botInfo test stands beside hidesParticipants. */
                     if (Utils.hidesParticipants(friend)
                         && friend.metaData?.botInfo != null
                         && friend.users.getOwner() != null
@@ -5062,32 +4929,29 @@ namespace SPIXI
                     }
                     if (friend.addReaction(address, new ReactionMessage(msg_id, wire), selectedChannel))
                     {
-                        CoreMessageWriter.arrivals.markDirty(friend.walletAddress.ToString(), selectedChannel);   // ★ #1155 r4 m2
+                        CoreMessageWriter.arrivals.markDirty(friend.walletAddress.ToString(), selectedChannel);   // the reaction must be on disk for a quick open of the chat again
                         updateReactions(msg_id, selectedChannel);
-                        sendSilentReaction(friend, msg_id, wire, selectedChannel);   // ★ S9 (Damir): a like raises no push notification
+                        sendSilentReaction(friend, msg_id, wire, selectedChannel);   // a like raises no push notification
                     }
                     break;
             }
         }
 
-        /* ★ A10 (#1128, Damir: "B gets one notification per deleted message, opens the chat, nothing new").
-         * Core's sendMsgDelete sends with send_push_notification TRUE (CoreStreamProcessor.cs:2852–2857, the push-TRUE call at :2856), so the push
-         * server shows a visible notification per delete, and the receiver cannot filter it (the push carries only
-         * the sender address). The SAME message, queued and stored on the server exactly like sendMsgDelete
-         * (pending + server, remove_after_sending false), with the push flag OFF — an offline peer still gets the
-         * delete, silently. The msgRead precedent below (sendSpixiMessage(…, true, true, false, false)). */
+        /* A delete with no push notification. Core's sendMsgDelete asks for a push, so the
+         * push server shows one notification per deleted message. This is the SAME message,
+         * queued and kept on the server as Core's is, with the push flag OFF: a peer that is
+         * offline still gets the delete, silently. */
         private static void sendSilentMsgDelete(Friend friend, byte[] msg_id, int channel)
         {
             SpixiMessage spixi_message = new SpixiMessage(SpixiMessageCode.msgDelete, msg_id, channel);
             StreamProcessor.sendSpixiMessage(friend, spixi_message, null, null, true, true, false, false);
         }
 
-        /* ★ S9 (Damir, A3 fix r1): SILENT REACTIONS. Core's sendReaction sends with send_push_notification TRUE
-         * (Ixian-Core CoreStreamProcessor.cs:2882-2887), so every like and every tip made the push server show a notification
-         * on the receiver's phone. The SAME msgReaction message (Core's own ReactionMessage bytes, the same channel), queued
-         * and stored on the server exactly like Core's (pending + server, remove_after_sending false), with the push flag
-         * OFF — the sendSilentMsgDelete pattern above (#1128). An offline peer still gets the reaction, silently. Every
-         * reaction this app sends goes through here (the like case and the tip commit); Core's sendReaction is called nowhere. */
+        /* Reactions with no push notification. Core's sendReaction asks for a push, so every
+         * like and every tip would show a notification on the phone of the receiver. This is
+         * the SAME msgReaction message (Core's own ReactionMessage bytes, the same channel),
+         * queued and kept on the server as Core's is, with the push flag OFF. Every reaction
+         * that this app sends goes through here; Core's sendReaction is called nowhere. */
         private static void sendSilentReaction(Friend friend, byte[] msg_id, string reaction, int channel)
         {
             SpixiMessage spixi_message = new SpixiMessage(SpixiMessageCode.msgReaction, new ReactionMessage(msg_id, reaction).getBytes(), channel);
@@ -5101,7 +4965,7 @@ namespace SPIXI
 
         public void loadApps()
         {
-            p1SpareAfterWork("loadapps");   // ★ #1166 lever 4 probe — TEMPORARY: stamped only inside the 600 ms after a SPARE present (SpixiContentPage)
+            p1SpareAfterWork("loadapps");   // a temporary probe: stamped only just after the present of a SPARE (SpixiContentPage)
             Utils.sendUiCommand(this, "clearApps");
             var apps = Node.MiniAppManager.getInstalledApps();
             lock (apps)
@@ -5120,7 +4984,7 @@ namespace SPIXI
                         {
                             icon = "";
                         }
-                        icon = Utils.imageToDataUri(icon);   // X1
+                        icon = Utils.imageToDataUri(icon);
                         Utils.sendUiCommand(this, "addApp", app.id, app.name, icon, app.publisher);
                     }
                     catch (Exception e)

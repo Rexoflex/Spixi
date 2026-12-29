@@ -4,7 +4,7 @@
  *     the long-press MESSAGE MENU and the reactions INSPECT sheet (both opened with blurDismiss — overlay.js, S2);
  *     the inspect sheet is opened FIRST in a fresh boot (#46 r1 C-MINOR-3: it must not lean on the menu's listener)
  *   · mobile (no data-desktop): the same blur closes none of them
- * ⚠ The menu and inspect-sheet rows need S2's overlay.js `blurDismiss` (the merged tree); the selector row is chat.html's own.
+ * ⚠ The menu and inspect-sheet rows need S2's overlay.js `blurDismiss` (the merged tree); the selector row is title-panel.js.
  * Deliberate breaks: see the S8 S1 hand-back. */
 import { s1Kit } from '../pins-s7b/s1-boot.mjs';
 
@@ -49,10 +49,10 @@ export default async function (h) {
     const title = d.querySelector('.c-topbar__identity-wrap');
     if (title) title.click();
     await sleep(60);
-    r.selectorOpen = !!d.querySelector('.chat-channel-overlay');
+    r.selectorOpen = !!d.querySelector('.c-titlepanel[data-open]');
     W.dispatchEvent(new W.Event('blur'));
     await sleep(320);   // the close detaches after its slide (≤ 260 ms)
-    r.selectorAfter = !!d.querySelector('.chat-channel-overlay');
+    r.selectorAfter = !!d.querySelector('.c-titlepanel[data-open]');
     r.noErr = noErr(errs);
     return r;
   };

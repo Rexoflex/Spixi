@@ -26,7 +26,7 @@ import { createButton } from './button.js';
 import { capGraphemes } from './chatlist-item.js';
 import { cleanName } from './typed-bubbles.js';
 
-/* "{name}" → a <bdi>: a name of the other direction does not re-order the sentence, as long as the name is clean (askName below):
+/* "{name}" → a <bdi>: a name of the other direction does not re-order the sentence, as long as the name is clean (shortContactName below):
    a <bdi> alone ends at a PDI inside the name. dir="auto" reads the words, not the name. */
 function agentSay(el, tpl, name) {
   el.dir = 'auto';
@@ -35,6 +35,14 @@ function agentSay(el, tpl, name) {
     if (part) el.append(part);
   });
   return el;
+}
+/* A contact's name inside our own sentence. The contact chooses it, so it is cleaned, at most 60 characters as a reader counts them and
+   240 code points (one character can carry marks without end), else the short address */
+export function shortContactName(name, address) {
+  const n = cleanName(name);
+  if (!n) return truncateAddressMiddle(address || '');
+  const c = [...(capGraphemes(n, 60) || n)];
+  return c.length > 240 ? c.slice(0, 240).join('') + '…' : c.join('');
 }
 const agentEl = (tag, cls, ...kids) => { const n = document.createElement(tag); n.className = cls; n.append(...kids); return n; };
 
@@ -97,14 +105,7 @@ export function createAgentChat({ root, getLog, getName, getAddress, getStrings,
     el.addEventListener('focusin', (e) => { focused = e.target; });
     el.addEventListener('focusout', () => setTimeout(() => { if (el.isConnected && !el.contains(document.activeElement)) focused = null; }));
   }
-  /* the contact chooses the name, and the question holds it three times: cleaned, at most 60 characters as a reader counts them and
-     240 code points (one character can carry marks without end), else the short address */
-  const askName = () => {
-    const n = cleanName(getName());
-    if (!n) return truncateAddressMiddle(getAddress() || '');
-    const c = [...(capGraphemes(n, 60) || n)];
-    return c.length > 240 ? c.slice(0, 240).join('') + '…' : c.join('');
-  };
+  const askName = () => shortContactName(getName(), getAddress());
   function question() {
     const strings = getStrings() || {}, name = askName();
     const answer = (yes) => {
@@ -118,7 +119,7 @@ export function createAgentChat({ root, getLog, getName, getAddress, getStrings,
     const title = agentSay(agentEl('h2', 'c-agent-ask__title'), strings.agentAskTitle || '{name} says it is an agent', name);
     title.id = 'agent-ask-title';
     const card = agentEl('div', 'c-agent-ask', agentEl('div', 'c-agent-ask__card', title,
-      agentSay(agentEl('p', 'c-agent-ask__body'), strings.agentAskBody || 'Show this as an agent chat? The chat gets a new look and can have threads. You can see when {name} works, and stop it. {name} gets no other rights.', name),
+      agentSay(agentEl('p', 'c-agent-ask__body'), strings.agentAskBody || 'An agent chat has its own look and can have threads for separate topics. You see when {name} is working and can stop it. {name} gets no extra permissions.', name),
       agentEl('div', 'c-agent-ask__acts',
         createButton({ label: strings.agentAskNo || 'Keep as normal chat', type: 'text', size: 44, onClick: () => answer(false) }),
         createButton({ label: strings.agentShow || 'Show as agent chat', type: 'tonal', size: 44, onClick: () => answer(true) }))));
@@ -128,7 +129,8 @@ export function createAgentChat({ root, getLog, getName, getAddress, getStrings,
   }
   function line() {
     const strings = getStrings() || {};
-    const b = agentEl('button', 'c-agent-asked__pill', agentEl('span', '', (strings.agentNow || 'Now an agent chat.') + ' ', agentEl('span', 'c-agent-asked__go', strings.agentNowLink || 'Change it in chat info')));
+    const now = strings.agentNow || 'Agent chat is on.', gap = /[\u3002\uFF0E]$/.test(now) ? '' : ' ';   // a full-width stop brings its own space
+    const b = agentEl('button', 'c-agent-asked__pill', agentEl('span', '', now + gap, agentEl('span', 'c-agent-asked__go', strings.agentNowLink || 'Change in chat info')));
     b.type = 'button';
     b.addEventListener('click', () => send('ixian:details'));
     return agentEl('div', 'c-agent-asked', b);

@@ -6200,6 +6200,115 @@ div.c-mgrid__load { pointer-events: none; font-variant-numeric: tabular-nums; }
 }
 
 </style><!-- ★ S10 P1 (#1254): the paste / attach strip (replaces the S9 preview sheet) -->
+<style data-src="../styles/components/title-panel.css">
+/* The list that opens from the title of a chat (title-panel.js): threads and channels. Phone: the top bar grows down, bar and list
+   are one piece. Computer (data-desktop): a card under the name. data-title-panel on <html>: "open", then "closing" until it is gone. */
+.c-titlepanel {
+  --titlepanel-top: calc(var(--layout-bar-top) + var(--safe-top, 0px));
+  --titlepanel-ground: var(--surface-sheet);
+  position: fixed;
+  inset: 0;
+  z-index: 15;   /* under the top bar (--z-20) and over the messages; the message field goes under it while it is there */
+}
+html[data-title-panel] .c-composer { z-index: var(--z-10); }
+.c-titlepanel__dim { position: absolute; inset: 0; background: var(--surface-scrim-overlay); opacity: 0; transition: opacity var(--duration-200) var(--easing-standard); }
+.c-titlepanel[data-open] > .c-titlepanel__dim { opacity: 1; }
+.c-titlepanel:not([data-open]) { pointer-events: none; }
+.c-titlepanel__box {
+  position: absolute;
+  inset-inline: 0;
+  top: var(--titlepanel-top);
+  max-height: min(66%, calc(100% - var(--titlepanel-top) - var(--spacing-8)));
+  padding-inline: var(--safe-left, 0px) var(--safe-right, 0px);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 0 0 var(--radius-24) var(--radius-24);
+  background: var(--titlepanel-ground);
+  box-shadow: var(--elevation-3);
+  clip-path: inset(0 0 100% 0 round 0 0 24px 24px);
+  transition: clip-path var(--duration-200) var(--easing-standard);
+}
+/* at the end the clip lies outside of the box, so the shadow shows */
+.c-titlepanel[data-open] > .c-titlepanel__box[data-shown] { clip-path: inset(0 0 -48px 0 round 0 0 24px 24px); transition: clip-path var(--duration-300) var(--easing-decelerate); }
+.c-titlepanel__box:focus { outline: none; }
+/* the open bar has the ground of the list, and no line between them */
+html[data-title-panel="open"]:not([data-desktop]) .c-topbar.c-titlepanel-bar { background: var(--surface-sheet); border-bottom-color: var(--surface-sheet); }
+
+.c-titlepanel__scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--spacing-8); }
+.c-titlepanel__list { display: flex; flex-direction: column; gap: var(--spacing-2); }
+.c-titlepanel__note { margin: 0; padding: var(--spacing-8) var(--spacing-12) var(--spacing-12); color: var(--text-neutral-02); font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); overflow-wrap: anywhere; }
+.c-titlepanel__wait { margin: 0; padding: var(--spacing-16); text-align: center; color: var(--text-neutral-02); font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); }
+
+.c-titlepanel__row { flex: none; display: flex; align-items: center; gap: var(--spacing-12); box-sizing: border-box; width: 100%; min-height: var(--row-h-stacked); padding: var(--spacing-8) var(--spacing-12); border: 0; border-radius: var(--radius-16); background: transparent; color: var(--text-neutral-01); font-family: var(--font-secondary); text-align: start; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.c-titlepanel__sign { flex: none; width: var(--spacing-16); margin-inline-end: calc(-1 * var(--spacing-4)); text-align: center; color: var(--text-neutral-02); font-size: var(--font-size-body-lg); font-weight: var(--font-weight-regular); }
+.c-titlepanel__main { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: var(--spacing-2); }
+.c-titlepanel__name, .c-titlepanel__line { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; unicode-bidi: isolate; }
+.c-titlepanel__name { font-size: var(--font-size-body-md); line-height: var(--line-height-body-md); font-weight: var(--row-name-weight); }
+.c-titlepanel__line { font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); color: var(--text-neutral-02); }
+.c-titlepanel__side { flex: none; align-self: stretch; display: flex; flex-direction: column; align-items: flex-end; gap: var(--spacing-4); padding-top: var(--spacing-4); }
+.c-titlepanel__time { font-size: var(--font-size-body-xs); line-height: var(--line-height-body-xs); color: var(--text-neutral-02); }
+.c-titlepanel__here { display: none; color: var(--icon-action-default); }
+.c-titlepanel__count { direction: ltr; box-sizing: border-box; flex: none; min-width: var(--spacing-20); height: var(--spacing-20); padding-inline: var(--spacing-4); display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-full); background: var(--surface-accent); color: var(--text-neutral-inverse-01); font-family: var(--font-secondary); font-size: var(--font-size-label-xs); line-height: 1; font-weight: var(--font-weight-semibold); }
+.c-titlepanel__point { flex: none; width: 8px; height: 8px; margin-inline: var(--spacing-4); border-radius: var(--radius-full); background: var(--icon-accent); }
+/* a channel has one line: its sign and its mark stand on the middle of it */
+.c-titlepanel__row--one > .c-titlepanel__side { justify-content: center; padding-top: 0; }
+.c-titlepanel__row--one { min-height: var(--row-h-nav); }
+.c-titlepanel__row[data-waits]:not([aria-current]) .c-titlepanel__name { font-weight: var(--row-name-weight-unread); }
+.c-titlepanel__row[aria-current] { background-color: var(--surface-press-row); }
+.c-titlepanel__row[aria-current] .c-titlepanel__here { display: inline-flex; }
+.c-titlepanel__row[aria-current] .c-titlepanel__count, .c-titlepanel__row[aria-current] .c-titlepanel__point { display: none; }
+@media (hover: hover) and (pointer: fine) { .c-titlepanel__row:hover { background-image: linear-gradient(var(--surface-press-row), var(--surface-press-row)); } }
+.c-titlepanel__row:active { background-image: linear-gradient(var(--surface-press-row-hover), var(--surface-press-row-hover)); }
+.c-titlepanel__row:focus-visible { outline: var(--outline-width-2) solid var(--outline-focus); outline-offset: calc(-1 * var(--outline-width-2)); }
+.c-titlepanel__row--more { justify-content: center; min-height: var(--size-target-min); color: var(--text-action-default); font-size: var(--font-size-body-md); line-height: var(--line-height-body-md); font-weight: var(--font-weight-medium); }
+
+.c-titlepanel__why { padding: var(--spacing-12) var(--spacing-12) var(--spacing-8); overflow-wrap: anywhere; }
+.c-titlepanel__why > p { margin: 0; }
+.c-titlepanel__why-title { font-size: var(--font-size-body-md); line-height: var(--line-height-body-md); font-weight: var(--font-weight-semibold); }
+.c-titlepanel__why > .c-titlepanel__why-text { margin-top: var(--spacing-4); color: var(--text-neutral-02); font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); }
+
+.c-titlepanel__foot { flex: none; position: relative; padding: var(--spacing-8) var(--spacing-16) var(--spacing-16); }
+.c-titlepanel__foot > .c-button { background: var(--surface-press-row); color: var(--text-action-default); font-weight: var(--font-weight-medium); }
+@media (hover: hover) and (pointer: fine) { .c-titlepanel__foot > .c-button:hover { background: var(--surface-press-row-hover); } }
+.c-titlepanel__foot > .c-button:active { background: var(--surface-press-row-hover); }
+/* there is more under the edge */
+.c-titlepanel__scroll::after { content: ""; position: absolute; inset-inline: 0; bottom: 0; height: var(--spacing-40); background: linear-gradient(transparent, var(--titlepanel-ground)); opacity: 0; pointer-events: none; transition: opacity var(--duration-100) var(--easing-standard); }
+.c-titlepanel__foot::before { content: ""; position: absolute; inset-inline: 0; bottom: 100%; height: var(--spacing-24); background: linear-gradient(transparent, var(--titlepanel-ground)); opacity: 0; pointer-events: none; transition: opacity var(--duration-100) var(--easing-standard); }
+.c-titlepanel__box[data-more] > .c-titlepanel__scroll:last-child::after, .c-titlepanel__box[data-more] > .c-titlepanel__foot::before { opacity: 1; }
+
+/* the rows of the first look come down into their place, one after the other */
+html:not([data-desktop]) .c-titlepanel [data-in] { animation: titlepanel-row var(--duration-300) var(--easing-decelerate) both; animation-delay: calc(var(--in) * 18ms); }
+@keyframes titlepanel-row { from { opacity: 0; transform: translateY(-10px); } }
+
+/* computer: a card under the name */
+html[data-desktop] .c-titlepanel { --titlepanel-ground: var(--surface-menu); }
+html[data-desktop] .c-titlepanel__dim { background: transparent; }
+html[data-desktop] .c-titlepanel__box { top: calc(var(--titlepanel-top) + var(--spacing-8)); inset-inline: var(--spacing-48) auto; width: 360px; max-height: min(560px, 74%, calc(100% - var(--titlepanel-top) - var(--spacing-16))); border-radius: var(--radius-20); clip-path: none; opacity: 0; transform: translateY(calc(-1 * var(--spacing-8))) scale(.98); transform-origin: 40px 0; transition: opacity var(--duration-200) var(--easing-standard), transform var(--duration-200) var(--easing-decelerate); }
+html[data-desktop] .c-titlepanel[data-open] > .c-titlepanel__box[data-shown] { opacity: 1; transform: none; clip-path: none; transition: opacity var(--duration-200) var(--easing-standard), transform var(--duration-200) var(--easing-decelerate); }
+[dir="rtl"][data-desktop] .c-titlepanel__box { transform-origin: calc(100% - 40px) 0; }
+html[data-desktop] .c-titlepanel__row { min-height: 52px; border-radius: var(--radius-12); }
+html[data-desktop] .c-titlepanel__row--one, html[data-desktop] .c-titlepanel__row--more { min-height: var(--size-target-min); }
+@media (max-width: 415px) { html[data-desktop] .c-titlepanel__box { inset-inline: var(--spacing-8); width: auto; } }   /* no room for 48 + 360 + 8 */
+
+/* the title that opens it */
+.c-titlepanel-bar .c-topbar__name { display: flex; align-items: center; gap: var(--spacing-4); max-width: 100%; }
+.c-titlepanel-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; unicode-bidi: isolate; }
+.c-titlepanel-bar .c-titlepanel__count { min-width: 18px; height: 18px; }
+.c-titlepanel-arrow { flex: none; color: var(--icon-neutral-02); transition: transform var(--duration-200) var(--easing-standard); }
+[aria-expanded="true"] .c-titlepanel-arrow { transform: rotate(180deg); }
+
+/* the messages of the thread or channel that was picked */
+#messages[data-comes] { animation: titlepanel-comes var(--duration-300) var(--easing-decelerate); }
+@keyframes titlepanel-comes { from { opacity: 0; transform: translateY(var(--spacing-16)); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .c-titlepanel__dim, .c-titlepanel__box, .c-titlepanel-arrow, .c-titlepanel__scroll::after, .c-titlepanel__foot::before { transition: none !important; }
+  .c-titlepanel [data-in], #messages[data-comes] { animation: none !important; }
+}
+
+</style><!-- the list under the title: threads, channels -->
 <style data-src="../styles/components/format-bar.css">
 /* S20 F (#1378): formatted text in the bubble (msg-format.js) + the composer's Aa format bar (format-bar.js).
    ★ S20F W-11 (#1409): inline code = an OUTLINE chip, no fill (the @-mention is the filled pill); the block keeps the
@@ -7082,86 +7191,6 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     display: flex; flex-direction: column;
   }
   .chat-send-takeover__body { flex: 1; min-height: 0; overflow-y: auto; }
-  /* Bot channels (Option A — channel-as-title, Damir F5 2026-07-08): the CURRENT
-     channel name lives in the topbar title with a chevron-down affordance; tapping
-     the title opens the selector as a panel that slides DOWN from under the topbar
-     (NOT the old under-topbar bar, NOT a bottom sheet). The trailing ⓘ opens the
-     chat-info takeover. */
-  .c-topbar.is-bot-channels .c-topbar__name {
-    display: inline-flex; align-items: center; gap: var(--spacing-4);
-  }
-  .chat-channel-chev { flex: none; color: var(--icon-neutral-02, currentColor); }
-  .chat-channel-unread-dot {
-    flex: none; width: 8px; height: 8px; border-radius: var(--radius-full, 999px);
-    background: var(--icon-accent, #1892ce);
-  }
-  /* top-anchored channel selector: full-viewport scrim + a panel pinned directly
-     under the topbar (its `top` is set inline = the topbar height) that slides
-     down (translateY -100% → 0). */
-  .chat-channel-overlay { position: fixed; inset: 0; z-index: 15; } /* below topbar (--z-20): panel slides out from UNDER the bar; scrim dims messages/composer but NOT the topbar (Damir 2026-07-08) */
-  /* ★ A12 (#1129, Damir screenshot: "the composer is above the dim when selecting channels"): the overlay sits at 15 so
-     the TOPBAR (--z-20) stays above it — but the composer is --z-20 too, so it painted over the scrim. While the selector
-     is open the composer drops under the overlay (10 < 15); the topbar keeps its 20. */
-  html[data-channel-open] .c-composer { z-index: var(--z-10); }
-  .chat-channel-overlay__scrim {
-    position: absolute; inset: 0; background: var(--surface-scrim, rgba(0,0,0,0.4));
-    opacity: 0; transition: opacity var(--duration-200, 200ms) var(--easing-standard, ease);
-  }
-  .chat-channel-overlay.is-open .chat-channel-overlay__scrim { opacity: 1; }
-  /* #268 (Damir): desktop contextual menus carry no backdrop wash — the channel
-     selector is the chat's third contextual dropdown (beside the right-click menu
-     + ⊕ popover, overlay.css). Scrim element stays: outside-click still closes. */
-  html[data-desktop] .chat-channel-overlay__scrim { background: transparent; }
-  .chat-channel-panel {
-    position: absolute; left: 0; right: 0;   /* top set inline = topbar height */
-    max-height: 60vh; overflow-y: auto;
-    background: var(--surface-menu, var(--surface-neutral-01, #fff));
-    border-bottom-left-radius: var(--radius-16, 16px);
-    border-bottom-right-radius: var(--radius-16, 16px);
-    box-shadow: var(--elevation-3, 0 8px 24px rgba(0,0,0,0.24));
-    padding: var(--spacing-12);
-    transform: translateY(-100%);
-    transition: transform var(--duration-200, 200ms) var(--easing-emphasized, ease);
-  }
-  .chat-channel-overlay.is-open .chat-channel-panel { transform: translateY(0); }
-  @media (prefers-reduced-motion: reduce) {
-    .chat-channel-overlay__scrim, .chat-channel-panel { transition: none; }
-  }
-  .chat-channel-panel__title {
-    font-size: var(--font-size-label-sm, 13px);
-    font-weight: var(--font-weight-semibold, 600);
-    color: var(--text-neutral-02, #666);
-    padding: var(--spacing-4) var(--spacing-8) var(--spacing-8);
-  }
-  /* A6 (#302): bot/server description under the panel title. Body-sm neutral-02,
-     clamped to 4 lines — the text is bot-authored and unbounded in length. */
-  .chat-channel-panel__desc {
-    margin: 0;
-    padding: 0 var(--spacing-8) var(--spacing-8);
-    color: var(--text-neutral-02, #666);
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 4;
-    overflow: hidden;
-    overflow-wrap: anywhere;
-  }
-  /* channel list (rows shared by the panel) */
-  .chat-channel-list { display: flex; flex-direction: column; gap: var(--spacing-4); }
-  .chat-channel-list__item {
-    display: flex; align-items: center; gap: var(--spacing-8);
-    width: 100%; padding: var(--spacing-12); border: 0; border-radius: var(--radius-12);
-    background: transparent; color: var(--text-neutral-01, inherit); font: inherit;
-    text-align: start; cursor: pointer;
-  }
-  .chat-channel-list__unread {
-    flex: none; width: 8px; height: 8px; border-radius: var(--radius-full, 999px);
-    background: var(--icon-accent, #1892ce);
-  }
-  .chat-channel-list__item[data-selected] { background: var(--surface-action-tonal-default, rgba(24,146,206,0.12)); }
-  .chat-channel-list__item[data-selected] .chat-channel-list__name { font-weight: var(--font-weight-semibold, 600); }
-  .chat-channel-list__item:hover { background: var(--surface-interactive-hover); }
-  .chat-channel-list__empty { padding: var(--spacing-16); text-align: center; color: var(--text-neutral-02); }
-
   /* @ jump-to-mention FAB (#8). Hidden until an unseen mention of the local user
      exists. It occupies the PRIMARY bottom slot by default (when the scroll-to-latest
      chevron is hidden — i.e. at the bottom, image-1 case); when the chevron is visible
@@ -7437,7 +7466,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     copyText,                // ★ #993: the shared copy with the file:// fallback (menu Copy)
     formatLastSeen,          // ★ #1103: "last seen …" (the header sub-line when the contact is not online)
     stripFormat,             // ★ S20 F (#1378): quote / strip excerpts drop the marks
-    createAgentChat, createChatThreads, createAgentWork,
+    createAgentChat, createChatThreads, createChatChannels, createTitlePanel, createAvatar, createAgentWork,
   } = window.Spixi;
 
   /* —— W5 chat pattern STYLE (Damir 2026-08-12) ——————————————————————————————
@@ -7625,13 +7654,15 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     scheduleComposerFade();
   }
   const agentWork = createAgentWork({ getLog: () => box, getRow: (id) => rows.get(id), getComposer: () => composerEl, getStrings: () => window.SL, send: (verb) => bridge.send(verb), say: (text) => saidRegion._say('', text), paint: (fn) => agentPaint(fn, logAtEnd()), onLine: () => hideTyping() });
-  /* the threads of a 1:1 chat (chat-threads.js): the title says which one is here, the panel of the bot rooms lists them */
+  /* the list that opens from the title (title-panel.js): the threads of a 1:1 chat, or the channels of a bot room */
+  const titlePanel = createTitlePanel({ getBar: () => topbarHost, getStrings: () => window.SL, onChange: () => syncChatOverlay() });   // not on the shared overlay stack: C# hears of it here
   const threads = createChatThreads({
-    getStrings: () => window.SL, send: (verb) => bridge.send(verb), kindLabel: replyKindLabel,
-    openPanel: (title) => openTitlePanel(title, '', ' c-agent-thp'), closePanel: () => closeTitlePanel(),
+    getStrings: () => window.SL, send: (verb) => bridge.send(verb), kindLabel: replyKindLabel, panel: titlePanel,
+    getName: identityTitle, getAddress: () => identity.address, onNew: () => focusNewThread(),
     onTitle: () => renderTopbar(),
     onSwitch() { exitChatSelect(); closeMediaSheetIfOpen(); if (composerEl && getComposerContext(composerEl)) cancelComposerContext(composerEl, { refocus: false }); newStream(); },
   });
+  const channels = createChatChannels({ getStrings: () => window.SL, send: (verb) => bridge.send(verb), panel: titlePanel, getNote: () => mode.description, onTitle: () => renderTopbar(), onSwitch: () => newStream() });
   function copyFailed() { showToast({ text: (window.SL || {}).copyMessageFailed || 'Couldn’t copy this message.', tone: 'error', host: overlayHost, strings: window.SL || {} }); }
   /* #343: ONE call lights up press feedback for every pressable surface in this
      shell (src/components/pressable.js). Delegated on document, so rows created
@@ -7893,17 +7924,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   }
   let callVisible = false;   // showCallButton reveals the topbar phone action (1:1, peer reachable)
 
-  // Bot channel selector state — declared BEFORE the topbar renderer because the
-  // channel-as-title (Option A) reads channelState during the first synchronous
-  // paint (see the bot-channel bridge-protocol note further down).
-  const channelState = { has: false, index: 0, said: 0, name: '', icon: '', unread: false };   // index: also a tap that C# has not answered yet; said: C#'s word
-  let channelList = [];               // accumulated per open, from addChannelToSelector
-  let channelDropdown = null;         // top-anchored selector overlay (open = non-null)
-  let channelSheetBody = null;        // the live channel list inside the panel
-  let channelKeydown = null;          // Esc + Tab-trap handler while the dropdown is open
-  let channelFocusin = null;          // focus containment while the dropdown is open
-  let channelReturnFocus = null;      // element to restore focus to on close (the title trigger)
-  let focusTitleAfterRender = false;  // row-select rebuilds the topbar → focus the new title (review MINOR-2)
+
 
   const topbarHost = document.getElementById('chat-topbar');
   /* ★ #1080 F17: the peer-typing state the TOPBAR reads — declared here, above the first synchronous
@@ -7917,7 +7938,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   function paintTopbarSub() {
     const sub = topbarHost.querySelector('.c-topbar__sub');
     if (!sub) return;
-    const botChannels = mode.isBot && channelState.has;
+    const botChannels = mode.isBot && channels.has;
     const on = topbarTypingOn && !connectivitySub && !botChannels;
     const key = on ? 'on:' + topbarTypingWho : 'off';
     if (key === topbarTypingPainted && (on === sub.hasAttribute('data-typing'))) return;
@@ -7981,8 +8002,8 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
      * rebuilt on six triggers — a presence tick mid-selection would silently drop
      * the bar and strand the user in selection mode with no way out. Detach it,
      * then put it back (listeners live on its own children, so they survive). */
-    const keepSelectBar = topbarHost.querySelector('.c-chatselect-bar'), at = document.activeElement;
-    if (threads.on && at.matches('.c-topbar__identity-wrap')) focusTitleAfterRender = true;   // a thread was picked: the focus is on the title, and stays
+    const keepSelectBar = topbarHost.querySelector('.c-chatselect-bar');
+    const titleHad = (threads.on || mode.isBot) && document.activeElement.matches('.c-topbar__identity-wrap');   // it is made anew below and keeps the focus
     topbarHost.textContent = '';
     if (keepSelectBar) topbarHost.append(keepSelectBar);
     const s = window.SL || {};
@@ -7990,7 +8011,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     // becomes the current channel name + chevron and opens the channel selector;
     // a trailing ⓘ opens the chat-info takeover. Otherwise the identity block
     // behaves as before (group/blind → chat-info takeover; 1:1 → ContactDetails).
-    const botChannels = mode.isBot && channelState.has;
+    const botChannels = mode.isBot && channels.has;
 
     // #248/#249: ALL chat info lives on the SHELL side now (the ContactDetails
     // group/bot/contact surface) — same desktop pane / takeover behavior for
@@ -8023,7 +8044,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
         // channel-as-title: the channel name is the header label in bot mode; the
         // bot name/address drops to the sub-line so the identity stays visible.
         // #211: a nameless identity shows its address MIDDLE-TRUNCATED, never in full.
-        name: botChannels ? ('# ' + (channelState.name || '')) : identityTitle(),
+        name: botChannels ? ('# ' + channels.name) : identityTitle(),
         sub: topbarSubText(botChannels),   // M16 connectivity override lives inside
         address: identity.address || identity.name || '',
         online: botChannels ? false : identity.online,
@@ -8036,7 +8057,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       // Header tap. bot channels → open the channel selector (title = affordance).
       // #248: everything else routes like the info icon — 1:1 AND groups go to the
       // shell-side surface (ixian:details); plain bots keep the in-chat takeover.
-      onIdentity: botChannels ? () => openChannelSelector() : threads.on ? () => { if (channelDropdown) closeChannelSelector(); else threads.open(); } : infoTap,
+      onIdentity: botChannels ? channels.open : threads.on ? threads.open : infoTap,
       onBack: () => bridge.send('ixian:back'),
       /* A3 (#302): the unread-elsewhere state has to ride the BACK LABEL, not a
          nested badge element. createButton puts backLabel on the button's
@@ -8049,37 +8070,16 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     /* ★ V1A-M C-2 (#46 r1/r2): channel mode titles the CHANNEL, but the avatar is the bot's. With the M3 flag ON and the
        two names' emoji differing, re-make the avatar with the bot's name (createTopbar's other args). Flag OFF = untouched. */
     const SpA = window.Spixi;
-    if (botChannels && SpA && SpA.v1Flag && SpA.v1Flag('groupavatars') && SpA.groupEmojiOf('# ' + (channelState.name || '')) !== SpA.groupEmojiOf(identityTitle())) {
+    if (botChannels && SpA && SpA.v1Flag && SpA.v1Flag('groupavatars') && SpA.groupEmojiOf('# ' + channels.name) !== SpA.groupEmojiOf(identityTitle())) {
       const chAv = tb.querySelector('.c-topbar__identity-wrap > .c-avatar');
       if (chAv) chAv.replaceWith(SpA.createAvatar({ src: identity.avatar || null, name: identityTitle(), address: identity.address || identity.name || '', size: 40, online: false, group: !!mode.isMulti }));
     }
 
-    // Inject the chevron (and an any-channel-unread dot) into the title so the
-    // channel-as-title reads as a dropdown affordance. Done here (not in the
-    // shared c-topbar component) to keep the component generic.
-    if (botChannels || threads.on) {
-      tb.classList.add('is-bot-channels');
-      const nameEl = tb.querySelector('.c-topbar__name');
-      if (nameEl && window.SpixiIcons && window.SpixiIcons.icon) {
-        if (!botChannels) {   // the avatar stays the contact's; a name of any length keeps the chevron in view
-          const words = document.createElement('span');
-          words.className = 'c-agent-th__title';
-          words.textContent = threads.title || nameEl.textContent;
-          nameEl.replaceChildren(words);
-          tb.querySelector('.c-topbar__identity-wrap').setAttribute('aria-haspopup', 'dialog');
-        }
-        if (botChannels ? channelState.unread : threads.waiting) {
-          const dot = document.createElement('span');
-          dot.className = 'chat-channel-unread-dot';
-          if (botChannels) dot.setAttribute('aria-hidden', 'true');
-          else { dot.setAttribute('role', 'img'); dot.setAttribute('aria-label', s.unreadElsewhere || 'Unread messages'); }
-          nameEl.append(dot);
-        }
-        const chev = window.SpixiIcons.icon('chevron-down', { size: 18 });
-        chev.classList.add('chat-channel-chev');
-        nameEl.append(chev);
-      }
-    }
+    if (botChannels || threads.on) titlePanel.dress(tb, {
+      words: botChannels ? '# ' + channels.name : threads.title || identityTitle() || identity.address,
+      count: botChannels ? 0 : threads.waiting, dot: botChannels && channels.unread,
+      waits: botChannels ? s.unreadElsewhere || 'Unread messages' : threads.waiting + ' ' + (s.unread || 'unread'),
+    });
     // Avatar flash guard (Damir F5): the synchronous first paint runs BEFORE C# pushes
     // onChatScreenReady/setAvatar, so identity has no address yet and createAvatar would
     // paint a default gradient that then swaps to the real avatar. Hide the avatar until
@@ -8104,13 +8104,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
       if (backBtn) backBtn.dataset.unreadDot = '';
     }
     topbarHost.append(tb);
-    // channel row-select coalesces a topbar rebuild; land focus on the NEW title
-    // (the old trigger is detached by textContent='' above → would drop to body).
-    if (focusTitleAfterRender && (botChannels || threads.on)) {
-      focusTitleAfterRender = false;
-      const wrap = tb.querySelector('.c-topbar__identity-wrap');
-      if (wrap) wrap.focus({ preventScroll: true });
-    }
+    if (titleHad) tb.querySelector('.c-topbar__identity-wrap').focus({ preventScroll: true });
     topbarTypingPainted = '';   // ★ #1080 F17: a fresh bar has no typing line yet — repaint it from state
     paintTopbarSub();
     agentChat.rename();
@@ -8131,50 +8125,10 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   const warningBanner = createWarningBanner({ strings: window.SL || {} });
   topbarHost.after(warningBanner);
 
-  /* —— bot channel selector (Damir F5 2026-07-08: bot chats support channels) ——
-   * Bots (mode.type 3) can host multiple channels. C# drives it (legacy chat.js):
-   *   setSelectedChannel(index, icon, name)          → current channel; reveals the
-   *                                                     bar (chat.js:250)
-   *   addChannelToSelector(index, name, icon, unread) → one channel row, pushed
-   *       ONLY in response to ixian:populateChannelSelector (pull-on-open,
-   *       chat.js:1338/1353) — so the list is empty until the bar is tapped
-   *   setChannelSelectorStatus(status)               → any-channel-unread flag
-   *       ("true" = all read, else unread — chat.js:1345)
-   * Tapping a row emits ixian:selectChannel:<index> (chat.js:1319; C# switches +
-   * reloads the messages + echoes setSelectedChannel). The selector shows ONLY for
-   * bots, once C# has named a channel — non-bot chats are untouched. State is
-   * declared above (needed by the first topbar paint). */
-  function makeChannelRow(ch) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'chat-channel-list__item';
-    if (ch.index === channelState.index) b.dataset.selected = '';
-    const name = document.createElement('span');
-    name.className = 'chat-channel-list__name';
-    name.textContent = '# ' + (ch.name || '');
-    b.append(name);
-    if (ch.unread) {
-      const dot = document.createElement('span');
-      dot.className = 'chat-channel-list__unread';
-      dot.setAttribute('aria-hidden', 'true');
-      b.append(dot);
-    }
-    b.addEventListener('click', () => {
-      // optimistic selection; C# echoes setSelectedChannel + reloads the messages
-      channelState.index = ch.index;
-      channelState.name = ch.name;
-      channelState.icon = ch.icon || channelState.icon;
-      channelState.unread = false;
-      focusTitleAfterRender = true;   // land focus on the rebuilt title (review MINOR-2)
-      renderTopbar();                 // channel name lives in the title now
-      bridge.send('ixian:selectChannel:' + ch.index);
-      closeChannelSelector();
-    });
-    return b;
-  }
-
   /* another channel or thread comes on the page: its messages follow */
+  let streamComes = false;      // the next render shows the messages of another channel or thread: they come up into their place
   function newStream() {
+    streamComes = firstRenderDone;
     saidRegion._clear();
     // A3: a channel switch is a NEW message stream — C# pushes setSelectedChannel
     // and THEN loadMessages() (clearMessages → burst), on both the initial load and
@@ -8194,157 +8148,9 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     hideTyping();      // ★ #1080 F17 (#46 r1): a typist in the old channel is not typing in this one
   }
 
-  /* Channel selector — a top-anchored panel that slides DOWN from directly under
-   * the topbar (Option A, Damir F5 2026-07-08). Opened by tapping the topbar
-   * title; NOT a bottom sheet. Scrim + Esc close it. */
-  /* focusables inside the open dropdown panel (rows arrive async) — mirrors overlay.js */
-  function channelFocusables() {
-    if (!channelDropdown) return [];
-    const p = channelDropdown.querySelector('.chat-channel-panel');
-    if (!p) return [];
-    return [...p.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')]
-      .filter((el) => !el.disabled && !el.hidden);
-  }
-
-  function closeChannelSelector() {
-    if (channelKeydown) { document.removeEventListener('keydown', channelKeydown); channelKeydown = null; }
-    if (channelFocusin) { document.removeEventListener('focusin', channelFocusin); channelFocusin = null; }
-    if (!channelDropdown) return;
-    const el = channelDropdown;
-    channelDropdown = null;
-    channelSheetBody = null;
-    threads.panelClosed();
-    syncChatOverlay();   // N51: the selector is NOT on the shared stack — mirror its close to C#
-    // restore focus to the title trigger — only if focus is ours to move (still
-    // inside the closing overlay or dropped to body), matching overlay.js policy.
-    const rf = channelReturnFocus; channelReturnFocus = null;
-    const active = document.activeElement;
-    if (rf && rf.isConnected && typeof rf.focus === 'function' &&
-        (el.contains(active) || active === document.body)) {
-      rf.focus({ preventScroll: true });
-    }
-    el.classList.remove('is-open');
-    el.style.pointerEvents = 'none';   // exiting overlay: stale scrim must not catch clicks (review NIT)
-    // let the slide-up finish before detaching; under reduced motion (transition:none) no transitionend fires
-    // and the safety timer is what detaches (#46 r3 NIT-1)
-    let removed = false;
-    const done = () => {
-      if (removed) return; removed = true; el.remove();
-      /* ★ A12 (#1129, #46 r2 NIT-1): the composer goes back above the log when the scrim has FADED, not at the close's
-         first frame — and only when no selector re-opened meanwhile (a title double-tap re-opens before this runs) */
-      if (!channelDropdown) document.documentElement.removeAttribute('data-channel-open');
-    };
-    el.querySelector('.chat-channel-panel').addEventListener('transitionend', done, { once: true });
-    setTimeout(done, 260);
-  }
-
-  /* ★ S8 (#1235): DESKTOP light-dismiss across panes — a click in another pane (its own WebView) blurs this window,
-     and the selector closes like the shared-stack overlays with blurDismiss (overlay.js). Not on mobile; never on
-     visibilitychange. data-desktop is read at the event (the flag is set by the boot, not at parse). */
-  window.addEventListener('blur', () => {
-    if (channelDropdown && document.documentElement.hasAttribute('data-desktop')) closeChannelSelector();
-  });
-
-  function openChannelSelector() {
-    if (!mode.isBot) return;
-    // Q9: title tap TOGGLES — a second tap while the selector is open closes it
-    // (was: tore down + immediately re-opened, re-firing populateChannelSelector).
-    // closeChannelSelector() runs its normal focus-restore path (#205): with the
-    // pointer tap having landed focus on the title trigger the restore is a no-op
-    // by policy; a trapped-focus (keyboard) close restores to the stored trigger.
-    if (channelDropdown) { closeChannelSelector(); return; }
-    channelList = [];
-    openTitlePanel((window.SL || {}).channels || 'Channels', mode.description);
-    // pull the list — C# answers with addChannelToSelector per channel
-    bridge.send('ixian:populateChannelSelector');
-  }
-
-  /* a thread was picked, or the threads went away: the focus goes to the title that stands now (it can be made anew under the open panel) */
-  function closeTitlePanel() {
-    const open = channelDropdown, title = () => topbarHost.querySelector('.c-topbar__identity-wrap');
-    closeChannelSelector();
-    if (open && (open.contains(document.activeElement) || document.activeElement === document.body) && title()) title().focus({ preventScroll: true });
-  }
-
-  /* the panel under the top bar, for the channels of a bot room and the threads of a 1:1 chat → the element that takes the list */
-  function openTitlePanel(titleText, description, cls = '') {
-    channelReturnFocus = document.activeElement;   // the topbar title trigger
-    const s = window.SL || {};
-
-    const overlay = document.createElement('div');
-    overlay.className = 'chat-channel-overlay' + cls;
-    const scrim = document.createElement('div');
-    scrim.className = 'chat-channel-overlay__scrim';
-    scrim.addEventListener('click', closeChannelSelector);
-
-    const panel = document.createElement('div');
-    panel.className = 'chat-channel-panel';
-    panel.setAttribute('role', 'dialog');
-    panel.setAttribute('aria-modal', 'true');
-    panel.setAttribute('tabindex', '-1');
-    panel.setAttribute('aria-label', titleText);
-    // anchor the panel directly under the topbar (+ any connectivity banner)
-    panel.style.top = (topbarHost.offsetHeight + (warningBanner.offsetHeight || 0)) + 'px';
-    overlay.style.setProperty('--agent-th-top', panel.style.top);
-
-    const title = document.createElement('div');
-    title.className = 'chat-channel-panel__title';
-    title.textContent = titleText;
-    panel.append(title);
-
-    /* A6 (#302): the bot/server description, on the one bot-owned surface this
-       shell owns (#97/#252 Q9). Read from stored mode state, not from the push
-       moment — this panel is torn down and rebuilt on every open, so the value has
-       to survive. textContent (never innerHTML): the string is authored by a REMOTE
-       bot server. Already clamped in setChatMode; -webkit-line-clamp caps the
-       visual height so a long one can't blow the panel. */
-    if (description) {
-      const desc = document.createElement('p');
-      desc.className = 'chat-channel-panel__desc t-body-sm';
-      desc.textContent = description;
-      panel.append(desc);
-    }
-
-    channelSheetBody = document.createElement('div');
-    channelSheetBody.className = 'chat-channel-list';
-    const empty = document.createElement('p');
-    empty.className = 'chat-channel-list__empty';
-    empty.textContent = s.loading || 'Loading';   // fallback = the dict value (A4 conflict gate)
-    channelSheetBody.append(empty);
-    panel.append(channelSheetBody);
-
-    overlay.append(scrim, panel);
-    document.body.append(overlay);
-    channelDropdown = overlay;
-    syncChatOverlay();   // N51: the selector is NOT on the shared stack — mirror its open to C#
-    document.documentElement.setAttribute('data-channel-open', '');   // ★ A12 (#1129): the scrim covers the composer too
-    // Esc closes; Tab is trapped within the panel (mirrors overlay.js house style).
-    channelKeydown = (e) => {
-      if (e.key === 'Escape') { closeChannelSelector(); return; }
-      if (e.key !== 'Tab' || !channelDropdown) return;
-      const f = channelFocusables();
-      if (f.length === 0) { e.preventDefault(); panel.focus({ preventScroll: true }); return; }
-      const first = f[0], last = f[f.length - 1], act = document.activeElement;
-      if (!f.includes(act)) { e.preventDefault(); (e.shiftKey ? last : first).focus({ preventScroll: true }); }
-      else if (e.shiftKey && act === first) { e.preventDefault(); last.focus({ preventScroll: true }); }
-      else if (!e.shiftKey && act === last) { e.preventDefault(); first.focus({ preventScroll: true }); }
-    };
-    document.addEventListener('keydown', channelKeydown);
-    // anything focused outside the open dropdown bounces back in (overlay.js parity)
-    channelFocusin = (e) => {
-      if (!channelDropdown || channelDropdown.contains(e.target)) return;
-      (channelFocusables()[0] || panel).focus({ preventScroll: true });
-    };
-    document.addEventListener('focusin', channelFocusin);
-    // trigger the slide-down on the next frame (so the -100% start state paints)
-    requestAnimationFrame(() => { if (channelDropdown === overlay) overlay.classList.add('is-open'); });
-    // move focus into the panel now (list is still loading → the panel itself)
-    panel.focus({ preventScroll: true });
-    return channelSheetBody;
-  }
-
   /* —— message log —————————————————————————————————————————————————————————— */
   const box = document.getElementById('messages');
+  box.addEventListener('animationend', (e) => { if (e.target === box) delete box.dataset.comes; });   // one move for each switch (newStream)
 
   /* —— pinch = TEXT size, not page zoom (Damir 2026-07-29) ————————————————————
    * The intent was always "pinch to enlarge the chat text", the same knob as
@@ -10965,7 +10771,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   function replyKindLabel(kind) {
     const s2 = window.SL || {};
     return ({ gif: 'GIF', image: s2.image || 'Image', file: s2.file || 'File', payment: s2.payment || 'Payment',
-      app: s2.app || 'App', call: s2.call || 'Voice call', voice: s2.voiceMessage || 'Voice message' })[kind] || '';   // ★ #1208: + voice
+      app: s2.appInvite || 'App invite', call: s2.call || 'Voice call', voice: s2.voiceMessage || 'Voice message' })[kind] || '';   // ★ #1208: + voice
   }
   /* ★ #1198 — the ONE reply start: the menu item, the swipe and the double-click all land here, so
      the strip, the @-mention and the focus cannot differ by the way in. */
@@ -12555,8 +12361,8 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     return modeKnown() && mode.isMulti && (mode.type === 1 || mode.type === 2) && mode.hidesAddresses;
   }
   /* what the start of the log says about the ROOM: 'public' (in the place of the secure notice) | 'blind' (under it) | '' (the secure
-     notice alone, or older rows that wait above) */
-  function noticeKind() { return showOlder ? '' : publicRoom() ? 'public' : blindGroupNoticeOn() ? 'blind' : ''; }
+     notice alone, or older rows that wait above) | 'thread' (nothing: the secure notice stands in the main chat only) */
+  function noticeKind() { return showOlder ? '' : threads.shown ? 'thread' : publicRoom() ? 'public' : blindGroupNoticeOn() ? 'blind' : ''; }
   let noticeShown = '';
   function createBlindGroupNotice() {
     const s = window.SL || {};
@@ -12569,6 +12375,23 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     });
     el.setAttribute('data-blind-notice', '');
     return el;
+  }
+
+  /* What stands over the first message: the pill while older messages wait above, else the notice that marks the START of the
+     conversation. It would contradict a pill over it, so never both. A thread has no notice; without a message it has its first page.
+     A part of the render, never a node put in from outside: the fragment replaces the whole box. */
+  function logHead(frag) {
+    noticeShown = noticeKind();
+    if (showOlder) { frag.append(buildOlderPill()); return; }
+    if (noticeShown === 'thread') {
+      if (!order.length) frag.append(threads.firstPage(createAvatar({ src: identity.avatar || null, name: identityTitle(), address: identity.address || '', size: 80, agent: agentChat.on })));
+      return;
+    }
+    const secure = createSecureNotice();
+    frag.append(secure);
+    if (noticeShown !== 'blind') return;
+    secure.setAttribute('data-followed', '');   // the pair stands in the middle as one: no auto margin between them
+    frag.append(createBlindGroupNotice());
   }
 
   /* full re-render of the log from the model — used after any insert/delete so
@@ -12671,25 +12494,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     /* ★ #1198: a keyboard user on a row's three dots keeps them across the rebuild (carryMoreHover below) */
     const replyFocusId = logFocusCarryOf(document.activeElement);   // ★ r2: a focused row / its control / its three dots
     rows.clear();
-    /* A1 (#302): the "Show older messages" affordance, above everything else.
-       Model-driven, NOT appended imperatively — this fragment replaces the whole
-       box below, so a node poked in from outside a render would be destroyed. */
-    if (showOlder) frag.append(buildOlderPill());
-    /* A1 / D1 (#302): the secure notice marks the START of the conversation
-       ("Encrypted… Yours alone"). Pinning it unconditionally was harmless while
-       nothing above it contradicted it — with the pill it would assert "this is the
-       beginning" directly above a button that loads more of the beginning. So it
-       appears only once history is exhausted, which is also the demo contract
-       (src/demo/chat.html:436-450) and #91's original intent. */
-    if (!showOlder) frag.append(createSecureNotice());
-    noticeShown = noticeKind();
-    if (noticeShown === 'blind') {
-      /* ★ #46 S19 M2: the pair centres as ONE group — the secure notice (appended just above: 'blind' implies
-         !showOlder) is marked followed, so its auto margin below goes (chat.html #messages > .c-sysnotice[data-followed]) */
-      const secure = frag.lastElementChild;
-      if (secure && secure.classList.contains('c-sysnotice')) secure.setAttribute('data-followed', '');
-      frag.append(createBlindGroupNotice());
-    }
+    logHead(frag);
     /* #265 (Damir ③ / C10 FE-side): a FULFILLED payment request is TWO C#
      * messages — the original requestFunds (flips to ":"+txid → Completed) AND
      * a separate sentFunds direct-payment message carrying the SAME txid. One
@@ -12759,6 +12564,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     if (riseAt) markRise();
     if (logSlide) markLogSlide();           // ★ S20 A (#1378): a composer slide in flight CONTINUES on the rebuilt rows
     firstRenderDone = true;                 // boot spinner is now gone
+    if (streamComes && !bursting) { streamComes = false; delete box.dataset.comes; void box.offsetWidth; box.dataset.comes = ''; }
     if (typeof updateMentionFab === 'function') updateMentionFab();  // refresh @ jump FAB (#8)
     // Multi-select: every row node above is BRAND NEW, so the selection (kept by
     // message id) has to be re-painted onto them. refresh() also prunes ids whose
@@ -12958,14 +12764,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     const frag = document.createDocumentFragment();
     const rowsOld = new Map(rows);
     rows.clear();
-    if (showOlder) frag.append(buildOlderPill());
-    if (!showOlder) frag.append(createSecureNotice());
-    noticeShown = noticeKind();
-    if (noticeShown === 'blind') {
-      const secure = frag.lastElementChild;
-      if (secure && secure.classList.contains('c-sysnotice')) secure.setAttribute('data-followed', '');
-      frag.append(createBlindGroupNotice());
-    }
+    logHead(frag);
     const cellsOld = gridCells;
     gridCells = new Map();
     gridMembers = gplan.memberLead;
@@ -14607,7 +14406,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
         requestAnimationFrame(() => handlers.jumpToMessage(id, true));
       }
       maybeRestoreDraft();                 // fallback if onChatScreenReady didn't carry the address
-      focusComposer();
+      if (!titlePanel.keysOnTitle) focusComposer();   // a thread or channel picked with the keyboard: the focus stays on the title
       requestAnimationFrame(() => requestAnimationFrame(() => {
         try {
           /* ★ Session J: console.WARN, not info — the release WebView drops chromium INFO lines
@@ -15304,37 +15103,15 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     // → the attach "App invite" picker. icon path doesn't resolve in-shell → omitted.
     addApp(id, name, icon, publisher) { chatApps.push({ id: String(id), name: name || String(id), icon: icon || '', publisher: publisher || '' }); },   // ★ #1085: icon kept (data: only is shown)
     clearApps() { chatApps.length = 0; },
-    // BOT CHANNELS (chat.js:1353/250/1345). setSelectedChannel names the current
-    // channel + reveals the bar; addChannelToSelector rows arrive (pull-on-open)
-    // into the live sheet; setChannelSelectorStatus flags any-channel-unread.
-    addChannelToSelector(index, name, icon, unread) {
-      const ch = { index: Number(index) || 0, name: name || '', icon: icon || '', unread: asBool(unread) };
-      channelList.push(ch);
-      if (channelSheetBody) {
-        const ph = channelSheetBody.querySelector('.chat-channel-list__empty');
-        if (ph) ph.remove();
-        channelSheetBody.append(makeChannelRow(ch));
-      }
-    },
-    setSelectedChannel(index, icon, name) {
-      channelState.has = true;
-      channelState.index = channelState.said = Number(index) || 0;
-      channelState.icon = icon || '';
-      channelState.name = name || '';
-      newStream();
-      renderTopbar();
-    },
+    addChannelToSelector: channels.addChannelToSelector,
+    setSelectedChannel: channels.setSelectedChannel,
+    setChannelSelectorStatus: channels.setChannelSelectorStatus,
     setThreads: threads.setThreads,
     addThreads: threads.addThreads,
     /* the user's own row went into the main chat while a thread is here */
     threadRowElsewhere(n) {
       const s = window.SL || {};
-      if (n === '0') showToast({ text: s.threadElsewhere || 'Added to Main chat.', host: overlayHost, strings: s });
-    },
-    // "true" ⇒ all read; anything else (incl. "") ⇒ unread (legacy chat.js:1345)
-    setChannelSelectorStatus(status) {
-      channelState.unread = String(status) !== 'true';
-      renderTopbar();
+      if (n === '0') showToast({ text: s.threadElsewhere || 'Added to your main chat.', host: overlayHost, strings: s, whenSeen: true });   // an app can open over this page
     },
     // A participant's nick resolved/changed (chat.js:1233). Update every row from
     // that sender address + re-render so their label refreshes. Also store it so
@@ -15399,7 +15176,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
             if (was !== null || sb.getAttribute('aria-live') === 'off') {   // (#46 r3) a pending rAF restore counts too
               sb.removeAttribute('data-live-was'); sb.setAttribute('aria-live', was || 'polite');
             } }
-          setTopbarSub(topbarHost, topbarSubText(mode.isBot && channelState.has));
+          setTopbarSub(topbarHost, topbarSubText(mode.isBot && channels.has));
           /* ★ N19 (#428): this branch deliberately does NOT rebuild the bar (the
              aria-live node must survive), so the line has to be toggled in place
              here as well as in renderTopbarNow. Both read the same
@@ -15429,7 +15206,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
        nothing actually open (stale mirror) → re-sync so the next back pops the
        conversation instead of wedging (the N50 cdBack grammar). */
     chatBack() {
-      if (channelDropdown) { closeChannelSelector(); return; }
+      if (titlePanel.close()) return;
       const dismiss = window.Spixi && window.Spixi.dismissTopOverlay;
       if (dismiss && dismiss()) return;
       if (closeAttachTrayIfOpen()) return;                  // ★ #705: the tray under the bar, after any sheet above it
@@ -15482,7 +15259,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
      mode) instead of popping the whole conversation — chat is a HomePage overlay
      (#225), so its in-document surfaces are invisible to C#. The exact
      contact_details recipe (N50): coalesced through a zero-timeout so an
-     open→close flurry sends one line. channelDropdown + chatSelect live OUTSIDE
+     open→close flurry sends one line. titlePanel + chatSelect live OUTSIDE
      the shared overlay stack (no body[data-overlay-open]), so they join the
      predicate and their open/close sites call syncChatOverlay() explicitly. */
   let chatOverlaySyncT = 0;
@@ -15493,7 +15270,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     // lights it up — cover the host now so the hole can't reopen silently.
     return document.body.dataset.overlayOpen !== undefined
       || box.dataset.overlayOpen !== undefined
-      || !!channelDropdown || !!chatSelect
+      || titlePanel.isOpen || !!chatSelect
       || !!chatSendView                                // loop MAJOR fix: the money cover consumes back too
       || (composerEl && isAttachTrayOpen(composerEl)) // ★ #705: the attach tray consumes back
       || (composerEl && !!getComposerContext(composerEl)) // ★ 7b (#1219): an open reply / edit strip consumes back
@@ -15825,8 +15602,8 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
   let sendAskT = 0, sendAskN = 0, sendAskToken = '';
   const tapSecond = () => Math.floor(Date.now() / 1000);
   let logChannel = 0;          // the channel of the rows on the page
-  const pageChannel = () => (mode.isBot && channelState.has ? channelState.said : threads.shown);   // the one that C# named last
-  const sendChannel = () => (!modeKnown() || (mode.isBot && !channelState.has) ? null : mode.isBot ? channelState.index : threads.words);   // null = not known yet
+  const pageChannel = () => (mode.isBot && channels.has ? channels.said : threads.shown);   // the one that C# named last
+  const sendChannel = () => (!modeKnown() || (mode.isBot && !channels.has) ? null : mode.isBot ? channels.index : threads.words);   // null = not known yet
   const heldSigns = (n, width) => n.toString(4).padStart(width, '0').replace(/\d/g, (d) => HELD_DIGITS[d]);
   const heldNumber = (signs) => parseInt([...signs].map((c) => HELD_DIGITS.indexOf(c)).join(''), 4) || 0;
   function heldMark(s) {
@@ -16388,6 +16165,8 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
      (the pre-Session-I behaviour); the machinery stays behind this constant as the record. */
   const CARET_WITHOUT_KEYBOARD = false;
   let caretArmed = false;
+  /* a new thread waits for the first words. On a phone the caret comes without the keyboard, as in a chat that opens */
+  function focusNewThread() { caretArmed = false; focusComposer(); }
   function focusComposer() {
     try {
       const input = composerEl && composerEl.querySelector('.c-composer__input');
@@ -16909,7 +16688,7 @@ button.c-wallet-send__picked:active, .c-wallet-receive__chip:active { background
     // anchored panel, deliberately NOT on the shared overlay stack) — the
     // sheet-first contract must cover it too, or the swipe closes the
     // whole chat under an open panel.
-    if (channelDropdown) { closeChannelSelector(); return; }   // live-state probe: nulled at close START (an exiting panel must not eat the swipe)
+    if (titlePanel.close()) return;
     const dismiss = window.Spixi && window.Spixi.dismissTopOverlay;
     if (dismiss && dismiss()) return;                          // a sheet/menu sits ABOVE the selection bar
     if (closeAttachTrayIfOpen()) return;                       // ★ #705: the attach tray, same order as chatBack

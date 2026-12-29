@@ -160,8 +160,7 @@ export function chatsUnreadTotal(chats) {
  *  zero state (All, no query, nothing in the roster) is a different object —
  *  chatsEmptyState below hands that one to the shared c-empty block. */
 function chatsEmptyCopy(state, strings) {
-  // an empty Agents view reads as a miss on that word, never as "No chats yet"
-  const q = (state.query || '').trim() || (state.filter === 'agents' ? (strings.chatsFilter_agents || 'Agents') : '');
+  const q = (state.query || '').trim();
   // split/join, not replace(): a query with $-patterns ($&, $', $1…) would be
   // interpreted as replacement specials by String#replace and corrupt the text.
   if (q) return (strings.chatsEmptySearch || 'No chats match “{q}”').split('{q}').join(q);
@@ -169,6 +168,7 @@ function chatsEmptyCopy(state, strings) {
     case 'unread': return strings.chatsEmptyUnread || 'No unread chats';
     case 'groups': return strings.chatsEmptyGroups || 'No groups yet';
     case 'favorites': return strings.chatsEmptyFavorites || 'No favorites yet';
+    case 'agents': return strings.chatsEmptyAgents || 'No agent chats yet';
     case 'requests': return strings.chatsEmptyRequests || 'No pending requests';
     case 'all':
     default: return strings.chatsEmptyAll || 'No chats yet';

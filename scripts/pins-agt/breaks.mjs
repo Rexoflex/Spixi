@@ -13,7 +13,7 @@ const SEEN = 'Spixi/Pages/Chat/SingleChatPage.Seen.cs', CD = 'src/shells/contact
 const LR = 'Spixi/Utils/LastMessageRule.cs', LM = 'Spixi/Meta/SLastMessage.cs';
 const RU = 'Spixi/Utils/ThreadRules.cs', TH = 'Spixi/Meta/SThreads.cs', PT = 'Spixi/Pages/Chat/SingleChatPage.Threads.cs', SF = 'Spixi/Utils/SpixiFlags.cs';
 const NODE = 'Spixi/Meta/Node.cs', PG = 'Spixi/Pages/Chat/SingleChatPage.xaml.cs', SP = 'Spixi/Network/StreamProcessor.cs', UI = 'Spixi/Utils/UIHelpers.cs', SET = 'Spixi/Pages/Settings/SettingsPage.xaml.cs';
-const JS = 'src/components/chat-threads.js', CHAT = 'src/shells/chat.html', HOME = 'src/shells/home.html', MENU = 'src/components/chats-row-menu.js', INFO = 'src/components/chat-info.js';
+const JS = 'src/components/chat-threads.js', PANEL = 'src/components/title-panel.js', CHAT = 'src/shells/chat.html', HOME = 'src/shells/home.html', MENU = 'src/components/chats-row-menu.js', INFO = 'src/components/chat-info.js';
 const csh = (id, file, why, find, replace, red) => ({ id, kind: 'csh', file, why, find, replace, red: red.map((t) => (t.includes('.') ? t : 'ThreadTests.' + t)) });
 const pin = (id, file, why, find, replace, red) => ({ id, kind: 'pins', file, why, find, replace, red });
 const page = (id, file, why, find, replace, red) => ({ id, kind: 'page', file, why, find, replace, red });
@@ -69,15 +69,15 @@ const BREAKS = [
   page('1-title', JS, 'the title does not say that something waits', 'waiting = Number(wait) || 0;', 'waiting = 0;', { P2: ['name', 'waits'] }),
   page('1-face', CHAT, 'the avatar takes its letters from the thread', ': identityTitle(),\n        sub: topbarSubText', ': threads.title || identityTitle(),\n        sub: topbarSubText', { P2: ['face'] }),
   page('2-rows', JS, 'the main chat has no name of its own', '!n ? strings.threadMain || \'Main chat\' : ', '', { P3: ['names'] }),
-  page('4-new', JS, '"New thread" for every contact', 'if (kind === \'2\') list', 'list', { P3: ['appended', 'counts', 'kept', 'noNew', 'shorter'], P6: ['bad', 'replaced'] }),
-  page('4-escape-html', JS, 'a name goes into the page as markup', 'el(\'span\', \'c-agent-th__name\', label(t.n, t.name, t.own))', '(() => { const x = el(\'span\', \'c-agent-th__name\'); x.innerHTML = label(t.n, t.name, t.own); return x; })()', { P3: ['names', 'text'] }),
+  page('4-new', JS, '"New thread" for every contact', 'if (kind !== \'2\') { panel.foot(null); return; }', '', { P3: ['noNew'] }),
+  page('4-escape-html', PANEL, 'a name goes into the page as markup', 'panelText(\'span\', \'c-titlepanel__name\', name)', '(() => { const x = panelEl(\'span\', \'c-titlepanel__name\'); x.innerHTML = name; return x; })()', { P3: ['names', 'text'] }),
   page('5-more', JS, 'no way to the older threads', 'if (older)', 'if (false)', { P3: ['appended', 'counts', 'focusNew', 'goesOn', 'kept', 'more', 'noNew'] }),
   page('9-switch', JS, 'the reply of the old thread stays', 'if (shown !== was) { going = false; onSwitch(); }', 'if (shown !== was) going = false;', { P5: ['replyGone', 'saidGone', 'selectGone'] }),
-  page('9-follows', JS, 'the open list stays old', 'else if (list) send(\'ixian:threads:list:0\');   // the open list follows', '', { P6: ['asks'] }),
+  page('9-follows', JS, 'the open list stays old', '      send(\'ixian:threads:list:0\');   // the open list follows', '', { P6: ['asks'] }),
   page('9-toast', CHAT, 'every row of the user elsewhere is said to be in the main chat', 'if (n === \'0\') showToast', 'showToast', { P7: ['other'] }),
   page('9-delete', MENU, 'the question before "Delete chat" does not name the threads', 'if (chat.threads) {', 'if (false) {', { P9: ['list'] }),
   page('9-history', INFO, 'the question on the info page does not name the threads', '(hasThreads() ?', '(false ?', { P9: ['info', 'page'] }),
-  page('switch-off', CHAT, 'the title of a chat without threads opens the list', 'threads.on ? () => { if (channelDropdown)', '!botChannels ? () => { if (channelDropdown)', { P1: ['tap'] }),
+  page('switch-off', CHAT, 'the title of a chat without threads opens the list', 'threads.on ? threads.open', '!botChannels ? threads.open', { P1: ['tap'] }),
   csh('1-hidden', SEEN, 'a hidden page counts a message of another thread as its own', 'if (SeenNowFlags.On || !shows(channel) || seenGate.isSeen', 'if ((SeenNowFlags.On && shows(channel)) || seenGate.isSeen', ['c1_a_page_that_is_still_hidden_counts_a_message_one_time_and_marks_only_what_it_shows']),
   csh('1-held', SEEN, 'a step that waited marks a thread that the user did not see', '() => { if (shows(channel)) updateMessageReadStatus', '() => { updateMessageReadStatus', ['c1_a_page_that_is_still_hidden_counts_a_message_one_time_and_marks_only_what_it_shows']),
   csh('3-stale', RU, 'a notification of a message that was read opens its thread', 'notice is int n && unreadOf(n, total) > 0 ? n', 'notice is int n ? n', ['c3_a_tap_on_a_notification_opens_the_thread_of_that_message']),
@@ -88,7 +88,7 @@ const BREAKS = [
   csh('6-none', LM, 'a chat with no message left loses its row', 'if (i < 0) return deleted != null &&', 'if (i < 0) f.metaData.setLastMessage(null, 0); if (i < 0) return deleted != null &&', ['c6_after_a_delete_the_last_message_is_the_newest_of_all_threads']),
   csh('last-own-clock', LR, 'a clock of this device that was ahead holds the row', 'received > now + Slack && sent > now + Slack ? Unknown : ', '', ['LastMessageTests.a_clock_of_this_device_that_was_ahead_does_not_hold_the_row']),
   page('4-twice', JS, 'a thread that is listed again stands there two times', 'if (old) old.remove();', '', { P3: ['goesOn', 'kept', 'shorter'] }),
-  page('4-focus', CHAT, 'the focus is lost when the title was made anew under the panel', 'title()) title().focus({ preventScroll: true });', 'title()) title();', { P4: ['newTitle'] }),
+  page('4-focus', PANEL, 'the focus is lost when the title was made anew under the panel', 'if (back && title()) focus(title());', '', { P4: ['newTitle'] }),
   page('9-kept', JS, 'a new message drops the older rows', '(more !== \'1\' || loaded <= rows.length)', 'true', { P3: ['goesOn', 'kept'] }),
   page('9-region', CHAT, 'a sentence of the old thread stays for the screen reader', '{ refocus: false }); newStream(); },', '{ refocus: false }); },', { P5: ['saidGone'] }),
   page('9-select', CHAT, 'the selection of the old thread stays', 'onSwitch() { exitChatSelect(); ', 'onSwitch() { ', { P5: ['selectGone'] }),

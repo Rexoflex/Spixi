@@ -113,6 +113,6 @@ export default async function (h) {
   }
   { /* P9 */
     const EN = JSON.parse(readFileSync(join(root, 'src/strings/en-us.json'), 'utf8')), all = ['agentAskBody', 'agentSwitchHelp'].map((k) => EN[k]).join(' ');
-    row('P9', 'the question says what is there now, and that the contact gets no other rights', { now: /threads/.test(EN.agentAskBody) && /when \{name\} works, and stop it/.test(EN.agentAskBody), rights: EN.agentAskBody.endsWith('{name} gets no other rights.'), notYet: !/steps|documents|questions|approve/i.test(all) });
+    row('P9', 'the question says what is there now, and that the contact gets no extra permissions', { now: /threads/.test(EN.agentAskBody) && /when \{name\} is working and can stop it/.test(EN.agentAskBody), rights: EN.agentAskBody.endsWith('{name} gets no extra permissions.'), notYet: !/steps|documents|questions|approve/i.test(all) });
   }
 }

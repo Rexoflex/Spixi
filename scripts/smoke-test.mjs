@@ -2952,19 +2952,18 @@ console.log('settings.html — Account/Settings shell (#146 + #147 premium)');
      The chat SHELL hand-rolls the top-anchored channel selector (Damir Option A,
      F5 2026-07-08) instead of routing through overlay.js, so its focus management
      is verified by source markers — the shell isn't jsdom-loaded here. */
-  const chatShell = readFileSync(join(root, 'src/shells/chat.html'), 'utf8');
-  ok(/panel\.setAttribute\('role', 'dialog'\)/.test(chatShell)
-    && /panel\.setAttribute\('aria-modal', 'true'\)/.test(chatShell),
+  /* the list under the title, for channels and threads (behaviour: pins-selector2/b-panel.mjs) */
+  const titlePanelSrc = readFileSync(join(root, 'src/components/title-panel.js'), 'utf8');
+  ok(/box\.setAttribute\('role', 'dialog'\)/.test(titlePanelSrc)
+    && /box\.setAttribute\('aria-modal', 'true'\)/.test(titlePanelSrc),
     'channel selector panel is a dialog + aria-modal (a11y sweep)');
-  ok(/function channelFocusables\(\)/.test(chatShell)
-    && /channelKeydown = \(e\) => \{[\s\S]*?e\.key !== 'Tab'/.test(chatShell),
+  ok(/if \(e\.key === 'Tab'\) to = /.test(titlePanelSrc) && /document\.addEventListener\('keydown', onKey\)/.test(titlePanelSrc),
     'channel selector traps Tab within the panel (a11y sweep)');
-  ok(/channelFocusin = \(e\) => \{/.test(chatShell)
-    && /document\.addEventListener\('focusin', channelFocusin\)/.test(chatShell),
+  ok(/function onFocus\(e\) \{ if \(now && !now\.over\.contains\(e\.target\)\)/.test(titlePanelSrc)
+    && /document\.addEventListener\('focusin', onFocus\)/.test(titlePanelSrc),
     'channel selector contains focus via a focusin handler (a11y sweep)');
-  ok(/channelReturnFocus = document\.activeElement/.test(chatShell)
-    && /rf\.focus\(\{ preventScroll: true \}\)/.test(chatShell),
-    'channel selector restores focus to the trigger on close (a11y sweep)');
+  ok(/if \(back && title\(\)\) focus\(title\(\)\);/.test(titlePanelSrc),
+    'channel selector restores focus to the title on close (a11y sweep)');
 }
 
 {
@@ -2973,7 +2972,7 @@ console.log('settings.html — Account/Settings shell (#146 + #147 premium)');
   const chat = readFileSync(join(root, 'src/shells/chat.html'), 'utf8');
   ok(/bridge\.send\('ixian:loadContacts'\)/.test(chat) && /const groupRoster = new Map\(\)/.test(chat),
     'chat: full member roster wired via ixian:loadContacts (bug batch)');
-  ok(/\.chat-channel-overlay \{ position: fixed; inset: 0; z-index: 15;/.test(chat),
+  ok(/\.c-titlepanel \{[^}]*position: fixed;\s*inset: 0;\s*z-index: 15;/.test(readFileSync(join(root, 'src/styles/components/title-panel.css'), 'utf8')),
     'chat: channel selector sits below the topbar (z-index 15) (bug batch)');
   /* ★★ REPAIRED by the handover-gate fix batch, and the old clause was RIGHT to go red.
      It asserted `const MEDIA_LOADED_PREFIX = 'spixi.media.loaded.'` and called the
@@ -3035,7 +3034,7 @@ console.log('settings.html — Account/Settings shell (#146 + #147 premium)');
     'Q4 → C1: received direct payments are signed by the pushed KIND (prole === payment); the star-SL title carriers are gone');
   ok(/const isRequestRec = \(r\) => !!r && r\.prole === 'request';/.test(chat) && !/PAY_REQUEST_(?:RECEIVED|SENT)_TITLE/.test(chat),
     'Q4 → C1: a request is a request by KIND (isRequestRec reads prole), never by a translated title — the audit A-1 collision class cannot recur');
-  ok(/if \(channelDropdown\) \{ closeChannelSelector\(\); return; \}/.test(chat),
+  ok(['chat-channels', 'chat-threads'].every((f) => /open\(e\) \{\s*if \(panel\.close\(\)\) return;/.test(readFileSync(join(root, 'src/components/' + f + '.js'), 'utf8'))),
     'Q9: channel-selector title tap toggles closed');
   /* ★ Session I re-base (#733①, Damir: "caret WITHOUT the keyboard"): desktop keeps the plain
      autofocus; MOBILE focuses with inputmode=none (caret, no keyboard) and arms the first tap. */
@@ -6511,7 +6510,7 @@ console.log('parity batch A (#302) — A1..A11 + W1/W2');
   ok(/bridge\.send\('ixian:loadmore'\)/.test(chat), 'A1: the chat shell EMITS ixian:loadmore (was a stub verb — history >100 msgs was unreachable)');
   ok(/showOlder = \(String\(showMore\) === 'true'\)/.test(chat),
     "A1: showMore drives the pill — C#'s own end-of-history signal, not a heuristic");
-  ok(/if \(showOlder\) frag\.append\(buildOlderPill\(\)\)/.test(chat) && /if \(!showOlder\) frag\.append\(createSecureNotice\(\)\)/.test(chat),
+  ok(/if \(showOlder\) \{ frag\.append\(buildOlderPill\(\)\); return; \}[\s\S]{0,500}?const secure = createSecureNotice\(\);\s*frag\.append\(secure\);/.test(chat) && (chat.match(/^ {4}logHead\(frag\);$/gm) || []).length === 2,
     'A1/D1: the pill is built INSIDE the render (replaceChildren would destroy an appended node), and the secure notice yields to it');
   ok(/if \(loadingOlder\) return;/.test(chat) && /olderTimeout = setTimeout/.test(chat),
     'A1: double-fire guard + timeout — each tap costs +100 rows of C# window with no ack, and a lost navigation must not strand the spinner');
@@ -6613,10 +6612,10 @@ console.log('parity batch A (#302) — A1..A11 + W1/W2');
   /* —— A6: bot description —— */
   ok(/mode\.description = String\(botDescription/.test(chat) && /DESCRIPTION_MAX/.test(chat),
     'A6: the server description is stored and length-clamped');
-  ok(/openTitlePanel\([^;\n]*, mode\.description\);/.test(chat) && /desc\.textContent = description;/.test(chat) && !/innerHTML\s*=\s*(?:mode\.)?description/.test(chat),   /* re-based (agt): one panel for the channels and the threads */
+  ok(/getNote: \(\) => mode\.description,/.test(chat) && /panelText\('p', 'c-titlepanel__note', note\)/.test(readFileSync(join(root, 'src/components/title-panel.js'), 'utf8')) && !/innerHTML/.test(readFileSync(join(root, 'src/components/title-panel.js'), 'utf8')),   /* one list for the channels and the threads (behaviour: pins-selector2) */
     'A6 ★: textContent, never innerHTML — this string comes from a REMOTE bot server; legacy used innerHTML (js/chat.js:245)');
-  ok(/chat-channel-panel__desc/.test(chat),
-    'A6: it renders on the real production component (chat-channel-panel), not the demo-only channel-sheet.js');
+  ok(/createChatChannels\(\{[^\n]*panel: titlePanel/.test(chat),
+    'A6: it renders on the real production component (title-panel.js), not the demo-only channel-sheet.js');
 
   /* —— A7: 64k guard —— */
   ok(/maxLength = 0,/.test(composerJs) && /if \(maxLength > 0 && text\.length > maxLength\)/.test(composerJs),
@@ -7339,7 +7338,7 @@ console.log('#315 — Account as a peer tab (iOS-46 route (a): park + re-present
     '#325 → #706: edge-swipe back lives in the SHELL, through the shared edge-back component (two native recognizer rounds died in UIKit arbitration — do not resurrect them) and consults the overlay stack before ixian:back');
   // ★ #706 re-based: the axis gate and the selection guard live in edge-back.js now; the
   // channel-selector arm is the FIRST line of the shell's chain (anchored on the attach).
-  ok(/attachEdgeBack\(\{ onBack: \(\) => \{[\s\S]{0,600}?if \(channelDropdown\) \{ closeChannelSelector\(\); return; \}/.test(chat328),
+  ok(/attachEdgeBack\(\{ onBack: \(\) => \{[\s\S]{0,600}?if \(titlePanel\.close\(\)\) return;/.test(chat328),
     '#328 → #706: the hand-rolled channel selector (not on the overlay stack) consumes the swipe as the FIRST arm of the shell\'s chain — sheet-first covers it (audit MINOR; the #252 title-tap toggle uses the same line shape elsewhere)');
   {
     const eb328 = readFileSync(join(root, 'src/components/edge-back.js'), 'utf8');
@@ -13277,7 +13276,7 @@ console.log('N51–N59 + N36b — chat back grammar · reading set · toast · p
          conversation under an open tray. */
       /* ★ 7b (#1219) re-based: a FIFTH, the composer's reply / edit strip (Back closes it first) — re-synced by a
          MutationObserver on the composer's data-ctx */
-      && /return document\.body\.dataset\.overlayOpen !== undefined\s*\|\| box\.dataset\.overlayOpen !== undefined\s*\|\| !!channelDropdown \|\| !!chatSelect\s*\|\| !!chatSendView\s*\|\| \(composerEl && isAttachTrayOpen\(composerEl\)\)\s*\|\| \(composerEl && !!getComposerContext\(composerEl\)\)\s*\|\| isFieldLarge\(composerEl\)\s*\|\| !!mediaStrip;/.test(nc(txt))   /* ★ S10 P1 re-base (#1254): the open strip counts (behaviour: pins-s10/c-strip.mjs) · the large field of an agent chat counts too (behaviour: pins-ag3/b-field.mjs) */
+      && /return document\.body\.dataset\.overlayOpen !== undefined\s*\|\| box\.dataset\.overlayOpen !== undefined\s*\|\| titlePanel\.isOpen \|\| !!chatSelect\s*\|\| !!chatSendView\s*\|\| \(composerEl && isAttachTrayOpen\(composerEl\)\)\s*\|\| \(composerEl && !!getComposerContext\(composerEl\)\)\s*\|\| isFieldLarge\(composerEl\)\s*\|\| !!mediaStrip;/.test(nc(txt))   /* ★ S10 P1 re-base (#1254): the open strip counts (behaviour: pins-s10/c-strip.mjs) · the large field of an agent chat counts too (behaviour: pins-ag3/b-field.mjs) */
       && /new MutationObserver\(syncChatOverlay\)\.observe\(composerEl, \{ subtree: true, attributes: true, attributeFilter: \['data-ctx', 'data-agent-field'\] \}\)/.test(txt),
       'N51 (' + label + '): the mirror covers body[data-overlay-open], the BOX host (loop A-2: the reactions inspect sheet mounts on #messages — dead until C8, covered now) and the THREE off-stack surfaces (+ the #705 attach tray)');
   }
@@ -13286,17 +13285,17 @@ console.log('N51–N59 + N36b — chat back grammar · reading set · toast · p
      (the tile that opens the cover closes the tray first), so their relative order is
      only a tie-break. The order is channel → stack → tray → cover → selection. Same
      shape in the edge swipe (pinned below). */
-  ok(/chatBack\(\) \{\s*if \(channelDropdown\) \{ closeChannelSelector\(\); return; \}\s*const dismiss = window\.Spixi && window\.Spixi\.dismissTopOverlay;\s*if \(dismiss && dismiss\(\)\) return;\s*if \(closeAttachTrayIfOpen\(\)\) return;\s*if \(chatSendView\) \{ closeSendTakeover\(\); return; \}\s*if \(chatSelect\) \{\s*if \(box\.dataset\.selecting === undefined\) \{ chatSelect = null; syncChatOverlay\(\); return; \}\s*exitChatSelect\(\);\s*return;\s*\}\s*if \(closeComposerCtxForBack\(\)\) return;\s*if \(closeMediaSheetIfOpen\(\)\) return;\s*syncChatOverlay\(\);\s*\}/.test(chatNc),   /* ★ S10 P1 re-base: the media strip closes after the reply / edit strip */   // ★ 7b (#1219) re-based: the strip is the last arm before the heal
+  ok(/chatBack\(\) \{\s*if \(titlePanel\.close\(\)\) return;\s*const dismiss = window\.Spixi && window\.Spixi\.dismissTopOverlay;\s*if \(dismiss && dismiss\(\)\) return;\s*if \(closeAttachTrayIfOpen\(\)\) return;\s*if \(chatSendView\) \{ closeSendTakeover\(\); return; \}\s*if \(chatSelect\) \{\s*if \(box\.dataset\.selecting === undefined\) \{ chatSelect = null; syncChatOverlay\(\); return; \}\s*exitChatSelect\(\);\s*return;\s*\}\s*if \(closeComposerCtxForBack\(\)\) return;\s*if \(closeMediaSheetIfOpen\(\)\) return;\s*syncChatOverlay\(\);\s*\}/.test(chatNc),   /* ★ S10 P1 re-base: the media strip closes after the reply / edit strip */   // ★ 7b (#1219) re-based: the strip is the last arm before the heal
     '★ N51: chatBack arms in the edge-swipe order (#328 precedent: channel → stack → tray (#705) → cover → selection) and EVERY arm self-heals a stale mirror — incl. the loop A-1 belt on the select arm (a dead handle re-syncs instead of eating every press)');
   ok(/if \(dismiss && dismiss\(\)\) return;\s*if \(closeAttachTrayIfOpen\(\)\) return;\s*if \(chatSelect\) \{ exitChatSelect\(\); return; \}/.test(chatNc),
     '★ #705: the iOS edge swipe closes the attach tray in the SAME order as chatBack (after the stack, before selection) — one gesture grammar, two entry points');
   ok(/if \(chatSelect && box\.dataset\.selecting === undefined\) chatSelect = null;/.test(chatNc),
     '★ N51 (#376 loop A-1, MAJOR): a constructor-auto-exited selection (initial row not selectable) fires onExit BEFORE the handle lands — the dead-handle guard at startChatSelect drops it, or hardware back is WEDGED for the life of the conversation');
-  ok((chatNc.match(/syncChatOverlay\(\);/g) || []).length === 15   // ★ S9 re-base +2: the photo preview sheet's open (mediaPicked) and close (its onCancel) · +2 (#523): the money cover's open + close · +3 (#705): the attach tray's open (openAttach), close (closeAttachTrayIfOpen) and the tile-close (the tray's onAction) · +1 (#721): the keyboard hand-off drop · +1 (Session K, K1): the keyboard → tray hold mounts (handKeyboardToTray)
-    && /channelDropdown = overlay;\s*syncChatOverlay\(\);/.test(chatNc)
-    && /channelDropdown = null;\s*channelSheetBody = null;\s*threads\.panelClosed\(\);\s*syncChatOverlay\(\);/.test(chatNc)
+  ok((chatNc.match(/syncChatOverlay\(\);/g) || []).length === 13   // ★ S9 re-base +2: the photo preview sheet's open (mediaPicked) and close (its onCancel) · +2 (#523): the money cover's open + close · +3 (#705): the attach tray's open (openAttach), close (closeAttachTrayIfOpen) and the tile-close (the tray's onAction) · +1 (#721): the keyboard hand-off drop · +1 (Session K, K1): the keyboard → tray hold mounts (handKeyboardToTray)
+    && /createTitlePanel\(\{[^\n]*onChange: \(\) => syncChatOverlay\(\) \}\)/.test(chatNc)   // the list under the title says each open and each close itself
+    && (stripCode(readFileSync(join(root, 'src/components/title-panel.js'), 'utf8')).match(/onChange\(\);/g) || []).length === 2
     && /onExit: \(\) => \{ chatSelect = null; syncChatOverlay\(\); \}/.test(chatNc),
-    'N51: the off-stack surfaces sync EXPLICITLY at every open/close site (15 call sites incl. the two A-1 heals, the #523 money cover pair, the #705 tray trio, the #721 hand-off and the Session K keyboard → tray hold, the S9 photo sheet open + close — the MutationObservers only see data-overlay-open)');
+    'N51: the off-stack surfaces sync EXPLICITLY at every open/close site (13 call sites and the two of title-panel.js, incl. the two A-1 heals, the #523 money cover pair, the #705 tray trio, the #721 hand-off and the Session K keyboard → tray hold, the S9 photo sheet open + close — the MutationObservers only see data-overlay-open)');
 
   /* —— AND-37: settings back over a sheet —— */
   for (const [label, txt] of [['source', setSrcNc], ['built', nc(setBuilt)]]) {
@@ -25068,7 +25067,7 @@ console.log('L3 (#706): edge-back — the recogniser executed + every shell\'s c
       '★ #706 [settings]: the swipe runs the SAME router hardware back runs (sheet → sub-screen → hub → exit) — nothing decided twice');
     const ch = stripCode(rdF('src/shells/chat.html'));
     ok(!/function edgeSwipeBack\(\)/.test(ch) && !/tracking = t\.clientX <= 24;/.test(ch)
-       && /attachEdgeBack\(\{ onBack: \(\) => \{\s*if \(channelDropdown\) \{ closeChannelSelector\(\); return; \}/.test(ch)
+       && /attachEdgeBack\(\{ onBack: \(\) => \{\s*if \(titlePanel\.close\(\)\) return;/.test(ch)
        && /if \(chatSendView\) \{ closeSendTakeover\(\); return; \}\s*if \(closeComposerCtxForBack\(\)\) return;\s*if \(closeMediaSheetIfOpen\(\)\) return;\s*bridge\.send\('ixian:back'\);\s*\} \}\);/.test(ch),   /* ★ S10 P1 re-base: the edge swipe closes the strip before the pop */   // ★ 7b (#1219) re-based: the reply / edit strip before the pop
       '★★ #706 [chat]: the inline recogniser is GONE (one implementation, not two) and the chain is chatBack\'s order with the money cover included: channel → stack → tray → selection → cover → ixian:back');
     const cd = stripCode(rdF('src/shells/contact_details.html'));
@@ -33935,7 +33934,7 @@ console.log('#907: the history window counts visible messages');
     && olderMargins.length === 1   /* r4: the first cut read the FIRST rule only — `#messages > .chat-older { margin-top: 0 }` appended later won the cascade with the pin green */
     && /#messages > \.c-sysnotice \{ margin-top: auto; margin-bottom: auto; \}/.test(chat907)
     && /\.chat-older \{[^}]*margin-top: auto;/.test(built907)
-    && /if \(showOlder\) frag\.append\(buildOlderPill\(\)\);/.test(chat907) && /if \(!showOlder\) frag\.append\(createSecureNotice\(\)\);/.test(chat907),
+    && /if \(showOlder\) \{ frag\.append\(buildOlderPill\(\)\); return; \}[\s\S]{0,500}?const secure = createSecureNotice\(\);\s*frag\.append\(secure\);/.test(chat907),
     '★ #907: the "Show older" pill takes the free space ABOVE itself (margin-top: auto, source AND built shell). The pill REPLACES the secure notice, and the notice\'s auto margins were the only thing seating a short log at the bottom — so a short window with older history hung from the top of the canvas. On an overflowing log the auto margin collapses to 0');
 }
 
@@ -35853,7 +35852,6 @@ console.log('★ AND-45 — the bottom inset travels into the shells');
       if (!/position:\s*(fixed|sticky)/.test(body)) continue;
       if (!/(^|;|\s)(bottom|inset-block-end):\s*0(px)?\s*(;|$)/.test(body)) continue;
       if (/\[data-desktop\]/.test(sel)) continue;
-      if (sel === '.c-agent-th--new') continue;   // agt: the last row of a panel that hangs from the top bar, at most 80 % of the window high: it stands at the end of the panel, 113 px over the edge of a 390 x 844 window (pins-agt/looks.mjs M2); in a low landscape window it reaches the edge: docs/review-brief-agt.md § 3
       if (!/--safe-bottom/.test(body)) chromeMissing.push(tag + ' ' + sel.slice(0, 60));
     }
   };
@@ -42461,21 +42459,16 @@ console.log('#1101–#1107 — session 1');
 
   /* —— A12 (#1129, Damir screenshot): the channel selector's scrim covers the composer too —— */
   {
-    const ch = rdS2('src/shells/chat.html');
-    const chs = stripCode(ch);
-    const open = chs.slice(chs.indexOf('function openChannelSelector()'), chs.indexOf('channelKeydown = (e) =>', chs.indexOf('function openChannelSelector()')));
-    const close = bodyS2(chs, 'function closeChannelSelector()');
-    const css = stripCssComments((ch.match(/<style>[\s\S]*?<\/style>/g) || []).join('\n'));
+    const tp = stripCode(rdS2('src/components/title-panel.js')), css = stripCssComments(rdS2('src/styles/components/title-panel.css'));
     const r = {
-      setOnOpen: /channelDropdown = overlay;\s*syncChatOverlay\(\);\s*document\.documentElement\.setAttribute\('data-channel-open', ''\);/.test(open),
-      clearOnClose: /const done = \(\) => \{\s*if \(removed\) return; removed = true; el\.remove\(\);\s*if \(!channelDropdown\) document\.documentElement\.removeAttribute\('data-channel-open'\);\s*\};/.test(close)
-        && /setTimeout\(done, 260\);/.test(close) && (chs.match(/removeAttribute\('data-channel-open'\)/g) || []).length === 1,
-      /* the composer drops BELOW the overlay (10 < 15) while it is open; the topbar keeps --z-20 above it */
-      rule: /html\[data-channel-open\] \.c-composer \{ z-index: var\(--z-10\); \}/.test(css) && /\.chat-channel-overlay \{ position: fixed; inset: 0; z-index: 15; \}/.test(css),
-      built: /html\[data-channel-open\] \.c-composer \{ z-index: var\(--z-10\); \}/.test(rdS2('Spixi/Resources/Raw/html/chat.html')),
+      setOnOpen: /now = \{ over,[^\n]*\};\s*root\.dataset\.titlePanel = 'open';/.test(tp),
+      clearOnClose: /setTimeout\(\(\) => \{ over\.remove\(\); if \(!now && !document\.querySelector\('\.c-titlepanel'\)\) delete root\.dataset\.titlePanel; \}, PANEL_GONE_MS\);/.test(bodyS2(tp, 'function close(')) && (tp.match(/delete root\.dataset\.titlePanel/g) || []).length === 1,
+      /* the composer goes BELOW the list (10 < 15) while it is there; the top bar keeps --z-20 above it */
+      rule: /html\[data-title-panel\] \.c-composer \{ z-index: var\(--z-10\); \}/.test(css) && /\.c-titlepanel \{[^}]*position: fixed;\s*inset: 0;\s*z-index: 15;/.test(css),
+      built: /html\[data-title-panel\] \.c-composer \{ z-index: var\(--z-10\); \}/.test(rdS2('Spixi/Resources/Raw/html/chat.html')),
     };
     ok(Object.values(r).every(Boolean),
-      '★ A12 (#1129, Damir: "the composer is above the dim when selecting channels"): the selector overlay sits at 15 so the topbar (--z-20) stays above it — the composer was --z-20 too and painted over the scrim; while the selector is open <html data-channel-open> drops it to --z-10, and every close clears it — ' + JSON.stringify(r));
+      '★ A12 (#1129, Damir: "the composer is above the dim when selecting channels"): the selector overlay sits at 15 so the topbar (--z-20) stays above it — the composer was --z-20 too and painted over the scrim; while the selector is open <html data-title-panel> drops it to --z-10, and every close clears it — ' + JSON.stringify(r));
   }
 
   /* —— A3 (#1126 / #1123 G-5): Downloads rows show the chat's file-type tile, the SAME builder —— */
@@ -42744,6 +42737,7 @@ for (const m of ['b-keys', 'c-looks', 'd-signs']) await (await import(new URL('.
 for (const m of ['a-leave', 'b-save', 'c-theme', 'd-request']) await (await import(new URL('./pins-small2/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // small2: the waits at leaving and at the end of the node, a Save that failed, the theme, the answer to a request that is sent, a growing answer for a screen reader
 for (const m of ['a-texts', 'b-pages']) await (await import(new URL('./pins-revfix8/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // revfix8: texts that the reviews found false: none of the old texts stands in a language, the new ones are there in all, the ways to a page have its name, the owner of a group reads what happens, the notice of a public room (the breaks: pins-revfix8/breaks.mjs, by hand)
 for (const m of ['a-cs', 'b-album', 'c-view', 'd-looks']) await (await import(new URL('./pins-bub2/' + m + '.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // bub2: the album that keeps its size, the photo in full screen (which photo each action takes), the event lines, the smaller looks (limits in each head)
+await (await import(new URL('./pins-selector2/b-panel.mjs', import.meta.url))).default({ ok, root, load, stripCode, stripCssComments, readFileSync, readdirSync, existsSync, join, JSDOM, VirtualConsole, sleep });   // the list under the title of a chat: threads and channels, the first page of a thread, the texts
 
 /* #334 — baseline-honest summary. A run whose failures are exactly the KNOWN set prints
  * BASELINE OK + exit 0. Any OTHER failure — or a known one ABSENT (a silent fix: update this

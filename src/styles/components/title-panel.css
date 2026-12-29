@@ -1,0 +1,106 @@
+/* The list that opens from the title of a chat (title-panel.js): threads and channels. Phone: the top bar grows down, bar and list
+   are one piece. Computer (data-desktop): a card under the name. data-title-panel on <html>: "open", then "closing" until it is gone. */
+.c-titlepanel {
+  --titlepanel-top: calc(var(--layout-bar-top) + var(--safe-top, 0px));
+  --titlepanel-ground: var(--surface-sheet);
+  position: fixed;
+  inset: 0;
+  z-index: 15;   /* under the top bar (--z-20) and over the messages; the message field goes under it while it is there */
+}
+html[data-title-panel] .c-composer { z-index: var(--z-10); }
+.c-titlepanel__dim { position: absolute; inset: 0; background: var(--surface-scrim-overlay); opacity: 0; transition: opacity var(--duration-200) var(--easing-standard); }
+.c-titlepanel[data-open] > .c-titlepanel__dim { opacity: 1; }
+.c-titlepanel:not([data-open]) { pointer-events: none; }
+.c-titlepanel__box {
+  position: absolute;
+  inset-inline: 0;
+  top: var(--titlepanel-top);
+  max-height: min(66%, calc(100% - var(--titlepanel-top) - var(--spacing-8)));
+  padding-inline: var(--safe-left, 0px) var(--safe-right, 0px);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 0 0 var(--radius-24) var(--radius-24);
+  background: var(--titlepanel-ground);
+  box-shadow: var(--elevation-3);
+  clip-path: inset(0 0 100% 0 round 0 0 24px 24px);
+  transition: clip-path var(--duration-200) var(--easing-standard);
+}
+/* at the end the clip lies outside of the box, so the shadow shows */
+.c-titlepanel[data-open] > .c-titlepanel__box[data-shown] { clip-path: inset(0 0 -48px 0 round 0 0 24px 24px); transition: clip-path var(--duration-300) var(--easing-decelerate); }
+.c-titlepanel__box:focus { outline: none; }
+/* the open bar has the ground of the list, and no line between them */
+html[data-title-panel="open"]:not([data-desktop]) .c-topbar.c-titlepanel-bar { background: var(--surface-sheet); border-bottom-color: var(--surface-sheet); }
+
+.c-titlepanel__scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--spacing-8); }
+.c-titlepanel__list { display: flex; flex-direction: column; gap: var(--spacing-2); }
+.c-titlepanel__note { margin: 0; padding: var(--spacing-8) var(--spacing-12) var(--spacing-12); color: var(--text-neutral-02); font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); overflow-wrap: anywhere; }
+.c-titlepanel__wait { margin: 0; padding: var(--spacing-16); text-align: center; color: var(--text-neutral-02); font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); }
+
+.c-titlepanel__row { flex: none; display: flex; align-items: center; gap: var(--spacing-12); box-sizing: border-box; width: 100%; min-height: var(--row-h-stacked); padding: var(--spacing-8) var(--spacing-12); border: 0; border-radius: var(--radius-16); background: transparent; color: var(--text-neutral-01); font-family: var(--font-secondary); text-align: start; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.c-titlepanel__sign { flex: none; width: var(--spacing-16); margin-inline-end: calc(-1 * var(--spacing-4)); text-align: center; color: var(--text-neutral-02); font-size: var(--font-size-body-lg); font-weight: var(--font-weight-regular); }
+.c-titlepanel__main { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: var(--spacing-2); }
+.c-titlepanel__name, .c-titlepanel__line { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; unicode-bidi: isolate; }
+.c-titlepanel__name { font-size: var(--font-size-body-md); line-height: var(--line-height-body-md); font-weight: var(--row-name-weight); }
+.c-titlepanel__line { font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); color: var(--text-neutral-02); }
+.c-titlepanel__side { flex: none; align-self: stretch; display: flex; flex-direction: column; align-items: flex-end; gap: var(--spacing-4); padding-top: var(--spacing-4); }
+.c-titlepanel__time { font-size: var(--font-size-body-xs); line-height: var(--line-height-body-xs); color: var(--text-neutral-02); }
+.c-titlepanel__here { display: none; color: var(--icon-action-default); }
+.c-titlepanel__count { direction: ltr; box-sizing: border-box; flex: none; min-width: var(--spacing-20); height: var(--spacing-20); padding-inline: var(--spacing-4); display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-full); background: var(--surface-accent); color: var(--text-neutral-inverse-01); font-family: var(--font-secondary); font-size: var(--font-size-label-xs); line-height: 1; font-weight: var(--font-weight-semibold); }
+.c-titlepanel__point { flex: none; width: 8px; height: 8px; margin-inline: var(--spacing-4); border-radius: var(--radius-full); background: var(--icon-accent); }
+/* a channel has one line: its sign and its mark stand on the middle of it */
+.c-titlepanel__row--one > .c-titlepanel__side { justify-content: center; padding-top: 0; }
+.c-titlepanel__row--one { min-height: var(--row-h-nav); }
+.c-titlepanel__row[data-waits]:not([aria-current]) .c-titlepanel__name { font-weight: var(--row-name-weight-unread); }
+.c-titlepanel__row[aria-current] { background-color: var(--surface-press-row); }
+.c-titlepanel__row[aria-current] .c-titlepanel__here { display: inline-flex; }
+.c-titlepanel__row[aria-current] .c-titlepanel__count, .c-titlepanel__row[aria-current] .c-titlepanel__point { display: none; }
+@media (hover: hover) and (pointer: fine) { .c-titlepanel__row:hover { background-image: linear-gradient(var(--surface-press-row), var(--surface-press-row)); } }
+.c-titlepanel__row:active { background-image: linear-gradient(var(--surface-press-row-hover), var(--surface-press-row-hover)); }
+.c-titlepanel__row:focus-visible { outline: var(--outline-width-2) solid var(--outline-focus); outline-offset: calc(-1 * var(--outline-width-2)); }
+.c-titlepanel__row--more { justify-content: center; min-height: var(--size-target-min); color: var(--text-action-default); font-size: var(--font-size-body-md); line-height: var(--line-height-body-md); font-weight: var(--font-weight-medium); }
+
+.c-titlepanel__why { padding: var(--spacing-12) var(--spacing-12) var(--spacing-8); overflow-wrap: anywhere; }
+.c-titlepanel__why > p { margin: 0; }
+.c-titlepanel__why-title { font-size: var(--font-size-body-md); line-height: var(--line-height-body-md); font-weight: var(--font-weight-semibold); }
+.c-titlepanel__why > .c-titlepanel__why-text { margin-top: var(--spacing-4); color: var(--text-neutral-02); font-size: var(--font-size-body-sm); line-height: var(--line-height-body-sm); }
+
+.c-titlepanel__foot { flex: none; position: relative; padding: var(--spacing-8) var(--spacing-16) var(--spacing-16); }
+.c-titlepanel__foot > .c-button { background: var(--surface-press-row); color: var(--text-action-default); font-weight: var(--font-weight-medium); }
+@media (hover: hover) and (pointer: fine) { .c-titlepanel__foot > .c-button:hover { background: var(--surface-press-row-hover); } }
+.c-titlepanel__foot > .c-button:active { background: var(--surface-press-row-hover); }
+/* there is more under the edge */
+.c-titlepanel__scroll::after { content: ""; position: absolute; inset-inline: 0; bottom: 0; height: var(--spacing-40); background: linear-gradient(transparent, var(--titlepanel-ground)); opacity: 0; pointer-events: none; transition: opacity var(--duration-100) var(--easing-standard); }
+.c-titlepanel__foot::before { content: ""; position: absolute; inset-inline: 0; bottom: 100%; height: var(--spacing-24); background: linear-gradient(transparent, var(--titlepanel-ground)); opacity: 0; pointer-events: none; transition: opacity var(--duration-100) var(--easing-standard); }
+.c-titlepanel__box[data-more] > .c-titlepanel__scroll:last-child::after, .c-titlepanel__box[data-more] > .c-titlepanel__foot::before { opacity: 1; }
+
+/* the rows of the first look come down into their place, one after the other */
+html:not([data-desktop]) .c-titlepanel [data-in] { animation: titlepanel-row var(--duration-300) var(--easing-decelerate) both; animation-delay: calc(var(--in) * 18ms); }
+@keyframes titlepanel-row { from { opacity: 0; transform: translateY(-10px); } }
+
+/* computer: a card under the name */
+html[data-desktop] .c-titlepanel { --titlepanel-ground: var(--surface-menu); }
+html[data-desktop] .c-titlepanel__dim { background: transparent; }
+html[data-desktop] .c-titlepanel__box { top: calc(var(--titlepanel-top) + var(--spacing-8)); inset-inline: var(--spacing-48) auto; width: 360px; max-height: min(560px, 74%, calc(100% - var(--titlepanel-top) - var(--spacing-16))); border-radius: var(--radius-20); clip-path: none; opacity: 0; transform: translateY(calc(-1 * var(--spacing-8))) scale(.98); transform-origin: 40px 0; transition: opacity var(--duration-200) var(--easing-standard), transform var(--duration-200) var(--easing-decelerate); }
+html[data-desktop] .c-titlepanel[data-open] > .c-titlepanel__box[data-shown] { opacity: 1; transform: none; clip-path: none; transition: opacity var(--duration-200) var(--easing-standard), transform var(--duration-200) var(--easing-decelerate); }
+[dir="rtl"][data-desktop] .c-titlepanel__box { transform-origin: calc(100% - 40px) 0; }
+html[data-desktop] .c-titlepanel__row { min-height: 52px; border-radius: var(--radius-12); }
+html[data-desktop] .c-titlepanel__row--one, html[data-desktop] .c-titlepanel__row--more { min-height: var(--size-target-min); }
+@media (max-width: 415px) { html[data-desktop] .c-titlepanel__box { inset-inline: var(--spacing-8); width: auto; } }   /* no room for 48 + 360 + 8 */
+
+/* the title that opens it */
+.c-titlepanel-bar .c-topbar__name { display: flex; align-items: center; gap: var(--spacing-4); max-width: 100%; }
+.c-titlepanel-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; unicode-bidi: isolate; }
+.c-titlepanel-bar .c-titlepanel__count { min-width: 18px; height: 18px; }
+.c-titlepanel-arrow { flex: none; color: var(--icon-neutral-02); transition: transform var(--duration-200) var(--easing-standard); }
+[aria-expanded="true"] .c-titlepanel-arrow { transform: rotate(180deg); }
+
+/* the messages of the thread or channel that was picked */
+#messages[data-comes] { animation: titlepanel-comes var(--duration-300) var(--easing-decelerate); }
+@keyframes titlepanel-comes { from { opacity: 0; transform: translateY(var(--spacing-16)); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .c-titlepanel__dim, .c-titlepanel__box, .c-titlepanel-arrow, .c-titlepanel__scroll::after, .c-titlepanel__foot::before { transition: none !important; }
+  .c-titlepanel [data-in], #messages[data-comes] { animation: none !important; }
+}

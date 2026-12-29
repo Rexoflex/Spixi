@@ -128,7 +128,7 @@ function REPLY_KIND_LABELS(kind, strings = getStrings()) {
     payment: strings.payment || 'Payment',
     call: strings.call || 'Voice call',
     voice: strings.voiceMessage || 'Voice message',
-    app: strings.app || 'App',
+    app: strings.appInvite || 'App invite',
   }[kind] || '';
 }
 

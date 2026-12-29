@@ -197,16 +197,16 @@ You need: Windows, A52s.
    If it is different: Nothing, or an English note of Windows beside it: Fail.
    Then: Give the photo its old name back. Close the photo.
 6. **Windows:** Click the name at the top of the chat: **Chat info** opens. Click **Pay**, look, and close it. Do NOT send. Click **Mute**. Close Chat info and open it again.
-   You should see: The buttons **Call**, **Pay**, **Mute**, then **Groups you are both in**, **Payments** (only if you ever paid this contact), the actions, and at the end **Media** and **Files** with what you both sent. The button still says **Unmute**.
+   You should see: The buttons **Call**, **Pay**, **Mute**, then **Groups you are both in**, **Payments** (only if there was ever a payment between you), the actions, and at the end the buttons **Media** and **Files**, each with a number. The button still says **Unmute**.
    Then: Click **Unmute**.
-7. **Windows:** At the end of Chat info, under **Media**, click the photo: it opens large. Close it. Open its menu (the right mouse button) and choose **Show in chat**. Open Chat info again. Click **Files**, open the menu of the file and choose **Show in Downloads**. Close it. In Chat info click the group in **Groups you are both in**.
+7. **Windows:** At the end of Chat info click **Media**, then the photo: it opens large. Close it. Open its menu (the right mouse button) and choose **Show in chat**. Is Chat info closed now? Open it again. Click **Files**, open the menu of the file and choose **Show in Downloads**. Close it. In Chat info click the group in **Groups you are both in**.
    You should see: The chat shows that photo. The **Downloads** screen with that file marked. The chat of the group opens.
 8. **A52s:** Open the photo of step 1 in the chat, tap the same button, choose a folder, save.
    You should see: No words. The photo is in the folder.
    If it is different: **The photo could not be saved.** and the photo is there: Fail.
 9. **A52s:** Open the **Chat info** of the chat with Windows. Did you ever turn off "System confirm before remove, leave, kick, ban" on the Developer page of the **A52s**? Then do not do this step: write it in the note. Tap **Delete chat history**. Say yes in the sheet of the page. In the window of the phone tap **Cancel**. Tap **Remove contact**. The sheet lists the groups that you share: tick each one, tap **Leave … & remove**, then **Leave & remove**. In the window of the phone read the text and tap **Cancel**.
    You should see: Each time the window of the phone asks. At **Remove contact** it says "You also leave the groups you share with this contact …" The messages are all there, the contact and the groups are still in the list.
-   If it is different: An action runs with no window of the phone: mark Fail and write which one.
+   If it is different: An action runs with no window of the phone: STOP there, do not tap **Remove contact**, mark Fail and write which one.
 
 Result: Pass / Fail / N/A · note:
 

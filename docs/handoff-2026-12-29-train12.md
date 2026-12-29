@@ -34,7 +34,7 @@
 - **Values made again, no rule changed:** the hash of `SettingsPage.xaml.cs` (two pins), of `Node.cs` (one), of `SpixiFlags.cs` (one); nineteen Developer rows in the tests of the harness and in the pins of `ag2`, `ag3`, `ag4`, `agt`, `bgpause`, `fixb7`, `honesttick`, `idlefix`, `look1`, `mediagate2`, `renewkeys`, `s1devscreen`, `walkauto`; the start lines of `coldstart1` and `defaultsb`.
 
 ## 3 · Review
-(is written after the review)
+Three rounds, four fresh read-only readers. No finding in app code that this train made, in any round. Round 1: (a) the joins in the app code: 0 MAJOR, 1 MINOR (older, § 4), 1 NIT; every hunk of each side is there, read for compile errors on four platforms, the four questions of § 2 read again. (b) values, records, walk, script: 3 MAJOR (all on the walk: a Save button and a "Request" looked for on a page that does not have them, a lost command on a spare card), 6 MINOR, 3 NIT; no value hides a weaker rule. Round 2, one reader, the mends: 2 MAJOR (a break of an older suite that could not turn red; a question of the page that a card did not name), 3 MINOR, 2 NIT. Round 3, the last, one reader: 0 MAJOR, 3 MINOR, 2 NIT, all on words of card INFO and on that one break. They are mended as the reader wrote; no reader saw this last form, and the break ran. No app code changed after round 1.
 
 ## 4 · For whoever comes next
 - A new Developer row goes behind `agentwork` and moves the same files; `pins-ag1/undo.mjs`: the class that stands last goes out first.

@@ -2,8 +2,8 @@
 
 ## 0 · State
 - `work/selector2` on `work/bub2` @ `75752018` (#3441–#3443, L486, no packet). Not merged, not walked. Page code only: no C#, no verb, no push, no key, no switch.
-- Numbers: smoke SMOKE_RESULT · CSH, C# code lines and switches as `bub2` (1583 · 68,803 · 77) · the `--check` gates, bridge contract, size PASS · gate-diff MISSING 0 · deliberate breaks BREAKS_RESULT, each red for its reason · `looks.mjs` green, with the base beside it.
-- `chat.html` has 6,730 characters left of its limit (1,842 before), `index.html` 2,352.
+- Numbers: smoke SMOKE_RESULT · CSH, C# code lines and switches as `bub2` (1583 · 68,803 · 77) · the `--check` gates, bridge contract, size PASS · gate-diff MISSING 0 · deliberate breaks 45/45, and 23 of the older batches that this one touched, each red for its reason · `looks.mjs` green, with the base beside it.
+- `chat.html` has 6,694 characters left of its limit (1,842 before), `index.html` 2,352.
 
 ## 1 · What is built
 `docs/review-brief-selector2.md` § 1, and what was accepted § 2.

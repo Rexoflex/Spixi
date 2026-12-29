@@ -92,7 +92,7 @@ export default async function (h) {
   }
   { /* Q7 */
     const s = await boot({ state: '1' }), T = {}, why = () => s.q('.c-titlepanel__why'); await s.th('2', '0', '', '0', '0'); await s.open([R(0, { name: '' })], 0);
-    T.why = !!why() && why().textContent === EN.threadsWhyTitle + EN.threadsWhyText && s.rows().length === 0 && !!s.fresh(); T.focus = s.at() === 'new'; T.said = s.box1().getAttribute('aria-describedby') === why().id && !!why().id; s.push('addThreads', J(LIST), '0', '0'); T.list = !why() && s.rows().length === 3; s.key('Escape'); await s.wait(400);
+    T.why = !!why() && why().textContent === EN.threadsWhyTitle + EN.threadsWhyText && s.rows().length === 0 && !!s.fresh(); T.focus = s.at() === 'new'; T.said = !!why() && s.box1().getAttribute('aria-describedby') === why().id && !!why().id; s.push('addThreads', J(LIST), '0', '0'); T.list = !why() && s.rows().length === 3; s.key('Escape'); await s.wait(400);
     await s.th('2', '9', '', '0', '1'); await s.open([R(0, { name: '' })]); T.wayBack = !why() && s.rows().length === 1 && s.rows()[0].dataset.n === '0'; s.key('Escape'); await s.wait(400);
     await s.th('1', '0', '', '0', '0'); await s.open([R(0, { name: '' })]); T.noNew = !why() && !s.fresh(); await s.th('2', '0', '', '0', '0'); T.newComes = !!s.fresh(); await s.th('1', '0', '', '0', '0'); T.newGoes = !s.fresh();
     row('Q7', 'a chat with only the main chat says what threads are for', { ...T, noErr: s.errs.length === 0 }); s.close();

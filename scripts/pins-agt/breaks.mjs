@@ -88,9 +88,9 @@ const BREAKS = [
   csh('6-none', LM, 'a chat with no message left loses its row', 'if (i < 0) return deleted != null &&', 'if (i < 0) f.metaData.setLastMessage(null, 0); if (i < 0) return deleted != null &&', ['c6_after_a_delete_the_last_message_is_the_newest_of_all_threads']),
   csh('last-own-clock', LR, 'a clock of this device that was ahead holds the row', 'received > now + Slack && sent > now + Slack ? Unknown : ', '', ['LastMessageTests.a_clock_of_this_device_that_was_ahead_does_not_hold_the_row']),
   page('4-twice', JS, 'a thread that is listed again stands there two times', 'if (old) old.remove();', '', { P3: ['goesOn', 'kept', 'shorter'] }),
-  page('4-focus', PANEL, 'the focus is lost when the title was made anew under the panel', 'if (back && title()) focus(title());', '', { P4: ['newTitle'] }),
+  page('4-focus', PANEL, 'the focus is lost when the title was made anew under the panel', 'if (back && title()) focus(title());', '', { P4: ['newTitle', 'other'] }),
   page('9-kept', JS, 'a new message drops the older rows', '(more !== \'1\' || loaded <= rows.length)', 'true', { P3: ['goesOn', 'kept'] }),
-  page('9-region', CHAT, 'a sentence of the old thread stays for the screen reader', '{ refocus: false }); newStream(); },', '{ refocus: false }); },', { P5: ['saidGone'] }),
+  page('9-region', CHAT, 'a sentence of the old thread stays for the screen reader', '{ refocus: false }); newStream(); headFollows(); },', '{ refocus: false }); headFollows(); },', { P5: ['saidGone'] }),
   page('9-select', CHAT, 'the selection of the old thread stays', 'onSwitch() { exitChatSelect(); ', 'onSwitch() { ', { P5: ['selectGone'] }),
   page('9-info', CD, 'the info page does not ask C#', ', hasThreads: () => state.threads,', ',', { P9: ['page'] }),
 ];

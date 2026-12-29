@@ -90,9 +90,9 @@ public partial class App : Application
      * still comes at each cold start and after each longer absence. The bound is DefaultsRules.withinGrace (5 s; 60 s with
      * SpixiFlags.LockDelayOneMinute): one value for both tests of OnResume.
      * The stamp is laid at the FIRST edge of a background cycle (markBackgrounded), and OnResume reads and clears it: a second
-     * pause hook cannot move it forward and make an old absence look new. While a lock stays up OnResume puts the stamp back;
-     * a verified unlock decides about it (see onUnlock). With no stamp (a cold start, a resume with no
-     * pause before it) OnResume measures from the last unlock, which is the stricter side. */
+     * pause hook cannot move it forward and make an old absence look new. While the pause lock stays up, OnResume puts the
+     * stamp back; a verified unlock clears it when SpixiFlags.LockDelayOneMinute is on (see onUnlock). With no stamp (a cold
+     * start, a resume with no pause before it) OnResume measures from the last unlock, which is the stricter side. */
     private DateTime? backgroundedDate = null;
     /* The twin of `backgroundedDate` on the second clock (LockClockRules.nowMs() at the same leaving edge). THE RULE: it is
      * written, cleared and put back ONLY together with `backgroundedDate`, at the same five places: this field, markBackgrounded,
@@ -646,9 +646,9 @@ public partial class App : Application
     }
 
     /* PUT AN APP LOCK ON THE SCREEN. The CALLER decides that a lock is due; the resume path, the idle watcher and the sweep
-     * share this one body, so that they cannot differ. TRUE = the present started. FALSE = NO LOCK IS COMING: nothing is
-     * cleared (the fail-CLOSED side), and the caller tries again (App.LockGuard.cs). No caller clears the latch before the
-     * call or on FALSE.
+     * share this one body, so that they cannot differ. TRUE = the present started. FALSE = NO LOCK IS COMING: the latch and
+     * the cover stay as they are (the fail-CLOSED side), and the caller tries again (App.LockGuard.cs). A caller must never
+     * clear the latch before the call or on FALSE.
      * The body is guarded, and the catch FAILS CLOSED: between the latch and the push stands `new LockPage(true, true)`, and
      * a throw there must not leave a latch with no lock and no new try. The catch does NOT call onLockPresentFailed(): that
      * clears the latch. It only shows the call state again, which unlocks nothing. This method starts no log cycle: each caller
@@ -662,11 +662,11 @@ public partial class App : Application
             Logging.error("presentAppLock(" + cycleName + "): no NavigationPage — nothing to present on.");
             return false;
         }
-        /* A present is ON ITS WAY from here until its lock is staging or on a stack. A staged push says so at once
-         * (isLockStaging); a plain modal push is on no stack until it is done. In such a gap the latch is true and no lock is
-         * in reach, which is the state that the sweep and relockIfLost look for: without this stamp a window activation in that
-         * gap would start a SECOND lock. LOCK_PRESENT_GRACE_SECONDS is well above the time limit of the
-         * staged push. */
+        /* A present is ON ITS WAY from here until its lock is staging, shown in place or on a stack. A staged push says so at
+         * once (isLockStaging); a modal push is on no stack until it is done, and the staging ends with such a hand-over. In
+         * such a gap the latch is true and no lock is in reach, which is the state that the Windows sweep (at a window
+         * activation) and relockIfLost (at a resume) look for: without this stamp they would start a SECOND lock.
+         * LOCK_PRESENT_GRACE_SECONDS is well above the time limit of the staged push, so it covers that hand-over too. */
         lastLockPresentAt = DateTime.Now;
 
         try
@@ -680,9 +680,10 @@ public partial class App : Application
         isLockScreenActive = true;
         OfflinePushMessages.resetCooldown();
         SPIXI.VoIP.VoiceClips.interruptAll("lock");   // a voice recording that runs stops (and is kept) when the app lock goes up
-        // The lock ALWAYS wins over the call surface. A ring that is shown as a modal would stand under the lock, and the end
-        // of a call pops the TOP modal, which would be the lock. So the surface goes first: nothing is ever a modal above a lock. The call goes on and
-        // rings; ensureSurface sets refreshAppRequests, and the ring or bar comes back on the first UI tick after the unlock.
+        // The lock ALWAYS wins over the call surface. A ring that is shown as a modal would stand under the lock, and CallPage
+        // takes a modal down only when it is the top one. So the surface goes first: no call modal is ever on the stack with
+        // a lock. The call goes on and rings; ensureSurface sets refreshAppRequests, and the ring or bar comes back on the
+        // first UI tick after the unlock.
         CallPage.hideSurface();
         SLockDiag.mark("present/creating-lock", cycleName);
         var lockPage = new LockPage(true, true);   // an app lock: no Cancel
@@ -725,8 +726,8 @@ public partial class App : Application
                 return;
             }
             /* AN AUTHORISE LOCK IS NOT AN APP LOCK. A Settings authorise lock has a Cancel, and on the desktop no resume lock
-             * stands behind it. So after the idle time the app lock goes ON TOP of it: a second lock is always pushed as a
-             * plain modal, and the modal stack is above the page tree, so it covers an authorise lock that is a modal and
+             * stands behind it. So after the idle time the app lock goes ON TOP of it: a second lock is never shown in
+             * place: it is pushed as a modal, and the modal stack is above the page tree, so it covers an authorise lock that is a modal and
              * one that is shown in place. The app lock has no Cancel; the lock under it is out of reach until the password
              * is given.
              * A STAGING lock still returns: it is on no stack, and it would then present ABOVE ours. Staging ends in about a
@@ -878,7 +879,7 @@ public partial class App : Application
         bool ownIntentReturn = consumeOwnIntentSuppression();
 
         /* On Android the lock is on the screen already: it went up at the pause. This resume only decides if it is still
-         * NEEDED. ONE reading of the clock, used by both branches below, so that they cannot differ about the same moment. */
+         * NEEDED. `sinceUnlock` is read ONE time, here; both branches below use the ONE value `withinGrace`. */
         TimeSpan sinceUnlock = DateTime.Now - unlockedDate;
         /* The grace is measured from the moment the app went AWAY. The stamp is read ONE time and cleared at once, so that
          * each early return below leaves a clean stamp for the next cycle (this method returns from three places; the branch
@@ -935,8 +936,9 @@ public partial class App : Application
                  * THE STAMP GOES BACK AS IT WAS FOUND. It was read and cleared at the top of this method, but on THIS path the
                  * lock is still up and nobody gave a password. The absence must go on counting until the lock is really ended:
                  * with no stamp, the next resume would measure only from the next leaving edge, and a short pause in front of
-                 * the lock would pass the grace test. dismissPauseLock checks nothing itself: the grace test IS the gate. markBackgrounded() does
-                 * nothing while the stamp is set, so each pause in front of the lock leaves the first leaving edge in place. */
+                 * the lock would pass the grace test. dismissPauseLock checks nothing itself: the grace test IS the gate.
+                 * markBackgrounded() does nothing while the stamp is set, so each pause in front of the lock leaves the first
+                 * leaving edge in place. */
                 backgroundedMono = wentAwayMono;   // the twin goes back as it was found, with its wall stamp (the next line)
                 backgroundedDate = wentAway;
                 SLockDiag.mark("resume/lock-stays-up", "releasing deferred auth · stamp restored (#500)");

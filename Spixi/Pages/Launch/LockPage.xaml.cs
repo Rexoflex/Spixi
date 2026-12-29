@@ -32,8 +32,8 @@ namespace SPIXI
          * not show before it. The page knows it in its FIRST FRAME, from the string LockAuthPending in the document ("1" = hold the form
          * behind the spinner; "0" on Windows, where no prompt comes): a push would arrive after the first paint.
          * The string is a constant of the platform; the gate of maybeAuthenticate has state. The two can disagree (a reload of a live
-         * lock holds the form again for a prompt that was started already): onLoad ends the hold in that case, and the page ends it by itself
-         * after 3 s. Written at EVERY construction, so that a later load never reads an old value. */
+         * lock holds the form again for a prompt that was started already): onLoad ends the hold in that case, and the page ends
+         * it by itself after 3 s. Written at EVERY construction, so that a later load never reads an old value. */
         private static void markAuthPending()
         {
             SpixiLocalization.addCustomString("LockAuthPending",
@@ -82,8 +82,8 @@ namespace SPIXI
          * Never cleared: it says how the lock was built. With LockbFlags.HoldWhileDeferred off, or with false here, each rule of
          * LockShellRules gives the behaviour without the hold. */
         private bool builtDeferred = false;
-        /* True when App.OnResume said that this lock stays up (promptWindowOpens, with the switch on, for the pause lock only); never
-         * cleared. A load after that sends "1" (the hold with the 3 s limit), never "True". It never unlocks anything. */
+        /* True when App.OnResume said that this lock stays up (promptWindowOpens; with the switch on, for the pause lock only);
+         * never cleared. A load after that sends "1" (the hold with the 3 s limit), never "True". It never unlocks anything. */
         private bool promptWindowOpened = false;
         /* True when releaseHold showed the form of this lock with no prompt to come; never cleared, and only releaseHold sets it. onLoad
          * passes it to the rule beside promptWindowOpened, so a reload of such a lock (a theme change makes the live page again)
@@ -247,8 +247,8 @@ namespace SPIXI
             if (authAttempted)
                 revealPasswordForm();
             // The hold of the pause lock, sent as a STATE at every load (a reload starts the page from the string again): "True"
-            // while the prompt is deferred and its window is not open, else "1"; null = no push (not the pause lock, the switch
-            // off, or the prompt was started: then the reveal above is the last word).
+            // while the prompt is deferred and neither its window opened nor releaseHold showed the form, else "1". null = no
+            // push: not the pause lock, the switch off, or the prompt was started (in that last case the reveal above stands).
             string? loadHold = LockShellRules.holdPushAtLoad(LockbFlags.HoldWhileDeferred, builtDeferred, authDeferred, promptWindowOpened || holdReleased, authAttempted);
             if (loadHold != null)
                 sendAuthPending(loadHold);
@@ -304,8 +304,8 @@ namespace SPIXI
             /* Never prompt into an app that is in the BACKGROUND. The pause lock is pushed while the activity pauses, so OnAppearing fires
              * there and the WebView runs on; the system cancels a prompt at that moment. The prompt is deferred and NOT counted in
              * authAttempted (a prompt that the system cancels would use up the one try of this lock). App sets authDeferred when it
-             * builds a pause lock; onForegroundReturned clears it when the activity is really resumed (App.releaseDeferredAuth,
-             * after OnResume, never from inside it). */
+             * builds a pause lock; onForegroundReturned clears it when the activity is really resumed (on Android:
+             * App.releaseDeferredAuth, after OnResume, never from inside it). */
             if (authDeferred)
             {
                 SPIXI.Meta.SLockDiag.authGates("maybeAuthenticate", uiReady, pageVisible,

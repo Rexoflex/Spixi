@@ -298,7 +298,7 @@ namespace SPIXI
         }
 
         /* The fence for the branches that carry a wallet password in plain text (ixian:create:, ixian:restore:, ixian:proceed:, and
-         * the two questions that go on with one of them); ixian:language: uses it too.
+         * the questions that go on with one of them: askThenReplace, confirmReplaceThenRestore); ixian:language: uses it too.
          * A throw of such a branch must stop HERE, inside the branch: the URL of such a navigation must not leave this handler in
          * an exception.
          * The catch says the NAME of the verb and the TYPE of the exception. Never the URL, never ex.Message: a message can repeat the
@@ -1005,12 +1005,10 @@ namespace SPIXI
         }
 
         /* The first part of the fence in restoreAccountFile: a PLAIN RELATIVE name. Each segment is a real name; no root, no drive.
-         *   · ".." leaves the folder; "." is a segment that does nothing and can hide a ".."; "" comes from a doubled or last
-         *     separator;
+         *   · ".." leaves the folder; "." and "" (a doubled or last separator) are no names;
          *   · a rooted name replaces the root (Path.Combine drops its first argument when the second one is rooted);
          *   · ":" names a drive on Windows.
-         * It passes only a name of which each part is plain; it does not look for known bad shapes. Both separators split the name:
-         * the platform's, and "/". */
+         * Each segment is tested whole. Both separators split the name: the platform's, and "/". */
         private static bool isPlainRelativeEntry(string relative)
         {
             if (string.IsNullOrEmpty(relative))

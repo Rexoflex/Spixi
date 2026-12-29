@@ -1017,58 +1017,55 @@ namespace SPIXI
         private void onLoadMore()
         {
             messagesToShow += Config.messagesToLoad;
-            // D-18 (#354): Ixian-Core Friend.getMessages(channel, msg_count) reads
-            // storage only when the channel is uncached or msg_count != 100
-            // (Friend.cs:910; 0.9.8k = commit 097341a — no git tag exists).
-            // A request of exactly 100 returns the stale cache from the PREVIOUS
-            // window; loadMessages() then counts it short and hides the load-more
-            // pill with more history still on disk. Step over the poisoned value.
-            // N52 re-walk (messagesToLoad 25 → 50): the sequence is 50 → 100 → 150…,
-            // so the FIRST press lands exactly on 100 — the guard fires once and
-            // the walk continues 50 → 150 → 200…. Keep this guard until Core
-            // replaces the magic-number cache test (BE question 9).
+            // Ixian-Core's Friend.getMessages(channel, msg_count) reads the storage only when
+            // the channel is not cached or msg_count != 100. A request of exactly 100 gives the
+            // cached window of the request BEFORE it; loadMessages() then counts it short and
+            // hides the load-more pill while more history is on disk. So step over 100 (with a
+            // step of 50: 50 → 150 → 200). Keep this until Core replaces that test.
             if (messagesToShow == 100)
             {
                 messagesToShow += Config.messagesToLoad;
             }
-            requestPrepend();   // ★ #1166 B2: Core's window still grows above (the reply / react / delete cache); the shell gets ONLY the older slice
+            requestPrepend();   // Core's window still grows above (the cache for reply, react and delete); the shell gets ONLY the older slice
             loadMessages();
         }
 
-        /* ★ histcs (contract-histcs § 3, docs/histcs-mechanisms.md § 2) — the `ixian:loadmore` entry (UI thread). Both switches
-         * OFF = onLoadMore(), the base method, untouched. HV-5 alone = the same load inline on the UI thread (the old timing;
-         * only the window is new). P-28 ON = one older page at a time (the busy guard), read and built on a pool thread; it
-         * pushes only when nothing closed, switched or reloaded since the request (the push gate, olderMayPush). Everything
-         * the page compares against is taken HERE, at the request, on the UI thread. */
+        /* The entry of ixian:loadmore (UI thread). Both switches OFF = onLoadMore(), the base
+         * method. FirstOlderPage50 alone = the same load inline on the UI thread; only the
+         * window is new. LoadMoreOffUi ON = one older page at a time (the busy guard), read and
+         * built on a pool thread; it pushes only when nothing closed, switched or reloaded
+         * since the request (the push gate, olderMayPush). Everything that the page is
+         * compared with is taken HERE, at the request, on the UI thread. */
         private void loadMoreIn()
         {
             if (P1Perf.enabled)
             {
-                P1Perf.line(HistoryOlderRules.LoadMoreInBody);   // ★ histcs HV-0 (developer builds only; every path)
+                P1Perf.line(HistoryOlderRules.LoadMoreInBody);   // a developer line, on every path
             }
             if (HistcsFlags.takeFlagsLine())
             {
-                Logging.info(HistcsFlags.flagsLine(HistcsFlags.LoadMoreOffUi, HistcsFlags.FirstOlderPage50));   // ★ histcs: once per process, every build (the BUILD row of the walk)
+                Logging.info(HistcsFlags.flagsLine(HistcsFlags.LoadMoreOffUi, HistcsFlags.FirstOlderPage50));   // the states of the two switches, once per process, in every build
             }
             bool offUi = HistcsFlags.LoadMoreOffUi;
             bool page50 = HistcsFlags.FirstOlderPage50;
             if (!HistoryOlderRules.usesNewPath(offUi, page50)) { onLoadMore(); return; }
-            object busyOwner = new object();   // ★ histcs #46 r1 (S-3): this page's token for the OWNER-aware busy guard (a stale leave never frees a newer page)
+            object busyOwner = new object();   // the token of this page for the busy guard, which knows its owner (a stale leave never frees a newer page)
             if (offUi && !olderBusy.tryEnter(busyOwner))
             {
-                /* ★ histcs P-28: a page runs already (the shell's 8 s retry, a pill tap) — nothing at all: no window growth, no
-                 * push. The running page's messagesDone ends the shell's one request. */
+                /* A page runs already (a retry of the shell, a tap on the pill): do nothing at
+                 * all, no growth of the window and no push. The messagesDone of the running page
+                 * ends the one request of the shell. */
                 if (P1Perf.enabled)
                 {
                     P1Perf.line(HistoryOlderRules.olderDropBody(OlderDrop.Busy));
                 }
                 return;
             }
-            messagesToShow = HistoryOlderRules.nextShow(messagesToShow, Config.messagesToLoad, page50);   // ★ histcs HV-5: written BEFORE the task (Task.Run is a full fence)
+            messagesToShow = HistoryOlderRules.nextShow(messagesToShow, Config.messagesToLoad, page50);   // written BEFORE the task starts (Task.Run is a full fence)
             OlderJob job = new OlderJob(offUi, thumbDoc, friend, selectedChannel, historyAnchor, offUi ? olderGate.ticket() : default, busyOwner);
             if (!offUi)
             {
-                // ★ histcs HV-5 alone: the job IS the prepend of the inline load (requestPrepend's job, bound to this thread)
+                // FirstOlderPage50 alone: the job IS the prepend of the inline load (what requestPrepend does, bound to this thread).
                 job.bindHere();
                 Volatile.Write(ref olderJobPending, job);
                 try
@@ -1077,14 +1074,16 @@ namespace SPIXI
                 }
                 finally
                 {
-                    Interlocked.CompareExchange(ref olderJobPending, null, job);   // ★ histcs: a load that threw before it took the job leaves none behind
+                    Interlocked.CompareExchange(ref olderJobPending, null, job);   // a load that threw before it took the job leaves none behind
                 }
                 return;
             }
-            /* ★ histcs P-28: the job binds to the POOL thread inside the task, right before loadMessages — only that call takes
-             * it (takeOlderJob). The after step runs on the same thread: the gate goes back if still held (a throw between the
-             * check and the last push), then the true chat row of a dropped full load that zeroed the count (outside every
-             * lock: updateChat takes HomePage.refreshLock); the guard frees last. A throw is logged by its TYPE only. */
+            /* The job binds to the POOL thread inside the task, just before loadMessages: only
+             * that call takes it (takeOlderJob). The after step runs on the same thread: the
+             * gate goes back if it is still held (a throw between the check and the last push);
+             * then, outside every lock (updateChat takes HomePage.refreshLock), the true chat
+             * row of a dropped full load that zeroed the count. The busy guard is freed last.
+             * A throw is logged by its type only. */
             HistoryOlderRules.schedule(olderBusy, job.owner, a => { Task.Run(a); }, () =>
             {
                 job.bindHere();
@@ -1092,11 +1091,11 @@ namespace SPIXI
                 loadMessages();
             }, e => Logging.warn("loadmore: the older page failed (" + e.GetType().Name + ")"), () =>
             {
-                olderPostMarker(job);   // ★ histcs #46 r3: the empty-branch keep (or a throw after the keep) posts its marker here, behind its pushes (★ #46 r4: before the gate exit)
+                olderPostMarker(job);   // a kept page that pushed no row (or a throw after the keep) posts its marker here, behind its pushes and before the gate exit
                 olderGate.exit(ref job.gateHeld);
-                Interlocked.CompareExchange(ref olderJobPending, null, job);   // ★ histcs: a load that threw before it took the job leaves none behind (a later load of this pool thread is no prepend)
-                Interlocked.CompareExchange(ref olderPushing, null, job);   // ★ histcs #46 r1 (F1): a throw between the keep and olderPushed leaves no pushing mark behind (only THIS job's)
-                olderDrainLate();   // ★ histcs #46 r4 (S4 MINOR-1): the repeats of an empty-branch keep or a dropped page (a no-op in the shell when it holds no such row)
+                Interlocked.CompareExchange(ref olderJobPending, null, job);   // a load that threw before it took the job leaves none behind (a later load of this pool thread is no prepend)
+                Interlocked.CompareExchange(ref olderPushing, null, job);   // a throw between the keep and olderPushed leaves no pushing mark behind (only THIS job's)
+                olderDrainLate();   // the repeats for a kept page with no row or for a dropped page (the shell ignores one for a row that it does not hold)
                 if (job.zeroed)
                 {
                     pushZeroedChatRow();
@@ -1104,10 +1103,10 @@ namespace SPIXI
             });
         }
 
-        /** ★ histcs P-28 / HV-5: one load-more request, as the UI thread saw the page at the request. */
+        /** One load-more request, as the UI thread saw the page at the request. */
         private sealed class OlderJob
         {
-            public readonly bool background;            // P-28 ON: the page runs on a pool thread and pushes through the gate
+            public readonly bool background;   // LoadMoreOffUi ON: the page runs on a pool thread and pushes through the gate
             public readonly int doc;                    // thumbDoc at the request (a new document = closed)
             public readonly Friend? chat;               // friend at the request
             public readonly int channel;                // selectedChannel at the request
@@ -1116,9 +1115,9 @@ namespace SPIXI
             public int thread = 0;                      // the managed thread whose loadMessages takes this job (bindHere)
             public bool gateHeld = false;               // the gate is entered by this job (its own thread)
             public bool zeroed = false;                 // a dropped full load zeroed the unread count: the true row goes after the gate
-            public int markerDue = 0;                   // ★ histcs #46 r3: 1 = this kept page counted its posts in olderPostsPending; the marker after its pushes is still owed
-            public readonly object owner;               // ★ histcs #46 r1 (S-3): the busy guard's token of this page (every leave names it)
-            public string? jumpSeen = null;             // ★ histcs #46 r1 (F1): jumpArmedId as this page's load saw it at its start (its own jump)
+            public int markerDue = 0;   // 1 = this kept page counted its posts in olderPostsPending; the marker after its pushes is still owed
+            public readonly object owner;   // the busy guard's token of this page (every leave names it)
+            public string? jumpSeen = null;   // jumpArmedId as this page's load saw it at its start (its own jump)
 
             public OlderJob(bool background, int doc, Friend? chat, int channel, HistoryAnchor? anchor, OlderPushGate.Ticket ticket, object owner)
             {
@@ -1137,14 +1136,14 @@ namespace SPIXI
             }
         }
 
-        private readonly OlderBusy olderBusy = new OlderBusy();             // ★ histcs P-28: one older page at a time
-        private readonly OlderPushGate olderGate = new OlderPushGate();     // ★ histcs P-28: the push gate of this page
-        private OlderJob? olderJobPending = null;                           // ★ histcs: the job the NEXT loadMessages of its thread takes
-        private int olderPostsPending = 0;   // ★ histcs #46 r3 (S3 / O4 MINOR-1): kept older pages whose pushes are POSTED to the main thread and not delivered yet (a main-thread sender would overtake them)
-        private OlderJob? olderPushing = null;                              // ★ histcs #46 r1 (F1): the kept older page between its check and olderPushed (pushPendingJump reads it)
+        private readonly OlderBusy olderBusy = new OlderBusy();   // one older page at a time
+        private readonly OlderPushGate olderGate = new OlderPushGate();   // the push gate of this page
+        private OlderJob? olderJobPending = null;   // the job the NEXT loadMessages of its thread takes
+        private int olderPostsPending = 0;   // kept older pages whose pushes are POSTED to the main thread and not delivered yet (a main-thread sender would overtake them)
+        private OlderJob? olderPushing = null;   // the kept older page between its check and olderPushed (pushPendingJump reads it)
 
-        /** ★ histcs: the pending job, ONLY for a loadMessages on the job's own thread (a CompareExchange: taken once). Another
-         *  thread's load gets null and leaves the field alone. */
+        /** The pending job, ONLY for a loadMessages on the job's own thread (a CompareExchange:
+         *  taken once). The load of another thread gets null and leaves the field alone. */
         private OlderJob? takeOlderJob()
         {
             OlderJob? j = Volatile.Read(ref olderJobPending);
@@ -1155,9 +1154,10 @@ namespace SPIXI
             return Interlocked.CompareExchange(ref olderJobPending, null, j) == j ? j : null;
         }
 
-        /** ★ histcs P-28: may this load push? Not an older page, or HV-5 inline → true (the old path). An older page enters the
-         *  gate and asks HistoryOlderRules.decide; kept → true and the gate stays HELD until olderPushed / the task's after
-         *  step; dropped → the gate goes back, one developer line, false (nothing pushed, the anchor not written). */
+        /** May this load push? Not an older page, or an inline one: true. A background page
+         *  enters the gate and asks HistoryOlderRules.decide. Kept: true, and the gate stays
+         *  HELD until olderPushed or the after step of the task. Dropped: the gate goes back,
+         *  one developer line, false (nothing is pushed, the anchor is not written). */
         private bool olderMayPush(OlderJob? job, int readChannel)
         {
             if (job == null || !job.background)
@@ -1171,38 +1171,39 @@ namespace SPIXI
                 c.noLoadSince, c.noneInFlight, ReferenceEquals(historyAnchor, job.anchor));
             if (why == OlderDrop.None)
             {
-                Volatile.Write(ref olderPushing, job);   // ★ histcs #46 r1 (F1): pushPendingJump on THIS thread pushes only the jump this page saw at its start
-                Interlocked.Increment(ref olderPostsPending);   // ★ histcs #46 r3 (MINOR-1): under the gate, BEFORE the pushes: a main-thread load counted after this waits behind them (olderDeferBehindPage)
+                Volatile.Write(ref olderPushing, job);   // pushPendingJump on THIS thread pushes only the jump this page saw at its start
+                Interlocked.Increment(ref olderPostsPending);   // under the gate, BEFORE the pushes: a main-thread load counted after this waits behind them (olderDeferBehindPage)
                 job.markerDue = 1;
                 return true;
             }
             olderGate.exit(ref job.gateHeld);
-            olderBusy.leave(job.owner);   // ★ histcs #46 r1 (S-3): nothing will be pushed — the shell's next request may start now
+            olderBusy.leave(job.owner);   // nothing will be pushed — the shell's next request may start now
             if (P1Perf.enabled)
             {
-                P1Perf.line(HistoryOlderRules.olderDropBody(why));   // ★ histcs HV-0: a fixed word only
+                P1Perf.line(HistoryOlderRules.olderDropBody(why));   // a fixed word only
             }
             return false;
         }
 
-        /** ★ histcs P-28: the older page's pushes are done — the gate goes back before the media jobs. */
+        /** The pushes of the older page are done: the gate goes back before the media jobs. */
         private void olderPushed(OlderJob? job)
         {
             if (job != null && job.background)
             {
-                olderPostMarker(job);   // ★ histcs #46 r3 (MINOR-1): the marker is POSTED behind this page's pushes — ★ #46 r4 (O5 NOTE-5): still under the gate, so no main-thread load passes the gate before it
+                olderPostMarker(job);   // the marker is POSTED behind the pushes of this page, still under the gate, so that no load of the main thread passes the gate before it
                 olderGate.exit(ref job.gateHeld);
-                Interlocked.CompareExchange(ref olderPushing, null, job);   // ★ histcs #46 r1 (F1): only THIS job's mark
-                olderBusy.leave(job.owner);   // ★ histcs #46 r1 (S-3): the pushes are out (messagesDone too) — the shell's next request may start; the task's final leave (same owner) then changes nothing
-                olderDrainLate();   // ★ histcs #46 r4 (S4 MINOR-1): a delete / edit that landed during the build goes again, BEHIND this page's rows
+                Interlocked.CompareExchange(ref olderPushing, null, job);   // only THIS job's mark
+                olderBusy.leave(job.owner);   // the pushes are out (messagesDone too) — the shell's next request may start; the task's final leave (same owner) then changes nothing
+                olderDrainLate();   // a delete / edit that landed during the build goes again, BEHIND this page's rows
             }
         }
 
-        /* ★ histcs #46 r4 (S4 MINOR-1): a peer's delete or edit that lands while a background page is in flight is posted from the
-         * network thread at once — BEFORE the page's queued rows, which may still carry the old text. deleteMessage / updateMessage
-         * also queue a repeat here while the busy guard is held; the page sends the repeats from its own thread right after its pushes
-         * (olderPushed, the task's after step), so they are delivered behind its rows. A repeat for a dropped page or a row the shell
-         * does not hold is a no-op in the shell. */
+        /* A delete or an edit of a peer that comes while a background page is in flight is
+         * posted from the network thread at once, BEFORE the queued rows of the page, which can
+         * still hold the old text. deleteMessage and updateMessage also queue a repeat here
+         * while the busy guard is held; the page sends the repeats from its own thread just
+         * after its pushes (olderPushed, the after step of the task), so they come behind its
+         * rows. The shell ignores a repeat for a row that it does not hold. */
         private readonly ConcurrentQueue<Action> olderLatePushes = new ConcurrentQueue<Action>();
 
         private void olderDrainLate()
@@ -1221,10 +1222,11 @@ namespace SPIXI
             }
         }
 
-        /** ★ histcs #46 r3 (S3 / O4 MINOR-1, the delivery order): a pool thread's pushes are POSTED to the main thread, a main-thread
-         *  sender's run INLINE (MainThread.BeginInvokeOnMainThread, SpixiContentPage.evaluateJavascript) — so the gate orders the
-         *  CALLS, not the deliveries. A kept page counts itself in olderPostsPending before its pushes; this posts the decrement
-         *  BEHIND them (once per job; called after the pushes and by the task's after step). A post that throws decrements at once. */
+        /** The delivery order. The pushes of a pool thread are POSTED to the main thread; those
+         *  of a sender on the main thread run INLINE. So the gate orders the CALLS, not the
+         *  deliveries. A kept page counts itself in olderPostsPending before its pushes; this
+         *  posts the decrement BEHIND them (once per job; called after the pushes and by the
+         *  after step of the task). A post that throws decrements at once. */
         private void olderPostMarker(OlderJob job)
         {
             if (Interlocked.Exchange(ref job.markerDue, 0) != 1)
@@ -1241,24 +1243,25 @@ namespace SPIXI
             }
         }
 
-        /** ★ histcs #46 r3 (MINOR-1): a load on the MAIN thread while a kept page's pushes are still queued (olderPostsPending > 0)
-         *  would deliver its clearMessages / rows BEFORE them (e.g. "Delete history" drawing the deleted page again). It runs again
-         *  from a POST instead — queued behind the page's pushes and its marker — and returns now. A jump this call armed stays
-         *  armed for the re-run; its prepend request was already taken (takePrepend), so the re-run is a full re-flush (always
-         *  correct; mechanisms § 5 RECORD 1). A page closed before the re-run runs nothing (#46 r4). Not on the main thread,
-         *  an older page itself, or P-28 OFF → false (the old path). */
+        /** A load on the MAIN thread while the pushes of a kept page are still queued
+         *  (olderPostsPending > 0) would deliver its clearMessages and its rows BEFORE them. It
+         *  runs again from a POST (queued behind those pushes and their marker) and returns now.
+         *  A jump that this call armed stays armed for the second run; its prepend request is
+         *  taken already, so the second run is a full reload, which is always correct. Not on
+         *  the main thread, an older page itself, or LoadMoreOffUi OFF: false. */
         private bool olderDeferBehindPage(OlderJob? job)
         {
             if (job != null || !HistcsFlags.LoadMoreOffUi || Volatile.Read(ref olderPostsPending) <= 0 || !MainThread.IsMainThread)
             {
                 return false;
             }
-            olderPostBehind(() => { if (!isDisposed) { loadMessages(); } });   // ★ histcs #46 r4 (S4 NIT-1): a page closed meanwhile runs nothing
+            olderPostBehind(() => { if (!isDisposed) { loadMessages(); } });   // a page closed meanwhile runs nothing
             return true;
         }
 
-        /** ★ histcs #46 r3: run `action` on the main thread BEHIND everything a pool thread has posted so far (posted from a pool
-         *  thread, the same queue as the page's pushes). A throw of the action is logged by its TYPE only. */
+        /** Run `action` on the main thread BEHIND everything that a pool thread has posted so
+         *  far (posted from a pool thread: the same queue as the pushes of the page). A throw of
+         *  the action is logged by its type only. */
         private void olderPostBehind(Action action)
         {
             Task.Run(() =>
@@ -1279,15 +1282,15 @@ namespace SPIXI
                 }
                 catch (Exception e)
                 {
-                    Logging.warn("loadmore: a deferred chat push failed (" + e.GetType().Name + ")");   // ★ histcs #46 r4 (S4 NIT-3 / O5 NIT-2): the post itself failed — said, not silent
+                    Logging.warn("loadmore: a deferred chat push failed (" + e.GetType().Name + ")");   // the post itself failed: logged, not silent
                 }
             });
         }
 
-        /** ★ histcs #46 r1 (S-1): a background page whose chat closed BEFORE its build — the build (read flags, receipts) is skipped:
-         *  the developer drop line `why=closed`, the busy guard freed (its owner), true (the caller returns; nothing is pushed, so no
-         *  gate is needed). Not an older page, HV-5 inline, or the chat still open → false (the old path). A close DURING the build
-         *  is caught by olderMayPush, as before. */
+        /** A background page whose chat closed or whose channel changed BEFORE its build: the
+         *  build (the read flags, the receipts) is skipped, one developer line is written, the
+         *  busy guard is freed and the answer is true (the caller returns; nothing is pushed, so
+         *  no gate is needed). Else false. A close DURING the build is caught by olderMayPush. */
         private bool olderClosedEarly(OlderJob? job, int readChannel)
         {
             if (job == null || !job.background)
@@ -1295,24 +1298,25 @@ namespace SPIXI
                 return false;
             }
             bool closed = isDisposed || thumbDoc != job.doc || !ReferenceEquals(friend, job.chat);
-            bool switched = Volatile.Read(ref selectedChannel) != job.channel || readChannel != job.channel;   // ★ histcs #46 r3 (S3 NIT-1): the load's own read channel too (A → B → A)   // ★ histcs #46 r2 (S2 MINOR-1): a switched channel skips the build too (its rows would be built with the NEW channel)
+            bool switched = Volatile.Read(ref selectedChannel) != job.channel || readChannel != job.channel;   // the load's own read channel too (A → B → A); a changed channel skips the build (its rows would be built with the NEW channel)
             if (!closed && !switched)
             {
                 return false;
             }
             if (P1Perf.enabled)
             {
-                P1Perf.line(HistoryOlderRules.olderDropBody(closed ? OlderDrop.Closed : OlderDrop.Channel));   // ★ histcs HV-0: a fixed word only
+                P1Perf.line(HistoryOlderRules.olderDropBody(closed ? OlderDrop.Closed : OlderDrop.Channel));   // a fixed word only
             }
             olderBusy.leave(job.owner);
             return true;
         }
 
-        /** ★ histcs #46 r2 (S2 MINOR-1 / MINOR-2): a background page that would take the base fallback (its anchor is not in the
-         *  window: `prepend` became false) while another load has REPLACED the anchor since the request — that load re-drew the
-         *  log, so this page drops HERE, inside the build's lock but before the fallback's side effects (the unread zero, the
-         *  reaction flag, the fileRowsShown wipe, the per-row binds and receipts). The same anchor (null since the open, or a
-         *  genuine miss) keeps the base fallback. Not a background page → false (the old path). */
+        /** A background page that would take the full fallback (its anchor is not in the window:
+         *  `prepend` became false) while another load has REPLACED the anchor since the request.
+         *  That load drew the log again, so this page drops HERE, inside the lock of the build
+         *  and before the side effects of the fallback (the unread zero, the reaction flag, the
+         *  wipe of fileRowsShown, the binds and receipts per row). With the same anchor the
+         *  fallback runs. Not a background page: false. */
         private bool olderFallbackDrop(OlderJob? job, bool prepend)
         {
             if (job == null || !job.background || prepend || ReferenceEquals(historyAnchor, job.anchor))
@@ -1321,30 +1325,28 @@ namespace SPIXI
             }
             if (P1Perf.enabled)
             {
-                P1Perf.line(HistoryOlderRules.olderDropBody(OlderDrop.Anchor));   // ★ histcs HV-0: a fixed word only
+                P1Perf.line(HistoryOlderRules.olderDropBody(OlderDrop.Anchor));   // a fixed word only
             }
             olderBusy.leave(job.owner);
             return true;
         }
 
-        /** ★ histcs P-28: every OTHER loadMessages is counted by the gate while P-28 is ON (null = not counted: an older page
-         *  itself, or the switch OFF). */
+        /** While LoadMoreOffUi is ON, the gate counts every OTHER loadMessages (null = not
+         *  counted: an older page itself, or the switch OFF). */
         private IDisposable? beginLoadScope(OlderJob? job)
         {
             return job != null ? null : olderGate.beginOther(HistcsFlags.LoadMoreOffUi);
         }
 
-        /* ★ #1166 B2 (#1142, docs/chat-transport-spec.md §B2) — LOAD-MORE SENDS ONLY THE OLDER SLICE.
-         * onLoadMore (and a "show in chat" jump that must widen an OPEN chat's window) still runs the WHOLE loadMessages:
-         * the window grows through the #354 step and the #907 visible-row loop, and the #1160 P0 guard runs around the
-         * replacing read exactly as on an open (beforeReread · growth · trim · afterReread) — nothing of that path is
-         * skipped. Only the PUSH differs: the rows strictly OLDER than `historyAnchor` (the oldest row the shell was handed
-         * by the previous load) go out as `addMessages(json, "prepend")` + `messagesDone(show_more)` — no clearMessages
-         * (nothing on screen is wiped), no unread zeroing and no reaction-flag clear (those belong to ENTERING the chat,
-         * spec §4). The pushes stay inside `lock (messages)`, as the full path's (#802 r5): a live arrival is serialized
-         * after them. Anchor not in the window (another channel, a wiped history) → the full re-flush, the old path.
-         * The request is bound to the CALLING thread: only the loadMessages call that onLoadMore makes itself takes it —
-         * a concurrent load on another thread clears it and re-flushes, which is always correct. */
+        /* Load-more sends ONLY the older slice. onLoadMore (and a jump that must widen the
+         * window of an OPEN chat) still runs the WHOLE loadMessages; only the PUSH differs: the
+         * rows strictly OLDER than historyAnchor (the oldest row that the last load gave the
+         * shell) go out as addMessages(json, "prepend") + messagesDone(show_more). No
+         * clearMessages, no unread zero, no clear of the reaction flag: those belong to
+         * ENTERING the chat. The pushes stay inside lock (messages), so a live arrival comes
+         * after them. An anchor that is not in the window = the full reload.
+         * The request is bound to the CALLING thread: only the loadMessages that onLoadMore
+         * itself calls takes it; a load on another thread clears it and reloads in full. */
         private sealed class HistoryAnchor
         {
             public readonly byte[] id;
@@ -1369,12 +1371,10 @@ namespace SPIXI
             return t != 0 && t == Environment.CurrentManagedThreadId;
         }
 
-        /* #839: open a GROUP MEMBER's contact page. Deliberately NOT onContactDetails() —
-         * that one is about `friend`, this one about somebody in the room, and it takes
-         * the directory context (`chat_context: false` → "Contact details") because it is
-         * their page, not this chat's info. When hosted, it goes through the same
-         * homePage router the header tap uses, so #249's target match applies and a member
-         * lands in column 1 instead of beside a conversation it does not belong to. */
+        /* Open the contact page of a GROUP MEMBER. Not onContactDetails(): that one is about
+         * `friend`; this one is about a person in the room and opens "Contact details", their
+         * page, not the info of this chat. When the chat is hosted in HomePage, HomePage opens
+         * the page. */
         private void onViewMemberContact(string address)
         {
             Friend? known = null;
@@ -1384,10 +1384,9 @@ namespace SPIXI
             }
             catch (Exception ex)
             {
-                /* ★ HANDOVER SWEEP G-3: never ex.Message here. Ixian-Core's Address ctor
-                 * formats the WHOLE base58 into its exception text (Address.cs), so the
-                 * message on a malformed payload is a wallet address in ixian.log — the
-                 * same finding the kick/ban handlers already carry. Type name only. */
+                /* Never ex.Message here: the exception text of Ixian-Core's Address constructor
+                 * holds the input, so a malformed payload would put an address into the log.
+                 * The type name only. */
                 Logging.warn("viewcontact: invalid address payload: " + ex.GetType().Name);
                 return;
             }
@@ -1395,7 +1394,7 @@ namespace SPIXI
 
             if (homePage != null)
             {
-                homePage.onViewContact(known);   // directory context — their page, not this chat's info (#248)
+                homePage.onViewContact(known);   // as "Contact details": their page, not the info of this chat
                 return;
             }
             pushPageLoaded(new ContactDetails(known), 4000, null, -1, null, default, false, false,
@@ -1410,23 +1409,13 @@ namespace SPIXI
                 return;
             }
 
-            // #248: chat-header entry → context 'chat' ("Chat info"/"Group info").
+            // The entry from the chat header: the context is 'chat' ("Chat info" / "Group info").
             pushPageLoaded(new ContactDetails(friend, true, null, true), 4000, null, -1, null, default, false, false,
-                navKey: "chatinfo:" + friend.walletAddress, revealDelayMs: 0, slideIn: true);   // ★★ item 6
+                navKey: "chatinfo:" + friend.walletAddress, revealDelayMs: 0, slideIn: true);
         }
 
-        /* ★★ L1 (#640): `onSendIxi` and `onRequestIxi` are DELETED with WalletSendPage
-         * and WalletReceivePage. They were the shell's old-exe legs for Pay and Request;
-         * this build declares composeSend + composeRequest unconditionally (:909), so the
-         * shell has taken the compose path since #523 and these were never reached.
-         * Damir: "Nothing legacy was supposed to exist in this app anymore." */
-
-        // ★ W5 (#523): pay an incoming payment request IN PLACE. This page resolves
-        // the message; SPayments owns the guards, the NATIVE confirm (+ auth), the
-        // sign and every result push. 1:1 only — the same fence every money verb keeps.
-        /* ★★ DECLINE ON THE CARD (Damir decision 3, 2026-08-29). The twin of onPayRequest
-         * and deliberately the same shape: the same lookup, the same guards, the same
-         * answer channel. It SENDS A MESSAGE and spends nothing. */
+        // Decline an incoming payment request on its card: the twin of onPayRequest, with the
+        // same lookup and the same answer command. It SENDS A MESSAGE and spends nothing.
         private void onDeclineRequest(string msg_id)
         {
             if (friend.bot || friend.type == FriendType.Group)
@@ -1446,11 +1435,14 @@ namespace SPIXI
             SPayments.declineRequest(this, friend, msg, msg_id);
         }
 
+        // Pay an incoming payment request in place. This page finds the message; SPayments
+        // owns the guards, the NATIVE confirm (and the authentication), the signing and every
+        // result push. 1:1 only, as for every money verb.
         private void onPayRequest(string msg_id)
         {
             if (friend.bot || friend.type == FriendType.Group)
             {
-                Utils.sendUiCommand(this, "payRequestResult", msg_id, "gone", "");   // Batch W loop r1 A-1: unpayable ≠ user cancel
+                Utils.sendUiCommand(this, "payRequestResult", msg_id, "gone", "");   // "gone": a request that cannot be paid here is not a cancel by the user
                 return;
             }
             FriendMessage? msg = null;
@@ -1513,8 +1505,8 @@ namespace SPIXI
 
         private void loadContacts()
         {
-            // #249: the LOCAL user is a participant too — resolve self from localStorage
-            // (no participant nick / stored contact avatar for one's own address).
+            // The LOCAL user is a participant too: my own avatar and nickname come from
+            // localStorage when the roster has none for my address.
             Address selfAddress = IxianHandler.getWalletStorage().getPrimaryAddress();
             var contacts = friend.users.contacts;
             foreach (var contact in contacts)
@@ -1531,7 +1523,7 @@ namespace SPIXI
                 {
                     avatar = "img/spixiavatar.png";
                 }
-                avatar = Utils.imageToDataUri(avatar);   // X1
+                avatar = Utils.imageToDataUri(avatar);
                 int role = contact.Value.getPrimaryRole();
                 string nick = resolveNick(contact.Value.getNick(), contactAddress);
                 if (string.IsNullOrEmpty(nick) && isSelf)
@@ -1547,15 +1539,9 @@ namespace SPIXI
                     }
                     address = "[Unknown]";
                 }
-                // D-5 (#366): trailing relation. Loop m2: gate on the BROAD blind
-                // predicate (botInfo.hideParticipantAddresses), NOT the '[Unknown]'
-                // mask — the mask fires for blind GROUPS only, and a blind BOT's
-                // roster rows would otherwise carry an is-in-your-contacts hint
-                // (the #348 MAJOR-5 masking gap, must not widen under the gate).
-                // ★ #613: the predicate is now the LEGACY one — a mask is a GROUP mask. The
-                // older note here said to use the BROAD flag and that is no longer what this
-                // line does; a bot room's roster is not masked, so its relation hint is not a
-                // leak. Corrected rather than left contradicting the code beneath it.
+                // The relation hint ("in your contacts") is not sent where the participants are
+                // hidden. Utils.hidesParticipants is the mask of a GROUP: the roster of a bot
+                // room is not masked, so its rows get the hint.
                 bool relBlind = Utils.hidesParticipants(friend);
                 string relation = relBlind ? "" : contactRelationFor(contactAddress);
                 Utils.sendUiCommand(this, "addContact",  address, nick, avatar, role.ToString(), relation);
@@ -1567,9 +1553,9 @@ namespace SPIXI
             // Deprecated due to WPF, use onLoad
         }
 
-        /** ★ E-W2 (#1114 (2), the Mac walk: the open chat kept the OLD avatar): the header avatar push, shared by the
-         *  load (onLoad) and a contact's avatar change while this chat is open (StreamProcessor `case avatar`). The same
-         *  fixed verb and the same data-URI conversion as before — no new verb. MAIN THREAD. */
+        /** Push the avatar of the header: at the load (onLoad), and when the avatar of the
+         *  contact changes while this chat is open (StreamProcessor, case avatar). One verb and
+         *  one data-URI conversion for both. MAIN THREAD. */
         public void pushHeaderAvatar()
         {
             string? chat_avatar = IxianHandler.localStorage.getAvatarPath(friend.walletAddress.ToString());
@@ -1580,12 +1566,12 @@ namespace SPIXI
             Utils.sendUiCommand(this, "setAvatar", Utils.imageToDataUri(chat_avatar));
         }
 
-        /** ★ #1191 (#1173 (5), W-AVATAR): a group / bot MEMBER changed their avatar while this chat is open
-         *  (StreamProcessor `case avatar`, MAIN THREAD). Re-send that address's picture through the SAME path a row
-         *  takes (avatarForRow → `setAvatarFor`, sent only when this document's ledger holds a different picture); the
-         *  shell swaps the disc of every drawn row of that address in place. Only a multi chat; only a member this page
-         *  already sent a picture for, or — not in a blind room (Utils.hidesParticipants) — a member on its roster
-         *  (BotUsers.hasUser), so no address reaches a page that did not already carry it. No avatar file → nothing. */
+        /** A MEMBER of a group or of a bot room changed the avatar while this chat is open
+         *  (StreamProcessor, case avatar; MAIN THREAD). Send the picture of that address again
+         *  by the path of a row (avatarForRow → setAvatarFor, sent only when this document holds
+         *  another picture for it). Only for a member that this page already sent a picture for
+         *  or, in a room that does not hide its participants, a member on the roster: no
+         *  address reaches a page that did not have it. No avatar file: nothing. */
         public void refreshMemberAvatar(Address member)
         {
             if (friend == null || !(friend.bot || friend.type == FriendType.Group) || member == null)
@@ -1612,23 +1598,22 @@ namespace SPIXI
 
         private void onLoad()
         {
-            // N51 (N50 loop A-3/B-4 lesson): a shell reload (reloadAllPages on a theme
-            // or language flip) builds a fresh document with no overlay open, and the
-            // mirror only reports CHANGES — reset here or a stale true swallows back.
+            // A reload of the shell (a theme or language change) makes a fresh document with
+            // no overlay open, and the mirror reports only CHANGES: reset here, or a stale true
+            // swallows the back key. This stays the first statement.
             shellOverlayOpen = false;
-            long onloadT0 = P1Perf.now();   // ★ photo1a PO-0: the `[P1] chat onload-main` clock (0 in a store build); after the N51 reset, which stays the first statement (review round 5, the smoke)
+            long onloadT0 = P1Perf.now();   // the clock of the `[P1] chat onload-main` line (0 in a store build)
 
             Utils.sendUiCommand(this, "onChatScreenReady", friend.walletAddress.ToString());
 
-            // X1 follow-up: push the peer's (or group's) avatar so the chat TOPBAR shows it
-            // even before any message arrives (a newly-accepted contact) and for groups — the
-            // shell otherwise scavenges the header avatar from the first 1:1 message only.
-            // Converted to a data-URI like every other avatar push; a sentinel → gradient FE-side.
+            // The avatar of the peer (or of the group) for the top bar, also before any message
+            // has come (a contact just accepted) and for groups. A data URI, as every avatar push.
             pushHeaderAvatar();
 
-            /* ★★ A5 #1124 (#1133): a NEW document (or a reload of this one) — the shell reset its preview map at onChatScreenReady
-             * above, so C#'s once-per-document set starts again, a decode still running for the old document is dropped
-             * (thumbDoc), and the pref is told BEFORE the first history push (loadMessages runs below, on the Task). */
+            /* A NEW document (or a reload of this one): the shell reset its preview map at
+             * onChatScreenReady above. So the once-per-document set of C# starts again, a decode
+             * that still runs for the old document is dropped (thumbDoc), and the preference is
+             * told BEFORE the first history push (loadMessages runs below, on the Task). */
             thumbDoc++;
             lock (thumbsSent)
             {
@@ -1636,28 +1621,28 @@ namespace SPIXI
             }
             photoPreviewsPushed = null;
             pushPhotoPreviews();
-            mediaCounts.reset(thumbDoc);   // ★ photo1a PO-0: the `chat media` numbers are per document (thumbDoc was bumped above)
-            /* ★ photo1a PO-1: an OPEN holds its media until the paint signal; a reload finds the paint seen (paintedSeen is reset
-             * only at the spare attach) — nothing is held, the media go at once. Either way an older document's held items go.
-             * Switch OFF: nothing (PhotoOpenRules.MediaGate.load). */
+            mediaCounts.reset(thumbDoc);   // the `chat media` numbers are per document (thumbDoc was bumped above)
+            /* An OPEN holds its media until the paint signal. A reload finds the paint seen
+             * (paintedSeen is reset only when the spare is attached): nothing is held. The held
+             * items of an older document go in both cases. Switch OFF: nothing. */
             mediaGate.load(SpixiFlags.PhotoMediaAfterPaint, paintedSeen, thumbDoc);
             mediaBeginDocument();   // the media origin: every grant of this WebView for an older document goes (thumbDoc was bumped above)
-            readReceiptsPushed = null;   // ★ #46 r1 (X5): a new document — told before the first history push
+            readReceiptsPushed = null;   // a new document: told before the first history push
             pushReadReceipts();
             typingShownKnown = SPrivacyPrefs.typingIndicators;
-            selfAvatarPushed = null;     // ★ S8 picks (#1240): a new document — my avatar, before the first history push
+            selfAvatarPushed = null;   // a new document: my avatar, before the first history push
             selfAvatarDoc = true;
             pushSelfAvatar();
             lock (avatarSent)
             {
-                avatarSent.Clear();   // ★ #1166 P-04: the shell reset its address → avatar map at onChatScreenReady above (before loadMessages)
+                avatarSent.Clear();   // the shell reset its address → avatar map at onChatScreenReady above (before loadMessages)
             }
-            resetReplyDeep();   // ★ #1198: a new document — the one deeper reply-match read starts again (CONTRACT 1a)
-            dropMediaBatch();   // ★ S9 (#1244): a new document has no preview sheet — the prepared photos of the old one go
-            /* ★★ #1208 (S7): a new document — the once-per-document waveform set starts again (keyed by thumbDoc, bumped
-             * above), a pending play-after-download is forgotten, a recording of this chat still running is stopped and
-             * kept, and a KEPT clip is told to the new shell (V6 `stopped` with its length — pushed after setCaps below,
-             * pushVoiceRec posts to the main thread). */
+            resetReplyDeep();   // a new document: the one deeper read for reply matches starts again
+            dropMediaBatch();   // a new document has no preview sheet: the prepared photos of the old one go
+            /* A new document, for voice: the once-per-document waveform set starts again, a
+             * play that waits for a download is forgotten, a recording of this chat that still
+             * runs is stopped and kept, and a KEPT clip is told to the new shell ("stopped"
+             * with its length). */
             lock (voiceInfoSent)
             {
                 voiceInfoSent.Clear();
@@ -1669,22 +1654,19 @@ namespace SPIXI
                 pushVoiceRec("stopped", keptVoiceMs);
             }
 
-            // C13: push the LOCAL user's nick so the shell can identify "me" (self-mention
-            // emphasis + the @ jump-to-mention FAB). The redesigned shells build window.SL from
-            // their bundled dictionary, NOT from addCustomString, so this must be a bridge push.
+            // My own nickname, so that the shell knows "me" (the emphasis of a mention of me,
+            // the jump to a mention). It must be a bridge push: the shells build window.SL from
+            // their own dictionary, not from addCustomString.
             Utils.sendUiCommand(this, "setSelfNick", IxianHandler.localStorage.nickname);
 
-            // #248 (Damir item 3): group/bot OWNER address → the shell marks the owner
-            // in member lists ("Owner" chip). NEVER for a blind group — the owner
-            // address would de-anonymize an identity the mode hides.
+            // The OWNER address of a group, so that the shell marks the owner in member lists.
+            // NEVER for a group that hides its participants: the address would show an
+            // identity that the mode hides.
             if (friend.bot || friend.type == FriendType.Group)
             {
-                // ★ #613 round 2 (review MEDIUM-3): the owner push is gated on being a
-                // GROUP, not merely on "not blind". N48 already restricted `amOwner` to
-                // FriendType.Group for the reason ContactDetails records: in a bot room
-                // getOwner() degrades to "the first roster entry we happened to learn",
-                // and the 500-cap eviction reshuffles it. Un-gating blindness alone would
-                // have branded an arbitrary participant of a public channel as its owner.
+                // Only for a GROUP, not for every room that is not blind: in a bot room
+                // getOwner() is not a true owner (it can be any entry of the roster), and the
+                // push would mark a participant of a public channel as its owner.
                 bool blindGroup = friend.type != FriendType.Group || Utils.hidesParticipants(friend);
                 if (!blindGroup)
                 {
@@ -1724,41 +1706,19 @@ namespace SPIXI
                 }
             }
 
-            /* ★ #619: resolved for a 1:1 chat, awaited by the message loader for a group
-             * or bot room. Declared here so both branches below share one contract. */
+            /* Done already for a 1:1 chat; for a group or a bot room the message loader below
+             * awaits it. */
             Task<bool> botReady = Task.FromResult(true);
 
             if (chat_type > 0)
             {
-                /* ★★ #619 (Damir, device 2026-08-28): THE CHAT OPENS NOW, NOT IN FIVE SECONDS.
-                 *
-                 * His two reports are one defect: "the 5 second delay when joining a group
-                 * bot is useless, it still needs to load all the messages — better it shows
-                 * up immediately", and "the group bot info takes 4 seconds to appear and
-                 * feels broken. We added the skeletons for this purpose."
-                 *
-                 * `onLoad` is reached from `onNavigating`, a WebView.Navigating handler —
-                 * the UI THREAD. So this loop's `Thread.Sleep(100)` × 50 froze the whole
-                 * app for up to five seconds while a cold bot room answered, and everything
-                 * the user touched in that window — including the info button — queued
-                 * behind it. That is why the info screen "takes 4 seconds": it was never
-                 * slow, it was waiting its turn.
-                 *
-                 * ⚠ The wait itself cannot simply be deleted. Everything below it reads
-                 * `botInfo`, and `selectedChannel` — which `loadMessages()` uses to pick
-                 * the channel to read — is assigned from `botInfo.defaultChannel` here. Cut
-                 * the wait and a cold room loads channel 0 instead of its default: an empty
-                 * chat, which is worse than a slow one.
-                 *
-                 * So the wait MOVES rather than goes. It runs on a background thread, and
-                 * the message load below awaits it, which preserves the one ordering that
-                 * matters while the UI thread is free the whole time. The page presents at
-                 * once, the shell shows the skeletons it already has, and the mode, the
-                 * channel and the messages arrive as they resolve.
-                 *
-                 * ⚠ The 5 s ceiling and its pop + alert are KEPT exactly as they were
-                 * (audit M1 chose that alert target deliberately). A bot that never answers
-                 * still fails the same way — it just no longer freezes the app to do it. */
+                /* The wait for the room info runs on a background thread, not here: onLoad runs
+                 * on the UI thread (it comes from the Navigating handler of the WebView), and a
+                 * cold bot room can take seconds to answer. The page is presented at once.
+                 * WARNING: the wait cannot go. Everything below it reads botInfo, and
+                 * selectedChannel, which loadMessages() reads, is set here from
+                 * botInfo.defaultChannel: the message load below awaits this task. With no
+                 * answer after 5 s (50 × 100 ms) the page is popped and an alert is shown. */
                 botReady = Task.Run(() =>
                 {
                 int sleep_cnt = 0;
@@ -1768,18 +1728,17 @@ namespace SPIXI
                     if (sleep_cnt >= 50)
                     {
                         popPageAsync();
-                        // Show the alert on the page the user is actually LOOKING at: under
-                        // load-then-move this page may never have been presented (staged
-                        // off-screen and just cancelled by popPageAsync above), and an
-                        // alert on an unattached page is silently lost (audit M1).
+                        // Show the alert on the page that the user LOOKS at: this page can be
+                        // staged off screen and just cancelled by popPageAsync above, and an
+                        // alert on a page that is not attached is lost.
                         MainThread.BeginInvokeOnMainThread(() =>
                         {
                             try
                             {
                                 if (SpixiFlags.NativeConfirm)
                                 {
-                                    // ★ Session Safety #46 r2 (n-1): through the counted / dropped alert path (the root page as
-                                    //   well), so a peer-timed alert can never stack on a native confirm
+                                    // Through the counted alert path (the root page too), so that this alert
+                                    // cannot stack on a native confirm.
                                     _ = displaySpixiAlert(SpixiLocalization._SL("chat-bot-not-ready-title"), SpixiLocalization._SL("chat-bot-not-ready-body"), SpixiLocalization._SL("global-dialog-ok"));
                                 }
                                 else
@@ -1792,34 +1751,24 @@ namespace SPIXI
                                 Logging.warn("Exception showing bot-not-ready alert: " + ex);
                             }
                         });
-                        return false;   // #619: the deferred work aborts; the loader below bails too
+                        return false;   // the deferred work stops; the loader below stops too
                     }
                     Thread.Sleep(100);
                     sleep_cnt++;
                 }
 
-                // ★ I-6 r2 (#360, loop r1 MINOR-8): the bot cost bar was the one C#-composed
-                // amount left on raw IxiNumber.ToString() — a 0.005 IXI room rendered
-                // "0.00500000 IXI" directly above the alerts #360 fixed.
+                // The cost goes through amountToLocalizedDisplayString, as every other amount
+                // that C# composes.
                 string cost_text = String.Format(SpixiLocalization._SL("chat-message-cost-bar"), Utils.amountToLocalizedDisplayString(friend.metaData.botInfo.cost) + " IXI");
                 bool send_notification = friend.metaData.botInfo.sendNotification;
 
-                // W8 (#348): 7th arg = blindness, ADDITIVE (same shape as the
-                // getAppInfo extension in #214 — the 1:1 push below stays 4-arg and
-                // the shell defaults a missing arg to false).
-                // It is needed because chat_type CANNOT express a blind bot: a bot is
-                // 3 whether or not it hides addresses (:604-608), so "2" means blind
-                // GROUP only. Without this the shell would offer a tip on a blind bot
-                // and C# would refuse it — a dead button.
+                // The 7th argument is the "hides addresses" flag. chat_type cannot say that a bot
+                // is blind (a bot is 3 in both cases; 2 is a blind GROUP only). The push for a 1:1
+                // below has 4 arguments; the shell takes a missing argument as false.
                 Utils.sendUiCommand(this, "setChatMode", chat_type.ToString(), friend.metaData.botInfo.cost.ToString(), cost_text, friend.metaData.botInfo.admin.ToString(), friend.metaData.botInfo.serverDescription, send_notification.ToString(), friend.metaData.botInfo.hideParticipantAddresses.ToString());
-                // ★★ #613 round 2 (adversarial review, HIGH-1): arg 7 stays the RAW
-                // flag, and the shell derives TWO things from it under two names.
-                // The first cut sent the legacy-qualified answer, which fixed identity
-                // display and silently re-created the dead Tip button the argument was
-                // added to prevent: "not blind" made the shell OFFER a tip in a flagged
-                // bot room, while the money gate below still reads the raw flag and
-                // refuses it. A user would have reached the amount sheet and been told
-                // no. Identity and spending are different questions about one flag.
+                // The 7th argument is the RAW flag: the shell derives two things from it, how
+                // identities are shown and whether a tip is offered. The money gate of C# reads
+                // the raw flag too.
                 setChannelSelectorUnread();
 
                 selectedChannel = 0; // TODO: remove this after groupchat UI improvements
@@ -1846,81 +1795,69 @@ namespace SPIXI
             {
                 Utils.sendUiCommand(this, "setChatMode", "0", "0.00000000", "", "False");
             }
-            // ★ audit: declare that THIS build answers a tip with setTipResult. A new shell
-            // on an old exe would otherwise wait 12 s after a SUCCESSFUL tip and then say it
-            // may have failed; without the cap it keeps the old immediate-confirm behaviour.
-            // ★ W5 (#523): + the money-compose caps. composeSend = attach-Pay compose ·
-            // composeRequest = attach-Request sheet · payRequest = in-card Pay. An old
-            // exe pushes none of these and the shell keeps the legacy native routes.
-            /* ★★ #1198 / #1199 (session 6b): REPLY and EDIT are declared here, per chat type.
-             * `reply` — EVERY chat (1:1, private group, bot room): a reply travels as TEXT with a quote line
-             *   (ReplyQuote, the text-quote convention #1137 (3) — no Core field, so the M1 "carrier" never has to land);
-             *   `ixian:chatreply:` composes it in onSend, insertMessage / updateMessage match it back.
-             * `edit` — a 1:1 chat and a private group, NOT a bot room (`friend.bot`: the bot server re-serves its own
-             *   history and Core takes no stream update of a bot message from us): `ixian:chatedit:` re-checks
-             *   EditRules.canEdit and sends a chatStream replace (#1137 (4)).
-             * An older shell ignores the extra caps; an older exe never declares them, so the shell offers neither. */
+            /* The capabilities that this build declares to the shell (a shell ignores a word
+             * that it does not know):
+             *   tipResult: a tip is answered with setTipResult ·
+             *   composeSend, composeRequest, payRequest: the money compose in the chat ·
+             *   reply: EVERY chat; a reply travels as TEXT with a quote line (ReplyQuote):
+             *     ixian:chatreply: composes it in onSend, insertMessage / updateMessage match it ·
+             *   edit: a 1:1 chat and a private group, NOT a bot room (the bot server serves its
+             *     own history); ixian:chatedit: tests EditRules.canEdit again. */
             string caps = "tipResult,composeSend,composeRequest,payRequest,reply";
             if (!friend.bot)
             {
                 caps += ",edit";
             }
-            if (voiceCapFor(friend))   // ★★ #1208 V1: the mic — see voiceCapFor
+            if (voiceCapFor(friend))   // the microphone: see voiceCapFor
             {
                 caps += ",voice";
             }
-            /* ★★ S9 (#1244, CONTRACT §1a — 🟡 NEW caps): `media` = this exe has the S9 photo pipeline (sendmedia = the multi
-             * pick + the preview sheet, pasteImage, mediaSend / mediaCancel); `camera` = the Camera tile (Android + iOS only).
-             * The shell ANDs them with its own canSendFile (no bot room, no blind group — onSendFile's refusal); C# refuses
-             * there too (mediaAllowed). An old shell ignores both; an old exe declares neither (Photo stays hidden). */
+            /* media: this build has the photo pipeline (the multi pick with the preview sheet,
+             * pasteImage, mediaSend / mediaCancel). camera: the Camera tile (Android and iOS
+             * only, below). C# refuses a send in a bot room and in a blind group (mediaAllowed). */
             caps += ",media";
             caps += SFileOperations.PhotoCaps + (AlbumGeoFlags.On ? ",albumGeo" : "");   // what the photo in full screen can do here · a received photo names its album in its first push
             if (SpixiFlags.S17Moments)
             {
-                caps += ",moments";   // ★ S17 F (#1340, P28): setMoments / momentAnswer + the ixian:moment:* verbs
+                caps += ",moments";   // setMoments / momentAnswer and the ixian:moment:* verbs
             }
 #if ANDROID || IOS
-            if (SFilePicker.CameraAvailable())   // ★ #46 r1 (shell auditor): a device with no camera shows no Camera tile
+            if (SFilePicker.CameraAvailable())   // a device with no camera shows no Camera tile
             {
                 caps += ",camera";
             }
 #endif
             caps += ",requestAnswer";   // SPayments.handleSendRequest answers the sheet of a request
-            caps += SpixiFlags.Photo1bChatCaps;   // ★ photo1b (#1641 / #1742): the shell switches (contract-photo1b § 4)
+            caps += SpixiFlags.Photo1bChatCaps;   // the shell switches of the photo features
             caps += mediaOriginCaps() + MediaAutoFlags.capWord(MediaAutoFlags.AutoWord, SAutoDownload.loadPictures);   // the MediaOrigin partial's caps, then mediaAutoOn / mediaAutoOff; "" = switch OFF
             Utils.sendUiCommand(this, "setCaps", caps);
-            SMoments.pushTo(this);   // ★ S17 F (#1340): the moment state (no-op with the flag OFF)
+            SMoments.pushTo(this);   // the moment state (nothing with the switch OFF)
 
             warningDisplayed = false;
             unreadIndicatorDisplayed = false;
             setNickname = ""; agentPushed = AgentChatRules.ChatUnsent; threadsPushed = ThreadsNone; workPushed = "0";
             setOnlineStatus = false;
-            lastGroupCountPushed = null;   // N22: a WebView reload resets identity.sub — re-arm the count push
-            lastPresenceKey = null;   // ★ #1103: a WebView reload gets its presence line again
-            // #275 re-review R1: reset the pending latch on EVERY load — onLoad re-fires on
-            // a WebView reload of a LIVE page (desktop pane re-home #225/#247, WKWebView
-            // process reload) and the shell re-arms itself UNLOCKED (onChatScreenReady →
-            // setComposerLock(null)); a stale latch would gate the re-push below and leave
-            // a pending contact with a live composer. updateScreen() re-pushes + re-latches
-            // on this same tick, so the one-shot anti-churn behavior is preserved.
+            lastGroupCountPushed = null;   // a reload of the WebView clears that line: arm the count push again
+            lastPresenceKey = null;   // a reload of the WebView gets its presence line again
+            // Reset the pending latch at EVERY load: onLoad runs again when the WebView of a
+            // LIVE page reloads, and the new document starts with the composer UNLOCKED. A
+            // stale latch would stop the push below and leave a pending contact with a live
+            // composer. updateScreen() pushes and latches again in this same pass.
             _waitingForContactConfirmation = false;
 
             // Execute timer-related functionality immediately
             updateScreen();
 
-            // #275 review A1: groups are FriendType.Group with bot == false — they must
-            // never take the outgoing-request lock (the shell strip's Cancel fires
-            // ixian:undorequest → removeFriend WITHOUT sendLeave). 1:1 only.
+            // 1:1 only: a group (FriendType.Group, bot == false) must never take the lock of an
+            // outgoing request. The Cancel of that strip sends ixian:undorequest, which removes
+            // the friend WITHOUT a leave message.
             if (!friend.bot && friend.type != FriendType.Group)
             {
-                // #275: lock for ANY non-approved 1:1, not just RequestSent — legacy
-                // accounts carry other non-Approved states; the chats list already
-                // labels ALL of them "Request sent" (HomePage:1606 keys on
-                // state != Approved), so the chat must refuse to compose for the same
-                // set (⑪ delivery-lie: a message "sent" here never reaches the peer).
-                // RequestReceived stays out: the incoming request pane is its affordance.
-                // #275 review A3/A5: updateScreen() (:644 above) already pushed the lock on
-                // the pending edge; this stays as a belt, latch-guarded against a double push.
+                // The lock is for ANY 1:1 that is not Approved, not only RequestSent: the chats
+                // list labels all of them "Request sent", and a message sent here would not
+                // reach the peer. RequestReceived stays out: it has the pane of an incoming
+                // request. updateScreen() above already pushed the lock on the pending edge;
+                // the latch stops a second push.
                 if (!_waitingForContactConfirmation
                     && friend.state != FriendState.Approved && friend.state != FriendState.RequestReceived)
                 {
@@ -1929,88 +1866,55 @@ namespace SPIXI
                 }
             }
 
-            // NOTE: the WebView is revealed (FadeTo) only AFTER the conversation is
-            // loaded + painted (below, after onChatScreenLoaded) — NOT here. Fading
-            // it in before loadMessages showed the empty/boot state first, then the
-            // messages popped in (Damir F5: "half a second of full-screen darkness"
-            // entering a chat). The Content background is already the themed surface
-            // (ctor), so during the brief load the user sees that themed color, then
-            // the finished chat fades in in one go — no empty/spinner flash.
+            // The WebView is revealed only AFTER the conversation is loaded and painted (below,
+            // after onChatScreenLoaded), NOT here: a reveal before loadMessages shows the empty
+            // state first. Until then the user sees the themed background.
 
             if (P1Perf.enabled)
             {
-                P1Perf.line(PhotoOpenRules.onloadMainBody(P1Perf.msSince(onloadT0)));   // ★ photo1a PO-0 (developer builds only)
+                P1Perf.line(PhotoOpenRules.onloadMainBody(P1Perf.msSince(onloadT0)));   // a developer line
             }
             Task.Run(async () =>
             {
                 try
                 {
-                    /* ★ #619: the ONE ordering that matters. `loadMessages()` reads
-                     * `selectedChannel`, which the deferred bot block assigns from
-                     * `botInfo.defaultChannel` — so wait for it here, on a background
-                     * thread, instead of on the UI thread where it used to wait.
-                     * A 1:1 chat resolves instantly (`Task.FromResult(true)`), and a bot
-                     * that timed out returns false, so this bails exactly where the old
-                     * synchronous `return` did. */
+                    /* The ONE order that matters: loadMessages() reads selectedChannel, which
+                     * the deferred bot block sets from botInfo.defaultChannel. So wait for it
+                     * here, on a background thread. A 1:1 chat is ready at once; a bot that
+                     * timed out gives false, and the load stops here. */
                     if (!await botReady)
                     {
                         return;
                     }
                     if (isDisposed) return;   // closed since: nothing is marked, nothing is sent
 
-                    /* ★★ #46 loop r2, own sweep — A RULE WITH TWO HOMES THAT HAD DRIFTED.
-                     * ContactDetails.onLoad gates the SAME verb on `!isGroup` as well
-                     * (ContactDetails.xaml.cs:138-145), and its comment claims the two gates
-                     * are one rule. They were not. This site had no room test, so an
-                     * Approved GROUP and an Approved BOT ROOM showed the phone action in the
-                     * chat header. This file's own line at :3051 records that a group does
-                     * reach FriendState.Approved, and the shell trusts the push
-                     * ("callVisible = true", chat.html:4705).
-                     * ⚠ WHAT A TAP DID. VoIPManager.initiateCall (VoIPManager.cs:78) holds
-                     * ONE currentCallContact and ONE session: it sends an app request to the
-                     * ROOM address, writes a call bubble into history, presents CallPage,
-                     * starts the dial tone, takes the power locks and rings for 45 seconds.
-                     * Nobody answers, because a room is not a peer. That is the ⑪ delivery
-                     * lie — a control reporting an outcome it did not cause — and the #591
-                     * audit already ruled it out on the ContactDetails surface for exactly
-                     * this reason. The other home of the rule kept the defect.
-                     * ★★ ROUND 3 (review3-cs MAJOR-2) — IT WAS THREE HOMES, NOT TWO, AND
-                     * NOW IT IS ONE RULE THAT ALL OF THEM ASK. The third home was the shell:
-                     * every call bubble carries a "Call back" link, it sent `ixian:call`
-                     * whatever this reveal decided, and it reached the ungated hang-up
-                     * branch. The four C# sites — this reveal, the start leg at
-                     * `ixian:call`/`ixian:callback`, and both ContactDetails sites — now
-                     * call `canPlaceCall(friend)`. Change the rule THERE. */
+                    /* The reveal of the call button asks the one rule, canPlaceCall(friend), as
+                     * the start legs and ContactDetails do: a group or a bot room is not a peer
+                     * and gets no call button. Change the rule THERE. */
                     if (canPlaceCall(friend))
                     {
                         Utils.sendUiCommand(this, "showCallButton", "");
                     }
 
-                    long cdLoad0 = openClock.ElapsedMilliseconds;   // ★ Session I [CDPERF]
+                    long cdLoad0 = openClock.ElapsedMilliseconds;
                     loadShown();
                     cdperf("load", "n=" + lastLoadPushed + " bg=" + (openClock.ElapsedMilliseconds - cdLoad0) + "ms");
 
                     Utils.sendUiCommand(this, "onChatScreenLoaded");
-                    /* ★ Session I [CDPERF]: posted AFTER the last row's evaluateJavascript, so it
-                     * runs when the main thread has finished the whole marshal replay. */
+                    /* [CDPERF]: posted from this pool thread behind the push of the last row, so
+                     * it runs when the main thread has delivered them all. */
                     MainThread.BeginInvokeOnMainThread(() => cdperf("drain", "t=" + openClock.ElapsedMilliseconds));
                 }
                 finally
                 {
-                    // ALWAYS reveal the WebView — even if loadMessages / a UI push
-                    // threw — so the page is never left permanently invisible with
-                    // an unrevealable dead chat (audit M1). The reveal happens after
-                    // the conversation is painted so entering a chat goes themed-load
-                    // → finished chat, no empty/spinner flash (Damir F5). Marshalled
-                    // to the UI thread (we're on a Task.Run threadpool thread).
+                    // ALWAYS reveal the WebView, also when loadMessages or a push threw, so that
+                    // the page is never left invisible. On the UI thread (this is a pool thread).
                     MainThread.BeginInvokeOnMainThread(() =>
                     {
                         try
                         {
-                            /* ★ Session K: no fade. The WebView sits inside an invisible stage until
-                             * presentPreload flips it; a 90 ms opacity animation here could only be
-                             * seen when the present landed mid-fade (a dim-to-full step, #754's class)
-                             * and otherwise ran for nobody. The present is the reveal. */
+                            /* No fade: the WebView is inside a stage that stays invisible until
+                             * presentPreload shows it. The present is the reveal. */
                             webView.Opacity = 1;
                             webView.Focus();
                         }
@@ -2020,12 +1924,10 @@ namespace SPIXI
                         }
                         finally
                         {
-                            // Load-then-move (deferPreloadReady): the conversation is now
-                            // loaded + revealed — if this page was preloaded off-screen,
-                            // present it to the user. No-op when the page was pushed
-                            // normally (no active preload for it).
-                            // ★ Session K: not at THIS point any more — at the shell's own
-                            // `ixian:painted` (or the 150 ms backstop). See armPresentOnPainted.
+                            // The conversation is loaded: arm the present. A page that was
+                            // preloaded off screen is presented at the paint signal of the shell
+                            // or at the backstop (armPresentOnPainted); a page that was pushed
+                            // normally has no preload to present.
                             armPresentOnPainted();
                         }
                     });

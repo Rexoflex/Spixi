@@ -555,7 +555,12 @@ export function setAlbumLoad(groupRow, load, strings = getStrings()) {
   if (!grid) return;
   let el = grid.querySelector(':scope > .c-mgrid__load');
   const state = !load ? '' : load.onLoad ? 'wait' : 'run';
-  if (grid.dataset.load !== state) { if (el) el.remove(); el = null; }
+  if (grid.dataset.load !== state) {
+    const had = !!el && el.contains(document.activeElement), first = had && grid.querySelector('.c-mgrid__cell .c-mbubble');
+    if (el) el.remove();
+    el = null;
+    if (first) first.focus({ preventScroll: true });   // the button is gone: the keys go on from the first photo
+  }
   if (!state) { delete grid.dataset.load; return; }
   grid.dataset.load = state;
   if (!el) {

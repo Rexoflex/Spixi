@@ -2,12 +2,13 @@
  * photo-view: a photo of a chat in full screen (media-viewer.js): who sent it and when, its caption, and what can be done with it. The page of the
  * chat owns the messages; it gives this module its own functions, so Reply, React and Delete are the ones of the message menu, with their guards.
  *
- * createPhotoView(chat) → { open(rec, all), openRemote(rec, media), gone(id), changed(id), done(what, ok, bad) }
+ * createPhotoView(chat) → { open(rec, all), openRemote(rec, media), gone(id), keep(still), changed(id), done(what, ok, bad) }
  *   chat = { host, strings(), cap(name), send(verb), toast(text, tone), recOf(id), thumbOf(rec), whoOf(rec) → { name, address, src }, captionOf(rec),
- *            canReply(rec), reply(rec), canReact(rec), mine(rec), react(rec, emoji), canDelete(rec), askDelete(id, host), onUrlFailed }
+ *            canReply(rec), reply(rec), canReact(rec), mine(rec), react(rec, emoji), canDelete(rec), askDelete(id, host), focus(id), onUrlFailed }
  *   open       — a photo that is on this device; `all` = the photos of its album that can be shown, in their order (one or none = this photo alone)
  *   openRemote — a picture from the net that the user loaded (a GIF): no file is here, so no Save, no Share and no Details
  *   gone       — a message was deleted, here or by the other side: its photo leaves the view
+ *   keep       — the log was made anew: a photo whose message is not in it leaves the view (`still(id)` → is it there)
  *   changed    — a reaction came: the sign of React follows
  *   done       — C#'s one answer for a request ("save" | "share", how many worked, how many did not)
  * Each action names ONE message: the photo on the screen at the tap. "Save all" and "Share all" name the photos that are in the view at the tap.
@@ -18,20 +19,22 @@ import { createAvatar } from './avatar.js';
 import { createSheet, openSheet } from './sheet.js';
 import { dayBucketLabel, docLocale, timeOpts, formatFileSize } from './timestamp.js';
 
-const AGAIN_MS = 1000;   // a second tap on Save or Share inside this time is the same wish
+const AGAIN_MS = 1000;   // the same request inside this time is a double tap
+const ALL_MAX = 10;      // C# takes no more ids in one request; no album of ours is larger
 
 export function createPhotoView(chat) {
   const sl = () => chat.strings() || {};
   const recOf = (it) => chat.recOf(it.id);
   const here = (it) => !!it.token;   // a file of this device; a picture from the net has no token
   const timeOf = (ts) => new Date(ts).toLocaleTimeString(docLocale(), timeOpts());
-  let sentAt = 0;
+  let sentAt = 0, sent = '';
   const sendOnce = (verb) => {
-    if (Date.now() - sentAt < AGAIN_MS) return;
+    if (verb === sent && Date.now() - sentAt < AGAIN_MS) return;
     sentAt = Date.now();
+    sent = verb;
     chat.send(verb);
   };
-  const ids = (view) => view.items().filter(here).map((it) => it.token).join(',');
+  const all = (view) => view.items().filter(here).slice(0, ALL_MAX);
 
   const facts = (rec, view) => {
     const strings = sl(), list = document.createElement('dl');
@@ -60,7 +63,7 @@ export function createPhotoView(chat) {
     const saves = chat.cap('savePhotos'), of = (text) => text.split('{n}').join(String(n()));
     return [
       { id: 'all', glyph: saves ? 'download' : 'share-3', word: (strings) => of(saves ? strings.photosSaveAll || 'Save all photos ({n})' : strings.photosShareAll || 'Share all photos ({n})'),
-        shown: (it) => here(it) && n() > 1 && (saves || chat.cap('sharePhotos')), run: (it, view) => sendOnce((saves ? 'ixian:savePhotos:' : 'ixian:sharePhotos:') + ids(view)) },
+        shown: (it) => here(it) && n() > 1 && (saves || chat.cap('sharePhotos')), run: (it, view) => sendOnce((saves ? 'ixian:savePhotos:' : 'ixian:sharePhotos:') + all(view).map((it) => it.token).join(',')) },
       { id: 'details', glyph: 'info-circle', word: (strings) => strings.details || 'Details', shown: (it) => here(it) && !!recOf(it), run: (it, view) => facts(recOf(it), view) },
     ];
   };
@@ -70,7 +73,8 @@ export function createPhotoView(chat) {
     let view = null;
     const asks = (it) => { if (here(it)) chat.send('ixian:viewImage:' + it.token); };
     view = openMediaViewer({
-      host: chat.host, strings, actions, menu: albumMenu(() => (view ? view.items().length : (options.items || [0]).length)), onPage: asks, onUrlFailed: chat.onUrlFailed,
+      host: chat.host, strings, actions, menu: albumMenu(() => (view ? all(view).length : (options.items || [0]).length)), onPage: asks, onUrlFailed: chat.onUrlFailed,
+      onClose: (it) => setTimeout(() => chat.focus(it.id), 0),
       headOf: (it) => {
         const rec = recOf(it), who = rec && chat.whoOf(rec);
         if (!who) return null;
@@ -91,10 +95,11 @@ export function createPhotoView(chat) {
     },
     openRemote: (rec, media) => show({ id: String(rec.id), src: media.url, kind: media.kind, alt: '' }),
     gone: (id) => eachOpenViewer((v) => v.removeItem(id)),
+    keep: (still) => eachOpenViewer((v) => { for (const it of v.items()) if (!still(it.id)) v.removeItem(it.id); }),
     changed: (id) => eachOpenViewer((v) => { if (v.items().some((it) => String(it.id) === String(id))) v.refresh(); }),
     done(what, okCount, badCount) {
       const strings = sl(), ok = Number(okCount) || 0, bad = Number(badCount) || 0, fill = (t) => t.split('{n}').join(String(ok)).split('{m}').join(String(bad));
-      if (what === 'share') { if (bad) chat.toast(strings.photoNotShared || 'Sharing did not work.'); return; }
+      if (what === 'share') { if (!ok) chat.toast(strings.photoNotShared || 'Sharing did not work.'); return; }
       if (!bad) chat.toast(ok === 1 ? strings.photoSaved || 'Photo saved' : fill(strings.photosSaved || 'Photos saved ({n})'), 'success');
       else chat.toast(ok + bad > 1 ? fill(strings.photosSavedSome || 'Saved: {n}. Not saved: {m}.') : strings.photoNotSaved || 'The photo could not be saved.');
     },

@@ -3156,7 +3156,8 @@
      a photo that never came (or a sender who counted wrong) costs one new layout, then the bubble has the size of what is there. */
   const PLACES_MS = 120000;
   const comingAlbums = new Map();   // the key of an album → { count, until, seen: the indexes that came }
-  const albumRuns = new Map();      // the key of an album → the ids that its ring counts
+  const albumRuns = new Map();      // the key of an album → its run (albumLoad)
+  const aloneIds = new Set();       // the photos that were tapped alone
   const albumKey = (r) => r.direction + '|' + (r.direction === 'received' ? String(r.senderAddress || '') : '') + '|' + r.group.gid;
   function noteAlbum(rec) {
     if (!bridge.cap('albumGeo') || !gridEligible(rec) || rec.direction !== 'received') return;
@@ -3165,13 +3166,17 @@
     if (!a) {
       a = { count: rec.group.count, until: Date.now() + PLACES_MS, seen: new Set() };
       comingAlbums.set(key, a);
-      setTimeout(() => { if (comingAlbums.get(key) === a && a.seen.size < a.count) renderLog(); }, PLACES_MS + 50);
+      setTimeout(() => { if (comingAlbums.get(key) === a && missing(a).length) renderLog(); }, PLACES_MS + 50);
     }
     a.seen.add(rec.group.index);
   }
-  function placesOf(key) {
+  const missing = (a) => Array.from({ length: a.count }, (_, i) => i).filter((i) => !a.seen.has(i));
+  /* `list` = the photos of the album that the log holds, also those from the store: none of them is a place, also not after it was deleted */
+  function placesOf(key, list) {
     const a = comingAlbums.get(key);
-    return a && Date.now() < a.until ? Array.from({ length: a.count }, (_, i) => i).filter((i) => !a.seen.has(i)) : [];
+    if (!a) return [];
+    for (const r of list) a.seen.add(r.group.index);
+    return Date.now() < a.until ? missing(a) : [];
   }
   function gridEligible(r) {
     return !!r && r.kind === 'file' && !!r.group && photoPreviews && isPhotoFileName(r.name) && !r.voiceFile
@@ -3192,7 +3197,7 @@
     const memberLead = new Map();
     const skip = new Set();
     for (const [key, list] of byKey) {
-      const places = placesOf(key);
+      const places = placesOf(key, list);
       let caption = null;
       const capId = (list.find((r) => r.group.cap) || { group: {} }).group.cap || '';
       if (capId) {
@@ -3237,7 +3242,7 @@
       if (!m) { addPhotoGridPlace(row, { timestamp: i === last ? g.members[g.members.length - 1].ts : null }); return; }
       const cell = addPhotoGridCell(row, markPausedTile(buildFileRow(m), m), { isLast: i === last });
       if (!cell) return;
-      cell.toggleAttribute('data-alone', !!m.alone);
+      cell.toggleAttribute('data-alone', aloneIds.has(String(m.id)));
       gridCells.set(String(m.id), cell);
       if (isMenuableRec(m)) attachMessageMenu(cell, menuOptsFor(m, row));   // EVERY cell its own menu; Select = the group row
     });
@@ -3262,24 +3267,25 @@
     }
     return row;
   }
-  /* what the middle of an album says (setAlbumLoad). A RUN = the photos that come in together: asked for with the button, or taken by C# by itself
-     (the auto-download); a photo that was tapped alone is not of it and has its own ring. While a run lives its ring counts; else the button offers
-     what still waits; a single photo has its own round button. */
+  /* what the middle of an album says (setAlbumLoad). A RUN = the photos that come in together: those of the button, or, when C# loads photos by itself,
+     the whole album with the places. A photo that was tapped alone is not of it and has its own ring. A run has a ring that counts; else the button
+     offers what waits. */
   function albumLoad(g) {
     if (g.members[0].direction !== 'received' || g.members.length + g.places.length < 2) return null;
-    const live = g.members.filter((m) => !m.alone && (m.fstate === 'progress' || (m.fstate === 'offer' && asked(m))));
-    if (!live.length) {
-      albumRuns.delete(g.key);
-      const offers = groupOffers(g), sizes = offers.map((m) => Number(m.size) || 0);
-      return !offers.length ? null : { count: offers.length, size: sizes.every((b) => b > 0) ? formatFileSize(sizes.reduce((a, b) => a + b, 0)) : '',
-        onLoad: () => acceptGroupOffers(g) };
+    const was = albumRuns.get(g.key), fresh = (m) => !!was && was.auto && Date.now() - (m.cameAt || 0) < ACCEPT_GUARD_MS;   // C# takes it in a moment
+    const mine = g.members.filter((m) => !aloneIds.has(String(m.id))), live = mine.filter((m) => m.fstate === 'progress' || (m.fstate === 'offer' && (asked(m) || fresh(m))));
+    const offers = groupOffers(g).filter((m) => !asked(m) && !fresh(m)), waits = (m) => m.paused && !m.transferStarted;
+    if (offers.length && live.every(waits)) {   // also beside a photo whose sender went away: the others can be loaded
+      const sizes = offers.map((m) => Number(m.size) || 0);
+      return { count: offers.length, size: sizes.every((b) => b > 0) ? formatFileSize(sizes.reduce((a, b) => a + b, 0)) : '', onLoad: () => acceptGroupOffers(g) };
     }
-    const run = albumRuns.get(g.key) || new Set();
-    for (const m of live) run.add(String(m.id));
+    if (!live.length && !(was && was.auto && g.places.length)) { albumRuns.delete(g.key); return null; }
+    const run = was || { ids: new Set(), auto: live.every((m) => !m.acceptAskedAt) };
+    for (const m of live) run.ids.add(String(m.id));
     albumRuns.set(g.key, run);
-    const of = g.members.filter((m) => run.has(String(m.id))), here = of.filter((m) => m.fstate === 'complete');
-    return { done: here.length, total: of.length, pct: of.reduce((n, m) => n + (m.fstate === 'complete' ? 100 : Number(m.progress) || 0), 0) / of.length,
-      paused: live.every((m) => m.paused && !m.transferStarted) };
+    const of = run.auto ? mine : mine.filter((m) => run.ids.has(String(m.id))), total = of.length + (run.auto ? g.places.length : 0);
+    return { done: of.filter((m) => m.fstate === 'complete').length, total, pct: of.reduce((n, m) => n + (m.fstate === 'complete' ? 100 : Number(m.progress) || 0), 0) / total,
+      paused: live.length > 0 && live.every(waits) };
   }
   /* a photo of an album ticked or came: the button or the ring follows in place */
   function paintAlbum(id) {
@@ -3298,7 +3304,7 @@
   function askAccept(rec, withAlbum) {
     if (asked(rec)) return false;
     rec.acceptAskedAt = Date.now();
-    rec.alone = !withAlbum;
+    if (withAlbum) aloneIds.delete(String(rec.id)); else aloneIds.add(String(rec.id));
     bridge.send('ixian:acceptfile:' + rec.fileid);
     rec.manualAccept = true;                                   // ★ S17 F (#1340): the user asked for this one (the autodl moment)
     rec.acceptEcho = true;                                     // ★ S19 F3: C#'s "0" echo of the accept is not the peer
@@ -3392,9 +3398,15 @@
     },
     captionOf: (rec) => { const g = albumOf(rec); return g && g.caption ? String(g.caption.text) : ''; },
     canReply: (rec) => canReplyRec(rec), reply: (rec) => startReply(rec, { single: true }),
-    canReact: (rec) => isMenuableRec(rec), mine: ownReaction, react: (rec, emoji) => onMenuAction('react', rec, null, emoji),
-    canDelete: (rec) => isMenuableRec(rec) && canDeleteRec(rec), askDelete: (id, host) => askDelete(1, () => { const rec = model.get(String(id)); if (rec) onMenuAction('delete', rec); }, host),
+    canReact: (rec) => isMenuableRec(rec), mine: ownReaction, react: (rec, emoji) => { if (rec) onMenuAction('react', rec, null, emoji); },
+    canDelete: (rec) => isMenuableRec(rec) && canDeleteRec(rec), focus: focusPhoto, askDelete: (id, host) => askDelete(1, () => { const rec = model.get(String(id)); if (rec) onMenuAction('delete', rec); }, host),
   });
+  /* the view closed and the log was made anew under it: the focus goes to the photo that was on the screen */
+  function focusPhoto(id) {
+    const lead = gridMembers.get(id), row = rows.get(lead || id), tiles = row ? row.querySelectorAll('.c-mbubble') : [];
+    const at = lead ? gridGroups.get(lead).members.findIndex((m) => String(m.id) === id) : 0, now = document.activeElement;
+    if (tiles[at] && (now === document.body || now.closest('.c-mviewer'))) tiles[at].focus({ preventScroll: true });
+  }
   function openFileOrViewer(rec) {
     if (rec.localGone && rec.fstate === 'complete') return;   // ★ #1190: not on this device (belt: no tap there)
     if (!viewThumbOf(rec)) { bridge.send('ixian:openfile:' + rec.fileid); return; }
@@ -7004,7 +7016,7 @@
     }
     if (!existing) claimHeldThumb(rec);   // ★ #1166 R3-N2: a preview that landed before this row
     noteLiveVoice(existing, rec);   // ★ #46 r1 (S8 picks M-2): a voice FILE that arrived live
-    if (!existing && !rec.fromLoad && !prependBatch) noteAlbum(rec);
+    if (!existing && !rec.fromLoad && !prependBatch) { noteAlbum(rec); if (rec.group) { rec.cameAt = Date.now(); setTimeout(() => paintAlbum(id), ACCEPT_GUARD_MS + 50); } }
     model.set(id, rec);
     orderInsert(id);
     if (!prependBatch) hideTyping();   // ★ #1166 r1 N5
@@ -7478,6 +7490,7 @@
       olderInsertArmed = false;
       settleOlder(landed);   // after the paint: the trigger re-checks on the new geometry
       settleEarly();
+      if (!prependAnswer) photoView.keep((id) => model.has(String(id)));
       dbg('messagesDone');
     },
 
@@ -7668,7 +7681,7 @@
       syncMediaKeep();                          // per-peer reset
       offerPreviews.clear();                    // ★ S11 G (#1258): the same per-peer reset for the offer previews
       avatarByAddr.clear();                // ★ #1166 P-04: per-peer reset (C# starts its once-per-document avatar set again at this push)
-      heldThumbs.clear(); thumbHoldUntil = 0; liveTransfers.clear(); comingAlbums.clear(); albumRuns.clear();   // ★ #1166 R3-N2 / R3-N3: per-peer reset
+      heldThumbs.clear(); thumbHoldUntil = 0; liveTransfers.clear(); comingAlbums.clear(); albumRuns.clear(); aloneIds.clear(); photoView.keep(() => false);   // ★ #1166 R3-N2 / R3-N3: per-peer reset
       resetPhotoQuiet();                   // #46 r2 R2-MAJ1: the photo quiet waits too — desktop A → B → A re-waits, no glyph-then-swap
       loadDeclinedApps();                  // ★ S8 (#1233): reset the optimistic set for this peer (C# holds the state)
       loadCanceledApps();                  // ★ B2: …and which own invites they canceled
@@ -8562,7 +8575,7 @@
         relation: RELATIONS.has(relation) ? relation : (prev.relation || ''),
       });
       invalidateMentions();                // roster nick changed → rebuild the mention name list
-      if (addr === groupOwner) repaintEvents();
+      if (isOwnerAddr(addr)) repaintEvents();
     },
     // #248 (Damir item 3): the group/bot OWNER address — the bubbles' Owner chip and the
     // in-chat member sheet read it (isOwnerAddr). Never pushed for blind groups (C#

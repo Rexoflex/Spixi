@@ -37,16 +37,14 @@ namespace SPIXI
      *   2. The constructor (the divider, the start of the node), the pane layout (OnPageSizeChanged, the phone test),
      *      the column of the info pane and its motion, the divider.
      *   3. onNavigating: the words of the home shell.
-     *   4. Chat info (openContactDetails, the pane that follows a chat switch) and the closes of the detail column
-     *      (closeChatOverlays and the functions beside it).
+     *   4. Chat info (openContactDetails, the pane that follows a chat switch); the closes of the detail column.
      *   5. Scans, the group setup (HandlePickSucceeded), What's new, the colour under the status bar.
      *   6. onLoaded: what a new document gets. Account (onSettings), a transaction (onTransaction), a chat (onChat).
      *   7. The lists: loadContacts, the excerpt and the state of a chat row (getFriendMessageHelper), updateChat,
      *      loadChats (the unread badge, the requests feed).
      *   8. The warm starts after the first paint: Account and the spare chat page.
      *   9. The pre-pushes of the Wallet and Apps tabs, the wallet rows (loadTransactions), the backup reminder.
-     *  10. updateScreen (the tick: a notification link, the connection state, the lists, the update notice, the scan
-     *      progress) and OnUpdateUI (the tick of the top pages).
+     *  10. updateScreen (the tick: a notification link, the connection state, the lists, the scan progress); OnUpdateUI.
      *  11. onOverlayClosed, onOverlayPresented, the hardware back (OnBackButtonPressed).
      *  12. The update check, the cache of contact states, reload and reloadShell.
      *  13. Mini apps (loadApps, the start with targets), contact requests, the "request sent" marker and the
@@ -54,10 +52,13 @@ namespace SPIXI
      * HomePage.Threads.cs holds one more part of this class (a tap on a notification). Rules for the whole file:
      *   - Each overlay keeps its OWN WebView (SECURITY.md §1); the pages are coordinated here, in C#.
      *   - onNavigating: each of our words that carries data is tested as a whole prefix (StartsWith). The money
-     *     words and the words that delete stand ABOVE the first inherited Contains() branch: keep them there.
+     *     words (signSend, feeQuery, sendScan) and the delete words of the chats-row menu (removehistory,
+     *     removecontact, leavegroup) stand ABOVE the first inherited Contains() branch: keep them there.
      *   - The lists are pushed from the tick (a pool thread) and from the UI thread: loadChats, loadContacts and
      *     updateChat under refreshLock, loadApps under appsPushLock; loadTransactions (always on a pool thread)
-     *     under txPushLock. The log words [P1], [CDPERF], [RESTOREDIAG], [SCANDIAG] mark diagnostics. */
+     *     under txPushLock.
+     *   - The log words [P1], [CDPERF], [RESTOREDIAG], [SCANDIAG], [EXCERPTDIAG] and [CRASHDIAG] mark diagnostics;
+     *     scripts read some of these lines by their exact text. */
     [XamlCompilation(XamlCompilationOptions.Compile)]
     public partial class HomePage : SpixiContentPage
     {
@@ -220,9 +221,10 @@ namespace SPIXI
         private ulong scanOriginBlock = 0;
         private ulong lastScanCurrent = ulong.MaxValue;
         private ulong lastScanTarget = ulong.MaxValue;
-        /* Read one time for each process. A wallet that was MADE on this device has no history, so the shell may hide
-         * the scan row while that wallet is also empty. Nothing else in the app can tell a new wallet from a restored
-         * one: LaunchPage sets this preference at the create and removes it at the restore. */
+        /* Read one time for each HomePage (a create or a restore builds a new one, so the value is fresh). A wallet
+         * that was MADE on this device has no history, so the shell may hide the scan row while that wallet is also
+         * empty. Nothing else in the app can tell a new wallet from a restored one: LaunchPage sets this preference
+         * at the create and removes it at the restore. */
         private bool walletCreatedHere = Preferences.Default.Get("walletCreatedHere", "") == "1";
 
         // Interal cache object to store contact status items
@@ -921,8 +923,8 @@ namespace SPIXI
             }
             /* The answer of the cover handshake: home.html sends it at the second animation frame after the takeover
              * of the directory is mounted or a tab was landed. No argument. It releases the pop of Account that
-             * SettingsPage holds back. With no waiter the time is kept (coverPainted), and a waiter that comes a
-             * moment later pops at once. */
+             * SettingsPage holds back. With no waiter the time is kept (coverPainted): a waiter that comes within
+             * 600 ms does not wait for a second answer. */
             else if (current_url.Equals("ixian:coverpainted", StringComparison.Ordinal))
             {
                 SpixiContentPage.coverPainted();
@@ -1147,8 +1149,9 @@ namespace SPIXI
             {
                 /* Mute from the chat list (the long-press menu and the swipe). Payload: <address>:on|off. The address
                  * comes through the shell: a bad one must never throw out of onNavigating.
-                 * A group or a bot keeps the SYNCED mute of botInfo (with its bot action); a 1:1 chat uses the
-                 * preference of this device. ContactDetails decides in the same way. */
+                 * A friend that has botInfo (a group or a bot) keeps the SYNCED mute there (with its bot action); one
+                 * with none (a 1:1 chat, or a room whose info has not arrived) uses the preference of this device.
+                 * ContactDetails decides in the same way. */
                 string muteAddr = "";
                 Friend? mf = null;
                 try
@@ -1801,12 +1804,12 @@ namespace SPIXI
             }
         }
 
-        /* Closes each conversation in the detail column, so that the empty pane shows (a switch to a tab other than
-         * Chats, ixian:cleardetail, a tap on a transaction, Account). It is NOT opened again afterwards. It holds no unsaved
-         * state (a draft is in the draft store of the shell). Wide layout only: in a narrow window a conversation
-         * covers the screen, and this would close the screen that the user is on. anyWidth is for Account, which
-         * covers a conversation in a narrow window too. A closed conversation is not found by Utils.getChatPage, so
-         * a message that arrives for it is notified. */
+        /* Closes each conversation in the detail column, so that none stays there (a switch to a tab other than
+         * Chats, ixian:cleardetail, a tap on a transaction, Account). It is NOT opened again afterwards. It holds
+         * no unsaved state (a draft is in the draft store of the shell). Wide layout only: in a narrow window a
+         * conversation covers the screen, and this would close the screen that the user is on. anyWidth is for
+         * Account, which covers a conversation in a narrow window too. A closed conversation is not found by
+         * Utils.getChatPage, so a message that arrives for it is notified. */
         private void closeChatOverlays(bool anyWidth = false)
         {
             if (!rightContent.IsVisible && !anyWidth)
@@ -1867,7 +1870,7 @@ namespace SPIXI
         }
 
         // A scan that started FROM the send compose. The payload goes back to the shell (quickScanResult; its
-        // setSendAddress reads addr, addr:ixi or addr:send:amount). No page is opened and nothing is signed.
+        // setSendAddress reads addr, addr:ixi or addr:send:amount). The result opens no page, and nothing is signed.
         public async void quickScanForSend()
         {
             var scanPage = new ScanPage();
@@ -2368,9 +2371,9 @@ namespace SPIXI
             // In NARROW mode one warm SettingsPage is kept: a close parks it (hidden, its WebView alive) and the next
             // open presents it again in place. Only while the window is still narrow and the page was built with no
             // pane: the pane geometry is set one time at the load, so a page of the other mode is disposed below.
-            // A tap while the warm page still LOADS: claimWarmingOverlay makes that load present at its end
-            // (pushPageLoaded refuses a second target while one is staging). Not for the rail pane: the warm page was
-            // built narrow.
+            // A tap while the warm page still LOADS: claimWarmingOverlay makes that load present at its end (without
+            // it, pushPageLoaded would cancel that load and start a new one). Not for the rail pane: the warm page
+            // was built narrow.
             bool railPaneNow = rightContent.IsVisible && (DeviceInfo.Platform == DevicePlatform.WinUI
                                                           || DeviceInfo.Platform == DevicePlatform.MacCatalyst);
             if (!railPaneNow && SpixiContentPage.claimWarmingOverlay<SettingsPage>())
@@ -2716,9 +2719,10 @@ namespace SPIXI
                 str_online = "true";
 
             /* friend.metaData.lastMessage is a serialized COPY (Friend.setLastMessage builds a new FriendMessage from
-             * the bytes). The delivery reactions `received:` and `seen:` go to the live message only
-             * (Friend.addReaction), so the flags and reactions of the copy can be old, and the status below reads
-             * them. So a message of ours is first replaced by the LIVE one of the loaded list, before anything is
+             * the bytes). A delivery reaction (`received:`, `seen:`) is added to the live message
+             * (Friend.addReaction), and Core writes the copy again only when a flag changes (setMessageReceived,
+             * setMessageRead). So the reactions of the copy can be old, and the status below reads them. For that
+             * reason a message of ours is first replaced by the LIVE one of the loaded list, before anything is
              * read from it. */
             if (lastmsg.localSender)
             {
@@ -3293,8 +3297,9 @@ namespace SPIXI
                 foreach (Friend friend in friends)
                 {
                     // What counts for the badge: not a MUTED chat (SNotificationPrefs.isChatMuted) and not a friend
-                    // that is being deleted (it is no chat row). SChatPrefs.unreadTotalForBadge shares only the mute
-                    // test: it counts a pending incoming request as 1; this loop adds the stored count of that friend.
+                    // that is being deleted (it is no chat row). SChatPrefs.unreadTotalForBadge uses the same two
+                    // tests, with one difference: a pending incoming request counts as 1 there, before its mute
+                    // test; this loop adds the stored count of that friend, and nothing when it is muted.
                     // healOutgoingRequestUnread below still runs for a muted friend: it mends the STORED count, which
                     // the row reads with or without a mute.
                     bool mutedForBadge = friend.pendingDeletion || SNotificationPrefs.isChatMuted(friend);
@@ -4033,8 +4038,9 @@ namespace SPIXI
                 }
 
                 // AFTER the loop, and only when this document could get the rows (pageLoaded), as for
-                // appsPushedToShell: a push into a page that is not loaded waits in the queue of sendMessage, and
-                // Dispose() drops that queue; a latch on such a push would leave the wallet empty.
+                // appsPushedToShell: a push into a page that is not loaded waits in the queue of sendMessage and
+                // reaches a document only if the page loads (Dispose() drops the queue); a latch on such a push
+                // would leave the wallet empty.
                 System.Threading.Interlocked.Exchange(ref txPushedNameSig, nameSigAtPush);
                 txPushedFiat = fiatAtPush;
                 System.Threading.Interlocked.Exchange(ref txPushedGen, OpenPerfRules.walletLatchAfterBurst(pageLoaded, txGenAtPush));
@@ -4496,7 +4502,9 @@ namespace SPIXI
         }
 
         /* The cover handshake: an overlay (SettingsPage) holds its pop until the home shell has painted its cover
-         * (popOnCoverPainted). Tell the home shell to take the hand-off NOW; it answers with ixian:coverpainted. */
+         * (popOnCoverPainted). This asks the shell to say again that the cover is painted: with the directory
+         * takeover mounted it answers ixian:coverpainted at its second animation frame; with none it answers
+         * nothing, and the backstop of popOnCoverPainted pops. */
         protected internal override void onCoverHandoff()
         {
             Utils.sendUiCommand(this, "onHandoff");
@@ -4504,8 +4512,8 @@ namespace SPIXI
 
         /* "Land on the tab that I tapped", from Account: SettingsPage gets ixian:landtab:<id> from its shell and
          * passes the id here BEFORE it runs its own exit (in the same handler), so that the home document changes
-         * its tab while it is still covered. `id` is one word of a FIXED set (the nav ids of the shell); each other value is dropped here
-         * and logged as "other": no free text reaches the log or the push. */
+         * its tab while it is still covered. `id` is one word of a FIXED set (the nav ids of the shell); each other
+         * value is dropped here and logged as "other": no free text reaches the log or the push. */
         private static readonly string[] LAND_TAB_IDS = { "chats", "wallet", "apps", "contacts" };
 
         public void landOnTab(string id)
@@ -4894,10 +4902,10 @@ namespace SPIXI
 
         /* Asks UpdateVerify to check again, now that there is a network. Core gives start() and stop() only: stop()
          * ends the waiting loop and start() makes a new one, which checks AT ONCE. Only when the last answer was an
-         * ERROR (`error` is set: the server was not reached); a good answer is never thrown away. OFF THIS THREAD:
-         * stop() ends in a Join, and this runs on the tick. One time for each HomePage.
-         * Answers true when the edge is done (started again now or before, or a good answer exists); false only
-         * while the first check has no answer yet. */
+         * ERROR (`error` is set: the server was not reached, or its answer was not signed right); a good answer is
+         * never thrown away. OFF THIS THREAD: stop() ends in a Join, and this runs on the tick. One time for each
+         * HomePage. Answers true when the edge is done (started again now or before, or a good answer exists);
+         * false only while the first check has no answer yet. */
         private bool rearmUpdateCheck()
         {
             if (updateCheckRearmed)
@@ -5465,11 +5473,11 @@ namespace SPIXI
         }
 
         /* Clears an unread count that stands against our own pending request. The test is narrow on purpose. The
-         * state is RequestSent, which each outgoing request sets; NOT
-         * `!approved`: `approved` is true by default and no outgoing request clears it. And the LAST message is our
-         * own requestAddSent: when the peer sent a request too, THEIR requestAdd is the last message, it is really
-         * unread, and nothing is cleared. It can run at each flush. Answers true when it changed data.
-         * (writeRequestSentMarker KEEPS the count: at the write it cannot know what the count holds.) */
+         * state is RequestSent, which each outgoing request sets; NOT `!approved`: `approved` is true by default and
+         * no outgoing request clears it. And the LAST message is our own requestAddSent: when the peer sent a
+         * request too, THEIR requestAdd is the last message, it is really unread, and nothing is cleared. It can run
+         * at each flush. Answers true when it changed data. (writeRequestSentMarker KEEPS the count: at the write
+         * it cannot know what the count holds.) */
         public static bool healOutgoingRequestUnread(Friend friend)
         {
             if (friend == null
